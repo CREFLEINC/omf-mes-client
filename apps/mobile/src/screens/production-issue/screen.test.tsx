@@ -497,16 +497,15 @@ describe('M-01-16 생산창고 출고 — 목록 범위', () => {
       ],
     });
 
-    expect(await screen.findByRole('button', { name: t.list.all(3) })).toHaveAttribute(
-      'aria-pressed',
+    expect(await screen.findByRole('radio', { name: t.list.all(3) })).toHaveAttribute(
+      'aria-checked',
       'true',
     );
-    expect(screen.getByRole('button', { name: t.list.all(3) })).toHaveClass('pda-button--filled');
     expect(
-      screen.getByRole('button', { name: t.list.warehouseChip('2라인 생산창고', 1) }),
-    ).toHaveClass('pda-button--outlined');
+      screen.getByRole('radio', { name: t.list.warehouseChip('2라인 생산창고', 1) }),
+    ).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByRole('radiogroup', { name: t.list.chooseWarehouse })).toBeTruthy();
     expect(t.list.warehouseChip('2라인 생산창고', 1)).toBe('2라인 생산창고 (1)');
-    expect(screen.getByText(t.list.noDeviceWarehouse)).toBeTruthy();
     expect(screen.getByRole('heading', { name: '1라인 생산창고' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: '2라인 생산창고' })).toBeTruthy();
     expect(await orderTr(/PK-46/)).toHaveAttribute('data-picked', 'true');
@@ -514,8 +513,11 @@ describe('M-01-16 생산창고 출고 — 목록 범위', () => {
     expect((await orderRow(/PK-46/))[0]).toBe(`사출 1호기${t.list.picking}`);
 
     await user.click(
-      screen.getByRole('button', { name: t.list.warehouseChip('2라인 생산창고', 1) }),
+      screen.getByRole('radio', { name: t.list.warehouseChip('2라인 생산창고', 1) }),
     );
+    expect(
+      screen.getByRole('radio', { name: t.list.warehouseChip('2라인 생산창고', 1) }),
+    ).toHaveAttribute('aria-checked', 'true');
     expect(screen.queryByRole('button', { name: /PK-45/ })).toBeNull();
     expect(screen.getByRole('button', { name: /PK-51/ })).toBeTruthy();
     await waitFor(() => expect(store.get(CHOSEN_WAREHOUSE_KEY)).toBe('32'));

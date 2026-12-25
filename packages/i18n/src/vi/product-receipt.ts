@@ -15,12 +15,11 @@ export const productReceipt: Translated<typeof ko.productReceipt> = {
     pickPlaceholder: 'Hãy chọn kho',
   },
   unit: {
-    legend: 'Quét nhãn LOT',
-    scanLabel: 'Quét nhãn LOT sản xuất',
-    scanPlaceholder: 'Hãy quét mã QR của nhãn LOT sản xuất',
-    loading: 'Đang tìm LOT',
+    scanLabel: 'Quét nhãn LOT sản xuất, nhãn vị trí',
+    scanPlaceholder: 'Hãy quét nhãn LOT sản xuất hoặc nhãn vị trí',
+    loading: 'Đang tìm',
     lotLoadFailed: 'Không tải được LOT. Hãy kiểm tra kết nối.',
-    notFound: (no: string) => `Không tìm thấy LOT ${no}`,
+    notFound: (no: string) => `Không tìm thấy LOT hoặc vị trí ${no}`,
     lotRefused: {
       semiFinished: (_lotNo: string) => 'LOT bán thành phẩm không thể nhập kho thành phẩm',
       notProduct: (lotNo: string) => `${lotNo} không phải LOT thành phẩm`,
@@ -36,8 +35,6 @@ export const productReceipt: Translated<typeof ko.productReceipt> = {
     legend: 'Hàng cần tiếp nhận',
     name: (item: string, lotNo: string) => (item === '' ? lotNo : `${item} · ${lotNo}`),
     qtyLabel: (name: string) => `Số lượng thực tế của ${name}`,
-    previousLine: 'Dòng trước',
-    nextLine: 'Dòng sau',
     expectedGood: (qty: string) => `Sản lượng đạt ${qty}`,
     manufactured: (at: string) => `Ngày sản xuất ${at}`,
     expiry: (date: string) => `Hạn dùng ${date}`,
@@ -52,12 +49,9 @@ export const productReceipt: Translated<typeof ko.productReceipt> = {
   releaseUnknown: 'Mất kết nối nên không xác nhận được trạng thái kiểm tra.',
   location: {
     legend: 'Vị trí cất hàng',
-    scanLabel: 'Quét vị trí',
-    scanPlaceholder: 'Hãy quét mã QR của vị trí',
-    loading: 'Đang tìm vị trí',
-    notFound: (code: string) => `Không tìm thấy vị trí ${code}`,
-    picked: (code: string) => `Vị trí ${code}`,
-    unmanaged: 'Kho này chưa chia vị trí. Hàng sẽ vào toàn bộ kho.',
+    scanPlaceholder: 'Quét nhãn vị trí',
+    whole: 'Toàn bộ kho',
+    none: 'Không có',
     noDefault: 'Kho này không có vị trí toàn bộ kho. Hãy hỏi quản trị viên.',
     matched: 'Đây là vị trí bảo quản của mặt hàng này',
     notAllowed: 'Vị trí này chỉ nhận mặt hàng chỉ định',
@@ -89,13 +83,10 @@ export const productReceipt: Translated<typeof ko.productReceipt> = {
   },
   receivedOnly: {
     title: 'Đã nhập kho. Còn lại việc cất hàng',
-    description: 'Hãy hoàn tất cất hàng ở màn hình cất hàng.',
     action: 'Đến màn hình cất hàng',
   },
   putawayRejected: {
     title: 'Đã nhập kho. Không gửi được việc cất hàng',
-    description: 'Hãy xem lý do trong bản ghi gửi thất bại rồi làm lại ở màn hình cất hàng. ',
-    action: 'Xem bản ghi gửi thất bại',
   },
   held: {
     title: 'Đã đưa việc nhập kho vào hàng chờ gửi',
@@ -103,8 +94,6 @@ export const productReceipt: Translated<typeof ko.productReceipt> = {
   },
   rejected: {
     title: 'Không gửi được việc nhập kho',
-    description: 'Hãy xem lý do trong bản ghi gửi thất bại. ',
-    action: 'Xem bản ghi gửi thất bại',
   },
   another: 'Nhập kho tiếp',
   result: {

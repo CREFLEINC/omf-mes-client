@@ -188,6 +188,9 @@ const scan = async (user: User, value: string) => {
   await user.type(field, `${value}{Enter}`);
 };
 
+const requestRow = async () =>
+  (await screen.findByRole('button', { name: /SR-261118-001/ })).closest('tr')!;
+
 const openRequest = async (user: User) => {
   await user.click(await screen.findByRole('button', { name: /SR-261118-001/ }));
   await screen.findByLabelText('제품 LOT 스캔');
@@ -243,7 +246,7 @@ describe('M-04-01 제품 피킹 — 지시서 목록', () => {
     expect(screen.queryByText('오늘 출하 요청서')).toBeNull();
   });
 
-  it('US1-1 카드가 지시서 하나고 라인을 「피킹 / 목표」로 줄여 보인다', async () => {
+  it('US1-1 요청서 하나가 한 줄이고 피킹과 목표는 합계로 보인다', async () => {
     mount([], {
       requests: [
         request({
@@ -262,22 +265,56 @@ describe('M-04-01 제품 피킹 — 지시서 목록', () => {
       ],
     });
 
-    const card = await screen.findByRole('button', { name: /SR-261118-001/ });
+    const row = await requestRow();
 
-    expect(await within(card).findByText('1. FG-A100 창고 미지정 피킹 40 / 목표 100')).toBeTruthy();
-    expect(await within(card).findByText('2. FG-B200 창고 미지정 피킹 0 / 목표 50')).toBeTruthy();
-    expect(within(card).getByText('피킹 중, LOT 1')).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /SR-261118-001/ })).toHaveLength(1);
+    expect(row).toHaveTextContent('40/150');
+    expect(within(row).getByText('피킹 중')).toBeTruthy();
+    expect(screen.queryByText(/FG-A100/)).toBeNull();
+    expect(screen.queryByText(/목록에서 제외됩니다/)).toBeNull();
   });
 
-  it('US1-1 수주가 있는 지시서는 카드와 머리에 수주 번호를 보인다', async () => {
+  it('아직 피킹하지 않은 요청서는 「피킹 전」으로 보인다', async () => {
+    mount([], { requests: [request({ lines: [line({ pickedQty: 0, lots: [] })] })] });
+
+    const row = await requestRow();
+
+    expect(within(row).getByText('피킹 전')).toBeTruthy();
+    expect(row).toHaveTextContent('0/100');
+  });
+
+  it('US1-1 목록 줄에 출하일을, 작업 카드에 수주 번호와 출하 예정일을 보인다', async () => {
     const user = userEvent.setup();
     mount([], { requests: [request({ salesOrderId: 70, salesOrderNo: 'SO-T1' })] });
 
-    const card = await screen.findByRole('button', { name: /SR-261118-001/ });
-
-    expect(within(card).getByText('수주 SO-T1, 출하 예정 2026-11-18')).toBeTruthy();
+    expect(await requestRow()).toHaveTextContent('11-18');
     await openRequest(user);
-    expect(screen.getByText(/수주 SO-T1/)).toBeTruthy();
+
+    const head = screen.getByRole('region', { name: 'SR-261118-001' });
+
+    expect(head).toHaveTextContent('수주SO-T1');
+    expect(head).toHaveTextContent('출하 예정2026-11-18');
+  });
+
+  it('수주가 없는 요청서는 작업 카드에 수주 없음으로 보인다', async () => {
+    const user = userEvent.setup();
+    mount([], { requests: [request({ salesOrderId: null, salesOrderNo: null })] });
+    await openRequest(user);
+
+    expect(screen.getByRole('region', { name: 'SR-261118-001' })).toHaveTextContent('수주없음');
+  });
+
+  it('스캔 칸이 맨 위에 있고 다른 요청서를 고르는 글자 단추를 두지 않는다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await openRequest(user);
+
+    const scan = screen.getByLabelText('제품 LOT 스캔');
+    const head = screen.getByRole('region', { name: 'SR-261118-001' });
+
+    expect(scan.compareDocumentPosition(head) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '다른 요청서 선택' })).toBeNull();
+    expect(screen.queryByRole('button', { name: messages.productPicking.done.finish })).toBeNull();
   });
 
   it('Q9 빈 목록이면 지시서가 없다고 말한다', async () => {
@@ -1059,12 +1096,10 @@ describe('M-04-01 제품 피킹 — 지시서 코드 보기', () => {
         shipTo: { partnerId: 2, partnerCode: 'S2', partnerName: '가나전자 2공장' },
       });
 
-    it('US4-4 목록 카드에 「고객, 납품처」를 보인다', async () => {
+    it('US4-4 목록 줄에 「고객, 납품처」를 보인다', async () => {
       mount([partnersDenied], { requests: [named()] });
 
-      const card = await screen.findByRole('button', { name: /SR-261118-001/ });
-
-      expect(within(card).getByText('가나전자, 가나전자 2공장')).toBeTruthy();
+      expect(await requestRow()).toHaveTextContent('가나전자, 가나전자 2공장');
     });
 
     it('US4-4 상세 머리에 고객·납품처를 보인다', async () => {
@@ -1096,9 +1131,10 @@ describe('M-04-01 제품 피킹 — 지시서 코드 보기', () => {
         ],
       });
 
-      const card = await screen.findByRole('button', { name: /SR-261118-001/ });
+      const row = await requestRow();
 
-      expect(within(card).getByText('다라상사')).toBeTruthy();
+      expect(row).toHaveTextContent('다라상사');
+      expect(row).not.toHaveTextContent('다라상사, 다라상사');
     });
   });
 
@@ -1174,17 +1210,14 @@ const scopedRequest = (overrides: Partial<ShipmentRequest> = {}) =>
   });
 
 describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
-  it('US2-1·Q6 카드는 이 기기 줄만 「창고 피킹 / 목표」로 세고, 다른 공장 창고 줄은 한 줄로 접는다', async () => {
+  it('US2-1·Q6 목록 줄은 이 기기 줄만 합계로 세고, 다른 공장 창고 줄은 한 줄로 접는다', async () => {
     mount([], { requests: [scopedRequest()] });
 
-    const card = await screen.findByRole('button', { name: /SR-261118-001/ });
+    const row = await requestRow();
 
-    expect(
-      await within(card).findByText('1. FG-A100 완제품창고 A (1공장) 피킹 0 / 목표 60'),
-    ).toBeTruthy();
-    expect(within(card).getByText('3. FG-A100 완제품창고 C (1공장) 피킹 0 / 목표 40')).toBeTruthy();
-    expect(within(card).queryByText(/완제품창고 B/)).toBeNull();
-    expect(within(card).getByText('다른 공장 창고 라인 1')).toBeTruthy();
+    expect(row).toHaveTextContent('0/100');
+    expect(screen.queryByText(/완제품창고 B/)).toBeNull();
+    expect(screen.getByText('다른 공장 창고 라인 1')).toBeTruthy();
     expect(screen.queryByText(/라인이 있는 요청서만 보입니다/)).toBeNull();
   });
 
@@ -1218,8 +1251,8 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
     );
     mount([], { requests: [scopedRequest({ lines, pickableLineCount: 1 })] });
 
-    const card = await screen.findByRole('button', { name: /SR-261118-001/ });
-    expect(within(card).getByText('다른 창고 라인 1')).toBeTruthy();
+    expect(await requestRow()).toHaveTextContent('0/60');
+    expect(screen.getByText(/(^|, )다른 창고 라인 1$/)).toBeTruthy();
 
     await openRequest(user);
     expect(

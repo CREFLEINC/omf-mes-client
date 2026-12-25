@@ -15,24 +15,12 @@
   gap: var(--space-3, 12px);
 }
 
-.picking__subhead {
-  margin: 0;
-  font: inherit;
-  font-weight: 600;
-}
-
 .picking p {
   margin: 0;
 }
 
 .picking__note {
   color: var(--on-surface-muted, inherit);
-}
-
-.picking__card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2, 8px);
 }
 
 .picking__pick {
@@ -49,13 +37,12 @@
   list-style: none;
 }
 
-.picking__target {
-  align-items: flex-start;
-  text-align: start;
+.picking__col-state {
+  width: 56px;
 }
 
-.picking__target > p {
-  margin: 0;
+.picking__col-sum {
+  width: 84px;
 }
 
 .picking-tally {
@@ -223,23 +210,6 @@
 
 .picking-tally__table tr[data-reached='true'] .picking-tally__num:last-child {
   color: var(--semantic-success-text);
-}
-
-.picking__head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2, 8px);
-}
-
-.picking__head-text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.picking__head-no {
-  font-family: var(--font-mono);
 }
 
 .picking__status:empty {

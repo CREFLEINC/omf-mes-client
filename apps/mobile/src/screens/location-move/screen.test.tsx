@@ -273,10 +273,8 @@ describe('위치 이동 화면', () => {
     expect(screen.queryAllByRole('tab')).toHaveLength(0);
     expect(screen.queryAllByRole('radio')).toHaveLength(0);
     expect(screen.queryByRole('combobox')).toBeNull();
-    expect(screen.getByRole('region', { name: '도착 위치' })).toHaveTextContent(
-      '위치 라벨을 스캔해 주세요',
-    );
-    expect(screen.getByText('이동할 자재 LOT을 스캔해 주세요')).toBeTruthy();
+    expect(screen.getByRole('region', { name: '도착 위치' })).toHaveTextContent('위치 라벨 스캔');
+    expect(screen.getByText('자재 LOT 라벨 스캔')).toBeTruthy();
     expect(screen.getByRole('button', { name: '위치 이동' })).toBeDisabled();
   });
 
@@ -344,9 +342,7 @@ describe('위치 이동 화면', () => {
     expect(await screen.findByText('이 기기에는 창고가 지정되어 있지 않습니다')).toBeTruthy();
     scanInto(SCAN, TO_CODE);
     await waitFor(() => {
-      expect(screen.getByRole('region', { name: '도착 위치' })).toHaveTextContent(
-        '위치 라벨을 스캔해 주세요',
-      );
+      expect(screen.getByRole('region', { name: '도착 위치' })).toHaveTextContent('위치 라벨 스캔');
     });
     expect(screen.getByRole('button', { name: /^위치 이동/ })).toBeDisabled();
   });
@@ -358,7 +354,7 @@ describe('위치 이동 화면', () => {
     scanInto(SCAN, LOT_NO);
 
     expect(await screen.findByText('이 창고의 자재가 아닙니다')).toBeTruthy();
-    expect(screen.getByText('이동할 자재 LOT을 스캔해 주세요')).toBeTruthy();
+    expect(screen.getByText('자재 LOT 라벨 스캔')).toBeTruthy();
   });
 
   it('다른 창고의 위치 라벨은 도착 위치로 받지 않고 재고 이동으로 안내한다', async () => {
@@ -405,9 +401,7 @@ describe('위치 이동 화면', () => {
     scanInto(SCAN, TO_CODE);
 
     expect(await screen.findByText('자재를 보관할 수 없는 위치입니다')).toBeTruthy();
-    expect(screen.getByRole('region', { name: '도착 위치' })).toHaveTextContent(
-      '위치 라벨을 스캔해 주세요',
-    );
+    expect(screen.getByRole('region', { name: '도착 위치' })).toHaveTextContent('위치 라벨 스캔');
   });
 
   it('자재 LOT 도 위치도 아닌 라벨은 등록되지 않은 라벨이라고 말한다', async () => {

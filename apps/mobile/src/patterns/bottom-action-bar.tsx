@@ -15,9 +15,13 @@ export interface PrimaryBottomAction extends BottomAction {
   lockReason?: string;
 }
 
+export interface SecondaryBottomAction extends BottomAction {
+  icon?: string;
+}
+
 export interface BottomActionBarProps {
   primary?: PrimaryBottomAction;
-  secondary?: BottomAction;
+  secondary?: SecondaryBottomAction;
   alternatives?: [BottomAction, BottomAction];
   prompt?: ReactNode;
   compact?: boolean;
@@ -89,6 +93,9 @@ export const BottomActionBar = ({
           className="bottom-action-bar__button"
           disabled={secondary.disabled}
           loading={secondary.busy}
+          leadingIcon={
+            secondary.icon === undefined ? undefined : <Icon name={secondary.icon} size={20} />
+          }
           onClick={secondary.onClick}
         >
           {secondary.label}

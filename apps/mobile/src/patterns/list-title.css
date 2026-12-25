@@ -1,0 +1,20 @@
+.list-title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  margin: 0;
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
+}
+
+.list-title__count {
+  color: var(--on-surface-muted);
+  font: var(--type-label-lg);
+  letter-spacing: var(--type-label-lg-tracking);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.list-title__side {
+  margin-inline-start: auto;
+}

@@ -604,6 +604,7 @@ describe('US2-13 같은 공급사·품목 입하 중이면 마감 취소가 막�
 
     const blocked = await screen.findByRole('dialog', { name: t.blockedDialog.title });
     expect(blocked).toHaveTextContent(t.blockedDialog.codes.IQC_RECORDED ?? '');
+    expect(within(blocked).getAllByRole('button', { name: t.blockedDialog.close })).toHaveLength(1);
   });
 });
 
@@ -673,6 +674,7 @@ describe('G1 입하 마감 목록', () => {
     expect(
       within(dialog).queryByRole('button', { name: t.blockedDialog.openReceiving }),
     ).toBeNull();
+    expect(within(dialog).getAllByRole('button', { name: t.blockedDialog.close })).toHaveLength(1);
   });
 
   it('G1 화면을 나갔다 다시 들어오면 목록을 새로 읽는다 — 다른 기기에서 마감한 건이 「입하 중」에 남지 않는다', async () => {

@@ -2,7 +2,7 @@ import { AlertBanner, Chip, Icon, Select } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 
 import { useAdvanceTo } from '../../patterns/advance-to';
 import { useBackStep } from '../../patterns/back-step';
@@ -13,6 +13,7 @@ import { signal } from '../../patterns/scan-feedback';
 import { uomLabelOf, useItemCodes, useItemLabels, useUomCodes } from '../../patterns/masters';
 import { referenceLabel } from '../../patterns/reference';
 import { useOutbox } from '../../patterns/outbox';
+import { RejectedNotice } from '../../patterns/rejected-notice';
 import { useScanField } from '../../patterns/use-scan-field';
 import { ScanZone } from '../../patterns/scan-zone';
 import { TASK_FACTS, TaskRoute } from '../../patterns/task-facts';
@@ -1013,10 +1014,7 @@ export const PutawayScreen = () => {
         <section className="putaway__section">
           <h2>{t.rejected.count(String(failed.length))}</h2>
           <ul className="putaway__done">{failed.map(doneRow)}</ul>
-          <AlertBanner variant="error" title={t.rejected.title}>
-            {t.rejected.description}
-            <Link to="/rejections">{t.rejected.action}</Link>
-          </AlertBanner>
+          <RejectedNotice title={t.rejected.title} />
         </section>
       )}
 

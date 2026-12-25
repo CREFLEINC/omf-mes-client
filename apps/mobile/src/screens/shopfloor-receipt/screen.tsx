@@ -1,10 +1,10 @@
-import { AlertBanner, Icon, Select, TextField } from '@crefle/web-ui';
+import { AlertBanner, Icon, Select } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Fragment, useEffect, useRef, useState } from 'react';
 
 import { useBackStep } from '../../patterns/back-step';
+import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
 import { ChoiceCard } from '../../patterns/choice-card';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
@@ -19,6 +19,7 @@ import { plantShortDateTime } from '../../patterns/plant-time';
 import { referenceLabel } from '../../patterns/reference';
 import { useOnlineStatus } from '../../patterns/online-status';
 import { useOutbox } from '../../patterns/outbox';
+import { RejectedNotice } from '../../patterns/rejected-notice';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { signal } from '../../patterns/scan-feedback';
 import { ScanReplaceDialog } from '../../patterns/scan-replace-dialog';
@@ -68,6 +69,7 @@ import {
 import { WaitingIssueList } from './waiting-list';
 import './screen.css';
 import '../../patterns/list-box.css';
+import '../../patterns/pda-table.css';
 
 const t = messages.shopfloorReceipt;
 const required = messages.common.required;
@@ -425,7 +427,7 @@ export const ShopfloorReceiptScreen = () => {
 
   if (outcome !== null) {
     return (
-      <div className="shopfloor-receipt">
+      <div className="shopfloor-receipt with-bottom-action-bar">
         {outcome === 'sent' ? (
           <AlertBanner variant="success" title={t.sent.title}>
             {putawayCount > 0 ? t.sent.putaway(putawayCount) : null}
@@ -436,15 +438,8 @@ export const ShopfloorReceiptScreen = () => {
             {t.held.description}
           </AlertBanner>
         ) : null}
-        {outcome === 'rejected' ? (
-          <AlertBanner variant="error" title={t.rejected.title}>
-            {t.rejected.description}
-            <Link to="/rejections">{t.rejected.action}</Link>
-          </AlertBanner>
-        ) : null}
-        <Button variant="filled" size="2xl" className="shopfloor-receipt__wide" onClick={restart}>
-          {t.another}
-        </Button>
+        {outcome === 'rejected' ? <RejectedNotice title={t.rejected.title} /> : null}
+        <BottomActionBar primary={{ label: t.another, onClick: restart }} />
       </div>
     );
   }
@@ -465,11 +460,23 @@ export const ShopfloorReceiptScreen = () => {
         )
       : t.check.confirmed(itemCodeOf(line), `${line.receivedQty} ${uomOf(line.uomId)}`.trim());
   };
-  const selected = lines.find((line) => line.goodsIssueLineId === selectedId);
   const blankNumbers = blankLineNumbers(lines);
+  const checking = issue !== null && !closed && lines.length > 0;
+  const editLine = (goodsIssueLineId: number) => {
+    setSelectedId(goodsIssueLineId);
+    setKeypadFor(goodsIssueLineId);
+  };
 
   return (
-    <div className={linePad === null ? 'shopfloor-receipt' : 'shopfloor-receipt docked-pad-open'}>
+    <div
+      className={[
+        'shopfloor-receipt',
+        checking ? 'with-bottom-action-bar' : '',
+        linePad === null ? '' : 'docked-pad-open',
+      ]
+        .filter((name) => name !== '')
+        .join(' ')}
+    >
       {online ? null : (
         <AlertBanner variant="warning" title={t.degraded.title}>
           {t.degraded.description}
@@ -606,7 +613,7 @@ export const ShopfloorReceiptScreen = () => {
         </AlertBanner>
       ) : null}
 
-      {issue === null || closed || lines.length === 0 ? null : (
+      {!checking ? null : (
         <>
           <section className="shopfloor-receipt__check" aria-label={t.check.legend}>
             <h2 className="shopfloor-receipt__check-title">
@@ -617,7 +624,8 @@ export const ShopfloorReceiptScreen = () => {
                 <colgroup>
                   <col className="shopfloor-receipt__col-no" />
                   <col />
-                  <col className="shopfloor-receipt__col-qty" />
+                  <col className="shopfloor-receipt__col-issued" />
+                  <col className="shopfloor-receipt__col-field" />
                   <col className="shopfloor-receipt__col-check" />
                 </colgroup>
                 <thead>
@@ -627,7 +635,10 @@ export const ShopfloorReceiptScreen = () => {
                     </th>
                     <th scope="col">{t.check.columns.item}</th>
                     <th scope="col" className="shopfloor-receipt__num">
-                      {t.check.columns.qty}
+                      {remainder ? t.check.columns.remaining : t.check.columns.issued}
+                    </th>
+                    <th scope="col" className="shopfloor-receipt__num">
+                      {t.check.columns.received}
                     </th>
                     <th scope="col" className="shopfloor-receipt__mark">
                       {t.check.columns.check}
@@ -638,101 +649,145 @@ export const ShopfloorReceiptScreen = () => {
                   {lines.map((line, index) => {
                     const done = resolved(line);
                     const label = itemLabels.get(line.itemId);
-                    const short = isShort(line) || qtyProblemOf(line) !== null;
+                    const problem = qtyProblemOf(line);
+                    const short = isShort(line);
+                    const limit = String(line.issuedQty);
+                    const splitFrom =
+                      issue.lines.find((each) => each.goodsIssueLineId === line.goodsIssueLineId)
+                        ?.splitFromLotNo ?? null;
 
                     return (
-                      <tr
-                        key={line.goodsIssueLineId}
-                        data-current={line.goodsIssueLineId === currentId}
-                        data-selected={line.goodsIssueLineId === selectedId}
-                        data-done={done}
-                      >
-                        <td className="shopfloor-receipt__no">{index + 1}</td>
-                        <td className="shopfloor-receipt__item">
-                          <button
-                            type="button"
-                            className="shopfloor-receipt__open"
-                            aria-label={t.check.open(nameOf(line))}
-                            onClick={() => {
-                              setSelectedId(line.goodsIssueLineId);
-                              setKeypadFor(line.goodsIssueLineId);
-                            }}
-                          >
-                            <span className="shopfloor-receipt__code">{itemCodeOf(line)}</span>
-                            {lotTailOf(line) === null ? null : (
-                              <span
-                                data-full-lot={lotNoOf(line)}
-                                className="shopfloor-receipt__lot"
-                              >
-                                {lotTailOf(line)}
-                              </span>
-                            )}
-                            {label === undefined ? null : (
-                              <FitName
-                                className="shopfloor-receipt__name"
-                                text={label.itemName}
-                                min={9}
-                                lines={1}
-                              />
-                            )}
-                          </button>
-                        </td>
-                        <td
-                          className={
-                            short
-                              ? 'shopfloor-receipt__num shopfloor-receipt__num--short'
-                              : 'shopfloor-receipt__num'
-                          }
+                      <Fragment key={line.goodsIssueLineId}>
+                        <tr
+                          data-current={line.goodsIssueLineId === currentId}
+                          data-selected={line.goodsIssueLineId === selectedId}
+                          data-done={done}
                         >
-                          {receivedQtyText(line)}
-                          <small>{uomOf(line.uomId)}</small>
-                        </td>
-                        <td className="shopfloor-receipt__mark">
-                          {done ? (
-                            <Icon name="check_circle" size={22} label={t.check.done} />
-                          ) : (
-                            <span aria-label={t.check.pending}>-</span>
-                          )}
-                        </td>
-                      </tr>
+                          <td className="shopfloor-receipt__no">{index + 1}</td>
+                          <td className="shopfloor-receipt__item">
+                            <button
+                              type="button"
+                              className="shopfloor-receipt__open"
+                              aria-label={t.check.open(nameOf(line))}
+                              onClick={() => {
+                                editLine(line.goodsIssueLineId);
+                                document
+                                  .getElementById(receivedFieldId(line.goodsIssueLineId))
+                                  ?.focus();
+                              }}
+                            >
+                              <span className="shopfloor-receipt__code">{itemCodeOf(line)}</span>
+                              {lotTailOf(line) === null ? null : (
+                                <span
+                                  data-full-lot={lotNoOf(line)}
+                                  className="shopfloor-receipt__lot"
+                                >
+                                  {lotTailOf(line)}
+                                </span>
+                              )}
+                              {label === undefined ? null : (
+                                <FitName
+                                  className="shopfloor-receipt__name"
+                                  text={label.itemName}
+                                  min={9}
+                                  lines={1}
+                                />
+                              )}
+                            </button>
+                          </td>
+                          <td className="shopfloor-receipt__num">
+                            {formatPackQty(line.issuedQty)}
+                            <small>{uomOf(line.uomId)}</small>
+                          </td>
+                          <td className="shopfloor-receipt__received">
+                            <label className="pda-table__field">
+                              <input
+                                id={receivedFieldId(line.goodsIssueLineId)}
+                                aria-label={t.lines.receivedLabel(nameOf(line))}
+                                aria-invalid={problem === null ? undefined : true}
+                                inputMode="none"
+                                autoComplete="off"
+                                value={line.receivedQty}
+                                onChange={(event) => {
+                                  setReceived(line.goodsIssueLineId, event.target.value);
+                                }}
+                                onFocus={() => {
+                                  editLine(line.goodsIssueLineId);
+                                }}
+                                onClick={() => {
+                                  editLine(line.goodsIssueLineId);
+                                }}
+                              />
+                            </label>
+                          </td>
+                          <td className="shopfloor-receipt__mark">
+                            {done ? (
+                              <Icon name="check_circle" size={22} label={t.check.done} />
+                            ) : (
+                              <span aria-label={t.check.pending}>-</span>
+                            )}
+                          </td>
+                        </tr>
+                        {splitFrom === null ? null : (
+                          <tr className="pda-table__note">
+                            <td />
+                            <td colSpan={4} data-full-lot={splitFrom}>
+                              {t.issue.splitFrom(splitFrom)}
+                            </td>
+                          </tr>
+                        )}
+                        {problem === null && !short ? null : (
+                          <tr className="pda-table__diff">
+                            <td />
+                            <td colSpan={4}>
+                              <div className="pda-table__diff-line">
+                                {problem === null ? (
+                                  <span className="pda-table__diff-text">
+                                    {t.lines.short(String(varianceOf(line)))}
+                                  </span>
+                                ) : (
+                                  <p className="pda-table__problem" role="alert">
+                                    {problem === 'overIssued'
+                                      ? (remainder
+                                          ? t.lines.problem.overRemaining
+                                          : t.lines.problem.overIssued)(limit)
+                                      : t.lines.problem[problem]}
+                                  </p>
+                                )}
+                                {short && hasReasonOptions ? (
+                                  <div className="pda-table__diff-reason">
+                                    <Select
+                                      aria-label={t.lines.reasonLabel(nameOf(line))}
+                                      placeholder={t.lines.reasonPlaceholder}
+                                      size="md"
+                                      value={line.reasonCode === '' ? null : line.reasonCode}
+                                      onChange={(value) => {
+                                        setLines((current) =>
+                                          current.map((each) =>
+                                            each.goodsIssueLineId === line.goodsIssueLineId
+                                              ? { ...each, reasonCode: String(value) }
+                                              : each,
+                                          ),
+                                        );
+                                      }}
+                                      options={(reasons.data ?? []).map((each) => ({
+                                        value: each.code,
+                                        label: each.name,
+                                      }))}
+                                    />
+                                  </div>
+                                ) : null}
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </Fragment>
                     );
                   })}
                 </tbody>
               </table>
             </div>
           </section>
-
-          {selected === undefined ? null : (
-            <SelectedLine
-              line={selected}
-              name={nameOf(selected)}
-              itemCode={itemCodeOf(selected)}
-              lotNo={lotNoOf(selected)}
-              uom={uomOf(selected.uomId)}
-              splitFrom={
-                issue.lines.find((each) => each.goodsIssueLineId === selected.goodsIssueLineId)
-                  ?.splitFromLotNo ?? null
-              }
-              hasReasonOptions={hasReasonOptions}
-              reasons={reasons.data ?? []}
-              remainder={remainder}
-              onFocus={() => {
-                setKeypadFor(selected.goodsIssueLineId);
-              }}
-              onChange={(value) => {
-                setReceived(selected.goodsIssueLineId, value);
-              }}
-              onReason={(value) => {
-                setLines((current) =>
-                  current.map((each) =>
-                    each.goodsIssueLineId === selected.goodsIssueLineId
-                      ? { ...each, reasonCode: value }
-                      : each,
-                  ),
-                );
-              }}
-            />
-          )}
 
           {saveFailed ? (
             <AlertBanner variant="error" title={t.saveFailed.title}>
@@ -757,24 +812,20 @@ export const ShopfloorReceiptScreen = () => {
             </AlertBanner>
           ) : null}
 
-          <div className="action-bar">
-            <Button
-              className="shopfloor-receipt__wide"
-              variant="filled"
-              size="2xl"
-              disabled={!ready}
-              onClick={() => {
+          <BottomActionBar
+            primary={{
+              label: t.submit,
+              disabled: !ready,
+              onClick: () => {
                 if (shortLines.length > 0) {
                   setKeypadFor(null);
                   setShortOpen(true);
                   return;
                 }
                 void submit();
-              }}
-            >
-              {t.submit}
-            </Button>
-          </div>
+              },
+            }}
+          />
         </>
       )}
 
@@ -842,98 +893,6 @@ export const ShopfloorReceiptScreen = () => {
         />
       )}
     </div>
-  );
-};
-
-const SelectedLine = ({
-  line,
-  name,
-  itemCode,
-  lotNo,
-  uom,
-  splitFrom,
-  hasReasonOptions,
-  reasons,
-  remainder,
-  onFocus,
-  onChange,
-  onReason,
-}: {
-  line: DraftLine;
-  name: string;
-  itemCode: string;
-  lotNo: string;
-  uom: string;
-  splitFrom: string | null;
-  hasReasonOptions: boolean;
-  reasons: { code: string; name: string }[];
-  remainder: boolean;
-  onFocus: () => void;
-  onChange: (value: string) => void;
-  onReason: (value: string) => void;
-}) => {
-  const problem = qtyProblemOf(line);
-  const unit = String(line.issuedQty);
-
-  return (
-    <section className="shopfloor-receipt__edit" aria-label={name}>
-      <p className="shopfloor-receipt__edit-head">
-        <strong>{itemCode}</strong>
-        <span data-full-lot={lotNo}>{lotNo}</span>
-      </p>
-      {splitFrom === null ? null : (
-        <p data-full-lot={splitFrom} className="shopfloor-receipt__split-from">
-          {t.issue.splitFrom(splitFrom)}
-        </p>
-      )}
-      <div className="shopfloor-receipt__stock-figures">
-        <span className="shopfloor-receipt__issued">
-          {(remainder ? t.lines.remaining : t.lines.issued)(`${unit} ${uom}`.trim())}
-        </span>
-        {isShort(line) ? (
-          <span className="shopfloor-receipt__short">
-            {t.lines.short(String(varianceOf(line)))}
-          </span>
-        ) : null}
-      </div>
-      <TextField
-        id={receivedFieldId(line.goodsIssueLineId)}
-        label={t.lines.received}
-        aria-label={t.lines.receivedLabel(name)}
-        size="xl"
-        fullWidth
-        inputMode="none"
-        value={line.receivedQty}
-        onChange={(event) => {
-          onChange(event.target.value);
-        }}
-        onFocus={onFocus}
-        onClick={onFocus}
-        error={
-          problem === null
-            ? undefined
-            : problem === 'overIssued'
-              ? (remainder ? t.lines.problem.overRemaining : t.lines.problem.overIssued)(unit)
-              : t.lines.problem[problem]
-        }
-      />
-      {isShort(line) && hasReasonOptions ? (
-        <>
-          <label htmlFor={`reason-${String(line.goodsIssueLineId)}`}>{t.lines.reason}</label>
-          <Select
-            id={`reason-${String(line.goodsIssueLineId)}`}
-            aria-label={t.lines.reasonLabel(name)}
-            placeholder={t.lines.reasonPlaceholder}
-            size="xl"
-            value={line.reasonCode === '' ? null : line.reasonCode}
-            onChange={(value) => {
-              onReason(String(value));
-            }}
-            options={reasons.map((each) => ({ value: each.code, label: each.name }))}
-          />
-        </>
-      ) : null}
-    </section>
   );
 };
 

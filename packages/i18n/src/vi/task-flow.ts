@@ -9,6 +9,10 @@ export const taskFlow: Translated<typeof ko.taskFlow> = {
     progress: (done: number, total: number) => `Xong ${String(done)}/${String(total)}`,
   },
   scanZone: 'SCAN',
+  rejectedNotice: {
+    action: 'Xem bản ghi',
+    actionLabel: 'Xem bản ghi gửi thất bại',
+  },
   step: (index: number, total: number) => `Bước ${String(index)}/${String(total)}`,
   record: {
     andMore: (first: string, rest: number) => `${first} và ${String(rest)} mục khác`,

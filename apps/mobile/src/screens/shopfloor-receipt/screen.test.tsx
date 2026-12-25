@@ -900,6 +900,20 @@ describe('생산창고 입고 화면', () => {
     expect(((await receivedField()) as HTMLInputElement).value).toBe('480');
   });
 
+  it('수령 수량 칸이 표의 줄마다 있고 수량 카드를 따로 두지 않는다', async () => {
+    mount();
+    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+
+    scan(ISSUE_NO);
+
+    const field = await receivedField();
+
+    expect(field.closest('td')).not.toBeNull();
+    expect(screen.getAllByLabelText(/수령 수량$/)).toHaveLength(
+      screen.getAllByRole('button', { name: /수량 수정$/ }).length,
+    );
+  });
+
   it('수령 수량을 숫자판으로 넣는다', async () => {
     const user = userEvent.setup();
     mount();
@@ -1754,7 +1768,8 @@ describe('생산창고 입고 — 덜 받은 출고의 나머지 수령', () => 
     expect(screen.getByText('확인 1/1')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /FLOT-2026-01001 수량 수정/ })).toBeNull();
     expect(await receivedField()).toHaveValue('100');
-    expect(screen.getByText('미수령 수량 100 EA')).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: '미수령' })).toBeTruthy();
+    expect((await receivedField()).closest('tr')).toHaveTextContent('100EA');
 
     await user.click(screen.getByRole('button', { name: '입고 확정' }));
 
@@ -1825,7 +1840,8 @@ describe('생산창고 입고 — 덜 받은 출고의 나머지 수령', () => 
     scan(ISSUE_NO);
 
     expect(await receivedField()).toHaveValue('500');
-    expect(screen.getByText('출고 수량 500 EA')).toBeTruthy();
+    expect(screen.getByRole('columnheader', { name: '출고' })).toBeTruthy();
+    expect((await receivedField()).closest('tr')).toHaveTextContent('500EA');
     expect(screen.queryByText('이전에 받지 못한 자재입니다')).toBeNull();
   });
 

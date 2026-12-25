@@ -1,16 +1,19 @@
-import { AlertBanner, Icon, Radio, RadioGroup } from '@crefle/web-ui';
+import { AlertBanner, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
+import { ChoiceRow } from '../../patterns/choice-row';
 import { useOutbox } from '../../patterns/outbox';
+import { RejectedNotice } from '../../patterns/rejected-notice';
 import { ResultHead } from '../../patterns/result-head';
 import { TaskHeader } from '../../patterns/task-header';
 import { useWorkerSession } from '../../patterns/worker-session';
 import type { PendingLot, PendingLotLookup, PutawayDirectResult } from '../putaway/direct';
 import { initialWarehouseOf, toTemporaryLotDraft, type TemporaryWarehouse } from './temporary';
+import '../../patterns/list-title.css';
 
 const t = messages.temporaryPutaway;
 const l = messages.temporaryPutaway.lot;
@@ -84,12 +87,7 @@ export const TemporaryLotMode = ({ found }: TemporaryLotModeProps) => {
         {outcome.kind === 'queued' ? (
           <ResultHead tone="pending" title={t.queued.title} description={t.queued.description} />
         ) : null}
-        {outcome.kind === 'rejected' ? (
-          <AlertBanner variant="error" title={t.rejected.title}>
-            {t.rejected.description}
-            <Link to="/rejections">{t.rejected.action}</Link>
-          </AlertBanner>
-        ) : null}
+        {outcome.kind === 'rejected' ? <RejectedNotice title={t.rejected.title} /> : null}
         {outcome.kind === 'rejected' ? null : (
           <p className="temporary__chosen">
             <Icon name="check_circle" size={20} />
@@ -110,54 +108,44 @@ export const TemporaryLotMode = ({ found }: TemporaryLotModeProps) => {
 
   return (
     <div className="temporary with-bottom-action-bar">
-      <TaskHeader
-        fields={[
-          { label: t.task.itemLabel, value: lot.itemCode, strong: true },
-          { label: messages.putaway.tasks.itemNameLabel, value: lot.itemName, caption: true },
-          {
-            label: d.statusLabel,
-            value: lot.lotStatusCode === 'DEFECTIVE' ? d.defective : d.normal,
-          },
-          { label: d.qtyLabel, value: qty },
-          ...(lot.inboundLotNo === undefined
-            ? []
-            : [{ label: d.inboundLotLabel, value: lot.inboundLotNo, code: true }]),
-          { label: d.lotLabel, value: lot.lotNo, code: true },
-        ]}
-      />
-
-      <p className="temporary__notice">
-        <Icon name="info" size={20} />
-        <span>
-          <b>{t.banner.title}</b> <span>{l.notice}</span>
-        </span>
-      </p>
+      <div className="task-header-wrap">
+        <TaskHeader
+          fields={[
+            { label: t.task.itemLabel, value: lot.itemCode, strong: true },
+            { label: messages.putaway.tasks.itemNameLabel, value: lot.itemName, caption: true },
+            {
+              label: d.statusLabel,
+              value: lot.lotStatusCode === 'DEFECTIVE' ? d.defective : d.normal,
+            },
+            { label: d.qtyLabel, value: qty },
+            ...(lot.inboundLotNo === undefined
+              ? []
+              : [{ label: d.inboundLotLabel, value: lot.inboundLotNo, code: true }]),
+            { label: d.lotLabel, value: lot.lotNo, code: true },
+          ]}
+        />
+      </div>
 
       <section className="temporary__section">
-        <h2>{l.warehouseLegend}</h2>
+        <h2 className="list-title">{l.warehouseLegend}</h2>
         {warehouses.length === 0 ? <AlertBanner variant="warning" title={l.none} /> : null}
         {warehouses.length === 0 ? null : (
-          <RadioGroup
-            name="temporary-warehouse"
-            aria-label={l.warehouseLegend}
-            value={warehouseId === null ? '' : String(warehouseId)}
+          <ChoiceRow
+            stacked
+            label={l.warehouseLegend}
+            options={warehouses.map((each) => ({
+              value: String(each.warehouseId),
+              label: each.warehouseName,
+              note:
+                each.designatedCount > 0
+                  ? l.designatedCount(String(each.designatedCount))
+                  : l.noDesignated,
+            }))}
+            value={warehouseId === null ? null : String(warehouseId)}
             onChange={(value) => {
               setWarehouseId(Number(value));
             }}
-          >
-            {warehouses.map((each) => (
-              <Radio key={each.warehouseId} value={String(each.warehouseId)}>
-                <span className="temporary__warehouse">
-                  <span>{each.warehouseName}</span>
-                  <span className="temporary__note">
-                    {each.designatedCount > 0
-                      ? l.designatedCount(String(each.designatedCount))
-                      : l.noDesignated}
-                  </span>
-                </span>
-              </Radio>
-            ))}
-          </RadioGroup>
+          />
         )}
         {lot.lotStatusCode === 'DEFECTIVE' ? (
           <p className="temporary__note">{l.defectOnly}</p>

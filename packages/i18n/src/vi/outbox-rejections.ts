@@ -3,15 +3,20 @@ import type { Translated } from './translated';
 
 export const outboxRejections: Translated<typeof ko.outboxRejections> = {
   title: 'Bản ghi gửi thất bại',
-  lead: 'Đã gửi nhưng không được đăng ký. Sẽ không gửi lại.',
+  listTitle: 'Bản ghi chưa được đăng ký',
+  columns: {
+    no: 'No',
+    task: 'Công việc',
+    reason: 'Lý do',
+  },
   empty: 'Không có bản ghi gửi thất bại.',
-  occurredAt: (at: string) => `Ghi lúc ${at}`,
   cascaded: 'Bản ghi trước thất bại nên bản ghi này cũng không gửi được',
   dismiss: 'Bỏ khỏi danh sách',
   details: {
     pane: 'Chi tiết',
-    open: 'Xem chi tiết',
-    close: 'Đóng chi tiết',
+    open: (label: string) => `Xem chi tiết ${label}`,
+    summary: 'Nội dung',
+    occurredAt: 'Thời điểm ghi',
     request: 'Yêu cầu',
     status: 'Mã phản hồi',
     code: 'Mã lỗi',

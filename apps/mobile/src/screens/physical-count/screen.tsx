@@ -1,14 +1,13 @@
-import { AlertBanner, Icon, Progress, Select, TextField } from '@crefle/web-ui';
+import { AlertBanner, Icon, Select } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { useBackStep } from '../../patterns/back-step';
-import { Button } from '../../patterns/button';
-import { Card } from '../../patterns/card';
+import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { playErrorTone } from '../../patterns/error-tone';
 import { ItemPicker } from '../../patterns/item-picker';
+import { lotLabelOf, shortLotNos } from '../../patterns/lot-short-no';
 import { useOnlineStatus } from '../../patterns/online-status';
 import { signal } from '../../patterns/scan-feedback';
 import { ScanZone } from '../../patterns/scan-zone';
@@ -16,7 +15,10 @@ import { useCodeValues } from '../../patterns/code-values';
 import { useLocationByCode } from '../../patterns/locations';
 import { uomLabelOf, useUomCodes } from '../../patterns/masters';
 import { referenceFromQuery, referenceLabel, type ReferenceState } from '../../patterns/reference';
+import { RejectedNotice } from '../../patterns/rejected-notice';
+import { rowNumberStyle } from '../../patterns/row-number';
 import { useOutbox } from '../../patterns/outbox';
+import { TaskHeader } from '../../patterns/task-header';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useUnsavedGuard } from '../../patterns/unsaved-guard';
@@ -45,6 +47,8 @@ import {
 } from './count';
 import './screen.css';
 import '../../patterns/list-box.css';
+import '../../patterns/list-title.css';
+import '../../patterns/pda-table.css';
 
 const t = messages.physicalCount;
 const VARIANCE_REASON = 'VARIANCE_REASON';
@@ -210,46 +214,24 @@ export const PhysicalCountScreen = () => {
 
   const nameOf = (line: DraftLine): string => t.lines.name(line.itemCode, line.lotNo ?? '');
 
-  const planFields = (each: InventoryCount) => (
-    <dl className="physical-count__plan-fields">
-      <dt>{t.plan.noLabel}</dt>
-      <dd>
-        <strong>{each.inventoryCountNo}</strong>
-      </dd>
-      <dt>{t.plan.warehouseLabel}</dt>
-      <dd>{referenceLabel(warehouseOf(each.warehouseId))}</dd>
-      <dt>{t.plan.typeLabel}</dt>
-      <dd>{referenceLabel(typeOf(each.countTypeCode))}</dd>
-      <dt>{t.plan.plannedLabel}</dt>
-      <dd>{each.plannedDate}</dd>
-    </dl>
-  );
-
   const keypadAt = lines.findIndex((line) => line.key === keypadFor);
   const keypad = keypadAt === -1 ? null : { at: keypadAt, line: lines[keypadAt] as DraftLine };
 
-  const statusOf = (line: DraftLine) => {
-    const diff = diffOf(line);
-    const unit = uomOf(line.uomId);
+  const lotShorts = shortLotNos(
+    lines.map((line) => line.lotNo).filter((lotNo): lotNo is string => lotNo !== null),
+  );
+  const showSystem = count?.blindCount !== true;
 
-    return (
-      <>
-        {!line.counted ? null : (
-          <span className="physical-count__previous">
-            {t.lines.already(String(line.previousQty ?? 0), unit)}
-          </span>
-        )}
-        {diff === null ? null : (
-          <strong className="physical-count__diff">
-            {diff > 0
-              ? t.lines.diffOver(String(diff), unit)
-              : t.lines.diffShort(String(-diff), unit)}
-          </strong>
-        )}
-        {line.counted || line.qty.trim() !== '' ? null : (
-          <span className="physical-count__previous">{t.lines.uncounted}</span>
-        )}
-      </>
+  const setQty = (key: string, value: string) => {
+    setLines((current) =>
+      current.map((each) => {
+        if (each.key !== key) return each;
+        const changed = { ...each, qty: value };
+
+        return count !== null && !needsReason(count, changed)
+          ? { ...changed, reasonCode: '' }
+          : changed;
+      }),
     );
   };
 
@@ -355,243 +337,303 @@ export const PhysicalCountScreen = () => {
 
   if (outcome !== null) {
     return (
-      <div className="physical-count">
+      <div className="physical-count with-bottom-action-bar">
         {outcome === 'sent' ? <AlertBanner variant="success" title={t.sent.title} /> : null}
         {outcome === 'held' ? (
           <AlertBanner variant="warning" title={t.held.title}>
             {t.held.description}
           </AlertBanner>
         ) : null}
-        {outcome === 'rejected' ? (
-          <AlertBanner variant="error" title={t.rejected.title}>
-            {t.rejected.description}
-            <Link to="/rejections">{t.rejected.action}</Link>
-          </AlertBanner>
-        ) : null}
-        <Button variant="filled" size="2xl" className="physical-count__wide" onClick={restart}>
-          {t.another}
-        </Button>
+        {outcome === 'rejected' ? <RejectedNotice title={t.rejected.title} /> : null}
+        <BottomActionBar primary={{ label: t.another, onClick: restart }} />
       </div>
     );
   }
 
-  return (
-    <div className={keypad === null ? 'physical-count' : 'physical-count docked-pad-open'}>
-      {unsavedGuard}
-      <section className="physical-count__section">
-        <h2>{t.plan.legend}</h2>
-        {counts.isPending ? <p role="status">{t.plan.loading}</p> : null}
-        {counts.isError ? (
-          <FailureBanner variant="error" title={failureText(counts.error, t.plan.loadFailed)} />
-        ) : null}
-        {counts.isSuccess && counts.data.length === 0 ? <p>{t.plan.none}</p> : null}
+  if (count === null) {
+    const open = counts.data ?? [];
 
-        {count !== null ? (
-          <Card bordered>
-            <Card.Body className="card-body">{planFields(count)}</Card.Body>
-          </Card>
-        ) : (
-          <ul className="list-box list-box--rows">
-            {(counts.data ?? []).map((each) => (
-              <li key={each.inventoryCountId}>
-                <Card
-                  bordered
-                  interactive
-                  onClick={() => {
-                    setCountId(each.inventoryCountId);
-                    setScanned(null);
-                    setLines([]);
-                  }}
-                >
-                  <Card.Body className="card-body">{planFields(each)}</Card.Body>
-                </Card>
-              </li>
-            ))}
-          </ul>
-        )}
-        {count?.blindCount === true ? <AlertBanner variant="info" title={t.plan.blind} /> : null}
-        {remaining.data === undefined || remaining.data.length === 0 ? null : (
-          <p className="physical-count__remaining">
-            {remaining.data.length <= SHOWN_LOCATIONS
-              ? t.plan.remaining(remaining.data.join(' · '))
-              : t.plan.remainingMore(
-                  remaining.data.slice(0, SHOWN_LOCATIONS).join(' · '),
-                  String(remaining.data.length - SHOWN_LOCATIONS),
-                )}
-          </p>
-        )}
-        {summary.data === undefined || summary.data.plannedCount === 0 ? null : (
-          <div className="physical-count__progress">
-            <span>
-              {t.plan.progress(
-                String(summary.data.countedCount),
-                String(summary.data.plannedCount),
-              )}
-            </span>
-            <Progress
-              value={summary.data.countedCount}
-              max={summary.data.plannedCount}
-              label={t.plan.progressLabel}
-              valueText={t.plan.progress(
-                String(summary.data.countedCount),
-                String(summary.data.plannedCount),
-              )}
-            />
-          </div>
-        )}
-      </section>
-
-      {count === null ? null : (
+    return (
+      <div className="physical-count">
+        {unsavedGuard}
         <section className="physical-count__section">
-          <h2>{t.location.legend}</h2>
-          <ScanZone
-            field={scanField}
-            label={t.location.scanLabel}
-            prompt={t.location.scanPlaceholder}
-            error={
-              scanned !== null && location.data === null ? t.location.notFound(scanned) : undefined
-            }
-          />
+          <h2 className="list-title">
+            {t.plan.legend}
+            {open.length === 0 ? null : <span className="list-title__count">{open.length}</span>}
+          </h2>
+          {counts.isPending ? <p role="status">{t.plan.loading}</p> : null}
+          {counts.isError ? (
+            <FailureBanner variant="error" title={failureText(counts.error, t.plan.loadFailed)} />
+          ) : null}
+          {counts.isSuccess && open.length === 0 ? (
+            <AlertBanner variant="info" title={t.plan.none} />
+          ) : null}
+          {open.length === 0 ? null : (
+            <div className="list-box">
+              <table className="pda-table" style={rowNumberStyle(open.length)}>
+                <colgroup>
+                  <col className="pda-table__col-no" />
+                  <col />
+                  <col className="physical-count__col-type" />
+                  <col className="physical-count__col-planned" />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th scope="col" className="pda-table__no">
+                      {t.plan.rowNo}
+                    </th>
+                    <th scope="col">{t.plan.noLabel}</th>
+                    <th scope="col">{t.plan.typeLabel}</th>
+                    <th scope="col">{t.plan.plannedLabel}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {open.map((each, index) => {
+                    const pick = () => {
+                      setCountId(each.inventoryCountId);
+                      setScanned(null);
+                      setLines([]);
+                    };
 
-          {scanned !== null && location.isPending ? (
-            <p role="status">{t.location.loading}</p>
-          ) : null}
-          {at !== null ? <p>{t.location.picked(at.locationCode)}</p> : null}
-          {planned.isError ? (
-            <FailureBanner
-              variant="error"
-              title={failureText(planned.error, t.location.loadFailed)}
-            />
-          ) : null}
-          {at !== null && planned.isSuccess && planned.data.length === 0 ? (
-            <AlertBanner variant="warning" title={t.location.empty} />
-          ) : null}
+                    return (
+                      <tr key={each.inventoryCountId} data-open="true" onClick={pick}>
+                        <td className="pda-table__no">{index + 1}</td>
+                        <td>
+                          <button
+                            type="button"
+                            className="pda-table__open"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              pick();
+                            }}
+                          >
+                            <span className="pda-table__code">{each.inventoryCountNo}</span>
+                            <span className="pda-table__sub">
+                              {referenceLabel(warehouseOf(each.warehouseId))}
+                            </span>
+                          </button>
+                        </td>
+                        <td>{referenceLabel(typeOf(each.countTypeCode))}</td>
+                        <td>{each.plannedDate.slice(5)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
+      </div>
+    );
+  }
+
+  const countedHere = countedLines(lines).length;
+  const columnCount = showSystem ? 5 : 4;
+
+  return (
+    <div
+      className={
+        keypad === null
+          ? 'physical-count with-bottom-action-bar'
+          : 'physical-count with-bottom-action-bar docked-pad-open'
+      }
+    >
+      {unsavedGuard}
+      <ScanZone
+        field={scanField}
+        label={t.location.scanLabel}
+        prompt={t.location.scanPlaceholder}
+        error={
+          scanned !== null && location.data === null ? t.location.notFound(scanned) : undefined
+        }
+      />
+      <div className="task-header-wrap">
+        <TaskHeader
+          fields={
+            at === null
+              ? [
+                  { label: t.plan.noLabel, value: count.inventoryCountNo, strong: true },
+                  {
+                    label: t.plan.warehouseLabel,
+                    value: referenceLabel(warehouseOf(count.warehouseId)),
+                    caption: true,
+                  },
+                  { label: t.plan.typeLabel, value: referenceLabel(typeOf(count.countTypeCode)) },
+                  { label: t.plan.plannedLabel, value: count.plannedDate },
+                ]
+              : [
+                  { label: t.location.label, value: at.locationCode, strong: true },
+                  {
+                    label: t.plan.noLabel,
+                    value: `${count.inventoryCountNo} ${referenceLabel(warehouseOf(count.warehouseId))}`,
+                    caption: true,
+                  },
+                  { label: t.plan.typeLabel, value: referenceLabel(typeOf(count.countTypeCode)) },
+                  { label: t.plan.plannedLabel, value: count.plannedDate },
+                ]
+          }
+          progress={
+            summary.data === undefined || summary.data.plannedCount === 0
+              ? undefined
+              : { done: summary.data.countedCount, total: summary.data.plannedCount }
+          }
+        />
+      </div>
+
+      {count.blindCount ? <AlertBanner variant="info" title={t.plan.blind} /> : null}
+      {at !== null || remaining.data === undefined || remaining.data.length === 0 ? null : (
+        <p className="physical-count__remaining">
+          {remaining.data.length <= SHOWN_LOCATIONS
+            ? t.plan.remaining(remaining.data.join(', '))
+            : t.plan.remainingMore(
+                remaining.data.slice(0, SHOWN_LOCATIONS).join(', '),
+                String(remaining.data.length - SHOWN_LOCATIONS),
+              )}
+        </p>
       )}
+      {scanned !== null && location.isPending ? <p role="status">{t.location.loading}</p> : null}
+      {planned.isError ? (
+        <FailureBanner variant="error" title={failureText(planned.error, t.location.loadFailed)} />
+      ) : null}
+      {at !== null && planned.isSuccess && planned.data.length === 0 ? (
+        <AlertBanner variant="warning" title={t.location.empty} />
+      ) : null}
 
       {lines.length === 0 ? null : (
         <>
           <section className="physical-count__section">
-            <h2>{t.lines.legend}</h2>
-            <div className="physical-count__here">
-              <span>
-                {t.lines.atHere(String(countedLines(lines).length), String(lines.length))}
+            <h2 className="list-title">
+              {t.lines.legend}
+              <span className="list-title__count">
+                {t.lines.atHere(String(countedHere), String(lines.length))}
               </span>
-              <Progress
-                value={countedLines(lines).length}
-                max={lines.length}
-                label={t.lines.atHereLabel}
-                valueText={t.lines.atHere(String(countedLines(lines).length), String(lines.length))}
-              />
-            </div>
-            <p className="physical-count__note">{t.lines.zeroHint}</p>
+            </h2>
+            <div className="list-box">
+              <table className="pda-table" style={rowNumberStyle(lines.length)}>
+                <colgroup>
+                  <col className="pda-table__col-no" />
+                  <col />
+                  {showSystem ? <col className="physical-count__col-qty" /> : null}
+                  <col className="physical-count__col-qty" />
+                  <col className="physical-count__col-field" />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th scope="col" className="pda-table__no">
+                      {t.plan.rowNo}
+                    </th>
+                    <th scope="col">{t.lines.columns.item}</th>
+                    {showSystem ? (
+                      <th scope="col" className="pda-table__num">
+                        {t.lines.columns.system}
+                      </th>
+                    ) : null}
+                    <th scope="col" className="pda-table__num">
+                      {t.lines.columns.previous}
+                    </th>
+                    <th scope="col" className="pda-table__num">
+                      {t.lines.columns.counted}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lines.map((line, index) => {
+                    const problem = qtyProblemOf(line);
+                    const diff = diffOf(line);
+                    const unit = uomOf(line.uomId);
+                    const asksReason = needsReason(count, line) || line.reasonCode !== '';
 
-            {lines.map((line, index) => {
-              const problem = qtyProblemOf(line);
-
-              return (
-                <div key={line.key} className="physical-count__line">
-                  <p className="physical-count__head">{nameOf(line)}</p>
-                  <div className="physical-count__figures">
-                    <span className="physical-count__system">
-                      {line.systemQty === null
-                        ? t.lines.systemQty(t.lines.masked, '')
-                        : t.lines.systemQty(String(line.systemQty), uomOf(line.uomId))}
-                    </span>
-                    {statusOf(line)}
-                  </div>
-                  <TextField
-                    id={qtyFieldId(line.key)}
-                    label={t.lines.qty}
-                    aria-label={t.lines.qtyLabel(nameOf(line))}
-                    size="xl"
-                    fullWidth
-                    inputMode="none"
-                    onFocus={() => {
-                      setKeypadFor(line.key);
-                    }}
-                    onClick={() => {
-                      setKeypadFor(line.key);
-                    }}
-                    value={line.qty}
-                    onChange={(event) => {
-                      const next = event.target.value;
-                      setLines((current) =>
-                        current.map((each, at2) => {
-                          if (at2 !== index) return each;
-                          const changed = { ...each, qty: next };
-                          return count !== null && !needsReason(count, changed)
-                            ? { ...changed, reasonCode: '' }
-                            : changed;
-                        }),
-                      );
-                    }}
-                    error={problem === null ? undefined : t.lines.problem[problem]}
-                  />
-
-                  {count !== null && (needsReason(count, line) || line.reasonCode !== '') ? (
-                    <>
-                      <label htmlFor={`physical-count-reason-${line.key}`}>{t.lines.reason}</label>
-                      <Select
-                        id={`physical-count-reason-${line.key}`}
-                        aria-label={t.lines.reasonLabel(nameOf(line))}
-                        placeholder={t.lines.reasonPlaceholder}
-                        size="xl"
-                        value={line.reasonCode === '' ? null : line.reasonCode}
-                        onChange={(value) => {
-                          const next = String(value);
-                          setLines((current) =>
-                            current.map((each, at2) =>
-                              at2 === index ? { ...each, reasonCode: next } : each,
-                            ),
-                          );
-                        }}
-                        options={(reasons.data ?? []).map((reason) => ({
-                          value: reason.code,
-                          label: reason.name,
-                        }))}
+                    return (
+                      <LineRows
+                        key={line.key}
+                        no={index + 1}
+                        itemCode={line.itemCode}
+                        lotNo={line.lotNo}
+                        lotLabel={line.lotNo === null ? null : lotLabelOf(line.lotNo, lotShorts)}
+                        systemQty={showSystem ? line.systemQty : undefined}
+                        previousQty={line.counted ? (line.previousQty ?? 0) : null}
+                        columnCount={columnCount}
+                        field={
+                          <label className="pda-table__field">
+                            <input
+                              id={qtyFieldId(line.key)}
+                              aria-label={t.lines.qtyLabel(nameOf(line))}
+                              aria-invalid={problem === null ? undefined : true}
+                              inputMode="none"
+                              autoComplete="off"
+                              value={line.qty}
+                              onFocus={() => {
+                                setKeypadFor(line.key);
+                              }}
+                              onClick={() => {
+                                setKeypadFor(line.key);
+                              }}
+                              onChange={(event) => {
+                                setQty(line.key, event.target.value);
+                              }}
+                            />
+                            {unit === '' ? null : <small>{unit}</small>}
+                          </label>
+                        }
+                        problem={problem === null ? null : t.lines.problem[problem]}
+                        diff={
+                          diff === null
+                            ? null
+                            : diff > 0
+                              ? t.lines.diffOver(String(diff), unit)
+                              : t.lines.diffShort(String(-diff), unit)
+                        }
+                        reason={
+                          asksReason ? (
+                            <Select
+                              aria-label={t.lines.reasonLabel(nameOf(line))}
+                              placeholder={t.lines.reasonPlaceholder}
+                              size="md"
+                              value={line.reasonCode === '' ? null : line.reasonCode}
+                              onChange={(value) => {
+                                const next = String(value);
+                                setLines((current) =>
+                                  current.map((each) =>
+                                    each.key === line.key ? { ...each, reasonCode: next } : each,
+                                  ),
+                                );
+                              }}
+                              options={(reasons.data ?? []).map((reason) => ({
+                                value: reason.code,
+                                label: reason.name,
+                              }))}
+                            />
+                          ) : null
+                        }
                       />
-                    </>
-                  ) : null}
-                </div>
-              );
-            })}
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </section>
 
-          <section className="physical-count__section">
-            <Button
-              className="physical-count__wide"
-              variant="outlined"
-              size="xl"
-              leadingIcon={<Icon name="add" size={20} />}
-              disabled={!online}
-              aria-describedby={online ? undefined : 'physical-count-add-reason'}
-              onClick={() => {
+          {saveFailed ? (
+            <AlertBanner variant="error" title={t.saveFailed.title}>
+              {t.saveFailed.description}
+            </AlertBanner>
+          ) : null}
+
+          <BottomActionBar
+            compact
+            prompt={
+              online ? undefined : <p className="physical-count__reason">{t.lines.addOffline}</p>
+            }
+            primary={{ label: t.submit, disabled: !ready, onClick: () => void submit() }}
+            secondary={{
+              label: t.lines.add,
+              icon: 'add',
+              disabled: !online,
+              onClick: () => {
                 setAddingItem(true);
-              }}
-            >
-              {t.lines.add}
-            </Button>
-            {online ? null : (
-              <p className="physical-count__reason" id="physical-count-add-reason">
-                {t.lines.addOffline}
-              </p>
-            )}
-            {saveFailed ? (
-              <AlertBanner variant="error" title={t.saveFailed.title}>
-                {t.saveFailed.description}
-              </AlertBanner>
-            ) : null}
-            <Button
-              className="physical-count__wide"
-              variant="filled"
-              size="2xl"
-              disabled={!ready}
-              onClick={() => void submit()}
-            >
-              {t.submit}
-            </Button>
-          </section>
+              },
+            }}
+          />
 
           {keypad === null ? null : (
             <DockedNumberPad
@@ -599,31 +641,10 @@ export const PhysicalCountScreen = () => {
               fieldId={qtyFieldId(keypad.line.key)}
               value={keypad.line.qty}
               onChange={(value) => {
-                setLines((current) =>
-                  current.map((each, at2) => {
-                    if (at2 !== keypad.at) return each;
-                    const changed = { ...each, qty: value };
-
-                    return count !== null && !needsReason(count, changed)
-                      ? { ...changed, reasonCode: '' }
-                      : changed;
-                  }),
-                );
+                setQty(keypad.line.key, value);
               }}
               onClose={() => {
                 setKeypadFor(null);
-              }}
-              move={{
-                canPrevious: keypad.at > 0,
-                canNext: keypad.at < lines.length - 1,
-                onPrevious: () => {
-                  setKeypadFor(lines[keypad.at - 1]?.key ?? null);
-                },
-                onNext: () => {
-                  setKeypadFor(lines[keypad.at + 1]?.key ?? null);
-                },
-                previousLabel: t.lines.previousLine,
-                nextLabel: t.lines.nextLine,
               }}
               allowDecimal
             />
@@ -633,3 +654,69 @@ export const PhysicalCountScreen = () => {
     </div>
   );
 };
+
+interface LineRowsProps {
+  no: number;
+  itemCode: string;
+  lotNo: string | null;
+  lotLabel: string | null;
+  systemQty: number | null | undefined;
+  previousQty: number | null;
+  columnCount: number;
+  field: ReactNode;
+  problem: string | null;
+  diff: string | null;
+  reason: ReactNode;
+}
+
+const LineRows = ({
+  no,
+  itemCode,
+  lotNo,
+  lotLabel,
+  systemQty,
+  previousQty,
+  columnCount,
+  field,
+  problem,
+  diff,
+  reason,
+}: LineRowsProps) => (
+  <>
+    <tr>
+      <td className="pda-table__no">{no}</td>
+      <td>
+        <span className="pda-table__code">{itemCode}</span>
+        {lotNo === null ? null : (
+          <span className="pda-table__sub" data-full-lot={lotNo}>
+            {lotLabel}
+          </span>
+        )}
+      </td>
+      {systemQty === undefined ? null : (
+        <td className="pda-table__num">{systemQty === null ? t.lines.none : String(systemQty)}</td>
+      )}
+      <td className={previousQty === null ? 'pda-table__num pda-table__muted' : 'pda-table__num'}>
+        {previousQty === null ? t.lines.none : String(previousQty)}
+      </td>
+      <td className="pda-table__num">{field}</td>
+    </tr>
+    {problem === null && diff === null && reason === null ? null : (
+      <tr className="pda-table__diff">
+        <td />
+        <td colSpan={columnCount - 1}>
+          {problem !== null ? (
+            <p className="pda-table__problem" role="alert">
+              {problem}
+            </p>
+          ) : (
+            <div className="pda-table__diff-line">
+              {diff === null ? null : <span className="pda-table__diff-text">{diff}</span>}
+              {reason === null ? null : <div className="pda-table__diff-reason">{reason}</div>}
+            </div>
+          )}
+        </td>
+      </tr>
+    )}
+  </>
+);

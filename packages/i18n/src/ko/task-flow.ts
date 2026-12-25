@@ -6,6 +6,10 @@ export const taskFlow = {
     progress: (done: number, total: number) => `${String(done)}/${String(total)} 완료`,
   },
   scanZone: 'SCAN',
+  rejectedNotice: {
+    action: '기록 보기',
+    actionLabel: '전송 실패한 기록 보기',
+  },
   step: (index: number, total: number) => `단계 ${String(index)}/${String(total)}`,
   record: {
     andMore: (first: string, rest: number) => `${first} 외 ${String(rest)}건`,

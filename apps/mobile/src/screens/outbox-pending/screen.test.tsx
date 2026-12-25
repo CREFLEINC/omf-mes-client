@@ -81,7 +81,8 @@ describe('전송 대기 기록 화면', () => {
 
     expect(await screen.findByText('설비 고장 보고')).toBeInTheDocument();
     expect(screen.getByText('입하 등록')).toBeInTheDocument();
-    expect(screen.getAllByText(/09-01 .*사번 100027/)).toHaveLength(2);
+    expect(screen.getAllByText(/^09-01 /)).toHaveLength(2);
+    expect(screen.getAllByText('100027')).toHaveLength(2);
   });
 
   it('기록마다 무엇의 기록인지 한 줄을 보인다', async () => {

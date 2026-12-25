@@ -937,3 +937,8 @@
 .issue-cancel__effect {
   display: block;
 }
+
+.picking-out__notice-action {
+  display: flex;
+  margin: var(--space-2, 8px) 0 0;
+}

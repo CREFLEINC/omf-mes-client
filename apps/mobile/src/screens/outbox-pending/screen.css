@@ -1,32 +1,16 @@
 .outbox-pending {
-  gap: var(--space-4, 16px);
-  padding: var(--space-4, 16px);
+  gap: var(--space-2);
+  padding: var(--space-4);
 }
 
 .outbox-pending p {
   margin: 0;
 }
 
-.outbox-pending__lead,
-.outbox-pending__meta {
-  color: var(--on-surface-muted, inherit);
+.outbox-pending__col-when {
+  width: 100px;
 }
 
-.outbox-pending__item {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1, 4px);
-}
-
-.outbox-pending__label {
-  margin: 0;
-  font: inherit;
-  font-weight: 600;
-}
-
-.outbox-pending__summary {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
+.outbox-pending__col-worker {
+  width: 64px;
 }

@@ -1,9 +1,5 @@
 export const temporaryPutaway = {
   title: '임시 위치 적재',
-  banner: {
-    title: '임시 적치입니다',
-    description: '정위치 이동은 별도로 진행해 주세요.',
-  },
   record: '임시 적치',
   noTask: {
     title: '적치 요청을 먼저 선택해 주세요',
@@ -58,8 +54,6 @@ export const temporaryPutaway = {
   },
   rejected: {
     title: '임시 적치를 전송하지 못했습니다',
-    description: '전송 실패한 기록에서 사유를 확인해 주세요. ',
-    action: '전송 실패한 기록 보기',
   },
   saveFailed: {
     title: '임시 적치를 저장하지 못했습니다',
@@ -69,7 +63,6 @@ export const temporaryPutaway = {
   done: '적치 화면으로',
   lot: {
     open: '임시 적치',
-    notice: '위치 지정 없이 선택한 창고의 창고 전체 위치로 입고됩니다.',
     warehouseLegend: '창고',
     designatedCount: (count: string) => `지정 위치 ${count}곳`,
     noDesignated: '이 품목 지정 위치 없음',

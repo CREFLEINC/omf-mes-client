@@ -1,11 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertBanner, Chip } from '@crefle/web-ui';
+import { AlertBanner, Chip, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useMemo, useRef, useState } from 'react';
+import { Fragment, useMemo, useRef, useState } from 'react';
 
 import { useBackStep } from '../../patterns/back-step';
+import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
-import { Card } from '../../patterns/card';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { playErrorTone } from '../../patterns/error-tone';
 import { signal } from '../../patterns/scan-feedback';
@@ -14,9 +14,11 @@ import { ScanZone } from '../../patterns/scan-zone';
 import { uomLabelOf, useCustomerNames, useItemLabels, useUomCodes } from '../../patterns/masters';
 import { useOnlineStatus } from '../../patterns/online-status';
 import { createIdempotencyKey } from '../../patterns/outbox';
+import { rowNumberStyle } from '../../patterns/row-number';
 import { toApiError } from '../../patterns/request';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
+import { TaskHeader } from '../../patterns/task-header';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { CodeSheet } from './code-sheet';
 import { LineSheet } from './line-sheet';
@@ -52,6 +54,8 @@ import {
 } from './queries';
 import './screen.css';
 import '../../patterns/list-box.css';
+import '../../patterns/list-title.css';
+import '../../patterns/pda-table.css';
 
 const t = messages.productPicking;
 
@@ -357,7 +361,12 @@ export const ProductPickingScreen = () => {
     return (
       <div className="picking">
         <section className="picking__section">
-          <h2>{t.requests.legend}</h2>
+          <h2 className="list-title">
+            {t.requests.legend}
+            {requests.data === undefined ? null : (
+              <span className="list-title__count">{requests.data.length}</span>
+            )}
+          </h2>
           {chosenId !== null && requests.isSuccess ? (
             <AlertBanner variant="warning" title={t.requests.dropped} />
           ) : null}
@@ -370,74 +379,112 @@ export const ProductPickingScreen = () => {
               {t.requests.scopeHidden}
             </AlertBanner>
           ) : null}
-          <ul className="list-box list-box--rows">
-            {(requests.data ?? []).map((request) => {
-              const lotCount = (request.lines ?? []).reduce(
-                (sum, line) => sum + activeLots(line).length,
-                0,
-              );
-              const { customer, shipTo } = namesOf(request);
-              const allLines = request.lines ?? [];
-              const mine = allLines.filter(inTerminalScope);
-              const otherPlant = allLines.filter(
-                (line) => !inTerminalScope(line) && line.outOfScopeReason !== 'OTHER_WAREHOUSE',
-              ).length;
-              const otherWarehouse = allLines.filter(
-                (line) => !inTerminalScope(line) && line.outOfScopeReason === 'OTHER_WAREHOUSE',
-              ).length;
-
-              return (
-                <li key={request.shipmentRequestId}>
-                  <Card
-                    bordered
-                    interactive
-                    onClick={() => {
+          {(requests.data ?? []).length === 0 ? null : (
+            <div className="list-box">
+              <table className="pda-table" style={rowNumberStyle((requests.data ?? []).length)}>
+                <colgroup>
+                  <col className="pda-table__col-no" />
+                  <col />
+                  <col className="picking__col-state" />
+                  <col className="picking__col-sum" />
+                  <col className="pda-table__col-go" />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th scope="col" className="pda-table__no">
+                      {t.requests.columns.no}
+                    </th>
+                    <th scope="col">{t.requests.columns.request}</th>
+                    <th scope="col">{t.requests.columns.state}</th>
+                    <th scope="col" className="pda-table__num">
+                      {t.requests.columns.sum}
+                    </th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {(requests.data ?? []).map((request, index) => {
+                    const { customer, shipTo } = namesOf(request);
+                    const allLines = request.lines ?? [];
+                    const mine = allLines.filter(inTerminalScope);
+                    const started = allLines.some((line) => activeLots(line).length > 0);
+                    const otherPlant = allLines.filter(
+                      (line) =>
+                        !inTerminalScope(line) && line.outOfScopeReason !== 'OTHER_WAREHOUSE',
+                    ).length;
+                    const otherWarehouse = allLines.filter(
+                      (line) =>
+                        !inTerminalScope(line) && line.outOfScopeReason === 'OTHER_WAREHOUSE',
+                    ).length;
+                    const outside = [
+                      otherPlant === 0 ? null : t.requests.otherPlantLines(otherPlant),
+                      otherWarehouse === 0 ? null : t.requests.otherWarehouseLines(otherWarehouse),
+                    ].filter((part): part is string => part !== null);
+                    const open = () => {
                       setChosenId(request.shipmentRequestId);
                       setNotice(null);
                       setCodeTarget(null);
-                    }}
-                  >
-                    <Card.Body className="card-body picking__target">
-                      <strong>{request.shipmentRequestNo}</strong>
-                      {customer === null ? null : <p>{partiesText(customer, shipTo)}</p>}
-                      <p className="picking__note">
-                        {`${
-                          request.salesOrderNo === null
-                            ? t.requests.noSalesOrder
-                            : t.requests.salesOrder(request.salesOrderNo)
-                        }, ${t.requests.shipDate(request.requestedShipDate)}`}
-                      </p>
-                      {mine.map((line) => (
-                        <p key={line.shipmentRequestLineId}>
-                          {t.requests.lineSummaryAt(
-                            line.lineNo,
-                            itemCodeOf(line.itemId),
-                            warehouseTagOf(line, t.warehouse),
-                            String(line.pickedQty),
-                            String(line.allocatedQty),
-                          )}
-                        </p>
-                      ))}
-                      {otherPlant === 0 ? null : (
-                        <p className="picking__note">{t.requests.otherPlantLines(otherPlant)}</p>
-                      )}
-                      {otherWarehouse === 0 ? null : (
-                        <p className="picking__note">
-                          {t.requests.otherWarehouseLines(otherWarehouse)}
-                        </p>
-                      )}
-                      <Chip status={lotCount === 0 ? 'idle' : 'info'}>
-                        {lotCount === 0 ? t.requests.notStarted : t.requests.pickingLots(lotCount)}
-                      </Chip>
-                    </Card.Body>
-                  </Card>
-                </li>
-              );
-            })}
-          </ul>
-          {requests.isSuccess && requests.data.length > 0 ? (
-            <p className="picking__note">{t.requests.completedHidden}</p>
-          ) : null}
+                    };
+
+                    return (
+                      <Fragment key={request.shipmentRequestId}>
+                        <tr
+                          data-open="true"
+                          data-has-note={outside.length === 0 ? undefined : 'true'}
+                          onClick={open}
+                        >
+                          <td className="pda-table__no">{index + 1}</td>
+                          <td>
+                            <button
+                              type="button"
+                              className="pda-table__open"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                open();
+                              }}
+                            >
+                              <span className="pda-table__code">{request.shipmentRequestNo}</span>
+                              <span className="pda-table__sub">
+                                {[
+                                  customer === null ? null : partiesText(customer, shipTo),
+                                  request.requestedShipDate.slice(5),
+                                ]
+                                  .filter((part): part is string => part !== null)
+                                  .join(' ')}
+                              </span>
+                            </button>
+                          </td>
+                          <td className={started ? 'pda-table__strong' : 'pda-table__muted'}>
+                            {started ? t.requests.picking : t.requests.notStarted}
+                          </td>
+                          <td className="pda-table__num">
+                            {mine
+                              .reduce((sum, line) => sum + line.pickedQty, 0)
+                              .toLocaleString('ko-KR')}
+                            <small>
+                              /
+                              {mine
+                                .reduce((sum, line) => sum + line.allocatedQty, 0)
+                                .toLocaleString('ko-KR')}
+                            </small>
+                          </td>
+                          <td className="pda-table__go">
+                            <Icon name="chevron_right" size={20} />
+                          </td>
+                        </tr>
+                        {outside.length === 0 ? null : (
+                          <tr className="pda-table__note" data-open="true" onClick={open}>
+                            <td />
+                            <td colSpan={4}>{outside.join(', ')}</td>
+                          </tr>
+                        )}
+                      </Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
       </div>
     );
@@ -473,43 +520,44 @@ export const ProductPickingScreen = () => {
       ? (lines.find((each) => each.lineNo === notice.lineNo)?.shipmentRequestLineId ?? null)
       : null;
   const parties = customerName === null ? null : partiesText(customerName, shipToName);
+  const finished = allPicked(lines);
 
   return (
-    <div className="picking">
-      <section className="picking__head" aria-label={target.shipmentRequestNo}>
-        <div className="picking__head-text">
-          <strong className="picking__head-no">{target.shipmentRequestNo}</strong>
+    <div className={finished ? 'picking with-bottom-action-bar' : 'picking'}>
+      <ScanZone field={scanField} label={t.scan.label} prompt={t.scan.hint} />
+
+      <section className="task-header-wrap" aria-label={target.shipmentRequestNo}>
+        <TaskHeader
+          fields={[
+            { label: t.request.no, value: target.shipmentRequestNo, strong: true },
+            ...(parties === null
+              ? []
+              : [{ label: t.request.customer, value: parties, caption: true }]),
+            { label: t.request.shipDate, value: target.requestedShipDate },
+            {
+              label: t.request.salesOrder,
+              value: target.salesOrderNo ?? t.request.none,
+            },
+          ]}
+          action={{
+            icon: 'qr_code_2',
+            label: t.request.showCode,
+            onClick: () => {
+              setQrOpen(true);
+            },
+          }}
+        >
           <Chip status={target.businessUnit === null ? 'warning' : 'idle'}>
             {target.businessUnit?.businessUnitName ?? t.request.noBusinessUnit}
           </Chip>
-          <span className="picking__note">
-            {[
-              parties,
-              target.salesOrderNo === null
-                ? t.requests.noSalesOrder
-                : t.requests.salesOrder(target.salesOrderNo),
-              t.requests.shipDate(target.requestedShipDate),
-            ]
-              .filter((part): part is string => part !== null)
-              .join(', ')}
-          </span>
-        </div>
-        <Button
-          variant="outlined"
-          size="sm"
-          onClick={() => {
-            setQrOpen(true);
-          }}
-        >
-          {t.request.showCode}
-        </Button>
+        </TaskHeader>
       </section>
       {requests.isError ? <AlertBanner variant="error" title={t.requests.loadFailed} /> : null}
 
-      <ScanZone field={scanField} label={t.scan.label} prompt={t.scan.hint} />
-
       <div role="status" className="picking__status">
-        {pick.isPending ? <p data-full-lot={pick.variables.lotNo}>{t.scan.pending(pick.variables.lotNo)}</p> : null}
+        {pick.isPending ? (
+          <p data-full-lot={pick.variables.lotNo}>{t.scan.pending(pick.variables.lotNo)}</p>
+        ) : null}
         {notice === null ? null : (
           <PickResult
             notice={notice}
@@ -520,7 +568,7 @@ export const ProductPickingScreen = () => {
         )}
       </div>
 
-      {allPicked(lines) ? (
+      {finished ? (
         <AlertBanner variant="success" title={t.done.title}>
           {lines.some((line) =>
             activeLots(line).some((lot) => lot.oqcLotStatus === 'NOT_INSPECTED'),
@@ -549,15 +597,7 @@ export const ProductPickingScreen = () => {
         }}
       />
 
-      {allPicked(lines) ? (
-        <Button className="picking__pick" variant="filled" size="2xl" onClick={leave}>
-          {t.done.finish}
-        </Button>
-      ) : (
-        <Button className="picking__pick" variant="text" size="lg" onClick={leave}>
-          {t.request.change}
-        </Button>
-      )}
+      {finished ? <BottomActionBar primary={{ label: t.done.finish, onClick: leave }} /> : null}
 
       {viewedLine === null || replaceTarget !== null || unpickTarget !== null ? null : (
         <LineSheet
@@ -595,7 +635,11 @@ export const ProductPickingScreen = () => {
       {replaceTarget === null ? null : (
         <ConfirmDialog
           open
-          title={<span data-full-lot={replaceTarget.lot.lotNo}>{t.replace.confirmTitle(replaceTarget.lot.lotNo)}</span>}
+          title={
+            <span data-full-lot={replaceTarget.lot.lotNo}>
+              {t.replace.confirmTitle(replaceTarget.lot.lotNo)}
+            </span>
+          }
           cancelLabel={t.replace.cancel}
           proceedLabel={t.replace.proceed}
           onCancel={() => {

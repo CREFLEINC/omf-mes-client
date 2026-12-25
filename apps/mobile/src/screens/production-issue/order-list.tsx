@@ -3,7 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { Button } from '../../patterns/button';
+import { ChoiceRow } from '../../patterns/choice-row';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
 import { useLoadFailure } from '../../patterns/load-failure';
@@ -18,6 +18,8 @@ import {
 import '../../patterns/list-box.css';
 
 const t = messages.productionIssue.list;
+
+const ALL_WAREHOUSES = 'all';
 
 export interface OrderListProps {
   scope: ListScope;
@@ -66,34 +68,20 @@ export const OrderList = ({
         {workable === 0 ? null : <span className="pissue__count">{workable}</span>}
       </h2>
       {scope.kind === 'all' && orders.isSuccess ? (
-        <>
-          <div className="pissue__chips" role="group" aria-label={t.chooseWarehouse}>
-            <Button
-              variant={chosenWarehouseId === null ? 'filled' : 'outlined'}
-              size="lg"
-              aria-pressed={chosenWarehouseId === null}
-              onClick={() => {
-                onChooseWarehouse(null);
-              }}
-            >
-              {t.all(workable)}
-            </Button>
-            {groups.map((group) => (
-              <Button
-                key={group.warehouseId}
-                variant={chosenWarehouseId === group.warehouseId ? 'filled' : 'outlined'}
-                size="lg"
-                aria-pressed={chosenWarehouseId === group.warehouseId}
-                onClick={() => {
-                  onChooseWarehouse(group.warehouseId);
-                }}
-              >
-                {t.warehouseChip(group.warehouseName, workableOf(group))}
-              </Button>
-            ))}
-          </div>
-          <p className="pissue__note">{t.noDeviceWarehouse}</p>
-        </>
+        <ChoiceRow
+          label={t.chooseWarehouse}
+          options={[
+            { value: ALL_WAREHOUSES, label: t.all(workable) },
+            ...groups.map((group) => ({
+              value: String(group.warehouseId),
+              label: t.warehouseChip(group.warehouseName, workableOf(group)),
+            })),
+          ]}
+          value={chosenWarehouseId === null ? ALL_WAREHOUSES : String(chosenWarehouseId)}
+          onChange={(value) => {
+            onChooseWarehouse(value === ALL_WAREHOUSES ? null : Number(value));
+          }}
+        />
       ) : null}
 
       {orders.isPending || scope.kind === 'loading' ? <p role="status">{t.loading}</p> : null}

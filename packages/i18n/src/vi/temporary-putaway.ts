@@ -3,10 +3,6 @@ import type { Translated } from './translated';
 
 export const temporaryPutaway: Translated<typeof ko.temporaryPutaway> = {
   title: 'Cất hàng vào vị trí tạm',
-  banner: {
-    title: 'Đây là cất hàng tạm',
-    description: 'Hãy chuyển về đúng vị trí ở bước riêng.',
-  },
   record: 'Cất hàng tạm',
   noTask: {
     title: 'Hãy chọn lệnh cất hàng trước',
@@ -61,8 +57,6 @@ export const temporaryPutaway: Translated<typeof ko.temporaryPutaway> = {
   },
   rejected: {
     title: 'Không gửi được cất hàng tạm',
-    description: 'Hãy xem lý do trong bản ghi gửi thất bại. ',
-    action: 'Xem bản ghi gửi thất bại',
   },
   saveFailed: {
     title: 'Không lưu được cất hàng tạm',
@@ -72,7 +66,6 @@ export const temporaryPutaway: Translated<typeof ko.temporaryPutaway> = {
   done: 'Đến màn hình cất hàng',
   lot: {
     open: 'Cất tạm',
-    notice: 'Nhập kho vào vị trí «toàn kho» của kho đã chọn, không cần vị trí.',
     warehouseLegend: 'Kho',
     designatedCount: (count: string) => `${count} vị trí chỉ định`,
     noDesignated: 'Mặt hàng này chưa có vị trí chỉ định',
