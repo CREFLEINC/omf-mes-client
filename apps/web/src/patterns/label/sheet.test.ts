@@ -19,6 +19,7 @@ import {
   PAPER_50X30,
   LabelOverflowError,
   assertSheetFits,
+  fitCodeList,
   fitId,
   idTokens,
   sheetMeasure,
@@ -171,6 +172,42 @@ describe('fitId', () => {
   });
 });
 
+describe('fitCodeList', () => {
+  it('다 들면 쉼표로 이어 한 줄에 싣는다', () => {
+    expect(fitCodeList(['WC910', 'WC920'], 8, 200, measureAscii)).toEqual({
+      point: 8,
+      lines: ['WC910, WC920'],
+      fits: true,
+    });
+  });
+
+  it('안 들면 글자를 하한까지 줄이고, 그래도 안 들면 뒤 코드를 빼고 뺀 수를 적는다', () => {
+    expect(fitCodeList(['WC910', 'WC920'], 8, 120, measureAscii, { shrinkTo: 7 })).toEqual({
+      point: 7,
+      lines: ['WC910, WC920'],
+      fits: true,
+    });
+    expect(
+      fitCodeList(['WC910', 'WC920', 'INJ-03'], 8, 100, measureAscii, { shrinkTo: 7 }),
+    ).toEqual({ point: 8, lines: ['WC910 +2'], fits: true });
+  });
+
+  it('코드가 없거나 첫 코드도 안 들면 싣지 않는다', () => {
+    expect(fitCodeList([], 8, 200, measureAscii)).toBeNull();
+    expect(fitCodeList(['X'.repeat(20)], 8, 100, measureAscii, { shrinkTo: 7 })).toBeNull();
+  });
+
+  it('글자만 찍는 판에서는 영문 밖 코드를 빼고 뺀 수에 넣는다', () => {
+    const options = { asciiOnly: true };
+
+    expect(fitCodeList(['라인3', 'WC910'], 8, 200, measureAscii, options)?.lines).toEqual([
+      'WC910 +1',
+    ]);
+    expect(fitCodeList(['라인3'], 8, 200, measureAscii, options)).toBeNull();
+    expect(fitCodeList(['라인3', 'WC910'], 8, 400, measureAscii)?.lines).toEqual(['라인3, WC910']);
+  });
+});
+
 describe('자재 LOT 라벨', () => {
   it.each([
     ['100 × 100 보통', PAPER_100X100, NORMAL],
@@ -260,6 +297,41 @@ describe('자재 LOT 라벨', () => {
     expect(plain.overflow).toEqual([]);
     expect(sheet.overflow).toEqual([]);
     expect(sheet.texts.some((text) => text.field === 'shortLotNo')).toBe(false);
+  });
+
+  it('자재를 쓸 생산라인이 있으면 LINE 칸을 더하고, 없으면 양식이 그대로다', () => {
+    for (const paper of [PAPER_100X100, PAPER_100X50]) {
+      const sheet = layoutMaterialSheet({ ...NORMAL, lineCodes: ['WC910', 'LINE-12AB'] }, paper);
+
+      expect(sheet.overflow).toEqual([]);
+      expectInside(sheet);
+      expect(joined(sheet, 'productionLine')).toBe('WC910, LINE-12AB');
+      expect(sheet.texts.some((text) => text.field === 'caption' && text.content === 'LINE')).toBe(
+        true,
+      );
+      expect(layoutMaterialSheet({ ...NORMAL, lineCodes: [] }, paper).texts).toEqual(
+        layoutMaterialSheet(NORMAL, paper).texts,
+      );
+    }
+  });
+
+  it('한글을 그릴 수 없으면 영문 밖 생산라인 코드는 찍지 않는다', () => {
+    const fields = { ...NORMAL, lineCodes: ['라인3'] };
+
+    expect(joined(layoutMaterialSheet(fields, PAPER_100X50), 'productionLine')).toBe('');
+    expect(
+      joined(layoutMaterialSheet(fields, PAPER_100X50, { bilingual: true }), 'productionLine'),
+    ).toBe('라인3');
+  });
+
+  it('생산라인 칸 때문에 넘치면 빼고 찍어 인쇄를 막지 않는다', () => {
+    const paper = { widthMm: 100, heightMm: 38 };
+    const plain = layoutMaterialSheet(NORMAL, paper);
+    const sheet = layoutMaterialSheet({ ...NORMAL, lineCodes: ['WC910'] }, paper);
+
+    expect(plain.overflow).toEqual([]);
+    expect(sheet.overflow).toEqual([]);
+    expect(sheet.texts).toEqual(plain.texts);
   });
 
   it('베트남어 이름표는 그림을 그릴 수 있을 때만(bilingual)', () => {

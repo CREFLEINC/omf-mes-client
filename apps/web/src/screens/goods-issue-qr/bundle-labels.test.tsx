@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { PopIdentityProvider } from '../../patterns/pop-identity';
 import { PuToastHost } from '../../patterns/pop-uniform';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
-import type { GoodsIssueBundle } from './bundles';
+import { toBundleFields, type GoodsIssueBundle } from './bundles';
 import { GoodsIssueQrScreen } from './screen';
 import { demandWorkOrder, FAILED_ISSUE, PRINTED_ISSUE } from './split-fixtures';
 
@@ -178,6 +178,19 @@ const nameOf = (each: GoodsIssueBundle) =>
 const tile = (each: GoodsIssueBundle) => screen.findByRole('checkbox', { name: nameOf(each) });
 
 describe('P-01-02 묶음 라벨', () => {
+  it('라벨에 찍을 생산라인은 자재를 쓸 W/O 의 생산라인을 거듭 없이 싣는다', () => {
+    const withDemand = bundle({
+      demandWorkOrders: [
+        demandWorkOrder(1, 'WC910'),
+        demandWorkOrder(2, 'WC910'),
+        demandWorkOrder(3, 'INJ-03'),
+      ],
+    });
+
+    expect(toBundleFields(withDemand, 1).lineCodes).toEqual(['WC910', 'INJ-03']);
+    expect(toBundleFields(bundle(), 1).lineCodes).toEqual([]);
+  });
+
   it('인쇄가 실패하면 실패로 보고하고 남은 장은 발행하지 않는다', async () => {
     const { user, issued, reported } = await render({ printFails: true });
     await tile(A);

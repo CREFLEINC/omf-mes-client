@@ -1,4 +1,4 @@
-import type { components } from '@omf-mes/api-client';
+import { demandLineCodes, type components } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -109,4 +109,5 @@ export const toBundleFields = (bundle: GoodsIssueBundle, issueSeq: number): Bund
   issuedOn: toPlantDateTimeParts(bundle.issuedAt)?.date ?? null,
   issueSeq,
   qrContent: bundleQrContent(bundle),
+  lineCodes: demandLineCodes(bundle.demandWorkOrders),
 });

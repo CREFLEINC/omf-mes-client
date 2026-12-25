@@ -38,7 +38,10 @@ export interface IssueSheetFields {
   uomCode: string | null;
   issuedOn: string | null;
   issueSeq: number;
+  lineCodes?: readonly string[];
 }
+
+const MONTH_DAY_START = 'YYYY-'.length;
 
 export const layoutIssueSheet = (
   fields: IssueSheetFields,
@@ -58,6 +61,8 @@ export const layoutIssueSheet = (
         mark: `#${String(fields.issueSeq)}`,
         lotNo: fields.lotNo,
         shortLotNo,
+        lineCodes: fields.lineCodes ?? [],
+        dateBesideLine: fields.issuedOn?.slice(MONTH_DAY_START) ?? null,
       },
       paper,
       measure,

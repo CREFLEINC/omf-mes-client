@@ -150,6 +150,27 @@ export const fitId = (
   };
 };
 
+export const fitCodeList = (
+  codes: readonly string[],
+  point: number,
+  max: number,
+  measure: SheetMeasure,
+  { shrinkTo = point, asciiOnly = false }: { shrinkTo?: number; asciiOnly?: boolean } = {},
+): FittedText | null => {
+  const printable = asciiOnly ? codes.filter((code) => !isNonAscii(code)) : codes;
+
+  for (let shown = printable.length; shown > 0; shown -= 1) {
+    const hidden = codes.length - shown;
+    const listed = printable.slice(0, shown).join(', ');
+    const content = hidden === 0 ? listed : `${listed} +${String(hidden)}`;
+
+    for (let size = point; size >= shrinkTo; size -= 1)
+      if (measure(content, size) <= max) return { point: size, lines: [content], fits: true };
+  }
+
+  return null;
+};
+
 export const fitName = (
   content: string,
   point: number,
@@ -314,6 +335,19 @@ export const createSheetDraft = (measure: SheetMeasure) => {
   };
 
   return { texts, bars, overflow, text, lines, hline, vline, frame, check };
+};
+
+export const layoutWithLineCodes = <Fields extends { lineCodes?: readonly string[] }>(
+  fields: Fields,
+  layout: (fields: Fields) => LabelSheet,
+): LabelSheet => {
+  const sheet = layout(fields);
+
+  if (sheet.overflow.length === 0 || (fields.lineCodes ?? []).length === 0) return sheet;
+
+  const plain = layout({ ...fields, lineCodes: [] });
+
+  return plain.overflow.length < sheet.overflow.length ? plain : sheet;
 };
 
 export const qrModulesOf = qrModules;

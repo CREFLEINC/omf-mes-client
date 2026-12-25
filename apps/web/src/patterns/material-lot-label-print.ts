@@ -98,6 +98,7 @@ export interface MaterialLotLabelLot {
   package: MaterialPackage | null;
   supplierLotNo?: string | null;
   createdAt?: string | null;
+  lineCodes?: readonly string[];
 }
 
 export const materialLotLabelFieldsOf = (
@@ -123,6 +124,7 @@ export const materialLotLabelFieldsOf = (
     supplierLotNo: lot.supplierLotNo ?? null,
     createdAt: formatPlantDateTime(lot.createdAt ?? null),
     packing: formatPackage(pkg === null ? null : { ...pkg, uomName: null }),
+    ...(lot.lineCodes === undefined ? {} : { lineCodes: lot.lineCodes }),
   };
 };
 

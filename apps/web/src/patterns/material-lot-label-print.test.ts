@@ -167,6 +167,13 @@ describe('materialLotLabelFieldsOf — 12-04 규격 칸', () => {
       supplierLotNo: null,
     });
   });
+
+  it('자재를 쓸 생산라인은 받았을 때만 싣는다', () => {
+    expect(materialLotLabelFieldsOf({ ...lot, lineCodes: ['WC910'] }, 1).lineCodes).toEqual([
+      'WC910',
+    ]);
+    expect(materialLotLabelFieldsOf(lot, 1)).not.toHaveProperty('lineCodes');
+  });
 });
 
 describe('printMaterialLotLabel — 걸린 라벨지로 짜기', () => {
