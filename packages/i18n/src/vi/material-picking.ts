@@ -28,7 +28,6 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     daysLate: (days: number) => `Trễ ${String(days)} ngày`,
     groupCount: (count: number) => `${String(count)} phiếu`,
     toWorkOrder: 'Lệnh SX',
-    toMoreLines: (lineCode: string, more: number) => `${lineCode} +${String(more)}`,
     open: (no: string) => `Mở lệnh lấy hàng ${no}`,
   },
   lines: {

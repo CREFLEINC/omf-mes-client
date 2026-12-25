@@ -15,19 +15,12 @@ export interface OrderGroup {
 
 const NOT_SET = '—';
 
-export interface DestinationLabels {
-  workOrder: string;
-  moreLines: (lineCode: string, more: number) => string;
-}
-
-export const destinationOf = (order: PickingOrder, labels: DestinationLabels): string => {
+export const destinationOf = (order: PickingOrder, toWorkOrder: string): string => {
   if (order.productionLine) return order.productionLine.lineCode;
   const [lineCode, ...otherLines] = demandLineCodes(order.demandWorkOrders);
-  if (lineCode !== undefined) {
-    return otherLines.length === 0 ? lineCode : labels.moreLines(lineCode, otherLines.length);
-  }
+  if (lineCode !== undefined && otherLines.length === 0) return lineCode;
   if (order.toWarehouse) return order.toWarehouse.warehouseCode;
-  if (order.toWarehouse === null && order.workOrderNo) return labels.workOrder;
+  if (order.toWarehouse === null && order.workOrderNo) return toWorkOrder;
   return NOT_SET;
 };
 
