@@ -22,6 +22,19 @@ export interface OutboundItem {
   sendTimingNote: string | null;
 }
 
+export const UNSENT_RETURNS_CODE = 'UNSENT_RETURNS';
+
+export const UNSENT_RETURNS_ITEM: OutboundItem = {
+  outboundItemCode: UNSENT_RETURNS_CODE,
+  outboundItemName: messages.erpOutbound.unsent.title,
+  enabled: false,
+  locked: false,
+  interfaceCode: null,
+  pendingCount: 0,
+  failedCount: 0,
+  sendTimingNote: messages.erpOutbound.unsent.timing,
+};
+
 export const toOutboundItem = (setting: OutboundItemSettingRow): OutboundItem => ({
   outboundItemCode: setting.outboundItemCode,
   outboundItemName:

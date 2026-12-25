@@ -127,6 +127,7 @@ import { repairRoundtrip } from './repair-roundtrip';
 import { productPicking } from './product-picking';
 import { productReceipt } from './product-receipt';
 import { inboundReceipt } from './inbound-receipt';
+import { incomingRejection } from './incoming-rejection';
 import { iqcInboundLot } from './iqc-inbound-lot';
 import { putaway } from './putaway';
 import { recycleEntry } from './recycle-entry';
@@ -312,6 +313,7 @@ export const ko = {
   productPicking,
   productReceipt,
   inboundReceipt,
+  incomingRejection,
   iqcInboundLot,
   putaway,
   recycleEntry,

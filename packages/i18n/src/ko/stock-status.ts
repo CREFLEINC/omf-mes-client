@@ -171,7 +171,6 @@ export const stockStatus = {
     toWarehouse: '도착 불량창고',
     lotNo: 'LOT 번호',
     qty: '수량',
-    workerNo: '사번',
     submit: '반송',
     done: (stockTransferNo: string): string =>
       `${stockTransferNo} 반송을 등록했습니다. 보낸 공장에서 도착을 확인해야 합니다.`,

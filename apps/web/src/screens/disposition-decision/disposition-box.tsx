@@ -241,7 +241,7 @@ export const DispositionBox = ({
   }, [selectedId]);
 
   const origin = detailView?.origin ?? 'other';
-  const returnPlanRequired = needsReturnPlan(form.dispositionTypeCode, origin);
+  const returnPlanRequired = needsReturnPlan(form.dispositionTypeCode);
   const formContext = {
     remainingQty: remaining.value,
     lotCount: lotRows.length,

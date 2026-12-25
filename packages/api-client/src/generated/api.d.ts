@@ -23648,7 +23648,7 @@ export interface paths {
            * @description 귀속용 사번 — 이 쓰기를 「누가 한 일」로 기록할 것인가. 인증이 아니다. 현장 단말·모바일은 계정 로그인이 없어 서버가 행위자를 풀 근거가 이 헤더뿐이다. 없으면 서버가 거부한다. 값은 작업자 사번(전역 유일). 근거: 공유계약 D-5 · F-2 ⭐ 형식 — 실물은 «6자리 숫자»다(✓확정 2026-07-28 「POP 단말인증 설계검토」 §3.3 실측 — 다만 표본이 2건이다). ⛔ 그러나 «강제하지 않는다» — 786건 중 표본 2건만 확인했고, 강제했다가 다른 형식의 사번이 하나라도 있으면 그 사람이 단말을 아예 못 쓴다. 그래서 pattern 을 두지 않는다(A-9 등급 ⓑ — 화면이 «경고»하고 «확인은 눌리게» 한다 · P-CO-01 §5-2). 근거: omf-mes#367
            * @example 100027
            */
-          'X-Worker-No': components['parameters']['WorkerNo'];
+          'X-Worker-No'?: components['parameters']['WorkerNo'];
         };
         path?: never;
         cookie?: never;
@@ -29354,6 +29354,387 @@ export interface paths {
     head?: never;
     patch?: never;
     trace?: never;
+  };
+  '/logistics/stock-transfers/{stockTransferId}/replacement-candidates': {
+parameters: {
+query?: never;
+header?: never;
+path?: never;
+cookie?: never;
+};
+/** 재고 이동 교환품 후보(지난번 반송) */
+get: {
+parameters: {
+query?: never;
+header?: never;
+path: {
+/** @description 재고 이동(다시 온 이동) */
+stockTransferId: number;
+};
+cookie?: never;
+};
+requestBody?: never;
+responses: {
+/** @description 후보 */
+200: {
+headers: {
+[name: string]: unknown;
+};
+content: {
+'application/json': {
+              items: components['schemas']['StockTransferReplacementCandidate'][];
+            };
+};
+};
+/** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+401: {
+headers: {
+[name: string]: unknown;
+};
+content: {
+'application/json': components['schemas']['ErrorResponse'];
+};
+};
+/** @description 권한 없음 — M-01-10 · W-01-01 · W-03-10 가운데 하나가 필요하다 */
+403: {
+headers: {
+[name: string]: unknown;
+};
+content: {
+'application/json': components['schemas']['ErrorResponse'];
+};
+};
+/** @description 없는 재고 이동 */
+404: {
+headers: {
+[name: string]: unknown;
+};
+content: {
+'application/json': components['schemas']['ErrorResponse'];
+};
+};
+};
+};
+put?: never;
+post?: never;
+delete?: never;
+options?: never;
+head?: never;
+patch?: never;
+trace?: never;
+  };
+  '/logistics/stock-transfers/{stockTransferId}/replacements': {
+parameters: {
+query?: never;
+header?: never;
+path?: never;
+cookie?: never;
+};
+get?: never;
+/** 재고 이동 교환품 표시 수정 */
+put: {
+parameters: {
+query?: never;
+header?: never;
+path: {
+/** @description 재고 이동(다시 온 이동) */
+stockTransferId: number;
+};
+cookie?: never;
+};
+requestBody: {
+content: {
+'application/json': components['schemas']['StockTransferReplacementReplace'];
+};
+};
+responses: {
+/** @description 고침 — 고친 뒤의 후보 목록(thisTransferQty 가 새 표시다) */
+200: {
+headers: {
+[name: string]: unknown;
+};
+content: {
+'application/json': {
+              items: components['schemas']['StockTransferReplacementCandidate'][];
+            };
+};
+};
+/** @description 검증 실패 — 대상이 아닌 이동(STATE_LOCKED), 후보 아님 · 같은 반송 두 번(INVALID), 남은 수량 · 받은 수량 초과(RANGE) */
+400: {
+headers: {
+[name: string]: unknown;
+};
+content: {
+'application/json': components['schemas']['ErrorResponse'];
+};
+};
+/** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+401: {
+headers: {
+[name: string]: unknown;
+};
+content: {
+'application/json': components['schemas']['ErrorResponse'];
+};
+};
+/** @description 권한 없음 — M-01-10 · W-01-01 · W-03-10 가운데 하나가 필요하다 */
+403: {
+headers: {
+[name: string]: unknown;
+};
+content: {
+'application/json': components['schemas']['ErrorResponse'];
+};
+};
+/** @description 없는 재고 이동 */
+404: {
+headers: {
+[name: string]: unknown;
+};
+content: {
+'application/json': components['schemas']['ErrorResponse'];
+};
+};
+};
+};
+post?: never;
+delete?: never;
+options?: never;
+head?: never;
+patch?: never;
+trace?: never;
+  };
+  '/quality/incoming-rejections': {
+parameters: {
+query?: never;
+header?: never;
+path?: never;
+cookie?: never;
+};
+/** 불합격 처리 이력 목록 */
+get: {
+parameters: {
+query?: {
+/** @description 이 건이 있는 공장 — 돌아온 불량이면 보낸 공장(반송을 받은 공장) */
+plantId?: number;
+/** @description 어디서 온 것인가 */
+originCode?: 'SUPPLIER' | 'TRANSFER' | 'RETURNED';
+/** @description 지금 상태 */
+stageCode?: 'AWAITING_DISPOSITION' | 'AWAITING_EXECUTION' | 'AWAITING_REPLACEMENT' | 'DONE';
+/** @description 품목 */
+itemId?: number;
+/** @description 공급사 — 공급사 입하 건(SUPPLIER)만 걸린다 */
+supplierId?: number;
+/** @description 불합격으로 건이 열린 시각 — 이상 */
+openedFrom?: string;
+/** @description 불합격으로 건이 열린 시각 — 미만(반열림) */
+openedTo?: string;
+/** @description 1 부터 */
+page?: number;
+/** @description 기본 50 */
+size?: number;
+};
+header?: never;
+path?: never;
+cookie?: never;
+};
+requestBody?: never;
+responses: {
+/** @description 목록 */
+200: {
+headers: {
+[name: string]: unknown;
+};
+content: {
+'application/json': {
+              items: components['schemas']['IncomingRejection'][];
+              page: components['schemas']['PageMeta'];
+            };
+};
+};
+/** @description 질의 값이 형식에 맞지 않는다 */
+400: {
+headers: {
+[name: string]: unknown;
+};
+content: {
+'application/json': components['schemas']['ErrorResponse'];
+};
+};
+/** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+401: {
+headers: {
+[name: string]: unknown;
+};
+content: {
+'application/json': components['schemas']['ErrorResponse'];
+};
+};
+/** @description 권한 없음 — W-01-01 · W-03-10 가운데 하나가 필요하다 */
+403: {
+headers: {
+[name: string]: unknown;
+};
+content: {
+'application/json': components['schemas']['ErrorResponse'];
+};
+};
+};
+};
+put?: never;
+post?: never;
+delete?: never;
+options?: never;
+head?: never;
+patch?: never;
+trace?: never;
+  };
+  '/quality/incoming-rejections/{nonconformanceId}': {
+parameters: {
+query?: never;
+header?: never;
+path?: never;
+cookie?: never;
+};
+/** 불합격 처리 이력 한 건과 시간순 이력 */
+get: {
+parameters: {
+query?: never;
+header?: never;
+path: {
+/** @description 불합격 건(부적합) */
+nonconformanceId: number;
+};
+cookie?: never;
+};
+requestBody?: never;
+responses: {
+/** @description 한 건과 이력 */
+200: {
+headers: {
+[name: string]: unknown;
+};
+content: {
+'application/json': {
+              rejection: components['schemas']['IncomingRejection'];
+              events: components['schemas']['IncomingRejectionEvent'][];
+            };
+};
+};
+/** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+401: {
+headers: {
+[name: string]: unknown;
+};
+content: {
+'application/json': components['schemas']['ErrorResponse'];
+};
+};
+/** @description 권한 없음 — W-01-01 · W-03-10 가운데 하나가 필요하다 */
+403: {
+headers: {
+[name: string]: unknown;
+};
+content: {
+'application/json': components['schemas']['ErrorResponse'];
+};
+};
+/** @description 없는 부적합이거나 수입검사 불합격 건이 아니다 */
+404: {
+headers: {
+[name: string]: unknown;
+};
+content: {
+'application/json': components['schemas']['ErrorResponse'];
+};
+};
+};
+};
+put?: never;
+post?: never;
+delete?: never;
+options?: never;
+head?: never;
+patch?: never;
+trace?: never;
+  };
+  '/integration/erp-unsent-returns': {
+parameters: {
+query?: never;
+header?: never;
+path?: never;
+cookie?: never;
+};
+/** ERP 에 안 올린 반품 · 반송 목록 */
+get: {
+parameters: {
+query?: {
+/** @description 전표가 나간 공장 — 반송은 돌려받은 공장으로도 걸린다 */
+plantId?: number;
+kindCode?: 'INTERPLANT_RETURN' | 'RETURNED_SCRAP' | 'RETURNED_REINSTATE' | 'SUPPLIER_RETURN';
+/** @description 전표 일시 — 이상 */
+occurredFrom?: string;
+/** @description 전표 일시 — 미만 */
+occurredTo?: string;
+/** @description 1 부터 */
+page?: number;
+/** @description 기본 50 */
+size?: number;
+};
+header?: never;
+path?: never;
+cookie?: never;
+};
+requestBody?: never;
+responses: {
+/** @description 목록 */
+200: {
+headers: {
+[name: string]: unknown;
+};
+content: {
+'application/json': {
+              items: components['schemas']['ErpUnsentReturn'][];
+              page: components['schemas']['PageMeta'];
+            };
+};
+};
+/** @description 질의 값이 형식에 맞지 않는다 */
+400: {
+headers: {
+[name: string]: unknown;
+};
+content: {
+'application/json': components['schemas']['ErrorResponse'];
+};
+};
+/** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+401: {
+headers: {
+[name: string]: unknown;
+};
+content: {
+'application/json': components['schemas']['ErrorResponse'];
+};
+};
+/** @description 권한 없음 — W-06-12 가 필요하다 */
+403: {
+headers: {
+[name: string]: unknown;
+};
+content: {
+'application/json': components['schemas']['ErrorResponse'];
+};
+};
+};
+};
+put?: never;
+post?: never;
+delete?: never;
+options?: never;
+head?: never;
+patch?: never;
+trace?: never;
   };
   '/logistics/inbound-lots/{inboundLotId}/replacement-candidates': {
     parameters: {
@@ -64655,6 +65036,16 @@ export interface components {
     };
     /** @description 재고 이동. 출발 창고와 도착 창고가 같을 수 없다. 근거: M-01-10 */
     StockTransfer: {
+      /** @description 이 이동이 지난번 반송의 교환품으로 이어진 반송들 */
+      replacements?: {
+        /** @description 지난번 공장간 반송 전표 */
+        returnStockTransferId: number;
+        returnStockTransferNo: string;
+        /** @description 이 이동 가운데 그 반송의 교환품인 수량 */
+        qty: number;
+        /** @description 도착 확정이 자동으로 붙인 표시인가 — 사람이 고친 표시는 false */
+        auto: boolean;
+      }[];
       /**
        * Format: int64
        * @example 1001
@@ -66053,6 +66444,130 @@ export interface components {
       auto: boolean;
       /** @description 이 수량은 P/O 에 배정하지 않는다 */
       withoutPo: boolean;
+    };
+    StockTransferReplacementCandidate: {
+      /** @description 공장간 반송 전표 */
+      returnStockTransferId: number;
+      returnStockTransferNo: string;
+      /** @description 반송 반출 일시 */
+      shippedAt: string;
+      /** @description 반송한 품목 */
+      itemId: number;
+      /** @description 그 반송의 반품 처분 구분(RETURN_ONLY · EXCHANGE · SUPPLIER_REWORK) — 구분을 안 적었으면 null. 교환 · 재작업만 도착 확정이 자동으로 잇는다 */
+      returnPlanCode: string | null;
+      /** @description 그 반품 처분의 부적합(받는 공장의 도착 검사 부적합) */
+      nonconformanceId: number;
+      nonconformanceNo: string;
+      /** @description 반송해 나간 수량 */
+      returnedQty: number;
+      /** @description 이 이동에 이어진 수량 — 없으면 0 */
+      thisTransferQty: number;
+      /** @description 이 이동에 이을 수 있는 최대 수량 = returnedQty − 다른 이동에 이어진 수량(thisTransferQty 포함) */
+      maxQty: number;
+    };
+    StockTransferReplacementReplace: {
+      replacements: {
+        /** @description 후보 반송(GET …/replacement-candidates) */
+        returnStockTransferId: number;
+        /** @description 이 이동 가운데 그 반송의 교환품인 수량 — 0 < qty ≤ 그 후보의 maxQty */
+        qty: number;
+      }[];
+    };
+    IncomingRejection: {
+      nonconformanceId: number;
+      nonconformanceNo: string;
+      /** @description 불합격으로 건이 열린 시각 */
+      openedAt: string;
+      /** @description 이 건이 있는 공장 */
+      plantId: number;
+      plantName: string;
+      /** @description SUPPLIER = 공급사 입하 검사 불합격 · TRANSFER = 다른 공장에서 받은 자재의 도착 검사 불합격 · RETURNED = 다른 공장이 도착 검사 불합격으로 돌려보내 이 공장에 돌아온 불량 */
+      originCode: 'SUPPLIER' | 'TRANSFER' | 'RETURNED';
+      /** @description 공급사 입하 건만 — 그 밖은 null */
+      supplierId: number | null;
+      supplierName: string | null;
+      /** @description 공급사 입하 건만 — 검사한 입하 LOT */
+      inboundLotId: number | null;
+      inboundLotNo: string | null;
+      /** @description TRANSFER 면 자재를 보낸 공장, RETURNED 면 돌려보낸 공장. 공급사 입하 건은 null */
+      fromPlantId: number | null;
+      fromPlantName: string | null;
+      /** @description TRANSFER 면 도착 검사를 한 이동 전표, RETURNED 면 그 반송 전표. 공급사 입하 건은 null */
+      stockTransferId: number | null;
+      stockTransferNo: string | null;
+      itemId: number;
+      itemCode: string;
+      itemName: string;
+      /** @description 불합격 수량 — 이 건의 대상 LOT 수량 합 */
+      rejectedQty: number;
+      uomId: number;
+      /** @description 처분한 수량 합 */
+      decidedQty: number;
+      /** @description 내보낸 수량 — 반품 처분으로 나간 전기된 공급사 반품 출고와 반출한 공장간 반송의 합. 폐기는 세지 않는다 */
+      sentOutQty: number;
+      /** @description 다시 들어온 수량 — 내보낸 것의 교환품으로 표시된 입하 LOT · 공장간 이동 수량 합 */
+      replacedQty: number;
+      /** @description 지금 상태 — 처분 대기 · 처리 대기 · 교환 대기 · 끝. 판정 순서는 오퍼레이션 설명에 있다 */
+      stageCode: 'AWAITING_DISPOSITION' | 'AWAITING_EXECUTION' | 'AWAITING_REPLACEMENT' | 'DONE';
+      /** @description 이 건의 처분들 — 낸 순서 */
+      dispositions: {
+        dispositionDecisionId: number;
+        dispositionTypeCode: string;
+        decisionQty: number;
+        /** @description 반품 처분의 구분(RETURN_ONLY · EXCHANGE · SUPPLIER_REWORK) — 반품이 아니거나 안 적었으면 null */
+        returnPlanCode: string | null;
+        /** @description 반품 처분을 무엇으로 내보내는가(SUPPLIER_RETURN · INTERPLANT_RETURN) — 반품이 아니면 null */
+        returnMethodCode: string | null;
+        /** @description 이 처분으로 나간 수량 — 전기된 폐기 · 공급사 반품 출고와 반출한 공장간 반송 */
+        sentQty: number;
+        /** @description 이 처분으로 나간 것의 교환품으로 다시 들어온 수량 */
+        replacedQty: number;
+      }[];
+      /** @description 이어진 건 — RETURNED_FROM(이 돌아온 불량의 원래 건 · 받는 공장의 도착 검사 부적합) · RETURNED_AS(이 건을 반송해 보낸 공장에 선 돌아온 불량 건) · SORTED_FROM(선별로 이 건이 갈라져 나온 원래 건) */
+      linked: {
+        relationCode: 'RETURNED_FROM' | 'RETURNED_AS' | 'SORTED_FROM';
+        nonconformanceId: number;
+        nonconformanceNo: string;
+      }[];
+    };
+    IncomingRejectionEvent: {
+      occurredAt: string;
+      eventCode: 'REJECTED' | 'RETURNED' | 'DISPOSITION_DECIDED' | 'SUPPLIER_RETURN_ISSUED' | 'SCRAP_ISSUED' | 'RETURN_SHIPPED' | 'RETURN_ARRIVED' | 'REINSTATED' | 'REPLACEMENT_RECEIVED';
+      /** @description documentId 가 가리키는 문서 */
+      documentTypeCode: 'INSPECTION_REQUEST' | 'DISPOSITION_DECISION' | 'GOODS_ISSUE' | 'STOCK_TRANSFER' | 'INBOUND_LOT';
+      documentId: number;
+      /** @description 문서 번호 — 처분은 번호가 없어 null */
+      documentNo: string | null;
+      /** @description 처분이면 처분 유형(반품 구분이 있으면 「:」 뒤에 붙는다). 그 밖은 null */
+      detailCode: string | null;
+      /** @description 그 일의 수량 — 불합격 수량 · 처분 수량 · 나간 수량 · 도착한 수량 · 교환품으로 표시된 수량 */
+      qty: number;
+      /** @description 한 사람(계정 이름) — 기록이 없으면 null */
+      byName: string | null;
+    };
+    ErpUnsentReturn: {
+      kindCode: 'INTERPLANT_RETURN' | 'RETURNED_SCRAP' | 'RETURNED_REINSTATE' | 'SUPPLIER_RETURN';
+      /** @description 반송 · 재등록은 이동 전표, 폐기 · 공급사 반품은 출고 전표 */
+      documentTypeCode: 'STOCK_TRANSFER' | 'GOODS_ISSUE';
+      documentId: number;
+      documentNo: string;
+      /** @description 반송은 반출 일시, 재등록은 이동 일시, 출고는 출고 일시 */
+      occurredAt: string;
+      /** @description 전표가 나간 공장 */
+      plantId: number;
+      plantName: string;
+      /** @description 반송이 돌아간 공장 — 반송이 아니면 null */
+      toPlantId: number | null;
+      toPlantName: string | null;
+      itemId: number;
+      itemCode: string;
+      itemName: string;
+      /** @description 반송은 반출한 양, 재등록은 옮긴 양, 출고는 출고한 양 */
+      qty: number;
+      uomId: number;
+      /** @description 이어진 불합격 건 — 불합격 처리 이력(GET /quality/incoming-rejections/{nonconformanceId})으로 간다. 입고 전표를 근거로 한 반품이면 null */
+      nonconformanceId: number | null;
+      nonconformanceNo: string | null;
     };
     /** @description 교환품으로 이을 수 있는 공급사 반품 출고 */
     InboundLotReplacementCandidate: {
