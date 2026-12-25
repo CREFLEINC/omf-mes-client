@@ -386,6 +386,34 @@ describe('남은 자재 단계', () => {
     expect(await within(back).findByText(lb.resultPrinted)).toBeInTheDocument();
   });
 
+  it('#2772 두 번째 반납이 거부되면 먼저 등록된 LOT 라벨은 바로 찍고 그 LOT 은 고칠 수 없게 잠근다', async () => {
+    const user = userEvent.setup();
+    render({
+      lots: [lot({ leftoverQty: 16.9 }), pin({ leftoverQty: 110 })],
+      targets: {
+        32: { surplusQty: null, uomCode: 'KG', items: [] },
+        41: { surplusQty: null, uomCode: 'EA', items: [] },
+      },
+      rejectReturnOnce: 41,
+    });
+    const lots = await screen.findByRole('list', { name: t.lotsTitle });
+    await user.click(await screen.findByRole('button', { name: t.confirm }));
+    expect(await screen.findByText('반납 거부')).toBeInTheDocument();
+
+    await waitFor(() => expect(printLabels).toHaveBeenCalledTimes(1));
+    expect(printLabels.mock.calls[0]?.[0].map((each) => [each.lotId, each.qty])).toEqual([
+      [32, 16.9],
+    ]);
+    const choice = within(lots).getByRole('radiogroup', {
+      name: t.actionLabel('SYN-R|25|261209|1|0001-S1'),
+    });
+    for (const radio of within(choice).getAllByRole('radio')) expect(radio).toBeDisabled();
+    expect(within(lots).getByRole('textbox', { name: t.returnQtyOf('합성 레진') })).toBeDisabled();
+    expect(
+      within(lots).getByRole('textbox', { name: t.returnQtyOf('합성 핀') }),
+    ).not.toBeDisabled();
+  });
+
   it('#2772 두 번째 반납이 거부된 뒤 다시 확인하면 앞 LOT 은 다시 등록 · 인쇄하지 않는다', async () => {
     const user = userEvent.setup();
     const { posts } = render({
@@ -409,8 +437,13 @@ describe('남은 자재 단계', () => {
       { path: 'return', body: { kind: 'FIELD_RETURN', lotId: 41, qty: 110 } },
       { path: 'settle', body: null },
     ]);
-    expect(printLabels).toHaveBeenCalledTimes(1);
-    expect(printLabels.mock.calls[0]?.[0].map((each) => each.lotId)).toEqual([32, 41]);
+    expect(printLabels).toHaveBeenCalledTimes(2);
+    expect(printLabels.mock.calls.map((call) => call[0].map((each) => each.lotId))).toEqual([
+      [32],
+      [41],
+    ]);
+    const back = screen.getByRole('list', { name: t.returnList });
+    expect(within(back).getAllByText(lb.resultPrinted)).toHaveLength(2);
   });
 
   it('반제품 LOT 은 받을 작업지시가 있으면 이관이 먼저 골라지고, 같은 작업지시로 이관한다', async () => {

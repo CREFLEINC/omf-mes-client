@@ -29,6 +29,7 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
     qtyLabel: 'Số lượng trả',
     returnableHint: (qty: string) => `Có thể trả ${qty}`,
     fillLeft: (qty: string) => `Nhập số còn lại ${qty}`,
+    fillFieldReturn: (qty: string) => `Nhập SL trả ${qty}`,
     leftHint: (qty: string) => `Còn lại ${qty}`,
     fieldReturnHint: (qty: string) => `SL trả từ POP sản xuất ${qty}`,
     qtyOver: (qty: string) => `Số lượng trả phải không quá ${qty}.`,

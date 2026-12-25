@@ -86,6 +86,9 @@ export const qtyHintOf = (
     : `${t.leftHint(formatBaseQty(suggestedQty, uomCode))}, ${returnable}`;
 };
 
+/** 수량 비교 — 응답 줄을 더한 소수 오차(0.1 + 0.2)를 6자리에서 버린다. */
+const sameQty = (a: number, b: number): boolean => Math.abs(a - b) < 1e-6;
+
 /** 받은 수량이 생산 POP 반납 수량(라벨 수량)과 다른 LOT — 받은 수량으로 라벨을 다시 낸다(#2772). */
 export const relabelLotsOf = (
   sent: readonly ReturnLine[],
@@ -93,7 +96,7 @@ export const relabelLotsOf = (
 ): ReturnLabelLot[] =>
   sent.flatMap((line) => {
     const got = received.find((each) => each.lotId === line.lotId)?.qty;
-    return line.fieldReturnQty === null || got === undefined || got === line.fieldReturnQty
+    return line.fieldReturnQty === null || got === undefined || sameQty(got, line.fieldReturnQty)
       ? []
       : [
           {
@@ -117,12 +120,20 @@ export const addLine = (
   const current = lines[index] as ReturnLine;
   const merged: ReturnLine =
     line.pickedWorkOrderId === null
-      ? { ...current, returnableQty: line.returnableQty, suggestedQty: line.suggestedQty }
+      ? {
+          ...current,
+          returnableQty: line.returnableQty,
+          suggestedQty: line.suggestedQty,
+          // W/O 로 담은 줄은 그 W/O 몫이 라벨 수량이다 — LOT 만 다시 스캔한 합계로 덮지 않는다(#2772).
+          fieldReturnQty:
+            current.pickedWorkOrderId === null ? line.fieldReturnQty : current.fieldReturnQty,
+        }
       : {
           ...current,
           returnableQty: line.returnableQty,
           suggestedQty: line.suggestedQty,
           pickedWorkOrderId: line.pickedWorkOrderId,
+          fieldReturnQty: line.fieldReturnQty,
           qtyText: line.qtyText === '' ? current.qtyText : line.qtyText,
         };
 

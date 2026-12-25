@@ -216,6 +216,7 @@ describe('P-01-03 반납 입고 — 생산 POP 반납 라벨(#2772)', () => {
     expect(
       screen.getByText(`${t.pop.fieldReturnHint('3,560 EA')}, ${t.pop.returnableHint('4,000 EA')}`),
     ).toBeTruthy();
+    expect(screen.getByRole('button', { name: t.pop.fillFieldReturn('3,560 EA') })).toBeTruthy();
   });
 
   it('수량을 고쳐 받으면 받은 수량으로 라벨을 다시 내는 창이 뜬다', async () => {

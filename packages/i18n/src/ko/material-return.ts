@@ -26,6 +26,7 @@ export const materialReturn = {
     qtyLabel: '반납 수량',
     returnableHint: (qty: string) => `반납 가능 ${qty}`,
     fillLeft: (qty: string) => `잔량 ${qty} 입력`,
+    fillFieldReturn: (qty: string) => `반납 수량 ${qty} 입력`,
     leftHint: (qty: string) => `잔량 ${qty}`,
     fieldReturnHint: (qty: string) => `생산 POP 반납 수량 ${qty}`,
     qtyOver: (qty: string) => `반납 수량은 반납 가능 수량(${qty}) 이하로 입력해 주세요.`,

@@ -492,7 +492,9 @@ const ReturnWork = () => {
                       setFreshLotId(current.lotId);
                     }}
                   >
-                    {t.fillLeft(formatBaseQty(Number(leftQtyText), current.uomCode))}
+                    {current.fieldReturnQty === null
+                      ? t.fillLeft(formatBaseQty(Number(leftQtyText), current.uomCode))
+                      : t.fillFieldReturn(formatBaseQty(Number(leftQtyText), current.uomCode))}
                   </PuButton>
                 )}
                 {currentProblem === null ? null : (

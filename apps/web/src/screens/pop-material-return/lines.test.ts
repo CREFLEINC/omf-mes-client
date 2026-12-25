@@ -1,7 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { describe, expect, it } from 'vitest';
 
-import { lineOf, qtyHintOf, relabelLotsOf } from './lines';
+import { addLine, lineOf, qtyHintOf, relabelLotsOf } from './lines';
 import { lookupOf } from './test-kit';
 
 const t = messages.materialReturn.pop;
@@ -61,5 +61,30 @@ describe('반납 입고 줄 — 생산 POP 반납 수량(#2772)', () => {
         qty: 3000,
       },
     ]);
+  });
+
+  it('소수 합산 오차(0.1 + 0.2)는 같은 수량으로 본다', () => {
+    const line = lineOf(lookupOf({ returnableQty: 10, fieldReturnPendingQty: 0.3 }));
+    expect(relabelLotsOf([line], [{ lotId: 501, qty: 0.1 + 0.2 }])).toEqual([]);
+  });
+
+  it('스캔한 줄을 W/O 로 다시 담으면 라벨 비교 기준을 그 W/O 몫으로 바꾼다', () => {
+    const scanned = lineOf(lookupOf({ returnableQty: 300, fieldReturnPendingQty: 100 }));
+    const picked = { ...lineOf(lookupOf({ returnableQty: 300 }), 635, '30'), fieldReturnQty: 30 };
+    const merged = addLine([scanned], picked).lines[0];
+    expect(merged?.fieldReturnQty).toBe(30);
+    expect(merged?.qtyText).toBe('30');
+  });
+
+  it('W/O 로 담은 줄을 LOT 만 다시 스캔하면 그 W/O 몫 기준을 지킨다', () => {
+    const picked = { ...lineOf(lookupOf({ returnableQty: 300 }), 635, '30'), fieldReturnQty: 30 };
+    const rescanned = lineOf(lookupOf({ returnableQty: 300, fieldReturnPendingQty: 100 }));
+    expect(addLine([picked], rescanned).lines[0]?.fieldReturnQty).toBe(30);
+  });
+
+  it('LOT 만 다시 스캔하면 새로 받은 반납 수량으로 바꾼다', () => {
+    const first = lineOf(lookupOf({ returnableQty: 300, fieldReturnPendingQty: 100 }));
+    const again = lineOf(lookupOf({ returnableQty: 300, fieldReturnPendingQty: 60 }));
+    expect(addLine([first], again).lines[0]?.fieldReturnQty).toBe(60);
   });
 });
