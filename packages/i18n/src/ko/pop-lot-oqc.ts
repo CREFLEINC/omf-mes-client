@@ -158,7 +158,6 @@ export const popLotOqc = {
     blockedTitle: '이 LOT에서는 제품을 뺄 수 없습니다.',
     blocked: {
       SERIAL_LOT: '시리얼 번호로 관리하는 제품입니다.',
-      LABEL_NOT_ALLOWED: '이 단말은 생산 LOT 라벨을 출력할 수 없습니다. 관리자에게 알려 주세요.',
       NOT_IN_STOCK: '아직 재고로 잡히지 않은 LOT입니다.',
       IN_TRANSIT: '이동 중인 LOT입니다. 받은 뒤에 뺄 수 있습니다.',
     },
