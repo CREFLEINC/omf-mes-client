@@ -159,7 +159,6 @@ export const popLotOqc = {
     blockedTitle: 'Không thể lấy hàng ra khỏi LOT này.',
     blocked: {
       SERIAL_LOT: 'Sản phẩm được quản lý theo số serial.',
-      LABEL_NOT_ALLOWED: 'Thiết bị này không in được nhãn LOT sản xuất. Hãy báo cho quản lý.',
       NOT_IN_STOCK: 'LOT chưa được ghi nhận tồn kho.',
       IN_TRANSIT: 'LOT đang được chuyển kho. Có thể lấy ra sau khi nhận hàng.',
     },
