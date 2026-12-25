@@ -436,7 +436,6 @@ export const PendingLotPanel = ({
                   { label: d.lotLabel, value: lot.lotNo, code: true },
                 ]),
           ]}
-          step={{ index: 2, total: 2 }}
           action={{
             icon: 'more_vert',
             label: d.more,
