@@ -20,6 +20,7 @@ export const materialInput: Translated<typeof ko.materialInput> = {
     equipmentIdle: (equipment: string) => `${equipment} không có W/O đang làm`,
     equipmentMany: (equipment: string, count: number) =>
       `${equipment} có ${String(count)} W/O đang làm. Vui lòng chọn trong danh sách`,
+    showAll: 'Xem tất cả',
   },
 
   order: {

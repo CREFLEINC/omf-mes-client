@@ -20,26 +20,27 @@ vi.mock('../../patterns/error-tone', () => ({
 
 const page = (total: number) => ({ page: 1, size: 200, total });
 
-const ORDERS = [
-  {
-    workOrderId: 36,
-    workOrderNo: 'WO-36',
-    statusCode: 'IN_PROGRESS',
-    plannedEquipmentId: 7,
-    plannedEquipmentCode: 'EQ-07',
-    plannedEquipmentName: '사출 7호기',
-    itemCode: 'FG-100',
-  },
-  {
-    workOrderId: 37,
-    workOrderNo: 'WO-37',
-    statusCode: 'RELEASED',
-    plannedEquipmentId: 8,
-    plannedEquipmentCode: 'EQ-08',
-    plannedEquipmentName: '사출 8호기',
-    itemCode: 'FG-200',
-  },
-];
+const RUNNING = {
+  workOrderId: 36,
+  workOrderNo: 'WO-36',
+  statusCode: 'IN_PROGRESS',
+  plannedEquipmentId: 7,
+  plannedEquipmentCode: 'EQ-07',
+  plannedEquipmentName: '사출 7호기',
+  itemCode: 'FG-100',
+};
+
+const NOT_STARTED = {
+  workOrderId: 37,
+  workOrderNo: 'WO-37',
+  statusCode: 'RELEASED',
+  plannedEquipmentId: 8,
+  plannedEquipmentCode: 'EQ-08',
+  plannedEquipmentName: '사출 8호기',
+  itemCode: 'FG-200',
+};
+
+const ORDERS = [RUNNING, NOT_STARTED];
 
 const LOTS: Record<string, { lotId: number; itemId: number }> = {
   'A-LOT1': { lotId: 201, itemId: 10 },
@@ -62,6 +63,7 @@ interface Sent {
 
 interface MountOptions {
   consumed?: Stored[];
+  orders?: typeof ORDERS;
   check?: Record<string, unknown>;
 }
 
@@ -90,7 +92,10 @@ const mount = (options: MountOptions = {}) => {
   const fetch = createStubFetch([
     {
       match: pathIs('/production/work-orders'),
-      respond: () => jsonResponse({ items: ORDERS, page: page(ORDERS.length) }),
+      respond: () => {
+        const items = options.orders ?? ORDERS;
+        return jsonResponse({ items, page: page(items.length) });
+      },
     },
     {
       match: pathIs('/mdm/equipments'),
@@ -275,6 +280,29 @@ describe('PDA 자재 투입', () => {
     expect(screen.getByText('WO-37')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.list.open('WO-37') })).not.toBeInTheDocument();
     expect(screen.queryByLabelText(t.order.scan)).not.toBeInTheDocument();
+  });
+
+  it('작업 중 W/O 가 여럿인 설비를 스캔하면 그 설비 것만 남기고 전체 보기로 되돌린다', async () => {
+    const user = userEvent.setup();
+    mount({
+      orders: [
+        ...ORDERS,
+        { ...RUNNING, workOrderId: 38, workOrderNo: 'WO-38' },
+        { ...RUNNING, workOrderId: 39, workOrderNo: 'WO-39', plannedEquipmentId: 9 },
+      ],
+    });
+    await screen.findByRole('button', { name: t.list.open('WO-39') });
+
+    await scan(user, t.list.scan, 'EQ-07');
+
+    expect(await screen.findByText(t.list.equipmentMany('사출 7호기', 2))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.list.open('WO-38') })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.list.open('WO-39') })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(t.order.scan)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: t.list.showAll }));
+
+    expect(screen.getByRole('button', { name: t.list.open('WO-39') })).toBeInTheDocument();
   });
 
   it('LOT 을 스캔하면 남은 양에서 이미 투입한 양을 뺀 수량으로 투입을 등록한다', async () => {

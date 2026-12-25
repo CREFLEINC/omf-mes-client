@@ -197,7 +197,7 @@ export const MaterialInputScreen = () => {
       return;
     }
     signal('warn');
-    setEquipmentId(equipment.equipmentId);
+    setEquipmentId(started.length === 0 ? null : equipment.equipmentId);
     setNotice({
       variant: 'info',
       title:
@@ -416,6 +416,10 @@ export const MaterialInputScreen = () => {
           equipmentField={scanField}
           equipmentId={equipmentId}
           notice={notice}
+          onShowAll={() => {
+            setEquipmentId(null);
+            setNotice(null);
+          }}
           onOpen={open}
         />
       </div>

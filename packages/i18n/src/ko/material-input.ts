@@ -17,6 +17,7 @@ export const materialInput = {
     equipmentIdle: (equipment: string) => `${equipment} 작업 중인 W/O 가 없습니다`,
     equipmentMany: (equipment: string, count: number) =>
       `${equipment} 작업 중인 W/O 가 ${String(count)}건입니다. 목록에서 선택해 주세요`,
+    showAll: '전체 보기',
   },
 
   order: {

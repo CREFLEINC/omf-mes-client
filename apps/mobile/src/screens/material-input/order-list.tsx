@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useState } from 'react';
 
+import { Button } from '../../patterns/button';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
 import { useLoadFailure } from '../../patterns/load-failure';
@@ -24,6 +25,7 @@ export interface OrderListProps {
   equipmentField: ScanField;
   equipmentId: number | null;
   notice: ListNotice | null;
+  onShowAll: () => void;
   onOpen: (order: WorkOrder) => void;
 }
 
@@ -38,6 +40,7 @@ export const OrderList = ({
   equipmentField,
   equipmentId,
   notice,
+  onShowAll,
   onOpen,
 }: OrderListProps) => {
   const failureText = useLoadFailure();
@@ -51,7 +54,15 @@ export const OrderList = ({
   return (
     <section className="minput__section" aria-label={t.heading}>
       <ScanZone field={equipmentField} label={t.scan} prompt={t.scanSub} />
-      {notice === null ? null : <AlertBanner variant={notice.variant} title={notice.title} />}
+      {notice === null ? null : (
+        <AlertBanner variant={notice.variant} title={notice.title}>
+          {equipmentId === null ? null : (
+            <Button variant="outlined" size="lg" onClick={onShowAll}>
+              {t.showAll}
+            </Button>
+          )}
+        </AlertBanner>
+      )}
 
       <h2 className="minput__title">
         {t.heading}
