@@ -30,6 +30,18 @@ export const popLabelHistory = {
     outcome: 'Kết quả',
   },
 
+  pc: {
+    period: 'Ngày phát hành',
+    name: 'Tên mặt hàng hoặc vị trí',
+    code: 'Số LOT hoặc mã vị trí',
+    reason: 'Lý do in lại',
+    terminal: 'Thiết bị',
+    printer: 'Máy in',
+    rows: (count: number): string => `${count.toLocaleString('ko-KR')} bản ghi`,
+    failed: (count: number): string => `Lỗi ${count.toLocaleString('ko-KR')}`,
+    picked: (count: number): string => `Đã chọn ${count.toLocaleString('ko-KR')} nhãn`,
+  },
+
   bar: {
     label: 'Thao tác lịch sử phát hành nhãn',
     target: (count: number): string => `${String(count)} nhãn`,

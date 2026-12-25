@@ -31,8 +31,8 @@ export const popStockKeys = {
   locations: (query: LocationQuery) => ['pop-stock-inquiry', 'locations', query] as const,
   detail: (query: DetailQuery) => ['pop-stock-inquiry', 'detail', query] as const,
   materials: (query: MaterialQuery) => ['pop-stock-inquiry', 'materials', query] as const,
-  finishedItems: (q: string, plantId: number | null) =>
-    ['pop-stock-inquiry', 'finished-items', q, plantId] as const,
+  itemOptions: (kind: ItemOptionKind, q: string, plantId: number | null) =>
+    ['pop-stock-inquiry', 'item-options', kind, q, plantId] as const,
 };
 
 export interface Page<T> {
@@ -299,37 +299,49 @@ export const useMaterialStocks = (query: MaterialQuery | null) => {
   });
 };
 
-export interface FinishedItem {
+export type ItemOptionKind = 'finished' | 'any';
+
+export interface ItemOption {
   itemId: number;
+  itemCode: string;
   label: string;
 }
 
 const FINISHED_ITEM_TYPES = ['FINISHED', 'MERCHANDISE'];
-const FINISHED_ITEM_LIMIT = 50;
+const ITEM_OPTION_LIMIT = 50;
 
-export const useFinishedItems = (q: string, plantId: number | null, enabled: boolean) => {
+export const useItemOptions = (
+  kind: ItemOptionKind,
+  q: string,
+  plantId: number | null,
+  enabled: boolean,
+) => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: popStockKeys.finishedItems(q, plantId),
+    queryKey: popStockKeys.itemOptions(kind, q, plantId),
     enabled,
     placeholderData: keepPreviousData,
-    queryFn: async (): Promise<FinishedItem[]> => {
+    queryFn: async (): Promise<ItemOption[]> => {
       const data = await runRequest(() =>
         client.GET('/mdm/items', {
           params: {
             query: {
               ...(q === '' ? {} : { q }),
               ...(plantId === null ? {} : { plantId }),
-              itemTypeCode: FINISHED_ITEM_TYPES,
+              ...(kind === 'finished' ? { itemTypeCode: FINISHED_ITEM_TYPES } : {}),
               page: 1,
-              size: FINISHED_ITEM_LIMIT,
+              size: ITEM_OPTION_LIMIT,
             },
           },
         }),
       );
 
-      return data.items.map((item) => ({ itemId: item.itemId, label: itemOptionLabel(item) }));
+      return data.items.map((item) => ({
+        itemId: item.itemId,
+        itemCode: item.itemCode,
+        label: itemOptionLabel(item),
+      }));
     },
   });
 };

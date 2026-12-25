@@ -30,6 +30,18 @@ export const popLabelHistory = {
     outcome: '결과',
   },
 
+  pc: {
+    period: '발행일',
+    name: '품목명 또는 위치',
+    code: 'LOT 번호 또는 위치 코드',
+    reason: '재출력 사유',
+    terminal: '단말',
+    printer: '프린터',
+    rows: (count: number): string => `${count.toLocaleString('ko-KR')}건`,
+    failed: (count: number): string => `실패 ${count.toLocaleString('ko-KR')}`,
+    picked: (count: number): string => `${count.toLocaleString('ko-KR')}장 선택`,
+  },
+
   bar: {
     label: '라벨 발행 이력 작업',
     target: (count: number): string => `라벨 ${String(count)}장`,

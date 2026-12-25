@@ -48,6 +48,26 @@ export const popStockInquiry = {
     label: '보기',
     item: '품목별',
     location: '위치별',
+    movement: '창고 간 수불',
+  },
+
+  movement: {
+    basis: '조회 단위',
+    period: '기간',
+    reason: '차이 사유',
+    approval: '결재',
+    pending: '결재 대기',
+    awaitingWarehouse: '자재 창고나 생산 창고를 선택해 주세요.',
+    rows: (count: number): string => `${count.toLocaleString('ko-KR')}건`,
+    loadFailed: '창고 간 수불을 불러오지 못했습니다.',
+    item: {
+      label: '품목',
+      placeholder: '품목코드 또는 품목명',
+      clear: '품목 선택 해제',
+      loading: '불러오는 중',
+      empty: '검색 결과가 없습니다.',
+      failed: '품목 목록을 불러오지 못했습니다.',
+    },
   },
 
   includeZero: '재고 0 포함',

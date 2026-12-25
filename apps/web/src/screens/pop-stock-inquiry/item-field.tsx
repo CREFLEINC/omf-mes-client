@@ -1,33 +1,40 @@
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 
+import { usePaused } from '../../patterns/pop-pc';
 import { PuIcon, puCx } from '../../patterns/pop-uniform';
-import { useFinishedItems, type FinishedItem } from './queries';
-import { usePaused } from './use-paused';
+import { useItemOptions, type ItemOption } from './queries';
 
-const t = messages.popStockInquiry.finished;
+const TEXTS = {
+  finished: messages.popStockInquiry.finished,
+  any: messages.popStockInquiry.movement.item,
+} as const;
 
 const TYPING_PAUSE_MS = 250;
 
-export const FinishedItemField = ({
+export const ItemField = ({
+  kind,
   value,
   plantId,
   onChange,
 }: {
-  value: FinishedItem | null;
+  kind: keyof typeof TEXTS;
+  value: ItemOption | null;
   plantId: number | null;
-  onChange: (item: FinishedItem | null) => void;
+  onChange: (item: ItemOption | null) => void;
 }) => {
+  const t = TEXTS[kind];
   const listId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const [isOpen, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [active, setActive] = useState(0);
+  const [isEntering, setEntering] = useState(false);
   const q = usePaused(text.trim(), TYPING_PAUSE_MS);
-  const found = useFinishedItems(q, plantId, isOpen);
+  const found = useItemOptions(kind, q, plantId, isOpen);
   const options = found.data ?? [];
-  const isSettled = q === text.trim() && !found.isPlaceholderData;
+  const isSettled = q === text.trim() && !found.isPlaceholderData && !found.isPending;
 
   useEffect(() => {
     listRef.current?.children[active]?.scrollIntoView?.({ block: 'nearest' });
@@ -37,12 +44,23 @@ export const FinishedItemField = ({
     setOpen(false);
     setText('');
     setActive(0);
+    setEntering(false);
   };
 
-  const choose = (item: FinishedItem): void => {
+  const choose = (item: ItemOption): void => {
     onChange(item);
     inputRef.current?.blur();
   };
+
+  useEffect(() => {
+    if (!isEntering || !isSettled) return;
+
+    setEntering(false);
+    const typed = text.trim().toUpperCase();
+    const exact = options.find((option) => option.itemCode.toUpperCase() === typed);
+    const item = active === 0 ? (exact ?? options[0]) : options[active];
+    if (item !== undefined) choose(item);
+  });
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => {
     if (event.nativeEvent.isComposing) return;
@@ -58,8 +76,7 @@ export const FinishedItemField = ({
       setActive((now) => Math.min(Math.max(now + step, 0), Math.max(options.length - 1, 0)));
     } else if (event.key === 'Enter') {
       event.preventDefault();
-      const item = options[active];
-      if (isOpen && isSettled && item !== undefined) choose(item);
+      if (isOpen && (text.trim() !== '' || isSettled)) setEntering(true);
     } else if (event.key === 'Escape') {
       event.preventDefault();
       inputRef.current?.blur();
@@ -91,6 +108,7 @@ export const FinishedItemField = ({
         onChange={(event) => {
           setText(event.target.value);
           setActive(0);
+          setEntering(false);
           setOpen(true);
         }}
         onKeyDown={onKeyDown}

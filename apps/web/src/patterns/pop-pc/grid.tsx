@@ -1,6 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 
-import { puCx } from '../../patterns/pop-uniform';
+import { puCx } from '../pop-uniform';
 
 const NEAR_END_PX = 400;
 
@@ -20,6 +20,7 @@ export const StockGrid = <Row,>({
   rowKey,
   isCurrent,
   revealKey = null,
+  isCursor = false,
   rowClass,
   isLoading,
   onRowClick,
@@ -32,6 +33,7 @@ export const StockGrid = <Row,>({
   rowKey: (row: Row) => string;
   isCurrent?: (row: Row) => boolean;
   revealKey?: string | number | null;
+  isCursor?: boolean;
   rowClass?: (row: Row) => string | false | undefined;
   isLoading: boolean;
   onRowClick?: (row: Row) => void;
@@ -50,7 +52,7 @@ export const StockGrid = <Row,>({
   return (
     <div
       ref={boxRef}
-      className="psi-grid"
+      className={puCx('psi-grid', isCursor && 'has-cursor')}
       aria-busy={isLoading || undefined}
       onScroll={(event) => {
         const box = event.currentTarget;
