@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   emptyDefectRow,
   hasIncompleteDefectRow,
+  toDefectInputs,
   useDefectChoices,
   type DefectRowDraft,
 } from '../../patterns/defect-reason-rows';
@@ -35,28 +36,31 @@ import { useReinspectionReasons } from '../parts-iqc-inspection/reinspection-rea
 import { oqcInspectionKeys, useLotLookup } from '../oqc-inspection/queries';
 import { PopItemTable } from './item-table';
 import { judgmentFromItems, judgmentTone } from './judgment';
-import {
-  PopLotCancelBlocked,
-  PopLotCancelButton,
-  useLotOqcCancel,
-  type LotOqcCancelTarget,
-} from './lot-cancel';
+import { PopLotCancelBlocked, PopLotCancelButton, useLotOqcCancel } from './lot-cancel';
+import { PopLotLabelDialog, type LotLabelJob } from './lot-label-dialog';
 import {
   LOT_OQC_JUDGMENTS,
   REINSPECTION_REASON_REQUIRED,
   blockedCodeOfError,
   blockedTextOf,
+  canRemoveDefects,
+  cancelBlockedTextOf,
+  cancelTargetOf,
   errorCodesOf,
   missingRequiredCount,
   needsConfirm,
   needsReinspectionReason,
   requestToOpen,
+  takesDefects,
   toLotOqcBody,
+  type LotOqcCancelTarget,
   type LotOqcJudgmentCode,
   type LotOqcLookup,
+  type RemovalInput,
   judgmentCodeOf,
 } from './lot-model';
 import { lotOqcKeys, useLotOqcLookup, useSaveLotOqc } from './lot-queries';
+import { removalErrorOf, removalSummaryOf } from './lot-removal';
 import {
   measurementPadTarget,
   padKeysOf,
@@ -78,7 +82,7 @@ export const QTY_MAX_LENGTH = 12;
 interface SavedNotice {
   judgment: LotOqcJudgmentCode;
   itemName: string;
-  nonconformanceNo: string | null;
+  notes: string[];
   cancelTarget: LotOqcCancelTarget | null;
 }
 
@@ -89,8 +93,18 @@ export const stockTextOf = (lookup: LotOqcLookup): string =>
         .map((stock) => t.lot.stockLine(stock.warehouseName, formatQty(stock.qty), lookup.uomCode))
         .join(', ');
 
+export const lastRemovalTextOf = ({ lastJudgment, uomCode }: LotOqcLookup): string | null =>
+  lastJudgment?.defectLot == null
+    ? null
+    : removalSummaryOf({
+        removedQty: lastJudgment.defectLot.qty,
+        refills: lastJudgment.refills ?? [],
+        uomCode,
+      });
+
 const LotHead = ({ form, lookup }: { form: PopLotOqcForm; lookup: LotOqcLookup }) => {
   const last = lookup.lastJudgment;
+  const lastRemoval = lastRemovalTextOf(lookup);
 
   return (
     <PopWorkHead
@@ -110,12 +124,7 @@ const LotHead = ({ form, lookup }: { form: PopLotOqcForm; lookup: LotOqcLookup }
           <PopLotCancelButton
             small
             form={form.cancel}
-            target={{
-              inspectionResultId: last.inspectionResultId,
-              lotNo: lookup.lotNo,
-              itemName: lookup.itemName,
-              judgment: last.judgmentCode,
-            }}
+            target={cancelTargetOf(lookup, last)}
             disabled={form.busy || form.lookupFetching}
           />
         )
@@ -134,10 +143,11 @@ const LotHead = ({ form, lookup }: { form: PopLotOqcForm; lookup: LotOqcLookup }
         ...(last === null
           ? []
           : [{ label: t.lot.lastInspected, value: formatDateTime(last.inspectedAt) }]),
+        ...(lastRemoval === null ? [] : [{ label: t.lot.lastRemoval, value: lastRemoval }]),
       ]}
     >
       {last !== null && last.cancelBlockedCode !== null && (
-        <PopLotCancelBlocked code={last.cancelBlockedCode} />
+        <PopLotCancelBlocked text={cancelBlockedTextOf(last.cancelBlockedCode, last)} />
       )}
     </PopWorkHead>
   );
@@ -276,6 +286,8 @@ export const usePopLotOqc = ({
   const [reason, setReason] = useState<string | null>(null);
   const [defectRows, setDefectRows] = useState<DefectRowDraft[]>([]);
   const [confirming, setConfirming] = useState(false);
+  const [isRemovalOpen, setRemovalOpen] = useState(false);
+  const [labelJob, setLabelJob] = useState<LotLabelJob | null>(null);
   const [saved, setSaved] = useState<SavedNotice | null>(null);
   const [padPick, setPadPick] = useState<PadPick | null>(null);
   const [focusRequest, setFocusRequest] = useState<PadFocusRequest | null>(null);
@@ -335,23 +347,49 @@ export const usePopLotOqc = ({
     setReason(null);
     setDefectRows([]);
     setConfirming(false);
+    setRemovalOpen(false);
     setPadPick(null);
   };
 
   const save = useSaveLotOqc((result) => {
     if (lookup !== null) {
       const savedJudgment = judgmentCodeOf(result.overallJudgmentCode);
+      const { defectLot = null, refills = [], labels = [] } = result;
       setSaved({
         judgment: savedJudgment,
         itemName: lookup.itemName,
-        nonconformanceNo: result.nonconformanceNo,
-        cancelTarget: {
-          inspectionResultId: result.inspectionResultId,
-          lotNo: lookup.lotNo,
-          itemName: lookup.itemName,
-          judgment: savedJudgment,
-        },
+        notes: [
+          ...(defectLot === null
+            ? []
+            : [
+                removalSummaryOf({
+                  removedQty: defectLot.qty,
+                  refills,
+                  uomCode: lookup.uomCode,
+                }),
+                t.saved.defectLot(defectLot.lotNo, defectLot.nonconformanceNo),
+              ]),
+          ...(result.nonconformanceNo === null
+            ? []
+            : [t.saved.nonconformance(result.nonconformanceNo)]),
+        ],
+        cancelTarget: cancelTargetOf(lookup, { ...result, judgmentCode: savedJudgment }),
       });
+      if (labels.length > 0) {
+        setLabelJob({
+          item: lookup,
+          labels: labels.map((label) => ({
+            ...label,
+            where:
+              label.lotId === defectLot?.lotId
+                ? 'defect'
+                : label.lotId === lookup.lotId
+                  ? 'judged'
+                  : 'source',
+          })),
+          voidedLotNo: null,
+        });
+      }
       puToast(
         t.saved[savedJudgment](lookup.itemName),
         savedJudgment === 'ACCEPTED' ? 'ok' : 'warn',
@@ -367,9 +405,11 @@ export const usePopLotOqc = ({
   const saveCodes = errorCodesOf(save.error);
   const conflictBlocked = blockedCodeOfError(save.error);
   const refetchLookup = found.refetch;
+  const isRemovalRefused = removalErrorOf(save.error) !== null;
   useEffect(() => {
-    if (conflictBlocked !== null) void refetchLookup();
-  }, [conflictBlocked, refetchLookup]);
+    if (conflictBlocked !== null) setRemovalOpen(false);
+    if (conflictBlocked !== null || isRemovalRefused) void refetchLookup();
+  }, [conflictBlocked, isRemovalRefused, refetchLookup]);
 
   const reset = (raw: string): void => {
     const next = raw.trim();
@@ -389,7 +429,17 @@ export const usePopLotOqc = ({
   const cancel = useLotOqcCancel({
     workerNo,
     online,
-    onCancelled: (target) => {
+    onCancelled: (target, { lotId, labels = [], voidedLot = null }) => {
+      if (labels.length > 0 || voidedLot !== null) {
+        setLabelJob({
+          item: target,
+          labels: labels.map((label) => ({
+            ...label,
+            where: label.lotId === lotId ? 'judged' : 'restored',
+          })),
+          voidedLotNo: voidedLot?.lotNo ?? null,
+        });
+      }
       if (lookup?.lotNo === target.lotNo) {
         setReason(null);
         void queryClient.invalidateQueries({ queryKey: lotOqcKeys.lookups() });
@@ -433,9 +483,10 @@ export const usePopLotOqc = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pickedLotNo, scanGen]);
 
+  const showsDefects = open && takesDefects(lookup, judgment);
   const defectPadTarget = (key: string): PadTarget | null => {
     const row = defectRows.find((each) => each.key === key);
-    if (row === undefined || judgment !== 'REJECTED') return null;
+    if (row === undefined || !showsDefects) return null;
     return {
       key: `defect:${key}`,
       label: defectPadLabel(defectRows, key),
@@ -452,7 +503,7 @@ export const usePopLotOqc = ({
   const padOrder: PadPick[] = open
     ? [
         ...padKeysOf(itemForm).map((key): PadPick => ({ kind: 'item', key })),
-        ...(judgment === 'REJECTED'
+        ...(showsDefects
           ? defectRows.map((row): PadPick => ({ kind: 'defect', key: row.key }))
           : []),
       ]
@@ -479,7 +530,7 @@ export const usePopLotOqc = ({
         : measurementPadTarget(itemForm, padPick.key);
 
   const missing = missingRequiredCount(measurements.rows, measurements.drafts);
-  const defectIncomplete = judgment === 'REJECTED' && hasIncompleteDefectRow(defectRows);
+  const defectIncomplete = showsDefects && hasIncompleteDefectRow(defectRows);
 
   const blockedReason: string | null = (() => {
     if (workerNo === null) return t.bar.worker;
@@ -498,7 +549,7 @@ export const usePopLotOqc = ({
   const busy = save.isSaving;
   const canSave = blockedReason === null && !busy && lookup !== null && judgment !== null;
 
-  const send = (): void => {
+  const send = (removal: RemovalInput | null): void => {
     if (!canSave || workerNo === null) return;
     setConfirming(false);
     setSaved(null);
@@ -510,6 +561,7 @@ export const usePopLotOqc = ({
         defectRows,
         measurements: measurements.inputs(inspectedAt),
         inspectedAt,
+        removal,
       }),
       workerNo,
     );
@@ -518,11 +570,14 @@ export const usePopLotOqc = ({
   const submit = (): void => {
     if (!canSave) return;
     if (needsConfirm(judgment)) setConfirming(true);
-    else send();
+    else if (canRemoveDefects(lookup) && toDefectInputs(defectRows).length > 0)
+      setRemovalOpen(true);
+    else send(null);
   };
 
   const saveError =
     save.error === null ||
+    isRemovalOpen ||
     conflictBlocked !== null ||
     saveCodes.includes(REINSPECTION_REASON_REQUIRED)
       ? null
@@ -547,6 +602,7 @@ export const usePopLotOqc = ({
     open,
     planVersionId,
     itemForm,
+    showsDefects,
     judgment,
     pickJudgment: (code: LotOqcJudgmentCode) => {
       autoJudgmentRef.current = false;
@@ -580,7 +636,18 @@ export const usePopLotOqc = ({
     saveCodes,
     conflictBlocked,
     saveError,
+    save,
     saved,
+    workerNo,
+    isRemovalOpen,
+    closeRemoval: () => {
+      save.clearError();
+      setRemovalOpen(false);
+    },
+    labelJob,
+    closeLabels: () => {
+      setLabelJob(null);
+    },
     cancel,
     confirming,
     cancelConfirm: () => {
@@ -637,9 +704,7 @@ export const PopLotScan = ({ form, disabled }: { form: PopLotOqcForm; disabled: 
         }
       >
         <b>{t.saved[form.saved.judgment](form.saved.itemName)}</b>
-        {form.saved.nonconformanceNo === null ? null : (
-          <> {t.saved.nonconformance(form.saved.nonconformanceNo)}</>
-        )}
+        {form.saved.notes.length === 0 ? null : ` ${form.saved.notes.join('. ')}`}
       </PuNote>
     )}
   </>
@@ -684,7 +749,7 @@ export const PopLotOqcDetail = ({ form }: { form: PopLotOqcForm }) => {
           onValueFocus={form.pickItemPad}
           onValueEnter={form.itemEnter}
         />
-        {form.judgment === 'REJECTED' && (
+        {form.showsDefects && (
           <DefectRows
             planVersionId={form.planVersionId}
             rows={form.defectRows}
@@ -759,9 +824,16 @@ export const PopLotOqcConfirm = ({ form }: { form: PopLotOqcForm }) =>
       title={t.confirm[form.judgment].title}
       confirmLabel={t.confirm.submit}
       busy={form.busy}
-      onConfirm={form.send}
+      onConfirm={() => {
+        form.send(null);
+      }}
       onCancel={form.cancelConfirm}
     >
       {t.confirm[form.judgment].body}
     </PuConfirm>
   ) : null;
+
+export const PopLotLabels = ({ form }: { form: PopLotOqcForm }) =>
+  form.labelJob === null ? null : (
+    <PopLotLabelDialog job={form.labelJob} workerNo={form.workerNo} onClose={form.closeLabels} />
+  );

@@ -142,9 +142,9 @@ const RequestPanel = ({ work, itemName }: { work: OqcWork; itemName: string | un
           <b>{work.lotBlocked.title}</b> {work.lotBlocked.detail}
         </p>
       ) : null}
-      {work.cancelBlockedCode === null ? null : (
+      {work.cancelBlockedText === null ? null : (
         <p className="psi-message">
-          {cancelText.blockedTitle} {cancelText.blocked[work.cancelBlockedCode]}
+          {cancelText.blockedTitle} {work.cancelBlockedText}
         </p>
       )}
     </div>

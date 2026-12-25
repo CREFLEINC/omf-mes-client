@@ -14,11 +14,14 @@ import type { MeasurementRow } from '../pqc-inspection/measurement-rows';
 export type LotOqcLookup = components['schemas']['LotOqcLookup'];
 export type LotOqcInspectionCreate = components['schemas']['LotOqcInspectionCreate'];
 export type LotOqcInspectionResult = components['schemas']['LotOqcInspectionResult'];
+export type RemovalInput = Required<Pick<LotOqcInspectionCreate, 'removedQty' | 'businessDate'>> &
+  Pick<LotOqcInspectionCreate, 'removalLocationId' | 'refills'>;
 export type LotOqcJudgmentCode = LotOqcInspectionCreate['overallJudgmentCode'];
+export type LotOqcJudgment = components['schemas']['LotOqcJudgment'];
+// TODO: 서버 계약의 LotOqcLabel 에 producedAt 이 들어오면 덧붙인 타입을 지운다
+export type LotOqcLabel = components['schemas']['LotOqcLabel'] & { producedAt?: string | null };
 export type LotOqcCancelResult = components['schemas']['LotOqcCancelResult'];
-export type LotOqcCancelBlockedCode = NonNullable<
-  components['schemas']['LotOqcJudgment']['cancelBlockedCode']
->;
+export type LotOqcCancelBlockedCode = NonNullable<LotOqcJudgment['cancelBlockedCode']>;
 export type LotOqcBlockedCode = NonNullable<LotOqcLookup['blockedCode']>;
 
 const t = messages.popLotOqc;
@@ -49,6 +52,7 @@ const CANCEL_BLOCKED_CODES: readonly LotOqcCancelBlockedCode[] = [
   'NOT_POP_RESULT',
   'NOT_LAST_JUDGMENT',
   'LOT_SPLIT',
+  'REFILL_GIVEN',
   'LOT_ALREADY_PICKED',
   'DISPOSITION_STARTED',
   'LOT_STATUS_CHANGED',
@@ -57,6 +61,25 @@ const CANCEL_BLOCKED_CODES: readonly LotOqcCancelBlockedCode[] = [
 
 export const cancelBlockedCodeOfError = (error: ApiError | null): LotOqcCancelBlockedCode | null =>
   CANCEL_BLOCKED_CODES.find((code) => errorCodesOf(error).includes(code)) ?? null;
+
+export const cancelBlockedTextOf = (
+  code: LotOqcCancelBlockedCode,
+  judgment: LotOqcJudgment | null,
+): string => {
+  const givenTo = judgment?.givenTo ?? [];
+
+  return code === 'REFILL_GIVEN' && givenTo.length > 0
+    ? `${t.cancel.blocked[code]} ${t.cancel.givenTo(givenTo.map((lot) => lot.lotNo).join(', '))}`
+    : t.cancel.blocked[code];
+};
+
+export const canRemoveDefects = (lookup: LotOqcLookup | null): boolean =>
+  lookup?.removalLocations !== undefined;
+
+export const takesDefects = (
+  lookup: LotOqcLookup | null,
+  judgment: LotOqcJudgmentCode | null,
+): boolean => judgment === 'REJECTED' || canRemoveDefects(lookup);
 
 export const needsReinspectionReason = (lookup: LotOqcLookup | null): boolean => {
   const last = lookup?.lastJudgment?.judgmentCode;
@@ -80,8 +103,11 @@ export const errorCodesOf = (error: ApiError | null): string[] => {
   return [];
 };
 
+export const conflictingLotIdOf = (error: ApiError | null): number | null =>
+  error?.kind === 'conflict' || error?.kind === 'http' ? (error.conflictingLotId ?? null) : null;
+
 export const blockedCodeOfError = (error: ApiError | null): LotOqcBlockedCode | null =>
-  errorCodesOf(error).find(isBlockedCode) ?? null;
+  conflictingLotIdOf(error) === null ? (errorCodesOf(error).find(isBlockedCode) ?? null) : null;
 
 export const missingRequiredCount = (
   rows: readonly MeasurementRow[],
@@ -96,10 +122,11 @@ export interface LotOqcDraft {
   defectRows: readonly DefectRowDraft[];
   measurements: InspectionMeasurementInput[] | undefined;
   inspectedAt: string;
+  removal: RemovalInput | null;
 }
 
 export const toLotOqcBody = (lookup: LotOqcLookup, draft: LotOqcDraft): LotOqcInspectionCreate => {
-  const defects = draft.judgment === 'REJECTED' ? toDefectInputs(draft.defectRows) : [];
+  const defects = takesDefects(lookup, draft.judgment) ? toDefectInputs(draft.defectRows) : [];
   return {
     lotId: lookup.lotId,
     overallJudgmentCode: draft.judgment,
@@ -111,6 +138,7 @@ export const toLotOqcBody = (lookup: LotOqcLookup, draft: LotOqcDraft): LotOqcIn
       ? {}
       : { measurements: draft.measurements }),
     ...(defects.length === 0 ? {} : { defects }),
+    ...(draft.judgment !== 'ACCEPTED' || draft.removal === null ? {} : draft.removal),
   };
 };
 
@@ -118,6 +146,33 @@ export const toLotOqcBody = (lookup: LotOqcLookup, draft: LotOqcDraft): LotOqcIn
 export const lotNoOfRequest = (
   request: { targetTypeCode: string; lotNo?: string | null } | undefined,
 ): string | null => (request?.targetTypeCode === LOT_TARGET ? (request.lotNo ?? null) : null);
+
+export interface LotOqcCancelTarget {
+  inspectionResultId: number;
+  lotNo: string;
+  itemCode: string;
+  itemName: string;
+  uomCode: string;
+  judgment: LotOqcJudgmentCode;
+  removedQty: number;
+  defectLotNo: string | null;
+  refills: readonly { lotNo: string; qty: number }[];
+}
+
+export const cancelTargetOf = (
+  lookup: LotOqcLookup,
+  judged: Pick<LotOqcJudgment, 'inspectionResultId' | 'judgmentCode' | 'defectLot' | 'refills'>,
+): LotOqcCancelTarget => ({
+  inspectionResultId: judged.inspectionResultId,
+  lotNo: lookup.lotNo,
+  itemCode: lookup.itemCode,
+  itemName: lookup.itemName,
+  uomCode: lookup.uomCode,
+  judgment: judged.judgmentCode,
+  removedQty: judged.defectLot?.qty ?? 0,
+  defectLotNo: judged.defectLot?.lotNo ?? null,
+  refills: (judged.refills ?? []).map((refill) => ({ lotNo: refill.sourceLotNo, qty: refill.qty })),
+});
 
 export interface PickedRequest {
   inspectionRequestId: number;

@@ -28,7 +28,14 @@ import { formatDateTime } from '../oqc-inspection/types';
 import { withUom } from '../oqc-inspection/uom-lookup';
 import { PopConfirmDialog, PopJudgmentStep, PopQuantityStep, judgmentTone } from './judgment';
 import { PopLotCancelBlocked, PopLotCancelButton, PopLotCancelDialog } from './lot-cancel';
-import { PopLotOqcBar, PopLotOqcConfirm, PopLotOqcDetail, PopLotScan } from './lot-oqc';
+import {
+  PopLotLabels,
+  PopLotOqcBar,
+  PopLotOqcConfirm,
+  PopLotOqcDetail,
+  PopLotScan,
+} from './lot-oqc';
+import { PopLotRemovalDialog } from './lot-removal-dialog';
 import { PopOqcPad } from './pad';
 import { PopQueueList } from './queue-list';
 import { PopRequestBand } from './request-summary';
@@ -75,7 +82,7 @@ export const TouchOqcInspection = () => {
     isShipment,
     lotBlocked,
     cancelTarget,
-    cancelBlockedCode,
+    cancelBlockedText,
   } = work;
   const nextReason = work.quantityBlockedReason;
   const inQuantity = !showResult && work.step === 'quantity';
@@ -182,7 +189,7 @@ export const TouchOqcInspection = () => {
               <b>{lotBlocked.title}</b> {lotBlocked.detail}
             </PuNote>
           )}
-          {cancelBlockedCode !== null && <PopLotCancelBlocked code={cancelBlockedCode} />}
+          {cancelBlockedText !== null && <PopLotCancelBlocked text={cancelBlockedText} />}
           <PuScrollList className="table" label={t.result.resultTitle}>
             <table className="pu-table lg oqc-rounds" aria-label={t.result.resultTitle}>
               <colgroup>
@@ -476,7 +483,9 @@ export const TouchOqcInspection = () => {
       </PuCols>
 
       {lotMode && <PopLotOqcConfirm form={lot} />}
+      {lotMode && <PopLotRemovalDialog form={lot} hasPad />}
       <PopLotCancelDialog form={lot.cancel} />
+      <PopLotLabels form={lot} />
 
       {!isNewFlow && work.serialOpen && selectedId !== null && detail.data !== undefined && (
         <PopSerialDialog

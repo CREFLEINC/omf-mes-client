@@ -16,9 +16,17 @@ import {
   LOT_OQC_JUDGMENTS,
   REINSPECTION_REASON_REQUIRED,
   blockedTextOf,
+  cancelBlockedTextOf,
+  cancelTargetOf,
   type LotOqcLookup,
 } from './lot-model';
-import { QTY_MAX_LENGTH, judgmentName, stockTextOf, type PopLotOqcForm } from './lot-oqc';
+import {
+  QTY_MAX_LENGTH,
+  judgmentName,
+  lastRemovalTextOf,
+  stockTextOf,
+  type PopLotOqcForm,
+} from './lot-oqc';
 import { PcItemSection, missingItemCountOf } from './pc-items';
 import { JUDGMENT_CLASS, PcJudgment, PcPanelFacts, type PcFact } from './pc-parts';
 
@@ -27,6 +35,7 @@ const stock = messages.popStockInquiry;
 
 const factsOf = (lookup: LotOqcLookup): PcFact[] => {
   const last = lookup.lastJudgment;
+  const lastRemoval = lastRemovalTextOf(lookup);
 
   return [
     { label: t.lot.lotNo, value: lookup.lotNo },
@@ -57,6 +66,7 @@ const factsOf = (lookup: LotOqcLookup): PcFact[] => {
             ),
           },
         ]),
+    ...(lastRemoval === null ? [] : [{ label: t.lot.lastRemoval, value: lastRemoval }]),
   ];
 };
 
@@ -145,26 +155,21 @@ const LotPanel = ({ form, lookup }: { form: PopLotOqcForm; lookup: LotOqcLookup 
       <PcPanelFacts label={t.lot.section} facts={factsOf(lookup)} />
       {last === null ? null : last.cancelBlockedCode !== null ? (
         <p className="psi-message">
-          {t.cancel.blockedTitle} {t.cancel.blocked[last.cancelBlockedCode]}
+          {t.cancel.blockedTitle} {cancelBlockedTextOf(last.cancelBlockedCode, last)}
         </p>
       ) : (
         <div>
           <PcButton
             disabled={form.busy || form.lookupFetching || !form.cancel.available}
             onClick={() => {
-              form.cancel.ask({
-                inspectionResultId: last.inspectionResultId,
-                lotNo: lookup.lotNo,
-                itemName: lookup.itemName,
-                judgment: last.judgmentCode,
-              });
+              form.cancel.ask(cancelTargetOf(lookup, last));
             }}
           >
             {t.cancel.button}
           </PcButton>
         </div>
       )}
-      {form.open && form.judgment === 'REJECTED' ? <DefectRows form={form} /> : null}
+      {form.showsDefects ? <DefectRows form={form} /> : null}
     </div>
   );
 };

@@ -31,8 +31,9 @@ import type { InspectionQueueRow } from '../oqc-inspection/types';
 import { PopConfirmDialog } from './judgment';
 import { PopLotCancelDialog } from './lot-cancel';
 import { lotNoOfRequest } from './lot-model';
-import { PopLotOqcConfirm, judgmentName } from './lot-oqc';
+import { PopLotLabels, PopLotOqcConfirm, judgmentName } from './lot-oqc';
 import { lotOqcKeys } from './lot-queries';
+import { PopLotRemovalDialog } from './lot-removal-dialog';
 import { PcLotWork } from './pc-lot-work';
 import { JUDGMENT_CLASS, hasDraftEntry } from './pc-parts';
 import { PcRequestWork } from './pc-request-work';
@@ -152,12 +153,7 @@ const entryKeyOf = ({ lot, lotMode, isNewFlow, shipmentForm, selectedId }: OqcWo
 const SavedLot = ({ lot }: { lot: OqcWork['lot'] }) => {
   const { saved, cancel } = lot;
   if (saved === null) return null;
-  const text = [
-    lotText.saved[saved.judgment](saved.itemName),
-    ...(saved.nonconformanceNo === null
-      ? []
-      : [lotText.saved.nonconformance(saved.nonconformanceNo)]),
-  ].join('. ');
+  const text = [lotText.saved[saved.judgment](saved.itemName), ...saved.notes].join('. ');
   const target = saved.cancelTarget;
 
   return (
@@ -361,7 +357,9 @@ export const PcOqcInspection = () => {
       </PuScreen>
 
       {lotMode && <PopLotOqcConfirm form={lot} />}
+      {lotMode && <PopLotRemovalDialog form={lot} hasPad={false} />}
       <PopLotCancelDialog form={lot.cancel} />
+      <PopLotLabels form={lot} />
 
       {isNewFlow &&
         shipmentForm.entryOpen &&

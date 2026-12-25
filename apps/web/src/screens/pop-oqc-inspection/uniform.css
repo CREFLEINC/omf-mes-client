@@ -552,6 +552,131 @@
   padding: 2px 2px 6px;
 }
 
+.oqc-dialog-lead {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  color: var(--pu-text-2);
+}
+
+.oqc-removal-short {
+  color: var(--pu-warn);
+  font-weight: 700;
+}
+
+.oqc-removal-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px 20px;
+  align-items: start;
+}
+
+.oqc-removal-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.oqc-removal-field small,
+.oqc-refill-head small {
+  color: var(--pu-text-2);
+  font-size: 14px;
+}
+
+.oqc-removal-qty {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.oqc-refill {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.oqc-refill-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.pu-dialog.wide:has(.oqc-refill, .oqc-removal-top, .oqc-label-rows) {
+  width: 960px;
+}
+
+.oqc-refill .oqc-refill-list {
+  max-height: 240px;
+}
+
+.pu-dialog.has-keyboard .oqc-refill .oqc-refill-list {
+  max-height: 210px;
+}
+
+.oqc-refill-rows th:nth-child(2) {
+  width: 31%;
+}
+
+.oqc-refill-rows th:nth-child(3) {
+  width: 13%;
+}
+
+.oqc-refill-rows th:nth-child(4) {
+  width: 26%;
+}
+
+.oqc-refill-qty {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.pu-table.lg.oqc-refill-rows td {
+  height: 48px;
+}
+
+.oqc-label-rows th:nth-child(2),
+.oqc-label-rows th:nth-child(4) {
+  width: 15%;
+}
+
+.oqc-label-rows th:nth-child(3) {
+  width: 36%;
+}
+
+.oqc-removal-result {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  border: 1px solid var(--pu-line-2);
+  border-radius: var(--radius-md, 12px);
+  background: var(--pu-field);
+}
+
+.oqc-removal-result > div {
+  padding: 8px 12px;
+}
+
+.oqc-removal-result > div + div {
+  border-left: 1px solid var(--pu-line-2);
+}
+
+.oqc-removal-result dt {
+  color: var(--pu-text-2);
+  font-size: 14px;
+}
+
+.oqc-removal-result dd {
+  margin: 0;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
 .oqc-qgrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
