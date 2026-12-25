@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PopIdentityProvider, type PopIdentity } from '../../patterns/pop-identity';
 import { setPrinterTerminal } from '../../patterns/pop-printer-choice';
 import type { PopWarehouse } from '../../patterns/pop-terminal-warehouse';
+import { popViewMode } from '../../patterns/pop-view-mode';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { ServerSettings } from './server-settings';
 import { TerminalSettings } from './terminal-tab';
@@ -175,6 +176,31 @@ describe('설정 › 단말', () => {
     expect(window.localStorage.getItem('omf-mes.shell.locale')).toBe('vi');
     expect(reload).toHaveBeenCalledTimes(1);
     window.localStorage.removeItem('omf-mes.shell.locale');
+  });
+
+  it('보기 방식을 바꾸면 이 단말에 기억한다', async () => {
+    const user = userEvent.setup();
+    window.localStorage.removeItem('omf-mes.pop.view-mode');
+    renderWithProviders(
+      withIdentity(
+        {},
+        <TerminalSettings terminalCode="SYN-POP-9" terminalTypeCode="POP" onReRegister={vi.fn()} />,
+      ),
+      { fetch: fetch() },
+    );
+
+    const choice = within(screen.getByRole('tablist', { name: t.terminal.viewMode }));
+    expect(choice.getByRole('tab', { name: t.terminal.viewModes.pc })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await user.click(choice.getByRole('tab', { name: t.terminal.viewModes.pop }));
+    expect(choice.getByRole('tab', { name: t.terminal.viewModes.pop })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(popViewMode(21)).toBe('pop');
+    window.localStorage.removeItem('omf-mes.pop.view-mode');
   });
 
   it('사번을 넣기 전에는 [단말 재등록]이 눌리고, 넣은 뒤에는 창고와 재등록이 잠긴다', async () => {

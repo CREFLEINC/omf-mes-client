@@ -63,22 +63,33 @@
   min-height: 0;
 }
 
-.home-top.is-solo {
-  grid-template-columns: minmax(0, 1fr);
+.home-side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
 }
 
-.home-top > .pu-card > .pu-card-body {
+.home-side > .home-remaining {
+  flex: 1 1 0;
+}
+
+.home-side > .home-stock {
+  flex: none;
+}
+
+:is(.home-top, .home-side) > .pu-card > .pu-card-body {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.home-top > .pu-card > .pu-card-body > * {
+:is(.home-top, .home-side) > .pu-card > .pu-card-body > * {
   flex: none;
 }
 
-.home-top > .pu-card > .pu-card-body > .pu-scroll,
-.home-top > .pu-card > .pu-card-body > .pu-empty {
+:is(.home-top, .home-side) > .pu-card > .pu-card-body > .pu-scroll,
+:is(.home-top, .home-side) > .pu-card > .pu-card-body > .pu-empty {
   flex: 1 1 0;
   min-height: 0;
 }
@@ -220,39 +231,89 @@
   color: var(--pu-text-3);
 }
 
-.home-top.is-warehouse .home-row {
-  min-height: 76px;
-}
-
-.home-stock-figs {
+.home-figs {
   display: grid;
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
 }
 
-.home-stock-fig {
+.pu-item.home-fig {
   display: flex;
-  align-items: baseline;
+  flex-direction: column;
+  align-items: flex-start;
   justify-content: space-between;
-  padding: 16px 18px;
-  border-radius: var(--radius-md, 12px);
-  background: var(--pu-field);
+  gap: 4px;
+  min-height: 84px;
+  padding: 10px 12px;
 }
 
-.home-stock-fig small {
+.home-fig > span {
   color: var(--pu-text-2);
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: normal;
 }
 
-.home-stock-fig strong {
-  font-size: 28px;
+.home-fig > strong {
+  font-size: 22px;
+  font-weight: 700;
   white-space: nowrap;
 }
 
-.pu-btn.home-stock-open {
-  height: 56px;
-  margin-top: auto;
+.home-fig > strong.is-bad {
+  color: var(--pu-bad);
+}
+
+.home-fig > strong.is-warn {
+  color: var(--pu-warn);
+}
+
+.home-issues .hir-col-due {
+  width: 112px;
+}
+
+.home-issues .hir-col-to {
+  width: 150px;
+}
+
+.home-issues .hir-col-state {
+  width: 150px;
+}
+
+.home-issues .pu-table td {
+  padding: 8px 12px;
+  white-space: normal;
+}
+
+.home-issues td b {
+  display: block;
   font-size: 17.6px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.home-issues td span:not(.pu-chip) {
+  color: var(--pu-text-2);
+  font-size: 15px;
+}
+
+.home-issues .hir-refs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 16px;
+}
+
+.home-issues .hir-due.is-late :is(b, span) {
+  color: var(--pu-bad);
+}
+
+.home-issues .hir-due.is-today :is(b, span) {
+  color: var(--pu-info);
+}
+
+.home-issues td.hir-none {
+  color: var(--pu-text-2);
 }
 
 .home-hint {

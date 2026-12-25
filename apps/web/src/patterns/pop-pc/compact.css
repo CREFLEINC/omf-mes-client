@@ -1,0 +1,211 @@
+.pu-compact {
+  --pu-ctl: 28px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.pu-compact .pu-card {
+  border-color: var(--pu-line);
+  border-radius: 0;
+  background: var(--pu-field);
+}
+
+.pu-compact .pu-card-head {
+  min-height: 34px;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--pu-line-2);
+  background: var(--pu-card-2);
+}
+
+.pu-compact .pu-card-head h2 {
+  font-size: 14px;
+}
+
+.pu-compact .pu-card-head .meta {
+  font-size: 13px;
+}
+
+.pu-compact .pu-card-body {
+  gap: 12px;
+  padding: 12px;
+}
+
+.pu-compact .pu-btn,
+.pu-compact .pu-btn.sm,
+.pu-compact .pu-btn.primary,
+.pu-compact .pu-actionbar > .pu-btn.primary {
+  height: 28px;
+  min-width: 0;
+  padding: 0 14px;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pu-compact .pu-card-head .pu-btn {
+  height: 26px;
+}
+
+.pu-compact .pu-btn > .pu-ic {
+  width: 15px;
+  height: 15px;
+}
+
+.pu-compact .pu-actionbar {
+  height: auto;
+  padding: 12px 0 0;
+  border-top-color: var(--pu-line-2);
+  background: transparent;
+}
+
+.pu-compact .pu-input {
+  padding: 0 8px;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.pu-compact .pu-input.num {
+  font-weight: 400;
+}
+
+.pu-compact :is(.pu-label, .pu-unit) {
+  font-size: 13px;
+}
+
+.pu-compact .pu-unit {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.pu-compact .pu-field {
+  gap: 4px;
+}
+
+.pu-compact .pu-tiles {
+  gap: 6px;
+}
+
+.pu-compact .pu-tile {
+  min-height: 28px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.pu-compact .pu-tile::before {
+  width: 13px;
+  height: 13px;
+}
+
+.pu-compact .pu-tile.is-on,
+.pu-compact .pu-opt.is-on {
+  border-color: var(--pu-info);
+  background: var(--pu-info-bg);
+}
+
+.pu-compact .pu-tile.is-on::before {
+  border: 4px solid var(--pu-info);
+}
+
+.pu-compact .pu-seg {
+  padding: 0;
+  gap: 0;
+  border-radius: 4px;
+}
+
+.pu-compact .pu-seg button {
+  height: 26px;
+  padding: 0 12px;
+  border: 1px solid var(--pu-line);
+  border-radius: 0;
+  background: var(--pu-field);
+  color: var(--pu-text);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.pu-compact .pu-seg button + button {
+  margin-left: -1px;
+}
+
+.pu-compact .pu-seg button[aria-selected='true'] {
+  z-index: 1;
+  border-color: var(--pu-info);
+  background: var(--pu-info-bg);
+  box-shadow: none;
+  color: var(--pu-info);
+  font-weight: 700;
+}
+
+.pu-compact .pu-list {
+  gap: 0;
+}
+
+.pu-compact .pu-opt {
+  min-height: 28px;
+  gap: 8px;
+  padding: 2px 10px;
+  border-color: var(--pu-line-2);
+  border-radius: 0;
+}
+
+.pu-compact .pu-opt + .pu-opt {
+  margin-top: -1px;
+}
+
+.pu-compact .pu-chip {
+  height: 20px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.pu-compact .pu-kv {
+  gap: 0;
+  border: 1px solid var(--pu-line-2);
+  font-size: 13px;
+}
+
+.pu-compact .pu-kv :is(dt, dd) {
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--pu-line-2);
+  font-size: 13px;
+}
+
+.pu-compact .pu-kv:not(.cols2) > :nth-last-child(-n + 2),
+.pu-compact .pu-kv.cols2 > :nth-last-child(-n + 4) {
+  border-bottom: 0;
+}
+
+.pu-compact .pu-kv dt {
+  background: var(--pu-card-2);
+  color: var(--pu-text);
+  font-weight: 600;
+}
+
+.pu-compact .pu-note {
+  padding: 5px 10px;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.pu-compact .pu-note > .pu-ic {
+  width: 15px;
+  height: 15px;
+}
+
+.pu-compact .pu-empty {
+  min-height: 0;
+}
+
+.pu-compact .pu-empty > .pu-ic {
+  display: none;
+}
+
+.pu-compact .pu-empty b {
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.pu-compact .pu-input + .pu-unit {
+  flex: none;
+}

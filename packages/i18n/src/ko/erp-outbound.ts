@@ -30,6 +30,7 @@ export const erpOutbound = {
     messageKey: '문서 번호',
     createdAt: '등록 일시',
     availableAt: '송신 예정 일시',
+    dayBundleWaiting: '하루 묶음 대기',
     retryCount: '재전송 횟수',
     lastErrorMessage: '실패 사유',
     sendTiming: '송신 시점',

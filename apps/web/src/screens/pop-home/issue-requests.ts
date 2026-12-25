@@ -1,0 +1,83 @@
+import { demandLineCodes, type components } from '@omf-mes/api-client';
+
+import { toPlantDateTimeParts } from '../../patterns/plant-time';
+
+export type PickingOrder = components['schemas']['PickingOrder'];
+
+export type IssueRequestState = 'NO_STOCK' | 'PICKING' | 'WAITING';
+
+export interface IssueRequestRow {
+  pickingOrderId: number;
+  dueDay: string | null;
+  daysLeft: number | null;
+  lineCodes: string[];
+  warehouseCode: string | null;
+  itemCode: string | null;
+  itemName: string | null;
+  otherItemCount: number;
+  itemCount: number;
+  pickedItemCount: number | null;
+  workOrderNos: string[];
+  state: IssueRequestState;
+}
+
+const DAY_MS = 86_400_000;
+
+const dayNumberOf = (day: string): number => Date.parse(`${day}T00:00:00Z`) / DAY_MS;
+
+const dateOf = (value: string | null | undefined): string | null =>
+  toPlantDateTimeParts(value)?.date ?? null;
+
+const dueDayOf = (order: PickingOrder): string | null =>
+  dateOf(order.requiredAt) ??
+  order.planDate ??
+  dateOf(order.plannedStartAt) ??
+  order.issueWorkDate ??
+  null;
+
+const stateOf = (order: PickingOrder): IssueRequestState => {
+  if (order.pickedLotCount > 0) return 'PICKING';
+  return order.stockAvailable ? 'WAITING' : 'NO_STOCK';
+};
+
+const nullsLast = (a: string | null | undefined, b: string | null | undefined): number => {
+  const left = a ?? null;
+  const right = b ?? null;
+  if (left === right) return 0;
+  if (left === null) return 1;
+  if (right === null) return -1;
+  return left < right ? -1 : 1;
+};
+
+const byDue = (a: PickingOrder, b: PickingOrder): number =>
+  nullsLast(dueDayOf(a), dueDayOf(b)) ||
+  nullsLast(a.requiredAt, b.requiredAt) ||
+  nullsLast(a.plannedStartAt, b.plannedStartAt) ||
+  nullsLast(a.requestedAt, b.requestedAt) ||
+  a.pickingOrderId - b.pickingOrderId;
+
+const rowOf = (order: PickingOrder, today: string): IssueRequestRow => {
+  const dueDay = dueDayOf(order);
+  const demandLines = demandLineCodes(order.demandWorkOrders);
+  const demandNos = (order.demandWorkOrders ?? []).map((each) => each.workOrderNo);
+
+  return {
+    pickingOrderId: order.pickingOrderId,
+    dueDay,
+    daysLeft: dueDay === null ? null : dayNumberOf(dueDay) - dayNumberOf(today),
+    lineCodes: order.productionLine ? [order.productionLine.lineCode] : demandLines,
+    warehouseCode: order.toWarehouse?.warehouseCode ?? null,
+    itemCode: order.leadItem?.itemCode ?? null,
+    itemName: order.leadItem?.itemName ?? null,
+    otherItemCount: Math.max(0, order.itemCount - 1),
+    itemCount: order.itemCount,
+    pickedItemCount: order.pickedItemCount ?? null,
+    workOrderNos: order.workOrderNo ? [order.workOrderNo] : demandNos,
+    state: stateOf(order),
+  };
+};
+
+export const issueRequestRowsOf = (
+  orders: readonly PickingOrder[],
+  today: string,
+): IssueRequestRow[] => [...orders].sort(byDue).map((order) => rowOf(order, today));

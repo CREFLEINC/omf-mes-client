@@ -368,6 +368,7 @@ export const IntegrationSyncScreen = () => {
                   ) : null
                 }
                 now={now}
+                onOpenMessage={openDetail}
               />
             ),
         }}

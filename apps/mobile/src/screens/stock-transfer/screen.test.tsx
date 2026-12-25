@@ -65,6 +65,7 @@ interface Options {
   toStaging?: 'none';
   unfinished?: boolean;
   returnedTwoLots?: boolean;
+  interPlant?: boolean;
   seen?: Request[];
   asked?: string[];
   oqcBlocked?: boolean;
@@ -296,6 +297,7 @@ const routes = (options: Options = {}): StubRoute[] => [
                   toWarehouseId: 1003,
                   requestedAt: '2026-09-07T09:00:00+09:00',
                   statusCode: 'IN_TRANSIT',
+                  interPlant: options.interPlant === true,
                 },
               ]
             : [],
@@ -346,7 +348,21 @@ const routes = (options: Options = {}): StubRoute[] => [
     match: (req) => /\/logistics\/stock-transfers\/\d+:arrive$/.test(new URL(req.url).pathname),
     respond: (req) => {
       options.seen?.push(req.clone());
-      return jsonResponse({ stockTransferId: 7001 });
+      return jsonResponse({
+        stockTransferId: 7001,
+        ...(options.interPlant === true
+          ? {
+              inspectionRequests: [
+                {
+                  inspectionRequestId: 9101,
+                  inspectionRequestNo: 'IR-2026-000101',
+                  itemId: 2002,
+                  lotCount: 1,
+                },
+              ],
+            }
+          : {}),
+      });
     },
   },
   {
@@ -761,7 +777,7 @@ describe('재고 이동 화면', () => {
     expect(key.closest('.stock-transfer__line')).toBeNull();
   });
 
-  it('다음 항목으로 옮기면 포커스도 그 칸으로 간다', async () => {
+  it('숫자판에 앞뒤 항목 화살표를 두지 않고, 다른 줄의 칸을 누르면 그 줄로 옮긴다', async () => {
     const user = userEvent.setup();
     mount();
     await screen.findByLabelText(SCAN);
@@ -773,11 +789,31 @@ describe('재고 이동 화면', () => {
 
     await user.click(first);
 
-    await user.click(screen.getByRole('button', { name: '다음 항목' }));
+    expect(screen.queryByRole('button', { name: '이전 항목' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '다음 항목' })).toBeNull();
+
+    await user.click(second);
 
     await waitFor(() => {
       expect(document.activeElement).toBe(second);
     });
+  });
+
+  it('이동 유형은 선택 단추 줄에서 고르고 도착 창고 선택칸은 한 줄로 둔다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await screen.findByLabelText(SCAN);
+
+    const types = within(screen.getByRole('radiogroup')).getAllByRole('radio');
+
+    expect(types).toHaveLength(2);
+    expect(types[0]).toHaveAttribute('aria-checked', 'true');
+
+    await user.click(types[1] as HTMLElement);
+
+    expect(types[1]).toHaveAttribute('aria-checked', 'true');
+    expect(types[0]).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByRole('combobox', { name: '도착 창고' })).toBeTruthy();
   });
 
   it('이어하던 이동에서 뒤로가기는 미완 목록으로 되돌린다', async () => {
@@ -953,6 +989,31 @@ describe('재고 이동 화면', () => {
     expect(body.lines.map((line) => [line.stockTransferLineId, line.receivedQty])).toEqual([
       [7101, 60],
     ]);
+  });
+
+  it('공장간 이동은 온 LOT 만 반출 수량 그대로 받고, 생긴 수입검사 의뢰 수를 알린다', async () => {
+    const user = userEvent.setup();
+    const seen: Request[] = [];
+    mount({ unfinished: true, undividedTo: true, returnedTwoLots: true, interPlant: true, seen });
+    await openReceive(user);
+    await user.click(await screen.findByRole('button', { name: '이어서 하기' }));
+
+    scanInto(await findArriveLotField(), LOT_NO);
+    await screen.findByText('확인 1 / 2');
+    expect(screen.queryByLabelText(/받은 수량 입력/)).toBeNull();
+    await user.click(screen.getByRole('button', { name: '이동 완료' }));
+    await user.click(await screen.findByRole('button', { name: '이대로 이동 완료' }));
+
+    await waitFor(() => {
+      expect(seen).toHaveLength(1);
+    });
+    const body = (await seen[0]?.json()) as {
+      lines: { stockTransferLineId: number; receivedQty: number }[];
+    };
+    expect(body.lines.map((line) => [line.stockTransferLineId, line.receivedQty])).toEqual([
+      [7101, 80],
+    ]);
+    expect(await screen.findByText(/수입검사 의뢰 1건이 생성되었습니다/)).toBeTruthy();
   });
 
   it('#345 반출이 보내지면 「반출했습니다」 띠를 띄우고 다음 스캔에서 걷는다', async () => {

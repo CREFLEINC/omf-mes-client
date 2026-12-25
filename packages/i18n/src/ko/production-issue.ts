@@ -21,7 +21,6 @@ export const productionIssue = {
     all: (count: number) => `전체 (${String(count)})`,
     warehouseChip: (warehouse: string, count: number) => `${warehouse} (${String(count)})`,
     chooseWarehouse: '창고 선택',
-    noDeviceWarehouse: '기기에 연결된 창고가 없습니다. 선택한 창고는 이 기기에 저장됩니다',
     notProductionTitle: '이 기기에 지정된 창고는 생산 창고가 아닙니다',
     notProductionBody: (warehouse: string) =>
       `지정된 창고는 ${warehouse}입니다. 생산창고 출고는 생산 창고가 지정된 기기에서 할 수 있습니다.`,

@@ -9,6 +9,13 @@ export type SendContentKind = 'receipt' | 'issue' | 'move';
 
 const MOVE_INTERFACE = 'IF-MAT-MOVE-SEND';
 const MOVE_DAY_TARGET = 'MOVE_DAY';
+const DAY_BUNDLE_TARGET = 'ERP_DAY_DOCUMENT';
+const PENDING = 'PENDING';
+const DAY_BUNDLED_INTERFACES: ReadonlySet<string> = new Set([
+  'IF-WO-CLOSE-SEND',
+  'IF-OTHER-ISSUE-SEND',
+  MOVE_INTERFACE,
+]);
 
 const KIND_OF_INTERFACE: Readonly<Record<string, SendContentKind>> = {
   'IF-WO-CLOSE-SEND': 'receipt',
@@ -28,9 +35,30 @@ export const sendContentKindOf = (
   interfaceCode: string | null | undefined,
   targetTypeCode?: string | null,
 ): SendContentKind | null => {
-  if (interfaceCode === MOVE_INTERFACE) return targetTypeCode === MOVE_DAY_TARGET ? 'move' : null;
+  if (interfaceCode === MOVE_INTERFACE)
+    return targetTypeCode === MOVE_DAY_TARGET || targetTypeCode === DAY_BUNDLE_TARGET
+      ? 'move'
+      : null;
   return (interfaceCode == null ? undefined : KIND_OF_INTERFACE[interfaceCode]) ?? null;
 };
+
+export const sendsByDayBundle = (interfaceCode: string | null | undefined): boolean =>
+  interfaceCode != null && DAY_BUNDLED_INTERFACES.has(interfaceCode);
+
+export const isDayBundle = (row: { targetTypeCode: string }): boolean =>
+  row.targetTypeCode === DAY_BUNDLE_TARGET;
+
+type DayBundleSource = Pick<
+  IntegrationMessageRow,
+  'interfaceCode' | 'targetTypeCode' | 'statusCode' | 'dayMessageIds'
+>;
+
+export const waitsForDayBundle = (row: DayBundleSource): boolean =>
+  row.dayMessageIds !== undefined &&
+  row.statusCode === PENDING &&
+  sendsByDayBundle(row.interfaceCode) &&
+  row.targetTypeCode !== DAY_BUNDLE_TARGET &&
+  row.targetTypeCode !== MOVE_DAY_TARGET;
 
 export const sendStateText = (content: SendContentSummary): string => {
   const state = t.states[content.stateCode];

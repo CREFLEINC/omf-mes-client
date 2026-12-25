@@ -29,27 +29,21 @@
   gap: var(--space-1, 4px);
 }
 
-.temporary__card {
+.temporary__route {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-2, 8px);
-}
-
-.temporary__wide {
-  width: 100%;
-}
-
-.temporary__notice {
-  display: flex;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
-  font: var(--type-body-sm);
-  letter-spacing: var(--type-body-sm-tracking);
-  color: var(--on-surface-variant);
 }
 
-.temporary__notice b {
-  color: var(--on-surface);
+.temporary__tag {
+  padding: 2px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--semantic-warning-container);
+  color: var(--on-semantic-warning-container);
+  font: var(--type-label-sm);
+  letter-spacing: var(--type-label-sm-tracking);
+  font-weight: 700;
 }
 
 .temporary__zone-button {
@@ -63,35 +57,14 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 48px;
+  min-height: 40px;
   box-sizing: border-box;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
   background: var(--semantic-success-container);
   color: var(--on-semantic-success-container);
   font: var(--type-body-sm);
   letter-spacing: var(--type-body-sm-tracking);
-  font-weight: 600;
-}
-
-.temporary__reasons [role='radiogroup'] {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-2);
-}
-
-.temporary__reasons label:has(> input[type='radio']) {
-  box-sizing: border-box;
-  min-height: 48px;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-}
-
-.temporary__reasons label:has(> input[type='radio']:checked) {
-  border: 2px solid var(--on-surface);
-  padding: calc(var(--space-2) - 1px) calc(var(--space-3) - 1px);
   font-weight: 600;
 }
 
@@ -102,11 +75,6 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-.temporary__warehouse {
-  display: flex;
-  flex-direction: column;
 }
 
 .temporary__receipt {

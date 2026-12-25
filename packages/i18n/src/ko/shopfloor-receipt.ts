@@ -84,7 +84,14 @@ export const shopfloorReceipt = {
   check: {
     legend: '수령 자재 확인',
     progress: (done: number, total: number) => `확인 ${String(done)}/${String(total)}`,
-    columns: { no: 'No', item: '품목', qty: '수량', check: '확인' },
+    columns: {
+      no: 'No',
+      item: '품목',
+      issued: '출고',
+      remaining: '미수령',
+      received: '수령',
+      check: '확인',
+    },
     done: '확인 완료',
     pending: '확인 전',
     open: (item: string) => `${item} 수량 수정`,
@@ -96,9 +103,6 @@ export const shopfloorReceipt = {
   },
   lines: {
     legend: '품목 수령',
-    issued: (qty: string) => `출고 수량 ${qty}`,
-    remaining: (qty: string) => `미수령 수량 ${qty}`,
-    received: '수령 수량',
     receivedLabel: (item: string) => `${item} 수령 수량`,
     padHead: (itemCode: string, lotTail: string) => `${itemCode} ${lotTail}`.trim(),
     name: (item: string, lotNo: string) => (item === '' ? lotNo : `${item} · ${lotNo}`),
@@ -109,7 +113,6 @@ export const shopfloorReceipt = {
       overIssued: (limit: string) => `출고 수량(${limit})보다 많이 수령할 수 없습니다`,
       overRemaining: (limit: string) => `미수령 수량(${limit})보다 많이 수령할 수 없습니다`,
     },
-    reason: '차이 사유',
     reasonLabel: (item: string) => `${item} 차이 사유`,
     reasonPlaceholder: '사유를 선택해 주세요',
     reasonRequired: '부족한 품목은 사유를 선택해 주세요',
@@ -149,8 +152,6 @@ export const shopfloorReceipt = {
   },
   rejected: {
     title: '입고를 전송하지 못했습니다',
-    description: '전송 실패한 기록에서 사유를 확인해 주세요. ',
-    action: '전송 실패한 기록 보기',
   },
   another: '다음 입고',
 } as const;

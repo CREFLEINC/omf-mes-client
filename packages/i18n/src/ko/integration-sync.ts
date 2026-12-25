@@ -91,6 +91,7 @@ export const integrationSync = {
     retryCount: '재시도 횟수',
     createdAt: '연동일시',
     lastErrorMessage: '오류 내용',
+    sendDate: '묶음 날짜',
     retry: '재처리',
     retryTimes: (count: number): string => `${String(count)}회`,
   },
@@ -141,6 +142,13 @@ export const integrationSync = {
       warehouse: '출고 창고',
       empty: '보내는 자재가 없습니다',
     },
+    daySources: {
+      title: '묶음에 든 전표',
+      loading: '묶음에 든 전표를 불러오는 중',
+      kind: '구분',
+      cancelled: '취소',
+      empty: '묶음에 든 전표가 없습니다',
+    },
     receipts: {
       title: '합쳐진 수령 전표',
       loading: '수령 전표를 불러오는 중',
@@ -163,6 +171,10 @@ export const integrationSync = {
     completedAt: '완료 일시',
     linkInfo: '연동 정보',
     processTimes: '처리 일시',
+    dayBundle: '하루 묶음',
+    openDayBundle: (order: number, total: number): string =>
+      total > 1 ? `묶음 건 ${String(order)} 열기` : '묶음 건 열기',
+    dayBundleWaiting: '다음 하루 묶음에 합쳐 송신됩니다',
   },
   status: {
     failed: '실패',

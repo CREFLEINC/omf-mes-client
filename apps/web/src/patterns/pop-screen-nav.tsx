@@ -21,6 +21,7 @@ import {
   type PopScreenGroupKey,
 } from './pop-screen-catalog';
 import { useTerminalWarehouse } from './pop-terminal-warehouse';
+import { usePopViewMode } from './pop-view-mode';
 import { PopLocaleSwitch } from './pop-locale-switch';
 import { PopVersionTag } from './pop-update';
 import { usePopTabCounts, usePopWorkCounts, type PopWorkCounts } from './pop-work-counts';
@@ -445,7 +446,8 @@ export const PopScreenNav = ({
 }): ReactNode => {
   const navigate = useNavigate();
   const { pathname, search, access, workCounts, pending, total, go, tabCount } = usePopNavigation();
-  const { workerNo } = usePopIdentity();
+  const { workerNo, warehouseId = null } = usePopIdentity();
+  const viewMode = usePopViewMode(warehouseId);
   const isLocked = workerNo === null;
   const current = access.screens.find((screen) => screen.path === pathname) ?? null;
   const [open, setOpen] = useState(false);
@@ -549,7 +551,7 @@ export const PopScreenNav = ({
     access.state === 'unknown' ? nav.unknown : access.state === 'empty' ? nav.empty : null;
 
   return (
-    <div className="pop-nav">
+    <div className="pop-nav" data-view={viewMode}>
       <TopBar
         terminalCode={terminalCode}
         printer={printer}

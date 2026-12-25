@@ -10,7 +10,7 @@ import {
   useToast,
 } from '@crefle/web-ui';
 import {
-  isInboundLotInspection,
+  isLotGroupInspection,
   type components,
   type FourMChangeForward,
   type InspectionAqlPlanForward,
@@ -72,6 +72,7 @@ import { ResultValues } from './result-values';
 import { InboundDetail, type InboundDetailProps } from './inbound-detail';
 import { splitRuleErrors } from './lot-judgment';
 import { useInboundFourM, useInboundInspection } from './inbound-queries';
+import { inspectionSourceOf, type InspectionSource } from './inspection-source';
 import { DrawingImages, PlanDialog } from './plan-dialog';
 import { SkippedOverview } from './skipped-overview';
 import { VerdictButtons } from './verdict-buttons';
@@ -180,7 +181,7 @@ export const InspectionDetail = ({
   const items = useItemNames([detail.data?.itemId]);
   const lots = useLotNumbers([detail.data?.lotId]);
   const uoms = useUomLookup();
-  const inboundFlow = detail.data !== undefined && isInboundLotInspection(detail.data);
+  const inboundFlow = detail.data !== undefined && isLotGroupInspection(detail.data);
   const inboundInspection = useInboundInspection(inboundFlow ? inspectionRequestId : null);
   const firstInboundLotNo = inboundFlow ? (inboundInspection.data?.lots?.[0]?.lotNo ?? null) : null;
   const inboundFourM = useInboundFourM(
@@ -247,7 +248,7 @@ export const InspectionDetail = ({
         specs={sortedSpecs()}
         planLabel={plan.data === undefined ? '-' : plan.data.inspectionPlanCode}
         itemParts={items.partsOf(detail.data.itemId)}
-        lotNo={inboundInspection.data?.inboundLotNo ?? detail.data.inspectionRequestNo}
+        source={inspectionSourceOf(inboundInspection.data ?? detail.data)}
         qtyLabel={withUom(formatQty(detail.data.targetQty), uoms.codeOf(detail.data.uomId))}
         inbound={
           inboundInspection.data === undefined
@@ -423,7 +424,7 @@ interface FormProps {
   specs: ItemSpec[];
   planLabel: string;
   itemParts: { code: string; name: string } | null;
-  lotNo: string;
+  source: InspectionSource;
   qtyLabel: string;
   inbound: { supplierLabel: string | null; receivedAt: string | null } | undefined;
   drawings: { attachmentId: number; blob: Blob }[];
@@ -1010,13 +1011,15 @@ const InspectionForm = (props: FormProps) => {
       : undefined;
   const lotCells: DetailHeadCell[] = [
     { key: 'supplier', label: t.lot.supplier, value: props.inbound?.supplierLabel ?? '-' },
-    { key: 'inboundLot', label: tFacts.inboundLot, value: props.lotNo },
+    { key: 'inboundLot', label: props.source.label, value: props.source.no },
     { key: 'qty', label: t.lot.qty, value: props.qtyLabel },
-    {
-      key: 'receivedAt',
-      label: t.lot.receivedAt,
-      value: formatPlantDateTime(props.inbound?.receivedAt ?? null) ?? '-',
-    },
+    props.source.transferArrival
+      ? { key: 'fromPlant', label: tFacts.fromPlant, value: props.source.fromPlantName ?? '-' }
+      : {
+          key: 'receivedAt',
+          label: t.lot.receivedAt,
+          value: formatPlantDateTime(props.inbound?.receivedAt ?? null) ?? '-',
+        },
     {
       key: 'inspectedAt',
       label: t.lot.inspectedAt,

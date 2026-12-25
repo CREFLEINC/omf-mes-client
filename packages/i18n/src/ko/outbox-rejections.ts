@@ -1,14 +1,19 @@
 export const outboxRejections = {
   title: '전송 실패한 기록',
-  lead: '전송했지만 등록되지 않은 기록입니다. 다시 전송되지 않습니다.',
+  listTitle: '등록되지 않은 기록',
+  columns: {
+    no: 'No',
+    task: '작업',
+    reason: '사유',
+  },
   empty: '전송 실패한 기록이 없습니다.',
-  occurredAt: (at: string) => `${at} 기록`,
   cascaded: '앞 기록이 실패해 이 기록도 전송하지 못했습니다',
   dismiss: '목록에서 제거',
   details: {
     pane: '상세',
-    open: '상세 보기',
-    close: '상세 닫기',
+    open: (label: string) => `${label} 상세 보기`,
+    summary: '내용',
+    occurredAt: '기록 일시',
     request: '요청',
     status: '응답 코드',
     code: '오류 코드',

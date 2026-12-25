@@ -54,8 +54,6 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
     mixedWarehouse: 'Không chuyển cùng lúc LOT của các kho khác nhau. Hãy tách theo từng kho.',
     name: (item: string, lotNo: string) => (item === '' ? lotNo : `${item} · ${lotNo}`),
     onHand: (qty: string, unit: string) => `Tồn kho ${[qty, unit].join(' ').trim()}`,
-    previousLine: 'Dòng trước',
-    nextLine: 'Dòng sau',
     qtyLabel: (name: string) => `Số lượng xuất đi của ${name}`,
     remove: 'Bỏ ra',
     problem: {
@@ -84,6 +82,8 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
     noShipLocationWhy: 'Hãy nhờ quản trị viên kiểm tra vị trí chờ xếp hàng của kho.',
     sameWarehouse: 'Không thể gửi đến kho đang chứa vật tư',
     sameWarehouseWhy: 'Trong cùng một kho, hãy chuyển ở màn hình Chuyển vị trí.',
+    wholeLotOnly: 'Chỉ có thể chuyển toàn bộ LOT sang nhà máy khác',
+    wholeLotOnlyWhy: 'Hãy nhập số lượng xuất bằng số lượng tồn kho.',
   },
   submitShip: (count: number) => (count === 0 ? 'Xuất đi' : `Xuất đi (${String(count)})`),
   submitArrive: 'Xong chuyển kho',
@@ -103,6 +103,8 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
   },
   sent: {
     title: 'Đã xong lượt chuyển',
+    inspections: (count: number) =>
+      `Đã tạo ${String(count)} yêu cầu kiểm tra đầu vào. Có thể sử dụng sau khi kiểm tra đạt.`,
   },
   held: {
     title: 'Đã đưa lượt chuyển vào hàng chờ gửi',
@@ -110,8 +112,6 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
   },
   rejected: {
     title: 'Không gửi được lượt chuyển',
-    description: 'Hãy xem lý do trong bản ghi gửi thất bại. ',
-    action: 'Xem bản ghi gửi thất bại',
   },
   another: 'Lượt chuyển tiếp theo',
   result: {
@@ -142,6 +142,7 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
   arrive: {
     route: (from: string, to: string) => `${from} → ${to}`,
     lots: 'LOT sẽ đến',
+    interPlant: 'Chuyển nhà máy',
     checkedOf: (done: number, total: number) => `Đã xác nhận ${String(done)} / ${String(total)}`,
     checked: 'Đã xác nhận',
     scanLabel: 'Quét nhãn LOT vật tư cần nhận',

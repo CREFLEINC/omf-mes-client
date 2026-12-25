@@ -1,23 +1,11 @@
 import { demandLineCodes, mergeDemandWorkOrders, type DemandWorkOrder } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 
 import { formatPlantDateTime } from '../../patterns/plant-time';
-import { PopTopPrinter } from '../../patterns/pop-top-status';
 import { PuButton, PuChip, PuDialog, type PuToastTone } from '../../patterns/pop-uniform';
-import { PrinterChip } from '../pop-material-lot-label/printer-chip';
-import {
-  choosePrinter,
-  rememberPrinterName,
-  storedPrinterName,
-} from '../pop-material-lot-label/printer-choice';
-import {
-  usePrinters,
-  useShellSelectsPrinter,
-  type useReissueReasons,
-} from '../pop-material-lot-label/queries';
+import type { useReissueReasons } from '../pop-material-lot-label/queries';
 import { ReasonPicker } from '../pop-material-lot-label/reason-picker';
-import type { PrinterView } from '../pop-material-lot-label/types';
 import type { LabelPrintResult } from './label-print-run';
 import { PRINT_FAILED, type SplitMaterialLot } from './split-lots';
 
@@ -67,6 +55,7 @@ interface ResultView {
 export const toResultView = (
   results: readonly LabelPrintResult[],
   printedText: (count: number) => string,
+  partialText: (total: number, printed: number, failed: number) => string = t.result.partial,
 ): ResultView => {
   const count = (outcome: LabelPrintResult['outcome']) =>
     results.filter((each) => each.outcome === outcome).length;
@@ -85,7 +74,7 @@ export const toResultView = (
   ].join('');
 
   if (failed > 0) {
-    return { tone: 'warn', text: t.result.partial(results.length, printed, failed) + tail };
+    return { tone: 'warn', text: partialText(results.length, printed, failed) + tail };
   }
 
   if (printed === 0) return { tone: 'bad', text: tail.trim() };
@@ -93,44 +82,6 @@ export const toResultView = (
   return {
     tone: tail === '' ? 'ok' : 'warn',
     text: printedText(printed) + tail,
-  };
-};
-
-export const useLabelPrinter = (
-  isLocked: boolean,
-): { headPrinter: PrinterView | null; isPrinterSelectable: boolean; printerChip: ReactNode } => {
-  const printers = usePrinters();
-  const printerSelectable = useShellSelectsPrinter();
-  const isPrinterSelectable = printerSelectable.data === true;
-  const [pickedPrinter, setPickedPrinter] = useState<string | null>(null);
-  const [rememberedPrinter] = useState(storedPrinterName);
-  const headPrinter = choosePrinter(
-    printers.data ?? [],
-    pickedPrinter,
-    isPrinterSelectable ? rememberedPrinter : null,
-  ).printer;
-
-  return {
-    headPrinter,
-    isPrinterSelectable,
-    printerChip: (
-      <PopTopPrinter>
-        <PrinterChip
-          printers={printers.data}
-          selected={headPrinter}
-          isLoading={printers.isPending}
-          isError={printers.isError}
-          isLocked={isLocked}
-          onRetry={() => {
-            void printers.refetch();
-          }}
-          onSelect={(name) => {
-            setPickedPrinter(name);
-            rememberPrinterName(name);
-          }}
-        />
-      </PopTopPrinter>
-    ),
   };
 };
 

@@ -3,10 +3,14 @@ import type { Translated } from './translated';
 
 export const outboxPending: Translated<typeof ko.outboxPending> = {
   title: 'Bản ghi chờ gửi',
-  lead: 'Bản ghi chưa gửi được. Khi có kết nối sẽ tự gửi.',
+  listTitle: 'Chờ gửi',
+  columns: {
+    no: 'No',
+    task: 'Công việc',
+    occurredAt: 'Ghi lúc',
+    worker: 'Mã NV',
+  },
   empty: 'Không có bản ghi chờ gửi.',
-  occurredAt: (at: string) => `Ghi lúc ${at}`,
-  worker: (workerNo: string) => `Mã nhân viên ${workerNo}`,
   sendNow: 'Gửi ngay',
   sendLocked: 'Có kết nối mới gửi được',
   result: {

@@ -9,13 +9,13 @@ export const locationMove = {
   },
   place: {
     label: '도착 위치',
-    empty: '위치 라벨을 스캔해 주세요',
+    empty: '위치 라벨 스캔',
     picked: (place: string) => `${place} 위치가 도착 위치로 선택되었습니다`,
     loadFailed: '위치를 확인하지 못했습니다. 연결을 확인해 주세요.',
   },
   tally: {
     title: '이동 목록',
-    empty: '이동할 자재 LOT을 스캔해 주세요',
+    empty: '자재 LOT 라벨 스캔',
     from: '현재 위치',
     qtyLabel: (name: string) => `${name} 이동 수량`,
   },

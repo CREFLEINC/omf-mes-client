@@ -126,19 +126,25 @@ export const DockedNumberPad = ({
     <div className="docked-pad" ref={padRef}>
       <div className="docked-pad__top">
         <p className="docked-pad__head">{head}</p>
-        <IconButton icon="close" size="lg" aria-label={messages.common.close} onClick={onClose} />
+        <IconButton icon="close" size="md" aria-label={messages.common.close} onClick={onClose} />
       </div>
       <div className="docked-pad__row">
         {move === undefined ? null : (
           <IconButton
             icon="chevron_left"
-            size="xl"
+            size="lg"
             aria-label={move.previousLabel}
             disabled={!move.canPrevious}
             onClick={move.onPrevious}
           />
         )}
         <NumberPad
+          className={
+            allowDecimal === true
+              ? 'docked-pad__keys docked-pad__keys--decimal'
+              : 'docked-pad__keys'
+          }
+          size="lg"
           value={value}
           onChange={change}
           onConfirm={onClose}
@@ -150,7 +156,7 @@ export const DockedNumberPad = ({
         {move === undefined ? null : (
           <IconButton
             icon="chevron_right"
-            size="xl"
+            size="lg"
             aria-label={move.nextLabel}
             disabled={!move.canNext}
             onClick={move.onNext}

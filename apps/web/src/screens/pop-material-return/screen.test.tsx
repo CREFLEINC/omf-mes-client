@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ReturnLabelLot, ReturnLabelResult } from '../../patterns/return-label-print';
 import { jsonResponse } from '../../test/api-harness';
-import { doneTextOf, returnedLotsOf } from './screen';
+import { doneTextOf, returnedLotsOf } from './result-text';
 import { WORKER, lookupOf, pressKeys, renderReturn, scanLot } from './test-kit';
 
 const printLabels = vi.hoisted(() =>

@@ -1701,6 +1701,42 @@ export interface SendContentPaths {
       }
     >;
   };
+  '/integration/messages/{integrationMessageId}/day-sources': Unused & {
+    parameters: NoParameters;
+    put?: never;
+    post?: never;
+    get: Op<
+      { query?: never; header?: never; path: { integrationMessageId: number }; cookie?: never },
+      never,
+      {
+        200: Json<DaySourceList>;
+        400: Json<components['schemas']['ErrorResponse']>;
+        401: Json<components['schemas']['ErrorResponse']>;
+        403: Json<components['schemas']['ErrorResponse']>;
+        404: Json<components['schemas']['ErrorResponse']>;
+      }
+    >;
+  };
+}
+
+export interface DaySource {
+  sourceMessageId: number;
+  documentNo: string | null;
+  itemCode: string;
+  itemName: string | null;
+  qty: number;
+  uomCode: string | null;
+  isCancellation: boolean;
+  occurredAt: string;
+}
+
+export interface DaySourceList {
+  items: DaySource[];
+}
+
+export interface DayBundleLink {
+  sendDate?: string | null;
+  dayMessageIds?: number[];
 }
 
 export interface MoveReceipt {

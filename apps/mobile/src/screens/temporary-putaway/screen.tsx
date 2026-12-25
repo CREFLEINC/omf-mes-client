@@ -1,4 +1,4 @@
-import { AlertBanner, Icon, IconButton, Radio, RadioGroup, Select, TextArea } from '@crefle/web-ui';
+import { AlertBanner, Icon, IconButton, Select } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -6,6 +6,7 @@ import { Link, useLocation } from 'react-router';
 
 import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
+import { ChoiceRow } from '../../patterns/choice-row';
 import { useCodeValues } from '../../patterns/code-values';
 import { playErrorTone } from '../../patterns/error-tone';
 import { signal } from '../../patterns/scan-feedback';
@@ -13,10 +14,11 @@ import { useLocationByCode, useLocations, type Location } from '../../patterns/l
 import { uomLabelOf, useItemCodes, useUomCodes } from '../../patterns/masters';
 import { referenceLabel } from '../../patterns/reference';
 import { useOutbox } from '../../patterns/outbox';
+import { RejectedNotice } from '../../patterns/rejected-notice';
 import { useScanField } from '../../patterns/use-scan-field';
 import { ResultHead } from '../../patterns/result-head';
 import { ScanZone } from '../../patterns/scan-zone';
-import { TASK_FACTS, TaskRoute } from '../../patterns/task-facts';
+import { TaskRoute } from '../../patterns/task-facts';
 import { TaskHeader } from '../../patterns/task-header';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useWorkerSession } from '../../patterns/worker-session';
@@ -36,6 +38,8 @@ import {
   type TemporaryDraft,
 } from './temporary';
 import './screen.css';
+import '../../patterns/line-field.css';
+import '../../patterns/list-title.css';
 
 const t = messages.temporaryPutaway;
 
@@ -214,12 +218,7 @@ const TemporaryTaskMode = () => {
         {outcome === 'queued' ? (
           <ResultHead tone="pending" title={t.queued.title} description={t.queued.description} />
         ) : null}
-        {outcome === 'rejected' ? (
-          <AlertBanner variant="error" title={t.rejected.title}>
-            {t.rejected.description}
-            <Link to="/rejections">{t.rejected.action}</Link>
-          </AlertBanner>
-        ) : null}
+        {outcome === 'rejected' ? <RejectedNotice title={t.rejected.title} /> : null}
         <Link className="action-link" to="/putaway">
           {t.done}
         </Link>
@@ -229,79 +228,68 @@ const TemporaryTaskMode = () => {
 
   return (
     <div className="temporary with-bottom-action-bar">
-      <TaskHeader fields={[]}>
-        <div className="temporary__card">
-          <dl className={`temporary__task-fields ${TASK_FACTS}`}>
-            <div>
-              <dt>{t.task.itemLabel}</dt>
-              <dd>
-                <strong>{referenceLabel(itemCode(task.itemId))}</strong>
-              </dd>
-            </div>
-            <div>
-              <dt>{t.task.taskNoLabel}</dt>
-              <dd>{task.putawayTaskNo}</dd>
-            </div>
-            <div>
-              <dt>{t.task.qtyLabel}</dt>
-              <dd>{`${String(task.taskQty)} ${uomOf(task.uomId)}`}</dd>
-            </div>
-          </dl>
-          <TaskRoute
-            from={t.task.origin(codeOf(task.fromLocationId))}
-            to={allowedSummaryOf(task) ?? undefined}
-            missing={t.task.anywhere}
-          />
-        </div>
-      </TaskHeader>
+      <ScanZone
+        field={scanField}
+        label={t.location.scanLabel}
+        prompt={location === null ? t.location.scanPlaceholder : t.location.standby}
+        error={
+          scanned !== null && byCode.isSuccess && byCode.data === null
+            ? t.location.notFound(scanned)
+            : undefined
+        }
+        tools={
+          locations.data === undefined || listOpen ? undefined : (
+            <IconButton
+              className="temporary__zone-button"
+              icon="list"
+              size="lg"
+              aria-label={t.location.pickAction}
+              onClick={() => {
+                setListOpen(true);
+              }}
+            />
+          )
+        }
+      />
 
-      <p className="temporary__notice">
-        <Icon name="info" size={20} />
-        <span>
-          <b>{t.banner.title}</b> <span>{t.banner.description}</span>
-        </span>
-      </p>
+      <div className="task-header-wrap">
+        <TaskHeader
+          fields={[
+            {
+              label: t.task.itemLabel,
+              value: referenceLabel(itemCode(task.itemId)),
+              strong: true,
+            },
+            { label: t.task.qtyLabel, value: `${String(task.taskQty)} ${uomOf(task.uomId)}` },
+            { label: t.task.taskNoLabel, value: task.putawayTaskNo },
+          ]}
+        >
+          <div className="temporary__route">
+            <span className="temporary__tag">{t.record}</span>
+            <TaskRoute
+              from={t.task.origin(codeOf(task.fromLocationId))}
+              to={allowedSummaryOf(task) ?? undefined}
+              missing={t.task.anywhere}
+            />
+          </div>
+        </TaskHeader>
+      </div>
 
-      <section className="temporary__section">
-        {known !== null && isAlreadyPutAway(known) ? (
-          <AlertBanner variant="error" title={t.task.already}>
-            {codeOf(known.actualLocationId) === ''
-              ? null
-              : t.task.alreadyAt(codeOf(known.actualLocationId))}
-          </AlertBanner>
-        ) : null}
-        {queuedCount > 0 ? (
-          <AlertBanner variant="warning" title={t.task.queued}>
-            {t.task.queuedWhy}
-          </AlertBanner>
-        ) : null}
-      </section>
+      {known !== null && isAlreadyPutAway(known) ? (
+        <AlertBanner variant="error" title={t.task.already}>
+          {codeOf(known.actualLocationId) === ''
+            ? null
+            : t.task.alreadyAt(codeOf(known.actualLocationId))}
+        </AlertBanner>
+      ) : null}
+      {queuedCount > 0 ? (
+        <AlertBanner variant="warning" title={t.task.queued}>
+          {t.task.queuedWhy}
+        </AlertBanner>
+      ) : null}
 
       <section className="temporary__section">
         <h2 className="temporary__hidden">{t.location.legend}</h2>
-        <ScanZone
-          field={scanField}
-          label={t.location.scanLabel}
-          prompt={location === null ? t.location.scanPlaceholder : t.location.standby}
-          error={
-            scanned !== null && byCode.isSuccess && byCode.data === null
-              ? t.location.notFound(scanned)
-              : undefined
-          }
-          tools={
-            locations.data === undefined || listOpen ? undefined : (
-              <IconButton
-                className="temporary__zone-button"
-                icon="list"
-                size="lg"
-                aria-label={t.location.pickAction}
-                onClick={() => {
-                  setListOpen(true);
-                }}
-              />
-            )
-          }
-        />
         {scanned !== null && byCode.isPending ? <p role="status">{t.location.loading}</p> : null}
         {byCode.isError ? (
           <FailureBanner variant="error" title={failureText(byCode.error, t.location.loadFailed)} />
@@ -319,11 +307,13 @@ const TemporaryTaskMode = () => {
         ) : null}
         {locations.data === undefined || !listOpen ? null : (
           <div className="temporary__field">
-            <label htmlFor="temporary-location">{t.location.pickLabel}</label>
+            <label className="temporary__hidden" htmlFor="temporary-location">
+              {t.location.pickLabel}
+            </label>
             <Select
               id="temporary-location"
               placeholder={t.location.pickPlaceholder}
-              size="xl"
+              size="md"
               value={location === null ? null : String(location.locationId)}
               onChange={(value) => {
                 setScanned(null);
@@ -340,54 +330,42 @@ const TemporaryTaskMode = () => {
         )}
 
         {location === null ? null : (
-          <>
-            <p className="temporary__chosen">
-              <Icon name="check_circle" size={20} />
-              <span>{t.location.chosen(location.locationCode, location.locationName)}</span>
-            </p>
-          </>
+          <p className="temporary__chosen">
+            <Icon name="check_circle" size={20} />
+            <span>{t.location.chosen(location.locationCode, location.locationName)}</span>
+          </p>
         )}
       </section>
 
       <section className="temporary__section">
-        <h2>{t.reason.legend}</h2>
+        <h2 className="list-title">{t.reason.legend}</h2>
         {reasons.isPending ? <p role="status">{t.reason.loading}</p> : null}
         {reasons.isError ? <p className="temporary__note">{t.reason.loadFailed}</p> : null}
         {reasons.isSuccess && reasons.data.length === 0 ? (
           <AlertBanner variant="warning" title={t.reason.empty} />
         ) : null}
         {reasons.data === undefined || reasons.data.length === 0 ? null : (
-          <div className="temporary__field temporary__reasons">
-            <span id="temporary-reason-label" className="temporary__hidden">
-              {t.reason.label}
-            </span>
-            <RadioGroup
-              name="temporary-reason"
-              aria-labelledby="temporary-reason-label"
-              value={draft.reasonCode}
-              onChange={(value) => {
-                patch({ reasonCode: value });
-              }}
-            >
-              {reasons.data.map((each) => (
-                <Radio key={each.code} value={each.code}>
-                  {each.name}
-                </Radio>
-              ))}
-            </RadioGroup>
-          </div>
+          <ChoiceRow
+            label={t.reason.label}
+            options={reasons.data.map((each) => ({ value: each.code, label: each.name }))}
+            value={draft.reasonCode === '' ? null : draft.reasonCode}
+            onChange={(value) => {
+              patch({ reasonCode: value });
+            }}
+          />
         )}
 
-        <TextArea
-          label={t.reason.remarksLabel}
-          size="lg"
-          fullWidth
-          rows={2}
-          value={draft.remarks}
-          onChange={(event) => {
-            patch({ remarks: event.target.value });
-          }}
-        />
+        <label className="line-field">
+          <span className="line-field__label">{t.reason.remarksLabel}</span>
+          <input
+            className="line-field__input"
+            type="text"
+            value={draft.remarks}
+            onChange={(event) => {
+              patch({ remarks: event.target.value });
+            }}
+          />
+        </label>
       </section>
 
       {saveFailed || worker === null ? (

@@ -71,7 +71,7 @@ export const issuedWhen = (value: string): string => {
   return parts === null ? '' : `${parts.date.slice(5)} ${parts.time}`;
 };
 
-const statusText = (status: RowStatus): string => {
+export const statusText = (status: RowStatus): string => {
   switch (status.kind) {
     case 'printed':
       return tStatus.printed;
@@ -90,7 +90,7 @@ const statusText = (status: RowStatus): string => {
   }
 };
 
-const statusTone = (status: RowStatus): PuChipTone => {
+export const statusTone = (status: RowStatus): PuChipTone => {
   if (status.kind === 'printed') return 'ok';
   if (status.kind === 'failed') return status.failure === 'reportFailedAfterPrint' ? 'warn' : 'bad';
 
@@ -104,15 +104,18 @@ const qualityTone = (statusCode: string): PuChipTone =>
       ? 'bad'
       : 'info';
 
-export const LotStateChip = ({ lot }: { lot: LabelLot }) => {
-  if (isWaiting(lot)) return <PuChip>{tState.waiting}</PuChip>;
-  if (isVoided(lot)) return <PuChip tone="bad">{tState.voided}</PuChip>;
+export const lotStateText = (lot: LabelLot): string =>
+  isWaiting(lot)
+    ? tState.waiting
+    : isVoided(lot)
+      ? tState.voided
+      : tState.received(tState.quality[lot.statusCode] ?? lot.statusCode);
 
-  return (
-    <PuChip tone={qualityTone(lot.statusCode)}>
-      {tState.received(tState.quality[lot.statusCode] ?? lot.statusCode)}
-    </PuChip>
-  );
+export const LotStateChip = ({ lot }: { lot: LabelLot }) => {
+  if (isWaiting(lot)) return <PuChip>{lotStateText(lot)}</PuChip>;
+  if (isVoided(lot)) return <PuChip tone="bad">{lotStateText(lot)}</PuChip>;
+
+  return <PuChip tone={qualityTone(lot.statusCode)}>{lotStateText(lot)}</PuChip>;
 };
 
 export const LabelTable = ({

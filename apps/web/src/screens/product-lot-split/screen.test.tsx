@@ -1,10 +1,11 @@
 import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { PopIdentityProvider, type PopIdentity } from '../../patterns/pop-identity';
 import { PuToastHost } from '../../patterns/pop-uniform';
+import { rememberPopViewMode } from '../../patterns/pop-view-mode';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import type { ProductLotSplit, SplitLookup, SplitResult } from './queries';
 import { ProductLotSplitScreen } from './screen';
@@ -502,5 +503,37 @@ describe('P-04-08 생산 LOT 분리', () => {
       printerName: 'syn-label-printer',
     });
     expect(saved).toEqual([row.parentLot.lotNo, row.childLot.lotNo]);
+  });
+});
+
+describe('P-04-08 생산 LOT 분리 PC 모드', () => {
+  beforeEach(() => {
+    rememberPopViewMode('pc');
+  });
+
+  afterEach(() => {
+    globalThis.localStorage.clear();
+  });
+
+  it('LOT 번호와 수량을 키보드로 넣고 F9 로 분리한다. 수량이 없으면 보내지 않는다', async () => {
+    const user = userEvent.setup();
+    shellPrints();
+    const { sent } = render();
+    const posts = () =>
+      sent.filter((each) => each.method === 'POST' && each.path.endsWith('/product-lot-splits'));
+
+    await user.type(screen.getByRole('textbox', { name: t.pc.lotNo }), `${LOT_NO}{Enter}`);
+    const qty = screen.getByRole('textbox', { name: t.pc.childQty });
+    await waitFor(() => {
+      expect(document.activeElement).toBe(qty);
+    });
+    await user.keyboard('{F9}');
+    expect(posts()).toHaveLength(0);
+
+    await user.keyboard('30{F9}');
+    await screen.findByRole('dialog', { name: t.dialog.splitTitle });
+    expect(posts().map((each) => each.body)).toEqual([
+      expect.objectContaining({ lotId: 123, locationId: 45, qty: 30 }),
+    ]);
   });
 });

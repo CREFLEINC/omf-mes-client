@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@omf-mes/api-client';
+import type { ApiClient, components, DayBundleLink } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -70,7 +70,9 @@ export const useFilterOptions = (period: PeriodQuery | null): FilterOptionsResul
   return { rows: options.data?.items ?? EMPTY_ROWS, isError: options.isError };
 };
 
-const toDetailView = (data: IntegrationMessageDetailResponse): MessageDetailView => ({
+export const toDetailView = (
+  data: IntegrationMessageDetailResponse & DayBundleLink,
+): MessageDetailView => ({
   integrationMessageId: data.integrationMessageId,
   messageKey: data.messageKey,
   interfaceCode: data.interfaceCode,
@@ -87,6 +89,8 @@ const toDetailView = (data: IntegrationMessageDetailResponse): MessageDetailView
   completedAt: data.completedAt ?? null,
   lockedAt: data.lockedAt ?? null,
   lockedBy: data.lockedBy ?? null,
+  ...(data.sendDate === undefined ? {} : { sendDate: data.sendDate }),
+  ...(data.dayMessageIds === undefined ? {} : { dayMessageIds: data.dayMessageIds }),
 });
 
 export const useMessageDetail = (id: number | null): UseQueryResult<MessageDetailView> => {

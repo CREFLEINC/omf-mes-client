@@ -1,4 +1,4 @@
-import type { MoveReceipt, SendContent, SendContentLine } from '@omf-mes/api-client';
+import type { DaySource, MoveReceipt, SendContent, SendContentLine } from '@omf-mes/api-client';
 import { EmptyState, SkeletonText, type Column } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef } from 'react';
@@ -12,7 +12,7 @@ import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import { PageNav } from '../../patterns/page-nav';
 import { quantityText, sendStateText, warehousesText, type SendContentKind } from './send-content';
 import { formatDateTime } from './message-status';
-import { useMoveReceipts, useSendContent } from './send-content-queries';
+import { useDaySources, useMoveReceipts, useSendContent } from './send-content-queries';
 import './layout.css';
 
 const t = messages.integrationSync.sendContent;
@@ -229,6 +229,97 @@ const MoveReceipts = ({ integrationMessageId }: { integrationMessageId: number }
   );
 };
 
+const DAY_SOURCE_COLUMNS: Column<DaySource>[] = [
+  {
+    key: 'occurredAt',
+    header: messages.integrationSync.table.createdAt,
+    width: '140px',
+    align: 'center',
+    render: (row) => orEmpty(formatDateTime(row.occurredAt)),
+  },
+  {
+    key: 'documentNo',
+    header: messages.integrationSync.table.messageKey,
+    width: '148px',
+    render: (row) => {
+      const documentNo = orEmpty(row.documentNo);
+      return (
+        <CutHint className="cut-hint-text" text={documentNo}>
+          {documentNo}
+        </CutHint>
+      );
+    },
+  },
+  { key: 'itemCode', header: t.lines.itemCode, width: '136px' },
+  {
+    key: 'itemName',
+    header: t.lines.itemName,
+    render: (row) => {
+      const name = orEmpty(row.itemName);
+      return (
+        <CutHint className="cut-hint-text" text={name}>
+          {name}
+        </CutHint>
+      );
+    },
+  },
+  itemSpecColumn((row) => ({ itemCode: row.itemCode })),
+  {
+    key: 'qty',
+    header: t.lines.qty,
+    width: '88px',
+    align: 'end',
+    render: (row) => quantityText(row.qty),
+  },
+  {
+    key: 'uomCode',
+    header: t.lines.uom,
+    width: '56px',
+    align: 'center',
+    render: (row) => orEmpty(row.uomCode),
+  },
+  {
+    key: 'kind',
+    header: t.daySources.kind,
+    width: '64px',
+    align: 'center',
+    render: (row) => (row.isCancellation ? t.daySources.cancelled : EMPTY),
+  },
+];
+
+const DaySources = ({ integrationMessageId }: { integrationMessageId: number }) => {
+  const sources = useDaySources(integrationMessageId);
+  const page = useClientPage(sources.data?.items ?? []);
+
+  return (
+    <>
+      <h3 className="pane-title send-content-lines-title">{t.daySources.title}</h3>
+      {sources.isError ? (
+        <LoadErrorBanner error={sources.error} onRetry={() => void sources.refetch()} />
+      ) : sources.data === undefined ? (
+        <div role="status" aria-label={t.daySources.loading}>
+          <SkeletonText lines={2} />
+        </div>
+      ) : (
+        <>
+          <ListTable
+            label={t.daySources.title}
+            storageKey="omf-mes:integration-sync:day-sources:columns:v1"
+            minWidth="44rem"
+            columns={DAY_SOURCE_COLUMNS}
+            rows={page.rows}
+            getRowId={(row) =>
+              `${String(row.sourceMessageId)}:${row.itemCode}:${String(row.isCancellation)}`
+            }
+            empty={<EmptyState size="sm" live title={t.daySources.empty} />}
+          />
+          <PageNav {...page.nav} buttonSize="md" />
+        </>
+      )}
+    </>
+  );
+};
+
 const Lines = ({
   lines,
   columns = LINE_COLUMNS,
@@ -258,12 +349,14 @@ const Lines = ({
 export interface SendContentSectionProps {
   integrationMessageId: number;
   kind: SendContentKind;
+  dayBundle?: boolean;
   revealWhenLoaded?: boolean;
 }
 
 export const SendContentSection = ({
   integrationMessageId,
   kind,
+  dayBundle = false,
   revealWhenLoaded = false,
 }: SendContentSectionProps) => {
   const content = useSendContent(integrationMessageId);
@@ -296,11 +389,12 @@ export const SendContentSection = ({
           {kind === 'move' && (
             <>
               <Lines lines={content.data.lines} columns={MOVE_LINE_COLUMNS} />
-              <MoveReceipts integrationMessageId={integrationMessageId} />
+              {!dayBundle && <MoveReceipts integrationMessageId={integrationMessageId} />}
             </>
           )}
         </>
       )}
+      {dayBundle && <DaySources integrationMessageId={integrationMessageId} />}
     </section>
   );
 };

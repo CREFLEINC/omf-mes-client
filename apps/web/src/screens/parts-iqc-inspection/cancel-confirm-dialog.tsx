@@ -5,6 +5,7 @@ import { useId, useState } from 'react';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { FieldLabel } from '../iqc-inspection/field-label';
 import type { InboundInspection } from './inbound-queries';
+import { inspectionSourceOf } from './inspection-source';
 import { lotJudgmentsOf } from './lot-judgment';
 
 const t = messages.iqcInboundLot.cancel;
@@ -38,7 +39,7 @@ export const CancelConfirmDialog = ({
 }) => {
   const [reason, setReason] = useState('');
   const reasonId = useId();
-  const inboundLotNo = inspection.inboundLotNo ?? inspection.inspectionRequestNo;
+  const inboundLotNo = inspectionSourceOf(inspection).no;
   const results = inspection.results ?? [];
   const appliedSeqs = new Set(
     lotJudgmentsOf(inspection).flatMap((each) =>

@@ -87,7 +87,14 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
   check: {
     legend: 'Xác nhận vật tư nhận',
     progress: (done: number, total: number) => `Đã xác nhận ${String(done)}/${String(total)}`,
-    columns: { no: 'No', item: 'Mặt hàng', qty: 'Số lượng', check: 'Xác nhận' },
+    columns: {
+      no: 'No',
+      item: 'Mặt hàng',
+      issued: 'Đã xuất',
+      remaining: 'Chưa nhận',
+      received: 'Đã nhận',
+      check: 'Xác nhận',
+    },
     done: 'Đã xác nhận',
     pending: 'Chưa xác nhận',
     open: (item: string) => `Sửa số lượng ${item}`,
@@ -99,9 +106,6 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
   },
   lines: {
     legend: 'Nhận theo dòng',
-    issued: (qty: string) => `Số lượng xuất kho ${qty}`,
-    remaining: (qty: string) => `Số lượng chưa nhận ${qty}`,
-    received: 'Số lượng nhận',
     receivedLabel: (item: string) => `Số lượng nhận của ${item}`,
     padHead: (itemCode: string, lotTail: string) => `${itemCode} ${lotTail}`.trim(),
     name: (item: string, lotNo: string) => (item === '' ? lotNo : `${item} · ${lotNo}`),
@@ -112,7 +116,6 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
       overIssued: (limit: string) => `Không nhận được nhiều hơn số lượng xuất kho ${limit}`,
       overRemaining: (limit: string) => `Không nhận được nhiều hơn số lượng chưa nhận ${limit}`,
     },
-    reason: 'Lý do chênh lệch',
     reasonLabel: (item: string) => `Lý do chênh lệch của ${item}`,
     reasonPlaceholder: 'Hãy chọn lý do',
     reasonRequired: 'Mặt hàng bị thiếu thì phải chọn lý do',
@@ -151,8 +154,6 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
   },
   rejected: {
     title: 'Không gửi được việc nhập kho',
-    description: 'Hãy xem lý do trong bản ghi gửi thất bại. ',
-    action: 'Xem bản ghi gửi thất bại',
   },
   another: 'Lần nhập kho tiếp theo',
 };

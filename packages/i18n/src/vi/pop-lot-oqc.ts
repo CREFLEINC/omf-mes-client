@@ -119,6 +119,31 @@ export const popLotOqc = {
       `Số không phù hợp ${no}. Có thể phát hành W/O làm lại trên web quản lý.`,
   },
 
+  cancel: {
+    button: 'Hủy đánh giá',
+    cancelling: 'Đang hủy',
+    close: 'Đóng',
+    title: 'Hủy đánh giá này?',
+    item: 'Mặt hàng',
+    body: 'LOT trở về trạng thái trước khi đánh giá. Có thể đánh giá lại ngay sau khi hủy.',
+    bodyRejected:
+      'LOT trở về trạng thái trước khi đánh giá, phiếu không phù hợp và ghi nhận lỗi đi kèm cũng bị hủy. Có thể đánh giá lại ngay sau khi hủy.',
+    done: (item: string): string => `Đã hủy đánh giá ${item}`,
+    doneWithNonconformance: (item: string, no: string): string =>
+      `Đã hủy đánh giá ${item} và phiếu không phù hợp ${no}`,
+    blockedTitle: 'Không thể hủy đánh giá.',
+    blocked: {
+      ALREADY_CANCELLED: 'Đánh giá này đã được hủy.',
+      NOT_POP_RESULT: 'Chỉ có thể hủy đánh giá đã lưu trên POP.',
+      NOT_LAST_JUDGMENT: 'LOT đã được đánh giá lại sau đó. Chỉ có thể hủy đánh giá cuối cùng.',
+      LOT_SPLIT: 'LOT đã được tách sau khi đánh giá.',
+      LOT_ALREADY_PICKED: 'LOT đã được lấy để xuất hàng. Hãy hủy lấy hàng trước.',
+      DISPOSITION_STARTED: 'LOT đã bắt đầu xử lý lỗi.',
+      LOT_STATUS_CHANGED: 'Trạng thái LOT đã thay đổi sau khi đánh giá.',
+      STOCK_MOVED: 'Tồn kho đã được chuyển hoặc có yêu cầu xuất kho sau khi đánh giá.',
+    },
+  },
+
   errors: {
     reasonRequired: 'Đánh giá trước là giữ lại hoặc không đạt nên cần lý do kiểm tra lại.',
     changed: 'Trạng thái LOT đã thay đổi. Hãy xem thông báo bên dưới.',

@@ -1,13 +1,8 @@
 import { messages } from '@omf-mes/i18n';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
-import { useLabelPaper } from '../../patterns/label/label-paper';
-import { layoutBundleSheet } from '../../patterns/label/bundle-sheet';
-import { SheetPreview } from '../../patterns/label/sheet-preview';
 import { formatBaseQty } from '../../patterns/package-qty';
-import { usePopIdentity } from '../../patterns/pop-identity';
-import { terminalPrinterName } from '../../patterns/pop-printer-choice';
-import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
+import { PopTopPrinter } from '../../patterns/pop-top-status';
 import {
   PuActionBar,
   PuButton,
@@ -24,22 +19,10 @@ import {
   PuSection,
   PuSeg,
   PuStack,
-  puToast,
 } from '../../patterns/pop-uniform';
-import { useReissueReasons } from '../pop-material-lot-label/queries';
-import { useBundleLabelPrint } from './bundle-print';
-import {
-  compareBundles,
-  groupBundles,
-  isExactBundleCode,
-  matchesBundle,
-  needsBundleReason,
-  nextBundleSeq,
-  toBundleFields,
-  useGoodsIssueBundles,
-  type BundleGroup,
-  type GoodsIssueBundle,
-} from './bundles';
+import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
+import { LabelPrinterChip } from '../pop-material-lot-label/label-printer';
+import { nextBundleSeq, type BundleGroup, type GoodsIssueBundle } from './bundles';
 import {
   DemandWorkOrderRows,
   LabelStatus,
@@ -48,132 +31,43 @@ import {
   demandLinesOf,
   destinationOf,
   shortAt,
-  toResultView,
-  useLabelPrinter,
 } from './label-parts';
-import { PRINTED_PERIODS, type LabelState, type PrintedPeriod } from './split-lots';
+import { BundleLabelSheet } from './label-sheets';
+import { PRINTED_PERIODS } from './split-lots';
+import { useBundleLabels } from './use-bundle-labels';
 
 const t = messages.goodsIssueQr;
 const b = t.bundle;
 
-type Order = 'newest' | 'oldest';
-
 type Step = 'reason' | 'preview' | null;
 
 export const BundleLabels = ({ kindSwitch }: { kindSwitch: (isLocked: boolean) => ReactNode }) => {
-  const { workerNo, plantId = null } = usePopIdentity();
-  const printing = useBundleLabelPrint(workerNo);
-  const isBusy = printing.isRunning;
-
-  const [tab, setTab] = useState<LabelState>('UNPRINTED');
-  const [period, setPeriod] = useState<PrintedPeriod>('week');
-  const [order, setOrder] = useState<Order>('newest');
-  const [query, setQuery] = useState('');
-  const [scanError, setScanError] = useState<string | null>(null);
-  const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
+  const bundles = useBundleLabels();
+  const {
+    workerNo,
+    plantId,
+    isBusy,
+    tab,
+    isPrintedTab,
+    chooseTab,
+    period,
+    order,
+    query,
+    current,
+    rows,
+    groups,
+    selected,
+    chosen,
+    setPicked,
+    isAllOn,
+    canPrint,
+    reasonCount,
+    reasons,
+    printedNote,
+    elsewhere,
+  } = bundles;
   const [reasonCode, setReasonCode] = useState<string | null>(null);
   const [step, setStep] = useState<Step>(null);
-  const [printedNote, setPrintedNote] = useState<string | null>(null);
-  const [revealKey, setRevealKey] = useState<string | null>(null);
-
-  const isPrintedTab = tab === 'PRINTED';
-  const unprinted = useGoodsIssueBundles(plantId, 'UNPRINTED', period);
-  const printed = useGoodsIssueBundles(
-    isPrintedTab || query.trim() !== '' ? plantId : null,
-    'PRINTED',
-    period,
-  );
-  const current = isPrintedTab ? printed : unprinted;
-  const other = isPrintedTab ? unprinted : printed;
-
-  const { headPrinter, isPrinterSelectable, printerChip } = useLabelPrinter(isBusy);
-
-  const sorted = useMemo(
-    () =>
-      [...(current.data?.items ?? [])].sort((left, right) =>
-        order === 'oldest'
-          ? compareBundles(left, right)
-          : right.issuedAt.localeCompare(left.issuedAt) || compareBundles(left, right),
-      ),
-    [current.data, order],
-  );
-  const rows = useMemo(
-    () => sorted.filter((bundle) => matchesBundle(bundle, query)),
-    [sorted, query],
-  );
-  const groups = useMemo(() => groupBundles(rows), [rows]);
-  const chosen = sorted.filter((bundle) => selected.has(bundle.labelLineId)).sort(compareBundles);
-  const reasonCount = chosen.filter(needsBundleReason).length;
-  const reasons = useReissueReasons(reasonCount > 0);
-  const canPrint = chosen.length > 0 && workerNo !== null && !isBusy;
-  const isAllOn = rows.length > 0 && rows.every((bundle) => selected.has(bundle.labelLineId));
-  const elsewhere =
-    query.trim() === ''
-      ? undefined
-      : other.data?.items.find((bundle) => matchesBundle(bundle, query));
-
-  const chooseTab = (next: LabelState, keepQuery = false): void => {
-    setTab(next);
-    setOrder('newest');
-    setPrintedNote(null);
-    setSelected(new Set());
-    setReasonCode(null);
-    setScanError(null);
-    if (!keepQuery) setQuery('');
-  };
-
-  const setPicked = (bundles: readonly GoodsIssueBundle[], on: boolean): void => {
-    setSelected((previous) => {
-      const next = new Set(previous);
-
-      for (const { labelLineId } of bundles) {
-        if (on) next.add(labelLineId);
-        else next.delete(labelLineId);
-      }
-
-      return next;
-    });
-  };
-
-  const submitScan = (value: string): void => {
-    const code = value.trim();
-    const exact = sorted.filter((bundle) => isExactBundleCode(bundle, code));
-
-    if (exact.length === 1 && exact[0] !== undefined) {
-      setPicked(exact, true);
-      setQuery('');
-      setRevealKey(String(exact[0].goodsIssueId));
-      return;
-    }
-
-    const isNowhere =
-      other.data !== undefined &&
-      ![...sorted, ...other.data.items].some((bundle) => matchesBundle(bundle, code));
-
-    if (isNowhere) {
-      setQuery('');
-      setScanError(b.notFound(code));
-    }
-  };
-
-  const startPrint = async (): Promise<void> => {
-    setStep(null);
-    const results = await printing.run(chosen, {
-      printerName: headPrinter?.printerName ?? null,
-      shellPrinterName: isPrinterSelectable ? (headPrinter?.printerName ?? null) : null,
-      reissueReasonCode: reasonCode,
-    });
-
-    setSelected(new Set());
-    setReasonCode(null);
-    const view = toResultView(results, isPrintedTab ? t.result.reprinted : b.printed);
-
-    if (view.tone === 'ok' && !isPrintedTab) setPrintedNote(view.text);
-    else {
-      setPrintedNote(null);
-      puToast(view.text, view.tone);
-    }
-  };
 
   const actionBar = (
     <PuActionBar
@@ -227,7 +121,7 @@ export const BundleLabels = ({ kindSwitch }: { kindSwitch: (isLocked: boolean) =
       key={`${tab}|${period}|${order}|${query}`}
       label={b.list}
       unit={b.unit}
-      revealKey={revealKey}
+      revealKey={bundles.revealKey}
     >
       <div className="giq-groups" role="group" aria-label={b.list}>
         {groups.map((group) => (
@@ -246,14 +140,14 @@ export const BundleLabels = ({ kindSwitch }: { kindSwitch: (isLocked: boolean) =
       icon="search"
       title={b.searchTitle(isPrintedTab ? t.tabs.printed : t.tabs.unprinted)}
       hint={
-        elsewhere === undefined
+        elsewhere === null
           ? t.empty.searchNone
           : isPrintedTab
             ? b.searchInUnprinted(elsewhere.goodsIssueNo)
             : b.searchInPrinted(elsewhere.goodsIssueNo)
       }
     >
-      {elsewhere === undefined ? null : (
+      {elsewhere === null ? null : (
         <PuButton
           onClick={() => {
             chooseTab(isPrintedTab ? 'UNPRINTED' : 'PRINTED', true);
@@ -272,7 +166,9 @@ export const BundleLabels = ({ kindSwitch }: { kindSwitch: (isLocked: boolean) =
   return (
     <main className="pop-ui pu-wh giq-screen" aria-label={t.title}>
       <h1 className="giq-title">{t.title}</h1>
-      {printerChip}
+      <PopTopPrinter>
+        <LabelPrinterChip printer={bundles.printer} isLocked={isBusy} />
+      </PopTopPrinter>
       <PopWorkerMissingBanner workerNo={workerNo} />
 
       <PuScreen className="giq-body" actionBar={actionBar}>
@@ -285,24 +181,15 @@ export const BundleLabels = ({ kindSwitch }: { kindSwitch: (isLocked: boolean) =
                 label={b.search}
                 value={query}
                 disabled={isBusy}
-                error={scanError}
+                error={bundles.scanError}
                 manual={{ search: true }}
-                onChange={(value) => {
-                  setQuery(value);
-                  setSelected(new Set());
-                  setScanError(null);
-                }}
-                onSubmit={submitScan}
+                onChange={bundles.changeQuery}
+                onSubmit={bundles.submitScan}
               >
                 {query.trim() === '' ? null : (
                   <PuNote
                     action={
-                      <PuButton
-                        size="sm"
-                        onClick={() => {
-                          setQuery('');
-                        }}
-                      >
+                      <PuButton size="sm" onClick={bundles.clearQuery}>
                         {t.search.clearFilter}
                       </PuButton>
                     }
@@ -321,10 +208,7 @@ export const BundleLabels = ({ kindSwitch }: { kindSwitch: (isLocked: boolean) =
                   label: t.periods[each],
                   disabled: isBusy,
                 }))}
-                onChange={(next) => {
-                  setPeriod(next);
-                  setSelected(new Set());
-                }}
+                onChange={bundles.changePeriod}
               />
             ) : null}
           </div>
@@ -342,7 +226,7 @@ export const BundleLabels = ({ kindSwitch }: { kindSwitch: (isLocked: boolean) =
                     label: (
                       <>
                         {t.tabs.unprinted}
-                        <PuCount>{unprinted.data?.unprintedCount ?? '?'}</PuCount>
+                        <PuCount>{bundles.unprintedCount ?? '?'}</PuCount>
                       </>
                     ),
                   },
@@ -362,7 +246,7 @@ export const BundleLabels = ({ kindSwitch }: { kindSwitch: (isLocked: boolean) =
                     value: each,
                     label: t.order[each],
                   }))}
-                  onChange={setOrder}
+                  onChange={bundles.changeOrder}
                 />
                 <PuHelpButton title={b.helpTitle}>
                   <div className="giq-help">
@@ -388,9 +272,7 @@ export const BundleLabels = ({ kindSwitch }: { kindSwitch: (isLocked: boolean) =
                 <PuButton
                   size="sm"
                   disabled={chosen.length === 0 || isBusy}
-                  onClick={() => {
-                    setSelected(new Set());
-                  }}
+                  onClick={bundles.clearPicked}
                 >
                   {t.bar.clearSelection}
                 </PuButton>
@@ -415,9 +297,9 @@ export const BundleLabels = ({ kindSwitch }: { kindSwitch: (isLocked: boolean) =
                 {printedNote}
               </PuNote>
             )}
-            {printing.progress === null ? null : (
+            {bundles.progress === null ? null : (
               <PuNote live>
-                {t.bar.running(printing.progress.done + 1, printing.progress.total)}
+                {t.bar.running(bundles.progress.done + 1, bundles.progress.total)}
               </PuNote>
             )}
             {list}
@@ -449,7 +331,8 @@ export const BundleLabels = ({ kindSwitch }: { kindSwitch: (isLocked: boolean) =
             setStep(null);
           }}
           onPrint={() => {
-            void startPrint();
+            setStep(null);
+            void bundles.startPrint(reasonCode);
           }}
         />
       ) : null}
@@ -543,7 +426,6 @@ const BundlePreviewDialog = ({
   onPrint: () => void;
 }) => {
   const [index, setIndex] = useState(0);
-  const paper = useLabelPaper(terminalPrinterName());
   const bundle = bundles[Math.min(index, bundles.length - 1)];
 
   if (bundle === undefined) return null;
@@ -568,11 +450,7 @@ const BundlePreviewDialog = ({
       <div className="giq-preview">
         <figure className="giq-label">
           <b>{b.kind}</b>
-          <SheetPreview
-            sheet={layoutBundleSheet(toBundleFields(bundle, issueSeq), paper ?? undefined)}
-            label={`${bundle.goodsIssueNo} ${bundle.item.itemCode}`}
-            className="giq-label-svg giq-bundle-svg"
-          />
+          <BundleLabelSheet bundle={bundle} />
           {bundle.labelIssue === null ? null : (
             <span className="giq-label-reissue">{t.preview.reissue(issueSeq)}</span>
           )}

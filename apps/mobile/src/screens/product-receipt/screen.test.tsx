@@ -404,7 +404,7 @@ const mount = (options: Options = {}) =>
   );
 
 const scanUnit = (value: string) => {
-  const field = screen.getByLabelText(/LOT 라벨 스캔/) as HTMLInputElement;
+  const field = screen.getByLabelText(/LOT 라벨, 위치 라벨 스캔/) as HTMLInputElement;
   field.focus();
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, value);
   field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }));
@@ -421,9 +421,13 @@ const openUnit = async (user: ReturnType<typeof userEvent.setup>) => {
   await screen.findByLabelText(/FG-1001 · FG-2026-000311 실물 수량/);
 };
 
-const pickLocation = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.type(await screen.findByLabelText(/위치 스캔/), `${LOC_CODE}{Enter}`);
-  await screen.findByText(`위치 ${LOC_CODE}`);
+const placeRow = () => screen.getByRole('region', { name: '적치 위치' });
+
+const pickLocation = async (_user?: ReturnType<typeof userEvent.setup>) => {
+  scanUnit(LOC_CODE);
+  await waitFor(() => {
+    expect(placeRow()).toHaveTextContent(LOC_CODE);
+  });
 };
 
 const readyToSubmit = async () => {
@@ -442,6 +446,39 @@ beforeEach(() => {
 });
 
 describe('제품 입고 화면', () => {
+  it('스캔 칸은 하나이고 LOT 라벨과 위치 라벨을 함께 받는다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await openUnit(user);
+
+    expect(screen.getAllByRole('textbox', { name: /스캔/ })).toHaveLength(1);
+    expect(placeRow()).toHaveTextContent('위치 라벨 스캔');
+
+    await pickLocation();
+
+    expect(screen.getAllByLabelText(/실물 수량/)).toHaveLength(1);
+  });
+
+  it('위치를 먼저 스캔하고 LOT 을 나중에 스캔해도 입고할 수 있다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await pickWarehouse(user);
+    scanUnit(LOC_CODE);
+    await waitFor(() => {
+      expect(placeRow()).toHaveTextContent(LOC_CODE);
+    });
+    expect(screen.queryByText(/찾을 수 없습니다/)).toBeNull();
+    expect(screen.queryByRole('button', { name: '입고 및 적치 완료' })).toBeNull();
+
+    scanUnit(LOT_NO);
+    await screen.findByLabelText(/FG-1001 · FG-2026-000311 실물 수량/);
+
+    await waitFor(() => {
+      expect(placeRow()).toHaveTextContent(LOC_CODE);
+    });
+    await readyToSubmit();
+  });
+
   it('선택한 창고를 기기에 적어 두고, 다시 들어오면 그 창고가 잡혀 있다', async () => {
     const user = userEvent.setup();
     const first = mount();
@@ -454,7 +491,7 @@ describe('제품 입고 화면', () => {
 
     mount();
 
-    expect(await screen.findByLabelText(/LOT 라벨 스캔/)).toBeTruthy();
+    expect(await screen.findByLabelText(/LOT 라벨, 위치 라벨 스캔/)).toBeTruthy();
     expect(screen.getByText('완제품창고')).toBeTruthy();
     expect(screen.queryByRole('combobox', { name: '입고 창고' })).toBeNull();
   });
@@ -463,7 +500,7 @@ describe('제품 입고 화면', () => {
     token.value = tokenFor(55);
     mount();
 
-    expect(await screen.findByLabelText(/LOT 라벨 스캔/)).toBeTruthy();
+    expect(await screen.findByLabelText(/LOT 라벨, 위치 라벨 스캔/)).toBeTruthy();
     expect(screen.getByText('완제품창고')).toBeTruthy();
   });
 
@@ -471,12 +508,12 @@ describe('제품 입고 화면', () => {
     const user = userEvent.setup();
     token.value = tokenFor(55);
     mount();
-    await screen.findByLabelText(/LOT 라벨 스캔/);
+    await screen.findByLabelText(/LOT 라벨, 위치 라벨 스캔/);
 
     await user.click(screen.getByRole('button', { name: '변경' }));
 
     expect(await screen.findByRole('combobox', { name: '입고 창고' })).toBeTruthy();
-    expect(screen.queryByLabelText(/LOT 라벨 스캔/)).toBeNull();
+    expect(screen.queryByLabelText(/LOT 라벨, 위치 라벨 스캔/)).toBeNull();
   });
 
   it('지난번 창고가 목록에 없으면 넣지 않고 고르게 둔다', async () => {
@@ -484,7 +521,7 @@ describe('제품 입고 화면', () => {
     mount();
 
     expect(await screen.findByRole('combobox', { name: '입고 창고' })).toBeTruthy();
-    expect(screen.queryByLabelText(/LOT 라벨 스캔/)).toBeNull();
+    expect(screen.queryByLabelText(/LOT 라벨, 위치 라벨 스캔/)).toBeNull();
   });
 
   it('수량이 0 이면 완료할 수 없다', async () => {
@@ -527,7 +564,10 @@ describe('제품 입고 화면', () => {
     mount({ unmanaged: true, seen });
     await openUnit(user);
 
-    expect(await screen.findByText(/창고 전체로 입고됩니다/)).toBeTruthy();
+    await waitFor(() => {
+      expect(placeRow()).toHaveTextContent('창고 전체');
+    });
+    expect(screen.queryByText(/위치를 관리하지 않는 창고입니다/)).toBeNull();
     await readyToSubmit();
     await user.click(screen.getByRole('button', { name: '입고 및 적치 완료' }));
 
@@ -772,7 +812,7 @@ describe('제품 입고 화면', () => {
     expect(await screen.findByDisplayValue('4808')).toBeTruthy();
   });
 
-  it('다음 항목으로 옮기면 포커스도 그 칸으로 간다', async () => {
+  it('숫자판에 앞뒤 항목 화살표를 두지 않고, 다른 줄의 칸을 누르면 그 줄로 옮긴다', async () => {
     const user = userEvent.setup();
     mount({ twoItems: true });
     await openUnit(user);
@@ -784,21 +824,24 @@ describe('제품 입고 화면', () => {
     const fields = screen.getAllByLabelText(/실물 수량/);
     await user.click(fields[0] as HTMLInputElement);
 
-    await user.click(screen.getByRole('button', { name: '다음 항목' }));
+    expect(screen.queryByRole('button', { name: '다음 항목' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '이전 항목' })).toBeNull();
+
+    await user.click(fields[1] as HTMLInputElement);
 
     await waitFor(() => {
       expect(document.activeElement).toBe(fields[1]);
     });
   });
 
-  it('LOT 을 찾지 못한 것을 소리로도 알린다', async () => {
+  it('LOT 도 위치도 아닌 코드는 찾지 못했다고 말하고 소리로도 알린다', async () => {
     const user = userEvent.setup();
     mount();
     await pickWarehouse(user);
 
     scanUnit('FG-2026-999999');
 
-    await screen.findByText('FG-2026-999999 LOT을 찾을 수 없습니다');
+    await screen.findByText('FG-2026-999999 LOT 또는 위치를 찾을 수 없습니다');
     expect(tone.played).toBeGreaterThan(0);
   });
 

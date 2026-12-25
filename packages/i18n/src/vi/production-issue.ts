@@ -24,7 +24,6 @@ export const productionIssue: Translated<typeof ko.productionIssue> = {
     all: (count: number) => `Tất cả (${String(count)})`,
     warehouseChip: (warehouse: string, count: number) => `${warehouse} (${String(count)})`,
     chooseWarehouse: 'Chọn kho',
-    noDeviceWarehouse: 'Thiết bị chưa gắn kho. Kho đã chọn được ghi nhớ trên thiết bị này',
     notProductionTitle: 'Kho gắn với thiết bị này không phải kho sản xuất',
     notProductionBody: (warehouse: string) =>
       `Kho đang gắn là ${warehouse}. Xuất kho sản xuất chỉ thực hiện được trên thiết bị gắn với kho sản xuất.`,

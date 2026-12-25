@@ -1,4 +1,4 @@
-.psi-title {
+.pst-title {
   position: absolute;
   inline-size: 1px;
   block-size: 1px;
@@ -8,20 +8,20 @@
   margin: 0;
 }
 
-.psi-body > .pu-main {
+.pst-body > .pu-main {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.psi-findbar {
+.pst-findbar {
   display: grid;
   flex: none;
   grid-template-columns: 300px minmax(0, 1fr);
   gap: 12px;
 }
 
-.psi-cols {
+.pst-cols {
   display: grid;
   flex: 1 1 0;
   grid-template-columns: minmax(0, 736px) minmax(0, 1fr);
@@ -30,7 +30,7 @@
   min-height: 0;
 }
 
-.psi-left-head {
+.pst-left-head {
   display: flex;
   flex: 1 1 auto;
   align-items: center;
@@ -38,15 +38,15 @@
   min-width: 0;
 }
 
-.psi-left-head > .pu-seg {
+.pst-left-head > .pu-seg {
   flex: none;
 }
 
-.psi-left-head > .pu-tickopt {
+.pst-left-head > .pu-tickopt {
   margin-left: auto;
 }
 
-.psi-filter {
+.pst-filter {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -63,32 +63,32 @@
   cursor: pointer;
 }
 
-.psi-filter > span {
+.pst-filter > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.psi-filter > .pu-ic {
+.pst-filter > .pu-ic {
   flex: none;
   width: 18px;
   height: 18px;
 }
 
-.psi-left > .pu-card-body,
-.psi-right > .pu-card-body {
+.pst-left > .pu-card-body,
+.pst-right > .pu-card-body {
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-.psi-left > .pu-card-body > *,
-.psi-right > .pu-card-body > * {
+.pst-left > .pu-card-body > *,
+.pst-right > .pu-card-body > * {
   flex: 1 1 0;
   min-height: 0;
 }
 
-.psi-right > .pu-card-body > .psi-open {
+.pst-right > .pu-card-body > .pst-open {
   display: flex;
   flex: none;
   align-items: flex-end;
@@ -96,11 +96,11 @@
   gap: 16px;
 }
 
-.psi-open > .pu-itemname > b {
+.pst-open > .pu-itemname > b {
   font-size: 20px;
 }
 
-.psi-sum {
+.pst-sum {
   display: flex;
   flex: none;
   align-items: flex-end;
@@ -108,13 +108,13 @@
   margin-left: auto;
 }
 
-.psi-count {
+.pst-count {
   color: var(--pu-text-2);
   font-size: 15px;
   white-space: nowrap;
 }
 
-.psi-figure {
+.pst-figure {
   display: grid;
   justify-items: end;
   color: var(--pu-text-2);
@@ -123,57 +123,57 @@
   white-space: nowrap;
 }
 
-.psi-figure > b {
+.pst-figure > b {
   color: var(--pu-text);
   font-size: 22.4px;
 }
 
-.psi-figure.is-available > b {
+.pst-figure.is-available > b {
   color: var(--pu-info);
 }
 
-.psi-figure.is-blocked > b,
-.pu-table.pick td.psi-blocked {
+.pst-figure.is-blocked > b,
+.pu-table.pick td.pst-blocked {
   color: var(--pu-warn);
 }
 
-.pu-table.pick td.psi-blocked {
+.pu-table.pick td.pst-blocked {
   font-weight: 700;
 }
 
-.psi-col-main {
+.pst-col-main {
   width: 160px;
 }
 
-.psi-col-qty {
+.pst-col-qty {
   width: 120px;
 }
 
-.psi-col-code {
+.pst-col-code {
   width: 300px;
 }
 
-.psi-col-pick {
+.pst-col-pick {
   width: 68px;
 }
 
-.psi-col-lot {
+.pst-col-lot {
   width: 190px;
 }
 
-.psi-col-state {
+.pst-col-state {
   width: 128px;
 }
 
-.pu-table.pick tr.psi-idle td {
+.pu-table.pick tr.pst-idle td {
   color: var(--pu-text-3);
 }
 
-.pu-table.pick tbody tr.psi-fixed {
+.pu-table.pick tbody tr.pst-fixed {
   cursor: default;
 }
 
-.psi-code.psi-code {
+.pst-code.pst-code {
   padding: 0;
   border: 0;
   background: transparent;

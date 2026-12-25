@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { jsonResponse } from '../../test/api-harness';
+import { rememberPopViewMode } from '../../patterns/pop-view-mode';
 import {
   lookupOf,
   pressKeys,
@@ -251,5 +252,76 @@ describe('W/O 로 찾기 — 생산 POP 반납 수량(#2772)', () => {
     });
     expect(sent.filter((each) => each.method === 'POST')).toHaveLength(1);
     expect(screen.queryByRole('dialog', { name: t.relabel.title })).toBeNull();
+  });
+});
+
+describe('P-01-03 반납 입고 PC 모드', () => {
+  beforeEach(() => {
+    rememberPopViewMode('pc');
+  });
+
+  afterEach(() => {
+    globalThis.localStorage.clear();
+  });
+
+  it('작업지시의 LOT 여러 개를 한 번에 추가하고 표에서 수량을 고쳐 F9 로 보낸다', async () => {
+    const user = userEvent.setup();
+    const { sent } = renderReturn({
+      workOrders: () => WORK_ORDERS,
+      workOrderLots: () => LOTS,
+      lookup: (lotNo) => {
+        const lot = LOTS.find((each) => each.lotNo === lotNo);
+
+        return jsonResponse(
+          lookupOf({ lotId: lot?.lotId, lotNo, returnableQty: lot?.returnableQty }),
+        );
+      },
+    });
+
+    await user.click(await screen.findByText('WO-SYN-0011'));
+    for (const lot of LOTS) {
+      await user.click(await screen.findByRole('checkbox', { name: t.pc.selectLot(lot.lotNo) }));
+    }
+    await user.click(screen.getByRole('button', { name: t.pc.addPicked }));
+
+    const qty = await screen.findByRole('textbox', {
+      name: t.pc.qtyOf('SYN-M00000220261127000039'),
+    });
+    await user.clear(qty);
+    await user.type(qty, '999');
+    await user.keyboard('{F9}');
+    expect(sent.filter((each) => each.method === 'POST')).toHaveLength(0);
+
+    await user.clear(qty);
+    await user.type(qty, '40');
+    await user.keyboard('{F9}');
+    await waitFor(() => {
+      expect(sent.filter((each) => each.method === 'POST')).toHaveLength(1);
+    });
+    const body = sent.find((each) => each.method === 'POST')?.body as {
+      lines: { lotId: number; returnQty: number }[];
+    };
+    expect(body.lines.map((line) => line.lotId).sort()).toEqual(
+      LOTS.map((lot) => lot.lotId).sort(),
+    );
+    expect(body.lines.find((line) => line.lotId === 539)?.returnQty).toBe(40);
+  });
+
+  it('#2772 작업지시로 고른 LOT 은 그 W/O 몫의 생산 POP 반납 수량으로 채운다', async () => {
+    const user = userEvent.setup();
+    renderReturn({
+      workOrders: () => WORK_ORDERS,
+      workOrderLots: () => [woLotOf({ fieldReturnPendingQty: 120 })],
+      lookup: (lotNo) =>
+        jsonResponse(
+          lookupOf({ lotId: 541, lotNo, returnableQty: 300, fieldReturnPendingQty: 200 }),
+        ),
+    });
+
+    await user.click(await screen.findByText('WO-SYN-0011'));
+    await user.click(await screen.findByRole('checkbox', { name: t.pc.selectLot(B_S1) }));
+    await user.click(screen.getByRole('button', { name: t.pc.addPicked }));
+
+    expect(await screen.findByRole('textbox', { name: t.pc.qtyOf(B_S1) })).toHaveValue('120');
   });
 });

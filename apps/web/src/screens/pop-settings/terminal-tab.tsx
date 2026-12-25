@@ -7,7 +7,14 @@ import { LOCALE_CHOICE, LOCALE_NAMES, rememberLocale } from '../../patterns/loca
 import { localizedLabel } from '../../patterns/localized-label';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { usePopRegistration } from '../../patterns/pop-registration';
+import { PcSelect } from '../../patterns/pop-pc';
 import { PopSelect } from '../../patterns/pop-select';
+import {
+  POP_VIEW_MODES,
+  popViewMode,
+  rememberPopViewMode,
+  type PopViewMode,
+} from '../../patterns/pop-view-mode';
 import { usePopWarehouses, type PopWarehouse } from '../../patterns/pop-terminal-warehouse';
 import { PuButton, PuConfirm, PuKv, PuNote, PuSection, PuSeg } from '../../patterns/pop-uniform';
 import { ServerSettings } from './server-settings';
@@ -31,7 +38,7 @@ export const selectableWarehouses = (
     .filter((warehouse) => !warehouse.isExternal || warehouse.warehouseId === currentId)
     .sort((left, right) => left.warehouseCode.localeCompare(right.warehouseCode));
 
-export const TerminalTab = () => {
+export const TerminalTab = ({ hasKeypad = true }: { hasKeypad?: boolean }) => {
   const { terminal, restart } = usePopRegistration();
 
   return (
@@ -39,6 +46,7 @@ export const TerminalTab = () => {
       terminalCode={terminal?.terminalCode ?? null}
       terminalTypeCode={terminal?.terminalTypeCode ?? null}
       onReRegister={restart}
+      hasKeypad={hasKeypad}
     />
   );
 };
@@ -51,21 +59,31 @@ export const TerminalSettings = ({
   terminalCode,
   terminalTypeCode,
   onReRegister,
+  hasKeypad = true,
   reload = reloadPage,
 }: {
   terminalCode: string | null;
   terminalTypeCode: string | null;
   onReRegister: () => void;
+  hasKeypad?: boolean;
   reload?: () => void;
 }) => {
   const { terminalId, processes, equipment, workerNo, warehouseId = null } = usePopIdentity();
   const warehouses = usePopWarehouses(terminalId !== null);
   const [picked, setPicked] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState(() => popViewMode(warehouseId));
   const [isExitOpen, setExitOpen] = useState(false);
   const isLocked = workerNo !== null;
   const current = warehouseId === null ? NONE : String(warehouseId);
   const value = picked ?? current;
   const options = selectableWarehouses(warehouses.data ?? [], warehouseId);
+  const warehouseOptions = [
+    { value: NONE, label: t.unset },
+    ...options.map((warehouse) => ({
+      value: String(warehouse.warehouseId),
+      label: labelOf(warehouse),
+    })),
+  ];
   const currentLabel =
     warehouseId === null
       ? t.unset
@@ -114,6 +132,19 @@ export const TerminalSettings = ({
             }}
           />
         </div>
+        <div className="settings-terminal__locale">
+          <span className="pu-label">{t.viewMode}</span>
+          <PuSeg<PopViewMode>
+            label={t.viewMode}
+            value={viewMode}
+            options={POP_VIEW_MODES.map((mode) => ({ value: mode, label: t.viewModes[mode] }))}
+            onChange={(next) => {
+              rememberPopViewMode(next);
+              setViewMode(next);
+            }}
+          />
+          <span className="pop-settings__source">{t.viewModeHint}</span>
+        </div>
         <div className="pop-settings__stack">
           <PuButton icon="reset" disabled={isLocked} onClick={onReRegister}>
             {messages.workerAssignment.registration.reRegister}
@@ -137,6 +168,7 @@ export const TerminalSettings = ({
       </PuSection>
       <ServerSettings
         showLockedHint={false}
+        hasKeypad={hasKeypad}
         below={<VersionSection enabled={terminalCode !== null} />}
         above={
           <PuSection
@@ -153,22 +185,30 @@ export const TerminalSettings = ({
               <PuNote>{t.empty}</PuNote>
             ) : (
               <div className="settings-terminal__warehouse-row">
-                <PopSelect
-                  className="settings-terminal__warehouse-select"
-                  aria-label={t.warehouseTitle}
-                  disabled={isLocked}
-                  value={value}
-                  options={[
-                    { value: NONE, label: t.unset },
-                    ...options.map((warehouse) => ({
-                      value: String(warehouse.warehouseId),
-                      label: labelOf(warehouse),
-                    })),
-                  ]}
-                  onChange={(next) => {
-                    setPicked(next);
-                  }}
-                />
+                {hasKeypad ? (
+                  <PopSelect
+                    className="settings-terminal__warehouse-select"
+                    aria-label={t.warehouseTitle}
+                    disabled={isLocked}
+                    value={value}
+                    options={warehouseOptions}
+                    onChange={(next) => {
+                      setPicked(next);
+                    }}
+                  />
+                ) : (
+                  <PcSelect
+                    label={t.warehouseTitle}
+                    value={value}
+                    options={warehouseOptions.map((option) => ({
+                      value: option.value,
+                      text: option.label,
+                    }))}
+                    isWide
+                    isLocked={isLocked}
+                    onChange={setPicked}
+                  />
+                )}
                 <PuButton variant="primary" disabled>
                   {t.save}
                 </PuButton>

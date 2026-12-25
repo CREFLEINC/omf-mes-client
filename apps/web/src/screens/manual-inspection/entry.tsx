@@ -5,7 +5,12 @@ import { useState, type ReactNode } from 'react';
 import { ListAddButton } from '../../patterns/po-board';
 import { ManualInspectionDetail } from './detail';
 import { ManualInspectionDialog } from './dialog';
-import { isManualTarget, useManualInspection, type ManualInspectionType } from './queries';
+import {
+  TRANSFER_ARRIVAL_TARGET,
+  isManualTarget,
+  useManualInspection,
+  type ManualInspectionType,
+} from './queries';
 
 const t = messages.manualInspection;
 
@@ -62,5 +67,10 @@ export const manualKindColumn = <Row extends { targetTypeCode?: string }>(): Col
   align: 'start',
   header: t.kindColumn,
   width: '64px',
-  render: (row) => (isManualTarget(row.targetTypeCode) ? t.kindManual : t.kindAuto),
+  render: (row) =>
+    isManualTarget(row.targetTypeCode)
+      ? t.kindManual
+      : row.targetTypeCode === TRANSFER_ARRIVAL_TARGET
+        ? t.kindTransferArrival
+        : t.kindAuto,
 });

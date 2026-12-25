@@ -25,6 +25,7 @@ export interface TransferTallyProps {
   title?: string;
   qtyLabel?: (name: string) => string;
   place?: { label: string; of: (line: DraftLine) => string };
+  empty?: string;
 }
 
 export const TransferTally = ({
@@ -41,6 +42,7 @@ export const TransferTally = ({
   title = t.tally.title,
   qtyLabel = t.from.qtyLabel,
   place,
+  empty,
 }: TransferTallyProps) => {
   const tableRef = useRef<HTMLTableElement>(null);
 
@@ -83,6 +85,11 @@ export const TransferTally = ({
             </tr>
           </thead>
           <tbody>
+            {lines.length === 0 && empty !== undefined ? (
+              <tr className="transfer-tally__empty">
+                <td colSpan={place === undefined ? 3 : 4}>{empty}</td>
+              </tr>
+            ) : null}
             {lines.map((line, index) => {
               const item = itemOf(line);
               const problem = qtyProblemOf(line);

@@ -3,6 +3,7 @@ export const manualInspection = {
   kindColumn: '구분',
   kindManual: '수동',
   kindAuto: '자동',
+  kindTransferArrival: '공장간 이동',
 
   dialog: {
     createTitle: (type: string) => `${type} 수동 등록`,

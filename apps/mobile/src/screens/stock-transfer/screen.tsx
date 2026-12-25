@@ -1,14 +1,15 @@
-import { AlertBanner, Radio, Select, Tabs } from '@crefle/web-ui';
+import { AlertBanner, Select, Tabs } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { playErrorTone } from '../../patterns/error-tone';
 import { signal } from '../../patterns/scan-feedback';
 import { ScanZone } from '../../patterns/scan-zone';
-import { Link } from 'react-router';
 
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
+import { ChoiceRow } from '../../patterns/choice-row';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { Button } from '../../patterns/button';
+import { RejectedNotice } from '../../patterns/rejected-notice';
 import {
   isDividingLocation,
   useLocationByCodeAnywhere,
@@ -46,14 +47,17 @@ import {
   NORMAL,
   SHIP_LABEL,
   arrivalGapsOf,
+  arrivalInspectionCountOf,
+  arrivalModeOf,
   arrivedLinesOf,
   byDestinationOrder,
   canArrive,
-  canArrivePartly,
   canShip,
   heldLines,
+  isInterPlant,
   isSameWarehouse,
   mixedSourceWarehouses,
+  partLotLines,
   qtyProblemOf,
   queuedShipsFor,
   receivedQtyOf,
@@ -86,7 +90,8 @@ export const StockTransferScreen = () => {
   useScreenTitle(t.title);
   const failureText = useLoadFailure();
 
-  const { enqueue, flush, isRejected, dismissRejected, loaded, pendingOf } = useOutbox();
+  const { enqueue, flush, isRejected, dismissRejected, loaded, pendingOf, responseOf } =
+    useOutbox();
   const { worker } = useWorkerSession();
   const online = useOnlineStatus();
 
@@ -108,6 +113,7 @@ export const StockTransferScreen = () => {
     lines: StockTransferLine[];
   } | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [arrivedKey, setArrivedKey] = useState<string | null>(null);
   const [arrivalLot, setArrivalLot] = useState<string | null>(null);
   const [noArrival, setNoArrival] = useState(false);
   const [checkedLots, setCheckedLots] = useState<ReadonlySet<number>>(new Set());
@@ -154,12 +160,16 @@ export const StockTransferScreen = () => {
   const arriveLocation = divided ? (wrongArrival ? null : scannedPlace) : whole;
   const warehouseOf = (warehouseId: number | undefined) =>
     (warehouses.data ?? []).find((each) => each.warehouseId === warehouseId);
-  const partly =
-    shipped !== null &&
-    canArrivePartly(
-      warehouseOf(shipped.transfer.fromWarehouseId),
-      warehouseOf(shipped.transfer.toWarehouseId),
-    );
+  const arrivalMode =
+    shipped === null
+      ? 'all'
+      : arrivalModeOf(
+          shipped.transfer,
+          warehouseOf(shipped.transfer.fromWarehouseId),
+          warehouseOf(shipped.transfer.toWarehouseId),
+        );
+  const partly = arrivalMode !== 'all';
+  const editsQty = arrivalMode === 'partly';
   const held = heldLines(lines);
 
   const queued = loaded
@@ -173,17 +183,23 @@ export const StockTransferScreen = () => {
     source !== null && toWarehouseId !== null && isSameWarehouse(source.warehouseId, toWarehouseId);
   const mixed = mixedSourceWarehouses(lines);
 
+  const partLots =
+    source !== null && isInterPlant(warehouseOf(source.warehouseId), toWarehouse)
+      ? partLotLines(lines)
+      : [];
+
   const shipReady =
     canShip(lines, worker !== null, queued) &&
     toWarehouse !== undefined &&
     shipLocation !== null &&
-    !sameWarehouse;
+    !sameWarehouse &&
+    partLots.length === 0;
   const leftToCheck =
     shipped === null ? 0 : shipped.lines.filter((line) => !checkedLots.has(line.lotId)).length;
   const arrived =
     shipped === null
       ? null
-      : arrivedLinesOf(shipped.lines, checkedLots, partly ? receivedEdits : new Map());
+      : arrivedLinesOf(shipped.lines, checkedLots, editsQty ? receivedEdits : new Map());
   const arrivalGaps =
     shipped === null || arrived === null ? [] : arrivalGapsOf(shipped.lines, arrived);
   const arriveReady =
@@ -374,7 +390,7 @@ export const StockTransferScreen = () => {
   const uomOf = (uomId: number | null | undefined) => uomLabelOf(uoms.data, uomId);
 
   const keypadAt = lines.findIndex((line) => line.lotId === keypadFor);
-  const keypad = keypadAt === -1 ? null : { at: keypadAt, line: lines[keypadAt] as DraftLine };
+  const keypad = keypadAt === -1 ? null : { line: lines[keypadAt] as DraftLine };
 
   const restart = () => {
     setLines([]);
@@ -387,6 +403,7 @@ export const StockTransferScreen = () => {
     setGapOpen(false);
     setNotInTransfer(false);
     setOutcome(null);
+    setArrivedKey(null);
     setSaveFailed(false);
     setOqcBlocked(null);
     setAddedLotId(null);
@@ -505,6 +522,8 @@ export const StockTransferScreen = () => {
         worker.workerNo,
       );
 
+      setArrivedKey(draft.idempotencyKey);
+
       const result = await send(draft);
 
       if (result !== null) {
@@ -516,23 +535,25 @@ export const StockTransferScreen = () => {
   };
 
   if (outcome !== null) {
+    const arrivalInspections =
+      arrivedKey === null ? 0 : arrivalInspectionCountOf(responseOf(arrivedKey));
+
     return (
-      <div className="stock-transfer">
-        {outcome === 'sent' ? <AlertBanner variant="success" title={t.sent.title} /> : null}
+      <div className="stock-transfer with-bottom-action-bar">
+        {outcome !== 'sent' ? null : arrivalInspections > 0 ? (
+          <AlertBanner variant="success" title={t.sent.title}>
+            {t.sent.inspections(arrivalInspections)}
+          </AlertBanner>
+        ) : (
+          <AlertBanner variant="success" title={t.sent.title} />
+        )}
         {outcome === 'held' ? (
           <AlertBanner variant="warning" title={t.held.title}>
             {t.held.description}
           </AlertBanner>
         ) : null}
-        {outcome === 'rejected' ? (
-          <AlertBanner variant="error" title={t.rejected.title}>
-            {t.rejected.description}
-            <Link to="/rejections">{t.rejected.action}</Link>
-          </AlertBanner>
-        ) : null}
-        <Button variant="filled" size="2xl" className="stock-transfer__wide" onClick={restart}>
-          {t.another}
-        </Button>
+        {outcome === 'rejected' ? <RejectedNotice title={t.rejected.title} /> : null}
+        <BottomActionBar primary={{ label: t.another, onClick: restart }} />
       </div>
     );
   }
@@ -744,7 +765,11 @@ export const StockTransferScreen = () => {
           className="stock-transfer__dest-card"
           aria-label={shipped.transfer.stockTransferNo}
         >
-          <span className="stock-transfer__dest-label">{shipped.transfer.stockTransferNo}</span>
+          <span className="stock-transfer__dest-label">
+            {shipped.transfer.interPlant === true
+              ? `${shipped.transfer.stockTransferNo} ${t.arrive.interPlant}`
+              : shipped.transfer.stockTransferNo}
+          </span>
           <span className="stock-transfer__dest-warehouse">
             {t.arrive.route(
               warehouseNameOf(shipped.transfer.fromWarehouseId) ?? '',
@@ -765,7 +790,7 @@ export const StockTransferScreen = () => {
           uomOf={uomOf}
           checked={checkedLots}
           qty={
-            partly
+            editsQty
               ? {
                   edits: receivedEdits,
                   invalid: (line) => receivedQtyOf(line, receivedEdits) === null,
@@ -872,27 +897,13 @@ export const StockTransferScreen = () => {
 
   const sendPanel = (
     <div className="stock-transfer__tab">
-      <fieldset className="stock-transfer__types" aria-label={t.type.legend}>
-        {TYPES.map((each) => (
-          <Radio
-            key={each.value}
-            name="transfer-type"
-            value={each.value}
-            checked={type === each.value}
-            onChange={() => {
-              setType(each.value);
-            }}
-          >
-            {each.label}
-          </Radio>
-        ))}
-      </fieldset>
+      <ChoiceRow label={t.type.legend} options={TYPES} value={type} onChange={setType} />
 
       <div className="stock-transfer__dest-field">
         <label htmlFor="stock-transfer-to-warehouse">{t.to.warehouseLabel}</label>
         <Select
           id="stock-transfer-to-warehouse"
-          size="xl"
+          size="md"
           placeholder={t.to.warehousePlaceholder}
           value={toWarehouseId === null ? null : String(toWarehouseId)}
           onChange={(value) => {
@@ -922,6 +933,11 @@ export const StockTransferScreen = () => {
         </AlertBanner>
       ) : null}
       {mixed ? <AlertBanner variant="error" title={t.from.mixedWarehouse} /> : null}
+      {partLots.length > 0 ? (
+        <AlertBanner variant="error" title={t.to.wholeLotOnly}>
+          {t.to.wholeLotOnlyWhy}
+        </AlertBanner>
+      ) : null}
       {held.length > 0 ? (
         <AlertBanner variant="warning" title={t.hold.title(held.length)}>
           {t.hold.description}
@@ -1104,18 +1120,6 @@ export const StockTransferScreen = () => {
           }}
           onClose={() => {
             setKeypadFor(null);
-          }}
-          move={{
-            canPrevious: keypad.at > 0,
-            canNext: keypad.at < lines.length - 1,
-            onPrevious: () => {
-              setKeypadFor(lines[keypad.at - 1]?.lotId ?? null);
-            },
-            onNext: () => {
-              setKeypadFor(lines[keypad.at + 1]?.lotId ?? null);
-            },
-            previousLabel: t.from.previousLine,
-            nextLabel: t.from.nextLine,
           }}
           allowDecimal
         />

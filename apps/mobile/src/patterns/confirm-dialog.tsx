@@ -8,7 +8,7 @@ export interface ConfirmDialogProps {
   open: boolean;
   title: ReactNode;
   children?: ReactNode;
-  cancelLabel: string;
+  cancelLabel?: string | undefined;
   proceedLabel: string;
   proceedDisabled?: boolean;
   proceedDescribedBy?: string;
@@ -36,9 +36,16 @@ export const ConfirmDialog = ({
     showCloseButton={false}
     footer={
       <>
-        <Button variant="outlined" size="lg" className="confirm-dialog__action" onClick={onCancel}>
-          {cancelLabel}
-        </Button>
+        {cancelLabel === undefined ? null : (
+          <Button
+            variant="outlined"
+            size="lg"
+            className="confirm-dialog__action"
+            onClick={onCancel}
+          >
+            {cancelLabel}
+          </Button>
+        )}
         <Button
           variant="filled"
           size="lg"

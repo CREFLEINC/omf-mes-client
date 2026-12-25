@@ -3,6 +3,7 @@ export const manualInspection = {
   kindColumn: 'Loại',
   kindManual: 'Thủ công',
   kindAuto: 'Tự động',
+  kindTransferArrival: 'Chuyển nhà máy',
 
   dialog: {
     createTitle: (type: string) => `Đăng ký ${type} thủ công`,

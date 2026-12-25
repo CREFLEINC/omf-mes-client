@@ -1,4 +1,4 @@
-import { AlertBanner, Icon, TextField } from '@crefle/web-ui';
+import { AlertBanner, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { memo, useCallback, useDeferredValue, useMemo, useState, type FormEvent } from 'react';
 
@@ -19,6 +19,7 @@ import { TaskHeader } from '../../patterns/task-header';
 import { useTerminalWarehouse } from '../putaway/queries';
 import { useItemBalances, useLotBalances, type Balance } from './queries';
 import './screen.css';
+import '../../patterns/line-field.css';
 import '../../patterns/list-box.css';
 
 const t = messages.stockInquiry;
@@ -326,10 +327,6 @@ export const StockInquiryScreen = () => {
 
   return (
     <div className="stock-inquiry">
-      <p className="stock-inquiry__warehouse">
-        <Icon name="warehouse" size={18} />
-        <span>{warehouse.warehouseName}</span>
-      </p>
       <form
         className="stock-inquiry__search"
         role="search"
@@ -337,18 +334,22 @@ export const StockInquiryScreen = () => {
           void submit(event);
         }}
       >
-        <TextField
-          label={t.search.label}
-          type="search"
-          size="lg"
-          fullWidth
-          value={query}
-          disabled={searching}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setSearchError(null);
-          }}
-        />
+        <label className="line-field">
+          <Icon name="search" size={18} />
+          <input
+            className="line-field__input"
+            type="search"
+            aria-label={t.search.label}
+            placeholder={t.search.label}
+            autoComplete="off"
+            value={query}
+            disabled={searching}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setSearchError(null);
+            }}
+          />
+        </label>
       </form>
       {searchError === null ? null : <AlertBanner variant="error" title={searchError} />}
 
