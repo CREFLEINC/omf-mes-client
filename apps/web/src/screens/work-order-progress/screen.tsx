@@ -261,12 +261,6 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
           aria-label={messages.common.shell.breadcrumb}
           items={[{ label: t.breadcrumbRoot }, { label: t.title }]}
         />
-        <BasisBar
-          basisAt={basisAt}
-          onRefresh={() => {
-            void queryClient.invalidateQueries({ queryKey: workOrderProgressKeys.all });
-          }}
-        />
       </div>
 
       <section
@@ -284,6 +278,14 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
             apply(initialFilters);
           }}
           onSearch={apply}
+          refresh={
+            <BasisBar
+              basisAt={basisAt}
+              onRefresh={() => {
+                void queryClient.invalidateQueries({ queryKey: workOrderProgressKeys.all });
+              }}
+            />
+          }
         />
       </section>
 

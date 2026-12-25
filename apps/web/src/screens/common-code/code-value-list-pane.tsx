@@ -225,7 +225,10 @@ export const CodeValueListPane = ({
         </div>
       )}
 
-      <h3 className="pane-title">{t.listTitle}</h3>
+      <div className="pane-heading-row">
+        <h3 className="pane-title">{t.listTitle}</h3>
+        {addAction}
+      </div>
 
       <div className="filter-bar common-code-detail-filter">
         <div className="field-cell">
@@ -236,7 +239,6 @@ export const CodeValueListPane = ({
             {messages.common.includeInactive}
           </Checkbox>
         </div>
-        {addAction}
       </div>
 
       {listSlot()}

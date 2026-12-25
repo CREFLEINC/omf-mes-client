@@ -18,6 +18,7 @@ import { ItemSelect } from '../../patterns/item-select';
 import { Select } from '../../patterns/select';
 import { periodProblem, type InspectionInsightFilters } from './filters';
 import { useItemNames } from './item-names';
+import { RefreshStatus } from './refresh-status';
 
 const t = messages.inspectionResultInsights.filter;
 const chipLabels = {
@@ -218,6 +219,7 @@ export const InspectionInsightFilterBar = ({
             </Button>
           )}
           <FilterMoreButton open={more.isOpen} controlsId={more.id} onToggle={more.toggle} />
+          <RefreshStatus />
         </div>
       </div>
       <div id={more.id} className="inspection-results-filter-detail" hidden={!more.isOpen}>

@@ -1464,7 +1464,10 @@ export const UsersRolesScreen = () => {
           />
         )}
 
-        <section className="pane users-roles-settings" aria-label={t.panes.userSettings}>
+        <section
+          className="pane users-roles-settings detail-foot-fill"
+          aria-label={t.panes.userSettings}
+        >
           {selectedAppUserId === null ? (
             userList.data !== undefined && users.length === 0 ? (
               <EmptyState
@@ -1497,7 +1500,7 @@ export const UsersRolesScreen = () => {
               {renderRoleAssignPane()}
               {renderDataScopePane()}
               {userDetail.data !== undefined && (
-                <div className="form-actions users-roles-settings-actions">
+                <div className="form-actions users-roles-settings-actions detail-foot-actions">
                   <Button
                     variant="outlined"
                     disabled={!isSettingsDirty || isSettingsSaving}

@@ -20,6 +20,7 @@ import {
   WIP_LOT_TYPE,
   type LotFilters,
 } from './filters';
+import { FilterRefreshSlot } from '../../patterns/filter-refresh';
 import { ItemFilterField } from './item-filter-field';
 import { useLocationReferenceOptions } from './reference-options';
 import { validateChangedPeriod } from './request-queries';
@@ -366,6 +367,7 @@ export const LotFilterBar = ({
             </Button>
           )}
           <FilterMoreButton open={more.isOpen} controlsId={more.id} onToggle={more.toggle} />
+          <FilterRefreshSlot />
         </div>
       </div>
       <div id={more.id} hidden={!more.isOpen}>

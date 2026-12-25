@@ -1372,40 +1372,40 @@ export const InspectionStandardScreen = () => {
         ) : (
           <DisabledAction label={t.actions.confirm} reason={confirmDisabledReason} />
         )}
-
-        {versionStatus !== null && versionStatus.isEditable ? null : versionStatus?.status ===
-          'obsolete' ? (
-          <div className="field-cell">
-            <Button
-              variant="outlined"
-              aria-label={t.actions.reactivateVersion}
-              disabled={isVersionTransitionRunning}
-              onClick={() => {
-                reactivateWrite.reset();
-                setVersionTransition('reactivate');
-              }}
-            >
-              {t.actions.reactivate}
-            </Button>
-          </div>
-        ) : obsoleteDisabledReason === null ? (
-          <div className="field-cell">
-            <Button
-              variant="outlined"
-              aria-label={t.actions.obsoleteVersion}
-              disabled={isVersionTransitionRunning}
-              onClick={() => {
-                obsoleteWrite.reset();
-                setVersionTransition('obsolete');
-              }}
-            >
-              {t.actions.obsolete}
-            </Button>
-          </div>
-        ) : (
-          <DisabledAction label={t.actions.obsolete} reason={obsoleteDisabledReason} />
-        )}
       </>
+    );
+
+  const renderVersionRetireAction = (): ReactNode =>
+    versionStatus?.status === 'obsolete' ? (
+      <div className="field-cell">
+        <Button
+          variant="outlined"
+          aria-label={t.actions.reactivateVersion}
+          disabled={isVersionTransitionRunning}
+          onClick={() => {
+            reactivateWrite.reset();
+            setVersionTransition('reactivate');
+          }}
+        >
+          {t.actions.reactivate}
+        </Button>
+      </div>
+    ) : obsoleteDisabledReason === null ? (
+      <div className="field-cell">
+        <Button
+          variant="outlined"
+          aria-label={t.actions.obsoleteVersion}
+          disabled={isVersionTransitionRunning}
+          onClick={() => {
+            obsoleteWrite.reset();
+            setVersionTransition('obsolete');
+          }}
+        >
+          {t.actions.obsolete}
+        </Button>
+      </div>
+    ) : (
+      <DisabledAction label={t.actions.obsolete} reason={obsoleteDisabledReason} />
     );
 
   const renderVersionBar = (): ReactNode => (
@@ -1454,6 +1454,8 @@ export const InspectionStandardScreen = () => {
               {t.editMode.start}
             </Button>
           )
+        ) : versionStatus !== null && !isEditing && versionCreateValues === null ? (
+          renderVersionRetireAction()
         ) : undefined
       }
       onHistory={historyVersionId !== null ? () => setIsHistoryOpen(true) : undefined}
@@ -1904,9 +1906,11 @@ export const InspectionStandardScreen = () => {
       <>
         {renderVersionSettings(defectCodes)}
 
-        <div className="inspection-standard-version-actions inspection-standard-version-footer">
-          {renderVersionTransitionActions()}
-        </div>
+        {(versionStatus === null || versionStatus.isEditable) && (
+          <div className="inspection-standard-version-actions inspection-standard-version-footer detail-foot-actions">
+            {renderVersionTransitionActions()}
+          </div>
+        )}
 
         {isCompareOpen && renderCompareDialog()}
       </>

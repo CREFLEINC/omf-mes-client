@@ -30,7 +30,7 @@ export const warehouseMovement: Translated<typeof ko.warehouseMovement> = {
     label: 'Xuất nhập theo mặt hàng',
     empty: 'Không có dữ liệu phù hợp với điều kiện tra cứu.',
     pick: (name: string): string => `Xem chi tiết xuất nhập của ${name}`,
-    download: 'Tải về Excel',
+    download: 'Tải Excel',
     fileName: (from: string, to: string): string => `doi-chieu-kho_${from}_${to}.csv`,
     columns: {
       code: 'Mã hàng',

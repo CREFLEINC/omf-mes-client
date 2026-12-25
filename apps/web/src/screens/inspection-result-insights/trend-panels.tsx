@@ -7,7 +7,6 @@ import { Segmented } from '../../patterns/segmented';
 import { AggregationBasis } from './aggregation-basis';
 import type { InspectionInsightFilters } from './filters';
 import { useDefectRateTrend, type DefectRateTrend } from './queries';
-import { RefreshStatus } from './refresh-status';
 import { usePopulationUomCode } from './uoms';
 
 const t = messages.inspectionResultInsights.trend;
@@ -118,7 +117,6 @@ export const TrendStrip = ({ filters, enabled, pickedDay, onPickDay }: TrendStri
         <h2 className="pane-title">{title}</h2>
         <span className="defect-analysis-basis">{a.trendBasis}</span>
         <AggregationBasis />
-        <RefreshStatus />
         {points.length > 0 && (
           <dl className="defect-trend-totals">
             <div>

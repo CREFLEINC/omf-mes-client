@@ -605,7 +605,7 @@ const openImport = async (
   selectPlant = true,
 ): Promise<void> => {
   await screen.findByRole('cell', { name: 'TL-01' });
-  await user.click(within(filterBox()).getByRole('button', { name: t.actions.importTools }));
+  await user.click(screen.getByRole('button', { name: t.actions.importTools }));
   await screen.findByRole('dialog', { name: t.import.title });
 
   if (selectPlant) {

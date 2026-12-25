@@ -152,6 +152,10 @@ describe('검사 결과 공통 필터', () => {
       screen.getByRole('button', { name: '초기화' }),
     ];
     expect(search.compareDocumentPosition(reset) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      search.compareDocumentPosition(screen.getByRole('button', { name: '갱신' })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it('「초기화」는 처음 값(오늘 · 오늘)에서는 없고, 바꾼 것이 생기면 나타난다(C-6)', async () => {

@@ -466,6 +466,7 @@ export const ItemExtendedAttrsScreen = () => {
           )}
         />
         <Tabs
+          className="detail-foot-fill"
           aria-label={t.tabs.label}
           value={tab.id}
           onChange={changeTab}

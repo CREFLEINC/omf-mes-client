@@ -53,7 +53,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     forbidden: 'Hãy đề nghị quản trị viên cấp quyền «Truy vết ngược theo sản phẩm».',
   },
   filterPane: 'Điều kiện tra cứu',
-  export: 'Xuất Excel',
+  export: 'Tải Excel',
   periodPlaceholder: 'Ngày bắt đầu ~ ngày kết thúc',
   period: {
     required: 'Hãy chọn ngày bắt đầu',
@@ -285,7 +285,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     count: (count: number): string => num(count),
   },
   exporting: {
-    title: 'Xuất Excel',
+    title: 'Tải Excel',
     body: (count: number): string =>
       `Tạo một tệp từ kết quả truy vết của ${num(count)} LOT đang hiển thị trong danh sách.`,
     partial: (loaded: number, total: number): string =>

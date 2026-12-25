@@ -317,75 +317,83 @@ export const LocationPane = ({
             </RadioGroup>
           </div>
         )}
-        {onExport !== undefined && (
-          <div className="warehouse-location-export">
-            <Button
-              variant="outlined"
-              leadingIcon={<Icon name="download" size={18} />}
-              disabled={isLoading || exportCount === 0 || isExporting}
-              loading={isExporting}
-              aria-describedby={!isLoading && exportCount === 0 ? exportNoteId : undefined}
-              onClick={onExport}
-            >
-              {t.excel.button}
-            </Button>
-            {!isLoading && exportCount === 0 && (
-              <span id={exportNoteId} className="visually-hidden">
-                {t.excel.emptyReason}
-              </span>
-            )}
-          </div>
-        )}
-        {canBulkCreate && (
-          <div className="warehouse-location-location-create">
-            <Button
-              leadingIcon={<Icon name="library_add" size={18} />}
-              disabled={!canAddRoot}
-              aria-describedby={canAddRoot ? undefined : addRootNoteId}
-              onClick={onBulkCreate}
-            >
-              {t.bulkCreate.open}
-            </Button>
-            {!canAddRoot && (
-              <span id={addRootNoteId} className="field-note warehouse-location-inline-note">
-                {addRootDisabledReason}
-              </span>
-            )}
-          </div>
-        )}
       </div>
 
-      {selectedIds.length > 0 ? (
-        <div className="location-selection-bar" role="toolbar" aria-label={t.selection.label}>
-          <span className="location-selection-count">{t.selection.count(selectedIds.length)}</span>
-          {canAddChild && (
-            <Button size="sm" leadingIcon={<Icon name="add" size={18} />} onClick={onAddChild}>
-              {t.actions.addRack}
+      <div className="warehouse-location-list-head">
+        {selectedIds.length > 0 ? (
+          <div className="location-selection-bar" role="toolbar" aria-label={t.selection.label}>
+            <span className="location-selection-count">
+              {t.selection.count(selectedIds.length)}
+            </span>
+            {canAddChild && (
+              <Button size="sm" leadingIcon={<Icon name="add" size={18} />} onClick={onAddChild}>
+                {t.actions.addRack}
+              </Button>
+            )}
+            {(canPrintLabels || isPrintingLabels) && (
+              <Button
+                size="sm"
+                variant="outlined"
+                leadingIcon={<Icon name="print" size={18} />}
+                disabled={isPrintingLabels}
+                loading={isPrintingLabels}
+                onClick={onPrintLabels}
+              >
+                {t.actions.printLabels}
+              </Button>
+            )}
+            <Button size="sm" variant="text" onClick={() => onSelectionChange([])}>
+              {t.selection.clear}
             </Button>
+          </div>
+        ) : (
+          countText !== null && (
+            <p className="warehouse-location-count" aria-label={t.warehouseInfo.countLabel}>
+              {countText}
+            </p>
+          )
+        )}
+        <div className="warehouse-location-list-actions">
+          {onExport !== undefined && (
+            <div className="warehouse-location-export">
+              <Button
+                size="sm"
+                variant="outlined"
+                leadingIcon={<Icon name="download" size={18} />}
+                disabled={isLoading || exportCount === 0 || isExporting}
+                loading={isExporting}
+                aria-describedby={!isLoading && exportCount === 0 ? exportNoteId : undefined}
+                onClick={onExport}
+              >
+                {t.excel.button}
+              </Button>
+              {!isLoading && exportCount === 0 && (
+                <span id={exportNoteId} className="visually-hidden">
+                  {t.excel.emptyReason}
+                </span>
+              )}
+            </div>
           )}
-          {(canPrintLabels || isPrintingLabels) && (
-            <Button
-              size="sm"
-              variant="outlined"
-              leadingIcon={<Icon name="print" size={18} />}
-              disabled={isPrintingLabels}
-              loading={isPrintingLabels}
-              onClick={onPrintLabels}
-            >
-              {t.actions.printLabels}
-            </Button>
+          {canBulkCreate && (
+            <div className="warehouse-location-location-create">
+              <Button
+                size="sm"
+                leadingIcon={<Icon name="library_add" size={18} />}
+                disabled={!canAddRoot}
+                aria-describedby={canAddRoot ? undefined : addRootNoteId}
+                onClick={onBulkCreate}
+              >
+                {t.bulkCreate.open}
+              </Button>
+              {!canAddRoot && (
+                <span id={addRootNoteId} className="field-note warehouse-location-inline-note">
+                  {addRootDisabledReason}
+                </span>
+              )}
+            </div>
           )}
-          <Button size="sm" variant="text" onClick={() => onSelectionChange([])}>
-            {t.selection.clear}
-          </Button>
         </div>
-      ) : (
-        countText !== null && (
-          <p className="warehouse-location-count" aria-label={t.warehouseInfo.countLabel}>
-            {countText}
-          </p>
-        )
-      )}
+      </div>
       {listSlot()}
       {!isLoading &&
         (loadError === null || loadError === undefined) &&

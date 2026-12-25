@@ -48,7 +48,7 @@ const setup = (
   return run;
 };
 
-describe('엑셀 내보내기 단추', () => {
+describe('엑셀 다운로드 단추', () => {
   it('US4-1 누르면 지금 목록의 LOT 으로 바로 받는다', async () => {
     const run = setup();
     await userEvent.click(screen.getByRole('button', { name: t.export }));
