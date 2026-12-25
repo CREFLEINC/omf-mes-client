@@ -15,6 +15,7 @@ import {
   readPage,
   readSelectedWorkOrderId,
   readSort,
+  readDetailTab,
   readView,
   toAppliedSearchParams,
   toProgressListQuery,
@@ -23,6 +24,7 @@ import {
   withPeriod,
   withSelectedWorkOrder,
   withSort,
+  withDetailTab,
   withView,
 } from './filters';
 import {
@@ -114,6 +116,7 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
   const pageSize = readPageSizeParam(searchParams, PAGE_SIZE);
   const selectedWorkOrderId = readSelectedWorkOrderId(searchParams);
   const view = readView(searchParams);
+  const detailTab = readDetailTab(searchParams);
 
   const isPeriodInAddress =
     searchParams.get('from') === filters.from && searchParams.get('to') === filters.to;
@@ -313,12 +316,15 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
           }}
         />
         <SummaryBar summary={list.data?.summary} />
-        <ViewToggle
-          view={view}
-          onChange={(next) => {
-            setSearchParams(withView(searchParams, next));
-          }}
-        />
+        <div className="work-order-progress-list-tools">
+          {pageNavRow}
+          <ViewToggle
+            view={view}
+            onChange={(next) => {
+              setSearchParams(withView(searchParams, next));
+            }}
+          />
+        </div>
       </div>
 
       <div
@@ -343,7 +349,6 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
             shiftLabel={(shiftIdText) => shifts.labelOf(shiftIdText)}
             onSelect={select}
             head={listHead}
-            footer={pageNavRow}
           />
         ) : (
           <WorkOrderTable
@@ -364,7 +369,6 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
             }}
             head={listHead}
             compact={isCompactList}
-            footer={pageNavRow}
           />
         )}
 
@@ -403,6 +407,8 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
               isLoading: selectedWorkOrderId !== null && crew.isPending,
               isError: crew.isError,
             }}
+            tab={detailTab}
+            onTabChange={(next) => setSearchParams(withDetailTab(searchParams, next))}
           />
         </section>
       </div>

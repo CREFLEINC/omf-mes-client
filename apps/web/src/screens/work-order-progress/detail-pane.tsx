@@ -1,14 +1,22 @@
-import { AlertBanner, EmptyState } from '@crefle/web-ui';
+import { AlertBanner, Chip, EmptyState, Tabs } from '@crefle/web-ui';
 import type { ReactNode } from 'react';
 import { messages } from '@omf-mes/i18n';
 
 import { CrewSections } from './crew-sections';
 import { servedDelay } from './delay';
+import { DetailClose } from './detail-close';
+import { awaitsSettlement, closeCheckCount } from './detail-close-model';
+import { DetailInputs } from './detail-inputs';
+import { distinctLotIds, hasShortage } from './detail-inputs-model';
+import { DetailIssues } from './detail-issues';
+import { DetailQuality } from './detail-quality';
 import { toDetailSteps } from './detail-steps';
+import { useWorkOrderConsumptions, useWorkOrderIssueRequests } from './detail-tab-queries';
+import { DETAIL_TABS, type DetailTab } from './filters';
 import type { WorkOrderCrew } from './queries';
 import { DelayChip, StatusChip } from './status-chips';
 import type { WorkOrder, WorkOrderProgressFact } from './types';
-import { FourMInputsPanel, useFourMInputs } from '../four-m-inputs/panel';
+import { useWorkOrderFinalClosePreview } from '../work-order-close/queries';
 import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
 import { InfoEmpty } from '../../patterns/info-facts';
 import { itemSpecCell } from '../../patterns/item-spec';
@@ -33,6 +41,8 @@ export interface DetailPaneProps {
   lineLabel: (lineIdText: string) => string;
   shiftLabel?: (shiftIdText: string) => string;
   crew: CrewState;
+  tab: DetailTab;
+  onTabChange: (tab: DetailTab) => void;
 }
 
 const t = messages.workOrderProgress.detail;
@@ -59,6 +69,11 @@ const lineText = (
 
   const { code, name } = splitCodeName(lineLabel(String(lineId)), '');
   return name === '' ? code : name;
+};
+
+const knownItemCode = (label: string): string => {
+  const item = splitCodeName(label, '');
+  return item.name === '' ? '' : item.code;
 };
 
 const plannedPeriod = (workOrder: WorkOrder): ReactNode => {
@@ -206,35 +221,181 @@ const DetailSteps = ({
   </ol>
 );
 
-const DetailRecords = ({ workOrderId, crew }: { workOrderId: number; crew: CrewState }) => {
-  const fourMInputs = useFourMInputs(workOrderId);
-  const loaded = crew.isLoading || crew.isError ? undefined : crew.data;
-  const isCrewEmpty =
-    loaded !== undefined &&
-    loaded.sessions.length === 0 &&
-    loaded.workerResults.length === 0 &&
-    loaded.defectTypes.length === 0 &&
-    !loaded.sessionsTruncated &&
-    !loaded.resultsTruncated;
+const tabCount = (count: number | undefined): ReactNode =>
+  count === undefined || count === 0 ? undefined : (
+    <span className="detail-section-count">{QTY_FORMAT.format(count)}</span>
+  );
 
-  if (crew.isLoading || fourMInputs.isPending) {
-    return (
-      <p role="status" className="field-note work-order-progress-no-records">
-        {t.recordsLoading}
-      </p>
-    );
-  }
-
-  if (isCrewEmpty && fourMInputs.isSuccess && fourMInputs.data.length === 0) {
-    return <p className="field-note work-order-progress-no-records">{t.noRecords}</p>;
-  }
+const DetailTitle = ({
+  workOrder,
+  itemLabel,
+  statusLabel,
+}: {
+  workOrder: WorkOrder;
+  itemLabel: (itemIdText: string) => string;
+  statusLabel: (statusCode: string) => string;
+}) => {
+  const item = splitCodeName(itemLabel(String(workOrder.itemId)), '');
+  const progress = workOrder.progress;
 
   return (
-    <>
-      <CrewSections crew={crew.data} isLoading={crew.isLoading} isError={crew.isError} />
+    <div className="work-order-progress-detail-title">
+      <h2 className="pane-title">{workOrder.workOrderNo}</h2>
+      <span className="work-order-progress-detail-chips">
+        <StatusChip statusCode={workOrder.statusCode} label={statusLabel(workOrder.statusCode)} />
+        <DelayChip delay={servedDelay(workOrder) ?? 'onTime'} />
+      </span>
+      {item.name !== '' && <span>{item.code}</span>}
+      {item.name !== '' && (
+        <span className="work-order-progress-detail-title-name">{item.name}</span>
+      )}
+      <dl className="work-order-progress-detail-title-qty">
+        <div>
+          <dt>{columns.orderQty}</dt>
+          <dd>{QTY_FORMAT.format(workOrder.orderQty)}</dd>
+        </div>
+        {progress !== undefined && (
+          <>
+            <div>
+              <dt>{t.goodQty}</dt>
+              <dd>{QTY_FORMAT.format(progress.goodQty)}</dd>
+            </div>
+            {progress.defectQty !== undefined && (
+              <div>
+                <dt>{t.defectQty}</dt>
+                <dd className={progress.defectQty > 0 ? 'work-order-progress-late' : undefined}>
+                  {QTY_FORMAT.format(progress.defectQty)}
+                </dd>
+              </div>
+            )}
+            <div>
+              <dt>{t.achievementRate}</dt>
+              <dd>{RATE_FORMAT.format(progress.achievementRate)}</dd>
+            </div>
+          </>
+        )}
+      </dl>
+    </div>
+  );
+};
 
-      <FourMInputsPanel workOrderId={workOrderId} />
-    </>
+const DetailTabs = ({
+  workOrder,
+  itemCode,
+  spec,
+  statusLabel,
+  crew,
+  tab,
+  onTabChange,
+}: {
+  workOrder: WorkOrder;
+  itemCode: string;
+  spec: ReactNode;
+  statusLabel: (statusCode: string) => string;
+  crew: CrewState;
+  tab: DetailTab;
+  onTabChange: (tab: DetailTab) => void;
+}) => {
+  const needsPreview = tab === 'inputs' || tab === 'close' || awaitsSettlement(workOrder);
+  const preview = useWorkOrderFinalClosePreview(needsPreview ? workOrder.workOrderId : null);
+  const consumptions = useWorkOrderConsumptions(workOrder.workOrderId);
+  const issueRequests = useWorkOrderIssueRequests(workOrder.workOrderId);
+  const closeChecks = closeCheckCount(preview.data);
+  const loadedCrew = crew.isLoading || crew.isError ? undefined : crew.data;
+
+  return (
+    <Tabs
+      className="work-order-progress-detail-tabs"
+      size="md"
+      aria-label={t.tabs.label}
+      value={tab}
+      onChange={(next) => onTabChange(DETAIL_TABS.find((each) => each === next) ?? 'info')}
+      items={[
+        {
+          value: 'info',
+          label: t.tabs.info,
+          content:
+            tab === 'info' ? (
+              <div className="work-order-progress-tab-body">
+                {spec}
+                <DetailSteps statusLabel={statusLabel} workOrder={workOrder} />
+              </div>
+            ) : null,
+        },
+        {
+          value: 'results',
+          label: t.tabs.results,
+          badge: tabCount(loadedCrew?.resultCount),
+          content:
+            tab === 'results' ? (
+              <div className="work-order-progress-tab-body">
+                <CrewSections
+                  crew={crew.data}
+                  isError={crew.isError}
+                  isLoading={crew.isLoading}
+                  show="results"
+                />
+              </div>
+            ) : null,
+        },
+        {
+          value: 'inputs',
+          label: t.tabs.inputs,
+          badge: tabCount(
+            consumptions.data === undefined ? undefined : distinctLotIds(consumptions.data).length,
+          ),
+          content:
+            tab === 'inputs' ? (
+              <DetailInputs consumptions={consumptions} preview={preview} />
+            ) : null,
+        },
+        {
+          value: 'issues',
+          label: t.tabs.issues,
+          badge:
+            issueRequests.data !== undefined && hasShortage(issueRequests.data) ? (
+              <>
+                {tabCount(issueRequests.data.length)}
+                <Chip size="sm" status="warning" variant="status">
+                  {t.tabs.shortage}
+                </Chip>
+              </>
+            ) : (
+              tabCount(issueRequests.data?.length)
+            ),
+          content:
+            tab === 'issues' ? (
+              <DetailIssues requests={issueRequests} workOrderNo={workOrder.workOrderNo} />
+            ) : null,
+        },
+        {
+          value: 'quality',
+          label: t.tabs.quality,
+          badge: tabCount(workOrder.progress?.defectQty),
+          content:
+            tab === 'quality' ? (
+              <DetailQuality
+                crew={{ crew: crew.data, isError: crew.isError, isLoading: crew.isLoading }}
+                workOrderId={workOrder.workOrderId}
+              />
+            ) : null,
+        },
+        {
+          value: 'close',
+          label: t.tabs.close,
+          badge:
+            closeChecks > 0 ? (
+              <Chip size="sm" status="warning" variant="status">
+                {t.tabs.closeChecks(closeChecks)}
+              </Chip>
+            ) : undefined,
+          content:
+            tab === 'close' ? (
+              <DetailClose itemCode={itemCode} preview={preview} workOrder={workOrder} />
+            ) : null,
+        },
+      ]}
+    />
   );
 };
 
@@ -248,6 +409,8 @@ export const DetailPane = ({
   lineLabel,
   shiftLabel = (shiftIdText) => shiftIdText,
   crew,
+  tab,
+  onTabChange,
 }: DetailPaneProps) => {
   if (!isSelected) {
     return <EmptyState size="sm" title={t.pickTitle} description={t.pickDescription} />;
@@ -265,17 +428,25 @@ export const DetailPane = ({
 
       {workOrder !== null && (
         <>
-          <DetailSpec
-            itemLabel={itemLabel}
-            lineLabel={lineLabel}
-            shiftLabel={shiftLabel}
+          <DetailTitle itemLabel={itemLabel} statusLabel={statusLabel} workOrder={workOrder} />
+
+          <DetailTabs
+            crew={crew}
+            spec={
+              <DetailSpec
+                itemLabel={itemLabel}
+                lineLabel={lineLabel}
+                shiftLabel={shiftLabel}
+                statusLabel={statusLabel}
+                workOrder={workOrder}
+              />
+            }
+            itemCode={knownItemCode(itemLabel(String(workOrder.itemId)))}
             statusLabel={statusLabel}
+            tab={tab}
             workOrder={workOrder}
+            onTabChange={onTabChange}
           />
-
-          <DetailSteps statusLabel={statusLabel} workOrder={workOrder} />
-
-          <DetailRecords crew={crew} workOrderId={workOrder.workOrderId} />
         </>
       )}
     </>

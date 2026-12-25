@@ -42,6 +42,7 @@ const crew = (overrides: Partial<WorkOrderCrew> = {}): WorkOrderCrew => ({
     },
   ],
   defectTypes: [{ defectCodeId: 11, label: '외관 › 긁힘', qty: 4 }],
+  resultCount: 1,
   sessionsTruncated: false,
   resultsTruncated: false,
   ...overrides,

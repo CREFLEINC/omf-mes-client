@@ -45,6 +45,7 @@ export type WorkOrderCloseCandidateScreenAction =
       initialization: WorkOrderCloseFilterInitialization;
     }
   | { type: 'SEARCH'; filters: WorkOrderCloseFilterValues }
+  | { type: 'ENTER'; workOrderId: number; filters: WorkOrderCloseFilterValues }
   | { type: 'RESET' }
   | { type: 'CHANGE_PAGE'; page: number }
   | { type: 'CHANGE_PAGE_SIZE'; pageSize: number }
@@ -95,6 +96,14 @@ export const reduceWorkOrderCloseCandidateScreen = (
         appliedFilters: { ...action.filters },
         page: 1,
         selectedWorkOrderId: null,
+      };
+    case 'ENTER':
+      if (state.initializationKind !== 'READY') return state;
+      return {
+        ...state,
+        appliedFilters: { ...action.filters },
+        page: 1,
+        selectedWorkOrderId: action.workOrderId,
       };
     case 'RESET':
       return {

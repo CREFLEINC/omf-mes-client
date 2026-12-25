@@ -146,6 +146,27 @@ describe('work-order close candidate screen state', () => {
     );
     expect(checking).toEqual(checkingSnapshot);
   });
+  it('ENTER applies the given filters and selection together once READY', () => {
+    const entered = reduceWorkOrderCloseCandidateScreen(readyState(), {
+      type: 'ENTER',
+      workOrderId: 701,
+      filters: searchedFilters,
+    });
+    expect(entered).toMatchObject({
+      appliedFilters: searchedFilters,
+      page: 1,
+      selectedWorkOrderId: 701,
+    });
+
+    const checking = createWorkOrderCloseCandidateScreenState(initialization('CHECKING'));
+    expect(
+      reduceWorkOrderCloseCandidateScreen(checking, {
+        type: 'ENTER',
+        workOrderId: 701,
+        filters: searchedFilters,
+      }),
+    ).toBe(checking);
+  });
   it('owns SEARCH RESET CHANGE_PAGE and SELECT lifetimes without mutating filters', () => {
     const input = { ...searchedFilters };
     let state = reduceWorkOrderCloseCandidateScreen(readyState(), {

@@ -87,6 +87,7 @@ export interface WorkOrderCrew {
   sessions: SessionView[];
   workerResults: WorkerResultRow[];
   defectTypes: DefectTypeRow[];
+  resultCount: number;
   sessionsTruncated: boolean;
   resultsTruncated: boolean;
 }
@@ -165,6 +166,7 @@ export const useWorkOrderCrew = (workOrderId: number | null): UseQueryResult<Wor
         sessions: views,
         workerResults: named,
         defectTypes: toDefectTypes(results.items),
+        resultCount: results.items.length,
         sessionsTruncated: all.truncated || closed?.truncated === true,
         resultsTruncated: results.truncated,
       };

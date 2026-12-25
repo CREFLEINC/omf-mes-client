@@ -2,6 +2,7 @@ import { AlertBanner, Breadcrumb, Button, EmptyState } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useMemo, useReducer, useState, type RefObject } from 'react';
+import { useSearchParams } from 'react-router';
 
 import { useDeselectConfirm } from '../../patterns/deselect-confirm';
 import { LoadErrorAlert } from '../../patterns/load-error-banner';
@@ -39,6 +40,7 @@ import {
   toWorkOrderCloseCodeOptions,
   toWorkOrderCloseProductionOrderOptions,
 } from './code-options';
+import { readWorkOrderCloseEntry, withoutWorkOrderCloseEntry } from './entry';
 import { WorkOrderCloseFilterBar } from './filter-bar';
 import {
   isMixedStatusView,
@@ -287,6 +289,15 @@ export const WorkOrderCloseCandidateScreen = () => {
   useEffect(() => {
     dispatch({ type: 'SYNCHRONIZE_INITIALIZATION', initialization });
   }, [initialization]);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const entry = useMemo(() => readWorkOrderCloseEntry(searchParams), [searchParams]);
+  const canEnter = state.initializationKind === 'READY';
+  useEffect(() => {
+    if (entry === null || !canEnter) return;
+
+    dispatch({ type: 'ENTER', workOrderId: entry.workOrderId, filters: entry.filters });
+    setSearchParams((current) => withoutWorkOrderCloseEntry(current), { replace: true });
+  }, [canEnter, entry, setSearchParams]);
   useEffect(() => {
     setOwnedDraft({
       workOrderId: state.selectedWorkOrderId,
@@ -368,9 +379,12 @@ export const WorkOrderCloseCandidateScreen = () => {
       }),
     [candidate.data, candidate.isError, candidate.isFetching, filters.statusCode],
   );
+  const isEntering = entry !== null;
   useEffect(() => {
+    if (isEntering) return;
+
     dispatch({ type: 'CLEAR_MISSING_SELECTION', snapshot });
-  }, [snapshot]);
+  }, [isEntering, snapshot]);
 
   const page = toWorkOrderPageView(
     candidate.data?.page ?? { page: state.page, size: 100, total: 0 },
