@@ -107,7 +107,7 @@ export const materialReadiness = {
     title: '부족 자재를 요청할까요?',
     count: '요청 자재',
     countValue: (count: number): string => `${String(count)}건`,
-    due: '가장 빠른 도착 기한',
+    due: '도착 기한',
     linesLabel: '요청할 자재',
     columns: { code: '품목코드', name: '품목명', qty: '요청 수량' },
     note: '요청하면 자재 창고 피킹 목록에 표시됩니다.',

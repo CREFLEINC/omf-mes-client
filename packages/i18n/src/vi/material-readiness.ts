@@ -110,7 +110,7 @@ export const materialReadiness: Translated<typeof ko.materialReadiness> = {
     title: 'Yêu cầu vật tư còn thiếu?',
     count: 'Vật tư yêu cầu',
     countValue: (count: number): string => `${String(count)} mục`,
-    due: 'Hạn đến sớm nhất',
+    due: 'Hạn đến kho',
     linesLabel: 'Vật tư sẽ yêu cầu',
     columns: { code: 'Mã hàng', name: 'Tên hàng', qty: 'SL yêu cầu' },
     note: 'Sau khi yêu cầu, phiếu sẽ hiện trong danh sách lấy hàng của kho vật tư.',
