@@ -2,7 +2,9 @@ import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 
 const TITLE_ROW = '.po-board-list-head';
 const SLOT = 'page-nav-slot';
-const CARD = '.po-board-pane, .list-detail-list, .list-detail-detail, .pane, [role="dialog"], main';
+const CARD =
+  '.po-board-pane, .list-detail-list, .list-detail-detail, .pane, dialog, [role="dialog"], main';
+const CARD_GROUP = '.po-board-split, .list-collapsible, .erp-wo-adjustable-grid';
 
 export const findTitleRow = (marker: Element): HTMLElement | null => {
   const isTitled = (row: Element): boolean => row.querySelector('.pane-title') !== null;
@@ -14,7 +16,7 @@ export const findTitleRow = (marker: Element): HTMLElement | null => {
       .filter((candidate) => isTitled(candidate) && isAbove(candidate))
       .at(-1);
     if (row !== undefined) return row;
-    if (box.matches(CARD)) return null;
+    if (box.matches(CARD) || box.parentElement?.matches(CARD_GROUP)) return null;
   }
   return null;
 };
