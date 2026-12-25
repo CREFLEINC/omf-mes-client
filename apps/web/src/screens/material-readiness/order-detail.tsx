@@ -17,7 +17,7 @@ import {
   lineStatusText,
   orderRequestLines,
   shortLines,
-  STATUS_TONE,
+  statusTone,
   unitPlan,
   unitQty,
 } from './model';
@@ -59,21 +59,21 @@ export const OrderDetail = ({ order, isSaving, onRequest }: OrderDetailProps) =>
     { key: 'code', header: tc.code, width: '112px', render: (line) => line.itemCode },
     { key: 'name', header: tc.name, render: nameCell },
     { key: 'uom', header: tc.uom, width: '48px', align: 'center', render: (line) => line.uomCode },
-    qty('required', tc.required, '76px', (line) => line.requiredQty),
-    qty('stock', tc.stock, '104px', (line) => line.stockQty),
-    qty('inTransit', tc.inTransit, '68px', (line) => line.inTransitQty),
-    qty('pending', tc.pending, '76px', (line) => line.pendingIssueQty),
-    qty('shortage', tc.shortage, '68px', (line) => line.shortageQty),
     {
       key: 'status',
       header: tc.status,
       width: '112px',
       render: (line) => (
-        <Chip size="sm" status={STATUS_TONE[line.statusCode]}>
+        <Chip size="sm" status={statusTone(line.statusCode, order.dueCode)}>
           {lineStatusText(line, order.dueCode)}
         </Chip>
       ),
     },
+    qty('shortage', tc.shortage, '68px', (line) => line.shortageQty),
+    qty('required', tc.required, '76px', (line) => line.requiredQty),
+    qty('stock', tc.stock, '104px', (line) => line.stockQty),
+    qty('inTransit', tc.inTransit, '68px', (line) => line.inTransitQty),
+    qty('pending', tc.pending, '76px', (line) => line.pendingIssueQty),
   ];
 
   const requestColumns: Column<MaterialReadinessLine>[] = [

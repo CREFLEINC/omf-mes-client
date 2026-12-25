@@ -1,4 +1,4 @@
-import type { MaterialReadinessRequestLine } from '@omf-mes/api-client';
+import type { MaterialReadinessLine, MaterialReadinessRequestLine } from '@omf-mes/api-client';
 import { Breadcrumb, Button, EmptyState, Skeleton, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId, useState, type ReactNode } from 'react';
@@ -18,22 +18,32 @@ import { canRequestItem, ItemList } from './item-list';
 import {
   combinedRequestLines,
   defaultFilters,
+  earliestDue,
   itemRequestLines,
   lineKey,
   readState,
+  requestPreview,
   STATUS_CODES,
   toQuery,
   toSearchParams,
   type ReadinessState,
+  type RequestPreviewLine,
 } from './model';
 import { OrderDetail } from './order-detail';
 import { canRequestOrder, orderId, OrderList } from './order-list';
 import { useReadinessItems, useReadinessOrders, useRequestMaterials } from './queries';
+import { RequestConfirmDialog } from './request-confirm-dialog';
 import './material-readiness.css';
 
 const t = messages.materialReadiness;
 const common = messages.productionWarehouseReplenishment;
 const hub = messages.common.inspectionHub;
+
+interface PendingRequest {
+  lines: MaterialReadinessRequestLine[];
+  preview: RequestPreviewLine[];
+  dueDate: string | null;
+}
 
 export const MaterialReadinessScreen = () => {
   const toast = useToast();
@@ -45,6 +55,7 @@ export const MaterialReadinessScreen = () => {
   const isOrder = state.view === 'ORDER';
   const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
   const [requestRound, setRequestRound] = useState(0);
+  const [pending, setPending] = useState<PendingRequest | null>(null);
 
   const plants = usePlants();
   const plantId =
@@ -58,6 +69,7 @@ export const MaterialReadinessScreen = () => {
   const list = isOrder ? orders : items;
 
   const request = useRequestMaterials((result) => {
+    setPending(null);
     setExcluded(new Set());
     setRequestRound((round) => round + 1);
     toast.show({ variant: 'success', description: t.requested(result.requestedItemCount) });
@@ -75,6 +87,14 @@ export const MaterialReadinessScreen = () => {
       productionDateTo: state.filters.to,
       lines,
     });
+  };
+  const ask = (
+    lines: MaterialReadinessRequestLine[],
+    sources: readonly MaterialReadinessLine[],
+    dueDate: string | null,
+  ): void => {
+    request.reset();
+    setPending({ lines, preview: requestPreview(lines, sources), dueDate });
   };
   const toggle = (id: string): void => {
     const next = new Set(excluded);
@@ -100,7 +120,7 @@ export const MaterialReadinessScreen = () => {
           key={`${state.id}:${String(requestRound)}`}
           order={order}
           isSaving={request.isSaving}
-          onRequest={send}
+          onRequest={(lines) => ask(lines, order.lines, order.arrivalDueDate)}
         />
       );
     }
@@ -126,7 +146,7 @@ export const MaterialReadinessScreen = () => {
     };
     return (
       <>
-        {request.error !== null && <SaveErrorBanner error={request.error} />}
+        {request.error !== null && pending === null && <SaveErrorBanner error={request.error} />}
         {isOrder ? (
           <OrderList rows={orderRows} {...shared} />
         ) : (
@@ -217,7 +237,19 @@ export const MaterialReadinessScreen = () => {
                 loading={request.isSaving}
                 disabled={list.isPlaceholderData || requestLines.length === 0}
                 aria-describedby={requestLines.length === 0 ? requestLockId : undefined}
-                onClick={() => send(requestLines)}
+                onClick={() =>
+                  isOrder
+                    ? ask(
+                        requestLines,
+                        pickedOrders.flatMap((order) => order.lines),
+                        earliestDue(pickedOrders.map((order) => order.arrivalDueDate)),
+                      )
+                    : ask(
+                        requestLines,
+                        pickedItems,
+                        earliestDue(pickedItems.map((item) => item.arrivalDueDate)),
+                      )
+                }
               >
                 {isOrder
                   ? t.orders.request(pickedOrders.length)
@@ -252,6 +284,16 @@ export const MaterialReadinessScreen = () => {
         }
       />
       {body()}
+      {pending !== null && (
+        <RequestConfirmDialog
+          lines={pending.preview}
+          dueDate={pending.dueDate}
+          isSaving={request.isSaving}
+          error={request.error}
+          onClose={() => setPending(null)}
+          onProceed={() => send(pending.lines)}
+        />
+      )}
     </>
   );
 };

@@ -7,7 +7,7 @@ import { ListEmpty } from '../../patterns/list-empty';
 import { ListTable } from '../../patterns/list-table';
 import { formatQty } from '../../patterns/package-qty';
 import { formatDay } from '../production-warehouse-replenishment/types';
-import { dueStatusText, readyCount, shortLines, STATUS_TONE } from './model';
+import { dueStatusText, readyCount, shortLines, statusTone } from './model';
 import { requestCheckColumn } from './request-check';
 
 const t = messages.materialReadiness;
@@ -85,7 +85,7 @@ export const OrderList = ({
       header: tl.columns.status,
       width: '96px',
       render: (row) => (
-        <Chip size="sm" status={STATUS_TONE[row.statusCode]}>
+        <Chip size="sm" status={statusTone(row.statusCode, row.dueCode)}>
           {dueStatusText(row.statusCode, row.dueCode)}
         </Chip>
       ),
