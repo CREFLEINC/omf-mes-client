@@ -1,11 +1,7 @@
 import { useQueries, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../../patterns/api-context';
-import {
-  locationLabel,
-  locationShownName,
-  type LocationLabelSource,
-} from '../../../patterns/location-label';
+import { locationNameOrCode, type LocationLabelSource } from '../../../patterns/location-label';
 import { runRequest } from '../../../patterns/request';
 import type { InventoryBalance } from './queries';
 
@@ -27,14 +23,6 @@ export interface ReferenceNames {
   itemName: (id: number | null | undefined) => string | null;
   uom: ReferenceResolver;
 }
-
-export const placeOf = (location: LocationLabelSource): { main: string; sub: string | null } => {
-  const shown = locationShownName(location);
-
-  return shown === ''
-    ? { main: location.locationCode, sub: null }
-    : { main: shown, sub: location.locationCode };
-};
 
 export const lookupKeys = {
   item: (id: number) => ['lot-place-item', id] as const,
@@ -148,7 +136,7 @@ export const useReferenceNames = (
   itemId?: number | null,
 ): ReferenceNames => {
   const warehouseNames = new Map<number, string>();
-  const locationLabels = new Map<number, string>();
+  const locationNames = new Map<number, string>();
   const itemCodes = new Map<number, string>();
   const itemNames = new Map<number, string>();
 
@@ -168,9 +156,9 @@ export const useReferenceNames = (
       balance.locationCode !== null &&
       balance.locationCode !== undefined
     ) {
-      locationLabels.set(
+      locationNames.set(
         balance.locationId,
-        locationLabel({
+        locationNameOrCode({
           locationCode: balance.locationCode,
           locationName: balance.locationName,
           aliasName: balance.locationAliasName,
@@ -195,7 +183,7 @@ export const useReferenceNames = (
 
   return {
     warehouse: fromLabels(warehouseNames),
-    location: fromLabels(locationLabels),
+    location: fromLabels(locationNames),
     item: (id) => {
       const found = fromBalances(id);
 
