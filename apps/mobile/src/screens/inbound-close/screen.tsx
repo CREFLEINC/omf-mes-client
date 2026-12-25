@@ -328,7 +328,11 @@ export const InboundCloseScreen = () => {
             ) : null}
             <ConfirmDialog
               open={dialog?.kind === 'close'}
-              title={<span data-full-lot={target.inboundLotNo}>{t.closeDialog.title(target.inboundLotNo)}</span>}
+              title={
+                <span data-full-lot={target.inboundLotNo}>
+                  {t.closeDialog.title(target.inboundLotNo)}
+                </span>
+              }
               cancelLabel={t.closeDialog.cancel}
               proceedLabel={t.closeDialog.proceed}
               onCancel={() => {
@@ -366,7 +370,9 @@ export const InboundCloseScreen = () => {
                   confirmUnregister(target, dialog.lot);
                 }}
               >
-                <p data-full-lot={dialog.lot.lotNo} className="inbound-close__mono">{dialog.lot.lotNo}</p>
+                <p data-full-lot={dialog.lot.lotNo} className="inbound-close__mono">
+                  {dialog.lot.lotNo}
+                </p>
                 <p className="inbound-close__text">
                   {t.unregisterDialog.body(formatQty(dialog.lot.lotQty, target.uomCode))}
                 </p>
@@ -535,7 +541,7 @@ const BlockedDialog = ({
     <ConfirmDialog
       open
       title={t.blockedDialog.title}
-      cancelLabel={t.blockedDialog.close}
+      cancelLabel={openLot?.inboundLotId == null ? undefined : t.blockedDialog.close}
       proceedLabel={
         openLot?.inboundLotId == null ? t.blockedDialog.close : t.blockedDialog.openReceiving
       }

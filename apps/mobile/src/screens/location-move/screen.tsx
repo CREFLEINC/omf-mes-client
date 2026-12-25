@@ -1,13 +1,11 @@
-import { AlertBanner, Icon } from '@crefle/web-ui';
+import { AlertBanner } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueries } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
 
 import { useApiClient } from '../../patterns/api-context';
 import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
-import { Button } from '../../patterns/button';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { playErrorTone } from '../../patterns/error-tone';
 import {
@@ -17,9 +15,11 @@ import {
   type Location,
 } from '../../patterns/locations';
 import { useLoadFailure } from '../../patterns/load-failure';
+import { locationLabel } from '../../patterns/location-label';
 import { lifecycleNoticeOf, useScannedLot } from '../../patterns/lots';
 import { uomLabelOf, useItemLabels, useUomCodes } from '../../patterns/masters';
 import { useOutbox } from '../../patterns/outbox';
+import { RejectedNotice } from '../../patterns/rejected-notice';
 import { runRequest } from '../../patterns/request';
 import { signal } from '../../patterns/scan-feedback';
 import { ScanZone } from '../../patterns/scan-zone';
@@ -45,8 +45,9 @@ import {
   type MoveBlock,
 } from '../stock-transfer/transfer';
 import '../../patterns/scan-result.css';
+import '../../patterns/list-box.css';
+import '../../patterns/place-row.css';
 import '../stock-transfer/screen.css';
-import './screen.css';
 
 const t = messages.locationMove;
 const st = messages.stockTransfer;
@@ -325,7 +326,7 @@ export const LocationMoveScreen = () => {
   });
 
   const keypadAt = lines.findIndex((line) => line.lotId === keypadFor);
-  const keypad = keypadAt === -1 ? null : { at: keypadAt, line: lines[keypadAt] as DraftLine };
+  const keypad = keypadAt === -1 ? null : { line: lines[keypadAt] as DraftLine };
 
   const move = async () => {
     if (
@@ -371,22 +372,15 @@ export const LocationMoveScreen = () => {
 
   if (outcome !== null) {
     return (
-      <div className="stock-transfer">
+      <div className="stock-transfer with-bottom-action-bar">
         {outcome === 'sent' ? <AlertBanner variant="success" title={st.sent.title} /> : null}
         {outcome === 'held' ? (
           <AlertBanner variant="warning" title={t.held.title}>
             {t.held.description}
           </AlertBanner>
         ) : null}
-        {outcome === 'rejected' ? (
-          <AlertBanner variant="error" title={st.rejected.title}>
-            {st.rejected.description}
-            <Link to="/rejections">{st.rejected.action}</Link>
-          </AlertBanner>
-        ) : null}
-        <Button variant="filled" size="2xl" className="stock-transfer__wide" onClick={restart}>
-          {st.another}
-        </Button>
+        {outcome === 'rejected' ? <RejectedNotice title={st.rejected.title} /> : null}
+        <BottomActionBar primary={{ label: st.another, onClick: restart }} />
       </div>
     );
   }
@@ -532,20 +526,15 @@ export const LocationMoveScreen = () => {
         </AlertBanner>
       ) : null}
 
-      <section
-        className="location-move__place"
-        data-set={place !== null}
-        aria-label={t.place.label}
-      >
-        <Icon name="location_on" size={24} />
-        <span className="location-move__place-text">
-          <span className="location-move__place-label">{t.place.label}</span>
+      <section className="list-box" aria-label={t.place.label}>
+        <p className="place-row">
+          <span className="place-row__label">{t.place.label}</span>
           {place === null ? (
-            <span className="location-move__place-empty">{t.place.empty}</span>
+            <span className="place-row__value place-row__value--empty">{t.place.empty}</span>
           ) : (
-            <span className="location-move__place-code">{place.locationCode}</span>
+            <strong className="place-row__value">{locationLabel(place)}</strong>
           )}
-        </span>
+        </p>
       </section>
 
       {moveProblem === null ? null : (
@@ -557,25 +546,22 @@ export const LocationMoveScreen = () => {
         </AlertBanner>
       ) : null}
 
-      {lines.length === 0 ? (
-        <p className="location-move__empty">{t.tally.empty}</p>
-      ) : (
-        <TransferTally
-          lines={lines}
-          itemOf={itemOf}
-          uomOf={uomOf}
-          nameOf={nameOf}
-          currentLotId={addedLotId}
-          duplicateLotId={duplicateLotId}
-          focusKey={scanKey}
-          onQty={setQty}
-          onKeypad={setKeypadFor}
-          onOpen={setViewLotId}
-          title={t.tally.title}
-          qtyLabel={t.tally.qtyLabel}
-          place={{ label: t.tally.from, of: (line) => placeCodes.get(line.fromLocationId) ?? '' }}
-        />
-      )}
+      <TransferTally
+        lines={lines}
+        itemOf={itemOf}
+        uomOf={uomOf}
+        nameOf={nameOf}
+        currentLotId={addedLotId}
+        duplicateLotId={duplicateLotId}
+        focusKey={scanKey}
+        onQty={setQty}
+        onKeypad={setKeypadFor}
+        onOpen={setViewLotId}
+        title={t.tally.title}
+        qtyLabel={t.tally.qtyLabel}
+        place={{ label: t.tally.from, of: (line) => placeCodes.get(line.fromLocationId) ?? '' }}
+        empty={t.tally.empty}
+      />
 
       <BottomActionBar
         primary={{
@@ -614,18 +600,6 @@ export const LocationMoveScreen = () => {
           }}
           onClose={() => {
             setKeypadFor(null);
-          }}
-          move={{
-            canPrevious: keypad.at > 0,
-            canNext: keypad.at < lines.length - 1,
-            onPrevious: () => {
-              setKeypadFor(lines[keypad.at - 1]?.lotId ?? null);
-            },
-            onNext: () => {
-              setKeypadFor(lines[keypad.at + 1]?.lotId ?? null);
-            },
-            previousLabel: st.from.previousLine,
-            nextLabel: st.from.nextLine,
           }}
           allowDecimal
         />

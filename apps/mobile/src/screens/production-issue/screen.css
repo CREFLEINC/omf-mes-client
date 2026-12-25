@@ -48,12 +48,6 @@
   display: block;
 }
 
-.pissue__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2, 8px);
-}
-
 .pissue__head-sub,
 .pissue__head-wo,
 .pissue__rule p {

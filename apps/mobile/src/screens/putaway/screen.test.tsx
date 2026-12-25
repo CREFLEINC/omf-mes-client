@@ -2167,7 +2167,9 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     expect((await screen.findAllByText(messages.putaway.rejected.title)).length).toBeGreaterThan(0);
     expect(seen).toHaveLength(1);
     expect(screen.getByText(messages.putaway.rejected.count('1'))).toBeTruthy();
-    expect(screen.getByRole('link', { name: messages.putaway.rejected.action })).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: messages.taskFlow.rejectedNotice.actionLabel }),
+    ).toBeTruthy();
   });
 
   it('US2-1 · SC-003 적치 뒤 다음 LOT 의 미지정 확인 창 아래에 지난 기록 목록이 없다', async () => {

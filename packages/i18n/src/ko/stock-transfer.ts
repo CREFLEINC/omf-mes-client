@@ -51,8 +51,6 @@ export const stockTransfer = {
     mixedWarehouse: '서로 다른 창고의 자재는 한 번에 옮길 수 없습니다',
     name: (item: string, lotNo: string) => (item === '' ? lotNo : `${item} · ${lotNo}`),
     onHand: (qty: string, unit: string) => `재고 ${[qty, unit].join(' ').trim()}`,
-    previousLine: '이전 항목',
-    nextLine: '다음 항목',
     qtyLabel: (name: string) => `${name} 반출 수량`,
     remove: '삭제',
     problem: {
@@ -110,8 +108,6 @@ export const stockTransfer = {
   },
   rejected: {
     title: '이동을 전송하지 못했습니다',
-    description: '전송 실패한 기록에서 사유를 확인해 주세요. ',
-    action: '전송 실패한 기록 보기',
   },
   another: '다음 이동',
   result: {

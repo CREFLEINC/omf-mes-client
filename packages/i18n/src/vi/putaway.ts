@@ -104,8 +104,6 @@ export const putaway: Translated<typeof ko.putaway> = {
   rejected: {
     count: (count: string) => `${count} lượt cất chưa gửi được`,
     title: 'Không gửi được cất hàng',
-    description: 'Hãy xem lý do trong bản ghi gửi thất bại. ',
-    action: 'Xem bản ghi gửi thất bại',
   },
   saveFailed: {
     title: 'Không lưu được cất hàng',

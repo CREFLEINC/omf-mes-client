@@ -777,7 +777,7 @@ describe('재고 이동 화면', () => {
     expect(key.closest('.stock-transfer__line')).toBeNull();
   });
 
-  it('다음 항목으로 옮기면 포커스도 그 칸으로 간다', async () => {
+  it('숫자판에 앞뒤 항목 화살표를 두지 않고, 다른 줄의 칸을 누르면 그 줄로 옮긴다', async () => {
     const user = userEvent.setup();
     mount();
     await screen.findByLabelText(SCAN);
@@ -789,11 +789,31 @@ describe('재고 이동 화면', () => {
 
     await user.click(first);
 
-    await user.click(screen.getByRole('button', { name: '다음 항목' }));
+    expect(screen.queryByRole('button', { name: '이전 항목' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '다음 항목' })).toBeNull();
+
+    await user.click(second);
 
     await waitFor(() => {
       expect(document.activeElement).toBe(second);
     });
+  });
+
+  it('이동 유형은 선택 단추 줄에서 고르고 도착 창고 선택칸은 한 줄로 둔다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await screen.findByLabelText(SCAN);
+
+    const types = within(screen.getByRole('radiogroup')).getAllByRole('radio');
+
+    expect(types).toHaveLength(2);
+    expect(types[0]).toHaveAttribute('aria-checked', 'true');
+
+    await user.click(types[1] as HTMLElement);
+
+    expect(types[1]).toHaveAttribute('aria-checked', 'true');
+    expect(types[0]).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByRole('combobox', { name: '도착 창고' })).toBeTruthy();
   });
 
   it('이어하던 이동에서 뒤로가기는 미완 목록으로 되돌린다', async () => {

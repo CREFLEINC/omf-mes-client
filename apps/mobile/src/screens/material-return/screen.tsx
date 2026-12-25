@@ -37,6 +37,7 @@ import {
   type ReturnTarget,
 } from './return';
 import './screen.css';
+import '../../patterns/item-sheet.css';
 
 const t = messages.materialReturn;
 

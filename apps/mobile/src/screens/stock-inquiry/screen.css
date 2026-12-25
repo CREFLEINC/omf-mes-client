@@ -9,16 +9,17 @@
   margin: 0;
 }
 
-.stock-inquiry__warehouse {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1, 4px);
-  color: var(--on-surface-variant);
-  font: var(--type-body-sm);
-}
-
 .stock-inquiry__search {
   margin: 0;
+  color: var(--on-surface-muted);
+}
+
+.stock-inquiry__search input::placeholder {
+  color: var(--on-surface-muted);
+}
+
+.stock-inquiry__search input::-webkit-search-cancel-button {
+  display: none;
 }
 
 .stock-inquiry__section {

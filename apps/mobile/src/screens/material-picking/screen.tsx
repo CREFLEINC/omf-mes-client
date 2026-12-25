@@ -108,6 +108,7 @@ import {
   useLotStock,
 } from './queries';
 import './screen.css';
+import '../../patterns/screen-notice.css';
 
 const t = messages.materialPicking;
 const required = messages.common.required;
@@ -1386,7 +1387,11 @@ export const MaterialPickingScreen = () => {
                 ))}
               </ul>
             )}
-            <Link to="/rejections">{t.rejected.action}</Link>
+            <p className="picking-out__notice-action">
+              <Link to="/rejections" className="screen-notice__action">
+                {t.rejected.action}
+              </Link>
+            </p>
           </AlertBanner>
         ) : null}
         {outcome === 'rejected' || issuedSummary.length === 0 ? null : (
@@ -1989,7 +1994,11 @@ export const MaterialPickingScreen = () => {
                 <li key={index}>{text}</li>
               ))}
           </ul>
-          <Link to="/rejections">{t.rejected.action}</Link>
+          <p className="picking-out__notice-action">
+            <Link to="/rejections" className="screen-notice__action">
+              {t.rejected.action}
+            </Link>
+          </p>
         </AlertBanner>
       )}
 

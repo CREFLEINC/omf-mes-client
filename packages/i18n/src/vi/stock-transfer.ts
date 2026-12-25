@@ -54,8 +54,6 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
     mixedWarehouse: 'Không chuyển cùng lúc LOT của các kho khác nhau. Hãy tách theo từng kho.',
     name: (item: string, lotNo: string) => (item === '' ? lotNo : `${item} · ${lotNo}`),
     onHand: (qty: string, unit: string) => `Tồn kho ${[qty, unit].join(' ').trim()}`,
-    previousLine: 'Dòng trước',
-    nextLine: 'Dòng sau',
     qtyLabel: (name: string) => `Số lượng xuất đi của ${name}`,
     remove: 'Bỏ ra',
     problem: {
@@ -114,8 +112,6 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
   },
   rejected: {
     title: 'Không gửi được lượt chuyển',
-    description: 'Hãy xem lý do trong bản ghi gửi thất bại. ',
-    action: 'Xem bản ghi gửi thất bại',
   },
   another: 'Lượt chuyển tiếp theo',
   result: {

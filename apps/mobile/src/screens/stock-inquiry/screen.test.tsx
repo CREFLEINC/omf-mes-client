@@ -149,6 +149,17 @@ describe('재고 조회', () => {
     expect(asked[0]).toContain('groupBy=ITEM');
   });
 
+  it('찾기 칸은 이름표를 칸 안 글자로 두고, 본문에 창고 이름 줄을 두지 않는다', async () => {
+    mount();
+    await screen.findByRole('table');
+
+    const search = screen.getByRole('searchbox', { name: '품목코드, 품목명, LOT 라벨' });
+
+    expect(search).toHaveAttribute('placeholder', '품목코드, 품목명, LOT 라벨');
+    expect(search.closest('.line-field')).not.toBeNull();
+    expect(screen.queryByText('자재창고')).toBeNull();
+  });
+
   it('받기 전 이동 중 수량을 현재고 옆 칸에 따로 보이고 없으면 비운다', async () => {
     mount();
 

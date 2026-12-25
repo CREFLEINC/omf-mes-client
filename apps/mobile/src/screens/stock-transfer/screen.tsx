@@ -1,14 +1,15 @@
-import { AlertBanner, Radio, Select, Tabs } from '@crefle/web-ui';
+import { AlertBanner, Select, Tabs } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { playErrorTone } from '../../patterns/error-tone';
 import { signal } from '../../patterns/scan-feedback';
 import { ScanZone } from '../../patterns/scan-zone';
-import { Link } from 'react-router';
 
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
+import { ChoiceRow } from '../../patterns/choice-row';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { Button } from '../../patterns/button';
+import { RejectedNotice } from '../../patterns/rejected-notice';
 import {
   isDividingLocation,
   useLocationByCodeAnywhere,
@@ -389,7 +390,7 @@ export const StockTransferScreen = () => {
   const uomOf = (uomId: number | null | undefined) => uomLabelOf(uoms.data, uomId);
 
   const keypadAt = lines.findIndex((line) => line.lotId === keypadFor);
-  const keypad = keypadAt === -1 ? null : { at: keypadAt, line: lines[keypadAt] as DraftLine };
+  const keypad = keypadAt === -1 ? null : { line: lines[keypadAt] as DraftLine };
 
   const restart = () => {
     setLines([]);
@@ -538,7 +539,7 @@ export const StockTransferScreen = () => {
       arrivedKey === null ? 0 : arrivalInspectionCountOf(responseOf(arrivedKey));
 
     return (
-      <div className="stock-transfer">
+      <div className="stock-transfer with-bottom-action-bar">
         {outcome !== 'sent' ? null : arrivalInspections > 0 ? (
           <AlertBanner variant="success" title={t.sent.title}>
             {t.sent.inspections(arrivalInspections)}
@@ -551,15 +552,8 @@ export const StockTransferScreen = () => {
             {t.held.description}
           </AlertBanner>
         ) : null}
-        {outcome === 'rejected' ? (
-          <AlertBanner variant="error" title={t.rejected.title}>
-            {t.rejected.description}
-            <Link to="/rejections">{t.rejected.action}</Link>
-          </AlertBanner>
-        ) : null}
-        <Button variant="filled" size="2xl" className="stock-transfer__wide" onClick={restart}>
-          {t.another}
-        </Button>
+        {outcome === 'rejected' ? <RejectedNotice title={t.rejected.title} /> : null}
+        <BottomActionBar primary={{ label: t.another, onClick: restart }} />
       </div>
     );
   }
@@ -903,27 +897,13 @@ export const StockTransferScreen = () => {
 
   const sendPanel = (
     <div className="stock-transfer__tab">
-      <fieldset className="stock-transfer__types" aria-label={t.type.legend}>
-        {TYPES.map((each) => (
-          <Radio
-            key={each.value}
-            name="transfer-type"
-            value={each.value}
-            checked={type === each.value}
-            onChange={() => {
-              setType(each.value);
-            }}
-          >
-            {each.label}
-          </Radio>
-        ))}
-      </fieldset>
+      <ChoiceRow label={t.type.legend} options={TYPES} value={type} onChange={setType} />
 
       <div className="stock-transfer__dest-field">
         <label htmlFor="stock-transfer-to-warehouse">{t.to.warehouseLabel}</label>
         <Select
           id="stock-transfer-to-warehouse"
-          size="xl"
+          size="md"
           placeholder={t.to.warehousePlaceholder}
           value={toWarehouseId === null ? null : String(toWarehouseId)}
           onChange={(value) => {
@@ -1140,18 +1120,6 @@ export const StockTransferScreen = () => {
           }}
           onClose={() => {
             setKeypadFor(null);
-          }}
-          move={{
-            canPrevious: keypad.at > 0,
-            canNext: keypad.at < lines.length - 1,
-            onPrevious: () => {
-              setKeypadFor(lines[keypad.at - 1]?.lotId ?? null);
-            },
-            onNext: () => {
-              setKeypadFor(lines[keypad.at + 1]?.lotId ?? null);
-            },
-            previousLabel: t.from.previousLine,
-            nextLabel: t.from.nextLine,
           }}
           allowDecimal
         />
