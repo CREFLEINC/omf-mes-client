@@ -54,8 +54,10 @@
   font-weight: 400;
 }
 
-.mreturn__lotno {
+.mreturn__wo .mreturn__lotno {
+  overflow: hidden;
   font-family: var(--font-mono, ui-monospace, monospace);
+  white-space: nowrap;
   overflow-wrap: anywhere;
 }
 

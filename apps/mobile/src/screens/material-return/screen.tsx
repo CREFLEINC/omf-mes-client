@@ -292,9 +292,11 @@ export const MaterialReturnScreen = () => {
             { label: t.pda.itemName, value: lot.itemName, caption: true },
             step === 'location' && qty !== null
               ? { label: t.pda.qty, value: qtyText(qty, lot.uomCode) }
-              : lot.suggestedQty === null
-                ? { label: t.pda.returnable, value: qtyText(lot.returnableQty, lot.uomCode) }
-                : { label: t.pda.left, value: qtyText(lot.suggestedQty, lot.uomCode) },
+              : lot.fieldReturnQty !== null
+                ? { label: t.pda.fieldReturn, value: qtyText(lot.fieldReturnQty, lot.uomCode) }
+                : lot.suggestedQty === null
+                  ? { label: t.pda.returnable, value: qtyText(lot.returnableQty, lot.uomCode) }
+                  : { label: t.pda.left, value: qtyText(lot.suggestedQty, lot.uomCode) },
           ]}
           step={{ index: step === 'qty' ? 2 : 3, total: 3 }}
           action={{

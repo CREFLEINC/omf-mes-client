@@ -142,6 +142,8 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
     returnableOf: (qty: string) => `Có thể trả ${qty}`,
     left: 'Còn lại',
     leftOf: (qty: string) => `Còn lại ${qty}`,
+    fieldReturn: 'SL trả từ POP sản xuất',
+    fieldReturnOf: (qty: string) => `SL trả từ POP sản xuất ${qty}`,
     qtyMax: (qty: string) => `Số lượng trả phải không quá ${qty}.`,
     qty: 'Số lượng trả',
     next: 'Tiếp',
