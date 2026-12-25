@@ -21,6 +21,11 @@ export interface PickingOrderListProps {
   onCancelIssue: () => void;
 }
 
+const DESTINATION_LABELS = {
+  workOrder: t.orders.toWorkOrder,
+  moreLines: t.orders.toMoreLines,
+};
+
 const moreItemsOf = (order: PickingOrder): number =>
   order.leadItem ? Math.max(0, order.itemCount - 1) : 0;
 
@@ -125,7 +130,7 @@ export const PickingOrderList = ({ orders, onChoose, onCancelIssue }: PickingOrd
                           </button>
                         </td>
                         <td className="pick-table__to">
-                          {destinationOf(order, t.orders.toWorkOrder)}
+                          {destinationOf(order, DESTINATION_LABELS)}
                         </td>
                         <td className="pick-table__num">
                           {order.requestedQty === null || order.requestedQty === undefined ? (

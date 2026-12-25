@@ -36,6 +36,26 @@ const order = (overrides: Partial<PickingOrder>): PickingOrder =>
     ...overrides,
   }) as PickingOrder;
 
+const LABELS = {
+  workOrder: '작업지시',
+  moreLines: (lineCode: string, more: number) => `${lineCode} 외 ${String(more)}`,
+};
+
+const demand = (
+  id: number,
+  lineCode: string | null,
+): NonNullable<PickingOrder['demandWorkOrders']>[number] => ({
+  workOrderId: id,
+  workOrderNo: `SYN-WO-${String(id)}`,
+  planDate: '2026-12-26',
+  plannedStartAt: null,
+  productionLine:
+    lineCode === null
+      ? null
+      : { productionLineId: id, lineCode, lineName: `합성 ${lineCode}`, nameVi: null },
+  item: null,
+});
+
 describe('피킹 요청을 먼저 처리할 차례로 묶는다', () => {
   it('계획 날짜가 있으면 그 날짜, 없으면 요청한 날짜로 본다', () => {
     expect(dueDayOf(order({ planDate: '2026-12-16', issueWorkDate: '2026-12-10' }))).toBe(
@@ -141,10 +161,41 @@ describe('피킹 요청의 도착', () => {
     const line = { productionLineId: 1, lineCode: 'OP2', lineName: '조립 2', nameVi: null };
     const warehouse = { warehouseId: 21, warehouseCode: 'WH21', warehouseName: '생산 창고' };
 
-    expect(destinationOf(order({ productionLine: line, toWarehouse: warehouse }), '작업지시')).toBe(
+    expect(destinationOf(order({ productionLine: line, toWarehouse: warehouse }), LABELS)).toBe(
       'OP2',
     );
-    expect(destinationOf(order({ toWarehouse: warehouse }), '작업지시')).toBe('WH21');
-    expect(destinationOf(order({ workOrderNo: 'WO-1' }), '작업지시')).toBe('작업지시');
+    expect(destinationOf(order({ toWarehouse: warehouse }), LABELS)).toBe('WH21');
+    expect(destinationOf(order({ workOrderNo: 'WO-1' }), LABELS)).toBe('작업지시');
+  });
+
+  it('창고로 가는 요청도 자재를 쓸 W/O 의 생산라인을 알면 생산라인을 보인다', () => {
+    const warehouse = { warehouseId: 21, warehouseCode: 'WH21', warehouseName: '생산 창고' };
+
+    expect(
+      destinationOf(
+        order({ toWarehouse: warehouse, demandWorkOrders: [demand(1, 'OP2'), demand(2, 'OP2')] }),
+        LABELS,
+      ),
+    ).toBe('OP2');
+    expect(
+      destinationOf(
+        order({
+          toWarehouse: warehouse,
+          demandWorkOrders: [demand(1, 'OP2'), demand(2, 'OP4'), demand(3, 'PP1')],
+        }),
+        LABELS,
+      ),
+    ).toBe('OP2 외 2');
+  });
+
+  it('자재를 쓸 W/O 가 없거나 생산라인을 정하지 않았으면 지금처럼 도착 창고를 보인다', () => {
+    const warehouse = { warehouseId: 21, warehouseCode: 'WH21', warehouseName: '생산 창고' };
+
+    expect(destinationOf(order({ toWarehouse: warehouse, demandWorkOrders: [] }), LABELS)).toBe(
+      'WH21',
+    );
+    expect(
+      destinationOf(order({ toWarehouse: warehouse, demandWorkOrders: [demand(1, null)] }), LABELS),
+    ).toBe('WH21');
   });
 });

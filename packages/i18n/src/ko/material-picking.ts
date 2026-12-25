@@ -24,6 +24,7 @@ export const materialPicking = {
     daysLate: (days: number) => `${String(days)}일 지남`,
     groupCount: (count: number) => `${String(count)}건`,
     toWorkOrder: '작업지시',
+    toMoreLines: (lineCode: string, more: number) => `${lineCode} 외 ${String(more)}`,
     open: (no: string) => `${no} 피킹 요청 열기`,
   },
   lines: {
