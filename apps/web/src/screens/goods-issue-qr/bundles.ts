@@ -6,13 +6,13 @@ import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import type { BundleSheetFields } from '../../patterns/label/bundle-sheet';
 import { toPlantDateTimeParts } from '../../patterns/plant-time';
 import { runRequest } from '../../patterns/request';
-import { issuedRangeOf, type LabelState, type PrintedPeriod } from './split-lots';
+import { issuedRangeOf, type LabelState, type LabelRange } from './split-lots';
 
 export type GoodsIssueBundle = components['schemas']['GoodsIssueBundle'];
 
 export const bundleKeys = {
   all: ['goods-issue-bundles'] as const,
-  list: (plantId: number | null, state: LabelState, period: PrintedPeriod) =>
+  list: (plantId: number | null, state: LabelState, period: LabelRange) =>
     [...bundleKeys.all, plantId, state, state === 'PRINTED' ? period : null] as const,
 };
 
@@ -24,7 +24,7 @@ export interface BundleList {
 export const useGoodsIssueBundles = (
   plantId: number | null,
   state: LabelState,
-  period: PrintedPeriod,
+  period: LabelRange,
 ): UseQueryResult<BundleList> => {
   const { client } = useApiClient();
 

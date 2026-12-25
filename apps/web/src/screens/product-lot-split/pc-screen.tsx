@@ -26,6 +26,9 @@ import { LotSplitDialogs } from './dialogs';
 import { blockViewOf, locationNameOf, shortAt, subtractQty } from './model';
 import type { ProductLotSplit, SplitLookupLocation } from './queries';
 import { useLotSplit } from './use-lot-split';
+import { PeriodField } from '../pop-work-history/period-field';
+
+const tp = messages.popWorkHistory.period;
 
 const t = messages.productLotSplit;
 const stock = messages.popStockInquiry;
@@ -141,6 +144,15 @@ export const PcLotSplit = () => {
             onChange={split.changeScan}
             onSubmit={submit}
           />
+          <PeriodField
+            label={tp.by.split}
+            value={split.dates}
+            isLocked={isBusy}
+            onChange={split.changeDates}
+            onAll={() => {
+              split.changeDates(null);
+            }}
+          />
           {split.scanError === null ? null : (
             <span className="psi-note is-error" role="alert">
               {split.scanError}
@@ -150,7 +162,10 @@ export const PcLotSplit = () => {
             resetLabel={stock.search.reset}
             submitLabel={stock.search.submit}
             isLocked={isBusy}
-            onReset={split.reset}
+            onReset={() => {
+              split.changeDates(null);
+              split.reset();
+            }}
             onSubmit={submit}
           />
         </div>
@@ -268,7 +283,11 @@ export const PcLotSplit = () => {
           title={t.pc.queueTitle}
           head={
             split.queue.data === undefined ? null : (
-              <span className="psi-note">{t.pc.rows(split.queue.data.unconfirmedCount)}</span>
+              <span className="psi-note">
+                {t.pc.rows(
+                  split.dates === null ? split.queue.data.unconfirmedCount : split.splits.length,
+                )}
+              </span>
             )
           }
           tools={
@@ -296,8 +315,10 @@ export const PcLotSplit = () => {
                   retryLabel={t.queue.retry}
                   onRetry={() => void split.queue.refetch()}
                 />
-              ) : (
+              ) : split.dates === null ? (
                 t.queue.emptyTitle
+              ) : (
+                tp.empty
               )
             }
           />

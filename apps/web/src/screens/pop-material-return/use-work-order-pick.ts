@@ -13,6 +13,7 @@ import {
   type ReturnWorkOrderLot,
 } from './queries';
 import { returnReasonOf } from './reason';
+import type { UnitPeriod } from '../pop-work-history/period';
 
 const words = () => messages.materialReturn;
 
@@ -29,12 +30,13 @@ export const useWorkOrderPick = ({
   onError: (text: string) => void;
 }) => {
   const [query, setQuery] = useState('');
+  const [dates, setDates] = useState<UnitPeriod | null>(null);
   const [workOrder, setWorkOrder] = useState<ReturnWorkOrder | null>(null);
   const [picked, setPicked] = useState<ReadonlySet<number>>(new Set());
   const [seenNos, setSeenNos] = useState<ReadonlyMap<number, string>>(new Map());
   const [isAdding, setAdding] = useState(false);
 
-  const workOrders = useReturnWorkOrders(usePaused(query, QUERY_PAUSE_MS), true);
+  const workOrders = useReturnWorkOrders(usePaused(query, QUERY_PAUSE_MS), true, dates);
   const settledId = usePaused(workOrder?.workOrderId ?? null, ROW_PAUSE_MS);
   const lots = useReturnWorkOrderLots(settledId);
   const lookup = useReturnLookup();
@@ -102,6 +104,11 @@ export const useWorkOrderPick = ({
   return {
     query,
     setQuery,
+    dates,
+    changeDates: (next: UnitPeriod | null): void => {
+      setDates(next);
+      choose(null);
+    },
     workOrders,
     workOrder,
     choose,

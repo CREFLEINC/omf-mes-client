@@ -23,6 +23,10 @@ import { ReasonDialog } from './label-parts';
 import { PRINTED_PERIODS, type LabelState } from './split-lots';
 import type { useBundleLabels } from './use-bundle-labels';
 import type { useSplitLabels } from './use-split-labels';
+import { recentWeek } from '../pop-work-history/period';
+import { PeriodField } from '../pop-work-history/period-field';
+
+const tp = messages.popWorkHistory.period;
 
 const t = messages.goodsIssueQr;
 const stock = messages.popStockInquiry;
@@ -80,6 +84,7 @@ export const PcLabelBoard = <Row,>({
   const searchRef = useRef<HTMLInputElement>(null);
   const [cursor, setCursor] = useState<number | null>(null);
   const [isReasonOpen, setReasonOpen] = useState(false);
+  const [recent] = useState(recentWeek);
   const query = work.query.trim();
   const otherState = isPrintedTab ? 'UNPRINTED' : 'PRINTED';
   const shown = rows.find((row) => idOf(row) === cursor) ?? chosen[0];
@@ -147,18 +152,19 @@ export const PcLabelBoard = <Row,>({
               onChange={chooseTab}
             />
           </div>
-          {isPrintedTab ? (
-            <div className="psi-cell">
-              {t.periods.label}
-              <PcChoices
-                label={t.periods.label}
-                value={work.period}
-                options={PRINTED_PERIODS.map((value) => ({ value, text: t.periods[value] }))}
-                isLocked={isBusy}
-                onChange={work.changePeriod}
-              />
-            </div>
-          ) : null}
+          <PeriodField
+            label={tp.by.shipped}
+            value={work.dates ?? (isPrintedTab ? recent : null)}
+            isLocked={isBusy}
+            onChange={work.changeDates}
+            onAll={
+              isPrintedTab
+                ? undefined
+                : () => {
+                    work.changeDates(null);
+                  }
+            }
+          />
           <PcSearchField
             label={stock.search.label}
             placeholder={placeholder}
@@ -174,7 +180,6 @@ export const PcLabelBoard = <Row,>({
             isLocked={isBusy}
             onReset={() => {
               chooseTab('UNPRINTED');
-              work.changePeriod('week');
             }}
             onSubmit={submit}
           />
@@ -235,7 +240,7 @@ export const PcLabelBoard = <Row,>({
             }
           >
             <PcGrid
-              key={`${tab}|${work.period}|${work.order}|${query}`}
+              key={`${tab}|${work.dates?.from ?? ''}|${work.dates?.to ?? ''}|${work.order}|${query}`}
               label={title}
               storageKey={storageKey}
               columns={[
@@ -278,6 +283,8 @@ export const PcLabelBoard = <Row,>({
                       chooseTab(otherState, true);
                     }}
                   />
+                ) : work.dates !== null ? (
+                  tp.empty
                 ) : query !== '' ? (
                   t.pc.searchNone
                 ) : (

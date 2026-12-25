@@ -11,6 +11,8 @@ import { useApiClient } from '../../patterns/api-context';
 import { itemOptionLabel } from '../../patterns/item-select';
 import { codeValueName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
+import { isInPeriod, type Period } from '../pop-work-history/period';
 
 type Client = ReturnType<typeof useApiClient>['client'];
 
@@ -105,6 +107,7 @@ export interface ItemQuery {
   q: string | null;
   qualityStatusCode: string | null;
   includeZero: boolean;
+  movedIn?: Period | null;
 }
 
 const nextPageOf = (last: Page<unknown>, pages: readonly Page<unknown>[]): number | undefined => {
@@ -131,24 +134,36 @@ export const useItemBalances = (query: ItemQuery | null) => {
     queryFn: async ({ pageParam }): Promise<Page<Balance>> => {
       if (query === null) throw new Error('창고를 고르기 전에는 재고를 조회하지 않습니다.');
 
-      const data = await runRequest(() =>
-        client.GET('/inventory/balances', {
-          params: {
-            query: {
-              groupBy: 'ITEM',
-              warehouseId: query.warehouseId,
-              ...(query.itemId === null ? {} : { itemId: query.itemId }),
-              ...(query.q === null ? {} : { q: query.q }),
-              ...(query.qualityStatusCode === null
-                ? {}
-                : { qualityStatusCode: query.qualityStatusCode }),
-              includeZero: query.includeZero,
-              page: pageParam,
-              size: LIST_SIZE,
+      const fetchPage = (page: number, size: number) =>
+        runRequest(() =>
+          client.GET('/inventory/balances', {
+            params: {
+              query: {
+                groupBy: 'ITEM',
+                warehouseId: query.warehouseId,
+                ...(query.itemId === null ? {} : { itemId: query.itemId }),
+                ...(query.q === null ? {} : { q: query.q }),
+                ...(query.qualityStatusCode === null
+                  ? {}
+                  : { qualityStatusCode: query.qualityStatusCode }),
+                includeZero: query.includeZero,
+                page,
+                size,
+              },
             },
-          },
-        }),
-      );
+          }),
+        );
+
+      const movedIn = query.movedIn ?? null;
+
+      if (movedIn !== null) {
+        const all = await fetchAllPages(fetchPage);
+        const items = all.items.filter((row) => isInPeriod(row.lastTransactionAt, movedIn));
+
+        return { items, total: items.length };
+      }
+
+      const data = await fetchPage(pageParam, LIST_SIZE);
 
       return { items: data.items, total: data.page.total };
     },

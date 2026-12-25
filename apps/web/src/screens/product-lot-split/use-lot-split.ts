@@ -31,6 +31,7 @@ import {
   type SplitResult,
 } from './queries';
 import { printOutcomeViewOf, splitPrintTargets, type SplitLabelSource } from './split-print';
+import { isInPeriod, type UnitPeriod } from '../pop-work-history/period';
 
 const t = messages.productLotSplit;
 
@@ -57,7 +58,8 @@ export const useLotSplit = () => {
   const lookup = useSplitLookup();
   const createSplit = useCreateSplit();
   const reissue = useReissueSplitLabels();
-  const queue = useSplitQueue(plantId !== null);
+  const [dates, setDates] = useState<UnitPeriod | null>(null);
+  const queue = useSplitQueue(plantId !== null, dates !== null);
 
   const [scanText, setScanText] = useState('');
   const [found, setFound] = useState<SplitLookup | null>(null);
@@ -73,7 +75,7 @@ export const useLotSplit = () => {
   const [selectedSplitId, setSelectedSplitId] = useState<number | null>(null);
   const [isReprintOpen, setReprintOpen] = useState(false);
 
-  const splits = queue.data?.items ?? [];
+  const splits = (queue.data?.items ?? []).filter((each) => isInPeriod(each.splitAt, dates));
   const selectedSplit = splits.find((each) => each.productLotSplitId === selectedSplitId) ?? null;
   const isBusy =
     lookup.isPending ||
@@ -321,6 +323,8 @@ export const useLotSplit = () => {
     leadText,
     workLead: workerNo === null ? t.bar.lead.worker : workLead,
     queue,
+    dates,
+    changeDates: setDates,
     splits,
     freshSplitId,
     selectedSplitId,

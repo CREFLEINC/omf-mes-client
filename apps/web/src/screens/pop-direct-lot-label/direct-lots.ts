@@ -26,7 +26,7 @@ export const NO_DIRECT_LOT_FILTER: DirectLotFilter = {
 
 export const directLotKeys = {
   all: ['stock-direct-registration-lots'] as const,
-  list: (plantId: number | null, state: LabelState, filter: DirectLotFilter) =>
+  list: (plantId: number | null, state: LabelState, filter: DirectLotFilter, isAll: boolean) =>
     [
       'stock-direct-registration-lots',
       plantId,
@@ -34,6 +34,7 @@ export const directLotKeys = {
       filter.warehouseId,
       filter.locationId,
       filter.batchNo,
+      isAll,
     ] as const,
 };
 
@@ -85,14 +86,15 @@ export const useDirectRegistrationLots = (
   plantId: number | null,
   state: LabelState,
   filter: DirectLotFilter,
+  isAll = state === 'UNPRINTED',
 ): UseQueryResult<DirectLotList> => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: directLotKeys.list(plantId, state, filter),
+    queryKey: directLotKeys.list(plantId, state, filter, isAll),
     enabled: plantId !== null,
     queryFn: async () => {
-      if (state === 'PRINTED') {
+      if (!isAll) {
         const data = await fetchPage(client, plantId ?? 0, state, 1, PRINTED_RECENT, { filter });
 
         return {

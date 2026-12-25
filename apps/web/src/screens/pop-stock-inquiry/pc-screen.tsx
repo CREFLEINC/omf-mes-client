@@ -54,6 +54,10 @@ import {
   type MaterialStatus,
 } from './queries';
 import { canReprintBalance, useStockReprint, type StockLabelLot } from './reprint';
+import type { UnitPeriod } from '../pop-work-history/period';
+import { PeriodField } from '../pop-work-history/period-field';
+
+const tp = messages.popWorkHistory.period;
 
 const t = messages.popStockInquiry;
 const history = messages.popWorkHistory;
@@ -178,6 +182,7 @@ const PcStockBalances = ({
   const [materialStatus, setMaterialStatus] = useState<MaterialStatus | null>(null);
   const [quality, setQuality] = useState<string | null>(null);
   const [includeZero, setIncludeZero] = useState(false);
+  const [dates, setDates] = useState<UnitPeriod | null>(null);
   const [filter, setFilter] = useState<Filter | null>(null);
   const [selectedItemId, setSelectedItemId] = useState<number | null>(null);
   const [selectedLocationId, setSelectedLocationId] = useState<number | null>(null);
@@ -192,7 +197,14 @@ const PcStockBalances = ({
 
   const items = useItemBalances(
     view === 'item' && !isMaterialMode && warehouseId !== null
-      ? { warehouseId, itemId: itemFilterId, q, qualityStatusCode: quality, includeZero }
+      ? {
+          warehouseId,
+          itemId: itemFilterId,
+          q,
+          qualityStatusCode: quality,
+          includeZero,
+          movedIn: dates,
+        }
       : null,
   );
   const materials = useMaterialStocks(
@@ -348,6 +360,7 @@ const PcStockBalances = ({
         return;
       }
       setView('item');
+      if (found.kind !== 'none') setDates(null);
       if (found.kind === 'lot') {
         setFinished(null);
         setQuality(null);
@@ -384,6 +397,7 @@ const PcStockBalances = ({
     setProductionQty(1);
     setQuality(null);
     setIncludeZero(false);
+    setDates(null);
     setSearchText('');
     changeFinished(null);
   };
@@ -475,6 +489,19 @@ const PcStockBalances = ({
             />
             {t.includeZero}
           </label>
+          <PeriodField
+            label={tp.by.moved}
+            value={view === 'location' ? null : dates}
+            isOff={view === 'location'}
+            onChange={(next) => {
+              setDates(next);
+              resetPick();
+            }}
+            onAll={() => {
+              setDates(null);
+              resetPick();
+            }}
+          />
         </>
       )}
       <label className="psi-cell is-search">
@@ -660,7 +687,9 @@ const PcStockBalances = ({
           ? t.empty.locations
           : isMaterialMode
             ? t.empty.materials
-            : t.empty.items;
+            : dates === null
+              ? t.empty.items
+              : tp.empty;
 
   const listEmpty: ReactNode = !list.isError
     ? emptyText

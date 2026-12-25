@@ -42,7 +42,7 @@
 }
 
 .psi-cell.is-search {
-  flex: 1 1 280px;
+  flex: 1 1 200px;
   max-width: 420px;
 }
 
@@ -86,6 +86,35 @@ select.psi-input.psi-state {
   width: 110px;
 }
 
+.psi-dates {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.psi-step.psi-step {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  min-width: 0;
+  height: 28px;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--pu-line);
+  border-radius: 4px;
+  background: var(--pu-field);
+  color: var(--pu-text);
+}
+
+.psi-step.is-back > svg {
+  transform: rotate(180deg);
+}
+
+.psi-step > svg {
+  width: 14px;
+  height: 14px;
+}
+
 input.psi-input.psi-date {
   width: 100px;
 }
@@ -113,7 +142,7 @@ input.psi-input.psi-qty {
 
 .psi-combo {
   position: relative;
-  width: 320px;
+  width: 220px;
 }
 
 .psi-combo > .psi-input {
