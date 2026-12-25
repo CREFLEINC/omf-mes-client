@@ -7,6 +7,7 @@ import { ScanZone } from '../../patterns/scan-zone';
 import { Link } from 'react-router';
 
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
+import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { Button } from '../../patterns/button';
 import {
   isDividingLocation,
@@ -27,8 +28,9 @@ import { useUnsavedGuard } from '../../patterns/unsaved-guard';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
+import { formatPackQty } from '../../patterns/package-qty';
 import { rowNumberStyle } from '../../patterns/row-number';
-import { ArriveLots } from './arrive-lots';
+import { ArriveLots, arriveQtyFieldId } from './arrive-lots';
 import {
   useArrivalWarehouseId,
   useLotBalances,
@@ -37,20 +39,25 @@ import {
   useWarehouses,
 } from './queries';
 import { TransferSheet } from './transfer-sheet';
-import { qtyFieldId, TransferTally } from './transfer-tally';
+import { lotTailOf, qtyFieldId, TransferTally } from './transfer-tally';
 import {
   DEFECT_RETURN,
   MOVE_LABEL,
   NORMAL,
   SHIP_LABEL,
+  arrivalGapsOf,
+  arrivedLinesOf,
   byDestinationOrder,
   canArrive,
+  canArrivePartly,
   canShip,
   heldLines,
   isSameWarehouse,
   mixedSourceWarehouses,
   qtyProblemOf,
   queuedShipsFor,
+  receivedQtyOf,
+  shippedQtyOf,
   sourceEndOf,
   sourcePickOf,
   toArriveDraft,
@@ -104,6 +111,9 @@ export const StockTransferScreen = () => {
   const [arrivalLot, setArrivalLot] = useState<string | null>(null);
   const [noArrival, setNoArrival] = useState(false);
   const [checkedLots, setCheckedLots] = useState<ReadonlySet<number>>(new Set());
+  const [receivedEdits, setReceivedEdits] = useState<ReadonlyMap<number, string>>(new Map());
+  const [arriveKeypadFor, setArriveKeypadFor] = useState<number | null>(null);
+  const [gapOpen, setGapOpen] = useState(false);
   const [notInTransfer, setNotInTransfer] = useState(false);
   const [shipNotice, setShipNotice] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -142,6 +152,14 @@ export const StockTransferScreen = () => {
   const shipLocation = shipTargetOf(toZones.data ?? []);
   const noShipLocation = toWarehouse !== undefined && toZones.isSuccess && shipLocation === null;
   const arriveLocation = divided ? (wrongArrival ? null : scannedPlace) : whole;
+  const warehouseOf = (warehouseId: number | undefined) =>
+    (warehouses.data ?? []).find((each) => each.warehouseId === warehouseId);
+  const partly =
+    shipped !== null &&
+    canArrivePartly(
+      warehouseOf(shipped.transfer.fromWarehouseId),
+      warehouseOf(shipped.transfer.toWarehouseId),
+    );
   const held = heldLines(lines);
 
   const queued = loaded
@@ -162,8 +180,14 @@ export const StockTransferScreen = () => {
     !sameWarehouse;
   const leftToCheck =
     shipped === null ? 0 : shipped.lines.filter((line) => !checkedLots.has(line.lotId)).length;
+  const arrived =
+    shipped === null
+      ? null
+      : arrivedLinesOf(shipped.lines, checkedLots, partly ? receivedEdits : new Map());
+  const arrivalGaps =
+    shipped === null || arrived === null ? [] : arrivalGapsOf(shipped.lines, arrived);
   const arriveReady =
-    leftToCheck === 0 &&
+    (partly ? arrived !== null && arrived.length > 0 : leftToCheck === 0) &&
     canArrive(shipped?.transfer ?? null, arriveLocation?.locationId ?? null, worker !== null);
 
   useEffect(() => {
@@ -250,6 +274,11 @@ export const StockTransferScreen = () => {
       return;
     }
     if (lot === null) {
+      if (shipped !== null && partly && divided) {
+        setScannedLocation(arrivalLot);
+        setArrivalLot(null);
+        return;
+      }
       playErrorTone();
       return;
     }
@@ -281,6 +310,8 @@ export const StockTransferScreen = () => {
     setShipNotice(false);
     setShipped(match);
     setCheckedLots(new Set([lot.lotId]));
+    setReceivedEdits(new Map());
+    setArriveKeypadFor(null);
     setNotInTransfer(false);
     setScannedLocation(null);
     /* eslint-disable-next-line react-hooks/exhaustive-deps -- 찍은 LOT 이 풀렸을 때만 본다. */
@@ -307,8 +338,10 @@ export const StockTransferScreen = () => {
 
   const arriveField = useScanField({
     onScan: (value) => {
+      setArriveKeypadFor(null);
       if (leftToCheck > 0) {
         setNotInTransfer(false);
+        setScannedLocation(null);
         setArrivalLot(value.trim());
         return;
       }
@@ -349,6 +382,9 @@ export const StockTransferScreen = () => {
     setScannedLocation(null);
     setShipped(null);
     setCheckedLots(new Set());
+    setReceivedEdits(new Map());
+    setArriveKeypadFor(null);
+    setGapOpen(false);
     setNotInTransfer(false);
     setOutcome(null);
     setSaveFailed(false);
@@ -445,17 +481,25 @@ export const StockTransferScreen = () => {
   };
 
   const arrive = async () => {
-    if (worker === null || shipped === null || arriveLocation === null || inFlight.current) {
+    if (
+      worker === null ||
+      shipped === null ||
+      arrived === null ||
+      arriveLocation === null ||
+      inFlight.current
+    ) {
       return;
     }
 
     inFlight.current = true;
     setSaveFailed(false);
+    setGapOpen(false);
+    setArriveKeypadFor(null);
 
     try {
       const draft = toArriveDraft(
         shipped.transfer,
-        shipped.lines,
+        arrived,
         arriveLocation.locationId,
         new Date(),
         worker.workerNo,
@@ -615,8 +659,52 @@ export const StockTransferScreen = () => {
     ) : null;
 
   if (shipped !== null) {
+    const arriveItemOf = (line: StockTransferLine) => ({
+      itemCode: arriveItems.get(line.itemId)?.itemCode ?? '',
+      itemName: arriveItems.get(line.itemId)?.itemName ?? '',
+    });
+    const arriveLotNoOf = (line: StockTransferLine) =>
+      arriveLots.data?.get(line.lotId)?.lotNo ?? null;
+    const arriveNameOf = (line: StockTransferLine): string => {
+      const lotNo = arriveLotNoOf(line);
+      const { itemCode } = arriveItemOf(line);
+
+      return lotNo === null ? itemCode : `${itemCode} ${lotTailOf(lotNo)}`;
+    };
+    const arriveKeypadLine =
+      shipped.lines.find((line) => line.stockTransferLineId === arriveKeypadFor) ?? null;
+    const lotScanError =
+      arrivalLot !== null && arrivalFound.data === null
+        ? t.scan.unknown
+        : notInTransfer
+          ? t.arrive.notInTransfer
+          : undefined;
+    const placeScanError =
+      scannedLocation !== null && destination.data === null
+        ? leftToCheck > 0
+          ? t.scan.unknown
+          : t.to.notFound(scannedLocation)
+        : wrongArrival
+          ? t.to.otherWarehouse(warehouseNameOf(shipped.transfer.toWarehouseId) ?? '')
+          : undefined;
+    const arriveLock = !partly
+      ? undefined
+      : arrived === null
+        ? t.arrive.qtyInvalid
+        : arrived.length === 0
+          ? t.arrive.needOne
+          : arriveLocation === null && leftToCheck > 0
+            ? t.arrive.needLocation
+            : undefined;
+
     return (
-      <div className="stock-transfer with-bottom-action-bar">
+      <div
+        className={
+          arriveKeypadLine === null
+            ? 'stock-transfer with-bottom-action-bar'
+            : 'stock-transfer with-bottom-action-bar docked-pad-open'
+        }
+      >
         {toZones.isPending ? <p role="status">{t.to.loading}</p> : null}
         {toZones.isError ? (
           <FailureBanner variant="error" title={failureText(toZones.error, t.to.loadFailed)} />
@@ -628,16 +716,8 @@ export const StockTransferScreen = () => {
             prompt={leftToCheck > 0 ? t.arrive.scanPrompt : t.to.scanPlaceholder}
             error={
               leftToCheck > 0
-                ? arrivalLot !== null && arrivalFound.data === null
-                  ? t.scan.unknown
-                  : notInTransfer
-                    ? t.arrive.notInTransfer
-                    : undefined
-                : scannedLocation !== null && destination.data === null
-                  ? t.to.notFound(scannedLocation)
-                  : wrongArrival
-                    ? t.to.otherWarehouse(warehouseNameOf(shipped.transfer.toWarehouseId) ?? '')
-                    : undefined
+                ? (lotScanError ?? (partly ? placeScanError : undefined))
+                : placeScanError
             }
           />
         ) : null}
@@ -680,22 +760,103 @@ export const StockTransferScreen = () => {
 
         <ArriveLots
           lines={shipped.lines}
-          itemOf={(line) => ({
-            itemCode: arriveItems.get(line.itemId)?.itemCode ?? '',
-            itemName: arriveItems.get(line.itemId)?.itemName ?? '',
-          })}
-          lotNoOf={(line) => arriveLots.data?.get(line.lotId)?.lotNo ?? null}
+          itemOf={arriveItemOf}
+          lotNoOf={arriveLotNoOf}
           uomOf={uomOf}
           checked={checkedLots}
+          qty={
+            partly
+              ? {
+                  edits: receivedEdits,
+                  invalid: (line) => receivedQtyOf(line, receivedEdits) === null,
+                  onEdit: (line, value) => {
+                    setReceivedEdits((edits) =>
+                      new Map(edits).set(line.stockTransferLineId, value),
+                    );
+                  },
+                  onKeypad: (line) => {
+                    setArriveKeypadFor(line.stockTransferLineId);
+                  },
+                }
+              : undefined
+          }
         />
 
         <BottomActionBar
           primary={{
             label: t.submitArrive,
             disabled: !arriveReady,
-            onClick: () => void arrive(),
+            lockReason: arriveLock,
+            onClick: () => {
+              if (arrivalGaps.length > 0) {
+                setArriveKeypadFor(null);
+                setGapOpen(true);
+                return;
+              }
+              void arrive();
+            },
           }}
         />
+
+        <ConfirmDialog
+          open={gapOpen}
+          title={t.arrive.gap.title}
+          cancelLabel={t.arrive.gap.keepScanning}
+          proceedLabel={t.arrive.gap.proceed}
+          onCancel={() => {
+            setGapOpen(false);
+            arriveField.focus({ preventScroll: true });
+          }}
+          onProceed={() => void arrive()}
+        >
+          <table className="stock-transfer__gaps">
+            <thead>
+              <tr>
+                <th scope="col">{t.arrive.gap.columns.item}</th>
+                <th scope="col">{t.arrive.gap.columns.shipped}</th>
+                <th scope="col">{t.arrive.gap.columns.received}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {arrivalGaps.map((gap) => (
+                <tr key={gap.line.stockTransferLineId}>
+                  <td>{arriveNameOf(gap.line)}</td>
+                  <td>{`${formatPackQty(gap.shippedQty)} ${uomOf(gap.line.uomId)}`}</td>
+                  <td>
+                    {gap.receivedQty === 0
+                      ? t.arrive.missing
+                      : `${formatPackQty(gap.receivedQty)} ${uomOf(gap.line.uomId)}`}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="stock-transfer__note">{t.arrive.gap.once}</p>
+          <p className="stock-transfer__note">{t.arrive.gap.left}</p>
+        </ConfirmDialog>
+
+        {arriveKeypadLine === null ? null : (
+          <DockedNumberPad
+            replaceOnFirstKey
+            head={arriveNameOf(arriveKeypadLine)}
+            fieldId={arriveQtyFieldId(arriveKeypadLine.stockTransferLineId)}
+            value={
+              receivedEdits.get(arriveKeypadLine.stockTransferLineId) ??
+              String(shippedQtyOf(arriveKeypadLine))
+            }
+            onChange={(value) => {
+              setReceivedEdits((edits) =>
+                new Map(edits).set(arriveKeypadLine.stockTransferLineId, value),
+              );
+            }}
+            onClose={() => {
+              setArriveKeypadFor(null);
+              arriveField.focus({ preventScroll: true });
+            }}
+            max={shippedQtyOf(arriveKeypadLine)}
+            allowDecimal
+          />
+        )}
       </div>
     );
   }

@@ -19,6 +19,35 @@
   width: 100%;
 }
 
+.stock-transfer__gaps {
+  width: 100%;
+  margin-block-end: var(--space-2, 8px);
+  border-collapse: collapse;
+  font: var(--type-body-sm);
+}
+
+.stock-transfer__gaps th {
+  padding: var(--space-1, 4px);
+  border-bottom: 1px solid var(--outline-variant);
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.stock-transfer__gaps td {
+  padding: var(--space-1, 4px);
+  border-bottom: 1px solid var(--surface-container-high);
+  overflow-wrap: anywhere;
+}
+
+.stock-transfer__gaps th:not(:first-child),
+.stock-transfer__gaps td:not(:first-child) {
+  text-align: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 .transfer-tally {
   display: flex;
   flex-direction: column;

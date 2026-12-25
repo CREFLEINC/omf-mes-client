@@ -543,6 +543,17 @@ describe('M-01-16 생산창고 출고 — 목록 범위', () => {
     expect(await screen.findByRole('button', { name: /PK-47/ })).toBeTruthy();
   });
 
+  it('재고 있는 요청서가 하나도 없으면 지금 출고할 수 있는 것이 없다고 알린다', async () => {
+    mount({
+      terminal: { warehouseId: 31, warehouseName: '1라인 생산창고' },
+      orders: [order({ pickingOrderId: 46, pickingOrderNo: 'PK-46', stockAvailable: false })],
+    });
+
+    expect(await screen.findByText(t.list.noneWorkable)).toBeTruthy();
+    expect(screen.getByRole('button', { name: t.list.noStockToggle(1, false) })).toBeTruthy();
+    expect(screen.queryByText(t.list.none)).toBeNull();
+  });
+
   it('계획 날짜 · 교대로 묶고 묶음 안은 계획 시작 이른 차례, 계획이 없으면 맨 아래', async () => {
     const NIGHT = {
       shiftId: 2,

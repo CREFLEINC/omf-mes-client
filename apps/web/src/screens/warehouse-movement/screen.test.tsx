@@ -5,7 +5,7 @@ import type {
   WarehouseMovementItem,
 } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -201,6 +201,23 @@ const setup = (
 };
 
 describe('창고 간 수불 확인', () => {
+  it('수량 차이는 처리 방법을 골라야 보낸다', async () => {
+    const { posted, user } = setup('/production/warehouse-movements?id=601');
+
+    const reason = await screen.findByPlaceholderText(t.resolve.reasonPlaceholder);
+    await user.type(reason, '합성 사유');
+    await user.click(screen.getByRole('button', { name: t.resolve.submit }));
+
+    expect(await screen.findByText(t.resolve.choiceRequired)).toBeInTheDocument();
+    expect(posted).toHaveLength(0);
+
+    await user.click(screen.getByRole('radio', { name: t.resolve.RETURN_TO_SENDER }));
+    await user.click(screen.getByRole('button', { name: t.resolve.submit }));
+
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({ resolutionCode: 'RETURN_TO_SENDER', qty: 4 });
+  });
+
   it('전표별 보기는 구분과 상태 조건을 서버에 보낸다', async () => {
     const { documentQueries } = setup(
       '/production/warehouse-movements?view=document&dir=RETURN&st=LATE',

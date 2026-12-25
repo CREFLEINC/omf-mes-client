@@ -7,6 +7,7 @@ export const productionIssue = {
     loading: '요청서를 불러오는 중입니다.',
     loadFailed: '요청서를 불러오지 못했습니다.',
     none: '출고할 요청서가 없습니다',
+    noneWorkable: '지금 출고할 수 있는 요청서가 없습니다',
     columns: { line: '생산라인', product: '생산품목', workOrder: 'W/O' },
     weekdays: ['일', '월', '화', '수', '목', '금', '토'],
     planDay: (day: string, weekday: string) => `${day} (${weekday})`,

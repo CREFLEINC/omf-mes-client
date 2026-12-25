@@ -249,7 +249,7 @@ export const useWaitingIssues = (scope: number | 'plant' | null): UseQueryResult
             query: {
               awaitingShopfloorReceiptOnly: true,
               ...(scope === 'plant' ? {} : { destinationWarehouseId: scope }),
-              sort: 'issuedAt,desc',
+              sort: 'issuedAt,asc',
               size: WAITING_SIZE,
             },
           },

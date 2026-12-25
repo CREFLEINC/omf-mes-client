@@ -3,9 +3,13 @@ import { messages } from '@omf-mes/i18n';
 import { describe, expect, it } from 'vitest';
 
 import {
+  dueStatusText,
+  earliestDue,
   itemRequestLines,
   lineStatusText,
   readState,
+  requestPreview,
+  statusTone,
   toSearchParams,
   unitPlan,
   unitQty,
@@ -85,6 +89,56 @@ describe('자재 상태', () => {
     expect(lineStatusText({ ...coming, inTransitQty: 40, pendingIssueQty: 60 }, 'LATER')).toBe(
       t.lineStatus.pendingIssue,
     );
+  });
+});
+
+describe('도착 기한이 지난 자재', () => {
+  it('오는 중이어도 기한이 지났으면 기한 지남으로 보인다', () => {
+    expect(dueStatusText('INCOMING', 'OVERDUE')).toBe(t.due.OVERDUE);
+    expect(statusTone('INCOMING', 'OVERDUE')).toBe('warning');
+    expect(dueStatusText('INCOMING', 'TODAY')).toBe(t.status.INCOMING);
+    expect(statusTone('INCOMING', 'TODAY')).toBe('info');
+  });
+
+  it('부족과 준비 완료 표시는 그대로다', () => {
+    expect(dueStatusText('SHORT', 'TODAY')).toBe(t.due.TODAY);
+    expect(statusTone('SHORT', 'OVERDUE')).toBe('error');
+    expect(dueStatusText('READY', 'OVERDUE')).toBe(t.status.READY);
+  });
+});
+
+describe('요청 전 확인', () => {
+  it('같은 자재의 요청 수량을 합치고 품목 정보를 붙인다', () => {
+    const source = line({ itemId: 5, itemCode: 'SYN-IT-5', itemName: '합성 자재', uomCode: 'EA' });
+    const requestLine = {
+      productionWarehouseId: source.productionWarehouseId,
+      itemId: 5,
+      carryUnitCount: null,
+      workOrderId: null,
+    };
+
+    expect(
+      requestPreview(
+        [
+          { ...requestLine, requestedQty: 30 },
+          { ...requestLine, requestedQty: 12 },
+        ],
+        [source],
+      ),
+    ).toEqual([
+      {
+        key: `${String(source.productionWarehouseId)}-5`,
+        itemCode: 'SYN-IT-5',
+        itemName: '합성 자재',
+        uomCode: 'EA',
+        requestedQty: 42,
+      },
+    ]);
+  });
+
+  it('가장 빠른 도착 기한을 고른다', () => {
+    expect(earliestDue(['2026-12-24', null, '2026-12-22'])).toBe('2026-12-22');
+    expect(earliestDue([null])).toBeNull();
   });
 });
 

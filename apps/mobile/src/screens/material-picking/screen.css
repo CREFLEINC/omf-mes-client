@@ -188,6 +188,39 @@
   border-bottom: 0;
 }
 
+.pick-table .pick-table__group > th {
+  position: static;
+  height: 28px;
+  padding: 0 var(--space-2, 8px);
+  border-top: 1px solid var(--outline-variant);
+  border-bottom: 1px solid var(--surface-container-high);
+  background: var(--surface-container-low);
+  color: var(--on-surface);
+  font: var(--type-label-sm);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: start;
+}
+
+.pick-table thead + tbody .pick-table__group > th {
+  border-top: 0;
+}
+
+.pick-table__group-head {
+  display: flex;
+  gap: var(--space-2, 8px);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.pick-table__group-meta {
+  display: flex;
+  gap: var(--space-2, 8px);
+  color: var(--on-surface-muted);
+  font-weight: 500;
+  font-size: 12px;
+}
+
 .pick-table .pick-table__no {
   color: var(--on-surface-muted);
   text-align: center;

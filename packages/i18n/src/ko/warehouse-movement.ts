@@ -131,6 +131,7 @@ export const warehouseMovement = {
     source: (no: string, reason: string): string => `${no}, 기록 사유: ${reason}`,
     sourceNoReason: (no: string): string => `${no}, 기록 사유 없음`,
     label: '처리 방법',
+    choiceRequired: '처리 방법을 선택하세요.',
     LOST: '파손 또는 분실, 이동 중 수량에서 제외',
     RETURN_TO_SENDER: '보낸 창고에 남아 있음, 보낸 창고로 되돌림',
     submit: '결재 요청',

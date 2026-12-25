@@ -7,7 +7,7 @@ import { ListEmpty } from '../../patterns/list-empty';
 import { ListTable } from '../../patterns/list-table';
 import { formatQty } from '../../patterns/package-qty';
 import { formatDay } from '../production-warehouse-replenishment/types';
-import { lineKey, lineStatusText, STATUS_TONE, unitPlan } from './model';
+import { lineKey, lineStatusText, statusTone, unitPlan } from './model';
 import { requestCheckColumn } from './request-check';
 
 const t = messages.materialReadiness;
@@ -64,10 +64,16 @@ export const ItemList = ({ rows, busy, selectedId, excluded, onToggle, onPick }:
       align: 'center',
       render: (row) => row.uomCode,
     },
-    qty('required', tl.columns.required, (row) => row.requiredQty),
-    qty('stock', tl.columns.stock, (row) => row.stockQty, '104px'),
-    qty('inTransit', tl.columns.inTransit, (row) => row.inTransitQty, '68px'),
-    qty('pending', tl.columns.pending, (row) => row.pendingIssueQty, '80px'),
+    {
+      key: 'status',
+      header: tl.columns.status,
+      width: '112px',
+      render: (row) => (
+        <Chip size="sm" status={statusTone(row.statusCode, row.dueCode)}>
+          {lineStatusText(row, row.dueCode)}
+        </Chip>
+      ),
+    },
     {
       key: 'shortage',
       header: tl.columns.shortage,
@@ -94,16 +100,10 @@ export const ItemList = ({ rows, busy, selectedId, excluded, onToggle, onPick }:
       align: 'center',
       render: (row) => formatDay(row.arrivalDueDate),
     },
-    {
-      key: 'status',
-      header: tl.columns.status,
-      width: '112px',
-      render: (row) => (
-        <Chip size="sm" status={STATUS_TONE[row.statusCode]}>
-          {lineStatusText(row, row.dueCode)}
-        </Chip>
-      ),
-    },
+    qty('required', tl.columns.required, (row) => row.requiredQty),
+    qty('stock', tl.columns.stock, (row) => row.stockQty, '104px'),
+    qty('inTransit', tl.columns.inTransit, (row) => row.inTransitQty, '68px'),
+    qty('pending', tl.columns.pending, (row) => row.pendingIssueQty, '80px'),
   ];
 
   return (

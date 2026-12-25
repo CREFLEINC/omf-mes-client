@@ -39,6 +39,8 @@ export const shopfloorReceipt = {
     kindWorkOrder: '생산 현장',
     kindReplenishment: '창고 보충',
     requestNo: (no: string) => `요청 ${no}`,
+    from: (code: string) => `보낸 창고 ${code}`,
+    issuedAt: (at: string) => `출고 ${at}`,
     destinationOffline: '도착 위치를 확인할 수 없습니다. 연결을 확인해 주세요.',
     destinationUnknown:
       '도착 위치를 확인하지 못했습니다. 연결 문제가 아니므로 담당자에게 문의해 주세요.',
@@ -53,6 +55,8 @@ export const shopfloorReceipt = {
     moreItems: (count: number) => `외 ${String(count)}종`,
     lotCount: (count: number) => `${String(count)}개`,
     open: (no: string) => `${no} 수령`,
+    daysAgo: (days: number) => `${String(days)}일 지남`,
+    groupCount: (count: number) => `${String(count)}건`,
   },
   cancelled: {
     title: '취소된 출고입니다',
@@ -89,8 +93,7 @@ export const shopfloorReceipt = {
     issued: (qty: string) => `출고 수량 ${qty}`,
     received: '수령 수량',
     receivedLabel: (item: string) => `${item} 수령 수량`,
-    previousLine: '이전 항목',
-    nextLine: '다음 항목',
+    padHead: (itemCode: string, lotTail: string) => `${itemCode} ${lotTail}`.trim(),
     name: (item: string, lotNo: string) => (item === '' ? lotNo : `${item} · ${lotNo}`),
     short: (qty: string) => `차이 ${qty} 부족`,
     problem: {
@@ -110,6 +113,14 @@ export const shopfloorReceipt = {
       '실물이 출고 수량보다 많으면 출고 전표를 먼저 정정해 주세요. 관리웹 물류 전표 조회·취소에서 전표 취소를 요청하거나, 초과분은 추가 출고 요청으로 새로 발행해 주세요.',
   },
   submit: '입고 확정',
+  shortConfirm: {
+    title: '받지 못한 자재가 있습니다',
+    columns: { item: '품목', issued: '출고 수량', received: '받은 수량' },
+    once: '입고 확정은 한 번만 할 수 있습니다.',
+    left: '받지 못한 수량은 이동 중으로 남고, 관리웹 창고 간 수불 확인에서 처리합니다.',
+    back: '다시 확인',
+    proceed: '이대로 입고 확정',
+  },
   noWorker: '사번을 먼저 확인해 주세요',
   noLine: '받은 품목의 수량을 입력해 주세요',
   saveFailed: {

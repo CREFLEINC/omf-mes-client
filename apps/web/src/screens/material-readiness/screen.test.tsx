@@ -153,6 +153,11 @@ describe('자재 준비 현황', () => {
 
     await user.click(await screen.findByRole('button', { name: t.orders.request(2) }));
 
+    const confirm = await screen.findByRole('dialog', { name: t.confirm.title });
+    expect(posted).toHaveLength(0);
+    expect(within(confirm).getByText('144 EA')).toBeInTheDocument();
+    await user.click(within(confirm).getByRole('button', { name: t.confirm.submit }));
+
     await waitFor(() => expect(posted).toHaveLength(1));
     expect(posted[0]).toMatchObject({
       plantId: PLANT.plantId,

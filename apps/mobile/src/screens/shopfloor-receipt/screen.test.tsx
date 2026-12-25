@@ -651,6 +651,21 @@ describe('생산창고 입고 화면', () => {
       expect(asked.every((query) => query.get('destinationWarehouseId') === '51')).toBe(true);
     });
 
+    it('받을 출고는 오래된 출고부터 날짜별로 묶어 보인다', async () => {
+      token.value = tokenFor(55);
+      const asked: URLSearchParams[] = [];
+      mount({ extra: [terminalRoute(null), waitingRoute(asked)] });
+
+      const older = await screen.findByRole('button', { name: `${ISSUE_NO} 수령` });
+      const newer = screen.getByRole('button', { name: 'GI-2026-000501 수령' });
+
+      expect(asked[0]?.get('sort')).toBe('issuedAt,asc');
+      expect(older.compareDocumentPosition(newer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(older.closest('tbody')).toHaveTextContent('12-15 (화)');
+      expect(older.closest('tbody')).toHaveTextContent('3건');
+      expect(older.closest('tbody')).toHaveTextContent(/\d+일 지남/);
+    });
+
     it('창고가 없는 단말(공장 전체)이면 도착 창고를 묻지 않고 공장의 받을 출고를 모두 보인다(#2600)', async () => {
       token.value = tokenFor(55);
       const asked: URLSearchParams[] = [];
@@ -1121,6 +1136,11 @@ describe('생산창고 입고 화면', () => {
       await user.click(screen.getByRole('combobox', { name: /차이 사유/ }));
       await user.click(screen.getByRole('option', { name: '운반 중 파손' }));
       await user.click(screen.getByRole('button', { name: '입고 확정' }));
+
+      expect(await screen.findByText('받지 못한 자재가 있습니다')).toBeTruthy();
+      expect(screen.getByText('입고 확정은 한 번만 할 수 있습니다.')).toBeTruthy();
+      expect(seen).toHaveLength(0);
+      await user.click(screen.getByRole('button', { name: '이대로 입고 확정' }));
 
       expect(await screen.findByText('입고를 완료했습니다')).toBeTruthy();
       expect(seen).toHaveLength(1);

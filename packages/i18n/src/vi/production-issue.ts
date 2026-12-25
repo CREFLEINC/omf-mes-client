@@ -10,6 +10,7 @@ export const productionIssue: Translated<typeof ko.productionIssue> = {
     loading: 'Đang tải phiếu xuất kho.',
     loadFailed: 'Không tải được phiếu xuất kho.',
     none: 'Không có phiếu cần xuất kho',
+    noneWorkable: 'Hiện chưa có phiếu nào xuất kho được',
     columns: { line: 'Chuyền SX', product: 'Mặt hàng SX', workOrder: 'W/O' },
     weekdays: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'],
     planDay: (day: string, weekday: string) => `${day} (${weekday})`,

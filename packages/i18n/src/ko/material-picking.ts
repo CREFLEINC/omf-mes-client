@@ -20,6 +20,8 @@ export const materialPicking = {
     destinationUnknown: '도착 창고를 찾을 수 없습니다. 담당자에게 문의해 주세요.',
     columns: { no: 'No', item: '품목', to: '도착', qty: '요청 수량' },
     moreItems: (count: number) => `외 ${String(count)}종`,
+    noDay: '날짜 없음',
+    groupCount: (count: number) => `${String(count)}건`,
     toWorkOrder: '작업지시',
     open: (no: string) => `${no} 피킹 요청 열기`,
   },

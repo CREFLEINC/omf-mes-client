@@ -124,8 +124,18 @@ export const lineKey = (
   line: Pick<MaterialReadinessLine, 'productionWarehouseId' | 'itemId'>,
 ): string => `${String(line.productionWarehouseId)}-${String(line.itemId)}`;
 
+const isLateIncoming = (status: ReadinessStatusCode, due: ReadinessDueCode | null): boolean =>
+  status === 'INCOMING' && due === 'OVERDUE';
+
 export const dueStatusText = (status: ReadinessStatusCode, due: ReadinessDueCode | null): string =>
-  status === 'SHORT' && due !== null && due !== 'LATER' ? t.due[due] : t.status[status];
+  isLateIncoming(status, due) || (status === 'SHORT' && due !== null && due !== 'LATER')
+    ? t.due[due as Exclude<ReadinessDueCode, 'LATER'>]
+    : t.status[status];
+
+export const statusTone = (
+  status: ReadinessStatusCode,
+  due: ReadinessDueCode | null,
+): ChipStatus => (isLateIncoming(status, due) ? 'warning' : STATUS_TONE[status]);
 
 export const lineStatusText = (
   line: MaterialReadinessLine,
@@ -232,6 +242,41 @@ export const itemRequestLines = (
     const plan = unitPlan(item, item.shortageQty);
     return plan.suggested > 0 ? [toRequestLine(item, plan, plan.suggested, null)] : [];
   });
+
+export interface RequestPreviewLine {
+  key: string;
+  itemCode: string;
+  itemName: string;
+  requestedQty: number;
+  uomCode: string;
+}
+
+export const requestPreview = (
+  lines: readonly MaterialReadinessRequestLine[],
+  sources: readonly MaterialReadinessLine[],
+): RequestPreviewLine[] => {
+  const byKey = new Map(sources.map((source) => [lineKey(source), source]));
+  const totals = new Map<string, RequestPreviewLine>();
+  for (const line of lines) {
+    const key = lineKey(line);
+    const source = byKey.get(key);
+    const seen = totals.get(key);
+    totals.set(key, {
+      key,
+      itemCode: source?.itemCode ?? '',
+      itemName: source?.itemName ?? '',
+      uomCode: source?.uomCode ?? '',
+      requestedQty: exact((seen?.requestedQty ?? 0) + line.requestedQty),
+    });
+  }
+  return [...totals.values()];
+};
+
+export const earliestDue = (dates: readonly (string | null)[]): string | null =>
+  dates.reduce<string | null>(
+    (earliest, date) => (date !== null && (earliest === null || date < earliest) ? date : earliest),
+    null,
+  );
 
 export const readyCount = (order: MaterialReadinessWorkOrder): number =>
   order.lines.filter((line) => line.stockQty >= line.requiredQty).length;

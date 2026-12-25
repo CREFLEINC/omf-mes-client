@@ -134,6 +134,7 @@ export const warehouseMovement: Translated<typeof ko.warehouseMovement> = {
     source: (no: string, reason: string): string => `${no}, lý do đã ghi: ${reason}`,
     sourceNoReason: (no: string): string => `${no}, chưa ghi lý do`,
     label: 'Cách xử lý',
+    choiceRequired: 'Hãy chọn cách xử lý.',
     LOST: 'Hỏng hoặc mất, loại khỏi số lượng đang chuyển',
     RETURN_TO_SENDER: 'Còn ở kho gửi, trả về kho gửi',
     submit: 'Yêu cầu phê duyệt',

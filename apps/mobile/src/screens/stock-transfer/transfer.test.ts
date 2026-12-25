@@ -4,7 +4,10 @@ import {
   DEFECT_RETURN,
   NORMAL,
   byDestinationOrder,
+  arrivalGapsOf,
+  arrivedLinesOf,
   canArrive,
+  canArrivePartly,
   canMove,
   moveBlockOf,
   canShip,
@@ -16,6 +19,7 @@ import {
   sourcePickOf,
   qtyProblemOf,
   queuedShipsFor,
+  receivedQtyOf,
   toArriveDraft,
   toMoveDraft,
   toShipDraft,
@@ -435,30 +439,87 @@ describe('보낼 것', () => {
   });
 
   it('도착은 그 이동을 가리켜 보낸다', () => {
-    const draft = toArriveDraft(transfer(), [shippedLine()], 3005, now, '100028');
-
-    expect(draft.path).toBe('/logistics/stock-transfers/7001:arrive');
-  });
-
-  it('도착 수량은 반출한 만큼으로 적는다', () => {
-    const draft = toArriveDraft(transfer(), [shippedLine({ shippedQty: 75 })], 3005, now, '100028');
-    const body = draft.body as { lines: { receivedQty: number; toLocationId: number }[] };
-
-    expect(body.lines[0]?.receivedQty).toBe(75);
-    expect(body.lines[0]?.toLocationId).toBe(3005);
-  });
-
-  it('반출 수량이 비면 요청 수량으로 적는다', () => {
     const draft = toArriveDraft(
       transfer(),
-      [shippedLine({ shippedQty: undefined })],
+      [{ line: shippedLine(), receivedQty: 80 }],
       3005,
       now,
       '100028',
     );
-    const body = draft.body as { lines: { receivedQty: number }[] };
 
-    expect(body.lines[0]?.receivedQty).toBe(80);
+    expect(draft.path).toBe('/logistics/stock-transfers/7001:arrive');
+  });
+
+  it('도착 수량은 받은 만큼으로 적고 받지 않은 LOT 은 싣지 않는다', () => {
+    const draft = toArriveDraft(
+      transfer(),
+      [{ line: shippedLine({ shippedQty: 75 }), receivedQty: 60 }],
+      3005,
+      now,
+      '100028',
+    );
+    const body = draft.body as {
+      lines: { stockTransferLineId: number; receivedQty: number; toLocationId: number }[];
+    };
+
+    expect(body.lines).toEqual([
+      { stockTransferLineId: 7101, receivedQty: 60, toLocationId: 3005 },
+    ]);
+  });
+});
+
+describe('일부만 도착한 이동', () => {
+  const first = shippedLine({ stockTransferLineId: 7101, lineNo: 1, lotId: 8001, shippedQty: 80 });
+  const second = shippedLine({ stockTransferLineId: 7102, lineNo: 2, lotId: 8002, shippedQty: 40 });
+
+  it('생산 창고에서 자재 창고로 돌아온 이동만 일부 도착을 받는다', () => {
+    const production = { warehouseTypeCode: 'PRODUCTION' };
+    const material = { warehouseTypeCode: 'MATERIAL' };
+
+    expect(canArrivePartly(production, material)).toBe(true);
+    expect(canArrivePartly(material, production)).toBe(false);
+    expect(canArrivePartly(material, material)).toBe(false);
+    expect(canArrivePartly(undefined, material)).toBe(false);
+  });
+
+  it('받은 수량을 고치지 않으면 반출한 만큼, 반출 수량이 비면 요청 수량으로 받는다', () => {
+    expect(receivedQtyOf(first, new Map())).toBe(80);
+    expect(receivedQtyOf(shippedLine({ shippedQty: undefined }), new Map())).toBe(80);
+  });
+
+  it('고친 수량이 비었거나 0 이거나 반출보다 많으면 받지 못한다', () => {
+    expect(receivedQtyOf(first, new Map([[7101, '']]))).toBeNull();
+    expect(receivedQtyOf(first, new Map([[7101, '0']]))).toBeNull();
+    expect(receivedQtyOf(first, new Map([[7101, '81']]))).toBeNull();
+    expect(receivedQtyOf(first, new Map([[7101, '12.5']]))).toBe(12.5);
+  });
+
+  it('확인한 LOT 만 받고, 수량이 틀린 LOT 이 있으면 받지 않는다', () => {
+    expect(arrivedLinesOf([first, second], new Set([8001]), new Map())).toEqual([
+      { line: first, receivedQty: 80 },
+    ]);
+    expect(arrivedLinesOf([first, second], new Set([8001]), new Map([[7101, '0']]))).toBeNull();
+    expect(arrivedLinesOf([first, second], new Set([8001]), new Map([[7102, '0']]))).toEqual([
+      { line: first, receivedQty: 80 },
+    ]);
+  });
+
+  it('오지 않은 LOT 과 덜 받은 LOT 을 차이로 센다', () => {
+    const gaps = arrivalGapsOf([second, first], [{ line: first, receivedQty: 70 }]);
+
+    expect(gaps.map((gap) => [gap.line.lotId, gap.shippedQty, gap.receivedQty])).toEqual([
+      [8001, 80, 70],
+      [8002, 40, 0],
+    ]);
+    expect(
+      arrivalGapsOf(
+        [first, second],
+        [
+          { line: first, receivedQty: 80 },
+          { line: second, receivedQty: 40 },
+        ],
+      ),
+    ).toEqual([]);
   });
 });
 
