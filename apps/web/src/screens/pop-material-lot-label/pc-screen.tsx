@@ -98,11 +98,15 @@ const itemColumns = <Row extends { item: MaterialLotPair['item'] }>(
 ): PcColumn<Row>[] => [
   pcMidColumn('no', stock.columns.no, 44, noOf),
   pcTextColumn('itemCode', stock.columns.itemCode, 120, (row) => row.item.code),
-  pcTextColumn('itemName', stock.columns.itemName, undefined, (row) => row.item.name),
+  {
+    ...pcTextColumn<Row>('itemName', stock.columns.itemName, undefined, (row) => row.item.name),
+    cutTo: 160,
+  },
   {
     key: 'itemSpec',
     header: messages.common.itemSpec,
     width: 130,
+    cutTo: 130,
     render: (row) => <PcItemSpec of={{ itemCode: row.item.code }} />,
   },
 ];

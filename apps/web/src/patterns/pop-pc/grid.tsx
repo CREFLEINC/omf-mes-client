@@ -9,6 +9,7 @@ export interface GridColumn<Row> {
   key: string;
   header: ReactNode;
   width?: number;
+  cutTo?: number;
   align?: 'end' | 'center';
   title?: (row: Row) => string | null | undefined;
   render: (row: Row, index: number) => ReactNode;
