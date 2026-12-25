@@ -27,8 +27,6 @@ const DueCell = ({ row }: { row: IssueRequestRow }) => {
       className={puCx('hir-due', row.daysLeft < 0 && 'is-late', row.daysLeft === 0 && 'is-today')}
     >
       <b>{row.dueDay.slice(5)}</b>
-      {row.daysLeft < 0 && <span>{t.issueLate(-row.daysLeft)}</span>}
-      {row.daysLeft === 0 && <span>{t.issueToday}</span>}
     </td>
   );
 };

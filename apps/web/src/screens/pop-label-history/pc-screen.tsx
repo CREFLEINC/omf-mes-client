@@ -38,7 +38,7 @@ import {
   type LabelType,
 } from './queries';
 import { canReprintIssue, reprintResultView, useLabelReprint } from './reprint';
-import { labelTypeText, nameOf } from './view';
+import { labelTypeText, nameOf, numberOf, titleOf } from './view';
 
 const t = messages.popLabelHistory;
 const stock = messages.popStockInquiry;
@@ -165,7 +165,7 @@ export const PcLabelHistory = () => {
       onToggleAll: () => {
         setPicked(isAllOn ? NO_PICKS : new Set(reprintable.map((row) => row.documentIssueLogId)));
       },
-      labelOf: (row) => t.table.select(row.lotNo ?? row.target.displayName),
+      labelOf: (row) => t.table.select(titleOf(row)),
       isOn: (row) => picked.has(row.documentIssueLogId),
       isLocked: isBusy,
       isPickable: canReprintIssue,
@@ -183,7 +183,7 @@ export const PcLabelHistory = () => {
       render: (row) =>
         row.itemCode == null ? stock.none : <PcItemSpec of={{ itemCode: row.itemCode }} />,
     },
-    pcTextColumn('code', t.pc.code, 330, (row) => row.lotNo ?? row.target.displayName),
+    pcTextColumn('code', t.pc.code, 330, numberOf),
     pcQtyColumn('issueSeq', t.table.issueSeq, 82, (row) => row.issueSeq),
     pcTextColumn('reason', t.pc.reason, 120, (row) => orNone(row.reissueReasonName)),
     pcTextColumn('worker', t.table.worker, 130, (row) => orNone(row.issuedByName)),
@@ -204,7 +204,7 @@ export const PcLabelHistory = () => {
       </PopTopPrinter>
       <PopWorkerMissingBanner workerNo={workerNo} />
 
-      <PuScreen className="psi-body is-single">
+      <PuScreen className="psi-body">
         <div className="psi-cond" role="group" aria-label={t.filter.label}>
           <LabelHubViews current="history" isLocked={isBusy} />
           <PeriodField

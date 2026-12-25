@@ -230,8 +230,17 @@ const chooseWarehouse = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole('option', { name: /S230/u }));
 };
 
+const NAMES: Readonly<Record<string, string>> = {
+  'S230-01': '입구 선반',
+  'S230-02': 'S230-02 NAME',
+};
+
 const chooseLocation = async (user: ReturnType<typeof userEvent.setup>, locationCode: string) => {
-  await user.click(await screen.findByRole('checkbox', { name: t.location.choose(locationCode) }));
+  await user.click(
+    await screen.findByRole('checkbox', {
+      name: t.location.choose(NAMES[locationCode] ?? locationCode),
+    }),
+  );
 };
 
 const searchFor = async (user: ReturnType<typeof userEvent.setup>, query: string) => {
@@ -346,7 +355,7 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     });
   });
 
-  it('한 건이 인쇄에 실패해도 나머지를 계속 찍고, 실패한 자리를 위치 코드로 짚는다', async () => {
+  it('한 건이 인쇄에 실패해도 나머지를 계속 찍고, 실패한 자리를 위치명으로 짚는다', async () => {
     const user = userEvent.setup();
     const reports: Request[] = [];
     const save = vi
@@ -368,7 +377,7 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
 
     expect(await screen.findByText(t.print.summary(1, 1))).toBeInTheDocument();
     expect(
-      await screen.findByText(t.print.failedAt('S230-01', '프린터를 찾을 수 없습니다')),
+      await screen.findByText(t.print.failedAt('입구 선반', '프린터를 찾을 수 없습니다')),
     ).toBeInTheDocument();
 
     await waitFor(() => {
@@ -493,7 +502,7 @@ describe('P-06-01 창고 적재 위치 라벨 PC 모드', () => {
 
     const option = await screen.findByRole('option', { name: 'S230 자재창고' });
     await user.selectOptions(screen.getByRole('combobox', { name: t.warehouse.label }), option);
-    const box = await screen.findByRole('checkbox', { name: t.location.choose('S230-01') });
+    const box = await screen.findByRole('checkbox', { name: t.location.choose('입구 선반') });
     await user.keyboard('{F9}');
     expect(writes).toHaveLength(0);
 

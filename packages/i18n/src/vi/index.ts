@@ -81,6 +81,7 @@ import { physicalCount } from './physical-count';
 import { poChangeReview } from './po-change-review';
 import { popLocationLabel } from './pop-location-label';
 import { popLabelHistory } from './pop-label-history';
+import { popIssueRequests } from './pop-issue-requests';
 import { popLabelPrint } from './pop-label-print';
 import { popInspectionHistory } from './pop-inspection-history';
 import { popLotOqc } from './pop-lot-oqc';
@@ -284,6 +285,7 @@ export const vi: Translated<Messages> = {
   poChangeReview,
   popLocationLabel,
   popLabelHistory,
+  popIssueRequests,
   popLabelPrint,
   popInspectionHistory,
   popLotOqc,

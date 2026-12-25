@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { useMemo, useRef, useState } from 'react';
 
+import { locationMarkerLabel } from '../../patterns/location-label';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import {
   PcButton,
@@ -16,12 +17,12 @@ import {
   usePcRowKeys,
   usePcShortcuts,
   type PcColumn,
+  PcSplit,
 } from '../../patterns/pop-pc';
 import { hasPrintBridge } from '../../patterns/pop-print';
 import { PuScreen } from '../../patterns/pop-uniform';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
 import { placesOf, type PlacedLocation } from './location-layout';
-import { shownNameOf } from './location-search';
 import { failureTextOf, LocationPrinter, LocationReissue } from './parts';
 import { useIssueCounts } from './queries';
 import { MAX_TARGETS, type LocationUsage } from './types';
@@ -41,9 +42,6 @@ const ROWS_AT_ONCE = 200;
 const USAGES: readonly LocationUsage[] = ['active', 'inactive', 'all'];
 const OUTPUTS = ['all', 'unprinted', 'printed'] as const;
 type Output = (typeof OUTPUTS)[number];
-
-const nameOrCodeOf = (location: PlacedLocation['location']): string =>
-  shownNameOf(location) ?? location.locationCode;
 
 const shortAt = (value: string): string => (formatPlantDateTime(value) ?? value).slice(5);
 
@@ -130,7 +128,7 @@ export const PcLocationLabel = () => {
       onToggleAll: () => {
         label.setPicked(rowIds, !isAllOn);
       },
-      labelOf: ({ location }) => t.location.choose(location.locationCode),
+      labelOf: ({ location }) => t.location.choose(locationMarkerLabel(location)),
       isOn: ({ location }) => selectedSet.has(location.locationId),
       isLocked: isBusy,
       onToggle: ({ location }) => {
@@ -141,8 +139,8 @@ export const PcLocationLabel = () => {
     {
       key: 'name',
       header: t.pc.name,
-      title: ({ location }) => nameOrCodeOf(location),
-      render: ({ location }) => <b>{nameOrCodeOf(location)}</b>,
+      title: ({ location }) => locationMarkerLabel(location),
+      render: ({ location }) => <b>{locationMarkerLabel(location)}</b>,
     },
     pcTextColumn('zone', t.pc.zone, 130, ({ zone }) =>
       zone.name === null ? stock.none : zoneNameOf(zone),
@@ -179,7 +177,7 @@ export const PcLocationLabel = () => {
 
   const problem =
     failures.length > 0
-      ? failureTextOf(failures, label.locationCodeOf)
+      ? failureTextOf(failures, label.locationNameOf)
       : guard === 'tooMany'
         ? t.location.tooMany(MAX_TARGETS)
         : guard === 'summaryFailed'
@@ -196,7 +194,7 @@ export const PcLocationLabel = () => {
       <LocationPrinter label={label} />
       <PopWorkerMissingBanner workerNo={label.workerNo} />
 
-      <PuScreen className="psi-body is-single">
+      <PuScreen className="psi-body">
         <div className="psi-cond">
           <LabelHubViews current="location" isLocked={isBusy} />
           <label className="psi-cell">
@@ -274,7 +272,7 @@ export const PcLocationLabel = () => {
           />
         </div>
 
-        <div className="psi-cols is-locations">
+        <PcSplit axis="x" name="location-label" className="is-locations">
           <PcSection title={t.zone.heading}>
             <ZoneTree
               zones={zones}
@@ -396,7 +394,7 @@ export const PcLocationLabel = () => {
               }
             />
           </PcSection>
-        </div>
+        </PcSplit>
       </PuScreen>
 
       <LocationReissue label={label} />

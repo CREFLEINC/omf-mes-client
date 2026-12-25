@@ -19,6 +19,7 @@ import {
   usePcRowKeys,
   usePcShortcuts,
   type PcColumn,
+  PcSplit,
 } from '../../patterns/pop-pc';
 import { PopTopPrinter } from '../../patterns/pop-top-status';
 import { PuIcon, PuScreen } from '../../patterns/pop-uniform';
@@ -192,7 +193,7 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
       </PopTopPrinter>
       <PopWorkerMissingBanner workerNo={work.workerNo} />
 
-      <PuScreen className="psi-body is-single">
+      <PuScreen className="psi-body">
         <div className="psi-cond">
           <LabelHubViews current="labels" isLocked={isBusy} />
           {work.isWarehouseTerminal ? null : (
@@ -256,7 +257,7 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
           />
         </div>
 
-        <div className="psi-cols is-label">
+        <PcSplit axis="x" name="label-print" className="is-label">
           <PcSection
             title={t.list}
             head={
@@ -386,7 +387,7 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
               )}
             </div>
           </PcSection>
-        </div>
+        </PcSplit>
       </PuScreen>
 
       {isReasonOpen ? (

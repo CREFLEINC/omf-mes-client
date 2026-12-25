@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { useState, type ReactNode } from 'react';
 
+import { locationMarkerLabel } from '../../patterns/location-label';
 import { formatBaseQty } from '../../patterns/package-qty';
 import { PopTopPrinter } from '../../patterns/pop-top-status';
 import {
@@ -545,7 +546,7 @@ const PreviewDialog = ({
                 {t.preview.remainValue(
                   formatBaseQty(lot.qty, lot.uomCode),
                   sourceText(lot),
-                  lot.location?.locationCode ?? '',
+                  lot.location === null ? '' : locationMarkerLabel(lot.location),
                 )}
               </dd>
             </>

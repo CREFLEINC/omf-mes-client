@@ -161,12 +161,6 @@
   overflow-wrap: anywhere;
 }
 
-.ll-code {
-  color: var(--pu-text-2);
-  font-size: 14.4px;
-  overflow-wrap: anywhere;
-}
-
 .ll-state {
   display: flex;
   flex-wrap: wrap;

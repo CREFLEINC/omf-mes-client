@@ -9,7 +9,7 @@ export const popStockInquiry = {
   scan: {
     label: 'Quét mã mặt hàng, số LOT, vị trí',
     manualLabel: 'mã mặt hàng, số LOT, vị trí',
-    needsWarehouse: 'Hãy chọn kho trước để tìm mã vị trí.',
+    needsWarehouse: 'Hãy chọn kho trước để tìm vị trí.',
     notFound: (value: string): string => `Không có mặt hàng, LOT hay vị trí nào khớp với ${value}.`,
     failed: 'Không tìm được. Hãy kiểm tra kết nối rồi quét lại.',
   },
@@ -78,7 +78,6 @@ export const popStockInquiry = {
     itemName: 'Tên mặt hàng',
     uom: 'ĐVT',
     lastTransactionAt: 'Nhập xuất gần nhất',
-    locationAlias: 'Tên gọi vị trí',
     available: 'Khả dụng',
     unpickedRequest: 'Yêu cầu xuất',
   },
@@ -104,7 +103,6 @@ export const popStockInquiry = {
   locationTable: {
     locationName: 'Tên vị trí',
     label: 'Vị trí',
-    locationCode: 'Mã vị trí',
     stockTitle: 'Tồn kho theo vị trí',
     stock: 'Tồn kho',
     stocks: { all: 'Tất cả', stocked: 'Có tồn', empty: 'Không có tồn' },

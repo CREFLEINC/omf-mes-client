@@ -7,9 +7,9 @@ export const popStockInquiry = {
   },
 
   scan: {
-    label: '품목코드, LOT 번호, 위치 코드 스캔',
-    manualLabel: '품목코드, LOT 번호, 위치 코드',
-    needsWarehouse: '위치 코드를 조회하려면 창고를 먼저 선택해 주세요.',
+    label: '품목코드, LOT 번호, 위치 스캔',
+    manualLabel: '품목코드, LOT 번호, 위치',
+    needsWarehouse: '위치를 조회하려면 창고를 먼저 선택해 주세요.',
     notFound: (value: string): string => `해당하는 품목, LOT, 위치가 없습니다 (${value}).`,
     failed: '조회하지 못했습니다. 연결을 확인하고 다시 스캔해 주세요.',
   },
@@ -78,7 +78,6 @@ export const popStockInquiry = {
     itemName: '품목명',
     uom: '단위',
     lastTransactionAt: '최근 입출고',
-    locationAlias: '위치 별칭',
     available: '가용',
     unpickedRequest: '출고 요청',
   },
@@ -104,7 +103,6 @@ export const popStockInquiry = {
   locationTable: {
     locationName: '위치명',
     label: '위치',
-    locationCode: '위치 코드',
     stockTitle: '위치별 재고',
     stock: '재고',
     stocks: { all: '전체', stocked: '재고 있음', empty: '재고 없음' },
