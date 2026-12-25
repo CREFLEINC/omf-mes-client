@@ -8,9 +8,9 @@
   flex-direction: column;
   align-items: center;
   gap: var(--space-2, 8px);
-  padding: var(--space-3, 12px);
+  padding: var(--space-2, 8px) var(--space-3, 12px);
   padding-bottom: calc(
-    var(--space-3, 12px) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))
+    var(--space-2, 8px) + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))
   );
   background: var(--surface, #fff);
   border-top: 1px solid var(--outline-variant, #d7d7dd);
@@ -34,15 +34,53 @@
 }
 
 .docked-pad__row {
+  align-self: stretch;
   display: flex;
   align-items: center;
   gap: var(--space-2, 8px);
 }
 
+.docked-pad .docked-pad__keys {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.docked-pad .docked-pad__keys > button {
+  font: var(--type-title-lg);
+  letter-spacing: var(--type-title-lg-tracking);
+}
+
+/* 아래 자리는 NumberPad 의 키 순서(1~9, C, 0, 지우기, 소수점, 확인)에 기댄다 */
+.docked-pad .docked-pad__keys > :nth-child(10) {
+  grid-area: 2 / 4;
+}
+
+.docked-pad .docked-pad__keys > :nth-child(11) {
+  grid-area: 4 / 1 / auto / span 3;
+}
+
+.docked-pad .docked-pad__keys--decimal > :nth-child(11) {
+  grid-area: 4 / 1 / auto / span 2;
+}
+
+.docked-pad .docked-pad__keys > :nth-child(12) {
+  grid-area: 1 / 4;
+}
+
+.docked-pad .docked-pad__keys--decimal > :nth-child(13) {
+  grid-area: 4 / 3;
+}
+
+.docked-pad .docked-pad__keys > :last-child {
+  grid-area: 3 / 4 / span 2 / auto;
+}
+
 .docked-pad-open.docked-pad-open {
-  padding-bottom: calc(var(--docked-pad-height, 22rem) + 4rem);
+  padding-bottom: calc(var(--docked-pad-height, 18rem) + 4rem);
 }
 
 .docked-pad-open.docked-pad-open input {
-  scroll-margin-block-end: calc(var(--docked-pad-height, 26rem) + 1rem);
+  scroll-margin-block-end: calc(var(--docked-pad-height, 18rem) + 1rem);
 }
