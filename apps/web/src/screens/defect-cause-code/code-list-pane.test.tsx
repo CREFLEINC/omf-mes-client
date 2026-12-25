@@ -102,7 +102,7 @@ describe('CodeListPane — 상태별 표시', () => {
       inactiveOnly: false,
       processId: '',
       page: 1,
-      size: 50,
+      size: 100,
     });
   });
 });

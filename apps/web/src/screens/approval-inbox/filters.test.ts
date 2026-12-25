@@ -202,13 +202,14 @@ describe('toRequestListQuery', () => {
       requestedAtTo: '2026-08-31',
       q: 'SYNTH-REQ',
       page: 2,
+      size: 100,
     });
   });
 
   it('탭을 옮기면 축이 바뀐다', () => {
     const query = toRequestListQuery(EMPTY_FILTERS, 'requested', 1);
 
-    expect(query).toEqual({ requestedByMe: true });
+    expect(query).toEqual({ requestedByMe: true, size: 100 });
     expect(query.assignedToMe).toBeUndefined();
     expect(query.pendingOnly).toBeUndefined();
   });
@@ -217,8 +218,8 @@ describe('toRequestListQuery', () => {
     expect(toRequestListQuery(EMPTY_FILTERS, 'pending', 1).page).toBeUndefined();
   });
 
-  it('크기를 싣지 않는다 — 서버 기본값을 쓴다', () => {
-    expect(Object.keys(toRequestListQuery(filledFilters, 'pending', 1))).not.toContain('size');
+  it('크기를 고르지 않으면 100건을 싣는다', () => {
+    expect(toRequestListQuery(filledFilters, 'pending', 1).size).toBe(100);
   });
 
   it('상신일을 RFC3339로 바꾸지 않는다 — 계약이 날짜만 받는다', () => {

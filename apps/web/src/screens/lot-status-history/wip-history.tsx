@@ -20,7 +20,7 @@ import { withUom } from './uoms';
 const t = messages.lotStatusHistory;
 const h = t.detail.wipHistory;
 const EMPTY = '—';
-const WIP_HISTORY_PAGE_SIZE: LotPageSize = 50;
+const WIP_HISTORY_PAGE_SIZE: LotPageSize = 100;
 
 type HistoryLine = WipHistoryRow & { rowKey: string };
 

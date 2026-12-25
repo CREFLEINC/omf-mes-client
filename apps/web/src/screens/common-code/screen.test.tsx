@@ -335,14 +335,14 @@ const orgDetailRoutes = (
 ];
 
 describe('CommonCodeScreen — 코드그룹 목록 조회', () => {
-  it('화면에 들어오면 목록 요청이 한 번 나가고 조건이 없으면 쿼리도 없다', async () => {
+  it('화면에 들어오면 목록 요청이 한 번 나가고 조건이 없으면 쪽 크기만 싣는다', async () => {
     const { requests } = renderScreen([codeGroupListRoute()]);
 
     expect(await screen.findByRole('button', { name: 'SYN-GRP-01' })).toBeInTheDocument();
 
     const first = codeGroupRequests(requests);
     expect(first).toHaveLength(1);
-    expect(first[0]?.url.search).toBe('');
+    expect(first[0]?.url.search).toBe('?size=100');
   });
 
   it('검색어를 걸고 조회를 누르면 q가 요청 쿼리에 실린다', async () => {
@@ -1744,7 +1744,7 @@ describe('CommonCodeScreen — 부서 목록 조회 (C41·C45·C47)', () => {
 
     const sent = departmentRequests(requests);
     expect(sent).toHaveLength(1);
-    expect(sent[0]?.url.search).toBe('');
+    expect(sent[0]?.url.search).toBe('?size=100');
   });
 
   it('조직 탭에서는 코드그룹 목록을 조회하지 않는다', async () => {
@@ -2292,7 +2292,7 @@ describe('CommonCodeScreen — 작업자 목록 조회 (C57)', () => {
 
     expect(await screen.findByRole('button', { name: 'SYN-W-0001' })).toBeInTheDocument();
     expect(workerRequests(requests)).toHaveLength(1);
-    expect(workerRequests(requests)[0]?.url.search).toBe('');
+    expect(workerRequests(requests)[0]?.url.search).toBe('?size=100');
   });
 
   it('걸린 조건만 요청 쿼리에 실린다', async () => {
@@ -2856,12 +2856,12 @@ const partnerRoutes = (): StubRoute[] => [
 ];
 
 describe('CommonCodeScreen — 거래처 목록 조회 (C14·C16)', () => {
-  it('거래처 탭에 들어오면 목록 요청이 한 번 나가고 조건이 없으면 쿼리도 없다', async () => {
+  it('거래처 탭에 들어오면 목록 요청이 한 번 나가고 조건이 없으면 쪽 크기만 싣는다', async () => {
     const { requests } = renderScreen(partnerRoutes(), '?tab=partner');
 
     expect(await screen.findByRole('button', { name: 'SAMPLE-PTNR-A' })).toBeInTheDocument();
     expect(partnerRequests(requests)).toHaveLength(1);
-    expect(partnerRequests(requests)[0]?.url.search).toBe('');
+    expect(partnerRequests(requests)[0]?.url.search).toBe('?size=100');
   });
 
   it('걸린 조건만 요청 쿼리에 실린다', async () => {

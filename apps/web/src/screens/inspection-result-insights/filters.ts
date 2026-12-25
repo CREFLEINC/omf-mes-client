@@ -128,7 +128,7 @@ export const readInspectionInsightFilters = (
 export const readInspectionResultSort = (params: URLSearchParams): InspectionResultSort =>
   SORTS.find((sort) => sort === params.get('sort')) ?? DEFAULT_INSPECTION_RESULT_SORT;
 
-export const DEFAULT_INSPECTION_RESULT_PAGE_SIZE: PageSize = 50;
+export const DEFAULT_INSPECTION_RESULT_PAGE_SIZE: PageSize = 100;
 export const readInspectionResultPageSize = (params: URLSearchParams): PageSize =>
   PAGE_SIZES.find((size) => String(size) === params.get('size')) ??
   DEFAULT_INSPECTION_RESULT_PAGE_SIZE;

@@ -231,13 +231,7 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
     detail: split.detail,
     layout: layout.control,
   };
-  const listHead = (
-    <PaneListHead
-      title=""
-      collapse={listCollapse}
-      className="work-order-progress-list-head-hidden"
-    />
-  );
+  const listHead = <PaneListHead title={t.list.heading} collapse={listCollapse} />;
   const isCompactList = !isStacked && !split.detailCollapsed && !split.collapsed;
   const isListLoading =
     (list.isPending && list.fetchStatus !== 'idle') || statusCodes === null || plant.isChecking;

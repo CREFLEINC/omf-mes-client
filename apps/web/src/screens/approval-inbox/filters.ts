@@ -1,7 +1,7 @@
 import type { paths } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
-import { PAGE_SIZES, type PageSize } from '../../patterns/page-nav';
+import { DEFAULT_PAGE_SIZE, PAGE_SIZES, type PageSize } from '../../patterns/page-nav';
 
 import { approvalTypeLabelOf } from './code-options';
 import { DEFAULT_TAB, toTabScopeQuery, type InboxTab } from './tabs';
@@ -160,7 +160,7 @@ export const toRequestListQuery = (
     ...(to === '' ? {} : { requestedAtTo: to }),
     ...(keyword === '' ? {} : { q: keyword }),
     ...(page > 1 ? { page } : {}),
-    ...(size === null ? {} : { size }),
+    size: size ?? DEFAULT_PAGE_SIZE,
   };
 };
 

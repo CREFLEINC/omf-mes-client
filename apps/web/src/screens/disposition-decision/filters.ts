@@ -100,9 +100,9 @@ export const readPage = (params: URLSearchParams): number => {
   return isIdentifier(raw) ? Number(raw) : 1;
 };
 
-export const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
+export const PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const;
 export type PageSizeOption = (typeof PAGE_SIZE_OPTIONS)[number];
-export const DEFAULT_PAGE_SIZE: PageSizeOption = 20;
+export const DEFAULT_PAGE_SIZE: PageSizeOption = 100;
 
 export const readPageSize = (params: URLSearchParams): PageSizeOption => {
   const raw = Number(params.get(KEYS.size));

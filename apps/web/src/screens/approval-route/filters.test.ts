@@ -211,7 +211,7 @@ describe('toRouteListQuery', () => {
   it('빈 조건은 키 자체를 싣지 않는다', () => {
     const query = toRouteListQuery(filters(), 1);
 
-    expect(query).toEqual({ activeOnly: true });
+    expect(query).toEqual({ activeOnly: true, size: 100 });
   });
 
   it('사업부를 숫자로 싣고, 식별자가 아니면 싣지 않는다', () => {
@@ -229,8 +229,8 @@ describe('toRouteListQuery', () => {
     expect(toRouteListQuery(filters(), 2).page).toBe(2);
   });
 
-  it('쪽 크기를 고르지 않았으면 싣지 않는다', () => {
-    expect(Object.keys(toRouteListQuery(filters(), 2))).not.toContain('size');
+  it('쪽 크기를 고르지 않았으면 100건을 싣는다', () => {
+    expect(toRouteListQuery(filters(), 2).size).toBe(100);
   });
 
   it('사용자가 고른 쪽 크기는 싣는다(#358)', () => {

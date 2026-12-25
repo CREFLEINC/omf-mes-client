@@ -55,7 +55,7 @@ export interface ParentItemQuery {
   plantId?: number;
 }
 
-export const PARENT_PAGE_SIZE = 50;
+export const PARENT_PAGE_SIZE = 100;
 
 export const useParentItems = (query: ParentItemQuery, enabled = true) => {
   const { client } = useApiClient();

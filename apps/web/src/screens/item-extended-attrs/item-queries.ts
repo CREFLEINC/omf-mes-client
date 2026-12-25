@@ -28,7 +28,7 @@ export type ItemTypeOption = CodeValueOption;
 export const useItemTypeOptions = (): UseQueryResult<ItemTypeOption[]> =>
   useCodeValueOptions(CODE_GROUPS.itemType);
 
-export const ITEM_LIST_PAGE_SIZE = 50;
+export const ITEM_LIST_PAGE_SIZE = 100;
 
 export const useItemList = (
   filters: ItemFilters,
@@ -49,7 +49,7 @@ export const useItemList = (
             query: {
               ...toItemListQuery(filters, page),
               ...plantIdQuery(plantId),
-              ...(size === ITEM_LIST_PAGE_SIZE ? {} : { size }),
+              size,
             },
           },
         }),

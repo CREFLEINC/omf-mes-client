@@ -1,3 +1,4 @@
+import { DEFAULT_PAGE_SIZE } from '../../patterns/page-nav';
 import type { CodeGroupFilters, PartnerFilters, ScopedFilters } from './types';
 
 const URL_KEYS = {
@@ -8,7 +9,7 @@ const URL_KEYS = {
   size: 'size',
 } as const;
 
-export const LIST_PAGE_SIZES = [10, 20, 50] as const;
+export const LIST_PAGE_SIZES = [10, 20, 50, 100] as const;
 export type ListPageSize = (typeof LIST_PAGE_SIZES)[number];
 
 export const readSize = (params: URLSearchParams): ListPageSize | null =>
@@ -112,7 +113,7 @@ export const toCodeGroupListQuery = (
   ...(filters.q === '' ? {} : { q: filters.q }),
   ...(filters.includeInactive ? { includeInactive: true } : {}),
   ...(page > 1 ? { page } : {}),
-  ...(size === null ? {} : { size }),
+  size: size ?? DEFAULT_PAGE_SIZE,
 });
 
 export interface DepartmentListQuery {
@@ -132,7 +133,7 @@ export const toDepartmentListQuery = (
   ...(filters.scopeId === '' ? {} : { businessUnitId: Number(filters.scopeId) }),
   ...(filters.includeInactive ? { includeInactive: true } : {}),
   ...(page > 1 ? { page } : {}),
-  ...(size === null ? {} : { size }),
+  size: size ?? DEFAULT_PAGE_SIZE,
 });
 
 export interface WorkerListQuery {
@@ -152,7 +153,7 @@ export const toWorkerListQuery = (
   ...(filters.scopeId === '' ? {} : { departmentId: Number(filters.scopeId) }),
   ...(filters.includeInactive ? { includeInactive: true } : {}),
   ...(page > 1 ? { page } : {}),
-  ...(size === null ? {} : { size }),
+  size: size ?? DEFAULT_PAGE_SIZE,
 });
 
 export const toPartnerSearchParams = (
@@ -185,7 +186,7 @@ export const toPartnerListQuery = (
   ...(filters.q === '' ? {} : { q: filters.q }),
   ...(filters.includeInactive ? { includeInactive: true } : {}),
   ...(page > 1 ? { page } : {}),
-  ...(size === null ? {} : { size }),
+  size: size ?? DEFAULT_PAGE_SIZE,
 });
 
 export const hasAnyPartnerFilter = (filters: PartnerFilters): boolean =>

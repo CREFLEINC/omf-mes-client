@@ -361,13 +361,13 @@ describe('IntegrationSyncScreen — 쪽 이동', () => {
     expect(currentLocation()).not.toContain('page=');
   });
 
-  it('쪽 크기를 고르면 첫 쪽으로 가고 크기가 주소와 요청에 실린다 — 고르기 전에는 싣지 않는다', async () => {
+  it('쪽 크기를 고르면 첫 쪽으로 가고 크기가 주소와 요청에 실린다 — 고르기 전에는 100건을 싣는다', async () => {
     const { requests, user } = renderScreen(
       [listRoute(messageRowFixtures, { page: 2, size: 20, total: 60 })],
       `${PERIOD}&page=2`,
     );
     await screen.findByText('SAMPLE-KEY-0001');
-    expect(requestsTo(requests, LIST_PATH)[0]?.url.searchParams.has('size')).toBe(false);
+    expect(requestsTo(requests, LIST_PATH)[0]?.url.searchParams.get('size')).toBe('100');
 
     await user.click(screen.getByRole('combobox', { name: '페이지 크기' }));
     await user.click(screen.getByRole('option', { name: '50건' }));

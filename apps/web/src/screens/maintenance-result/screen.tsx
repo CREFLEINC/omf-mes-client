@@ -49,7 +49,7 @@ import { formatMoment, type ResultView, type SelectOption } from './types';
 
 const t = messages.maintenanceResult;
 
-const LIST_PAGE_SIZE = 50;
+const LIST_PAGE_SIZE = 100;
 
 const EMPTY_ROWS: ResultView[] = [];
 
@@ -75,7 +75,7 @@ export const MaintenanceResultScreen = () => {
     () => ({
       ...(isPositiveInteger(orderFilter) ? { maintenanceOrderId: Number(orderFilter) } : {}),
       ...(page > 1 ? { page } : {}),
-      ...(pageSize === LIST_PAGE_SIZE ? {} : { size: pageSize }),
+      size: pageSize,
     }),
     [orderFilter, page, pageSize],
   );

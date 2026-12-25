@@ -35,7 +35,7 @@ type Plant = components['schemas']['Plant'];
 type PageMeta = components['schemas']['PageMeta'];
 type HistoryItem = components['schemas']['MaterialIssueRequestHistoryItem'];
 
-export const PAGE_SIZE = 50;
+export const PAGE_SIZE = 100;
 
 export const replenishmentKeys = {
   all: ['production-warehouse-replenishment'] as const,

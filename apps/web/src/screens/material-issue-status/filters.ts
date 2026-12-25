@@ -99,7 +99,7 @@ export const readFilters = (params: URLSearchParams): StatusFilters => ({
   sort: SORTS.find((value) => value === params.get(KEYS.sort)) ?? '',
 });
 
-export const toSearchParams = (filters: StatusFilters, page = 1, size = 50): URLSearchParams => {
+export const toSearchParams = (filters: StatusFilters, page = 1, size = 100): URLSearchParams => {
   const params = new URLSearchParams();
   for (const key of [
     'plant',
@@ -118,7 +118,7 @@ export const toSearchParams = (filters: StatusFilters, page = 1, size = 50): URL
   if (filters.groupByPlan) params.set(KEYS.groupByPlan, '1');
   if (filters.sort !== '') params.set(KEYS.sort, filters.sort);
   if (page > 1) params.set('page', String(page));
-  if (size !== 50) params.set('size', String(size));
+  if (size !== 100) params.set('size', String(size));
   return params;
 };
 

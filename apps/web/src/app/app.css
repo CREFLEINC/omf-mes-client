@@ -5465,10 +5465,6 @@ dialog.routing-history-dialog {
   overflow: auto;
 }
 
-.po-board-list-head.work-order-progress-list-head-hidden {
-  display: none;
-}
-
 .work-order-progress-status-chips {
   display: inline-flex;
   align-items: center;
@@ -22205,6 +22201,10 @@ button.row-pick:focus-visible {
   margin-top: var(--space-3);
 }
 
+.page-nav-marker.page-nav-marker {
+  display: none;
+}
+
 .page-nav-right {
   margin-inline-start: auto;
 }
@@ -22989,6 +22989,10 @@ dialog.reference-picker-wide {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
+}
+
+.pane.erp-wo-list-pane > .po-board-list-head {
+  margin: var(--space-3) var(--space-4) var(--space-2);
 }
 
 .erp-wo-list-pane > .page-nav,
@@ -39190,6 +39194,34 @@ body:has(
   margin-left: 0;
   padding-left: var(--space-3);
   border-left: 1px solid var(--outline-variant);
+}
+
+.page-nav-slot {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  max-width: 100%;
+  margin-left: auto;
+}
+
+.page-nav-slot > .page-nav {
+  --control-height-sm: 28px;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.page-nav-slot .page-nav-right {
+  gap: var(--space-1);
+}
+
+.po-board-list-count ~ .page-nav-slot .page-nav-total,
+.po-board-list-count ~ .page-nav-slot > .page-nav[data-empty] {
+  display: none;
+}
+
+.page-nav-slot + .po-board-list-action,
+:is(.list-detail-list-actions, .erp-refresh-button, .erp-wo-layout-tools) ~ .page-nav-slot {
+  margin-left: 0;
 }
 
 .po-board-list-action > button {

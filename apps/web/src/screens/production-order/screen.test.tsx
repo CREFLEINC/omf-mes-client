@@ -260,7 +260,7 @@ const listQueries = (requests: Request[], size: string) =>
     .map((request) => new URL(request.url).searchParams)
     .filter((query) => query.get('size') === size);
 const listPlantIds = (requests: Request[]) =>
-  listQueries(requests, '50').map((query) => query.get('plantId'));
+  listQueries(requests, '100').map((query) => query.get('plantId'));
 const countPlantIds = (requests: Request[]) =>
   listQueries(requests, '1').map((query) => query.get('plantId'));
 
@@ -326,7 +326,7 @@ describe('작업지시 목록 작업함', () => {
     const queries = requests
       .filter((request) => path(request) === '/planning/production-orders')
       .map((request) => new URL(request.url).searchParams);
-    const list = queries.find((query) => query.get('size') === '50');
+    const list = queries.find((query) => query.get('size') === '100');
     expect(list?.get('worklistState')).toBeNull();
     expect(list?.has('autoPlanStatus')).toBe(false);
     const counts = queries.filter((query) => query.get('size') === '1');
@@ -362,7 +362,7 @@ describe('작업지시 목록 작업함', () => {
             const query = new URL(request.url).searchParams;
             return (
               path(request) === '/planning/production-orders' &&
-              query.get('size') === '50' &&
+              query.get('size') === '100' &&
               query.get('worklistState') === state &&
               query.get('q') === 'SYN'
             );
@@ -408,7 +408,7 @@ describe('작업지시 목록 작업함', () => {
     const list = requests.find(
       (request) =>
         path(request) === '/planning/production-orders' &&
-        new URL(request.url).searchParams.get('size') === '50',
+        new URL(request.url).searchParams.get('size') === '100',
     );
     expect(new URL(list?.url ?? 'http://x').searchParams.get('worklistState')).toBe(
       'RELEASE_PENDING',

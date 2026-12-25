@@ -78,9 +78,9 @@ export const readFilters = (params: URLSearchParams): TargetFilters => {
   };
 };
 
-export const PAGE_SIZE = 50;
+export const PAGE_SIZE = 100;
 
-export const LIST_PAGE_SIZES = [10, 20, 50] as const;
+export const LIST_PAGE_SIZES = [10, 20, 50, 100] as const;
 export type ListPageSize = (typeof LIST_PAGE_SIZES)[number];
 
 export const readPageSize = (params: URLSearchParams): ListPageSize =>
@@ -157,7 +157,7 @@ export const toListQuery = (
   const sourceCode: { sourceCode?: SourceCode } = isSourceCode(filters.sourceCode)
     ? { sourceCode: filters.sourceCode }
     : {};
-  const pageQuery = { ...(page > 1 ? { page } : {}), ...(size === PAGE_SIZE ? {} : { size }) };
+  const pageQuery = { ...(page > 1 ? { page } : {}), size };
   const stage: Stage | '' = isStage(filters.stage) ? filters.stage : '';
 
   if (stage === '' || stage === 'NONE') {

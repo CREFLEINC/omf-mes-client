@@ -186,7 +186,7 @@ describe('ErpEmployeeScreen', () => {
       const last = urls.filter((url) => url.pathname === LIST_PATH).at(-1);
       expect(last?.searchParams.get('q')).toBe('SAMPLE');
       expect(last?.searchParams.get('includeInactive')).toBe('true');
-      expect(last?.searchParams.has('size')).toBe(false);
+      expect(last?.searchParams.get('size')).toBe('100');
     });
   });
 

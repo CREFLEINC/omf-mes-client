@@ -18,7 +18,7 @@ import { isLotType, type Registration } from './types';
 import './screen.css';
 
 const t = messages.stockDirectRegistration;
-const DEFAULT_SIZE: PageSize = 50;
+const DEFAULT_SIZE: PageSize = 100;
 
 const positiveInteger = (value: string | null): number | null => {
   if (value === null || !/^\d+$/.test(value)) return null;

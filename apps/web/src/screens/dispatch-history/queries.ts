@@ -10,7 +10,7 @@ import type {
   NotificationEvent,
 } from './types';
 
-export const PAGE_SIZE = 50;
+export const PAGE_SIZE = 100;
 const DELIVERY_SIZE = 200;
 
 export const dispatchHistoryKeys = {

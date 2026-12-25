@@ -1,4 +1,5 @@
 export {
+  DEFAULT_PAGE_SIZE,
   PAGE_SIZES,
   PageNav,
   totalPagesOf,

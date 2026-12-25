@@ -108,11 +108,11 @@ describe('NoticeScreen — 상태 선택', () => {
 });
 
 describe('NoticeScreen — 쪽 이동', () => {
-  it('처음에는 50건씩 조회하고, 크기를 고르면 첫 쪽으로 돌아가 그 크기로 조회한다', async () => {
+  it('처음에는 100건씩 조회하고, 크기를 고르면 첫 쪽으로 돌아가 그 크기로 조회한다', async () => {
     const { listQueries, user } = setup('/notification/notices?page=2', 120);
 
     await screen.findByRole('navigation', { name: pn.label });
-    expect(listQueries.at(-1)?.searchParams.get('size')).toBe('50');
+    expect(listQueries.at(-1)?.searchParams.get('size')).toBe('100');
     expect(screen.getByText(pn.total(120))).toBeVisible();
 
     await user.click(screen.getByRole('combobox', { name: pn.pageSize }));

@@ -245,11 +245,11 @@ describe('ErpProductionOrderScreen', () => {
     expect(screen.queryByRole('button', { name: removeStatus })).toBeNull();
   });
 
-  it('쪽 크기는 처음 50 을 싣고, 주소에 고른 크기가 있으면 그 크기를 서버에 그대로 싣는다', async () => {
+  it('쪽 크기는 처음 100 을 싣고, 주소에 고른 크기가 있으면 그 크기를 서버에 그대로 싣는다', async () => {
     const first = recordingFetch(normalRoutes);
     const { unmount } = renderWithProviders(<ErpProductionOrderScreen />, { fetch: first.fetch });
     await findRow('SYN-EWO-901');
-    expect(listUrls(first.requests)[0]?.searchParams.get('size')).toBe('50');
+    expect(listUrls(first.requests)[0]?.searchParams.get('size')).toBe('100');
     unmount();
 
     const chosen = recordingFetch(normalRoutes);

@@ -245,12 +245,12 @@ describe('NotificationCenterScreen — 요청에 실리는 기간', () => {
     expect(listUrls(urls)[0]?.searchParams.get('occurredFrom')).not.toBe('2026-08-01');
   });
 
-  it('쪽 크기를 싣지 않는다 — 서버 기본값을 쓴다', async () => {
+  it('쪽 크기는 100건을 싣는다', async () => {
     const { urls } = renderScreen('/?from=2026-08-01&to=2026-08-07');
 
     await waitForCards();
 
-    expect(listUrls(urls)[0]?.searchParams.has('size')).toBe(false);
+    expect(listUrls(urls)[0]?.searchParams.get('size')).toBe('100');
   });
 });
 
@@ -373,12 +373,12 @@ describe('NotificationCenterScreen — 쪽 이동', () => {
     expect(listUrls(urls).at(-1)?.searchParams.get('page')).toBe('2');
   });
 
-  it('쪽 크기를 고르기 전에는 크기를 싣지 않는다', async () => {
+  it('쪽 크기를 고르기 전에는 100건을 싣는다', async () => {
     const { urls } = renderScreen('/?from=2026-08-01&to=2026-08-07', routesWith(paged(1)));
 
     await waitForCards();
 
-    expect(listUrls(urls).at(-1)?.searchParams.has('size')).toBe(false);
+    expect(listUrls(urls).at(-1)?.searchParams.get('size')).toBe('100');
   });
 
   it('쪽 크기를 고르면 첫 쪽으로 돌아가 그 크기로 조회하고, 조건이 바뀌어도 크기는 남는다', async () => {

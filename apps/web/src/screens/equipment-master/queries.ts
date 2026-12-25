@@ -29,7 +29,7 @@ export interface ListPaging {
   size: number;
 }
 
-export const FIRST_PAGE: ListPaging = { page: 1, size: 50 };
+export const FIRST_PAGE: ListPaging = { page: 1, size: 100 };
 
 export interface GroupListResponse {
   items: EquipmentGroup[];

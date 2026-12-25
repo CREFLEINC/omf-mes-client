@@ -365,12 +365,12 @@ describe('W-05-13 툴 마스터 — 빈 상태와 실패', () => {
     });
   });
 
-  it('처음에는 첫 쪽 50건을 묻는다', async () => {
+  it('처음에는 첫 쪽 100건을 묻는다', async () => {
     const { sent } = renderScreen();
 
     await screen.findByRole('cell', { name: 'TL-01' });
     expect(sent.at(-1)?.searchParams.get('page')).toBe('1');
-    expect(sent.at(-1)?.searchParams.get('size')).toBe('50');
+    expect(sent.at(-1)?.searchParams.get('size')).toBe('100');
   });
 
   it('다음 쪽을 누르면 그 쪽을 서버에 묻는다', async () => {

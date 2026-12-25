@@ -46,7 +46,7 @@ import {
 
 const t = messages.shipmentSchedule;
 
-const LIST_PAGE_SIZE = 50;
+const LIST_PAGE_SIZE = 100;
 
 const EMPTY_ROWS: ShipmentRequestView[] = [];
 const NO_SCOPES: readonly DataScope[] = [];
@@ -83,7 +83,7 @@ export const ShipmentScheduleScreen = () => {
           ...toFilterQuery(filters),
           ...toSortQuery(sortKey),
           ...(page > 1 ? { page } : {}),
-          ...(pageSize === LIST_PAGE_SIZE ? {} : { size: pageSize }),
+          size: pageSize,
         }
       : null;
 

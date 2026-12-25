@@ -17,7 +17,7 @@ export interface StockTableProps {
   qualityStatusName: (code: string) => string;
 }
 
-const STOCK_PAGE_SIZE = 50;
+const STOCK_PAGE_SIZE = 100;
 
 export const StockTable = ({ label, rows, uomLookup, qualityStatusName }: StockTableProps) => {
   const [paging, setPaging] = useState({ rows, page: 1 });

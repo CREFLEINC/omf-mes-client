@@ -74,7 +74,7 @@ import { SaveErrorBanner } from '../../patterns/master';
 
 const t = messages.documentProgress;
 
-const LIST_PAGE_SIZE = 50;
+const LIST_PAGE_SIZE = 100;
 
 type ApprovalRequestCreate = components['schemas']['ApprovalRequestCreate'];
 
@@ -109,7 +109,7 @@ export const DocumentProgressScreen = () => {
       ? null
       : {
           ...baseListQuery,
-          ...(pageSize === LIST_PAGE_SIZE ? {} : { size: pageSize }),
+          size: pageSize,
         };
   const list = useDocumentProgressList(listQuery);
   const statusName = useCodeNames(listQuery === null ? null : 'LOGISTICS_DOCUMENT_STATUS');

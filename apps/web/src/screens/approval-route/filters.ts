@@ -1,5 +1,6 @@
 import type { paths } from '@omf-mes/api-client';
 
+import { DEFAULT_PAGE_SIZE } from '../../patterns/page-nav';
 import type { RouteFilters } from './types';
 
 const URL_KEYS = {
@@ -43,7 +44,7 @@ export const readPage = (params: URLSearchParams): number => {
   return isIdentifier(raw) ? Number(raw) : 1;
 };
 
-export const LIST_PAGE_SIZES = [10, 20, 50] as const;
+export const LIST_PAGE_SIZES = [10, 20, 50, 100] as const;
 export type ListPageSize = (typeof LIST_PAGE_SIZES)[number];
 
 export const readSize = (params: URLSearchParams): ListPageSize | null =>
@@ -140,6 +141,6 @@ export const toRouteListQuery = (
     activeOnly: !filters.includeInactive,
     ...(keyword === '' ? {} : { q: keyword }),
     ...(page > 1 ? { page } : {}),
-    ...(size === null ? {} : { size }),
+    size: size ?? DEFAULT_PAGE_SIZE,
   };
 };

@@ -18,9 +18,9 @@ export const FIXED_AXES = {
   inspectionTypeCode: 'OQC',
 } as const;
 
-export const PAGE_SIZE = 50;
+export const PAGE_SIZE = 100;
 
-export const LIST_PAGE_SIZES = [10, 20, PAGE_SIZE] as const;
+export const LIST_PAGE_SIZES = [10, 20, 50, PAGE_SIZE] as const;
 export type ListPageSize = (typeof LIST_PAGE_SIZES)[number];
 
 const FIRST_PAGE = 1;

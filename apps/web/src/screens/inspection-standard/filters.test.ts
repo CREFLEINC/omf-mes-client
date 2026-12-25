@@ -150,7 +150,7 @@ describe('toListQuery', () => {
         },
         1,
       ),
-    ).toEqual({ itemId: 42 });
+    ).toEqual({ itemId: 42, size: 100 });
   });
 
   it('빈 조건은 쿼리에 싣지 않는다', () => {
@@ -166,7 +166,7 @@ describe('toListQuery', () => {
         },
         1,
       ),
-    ).toEqual({});
+    ).toEqual({ size: 100 });
   });
 
   it('미사용 포함이 꺼져 있으면 includeInactive를 싣지 않는다', () => {
@@ -182,7 +182,7 @@ describe('toListQuery', () => {
       1,
     );
 
-    expect(query).toEqual({ q: 'SYN' });
+    expect(query).toEqual({ q: 'SYN', size: 100 });
     expect('includeInactive' in query).toBe(false);
   });
 
@@ -320,7 +320,6 @@ describe('hasAnyFilter', () => {
     ).toBe(true);
   });
 });
-
 
 it('XRF 조건은 주소·조회에 유지되고 조건 해제 시 boolean false 로 돌아간다', () => {
   const selected = readFilters(params('xrf=1'));

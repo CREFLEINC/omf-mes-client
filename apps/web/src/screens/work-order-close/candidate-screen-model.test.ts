@@ -72,7 +72,7 @@ const expectedState = (
   initializationKind,
   appliedFilters,
   page: 1,
-  pageSize: 50,
+  pageSize: 100,
   selectedWorkOrderId: null,
 });
 const clearMissing = (
@@ -211,7 +211,7 @@ describe('work-order close candidate projections', () => {
       plannedStartFrom: '2026-08-23T00:00:00+07:00',
       plannedStartTo: '2026-08-25T00:00:00+07:00',
       page: 3,
-      size: 50,
+      size: 100,
       plannedStartSort: 'asc',
     });
     expect(

@@ -2,7 +2,7 @@ import { messages } from '@omf-mes/i18n';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   createStubFetch,
@@ -21,6 +21,11 @@ import {
   userFixtures,
 } from './fixtures';
 import { ApprovalRouteScreen } from './screen';
+
+vi.mock('../../patterns/page-nav', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../patterns/page-nav')>()),
+  DEFAULT_PAGE_SIZE: 20,
+}));
 
 const t = messages.approvalRoute;
 
@@ -76,8 +81,7 @@ const createRecordingFetch = (
 const isGet = (request: Request, pathname: string): boolean =>
   request.method === 'GET' && new URL(request.url).pathname === pathname;
 
-const isProbeQuery = (params: URLSearchParams): boolean =>
-  params.has('size') && params.get('size') !== '1';
+const isProbeQuery = (params: URLSearchParams): boolean => params.get('size') === '100';
 const isProbe = (request: Request): boolean =>
   isGet(request, ROUTES_PATH) && isProbeQuery(new URL(request.url).searchParams);
 
@@ -123,7 +127,8 @@ const stepsRequests = (requests: RecordedRequest[]): RecordedRequest[] =>
   requests.filter((request) => isStepsPath(request.url.pathname));
 const listRequests = (requests: RecordedRequest[]): RecordedRequest[] =>
   requests.filter(
-    (request) => request.url.pathname === ROUTES_PATH && !request.url.searchParams.has('size'),
+    (request) =>
+      request.url.pathname === ROUTES_PATH && request.url.searchParams.get('size') === '20',
   );
 const probeRequests = (requests: RecordedRequest[]): RecordedRequest[] =>
   requests.filter(

@@ -275,7 +275,7 @@ describe('제품 검사표 조회', () => {
           (r) =>
             r.path.endsWith('/quality/inspection-sheets') &&
             r.query.get('workOrderId') === '70' &&
-            r.query.get('size') === '50',
+            r.query.get('size') === '100',
         ),
       ).toBe(true),
     );
@@ -312,7 +312,7 @@ describe('제품 검사표 조회', () => {
           (r) =>
             r.path.endsWith('/quality/inspection-sheets') &&
             r.query.get('formLayoutCode') === 'PP' &&
-            r.query.get('size') === '50',
+            r.query.get('size') === '100',
         ),
       ).toBe(true),
     );

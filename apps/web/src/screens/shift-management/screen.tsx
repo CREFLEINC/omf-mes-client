@@ -32,7 +32,7 @@ type SessionScope = components['schemas']['SessionScope'];
 
 const t = messages.shiftManagement;
 const NO_SCOPES: readonly SessionScope[] = [];
-const PAGE_SIZES = [10, 20, 50] as const;
+const PAGE_SIZES = [10, 20, 50, 100] as const;
 type ShiftPageSize = (typeof PAGE_SIZES)[number];
 
 const hhmm = (time: string): string => time.slice(0, 5);
@@ -68,7 +68,7 @@ export const ShiftManagementScreen = () => {
   const [query, setQuery] = useState('');
   const isChanged = searchDraft !== '' || query !== '' || pickedPlant !== null;
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState<ShiftPageSize>(50);
+  const [pageSize, setPageSize] = useState<ShiftPageSize>(100);
   const [conditionKey, setConditionKey] = useState('');
   const currentKey = `${String(plantId)}|${query}`;
   if (conditionKey !== currentKey) {

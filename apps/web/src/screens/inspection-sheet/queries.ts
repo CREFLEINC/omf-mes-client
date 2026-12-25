@@ -12,7 +12,7 @@ export type InspectionSheetListQuery = NonNullable<
   formLayoutCode?: 'OP' | 'PP';
 };
 
-export const PAGE_SIZE = 50;
+export const PAGE_SIZE = 100;
 
 export const listKey = (query: InspectionSheetListQuery) =>
   [...sheetKeys.all, 'list', query] as const;

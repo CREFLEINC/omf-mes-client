@@ -125,7 +125,7 @@ export const SupplierReturnScreen = () => {
   const listQuery = {
     ...toFilterQuery(filters),
     ...(page > 1 ? { page } : {}),
-    ...(pageSize === PAGE_SIZE ? {} : { size: pageSize }),
+    size: pageSize,
   };
 
   const list = useGoodsReceipts(listQuery);

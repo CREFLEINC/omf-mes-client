@@ -47,6 +47,7 @@ describe('toListQuery — 기간 없이는 부르지 않는다', () => {
       customerId: 4002,
       q: 'SH-1',
       page: 2,
+      size: 100,
     });
   });
 

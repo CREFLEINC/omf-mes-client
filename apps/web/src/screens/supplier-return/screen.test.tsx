@@ -605,7 +605,7 @@ describe('SupplierReturnScreen — 첫 진입 조회', () => {
     expect(list).toHaveLength(1);
     expect(list[0]?.url.searchParams.has('receiptDateFrom')).toBe(false);
     expect(list[0]?.url.searchParams.has('receiptDateTo')).toBe(false);
-    expect([...(list[0]?.url.searchParams.keys() ?? [])]).toEqual([]);
+    expect([...(list[0]?.url.searchParams.keys() ?? [])]).toEqual(['size']);
   });
 
   it('전표를 고르기 전에는 상세를 부르지 않는다', async () => {
@@ -712,6 +712,7 @@ describe('SupplierReturnScreen — 주소가 조건을 소유한다', () => {
       receiptTypeCode: 'SAMPLE_TY_A',
       q: 'GR-2026',
       page: '2',
+      size: '100',
     });
   });
 
@@ -722,7 +723,7 @@ describe('SupplierReturnScreen — 주소가 조건을 소유한다', () => {
 
     const list = requestsTo(requests, LIST_PATH);
 
-    expect([...(list[0]?.url.searchParams.keys() ?? [])]).toEqual([]);
+    expect([...(list[0]?.url.searchParams.keys() ?? [])]).toEqual(['size']);
     expect(requestsTo(requests, DETAIL_PATH)).toHaveLength(0);
   });
 

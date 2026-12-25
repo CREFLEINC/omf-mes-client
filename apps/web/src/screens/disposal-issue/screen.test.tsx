@@ -644,7 +644,7 @@ describe('DisposalIssueScreen — 첫 진입 조회', () => {
     expect(list).toHaveLength(1);
     expect(list[0]?.url.searchParams.has('warehouseId')).toBe(false);
     expect(list[0]?.url.searchParams.has('receiptDateFrom')).toBe(false);
-    expect([...(list[0]?.url.searchParams.keys() ?? [])]).toEqual([]);
+    expect([...(list[0]?.url.searchParams.keys() ?? [])]).toEqual(['size']);
   });
 
   it('창고 이름을 첫 진입에 1회 받는다', async () => {
@@ -733,6 +733,7 @@ describe('DisposalIssueScreen — 주소가 조건을 소유한다', () => {
       statusCode: 'SAMPLE_ST_A',
       q: 'GR-2026',
       page: '2',
+      size: '100',
     });
   });
 
@@ -746,7 +747,7 @@ describe('DisposalIssueScreen — 주소가 조건을 소유한다', () => {
 
     const list = requestsTo(requests, LIST_PATH);
 
-    expect([...(list[0]?.url.searchParams.keys() ?? [])]).toEqual([]);
+    expect([...(list[0]?.url.searchParams.keys() ?? [])]).toEqual(['size']);
     expect(list).toHaveLength(1);
   });
 
@@ -791,6 +792,7 @@ describe('DisposalIssueScreen — 수명 표', () => {
       warehouseId: '9701',
       q: 'GR',
       page: '2',
+      size: '100',
     });
   });
 
@@ -1215,7 +1217,7 @@ describe('DisposalIssueScreen — 이력 조건', () => {
     const issueRequests = requestsTo(requests, ISSUES_PATH);
 
     expect(issueRequests).toHaveLength(1);
-    expect([...(issueRequests[0]?.url.searchParams.keys() ?? [])]).toEqual([]);
+    expect([...(issueRequests[0]?.url.searchParams.keys() ?? [])]).toEqual(['size']);
   });
 });
 

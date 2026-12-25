@@ -65,7 +65,7 @@ import {
 
 const t = messages.toolPmOrder;
 
-const LIST_PAGE_SIZE = 50;
+const LIST_PAGE_SIZE = 100;
 
 type HiddenFlag = 'dueOnly' | 'withoutOpenOrder' | 'guaranteedMissing';
 
@@ -87,7 +87,7 @@ export const ToolPmOrderScreen = () => {
   const listQuery = useMemo<MoldListQuery>(
     () => ({
       ...toListQuery(filters, page),
-      ...(pageSize === LIST_PAGE_SIZE ? {} : { size: pageSize }),
+      size: pageSize,
     }),
     [filters, page, pageSize],
   );

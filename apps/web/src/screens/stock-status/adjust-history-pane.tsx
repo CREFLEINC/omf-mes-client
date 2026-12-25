@@ -158,7 +158,7 @@ export const AdjustHistoryPane = ({
           ...(pendingOnly ? { statusCode: 'REGISTERED' as const } : {}),
           ...(sort === null ? {} : { sort: toAdjustSort(sort) }),
           ...(page > 1 ? { page } : {}),
-          ...(size === PAGE_SIZE ? {} : { size }),
+          size,
         };
   const list = useAdjustHistoryList(query);
   const pendingCount = useAdjustHistoryList(
