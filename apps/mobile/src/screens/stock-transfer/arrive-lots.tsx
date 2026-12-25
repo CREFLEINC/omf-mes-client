@@ -5,7 +5,7 @@ import { FitName } from '../../patterns/fit-name';
 import { formatPackQty } from '../../patterns/package-qty';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { lotTailOf } from './transfer-tally';
-import type { StockTransferLine } from './transfer';
+import { shippedQtyOf, type StockTransferLine } from './transfer';
 import '../../patterns/list-box.css';
 
 const t = messages.stockTransfer;
@@ -16,9 +16,18 @@ interface ArriveLotsProps {
   lotNoOf: (line: StockTransferLine) => string | null;
   uomOf: (uomId: number) => string;
   checked: ReadonlySet<number>;
+  qty?: {
+    edits: ReadonlyMap<number, string>;
+    invalid: (line: StockTransferLine) => boolean;
+    onEdit: (line: StockTransferLine, value: string) => void;
+    onKeypad: (line: StockTransferLine) => void;
+  };
 }
 
-export const ArriveLots = ({ lines, itemOf, lotNoOf, uomOf, checked }: ArriveLotsProps) => (
+export const arriveQtyFieldId = (stockTransferLineId: number): string =>
+  `stock-transfer-arrive-qty-${String(stockTransferLineId)}`;
+
+export const ArriveLots = ({ lines, itemOf, lotNoOf, uomOf, checked, qty }: ArriveLotsProps) => (
   <section className="transfer-tally" aria-label={t.arrive.lots}>
     <h2 className="transfer-tally__title">
       {t.arrive.lots}{' '}
@@ -70,10 +79,40 @@ export const ArriveLots = ({ lines, itemOf, lotNoOf, uomOf, checked }: ArriveLot
                       whole
                     />
                   </td>
-                  <td className="transfer-tally__num">
-                    {formatPackQty(line.shippedQty)}
-                    <small>{uomOf(line.uomId)}</small>
-                  </td>
+                  {qty === undefined || !checked.has(line.lotId) ? (
+                    <td className="transfer-tally__num">
+                      {formatPackQty(shippedQtyOf(line))}
+                      <small>{uomOf(line.uomId)}</small>
+                    </td>
+                  ) : (
+                    <td className="transfer-tally__qty">
+                      <label className="transfer-tally__field">
+                        <input
+                          id={arriveQtyFieldId(line.stockTransferLineId)}
+                          aria-label={t.arrive.editQty(
+                            lotNo === null ? item.itemCode : `${item.itemCode} ${lotTailOf(lotNo)}`,
+                          )}
+                          aria-invalid={qty.invalid(line) ? true : undefined}
+                          inputMode="none"
+                          autoComplete="off"
+                          value={
+                            qty.edits.get(line.stockTransferLineId) ??
+                            String(shippedQtyOf(line))
+                          }
+                          onFocus={() => {
+                            qty.onKeypad(line);
+                          }}
+                          onClick={() => {
+                            qty.onKeypad(line);
+                          }}
+                          onChange={(event) => {
+                            qty.onEdit(line, event.target.value);
+                          }}
+                        />
+                        <small>{uomOf(line.uomId)}</small>
+                      </label>
+                    </td>
+                  )}
                 </tr>
               );
             })}

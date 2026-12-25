@@ -64,6 +64,7 @@ interface Options {
   toWhole?: 'none' | 'inactive';
   toStaging?: 'none';
   unfinished?: boolean;
+  returnedTwoLots?: boolean;
   seen?: Request[];
   asked?: string[];
   oqcBlocked?: boolean;
@@ -101,6 +102,7 @@ const routes = (options: Options = {}): StubRoute[] => [
             warehouseCode: 'WH-01',
             warehouseName: '자재창고',
             isActive: true,
+            ...(options.returnedTwoLots === true ? { warehouseTypeCode: 'PRODUCTION' } : {}),
           },
           {
             warehouseId: 1003,
@@ -109,6 +111,7 @@ const routes = (options: Options = {}): StubRoute[] => [
             warehouseCode: 'WH-03',
             warehouseName: '불량창고',
             isActive: true,
+            ...(options.returnedTwoLots === true ? { warehouseTypeCode: 'MATERIAL' } : {}),
           },
           {
             warehouseId: 1009,
@@ -318,6 +321,23 @@ const routes = (options: Options = {}): StubRoute[] => [
             fromLocationId: 3001,
             toLocationId: 3005,
           },
+          ...(options.returnedTwoLots === true
+            ? [
+                {
+                  stockTransferLineId: 7102,
+                  stockTransferId: 7001,
+                  lineNo: 2,
+                  itemId: 2002,
+                  lotId: 8002,
+                  requestedQty: 40,
+                  shippedQty: 40,
+                  receivedQty: 0,
+                  uomId: 1001,
+                  fromLocationId: 3001,
+                  toLocationId: 3005,
+                },
+              ]
+            : []),
         ],
         page,
       }),
@@ -900,6 +920,39 @@ describe('재고 이동 화면', () => {
     });
     const body = (await seen[0]?.json()) as { lines: { toLocationId: number }[] };
     expect(body.lines[0]?.toLocationId).toBe(wholeIdOf(1003));
+  });
+
+  it('생산 창고에서 돌아온 이동은 온 LOT 만 스캔하고, 확인 창을 거쳐 받은 수량만 보낸다', async () => {
+    const user = userEvent.setup();
+    const seen: Request[] = [];
+    mount({ unfinished: true, undividedTo: true, returnedTwoLots: true, seen });
+    await openReceive(user);
+    await user.click(await screen.findByRole('button', { name: '이어서 하기' }));
+
+    expect(await screen.findByRole('button', { name: '이동 완료' })).toBeDisabled();
+
+    scanInto(await findArriveLotField(), LOT_NO);
+    await screen.findByText('확인 1 / 2');
+    await user.click(screen.getByLabelText(/받은 수량 입력/));
+    await user.click(await screen.findByRole('button', { name: '6' }));
+    await user.click(screen.getByRole('button', { name: '0' }));
+    await user.click(screen.getByRole('button', { name: '이동 완료' }));
+
+    expect(await screen.findByText('받지 못한 자재가 있습니다')).toBeTruthy();
+    expect(screen.getByText('미도착')).toBeTruthy();
+    expect(seen).toHaveLength(0);
+
+    await user.click(screen.getByRole('button', { name: '이대로 이동 완료' }));
+
+    await waitFor(() => {
+      expect(seen).toHaveLength(1);
+    });
+    const body = (await seen[0]?.json()) as {
+      lines: { stockTransferLineId: number; receivedQty: number }[];
+    };
+    expect(body.lines.map((line) => [line.stockTransferLineId, line.receivedQty])).toEqual([
+      [7101, 60],
+    ]);
   });
 
   it('#345 반출이 보내지면 「반출했습니다」 띠를 띄우고 다음 스캔에서 걷는다', async () => {

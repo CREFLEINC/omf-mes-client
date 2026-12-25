@@ -285,9 +285,85 @@ export const toMoveDraft = (
   };
 };
 
+export const PRODUCTION_WAREHOUSE = 'PRODUCTION';
+export const MATERIAL_WAREHOUSE = 'MATERIAL';
+
+interface WarehouseKind {
+  warehouseTypeCode?: string | null;
+}
+
+export const canArrivePartly = (
+  from: WarehouseKind | undefined,
+  to: WarehouseKind | undefined,
+): boolean =>
+  from?.warehouseTypeCode === PRODUCTION_WAREHOUSE && to?.warehouseTypeCode === MATERIAL_WAREHOUSE;
+
+export const shippedQtyOf = (line: StockTransferLine): number =>
+  line.shippedQty ?? line.requestedQty;
+
+export interface ArrivedLine {
+  line: StockTransferLine;
+  receivedQty: number;
+}
+
+export const receivedQtyOf = (
+  line: StockTransferLine,
+  edits: ReadonlyMap<number, string>,
+): number | null => {
+  const text = edits.get(line.stockTransferLineId)?.trim();
+
+  if (text === undefined) {
+    return shippedQtyOf(line);
+  }
+
+  const qty = Number(text);
+
+  return text !== '' && Number.isFinite(qty) && qty > 0 && qty <= shippedQtyOf(line) ? qty : null;
+};
+
+export const arrivedLinesOf = (
+  lines: readonly StockTransferLine[],
+  checkedLotIds: ReadonlySet<number>,
+  edits: ReadonlyMap<number, string>,
+): ArrivedLine[] | null => {
+  const arrived: ArrivedLine[] = [];
+
+  for (const line of lines) {
+    if (!checkedLotIds.has(line.lotId)) continue;
+
+    const receivedQty = receivedQtyOf(line, edits);
+
+    if (receivedQty === null) return null;
+    arrived.push({ line, receivedQty });
+  }
+
+  return arrived;
+};
+
+export interface ArrivalGap {
+  line: StockTransferLine;
+  shippedQty: number;
+  receivedQty: number;
+}
+
+export const arrivalGapsOf = (
+  lines: readonly StockTransferLine[],
+  arrived: readonly ArrivedLine[],
+): ArrivalGap[] =>
+  [...lines]
+    .sort((a, b) => a.lineNo - b.lineNo)
+    .map((line) => ({
+      line,
+      shippedQty: shippedQtyOf(line),
+      receivedQty:
+        arrived.find((each) => each.line.stockTransferLineId === line.stockTransferLineId)
+          ?.receivedQty ?? 0,
+    }))
+    .filter((gap) => gap.receivedQty < gap.shippedQty);
+
 export const toArriveDraft = (
   transfer: StockTransfer,
-  lines: StockTransferLine[],
+  arrived: readonly ArrivedLine[],
   toLocationId: number,
   now: Date,
   workerNo: string,
@@ -295,16 +371,16 @@ export const toArriveDraft = (
   const body: StockTransferArrive = {
     businessDate: plantToday(now),
     occurredAt: now.toISOString(),
-    lines: lines.map((line) => ({
+    lines: arrived.map(({ line, receivedQty }) => ({
       stockTransferLineId: line.stockTransferLineId,
-      receivedQty: line.shippedQty ?? line.requestedQty,
+      receivedQty,
       toLocationId,
     })),
   };
 
   return {
     label: ARRIVE_LABEL,
-    summary: joinSummary(transfer.stockTransferNo, messages.taskFlow.record.count(lines.length)),
+    summary: joinSummary(transfer.stockTransferNo, messages.taskFlow.record.count(arrived.length)),
     workerNo,
     idempotencyKey: createIdempotencyKey(),
     method: 'POST',
