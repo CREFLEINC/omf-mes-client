@@ -86,6 +86,7 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     issue: (issueNo: string, lineNo: string) => `Phiếu xuất ${issueNo} dòng ${lineNo}`,
     picking: (pickingNo: string, lineNo: string) => `Lệnh lấy hàng ${pickingNo} dòng ${lineNo}`,
     splitAt: (time: string) => `Tách ${time}`,
+    productionLine: (lineCodes: string) => `Dòng sản xuất ${lineCodes}`,
     split: (order: number) => `Tách ${String(order)}`,
     selectAll: (count: number) => `Chọn cả ${String(count)} nhãn`,
     toggleOf: (itemName: string, isOn: boolean, count: number) =>
@@ -155,6 +156,7 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     bagValue: (qty: string, source: string, destination: string) =>
       `${qty}${source === '' ? '' : ` · ${source}`}${destination === '' ? '' : ` · nơi đến ${destination}`}`,
     parent: 'LOT gốc',
+    workOrders: 'Lệnh sản xuất',
     remainBag: 'Nơi dán',
     remainValue: (qty: string, source: string, location: string) =>
       `LOT gốc còn lại ${location === '' ? 'trong kho' : `tại vị trí ${location}`} ${qty}${source === '' ? '' : ` (đã tách một phần theo ${source})`}`,

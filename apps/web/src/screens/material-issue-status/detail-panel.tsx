@@ -9,7 +9,7 @@ import {
   TextField,
   useToast,
 } from '@crefle/web-ui';
-import { isForbidden } from '@omf-mes/api-client';
+import { isForbidden, type DemandWorkOrder } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { Fragment, useId, useRef, useState } from 'react';
@@ -18,6 +18,7 @@ import { DatePicker } from '../../patterns/date-picker';
 import { DetailHead } from '../../patterns/detail-head';
 import { InfoTip } from '../../patterns/info-tip';
 import { ItemSpec } from '../../patterns/item-spec';
+import { localName } from '../../patterns/master-name';
 import { SaveErrorBanner } from '../../patterns/master';
 import { QtyWithPackageFit } from '../../patterns/package-fit-tip';
 import { plantToday } from '../../patterns/plant-time';
@@ -68,6 +69,19 @@ const t = messages.materialIssueStatus;
 const HOLIDAY_ACK_REQUIRED = 'HOLIDAY_ACK_REQUIRED';
 
 const itemText = (line: MaterialIssueRequestLineView): string => line.itemCode;
+
+const productionLineText = (workOrders: readonly DemandWorkOrder[]): string => {
+  const names = new Map<string, string>();
+  for (const { productionLine } of workOrders) {
+    if (productionLine !== null) {
+      names.set(
+        productionLine.lineCode,
+        `${productionLine.lineCode} ${localName(productionLine.lineName, productionLine.nameVi)}`,
+      );
+    }
+  }
+  return names.size === 0 ? '—' : [...names.values()].join(', ');
+};
 
 type DialogState = 'date' | 'holiday' | 'cancel' | null;
 
@@ -365,6 +379,15 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
           className="material-issue-status-head"
           cells={[
             { key: 'workOrder', label: t.columns.workOrder, value: request.workOrderNo },
+            ...(request.demandWorkOrders === undefined
+              ? []
+              : [
+                  {
+                    key: 'productionLine',
+                    label: t.columns.productionLine,
+                    value: productionLineText(request.demandWorkOrders),
+                  },
+                ]),
             {
               key: 'productionDate',
               label: t.columns.productionDate,

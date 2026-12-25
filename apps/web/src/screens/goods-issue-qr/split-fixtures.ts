@@ -1,4 +1,18 @@
+import type { DemandWorkOrder } from '@omf-mes/api-client';
+
 import type { SplitMaterialLot } from './split-lots';
+
+export const demandWorkOrder = (id: number, lineCode: string | null): DemandWorkOrder => ({
+  workOrderId: id,
+  workOrderNo: `SYN-WO-${String(id)}`,
+  planDate: '2026-11-18',
+  plannedStartAt: null,
+  productionLine:
+    lineCode === null
+      ? null
+      : { productionLineId: id, lineCode, lineName: `합성 ${lineCode}`, nameVi: null },
+  item: null,
+});
 
 export const splitLot = (overrides: Partial<SplitMaterialLot> = {}): SplitMaterialLot => ({
   rowKind: 'SPLIT',

@@ -14,6 +14,7 @@ const line = (overrides: Partial<ReplenishmentLineView>): ReplenishmentLineView 
   picked: 0,
   issued: 0,
   shortage: 0,
+  lineCodes: [],
   ...overrides,
 });
 

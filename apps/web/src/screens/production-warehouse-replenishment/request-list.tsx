@@ -229,6 +229,19 @@ export const RequestList = ({
       },
     },
     {
+      key: 'productionLine',
+      header: tp.columns.productionLine,
+      width: '112px',
+      render: (row) => {
+        const text = row.lineCodes.join(', ');
+        return (
+          <CutHint className="cut-hint-text" text={text}>
+            {text}
+          </CutHint>
+        );
+      },
+    },
+    {
       key: 'lines',
       header: tp.columns.lineCount,
       width: '80px',

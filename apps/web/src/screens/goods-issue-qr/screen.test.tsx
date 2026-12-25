@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { PopIdentityProvider, type PopIdentity } from '../../patterns/pop-identity';
 import { PuToastHost } from '../../patterns/pop-uniform';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
-import { FAILED_ISSUE, PRINTED_ISSUE, splitLot } from './split-fixtures';
+import { demandWorkOrder, FAILED_ISSUE, PRINTED_ISSUE, splitLot } from './split-fixtures';
 import type { SplitMaterialLot } from './split-lots';
 import { GoodsIssueQrScreen } from './screen';
 
@@ -299,6 +299,43 @@ describe('P-01-02 분할 LOT 라벨', () => {
     const printed = sent.find((each) => each.search.get('labelState') === 'PRINTED');
     expect(printed?.search.has('issuedFrom')).toBe(true);
     expect(printed?.search.has('issuedTo')).toBe(true);
+  });
+});
+
+describe('P-01-02 자재를 쓸 작업지시', () => {
+  it('분할 LOT 묶음 머리에 생산라인을, 미리보기에 작업지시와 생산라인을 보인다', async () => {
+    shellPrints();
+    const user = userEvent.setup();
+    const used = splitLot({
+      lotId: 3,
+      splitAt: '2026-11-17T03:05:00Z',
+      demandWorkOrders: [demandWorkOrder(1, 'SYN-L1'), demandWorkOrder(2, null)],
+    });
+    render({ unprinted: [OLD, used] });
+
+    await user.click(await screen.findByRole('checkbox', { name: t.table.choose(used.lotNo) }));
+    expect(screen.getAllByText(t.group.productionLine('SYN-L1'))).toHaveLength(1);
+
+    await user.click(screen.getByRole('button', { name: t.bar.print(1) }));
+    const list = within(
+      within(await screen.findByRole('dialog')).getByRole('list', { name: t.preview.workOrders }),
+    );
+    const [first, second] = list.getAllByRole('listitem');
+    expect(first).toHaveTextContent(`SYN-WO-1${t.group.productionLine('SYN-L1')}`);
+    expect(second).toHaveTextContent(/^SYN-WO-2$/u);
+  });
+
+  it('자재를 쓸 작업지시가 없는 LOT 은 미리보기에 작업지시 칸이 없다', async () => {
+    shellPrints();
+    const user = userEvent.setup();
+    render();
+
+    await user.click(await screen.findByRole('checkbox', { name: t.table.choose(NEW.lotNo) }));
+    await user.click(screen.getByRole('button', { name: t.bar.print(1) }));
+
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.queryByText(t.preview.workOrders)).toBeNull();
+    expect(screen.queryByText(/^생산라인/u)).toBeNull();
   });
 });
 

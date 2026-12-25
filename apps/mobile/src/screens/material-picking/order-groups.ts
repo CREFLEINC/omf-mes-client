@@ -1,3 +1,5 @@
+import { demandLineCodes } from '@omf-mes/api-client';
+
 import { daysSince, toPlantParts } from '../../patterns/plant-time';
 import type { PickingOrder } from './picking';
 
@@ -15,6 +17,8 @@ const NOT_SET = '—';
 
 export const destinationOf = (order: PickingOrder, toWorkOrder: string): string => {
   if (order.productionLine) return order.productionLine.lineCode;
+  const [lineCode, ...otherLines] = demandLineCodes(order.demandWorkOrders);
+  if (lineCode !== undefined && otherLines.length === 0) return lineCode;
   if (order.toWarehouse) return order.toWarehouse.warehouseCode;
   if (order.toWarehouse === null && order.workOrderNo) return toWorkOrder;
   return NOT_SET;

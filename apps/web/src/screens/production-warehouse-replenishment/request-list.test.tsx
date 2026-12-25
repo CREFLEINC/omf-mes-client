@@ -2,7 +2,7 @@ import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { setupScreen } from './test-fixtures';
+import { demandWorkOrder, setupScreen } from './test-fixtures';
 
 const t = messages.productionWarehouseReplenishment;
 const tp = t.progress;
@@ -139,5 +139,23 @@ describe('W-02-12 생산 창고 보충 — 창고 보충 요청 목록', () => {
     await user.click(form.getByRole('button', { name: t.request.cancel }));
     expect(await detailRegion().findByText(td.pickTitle)).toBeInTheDocument();
     expect(new URLSearchParams(router?.state.location.search).has('new')).toBe(false);
+  });
+
+  it('자재를 쓸 W/O 의 생산라인을 생산라인 열에 한 번씩 보인다', async () => {
+    setupScreen({
+      demand: {
+        request: [
+          demandWorkOrder(1, 'SYN-L2'),
+          demandWorkOrder(2, 'SYN-L1'),
+          demandWorkOrder(3, 'SYN-L2'),
+        ],
+        line: [],
+      },
+    });
+
+    expect(
+      (await listTable()).getByRole('columnheader', { name: tp.columns.productionLine }),
+    ).toBeInTheDocument();
+    expect((await rowOf('SYN-MIR-01')).getByText('SYN-L2, SYN-L1')).toBeInTheDocument();
   });
 });

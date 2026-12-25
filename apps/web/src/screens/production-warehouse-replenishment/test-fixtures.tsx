@@ -1,3 +1,4 @@
+import type { DemandWorkOrder } from '@omf-mes/api-client';
 import type { ReactElement } from 'react';
 import userEvent from '@testing-library/user-event';
 
@@ -431,6 +432,28 @@ const line = (requestId: number, requested: number, picked: number, issued: numb
   issuedQty: issued,
 });
 
+export const demandWorkOrder = (
+  id: number,
+  lineCode: string | null,
+  overrides: Partial<DemandWorkOrder> = {},
+): DemandWorkOrder => ({
+  workOrderId: id,
+  workOrderNo: `SYN-WO-${String(id)}`,
+  planDate: '2026-11-06',
+  plannedStartAt: null,
+  productionLine:
+    lineCode === null
+      ? null
+      : { productionLineId: id, lineCode, lineName: `합성 ${lineCode}`, nameVi: null },
+  item: {
+    itemId: 900 + id,
+    itemCode: `SYN-FG-${String(id)}`,
+    itemName: '합성 완제품',
+    nameVi: null,
+  },
+  ...overrides,
+});
+
 export const detailOf = (id: number): MaterialIssueRequestDetail => {
   const base = REQUESTS.find((row) => row.materialIssueRequestId === id) ?? request(id);
   const lines =
@@ -481,6 +504,7 @@ export interface SetupOptions {
   arrivals?: ReplenishmentArrival[];
   partialArrivals?: ReplenishmentArrival[];
   goodsIssues?: unknown[];
+  demand?: { request: DemandWorkOrder[]; line: DemandWorkOrder[] };
   screen?: ReactElement;
   dataRouter?: boolean;
 }
@@ -610,7 +634,7 @@ export const setupScreen = (options: SetupOptions = {}) => {
       match: (req) => isGet(req, /^\/logistics\/material-issue-requests\/\d+$/),
       respond: (req) => {
         const found = detailOf(Number(pathOf(req).split('/').at(-1)));
-        return jsonResponse(
+        const withIssues =
           options.goodsIssues === undefined
             ? found
             : {
@@ -619,6 +643,20 @@ export const setupScreen = (options: SetupOptions = {}) => {
                   ...found.materialIssueRequest,
                   goodsIssues: options.goodsIssues,
                 },
+              };
+        const { demand } = options;
+        return jsonResponse(
+          demand === undefined
+            ? withIssues
+            : {
+                materialIssueRequest: {
+                  ...withIssues.materialIssueRequest,
+                  demandWorkOrders: demand.request,
+                },
+                lines: withIssues.lines.map((each) => ({
+                  ...each,
+                  demandWorkOrders: demand.line,
+                })),
               },
         );
       },
@@ -630,7 +668,14 @@ export const setupScreen = (options: SetupOptions = {}) => {
         if (query.get('hasUnreceivedIssue') === 'true') {
           return jsonResponse(page(REQUESTS.filter((row) => row.materialIssueRequestId === 2)));
         }
-        return jsonResponse(page(REQUESTS));
+        const { demand } = options;
+        return jsonResponse(
+          page(
+            demand === undefined
+              ? REQUESTS
+              : REQUESTS.map((row) => ({ ...row, demandWorkOrders: demand.request })),
+          ),
+        );
       },
     },
     {

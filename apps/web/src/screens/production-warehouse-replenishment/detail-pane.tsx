@@ -14,11 +14,12 @@ import { useId, useState } from 'react';
 import { DetailHead } from '../../patterns/detail-head';
 import { InfoTip } from '../../patterns/info-tip';
 import { ItemSpec } from '../../patterns/item-spec';
+import { localName } from '../../patterns/master-name';
 import { SaveErrorBanner } from '../../patterns/master';
 import { QtyWithPackageFit } from '../../patterns/package-fit-tip';
 import { toPlantDateTimeParts } from '../../patterns/plant-time';
 import { toApiError } from '../../patterns/request';
-import type { ApiError } from '@omf-mes/api-client';
+import type { ApiError, DemandWorkOrder } from '@omf-mes/api-client';
 import type {
   ReplenishmentArrival,
   ReplenishmentGoodsIssue,
@@ -31,7 +32,9 @@ import { useArrivalList, useCloseReasons, useDetail, useHistory } from './querie
 import { ReceiveDialog } from './receive-dialog';
 import { StatusChips } from './request-list';
 import {
+  demandDayOf,
   detailAction,
+  formatDay,
   formatQty,
   hasErrorCode,
   lineClosedQty,
@@ -46,7 +49,10 @@ import {
 const t = messages.productionWarehouseReplenishment;
 const td = t.detail;
 
-type DetailTab = 'lines' | 'issues' | 'history';
+type DetailTab = 'lines' | 'issues' | 'workOrders' | 'history';
+
+const lineText = (line: NonNullable<DemandWorkOrder['productionLine']>): string =>
+  `${line.lineCode} ${localName(line.lineName, line.nameVi)}`;
 
 type DialogState = 'cancel' | 'close' | null;
 
@@ -203,6 +209,8 @@ const DetailBody = ({
   }
 
   const lines = detail.data.lines;
+  const workOrders = request.demandWorkOrders;
+  const showsLineColumn = lines.some((line) => line.lineCodes.length > 0);
   const action = detailAction(request, lines);
   const picked = pickedNotIssued(lines);
   const uom = lines.length === 1 ? (lines[0]?.uomCode ?? '') : '';
@@ -358,7 +366,7 @@ const DetailBody = ({
         onChange={(next) =>
           setPickedTab({
             requestId,
-            tab: next === 'history' ? 'history' : next === 'issues' ? 'issues' : 'lines',
+            tab: next === 'history' || next === 'issues' || next === 'workOrders' ? next : 'lines',
           })
         }
         items={[
@@ -390,6 +398,7 @@ const DetailBody = ({
                           <th scope="col" className="is-number">
                             {td.lines.shortage}
                           </th>
+                          {showsLineColumn ? <th scope="col">{td.lines.productionLine}</th> : null}
                         </tr>
                       </thead>
                       <tbody>
@@ -416,6 +425,13 @@ const DetailBody = ({
                               <td data-align="center">
                                 {line.shortage > 0 ? formatQty(line.shortage) : t.common.none}
                               </td>
+                              {showsLineColumn ? (
+                                <td>
+                                  {line.lineCodes.length === 0
+                                    ? t.common.none
+                                    : line.lineCodes.join(', ')}
+                                </td>
+                              ) : null}
                             </tr>
                           );
                         })}
@@ -508,6 +524,59 @@ const DetailBody = ({
                 </div>
               ) : null,
           },
+          ...(workOrders.length === 0
+            ? []
+            : [
+                {
+                  value: 'workOrders',
+                  label: td.tabs.workOrders(workOrders.length),
+                  content:
+                    tab === 'workOrders' ? (
+                      <div className="material-issue-status-tab-body">
+                        <div className="replenishment-table-scroll replenishment-box">
+                          <table className="replenishment-table" aria-label={td.workOrders.label}>
+                            <thead>
+                              <tr>
+                                <th scope="col">{td.workOrders.no}</th>
+                                <th scope="col">{td.workOrders.productionDate}</th>
+                                <th scope="col">{td.workOrders.productionLine}</th>
+                                <th scope="col">{td.workOrders.itemCode}</th>
+                                <th scope="col">{td.workOrders.itemName}</th>
+                                <th scope="col">{messages.common.itemSpec}</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {workOrders.map((workOrder) => (
+                                <tr key={workOrder.workOrderId}>
+                                  <td className="replenishment-code">{workOrder.workOrderNo}</td>
+                                  <td data-align="center">{formatDay(demandDayOf(workOrder))}</td>
+                                  <td>
+                                    {workOrder.productionLine === null
+                                      ? t.common.none
+                                      : lineText(workOrder.productionLine)}
+                                  </td>
+                                  <td className="replenishment-code">
+                                    {workOrder.item?.itemCode ?? t.common.none}
+                                  </td>
+                                  <td>
+                                    {workOrder.item === null
+                                      ? t.common.none
+                                      : localName(workOrder.item.itemName, workOrder.item.nameVi)}
+                                  </td>
+                                  <td>
+                                    {workOrder.item === null ? null : (
+                                      <ItemSpec of={{ itemCode: workOrder.item.itemCode }} />
+                                    )}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    ) : null,
+                },
+              ]),
           {
             value: 'history',
             label: td.tabs.history(history.data === undefined ? '' : String(history.data.length)),

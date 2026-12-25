@@ -36,6 +36,21 @@ const order = (overrides: Partial<PickingOrder>): PickingOrder =>
     ...overrides,
   }) as PickingOrder;
 
+const demand = (
+  id: number,
+  lineCode: string | null,
+): NonNullable<PickingOrder['demandWorkOrders']>[number] => ({
+  workOrderId: id,
+  workOrderNo: `SYN-WO-${String(id)}`,
+  planDate: '2026-12-26',
+  plannedStartAt: null,
+  productionLine:
+    lineCode === null
+      ? null
+      : { productionLineId: id, lineCode, lineName: `합성 ${lineCode}`, nameVi: null },
+  item: null,
+});
+
 describe('피킹 요청을 먼저 처리할 차례로 묶는다', () => {
   it('계획 날짜가 있으면 그 날짜, 없으면 요청한 날짜로 본다', () => {
     expect(dueDayOf(order({ planDate: '2026-12-16', issueWorkDate: '2026-12-10' }))).toBe(
@@ -146,5 +161,36 @@ describe('피킹 요청의 도착', () => {
     );
     expect(destinationOf(order({ toWarehouse: warehouse }), '작업지시')).toBe('WH21');
     expect(destinationOf(order({ workOrderNo: 'WO-1' }), '작업지시')).toBe('작업지시');
+  });
+
+  it('창고로 가는 요청도 자재를 쓸 W/O 의 생산라인이 한 곳이면 그 생산라인을 보인다', () => {
+    const warehouse = { warehouseId: 21, warehouseCode: 'WH21', warehouseName: '생산 창고' };
+
+    expect(
+      destinationOf(
+        order({ toWarehouse: warehouse, demandWorkOrders: [demand(1, 'OP2'), demand(2, 'OP2')] }),
+        '작업지시',
+      ),
+    ).toBe('OP2');
+  });
+
+  it('생산라인이 여러 곳이거나 없으면 지금처럼 도착 창고를 보인다', () => {
+    const warehouse = { warehouseId: 21, warehouseCode: 'WH21', warehouseName: '생산 창고' };
+
+    expect(
+      destinationOf(
+        order({ toWarehouse: warehouse, demandWorkOrders: [demand(1, 'OP2'), demand(2, 'OP4')] }),
+        '작업지시',
+      ),
+    ).toBe('WH21');
+    expect(destinationOf(order({ toWarehouse: warehouse, demandWorkOrders: [] }), '작업지시')).toBe(
+      'WH21',
+    );
+    expect(
+      destinationOf(
+        order({ toWarehouse: warehouse, demandWorkOrders: [demand(1, null)] }),
+        '작업지시',
+      ),
+    ).toBe('WH21');
   });
 });

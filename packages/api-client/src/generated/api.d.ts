@@ -62700,6 +62700,35 @@ export interface components {
       /** @example 비고 문자열 */
       remarks?: string | null;
     };
+    /** @description 자재를 쓸 W/O 한 건 — 자재창고가 어느 W/O · 생산라인에 갈 자재인지 보는 참고용이다. 자재를 그 W/O 몫으로 잡지 않는다(사용자 결정 2026-12-25 · client#2727). */
+    DemandWorkOrder: {
+      /** Format: int64 */
+      workOrderId: number;
+      workOrderNo: string;
+      /**
+       * Format: date
+       * @description 계획 날짜. 계획 없이 만든 W/O 는 null.
+       */
+      planDate: string | null;
+      /** Format: date-time */
+      plannedStartAt: string | null;
+      /** @description 생산라인. 정하지 않았으면 null. */
+      productionLine: {
+        /** Format: int64 */
+        productionLineId: number;
+        lineCode: string;
+        lineName: string;
+        nameVi: string | null;
+      } | null;
+      /** @description 만들 품목. */
+      item: {
+        /** Format: int64 */
+        itemId: number;
+        itemCode: string;
+        itemName: string;
+        nameVi: string | null;
+      } | null;
+    };
     /** @description 자재 출고 요청. 01 화면은 읽기만 한다 — 요청을 만드는 것은 생산 도메인이다. 근거: M-01-08 목록·상세·발행·수정·취소 응답이 같은 모양이다(이름·화면 값 포함). 저장 충돌 보호는 versionNo 로 하고 ETag 를 쓰지 않는다. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
     MaterialIssueRequest: {
       /**
@@ -62882,6 +62911,8 @@ export interface components {
        * @example 2026-12-01
        */
       issueCompletedDate?: string | null;
+      /** @description 이 요청의 자재를 쓸 W/O — 줄들의 W/O 를 합친 것이다. 목록 · 상세에 싣는다. 생산일이 이른 순이고 취소한 W/O 는 뺀다. W/O 출고 요청은 그 W/O, 추적 시스템 W/O 배포 요청은 배포한 W/O, 자재 준비 화면에서 만든 요청은 고른 W/O(고르지 않았으면 조회 기간에 그 자재가 모자랐던 W/O), 자동 보충은 3근무일 안 W/O 가운데 그 자재가 모자랐던 W/O 다. 요청을 만들 때 정해져 그 뒤 재고가 바뀌어도 그대로다. 최소 재고만 채운 자동 보충 · 직접 만든 보충 요청은 빈 목록이다(사용자 결정 2026-12-25). */
+      demandWorkOrders?: components['schemas']['DemandWorkOrder'][];
     };
     /** @description 추가 자재 출고 요청 발행. 라인이 1건 이상이고 수량이 0 보다 커야 한다. 근거: W-02-10 §5-6 */
     MaterialIssueRequestCreate: {
@@ -63061,6 +63092,8 @@ export interface components {
         /** @description 출고됨 */
         issued: boolean;
       }[];
+      /** @description 이 줄의 자재를 쓸 W/O. 요청 상세에만 싣는다. 정하는 규칙은 `MaterialIssueRequest.demandWorkOrders` 와 같다. */
+      demandWorkOrders?: components['schemas']['DemandWorkOrder'][];
     };
     /** @description 한 W/O 의 품목별 소요·기출고·부족 한 줄. 같은 품목이라도 환산이 없어(NONE) BOM 단위로 남은 소요는 단위가 달라 따로 한 줄이다 — 그 줄의 기출고는 0 으로 낸다(기출고는 재고 단위) */
     MaterialIssueShortageLine: {
@@ -63230,6 +63263,8 @@ export interface components {
        * @example 75
        */
       readonly lotRemainingQty: number;
+      /** @description 이 줄의 자재를 쓸 W/O. 지시서 상세에만 싣는다. 정하는 규칙은 `PickingOrder.demandWorkOrders` 와 같다. */
+      demandWorkOrders?: components['schemas']['DemandWorkOrder'][];
     };
     /** @description 라인에서 뺄 집은 LOT — pickedLots 중 아직 출고하지 않은 것. 근거: 사용자 결정 2026-12-21(피킹 때 봉지 분할) */
     PickingLineLotUnpick: {
@@ -63466,6 +63501,8 @@ export interface components {
        * @example 2026-12-26T01:00:00Z
        */
       requiredAt: string | null;
+      /** @description 이 지시서의 자재를 쓸 W/O — 줄들의 W/O 를 합친 것이다. 생산일이 이른 순이고 취소한 W/O 는 뺀다. W/O 출고 요청은 그 W/O, 추적 시스템 W/O 배포 요청은 배포한 W/O, 자재 준비 화면에서 만든 요청은 고른 W/O(고르지 않았으면 조회 기간에 그 자재가 모자랐던 W/O), 자동 보충은 3근무일 안 W/O 가운데 그 자재가 모자랐던 W/O 다. 요청을 만들 때 정해져 그 뒤 재고가 바뀌어도 그대로다. 최소 재고만 채운 자동 보충 · 직접 만든 보충 요청은 빈 목록이다(사용자 결정 2026-12-25). 출하 피킹도 빈 목록. */
+      demandWorkOrders?: components['schemas']['DemandWorkOrder'][];
     };
     PickingOrderDetailResponse: {
       pickingOrder: components['schemas']['PickingOrder'];
@@ -66118,6 +66155,8 @@ export interface components {
         locationCode: string;
         aliasName: string | null;
       } | null;
+      /** @description 이 봉지를 쓸 W/O — 봉지가 나간 출고 요청 줄의 `demandWorkOrders` 다. 창고에 남은 원래 LOT(REMAINING_PARENT) · 출하 피킹의 봉지는 빈 목록. */
+      demandWorkOrders?: components['schemas']['DemandWorkOrder'][];
     };
     /** @description 묶음으로 보낸 출고 한 건의 품목 하나(라벨 한 장). 한 품목이 두 단위로 나갔으면 단위마다 한 줄이다. 근거: 사용자 결정 2026-12-23(묶음 라벨) */
     GoodsIssueBundle: {
@@ -66177,6 +66216,8 @@ export interface components {
         /** Format: date-time */
         lastIssuedAt: string;
       } | null;
+      /** @description 이 묶음의 자재를 쓸 W/O — 묶음에 든 출고 줄들의 요청 줄 `demandWorkOrders` 를 합친 것이다. */
+      demandWorkOrders?: components['schemas']['DemandWorkOrder'][];
     };
     /** @description 적치 대기 자재 관리 LOT — 입하에서 온 LOT 이고 입하 LOT 이 마감됐고(또는 입하 LOT 없는 이전 흐름), 상태가 정상·불량이고, 입고 가능 수량이 0 보다 크고, 취소되지 않은 입고·PENDING 적치 지시가 없다. 근거: 피처 009 적치 지시 없는 구매 입고 적치 · omf-all-around#294 */
     PutawayPendingLot: {

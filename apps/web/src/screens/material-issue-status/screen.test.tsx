@@ -58,6 +58,21 @@ const REQUESTS = [
     statusCode: 'IN_PROGRESS',
     productionPlanId: 9002,
     productionPlanNo: 'SYN-PP-02',
+    demandWorkOrders: [
+      {
+        workOrderId: 102,
+        workOrderNo: 'SYN-WO-2',
+        planDate: '2026-11-23',
+        plannedStartAt: null,
+        productionLine: {
+          productionLineId: 31,
+          lineCode: 'SYN-L2',
+          lineName: '합성 2라인',
+          nameVi: null,
+        },
+        item: null,
+      },
+    ],
   }),
   request(3, { shortageQtyTotal: 15, dynamicShortageQtyTotal: 5 }),
   request(4, {
@@ -600,6 +615,18 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
     expect(lists.at(-1)?.searchParams.get('page')).toBe('1');
   });
 
+  it('자재를 쓸 W/O 의 생산라인을 생산라인 열에 보이고, 값을 받지 못한 요청은 빈칸이다', async () => {
+    setup();
+
+    const table = await listTable();
+    const column = table
+      .getAllByRole('columnheader')
+      .findIndex((each) => each.textContent?.startsWith(t.columns.productionLine));
+    expect(column).toBeGreaterThan(-1);
+    expect((await rowOf('SYN-MIR-02')).getAllByRole('cell')[column]).toHaveTextContent('SYN-L2');
+    expect((await rowOf('SYN-MIR-01')).getAllByRole('cell')[column]).toHaveTextContent(/^$/);
+  });
+
   it('US6-2 부족이 있는 요청에 「부족 N」을 보이고, 조건이 계약 조건으로 나간다', async () => {
     const { user, lists } = setup();
 
@@ -634,6 +661,22 @@ describe('W-02-11 출고 요청 현황 — 상세', () => {
       lines: [{ materialIssueRequestLineId: 10, requestedQty: 120 }],
     });
     expect(await screen.findByText(t.toast.saved)).toBeInTheDocument();
+  });
+
+  it('자재를 쓸 W/O 를 받은 요청은 W/O 다음 칸에 생산라인 코드와 이름을 보인다', async () => {
+    setup({ route: '/production/material-issue-requests?id=2' });
+    const head = within(await (await panel()).findByLabelText(t.detail.headLabel));
+
+    const terms = head.getAllByRole('term').map((each) => each.textContent);
+    expect(terms.indexOf(t.columns.productionLine)).toBe(terms.indexOf(t.columns.workOrder) + 1);
+    expect(head.getByText('SYN-L2 합성 2라인')).toBeInTheDocument();
+  });
+
+  it('자재를 쓸 W/O 를 주지 않는 서버에서는 생산라인 칸이 없다', async () => {
+    setup({ route: '/production/material-issue-requests?id=1' });
+    const head = within(await (await panel()).findByLabelText(t.detail.headLabel));
+
+    expect(head.queryByText(t.columns.productionLine)).toBeNull();
   });
 
   it('US5-6 · US5-10 진행 중 요청은 잠김 안내를 보이고, 기출고 미만 수량은 칸 오류로 저장을 막는다', async () => {

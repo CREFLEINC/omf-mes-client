@@ -1,4 +1,9 @@
-import type { ApiError, components } from '@omf-mes/api-client';
+import {
+  demandLineCodes,
+  type ApiError,
+  type components,
+  type DemandWorkOrder,
+} from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
 import type { PackageFitNote } from '../../patterns/package-fit-tip';
@@ -82,6 +87,8 @@ export interface ReplenishmentRequestView {
   receipt: { issuedCount: number; receivedCount: number } | null;
   qty: ReplenishmentQtySummary | null;
   goodsIssues: ReplenishmentGoodsIssue[];
+  demandWorkOrders: DemandWorkOrder[];
+  lineCodes: string[];
   versionNo: number;
 }
 
@@ -96,6 +103,7 @@ export interface ReplenishmentLineView {
   picked: number;
   issued: number;
   shortage: number;
+  lineCodes: string[];
 }
 
 export interface ReplenishmentDetailView {
@@ -137,6 +145,8 @@ export const toRequestView = (raw: MaterialIssueRequest): ReplenishmentRequestVi
     receipt: raw.receiptSummary ?? null,
     qty: raw.qtySummary ?? null,
     goodsIssues: raw.goodsIssues ?? [],
+    demandWorkOrders: raw.demandWorkOrders ?? [],
+    lineCodes: demandLineCodes(raw.demandWorkOrders),
     versionNo: raw.versionNo ?? 0,
   };
 };
@@ -152,6 +162,7 @@ const toLineView = (raw: Line): ReplenishmentLineView => ({
   picked: raw.pickedQty ?? 0,
   issued: raw.issuedQty,
   shortage: (raw.shortageQty ?? 0) + (raw.dynamicShortageQty ?? 0),
+  lineCodes: demandLineCodes(raw.demandWorkOrders),
 });
 
 export const toDetailView = (raw: MaterialIssueRequestDetail): ReplenishmentDetailView => ({
@@ -204,6 +215,9 @@ export const formatDay = (iso: string | null | undefined): string => {
   const day = new Date(`${iso.slice(0, 10)}T12:00:00Z`).getUTCDay();
   return `${iso.slice(5, 10)}(${messages.plantWorkingDays.weekdays[day] ?? ''})`;
 };
+
+export const demandDayOf = (workOrder: DemandWorkOrder): string | null =>
+  workOrder.planDate ?? toPlantDateTimeParts(workOrder.plannedStartAt)?.date ?? null;
 
 export const plantMinute = (value: string | null | undefined): string => {
   if (value === null || value === undefined || value === '') return t.common.none;
