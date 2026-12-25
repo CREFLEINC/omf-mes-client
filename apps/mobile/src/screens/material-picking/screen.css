@@ -946,3 +946,131 @@
   display: flex;
   margin: var(--space-2, 8px) 0 0;
 }
+
+.scan-post__entry {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--space-3, 12px);
+  border: 1px solid var(--outline-variant);
+  background: var(--surface);
+  color: var(--on-surface);
+  font: var(--type-body-lg);
+  text-align: start;
+}
+
+.scan-post__entry-name {
+  flex: 1;
+}
+
+.scan-post__entry > strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.scan-post__col-kind {
+  width: 40px;
+}
+
+.scan-post__col-item {
+  width: 124px;
+}
+
+.scan-post__col-place {
+  width: 72px;
+}
+
+.scan-post__col-qty {
+  width: 80px;
+}
+
+.scan-post__col-check {
+  width: 48px;
+}
+
+.pick-table td.scan-post__place,
+.scan-post__partner .pick-table__open {
+  white-space: normal;
+}
+
+.scan-post__partner .pick-table__open {
+  line-height: 1.3;
+}
+
+.scan-post__goods .pick-table__lead {
+  flex-wrap: wrap;
+  gap: 0 4px;
+}
+
+.scan-post__goods .pick-table__code {
+  overflow: visible;
+}
+
+.pick-table td.scan-post__lot {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.pick-table td.scan-post__lot > span,
+.pick-table td.scan-post__place > span {
+  display: block;
+}
+
+.pick-table .scan-post__check {
+  color: var(--on-surface-muted);
+  text-align: center;
+}
+
+.pick-table td.scan-post__check > * {
+  vertical-align: middle;
+}
+
+.pick-table tr[data-done='true'] > td.scan-post__check {
+  color: var(--semantic-success);
+}
+
+.scan-post__item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2, 8px);
+}
+
+.scan-post__item > .pick-table__code {
+  flex: none;
+}
+
+.scan-post__name {
+  overflow: hidden;
+  flex: 1;
+  min-width: 0;
+  color: var(--on-surface-variant);
+  font-weight: 500;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.issue-cancel__facts dd.scan-post__to {
+  flex: 1;
+  text-align: end;
+  white-space: normal;
+}
+
+.scan-post__to > span {
+  display: block;
+}
+
+.scan-post__lot-no,
+.scan-post__reason {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.scan-post__failure {
+  scroll-margin-bottom: calc(var(--bottom-action-bar-height, 96px) + var(--space-4, 16px));
+}
+
+.scan-post__failure:empty {
+  display: none;
+}

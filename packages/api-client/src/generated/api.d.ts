@@ -19122,6 +19122,8 @@ export interface paths {
           awaitingShopfloorReceiptOnly?: boolean;
           /** @description 참이면 생산창고 입고(수령)가 있고 아직 더 받을 양이 남은 출고만 — 나머지를 받을 목록이다. 첫 수령을 기다리는 출고(awaitingShopfloorReceiptOnly)와 겹치지 않아 둘을 함께 참으로 보내면 0건이다. 다 받거나 되돌림·분실로 처리(결재 대기 포함)하면 빠진다. 근거: omf-mes-client#2727 (사용자 결정 2026-12-25) */
           partiallyReceivedOnly?: boolean;
+          /** @description 참이면 PDA 가 LOT 을 스캔해 내보낼 출고만 — 등록 상태의 공급사 반품과, 승인이 끝난 등록 상태의 기타출고다. 단말이 참으로 보내면 자기에게 지정된 창고에서 나갈 것만 준다(창고가 없는 단말은 401). 근거: 반품·폐기 출고 PDA 반출 확정(사용자 결정 2026-12-25) */
+          awaitingScanPostOnly?: boolean;
           /** @description 도착 창고 — 도착 위치(destinationTypeCode=LOCATION)가 속한 창고로 거른다. 도착 위치가 없는 출고(W/O 로 바로 나간 출고 등)는 빠진다. ⛔ 단말 창고로 대신 걸지 않는다 — 같은 목록을 자재창고 PDA 는 출발 창고 기준으로 쓴다. PDA 생산창고 입고(M-01-09)는 awaitingShopfloorReceiptOnly 와 함께 단말 창고를 여기 싣는다. 근거: 클라이언트 E2E 점검 29(2026-12-15 사용자 승인) */
           destinationWarehouseId?: number;
           /** @description 출고번호 검색. ⛔ 발행된 출고 QR 은 라인을 가리키므로 이 축으로는 풀리지 않는다 — goodsIssueLineId 를 쓴다(P-01-02 §5-2) */
@@ -19599,6 +19601,103 @@ export interface paths {
           };
         };
         /** @description 취소할 수 없는 상태(errors[].code — ALREADY_CANCELLED · CANCEL_IN_PROGRESS · STATE_LOCKED · SUCCESSOR_EXISTS) 또는 저장 충돌(conflictCause — 다시 읽으면 풀린다) */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ConflictResponse'] | components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/logistics/goods-issues/{goodsIssueId}:scan-post': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        goodsIssueId: number;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 반품·폐기 출고 반출 확정(PDA · LOT 스캔)
+     * @description 관리웹에서 등록해 둔 공급사 반품(SUPPLIER_RETURN)·기타출고(OTHER)를 창고 PDA 가 LOT 을 모두 스캔해 확정한다 — 재고가 움직이는 순간이다. 단말에 지정된 창고에서 나가는 출고만 확정하고, 전표 한 건을 통째로 확정한다. 기타출고는 승인이 끝난 것만 받는다. 오프라인 대기열에 넣지 않는다. 근거: W-01-05 · W-01-06 · 사용자 결정 2026-12-25
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /** @description 귀속용 사번 — 이 쓰기를 「누가 한 일」로 기록할 것인가. */
+          'X-Worker-No': components['parameters']['WorkerNo'];
+        };
+        path: {
+          goodsIssueId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['GoodsIssueScanPost'];
+        };
+      };
+      responses: {
+        /** @description 확정됨 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['GoodsIssue'];
+          };
+        };
+        /** @description 검증 실패 또는 확정할 수 없는 출고(errors[].code — INVALID · STATE_LOCKED · APPROVAL_REQUIRED · APPROVAL_IN_PROGRESS · NEGATIVE_BALANCE) */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 단말 인증 범위 밖 — 창고가 없는 단말 · 다른 창고나 다른 공장의 출고 · 없는 출고 · 사번이 단말 공장의 작업자가 아니다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — PDA 단말이 아니다 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 없는 출고 */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 저장 충돌. 다시 읽어 오면 풀린다 */
         409: {
           headers: {
             [name: string]: unknown;
@@ -60987,6 +61086,17 @@ export interface components {
       returnPlanCode?: 'RETURN_ONLY' | 'EXCHANGE' | 'SUPPLIER_REWORK' | null;
       /** @description 공급사 반품만 — 교환품으로 다시 들어온 수량 */
       replacedQty?: number;
+      /** @description 도착 거래처 이름 — 도착지가 거래처(PARTNER)나 폐기 업체(DISPOSAL_SITE)일 때. 자체 폐기처럼 도착지가 없거나 도착지가 위치(LOCATION)면 null */
+      destinationPartnerName?: string | null;
+      /**
+       * Format: date-time
+       * @description 등록해 둔 출고를 확정한 시각 — PDA 스캔 확정(:scan-post)이나 관리웹 전기(:post)다. 등록과 함께 확정한 출고는 null
+       */
+      postedAt?: string | null;
+      /** @description 등록해 둔 출고를 확정한 사람 이름 — PDA 에서 확정했으면 작업자, 관리웹에서 확정했으면 사용자 */
+      postedByName?: string | null;
+      /** @description 반출 확정(:scan-post) 본문에 그대로 보내는 버전 번호 */
+      versionNo?: number;
     };
     /** @description 출고 전표 등록. postImmediately 가 참이면 등록과 전기가 같은 트랜잭션에서 일어난다 — 「출고 확정」·「반품 처리」처럼 화면이 한 버튼인 경우다. 승인을 먼저 받아야 하는 기타 출고는 거짓으로 보내고 나중에 전기한다. 근거: M-01-08 §5-8 · W-01-05 §5-7 · W-01-06 §5-7 */
     GoodsIssueCreate: {
@@ -61070,6 +61180,26 @@ export interface components {
       lines: components['schemas']['GoodsIssueLineUpsert'][];
     };
     /** @description 근거: PDA 자재 출고 취소(사용자 결정 2026-12-25) */
+    /** @description 근거: 반품·폐기 출고 PDA 반출 확정(사용자 결정 2026-12-25) */
+    GoodsIssueScanPost: {
+      /**
+       * @description 출고의 versionNo — 다르면 409 저장 충돌
+       * @example 1
+       */
+      versionNo: number;
+      /** @description 스캔한 LOT — 전표 줄의 LOT 과 모두 같아야 한다 */
+      lotIds: number[];
+      /**
+       * Format: date
+       * @example 2026-12-25
+       */
+      businessDate: string;
+      /**
+       * Format: date-time
+       * @example 2026-12-25T09:12:00+07:00
+       */
+      occurredAt: string;
+    };
     GoodsIssueCancel: {
       /**
        * @description 취소 사유
