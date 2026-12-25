@@ -6,7 +6,7 @@ import { renderScreen } from './screen-harness';
 const t = messages.workOrderProgress;
 
 describe('WorkOrderProgressScreen — 주소 수명', () => {
-  describe('마지막 갱신 시각과 갱신', () => {
+  describe('갱신', () => {
     it('갱신을 누르면 같은 조회를 다시 한다', async () => {
       const { urls, user } = renderScreen();
 

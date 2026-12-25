@@ -100,7 +100,6 @@ export const lotStatusHistory = {
       failed: '현재 상태 요약을 불러오지 못했습니다.',
       unknownCount: '집계 불가',
       unit: '건',
-      lastUpdated: (at: string): string => `마지막 갱신 ${at}`,
       refresh: '갱신',
       outOfScope: (count: number): string =>
         `조회 권한이 없는 LOT ${String(count)}건을 제외했습니다.`,

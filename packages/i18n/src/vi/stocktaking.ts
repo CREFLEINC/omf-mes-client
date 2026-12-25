@@ -23,7 +23,6 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
     selectRow: (inventoryCountNo: string): string => `Chọn ${inventoryCountNo}`,
     deselectRow: (inventoryCountNo: string): string => `Bỏ chọn ${inventoryCountNo}`,
     refresh: 'Làm mới',
-    asOf: (at: string): string => `Cập nhật lần cuối ${at}`,
     open: 'Mở kiểm kê',
     close: 'Chốt',
     confirmClose: 'Thực hiện chốt kiểm kê',

@@ -432,7 +432,6 @@ describe('Lot Status 화면 shell', () => {
     expect(screen.getAllByText('SAMPLE-ITEM-01').length).toBeGreaterThan(0);
     expect(screen.getAllByText('합성 품목 (미사용)').length).toBeGreaterThan(0);
     expect(screen.getByText('조회 권한이 없는 LOT 2건을 제외했습니다.')).toBeVisible();
-    expect(screen.getByText(/^마지막 갱신 /)).toBeVisible();
     expect(screen.queryByText(/자동 갱신/)).not.toBeInTheDocument();
     const summaryCalls = requestCount(urls, '/quality/lot-status-summary');
     const listCalls = requestCount(urls, '/quality/lot-statuses');

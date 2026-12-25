@@ -7,12 +7,10 @@ import { BasisBar } from './basis-bar';
 
 const t = messages.workOrderProgress.basis;
 
-const BASIS_AT = new Date(2026, 6, 15, 9, 0, 30);
-
-const renderBar = (basisAt = BASIS_AT) => {
+const renderBar = () => {
   const onRefresh = vi.fn();
 
-  render(<BasisBar basisAt={basisAt} onRefresh={onRefresh} />);
+  render(<BasisBar onRefresh={onRefresh} />);
 
   return { onRefresh, user: userEvent.setup() };
 };

@@ -260,7 +260,6 @@ export const workOrderProgress = {
   },
 
   basis: {
-    label: (at: string): string => `마지막 갱신 ${at}`,
     refresh: '갱신',
   },
 } as const;
