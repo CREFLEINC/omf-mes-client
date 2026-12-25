@@ -206,6 +206,7 @@ export const supplierReturn: Translated<typeof ko.supplierReturn> = {
     lines: 'Các dòng đã trả hàng',
     linePair: (item: string, lot: string, qty: string): string => `${item} · ${lot} · ${qty}`,
     created: 'Đã đăng ký phiếu trả hàng.',
+    done: (goodsIssueNo: string): string => `Đã đăng ký phiếu trả hàng ${goodsIssueNo}.`,
     nextStep:
       'Tồn kho vẫn giữ nguyên. Khi quét LOT và xác nhận ở mục Xuất trả hàng, xuất hủy trên PDA kho thì tồn kho mới bị trừ.',
     openHistory: 'Xem trong lịch sử trả hàng',

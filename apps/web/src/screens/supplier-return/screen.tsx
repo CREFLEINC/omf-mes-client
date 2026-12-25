@@ -5,6 +5,7 @@ import {
   IconButton,
   PageHeader,
   SkeletonText,
+  useToast,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -210,9 +211,13 @@ export const SupplierReturnScreen = () => {
     selectedReceiptIdRef.current = selectedReceiptId;
   }, [selectedReceiptId]);
 
+  const toast = useToast();
+
   const post = useSupplierReturnPost({
     goodsReceiptId: selectedReceiptId,
     onSuccess: (data) => {
+      toast.show({ variant: 'success', description: t.result.done(data.goodsIssue.goodsIssueNo) });
+
       if (selectedReceiptIdRef.current !== selectedReceiptId) return;
 
       lastBodyRef.current = null;
