@@ -6,10 +6,18 @@ import type {
   InboundLotReceiveResult,
 } from '@omf-mes/api-client';
 import { createIdempotencyKey } from '@omf-mes/api-client';
-import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useQueries,
+  useQuery,
+  type InfiniteData,
+  type UseInfiniteQueryResult,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
+import type { ExpectedOrder, ExpectedOrderDetail } from './expected';
 import { toReceiveBody } from './receipt';
 
 type Client = ApiClient['client'];
@@ -92,6 +100,87 @@ export const useInboundLotDetails = (
       return result === undefined ? [] : [[id, result] as const];
     }),
   );
+};
+
+export type ExpectedDue = 'today' | 'overdue';
+
+export const expectedOrderKeys = {
+  list: (plantId: number, due: ExpectedDue, today: string) =>
+    ['inbound-receipt', 'expected', plantId, due, today] as const,
+  order: (purchaseOrderId: number) =>
+    ['inbound-receipt', 'expected', 'order', purchaseOrderId] as const,
+};
+
+const EXPECTED_PAGE_SIZE = 50;
+
+interface ExpectedOrderPage {
+  items: ExpectedOrder[];
+  page: number;
+  total: number;
+}
+
+export interface ExpectedOrderList {
+  items: ExpectedOrder[];
+  total: number;
+}
+
+const toExpectedList = (data: InfiniteData<ExpectedOrderPage>): ExpectedOrderList => ({
+  items: data.pages.flatMap((each) => each.items),
+  total: data.pages[0]?.total ?? 0,
+});
+
+export const useExpectedOrders = (
+  plantId: number,
+  due: ExpectedDue,
+  today: string,
+): UseInfiniteQueryResult<ExpectedOrderList> => {
+  const { client } = useApiClient();
+
+  return useInfiniteQuery({
+    queryKey: expectedOrderKeys.list(plantId, due, today),
+    refetchOnMount: 'always',
+    initialPageParam: 1,
+    queryFn: async ({ pageParam }): Promise<ExpectedOrderPage> => {
+      const data = await runRequest(() =>
+        client.GET('/logistics/purchase-orders', {
+          params: {
+            query: {
+              plantId,
+              ...(due === 'today'
+                ? { openOnly: true, expectedReceiptDateFrom: today, expectedReceiptDateTo: today }
+                : { overdueOnly: true }),
+              sort: 'supplierName,asc',
+              page: pageParam,
+              size: EXPECTED_PAGE_SIZE,
+            },
+          },
+        }),
+      );
+
+      return { items: data.items, page: data.page.page, total: data.page.total };
+    },
+    getNextPageParam: (last, pages) => {
+      const loaded = pages.reduce((count, each) => count + each.items.length, 0);
+
+      return last.items.length > 0 && loaded < last.total ? last.page + 1 : undefined;
+    },
+    select: toExpectedList,
+  });
+};
+
+export const useExpectedOrder = (purchaseOrderId: number): UseQueryResult<ExpectedOrderDetail> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: expectedOrderKeys.order(purchaseOrderId),
+    refetchOnMount: 'always',
+    queryFn: () =>
+      runRequest(() =>
+        client.GET('/logistics/purchase-orders/{purchaseOrderId}', {
+          params: { path: { purchaseOrderId } },
+        }),
+      ),
+  });
 };
 
 const headers = (idempotencyKey: string, workerNo: string) => ({

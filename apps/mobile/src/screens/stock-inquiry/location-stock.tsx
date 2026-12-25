@@ -3,17 +3,18 @@ import { messages } from '@omf-mes/i18n';
 import { useMemo, useState } from 'react';
 
 import { useBackStep } from '../../patterns/back-step';
+import { BracketName } from '../../patterns/bracket-name';
 import { Button } from '../../patterns/button';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
+import { useListScroll } from '../../patterns/list-scroll';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { locationNameOrCode } from '../../patterns/location-label';
 import type { Location } from '../../patterns/locations';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { TaskHeader } from '../../patterns/task-header';
 import { useWarehouses } from '../../patterns/terminal-warehouse';
-import { useListScroll } from './list-scroll';
-import { bracketPartsOf, locationItemsOf, type LocationItem } from './location-items';
+import { locationItemsOf, type LocationItem } from './location-items';
 import { byPlace, LotTable, qtyText } from './lot-table';
 import { useLocationBalances } from './queries';
 
@@ -78,15 +79,7 @@ const LocationItemTable = ({
                   plain
                 />
                 <span className="stock-table__full-name">
-                  {bracketPartsOf(item.itemName).map((part) =>
-                    part.startsWith('【') ? (
-                      <span key={part} className="stock-table__bracket">
-                        {part}
-                      </span>
-                    ) : (
-                      part
-                    ),
-                  )}
+                  <BracketName text={item.itemName} />
                 </span>
               </button>
             </td>

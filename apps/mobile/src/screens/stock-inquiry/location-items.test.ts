@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bracketPartsOf, locationItemsOf } from './location-items';
+import { locationItemsOf } from './location-items';
 import type { Balance } from './queries';
 
 const row = (over: Partial<Balance>): Balance =>
@@ -45,16 +45,5 @@ describe('위치의 품목별 재고', () => {
     expect(locationItemsOf([row({ lotId: null, onHandQty: 8 })])).toMatchObject([
       { lotCount: 0, onHandQty: 8 },
     ]);
-  });
-});
-
-describe('품목명의 괄호', () => {
-  it('괄호 부분을 앞 글자와 나누고, 글자는 하나도 빼지 않는다', () => {
-    expect(bracketPartsOf('PIN PIPE 【 40100-018BK0 】')).toEqual([
-      'PIN PIPE ',
-      '【 40100-018BK0 】',
-    ]);
-    expect(bracketPartsOf('GEAR PULLEY:FEED')).toEqual(['GEAR PULLEY:FEED']);
-    expect(bracketPartsOf('')).toEqual([]);
   });
 });

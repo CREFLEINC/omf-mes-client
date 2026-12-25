@@ -55,6 +55,64 @@
   list-style: none;
 }
 
+.receive__expected {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  padding: 0 var(--space-3, 12px);
+  border: 1px solid var(--outline-variant);
+  border-radius: 0;
+  background: var(--surface);
+  color: inherit;
+  font: var(--type-title-sm);
+  text-align: start;
+  cursor: pointer;
+}
+
+.receive-expected,
+.receive-expected__part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+}
+
+.receive-expected {
+  gap: var(--space-4, 16px);
+}
+
+.receive-expected > .task-header {
+  margin-top: calc(-1 * var(--space-3, 12px));
+}
+
+.receive-expected__more {
+  width: 100%;
+}
+
+.receive-expected__col-due {
+  width: 72px;
+}
+
+.receive-expected__col-count {
+  width: 48px;
+}
+
+.receive-expected__col-qty {
+  width: 92px;
+}
+
+.receive-expected__name {
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  overflow-wrap: anywhere;
+}
+
+.pda-table td.receive-expected__item {
+  height: 44px;
+  padding-block: var(--space-1, 4px);
+  white-space: normal;
+}
+
 .receive-tally {
   display: flex;
   flex-direction: column;

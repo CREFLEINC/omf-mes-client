@@ -35,6 +35,3 @@ export const locationItemsOf = (rows: readonly Balance[]): LocationItem[] => {
       left.itemCode.localeCompare(right.itemCode, undefined, { numeric: true }),
     );
 };
-
-export const bracketPartsOf = (itemName: string): string[] =>
-  itemName.split(/(【[^】]*】)/u).filter((part) => part !== '');
