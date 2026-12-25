@@ -556,6 +556,14 @@ describe('P-06-02 재고 조회', () => {
     expect(await screen.findByRole('textbox', { name: t.scan.label })).toBeInTheDocument();
   });
 
+  it('창고가 없는 단말은 PC 모드에서도 완제품 조건을 보이지 않는다', async () => {
+    rememberPopViewMode('pc');
+    renderScreen({ identity: { ...IDENTITY, warehouseId: null } });
+
+    expect(await screen.findByRole('textbox', { name: t.search.label })).toBeInTheDocument();
+    expect(screen.queryByText(t.finished.label)).not.toBeInTheDocument();
+  });
+
   it('POP 모드에서도 고른 품목의 LOT 을 등록한 순서로 보인다', async () => {
     rememberPopViewMode('pop');
     const user = userEvent.setup();

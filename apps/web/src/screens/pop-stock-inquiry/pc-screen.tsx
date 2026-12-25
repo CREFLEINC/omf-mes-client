@@ -428,10 +428,12 @@ export const PcStockInquiry = () => {
           ))}
         </select>
       </label>
-      <div className="psi-cell">
-        {t.finished.label}
-        <FinishedItemField value={finished} plantId={plantId} onChange={changeFinished} />
-      </div>
+      {identity.warehouseId == null ? null : (
+        <div className="psi-cell">
+          {t.finished.label}
+          <FinishedItemField value={finished} plantId={plantId} onChange={changeFinished} />
+        </div>
+      )}
       {isMaterialMode ? (
         <label className="psi-cell">
           {t.finished.productionQty}
