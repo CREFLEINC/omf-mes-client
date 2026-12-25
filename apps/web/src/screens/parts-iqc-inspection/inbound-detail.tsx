@@ -41,6 +41,7 @@ import { readDraftResultId, ResultDrawer, type ResultDrawerProps } from './resul
 import { lotJudgmentsOf } from './lot-judgment';
 import { ResultList, judgmentStatus, judgmentText } from './result-list';
 import { SplitLotsDialog } from './split-lots-dialog';
+import { TransferReplacementSection } from './transfer-replacement-section';
 import { ConfirmActions, ConfirmPermissionNote, useCanConfirm } from './confirm-bar';
 
 const t = messages.iqcInboundLot.detail;
@@ -445,6 +446,16 @@ export const InboundDetail = ({
                 <div className="parts-iqc-detail-body iqc-inbound-detail">
                   {band}
                   <DetailHead label={t.summaryLabel} cells={headCells} />
+                  {source.transferArrival && inspection.stockTransferId != null && (
+                    <TransferReplacementSection
+                      key={inspection.stockTransferId}
+                      stockTransferId={inspection.stockTransferId}
+                      stockTransferNo={source.no}
+                      itemId={inspection.itemId}
+                      receivedQty={inspection.targetQty}
+                      uomCode={uomCode}
+                    />
+                  )}
 
                   <section className="detail-section" aria-label={t.lotsHeading(lots.length)}>
                     <div className="detail-section-head">

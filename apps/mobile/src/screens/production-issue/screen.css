@@ -25,6 +25,13 @@
   font: var(--type-title-sm);
 }
 
+.pissue__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+}
+
 .pissue__count {
   font-weight: 700;
 }
@@ -336,6 +343,37 @@
   list-style: none;
   margin: 0;
   padding: 0 var(--space-3, 12px);
+}
+
+.pissue__lot {
+  display: flex;
+  gap: var(--space-2, 8px);
+  align-items: center;
+  padding-block: var(--space-2, 8px);
+}
+
+.pissue__lot + .pissue__lot {
+  border-top: 1px solid var(--surface-container-high);
+}
+
+.pissue__lot-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pissue__lotno {
+  font: var(--type-body-sm);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pissue__qty {
+  flex: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .pissue-sheet__actions {

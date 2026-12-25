@@ -1536,7 +1536,7 @@ describe('ProductionFlowScreen — 잔여수량 초과', () => {
         projectedProducedQty: number;
         shortageQty: number;
       } | null;
-      materialShortage?: { items: MaterialShortageRow[] } | null;
+      materialShortage?: { basis?: 'INPUT_SCAN' | 'HELD'; items: MaterialShortageRow[] } | null;
     },
   ): StubRoute => ({
     match: (request) =>
@@ -1668,6 +1668,54 @@ describe('ProductionFlowScreen — 잔여수량 초과', () => {
       }),
   };
   const noOver = { orderQty: 12, goodQty: 0, projectedGoodQty: 12, overQty: 0 };
+
+  it('투입 스캔 기준(INPUT_SCAN)이면 투입한 자재가 모자란다고 안내하고 「투입」 열로 보인다(#2824)', async () => {
+    const writes: Request[] = [];
+    const seen: URL[] = [];
+    const user = userEvent.setup();
+    renderScreen(writes, [
+      resultCheck(seen, { ...noOver, materialShortage: { basis: 'INPUT_SCAN', items: [SCREW] } }),
+    ]);
+
+    const output = await findOutput();
+    await waitFor(() => expect(output).toBeEnabled());
+    await user.click(output);
+
+    const notice = await screen.findByRole('dialog', { name: t.flow.materialShortageCheck.title });
+    expect(notice).toHaveTextContent(t.flow.materialShortageCheck.inputLead);
+    expect(
+      within(notice).getByRole('columnheader', {
+        name: t.flow.materialShortageCheck.columns.input,
+      }),
+    ).toBeVisible();
+    expect(notice).not.toHaveTextContent(t.flow.materialShortageCheck.lead);
+    expect(
+      within(notice).queryByRole('columnheader', {
+        name: t.flow.materialShortageCheck.columns.held,
+      }),
+    ).toBeNull();
+    expect(savedCount(writes)).toBe(0);
+  });
+
+  it('출고 기준(HELD)이면 지금 안내와 「보유」 열 그대로다', async () => {
+    const writes: Request[] = [];
+    const seen: URL[] = [];
+    const user = userEvent.setup();
+    renderScreen(writes, [
+      resultCheck(seen, { ...noOver, materialShortage: { basis: 'HELD', items: [SCREW] } }),
+    ]);
+
+    const output = await findOutput();
+    await waitFor(() => expect(output).toBeEnabled());
+    await user.click(output);
+
+    const notice = await screen.findByRole('dialog', { name: t.flow.materialShortageCheck.title });
+    expect(notice).toHaveTextContent(t.flow.materialShortageCheck.lead);
+    expect(
+      within(notice).getByRole('columnheader', { name: t.flow.materialShortageCheck.columns.held }),
+    ).toBeVisible();
+    expect(savedCount(writes)).toBe(0);
+  });
 
   it('자재가 모자라면 자재 부족 창에 품목마다 필요 · 보유 · 부족을 보이고 저장하지 않는다', async () => {
     const writes: Request[] = [];

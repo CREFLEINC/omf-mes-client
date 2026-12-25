@@ -46,10 +46,9 @@ export const PuItemName = ({
   </span>
 );
 
-export const PuPlaceName = ({ name, code }: { name: string; code: string | null }) => (
+export const PuPlaceName = ({ name }: { name: string }) => (
   <span className="pu-placename">
     <b>{name}</b>
-    {code === null ? null : <span title={code}>{code}</span>}
   </span>
 );
 

@@ -7,6 +7,7 @@ import {
   type UseQueryResult,
 } from '@tanstack/react-query';
 
+import { locationMarkerLabel } from '../../patterns/location-label';
 import { useApiClient } from '../../patterns/api-context';
 import { itemOptionLabel } from '../../patterns/item-select';
 import { codeValueName } from '../../patterns/master-name';
@@ -31,6 +32,8 @@ export const popStockKeys = {
   qualityNames: ['pop-stock-inquiry', 'quality-names'] as const,
   items: (query: ItemQuery) => ['pop-stock-inquiry', 'items', query] as const,
   locations: (query: LocationQuery) => ['pop-stock-inquiry', 'locations', query] as const,
+  locationStock: (query: LocationStockQuery) =>
+    ['pop-stock-inquiry', 'location-stock', query] as const,
   detail: (query: DetailQuery) => ['pop-stock-inquiry', 'detail', query] as const,
   materials: (query: MaterialQuery) => ['pop-stock-inquiry', 'materials', query] as const,
   itemOptions: (kind: ItemOptionKind, q: string, plantId: number | null) =>
@@ -208,6 +211,52 @@ export const useLocations = (query: LocationQuery | null) => {
   });
 };
 
+export interface LocationStockQuery {
+  warehouseId: number;
+  qualityStatusCode: string | null;
+}
+
+const LOCATION_STOCK_PAGES = 100;
+
+export const useLocationStock = (query: LocationStockQuery | null) => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey:
+      query === null
+        ? [...popStockKeys.all, 'location-stock', 'idle']
+        : popStockKeys.locationStock(query),
+    enabled: query !== null,
+    queryFn: async (): Promise<Balance[]> => {
+      if (query === null) throw new Error('창고를 고르기 전에는 재고를 조회하지 않습니다.');
+
+      const { items, truncated } = await fetchAllPages(
+        (page, size) =>
+          runRequest(() =>
+            client.GET('/inventory/balances', {
+              params: {
+                query: {
+                  groupBy: 'LOCATION',
+                  warehouseId: query.warehouseId,
+                  ...(query.qualityStatusCode === null
+                    ? {}
+                    : { qualityStatusCode: query.qualityStatusCode }),
+                  page,
+                  size,
+                },
+              },
+            }),
+          ),
+        { maxPages: LOCATION_STOCK_PAGES },
+      );
+
+      if (truncated) throw new Error('재고가 많아 위치별 재고를 모두 불러오지 못했습니다.');
+
+      return items;
+    },
+  });
+};
+
 export type DetailQuery = { warehouseId: number; qualityStatusCode: string | null } & (
   { kind: 'item'; itemId: number } | { kind: 'location'; locationId: number }
 );
@@ -361,9 +410,18 @@ export const useItemOptions = (
   });
 };
 
+export const balancePlaceOf = (row: Balance): string | null =>
+  row.locationCode == null
+    ? null
+    : locationMarkerLabel({
+        locationCode: row.locationCode,
+        locationName: row.locationName,
+        aliasName: row.locationAliasName,
+      });
+
 export type ScanMatch =
   | { kind: 'lot'; lotId: number; lotNo: string; itemId: number }
-  | { kind: 'location'; locationId: number; locationCode: string }
+  | { kind: 'location'; locationId: number; locationCode: string; name: string }
   | { kind: 'item'; itemId: number; itemCode: string }
   | { kind: 'none' };
 
@@ -400,6 +458,7 @@ export const resolveScan = async (
       kind: 'location',
       locationId: location.locationId,
       locationCode: location.locationCode,
+      name: locationMarkerLabel(location),
     };
   }
 

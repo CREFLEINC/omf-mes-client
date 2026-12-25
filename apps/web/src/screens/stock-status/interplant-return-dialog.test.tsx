@@ -71,22 +71,20 @@ const renderDialog = (respondPost: () => Response, sentFromDefect = true) => {
 };
 
 describe('InterplantReturnDialog', () => {
-  it('사번을 넣어야 반송하고, 보낸 공장 불량창고로 처분과 함께 보낸다', async () => {
+  it('사번 없이 반송하고, 보낸 공장 불량창고로 처분과 함께 보낸다', async () => {
     const { posts, onDone, user } = renderDialog(() =>
       jsonResponse({ stockTransfer: { stockTransferNo: 'ST-SYN-1' }, lines: [] }, { status: 201 }),
     );
 
     expect(await screen.findByText('LOT-R')).toBeVisible();
     const submit = screen.getByRole('button', { name: t.submit });
-    expect(submit).toBeDisabled();
-    await user.type(screen.getByRole('textbox', { name: new RegExp(t.workerNo) }), '100027');
     await waitFor(() => expect(submit).toBeEnabled());
     await user.click(submit);
 
     await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
     const [post] = posts;
     expect(new URL(post?.url ?? 'http://api.test').pathname).toBe('/logistics/stock-transfers');
-    expect(post?.headers.get('X-Worker-No')).toBe('100027');
+    expect(post?.headers.has('X-Worker-No')).toBe(false);
     expect(post?.headers.get('Idempotency-Key')).toBeTruthy();
     expect(await post?.json()).toMatchObject({
       transferTypeCode: 'INTERPLANT_RETURN',
@@ -112,8 +110,7 @@ describe('InterplantReturnDialog', () => {
       ),
     );
 
-    await user.type(await screen.findByRole('textbox', { name: new RegExp(t.workerNo) }), '100027');
-    const submit = screen.getByRole('button', { name: t.submit });
+    const submit = await screen.findByRole('button', { name: t.submit });
     await waitFor(() => expect(submit).toBeEnabled());
     await user.click(submit);
 

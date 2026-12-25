@@ -44,7 +44,13 @@ import { toPeriodQuery, type PeriodInput } from '../integration-sync/period';
 import { ERP_LINK_ORIENTATION_KEY } from '../integration-sync/erp-link-layout';
 import { CreatedFilter } from './created-filter';
 import { formatDate, readCreatedPeriod } from './created-period';
-import { MESSAGE_STATUS, type CountedStatus, type OutboundItem } from './outbound-items';
+import {
+  MESSAGE_STATUS,
+  UNSENT_RETURNS_CODE,
+  UNSENT_RETURNS_ITEM,
+  type CountedStatus,
+  type OutboundItem,
+} from './outbound-items';
 import {
   PENDING_PAGE_SIZE,
   useOutboundCounts,
@@ -53,6 +59,7 @@ import {
   type OutboundCounts,
 } from './queries';
 import { ErpSendState } from './send-chips';
+import { UnsentReturns } from './unsent-returns';
 import './layout.css';
 
 const t = messages.erpOutbound;
@@ -99,7 +106,7 @@ const matchesFilters = (item: OutboundItem, filters: OutboundFilters): boolean =
         ? linked && item.pendingCount > 0
         : filters.state === 'failed'
           ? linked && item.failedCount > 0
-          : !item.enabled;
+          : !item.enabled && item.outboundItemCode !== UNSENT_RETURNS_CODE;
 
   return stateOk && item.outboundItemName.toLowerCase().includes(filters.q.trim().toLowerCase());
 };
@@ -134,7 +141,13 @@ const ItemTable = ({ items, counts, selectedCode, onSelect, onUnselect }: ItemTa
       width: '80px',
       render: (item) => (
         <Chip variant="status" size="sm" status={item.enabled ? 'success' : 'idle'}>
-          {item.locked ? t.send.required : item.enabled ? t.send.on : t.send.off}
+          {item.outboundItemCode === UNSENT_RETURNS_CODE
+            ? t.unsent.send
+            : item.locked
+              ? t.send.required
+              : item.enabled
+                ? t.send.on
+                : t.send.off}
         </Chip>
       ),
     },
@@ -321,7 +334,7 @@ export const ErpOutboundScreen = () => {
 
   const items = useOutboundItems();
   const counts = useOutboundCounts();
-  const itemRows = items.data ?? [];
+  const itemRows = items.data === undefined ? [] : [...items.data, UNSENT_RETURNS_ITEM];
   const [draft, setDraft] = useState<OutboundFilters>(EMPTY_FILTERS);
   const [applied, setApplied] = useState<OutboundFilters>(EMPTY_FILTERS);
   const searchRef = useFitPlaceholderWidth(t.filters.searchPlaceholder);
@@ -604,6 +617,8 @@ export const ErpOutboundScreen = () => {
               title={t.empty.pickItem}
               description={t.empty.pickItemDescription}
             />
+          ) : selected.outboundItemCode === UNSENT_RETURNS_CODE ? (
+            <UnsentReturns size={size ?? PENDING_PAGE_SIZE} />
           ) : (
             <div className="integration-sync-detail erp-outbound-detail">
               <div className="pane-heading-row erp-outbound-detail-head">

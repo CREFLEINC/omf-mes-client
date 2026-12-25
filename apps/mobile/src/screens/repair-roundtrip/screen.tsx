@@ -1,4 +1,4 @@
-import { AlertBanner, Chip, Table, Tabs, TextField, type Column } from '@crefle/web-ui';
+import { AlertBanner, Chip, Table, TextField, type Column } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -53,9 +53,6 @@ import '../../patterns/list-box.css';
 const t = messages.repairRoundtrip;
 const required = messages.common.required;
 
-const DISPATCH = 'dispatch';
-const RETURN = 'return';
-
 const stamp = (iso: string): string => {
   const at = new Date(iso);
   const pad = (value: number) => String(value).padStart(2, '0');
@@ -86,7 +83,7 @@ export const RepairRoundtripScreen = () => {
   const online = useOnlineStatus();
   const { worker } = useWorkerSession();
 
-  const [tab, setTab] = useState<string>(DISPATCH);
+  const [dispatchingMore, setDispatchingMore] = useState(false);
   const [scanned, setScanned] = useState<string | null>(null);
   const [defectId, setDefectId] = useState<number | null>(null);
   const [executionId, setExecutionId] = useState<number | null>(null);
@@ -110,6 +107,7 @@ export const RepairRoundtripScreen = () => {
       setExecutionId(null);
       setQty('');
       setResult(null);
+      setDispatchingMore(false);
       setDone(null);
     },
   });
@@ -141,6 +139,11 @@ export const RepairRoundtripScreen = () => {
   const execution = scopedOpen.data?.find((each) => each.repairExecutionId === executionId) ?? null;
   const alreadyOpen =
     defect === null ? null : openFor(scopedOpen.data ?? [], defect.defectRecordId);
+  const openRepairs = scopedOpen.data ?? [];
+  const dispatchable = (defects.data ?? []).some(
+    (each) => openFor(openRepairs, each.defectRecordId) === null,
+  );
+  const returnsNow = openRepairs.length > 0 && !dispatchingMore;
   const problem = defect === null ? null : qtyProblem(defect, qty);
 
   const clearScan = () => {
@@ -149,6 +152,7 @@ export const RepairRoundtripScreen = () => {
     setExecutionId(null);
     setQty('');
     setResult(null);
+    setDispatchingMore(false);
     scanField.focus();
   };
 
@@ -256,8 +260,11 @@ export const RepairRoundtripScreen = () => {
   );
 
   const dispatchPanel = (
-    <div className="repair__panel">
-      {scannedCard}
+    <section className="repair__panel" aria-label={t.work.dispatch}>
+      <h2>{t.work.dispatch}</h2>
+      {scopedOpen.isError ? (
+        <FailureBanner variant="error" title={failureText(scopedOpen.error, t.open.loadFailed)} />
+      ) : null}
       {defects.isPending && lotId !== null ? <p role="status">{t.defect.loading}</p> : null}
       {defects.isError ? (
         <FailureBanner variant="error" title={failureText(defects.error, t.defect.loadFailed)} />
@@ -355,18 +362,23 @@ export const RepairRoundtripScreen = () => {
           </div>
         </>
       )}
-    </div>
+      {openRepairs.length === 0 ? null : (
+        <Button
+          variant="outlined"
+          size="lg"
+          onClick={() => {
+            setDispatchingMore(false);
+          }}
+        >
+          {t.work.return}
+        </Button>
+      )}
+    </section>
   );
 
   const returnPanel = (
-    <div className="repair__panel">
-      {scannedCard}
-      {lotId === null ? <AlertBanner variant="info" title={t.return.needScan} /> : null}
-      {scopedOpen.isError ? <AlertBanner variant="error" title={t.open.loadFailed} /> : null}
-      {lotId !== null && scopedOpen.isSuccess && scopedOpen.data.length === 0 ? (
-        <AlertBanner variant="warning" title={t.return.noOpen} />
-      ) : null}
-
+    <section className="repair__panel" aria-label={t.work.return}>
+      <h2>{t.work.return}</h2>
       {scopedOpen.data !== undefined && scopedOpen.data.length > 1 ? (
         <ul className="list-box list-box--rows">
           {scopedOpen.data.map((each) => (
@@ -443,7 +455,18 @@ export const RepairRoundtripScreen = () => {
           </div>
         </>
       )}
-    </div>
+      {dispatchable ? (
+        <Button
+          variant="outlined"
+          size="lg"
+          onClick={() => {
+            setDispatchingMore(true);
+          }}
+        >
+          {t.work.dispatchMore}
+        </Button>
+      ) : null}
+    </section>
   );
 
   const columns: Column<RepairExecution>[] = [
@@ -469,15 +492,14 @@ export const RepairRoundtripScreen = () => {
 
       <ScanZone field={scanField} label={required(t.scan.label)} prompt={t.scan.placeholder} />
 
-      <Tabs
-        aria-label={t.title}
-        value={tab}
-        onChange={setTab}
-        items={[
-          { value: DISPATCH, label: t.tabs.dispatch, content: dispatchPanel },
-          { value: RETURN, label: t.tabs.return, content: returnPanel },
-        ]}
-      />
+      {scannedCard}
+      {lotId === null ? null : scopedOpen.isPending ? (
+        <p role="status">{t.scan.loading}</p>
+      ) : returnsNow ? (
+        returnPanel
+      ) : (
+        dispatchPanel
+      )}
 
       <section className="repair__section">
         <h2>{t.open.legend(allOpen.data?.length ?? 0)}</h2>

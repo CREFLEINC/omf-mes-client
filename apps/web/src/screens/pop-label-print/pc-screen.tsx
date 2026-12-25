@@ -19,6 +19,7 @@ import {
   usePcRowKeys,
   usePcShortcuts,
   type PcColumn,
+  PcSplit,
 } from '../../patterns/pop-pc';
 import { PopTopPrinter } from '../../patterns/pop-top-status';
 import { PuIcon, PuScreen } from '../../patterns/pop-uniform';
@@ -141,6 +142,7 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
       },
     }),
     pcMidColumn('no', stock.columns.no, 44, (_label, index) => index + 1),
+    pcMidColumn('output', issue.pc.output, 66, outputOf),
     pcMidColumn('kind', t.kind, 82, kindNameOf),
     pcTextColumn('itemCode', stock.columns.itemCode, 116, (label) => label.item.itemCode),
     pcTextColumn('itemName', stock.columns.itemName, undefined, (label) => label.item.itemName),
@@ -158,7 +160,6 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
       title: (label) => (label.isQtyChanged ? issue.table.qtyChanged : null),
     },
     pcMidColumn('uom', stock.columns.uom, 46, (label) => label.uomCode),
-    pcTextColumn('documentNo', DOCUMENT_HEADERS[kind], 150, (label) => orNone(label.documentNo)),
     ...(kind === 'split' || kind === 'bundle'
       ? [pcTextColumn<PrintLabel>('line', issue.pc.line, 84, (label) => orNone(label.lines))]
       : []),
@@ -178,7 +179,7 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
       104,
       (label) => shortAt(labelTimeOf(label, isPrinted)),
     ),
-    pcMidColumn('output', issue.pc.output, 66, outputOf),
+    pcTextColumn('documentNo', DOCUMENT_HEADERS[kind], 150, (label) => orNone(label.documentNo)),
   ];
 
   const kindChoices: LabelKindChoice[] = ['all', ...work.kinds];
@@ -192,7 +193,7 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
       </PopTopPrinter>
       <PopWorkerMissingBanner workerNo={work.workerNo} />
 
-      <PuScreen className="psi-body is-single">
+      <PuScreen className="psi-body">
         <div className="psi-cond">
           <LabelHubViews current="labels" isLocked={isBusy} />
           {work.isWarehouseTerminal ? null : (
@@ -256,7 +257,7 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
           />
         </div>
 
-        <div className="psi-cols is-label">
+        <PcSplit axis="x" name="label-print" className="is-label">
           <PcSection
             title={t.list}
             head={
@@ -386,7 +387,7 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
               )}
             </div>
           </PcSection>
-        </div>
+        </PcSplit>
       </PuScreen>
 
       {isReasonOpen ? (

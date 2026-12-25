@@ -7,7 +7,7 @@ export const popLabelHistory = {
     type: '라벨',
     all: '전체',
     failedOnly: '인쇄 실패만',
-    search: 'LOT 번호, 위치 코드',
+    search: 'LOT 번호, 위치',
   },
 
   types: {
@@ -33,7 +33,7 @@ export const popLabelHistory = {
   pc: {
     period: '발행일',
     name: '품목명 또는 위치',
-    code: 'LOT 번호 또는 위치 코드',
+    code: 'LOT 번호',
     reason: '재출력 사유',
     terminal: '단말',
     printer: '프린터',

@@ -5,9 +5,10 @@ import { Fragment } from 'react';
 import { Button } from '../../../patterns/button';
 import { FitName } from '../../../patterns/fit-name';
 import { useLoadFailure } from '../../../patterns/load-failure';
+import { locationNameOrCode } from '../../../patterns/location-label';
 import type { Lot } from '../../../patterns/lots';
 import { TaskHeader } from '../../../patterns/task-header';
-import { placeOf, type ReferenceNames, type ReferenceState } from './lookups';
+import type { ReferenceNames, ReferenceState } from './lookups';
 import type { InventoryBalance, LotHold } from './queries';
 import type { HoldState, LotPlace } from './use-lot-place';
 import './view.css';
@@ -70,22 +71,18 @@ const byWarehouse = (
 const placeTextOf = (
   balance: InventoryBalance,
   names: ReferenceNames,
-): { main: string; sub: string | null; named: boolean } => {
-  const place =
-    balance.locationCode === null || balance.locationCode === undefined
-      ? { main: referenceLabel(names.location(balance.locationId)), sub: null }
-      : placeOf({
-          locationCode: balance.locationCode,
-          locationName: balance.locationName,
-          aliasName: balance.locationAliasName,
-        });
-  const code = place.sub === null ? null : `(${place.sub})`;
-  const sub =
-    balance.lotId === null || balance.lotId === undefined
-      ? [code, t.lot.noLot].filter((each) => each !== null).join(' ')
-      : code;
+): { main: string; named: boolean } => {
+  if (balance.locationCode === null || balance.locationCode === undefined) {
+    return { main: referenceLabel(names.location(balance.locationId)), named: false };
+  }
 
-  return { main: place.main, sub, named: place.sub !== null };
+  const main = locationNameOrCode({
+    locationCode: balance.locationCode,
+    locationName: balance.locationName,
+    aliasName: balance.locationAliasName,
+  });
+
+  return { main, named: main !== balance.locationCode };
 };
 
 const LocationTable = ({
@@ -143,7 +140,9 @@ const LocationTable = ({
                           lines={1}
                           plain
                         />
-                        {place.sub === null ? null : <small>{place.sub}</small>}
+                        {balance.lotId === null || balance.lotId === undefined ? (
+                          <small>{t.lot.noLot}</small>
+                        ) : null}
                       </div>
                     </td>
                     <td

@@ -6,6 +6,7 @@ import { MaterialInputScanScreen } from '../screens/material-input-scan/screen';
 import { PopLocationLabelScreen } from '../screens/pop-location-label/screen';
 import { PopDirectLotLabelScreen } from '../screens/pop-direct-lot-label/screen';
 import { PopInspectionHistoryScreen } from '../screens/pop-inspection-history/screen';
+import { PopIssueRequestsScreen } from '../screens/pop-issue-requests/screen';
 import { PopLabelHistoryScreen } from '../screens/pop-label-history/screen';
 import { PopShipmentHistoryScreen } from '../screens/pop-shipment-history/screen';
 import { PopStockInquiryScreen } from '../screens/pop-stock-inquiry/screen';
@@ -56,6 +57,7 @@ export const popRoutes: RouteObject[] = [
   { path: '/pop/running-change', element: <RunningChangeScreen /> },
   { path: '/pop/work-hold', element: <WorkHoldRegisterScreen /> },
   { path: '/pop/location-label', element: <PopLocationLabelScreen /> },
+  { path: '/pop/issue-requests', element: <PopIssueRequestsScreen /> },
   { path: '/pop/stock', element: <PopStockInquiryScreen /> },
   { path: '/pop/direct-lot-label', element: <PopDirectLotLabelScreen /> },
   { path: '/pop/label-history', element: <PopLabelHistoryScreen /> },

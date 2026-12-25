@@ -12,6 +12,7 @@ export interface PopScreen {
   group: PopScreenGroupKey;
   workFlow?: 'step' | 'tab' | 'during';
   needsEquipment?: true;
+  pcOnly?: true;
 }
 
 export const POP_WORK_ENTRY_PATH = '/pop/work-start';
@@ -28,6 +29,23 @@ export const POP_SCREEN_GROUPS: readonly { key: PopScreenGroupKey; name: string 
 }));
 
 export const POP_SCREENS: readonly PopScreen[] = [
+  {
+    path: '/pop/stock',
+    code: 'P-06-02',
+    group: 'warehouse',
+    get name(): string {
+      return messages.popStockInquiry.title;
+    },
+  },
+  {
+    path: '/pop/issue-requests',
+    code: 'P-06-05',
+    group: 'warehouse',
+    get name(): string {
+      return messages.popIssueRequests.title;
+    },
+    pcOnly: true,
+  },
   {
     path: '/pop/material-lot-label',
     code: 'P-01-01',
@@ -66,14 +84,6 @@ export const POP_SCREENS: readonly PopScreen[] = [
     group: 'warehouse',
     get name(): string {
       return messages.popChrome.nav.screens.locationLabel;
-    },
-  },
-  {
-    path: '/pop/stock',
-    code: 'P-06-02',
-    group: 'warehouse',
-    get name(): string {
-      return messages.popStockInquiry.title;
     },
   },
   {

@@ -7,7 +7,7 @@ export const popLabelHistory = {
     type: 'Nhãn',
     all: 'Tất cả',
     failedOnly: 'Chỉ nhãn in lỗi',
-    search: 'Số LOT, mã vị trí',
+    search: 'Số LOT, vị trí',
   },
 
   types: {
@@ -33,7 +33,7 @@ export const popLabelHistory = {
   pc: {
     period: 'Ngày phát hành',
     name: 'Tên mặt hàng hoặc vị trí',
-    code: 'Số LOT hoặc mã vị trí',
+    code: 'Số LOT',
     reason: 'Lý do in lại',
     terminal: 'Thiết bị',
     printer: 'Máy in',

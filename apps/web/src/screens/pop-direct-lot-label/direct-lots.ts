@@ -1,6 +1,7 @@
 import type { DirectRegistrationLot } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
+import { locationMarkerLabel } from '../../patterns/location-label';
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import type { MaterialLotLabelLot } from '../../patterns/material-lot-label-print';
@@ -168,20 +169,14 @@ export const currentPlaceOf = (lot: DirectRegistrationLot): string | null => {
   return location === null ? lot.warehouseCode : `${lot.warehouseCode} / ${location}`;
 };
 
-export const placeViewOf = (
-  lot: DirectRegistrationLot,
-): { name: string; code: string | null } | null => {
-  if (lot.warehouseCode === null)
-    return lot.place === null ? null : { name: lot.place, code: null };
-  if (lot.locationCode === null) return { name: lot.warehouseCode, code: null };
+export const placeNameOf = (lot: DirectRegistrationLot): string | null => {
+  if (lot.warehouseCode === null) return lot.place;
+  if (lot.locationCode === null) return lot.warehouseCode;
+  if (lot.locationAliasName !== null) return lot.locationAliasName;
 
-  const code = lot.locationCode.startsWith(lot.warehouseCode)
+  return lot.locationCode.startsWith(lot.warehouseCode)
     ? lot.locationCode
     : `${lot.warehouseCode} ${lot.locationCode}`;
-
-  return lot.locationAliasName === null
-    ? { name: code, code: null }
-    : { name: lot.locationAliasName, code };
 };
 
 export const byLocation = (left: DirectRegistrationLot, right: DirectRegistrationLot): number => {
@@ -220,9 +215,7 @@ export const findLocation = async (
 
   return {
     locationId: location.locationId,
-    label: location.aliasName
-      ? `${location.aliasName} (${location.locationCode})`
-      : location.locationCode,
+    label: locationMarkerLabel(location),
   };
 };
 

@@ -1,7 +1,8 @@
 export const repairRoundtrip = {
   title: '수리 왕복 스캔',
-  tabs: {
+  work: {
     dispatch: '수리 투입',
+    dispatchMore: '다른 불량 수리 투입',
     return: '수리 반출',
   },
   offline: {
@@ -48,8 +49,6 @@ export const repairRoundtrip = {
     submit: '반출 등록',
     succeeded: '수리 성공',
     failed: '수리 실패',
-    noOpen: '수리 투입 기록이 없습니다',
-    needScan: '불량 LOT을 먼저 스캔해 주세요',
     done: '수리 반출을 기록했습니다',
     afterNote: '수리품 재투입은 이 화면에서 처리하지 않습니다',
     error: '수리 반출을 기록하지 못했습니다. 다시 시도해 주세요.',

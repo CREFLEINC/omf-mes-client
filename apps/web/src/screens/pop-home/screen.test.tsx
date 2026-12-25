@@ -290,10 +290,11 @@ const setupWarehouse = (
   calls: URL[] = [],
   pickingOrders: () => Response = () =>
     jsonResponse({ items: [], page: { page: 1, size: 100, total: 0 } }),
+  workerNo: string | null = '2048',
 ) =>
   renderWithProviders(
     <PopIdentityProvider
-      value={{ ...UNKNOWN_POP_IDENTITY, workerNo: '2048', plantId: 1001, warehouseId: 31 }}
+      value={{ ...UNKNOWN_POP_IDENTITY, workerNo, plantId: 1001, warehouseId: 31 }}
     >
       <PopHomeScreen />
       <Here />
@@ -483,29 +484,17 @@ describe('PopHomeScreen — 창고 단말 홈', () => {
   });
 });
 
-describe('PopHomeScreen — 창고 단말 PC 모드', () => {
-  it('이 창고의 출고 요청을 표로 보이고 남은 작업을 누르면 그 화면으로 간다', async () => {
-    const user = userEvent.setup();
-    const calls: URL[] = [];
-    setupWarehouse(WAREHOUSE_CODES, calls, () =>
-      jsonResponse({
-        items: [{ ...ISSUE_ORDER, itemCount: 3, pickedItemCount: 2, pickedLotCount: 4 }],
-        page: { page: 1, size: 100, total: 1 },
-      }),
-    );
+describe('PopHomeScreen — PC 모드', () => {
+  it('홈 없이 창고의 첫 화면인 재고 조회로 바로 간다', async () => {
+    setupWarehouse(WAREHOUSE_CODES);
 
-    const table = within(await screen.findByRole('table', { name: t.issueTitle }));
-    expect(await table.findByText(t.issuePicking(2, 3))).toBeInTheDocument();
-    const [query] = calls.filter((url) => url.pathname === '/logistics/picking-orders');
-    expect(query?.searchParams.get('warehouseId')).toBe('31');
+    expect(await screen.findByText(/^지금: \/pop\/stock$/u)).toBeInTheDocument();
+  });
 
-    const list = within(await screen.findByRole('list', { name: t.remainingTitle }));
-    const [first] = await list.findAllByRole('button');
-    if (first === undefined) throw new Error('남은 작업이 없습니다.');
-    await waitFor(() => {
-      expect(first).toBeEnabled();
-    });
-    await user.click(first);
-    expect(await screen.findByText(/^지금: \/pop\/(?!home)/u)).toBeInTheDocument();
+  it('사번이 없으면 첫 화면으로 넘기지 않고 로그인을 안내한다', async () => {
+    setupWarehouse(WAREHOUSE_CODES, [], undefined, null);
+
+    expect(await screen.findByText(t.greetingAnonymous)).toBeInTheDocument();
+    expect(screen.getByText(/^지금: \/pop\/home$/u)).toBeInTheDocument();
   });
 });

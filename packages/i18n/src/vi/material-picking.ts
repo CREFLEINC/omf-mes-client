@@ -267,6 +267,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
       qty: 'Số lượng',
     },
     choose: (no: string) => `Chọn hủy phiếu xuất ${no}`,
+    itemKinds: (count: number) => `${String(count)} loại`,
     facts: { no: 'Số phiếu xuất', issuedAt: 'Xuất lúc', to: 'Nơi đến', workOrder: 'Lệnh SX' },
     bundled: 'Xuất kho gộp',
     linesLoading: 'Đang tải mặt hàng đã xuất',

@@ -1,4 +1,4 @@
-import { shownNameOf } from './location-search';
+import { locationMarkerLabel } from '../../patterns/location-label';
 import type { Location } from './types';
 
 const LEVEL_ORDER = ['ZONE', 'RACK', 'LEVEL', 'CELL'] as const;
@@ -17,21 +17,14 @@ export interface RackGroup {
   key: string;
   kind: RackKind;
   name: string;
-  code: string | null;
   rows: LevelRow[];
 }
 
 export interface ZoneGroup {
   key: string;
   name: string | null;
-  code: string | null;
   racks: RackGroup[];
 }
-
-const nameOf = (location: Location): string => shownNameOf(location) ?? location.locationCode;
-
-const codeBeside = (location: Location): string | null =>
-  shownNameOf(location) === null ? null : location.locationCode;
 
 const pathOf = (byId: ReadonlyMap<number, Location>, leaf: Location): Location[] => {
   const path = [leaf];
@@ -49,7 +42,7 @@ const pathOf = (byId: ReadonlyMap<number, Location>, leaf: Location): Location[]
 };
 
 const levelNameOf = (location: Location): string =>
-  /-L0*(\d+)$/u.exec(location.locationCode)?.[1] ?? nameOf(location);
+  /-L0*(\d+)$/u.exec(location.locationCode)?.[1] ?? locationMarkerLabel(location);
 
 const upsert = <T extends { key: string }>(list: T[], next: T): T => {
   const found = list.find((each) => each.key === next.key);
@@ -75,8 +68,7 @@ export const buildZones = (all: readonly Location[], leaves: readonly Location[]
     const zoneKey = zone === undefined ? 'none' : String(zone.locationId);
     const group: ZoneGroup = zones.get(zoneKey) ?? {
       key: zoneKey,
-      name: zone === undefined ? null : nameOf(zone),
-      code: zone === undefined ? null : codeBeside(zone),
+      name: zone === undefined ? null : locationMarkerLabel(zone),
       racks: [],
     };
     zones.set(zoneKey, group);
@@ -88,15 +80,13 @@ export const buildZones = (all: readonly Location[], leaves: readonly Location[]
         ? {
             key: `rack-${String(rack.locationId)}`,
             kind: 'rack',
-            name: nameOf(rack),
-            code: codeBeside(rack),
+            name: locationMarkerLabel(rack),
             rows: [],
           }
         : {
             key: `zone-${zoneKey}`,
             kind: zone === undefined ? 'loose' : 'zone',
             name: group.name ?? '',
-            code: group.code,
             rows: [],
           },
     );

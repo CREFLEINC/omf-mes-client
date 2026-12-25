@@ -28,8 +28,19 @@ export const physicalCount: Translated<typeof ko.physicalCount> = {
     loadFailed: 'Không tải được các dòng. Hãy kiểm tra kết nối.',
     notFound: (code: string) => `Không tìm thấy vị trí ${code}`,
     label: 'Vị trí',
-    empty:
-      'Vị trí này không có dòng kiểm kê nào. Hàng không có trong sổ sách được thêm ở Web quản trị.',
+    empty: 'Vị trí này không có dòng kiểm kê nào. Nếu có hàng thực tế, hãy quét LOT để thêm.',
+    systemPlace: { PUTAWAY_STAGING: 'Chờ cất hàng', WAREHOUSE_WHOLE: 'Toàn kho' },
+    unassigned: 'Chưa chỉ định vị trí',
+    countSystemPlace: (place: string) => `Kiểm kê: ${place}`,
+  },
+  scan: {
+    label: 'Quét vị trí hoặc LOT',
+    prompt: 'Hãy quét mã QR vị trí hoặc nhãn LOT',
+    notFound: (code: string) => `Không tìm thấy vị trí hoặc LOT ${code}`,
+    failed: 'Không tra cứu được mã đã quét. Hãy kiểm tra kết nối rồi quét lại.',
+    placeFirst: 'Hãy quét vị trí trước rồi quét LOT',
+    waitLines: 'Hãy quét lại LOT sau khi tải xong các dòng kiểm kê',
+    lotAdded: (lotNo: string) => `Đã thêm LOT ngoài danh sách. ${lotNo}`,
   },
   lines: {
     legend: 'Số lượng thực tế',
@@ -53,6 +64,12 @@ export const physicalCount: Translated<typeof ko.physicalCount> = {
       negative: 'Số lượng không được nhỏ hơn 0',
     },
     atHere: (counted: string, total: string) => `${counted}/${total}`,
+    page: {
+      previous: 'Trang trước',
+      next: 'Trang sau',
+      at: (page: number, total: number) => `${String(page)} / ${String(total)}`,
+    },
+    recheck: 'Tồn kho đã thay đổi nên đã tải lại. Hãy kiểm tra số lượng và lý do chênh lệch.',
   },
   submit: 'Xong vị trí này',
   noWorker: 'Hãy xác nhận mã nhân viên trước',
@@ -62,6 +79,8 @@ export const physicalCount: Translated<typeof ko.physicalCount> = {
   },
   sent: {
     title: 'Đã xong vị trí này',
+    partlyTitle: 'Đã lưu số lượng đã nhập',
+    left: (count: string) => `Vị trí này còn ${count} dòng chưa đếm.`,
   },
   held: {
     title: 'Đã đưa số lượng thực tế vào hàng chờ gửi',
@@ -70,5 +89,7 @@ export const physicalCount: Translated<typeof ko.physicalCount> = {
   rejected: {
     title: 'Không gửi được số lượng thực tế',
   },
+  keepCounting: 'Đếm tiếp',
   another: 'Vị trí tiếp theo',
+  backToPlans: 'Về danh sách kiểm kê',
 };

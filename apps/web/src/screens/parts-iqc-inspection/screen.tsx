@@ -1,6 +1,6 @@
 import { Breadcrumb, Button, Checkbox, EmptyState, Icon, PageHeader } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
 import type { ScopedPlant } from '../../patterns/oa-access';
@@ -51,9 +51,10 @@ const TODAY_KEY = 'td';
 
 export interface PartsIqcInspectionScreenProps {
   plants: ScopedPlant[];
+  leading?: ReactNode;
 }
 
-export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenProps) => {
+export const PartsIqcInspectionScreen = ({ plants, leading }: PartsIqcInspectionScreenProps) => {
   const hub = usePageHub();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -189,6 +190,7 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
         ref={aboveRef}
         className="pane iqc-inspection-panes iqc-inspection-search parts-iqc-search filter-field-surface"
       >
+        {leading}
         {plants.length > 1 && (
           <div className="field-cell parts-iqc-plant">
             <span className="field-label" id="parts-iqc-plant">

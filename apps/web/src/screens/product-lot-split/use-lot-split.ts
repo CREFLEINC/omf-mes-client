@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
+import { useLocationNames } from '../pop-location-label/use-location-names';
 import { useLabelPaper } from '../../patterns/label/label-paper';
 import { PRODUCTION_DEFAULT_PAPER } from '../../patterns/label/production-sheet';
 import { parseQtyInput } from '../../patterns/package-qty';
@@ -47,7 +48,8 @@ interface PrintRun {
 }
 
 export const useLotSplit = () => {
-  const { workerNo, plantId = null } = usePopIdentity();
+  const { workerNo, plantId = null, warehouseId = null } = usePopIdentity();
+  const nameOfLocation = useLocationNames(warehouseId);
   const queryClient = useQueryClient();
 
   const printer = useLabelPrinter();
@@ -306,6 +308,7 @@ export const useLotSplit = () => {
     },
     location,
     locationId,
+    nameOfLocation,
     chooseLocation: (next: number): void => {
       setLocationId(next);
       setRejection(null);

@@ -127,6 +127,7 @@ import { repairRoundtrip } from './repair-roundtrip';
 import { productPicking } from './product-picking';
 import { productReceipt } from './product-receipt';
 import { inboundReceipt } from './inbound-receipt';
+import { incomingRejection } from './incoming-rejection';
 import { iqcInboundLot } from './iqc-inbound-lot';
 import { putaway } from './putaway';
 import { recycleEntry } from './recycle-entry';
@@ -139,6 +140,7 @@ import { shellNav } from './shell-nav';
 import { workerAssignment } from './worker-assignment';
 import { popLocationLabel } from './pop-location-label';
 import { popLabelHistory } from './pop-label-history';
+import { popIssueRequests } from './pop-issue-requests';
 import { popLabelPrint } from './pop-label-print';
 import { popInspectionHistory } from './pop-inspection-history';
 import { popLotOqc } from './pop-lot-oqc';
@@ -311,6 +313,7 @@ export const ko = {
   productPicking,
   productReceipt,
   inboundReceipt,
+  incomingRejection,
   iqcInboundLot,
   putaway,
   recycleEntry,
@@ -324,6 +327,7 @@ export const ko = {
   workerAssignment,
   popLocationLabel,
   popLabelHistory,
+  popIssueRequests,
   popLabelPrint,
   popInspectionHistory,
   popLotOqc,

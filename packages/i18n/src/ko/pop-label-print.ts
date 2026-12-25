@@ -3,12 +3,10 @@ export const popLabelPrint = {
   view: '보기',
   views: {
     material: '자재 LOT',
-    labels: '출고, 등록 LOT',
+    labels: '출고 LOT',
     location: '적재 위치',
     history: '발행 이력',
   },
-  viewOf: (name: string, count: number): string =>
-    count === 0 ? name : `${name} ${count.toLocaleString('ko-KR')}`,
   kind: '종류',
   kinds: { all: '전체', split: '소포장 라벨', bundle: '묶음 라벨', direct: '직접 등록 라벨' },
   rowKinds: { bundle: '묶음', direct: '직접 등록' },

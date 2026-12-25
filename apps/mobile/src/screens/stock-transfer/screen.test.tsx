@@ -439,10 +439,6 @@ const findArriveLotField = async (): Promise<string> => {
   return ARRIVE_LOT;
 };
 
-const openReceive = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(await screen.findByRole('tab', { name: /^받기/ }));
-};
-
 beforeEach(() => {
   token.value = null;
   held.failWrite = null;
@@ -488,15 +484,14 @@ describe('재고 이동 화면', () => {
     expect(screen.queryByRole('button', { name: /^위치 이동/ })).toBeNull();
   });
 
-  it('받을 이동이 있으면 받기 탭으로 열고 탭에 건수를 붙이며, 단말 창고로 오는 이동만 부른다', async () => {
+  it('탭 없이 보낼 곳 아래에 단말 창고로 오는 이동을 보인다', async () => {
     const asked: string[] = [];
     mount({ asked, unfinished: true, myWarehouse: 1003 });
 
-    expect(await screen.findByRole('tab', { name: '받기 1' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    expect(screen.getByRole('tab', { name: '보내기' })).toHaveAttribute('aria-selected', 'false');
+    const arrivals = await screen.findByRole('region', { name: '도착 대기 이동' });
+    expect(await within(arrivals).findByText('ST-2026-000001 (1건)')).toBeTruthy();
+    expect(screen.getByRole('combobox', { name: '도착 창고' })).toBeTruthy();
+    expect(screen.queryByRole('tab')).toBeNull();
     const list = asked
       .map((url) => new URL(url))
       .find((url) => url.searchParams.has('inTransitOnly'));
@@ -508,16 +503,16 @@ describe('재고 이동 화면', () => {
 
     expect(await screen.findByLabelText(SCAN)).toBeTruthy();
     await waitFor(() => {
-      expect(screen.queryByRole('tab')).toBeNull();
+      expect(screen.queryByRole('region', { name: '도착 대기 이동' })).toBeNull();
     });
     expect(screen.queryByRole('button', { name: '이어서 하기' })).toBeNull();
   });
 
-  it('스캔 칸은 하나이고, 탭은 보내기 · 받기 둘이다', async () => {
+  it('스캔 칸은 하나이고 탭을 두지 않는다', async () => {
     mount();
     await screen.findByLabelText(SCAN);
 
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['보내기', '받기']);
+    expect(screen.queryByRole('tab')).toBeNull();
     expect(screen.queryByLabelText('반출 LOT 스캔')).toBeNull();
     expect(screen.getByRole('combobox', { name: '도착 창고' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '반출' })).toBeDisabled();
@@ -656,27 +651,21 @@ describe('재고 이동 화면', () => {
   });
 
   it('반출됐으나 도착하지 않은 이동을 받기 탭에서 보인다', async () => {
-    const user = userEvent.setup();
     mount({ unfinished: true });
-    await openReceive(user);
 
     expect(await screen.findByText('ST-2026-000001 (1건)')).toBeTruthy();
     expect(screen.getByRole('button', { name: '이어서 하기' })).toBeTruthy();
   });
 
   it('도착 대기 이동이 없으면 없다고 말한다', async () => {
-    const user = userEvent.setup();
     mount();
-    await openReceive(user);
 
     expect(await screen.findByText('도착 대기 이동이 없습니다')).toBeTruthy();
   });
 
   it('도착 대기 이동은 아직 도착하지 않은 것만 묻는다', async () => {
-    const user = userEvent.setup();
     const asked: string[] = [];
     mount({ asked, unfinished: true });
-    await openReceive(user);
 
     await screen.findByText('ST-2026-000001 (1건)');
 
@@ -686,7 +675,6 @@ describe('재고 이동 화면', () => {
   it('이어하면 도착만 남는다', async () => {
     const user = userEvent.setup();
     mount({ unfinished: true });
-    await openReceive(user);
 
     await user.click(await screen.findByRole('button', { name: '이어서 하기' }));
 
@@ -694,10 +682,8 @@ describe('재고 이동 화면', () => {
     expect(screen.queryByLabelText(SCAN)).toBeNull();
   });
 
-  it('받기 탭에서 LOT 을 스캔하면 그 LOT 이 든 이동의 도착 화면이 열린다', async () => {
-    const user = userEvent.setup();
+  it('받을 이동에 든 LOT 을 스캔하면 그 LOT 이 든 이동의 도착 화면이 열린다', async () => {
     mount({ unfinished: true });
-    await openReceive(user);
     await screen.findByText('ST-2026-000001 (1건)');
 
     scanInto(SCAN, LOT_NO);
@@ -707,23 +693,45 @@ describe('재고 이동 화면', () => {
     expect(screen.queryByLabelText(/반출 수량/)).toBeNull();
   });
 
-  it('받기 탭에서 찍은 LOT 이 도착 대기 이동에 없으면 받기 탭에 머물며 알린다', async () => {
+  it('도착 창고를 고른 뒤 이 창고에 재고가 있는 LOT 을 스캔하면 받을 이동에 들어 있어도 보낼 목록에 담는다', async () => {
     const user = userEvent.setup();
+    mount({ unfinished: true, myWarehouse: 1001 });
+    await screen.findByText('ST-2026-000001 (1건)');
+    await user.click(await screen.findByRole('combobox', { name: '도착 창고' }));
+    await user.click(await screen.findByRole('option', { name: 'WH-03 불량창고' }));
+
+    scanInto(SCAN, LOT_NO);
+
+    expect(await screen.findByLabelText(/반출 수량/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '이동 완료' })).toBeNull();
+  });
+
+  it('도착 창고를 골랐어도 재고가 다른 창고에만 있으면 도착 화면을 연다', async () => {
+    const user = userEvent.setup();
+    mount({ unfinished: true, myWarehouse: 1003 });
+    await screen.findByText('ST-2026-000001 (1건)');
+    await user.click(await screen.findByRole('combobox', { name: '도착 창고' }));
+    await user.click(await screen.findByRole('option', { name: 'WH-01 자재창고' }));
+
+    scanInto(SCAN, LOT_NO);
+
+    expect(await screen.findByRole('button', { name: '이동 완료' })).toBeTruthy();
+    expect(screen.queryByLabelText(/반출 수량/)).toBeNull();
+  });
+
+  it('받을 이동에 없는 LOT 을 스캔하면 보낼 목록에 담고 도착 대기 이동은 감춘다', async () => {
     mount({ unfinished: true });
-    await openReceive(user);
     await screen.findByText('ST-2026-000001 (1건)');
 
     scanInto(SCAN, OTHER_LOT_NO);
 
-    expect(await screen.findByText('이 LOT이 포함된 도착 대기 이동이 없습니다')).toBeTruthy();
-    expect(screen.getByRole('tab', { name: /^받기/ })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.queryByLabelText(/반출 수량/)).toBeNull();
+    expect(await screen.findByLabelText(/반출 수량/)).toBeTruthy();
+    expect(screen.queryByRole('region', { name: '도착 대기 이동' })).toBeNull();
   });
 
   it('도착 화면은 무엇을 옮기는 중인지 — 이동 번호 · 출발 → 도착 · 도착할 LOT 표를 보인다', async () => {
     const user = userEvent.setup();
     mount({ unfinished: true });
-    await openReceive(user);
 
     await user.click(await screen.findByRole('button', { name: '이어서 하기' }));
 
@@ -746,7 +754,6 @@ describe('재고 이동 화면', () => {
     expect(await screen.findByLabelText(SCAN)).toBeTruthy();
     expect(screen.queryByLabelText('도착 위치 스캔')).toBeNull();
 
-    await openReceive(user);
     await user.click(await screen.findByRole('button', { name: '이어서 하기' }));
     scanInto(await findArriveLotField(), LOT_NO);
 
@@ -757,7 +764,6 @@ describe('재고 이동 화면', () => {
   it('이어서 하기로 열면 받을 LOT 을 모두 찍기 전에는 이동 완료가 잠기고, 이 이동에 없는 LOT 은 알린다', async () => {
     const user = userEvent.setup();
     mount({ unfinished: true, undividedTo: true });
-    await openReceive(user);
     await user.click(await screen.findByRole('button', { name: '이어서 하기' }));
 
     expect(await screen.findByText('확인할 LOT 1건이 남았습니다')).toBeTruthy();
@@ -833,7 +839,6 @@ describe('재고 이동 화면', () => {
   it('이어하던 이동에서 뒤로가기는 미완 목록으로 되돌린다', async () => {
     const user = userEvent.setup();
     mount({ unfinished: true });
-    await openReceive(user);
 
     await user.click(await screen.findByRole('button', { name: '이어서 하기' }));
     await screen.findByRole('button', { name: '이동 완료' });
@@ -932,7 +937,6 @@ describe('재고 이동 화면', () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
     mount({ unfinished: true, seen });
-    await openReceive(user);
     await user.click(await screen.findByRole('button', { name: '이어서 하기' }));
     const lotInput = screen.getByLabelText(await findArriveLotField());
     scanInto(ARRIVE_LOT, LOT_NO);
@@ -956,7 +960,6 @@ describe('재고 이동 화면', () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
     mount({ unfinished: true, undividedTo: true, seen });
-    await openReceive(user);
     await user.click(await screen.findByRole('button', { name: '이어서 하기' }));
     scanInto(await findArriveLotField(), LOT_NO);
     await screen.findByText('확인 1 / 1');
@@ -976,7 +979,6 @@ describe('재고 이동 화면', () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
     mount({ unfinished: true, undividedTo: true, returnedTwoLots: true, seen });
-    await openReceive(user);
     await user.click(await screen.findByRole('button', { name: '이어서 하기' }));
 
     expect(await screen.findByRole('button', { name: '이동 완료' })).toBeDisabled();
@@ -1009,7 +1011,6 @@ describe('재고 이동 화면', () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
     mount({ unfinished: true, undividedTo: true, returnedTwoLots: true, interPlant: true, seen });
-    await openReceive(user);
     await user.click(await screen.findByRole('button', { name: '이어서 하기' }));
 
     scanInto(await findArriveLotField(), LOT_NO);

@@ -109,8 +109,6 @@ export const popChrome: Translated<typeof ko.popChrome> = {
     issueMaterial: 'Vật tư',
     issueState: 'Trạng thái',
     issueNoDue: 'Không có hạn',
-    issueToday: 'Hôm nay',
-    issueLate: (days: number): string => `Trễ ${String(days)} ngày`,
     issueArrivesAt: (warehouse: string): string => `Đến ${warehouse}`,
     issueMore: (first: string, count: number): string => `${first} +${String(count)}`,
     issuePicking: (picked: number, total: number): string =>

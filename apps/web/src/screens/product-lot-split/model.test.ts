@@ -65,9 +65,15 @@ describe('P-04-08 판정', () => {
 
   it('#523 창고 전체 · 적치 대기 자리는 코드 대신 역할 이름을 보인다', () => {
     const names = ko.warehouseLocation.values.systemRoles;
-    expect(locationNameOf(at({ systemRoleCode: 'WAREHOUSE_WHOLE' }))).toBe(names.WAREHOUSE_WHOLE);
-    expect(locationNameOf(at({ systemRoleCode: 'PUTAWAY_STAGING' }))).toBe(names.PUTAWAY_STAGING);
-    expect(locationNameOf(at())).toBe('FG-A-01');
+    const nameOf = (id: number) => `이름 ${String(id)}`;
+
+    expect(locationNameOf(at({ systemRoleCode: 'WAREHOUSE_WHOLE' }), nameOf)).toBe(
+      names.WAREHOUSE_WHOLE,
+    );
+    expect(locationNameOf(at({ systemRoleCode: 'PUTAWAY_STAGING' }), nameOf)).toBe(
+      names.PUTAWAY_STAGING,
+    );
+    expect(locationNameOf(at(), nameOf)).toBe('이름 45');
   });
 
   it('US2-2 보류 LOT 은 상태 이름을 제목에 넣는다', () => {

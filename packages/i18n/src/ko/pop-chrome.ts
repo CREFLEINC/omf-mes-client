@@ -74,8 +74,6 @@ export const popChrome = {
     issueMaterial: '자재',
     issueState: '상태',
     issueNoDue: '기한 없음',
-    issueToday: '오늘',
-    issueLate: (days: number): string => `${String(days)}일 지남`,
     issueArrivesAt: (warehouse: string): string => `${warehouse} 도착`,
     issueMore: (first: string, count: number): string => `${first} 외 ${String(count)}`,
     issuePicking: (picked: number, total: number): string =>

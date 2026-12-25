@@ -46,9 +46,9 @@ export const inboundReceipt = {
     elsewhere: '다른 기기',
     total: (count: number) => `${count}건 Scan`, // ui-check-ignore: C-13 사용자 지시 표기 「N건 Scan」(2026-11-23)
     empty: '아직 스캔한 라벨이 없습니다',
-    tabs: { label: '입하 목록', open: '입하 중', done: '입하 마감' },
+    label: '입하 목록',
+    done: '입하 마감',
     emptyOpen: '입하 중인 품목이 없습니다',
-    emptyDone: '마감을 취소할 수 있는 품목이 없습니다',
     columns: {
       no: 'No',
       scannedAt: '스캔 시각',

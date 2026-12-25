@@ -234,5 +234,3 @@ export const registeredLotIdOf = (
     (detail) =>
       detail.statusCode !== 'VOIDED' && receivedLotsOf(detail).some((lot) => lot.lotNo === lotNo),
   )?.inboundLotId ?? null;
-
-export type TallyTab = 'open' | 'done';

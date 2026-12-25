@@ -534,8 +534,9 @@ export const WorkStartScreen = () => {
       setIsCheckingMaterial(false);
       // 기다리는 동안 선택이 바뀌거나 풀렸으면 그 응답으로 시작하지 않는다 — 다른 W/O 가 시작될 수 있다.
       if (selectedIdRef.current !== requestedId) return;
-      const items = materialShortageOf(check);
-      if (items !== null) setStartShortage(items);
+      // 작업 시작 확인은 출고 기준이다(#2824 · 시작 전 투입을 막는 공정이 있다).
+      const shortage = materialShortageOf(check);
+      if (shortage !== null) setStartShortage(shortage.items);
       else next();
     });
   };

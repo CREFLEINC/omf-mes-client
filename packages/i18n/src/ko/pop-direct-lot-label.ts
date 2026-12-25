@@ -8,7 +8,7 @@ export const popDirectLotLabel = {
     printed: '재발행',
   },
   search: {
-    label: 'LOT 번호, 위치 코드, 등록 번호 스캔',
+    label: 'LOT 번호, 위치, 등록 번호 스캔',
     filtered: (query: string) => `${query} 검색 결과입니다.`,
     clearFilter: '전체 보기',
     notDirect:
@@ -68,12 +68,11 @@ export const popDirectLotLabel = {
     state: '상태',
     unprinted: '미출력',
     printed: '출력 완료',
-    search: 'LOT 번호, 품목코드, 위치 코드, 등록번호',
+    search: 'LOT 번호, 품목코드, 위치명, 등록번호',
     selectAll: '전체 선택',
     sort: (column: string): string => `${column} 순서로 정렬`,
     batch: (batchNo: string): string => `등록번호 ${batchNo}`,
     placeName: '위치명',
-    placeCode: '위치 코드',
     labelQty: '라벨 수량',
     registrationNo: '등록번호',
     postedAt: '등록 일시',

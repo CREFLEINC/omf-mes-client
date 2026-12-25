@@ -116,6 +116,18 @@ afterEach(() => {
 });
 
 describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
+  it('창고가 지정된 단말에는 생산 묶음을 보이지 않는다', async () => {
+    setup({ warehouseId: 41, route: '/pop/home' });
+
+    await waitFor(() => expect(groupButton(nav.groups.warehouse)).toBeInTheDocument());
+    expect(
+      within(groupsNav()).queryByRole('button', {
+        name: new RegExp(`^${nav.groups.production}`, 'u'),
+      }),
+    ).toBeNull();
+    expect(groupButton(nav.groups.shipping)).toBeInTheDocument();
+  });
+
   it('맨 위 줄에 단말·사번 버튼이 서고, 사번을 누르면 사번을 지우고 홈에서 사번 입력 창을 연다', async () => {
     const user = userEvent.setup();
     const onLogin = vi.fn();
