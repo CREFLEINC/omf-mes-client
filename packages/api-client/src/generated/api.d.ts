@@ -63546,6 +63546,11 @@ export interface components {
        */
       itemCount: number;
       /**
+       * @description 다 집은 품목 수 — 요청 수량만큼 다 집은 품목. itemCount 와 같은 기준이다. 재고가 없어 더 못 집는 품목은 세지 않는다. 출하 피킹은 0.
+       * @example 2
+       */
+      pickedItemCount?: number;
+      /**
        * @description 집은 LOT 수 — 집은 양이 있는 줄의 LOT 수(0 이면 「피킹 0건」). 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374
        * @example 0
        */

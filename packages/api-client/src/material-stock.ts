@@ -18,6 +18,7 @@ export interface MaterialStock {
   blockedQty: number;
   inTransitQty: number;
   openPurchaseQty: number | null;
+  unpickedRequestQty?: number;
   lastTransactionAt: string | null;
   status: MaterialStockStatusCode;
   unitRequiredQty: number | null;
@@ -51,7 +52,15 @@ export interface MaterialStockQuery {
 export interface MaterialStockPage {
   items: MaterialStock[];
   page: components['schemas']['PageMeta'];
-  counts: { all: number; none: number; short: number; enough: number; notRequired: number };
+  counts: {
+    all: number;
+    none: number;
+    short: number;
+    enough: number;
+    notRequired: number;
+    requestShort?: number;
+    incoming?: number;
+  };
   producibleQty: number | null;
 }
 

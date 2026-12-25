@@ -22,12 +22,15 @@ import {
   puToast,
 } from '../../patterns/pop-uniform';
 import { useWorkerSession } from '../../patterns/worker-session';
+import { IssueRequestCard } from './issue-request-card';
 import {
   HOME_LIST_SIZE,
   HOME_STATUS_CODES,
   useEarlierWorkOrderCount,
+  useHeldItemCount,
   useHomeWorkOrders,
   useHomeWorkStatus,
+  useMaterialStockCounts,
   useWarehouseStockSummary,
   type HomeStatusCode,
   type WorkOrder,
@@ -381,12 +384,10 @@ const RemainingCard = ({
   titleId,
   locked,
   pending,
-  withHints = false,
 }: {
   titleId: string;
   locked: boolean;
   pending: readonly RemainingEntry[];
-  withHints?: boolean;
 }) => {
   const { go } = usePopNavigation();
   const total = pending.reduce((sum, entry) => sum + entry.count, 0);
@@ -416,11 +417,6 @@ const RemainingCard = ({
                 >
                   <span className="main">
                     <b>{screen.name}</b>
-                    {withHints && t.remainingHints[screen.path] !== undefined && (
-                      <span className="sub">
-                        <span>{t.remainingHints[screen.path]}</span>
-                      </span>
-                    )}
                   </span>
                   <strong className="count">{t.remainingCount(count)}</strong>
                   <PuIcon name="chevr" />
@@ -432,11 +428,6 @@ const RemainingCard = ({
       )}
     </PuSection>
   );
-};
-
-const timeOf = (iso: string): string => {
-  const at = new Date(iso);
-  return `${pad(at.getHours())}:${pad(at.getMinutes())}`;
 };
 
 const StockCard = ({
@@ -452,44 +443,55 @@ const StockCard = ({
 }) => {
   const { go } = usePopNavigation();
   const stock = useWarehouseStockSummary(warehouseId);
+  const held = useHeldItemCount(warehouseId);
+  const material = useMaterialStockCounts(usePopIdentity().plantId ?? null, warehouseId);
   const summary = stock.isError ? undefined : stock.data;
-  const figures = [
-    { key: 'items', label: t.stockItems, value: summary && t.stockItemCount(summary.itemCount) },
-    { key: 'lots', label: t.stockLots, value: summary && t.stockLotCount(summary.lotCount) },
+  const counts = material.isError ? undefined : material.data;
+  const rows = [
+    { key: 'short', label: t.stockRequestShort, count: counts?.requestShort, tone: 'is-bad' },
+    {
+      key: 'held',
+      label: t.stockHeld,
+      count: held.isError ? undefined : held.data,
+      tone: 'is-warn',
+    },
+    { key: 'incoming', label: t.stockIncoming, count: counts?.incoming, tone: null },
   ];
+  const open = () => {
+    go(stockScreen);
+  };
 
   return (
     <PuSection
       labelId={titleId}
       title={t.stockTitle}
       className="home-stock"
+      grow={false}
       meta={
         summary === undefined ? undefined : (
-          <span className="home-hint">{t.stockAsOf(timeOf(summary.asOf))}</span>
+          <span className="home-hint">{t.stockTotals(summary.itemCount, summary.lotCount)}</span>
         )
       }
     >
-      {stock.isError ? (
+      {(stock.isError || held.isError || material.isError) && (
         <PuNote tone="bad">{t.stockFailed}</PuNote>
-      ) : (
-        <div className="home-stock-figs">
-          {figures.map((figure) => (
-            <div key={figure.key} className="home-stock-fig">
-              <small>{figure.label}</small>
-              <strong>{figure.value ?? '–'}</strong>
-            </div>
-          ))}
-        </div>
       )}
-      <PuButton
-        className="home-stock-open"
-        disabled={locked}
-        onClick={() => {
-          go(stockScreen);
-        }}
-      >
-        {t.stockOpen}
-      </PuButton>
+      <div className="home-figs">
+        {rows.map(({ key, label, count, tone }) => (
+          <button
+            key={key}
+            type="button"
+            className="pu-item home-fig"
+            disabled={locked}
+            onClick={open}
+          >
+            <span>{label}</span>
+            <strong className={puCx(count !== undefined && count > 0 && tone)}>
+              {count === undefined ? '–' : t.stockItemCount(count)}
+            </strong>
+          </button>
+        ))}
+      </div>
     </PuSection>
   );
 };
@@ -551,16 +553,19 @@ export const PopHomeScreen = (): ReactNode => {
       </div>
 
       {isEditing ? null : isWarehouse ? (
-        <div className={puCx('home-top', 'is-warehouse', stockScreen === null && 'is-solo')}>
-          <RemainingCard titleId={`${titleId}-rem`} locked={isLocked} pending={pending} withHints />
-          {stockScreen !== null && (
-            <StockCard
-              titleId={`${titleId}-stock`}
-              warehouseId={warehouseId}
-              stockScreen={stockScreen}
-              locked={isLocked}
-            />
-          )}
+        <div className="home-top is-warehouse">
+          <IssueRequestCard titleId={`${titleId}-issue`} warehouseId={warehouseId} />
+          <div className="home-side">
+            {stockScreen !== null && (
+              <StockCard
+                titleId={`${titleId}-stock`}
+                warehouseId={warehouseId}
+                stockScreen={stockScreen}
+                locked={isLocked}
+              />
+            )}
+            <RemainingCard titleId={`${titleId}-rem`} locked={isLocked} pending={pending} />
+          </div>
         </div>
       ) : (
         <div className="home-top">
