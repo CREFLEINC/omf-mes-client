@@ -8,6 +8,16 @@
   margin: 0;
 }
 
+.lot-hold__detail {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lot-hold__detail > p {
+  margin: 0;
+}
+
 .lot-hold__title {
   margin: 0;
   font: var(--type-title-sm);
@@ -15,13 +25,17 @@
 
 .lot-hold__reasons {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-2, 8px);
+}
+
+.lot-hold__reasons .lot-hold__reason {
+  white-space: normal;
 }
 
 .lot-hold__reason {
   min-height: 48px;
-  padding: 4px 8px;
+  padding: 4px;
   border: 1px solid var(--outline-variant);
   border-radius: 12px;
   background: var(--surface);

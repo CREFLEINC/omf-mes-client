@@ -14,6 +14,7 @@ import { qualityStatusOf } from '../stock-status';
 import type { ReferenceNames, ReferenceState } from './lookups';
 import type { InventoryBalance, LotHold } from './queries';
 import type { HoldState, LotPlace } from './use-lot-place';
+import './hold.css';
 import './view.css';
 import '../stock-status.css';
 import '../../../patterns/list-box.css';
@@ -193,7 +194,7 @@ const HoldBanner = ({ holds, names }: { holds: LotHold[]; names: ReferenceNames 
         const reasonName = reasonNameOf(hold.reasonCode);
 
         return (
-          <Fragment key={hold.lotHoldId}>
+          <div key={hold.lotHoldId} className="lot-hold__detail">
             {reasonName === undefined ? null : <p>{t.hold.reason(reasonName)}</p>}
             {hold.remarks ? <p>{t.hold.remarks(hold.remarks)}</p> : null}
             <p>
@@ -209,7 +210,7 @@ const HoldBanner = ({ holds, names }: { holds: LotHold[]; names: ReferenceNames 
             {hold.heldWorkerName ? (
               <p>{t.hold.heldBy(hold.heldWorkerName, plantShortDateTime(hold.heldAt))}</p>
             ) : null}
-          </Fragment>
+          </div>
         );
       })}
     </AlertBanner>

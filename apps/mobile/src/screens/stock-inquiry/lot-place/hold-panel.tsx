@@ -22,7 +22,6 @@ import {
 import { useHoldLot } from './hold-queries';
 import type { LotPlace } from './use-lot-place';
 import { LotHead, qtyText, referenceLabel } from './view';
-import './hold.css';
 
 const t = messages.stockInquiry.hold;
 

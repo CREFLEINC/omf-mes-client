@@ -130,7 +130,7 @@ export const stockInquiry: Translated<typeof ko.stockInquiry> = {
     remarksRequiredLabel: 'Ghi chú',
     remarksPlaceholder: 'VD: thùng bị ướt',
     needReason: 'Hãy chọn lý do tạm giữ',
-    needRemarks: 'Chọn lý do khác thì hãy nhập ghi chú',
+    needRemarks: 'Với lý do Khác, hãy nhập ghi chú',
     needConnection: 'Chỉ tạm giữ được khi có kết nối',
     submit: 'Tạm giữ',
     failedTitle: 'Không tạm giữ được',
