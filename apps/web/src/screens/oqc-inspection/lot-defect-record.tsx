@@ -1,5 +1,6 @@
 import { messages } from '@omf-mes/i18n';
 
+import { masterName } from '../../patterns/master-name';
 import { formatBaseQty } from '../../patterns/package-qty';
 import type { LotDefectRecord } from './types';
 
@@ -16,7 +17,9 @@ export const LotDefectRecordView = ({
   const rows = [
     {
       label: messages.popLotOqc.entry.defects,
-      values: defects.map((defect) => `${defect.defectName} ${qtyText(defect.defectQty)}`),
+      values: defects.map(
+        (defect) => `${masterName(defect, defect.defectName)} ${qtyText(defect.defectQty)}`,
+      ),
     },
     {
       label: labels.removed,
