@@ -7,6 +7,7 @@ import { Link } from 'react-router';
 import { useBackStep } from '../../patterns/back-step';
 import { Button } from '../../patterns/button';
 import { ChoiceCard } from '../../patterns/choice-card';
+import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { useCodeValues } from '../../patterns/code-values';
 import { useLotNos } from '../../patterns/lot-nos';
@@ -30,6 +31,8 @@ import { useUnsavedGuard } from '../../patterns/unsaved-guard';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure, useQueryErrorOf } from '../../patterns/load-failure';
+import { formatPackQty } from '../../patterns/package-qty';
+import { useWarehouseFacts } from '../putaway/queries';
 import {
   useAlreadyReceived,
   useScannedGoodsIssue,
@@ -50,6 +53,8 @@ import {
   queuedReceiptsFor,
   receivedQtyText,
   receivedTotalText,
+  shortLinesOf,
+  staysInTransit,
   toReceiptDraft,
   varianceOf,
   type DraftLine,
@@ -64,6 +69,8 @@ const required = messages.common.required;
 type Outcome = 'held' | 'sent' | 'rejected';
 
 const VARIANCE_REASON = 'VARIANCE_REASON';
+
+type GoodsIssueDestination = NonNullable<ScannedIssue['issue']['destinationWarehouse']>;
 
 const receivedFieldId = (goodsIssueLineId: number): string =>
   `shopfloor-received-${goodsIssueLineId}`;
@@ -195,6 +202,8 @@ export const ShopfloorReceiptScreen = () => {
 
   const [scanSeq, setScanSeq] = useState(0);
   const [keypadFor, setKeypadFor] = useState<number | null>(null);
+  const [shortOpen, setShortOpen] = useState(false);
+  const warehouseFacts = useWarehouseFacts();
 
   const open = (value: string) => {
     setScanned(value);
@@ -321,11 +330,28 @@ export const ShopfloorReceiptScreen = () => {
   };
 
   const nameOf = (line: DraftLine): string => t.lines.name(itemCodeOf(line), lotNoOf(line));
+  const padHeadOf = (line: DraftLine): string =>
+    t.lines.padHead(itemCodeOf(line), lotTailOf(line) ?? '');
 
   const lineAt = lines.findIndex((line) => line.goodsIssueLineId === keypadFor);
-  const linePad = lineAt === -1 ? null : { at: lineAt, line: lines[lineAt] as DraftLine };
+  const linePad = lineAt === -1 ? null : { line: lines[lineAt] as DraftLine };
+  const shortLines = shortLinesOf(lines);
+  const sourceWarehouse =
+    issue === null ? undefined : warehouseFacts(issue.issue.sourceWarehouseId);
+  const destinationWarehouseId = (
+    issue?.issue.destinationWarehouse as GoodsIssueDestination | null | undefined
+  )?.warehouseId;
+  const leftInTransit =
+    issue !== null &&
+    staysInTransit(
+      sourceWarehouse?.typeCode,
+      destinationWarehouseId === undefined
+        ? null
+        : warehouseFacts(destinationWarehouseId)?.typeCode,
+    );
 
   const restart = () => {
+    setShortOpen(false);
     setScanned(null);
     setChosenIssueId(null);
     setLines([]);
@@ -521,15 +547,21 @@ export const ShopfloorReceiptScreen = () => {
               {t.issue.requestNo(issue.issueRequestNo)}
             </p>
           )}
-          {destination.data === undefined ? null : (
-            <p>
-              {t.issue.destination(
-                issue.kind === 'REPLENISHMENT'
-                  ? destinationName(destination.data)
-                  : destination.data.locationCode,
-              )}
-            </p>
-          )}
+          <p className="shopfloor-receipt__issue-facts">
+            {sourceWarehouse === undefined ? null : (
+              <span>{t.issue.from(sourceWarehouse.code)}</span>
+            )}
+            {destination.data === undefined ? null : (
+              <span>
+                {t.issue.destination(
+                  issue.kind === 'REPLENISHMENT'
+                    ? destinationName(destination.data)
+                    : destination.data.locationCode,
+                )}
+              </span>
+            )}
+            <span>{t.issue.issuedAt(plantShortDateTime(issue.issue.issuedAt))}</span>
+          </p>
           {destination.isError ? (
             <p className="shopfloor-receipt__note">
               {failureText(destination.error, t.issue.destinationOffline, {
@@ -709,7 +741,14 @@ export const ShopfloorReceiptScreen = () => {
               variant="filled"
               size="2xl"
               disabled={!ready}
-              onClick={() => void submit()}
+              onClick={() => {
+                if (shortLines.length > 0) {
+                  setKeypadFor(null);
+                  setShortOpen(true);
+                  return;
+                }
+                void submit();
+              }}
             >
               {t.submit}
             </Button>
@@ -717,12 +756,47 @@ export const ShopfloorReceiptScreen = () => {
         </>
       )}
 
+      <ConfirmDialog
+        open={shortOpen}
+        title={t.shortConfirm.title}
+        cancelLabel={t.shortConfirm.back}
+        proceedLabel={t.shortConfirm.proceed}
+        onCancel={() => {
+          setShortOpen(false);
+        }}
+        onProceed={() => {
+          setShortOpen(false);
+          void submit();
+        }}
+      >
+        <table className="shopfloor-receipt__gaps">
+          <thead>
+            <tr>
+              <th scope="col">{t.shortConfirm.columns.item}</th>
+              <th scope="col">{t.shortConfirm.columns.issued}</th>
+              <th scope="col">{t.shortConfirm.columns.received}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shortLines.map((line) => (
+              <tr key={line.goodsIssueLineId}>
+                <td>{padHeadOf(line)}</td>
+                <td>{`${formatPackQty(line.issuedQty)} ${uomOf(line.uomId)}`}</td>
+                <td>{`${receivedQtyText(line)} ${uomOf(line.uomId)}`}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="shopfloor-receipt__note">{t.shortConfirm.once}</p>
+        {leftInTransit ? <p className="shopfloor-receipt__note">{t.shortConfirm.left}</p> : null}
+      </ConfirmDialog>
+
       <ScanReplaceDialog field={replaceField} />
       {unsavedGuard}
 
       {linePad === null ? null : (
         <DockedNumberPad
-          head={t.lines.receivedLabel(nameOf(linePad.line))}
+          head={padHeadOf(linePad.line)}
           fieldId={receivedFieldId(linePad.line.goodsIssueLineId)}
           value={linePad.line.receivedQty}
           onChange={(value) => {
@@ -730,22 +804,6 @@ export const ShopfloorReceiptScreen = () => {
           }}
           onClose={() => {
             setKeypadFor(null);
-          }}
-          move={{
-            canPrevious: linePad.at > 0,
-            canNext: linePad.at < lines.length - 1,
-            onPrevious: () => {
-              const previous = lines[linePad.at - 1]?.goodsIssueLineId ?? null;
-              setSelectedId(previous);
-              setKeypadFor(previous);
-            },
-            onNext: () => {
-              const next = lines[linePad.at + 1]?.goodsIssueLineId ?? null;
-              setSelectedId(next);
-              setKeypadFor(next);
-            },
-            previousLabel: t.lines.previousLine,
-            nextLabel: t.lines.nextLine,
           }}
           allowDecimal
           replaceOnFirstKey

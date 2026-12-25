@@ -42,6 +42,8 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     kindWorkOrder: 'Hiện trường sản xuất',
     kindReplenishment: 'Bổ sung kho',
     requestNo: (no: string) => `Yêu cầu ${no}`,
+    from: (code: string) => `Kho gửi ${code}`,
+    issuedAt: (at: string) => `Xuất kho ${at}`,
     destinationOffline: 'Không xác nhận được vị trí đến. Hãy kiểm tra kết nối.',
     destinationUnknown:
       'Không xác nhận được vị trí đến. Không phải do kết nối, hãy báo người phụ trách.',
@@ -56,6 +58,8 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     moreItems: (count: number) => `+${String(count)} mã`,
     lotCount: (count: number) => `${String(count)}`,
     open: (no: string) => `Nhận ${no}`,
+    daysAgo: (days: number) => `Đã ${String(days)} ngày`,
+    groupCount: (count: number) => `${String(count)} phiếu`,
   },
   cancelled: {
     title: 'Phiếu xuất kho này đã bị hủy',
@@ -92,8 +96,7 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     issued: (qty: string) => `Số lượng xuất kho ${qty}`,
     received: 'Số lượng nhận',
     receivedLabel: (item: string) => `Số lượng nhận của ${item}`,
-    previousLine: 'Dòng trước',
-    nextLine: 'Dòng sau',
+    padHead: (itemCode: string, lotTail: string) => `${itemCode} ${lotTail}`.trim(),
     name: (item: string, lotNo: string) => (item === '' ? lotNo : `${item} · ${lotNo}`),
     short: (qty: string) => `Chênh lệch ${qty} thiếu`,
     problem: {
@@ -112,6 +115,14 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
       'Nếu hàng thực tế đến nhiều hơn số lượng xuất kho thì phải đính chính phiếu xuất kho trước. Hãy yêu cầu hủy phiếu xuất kho đó tại màn hình Tra cứu · hủy chứng từ logistics trên Web quản trị, hoặc nếu chỉ xử lý riêng phần vượt thì phát hành thêm phiếu xuất bằng Yêu cầu xuất kho bổ sung.',
   },
   submit: 'Xác nhận nhập kho',
+  shortConfirm: {
+    title: 'Có vật tư chưa nhận đủ',
+    columns: { item: 'Mặt hàng', issued: 'Đã xuất', received: 'Đã nhận' },
+    once: 'Chỉ có thể xác nhận nhập kho một lần.',
+    left: 'Số lượng chưa nhận vẫn ở trạng thái đang chuyển và được xử lý tại mục Đối chiếu xuất nhập giữa các kho trên web quản lý.',
+    back: 'Kiểm tra lại',
+    proceed: 'Xác nhận nhập kho như vậy',
+  },
   noWorker: 'Hãy xác nhận mã nhân viên trước',
   noLine: 'Hãy ghi số lượng của mặt hàng đã nhận',
   saveFailed: {
