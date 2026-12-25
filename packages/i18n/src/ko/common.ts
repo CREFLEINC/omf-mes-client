@@ -13,6 +13,18 @@ export const common = {
   clear: '지우기',
   itemName: '품목명',
   itemSpec: '규격',
+  itemFilter: {
+    toggle: '필터',
+    label: '품목 검색',
+    placeholder: '품목코드, 품목명',
+    clear: '검색어 지우기',
+    noMatch: '검색된 품목이 없습니다',
+  },
+  shortage: {
+    label: '생산 부족',
+    date: '필요일',
+    tag: (day: string) => `생산 부족 ${day}`.trim(),
+  },
   selectSearch: '검색',
   selectNoMatch: '맞는 항목이 없습니다',
   selectLoading: '불러오는 중…',

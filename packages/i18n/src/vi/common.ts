@@ -16,6 +16,18 @@ export const common: Translated<typeof ko.common> = {
   clear: 'Xóa',
   itemName: 'Tên mặt hàng',
   itemSpec: 'Quy cách',
+  itemFilter: {
+    toggle: 'Bộ lọc',
+    label: 'Tìm mặt hàng',
+    placeholder: 'Mã, tên mặt hàng',
+    clear: 'Xóa từ khóa',
+    noMatch: 'Không tìm thấy mặt hàng',
+  },
+  shortage: {
+    label: 'Thiếu SX',
+    date: 'Ngày cần',
+    tag: (day: string) => `Thiếu SX ${day}`.trim(),
+  },
   selectSearch: 'Tìm kiếm',
   selectNoMatch: 'Không có mục phù hợp',
   selectLoading: 'Đang tải…',

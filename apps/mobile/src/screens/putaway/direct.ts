@@ -1,4 +1,11 @@
-import type { ApiError, components, InboundLotDetail } from '@omf-mes/api-client';
+import {
+  materialShortageOf,
+  shortagesFirst,
+  type ApiError,
+  type components,
+  type InboundLotDetail,
+  type MaterialShortage,
+} from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
 import { createIdempotencyKey, type OutboxDraft } from '../../patterns/outbox';
@@ -21,6 +28,11 @@ export interface PendingLotGroup {
   itemName: string;
   supplierName: string;
   lots: PendingLot[];
+}
+
+export interface PendingSection {
+  title: string;
+  groups: PendingLotGroup[];
 }
 
 export const groupPendingLots = (lots: readonly PendingLot[]): PendingLotGroup[] => {
@@ -48,6 +60,34 @@ export const groupPendingLots = (lots: readonly PendingLot[]): PendingLotGroup[]
   }
 
   return [...groups.values()];
+};
+
+export const groupShortageOf = ({ lots }: PendingLotGroup): MaterialShortage | null => {
+  const usable = lots.find((lot) => lot.lotStatusCode === 'NORMAL');
+
+  return usable === undefined ? null : materialShortageOf(usable);
+};
+
+export const pendingSectionsOf = (groups: readonly PendingLotGroup[]): PendingSection[] => {
+  const short = groups.filter((group) => groupShortageOf(group) !== null);
+  const suppliers = new Map<string, PendingLotGroup[]>();
+
+  for (const group of groups) {
+    if (groupShortageOf(group) !== null) continue;
+    suppliers.set(group.supplierName, [...(suppliers.get(group.supplierName) ?? []), group]);
+  }
+
+  return [
+    ...(short.length === 0
+      ? []
+      : [
+          {
+            title: messages.common.shortage.label,
+            groups: shortagesFirst(short, groupShortageOf),
+          },
+        ]),
+    ...[...suppliers].map(([title, rows]) => ({ title, groups: rows })),
+  ];
 };
 
 export type AddVerdict = 'ok' | 'alreadyListed' | 'sameItemOnly' | 'sameStatusOnly';

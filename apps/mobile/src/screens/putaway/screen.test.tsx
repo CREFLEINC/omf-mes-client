@@ -1486,6 +1486,46 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     expect(screen.getByRole('button', { name: /PT-2026-0007/ })).toBeTruthy();
   });
 
+  it('생산에 부족한 자재가 있으면 맨 위에 모아 필요일을 보이고, 품목으로 찾는다', async () => {
+    const user = userEvent.setup();
+    mount([], {
+      pendingLots: [
+        pendingLot(),
+        pendingLot({
+          lotId: 42,
+          lotNo: 'RS-LOT-0004',
+          itemId: 32,
+          itemCode: 'RS-2002',
+          itemName: '레진',
+          inboundLotNo: 'IL-20261117-0007',
+          shortageQty: 300,
+          shortageDate: '2026-12-26',
+        }),
+      ],
+    });
+
+    const table = await screen.findByRole('table');
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .filter((th) => th.getAttribute('scope') === 'colgroup')
+        .map((th) => th.textContent),
+    ).toEqual([messages.common.shortage.label, '대성정밀']);
+    expect(within(table).getByText('RS-2002').closest('tr')).toHaveTextContent('12-26');
+
+    const title = screen.getByRole('heading', { name: /^적치 대기 자재 목록/u });
+    await user.click(screen.getByRole('button', { name: messages.common.itemFilter.toggle }));
+    await user.type(screen.getByRole('searchbox'), '수지');
+    expect(within(screen.getByRole('table')).queryByText('RS-2002')).toBeNull();
+    expect(title).toHaveTextContent(messages.putaway.direct.count('1'));
+    expect(screen.queryByRole('columnheader', { name: messages.common.shortage.date })).toBeNull();
+
+    await user.type(screen.getByRole('searchbox'), '없음');
+    expect(screen.getByText(messages.common.itemFilter.noMatch)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: messages.common.itemFilter.toggle }));
+    expect(within(screen.getByRole('table')).getByText('RS-2002')).toBeTruthy();
+  });
+
   it('줄을 누르면 적치로 — 그 줄의 LOT 이 하나면 곧바로 그 LOT 을 연다', async () => {
     const user = userEvent.setup();
     const asked: string[] = [];

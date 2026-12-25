@@ -1,12 +1,34 @@
-import { SearchInput } from '@crefle/web-ui';
+import { Icon, SearchInput } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useRef } from 'react';
 
-import { isMaterialLotNo } from '../../patterns/material-lot-no';
+import { Button } from './button';
+import { isMaterialLotNo } from './material-lot-no';
+import './item-filter.css';
 
-const t = messages.inboundReceipt.expected;
+const t = messages.common.itemFilter;
 
 const SCAN_RUN_GAP_MS = 100;
+
+export const ItemFilterButton = ({
+  term,
+  onTerm,
+}: {
+  term: string | null;
+  onTerm: (term: string | null) => void;
+}) => (
+  <Button
+    variant="outlined"
+    size="sm"
+    leadingIcon={<Icon name="filter_list" size={18} />}
+    aria-expanded={term !== null}
+    onClick={() => {
+      onTerm(term === null ? '' : null);
+    }}
+  >
+    {t.toggle}
+  </Button>
+);
 
 export const ItemSearch = ({
   term,
@@ -38,11 +60,11 @@ export const ItemSearch = ({
 
   return (
     <SearchInput
-      aria-label={t.searchLabel}
-      placeholder={t.searchPlaceholder}
-      clearLabel={t.searchClear}
+      aria-label={t.label}
+      placeholder={t.placeholder}
+      clearLabel={t.clear}
       size="lg"
-      containerClassName="receive-expected__search"
+      containerClassName="item-filter__search"
       fullWidth
       autoFocus
       enterKeyHint="search"

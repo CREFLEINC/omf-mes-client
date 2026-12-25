@@ -64966,6 +64966,13 @@ export interface components {
       receiptStatusCode: 'NOT_STARTED' | 'PARTIAL' | 'COMPLETED' | 'CANCELLED';
       /** @description 같은 공장(헤더 plantId)·공급사·품목의 입하 중(RECEIVING) 입하 LOT — 마감 전 새 흐름 입하 LOT 은 P/O 배정이 없어 W-01-09 「입하 중」을 이것으로 그린다. 조합마다 열린 입하 LOT 은 하나뿐이라 0~1건이고, 같은 조합의 P/O 라인마다 같은 값이 실린다(어느 P/O 라인에 배정될지는 마감 때 정해진다). 피처 005 §12 */
       receivingInboundLots: components['schemas']['ReceivingInboundLot'][];
+      /** @description 생산에 부족한 양(품목 기본 단위). 부족하지 않으면 0 */
+      shortageQty: number;
+      /**
+       * Format: date
+       * @description 재고가 떨어지는 출고 작업일. 부족하지 않으면 null
+       */
+      shortageDate: string | null;
     };
     /** @description 입하 중 입하 LOT 요약(P/O 라인 목록 receivingInboundLots[]) · 피처 005 */
     ReceivingInboundLot: {
@@ -67574,6 +67581,13 @@ export interface components {
        * @enum {string}
        */
       lotStatusCode: 'NORMAL' | 'DEFECTIVE';
+      /** @description 생산에 부족한 양(품목 기본 단위). 부족하지 않으면 0 */
+      shortageQty: number;
+      /**
+       * Format: date
+       * @description 재고가 떨어지는 출고 작업일. 부족하지 않으면 null
+       */
+      shortageDate: string | null;
       /** Format: int64 */
       inboundLotId?: number;
       /** @description 입하 LOT — 입하 LOT 없는 이전 흐름 LOT 은 비운다 */
@@ -68369,6 +68383,13 @@ export interface components {
        * @example 900
        */
       printableQty: number;
+      /** @description 생산에 부족한 양(품목 기본 단위). 부족하지 않으면 0 */
+      shortageQty: number;
+      /**
+       * Format: date
+       * @description 재고가 떨어지는 출고 작업일. 부족하지 않으면 null
+       */
+      shortageDate: string | null;
       /**
        * @description 품목 LOT 기본값 상태 — NO_DEFAULT 보관 단위·기본크기 없음, NO_CONVERSION 보관 단위 → 기본 단위 환산 없음
        * @enum {string}

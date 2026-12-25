@@ -1,9 +1,12 @@
-import type {
-  MaterialLotPair,
-  MaterialLotPurchaseOrder,
-  MaterialLotPurchaseOrderLine,
-  MaterialLotSupplier,
-  MaterialLotTab,
+import {
+  materialShortageOf,
+  shortageDay,
+  shortagesFirst,
+  type MaterialLotPair,
+  type MaterialLotPurchaseOrder,
+  type MaterialLotPurchaseOrderLine,
+  type MaterialLotSupplier,
+  type MaterialLotTab,
 } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useRef, useState } from 'react';
@@ -106,7 +109,7 @@ const itemColumns = <Row extends { item: MaterialLotPair['item'] }>(
 
 const orderColumns: PcColumn<MaterialLotPurchaseOrder>[] = [
   pcMidColumn('no', stock.columns.no, 44, (_row, index) => index + 1),
-  pcTextColumn('orderNo', t.pc.orderNo, 140, (po) => po.purchaseOrderNo),
+  pcTextColumn('orderNo', t.pc.orderNo, 104, (po) => po.purchaseOrderNo),
   pcTextColumn('supplier', t.pc.supplier, undefined, (po) => po.supplier.name),
   pcQtyColumn('unprinted', t.pc.unprinted, 66, (po) => (
     <UnprintedCount count={poUnprintedOf(po)} />
@@ -274,6 +277,19 @@ const ItemList = ({ work }: { work: MaterialLotLabelWork }) => {
   );
 };
 
+const shortageColumns: PcColumn<MaterialLotPurchaseOrderLine>[] = [
+  pcQtyColumn('shortageQty', messages.common.shortage.label, 76, (line) => {
+    const shortage = materialShortageOf(line);
+
+    return shortage === null ? null : <span className="psi-bad">{formatQty(shortage.qty)}</span>;
+  }),
+  pcMidColumn('shortageDate', messages.common.shortage.date, 56, (line) => {
+    const shortage = materialShortageOf(line);
+
+    return shortage === null ? null : <span className="psi-bad">{shortageDay(shortage)}</span>;
+  }),
+];
+
 const matchesItem = (line: MaterialLotPurchaseOrderLine, q: string): boolean => {
   const text = q.trim().toLowerCase();
 
@@ -295,13 +311,15 @@ const LineList = ({
   const searchRef = useRef<HTMLInputElement>(null);
   const itemQ =
     typedQ ?? (findQ !== '' && lineRows.some((line) => matchesItem(line, findQ)) ? findQ : '');
-  const shown = lineRows.filter(
+  const orderedLines = shortagesFirst(lineRows, materialShortageOf);
+  const hasShortage = lineRows.some((line) => materialShortageOf(line) !== null);
+  const shown = orderedLines.filter(
     (line) => matchesItem(line, itemQ) && (!isUnprintedOnly || isLineCheckable(line)),
   );
   const checkable = shown.filter(isLineCheckable);
   const isAllOn = checkable.length > 0 && checkable.every(work.isLinePicked);
   const openedId = work.picked === null ? null : work.openedLineId;
-  const numbers = new Map(lineRows.map((line, index) => [line.purchaseOrderLineId, index + 1]));
+  const numbers = new Map(orderedLines.map((line, index) => [line.purchaseOrderLineId, index + 1]));
 
   const qtyInputs = (): HTMLInputElement[] => [
     ...(searchRef.current
@@ -345,6 +363,7 @@ const LineList = ({
     ...itemColumns<MaterialLotPurchaseOrderLine>(
       (line, index) => numbers.get(line.purchaseOrderLineId) ?? index + 1,
     ),
+    ...(hasShortage ? shortageColumns : []),
     pcQtyColumn('issueQty', t.pc.issueQty, 100, (line) =>
       canEnterLineQty(line) ? (
         <PcQtyInput

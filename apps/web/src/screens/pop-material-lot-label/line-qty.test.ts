@@ -31,6 +31,8 @@ const line = (over: Partial<MaterialLotPurchaseOrderLine> = {}): MaterialLotPurc
   },
   inspectionRequired: false,
   lastIssuedAt: null,
+  shortageQty: 0,
+  shortageDate: null,
   ...over,
 });
 

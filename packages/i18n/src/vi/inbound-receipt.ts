@@ -88,11 +88,6 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
     itemsLoading: 'Đang tải mặt hàng cần nhập',
     itemsLoadFailed: 'Không tải được mặt hàng cần nhập',
     noneLeft: 'Các P/O của nhà cung cấp này đã nhập đủ',
-    filter: 'Bộ lọc',
-    searchLabel: 'Tìm mặt hàng',
-    searchPlaceholder: 'Mã, tên mặt hàng',
-    searchClear: 'Xóa từ khóa',
-    noMatch: 'Không tìm thấy mặt hàng',
   },
   lots: {
     label: 'Danh sách LOT quản lý vật tư',
