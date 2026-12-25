@@ -16376,6 +16376,13 @@ dialog.layout-editor-dialog {
   font-weight: 700;
 }
 
+.stock-status-search
+  .filter-bar
+  > .field-cell.filter-field-md.stock-status-finished-item:has([role='combobox']) {
+  width: 272px;
+  max-width: 100%;
+}
+
 .stock-status-production-qty {
   width: 112px;
 }

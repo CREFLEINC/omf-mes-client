@@ -218,7 +218,7 @@ export const BalanceFilterBar = ({
         />
         {isMaterial ? (
           <>
-            <div className="field-cell filter-field-md">
+            <div className="field-cell filter-field-md stock-status-finished-item">
               <FieldLabel htmlFor={finishedItemId} label={t.filterLabels.finishedItem} />
               <ItemSelect
                 id={finishedItemId}
