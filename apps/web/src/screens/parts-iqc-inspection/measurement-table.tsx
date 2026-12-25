@@ -76,6 +76,7 @@ export interface MeasurementTableProps {
   defects?: Record<number, string>;
   onDefects?: (itemId: number, text: string) => void;
   minSamples?: number;
+  isInvalidCell?: (itemId: number, sample: number) => boolean;
 }
 
 const JudgmentChips = ({
@@ -157,6 +158,7 @@ export const MeasurementTable = ({
   defects,
   onDefects,
   minSamples = 1,
+  isInvalidCell,
 }: MeasurementTableProps) => {
   const columns = Math.max(minSamples, 1, ...items.map((item) => item.measurementCount));
   const total = items.length + checkItems.length;
@@ -321,7 +323,9 @@ export const MeasurementTable = ({
                     {Array.from({ length: columns }, (_, i) => {
                       if (i >= item.measurementCount)
                         return <td key={i} className="parts-iqc-cell-off" aria-hidden="true" />;
-                      const cellNg = judgeValue(numbers[i] ?? null, item) === 'REJECTED';
+                      const cellNg =
+                        judgeValue(numbers[i] ?? null, item) === 'REJECTED' ||
+                        (isInvalidCell?.(item.inspectionItemSpecId, i) ?? false);
                       return (
                         <td key={i} data-align="end">
                           <input

@@ -52,7 +52,7 @@ const draftOf = (
         held: String(source.heldQty),
       };
 
-export const useOqcWork = () => {
+export const useOqcWork = ({ isCheckedPerItem }: { isCheckedPerItem: boolean }) => {
   const identity = usePopIdentity();
   const workerSession = useWorkerSession();
   const workerNo = identity.workerNo?.trim() || workerSession?.worker.workerNo?.trim() || null;
@@ -64,6 +64,7 @@ export const useOqcWork = () => {
       setSelectedId(null);
     },
     onOpenRequest: setSelectedId,
+    isCheckedPerItem,
   });
 
   const [view, setView] = useState<QueueView>('pending');
@@ -90,7 +91,11 @@ export const useOqcWork = () => {
 
   const detail = useInspectionRequestDetail(selectedId);
   const isNewFlow = detail.data !== undefined && isShipmentOqc(detail.data);
-  const shipmentForm = usePopShipmentForm(isNewFlow ? selectedId : null, workerNo);
+  const shipmentForm = usePopShipmentForm(
+    isNewFlow ? selectedId : null,
+    workerNo,
+    isCheckedPerItem,
+  );
   const uoms = useUomLookup();
   const uomCode = uoms.codeOf(detail.data?.uomId);
   const rounds = useInspectionRounds(selectedId);

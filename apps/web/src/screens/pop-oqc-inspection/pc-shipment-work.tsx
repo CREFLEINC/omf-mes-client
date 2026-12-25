@@ -25,14 +25,8 @@ import { SHIPMENT_JUDGMENTS } from '../oqc-inspection/shipment-result-drawer';
 import { withUom } from '../oqc-inspection/uom-lookup';
 import { useReinspectionReasons } from '../parts-iqc-inspection/reinspection-reason-field';
 import { judgmentText } from '../parts-iqc-inspection/result-list';
-import {
-  JUDGMENT_CLASS,
-  PcFacts,
-  PcItemSection,
-  PcJudgment,
-  PcPlanButton,
-  type PcFact,
-} from './pc-parts';
+import { PcItemSection } from './pc-items';
+import { JUDGMENT_CLASS, PcFacts, PcJudgment, PcPlanButton, type PcFact } from './pc-parts';
 import {
   ruleErrorTextOf,
   shipmentCompletePathOf,

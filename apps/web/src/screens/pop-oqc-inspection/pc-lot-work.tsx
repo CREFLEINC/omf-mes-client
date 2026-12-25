@@ -19,7 +19,8 @@ import {
   type LotOqcLookup,
 } from './lot-model';
 import { QTY_MAX_LENGTH, judgmentName, stockTextOf, type PopLotOqcForm } from './lot-oqc';
-import { JUDGMENT_CLASS, PcItemSection, PcJudgment, PcPanelFacts, type PcFact } from './pc-parts';
+import { PcItemSection, missingItemCountOf } from './pc-items';
+import { JUDGMENT_CLASS, PcJudgment, PcPanelFacts, type PcFact } from './pc-parts';
 
 const t = messages.popLotOqc;
 const stock = messages.popStockInquiry;
@@ -213,11 +214,11 @@ export const PcLotWork = ({ form }: { form: PopLotOqcForm }) => {
           onChange: form.setReason,
         }
       : null;
-  const isShort = form.blockedReason === null && !form.busy && form.missing > 0;
+  const missing = missingItemCountOf(form.itemForm);
+  const isShort = form.blockedReason === null && !form.busy && missing > 0;
   const note = form.busy
     ? t.bar.saving
-    : (form.blockedReason ??
-      (form.missing > 0 ? t.bar.readyWithMissing(form.missing) : t.bar.ready));
+    : (form.blockedReason ?? (missing > 0 ? t.bar.readyWithMissing(missing) : t.bar.ready));
   const problem = form.conflictBlocked !== null ? t.errors.changed : (reason?.error ?? null);
 
   return (

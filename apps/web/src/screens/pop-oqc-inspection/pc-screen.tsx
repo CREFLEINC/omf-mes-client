@@ -181,7 +181,7 @@ const SavedLot = ({ lot }: { lot: OqcWork['lot'] }) => {
 
 export const PcOqcInspection = () => {
   const queryClient = useQueryClient();
-  const work = useOqcWork();
+  const work = useOqcWork({ isCheckedPerItem: true });
   const { lot, lotMode, isNewFlow, shipmentForm, view, rows, queue, save, judgmentState } = work;
   const [scanText, setScanText] = useState('');
   const [movingId, setMovingId] = useState<number | null>(null);
@@ -208,7 +208,7 @@ export const PcOqcInspection = () => {
   useEffect(() => {
     if (entryKey === null || !isScanned.current) return;
     isScanned.current = false;
-    workRef.current?.querySelector<HTMLInputElement>('input[data-inspection-cell]')?.focus();
+    workRef.current?.querySelector<HTMLInputElement>('.oqc-pc-items input:not(:disabled)')?.focus();
   }, [entryKey]);
 
   const refresh = (): void => {

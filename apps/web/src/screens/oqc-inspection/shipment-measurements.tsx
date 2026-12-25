@@ -8,6 +8,7 @@ import {
   toCodeOptions as toItemCodeOptions,
 } from '../pqc-inspection/code-options';
 import {
+  DATA_TYPES as ITEM_DATA_TYPES,
   EMPTY_MEASUREMENT_DRAFT,
   hasValueError,
   toMeasurementDrafts,
@@ -28,15 +29,23 @@ export const useShipmentMeasurements = ({
   planVersionId,
   resultId,
   resetKey,
+  isCheckedPerItem = false,
 }: {
   planVersionId: number | null | undefined;
   resultId: number | null;
   resetKey: string;
+  isCheckedPerItem?: boolean;
 }) => {
   const versionId = planVersionId ?? null;
   const specs = useInspectionItemSpecs(versionId);
   const saved = useRoundMeasurements(resultId);
-  const rows = toMeasurementRows(specs.data ?? [], resultId === null ? [] : (saved.data ?? []));
+  const rows = toMeasurementRows(
+    specs.data ?? [],
+    resultId === null ? [] : (saved.data ?? []),
+  ).filter(
+    (row) =>
+      !isCheckedPerItem || row.sampleNo === 1 || row.dataTypeCode === ITEM_DATA_TYPES.numeric,
+  );
   const xrfParts = xrfPartsOfSpecs(specs.data ?? []);
   const savedXrf = xrfFormOf(resultId === null ? [] : (saved.data ?? []));
   const judgmentOptions = toItemCodeOptions(
@@ -60,6 +69,7 @@ export const useShipmentMeasurements = ({
 
   return {
     hasPlan: versionId !== null,
+    specs: specs.data ?? [],
     rows,
     xrfPartCount: xrfParts.length,
     drafts,

@@ -42,7 +42,7 @@ const t = messages.popOqcInspection;
 export const TouchOqcInspection = () => {
   const formId = useId();
   const [folded, setFolded] = useState(false);
-  const work = useOqcWork();
+  const work = useOqcWork({ isCheckedPerItem: false });
   const {
     workerNo,
     lot,

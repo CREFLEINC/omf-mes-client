@@ -68,7 +68,11 @@ const tXrf = messages.partsIqcInspection.xrf;
 const s = messages.oqcInspection.shipment;
 const itemsText = messages.pqcInspectionRegister.web.items;
 
-export const usePopShipmentForm = (inspectionRequestId: number | null, workerNo: string | null) => {
+export const usePopShipmentForm = (
+  inspectionRequestId: number | null,
+  workerNo: string | null,
+  isCheckedPerItem: boolean,
+) => {
   const query = useShipmentOqcRequest(inspectionRequestId);
   const request = query.data;
   const ref = useShipmentRequestRef(request?.targetId ?? null, request?.itemId ?? 0);
@@ -111,6 +115,7 @@ export const usePopShipmentForm = (inspectionRequestId: number | null, workerNo:
     planVersionId: request?.inspectionPlanVersionId,
     resultId: null,
     resetKey: resetKey ?? '',
+    isCheckedPerItem,
   });
   useEffect(() => {
     if (!itemEditedRef.current) return;

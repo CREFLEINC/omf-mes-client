@@ -258,10 +258,12 @@ export const usePopLotOqc = ({
   workerNo,
   onScan,
   onOpenRequest,
+  isCheckedPerItem,
 }: {
   workerNo: string | null;
   onScan: () => void;
   onOpenRequest: (inspectionRequestId: number) => void;
+  isCheckedPerItem: boolean;
 }) => {
   const online = usePopOnline();
   const queryClient = useQueryClient();
@@ -290,6 +292,7 @@ export const usePopLotOqc = ({
     planVersionId,
     resultId: null,
     resetKey: lotKey,
+    isCheckedPerItem,
   });
   const itemEditedRef = useRef(false);
   const autoJudgmentRef = useRef(false);

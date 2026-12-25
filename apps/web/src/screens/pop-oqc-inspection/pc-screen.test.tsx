@@ -24,7 +24,7 @@ import { PopOqcInspectionScreen } from './screen';
 const t = messages.popOqcInspection;
 const lotText = messages.popLotOqc;
 const shipmentText = messages.oqcInspection.shipment;
-const items = messages.pqcInspectionRegister.web.items;
+const table = messages.partsIqcInspection.dimension;
 
 const WORKER_NO = '900028';
 
@@ -58,6 +58,18 @@ const LENGTH_SPEC = {
   automaticJudgment: true,
 };
 
+const LOOK_SPEC = {
+  inspectionItemSpecId: 7912,
+  inspectionPlanVersionId: 3101,
+  sequenceNo: 20,
+  inspectionItemCode: 'LOOK',
+  inspectionItemName: '외관',
+  dataTypeCode: 'BOOLEAN',
+  measurementCount: 4,
+  requiredFlag: true,
+  automaticJudgment: true,
+};
+
 const SHIPMENTS = [1, 2, 3].map((index) =>
   shipmentOqcRequest({
     inspectionRequestId: 4200 + index,
@@ -69,10 +81,12 @@ const setup = ({
   requests = [],
   lookup = LOOKUP,
   workerNo = WORKER_NO,
+  specs = [LENGTH_SPEC],
 }: {
   requests?: InspectionRequestResponse[];
   lookup?: LotOqcLookup;
   workerNo?: string | null;
+  specs?: object[];
 } = {}) => {
   const lotSaves: Request[] = [];
   const resultSaves: Request[] = [];
@@ -123,7 +137,7 @@ const setup = ({
       return jsonResponse(found);
     }
     if (path === '/quality/inspection-plan-versions/3101/items') {
-      return jsonResponse({ items: [LENGTH_SPEC], page: pageOf(1) });
+      return jsonResponse({ items: specs, page: pageOf(specs.length) });
     }
     if (path === '/logistics/shipment-requests/6201') return jsonResponse(shipmentRequestForOqc());
     if (path === '/mdm/code-values') {
@@ -163,7 +177,7 @@ const pickJudgment = async (user: User, group: string, name: string) => {
   );
 };
 
-const lengthInput = () => screen.findByRole('textbox', { name: items.valueLabel('길이', 1) });
+const lengthInput = (sample = 1) => screen.findByRole('textbox', { name: table.cell(1, sample) });
 
 describe('PcOqcInspection', () => {
   it('스캔한 LOT은 첫 측정 칸으로 옮겨 가고, F9로 측정값과 판정을 사번과 함께 보낸다', async () => {
@@ -185,6 +199,44 @@ describe('PcOqcInspection', () => {
         { inspectionItemSpecId: 7911, sampleNo: 1, numericValue: 10.02, judgmentCode: 'ACCEPTED' },
       ],
     });
+  });
+
+  it('여러 칸을 한 번에 붙여 넣으면 시료별로 보내고, OK/NG 항목은 시료 수와 상관없이 한 건만 보낸다', async () => {
+    const { user, lotSaves } = setup({
+      specs: [{ ...LENGTH_SPEC, measurementCount: 2 }, LOOK_SPEC],
+    });
+
+    await scan(user);
+    await user.click(await lengthInput());
+    await user.paste('10.01\t10.02');
+    expect(await lengthInput(2)).toHaveValue('10.02');
+    await pickJudgment(user, '외관', messages.partsIqcInspection.ok);
+    expect(
+      within(screen.getByRole('group', { name: lotText.entry.judgment })).getByRole('button', {
+        name: shipmentText.judgments.ACCEPTED,
+      }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await user.keyboard('{F9}');
+
+    await waitFor(() => expect(lotSaves).toHaveLength(1));
+    const { measurements } = (await lotSaves[0]?.json()) as { measurements: object[] };
+    expect(measurements).toHaveLength(3);
+    expect(measurements).toMatchObject([
+      { inspectionItemSpecId: 7911, sampleNo: 1, numericValue: 10.01, judgmentCode: 'ACCEPTED' },
+      { inspectionItemSpecId: 7911, sampleNo: 2, numericValue: 10.02, judgmentCode: 'ACCEPTED' },
+      { inspectionItemSpecId: 7912, sampleNo: 1, judgmentCode: 'ACCEPTED' },
+    ]);
+  });
+
+  it('숫자가 아닌 측정값은 칸에 표시하고 보내지 않는다', async () => {
+    const { user, lotSaves } = setup();
+
+    await scan(user);
+    await user.type(await lengthInput(), '10,02');
+    expect(await lengthInput()).toBeInvalid();
+    await pickJudgment(user, lotText.entry.judgment, shipmentText.judgments.ACCEPTED);
+    await user.keyboard('{F9}');
+    expect(lotSaves).toHaveLength(0);
   });
 
   it('LOT 불합격은 확인 창에서 확정해야 보낸다', async () => {
