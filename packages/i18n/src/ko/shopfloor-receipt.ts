@@ -45,7 +45,7 @@ export const shopfloorReceipt = {
     destinationUnknown:
       '도착 위치를 확인하지 못했습니다. 연결 문제가 아니므로 담당자에게 문의해 주세요.',
     empty: '이 출고 전표에는 품목이 없습니다',
-    remainder: '덜 받은 출고의 나머지 수령',
+    remainder: '이전에 받지 못한 자재입니다',
   },
   waiting: {
     title: '수령할 출고',
@@ -58,7 +58,7 @@ export const shopfloorReceipt = {
     open: (no: string) => `${no} 수령`,
     daysAgo: (days: number) => `${String(days)}일 지남`,
     groupCount: (count: number) => `${String(count)}건`,
-    partial: '덜 받음',
+    partial: '수령 부족',
   },
   cancelled: {
     title: '취소된 출고입니다',
@@ -69,8 +69,8 @@ export const shopfloorReceipt = {
     description: '출고 전표는 한 번만 수령할 수 있습니다.',
   },
   nothingLeft: {
-    title: '더 받을 자재가 없습니다',
-    description: '모두 수령했거나 처리가 완료된 출고 전표입니다.',
+    title: '수령할 자재가 없습니다',
+    description: '수령이 완료된 출고 전표입니다.',
   },
   unverified: {
     title: '이미 수령한 전표인지 확인하지 못했습니다',
@@ -97,7 +97,7 @@ export const shopfloorReceipt = {
   lines: {
     legend: '품목 수령',
     issued: (qty: string) => `출고 수량 ${qty}`,
-    remaining: (qty: string) => `남은 수량 ${qty}`,
+    remaining: (qty: string) => `미수령 수량 ${qty}`,
     received: '수령 수량',
     receivedLabel: (item: string) => `${item} 수령 수량`,
     padHead: (itemCode: string, lotTail: string) => `${itemCode} ${lotTail}`.trim(),
@@ -107,7 +107,7 @@ export const shopfloorReceipt = {
       notNumber: '수량을 숫자로 입력해 주세요',
       negative: '수량은 0보다 작을 수 없습니다',
       overIssued: (limit: string) => `출고 수량(${limit})보다 많이 수령할 수 없습니다`,
-      overRemaining: (limit: string) => `남은 수량(${limit})보다 많이 수령할 수 없습니다`,
+      overRemaining: (limit: string) => `미수령 수량(${limit})보다 많이 수령할 수 없습니다`,
     },
     reason: '차이 사유',
     reasonLabel: (item: string) => `${item} 차이 사유`,
@@ -116,8 +116,8 @@ export const shopfloorReceipt = {
     blank: (lineNos: string) =>
       `${lineNos}번 라인의 수령 수량을 입력해 주세요. 받지 못했으면 0을 입력해 주세요.`,
     overIssuedTitle: '출고 수량보다 많이 수령할 수 없습니다',
-    overRemainingTitle: '남은 수량보다 많이 수령할 수 없습니다',
-    nothingReceived: '받은 수량을 하나 이상 입력해 주세요.',
+    overRemainingTitle: '미수령 수량보다 많이 수령할 수 없습니다',
+    nothingReceived: '수령 수량이 모두 0입니다. 받은 품목의 수량을 입력해 주세요.',
     overIssuedGuide:
       // ui-check-ignore: C-13 메뉴 이름 「물류 전표 조회·취소」 그대로
       '실물이 출고 수량보다 많으면 출고 전표를 먼저 정정해 주세요. 관리웹 물류 전표 조회·취소에서 전표 취소를 요청하거나, 초과분은 추가 출고 요청으로 새로 발행해 주세요.',
@@ -125,10 +125,10 @@ export const shopfloorReceipt = {
   submit: '입고 확정',
   shortConfirm: {
     title: '받지 못한 자재가 있습니다',
-    columns: { item: '품목', issued: '출고 수량', remaining: '남은 수량', received: '받은 수량' },
+    columns: { item: '품목', issued: '출고 수량', remaining: '미수령 수량', received: '받은 수량' },
     once: '입고 확정은 한 번만 할 수 있습니다.',
     again:
-      '받지 못한 수량은 이동 중으로 남습니다. 나중에 다시 수령하거나 관리웹 창고 간 수불 확인에서 처리합니다.',
+      '받지 못한 자재는 도착하면 다시 수령할 수 있습니다. 도착하지 않으면 관리웹 창고 간 수불 확인에서 처리합니다.',
     left: '받지 못한 수량은 이동 중으로 남고, 관리웹 창고 간 수불 확인에서 처리합니다.',
     back: '다시 확인',
     proceed: '이대로 입고 확정',

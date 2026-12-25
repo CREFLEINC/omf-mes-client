@@ -122,9 +122,9 @@ export const warehouseMovement: Translated<typeof ko.warehouseMovement> = {
     wholeDocument: (no: string): string =>
       `Sẽ hủy nhận toàn bộ phiếu xuất ${no}. Các mặt hàng khác của phiếu này cũng trở về trạng thái chưa nhận.`,
     pickedOnly:
-      'Chỉ hủy lần nhận đã chọn. Các mặt hàng khác đã nhận trong cùng lần nhận đó cũng trở về trạng thái chưa nhận.',
+      'Chỉ hủy 1 lần nhận đã chọn. Các mặt hàng khác nhận cùng lần đó cũng trở về trạng thái chưa nhận.',
     pick: 'Lần nhận cần hủy',
-    pickOption: (no: string, at: string, qty: string): string => `${no} (${at}, ${qty})`,
+    pickOption: (no: string, at: string, qty: string): string => `Nhận ${at}, ${qty} (${no})`,
     reason: 'Lý do hủy',
     reasonPlaceholder: 'Ví dụ: nhập sai số lượng',
     reasonRequired: 'Hãy nhập lý do hủy.',

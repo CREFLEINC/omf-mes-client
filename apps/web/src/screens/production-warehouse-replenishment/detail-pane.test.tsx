@@ -232,7 +232,7 @@ describe('W-02-12 생산 창고 보충 — 요청 상세(오른쪽 칸)', () => 
     expect(count('/material-issue-requests/2')).toBeGreaterThan(detailBefore);
   });
 
-  it('덜 받은 출고는 「일부 수령」으로 보이고 [나머지 수령]에서 남은 수량만 받는다', async () => {
+  it('덜 받은 출고는 「수령 부족」으로 보이고 [추가 수령]에서 미수령 수량만 받는다', async () => {
     const base = arrival(90).lines[0]!;
     const { user, writes, gets } = setupScreen({
       route: `${BASE}?id=2`,

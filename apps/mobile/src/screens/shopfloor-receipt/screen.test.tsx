@@ -728,7 +728,7 @@ describe('생산창고 입고 화면', () => {
       },
     });
 
-    it('덜 받은 출고가 있으면 받을 출고와 함께 보이고 덜 받음으로 표시한다', async () => {
+    it('덜 받은 출고가 있으면 받을 출고와 함께 보이고 수령 부족으로 표시한다', async () => {
       token.value = tokenFor(55);
       const partialAsked: URLSearchParams[] = [];
       mount({
@@ -743,8 +743,8 @@ describe('생산창고 입고 화면', () => {
       const partial = await screen.findByRole('button', { name: 'GI-2026-000503 수령' });
       const waiting = screen.getByRole('button', { name: `${ISSUE_NO} 수령` });
 
-      expect(partial.closest('tr')).toHaveTextContent('덜 받음');
-      expect(waiting.closest('tr')).not.toHaveTextContent('덜 받음');
+      expect(partial.closest('tr')).toHaveTextContent('수령 부족');
+      expect(waiting.closest('tr')).not.toHaveTextContent('수령 부족');
       expect(partialAsked[0]?.get('destinationWarehouseId')).toBe('51');
       expect(partialAsked[0]?.has('awaitingShopfloorReceiptOnly')).toBe(false);
     });
@@ -1727,7 +1727,7 @@ describe('생산창고 입고 — 덜 받은 출고의 나머지 수령', () => 
     statusCode: 'POSTED',
   };
 
-  it('남은 수량이 있는 라인만 남은 수량으로 채우고, 확정하면 남은 수량을 출고 수량으로 보낸다', async () => {
+  it('미수령 수량이 있는 라인만 미수령 수량으로 채우고, 확정하면 미수령 수량을 출고 수량으로 보낸다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
     const asked: string[] = [];
@@ -1749,12 +1749,12 @@ describe('생산창고 입고 — 덜 받은 출고의 나머지 수령', () => 
 
     scan(ISSUE_NO);
 
-    expect(await screen.findByText('덜 받은 출고의 나머지 수령')).toBeTruthy();
+    expect(await screen.findByText('이전에 받지 못한 자재입니다')).toBeTruthy();
     await confirmByLabel('FLOT-2026-01000');
     expect(screen.getByText('확인 1/1')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /FLOT-2026-01001 수량 수정/ })).toBeNull();
     expect(await receivedField()).toHaveValue('100');
-    expect(screen.getByText('남은 수량 100 EA')).toBeTruthy();
+    expect(screen.getByText('미수령 수량 100 EA')).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: '입고 확정' }));
 
@@ -1766,7 +1766,7 @@ describe('생산창고 입고 — 덜 받은 출고의 나머지 수령', () => 
     expect(asked).toHaveLength(0);
   });
 
-  it('남은 수량보다 많이 받지 못한다', async () => {
+  it('미수령 수량보다 많이 받지 못한다', async () => {
     const user = userEvent.setup();
     mount({ linesById: { 500: partlyReceived } });
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
@@ -1774,8 +1774,8 @@ describe('생산창고 입고 — 덜 받은 출고의 나머지 수령', () => 
     scan(ISSUE_NO);
     await typeReceived(user, '101');
 
-    expect(await screen.findByText('남은 수량(100)보다 많이 수령할 수 없습니다')).toBeTruthy();
-    expect(screen.getByText('남은 수량보다 많이 수령할 수 없습니다')).toBeTruthy();
+    expect(await screen.findByText('미수령 수량(100)보다 많이 수령할 수 없습니다')).toBeTruthy();
+    expect(screen.getByText('미수령 수량보다 많이 수령할 수 없습니다')).toBeTruthy();
     expect(screen.getByRole('button', { name: '입고 확정' })).toBeDisabled();
   });
 
@@ -1789,7 +1789,9 @@ describe('생산창고 입고 — 덜 받은 출고의 나머지 수령', () => 
     await user.click(screen.getByRole('combobox', { name: /차이 사유/ }));
     await user.click(screen.getByRole('option', { name: '운반 중 파손' }));
 
-    expect(screen.getByText('받은 수량을 하나 이상 입력해 주세요.')).toBeTruthy();
+    expect(
+      screen.getByText('수령 수량이 모두 0입니다. 받은 품목의 수량을 입력해 주세요.'),
+    ).toBeTruthy();
     expect(screen.getByRole('button', { name: '입고 확정' })).toBeDisabled();
   });
 
@@ -1807,7 +1809,7 @@ describe('생산창고 입고 — 덜 받은 출고의 나머지 수령', () => 
 
     scan(ISSUE_NO);
 
-    expect(await screen.findByText('더 받을 자재가 없습니다')).toBeTruthy();
+    expect(await screen.findByText('수령할 자재가 없습니다')).toBeTruthy();
     expect(screen.queryByText('이미 입고된 출고 전표입니다')).toBeNull();
     expect(screen.queryByRole('button', { name: '입고 확정' })).toBeNull();
   });
@@ -1824,7 +1826,7 @@ describe('생산창고 입고 — 덜 받은 출고의 나머지 수령', () => 
 
     expect(await receivedField()).toHaveValue('500');
     expect(screen.getByText('출고 수량 500 EA')).toBeTruthy();
-    expect(screen.queryByText('덜 받은 출고의 나머지 수령')).toBeNull();
+    expect(screen.queryByText('이전에 받지 못한 자재입니다')).toBeNull();
   });
 
   it('LOT 라벨을 읽으면 덜 받은 출고도 열린다', async () => {
@@ -1839,7 +1841,7 @@ describe('생산창고 입고 — 덜 받은 출고의 나머지 수령', () => 
     scan('FLOT-2026-01000');
 
     expect(await screen.findByRole('region', { name: ISSUE_NO })).toBeTruthy();
-    expect(await screen.findByText('덜 받은 출고의 나머지 수령')).toBeTruthy();
+    expect(await screen.findByText('이전에 받지 못한 자재입니다')).toBeTruthy();
     expect(await screen.findByText('확인 1/1')).toBeTruthy();
   });
 
