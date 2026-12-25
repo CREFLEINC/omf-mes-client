@@ -2,6 +2,7 @@ import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
+import { listLotNos } from '../../patterns/lot-short-no';
 import { formatPackQty } from '../../patterns/package-qty';
 import type { Bag } from './bags';
 import '../../patterns/list-box.css';
@@ -28,6 +29,7 @@ export const UnpickDialog = ({
   onProceed,
 }: UnpickDialogProps) => {
   const picked = bags.filter((bag) => chosen.has(bag.key));
+  const shorts = listLotNos(bags.map((bag) => bag.lot.lotNo));
 
   return (
     <ConfirmDialog
@@ -56,7 +58,9 @@ export const UnpickDialog = ({
             }}
           >
             <Icon name={chosen.has(bag.key) ? 'check_box' : 'check_box_outline_blank'} size={20} />
-            <span className="pick-cancel__lot">{bag.lot.lotNo}</span>
+            <span data-full-lot={bag.lot.lotNo} className="pick-cancel__lot">
+              {shorts.get(bag.lot.lotNo) ?? bag.lot.lotNo}
+            </span>
             <strong>{t.pack.qty(formatPackQty(bag.qty), uomOf(bag.line.uomId))}</strong>
           </button>
         ))}

@@ -3,7 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
 import { Button } from '../../patterns/button';
-import { shortLotNos } from '../../patterns/lot-short-no';
+import { isLongLotLabel, listLotNos } from '../../patterns/lot-short-no';
 import { Words } from '../../patterns/words';
 import { addVerdictOf, type PendingLot, type PendingLotGroup } from './direct';
 import '../../patterns/item-sheet.css';
@@ -25,7 +25,7 @@ export const PendingLotPick = ({
   onDismiss: () => void;
 }) => {
   const [picked, setPicked] = useState<ReadonlySet<number>>(new Set());
-  const shortNos = shortLotNos(group.lots.map((lot) => lot.lotNo));
+  const shortNos = listLotNos(group.lots.map((lot) => lot.lotNo));
   const tailOf = (lotNo: string): string => {
     const short = shortNos.get(lotNo);
     if (short !== undefined && short !== lotNo) return short;
@@ -123,7 +123,13 @@ export const PendingLotPick = ({
                       }}
                     />
                   </td>
-                  <td data-full-lot={lot.lotNo} className="lot-table__no putaway-pick__no">{tailOf(lot.lotNo)}</td>
+                  <td
+                    data-full-lot={lot.lotNo}
+                    data-long={isLongLotLabel(tailOf(lot.lotNo))}
+                    className="lot-table__no"
+                  >
+                    {tailOf(lot.lotNo)}
+                  </td>
                   <td className="putaway-pick__qty">{qtyText(lot)}</td>
                   <td className="putaway-pick__status">
                     {lot.lotStatusCode === 'DEFECTIVE' ? (

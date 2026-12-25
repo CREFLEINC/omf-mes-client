@@ -354,11 +354,6 @@
   text-align: center;
 }
 
-.putaway-pick__no {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
 .putaway-pick__qty {
   text-align: end;
   font-variant-numeric: tabular-nums;

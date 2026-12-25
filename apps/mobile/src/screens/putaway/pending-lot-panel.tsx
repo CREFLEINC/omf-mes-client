@@ -10,7 +10,7 @@ import { signal } from '../../patterns/scan-feedback';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { aliasedPathOf, useLocationLineages } from '../../patterns/locations';
-import { shortLotNos } from '../../patterns/lot-short-no';
+import { isLongLotLabel, listLotNos } from '../../patterns/lot-short-no';
 import { useItem } from '../../patterns/masters';
 import { useOutbox } from '../../patterns/outbox';
 import { ApiRequestError } from '../../patterns/request';
@@ -148,7 +148,7 @@ export const PendingLotPanel = ({
   const inFlight = useRef(false);
   const qtyOf = (each: PendingLot) => `${String(each.qty)} ${each.uomCode}`;
   const qty = many ? totalQtyText(lots) : qtyOf(lot);
-  const shortNos = shortLotNos(lots.map((each) => each.lotNo));
+  const shortNos = listLotNos(lots.map((each) => each.lotNo));
   const shortOf = (lotNo: string) => shortNos.get(lotNo) ?? lotNo;
 
   const verdict = check?.kind === 'verdict' ? check.check : null;
@@ -582,7 +582,13 @@ export const PendingLotPanel = ({
                   {lots.map((each, index) => (
                     <tr key={each.lotId} data-latest={each.lotId === addedId}>
                       <td className="putaway-lots__no">{index + 1}</td>
-                      <td data-full-lot={each.lotNo} className="lot-table__no">{shortOf(each.lotNo)}</td>
+                      <td
+                        data-full-lot={each.lotNo}
+                        data-long={isLongLotLabel(shortOf(each.lotNo))}
+                        className="lot-table__no"
+                      >
+                        {shortOf(each.lotNo)}
+                      </td>
                       <td className="putaway-lots__qty">{totalQtyText([each])}</td>
                       <td className="lot-table__x">
                         <IconButton

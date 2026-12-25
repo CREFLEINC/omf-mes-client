@@ -2763,6 +2763,30 @@ describe('소포장 확인', () => {
     expect(mounted.issues).toHaveLength(0);
   });
 
+  it('피킹 취소 창은 긴 LOT 번호를 라벨의 짧은 번호로 보이고 번호 전체를 함께 둔다', async () => {
+    const user = userEvent.setup();
+    const first = 'M00000120261216000105SYN0000000001';
+    const split = 'M00000120261216000106SYN0000000002-S1';
+    mount({
+      lines: [
+        {
+          ...bagLine([
+            bag(1, { lotNo: first, splitFromLot: null }),
+            bag(2, { lotNo: split, splitFromLot: null }),
+          ]),
+        },
+      ],
+    });
+    await user.click(await screen.findByRole('button', { name: /PK-2026-000077/ }));
+    const cancel = await screen.findByRole('button', { name: /ABC-123.* 피킹 취소/ });
+    await waitFor(() => expect(cancel).toBeEnabled());
+    await user.click(cancel);
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('1216-105')).toHaveAttribute('data-full-lot', first);
+    expect(within(dialog).getByText('1216-106-S1')).toHaveAttribute('data-full-lot', split);
+  });
+
   it('품목을 누른 뒤 같은 품목의 다른 줄 LOT 을 찍으면 그 LOT 의 줄에 피킹한다', async () => {
     const user = userEvent.setup();
     const mounted = mount({
