@@ -166,7 +166,24 @@ export const buildBalanceColumns = ({
     header: t.table.lot,
     width: WIDTH.lot,
     render: (row) => {
-      if (row.lotId === null) return t.values.noLot;
+      if (row.lotId === null) {
+        if (row.isUnstocked !== true || onPickRow === undefined) return t.values.noLot;
+        const code = itemCodeNameOf(row).code;
+        const isPicked = balanceRowKey(row) === pickedRowKey;
+        return (
+          <button
+            type="button"
+            className={`link-cell ${ROW_PICK_CLASS}`}
+            aria-current={isPicked ? 'true' : undefined}
+            aria-label={isPicked ? t.actions.deselectRow(code) : t.actions.selectRow(code)}
+            onClick={() => {
+              onPickRow(row);
+            }}
+          >
+            {t.values.noLot}
+          </button>
+        );
+      }
 
       const lotId = row.lotId;
       const name = row.lotNo ?? t.values.unknown;

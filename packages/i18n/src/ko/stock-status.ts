@@ -54,6 +54,9 @@ export const stockStatus = {
     qualityStatus: '품질 상태 선택',
     inventoryStatus: '재고 상태 선택',
     ownership: '소유 구분 선택',
+    finishedItem: '완제품 선택',
+    productionQty: '생산 수량',
+    keyword: '품목 검색',
   },
   fields: {
     warehouse: '창고',
@@ -67,6 +70,83 @@ export const stockStatus = {
     pendingOnly: '판정 후 처리 대기만 보기',
     inboundLotNo: '입하 LOT 번호',
     inboundLotNoPlaceholder: 'IL-YYYYMMDD-NNNN',
+    keywordPlaceholder: '품목코드, 품목명, 규격',
+  },
+  material: {
+    statusLabel: '재고 상태',
+    status: {
+      all: '전체',
+      none: '재고 없음',
+      short: '부족',
+      enough: '충분',
+      inStock: '재고 있음',
+      unknown: '계산 불가',
+    },
+    statusCount: (label: string, count: number): string =>
+      `${label} ${count.toLocaleString('ko-KR')}`,
+    producible: (count: number): string =>
+      `현재 재고로 ${count.toLocaleString('ko-KR')}대 생산 가능`,
+    units: (count: number): string => `${count.toLocaleString('ko-KR')}대`,
+    export: '엑셀 다운로드',
+    exporting: '다운로드 중',
+    exportFailed: '엑셀을 다운로드하지 못했습니다. 다시 시도해 주세요.',
+    exportSheet: '재고 목록',
+    exportFileName: (stamp: string): string => `자재재고_${stamp}.xlsx`,
+    table: {
+      unitRequiredQty: '1대 소요량',
+      requiredQty: '필요량',
+      shortageQty: '부족',
+      openPurchaseQty: '입고 예정',
+      producibleQty: '생산 가능',
+      status: '상태',
+    },
+    figures: {
+      label: '수량 요약',
+      required: (count: number): string => `필요량 (${count.toLocaleString('ko-KR')}대)`,
+      reservedAndBlocked: '예약, 피킹 및 보류',
+      regrind: '재생재',
+    },
+    failed: '불러오지 못했습니다',
+    warehouses: {
+      title: '창고별 재고',
+      warehouse: '창고',
+      empty: '재고가 있는 창고가 없습니다',
+    },
+    lots: {
+      title: 'LOT별 재고',
+      status: '상태',
+      states: {
+        inTransit: '이동 중',
+        used: '소진',
+        blocked: '보류',
+        picked: '피킹됨',
+        available: '사용 가능',
+      },
+      empty: '재고가 있는 LOT이 없습니다',
+    },
+    purchases: {
+      title: '입고 예정',
+      orderNo: '발주번호',
+      supplier: '공급사',
+      expectedDate: '예정일',
+      status: '상태',
+      remainingQty: '발주 잔량',
+      late: '지연',
+      planned: '예정',
+      empty: '입고 예정인 발주가 없습니다',
+    },
+    whereUsed: {
+      title: '사용 완제품 및 반제품',
+      type: '유형',
+      types: {
+        FINISHED: '완제품',
+        MERCHANDISE: '상품',
+        SEMI_FINISHED: '반제품',
+        RAW_MATERIAL: '원자재',
+        SUBSIDIARY_MATERIAL: '부자재',
+      } as Readonly<Record<string, string>>,
+      empty: '이 자재를 사용하는 품목이 없습니다',
+    },
   },
   rowDetail: {
     info: '재고 요약',
@@ -248,6 +328,7 @@ export const stockStatus = {
   history: {
     codeNames: {
       transactionType: {
+        SHOPFLOOR_RECEIPT: '생산창고 입고',
         GOODS_RECEIPT: '입고',
         GOODS_ISSUE: '출고',
         INVENTORY_ADJUSTMENT: '재고 조정',
@@ -257,6 +338,7 @@ export const stockStatus = {
         STOCK_DIRECT_REGISTRATION: '재고 직접 등록',
       } as Readonly<Record<string, string>>,
       sourceDocumentType: {
+        SHOPFLOOR_RECEIPT: '생산창고 입고 전표',
         GOODS_RECEIPT: '입고 전표',
         GOODS_ISSUE: '출고 전표',
         INVENTORY_ADJUSTMENT: '재고 조정 전표',

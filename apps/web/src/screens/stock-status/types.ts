@@ -1,6 +1,6 @@
-import type { components, InventoryBalanceForward } from '@omf-mes/api-client';
+import type { components, InventoryBalanceWithUnstocked } from '@omf-mes/api-client';
 
-type InventoryBalanceResponse = InventoryBalanceForward;
+type InventoryBalanceResponse = InventoryBalanceWithUnstocked;
 type LotDetailResponse = components['schemas']['LotDetailResponse'];
 type InventoryTransactionResponse = components['schemas']['InventoryTransaction'];
 type InventoryTransactionDetailResponse =
@@ -38,6 +38,7 @@ export interface BalanceView {
   lastTransactionAt: string | null;
   inboundLotId: number | null;
   inboundLotNo: string | null;
+  isUnstocked?: boolean;
 }
 
 export const toBalanceView = (data: InventoryBalanceResponse): BalanceView => ({
@@ -68,6 +69,7 @@ export const toBalanceView = (data: InventoryBalanceResponse): BalanceView => ({
   lastTransactionAt: data.lastTransactionAt ?? null,
   inboundLotId: data.inboundLotId ?? null,
   inboundLotNo: data.inboundLotNo ?? null,
+  ...(data.unstocked === true ? { isUnstocked: true } : {}),
 });
 
 const toIdentityKey = (value: string | number | null): string =>
@@ -238,6 +240,7 @@ export interface LookupEntry {
   label: string;
   isActive: boolean;
   plantId?: number;
+  warehouseTypeCode?: string;
 }
 
 export interface SelectOption {

@@ -1,4 +1,5 @@
 import type { SortState } from '@crefle/web-ui';
+import type { MaterialStockSortColumn } from '@omf-mes/api-client';
 
 import type { ViewAxis } from './view-axis';
 
@@ -53,7 +54,52 @@ export const nextSortKey = (
   return `${next.key},${next.direction === 'descending' ? 'desc' : 'asc'}`;
 };
 
-export const toSortState = (key: SortKey | HistorySortKey | null): SortState | null => {
+export type MaterialSortKey = `${MaterialStockSortColumn},${'asc' | 'desc'}`;
+
+const MATERIAL_SORT_COLUMNS: readonly MaterialStockSortColumn[] = [
+  'itemCode',
+  'onHandQty',
+  'availableQty',
+  'openPurchaseQty',
+  'lastTransactionAt',
+  'shortageQty',
+  'producibleQty',
+];
+
+const REQUIRED_SORT_COLUMNS: readonly MaterialStockSortColumn[] = ['shortageQty', 'producibleQty'];
+
+export const materialSortColumns = (
+  hasFinishedItem: boolean,
+): readonly MaterialStockSortColumn[] =>
+  hasFinishedItem
+    ? MATERIAL_SORT_COLUMNS
+    : MATERIAL_SORT_COLUMNS.filter((column) => !REQUIRED_SORT_COLUMNS.includes(column));
+
+export const readMaterialSortKey = (
+  raw: string | null,
+  hasFinishedItem: boolean,
+): MaterialSortKey | null => {
+  const [column = '', direction, ...rest] = (raw ?? '').split(',');
+  if (rest.length > 0 || (direction !== 'asc' && direction !== 'desc')) return null;
+  const known = materialSortColumns(hasFinishedItem).find((each) => each === column);
+
+  return known === undefined ? null : `${known},${direction}`;
+};
+
+export const nextMaterialSortKey = (
+  next: SortState | null,
+  hasFinishedItem: boolean,
+): MaterialSortKey | null =>
+  next === null
+    ? null
+    : readMaterialSortKey(
+        `${next.key},${next.direction === 'descending' ? 'desc' : 'asc'}`,
+        hasFinishedItem,
+      );
+
+export const toSortState = (
+  key: SortKey | MaterialSortKey | HistorySortKey | null,
+): SortState | null => {
   if (key === null) return null;
   const [column = '', direction] = key.split(',');
 
