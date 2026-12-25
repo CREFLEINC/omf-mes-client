@@ -1,13 +1,29 @@
 import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PopIdentityProvider, type PopIdentity } from '../../patterns/pop-identity';
+import type { ReturnLabelLot, ReturnLabelResult } from '../../patterns/return-label-print';
 import { PuToastHost } from '../../patterns/pop-uniform';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { type CloseAdjustment, type IssuedLotRow, type TransferTargets } from './lines';
 import { PopFieldReturnScreen } from './screen';
+
+const printLabels = vi.hoisted(() =>
+  vi.fn((lots: readonly ReturnLabelLot[]): Promise<ReturnLabelResult[]> =>
+    Promise.resolve(lots.map((each) => ({ lotId: each.lotId, outcome: 'printed', message: null }))),
+  ),
+);
+
+vi.mock('../../patterns/return-label-print', () => ({
+  RETURN_REISSUE_REASON: 'RETURN',
+  useReturnLabelPrint: () => ({ print: printLabels, isPrinting: false }),
+}));
+
+beforeEach(() => {
+  printLabels.mockClear();
+});
 
 const t = messages.fieldReturn;
 const WORKER = '900031';
@@ -379,6 +395,7 @@ describe('P-02-16 반납 처리 화면', () => {
     });
     expect(posts[0]?.headers.get('X-Worker-No')).toBe(WORKER);
     expect(await screen.findByText('재공창고로 되돌렸습니다. SYN-S-LOT1 3 EA')).toBeTruthy();
+    expect(printLabels).not.toHaveBeenCalled();
   });
 
   it('US4-1 내 등록 취소 — 방금 등록한 반납을 확인 뒤 :cancel', async () => {
@@ -396,6 +413,60 @@ describe('P-02-16 반납 처리 화면', () => {
     expect(posts.at(-1)?.headers.get('X-Worker-No')).toBe(WORKER);
     expect(await screen.findByText(t.cancelled('SYN-A-LOT2'))).toBeTruthy();
     expect(screen.queryByRole('region', { name: t.mineTitle })).toBeNull();
+  });
+});
+
+describe('P-02-16 반납 처리 화면 — 반납 라벨(#2772)', () => {
+  it('반납이 등록되면 같은 LOT 라벨을 반납 수량으로 바로 인쇄한다', async () => {
+    const user = userEvent.setup();
+    render();
+    await screen.findByRole('list', { name: t.lotsTitle });
+    await scan(user, 'SYN-A-LOT2');
+    await press(user, '15');
+    await user.click(screen.getByRole('button', { name: t.submit }));
+    await waitFor(() => expect(printLabels).toHaveBeenCalledTimes(1));
+    expect(printLabels.mock.calls[0]?.[0]).toEqual([
+      { lotId: 32, lotNo: 'SYN-A-LOT2', itemCode: 'SYN-A', itemName: '합성 자재 A', qty: 15 },
+    ]);
+    expect(await screen.findByText(t.label.printed('SYN-A-LOT2'))).toBeTruthy();
+  });
+
+  it('인쇄가 실패해도 반납은 남고, 반납 목록 줄의 [다시 인쇄] 로 다시 찍는다', async () => {
+    const user = userEvent.setup();
+    printLabels.mockResolvedValueOnce([
+      { lotId: 32, outcome: 'printFailed', message: '용지 없음' },
+    ]);
+    const { posts } = render();
+    await screen.findByRole('list', { name: t.lotsTitle });
+    await scan(user, 'SYN-A-LOT2');
+    await press(user, '15');
+    await user.click(screen.getByRole('button', { name: t.submit }));
+    expect(await screen.findByText(t.label.failed('용지 없음'))).toBeTruthy();
+    const mine = await screen.findByRole('region', { name: t.mineTitle });
+    expect(within(mine).getByRole('button', { name: t.cancelOf('SYN-A-LOT2') })).toBeTruthy();
+    await user.click(within(mine).getByRole('button', { name: t.label.retryOf('SYN-A-LOT2') }));
+    await waitFor(() => expect(printLabels).toHaveBeenCalledTimes(2));
+    expect(printLabels.mock.calls[1]?.[0]).toEqual([
+      { lotId: 32, lotNo: 'SYN-A-LOT2', itemCode: 'SYN-A', itemName: '합성 자재 A', qty: 15 },
+    ]);
+    expect(await screen.findByText(t.label.printed('SYN-A-LOT2'))).toBeTruthy();
+    expect(within(mine).queryByRole('button', { name: t.label.retryOf('SYN-A-LOT2') })).toBeNull();
+    expect(posts.filter((each) => /\/close-adjustments$/u.test(each.path))).toHaveLength(1);
+  });
+
+  it('반납을 취소하면 붙인 반납 라벨을 떼라고 안내한다', async () => {
+    const user = userEvent.setup();
+    render();
+    await screen.findByRole('list', { name: t.lotsTitle });
+    await scan(user, 'SYN-A-LOT2');
+    await press(user, '15');
+    await user.click(screen.getByRole('button', { name: t.submit }));
+    const mine = await screen.findByRole('region', { name: t.mineTitle });
+    await user.click(within(mine).getByRole('button', { name: t.cancelOf('SYN-A-LOT2') }));
+    const dialog = await screen.findByRole('dialog', { name: t.cancelTitle });
+    await user.click(within(dialog).getByRole('button', { name: t.cancelConfirm }));
+    expect(await screen.findByText(t.cancelled('SYN-A-LOT2'))).toBeTruthy();
+    expect(screen.getByText(t.label.cancelHint)).toBeTruthy();
   });
 });
 

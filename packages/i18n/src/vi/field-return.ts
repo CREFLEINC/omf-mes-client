@@ -75,6 +75,17 @@ export const fieldReturn: Translated<typeof ko.fieldReturn> = {
   cancelConfirm: 'Hủy bỏ trả',
   cancelClose: 'Quay lại',
   cancelled: (lotNo: string): string => `Đã hủy bỏ trả ${lotNo}.`,
+  label: {
+    printed: (lotNo: string): string =>
+      `Đã in nhãn trả ${lotNo}. Hãy dán lên vật tư và mang về kho.`,
+    failed: (reason: string): string =>
+      `Đã đăng ký trả nhưng không in được nhãn. ${reason} Hãy nhấn [In lại].`,
+    failedNoReason: 'Đã đăng ký trả nhưng không in được nhãn. Hãy nhấn [In lại].',
+    printing: 'Đang in nhãn trả',
+    retry: 'In lại',
+    retryOf: (lotNo: string): string => `In lại nhãn trả ${lotNo}`,
+    cancelHint: 'Hãy gỡ nhãn trả đã dán.',
+  },
   cancelFailed: 'Không hủy bỏ được. Hãy thử lại.',
   workerMissing: 'Hãy xác nhận mã nhân viên rồi đăng ký trả.',
 

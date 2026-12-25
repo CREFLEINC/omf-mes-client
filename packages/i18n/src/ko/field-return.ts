@@ -73,6 +73,17 @@ export const fieldReturn = {
   cancelConfirm: '반납 취소',
   cancelClose: '닫기',
   cancelled: (lotNo: string): string => `${lotNo} 반납 처리를 취소했습니다.`,
+  label: {
+    printed: (lotNo: string): string =>
+      `${lotNo} 반납 라벨을 인쇄했습니다. 자재에 붙여 창고로 가져가 주세요.`,
+    failed: (reason: string): string =>
+      `반납은 등록했지만 라벨을 인쇄하지 못했습니다. ${reason} [다시 인쇄]를 눌러 주세요.`,
+    failedNoReason: '반납은 등록했지만 라벨을 인쇄하지 못했습니다. [다시 인쇄]를 눌러 주세요.',
+    printing: '반납 라벨 인쇄 중',
+    retry: '다시 인쇄',
+    retryOf: (lotNo: string): string => `${lotNo} 반납 라벨 다시 인쇄`,
+    cancelHint: '붙인 반납 라벨을 떼어 주세요.',
+  },
   cancelFailed: '반납 처리를 취소하지 못했습니다. 다시 시도해 주세요.',
   workerMissing: '사번을 확인한 뒤 반납 처리해 주세요.',
 
