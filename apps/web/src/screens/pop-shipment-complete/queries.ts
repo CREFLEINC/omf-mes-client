@@ -33,18 +33,18 @@ export const useLookupShipmentRequest = () => {
   });
 };
 
-const shipmentRequestSearchKey = ['pop-shipment-complete', 'search'] as const;
+export const shipmentRequestSearchKey = ['pop-shipment-complete', 'search'] as const;
 
 export const openedShipmentRequestKey = (code: string) =>
   ['pop-shipment-complete', 'opened', code] as const;
 
-export const useOpenedShipmentRequest = (code: string | null) => {
+export const useOpenedShipmentRequest = (code: string | null, staleTime = Infinity) => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: openedShipmentRequestKey(code ?? ''),
     enabled: code !== null,
-    staleTime: Infinity,
+    staleTime,
     retry: false,
     queryFn: (): Promise<Completion> =>
       runRequest(() =>

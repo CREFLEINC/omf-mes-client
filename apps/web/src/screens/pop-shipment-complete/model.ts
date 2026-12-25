@@ -77,6 +77,16 @@ export const directCodeOf = (raw: string): string => {
     : `${SHIPMENT_REQUEST_CODE_PREFIX}${value}`;
 };
 
+const REQUEST_NO = /^SR-\d{6,8}-\d+$/iu;
+
+export const scannedCodeOf = (raw: string): string | null => {
+  const value = raw.trim();
+
+  return value.toUpperCase().startsWith(SHIPMENT_REQUEST_CODE_PREFIX) || REQUEST_NO.test(value)
+    ? directCodeOf(value)
+    : null;
+};
+
 export const blockersOfConflict = (error: ApiError): CompletionBlocker[] | null => {
   if (error.kind !== 'conflict' || error.blockers === undefined) return null;
   const known: readonly string[] = [...BLOCKER_ORDER, 'ALREADY_COMPLETED'];
