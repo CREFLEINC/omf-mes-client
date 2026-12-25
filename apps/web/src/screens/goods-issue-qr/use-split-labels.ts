@@ -6,6 +6,7 @@ import { usePopIdentity } from '../../patterns/pop-identity';
 import { puToast } from '../../patterns/pop-uniform';
 import { useLabelPrinter } from '../pop-material-lot-label/label-printer';
 import { useReissueReasons } from '../pop-material-lot-label/queries';
+import { isInPeriod, type UnitPeriod } from '../pop-work-history/period';
 import { toResultView } from './label-parts';
 import {
   comparePrintOrder,
@@ -37,6 +38,7 @@ export const useSplitLabels = (partialText = t.result.partial) => {
 
   const [tab, setTab] = useState<LabelState>('UNPRINTED');
   const [period, setPeriod] = useState<PrintedPeriod>('week');
+  const [dates, setDates] = useState<UnitPeriod | null>(null);
   const [order, setOrder] = useState<LabelOrder>(DEFAULT_ORDER.UNPRINTED);
   const [isOrderPicked, setOrderPicked] = useState(false);
   const [printedNote, setPrintedNote] = useState<string | null>(null);
@@ -48,7 +50,7 @@ export const useSplitLabels = (partialText = t.result.partial) => {
   const printed = useSplitMaterialLots(
     tab === 'PRINTED' || query.trim() !== '' ? plantId : null,
     'PRINTED',
-    period,
+    tab === 'PRINTED' ? (dates ?? period) : period,
   );
   const current = tab === 'UNPRINTED' ? unprinted : printed;
   const other = tab === 'UNPRINTED' ? printed : unprinted;
@@ -69,7 +71,14 @@ export const useSplitLabels = (partialText = t.result.partial) => {
           ),
     [current.data, order, keepsServerOrder],
   );
-  const rows = useMemo(() => sorted.filter((lot) => matchesSplitLot(lot, query)), [sorted, query]);
+  const rows = useMemo(
+    () =>
+      sorted.filter(
+        (lot) =>
+          matchesSplitLot(lot, query) && (tab === 'PRINTED' || isInPeriod(lot.splitAt, dates)),
+      ),
+    [sorted, query, tab, dates],
+  );
   const groups = useMemo(() => groupSplitLots(rows), [rows]);
   const packageNotes = useMemo(() => packageGroupNotes(sorted, formatQty), [sorted]);
   const lotById = useMemo(
@@ -92,6 +101,7 @@ export const useSplitLabels = (partialText = t.result.partial) => {
 
   const chooseTab = (next: LabelState, keepQuery = false): void => {
     setTab(next);
+    setDates(null);
     setOrder(DEFAULT_ORDER[next]);
     setOrderPicked(false);
     setPrintedNote(null);
@@ -137,6 +147,14 @@ export const useSplitLabels = (partialText = t.result.partial) => {
   const submitScan = (value: string): void => {
     const code = value.trim();
     const matching = sorted.filter((lot) => matchesSplitLot(lot, code));
+
+    if (
+      tab === 'UNPRINTED' &&
+      matching.length > 0 &&
+      !matching.some((lot) => isInPeriod(lot.splitAt, dates))
+    )
+      setDates(null);
+
     const exact = matching.filter((lot) => lot.lotNo === code);
 
     if (exact.length === 1 && exact[0] !== undefined) {
@@ -217,6 +235,11 @@ export const useSplitLabels = (partialText = t.result.partial) => {
     isPrintedTab,
     chooseTab,
     period,
+    dates,
+    changeDates: (next: UnitPeriod | null): void => {
+      setDates(next);
+      setSelected(new Set());
+    },
     changePeriod: (next: PrintedPeriod): void => {
       setPeriod(next);
       setSelected(new Set());

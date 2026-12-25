@@ -29,6 +29,9 @@ import {
 } from './direct-lots';
 import { DirectReasonDialog } from './reason-dialog';
 import { useDirectLotLabel, type DirectOrder } from './use-direct-lot-label';
+import { PeriodField } from '../pop-work-history/period-field';
+
+const tp = messages.popWorkHistory.period;
 
 const t = messages.popDirectLotLabel;
 const stock = messages.popStockInquiry;
@@ -78,6 +81,7 @@ export const PcDirectLotLabel = () => {
     label.clearScanFilter();
     label.chooseTab('UNPRINTED');
     label.changeOrder('location');
+    label.changeDates(null);
     setCursor(null);
   };
 
@@ -237,6 +241,15 @@ export const PcDirectLotLabel = () => {
               ))}
             </div>
           </div>
+          <PeriodField
+            label={tp.by.registered}
+            value={label.dates}
+            isLocked={isBusy}
+            onChange={label.changeDates}
+            onAll={() => {
+              label.changeDates(null);
+            }}
+          />
           <PcSearchField
             label={stock.search.label}
             placeholder={t.pc.search}
@@ -344,6 +357,8 @@ export const PcDirectLotLabel = () => {
                   retryLabel={t.empty.retry}
                   onRetry={() => void label.current.refetch()}
                 />
+              ) : label.dates !== null ? (
+                tp.empty
               ) : hasCondition ? (
                 t.empty.searchTitle(tabText[label.tab])
               ) : isPrintedTab ? (

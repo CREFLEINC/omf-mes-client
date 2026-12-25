@@ -57,9 +57,11 @@ import {
   useMaterialLotLabel,
   type MaterialLotLabelWork,
 } from './use-material-lot-label';
+import { PeriodField } from '../pop-work-history/period-field';
 
 const t = messages.popMaterialLotLabel;
 const tp = t.precreate;
+const periodText = messages.popWorkHistory.period;
 const tpo = tp.po;
 const tc = tp.threeCols;
 const stock = messages.popStockInquiry;
@@ -157,7 +159,7 @@ const LeftList = ({ work }: { work: MaterialLotLabelWork }) => {
       }
     >
       <PcGrid
-        key={`po|${work.findQ}`}
+        key={`po|${work.findQ}|${work.due?.from ?? ''}|${work.due?.to ?? ''}`}
         label={t.pc.orders}
         storageKey="omf-mes:pop-pc:columns:material-lot:orders"
         columns={orderColumns}
@@ -176,7 +178,10 @@ const LeftList = ({ work }: { work: MaterialLotLabelWork }) => {
         empty={
           isMissingRoute(purchaseOrders.error)
             ? null
-            : failedOr(purchaseOrders, work.findQ === '' ? tpo.empty : tpo.noMatch)
+            : failedOr(
+                purchaseOrders,
+                work.due !== null ? periodText.empty : work.findQ === '' ? tpo.empty : tpo.noMatch,
+              )
         }
       />
     </PcSection>
@@ -811,6 +816,17 @@ export const PcMaterialLotLabel = () => {
               />
             </div>
           )}
+          {work.isPoFlow ? (
+            <PeriodField
+              label={periodText.by.due}
+              value={work.due}
+              isLocked={isLocked}
+              onChange={work.changeDue}
+              onAll={() => {
+                work.changeDue(null);
+              }}
+            />
+          ) : null}
           <PcSearchField
             label={stock.search.label}
             placeholder={t.pc.search}

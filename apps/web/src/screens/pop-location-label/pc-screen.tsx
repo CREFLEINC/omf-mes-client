@@ -26,6 +26,10 @@ import { failureTextOf, LocationPrinter, LocationReissue } from './parts';
 import { useIssueCounts } from './queries';
 import { MAX_TARGETS, type LocationUsage } from './types';
 import { useLocationLabel } from './use-location-label';
+import { isInPeriod, type UnitPeriod } from '../pop-work-history/period';
+import { PeriodField } from '../pop-work-history/period-field';
+
+const tp = messages.popWorkHistory.period;
 
 const t = messages.popLocationLabel;
 const stock = messages.popStockInquiry;
@@ -118,6 +122,7 @@ export const PcLocationLabel = () => {
   const searchRef = useRef<HTMLInputElement>(null);
   const [scope, setScope] = useState(ALL);
   const [output, setOutput] = useState<Output>('all');
+  const [dates, setDates] = useState<UnitPeriod | null>(null);
   const [cursor, setCursor] = useState<number | null>(null);
   const [rowLimit, setRowLimit] = useState(ROWS_AT_ONCE);
 
@@ -134,7 +139,7 @@ export const PcLocationLabel = () => {
   const issues = useIssueCounts(
     useMemo(() => inScope.map((each) => each.location.locationId), [inScope]),
   );
-  const rows =
+  const byOutput =
     output === 'all'
       ? inScope
       : inScope.filter(({ location }) => {
@@ -142,6 +147,12 @@ export const PcLocationLabel = () => {
 
           return count !== undefined && count > 0 === (output === 'printed');
         });
+  const rows =
+    dates === null
+      ? byOutput
+      : byOutput.filter(({ location }) =>
+          isInPeriod(issues.summaryOf.get(location.locationId)?.lastIssuedAt, dates),
+        );
   const shownRows = rows.slice(0, rowLimit);
   const rowIds = rows.map((each) => each.location.locationId);
   const unprintedIds = rowIds.filter((id) => issues.countOf.get(id) === 0);
@@ -166,6 +177,7 @@ export const PcLocationLabel = () => {
     label.changeWarehouse(null);
     label.changeUsage('active');
     setOutput('all');
+    setDates(null);
     setScope(ALL);
     restart();
   };
@@ -303,6 +315,19 @@ export const PcLocationLabel = () => {
               restart();
             }}
           />
+          <PeriodField
+            label={tp.by.labelIssued}
+            value={dates}
+            isLocked={isBusy}
+            onChange={(next) => {
+              setDates(next);
+              restart();
+            }}
+            onAll={() => {
+              setDates(null);
+              restart();
+            }}
+          />
           <PcSearchField
             label={stock.search.label}
             placeholder={t.location.search}
@@ -433,6 +458,8 @@ export const PcLocationLabel = () => {
                   />
                 ) : warehouseId === null ? (
                   t.pc.awaitingWarehouse
+                ) : dates !== null ? (
+                  tp.empty
                 ) : label.search !== '' || output !== 'all' ? (
                   t.location.emptySearch
                 ) : label.usage === 'active' ? (

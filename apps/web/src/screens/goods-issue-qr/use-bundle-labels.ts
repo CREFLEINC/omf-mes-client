@@ -5,6 +5,7 @@ import { usePopIdentity } from '../../patterns/pop-identity';
 import { puToast } from '../../patterns/pop-uniform';
 import { useLabelPrinter } from '../pop-material-lot-label/label-printer';
 import { useReissueReasons } from '../pop-material-lot-label/queries';
+import { isInPeriod, type UnitPeriod } from '../pop-work-history/period';
 import { useBundleLabelPrint } from './bundle-print';
 import {
   compareBundles,
@@ -29,6 +30,7 @@ export const useBundleLabels = (partialText = t.result.partial) => {
 
   const [tab, setTab] = useState<LabelState>('UNPRINTED');
   const [period, setPeriod] = useState<PrintedPeriod>('week');
+  const [dates, setDates] = useState<UnitPeriod | null>(null);
   const [order, setOrder] = useState<LabelOrder>('newest');
   const [query, setQuery] = useState('');
   const [scanError, setScanError] = useState<string | null>(null);
@@ -41,7 +43,7 @@ export const useBundleLabels = (partialText = t.result.partial) => {
   const printed = useGoodsIssueBundles(
     isPrintedTab || query.trim() !== '' ? plantId : null,
     'PRINTED',
-    period,
+    tab === 'PRINTED' ? (dates ?? period) : period,
   );
   const current = isPrintedTab ? printed : unprinted;
   const other = isPrintedTab ? unprinted : printed;
@@ -58,8 +60,12 @@ export const useBundleLabels = (partialText = t.result.partial) => {
     [current.data, order],
   );
   const rows = useMemo(
-    () => sorted.filter((bundle) => matchesBundle(bundle, query)),
-    [sorted, query],
+    () =>
+      sorted.filter(
+        (bundle) =>
+          matchesBundle(bundle, query) && (tab === 'PRINTED' || isInPeriod(bundle.issuedAt, dates)),
+      ),
+    [sorted, query, tab, dates],
   );
   const groups = useMemo(() => groupBundles(rows), [rows]);
   const chosen = sorted.filter((bundle) => selected.has(bundle.labelLineId)).sort(compareBundles);
@@ -74,6 +80,7 @@ export const useBundleLabels = (partialText = t.result.partial) => {
 
   const chooseTab = (next: LabelState, keepQuery = false): void => {
     setTab(next);
+    setDates(null);
     setOrder('newest');
     setPrintedNote(null);
     setSelected(new Set());
@@ -96,6 +103,14 @@ export const useBundleLabels = (partialText = t.result.partial) => {
 
   const submitScan = (value: string): void => {
     const code = value.trim();
+    const found = sorted.filter((bundle) => matchesBundle(bundle, code));
+
+    if (
+      tab === 'UNPRINTED' &&
+      found.length > 0 &&
+      !found.some((bundle) => isInPeriod(bundle.issuedAt, dates))
+    )
+      setDates(null);
     const exact = sorted.filter((bundle) => isExactBundleCode(bundle, code));
 
     if (exact.length === 1 && exact[0] !== undefined) {
@@ -142,6 +157,11 @@ export const useBundleLabels = (partialText = t.result.partial) => {
     isPrintedTab,
     chooseTab,
     period,
+    dates,
+    changeDates: (next: UnitPeriod | null): void => {
+      setDates(next);
+      setSelected(new Set());
+    },
     changePeriod: (next: PrintedPeriod): void => {
       setPeriod(next);
       setSelected(new Set());

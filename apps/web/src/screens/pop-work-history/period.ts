@@ -1,4 +1,4 @@
-import { PLANT_UTC_OFFSET, plantToday } from '../../patterns/plant-time';
+import { PLANT_UTC_OFFSET, plantToday, toPlantDateTimeParts } from '../../patterns/plant-time';
 
 export type PeriodKind = 'today' | 'week' | 'custom';
 
@@ -42,3 +42,40 @@ export const periodRange = (period: Period): { from: string; to: string } => ({
 });
 
 export const shortDate = (date: string): string => date.slice(5);
+
+export type PeriodUnit = 'week' | 'month' | 'custom';
+
+export interface UnitPeriod extends Period {
+  unit: PeriodUnit;
+}
+
+export const calendarWeek = (date: string = plantToday()): UnitPeriod => {
+  const from = addDays(date, -((new Date(utcOf(date)).getUTCDay() + 6) % 7));
+
+  return { unit: 'week', from, to: addDays(from, 6) };
+};
+
+export const calendarMonth = (date: string = plantToday()): UnitPeriod => {
+  const from = `${date.slice(0, 7)}-01`;
+  const nextMonth = `${addDays(from, 31).slice(0, 7)}-01`;
+
+  return { unit: 'month', from, to: addDays(nextMonth, -1) };
+};
+
+export const recentWeek = (): UnitPeriod => ({ unit: 'custom', ...weekPeriod() });
+
+export const stepPeriod = (period: UnitPeriod, step: -1 | 1): UnitPeriod => {
+  const next = step === 1 ? addDays(period.to, 1) : addDays(period.from, -1);
+
+  return period.unit === 'month' ? calendarMonth(next) : calendarWeek(next);
+};
+
+const plantDateOf = (value: string): string | null =>
+  value.length === 10 ? value : (toPlantDateTimeParts(value)?.date ?? null);
+
+export const isInPeriod = (value: string | null | undefined, period: Period | null): boolean => {
+  if (period === null) return true;
+  const date = value == null ? null : plantDateOf(value);
+
+  return date !== null && period.from <= date && date <= period.to;
+};

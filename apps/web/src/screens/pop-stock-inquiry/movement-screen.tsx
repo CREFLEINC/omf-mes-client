@@ -26,13 +26,12 @@ import {
   type PcColumn,
 } from '../../patterns/pop-pc';
 import { PuScreen } from '../../patterns/pop-uniform';
-import type { Period } from '../pop-work-history/period';
+import { calendarMonth } from '../pop-work-history/period';
 import { PeriodField } from '../pop-work-history/period-field';
 import {
   DIRECTIONS,
   DOCUMENT_STATUS_CODES,
   RESULT_CODES,
-  defaultFilters,
   movementRowKey,
   movementRowStatusText,
   type MovementDirection,
@@ -58,12 +57,6 @@ const RESULT_CLASS: Record<MovementResultCode, string | undefined> = {
   RETURN_LATE: 'psi-bad',
   IN_TRANSIT: 'psi-warn',
   MATCHED: undefined,
-};
-
-const thisMonth = (): Period => {
-  const { from, to } = defaultFilters(plantToday());
-
-  return { from, to };
 };
 
 const noColumn = <Row,>(): PcColumn<Row> =>
@@ -214,8 +207,7 @@ export const PcStockMovement = ({
   const warehouse = warehouses.data?.find((each) => each.warehouseId === warehouseId);
 
   const [basis, setBasis] = useState<Basis>('ITEM');
-  const [period, setPeriod] = useState(thisMonth);
-  const [formSeq, setFormSeq] = useState(0);
+  const [period, setPeriod] = useState(() => calendarMonth());
   const [item, setItem] = useState<ItemOption | null>(null);
   const [direction, setDirection] = useState<MovementDirection | null>(null);
   const [result, setResult] = useState<MovementResultCode | null>(null);
@@ -275,8 +267,7 @@ export const PcStockMovement = ({
   const reset = (): void => {
     changeCondition(() => {
       onWarehouse(null);
-      setPeriod(thisMonth());
-      setFormSeq((seq) => seq + 1);
+      setPeriod(calendarMonth());
       setItem(null);
       setDirection(null);
       setResult(null);
@@ -355,7 +346,6 @@ export const PcStockMovement = ({
             </div>
           </div>
           <PeriodField
-            key={formSeq}
             label={t.movement.period}
             value={period}
             onChange={(next) => {
@@ -486,7 +476,7 @@ export const PcStockMovement = ({
             key={openItemId}
             itemId={openItemId}
             range={range}
-            endsToday={period.to === plantToday()}
+            endsToday={period.to >= plantToday()}
             currentDocumentNo={openDocument?.documentNo ?? null}
           />
         )}

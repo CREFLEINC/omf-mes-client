@@ -55,6 +55,7 @@ import {
   type LabelLot,
   type PairRef,
 } from './types';
+import type { UnitPeriod } from '../pop-work-history/period';
 
 const t = messages.popMaterialLotLabel;
 const tp = t.precreate;
@@ -115,6 +116,7 @@ export const useMaterialLotLabel = () => {
 
   const [scanText, setScanText] = useState('');
   const [findQ, setFindQ] = useState('');
+  const [due, setDue] = useState<UnitPeriod | null>(null);
   const [pickedSupplier, setPickedSupplier] = useState<PickedSupplier | null>(null);
   const [picked, setPicked] = useState<PickedPair | null>(null);
   const [tab, setTab] = useState<MaterialLotTab>('UNPRINTED');
@@ -148,6 +150,7 @@ export const useMaterialLotLabel = () => {
 
   const purchaseOrders = usePurchaseOrderList(
     plantId === null || !isPoFlow ? null : { plantId, q: findQ.trim() },
+    due,
   );
   const poError = purchaseOrders.error;
   useEffect(() => {
@@ -295,6 +298,13 @@ export const useMaterialLotLabel = () => {
     clearPicked();
   };
 
+  const changeDue = (next: UnitPeriod | null): void => {
+    setDue(next);
+    setPickedPo(null);
+    setPickedSupplier(null);
+    clearPicked();
+  };
+
   const changeScan = (value: string): void => {
     setScanText(value);
     setScanError(null);
@@ -304,6 +314,7 @@ export const useMaterialLotLabel = () => {
 
   const reset = (): void => {
     changeScan('');
+    setDue(null);
     setPickedPo(null);
     setPickedSupplier(null);
     clearPicked();
@@ -908,6 +919,8 @@ export const useMaterialLotLabel = () => {
     clearLines,
     choosePrinterName,
     scanText,
+    due,
+    changeDue,
     findQ,
     pickedSupplier,
     picked,

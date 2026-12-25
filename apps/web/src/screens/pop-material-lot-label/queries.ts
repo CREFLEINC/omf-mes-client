@@ -28,6 +28,8 @@ import { runRequest } from '../../patterns/request';
 import { REISSUE_REASON_CODE_GROUP } from './codes';
 import { toPrinterView, type PrinterView } from './types';
 import { withoutSystemReissueReasons } from '../../patterns/reissue-reasons';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
+import { isInPeriod, type Period } from '../pop-work-history/period';
 
 export const usePrinters = (): UseQueryResult<PrinterView[]> => {
   const { client } = useApiClient();
@@ -147,21 +149,35 @@ export const useSupplierItemList = (query: (FindQuery & { supplierId: number }) 
   });
 };
 
-export const usePurchaseOrderList = (query: FindQuery | null) => {
+export const usePurchaseOrderList = (query: FindQuery | null, due: Period | null = null) => {
   const { client } = useApiClient();
 
   return useInfiniteQuery({
-    queryKey: listKey('purchase-orders', query),
+    queryKey: listKey('purchase-orders', query, due?.from, due?.to),
     enabled: query !== null,
     placeholderData: keepPreviousData,
     retry: (count, error) => !isMissingRoute(error) && count < 2,
     initialPageParam: 1,
-    queryFn: ({ pageParam }) => {
+    queryFn: async ({ pageParam }) => {
       if (query === null) throw new Error('공장 없음');
+      if (due !== null) {
+        const all = await fetchAllPages(async (page, size) => {
+          const { items, total } = await fetchMaterialLotPurchaseOrders(client, {
+            ...query,
+            page,
+            size,
+          });
+
+          return { items, page: { page, size, total } };
+        });
+        const items = all.items.filter((po) => isInPeriod(po.expectedReceiptDate, due));
+
+        return { items, total: items.length };
+      }
 
       return fetchMaterialLotPurchaseOrders(client, { ...query, page: pageParam, size: LIST_SIZE });
     },
-    getNextPageParam: nextPageOf(LIST_SIZE),
+    getNextPageParam: due === null ? nextPageOf(LIST_SIZE) : () => undefined,
     select: joinPages((row: MaterialLotPurchaseOrder) => row.purchaseOrderId),
   });
 };

@@ -432,4 +432,34 @@ describe('P-01-02 출고 라벨 PC 모드', () => {
     await screen.findByText(t.result.printed(1));
     expect(posts()[0]?.body).toMatchObject({ reissueReasonCode: 'DAMAGED' });
   });
+
+  it('출력한 라벨은 고른 기간으로 조회하고, 미출력은 받은 목록에서 출고일로 거른다', async () => {
+    const user = userEvent.setup();
+    const { sent } = render();
+    const period = messages.popWorkHistory.period;
+    const typeDate = async (name: string, date: string) => {
+      const input = screen.getByRole('textbox', { name });
+
+      await user.clear(input);
+      await user.type(input, date);
+    };
+
+    await loaded();
+    await user.click(screen.getByRole('button', { name: period.units.custom }));
+    await typeDate(period.to, '2026-11-12');
+    await typeDate(period.from, '2026-11-12');
+    expect(checkbox(OLD.lotNo)).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: t.table.choose(NEW.lotNo) })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: t.pc.states.PRINTED }));
+    await typeDate(period.from, '2026-11-01');
+    await typeDate(period.to, '2026-11-30');
+    await waitFor(() => {
+      const last = sent.at(-1)?.search;
+
+      expect(last?.get('labelState')).toBe('PRINTED');
+      expect(last?.get('issuedFrom')).toBe('2026-11-01');
+      expect(last?.get('issuedTo')).toBe('2026-11-30');
+    });
+  });
 });

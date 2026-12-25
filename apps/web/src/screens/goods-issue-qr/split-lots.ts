@@ -13,12 +13,15 @@ import type { LabelPaperSize } from '../../patterns/label/sheet';
 import type { MaterialLotLabelLot } from '../../patterns/material-lot-label-print';
 import { formatPlantDateTime, plantToday, toPlantDateTimeParts } from '../../patterns/plant-time';
 import { runRequest } from '../../patterns/request';
+import type { Period } from '../pop-work-history/period';
 
 export type SplitMaterialLot = components['schemas']['SplitMaterialLot'];
 
 export type LabelState = 'UNPRINTED' | 'PRINTED';
 
 export type PrintedPeriod = 'today' | 'week' | 'month';
+
+export type LabelRange = PrintedPeriod | Period;
 
 export const PRINTED_PERIODS: readonly PrintedPeriod[] = ['today', 'week', 'month'];
 
@@ -28,7 +31,7 @@ export const PRINT_FAILED = 'FAILED';
 
 export const splitLotKeys = {
   all: ['split-material-lots'] as const,
-  list: (plantId: number | null, state: LabelState, period: PrintedPeriod) =>
+  list: (plantId: number | null, state: LabelState, period: LabelRange) =>
     ['split-material-lots', plantId, state, state === 'PRINTED' ? period : null] as const,
 };
 
@@ -41,9 +44,11 @@ const daysBefore = (date: string, days: number): string => {
 };
 
 export const issuedRangeOf = (
-  period: PrintedPeriod,
+  period: LabelRange,
   now: Date = new Date(),
 ): { issuedFrom: string; issuedTo: string } => {
+  if (typeof period !== 'string') return { issuedFrom: period.from, issuedTo: period.to };
+
   const today = plantToday(now);
 
   return { issuedFrom: daysBefore(today, PERIOD_DAYS[period]), issuedTo: today };
@@ -57,7 +62,7 @@ export interface SplitLotList {
 export const useSplitMaterialLots = (
   plantId: number | null,
   state: LabelState,
-  period: PrintedPeriod,
+  period: LabelRange,
 ): UseQueryResult<SplitLotList> => {
   const { client } = useApiClient();
 
