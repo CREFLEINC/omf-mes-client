@@ -4,6 +4,7 @@ import { useState } from 'react';
 
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { useBackStep } from '../../patterns/back-step';
+import { FitName } from '../../patterns/fit-name';
 import { plantShortDateTime } from '../../patterns/plant-time';
 import { toApiError } from '../../patterns/request';
 import { fieldReturnQtyOf, lookupMessageOf, lotOf, qtyText, type ReturnLot } from './return';
@@ -185,7 +186,15 @@ export const FindByWorkOrder = ({
                       </span>
                     ) : null}
                   </span>
-                  <span data-full-lot={lot.lotNo} className="mreturn__lotno">{lot.lotNo}</span>
+                  <FitName
+                    className="mreturn__lotno"
+                    lotNo={lot.lotNo}
+                    text={lot.lotNo}
+                    min={9}
+                    lines={1}
+                    whole
+                    plain
+                  />
                   <span className="mreturn__sub">
                     {`${t.findByWo.lotTable.issued} ${plantShortDateTime(lot.issuedAt)} · ${qtyText(lot.issueQty, lot.uom.uomCode)}`}
                   </span>
