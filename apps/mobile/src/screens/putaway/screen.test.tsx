@@ -1486,7 +1486,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     expect(screen.getByRole('button', { name: /PT-2026-0007/ })).toBeTruthy();
   });
 
-  it('생산에 부족한 자재가 있으면 맨 위에 모아 필요일을 보이고, 품목으로 찾는다', async () => {
+  it('생산에 부족한 자재가 있으면 맨 위에 모아 도착 기한을 보이고, 품목으로 찾는다', async () => {
     const user = userEvent.setup();
     mount([], {
       pendingLots: [

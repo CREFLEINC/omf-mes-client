@@ -22,7 +22,7 @@ export const common = {
   },
   shortage: {
     label: '생산 부족',
-    date: '필요일',
+    date: '도착 기한',
     tag: (day: string) => `생산 부족 ${day}`.trim(),
   },
   selectSearch: '검색',
