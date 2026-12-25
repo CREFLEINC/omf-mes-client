@@ -305,6 +305,16 @@
   gap: var(--space-4, 16px);
 }
 
+.stock-transfer__cancel-open {
+  align-self: flex-end;
+}
+
+.stock-transfer__limit {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+
 .stock-transfer__arrivals {
   display: flex;
   flex-direction: column;

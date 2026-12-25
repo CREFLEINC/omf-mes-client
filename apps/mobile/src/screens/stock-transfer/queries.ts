@@ -1,4 +1,4 @@
-import type { components } from '@omf-mes/api-client';
+import type { ApiClient, components } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -86,6 +86,22 @@ type LotSummary = components['schemas']['Lot'];
 
 export const useArrivalWarehouseId = useTerminalWarehouseId;
 
+export const withLines = (
+  client: ApiClient['client'],
+  transfers: readonly StockTransfer[],
+): Promise<UnfinishedTransfer[]> =>
+  Promise.all(
+    transfers.map(async (transfer) => {
+      const lines = await runRequest(() =>
+        client.GET('/logistics/stock-transfers/{stockTransferId}/lines', {
+          params: { path: { stockTransferId: transfer.stockTransferId } },
+        }),
+      );
+
+      return { transfer, lines: lines.items };
+    }),
+  );
+
 export const useUnfinishedTransfers = (
   toWarehouseId: number | null | undefined,
 ): UseQueryResult<UnfinishedTransfer[]> => {
@@ -109,17 +125,7 @@ export const useUnfinishedTransfers = (
         }),
       );
 
-      return Promise.all(
-        found.items.map(async (transfer) => {
-          const lines = await runRequest(() =>
-            client.GET('/logistics/stock-transfers/{stockTransferId}/lines', {
-              params: { path: { stockTransferId: transfer.stockTransferId } },
-            }),
-          );
-
-          return { transfer, lines: lines.items };
-        }),
-      );
+      return withLines(client, found.items);
     },
   });
 };
