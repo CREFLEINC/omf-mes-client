@@ -1,15 +1,17 @@
 import { EmptyState } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
-import { Card } from '../../patterns/card';
 import { useOnlineStatus } from '../../patterns/online-status';
 import { useOutbox } from '../../patterns/outbox';
+import { rowNumberStyle } from '../../patterns/row-number';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { whenOf } from '../outbox-rejections/record';
 import './screen.css';
 import '../../patterns/list-box.css';
+import '../../patterns/list-title.css';
+import '../../patterns/pda-table.css';
 
 const t = messages.outboxPending;
 
@@ -49,25 +51,40 @@ export const OutboxPendingScreen = () => {
         <EmptyState title={t.empty} />
       ) : (
         <>
-          <p className="outbox-pending__lead">{t.lead}</p>
-          <ul className="list-box list-box--rows">
-            {pendingEntries.map((entry) => (
-              <li key={entry.id}>
-                <Card bordered>
-                  <Card.Body className="card-body outbox-pending__item">
-                    <h2 className="outbox-pending__label">{entry.label}</h2>
-                    {entry.summary === undefined ? null : (
-                      <p className="outbox-pending__summary">{entry.summary}</p>
-                    )}
-                    <p className="outbox-pending__meta">
-                      {t.occurredAt(whenOf(entry.occurredAt))}
-                      {entry.workerNo === undefined ? null : ` · ${t.worker(entry.workerNo)}`}
-                    </p>
-                  </Card.Body>
-                </Card>
-              </li>
-            ))}
-          </ul>
+          <h2 className="list-title">
+            {t.listTitle}
+            <span className="list-title__count">{pendingEntries.length}</span>
+          </h2>
+          <div className="list-box">
+            <table className="pda-table" style={rowNumberStyle(pendingEntries.length)}>
+              <colgroup>
+                <col className="pda-table__col-no" />
+                <col />
+                <col className="outbox-pending__col-when" />
+                <col className="outbox-pending__col-worker" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th scope="col" className="pda-table__no">
+                    {t.columns.no}
+                  </th>
+                  <th scope="col">{t.columns.task}</th>
+                  <th scope="col">{t.columns.occurredAt}</th>
+                  <th scope="col">{t.columns.worker}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pendingEntries.map((entry, index) => (
+                  <EntryRows key={entry.id} summary={entry.summary}>
+                    <td className="pda-table__no">{index + 1}</td>
+                    <td className="pda-table__strong">{entry.label}</td>
+                    <td>{whenOf(entry.occurredAt)}</td>
+                    <td>{entry.workerNo ?? ''}</td>
+                  </EntryRows>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
 
@@ -91,3 +108,15 @@ export const OutboxPendingScreen = () => {
     </div>
   );
 };
+
+const EntryRows = ({ summary, children }: { summary: string | undefined; children: ReactNode }) => (
+  <>
+    <tr data-has-note={summary === undefined ? undefined : 'true'}>{children}</tr>
+    {summary === undefined ? null : (
+      <tr className="pda-table__note">
+        <td />
+        <td colSpan={3}>{summary}</td>
+      </tr>
+    )}
+  </>
+);

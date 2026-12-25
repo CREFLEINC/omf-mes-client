@@ -60,6 +60,10 @@ beforeEach(() => {
   store.clear();
 });
 
+const openDetails = async (at = 0) => {
+  await userEvent.click((await screen.findAllByRole('button', { name: /상세 보기$/ }))[at]!);
+};
+
 const valueOf = (scope: HTMLElement, label: string): string =>
   within(scope).getByText(label).parentElement?.querySelector('dd')?.textContent ?? '';
 
@@ -87,10 +91,14 @@ describe('전송 실패한 기록 화면', () => {
 
     render();
 
+    await openDetails();
+
     expect(
       await screen.findByText('앞 기록이 실패해 이 기록도 전송하지 못했습니다'),
     ).toBeInTheDocument();
-    expect(screen.getByText('앞 기록이 전송되지 않아 처리할 수 없습니다.')).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('dialog')).getByText('앞 기록이 전송되지 않아 처리할 수 없습니다.'),
+    ).toBeInTheDocument();
   });
 
   it('다시 보내는 단추를 두지 않는다', async () => {
@@ -107,7 +115,8 @@ describe('전송 실패한 기록 화면', () => {
 
     render();
 
-    await userEvent.click((await screen.findAllByRole('button', { name: '목록에서 제거' }))[0]!);
+    await openDetails();
+    await userEvent.click(await screen.findByRole('button', { name: '목록에서 제거' }));
 
     await waitFor(() => {
       expect(screen.queryByText('고장 사진')).not.toBeInTheDocument();
@@ -144,7 +153,7 @@ describe('전송 실패한 기록 화면', () => {
 
     render();
 
-    await userEvent.click(await screen.findByRole('button', { name: '상세 보기' }));
+    await openDetails();
 
     const details = screen.getByRole('group', { name: '상세' });
 
@@ -154,9 +163,11 @@ describe('전송 실패한 기록 화면', () => {
     expect(within(details).getByText('로그인이 필요합니다.')).toBeInTheDocument();
     expect(within(details).getByText('key-9')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: '상세 닫기' }));
+    await userEvent.click(screen.getByRole('button', { name: '닫기' }));
 
-    expect(screen.queryByRole('group', { name: '상세' })).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByRole('group', { name: '상세' })).not.toBeInTheDocument();
+    });
   });
 
   it('중복으로 거절되면 상태와 코드와 걸린 범위를 보인다', async () => {
@@ -179,7 +190,7 @@ describe('전송 실패한 기록 화면', () => {
 
     render();
 
-    await userEvent.click(await screen.findByRole('button', { name: '상세 보기' }));
+    await openDetails();
 
     const details = screen.getByRole('group', { name: '상세' });
 
@@ -208,7 +219,7 @@ describe('전송 실패한 기록 화면', () => {
 
     render();
 
-    await userEvent.click(await screen.findByRole('button', { name: '상세 보기' }));
+    await openDetails();
 
     const details = screen.getByRole('group', { name: '상세' });
 
@@ -238,7 +249,7 @@ describe('전송 실패한 기록 화면', () => {
 
     render();
 
-    await userEvent.click(await screen.findByRole('button', { name: '상세 보기' }));
+    await openDetails();
 
     const details = screen.getByRole('group', { name: '상세' });
 
@@ -267,7 +278,7 @@ describe('전송 실패한 기록 화면', () => {
 
     render();
 
-    await userEvent.click(await screen.findByRole('button', { name: '상세 보기' }));
+    await openDetails();
 
     const details = screen.getByRole('group', { name: '상세' });
 
@@ -296,7 +307,7 @@ describe('전송 실패한 기록 화면', () => {
 
     render();
 
-    await userEvent.click(await screen.findByRole('button', { name: '상세 보기' }));
+    await openDetails();
 
     expect(valueOf(screen.getByRole('group', { name: '상세' }), '오류 항목')).toBe(
       'plantId, lotNo',
@@ -323,7 +334,7 @@ describe('전송 실패한 기록 화면', () => {
 
     render();
 
-    await userEvent.click(await screen.findByRole('button', { name: '상세 보기' }));
+    await openDetails();
 
     const details = screen.getByRole('group', { name: '상세' });
 
@@ -347,7 +358,7 @@ describe('전송 실패한 기록 화면', () => {
 
     render();
 
-    await userEvent.click(await screen.findByRole('button', { name: '상세 보기' }));
+    await openDetails();
 
     const details = screen.getByRole('group', { name: '상세' });
 
@@ -376,7 +387,7 @@ describe('전송 실패한 기록 화면', () => {
 
     render();
 
-    await userEvent.click(await screen.findByRole('button', { name: '상세 보기' }));
+    await openDetails();
 
     const details = screen.getByRole('group', { name: '상세' });
 
@@ -400,7 +411,7 @@ describe('전송 실패한 기록 화면', () => {
 
     render();
 
-    await userEvent.click(await screen.findByRole('button', { name: '상세 보기' }));
+    await openDetails();
 
     const details = screen.getByRole('group', { name: '상세' });
 
@@ -421,7 +432,7 @@ describe('전송 실패한 기록 화면', () => {
 
     render();
 
-    await userEvent.click(await screen.findByRole('button', { name: '상세 보기' }));
+    await openDetails();
 
     const details = screen.getByRole('group', { name: '상세' });
 
@@ -434,7 +445,7 @@ describe('전송 실패한 기록 화면', () => {
 
     render();
 
-    await userEvent.click(await screen.findByRole('button', { name: '상세 보기' }));
+    await openDetails();
 
     const details = screen.getByRole('group', { name: '상세' });
 
@@ -446,13 +457,15 @@ describe('전송 실패한 기록 화면', () => {
 
     render();
 
-    await userEvent.click(await screen.findByRole('button', { name: '상세 보기' }));
+    await openDetails();
 
     const details = screen.getByRole('group', { name: '상세' });
 
     expect(valueOf(details, '응답 코드')).toBe('401');
     expect(valueOf(details, '오류 내용')).toBe('없음');
-    expect(screen.getByText(/전송했지만 등록되지 않았습니다/)).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('dialog')).getByText(/전송했지만 등록되지 않았습니다/),
+    ).toBeInTheDocument();
   });
 
   it('문구가 빈 항목만 오면 갈래별 문구로 대신한다', async () => {
@@ -472,7 +485,7 @@ describe('전송 실패한 기록 화면', () => {
 
     expect(await screen.findByText('입력한 내용에 오류가 있습니다.')).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: '상세 보기' }));
+    await openDetails();
 
     expect(valueOf(screen.getByRole('group', { name: '상세' }), '오류 내용')).toBe('없음');
   });
@@ -500,7 +513,7 @@ describe('전송 실패한 기록 화면', () => {
 
     render();
 
-    await userEvent.click(await screen.findByRole('button', { name: '상세 보기' }));
+    await openDetails();
 
     expect(valueOf(screen.getByRole('group', { name: '상세' }), '오류 코드')).toBe('없음');
   });
@@ -510,25 +523,24 @@ describe('전송 실패한 기록 화면', () => {
 
     render();
 
-    await userEvent.click(await screen.findByRole('button', { name: '상세 보기' }));
+    await openDetails();
 
     expect(valueOf(screen.getByRole('group', { name: '상세' }), '응답 코드')).toBe('없음');
   });
 
-  it('상세는 한 번에 하나만 펴진다', async () => {
+  it('줄에는 작업과 기록 시각과 사유만 두고 제거 단추는 상세 창에 하나만 둔다', async () => {
     seed([failed(), record({ entry: { ...record().entry, id: 'e-2', label: '고장 사진' } })]);
 
     render();
 
-    const open = await screen.findAllByRole('button', { name: '상세 보기' });
+    await screen.findAllByRole('button', { name: /상세 보기$/ });
 
-    await userEvent.click(open[0]!);
+    expect(screen.queryByRole('button', { name: '목록에서 제거' })).not.toBeInTheDocument();
+
+    await openDetails();
+
     expect(screen.getAllByRole('group', { name: '상세' })).toHaveLength(1);
-
-    await userEvent.click(screen.getByRole('button', { name: '상세 보기' }));
-
-    expect(screen.getAllByRole('group', { name: '상세' })).toHaveLength(1);
-    expect(screen.getAllByRole('button', { name: '상세 닫기' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: '목록에서 제거' })).toHaveLength(1);
   });
 });
 
@@ -562,8 +574,17 @@ describe('전송 실패한 기록 — 적치 판정 문구(피처 009)', () => {
       await screen.findByText(messages.putaway.direct.verdict.RESTRICTED_LOCATION),
     ).toBeInTheDocument();
     expect(screen.getByText('RM-LOT-0103 → WH01-C01-02')).toBeInTheDocument();
-    expect(screen.getByText(messages.putaway.direct.rejectedHint)).toBeInTheDocument();
     expect(screen.queryByText('이 위치는 지정 품목만 받습니다.')).not.toBeInTheDocument();
+
+    await openDetails();
+
+    const sheet = screen.getByRole('dialog');
+
+    expect(
+      within(sheet).getByText(messages.putaway.direct.verdict.RESTRICTED_LOCATION),
+    ).toBeInTheDocument();
+    expect(within(sheet).getAllByText('RM-LOT-0103 → WH01-C01-02')).toHaveLength(1);
+    expect(within(sheet).getByText(messages.putaway.direct.rejectedHint)).toBeInTheDocument();
   });
 
   it('FR-030 다른 단말이 먼저 적치했으면(409 ALREADY_PUT_AWAY) 「이미 적치됨」과 그 자리', async () => {
@@ -580,7 +601,12 @@ describe('전송 실패한 기록 — 적치 판정 문구(피처 009)', () => {
     expect(
       await screen.findByText(messages.putaway.direct.reason.ALREADY_PUT_AWAY),
     ).toBeInTheDocument();
-    expect(screen.getByText('원자재창고 › A구역 › 랙 01 › 3단')).toBeInTheDocument();
+
+    await openDetails();
+
+    const sheet = screen.getByRole('dialog');
+
+    expect(within(sheet).getByText('원자재창고 › A구역 › 랙 01 › 3단')).toBeInTheDocument();
     expect(screen.queryByText(messages.putaway.direct.rejectedHint)).not.toBeInTheDocument();
   });
 

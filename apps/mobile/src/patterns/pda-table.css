@@ -188,3 +188,18 @@
   font: var(--type-label-sm);
   font-weight: 600;
 }
+
+.pda-table tr[data-has-note='true'] > td {
+  border-bottom: 0;
+}
+
+.pda-table tr.pda-table__note > td {
+  height: auto;
+  padding-bottom: var(--space-2);
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

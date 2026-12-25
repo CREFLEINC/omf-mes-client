@@ -1,9 +1,13 @@
 export const outboxPending = {
   title: '전송 대기 기록',
-  lead: '아직 전송하지 못한 기록입니다. 연결되면 자동 전송됩니다.',
+  listTitle: '전송 대기',
+  columns: {
+    no: 'No',
+    task: '작업',
+    occurredAt: '기록',
+    worker: '사번',
+  },
   empty: '전송 대기 중인 기록이 없습니다.',
-  occurredAt: (at: string) => `${at} 기록`,
-  worker: (workerNo: string) => `사번 ${workerNo}`,
   sendNow: '지금 전송',
   sendLocked: '연결되면 전송할 수 있습니다',
   result: {
