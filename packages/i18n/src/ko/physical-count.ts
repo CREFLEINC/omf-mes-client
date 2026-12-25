@@ -25,7 +25,19 @@ export const physicalCount = {
     loadFailed: '실사 항목을 불러오지 못했습니다. 연결을 확인해 주세요.',
     notFound: (code: string) => `${code} 위치를 찾지 못했습니다`,
     label: '위치',
-    empty: '이 위치에는 실사 항목이 없습니다. 전산에 없는 재고는 관리웹에서 추가해 주세요.',
+    empty: '이 위치에는 실사 항목이 없습니다. 실물이 있으면 LOT을 스캔해 추가해 주세요.',
+    systemPlace: { PUTAWAY_STAGING: '적치 대기', WAREHOUSE_WHOLE: '창고 전체' },
+    unassigned: '위치 미지정',
+    countSystemPlace: (place: string) => `${place} 재고 세기`,
+  },
+  scan: {
+    label: '위치 또는 LOT 스캔',
+    prompt: '위치 QR이나 LOT 라벨을 스캔해 주세요',
+    notFound: (code: string) => `${code} 위치나 LOT을 찾지 못했습니다`,
+    failed: '스캔한 내용을 조회하지 못했습니다. 연결을 확인하고 다시 스캔해 주세요.',
+    placeFirst: '위치를 먼저 스캔한 뒤 LOT을 스캔해 주세요',
+    waitLines: '실사 항목을 불러온 뒤 LOT을 다시 스캔해 주세요',
+    lotAdded: (lotNo: string) => `목록에 없는 LOT을 추가했습니다. ${lotNo}`,
   },
   lines: {
     legend: '실물 수량',
@@ -49,6 +61,12 @@ export const physicalCount = {
       negative: '수량은 0보다 작을 수 없습니다',
     },
     atHere: (counted: string, total: string) => `${counted}/${total}`,
+    page: {
+      previous: '이전 쪽',
+      next: '다음 쪽',
+      at: (page: number, total: number) => `${String(page)} / ${String(total)}`,
+    },
+    recheck: '그사이 재고가 바뀌어 다시 불러왔습니다. 수량과 차이 사유를 확인해 주세요.',
   },
   submit: '이 위치 완료',
   noWorker: '사번을 먼저 확인해 주세요',
@@ -58,6 +76,8 @@ export const physicalCount = {
   },
   sent: {
     title: '이 위치의 실사를 완료했습니다',
+    partlyTitle: '입력한 수량을 저장했습니다',
+    left: (count: string) => `세지 않은 항목이 ${count}건 남았습니다.`,
   },
   held: {
     title: '실물 수량을 전송 대기에 저장했습니다',
@@ -66,5 +86,7 @@ export const physicalCount = {
   rejected: {
     title: '실물 수량을 전송하지 못했습니다',
   },
+  keepCounting: '이어서 세기',
   another: '다음 위치',
+  backToPlans: '실사 목록으로',
 } as const;

@@ -31,7 +31,7 @@ export interface ItemSummary {
 
 type ItemClient = ReturnType<typeof useApiClient>['client'];
 
-const fetchItem = async (client: ItemClient, itemId: number): Promise<ItemSummary> => {
+export const fetchItem = async (client: ItemClient, itemId: number): Promise<ItemSummary> => {
   const data = await runRequest(() =>
     client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } }),
   );
