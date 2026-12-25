@@ -350,6 +350,10 @@ export const popChrome: Translated<typeof ko.popChrome> = {
     terminal: {
       infoTitle: 'Thông tin máy trạm',
       code: 'Mã máy trạm',
+      viewMode: 'Kiểu hiển thị',
+      viewModes: { pc: 'Chế độ PC', pop: 'Chế độ POP' },
+      viewModeHint:
+        'Áp dụng cho màn hình Tra cứu tồn kho. Chế độ PC dùng chuột và bàn phím, chế độ POP dùng cảm ứng.',
       type: 'Loại máy trạm',
       plant: 'Nhà máy',
       processes: 'Công đoạn',

@@ -4,18 +4,40 @@ export const popStockInquiry = {
   warehouse: {
     label: '창고',
     placeholder: '창고를 선택해 주세요',
-    loadFailed: '창고 목록을 불러오지 못했습니다.',
   },
 
   scan: {
     label: '품목코드, LOT 번호, 위치 코드 스캔',
     manualLabel: '품목코드, LOT 번호, 위치 코드',
+    needsWarehouse: '위치 코드를 조회하려면 창고를 먼저 선택해 주세요.',
     notFound: (value: string): string => `해당하는 품목, LOT, 위치가 없습니다 (${value}).`,
     failed: '조회하지 못했습니다. 연결을 확인하고 다시 스캔해 주세요.',
-    needsWarehouse: '위치 코드를 조회하려면 창고를 먼저 선택해 주세요.',
+  },
+
+  finished: {
+    label: '완제품',
+    placeholder: '완제품 코드 또는 이름',
+    clear: '완제품 선택 해제',
+    loading: '불러오는 중',
+    empty: '검색 결과가 없습니다.',
+    failed: '완제품 목록을 불러오지 못했습니다.',
+    productionQty: '생산 수량',
+  },
+
+  search: {
+    label: '검색',
+    placeholder: '품목코드, 품목명, LOT 번호, 위치 코드',
+    submit: '조회',
+    reset: '초기화',
+  },
+
+  lotStatus: {
+    label: 'LOT 상태',
+    all: '전체',
   },
 
   filter: {
+    text: (value: string): string => `검색 ${value}`,
     item: (code: string): string => `품목 ${code}`,
     lot: (lotNo: string): string => `LOT ${lotNo}`,
     location: (code: string): string => `위치 ${code}`,
@@ -30,9 +52,29 @@ export const popStockInquiry = {
 
   includeZero: '재고 0 포함',
 
+  columns: {
+    no: 'No.',
+    itemCode: '품목코드',
+    itemName: '품목명',
+    uom: '단위',
+    lastTransactionAt: '최근 입출고',
+    locationAlias: '위치 별칭',
+    available: '가용',
+    unpickedRequest: '출고 요청',
+  },
+
+  counts: {
+    items: (count: number): string => `${count.toLocaleString('ko-KR')}품목`,
+    locations: (count: number): string => `${count.toLocaleString('ko-KR')}곳`,
+    lots: (count: number): string => `${count.toLocaleString('ko-KR')} LOT`,
+    picked: (count: number): string => `${count.toLocaleString('ko-KR')}건 선택`,
+  },
+
+  materialTable: '완제품 자재 재고',
+
   itemTable: {
-    label: '품목별 재고',
     item: '품목',
+    label: '품목별 재고',
     onHand: '보유',
     available: '가용',
     blocked: '보류',
@@ -40,16 +82,17 @@ export const popStockInquiry = {
   },
 
   locationTable: {
+    locationName: '위치명',
     label: '위치',
     locationCode: '위치 코드',
-    locationName: '위치명',
   },
 
   detail: {
-    label: 'LOT별 재고',
     item: '품목',
-    lotNo: 'LOT 번호',
     location: '위치',
+    label: 'LOT별 재고',
+    lotNo: 'LOT 번호',
+    lotCreatedAt: 'LOT 등록일',
     onHand: '보유',
     quality: '상태',
     noLot: '(LOT 관계없음)',
@@ -59,13 +102,13 @@ export const popStockInquiry = {
 
   bar: {
     label: '재고 조회 작업',
-    target: (count: number): string => `LOT 라벨 ${String(count)}장`,
-    worker: '작업자 사번을 확인해 주세요.',
     awaiting: '라벨을 다시 출력할 LOT을 선택해 주세요.',
     picked: (itemName: string, others: number, count: number): string =>
       `${itemName}${others === 0 ? '' : ` 외 ${String(others)}품목`} ${String(count)}장 선택`,
-    clear: '선택 해제',
     reprint: (count: number): string => `라벨 ${String(count)}장 재출력`,
+    target: (count: number): string => `LOT 라벨 ${String(count)}장`,
+    worker: '작업자 사번을 확인해 주세요.',
+    clear: '선택 해제',
   },
 
   summary: {
@@ -79,6 +122,8 @@ export const popStockInquiry = {
 
   empty: {
     awaitingWarehouse: '창고를 선택해 주세요.',
+    materials: '이 완제품에 필요한 자재가 없습니다.',
+    noBom: '이 완제품에 등록된 기본 BOM이 없습니다.',
     items: '재고가 있는 품목이 없습니다.',
     locations: '위치가 없습니다.',
     awaitingItem: '품목을 선택하면 LOT과 위치가 표시됩니다.',

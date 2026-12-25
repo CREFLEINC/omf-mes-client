@@ -8,6 +8,12 @@ import { localizedLabel } from '../../patterns/localized-label';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { usePopRegistration } from '../../patterns/pop-registration';
 import { PopSelect } from '../../patterns/pop-select';
+import {
+  POP_VIEW_MODES,
+  popViewMode,
+  rememberPopViewMode,
+  type PopViewMode,
+} from '../../patterns/pop-view-mode';
 import { usePopWarehouses, type PopWarehouse } from '../../patterns/pop-terminal-warehouse';
 import { PuButton, PuConfirm, PuKv, PuNote, PuSection, PuSeg } from '../../patterns/pop-uniform';
 import { ServerSettings } from './server-settings';
@@ -61,6 +67,7 @@ export const TerminalSettings = ({
   const { terminalId, processes, equipment, workerNo, warehouseId = null } = usePopIdentity();
   const warehouses = usePopWarehouses(terminalId !== null);
   const [picked, setPicked] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState(() => popViewMode(warehouseId));
   const [isExitOpen, setExitOpen] = useState(false);
   const isLocked = workerNo !== null;
   const current = warehouseId === null ? NONE : String(warehouseId);
@@ -113,6 +120,19 @@ export const TerminalSettings = ({
               reload();
             }}
           />
+        </div>
+        <div className="settings-terminal__locale">
+          <span className="pu-label">{t.viewMode}</span>
+          <PuSeg<PopViewMode>
+            label={t.viewMode}
+            value={viewMode}
+            options={POP_VIEW_MODES.map((mode) => ({ value: mode, label: t.viewModes[mode] }))}
+            onChange={(next) => {
+              rememberPopViewMode(next);
+              setViewMode(next);
+            }}
+          />
+          <span className="pop-settings__source">{t.viewModeHint}</span>
         </div>
         <div className="pop-settings__stack">
           <PuButton icon="reset" disabled={isLocked} onClick={onReRegister}>

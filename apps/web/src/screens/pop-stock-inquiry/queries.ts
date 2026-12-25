@@ -1,12 +1,14 @@
-import type { components } from '@omf-mes/api-client';
+import type { components, MaterialStock, MaterialStockPage } from '@omf-mes/api-client';
 import {
   keepPreviousData,
   useInfiniteQuery,
   useQuery,
+  type InfiniteData,
   type UseQueryResult,
 } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { itemOptionLabel } from '../../patterns/item-select';
 import { codeValueName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
 
@@ -28,6 +30,9 @@ export const popStockKeys = {
   items: (query: ItemQuery) => ['pop-stock-inquiry', 'items', query] as const,
   locations: (query: LocationQuery) => ['pop-stock-inquiry', 'locations', query] as const,
   detail: (query: DetailQuery) => ['pop-stock-inquiry', 'detail', query] as const,
+  materials: (query: MaterialQuery) => ['pop-stock-inquiry', 'materials', query] as const,
+  finishedItems: (q: string, plantId: number | null) =>
+    ['pop-stock-inquiry', 'finished-items', q, plantId] as const,
 };
 
 export interface Page<T> {
@@ -67,7 +72,12 @@ export const useUomCodes = (): ((uomId: number) => string) => {
   return (uomId) => query.data?.get(uomId) ?? '';
 };
 
-export const useQualityNames = (): ((code: string) => string) => {
+export interface QualityOption {
+  code: string;
+  name: string;
+}
+
+export const useQualityOptions = (): readonly QualityOption[] => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: popStockKeys.qualityNames,
@@ -79,20 +89,25 @@ export const useQualityNames = (): ((code: string) => string) => {
         }),
       );
 
-      return new Map(data.items.map((value) => [value.code, codeValueName('LOT_STATUS', value)]));
+      return data.items.map((value) => ({
+        code: value.code,
+        name: codeValueName('LOT_STATUS', value),
+      }));
     },
   });
 
-  return (code) => query.data?.get(code) ?? code;
+  return query.data ?? [];
 };
 
 export interface ItemQuery {
   warehouseId: number;
   itemId: number | null;
+  q: string | null;
+  qualityStatusCode: string | null;
   includeZero: boolean;
 }
 
-const nextPageOf = <T>(last: Page<T>, pages: readonly Page<T>[]): number | undefined => {
+const nextPageOf = (last: Page<unknown>, pages: readonly Page<unknown>[]): number | undefined => {
   const loaded = pages.reduce((count, each) => count + each.items.length, 0);
 
   return last.items.length > 0 && loaded < last.total ? pages.length + 1 : undefined;
@@ -108,8 +123,8 @@ export const useItemBalances = (query: ItemQuery | null) => {
 
   return useInfiniteQuery({
     initialPageParam: 1,
-    getNextPageParam: nextPageOf<Balance>,
-    select: (data) => joinPages(data.pages),
+    getNextPageParam: nextPageOf,
+    select: (data: InfiniteData<Page<Balance>, number>) => joinPages(data.pages),
     queryKey: query === null ? [...popStockKeys.all, 'items', 'idle'] : popStockKeys.items(query),
     enabled: query !== null,
     placeholderData: keepPreviousData,
@@ -123,6 +138,10 @@ export const useItemBalances = (query: ItemQuery | null) => {
               groupBy: 'ITEM',
               warehouseId: query.warehouseId,
               ...(query.itemId === null ? {} : { itemId: query.itemId }),
+              ...(query.q === null ? {} : { q: query.q }),
+              ...(query.qualityStatusCode === null
+                ? {}
+                : { qualityStatusCode: query.qualityStatusCode }),
               includeZero: query.includeZero,
               page: pageParam,
               size: LIST_SIZE,
@@ -146,8 +165,8 @@ export const useLocations = (query: LocationQuery | null) => {
 
   return useInfiniteQuery({
     initialPageParam: 1,
-    getNextPageParam: nextPageOf<Location>,
-    select: (data) => joinPages(data.pages),
+    getNextPageParam: nextPageOf,
+    select: (data: InfiniteData<Page<Location>, number>) => joinPages(data.pages),
     queryKey:
       query === null ? [...popStockKeys.all, 'locations', 'idle'] : popStockKeys.locations(query),
     enabled: query !== null,
@@ -174,19 +193,27 @@ export const useLocations = (query: LocationQuery | null) => {
   });
 };
 
-export type DetailQuery =
-  | { kind: 'item'; warehouseId: number; itemId: number }
-  | { kind: 'location'; warehouseId: number; locationId: number };
+export type DetailQuery = { warehouseId: number; qualityStatusCode: string | null } & (
+  { kind: 'item'; itemId: number } | { kind: 'location'; locationId: number }
+);
 
-export const useDetailBalances = (
-  query: DetailQuery | null,
-): UseQueryResult<Page<Balance> & { summary: BalanceSummary }> => {
+interface DetailPage extends Page<Balance> {
+  summary: BalanceSummary;
+}
+
+export const useDetailBalances = (query: DetailQuery | null) => {
   const { client } = useApiClient();
 
-  return useQuery({
+  return useInfiniteQuery({
+    initialPageParam: 1,
+    getNextPageParam: nextPageOf,
+    select: (data: InfiniteData<DetailPage, number>) => ({
+      ...joinPages(data.pages),
+      summary: data.pages[0]?.summary,
+    }),
     queryKey: query === null ? [...popStockKeys.all, 'detail', 'idle'] : popStockKeys.detail(query),
     enabled: query !== null,
-    queryFn: async () => {
+    queryFn: async ({ pageParam }): Promise<DetailPage> => {
       if (query === null) throw new Error('고르기 전에는 조회하지 않습니다.');
 
       const data = await runRequest(() =>
@@ -198,7 +225,11 @@ export const useDetailBalances = (
               ...(query.kind === 'item'
                 ? { itemId: query.itemId }
                 : { locationId: query.locationId }),
-              page: 1,
+              ...(query.qualityStatusCode === null
+                ? {}
+                : { qualityStatusCode: query.qualityStatusCode }),
+              ...(query.kind === 'item' ? { sort: 'lotCreatedAt' as const } : {}),
+              page: pageParam,
               size: DETAIL_SIZE,
             },
           },
@@ -206,6 +237,99 @@ export const useDetailBalances = (
       );
 
       return { items: data.items, total: data.page.total, summary: data.summary };
+    },
+  });
+};
+
+export type MaterialStatus = MaterialStock['status'];
+
+export interface MaterialQuery {
+  plantId: number;
+  warehouseId: number;
+  finishedItemId: number;
+  productionQty: number;
+  q: string | null;
+  status: MaterialStatus | null;
+}
+
+interface MaterialPage extends Page<MaterialStock> {
+  counts: MaterialStockPage['counts'];
+  producibleQty: number | null;
+}
+
+export const useMaterialStocks = (query: MaterialQuery | null) => {
+  const { client } = useApiClient();
+
+  return useInfiniteQuery({
+    initialPageParam: 1,
+    getNextPageParam: nextPageOf,
+    select: (data: InfiniteData<MaterialPage, number>) => ({
+      ...joinPages(data.pages),
+      counts: data.pages[0]?.counts,
+      producibleQty: data.pages[0]?.producibleQty ?? null,
+    }),
+    queryKey:
+      query === null ? [...popStockKeys.all, 'materials', 'idle'] : popStockKeys.materials(query),
+    enabled: query !== null,
+    queryFn: async ({ pageParam }): Promise<MaterialPage> => {
+      if (query === null) throw new Error('완제품을 고르기 전에는 조회하지 않습니다.');
+
+      const { q, status, ...rest } = query;
+      const data = await runRequest(() =>
+        client.GET('/inventory/material-stocks', {
+          params: {
+            query: {
+              ...rest,
+              ...(q === null ? {} : { q }),
+              ...(status === null ? {} : { status }),
+              page: pageParam,
+              size: LIST_SIZE,
+            },
+          },
+        }),
+      );
+
+      return {
+        items: data.items,
+        total: data.page.total,
+        counts: data.counts,
+        producibleQty: data.producibleQty,
+      };
+    },
+  });
+};
+
+export interface FinishedItem {
+  itemId: number;
+  label: string;
+}
+
+const FINISHED_ITEM_TYPES = ['FINISHED', 'MERCHANDISE'];
+const FINISHED_ITEM_LIMIT = 50;
+
+export const useFinishedItems = (q: string, plantId: number | null, enabled: boolean) => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: popStockKeys.finishedItems(q, plantId),
+    enabled,
+    placeholderData: keepPreviousData,
+    queryFn: async (): Promise<FinishedItem[]> => {
+      const data = await runRequest(() =>
+        client.GET('/mdm/items', {
+          params: {
+            query: {
+              ...(q === '' ? {} : { q }),
+              ...(plantId === null ? {} : { plantId }),
+              itemTypeCode: FINISHED_ITEM_TYPES,
+              page: 1,
+              size: FINISHED_ITEM_LIMIT,
+            },
+          },
+        }),
+      );
+
+      return data.items.map((item) => ({ itemId: item.itemId, label: itemOptionLabel(item) }));
     },
   });
 };

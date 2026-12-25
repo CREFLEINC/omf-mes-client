@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { PopIdentityProvider, type PopIdentity } from '../../patterns/pop-identity';
 import { PuToastHost } from '../../patterns/pop-uniform';
+import { rememberPopViewMode } from '../../patterns/pop-view-mode';
 import {
   createStubFetch,
   jsonResponse,
@@ -15,6 +16,7 @@ import { PopStockInquiryScreen } from './screen';
 
 const t = messages.popStockInquiry;
 const history = messages.popWorkHistory;
+const material = messages.stockStatus.material;
 
 const IDENTITY: PopIdentity = {
   terminalId: 101,
@@ -80,7 +82,7 @@ const balance = (fields: Record<string, unknown>): Row => ({
 });
 
 const ITEM_ROWS = [
-  balance({}),
+  balance({ itemSpec: 'SYN-SPEC-A', unpickedRequestQty: 2500 }),
   balance({
     itemId: 702,
     itemCode: 'SYN-ITEM-B',
@@ -149,6 +151,8 @@ interface Options {
   balanceCalls?: URLSearchParams[];
   identity?: PopIdentity;
   sent?: Sent[];
+  materialCalls?: URLSearchParams[];
+  hasNoBom?: boolean;
 }
 
 const routes = (options: Options): StubRoute[] => [
@@ -290,6 +294,40 @@ const routes = (options: Options): StubRoute[] => [
     },
   },
   {
+    match: (request) => pathOf(request) === '/inventory/material-stocks',
+    respond: (request) => {
+      options.materialCalls?.push(searchOf(request));
+      if (options.hasNoBom === true) {
+        return jsonResponse(
+          { errors: [{ scope: 'field', field: 'finishedItemId', code: 'INVALID', message: '-' }] },
+          { status: 400 },
+        );
+      }
+      return jsonResponse({
+        items: [
+          {
+            itemId: 701,
+            itemCode: 'SYN-ITEM-A',
+            itemName: '합성 품목 A',
+            itemSpec: null,
+            uomId: 5,
+            uomCode: 'EA',
+            onHandQty: 3000,
+            availableQty: 2000,
+            openPurchaseQty: 0,
+            status: 'SHORT',
+            unitRequiredQty: 3,
+            requiredQty: 3000,
+            shortageQty: 1000,
+          },
+        ],
+        page: { page: 1, size: 50, total: 1 },
+        counts: { all: 1, none: 0, short: 1, enough: 0, notRequired: 0 },
+        producibleQty: 666,
+      });
+    },
+  },
+  {
     match: (request) => pathOf(request) === '/mdm/locations',
     respond: (request) => {
       const code = searchOf(request).get('locationCode');
@@ -313,6 +351,12 @@ const routes = (options: Options): StubRoute[] => [
     match: (request) => pathOf(request) === '/mdm/items',
     respond: (request) => {
       const q = searchOf(request).get('q');
+      if (searchOf(request).getAll('itemTypeCode').length > 0) {
+        return jsonResponse({
+          items: [{ itemId: 801, itemCode: 'SYN-FIN-1', itemName: '합성 완제품' }],
+          page: { total: 1 },
+        });
+      }
       const items = ITEM_ROWS.filter((row) => row.itemCode === q).map((row) => ({
         itemId: row.itemId,
         itemCode: row.itemCode,
@@ -351,6 +395,7 @@ const shellPrints = (): string[] => {
 afterEach(() => {
   vi.restoreAllMocks();
   delete (window as { pop?: unknown }).pop;
+  window.localStorage.removeItem('omf-mes.pop.view-mode');
 });
 
 describe('P-06-02 재고 조회', () => {
@@ -360,9 +405,10 @@ describe('P-06-02 재고 조회', () => {
     const sent: Sent[] = [];
     renderScreen({ sent });
 
-    await user.click(await screen.findByRole('button', { name: 'SYN-ITEM-A' }));
-    await user.click(await screen.findByRole('checkbox', { name: t.detail.selectAll }));
-    await user.click(screen.getByRole('button', { name: t.bar.reprint(2) }));
+    await user.click(await screen.findByRole('cell', { name: 'SYN-ITEM-A' }));
+    await screen.findByRole('cell', { name: 'SYN-ITEM-A|1000|261201|SYN-P|0002' });
+    await user.click(screen.getByRole('checkbox', { name: t.detail.selectAll }));
+    await user.keyboard('{F9}');
 
     const dialog = await screen.findByRole('dialog');
 
@@ -398,7 +444,135 @@ describe('P-06-02 재고 조회', () => {
     expect(printed[0]).toContain('SYN-SUP-LOT-9001');
     expect(printed[1]).toContain('SYN-SUP-LOT-9002');
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: history.bar.reprint })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /F9/u })).toBeDisabled();
     });
+  });
+
+  it('완제품과 생산 수량으로 그 완제품의 자재 재고를 조회하고 고른 자재의 LOT 을 보인다', async () => {
+    const user = userEvent.setup();
+    const materialCalls: URLSearchParams[] = [];
+    const balanceCalls: URLSearchParams[] = [];
+    renderScreen({ materialCalls, balanceCalls });
+
+    await user.type(await screen.findByRole('combobox', { name: t.finished.label }), 'FIN');
+    await user.click(await screen.findByRole('option', { name: /SYN-FIN-1/u }));
+    const grid = await screen.findByRole('table', { name: t.materialTable });
+
+    expect(await within(grid).findByRole('cell', { name: material.status.short })).toBeVisible();
+
+    const qty = screen.getByRole('textbox', { name: t.finished.productionQty });
+    await user.clear(qty);
+    await user.type(qty, '20{Enter}');
+    await waitFor(() => {
+      expect(Object.fromEntries(materialCalls.at(-1) ?? [])).toMatchObject({
+        plantId: '1',
+        warehouseId: '21',
+        finishedItemId: '801',
+        productionQty: '20',
+      });
+    });
+
+    await user.click(await within(grid).findByRole('cell', { name: 'SYN-ITEM-A' }));
+    await screen.findByRole('cell', { name: 'SYN-ITEM-A|1000|261201|SYN-P|0001' });
+    expect(balanceCalls.at(-1)?.get('itemId')).toBe('701');
+    expect(balanceCalls.at(-1)?.get('sort')).toBe('lotCreatedAt');
+  });
+
+  it('기본 BOM 이 없는 완제품은 그 사유를 보인다', async () => {
+    const user = userEvent.setup();
+    renderScreen({ hasNoBom: true });
+
+    await user.type(await screen.findByRole('combobox', { name: t.finished.label }), 'FIN');
+    await user.click(await screen.findByRole('option', { name: /SYN-FIN-1/u }));
+
+    expect(await screen.findByText(t.empty.noBom)).toBeInTheDocument();
+  });
+
+  it('LOT 번호를 스캔하면 그 품목을 열고 그 LOT 을 고른다', async () => {
+    const user = userEvent.setup();
+    renderScreen();
+
+    await user.type(
+      await screen.findByRole('textbox', { name: t.search.label }),
+      'SYN-ITEM-A|1000|261201|SYN-P|0001{Enter}',
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('checkbox', {
+          name: t.detail.select('SYN-ITEM-A|1000|261201|SYN-P|0001'),
+        }),
+      ).toBeChecked();
+    });
+    expect(screen.getByRole('textbox', { name: t.search.label })).toHaveValue('');
+  });
+
+  it('코드가 맞지 않는 검색어는 품목명까지 찾도록 서버에 보낸다', async () => {
+    const user = userEvent.setup();
+    const balanceCalls: URLSearchParams[] = [];
+    renderScreen({ balanceCalls });
+
+    await user.type(await screen.findByRole('textbox', { name: t.search.label }), '합성');
+    await user.keyboard('{F8}');
+
+    await waitFor(() => {
+      expect(balanceCalls.at(-1)?.get('q')).toBe('합성');
+    });
+  });
+
+  it('품목별 재고에 규격과 아직 집지 않은 출고 요청 수량을 보인다', async () => {
+    renderScreen();
+
+    const row = (await screen.findByRole('cell', { name: 'SYN-SPEC-A' })).closest('tr');
+    const requested = within(row as HTMLElement).getByText('2,500');
+    expect(requested).toHaveClass('psi-bad');
+  });
+
+  it('방향키로 품목 줄을 옮기면 그 품목의 LOT 을 조회한다', async () => {
+    const user = userEvent.setup();
+    const balanceCalls: URLSearchParams[] = [];
+    renderScreen({ balanceCalls });
+
+    await screen.findByRole('cell', { name: 'SYN-ITEM-B' });
+    await user.click(screen.getByRole('textbox', { name: t.search.label }));
+    await user.keyboard('{ArrowDown}{ArrowDown}');
+
+    await waitFor(() => {
+      expect(balanceCalls.at(-1)?.get('itemId')).toBe('702');
+    });
+  });
+
+  it('창고 단말은 PC 화면, 그 밖의 단말은 터치 화면으로 열고 설정한 보기 방식이 먼저다', async () => {
+    const first = renderScreen();
+    expect(await screen.findByRole('textbox', { name: t.search.label })).toBeInTheDocument();
+    first.unmount();
+
+    const second = renderScreen({ identity: { ...IDENTITY, warehouseId: null } });
+    expect(await screen.findByRole('textbox', { name: t.scan.label })).toBeInTheDocument();
+    second.unmount();
+
+    rememberPopViewMode('pop');
+    renderScreen();
+    expect(await screen.findByRole('textbox', { name: t.scan.label })).toBeInTheDocument();
+  });
+
+  it('창고가 없는 단말은 PC 모드에서도 완제품 조건을 보이지 않는다', async () => {
+    rememberPopViewMode('pc');
+    renderScreen({ identity: { ...IDENTITY, warehouseId: null } });
+
+    expect(await screen.findByRole('textbox', { name: t.search.label })).toBeInTheDocument();
+    expect(screen.queryByText(t.finished.label)).not.toBeInTheDocument();
+  });
+
+  it('POP 모드에서도 고른 품목의 LOT 을 등록한 순서로 보인다', async () => {
+    rememberPopViewMode('pop');
+    const user = userEvent.setup();
+    const balanceCalls: URLSearchParams[] = [];
+    renderScreen({ balanceCalls });
+
+    await user.click(await screen.findByRole('button', { name: 'SYN-ITEM-A' }));
+    expect(await screen.findByRole('table', { name: t.detail.label })).toBeInTheDocument();
+    expect(balanceCalls.at(-1)?.get('itemId')).toBe('701');
+    expect(balanceCalls.at(-1)?.get('sort')).toBe('lotCreatedAt');
   });
 });
