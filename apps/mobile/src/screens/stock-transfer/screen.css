@@ -299,11 +299,21 @@
   flex: 1 1 auto;
 }
 
-.stock-transfer__tab {
+.stock-transfer__send {
   display: flex;
   flex-direction: column;
   gap: var(--space-4, 16px);
-  padding-top: var(--space-3, 12px);
+}
+
+.stock-transfer__arrivals {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+}
+
+.stock-transfer__arrivals-title {
+  margin: 0;
+  font: var(--type-title-sm);
 }
 
 .stock-transfer__dest-card {

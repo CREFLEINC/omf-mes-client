@@ -96,6 +96,27 @@
   margin-inline-start: auto;
 }
 
+.receive-tally__done {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin-inline: calc(-1 * var(--space-4, 16px));
+  padding: 0 var(--space-4, 16px);
+  border: 0;
+  border-top: 1px solid var(--outline-variant);
+  background: var(--surface);
+  color: inherit;
+  font: var(--type-title-sm);
+  text-align: start;
+}
+
+.receive-tally__done[aria-expanded='false'] {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+}
+
 .receive-tally__lock,
 .item-lots__lock {
   color: var(--on-surface-muted);

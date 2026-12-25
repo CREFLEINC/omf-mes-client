@@ -49,9 +49,9 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
     elsewhere: 'Thiết bị khác',
     total: (count: number) => `Scan ${count} nhãn`,
     empty: 'Chưa đăng ký LOT quản lý vật tư nào',
-    tabs: { label: 'Danh sách nhập hàng', open: 'Đang nhập hàng', done: 'Đã chốt nhập' },
+    label: 'Danh sách nhập hàng',
+    done: 'Đã chốt nhập',
     emptyOpen: 'Không có mặt hàng nào đang nhập',
-    emptyDone: 'Không có mặt hàng nào hủy chốt được',
     columns: {
       no: 'No',
       scannedAt: 'Giờ quét',
