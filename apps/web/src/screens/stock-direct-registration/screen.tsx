@@ -56,7 +56,7 @@ import {
 import './screen.css';
 
 const t = messages.stockDirectRegistration;
-const DEFAULT_SIZE: PageSize = 50;
+const DEFAULT_SIZE: PageSize = 100;
 
 const ROW_STATUSES: readonly RowStatus[] = ['PENDING', 'REJECTED', 'POSTED'];
 const isRowStatus = (value: string | null): value is RowStatus =>

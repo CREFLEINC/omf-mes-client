@@ -6,7 +6,7 @@ import { useSearchParams } from 'react-router';
 import { useApiClient } from '../../patterns/api-context';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { useMasterWrite } from '../../patterns/master';
-import { PageNav } from '../../patterns/page-nav';
+import { DEFAULT_PAGE_SIZE, PageNav } from '../../patterns/page-nav';
 import { ErpSendState } from '../erp-outbound/send-chips';
 import { ERP_LINK_ORIENTATION_KEY } from './erp-link-layout';
 import { toBatchResultView, type BatchResultView, type RequestedMessage } from './batch-result';
@@ -129,7 +129,7 @@ export const IntegrationSyncScreen = () => {
           ...periodQuery,
           ...toFilterQuery(filters),
           ...(page > 1 ? { page } : {}),
-          ...(size === null ? {} : { size }),
+          size: size ?? DEFAULT_PAGE_SIZE,
         };
 
   const list = useMessageList(listQuery);

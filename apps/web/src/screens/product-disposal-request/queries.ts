@@ -28,7 +28,7 @@ type ApprovalRequestDetail = components['schemas']['ApprovalRequestDetail'];
 type GoodsIssueDetailResponse = components['schemas']['GoodsIssueDetailResponse'];
 export type GoodsIssueLine = components['schemas']['GoodsIssueLine'];
 
-const PAGE_SIZE = 50;
+const PAGE_SIZE = 100;
 
 export type OpenIssueTarget =
   { kind: 'row'; warehouseId: number; itemId: number } | { kind: 'lot'; lotId: number };

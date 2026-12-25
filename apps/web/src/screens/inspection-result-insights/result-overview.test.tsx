@@ -142,11 +142,9 @@ describe('검사 결과 요약·목록', () => {
     expect(screen.queryByText('101')).not.toBeInTheDocument();
     expect(screen.getAllByText('합성 품목 (미사용)')).not.toHaveLength(0);
     expect(screen.getAllByText('불합격')).not.toHaveLength(0);
-    const viewRequests = requests.filter(
-      (url) => url.pathname.startsWith('/quality/') && url.searchParams.get('size') !== '100',
-    );
+    const viewRequests = requests.filter((url) => url.pathname.startsWith('/quality/'));
     expect(viewRequests).toHaveLength(2);
-    for (const request of requests.filter((url) => url.pathname.startsWith('/quality/'))) {
+    for (const request of viewRequests) {
       expect(request.searchParams.get('inspectionTypeCode')).toBe('IQC');
       expect(request.searchParams.get('finalRoundOnly')).toBe('true');
     }

@@ -64,9 +64,9 @@ export const readAdjustmentPage = (params: URLSearchParams): number => {
   return readNumberFilter(raw) === '' ? 1 : Number(raw);
 };
 
-export const PAGE_SIZE = 50;
+export const PAGE_SIZE = 100;
 
-export const LIST_PAGE_SIZES = [10, 20, 50] as const;
+export const LIST_PAGE_SIZES = [10, 20, 50, 100] as const;
 export type ListPageSize = (typeof LIST_PAGE_SIZES)[number];
 
 export const readPageSize = (params: URLSearchParams): ListPageSize =>

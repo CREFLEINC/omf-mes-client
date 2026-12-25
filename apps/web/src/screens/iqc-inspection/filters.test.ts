@@ -207,10 +207,10 @@ describe('상태 칩(#185)', () => {
 });
 
 describe('목록 쪽 크기', () => {
-  it('고를 수 없는 값이면 기본 50건으로 읽는다', () => {
+  it('고를 수 없는 값이면 기본 100건으로 읽는다', () => {
     expect(readPageSize(new URLSearchParams('size=20'))).toBe(20);
-    expect(readPageSize(new URLSearchParams('size=30'))).toBe(50);
-    expect(readPageSize(new URLSearchParams(''))).toBe(50);
+    expect(readPageSize(new URLSearchParams('size=30'))).toBe(100);
+    expect(readPageSize(new URLSearchParams(''))).toBe(100);
   });
 
   it('쪽 크기를 바꾸면 첫 쪽으로 가고 고른 의뢰는 남는다', () => {
@@ -218,7 +218,7 @@ describe('목록 쪽 크기', () => {
     expect(next.get('page')).toBeNull();
     expect(next.get('size')).toBe('10');
     expect(next.get('ir')).toBe('7');
-    expect(toPageSizeParams(next, 50).get('size')).toBeNull();
+    expect(toPageSizeParams(next, 100).get('size')).toBeNull();
   });
 
   it('조회 요청에 쪽 크기를 싣는다', () => {

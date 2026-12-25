@@ -694,7 +694,7 @@ export const ItemBomScreen = () => {
       ...(filters.hasBom ? { hasBom: true } : {}),
       ...(filters.q === '' ? {} : { q: filters.q }),
       ...(page > 1 ? { page } : {}),
-      ...(pageSize === PARENT_PAGE_SIZE ? {} : { size: pageSize }),
+      size: pageSize,
       ...plantIdQuery(plant.plantId),
     },
     !plant.isChecking,

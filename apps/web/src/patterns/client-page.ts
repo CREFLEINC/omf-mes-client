@@ -1,14 +1,14 @@
 import type { SortState } from '@crefle/web-ui';
 import { useState } from 'react';
 
-export const TAB_PAGE_SIZES = [10, 20, 50] as const;
+export const TAB_PAGE_SIZES = [10, 20, 50, 100] as const;
 export type TabPageSize = (typeof TAB_PAGE_SIZES)[number];
 
 export const useClientPage = <T>(
   rows: readonly T[],
   sortAccessors: Readonly<Record<string, (row: T) => string | number>> = {},
 ) => {
-  const [size, setSize] = useState<TabPageSize>(50);
+  const [size, setSize] = useState<TabPageSize>(100);
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState<SortState | null>(null);
   const total = rows.length;

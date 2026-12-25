@@ -56,7 +56,7 @@ import {
 
 const t = messages.maintenanceOrder;
 
-const LIST_PAGE_SIZE = 50;
+const LIST_PAGE_SIZE = 100;
 
 const EMPTY_ORDERS: OrderView[] = [];
 const EMPTY_TRIGGERS: TriggerDraft[] = [];
@@ -79,7 +79,7 @@ export const MaintenanceOrderScreen = () => {
     () => ({
       ...(statusFilter === '' ? {} : { statusCode: statusFilter }),
       ...(page > 1 ? { page } : {}),
-      ...(pageSize === LIST_PAGE_SIZE ? {} : { size: pageSize }),
+      size: pageSize,
     }),
     [statusFilter, page, pageSize],
   );

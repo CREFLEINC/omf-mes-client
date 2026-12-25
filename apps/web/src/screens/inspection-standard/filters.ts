@@ -17,8 +17,8 @@ const URL_KEYS = {
   size: 'size',
 } as const;
 
-export const DEFAULT_PAGE_SIZE = 50;
-const PAGE_SIZE_VALUES = [10, 20, 50];
+export const DEFAULT_PAGE_SIZE = 100;
+const PAGE_SIZE_VALUES = [10, 20, 50, 100];
 
 const ON = '1';
 const OFF = 'off';
@@ -84,6 +84,7 @@ export interface PlanListQuery {
   plantId?: number;
   includeInactive?: boolean;
   page?: number;
+  size?: number;
 }
 
 export const toListQuery = (
@@ -97,7 +98,7 @@ export const toListQuery = (
   ...(filters.itemId === '' ? {} : { itemId: Number(filters.itemId) }),
   ...(filters.includeInactive || filters.inactiveOnly ? { includeInactive: true } : {}),
   ...(page > 1 ? { page } : {}),
-  ...(size !== DEFAULT_PAGE_SIZE ? { size } : {}),
+  size,
 });
 
 export interface FilterChip {
@@ -108,7 +109,8 @@ export interface FilterChip {
 
 export const toFilterChips = (filters: PlanFilters, itemLabel = ''): FilterChip[] => {
   const chips: FilterChip[] = [];
-  if (filters.hasXrf) chips.push({ key: 'hasXrf', label: t.filters.hasXrf, removeLabel: t.filters.chipRemoveXrf });
+  if (filters.hasXrf)
+    chips.push({ key: 'hasXrf', label: t.filters.hasXrf, removeLabel: t.filters.chipRemoveXrf });
 
   if (filters.q !== '') {
     chips.push({

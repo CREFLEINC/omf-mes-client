@@ -153,7 +153,7 @@ export const MaterialLotUsage = ({
   const { client } = useApiClient();
   const [page, setPage] = useState(1);
   const [lotPage, setLotPage] = useState(1);
-  const [lotPageSize, setLotPageSize] = useState<LotPageSize>(50);
+  const [lotPageSize, setLotPageSize] = useState<LotPageSize>(100);
   const lots = useQuery({
     queryKey: lotGenealogyKeys.lots(lotId),
     queryFn: () =>

@@ -83,7 +83,7 @@ describe('useWorkOrderProgressList', () => {
     expect(params.get('plannedStartTo')).toBe('2026-08-31T00:00:00+09:00');
     expect(params.get('productionLineId')).toBe('7');
     expect(params.get('sort')).toBe('plannedStartAt,asc');
-    expect(params.get('size')).toBe('50');
+    expect(params.get('size')).toBe('100');
   });
 
   it('실적 누계를 함께 받는다 — 목록의 양품·달성률이 여기서 온다', async () => {

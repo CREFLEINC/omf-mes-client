@@ -1188,7 +1188,7 @@ describe('StockStatusScreen — 이력 기간의 수명', () => {
     expect(lastQuery(requests, TRANSACTIONS_PATH)?.get('lotId')).toBe('9401');
   });
 
-  it('첫 쪽과 크기를 싣지 않는다', async () => {
+  it('첫 쪽은 싣지 않고 크기는 100건을 싣는다', async () => {
     const { requests } = renderScreen(
       [balanceRoute(), lotDetailRoute(heldLotDetail(TODAY)), ...historyRoutes(), ...lookupRoutes()],
       WITH_HISTORY,
@@ -1201,7 +1201,7 @@ describe('StockStatusScreen — 이력 기간의 수명', () => {
     const query = lastQuery(requests, TRANSACTIONS_PATH);
 
     expect(query?.has('page')).toBe(false);
-    expect(query?.has('size')).toBe(false);
+    expect(query?.get('size')).toBe('100');
   });
 
   it('기간이 없으면 이력을 부르지 않고 「아직 조회하지 않았다」를 낸다', async () => {

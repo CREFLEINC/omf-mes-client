@@ -43,14 +43,14 @@ describe('toListQuery — 상태가 소스를 가른다', () => {
       toListQuery({ warehouseId: '1003', sourceCode: 'RETURN', stage: '', q: 'LOT' }, 2),
     ).toEqual({
       source: 'candidates',
-      query: { sourceCode: 'RETURN', warehouseId: 1003, q: 'LOT', page: 2 },
+      query: { sourceCode: 'RETURN', warehouseId: 1003, q: 'LOT', page: 2, size: 100 },
     });
   });
 
   it('「부적합 없음」은 서버 축으로 거른다 — 화면이 응답을 거르지 않는다', () => {
     expect(toListQuery({ ...EMPTY_FILTERS, stage: 'NONE' }, 1)).toEqual({
       source: 'candidates',
-      query: { withoutNonconformanceOnly: true },
+      query: { withoutNonconformanceOnly: true, size: 100 },
     });
   });
 
@@ -62,6 +62,7 @@ describe('toListQuery — 상태가 소스를 가른다', () => {
       query: {
         statusCode: 'PENDING_DECISION',
         sourceCode: 'PRODUCT',
+        size: 100,
       },
     });
   });

@@ -86,7 +86,7 @@ export const LotTimelineTable = ({
   const [sort, setSort] = useState<SortState>({ key: 'occurredAt', direction: 'descending' });
   const rows = sort.direction === 'ascending' ? [...entries].reverse() : [...entries];
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState<LotPageSize>(50);
+  const [pageSize, setPageSize] = useState<LotPageSize>(100);
   const actorName = (entry: LotTimelineEntry): string => {
     if (entry.kind === 'hold') {
       const name = entry.event.actorName?.trim() ?? '';

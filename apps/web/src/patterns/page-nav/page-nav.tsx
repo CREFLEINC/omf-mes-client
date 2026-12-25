@@ -7,8 +7,9 @@ import { useTitleRowSlot } from './title-row-slot';
 
 const t = messages.screenPatterns.pageNav;
 
-export const PAGE_SIZES = [10, 20, 50] as const;
+export const PAGE_SIZES = [10, 20, 50, 100] as const;
 export type PageSize = (typeof PAGE_SIZES)[number];
+export const DEFAULT_PAGE_SIZE: PageSize = 100;
 
 export interface PageNavMeta {
   page: number;

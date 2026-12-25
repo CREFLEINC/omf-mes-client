@@ -16,7 +16,7 @@ import {
 type Notice = components['schemas']['Notice'];
 type NoticeCreate = components['schemas']['NoticeCreate'];
 
-export const PAGE_SIZE = 50;
+export const PAGE_SIZE = 100;
 export const ACK_PAGE_SIZE = 50;
 
 export const noticeKeys = {

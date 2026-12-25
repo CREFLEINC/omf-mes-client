@@ -46,8 +46,8 @@ const t = messages.materialLotIssue;
 const tl = t.list;
 const tp = t.precreate;
 
-const LIST_PAGE_SIZE = 50;
-const LIST_PAGE_SIZES = [10, 20, LIST_PAGE_SIZE] as const;
+const LIST_PAGE_SIZE = 100;
+const LIST_PAGE_SIZES = [10, 20, 50, LIST_PAGE_SIZE] as const;
 
 const NO_PAIRS: Pair[] = [];
 const NO_SCOPES: never[] = [];

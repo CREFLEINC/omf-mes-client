@@ -5,7 +5,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
 import type { VersionAuditEvent } from '../inspection-standard/version-history';
 
-export const PAGE_SIZE = 50;
+export const PAGE_SIZE = 100;
 
 export type TemplateStatusFilter = InspectionSheetTemplate['statusCode'] | '';
 

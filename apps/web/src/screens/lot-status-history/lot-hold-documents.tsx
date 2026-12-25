@@ -28,7 +28,7 @@ const OneLine = ({ text }: { text: string }) => (
 
 export const LotHoldDocuments = ({ lotId }: { lotId: number }) => {
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState<LotPageSize>(50);
+  const [pageSize, setPageSize] = useState<LotPageSize>(100);
   const holds = useLotHolds(lotId, page, pageSize);
   const actors = useLotActorOptions(true);
   const reasons = useLotHoldReasonOptions();

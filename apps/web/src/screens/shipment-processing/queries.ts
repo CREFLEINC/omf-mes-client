@@ -7,7 +7,7 @@ import { toShipmentRequestCandidate, type ShipmentRequestCandidate } from './typ
 
 type PageMeta = components['schemas']['PageMeta'];
 
-export const SHIPMENT_PROCESSING_PAGE_SIZE = 50;
+export const SHIPMENT_PROCESSING_PAGE_SIZE = 100;
 
 export interface ShipmentProcessingCandidateFilters {
   shipDateFrom: string | null;
@@ -61,9 +61,7 @@ export const useShipmentRequestCandidates = (
               ...(filters.pickingCompleteOnly ? { pickingCompleteOnly: true } : {}),
               shippableRemainderOnly: true,
               page: filters.page,
-              ...(filters.size === undefined || filters.size === SHIPMENT_PROCESSING_PAGE_SIZE
-                ? {}
-                : { size: filters.size }),
+              size: filters.size ?? SHIPMENT_PROCESSING_PAGE_SIZE,
             },
           },
         }),

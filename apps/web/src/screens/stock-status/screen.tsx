@@ -251,7 +251,7 @@ const StockStatusBody = ({
           ...toSortQuery(sortKey),
           ...scopeQuery,
           ...(page > 1 ? { page } : {}),
-          ...(pageSize === PAGE_SIZE ? {} : { size: pageSize }),
+          size: pageSize,
           ...(scope === undefined ? {} : { itemTypeCode: [...STOCK_SCOPE_ITEM_TYPES[scope]] }),
         };
 
@@ -351,7 +351,7 @@ const StockStatusBody = ({
           ...resolvedPeriod.query,
           lotId: historyScope.lotId,
           ...(historyPage > 1 ? { page: historyPage } : {}),
-          ...(historyPageSize === PAGE_SIZE ? {} : { size: historyPageSize }),
+          size: historyPageSize,
           ...(historySort === DEFAULT_HISTORY_SORT ? {} : { sort: historySort }),
         };
 

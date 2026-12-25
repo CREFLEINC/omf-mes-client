@@ -17,7 +17,7 @@ import {
 
 export const REFRESH_MS = 15_000;
 
-export const PENDING_PAGE_SIZE = 50;
+export const PENDING_PAGE_SIZE = 100;
 
 export const erpOutboundKeys = {
   items: ['erp-outbound', 'items'] as const,

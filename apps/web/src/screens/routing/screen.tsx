@@ -189,7 +189,7 @@ const RoutingWorkspace = () => {
   const itemPaging = useMemo<ListPaging>(
     () => ({
       page: Math.max(1, Number(searchParams.get('page')) || 1),
-      size: TAB_PAGE_SIZES.find((size) => String(size) === searchParams.get('size')) ?? 50,
+      size: TAB_PAGE_SIZES.find((size) => String(size) === searchParams.get('size')) ?? 100,
     }),
     [searchParams],
   );
@@ -1047,7 +1047,7 @@ const RoutingWorkspace = () => {
           pageMeta={itemList.data?.page ?? { ...itemPaging, total: 0 }}
           onChangePage={(page) => updateParams({ page: page === 1 ? null : String(page) })}
           onChangePageSize={(size) =>
-            updateParams({ page: null, size: size === 50 ? null : String(size) })
+            updateParams({ page: null, size: size === 100 ? null : String(size) })
           }
           loadError={
             itemList.isError ? (

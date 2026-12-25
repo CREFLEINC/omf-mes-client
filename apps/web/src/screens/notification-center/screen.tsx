@@ -4,7 +4,7 @@ import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { ListEmpty } from '../../patterns/list-empty';
-import { PageNav, type PageSize } from '../../patterns/page-nav';
+import { DEFAULT_PAGE_SIZE, PageNav, type PageSize } from '../../patterns/page-nav';
 import { NotificationFilterBar } from './filter-bar';
 import {
   DEFAULT_FILTERS,
@@ -58,7 +58,7 @@ export const NotificationCenterScreen = () => {
           ...periodState.query,
           ...toFilterQuery(filters),
           ...(page > 1 ? { page } : {}),
-          ...(size === null ? {} : { size }),
+          size: size ?? DEFAULT_PAGE_SIZE,
         }
       : null;
 

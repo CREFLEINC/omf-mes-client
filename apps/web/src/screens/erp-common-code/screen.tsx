@@ -21,7 +21,7 @@ import {
 } from '../../patterns/fit-placeholder-width';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { ListTable } from '../../patterns/list-table';
-import { PAGE_SIZES, PageNav, type PageSize } from '../../patterns/page-nav';
+import { DEFAULT_PAGE_SIZE, PAGE_SIZES, PageNav, type PageSize } from '../../patterns/page-nav';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import {
   ERP_DATA_ORIENTATION_KEY,
@@ -109,7 +109,7 @@ const toValueQuery = (
         ...(filters.q !== '' ? { q: filters.q } : {}),
         ...(filters.includeInactive ? { includeInactive: true } : {}),
         ...(page > 1 ? { page } : {}),
-        ...(size !== null ? { size } : {}),
+        size: size ?? DEFAULT_PAGE_SIZE,
       };
 
 interface FilterBarProps {

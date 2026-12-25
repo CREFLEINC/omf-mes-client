@@ -20,7 +20,7 @@ import {
 } from '../../patterns/fit-placeholder-width';
 import { ListTable } from '../../patterns/list-table';
 import { useFitToViewport } from '../../patterns/po-board';
-import { PAGE_SIZES, PageNav, type PageSize } from '../../patterns/page-nav';
+import { DEFAULT_PAGE_SIZE, PAGE_SIZES, PageNav, type PageSize } from '../../patterns/page-nav';
 import { Select } from '../../patterns/select';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import { ErpFilterActions } from '../erp-item/erp-data-parts';
@@ -89,7 +89,7 @@ const toListQuery = (filters: Filters, page: number, size: PageSize | null): Wor
   ...(filters.departmentId !== '' ? { departmentId: Number(filters.departmentId) } : {}),
   ...(filters.includeInactive ? { includeInactive: true } : {}),
   ...(page > 1 ? { page } : {}),
-  ...(size !== null ? { size } : {}),
+  size: size ?? DEFAULT_PAGE_SIZE,
 });
 
 interface FilterBarProps {

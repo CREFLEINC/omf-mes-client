@@ -293,7 +293,7 @@ export const ShipmentProcessingCandidateScreen = () => {
   };
 
   const page = toPageView(
-    candidateQuery.data?.page ?? { page: state.page, size: 50, total: 0 },
+    candidateQuery.data?.page ?? { page: state.page, size: 100, total: 0 },
     allCandidates.length,
   );
   const loadError = candidateQuery.isError ? (

@@ -43,9 +43,9 @@ export const readPage = (params: URLSearchParams, key: string = URL_KEYS.page): 
   return isIdentifier(raw) ? Number(raw) : 1;
 };
 
-export const DEFAULT_PAGE_SIZE = 50;
+export const DEFAULT_PAGE_SIZE = 100;
 
-export const LIST_PAGE_SIZES = [10, 20, DEFAULT_PAGE_SIZE] as const;
+export const LIST_PAGE_SIZES = [10, 20, 50, DEFAULT_PAGE_SIZE] as const;
 export type ListPageSize = (typeof LIST_PAGE_SIZES)[number];
 
 export const readPageSize = (params: URLSearchParams): ListPageSize =>
@@ -132,7 +132,7 @@ export const toUserListQuery = (
   ...(filters.statusCode === '' ? {} : { statusCode: filters.statusCode }),
   ...(filters.includeInactive ? { includeInactive: true } : {}),
   ...(page > 1 ? { page } : {}),
-  ...(size === DEFAULT_PAGE_SIZE ? {} : { size }),
+  size,
 });
 
 export const hasAnyUserFilter = (filters: UserFilters): boolean =>
@@ -184,7 +184,7 @@ export const toRoleListQuery = (
   ...(filters.includeInactive ? { includeInactive: true } : {}),
   ...(filters.status === '' ? {} : { isActive: filters.status === 'active' }),
   ...(page > 1 ? { page } : {}),
-  ...(size === DEFAULT_PAGE_SIZE ? {} : { size }),
+  size,
 });
 
 export const hasAnyRoleFilter = (filters: RoleFilters): boolean =>

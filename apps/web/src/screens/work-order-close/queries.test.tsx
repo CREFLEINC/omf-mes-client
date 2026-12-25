@@ -140,6 +140,7 @@ describe('work-order close reads', () => {
       ['plannedStartFrom', '2026-08-23T09:00:00+09:00'],
       ['plannedStartTo', '2026-08-23T17:00:00+09:00'],
       ['page', '3'],
+      ['size', '100'],
     ]);
     expect(result.current.data).toEqual({
       items: [
@@ -182,6 +183,7 @@ describe('work-order close reads', () => {
     expect(Array.from(requests[0]?.searchParams.entries() ?? [])).toEqual([
       ['statusCode', 'SYN-CALLER-STATUS'],
       ['page', '1'],
+      ['size', '100'],
     ]);
   });
 
@@ -209,6 +211,7 @@ describe('work-order close reads', () => {
       ['statusCode', 'SYN-CALLER-STATUS'],
       ['itemQ', 'SYN-ITEM'],
       ['page', '1'],
+      ['size', '100'],
     ]);
   });
 

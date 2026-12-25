@@ -7,7 +7,7 @@ import { runRequest } from '../../patterns/request';
 type ItemInspectionLevel = components['schemas']['ItemInspectionLevel'];
 type ItemInspectionLevelHistory = components['schemas']['ItemInspectionLevelHistory'];
 
-export const PAGE_SIZE = 50;
+export const PAGE_SIZE = 100;
 
 export const inspectionLevelKeys = {
   all: ['inspection-level'] as const,

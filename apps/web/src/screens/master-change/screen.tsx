@@ -29,7 +29,7 @@ import { useAuditEventList, useFilterOptions } from './queries';
 
 const t = messages.masterChange;
 
-const LIST_PAGE_SIZE = 50;
+const LIST_PAGE_SIZE = 100;
 
 export const MasterChangeScreen = () => {
   const { searchParams, setSearchParams, pageSize, changePageSize } =
@@ -73,7 +73,7 @@ export const MasterChangeScreen = () => {
           ...periodQuery,
           ...toFilterQuery(filters),
           ...(page > 1 ? { page } : {}),
-          ...(pageSize === LIST_PAGE_SIZE ? {} : { size: pageSize }),
+          size: pageSize,
         };
 
   const list = useAuditEventList(listQuery);

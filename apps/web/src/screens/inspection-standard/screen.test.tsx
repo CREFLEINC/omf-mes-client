@@ -108,14 +108,14 @@ const planRequests = (requests: RecordedRequest[]): RecordedRequest[] =>
 const planPane = (): HTMLElement => screen.getByRole('region', { name: '검사 기준' });
 
 describe('InspectionStandardScreen — 기준 목록 조회', () => {
-  it('화면에 들어오면 목록 요청이 한 번 나가고 조건이 없으면 쿼리도 없다', async () => {
+  it('화면에 들어오면 목록 요청이 한 번 나가고 조건이 없으면 쪽 크기만 싣는다', async () => {
     const { requests } = renderScreen([planListRoute()]);
 
     expect(await screen.findByRole('button', { name: /, 합성 검사기준 A$/ })).toBeInTheDocument();
 
     const first = planRequests(requests);
     expect(first).toHaveLength(1);
-    expect(first[0]?.url.search).toBe('');
+    expect(first[0]?.url.search).toBe('?size=100');
   });
 
   it('주소의 검색어와 고른 검사 유형이 요청 쿼리에 실린다', async () => {
@@ -246,7 +246,7 @@ describe('InspectionStandardScreen — 기준 목록 조회', () => {
     const emptyState = screen.getByText('조건에 맞는 검사 기준이 없습니다').closest('div');
     await user.click(within(emptyState as HTMLElement).getByRole('button', { name: '초기화' }));
 
-    expect(planRequests(requests).at(-1)?.url.search).toBe('');
+    expect(planRequests(requests).at(-1)?.url.search).toBe('?size=100');
   });
 });
 

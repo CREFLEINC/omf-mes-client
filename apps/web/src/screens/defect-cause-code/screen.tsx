@@ -89,7 +89,7 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
         ? (searchParams.get('proc') ?? '')
         : '',
       page: Math.max(1, Number(searchParams.get('page')) || 1),
-      size: PAGE_SIZES.find((size) => String(size) === searchParams.get('size')) ?? 50,
+      size: PAGE_SIZES.find((size) => String(size) === searchParams.get('size')) ?? 100,
     }),
     [searchParams],
   );
@@ -197,7 +197,7 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
       usage: next.includeInactive && next.inactiveOnly ? 'off' : null,
       proc: next.processId === '' ? null : next.processId,
       page: null,
-      size: next.size === 50 ? null : String(next.size),
+      size: next.size === 100 ? null : String(next.size),
     });
   };
 
@@ -379,7 +379,7 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
       pageMeta={list.data?.page ?? { page: filters.page, size: filters.size, total: 0 }}
       onChangePage={(page) => updateParams({ page: page === 1 ? null : String(page) })}
       onChangePageSize={(size) =>
-        updateParams({ page: null, size: size === 50 ? null : String(size) })
+        updateParams({ page: null, size: size === 100 ? null : String(size) })
       }
       referenceCountOf={(id) => referenceCounts.get(id) ?? null}
       linkedProcessCountOf={linkedCountOf}

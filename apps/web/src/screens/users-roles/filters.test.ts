@@ -138,7 +138,7 @@ describe('toUserSearchParams', () => {
 
 describe('toUserListQuery', () => {
   it('빈 조건·꺼진 확인칸·첫 쪽은 키 자체를 싣지 않는다', () => {
-    expect(toUserListQuery(EMPTY, 1)).toEqual({});
+    expect(toUserListQuery(EMPTY, 1)).toEqual({ size: 100 });
   });
 
   it('걸린 조건만 싣는다', () => {
@@ -153,6 +153,7 @@ describe('toUserListQuery', () => {
       statusCode: 'EMPLOYED',
       includeInactive: true,
       page: 2,
+      size: 100,
     });
   });
 
@@ -252,7 +253,7 @@ describe('toRoleSearchParams', () => {
 
 describe('toRoleListQuery', () => {
   it('빈 조건·꺼진 확인칸·첫 쪽은 키 자체를 싣지 않는다', () => {
-    expect(toRoleListQuery(EMPTY_ROLE, 1)).toEqual({});
+    expect(toRoleListQuery(EMPTY_ROLE, 1)).toEqual({ size: 100 });
   });
 
   it('걸린 조건만 싣는다', () => {
@@ -260,6 +261,7 @@ describe('toRoleListQuery', () => {
       q: 'SYN-ROLE',
       includeInactive: true,
       page: 2,
+      size: 100,
     });
   });
 
@@ -371,9 +373,15 @@ describe('역할 사용 상태 조건', () => {
 
   it('사용은 isActive=true, 미사용은 isActive=false, 없으면 싣지 않는다', () => {
     const base: RoleFilters = { q: '', includeInactive: false, status: '' };
-    expect(toRoleListQuery({ ...base, status: 'active' }, 1)).toEqual({ isActive: true });
-    expect(toRoleListQuery({ ...base, status: 'inactive' }, 1)).toEqual({ isActive: false });
-    expect(toRoleListQuery(base, 1)).toEqual({});
+    expect(toRoleListQuery({ ...base, status: 'active' }, 1)).toEqual({
+      isActive: true,
+      size: 100,
+    });
+    expect(toRoleListQuery({ ...base, status: 'inactive' }, 1)).toEqual({
+      isActive: false,
+      size: 100,
+    });
+    expect(toRoleListQuery(base, 1)).toEqual({ size: 100 });
   });
 
   it('주소에 status 를 남기고 걸린 조건으로 센다', () => {

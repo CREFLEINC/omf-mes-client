@@ -48,7 +48,7 @@ import { ListAddButton } from '../../patterns/po-board';
 const t = messages.toolMaster;
 const hub = messages.common.inspectionHub;
 
-const FIRST_PAGING: ToolPaging = { page: 1, size: 50 };
+const FIRST_PAGING: ToolPaging = { page: 1, size: 100 };
 
 const SHOT_CONVERSION_MOLDS_KEY = ['lookups', 'molds'] as const;
 const TOOL_WRITE_KEYS = [toolKeys.all, SHOT_CONVERSION_MOLDS_KEY] as const;

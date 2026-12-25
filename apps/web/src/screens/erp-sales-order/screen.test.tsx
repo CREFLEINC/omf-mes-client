@@ -305,13 +305,13 @@ describe('ErpSalesOrderScreen', () => {
     expect(last?.searchParams.get('orderDateTo')).toBe('2026-10-15');
   });
 
-  it('쪽 크기는 처음 50 이고, 고르면 주소 size 와 목록 요청 size 로 싣는다', async () => {
+  it('쪽 크기는 처음 100 이고, 고르면 주소 size 와 목록 요청 size 로 싣는다', async () => {
     const { fetch, requests } = recordingFetch(normalRoutes);
     renderWithProviders(<ErpSalesOrderScreen />, { fetch });
     const user = userEvent.setup();
 
     await screen.findByRole('button', { name: 'SYN-SO-801' });
-    expect(listUrls(requests)[0]?.searchParams.get('size')).toBe('50');
+    expect(listUrls(requests)[0]?.searchParams.get('size')).toBe('100');
 
     await user.click(
       screen.getByRole('combobox', { name: messages.screenPatterns.pageNav.pageSize }),

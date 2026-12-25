@@ -26,6 +26,11 @@ vi.mock('./code-options', async (importOriginal) => {
   return { ...actual, PLACEHOLDER_APPROVAL_TYPE_CODES: ['GOODS_ISSUE_DISPOSAL', 'PURCHASE_ORDER'] };
 });
 
+vi.mock('../../patterns/page-nav', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../patterns/page-nav')>()),
+  DEFAULT_PAGE_SIZE: 20,
+}));
+
 const t = messages.approvalRoute;
 
 const ROUTE = '/system/approval-route';
@@ -78,7 +83,7 @@ const isGet = (request: Request, pathname: string): boolean =>
   request.method === 'GET' && new URL(request.url).pathname === pathname;
 
 const isProbeQuery = (params: URLSearchParams): boolean =>
-  params.has('size') && params.get('size') !== '1' && params.has('approvalTypeCode');
+  params.get('size') === '100' && params.has('approvalTypeCode');
 const isProbe = (request: Request): boolean =>
   isGet(request, ROUTES_PATH) && isProbeQuery(new URL(request.url).searchParams);
 
@@ -88,8 +93,7 @@ const isActiveForCreate = (request: Request): boolean => {
   return (
     isGet(request, ROUTES_PATH) &&
     params.get('activeOnly') === 'true' &&
-    params.has('size') &&
-    params.get('size') !== '1' &&
+    params.get('size') === '100' &&
     !params.has('approvalTypeCode')
   );
 };
@@ -211,7 +215,7 @@ const listRequests = (requests: RecordedRequest[]): RecordedRequest[] =>
     (request) =>
       request.method === 'GET' &&
       request.url.pathname === ROUTES_PATH &&
-      !request.url.searchParams.has('size'),
+      request.url.searchParams.get('size') === '20',
   );
 
 const locationText = (): string => screen.getByTestId('location').textContent ?? '';

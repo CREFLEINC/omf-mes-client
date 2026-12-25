@@ -28,7 +28,7 @@ import { formatDateTime, type IssueRow } from '../product-disposal-request/types
 
 const t = messages.productDisposalRequest;
 
-const TAB_PAGE_SIZE = 50;
+const TAB_PAGE_SIZE = 100;
 
 const oneLine = (text: string) => (
   <CutHint className="cut-hint-text" text={text}>

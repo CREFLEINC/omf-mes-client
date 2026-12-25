@@ -209,7 +209,7 @@ describe('ErpOutboundScreen — 송신 예정 목록', () => {
     for (const name of ['처음', '이전', '다음', '마지막']) {
       expect(nav.getByRole('button', { name })).toBeDisabled();
     }
-    expect(pendingListRequests(requests).at(-1)?.searchParams.get('size')).toBe('50');
+    expect(pendingListRequests(requests).at(-1)?.searchParams.get('size')).toBe('100');
 
     await user.click(nav.getByRole('combobox', { name: '페이지 크기' }));
     expect(nav.getByRole('combobox', { name: '페이지 크기' })).toHaveTextContent('50건');
@@ -535,13 +535,13 @@ describe('ErpOutboundScreen — 보내는 내용', () => {
     );
   });
 
-  it('보내는 내용을 다루지 않는 항목은 예전처럼 50건씩 조회하고 열을 더하지 않는다', async () => {
+  it('보내는 내용을 다루지 않는 항목은 100건씩 조회하고 열을 더하지 않는다', async () => {
     const { requests } = renderScreen(contentRoutes, '?item=GOODS_RECEIPT');
 
     await pendingPane().findByText('SAMPLE-GR-0001');
     const list = pendingListRequests(requests).at(-1);
     expect(list?.searchParams.has('includeSendContent')).toBe(false);
-    expect(list?.searchParams.get('size')).toBe('50');
+    expect(list?.searchParams.get('size')).toBe('100');
     expect(headersOf(pendingPane().getByRole('table', { name: '송신 대기 목록' }))).toEqual([
       '문서 번호',
       '등록 일시',

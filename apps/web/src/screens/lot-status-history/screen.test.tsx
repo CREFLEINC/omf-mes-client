@@ -586,7 +586,7 @@ describe('Lot Status 화면 shell', () => {
     const { urls } = renderScreen('/quality/lot-status?lotType=SAMPLE_MATERIAL');
     const user = userEvent.setup();
 
-    expect(await screen.findByText('1 / 3')).toBeVisible();
+    expect(await screen.findByText('1 / 2')).toBeVisible();
     expect(screen.getAllByText('총 101건')).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: '다음' }));
     await waitFor(() => expect(locationSearch().get('page')).toBe('2'));
@@ -601,8 +601,8 @@ describe('Lot Status 화면 shell', () => {
     const { urls } = renderScreen('/quality/lot-status?lotType=SAMPLE_MATERIAL&page=2');
     const user = userEvent.setup();
 
-    await screen.findByText('2 / 3');
-    expect(lastRequest(urls, '/quality/lot-statuses')?.searchParams.get('size')).toBe('50');
+    await screen.findByText('2 / 2');
+    expect(lastRequest(urls, '/quality/lot-statuses')?.searchParams.get('size')).toBe('100');
     await user.click(screen.getByRole('combobox', { name: '페이지 크기' }));
     await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: /20건$/ }));
     await waitFor(() => expect(locationSearch().get('size')).toBe('20'));

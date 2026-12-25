@@ -81,7 +81,7 @@ import {
 } from './validation';
 import './layout.css';
 
-const LIST_PAGE_SIZE = 50;
+const LIST_PAGE_SIZE = 100;
 
 const t = messages.shipmentRequestCreate;
 
@@ -134,7 +134,7 @@ export const ShipmentRequestCreateScreen = () => {
   const listQuery = {
     ...toSourceFilterQuery(filters),
     ...(page > 1 ? { page } : {}),
-    ...(pageSize === LIST_PAGE_SIZE ? {} : { size: pageSize }),
+    size: pageSize,
   };
   const list = useSalesOrderList(listQuery);
   const rows = list.data?.items ?? EMPTY_ROWS;

@@ -166,7 +166,9 @@ describe('toScopedSearchParams', () => {
 
 describe('toDepartmentListQuery', () => {
   it('빈 값·꺼진 확인칸·첫 쪽을 싣지 않는다', () => {
-    expect(toDepartmentListQuery({ q: '', scopeId: '', includeInactive: false }, 1)).toEqual({});
+    expect(toDepartmentListQuery({ q: '', scopeId: '', includeInactive: false }, 1)).toEqual({
+      size: 100,
+    });
   });
 
   it('걸린 조건만 계약 이름으로 싣는다', () => {
@@ -175,6 +177,7 @@ describe('toDepartmentListQuery', () => {
       businessUnitId: 1001,
       includeInactive: true,
       page: 2,
+      size: 100,
     });
   });
 });
@@ -186,6 +189,7 @@ describe('toWorkerListQuery', () => {
       departmentId: 2002,
       includeInactive: true,
       page: 3,
+      size: 100,
     });
   });
 
@@ -231,7 +235,7 @@ describe('toSearchParams', () => {
 
 describe('toCodeGroupListQuery', () => {
   it('빈 값·꺼진 확인칸·첫 쪽을 싣지 않는다', () => {
-    expect(toCodeGroupListQuery({ q: '', includeInactive: false }, 1)).toEqual({});
+    expect(toCodeGroupListQuery({ q: '', includeInactive: false }, 1)).toEqual({ size: 100 });
   });
 
   it('걸린 조건만 싣는다', () => {
@@ -239,6 +243,7 @@ describe('toCodeGroupListQuery', () => {
       q: 'SYN',
       includeInactive: true,
       page: 2,
+      size: 100,
     });
   });
 
@@ -318,7 +323,7 @@ describe('toPartnerSearchParams', () => {
 
 describe('toPartnerListQuery', () => {
   it('빈 값·꺼진 확인칸·첫 쪽을 싣지 않는다', () => {
-    expect(toPartnerListQuery({ q: '', includeInactive: false }, 1)).toEqual({});
+    expect(toPartnerListQuery({ q: '', includeInactive: false }, 1)).toEqual({ size: 100 });
   });
 
   it('걸린 조건만 싣는다', () => {
@@ -326,6 +331,7 @@ describe('toPartnerListQuery', () => {
       q: 'SAMPLE',
       includeInactive: true,
       page: 2,
+      size: 100,
     });
   });
 
@@ -339,7 +345,7 @@ describe('toPartnerListQuery', () => {
     const query = toPartnerListQuery({ q: 'SAMPLE', includeInactive: true }, 2);
 
     expect('roleTypeCode' in query).toBe(false);
-    expect(Object.keys(query)).toEqual(['q', 'includeInactive', 'page']);
+    expect(Object.keys(query)).toEqual(['q', 'includeInactive', 'page', 'size']);
   });
 });
 

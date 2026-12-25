@@ -235,7 +235,7 @@ export const InboundHistory = ({
   const rows = events.data ?? [];
   const [paging, setPaging] = useState<{ page: number; size: (typeof LIST_PAGE_SIZES)[number] }>({
     page: 1,
-    size: 50,
+    size: 100,
   });
   const pageRows = rows.slice((paging.page - 1) * paging.size, paging.page * paging.size);
   const inboundLots = useInboundLotRefs(splitPartnerIdsOf(rows));

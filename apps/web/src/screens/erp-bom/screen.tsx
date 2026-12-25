@@ -358,7 +358,7 @@ export const ErpBomScreen = () => {
     ...(filters.hasBom ? { hasBom: true } : {}),
     ...(filters.q === '' ? {} : { q: filters.q }),
     ...(page > 1 ? { page } : {}),
-    ...(size === null ? {} : { size }),
+    size: size ?? PARENT_PAGE_SIZE,
   });
   const parentRows = parents.data?.items ?? [];
   const meta = parents.data?.page ?? { page, size: size ?? PARENT_PAGE_SIZE, total: 0 };

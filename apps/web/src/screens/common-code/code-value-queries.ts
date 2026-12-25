@@ -2,6 +2,7 @@ import type { components } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { DEFAULT_PAGE_SIZE } from '../../patterns/page-nav';
 import { runRequest } from '../../patterns/request';
 import type { CodeValue, CodeValuePageMeta } from './code-value-types';
 
@@ -16,6 +17,7 @@ export interface CodeValueListQuery {
   codeGroupId: number;
   includeInactive?: boolean;
   page?: number;
+  size?: number;
 }
 
 export const toCodeValueListQuery = (
@@ -26,6 +28,7 @@ export const toCodeValueListQuery = (
   codeGroupId,
   ...(includeInactive ? { includeInactive: true } : {}),
   ...(page > 1 ? { page } : {}),
+  size: DEFAULT_PAGE_SIZE,
 });
 
 export const codeValueKeys = {

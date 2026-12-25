@@ -291,6 +291,7 @@ describe('첫 진입', () => {
     expect([...(lastListQuery(requests)?.keys() ?? [])].sort()).toEqual([
       'assignedToMe',
       'pendingOnly',
+      'size',
     ]);
   });
 
@@ -506,12 +507,12 @@ describe('쪽 이동', () => {
     expect(lastListQuery(requests)?.get('requestedByMe')).toBe('true');
   });
 
-  it('쪽 크기를 고르기 전에는 크기를 싣지 않는다', async () => {
+  it('쪽 크기를 고르기 전에는 100건을 싣는다', async () => {
     const { requests } = renderScreen([listRoute(), countRoute(), detailRoute()]);
 
     await waitForList();
 
-    expect(lastListQuery(requests)?.has('size')).toBe(false);
+    expect(lastListQuery(requests)?.get('size')).toBe('100');
   });
 
   it('쪽 크기를 고르면 첫 쪽으로 돌아가 그 크기로 조회하고, 조건이 바뀌어도 크기는 남는다', async () => {

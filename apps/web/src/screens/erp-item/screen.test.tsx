@@ -189,11 +189,11 @@ describe('ErpItemScreen', () => {
     });
   });
 
-  it('쪽 넘김은 서버 쪽 넘김 — 쪽 크기를 고르기 전엔 size 를 싣지 않고, 다음 쪽은 page 로 싣는다', async () => {
+  it('쪽 넘김은 서버 쪽 넘김 — 쪽 크기를 고르기 전엔 100건을 싣고, 다음 쪽은 page 로 싣는다', async () => {
     const { user, urls } = renderScreen([listRoute(ROWS, 120)]);
     await screen.findByText('합성 품목 B');
     const first = urls().find((url) => url.pathname === LIST_PATH);
-    expect(first?.searchParams.has('size')).toBe(false);
+    expect(first?.searchParams.get('size')).toBe('100');
 
     const nav = within(screen.getByRole('navigation', { name: '쪽 이동' }));
     expect(nav.getByText('총 120건')).toBeInTheDocument();

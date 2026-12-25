@@ -64,7 +64,7 @@ describe('useInspectionQueue', () => {
 
     expect(sent?.searchParams.get('inspectionTypeCode')).toBe('OQC');
     expect(sent?.searchParams.get('pendingOnly')).toBe('true');
-    expect(sent?.searchParams.get('size')).toBe('50');
+    expect(sent?.searchParams.get('size')).toBe('100');
     expect(sent?.searchParams.has('statusCode')).toBe(false);
     expect(sent?.searchParams.has('requestedFrom')).toBe(false);
     expect(sent?.searchParams.has('inspectedFrom')).toBe(false);

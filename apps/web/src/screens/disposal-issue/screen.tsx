@@ -222,7 +222,7 @@ export const DisposalIssueScreen = () => {
   const listQuery = {
     ...toFilterQuery(filters),
     ...(page > 1 ? { page } : {}),
-    ...(pageSize === PAGE_SIZE ? {} : { size: pageSize }),
+    size: pageSize,
   };
 
   const list = useGoodsReceipts(listQuery, isDisposalTab);
@@ -240,7 +240,7 @@ export const DisposalIssueScreen = () => {
   const historyQuery = {
     ...toIssueFilterQuery(historyFilters),
     ...(historyPage > 1 ? { page: historyPage } : {}),
-    ...(historyPageSize === PAGE_SIZE ? {} : { size: historyPageSize }),
+    size: historyPageSize,
   };
 
   const issueList = useGoodsIssues(historyQuery, isHistoryTab);

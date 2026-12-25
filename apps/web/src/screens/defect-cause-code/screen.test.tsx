@@ -271,7 +271,7 @@ describe('DefectCauseCodeScreen — 목록 조회', () => {
     expect(screen.getByRole('button', { name: '처음' })).toBeDisabled();
     expect(screen.getByRole('button', { name: '이전' })).toBeDisabled();
     expect(pageListRequests(requests, DEFECT_LIST_PATH).at(-1)?.url.searchParams.get('size')).toBe(
-      '50',
+      '100',
     );
 
     await user.click(screen.getByRole('button', { name: '다음' }));

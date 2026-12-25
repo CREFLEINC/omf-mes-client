@@ -41,7 +41,7 @@ export const readPage = (params: URLSearchParams): number => {
   return Number.isSafeInteger(page) && page > 0 ? page : 1;
 };
 
-export const LIST_PAGE_SIZES = [10, 20, 50] as const;
+export const LIST_PAGE_SIZES = [10, 20, 50, 100] as const;
 export type ListPageSize = (typeof LIST_PAGE_SIZES)[number];
 
 export const readSize = (params: URLSearchParams): ListPageSize | null => {
@@ -76,7 +76,7 @@ export const isIsoDate = (value: string): boolean => {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
 };
 
-export const LIST_PAGE_SIZE = 50;
+export const LIST_PAGE_SIZE = 100;
 
 export const toListQuery = (
   filters: ErpProductionOrderFilters,

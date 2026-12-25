@@ -13,7 +13,7 @@ type WorkOrderProgress = components['schemas']['WorkOrderProgress'];
 type PreIssuedLotSummary = components['schemas']['PreIssuedLotSummary'];
 type PageMeta = components['schemas']['PageMeta'];
 
-export const WORK_ORDER_CLOSE_PAGE_SIZE = 50;
+export const WORK_ORDER_CLOSE_PAGE_SIZE = 100;
 type CodeValue = components['schemas']['CodeValue'];
 type ProductionOrder = components['schemas']['ProductionOrder'];
 export type WorkOrderCloseDailyResults = components['schemas']['WorkOrderDailyResults'];
@@ -273,9 +273,7 @@ export const useWorkOrderCloseCandidates = (
               ...(filters.autoFinalizeReasonCode === undefined
                 ? {}
                 : { autoFinalizeReasonCode: filters.autoFinalizeReasonCode }),
-              ...(filters.size === undefined || filters.size === WORK_ORDER_CLOSE_PAGE_SIZE
-                ? {}
-                : { size: filters.size }),
+              size: filters.size ?? WORK_ORDER_CLOSE_PAGE_SIZE,
               ...(filters.plannedStartSort === undefined
                 ? {}
                 : { sort: `plannedStartAt,${filters.plannedStartSort}` as const }),

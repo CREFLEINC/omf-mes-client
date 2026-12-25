@@ -35,7 +35,7 @@ import type { BreakdownReportView, SelectOption } from './types';
 
 const t = messages.equipmentFailure;
 
-const LIST_PAGE_SIZE = 50;
+const LIST_PAGE_SIZE = 100;
 
 const EMPTY_ROWS: BreakdownReportView[] = [];
 
@@ -51,7 +51,7 @@ export const EquipmentFailureScreen = () => {
   const listQuery = useMemo(
     () => ({
       ...toListQuery(filters, page),
-      ...(pageSize === LIST_PAGE_SIZE ? {} : { size: pageSize }),
+      size: pageSize,
     }),
     [filters, page, pageSize],
   );

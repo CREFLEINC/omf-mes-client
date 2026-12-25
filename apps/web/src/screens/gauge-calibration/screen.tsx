@@ -36,7 +36,7 @@ import { byRecentFirst, type CalibrationView, type SelectOption } from './types'
 
 const t = messages.gaugeCalibration;
 
-const LIST_PAGE_SIZE = 50;
+const LIST_PAGE_SIZE = 100;
 
 const EMPTY_ROWS: CalibrationView[] = [];
 
@@ -49,7 +49,7 @@ export const GaugeCalibrationScreen = () => {
   const listQuery = useMemo(
     () => ({
       ...toListQuery(filters, page),
-      ...(pageSize === LIST_PAGE_SIZE ? {} : { size: pageSize }),
+      size: pageSize,
     }),
     [filters, page, pageSize],
   );
