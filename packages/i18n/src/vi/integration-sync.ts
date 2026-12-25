@@ -96,6 +96,7 @@ export const integrationSync: Translated<typeof ko.integrationSync> = {
     retryCount: 'Số lần thử lại',
     createdAt: 'Thời điểm phát sinh',
     lastErrorMessage: 'Nội dung lỗi',
+    sendDate: 'Ngày gộp',
     retry: 'Xử lý lại',
     retryTimes: (count: number): string => `${String(count)} lần`,
   },
@@ -147,6 +148,13 @@ export const integrationSync: Translated<typeof ko.integrationSync> = {
       warehouse: 'Kho xuất',
       empty: 'Không có vật tư nào được gửi',
     },
+    daySources: {
+      title: 'Chứng từ trong lượt gộp',
+      loading: 'Đang tải chứng từ trong lượt gộp',
+      kind: 'Loại',
+      cancelled: 'Hủy',
+      empty: 'Không có chứng từ trong lượt gộp',
+    },
     receipts: {
       title: 'Phiếu nhận được gộp',
       loading: 'Đang tải phiếu nhận',
@@ -169,6 +177,10 @@ export const integrationSync: Translated<typeof ko.integrationSync> = {
     completedAt: 'Thời điểm hoàn tất',
     linkInfo: 'Thông tin liên kết',
     processTimes: 'Thời điểm xử lý',
+    dayBundle: 'Gộp theo ngày',
+    openDayBundle: (order: number, total: number): string =>
+      total > 1 ? `Mở lượt gửi gộp ${String(order)}` : 'Mở lượt gửi gộp',
+    dayBundleWaiting: 'Sẽ được gộp và gửi trong lượt gộp theo ngày tiếp theo',
   },
   status: {
     failed: 'Thất bại',

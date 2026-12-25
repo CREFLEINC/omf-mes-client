@@ -105,6 +105,13 @@ export const MessageTable = ({
       render: (row) => orEmptyMark(formatDateTime(row.createdAt)),
     },
     {
+      key: 'sendDate',
+      header: t.table.sendDate,
+      align: 'center',
+      width: '104px',
+      render: (row) => orEmptyMark(row.sendDate ?? null),
+    },
+    {
       key: 'retry',
       header: t.table.retry,
       align: 'center',

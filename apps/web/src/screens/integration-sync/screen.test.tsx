@@ -219,7 +219,7 @@ describe('IntegrationSyncScreen — 기간 필수 조회', () => {
 });
 
 describe('IntegrationSyncScreen — 목록 표시', () => {
-  it('선택 열과 여섯 열, 응답 건수만큼의 행이 나온다', async () => {
+  it('선택 열과 일곱 열, 응답 건수만큼의 행이 나온다', async () => {
     renderScreen([listRoute()]);
 
     expect(await screen.findByText('SAMPLE-KEY-0001')).toBeInTheDocument();
@@ -237,6 +237,7 @@ describe('IntegrationSyncScreen — 목록 표시', () => {
       '상태',
       '재시도 횟수',
       '연동일시',
+      '묶음 날짜',
       '재처리',
     ]);
     expect(within(table).getAllByRole('row')).toHaveLength(messageRowFixtures.length + 1);
