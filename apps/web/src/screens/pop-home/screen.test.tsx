@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { PopIdentityProvider, UNKNOWN_POP_IDENTITY } from '../../patterns/pop-identity';
 import { POP_SCREENS } from '../../patterns/pop-screen-catalog';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
+import type { PickingOrder } from './issue-requests';
 import { PopHomeScreen } from './screen';
 
 const t = messages.popChrome.home;
@@ -272,7 +273,23 @@ const WAREHOUSE_CODES = [
   'P-04-06',
 ];
 
-const setupWarehouse = (codes: readonly string[], calls: URL[] = []) =>
+const ISSUE_ORDER = {
+  pickingOrderId: 501,
+  sourceDocumentTypeCode: 'MATERIAL_ISSUE_REQUEST',
+  itemCount: 3,
+  pickedLotCount: 0,
+  stockAvailable: true,
+  requiredAt: null,
+  toWarehouse: { warehouseId: 41, warehouseCode: 'SYN-WH41', warehouseName: '합성 창고' },
+  leadItem: { itemId: 9, itemCode: 'SYN-ITEM', itemName: '합성 자재' },
+} as Partial<PickingOrder>;
+
+const setupWarehouse = (
+  codes: readonly string[],
+  calls: URL[] = [],
+  pickingOrders: () => Response = () =>
+    jsonResponse({ items: [], page: { page: 1, size: 100, total: 0 } }),
+) =>
   renderWithProviders(
     <PopIdentityProvider
       value={{ ...UNKNOWN_POP_IDENTITY, workerNo: '2048', plantId: 1001, warehouseId: 31 }}
@@ -305,12 +322,21 @@ const setupWarehouse = (codes: readonly string[], calls: URL[] = []) =>
             jsonResponse({ items: [], page: { page: 1, size: 1, total: 21 }, unprintedCount: 21 }),
         },
         {
-          match: (request) => new URL(request.url).pathname === '/inventory/balances',
+          match: (request) => new URL(request.url).pathname === '/logistics/picking-orders',
           respond: (request) => {
             calls.push(new URL(request.url));
+            return pickingOrders();
+          },
+        },
+        {
+          match: (request) => new URL(request.url).pathname === '/inventory/balances',
+          respond: (request) => {
+            const url = new URL(request.url);
+            calls.push(url);
+            const isHeldOnly = url.searchParams.get('heldOnly') === 'true';
             return jsonResponse({
               items: [],
-              page: { page: 1, size: 1, total: 12 },
+              page: { page: 1, size: 1, total: isHeldOnly ? 2 : 12 },
               summary: {
                 itemCount: 12,
                 lotCount: 48,
@@ -319,6 +345,26 @@ const setupWarehouse = (codes: readonly string[], calls: URL[] = []) =>
                 blockedQty: 0,
                 asOf: '2026-12-15T05:02:00Z',
               },
+            });
+          },
+        },
+        {
+          match: (request) => new URL(request.url).pathname === '/inventory/material-stocks',
+          respond: (request) => {
+            calls.push(new URL(request.url));
+            return jsonResponse({
+              items: [],
+              page: { page: 1, size: 1, total: 12 },
+              counts: {
+                all: 12,
+                none: 0,
+                short: 0,
+                enough: 12,
+                notRequired: 0,
+                requestShort: 3,
+                incoming: 7,
+              },
+              producibleQty: null,
             });
           },
         },
@@ -339,8 +385,8 @@ const remainingRows = (): HTMLElement[] =>
     .queryAllByRole('button')
     .filter((button) => button.classList.contains('home-row'));
 
-describe('PopHomeScreen — 창고 단말 홈(점검 2 · 안 A)', () => {
-  it('생산 현황 대신 창고 남은 작업 · 이 창고 재고 · 창고 바로가기를 보인다', async () => {
+describe('PopHomeScreen — 창고 단말 홈', () => {
+  it('생산 현황 대신 출고 요청 · 확인할 재고 · 남은 작업 · 창고 바로가기를 보인다', async () => {
     const calls: URL[] = [];
     setupWarehouse(WAREHOUSE_CODES, calls);
 
@@ -348,18 +394,27 @@ describe('PopHomeScreen — 창고 단말 홈(점검 2 · 안 A)', () => {
       expect(remainingRows()).toHaveLength(3);
     });
     const rows = remainingRows();
-    expect(rows[0]).toHaveTextContent(t.remainingHints['/pop/goods-issue-qr'] ?? '');
     expect(rows[0]).toHaveTextContent(t.remainingCount(21));
     expect(rows[1]).toHaveTextContent(t.remainingCount(2));
-    expect(rows[2]).toHaveTextContent(t.remainingHints['/pop/material-lot-label'] ?? '');
     expect(rows[2]).toHaveTextContent(t.remainingCount(1));
 
     const stock = screen.getByRole('region', { name: new RegExp(`^${t.stockTitle}`, 'u') });
-    expect(await within(stock).findByText(t.stockItemCount(12))).toBeInTheDocument();
-    expect(within(stock).getByText(t.stockLotCount(48))).toBeInTheDocument();
-    const balance = calls.find((url) => url.pathname === '/inventory/balances');
-    expect(balance?.searchParams.get('warehouseId')).toBe('31');
-    expect(balance?.searchParams.get('groupBy')).toBe('ITEM');
+    expect(await within(stock).findByText(t.stockItemCount(2))).toBeInTheDocument();
+    expect(
+      await within(stock).findByRole('button', {
+        name: `${t.stockRequestShort}${t.stockItemCount(3)}`,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(stock).getByRole('button', { name: `${t.stockIncoming}${t.stockItemCount(7)}` }),
+    ).toBeInTheDocument();
+    const [materialQuery] = calls.filter((url) => url.pathname === '/inventory/material-stocks');
+    expect(materialQuery?.searchParams.get('plantId')).toBe('1001');
+    expect(materialQuery?.searchParams.get('warehouseId')).toBe('31');
+    expect(await within(stock).findByText(t.stockTotals(12, 48))).toBeInTheDocument();
+    const balances = calls.filter((url) => url.pathname === '/inventory/balances');
+    expect(balances.map((url) => url.searchParams.get('warehouseId'))).toEqual(['31', '31']);
+    expect(balances.map((url) => url.searchParams.get('groupBy'))).toEqual(['ITEM', 'ITEM']);
 
     expect(screen.queryByRole('region', { name: new RegExp(`^${t.statusTitle}`, 'u') })).toBeNull();
     expect(calls.some((url) => url.pathname === '/production/work-orders')).toBe(false);
@@ -380,7 +435,7 @@ describe('PopHomeScreen — 창고 단말 홈(점검 2 · 안 A)', () => {
     );
   });
 
-  it('재고 조회 화면이 없는 창고 단말은 재고 칸 없이 남은 작업만 넓게 보인다', async () => {
+  it('재고 조회 화면이 없는 창고 단말은 재고 칸 없이 출고 요청과 남은 작업을 보인다', async () => {
     const calls: URL[] = [];
     setupWarehouse(['P-01-02', 'P-04-06'], calls);
 
@@ -389,5 +444,36 @@ describe('PopHomeScreen — 창고 단말 홈(점검 2 · 안 A)', () => {
     });
     expect(screen.queryByRole('region', { name: new RegExp(`^${t.stockTitle}`, 'u') })).toBeNull();
     expect(calls.some((url) => url.pathname === '/inventory/balances')).toBe(false);
+  });
+
+  it('이 창고에서 피킹이 끝나지 않은 자재 출고 요청만 조회해 보인다', async () => {
+    const calls: URL[] = [];
+    setupWarehouse(WAREHOUSE_CODES, calls, () =>
+      jsonResponse({
+        items: [
+          { ...ISSUE_ORDER, itemCount: 3, pickedItemCount: 2, pickedLotCount: 4 },
+          { ...ISSUE_ORDER, pickingOrderId: 502, sourceDocumentTypeCode: 'SHIPMENT_REQUEST' },
+        ],
+        page: { page: 1, size: 100, total: 2 },
+      }),
+    );
+
+    const table = within(await screen.findByRole('table', { name: t.issueTitle }));
+    expect(table.getAllByRole('row')).toHaveLength(2);
+    expect(table.getByText(t.issuePicking(2, 3))).toBeInTheDocument();
+
+    const [query] = calls.filter((url) => url.pathname === '/logistics/picking-orders');
+    expect(query?.searchParams.get('statusCode')).toBe('REGISTERED');
+    expect(query?.searchParams.get('warehouseId')).toBe('31');
+    expect(query?.searchParams.get('wholeLot')).toBeNull();
+  });
+
+  it('출고 요청을 조회할 수 없어도 재고와 남은 작업은 그대로 쓴다', async () => {
+    setupWarehouse(WAREHOUSE_CODES, [], () => jsonResponse({}, { status: 403 }));
+
+    expect(await screen.findByText(t.issueFailed)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(remainingRows()).toHaveLength(3);
+    });
   });
 });

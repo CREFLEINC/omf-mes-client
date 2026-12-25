@@ -108,6 +108,33 @@ const savedResult = (judgment: string, nonconformanceNo: string | null = null) =
   nonconformanceNo,
 });
 
+const cancelledResult = (cancelledNonconformanceNo: string | null = null) => ({
+  inspectionResultId: 6101,
+  lotId: LOOKUP.lotId,
+  lotNo: LOOKUP.lotNo,
+  lotStatusCode: 'NORMAL',
+  cancelledNonconformanceNo,
+  cancelledAt: '2026-12-25T03:00:00Z',
+});
+
+const judgedLookup = (
+  judgment: Partial<NonNullable<LotOqcLookup['lastJudgment']>> = {},
+  lookup: Partial<LotOqcLookup> = {},
+): LotOqcLookup => ({
+  ...LOOKUP,
+  ...lookup,
+  lastJudgment: {
+    judgmentCode: 'ACCEPTED',
+    inspectionResultId: 6101,
+    resultNo: 'IRS-20261225-0001',
+    round: 1,
+    inspectedAt: '2026-12-25T02:00:00Z',
+    lotNo: LOOKUP.lotNo,
+    cancelBlockedCode: null,
+    ...judgment,
+  },
+});
+
 interface Options {
   lookups?: (LotOqcLookup | null)[];
   lotRequestStatus?: 'REQUESTED' | 'COMPLETED';
@@ -116,6 +143,7 @@ interface Options {
   withXrf?: boolean;
   withNumeric?: boolean;
   saves?: (() => Response)[];
+  cancels?: (() => Response)[];
   pickedRequests?: {
     inspectionRequestId: number;
     inspectionRequestNo: string;
@@ -125,6 +153,7 @@ interface Options {
 
 const renderScreen = (options: Options = {}) => {
   const writes: Request[] = [];
+  const cancels: Request[] = [];
   const openedRequests: number[] = [];
   const lookups = [...(options.lookups ?? [LOOKUP])];
   let lastLookup: LotOqcLookup | null = lookups[0] ?? null;
@@ -150,6 +179,10 @@ const renderScreen = (options: Options = {}) => {
       writes.push(request.clone());
       const next = options.saves?.shift();
       return next?.() ?? jsonResponse(savedResult('ACCEPTED'), { status: 201 });
+    }
+    if (request.method === 'POST' && /^\/quality\/lot-oqc-inspections\/\d+:cancel$/.test(path)) {
+      cancels.push(request.clone());
+      return options.cancels?.shift()?.() ?? jsonResponse(cancelledResult());
     }
     if (path.startsWith('/quality/oqc-lots/')) {
       return jsonResponse({
@@ -240,7 +273,7 @@ const renderScreen = (options: Options = {}) => {
     { route: '/pop/oqc-inspection', fetch: stubFetch },
   );
 
-  return { writes, openedRequests };
+  return { writes, cancels, openedRequests };
 };
 
 const scan = async (user: ReturnType<typeof userEvent.setup>, lotNo = LOOKUP.lotNo) => {
@@ -406,6 +439,8 @@ describe('OQC 검사 LOT 스캔 판정', () => {
             round: 1,
             inspectedAt: '2026-12-16T03:22:00Z',
             lotNo: LOOKUP.lotNo,
+            inspectionResultId: 6100,
+            cancelBlockedCode: null,
           },
         },
       ],
@@ -559,5 +594,153 @@ describe('OQC 검사 LOT 스캔 판정', () => {
       expect(writes).toHaveLength(1);
     });
     expect(await writes[0]?.json()).toMatchObject({ lotId: LOOKUP.lotId });
+  });
+
+  const cancelButton = () => screen.findByRole('button', { name: t.cancel.button });
+  const confirmCancel = async (user: ReturnType<typeof userEvent.setup>) => {
+    const dialog = await screen.findByRole('dialog', { name: t.cancel.title });
+    await user.click(within(dialog).getByRole('button', { name: t.cancel.button }));
+  };
+  const openDoneRequest = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(
+      await screen.findByRole('tab', {
+        name: new RegExp(messages.popOqcInspection.queue.doneHeading, 'u'),
+      }),
+    );
+    await user.click(
+      await screen.findByRole('button', {
+        name: messages.popOqcInspection.queue.selectRow(lotRequest.inspectionRequestNo),
+      }),
+    );
+  };
+
+  it('저장 직후 안내에서 판정을 취소하면 사번 · 멱등 키를 보내고 그 LOT 을 다시 연다', async () => {
+    const user = userEvent.setup();
+    const { cancels } = renderScreen();
+    await scan(user);
+    await user.click(
+      await screen.findByRole('radio', {
+        name: messages.oqcInspection.shipment.judgments.ACCEPTED,
+      }),
+    );
+    await user.click(submitButton());
+
+    await user.click(await cancelButton());
+    expect(cancels).toHaveLength(0);
+    await confirmCancel(user);
+
+    await waitFor(() => {
+      expect(cancels).toHaveLength(1);
+    });
+    expect(new URL(cancels[0]?.url ?? '').pathname).toBe(
+      '/quality/lot-oqc-inspections/6101:cancel',
+    );
+    expect(cancels[0]?.headers.get('X-Worker-No')).toBe('900028');
+    expect(cancels[0]?.headers.get('Idempotency-Key')).toBeTruthy();
+    expect(await screen.findByText(t.cancel.done(LOOKUP.itemName))).toBeInTheDocument();
+    expect(await screen.findByRole('radiogroup', { name: t.entry.judgment })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('불합격으로 막힌 LOT 을 다시 스캔해 취소하면 바로 판정할 수 있다', async () => {
+    const user = userEvent.setup();
+    renderScreen({
+      lookups: [
+        judgedLookup({ judgmentCode: 'REJECTED' }, { blockedCode: 'LOT_DEFECTIVE' }),
+        LOOKUP,
+      ],
+      cancels: [() => jsonResponse(cancelledResult('NC-20261225-0001'))],
+    });
+    await scan(user);
+    expect(await screen.findByText(t.blocked.LOT_DEFECTIVE.title)).toBeInTheDocument();
+    await user.click(await cancelButton());
+    expect(await screen.findByText(t.cancel.bodyRejected)).toBeInTheDocument();
+    await confirmCancel(user);
+
+    expect(
+      await screen.findByText(t.cancel.doneWithNonconformance(LOOKUP.itemName, 'NC-20261225-0001')),
+    ).toBeInTheDocument();
+    expect(await screen.findByRole('radiogroup', { name: t.entry.judgment })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.cancel.button })).not.toBeInTheDocument();
+  });
+
+  it('취소할 수 없는 판정은 버튼 대신 이유를 보인다', async () => {
+    const user = userEvent.setup();
+    renderScreen({ lookups: [judgedLookup({ cancelBlockedCode: 'STOCK_MOVED' })] });
+    await scan(user);
+    expect(await screen.findByText(t.cancel.blocked.STOCK_MOVED)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.cancel.button })).not.toBeInTheDocument();
+  });
+
+  it('응답을 못 받으면 같은 멱등 키로 다시 보내고, 거절되면 이유를 보이고 막는다', async () => {
+    const user = userEvent.setup();
+    const { cancels } = renderScreen({
+      lookups: [judgedLookup()],
+      cancels: [
+        () => jsonResponse({ message: '서버 오류' }, { status: 500 }),
+        () =>
+          jsonResponse(
+            { conflictCause: 'user', code: 'LOT_ALREADY_PICKED', message: '피킹된 LOT' },
+            { status: 409 },
+          ),
+      ],
+    });
+    await scan(user);
+    await user.click(await cancelButton());
+    await confirmCancel(user);
+    await waitFor(() => {
+      expect(cancels).toHaveLength(1);
+    });
+    const dialog = screen.getByRole('dialog', { name: t.cancel.title });
+    await waitFor(() => {
+      expect(within(dialog).getByRole('button', { name: t.cancel.button })).toBeEnabled();
+    });
+    await confirmCancel(user);
+
+    expect(
+      await within(dialog).findByText(t.cancel.blocked.LOT_ALREADY_PICKED),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: t.cancel.button })).toBeDisabled();
+    expect(cancels[1]?.headers.get('Idempotency-Key')).toBe(
+      cancels[0]?.headers.get('Idempotency-Key'),
+    );
+  });
+
+  it('판정 완료 목록에서 마지막 판정을 취소한다', async () => {
+    const user = userEvent.setup();
+    const { cancels } = renderScreen({
+      lotRequestStatus: 'COMPLETED',
+      lookups: [judgedLookup({ inspectionResultId: confirmedRound.inspectionResultId }), LOOKUP],
+    });
+    await openDoneRequest(user);
+    const button = await cancelButton();
+    await waitFor(() => {
+      expect(button).toBeEnabled();
+    });
+    await user.click(button);
+    await confirmCancel(user);
+    await waitFor(() => {
+      expect(cancels).toHaveLength(1);
+    });
+    expect(new URL(cancels[0]?.url ?? '').pathname).toBe(
+      `/quality/lot-oqc-inspections/${String(confirmedRound.inspectionResultId)}:cancel`,
+    );
+    expect(await screen.findByRole('radiogroup', { name: t.entry.judgment })).toBeInTheDocument();
+  });
+
+  it('판정 완료 목록에서 취소할 수 없는 판정은 이유를 보이고 버튼을 막는다', async () => {
+    const user = userEvent.setup();
+    renderScreen({
+      lotRequestStatus: 'COMPLETED',
+      lookups: [
+        judgedLookup({
+          inspectionResultId: confirmedRound.inspectionResultId,
+          cancelBlockedCode: 'NOT_POP_RESULT',
+        }),
+      ],
+    });
+    await openDoneRequest(user);
+    expect(await screen.findByText(t.cancel.blocked.NOT_POP_RESULT)).toBeInTheDocument();
+    expect(await cancelButton()).toBeDisabled();
   });
 });

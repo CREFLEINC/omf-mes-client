@@ -1,8 +1,10 @@
-import type { ApiClient, components, paths } from '@omf-mes/api-client';
+import type { ApiClient, components, MaterialStockPage, paths } from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
+import type { PickingOrder } from './issue-requests';
+
 type Client = ApiClient['client'];
 export type WorkOrder = components['schemas']['WorkOrder'];
 type StockSummary = components['schemas']['InventoryBalanceSummary'];
@@ -192,6 +194,76 @@ export const useWarehouseStockSummary = (
         }),
       );
       return data.summary;
+    },
+  });
+};
+
+export const useHeldItemCount = (warehouseId: number): UseQueryResult<number> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: ['pop-home', 'held-items', warehouseId],
+    refetchInterval: HOME_STATUS_INTERVAL_MS,
+    queryFn: async () => {
+      const data = await runRequest(() =>
+        client.GET('/inventory/balances', {
+          params: { query: { groupBy: 'ITEM', warehouseId, heldOnly: true, page: 1, size: 1 } },
+        }),
+      );
+      return data.page.total;
+    },
+  });
+};
+
+export const useMaterialStockCounts = (
+  plantId: number | null,
+  warehouseId: number,
+): UseQueryResult<MaterialStockPage['counts']> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: ['pop-home', 'material-counts', plantId, warehouseId],
+    enabled: plantId !== null,
+    refetchInterval: HOME_STATUS_INTERVAL_MS,
+    queryFn: async () => {
+      if (plantId === null) throw new Error('단말 공장을 알기 전에는 조회하지 않습니다.');
+
+      const data = await runRequest(() =>
+        client.GET('/inventory/material-stocks', {
+          params: { query: { plantId, warehouseId, page: 1, size: 1 } },
+        }),
+      );
+      return data.counts;
+    },
+  });
+};
+
+const ISSUE_REQUEST_PAGE_SIZE = 100;
+
+export const useIssueRequests = (warehouseId: number): UseQueryResult<PickingOrder[]> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: ['pop-home', 'issue-requests', warehouseId],
+    refetchInterval: HOME_STATUS_INTERVAL_MS,
+    queryFn: async () => {
+      const orders: PickingOrder[] = [];
+      let received = 0;
+
+      for (let page = 1; ; page += 1) {
+        const data = await runRequest(() =>
+          client.GET('/logistics/picking-orders', {
+            params: {
+              query: { statusCode: 'REGISTERED', warehouseId, page, size: ISSUE_REQUEST_PAGE_SIZE },
+            },
+          }),
+        );
+        received += data.items.length;
+        orders.push(
+          ...data.items.filter((each) => each.sourceDocumentTypeCode === 'MATERIAL_ISSUE_REQUEST'),
+        );
+        if (data.items.length === 0 || received >= data.page.total) return orders;
+      }
     },
   });
 };
