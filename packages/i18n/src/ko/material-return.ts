@@ -106,6 +106,10 @@ export const materialReturn = {
     close: '닫기',
     loading: '불러오는 중입니다.',
     loadFailed: '목록을 불러오지 못했습니다. 연결을 확인하고 다시 열어 주세요.',
+    showAll: '생산 반납 없는 LOT 보기',
+    recentFieldReturn: '생산 POP 반납 · 최근 출고',
+    emptyFieldReturn:
+      '생산 POP 에서 반납한 자재가 없습니다. 반납 등록을 빠뜨렸으면 「생산 반납 없는 LOT 보기」로 찾으세요.',
     emptyWorkOrders: '반납할 잔량이 있는 W/O 가 없습니다.',
     emptySearch: (query: string) => `${query} 검색 결과가 없습니다.`,
     emptyLots:

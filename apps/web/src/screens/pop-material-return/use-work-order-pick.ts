@@ -33,10 +33,12 @@ export const useWorkOrderPick = ({
   const [picked, setPicked] = useState<ReadonlySet<number>>(new Set());
   const [seenNos, setSeenNos] = useState<ReadonlyMap<number, string>>(new Map());
   const [isAdding, setAdding] = useState(false);
+  /** 예외용 — 생산 POP 반납이 없는 LOT 도 본다(#2798). 화면을 열 때마다 꺼짐. */
+  const [showAll, setShowAll] = useState(false);
 
-  const workOrders = useReturnWorkOrders(usePaused(query, QUERY_PAUSE_MS), true);
+  const workOrders = useReturnWorkOrders(usePaused(query, QUERY_PAUSE_MS), true, showAll);
   const settledId = usePaused(workOrder?.workOrderId ?? null, ROW_PAUSE_MS);
-  const lots = useReturnWorkOrderLots(settledId);
+  const lots = useReturnWorkOrderLots(settledId, showAll);
   const lookup = useReturnLookup();
 
   const lotRows = workOrder !== null && workOrder.workOrderId === settledId ? lots.data : undefined;
@@ -116,6 +118,11 @@ export const useWorkOrderPick = ({
   return {
     query,
     setQuery,
+    showAll,
+    setShowAll: (next: boolean): void => {
+      setShowAll(next);
+      choose(null);
+    },
     workOrders,
     workOrder,
     choose,

@@ -97,9 +97,11 @@ export const FindByWorkOrderDialog = ({
   const [qtyText, setQtyText] = useState('');
   const [qtyFresh, setQtyFresh] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
+  /** 예외용 — 생산 POP 반납이 없는 LOT 도 본다(#2798). 창을 열 때마다 꺼짐. */
+  const [showAll, setShowAll] = useState(false);
 
-  const workOrders = useReturnWorkOrders(query, picked === null);
-  const lots = useReturnWorkOrderLots(picked?.workOrderId ?? null);
+  const workOrders = useReturnWorkOrders(query, picked === null, showAll);
+  const lots = useReturnWorkOrderLots(picked?.workOrderId ?? null, showAll);
   const lookup = useReturnLookup();
 
   const lotList = lots.data ?? [];
@@ -195,6 +197,8 @@ export const FindByWorkOrderDialog = ({
         <WorkOrderStep
           query={query}
           onQuery={setQuery}
+          showAll={showAll}
+          onShowAll={setShowAll}
           isLoading={workOrders.isPending}
           isError={workOrders.isError}
           isForbidden={workOrders.isError && isForbidden(toApiError(workOrders.error))}
@@ -294,6 +298,8 @@ export const FindByWorkOrderDialog = ({
 const WorkOrderStep = ({
   query,
   onQuery,
+  showAll,
+  onShowAll,
   isLoading,
   isError,
   isForbidden: forbidden,
@@ -302,6 +308,8 @@ const WorkOrderStep = ({
 }: {
   query: string;
   onQuery: (value: string) => void;
+  showAll: boolean;
+  onShowAll: (next: boolean) => void;
   isLoading: boolean;
   isError: boolean;
   isForbidden: boolean;
@@ -313,7 +321,8 @@ const WorkOrderStep = ({
   return (
     <div className="pmr-wo-list">
       <PuSearchBox value={query} onChange={onQuery} label={t.search} />
-      <span className="pmr-hint">{t.recent}</span>
+      <ShowAllToggle showAll={showAll} onShowAll={onShowAll} />
+      <span className="pmr-hint">{showAll ? t.recent : t.recentFieldReturn}</span>
       {isLoading ? (
         <PuNote live>{t.loading}</PuNote>
       ) : isError ? (
@@ -321,7 +330,13 @@ const WorkOrderStep = ({
       ) : items.length === 0 ? (
         <PuEmpty
           icon="search"
-          title={query.trim() === '' ? t.emptyWorkOrders : t.emptySearch(query.trim())}
+          title={
+            query.trim() !== ''
+              ? t.emptySearch(query.trim())
+              : showAll
+                ? t.emptyWorkOrders
+                : t.emptyFieldReturn
+          }
         />
       ) : (
         <ul className="pmr-wo-items" aria-label={t.recent}>
@@ -426,3 +441,25 @@ const LotTable = ({
     </div>
   );
 };
+
+/** 「생산 반납 없는 LOT 보기」 — 기본은 생산 POP 반납 미입고만(#2798 · 사용자 결정 2026-12-25). */
+export const ShowAllToggle = ({
+  showAll,
+  onShowAll,
+  className,
+}: {
+  showAll: boolean;
+  onShowAll: (next: boolean) => void;
+  className?: string;
+}) => (
+  <PuButton
+    size="sm"
+    className={className}
+    aria-pressed={showAll}
+    onClick={() => {
+      onShowAll(!showAll);
+    }}
+  >
+    {words().findByWo.showAll}
+  </PuButton>
+);

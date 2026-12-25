@@ -325,3 +325,65 @@ describe('P-01-03 반납 입고 PC 모드', () => {
     expect(await screen.findByRole('textbox', { name: t.pc.qtyOf(B_S1) })).toHaveValue('120');
   });
 });
+
+describe('W/O 로 찾기 — 생산 POP 반납만 기본(#2798)', () => {
+  const WO_PATH = '/production/material-returns/work-orders';
+  const woCalls = (sent: { path: string; search: URLSearchParams }[]) =>
+    sent.filter((each) => each.path === WO_PATH).map((each) => each.search.get('scope'));
+  const lotCalls = (sent: { path: string; search: URLSearchParams }[]) =>
+    sent
+      .filter((each) => each.path.startsWith(`${WO_PATH}/`) && each.path.endsWith('/lots'))
+      .map((each) => each.search.get('scope'));
+
+  it('터치: 기본은 생산 POP 반납 미입고만 묻고, 보기 버튼을 켜면 모두 묻는다', async () => {
+    const user = userEvent.setup();
+    const { sent } = renderReturn({ workOrders: () => WORK_ORDERS, workOrderLots: () => LOTS });
+
+    const dialog = await openFind(user);
+    await within(dialog).findByText('WO-SYN-0011');
+    expect(woCalls(sent)).toEqual(['fieldReturn']);
+
+    const toggle = within(dialog).getByRole('button', { name: t.findByWo.showAll });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await user.click(toggle);
+    await waitFor(() => {
+      expect(woCalls(sent)).toEqual(['fieldReturn', null]);
+    });
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(await within(dialog).findByText('WO-SYN-0011'));
+    await within(dialog).findByRole('group', { name: t.findByWo.lotTable.label });
+    expect(lotCalls(sent)).toEqual([null]);
+  });
+
+  it('터치: 기본 LOT 목록도 생산 POP 반납 미입고만 묻는다', async () => {
+    const user = userEvent.setup();
+    const { sent } = renderReturn({ workOrders: () => WORK_ORDERS, workOrderLots: () => LOTS });
+
+    const dialog = await openFind(user);
+    await user.click(await within(dialog).findByText('WO-SYN-0011'));
+    await within(dialog).findByRole('group', { name: t.findByWo.lotTable.label });
+    expect(lotCalls(sent)).toEqual(['fieldReturn']);
+  });
+
+  it('터치: 생산 POP 반납이 없으면 그렇다고 알리고 보기 버튼을 안내한다', async () => {
+    const user = userEvent.setup();
+    renderReturn({ workOrders: () => [] });
+
+    const dialog = await openFind(user);
+    expect(await within(dialog).findByText(t.findByWo.emptyFieldReturn)).toBeTruthy();
+  });
+
+  it('PC: 기본은 생산 POP 반납 미입고만 묻고, 보기 버튼을 켜면 모두 묻는다', async () => {
+    rememberPopViewMode('pc');
+    const user = userEvent.setup();
+    const { sent } = renderReturn({ workOrders: () => WORK_ORDERS, workOrderLots: () => LOTS });
+
+    await screen.findByText('WO-SYN-0011');
+    expect(woCalls(sent)).toEqual(['fieldReturn']);
+    await user.click(screen.getByRole('button', { name: t.findByWo.showAll }));
+    await waitFor(() => {
+      expect(woCalls(sent)).toEqual(['fieldReturn', null]);
+    });
+  });
+});

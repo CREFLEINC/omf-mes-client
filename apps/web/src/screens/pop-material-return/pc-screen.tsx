@@ -27,6 +27,7 @@ import { PuIcon, PuScreen } from '../../patterns/pop-uniform';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
 import { toApiError } from '../../patterns/request';
 import { LabelPrinterChip } from '../pop-material-lot-label/label-printer';
+import { ShowAllToggle } from './find-by-wo';
 import { blockedReasonOf, destinationOf, isReady, totalsOf, type ReturnLine } from './lines';
 import type { ReturnWorkOrder, ReturnWorkOrderLot } from './queries';
 import { ReturnLabels } from './return-labels';
@@ -306,9 +307,12 @@ export const PcMaterialReturn = () => {
           <PcSection
             title={t.pc.workOrder}
             head={
-              pick.workOrders.data === undefined ? null : (
-                <span className="psi-note">{t.pc.recent(workOrders.length)}</span>
-              )
+              <>
+                {pick.workOrders.data === undefined ? null : (
+                  <span className="psi-note">{t.pc.recent(workOrders.length)}</span>
+                )}
+                <ShowAllToggle showAll={pick.showAll} onShowAll={pick.setShowAll} />
+              </>
             }
           >
             <PcGrid
@@ -332,7 +336,11 @@ export const PcMaterialReturn = () => {
                     onRetry={() => void pick.workOrders.refetch()}
                   />
                 ) : pick.query.trim() === '' ? (
-                  t.findByWo.emptyWorkOrders
+                  pick.showAll ? (
+                    t.findByWo.emptyWorkOrders
+                  ) : (
+                    t.findByWo.emptyFieldReturn
+                  )
                 ) : (
                   t.findByWo.emptySearch(pick.query.trim())
                 )

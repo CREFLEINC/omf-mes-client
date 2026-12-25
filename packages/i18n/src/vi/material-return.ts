@@ -109,6 +109,10 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
     close: 'Đóng',
     loading: 'Đang tải.',
     loadFailed: 'Không tải được danh sách. Hãy kiểm tra kết nối rồi mở lại.',
+    showAll: 'Xem LOT không có trả từ sản xuất',
+    recentFieldReturn: 'Trả từ POP sản xuất · Xuất gần đây',
+    emptyFieldReturn:
+      'Không có vật tư trả từ POP sản xuất. Nếu quên đăng ký trả, hãy tìm bằng «Xem LOT không có trả từ sản xuất».',
     emptyWorkOrders: 'Không có W/O nào còn số lượng để trả.',
     emptySearch: (query: string) => `Không có W/O nào chứa «${query}».`,
     emptyLots:

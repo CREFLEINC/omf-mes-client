@@ -39283,6 +39283,8 @@ export interface paths {
           q?: string;
           /** @description 계정 호출의 공장. 단말은 단말 공장으로 고정한다 */
           plantId?: number;
+          /** @description 생산 POP 반납 미입고 LOT 만 — 창고 POP 반납 입고 기본 목록(사용자 결정 2026-12-25 · omf-mes-server#1866). 생략하면 반납 가능 > 0 인 LOT 모두 */
+          scope?: 'fieldReturn';
           page?: number;
           size?: number;
         };
@@ -39354,7 +39356,10 @@ export interface paths {
      */
     get: {
       parameters: {
-        query?: never;
+        query?: {
+          /** @description 생산 POP 반납 미입고 LOT 만 — 창고 POP 반납 입고 기본 목록(사용자 결정 2026-12-25 · omf-mes-server#1866). 생략하면 반납 가능 > 0 인 LOT 모두 */
+          scope?: 'fieldReturn';
+        };
         header?: never;
         path: {
           workOrderId: number;
