@@ -36,15 +36,12 @@ export interface OrderSession {
   notStarted: boolean;
 }
 
-export const sessionOf = (
-  order: Pick<WorkOrder, 'statusCode'>,
-  sessions: readonly WorkSession[],
-): OrderSession => {
+export const sessionOf = (sessions: readonly WorkSession[]): OrderSession => {
   const open = sessions.filter(isOpenSession);
 
   return {
     workSessionId: open.length === 1 ? (open[0]?.workSessionId ?? null) : null,
-    notStarted: !isStartedOrder(order) && open.length === 0,
+    notStarted: open.length === 0,
   };
 };
 

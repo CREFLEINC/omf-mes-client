@@ -127,7 +127,7 @@ export const MaterialInputScreen = () => {
   const attempt = useRef<{ target: string; key: string } | null>(null);
 
   const offline = !online || lost;
-  const session = order === null ? null : sessionOf(order, sessions.data ?? []);
+  const session = order === null ? null : sessionOf(sessions.data ?? []);
   const notStarted = session?.notStarted === true && sessions.isSuccess;
   const busy = checking || recordInput.isPending || cancelInput.isPending;
 

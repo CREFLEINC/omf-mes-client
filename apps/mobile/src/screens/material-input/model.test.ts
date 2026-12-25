@@ -258,21 +258,22 @@ describe('작업 중 W/O', () => {
   });
 
   it('열린 작업이 하나면 그 작업에 투입을 잇는다', () => {
-    expect(sessionOf(order(), [session()])).toEqual({ workSessionId: 900, notStarted: false });
+    expect(sessionOf([session()])).toEqual({ workSessionId: 900, notStarted: false });
   });
 
   it('열린 작업이 여럿이면 작업을 잇지 않는다', () => {
-    expect(sessionOf(order(), [session(), session({ workSessionId: 901 })])).toEqual({
+    expect(sessionOf([session(), session({ workSessionId: 901 })])).toEqual({
       workSessionId: null,
       notStarted: false,
     });
   });
 
-  it('배포만 됐고 열린 작업이 없으면 작업 시작 전이다', () => {
+  it('열린 작업이 없으면 W/O 상태와 상관없이 투입을 막는다', () => {
     const closed = session({ endedAt: '2026-12-25T09:00:00+07:00' });
 
-    expect(sessionOf(order({ statusCode: 'RELEASED' }), [closed]).notStarted).toBe(true);
-    expect(sessionOf(order({ statusCode: 'RELEASED' }), [session()]).notStarted).toBe(false);
+    expect(sessionOf([closed]).notStarted).toBe(true);
+    expect(sessionOf([]).notStarted).toBe(true);
+    expect(sessionOf([session()]).notStarted).toBe(false);
   });
 });
 
