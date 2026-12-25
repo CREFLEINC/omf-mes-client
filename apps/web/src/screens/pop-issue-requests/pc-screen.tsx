@@ -112,6 +112,11 @@ export const PcIssueRequests = ({ warehouseId }: { warehouseId: number | null })
 
   const itemColumns: PcColumn<RequestItem>[] = [
     pcMidColumn('no', stock.columns.no, 44, (_row, index) => index + 1),
+    pcMidColumn('state', t.state, 90, (row) => {
+      const { text, tone } = itemState(row, isDone);
+
+      return <span className={tone}>{text}</span>;
+    }),
     pcTextColumn('itemCode', stock.columns.itemCode, 130, (row) => row.itemCode),
     pcTextColumn('itemName', stock.columns.itemName, undefined, (row) => row.itemName),
     {
@@ -120,17 +125,12 @@ export const PcIssueRequests = ({ warehouseId }: { warehouseId: number | null })
       width: 140,
       render: (row) => <PcItemSpec of={{ itemCode: row.itemCode }} />,
     },
+    pcQtyColumn('remaining', t.items.remaining, 84, (row) => formatQty(row.remainingQty)),
+    pcQtyColumn('requested', t.items.requested, 84, (row) => formatQty(row.requestedQty)),
+    pcQtyColumn('picked', t.items.picked, 84, (row) => formatQty(row.pickedQty)),
     pcMidColumn('uom', stock.columns.uom, 54, (row) =>
       typeof row.uom === 'number' ? uomOf(row.uom) : row.uom,
     ),
-    pcQtyColumn('requested', t.items.requested, 84, (row) => formatQty(row.requestedQty)),
-    pcQtyColumn('picked', t.items.picked, 84, (row) => formatQty(row.pickedQty)),
-    pcQtyColumn('remaining', t.items.remaining, 84, (row) => formatQty(row.remainingQty)),
-    pcMidColumn('state', t.state, 90, (row) => {
-      const { text, tone } = itemState(row, isDone);
-
-      return <span className={tone}>{text}</span>;
-    }),
   ];
 
   const placeColumns: PcColumn<RequestPlace>[] = [

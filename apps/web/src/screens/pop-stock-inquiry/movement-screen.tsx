@@ -65,6 +65,9 @@ const noColumn = <Row,>(): PcColumn<Row> =>
 
 const itemColumns: PcColumn<WarehouseMovementItem>[] = [
   noColumn(),
+  pcMidColumn('result', tm.list.columns.result, 130, (row) => (
+    <span className={RESULT_CLASS[row.resultCode]}>{tm.result[row.resultCode]}</span>
+  )),
   pcTextColumn('code', tm.list.columns.code, 170, (row) => row.itemCode),
   pcTextColumn('name', tm.list.columns.name, undefined, (row) => row.itemName),
   {
@@ -73,26 +76,26 @@ const itemColumns: PcColumn<WarehouseMovementItem>[] = [
     width: 200,
     render: (row) => <PcItemSpec of={{ itemCode: row.itemCode }} />,
   },
-  pcMidColumn('uom', tm.list.columns.uom, 64, (row) => row.uomCode),
+  pcQtyColumn('difference', tm.list.columns.difference, 110, (row) =>
+    movementQty(row.differenceQty, 'psi-bad'),
+  ),
   pcQtyColumn('issued', tm.list.columns.issued, 120, (row) => formatQty(row.issuedQty)),
   pcQtyColumn('received', tm.list.columns.received, 120, (row) => formatQty(row.receivedQty)),
   pcQtyColumn('inTransit', tm.list.columns.inTransit, 110, (row) =>
     movementQty(row.issueInTransitQty, 'psi-warn'),
   ),
-  pcQtyColumn('difference', tm.list.columns.difference, 110, (row) =>
-    movementQty(row.differenceQty, 'psi-bad'),
-  ),
   pcQtyColumn('returned', tm.list.columns.returned, 120, (row) => formatQty(row.returnedQty)),
   pcQtyColumn('returnReceived', tm.list.columns.returnReceived, 120, (row) =>
     formatQty(row.returnReceivedQty),
   ),
-  pcMidColumn('result', tm.list.columns.result, 130, (row) => (
-    <span className={RESULT_CLASS[row.resultCode]}>{tm.result[row.resultCode]}</span>
-  )),
+  pcMidColumn('uom', tm.list.columns.uom, 64, (row) => row.uomCode),
 ];
 
 const documentColumns: PcColumn<WarehouseMovementDocumentRow>[] = [
   noColumn(),
+  pcMidColumn('status', tm.documents.columns.status, 130, (row) => (
+    <span className={statusClass(row.statusCode)}>{movementRowStatusText(row)}</span>
+  )),
   pcMidColumn('date', tm.documents.columns.date, 104, (row) => row.businessDate),
   pcMidColumn(
     'direction',
@@ -100,16 +103,6 @@ const documentColumns: PcColumn<WarehouseMovementDocumentRow>[] = [
     64,
     (row) => tm.detail.direction[row.directionCode],
   ),
-  pcTextColumn('no', tm.documents.columns.no, 180, (row) => row.documentNo),
-  pcTextColumn('code', tm.documents.columns.code, 140, (row) => row.itemCode),
-  pcTextColumn('name', tm.documents.columns.name, undefined, (row) => row.itemName),
-  {
-    key: 'spec',
-    header: messages.common.itemSpec,
-    width: 150,
-    render: (row) => <PcItemSpec of={{ itemCode: row.itemCode }} />,
-  },
-  pcMidColumn('uom', tm.documents.columns.uom, 56, (row) => row.uomCode),
   {
     ...pcMidColumn<WarehouseMovementDocumentRow>(
       'from',
@@ -128,6 +121,17 @@ const documentColumns: PcColumn<WarehouseMovementDocumentRow>[] = [
     ),
     title: (row) => row.toWarehouseName,
   },
+  pcTextColumn('code', tm.documents.columns.code, 140, (row) => row.itemCode),
+  pcTextColumn('name', tm.documents.columns.name, undefined, (row) => row.itemName),
+  {
+    key: 'spec',
+    header: messages.common.itemSpec,
+    width: 150,
+    render: (row) => <PcItemSpec of={{ itemCode: row.itemCode }} />,
+  },
+  pcQtyColumn('difference', tm.documents.columns.difference, 100, (row) =>
+    movementQty(row.differenceQty, 'psi-bad'),
+  ),
   pcQtyColumn('sent', tm.documents.columns.sent, 100, (row) => formatQty(row.sentQty)),
   pcQtyColumn('received', tm.documents.columns.received, 110, (row) =>
     row.receivedQty === null ? tm.none : formatQty(row.receivedQty),
@@ -135,12 +139,8 @@ const documentColumns: PcColumn<WarehouseMovementDocumentRow>[] = [
   pcQtyColumn('inTransit', tm.documents.columns.inTransit, 100, (row) =>
     movementQty(row.inTransitQty, 'psi-warn'),
   ),
-  pcQtyColumn('difference', tm.documents.columns.difference, 100, (row) =>
-    movementQty(row.differenceQty, 'psi-bad'),
-  ),
-  pcMidColumn('status', tm.documents.columns.status, 130, (row) => (
-    <span className={statusClass(row.statusCode)}>{movementRowStatusText(row)}</span>
-  )),
+  pcMidColumn('uom', tm.documents.columns.uom, 56, (row) => row.uomCode),
+  pcTextColumn('no', tm.documents.columns.no, 180, (row) => row.documentNo),
 ];
 
 const StatusChoices = <Code extends string>({

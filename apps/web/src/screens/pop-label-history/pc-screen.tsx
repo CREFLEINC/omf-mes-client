@@ -174,6 +174,11 @@ export const PcLabelHistory = () => {
     pcMidColumn('no', stock.columns.no, 52, (_row, index) => index + 1),
     pcMidColumn('issuedAt', t.table.issuedAt, 146, (row) => issuedAtText(row.issuedAt)),
     pcMidColumn('type', t.table.type, 92, (row) => labelTypeText(row.documentTypeCode)),
+    pcMidColumn('outcome', t.table.outcome, 104, (row) => (
+      <span className={row.printOutcome === 'FAILED' ? 'psi-bad' : undefined}>
+        {t.outcome[row.printOutcome]}
+      </span>
+    )),
     pcTextColumn('itemCode', stock.columns.itemCode, 128, (row) => orNone(row.itemCode)),
     pcTextColumn('name', t.pc.name, undefined, (row) => nameOf(row).name),
     {
@@ -187,13 +192,8 @@ export const PcLabelHistory = () => {
     pcQtyColumn('issueSeq', t.table.issueSeq, 82, (row) => row.issueSeq),
     pcTextColumn('reason', t.pc.reason, 120, (row) => orNone(row.reissueReasonName)),
     pcTextColumn('worker', t.table.worker, 130, (row) => orNone(row.issuedByName)),
-    pcTextColumn('terminal', t.pc.terminal, 120, (row) => orNone(row.terminalName)),
     pcTextColumn('printer', t.pc.printer, 120, (row) => orNone(row.printerName)),
-    pcMidColumn('outcome', t.table.outcome, 104, (row) => (
-      <span className={row.printOutcome === 'FAILED' ? 'psi-bad' : undefined}>
-        {t.outcome[row.printOutcome]}
-      </span>
-    )),
+    pcTextColumn('terminal', t.pc.terminal, 120, (row) => orNone(row.terminalName)),
   ];
 
   return (

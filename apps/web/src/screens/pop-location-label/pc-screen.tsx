@@ -142,22 +142,10 @@ export const PcLocationLabel = () => {
       title: ({ location }) => locationMarkerLabel(location),
       render: ({ location }) => <b>{locationMarkerLabel(location)}</b>,
     },
-    pcTextColumn('zone', t.pc.zone, 130, ({ zone }) =>
-      zone.name === null ? stock.none : zoneNameOf(zone),
-    ),
-    pcTextColumn('rack', t.pc.rack, 130, ({ rack }) =>
-      rack.kind === 'rack' ? rack.name : stock.none,
-    ),
-    pcMidColumn('level', t.pc.level, 60, ({ level }) => level ?? stock.none),
     pcMidColumn('count', t.pc.count, 90, ({ location }) => {
       const count = issues.countOf.get(location.locationId);
 
       return count === 0 ? <span className="psi-new">{t.pc.unprinted}</span> : (count ?? '–');
-    }),
-    pcMidColumn('lastIssuedAt', t.pc.lastIssuedAt, 120, ({ location }) => {
-      const at = issues.summaryOf.get(location.locationId)?.lastIssuedAt;
-
-      return at === undefined || at === null ? stock.none : shortAt(at);
     }),
     pcMidColumn('outcome', t.pc.outcome, 104, ({ location }) => {
       const outcome = issues.summaryOf.get(location.locationId)?.lastPrintOutcome;
@@ -170,6 +158,18 @@ export const PcLocationLabel = () => {
         </span>
       );
     }),
+    pcMidColumn('lastIssuedAt', t.pc.lastIssuedAt, 120, ({ location }) => {
+      const at = issues.summaryOf.get(location.locationId)?.lastIssuedAt;
+
+      return at === undefined || at === null ? stock.none : shortAt(at);
+    }),
+    pcTextColumn('zone', t.pc.zone, 130, ({ zone }) =>
+      zone.name === null ? stock.none : zoneNameOf(zone),
+    ),
+    pcTextColumn('rack', t.pc.rack, 130, ({ rack }) =>
+      rack.kind === 'rack' ? rack.name : stock.none,
+    ),
+    pcMidColumn('level', t.pc.level, 60, ({ level }) => level ?? stock.none),
     pcMidColumn('active', t.pc.usage, 84, ({ location }) =>
       location.isActive ? t.pc.active : t.location.inactive,
     ),
