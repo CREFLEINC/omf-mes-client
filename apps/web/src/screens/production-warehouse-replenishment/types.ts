@@ -87,7 +87,7 @@ export interface ReplenishmentRequestView {
   receipt: { issuedCount: number; receivedCount: number } | null;
   qty: ReplenishmentQtySummary | null;
   goodsIssues: ReplenishmentGoodsIssue[];
-  demandWorkOrders: DemandWorkOrder[] | null;
+  demandWorkOrders: DemandWorkOrder[];
   lineCodes: string[];
   versionNo: number;
 }
@@ -145,7 +145,7 @@ export const toRequestView = (raw: MaterialIssueRequest): ReplenishmentRequestVi
     receipt: raw.receiptSummary ?? null,
     qty: raw.qtySummary ?? null,
     goodsIssues: raw.goodsIssues ?? [],
-    demandWorkOrders: raw.demandWorkOrders ?? null,
+    demandWorkOrders: raw.demandWorkOrders ?? [],
     lineCodes: demandLineCodes(raw.demandWorkOrders),
     versionNo: raw.versionNo ?? 0,
   };

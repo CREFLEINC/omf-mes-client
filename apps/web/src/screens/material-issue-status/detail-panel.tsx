@@ -385,7 +385,6 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
                   {
                     key: 'productionLine',
                     label: t.columns.productionLine,
-                    size: 'wide' as const,
                     value: productionLineText(request.demandWorkOrders),
                   },
                 ]),

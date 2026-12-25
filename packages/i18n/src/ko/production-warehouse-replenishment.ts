@@ -164,7 +164,6 @@ export const productionWarehouseReplenishment = {
       productionLine: '생산라인',
       itemCode: '품목코드',
       itemName: '품목명',
-      empty: '자재를 쓸 W/O가 없습니다',
     },
     goodsIssues: {
       title: '출고 전표',

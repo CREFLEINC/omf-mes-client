@@ -476,16 +476,11 @@ describe('W-02-12 생산 창고 보충 — 요청 상세(오른쪽 칸)', () => 
     expect(third!.getAllByText(t.common.none).length).toBeGreaterThan(0);
   });
 
-  it('자재를 쓸 W/O 가 빈 목록이면 W/O 탭에 없다는 안내를 보인다', async () => {
-    setupScreen({ route: `${BASE}?id=2`, demand: { request: [], line: [] } });
-
-    const region = await detail();
-    fireEvent.click(region.getByRole('tab', { name: td.tabs.workOrders(0) }));
-    expect(await region.findByText(td.workOrders.empty)).toBeInTheDocument();
-  });
-
-  it('자재를 쓸 W/O 를 주지 않는 서버에서는 생산라인 열과 W/O 탭이 없다', async () => {
-    setupScreen({ route: `${BASE}?id=2` });
+  it.each([
+    ['자재를 쓸 W/O 가 없는 요청', { request: [], line: [] }],
+    ['값을 주지 않는 서버', undefined],
+  ])('%s 에서는 생산라인 열과 W/O 탭이 없다', async (_case, demand) => {
+    setupScreen({ route: `${BASE}?id=2`, ...(demand === undefined ? {} : { demand }) });
 
     const region = await detail();
     const lines = within(region.getByRole('table', { name: td.lines.label }));

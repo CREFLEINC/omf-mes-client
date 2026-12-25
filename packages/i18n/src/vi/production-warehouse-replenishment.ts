@@ -169,7 +169,6 @@ export const productionWarehouseReplenishment: Translated<
       productionLine: 'Dòng sản xuất',
       itemCode: 'Mã mặt hàng',
       itemName: 'Tên mặt hàng',
-      empty: 'Không có W/O dùng vật tư này',
     },
     goodsIssues: {
       title: 'Phiếu xuất kho',

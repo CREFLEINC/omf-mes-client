@@ -210,6 +210,7 @@ const DetailBody = ({
 
   const lines = detail.data.lines;
   const workOrders = request.demandWorkOrders;
+  const showsLineColumn = lines.some((line) => line.lineCodes.length > 0);
   const action = detailAction(request, lines);
   const picked = pickedNotIssued(lines);
   const uom = lines.length === 1 ? (lines[0]?.uomCode ?? '') : '';
@@ -397,9 +398,7 @@ const DetailBody = ({
                           <th scope="col" className="is-number">
                             {td.lines.shortage}
                           </th>
-                          {workOrders === null ? null : (
-                            <th scope="col">{td.lines.productionLine}</th>
-                          )}
+                          {showsLineColumn ? <th scope="col">{td.lines.productionLine}</th> : null}
                         </tr>
                       </thead>
                       <tbody>
@@ -426,13 +425,13 @@ const DetailBody = ({
                               <td data-align="center">
                                 {line.shortage > 0 ? formatQty(line.shortage) : t.common.none}
                               </td>
-                              {workOrders === null ? null : (
+                              {showsLineColumn ? (
                                 <td>
                                   {line.lineCodes.length === 0
                                     ? t.common.none
                                     : line.lineCodes.join(', ')}
                                 </td>
-                              )}
+                              ) : null}
                             </tr>
                           );
                         })}
@@ -525,7 +524,7 @@ const DetailBody = ({
                 </div>
               ) : null,
           },
-          ...(workOrders === null
+          ...(workOrders.length === 0
             ? []
             : [
                 {
@@ -534,50 +533,46 @@ const DetailBody = ({
                   content:
                     tab === 'workOrders' ? (
                       <div className="material-issue-status-tab-body">
-                        {workOrders.length === 0 ? (
-                          <p className="field-note">{td.workOrders.empty}</p>
-                        ) : (
-                          <div className="replenishment-table-scroll replenishment-box">
-                            <table className="replenishment-table" aria-label={td.workOrders.label}>
-                              <thead>
-                                <tr>
-                                  <th scope="col">{td.workOrders.no}</th>
-                                  <th scope="col">{td.workOrders.productionDate}</th>
-                                  <th scope="col">{td.workOrders.productionLine}</th>
-                                  <th scope="col">{td.workOrders.itemCode}</th>
-                                  <th scope="col">{td.workOrders.itemName}</th>
-                                  <th scope="col">{messages.common.itemSpec}</th>
+                        <div className="replenishment-table-scroll replenishment-box">
+                          <table className="replenishment-table" aria-label={td.workOrders.label}>
+                            <thead>
+                              <tr>
+                                <th scope="col">{td.workOrders.no}</th>
+                                <th scope="col">{td.workOrders.productionDate}</th>
+                                <th scope="col">{td.workOrders.productionLine}</th>
+                                <th scope="col">{td.workOrders.itemCode}</th>
+                                <th scope="col">{td.workOrders.itemName}</th>
+                                <th scope="col">{messages.common.itemSpec}</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {workOrders.map((workOrder) => (
+                                <tr key={workOrder.workOrderId}>
+                                  <td className="replenishment-code">{workOrder.workOrderNo}</td>
+                                  <td data-align="center">{formatDay(demandDayOf(workOrder))}</td>
+                                  <td>
+                                    {workOrder.productionLine === null
+                                      ? t.common.none
+                                      : lineText(workOrder.productionLine)}
+                                  </td>
+                                  <td className="replenishment-code">
+                                    {workOrder.item?.itemCode ?? t.common.none}
+                                  </td>
+                                  <td>
+                                    {workOrder.item === null
+                                      ? t.common.none
+                                      : localName(workOrder.item.itemName, workOrder.item.nameVi)}
+                                  </td>
+                                  <td>
+                                    {workOrder.item === null ? null : (
+                                      <ItemSpec of={{ itemCode: workOrder.item.itemCode }} />
+                                    )}
+                                  </td>
                                 </tr>
-                              </thead>
-                              <tbody>
-                                {workOrders.map((workOrder) => (
-                                  <tr key={workOrder.workOrderId}>
-                                    <td className="replenishment-code">{workOrder.workOrderNo}</td>
-                                    <td data-align="center">{formatDay(demandDayOf(workOrder))}</td>
-                                    <td>
-                                      {workOrder.productionLine === null
-                                        ? t.common.none
-                                        : lineText(workOrder.productionLine)}
-                                    </td>
-                                    <td className="replenishment-code">
-                                      {workOrder.item?.itemCode ?? t.common.none}
-                                    </td>
-                                    <td>
-                                      {workOrder.item === null
-                                        ? t.common.none
-                                        : localName(workOrder.item.itemName, workOrder.item.nameVi)}
-                                    </td>
-                                    <td>
-                                      {workOrder.item === null ? null : (
-                                        <ItemSpec of={{ itemCode: workOrder.item.itemCode }} />
-                                      )}
-                                    </td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          </div>
-                        )}
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
                       </div>
                     ) : null,
                 },
