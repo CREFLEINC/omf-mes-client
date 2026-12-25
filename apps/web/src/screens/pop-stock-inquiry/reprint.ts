@@ -33,7 +33,7 @@ export const canReprintBalance = (row: {
   (row.lotNo ?? '') !== '' &&
   !BLOCKED_QUALITY.has(row.qualityStatusCode ?? '');
 
-const materialLabelOf = async (
+export const materialLabelOf = async (
   client: Client,
   plantId: number | null,
   lot: StockLabelLot,
