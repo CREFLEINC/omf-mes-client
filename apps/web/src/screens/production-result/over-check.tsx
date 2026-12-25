@@ -140,19 +140,29 @@ const materialText = messages.productionResult.flow.materialShortageCheck;
 const materialQty = (qty: number, uomCode: string): string =>
   `${qty.toLocaleString('ko-KR', { maximumFractionDigits: 6 })} ${uomCode}`.trim();
 
+export interface MaterialShortage {
+  items: MaterialShortageItem[];
+  /** 투입 스캔한 양으로 셌다(#2824) — 안내와 「투입」 열이 달라진다. */
+  byInput: boolean;
+}
+
 /** 공정 「자재 확보 확인」을 켠 W/O 에서 모자란 자재 — 없거나 확인을 못 했으면 null(막지 않는다). */
-export const materialShortageOf = (check: ResultCheck | null): MaterialShortageItem[] | null => {
+export const materialShortageOf = (check: ResultCheck | null): MaterialShortage | null => {
   const items = check?.materialShortage?.items ?? [];
-  return items.length > 0 ? items : null;
+  return items.length > 0
+    ? { items, byInput: check?.materialShortage?.basis === 'INPUT_SCAN' }
+    : null;
 };
 
 export const MaterialShortageNotice = ({
   items,
+  byInput = false,
   forStart = false,
   onGoInput,
   onClose,
 }: {
   items: readonly MaterialShortageItem[];
+  byInput?: boolean;
   forStart?: boolean;
   onGoInput?: () => void;
   onClose: () => void;
@@ -174,7 +184,9 @@ export const MaterialShortageNotice = ({
       </>
     }
   >
-    <p className="pu-dialog-text">{forStart ? materialText.startLead : materialText.lead}</p>
+    <p className="pu-dialog-text">
+      {forStart ? materialText.startLead : byInput ? materialText.inputLead : materialText.lead}
+    </p>
     <div className="pu-table-wrap">
       <table className="pu-table" aria-label={materialText.title}>
         <thead>
@@ -184,7 +196,7 @@ export const MaterialShortageNotice = ({
               {materialText.columns.required}
             </th>
             <th scope="col" className="fit num">
-              {materialText.columns.held}
+              {byInput ? materialText.columns.input : materialText.columns.held}
             </th>
             <th scope="col" className="fit num">
               {materialText.columns.shortage}

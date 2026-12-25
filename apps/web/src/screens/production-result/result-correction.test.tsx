@@ -550,6 +550,7 @@ const resultCheckRoute = (
       shortageQty: number;
     } | null;
     materialShortage?: {
+      basis?: 'INPUT_SCAN' | 'HELD';
       items: {
         itemId: number;
         itemCode: string;
@@ -744,6 +745,59 @@ describe('ResultCorrectionAction — 정정 저장 전 반제품 확인', () => 
 
     const notice = await screen.findByRole('dialog', { name: material.title });
     expect(within(notice).getByRole('row', { name: /SCR-01/u })).toHaveTextContent('4 EA');
+    expect(screen.queryByRole('dialog', { name: overCheck.title })).toBeNull();
+
+    await user.click(within(notice).getByRole('button', { name: material.ok }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: material.title })).toBeNull();
+    });
+    expect(corrections(writes)).toHaveLength(0);
+  });
+
+  it('투입 스캔 기준이면 정정의 자재 부족 창도 투입 안내와 「투입」 열이다(#2824)', async () => {
+    const writes: Written[] = [];
+    const seen: URL[] = [];
+    const user = userEvent.setup();
+    const material = messages.productionResult.flow.materialShortageCheck;
+    renderAction([
+      resultCheckRoute(seen, {
+        orderQty: 12,
+        goodQty: 16,
+        projectedGoodQty: 16,
+        overQty: 4,
+        materialShortage: {
+          basis: 'INPUT_SCAN',
+          items: [
+            {
+              itemId: 901,
+              itemCode: 'SCR-01',
+              itemName: '나사',
+              uomId: 1,
+              uomCode: 'EA',
+              requiredQty: 72,
+              heldQty: 68,
+              shortageQty: 4,
+            },
+          ],
+        },
+      }),
+      ...routes(writes),
+    ]);
+
+    const dialog = await openEdit(user);
+    const first = within(dialog).getByRole('listitem', { name: t.defects.row(1) });
+    const firstQty = within(first).getByRole('textbox', { name: t.defects.qty });
+    await user.clear(firstQty);
+    await user.type(firstQty, '2');
+    await chooseReason(user, dialog, '양품·불량 재판정');
+    await user.click(submitOf(dialog));
+
+    const notice = await screen.findByRole('dialog', { name: material.title });
+    expect(within(notice).getByRole('row', { name: /SCR-01/u })).toHaveTextContent('4 EA');
+    expect(notice).toHaveTextContent(material.inputLead);
+    expect(
+      within(notice).getByRole('columnheader', { name: material.columns.input }),
+    ).toBeVisible();
     expect(screen.queryByRole('dialog', { name: overCheck.title })).toBeNull();
 
     await user.click(within(notice).getByRole('button', { name: material.ok }));

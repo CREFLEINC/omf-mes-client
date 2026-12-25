@@ -82,7 +82,7 @@ import {
   WipShortageNotice,
   wipShortageOf,
   type ResultCheck,
-  type MaterialShortageItem,
+  type MaterialShortage,
   type WipShortage,
 } from './over-check';
 import { ResultCorrectionAction } from './result-correction';
@@ -334,7 +334,7 @@ const ProductionWorkScreen = () => {
   const [isDefectConfirmOpen, setIsDefectConfirmOpen] = useState(false);
   const [overOrder, setOverOrder] = useState<ResultCheck | null>(null);
   const [wipShortage, setWipShortage] = useState<WipShortage | null>(null);
-  const [materialShortage, setMaterialShortage] = useState<MaterialShortageItem[] | null>(null);
+  const [materialShortage, setMaterialShortage] = useState<MaterialShortage | null>(null);
   const [isCheckingOver, setIsCheckingOver] = useState(false);
   const checkOverOrder = useResultOverCheck();
   const navigate = useNavigate();
@@ -2599,7 +2599,8 @@ const ProductionWorkScreen = () => {
 
       {materialShortage !== null && (
         <MaterialShortageNotice
-          items={materialShortage}
+          items={materialShortage.items}
+          byInput={materialShortage.byInput}
           onClose={() => setMaterialShortage(null)}
           {...(canGoMaterialInput
             ? {
