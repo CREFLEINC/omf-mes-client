@@ -1,7 +1,9 @@
 import { Button, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
+import { createPortal } from 'react-dom';
 
 import { Select } from '../select';
+import { useTitleRowSlot } from './title-row-slot';
 
 const t = messages.screenPatterns.pageNav;
 
@@ -41,6 +43,9 @@ export const PageNav = <S extends number = PageSize>({
 }: PageNavProps<S>) => {
   const totalPages = totalPagesOf(meta);
   const page = Math.min(Math.max(1, meta.page), totalPages);
+  const { markerRef, slot } = useTitleRowSlot();
+  const selectSize = slot === null ? controlSize : 'sm';
+  const stepSize = slot === null ? (buttonSize ?? controlSize) : 'sm';
 
   const step = (
     name: 'first' | 'prev' | 'next' | 'last',
@@ -49,7 +54,7 @@ export const PageNav = <S extends number = PageSize>({
     locked: boolean,
   ) => (
     <Button
-      size={buttonSize ?? controlSize}
+      size={stepSize}
       variant="outlined"
       disabled={disabled || locked}
       onClick={() => onChangePage(target)}
@@ -61,14 +66,14 @@ export const PageNav = <S extends number = PageSize>({
     </Button>
   );
 
-  return (
+  const nav = (
     <nav className="page-nav" aria-label={t.label} data-empty={meta.total <= 0 ? '' : undefined}>
       <div className="page-nav-left">
         <span className="page-nav-total">{t.total(Math.max(0, meta.total))}</span>
         {onChangeSize !== undefined && (
           <Select
             aria-label={t.pageSize}
-            size={controlSize}
+            size={selectSize}
             className="page-nav-size"
             disabled={disabled}
             value={String(meta.size)}
@@ -93,5 +98,17 @@ export const PageNav = <S extends number = PageSize>({
         {step('last', 'keyboard_double_arrow_right', totalPages, page >= totalPages)}
       </div>
     </nav>
+  );
+
+  return (
+    <>
+      <span
+        ref={markerRef}
+        className={slot === null ? 'page-nav-marker' : 'page-nav page-nav-marker'}
+        data-empty={meta.total <= 0 ? '' : undefined}
+        hidden
+      />
+      {slot === null ? nav : createPortal(nav, slot)}
+    </>
   );
 };
