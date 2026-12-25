@@ -11,6 +11,7 @@ import {
   renderWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
+import { scanLikeDevice } from '../../test/scanner-keys';
 import { runBackStep } from '../../patterns/back-step';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { signal } from '../../patterns/scan-feedback';
@@ -2355,7 +2356,7 @@ describe('포커스가 스캔 칸에 없을 때의 스캔', () => {
 
     await user.click(qty);
     expect(qty).toHaveFocus();
-    await user.keyboard(`${LOT_B}{Enter}`);
+    scanLikeDevice(LOT_B);
 
     await waitFor(() => expect(sent.picks).toHaveLength(1));
     expect(sent.picks[0]?.url).toContain('/lines/41:pick');
