@@ -70,6 +70,7 @@ const placeOfLot = (lotId: number) =>
 
 interface Options {
   noWarehouse?: boolean;
+  placesFail?: boolean;
   asked?: string[];
 }
 
@@ -126,6 +127,10 @@ const routes = (options: Options = {}): StubRoute[] => [
           balance({ itemId: 1, itemCode: 'A-100', itemName: '스틸 브래킷', onHandQty: 1200 }),
         ];
         return jsonResponse({ items, page: page(items.length), summary: {} });
+      }
+
+      if (options.placesFail === true && params.get('itemId') === null) {
+        return jsonResponse({ errors: [] }, { status: 400 });
       }
 
       const items = [
@@ -203,18 +208,44 @@ describe('재고 조회', () => {
     expect(screen.queryByText('자재창고')).toBeNull();
   });
 
-  it('받기 전 이동 중 수량을 현재고 옆 칸에 따로 보이고 없으면 비운다', async () => {
+  it('받기 전 이동 중 수량은 현재고와 섞지 않고 품목 칸에 따로 보인다', async () => {
     mount();
 
     const table = await screen.findByRole('table');
     const headers = within(table)
       .getAllByRole('columnheader')
       .map((cell) => cell.textContent);
-    expect(headers).toEqual(['No', '품목', '현재고', '이동 중']);
+    expect(headers).toEqual(['No', '품목', '위치', '현재고']);
     const [first, second] = within(table).getAllByRole('row').slice(1);
-    expect(within(first as HTMLElement).getAllByRole('cell')[3]).toHaveTextContent('—');
-    expect(within(second as HTMLElement).getAllByRole('cell')[2]).toHaveTextContent('30');
-    expect(within(second as HTMLElement).getAllByRole('cell')[3]).toHaveTextContent('60');
+    expect(first).not.toHaveTextContent('이동 중');
+    expect(within(second as HTMLElement).getAllByRole('cell')[1]).toHaveTextContent(
+      '이동 중 60 KG',
+    );
+  });
+
+  it('한 품목이 여러 위치에 있으면 위치마다 한 행으로 나누고 합계를 함께 보인다', async () => {
+    mount();
+
+    const table = await screen.findByRole('table');
+    const [, first, second] = within(table).getAllByRole('row').slice(1);
+    const cells = within(first as HTMLElement).getAllByRole('cell');
+    expect(cells[1]).toHaveTextContent('합계 30 KG');
+    expect(cells[2]).toHaveTextContent('A1.1(WH21-A-01)');
+    expect(cells[3]).toHaveTextContent('10KG');
+    expect(
+      within(second as HTMLElement)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual(['WH21-A-02', '20KG']);
+  });
+
+  it('위치별 재고를 받지 못하면 알리고 품목 합계를 보인다', async () => {
+    mount({ placesFail: true });
+
+    const table = await screen.findByRole('table');
+    expect(screen.getByText(/위치별 재고를 불러오지 못해/)).toBeInTheDocument();
+    const second = within(table).getAllByRole('row')[2] as HTMLElement;
+    expect(within(second).getAllByRole('cell')[3]).toHaveTextContent('30KG');
   });
 
   it('찾기 칸 글자로 품목을 거른다', async () => {
@@ -225,8 +256,9 @@ describe('재고 조회', () => {
     await user.type(screen.getByRole('searchbox'), '패킹');
 
     const rows = within(screen.getByRole('table')).getAllByRole('row').slice(1);
-    expect(rows).toHaveLength(1);
+    expect(rows).toHaveLength(2);
     expect(rows[0]?.textContent).toContain('B-200');
+    expect(within(screen.getByRole('table')).queryByText('A-100')).toBeNull();
   });
 
   it('품목을 누르면 LOT · 위치 표로 들어가고, 위치는 별칭 (위치코드)로 보인다', async () => {
