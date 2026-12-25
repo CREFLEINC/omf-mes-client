@@ -51,3 +51,10 @@ export const plantDateTime = (value: string | null | undefined): string => {
 
 export const plantToday = (now: Date = new Date()): string =>
   toPlantParts(now)?.date ?? now.toISOString().slice(0, 10);
+
+const dayNumberOf = (day: string): number =>
+  Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10))) /
+  86_400_000;
+
+export const daysSince = (day: string, today: string): number =>
+  Math.max(0, dayNumberOf(today) - dayNumberOf(day));

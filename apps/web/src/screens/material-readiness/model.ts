@@ -154,6 +154,11 @@ export const lineStatusText = (
   return t.status.READY;
 };
 
+export const itemStatusText = (item: MaterialReadinessItem): string =>
+  isLateIncoming(item.statusCode, item.dueCode)
+    ? t.due.OVERDUE
+    : lineStatusText(item, item.dueCode);
+
 const PRECISION = 1e6;
 const exact = (value: number): number => Math.round(value * PRECISION) / PRECISION;
 

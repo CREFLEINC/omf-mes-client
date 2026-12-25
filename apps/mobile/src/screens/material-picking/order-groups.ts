@@ -1,4 +1,4 @@
-import { toPlantParts } from '../../patterns/plant-time';
+import { daysSince, toPlantParts } from '../../patterns/plant-time';
 import type { PickingOrder } from './picking';
 
 export type PlannedShift = NonNullable<PickingOrder['plannedShift']>;
@@ -6,6 +6,7 @@ export type PlannedShift = NonNullable<PickingOrder['plannedShift']>;
 export interface OrderGroup {
   key: string;
   day: string | null;
+  daysLate: number;
   shift: PlannedShift | null;
   orders: PickingOrder[];
 }
@@ -20,7 +21,11 @@ export const destinationOf = (order: PickingOrder, toWorkOrder: string): string 
 };
 
 export const dueDayOf = (order: PickingOrder): string | null =>
-  order.planDate ?? toPlantParts(order.plannedStartAt)?.date ?? order.issueWorkDate ?? null;
+  toPlantParts(order.requiredAt)?.date ??
+  order.planDate ??
+  toPlantParts(order.plannedStartAt)?.date ??
+  order.issueWorkDate ??
+  null;
 
 const nullsLast = (a: string | null | undefined, b: string | null | undefined): number => {
   if (a === b) return 0;
@@ -30,12 +35,15 @@ const nullsLast = (a: string | null | undefined, b: string | null | undefined): 
 };
 
 const byStart = (a: PickingOrder, b: PickingOrder): number =>
-  nullsLast(a.plannedStartAt, b.plannedStartAt) || a.pickingOrderId - b.pickingOrderId;
+  nullsLast(a.requiredAt, b.requiredAt) ||
+  nullsLast(a.plannedStartAt, b.plannedStartAt) ||
+  nullsLast(a.requestedAt, b.requestedAt) ||
+  a.pickingOrderId - b.pickingOrderId;
 
 const byGroup = (a: OrderGroup, b: OrderGroup): number =>
   nullsLast(a.day, b.day) || nullsLast(a.shift?.startTime, b.shift?.startTime);
 
-export const groupOrdersByDue = (orders: readonly PickingOrder[]): OrderGroup[] => {
+export const groupOrdersByDue = (orders: readonly PickingOrder[], today: string): OrderGroup[] => {
   const groups = new Map<string, OrderGroup>();
 
   for (const order of [...orders].sort(byStart)) {
@@ -44,8 +52,12 @@ export const groupOrdersByDue = (orders: readonly PickingOrder[]): OrderGroup[] 
     const key = `${day ?? ''}|${shift === null ? '' : String(shift.shiftId)}`;
     const found = groups.get(key);
 
-    if (found === undefined) groups.set(key, { key, day, shift, orders: [order] });
-    else found.orders.push(order);
+    if (found === undefined) {
+      const daysLate = day === null ? 0 : daysSince(day, today);
+      groups.set(key, { key, day, daysLate, shift, orders: [order] });
+    } else {
+      found.orders.push(order);
+    }
   }
 
   return [...groups.values()].sort(byGroup);

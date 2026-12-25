@@ -103,6 +103,9 @@ const order = (overrides: Partial<PickingOrder> = {}): PickingOrder => ({
     itemName: 'CASE LOWER ASSY',
     nameVi: null,
   },
+  issueRequestNo: null,
+  requestedAt: null,
+  requiredAt: null,
   ...overrides,
 });
 

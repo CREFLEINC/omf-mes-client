@@ -7,7 +7,7 @@ import { ListEmpty } from '../../patterns/list-empty';
 import { ListTable } from '../../patterns/list-table';
 import { formatQty } from '../../patterns/package-qty';
 import { formatDay } from '../production-warehouse-replenishment/types';
-import { lineKey, lineStatusText, statusTone, unitPlan } from './model';
+import { itemStatusText, lineKey, statusTone, unitPlan } from './model';
 import { requestCheckColumn } from './request-check';
 
 const t = messages.materialReadiness;
@@ -70,7 +70,7 @@ export const ItemList = ({ rows, busy, selectedId, excluded, onToggle, onPick }:
       width: '112px',
       render: (row) => (
         <Chip size="sm" status={statusTone(row.statusCode, row.dueCode)}>
-          {lineStatusText(row, row.dueCode)}
+          {itemStatusText(row)}
         </Chip>
       ),
     },

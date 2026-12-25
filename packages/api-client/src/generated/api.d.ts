@@ -63431,6 +63431,23 @@ export interface components {
         itemName: string;
         nameVi: string | null;
       } | null;
+      /**
+       * @description 원천 출고 요청 번호. 출하 피킹은 null. 근거: 클라이언트 요청 omf-mes-client#2727 (사용자 승인 2026-12-25)
+       * @example MIR-001
+       */
+      issueRequestNo: string | null;
+      /**
+       * Format: date-time
+       * @description 원천 출고 요청을 등록한 시각. 출하 피킹은 null. 근거: 클라이언트 요청 omf-mes-client#2727 (사용자 승인 2026-12-25)
+       * @example 2026-12-25T01:00:00Z
+       */
+      requestedAt: string | null;
+      /**
+       * Format: date-time
+       * @description 원천 출고 요청의 도착 기한. 요청에 적지 않았거나 출하 피킹이면 null. 근거: 클라이언트 요청 omf-mes-client#2727 (사용자 승인 2026-12-25)
+       * @example 2026-12-26T01:00:00Z
+       */
+      requiredAt: string | null;
     };
     PickingOrderDetailResponse: {
       pickingOrder: components['schemas']['PickingOrder'];
@@ -68228,7 +68245,7 @@ export interface components {
        */
       recipientUserIds: number[];
     };
-    /** @description 단말 작업 화면의 남은 작업 수. 단말 유형에 맞는 키만 온다(모바일 5 · POP 6). 각 수는 그 화면 목록과 같은 조건으로 센다(배지 = 목록). 「오늘」은 공장 시간대. 알림 설정과 무관하다. 근거: 서버 선행 · 장부 P-137 · omf-all-around#190(피처 002 대기 작업 배지) */
+    /** @description 단말 작업 화면의 남은 작업 수. 단말 유형에 맞는 키만 온다(모바일 6 · POP 6). 각 수는 그 화면 목록과 같은 조건으로 센다(배지 = 목록). 「오늘」은 공장 시간대. 알림 설정과 무관하다. 근거: 서버 선행 · 장부 P-137 · omf-all-around#190(피처 002 대기 작업 배지) */
     TerminalWorkCounts: {
       /**
        * @description 모바일 적치 — 적치 지시 PENDING(단말 공장, 창고가 있으면 그 창고의 입고) + 적치 대기 LOT(GET /logistics/putaway-pending-lots 의 page.total — 단말 공장 기준, LOT 은 아직 창고에 없다). 근거: 피처 009 적치 지시 없는 구매 입고 적치 · omf-all-around#294
@@ -68250,6 +68267,11 @@ export interface components {
        * @example 3
        */
       stockTransferArrival?: number;
+      /**
+       * @description 모바일 생산창고 입고(M-01-09) — 확정됐고 아직 받지 않은 출고(GET /logistics/goods-issues?awaitingShopfloorReceiptOnly=true) 가운데 단말 창고로 오는 것. 창고 없는 단말은 단말 공장의 생산 창고 전체. 도착 위치가 없는 W/O 출고는 세지 않는다. 근거: 클라이언트 요청 omf-mes-client#2727 (사용자 승인 2026-12-25)
+       * @example 2
+       */
+      shopfloorReceipt?: number;
       /**
        * @description 모바일 제품 출하 피킹 — 오늘 출하일 · 이행 공장 = 단말 공장 · 피킹 미완료 출하지시.
        * @example 3

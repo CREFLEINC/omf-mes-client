@@ -6,6 +6,7 @@ import { Button } from '../../patterns/button';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { formatPackQty } from '../../patterns/package-qty';
+import { plantToday } from '../../patterns/plant-time';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { planHeadOf } from '../production-issue/model';
 import { destinationOf, groupOrdersByDue, type OrderGroup } from './order-groups';
@@ -29,7 +30,7 @@ const headOf = (group: OrderGroup): { title: string; span: string | null } =>
 export const PickingOrderList = ({ orders, onChoose, onCancelIssue }: PickingOrderListProps) => {
   const failureText = useLoadFailure();
   const list = orders.data ?? [];
-  const groups = groupOrdersByDue(list);
+  const groups = groupOrdersByDue(list, plantToday());
   const firstNoOf = new Map<string, number>();
   groups.reduce((before, group) => {
     firstNoOf.set(group.key, before);
@@ -87,6 +88,11 @@ export const PickingOrderList = ({ orders, onChoose, onCancelIssue }: PickingOrd
                       <span className="pick-table__group-head">
                         <span>{head.title}</span>
                         <span className="pick-table__group-meta">
+                          {group.daysLate === 0 ? null : (
+                            <span className="pick-table__group-late">
+                              {t.orders.daysLate(group.daysLate)}
+                            </span>
+                          )}
                           {head.span === null ? null : <span>{head.span}</span>}
                           <span>{t.orders.groupCount(group.orders.length)}</span>
                         </span>
