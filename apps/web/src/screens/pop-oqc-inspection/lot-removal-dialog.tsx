@@ -270,11 +270,7 @@ const RemovalForm = ({
               form.send(toRemovalInput(draft, limits, plantToday()));
             }}
           >
-            {isLocked
-              ? messages.popLotOqc.bar.saving
-              : removedQty === null
-                ? t.save
-                : t.saveAndPrint}
+            {isLocked ? messages.popLotOqc.bar.saving : t.save}
           </PuButton>
         </>
       }

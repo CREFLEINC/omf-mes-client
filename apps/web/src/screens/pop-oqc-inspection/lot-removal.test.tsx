@@ -128,7 +128,6 @@ const setup = ({
       return saves.shift()?.() ?? jsonResponse(SAVED, { status: 201 });
     }
     if (request.method === 'POST' && path.endsWith(':cancel')) return jsonResponse(cancel);
-    if (request.method === 'POST' && path.endsWith(':report-print')) return jsonResponse({});
     if (path === '/quality/inspection-plan-versions/3101') {
       return jsonResponse({
         inspectionPlanVersion: { inspectionPlanVersionId: 3101, inspectionPlanId: 3001 },
@@ -200,6 +199,20 @@ const conflict = (code: string, conflictingLotId?: number) => () =>
     { status: 409 },
   );
 
+const watchPrints = (): string[] => {
+  const printed: string[] = [];
+  window.pop = {
+    rendition: {
+      save: (_bytes: Uint8Array, label: string) => {
+        printed.push(label);
+        return Promise.resolve('/tmp/x.tspl');
+      },
+    },
+  } as unknown as typeof window.pop;
+
+  return printed;
+};
+
 describe('OQC 판정에서 불량 빼기와 채우기', () => {
   afterEach(() => {
     delete window.pop;
@@ -217,7 +230,8 @@ describe('OQC 판정에서 불량 빼기와 채우기', () => {
     expect(await writes[0]?.json()).not.toHaveProperty('removedQty');
   });
 
-  it('뺄 수량과 스캔한 LOT 에서 가져올 수량을 판정과 함께 보내고 뽑을 라벨을 보인다', async () => {
+  it('뺄 수량과 스캔한 LOT 에서 가져올 수량을 판정과 함께 보내고 라벨은 출력하지 않는다', async () => {
+    const printed = watchPrints();
     const { user, writes, candidateQueries } = setup({
       saves: [() => jsonResponse(SAVED_WITH_REMOVAL, { status: 201 })],
     });
@@ -228,7 +242,7 @@ describe('OQC 판정에서 불량 빼기와 채우기', () => {
     expect(await dialog.findByRole('textbox', { name: t.removal.qtyOf(FIRST.lotNo) })).toHaveValue(
       '2',
     );
-    await user.click(dialog.getByRole('button', { name: t.removal.saveAndPrint }));
+    await user.click(dialog.getByRole('button', { name: t.removal.save }));
 
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(await writes[0]?.json()).toMatchObject({
@@ -241,9 +255,13 @@ describe('OQC 판정에서 불량 빼기와 채우기', () => {
       businessDate: plantToday(),
     });
     expect(candidateQueries.at(-1)?.get('lotNo')).toBe(FIRST.lotNo);
-    const labels = within(await screen.findByRole('dialog', { name: t.labels.title }));
-    expect(labels.getByText(DEFECT_LOT.lotNo)).toBeInTheDocument();
-    expect(labels.getByText(FIRST.lotNo)).toBeInTheDocument();
+    expect(
+      await screen.findByText(
+        new RegExp(t.saved.defectLot(DEFECT_LOT.lotNo, 'NC-20261225-0001'), 'u'),
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(printed).toEqual([]);
   });
 
   it('뺄 수량이 없으면 0 을 넣고, 불량 실적만 보낸다', async () => {
@@ -286,7 +304,7 @@ describe('OQC 판정에서 불량 빼기와 채우기', () => {
     await user.click(await dialog.findByRole('textbox', { name: t.removal.qtyOf(FIRST.lotNo) }));
     await user.keyboard('{Delete}3');
     expect(dialog.getByText(t.removal.problem.overRemoved('2 EA'))).toBeInTheDocument();
-    expect(dialog.getByRole('button', { name: t.removal.saveAndPrint })).toBeDisabled();
+    expect(dialog.getByRole('button', { name: t.removal.save })).toBeDisabled();
   });
 
   it('여러 위치에 있는 LOT 은 뺄 위치를 골라야 저장된다', async () => {
@@ -299,7 +317,7 @@ describe('OQC 판정에서 불량 빼기와 채우기', () => {
     expect(dialog.getByText(t.removal.problem.location)).toBeInTheDocument();
     await user.click(dialog.getByRole('combobox', { name: t.removal.location }));
     await user.click(await screen.findByRole('option', { name: /A열 3/u }));
-    await user.click(dialog.getByRole('button', { name: t.removal.saveAndPrint }));
+    await user.click(dialog.getByRole('button', { name: t.removal.save }));
 
     await waitFor(() => expect(writes).toHaveLength(1));
     const body = (await writes[0]?.json()) as object;
@@ -331,7 +349,7 @@ describe('OQC 판정에서 불량 빼기와 채우기', () => {
     await typeRemoved(user, dialog, '2');
     await scanSource(user, dialog, FIRST.lotNo);
     await dialog.findByRole('textbox', { name: t.removal.qtyOf(FIRST.lotNo) });
-    await user.click(dialog.getByRole('button', { name: t.removal.saveAndPrint }));
+    await user.click(dialog.getByRole('button', { name: t.removal.save }));
 
     expect(
       await dialog.findByText(
@@ -342,35 +360,8 @@ describe('OQC 판정에서 불량 빼기와 채우기', () => {
     expect(dialog.getByRole('textbox', { name: t.removal.removedQty })).toHaveValue('2');
   });
 
-  it('라벨이 중간에 멈추면 남은 장만 다시 출력한다', async () => {
-    const printed: string[] = [];
-    let isOutOfPaper = true;
-    window.pop = {
-      rendition: {
-        save: (_bytes: Uint8Array, label: string) => {
-          if (label === FIRST.lotNo && isOutOfPaper) return Promise.reject(new Error('용지 없음'));
-          printed.push(label);
-          return Promise.resolve('/tmp/x.tspl');
-        },
-      },
-    } as unknown as typeof window.pop;
-    const { user } = setup({
-      saves: [() => jsonResponse(SAVED_WITH_REMOVAL, { status: 201 })],
-    });
-    const dialog = await openRemoval(user);
-    await typeRemoved(user, dialog, '2');
-    await user.click(dialog.getByRole('button', { name: t.removal.saveAndPrint }));
-
-    const labels = within(await screen.findByRole('dialog', { name: t.labels.title }));
-    expect(await labels.findByText(t.labels.failed('용지 없음'))).toBeInTheDocument();
-    isOutOfPaper = false;
-    await user.click(labels.getByRole('button', { name: t.labels.retry }));
-
-    await waitFor(() => expect(printed).toEqual([DEFECT_LOT.lotNo, FIRST.lotNo]));
-    await waitFor(() => expect(labels.getAllByText(t.labels.state.printed)).toHaveLength(2));
-  });
-
-  it('뺀 판정을 취소하면 되돌아가는 LOT 을 보이고 버릴 라벨을 알린다', async () => {
+  it('뺀 판정을 취소하면 되돌아가는 LOT 을 보이고 라벨은 출력하지 않는다', async () => {
+    const printed = watchPrints();
     const { user } = setup({
       lookup: {
         ...LOOKUP,
@@ -413,8 +404,10 @@ describe('OQC 판정에서 불량 빼기와 채우기', () => {
     expect(dialog.getByText(t.cancel.lotQty(FIRST.lotNo, '2 EA'))).toBeInTheDocument();
     await user.click(dialog.getByRole('button', { name: t.cancel.button }));
 
-    const labels = within(await screen.findByRole('dialog', { name: t.labels.title }));
-    expect(labels.getByText(t.labels.voided(DEFECT_LOT.lotNo))).toBeInTheDocument();
-    expect(labels.getByText(t.labels.where.restored)).toBeInTheDocument();
+    expect(
+      await screen.findByText(t.cancel.doneWithNonconformance(LOOKUP.itemName, 'NC-20261225-0001')),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(printed).toEqual([]);
   });
 });

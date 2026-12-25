@@ -154,7 +154,6 @@ export const popLotOqc = {
     summary: (removed: string, refilled: string): string => `불량 ${removed} 빼고 ${refilled} 채움`,
     ready: (after: string): string => `저장하면 바로 확정됩니다. 합격 수량 ${after}`,
     save: '판정 저장',
-    saveAndPrint: '저장하고 라벨 출력',
     saveWithoutRemoval: '빼지 않고 저장',
     blockedTitle: '이 LOT에서는 제품을 뺄 수 없습니다.',
     blocked: {
@@ -191,26 +190,6 @@ export const popLotOqc = {
     },
   },
 
-  labels: {
-    title: '새 라벨을 붙여 주세요',
-    columns: { lotNo: 'LOT', qty: '수량', where: '붙일 곳', state: '출력' },
-    where: {
-      defect: 'LOT에서 뺀 불량 제품',
-      source: '제품을 꺼낸 LOT. 이전 라벨은 버립니다',
-      restored: '제품을 돌려놓은 LOT. 이전 라벨은 버립니다',
-      judged: '판정한 LOT. 이전 라벨은 버립니다',
-    },
-    state: { waiting: '출력 전', printing: '출력 중', printed: '출력함' },
-    voided: (lotNo: string): string =>
-      `불량 LOT ${lotNo} 라벨은 이제 쓰지 않습니다. 떼어서 버려 주세요.`,
-    failed: (reason: string): string => `라벨을 출력하지 못했습니다. ${reason}`,
-    unavailable: '이 기기에서는 라벨을 출력할 수 없습니다. POP 단말에서 출력해 주세요.',
-    reportFailed: '라벨은 나왔지만 출력 기록을 남기지 못했습니다.',
-    retry: '다시 출력',
-    retryReport: '기록 다시 보내기',
-    close: '닫기',
-  },
-
   saved: {
     ACCEPTED: (item: string): string => `${item} 합격으로 저장했습니다`,
     REJECTED: (item: string): string => `${item} 불합격으로 저장했습니다`,
@@ -231,7 +210,7 @@ export const popLotOqc = {
     bodyRejected:
       'LOT이 판정 전 상태로 돌아가고, 함께 만든 부적합과 불량 기록도 취소됩니다. 취소한 뒤 바로 다시 판정할 수 있습니다.',
     bodyRemoval:
-      '뺀 제품은 이 LOT으로, 채운 제품은 가져온 LOT으로 수량이 돌아갑니다. 제품도 원래 자리로 돌려놓아 주세요. 수량이 바뀐 LOT은 라벨을 다시 출력합니다.',
+      '뺀 제품은 이 LOT으로, 채운 제품은 가져온 LOT으로 수량이 돌아갑니다. 제품도 원래 자리로 돌려놓아 주세요.',
     removed: '뺀 제품',
     refilled: '채운 제품',
     lotQty: (lotNo: string, qty: string): string => `${lotNo}, ${qty}`,

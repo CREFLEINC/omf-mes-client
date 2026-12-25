@@ -18,7 +18,6 @@ export type RemovalInput = Required<Pick<LotOqcInspectionCreate, 'removedQty' | 
   Pick<LotOqcInspectionCreate, 'removalLocationId' | 'refills'>;
 export type LotOqcJudgmentCode = LotOqcInspectionCreate['overallJudgmentCode'];
 export type LotOqcJudgment = components['schemas']['LotOqcJudgment'];
-export type LotOqcLabel = components['schemas']['LotOqcLabel'];
 export type LotOqcCancelResult = components['schemas']['LotOqcCancelResult'];
 export type LotOqcCancelBlockedCode = NonNullable<LotOqcJudgment['cancelBlockedCode']>;
 export type LotOqcBlockedCode = NonNullable<LotOqcLookup['blockedCode']>;

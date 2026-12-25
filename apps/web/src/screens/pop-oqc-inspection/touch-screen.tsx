@@ -28,13 +28,7 @@ import { formatDateTime } from '../oqc-inspection/types';
 import { withUom } from '../oqc-inspection/uom-lookup';
 import { PopConfirmDialog, PopJudgmentStep, PopQuantityStep, judgmentTone } from './judgment';
 import { PopLotCancelBlocked, PopLotCancelButton, PopLotCancelDialog } from './lot-cancel';
-import {
-  PopLotLabels,
-  PopLotOqcBar,
-  PopLotOqcConfirm,
-  PopLotOqcDetail,
-  PopLotScan,
-} from './lot-oqc';
+import { PopLotOqcBar, PopLotOqcConfirm, PopLotOqcDetail, PopLotScan } from './lot-oqc';
 import { PopLotRemovalDialog } from './lot-removal-dialog';
 import { PopOqcPad } from './pad';
 import { PopQueueList } from './queue-list';
@@ -485,7 +479,6 @@ export const TouchOqcInspection = () => {
       {lotMode && <PopLotOqcConfirm form={lot} />}
       {lotMode && <PopLotRemovalDialog form={lot} hasPad />}
       <PopLotCancelDialog form={lot.cancel} />
-      <PopLotLabels form={lot} />
 
       {!isNewFlow && work.serialOpen && selectedId !== null && detail.data !== undefined && (
         <PopSerialDialog

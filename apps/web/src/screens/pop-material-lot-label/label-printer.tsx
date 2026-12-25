@@ -20,7 +20,6 @@ export const useLabelPrinter = () => {
   return {
     printers,
     selected,
-    isReady: !printers.isPending && !printerSelectable.isPending,
     printerName,
     shellPrinterName: isPrinterSelectable ? printerName : null,
     select: (name: string): void => {

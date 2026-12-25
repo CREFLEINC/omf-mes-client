@@ -31,7 +31,7 @@ import type { InspectionQueueRow } from '../oqc-inspection/types';
 import { PopConfirmDialog } from './judgment';
 import { PopLotCancelDialog } from './lot-cancel';
 import { lotNoOfRequest } from './lot-model';
-import { PopLotLabels, PopLotOqcConfirm, judgmentName } from './lot-oqc';
+import { PopLotOqcConfirm, judgmentName } from './lot-oqc';
 import { lotOqcKeys } from './lot-queries';
 import { PopLotRemovalDialog } from './lot-removal-dialog';
 import { PcLotWork } from './pc-lot-work';
@@ -359,7 +359,6 @@ export const PcOqcInspection = () => {
       {lotMode && <PopLotOqcConfirm form={lot} />}
       {lotMode && <PopLotRemovalDialog form={lot} hasPad={false} />}
       <PopLotCancelDialog form={lot.cancel} />
-      <PopLotLabels form={lot} />
 
       {isNewFlow &&
         shipmentForm.entryOpen &&

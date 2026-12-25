@@ -37,7 +37,6 @@ import { oqcInspectionKeys, useLotLookup } from '../oqc-inspection/queries';
 import { PopItemTable } from './item-table';
 import { judgmentFromItems, judgmentTone } from './judgment';
 import { PopLotCancelBlocked, PopLotCancelButton, useLotOqcCancel } from './lot-cancel';
-import { PopLotLabelDialog, type LotLabelJob } from './lot-label-dialog';
 import {
   LOT_OQC_JUDGMENTS,
   REINSPECTION_REASON_REQUIRED,
@@ -287,7 +286,6 @@ export const usePopLotOqc = ({
   const [defectRows, setDefectRows] = useState<DefectRowDraft[]>([]);
   const [confirming, setConfirming] = useState(false);
   const [isRemovalOpen, setRemovalOpen] = useState(false);
-  const [labelJob, setLabelJob] = useState<LotLabelJob | null>(null);
   const [saved, setSaved] = useState<SavedNotice | null>(null);
   const [padPick, setPadPick] = useState<PadPick | null>(null);
   const [focusRequest, setFocusRequest] = useState<PadFocusRequest | null>(null);
@@ -354,7 +352,7 @@ export const usePopLotOqc = ({
   const save = useSaveLotOqc((result) => {
     if (lookup !== null) {
       const savedJudgment = judgmentCodeOf(result.overallJudgmentCode);
-      const { defectLot = null, refills = [], labels = [] } = result;
+      const { defectLot = null, refills = [] } = result;
       setSaved({
         judgment: savedJudgment,
         itemName: lookup.itemName,
@@ -375,21 +373,6 @@ export const usePopLotOqc = ({
         ],
         cancelTarget: cancelTargetOf(lookup, { ...result, judgmentCode: savedJudgment }),
       });
-      if (labels.length > 0) {
-        setLabelJob({
-          item: lookup,
-          labels: labels.map((label) => ({
-            ...label,
-            where:
-              label.lotId === defectLot?.lotId
-                ? 'defect'
-                : label.lotId === lookup.lotId
-                  ? 'judged'
-                  : 'source',
-          })),
-          voidedLotNo: null,
-        });
-      }
       puToast(
         t.saved[savedJudgment](lookup.itemName),
         savedJudgment === 'ACCEPTED' ? 'ok' : 'warn',
@@ -429,17 +412,7 @@ export const usePopLotOqc = ({
   const cancel = useLotOqcCancel({
     workerNo,
     online,
-    onCancelled: (target, { lotId, labels = [], voidedLot = null }) => {
-      if (labels.length > 0 || voidedLot !== null) {
-        setLabelJob({
-          item: target,
-          labels: labels.map((label) => ({
-            ...label,
-            where: label.lotId === lotId ? 'judged' : 'restored',
-          })),
-          voidedLotNo: voidedLot?.lotNo ?? null,
-        });
-      }
+    onCancelled: (target) => {
       if (lookup?.lotNo === target.lotNo) {
         setReason(null);
         void queryClient.invalidateQueries({ queryKey: lotOqcKeys.lookups() });
@@ -644,10 +617,6 @@ export const usePopLotOqc = ({
       save.clearError();
       setRemovalOpen(false);
     },
-    labelJob,
-    closeLabels: () => {
-      setLabelJob(null);
-    },
     cancel,
     confirming,
     cancelConfirm: () => {
@@ -832,8 +801,3 @@ export const PopLotOqcConfirm = ({ form }: { form: PopLotOqcForm }) =>
       {t.confirm[form.judgment].body}
     </PuConfirm>
   ) : null;
-
-export const PopLotLabels = ({ form }: { form: PopLotOqcForm }) =>
-  form.labelJob === null ? null : (
-    <PopLotLabelDialog job={form.labelJob} workerNo={form.workerNo} onClose={form.closeLabels} />
-  );
