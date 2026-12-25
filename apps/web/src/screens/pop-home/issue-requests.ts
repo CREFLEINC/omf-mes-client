@@ -20,6 +20,7 @@ export interface IssueRequestRow {
   workOrderNos: string[];
   requestNo: string | null;
   state: IssueRequestState;
+  isDone: boolean;
 }
 
 const DAY_MS = 86_400_000;
@@ -76,6 +77,7 @@ const rowOf = (order: PickingOrder, today: string): IssueRequestRow => {
     workOrderNos: order.workOrderNo ? [order.workOrderNo] : demandNos,
     requestNo: order.issueRequestNo ?? null,
     state: stateOf(order),
+    isDone: order.statusCode === 'POSTED',
   };
 };
 

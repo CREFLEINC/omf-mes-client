@@ -5,8 +5,15 @@ import { isInPeriod, type Period } from '../pop-work-history/period';
 
 export type PickingOrderDetail = components['schemas']['PickingOrderDetailResponse'];
 
-export const REQUEST_STATES = ['OPEN', 'NO_STOCK', 'WAITING', 'PICKING', 'DONE'] as const;
-export type RequestStateChoice = 'OPEN' | 'DONE' | IssueRequestState;
+export const REQUEST_STATES = ['ALL', 'OPEN', 'NO_STOCK', 'WAITING', 'PICKING', 'DONE'] as const;
+export type RequestStateChoice = 'ALL' | 'OPEN' | 'DONE' | IssueRequestState;
+
+const isInState = (row: IssueRequestRow, state: RequestStateChoice): boolean => {
+  if (state === 'ALL') return true;
+  if (state === 'DONE') return row.isDone;
+
+  return !row.isDone && (state === 'OPEN' || row.state === state);
+};
 
 export interface RequestFilter {
   state: RequestStateChoice;
@@ -22,7 +29,7 @@ export const filterRequests = (
 
   return rows.filter(
     (row) =>
-      (state === 'OPEN' || state === 'DONE' || row.state === state) &&
+      isInState(row, state) &&
       isInPeriod(row.dueDay, due) &&
       (word === '' ||
         [row.itemCode, row.itemName, row.requestNo, ...row.lineCodes, ...row.workOrderNos].some(

@@ -16,7 +16,7 @@ const STATE_CLASS: Partial<Record<IssueRequestState, string>> = {
   PICKING: 'psi-new',
 };
 
-export const issueRequestColumns = (isDone: boolean): PcColumn<IssueRequestRow>[] => [
+export const issueRequestColumns = (): PcColumn<IssueRequestRow>[] => [
   pcMidColumn('no', stock.columns.no, 44, (_row, index) => index + 1),
   {
     key: 'due',
@@ -25,8 +25,8 @@ export const issueRequestColumns = (isDone: boolean): PcColumn<IssueRequestRow>[
     render: (row) => (
       <span
         className={puCx(
-          !isDone && row.daysLeft !== null && row.daysLeft < 0 && 'psi-bad',
-          !isDone && row.daysLeft === 0 && 'psi-new',
+          !row.isDone && row.daysLeft !== null && row.daysLeft < 0 && 'psi-bad',
+          !row.isDone && row.daysLeft === 0 && 'psi-new',
         )}
       >
         {row.dueDay?.slice(5) ?? t.issueNoDue}
@@ -34,8 +34,8 @@ export const issueRequestColumns = (isDone: boolean): PcColumn<IssueRequestRow>[
     ),
   },
   pcMidColumn('state', t.issueState, 110, (row) => (
-    <span className={isDone ? undefined : STATE_CLASS[row.state]}>
-      {isDone
+    <span className={row.isDone ? undefined : STATE_CLASS[row.state]}>
+      {row.isDone
         ? states.DONE
         : row.state === 'PICKING' && row.pickedItemCount !== null
           ? t.issuePicking(row.pickedItemCount, row.itemCount)

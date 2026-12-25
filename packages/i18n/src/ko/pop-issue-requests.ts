@@ -2,7 +2,8 @@ export const popIssueRequests = {
   title: '출고 요청',
   state: '상태',
   states: {
-    OPEN: '출고할 요청',
+    ALL: '전체',
+    OPEN: '출고 전',
     NO_STOCK: '재고 없음',
     WAITING: '피킹 대기',
     PICKING: '피킹 중',
