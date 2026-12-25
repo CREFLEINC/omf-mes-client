@@ -470,7 +470,7 @@ export const MaterialInputScreen = () => {
 
       {banner === null || draft !== null ? null : (
         <AlertBanner variant={banner.variant} title={banner.title}>
-          {banner.lines.map((line) => (
+          {[...new Set(banner.lines)].map((line) => (
             <p key={line} className="minput__note">
               {line}
             </p>

@@ -434,4 +434,27 @@ describe('PDA 자재 투입', () => {
     });
     expect(cancels(sent)[0]?.path).toBe('/production/material-consumptions/4002:cancel');
   });
+
+  it('같은 LOT 의 투입 두 건을 취소하면 알림에 LOT 번호를 한 번만 보인다', async () => {
+    const user = userEvent.setup();
+    const { sent } = mount({
+      consumed: [
+        { materialConsumptionId: 4001, lotId: 201, lotNo: 'A-LOT1', itemId: 10, inputQty: 10 },
+        { materialConsumptionId: 4002, lotId: 201, lotNo: 'A-LOT1', itemId: 10, inputQty: 15 },
+      ],
+    });
+    await openOrder(user);
+
+    await user.click(await screen.findByRole('button', { name: t.table.cancel('RM-A') }));
+    for (const record of screen.getAllByRole('button', { name: t.cancelDialog.choose('A-LOT1') })) {
+      await user.click(record);
+    }
+    await user.click(screen.getByRole('button', { name: t.cancelDialog.proceedCount(2) }));
+
+    await waitFor(() => {
+      expect(cancels(sent)).toHaveLength(2);
+    });
+    expect(await screen.findByText(t.result.cancelled('RM-A'))).toBeInTheDocument();
+    expect(screen.getAllByText('A-LOT1')).toHaveLength(1);
+  });
 });

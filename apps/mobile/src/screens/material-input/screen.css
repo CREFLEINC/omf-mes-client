@@ -265,6 +265,7 @@
 
 .list-box.minput-cancel {
   display: grid;
+  grid-auto-rows: max-content;
   max-height: 40vh;
   margin: 8px 0 12px;
   overflow-y: auto;
@@ -294,6 +295,7 @@
 
 .minput-cancel__lot {
   overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .minput-cancel__time {

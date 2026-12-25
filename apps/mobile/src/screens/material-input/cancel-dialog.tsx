@@ -2,6 +2,7 @@ import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
+import { listLotNos } from '../../patterns/lot-short-no';
 import { formatPackQty } from '../../patterns/package-qty';
 import { plantClock } from '../../patterns/plant-time';
 import type { InputRecord, NeedRow } from './model';
@@ -28,6 +29,7 @@ export const CancelDialog = ({
 }: CancelDialogProps) => {
   const records = row?.cancellable ?? [];
   const picked = records.filter((record) => chosen.has(record.materialConsumptionId));
+  const shorts = listLotNos(records.map((record) => record.lotNo));
 
   return (
     <ConfirmDialog
@@ -63,7 +65,9 @@ export const CancelDialog = ({
               }}
             >
               <Icon name={on ? 'check_box' : 'check_box_outline_blank'} size={20} />
-              <span className="minput-cancel__lot">{record.lotNo}</span>
+              <span data-full-lot={record.lotNo} className="minput-cancel__lot">
+                {shorts.get(record.lotNo) ?? record.lotNo}
+              </span>
               <span className="minput-cancel__time">{plantClock(record.occurredAt)}</span>
               <strong>{t.amount(formatPackQty(record.qty), record.uomCode)}</strong>
             </button>
