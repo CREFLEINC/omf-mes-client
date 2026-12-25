@@ -294,3 +294,8 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+.stock-table__bracket {
+  display: inline-block;
+  max-width: 100%;
+}

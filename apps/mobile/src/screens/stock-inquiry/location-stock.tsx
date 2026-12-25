@@ -3,7 +3,6 @@ import { messages } from '@omf-mes/i18n';
 import { useMemo, useState } from 'react';
 
 import { useBackStep } from '../../patterns/back-step';
-import { BracketName } from '../../patterns/bracket-name';
 import { Button } from '../../patterns/button';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
@@ -14,7 +13,7 @@ import type { Location } from '../../patterns/locations';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { TaskHeader } from '../../patterns/task-header';
 import { useWarehouses } from '../../patterns/terminal-warehouse';
-import { locationItemsOf, type LocationItem } from './location-items';
+import { bracketPartsOf, locationItemsOf, type LocationItem } from './location-items';
 import { byPlace, LotTable, qtyText } from './lot-table';
 import { useLocationBalances } from './queries';
 
@@ -79,7 +78,15 @@ const LocationItemTable = ({
                   plain
                 />
                 <span className="stock-table__full-name">
-                  <BracketName text={item.itemName} />
+                  {bracketPartsOf(item.itemName).map((part) =>
+                    part.startsWith('【') ? (
+                      <span key={part} className="stock-table__bracket">
+                        {part}
+                      </span>
+                    ) : (
+                      part
+                    ),
+                  )}
                 </span>
               </button>
             </td>

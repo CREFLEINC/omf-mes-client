@@ -3,7 +3,6 @@ import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
 import { useBackStep } from '../../patterns/back-step';
-import { BracketName } from '../../patterns/bracket-name';
 import { Button } from '../../patterns/button';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
@@ -227,15 +226,20 @@ const OrderItems = ({ order }: { order: ExpectedOrder }) => {
                     <td className="pda-table__no">{index + 1}</td>
                     <td className="receive-expected__item">
                       <FitName
-                        className="pda-table__code"
+                        className="pda-table__code receive-expected__code"
                         text={referenceLabel(itemCode(item.itemId))}
-                        min={11}
+                        min={9}
                         lines={1}
+                        whole
                         plain
                       />
-                      <span className="receive-expected__name">
-                        <BracketName text={labels.get(item.itemId)?.itemName ?? ''} />
-                      </span>
+                      <FitName
+                        className="receive-expected__name"
+                        text={labels.get(item.itemId)?.itemName ?? ''}
+                        min={7}
+                        lines={1}
+                        whole
+                      />
                     </td>
                     <td className="pda-table__num">
                       {qtyNumber(item.remainingQty)}
