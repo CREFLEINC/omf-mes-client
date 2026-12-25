@@ -341,8 +341,10 @@ export const PcMaterialReturn = () => {
                   ) : (
                     t.findByWo.emptyFieldReturn
                   )
-                ) : (
+                ) : pick.showAll ? (
                   t.findByWo.emptySearch(pick.query.trim())
+                ) : (
+                  t.findByWo.emptySearchFieldReturn(pick.query.trim())
                 )
               }
             />

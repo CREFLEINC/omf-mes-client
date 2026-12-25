@@ -38,7 +38,11 @@ export const useWorkOrderPick = ({
 
   const workOrders = useReturnWorkOrders(usePaused(query, QUERY_PAUSE_MS), true, showAll);
   const settledId = usePaused(workOrder?.workOrderId ?? null, ROW_PAUSE_MS);
-  const lots = useReturnWorkOrderLots(settledId, showAll);
+  // 보기 전환 직후처럼 고른 W/O 와 잠깐 머문 값이 다르면 묻지 않는다.
+  const lots = useReturnWorkOrderLots(
+    workOrder !== null && workOrder.workOrderId === settledId ? settledId : null,
+    showAll,
+  );
   const lookup = useReturnLookup();
 
   const lotRows = workOrder !== null && workOrder.workOrderId === settledId ? lots.data : undefined;

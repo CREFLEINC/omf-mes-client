@@ -332,7 +332,9 @@ const WorkOrderStep = ({
           icon="search"
           title={
             query.trim() !== ''
-              ? t.emptySearch(query.trim())
+              ? showAll
+                ? t.emptySearch(query.trim())
+                : t.emptySearchFieldReturn(query.trim())
               : showAll
                 ? t.emptyWorkOrders
                 : t.emptyFieldReturn
@@ -454,6 +456,8 @@ export const ShowAllToggle = ({
 }) => (
   <PuButton
     size="sm"
+    variant={showAll ? 'primary' : 'default'}
+    {...(showAll ? { icon: 'check' as const } : {})}
     className={className}
     aria-pressed={showAll}
     onClick={() => {

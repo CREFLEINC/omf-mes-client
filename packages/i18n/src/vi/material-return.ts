@@ -113,6 +113,8 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
     recentFieldReturn: 'Trả từ POP sản xuất · Xuất gần đây',
     emptyFieldReturn:
       'Không có vật tư trả từ POP sản xuất. Nếu quên đăng ký trả, hãy tìm bằng «Xem LOT không có trả từ sản xuất».',
+    emptySearchFieldReturn: (query: string) =>
+      `Không tìm thấy ${query} trong hàng trả từ POP sản xuất. Nếu quên đăng ký trả, hãy tìm bằng «Xem LOT không có trả từ sản xuất».`,
     emptyWorkOrders: 'Không có W/O nào còn số lượng để trả.',
     emptySearch: (query: string) => `Không có W/O nào chứa «${query}».`,
     emptyLots:
