@@ -43,7 +43,9 @@ const LOOKUP: LotOqcLookup = {
   inspectionPlanVersionId: 3101,
   lastJudgment: null,
   blockedCode: null,
+  workOrderNo: null,
   removalLocations: [shelf(1, 500)],
+  openDefectLots: [],
   removalBlockedCode: null,
 };
 
@@ -285,7 +287,9 @@ describe('OQC 판정에서 불량 빼기와 채우기', () => {
     ];
 
     it('새 칸을 주지 않는 서버에서는 상자를 안내하지 않는다', async () => {
-      const { user } = setup();
+      const { user } = setup({
+        lookup: { ...LOOKUP, openDefectLots: undefined } as unknown as LotOqcLookup,
+      });
       const dialog = await openRemoval(user);
 
       await typeRemoved(user, dialog, '2');
@@ -510,7 +514,7 @@ describe('OQC 판정에서 불량 빼기와 채우기', () => {
           lotNo: LOOKUP.lotNo,
           cancelBlockedCode: null,
           removedQty: 2,
-          defectLot: DEFECT_LOT,
+          defectLot: { ...DEFECT_LOT, totalQty: 2 },
           refills: SAVED_WITH_REMOVAL.refills,
           givenTo: [],
         },

@@ -44952,6 +44952,15 @@ trace?: never;
             'application/json': components['schemas']['ErrorResponse'];
           };
         };
+        /** @description 충돌 — 생산 창고 OQC 가 뺀 불량을 모은 부적합에서 화면을 연 뒤 POP 이 불량을 더하거나 판정을 취소해 approvedQty 가 지금 남은 수량과 다르다. code 는 VERSION_CONFLICT, conflictCause 는 user 다. 다시 불러와 늘거나 준 수량으로 저장한다. 그 밖의 부적합은 지금처럼 400 INVALID(approvedQty) 다. 근거: 사용자 결정 2026-12-26 */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['QualityConflictResponse'];
+          };
+        };
       };
     };
     delete?: never;
@@ -54213,12 +54222,12 @@ export interface components {
          * @description 이번 것까지 이 불량 LOT 에 모은 수량 모두
          * @example 16
          */
-        totalQty?: number;
+        totalQty: number;
         /**
          * @description 이 판정이 새로 만든 불량 LOT 이면 true, 있던 불량 LOT 에 더했으면 false
          * @example false
          */
-        isNew?: boolean;
+        isNew: boolean;
         /** @example NC-20261225-0001 */
         nonconformanceNo: string;
       } | null;
@@ -54267,7 +54276,7 @@ export interface components {
         lotNo: string;
       } | null;
       /** @description 이 판정이 뺀 수량만 돌려주고 남은 불량 LOT — 다른 판정이 뺀 불량이 들어 있다. 부적합도 처분 대기로 남는다. 뺀 적이 없는 판정이거나 불량 LOT 이 없어졌으면(voidedLot) null. 근거: 사용자 결정 2026-12-26 */
-      remainingDefectLot?: {
+      remainingDefectLot: {
         /**
          * Format: int64
          * @example 1001
@@ -54387,7 +54396,7 @@ export interface components {
        * @description LOT 을 만든 W/O — 나눈 LOT 이면 원래 LOT 의 W/O. 뺀 불량은 이 W/O 마다 모은다. 없으면 null
        * @example WO-261226-0001
        */
-      workOrderNo?: string | null;
+      workOrderNo: string | null;
       /**
        * Format: int64
        * @description 오늘(공장 현지 날짜) 유효한 품목 전용 OQC 기준 버전. 없거나 여럿이면 null(blockedCode=PLAN_NOT_FOUND).
@@ -54414,7 +54423,7 @@ export interface components {
       /** @description 불량을 뺄 수 있는 자리 — 위치코드 순. 제품 입고 전 제품은 재공창고 자리로 나온다. 둘 이상이면 판정 저장에 removalLocationId 를 보낸다. removalBlockedCode 가 있으면 빈 배열. 근거: 사용자 결정 2026-12-25 */
       removalLocations: components['schemas']['LotOqcStockLocation'][];
       /** @description 이 LOT 에서 불량을 빼면 들어갈 불량 LOT — removalLocations 의 자리 가운데 같은 W/O 의 열린 불량 LOT 이 있는 자리만 낸다. 없는 자리에서 빼면 새 불량 LOT 을 만든다. 저장할 때 다시 고르므로 그 사이 처분하거나 옮기면 달라질 수 있다. removalBlockedCode 가 있으면 빈 배열. 근거: 사용자 결정 2026-12-26 */
-      openDefectLots?: components['schemas']['LotOqcOpenDefectLot'][];
+      openDefectLots: components['schemas']['LotOqcOpenDefectLot'][];
       /**
        * @description 불량을 빼고 채울 수 없는 이유 — null 이면 할 수 있다. 판정 자체는 이 값과 상관없이 blockedCode 가 null 이면 된다. 위에서부터 처음 맞는 값이다: SERIAL_LOT(시리얼 관리 품목) · NOT_IN_STOCK(재고로 잡히지 않은 입고 전 LOT — 재공창고가 없는 공장) · IN_TRANSIT(모두 이동 중이라 뺄 자리가 없다)
        * @example null
@@ -56489,7 +56498,7 @@ export interface components {
        * @description 이 불량 LOT 에 모은 수량 모두 — 취소한 판정이 뺀 수량은 세지 않는다
        * @example 16
        */
-      totalQty?: number;
+      totalQty: number;
     };
     /** @description 채운 제품 — 가져온 LOT 별 합계. */
     LotOqcRefill: {
@@ -68572,7 +68581,7 @@ export interface components {
       from: string;
       to: string;
       /**
-       * @description 정방향 SPLIT(LOT → 자식)·CONSUMED(LOT → W/O)·PRODUCED(W/O → 생산 LOT)·SHIPPED·STOCKED, 역방향은 뿌리에서 멀어지는 쪽 PRODUCED_BY(생산 LOT → W/O)·CONSUMED(W/O → 투입 LOT)·SPLIT_FROM(자식 → 원래 LOT)·RECEIVED_FROM(자재 LOT → 입하 LOT)·SERIAL_OF·ASSEMBLED FINAL_CLOSE_ESTIMATE = 최종 마감 일괄 매칭(투입 스캔·출고·앞 공정 반제품 순서로 덜어 냄, 추정 · 피처 017). 최종 마감 전 W/O 로는 잇지 않는다. REFILL(정방향 · 제품을 준 LOT → 채운 LOT)·REFILL_FROM(역방향 · 채운 LOT → 제품을 준 LOT) = 생산 창고 OQC 에서 불량을 뺀 자리를 다른 합격 LOT 으로 채운 것, qty 는 옮긴 수량. 취소한 판정의 것은 내지 않는다. 두 LOT 이 서로 채워 줬으면 줄이 양쪽으로 생겨 고리가 될 수 있다. 근거: 사용자 결정 2026-12-25
+       * @description 정방향 SPLIT(LOT → 자식)·CONSUMED(LOT → W/O)·PRODUCED(W/O → 생산 LOT)·SHIPPED·STOCKED, 역방향은 뿌리에서 멀어지는 쪽 PRODUCED_BY(생산 LOT → W/O)·CONSUMED(W/O → 투입 LOT)·SPLIT_FROM(자식 → 원래 LOT — 생산 창고 OQC 가 뺀 불량을 모은 LOT 은 뺀 LOT 마다 하나씩, 취소한 판정은 없다)·RECEIVED_FROM(자재 LOT → 입하 LOT)·SERIAL_OF·ASSEMBLED FINAL_CLOSE_ESTIMATE = 최종 마감 일괄 매칭(투입 스캔·출고·앞 공정 반제품 순서로 덜어 냄, 추정 · 피처 017). 최종 마감 전 W/O 로는 잇지 않는다. REFILL(정방향 · 제품을 준 LOT → 채운 LOT)·REFILL_FROM(역방향 · 채운 LOT → 제품을 준 LOT) = 생산 창고 OQC 에서 불량을 뺀 자리를 다른 합격 LOT 으로 채운 것, qty 는 옮긴 수량. 취소한 판정의 것은 내지 않는다. 두 LOT 이 서로 채워 줬으면 줄이 양쪽으로 생겨 고리가 될 수 있다. 근거: 사용자 결정 2026-12-25
        * @enum {string}
        */
       kind:
@@ -80414,7 +80423,7 @@ export interface components {
       /** @description 영향 LOT. 상세와 목록이 이 한 스키마를 공유하므로 필수로 둔다 — 상세(W-04-07 · W-03-10 ②)가 대상 LOT 표를 그리는 데 보장이 필요하다. ⛔ 목록의 「수량」 열은 이 배열을 세어 만들지 않는다 — affectedQtyTotal 이 그 자리다. 근거: W-03-10 §3 · §4-A · omf-mes#253 */
       lots: components['schemas']['NonconformanceLot'][];
       /** @description 생산 창고 OQC 가 불량을 빼 모은 부적합만 — 어느 LOT 의 어느 판정이 몇 개를 뺐는지. 판정 순. 취소한 판정은 없다. 그 밖의 부적합은 빈 배열. 근거: 사용자 결정 2026-12-26 */
-      removedFrom?: components['schemas']['NonconformanceRemovedFrom'][];
+      removedFrom: components['schemas']['NonconformanceRemovedFrom'][];
       /** @example 1 */
       versionNo?: number;
       /**

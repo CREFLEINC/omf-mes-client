@@ -40,6 +40,7 @@ const nonconformance = (overrides: Partial<Nonconformance> = {}): Nonconformance
   uomId: 7001,
   dispositionProgressCode: 'NOT_STARTED',
   lots: [],
+  removedFrom: [],
   ...overrides,
 });
 

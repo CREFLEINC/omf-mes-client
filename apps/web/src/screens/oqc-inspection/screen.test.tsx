@@ -587,7 +587,7 @@ describe('OqcInspectionScreen — LOT 대상 의뢰', () => {
               },
             ],
             removedQty: 2,
-            defectLot: { lotId: 9202, lotNo: 'SYN-LOT-1', qty: 2 },
+            defectLot: { lotId: 9202, lotNo: 'SYN-LOT-1', qty: 2, totalQty: 2 },
             refills: [{ sourceLotId: 9111, sourceLotNo: 'SYN-LOT-SOURCE', qty: 2 }],
           },
         ],
