@@ -198,7 +198,9 @@ export const documentStatusText = (row: DocumentStatusSource): string => {
     case 'LATE':
       return t.detail.late[row.directionCode](row.lateDays);
     case 'DIFFERENCE':
-      return t.detail.difference(formatQty(row.openDifferenceQty));
+      return row.openDifferenceQty > 0
+        ? t.detail.difference(formatQty(row.openDifferenceQty))
+        : t.detail.lost;
   }
 };
 
