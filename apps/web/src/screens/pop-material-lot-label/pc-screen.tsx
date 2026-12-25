@@ -13,7 +13,6 @@ import {
   isLineUnitMismatch,
   isMaterialLotNoText,
   isMissingRoute,
-  lineUnprintedOf,
 } from '../../patterns/material-lot-precreate';
 import { formatBaseQty, formatPackage, formatQty, isCountUom } from '../../patterns/package-qty';
 import {
@@ -51,7 +50,7 @@ import {
   statusText,
   statusTone,
 } from './label-table';
-import { canEnterLineQty, lineIssuableQtyOf } from './line-qty';
+import { canEnterLineQty, lineIssuableQtyOf, linePrintableQtyOf } from './line-qty';
 import { isLineCheckable, poUnprintedOf, shortDate } from './po-tables';
 import { PrinterChip } from './printer-chip';
 import { pairUnprintedOf, supplierUnprintedOf } from './supplier-list';
@@ -346,7 +345,7 @@ const LineList = ({
     ...itemColumns<MaterialLotPurchaseOrderLine>(
       (line, index) => numbers.get(line.purchaseOrderLineId) ?? index + 1,
     ),
-    pcQtyColumn('issueQty', t.pc.issueQty, 104, (line) =>
+    pcQtyColumn('issueQty', t.pc.issueQty, 100, (line) =>
       canEnterLineQty(line) ? (
         <PcQtyInput
           label={t.pc.issueQtyOf(line.item.code)}
@@ -362,15 +361,16 @@ const LineList = ({
         />
       ) : null,
     ),
+    pcQtyColumn('unprintedQty', t.pc.unprintedQty, 84, (line) => {
+      const qty = linePrintableQtyOf(line);
+
+      return qty === null ? null : formatQty(qty);
+    }),
     pcQtyColumn('sheets', t.pc.sheets, 78, (line) => {
-      if (!work.isLinePicked(line)) return null;
       const { sheets, isOver } = work.issueOfLine(line);
 
-      return isOver ? null : formatQty(sheets);
+      return isOver ? null : <UnprintedCount count={sheets} />;
     }),
-    pcQtyColumn('unprinted', t.pc.unprinted, 66, (line) => (
-      <UnprintedCount count={lineUnprintedOf(line)} />
-    )),
     pcQtyColumn('remaining', t.pc.remaining, 88, (line) => formatQty(line.remainingQty)),
     pcQtyColumn('lotQty', t.pc.lotQty, 80, lotQtyOf),
     pcMidColumn('package', t.pc.package, 104, (line) =>

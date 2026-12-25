@@ -93,7 +93,6 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
     searchPlaceholder: 'Mã, tên mặt hàng',
     searchClear: 'Xóa từ khóa',
     noMatch: 'Không tìm thấy mặt hàng',
-    namesLoadFailed: (count: number) => `Không tải được tên của ${count} mặt hàng`,
   },
   lots: {
     label: 'Danh sách LOT quản lý vật tư',

@@ -1,7 +1,13 @@
 import type { MaterialLotPurchaseOrderLine } from '@omf-mes/api-client';
 import { describe, expect, it } from 'vitest';
 
-import { canEnterLineQty, lineIssueOf, pickLotsFor, trimBodyOf } from './line-qty';
+import {
+  canEnterLineQty,
+  lineIssuableQtyOf,
+  lineIssueOf,
+  pickLotsFor,
+  trimBodyOf,
+} from './line-qty';
 import { labelLot } from './test-lots';
 
 const line = (over: Partial<MaterialLotPurchaseOrderLine> = {}): MaterialLotPurchaseOrderLine => ({
@@ -15,6 +21,7 @@ const line = (over: Partial<MaterialLotPurchaseOrderLine> = {}): MaterialLotPurc
   unprintedCount: 1,
   creatableCount: 10,
   printedCount: 0,
+  printableQty: 1050,
   defaultsStatus: 'OK',
   lotDefaults: {
     lotQty: 100,
@@ -40,10 +47,25 @@ describe('이번 수량', () => {
   });
 
   it('이미 출력한 만큼은 넣을 수 없다', () => {
-    const half = line({ unprintedCount: 0, creatableCount: 5, printedCount: 6 });
+    const half = line({
+      unprintedCount: 0,
+      creatableCount: 5,
+      printedCount: 6,
+      printableQty: 450,
+    });
 
-    expect(lineIssueOf(half, '500').isOver).toBe(false);
-    expect(lineIssueOf(half, '501').isOver).toBe(true);
+    expect(lineIssueOf(half, '450')).toEqual({ qty: 450, sheets: 5, isOver: false });
+    expect(lineIssueOf(half, '451').isOver).toBe(true);
+  });
+
+  it('서버가 미출력 수량을 주지 않으면 매수와 LOT 수량으로 계산한다', () => {
+    const { printableQty: _, ...old } = line({
+      unprintedCount: 0,
+      creatableCount: 5,
+      printedCount: 6,
+    });
+
+    expect(lineIssuableQtyOf(old as MaterialLotPurchaseOrderLine)).toBe(500);
   });
 
   it('LOT 기본 수량이 없는 품목은 LOT 이 하나일 때만 넣는다', () => {

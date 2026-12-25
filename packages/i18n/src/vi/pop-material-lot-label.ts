@@ -507,6 +507,7 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
     lineQtyShort: (itemCode: string, max: string): string =>
       `${itemCode}: SL chưa in là ${max}. Hãy nhập lại SL lần này`,
     lineQtyKept: 'Hãy in các vật tư đã nhập SL lần này trước hoặc bỏ chọn',
+    unprintedQty: 'SL chưa in',
     sheets: 'Số nhãn',
     lineCount: (shown: number, total: number): string =>
       shown === total

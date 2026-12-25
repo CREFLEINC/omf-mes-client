@@ -9,15 +9,7 @@ import { FitName } from '../../patterns/fit-name';
 import { ListLoading } from '../../patterns/list-loading';
 import { useListScroll } from '../../patterns/list-scroll';
 import { useLoadFailure } from '../../patterns/load-failure';
-import {
-  uomLabelOf,
-  useItemCodes,
-  useItemLabels,
-  useItemNames,
-  useUomCodes,
-} from '../../patterns/masters';
 import { plantToday } from '../../patterns/plant-time';
-import { referenceLabel } from '../../patterns/reference';
 import { useRevealedRows } from '../../patterns/reveal-rows';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { TaskHeader } from '../../patterns/task-header';
@@ -30,7 +22,7 @@ import {
 } from './expected';
 import { ItemSearch } from './item-search';
 import { qtyNumber } from './lot-format';
-import { useExpectedOrderDetails, useExpectedSuppliers } from './queries';
+import { useExpectedLines, useExpectedSuppliers, type ExpectedDue } from './queries';
 import '../../patterns/list-box.css';
 import '../../patterns/list-title.css';
 import '../../patterns/pda-table.css';
@@ -148,28 +140,26 @@ const SupplierPart = ({
   );
 
 const SupplierItems = ({
+  plantId,
   supplier,
+  due,
+  today,
   onScan,
 }: {
+  plantId: number;
   supplier: ExpectedSupplier;
+  due: ExpectedDue;
+  today: string;
   onScan: (lotNo: string) => void;
 }) => {
   const failureText = useLoadFailure();
   const [term, setTerm] = useState<string | null>(null);
   const isFiltering = term !== null;
-  const results = useExpectedOrderDetails(supplier.orders.map((order) => order.purchaseOrderId));
-  const details = results.flatMap((result) => (result.data === undefined ? [] : [result.data]));
-  const loaded = details.length === results.length;
-  const failed = results.find((result) => result.isError);
-  const all = loaded ? remainingItemsOf(details) : [];
-  const allNames = useItemNames(isFiltering ? all.map((item) => item.itemId) : []);
-  const items = isFiltering ? matchingItemsOf(all, allNames.named, term) : all;
+  const lines = useExpectedLines(plantId, supplier.supplierId, due, today);
+  const all = remainingItemsOf(lines.data ?? []);
+  const items = matchingItemsOf(all, term ?? '');
   const { revealed, tailRef } = useRevealedRows(items, term ?? '');
-  const itemIds = revealed.map((item) => item.itemId);
-  const labels = useItemLabels(itemIds);
-  const itemCode = useItemCodes(itemIds);
-  const uoms = useUomCodes(true);
-  const warehouses = loaded ? warehouseCodesOf(details) : [];
+  const warehouses = warehouseCodesOf(lines.data ?? []);
 
   return (
     <>
@@ -204,36 +194,25 @@ const SupplierItems = ({
           )}
         </div>
         {isFiltering ? <ItemSearch term={term} onTerm={setTerm} onScan={onScan} /> : null}
-        {!loaded && failed === undefined ? <ListLoading label={t.itemsLoading} /> : null}
-        {failed === undefined ? null : (
-          <FailureBanner variant="error" title={failureText(failed.error, t.itemsLoadFailed)}>
+        {lines.isPending ? <ListLoading label={t.itemsLoading} /> : null}
+        {lines.error === null ? null : (
+          <FailureBanner variant="error" title={failureText(lines.error, t.itemsLoadFailed)}>
             <Button
               variant="outlined"
               size="lg"
               onClick={() => {
-                for (const result of results) {
-                  if (result.isError) void result.refetch();
-                }
+                void lines.refetch();
               }}
             >
               {retryLabel}
             </Button>
           </FailureBanner>
         )}
-        {loaded && all.length === 0 ? <AlertBanner variant="info" title={t.noneLeft} /> : null}
-        {isFiltering && term.trim() !== '' && allNames.failed > 0 ? (
-          <FailureBanner variant="error" title={t.namesLoadFailed(allNames.failed)}>
-            <Button variant="outlined" size="lg" onClick={allNames.retry}>
-              {retryLabel}
-            </Button>
-          </FailureBanner>
+        {lines.data !== undefined && all.length === 0 ? (
+          <AlertBanner variant="info" title={t.noneLeft} />
         ) : null}
-        {isFiltering && all.length > 0 && items.length === 0 ? (
-          allNames.pending > 0 ? (
-            <ListLoading label={t.itemsLoading} />
-          ) : (
-            <p className="receive-tally__empty">{t.noMatch}</p>
-          )
+        {all.length > 0 && items.length === 0 ? (
+          <p className="receive-tally__empty">{t.noMatch}</p>
         ) : null}
         {items.length === 0 ? null : (
           <div className="list-box">
@@ -261,7 +240,7 @@ const SupplierItems = ({
                     <td className="receive-expected__item">
                       <FitName
                         className="pda-table__code receive-expected__code"
-                        text={referenceLabel(itemCode(item.itemId))}
+                        text={item.itemCode}
                         min={9}
                         lines={1}
                         whole
@@ -269,7 +248,7 @@ const SupplierItems = ({
                       />
                       <FitName
                         className="receive-expected__name"
-                        text={labels.get(item.itemId)?.itemName ?? ''}
+                        text={item.itemName}
                         min={7}
                         lines={1}
                         whole
@@ -277,7 +256,7 @@ const SupplierItems = ({
                     </td>
                     <td className="pda-table__num">
                       {qtyNumber(item.remainingQty)}
-                      <small>{uomLabelOf(uoms.data, item.uomId)}</small>
+                      <small>{item.uomCode}</small>
                     </td>
                   </tr>
                 ))}
@@ -307,7 +286,9 @@ export const ExpectedOrders = ({
   const today = plantToday();
   const dueToday = useExpectedSuppliers(plantId, 'today', today);
   const overdue = useExpectedSuppliers(plantId, 'overdue', today);
-  const [opened, setOpened] = useState<ExpectedSupplier | null>(null);
+  const [opened, setOpened] = useState<{ supplier: ExpectedSupplier; due: ExpectedDue } | null>(
+    null,
+  );
   const { anchor, keep } = useListScroll<HTMLDivElement>(opened !== null);
   const error = dueToday.error ?? overdue.error;
 
@@ -315,15 +296,23 @@ export const ExpectedOrders = ({
     setOpened(null);
   });
 
-  const open = (supplier: ExpectedSupplier): void => {
-    keep();
-    setOpened(supplier);
-  };
+  const openIn =
+    (due: ExpectedDue) =>
+    (supplier: ExpectedSupplier): void => {
+      keep();
+      setOpened({ supplier, due });
+    };
 
   return (
     <div ref={anchor} className="receive-expected">
       {opened !== null ? (
-        <SupplierItems supplier={opened} onScan={onScan} />
+        <SupplierItems
+          plantId={plantId}
+          supplier={opened.supplier}
+          due={opened.due}
+          today={today}
+          onScan={onScan}
+        />
       ) : (
         <>
           {error === null ? null : (
@@ -349,14 +338,14 @@ export const ExpectedOrders = ({
                 suppliers={dueToday.data}
                 empty={t.noneToday}
                 showsDue={false}
-                onOpen={open}
+                onOpen={openIn('today')}
               />
               <SupplierPart
                 title={t.overdue}
                 suppliers={overdue.data}
                 empty={null}
                 showsDue
-                onOpen={open}
+                onOpen={openIn('overdue')}
               />
             </>
           )}
