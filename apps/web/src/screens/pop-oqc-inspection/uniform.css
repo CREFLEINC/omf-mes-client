@@ -721,6 +721,10 @@
   color: var(--pu-ok);
 }
 
+.oqc-u .oqc-next.is-warn {
+  color: var(--pu-warn);
+}
+
 .oqc-u .pu-cols.lk:has(> .oqc-pad-text) {
   grid-template-columns: 380px minmax(0, 1fr) 440px;
 }
