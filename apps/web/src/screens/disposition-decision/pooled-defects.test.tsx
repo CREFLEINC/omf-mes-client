@@ -26,7 +26,10 @@ const removed = (seq: number, qty: number, lotId = 8100 + seq) => ({
 
 type Removed = ReturnType<typeof removed>;
 
-const pooled = (removedFrom: Removed[], saveResponse?: () => Response): StubFetch =>
+const pooled = (
+  removedFrom: Removed[],
+  responses: { saveResponse?: () => Response; concessionResponse?: () => Response } = {},
+): StubFetch =>
   dispositionStub({
     lots: [
       lotFixture({
@@ -35,7 +38,8 @@ const pooled = (removedFrom: Removed[], saveResponse?: () => Response): StubFetc
       }),
     ],
     nonconformance: { removedFrom },
-    ...(saveResponse === undefined ? {} : { saveResponse }),
+    concessions: [],
+    ...responses,
   });
 
 const renderBox = (fetch: StubFetch) => {
@@ -94,31 +98,37 @@ describe('여러 LOT 에서 모은 불량의 처분', () => {
     );
   });
 
-  it('처분하는 사이 POP 이 불량을 더하면 다시 불러와 늘어난 수량으로 저장한다', async () => {
-    let server: StubFetch;
-    const after = () => pooled([removed(1, 2), removed(2, 4)]);
-    server = pooled([removed(1, 2)], () => {
-      server = after();
-      return jsonResponse(
-        conflictResponseFixture({ code: 'VERSION_CONFLICT', conflictCause: 'user' }),
-        { status: 409 },
+  it.each([
+    ['폐기', 'saveResponse', { dispositionTypeCode: 'SCRAP', decisionQty: 6 }],
+    ['특채', 'concessionResponse', { nonconformanceId: 41, approvedQty: 6 }],
+  ] as const)(
+    '%s 저장 중 POP 이 불량을 더하면 다시 불러와 늘어난 수량으로 저장한다',
+    async (typeLabel, responseKey, expected) => {
+      let server: StubFetch;
+      server = pooled([removed(1, 2)], {
+        [responseKey]: () => {
+          server = pooled([removed(1, 2), removed(2, 4)]);
+          return jsonResponse(
+            conflictResponseFixture({ code: 'VERSION_CONFLICT', conflictCause: 'user' }),
+            { status: 409 },
+          );
+        },
+      });
+      const user = renderBox((request) => server(request));
+
+      await user.click(await screen.findByRole('radio', { name: typeLabel }));
+      await user.type(screen.getByLabelText(t.form.reasonLabel), '합성 사유');
+      await saveAndConfirm(user);
+      await user.click(await screen.findByRole('button', { name: messages.conflict.reloadAction }));
+
+      expect(
+        await screen.findByText(t.form.pooledEffect(2, '6 EA', typeLabel)),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: messages.conflict.reloadAction })).toBeNull();
+      await saveAndConfirm(user);
+      await waitFor(async () =>
+        expect((await decisionBodies()).at(-1)).toEqual(expect.objectContaining(expected)),
       );
-    });
-    const user = renderBox((request) => server(request));
-
-    await scrap(user);
-    await user.type(screen.getByLabelText(t.form.reasonLabel), '합성 사유');
-    await saveAndConfirm(user);
-    await user.click(await screen.findByRole('button', { name: messages.conflict.reloadAction }));
-
-    expect(
-      await screen.findByText(t.form.pooledEffect(2, '6 EA', t.values.dispositionType.SCRAP)),
-    ).toBeInTheDocument();
-    await saveAndConfirm(user);
-    await waitFor(async () =>
-      expect(await decisionBodies()).toEqual([
-        expect.objectContaining({ dispositionTypeCode: 'SCRAP', decisionQty: 6 }),
-      ]),
-    );
-  });
+    },
+  );
 });

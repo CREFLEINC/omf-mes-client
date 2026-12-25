@@ -404,8 +404,10 @@ export const DispositionBox = ({
     if (target === null) return;
     void queryClient.invalidateQueries({ queryKey: dispositionKeys.detail(target) });
     void queryClient.invalidateQueries({ queryKey: dispositionKeys.decisions(target) });
+    void queryClient.invalidateQueries({ queryKey: dispositionKeys.concessions(target) });
     if (target !== selectedId) openNonconformance(target);
     write.reset();
+    concessionWrite.reset();
     setPendingTarget(null);
   };
 
