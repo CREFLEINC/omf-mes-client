@@ -165,6 +165,7 @@ import { productLotSplit } from './product-lot-split';
 import { productLotSplitConfirm } from './product-lot-split-confirm';
 import { materialReturn } from './material-return';
 import { productionIssue } from './production-issue';
+import { materialInput } from './material-input';
 import { fieldReturn } from './field-return';
 import { popMaterialLotLabel } from './pop-material-lot-label';
 import { reworkResultRegister } from './rework-result-register';
@@ -352,6 +353,7 @@ export const ko = {
   productLotSplitConfirm,
   materialReturn,
   productionIssue,
+  materialInput,
   fieldReturn,
   popMaterialLotLabel,
   workStart,

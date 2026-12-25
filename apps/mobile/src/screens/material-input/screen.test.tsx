@@ -1,0 +1,460 @@
+import { messages } from '@omf-mes/i18n';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useEffect, type ReactNode } from 'react';
+import { MemoryRouter } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { useWorkerSession } from '../../patterns/worker-session';
+import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
+import { MaterialInputScreen } from './screen';
+
+const t = messages.materialInput;
+const tone = vi.hoisted(() => ({ played: 0 }));
+
+vi.mock('../../patterns/error-tone', () => ({
+  playErrorTone: () => {
+    tone.played += 1;
+  },
+}));
+
+const page = (total: number) => ({ page: 1, size: 200, total });
+
+const RUNNING = {
+  workOrderId: 36,
+  workOrderNo: 'WO-36',
+  statusCode: 'IN_PROGRESS',
+  plannedEquipmentId: 7,
+  plannedEquipmentCode: 'EQ-07',
+  plannedEquipmentName: '사출 7호기',
+  itemCode: 'FG-100',
+};
+
+const NOT_STARTED = {
+  workOrderId: 37,
+  workOrderNo: 'WO-37',
+  statusCode: 'RELEASED',
+  plannedEquipmentId: 8,
+  plannedEquipmentCode: 'EQ-08',
+  plannedEquipmentName: '사출 8호기',
+  itemCode: 'FG-200',
+};
+
+const ORDERS = [RUNNING, NOT_STARTED];
+
+const LOTS: Record<string, { lotId: number; itemId: number }> = {
+  'A-LOT1': { lotId: 201, itemId: 10 },
+  'B-LOT9': { lotId: 909, itemId: 99 },
+};
+
+interface Stored {
+  materialConsumptionId: number;
+  lotId: number;
+  lotNo: string;
+  itemId: number;
+  inputQty: number;
+}
+
+interface Sent {
+  path: string;
+  headers: Headers;
+  body: Record<string, unknown>;
+}
+
+interface MountOptions {
+  consumed?: Stored[];
+  orders?: typeof ORDERS;
+  check?: Record<string, unknown>;
+}
+
+const SignedIn = ({ children }: { children: ReactNode }) => {
+  const { worker, signIn } = useWorkerSession();
+  useEffect(() => {
+    if (worker === null) signIn({ workerNo: '900028', workerName: '합성 작업자' });
+  }, [signIn, worker]);
+  return worker === null ? null : children;
+};
+
+const mount = (options: MountOptions = {}) => {
+  const consumed: Stored[] = [...(options.consumed ?? [])];
+  const sent: Sent[] = [];
+  let nextId = 5000;
+  const pathIs =
+    (path: string, method = 'GET') =>
+    (request: Request) =>
+      request.method === method && new URL(request.url).pathname === path;
+  const note = async (request: Request) => {
+    const body = (await request.clone().json()) as Record<string, unknown>;
+    sent.push({ path: new URL(request.url).pathname, headers: request.headers, body });
+    return body;
+  };
+
+  const fetch = createStubFetch([
+    {
+      match: pathIs('/production/work-orders'),
+      respond: () => {
+        const items = options.orders ?? ORDERS;
+        return jsonResponse({ items, page: page(items.length) });
+      },
+    },
+    {
+      match: pathIs('/mdm/equipments'),
+      respond: () =>
+        jsonResponse({
+          items: [
+            { equipmentId: 7, equipmentCode: 'EQ-07', equipmentName: '사출 7호기' },
+            { equipmentId: 8, equipmentCode: 'EQ-08', equipmentName: '사출 8호기' },
+          ],
+          page: page(2),
+        }),
+    },
+    {
+      match: pathIs('/mdm/uoms'),
+      respond: () => jsonResponse({ items: [{ uomId: 3, uomCode: 'KG' }], page: page(1) }),
+    },
+    {
+      match: pathIs('/production/work-sessions'),
+      respond: () =>
+        jsonResponse({
+          items: [
+            {
+              workSessionId: 900,
+              workOrderId: 36,
+              sessionNo: 1,
+              terminalId: 1,
+              startedAt: '2026-12-25T08:00:00+07:00',
+              statusCode: 'RUNNING',
+            },
+          ],
+          page: page(1),
+        }),
+    },
+    {
+      match: pathIs('/production/work-orders/36/issued-lots'),
+      respond: () =>
+        jsonResponse({
+          items: [
+            {
+              lotId: 201,
+              lotNo: 'A-LOT1',
+              itemId: 10,
+              itemCode: 'RM-A',
+              itemName: '자재 A',
+              lotTypeCode: 'MATERIAL',
+              uomId: 3,
+              uomCode: 'KG',
+              issuedQty: 50,
+              remainingQty: 50,
+            },
+          ],
+          pendingIssues: [],
+          requirements: [
+            {
+              itemId: 10,
+              itemCode: 'RM-A',
+              itemName: '자재 A',
+              requiredQty: 100,
+              uomId: 3,
+              uomCode: 'KG',
+            },
+          ],
+        }),
+    },
+    {
+      match: pathIs('/production/material-consumptions'),
+      respond: () =>
+        jsonResponse({
+          items: consumed.map((one) => ({
+            ...one,
+            workOrderId: 36,
+            consumptionTypeCode: 'NORMAL',
+            uomId: 3,
+            uomCode: 'KG',
+            itemCode: 'RM-A',
+            itemName: '자재 A',
+            occurredAt: '2026-12-25T09:00:00+07:00',
+          })),
+          page: page(consumed.length),
+        }),
+    },
+    {
+      match: pathIs('/trace/lots'),
+      respond: (request) => {
+        const lotNo = new URL(request.url).searchParams.get('lotNo') ?? '';
+        const found = LOTS[lotNo];
+        const items =
+          found === undefined ? [] : [{ ...found, lotNo, uomId: 3, lotTypeCode: 'MATERIAL' }];
+        return jsonResponse({ items, page: page(items.length) });
+      },
+    },
+    {
+      match: pathIs('/production/work-orders/36/input-check'),
+      respond: () =>
+        jsonResponse(options.check ?? { accepted: true, remainingQty: 50, uomCode: 'KG' }),
+    },
+    {
+      match: pathIs('/production/material-consumptions', 'POST'),
+      respond: async (request) => {
+        const body = await note(request);
+        nextId += 1;
+        const made = {
+          materialConsumptionId: nextId,
+          lotId: Number(body.lotId),
+          lotNo: 'A-LOT1',
+          itemId: Number(body.itemId),
+          inputQty: Number(body.inputQty),
+        };
+        consumed.push(made);
+        return jsonResponse(made, { status: 201 });
+      },
+    },
+    {
+      match: (request) =>
+        request.method === 'POST' &&
+        /^\/production\/material-consumptions\/\d+:cancel$/.test(new URL(request.url).pathname),
+      respond: async (request) => {
+        await note(request);
+        const id = Number(/(\d+):cancel$/.exec(new URL(request.url).pathname)?.[1]);
+        consumed.splice(
+          consumed.findIndex((one) => one.materialConsumptionId === id),
+          1,
+        );
+        return jsonResponse({});
+      },
+    },
+  ]);
+
+  renderWithProviders(
+    <MemoryRouter>
+      <SignedIn>
+        <MaterialInputScreen />
+      </SignedIn>
+    </MemoryRouter>,
+    { fetch },
+  );
+
+  return { sent };
+};
+
+type User = ReturnType<typeof userEvent.setup>;
+
+const scan = async (user: User, label: string, value: string) => {
+  const field = screen.getByLabelText(label);
+  await user.clear(field);
+  await user.type(field, `${value}{Enter}`);
+};
+
+const openOrder = async (user: User) => {
+  await user.click(await screen.findByRole('button', { name: t.list.open('WO-36') }));
+  await screen.findByText('RM-A');
+};
+
+const inputs = (sent: Sent[]) =>
+  sent.filter((one) => one.path === '/production/material-consumptions');
+const cancels = (sent: Sent[]) => sent.filter((one) => one.path.endsWith(':cancel'));
+
+beforeEach(() => {
+  tone.played = 0;
+});
+
+describe('PDA 자재 투입', () => {
+  it('설비 코드를 스캔하면 그 설비에서 작업 중인 W/O 가 열린다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await screen.findByRole('button', { name: t.list.open('WO-36') });
+
+    await scan(user, t.list.scan, 'EQ-07');
+
+    expect(await screen.findByLabelText(t.order.scan)).toBeInTheDocument();
+    expect(screen.getByText('WO-36')).toBeInTheDocument();
+  });
+
+  it('작업 시작 전 W/O 는 설비를 스캔해도 열리지 않고 목록에서도 열 수 없다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await screen.findByRole('button', { name: t.list.open('WO-36') });
+
+    await scan(user, t.list.scan, 'EQ-08');
+
+    expect(await screen.findByText(t.list.equipmentIdle('사출 8호기'))).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: t.list.notStarted(1) }));
+    expect(screen.getByText('WO-37')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.list.open('WO-37') })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(t.order.scan)).not.toBeInTheDocument();
+  });
+
+  it('작업 중 W/O 가 여럿인 설비를 스캔하면 그 설비 것만 남기고 전체 보기로 되돌린다', async () => {
+    const user = userEvent.setup();
+    mount({
+      orders: [
+        ...ORDERS,
+        { ...RUNNING, workOrderId: 38, workOrderNo: 'WO-38' },
+        { ...RUNNING, workOrderId: 39, workOrderNo: 'WO-39', plannedEquipmentId: 9 },
+      ],
+    });
+    await screen.findByRole('button', { name: t.list.open('WO-39') });
+
+    await scan(user, t.list.scan, 'EQ-07');
+
+    expect(await screen.findByText(t.list.equipmentMany('사출 7호기', 2))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.list.open('WO-38') })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.list.open('WO-39') })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(t.order.scan)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: t.list.showAll }));
+
+    expect(screen.getByRole('button', { name: t.list.open('WO-39') })).toBeInTheDocument();
+  });
+
+  it('LOT 을 스캔하면 남은 양에서 이미 투입한 양을 뺀 수량으로 투입을 등록한다', async () => {
+    const user = userEvent.setup();
+    const { sent } = mount({
+      consumed: [
+        { materialConsumptionId: 4001, lotId: 201, lotNo: 'A-LOT1', itemId: 10, inputQty: 20 },
+      ],
+    });
+    await openOrder(user);
+
+    await scan(user, t.order.scan, 'A-LOT1');
+
+    await waitFor(() => {
+      expect(inputs(sent)).toHaveLength(1);
+    });
+    const [request] = inputs(sent);
+    expect(request?.body).toMatchObject({
+      workOrderId: 36,
+      workSessionId: 900,
+      itemId: 10,
+      lotId: 201,
+      inputQty: 30,
+      uomId: 3,
+      inputPathCode: 'SCAN',
+    });
+    expect(request?.headers.get('X-Worker-No')).toBe('900028');
+    expect(request?.headers.get('Idempotency-Key')).not.toBeNull();
+    expect(await screen.findByText(t.result.done(t.amount('30', 'KG')))).toBeInTheDocument();
+  });
+
+  it('미리 판정에서 거절되면 투입을 등록하지 않고 사유를 보인다', async () => {
+    const user = userEvent.setup();
+    const { sent } = mount({
+      check: { accepted: false, code: 'INVALID', message: '자재 명세에 없는 품목입니다' },
+    });
+    await openOrder(user);
+
+    await scan(user, t.order.scan, 'B-LOT9');
+
+    expect(await screen.findByText('자재 명세에 없는 품목입니다')).toBeInTheDocument();
+    expect(inputs(sent)).toHaveLength(0);
+    expect(tone.played).toBe(1);
+  });
+
+  it('없는 LOT 은 투입을 등록하지 않는다', async () => {
+    const user = userEvent.setup();
+    const { sent } = mount();
+    await openOrder(user);
+
+    await scan(user, t.order.scan, 'NO-LOT');
+
+    expect(await screen.findByText(t.result.notFound('NO-LOT'))).toBeInTheDocument();
+    expect(inputs(sent)).toHaveLength(0);
+  });
+
+  it('남은 양을 다 투입한 LOT 은 다시 등록하지 않는다', async () => {
+    const user = userEvent.setup();
+    const { sent } = mount({
+      consumed: [
+        { materialConsumptionId: 4001, lotId: 201, lotNo: 'A-LOT1', itemId: 10, inputQty: 50 },
+      ],
+    });
+    await openOrder(user);
+
+    await scan(user, t.order.scan, 'A-LOT1');
+
+    expect(await screen.findByText(t.result.already)).toBeInTheDocument();
+    expect(inputs(sent)).toHaveLength(0);
+  });
+
+  it('방금 투입을 취소하면 그 투입 기록의 취소를 보낸다', async () => {
+    const user = userEvent.setup();
+    const { sent } = mount();
+    await openOrder(user);
+    await scan(user, t.order.scan, 'A-LOT1');
+
+    await user.click(await screen.findByRole('button', { name: t.result.undo }));
+
+    await waitFor(() => {
+      expect(cancels(sent)).toHaveLength(1);
+    });
+    expect(cancels(sent)[0]?.path).toBe('/production/material-consumptions/5001:cancel');
+    expect(cancels(sent)[0]?.body).toMatchObject({ reasonCode: 'WRONG_LOT' });
+    expect(await screen.findByText(t.result.cancelled('RM-A'))).toBeInTheDocument();
+  });
+
+  it('수량을 수정하면 앞 투입을 취소하고 새 수량으로 다시 등록한다', async () => {
+    const user = userEvent.setup();
+    const { sent } = mount();
+    await openOrder(user);
+    await scan(user, t.order.scan, 'A-LOT1');
+    await user.click(await screen.findByRole('button', { name: t.result.edit }));
+
+    const field = screen.getByLabelText(t.qty.label);
+    await user.clear(field);
+    await user.type(field, '12.5');
+    await user.click(screen.getByRole('button', { name: t.qty.save }));
+
+    await waitFor(() => {
+      expect(inputs(sent)).toHaveLength(2);
+    });
+    expect(cancels(sent)[0]?.body).toMatchObject({ reasonCode: 'WRONG_QTY' });
+    expect(inputs(sent)[1]?.body).toMatchObject({ lotId: 201, inputQty: 12.5 });
+    expect(sent.map((one) => one.path)).toEqual([
+      '/production/material-consumptions',
+      '/production/material-consumptions/5001:cancel',
+      '/production/material-consumptions',
+    ]);
+  });
+
+  it('품목 라인에서 고른 투입 기록만 취소한다', async () => {
+    const user = userEvent.setup();
+    const { sent } = mount({
+      consumed: [
+        { materialConsumptionId: 4001, lotId: 201, lotNo: 'A-LOT1', itemId: 10, inputQty: 10 },
+        { materialConsumptionId: 4002, lotId: 202, lotNo: 'A-LOT2', itemId: 10, inputQty: 15 },
+      ],
+    });
+    await openOrder(user);
+
+    await user.click(await screen.findByRole('button', { name: t.table.cancel('RM-A') }));
+    await user.click(screen.getByRole('button', { name: t.cancelDialog.choose('A-LOT2') }));
+    await user.click(screen.getByRole('button', { name: t.cancelDialog.proceedCount(1) }));
+
+    await waitFor(() => {
+      expect(cancels(sent)).toHaveLength(1);
+    });
+    expect(cancels(sent)[0]?.path).toBe('/production/material-consumptions/4002:cancel');
+  });
+
+  it('같은 LOT 의 투입 두 건을 취소하면 알림에 LOT 번호를 한 번만 보인다', async () => {
+    const user = userEvent.setup();
+    const { sent } = mount({
+      consumed: [
+        { materialConsumptionId: 4001, lotId: 201, lotNo: 'A-LOT1', itemId: 10, inputQty: 10 },
+        { materialConsumptionId: 4002, lotId: 201, lotNo: 'A-LOT1', itemId: 10, inputQty: 15 },
+      ],
+    });
+    await openOrder(user);
+
+    await user.click(await screen.findByRole('button', { name: t.table.cancel('RM-A') }));
+    for (const record of screen.getAllByRole('button', { name: t.cancelDialog.choose('A-LOT1') })) {
+      await user.click(record);
+    }
+    await user.click(screen.getByRole('button', { name: t.cancelDialog.proceedCount(2) }));
+
+    await waitFor(() => {
+      expect(cancels(sent)).toHaveLength(2);
+    });
+    expect(await screen.findByText(t.result.cancelled('RM-A'))).toBeInTheDocument();
+    expect(screen.getAllByText('A-LOT1')).toHaveLength(1);
+  });
+});

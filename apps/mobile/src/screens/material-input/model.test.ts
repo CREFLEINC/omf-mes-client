@@ -1,0 +1,297 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  inputQtyOf,
+  ordersAtEquipment,
+  parseQty,
+  refusalOf,
+  scannedQtyOf,
+  sessionOf,
+  splitOrders,
+  toNeedRows,
+  usedOnLot,
+  type Consumption,
+  type IssuedLot,
+  type PendingIssue,
+  type Requirement,
+  type WorkOrder,
+  type WorkSession,
+} from './model';
+
+const requirement = (overrides: Partial<Requirement> = {}): Requirement => ({
+  itemId: 10,
+  itemCode: 'RM-A',
+  itemName: '자재 A',
+  requiredQty: 100,
+  uomId: 3,
+  uomCode: 'KG',
+  ...overrides,
+});
+
+const issued = (overrides: Partial<IssuedLot> = {}): IssuedLot =>
+  ({
+    lotId: 201,
+    lotNo: 'A-LOT1',
+    itemId: 10,
+    itemCode: 'RM-A',
+    itemName: '자재 A',
+    lotTypeCode: 'MATERIAL',
+    uomId: 3,
+    uomCode: 'KG',
+    issuedQty: 60,
+    remainingQty: 60,
+    ...overrides,
+  }) as IssuedLot;
+
+const pending = (overrides: Partial<PendingIssue> = {}): PendingIssue => ({
+  materialIssueRequestId: 501,
+  materialIssueRequestNo: 'MIR-1',
+  statusCode: 'REGISTERED',
+  issueWorkDate: null,
+  itemId: 10,
+  itemCode: 'RM-A',
+  itemName: '자재 A',
+  requestedQty: 40,
+  issuedQty: 0,
+  remainingQty: 40,
+  uomId: 3,
+  uomCode: 'KG',
+  ...overrides,
+});
+
+const consumption = (overrides: Partial<Consumption> = {}): Consumption =>
+  ({
+    materialConsumptionId: 1,
+    consumptionNo: 'MC-1',
+    workOrderId: 36,
+    itemId: 10,
+    lotId: 201,
+    consumptionTypeCode: 'NORMAL',
+    inputQty: 60,
+    uomId: 3,
+    occurredAt: '2026-12-25T09:00:00+07:00',
+    workerId: 1,
+    terminalId: 1,
+    statusCode: 'RECORDED',
+    itemCode: 'RM-A',
+    itemName: '자재 A',
+    lotNo: 'A-LOT1',
+    uomCode: 'KG',
+    ...overrides,
+  }) as Consumption;
+
+const order = (overrides: Partial<WorkOrder> = {}): WorkOrder =>
+  ({
+    workOrderId: 36,
+    workOrderNo: 'WO-36',
+    statusCode: 'IN_PROGRESS',
+    plannedEquipmentId: 7,
+    ...overrides,
+  }) as WorkOrder;
+
+const session = (overrides: Partial<WorkSession> = {}): WorkSession =>
+  ({
+    workSessionId: 900,
+    workOrderId: 36,
+    sessionNo: 1,
+    terminalId: 1,
+    startedAt: '2026-12-25T08:00:00+07:00',
+    statusCode: 'RUNNING',
+    ...overrides,
+  }) as WorkSession;
+
+describe('투입할 자재', () => {
+  it('부족분은 소요에서 투입한 양을 뺀 값이다', () => {
+    const [row] = toNeedRows({
+      requirements: [requirement()],
+      issuedLots: [issued()],
+      pendingIssues: [],
+      consumptions: [consumption({ inputQty: 60 })],
+    });
+
+    expect(row).toMatchObject({ needQty: 100, usedQty: 60, shortQty: 40, state: 'open' });
+  });
+
+  it('소요만큼 투입하면 완료이고 넘게 투입해도 부족분은 0 이다', () => {
+    const [row] = toNeedRows({
+      requirements: [requirement({ requiredQty: 50 })],
+      issuedLots: [issued()],
+      pendingIssues: [],
+      consumptions: [consumption({ inputQty: 60 })],
+    });
+
+    expect(row).toMatchObject({ shortQty: 0, state: 'done' });
+  });
+
+  it('소요를 모르면 출고된 양을 기준으로 삼는다', () => {
+    const [row] = toNeedRows({
+      requirements: [requirement({ requiredQty: null })],
+      issuedLots: [issued({ remainingQty: 60 }), issued({ lotId: 202, remainingQty: 20 })],
+      pendingIssues: [],
+      consumptions: [consumption({ inputQty: 60 })],
+    });
+
+    expect(row).toMatchObject({ needQty: 80, shortQty: 20, state: 'open' });
+  });
+
+  it('투입할 LOT 이 없고 출고가 남아 있으면 출고 대기다', () => {
+    const [row] = toNeedRows({
+      requirements: [requirement()],
+      issuedLots: [issued({ remainingQty: 60 })],
+      pendingIssues: [pending()],
+      consumptions: [consumption({ inputQty: 60 })],
+    });
+
+    expect(row?.state).toBe('waiting');
+  });
+
+  it('출고가 남아 있어도 투입할 LOT 이 있으면 출고 대기가 아니다', () => {
+    const [row] = toNeedRows({
+      requirements: [requirement()],
+      issuedLots: [issued({ remainingQty: 60 })],
+      pendingIssues: [pending()],
+      consumptions: [],
+    });
+
+    expect(row?.state).toBe('open');
+  });
+
+  it('투입할 자재, 출고 대기, 완료 순서로 놓는다', () => {
+    const rows = toNeedRows({
+      requirements: [
+        requirement({ itemId: 1, itemCode: 'DONE', requiredQty: 10 }),
+        requirement({ itemId: 2, itemCode: 'WAIT', requiredQty: 10 }),
+        requirement({ itemId: 3, itemCode: 'OPEN', requiredQty: 10 }),
+      ],
+      issuedLots: [issued({ itemId: 3, lotId: 303, remainingQty: 10 })],
+      pendingIssues: [pending({ itemId: 2 })],
+      consumptions: [consumption({ itemId: 1, lotId: 101, inputQty: 10 })],
+    });
+
+    expect(rows.map((row) => row.itemCode)).toEqual(['OPEN', 'WAIT', 'DONE']);
+  });
+
+  it('자동으로 기록된 투입은 취소 대상에서 뺀다', () => {
+    const [row] = toNeedRows({
+      requirements: [requirement()],
+      issuedLots: [],
+      pendingIssues: [],
+      consumptions: [
+        consumption({ materialConsumptionId: 1, inputQty: 10 }),
+        consumption({ materialConsumptionId: 2, inputQty: 5, consumptionTypeCode: 'BACKFLUSH' }),
+        consumption({
+          materialConsumptionId: 3,
+          inputQty: 5,
+          consumptionTypeCode: 'IN_PROCESS_AUTO',
+        }),
+      ],
+    });
+
+    expect(row?.usedQty).toBe(20);
+    expect(row?.cancellable.map((one) => one.materialConsumptionId)).toEqual([1]);
+  });
+});
+
+describe('스캔한 LOT 의 투입 수량', () => {
+  it('남은 양에서 이미 투입한 양을 뺀다', () => {
+    expect(inputQtyOf(50, 20)).toEqual({ kind: 'qty', qty: 30 });
+  });
+
+  it('남은 양을 다 투입했으면 다시 투입하지 않는다', () => {
+    expect(inputQtyOf(50, 50)).toEqual({ kind: 'used' });
+    expect(inputQtyOf(50, 60)).toEqual({ kind: 'used' });
+  });
+
+  it('남은 양을 모르면 수량을 입력받는다', () => {
+    expect(inputQtyOf(null, 0)).toEqual({ kind: 'unknown' });
+  });
+
+  it('자재 LOT 은 판정이 준 남은 양에서 이미 투입한 양을 뺀다', () => {
+    expect(scannedQtyOf({ lotTypeCode: 'MATERIAL' }, 50, 20)).toEqual({ kind: 'qty', qty: 30 });
+    expect(scannedQtyOf({ lotTypeCode: 'MATERIAL' }, undefined, 0)).toEqual({ kind: 'unknown' });
+  });
+
+  it('반제품 LOT 은 남은 양을 그대로 쓰고 투입한 양을 다시 빼지 않는다', () => {
+    const lot = { lotTypeCode: 'PRODUCTION', wipRemainingQty: 40 };
+
+    expect(scannedQtyOf(lot, undefined, 15)).toEqual({ kind: 'qty', qty: 40 });
+    expect(scannedQtyOf(lot, 30, 15)).toEqual({ kind: 'qty', qty: 30 });
+    expect(scannedQtyOf({ lotTypeCode: 'PRODUCTION' }, undefined, 0)).toEqual({ kind: 'unknown' });
+  });
+
+  it('LOT 에 투입한 양은 그 LOT 기록만 더한다', () => {
+    const consumptions = [
+      consumption({ lotId: 201, inputQty: 0.1 }),
+      consumption({ lotId: 201, inputQty: 0.2 }),
+      consumption({ lotId: 202, inputQty: 5 }),
+    ];
+
+    expect(usedOnLot(consumptions, 201)).toBe(0.3);
+  });
+
+  it('입력한 수량은 0 보다 큰 수만 받는다', () => {
+    expect(parseQty('12.5')).toBe(12.5);
+    expect(parseQty('0')).toBeNull();
+    expect(parseQty('')).toBeNull();
+    expect(parseQty('1.')).toBeNull();
+  });
+});
+
+describe('작업 중 W/O', () => {
+  it('배포만 된 W/O 는 작업 시작 전으로 가른다', () => {
+    const groups = splitOrders([
+      order({ workOrderId: 1 }),
+      order({ workOrderId: 2, statusCode: 'RELEASED' }),
+    ]);
+
+    expect(groups.started.map((each) => each.workOrderId)).toEqual([1]);
+    expect(groups.notStarted.map((each) => each.workOrderId)).toEqual([2]);
+  });
+
+  it('설비로 W/O 를 좁힌다', () => {
+    const found = ordersAtEquipment(
+      [order({ workOrderId: 1 }), order({ workOrderId: 2, plannedEquipmentId: 8 })],
+      8,
+    );
+
+    expect(found.map((each) => each.workOrderId)).toEqual([2]);
+  });
+
+  it('열린 작업이 하나면 그 작업에 투입을 잇는다', () => {
+    expect(sessionOf([session()])).toEqual({ workSessionId: 900, notStarted: false });
+  });
+
+  it('열린 작업이 여럿이면 작업을 잇지 않는다', () => {
+    expect(sessionOf([session(), session({ workSessionId: 901 })])).toEqual({
+      workSessionId: null,
+      notStarted: false,
+    });
+  });
+
+  it('열린 작업이 없으면 W/O 상태와 상관없이 투입을 막는다', () => {
+    const closed = session({ endedAt: '2026-12-25T09:00:00+07:00' });
+
+    expect(sessionOf([closed]).notStarted).toBe(true);
+    expect(sessionOf([]).notStarted).toBe(true);
+    expect(sessionOf([session()]).notStarted).toBe(false);
+  });
+});
+
+describe('거절 사유', () => {
+  it('서버가 알려 준 사유를 그대로 쓴다', () => {
+    expect(
+      refusalOf({
+        kind: 'validation',
+        errors: [{ scope: 'field', field: 'lotId', code: 'INVALID', message: '보류 중인 LOT' }],
+      }),
+    ).toBe('보류 중인 LOT');
+    expect(refusalOf({ kind: 'http', status: 401, message: 'POP 에서만 쓸 수 있습니다' })).toBe(
+      'POP 에서만 쓸 수 있습니다',
+    );
+  });
+
+  it('사유가 없으면 화면 문구를 쓰도록 비운다', () => {
+    expect(refusalOf({ kind: 'network' })).toBeNull();
+    expect(refusalOf({ kind: 'http', status: 500 })).toBeNull();
+  });
+});

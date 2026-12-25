@@ -21,6 +21,7 @@ describe('이 기기 창고에서 쓰는 작업만 홈에 둔다', () => {
     expect(pathsAt({ typeCode: 'PRODUCTION' })).toEqual([
       '/shopfloor-receipt',
       '/production-issue',
+      '/material-input',
       '/material-return',
       ...COMMON,
     ]);
@@ -38,7 +39,9 @@ describe('이 기기 창고에서 쓰는 작업만 홈에 둔다', () => {
     '전용 작업이 없는 %s 창고는 생산 창고 전용 작업만 빼고 모두 둔다',
     (typeCode) => {
       expect(pathsAt({ typeCode })).toEqual(
-        homeScreens.map((screen) => screen.to).filter((path) => path !== '/production-issue'),
+        homeScreens
+          .map((screen) => screen.to)
+          .filter((path) => path !== '/production-issue' && path !== '/material-input'),
       );
     },
   );

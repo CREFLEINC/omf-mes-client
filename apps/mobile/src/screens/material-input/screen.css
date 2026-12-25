@@ -1,0 +1,304 @@
+.minput {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+  min-height: 100%;
+  padding: var(--space-4, 16px) var(--space-4, 16px) 0;
+}
+
+.minput__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+}
+
+.minput__title {
+  display: flex;
+  gap: var(--space-2, 8px);
+  align-items: baseline;
+  margin: 0;
+  font: var(--type-title-sm);
+}
+
+.minput__count {
+  margin-inline-start: 6px;
+  color: var(--on-surface);
+  font-weight: 700;
+}
+
+.minput__note,
+.minput__head-sub,
+.minput__head-wo {
+  margin: 0;
+}
+
+.minput__head-sub {
+  overflow: hidden;
+  color: var(--on-surface-muted);
+  font: var(--type-body-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.minput__head-wo {
+  display: block;
+  overflow: hidden;
+  font: var(--type-title-sm);
+  white-space: nowrap;
+}
+
+.minput__last {
+  display: flex;
+  gap: var(--space-2, 8px);
+  margin-top: var(--space-2, 8px);
+}
+
+.minput__last > * {
+  flex: 1;
+}
+
+.minput__draft-lot {
+  overflow: hidden;
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.minput-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font: var(--type-body-sm);
+}
+
+.minput-table__col-place {
+  width: 86px;
+}
+
+.minput-table__col-product {
+  width: 106px;
+}
+
+.minput-table__col-short {
+  width: 92px;
+}
+
+.minput-table__col-cancel {
+  width: 40px;
+}
+
+.minput-table thead th {
+  height: 28px;
+  padding: 0 var(--space-1, 4px);
+  border-bottom: 1px solid var(--outline-variant);
+  background: var(--surface-container-low);
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.minput-table td {
+  height: 44px;
+  padding: 0 var(--space-1, 4px);
+  border-bottom: 1px solid var(--surface-container-high);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.minput-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.minput-table .minput-table__num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.minput-table--orders td {
+  font-size: 13px;
+}
+
+.minput-table--orders td:first-child {
+  font-weight: 700;
+}
+
+.minput-table__order {
+  cursor: pointer;
+}
+
+.minput-table__order[data-state='notStarted'] {
+  cursor: default;
+}
+
+.minput-table__order[data-state='notStarted'] > td {
+  color: var(--on-surface-muted);
+  font-weight: 400;
+}
+
+.minput-table .minput-table__open {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.minput-table__wo {
+  display: block;
+  overflow: hidden;
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+
+.minput-table__fold {
+  display: flex;
+  width: 100%;
+  gap: var(--space-1, 4px);
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-1, 4px);
+  border: 0;
+  background: none;
+  color: var(--on-surface-variant);
+  font: var(--type-label-lg);
+  text-align: start;
+  cursor: pointer;
+}
+
+.list-box.minput-table__box {
+  margin-bottom: var(--space-4, 16px);
+}
+
+.minput-table--needs td {
+  height: 40px;
+}
+
+.minput-table__code,
+.minput-table__name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.minput-table__code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 700;
+}
+
+.minput-table__name {
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  font-size: 10px;
+  line-height: 13px;
+}
+
+.minput-table__short,
+.minput-table__progress {
+  display: block;
+}
+
+.minput-table__short {
+  font-weight: 700;
+}
+
+.minput-table__short small {
+  margin-inline-start: 2px;
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+}
+
+.minput-table__progress {
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+  font-size: 10px;
+  line-height: 13px;
+}
+
+.minput-table__progress b {
+  color: var(--on-surface);
+}
+
+.minput-table tr[data-done='true'] > td {
+  background: var(--semantic-success-container);
+}
+
+.minput-table tr[data-done='true'] > td:first-child {
+  box-shadow: inset 6px 0 0 var(--semantic-success);
+}
+
+.minput-table td.minput-table__cancel {
+  padding: 0;
+  text-align: center;
+}
+
+.minput-table__cancel button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--on-surface-variant);
+  cursor: pointer;
+}
+
+.minput-table__cancel button:disabled {
+  color: var(--on-surface-muted);
+  cursor: default;
+}
+
+.list-box.minput-cancel {
+  display: grid;
+  grid-auto-rows: max-content;
+  max-height: 40vh;
+  margin: 8px 0 12px;
+  overflow-y: auto;
+}
+
+.minput-cancel__record {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 8px;
+  align-items: center;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 0;
+  background: var(--surface);
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  text-align: start;
+}
+
+.minput-cancel__record + .minput-cancel__record {
+  border-top: 1px solid var(--surface-container-high);
+}
+
+.minput-cancel__record[aria-pressed='true'] {
+  background: var(--semantic-warning-container);
+}
+
+.minput-cancel__lot {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.minput-cancel__time {
+  color: var(--on-surface-muted);
+  font-variant-numeric: tabular-nums;
+}
