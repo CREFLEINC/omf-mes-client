@@ -103,6 +103,9 @@ export const OrderList = ({
       {orders.isSuccess && shown.length === 0 ? (
         <AlertBanner variant="info" title={t.none} />
       ) : null}
+      {orders.isSuccess && shown.length > 0 && shown.every((group) => workableOf(group) === 0) ? (
+        <AlertBanner variant="info" title={t.noneWorkable} />
+      ) : null}
 
       {shown.map((group) => (
         <div key={group.warehouseId} className="pissue__group">
