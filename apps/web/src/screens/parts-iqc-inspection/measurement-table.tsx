@@ -6,6 +6,7 @@ import { useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useInspectionCellSelection } from '../../patterns/inspection-cell-selection';
 import { withUom } from '../iqc-inspection/uom-lookup';
 import { inspectionPasteOf } from '../../patterns/inspection-grid-paste';
+import { toleranceText } from '../../patterns/tolerance-text';
 import { numberOf, type MeasurementEdit } from './form-state';
 import { acceptanceOf, judgeDimension, judgeValue, type ItemJudgment } from './judgment';
 
@@ -40,12 +41,7 @@ export const specLines = (item: ItemSpec): [string, string] => {
           : '-';
   if (target == null || lower == null || upper == null)
     return [target == null ? '' : fmt(target), range];
-  const plus = Number((upper - target).toFixed(6));
-  const minus = Number((target - lower).toFixed(6));
-  return [
-    plus === minus ? `${fmt(target)} ±${fmt(plus)}` : `${fmt(target)} +${fmt(plus)}/-${fmt(minus)}`,
-    range,
-  ];
+  return [toleranceText(target, lower, upper), range];
 };
 
 export type RowState = 'err' | 'empty' | 'wait' | 'done';
