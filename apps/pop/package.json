@@ -2,7 +2,7 @@
   "name": "@omf-mes/pop",
   "private": true,
   "version": "0.1.0",
-  "versionName": "1.29",
+  "versionName": "1.30",
   "type": "module",
   "main": "dist/main/index.cjs",
   "scripts": {
