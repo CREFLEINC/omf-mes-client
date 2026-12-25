@@ -67,6 +67,13 @@ export const homeScreens: HomeScreen[] = [
     description: messages.productionIssue.menuDescription,
   },
   {
+    to: '/material-input',
+    onlyAtWarehouseTypes: [PRODUCTION_WAREHOUSE],
+    label: messages.materialInput.title,
+    icon: 'input',
+    description: messages.materialInput.menuDescription,
+  },
+  {
     to: '/material-picking',
     warehouseTypes: [MATERIAL_WAREHOUSE],
     countKeys: ['materialPicking'],

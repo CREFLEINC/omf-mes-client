@@ -13,6 +13,7 @@ import { MaterialReturnScreen } from '../screens/material-return/screen';
 import { MaterialPickingScreen } from '../screens/material-picking/screen';
 import { OutboxPendingScreen } from '../screens/outbox-pending/screen';
 import { OutboxRejectionsScreen } from '../screens/outbox-rejections/screen';
+import { MaterialInputScreen } from '../screens/material-input/screen';
 import { ProductionIssueScreen } from '../screens/production-issue/screen';
 import { PhysicalCountScreen } from '../screens/physical-count/screen';
 import { ShopfloorReceiptScreen } from '../screens/shopfloor-receipt/screen';
@@ -53,6 +54,7 @@ export const appRoutes: RouteObject[] = [
       { path: 'stock-inquiry', element: <StockInquiryScreen /> },
       { path: 'material-picking', element: <MaterialPickingScreen /> },
       { path: 'production-issue', element: <ProductionIssueScreen /> },
+      { path: 'material-input', element: <MaterialInputScreen /> },
       { path: 'shopfloor-receipt', element: <ShopfloorReceiptScreen /> },
       { path: 'stock-transfer', element: <StockTransferScreen /> },
       { path: 'location-move', element: <LocationMoveScreen /> },
