@@ -59,8 +59,7 @@ export const isConcessionSelectable = (origin: NonconformanceOrigin): boolean =>
 export const RETURN_PLAN_CODES = ['RETURN_ONLY', 'EXCHANGE', 'SUPPLIER_REWORK'] as const;
 export type ReturnPlanCode = (typeof RETURN_PLAN_CODES)[number];
 
-export const needsReturnPlan = (code: string, origin: NonconformanceOrigin): boolean =>
-  code === SUPPLIER_RETURN_DISPOSITION && origin !== 'transferArrival';
+export const needsReturnPlan = (code: string): boolean => code === SUPPLIER_RETURN_DISPOSITION;
 
 export const returnPlanLabel = (code: string | null | undefined): string | null => {
   const known = RETURN_PLAN_CODES.find((plan) => plan === code);

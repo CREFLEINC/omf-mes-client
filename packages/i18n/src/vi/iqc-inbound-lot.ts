@@ -91,6 +91,30 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
     retry: 'Tải lại',
     loading: 'Đang tải yêu cầu kiểm tra',
   },
+  transferReplacement: {
+    title: 'Hàng đổi của lần trả về trước',
+    edit: 'Sửa hàng đổi',
+    empty: 'Chưa có hàng đổi được liên kết.',
+    auto: 'Tự động',
+    columns: {
+      returnTransferNo: 'Số phiếu trả về',
+      returnPlan: 'Hình thức trả hàng',
+      nonconformanceNo: 'Số không phù hợp',
+      maxQty: 'SL có thể liên kết',
+      qty: 'SL hàng đổi',
+    },
+    qtyLabel: (transferNo: string) => `SL hàng đổi ${transferNo}`,
+    notNumber: (transferNo: string) => `${transferNo}: hãy nhập số từ 0 trở lên`,
+    overLimit: (transferNo: string, qty: string, limit: string) =>
+      `${transferNo}: ${qty} vượt số lượng có thể liên kết ${limit}`,
+    overReceived: (sum: string, received: string) =>
+      `Tổng hàng đổi ${sum} vượt số lượng đã nhận ${received}`,
+    errorsTitle: 'Hãy kiểm tra số lượng hàng đổi',
+    cancel: 'Hủy',
+    save: 'Lưu hàng đổi',
+    saved: (transferNo: string) => `Đã sửa hàng đổi của ${transferNo}`,
+    saveFailed: 'Không lưu được hàng đổi.',
+  },
   results: {
     heading: (count: number) => `${count} kết quả kiểm tra`,
     title: 'Kết quả kiểm tra',

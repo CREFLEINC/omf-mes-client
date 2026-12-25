@@ -1,7 +1,7 @@
 import { Breadcrumb, Button, Checkbox, EmptyState, Icon, PageHeader } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { useScopedPlants } from '../../patterns/oa-access';
@@ -51,7 +51,7 @@ const hubText = messages.common.inspectionHub;
 
 const TODAY_KEY = 'td';
 
-const IqcInspectionScreenBody = () => {
+const IqcInspectionScreenBody = ({ leading }: { leading?: ReactNode }) => {
   const hub = usePageHub();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -182,6 +182,7 @@ const IqcInspectionScreenBody = () => {
         ref={aboveRef}
         className="pane iqc-inspection-panes iqc-inspection-search parts-iqc-search filter-field-surface"
       >
+        {leading}
         <div className="parts-iqc-scan-row">
           <LotScan
             inspectionTypeCode="IQC"
@@ -306,8 +307,8 @@ const IqcInspectionScreenBody = () => {
   );
 };
 
-export const IqcInspectionScreen = () => (
+export const IqcInspectionScreen = ({ leading }: { leading?: ReactNode }) => (
   <OaOnlyGate title={t.title} breadcrumbRoot={t.breadcrumbRoot}>
-    <IqcInspectionScreenBody />
+    <IqcInspectionScreenBody leading={leading} />
   </OaOnlyGate>
 );

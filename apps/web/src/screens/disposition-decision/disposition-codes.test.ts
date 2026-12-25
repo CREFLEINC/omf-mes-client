@@ -70,9 +70,8 @@ describe('처분 유형 — 계약이 닫은 셋이라 표시명은 화면이 �
       'SCRAP',
     ]);
     expect(isConcessionSelectable(returned)).toBe(false);
-    expect(needsReturnPlan('RETURN', arrival)).toBe(false);
-    expect(needsReturnPlan('RETURN', returned)).toBe(true);
-    expect(needsReturnPlan('SCRAP', returned)).toBe(false);
+    expect(needsReturnPlan('RETURN')).toBe(true);
+    expect(needsReturnPlan('SCRAP')).toBe(false);
   });
 
   it('선택지는 코드에 표시명을 붙인다', () => {

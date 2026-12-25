@@ -1,4 +1,4 @@
-import { Button, Dialog, SkeletonText, TextField, useToast } from '@crefle/web-ui';
+import { Button, Dialog, SkeletonText, useToast } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
@@ -118,7 +118,6 @@ export const InterplantReturnDialog = ({
   const blockId = useId();
   const plan = useReturnPlan(nonconformanceId);
   const [picked, setPicked] = useState<string | null>(null);
-  const [workerNo, setWorkerNo] = useState('');
 
   const data = plan.data ?? null;
   const destinations = data?.destinations ?? [];
@@ -138,7 +137,6 @@ export const InterplantReturnDialog = ({
         params: {
           header: {
             'Idempotency-Key': headers['Idempotency-Key'],
-            'X-Worker-No': workerNo.trim(),
           },
         },
         body,
@@ -169,8 +167,7 @@ export const InterplantReturnDialog = ({
     lots?.kind === 'ready' &&
     from !== undefined &&
     to !== undefined &&
-    location.data != null &&
-    workerNo.trim() !== '';
+    location.data != null;
 
   const submit = (): void => {
     if (lots?.kind !== 'ready' || from === undefined || to === undefined || location.data == null)
@@ -254,19 +251,6 @@ export const InterplantReturnDialog = ({
               onChange={setPicked}
             />
           </div>
-        )}
-        {lots?.kind === 'ready' && (
-          <TextField
-            label={t.workerNo}
-            required
-            value={workerNo}
-            inputMode="numeric"
-            autoComplete="off"
-            disabled={write.isSaving}
-            onChange={(event) => {
-              setWorkerNo(event.target.value);
-            }}
-          />
         )}
         {blocked !== null && (
           <p id={blockId} className="field-error" role="status">

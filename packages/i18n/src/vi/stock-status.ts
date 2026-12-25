@@ -174,7 +174,6 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     toWarehouse: 'Kho hàng lỗi nhận',
     lotNo: 'Số LOT',
     qty: 'Số lượng',
-    workerNo: 'Mã nhân viên',
     submit: 'Trả lại',
     done: (stockTransferNo: string): string =>
       `Đã đăng ký trả lại ${stockTransferNo}. Nhà máy gửi cần xác nhận hàng đến.`,

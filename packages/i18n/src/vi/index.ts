@@ -37,6 +37,7 @@ import { stockDirectRegistration } from './stock-direct-registration';
 import { goodsReceipt } from './goods-receipt';
 import { httpError } from './http-error';
 import { inboundReceipt } from './inbound-receipt';
+import { incomingRejection } from './incoming-rejection';
 import { iqcInboundLot } from './iqc-inbound-lot';
 import { inboundSchedule } from './inbound-schedule';
 import { inboundVariance } from './inbound-variance';
@@ -241,6 +242,7 @@ export const vi: Translated<Messages> = {
   goodsReceipt,
   httpError,
   inboundReceipt,
+  incomingRejection,
   iqcInboundLot,
   inboundSchedule,
   inboundVariance,

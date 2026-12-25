@@ -94,6 +94,30 @@ export const iqcInboundLot = {
     retry: '다시 불러오기',
     loading: '검사 의뢰를 불러오는 중입니다',
   },
+  transferReplacement: {
+    title: '지난번 반송의 교환품',
+    edit: '교환품 수정',
+    empty: '연결된 교환품이 없습니다.',
+    auto: '자동',
+    columns: {
+      returnTransferNo: '반송 이동번호',
+      returnPlan: '반품 구분',
+      nonconformanceNo: '부적합 번호',
+      maxQty: '연결 가능 수량',
+      qty: '교환 수량',
+    },
+    qtyLabel: (transferNo: string) => `${transferNo} 교환 수량`,
+    notNumber: (transferNo: string) => `${transferNo}: 0 이상의 숫자를 입력해 주세요`,
+    overLimit: (transferNo: string, qty: string, limit: string) =>
+      `${transferNo}: 연결 가능 수량을 초과했습니다. 입력 ${qty}, 한도 ${limit}`,
+    overReceived: (sum: string, received: string) =>
+      `교환 수량 합계(${sum})가 받은 수량(${received})보다 많습니다`,
+    errorsTitle: '교환 수량을 확인해 주세요',
+    cancel: '취소',
+    save: '교환품 저장',
+    saved: (transferNo: string) => `${transferNo} 교환품을 수정했습니다`,
+    saveFailed: '교환품을 저장하지 못했습니다.',
+  },
   results: {
     heading: (count: number) => `검사 결과 ${count}건`,
     title: '검사 결과',
