@@ -161,3 +161,7 @@
   padding-top: var(--space-2);
   border-top: 1px solid var(--surface-container-high);
 }
+
+.task-header-wrap > .task-header {
+  margin-top: 0;
+}

@@ -21,12 +21,10 @@
 }
 
 .scan-zone__tile {
-  position: relative;
   flex: 0 0 auto;
   display: grid;
   place-items: center;
   width: 52px;
-  overflow: hidden;
   background: var(--surface-container-high);
   color: var(--on-surface-muted);
 }
@@ -34,32 +32,6 @@
 .scan-zone__box:focus-within .scan-zone__tile {
   background: var(--on-surface);
   color: var(--surface);
-}
-
-.scan-zone__box:focus-within .scan-zone__tile::after {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 2px;
-  background: var(--semantic-success);
-  animation: scan-zone-sweep 1.6s var(--ease-standard) infinite alternate;
-}
-
-@keyframes scan-zone-sweep {
-  from {
-    transform: translateX(6px);
-  }
-
-  to {
-    transform: translateX(44px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .scan-zone__box:focus-within .scan-zone__tile::after {
-    animation: none;
-    transform: translateX(25px);
-  }
 }
 
 .scan-zone__hidden {
