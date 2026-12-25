@@ -1,7 +1,7 @@
 import type { Json, NoParameters, Op } from './forward-contract';
 import type { components, paths } from './generated/api';
 
-export type MaterialStockStatusCode = 'NONE' | 'SHORT' | 'ENOUGH';
+export type MaterialStockStatusCode = 'NONE' | 'SHORT' | 'ENOUGH' | 'NOT_REQUIRED';
 
 export interface MaterialStock {
   itemId: number;
@@ -51,7 +51,7 @@ export interface MaterialStockQuery {
 export interface MaterialStockPage {
   items: MaterialStock[];
   page: components['schemas']['PageMeta'];
-  counts: { all: number; none: number; short: number; enough: number };
+  counts: { all: number; none: number; short: number; enough: number; notRequired: number };
   producibleQty: number | null;
 }
 

@@ -81,7 +81,13 @@ const TRANSACTION_SEPARATOR = ':';
 
 const POSITIVE_INTEGER = /^[1-9]\d*$/;
 
-const STOCK_STATUSES: readonly MaterialStockStatusCode[] = ['NONE', 'SHORT', 'ENOUGH'];
+const STOCK_STATUSES: readonly MaterialStockStatusCode[] = [
+  'NONE',
+  'SHORT',
+  'ENOUGH',
+  'NOT_REQUIRED',
+];
+const FINISHED_ITEM_STATUSES: ReadonlySet<string> = new Set(['SHORT', 'NOT_REQUIRED']);
 
 const readNumberFilter = (raw: string): string => (POSITIVE_INTEGER.test(raw) ? raw : '');
 
@@ -122,7 +128,9 @@ export const resolveFilters = (filters: BalanceFilters): BalanceFilters => ({
   lot: filters.item === '' ? '' : filters.lot,
   productionQty: filters.finishedItem === '' ? '' : filters.productionQty,
   stockStatus:
-    filters.finishedItem === '' && filters.stockStatus === 'SHORT' ? '' : filters.stockStatus,
+    filters.finishedItem === '' && FINISHED_ITEM_STATUSES.has(filters.stockStatus)
+      ? ''
+      : filters.stockStatus,
 });
 
 export const readViewParam = (params: URLSearchParams): string | null => params.get(VIEW_KEY);

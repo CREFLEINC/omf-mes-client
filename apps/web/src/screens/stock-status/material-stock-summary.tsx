@@ -71,6 +71,12 @@ export const MaterialStockSummary = ({
           count: counts?.enough ?? 0,
           tone: MATERIAL_STOCK_TONES.enough,
         };
+      case 'NOT_REQUIRED':
+        return {
+          label: t.status.notRequired,
+          count: counts?.notRequired ?? 0,
+          tone: MATERIAL_STOCK_TONES.notRequired,
+        };
     }
   };
 
@@ -80,6 +86,7 @@ export const MaterialStockSummary = ({
         <div className="material-stock-status" role="group" aria-label={t.statusLabel}>
           {materialStatusChoices(hasFinishedItem).map((choice) => {
             const { label, count, tone } = describe(choice);
+            if (choice === 'NOT_REQUIRED' && count === 0 && status !== choice) return null;
             return (
               <CountChip
                 key={choice}

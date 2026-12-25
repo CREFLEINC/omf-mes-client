@@ -80,6 +80,7 @@ export const stockStatus = {
       short: '부족',
       enough: '충분',
       inStock: '재고 있음',
+      notRequired: '필요 없음',
       unknown: '계산 불가',
     },
     statusCount: (label: string, count: number): string =>

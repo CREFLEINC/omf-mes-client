@@ -83,6 +83,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
       short: 'Thiếu',
       enough: 'Đủ',
       inStock: 'Còn tồn kho',
+      notRequired: 'Không cần',
       unknown: 'Không tính được',
     },
     statusCount: (label: string, count: number): string =>

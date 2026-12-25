@@ -41,6 +41,9 @@ describe('materialStockState', () => {
     expect(materialStockState({ status: 'ENOUGH', requiredQty: null }, false)).toBe('inStock');
     expect(materialStockState({ status: 'NONE', requiredQty: null }, true)).toBe('none');
     expect(materialStockState(stock, true)).toBe('short');
+    expect(materialStockState({ status: 'NOT_REQUIRED', requiredQty: 0 }, true)).toBe(
+      'notRequired',
+    );
   });
 });
 

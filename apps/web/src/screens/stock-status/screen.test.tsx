@@ -387,7 +387,7 @@ describe('StockStatusScreen — 완제품의 자재 재고', () => {
         respond: () =>
           jsonResponse({
             ...listBody([PART]),
-            counts: { all: 1, none: 1, short: 0, enough: 0 },
+            counts: { all: 1, none: 1, short: 0, enough: 0, notRequired: 0 },
             producibleQty: 0,
           }),
       },

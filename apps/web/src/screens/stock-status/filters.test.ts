@@ -83,6 +83,7 @@ describe('readFilters — 주소가 조건의 정본이다', () => {
 
     expect(resolved.productionQty).toBe('');
     expect(resolved.stockStatus).toBe('');
+    expect(resolveFilters(filters({ stockStatus: 'NOT_REQUIRED' })).stockStatus).toBe('');
   });
 
   it('창고 자리의 all 은 공장 전체 조회다', () => {

@@ -10,12 +10,14 @@ import type { BalanceFilters } from './filters';
 import type { MaterialSortKey } from './sort';
 import type { BalanceView, LookupEntry } from './types';
 
-export type MaterialStockState = 'none' | 'short' | 'enough' | 'inStock' | 'unknown';
+export type MaterialStockState =
+  'none' | 'short' | 'enough' | 'inStock' | 'notRequired' | 'unknown';
 
 export const materialStockState = (
   stock: Pick<MaterialStock, 'status' | 'requiredQty'>,
   hasFinishedItem: boolean,
 ): MaterialStockState => {
+  if (stock.status === 'NOT_REQUIRED') return 'notRequired';
   if (stock.status === 'NONE') return 'none';
   if (!hasFinishedItem) return 'inStock';
   if (stock.requiredQty === null) return 'unknown';
@@ -27,13 +29,14 @@ export const MATERIAL_STOCK_TONES: Record<MaterialStockState, ChipStatus> = {
   short: 'warning',
   enough: 'success',
   inStock: 'success',
+  notRequired: 'idle',
   unknown: 'idle',
 };
 
 export const materialStatusChoices = (
   hasFinishedItem: boolean,
 ): readonly (MaterialStockStatusCode | '')[] =>
-  hasFinishedItem ? ['', 'NONE', 'SHORT', 'ENOUGH'] : ['', 'ENOUGH', 'NONE'];
+  hasFinishedItem ? ['', 'NONE', 'SHORT', 'ENOUGH', 'NOT_REQUIRED'] : ['', 'ENOUGH', 'NONE'];
 
 export interface MaterialStockScope {
   plantId: number;
