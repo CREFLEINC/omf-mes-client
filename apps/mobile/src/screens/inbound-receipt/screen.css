@@ -55,6 +55,93 @@
   list-style: none;
 }
 
+.receive__expected {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  padding: 0 var(--space-3, 12px);
+  border: 1px solid var(--outline-variant);
+  border-radius: 0;
+  background: var(--surface);
+  color: inherit;
+  font: var(--type-title-sm);
+  text-align: start;
+  cursor: pointer;
+}
+
+.receive-expected,
+.receive-expected__part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+}
+
+.receive-expected {
+  gap: var(--space-4, 16px);
+}
+
+.receive-expected > .task-header {
+  margin-top: calc(-1 * var(--space-3, 12px));
+}
+
+.receive-expected__col-due {
+  width: 72px;
+}
+
+.receive-expected__col-qty {
+  width: 92px;
+}
+
+.receive-expected__supplier {
+  overflow-wrap: anywhere;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: normal;
+}
+
+.receive-expected__due > span {
+  display: block;
+  font-size: 12px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.receive-expected__head {
+  display: block;
+  font: var(--type-title-sm);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.receive-expected__orders {
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+  overflow-wrap: anywhere;
+}
+
+.receive-expected__code {
+  font-size: 12px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.receive-expected__name {
+  display: block;
+  overflow: hidden;
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  font-size: 11px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+
+.pda-table td.receive-expected__item {
+  height: 32px;
+  padding-block: var(--space-1, 4px);
+}
+
 .receive-tally {
   display: flex;
   flex-direction: column;

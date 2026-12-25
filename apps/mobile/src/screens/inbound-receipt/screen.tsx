@@ -1,4 +1,4 @@
-import { AlertBanner, IconButton } from '@crefle/web-ui';
+import { AlertBanner, Icon, IconButton } from '@crefle/web-ui';
 import type {
   ApiError,
   InboundLot,
@@ -30,6 +30,7 @@ import { useScreenTitle } from '../../patterns/screen-title';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { boardOf, lotCountOf } from './board';
+import { ExpectedOrders } from './expected-orders';
 import { ItemLots, ItemLotsPending } from './item-lots';
 import { LastScan } from './last-scan';
 import { qtyText } from './lot-format';
@@ -103,6 +104,7 @@ export const InboundReceiptScreen = () => {
   const [cards, setCards, carriedIds] = useTodayCards();
   const [doneOpen, setDoneOpen] = useState(false);
   const [viewId, setViewId] = useState<number | null>(null);
+  const [expectedOpen, setExpectedOpen] = useState(false);
   const lastOkId = useRef<number | null>(null);
   const [line, setLine] = useState<ScanLine | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -157,12 +159,16 @@ export const InboundReceiptScreen = () => {
   };
 
   useBackStep(viewId !== null, leaveView);
+  useBackStep(expectedOpen, () => {
+    setExpectedOpen(false);
+  });
 
   const pairPendingOf = (detail: InboundLotDetail): number =>
     pendingCountFor(pending, { itemCode: detail.itemCode, supplierCode: detail.supplierCode });
 
   const pushLine = (next: ScanLine): void => {
     setLine(next);
+    setExpectedOpen(false);
     setNotice(null);
     setFailure(null);
   };
@@ -550,7 +556,7 @@ export const InboundReceiptScreen = () => {
             <span>{notice}</span>
             {dismiss}
           </p>
-        ) : line === null ? null : (
+        ) : line === null || expectedOpen ? null : (
           <LastScan
             key={line.id}
             line={line}
@@ -573,53 +579,77 @@ export const InboundReceiptScreen = () => {
         )}
       </div>
 
-      {pendingLotNos.length === 0 ? null : (
-        <section className="receive__pending" aria-label={t.offline.title(pendingLotNos.length)}>
-          <p className="receive__pending-head">
-            <strong>{t.offline.title(pendingLotNos.length)}</strong>
-          </p>
-          <ul>
-            {pendingLotNos.map((lotNo) => (
-              <li key={lotNo}>
-                <span data-full-lot={lotNo} className="receive__pending-no">
-                  {lotNo}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {expectedOpen && plantId !== null ? (
+        <ExpectedOrders plantId={plantId} />
+      ) : (
+        <>
+          {pendingLotNos.length === 0 ? null : (
+            <section
+              className="receive__pending"
+              aria-label={t.offline.title(pendingLotNos.length)}
+            >
+              <p className="receive__pending-head">
+                <strong>{t.offline.title(pendingLotNos.length)}</strong>
+              </p>
+              <ul>
+                {pendingLotNos.map((lotNo) => (
+                  <li key={lotNo}>
+                    <span data-full-lot={lotNo} className="receive__pending-no">
+                      {lotNo}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
-      {plantId === null ? <AlertBanner variant="warning" title={t.noPlant} /> : null}
-      {listError === null || !online ? null : (
-        <FailureBanner variant="error" title={failureText(listError, t.tally.loadFailed)}>
-          <Button variant="outlined" size="lg" onClick={refreshLists}>
-            {t.tally.retry}
-          </Button>
-        </FailureBanner>
-      )}
+          {plantId === null ? <AlertBanner variant="warning" title={t.noPlant} /> : null}
+          {listError === null || !online ? null : (
+            <FailureBanner variant="error" title={failureText(listError, t.tally.loadFailed)}>
+              <Button variant="outlined" size="lg" onClick={refreshLists}>
+                {t.tally.retry}
+              </Button>
+            </FailureBanner>
+          )}
 
-      <ReceiptTally
-        board={board}
-        doneOpen={doneOpen}
-        onDoneOpen={setDoneOpen}
-        currentId={line?.kind === 'ok' ? line.inboundLotId : null}
-        duplicateId={line?.kind === 'duplicate' ? line.inboundLotId : null}
-        focusKey={line?.kind === 'ok' || line?.kind === 'duplicate' ? line.id : null}
-        unsettled={closable.isFetching || closable.isError}
-        onOpen={openItem}
-        closeLock={allLock}
-        closing={busyId === -1}
-        onCloseAll={() => {
-          setClosing({ kind: 'all' });
-        }}
-        reopenLock={reopenLock}
-        onReopen={(lot) => {
-          setNotice(null);
-          setFailure(null);
-          setReopening(lot);
-        }}
-      />
+          {plantId === null ? null : (
+            <button
+              type="button"
+              className="receive__expected"
+              onClick={() => {
+                setNotice(null);
+                setFailure(null);
+                setExpectedOpen(true);
+              }}
+            >
+              {t.expected.title}
+              <Icon name="chevron_right" size={20} />
+            </button>
+          )}
+
+          <ReceiptTally
+            board={board}
+            doneOpen={doneOpen}
+            onDoneOpen={setDoneOpen}
+            currentId={line?.kind === 'ok' ? line.inboundLotId : null}
+            duplicateId={line?.kind === 'duplicate' ? line.inboundLotId : null}
+            focusKey={line?.kind === 'ok' || line?.kind === 'duplicate' ? line.id : null}
+            unsettled={closable.isFetching || closable.isError}
+            onOpen={openItem}
+            closeLock={allLock}
+            closing={busyId === -1}
+            onCloseAll={() => {
+              setClosing({ kind: 'all' });
+            }}
+            reopenLock={reopenLock}
+            onReopen={(lot) => {
+              setNotice(null);
+              setFailure(null);
+              setReopening(lot);
+            }}
+          />
+        </>
+      )}
 
       {viewId === null || viewed !== undefined ? null : (
         <ItemLotsPending

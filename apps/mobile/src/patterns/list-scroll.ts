@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, type RefObject } from 'react';
 
-import { scrollerOf } from '../../patterns/fill-height';
+import { scrollerOf } from './fill-height';
 
 export const useListScroll = <Box extends HTMLElement>(
   detailOpen: boolean,
