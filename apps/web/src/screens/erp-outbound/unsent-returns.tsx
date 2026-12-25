@@ -283,7 +283,11 @@ export const UnsentReturns = ({ size }: { size: number }) => {
             getRowId={(row) =>
               `${row.documentTypeCode}:${String(row.documentId)}:${String(row.itemId)}`
             }
-            empty={<EmptyState size="sm" live title={page > 1 ? tu.beyondLast : tu.empty} />}
+            empty={
+              <div className="list-table-empty-visible">
+                <EmptyState size="sm" live title={page > 1 ? tu.beyondLast : tu.empty} />
+              </div>
+            }
           />
           <PageNav
             meta={list.data.page}
