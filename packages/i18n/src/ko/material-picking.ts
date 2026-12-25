@@ -21,6 +21,7 @@ export const materialPicking = {
     columns: { no: 'No', item: '품목', to: '도착', qty: '요청 수량' },
     moreItems: (count: number) => `외 ${String(count)}종`,
     noDay: '날짜 없음',
+    daysLate: (days: number) => `${String(days)}일 지남`,
     groupCount: (count: number) => `${String(count)}건`,
     toWorkOrder: '작업지시',
     open: (no: string) => `${no} 피킹 요청 열기`,

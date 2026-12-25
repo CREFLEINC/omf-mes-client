@@ -25,6 +25,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     columns: { no: 'No', item: 'Mặt hàng', to: 'Nơi đến', qty: 'SL yêu cầu' },
     moreItems: (count: number) => `+${String(count)} mã`,
     noDay: 'Chưa có ngày',
+    daysLate: (days: number) => `Trễ ${String(days)} ngày`,
     groupCount: (count: number) => `${String(count)} phiếu`,
     toWorkOrder: 'Lệnh SX',
     open: (no: string) => `Mở lệnh lấy hàng ${no}`,

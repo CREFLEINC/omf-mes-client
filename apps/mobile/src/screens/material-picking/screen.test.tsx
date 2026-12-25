@@ -901,6 +901,32 @@ describe('자재 출고·피킹 화면', () => {
     expect(late.closest('tr')?.querySelector('.pick-table__no')?.textContent).toBe('2');
   });
 
+  it('도착 기한이 지난 요청 묶음에는 지난 날수를 보이고, 기한이 남은 묶음에는 보이지 않는다', async () => {
+    const DAY_MS = 86_400_000;
+    mount({
+      orders: [
+        order({
+          pickingOrderId: 9,
+          pickingOrderNo: 'PK-AHEAD',
+          issueWorkDate: '2026-12-01',
+          requiredAt: new Date(Date.now() + DAY_MS).toISOString(),
+        }),
+        order({
+          pickingOrderId: 8,
+          pickingOrderNo: 'PK-OVERDUE',
+          requiredAt: new Date(Date.now() - 2 * DAY_MS).toISOString(),
+        }),
+      ],
+    });
+
+    const overdue = await screen.findByRole('button', { name: /PK-OVERDUE/ });
+    const ahead = screen.getByRole('button', { name: /PK-AHEAD/ });
+
+    expect(overdue.compareDocumentPosition(ahead) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(overdue.closest('tbody')).toHaveTextContent(t.orders.daysLate(2));
+    expect(ahead.closest('tbody')?.querySelector('.pick-table__group-late')).toBeNull();
+  });
+
   it('같은 품목이 여러 LOT 에 나뉘어 있으면 카드 수량은 품목 합계로 보인다', async () => {
     const user = userEvent.setup();
     mount({

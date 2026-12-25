@@ -3,7 +3,7 @@ import { messages } from '@omf-mes/i18n';
 
 import { createIdempotencyKey, joinSummary, type OutboxDraft } from '../../patterns/outbox';
 import { formatPackQty } from '../../patterns/package-qty';
-import { plantToday, toPlantParts } from '../../patterns/plant-time';
+import { daysSince, plantToday, toPlantParts } from '../../patterns/plant-time';
 
 export type GoodsIssue = components['schemas']['GoodsIssue'];
 export type GoodsIssueLine = components['schemas']['GoodsIssueLine'];
@@ -70,10 +70,6 @@ export interface WaitingGroup {
   issues: GoodsIssue[];
 }
 
-const dayNumberOf = (day: string): number =>
-  Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10))) /
-  86_400_000;
-
 export const groupWaitingByDay = (issues: readonly GoodsIssue[], today: string): WaitingGroup[] => {
   const groups = new Map<string, WaitingGroup>();
   const oldestFirst = [...issues].sort(
@@ -87,7 +83,7 @@ export const groupWaitingByDay = (issues: readonly GoodsIssue[], today: string):
     if (found === undefined) {
       groups.set(day ?? '', {
         day,
-        daysAgo: day === null ? 0 : Math.max(0, dayNumberOf(today) - dayNumberOf(day)),
+        daysAgo: day === null ? 0 : daysSince(day, today),
         issues: [issue],
       });
     } else {

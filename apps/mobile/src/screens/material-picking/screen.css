@@ -221,6 +221,11 @@
   font-size: 12px;
 }
 
+.pick-table__group-late {
+  color: var(--semantic-error-text, var(--semantic-error));
+  font-weight: 700;
+}
+
 .pick-table .pick-table__no {
   color: var(--on-surface-muted);
   text-align: center;
