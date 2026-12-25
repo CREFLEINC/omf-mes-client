@@ -34,6 +34,7 @@ export const workOrderProgress = {
 
   list: {
     title: '목록',
+    heading: 'W/O 목록',
     columns: {
       workOrderNo: 'MES W/O 번호',
       productionLine: '생산라인',

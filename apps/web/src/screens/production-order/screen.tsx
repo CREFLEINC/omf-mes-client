@@ -503,6 +503,16 @@ export const ProductionOrderScreen = ({
         </section>
       )}
       <section ref={listPaneRef} className="pane erp-wo-list-pane" aria-label={t.list.pane}>
+        {!showingResultRows && (
+          <div className="po-board-list-head">
+            <h2 className="pane-title">{t.list.pane}</h2>
+            {list.data !== undefined && (
+              <span className="po-board-list-count">
+                {messages.common.paneList.count(list.data.page.total)}
+              </span>
+            )}
+          </div>
+        )}
         {showingResultRows && (
           <div className="section-heading-row erp-wo-result-scope">
             <h2 className="section-title">

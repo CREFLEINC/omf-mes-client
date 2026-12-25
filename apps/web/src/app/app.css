@@ -5465,10 +5465,6 @@ dialog.routing-history-dialog {
   overflow: auto;
 }
 
-.po-board-list-head.work-order-progress-list-head-hidden {
-  display: none;
-}
-
 .work-order-progress-status-chips {
   display: inline-flex;
   align-items: center;
@@ -22993,6 +22989,10 @@ dialog.reference-picker-wide {
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
+}
+
+.pane.erp-wo-list-pane > .po-board-list-head {
+  margin: var(--space-3) var(--space-4) var(--space-2);
 }
 
 .erp-wo-list-pane > .page-nav,

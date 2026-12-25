@@ -37,6 +37,7 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
 
   list: {
     title: 'Danh sách',
+    heading: 'Danh sách W/O',
     columns: {
       workOrderNo: 'Số W/O MES',
       productionLine: 'Dòng',
