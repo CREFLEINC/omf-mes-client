@@ -3,8 +3,8 @@ export const goodsIssueQr = {
 
   kinds: {
     label: '라벨 종류',
-    split: '분할 LOT',
-    bundle: '묶음',
+    split: '소포장 라벨',
+    bundle: '묶음 라벨',
   },
   bundle: {
     kind: '묶음 라벨',
@@ -52,7 +52,7 @@ export const goodsIssueQr = {
     label: 'LOT 번호, 출고번호 또는 품목코드',
     filtered: (query: string) => `${query} 검색 결과입니다.`,
     clearFilter: '전체 보기',
-    notFound: (code: string) => `해당하는 분할 LOT이 없습니다 (${code}). 번호를 확인해 주세요.`,
+    notFound: (code: string) => `해당하는 소포장이 없습니다 (${code}). 번호를 확인해 주세요.`,
   },
   periods: {
     label: '출고일',
@@ -66,12 +66,12 @@ export const goodsIssueQr = {
     oldest: '오래된순',
   },
   help: {
-    title: '분할 LOT 라벨 안내',
+    title: '소포장 라벨 안내',
     intro:
       '자재를 분할 출고하면 분할 수량만큼 새로운 LOT가 생성됩니다. 전량 출고 시에는 기존 LOT를 사용합니다.',
     items: [
-      { term: '라벨 출력:', text: '분할 LOT의 라벨을 출력해 자재에 부착합니다.' },
-      { term: '입고 처리:', text: '분할 LOT 라벨은 생산창고 입고 및 자재 투입 시 사용합니다.' },
+      { term: '라벨 출력:', text: '라벨을 출력해 소포장에 부착합니다.' },
+      { term: '입고 처리:', text: '소포장 라벨은 생산창고 입고 및 자재 투입 시 사용합니다.' },
       { term: '주의:', text: '기존 출고 QR코드는 생산창고 입고 시 계속 사용할 수 있습니다.' },
     ],
   },
@@ -83,15 +83,15 @@ export const goodsIssueQr = {
     picking: (pickingNo: string, lineNo: string) => `피킹번호 ${pickingNo} 라인 ${lineNo}`,
     splitAt: (time: string) => `분할 ${time}`,
     productionLine: (lineCodes: string) => `생산라인 ${lineCodes}`,
-    split: (order: number) => `분할 ${String(order)}`,
+    split: (order: number) => `소포장 ${String(order)}`,
     selectAll: (count: number) => `${String(count)}장 모두 선택`,
     toggleOf: (itemName: string, isOn: boolean, count: number) =>
       `${itemName} ${isOn ? '선택 해제' : `${String(count)}장 모두 선택`}`,
   },
   table: {
-    label: '분할 LOT',
+    label: '소포장 라벨',
     choose: (lotNo: string) => `${lotNo} 선택`,
-    kindSplit: '분할',
+    kindSplit: '소포장',
     kindRemaining: '기존 LOT 잔량',
     qtyChanged: '수량 변경',
   },
@@ -101,9 +101,9 @@ export const goodsIssueQr = {
     printed: (seq: number) => `인쇄 완료 ${String(seq)}회`,
   },
   empty: {
-    unprintedTitle: '라벨을 발행할 분할 LOT이 없습니다.',
+    unprintedTitle: '라벨을 발행할 소포장이 없습니다.',
     unprintedBody: '부분 출고하면 여기에 표시됩니다.',
-    printedTitle: (period: string) => `${period} 안에 라벨을 인쇄한 분할 LOT이 없습니다.`,
+    printedTitle: (period: string) => `${period} 안에 라벨을 인쇄한 소포장이 없습니다.`,
     printedBody: '출고일 기간을 늘려 조회해 주세요.',
     searchTitle: (tab: string) => `찾는 LOT이 ${tab} 탭에 없습니다.`,
     searchNone: '번호를 확인해 주세요.',
@@ -111,7 +111,7 @@ export const goodsIssueQr = {
     searchInUnprinted: (lotNo: string) => `아직 라벨을 인쇄하지 않은 LOT입니다(${lotNo}).`,
     showInPrinted: '재발행 탭에서 보기',
     showInUnprinted: '발행 대기 탭에서 보기',
-    loadFailedTitle: '분할 LOT 목록을 불러오지 못했습니다.',
+    loadFailedTitle: '소포장 라벨 목록을 불러오지 못했습니다.',
     loadFailedBody:
       '연결을 확인한 뒤 다시 불러와 주세요. 목록을 불러오기 전에는 라벨을 발행할 수 없습니다.',
     retry: '다시 불러오기',
@@ -141,7 +141,7 @@ export const goodsIssueQr = {
   preview: {
     title: '라벨 미리보기',
     reprintTitle: '재인쇄 미리 보기',
-    kind: '분할 LOT',
+    kind: '소포장 라벨',
     kindRemaining: '기존 LOT 잔량',
     reissue: (seq: number) => `재인쇄 ${String(seq)}회`,
     close: '닫기',
@@ -181,24 +181,18 @@ export const goodsIssueQr = {
       ` 기존 LOT 잔량 라벨 ${String(count)}장은 LOT 라벨 옆에 부착해 주세요. 이전 잔량 라벨이 있으면 그 위에 부착해 주세요.`,
   },
   pc: {
-    kind: '라벨',
     kindOf: (name: string, count: number | null): string =>
       count === null ? name : `${name} ${count.toLocaleString('ko-KR')}`,
     state: '상태',
     states: { UNPRINTED: '미출력', PRINTED: '출력 완료' },
-    splitSearch: 'LOT 번호, 출고번호, 품목코드 스캔',
-    bundleSearch: '출고번호, 품목코드, LOT 번호 스캔',
-    rows: (count: number): string => `${count.toLocaleString('ko-KR')}장`,
     picked: (count: number): string => `${count.toLocaleString('ko-KR')}장 선택`,
     pickAll: '전체 선택',
     sort: (column: string): string => `${column} 순서 바꾸기`,
     issueNo: '출고번호',
     line: '생산라인',
     destination: '도착 창고',
-    kindColumn: '구분',
     remaining: '잔량',
     lotNo: 'LOT 번호',
-    lotCount: 'LOT 수',
     qty: '수량',
     splitAt: '분할 일시',
     issuedAt: '출고 일시',

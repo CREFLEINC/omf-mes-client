@@ -127,3 +127,42 @@
   height: 64px;
   font-size: 18px;
 }
+
+.pu-dialog:has(> .pu-dialog-body > .wa-pc) {
+  zoom: var(--pop-unzoom, 1);
+  width: 380px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+.pu-dialog:has(> .pu-dialog-body > .wa-pc) > .pu-dialog-head {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--pu-line-2);
+}
+
+.pu-dialog:has(> .pu-dialog-body > .wa-pc) > .pu-dialog-head h3 {
+  font-size: 15px;
+}
+
+.pu-dialog:has(> .pu-dialog-body > .wa-pc) > .pu-dialog-body {
+  padding: 16px;
+}
+
+.pu-dialog:has(> .pu-dialog-body > .wa-pc) > .pu-dialog-foot {
+  padding: 10px 16px;
+}
+
+.wa-pc {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 12px;
+}
+
+.wa-pc > label {
+  font-weight: 600;
+}
+
+.wa-pc > .pu-note {
+  grid-column: 1 / -1;
+}

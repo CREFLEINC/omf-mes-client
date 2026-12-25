@@ -2,13 +2,15 @@ import { messages } from '@omf-mes/i18n';
 import { useCallback, useEffect, useState } from 'react';
 
 import { useIsOnline } from './connection';
-import { KeypadPanel } from './keypad-panel';
+import { KeypadPanel, type WorkerNoFields } from './keypad-panel';
+import { PcLoginForm } from './pc-login-form';
 import { readOutboxSize, readWorkerDirectory, writeWorkerDirectory } from './pop-bridge';
 import { useTerminal, useWorkerDirectory, useWorkerLookup } from './queries';
 import { pickExact, verifyWorker, type WorkerResponse } from './verify';
 import { looksUnusual } from './worker-no';
 import { usePopIdentity } from '../../../patterns/pop-identity';
 import { PuButton, PuDialog, PuNote, puToast } from '../../../patterns/pop-uniform';
+import { usePopViewMode } from '../../../patterns/pop-view-mode';
 import { setWorkerSession } from '../../../patterns/worker-session';
 import './uniform.css';
 
@@ -36,7 +38,8 @@ export const PopLoginDialog = ({ onClose }: { onClose: () => void }) => {
   const [isUnusualShown, setUnusualShown] = useState(false);
   const [pendingQueue, setPendingQueue] = useState(0);
 
-  const { terminalId } = usePopIdentity();
+  const { terminalId, warehouseId } = usePopIdentity();
+  const isPc = usePopViewMode(warehouseId) === 'pc';
   const terminal = useTerminal(terminalId);
   const isOnline = useIsOnline();
   const homePlantId = terminal.data?.plantId ?? null;
@@ -123,6 +126,38 @@ export const PopLoginDialog = ({ onClose }: { onClose: () => void }) => {
     setError(t.error.lookupFailed);
   }, [submitted, lookup.isError]);
 
+  const fields: WorkerNoFields = {
+    workerNo,
+    onChange: (value) => {
+      setUnusualShown(false);
+      setError(null);
+      setWorkerNo(value);
+    },
+    onSubmit: () => {
+      if (submitted !== null) return;
+      setError(null);
+      if (looksUnusual(workerNo)) {
+        setUnusualShown(true);
+        return;
+      }
+      setSubmitted({ workerNo, offline: !isOnline });
+    },
+    isChecking: submitted !== null && (submitted.offline || lookup.isFetching),
+    error,
+    offlineNote: isOnline ? null : t.offline.note,
+    isUnusualShown,
+  };
+  const pendingNote =
+    pendingQueue > 0 ? <PuNote tone="warn">{t.current.pendingQueue(pendingQueue)}</PuNote> : null;
+
+  if (isPc) {
+    return (
+      <PcLoginForm {...fields} onClose={onClose}>
+        {pendingNote}
+      </PcLoginForm>
+    );
+  }
+
   return (
     <PuDialog
       ariaLabel={t.input.heading}
@@ -130,29 +165,8 @@ export const PopLoginDialog = ({ onClose }: { onClose: () => void }) => {
       footer={<PuButton onClick={onClose}>{messages.common.close}</PuButton>}
     >
       <div className="wa-login">
-        <KeypadPanel
-          workerNo={workerNo}
-          onChange={(value) => {
-            setUnusualShown(false);
-            setError(null);
-            setWorkerNo(value);
-          }}
-          onSubmit={() => {
-            if (submitted !== null) return;
-            setError(null);
-            if (looksUnusual(workerNo)) {
-              setUnusualShown(true);
-              return;
-            }
-            setSubmitted({ workerNo, offline: !isOnline });
-          }}
-          isChecking={submitted !== null && (submitted.offline || lookup.isFetching)}
-          error={error}
-          offlineNote={isOnline ? null : t.offline.note}
-          isUnusualShown={isUnusualShown}
-          confirmedWorkerNo={null}
-        />
-        {pendingQueue > 0 && <PuNote tone="warn">{t.current.pendingQueue(pendingQueue)}</PuNote>}
+        <KeypadPanel {...fields} confirmedWorkerNo={null} />
+        {pendingNote}
       </div>
     </PuDialog>
   );

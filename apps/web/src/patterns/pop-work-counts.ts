@@ -35,14 +35,16 @@ export const usePopWorkCounts = (enabled: boolean): PopWorkCounts => {
 const POP_TAB_COUNT_PATHS = {
   materialLotLabel: '/pop/material-lot-label',
   splitLotLabel: '/pop/goods-issue-qr',
+  directLotLabel: '/pop/direct-lot-label',
 } as const;
 
-const popTabCountKeys = { all: ['pop-tab-counts'] as const };
+export const popTabCountKeys = { all: ['pop-tab-counts'] as const };
 
 export const usePopTabCounts = (
   enabled: boolean,
   plantId: number | null,
   paths: readonly string[],
+  direct: { isOn: boolean; warehouseId: number | null },
 ): Partial<Record<string, number>> => {
   const { client } = useApiClient();
   const can = (path: string): boolean => enabled && paths.includes(path);
@@ -91,6 +93,27 @@ export const usePopTabCounts = (
       return data.unprintedCount;
     },
   });
+  const directCount = useQuery({
+    ...common,
+    queryKey: [...popTabCountKeys.all, 'direct-lot-label', plantId, direct.warehouseId],
+    enabled: direct.isOn && can(POP_TAB_COUNT_PATHS.directLotLabel) && plantId !== null,
+    queryFn: async () => {
+      const data = await runRequest(() =>
+        client.GET('/inventory/stock-direct-registration-lots', {
+          params: {
+            query: {
+              plantId: plantId ?? 0,
+              labelState: 'UNPRINTED',
+              page: 1,
+              size: 1,
+              ...(direct.warehouseId === null ? {} : { warehouseId: direct.warehouseId }),
+            },
+          },
+        }),
+      );
+      return data.unprintedCount;
+    },
+  });
   const valueOf = (query: { isError: boolean; data: number | undefined }) =>
     query.isError ? undefined : query.data;
 
@@ -100,5 +123,6 @@ export const usePopTabCounts = (
     [POP_TAB_COUNT_PATHS.materialLotLabel]: valueOf(material),
     [POP_TAB_COUNT_PATHS.splitLotLabel]:
       splitCount === undefined ? undefined : splitCount + (valueOf(bundle) ?? 0),
+    [POP_TAB_COUNT_PATHS.directLotLabel]: direct.isOn ? valueOf(directCount) : undefined,
   };
 };

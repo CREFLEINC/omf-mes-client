@@ -117,7 +117,7 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
   label: {
     title: (count: number) => `${count} LOT chưa có nhãn — hãy in nhãn LOT vật tư`,
     body: 'Đã nhận nhập trả. Các LOT này chưa có nhãn. Hãy in ngay và dán lên vật tư.',
-    same: 'Cùng loại nhãn LOT tách ở thẻ «Nhãn xuất kho».',
+    same: 'Cùng loại nhãn gói nhỏ ở thẻ «Nhãn xuất kho».',
     later: 'Để sau (giữ ở thẻ Nhãn xuất kho)',
     print: 'Phát hành nhãn',
     printing: 'Đang in…',

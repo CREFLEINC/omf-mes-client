@@ -27,6 +27,7 @@ import { useIssueCounts } from './queries';
 import { MAX_TARGETS, type LocationUsage } from './types';
 import { useLocationLabel } from './use-location-label';
 import { isInPeriod, type UnitPeriod } from '../pop-work-history/period';
+import { LabelHubViews } from '../pop-label-print/hub-views';
 import { PeriodField } from '../pop-work-history/period-field';
 
 const tp = messages.popWorkHistory.period;
@@ -43,6 +44,9 @@ type Output = (typeof OUTPUTS)[number];
 
 const zoneNameOf = (zone: ZoneGroup): string =>
   zone.name === null ? t.zone.none : t.zone.name(zone.name);
+
+const nameOrCodeOf = (location: PlacedLocation['location']): string =>
+  shownNameOf(location) ?? location.locationCode;
 
 const shortAt = (value: string): string => (formatPlantDateTime(value) ?? value).slice(5);
 
@@ -216,11 +220,9 @@ export const PcLocationLabel = () => {
     {
       key: 'name',
       header: t.pc.name,
-      width: 170,
-      title: ({ location }) => shownNameOf(location),
-      render: ({ location }) => <b>{shownNameOf(location) ?? stock.none}</b>,
+      title: ({ location }) => nameOrCodeOf(location),
+      render: ({ location }) => <b>{nameOrCodeOf(location)}</b>,
     },
-    pcTextColumn('code', t.pc.code, undefined, ({ location }) => location.locationCode),
     pcTextColumn('zone', t.pc.zone, 130, ({ zone }) =>
       zone.name === null ? stock.none : zoneNameOf(zone),
     ),
@@ -275,6 +277,7 @@ export const PcLocationLabel = () => {
 
       <PuScreen className="psi-body is-single">
         <div className="psi-cond">
+          <LabelHubViews current="location" isLocked={isBusy} />
           <label className="psi-cell">
             {t.warehouse.label}
             <select

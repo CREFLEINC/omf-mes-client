@@ -2,7 +2,7 @@ import type { ko } from '../ko';
 import type { Translated } from './translated';
 
 export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
-  title: 'Nhãn LOT quản lý vật tư',
+  title: 'Nhãn LOT vật tư',
   tabs: {
     label: 'Chế độ xem',
     pairs: 'Chờ phát hành',
@@ -11,7 +11,7 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
   search: {
     label: 'Tìm',
     pairsLabel: 'Mã hoặc tên nhà cung cấp / mặt hàng',
-    scanLabel: 'Số LOT quản lý vật tư hoặc mã/tên mặt hàng',
+    scanLabel: 'Số LOT vật tư hoặc mã/tên mặt hàng',
   },
   pairs: {
     columns: {
@@ -39,8 +39,8 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
       itemName: 'Tên mặt hàng',
       supplier: 'Nhà cung cấp',
     },
-    create: 'Tạo LOT quản lý vật tư',
-    help: 'Hướng dẫn LOT quản lý vật tư',
+    create: 'Tạo LOT vật tư',
+    help: 'Hướng dẫn LOT vật tư',
     helpIntro: 'Có thể tạo LOT và in nhãn trước khi vật tư nhập kho.',
     helpItems: [
       {
@@ -58,23 +58,23 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
         text: 'Không cần chọn, in lần lượt các LOT chưa in theo số tờ đã nhập. LOT chưa tạo sẽ được tạo trước.',
       },
     ],
-    waitingTitle: 'LOT quản lý vật tư chờ nhập',
-    waitingEmpty: 'Không có LOT quản lý vật tư nào đang chờ nhập.',
-    waitingEmptyHint: 'Hãy tạo bằng «Tạo LOT quản lý vật tư».',
+    waitingTitle: 'LOT vật tư chờ nhập',
+    waitingEmpty: 'Không có LOT vật tư nào đang chờ nhập.',
+    waitingEmptyHint: 'Hãy tạo bằng «Tạo LOT vật tư».',
     receivedChip: (count: number) => `Đã nhập ${count} · thẻ Phát hành lại`,
     pickPair: 'Hãy chọn nhà cung cấp · mặt hàng ở bên trái.',
     reprintTitle: 'Phát hành lại',
     reprintEmpty: 'Không có nhãn nào đã in trong 2 tuần gần đây.',
     resultSummary: (printed: number, unfinished: number) =>
       unfinished === 0 ? `Đã in ${printed} nhãn` : `Đã in ${printed} nhãn, còn ${unfinished} nhãn`,
-    loadFailed: 'Không tải được danh sách LOT quản lý vật tư.',
+    loadFailed: 'Không tải được danh sách LOT vật tư.',
     retry: 'Tải lại',
     noPlant: 'Đang xác nhận nhà máy của máy trạm.',
   },
   table: {
     columns: {
       check: 'Chọn',
-      lotNo: 'Số LOT quản lý vật tư',
+      lotNo: 'Số LOT vật tư',
       itemCode: 'Mã mặt hàng',
       itemName: 'Tên mặt hàng',
       qty: 'Số lượng tồn kho',
@@ -208,7 +208,7 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
     lotStatus: { DEFECTIVE: 'Lỗi', SCRAPPED: 'Hủy' } as Record<string, string | undefined>,
   },
   batch: {
-    title: 'Tạo LOT quản lý vật tư',
+    title: 'Tạo LOT vật tư',
     close: 'Đóng',
     supplier: 'Nhà cung cấp',
     itemCode: 'Mã mặt hàng',
@@ -249,33 +249,32 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
         `Số lượng 1 LOT ${qty} ≠ ${product} — phải khớp thì mới tạo được`,
     },
     summary: (count: number, each: string, total: string) =>
-      `${count} LOT quản lý vật tư · mỗi LOT ${each} · Tổng ${total}`,
+      `${count} LOT vật tư · mỗi LOT ${each} · Tổng ${total}`,
     summarySupplierLot: (no: string) => ` · LOT nhà cung cấp ${no}`,
     cancel: 'Hủy',
     submit: (count: number) => `Tạo ${count} LOT`,
     submitIdle: 'Tạo',
     created: (count: number) =>
-      `Đã tạo ${count} LOT quản lý vật tư ở trạng thái chờ nhập — đã giữ nguyên lựa chọn, hãy phát hành nhãn`,
-    failed: 'Không tạo được LOT quản lý vật tư.',
+      `Đã tạo ${count} LOT vật tư ở trạng thái chờ nhập — đã giữ nguyên lựa chọn, hãy phát hành nhãn`,
+    failed: 'Không tạo được LOT vật tư.',
   },
   voidDialog: {
-    title: 'Hủy LOT quản lý vật tư?',
+    title: 'Hủy LOT vật tư?',
     target: (count: number) => `Đối tượng hủy · ${count} LOT`,
     body: 'Sau khi hủy, không thể nhập hàng bằng LOT này và số LOT đã hủy không được dùng lại.',
     printed: (count: number) => `Nhãn đã in của ${count} LOT này, hãy bóc nhãn và bỏ đi.`,
     cancel: 'Hủy bỏ',
     confirm: 'Hủy',
-    done: (count: number) => `Đã hủy ${count} LOT quản lý vật tư`,
-    partial: (count: number, failed: number) =>
-      `Đã hủy ${count} LOT quản lý vật tư · thất bại ${failed}`,
+    done: (count: number) => `Đã hủy ${count} LOT vật tư`,
+    partial: (count: number, failed: number) => `Đã hủy ${count} LOT vật tư · thất bại ${failed}`,
     failed: 'Không hủy được.',
   },
   precreate: {
     listTitle: 'Nhà cung cấp · mặt hàng',
     scanLabel: 'Quét số LOT hoặc tìm nhà cung cấp, mặt hàng',
     findResult: (q: string, suppliers: number) => `Tìm «${q}»: ${suppliers} nhà cung cấp`,
-    scanManual: 'Số LOT quản lý vật tư hoặc mã/tên nhà cung cấp, mặt hàng',
-    tabsLabel: 'Trạng thái LOT quản lý vật tư',
+    scanManual: 'Số LOT vật tư hoặc mã/tên nhà cung cấp, mặt hàng',
+    tabsLabel: 'Trạng thái LOT vật tư',
     tabs: {
       UNPRINTED: 'Chưa in',
       PRINTED: 'Đã in (chưa nhập)',
@@ -291,9 +290,9 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
     noDefault: 'Chưa cài đặt đơn vị mặc định',
     noConversion: 'Chưa có quy đổi đơn vị mặt hàng',
     headDefault: (text: string) => `${text} (mặc định của mặt hàng)`,
-    loading: 'Đang tra cứu và tạo LOT quản lý vật tư',
+    loading: 'Đang tra cứu và tạo LOT vật tư',
     loadingHint: 'Chỉ tạo số LOT cần cho trang này theo lượng P/O chưa nhập còn lại',
-    loadingOther: 'Đang tra cứu LOT quản lý vật tư',
+    loadingOther: 'Đang tra cứu LOT vật tư',
     notes: {
       wholeLot: {
         NO_DEFAULT:
@@ -308,8 +307,8 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
         'Không có quy đổi đơn vị mặt hàng nên không tạo được LOT. Hãy liên hệ quản trị viên',
       noConversionHint:
         'Không có quy đổi từ đơn vị kích thước LOT vật tư mặc định sang đơn vị cơ sở của mặt hàng',
-      manualHint: 'Vật tư nhập không có P/O thì tạo bằng [Tạo LOT quản lý vật tư]',
-      conflict: 'Số LOT quản lý vật tư bị trùng nên chưa tạo được. Hãy tải lại.',
+      manualHint: 'Vật tư nhập không có P/O thì tạo bằng [Tạo LOT vật tư]',
+      conflict: 'Số LOT vật tư bị trùng nên chưa tạo được. Hãy tải lại.',
     },
     tabNotes: {
       PRINTED: 'LOT chưa đăng ký nhập hàng. Có thể in lại hoặc hủy.',
@@ -317,7 +316,7 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
       VOIDED: 'LOT đã hủy không thể in lại.',
     },
     empty: {
-      UNPRINTED: 'Không có LOT quản lý vật tư chưa in.',
+      UNPRINTED: 'Không có LOT vật tư chưa in.',
       PRINTED: 'Không có LOT đã in mà chưa nhập.',
       RECEIVED: 'Không có LOT đã nhập chưa chốt nhập hàng.',
       VOIDED: 'Không có LOT đã hủy.',
@@ -338,8 +337,8 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
     poLine: (purchaseOrderNo: string, lineNo: number) => `${purchaseOrderNo} · ${lineNo}`,
     revise: {
       action: 'Sửa',
-      title: 'Sửa LOT quản lý vật tư',
-      lotNo: 'Số LOT quản lý vật tư',
+      title: 'Sửa LOT vật tư',
+      lotNo: 'Số LOT vật tư',
       pair: 'Nhà cung cấp · mặt hàng',
       po: 'Dòng P/O',
       qty: 'Số lượng tồn',
@@ -387,7 +386,7 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
     bulk: {
       action: 'In hàng loạt',
       title: 'In hàng loạt',
-      lead: 'In LOT quản lý vật tư chưa in theo thứ tự từ đầu. Hãy nhập số nhãn cần in.',
+      lead: 'In LOT vật tư chưa in theo thứ tự từ đầu. Hãy nhập số nhãn cần in.',
       count: 'Số nhãn cần in',
       unit: 'nhãn',
       hint: (max: number, existing: number, notYet: number) =>
@@ -414,7 +413,7 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
     lookup: {
       found: (tab: string) => `Đã tìm thấy LOT vừa quét. Đã chọn sẵn ở đầu tab ${tab}.`,
       foundReprint: 'Hãy chọn lý do để in lại.',
-      notFound: 'Số LOT quản lý vật tư này không có ở nhà máy',
+      notFound: 'Số LOT vật tư này không có ở nhà máy',
       voided: 'LOT đã hủy không in được',
       failed: 'Không tìm được số LOT. Hãy quét lại.',
       chip: 'Quét',
@@ -484,7 +483,7 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
         : `${count}/${total} nhãn không vừa giấy nhãn ${widthMm}×${heightMm} nên sẽ không phát hành. Hãy đổi sang giấy nhãn từ 100×50 trở lên.`,
   },
   pc: {
-    view: 'Xem',
+    view: 'Nhóm',
     views: { PO: 'Theo P/O', SUPPLIER: 'Theo NCC' },
     search: 'Quét số P/O, nhà cung cấp, mã vật tư, số LOT',
     orders: 'Danh sách P/O',
@@ -507,7 +506,7 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
     pickOrder: 'Chọn P/O để xem vật tư.',
     pickSupplier: 'Chọn nhà cung cấp để xem vật tư.',
     pickItem: 'Chọn vật tư để xem LOT.',
-    lots: 'LOT quản lý vật tư',
+    lots: 'LOT vật tư',
     results: 'Kết quả in nhãn',
     tabs: { UNPRINTED: 'Chưa in', PRINTED: 'Đã in', RECEIVED: 'Đã nhập', VOIDED: 'Đã hủy' },
     tabCount: (name: string, count: number): string => `${name} ${count.toLocaleString('ko-KR')}`,

@@ -103,7 +103,6 @@ export const popLocationLabel = {
     pickAll: 'Chọn tất cả',
     pickUnprinted: 'Chỉ chọn chưa in',
     name: 'Tên vị trí',
-    code: 'Mã vị trí',
     zone: 'Khu vực',
     rack: 'Kệ',
     level: 'Tầng',

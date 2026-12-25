@@ -4,8 +4,8 @@ import type { Translated } from './translated';
 export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
   title: 'Nhập hàng',
   scan: {
-    label: 'Nhãn LOT quản lý vật tư',
-    prompt: 'Hãy quét nhãn LOT quản lý vật tư',
+    label: 'Nhãn LOT vật tư',
+    prompt: 'Hãy quét nhãn LOT vật tư',
     results: 'Kết quả quét',
     dismiss: 'Xóa thông báo',
   },
@@ -30,7 +30,7 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
     alreadyReceived: 'Nhãn đã được nhập hàng',
     alreadyReceivedIn: (receiving: boolean) =>
       receiving ? 'Đang được nhập trên thiết bị khác' : 'Nhãn đã nhập hàng xong',
-    notMaterialLot: 'Không phải nhãn LOT quản lý vật tư',
+    notMaterialLot: 'Không phải nhãn LOT vật tư',
     poFullyReceived: 'P/O của nhãn này đã nhập đủ',
     poFullyReceivedIn: (purchaseOrderNo: string) => `${purchaseOrderNo} đã nhập đủ`,
     alreadyQueued: 'Đã có trong hàng chờ gửi',

@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PopLoginDialog } from './login-panel';
 import type { WorkerResponse } from './verify';
 import { PopRegistrationProvider } from '../../../patterns/pop-registration';
+import { rememberPopViewMode } from '../../../patterns/pop-view-mode';
 import { setWorkerSession, useWorkerSession } from '../../../patterns/worker-session';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../../test/api-harness';
 
@@ -155,5 +156,26 @@ describe('홈 사번 입력 — 확인', () => {
 
     expect(queries).toHaveLength(0);
     expect(screen.queryByText(t.input.unusual)).not.toBeInTheDocument();
+  });
+});
+
+describe('홈 사번 입력 PC 모드', () => {
+  afterEach(() => {
+    globalThis.localStorage.clear();
+  });
+
+  it('창이 열리면 바로 키보드로 입력하고, 틀린 사번은 이어서 다시 입력해 확인한다', async () => {
+    rememberPopViewMode('pc');
+    const user = userEvent.setup();
+    const { queries } = renderLogin();
+
+    await user.keyboard('90028{Enter}');
+    expect(await screen.findByText(t.input.unusual)).toBeInTheDocument();
+    expect(queries).toHaveLength(0);
+
+    await user.keyboard('900028{Enter}');
+    await waitFor(() => expect(current()).toHaveTextContent('김작업'));
+    expect(queries[0]?.searchParams.get('workerNo')).toBe('900028');
+    expect(closed).toHaveBeenCalledOnce();
   });
 });

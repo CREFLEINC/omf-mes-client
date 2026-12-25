@@ -1,8 +1,8 @@
 export const inboundReceipt = {
   title: '입하',
   scan: {
-    label: '자재 관리 LOT 라벨',
-    prompt: '자재 관리 LOT 라벨을 스캔해 주세요',
+    label: '자재 LOT 라벨',
+    prompt: '자재 LOT 라벨을 스캔해 주세요',
     results: '스캔 결과',
     dismiss: '알림 지우기',
   },
@@ -27,7 +27,7 @@ export const inboundReceipt = {
     alreadyReceived: '이미 입하된 라벨입니다',
     alreadyReceivedIn: (receiving: boolean): string =>
       receiving ? '다른 기기에서 입하 중입니다' : '입하 마감이 완료되었습니다',
-    notMaterialLot: '자재 관리 LOT 라벨이 아닙니다',
+    notMaterialLot: '자재 LOT 라벨이 아닙니다',
     poFullyReceived: '이 라벨의 발주는 이미 모두 입하되었습니다',
     poFullyReceivedIn: (purchaseOrderNo: string) => `${purchaseOrderNo} 입하 완료`,
     alreadyQueued: '이미 전송 대기 중인 라벨입니다',

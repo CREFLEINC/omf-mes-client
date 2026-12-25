@@ -23,6 +23,7 @@ import { PuIcon, PuScreen, puToast } from '../../patterns/pop-uniform';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
 import { LabelPrinterChip, useLabelPrinter } from '../pop-material-lot-label/label-printer';
 import { useReissueReasons } from '../pop-material-lot-label/queries';
+import { LabelHubViews } from '../pop-label-print/hub-views';
 import { recentWeek, type UnitPeriod } from '../pop-work-history/period';
 import { PeriodField } from '../pop-work-history/period-field';
 import { ReprintReasonDialog } from '../pop-work-history/reprint-dialog';
@@ -205,6 +206,7 @@ export const PcLabelHistory = () => {
 
       <PuScreen className="psi-body is-single">
         <div className="psi-cond" role="group" aria-label={t.filter.label}>
+          <LabelHubViews current="history" isLocked={isBusy} />
           <PeriodField
             label={t.pc.period}
             value={period}
