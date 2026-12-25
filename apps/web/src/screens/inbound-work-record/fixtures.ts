@@ -1,5 +1,10 @@
 import { createStubFetch, jsonResponse, type StubRoute } from '../../test/api-harness';
-import type { Candidate, WorkRecordDetail, WorkRecordLot } from './forward-contract';
+import type {
+  Candidate,
+  ReplacementCandidate,
+  WorkRecordDetail,
+  WorkRecordLot,
+} from './forward-contract';
 
 export const PLANT = {
   plantId: 8401,
@@ -227,6 +232,8 @@ const listFor = (url: URL, rows: readonly WorkRecordLot[]): WorkRecordLot[] => {
 };
 
 export interface StubOptions {
+  replacementCandidates?: () => ReplacementCandidate[];
+  putReplacements?: (body: unknown) => Response;
   plants?: (typeof PLANT)[];
   rows?: WorkRecordLot[];
   details?: Record<number, WorkRecordDetail>;
@@ -279,6 +286,17 @@ export const workRecordStub = (options: StubOptions = {}) => {
         await record(r);
         const id = Number(pathOf(r).split('/').pop());
         return jsonResponse(details[id]);
+      },
+    },
+    {
+      match: (r) => r.method === 'GET' && /\/replacement-candidates$/.test(pathOf(r)),
+      respond: () => jsonResponse({ items: options.replacementCandidates?.() ?? [] }),
+    },
+    {
+      match: (r) => r.method === 'PUT' && /\/replacements$/.test(pathOf(r)),
+      respond: async (r) => {
+        const body = await record(r);
+        return options.putReplacements?.(body) ?? jsonResponse(details[9001]);
       },
     },
     {

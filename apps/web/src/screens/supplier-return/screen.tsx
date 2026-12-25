@@ -81,6 +81,7 @@ import {
   useSupplierReturnCodeValues,
   useSupplierReturnPost,
 } from './queries';
+import { returnPlanLabel } from '../disposition-decision/disposition-codes';
 import { ReceiptSummaryPane } from './receipt-summary-pane';
 import { ResultPane, type ResultLineSummary } from './result-pane';
 import { ReturnForm } from './return-form';
@@ -88,6 +89,7 @@ import { describeReturnSelection, toReturnLineRows } from './return-selection';
 import {
   DISPOSITION_DECISION_SOURCE,
   describeReturnSource,
+  plannedReplacementOf,
   remainingReturnQty,
   returnSourceBlockReason,
 } from './return-source';
@@ -436,6 +438,12 @@ export const SupplierReturnScreen = () => {
         draft: returnDraft,
         selection: selection.ready,
       }) ?? sourceBlockReason;
+    const chosenDisposition =
+      selection.count > 0 && returnSource.kind === 'disposition'
+        ? returnSource.disposition
+        : undefined;
+    const plannedReplacement = plannedReplacementOf(chosenDisposition);
+    const planName = returnPlanLabel(chosenDisposition?.returnPlanCode);
     const sourceNote =
       sourceBlockReason !== null || selection.count === 0 || returnSource.kind !== 'disposition'
         ? null
@@ -499,6 +507,7 @@ export const SupplierReturnScreen = () => {
           codeOptions={codeOptions}
           fieldErrors={fieldErrors}
           isLocked={isLocked}
+          plannedReplacement={plannedReplacement}
           onChangeSupplier={(value) => {
             setReturnDraft((prev) => ({ ...prev, supplier: value }));
           }}
@@ -531,6 +540,7 @@ export const SupplierReturnScreen = () => {
           </p>
         )}
         {sourceNote !== null && <p className="field-note">{sourceNote}</p>}
+        {planName !== null && <p className="field-note">{t.returnSource.plan(planName)}</p>}
 
         <div className="form-actions">
           <div className="field-cell">
@@ -596,7 +606,7 @@ export const SupplierReturnScreen = () => {
               reasonName: codeNameOf(codeNames.reason, returnDraft.codes.reason),
               issuedAt: formatDateTime(toIssuedLocal(returnDraft)),
               businessDate: toBusinessDate(toIssuedLocal(returnDraft)),
-              replacementExpected: returnDraft.replacementExpected,
+              replacementExpected: plannedReplacement ?? returnDraft.replacementExpected,
               sendToErp: returnDraft.sendToErp,
               remarks: returnDraft.remarks,
               lines: submitLines,

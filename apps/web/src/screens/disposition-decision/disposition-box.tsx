@@ -36,6 +36,9 @@ import {
   dispositionTypeLabel,
   dispositionTypeOptions,
   isClosedNonconformance,
+  isConcessionSelectable,
+  needsReturnPlan,
+  returnPlanLabel,
   selectableDispositionCodes,
   type DispositionOptionContext,
 } from './disposition-codes';
@@ -195,6 +198,7 @@ export const DispositionBox = ({
     invalidateKeys: [dispositionKeys.all, ...refreshKeys],
     knownFields: [
       'dispositionTypeCode',
+      'returnPlanCode',
       'decisionQty',
       'uomId',
       'reason',
@@ -236,7 +240,13 @@ export const DispositionBox = ({
     setIsConfirmOpen(false);
   }, [selectedId]);
 
-  const formContext = { remainingQty: remaining.value, lotCount: lotRows.length };
+  const origin = detailView?.origin ?? 'other';
+  const returnPlanRequired = needsReturnPlan(form.dispositionTypeCode, origin);
+  const formContext = {
+    remainingQty: remaining.value,
+    lotCount: lotRows.length,
+    returnPlanRequired,
+  };
   const serverFieldErrors = { ...write.fieldErrors, ...concessionWrite.fieldErrors };
   const errors = { ...validateDecisionForm(form, formContext), ...serverFieldErrors };
   const optionContext: DispositionOptionContext = {
@@ -249,24 +259,30 @@ export const DispositionBox = ({
     isSortedOff: detailView?.sortedFrom !== null && detailView?.sortedFrom !== undefined,
     hasOpenConcession: (openConcessions.data ?? 0) > 0,
   };
-  const selectableCodes = selectableDispositionCodes(
-    dispositionTypeCodes,
-    detailView?.inboundLotNo != null,
-  );
+  const selectableCodes = selectableDispositionCodes(dispositionTypeCodes, origin);
+  const typeLabel = (code: string): string =>
+    code === 'RETURN' && origin === 'transferArrival'
+      ? t.values.interplantReturn
+      : dispositionTypeLabel(code);
   const dispositionOptions = dispositionTypeOptions(selectableCodes).map((option) => {
     const lockReason = dispositionOptionLock(option.value, optionContext);
     return {
       ...option,
+      label: typeLabel(option.value),
       ...(lockReason === undefined ? {} : { lockReason }),
     };
   });
   const concessionLock = dispositionOptionLock(CONCESSION, optionContext);
   const decisionOptions = [
     ...dispositionOptions,
-    {
-      ...dispositionTypeOptions([CONCESSION])[0],
-      ...(concessionLock === undefined ? {} : { lockReason: concessionLock }),
-    } as (typeof dispositionOptions)[number],
+    ...(isConcessionSelectable(origin)
+      ? [
+          {
+            ...dispositionTypeOptions([CONCESSION])[0],
+            ...(concessionLock === undefined ? {} : { lockReason: concessionLock }),
+          } as (typeof dispositionOptions)[number],
+        ]
+      : []),
   ];
   const uomText = uomId === undefined ? '' : ` ${lookupDisplayLabel(uoms, uomId)}`;
   const confirmRows = (): DecisionConfirmRow[] => {
@@ -274,9 +290,18 @@ export const DispositionBox = ({
     const rows: DecisionConfirmRow[] = [
       {
         label: t.confirm.type,
-        value: dispositionTypeLabel(form.dispositionTypeCode),
+        value: typeLabel(form.dispositionTypeCode),
         strong: true,
       },
+      ...(returnPlanRequired
+        ? [
+            {
+              label: t.returnPlan.label,
+              value: returnPlanLabel(form.returnPlanCode) ?? '',
+              strong: true,
+            },
+          ]
+        : []),
     ];
     if (form.dispositionTypeCode === SORT) {
       const picked = new Set(form.sortLotIds);
@@ -428,6 +453,7 @@ export const DispositionBox = ({
             isUncertain={lock.isUncertain}
             onCheckOutcome={checkOutcome}
             dispositionOptions={decisionOptions}
+            returnPlanRequired={returnPlanRequired}
             today={today}
             lots={lotRows}
             inboundLotNo={detailView?.inboundLotNo}
@@ -440,6 +466,8 @@ export const DispositionBox = ({
             onChange={(next) => {
               if (next.dispositionTypeCode !== form.dispositionTypeCode)
                 write.clearFieldError('dispositionTypeCode');
+              if (next.returnPlanCode !== form.returnPlanCode)
+                write.clearFieldError('returnPlanCode');
               if (next.reason !== form.reason) write.clearFieldError('reason');
               if (next.sortLotIds !== form.sortLotIds) write.clearFieldError('lotIds');
               if (next.goodQty !== form.goodQty) write.clearFieldError('goodQty');

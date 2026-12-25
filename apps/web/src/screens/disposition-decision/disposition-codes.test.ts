@@ -10,6 +10,9 @@ import {
   dispositionLockReason,
   dispositionTypeLabel,
   dispositionTypeOptions,
+  isConcessionSelectable,
+  needsReturnPlan,
+  nonconformanceOriginOf,
   NONCONFORMANCE_STATUS_CODE_GROUP,
   selectableDispositionCodes,
   SEVERITY_CODE_GROUP,
@@ -48,12 +51,28 @@ describe('처분 유형 — 계약이 닫은 셋이라 표시명은 화면이 �
   });
 
   it('공급사 반품은 수입검사 부적합에서만 고를 수 있다', () => {
-    expect(selectableDispositionCodes(DISPOSITION_TYPE_CODES, true)).toEqual([
+    expect(selectableDispositionCodes(DISPOSITION_TYPE_CODES, 'inboundLot')).toEqual([
       'SCRAP',
       'SORT',
       'RETURN',
     ]);
-    expect(selectableDispositionCodes(DISPOSITION_TYPE_CODES, false)).toEqual(['SCRAP', 'SORT']);
+    expect(selectableDispositionCodes(DISPOSITION_TYPE_CODES, 'other')).toEqual(['SCRAP', 'SORT']);
+  });
+
+  it('공장간 이동 도착 부적합은 반송만, 돌아온 불량은 폐기 · 반품 · 정상만 고른다', () => {
+    const arrival = nonconformanceOriginOf({ inspectionRequestNo: 'IR-1', inboundLotId: null });
+    const returned = nonconformanceOriginOf({ returnStockTransferId: 7, inboundLotId: null });
+
+    expect(selectableDispositionCodes(DISPOSITION_TYPE_CODES, arrival)).toEqual(['RETURN']);
+    expect([...selectableDispositionCodes(DISPOSITION_TYPE_CODES, returned)].sort()).toEqual([
+      'NORMAL',
+      'RETURN',
+      'SCRAP',
+    ]);
+    expect(isConcessionSelectable(returned)).toBe(false);
+    expect(needsReturnPlan('RETURN', arrival)).toBe(false);
+    expect(needsReturnPlan('RETURN', returned)).toBe(true);
+    expect(needsReturnPlan('SCRAP', returned)).toBe(false);
   });
 
   it('선택지는 코드에 표시명을 붙인다', () => {

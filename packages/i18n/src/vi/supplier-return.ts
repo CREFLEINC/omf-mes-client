@@ -62,6 +62,9 @@ export const supplierReturn: Translated<typeof ko.supplierReturn> = {
       `Không thể trả nhiều hơn số còn lại ${String(remainingQty)} của xử lý trả nhà cung cấp.`,
     remaining: (remainingQty: number): string =>
       `Số còn lại của xử lý trả nhà cung cấp ${String(remainingQty)}`,
+    plan: (planName: string): string => `Hình thức trả hàng đã quyết định: ${planName}`,
+    interplant:
+      'Vật tư này nhận từ nhà máy khác. Hãy trả lại nhà máy gửi ở màn hình hiện trạng tồn kho.',
   },
   errors: {
     qtyNotNumber: 'Hãy ghi số lượng trả hàng bằng chữ số.',
@@ -202,7 +205,7 @@ export const supplierReturn: Translated<typeof ko.supplierReturn> = {
       'Không xác nhận được đã gửi đến máy chủ hay chưa. Hãy tra cứu lại danh sách để xem phiếu trả hàng đã được tạo chưa rồi mới thử lại.',
     businessDateDerived: 'Ngày làm việc được gửi kèm theo giá trị lấy từ ngày xuất kho.',
     replacementExpectedNote:
-      'Dự kiến nhập bù chỉ được ghi làm dấu trên phiếu. Không nối sang danh sách kế hoạch nhập hàng.',
+      'Khi chốt lần nhập hàng tiếp theo cùng nhà cung cấp và mặt hàng, hàng đó được liên kết làm hàng đổi của lần trả này.',
   },
   codeNames: {
     sourceDocumentType: {

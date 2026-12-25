@@ -69,6 +69,8 @@ export const documentProgress = {
     TYPE_NOT_CANCELABLE: '이 전표 유형은 취소할 수 없습니다',
     INBOUND_LOT_FINALIZED: '최종 마감된 입하 LOT 입니다',
     USE_INBOUND_REOPEN: 'PDA 입하 화면에서 마감을 취소한 뒤 등록을 해제해 주세요',
+    REPLACED:
+      '교환품이 연결된 반품 출고입니다. 입고 마감 화면에서 교환품 연결을 먼저 해제해 주세요.',
   },
   detail: {
     summary: (documentNo: string): string => `${documentNo} 요약`,
@@ -80,6 +82,8 @@ export const documentProgress = {
     plannedQty: '계획 수량',
     processedQty: '처리 수량',
     remainingQty: '잔여 수량',
+    returnPlan: '반품 구분',
+    replacedQty: '교환 입고 수량',
   },
   steps: {
     caption: '처리 이력',

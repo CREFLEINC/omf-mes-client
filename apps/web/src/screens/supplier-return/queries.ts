@@ -221,6 +221,8 @@ export const useLotReturnDispositions = (lotIds: readonly number[]): LotReturnDi
               dispositionDecisionId: item.dispositionDecisionId,
               decisionQty: item.decisionQty,
               followUpQty: item.followUpQty,
+              returnPlanCode: item.returnPlanCode ?? null,
+              isInterplantReturn: item.returnMethodCode === 'INTERPLANT_RETURN',
             })),
           ) ?? null
         );

@@ -29355,6 +29355,169 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/logistics/inbound-lots/{inboundLotId}/replacement-candidates': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 입하 LOT P/O 배정 후보
+     * @description 피처 005 §5 · R-22·R-23 — 같은 공장·공급사·품목·단위의 미마감 P/O 라인(P/O 가 CLOSED·CANCELLED 아님, 라인 취소 안 됨) + 이 입하 LOT 에 이미 배정된 라인, 발주일·P/O 번호·라인 번호 순. 응답 봉투 items(C6 정함). 근거: W-01-16
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description 입하 LOT */
+          inboundLotId: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 후보 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              items: components['schemas']['InboundLotReplacementCandidate'][];
+            };
+          };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — W-01-16 가 필요하다 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 없는 입하 LOT */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/logistics/inbound-lots/{inboundLotId}/replacements': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * 입하 LOT 교환품 표시 수정
+     * @description 전체 교체. 입하 마감 상태에서만 고친다
+     */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          /** @description 입하 LOT */
+          inboundLotId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['InboundLotReplacementReplace'];
+        };
+      };
+      responses: {
+        /** @description 고침 — 입하 LOT 상세 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['InboundLotDetail'];
+          };
+        };
+        /** @description 검증 실패 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['InboundLotWorkRecordError'];
+          };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — W-01-16 가 필요하다 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 없는 입하 LOT */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 저장 충돌(conflictCause · code=VERSION_CONFLICT) · INBOUND_LOT_FINALIZED(최종 마감) · LEGACY_INBOUND_LOT(이전 데이터) · STATE_LOCKED(입하 마감 상태가 아님) */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json':
+              components['schemas']['ConflictResponse'] | components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/logistics/inbound-lots/{inboundLotId}:finalize': {
     parameters: {
       query?: never;
@@ -60028,6 +60191,10 @@ export interface components {
        * @example false
        */
       bundled?: boolean;
+      /** @enum {string|null} */
+      returnPlanCode?: 'RETURN_ONLY' | 'EXCHANGE' | 'SUPPLIER_REWORK' | null;
+      /** @description 공급사 반품만 — 교환품으로 다시 들어온 수량 */
+      replacedQty?: number;
     };
     /** @description 출고 전표 등록. postImmediately 가 참이면 등록과 전기가 같은 트랜잭션에서 일어난다 — 「출고 확정」·「반품 처리」처럼 화면이 한 버튼인 경우다. 승인을 먼저 받아야 하는 기타 출고는 거짓으로 보내고 나중에 전기한다. 근거: M-01-08 §5-8 · W-01-05 §5-7 · W-01-06 §5-7 */
     GoodsIssueCreate: {
@@ -64540,6 +64707,11 @@ export interface components {
       reasonCode?: string | null;
       /** @description 출발 창고와 도착 창고의 공장이 다른 이동(공장간 이동)인가. 공장간 이동은 LOT 을 통째로 보내고 줄마다 전부 받거나 받지 않는다. 이 칸을 싣기 전 서버 응답에는 없다 */
       interPlant?: boolean;
+      /** Format: int64 */
+      returnDecisionId?: number | null;
+      /** Format: int64 */
+      returnNonconformanceId?: number | null;
+      returnNonconformanceNo?: string | null;
     };
     /** @description 도착 확정. 반출한 수량 이하만 받을 수 있다. 근거: M-01-10 §5-6 */
     StockTransferArrive: {
@@ -64615,6 +64787,11 @@ export interface components {
       occurredAt: string;
       /** @description 최소 1행 */
       lines: components['schemas']['StockTransferLineUpsert'][];
+      /**
+       * Format: int64
+       * @description 공장간 반송(INTERPLANT_RETURN)일 때만 싣는다
+       */
+      returnDecisionId?: number | null;
     };
     StockTransferDetailResponse: {
       stockTransfer: components['schemas']['StockTransfer'];
@@ -65856,6 +66033,52 @@ export interface components {
       versionNo: number;
       /** @description 같은 공장·공급사·품목·단위의 열린 P/O 라인 남은 한도 합 Σ max(0, 발주 + 초과 허용 − 받은 양). 입하 중(RECEIVING)에만 receivedQty 와 견준다 */
       openPoQty: number;
+      /** @description 반품 처분으로 공급사에 돌려보낸 수량 */
+      returnedQty?: number;
+      /** @description 이 입하가 지난번 반품의 교환품인 수량들 */
+      replacements?: components['schemas']['InboundLotReplacement'][];
+    };
+    /** @description 이 입하가 지난번 반품의 교환품인 수량 한 건 */
+    InboundLotReplacement: {
+      /** Format: int64 */
+      goodsIssueId: number;
+      goodsIssueNo: string;
+      /** @enum {string|null} */
+      returnPlanCode: 'RETURN_ONLY' | 'EXCHANGE' | 'SUPPLIER_REWORK' | null;
+      /** Format: int64 */
+      nonconformanceId: number | null;
+      nonconformanceNo: string | null;
+      qty: number;
+      /** @description 입하 마감이 자동으로 붙인 표시 */
+      auto: boolean;
+      /** @description 이 수량은 P/O 에 배정하지 않는다 */
+      withoutPo: boolean;
+    };
+    /** @description 교환품으로 이을 수 있는 공급사 반품 출고 */
+    InboundLotReplacementCandidate: {
+      /** Format: int64 */
+      goodsIssueId: number;
+      goodsIssueNo: string;
+      /** Format: date-time */
+      issuedAt: string;
+      /** @enum {string|null} */
+      returnPlanCode: 'RETURN_ONLY' | 'EXCHANGE' | 'SUPPLIER_REWORK' | null;
+      replacementExpected: boolean | null;
+      /** Format: int64 */
+      nonconformanceId: number | null;
+      nonconformanceNo: string | null;
+      returnedQty: number;
+      thisLotQty: number;
+      maxQty: number;
+      withoutPo: boolean;
+    };
+    InboundLotReplacementReplace: {
+      versionNo: number;
+      replacements: {
+        /** Format: int64 */
+        goodsIssueId: number;
+        qty: number;
+      }[];
     };
     /** @description 입하 LOT 상세의 자재 관리 LOT 한 개(피처 005 §2 lots[]) */
     InboundLotMaterialLot: {
@@ -76520,6 +76743,12 @@ export interface components {
       reinstateRemainingQty?: number;
       /** @description 이 결정에 살아 있는 폐기 요청이 있는가 — 등록·전기완료·취소요청 상태의 폐기 출고(결재가 반려된 등록 전표는 빼고). 참이면 같은 결정의 새 폐기 요청은 409 DISPOSAL_ALREADY_REQUESTED 다. 근거: omf-all-around#375 */
       disposalRequested?: boolean;
+      /** @enum {string|null} */
+      returnMethodCode?: 'SUPPLIER_RETURN' | 'INTERPLANT_RETURN' | null;
+      /** @enum {string|null} */
+      returnPlanCode?: 'RETURN_ONLY' | 'EXCHANGE' | 'SUPPLIER_REWORK' | null;
+      /** @description 반품 처분만 — 이 처분으로 나간 공급사 반품의 교환품으로 다시 들어온 수량 */
+      replacedQty?: number;
     };
     /** @description W-03-10 ② 「남은 수량」 구획. 목록(items)과 같은 모집단이라 한 응답에 함께 담는다 — 요약 전용 경로를 두지 않는다(공유계약 L-1). 근거: W-03-10 §3 · §9-1 · omf-mes#253 */
     DispositionRemainingSummary: {
@@ -76583,6 +76812,11 @@ export interface components {
        * @description SORT 만 — 정보 수량(불량). 판정 행 sortDefectQty 에 남는다. 없으면 null. 근거: 피처 005 §10 · FR-041 · R-14b · omf-all-around#254
        */
       defectQty?: number;
+      /**
+       * @description 반품(RETURN) 처분만 — 공장간 반송 대상에 실으면 400
+       * @enum {string|null}
+       */
+      returnPlanCode?: 'RETURN_ONLY' | 'EXCHANGE' | 'SUPPLIER_REWORK' | null;
     };
     /** @description 측정치 — 3계층의 3층. ⛔ version_no 가 없다(기록 전용) — 잠금은 검사 결과로 대표한다. ⛔ 값 세 칸 중 하나만 채운다(ck_measurement_single_value 는 ≤1 이라 전부 NULL 도 통과하며 그때는 「미측정」이다). */
     InspectionMeasurement: {
@@ -78753,6 +78987,18 @@ export interface components {
       lots: components['schemas']['NonconformanceLot'][];
       /** @example 1 */
       versionNo?: number;
+      /**
+       * Format: int64
+       * @description 공장간 반송으로 보낸 공장에 돌아온 불량이면 그 반송 전표
+       */
+      returnStockTransferId?: number | null;
+      returnStockTransferNo?: string | null;
+      /**
+       * Format: int64
+       * @description 돌아온 불량이면 받는 공장의 원래 부적합
+       */
+      returnedFromNonconformanceId?: number | null;
+      returnedFromNonconformanceNo?: string | null;
     };
     NonconformanceCreate: {
       /**

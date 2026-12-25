@@ -103,6 +103,8 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
       matched: 'Khớp P/O',
       goods: 'Nhập kho',
       unallocated: (qty: string) => `Không P/O ${qty}`,
+      returned: 'Trả hàng',
+      withoutPo: 'Hàng đổi không cần P/O',
       ok: 'Số lượng khớp',
       mismatch: 'Cần kiểm tra số lượng',
     },
@@ -145,12 +147,38 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
     ) =>
       `${line}: ${qty} — vượt hạn mức ${limit} ${uom} (đặt ${ordered} + dung sai ${tolerance} − đã nhận ${previous})`,
     overTotal: (sum: string, need: string, uom: string, diff: string) =>
-      `Tổng ghép ${sum} ${uom} vượt SL nhập hàng ${need} ${uom} (+${diff})`,
+      `Tổng ghép ${sum} ${uom} vượt số lượng có thể ghép ${need} ${uom} (+${diff})`,
     cancel: 'Hủy',
     save: 'Lưu ghép P/O',
     saved: (inboundLotNo: string) => `Đã sửa ghép P/O của ${inboundLotNo}`,
     saveFailed: 'Không lưu được ghép P/O.',
     finalizedLocked: 'LOT nhập hàng đã chốt cuối cùng — không thể sửa ghép P/O',
+  },
+  replacement: {
+    title: 'Hàng đổi của lần trả hàng trước',
+    edit: 'Sửa hàng đổi',
+    empty: 'Chưa có hàng đổi được liên kết.',
+    auto: 'Tự động',
+    withoutPo: 'Không P/O',
+    columns: {
+      goodsIssueNo: 'Số phiếu xuất trả',
+      returnPlan: 'Hình thức trả hàng',
+      nonconformanceNo: 'Số không phù hợp',
+      maxQty: 'SL có thể liên kết',
+      qty: 'SL hàng đổi',
+    },
+    qtyLabel: (goodsIssueNo: string) => `SL hàng đổi ${goodsIssueNo}`,
+    notNumber: (goodsIssueNo: string) => `${goodsIssueNo}: hãy nhập số từ 0 trở lên`,
+    overLimit: (goodsIssueNo: string, qty: string, limit: string, uom: string) =>
+      `${goodsIssueNo}: ${qty} vượt số lượng có thể liên kết ${limit} ${uom}`,
+    overReceived: (sum: string, received: string, uom: string) =>
+      `Tổng hàng đổi ${sum} ${uom} vượt SL nhập hàng ${received} ${uom}`,
+    overAllocated: (allocated: string, room: string, uom: string) =>
+      `Số lượng có thể ghép P/O giảm còn ${room} ${uom}, hiện đang ghép ${allocated} ${uom}. Hãy giảm số lượng ghép P/O trước`,
+    save: 'Lưu hàng đổi',
+    saved: (inboundLotNo: string) => `Đã sửa hàng đổi của ${inboundLotNo}`,
+    saveFailed: 'Không lưu được hàng đổi.',
+    finalizedLocked: 'LOT nhập hàng đã chốt cuối cùng nên không thể sửa hàng đổi',
   },
   finalizeDialog: {
     title: 'Chốt cuối cùng?',

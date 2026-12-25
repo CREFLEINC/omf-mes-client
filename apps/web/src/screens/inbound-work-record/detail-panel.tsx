@@ -7,7 +7,16 @@ import { LoadErrorAlert } from '../../patterns/load-error-banner';
 import { AllocationSection } from './allocation-editor';
 import type { WorkRecordDetail } from './forward-contract';
 import { useWorkRecordDetail } from './queries';
-import { formatAt, formatQty, materialLotStatus, reasonOf, viewOf } from './types';
+import { ReplacementSection } from './replacement-editor';
+import {
+  allocatedQtyOf,
+  formatAt,
+  formatQty,
+  materialLotStatus,
+  reasonOf,
+  viewOf,
+  withoutPoQtyOf,
+} from './types';
 
 const t = messages.inboundWorkRecord;
 const td = t.detail;
@@ -84,8 +93,10 @@ const Head = ({ detail }: { detail: WorkRecordDetail }) => {
 };
 
 const CheckLine = ({ detail, action }: { detail: WorkRecordDetail; action: ReactNode }) => {
-  const matched = detail.receivedQty - Math.max(0, detail.unallocatedQty);
-  const matchedOk = matched === detail.receivedQty;
+  const matched = allocatedQtyOf(detail);
+  const returned = detail.returnedQty ?? 0;
+  const withoutPo = withoutPoQtyOf(detail);
+  const matchedOk = detail.unallocatedQty <= 0;
   const goodsOk = detail.goodsReceivedQty === detail.receivedQty;
   const ok = matchedOk && goodsOk;
   return (
@@ -109,6 +120,16 @@ const CheckLine = ({ detail, action }: { detail: WorkRecordDetail; action: React
         {td.check.matched}{' '}
         <strong data-invalid={matchedOk ? undefined : true}>{formatQty(matched)}</strong>
       </span>
+      {returned > 0 && (
+        <span>
+          + {td.check.returned} <strong>{formatQty(returned)}</strong>
+        </span>
+      )}
+      {withoutPo > 0 && (
+        <span>
+          + {td.check.withoutPo} <strong>{formatQty(withoutPo)}</strong>
+        </span>
+      )}
       <span className="iwr-check-eq" aria-hidden="true">
         {goodsOk ? '=' : '≠'}
       </span>
@@ -244,7 +265,18 @@ const DetailBody = ({
           <p className="iwr-customs-guide">{td.customsGuide}</p>
         </AlertBanner>
       )}
-      <AllocationSection key={data.versionNo} detail={data} onEditingChange={setEditing} />
+      <AllocationSection
+        key={data.versionNo}
+        detail={data}
+        editLocked={editing}
+        onEditingChange={setEditing}
+      />
+      <ReplacementSection
+        key={`replacement-${String(data.versionNo)}`}
+        detail={data}
+        editLocked={editing}
+        onEditingChange={setEditing}
+      />
       <LotsSection detail={data} />
     </div>
   );
