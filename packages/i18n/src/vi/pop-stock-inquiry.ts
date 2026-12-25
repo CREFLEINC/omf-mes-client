@@ -4,18 +4,40 @@ export const popStockInquiry = {
   warehouse: {
     label: 'Kho',
     placeholder: 'Chọn kho',
-    loadFailed: 'Không tải được danh sách kho.',
   },
 
   scan: {
     label: 'Quét mã mặt hàng, số LOT, mã vị trí',
     manualLabel: 'mã mặt hàng, số LOT, mã vị trí',
+    needsWarehouse: 'Hãy chọn kho trước để tìm mã vị trí.',
     notFound: (value: string): string => `Không có mặt hàng, LOT hay vị trí nào khớp với ${value}.`,
     failed: 'Không tìm được. Hãy kiểm tra kết nối rồi quét lại.',
-    needsWarehouse: 'Hãy chọn kho trước để tìm mã vị trí.',
+  },
+
+  finished: {
+    label: 'Thành phẩm',
+    placeholder: 'Mã hoặc tên thành phẩm',
+    clear: 'Bỏ chọn thành phẩm',
+    loading: 'Đang tải',
+    empty: 'Không có kết quả.',
+    failed: 'Không tải được danh sách thành phẩm.',
+    productionQty: 'Số lượng sản xuất',
+  },
+
+  search: {
+    label: 'Tìm kiếm',
+    placeholder: 'Mã, tên mặt hàng, số LOT, mã vị trí',
+    submit: 'Tra cứu',
+    reset: 'Đặt lại',
+  },
+
+  lotStatus: {
+    label: 'Trạng thái LOT',
+    all: 'Tất cả',
   },
 
   filter: {
+    text: (value: string): string => `Tìm ${value}`,
     item: (code: string): string => `Mặt hàng ${code}`,
     lot: (lotNo: string): string => `LOT ${lotNo}`,
     location: (code: string): string => `Vị trí ${code}`,
@@ -30,9 +52,29 @@ export const popStockInquiry = {
 
   includeZero: 'Gồm tồn 0',
 
+  columns: {
+    no: 'No.',
+    itemCode: 'Mã mặt hàng',
+    itemName: 'Tên mặt hàng',
+    uom: 'ĐVT',
+    lastTransactionAt: 'Nhập xuất gần nhất',
+    locationAlias: 'Tên gọi vị trí',
+    available: 'Khả dụng',
+    unpickedRequest: 'Yêu cầu xuất',
+  },
+
+  counts: {
+    items: (count: number): string => `${count.toLocaleString('ko-KR')} mặt hàng`,
+    locations: (count: number): string => `${count.toLocaleString('ko-KR')} vị trí`,
+    lots: (count: number): string => `${count.toLocaleString('ko-KR')} LOT`,
+    picked: (count: number): string => `Đã chọn ${count.toLocaleString('ko-KR')}`,
+  },
+
+  materialTable: 'Tồn kho vật tư của thành phẩm',
+
   itemTable: {
-    label: 'Tồn kho theo mặt hàng',
     item: 'Mặt hàng',
+    label: 'Tồn kho theo mặt hàng',
     onHand: 'Tồn',
     available: 'Khả dụng',
     blocked: 'Tạm giữ',
@@ -40,16 +82,17 @@ export const popStockInquiry = {
   },
 
   locationTable: {
+    locationName: 'Tên vị trí',
     label: 'Vị trí',
     locationCode: 'Mã vị trí',
-    locationName: 'Tên vị trí',
   },
 
   detail: {
-    label: 'Tồn kho theo LOT',
     item: 'Mặt hàng',
-    lotNo: 'Số LOT',
     location: 'Vị trí',
+    label: 'Tồn kho theo LOT',
+    lotNo: 'Số LOT',
+    lotCreatedAt: 'Ngày đăng ký LOT',
     onHand: 'Tồn',
     quality: 'Trạng thái',
     noLot: '(Không theo LOT)',
@@ -59,13 +102,13 @@ export const popStockInquiry = {
 
   bar: {
     label: 'Thao tác tra cứu tồn kho',
-    target: (count: number): string => `${String(count)} nhãn LOT`,
-    worker: 'Hãy xác nhận mã nhân viên.',
     awaiting: 'Hãy chọn LOT cần in lại nhãn.',
     picked: (itemName: string, others: number, count: number): string =>
       `${itemName}${others === 0 ? '' : ` và ${String(others)} mặt hàng khác`}: đã chọn ${String(count)} nhãn`,
-    clear: 'Bỏ chọn',
     reprint: (count: number): string => `In lại ${String(count)} nhãn`,
+    target: (count: number): string => `${String(count)} nhãn LOT`,
+    worker: 'Hãy xác nhận mã nhân viên.',
+    clear: 'Bỏ chọn',
   },
 
   summary: {
@@ -79,6 +122,8 @@ export const popStockInquiry = {
 
   empty: {
     awaitingWarehouse: 'Hãy chọn kho.',
+    materials: 'Không có vật tư nào cho thành phẩm này.',
+    noBom: 'Thành phẩm này chưa có BOM mặc định.',
     items: 'Không có mặt hàng nào còn tồn.',
     locations: 'Không có vị trí.',
     awaitingItem: 'Chọn mặt hàng để xem LOT và vị trí.',

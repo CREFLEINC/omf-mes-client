@@ -22,6 +22,7 @@ export const applyPopFit = (): (() => void) => {
     const scale = fitScale(window.innerWidth, window.innerHeight);
 
     root.style.zoom = scale === 1 ? '' : String(scale);
+    root.style.setProperty('--pop-unzoom', String(1 / scale));
     root.style.setProperty('--pop-vw', `${String(window.innerWidth / scale)}px`);
     root.style.setProperty('--pop-vh', `${String(window.innerHeight / scale)}px`);
   };
@@ -32,6 +33,7 @@ export const applyPopFit = (): (() => void) => {
   return () => {
     window.removeEventListener('resize', apply);
     root.style.zoom = '';
+    root.style.removeProperty('--pop-unzoom');
     root.style.removeProperty('--pop-vw');
     root.style.removeProperty('--pop-vh');
   };

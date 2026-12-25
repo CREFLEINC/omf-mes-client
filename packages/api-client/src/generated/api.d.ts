@@ -17857,6 +17857,9 @@ export interface paths {
             | 'manufacturedAt'
             | 'manufacturedAt,asc'
             | 'manufacturedAt,desc'
+            | 'lotCreatedAt'
+            | 'lotCreatedAt,asc'
+            | 'lotCreatedAt,desc'
             | 'lastTransactionAt'
             | 'lastTransactionAt,asc'
             | 'lastTransactionAt,desc';
@@ -61424,6 +61427,21 @@ export interface components {
        * @example 외장 커버
        */
       readonly itemName?: string;
+      /**
+       * @description 품목 규격 — 없으면 null.
+       * @example 1/8W 10K
+       */
+      readonly itemSpec?: string | null;
+      /**
+       * Format: date-time
+       * @description LOT 등록 시각 — 줄에 LOT 이 하나일 때만 채우고 나머지는 null. 출고 배정의 선입선출이 쓰는 값이다.
+       */
+      readonly lotCreatedAt?: string | null;
+      /**
+       * @description 안 집은 출고 요청 수량 — 그 창고(창고를 안 주면 공장 전체)에서 나갈 출고 요청 줄의 요청 수량에서 집은 양을 뺀 합. groupBy=ITEM 줄에만 싣고 나머지는 null.
+       * @example 120
+       */
+      readonly unpickedRequestQty?: number | null;
       /**
        * @description 화면이 보이는 값. 축이 접힌 줄에서는 비어 온다. 근거: W-01-07 §3
        * @example 0001234500000012002607310001230007

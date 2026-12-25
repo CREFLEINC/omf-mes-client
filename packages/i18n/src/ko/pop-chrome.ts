@@ -332,6 +332,10 @@ export const popChrome = {
     terminal: {
       infoTitle: '단말 정보',
       code: '단말 코드',
+      viewMode: '보기 방식',
+      viewModes: { pc: 'PC 모드', pop: 'POP 모드' },
+      viewModeHint:
+        '재고 조회 화면에 적용됩니다. PC 모드는 마우스와 키보드, POP 모드는 터치에 맞춘 화면입니다.',
       type: '단말 유형',
       plant: '공장',
       processes: '공정',
