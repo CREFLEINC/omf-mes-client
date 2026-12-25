@@ -115,17 +115,18 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
   },
 
   label: {
-    title: (count: number) => `${count} LOT chưa có nhãn — hãy in nhãn LOT vật tư`,
+    title: (count: number) => `${count} LOT chưa có nhãn. Hãy in nhãn LOT vật tư`,
     body: 'Đã nhận nhập trả. Các LOT này chưa có nhãn. Hãy in ngay và dán lên vật tư.',
-    same: 'Cùng loại nhãn gói nhỏ ở thẻ «Nhãn xuất kho».',
-    later: 'Để sau (giữ ở thẻ Nhãn xuất kho)',
+    same: 'Cùng mẫu với nhãn gói nhỏ dùng khi xuất kho.',
+    later: 'In sau',
     print: 'Phát hành nhãn',
     printing: 'Đang in…',
     loading: 'Đang tải thông tin nhãn.',
-    notFound: 'Không tìm thấy thông tin nhãn. Hãy in ở thẻ «Nhãn xuất kho».',
+    notFound: 'Không tìm thấy thông tin nhãn. Hãy in trong danh sách nhãn gói nhỏ.',
     printed: (count: number) => `Đã in ${count} nhãn LOT vật tư.`,
-    failed: (reason: string) => `Không in được nhãn — ${reason} Nhãn vẫn ở thẻ «Nhãn xuất kho».`,
-    failedNoReason: 'Không in được nhãn. Nhãn vẫn ở thẻ «Nhãn xuất kho».',
+    failed: (reason: string) =>
+      `Không in được nhãn. ${reason} Hãy in lại trong danh sách nhãn gói nhỏ.`,
+    failedNoReason: 'Không in được nhãn. Hãy in lại trong danh sách nhãn gói nhỏ.',
     workerMissing: 'Cần xác nhận mã nhân viên trước khi in nhãn.',
   },
 

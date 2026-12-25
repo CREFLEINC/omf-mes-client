@@ -43,19 +43,19 @@ export const popShipmentComplete = {
       hint: 'PDA 제품 피킹에서 출하 LOT을 확인해 주세요.',
     },
     NOT_INSPECTED: {
-      title: '검사하지 않은 LOT 이 있습니다',
+      title: '검사하지 않은 LOT이 있습니다',
       hint: 'OQC 출하검사 화면에서 결과를 등록해 주세요.',
     },
     REJECTED: {
-      title: '불합격 LOT 이 있습니다',
+      title: '불합격 LOT이 있습니다',
       hint: 'PDA에서 LOT을 교체하거나 재검사 결과를 등록해 주세요.',
     },
     HELD: {
-      title: '보류 LOT 이 있습니다',
+      title: '보류 LOT이 있습니다',
       hint: 'OQC 출하검사에서 판정을 완료해 주세요.',
     },
     LOT_ON_HOLD: {
-      title: '품질 보류 LOT 이 있습니다',
+      title: '품질 보류 LOT이 있습니다',
       hint: '품질팀의 보류 해제를 기다리거나, PDA에서 피킹을 취소해 주세요.',
     },
     SALES_ORDER_LINE_CANCELLED: {

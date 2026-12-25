@@ -42,7 +42,7 @@ export const popInspectionHistory = {
     inspectedAt: '검사 일시',
     inspector: '검사자',
     defects: '불량 유형',
-    empty: '판정한 LOT 이 없습니다.',
+    empty: '판정한 LOT이 없습니다.',
   },
 
   none: '-',

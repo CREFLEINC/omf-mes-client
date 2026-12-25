@@ -38,7 +38,7 @@ export const popShipmentHistory = {
     qty: '수량',
     inspection: '검사',
     passed: '합격',
-    empty: '출하 LOT 이 없습니다.',
+    empty: '출하 LOT이 없습니다.',
     total: (lots: number): string => `LOT ${String(lots)}건`,
   },
 
