@@ -37,6 +37,7 @@ import {
 import { InboundHistory } from './inbound-history';
 import { inspectionSourceOf } from './inspection-source';
 import { LotNo } from './lot-match-field';
+import { RejectedNextNote } from './rejected-next-note';
 import { readDraftResultId, ResultDrawer, type ResultDrawerProps } from './result-drawer';
 import { lotJudgmentsOf } from './lot-judgment';
 import { ResultList, judgmentStatus, judgmentText } from './result-list';
@@ -361,14 +362,12 @@ export const InboundDetail = ({
             {item}
           </span>
         ))}
-        {confirmed && code !== 'REJECTED' && code !== 'HELD' ? null : (
+        {confirmed && code === 'REJECTED' ? (
+          <RejectedNextNote nonconformanceId={nonconformanceId} />
+        ) : confirmed && code !== 'HELD' ? null : (
           <span className={`iqc-verdict-band-end${confirmed ? ' is-note' : ''}`}>
             {confirmed ? (
-              code === 'REJECTED' ? (
-                t.band.rejectedNext
-              ) : (
-                t.band.heldNext
-              )
+              t.band.heldNext
             ) : (
               <Button
                 size="md"
