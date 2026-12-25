@@ -1,0 +1,528 @@
+import { messages } from '@omf-mes/i18n';
+import { act, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useEffect, type ReactNode } from 'react';
+import { MemoryRouter } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { runBackStep } from '../../patterns/back-step';
+import { useWorkerSession } from '../../patterns/worker-session';
+import {
+  createStubFetch,
+  createTestQueryClient,
+  jsonResponse,
+  renderWithProviders,
+} from '../../test/api-harness';
+import { ShopfloorReceiptScreen } from './screen';
+
+const r = messages.shopfloorReceipt;
+const t = r.receiptCancel;
+
+const store = vi.hoisted(() => new Map<string, string>());
+
+vi.mock('../../patterns/local-store', () => ({
+  readLocal: (key: string) => Promise.resolve(store.get(key) ?? null),
+  writeLocal: (key: string, value: string) => {
+    store.set(key, value);
+    return Promise.resolve();
+  },
+  removeLocal: (key: string) => {
+    store.delete(key);
+    return Promise.resolve();
+  },
+}));
+
+vi.mock('../../patterns/device-token', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../patterns/device-token')>()),
+  currentDeviceToken: () => `x.${btoa(JSON.stringify({ sub: '9001' })).replaceAll('=', '')}.y`,
+}));
+
+const WAREHOUSE_ID = 11;
+const ISSUE_NO = 'GI-20261225-0001';
+const STAGING = 'PUTAWAY_STAGING';
+
+type Answer =
+  | 'lostBeforeSaving'
+  | 'lostAfterSaving'
+  | 'changedByOther'
+  | { code: string; message: string; alreadyCancelled?: boolean };
+
+interface Options {
+  warehouseId?: number | null;
+  warehouseTypeCode?: string;
+  destinationRole?: string | null;
+  receivedQty?: number;
+  answers?: Answer[];
+}
+
+const SignedIn = ({ children }: { children: ReactNode }) => {
+  const { worker, signIn } = useWorkerSession();
+
+  useEffect(() => {
+    if (worker === null) signIn({ workerNo: '100027', workerName: '홍길동' });
+  }, [signIn, worker]);
+
+  return worker === null ? null : children;
+};
+
+const mount = (options: Options = {}) => {
+  const cancels: Request[] = [];
+  const listQueries: Record<string, string>[] = [];
+  const answers = [...(options.answers ?? [])];
+  const receivedQty = options.receivedQty ?? 200;
+  const server = { cancelled: false, versionNo: 1 };
+  const queryClient = createTestQueryClient();
+  const pageOf = (items: unknown[]) => ({
+    items,
+    page: { page: 1, size: 200, total: items.length },
+  });
+  const receipt = () => ({
+    shopfloorReceiptId: 900,
+    shopfloorReceiptNo: 'SR-1',
+    goodsIssueId: 500,
+    goodsIssueNo: ISSUE_NO,
+    workOrderId: null,
+    destinationLocationId: 42,
+    receivedAt: '2026-12-25T02:00:00Z',
+    statusCode: server.cancelled ? 'CANCELLED' : 'REGISTERED',
+    versionNo: server.versionNo,
+    lines: [
+      {
+        shopfloorReceiptLineId: 1,
+        shopfloorReceiptId: 900,
+        goodsIssueLineId: 1,
+        itemId: 31,
+        itemCode: 'ABC-123',
+        itemName: '커버',
+        lotId: 4,
+        lotNo: 'LOT-4',
+        issuedQty: 200,
+        receivedQty,
+        varianceQty: 200 - receivedQty,
+        uomId: 9,
+        varianceReasonCode: null,
+      },
+    ],
+  });
+  const issue = {
+    goodsIssueId: 500,
+    goodsIssueNo: ISSUE_NO,
+    issueTypeCode: 'PRODUCTION',
+    sourceDocumentTypeCode: 'PICKING_ORDER',
+    sourceDocumentId: 7,
+    sourceWarehouseId: 5,
+    destinationTypeCode: 'LOCATION',
+    destinationId: 42,
+    issuedAt: '2026-12-25T01:00:00Z',
+    statusCode: 'POSTED',
+    destinationWarehouse: null,
+    leadItem: { itemId: 31, itemCode: 'ABC-123', itemName: '커버' },
+    itemCount: 1,
+    lotCount: 1,
+  };
+
+  const cancel = (request: Request, body: { versionNo: number }): Response => {
+    cancels.push(request);
+    const answer = answers.shift();
+
+    if (answer === 'lostBeforeSaving') throw new TypeError('Failed to fetch');
+    if (answer === 'changedByOther') server.versionNo += 1;
+    if (typeof answer === 'object') {
+      server.cancelled = answer.alreadyCancelled ?? false;
+      return jsonResponse(
+        { errors: [{ scope: 'screen', code: answer.code, message: answer.message }] },
+        { status: 409 },
+      );
+    }
+    if (body.versionNo !== server.versionNo) {
+      return jsonResponse(
+        {
+          code: 'VERSION_CONFLICT',
+          message: '다른 사람이 먼저 바꿨습니다.',
+          conflictCause: 'user',
+        },
+        { status: 409 },
+      );
+    }
+
+    server.cancelled = true;
+    server.versionNo += 1;
+    if (answer === 'lostAfterSaving') throw new TypeError('Failed to fetch');
+
+    return jsonResponse({ shopfloorReceipt: receipt(), lines: receipt().lines });
+  };
+
+  const respond = async (request: Request): Promise<Response> => {
+    const { pathname, searchParams } = new URL(request.url);
+
+    if (pathname === '/logistics/shopfloor-receipts/900:cancel') {
+      return cancel(request.clone(), (await request.json()) as { versionNo: number });
+    }
+    if (pathname === '/logistics/shopfloor-receipts') {
+      listQueries.push(Object.fromEntries(searchParams));
+      return jsonResponse(pageOf(server.cancelled ? [] : [receipt()]));
+    }
+    if (pathname === '/logistics/goods-issues') {
+      const waiting = searchParams.has('awaitingShopfloorReceiptOnly');
+      const partial = searchParams.has('partiallyReceivedOnly');
+      return jsonResponse(pageOf(partial || (waiting && !server.cancelled) ? [] : [issue]));
+    }
+    if (pathname === '/logistics/goods-issues/500/lines') {
+      const received = server.cancelled ? 0 : receivedQty;
+      return jsonResponse(
+        pageOf([
+          {
+            goodsIssueLineId: 1,
+            goodsIssueId: 500,
+            lineNo: 1,
+            itemId: 31,
+            lotId: 4,
+            issueQty: 200,
+            receivedQty: received,
+            remainingQty: 200 - received,
+            uomId: 9,
+          },
+        ]),
+      );
+    }
+    if (pathname === '/logistics/picking-orders/7') {
+      return jsonResponse({
+        pickingOrder: {
+          pickingOrderId: 7,
+          sourceDocumentTypeCode: 'MATERIAL_ISSUE_REQUEST',
+          sourceDocumentId: 3,
+        },
+        lines: [],
+      });
+    }
+    if (pathname === '/logistics/material-issue-requests/3') {
+      return jsonResponse({
+        materialIssueRequest: {
+          materialIssueRequestId: 3,
+          issueRequestNo: 'MIR-3',
+          requestTypeCode: 'REPLENISHMENT',
+          workOrderId: null,
+          destinationLocationId: 42,
+        },
+        lines: [],
+      });
+    }
+    if (pathname === '/mdm/locations/42') {
+      return jsonResponse({
+        location: {
+          locationId: 42,
+          warehouseId: WAREHOUSE_ID,
+          locationCode: 'L-42',
+          locationName: '도착 위치',
+          aliasName: null,
+          systemRoleCode: options.destinationRole ?? null,
+          isActive: true,
+        },
+        editability: {},
+      });
+    }
+    if (pathname === '/mdm/uoms') {
+      return jsonResponse(pageOf([{ uomId: 9, uomCode: 'EA', uomName: '개', isActive: true }]));
+    }
+    if (pathname === '/mdm/items/31') {
+      return jsonResponse({ item: { itemId: 31, itemCode: 'ABC-123', itemName: '커버' } });
+    }
+    if (pathname === '/mdm/warehouses') {
+      return jsonResponse(
+        pageOf([
+          {
+            warehouseId: WAREHOUSE_ID,
+            warehouseCode: 'WH-A',
+            warehouseName: '생산창고 A',
+            warehouseTypeCode: options.warehouseTypeCode ?? 'PRODUCTION',
+            isActive: true,
+          },
+        ]),
+      );
+    }
+    if (pathname === '/mdm/terminals/9001') {
+      return jsonResponse({
+        terminalId: 9001,
+        terminalCode: 'PDA-1',
+        warehouseName: options.warehouseId === null ? null : '생산창고 A',
+        warehouseId: options.warehouseId === undefined ? WAREHOUSE_ID : options.warehouseId,
+      });
+    }
+    return jsonResponse(pageOf([]));
+  };
+
+  renderWithProviders(
+    <MemoryRouter>
+      <SignedIn>
+        <ShopfloorReceiptScreen />
+      </SignedIn>
+    </MemoryRouter>,
+    { fetch: createStubFetch([{ match: () => true, respond }]), queryClient },
+  );
+
+  return { cancels, listQueries, queryClient, server };
+};
+
+type User = ReturnType<typeof userEvent.setup>;
+
+const scan = (code: string) => {
+  const field = screen.getByLabelText(new RegExp(r.issue.scanLabel)) as HTMLInputElement;
+  field.focus();
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, code);
+  act(() => {
+    field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }));
+  });
+};
+
+const openList = async (user: User) => {
+  await user.click(await screen.findByRole('button', { name: t.open }));
+};
+
+const openReceipt = async (user: User) => {
+  await openList(user);
+  await user.click(await screen.findByRole('button', { name: t.choose(ISSUE_NO) }));
+};
+
+const submit = async (user: User) => {
+  await waitFor(() => expect(screen.getByRole('button', { name: t.submit })).toBeEnabled());
+  await user.click(screen.getByRole('button', { name: t.submit }));
+  const dialog = await screen.findByRole('dialog');
+  await user.click(within(dialog).getByRole('button', { name: t.submit }));
+};
+
+const keysOf = (requests: Request[]) => requests.map((each) => each.headers.get('Idempotency-Key'));
+
+beforeEach(() => {
+  store.clear();
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe('수령 취소', () => {
+  it('이 창고로 받아 아직 취소하지 않은 수령만 묻는다', async () => {
+    const user = userEvent.setup();
+    const { listQueries } = mount();
+    await openReceipt(user);
+
+    expect(listQueries[0]).toMatchObject({
+      destinationWarehouseId: String(WAREHOUSE_ID),
+      statusCode: 'REGISTERED',
+    });
+  });
+
+  it('창고가 지정되지 않은 기기는 목록을 묻지 않는다', async () => {
+    const user = userEvent.setup();
+    const { listQueries } = mount({ warehouseId: null });
+    await openList(user);
+
+    expect(await screen.findByText(t.noWarehouse)).toBeInTheDocument();
+    expect(listQueries).toHaveLength(0);
+  });
+
+  it('사유를 고르고 확인해야 사번과 함께 보내고, 같은 출고를 바로 다시 받는다', async () => {
+    const user = userEvent.setup();
+    const { cancels } = mount();
+    await openReceipt(user);
+
+    expect(screen.getByRole('button', { name: t.submit })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: t.reasons.qty }));
+    await user.click(screen.getByRole('button', { name: t.submit }));
+    expect(cancels).toHaveLength(0);
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: t.submit }),
+    );
+
+    await user.click(await screen.findByRole('button', { name: t.receiveAgain }));
+    expect(await screen.findByRole('button', { name: r.submit })).toBeInTheDocument();
+    expect(screen.queryByText(r.nothingLeft.title)).toBeNull();
+    expect(cancels).toHaveLength(1);
+    expect(cancels[0]?.headers.get('X-Worker-No')).toBe('100027');
+  });
+
+  it('취소하기 전에 스캔했던 출고도 받을 수 있는 상태로 다시 연다', async () => {
+    const user = userEvent.setup();
+    const { queryClient } = mount();
+    queryClient.setQueryData(['putaway-tasks', 1], []);
+    await screen.findByRole('button', { name: t.open });
+    scan(ISSUE_NO);
+    expect(await screen.findByText(r.nothingLeft.title)).toBeInTheDocument();
+    act(() => {
+      runBackStep();
+    });
+
+    await openReceipt(user);
+    await user.click(screen.getByRole('button', { name: t.reasons.qty }));
+    await submit(user);
+    expect(await screen.findByText(t.done)).toBeInTheDocument();
+    expect(queryClient.getQueryState(['putaway-tasks', 1])?.isInvalidated).toBe(true);
+
+    await user.click(screen.getByRole('button', { name: t.receiveAgain }));
+    expect(await screen.findByRole('button', { name: r.submit })).toBeInTheDocument();
+    expect(screen.queryByText(r.nothingLeft.title)).toBeNull();
+  });
+
+  it('고른 사유와 받은 전표의 판 번호를 싣는다', async () => {
+    const user = userEvent.setup();
+    const bodies: unknown[] = [];
+    const { cancels } = mount();
+    await openReceipt(user);
+    await user.click(screen.getByRole('button', { name: t.reasons.other }));
+    await user.type(screen.getByLabelText(t.reasonLabel), '  ');
+    expect(screen.getByRole('button', { name: t.submit })).toBeDisabled();
+    await user.type(screen.getByLabelText(t.reasonLabel), '대차 착오');
+    await submit(user);
+
+    await screen.findByText(t.done);
+    for (const each of cancels) bodies.push(await each.json());
+    expect(bodies).toEqual([{ versionNo: 1, cancelReason: '대차 착오' }]);
+  });
+
+  it('답을 못 받았고 처리도 안 됐으면, 다시 누를 때 같은 키로 보낸다', async () => {
+    const user = userEvent.setup();
+    const { cancels } = mount({ answers: ['lostBeforeSaving'] });
+    await openReceipt(user);
+    await user.click(screen.getByRole('button', { name: t.reasons.issue }));
+    await submit(user);
+
+    expect(await screen.findByText(t.unknown)).toBeInTheDocument();
+    expect([...store.keys()].some((key) => key.includes('outbox'))).toBe(false);
+    await submit(user);
+
+    await screen.findByText(t.done);
+    const keys = keysOf(cancels);
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toBe(keys[1]);
+  });
+
+  it('답을 못 받았어도 목록에서 사라졌으면 취소된 것으로 알린다', async () => {
+    const user = userEvent.setup();
+    const { cancels } = mount({ answers: ['lostAfterSaving'] });
+    await openReceipt(user);
+    await user.click(screen.getByRole('button', { name: t.reasons.qty }));
+    await submit(user);
+
+    expect(await screen.findByText(t.done)).toBeInTheDocument();
+    expect(screen.queryByText(t.unknown)).toBeNull();
+    expect(cancels).toHaveLength(1);
+  });
+
+  it('거절되면 이유와 LOT 을 보이고, 풀고 나서 새 키로 다시 보낸다', async () => {
+    const user = userEvent.setup();
+    const message = '투입한 LOT 이 있어 수령을 취소할 수 없습니다. LOT: LOT-4';
+    const { cancels } = mount({ answers: [{ code: 'STATE_LOCKED', message }] });
+    await openReceipt(user);
+    await user.click(screen.getByRole('button', { name: t.reasons.qty }));
+    await submit(user);
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.getByText(t.failedTitle)).toBeInTheDocument();
+    await submit(user);
+
+    await screen.findByText(t.done);
+    const keys = keysOf(cancels);
+    expect(keys[0]).not.toBe(keys[1]);
+  });
+
+  it('다른 사람이 이미 취소했으면 다시 보내지 못한다', async () => {
+    const user = userEvent.setup();
+    const message = '이미 취소한 수령입니다.';
+    mount({ answers: [{ code: 'STATE_LOCKED', message, alreadyCancelled: true }] });
+    await openReceipt(user);
+    await user.click(screen.getByRole('button', { name: t.reasons.qty }));
+    await submit(user);
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.queryByText(t.done)).toBeNull();
+    expect(screen.getByRole('button', { name: t.submit })).toBeDisabled();
+  });
+
+  it('그사이 전표가 바뀌었으면 새 판 번호로 다시 보낼 수 있다', async () => {
+    const user = userEvent.setup();
+    const { cancels } = mount({ answers: ['changedByOther'] });
+    await openReceipt(user);
+    await user.click(screen.getByRole('button', { name: t.reasons.qty }));
+    await submit(user);
+
+    expect(await screen.findByText(t.failedTitle)).toBeInTheDocument();
+    await submit(user);
+
+    await screen.findByText(t.done);
+    expect(await cancels[1]?.json()).toMatchObject({ versionNo: 2 });
+  });
+
+  it.each([
+    [STAGING, true],
+    [null, false],
+  ])('적치 대기로 받은 수령에만 적치 요청이 취소된다고 알린다 (%s)', async (role, shown) => {
+    const user = userEvent.setup();
+    mount({ destinationRole: role });
+    await openReceipt(user);
+    await user.click(screen.getByRole('button', { name: t.reasons.qty }));
+    await user.click(screen.getByRole('button', { name: t.submit }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(t.effects.again)).toBeInTheDocument();
+    expect(within(dialog).queryByText(t.effects.putaway) !== null).toBe(shown);
+  });
+
+  it('덜 받은 수령은 모자란 수량을 함께 보인다', async () => {
+    const user = userEvent.setup();
+    mount({ receivedQty: 150 });
+    await openReceipt(user);
+
+    const table = await screen.findByRole('table');
+    expect(await within(table).findByText(r.lines.short('50 EA'))).toBeInTheDocument();
+    expect(within(table).getByText('150')).toBeInTheDocument();
+  });
+
+  it('연결이 끊기면 보낼 수 없고 이유를 보인다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await openReceipt(user);
+    await user.click(screen.getByRole('button', { name: t.reasons.qty }));
+    expect(screen.getByRole('button', { name: t.submit })).toBeEnabled();
+
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    act(() => {
+      window.dispatchEvent(new Event('offline'));
+    });
+
+    expect(screen.getByRole('button', { name: t.submit })).toBeDisabled();
+    expect(screen.getByText(t.needConnection)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['PRODUCTION', true],
+    ['MATERIAL', false],
+  ])(
+    '재고 이동을 함께 받는 창고에만 이동분은 취소할 수 없다고 알린다 (%s)',
+    async (type, shown) => {
+      const user = userEvent.setup();
+      mount({ warehouseTypeCode: type });
+      await screen.findByRole('button', { name: t.open });
+      await openList(user);
+
+      expect(await screen.findByText(t.elsewhere)).toBeInTheDocument();
+      if (shown) expect(await screen.findByText(t.transfers)).toBeInTheDocument();
+      else expect(screen.queryByText(t.transfers)).toBeNull();
+    },
+  );
+
+  it('뒤로 가면 상세, 목록, 받을 자재 순서로 돌아온다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await openReceipt(user);
+
+    act(() => {
+      runBackStep();
+    });
+    expect(await screen.findByRole('heading', { name: new RegExp(t.legend) })).toBeInTheDocument();
+
+    act(() => {
+      runBackStep();
+    });
+    expect(await screen.findByText(r.waiting.title)).toBeInTheDocument();
+  });
+});

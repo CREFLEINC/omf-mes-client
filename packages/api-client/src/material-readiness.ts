@@ -264,12 +264,18 @@ type ReadPath<Query, PathParameter, Result> = {
   trace?: never;
 };
 
-type WritePath<Body, Result, PathParameter = NoPath, Created = 201> = {
+type WritePath<
+  Body,
+  Result,
+  PathParameter = NoPath,
+  Created = 201,
+  Header extends WriteHeader = WriteHeader,
+> = {
   parameters: NoParameters;
   get?: never;
   put?: never;
   post: Op<
-    { query?: never; header: WriteHeader; cookie?: never } & PathParameter,
+    { query?: never; header: Header; cookie?: never } & PathParameter,
     { content: { 'application/json': Body } },
     ReadErrors & { [Status in Created & number]: Json<Result> } & { 409: ErrorBody }
   >;
@@ -314,6 +320,7 @@ export interface MaterialReadinessPaths {
     ShopfloorReceiptCancel,
     components['schemas']['ShopfloorReceiptDetailResponse'],
     { path: { shopfloorReceiptId: number } },
-    200
+    200,
+    WriteHeader & { 'X-Worker-No'?: components['parameters']['WorkerNoOptional'] }
   >;
 }

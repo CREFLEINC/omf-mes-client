@@ -1,6 +1,7 @@
 import { AlertBanner, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
+import { Button } from '../../patterns/button';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { useItemLabels } from '../../patterns/masters';
@@ -21,11 +22,13 @@ export const WaitingIssueList = ({
   arrivals,
   warehouseCodeOf,
   onOpen,
+  onCancelReceipt,
 }: {
   warehouseId: number | 'plant';
   arrivals: ReturnType<typeof useUnfinishedTransfers> | null;
   warehouseCodeOf: (warehouseId: number) => string | undefined;
   onOpen: (entry: WaitingEntry) => void;
+  onCancelReceipt: () => void;
 }) => {
   const failureText = useLoadFailure();
   const waiting = useWaitingIssues(warehouseId);
@@ -78,10 +81,15 @@ export const WaitingIssueList = ({
 
   return (
     <section className="shopfloor-receipt__waiting" aria-label={t.title}>
-      <h2 className="shopfloor-receipt__waiting-title">
-        {t.title}
-        {list.length === 0 ? null : <span>{list.length}</span>}
-      </h2>
+      <div className="shopfloor-receipt__waiting-head">
+        <h2 className="shopfloor-receipt__waiting-title">
+          {t.title}
+          {list.length === 0 ? null : <span>{list.length}</span>}
+        </h2>
+        <Button variant="outlined" size="md" onClick={onCancelReceipt}>
+          {messages.shopfloorReceipt.receiptCancel.open}
+        </Button>
+      </div>
       {loading ? <p role="status">{t.loading}</p> : null}
       {error === null ? null : (
         <FailureBanner variant="error" title={failureText(error, t.loadFailed)} />
