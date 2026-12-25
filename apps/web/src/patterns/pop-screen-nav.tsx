@@ -578,18 +578,20 @@ export const PopScreenNav = ({
       />
       <div className="pop-nav-groups">
         <nav className="pop-nav-groups__list" aria-label={nav.groupsLabel}>
-          <button
-            type="button"
-            className="pop-nav-group pop-nav-group--home"
-            aria-current={isHome ? 'page' : undefined}
-            data-on={isHome ? 'true' : undefined}
-            onClick={() => {
-              if (!isHome) void navigate(POP_HOME_PATH);
-            }}
-          >
-            {HOME_ICON}
-            {nav.home}
-          </button>
+          {viewMode === 'pc' ? null : (
+            <button
+              type="button"
+              className="pop-nav-group pop-nav-group--home"
+              aria-current={isHome ? 'page' : undefined}
+              data-on={isHome ? 'true' : undefined}
+              onClick={() => {
+                if (!isHome) void navigate(POP_HOME_PATH);
+              }}
+            >
+              {HOME_ICON}
+              {nav.home}
+            </button>
+          )}
           {groups.map((group) => (
             <button
               key={group.key}

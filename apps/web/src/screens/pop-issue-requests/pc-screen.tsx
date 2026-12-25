@@ -1,7 +1,6 @@
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { useLocation } from 'react-router';
 
 import { formatQty } from '../../patterns/package-qty';
 import { plantToday } from '../../patterns/plant-time';
@@ -29,7 +28,6 @@ import { useUomCodes } from '../pop-stock-inquiry/queries';
 import type { UnitPeriod } from '../pop-work-history/period';
 import { PeriodField } from '../pop-work-history/period-field';
 import { issueRequestColumns } from './columns';
-import { entryOrderIdOf } from './entry-state';
 import {
   filterRequests,
   REQUEST_STATES,
@@ -58,13 +56,12 @@ const itemState = (item: RequestItem, isDone: boolean) => {
 
 export const PcIssueRequests = ({ warehouseId }: { warehouseId: number | null }) => {
   const queryClient = useQueryClient();
-  const { state: entry } = useLocation();
   const uomOf = useUomCodes();
   const placeNameOf = useLocationNames(warehouseId);
   const [state, setState] = useState<RequestStateChoice>('OPEN');
   const [due, setDue] = useState<UnitPeriod | null>(null);
   const [q, setQ] = useState('');
-  const [selectedId, setSelectedId] = useState<number | null>(() => entryOrderIdOf(entry));
+  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [itemId, setItemId] = useState<number | null>(null);
 
   const isDone = state === 'DONE';
@@ -117,6 +114,12 @@ export const PcIssueRequests = ({ warehouseId }: { warehouseId: number | null })
 
       return <span className={tone}>{text}</span>;
     }),
+    pcQtyColumn('remaining', t.items.remaining, 84, (row) => formatQty(row.remainingQty)),
+    pcQtyColumn('requested', t.items.requested, 84, (row) => formatQty(row.requestedQty)),
+    pcQtyColumn('picked', t.items.picked, 84, (row) => formatQty(row.pickedQty)),
+    pcMidColumn('uom', stock.columns.uom, 54, (row) =>
+      typeof row.uom === 'number' ? uomOf(row.uom) : row.uom,
+    ),
     pcTextColumn('itemCode', stock.columns.itemCode, 130, (row) => row.itemCode),
     pcTextColumn('itemName', stock.columns.itemName, undefined, (row) => row.itemName),
     {
@@ -125,12 +128,6 @@ export const PcIssueRequests = ({ warehouseId }: { warehouseId: number | null })
       width: 140,
       render: (row) => <PcItemSpec of={{ itemCode: row.itemCode }} />,
     },
-    pcQtyColumn('remaining', t.items.remaining, 84, (row) => formatQty(row.remainingQty)),
-    pcQtyColumn('requested', t.items.requested, 84, (row) => formatQty(row.requestedQty)),
-    pcQtyColumn('picked', t.items.picked, 84, (row) => formatQty(row.pickedQty)),
-    pcMidColumn('uom', stock.columns.uom, 54, (row) =>
-      typeof row.uom === 'number' ? uomOf(row.uom) : row.uom,
-    ),
   ];
 
   const placeColumns: PcColumn<RequestPlace>[] = [

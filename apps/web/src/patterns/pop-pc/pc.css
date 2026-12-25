@@ -569,36 +569,22 @@ input.psi-input.psi-qty {
 .psi-split-grip::after {
   content: '';
   position: absolute;
-  top: 50%;
-  left: 50%;
-  border-radius: 2px;
   background: var(--pu-line);
-  transform: translate(-50%, -50%);
 }
 
 .psi-cols > .psi-split-grip::after {
-  width: 4px;
-  height: 36px;
+  inset: 0 auto 0 50%;
+  width: 1px;
 }
 
 .psi-rows > .psi-split-grip::after {
-  width: 36px;
-  height: 4px;
+  inset: 50% 0 auto;
+  height: 1px;
 }
 
 .psi-split-grip:hover::after,
 .psi-split-grip.is-dragging::after {
   background: var(--pu-info);
-}
-
-.psi-cols > .psi-split-grip:hover::after,
-.psi-cols > .psi-split-grip.is-dragging::after {
-  height: 56px;
-}
-
-.psi-rows > .psi-split-grip:hover::after,
-.psi-rows > .psi-split-grip.is-dragging::after {
-  width: 56px;
 }
 
 .psi-cols {

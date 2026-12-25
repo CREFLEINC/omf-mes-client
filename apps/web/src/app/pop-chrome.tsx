@@ -14,6 +14,7 @@ import { PopShiftWorkerCheck } from '../patterns/pop-shift-worker-check';
 import { PopUpdateButton } from '../patterns/pop-update';
 import { PopTopPrinterTarget, PopTopStatusTarget } from '../patterns/pop-top-status';
 import { PuToastHost } from '../patterns/pop-uniform';
+import { usePopViewMode } from '../patterns/pop-view-mode';
 import { setWorkerSession } from '../patterns/worker-session';
 import { HeaderPrinter } from '../screens/pop-home/login/header-printer';
 import { PopLoginDialog } from '../screens/pop-home/login/login-panel';
@@ -24,12 +25,14 @@ export const PopChrome = () => {
   useRefreshPopTerminalOnScreenEntry();
   const { terminal } = usePopRegistration();
   setPrinterTerminal(terminal?.terminalCode ?? null);
-  const { workerNo } = usePopIdentity();
+  const { workerNo, warehouseId } = usePopIdentity();
+  const isPc = usePopViewMode(warehouseId) === 'pc';
   useLegacyOutboxDrain(terminal !== null);
   const { pathname } = useLocation();
   const [statusSlot, setStatusSlot] = useState<HTMLElement | null>(null);
   const [printerSlot, setPrinterSlot] = useState<HTMLElement | null>(null);
-  const [isLoginOpen, setLoginOpen] = useState(false);
+  const [loginChoice, setLoginOpen] = useState<boolean | null>(null);
+  const isLoginOpen = loginChoice ?? (isPc && pathname === POP_ENTRY_PATH);
 
   if (workerNo === null && pathname !== POP_ENTRY_PATH && pathname !== POP_SETTINGS_PATH) {
     return <Navigate to={POP_ENTRY_PATH} replace />;
