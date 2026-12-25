@@ -35,6 +35,12 @@ import { oqcInspectionKeys, useLotLookup } from '../oqc-inspection/queries';
 import { PopItemTable } from './item-table';
 import { judgmentFromItems, judgmentTone } from './judgment';
 import {
+  PopLotCancelBlocked,
+  PopLotCancelButton,
+  useLotOqcCancel,
+  type LotOqcCancelTarget,
+} from './lot-cancel';
+import {
   LOT_OQC_JUDGMENTS,
   REINSPECTION_REASON_REQUIRED,
   blockedCodeOfError,
@@ -49,7 +55,7 @@ import {
   type LotOqcLookup,
   judgmentCodeOf,
 } from './lot-model';
-import { useLotOqcLookup, useSaveLotOqc } from './lot-queries';
+import { lotOqcKeys, useLotOqcLookup, useSaveLotOqc } from './lot-queries';
 import {
   measurementPadTarget,
   padKeysOf,
@@ -71,9 +77,10 @@ interface SavedNotice {
   judgment: LotOqcJudgmentCode;
   itemName: string;
   nonconformanceNo: string | null;
+  cancelTarget: LotOqcCancelTarget | null;
 }
 
-const LotHead = ({ lookup }: { lookup: LotOqcLookup }) => {
+const LotHead = ({ form, lookup }: { form: PopLotOqcForm; lookup: LotOqcLookup }) => {
   const last = lookup.lastJudgment;
   const stocks =
     lookup.stocks.length === 0
@@ -96,6 +103,22 @@ const LotHead = ({ lookup }: { lookup: LotOqcLookup }) => {
           </PuChip>
         )
       }
+      action={
+        last !== null &&
+        last.cancelBlockedCode === null && (
+          <PopLotCancelButton
+            small
+            form={form.cancel}
+            target={{
+              inspectionResultId: last.inspectionResultId,
+              lotNo: lookup.lotNo,
+              itemName: lookup.itemName,
+              judgment: last.judgmentCode,
+            }}
+            disabled={form.busy || form.lookupFetching}
+          />
+        )
+      }
       facts={[
         { label: t.lot.lotNo, value: lookup.lotNo },
         { label: t.lot.stock, value: stocks },
@@ -111,7 +134,11 @@ const LotHead = ({ lookup }: { lookup: LotOqcLookup }) => {
           ? []
           : [{ label: t.lot.lastInspected, value: formatDateTime(last.inspectedAt) }]),
       ]}
-    />
+    >
+      {last !== null && last.cancelBlockedCode !== null && (
+        <PopLotCancelBlocked code={last.cancelBlockedCode} />
+      )}
+    </PopWorkHead>
   );
 };
 
@@ -309,6 +336,12 @@ export const usePopLotOqc = ({
         judgment: savedJudgment,
         itemName: lookup.itemName,
         nonconformanceNo: result.nonconformanceNo,
+        cancelTarget: {
+          inspectionResultId: result.inspectionResultId,
+          lotNo: lookup.lotNo,
+          itemName: lookup.itemName,
+          judgment: savedJudgment,
+        },
       });
       puToast(
         t.saved[savedJudgment](lookup.itemName),
@@ -343,6 +376,24 @@ export const usePopLotOqc = ({
     if (raw.trim() !== '') onScan();
     reset(raw);
   };
+
+  const cancel = useLotOqcCancel({
+    workerNo,
+    online,
+    onCancelled: (target) => {
+      if (lookup?.lotNo === target.lotNo) {
+        setReason(null);
+        void queryClient.invalidateQueries({ queryKey: lotOqcKeys.lookups() });
+        return;
+      }
+      void queryClient.resetQueries({ queryKey: lotOqcKeys.lookups() });
+      find(target.lotNo);
+    },
+    onRefused: () => {
+      void queryClient.invalidateQueries({ queryKey: lotOqcKeys.lookups() });
+      setSaved((current) => (current === null ? null : { ...current, cancelTarget: null }));
+    },
+  });
 
   const close = (): void => {
     if (lotNo === null && saved === null) return;
@@ -483,6 +534,7 @@ export const usePopLotOqc = ({
     lotMissing,
     lookupFailed: found.isError,
     lookupLoading: found.isLoading,
+    lookupFetching: found.isFetching,
     lookup,
     open,
     planVersionId,
@@ -521,6 +573,7 @@ export const usePopLotOqc = ({
     conflictBlocked,
     saveError,
     saved,
+    cancel,
     confirming,
     cancelConfirm: () => {
       setConfirming(false);
@@ -564,6 +617,16 @@ export const PopLotScan = ({ form, disabled }: { form: PopLotOqcForm; disabled: 
               : 'bad'
         }
         live
+        action={
+          form.saved.cancelTarget === null ? undefined : (
+            <PopLotCancelButton
+              small
+              form={form.cancel}
+              target={form.saved.cancelTarget}
+              disabled={form.busy}
+            />
+          )
+        }
       >
         <b>{t.saved[form.saved.judgment](form.saved.itemName)}</b>
         {form.saved.nonconformanceNo === null ? null : (
@@ -589,7 +652,7 @@ export const PopLotOqcDetail = ({ form }: { form: PopLotOqcForm }) => {
     const blocked = blockedTextOf(lookup.blockedCode);
     return (
       <>
-        <LotHead lookup={lookup} />
+        <LotHead form={form} lookup={lookup} />
         <PuNote tone="bad">
           <b>{blocked.title}</b> {blocked.detail}
         </PuNote>
@@ -600,7 +663,7 @@ export const PopLotOqcDetail = ({ form }: { form: PopLotOqcForm }) => {
 
   return (
     <>
-      <LotHead lookup={lookup} />
+      <LotHead form={form} lookup={lookup} />
       <section className="oqc-entry" aria-label={t.entry.section}>
         {form.conflictBlocked !== null && <PuNote tone="bad">{t.errors.changed}</PuNote>}
         {form.itemForm.xrfPartCount > 0 && <PuNote tone="warn">{t.bar.xrf}</PuNote>}

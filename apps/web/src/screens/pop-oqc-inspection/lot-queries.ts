@@ -4,13 +4,19 @@ import { useRef } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { ApiRequestError, runRequest, toApiError } from '../../patterns/request';
-import type { LotOqcInspectionCreate, LotOqcInspectionResult, LotOqcLookup } from './lot-model';
+import type {
+  LotOqcCancelResult,
+  LotOqcInspectionCreate,
+  LotOqcInspectionResult,
+  LotOqcLookup,
+} from './lot-model';
 
 const HTTP_NOT_FOUND = 404;
 
 const TIME_FIELDS: ReadonlySet<string> = new Set(['inspectedAt', 'measuredAt']);
 
 export const lotOqcKeys = {
+  lookups: () => ['pop-lot-oqc', 'lookup'] as const,
   lookup: (lotNo: string) => ['pop-lot-oqc', 'lookup', lotNo] as const,
 };
 
@@ -77,6 +83,54 @@ export const useSaveLotOqc = (onSaved: (result: LotOqcInspectionResult) => void)
     },
     isSaving: mutation.isPending,
     error,
+    reset: () => {
+      pending.current = null;
+      mutation.reset();
+    },
+  };
+};
+
+export const useCancelLotOqc = ({
+  onCancelled,
+  onFailed,
+}: {
+  onCancelled: (result: LotOqcCancelResult) => void;
+  onFailed: (error: ApiError) => void;
+}) => {
+  const { client } = useApiClient();
+  const pending = useRef<{ inspectionResultId: number; key: string } | null>(null);
+
+  const mutation = useMutation<
+    LotOqcCancelResult,
+    unknown,
+    { inspectionResultId: number; workerNo: string }
+  >({
+    mutationFn: ({ inspectionResultId, workerNo }) => {
+      if (pending.current?.inspectionResultId !== inspectionResultId) {
+        pending.current = { inspectionResultId, key: createIdempotencyKey() };
+      }
+      const { key } = pending.current;
+      return runRequest(() =>
+        client.POST('/quality/lot-oqc-inspections/{inspectionResultId}:cancel', {
+          params: {
+            path: { inspectionResultId },
+            header: { 'Idempotency-Key': key, 'X-Worker-No': workerNo },
+          },
+        }),
+      );
+    },
+    onSuccess: onCancelled,
+    onError: (error) => {
+      onFailed(toApiError(error));
+    },
+  });
+
+  return {
+    cancel: (inspectionResultId: number, workerNo: string) => {
+      mutation.mutate({ inspectionResultId, workerNo });
+    },
+    isCancelling: mutation.isPending,
+    error: mutation.error === null ? null : toApiError(mutation.error),
     reset: () => {
       pending.current = null;
       mutation.reset();

@@ -118,6 +118,31 @@ export const popLotOqc = {
       `부적합 번호 ${no}. 관리웹에서 재작업 W/O를 낼 수 있습니다.`,
   },
 
+  cancel: {
+    button: '판정 취소',
+    cancelling: '취소 중',
+    close: '닫기',
+    title: '이 판정을 취소할까요?',
+    item: '품목',
+    body: 'LOT이 판정 전 상태로 돌아갑니다. 취소한 뒤 바로 다시 판정할 수 있습니다.',
+    bodyRejected:
+      'LOT이 판정 전 상태로 돌아가고, 함께 만든 부적합과 불량 기록도 취소됩니다. 취소한 뒤 바로 다시 판정할 수 있습니다.',
+    done: (item: string): string => `${item} 판정을 취소했습니다`,
+    doneWithNonconformance: (item: string, no: string): string =>
+      `${item} 판정과 부적합(${no})을 취소했습니다`,
+    blockedTitle: '판정을 취소할 수 없습니다.',
+    blocked: {
+      ALREADY_CANCELLED: '이미 취소된 판정입니다.',
+      NOT_POP_RESULT: 'POP에서 저장한 판정만 취소할 수 있습니다.',
+      NOT_LAST_JUDGMENT: '그 뒤에 다시 판정한 LOT입니다. 마지막 판정만 취소할 수 있습니다.',
+      LOT_SPLIT: '판정한 뒤에 나눈 LOT입니다.',
+      LOT_ALREADY_PICKED: '출하로 피킹된 LOT입니다. 피킹을 먼저 취소해 주세요.',
+      DISPOSITION_STARTED: '불량 처리가 시작된 LOT입니다.',
+      LOT_STATUS_CHANGED: '판정한 뒤에 LOT 상태가 바뀌었습니다.',
+      STOCK_MOVED: '판정한 뒤에 재고를 옮겼거나 출고 요청이 있습니다.',
+    },
+  },
+
   errors: {
     reasonRequired: '직전 판정이 보류나 불합격이라 재검사 사유가 필요합니다.',
     changed: '그사이 LOT 상태가 바뀌었습니다. 아래 안내를 확인해 주세요.',

@@ -7351,6 +7351,95 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/quality/lot-oqc-inspections/{inspectionResultId}:cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description 취소할 판정 — 판정 저장 응답의 inspectionResultId */
+        inspectionResultId: number;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 생산 창고 OQC 판정 취소(POP · 결재 없음)
+     * @description POP P-04-11 — 실수로 저장한 판정 하나를 바로 취소한다(사용자 결정 2026-12-25). POP 단말만 부른다(계정 세션은 403). 대상은 POP 에서 저장한 판정 가운데 그 LOT 의 마지막 판정이다. 단말 공장의 작업자면 판정한 사람이 아니어도 되고 시간 제한은 없다. 본문은 없다. 판정은 지우지 않고 취소(CANCELLED)로 남기고, 취소한 작업자와 시각을 검사 의뢰 이력(CONFIRM_CANCELLED)에 남긴다. LOT 상태는 그 판정이 옮기기 전으로 돌아가고, 불합격이 만든 부적합은 취소되고 불량 기록은 지운다. 재작업 창고에서 재검한 판정이면 재검이 종결한 이전 부적합을 처분 대기로 다시 연다. 검사 의뢰는 남은 판정이 있으면 완료 그대로고, 없으면 판정이 세운 의뢰는 취소되고 LOT 완료 때 자동으로 선 의뢰는 검사 대기로 돌아간다. 취소한 뒤 LOT 을 다시 스캔하면 바로 다시 판정할 수 있다. 재고를 옮긴 뒤의 취소를 막는 것(STOCK_MOVED)은 불합격 · 보류를 취소할 때와, 합격을 취소하면 LOT 이 보류 · 불합격으로 돌아갈 때다 — 그 밖의 합격은 제품 입고나 창고 이동 뒤에도 취소한다. 출하작업지시의 OQC 판정은 대상이 아니다. 409 의 code: ALREADY_CANCELLED(이미 취소됐다) · NOT_POP_RESULT(POP 에서 저장한 판정이 아니다) · NOT_LAST_JUDGMENT(그 뒤에 다시 판정했다) · LOT_SPLIT(판정 뒤에 LOT 을 나눴다) · LOT_ALREADY_PICKED(출하 피킹됐거나 출하됐다) · DISPOSITION_STARTED(부적합의 처분 · 특채나 불량 수리가 시작됐다) · LOT_STATUS_CHANGED(판정 뒤 다른 이유로 LOT 상태가 바뀌었다) · STOCK_MOVED(판정 뒤 재고를 옮겼거나 출고 요청이 걸려 있다). 오프라인 대기열에 넣지 않는다.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. 같은 키로 다시 보내면 새 전표를 만들지 않는다. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /**
+           * @description 귀속용 사번 — 이 쓰기를 「누가 한 일」로 기록할 것인가. 인증이 아니다. 현장 단말·모바일은 계정 로그인이 없어 서버가 행위자를 풀 근거가 이 헤더뿐이다. 없으면 서버가 거부한다. 값은 작업자 사번(전역 유일). 근거: 공유계약 D-5 · F-2 ⭐ 형식 — 실물은 «6자리 숫자»다(✓확정 2026-07-28 「POP 단말인증 설계검토」 §3.3 실측 — 다만 표본이 2건이다). ⛔ 그러나 «강제하지 않는다» — 786건 중 표본 2건만 확인했고, 강제했다가 다른 형식의 사번이 하나라도 있으면 그 사람이 단말을 아예 못 쓴다. 그래서 pattern 을 두지 않는다(A-9 등급 ⓑ — 화면이 «경고»하고 «확인은 눌리게» 한다 · P-CO-01 §5-2). 근거: omf-mes#367
+           * @example 100027
+           */
+          'X-Worker-No': components['parameters']['WorkerNo'];
+        };
+        path: {
+          /** @description 취소할 판정 — 판정 저장 응답의 inspectionResultId */
+          inspectionResultId: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 취소됨 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['LotOqcCancelResult'];
+          };
+        };
+        /** @description 검증 실패 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 단말 인증 범위 밖 — POP 단말이 아니다 · 단말 공장의 작업자가 아니다 · 단말 공장 LOT 의 생산 창고 OQC 판정이 아니다(없는 판정 포함) */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 계정 세션 — 단말 전용 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 취소할 수 없는 판정 — ALREADY_CANCELLED(이미 취소됐다) · NOT_POP_RESULT(POP 에서 저장한 판정이 아니다) · NOT_LAST_JUDGMENT(그 뒤에 다시 판정했다) · LOT_SPLIT(판정 뒤에 LOT 을 나눴다) · LOT_ALREADY_PICKED(출하 피킹됐거나 출하됐다) · DISPOSITION_STARTED(부적합의 처분 · 특채나 불량 수리가 시작됐다) · LOT_STATUS_CHANGED(판정 뒤 다른 이유로 LOT 상태가 바뀌었다) · STOCK_MOVED(판정 뒤 재고를 옮겼거나 출고 요청이 걸려 있다) · DUPLICATE_KEY */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['QualityConflictResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/quality/inspection-plan-versions/{inspectionPlanVersionId}/items': {
     parameters: {
       query?: never;
@@ -53067,6 +53156,36 @@ export interface components {
        */
       nonconformanceNo: string | null;
     };
+    /** @description 생산 창고 OQC 판정 취소의 답. */
+    LotOqcCancelResult: {
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      inspectionResultId: number;
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      lotId: number;
+      /** @example P00000120261216000012 */
+      lotNo: string;
+      /**
+       * @description 취소 뒤 LOT 품질 상태(공통코드 LOT_STATUS)
+       * @example NORMAL
+       */
+      lotStatusCode: string;
+      /**
+       * @description 함께 취소한 부적합 번호 — 불합격이 만든 부적합이 없으면 null.
+       * @example NC-20261217-0001
+       */
+      cancelledNonconformanceNo: string | null;
+      /**
+       * Format: date-time
+       * @example 2026-12-25T03:00:00Z
+       */
+      cancelledAt: string;
+    };
     /** @description 생산 창고 OQC(LOT 대상) 판정 하나. */
     LotOqcJudgment: {
       /**
@@ -53091,6 +53210,27 @@ export interface components {
        * @example P00000120261216000012
        */
       lotNo: string;
+      /**
+       * Format: int64
+       * @description 판정 번호의 식별자 — 판정 취소에 쓴다.
+       * @example 1001
+       */
+      inspectionResultId: number;
+      /**
+       * @description 이 판정을 지금 취소할 수 없는 이유 — null 이면 취소할 수 있다. 값의 뜻은 판정 취소(POST /quality/lot-oqc-inspections/{inspectionResultId}:cancel)의 409 code 와 같다. 나눈 LOT 이 이어받은 판정은 LOT_SPLIT 이다.
+       * @example null
+       * @enum {string|null}
+       */
+      cancelBlockedCode:
+        | 'ALREADY_CANCELLED'
+        | 'NOT_POP_RESULT'
+        | 'NOT_LAST_JUDGMENT'
+        | 'LOT_SPLIT'
+        | 'LOT_ALREADY_PICKED'
+        | 'DISPOSITION_STARTED'
+        | 'LOT_STATUS_CHANGED'
+        | 'STOCK_MOVED'
+        | null;
     };
     /** @description 생산 창고 OQC 스캔 한 번의 답(P-04-11). */
     LotOqcLookup: {
@@ -77502,7 +77642,14 @@ export interface components {
         | 'LOT_ON_HOLD'
         | 'PQC_PENDING'
         | 'NO_STOCK'
-        | 'PLAN_NOT_FOUND';
+        | 'PLAN_NOT_FOUND'
+        | 'ALREADY_CANCELLED'
+        | 'NOT_POP_RESULT'
+        | 'NOT_LAST_JUDGMENT'
+        | 'LOT_SPLIT'
+        | 'DISPOSITION_STARTED'
+        | 'LOT_STATUS_CHANGED'
+        | 'STOCK_MOVED';
       /** @example 값 */
       message: string;
       /**
