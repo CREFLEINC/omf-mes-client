@@ -68,8 +68,41 @@ const placeOfLot = (lotId: number) =>
     availableQty: 20,
   });
 
+const place = (over: Record<string, unknown>) => ({
+  locationId: 0,
+  warehouseId: 21,
+  parentLocationId: null,
+  locationCode: '',
+  locationName: '',
+  aliasName: null,
+  isActive: true,
+  isLeaf: true,
+  locationLevelCode: 'RACK',
+  systemRoleCode: null,
+  hasItemRestriction: false,
+  itemRestricted: false,
+  ...over,
+});
+
+const PLACES = [
+  place({ locationId: 5, parentLocationId: 4, locationCode: 'WH21-A-01', aliasName: 'A1.1' }),
+  place({ locationId: 6, parentLocationId: 4, locationCode: 'WH21-A-02', aliasName: 'A1.2' }),
+  place({
+    locationId: 4,
+    parentLocationId: 3,
+    locationCode: 'WH21-A',
+    aliasName: 'A1',
+    isLeaf: false,
+  }),
+  place({ locationId: 3, locationCode: 'WH21', aliasName: 'A 구역', isLeaf: false }),
+  place({ locationId: 8, locationCode: 'WH21-B', aliasName: 'B1' }),
+  place({ locationId: 9, warehouseId: 31, locationCode: 'WH31-A', aliasName: 'C1' }),
+];
+
 interface Options {
   noWarehouse?: boolean;
+  elsewhereFail?: boolean;
+  lotRow?: Record<string, unknown>;
   placesFail?: boolean;
   asked?: string[];
 }
@@ -83,6 +116,41 @@ const routes = (options: Options = {}): StubRoute[] => [
           ? { terminalId: 55, warehouseId: null, warehouseName: null }
           : { terminalId: 55, warehouseId: 21, warehouseName: '자재창고' },
       ),
+  },
+  {
+    match: (req) => new URL(req.url).pathname === '/mdm/locations',
+    respond: (req) => {
+      const params = new URL(req.url).searchParams;
+      const code = params.get('locationCode');
+      const items =
+        code === null
+          ? PLACES.filter((each) => String(each.warehouseId) === params.get('warehouseId'))
+          : PLACES.filter((each) => each.locationCode === code);
+
+      return jsonResponse({ items, page: page(items.length) });
+    },
+  },
+  {
+    match: (req) => new URL(req.url).pathname === '/mdm/items',
+    respond: (req) => {
+      const items =
+        new URL(req.url).searchParams.get('q') === 'c-300'
+          ? [{ itemId: 3, itemCode: 'C-300', itemName: '볼트', baseUomId: 7 }]
+          : [];
+
+      return jsonResponse({ items, page: page(items.length) });
+    },
+  },
+  {
+    match: (req) => new URL(req.url).pathname === '/mdm/warehouses',
+    respond: () =>
+      jsonResponse({
+        items: [
+          { warehouseId: 21, warehouseCode: 'WH21', warehouseName: '자재창고' },
+          { warehouseId: 31, warehouseCode: 'WH31', warehouseName: '다른 자재창고' },
+        ],
+        page: page(2),
+      }),
   },
   {
     match: (req) => new URL(req.url).pathname === '/mdm/uoms',
@@ -133,12 +201,18 @@ const routes = (options: Options = {}): StubRoute[] => [
         return jsonResponse({ errors: [] }, { status: 400 });
       }
 
-      const items = [
+      if (options.elsewhereFail === true && params.get('warehouseId') === null) {
+        return jsonResponse({ errors: [] }, { status: 500 });
+      }
+
+      const rows = [
         balance({
           groupBy: 'LOCATION',
           itemId: 2,
           lotId: 901,
           lotNo: 'LOT-B-1',
+          itemCode: 'B-200',
+          itemName: '고무 패킹',
           locationId: 5,
           locationCode: 'WH21-A-01',
           locationName: 'WH21-A-01',
@@ -150,11 +224,37 @@ const routes = (options: Options = {}): StubRoute[] => [
           itemId: 2,
           lotId: 902,
           lotNo: 'LOT-B-2',
+          itemCode: 'B-200',
+          itemName: '고무 패킹',
           locationId: 6,
           locationCode: 'WH21-A-02',
           onHandQty: 20,
+          ...options.lotRow,
         }),
+        ...[
+          { itemId: 2, lotId: 911, lotNo: 'LOT-B-11', onHandQty: 40, availableQty: 40 },
+          { itemId: 2, lotId: 912, lotNo: 'LOT-B-12', onHandQty: 5, availableQty: 0 },
+          { itemId: 3, lotId: 913, lotNo: 'LOT-C-13', onHandQty: 8, availableQty: 8 },
+        ].map((each) =>
+          balance({
+            groupBy: 'LOCATION',
+            itemCode: each.itemId === 2 ? 'B-200' : 'C-300',
+            itemName: each.itemId === 2 ? '고무 패킹' : '볼트',
+            warehouseId: 31,
+            warehouseName: '다른 자재창고',
+            locationId: 9,
+            locationCode: 'WH31-A',
+            ...each,
+          }),
+        ),
       ];
+      const items = rows.filter((row) =>
+        (['warehouseId', 'itemId', 'locationId'] as const).every((key) => {
+          const wanted = params.get(key);
+
+          return wanted === null || String((row as Record<string, unknown>)[key]) === wanted;
+        }),
+      );
       return jsonResponse({ items, page: page(items.length), summary: {} });
     },
   },
@@ -272,7 +372,7 @@ describe('재고 조회', () => {
   });
 
   const scan = (user: ReturnType<typeof userEvent.setup>, value: string) =>
-    user.type(screen.getByLabelText('LOT 라벨 스캔'), `${value}{Enter}`);
+    user.type(screen.getByLabelText('LOT 또는 위치 라벨 스캔'), `${value}{Enter}`);
 
   const sameItem = () => screen.findByRole('region', { name: '이 창고의 같은 품목 LOT' });
 
@@ -364,5 +464,191 @@ describe('재고 조회', () => {
     expect(await screen.findByText('PLACE-902')).toBeInTheDocument();
     expect(asked.every((each) => each.includes('lotId=902'))).toBe(true);
     expect(screen.queryByRole('region', { name: '이 창고의 같은 품목 LOT' })).toBeNull();
+  });
+
+  const cellsOf = (region: HTMLElement): (string | null)[][] =>
+    within(region)
+      .getAllByRole('row')
+      .filter((row) => within(row).queryAllByRole('cell').length > 0)
+      .map((row) =>
+        within(row)
+          .getAllByRole('cell')
+          .map((cell) => cell.textContent),
+      );
+
+  const headersOf = (region: HTMLElement): (string | null)[] =>
+    within(region)
+      .getAllByRole('columnheader')
+      .filter((cell) => cell.getAttribute('scope') === 'col')
+      .map((cell) => cell.textContent);
+
+  const itemHeadsOf = (region: HTMLElement): (string | null)[] =>
+    within(region)
+      .getAllByRole('columnheader')
+      .filter((cell) => cell.getAttribute('scope') === 'colgroup')
+      .map((cell) => cell.textContent);
+
+  describe('위치 라벨', () => {
+    it('위치 라벨을 스캔하면 그 위치의 품목과 LOT 을 보인다', async () => {
+      const user = userEvent.setup();
+      const asked: string[] = [];
+      mount({ asked });
+      await screen.findByRole('table');
+
+      await scan(user, 'WH21-A-01');
+
+      const kept = await screen.findByRole('region', { name: '보관 중인 LOT' });
+      expect(screen.getByText('A1.1')).toBeInTheDocument();
+      await waitFor(() => {
+        expect(cellsOf(kept)).toEqual([['1', 'LOT-B-1', '10KG']]);
+      });
+      expect(itemHeadsOf(kept)).toEqual(['B-200고무 패킹']);
+      expect(headersOf(kept)).toEqual(['No', 'LOT', '수량']);
+      expect(asked.at(-1)).toContain('locationId=5');
+      expect(screen.queryByRole('searchbox')).toBeNull();
+    });
+
+    it('하위 위치가 있는 라벨은 하위 위치의 재고를 모두 모으고 위치를 함께 보인다', async () => {
+      const user = userEvent.setup();
+      mount();
+      await screen.findByRole('table');
+
+      await scan(user, 'WH21');
+
+      const kept = await screen.findByRole('region', { name: '보관 중인 LOT' });
+      await waitFor(() => {
+        expect(cellsOf(kept)).toEqual([
+          ['1', 'LOT-B-1', 'A1.1', '10KG'],
+          ['2', 'LOT-B-2', 'WH21-A-02', '20KG'],
+        ]);
+      });
+      expect(itemHeadsOf(kept)).toEqual(['B-200고무 패킹합계 30 KG']);
+    });
+
+    it('다른 창고의 위치는 창고도 함께 보인다', async () => {
+      const user = userEvent.setup();
+      mount();
+      await screen.findByRole('table');
+
+      await scan(user, 'WH31-A');
+
+      expect(await screen.findByText('WH31 다른 자재창고')).toBeInTheDocument();
+      const kept = screen.getByRole('region', { name: '보관 중인 LOT' });
+      await waitFor(() => {
+        expect(itemHeadsOf(kept)).toEqual(['B-200고무 패킹합계 45 KG', 'C-300볼트']);
+      });
+    });
+
+    it('재고가 없는 위치는 없다고 알리고, 뒤로 가면 품목 목록으로 돌아간다', async () => {
+      const user = userEvent.setup();
+      renderWithProviders(
+        <MemoryRouter>
+          <StockInquiryScreen />
+          <BackButton />
+        </MemoryRouter>,
+        { fetch: createStubFetch(routes()) },
+      );
+      await screen.findByRole('table');
+
+      await scan(user, 'WH21-B');
+      expect(await screen.findByText('이 위치에 재고가 없습니다')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: '뒤로' }));
+
+      expect(await screen.findByRole('region', { name: '재고 품목' })).toBeInTheDocument();
+    });
+
+    it('창고가 지정되지 않은 기기도 위치를 스캔해 볼 수 있다', async () => {
+      const user = userEvent.setup();
+      mount({ noWarehouse: true });
+      await screen.findByText(/창고가 지정되지 않은 기기입니다/);
+
+      await scan(user, 'WH21-A-01');
+
+      expect(await screen.findByText('LOT-B-1')).toBeInTheDocument();
+      expect(screen.getByText('WH21 자재창고')).toBeInTheDocument();
+    });
+
+    it('LOT 도 위치도 아니면 목록을 둔 채 알린다', async () => {
+      const user = userEvent.setup();
+      mount();
+      await screen.findByRole('table');
+
+      await scan(user, 'NOPE-1');
+
+      expect(
+        await screen.findByText('등록되지 않은 LOT이나 위치입니다. 스캔한 번호: NOPE-1'),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('region', { name: '재고 품목' })).toBeInTheDocument();
+    });
+  });
+
+  describe('LOT 상태와 다른 창고 재고', () => {
+    const openItem = async (user: ReturnType<typeof userEvent.setup>) => {
+      await user.click(await screen.findByRole('button', { name: /B-200 고무 패킹 LOT 보기/ }));
+
+      const lots = await screen.findByRole('region', { name: '이 창고 LOT' });
+      await within(lots).findByText('LOT-B-1');
+
+      return lots;
+    };
+
+    it('모두 정상이면 상태 열을 두지 않는다', async () => {
+      const user = userEvent.setup();
+      mount();
+
+      expect(headersOf(await openItem(user))).toEqual(['No', 'LOT', '위치', '수량']);
+    });
+
+    it('정상이 아닌 LOT 이 있으면 그 LOT 에만 상태를 보인다', async () => {
+      const user = userEvent.setup();
+      mount({ lotRow: { qualityStatusCode: 'DEFECTIVE', blockedQty: 20 } });
+
+      const lots = await openItem(user);
+      expect(headersOf(lots)).toEqual(['No', 'LOT', '위치', '상태', '수량']);
+      expect(cellsOf(lots).map((cells) => cells[3])).toEqual(['', '불량']);
+    });
+
+    it('품목을 열면 다른 창고의 재고를 창고별로 더해 보인다', async () => {
+      const user = userEvent.setup();
+      mount();
+      await openItem(user);
+
+      const elsewhere = await screen.findByRole('region', { name: '다른 창고 재고' });
+      await within(elsewhere).findByText('WH31');
+      expect(cellsOf(elsewhere)).toEqual([['WH31다른 자재창고', '45KG', '40']]);
+    });
+
+    it('다른 창고에 없으면 없다고 알린다', async () => {
+      const user = userEvent.setup();
+      mount();
+      await user.click(await screen.findByRole('button', { name: /A-100/ }));
+
+      expect(await screen.findByText('다른 창고에 재고가 없습니다')).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: '다른 창고 재고' })).toBeNull();
+    });
+
+    it('다른 창고 재고를 받지 못하면 없다고 하지 않고 알린다', async () => {
+      const user = userEvent.setup();
+      mount({ elsewhereFail: true });
+      await openItem(user);
+
+      expect(await screen.findByText('다른 창고의 재고를 불러오지 못했습니다')).toBeInTheDocument();
+      expect(screen.queryByText('다른 창고에 재고가 없습니다')).toBeNull();
+    });
+
+    it('이 창고에 없는 품목도 품목코드를 입력하면 다른 창고 재고를 보인다', async () => {
+      const user = userEvent.setup();
+      mount();
+      await screen.findByRole('table');
+
+      await user.type(screen.getByRole('searchbox'), 'c-300{Enter}');
+
+      const elsewhere = await screen.findByRole('region', { name: '다른 창고 재고' });
+      await within(elsewhere).findByText('WH31');
+      expect(cellsOf(elsewhere)).toEqual([['WH31다른 자재창고', '8KG', '8']]);
+      expect(screen.getByText('볼트')).toBeInTheDocument();
+      expect(screen.getByText('0 KG')).toBeInTheDocument();
+      expect(await screen.findByText('이 창고에 이 품목의 재고가 없습니다')).toBeInTheDocument();
+    });
   });
 });

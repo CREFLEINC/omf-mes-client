@@ -1,16 +1,16 @@
 export const stockInquiry = {
   title: '재고 조회',
   scan: {
-    label: 'LOT 라벨 스캔',
-    prompt: 'LOT 라벨을 스캔해 주세요',
-    notFound: (lotNo: string) => `등록되지 않은 LOT입니다. 스캔한 번호: ${lotNo}`,
+    label: 'LOT 또는 위치 라벨 스캔',
+    prompt: 'LOT 또는 위치 라벨을 스캔해 주세요',
+    notFound: (code: string) => `등록되지 않은 LOT이나 위치입니다. 스캔한 번호: ${code}`,
   },
   search: {
     label: '품목코드, 품목명, LOT No.',
     notFound: (value: string) => `${value}에 맞는 품목이나 LOT이 없습니다`,
   },
   noWarehouse: '창고가 지정되지 않은 기기입니다. 관리웹 단말 관리 메뉴에서 창고를 지정해 주세요.',
-  noWarehouseHint: 'LOT 라벨을 스캔하면 보관 위치를 조회할 수 있습니다.',
+  noWarehouseHint: 'LOT 라벨이나 위치 라벨을 스캔하면 재고를 조회할 수 있습니다.',
   warehouseLoading: '이 기기의 창고를 확인하는 중입니다',
   items: {
     legend: '재고 품목',
@@ -27,13 +27,34 @@ export const stockInquiry = {
   },
   head: { item: '품목', itemName: '품목명', onHand: '현재고' },
   lots: {
-    legend: 'LOT',
+    legend: '이 창고 LOT',
     sameItem: '이 창고의 같은 품목 LOT',
     loading: 'LOT을 불러오는 중입니다',
     loadFailed: 'LOT을 확인할 수 없습니다. 연결을 확인해 주세요.',
-    none: '이 품목의 LOT 재고가 없습니다',
-    columns: { no: 'No', lot: 'LOT', location: '위치', qty: '수량' },
+    none: '이 창고에 이 품목의 재고가 없습니다',
+    columns: { no: 'No', lot: 'LOT', location: '위치', status: '상태', qty: '수량' },
     noLot: 'LOT 없음',
+  },
+  status: {
+    defective: '불량',
+    scrapped: '폐기',
+    inspectionPending: '검사 대기',
+    held: '보류',
+    partlyHeld: '일부 보류',
+    blocked: '차단',
+  },
+  elsewhere: {
+    legend: '다른 창고 재고',
+    none: '다른 창고에 재고가 없습니다',
+    loadFailed: '다른 창고의 재고를 불러오지 못했습니다',
+    columns: { warehouse: '창고', onHand: '현재고', available: '가용' },
+  },
+  location: {
+    place: '위치',
+    warehouse: '창고',
+    legend: '보관 중인 LOT',
+    none: '이 위치에 재고가 없습니다',
+    systemPlace: { PUTAWAY_STAGING: '적치 대기', WAREHOUSE_WHOLE: '창고 전체' },
   },
   place: {
     head: {

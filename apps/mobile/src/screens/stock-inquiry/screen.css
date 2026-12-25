@@ -46,6 +46,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+.stock-inquiry__none {
+  margin: 0;
+  color: var(--on-surface-muted);
+  font: var(--type-body-sm);
+}
+
 .stock-table {
   width: 100%;
   border-collapse: collapse;
@@ -64,6 +70,68 @@
 
 .stock-table--lots td.stock-table__lot {
   max-width: 96px;
+}
+
+.stock-table--lots[data-place='false'] td.stock-table__lot {
+  width: 100%;
+  max-width: 0;
+}
+
+.stock-table .stock-table__status {
+  text-align: center;
+}
+
+.stock-table__group > th {
+  max-width: 0;
+  height: 32px;
+  padding: 0 var(--space-2, 8px);
+  border-bottom: 1px solid var(--surface-container-high);
+  background: var(--surface-container-low);
+  font-weight: 400;
+  text-align: start;
+}
+
+.stock-table__group-line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2, 8px);
+}
+
+.stock-table__group-code {
+  flex: none;
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.stock-table__group-line > .stock-table__name {
+  flex: 1;
+}
+
+.stock-table__group-sum {
+  flex: none;
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.stock-table--elsewhere {
+  table-layout: auto;
+}
+
+.stock-table--elsewhere td.stock-table__warehouse {
+  width: 100%;
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stock-table__warehouse > strong {
+  margin-inline-end: var(--space-1, 4px);
+}
+
+.stock-table__warehouse > span {
+  color: var(--on-surface-variant);
 }
 
 .stock-table__col-no {

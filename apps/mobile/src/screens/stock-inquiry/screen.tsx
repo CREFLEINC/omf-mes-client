@@ -16,9 +16,8 @@ import { Button } from '../../patterns/button';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
 import { useLoadFailure } from '../../patterns/load-failure';
-import { locationNameOrCode } from '../../patterns/location-label';
-import { listLotNos } from '../../patterns/lot-short-no';
 import { useUomCodes } from '../../patterns/masters';
+import { toApiError } from '../../patterns/request';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { signal } from '../../patterns/scan-feedback';
 import { ScanZone } from '../../patterns/scan-zone';
@@ -26,37 +25,19 @@ import { useScreenTitle } from '../../patterns/screen-title';
 import { TaskHeader } from '../../patterns/task-header';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useTerminalWarehouse } from '../putaway/queries';
+import { forgetCode, useCodeLookup, type CodeQuery, type OpenedItem } from './code-lookup';
 import { itemStocksOf, type ItemStock } from './item-stocks';
-import { forgetLotPlace, useLotPlace, type LotQuery } from './lot-place/use-lot-place';
-import { LotPlaceView } from './lot-place/view';
+import { LocationStock } from './location-stock';
+import { useLotPlace } from './lot-place/use-lot-place';
+import { FailureNotice, LotPlaceView } from './lot-place/view';
+import { byPlace, LotTable, PlaceName, qtyText } from './lot-table';
+import { OtherWarehouses } from './other-warehouses';
 import { useItemBalances, useLotBalances, usePlaceBalances, type Balance } from './queries';
 import './screen.css';
 import '../../patterns/line-field.css';
 import '../../patterns/list-box.css';
 
 const t = messages.stockInquiry;
-
-const qtyText = (value: number): string =>
-  value.toLocaleString('en-US', { maximumFractionDigits: 6 });
-
-const byPlace = (left: Balance, right: Balance): number =>
-  (left.locationCode ?? '').localeCompare(right.locationCode ?? '') ||
-  (left.lotNo ?? '').localeCompare(right.lotNo ?? '');
-
-const PlaceName = ({ balance }: { balance: Balance }) => (
-  <FitName
-    text={locationNameOrCode({
-      locationCode: balance.locationCode ?? '',
-      locationName: balance.locationName,
-      aliasName: balance.locationAliasName,
-    })}
-    className="stock-table__place-name"
-    min={11}
-    lines={1}
-    whole
-    plain
-  />
-);
 
 const matches = (balance: Balance, query: string): boolean => {
   const needle = query.trim().toUpperCase();
@@ -174,65 +155,6 @@ const ItemTable = memo(function ItemTable({
   );
 });
 
-const LotTable = ({
-  rows,
-  uom,
-  highlightLotId,
-}: {
-  rows: Balance[];
-  uom: (uomId: number) => string;
-  highlightLotId: number | null;
-}) => {
-  const shorts = listLotNos(
-    rows.flatMap((row) => (row.lotNo === null || row.lotNo === undefined ? [] : [row.lotNo])),
-  );
-
-  return (
-    <div className="list-box">
-      <table className="stock-table stock-table--lots" style={rowNumberStyle(rows.length)}>
-        <colgroup>
-          <col className="stock-table__col-no" />
-          <col span={3} />
-        </colgroup>
-        <thead>
-          <tr>
-            <th scope="col" className="stock-table__no">
-              {t.lots.columns.no}
-            </th>
-            <th scope="col">{t.lots.columns.lot}</th>
-            <th scope="col">{t.lots.columns.location}</th>
-            <th scope="col" className="stock-table__num">
-              {t.lots.columns.qty}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, index) => (
-            <tr
-              key={`${String(row.lotId)}/${String(row.locationId)}/${row.qualityStatusCode ?? ''}/${row.inventoryStatusCode ?? ''}`}
-              data-current={row.lotId != null && row.lotId === highlightLotId}
-            >
-              <td className="stock-table__no">{index + 1}</td>
-              <td data-full-lot={row.lotNo} className="stock-table__lot">
-                {row.lotNo === null || row.lotNo === undefined
-                  ? t.lots.noLot
-                  : (shorts.get(row.lotNo) ?? row.lotNo)}
-              </td>
-              <td className="stock-table__place">
-                <PlaceName balance={row} />
-              </td>
-              <td className="stock-table__num">
-                <span>{qtyText(row.onHandQty)}</span>
-                <small>{uom(row.uomId)}</small>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-};
-
 const WarehouseLots = ({
   title,
   lots,
@@ -269,8 +191,6 @@ const WarehouseLots = ({
   );
 };
 
-type Lookup = LotQuery & { typed: boolean };
-
 export const StockInquiryScreen = () => {
   useScreenTitle(t.title);
 
@@ -286,12 +206,18 @@ export const StockInquiryScreen = () => {
   const uom = useCallback((uomId: number): string => uomCodes?.get(uomId) ?? '', [uomCodes]);
 
   const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState<Balance | null>(null);
-  const [lookup, setLookup] = useState<Lookup | null>(null);
+  const [selected, setSelected] = useState<OpenedItem | null>(null);
+  const [lookup, setLookup] = useState<CodeQuery | null>(null);
   const [seq, setSeq] = useState(0);
-  const place = useLotPlace(lookup);
-  const lots = useLotBalances(warehouseId, selected?.itemId ?? place.found?.itemId ?? null);
-  const showsLot = lookup !== null && !place.notFound;
+  const code = useCodeLookup(lookup);
+  const found = lookup === null ? undefined : code.data;
+  const place = useLotPlace(found?.kind === 'other' ? lookup : null);
+  const foundItem = found?.kind === 'item' ? found.item : null;
+  const opened =
+    selected ?? items.data?.find((row) => row.itemId === foundItem?.itemId) ?? foundItem;
+  const lots = useLotBalances(warehouseId, opened?.itemId ?? place.found?.itemId ?? null);
+  const missed = lookup !== null && place.notFound ? lookup : null;
+  const showsList = opened === null && (lookup === null || missed !== null);
 
   const close = (): void => {
     if (lookup !== null) setQuery('');
@@ -299,7 +225,7 @@ export const StockInquiryScreen = () => {
     setLookup(null);
   };
 
-  useBackStep(selected !== null || showsLot, close);
+  useBackStep(!showsList, close);
 
   const all = useMemo(
     () => itemStocksOf(items.data ?? [], places.data ?? []),
@@ -318,10 +244,10 @@ export const StockInquiryScreen = () => {
   const findItem = (value: string): Balance | undefined =>
     items.data?.find((row) => (row.itemCode ?? '').toUpperCase() === value.toUpperCase());
 
-  const lookUpLot = (code: string, typed: boolean): void => {
-    forgetLotPlace(queryClient, code);
+  const lookUp = (value: string, typed: boolean): void => {
+    forgetCode(queryClient, value);
     setSelected(null);
-    setLookup({ code, seq: seq + 1, typed });
+    setLookup({ code: value, seq: seq + 1, typed });
     setSeq(seq + 1);
   };
 
@@ -333,7 +259,7 @@ export const StockInquiryScreen = () => {
     const item = findItem(value);
 
     if (item === undefined) {
-      lookUpLot(value, false);
+      lookUp(value, false);
       return;
     }
 
@@ -359,10 +285,8 @@ export const StockInquiryScreen = () => {
 
     if (all.some(({ item: row }) => matches(row, value))) return;
 
-    lookUpLot(value, true);
+    lookUp(value, true);
   };
-
-  const missed = lookup !== null && place.notFound ? lookup : null;
 
   return (
     <div className="stock-inquiry">
@@ -373,18 +297,23 @@ export const StockInquiryScreen = () => {
         error={missed === null || missed.typed ? undefined : t.scan.notFound(missed.code)}
       />
 
-      {selected === null ? null : (
+      {opened === null ? null : (
         <>
           <TaskHeader
             fields={[
-              { label: t.head.item, value: selected.itemCode ?? '', strong: true },
-              { label: t.head.itemName, value: selected.itemName ?? '', caption: true },
-              {
-                label: t.head.onHand,
-                value: `${qtyText(selected.onHandQty)} ${uom(selected.uomId)}`.trim(),
-              },
+              { label: t.head.item, value: opened.itemCode ?? '', strong: true },
+              { label: t.head.itemName, value: opened.itemName ?? '', caption: true },
+              ...(items.isSuccess
+                ? [
+                    {
+                      label: t.head.onHand,
+                      value: `${qtyText(opened.onHandQty)} ${uom(opened.uomId)}`.trim(),
+                    },
+                  ]
+                : []),
             ]}
           />
+          <OtherWarehouses itemId={opened.itemId} ownWarehouseId={warehouseId} uom={uom} />
           <WarehouseLots
             title={t.lots.legend}
             lots={lots}
@@ -395,7 +324,21 @@ export const StockInquiryScreen = () => {
         </>
       )}
 
-      {showsLot ? (
+      {lookup !== null && code.isPending ? <p role="status">{t.place.loading}</p> : null}
+      {lookup !== null && code.isError ? (
+        <FailureNotice
+          failure={toApiError(code.error).kind === 'network' ? 'offline' : 'failed'}
+          retry={() => {
+            void code.refetch();
+          }}
+        />
+      ) : null}
+
+      {found?.kind === 'location' ? (
+        <LocationStock location={found.location} ownWarehouseId={warehouseId} uom={uom} />
+      ) : null}
+
+      {found?.kind === 'other' && missed === null ? (
         <>
           <LotPlaceView place={place} />
           {place.found === null || warehouseId === null ? null : (
@@ -410,7 +353,7 @@ export const StockInquiryScreen = () => {
         </>
       ) : null}
 
-      {selected !== null || showsLot ? null : warehouse === undefined ? (
+      {!showsList ? null : warehouse === undefined ? (
         <p role="status">{t.warehouseLoading}</p>
       ) : warehouse === null ? (
         <AlertBanner variant="warning" title={t.noWarehouse}>
