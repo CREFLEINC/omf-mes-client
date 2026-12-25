@@ -255,8 +255,11 @@ describe('입하 화면의 입하 예정', () => {
     const items = within(await screen.findByRole('region', { name: e.items }));
     expect(await items.findByRole('row', { name: /SYN-ITEM-02/u })).toBeInTheDocument();
     expect(items.queryByRole('searchbox')).toBeNull();
-    await user.click(items.getByRole('button', { name: e.filter }));
-    await user.type(items.getByRole('searchbox', { name: e.searchLabel }), 'item-01');
+    await user.click(items.getByRole('button', { name: messages.common.itemFilter.toggle }));
+    await user.type(
+      items.getByRole('searchbox', { name: messages.common.itemFilter.label }),
+      'item-01',
+    );
 
     await waitFor(() => expect(items.queryByRole('row', { name: /SYN-ITEM-02/u })).toBeNull());
     expect(items.getByRole('row', { name: /SYN-ITEM-01/u })).toBeInTheDocument();
@@ -266,11 +269,34 @@ describe('입하 화면의 입하 예정', () => {
     await user.type(items.getByRole('searchbox'), '품목 나');
     expect(await items.findByRole('row', { name: /SYN-ITEM-02/u })).toBeInTheDocument();
     await user.type(items.getByRole('searchbox'), ' 없음');
-    expect(await items.findByText(e.noMatch)).toBeInTheDocument();
+    expect(await items.findByText(messages.common.itemFilter.noMatch)).toBeInTheDocument();
 
-    await user.click(items.getByRole('button', { name: e.filter }));
+    await user.click(items.getByRole('button', { name: messages.common.itemFilter.toggle }));
     expect(items.queryByRole('searchbox')).toBeNull();
     expect(items.getAllByRole('row')).toHaveLength(3);
+  });
+
+  it('생산에 부족한 품목을 맨 위에 두고 필요일을 붙인다', async () => {
+    const user = userEvent.setup();
+    mount({
+      today: [order(1)],
+      linePages: [
+        [
+          lineOf(8601, 1000),
+          { ...lineOf(8602, 500), shortageQty: 200, shortageDate: '2026-12-26' },
+        ],
+      ],
+    });
+    await openExpected(user);
+    await user.click(await screen.findByRole('button', { name: e.open('합성 공급사 가') }));
+
+    const items = within(await screen.findByRole('region', { name: e.items }));
+    await items.findByRole('row', { name: /SYN-ITEM-02/u });
+    const [, first, second] = items.getAllByRole('row');
+    expect(first).toHaveTextContent('SYN-ITEM-02');
+    expect(first).toHaveTextContent(messages.common.shortage.tag('12-26'));
+    expect(second).toHaveTextContent('SYN-ITEM-01');
+    expect(second).not.toHaveTextContent(messages.common.shortage.label);
   });
 
   it('품목 검색 칸에 라벨이 스캔되어도 검색어로 넣지 않고 입하로 등록한다', async () => {
@@ -278,7 +304,9 @@ describe('입하 화면의 입하 예정', () => {
     const { received } = mount({ today: [order(1)] });
     await openExpected(user);
     await user.click(await screen.findByRole('button', { name: e.open('합성 공급사 가') }));
-    await user.click(await screen.findByRole('button', { name: e.filter }));
+    await user.click(
+      await screen.findByRole('button', { name: messages.common.itemFilter.toggle }),
+    );
     const field = screen.getByRole('searchbox') as HTMLInputElement;
     await user.type(field, 'SYN');
     await new Promise((resolve) => {

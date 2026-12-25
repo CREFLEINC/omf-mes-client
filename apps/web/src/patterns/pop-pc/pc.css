@@ -619,7 +619,7 @@ input.psi-input.psi-qty {
 }
 
 .psi-cols.is-material-lot {
-  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  grid-template-columns: minmax(0, 28fr) minmax(0, 72fr);
 }
 
 .psi-panel {

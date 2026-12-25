@@ -120,13 +120,13 @@ export const putaway: Translated<typeof ko.putaway> = {
   historyLink: 'Lịch sử cất hàng',
   direct: {
     count: (lots: string) => `${lots} LOT`,
-    lotsLegend: 'Danh sách vật tư chờ cất',
+    lotsLegend: 'Vật tư chờ cất',
     lotsLoading: 'Đang tải LOT chờ cất',
     lotsLoadFailed: 'Không xác nhận được LOT chờ cất. Hãy kiểm tra kết nối.',
     tasksLegend: 'Lệnh cất hàng',
     none: 'Không có LOT chờ cất hay lệnh cất hàng nào',
     noInboundLot: 'Không có LOT nhập (luồng cũ)',
-    columns: { no: 'No', item: 'Mặt hàng', qty: 'Số lượng', progress: 'Tiến độ cất' },
+    columns: { no: 'No', item: 'Mặt hàng', qty: 'Số lượng', progress: 'Cất' },
     progress: (done: number, total: number) => `${String(done)}/${String(total)}`,
     progressLabel: (done: number, total: number) =>
       `Đã cất ${String(done)} trên ${String(total)} LOT quản lý vật tư`,

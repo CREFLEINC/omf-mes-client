@@ -1,4 +1,9 @@
-import type { components } from '@omf-mes/api-client';
+import {
+  materialShortageOf,
+  shortagesFirst,
+  type components,
+  type MaterialShortage,
+} from '@omf-mes/api-client';
 
 export type ExpectedOrder = components['schemas']['PurchaseOrderListItem'];
 export type ExpectedLine = components['schemas']['PurchaseOrderLineListItem'];
@@ -57,12 +62,15 @@ export interface RemainingItem {
   uomId: number;
   uomCode: string;
   remainingQty: number;
+  shortage: MaterialShortage | null;
 }
 
 export const remainingItemsOf = (lines: readonly ExpectedLine[]): RemainingItem[] => {
   const items = new Map<string, RemainingItem>();
 
-  for (const { itemId, itemCode, itemName, uomId, uomCode, remainingQty } of lines) {
+  for (const line of lines) {
+    const { itemId, itemCode, itemName, uomId, uomCode, remainingQty } = line;
+
     if (remainingQty <= 0) continue;
 
     const key = `${String(itemId)}/${String(uomId)}`;
@@ -74,19 +82,11 @@ export const remainingItemsOf = (lines: readonly ExpectedLine[]): RemainingItem[
       uomId,
       uomCode,
       remainingQty: before + remainingQty,
+      shortage: materialShortageOf(line),
     });
   }
 
-  return [...items.values()];
-};
-
-export const matchingItemsOf = (items: readonly RemainingItem[], term: string): RemainingItem[] => {
-  const wanted = term.trim().toLowerCase();
-
-  return items.filter(
-    ({ itemCode, itemName }) =>
-      itemCode.toLowerCase().includes(wanted) || itemName.toLowerCase().includes(wanted),
-  );
+  return shortagesFirst([...items.values()], (item) => item.shortage);
 };
 
 export const warehouseCodesOf = (lines: readonly ExpectedLine[]): string[] =>

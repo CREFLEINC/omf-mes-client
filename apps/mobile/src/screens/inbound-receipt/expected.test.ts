@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import {
   dueRangeOf,
   expectedSuppliersOf,
-  matchingItemsOf,
   remainingItemsOf,
   warehouseCodesOf,
   type ExpectedLine,
@@ -88,6 +87,7 @@ describe('입하 예정 공급사', () => {
         uomId: 1,
         uomCode: 'EA',
         remainingQty: 70,
+        shortage: null,
       },
       {
         itemId: 2,
@@ -96,6 +96,7 @@ describe('입하 예정 공급사', () => {
         uomId: 1,
         uomCode: 'EA',
         remainingQty: 30,
+        shortage: null,
       },
       {
         itemId: 1,
@@ -104,21 +105,21 @@ describe('입하 예정 공급사', () => {
         uomId: 9,
         uomCode: 'KG',
         remainingQty: 5,
+        shortage: null,
       },
     ]);
   });
 
-  it('품목코드나 품목명 일부로 찾고, 검색어가 비면 전부 보인다', () => {
+  it('생산에 부족한 품목을 필요일이 이른 순으로 맨 위에 놓는다', () => {
     const items = remainingItemsOf([
       line(),
-      line({ itemId: 2, itemCode: 'SYN-2', itemName: '합성 핀' }),
+      line({ itemId: 2, shortageQty: 40, shortageDate: '2026-12-29' }),
+      line({ itemId: 3, shortageQty: 10, shortageDate: '2026-12-26' }),
+      line({ itemId: 4, shortageQty: 10, shortageDate: '2026-12-26', remainingQty: 0 }),
     ]);
-    const found = (term: string) => matchingItemsOf(items, term).map((item) => item.itemId);
 
-    expect(found(' syn-2 ')).toEqual([2]);
-    expect(found('캡')).toEqual([1]);
-    expect(found('없음')).toEqual([]);
-    expect(found(' ')).toEqual([1, 2]);
+    expect(items.map((item) => item.itemId)).toEqual([3, 2, 1]);
+    expect(items[0]?.shortage).toEqual({ qty: 10, date: '2026-12-26' });
   });
 
   it('창고는 남은 품목의 것만 한 번씩 보인다', () => {

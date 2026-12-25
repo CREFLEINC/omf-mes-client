@@ -484,4 +484,36 @@ describe('PC 모드', () => {
       await screen.findByRole('textbox', { name: t.pc.issueQtyOf('SYN-ITEM-03') }),
     ).toHaveValue('50');
   });
+
+  it('생산에 부족한 품목이 있으면 맨 위에 두고 부족한 양과 필요일을 보인다', async () => {
+    const user = userEvent.setup();
+    const options = withPos();
+    const lines = options.purchaseOrders?.[0]?.lines ?? [];
+    Object.assign(lines[1] ?? {}, { shortageQty: 1200, shortageDate: '2026-12-26' });
+    renderLabelScreen(options);
+
+    await openLines(user);
+    const table = screen.getByRole('table', { name: t.pc.lines });
+    const [header, first, second] = within(table).getAllByRole('row');
+    const at = within(header as HTMLElement)
+      .getAllByRole('columnheader')
+      .findIndex((cell) => cell.textContent === messages.common.shortage.label);
+    const cellsOf = (row: HTMLElement | undefined) =>
+      within(row as HTMLElement)
+        .getAllByRole('cell')
+        .slice(at, at + 2)
+        .map((cell) => cell.textContent);
+    expect(at).toBeGreaterThan(0);
+    expect(first).toHaveTextContent('SYN-ITEM-03');
+    expect(cellsOf(first)).toEqual(['1,200', '12-26']);
+    expect(second).toHaveTextContent('SYN-ITEM-01');
+    expect(cellsOf(second)).toEqual(['', '']);
+
+    await user.click(screen.getByText('SYN-PO-08'));
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('columnheader', { name: messages.common.shortage.label }),
+      ).toBeNull();
+    });
+  });
 });

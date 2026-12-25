@@ -122,7 +122,7 @@ export const putaway = {
     tasksLegend: '적치 요청',
     none: '적치할 LOT 과 적치 요청이 없습니다',
     noInboundLot: '입하 LOT 없음(이전 방식)',
-    columns: { no: 'No', item: '품목', qty: '수량', progress: '적치 진척' },
+    columns: { no: 'No', item: '품목', qty: '수량', progress: '적치' },
     progress: (done: number, total: number) => `${String(done)}/${String(total)}`,
     progressLabel: (done: number, total: number) =>
       `자재 관리 LOT ${String(total)}개 중 ${String(done)}개 적치 완료`,

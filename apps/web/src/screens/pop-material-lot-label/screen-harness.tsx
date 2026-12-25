@@ -141,6 +141,8 @@ export interface HarnessPoLine {
   receivedQty: number;
   creatable: number;
   uomCode?: string;
+  shortageQty?: number;
+  shortageDate?: string;
 }
 
 export interface HarnessPo {
@@ -540,6 +542,8 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
               receivedQty: line.receivedQty,
               remainingQty: line.orderedQty - line.receivedQty,
               ...lineCounts(po, line),
+              shortageQty: line.shortageQty ?? 0,
+              shortageDate: line.shortageDate ?? null,
               defaultsStatus: pair?.defaultsStatus ?? 'OK',
               lotDefaults: pair?.lotDefaults ?? null,
               inspectionRequired: pair?.inspectionRequired ?? false,

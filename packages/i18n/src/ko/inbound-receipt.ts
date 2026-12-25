@@ -85,11 +85,6 @@ export const inboundReceipt = {
     itemsLoading: '입하할 품목을 불러오는 중입니다',
     itemsLoadFailed: '입하할 품목을 불러오지 못했습니다',
     noneLeft: '이 공급사의 발주는 모두 입하되었습니다',
-    filter: '필터',
-    searchLabel: '품목 검색',
-    searchPlaceholder: '품목코드, 품목명',
-    searchClear: '검색어 지우기',
-    noMatch: '검색된 품목이 없습니다',
   },
   lots: {
     label: '자재 관리 LOT 목록',

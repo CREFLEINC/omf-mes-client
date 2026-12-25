@@ -1,4 +1,5 @@
-import { AlertBanner, Icon } from '@crefle/web-ui';
+import { AlertBanner } from '@crefle/web-ui';
+import { shortageDay } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
@@ -6,21 +7,16 @@ import { useBackStep } from '../../patterns/back-step';
 import { Button } from '../../patterns/button';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
+import { ItemFilterButton, ItemSearch } from '../../patterns/item-filter';
 import { ListLoading } from '../../patterns/list-loading';
 import { useListScroll } from '../../patterns/list-scroll';
 import { useLoadFailure } from '../../patterns/load-failure';
+import { matchingItemsOf } from '../../patterns/matching-items';
 import { plantToday } from '../../patterns/plant-time';
 import { useRevealedRows } from '../../patterns/reveal-rows';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { TaskHeader } from '../../patterns/task-header';
-import {
-  dueRangeOf,
-  matchingItemsOf,
-  remainingItemsOf,
-  warehouseCodesOf,
-  type ExpectedSupplier,
-} from './expected';
-import { ItemSearch } from './item-search';
+import { dueRangeOf, remainingItemsOf, warehouseCodesOf, type ExpectedSupplier } from './expected';
 import { qtyNumber } from './lot-format';
 import { useExpectedLines, useExpectedSuppliers, type ExpectedDue } from './queries';
 import '../../patterns/list-box.css';
@@ -154,7 +150,6 @@ const SupplierItems = ({
 }) => {
   const failureText = useLoadFailure();
   const [term, setTerm] = useState<string | null>(null);
-  const isFiltering = term !== null;
   const lines = useExpectedLines(plantId, supplier.supplierId, due, today);
   const all = remainingItemsOf(lines.data ?? []);
   const items = matchingItemsOf(all, term ?? '');
@@ -174,26 +169,14 @@ const SupplierItems = ({
         <FitName className="receive-expected__head" text={supplier.supplierName} min={13} />
       </TaskHeader>
       <section className="receive-expected__part" aria-label={t.items}>
-        <div className="receive-expected__title">
+        <div className="item-filter__title">
           <h2 className="list-title">
             {t.items}
             {all.length === 0 ? null : <span className="list-title__count">{items.length}</span>}
           </h2>
-          {all.length === 0 ? null : (
-            <Button
-              variant="outlined"
-              size="sm"
-              leadingIcon={<Icon name="filter_list" size={18} />}
-              aria-expanded={isFiltering}
-              onClick={() => {
-                setTerm(isFiltering ? null : '');
-              }}
-            >
-              {t.filter}
-            </Button>
-          )}
+          {all.length === 0 ? null : <ItemFilterButton term={term} onTerm={setTerm} />}
         </div>
-        {isFiltering ? <ItemSearch term={term} onTerm={setTerm} onScan={onScan} /> : null}
+        {term === null ? null : <ItemSearch term={term} onTerm={setTerm} onScan={onScan} />}
         {lines.isPending ? <ListLoading label={t.itemsLoading} /> : null}
         {lines.error === null ? null : (
           <FailureBanner variant="error" title={failureText(lines.error, t.itemsLoadFailed)}>
@@ -212,7 +195,7 @@ const SupplierItems = ({
           <AlertBanner variant="info" title={t.noneLeft} />
         ) : null}
         {all.length > 0 && items.length === 0 ? (
-          <p className="receive-tally__empty">{t.noMatch}</p>
+          <p className="receive-tally__empty">{messages.common.itemFilter.noMatch}</p>
         ) : null}
         {items.length === 0 ? null : (
           <div className="list-box">
@@ -238,14 +221,21 @@ const SupplierItems = ({
                   <tr key={`${String(item.itemId)}/${String(item.uomId)}`}>
                     <td className="pda-table__no">{index + 1}</td>
                     <td className="receive-expected__item">
-                      <FitName
-                        className="pda-table__code receive-expected__code"
-                        text={item.itemCode}
-                        min={9}
-                        lines={1}
-                        whole
-                        plain
-                      />
+                      <span className="receive-expected__code-line">
+                        <FitName
+                          className="pda-table__code receive-expected__code"
+                          text={item.itemCode}
+                          min={9}
+                          lines={1}
+                          whole
+                          plain
+                        />
+                        {item.shortage === null ? null : (
+                          <span className="receive-expected__shortage">
+                            {messages.common.shortage.tag(shortageDay(item.shortage))}
+                          </span>
+                        )}
+                      </span>
                       <FitName
                         className="receive-expected__name"
                         text={item.itemName}
