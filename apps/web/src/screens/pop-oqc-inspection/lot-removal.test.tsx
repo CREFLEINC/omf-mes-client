@@ -207,7 +207,7 @@ describe('OQC 판정에서 불량 빼기와 채우기', () => {
 
   it('조회에 removalLocations 가 없는 서버에서는 합격에 불량 칸을 열지 않고 바로 저장한다', async () => {
     const { removalLocations: _locations, removalBlockedCode: _code, ...oldLookup } = LOOKUP;
-    const { user, writes } = setup({ lookup: oldLookup });
+    const { user, writes } = setup({ lookup: oldLookup as LotOqcLookup });
 
     await accept(user);
     expect(screen.queryByRole('button', { name: t.entry.defectAdd })).not.toBeInTheDocument();

@@ -188,6 +188,8 @@ export const traceTree: Translated<typeof ko.traceTree> = {
       SEPARATED_LOT: 'LOT chia',
       SPLIT_ORIGIN: 'LOT gốc đã tách',
       SEPARATED_ORIGIN: 'LOT gốc đã chia',
+      REFILLED_LOT: 'LOT đã nhận hàng',
+      REFILL_SOURCE: 'LOT đã cho hàng',
       WORK_ORDER: 'W/O',
       PRODUCTION_LOT: 'LOT sản xuất',
       SEMI_LOT: 'LOT bán thành phẩm',
@@ -214,6 +216,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     openOther: (lotNo: string, where: string): string => `${lotNo}: ${where}`,
     consumed: (qty: string): string => `Đưa vào ${qty}`,
     produced: (qty: string): string => `Sản lượng ${qty}`,
+    refilled: (qty: string): string => `Bù ${qty}`,
     received: (date: string): string => `${date} nhập hàng`,
     depth: (depth: number): string => `Cấp ${depth}`,
     splitNote: (goodsIssueNo: string, lineNo: number | null): string =>
@@ -221,6 +224,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
         ? `Tách khi xuất một phần ${goodsIssueNo}`
         : `Tách khi xuất một phần ${goodsIssueNo} dòng ${String(lineNo)}`,
     separatedNote: 'Chia LOT sản xuất',
+    refillNote: 'Bù số lượng lỗi đã lấy ra khi OQC',
     materialNote: (parts: string): string => parts,
     supplierLotNote: (no: string): string => `LOT nhà cung cấp ${no}`,
     iqc: (name: string): string => `IQC ${name}`,

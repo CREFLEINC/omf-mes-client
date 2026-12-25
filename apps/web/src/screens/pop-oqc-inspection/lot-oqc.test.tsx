@@ -35,6 +35,8 @@ const LOOKUP: LotOqcLookup = {
   inspectionPlanVersionId: 3101,
   lastJudgment: null,
   blockedCode: null,
+  removalLocations: [],
+  removalBlockedCode: null,
 };
 
 const appearanceSpec = {
@@ -131,6 +133,10 @@ const judgedLookup = (
     inspectedAt: '2026-12-25T02:00:00Z',
     lotNo: LOOKUP.lotNo,
     cancelBlockedCode: null,
+    removedQty: 0,
+    defectLot: null,
+    refills: [],
+    givenTo: [],
     ...judgment,
   },
 });
@@ -445,6 +451,10 @@ describe('OQC 검사 LOT 스캔 판정', () => {
             lotNo: LOOKUP.lotNo,
             inspectionResultId: 6100,
             cancelBlockedCode: null,
+            removedQty: 0,
+            defectLot: null,
+            refills: [],
+            givenTo: [],
           },
         },
       ],

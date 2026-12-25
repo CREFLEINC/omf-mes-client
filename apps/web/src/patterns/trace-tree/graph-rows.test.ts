@@ -159,6 +159,30 @@ describe('계보 줄 만들기(graph → rows)', () => {
     expect(lineage.all.map((line) => line.stage)).toEqual(['SEPARATED_LOT', 'SEPARATED_ORIGIN']);
   });
 
+  it('OQC 에서 채운 관계는 받은 LOT · 준 LOT 으로 적고, 서로 채워 준 고리에서 멈춘다', () => {
+    const mutual = graph(
+      'L:1',
+      [lot(1), lot(2), { nodeKey: 'S:1', kind: 'SHIPMENT' }],
+      [
+        edge('L:1', 'L:2', 'REFILL', 2),
+        edge('L:2', 'L:1', 'REFILL', 1),
+        edge('L:2', 'S:1', 'SHIPPED'),
+      ],
+    );
+    const forward = buildLineage(mutual);
+    expect(forward.all.map((line) => [line.nodeKey, line.stage, line.mark])).toEqual([
+      ['L:1', 'PRODUCTION_LOT', 'none'],
+      ['L:2', 'REFILLED_LOT', 'none'],
+      ['L:1', 'REFILLED_LOT', 'cycle'],
+      ['S:1', 'SHIPMENT', 'none'],
+    ]);
+
+    const backward = buildLineage(
+      graph('L:2', [lot(2), lot(1)], [edge('L:2', 'L:1', 'REFILL_FROM', 2)]),
+    );
+    expect(backward.all.map((line) => line.stage)).toEqual(['PRODUCTION_LOT', 'REFILL_SOURCE']);
+  });
+
   it('2026-12-09 입하 LOT 과 부분 출고 분할의 원래 LOT 은 계보 줄로 펴지 않는다(분리의 원래 LOT 은 편다)', () => {
     const split = graph(
       'L:9',

@@ -134,6 +134,7 @@ export interface DefectReasonRowsProps {
   onChange: (rows: DefectRowDraft[]) => void;
   disabled?: boolean;
   uomCode?: string;
+  title?: string;
 }
 
 export const DefectReasonRows = ({
@@ -142,6 +143,7 @@ export const DefectReasonRows = ({
   onChange,
   disabled = false,
   uomCode,
+  title = t.title,
 }: DefectReasonRowsProps) => {
   const options = flattenGroups(choices.groups ?? []).map((choice) => ({
     value: String(choice.id),
@@ -158,7 +160,7 @@ export const DefectReasonRows = ({
   return (
     <div className="defect-reason">
       <div className="defect-reason-head">
-        <h4>{t.title}</h4>
+        <h4>{title}</h4>
         {choices.notice !== null && choices.groups !== undefined && (
           <span className="defect-reason-notice" role="status">
             <Icon name="info" size={16} aria-hidden />
@@ -185,7 +187,7 @@ export const DefectReasonRows = ({
         </AlertBanner>
       )}
       {rows.length > 0 && (
-        <div className="defect-reason-rows" role="group" aria-label={t.title}>
+        <div className="defect-reason-rows" role="group" aria-label={title}>
           {rows.map((row, index) => (
             <div key={row.key} className="defect-reason-row">
               <Select
