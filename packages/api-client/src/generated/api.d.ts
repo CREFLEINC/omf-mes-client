@@ -76650,6 +76650,11 @@ export interface components {
       materialShortage?: components['schemas']['WorkOrderResultCheckMaterialShortage'] | null;
     };
     WorkOrderResultCheckMaterialShortage: {
+      /**
+       * @description 보유량을 무엇으로 셌는가 — INPUT_SCAN = 투입 스캔 공정의 실적 저장 전 확인이라 투입 스캔한 양 · HELD = 출고 기준(작업 시작 확인 · 투입 스캔 안 쓰는 공정). 근거: omf-mes-server#1881
+       * @enum {string}
+       */
+      basis?: 'INPUT_SCAN' | 'HELD';
       items: components['schemas']['WorkOrderResultCheckMaterialShortageItem'][];
     };
     WorkOrderResultCheckMaterialShortageItem: {

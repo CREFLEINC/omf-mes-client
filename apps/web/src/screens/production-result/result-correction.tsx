@@ -44,7 +44,7 @@ import {
   WipShortageNotice,
   wipShortageOf,
   type ResultCheck,
-  type MaterialShortageItem,
+  type MaterialShortage,
   type WipShortage,
 } from './over-check';
 import {
@@ -338,7 +338,7 @@ const EditStep = ({
     body: ProductionResultCorrect;
   } | null>(null);
   const [wipShortage, setWipShortage] = useState<WipShortage | null>(null);
-  const [materialShortage, setMaterialShortage] = useState<MaterialShortageItem[] | null>(null);
+  const [materialShortage, setMaterialShortage] = useState<MaterialShortage | null>(null);
   const isBusy = write.isSaving || isCheckingOver;
   const [lotRule, setLotRule] = useState<LotRule>('auto');
   const serverErrors =
@@ -517,7 +517,8 @@ const EditStep = ({
       )}
       {materialShortage !== null && (
         <MaterialShortageNotice
-          items={materialShortage}
+          items={materialShortage.items}
+          byInput={materialShortage.byInput}
           onClose={() => setMaterialShortage(null)}
         />
       )}
