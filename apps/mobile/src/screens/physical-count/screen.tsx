@@ -1,18 +1,27 @@
-import { AlertBanner, Icon, Select } from '@crefle/web-ui';
+import { AlertBanner, IconButton, Select } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
+import { Button } from '../../patterns/button';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { playErrorTone } from '../../patterns/error-tone';
 import { ItemPicker } from '../../patterns/item-picker';
 import { lotLabelOf, shortLotNos } from '../../patterns/lot-short-no';
 import { useOnlineStatus } from '../../patterns/online-status';
 import { signal } from '../../patterns/scan-feedback';
+import { useScanQueue } from '../../patterns/scan-queue';
 import { ScanZone } from '../../patterns/scan-zone';
 import { useCodeValues } from '../../patterns/code-values';
-import { useLocationByCode } from '../../patterns/locations';
+import { formatPackQty } from '../../patterns/package-qty';
+import {
+  WAREHOUSE_WHOLE,
+  isDividingLocation,
+  useZones,
+  wholeOf,
+  type Location,
+} from '../../patterns/locations';
 import { uomLabelOf, useUomCodes } from '../../patterns/masters';
 import { referenceFromQuery, referenceLabel, type ReferenceState } from '../../patterns/reference';
 import { RejectedNotice } from '../../patterns/rejected-notice';
@@ -21,14 +30,16 @@ import { useOutbox } from '../../patterns/outbox';
 import { TaskHeader } from '../../patterns/task-header';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
-import { useUnsavedGuard } from '../../patterns/unsaved-guard';
+import { leaveWith, useUnsavedGuard } from '../../patterns/unsaved-guard';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import {
   useCountLines,
   useCountSummary,
+  useFindCode,
   useOpenCounts,
+  useReloadCountLines,
   useUncountedLocations,
   useWarehouseNames,
 } from './queries';
@@ -41,9 +52,12 @@ import {
   qtyProblemOf,
   queuedForLocationOf,
   hasUnsentEntry,
+  isSameStock,
+  mergeLines,
   toCountDraft,
+  uncountedPlanned,
   type DraftLine,
-  type InventoryCount,
+  type LineEdits,
 } from './count';
 import './screen.css';
 import '../../patterns/list-box.css';
@@ -54,8 +68,12 @@ const t = messages.physicalCount;
 const VARIANCE_REASON = 'VARIANCE_REASON';
 const INVENTORY_COUNT_TYPE = 'INVENTORY_COUNT_TYPE';
 const SHOWN_LOCATIONS = 4;
+const PAGE_LINES = 100;
 
-type Outcome = 'held' | 'sent' | 'rejected';
+type Outcome = { kind: 'held' } | { kind: 'sent'; left: number } | { kind: 'rejected' };
+
+type Notice =
+  { kind: 'scan-error'; text: string } | { kind: 'lot-added'; lotNo: string } | { kind: 'recheck' };
 
 const qtyFieldId = (key: string): string => `physical-count-qty-${key}`;
 
@@ -67,32 +85,45 @@ export const PhysicalCountScreen = () => {
   const { worker } = useWorkerSession();
 
   const [countId, setCountId] = useState<number | null>(null);
-  const [scanned, setScanned] = useState<string | null>(null);
-  const [lines, setLines] = useState<DraftLine[]>([]);
+  const [at, setAt] = useState<Location | null>(null);
+  const [edits, setEdits] = useState<LineEdits>({});
+  const [added, setAdded] = useState<DraftLine[]>([]);
   const [keypadFor, setKeypadFor] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
   const [addingItem, setAddingItem] = useState(false);
-  const added = useRef(0);
+  const addedSeq = useRef(0);
   const online = useOnlineStatus();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [looking, setLooking] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const inFlight = useRef(false);
+  const linesTop = useRef<HTMLElement | null>(null);
 
   const counts = useOpenCounts();
   const count = (counts.data ?? []).find((each) => each.inventoryCountId === countId) ?? null;
-  const location = useLocationByCode(count?.warehouseId ?? null, scanned);
-  const at = location.data ?? null;
   const planned = useCountLines(countId, at?.locationId ?? null);
+  const reload = useReloadCountLines();
+  const findCode = useFindCode();
+  const lines = useMemo(
+    () => mergeLines(planned.data ?? [], edits, added),
+    [planned.data, edits, added],
+  );
+
+  const latest = useRef({ countId, at, edits, added });
+  latest.current = { countId, at, edits, added };
 
   const [scanSeq, setScanSeq] = useState(0);
   const signaledSeq = useRef(0);
   const plannedCount = planned.isSuccess ? planned.data.length : null;
 
   useEffect(() => {
-    if (scanned === null || signaledSeq.current === scanSeq) {
+    if (at === null || signaledSeq.current === scanSeq) {
       return;
     }
 
-    if (location.data === null || location.isError || planned.isError) {
+    if (planned.isError) {
       signaledSeq.current = scanSeq;
       playErrorTone();
       return;
@@ -102,10 +133,35 @@ export const PhysicalCountScreen = () => {
       signaledSeq.current = scanSeq;
       signal(plannedCount === 0 ? 'warn' : 'confirm');
     }
-  }, [scanSeq, scanned, location.data, location.isError, planned.isError, plannedCount]);
+  }, [scanSeq, at, planned.isError, plannedCount]);
   const reasons = useCodeValues(VARIANCE_REASON);
   const summary = useCountSummary(countId);
   const remaining = useUncountedLocations(countId);
+
+  const zones = useZones(count?.warehouseId ?? null);
+  const divided = (zones.data ?? []).some(isDividingLocation);
+  const whole = divided ? null : wholeOf(zones.data ?? []);
+  const placeNameOf = (place: Pick<Location, 'locationCode' | 'systemRoleCode'>): string => {
+    if (!place.systemRoleCode) return place.locationCode;
+
+    return divided && place.systemRoleCode === WAREHOUSE_WHOLE
+      ? t.location.unassigned
+      : t.location.systemPlace[place.systemRoleCode];
+  };
+  const systemPlaces = (zones.data ?? []).filter(
+    (zone) =>
+      zone.systemRoleCode &&
+      (zone.locationId === whole?.locationId ||
+        (remaining.data ?? []).some((each) => each.locationId === zone.locationId)),
+  );
+  const onlyPlace =
+    whole !== null && !remaining.isPending && systemPlaces.length === 1 ? whole : null;
+
+  useEffect(() => {
+    if (onlyPlace !== null && at === null) {
+      setAt(onlyPlace);
+    }
+  }, [onlyPlace, at]);
 
   const warehouses = useWarehouseNames();
   const warehouseOf = referenceFromQuery(warehouses, (name: string) => name);
@@ -128,67 +184,154 @@ export const PhysicalCountScreen = () => {
         ? queuedForLocationOf(pendingOf(COUNT_LABEL), countId, at.locationId)
         : 1;
 
-  const ready =
+  const isReady = (current: DraftLine[]): boolean =>
     count !== null &&
     canSubmit(
       at,
-      lines,
+      current,
       worker !== null,
       queuedForLocation,
       count,
       (reasons.data ?? []).map((reason) => reason.code),
     );
 
-  useEffect(() => {
-    const rows = planned.data;
+  const ready = planned.data !== undefined && isReady(lines);
 
-    if (rows === undefined) {
+  const clearDraft = () => {
+    setEdits({});
+    setAdded([]);
+    setKeypadFor(null);
+    setPage(0);
+    setNotice(null);
+    setSaveFailed(false);
+    setOutcome(null);
+  };
+
+  const moveTo = (place: Location) => {
+    clearDraft();
+    setAt(place);
+  };
+
+  const openLine = (key: string, index: number) => {
+    setPage(Math.floor(index / PAGE_LINES));
+    setKeypadFor(key);
+  };
+
+  const addLine = (
+    place: Location,
+    stock: Pick<DraftLine, 'itemId' | 'lotId' | 'uomId' | 'itemCode' | 'lotNo'>,
+  ) => {
+    const known = lines.findIndex((line) => isSameStock(line, stock));
+
+    if (known !== -1) {
+      openLine((lines[known] as DraftLine).key, known);
       return;
     }
 
-    setLines((current) => {
-      const typed = new Map(current.map((line) => [line.key, line]));
+    addedSeq.current += 1;
+    const key = `added-${String(addedSeq.current)}`;
 
-      const next = rows.map((row) => ({
-        key: `line-${String(row.inventoryCountLineId)}`,
-        inventoryCountLineId: row.inventoryCountLineId,
-        locationId: row.locationId,
-        itemId: row.itemId,
-        lotId: row.lotId ?? null,
-        uomId: row.uomId,
-        itemCode: row.itemCode ?? '',
-        lotNo: row.lotNo ?? null,
-        systemQty: row.systemQty ?? null,
-        counted: row.counted,
-        previousQty: row.counted ? row.countedQty : null,
-        previousCountedAt: row.counted ? row.countedAt : null,
-        previousReasonCode: row.varianceReasonCode ?? null,
-        qty:
-          typed.get(`line-${String(row.inventoryCountLineId)}`)?.qty ??
-          (row.counted ? String(row.countedQty) : ''),
-        reasonCode:
-          typed.get(`line-${String(row.inventoryCountLineId)}`)?.reasonCode ??
-          row.varianceReasonCode ??
-          '',
-      }));
+    setAdded((current) => [
+      ...current,
+      {
+        ...stock,
+        key,
+        inventoryCountLineId: null,
+        locationId: place.locationId,
+        systemQty: count?.blindCount === true ? null : 0,
+        counted: false,
+        previousQty: null,
+        previousCountedAt: null,
+        previousReasonCode: null,
+        qty: '',
+        reasonCode: '',
+      },
+    ]);
+    openLine(key, lines.length);
+  };
 
-      return [...next, ...current.filter((line) => line.inventoryCountLineId === null)];
+  const refuseScan = (text: string) => {
+    setNotice({ kind: 'scan-error', text });
+    playErrorTone();
+  };
+
+  const takeCode = useScanQueue(async (code) => {
+    if (count === null || inFlight.current) {
+      return;
+    }
+
+    setNotice(null);
+
+    if (at !== null && code === at.locationCode) {
+      setScanSeq((seq) => seq + 1);
+      return;
+    }
+
+    const known = lines.findIndex((line) => line.lotNo === code);
+
+    if (known !== -1) {
+      openLine((lines[known] as DraftLine).key, known);
+      signal('confirm');
+      return;
+    }
+
+    setLooking(true);
+    const found = await findCode(count.warehouseId, code)
+      .catch(() => null)
+      .finally(() => {
+        setLooking(false);
+      });
+
+    if (
+      inFlight.current ||
+      latest.current.countId !== countId ||
+      latest.current.at?.locationId !== at?.locationId
+    ) {
+      return;
+    }
+
+    if (found === null) {
+      refuseScan(t.scan.failed);
+      return;
+    }
+
+    if (found.kind === 'location') {
+      leaveWith(() => {
+        moveTo(found.location);
+        setScanSeq((seq) => seq + 1);
+      });
+      return;
+    }
+
+    if (at === null) {
+      refuseScan(found.kind === 'none' ? t.location.notFound(code) : t.scan.placeFirst);
+      return;
+    }
+
+    if (found.kind === 'none') {
+      refuseScan(t.scan.notFound(code));
+      return;
+    }
+
+    if (planned.data === undefined) {
+      refuseScan(t.scan.waitLines);
+      return;
+    }
+
+    addLine(at, {
+      itemId: found.lot.itemId,
+      lotId: found.lot.lotId,
+      uomId: found.lot.uomId,
+      itemCode: found.itemCode,
+      lotNo: found.lot.lotNo,
     });
-  }, [planned.data]);
+    setNotice({ kind: 'lot-added', lotNo: found.lot.lotNo });
+    signal('warn');
+  });
 
   const scanField = useScanField({
     onScan: (value) => {
-      const code = value.trim();
-
-      setScanSeq((seq) => seq + 1);
-
-      if (code === scanned && at !== null) {
-        return;
-      }
-
-      setLines([]);
-      setKeypadFor(null);
-      setScanned(code);
+      takeCode(value.trim());
     },
   });
 
@@ -199,16 +342,24 @@ export const PhysicalCountScreen = () => {
     setKeypadFor(null);
   });
   const leaveLocation = () => {
-    setScanned(null);
-    setLines([]);
-    setKeypadFor(null);
+    clearDraft();
+    setAt(null);
+
+    if (onlyPlace !== null) {
+      setCountId(null);
+      return;
+    }
+
+    void remaining.refetch();
+    void summary.refetch();
   };
-  const atLocation = countId !== null && scanned !== null;
+  const atLocation = countId !== null && at !== null;
   const innermost = !addingItem && keypadFor === null;
   const unsaved = outcome === null && atLocation && lines.some(hasUnsentEntry);
   useBackStep(innermost && atLocation && !unsaved, leaveLocation);
   const unsavedGuard = useUnsavedGuard(unsaved, leaveLocation, { back: innermost });
-  useBackStep(!addingItem && keypadFor === null && countId !== null && scanned === null, () => {
+  useBackStep(innermost && countId !== null && at === null, () => {
+    setNotice(null);
     setCountId(null);
   });
 
@@ -217,32 +368,53 @@ export const PhysicalCountScreen = () => {
   const keypadAt = lines.findIndex((line) => line.key === keypadFor);
   const keypad = keypadAt === -1 ? null : { at: keypadAt, line: lines[keypadAt] as DraftLine };
 
-  const lotShorts = shortLotNos(
-    lines.map((line) => line.lotNo).filter((lotNo): lotNo is string => lotNo !== null),
+  const lotShorts = useMemo(
+    () =>
+      shortLotNos(
+        lines.map((line) => line.lotNo).filter((lotNo): lotNo is string => lotNo !== null),
+      ),
+    [lines],
   );
+  const pageCount = Math.max(1, Math.ceil(lines.length / PAGE_LINES));
+  const shownPage = Math.min(page, pageCount - 1);
+  const firstShown = shownPage * PAGE_LINES;
   const showSystem = count?.blindCount !== true;
 
-  const setQty = (key: string, value: string) => {
-    setLines((current) =>
-      current.map((each) => {
-        if (each.key !== key) return each;
-        const changed = { ...each, qty: value };
+  const setQty = (line: DraftLine, qty: string) => {
+    const keepsReason = count === null || needsReason(count, { ...line, qty });
 
-        return count !== null && !needsReason(count, changed)
-          ? { ...changed, reasonCode: '' }
-          : changed;
-      }),
-    );
+    setEdits((current) => ({
+      ...current,
+      [line.key]: { qty, reasonCode: keepsReason ? line.reasonCode : '' },
+    }));
   };
 
-  const restart = () => {
-    setScanned(null);
-    setLines([]);
-    setOutcome(null);
-    setSaveFailed(false);
-    void remaining.refetch();
-    void summary.refetch();
-    scanField.focus();
+  const turnPage = (next: number) => {
+    setKeypadFor(null);
+    setPage(next);
+    linesTop.current?.scrollIntoView?.({ block: 'start' });
+  };
+
+  const keepCounting = async () => {
+    if (count === null || at === null || inFlight.current) {
+      return;
+    }
+
+    inFlight.current = true;
+    setSaving(true);
+
+    try {
+      const rows = await reload(count.inventoryCountId, at.locationId);
+      const next = rows.findIndex((row) => !row.counted);
+
+      clearDraft();
+      setPage(Math.floor(Math.max(next, 0) / PAGE_LINES));
+    } catch {
+      refuseScan(t.location.loadFailed);
+    } finally {
+      inFlight.current = false;
+      setSaving(false);
+    }
   };
 
   const submit = async () => {
@@ -251,16 +423,34 @@ export const PhysicalCountScreen = () => {
     }
 
     inFlight.current = true;
+    setSaving(true);
     setSaveFailed(false);
+    setNotice(null);
 
     try {
+      const rows = online
+        ? await reload(count.inventoryCountId, at.locationId).catch(() => planned.data)
+        : planned.data;
+      const current = mergeLines(rows ?? [], latest.current.edits, latest.current.added);
+
+      if (!isReady(current)) {
+        const unexplained = current.findIndex(
+          (line) => needsReason(count, line) && line.reasonCode === '',
+        );
+
+        setPage(Math.floor(Math.max(unexplained, 0) / PAGE_LINES));
+        setNotice({ kind: 'recheck' });
+        playErrorTone();
+        return;
+      }
+
       const draft = toCountDraft(
         count,
         at.locationId,
-        lines,
+        current,
         new Date(),
         worker.workerNo,
-        at.locationCode,
+        placeNameOf(at),
       );
 
       try {
@@ -279,17 +469,18 @@ export const PhysicalCountScreen = () => {
         (result !== null && result.rejected.some((each) => mine(each.entry))) ||
         isRejected(draft.idempotencyKey)
       ) {
-        setOutcome('rejected');
+        setOutcome({ kind: 'rejected' });
         playErrorTone();
         return;
       }
 
       const held = result === null || result.remaining.some(mine);
 
-      setOutcome(held ? 'held' : 'sent');
+      setOutcome(held ? { kind: 'held' } : { kind: 'sent', left: uncountedPlanned(current) });
       signal(held ? 'warn' : 'confirm');
     } finally {
       inFlight.current = false;
+      setSaving(false);
     }
   };
 
@@ -299,33 +490,17 @@ export const PhysicalCountScreen = () => {
         {unsavedGuard}
         <ItemPicker
           onPick={(picked) => {
-            if (at === null) {
-              setAddingItem(false);
-              return;
-            }
+            setAddingItem(false);
 
-            added.current += 1;
-            setLines((current) => [
-              ...current,
-              {
-                key: `added-${String(added.current)}`,
-                inventoryCountLineId: null,
-                locationId: at.locationId,
+            if (at !== null) {
+              addLine(at, {
                 itemId: picked.itemId,
                 lotId: null,
                 uomId: picked.baseUomId,
                 itemCode: picked.itemCode,
                 lotNo: null,
-                systemQty: 0,
-                counted: false,
-                previousQty: null,
-                previousCountedAt: null,
-                previousReasonCode: null,
-                qty: '',
-                reasonCode: '',
-              },
-            ]);
-            setAddingItem(false);
+              });
+            }
           }}
           onCancel={() => {
             setAddingItem(false);
@@ -336,16 +511,31 @@ export const PhysicalCountScreen = () => {
   }
 
   if (outcome !== null) {
+    const left = outcome.kind === 'sent' ? outcome.left : 0;
+    const next = { label: onlyPlace === null ? t.another : t.backToPlans, onClick: leaveLocation };
+
     return (
       <div className="physical-count with-bottom-action-bar">
-        {outcome === 'sent' ? <AlertBanner variant="success" title={t.sent.title} /> : null}
-        {outcome === 'held' ? (
+        {outcome.kind === 'sent' ? (
+          <AlertBanner variant="success" title={left === 0 ? t.sent.title : t.sent.partlyTitle}>
+            {left === 0 ? null : t.sent.left(formatPackQty(left))}
+          </AlertBanner>
+        ) : null}
+        {outcome.kind === 'held' ? (
           <AlertBanner variant="warning" title={t.held.title}>
             {t.held.description}
           </AlertBanner>
         ) : null}
-        {outcome === 'rejected' ? <RejectedNotice title={t.rejected.title} /> : null}
-        <BottomActionBar primary={{ label: t.another, onClick: restart }} />
+        {outcome.kind === 'rejected' ? <RejectedNotice title={t.rejected.title} /> : null}
+        {notice?.kind === 'scan-error' ? <AlertBanner variant="error" title={notice.text} /> : null}
+        {left === 0 ? (
+          <BottomActionBar primary={next} />
+        ) : (
+          <BottomActionBar
+            primary={{ label: t.keepCounting, busy: saving, onClick: () => void keepCounting() }}
+            secondary={next}
+          />
+        )}
       </div>
     );
   }
@@ -391,8 +581,6 @@ export const PhysicalCountScreen = () => {
                   {open.map((each, index) => {
                     const pick = () => {
                       setCountId(each.inventoryCountId);
-                      setScanned(null);
-                      setLines([]);
                     };
 
                     return (
@@ -429,6 +617,38 @@ export const PhysicalCountScreen = () => {
 
   const countedHere = countedLines(lines).length;
   const columnCount = showSystem ? 5 : 4;
+  const leftNames = (remaining.data ?? []).map((each) =>
+    placeNameOf(
+      (zones.data ?? []).find((zone) => zone.locationId === each.locationId) ?? {
+        locationCode: each.locationCode,
+        systemRoleCode: null,
+      },
+    ),
+  );
+  const pager = (place: string) =>
+    pageCount === 1 ? null : (
+      <div className={`physical-count__pager ${place}`}>
+        <IconButton
+          icon="chevron_left"
+          size="md"
+          aria-label={t.lines.page.previous}
+          disabled={shownPage === 0}
+          onClick={() => {
+            turnPage(shownPage - 1);
+          }}
+        />
+        <span>{t.lines.page.at(shownPage + 1, pageCount)}</span>
+        <IconButton
+          icon="chevron_right"
+          size="md"
+          aria-label={t.lines.page.next}
+          disabled={shownPage === pageCount - 1}
+          onClick={() => {
+            turnPage(shownPage + 1);
+          }}
+        />
+      </div>
+    );
 
   return (
     <div
@@ -441,11 +661,9 @@ export const PhysicalCountScreen = () => {
       {unsavedGuard}
       <ScanZone
         field={scanField}
-        label={t.location.scanLabel}
-        prompt={t.location.scanPlaceholder}
-        error={
-          scanned !== null && location.data === null ? t.location.notFound(scanned) : undefined
-        }
+        label={at === null ? t.location.scanLabel : t.scan.label}
+        prompt={at === null ? t.location.scanPlaceholder : t.scan.prompt}
+        error={notice?.kind === 'scan-error' ? notice.text : undefined}
       />
       <div className="task-header-wrap">
         <TaskHeader
@@ -462,7 +680,7 @@ export const PhysicalCountScreen = () => {
                   { label: t.plan.plannedLabel, value: count.plannedDate },
                 ]
               : [
-                  { label: t.location.label, value: at.locationCode, strong: true },
+                  { label: t.location.label, value: placeNameOf(at), strong: true },
                   {
                     label: t.plan.noLabel,
                     value: `${count.inventoryCountNo} ${referenceLabel(warehouseOf(count.warehouseId))}`,
@@ -481,33 +699,60 @@ export const PhysicalCountScreen = () => {
       </div>
 
       {count.blindCount ? <AlertBanner variant="info" title={t.plan.blind} /> : null}
-      {at !== null || remaining.data === undefined || remaining.data.length === 0 ? null : (
+      {at !== null || leftNames.length === 0 ? null : (
         <p className="physical-count__remaining">
-          {remaining.data.length <= SHOWN_LOCATIONS
-            ? t.plan.remaining(remaining.data.join(', '))
+          {leftNames.length <= SHOWN_LOCATIONS
+            ? t.plan.remaining(leftNames.join(', '))
             : t.plan.remainingMore(
-                remaining.data.slice(0, SHOWN_LOCATIONS).join(', '),
-                String(remaining.data.length - SHOWN_LOCATIONS),
+                leftNames.slice(0, SHOWN_LOCATIONS).join(', '),
+                String(leftNames.length - SHOWN_LOCATIONS),
               )}
         </p>
       )}
-      {scanned !== null && location.isPending ? <p role="status">{t.location.loading}</p> : null}
+      {at !== null || onlyPlace !== null
+        ? null
+        : systemPlaces.map((place) => (
+            <Button
+              key={place.locationId}
+              variant="outlined"
+              size="xl"
+              onClick={() => {
+                moveTo(place);
+              }}
+            >
+              {t.location.countSystemPlace(placeNameOf(place))}
+            </Button>
+          ))}
+      {looking ||
+      (at !== null && planned.isPending) ||
+      (at === null && whole !== null && remaining.isPending) ? (
+        <p role="status">{t.location.loading}</p>
+      ) : null}
+      {notice?.kind === 'lot-added' ? (
+        <AlertBanner variant="warning" title={t.scan.lotAdded(notice.lotNo)} />
+      ) : null}
+      {notice?.kind === 'recheck' ? (
+        <AlertBanner variant="warning" title={t.lines.recheck} />
+      ) : null}
       {planned.isError ? (
         <FailureBanner variant="error" title={failureText(planned.error, t.location.loadFailed)} />
       ) : null}
-      {at !== null && planned.isSuccess && planned.data.length === 0 ? (
+      {at !== null && planned.isSuccess && lines.length === 0 ? (
         <AlertBanner variant="warning" title={t.location.empty} />
       ) : null}
 
       {lines.length === 0 ? null : (
         <>
-          <section className="physical-count__section">
-            <h2 className="list-title">
-              {t.lines.legend}
-              <span className="list-title__count">
-                {t.lines.atHere(String(countedHere), String(lines.length))}
-              </span>
-            </h2>
+          <section ref={linesTop} className="physical-count__section">
+            <div className="physical-count__title-row">
+              <h2 className="list-title">
+                {t.lines.legend}
+                <span className="list-title__count">
+                  {t.lines.atHere(String(countedHere), String(lines.length))}
+                </span>
+              </h2>
+              {pager('')}
+            </div>
             <div className="list-box">
               <table className="pda-table" style={rowNumberStyle(lines.length)}>
                 <colgroup>
@@ -537,7 +782,7 @@ export const PhysicalCountScreen = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {lines.map((line, index) => {
+                  {lines.slice(firstShown, firstShown + PAGE_LINES).map((line, index) => {
                     const problem = qtyProblemOf(line);
                     const diff = diffOf(line);
                     const unit = uomOf(line.uomId);
@@ -546,7 +791,7 @@ export const PhysicalCountScreen = () => {
                     return (
                       <LineRows
                         key={line.key}
-                        no={index + 1}
+                        no={firstShown + index + 1}
                         itemCode={line.itemCode}
                         lotNo={line.lotNo}
                         lotLabel={line.lotNo === null ? null : lotLabelOf(line.lotNo, lotShorts)}
@@ -569,7 +814,7 @@ export const PhysicalCountScreen = () => {
                                 setKeypadFor(line.key);
                               }}
                               onChange={(event) => {
-                                setQty(line.key, event.target.value);
+                                setQty(line, event.target.value);
                               }}
                             />
                             {unit === '' ? null : <small>{unit}</small>}
@@ -591,12 +836,10 @@ export const PhysicalCountScreen = () => {
                               size="md"
                               value={line.reasonCode === '' ? null : line.reasonCode}
                               onChange={(value) => {
-                                const next = String(value);
-                                setLines((current) =>
-                                  current.map((each) =>
-                                    each.key === line.key ? { ...each, reasonCode: next } : each,
-                                  ),
-                                );
+                                setEdits((current) => ({
+                                  ...current,
+                                  [line.key]: { qty: line.qty, reasonCode: String(value) },
+                                }));
                               }}
                               options={(reasons.data ?? []).map((reason) => ({
                                 value: reason.code,
@@ -611,6 +854,7 @@ export const PhysicalCountScreen = () => {
                 </tbody>
               </table>
             </div>
+            {pager('physical-count__pager--foot')}
           </section>
 
           {saveFailed ? (
@@ -624,7 +868,12 @@ export const PhysicalCountScreen = () => {
             prompt={
               online ? undefined : <p className="physical-count__reason">{t.lines.addOffline}</p>
             }
-            primary={{ label: t.submit, disabled: !ready, onClick: () => void submit() }}
+            primary={{
+              label: t.submit,
+              disabled: !ready,
+              busy: saving,
+              onClick: () => void submit(),
+            }}
             secondary={{
               label: t.lines.add,
               icon: 'add',
@@ -641,7 +890,7 @@ export const PhysicalCountScreen = () => {
               fieldId={qtyFieldId(keypad.line.key)}
               value={keypad.line.qty}
               onChange={(value) => {
-                setQty(keypad.line.key, value);
+                setQty(keypad.line, value);
               }}
               onClose={() => {
                 setKeypadFor(null);

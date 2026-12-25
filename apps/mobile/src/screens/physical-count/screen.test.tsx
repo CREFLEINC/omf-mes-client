@@ -61,7 +61,29 @@ interface Options {
   otherDevice?: { counted: boolean };
   seen?: Request[];
   asked?: string[];
+  zones?: Record<string, unknown>[];
+  manyLines?: number;
+  serverSystemQty?: { value: number };
 }
+
+const LOT_ELSEWHERE = 'ZZZ-999|50|260801|SUP-001|0001';
+const WHOLE = {
+  locationId: 3900,
+  warehouseId: 1001,
+  locationCode: 'QX11-SYS-WHOLE',
+  locationName: '창고 전체',
+  locationLevelCode: 'ZONE',
+  systemRoleCode: 'WAREHOUSE_WHOLE',
+  isLeaf: true,
+  isActive: true,
+};
+const ZONE_A = {
+  ...WHOLE,
+  locationId: 3100,
+  locationCode: 'A',
+  locationName: 'A',
+  systemRoleCode: null,
+};
 
 const LOT_NO = 'ABC-123|500|260731|SUP-001|0007';
 const escaped = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -113,21 +135,41 @@ const routes = (options: Options = {}): StubRoute[] => [
   },
   {
     match: (req) => new URL(req.url).pathname === '/mdm/locations',
+    respond: (req) => {
+      const query = new URL(req.url).searchParams;
+
+      if (query.get('locationLevelCode') === 'ZONE') {
+        return jsonResponse({ items: options.zones ?? [ZONE_A], page });
+      }
+
+      const locationId = { [LOC_CODE]: 3001, [OTHER_LOC]: 3002 }[query.get('locationCode') ?? ''];
+
+      return jsonResponse({
+        items:
+          locationId === undefined
+            ? []
+            : [
+                {
+                  locationId,
+                  warehouseId: 1001,
+                  locationCode: query.get('locationCode'),
+                  locationName: 'A구역 01열 03단',
+                  systemRoleCode: null,
+                  isActive: true,
+                },
+              ],
+        page,
+      });
+    },
+  },
+  {
+    match: (req) => new URL(req.url).pathname === '/trace/lots',
     respond: (req) =>
       jsonResponse({
-        items: [
-          {
-            locationId:
-              new URL(req.url).searchParams.get('locationCode') === OTHER_LOC ? 3002 : 3001,
-            warehouseId: 1001,
-            locationCode:
-              new URL(req.url).searchParams.get('locationCode') === OTHER_LOC
-                ? OTHER_LOC
-                : LOC_CODE,
-            locationName: 'A구역 01열 03단',
-            isActive: true,
-          },
-        ],
+        items:
+          new URL(req.url).searchParams.get('lotNo') === LOT_ELSEWHERE
+            ? [{ lotId: 8900, lotNo: LOT_ELSEWHERE, itemId: 2003, uomId: 1001 }]
+            : [],
         page,
       }),
   },
@@ -168,7 +210,31 @@ const routes = (options: Options = {}): StubRoute[] => [
         return jsonResponse({ items: [], page });
       }
 
-      if (new URL(req.url).searchParams.get('uncountedOnly') === 'true') {
+      const query = new URL(req.url).searchParams;
+
+      if (options.manyLines !== undefined) {
+        const at = Number(query.get('page') ?? '1');
+        const locationId = Number(query.get('locationId') ?? '3001');
+        const all = Array.from({ length: options.manyLines }, (_, index) =>
+          line({
+            inventoryCountLineId: 7001 + index,
+            lineNo: index + 1,
+            locationId,
+            lotId: 9001 + index,
+            lotNo: `ABC-123|10|260731|SUP-001|${String(index + 1).padStart(4, '0')}`,
+            systemQty: 10,
+            counted: index === 210,
+            countedQty: index === 210 ? 10 : 0,
+          }),
+        );
+
+        return jsonResponse({
+          items: all.slice((at - 1) * 200, at * 200),
+          page: { ...page, page: at, total: all.length },
+        });
+      }
+
+      if (query.get('uncountedOnly') === 'true') {
         if (options.manyLocations === true) {
           const codes = [
             'A-01-05',
@@ -199,6 +265,9 @@ const routes = (options: Options = {}): StubRoute[] => [
         items: [
           line({
             ...hideSystemQty,
+            ...(options.serverSystemQty === undefined
+              ? {}
+              : { systemQty: options.serverSystemQty.value }),
             counted: options.firstCounted === true,
             countedQty: options.firstCounted === true ? 118 : 0,
             ...(options.firstReason === undefined
@@ -332,7 +401,7 @@ const mount = (options: Options = {}, queryClient?: ReturnType<typeof createTest
   );
 
 const scanLocation = (code: string) => {
-  const field = screen.getByLabelText('위치 스캔') as HTMLInputElement;
+  const field = screen.getByLabelText(/스캔$/) as HTMLInputElement;
   field.focus();
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, code);
   field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }));
@@ -596,6 +665,9 @@ describe('재고실사 화면', () => {
     await screen.findByLabelText(/ZZZ-999 실물 수량 입력/);
 
     scanLocation(OTHER_LOC);
+    await user.click(
+      await screen.findByRole('button', { name: messages.taskFlow.discard.proceed }),
+    );
     await atLocation(OTHER_LOC);
 
     await waitFor(() => {
@@ -1042,5 +1114,213 @@ describe('재고실사 화면', () => {
     await user.click(screen.getByRole('button', { name: '이 위치 완료' }));
 
     expect(await screen.findByText('실물 수량을 저장하지 못했습니다')).toBeTruthy();
+  });
+});
+
+interface SentLine {
+  inventoryCountLineId?: number;
+  itemId: number;
+  lotId: number | null;
+  countedQty: number;
+}
+
+const sentLines = async (request: Request | undefined): Promise<SentLine[]> =>
+  ((await request?.json()) as { lines: SentLine[] }).lines;
+
+const complete = { name: '이 위치 완료' };
+
+describe('재고실사 LOT 스캔', () => {
+  it('목록에 있는 LOT 을 스캔하면 그 항목의 숫자판이 열린다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await openLocation(user);
+    await screen.findByLabelText(QTY_LABEL);
+
+    scanLocation(LOT_NO);
+
+    const pad = (await screen.findByRole('button', { name: '7' })).closest('.docked-pad');
+    expect(pad?.textContent).toContain(LOT_NO);
+    expect(signals()).toEqual(['confirm', 'confirm']);
+  });
+
+  it('목록에 없는 LOT 은 LOT 과 함께 추가해 보낸다', async () => {
+    const user = userEvent.setup();
+    const seen: Request[] = [];
+    mount({ seen });
+    await openLocation(user);
+    await screen.findByLabelText(QTY_LABEL);
+
+    scanLocation(LOT_ELSEWHERE);
+    await user.type(await screen.findByLabelText(/ZZZ-999 .*실물 수량 입력/), '7');
+    expect(screen.getByText(/목록에 없는 LOT을 추가했습니다/)).toBeTruthy();
+    await user.click(await screen.findByRole('combobox', { name: /ZZZ-999 .*차이 사유/ }));
+    await user.click(await screen.findByRole('option', { name: '계수 오류' }));
+    await user.click(screen.getByRole('button', complete));
+
+    await waitFor(() => {
+      expect(seen).toHaveLength(1);
+    });
+    expect(await sentLines(seen[0])).toEqual([
+      expect.objectContaining({ itemId: 2003, lotId: 8900, countedQty: 7 }),
+    ]);
+  });
+
+  it('위치보다 LOT 을 먼저 스캔하면 위치부터 스캔하라고 말한다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await pickCount(user);
+    await screen.findByLabelText('위치 스캔');
+
+    scanLocation(LOT_ELSEWHERE);
+
+    expect(await screen.findByText(messages.physicalCount.scan.placeFirst)).toBeTruthy();
+  });
+
+  it('위치도 LOT 도 아닌 코드는 찾지 못했다고 말하고 세던 위치를 유지한다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await openLocation(user);
+    await user.type(await screen.findByLabelText(QTY_LABEL), '120');
+
+    scanLocation('NOPE');
+
+    expect(await screen.findByText(messages.physicalCount.scan.notFound('NOPE'))).toBeTruthy();
+    expect((screen.getByLabelText(QTY_LABEL) as HTMLInputElement).value).toBe('120');
+  });
+
+  it('입력한 수량이 있으면 다른 위치를 스캔해도 먼저 묻는다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await openLocation(user);
+    await user.type(await screen.findByLabelText(QTY_LABEL), '120');
+
+    scanLocation(OTHER_LOC);
+    await user.click(await screen.findByRole('button', { name: messages.taskFlow.discard.cancel }));
+
+    expect(await atLocation(LOC_CODE)).toBeTruthy();
+    expect((screen.getByLabelText(QTY_LABEL) as HTMLInputElement).value).toBe('120');
+  });
+});
+
+describe('재고실사 저장', () => {
+  it('200건이 넘는 위치는 모두 불러와, 앞서 센 뒤쪽 항목도 함께 보낸다', async () => {
+    const user = userEvent.setup();
+    const seen: Request[] = [];
+    mount({ seen, manyLines: 230 });
+    await openLocation(user);
+
+    expect(await screen.findByText('1/230')).toBeTruthy();
+    expect(screen.getAllByLabelText(/실물 수량 입력/)).toHaveLength(100);
+
+    scanLocation('ABC-123|10|260731|SUP-001|0205');
+    await user.click(await screen.findByRole('button', { name: '1' }));
+    await user.click(screen.getByRole('button', { name: '0' }));
+    expect(screen.getAllByText('3 / 3').length).toBeGreaterThan(0);
+    await user.click(screen.getByRole('button', { name: messages.common.close }));
+    await user.click(await screen.findByRole('button', complete));
+
+    await waitFor(() => {
+      expect(seen).toHaveLength(1);
+    });
+    expect((await sentLines(seen[0])).map((each) => each.inventoryCountLineId)).toEqual([
+      7205, 7211,
+    ]);
+    expect(await screen.findByText(messages.physicalCount.sent.left('228'))).toBeTruthy();
+  });
+
+  it('쪽을 넘기면 다음 항목을 보인다', async () => {
+    const user = userEvent.setup();
+    mount({ manyLines: 150 });
+    await openLocation(user);
+
+    await user.click((await screen.findAllByRole('button', { name: '다음 쪽' }))[0] as HTMLElement);
+
+    expect(screen.getAllByLabelText(/실물 수량 입력/)).toHaveLength(50);
+    expect(screen.getByLabelText(/\|0101 실물 수량 입력/)).toBeTruthy();
+  });
+
+  it('불러온 뒤 다른 기기에서 센 항목을 지우지 않고 함께 보낸다', async () => {
+    const user = userEvent.setup();
+    const seen: Request[] = [];
+    const otherDevice = { counted: false };
+    mount({ seen, otherDevice, blind: true });
+    await openLocation(user);
+    await user.type(await screen.findByLabelText(QTY_LABEL), '120');
+
+    otherDevice.counted = true;
+    await user.click(screen.getByRole('button', complete));
+
+    await waitFor(() => {
+      expect(seen).toHaveLength(1);
+    });
+    expect(await sentLines(seen[0])).toEqual([
+      expect.objectContaining({ inventoryCountLineId: 5101, countedQty: 120 }),
+      expect.objectContaining({ inventoryCountLineId: 5102, countedQty: 37 }),
+    ]);
+  });
+
+  it('그사이 전산 재고가 바뀌어 차이가 생기면 보내지 않고 사유를 확인하게 한다', async () => {
+    const user = userEvent.setup();
+    const seen: Request[] = [];
+    const serverSystemQty = { value: 120 };
+    mount({ seen, serverSystemQty });
+    await openLocation(user);
+    await user.type(await screen.findByLabelText(QTY_LABEL), '120');
+
+    serverSystemQty.value = 110;
+    await user.click(screen.getByRole('button', complete));
+
+    expect(await screen.findByText(messages.physicalCount.lines.recheck)).toBeTruthy();
+    expect(await screen.findByRole('combobox', { name: QTY_REASON })).toBeTruthy();
+    expect(seen).toHaveLength(0);
+  });
+
+  it('세지 않은 항목이 남으면 같은 위치를 이어서 셀 수 있다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await openLocation(user);
+    await user.type(await screen.findByLabelText(QTY_LABEL), '120');
+    await user.click(screen.getByRole('button', complete));
+
+    expect(await screen.findByText(messages.physicalCount.sent.left('1'))).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: '이어서 세기' }));
+
+    expect(await atLocation(LOC_CODE)).toBeTruthy();
+    expect(await screen.findByLabelText(QTY_LABEL)).toBeTruthy();
+  });
+});
+
+describe('재고실사 라벨 없는 위치', () => {
+  it('위치를 나누지 않은 창고는 스캔 없이 창고 전체로 시작하고 뒤로가기는 실사 목록으로 간다', async () => {
+    const user = userEvent.setup();
+    const asked: string[] = [];
+    mount({ zones: [WHOLE], asked });
+    await pickCount(user);
+
+    expect(await atLocation('창고 전체')).toBeTruthy();
+    await screen.findByLabelText(QTY_LABEL);
+    expect(asked.some((url) => url.includes('locationId=3900'))).toBe(true);
+
+    expect(runBackStep()).toBe(true);
+    expect(await screen.findByRole('button', { name: new RegExp(COUNT_NO) })).toBeTruthy();
+  });
+
+  it('나눈 창고에 위치가 정해지지 않은 재고가 남아 있으면 버튼으로 시작한다', async () => {
+    const user = userEvent.setup();
+    mount({ zones: [ZONE_A, { ...WHOLE, locationId: 3001 }] });
+    await pickCount(user);
+
+    await user.click(await screen.findByRole('button', { name: '위치 미지정 재고 세기' }));
+
+    expect(await atLocation('위치 미지정')).toBeTruthy();
+  });
+
+  it('나눈 창고에 라벨 없는 위치의 재고가 없으면 버튼을 두지 않는다', async () => {
+    const user = userEvent.setup();
+    mount({ zones: [ZONE_A, WHOLE] });
+    await pickCount(user);
+    await screen.findByText(/실사 위치/);
+
+    expect(screen.queryByRole('button', { name: /재고 세기/ })).toBeNull();
   });
 });

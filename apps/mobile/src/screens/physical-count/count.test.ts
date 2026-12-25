@@ -4,12 +4,15 @@ import {
   canSubmit,
   countedLines,
   diffOf,
+  mergeLines,
   needsReason,
   qtyProblemOf,
   queuedForLocationOf,
   toCountDraft,
+  uncountedPlanned,
   type DraftLine,
   type InventoryCount,
+  type InventoryCountLine,
 } from './count';
 
 const line = (overrides: Partial<DraftLine> = {}): DraftLine => ({
@@ -303,5 +306,46 @@ describe('전산 잔량과의 차이', () => {
 
   it('소수도 그대로 센다', () => {
     expect(diffOf(line({ systemQty: 7.5, qty: '7.2' }))).toBeCloseTo(-0.3);
+  });
+});
+
+describe('불러온 항목과 입력한 값을 합친다', () => {
+  const row = (overrides: Partial<InventoryCountLine> = {}): InventoryCountLine => ({
+    inventoryCountLineId: 5101,
+    inventoryCountId: 5001,
+    lineNo: 1,
+    locationId: 3001,
+    itemId: 2002,
+    lotId: 8001,
+    systemQty: 120,
+    countedQty: 0,
+    varianceQty: 0,
+    uomId: 1001,
+    counted: false,
+    countedAt: '2026-09-07T09:00:00+09:00',
+    ...overrides,
+  });
+  const extra = line({ key: 'added-1', inventoryCountLineId: null, systemQty: 0 });
+
+  it('손대지 않은 항목은 새로 불러온 값을 따른다', () => {
+    expect(mergeLines([row({ counted: true, countedQty: 37 })], {}, [])[0]?.qty).toBe('37');
+  });
+
+  it('추가한 항목이 그사이 목록에 생겼으면 그 항목에 입력값을 옮기고 중복해 보내지 않는다', () => {
+    const merged = mergeLines([row()], { 'added-1': { qty: '7', reasonCode: 'C' } }, [extra]);
+
+    expect(merged).toHaveLength(1);
+    expect(merged[0]).toMatchObject({ inventoryCountLineId: 5101, qty: '7', reasonCode: 'C' });
+  });
+
+  it('입력한 수량이 새 전산 수량과 같아지면 차이 사유를 비운다', () => {
+    const edits = { 'line-5101': { qty: '118', reasonCode: 'C' } };
+
+    expect(mergeLines([row({ systemQty: 118 })], edits, [])[0]?.reasonCode).toBe('');
+    expect(mergeLines([row()], edits, [])[0]?.reasonCode).toBe('C');
+  });
+
+  it('남은 항목 수에 추가만 하고 수량을 비운 항목은 넣지 않는다', () => {
+    expect(uncountedPlanned(mergeLines([row({ lotId: 1 })], {}, [extra]))).toBe(1);
   });
 });

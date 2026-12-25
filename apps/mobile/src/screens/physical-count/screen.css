@@ -50,3 +50,23 @@
   letter-spacing: var(--type-body-sm-tracking);
   text-align: center;
 }
+
+.physical-count__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.physical-count__pager--foot {
+  justify-content: flex-end;
+}
+
+.physical-count__pager {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--type-label-lg);
+  letter-spacing: var(--type-label-lg-tracking);
+  font-variant-numeric: tabular-nums;
+}

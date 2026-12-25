@@ -35,6 +35,66 @@ export interface DraftLine {
   reasonCode: string;
 }
 
+export interface LineEdit {
+  qty: string;
+  reasonCode: string;
+}
+
+export type LineEdits = Readonly<Record<string, LineEdit>>;
+
+type StockKey = Pick<DraftLine, 'itemId' | 'uomId'> & { lotId?: number | null };
+
+export const isSameStock = (left: StockKey, right: StockKey): boolean =>
+  left.itemId === right.itemId &&
+  left.uomId === right.uomId &&
+  (left.lotId ?? null) === (right.lotId ?? null);
+
+const toDraftLine = (row: InventoryCountLine): DraftLine => ({
+  key: `line-${String(row.inventoryCountLineId)}`,
+  inventoryCountLineId: row.inventoryCountLineId,
+  locationId: row.locationId,
+  itemId: row.itemId,
+  lotId: row.lotId ?? null,
+  uomId: row.uomId,
+  itemCode: row.itemCode ?? '',
+  lotNo: row.lotNo ?? null,
+  systemQty: row.systemQty ?? null,
+  counted: row.counted,
+  previousQty: row.counted ? row.countedQty : null,
+  previousCountedAt: row.counted ? row.countedAt : null,
+  previousReasonCode: row.varianceReasonCode ?? null,
+  qty: row.counted ? String(row.countedQty) : '',
+  reasonCode: row.varianceReasonCode ?? '',
+});
+
+const applyEdit = (line: DraftLine, edit: LineEdit | undefined): DraftLine => {
+  if (edit === undefined) return line;
+
+  const typed = { ...line, ...edit };
+  const matchesSystem = typed.qty.trim() !== '' && Number(typed.qty.trim()) === typed.systemQty;
+
+  return matchesSystem ? { ...typed, reasonCode: '' } : typed;
+};
+
+export const mergeLines = (
+  rows: readonly InventoryCountLine[],
+  edits: LineEdits,
+  added: readonly DraftLine[],
+): DraftLine[] => [
+  ...rows.map((row) => {
+    const line = toDraftLine(row);
+    const twin = added.find((each) => isSameStock(each, line));
+
+    return applyEdit(line, edits[line.key] ?? (twin && edits[twin.key]));
+  }),
+  ...added
+    .filter((line) => !rows.some((row) => isSameStock(row, line)))
+    .map((line) => applyEdit(line, edits[line.key])),
+];
+
+export const uncountedPlanned = (lines: readonly DraftLine[]): number =>
+  lines.filter((line) => line.inventoryCountLineId !== null && line.qty.trim() === '').length;
+
 export type QtyProblem = 'notNumber' | 'negative';
 
 export const qtyProblemOf = (line: DraftLine): QtyProblem | null => {

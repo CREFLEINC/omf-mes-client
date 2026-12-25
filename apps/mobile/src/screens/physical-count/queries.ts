@@ -1,10 +1,46 @@
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import type { Location } from '../../patterns/locations';
+import { findLot, type Lot } from '../../patterns/lots';
+import { fetchItem, masterKeys } from '../../patterns/masters';
 import { runRequest } from '../../patterns/request';
 import type { InventoryCount, InventoryCountLine, InventoryCountSummary } from './count';
 
 const PAGE_SIZE = 200;
+const PARALLEL_PAGES = 4;
+
+type Client = ReturnType<typeof useApiClient>['client'];
+
+const linesKey = (inventoryCountId: number | null, locationId: number | null) =>
+  ['physical-count-lines', inventoryCountId, locationId] as const;
+
+const fetchAllLines = async (
+  client: Client,
+  inventoryCountId: number,
+  filter: { locationId: number } | { uncountedOnly: true },
+): Promise<InventoryCountLine[]> => {
+  const pageOf = (page: number) =>
+    runRequest(() =>
+      client.GET('/inventory/counts/{inventoryCountId}/lines', {
+        params: { path: { inventoryCountId }, query: { ...filter, page, size: PAGE_SIZE } },
+      }),
+    );
+  const first = await pageOf(1);
+  const rows: InventoryCountLine[] = [...first.items];
+  const lastPage = Math.ceil(first.page.total / PAGE_SIZE);
+
+  for (let page = 2; page <= lastPage; page += PARALLEL_PAGES) {
+    const count = Math.min(PARALLEL_PAGES, lastPage - page + 1);
+    const loaded = await Promise.all(
+      Array.from({ length: count }, (_, index) => pageOf(page + index)),
+    );
+
+    rows.push(...loaded.flatMap((each) => each.items));
+  }
+
+  return rows;
+};
 
 export const useOpenCounts = (): UseQueryResult<InventoryCount[]> => {
   const { client } = useApiClient();
@@ -47,29 +83,71 @@ export const useCountLines = (
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: ['physical-count-lines', inventoryCountId, locationId] as const,
+    queryKey: linesKey(inventoryCountId, locationId),
     enabled: inventoryCountId !== null && locationId !== null,
     staleTime: 0,
     gcTime: 0,
-    queryFn: async () => {
+    queryFn: () => {
       if (inventoryCountId === null || locationId === null) {
         throw new Error('실사와 위치를 고르기 전에는 라인을 조회하지 않습니다.');
       }
 
-      const data = await runRequest(() =>
-        client.GET('/inventory/counts/{inventoryCountId}/lines', {
-          params: { path: { inventoryCountId }, query: { locationId, size: PAGE_SIZE } },
-        }),
-      );
-
-      return data.items;
+      return fetchAllLines(client, inventoryCountId, { locationId });
     },
   });
 };
 
+export const useReloadCountLines = () => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+
+  return (inventoryCountId: number, locationId: number): Promise<InventoryCountLine[]> =>
+    queryClient.fetchQuery({
+      queryKey: linesKey(inventoryCountId, locationId),
+      staleTime: 0,
+      retry: false,
+      queryFn: () => fetchAllLines(client, inventoryCountId, { locationId }),
+    });
+};
+
+export type FoundCode =
+  | { kind: 'location'; location: Location }
+  | { kind: 'lot'; lot: Lot; itemCode: string }
+  | { kind: 'none' };
+
+export const useFindCode = () => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+
+  return async (warehouseId: number, code: string): Promise<FoundCode> => {
+    const locations = await runRequest(() =>
+      client.GET('/mdm/locations', { params: { query: { warehouseId, locationCode: code } } }),
+    );
+    const location = locations.items.find((each) => each.locationCode === code);
+
+    if (location !== undefined) return { kind: 'location', location };
+
+    const lot = await findLot(client, code);
+
+    if (lot === null) return { kind: 'none' };
+
+    const item = await queryClient.fetchQuery({
+      queryKey: masterKeys.item(lot.itemId),
+      queryFn: () => fetchItem(client, lot.itemId),
+    });
+
+    return { kind: 'lot', lot, itemCode: item.itemCode };
+  };
+};
+
+export interface UncountedLocation {
+  locationId: number;
+  locationCode: string;
+}
+
 export const useUncountedLocations = (
   inventoryCountId: number | null,
-): UseQueryResult<string[]> => {
+): UseQueryResult<UncountedLocation[]> => {
   const { client } = useApiClient();
 
   return useQuery({
@@ -82,19 +160,18 @@ export const useUncountedLocations = (
         throw new Error('실사를 고르기 전에는 남은 위치를 조회하지 않습니다.');
       }
 
-      const data = await runRequest(() =>
-        client.GET('/inventory/counts/{inventoryCountId}/lines', {
-          params: { path: { inventoryCountId }, query: { uncountedOnly: true, size: PAGE_SIZE } },
-        }),
-      );
+      const rows = await fetchAllLines(client, inventoryCountId, { uncountedOnly: true });
+      const byCode = new Map<string, UncountedLocation>();
 
-      return [
-        ...new Set(
-          data.items
-            .map((row) => row.locationCode)
-            .filter((code): code is string => code !== undefined && code !== ''),
-        ),
-      ].sort((left, right) => left.localeCompare(right));
+      for (const { locationId, locationCode } of rows) {
+        if (locationCode !== undefined && locationCode !== '') {
+          byCode.set(locationCode, { locationId, locationCode });
+        }
+      }
+
+      return [...byCode.values()].sort((left, right) =>
+        left.locationCode.localeCompare(right.locationCode),
+      );
     },
   });
 };
