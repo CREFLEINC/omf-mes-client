@@ -26,7 +26,8 @@ export const DifferenceForm = ({ document, uomCode }: DifferenceFormProps) => {
   const toast = useToast();
   const name = useId();
   const reasonId = useId();
-  const [choice, setChoice] = useState<MovementResolutionCode>('LOST');
+  const choiceErrorId = useId();
+  const [choice, setChoice] = useState<MovementResolutionCode | null>(null);
   const [reason, setReason] = useState('');
   const [tried, setTried] = useState(false);
   const trimmed = reason.trim();
@@ -60,9 +61,10 @@ export const DifferenceForm = ({ document, uomCode }: DifferenceFormProps) => {
           <RadioGroup
             name={name}
             aria-label={t.label}
-            value={choice}
+            aria-describedby={tried && choice === null ? choiceErrorId : undefined}
+            value={choice ?? ''}
             onChange={(value) =>
-              setChoice(CHOICES.find((candidate) => candidate === value) ?? 'LOST')
+              setChoice(CHOICES.find((candidate) => candidate === value) ?? null)
             }
           >
             {CHOICES.map((value) => (
@@ -71,6 +73,11 @@ export const DifferenceForm = ({ document, uomCode }: DifferenceFormProps) => {
               </Radio>
             ))}
           </RadioGroup>
+          {tried && choice === null ? (
+            <span id={choiceErrorId} className="field-error" role="alert">
+              {t.choiceRequired}
+            </span>
+          ) : null}
           <label htmlFor={reasonId} className="movement-reason-label">
             {t.reason}
           </label>
@@ -91,7 +98,7 @@ export const DifferenceForm = ({ document, uomCode }: DifferenceFormProps) => {
               loading={resolve.isSaving}
               onClick={() => {
                 setTried(true);
-                if (trimmed === '') return;
+                if (choice === null || trimmed === '') return;
                 const now = new Date();
                 resolve.write({
                   documentTypeCode: document.documentTypeCode,
