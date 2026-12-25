@@ -25,6 +25,7 @@ import { SaveErrorBanner } from '../../patterns/master';
 import { formatQty } from '../../patterns/package-qty';
 import { toApiError } from '../../patterns/request';
 import { useWorkerSession } from '../../patterns/worker-session';
+import { useHoldWarehouse } from '../../patterns/pop-warehouse-hold';
 import { CODE_GROUPS, labelOfCode, toCodeOptions } from '../oqc-inspection/code-options';
 import { FIXED_AXES } from '../oqc-inspection/filters';
 import { QueueLoadErrorBanner } from '../oqc-inspection/load-error-banner';
@@ -204,6 +205,15 @@ export const PopOqcInspectionScreen = () => {
     setJudgment('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft.accepted]);
+
+  const storedDraft = draftOf(roundId === null ? null : { acceptedQty, rejectedQty, heldQty });
+  useHoldWarehouse(
+    'unsaved',
+    !isJustSaved &&
+      (serialRows.length > 0 ||
+        judgment !== storedJudgment ||
+        JSON.stringify(draft) !== JSON.stringify(storedDraft)),
+  );
 
   const rows = view === 'pending' ? waitingRows : [...judgedRows, ...(doneQueue.data?.rows ?? [])];
 

@@ -20,6 +20,7 @@ import {
   puCx,
   type PuChipTone,
 } from '../../patterns/pop-uniform';
+import { useHoldWarehouse } from '../../patterns/pop-warehouse-hold';
 import { useOqcSerialRecords } from '../oqc-inspection/queries';
 import { toSerialInputs, type SerialRow } from '../oqc-inspection/serials';
 import {
@@ -61,6 +62,7 @@ import { PopPlanDialog } from './request-summary';
 import { PopSerialDialog } from './serial-step';
 import { PopLotTable, PopPlanItems, PopResultList } from './shipment-tables';
 import { PopJudgmentPanel, PopWorkHead, type PopFact } from './work-parts';
+import { hasMeasurementEntry } from './measurement-entry';
 
 const pop = messages.popOqcInspection;
 const ps = messages.popOqcInspection.shipment;
@@ -137,6 +139,11 @@ export const usePopShipmentForm = (inspectionRequestId: number | null, workerNo:
       measurements.changeJudgment(rowKey, code);
     },
   };
+
+  useHoldWarehouse(
+    'unsaved',
+    judgment !== null || serialRows.length > 0 || hasMeasurementEntry(measurements),
+  );
 
   const seqNo =
     request?.nextResultSeqNo ?? results.reduce((max, result) => Math.max(max, result.seqNo), 0) + 1;

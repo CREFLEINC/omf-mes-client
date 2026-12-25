@@ -10,6 +10,7 @@ import {
 } from '../../patterns/pop-label-rendition';
 import { renditionShell } from '../../patterns/pop-print';
 import { ApiRequestError, runRequest } from '../../patterns/request';
+import { useHoldWarehouse } from '../../patterns/pop-warehouse-hold';
 
 export interface PrintTarget {
   documentIssueLogId: number;
@@ -70,6 +71,7 @@ export const useLabelPrintRunner = (
   const shellPrinterRef = useRef(shellPrinterName);
   shellPrinterRef.current = shellPrinterName;
   const [state, setState] = useState<PrintState>(IDLE);
+  useHoldWarehouse('running', state.phase === 'sending');
   const reportKeys = useRef(new Map<string, string>());
   const pendingSuccessReport = useRef<PendingSuccessReport | null>(null);
   const isExecuting = useRef(false);

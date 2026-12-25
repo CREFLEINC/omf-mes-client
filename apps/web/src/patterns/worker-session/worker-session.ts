@@ -2,6 +2,8 @@ import { useSyncExternalStore } from 'react';
 
 import type { components } from '@omf-mes/api-client';
 
+import { popWorkWarehouse } from '../pop-work-warehouse';
+
 type WorkerResponse = components['schemas']['Worker'];
 
 export interface WorkerSession {
@@ -46,6 +48,7 @@ const subscribe = (listener: () => void): (() => void) => {
 };
 
 export const setWorkerSession = (next: WorkerSession | null): void => {
+  if (next !== null) popWorkWarehouse.startFor(next.worker.workerNo);
   session = next === null ? null : { ...next, confirmedAtMs: next.confirmedAtMs ?? Date.now() };
   try {
     if (session === null) window.sessionStorage.removeItem(STORAGE_KEY);

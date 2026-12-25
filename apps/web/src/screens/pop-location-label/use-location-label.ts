@@ -5,6 +5,7 @@ import { locationMarkerLabel } from '../../patterns/location-label';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { terminalPrinterName } from '../../patterns/pop-printer-choice';
 import { puToast } from '../../patterns/pop-uniform';
+import { useHoldWarehouse } from '../../patterns/pop-warehouse-hold';
 import { toPrinterView } from '../pop-material-lot-label/types';
 import { usePopLocationLabelEntry } from './entry-context';
 import { buildZones } from './location-layout';
@@ -202,6 +203,7 @@ export const useLocationLabel = () => {
   };
 
   const isBusy = write.isSaving || printFlow.isPending;
+  useHoldWarehouse('running', isBusy);
 
   return {
     workerNo: entry.workerNo,

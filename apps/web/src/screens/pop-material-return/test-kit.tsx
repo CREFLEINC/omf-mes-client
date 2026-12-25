@@ -208,21 +208,6 @@ export const renderReturn = (options: KitOptions = {}) => {
       },
     },
     {
-      match: pathIs('/mdm/terminals/7'),
-      respond: () =>
-        jsonResponse({
-          terminalId: 7,
-          terminalCode: 'POP-SYN-G',
-          plantId: 7701,
-          warehouseId:
-            options.terminalWarehouseId === undefined
-              ? TERMINAL_WAREHOUSE.warehouseId
-              : options.terminalWarehouseId,
-          warehouseName:
-            options.terminalWarehouseId === null ? null : TERMINAL_WAREHOUSE.warehouseName,
-        }),
-    },
-    {
       match: pathIs('/logistics/split-material-lots'),
       respond: async (request) => {
         await record(request);
@@ -283,6 +268,10 @@ export const renderReturn = (options: KitOptions = {}) => {
     equipment: null,
     workerNo: WORKER,
     plantId: 7701,
+    warehouseId:
+      options.terminalWarehouseId === undefined
+        ? TERMINAL_WAREHOUSE.warehouseId
+        : options.terminalWarehouseId,
   };
 
   renderWithProviders(

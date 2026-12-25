@@ -23,6 +23,7 @@ import {
 import { isLabelHubPath, mergeLabelScreens } from './pop-label-hub';
 import { useTerminalWarehouse } from './pop-terminal-warehouse';
 import { usePopViewMode } from './pop-view-mode';
+import { PopWarehouseSwitch } from './pop-warehouse-switch';
 import { PopLocaleSwitch } from './pop-locale-switch';
 import { PopVersionTag } from './pop-update';
 import { usePopTabCounts, usePopWorkCounts, type PopWorkCounts } from './pop-work-counts';
@@ -253,7 +254,7 @@ const TopBar = ({
 }) => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { workerNo, equipment } = usePopIdentity();
+  const { workerNo, equipment, warehouses = [] } = usePopIdentity();
   const warehouse = useTerminalWarehouse();
   const session = useWorkerSession();
   const { baseUrl } = useApiClient();
@@ -338,7 +339,18 @@ const TopBar = ({
           />
         </span>
       )}
-      {warehouse.kind === 'set' && warehouse.code !== null && (
+      {warehouse.kind === 'set' && warehouse.code !== null && warehouses.length > 1 && (
+        <PopWarehouseSwitch
+          warehouses={warehouses}
+          title={headerText.warehouseLabel(warehouse.code, warehouse.name)}
+        >
+          <ChipText
+            text={headerText.warehouseLabel(warehouse.code, warehouse.name)}
+            value={named(warehouse.name, warehouse.code)}
+          />
+        </PopWarehouseSwitch>
+      )}
+      {warehouse.kind === 'set' && warehouse.code !== null && warehouses.length <= 1 && (
         <span
           className="pop-nav-top__chip pop-nav-top__warehouse"
           title={headerText.warehouseLabel(warehouse.code, warehouse.name)}

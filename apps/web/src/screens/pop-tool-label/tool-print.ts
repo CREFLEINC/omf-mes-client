@@ -10,6 +10,7 @@ import {
 import { renditionShell } from '../../patterns/pop-print';
 import { runRequest, toApiError } from '../../patterns/request';
 import { serverReasonOf } from '../../patterns/server-reason';
+import { useHoldWarehouse } from '../../patterns/pop-warehouse-hold';
 import { buildToolLabelBytes } from './label-tspl';
 import {
   DOCUMENT_TYPE_CODE,
@@ -47,6 +48,7 @@ export const useToolLabelPrint = (workerNo: string | null): ToolPrintHandle => {
   const queryClient = useQueryClient();
   const running = useRef(false);
   const [isRunning, setIsRunning] = useState(false);
+  useHoldWarehouse('running', isRunning);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
 
   const run = useCallback(

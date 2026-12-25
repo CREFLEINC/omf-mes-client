@@ -8,6 +8,7 @@ import { useAccessiblePopScreens } from '../../patterns/pop-access';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { LABEL_HUB_PATHS } from '../../patterns/pop-label-hub';
 import { puToast } from '../../patterns/pop-uniform';
+import { useHoldWarehouse } from '../../patterns/pop-warehouse-hold';
 import { useBundleLabelPrint } from '../goods-issue-qr/bundle-print';
 import { bundleKeys, useGoodsIssueBundles } from '../goods-issue-qr/bundles';
 import { toResultView } from '../goods-issue-qr/label-parts';
@@ -150,6 +151,7 @@ export const usePcLabelPrint = (initialKind: LabelKindChoice) => {
   const [progressBase, setProgressBase] = useState<{ done: number; total: number } | null>(null);
   const runProgress = splitPrint.progress ?? bundlePrint.progress ?? directPrint.progress;
   const isBusy = progressBase !== null;
+  useHoldWarehouse('running', isBusy);
   const canPrint = chosen.length > 0 && workerNo !== null && !isBusy;
   const isAllOn = rows.length > 0 && rows.every((label) => selected.has(label.key));
 
