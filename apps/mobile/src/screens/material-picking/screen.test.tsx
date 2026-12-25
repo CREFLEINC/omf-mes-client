@@ -870,6 +870,51 @@ describe('자재 출고·피킹 화면', () => {
     expect(row).not.toHaveTextContent('자재 피킹');
   });
 
+  it('요청 목록은 날짜가 이른 묶음부터 놓고 묶음마다 날짜와 건수를 보인다', async () => {
+    mount({
+      orders: [
+        order({ pickingOrderId: 9, pickingOrderNo: 'PK-LATE', issueWorkDate: '2026-12-21' }),
+        order({
+          pickingOrderId: 8,
+          pickingOrderNo: 'PK-EARLY',
+          planDate: '2026-12-16',
+          plannedStartAt: '2026-12-16T06:00:00+07:00',
+          plannedShift: {
+            shiftId: 1,
+            shiftCode: 'DAY',
+            shiftName: 'DAY',
+            startTime: '06:00:00',
+            endTime: '18:00:00',
+          },
+        }),
+      ],
+    });
+
+    const early = await screen.findByRole('button', { name: /PK-EARLY/ });
+    const late = screen.getByRole('button', { name: /PK-LATE/ });
+
+    expect(early.compareDocumentPosition(late) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(early.closest('tbody')).toHaveTextContent('12-16 (수) DAY');
+    expect(early.closest('tbody')).toHaveTextContent('1건');
+    expect(late.closest('tbody')).toHaveTextContent('12-21 (월)');
+    expect(early.closest('tr')?.querySelector('.pick-table__no')?.textContent).toBe('1');
+    expect(late.closest('tr')?.querySelector('.pick-table__no')?.textContent).toBe('2');
+  });
+
+  it('같은 품목이 여러 LOT 에 나뉘어 있으면 카드 수량은 품목 합계로 보인다', async () => {
+    const user = userEvent.setup();
+    mount({
+      lines: [
+        line({ plannedQty: 120, pickedQty: 120, statusCode: 'PICKED' }),
+        line({ pickingLineId: 43, lineNo: 2, lotId: 5, lotNo: 'LOT-2', plannedQty: 80 }),
+      ],
+    });
+    await chooseOrder(user);
+    await user.click(await screen.findByRole('button', { name: /ABC-123/ }));
+
+    expect(await screen.findByText(/^피킹 120 \/ 200 /)).toBeTruthy();
+  });
+
   it('서버가 새 칸을 싣지 않으면 지시 번호를 보이고 도착 · 수량은 비워 둔다', async () => {
     mount();
 

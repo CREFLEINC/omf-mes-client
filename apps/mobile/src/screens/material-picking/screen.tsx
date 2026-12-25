@@ -46,7 +46,7 @@ import {
   splitLinesOf,
 } from './issued-record';
 import { BagCheck } from './bag-check';
-import { itemKeyOf, itemRowsOf, type ItemRow } from './item-rows';
+import { itemAmountsOf, itemKeyOf, itemRowsOf, itemUnitOf, type ItemRow } from './item-rows';
 import { ItemTable } from './item-table';
 import { UnpickDialog } from './unpick-dialog';
 import {
@@ -1630,8 +1630,10 @@ export const MaterialPickingScreen = () => {
           : lineProblemOf(line, queued);
   const matched = lotMatched;
   const unitPickable = matched && packageUnit !== null;
-  const lineUnit = line === null ? null : (linePackages.get(line.pickingLineId) ?? null);
-  const linePicked = line === null ? 0 : pickedQtyOf(line, queued);
+  const cardRow =
+    line === null ? null : (itemRows.find((row) => row.key === itemKeyOf(line)) ?? null);
+  const cardUnit = cardRow === null ? null : itemUnitOf(cardRow, linePackages);
+  const cardAmounts = cardRow === null ? null : itemAmountsOf(cardRow, cardUnit);
 
   const padOpen = keypadOpen && line !== null && matched;
 
@@ -1797,20 +1799,18 @@ export const MaterialPickingScreen = () => {
           <div className="pick-card__progress">
             <p className="pick-card__amounts">
               <strong>
-                {lineUnit === null
-                  ? t.card.progress(
-                      formatPackQty(linePicked),
-                      formatPackQty(line.plannedQty),
-                      baseUom,
-                    )
-                  : t.card.progress(
-                      formatPackQty(wholePackagesOf(linePicked, lineUnit)),
-                      formatPackQty(Math.ceil(line.plannedQty / lineUnit.qtyPerPackage)),
-                      lineUnit.unitName,
-                    )}
+                {t.card.progress(
+                  formatPackQty(cardAmounts?.picked ?? 0),
+                  formatPackQty(cardAmounts?.planned ?? line.plannedQty),
+                  cardUnit === null ? baseUom : cardUnit.unitName,
+                )}
               </strong>
-              {lineUnit === null ? null : (
-                <span>{t.card.requested(t.pack.qty(formatPackQty(line.plannedQty), baseUom))}</span>
+              {cardUnit === null ? null : (
+                <span>
+                  {t.card.requested(
+                    t.pack.qty(formatPackQty(cardRow?.planned ?? line.plannedQty), baseUom),
+                  )}
+                </span>
               )}
             </p>
             {!unitPickable || packageUnit === null ? null : (
