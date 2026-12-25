@@ -262,6 +262,17 @@ describe('OQC 판정에서 불량 빼기와 채우기', () => {
     expect(body).not.toHaveProperty('businessDate');
   });
 
+  it('뺄 수량을 넣기 전에 LOT 을 스캔하면 수량부터 넣으라고 알린다', async () => {
+    const { user, candidateQueries } = setup();
+    const dialog = await openRemoval(user);
+
+    await scanSource(user, dialog, FIRST.lotNo);
+
+    expect(dialog.getAllByText(t.removal.problem.qty)).not.toHaveLength(0);
+    expect(dialog.getByRole('textbox', { name: t.removal.removedQty })).toHaveValue('');
+    expect(candidateQueries).toHaveLength(0);
+  });
+
   it('불량 실적보다 많이 빼거나 뺀 것보다 많이 채우면 저장을 막는다', async () => {
     const { user } = setup();
     const dialog = await openRemoval(user);

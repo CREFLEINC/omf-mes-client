@@ -149,9 +149,10 @@ export const popLotOqc = {
       refilled: '가져올 수량',
       after: '합격 수량',
     },
-    short: (qty: string): string => `${qty} 덜 채웁니다. LOT 수량이 그만큼 줄어듭니다.`,
+    short: (qty: string, after: string): string =>
+      `${qty} 덜 채웁니다. 저장 뒤 LOT 수량은 ${after}입니다`,
     summary: (removed: string, refilled: string): string => `불량 ${removed} 빼고 ${refilled} 채움`,
-    ready: '저장하면 바로 확정됩니다',
+    ready: (after: string): string => `저장하면 바로 확정됩니다. 합격 수량 ${after}`,
     save: '판정 저장',
     saveAndPrint: '저장하고 라벨 출력',
     saveWithoutRemoval: '빼지 않고 저장',
@@ -233,7 +234,7 @@ export const popLotOqc = {
       '뺀 제품은 이 LOT으로, 채운 제품은 가져온 LOT으로 수량이 돌아갑니다. 제품도 원래 자리로 돌려놓아 주세요. 수량이 바뀐 LOT은 라벨을 다시 출력합니다.',
     removed: '뺀 제품',
     refilled: '채운 제품',
-    lotQty: (lotNo: string, qty: string): string => `${lotNo} ${qty}`,
+    lotQty: (lotNo: string, qty: string): string => `${lotNo}, ${qty}`,
     givenTo: (lotNos: string): string => `제품을 받은 LOT: ${lotNos}`,
     done: (item: string): string => `${item} 판정을 취소했습니다`,
     doneWithNonconformance: (item: string, no: string): string =>

@@ -561,6 +561,11 @@
   color: var(--pu-text-2);
 }
 
+.oqc-removal-short {
+  color: var(--pu-warn);
+  font-weight: 700;
+}
+
 .oqc-removal-top {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -600,20 +605,28 @@
   gap: 4px 12px;
 }
 
+.pu-dialog.wide:has(.oqc-refill, .oqc-removal-top, .oqc-label-rows) {
+  width: 960px;
+}
+
 .oqc-refill .oqc-refill-list {
+  max-height: 240px;
+}
+
+.pu-dialog.has-keyboard .oqc-refill .oqc-refill-list {
   max-height: 210px;
 }
 
 .oqc-refill-rows th:nth-child(2) {
-  width: 27%;
+  width: 31%;
 }
 
 .oqc-refill-rows th:nth-child(3) {
-  width: 15%;
+  width: 13%;
 }
 
 .oqc-refill-rows th:nth-child(4) {
-  width: 27%;
+  width: 26%;
 }
 
 .oqc-refill-qty {

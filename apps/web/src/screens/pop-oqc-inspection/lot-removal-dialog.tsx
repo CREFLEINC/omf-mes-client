@@ -19,7 +19,6 @@ import {
   puPadInputProps,
   type PuKey,
 } from '../../patterns/pop-uniform';
-import { LabelPrinterChip, useLabelPrinter } from '../pop-material-lot-label/label-printer';
 import { subtractQty } from '../product-lot-split/model';
 import type { LotOqcLookup } from './lot-model';
 import type { PopLotOqcForm } from './lot-oqc';
@@ -146,7 +145,6 @@ const RemovalForm = ({
   const [target, setTarget] = useState<string>(REMOVED);
   const [scanText, setScanText] = useState('');
   const [scanError, setScanError] = useState<string | null>(null);
-  const printer = useLabelPrinter();
   const findLot = useFindRefillLot();
 
   const { refills } = draft;
@@ -169,8 +167,11 @@ const RemovalForm = ({
   const problem = removalProblemOf(draft, limits);
   const refilledQty = refillTotalOf(refills);
   const shortQty = removedQty === null ? 0 : subtractQty(removedQty, refilledQty);
-  const serverProblem = refillErrorOf(form.save.error, refills) ?? removalErrorOf(form.save.error);
+  const takesRefill = draft.qty === '' || Number(draft.qty) !== 0;
   const qtyText = (qty: number): string => formatBaseQty(qty, uomCode);
+  const afterQty = qtyText(subtractQty(limits.lotQty, shortQty));
+  const isShort = problem === null && shortQty > 0;
+  const serverProblem = refillErrorOf(form.save.error, refills) ?? removalErrorOf(form.save.error);
 
   const edit = (change: (current: RemovalDraft) => RemovalDraft): void => {
     form.save.clearError();
@@ -202,9 +203,10 @@ const RemovalForm = ({
 
   const scan = (raw: string): void => {
     const lotNo = raw.trim();
-    if (lotNo === '' || source === null || removedQty === null || findLot.isPending) return;
+    if (lotNo === '' || findLot.isPending) return;
     setScanText('');
     setScanError(null);
+    if (source === null || removedQty === null) return setScanError(problem);
     if (refills.some((row) => row.lot.lotNo === lotNo)) return setScanError(t.already(lotNo));
     if (shortQty <= 0) return setScanError(t.full);
     findLot.mutate(
@@ -253,10 +255,9 @@ const RemovalForm = ({
       footer={
         <>
           <span className="oqc-dialog-lead">
-            {removedQty === null ? null : (
-              <LabelPrinterChip printer={printer} isLocked={isLocked} />
-            )}
-            <span role="status">{problem ?? t.ready}</span>
+            <span role="status" className={isShort ? 'oqc-removal-short' : undefined}>
+              {problem ?? (isShort ? t.short(qtyText(shortQty), afterQty) : t.ready(afterQty))}
+            </span>
           </span>
           <PuButton disabled={isLocked} onClick={form.closeRemoval}>
             {closeText}
@@ -313,135 +314,136 @@ const RemovalForm = ({
           </div>
         )}
       </div>
-      {removedQty === null ? null : (
-        <>
-          <section className="oqc-refill" aria-label={t.refill}>
-            <div className="oqc-refill-head">
-              <span className="pu-label">{t.refill}</span>
-              <small>{t.refillHint}</small>
-            </div>
-            <PuScanField
-              bare
-              label={t.scan}
-              ariaLabel={t.scan}
-              value={scanText}
-              disabled={isLocked}
-              error={scanError ?? undefined}
-              manual={{ label: t.scan }}
-              onChange={(next) => {
-                setScanText(next);
-                setScanError(null);
-              }}
-              onSubmit={scan}
-            />
-            {candidates.isError ? <PuNote tone="warn">{t.loadFailed}</PuNote> : null}
-            {candidates.isPending ? <PuNote live>{t.loading}</PuNote> : null}
-            {candidates.data?.length === 0 && refills.length === 0 ? (
-              <PuNote tone="warn">{t.none}</PuNote>
-            ) : null}
-            {refills.length + unscanned.length === 0 ? null : (
-              <PuScrollList className="table oqc-refill-list" label={t.refill}>
-                <table className="pu-table lg oqc-refill-rows" aria-label={t.refill}>
-                  <thead>
-                    <tr>
-                      <th scope="col">{t.columns.lotNo}</th>
-                      <th scope="col">{t.columns.location}</th>
-                      <th scope="col">{t.columns.available}</th>
-                      <th scope="col">{t.columns.qty}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {refills.map((row) => {
-                      const key = String(row.lot.lotId);
+      {!takesRefill ? null : (
+        <section className="oqc-refill" aria-label={t.refill}>
+          <div className="oqc-refill-head">
+            <span className="pu-label">{t.refill}</span>
+            <small>{t.refillHint}</small>
+          </div>
+          <PuScanField
+            bare
+            label={t.scan}
+            ariaLabel={t.scan}
+            value={scanText}
+            disabled={isLocked}
+            error={scanError ?? undefined}
+            manual={{ label: t.scan }}
+            onChange={(next) => {
+              setScanText(next);
+              setScanError(null);
+            }}
+            onSubmit={scan}
+          />
+          {removedQty === null ? null : (
+            <>
+              {candidates.isError ? <PuNote tone="warn">{t.loadFailed}</PuNote> : null}
+              {candidates.isPending ? <PuNote live>{t.loading}</PuNote> : null}
+              {candidates.data?.length === 0 && refills.length === 0 ? (
+                <PuNote tone="warn">{t.none}</PuNote>
+              ) : null}
+              {refills.length + unscanned.length === 0 ? null : (
+                <PuScrollList className="table oqc-refill-list" label={t.refill}>
+                  <table className="pu-table lg oqc-refill-rows" aria-label={t.refill}>
+                    <thead>
+                      <tr>
+                        <th scope="col">{t.columns.lotNo}</th>
+                        <th scope="col">{t.columns.location}</th>
+                        <th scope="col">{t.columns.available}</th>
+                        <th scope="col">{t.columns.qty}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {refills.map((row) => {
+                        const key = String(row.lot.lotId);
 
-                      return (
-                        <tr key={key} data-scroll-row={key} className="is-selected">
-                          <td title={row.lot.lotNo}>{row.lot.lotNo}</td>
-                          <td className="oqc-wrap">
-                            {row.lot.locations.length < 2 ? (
-                              locationText(row.lot)
-                            ) : (
-                              <LocationSelect
-                                label={t.locationOf(row.lot.lotNo)}
-                                locations={row.lot.locations}
-                                uomCode={uomCode}
-                                value={row.locationId}
-                                isLocked={isLocked}
-                                onChange={(locationId) => {
-                                  changeRow(row.lot.lotId, { locationId });
-                                }}
-                              />
-                            )}
-                          </td>
-                          <td className="num">{qtyText(row.lot.availableQty)}</td>
-                          <td>
-                            <span className="oqc-refill-qty">
-                              <QtyInput
-                                label={t.qtyOf(row.lot.lotNo)}
-                                value={row.qty}
-                                uomCode={uomCode}
-                                isTarget={hasPad && target === key}
-                                isLocked={isLocked}
-                                {...padOf(key)}
-                              />
-                              <PuRemoveButton
-                                label={t.remove(row.lot.lotNo)}
-                                disabled={isLocked}
-                                onClick={() => {
-                                  edit((current) => ({
-                                    ...current,
-                                    refills: current.refills.filter((each) => each !== row),
-                                  }));
-                                  setTarget(REMOVED);
-                                }}
-                              />
-                            </span>
+                        return (
+                          <tr key={key} data-scroll-row={key}>
+                            <td title={row.lot.lotNo}>{row.lot.lotNo}</td>
+                            <td className="oqc-wrap">
+                              {row.lot.locations.length < 2 ? (
+                                locationText(row.lot)
+                              ) : (
+                                <LocationSelect
+                                  label={t.locationOf(row.lot.lotNo)}
+                                  locations={row.lot.locations}
+                                  uomCode={uomCode}
+                                  value={row.locationId}
+                                  isLocked={isLocked}
+                                  onChange={(locationId) => {
+                                    changeRow(row.lot.lotId, { locationId });
+                                  }}
+                                />
+                              )}
+                            </td>
+                            <td className="num">{qtyText(row.lot.availableQty)}</td>
+                            <td>
+                              <span className="oqc-refill-qty">
+                                <QtyInput
+                                  label={t.qtyOf(row.lot.lotNo)}
+                                  value={row.qty}
+                                  uomCode={uomCode}
+                                  isTarget={hasPad && target === key}
+                                  isLocked={isLocked}
+                                  {...padOf(key)}
+                                />
+                                <PuRemoveButton
+                                  label={t.remove(row.lot.lotNo)}
+                                  disabled={isLocked}
+                                  onClick={() => {
+                                    edit((current) => ({
+                                      ...current,
+                                      refills: current.refills.filter((each) => each !== row),
+                                    }));
+                                    setTarget(REMOVED);
+                                  }}
+                                />
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                      {unscanned.map((candidate, index) => (
+                        <tr key={candidate.lotId} data-scroll-row={candidate.lotId}>
+                          <td title={candidate.lotNo}>{candidate.lotNo}</td>
+                          <td className="oqc-wrap">{locationText(candidate)}</td>
+                          <td className="num">{qtyText(candidate.availableQty)}</td>
+                          <td className="mid">
+                            {index === 0 && refills.length === 0 ? (
+                              <PuChip tone="info">{t.recommended}</PuChip>
+                            ) : null}{' '}
+                            {t.needsScan}
                           </td>
                         </tr>
-                      );
-                    })}
-                    {unscanned.map((candidate, index) => (
-                      <tr key={candidate.lotId} data-scroll-row={candidate.lotId}>
-                        <td title={candidate.lotNo}>
-                          {candidate.lotNo}{' '}
-                          {index === 0 && refills.length === 0 ? (
-                            <PuChip tone="info">{t.recommended}</PuChip>
-                          ) : null}
-                        </td>
-                        <td className="oqc-wrap">{locationText(candidate)}</td>
-                        <td className="num">{qtyText(candidate.availableQty)}</td>
-                        <td className="mid">{t.needsScan}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </PuScrollList>
-            )}
-          </section>
-          <dl className="oqc-removal-result" aria-label={t.result.label}>
-            <div>
-              <dt>{t.result.before}</dt>
-              <dd>{qtyText(limits.lotQty)}</dd>
-            </div>
-            <div>
-              <dt>{t.result.removed}</dt>
-              <dd>−{qtyText(removedQty)}</dd>
-            </div>
-            <div>
-              <dt>{t.result.refilled}</dt>
-              <dd>+{qtyText(refilledQty)}</dd>
-            </div>
-            <div>
-              <dt>{t.result.after}</dt>
-              <dd>
-                <b>{qtyText(subtractQty(limits.lotQty, shortQty))}</b>
-              </dd>
-            </div>
-          </dl>
-          {problem === null && shortQty > 0 ? (
-            <PuNote tone="warn">{t.short(qtyText(shortQty))}</PuNote>
-          ) : null}
-        </>
+                      ))}
+                    </tbody>
+                  </table>
+                </PuScrollList>
+              )}
+            </>
+          )}
+        </section>
+      )}
+      {removedQty === null || hasPad ? null : (
+        <dl className="oqc-removal-result" aria-label={t.result.label}>
+          <div>
+            <dt>{t.result.before}</dt>
+            <dd>{qtyText(limits.lotQty)}</dd>
+          </div>
+          <div>
+            <dt>{t.result.removed}</dt>
+            <dd>−{qtyText(removedQty)}</dd>
+          </div>
+          <div>
+            <dt>{t.result.refilled}</dt>
+            <dd>+{qtyText(refilledQty)}</dd>
+          </div>
+          <div>
+            <dt>{t.result.after}</dt>
+            <dd>
+              <b>{afterQty}</b>
+            </dd>
+          </div>
+        </dl>
       )}
     </PuDialog>
   );

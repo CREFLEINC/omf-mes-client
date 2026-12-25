@@ -150,9 +150,10 @@ export const popLotOqc = {
       refilled: 'Bù vào',
       after: 'Số lượng đạt',
     },
-    short: (qty: string): string => `Bù thiếu ${qty}. Số lượng LOT sẽ giảm tương ứng.`,
+    short: (qty: string, after: string): string =>
+      `Bù thiếu ${qty}. Khi lưu, số lượng LOT giảm còn ${after}`,
     summary: (removed: string, refilled: string): string => `Lấy ra ${removed} lỗi, bù ${refilled}`,
-    ready: 'Lưu là xác nhận ngay',
+    ready: (after: string): string => `Lưu là xác nhận ngay. Số lượng đạt ${after}`,
     save: 'Lưu đánh giá',
     saveAndPrint: 'Lưu và in nhãn',
     saveWithoutRemoval: 'Lưu, không lấy ra',
@@ -233,7 +234,7 @@ export const popLotOqc = {
       'Số lượng đã lấy ra trở về LOT này, số lượng đã bù trở về LOT nguồn. Hãy trả hàng về đúng chỗ cũ. LOT thay đổi số lượng sẽ được in lại nhãn.',
     removed: 'Đã lấy ra',
     refilled: 'Đã bù',
-    lotQty: (lotNo: string, qty: string): string => `${lotNo} ${qty}`,
+    lotQty: (lotNo: string, qty: string): string => `${lotNo}, ${qty}`,
     givenTo: (lotNos: string): string => `LOT đã nhận hàng: ${lotNos}`,
     done: (item: string): string => `Đã hủy đánh giá ${item}`,
     doneWithNonconformance: (item: string, no: string): string =>
