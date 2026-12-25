@@ -214,14 +214,15 @@ describe('수리 왕복 스캔 화면', () => {
     expect(screen.getByText('ABC-123')).toBeTruthy();
   });
 
-  it('이미 열린 수리 건이 있으면 투입을 막고 그 사실을 말한다', async () => {
+  it('수리 중인 LOT 은 탭을 고르지 않아도 반출로 열고 다시 투입하게 하지 않는다', async () => {
     mount([], { open: [execution] });
 
     await screen.findByLabelText(/불량 LOT 스캔/);
     scan(SCANNED);
 
-    expect(await screen.findByText('이미 수리 투입되었습니다')).toBeTruthy();
-    expect(screen.getByRole('button', { name: '투입 등록' }).hasAttribute('disabled')).toBe(true);
+    expect(await screen.findByRole('region', { name: '수리 반출' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '투입 등록' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '다른 불량 수리 투입' })).toBeNull();
   });
 
   it('수리 수량이 불량 수량을 넘으면 투입을 막는다', async () => {
@@ -565,7 +566,6 @@ describe('수리 왕복 스캔 화면', () => {
 
     await screen.findByLabelText(/불량 LOT 스캔/);
     scan(SCANNED);
-    await user.click(await screen.findByRole('tab', { name: '수리 반출' }));
     await user.click(await screen.findByRole('button', { name: '수리 성공' }));
     await user.click(screen.getByRole('button', { name: '반출 등록' }));
 
@@ -608,7 +608,6 @@ describe('수리 왕복 스캔 화면', () => {
 
     await screen.findByLabelText(/불량 LOT 스캔/);
     scan(SCANNED);
-    await user.click(await screen.findByRole('tab', { name: '수리 반출' }));
 
     const picks = await screen.findAllByRole('button', { name: /EA/ });
 
@@ -651,7 +650,6 @@ describe('수리 왕복 스캔 화면', () => {
 
     await screen.findByLabelText(/불량 LOT 스캔/);
     scan(SCANNED);
-    await user.click(await screen.findByRole('tab', { name: '수리 반출' }));
     await user.click(await screen.findByRole('button', { name: '수리 성공' }));
     await user.click(screen.getByRole('button', { name: '반출 등록' }));
 
@@ -694,7 +692,6 @@ describe('수리 왕복 스캔 화면', () => {
 
     await screen.findByLabelText(/불량 LOT 스캔/);
     scan(SCANNED);
-    await user.click(await screen.findByRole('tab', { name: '수리 반출' }));
     await user.click(await screen.findByRole('button', { name: '수리 성공' }));
     await user.click(screen.getByRole('button', { name: '반출 등록' }));
 
@@ -740,6 +737,7 @@ describe('수리 왕복 스캔 화면', () => {
 
     await screen.findByLabelText(/불량 LOT 스캔/);
     scan(SCANNED);
+    await user.click(await screen.findByRole('button', { name: '다른 불량 수리 투입' }));
     await screen.findByText('불량 40 EA');
     await user.type(screen.getByLabelText(/수리 수량/), '20');
     await user.click(screen.getByRole('button', { name: '투입 등록' }));
@@ -748,7 +746,7 @@ describe('수리 왕복 스캔 화면', () => {
       expect(dispatched).toHaveLength(1);
     });
 
-    await user.click(await screen.findByRole('tab', { name: '수리 반출' }));
+    await user.click(screen.getByRole('button', { name: '수리 반출' }));
     await user.click(await screen.findByRole('button', { name: '수리 성공' }));
     await user.click(screen.getByRole('button', { name: '반출 등록' }));
 
@@ -782,17 +780,15 @@ describe('수리 왕복 스캔 화면', () => {
     expect(screen.queryByText('수리 투입을 기록하지 못했습니다. 다시 시도해 주세요.')).toBeNull();
   });
 
-  it('반출 탭에서 열린 건이 없으면 투입 기록이 없다고 말한다', async () => {
-    const user = userEvent.setup();
+  it('수리 중인 건이 없는 LOT 은 탭을 고르지 않아도 투입으로 연다', async () => {
     mount();
 
     await screen.findByLabelText(/불량 LOT 스캔/);
     scan(SCANNED);
-    await screen.findByText('불량 40 EA');
 
-    await user.click(screen.getByRole('tab', { name: '수리 반출' }));
-
-    expect(await screen.findByText('수리 투입 기록이 없습니다')).toBeTruthy();
+    expect(await screen.findByRole('region', { name: '수리 투입' })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: '수리 반출' })).toBeNull();
+    expect(screen.queryByRole('tab')).toBeNull();
   });
 
   it('반출은 고른 결과를 실어 왕복을 닫는다', async () => {
@@ -814,7 +810,6 @@ describe('수리 왕복 스캔 화면', () => {
 
     await screen.findByLabelText(/불량 LOT 스캔/);
     scan(SCANNED);
-    await user.click(screen.getByRole('tab', { name: '수리 반출' }));
     await screen.findByRole('button', { name: '수리 실패' });
 
     await user.click(screen.getByRole('button', { name: '수리 실패' }));
@@ -830,7 +825,6 @@ describe('수리 왕복 스캔 화면', () => {
   });
 
   it('스캔하지 않았으면 남의 열린 건으로 반출할 수 없다', async () => {
-    const user = userEvent.setup();
     const seen: Request[] = [];
     mount(
       [
@@ -846,23 +840,18 @@ describe('수리 왕복 스캔 화면', () => {
       { open: [], openAll: [execution] },
     );
 
-    await user.click(await screen.findByRole('tab', { name: '수리 반출' }));
-
     expect(await screen.findByText('수리 중 1건')).toBeTruthy();
 
-    expect(await screen.findByText('불량 LOT을 먼저 스캔해 주세요')).toBeTruthy();
     expect(screen.queryByRole('button', { name: '수리 실패' })).toBeNull();
     expect(screen.queryByRole('button', { name: '반출 등록' })).toBeNull();
     expect(seen).toHaveLength(0);
   });
 
   it('결과를 고르기 전에는 반출할 수 없다', async () => {
-    const user = userEvent.setup();
     mount([], { open: [execution] });
 
     await screen.findByLabelText(/불량 LOT 스캔/);
     scan(SCANNED);
-    await user.click(screen.getByRole('tab', { name: '수리 반출' }));
 
     const submit = await screen.findByRole('button', { name: '반출 등록' });
 
@@ -870,12 +859,10 @@ describe('수리 왕복 스캔 화면', () => {
   });
 
   it('재투입을 이 화면이 하지 않는 것을 말한다', async () => {
-    const user = userEvent.setup();
     mount([], { open: [execution] });
 
     await screen.findByLabelText(/불량 LOT 스캔/);
     scan(SCANNED);
-    await user.click(screen.getByRole('tab', { name: '수리 반출' }));
 
     expect(await screen.findByText('수리품 재투입은 이 화면에서 처리하지 않습니다')).toBeTruthy();
   });

@@ -57,7 +57,6 @@ import {
   serverMessageOf,
   toReceiveDraft,
   type ScanLine,
-  type TallyTab,
 } from './receipt';
 import { ReceiptTally } from './receipt-tally';
 import { isStateLocked, isVersionConflict } from './reopen';
@@ -102,7 +101,7 @@ export const InboundReceiptScreen = () => {
   const reopenable = useReopenableLots(plantId);
 
   const [cards, setCards, carriedIds] = useTodayCards();
-  const [tab, setTab] = useState<TallyTab>('open');
+  const [doneOpen, setDoneOpen] = useState(false);
   const [viewId, setViewId] = useState<number | null>(null);
   const lastOkId = useRef<number | null>(null);
   const [line, setLine] = useState<ScanLine | null>(null);
@@ -227,7 +226,7 @@ export const InboundReceiptScreen = () => {
 
     signal(newItem || overQty > 0 ? 'warn' : 'confirm');
     setViewId(null);
-    setTab('open');
+    setDoneOpen(false);
     pushLine({
       kind: 'ok',
       id: nextLineId(),
@@ -245,7 +244,7 @@ export const InboundReceiptScreen = () => {
 
     signal('warn');
     setViewId(null);
-    setTab(detail === undefined || isReceiving(detail) ? 'open' : 'done');
+    setDoneOpen(detail !== undefined && !isReceiving(detail));
     pushLine({ kind: 'duplicate', id: nextLineId(), lotNo, inboundLotId });
   };
 
@@ -602,15 +601,12 @@ export const InboundReceiptScreen = () => {
 
       <ReceiptTally
         board={board}
-        tab={tab}
-        onTab={setTab}
+        doneOpen={doneOpen}
+        onDoneOpen={setDoneOpen}
         currentId={line?.kind === 'ok' ? line.inboundLotId : null}
         duplicateId={line?.kind === 'duplicate' ? line.inboundLotId : null}
         focusKey={line?.kind === 'ok' || line?.kind === 'duplicate' ? line.id : null}
-        unsettled={{
-          open: closable.isFetching || closable.isError,
-          done: reopenable.isFetching || reopenable.isError,
-        }}
+        unsettled={closable.isFetching || closable.isError}
         onOpen={openItem}
         closeLock={allLock}
         closing={busyId === -1}
@@ -711,7 +707,7 @@ export const InboundReceiptScreen = () => {
           }}
           onOpenReceiving={(inboundLotId) => {
             setReopening(null);
-            setTab('open');
+            setDoneOpen(false);
             openItem(inboundLotId);
           }}
           onDismiss={() => {

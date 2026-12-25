@@ -1,4 +1,4 @@
-import { AlertBanner, Select, Tabs } from '@crefle/web-ui';
+import { AlertBanner, Select } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { playErrorTone } from '../../patterns/error-tone';
@@ -77,7 +77,6 @@ export const StockTransferScreen = () => {
   const online = useOnlineStatus();
 
   const [type, setType] = useState<TransferType>(NORMAL);
-  const [tab, setTab] = useState<'send' | 'receive'>('send');
   const [toWarehouseId, setToWarehouseId] = useState<number | null>(null);
   const [scannedLot, setScannedLot] = useState<string | null>(null);
   const [lines, setLines] = useState<DraftLine[]>([]);
@@ -93,8 +92,6 @@ export const StockTransferScreen = () => {
     firstLotId: number | null;
   } | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const [arrivalLot, setArrivalLot] = useState<string | null>(null);
-  const [noArrival, setNoArrival] = useState(false);
   const [shipNotice, setShipNotice] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const [oqcBlocked, setOqcBlocked] = useState<string | null>(null);
@@ -107,14 +104,10 @@ export const StockTransferScreen = () => {
   const sendOnly = receivesTransfersWithIssues(useTerminalWarehouse()?.typeCode);
   const arrivalWarehouseId = useArrivalWarehouseId();
   const unfinished = useUnfinishedTransfers(sendOnly ? undefined : arrivalWarehouseId);
-  const [tabSettled, setTabSettled] = useState(false);
-  if (!tabSettled && unfinished.data !== undefined) {
-    setTabSettled(true);
-    if (unfinished.data.length > 0 && lines.length === 0) setTab('receive');
-  }
+  const arrivals = sendOnly ? undefined : unfinished.data;
+  const arrivalsLoading = !sendOnly && unfinished.isLoading;
   const toZones = useZones(toWarehouseId);
   const foundLot = useScannedLot(scannedLot);
-  const arrivalFound = useScannedLot(arrivalLot);
   const balances = useLotBalances(foundLot.data?.lotId ?? null);
   const source = sourceEndOf(lines);
   const lotMissing = scannedLot !== null && foundLot.data === null;
@@ -153,7 +146,32 @@ export const StockTransferScreen = () => {
     const lot = foundLot.data;
     const rows = balances.data;
 
-    if (lot === undefined || lot === null || rows === undefined) {
+    if (lot === undefined || lot === null || arrivalsLoading) {
+      return;
+    }
+
+    const arrival =
+      linesRef.current.length === 0 ? transferWithLot(arrivals ?? [], lot.lotId) : undefined;
+    const receive = (found: UnfinishedTransfer) => {
+      setScannedLot(null);
+      setScanKey((key) => key + 1);
+      setShipNotice(false);
+      signal('confirm');
+      setArriving({ found, firstLotId: lot.lotId });
+    };
+
+    if (arrival !== undefined && (toWarehouseId === null || balances.isError)) {
+      receive(arrival);
+      return;
+    }
+    if (rows === undefined) {
+      return;
+    }
+
+    const pick = sourcePickOf(rows, warehouses.data ?? []);
+
+    if (arrival !== undefined && (pick.kind !== 'row' || pick.warehouseId !== arrivalWarehouseId)) {
+      receive(arrival);
       return;
     }
 
@@ -172,8 +190,6 @@ export const StockTransferScreen = () => {
       playErrorTone();
       return;
     }
-
-    const pick = sourcePickOf(rows, warehouses.data ?? []);
 
     if (pick.kind !== 'row') {
       setStockGap(pick.kind === 'noStock' || pick.kind === 'inTransit' ? pick.kind : false);
@@ -215,7 +231,16 @@ export const StockTransferScreen = () => {
             },
           ],
     );
-  }, [foundLot.data, balances.data, warehouses.data]);
+  }, [
+    foundLot.data,
+    balances.data,
+    balances.isError,
+    warehouses.data,
+    arrivals,
+    arrivalsLoading,
+    arrivalWarehouseId,
+    toWarehouseId,
+  ]);
 
   const notFound = lotMissing;
 
@@ -226,40 +251,8 @@ export const StockTransferScreen = () => {
     }
   }, [notFound]);
 
-  useEffect(() => {
-    const lot = arrivalFound.data;
-
-    if (arrivalLot === null || lot === undefined || !unfinished.isSuccess) {
-      return;
-    }
-    if (lot === null) {
-      playErrorTone();
-      return;
-    }
-
-    setArrivalLot(null);
-    const match = transferWithLot(unfinished.data, lot.lotId);
-
-    if (match === undefined) {
-      setNoArrival(true);
-      playErrorTone();
-      return;
-    }
-
-    signal('confirm');
-    setShipNotice(false);
-    setArriving({ found: match, firstLotId: lot.lotId });
-    /* eslint-disable-next-line react-hooks/exhaustive-deps -- 찍은 LOT 이 풀렸을 때만 본다. */
-  }, [arrivalLot, arrivalFound.data, unfinished.isSuccess, unfinished.data]);
-
   const sendField = useScanField({
     onScan: (value) => {
-      if (tab === 'receive') {
-        setShipNotice(false);
-        setNoArrival(false);
-        setArrivalLot(value.trim());
-        return;
-      }
       setViewLotId(null);
       setAddedLotId(null);
       setDuplicateLotId(null);
@@ -420,7 +413,11 @@ export const StockTransferScreen = () => {
     if (stockGap === 'inTransit') {
       return {
         title: t.from.inTransit,
-        body: sendOnly ? t.from.inTransitAtReceipt : t.from.inTransitWhy,
+        body: sendOnly
+          ? t.from.inTransitAtReceipt
+          : lines.length > 0
+            ? t.from.inTransitWhileSending
+            : t.from.inTransitWhy,
         clear: () => setStockGap(false),
       };
     }
@@ -440,7 +437,7 @@ export const StockTransferScreen = () => {
   const reject = rejectOf();
 
   const notice =
-    scannedLot !== null && foundLot.isPending ? (
+    scannedLot !== null && (foundLot.isPending || (foundLot.data && arrivalsLoading)) ? (
       <p role="status">{t.scan.checking}</p>
     ) : reject !== null ? (
       <AlertBanner
@@ -474,41 +471,6 @@ export const StockTransferScreen = () => {
       />
     ) : null;
 
-  const receiveNotice =
-    arrivalLot !== null && (arrivalFound.isPending || unfinished.isPending) ? (
-      <p role="status">{t.scan.checking}</p>
-    ) : arrivalLot !== null && arrivalFound.isError ? (
-      <AlertBanner
-        variant="error"
-        title={failureText(arrivalFound.error, t.from.loadFailed) ?? t.from.loadFailed}
-        onDismiss={() => setArrivalLot(null)}
-        dismissLabel={t.scan.close}
-      />
-    ) : arrivalLot !== null && arrivalFound.data === null ? (
-      <AlertBanner
-        variant="error"
-        title={t.scan.unknown}
-        onDismiss={() => setArrivalLot(null)}
-        dismissLabel={t.scan.close}
-      >
-        {arrivalLot}
-      </AlertBanner>
-    ) : noArrival ? (
-      <AlertBanner
-        variant="error"
-        title={t.unfinished.noMatch}
-        onDismiss={() => setNoArrival(false)}
-        dismissLabel={t.scan.close}
-      />
-    ) : shipNotice ? (
-      <AlertBanner
-        variant="success"
-        title={t.shipped.title}
-        onDismiss={() => setShipNotice(false)}
-        dismissLabel={t.scan.close}
-      />
-    ) : null;
-
   const toWarehouseOptions = (warehouses.data ?? [])
     .filter((each) => !each.isExternal)
     .filter((each) => source === null || each.warehouseId !== source.warehouseId)
@@ -519,7 +481,7 @@ export const StockTransferScreen = () => {
     }));
 
   const sendPanel = (
-    <div className="stock-transfer__tab">
+    <div className="stock-transfer__send">
       <ChoiceRow label={t.type.legend} options={TYPES} value={type} onChange={setType} />
 
       <div className="stock-transfer__dest-field">
@@ -584,8 +546,11 @@ export const StockTransferScreen = () => {
     </div>
   );
 
-  const receivePanel = (
-    <section className="stock-transfer__tab" aria-label={t.unfinished.legend}>
+  const arrivalSection = (
+    <section className="stock-transfer__arrivals" aria-label={t.unfinished.legend}>
+      {(arrivals ?? []).length === 0 ? null : (
+        <h2 className="stock-transfer__arrivals-title">{t.unfinished.legend}</h2>
+      )}
       {unfinished.isPending ? <p role="status">{t.unfinished.loading}</p> : null}
       {unfinished.isError ? (
         <FailureBanner
@@ -652,12 +617,8 @@ export const StockTransferScreen = () => {
           : 'stock-transfer with-bottom-action-bar docked-pad-open'
       }
     >
-      <ScanZone
-        field={sendField}
-        label={t.scan.label}
-        prompt={tab === 'receive' ? t.scan.receivePrompt : t.scan.prompt}
-      />
-      <div className="stock-transfer__status">{tab === 'receive' ? receiveNotice : notice}</div>
+      <ScanZone field={sendField} label={t.scan.label} prompt={t.scan.prompt} />
+      <div className="stock-transfer__status">{notice}</div>
       {saveFailed ? (
         <AlertBanner
           variant="error"
@@ -680,41 +641,16 @@ export const StockTransferScreen = () => {
         </AlertBanner>
       ) : null}
 
-      {sendOnly ? (
-        sendPanel
-      ) : (
-        <Tabs
-          aria-label={t.tabs.label}
-          value={tab}
-          onChange={(value) => {
-            setTabSettled(true);
-            setTab(value === 'receive' ? 'receive' : 'send');
-            setArrivalLot(null);
-            setNoArrival(false);
-          }}
-          items={[
-            { value: 'send', label: t.tabs.send, content: tab === 'send' ? sendPanel : null },
-            {
-              value: 'receive',
-              label:
-                (unfinished.data ?? []).length === 0
-                  ? t.tabs.receive
-                  : t.tabs.receiveCount((unfinished.data ?? []).length),
-              content: tab === 'receive' ? receivePanel : null,
-            },
-          ]}
-        />
-      )}
+      {sendPanel}
+      {sendOnly || lines.length > 0 ? null : arrivalSection}
 
-      {tab === 'send' ? (
-        <BottomActionBar
-          primary={{
-            label: t.submitShip(lines.length),
-            disabled: !shipReady,
-            onClick: () => void ship(),
-          }}
-        />
-      ) : null}
+      <BottomActionBar
+        primary={{
+          label: t.submitShip(lines.length),
+          disabled: !shipReady,
+          onClick: () => void ship(),
+        }}
+      />
 
       {viewed === null ? null : (
         <TransferSheet

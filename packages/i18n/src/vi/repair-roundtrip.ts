@@ -3,8 +3,9 @@ import type { Translated } from './translated';
 
 export const repairRoundtrip: Translated<typeof ko.repairRoundtrip> = {
   title: 'Quét đưa vào và lấy ra sửa chữa',
-  tabs: {
+  work: {
     dispatch: 'Đưa vào sửa chữa',
+    dispatchMore: 'Đưa lỗi khác vào sửa chữa',
     return: 'Lấy ra khỏi sửa chữa',
   },
   offline: {
@@ -51,8 +52,6 @@ export const repairRoundtrip: Translated<typeof ko.repairRoundtrip> = {
     submit: 'Đăng ký lấy ra',
     succeeded: 'Sửa được',
     failed: 'Không sửa được',
-    noOpen: 'Không có bản ghi đưa vào sửa chữa',
-    needScan: 'Hãy quét LOT lỗi trước',
     done: 'Đã ghi nhận việc lấy ra khỏi sửa chữa',
     afterNote: 'Việc đưa hàng đã sửa vào lại không làm ở màn hình này',
     error: 'Không ghi nhận được việc lấy ra khỏi sửa chữa. Hãy thử lại.',

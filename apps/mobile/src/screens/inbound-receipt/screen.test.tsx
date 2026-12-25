@@ -409,7 +409,9 @@ const ITEM = '합성 자재';
 
 const lastScan = (): HTMLElement => screen.getByRole('status', { name: t.scan.results });
 
-const tally = (): HTMLElement => screen.getByRole('region', { name: t.tally.tabs.label });
+const tally = (): HTMLElement => screen.getByRole('region', { name: t.tally.label });
+const doneToggle = (): HTMLElement =>
+  screen.getByRole('button', { name: new RegExp(`^${t.tally.done}`) });
 
 const rowOf = (itemCode: string): HTMLElement =>
   screen.getByRole('button', { name: t.tally.open(itemCode, ITEM) }).closest('tr') as HTMLElement;
@@ -601,15 +603,14 @@ describe('US2-1 스캔마다 바로 등록', () => {
     );
   });
 
-  it('표 위 탭은 「입하 중」 「입하 마감」 둘이고, 처음에는 입하 중이 열려 있다', async () => {
+  it('스캔 칸 아래에 탭을 두지 않고, 마감한 품목이 없으면 입하 마감 줄도 없다', async () => {
     mount(createServer());
 
     await scan(A(1));
     await screen.findByRole('button', { name: t.tally.open('SYN-CAP', ITEM) });
 
-    const tabs = within(tally()).getAllByRole('tab');
-    expect(tabs.map((tab) => tab.textContent)).toEqual([t.tally.tabs.open, t.tally.tabs.done]);
-    expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('tab')).toBeNull();
+    expect(screen.queryByRole('button', { name: new RegExp(`^${t.tally.done}`) })).toBeNull();
   });
 
   it('오늘 찍은 표는 화면을 다시 열어도 같은 차례로 남고, 서버에 다시 보내지 않는다', async () => {
@@ -708,7 +709,7 @@ describe('US2-1 스캔마다 바로 등록', () => {
     expect(screen.getByText(t.reject.alreadyReceivedIn(false))).toBeInTheDocument();
   });
 
-  it('날짜가 바뀌어 자동 마감된 입하가 있으면 방금 찍은 칸에 적고, 마감된 줄은 입하 마감 탭으로 옮겨진다', async () => {
+  it('날짜가 바뀌어 자동 마감된 입하가 있으면 방금 찍은 칸에 적고, 마감된 줄은 입하 마감을 펼치면 보인다', async () => {
     const user = userEvent.setup();
     mount(createServer({ autoClose: 'SYN-IL-6001' }));
 
@@ -720,12 +721,11 @@ describe('US2-1 스캔마다 바로 등록', () => {
     await waitFor(() => expect(tally()).toHaveTextContent(t.tally.total(1)));
     expect(tallyCodes()).toEqual(['1 SYN-CAP']);
 
-    await user.click(screen.getByRole('tab', { name: t.tally.tabs.done }));
-    expect(tallyCodes()).toEqual(['1 SYN-CAP']);
+    await user.click(doneToggle());
+    expect(tallyCodes()).toEqual(['1 SYN-CAP', '1 SYN-CAP']);
     expect(
       within(tally()).getByRole('columnheader', { name: t.tally.columns.closedAt }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^전체 마감/u })).toBeNull();
   });
 });
 
@@ -807,7 +807,7 @@ describe('품목 시트', () => {
     expect(within(lots).getByText('SYN-CAP')).toBeInTheDocument();
     expect(lots).toHaveTextContent(`${t.lots.fields.itemName}${ITEM}`);
     expect(within(lots).getByText(/BAG 10/u)).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: t.tally.tabs.label })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: t.tally.label })).toBeInTheDocument();
 
     act(() => {
       runBackStep();
@@ -892,7 +892,7 @@ describe('US2-2 입하 마감', () => {
     await waitFor(() => expect(tally()).toHaveTextContent(t.tally.emptyOpen));
   });
 
-  it('[모두 입하 마감]은 입하 중인 품목을 모두 마감한다 — 마감 뒤 같은 품목을 찍으면 입하 중 탭에 새 줄', async () => {
+  it('[모두 입하 마감]은 입하 중인 품목을 모두 마감한다 — 마감 뒤 같은 품목을 찍으면 입하 중에 새 줄', async () => {
     const user = userEvent.setup();
     const server = createServer();
     mount(server);
@@ -913,22 +913,17 @@ describe('US2-2 입하 마감', () => {
     await waitFor(() => expect(tally()).toHaveTextContent(t.tally.emptyOpen));
     expect(screen.queryByRole('button', { name: /^전체 마감/u })).toBeNull();
 
-    await user.click(screen.getByRole('tab', { name: t.tally.tabs.done }));
+    expect(doneToggle()).toHaveTextContent(t.tally.total(2));
+    await user.click(doneToggle());
     expect(tallyCodes()).toEqual(['1 SYN-CAP', '2 SYN-RES']);
 
     await scan(A(2));
     await waitFor(() => expect(tallyCodes()).toEqual(['1 SYN-CAP']));
-    expect(screen.getByRole('tab', { name: t.tally.tabs.open })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    expect(doneToggle()).toHaveAttribute('aria-expanded', 'false');
 
     await scan(B(1));
     await screen.findByRole('region', { name: t.last.duplicate });
-    expect(screen.getByRole('tab', { name: t.tally.tabs.done })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    expect(doneToggle()).toHaveAttribute('aria-expanded', 'true');
     expect(rowOf('SYN-RES')).toHaveAttribute('data-duplicate', 'true');
   });
 

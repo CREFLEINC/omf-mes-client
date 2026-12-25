@@ -1,4 +1,4 @@
-import { Tabs } from '@crefle/web-ui';
+import { Icon } from '@crefle/web-ui';
 import type { InboundLot } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
@@ -10,7 +10,7 @@ import { receivingOverQty } from '../../patterns/po-over';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { lotCountOf, type Board } from './board';
 import { qtyNumber } from './lot-format';
-import { tallyOf, type TallyTab } from './receipt';
+import { tallyOf } from './receipt';
 import '../../patterns/list-box.css';
 
 const t = messages.inboundReceipt.tally;
@@ -19,12 +19,12 @@ const r = messages.inboundReceipt.reopen;
 
 export interface ReceiptTallyProps {
   board: Board;
-  tab: TallyTab;
-  onTab: (tab: TallyTab) => void;
+  doneOpen: boolean;
+  onDoneOpen: (open: boolean) => void;
   currentId: number | null;
   duplicateId: number | null;
   focusKey: string | null;
-  unsettled: Record<TallyTab, boolean>;
+  unsettled: boolean;
   onOpen: (inboundLotId: number) => void;
   closeLock: string | null;
   closing: boolean;
@@ -160,8 +160,8 @@ const Head = ({
 
 export const ReceiptTally = ({
   board,
-  tab,
-  onTab,
+  doneOpen,
+  onDoneOpen,
   currentId,
   duplicateId,
   focusKey,
@@ -174,6 +174,8 @@ export const ReceiptTally = ({
   onReopen,
 }: ReceiptTallyProps) => {
   const lockId = useId();
+  const reopenLockId = useId();
+  const doneId = useId();
   const listRef = useRef<HTMLElement>(null);
   const { mine, others, done } = board;
   const canReopen = new Set(
@@ -185,11 +187,11 @@ export const ReceiptTally = ({
     listRef.current
       ?.querySelector("tr[data-current='true'], tr[data-duplicate='true']")
       ?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
-  }, [focusKey, tab]);
+  }, [focusKey, doneOpen]);
 
   const marks = { currentId, duplicateId, onOpen };
 
-  const openPanel = () => (
+  const openPanel = (
     <div className="receive-tally__panel">
       {mine.length === 0 ? null : (
         <section className="receive-tally__part" aria-label={t.here}>
@@ -235,63 +237,69 @@ export const ReceiptTally = ({
           />
         </section>
       )}
-      {mine.length + others.length > 0 || unsettled.open ? null : (
+      {mine.length + others.length > 0 || unsettled ? null : (
         <p className="receive-tally__empty">{done.length === 0 ? t.empty : t.emptyOpen}</p>
       )}
     </div>
   );
 
-  const donePanel = () => (
-    <div className="receive-tally__panel">
+  const donePanel = (
+    <div id={doneId} className="receive-tally__panel">
       {reopenLock === null || canReopen.size === 0 ? null : (
-        <p id={lockId} className="receive-tally__lock">
+        <p id={reopenLockId} className="receive-tally__lock">
           {reopenLock}
         </p>
       )}
-      {done.length === 0 ? (
-        unsettled.done ? null : (
-          <p className="receive-tally__empty">{t.emptyDone}</p>
-        )
-      ) : (
-        <TallyTable
-          lots={done.map((each) => each.lot)}
-          whenLabel={t.columns.closedAt}
-          whenOf={(lot) => lot.receivedClosedAt}
-          actionOf={(lot) =>
-            canReopen.has(lot.inboundLotId) ? (
-              <Button
-                variant="outlined"
-                size="sm"
-                aria-label={r.label(lot.itemCode, lot.itemName)}
-                aria-describedby={reopenLock === null ? undefined : lockId}
-                disabled={reopenLock !== null}
-                onClick={() => {
-                  onReopen(lot);
-                }}
-              >
-                {r.button}
-              </Button>
-            ) : null
-          }
-          {...marks}
-        />
-      )}
+      <TallyTable
+        lots={done.map((each) => each.lot)}
+        whenLabel={t.columns.closedAt}
+        whenOf={(lot) => lot.receivedClosedAt}
+        actionOf={(lot) =>
+          canReopen.has(lot.inboundLotId) ? (
+            <Button
+              variant="outlined"
+              size="sm"
+              aria-label={r.label(lot.itemCode, lot.itemName)}
+              aria-describedby={reopenLock === null ? undefined : reopenLockId}
+              disabled={reopenLock !== null}
+              onClick={() => {
+                onReopen(lot);
+              }}
+            >
+              {r.button}
+            </Button>
+          ) : null
+        }
+        {...marks}
+      />
     </div>
   );
 
   return (
-    <section ref={listRef} className="receive-tally" aria-label={t.tabs.label}>
-      <Tabs
-        aria-label={t.tabs.label}
-        value={tab}
-        onChange={(value) => {
-          onTab(value === 'done' ? 'done' : 'open');
-        }}
-        items={[
-          { value: 'open', label: t.tabs.open, content: tab === 'open' ? openPanel() : null },
-          { value: 'done', label: t.tabs.done, content: tab === 'done' ? donePanel() : null },
-        ]}
-      />
+    <section ref={listRef} className="receive-tally" aria-label={t.label}>
+      {openPanel}
+      {done.length === 0 ? null : (
+        <>
+          <button
+            type="button"
+            className="receive-tally__done"
+            aria-expanded={doneOpen}
+            aria-controls={doneOpen ? doneId : undefined}
+            onClick={() => {
+              onDoneOpen(!doneOpen);
+            }}
+          >
+            <span>
+              {t.done}{' '}
+              <span className="receive-tally__total">
+                {t.total(lotCountOf(done.map((each) => each.lot)))}
+              </span>
+            </span>
+            <Icon name={doneOpen ? 'expand_less' : 'expand_more'} size={20} />
+          </button>
+          {doneOpen ? donePanel : null}
+        </>
+      )}
     </section>
   );
 };

@@ -247,8 +247,8 @@ const pathsOf = (sent: readonly Sent[], suffix: string): string[] =>
 const here = () => screen.findByRole('region', { name: t.tally.here });
 const elsewhere = () => screen.findByRole('region', { name: t.tally.elsewhere });
 
-const openDoneTab = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
-  await user.click(await screen.findByRole('tab', { name: t.tally.tabs.done }));
+const openDone = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
+  await user.click(await screen.findByRole('button', { name: new RegExp(`^${t.tally.done}`) }));
 };
 
 describe('다른 기기에서 입하 중인 품목', () => {
@@ -345,13 +345,10 @@ describe('다른 기기에서 입하 중인 품목', () => {
   });
 
   it('목록을 못 불러오면 비어 있다고 말하지 않고 다시 불러오게 한다', async () => {
-    const user = userEvent.setup();
     mount({ listFail: true });
 
     expect(await screen.findByRole('button', { name: t.tally.retry })).toBeInTheDocument();
     expect(screen.queryByText(t.tally.empty)).toBeNull();
-    await openDoneTab(user);
-    expect(screen.queryByText(t.tally.emptyDone)).toBeNull();
   });
 
   it('기기의 공장을 모르면 목록을 부르지 않고 알린다', async () => {
@@ -368,7 +365,7 @@ describe('마감 취소', () => {
     const user = userEvent.setup();
     const { sent } = mount({ closable: [], reopenable: [done(5)] });
 
-    await openDoneTab(user);
+    await openDone(user);
     await user.click(await screen.findByRole('button', { name: REOPEN }));
     const dialog = await screen.findByRole('dialog', { name: t.reopenDialog.title });
     expect(dialog).toHaveTextContent(t.reopenDialog.effect.NO_IQC_RESULT('SYN-IQC-5'));
@@ -395,7 +392,7 @@ describe('마감 취소', () => {
       ],
     });
 
-    await openDoneTab(user);
+    await openDone(user);
     await user.click(await screen.findByRole('button', { name: REOPEN }));
     const dialog = await screen.findByRole('dialog', { name: t.blockedDialog.title });
     expect(dialog).toHaveTextContent(t.blockedDialog.openReceipt);
@@ -419,7 +416,7 @@ describe('마감 취소', () => {
       ],
     });
 
-    await openDoneTab(user);
+    await openDone(user);
     await user.click(await screen.findByRole('button', { name: REOPEN }));
     const dialog = await screen.findByRole('dialog', { name: t.blockedDialog.title });
 
@@ -442,7 +439,7 @@ describe('마감 취소', () => {
       },
     });
 
-    await openDoneTab(user);
+    await openDone(user);
     await user.click(await screen.findByRole('button', { name: REOPEN }));
     await user.click(await screen.findByRole('button', { name: t.reopenDialog.proceed }));
 
@@ -469,7 +466,7 @@ describe('연결이 끊겼을 때', () => {
       runBackStep();
     });
 
-    await openDoneTab(user);
+    await openDone(user);
     expect(await screen.findByRole('button', { name: REOPEN })).toBeDisabled();
     expect(screen.getByText(t.reopen.blockedOffline)).toBeInTheDocument();
   });
