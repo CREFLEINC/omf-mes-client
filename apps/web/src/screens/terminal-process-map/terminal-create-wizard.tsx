@@ -34,6 +34,7 @@ import {
   processRequired,
   toCreateBody,
   validateTerminal,
+  warehouseErrorOf,
   type TerminalDraft,
   type TerminalErrors,
 } from './terminal-draft';
@@ -47,14 +48,7 @@ const POP_TYPE = 'POP';
 
 type Step = 'info' | 'processes' | 'connect';
 
-const INFO_FIELDS = [
-  'terminalCode',
-  'plantId',
-  'terminalTypeCode',
-  'equipmentId',
-  'warehouseId',
-  'warehouseIds',
-];
+const INFO_FIELDS = ['terminalCode', 'plantId', 'terminalTypeCode', 'equipmentId'];
 
 export interface TerminalCreateWizardProps {
   open: boolean;
@@ -114,7 +108,7 @@ export const TerminalCreateWizard = ({
     token.write({});
   });
 
-  const create = useTerminalCreate((view) => {
+  const create = useTerminalCreate(draft, (view) => {
     setCreated({ id: view.terminalId, code: view.terminalCode });
     setAwaitingLock(true);
   });
@@ -137,7 +131,9 @@ export const TerminalCreateWizard = ({
     replace.write(toReplaceBody(rowsToSave.current));
   }, [awaitingLock, createdId, lockRows.isSuccess, replace, token]);
 
-  const infoFieldError = INFO_FIELDS.some((field) => create.fieldErrors[field] !== undefined);
+  const infoFieldError =
+    INFO_FIELDS.some((field) => create.fieldErrors[field] !== undefined) ||
+    warehouseErrorOf(create.fieldErrors) !== undefined;
   useEffect(() => {
     if (infoFieldError) setStep('info');
   }, [infoFieldError]);

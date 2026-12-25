@@ -1,4 +1,5 @@
 import type {
+  ErrorItem,
   TerminalCreateWithWarehouses,
   TerminalUpdateWithWarehouses,
 } from '@omf-mes/api-client';
@@ -133,18 +134,40 @@ const equipmentField = (draft: TerminalDraft): { equipmentId: number | null } =>
     draft.equipment === '' || equipmentLockedByWarehouse(draft) ? null : Number(draft.equipment),
 });
 
+export const warehousesToSave = (draft: TerminalDraft): readonly SelectOption[] => {
+  if (draft.warehouse === '') return [];
+
+  return draft.warehouses.some((each) => each.value === draft.warehouse)
+    ? draft.warehouses
+    : [{ value: draft.warehouse, label: draft.warehouseLabel }];
+};
+
 const warehouseIdsField = (
   draft: TerminalDraft,
   takesMany: boolean,
-): { warehouseIds?: number[] } => {
-  if (!takesMany) return {};
-  if (draft.warehouse === '') return { warehouseIds: [] };
+): { warehouseIds?: number[] } =>
+  takesMany ? { warehouseIds: warehousesToSave(draft).map((each) => Number(each.value)) } : {};
 
-  const values = draft.warehouses.map((each) => each.value);
+const WAREHOUSE_ROW_FIELD = /^warehouseIds\.(\d+)$/;
 
-  return {
-    warehouseIds: (values.includes(draft.warehouse) ? values : [draft.warehouse]).map(Number),
-  };
+export const warehouseFieldsOf = (draft: TerminalDraft): string[] => [
+  'warehouseIds',
+  ...warehousesToSave(draft).map((_, index) => `warehouseIds.${String(index)}`),
+];
+
+export const nameWarehouseError = (draft: TerminalDraft, item: ErrorItem): string | undefined => {
+  const index = WAREHOUSE_ROW_FIELD.exec(item.field ?? '')?.[1];
+  const label = index === undefined ? undefined : warehousesToSave(draft)[Number(index)]?.label;
+
+  return label === undefined ? undefined : `${label}: ${item.message}`;
+};
+
+export const warehouseErrorOf = (fieldErrors: Record<string, string>): string | undefined => {
+  const texts = Object.entries(fieldErrors)
+    .filter(([field]) => field === 'warehouseId' || field.startsWith('warehouseIds'))
+    .map(([, text]) => text);
+
+  return texts.length === 0 ? undefined : texts.join('\n');
 };
 
 export const toCreateBody = (

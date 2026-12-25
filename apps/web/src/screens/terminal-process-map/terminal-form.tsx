@@ -20,6 +20,7 @@ import { SelectField } from './select-field';
 import {
   equipmentLockedByWarehouse,
   POP_TYPE,
+  warehouseErrorOf,
   type TerminalDraft,
   type TerminalErrors,
 } from './terminal-draft';
@@ -270,7 +271,7 @@ export const TerminalForm = ({
         valueLabel=""
         queryKey={['terminal-process-map', 'warehouse-select', draft.plant]}
         fetchPage={fetchWarehouses}
-        error={fieldErrors.warehouseIds ?? fieldErrors.warehouseId}
+        error={warehouseErrorOf(fieldErrors)}
         onChange={(value, label) => {
           if (value === '' || draft.warehouses.some((each) => each.value === value)) return;
           setWarehouses([...draft.warehouses, { value, label }], draft.warehouse);

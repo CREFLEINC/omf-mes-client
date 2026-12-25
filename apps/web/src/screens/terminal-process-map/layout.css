@@ -25,6 +25,10 @@
   gap: 8px;
 }
 
+.terminal-map-warehouses .field-error {
+  white-space: pre-line;
+}
+
 .terminal-map-warehouse-table {
   inline-size: 100%;
   border: 1px solid var(--outline-variant);

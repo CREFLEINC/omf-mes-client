@@ -211,7 +211,7 @@ export const TerminalProcessMapScreen = () => {
     setAwaitingLock(false);
   };
 
-  const update = useTerminalUpdate(selectedId, () => {
+  const update = useTerminalUpdate(selectedId, terminalDraft, () => {
     if (rowsToSave.current !== null) {
       setAwaitingLock(true);
       return;
