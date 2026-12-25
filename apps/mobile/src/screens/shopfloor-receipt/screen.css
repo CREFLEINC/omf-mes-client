@@ -181,6 +181,10 @@
   width: 84px;
 }
 
+.shopfloor-receipt__col-qty {
+  width: 92px;
+}
+
 .shopfloor-receipt__col-go {
   width: 24px;
 }
@@ -188,6 +192,13 @@
 .shopfloor-receipt__waiting {
   display: flex;
   flex-direction: column;
+  gap: var(--space-2, 8px);
+}
+
+.shopfloor-receipt__waiting-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--space-2, 8px);
 }
 
@@ -334,6 +345,49 @@
   text-align: start;
   white-space: nowrap;
   cursor: pointer;
+}
+
+.shopfloor-receipt__table .shopfloor-receipt__received-item > td {
+  height: 26px;
+  padding-top: var(--space-1, 4px);
+}
+
+.shopfloor-receipt__table .shopfloor-receipt__received-item > td:not([rowspan]) {
+  border-bottom: 0;
+}
+
+.shopfloor-receipt__table
+  tbody:last-child
+  .shopfloor-receipt__received-item:nth-last-child(2)
+  > td {
+  border-bottom: 0;
+}
+
+.shopfloor-receipt__table .shopfloor-receipt__received-name > td {
+  height: 22px;
+  padding-bottom: var(--space-1, 4px);
+}
+
+.shopfloor-receipt__received-name .shopfloor-receipt__name,
+.shopfloor-receipt__received-name .shopfloor-receipt__remainder {
+  display: block;
+}
+
+.shopfloor-receipt__limits {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+
+.shopfloor-receipt__limits p {
+  margin: 0;
+}
+
+.shopfloor-receipt__failure {
+  scroll-margin-bottom: calc(var(--bottom-action-bar-height, 96px) + var(--space-4, 16px));
+}
+
+.shopfloor-receipt__refusal {
+  overflow-wrap: anywhere;
 }
 
 .shopfloor-receipt__code {

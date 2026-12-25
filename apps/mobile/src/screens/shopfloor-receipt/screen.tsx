@@ -74,6 +74,7 @@ import {
   varianceOf,
   type DraftLine,
 } from './receipt';
+import { ReceiptCancelPanel } from './receipt-cancel-panel';
 import { WaitingIssueList } from './waiting-list';
 import './screen.css';
 import '../../patterns/list-box.css';
@@ -147,6 +148,7 @@ export const ShopfloorReceiptScreen = () => {
     found: UnfinishedTransfer;
     firstLotId: number | null;
   } | null>(null);
+  const [cancellingReceipt, setCancellingReceipt] = useState(false);
   const found = useScannedGoodsIssue(scanned, chosenIssueId);
   const lookup = found.data ?? null;
   const lotWithoutIssue = lookup?.kind === 'noneForLot' ? lookup.lotId : null;
@@ -349,6 +351,9 @@ export const ShopfloorReceiptScreen = () => {
   const unsaved = outcome === null && !closed && lines.some(touched);
   useBackStep((issue !== null || lookup?.kind === 'pick') && !unsaved, dropIssue);
   const unsavedGuard = useUnsavedGuard(unsaved, dropIssue);
+  useBackStep(cancellingReceipt, () => {
+    setCancellingReceipt(false);
+  });
 
   const setReceived = (goodsIssueLineId: number, value: string) => {
     setLines((current) =>
@@ -471,6 +476,19 @@ export const ShopfloorReceiptScreen = () => {
     );
   }
 
+  if (cancellingReceipt && terminalWarehouseId !== null && terminalWarehouseId !== undefined) {
+    return (
+      <ReceiptCancelPanel
+        warehouseId={terminalWarehouseId}
+        takesTransfers={takesTransfers}
+        onReceiveAgain={(goodsIssueNo) => {
+          setCancellingReceipt(false);
+          open(goodsIssueNo);
+        }}
+      />
+    );
+  }
+
   if (outcome !== null) {
     return (
       <div className="shopfloor-receipt with-bottom-action-bar">
@@ -543,6 +561,9 @@ export const ShopfloorReceiptScreen = () => {
           onOpen={(entry) => {
             if (entry.kind === 'issue') open(entry.issue.goodsIssueNo);
             else setArriving({ found: entry.found, firstLotId: null });
+          }}
+          onCancelReceipt={() => {
+            setCancellingReceipt(true);
           }}
         />
       ) : null}

@@ -23321,6 +23321,8 @@ export interface paths {
         query?: {
           workOrderId?: number;
           goodsIssueId?: number;
+          /** @description 도착 창고 — 도착 위치가 이 창고인 수령만. 단말은 자기에게 지정된 창고만 보낼 수 있다 */
+          destinationWarehouseId?: number;
           /** @description 전표 상태로 거른다 — 등록(REGISTERED) · 전기완료(POSTED) · 취소요청(CANCEL_REQUESTED) · 취소완료(CANCELLED). ⛔ 시스템 소유다 — 고객이 W-06-06 에서 이 값을 편집하면 안 된다. ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=LOGISTICS_DOCUMENT_STATUS 로 받는다(공유계약 G-32 · 2026-09-02 등재). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. */
           statusCode?: string;
           page?: number;
@@ -64961,6 +64963,11 @@ export interface components {
        */
       goodsIssueId: number;
       /**
+       * @description 이 수령이 받은 출고의 번호
+       * @example GI-2026-000402
+       */
+      goodsIssueNo: string;
+      /**
        * Format: int64
        * @description 창고 보충 출고 수령이면 null. 근거: 피처 004 생산 창고 보충 · omf-all-around#230
        * @example 1001
@@ -64983,6 +64990,8 @@ export interface components {
       receivedBy?: number | null;
       /** @description 전표의 진행 상태 — 등록(REGISTERED) · 전기완료(POSTED) · 취소요청(CANCEL_REQUESTED) · 취소완료(CANCELLED). ⛔ 시스템 소유다 — 고객이 W-06-06 에서 이 값을 편집하면 안 된다. ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=LOGISTICS_DOCUMENT_STATUS 로 받는다(공유계약 G-32 · 2026-09-02 등재). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. */
       statusCode: string;
+      /** @description 취소에 보낸다 */
+      versionNo: number;
       /** @description 이 수령 전표의 라인. 목록 응답도 라인을 함께 싣는다 — 한 W/O 에 수령 전표가 여러 건 서므로 라인을 보려고 전표마다 상세를 다시 부르면 1+N 왕복이 된다. 근거: P-02-03 §3 · M-01-09 §4-B */
       readonly lines?: components['schemas']['ShopfloorReceiptLine'][];
       /** @description 확정 응답(POST /shopfloor-receipts · …/arrivals/{goodsIssueId}:receive)에만 — 창고 보충 수령이 나뉜 생산 창고의 적치 대기로 들어와 받은 줄마다 만든 적치 지시. 그 밖에는 빈 배열. 근거: 피처 004 생산 창고 보충 · omf-all-around#230 */
