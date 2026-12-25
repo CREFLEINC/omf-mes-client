@@ -24,6 +24,28 @@ export interface DraftLine {
 
 export type QtyProblem = 'notNumber' | 'negative' | 'overIssued';
 
+export const remainingOf = (line: GoodsIssueLine): number => line.remainingQty ?? line.issueQty;
+
+export const knowsRemaining = (lines: readonly GoodsIssueLine[]): boolean =>
+  lines.some((line) => line.remainingQty !== undefined);
+
+export const receivableLinesOf = (lines: readonly GoodsIssueLine[]): GoodsIssueLine[] =>
+  lines.filter((line) => remainingOf(line) > 0);
+
+export const isPartlyReceived = (lines: readonly GoodsIssueLine[]): boolean =>
+  lines.some((line) => (line.receivedQty ?? 0) > 0);
+
+export const toDraftLines = (lines: readonly GoodsIssueLine[]): DraftLine[] =>
+  receivableLinesOf(lines).map((line) => ({
+    goodsIssueLineId: line.goodsIssueLineId,
+    itemId: line.itemId,
+    lotId: line.lotId,
+    issuedQty: remainingOf(line),
+    uomId: line.uomId,
+    receivedQty: String(remainingOf(line)),
+    reasonCode: '',
+  }));
+
 export const qtyProblemOf = (line: DraftLine): QtyProblem | null => {
   const trimmed = line.receivedQty.trim();
 
@@ -118,6 +140,9 @@ export const bundleLinesOf = <
     : lines.filter((line) => line.itemId === lead.itemId && line.uomId === lead.uomId);
 };
 
+export const receivesNothing = (lines: readonly DraftLine[]): boolean =>
+  lines.length > 0 && lines.every((line) => !isBlank(line) && receivedOf(line) === 0);
+
 export const receivedTotalText = (lines: DraftLine[]): string =>
   formatPackQty(lines.reduce((sum, line) => sum + receivedOf(line), 0));
 
@@ -128,8 +153,13 @@ export const canConfirm = (
   alreadyReceived: boolean,
   queuedReceipts: number,
   hasReasonOptions: boolean,
+  remainder = false,
 ): boolean => {
   if (issue === null || !hasWorker || alreadyReceived || queuedReceipts > 0) {
+    return false;
+  }
+
+  if (remainder && receivesNothing(lines)) {
     return false;
   }
 

@@ -163,10 +163,12 @@ export const productionWarehouseReplenishment = {
       received: '수령',
       receivedYes: '수령',
       receivedNo: '도착 대기',
+      receivedPartly: '일부 수령',
       empty: '출고 전표가 없습니다',
       elapsed: '경과',
       action: '처리',
       receive: '수령',
+      receiveRest: '나머지 수령',
     },
     history: '이력',
     tabs: {
@@ -397,12 +399,14 @@ export const productionWarehouseReplenishment = {
   },
   receiveDialog: {
     title: '자재 수령',
+    titleRemainder: '나머지 수령',
     linesLabel: '수령 줄',
     columns: {
       itemCode: '품목코드',
       itemName: '품목명',
       lot: 'LOT',
       issued: '출고 수량',
+      remaining: '남은 수량',
       received: '수령 수량',
       reason: '차이 사유',
     },
@@ -417,10 +421,15 @@ export const productionWarehouseReplenishment = {
     exceptionRequired: '관리 웹에서 수령하려면 확인란을 선택해 주세요.',
     qtyInvalid: (item: string, issued: string): string =>
       `${item}: 수령 수량은 0 이상, 출고 수량 ${issued} 이하로 입력해 주세요.`,
+    qtyInvalidRemainder: (item: string, remaining: string): string =>
+      `${item}: 수령 수량은 0 이상, 남은 수량 ${remaining} 이하로 입력해 주세요.`,
     reasonRequired: (item: string): string =>
       `${item}: 수령 수량이 다르면 차이 사유를 선택해 주세요.`,
+    nothingReceived: '나머지를 수령할 때는 수령 수량을 하나 이상 입력해 주세요.',
     shortage: (qty: string): string => `${qty} 부족`,
     diffNoticeTitle: '수량 차이 처리 안내',
+    diffNoticeInTransit:
+      '덜 받은 수량은 이동 중으로 남습니다. 나중에 나머지를 수령하거나 창고 간 수불 확인에서 처리해 주세요.',
     diffNotice:
       '수량 차이는 수령 이력에만 기록되고 재고 수량에는 반영되지 않습니다. 차이는 재고 조정에서 반영해 주세요.',
     cancel: '취소',

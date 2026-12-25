@@ -168,10 +168,12 @@ export const productionWarehouseReplenishment: Translated<
       received: 'Đã nhận',
       receivedYes: 'Đã nhận',
       receivedNo: 'Chờ hàng đến',
+      receivedPartly: 'Nhận một phần',
       empty: 'Không có phiếu xuất kho',
       elapsed: 'Đã qua',
       action: 'Xử lý',
       receive: 'Nhận',
+      receiveRest: 'Nhận phần còn lại',
     },
     history: 'Lịch sử',
     tabs: {
@@ -402,12 +404,14 @@ export const productionWarehouseReplenishment: Translated<
   },
   receiveDialog: {
     title: 'Nhận vật tư',
+    titleRemainder: 'Nhận phần còn lại',
     linesLabel: 'Dòng nhận',
     columns: {
       itemCode: 'Mã mặt hàng',
       itemName: 'Tên mặt hàng',
       lot: 'LOT',
       issued: 'Số lượng xuất',
+      remaining: 'Số lượng còn lại',
       received: 'Số lượng nhận',
       reason: 'Lý do chênh lệch',
     },
@@ -421,10 +425,15 @@ export const productionWarehouseReplenishment: Translated<
     exceptionRequired: 'Hãy đánh dấu ô xác nhận để nhận trên Web quản trị.',
     qtyInvalid: (item: string, issued: string): string =>
       `${item}: số lượng nhận phải từ 0 đến ${issued} đã xuất.`,
+    qtyInvalidRemainder: (item: string, remaining: string): string =>
+      `${item}: số lượng nhận phải từ 0 đến ${remaining} còn lại.`,
     reasonRequired: (item: string): string =>
       `${item}: số lượng nhận khác thì hãy chọn lý do chênh lệch.`,
+    nothingReceived: 'Khi nhận phần còn lại, hãy nhập số lượng nhận cho ít nhất một dòng.',
     shortage: (qty: string): string => `Thiếu ${qty}`,
     diffNoticeTitle: 'Hướng dẫn xử lý chênh lệch số lượng',
+    diffNoticeInTransit:
+      'Số lượng chưa nhận vẫn ở trạng thái đang chuyển. Hãy nhận phần còn lại sau hoặc xử lý tại mục Đối chiếu xuất nhập giữa các kho.',
     diffNotice:
       'Chênh lệch số lượng được ghi vào lịch sử nhận, không phản ánh vào số lượng tồn kho. Hãy phản ánh chênh lệch bằng điều chỉnh tồn kho.',
     cancel: 'Hủy',

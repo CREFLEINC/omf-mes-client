@@ -78,8 +78,14 @@ export const useTerminalWarehouse = (enabled = true): TerminalWarehouse | null |
 export const countOf = (
   screen: HomeScreen,
   counts: TerminalWorkCounts | undefined,
-): number | undefined =>
-  screen.countKey === undefined || counts === undefined ? undefined : counts[screen.countKey];
+): number | undefined => {
+  if (screen.countKey === undefined || counts === undefined) return undefined;
+
+  const main = counts[screen.countKey];
+  const extra = screen.extraCountKey === undefined ? undefined : counts[screen.extraCountKey];
+
+  return main === undefined ? extra : main + (extra ?? 0);
+};
 
 export const sumOf = (
   screens: readonly HomeScreen[],

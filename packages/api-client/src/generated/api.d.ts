@@ -18935,6 +18935,8 @@ export interface paths {
           lotId?: number;
           /** @description 참이면 생산창고 입고 대상(원천 PICKING_ORDER)이고 전기 완료(POSTED)이며 생산창고 입고가 아직 없는 전표만. 폐기·반품 등 다른 원천 출고는 빠진다. 근거: M-01-09 · 피처 008(omf-all-around#289) */
           awaitingShopfloorReceiptOnly?: boolean;
+          /** @description 참이면 생산창고 입고(수령)가 있고 아직 더 받을 양이 남은 출고만 — 나머지를 받을 목록이다. 첫 수령을 기다리는 출고(awaitingShopfloorReceiptOnly)와 겹치지 않아 둘을 함께 참으로 보내면 0건이다. 다 받거나 되돌림·분실로 처리(결재 대기 포함)하면 빠진다. 근거: omf-mes-client#2727 (사용자 결정 2026-12-25) */
+          partiallyReceivedOnly?: boolean;
           /** @description 도착 창고 — 도착 위치(destinationTypeCode=LOCATION)가 속한 창고로 거른다. 도착 위치가 없는 출고(W/O 로 바로 나간 출고 등)는 빠진다. ⛔ 단말 창고로 대신 걸지 않는다 — 같은 목록을 자재창고 PDA 는 출발 창고 기준으로 쓴다. PDA 생산창고 입고(M-01-09)는 awaitingShopfloorReceiptOnly 와 함께 단말 창고를 여기 싣는다. 근거: 클라이언트 E2E 점검 29(2026-12-15 사용자 승인) */
           destinationWarehouseId?: number;
           /** @description 출고번호 검색. ⛔ 발행된 출고 QR 은 라인을 가리키므로 이 축으로는 풀리지 않는다 — goodsIssueLineId 를 쓴다(P-01-02 §5-2) */
@@ -26675,6 +26677,8 @@ export interface paths {
           goodsIssuedTo?: string;
           /** @description 출고일시 정렬 — asc 오래된순 · desc 최신순. 같은 시각은 goodsIssueId 가 같은 방향으로 가른다. 없으면 지금처럼 오래된순. 근거: omf-all-around#472(도착 대기 출고일시 정렬) */
           sort?: 'issuedAt,asc' | 'issuedAt,desc';
+          /** @description WAITING 첫 수령을 기다리는 출고(지금까지의 목록) · PARTIAL 덜 받아서 나머지를 더 받을 수 있는 출고. 근거: omf-mes-client#2727 (사용자 결정 2026-12-25) */
+          receiptState?: 'WAITING' | 'PARTIAL';
           page?: number;
           size?: number;
         };
@@ -60070,6 +60074,16 @@ export interface components {
        * @example 1001
        */
       inventoryTransactionLineId?: number | null;
+      /**
+       * @description 생산창고 입고가 지금까지 받은 양의 합(취소한 수령 뺌). 상세(GET …/{goodsIssueId})·라인 조회(GET …/{goodsIssueId}/lines)에만 싣는다
+       * @example 90
+       */
+      readonly receivedQty?: number;
+      /**
+       * @description 생산창고 입고로 더 받을 수 있는 양 = 출고 − 받은 − 되돌림·분실 처리(결재 대기 포함). 수령 본문의 issuedQty 에 그대로 보낸다. 생산 창고로 간 출고에만 뜻이 있다. 상세·라인 조회에만 싣는다. 근거: 덜 받은 출고의 나머지 수령(사용자 결정 2026-12-25)
+       * @example 10
+       */
+      readonly remainingQty?: number;
     };
     GoodsIssueLineListResponse: {
       items: components['schemas']['GoodsIssueLine'][];
@@ -62847,7 +62861,10 @@ export interface components {
             goodsIssueNo: string;
             /** Format: date-time */
             issuedAt: string;
+            /** @description 취소 안 된 수령이 하나라도 있다 */
             received: boolean;
+            /** @description 받았지만 나머지를 더 받을 수 있다. 근거: omf-mes-client#2727 (사용자 결정 2026-12-25) */
+            partiallyReceived?: boolean;
             /** Format: int64 */
             shopfloorReceiptId?: number | null;
           }[]
@@ -65258,6 +65275,10 @@ export interface components {
         lotId: number;
         lotNo: string;
         issueQty: number;
+        /** @description 지금까지 받은 양의 합(취소한 수령 뺌) */
+        receivedQty?: number;
+        /** @description 더 받을 수 있는 양 — 수령 본문의 issuedQty 에 그대로 보낸다(0 인 줄은 싣지 않는다) */
+        remainingQty?: number;
         /** Format: int64 */
         uomId: number;
         uomCode: string;
@@ -68246,7 +68267,7 @@ export interface components {
        */
       recipientUserIds: number[];
     };
-    /** @description 단말 작업 화면의 남은 작업 수. 단말 유형에 맞는 키만 온다(모바일 6 · POP 6). 각 수는 그 화면 목록과 같은 조건으로 센다(배지 = 목록). 「오늘」은 공장 시간대. 알림 설정과 무관하다. 근거: 서버 선행 · 장부 P-137 · omf-all-around#190(피처 002 대기 작업 배지) */
+    /** @description 단말 작업 화면의 남은 작업 수. 단말 유형에 맞는 키만 온다(모바일 7 · POP 6). 각 수는 그 화면 목록과 같은 조건으로 센다(배지 = 목록). 「오늘」은 공장 시간대. 알림 설정과 무관하다. 근거: 서버 선행 · 장부 P-137 · omf-all-around#190(피처 002 대기 작업 배지) */
     TerminalWorkCounts: {
       /**
        * @description 모바일 적치 — 적치 지시 PENDING(단말 공장, 창고가 있으면 그 창고의 입고) + 적치 대기 LOT(GET /logistics/putaway-pending-lots 의 page.total — 단말 공장 기준, LOT 은 아직 창고에 없다). 근거: 피처 009 적치 지시 없는 구매 입고 적치 · omf-all-around#294
@@ -68273,6 +68294,11 @@ export interface components {
        * @example 2
        */
       shopfloorReceipt?: number;
+      /**
+       * @description 모바일 생산창고 입고(M-01-09) — 덜 받아서 나머지를 더 받을 수 있는 출고(GET /logistics/goods-issues?partiallyReceivedOnly=true) 가운데 단말 창고로 오는 것. 범위는 shopfloorReceipt 와 같고 두 수는 겹치지 않는다. 근거: omf-mes-client#2727 (사용자 결정 2026-12-25)
+       * @example 1
+       */
+      shopfloorReceiptPartial?: number;
       /**
        * @description 모바일 제품 출하 피킹 — 오늘 출하일 · 이행 공장 = 단말 공장 · 피킹 미완료 출하지시.
        * @example 3

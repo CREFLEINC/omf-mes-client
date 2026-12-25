@@ -232,6 +232,98 @@ describe('W-02-12 생산 창고 보충 — 요청 상세(오른쪽 칸)', () => 
     expect(count('/material-issue-requests/2')).toBeGreaterThan(detailBefore);
   });
 
+  it('덜 받은 출고는 「일부 수령」으로 보이고 [나머지 수령]에서 남은 수량만 받는다', async () => {
+    const base = arrival(90).lines[0]!;
+    const { user, writes, gets } = setupScreen({
+      route: `${BASE}?id=2`,
+      goodsIssues: [
+        {
+          goodsIssueId: 90,
+          goodsIssueNo: 'SYN-GI-90',
+          issuedAt: '2026-11-03T07:20:00Z',
+          received: true,
+          partiallyReceived: true,
+          shopfloorReceiptId: 81,
+        },
+      ],
+      partialArrivals: [
+        arrival(90, {
+          issuedAt: '2026-11-03T07:20:00Z',
+          elapsedDays: 2,
+          lines: [
+            { ...base, issueQty: 30, receivedQty: 20, remainingQty: 10 },
+            {
+              ...base,
+              goodsIssueLineId: 901,
+              lotId: 1001,
+              lotNo: 'SYN-L-901',
+              issueQty: 5,
+              receivedQty: 5,
+              remainingQty: 0,
+            },
+          ],
+        }),
+      ],
+    });
+
+    const [partly] = await issueRows();
+    expect(partly!.getByText(td.goodsIssues.receivedPartly)).toBeInTheDocument();
+    await user.click(await partly!.findByRole('button', { name: td.goodsIssues.receiveRest }));
+    const dialog = within(
+      await screen.findByRole('dialog', { name: `${tr.titleRemainder} SYN-GI-90` }),
+    );
+    expect(dialog.getByRole('columnheader', { name: tr.columns.remaining })).toBeInTheDocument();
+    expect(dialog.queryByText('SYN-L-901')).toBeNull();
+    expect(dialog.getByText('10 KG')).toBeInTheDocument();
+
+    const qty = dialog.getByRole('textbox', { name: tr.receivedLabel('SYN-IT-1 합성 동선') });
+    const submit = dialog.getByRole('button', { name: tr.submit });
+    await user.click(dialog.getByRole('checkbox', { name: tr.exceptionConfirm }));
+    await user.type(qty, '11');
+    expect(submit).toHaveAccessibleDescription(
+      tr.qtyInvalidRemainder('SYN-IT-1 합성 동선', '10 KG'),
+    );
+
+    await user.clear(qty);
+    await user.type(qty, '0');
+    await user.click(dialog.getByRole('combobox', { name: tr.reasonLabel('SYN-IT-1 합성 동선') }));
+    await user.click(await screen.findByRole('option', { name: '합성 덜 옴' }));
+    expect(
+      dialog.getByText(tr.nothingReceived, { selector: '[role="alert"]' }),
+    ).toBeInTheDocument();
+    expect(submit).toBeDisabled();
+
+    await user.clear(qty);
+    await user.type(qty, '6');
+    expect(dialog.getByText(tr.diffNoticeInTransit)).toBeInTheDocument();
+    await user.click(submit);
+
+    await waitFor(() => expect(writesTo(writes, 'POST', '/arrivals/90:receive')).toHaveLength(1));
+    const body = writesTo(writes, 'POST', '/arrivals/90:receive')[0]?.body as { lines: unknown[] };
+    expect(body.lines).toEqual([
+      expect.objectContaining({
+        goodsIssueLineId: 900,
+        issuedQty: 10,
+        receivedQty: 6,
+        varianceReasonCode: 'SHORT_DELIVERY',
+      }),
+    ]);
+    expect(
+      gets.some(
+        (url) =>
+          url.pathname.endsWith('/arrivals') && url.searchParams.get('receiptState') === 'PARTIAL',
+      ),
+    ).toBe(true);
+  });
+
+  it('덜 받은 출고를 알려 주지 않는 서버에는 덜 받은 도착을 묻지 않는다', async () => {
+    const { gets } = setupScreen({ route: `${BASE}?id=2` });
+
+    await issueRows();
+    await waitFor(() => expect(gets.some((url) => url.pathname.endsWith('/arrivals'))).toBe(true));
+    expect(gets.some((url) => url.searchParams.has('receiptState'))).toBe(false);
+  });
+
   it('US3-3 진행 없는 요청은 [요청 취소] 확인 창(「피킹 지시도 닫힙니다」)에서 versionNo 와 함께 :cancel 로 보낸다', async () => {
     const { user, writes } = setupScreen({ route: `${BASE}?id=1` });
     const region = await detail();

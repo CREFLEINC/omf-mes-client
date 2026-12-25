@@ -23,16 +23,27 @@ interface DraftLine {
 
 export type ReceiveProblem = { kind: 'qty' | 'reason'; text: string } | null;
 
+type ArrivalLine = ReplenishmentArrival['lines'][number];
+
+export const remainingOf = (line: ArrivalLine): number => line.remainingQty ?? line.issueQty;
+
+export const receivableLinesOf = (arrival: ReplenishmentArrival): ArrivalLine[] =>
+  arrival.lines.filter((line) => remainingOf(line) > 0);
+
 export const receiveProblem = (
   label: string,
   issued: number,
   uom: string,
   draft: DraftLine,
   hasReasons: boolean,
+  remainder = false,
 ): ReceiveProblem => {
   const received = parseQty(draft.received);
   if (received === null || received < 0 || received > issued) {
-    return { kind: 'qty', text: tr.qtyInvalid(label, qtyWithUom(issued, uom)) };
+    return {
+      kind: 'qty',
+      text: (remainder ? tr.qtyInvalidRemainder : tr.qtyInvalid)(label, qtyWithUom(issued, uom)),
+    };
   }
   if (received !== issued && hasReasons && draft.reason === '') {
     return { kind: 'reason', text: tr.reasonRequired(label) };
@@ -42,18 +53,25 @@ export const receiveProblem = (
 
 export interface ReceiveDialogProps {
   arrival: ReplenishmentArrival;
+  remainder?: boolean;
   onClose: () => void;
   onStale: () => void;
 }
 
-export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps) => {
+export const ReceiveDialog = ({
+  arrival,
+  remainder = false,
+  onClose,
+  onStale,
+}: ReceiveDialogProps) => {
   const toast = useToast();
   const blockId = useId();
   const reasons = useVarianceReasons();
   const hasReasons = reasons.isPending || (reasons.data ?? []).length > 0;
+  const lines = receivableLinesOf(arrival);
+  const tracksRemaining = arrival.lines.some((line) => line.remainingQty !== undefined);
   const [drafts, setDrafts] = useState<ReadonlyMap<number, DraftLine>>(
-    () =>
-      new Map(arrival.lines.map((line) => [line.goodsIssueLineId, { received: '', reason: '' }])),
+    () => new Map(lines.map((line) => [line.goodsIssueLineId, { received: '', reason: '' }])),
   );
 
   const receive = useReceiveArrival(arrival.goodsIssueId, (saved) => {
@@ -68,29 +86,35 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
     onClose();
   });
 
-  const labelOf = (line: ReplenishmentArrival['lines'][number]): string =>
-    `${line.itemCode} ${line.itemName}`;
+  const labelOf = (line: ArrivalLine): string => `${line.itemCode} ${line.itemName}`;
   const draftOf = (id: number): DraftLine => drafts.get(id) ?? { received: '', reason: '' };
-  const hasShortage = arrival.lines.some((line) => {
+  const hasShortage = lines.some((line) => {
     const received = parseQty(draftOf(line.goodsIssueLineId).received);
-    return received !== null && received >= 0 && received < line.issueQty;
+    return received !== null && received >= 0 && received < remainingOf(line);
   });
-  const needsReason = arrival.lines.some((line) => {
+  const needsReason = lines.some((line) => {
     const received = parseQty(draftOf(line.goodsIssueLineId).received);
-    return received !== null && received !== line.issueQty;
+    return received !== null && received !== remainingOf(line);
   });
-  const problems = arrival.lines.map((line) =>
+  const problems = lines.map((line) =>
     receiveProblem(
       labelOf(line),
-      line.issueQty,
+      remainingOf(line),
       line.uomCode,
       draftOf(line.goodsIssueLineId),
       hasReasons,
+      remainder,
     ),
   );
   const [isConfirmed, setConfirmed] = useState(false);
   const lineProblem = problems.find((problem) => problem !== null) ?? null;
-  const blockText = lineProblem?.text ?? (isConfirmed ? null : tr.exceptionRequired);
+  const receivesNothing =
+    remainder &&
+    lineProblem === null &&
+    lines.every((line) => parseQty(draftOf(line.goodsIssueLineId).received) === 0);
+  const blockText =
+    lineProblem?.text ??
+    (receivesNothing ? tr.nothingReceived : isConfirmed ? null : tr.exceptionRequired);
   const already = hasErrorCode(receive.error, ALREADY_RECEIVED);
 
   const update = (id: number, patch: Partial<DraftLine>): void => {
@@ -104,18 +128,18 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
       businessDate: plantToday(),
       receivedAt: now,
       occurredAt: now,
-      lines: arrival.lines.map((line) => {
+      lines: lines.map((line) => {
         const draft = draftOf(line.goodsIssueLineId);
         const received = parseQty(draft.received) ?? 0;
         return {
           goodsIssueLineId: line.goodsIssueLineId,
           itemId: line.itemId,
           lotId: line.lotId,
-          issuedQty: line.issueQty,
+          issuedQty: remainingOf(line),
           receivedQty: received,
           uomId: line.uomId,
           varianceReasonCode:
-            received === line.issueQty || draft.reason === '' ? null : draft.reason,
+            received === remainingOf(line) || draft.reason === '' ? null : draft.reason,
         };
       }),
     });
@@ -128,7 +152,8 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
       onClose={onClose}
       title={
         <>
-          {tr.title} <span className="replenishment-dialog-title-no">{arrival.goodsIssueNo}</span>
+          {remainder ? tr.titleRemainder : tr.title}{' '}
+          <span className="replenishment-dialog-title-no">{arrival.goodsIssueNo}</span>
         </>
       }
       size="lg"
@@ -175,7 +200,7 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
                 <th scope="col">{messages.common.itemSpec}</th>
                 <th scope="col">{tr.columns.lot}</th>
                 <th scope="col" className="is-number">
-                  {tr.columns.issued}
+                  {remainder ? tr.columns.remaining : tr.columns.issued}
                 </th>
                 <th scope="col">
                   {tr.columns.received}
@@ -193,14 +218,13 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
                 </th>
               </tr>
             </thead>
-            {arrival.lines.map((line, index) => {
+            {lines.map((line, index) => {
               const draft = draftOf(line.goodsIssueLineId);
               const received = parseQty(draft.received);
+              const limit = remainingOf(line);
               const diff =
-                received !== null && received >= 0 && received < line.issueQty
-                  ? line.issueQty - received
-                  : 0;
-              const reasonRequired = received !== null && received !== line.issueQty;
+                received !== null && received >= 0 && received < limit ? limit - received : 0;
+              const reasonRequired = received !== null && received !== limit;
               const problem =
                 problems[index]?.kind === 'qty' && draft.received.trim() === ''
                   ? null
@@ -214,7 +238,7 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
                       <ItemSpec of={{ itemId: line.itemId }} />
                     </td>
                     <td className="replenishment-code">{line.lotNo}</td>
-                    <td data-align="center">{qtyWithUom(line.issueQty, line.uomCode)}</td>
+                    <td data-align="center">{qtyWithUom(limit, line.uomCode)}</td>
                     <td>
                       <TextField
                         size="sm"
@@ -260,9 +284,14 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
             })}
           </table>
         </div>
+        {receivesNothing ? (
+          <p className="field-error" role="alert">
+            {tr.nothingReceived}
+          </p>
+        ) : null}
         {hasShortage ? (
           <AlertBanner variant="info" title={tr.diffNoticeTitle}>
-            {tr.diffNotice}
+            {tracksRemaining ? tr.diffNoticeInTransit : tr.diffNotice}
           </AlertBanner>
         ) : null}
         <Checkbox checked={isConfirmed} onChange={(event) => setConfirmed(event.target.checked)}>

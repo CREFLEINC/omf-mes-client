@@ -34,6 +34,7 @@ import { useLoadFailure, useQueryErrorOf } from '../../patterns/load-failure';
 import { formatPackQty } from '../../patterns/package-qty';
 import { useWarehouseFacts } from '../putaway/queries';
 import {
+  scannedIssueKey,
   useAlreadyReceived,
   useScannedGoodsIssue,
   type IssueCandidate,
@@ -46,15 +47,20 @@ import {
   bundleLinesOf,
   canConfirm,
   isBlank,
+  isPartlyReceived,
   isShort,
+  knowsRemaining,
   needsReason,
   qtyProblemOf,
   putawayCountOf,
   queuedReceiptsFor,
+  receivableLinesOf,
   receivedQtyText,
   receivedTotalText,
+  receivesNothing,
   shortLinesOf,
   staysInTransit,
+  toDraftLines,
   toReceiptDraft,
   varianceOf,
   type DraftLine,
@@ -128,9 +134,16 @@ export const ShopfloorReceiptScreen = () => {
   const issue = lookup?.kind === 'issue' ? lookup.found : null;
   const scannedLotId = lookup?.kind === 'issue' ? lookup.scannedLotId : null;
   const uoms = useUomCodes(found.data !== undefined);
-  const received = useAlreadyReceived(issue?.issue.goodsIssueId ?? null);
+  const tracksRemaining = issue !== null && knowsRemaining(issue.lines);
+  const received = useAlreadyReceived(
+    issue === null || tracksRemaining ? null : issue.issue.goodsIssueId,
+  );
   const cancelled = issue !== null && isCancelled(issue);
-  const closed = received === 'received' || cancelled;
+  const nothingLeft = tracksRemaining
+    ? receivableLinesOf(issue.lines).length === 0
+    : received === 'received';
+  const remainder = tracksRemaining && isPartlyReceived(issue.lines);
+  const closed = nothingLeft || cancelled;
 
   const lotNo = useLotNos((issue?.lines ?? []).map((line) => line.lotId));
   const reasons = useCodeValues(VARIANCE_REASON);
@@ -148,9 +161,10 @@ export const ShopfloorReceiptScreen = () => {
       issue?.issue ?? null,
       lines,
       worker !== null,
-      received === 'received' || received === 'checking',
+      nothingLeft || received === 'checking',
       queuedReceipts,
       hasReasonOptions,
+      remainder,
     ) &&
     issue !== null &&
     receivable(issue) &&
@@ -161,27 +175,18 @@ export const ShopfloorReceiptScreen = () => {
       return;
     }
 
-    setLines(
-      issue.lines.map((line) => ({
-        goodsIssueLineId: line.goodsIssueLineId,
-        itemId: line.itemId,
-        lotId: line.lotId,
-        issuedQty: line.issueQty,
-        uomId: line.uomId,
-        receivedQty: String(line.issueQty),
-        reasonCode: '',
-      })),
-    );
+    const openLines = receivableLinesOf(issue.lines);
+    setLines(toDraftLines(issue.lines));
 
     const code = scanned === null ? null : parseScannedCode(scanned);
     const bundle = scannedLotId === null && code?.kind === 'issueBundle';
-    const opener = issue.lines.find((line) =>
+    const opener = openLines.find((line) =>
       scannedLotId !== null
         ? line.lotId === scannedLotId
         : code?.kind === 'issueLine' && line.goodsIssueLineId === code.goodsIssueLineId,
     );
     const opened = bundle
-      ? bundleLinesOf(issue.lines, code.goodsIssueLineId)
+      ? bundleLinesOf(openLines, code.goodsIssueLineId)
       : opener === undefined
         ? []
         : [opener];
@@ -360,6 +365,7 @@ export const ShopfloorReceiptScreen = () => {
     setOutcome(null);
     setPutawayCount(0);
     setSaveFailed(false);
+    queryClient.removeQueries({ queryKey: scannedIssueKey });
     scanField.focus();
   };
 
@@ -547,6 +553,9 @@ export const ShopfloorReceiptScreen = () => {
               {t.issue.requestNo(issue.issueRequestNo)}
             </p>
           )}
+          {remainder && !closed ? (
+            <p className="shopfloor-receipt__remainder">{t.issue.remainder}</p>
+          ) : null}
           <p className="shopfloor-receipt__issue-facts">
             {sourceWarehouse === undefined ? null : (
               <span>{t.issue.from(sourceWarehouse.code)}</span>
@@ -573,10 +582,16 @@ export const ShopfloorReceiptScreen = () => {
         </section>
       )}
 
-      {received === 'received' && !cancelled ? (
-        <AlertBanner variant="error" title={t.already.title}>
-          {t.already.description}
-        </AlertBanner>
+      {nothingLeft && !cancelled ? (
+        tracksRemaining ? (
+          <AlertBanner variant="error" title={t.nothingLeft.title}>
+            {t.nothingLeft.description}
+          </AlertBanner>
+        ) : (
+          <AlertBanner variant="error" title={t.already.title}>
+            {t.already.description}
+          </AlertBanner>
+        )
       ) : null}
       {!closed && issue !== null && queuedReceipts > 0 && loaded ? (
         <AlertBanner variant="warning" title={t.queued.title}>
@@ -700,6 +715,7 @@ export const ShopfloorReceiptScreen = () => {
               }
               hasReasonOptions={hasReasonOptions}
               reasons={reasons.data ?? []}
+              remainder={remainder}
               onFocus={() => {
                 setKeypadFor(selected.goodsIssueLineId);
               }}
@@ -729,8 +745,14 @@ export const ShopfloorReceiptScreen = () => {
           {lines.some((line) => needsReason(line, hasReasonOptions)) ? (
             <p className="shopfloor-receipt__note">{t.lines.reasonRequired}</p>
           ) : null}
+          {remainder && receivesNothing(lines) ? (
+            <p className="shopfloor-receipt__note">{t.lines.nothingReceived}</p>
+          ) : null}
           {lines.some((line) => qtyProblemOf(line) === 'overIssued') ? (
-            <AlertBanner variant="warning" title={t.lines.overIssuedTitle}>
+            <AlertBanner
+              variant="warning"
+              title={remainder ? t.lines.overRemainingTitle : t.lines.overIssuedTitle}
+            >
               {t.lines.overIssuedGuide}
             </AlertBanner>
           ) : null}
@@ -773,7 +795,9 @@ export const ShopfloorReceiptScreen = () => {
           <thead>
             <tr>
               <th scope="col">{t.shortConfirm.columns.item}</th>
-              <th scope="col">{t.shortConfirm.columns.issued}</th>
+              <th scope="col">
+                {remainder ? t.shortConfirm.columns.remaining : t.shortConfirm.columns.issued}
+              </th>
               <th scope="col">{t.shortConfirm.columns.received}</th>
             </tr>
           </thead>
@@ -787,8 +811,16 @@ export const ShopfloorReceiptScreen = () => {
             ))}
           </tbody>
         </table>
-        <p className="shopfloor-receipt__note">{t.shortConfirm.once}</p>
-        {leftInTransit ? <p className="shopfloor-receipt__note">{t.shortConfirm.left}</p> : null}
+        {tracksRemaining && leftInTransit ? (
+          <p className="shopfloor-receipt__note">{t.shortConfirm.again}</p>
+        ) : (
+          <>
+            <p className="shopfloor-receipt__note">{t.shortConfirm.once}</p>
+            {leftInTransit ? (
+              <p className="shopfloor-receipt__note">{t.shortConfirm.left}</p>
+            ) : null}
+          </>
+        )}
       </ConfirmDialog>
 
       <ScanReplaceDialog field={replaceField} />
@@ -822,6 +854,7 @@ const SelectedLine = ({
   splitFrom,
   hasReasonOptions,
   reasons,
+  remainder,
   onFocus,
   onChange,
   onReason,
@@ -834,6 +867,7 @@ const SelectedLine = ({
   splitFrom: string | null;
   hasReasonOptions: boolean;
   reasons: { code: string; name: string }[];
+  remainder: boolean;
   onFocus: () => void;
   onChange: (value: string) => void;
   onReason: (value: string) => void;
@@ -853,7 +887,9 @@ const SelectedLine = ({
         </p>
       )}
       <div className="shopfloor-receipt__stock-figures">
-        <span className="shopfloor-receipt__issued">{t.lines.issued(`${unit} ${uom}`.trim())}</span>
+        <span className="shopfloor-receipt__issued">
+          {(remainder ? t.lines.remaining : t.lines.issued)(`${unit} ${uom}`.trim())}
+        </span>
         {isShort(line) ? (
           <span className="shopfloor-receipt__short">
             {t.lines.short(String(varianceOf(line)))}
@@ -877,7 +913,7 @@ const SelectedLine = ({
           problem === null
             ? undefined
             : problem === 'overIssued'
-              ? t.lines.problem.overIssued(unit)
+              ? (remainder ? t.lines.problem.overRemaining : t.lines.problem.overIssued)(unit)
               : t.lines.problem[problem]
         }
       />

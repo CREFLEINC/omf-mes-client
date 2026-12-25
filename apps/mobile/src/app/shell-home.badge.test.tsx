@@ -315,6 +315,21 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
     expect(within(receipt).getByText('4')).toBeInTheDocument();
   });
 
+  it('덜 받아서 나머지를 받을 출고도 생산창고 입고 건수에 더한다', async () => {
+    token.value = tokenFor(9001);
+    setup({
+      path: '/screens/warehouse',
+      warehouseName: '합성 생산창고',
+      warehouse: { code: 'S210', typeCode: 'PRODUCTION' },
+      counts: { ...COUNTS, shopfloorReceipt: 4, shopfloorReceiptPartial: 2 },
+    });
+
+    const receipt = await screen.findByRole('link', {
+      name: t.workCount.label(messages.shopfloorReceipt.title, 6),
+    });
+    expect(within(receipt).getByText('6')).toBeInTheDocument();
+  });
+
   it('창고가 지정되지 않은 기기에는 위치 이동이 목록에 없다', async () => {
     token.value = tokenFor(9001);
     const { paths } = setup({ path: '/screens/warehouse' });

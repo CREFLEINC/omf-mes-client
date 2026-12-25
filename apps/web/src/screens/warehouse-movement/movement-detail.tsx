@@ -190,6 +190,7 @@ export const MovementDetail = ({
             document={cancelling}
             shopfloorReceiptId={cancelling.shopfloorReceiptId}
             versionNo={cancelling.shopfloorReceiptVersionNo}
+            uomCode={item.uomCode}
             onClose={() => setCancelling(null)}
           />
         )}

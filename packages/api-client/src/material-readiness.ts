@@ -147,6 +147,15 @@ export interface WarehouseMovementDocument {
   versionNo: number;
   shopfloorReceiptId: number | null;
   shopfloorReceiptVersionNo: number | null;
+  shopfloorReceipts?: WarehouseMovementReceipt[];
+}
+
+export interface WarehouseMovementReceipt {
+  shopfloorReceiptId: number;
+  shopfloorReceiptNo: string;
+  versionNo: number;
+  receivedQty: number;
+  receivedAt: string;
 }
 
 export interface WarehouseMovementDetail {

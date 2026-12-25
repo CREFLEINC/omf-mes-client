@@ -479,6 +479,8 @@ export interface SetupOptions {
   warehouseHistory?: unknown[];
   runs?: ReplenishmentRun[];
   arrivals?: ReplenishmentArrival[];
+  partialArrivals?: ReplenishmentArrival[];
+  goodsIssues?: unknown[];
   screen?: ReactElement;
   dataRouter?: boolean;
 }
@@ -578,7 +580,14 @@ export const setupScreen = (options: SetupOptions = {}) => {
     },
     {
       match: (req) => isGet(req, '/logistics/replenishment-requests/arrivals'),
-      respond: () => jsonResponse(page(options.arrivals ?? ARRIVALS)),
+      respond: (req) =>
+        jsonResponse(
+          page(
+            new URL(req.url).searchParams.get('receiptState') === 'PARTIAL'
+              ? (options.partialArrivals ?? [])
+              : (options.arrivals ?? ARRIVALS),
+          ),
+        ),
     },
     {
       match: (req) => isGet(req, '/logistics/replenishment-items'),
@@ -599,7 +608,20 @@ export const setupScreen = (options: SetupOptions = {}) => {
     },
     {
       match: (req) => isGet(req, /^\/logistics\/material-issue-requests\/\d+$/),
-      respond: (req) => jsonResponse(detailOf(Number(pathOf(req).split('/').at(-1)))),
+      respond: (req) => {
+        const found = detailOf(Number(pathOf(req).split('/').at(-1)));
+        return jsonResponse(
+          options.goodsIssues === undefined
+            ? found
+            : {
+                ...found,
+                materialIssueRequest: {
+                  ...found.materialIssueRequest,
+                  goodsIssues: options.goodsIssues,
+                },
+              },
+        );
+      },
     },
     {
       match: (req) => isGet(req, '/logistics/material-issue-requests'),

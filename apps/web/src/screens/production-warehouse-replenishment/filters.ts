@@ -12,6 +12,7 @@ export interface ArrivalFilters {
   warehouse: string;
   from: string;
   to: string;
+  partial?: boolean;
 }
 
 export interface RequestFilters {
@@ -193,6 +194,7 @@ export const toArrivalQuery = (
   ...(filters.warehouse === '' ? {} : { productionWarehouseId: Number(filters.warehouse) }),
   ...(filters.from === '' ? {} : { goodsIssuedFrom: filters.from }),
   ...(filters.to === '' ? {} : { goodsIssuedTo: filters.to }),
+  ...(filters.partial === true ? { receiptState: 'PARTIAL' as const } : {}),
   page,
   size,
 });

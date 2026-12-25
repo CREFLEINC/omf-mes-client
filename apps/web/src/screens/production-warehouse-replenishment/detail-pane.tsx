@@ -19,8 +19,13 @@ import { QtyWithPackageFit } from '../../patterns/package-fit-tip';
 import { toPlantDateTimeParts } from '../../patterns/plant-time';
 import { toApiError } from '../../patterns/request';
 import type { ApiError } from '@omf-mes/api-client';
-import type { ReplenishmentArrival, ReplenishmentSettings } from './api-types';
+import type {
+  ReplenishmentArrival,
+  ReplenishmentGoodsIssue,
+  ReplenishmentSettings,
+} from './api-types';
 import { CloseDialog } from './close-dialog';
+import type { ArrivalFilters } from './filters';
 import { useCancelRequest, useCloseRemaining } from './mutations';
 import { useArrivalList, useCloseReasons, useDetail, useHistory } from './queries';
 import { ReceiveDialog } from './receive-dialog';
@@ -58,6 +63,9 @@ const writeErrorText = (error: ApiError): string | null => {
   return null;
 };
 
+const isPartlyReceived = (issue: ReplenishmentGoodsIssue): boolean =>
+  issue.partiallyReceived === true;
+
 const dayBefore = (date: string): string => {
   const day = new Date(`${date}T12:00:00Z`);
   day.setUTCDate(day.getUTCDate() - 1);
@@ -68,25 +76,44 @@ const useRequestArrivals = (
   plantId: number,
   request: ReplenishmentRequestView | undefined,
 ): { byId: Map<number, ReplenishmentArrival>; refetch: () => void } => {
-  const pending = (request?.goodsIssues ?? []).filter((issue) => !issue.received);
-  const earliest = pending
-    .map((issue) => toPlantDateTimeParts(issue.issuedAt)?.date ?? '')
-    .filter((date) => date !== '')
-    .sort()[0];
-  const arrivals = useArrivalList(
-    plantId,
-    {
+  const issues = request?.goodsIssues ?? [];
+  const pending = issues.filter((issue) => !issue.received);
+  const partial = issues.filter(isPartlyReceived);
+  const filtersOf = (list: readonly ReplenishmentGoodsIssue[]): ArrivalFilters => {
+    const earliest = list
+      .map((issue) => toPlantDateTimeParts(issue.issuedAt)?.date ?? '')
+      .filter((date) => date !== '')
+      .sort()[0];
+    return {
       warehouse: request === undefined ? '' : String(request.productionWarehouseId),
       from: earliest === undefined ? '' : dayBefore(earliest),
       to: '',
-    },
+    };
+  };
+  const waitingArrivals = useArrivalList(
+    plantId,
+    filtersOf(pending),
     1,
     ARRIVAL_PAGE_SIZE,
     pending.length > 0,
   );
+  const partialArrivals = useArrivalList(
+    plantId,
+    { ...filtersOf(partial), partial: true },
+    1,
+    ARRIVAL_PAGE_SIZE,
+    partial.length > 0,
+  );
   return {
-    byId: new Map((arrivals.data?.items ?? []).map((row) => [row.goodsIssueId, row])),
-    refetch: () => void arrivals.refetch(),
+    byId: new Map(
+      [...(waitingArrivals.data?.items ?? []), ...(partialArrivals.data?.items ?? [])].map(
+        (row) => [row.goodsIssueId, row],
+      ),
+    ),
+    refetch: () => {
+      if (pending.length > 0) void waitingArrivals.refetch();
+      if (partial.length > 0) void partialArrivals.refetch();
+    },
   };
 };
 
@@ -123,7 +150,10 @@ const DetailBody = ({
   const history = useHistory(requestId);
   const reasons = useCloseReasons();
   const [dialog, setDialog] = useState<DialogState>(null);
-  const [receiving, setReceiving] = useState<ReplenishmentArrival | null>(null);
+  const [receiving, setReceiving] = useState<{
+    arrival: ReplenishmentArrival;
+    remainder: boolean;
+  } | null>(null);
   const [pickedTab, setPickedTab] = useState<{ requestId: number; tab: DetailTab } | null>(null);
   const tab: DetailTab = pickedTab?.requestId === requestId ? pickedTab.tab : 'lines';
   const request = detail.data?.request;
@@ -422,9 +452,11 @@ const DetailBody = ({
                         </thead>
                         <tbody>
                           {request.goodsIssues.map((issue) => {
-                            const arrival = issue.received
-                              ? undefined
-                              : arrivals.byId.get(issue.goodsIssueId);
+                            const partly = isPartlyReceived(issue);
+                            const arrival =
+                              issue.received && !partly
+                                ? undefined
+                                : arrivals.byId.get(issue.goodsIssueId);
                             const late =
                               arrival !== undefined && arrival.elapsedDays >= ELAPSED_WARN_DAYS;
                             return (
@@ -440,10 +472,17 @@ const DetailBody = ({
                                     : t.arrival.elapsed(arrival.elapsedDays)}
                                 </td>
                                 <td>
-                                  <Chip size="sm" status={issue.received ? 'success' : 'info'}>
-                                    {issue.received
-                                      ? td.goodsIssues.receivedYes
-                                      : td.goodsIssues.receivedNo}
+                                  <Chip
+                                    size="sm"
+                                    status={
+                                      partly ? 'warning' : issue.received ? 'success' : 'info'
+                                    }
+                                  >
+                                    {partly
+                                      ? td.goodsIssues.receivedPartly
+                                      : issue.received
+                                        ? td.goodsIssues.receivedYes
+                                        : td.goodsIssues.receivedNo}
                                   </Chip>
                                 </td>
                                 <td data-align="center">
@@ -453,9 +492,9 @@ const DetailBody = ({
                                     <Button
                                       variant="outlined"
                                       size="sm"
-                                      onClick={() => setReceiving(arrival)}
+                                      onClick={() => setReceiving({ arrival, remainder: partly })}
                                     >
-                                      {td.goodsIssues.receive}
+                                      {partly ? td.goodsIssues.receiveRest : td.goodsIssues.receive}
                                     </Button>
                                   )}
                                 </td>
@@ -555,7 +594,8 @@ const DetailBody = ({
       )}
       {receiving !== null && (
         <ReceiveDialog
-          arrival={receiving}
+          arrival={receiving.arrival}
+          remainder={receiving.remainder}
           onClose={() => setReceiving(null)}
           onStale={() => {
             setReceiving(null);

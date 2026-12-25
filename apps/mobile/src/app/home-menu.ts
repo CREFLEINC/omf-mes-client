@@ -15,6 +15,7 @@ export interface HomeScreen {
   icon: string;
   description: string;
   countKey?: TerminalWorkCountKey;
+  extraCountKey?: TerminalWorkCountKey;
   parent?: string;
   onlyAtWarehouseTypes?: readonly string[];
   warehouseTypes?: readonly string[];
@@ -121,6 +122,7 @@ export const homeAreas: HomeArea[] = [
         to: '/shopfloor-receipt',
         warehouseTypes: [PRODUCTION_WAREHOUSE],
         countKey: 'shopfloorReceipt',
+        extraCountKey: 'shopfloorReceiptPartial',
         label: messages.shopfloorReceipt.title,
         icon: 'factory',
         description: t.screens.shopfloorReceipt,

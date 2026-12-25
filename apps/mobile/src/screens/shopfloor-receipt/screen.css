@@ -135,6 +135,11 @@
   font-weight: 700;
 }
 
+.shopfloor-receipt__remainder {
+  color: var(--semantic-warning);
+  font-weight: 700;
+}
+
 .shopfloor-receipt__issue-facts {
   display: flex;
   flex-wrap: wrap;
@@ -310,6 +315,12 @@
 
 .shopfloor-receipt__group-late {
   color: var(--semantic-error-text, var(--semantic-error));
+  font-weight: 700;
+}
+
+.shopfloor-receipt__partial {
+  margin-right: var(--space-1, 4px);
+  color: var(--semantic-warning);
   font-weight: 700;
 }
 

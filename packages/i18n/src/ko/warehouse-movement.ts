@@ -118,6 +118,10 @@ export const warehouseMovement = {
     title: '수령을 취소할까요?',
     wholeDocument: (no: string): string =>
       `출고 전표 ${no} 전체의 수령이 취소됩니다. 이 전표의 다른 품목도 받기 전으로 돌아갑니다.`,
+    pickedOnly:
+      '선택한 수령 한 건만 취소됩니다. 그 수령에서 함께 받은 다른 품목도 받기 전으로 돌아갑니다.',
+    pick: '취소할 수령',
+    pickOption: (no: string, at: string, qty: string): string => `${no} (${at}, ${qty})`,
     reason: '취소 사유',
     reasonPlaceholder: '예: 수량을 잘못 입력함',
     reasonRequired: '취소 사유를 입력하세요.',
