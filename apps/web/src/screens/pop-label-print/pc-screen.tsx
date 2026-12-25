@@ -142,6 +142,7 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
       },
     }),
     pcMidColumn('no', stock.columns.no, 44, (_label, index) => index + 1),
+    pcMidColumn('output', issue.pc.output, 66, outputOf),
     pcMidColumn('kind', t.kind, 82, kindNameOf),
     pcTextColumn('itemCode', stock.columns.itemCode, 116, (label) => label.item.itemCode),
     pcTextColumn('itemName', stock.columns.itemName, undefined, (label) => label.item.itemName),
@@ -159,7 +160,6 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
       title: (label) => (label.isQtyChanged ? issue.table.qtyChanged : null),
     },
     pcMidColumn('uom', stock.columns.uom, 46, (label) => label.uomCode),
-    pcTextColumn('documentNo', DOCUMENT_HEADERS[kind], 150, (label) => orNone(label.documentNo)),
     ...(kind === 'split' || kind === 'bundle'
       ? [pcTextColumn<PrintLabel>('line', issue.pc.line, 84, (label) => orNone(label.lines))]
       : []),
@@ -179,7 +179,7 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
       104,
       (label) => shortAt(labelTimeOf(label, isPrinted)),
     ),
-    pcMidColumn('output', issue.pc.output, 66, outputOf),
+    pcTextColumn('documentNo', DOCUMENT_HEADERS[kind], 150, (label) => orNone(label.documentNo)),
   ];
 
   const kindChoices: LabelKindChoice[] = ['all', ...work.kinds];

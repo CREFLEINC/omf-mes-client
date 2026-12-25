@@ -104,31 +104,31 @@ const orderColumns: PcColumn<MaterialLotPurchaseOrder>[] = [
   pcMidColumn('no', stock.columns.no, 44, (_row, index) => index + 1),
   pcTextColumn('orderNo', t.pc.orderNo, 140, (po) => po.purchaseOrderNo),
   pcTextColumn('supplier', t.pc.supplier, undefined, (po) => po.supplier.name),
-  pcMidColumn('due', t.pc.due, 70, (po) => shortDate(po.expectedReceiptDate)),
-  pcQtyColumn('lines', t.pc.itemCount, 52, (po) => formatQty(po.lineCount)),
   pcQtyColumn('unprinted', t.pc.unprinted, 66, (po) => (
     <UnprintedCount count={poUnprintedOf(po)} />
   )),
+  pcMidColumn('due', t.pc.due, 70, (po) => shortDate(po.expectedReceiptDate)),
+  pcQtyColumn('lines', t.pc.itemCount, 52, (po) => formatQty(po.lineCount)),
 ];
 
 const supplierColumns: PcColumn<MaterialLotSupplier>[] = [
   pcMidColumn('no', stock.columns.no, 44, (_row, index) => index + 1),
   pcTextColumn('supplier', t.pc.supplier, undefined, (row) => row.supplier.name),
-  pcQtyColumn('items', t.pc.itemCount, 60, (row) => formatQty(row.pairCount)),
   pcQtyColumn('unprinted', t.pc.unprinted, 70, (row) => (
     <UnprintedCount count={supplierUnprintedOf(row)} />
   )),
+  pcQtyColumn('items', t.pc.itemCount, 60, (row) => formatQty(row.pairCount)),
 ];
 
 const pairColumns: PcColumn<MaterialLotPair>[] = [
   ...itemColumns<MaterialLotPair>(),
-  pcMidColumn('uom', stock.columns.uom, 48, (pair) => pair.item.baseUomCode),
-  pcQtyColumn('lotQty', t.pc.lotQty, 84, lotQtyOf),
-  pcMidColumn('package', t.pc.package, 104, (pair) => packageCell(pair)),
-  pcQtyColumn('printed', t.pc.printed, 78, (pair) => formatQty(pair.printedCount)),
   pcQtyColumn('unprinted', t.pc.unprinted, 66, (pair) => (
     <UnprintedCount count={pairUnprintedOf(pair)} />
   )),
+  pcQtyColumn('lotQty', t.pc.lotQty, 84, lotQtyOf),
+  pcMidColumn('package', t.pc.package, 104, (pair) => packageCell(pair)),
+  pcQtyColumn('printed', t.pc.printed, 78, (pair) => formatQty(pair.printedCount)),
+  pcMidColumn('uom', stock.columns.uom, 48, (pair) => pair.item.baseUomCode),
 ];
 
 interface Query {
@@ -277,16 +277,16 @@ const ItemList = ({ work }: { work: MaterialLotLabelWork }) => {
       },
     }),
     ...itemColumns<MaterialLotPurchaseOrderLine>(),
-    pcMidColumn('uom', stock.columns.uom, 48, (line) => line.uomCode),
+    pcQtyColumn('unprinted', t.pc.unprinted, 66, (line) => (
+      <UnprintedCount count={lineUnprintedOf(line)} />
+    )),
     pcQtyColumn('remaining', t.pc.remaining, 88, (line) => formatQty(line.remainingQty)),
     pcQtyColumn('lotQty', t.pc.lotQty, 80, lotQtyOf),
     pcMidColumn('package', t.pc.package, 104, (line) =>
       packageCell(line, isLineUnitMismatch(line)),
     ),
     pcQtyColumn('printed', t.pc.printed, 78, (line) => formatQty(line.printedCount)),
-    pcQtyColumn('unprinted', t.pc.unprinted, 66, (line) => (
-      <UnprintedCount count={lineUnprintedOf(line)} />
-    )),
+    pcMidColumn('uom', stock.columns.uom, 48, (line) => line.uomCode),
   ];
 
   return (
@@ -599,14 +599,6 @@ const LotList = ({
     pcTextColumn('lotNo', t.pc.lotNo, 340, (lot) => lot.lotNo),
     pcQtyColumn('qty', t.pc.qty, 90, (lot) => formatQty(lot.labelQty)),
     pcMidColumn('uom', stock.columns.uom, 56, (lot) => lot.uomCode),
-    pcMidColumn('package', t.pc.package, 150, (lot) => formatPackage(lot.package) ?? stock.none),
-    pcTextColumn(
-      'supplierLotNo',
-      t.pc.supplierLotNo,
-      undefined,
-      (lot) => lot.supplierLotNo ?? stock.none,
-    ),
-    pcTextColumn('note', t.pc.note, 150, noteOf),
     pcMidColumn('status', t.pc.lotStatus, 120, lotStateText),
     ...(isShowingResults
       ? [
@@ -624,6 +616,14 @@ const LotList = ({
           }),
         ]
       : lotTabColumns[tab]),
+    pcMidColumn('package', t.pc.package, 150, (lot) => formatPackage(lot.package) ?? stock.none),
+    pcTextColumn(
+      'supplierLotNo',
+      t.pc.supplierLotNo,
+      undefined,
+      (lot) => lot.supplierLotNo ?? stock.none,
+    ),
+    pcTextColumn('note', t.pc.note, 150, noteOf),
   ];
 
   const emptyText =

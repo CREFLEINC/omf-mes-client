@@ -25,7 +25,7 @@ const SESSION_STALE_MS = 5 * 60 * 1000;
 
 export const useAccessiblePopScreens = (): PopAccess => {
   const { client } = useApiClient();
-  const { terminalId, equipment } = usePopIdentity();
+  const { terminalId, equipment, warehouseId = null } = usePopIdentity();
 
   const query = useQuery({
     queryKey: terminalId === null ? popAccessKeys.session : popAccessKeys.terminal(terminalId),
@@ -54,7 +54,10 @@ export const useAccessiblePopScreens = (): PopAccess => {
 
   const granted = new Set(permissions);
   const screens = POP_SCREENS.filter(
-    (screen) => granted.has(screen.code) && (screen.needsEquipment !== true || equipment !== null),
+    (screen) =>
+      granted.has(screen.code) &&
+      (warehouseId === null || screen.group !== 'production') &&
+      (screen.needsEquipment !== true || equipment !== null),
   );
 
   return { state: screens.length === 0 ? 'empty' : 'ready', screens };

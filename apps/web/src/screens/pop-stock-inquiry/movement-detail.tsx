@@ -54,17 +54,17 @@ const documentColumns: PcColumn<WarehouseMovementDocument>[] = [
   pcMidColumn('no', t.columns.no, 52, (_row, index) => index + 1),
   pcMidColumn('date', td.columns.date, 120, (row) => row.businessDate),
   pcMidColumn('direction', td.columns.direction, 90, (row) => td.direction[row.directionCode]),
-  pcTextColumn('documentNo', td.columns.no, 260, (row) => row.documentNo),
+  pcMidColumn('status', td.columns.status, 180, (row) => (
+    <span className={statusClass(row.statusCode)}>{documentStatusText(row)}</span>
+  )),
   pcQtyColumn('sent', td.columns.sent, 140, (row) => formatQty(row.sentQty)),
   pcQtyColumn('received', td.columns.received, 140, (row) =>
     row.receivedQty === null ? t.none : formatQty(row.receivedQty),
   ),
-  pcMidColumn('status', td.columns.status, 180, (row) => (
-    <span className={statusClass(row.statusCode)}>{documentStatusText(row)}</span>
-  )),
   pcMidColumn('pending', t.movement.approval, 140, (row) =>
     row.approvalPending ? t.movement.pending : t.none,
   ),
+  pcTextColumn('documentNo', td.columns.no, 260, (row) => row.documentNo),
   pcTextColumn('reason', t.movement.reason, undefined, (row) => row.differenceReasonName ?? t.none),
 ];
 

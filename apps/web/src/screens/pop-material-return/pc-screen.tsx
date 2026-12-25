@@ -56,11 +56,11 @@ const workOrderColumns: PcColumn<ReturnWorkOrder>[] = [
   ),
   pcTextColumn('productCode', t.pc.productCode, 120, (row) => row.item.itemCode),
   pcTextColumn('productName', t.pc.productName, undefined, (row) => row.item.itemName),
-  pcMidColumn('lastIssuedAt', t.pc.lastIssuedAt, 104, (row) => shortAt(row.lastIssuedAt)),
   pcQtyColumn('lots', t.pc.returnableLots, 76, (row) => formatQty(row.returnableLotCount)),
   pcMidColumn('finalized', t.pc.finalized, 112, (row) =>
     row.finalized ? <span className="psi-warn">{t.pc.finalizedDone}</span> : null,
   ),
+  pcMidColumn('lastIssuedAt', t.pc.lastIssuedAt, 104, (row) => shortAt(row.lastIssuedAt)),
 ];
 
 export const PcMaterialReturn = () => {
@@ -159,8 +159,8 @@ export const PcMaterialReturn = () => {
       render: (lot) => <PcItemSpec of={{ itemCode: lot.item.itemCode }} />,
     },
     pcTextColumn('lotNo', t.findByWo.lotTable.lotNo, 324, (lot) => lot.lotNo),
-    pcQtyColumn('issueQty', t.pc.issueQty, 78, (lot) => formatQty(lot.issueQty)),
     pcQtyColumn('returnable', t.pc.returnable, 78, (lot) => formatQty(lot.returnableQty)),
+    pcQtyColumn('issueQty', t.pc.issueQty, 78, (lot) => formatQty(lot.issueQty)),
     pcMidColumn('uom', stock.columns.uom, 48, (lot) => lot.uom.uomCode),
     pcMidColumn('label', t.pc.label, 80, (lot) =>
       lot.labelUnprinted ? (
@@ -182,16 +182,6 @@ export const PcMaterialReturn = () => {
       render: (line) => <PcItemSpec of={{ itemCode: line.itemCode }} />,
     },
     pcTextColumn('lotNo', t.pop.table.lotNo, 316, (line) => line.lotNo),
-    pcTextColumn(
-      'workOrder',
-      t.pc.workOrder,
-      156,
-      (line) => pick.noOf(line.pickedWorkOrderId) ?? stock.none,
-    ),
-    pcQtyColumn('returnable', t.pc.returnable, 84, (line) => formatQty(line.returnableQty)),
-    pcQtyColumn('left', t.pc.left, 84, (line) =>
-      line.suggestedQty === null ? stock.none : formatQty(line.suggestedQty),
-    ),
     pcMidColumn('qty', t.pc.qty, 104, (line, index) => (
       <PcQtyInput
         label={t.pc.qtyOf(line.lotNo)}
@@ -215,6 +205,10 @@ export const PcMaterialReturn = () => {
         }}
       />
     )),
+    pcQtyColumn('left', t.pc.left, 84, (line) =>
+      line.suggestedQty === null ? stock.none : formatQty(line.suggestedQty),
+    ),
+    pcQtyColumn('returnable', t.pc.returnable, 84, (line) => formatQty(line.returnableQty)),
     pcMidColumn('uom', stock.columns.uom, 52, (line) => line.uomCode),
     {
       key: 'destination',
@@ -236,6 +230,12 @@ export const PcMaterialReturn = () => {
         }
       },
     },
+    pcTextColumn(
+      'workOrder',
+      t.pc.workOrder,
+      156,
+      (line) => pick.noOf(line.pickedWorkOrderId) ?? stock.none,
+    ),
     pcMidColumn('remove', t.pc.remove, 52, (line, index) => (
       <button
         type="button"

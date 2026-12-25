@@ -647,6 +647,15 @@ const PcStockBalances = ({
       title: (row) => row.itemSpec,
       render: (row) => orNone(row.itemSpec),
     },
+    qtyColumn('available', t.itemTable.available, (row) => formatQty(row.availableQty)),
+    requestQtyColumn(),
+    qtyColumn('onHand', t.itemTable.onHand, (row) => formatQty(row.onHandQty)),
+    qtyColumn('blocked', t.itemTable.blocked, (row) => (
+      <span className={row.blockedQty > 0 ? 'psi-warn' : undefined}>
+        {formatQty(row.blockedQty)}
+      </span>
+    )),
+    qtyColumn('inTransit', t.itemTable.inTransit, (row) => formatQty(row.inTransitQty ?? 0)),
     {
       key: 'uom',
       header: t.columns.uom,
@@ -654,15 +663,6 @@ const PcStockBalances = ({
       align: 'center',
       render: (row) => uomOf(row.uomId),
     },
-    qtyColumn('onHand', t.itemTable.onHand, (row) => formatQty(row.onHandQty)),
-    qtyColumn('available', t.itemTable.available, (row) => formatQty(row.availableQty)),
-    requestQtyColumn(),
-    qtyColumn('blocked', t.itemTable.blocked, (row) => (
-      <span className={row.blockedQty > 0 ? 'psi-warn' : undefined}>
-        {formatQty(row.blockedQty)}
-      </span>
-    )),
-    qtyColumn('inTransit', t.itemTable.inTransit, (row) => formatQty(row.inTransitQty ?? 0)),
     {
       key: 'lastTransactionAt',
       header: t.columns.lastTransactionAt,
@@ -674,6 +674,22 @@ const PcStockBalances = ({
 
   const materialColumns: PcColumn<MaterialStock>[] = [
     noColumn(),
+    {
+      key: 'status',
+      header: material.table.status,
+      width: 110,
+      render: (row) => {
+        const state = materialStockState(row, true);
+
+        return (
+          <span
+            className={state === 'none' ? 'psi-bad' : state === 'short' ? 'psi-warn' : undefined}
+          >
+            {material.status[state]}
+          </span>
+        );
+      },
+    },
     {
       key: 'itemCode',
       header: t.columns.itemCode,
@@ -694,46 +710,30 @@ const PcStockBalances = ({
       title: (row) => row.itemSpec,
       render: (row) => orNone(row.itemSpec),
     },
-    {
-      key: 'uom',
-      header: t.columns.uom,
-      width: 64,
-      align: 'center',
-      render: (row) => row.uomCode,
-    },
+    qtyColumn('shortage', material.table.shortageQty, (row) => (
+      <span className={(row.shortageQty ?? 0) > 0 ? 'psi-bad' : undefined}>
+        {qtyOrNone(row.shortageQty)}
+      </span>
+    )),
+    qtyColumn('required', material.table.requiredQty, (row) => qtyOrNone(row.requiredQty)),
+    qtyColumn('available', t.itemTable.available, (row) => formatQty(row.availableQty)),
+    qtyColumn('onHand', t.itemTable.onHand, (row) => formatQty(row.onHandQty)),
+    requestQtyColumn(),
+    qtyColumn('openPurchase', material.table.openPurchaseQty, (row) =>
+      qtyOrNone(row.openPurchaseQty),
+    ),
     qtyColumn(
       'unitRequired',
       material.table.unitRequiredQty,
       (row) => qtyOrNone(row.unitRequiredQty),
       150,
     ),
-    qtyColumn('required', material.table.requiredQty, (row) => qtyOrNone(row.requiredQty)),
-    qtyColumn('onHand', t.itemTable.onHand, (row) => formatQty(row.onHandQty)),
-    qtyColumn('available', t.itemTable.available, (row) => formatQty(row.availableQty)),
-    requestQtyColumn(),
-    qtyColumn('shortage', material.table.shortageQty, (row) => (
-      <span className={(row.shortageQty ?? 0) > 0 ? 'psi-bad' : undefined}>
-        {qtyOrNone(row.shortageQty)}
-      </span>
-    )),
-    qtyColumn('openPurchase', material.table.openPurchaseQty, (row) =>
-      qtyOrNone(row.openPurchaseQty),
-    ),
     {
-      key: 'status',
-      header: material.table.status,
-      width: 110,
-      render: (row) => {
-        const state = materialStockState(row, true);
-
-        return (
-          <span
-            className={state === 'none' ? 'psi-bad' : state === 'short' ? 'psi-warn' : undefined}
-          >
-            {material.status[state]}
-          </span>
-        );
-      },
+      key: 'uom',
+      header: t.columns.uom,
+      width: 64,
+      align: 'center',
+      render: (row) => row.uomCode,
     },
   ];
 
@@ -936,18 +936,20 @@ const PcStockBalances = ({
     pickColumn,
     noColumn(),
     {
+      key: 'locationName',
+      header: t.locationTable.locationName,
+      title: balancePlaceOf,
+      render: (row) => orNone(balancePlaceOf(row)),
+    },
+    {
       key: 'lotNo',
       header: t.detail.lotNo,
       width: 370,
       title: (row) => row.lotNo,
       render: (row) => row.lotNo ?? t.detail.noLot,
     },
-    {
-      key: 'locationName',
-      header: t.locationTable.locationName,
-      title: balancePlaceOf,
-      render: (row) => orNone(balancePlaceOf(row)),
-    },
+    qtyColumn('available', t.columns.available, (row) => formatQty(row.availableQty)),
+    qtyColumn('onHand', t.detail.onHand, (row) => formatQty(row.onHandQty)),
     {
       key: 'uom',
       header: t.columns.uom,
@@ -955,8 +957,6 @@ const PcStockBalances = ({
       align: 'center',
       render: (row) => uomOf(row.uomId),
     },
-    qtyColumn('onHand', t.detail.onHand, (row) => formatQty(row.onHandQty)),
-    qtyColumn('available', t.columns.available, (row) => formatQty(row.availableQty)),
     {
       key: 'quality',
       header: t.detail.quality,
@@ -1094,7 +1094,6 @@ const PcStockBalances = ({
       title: locationNameOf,
       render: (row) => <b>{locationNameOf(row)}</b>,
     },
-    pcMidColumn('level', place.pc.level, 50, (row) => row.place.level ?? t.none),
     {
       key: 'itemCode',
       header: t.columns.itemCode,
@@ -1115,11 +1114,11 @@ const PcStockBalances = ({
       title: ({ stock }) => stock?.lotNo,
       render: ofStock((stock) => stock.lotNo ?? t.detail.noLot),
     },
-    pcMidColumn(
-      'uom',
-      t.columns.uom,
-      56,
-      ofStock((stock) => uomOf(stock.uomId)),
+    qtyColumn(
+      'available',
+      t.columns.available,
+      ofStock((stock) => formatQty(stock.availableQty)),
+      90,
     ),
     qtyColumn(
       'onHand',
@@ -1127,11 +1126,11 @@ const PcStockBalances = ({
       ofStock((stock) => formatQty(stock.onHandQty)),
       90,
     ),
-    qtyColumn(
-      'available',
-      t.columns.available,
-      ofStock((stock) => formatQty(stock.availableQty)),
-      90,
+    pcMidColumn(
+      'uom',
+      t.columns.uom,
+      56,
+      ofStock((stock) => uomOf(stock.uomId)),
     ),
     { key: 'quality', header: t.detail.quality, width: 90, render: ofStock(qualityCell) },
     pcMidColumn(
@@ -1140,6 +1139,7 @@ const PcStockBalances = ({
       140,
       ofStock((stock) => formatTransactionAt(stock.lotCreatedAt ?? null) ?? t.none),
     ),
+    pcMidColumn('level', place.pc.level, 50, (row) => row.place.level ?? t.none),
   ];
   const cursorRow = locationCursor === null ? undefined : locations.rows[locationCursor];
 

@@ -56,6 +56,7 @@ const queueColumnsOf = (
 ): PcColumn<ProductLotSplit>[] => [
   pcMidColumn('no', stock.columns.no, 52, (_split, index) => index + 1),
   pcMidColumn('splitAt', t.pc.splitAt, 110, (split) => shortAt(split.splitAt)),
+  pcMidColumn('label', t.pc.label, 116, (split) => labelStateOf(split.lastPrint)),
   pcTextColumn('itemCode', stock.columns.itemCode, 128, (split) => split.item.itemCode),
   pcTextColumn('itemName', stock.columns.itemName, undefined, (split) => split.item.itemName),
   {
@@ -64,16 +65,15 @@ const queueColumnsOf = (
     width: 130,
     render: (split) => <PcItemSpec of={{ itemCode: split.item.itemCode }} />,
   },
-  pcTextColumn('parentLotNo', t.pc.parentLotNo, 300, (split) => split.parentLot.lotNo),
-  pcQtyColumn('parentQty', t.pc.parentQty, 84, (split) => formatQty(split.parentLot.qty)),
   pcTextColumn('childLotNo', t.pc.childLotNo, 320, (split) => split.childLot.lotNo),
   pcQtyColumn('childQty', t.pc.newQty, 84, (split) => formatQty(split.childLot.qty)),
+  pcTextColumn('parentLotNo', t.pc.parentLotNo, 300, (split) => split.parentLot.lotNo),
+  pcQtyColumn('parentQty', t.pc.parentQty, 84, (split) => formatQty(split.parentLot.qty)),
   pcMidColumn('uom', stock.columns.uom, 52, (split) => split.item.uomCode),
   pcTextColumn('location', t.pc.locationName, 150, ({ location }) =>
     nameOfLocation(location.locationId, location.locationCode),
   ),
   pcMidColumn('worker', t.pc.worker, 84, (split) => split.splitWorkerNo ?? stock.none),
-  pcMidColumn('label', t.pc.label, 116, (split) => labelStateOf(split.lastPrint)),
 ];
 
 export const PcLotSplit = () => {
@@ -120,7 +120,6 @@ export const PcLotSplit = () => {
         }}
       />
     )),
-    pcMidColumn('warehouse', t.pc.warehouse, 90, (each) => each.warehouseCode),
     pcTextColumn('locationName', t.pc.locationName, undefined, (each) =>
       locationNameOf(each, split.nameOfLocation),
     ),
@@ -131,6 +130,7 @@ export const PcLotSplit = () => {
         ? t.pc.canSplit
         : (t.location.blocked[each.blocked.code] ?? t.blocked.unknown.title),
     ),
+    pcMidColumn('warehouse', t.pc.warehouse, 90, (each) => each.warehouseCode),
   ];
 
   return (
