@@ -352,7 +352,7 @@ export const popChrome = {
       viewMode: '보기 방식',
       viewModes: { pc: 'PC 모드', pop: 'POP 모드' },
       viewModeHint:
-        'PC 모드는 마우스와 키보드, POP 모드는 터치에 맞춘 화면입니다. 창고, 출하, 설정 화면에 적용되며, 홈은 POP 모드에만 있습니다.',
+        'PC 모드는 마우스와 키보드, POP 모드는 터치에 맞춘 화면입니다. 창고, 출하, 품질, 설정 화면에 적용되며, 홈은 POP 모드에만 있습니다.',
       type: '단말 유형',
       plant: '공장',
       processes: '공정',

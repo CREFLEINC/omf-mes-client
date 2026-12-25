@@ -3,7 +3,6 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
-import { useInspectionGuide } from '../../patterns/inspection-guide';
 import { SaveErrorBanner } from '../../patterns/master';
 import { formatQty } from '../../patterns/package-qty';
 import { listDateTimeText } from '../../patterns/pop-list-order';
@@ -44,7 +43,6 @@ import { SHIPMENT_JUDGMENTS } from '../oqc-inspection/shipment-result-drawer';
 import type { InspectionRequestResponse } from '../oqc-inspection/types';
 import { withUom } from '../oqc-inspection/uom-lookup';
 import { overriddenLotsOf } from '../parts-iqc-inspection/lot-judgment';
-import { usePlanVersion } from '../parts-iqc-inspection/queries';
 import { useReinspectionReasons } from '../parts-iqc-inspection/reinspection-reason-field';
 import { judgmentText } from '../parts-iqc-inspection/result-list';
 import { PopItemTable } from './item-table';
@@ -58,7 +56,7 @@ import {
   type PadFocusRequest,
 } from './pad';
 import { shipmentStateChip } from './queue-list';
-import { PopPlanDialog } from './request-summary';
+import { PopPlanDialog, usePlanView } from './request-summary';
 import { PopSerialDialog } from './serial-step';
 import { PopLotTable, PopPlanItems, PopResultList } from './shipment-tables';
 import { PopJudgmentPanel, PopWorkHead, type PopFact } from './work-parts';
@@ -70,7 +68,11 @@ const tXrf = messages.partsIqcInspection.xrf;
 const s = messages.oqcInspection.shipment;
 const itemsText = messages.pqcInspectionRegister.web.items;
 
-export const usePopShipmentForm = (inspectionRequestId: number | null, workerNo: string | null) => {
+export const usePopShipmentForm = (
+  inspectionRequestId: number | null,
+  workerNo: string | null,
+  isCheckedPerItem: boolean,
+) => {
   const query = useShipmentOqcRequest(inspectionRequestId);
   const request = query.data;
   const ref = useShipmentRequestRef(request?.targetId ?? null, request?.itemId ?? 0);
@@ -113,6 +115,7 @@ export const usePopShipmentForm = (inspectionRequestId: number | null, workerNo:
     planVersionId: request?.inspectionPlanVersionId,
     resultId: null,
     resetKey: resetKey ?? '',
+    isCheckedPerItem,
   });
   useEffect(() => {
     if (!itemEditedRef.current) return;
@@ -276,15 +279,7 @@ const ShipmentHead = ({
 }) => {
   const [planOpen, setPlanOpen] = useState(false);
   const planId = request.inspectionPlanVersionId ?? null;
-  const planVersion = usePlanVersion(planId).data;
-  const guides = useInspectionGuide(request.inspectionRequestId).data ?? [];
-  const planLabel =
-    planId === null
-      ? pop.detail.noPlanVersion
-      : planVersion === undefined
-        ? pop.detail.idValue(planId)
-        : pop.detail.planVersion(planVersion.planVersion);
-  const canViewPlan = planId !== null || guides.length > 0;
+  const plan = usePlanView(request.inspectionRequestId, planId);
   const code = request.itemCode ?? refData?.itemCode ?? '';
   const name = request.itemName ?? refData?.itemName ?? '';
   const qty = (value: number | undefined): string =>
@@ -299,7 +294,7 @@ const ShipmentHead = ({
     { label: ps.refs.request, value: request.inspectionRequestNo },
     { label: ps.refs.customer, value: refData?.customerName ?? '-' },
     { label: ps.refs.shipTo, value: refData?.shipToName ?? '-' },
-    ...(canViewPlan ? [] : [{ label: ps.refs.plan, value: planLabel }]),
+    ...(plan.canView ? [] : [{ label: ps.refs.plan, value: plan.label }]),
   ];
 
   return (
@@ -322,7 +317,7 @@ const ShipmentHead = ({
           </>
         }
         action={
-          canViewPlan && (
+          plan.canView && (
             <PuButton
               size="sm"
               onClick={() => {
@@ -338,8 +333,8 @@ const ShipmentHead = ({
         <PopPlanDialog
           inspectionTypeCode={request.inspectionTypeCode}
           planId={planId}
-          planLabel={planLabel}
-          guides={guides}
+          planLabel={plan.label}
+          guides={plan.guides}
           title={ps.refs.plan}
           items={<PopPlanItems form={measurements} />}
           onClose={() => {
@@ -626,17 +621,32 @@ export const PopShipmentDetail = ({
   );
 };
 
+export const shippableNoOf = (form: PopShipmentForm): string | null => {
+  const active = form.views?.active ?? [];
+  const isPassed =
+    active.length > 0 &&
+    active.every((view) => view.judgmentCode === 'ACCEPTED' || view.judgmentCode === 'SKIPPED');
+
+  return isPassed ? (form.request?.shipmentRequestNo ?? form.ref?.shipmentRequestNo ?? null) : null;
+};
+
+export const ruleErrorTextOf = (error: PopShipmentForm['save']['error']): string | null => {
+  const ruleCode = ruleCodeOf(error);
+
+  if (ruleCode === null) return null;
+  return ruleCode === 'CONFIRMED_BY_SHIPMENT_COMPLETION'
+    ? s.drawer.confirmedByShipment
+    : s.drawer.ruleErrors[ruleCode];
+};
+
+export const shipmentCompletePathOf = (shipmentRequestNo: string): string =>
+  `/pop/shipment-complete?no=${encodeURIComponent(shipmentRequestNo)}`;
+
 export const PopShipmentBar = ({ form }: { form: PopShipmentForm }) => {
   const { blockedReason, save, savedSeq } = form;
   const navigate = useNavigate();
-  const shipmentRequestNo = form.request?.shipmentRequestNo ?? form.ref?.shipmentRequestNo ?? null;
-  const passed =
-    form.views !== null &&
-    form.views.active.length > 0 &&
-    form.views.active.every(
-      (view) => view.judgmentCode === 'ACCEPTED' || view.judgmentCode === 'SKIPPED',
-    );
-  const ruleCode = ruleCodeOf(save.error);
+  const shippableNo = shippableNoOf(form);
+  const ruleError = ruleErrorTextOf(save.error);
   const canSave = blockedReason === null && !save.isSaving;
   const noteId = useId();
 
@@ -647,15 +657,10 @@ export const PopShipmentBar = ({ form }: { form: PopShipmentForm }) => {
       <PuIcon name="ok" />
       <span>{ps.bar.saved(savedSeq)}</span>
     </p>
-  ) : ruleCode === 'CONFIRMED_BY_SHIPMENT_COMPLETION' ? (
+  ) : ruleError !== null ? (
     <p className="oqc-bar-note is-blocked">
       <PuIcon name="bad" />
-      <span>{s.drawer.confirmedByShipment}</span>
-    </p>
-  ) : ruleCode === 'MATCHED_LOT_REQUIRED' || ruleCode === 'REINSPECTION_REASON_REQUIRED' ? (
-    <p className="oqc-bar-note is-blocked">
-      <PuIcon name="bad" />
-      <span>{s.drawer.ruleErrors[ruleCode]}</span>
+      <span>{ruleError}</span>
     </p>
   ) : save.error !== null ? (
     <SaveErrorBanner error={save.error} onReload={() => void form.query.refetch()} />
@@ -690,14 +695,14 @@ export const PopShipmentBar = ({ form }: { form: PopShipmentForm }) => {
           </div>
         }
       >
-        {passed && shipmentRequestNo !== null ? (
+        {shippableNo !== null ? (
           <>
             <PuButton onClick={form.reinspect}>{ps.bar.reinspect}</PuButton>
             <PuButton
               variant="primary"
               icon="arrow"
               onClick={() => {
-                void navigate(`/pop/shipment-complete?no=${encodeURIComponent(shipmentRequestNo)}`);
+                void navigate(shipmentCompletePathOf(shippableNo));
               }}
             >
               {ps.bar.goShip}

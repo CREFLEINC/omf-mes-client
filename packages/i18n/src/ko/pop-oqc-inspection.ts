@@ -140,6 +140,20 @@ export const popOqcInspection = {
     cancel: '취소',
     confirm: '판정 저장',
   },
+  pc: {
+    scan: 'LOT 라벨 스캔',
+    status: '상태',
+    lots: 'LOT 수',
+    line: '출하 라인',
+    package: '포장',
+    pane: '검사 항목과 결과 선택',
+    awaiting: '의뢰를 선택하거나 LOT 라벨을 스캔해 주세요.',
+    queueFailed: '판정 목록을 불러오지 못했습니다.',
+    requestFailed: '의뢰 정보를 불러오지 못했습니다.',
+    itemsFailed: '검사 항목을 불러오지 못했습니다.',
+    retry: '다시 시도',
+  },
+
   shipment: {
     cardLots: (count: number, qty: string): string => `LOT ${String(count)}개, ${qty}`,
     cardStatus: (label: string): string => `검사 ${label}`,

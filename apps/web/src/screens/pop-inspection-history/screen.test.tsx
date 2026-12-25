@@ -1,6 +1,9 @@
-import { screen } from '@testing-library/react';
+import { messages } from '@omf-mes/i18n';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, onTestFinished } from 'vitest';
 
+import { PopIdentityProvider, UNKNOWN_POP_IDENTITY } from '../../patterns/pop-identity';
 import {
   createStubFetch,
   jsonResponse,
@@ -84,7 +87,11 @@ const DETAIL = {
   ],
 };
 
-const renderScreen = (total = 1, overrides: object = {}, finals: object[] = []) => {
+const renderScreen = ({
+  total = 1,
+  warehouseId = null,
+}: { total?: number; warehouseId?: number | null } = {}) => {
+  const opened: string[] = [];
   const calls: URLSearchParams[] = [];
   const pathOf = (request: Request): string => new URL(request.url).pathname;
   const routes: StubRoute[] = [
@@ -100,20 +107,21 @@ const renderScreen = (total = 1, overrides: object = {}, finals: object[] = []) 
           ...REQUEST,
           inspectionRequestId: REQUEST.inspectionRequestId + first + index,
           shipmentRequestNo: `SYN-SR-${String(11 + first + index)}`,
-          ...overrides,
         }));
 
         return jsonResponse({ items, page: { page, size, total } });
       },
     },
     {
-      match: (request) => pathOf(request) === '/quality/inspection-requests/41',
-      respond: () => jsonResponse(DETAIL),
+      match: (request) => pathOf(request).startsWith('/quality/inspection-requests/'),
+      respond: (request) => {
+        opened.push(pathOf(request).split('/').at(-1) ?? '');
+        return jsonResponse(DETAIL);
+      },
     },
     {
       match: (request) => pathOf(request) === '/quality/inspection-results',
-      respond: () =>
-        jsonResponse({ items: finals, page: { page: 1, size: 200, total: finals.length } }),
+      respond: () => jsonResponse({ items: [], page: { page: 1, size: 200, total: 0 } }),
     },
     {
       match: (request) => pathOf(request) === '/mdm/uoms',
@@ -122,21 +130,40 @@ const renderScreen = (total = 1, overrides: object = {}, finals: object[] = []) 
     },
   ];
 
-  renderWithProviders(<PopInspectionHistoryScreen />, {
-    fetch: createStubFetch(routes),
-    route: '/pop/inspection-history',
-  });
+  renderWithProviders(
+    <PopIdentityProvider value={{ ...UNKNOWN_POP_IDENTITY, warehouseId }}>
+      <PopInspectionHistoryScreen />
+    </PopIdentityProvider>,
+    { fetch: createStubFetch(routes), route: '/pop/inspection-history' },
+  );
 
-  return { calls };
+  return { calls, opened };
 };
 
 describe('P-04-10 검사 이력', () => {
   it('목록 끝에 가까워지면 다음 묶음을 이어 받는다', async () => {
     onTestFinished(showEveryScrollRow());
-    const { calls } = renderScreen(31);
+    const { calls } = renderScreen({ total: 31 });
 
     expect(await screen.findByRole('button', { name: /SYN-SR-41/u })).toBeTruthy();
     expect(screen.getByRole('button', { name: /SYN-SR-11/u })).toBeTruthy();
     expect(calls.map((search) => search.get('page'))).toEqual(['1', '2']);
+  });
+
+  it('PC 모드는 검색어를 다 친 뒤 한 번 묻고, 방향키로 멈춘 줄만 연다', async () => {
+    const user = userEvent.setup();
+    const { calls, opened } = renderScreen({ total: 3, warehouseId: 32 });
+    const stock = messages.popStockInquiry;
+    await screen.findByText('SYN-SR-13');
+
+    await user.type(screen.getByRole('textbox', { name: stock.search.label }), 'SYN-FG');
+    await waitFor(() => expect(calls.at(-1)?.get('q')).toBe('SYN-FG'));
+    expect(calls).toHaveLength(2);
+
+    (document.activeElement as HTMLElement).blur();
+    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+    const lots = screen.getByRole('table', { name: messages.popInspectionHistory.lots.label });
+    await within(lots).findByText('SYN-LOT-901');
+    expect(new Set(opened)).toEqual(new Set(['43']));
   });
 });
