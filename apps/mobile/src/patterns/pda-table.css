@@ -154,7 +154,7 @@
   border-color: var(--semantic-error);
 }
 
-.pda-table tr.pda-table__diff > td {
+tr.pda-table__diff > td {
   background: var(--semantic-warning-container);
   white-space: normal;
 }
@@ -193,7 +193,7 @@
   border-bottom: 0;
 }
 
-.pda-table tr.pda-table__note > td {
+tr.pda-table__note > td {
   height: auto;
   padding-bottom: var(--space-2);
   color: var(--on-surface-variant);
@@ -203,6 +203,6 @@
   overflow-wrap: anywhere;
 }
 
-.pda-table tr.pda-table__note--code > td {
+tr.pda-table__note--code > td {
   font-family: var(--font-mono);
 }

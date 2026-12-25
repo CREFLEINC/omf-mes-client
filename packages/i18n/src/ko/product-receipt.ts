@@ -12,12 +12,11 @@ export const productReceipt = {
     pickPlaceholder: '창고를 선택해 주세요',
   },
   unit: {
-    legend: 'LOT 라벨 스캔',
-    scanLabel: '생산 LOT 라벨 스캔',
-    scanPlaceholder: '생산 LOT 라벨 QR을 스캔해 주세요',
-    loading: 'LOT을 조회하는 중입니다',
+    scanLabel: '생산 LOT 라벨, 위치 라벨 스캔',
+    scanPlaceholder: '생산 LOT 라벨이나 위치 라벨을 스캔해 주세요',
+    loading: '조회하는 중입니다',
     lotLoadFailed: 'LOT을 불러오지 못했습니다. 연결을 확인해 주세요.',
-    notFound: (no: string) => `${no} LOT을 찾을 수 없습니다`,
+    notFound: (no: string) => `${no} LOT 또는 위치를 찾을 수 없습니다`,
     lotRefused: {
       semiFinished: (_lotNo: string) => '반제품 LOT은 제품 입고할 수 없습니다',
       notProduct: (lotNo: string) => `제품 LOT이 아닙니다 (${lotNo})`,
@@ -33,8 +32,6 @@ export const productReceipt = {
     legend: '인수 대상',
     name: (item: string, lotNo: string) => (item === '' ? lotNo : `${item} · ${lotNo}`),
     qtyLabel: (name: string) => `${name} 실물 수량`,
-    previousLine: '이전 항목',
-    nextLine: '다음 항목',
     expectedGood: (qty: string) => `양품 실적 ${qty}`,
     manufactured: (at: string) => `제조 ${at}`,
     expiry: (date: string) => `유효기간 ${date}`,
@@ -49,12 +46,9 @@ export const productReceipt = {
   releaseUnknown: '연결이 끊겨 검사 상태를 확인할 수 없습니다.',
   location: {
     legend: '적치 위치',
-    scanLabel: '위치 스캔',
-    scanPlaceholder: '위치 QR을 스캔해 주세요',
-    loading: '위치를 조회하는 중입니다',
-    notFound: (code: string) => `${code} 위치를 찾지 못했습니다`,
-    picked: (code: string) => `위치 ${code}`,
-    unmanaged: '위치를 관리하지 않는 창고입니다. 창고 전체로 입고됩니다.',
+    scanPlaceholder: '위치 라벨 스캔',
+    whole: '창고 전체',
+    none: '없음',
     noDefault: '이 창고에 창고 전체 위치가 없습니다. 관리자에게 문의해 주세요.',
     matched: '이 품목의 보관 위치입니다',
     notAllowed: '지정 품목만 허용하는 위치입니다',
@@ -86,13 +80,10 @@ export const productReceipt = {
   },
   receivedOnly: {
     title: '입고했습니다. 적치가 필요합니다',
-    description: '적치 화면에서 적치를 완료해 주세요.',
     action: '적치 화면으로',
   },
   putawayRejected: {
     title: '입고했습니다. 적치를 전송하지 못했습니다',
-    description: '전송 실패한 기록에서 사유를 확인하고 적치 화면에서 다시 적치해 주세요. ',
-    action: '전송 실패한 기록 보기',
   },
   held: {
     title: '입고를 전송 대기에 저장했습니다',
@@ -100,8 +91,6 @@ export const productReceipt = {
   },
   rejected: {
     title: '입고를 전송하지 못했습니다',
-    description: '전송 실패한 기록에서 사유를 확인해 주세요. ',
-    action: '전송 실패한 기록 보기',
   },
   another: '다음 입고',
   result: {

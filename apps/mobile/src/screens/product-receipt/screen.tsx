@@ -6,18 +6,20 @@ import { Link } from 'react-router';
 
 import { useAdvanceTo } from '../../patterns/advance-to';
 import { useBackStep } from '../../patterns/back-step';
+import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { playErrorTone } from '../../patterns/error-tone';
+import { locationLabel } from '../../patterns/location-label';
 import { useLocationByCode, useLocations } from '../../patterns/locations';
 import { useItemCodes, useItemLabels } from '../../patterns/masters';
-import { FitName } from '../../patterns/fit-name';
 import { readLocal, writeLocal } from '../../patterns/local-store';
 import { signal } from '../../patterns/scan-feedback';
 import { ScanZone } from '../../patterns/scan-zone';
 import { referenceFromQuery, referenceLabel } from '../../patterns/reference';
 import { useOnlineStatus } from '../../patterns/online-status';
 import { useOutbox } from '../../patterns/outbox';
+import { RejectedNotice } from '../../patterns/rejected-notice';
 import { currentPlantId } from '../../patterns/plant';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
@@ -59,8 +61,12 @@ import {
 } from './receipt';
 import { qtyFieldId, ReceiptLines } from './receipt-lines';
 import { ReceiptSheet } from './receipt-sheet';
-import '../../patterns/scan-result.css';
 import './screen.css';
+import '../../patterns/list-box.css';
+import '../../patterns/list-title.css';
+import '../../patterns/place-row.css';
+import '../../patterns/scan-note.css';
+import '../../patterns/screen-notice.css';
 
 const t = messages.productReceipt;
 const required = messages.common.required;
@@ -102,7 +108,6 @@ export const ProductReceiptScreen = () => {
   const [viewKey, setViewKey] = useState<string | null>(null);
   const [refusedStockedLotIds, setRefusedStockedLotIds] = useState<ReadonlySet<number>>(new Set());
   const contentsSection = useRef<HTMLDivElement | null>(null);
-  const locationSection = useRef<HTMLDivElement | null>(null);
   const inFlight = useRef(false);
   const linesRef = useRef<DraftLine[]>([]);
   linesRef.current = lines;
@@ -170,11 +175,17 @@ export const ProductReceiptScreen = () => {
   const foundLot = scannedLot.data ?? null;
   const lotRefusal = foundLot === null ? null : lotRefusalOf(foundLot);
   const lotStocked = foundLot !== null && refusedStockedLotIds.has(foundLot.lotId);
-  const codeNotFound = scannedCode !== null && scannedLot.isSuccess && scannedLot.data === null;
+  const lotMissing = scannedCode !== null && scannedLot.isSuccess && scannedLot.data === null;
 
   const locations = useLocations(warehouseId);
-  const atLocation = useLocationByCode(warehouseId, scannedLocation);
   const managed = managesLocations(locations.data ?? []);
+  const scannedPlace = useLocationByCode(warehouseId, lotMissing && managed ? scannedCode : null);
+  const placeFound = lotMissing && managed && scannedPlace.data != null;
+  const codeNotFound =
+    lotMissing &&
+    !locations.isPending &&
+    (!managed || (scannedPlace.isSuccess && scannedPlace.data === null));
+  const atLocation = useLocationByCode(warehouseId, scannedLocation);
   const destination = destinationOf(warehouse, atLocation.data ?? null, locations.data ?? []);
 
   const itemCode = useItemCodes(lines.map((line) => line.itemId));
@@ -217,7 +228,6 @@ export const ProductReceiptScreen = () => {
     codeNotFound ||
     lotRefusal !== null ||
     lotStocked ||
-    (scannedLocation !== null && atLocation.isSuccess && atLocation.data === null) ||
     (atLocation.data != null && (verdict === NOT_ALLOWED || verdict === UNDESIGNATED));
 
   useEffect(() => {
@@ -227,7 +237,17 @@ export const ProductReceiptScreen = () => {
   }, [scanMissed, scanSeq]);
 
   useAdvanceTo(lines.length > 0, contentsSection);
-  useAdvanceTo(lines.length > 0 && managed, locationSection);
+
+  useEffect(() => {
+    if (!placeFound || scannedCode === null || judgedSeq.current === codeSeq) {
+      return;
+    }
+
+    judgedSeq.current = codeSeq;
+    setScannedLocation(scannedCode);
+    setConfirmedOutside(false);
+    signal('confirm');
+  }, [placeFound, scannedCode, codeSeq]);
 
   useEffect(() => {
     const lot = scannedLot.data;
@@ -275,14 +295,6 @@ export const ProductReceiptScreen = () => {
       setAddedKey(null);
       setDuplicateKey(null);
       setViewKey(null);
-    },
-  });
-
-  const locationScan = useScanField({
-    onScan: (value) => {
-      setScannedLocation(value.trim());
-      setConfirmedOutside(false);
-      setScanSeq((seq) => seq + 1);
     },
   });
 
@@ -426,39 +438,33 @@ export const ProductReceiptScreen = () => {
       rejection === undefined || restrictedRejection ? null : reasonOf(rejection.error);
 
     return (
-      <div className="product-receipt">
+      <div className="product-receipt with-bottom-action-bar">
         {outcome === 'sent' ? <AlertBanner variant="success" title={t.sent.title} /> : null}
         {outcome === 'receivedOnly' ? (
-          <AlertBanner variant="warning" title={t.receivedOnly.title}>
-            {t.receivedOnly.description}
-            <Link to="/putaway">{t.receivedOnly.action}</Link>
-          </AlertBanner>
+          <div className="shell-notice" role="status">
+            <Icon name="warning" size={20} />
+            <span className="shell-notice__text">{t.receivedOnly.title}</span>
+            <Link to="/putaway" className="screen-notice__action">
+              {t.receivedOnly.action}
+            </Link>
+          </div>
         ) : null}
         {restrictedRejection ? <AlertBanner variant="error" title={t.location.notAllowed} /> : null}
-        {outcome === 'putawayRejected' ? (
-          <AlertBanner variant="error" title={t.putawayRejected.title}>
-            {t.putawayRejected.description}
-            <Link to="/rejections">{t.putawayRejected.action}</Link>
-          </AlertBanner>
-        ) : null}
+        {outcome === 'putawayRejected' ? <RejectedNotice title={t.putawayRejected.title} /> : null}
         {outcome === 'held' ? (
           <AlertBanner variant="warning" title={t.held.title}>
             {t.held.description}
           </AlertBanner>
         ) : null}
         {outcome === 'rejected' ? (
-          <AlertBanner variant="error" title={t.rejected.title}>
-            {rejectedReason === null ? (
-              t.rejected.description
-            ) : (
+          <>
+            <RejectedNotice title={t.rejected.title} />
+            {rejectedReason === null ? null : (
               <p className="product-receipt__reason">{rejectedReason}</p>
             )}
-            <Link to="/rejections">{t.rejected.action}</Link>
-          </AlertBanner>
+          </>
         ) : null}
-        <Button variant="filled" size="2xl" className="product-receipt__wide" onClick={restart}>
-          {t.another}
-        </Button>
+        <BottomActionBar primary={{ label: t.another, onClick: restart }} />
       </div>
     );
   }
@@ -477,7 +483,10 @@ export const ProductReceiptScreen = () => {
   const added = lines.find((line) => line.key === addedKey) ?? null;
   const duplicateAt = lines.findIndex((line) => line.key === duplicateKey);
   const total = lines.reduce((sum, line) => sum + (Number(line.qty) || 0), 0);
-  const locationStep = lines.length > 0 && managed && destination === null;
+  const looking =
+    scannedCode !== null &&
+    (scannedLot.isFetching ||
+      (lotMissing && (locations.isPending || (managed && scannedPlace.isFetching))));
 
   const rejectTitle = scannedLot.isError
     ? (failureText(scannedLot.error, t.unit.lotLoadFailed) ?? t.unit.lotLoadFailed)
@@ -494,70 +503,107 @@ export const ProductReceiptScreen = () => {
       ? t.unit.semiFinishedHint(foundLot.lotNo, foundLot.producedOperation?.operationSeq ?? null)
       : null;
 
-  const result =
-    scannedCode !== null && scannedLot.isFetching ? (
-      <p role="status">{t.unit.loading}</p>
-    ) : rejectTitle !== null ? (
-      <section className="last-scan" data-kind="reject" aria-label={t.result.rejected}>
-        <p className="last-scan__bar">
-          <Icon name="block" size={22} />
-          <span>{t.result.rejected}</span>
+  const result = looking ? (
+    <p role="status">{t.unit.loading}</p>
+  ) : rejectTitle !== null ? (
+    <section className="scan-note" data-kind="reject" aria-label={t.result.rejected}>
+      <Icon name="block" size={20} />
+      <div className="scan-note__body" role="alert">
+        <p className="scan-note__title">{rejectTitle}</p>
+        {rejectDetail !== null && <p className="scan-note__detail">{rejectDetail}</p>}
+      </div>
+    </section>
+  ) : duplicateAt >= 0 ? (
+    <section className="scan-note" data-kind="duplicate" aria-label={t.result.duplicate}>
+      <Icon name="info" size={20} />
+      <div className="scan-note__body">
+        <p className="scan-note__title">{t.result.duplicate}</p>
+        <p className="scan-note__detail">{t.result.duplicateRow(duplicateAt + 1)}</p>
+      </div>
+    </section>
+  ) : added === null ? null : (
+    <section className="scan-note" data-kind="ok" aria-label={t.result.added}>
+      <Icon name="check_circle" size={20} />
+      <p className="scan-note__line">
+        <span className="scan-note__title">{t.result.added}</span>
+        <span className="scan-note__code">{itemOf(added).itemCode}</span>
+        <span className="scan-note__qty">{added.qty}</span>
+      </p>
+    </section>
+  );
+
+  const placeSection = (
+    <section className="product-receipt__section" aria-label={t.location.legend}>
+      <div className="list-box">
+        <p className="place-row">
+          <span className="place-row__label">{t.location.legend}</span>
+          {destination === null ? (
+            <span className="place-row__value place-row__value--empty">
+              {managed ? t.location.scanPlaceholder : t.location.none}
+            </span>
+          ) : (
+            <strong className="place-row__value">
+              {managed ? locationLabel(destination) : t.location.whole}
+            </strong>
+          )}
         </p>
-        <div className="last-scan__body" role="alert">
-          <p className="last-scan__why">{rejectTitle}</p>
-          {rejectDetail !== null && <p className="last-scan__lot">{rejectDetail}</p>}
-        </div>
-      </section>
-    ) : duplicateAt >= 0 ? (
-      <section className="last-scan" data-kind="duplicate" aria-label={t.result.duplicate}>
-        <p className="last-scan__bar">
-          <Icon name="info" size={22} />
-          <span>{t.result.duplicate}</span>
-        </p>
-        <div className="last-scan__body">
-          <p className="last-scan__why">{t.result.duplicateRow(duplicateAt + 1)}</p>
-          <p data-full-lot={lines[duplicateAt] === undefined ? undefined : lotNoText(lines[duplicateAt])} className="last-scan__lot">
-            {lines[duplicateAt] === undefined ? '' : lotNoText(lines[duplicateAt])}
-          </p>
-        </div>
-      </section>
-    ) : added === null ? null : (
-      <section className="last-scan" data-kind="ok" aria-label={t.result.added}>
-        <p className="last-scan__bar">
-          <Icon name="check_circle" size={22} />
-          <span>{t.result.added}</span>
-        </p>
-        <div className="last-scan__body">
-          <p className="last-scan__code">{itemOf(added).itemCode}</p>
-          <p className="last-scan__name">
-            <FitName text={itemOf(added).itemName} min={13} />
-          </p>
-          <p className="last-scan__qty">{added.qty}</p>
-          <p data-full-lot={lotNoText(added)} className="last-scan__lot">{lotNoText(added)}</p>
-        </div>
-      </section>
-    );
+      </div>
+      {lines.length === 0 ? null : managed ? (
+        <>
+          {designated.isError ? (
+            <AlertBanner variant="warning" title={t.location.itemsLoadFailed} />
+          ) : null}
+          {atLocation.data == null ? null : verdict === MATCHED ? (
+            <AlertBanner variant="success" title={t.location.matched} />
+          ) : verdict === NOT_ALLOWED ? (
+            <AlertBanner variant="error" title={t.location.notAllowed} />
+          ) : verdict === UNDESIGNATED ? (
+            confirmedOutside ? (
+              <AlertBanner variant="info" title={t.location.undesignatedConfirmed} />
+            ) : (
+              <>
+                <AlertBanner variant="warning" title={t.location.undesignated} />
+                <div className="product-receipt__confirm">
+                  <Button
+                    variant="outlined"
+                    size="xl"
+                    onClick={() => {
+                      setScannedLocation(null);
+                      unitScan.focus();
+                    }}
+                  >
+                    {t.location.rescan}
+                  </Button>
+                  <Button variant="outlined" size="xl" onClick={() => setConfirmedOutside(true)}>
+                    {t.location.confirmUndesignated}
+                  </Button>
+                </div>
+              </>
+            )
+          ) : verdict === ANYWHERE && !designated.isError ? (
+            <AlertBanner variant="info" title={t.location.anywhere} />
+          ) : null}
+        </>
+      ) : locations.data !== undefined && destination === null ? (
+        <AlertBanner variant="error" title={t.location.noDefault} />
+      ) : null}
+    </section>
+  );
 
   return (
-    <div className={keypad === null ? 'product-receipt' : 'product-receipt docked-pad-open'}>
+    <div
+      className={[
+        'product-receipt',
+        lines.length === 0 ? '' : 'with-bottom-action-bar',
+        keypad === null ? '' : 'docked-pad-open',
+      ]
+        .filter((name) => name !== '')
+        .join(' ')}
+    >
       {unsavedGuard}
-      {warehouse !== null ? (
-        <section className="product-receipt__dest" aria-label={t.warehouse.pick}>
-          <span className="product-receipt__dest-label">{t.warehouse.pick}</span>
-          <strong className="product-receipt__dest-name">{warehouse.warehouseName}</strong>
-          <Button
-            variant="outlined"
-            size="sm"
-            onClick={() => {
-              chooseWarehouse(null);
-            }}
-          >
-            {t.warehouseChange}
-          </Button>
-        </section>
-      ) : (
+      {warehouse === null ? (
         <section className="product-receipt__section">
-          <h2>{t.warehouse.legend}</h2>
+          <h2 className="list-title">{t.warehouse.legend}</h2>
           {warehouses.isPending ? <p role="status">{t.warehouse.loading}</p> : null}
           {warehouses.isError ? (
             <FailureBanner
@@ -565,11 +611,13 @@ export const ProductReceiptScreen = () => {
               title={failureText(warehouses.error, t.warehouse.loadFailed)}
             />
           ) : null}
-          <label htmlFor="product-receipt-warehouse">{t.warehouse.pick}</label>
+          <label className="product-receipt__hidden" htmlFor="product-receipt-warehouse">
+            {t.warehouse.pick}
+          </label>
           <Select
             id="product-receipt-warehouse"
             placeholder={t.warehouse.pickPlaceholder}
-            size="xl"
+            size="md"
             value={warehouseId === null ? null : String(warehouseId)}
             onChange={(value) => {
               chooseWarehouse(Number(value));
@@ -580,9 +628,7 @@ export const ProductReceiptScreen = () => {
             }))}
           />
         </section>
-      )}
-
-      {warehouse === null ? null : (
+      ) : (
         <>
           <ScanZone
             field={unitScan}
@@ -590,14 +636,32 @@ export const ProductReceiptScreen = () => {
             prompt={t.unit.scanPlaceholder}
           />
           <div className="product-receipt__status">{result}</div>
+          <section className="list-box" aria-label={t.warehouse.pick}>
+            <p className="place-row">
+              <span className="place-row__label">{t.warehouse.pick}</span>
+              <strong className="place-row__value">{warehouse.warehouseName}</strong>
+              <Button
+                variant="outlined"
+                size="sm"
+                onClick={() => {
+                  chooseWarehouse(null);
+                }}
+              >
+                {t.warehouseChange}
+              </Button>
+            </p>
+          </section>
         </>
       )}
+
+      {lines.length === 0 && scannedLocation !== null ? placeSection : null}
 
       {lines.length === 0 ? null : (
         <>
           <section className="product-receipt__section" ref={contentsSection}>
-            <h2 className="product-receipt__title">
-              {t.contents.legend} <span>{t.tally.total(lines.length)}</span>
+            <h2 className="list-title">
+              {t.contents.legend}
+              <span className="list-title__count">{lines.length}</span>
             </h2>
             {alreadyStocked.length > 0 ? (
               <AlertBanner variant="error" title={t.stocked.title}>
@@ -627,100 +691,23 @@ export const ProductReceiptScreen = () => {
             {online ? null : <AlertBanner variant="info" title={t.releaseUnknown} />}
           </section>
 
-          <section className="product-receipt__section" ref={locationSection}>
-            <h2>{t.location.legend}</h2>
-            {managed ? (
-              <>
-                <ScanZone
-                  field={locationScan}
-                  label={required(t.location.scanLabel)}
-                  prompt={t.location.scanPlaceholder}
-                />
-                {scannedLocation !== null && atLocation.isPending ? (
-                  <p role="status">{t.location.loading}</p>
-                ) : null}
-                {scannedLocation !== null && atLocation.data === null ? (
-                  <AlertBanner variant="error" title={t.location.notFound(scannedLocation)} />
-                ) : null}
+          {placeSection}
+          {saveFailed ? (
+            <AlertBanner variant="error" title={t.saveFailed.title}>
+              {t.saveFailed.description}
+            </AlertBanner>
+          ) : null}
+          {plantId === null ? <p className="product-receipt__note">{t.noPlant}</p> : null}
 
-                {designated.isError ? (
-                  <AlertBanner variant="warning" title={t.location.itemsLoadFailed} />
-                ) : null}
-                {atLocation.data == null ? null : verdict === MATCHED ? (
-                  <AlertBanner variant="success" title={t.location.matched} />
-                ) : verdict === NOT_ALLOWED ? (
-                  <AlertBanner variant="error" title={t.location.notAllowed}>
-                    {atLocation.data.locationCode}
-                  </AlertBanner>
-                ) : verdict === UNDESIGNATED ? (
-                  confirmedOutside ? (
-                    <AlertBanner variant="info" title={t.location.undesignatedConfirmed}>
-                      {atLocation.data.locationCode}
-                    </AlertBanner>
-                  ) : (
-                    <>
-                      <AlertBanner variant="warning" title={t.location.undesignated}>
-                        {atLocation.data.locationCode}
-                      </AlertBanner>
-                      <div className="product-receipt__confirm">
-                        <Button
-                          variant="outlined"
-                          size="xl"
-                          onClick={() => {
-                            setScannedLocation(null);
-                            locationScan.focus();
-                          }}
-                        >
-                          {t.location.rescan}
-                        </Button>
-                        <Button
-                          variant="filled"
-                          size="xl"
-                          onClick={() => setConfirmedOutside(true)}
-                        >
-                          {t.location.confirmUndesignated}
-                        </Button>
-                      </div>
-                    </>
-                  )
-                ) : verdict === ANYWHERE && !designated.isError ? (
-                  <AlertBanner variant="info" title={t.location.anywhere} />
-                ) : null}
-              </>
-            ) : (
-              <>
-                <AlertBanner variant="info" title={t.location.unmanaged} />
-                {locations.data !== undefined && destination === null ? (
-                  <AlertBanner variant="error" title={t.location.noDefault} />
-                ) : null}
-              </>
-            )}
-            {destination === null ? null : <p>{t.location.picked(destination.locationCode)}</p>}
-          </section>
-
-          <section className="product-receipt__section">
-            {saveFailed ? (
-              <AlertBanner variant="error" title={t.saveFailed.title}>
-                {t.saveFailed.description}
-              </AlertBanner>
-            ) : null}
-            {plantId === null ? <p className="product-receipt__note">{t.noPlant}</p> : null}
-            <div className="action-bar product-receipt__bar">
-              <p className="product-receipt__sum">
-                <strong>{t.summary.count(lines.length)}</strong>
-                <span>{total.toLocaleString('ko-KR')}</span>
-              </p>
-              <Button
-                className="product-receipt__wide"
-                variant="filled"
-                size="2xl"
-                disabled={!ready}
-                onClick={() => void submit()}
-              >
-                {t.submit}
-              </Button>
-            </div>
-          </section>
+          <BottomActionBar
+            compact
+            prompt={`${t.summary.count(lines.length)} ${total.toLocaleString('ko-KR')}`}
+            primary={{
+              label: t.submit,
+              disabled: !ready,
+              onClick: () => void submit(),
+            }}
+          />
           {viewed === null ? null : (
             <ReceiptSheet
               line={viewed}
@@ -743,18 +730,6 @@ export const ProductReceiptScreen = () => {
               }}
               onClose={() => {
                 setKeypadFor(null);
-              }}
-              move={{
-                canPrevious: keypad.at > 0,
-                canNext: keypad.at < lines.length - 1,
-                onPrevious: () => {
-                  setKeypadFor(lines[keypad.at - 1]?.key ?? null);
-                },
-                onNext: () => {
-                  setKeypadFor(lines[keypad.at + 1]?.key ?? null);
-                },
-                previousLabel: t.contents.previousLine,
-                nextLabel: t.contents.nextLine,
               }}
               allowDecimal
             />
