@@ -367,6 +367,8 @@ describe('PDA 자재 요청', () => {
     await enter(user, '10');
     const retry = await screen.findByRole('button', { name: '다시 조회' }, { timeout: 5000 });
     expect(await requestButton()).toBeDisabled();
+    expect(screen.getByText('보낼 수 있는 양을 확인해야 요청할 수 있습니다')).toBeInTheDocument();
+    expect(screen.queryByText('자재 창고에 보낼 수 있는 재고가 없습니다')).not.toBeInTheDocument();
 
     server.freeFails = false;
     await user.click(retry);
