@@ -29,6 +29,7 @@ import {
 } from './issue-cancel';
 import { useCancelIssue, useCancellableIssues, useIssueLines } from './issue-cancel-queries';
 import { usePickingOrder } from './queries';
+import './screen.css';
 import '../../patterns/list-box.css';
 
 const t = messages.materialPicking.issueCancel;
@@ -36,16 +37,18 @@ const moreItems = messages.materialPicking.orders.moreItems;
 
 const REASONS = ['qty', 'item', 'request', 'other'] as const;
 type Reason = (typeof REASONS)[number];
+const WHOLE_LOT_REASONS: readonly Reason[] = REASONS.filter((reason) => reason !== 'qty');
 
 const destinationOf = (issue: GoodsIssue): string =>
   issue.destinationWarehouse?.warehouseCode ??
   (issue.workOrderNo ? messages.materialPicking.orders.toWorkOrder : '—');
 
 interface IssueCancelPanelProps {
+  wholeLot?: boolean;
   onRepick: (pickingOrderId: number) => void;
 }
 
-export const IssueCancelPanel = ({ onRepick }: IssueCancelPanelProps) => {
+export const IssueCancelPanel = ({ wholeLot = false, onRepick }: IssueCancelPanelProps) => {
   const scope = useTerminalWarehouseScope();
   const [chosen, setChosen] = useState<GoodsIssue | null>(null);
 
@@ -58,11 +61,14 @@ export const IssueCancelPanel = ({ onRepick }: IssueCancelPanelProps) => {
       </AlertBanner>
     );
   }
-  if (chosen === null) return <IssueList warehouseId={scope} onChoose={setChosen} />;
+  if (chosen === null) {
+    return <IssueList warehouseId={scope} wholeLot={wholeLot} onChoose={setChosen} />;
+  }
 
   return (
     <IssueCancelDetail
       issue={chosen}
+      wholeLot={wholeLot}
       onClose={() => {
         setChosen(null);
       }}
@@ -73,9 +79,11 @@ export const IssueCancelPanel = ({ onRepick }: IssueCancelPanelProps) => {
 
 const IssueList = ({
   warehouseId,
+  wholeLot,
   onChoose,
 }: {
   warehouseId: number;
+  wholeLot: boolean;
   onChoose: (issue: GoodsIssue) => void;
 }) => {
   const failureText = useLoadFailure();
@@ -94,7 +102,7 @@ const IssueList = ({
       ) : null}
       {issues.isSuccess && list.length === 0 ? (
         <AlertBanner variant="info" title={t.none}>
-          {t.noneWhy}
+          {wholeLot ? null : t.noneWhy}
         </AlertBanner>
       ) : null}
       {list.length === 0 ? null : (
@@ -112,8 +120,16 @@ const IssueList = ({
                 <th scope="col" className="pick-table__no">
                   {t.columns.no}
                 </th>
-                <th scope="col">{t.columns.item}</th>
-                <th scope="col">{t.columns.to}</th>
+                <th scope="col">
+                  {wholeLot ? messages.productionIssue.list.columns.workOrder : t.columns.item}
+                </th>
+                {wholeLot ? (
+                  <th scope="col" className="pick-table__num">
+                    {t.columns.item}
+                  </th>
+                ) : (
+                  <th scope="col">{t.columns.to}</th>
+                )}
                 <th scope="col">{t.columns.issuedAt}</th>
                 <th scope="col" aria-hidden="true" />
               </tr>
@@ -136,15 +152,20 @@ const IssueList = ({
                     >
                       <span className="pick-table__lead">
                         <span className="pick-table__code">
-                          {issue.leadItem?.itemCode ?? issue.goodsIssueNo}
+                          {(wholeLot ? issue.workOrderNo : issue.leadItem?.itemCode) ??
+                            issue.goodsIssueNo}
                         </span>
-                        {issue.itemCount > 1 ? (
+                        {!wholeLot && issue.itemCount > 1 ? (
                           <small>{moreItems(issue.itemCount - 1)}</small>
                         ) : null}
                       </span>
                     </button>
                   </td>
-                  <td className="pick-table__to">{destinationOf(issue)}</td>
+                  {wholeLot ? (
+                    <td className="pick-table__num">{t.itemKinds(issue.itemCount)}</td>
+                  ) : (
+                    <td className="pick-table__to">{destinationOf(issue)}</td>
+                  )}
                   <td className="pick-table__at">{plantShortDateTime(issue.issuedAt)}</td>
                   <td className="pick-table__go">
                     <Icon name="chevron_right" size={20} />
@@ -161,10 +182,12 @@ const IssueList = ({
 
 const IssueCancelDetail = ({
   issue,
+  wholeLot,
   onClose,
   onRepick,
 }: {
   issue: GoodsIssue;
+  wholeLot: boolean;
   onClose: () => void;
   onRepick: (pickingOrderId: number) => void;
 }) => {
@@ -225,24 +248,29 @@ const IssueCancelDetail = ({
 
   if (cancel.data !== undefined) {
     const { repickable, pickingOrderId } = cancel.data;
-    const wholeLot = order.data?.order.wholeLot === true;
+    const repicksWholeLot = order.data?.order.wholeLot ?? wholeLot;
+    const repicksHere = repicksWholeLot === wholeLot;
 
     return (
       <>
         <AlertBanner variant="success" title={t.done}>
           {[
             ...afterEffects,
-            ...(repickable ? (wholeLot ? [t.repickWhole] : []) : [t.notRepickable]),
+            ...(!repickable
+              ? [t.notRepickable]
+              : repicksHere || !repicksWholeLot
+                ? []
+                : [t.repickWhole]),
           ].map((text) => (
             <span key={text} className="issue-cancel__effect">
               {text}
             </span>
           ))}
-          {repickable && wholeLot ? (
+          {repickable && repicksWholeLot && !repicksHere ? (
             <Link to="/production-issue">{messages.productionIssue.title}</Link>
           ) : null}
         </AlertBanner>
-        {repickable && !wholeLot ? (
+        {repickable && repicksHere ? (
           <Button
             variant="filled"
             size="2xl"
@@ -330,7 +358,7 @@ const IssueCancelDetail = ({
       <section className="picking-out__section">
         <h2 className="picking-out__title">{t.reasonLegend}</h2>
         <div className="issue-cancel__reasons" role="group" aria-label={t.reasonLegend}>
-          {REASONS.map((each) => (
+          {(wholeLot ? WHOLE_LOT_REASONS : REASONS).map((each) => (
             <button
               key={each}
               type="button"

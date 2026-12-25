@@ -21,6 +21,7 @@ import {
 } from './model';
 
 export const productionIssueKeys = {
+  allOrders: ['production-issue', 'orders'] as const,
   orders: (warehouseId: number | null) => ['production-issue', 'orders', warehouseId] as const,
   order: (pickingOrderId: number | null) => ['production-issue', 'order', pickingOrderId] as const,
   device: (terminalId: number | null) => ['production-issue', 'device', terminalId] as const,

@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useState } from 'react';
 
+import { Button } from '../../patterns/button';
 import { ChoiceRow } from '../../patterns/choice-row';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
@@ -28,6 +29,7 @@ export interface OrderListProps {
   chosenWarehouseId: number | null;
   onChooseWarehouse: (warehouseId: number | null) => void;
   onOpen: (pickingOrderId: number) => void;
+  onCancelIssue: () => void;
 }
 
 export const OrderList = ({
@@ -37,6 +39,7 @@ export const OrderList = ({
   chosenWarehouseId,
   onChooseWarehouse,
   onOpen,
+  onCancelIssue,
 }: OrderListProps) => {
   const failureText = useLoadFailure();
   const [openNoStock, setOpenNoStock] = useState<ReadonlySet<number>>(new Set());
@@ -63,10 +66,15 @@ export const OrderList = ({
 
   return (
     <section className="pissue__section" aria-label={t.heading}>
-      <h2 className="pissue__title">
-        {t.heading}
-        {workable === 0 ? null : <span className="pissue__count">{workable}</span>}
-      </h2>
+      <div className="pissue__title-row">
+        <h2 className="pissue__title">
+          {t.heading}
+          {workable === 0 ? null : <span className="pissue__count">{workable}</span>}
+        </h2>
+        <Button variant="outlined" size="md" onClick={onCancelIssue}>
+          {messages.materialPicking.issueCancel.open}
+        </Button>
+      </div>
       {scope.kind === 'all' && orders.isSuccess ? (
         <ChoiceRow
           label={t.chooseWarehouse}

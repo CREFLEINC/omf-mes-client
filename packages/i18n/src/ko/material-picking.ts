@@ -253,6 +253,7 @@ export const materialPicking = {
     terminalFailed: '이 기기의 창고를 확인할 수 없습니다. 연결을 확인해 주세요.',
     columns: { no: 'No', item: '품목', to: '도착', issuedAt: '출고', lot: 'LOT', qty: '수량' },
     choose: (no: string) => `${no} 출고 취소 선택`,
+    itemKinds: (count: number) => `${String(count)}종`,
     facts: { no: '출고번호', issuedAt: '출고 일시', to: '도착', workOrder: '작업지시' },
     bundled: '묶음 출고',
     linesLoading: '출고 품목을 불러오는 중입니다',

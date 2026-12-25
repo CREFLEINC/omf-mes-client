@@ -20,6 +20,7 @@ import { useScreenTitle } from '../../patterns/screen-title';
 import { TaskHeader } from '../../patterns/task-header';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useWorkerSession } from '../../patterns/worker-session';
+import { IssueCancelPanel } from '../material-picking/issue-cancel-panel';
 import {
   AlreadySheet,
   HeldSheet,
@@ -101,6 +102,7 @@ export const ProductionIssueScreen = () => {
     scope.kind === 'device' || scope.kind === 'all',
   );
 
+  const [cancellingIssue, setCancellingIssue] = useState(false);
   const [orderId, setOrderId] = useState<number | null>(null);
   const detail = useWholeLotOrder(orderId);
   const pickLot = usePickLot();
@@ -158,6 +160,9 @@ export const ProductionIssueScreen = () => {
   };
 
   useBackStep(orderId !== null && done === null, leave);
+  useBackStep(cancellingIssue, () => {
+    setCancellingIssue(false);
+  });
 
   const applyDetail = (next: OrderDetail): void => {
     queryClient.setQueryData(productionIssueKeys.order(orderId), next);
@@ -383,6 +388,21 @@ export const ProductionIssueScreen = () => {
 
   const lotField = useScanField({ onScan: useScanQueue(scanLot) });
 
+  if (cancellingIssue) {
+    return (
+      <div className="picking-out with-bottom-action-bar">
+        <IssueCancelPanel
+          wholeLot
+          onRepick={(pickingOrderId) => {
+            setCancellingIssue(false);
+            setBanner(null);
+            setOrderId(pickingOrderId);
+          }}
+        />
+      </div>
+    );
+  }
+
   if (orderId === null) {
     return (
       <div className="pissue">
@@ -395,6 +415,9 @@ export const ProductionIssueScreen = () => {
           onOpen={(id) => {
             setBanner(null);
             setOrderId(id);
+          }}
+          onCancelIssue={() => {
+            setCancellingIssue(true);
           }}
         />
       </div>
@@ -457,11 +480,7 @@ export const ProductionIssueScreen = () => {
             </AlertBanner>
           ) : null}
 
-          <ScanZone
-            field={lotField}
-            label={t.order.scan}
-            prompt={t.order.scanSub}
-          />
+          <ScanZone field={lotField} label={t.order.scan} prompt={t.order.scanSub} />
           {pickLot.isPending ? <p role="status">{t.order.picking}</p> : null}
           {banner === null ? null : (
             <AlertBanner variant={banner.variant} title={banner.title}>

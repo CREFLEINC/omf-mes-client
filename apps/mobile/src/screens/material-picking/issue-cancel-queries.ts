@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tan
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
+import { productionIssueKeys } from '../production-issue/queries';
 import type { GoodsIssue, GoodsIssueLine } from './issue-cancel';
 import { pickingKeys } from './queries';
 
@@ -78,10 +79,12 @@ export const useCancelIssue = () => {
         }),
       ),
     onSuccess: async (result) => {
+      queryClient.removeQueries({ queryKey: productionIssueKeys.order(result.pickingOrderId) });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: pickingKeys.orders() }),
         queryClient.invalidateQueries({ queryKey: pickingKeys.order(result.pickingOrderId) }),
         queryClient.resetQueries({ queryKey: pickingKeys.stocks() }),
+        queryClient.invalidateQueries({ queryKey: productionIssueKeys.allOrders }),
       ]);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: issueCancelKeys.issues }),
