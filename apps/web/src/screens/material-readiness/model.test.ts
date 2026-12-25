@@ -6,6 +6,7 @@ import {
   dueStatusText,
   earliestDue,
   itemRequestLines,
+  itemStatusText,
   lineStatusText,
   readState,
   requestPreview,
@@ -98,6 +99,19 @@ describe('도착 기한이 지난 자재', () => {
     expect(statusTone('INCOMING', 'OVERDUE')).toBe('warning');
     expect(dueStatusText('INCOMING', 'TODAY')).toBe(t.status.INCOMING);
     expect(statusTone('INCOMING', 'TODAY')).toBe('info');
+  });
+
+  it('자재별 보기에서도 오는 중인 자재의 기한이 지났으면 기한 지남으로 보인다', () => {
+    const coming = { ...line({ shortageQty: 0, statusCode: 'INCOMING', inTransitQty: 100 }) };
+    const item = (dueCode: 'OVERDUE' | 'TODAY') => ({
+      ...coming,
+      arrivalDueDate: '2026-12-20',
+      dueCode,
+      usages: [],
+    });
+
+    expect(itemStatusText(item('OVERDUE'))).toBe(t.due.OVERDUE);
+    expect(itemStatusText(item('TODAY'))).toBe(t.lineStatus.inTransit);
   });
 
   it('부족과 준비 완료 표시는 그대로다', () => {
