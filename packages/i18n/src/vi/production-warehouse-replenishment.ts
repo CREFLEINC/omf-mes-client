@@ -168,10 +168,12 @@ export const productionWarehouseReplenishment: Translated<
       received: 'Đã nhận',
       receivedYes: 'Đã nhận',
       receivedNo: 'Chờ hàng đến',
+      receivedPartly: 'Nhận thiếu',
       empty: 'Không có phiếu xuất kho',
       elapsed: 'Đã qua',
       action: 'Xử lý',
       receive: 'Nhận',
+      receiveRest: 'Nhận thêm',
     },
     history: 'Lịch sử',
     tabs: {
@@ -398,16 +400,19 @@ export const productionWarehouseReplenishment: Translated<
     elapsed: (days: number): string => `${String(days)} ngày`,
     pdaNote:
       'Việc nhận được xử lý tại hiện trường bằng PDA.\nChỉ nhận trên Web quản trị khi không thể dùng PDA.',
-    footNote: 'Tồn kho đã vào kho sản xuất khi xuất.\nViệc nhận chỉ ghi nhận hàng đã đến.',
+    footNote:
+      'Vật tư đã xuất vẫn ở trạng thái đang chuyển cho đến khi nhận.\nKhi nhận, vật tư được tính vào tồn kho của kho sản xuất.',
   },
   receiveDialog: {
     title: 'Nhận vật tư',
+    titleRemainder: 'Nhận thêm',
     linesLabel: 'Dòng nhận',
     columns: {
       itemCode: 'Mã mặt hàng',
       itemName: 'Tên mặt hàng',
       lot: 'LOT',
       issued: 'Số lượng xuất',
+      remaining: 'Số lượng chưa nhận',
       received: 'Số lượng nhận',
       reason: 'Lý do chênh lệch',
     },
@@ -421,10 +426,15 @@ export const productionWarehouseReplenishment: Translated<
     exceptionRequired: 'Hãy đánh dấu ô xác nhận để nhận trên Web quản trị.',
     qtyInvalid: (item: string, issued: string): string =>
       `${item}: số lượng nhận phải từ 0 đến ${issued} đã xuất.`,
+    qtyInvalidRemainder: (item: string, remaining: string): string =>
+      `${item}: số lượng nhận phải từ 0 đến ${remaining} chưa nhận.`,
     reasonRequired: (item: string): string =>
       `${item}: số lượng nhận khác thì hãy chọn lý do chênh lệch.`,
+    nothingReceived: 'Số lượng nhận đều bằng 0. Hãy nhập số lượng của mặt hàng đã nhận.',
     shortage: (qty: string): string => `Thiếu ${qty}`,
     diffNoticeTitle: 'Hướng dẫn xử lý chênh lệch số lượng',
+    diffNoticeInTransit:
+      'Số lượng chưa nhận vẫn ở trạng thái đang chuyển. Khi hàng đến, hãy bấm Nhận thêm. Nếu hàng không đến, hãy xử lý tại mục Đối chiếu xuất nhập giữa các kho.',
     diffNotice:
       'Chênh lệch số lượng được ghi vào lịch sử nhận, không phản ánh vào số lượng tồn kho. Hãy phản ánh chênh lệch bằng điều chỉnh tồn kho.',
     cancel: 'Hủy',

@@ -5,14 +5,20 @@ import {
   canConfirm,
   type DraftLine,
   type GoodsIssue,
+  type GoodsIssueLine,
   groupWaitingByDay,
+  isPartlyReceived,
   isShort,
+  knowsRemaining,
   needsReason,
   putawayCountOf,
   qtyProblemOf,
   queuedReceiptsFor,
+  receivableLinesOf,
   receivedQtyText,
+  receivesNothing,
   staysInTransit,
+  toDraftLines,
   toReceiptDraft,
   varianceOf,
 } from './receipt';
@@ -359,5 +365,53 @@ describe('창고 보충 수령(004)', () => {
     expect(putawayCountOf({ shopfloorReceipt: { putawayTaskIds: [1, 2, 3] } })).toBe(3);
     expect(putawayCountOf({ shopfloorReceiptId: 900 })).toBe(0);
     expect(putawayCountOf(undefined)).toBe(0);
+  });
+});
+
+describe('덜 받은 출고의 남은 수량', () => {
+  const issueLine = (overrides: Partial<GoodsIssueLine>): GoodsIssueLine => ({
+    goodsIssueLineId: 1,
+    goodsIssueId: 500,
+    lineNo: 1,
+    itemId: 100,
+    lotId: 1000,
+    lotNo: 'FLOT-2026-01000',
+    issueQty: 500,
+    uomId: 9,
+    sourceLocationId: 11,
+    ...overrides,
+  });
+  const partly = [
+    issueLine({ receivedQty: 400, remainingQty: 100 }),
+    issueLine({ goodsIssueLineId: 2, lotId: 1001, receivedQty: 500, remainingQty: 0 }),
+  ];
+
+  it('남은 수량이 있는 라인만 남은 수량으로 채운다', () => {
+    expect(toDraftLines(partly)).toEqual([
+      expect.objectContaining({ goodsIssueLineId: 1, issuedQty: 100, receivedQty: '100' }),
+    ]);
+    expect(receivableLinesOf(partly).map((each) => each.goodsIssueLineId)).toEqual([1]);
+    expect(isPartlyReceived(partly)).toBe(true);
+    expect(knowsRemaining(partly)).toBe(true);
+  });
+
+  it('남은 수량을 알려 주지 않는 서버의 라인은 출고 수량으로 채운다', () => {
+    const plain = [issueLine({})];
+
+    expect(knowsRemaining(plain)).toBe(false);
+    expect(isPartlyReceived(plain)).toBe(false);
+    expect(toDraftLines(plain)).toEqual([
+      expect.objectContaining({ issuedQty: 500, receivedQty: '500' }),
+    ]);
+  });
+
+  it('나머지를 받을 때 받은 수량이 모두 0 이면 확정할 수 없다', () => {
+    const nothing = [line({ issuedQty: 100, receivedQty: '0', reasonCode: 'LOST' })];
+    const some = [line({ issuedQty: 100, receivedQty: '40', reasonCode: 'LOST' })];
+
+    expect(receivesNothing(nothing)).toBe(true);
+    expect(canConfirm(issue(), nothing, true, false, 0, true, true)).toBe(false);
+    expect(canConfirm(issue(), nothing, true, false, 0, true)).toBe(true);
+    expect(canConfirm(issue(), some, true, false, 0, true, true)).toBe(true);
   });
 });

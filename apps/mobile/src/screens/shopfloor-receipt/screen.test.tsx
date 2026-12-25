@@ -702,6 +702,70 @@ describe('생산창고 입고 화면', () => {
       expect(asked).toHaveLength(0);
       expect(screen.queryByRole('region', { name: '수령할 출고' })).toBeNull();
     });
+
+    const PARTIAL = waitingIssue({
+      goodsIssueId: 503,
+      goodsIssueNo: 'GI-2026-000503',
+      issuedAt: '2026-12-14T00:30:00Z',
+      itemCount: 1,
+    });
+    const countsRoute = (counts: Record<string, number>): StubRoute => ({
+      match: (req) => new URL(req.url).pathname === '/app/terminal-work-counts',
+      respond: () => jsonResponse(counts),
+    });
+    const partialRoute = (asked: URLSearchParams[]): StubRoute => ({
+      match: (req) => {
+        const query = new URL(req.url).searchParams;
+        return (
+          new URL(req.url).pathname === '/logistics/goods-issues' &&
+          query.get('partiallyReceivedOnly') === 'true' &&
+          !query.has('lotId')
+        );
+      },
+      respond: (req) => {
+        asked.push(new URL(req.url).searchParams);
+        return jsonResponse({ items: [PARTIAL], page: { ...page, total: 1 } });
+      },
+    });
+
+    it('덜 받은 출고가 있으면 받을 출고와 함께 보이고 수령 부족으로 표시한다', async () => {
+      token.value = tokenFor(55);
+      const partialAsked: URLSearchParams[] = [];
+      mount({
+        extra: [
+          terminalRoute(51),
+          countsRoute({ shopfloorReceipt: 1, shopfloorReceiptPartial: 1 }),
+          partialRoute(partialAsked),
+          waitingRoute([]),
+        ],
+      });
+
+      const partial = await screen.findByRole('button', { name: 'GI-2026-000503 수령' });
+      const waiting = screen.getByRole('button', { name: `${ISSUE_NO} 수령` });
+
+      expect(partial.closest('tr')).toHaveTextContent('수령 부족');
+      expect(waiting.closest('tr')).not.toHaveTextContent('수령 부족');
+      expect(partialAsked[0]?.get('destinationWarehouseId')).toBe('51');
+      expect(partialAsked[0]?.has('awaitingShopfloorReceiptOnly')).toBe(false);
+    });
+
+    it('덜 받은 출고 건수를 알려 주지 않는 서버에는 덜 받은 출고를 묻지 않는다', async () => {
+      token.value = tokenFor(55);
+      const partialAsked: URLSearchParams[] = [];
+      mount({
+        extra: [
+          terminalRoute(51),
+          countsRoute({ shopfloorReceipt: 1 }),
+          partialRoute(partialAsked),
+          waitingRoute([]),
+        ],
+      });
+
+      await screen.findByRole('button', { name: `${ISSUE_NO} 수령` });
+
+      expect(partialAsked).toHaveLength(0);
+      expect(screen.queryByRole('button', { name: 'GI-2026-000503 수령' })).toBeNull();
+    });
   });
 
   it('스캔한 출고 전표의 라인을 보인다', async () => {
@@ -1611,5 +1675,186 @@ describe('생산창고 입고 — 묶음 라벨', () => {
     scan('FLOT-2026-01007');
 
     expect(await screen.findByText('확인 8/8')).toBeTruthy();
+  });
+});
+
+describe('생산창고 입고 — 덜 받은 출고의 나머지 수령', () => {
+  const partlyReceived = [
+    {
+      goodsIssueLineId: 1,
+      goodsIssueId: 500,
+      lineNo: 1,
+      itemId: 100,
+      lotId: 1000,
+      issueQty: 500,
+      receivedQty: 400,
+      remainingQty: 100,
+      uomId: 9,
+    },
+    {
+      goodsIssueLineId: 2,
+      goodsIssueId: 500,
+      lineNo: 2,
+      itemId: 100,
+      lotId: 1001,
+      issueQty: 500,
+      receivedQty: 500,
+      remainingQty: 0,
+      uomId: 9,
+    },
+  ];
+  const partialByLot = (items: unknown[]): StubRoute => ({
+    match: (req) => {
+      const query = new URL(req.url).searchParams;
+      return (
+        new URL(req.url).pathname === '/logistics/goods-issues' &&
+        query.has('lotId') &&
+        query.get('partiallyReceivedOnly') === 'true'
+      );
+    },
+    respond: () => jsonResponse({ items, page }),
+  });
+  const receivedIssue = {
+    goodsIssueId: 500,
+    goodsIssueNo: ISSUE_NO,
+    issueTypeCode: 'PRODUCTION',
+    sourceDocumentTypeCode: 'PICKING_ORDER',
+    sourceDocumentId: 300,
+    sourceWarehouseId: 5,
+    destinationTypeCode: 'LOCATION',
+    destinationId: 42,
+    issuedAt: '2026-11-17T08:42:00+09:00',
+    statusCode: 'POSTED',
+  };
+
+  it('미수령 수량이 있는 라인만 미수령 수량으로 채우고, 확정하면 미수령 수량을 출고 수량으로 보낸다', async () => {
+    const user = userEvent.setup();
+    const seen: Request[] = [];
+    const asked: string[] = [];
+    mount({
+      seen,
+      linesById: { 500: partlyReceived },
+      extra: [
+        {
+          match: (req) =>
+            req.method === 'GET' && new URL(req.url).pathname === '/logistics/shopfloor-receipts',
+          respond: (req) => {
+            asked.push(req.url);
+            return jsonResponse({ items: [], page });
+          },
+        },
+      ],
+    });
+    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+
+    scan(ISSUE_NO);
+
+    expect(await screen.findByText('이전에 받지 못한 자재입니다')).toBeTruthy();
+    await confirmByLabel('FLOT-2026-01000');
+    expect(screen.getByText('확인 1/1')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /FLOT-2026-01001 수량 수정/ })).toBeNull();
+    expect(await receivedField()).toHaveValue('100');
+    expect(screen.getByText('미수령 수량 100 EA')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: '입고 확정' }));
+
+    expect(await screen.findByText('입고를 완료했습니다')).toBeTruthy();
+    const body = (await seen[0]?.json()) as { lines: unknown[] };
+    expect(body.lines).toEqual([
+      expect.objectContaining({ goodsIssueLineId: 1, issuedQty: 100, receivedQty: 100 }),
+    ]);
+    expect(asked).toHaveLength(0);
+  });
+
+  it('미수령 수량보다 많이 받지 못한다', async () => {
+    const user = userEvent.setup();
+    mount({ linesById: { 500: partlyReceived } });
+    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+
+    scan(ISSUE_NO);
+    await typeReceived(user, '101');
+
+    expect(await screen.findByText('미수령 수량(100)보다 많이 수령할 수 없습니다')).toBeTruthy();
+    expect(screen.getByText('미수령 수량보다 많이 수령할 수 없습니다')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '입고 확정' })).toBeDisabled();
+  });
+
+  it('나머지를 받을 때 하나도 받지 않으면 확정하지 못한다', async () => {
+    const user = userEvent.setup();
+    mount({ linesById: { 500: partlyReceived } });
+    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+
+    scan(ISSUE_NO);
+    await typeReceived(user, '0');
+    await user.click(screen.getByRole('combobox', { name: /차이 사유/ }));
+    await user.click(screen.getByRole('option', { name: '운반 중 파손' }));
+
+    expect(
+      screen.getByText('수령 수량이 모두 0입니다. 받은 품목의 수량을 입력해 주세요.'),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: '입고 확정' })).toBeDisabled();
+  });
+
+  it('더 받을 수량이 없으면 그 사실을 말하고 막는다', async () => {
+    mount({
+      linesById: {
+        500: partlyReceived.map((line) => ({
+          ...line,
+          receivedQty: line.issueQty,
+          remainingQty: 0,
+        })),
+      },
+    });
+    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+
+    scan(ISSUE_NO);
+
+    expect(await screen.findByText('수령할 자재가 없습니다')).toBeTruthy();
+    expect(screen.queryByText('이미 입고된 출고 전표입니다')).toBeNull();
+    expect(screen.queryByRole('button', { name: '입고 확정' })).toBeNull();
+  });
+
+  it('남은 수량을 알려 주는 서버에서 처음 받는 출고는 지금처럼 출고 수량으로 받는다', async () => {
+    mount({
+      linesById: {
+        500: [{ ...partlyReceived[0], receivedQty: 0, remainingQty: 500 }],
+      },
+    });
+    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+
+    scan(ISSUE_NO);
+
+    expect(await receivedField()).toHaveValue('500');
+    expect(screen.getByText('출고 수량 500 EA')).toBeTruthy();
+    expect(screen.queryByText('이전에 받지 못한 자재입니다')).toBeNull();
+  });
+
+  it('LOT 라벨을 읽으면 덜 받은 출고도 열린다', async () => {
+    mount({
+      lots: [{ lotId: 1000, lotNo: 'FLOT-2026-01000' }],
+      byLot: [],
+      linesById: { 500: partlyReceived },
+      extra: [partialByLot([receivedIssue])],
+    });
+    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+
+    scan('FLOT-2026-01000');
+
+    expect(await screen.findByRole('region', { name: ISSUE_NO })).toBeTruthy();
+    expect(await screen.findByText('이전에 받지 못한 자재입니다')).toBeTruthy();
+    expect(await screen.findByText('확인 1/1')).toBeTruthy();
+  });
+
+  it('덜 받은 출고 조회를 모르는 서버가 이미 받은 출고를 돌려주면 받을 출고로 세지 않는다', async () => {
+    mount({
+      lots: [{ lotId: 1000, lotNo: 'FLOT-2026-01000' }],
+      byLot: [],
+      extra: [partialByLot([receivedIssue])],
+    });
+    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+
+    scan('FLOT-2026-01000');
+
+    expect(await screen.findByText('이 LOT으로 수령할 출고가 없습니다')).toBeTruthy();
   });
 });

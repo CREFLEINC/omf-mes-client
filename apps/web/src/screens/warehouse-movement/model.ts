@@ -7,6 +7,7 @@ import type {
   WarehouseMovementItem,
   WarehouseMovementQuery,
   WarehouseMovementRange,
+  WarehouseMovementReceipt,
 } from '@omf-mes/api-client';
 import type { ChipStatus } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
@@ -219,11 +220,39 @@ const STATUS_WEIGHT: Record<WarehouseMovementDocument['statusCode'], number> = {
   RECEIVED: 0,
 };
 
+export const mergeReceipts = (
+  left: readonly WarehouseMovementReceipt[],
+  right: readonly WarehouseMovementReceipt[],
+): WarehouseMovementReceipt[] => {
+  const merged = new Map<number, WarehouseMovementReceipt>();
+  for (const receipt of [...left, ...right]) {
+    const current = merged.get(receipt.shopfloorReceiptId);
+    merged.set(
+      receipt.shopfloorReceiptId,
+      current === undefined
+        ? receipt
+        : { ...current, receivedQty: current.receivedQty + receipt.receivedQty },
+    );
+  }
+  return [...merged.values()].sort(
+    (a, b) =>
+      a.receivedAt.localeCompare(b.receivedAt) || a.shopfloorReceiptId - b.shopfloorReceiptId,
+  );
+};
+
 const mergeLine = (
   into: WarehouseMovementDocument,
   line: WarehouseMovementDocument,
 ): WarehouseMovementDocument => ({
   ...into,
+  ...(into.shopfloorReceipts === undefined && line.shopfloorReceipts === undefined
+    ? {}
+    : {
+        shopfloorReceipts: mergeReceipts(
+          into.shopfloorReceipts ?? [],
+          line.shopfloorReceipts ?? [],
+        ),
+      }),
   sentQty: into.sentQty + line.sentQty,
   receivedQty:
     into.receivedQty === null && line.receivedQty === null

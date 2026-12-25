@@ -26,7 +26,8 @@ export const WaitingIssueList = ({
 }) => {
   const failureText = useLoadFailure();
   const waiting = useWaitingIssues(warehouseId);
-  const list = waiting.data ?? [];
+  const list = waiting.data?.issues ?? [];
+  const partialIds = waiting.data?.partialIds;
   const groups = groupWaitingByDay(list, plantToday());
   const firstNoOf = new Map<string | null, number>();
   groups.reduce((before, group) => {
@@ -95,6 +96,7 @@ export const WaitingIssueList = ({
                   </tr>
                   {group.issues.map((issue, index) => {
                     const more = moreItemsOf(issue);
+                    const partial = partialIds?.has(issue.goodsIssueId) === true;
                     return (
                       <tr
                         key={issue.goodsIssueId}
@@ -113,8 +115,13 @@ export const WaitingIssueList = ({
                             <span className="shopfloor-receipt__code">
                               {issue.leadItem?.itemCode ?? issue.goodsIssueNo}
                             </span>
-                            {more > 0 ? (
-                              <span className="shopfloor-receipt__name">{t.moreItems(more)}</span>
+                            {more > 0 || partial ? (
+                              <span className="shopfloor-receipt__name">
+                                {partial ? (
+                                  <span className="shopfloor-receipt__partial">{t.partial}</span>
+                                ) : null}
+                                {more > 0 ? t.moreItems(more) : null}
+                              </span>
                             ) : null}
                           </button>
                         </td>

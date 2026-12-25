@@ -114,6 +114,7 @@ const setup = (
   detail: WarehouseMovementDetail = DETAIL,
 ) => {
   const posted: unknown[] = [];
+  const cancelled: string[] = [];
   const documentQueries: string[] = [];
   const at = (request: Request, method: string, path: string): boolean =>
     request.method === method && new URL(request.url).pathname === path;
@@ -180,8 +181,11 @@ const setup = (
       },
     },
     {
-      match: (r) => at(r, 'POST', '/logistics/shopfloor-receipts/91:cancel'),
+      match: (r) =>
+        r.method === 'POST' &&
+        /^\/logistics\/shopfloor-receipts\/\d+:cancel$/u.test(new URL(r.url).pathname),
       respond: async (r) => {
+        cancelled.push(new URL(r.url).pathname);
         posted.push(await r.json());
         return jsonResponse({}, { status: 200 });
       },
@@ -197,7 +201,7 @@ const setup = (
     withSessionProvider: true,
     session: null,
   });
-  return { posted, documentQueries, user: userEvent.setup() };
+  return { posted, cancelled, documentQueries, user: userEvent.setup() };
 };
 
 describe('창고 간 수불 확인', () => {
@@ -227,5 +231,70 @@ describe('창고 간 수불 확인', () => {
     const sent = new URLSearchParams(documentQueries[0]);
     expect(sent.get('directionCode')).toBe('RETURN');
     expect(sent.get('statusCode')).toBe('LATE');
+  });
+
+  const cancelReason = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.type(
+      await screen.findByPlaceholderText(t.receiptCancel.reasonPlaceholder),
+      '합성 취소 사유',
+    );
+  };
+
+  it('수령이 한 건이면 고르지 않고 그 수령을 취소한다', async () => {
+    const { posted, cancelled, user } = setup('/production/warehouse-movements?id=601');
+
+    await user.click(
+      await screen.findByRole('button', { name: t.detail.cancelReceipt('SYN-GI-11') }),
+    );
+    expect(screen.getByText(t.receiptCancel.wholeDocument('SYN-GI-11'))).toBeInTheDocument();
+    expect(screen.queryByText(t.receiptCancel.pick)).toBeNull();
+    await cancelReason(user);
+    await user.click(screen.getByRole('button', { name: t.receiptCancel.submit }));
+
+    await waitFor(() => expect(cancelled).toEqual(['/logistics/shopfloor-receipts/91:cancel']));
+    expect(posted[0]).toMatchObject({ versionNo: 2, cancelReason: '합성 취소 사유' });
+  });
+
+  it('나눠 받아 수령이 여러 건이면 취소할 수령을 고르고 고른 한 건만 취소한다', async () => {
+    const receipts = [
+      {
+        shopfloorReceiptId: 90,
+        shopfloorReceiptNo: 'SYN-SR-90',
+        versionNo: 4,
+        receivedQty: 50,
+        receivedAt: '2026-12-17T01:00:00Z',
+      },
+      {
+        shopfloorReceiptId: 91,
+        shopfloorReceiptNo: 'SYN-SR-91',
+        versionNo: 2,
+        receivedQty: 10,
+        receivedAt: '2026-12-17T05:00:00Z',
+      },
+    ];
+    const { posted, cancelled, user } = setup('/production/warehouse-movements?id=601', {
+      ...DETAIL,
+      documents: [
+        document(11, {
+          shopfloorReceiptId: 91,
+          shopfloorReceiptVersionNo: 2,
+          shopfloorReceipts: receipts,
+        }),
+      ],
+    });
+
+    await user.click(
+      await screen.findByRole('button', { name: t.detail.cancelReceipt('SYN-GI-11') }),
+    );
+    expect(screen.getByText(t.receiptCancel.pickedOnly)).toBeInTheDocument();
+    const pick = screen.getByRole('combobox', { name: t.receiptCancel.pick });
+    expect(pick).toHaveTextContent('SYN-SR-91');
+    await user.click(pick);
+    await user.click(await screen.findByRole('option', { name: /SYN-SR-90/u }));
+    await cancelReason(user);
+    await user.click(screen.getByRole('button', { name: t.receiptCancel.submit }));
+
+    await waitFor(() => expect(cancelled).toEqual(['/logistics/shopfloor-receipts/90:cancel']));
+    expect(posted[0]).toMatchObject({ versionNo: 4, cancelReason: '합성 취소 사유' });
   });
 });

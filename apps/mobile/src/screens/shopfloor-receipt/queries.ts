@@ -4,7 +4,13 @@ import { useApiClient } from '../../patterns/api-context';
 import { findLot } from '../../patterns/lots';
 import { runRequest } from '../../patterns/request';
 import { parseScannedCode } from './qr-payload';
-import type { GoodsIssue, GoodsIssueLine } from './receipt';
+import {
+  isPartlyReceived,
+  receivableLinesOf,
+  remainingOf,
+  type GoodsIssue,
+  type GoodsIssueLine,
+} from './receipt';
 
 type Client = ReturnType<typeof useApiClient>['client'];
 
@@ -75,15 +81,30 @@ const findByLot = async (
   client: Client,
   lotId: number,
 ): Promise<{ issue: GoodsIssue; lines: GoodsIssueLine[] }[]> => {
-  const found = await runRequest(() =>
-    client.GET('/logistics/goods-issues', {
-      params: { query: { lotId, awaitingShopfloorReceiptOnly: true, size: SEARCH_SIZE } },
-    }),
+  const [waiting, partial] = await Promise.all([
+    runRequest(() =>
+      client.GET('/logistics/goods-issues', {
+        params: { query: { lotId, awaitingShopfloorReceiptOnly: true, size: SEARCH_SIZE } },
+      }),
+    ),
+    runRequest(() =>
+      client.GET('/logistics/goods-issues', {
+        params: { query: { lotId, partiallyReceivedOnly: true, size: SEARCH_SIZE } },
+      }),
+    ),
+  ]);
+  const waitingIds = new Set(waiting.items.map((issue) => issue.goodsIssueId));
+  const opened = await Promise.all(
+    mergeIssues(waiting.items, partial.items).map(async (issue) => ({
+      issue,
+      lines: await linesOf(client, issue.goodsIssueId),
+    })),
   );
-  const sorted = [...found.items].sort((a, b) => a.issuedAt.localeCompare(b.issuedAt));
 
-  return Promise.all(
-    sorted.map(async (issue) => ({ issue, lines: await linesOf(client, issue.goodsIssueId) })),
+  return opened.filter(
+    ({ issue, lines }) =>
+      waitingIds.has(issue.goodsIssueId) ||
+      (isPartlyReceived(lines) && receivableLinesOf(lines).length > 0),
   );
 };
 
@@ -125,7 +146,7 @@ const lookupIssue = async (
           return {
             issue,
             lineCount: lines.length,
-            lotQty: mine.reduce((sum, line) => sum + line.issueQty, 0),
+            lotQty: mine.reduce((sum, line) => sum + remainingOf(line), 0),
             uomId: mine[0]?.uomId ?? null,
           };
         }),
@@ -203,6 +224,8 @@ const openIssue = async (
   };
 };
 
+export const scannedIssueKey = ['shopfloor-receipt-issue'] as const;
+
 export const useScannedGoodsIssue = (
   code: string | null,
   chosenIssueId: number | null = null,
@@ -210,7 +233,7 @@ export const useScannedGoodsIssue = (
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: ['shopfloor-receipt-issue', code, chosenIssueId] as const,
+    queryKey: [...scannedIssueKey, code, chosenIssueId] as const,
     enabled: code !== null,
     queryFn: () => {
       if (code === null) {
@@ -224,13 +247,29 @@ export const useScannedGoodsIssue = (
 
 export const WAITING_SIZE = 200;
 
+const mergeIssues = (
+  waiting: readonly GoodsIssue[],
+  partial: readonly GoodsIssue[],
+): GoodsIssue[] => {
+  const waitingIds = new Set(waiting.map((issue) => issue.goodsIssueId));
+
+  return [...waiting, ...partial.filter((issue) => !waitingIds.has(issue.goodsIssueId))].sort(
+    (a, b) => a.issuedAt.localeCompare(b.issuedAt) || a.goodsIssueId - b.goodsIssueId,
+  );
+};
+
+export interface WaitingIssues {
+  issues: GoodsIssue[];
+  partialIds: ReadonlySet<number>;
+}
+
 export const waitingIssueKeys = {
   all: ['shopfloor-receipt-waiting'] as const,
   list: (scope: number | 'plant') => ['shopfloor-receipt-waiting', scope] as const,
 };
 
 /** `scope` — 단말 창고, 또는 `'plant'`(창고 미지정 단말: 서버가 단말 공장으로 거른다 · #2600). */
-export const useWaitingIssues = (scope: number | 'plant' | null): UseQueryResult<GoodsIssue[]> => {
+export const useWaitingIssues = (scope: number | 'plant' | null): UseQueryResult<WaitingIssues> => {
   const { client } = useApiClient();
 
   return useQuery({
@@ -243,20 +282,37 @@ export const useWaitingIssues = (scope: number | 'plant' | null): UseQueryResult
         throw new Error('단말 창고를 알기 전에는 받을 출고를 조회하지 않습니다.');
       }
 
-      const waiting = await runRequest(() =>
-        client.GET('/logistics/goods-issues', {
-          params: {
-            query: {
-              awaitingShopfloorReceiptOnly: true,
-              ...(scope === 'plant' ? {} : { destinationWarehouseId: scope }),
-              sort: 'issuedAt,asc',
-              size: WAITING_SIZE,
+      const listOf = (state: 'awaitingShopfloorReceiptOnly' | 'partiallyReceivedOnly') =>
+        runRequest(() =>
+          client.GET('/logistics/goods-issues', {
+            params: {
+              query: {
+                [state]: true,
+                ...(scope === 'plant' ? {} : { destinationWarehouseId: scope }),
+                sort: 'issuedAt,asc',
+                size: WAITING_SIZE,
+              },
             },
-          },
-        }),
-      );
+          }),
+        );
+      const [waiting, counts] = await Promise.all([
+        listOf('awaitingShopfloorReceiptOnly'),
+        runRequest(() => client.GET('/app/terminal-work-counts')).catch(() => undefined),
+      ]);
+      const partial =
+        (counts?.shopfloorReceiptPartial ?? 0) > 0
+          ? (await listOf('partiallyReceivedOnly')).items
+          : [];
+      const waitingIds = new Set(waiting.items.map((issue) => issue.goodsIssueId));
 
-      return waiting.items;
+      return {
+        issues: mergeIssues(waiting.items, partial),
+        partialIds: new Set(
+          partial
+            .map((issue) => issue.goodsIssueId)
+            .filter((goodsIssueId) => !waitingIds.has(goodsIssueId)),
+        ),
+      };
     },
   });
 };

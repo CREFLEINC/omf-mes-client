@@ -48,6 +48,7 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     destinationUnknown:
       'Không xác nhận được vị trí đến. Không phải do kết nối, hãy báo người phụ trách.',
     empty: 'Phiếu xuất kho này không có dòng nào',
+    remainder: 'Vật tư chưa nhận lần trước',
   },
   waiting: {
     title: 'Phiếu xuất cần nhận',
@@ -60,6 +61,7 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     open: (no: string) => `Nhận ${no}`,
     daysAgo: (days: number) => `Đã ${String(days)} ngày`,
     groupCount: (count: number) => `${String(count)} phiếu`,
+    partial: 'Nhận thiếu',
   },
   cancelled: {
     title: 'Phiếu xuất kho này đã bị hủy',
@@ -68,6 +70,10 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
   already: {
     title: 'Phiếu xuất kho này đã được nhập kho',
     description: 'Mỗi phiếu xuất kho chỉ nhận một lần. Không nhận lại được.',
+  },
+  nothingLeft: {
+    title: 'Không còn vật tư cần nhận',
+    description: 'Phiếu xuất kho này đã nhận xong.',
   },
   unverified: {
     title: 'Chưa xác nhận được phiếu này đã nhận hay chưa',
@@ -94,6 +100,7 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
   lines: {
     legend: 'Nhận theo dòng',
     issued: (qty: string) => `Số lượng xuất kho ${qty}`,
+    remaining: (qty: string) => `Số lượng chưa nhận ${qty}`,
     received: 'Số lượng nhận',
     receivedLabel: (item: string) => `Số lượng nhận của ${item}`,
     padHead: (itemCode: string, lotTail: string) => `${itemCode} ${lotTail}`.trim(),
@@ -103,6 +110,7 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
       notNumber: 'Hãy ghi số lượng bằng chữ số',
       negative: 'Số lượng không được nhỏ hơn 0',
       overIssued: (limit: string) => `Không nhận được nhiều hơn số lượng xuất kho ${limit}`,
+      overRemaining: (limit: string) => `Không nhận được nhiều hơn số lượng chưa nhận ${limit}`,
     },
     reason: 'Lý do chênh lệch',
     reasonLabel: (item: string) => `Lý do chênh lệch của ${item}`,
@@ -111,14 +119,18 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     blank: (lineNos: string) =>
       `Hãy ghi số lượng nhận của dòng ${lineNos}. Nếu không nhận được thì ghi 0.`,
     overIssuedTitle: 'Không nhận được nhiều hơn số lượng xuất kho',
+    overRemainingTitle: 'Không nhận được nhiều hơn số lượng chưa nhận',
+    nothingReceived: 'Số lượng nhận đều bằng 0. Hãy ghi số lượng của mặt hàng đã nhận.',
     overIssuedGuide:
       'Nếu hàng thực tế đến nhiều hơn số lượng xuất kho thì phải đính chính phiếu xuất kho trước. Hãy yêu cầu hủy phiếu xuất kho đó tại màn hình Tra cứu · hủy chứng từ logistics trên Web quản trị, hoặc nếu chỉ xử lý riêng phần vượt thì phát hành thêm phiếu xuất bằng Yêu cầu xuất kho bổ sung.',
   },
   submit: 'Xác nhận nhập kho',
   shortConfirm: {
     title: 'Có vật tư chưa nhận đủ',
-    columns: { item: 'Mặt hàng', issued: 'Đã xuất', received: 'Đã nhận' },
+    columns: { item: 'Mặt hàng', issued: 'Đã xuất', remaining: 'Chưa nhận', received: 'Đã nhận' },
     once: 'Chỉ có thể xác nhận nhập kho một lần.',
+    again:
+      'Vật tư chưa nhận có thể nhận lại khi hàng đến. Nếu hàng không đến, xử lý tại mục Đối chiếu xuất nhập giữa các kho trên web quản lý.',
     left: 'Số lượng chưa nhận vẫn ở trạng thái đang chuyển và được xử lý tại mục Đối chiếu xuất nhập giữa các kho trên web quản lý.',
     back: 'Kiểm tra lại',
     proceed: 'Xác nhận nhập kho như vậy',
