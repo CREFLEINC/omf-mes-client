@@ -39,7 +39,7 @@ export const useReceiveMaterialReturn = () => {
       };
     }
 
-    const warehouseId = popWorkWarehouse.current();
+    const warehouseId = popWorkWarehouse.forNewWork();
 
     return {
       idempotencyKey: attempt.current.key,

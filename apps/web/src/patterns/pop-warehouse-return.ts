@@ -19,15 +19,21 @@ const isKept = (queryKey: readonly unknown[]): boolean =>
   KEPT_KEYS.some((kept) => kept.every((part, index) => queryKey[index] === part));
 
 export const usePopWarehouseReturn = ({
+  defaultId,
   isStale,
   refresh,
 }: {
+  defaultId: number | null | undefined;
   isStale: boolean;
   refresh: () => Promise<void>;
 }): void => {
   const queryClient = useQueryClient();
   const chosenId = usePopWorkWarehouseId();
   const shownId = useRef(chosenId);
+
+  useEffect(() => {
+    if (defaultId !== undefined) popWorkWarehouse.rememberDefault(defaultId);
+  }, [defaultId]);
 
   useEffect(() => {
     if (isStale) popWorkWarehouse.revoke();

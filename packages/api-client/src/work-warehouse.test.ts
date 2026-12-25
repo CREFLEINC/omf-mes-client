@@ -129,6 +129,22 @@ describe('createWorkWarehouseStore', () => {
     expect(listener).toHaveBeenCalledTimes(2);
   });
 
+  it('새 작업에는 선택한 창고를, 선택하지 않았으면 기억해 둔 기본 창고를 남긴다', () => {
+    const store = createWorkWarehouseStore('k');
+    expect(store.forNewWork()).toBeNull();
+    store.rememberDefault(32);
+    expect(store.forNewWork()).toBe(32);
+    expect(store.current()).toBeNull();
+    expect(createWorkWarehouseStore('k').forNewWork()).toBe(32);
+
+    store.choose(31, null);
+    expect(store.forNewWork()).toBe(31);
+    store.clear();
+    store.rememberDefault(null);
+    expect(store.forNewWork()).toBeNull();
+    expect(createWorkWarehouseStore('k').forNewWork()).toBeNull();
+  });
+
   it('지정 해제로 돌아온 것은 한 번만 알려 준다', () => {
     const store = createWorkWarehouseStore('k');
     store.revoke();

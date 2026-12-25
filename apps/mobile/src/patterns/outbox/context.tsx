@@ -109,7 +109,7 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
 
   const enqueue = useCallback(
     async (draft: OutboxDraft) => {
-      const warehouseId = workWarehouse.current();
+      const warehouseId = workWarehouse.forNewWork();
       savingNow.current += 1;
 
       try {
