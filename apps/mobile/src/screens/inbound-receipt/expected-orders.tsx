@@ -14,15 +14,9 @@ import { plantToday } from '../../patterns/plant-time';
 import { referenceLabel } from '../../patterns/reference';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { TaskHeader } from '../../patterns/task-header';
-import {
-  remainingItemsOf,
-  shortDueOf,
-  supplierOrdersOf,
-  warehouseCodesOf,
-  type ExpectedOrder,
-} from './expected';
+import { dueRangeOf, remainingItemsOf, warehouseCodesOf, type ExpectedSupplier } from './expected';
 import { qtyNumber } from './lot-format';
-import { useExpectedOrder, useExpectedOrders } from './queries';
+import { useExpectedOrderDetails, useExpectedSuppliers } from './queries';
 import '../../patterns/list-box.css';
 import '../../patterns/list-title.css';
 import '../../patterns/pda-table.css';
@@ -30,24 +24,21 @@ import '../../patterns/pda-table.css';
 const t = messages.inboundReceipt.expected;
 const retryLabel = messages.inboundReceipt.tally.retry;
 
-type OrderQuery = ReturnType<typeof useExpectedOrders>;
-
-const OrderTable = ({
-  orders,
+const SupplierTable = ({
+  suppliers,
   showsDue,
   onOpen,
 }: {
-  orders: readonly ExpectedOrder[];
+  suppliers: readonly ExpectedSupplier[];
   showsDue: boolean;
-  onOpen: (order: ExpectedOrder) => void;
+  onOpen: (supplier: ExpectedSupplier) => void;
 }) => (
   <div className="list-box">
-    <table className="pda-table" style={rowNumberStyle(orders.length)}>
+    <table className="pda-table" style={rowNumberStyle(suppliers.length)}>
       <colgroup>
         <col className="pda-table__col-no" />
         <col />
         {showsDue ? <col className="receive-expected__col-due" /> : null}
-        <col className="receive-expected__col-count" />
         <col className="receive-expected__col-qty" />
       </colgroup>
       <thead>
@@ -55,152 +46,140 @@ const OrderTable = ({
           <th scope="col" className="pda-table__no">
             {t.columns.no}
           </th>
-          <th scope="col">{t.columns.purchaseOrderNo}</th>
+          <th scope="col">{t.columns.supplier}</th>
           {showsDue ? <th scope="col">{t.columns.due}</th> : null}
-          <th scope="col" className="pda-table__num">
-            {t.columns.itemCount}
-          </th>
           <th scope="col" className="pda-table__num">
             {t.columns.remaining}
           </th>
         </tr>
       </thead>
-      {supplierOrdersOf(orders).map((group) => (
-        <tbody key={group.supplierId}>
-          <tr className="receive-tally__group">
-            <th scope="colgroup" colSpan={showsDue ? 5 : 4}>
-              {group.supplierName}
-            </th>
+      <tbody>
+        {suppliers.map((supplier, index) => (
+          <tr
+            key={supplier.supplierId}
+            data-open="true"
+            onClick={() => {
+              onOpen(supplier);
+            }}
+          >
+            <td className="pda-table__no">{index + 1}</td>
+            <td className="receive-expected__item">
+              <button
+                type="button"
+                className="pda-table__open"
+                aria-label={t.open(supplier.supplierName)}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onOpen(supplier);
+                }}
+              >
+                <FitName
+                  className="receive-expected__supplier"
+                  text={supplier.supplierName}
+                  min={11}
+                />
+              </button>
+            </td>
+            {showsDue ? (
+              <td className="receive-expected__due">
+                {dueRangeOf(supplier.dues).map((due) => (
+                  <span key={due}>{due}</span>
+                ))}
+              </td>
+            ) : null}
+            <td className="pda-table__num">
+              {supplier.remaining === null ? (
+                <span className="pda-table__muted">{t.mixedUom}</span>
+              ) : (
+                <>
+                  {qtyNumber(supplier.remaining.qty)}
+                  <small>{supplier.remaining.uomCode}</small>
+                </>
+              )}
+            </td>
           </tr>
-          {group.rows.map(({ no, order }) => (
-            <tr
-              key={order.purchaseOrderId}
-              data-open="true"
-              onClick={() => {
-                onOpen(order);
-              }}
-            >
-              <td className="pda-table__no">{no}</td>
-              <td>
-                <button
-                  type="button"
-                  className="pda-table__open"
-                  aria-label={t.open(order.supplierName, order.purchaseOrderNo)}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onOpen(order);
-                  }}
-                >
-                  <FitName
-                    className="pda-table__code"
-                    text={order.purchaseOrderNo}
-                    min={10}
-                    lines={1}
-                    plain
-                  />
-                </button>
-              </td>
-              {showsDue ? <td>{shortDueOf(order.expectedReceiptDate)}</td> : null}
-              <td className="pda-table__num">{order.openLineCount}</td>
-              <td className="pda-table__num">
-                {order.remainingQtyTotal === null ? (
-                  <span className="pda-table__muted">{t.mixedUom}</span>
-                ) : (
-                  <>
-                    {qtyNumber(order.remainingQtyTotal)}
-                    <small>{order.uomCode}</small>
-                  </>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      ))}
+        ))}
+      </tbody>
     </table>
   </div>
 );
 
-const OrderPart = ({
+const SupplierPart = ({
   title,
-  query,
+  suppliers,
   empty,
   showsDue,
   onOpen,
 }: {
   title: string;
-  query: OrderQuery;
+  suppliers: readonly ExpectedSupplier[] | undefined;
   empty: string | null;
   showsDue: boolean;
-  onOpen: (order: ExpectedOrder) => void;
-}) => {
-  const list = query.data;
-
-  if (list === undefined || (list.items.length === 0 && empty === null)) return null;
-
-  return (
+  onOpen: (supplier: ExpectedSupplier) => void;
+}) =>
+  suppliers === undefined || (suppliers.length === 0 && empty === null) ? null : (
     <section className="receive-expected__part" aria-label={title}>
       <h2 className="list-title">
         {title}
-        <span className="list-title__count">{list.total}</span>
+        {suppliers.length === 0 ? null : (
+          <span className="list-title__count">{suppliers.length}</span>
+        )}
       </h2>
-      {list.items.length === 0 ? (
+      {suppliers.length === 0 ? (
         <p className="receive-tally__empty">{empty}</p>
       ) : (
-        <OrderTable orders={list.items} showsDue={showsDue} onOpen={onOpen} />
+        <SupplierTable suppliers={suppliers} showsDue={showsDue} onOpen={onOpen} />
       )}
-      {query.hasNextPage ? (
-        <Button
-          variant="outlined"
-          className="receive-expected__more"
-          loading={query.isFetchingNextPage}
-          onClick={() => void query.fetchNextPage()}
-        >
-          {t.more(list.items.length, list.total)}
-        </Button>
-      ) : null}
     </section>
   );
-};
 
-const OrderItems = ({ order }: { order: ExpectedOrder }) => {
+const SupplierItems = ({ supplier }: { supplier: ExpectedSupplier }) => {
   const failureText = useLoadFailure();
-  const detail = useExpectedOrder(order.purchaseOrderId);
-  const lines = detail.data?.lines ?? [];
-  const items = remainingItemsOf(lines);
+  const results = useExpectedOrderDetails(supplier.orders.map((order) => order.purchaseOrderId));
+  const details = results.flatMap((result) => (result.data === undefined ? [] : [result.data]));
+  const loaded = details.length === results.length;
+  const failed = results.find((result) => result.isError);
+  const items = loaded ? remainingItemsOf(details) : [];
   const itemIds = items.map((item) => item.itemId);
   const labels = useItemLabels(itemIds);
   const itemCode = useItemCodes(itemIds);
   const uoms = useUomCodes(true);
-  const warehouses = warehouseCodesOf(lines);
+  const warehouses = loaded ? warehouseCodesOf(details) : [];
 
   return (
     <>
       <TaskHeader
         fields={[
-          { label: t.head.purchaseOrderNo, value: order.purchaseOrderNo, strong: true },
-          { label: t.head.supplier, value: order.supplierName, caption: true },
-          { label: t.head.due, value: order.expectedReceiptDate ?? '' },
+          { label: t.head.due, value: dueRangeOf(supplier.dues).join(' ') },
           ...(warehouses.length === 0
             ? []
             : [{ label: t.head.warehouse, value: warehouses.join(', ') }]),
         ]}
-      />
+      >
+        <FitName className="receive-expected__head" text={supplier.supplierName} min={13} />
+      </TaskHeader>
       <section className="receive-expected__part" aria-label={t.items}>
         <h2 className="list-title">
           {t.items}
           {items.length === 0 ? null : <span className="list-title__count">{items.length}</span>}
         </h2>
-        {detail.isPending ? <ListLoading label={t.itemsLoading} /> : null}
-        {detail.isError ? (
-          <FailureBanner variant="error" title={failureText(detail.error, t.itemsLoadFailed)}>
-            <Button variant="outlined" size="lg" onClick={() => void detail.refetch()}>
+        {!loaded && failed === undefined ? <ListLoading label={t.itemsLoading} /> : null}
+        {failed === undefined ? null : (
+          <FailureBanner variant="error" title={failureText(failed.error, t.itemsLoadFailed)}>
+            <Button
+              variant="outlined"
+              size="lg"
+              onClick={() => {
+                for (const result of results) {
+                  if (result.isError) void result.refetch();
+                }
+              }}
+            >
               {retryLabel}
             </Button>
           </FailureBanner>
-        ) : null}
-        {detail.isSuccess && items.length === 0 ? (
-          <AlertBanner variant="info" title={t.noneLeft} />
-        ) : null}
+        )}
+        {loaded && items.length === 0 ? <AlertBanner variant="info" title={t.noneLeft} /> : null}
         {items.length === 0 ? null : (
           <div className="list-box">
             <table className="pda-table" style={rowNumberStyle(items.length)}>
@@ -251,6 +230,9 @@ const OrderItems = ({ order }: { order: ExpectedOrder }) => {
             </table>
           </div>
         )}
+        <p className="receive-expected__orders">
+          {t.orders(supplier.orders.map((order) => order.purchaseOrderNo).join(', '))}
+        </p>
       </section>
     </>
   );
@@ -259,9 +241,9 @@ const OrderItems = ({ order }: { order: ExpectedOrder }) => {
 export const ExpectedOrders = ({ plantId }: { plantId: number }) => {
   const failureText = useLoadFailure();
   const today = plantToday();
-  const dueToday = useExpectedOrders(plantId, 'today', today);
-  const overdue = useExpectedOrders(plantId, 'overdue', today);
-  const [opened, setOpened] = useState<ExpectedOrder | null>(null);
+  const dueToday = useExpectedSuppliers(plantId, 'today', today);
+  const overdue = useExpectedSuppliers(plantId, 'overdue', today);
+  const [opened, setOpened] = useState<ExpectedSupplier | null>(null);
   const { anchor, keep } = useListScroll<HTMLDivElement>(opened !== null);
   const error = dueToday.error ?? overdue.error;
 
@@ -269,15 +251,15 @@ export const ExpectedOrders = ({ plantId }: { plantId: number }) => {
     setOpened(null);
   });
 
-  const open = (order: ExpectedOrder): void => {
+  const open = (supplier: ExpectedSupplier): void => {
     keep();
-    setOpened(order);
+    setOpened(supplier);
   };
 
   return (
     <div ref={anchor} className="receive-expected">
       {opened !== null ? (
-        <OrderItems order={opened} />
+        <SupplierItems supplier={opened} />
       ) : (
         <>
           {error === null ? null : (
@@ -298,14 +280,20 @@ export const ExpectedOrders = ({ plantId }: { plantId: number }) => {
             <ListLoading label={t.loading} />
           ) : (
             <>
-              <OrderPart
+              <SupplierPart
                 title={t.today}
-                query={dueToday}
+                suppliers={dueToday.data}
                 empty={t.noneToday}
                 showsDue={false}
                 onOpen={open}
               />
-              <OrderPart title={t.overdue} query={overdue} empty={null} showsDue onOpen={open} />
+              <SupplierPart
+                title={t.overdue}
+                suppliers={overdue.data}
+                empty={null}
+                showsDue
+                onOpen={open}
+              />
             </>
           )}
         </>

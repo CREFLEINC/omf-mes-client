@@ -85,20 +85,39 @@
   margin-top: calc(-1 * var(--space-3, 12px));
 }
 
-.receive-expected__more {
-  width: 100%;
-}
-
 .receive-expected__col-due {
   width: 72px;
 }
 
-.receive-expected__col-count {
-  width: 48px;
-}
-
 .receive-expected__col-qty {
   width: 92px;
+}
+
+.receive-expected__supplier {
+  overflow-wrap: anywhere;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: normal;
+}
+
+.receive-expected__due > span {
+  display: block;
+  font-size: 12px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.receive-expected__head {
+  display: block;
+  font: var(--type-title-md);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.receive-expected__orders {
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+  overflow-wrap: anywhere;
 }
 
 .receive-expected__code {

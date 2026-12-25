@@ -6,18 +6,16 @@ import type {
   InboundLotReceiveResult,
 } from '@omf-mes/api-client';
 import { createIdempotencyKey } from '@omf-mes/api-client';
-import {
-  useInfiniteQuery,
-  useQueries,
-  useQuery,
-  type InfiniteData,
-  type UseInfiniteQueryResult,
-  type UseQueryResult,
-} from '@tanstack/react-query';
+import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
-import type { ExpectedOrder, ExpectedOrderDetail } from './expected';
+import {
+  expectedSuppliersOf,
+  type ExpectedOrder,
+  type ExpectedOrderDetail,
+  type ExpectedSupplier,
+} from './expected';
 import { toReceiveBody } from './receipt';
 
 type Client = ApiClient['client'];
@@ -111,75 +109,70 @@ export const expectedOrderKeys = {
     ['inbound-receipt', 'expected', 'order', purchaseOrderId] as const,
 };
 
-const EXPECTED_PAGE_SIZE = 50;
-
-interface ExpectedOrderPage {
-  items: ExpectedOrder[];
-  page: number;
-  total: number;
-}
-
-export interface ExpectedOrderList {
-  items: ExpectedOrder[];
-  total: number;
-}
-
-const toExpectedList = (data: InfiniteData<ExpectedOrderPage>): ExpectedOrderList => ({
-  items: data.pages.flatMap((each) => each.items),
-  total: data.pages[0]?.total ?? 0,
-});
-
-export const useExpectedOrders = (
+const expectedOrdersOf = async (
+  client: Client,
   plantId: number,
   due: ExpectedDue,
   today: string,
-): UseInfiniteQueryResult<ExpectedOrderList> => {
-  const { client } = useApiClient();
+): Promise<ExpectedOrder[]> => {
+  const orders: ExpectedOrder[] = [];
 
-  return useInfiniteQuery({
-    queryKey: expectedOrderKeys.list(plantId, due, today),
-    refetchOnMount: 'always',
-    initialPageParam: 1,
-    queryFn: async ({ pageParam }): Promise<ExpectedOrderPage> => {
-      const data = await runRequest(() =>
-        client.GET('/logistics/purchase-orders', {
-          params: {
-            query: {
-              plantId,
-              ...(due === 'today'
-                ? { openOnly: true, expectedReceiptDateFrom: today, expectedReceiptDateTo: today }
-                : { overdueOnly: true }),
-              sort: 'supplierName,asc',
-              page: pageParam,
-              size: EXPECTED_PAGE_SIZE,
-            },
+  for (let page = 1; ; page += 1) {
+    const data = await runRequest(() =>
+      client.GET('/logistics/purchase-orders', {
+        params: {
+          query: {
+            plantId,
+            ...(due === 'today'
+              ? { openOnly: true, expectedReceiptDateFrom: today, expectedReceiptDateTo: today }
+              : { overdueOnly: true }),
+            sort: 'supplierName,asc',
+            page,
+            size: PAGE_SIZE,
           },
-        }),
-      );
+        },
+      }),
+    );
 
-      return { items: data.items, page: data.page.page, total: data.page.total };
-    },
-    getNextPageParam: (last, pages) => {
-      const loaded = pages.reduce((count, each) => count + each.items.length, 0);
+    orders.push(...data.items);
 
-      return last.items.length > 0 && loaded < last.total ? last.page + 1 : undefined;
-    },
-    select: toExpectedList,
-  });
+    if (data.items.length === 0 || orders.length >= data.page.total) {
+      return orders;
+    }
+  }
 };
 
-export const useExpectedOrder = (purchaseOrderId: number): UseQueryResult<ExpectedOrderDetail> => {
+export const useExpectedSuppliers = (
+  plantId: number,
+  due: ExpectedDue,
+  today: string,
+): UseQueryResult<ExpectedSupplier[]> => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: expectedOrderKeys.order(purchaseOrderId),
+    queryKey: expectedOrderKeys.list(plantId, due, today),
     refetchOnMount: 'always',
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/logistics/purchase-orders/{purchaseOrderId}', {
-          params: { path: { purchaseOrderId } },
-        }),
-      ),
+    queryFn: () => expectedOrdersOf(client, plantId, due, today),
+    select: expectedSuppliersOf,
+  });
+};
+
+export const useExpectedOrderDetails = (
+  purchaseOrderIds: readonly number[],
+): UseQueryResult<ExpectedOrderDetail>[] => {
+  const { client } = useApiClient();
+
+  return useQueries({
+    queries: purchaseOrderIds.map((purchaseOrderId) => ({
+      queryKey: expectedOrderKeys.order(purchaseOrderId),
+      refetchOnMount: 'always' as const,
+      queryFn: () =>
+        runRequest(() =>
+          client.GET('/logistics/purchase-orders/{purchaseOrderId}', {
+            params: { path: { purchaseOrderId } },
+          }),
+        ),
+    })),
   });
 };
 
