@@ -138,6 +138,7 @@ describe('작업 목록', () => {
   it('입하 오류 등록과 재생재 등록 등 숨긴 작업은 목록에 없다', () => {
     const hidden = [
       '/putaway-history',
+      '/product-lot-split-confirm',
       '/inbound-variance',
       '/recycle-entry',
       '/repair-roundtrip',
@@ -150,7 +151,7 @@ describe('작업 목록', () => {
       </Shell>,
     );
 
-    expect(linkedPaths()).toEqual(expect.arrayContaining(['/inbound-receipt', '/inbound-close']));
+    expect(linkedPaths()).toEqual(expect.arrayContaining(['/inbound-receipt', '/putaway']));
     for (const path of hidden) {
       expect(linkedPaths()).not.toContain(path);
       expect(screenOf(path)).toBeUndefined();

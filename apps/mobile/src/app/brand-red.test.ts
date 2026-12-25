@@ -38,7 +38,6 @@ const ALLOWED = [
   'app/shell-home.css :: .shell-home__resume-card .shell-home__text small',
   'screens/product-picking/screen.css :: .picking-lot__replace.pda-button--outlined.pda-button--outlined:not(:disabled)',
   'screens/inbound-receipt/screen.css :: .receive-tally__close.pda-button--outlined.pda-button--outlined:not(:disabled), .item-lots__close.pda-button--outlined.pda-button--outlined:not(:disabled)',
-  'screens/inbound-close/screen.css :: .inbound-close__close-all.pda-button--outlined.pda-button--outlined:not(:disabled)',
 ];
 
 describe('빨강 한정', () => {

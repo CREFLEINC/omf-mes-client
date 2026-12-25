@@ -3,7 +3,7 @@ import { messages } from '@omf-mes/i18n';
 
 import { createIdempotencyKey, joinSummary, type OutboxDraft } from '../../patterns/outbox';
 import { formatPackQty } from '../../patterns/package-qty';
-import { daysSince, plantToday, toPlantParts } from '../../patterns/plant-time';
+import { plantToday } from '../../patterns/plant-time';
 
 export type GoodsIssue = components['schemas']['GoodsIssue'];
 export type GoodsIssueLine = components['schemas']['GoodsIssueLine'];
@@ -85,36 +85,6 @@ export const isShort = (line: DraftLine): boolean =>
   !isBlank(line) && qtyProblemOf(line) === null && varianceOf(line) > 0;
 
 export const shortLinesOf = (lines: readonly DraftLine[]): DraftLine[] => lines.filter(isShort);
-
-export interface WaitingGroup {
-  day: string | null;
-  daysAgo: number;
-  issues: GoodsIssue[];
-}
-
-export const groupWaitingByDay = (issues: readonly GoodsIssue[], today: string): WaitingGroup[] => {
-  const groups = new Map<string, WaitingGroup>();
-  const oldestFirst = [...issues].sort(
-    (a, b) => a.issuedAt.localeCompare(b.issuedAt) || a.goodsIssueId - b.goodsIssueId,
-  );
-
-  for (const issue of oldestFirst) {
-    const day = toPlantParts(issue.issuedAt)?.date ?? null;
-    const found = groups.get(day ?? '');
-
-    if (found === undefined) {
-      groups.set(day ?? '', {
-        day,
-        daysAgo: day === null ? 0 : daysSince(day, today),
-        issues: [issue],
-      });
-    } else {
-      found.issues.push(issue);
-    }
-  }
-
-  return [...groups.values()];
-};
 
 export const IN_TRANSIT_FROM = 'MATERIAL';
 export const IN_TRANSIT_TO = 'PRODUCTION';

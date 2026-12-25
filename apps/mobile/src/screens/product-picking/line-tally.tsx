@@ -78,7 +78,8 @@ export const LineTally = ({
               const tag = warehouseTagOf(line, tw);
 
               if (!mine) {
-                const reason = line.outOfScopeReason === 'OTHER_WAREHOUSE' ? 'OTHER_WAREHOUSE' : 'OTHER_PLANT';
+                const reason =
+                  line.outOfScopeReason === 'OTHER_WAREHOUSE' ? 'OTHER_WAREHOUSE' : 'OTHER_PLANT';
 
                 return (
                   <tr

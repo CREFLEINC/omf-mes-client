@@ -1,5 +1,6 @@
 import type {
   ApiError,
+  InboundLot,
   InboundLotDetail,
   InboundLotReceiveRejectionCode,
   InboundLotReceive,
@@ -110,7 +111,7 @@ export const applyReceive = (
   return next;
 };
 
-export const isReceiving = (detail: Pick<InboundLotDetail, 'statusCode'>): boolean =>
+export const isReceiving = (detail: Pick<InboundLot, 'statusCode'>): boolean =>
   detail.statusCode === 'RECEIVING';
 
 export type ScanLine =
@@ -190,7 +191,7 @@ export const registeredInOf = (
 
 export interface TallyRow {
   no: number;
-  detail: InboundLotDetail;
+  lot: InboundLot;
 }
 
 export interface TallyGroup {
@@ -199,23 +200,16 @@ export interface TallyGroup {
   rows: TallyRow[];
 }
 
-export const tallyOf = (
-  cards: readonly CardState[],
-  detailOf: (inboundLotId: number) => InboundLotDetail | undefined,
-): TallyGroup[] => {
+export const tallyOf = (lots: readonly InboundLot[]): TallyGroup[] => {
   const groups: TallyGroup[] = [];
 
-  for (const card of cards) {
-    const detail = detailOf(card.inboundLotId);
-
-    if (detail === undefined || detail.statusCode === 'VOIDED') continue;
-
-    let group = groups.find((each) => each.supplierId === detail.supplierId);
+  for (const lot of lots) {
+    let group = groups.find((each) => each.supplierId === lot.supplierId);
     if (group === undefined) {
-      group = { supplierId: detail.supplierId, supplierName: detail.supplierName, rows: [] };
+      group = { supplierId: lot.supplierId, supplierName: lot.supplierName, rows: [] };
       groups.push(group);
     }
-    group.rows.push({ no: 0, detail });
+    group.rows.push({ no: 0, lot });
   }
 
   let no = 0;
@@ -232,36 +226,13 @@ export const tallyOf = (
 export const receivedLotsOf = (detail: InboundLotDetail): InboundLotDetail['lots'] =>
   detail.lots.filter((lot) => lot.lifecycleStatusCode !== 'WAITING');
 
-export const tallyLotIdOf = (groups: readonly TallyGroup[], lotNo: string): number | null => {
-  for (const group of groups) {
-    for (const row of group.rows) {
-      if (receivedLotsOf(row.detail).some((lot) => lot.lotNo === lotNo)) {
-        return row.detail.inboundLotId;
-      }
-    }
-  }
-
-  return null;
-};
+export const registeredLotIdOf = (
+  details: readonly InboundLotDetail[],
+  lotNo: string,
+): number | null =>
+  details.find(
+    (detail) =>
+      detail.statusCode !== 'VOIDED' && receivedLotsOf(detail).some((lot) => lot.lotNo === lotNo),
+  )?.inboundLotId ?? null;
 
 export type TallyTab = 'open' | 'done';
-
-export const tallyTabsOf = (groups: readonly TallyGroup[]): Record<TallyTab, TallyGroup[]> => {
-  const pick = (receiving: boolean): TallyGroup[] => {
-    let no = 0;
-
-    return groups.flatMap((group) => {
-      const rows = group.rows
-        .filter((row) => isReceiving(row.detail) === receiving)
-        .map((row) => {
-          no += 1;
-
-          return { no, detail: row.detail };
-        });
-
-      return rows.length === 0 ? [] : [{ ...group, rows }];
-    });
-  };
-
-  return { open: pick(true), done: pick(false) };
-};

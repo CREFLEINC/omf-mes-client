@@ -1,21 +1,26 @@
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
+import {
+  MATERIAL_WAREHOUSE,
+  PRODUCTION_WAREHOUSE,
+  PRODUCT_WAREHOUSE,
+  receivesTransfersWithIssues,
+} from '../patterns/warehouse-types';
+
 type TerminalWorkCountKey = keyof components['schemas']['TerminalWorkCounts'];
 
 const t = messages.shellHome;
 
-const PRODUCTION_WAREHOUSE = 'PRODUCTION';
-const MATERIAL_WAREHOUSE = 'MATERIAL';
-const PRODUCT_WAREHOUSE = 'PRODUCT';
+const SHOPFLOOR_RECEIPT = '/shopfloor-receipt';
+const ARRIVALS: TerminalWorkCountKey = 'stockTransferArrival';
 
 export interface HomeScreen {
   to: string;
   label: string;
   icon: string;
   description: string;
-  countKey?: TerminalWorkCountKey;
-  extraCountKey?: TerminalWorkCountKey;
+  countKeys?: readonly TerminalWorkCountKey[];
   parent?: string;
   onlyAtWarehouseTypes?: readonly string[];
   warehouseTypes?: readonly string[];
@@ -31,16 +36,9 @@ export const homeScreens: HomeScreen[] = [
     description: t.screens.inboundReceipt,
   },
   {
-    to: '/inbound-close',
-    warehouseTypes: [MATERIAL_WAREHOUSE],
-    label: messages.inboundClose.title,
-    icon: 'assignment_turned_in',
-    description: t.screens.inboundClose,
-  },
-  {
     to: '/putaway',
     warehouseTypes: [MATERIAL_WAREHOUSE],
-    countKey: 'putaway',
+    countKeys: ['putaway'],
     label: messages.putaway.title,
     icon: 'shelves',
     description: t.screens.putaway,
@@ -53,17 +51,16 @@ export const homeScreens: HomeScreen[] = [
     description: t.screens.productReceipt,
   },
   {
-    to: '/shopfloor-receipt',
+    to: SHOPFLOOR_RECEIPT,
     warehouseTypes: [PRODUCTION_WAREHOUSE],
-    countKey: 'shopfloorReceipt',
-    extraCountKey: 'shopfloorReceiptPartial',
+    countKeys: ['shopfloorReceipt', 'shopfloorReceiptPartial'],
     label: messages.shopfloorReceipt.title,
     icon: 'factory',
     description: t.screens.shopfloorReceipt,
   },
   {
     to: '/production-issue',
-    countKey: 'productionIssue',
+    countKeys: ['productionIssue'],
     onlyAtWarehouseTypes: [PRODUCTION_WAREHOUSE],
     label: messages.productionIssue.title,
     icon: 'conveyor_belt',
@@ -72,7 +69,7 @@ export const homeScreens: HomeScreen[] = [
   {
     to: '/material-picking',
     warehouseTypes: [MATERIAL_WAREHOUSE],
-    countKey: 'materialPicking',
+    countKeys: ['materialPicking'],
     label: messages.materialPicking.title,
     icon: 'outbox',
     description: t.screens.materialPicking,
@@ -87,21 +84,14 @@ export const homeScreens: HomeScreen[] = [
   {
     to: '/product-picking',
     warehouseTypes: [PRODUCT_WAREHOUSE],
-    countKey: 'shipmentPicking',
+    countKeys: ['shipmentPicking'],
     label: messages.productPicking.title,
     icon: 'inventory',
     description: t.screens.productPicking,
   },
   {
-    to: '/product-lot-split-confirm',
-    warehouseTypes: [PRODUCT_WAREHOUSE],
-    label: messages.productLotSplitConfirm.title,
-    icon: 'call_split',
-    description: t.screens.productLotSplitConfirm,
-  },
-  {
     to: '/stock-transfer',
-    countKey: 'stockTransferArrival',
+    countKeys: [ARRIVALS],
     label: messages.stockTransfer.title,
     icon: 'swap_horiz',
     description: t.screens.stockTransfer,
@@ -128,6 +118,13 @@ export const homeScreens: HomeScreen[] = [
 ];
 
 export const hiddenScreens: HomeScreen[] = [
+  {
+    to: '/product-lot-split-confirm',
+    label: messages.productLotSplitConfirm.title,
+    icon: 'call_split',
+    description: t.screens.productLotSplitConfirm,
+    parent: '/product-picking',
+  },
   {
     to: '/putaway-history',
     label: messages.putawayHistory.title,
@@ -184,6 +181,19 @@ export const parentScreenOf = (path: string): HomeScreen | undefined => {
   const parent = hiddenScreens.find((screen) => screen.to === path)?.parent;
 
   return parent === undefined ? undefined : screenOf(parent);
+};
+
+export const countKeysAt = (
+  screen: HomeScreen,
+  warehouseTypeCode: string | undefined,
+): readonly TerminalWorkCountKey[] => {
+  const keys = screen.countKeys ?? [];
+
+  if (!receivesTransfersWithIssues(warehouseTypeCode)) return keys;
+
+  return screen.to === SHOPFLOOR_RECEIPT
+    ? [...keys, ARRIVALS]
+    : keys.filter((key) => key !== ARRIVALS);
 };
 
 const dedicatedTypes = new Set(homeScreens.flatMap((screen) => screen.warehouseTypes ?? []));

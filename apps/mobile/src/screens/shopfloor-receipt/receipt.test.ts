@@ -6,7 +6,6 @@ import {
   type DraftLine,
   type GoodsIssue,
   type GoodsIssueLine,
-  groupWaitingByDay,
   isPartlyReceived,
   isShort,
   knowsRemaining,
@@ -195,34 +194,6 @@ describe('확정 가능 여부', () => {
 
   it('전량 받으면 확정한다', () => {
     expect(canConfirm(issue(), lines, true, false, 0, true)).toBe(true);
-  });
-});
-
-describe('받을 출고 묶음', () => {
-  const waiting = (goodsIssueId: number, issuedAt: string) =>
-    ({ goodsIssueId, issuedAt }) as Parameters<typeof groupWaitingByDay>[0][number];
-
-  it('오래된 출고 날짜부터 묶고 오늘까지 지난 날수를 센다', () => {
-    const groups = groupWaitingByDay(
-      [
-        waiting(3, '2026-12-25T02:00:00Z'),
-        waiting(2, '2026-12-21T09:00:00Z'),
-        waiting(1, '2026-12-21T03:00:00Z'),
-      ],
-      '2026-12-25',
-    );
-
-    expect(groups.map((group) => [group.day, group.daysAgo])).toEqual([
-      ['2026-12-21', 4],
-      ['2026-12-25', 0],
-    ]);
-    expect(groups[0]?.issues.map((issue) => issue.goodsIssueId)).toEqual([1, 2]);
-  });
-
-  it('공장 시각으로 날짜를 가른다', () => {
-    const groups = groupWaitingByDay([waiting(1, '2026-12-24T18:30:00Z')], '2026-12-25');
-
-    expect(groups[0]?.day).toBe('2026-12-25');
   });
 });
 

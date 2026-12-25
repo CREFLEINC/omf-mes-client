@@ -1,0 +1,83 @@
+.split-confirm__table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font: var(--type-body-sm);
+}
+
+.split-confirm__col-mark {
+  width: 28px;
+}
+
+.split-confirm__col-role {
+  width: 60px;
+}
+
+.split-confirm__col-qty {
+  width: 56px;
+}
+
+.split-confirm__table thead th {
+  height: 28px;
+  padding: 0 var(--space-1, 4px);
+  border-bottom: 1px solid var(--outline-variant);
+  background: var(--surface-container-low);
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.split-confirm__table td {
+  height: 44px;
+  padding: 0 var(--space-1, 4px);
+  border-bottom: 1px solid var(--surface-container-high);
+  white-space: nowrap;
+}
+
+.split-confirm__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.split-confirm__table tr[data-done='true'] > td {
+  background: var(--semantic-success-container);
+}
+
+.split-confirm__table .split-confirm__num {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.split-confirm__mark {
+  color: var(--on-surface-muted);
+  text-align: center;
+}
+
+.split-confirm__mark > span {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.split-confirm__table tr[data-done='true'] .split-confirm__mark {
+  color: var(--semantic-success);
+}
+
+.split-confirm__no {
+  overflow: hidden;
+  font-family: var(--font-mono);
+}
+
+.split-confirm__no > span {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.split-confirm__hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

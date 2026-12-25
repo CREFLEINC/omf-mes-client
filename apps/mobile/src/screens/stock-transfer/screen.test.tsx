@@ -65,6 +65,7 @@ interface Options {
   toStaging?: 'none';
   unfinished?: boolean;
   returnedTwoLots?: boolean;
+  myWarehouseType?: string;
   interPlant?: boolean;
   seen?: Request[];
   asked?: string[];
@@ -113,6 +114,9 @@ const routes = (options: Options = {}): StubRoute[] => [
             warehouseName: '불량창고',
             isActive: true,
             ...(options.returnedTwoLots === true ? { warehouseTypeCode: 'MATERIAL' } : {}),
+            ...(options.myWarehouseType === undefined
+              ? {}
+              : { warehouseTypeCode: options.myWarehouseType }),
           },
           {
             warehouseId: 1009,
@@ -497,6 +501,16 @@ describe('재고 이동 화면', () => {
       .map((url) => new URL(url))
       .find((url) => url.searchParams.has('inTransitOnly'));
     expect(list?.searchParams.get('toWarehouseId')).toBe('1003');
+  });
+
+  it('생산 창고 기기는 받을 이동이 있어도 보내기만 하고, 받을 곳을 생산창고 입고로 안내한다', async () => {
+    mount({ unfinished: true, myWarehouse: 1003, myWarehouseType: 'PRODUCTION' });
+
+    expect(await screen.findByLabelText(SCAN)).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.queryByRole('tab')).toBeNull();
+    });
+    expect(screen.queryByRole('button', { name: '이어서 하기' })).toBeNull();
   });
 
   it('스캔 칸은 하나이고, 탭은 보내기 · 받기 둘이다', async () => {

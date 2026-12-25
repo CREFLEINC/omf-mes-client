@@ -18,9 +18,9 @@ import {
   useCurrentScreenTitle,
 } from '../patterns/screen-title';
 import { useOutbox } from '../patterns/outbox';
+import { useTerminalWarehouse } from '../patterns/terminal-warehouse';
 import { useWorkerSession } from '../patterns/worker-session';
 import { parentScreenOf } from './home-menu';
-import { useTerminalWarehouse } from './work-counts';
 import { useProvidedAppUpdate } from '../patterns/app-update/use-app-update';
 
 interface AppLayoutProps {

@@ -1,5 +1,5 @@
 export const inboundReceipt = {
-  title: '입하 등록',
+  title: '입하',
   scan: {
     label: '자재 관리 LOT 라벨',
     prompt: '자재 관리 LOT 라벨을 스캔해 주세요',
@@ -42,12 +42,13 @@ export const inboundReceipt = {
     queueFailed: '전송 대기에 저장하지 못했습니다. 다시 스캔해 주세요.',
   },
   tally: {
-    title: (date: string) => `${date} 입하`,
+    here: '이 기기',
+    elsewhere: '다른 기기',
     total: (count: number) => `${count}건 Scan`, // ui-check-ignore: C-13 사용자 지시 표기 「N건 Scan」(2026-11-23)
     empty: '아직 스캔한 라벨이 없습니다',
     tabs: { label: '입하 목록', open: '입하 중', done: '입하 마감' },
     emptyOpen: '입하 중인 품목이 없습니다',
-    emptyDone: '입하 마감한 품목이 없습니다',
+    emptyDone: '마감을 취소할 수 있는 품목이 없습니다',
     columns: {
       no: 'No',
       scannedAt: '스캔 시각',
@@ -59,11 +60,12 @@ export const inboundReceipt = {
     closed: '입하 마감된 품목입니다',
     over: (qty: string) => `초과 ${qty}`,
     open: (itemCode: string, itemName: string) => `${itemCode} ${itemName} LOT 보기`,
-    loadFailed: '불러오지 못한 품목이 있습니다',
+    loadFailed: '입하 목록을 불러오지 못했습니다',
     retry: '다시 불러오기',
   },
   lots: {
     label: '자재 관리 LOT 목록',
+    loading: '입하 품목을 불러오는 중입니다',
     title: '입하 품목',
     fields: { itemCode: '품목코드', itemName: '품목명', supplier: '공급사', received: '수량' },
     summary: (count: number, total: string) => `${count}개 ${total}`,
@@ -80,6 +82,12 @@ export const inboundReceipt = {
     blockedOffline: '연결되면 마감할 수 있습니다',
     blockedPending: (count: number) => `전송 대기 ${count}건을 전송한 후 마감할 수 있습니다`,
   },
+  reopen: {
+    column: '마감 취소',
+    button: '취소',
+    label: (itemCode: string, itemName: string) => `${itemCode} ${itemName} 마감 취소`,
+    blockedOffline: '연결되면 마감을 취소할 수 있습니다',
+  },
   unregistered: {
     done: (itemCode: string, itemName: string) => `${itemCode} ${itemName} 등록을 취소했습니다`,
   },
@@ -87,6 +95,7 @@ export const inboundReceipt = {
     summaryAll: (items: number, lots: number) => `${items}품목 ${lots}개 입하 마감합니다.`,
     titleOne: (itemName: string) => `${itemName} 입하를 마감할까요?`,
     summaryOne: (count: number, total: string) => `${count}개 ${total}`,
+    others: (items: number) => `다른 기기에서 입하한 ${items}품목은 제외됩니다.`,
     openPo: (qty: string) => `발주 잔량 ${qty}`,
     over: (qty: string) => `초과 ${qty}`,
     overNote: '초과분은 P/O 없음으로 남습니다.',
@@ -99,7 +108,45 @@ export const inboundReceipt = {
         : `${itemCode} ${itemName} 입하를 마감했습니다. 바로 적치할 수 있습니다`,
     toastAll: (items: number) =>
       `${items}품목 입하를 마감했습니다. 검사할 품목은 수입검사 판정이 나면 적치할 수 있습니다`,
-    failed: '마감하지 못했습니다. 다시 시도해 주세요.',
+  },
+  failures: {
+    conflict: '다른 기기에서 먼저 수정했습니다. 목록을 다시 불러왔습니다.',
+    stateLocked: '그사이 입하 상태가 변경되었습니다. 목록을 다시 불러왔습니다.',
+    failed: '저장하지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.',
+  },
+  noPlant:
+    '이 기기의 공장을 알 수 없어 다른 기기의 입하를 불러올 수 없습니다. 기기 등록을 확인해 주세요.',
+  unregisterDialog: {
+    title: '자재 관리 LOT 등록을 해제할까요?',
+    body: (qty: string) => `입하 수량에서 ${qty}만큼 차감됩니다.`,
+    last: '마지막 자재 관리 LOT입니다. 해제하면 입하가 취소됩니다.',
+    cancel: '취소',
+    proceed: '해제',
+  },
+  reopenDialog: {
+    title: '마감을 취소할까요?',
+    effect: {
+      NO_IQC_RESULT: (iqcNo: string) =>
+        `IQC 요청(${iqcNo})이 취소되고 입하 LOT가 입하 중 상태로 돌아갑니다. 자재 관리 LOT는 검사 대기나 보류 상태 그대로입니다.`,
+      INSPECTION_NOT_REQUIRED: () =>
+        'IQC 검사 생략 기록이 취소되고 입하 LOT가 입하 중 상태로 돌아갑니다. 자재 관리 LOT는 정상 그대로입니다(검사 불필요 품목).',
+    },
+    cancel: '닫기',
+    proceed: '마감 취소',
+    done: (itemCode: string, itemName: string) => `${itemCode} ${itemName} 마감을 취소했습니다`,
+  },
+  blockedDialog: {
+    title: '마감을 취소할 수 없습니다',
+    openReceipt: '같은 품목을 입하 중이라 마감 취소할 수 없습니다.',
+    openReceiving: '입하 중 열기',
+    codes: {
+      IQC_RECORDED: '그사이 IQC 결과가 기록되었습니다.',
+      GOODS_RECEIVED: '그사이 자재 관리 LOT가 입고되었습니다.',
+      INBOUND_LOT_FINALIZED: '관리자가 최종 마감했습니다.',
+      LEGACY_INBOUND_LOT: '이전 데이터 입하라 마감을 취소할 수 없습니다.',
+    } as Record<string, string | undefined>,
+    other: '지금은 마감을 취소할 수 없습니다. 목록을 다시 불러왔습니다.',
+    close: '닫기',
   },
   sheet: {
     title: '공급사 LOT 번호',
