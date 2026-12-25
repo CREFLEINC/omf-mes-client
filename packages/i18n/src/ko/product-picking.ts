@@ -40,6 +40,7 @@ export const productPicking = {
       `다른 공장 창고(${warehouse}), 이 기기에서 피킹할 수 없습니다`,
     OTHER_WAREHOUSE: (warehouse: string) =>
       `다른 창고(${warehouse}), 이 기기에서 피킹할 수 없습니다`,
+    MANAGED_WAREHOUSE: (warehouse: string) => `다른 창고(${warehouse})`,
     terminalDone: '이 기기 피킹 완료',
     terminalDoneDetail: (businessUnit: string) =>
       `출하 완료는 ${businessUnit}의 POP 출하 완료 화면에서 진행해 주세요`,

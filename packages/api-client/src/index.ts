@@ -2,6 +2,20 @@ export { createApiClient, type ApiClient, type ApiClientOptions } from './client
 export { createEtagStore, type EtagStore } from './etag-store';
 export { createIdempotencyKey } from './idempotency';
 export {
+  WAREHOUSE_HEADER,
+  WAREHOUSE_NOT_ASSIGNED_CODE,
+  applyWarehouseHeader,
+  createWorkWarehouseStore,
+  managedWarehousesOf,
+  warehouseHeaderOf,
+  wasWarehouseRefused,
+  type ManagedWarehouse,
+  type TerminalCreateWithWarehouses,
+  type TerminalUpdateWithWarehouses,
+  type TerminalWithWarehouses,
+  type WorkWarehouseStore,
+} from './work-warehouse';
+export {
   NETWORK_ERROR,
   isForbidden,
   isTransientStatus,

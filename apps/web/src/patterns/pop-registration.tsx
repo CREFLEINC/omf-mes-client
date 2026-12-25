@@ -1,4 +1,12 @@
-import { createIdempotencyKey, isTransientStatus, type ApiClient } from '@omf-mes/api-client';
+import {
+  WAREHOUSE_HEADER,
+  createIdempotencyKey,
+  isTransientStatus,
+  managedWarehousesOf,
+  warehouseHeaderOf,
+  type ApiClient,
+  type ManagedWarehouse,
+} from '@omf-mes/api-client';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   createContext,
@@ -22,6 +30,8 @@ import {
   writeTerminalToken,
 } from './pop-terminal-token';
 import { ApiRequestError, runRequest, toApiError } from './request';
+import { usePopWarehouseReturn } from './pop-warehouse-return';
+import { usePopWorkWarehouseId } from './pop-work-warehouse';
 import { useWorkerSession } from './worker-session';
 import { localName } from './master-name';
 
@@ -37,6 +47,7 @@ export interface VerifiedTerminal {
   equipmentId: number | null;
   locationId: number | null;
   warehouseId?: number | null;
+  warehouses?: readonly ManagedWarehouse[];
 }
 
 export interface TerminalProcessRow {
@@ -173,13 +184,17 @@ const fetchTerminal = (client: Client, terminalId: number): Promise<VerifiedTerm
     equipmentName: localName(data.equipmentName, data.equipmentNameVi) ?? null,
     locationId: data.locationId ?? null,
     warehouseId: data.warehouseId ?? null,
+    warehouses: managedWarehousesOf(data),
   }));
 
 const fetchWarehouse = (client: Client, warehouseId: number | null): Promise<VerifiedWarehouse> =>
   warehouseId === null
     ? Promise.resolve({ kind: 'unset' })
     : runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { includeInactive: false } } }),
+        client.GET('/mdm/warehouses', {
+          params: { query: { includeInactive: false } },
+          headers: { [WAREHOUSE_HEADER]: warehouseHeaderOf(null) },
+        }),
       )
         .then((data): VerifiedWarehouse => {
           const found = data.items.find((item) => item.warehouseId === warehouseId);
@@ -216,6 +231,8 @@ const confirmRegistration = async (client: Client, terminalId: number): Promise<
     throw new Error('단말 등록 완료 응답이 요청한 단말과 일치하지 않습니다.');
   }
 };
+
+const NO_WAREHOUSES: readonly ManagedWarehouse[] = [];
 
 const PopRegistrationContext = createContext<PopRegistration | null>(null);
 
@@ -413,6 +430,14 @@ export const PopRegistrationProvider = ({ children }: { children: ReactNode }) =
     [apply, refresh, restart, retryPrepare, state, verify],
   );
 
+  const chosen = usePopWorkWarehouseId();
+  const isReady = state.phase === 'ready';
+  const managed = (isReady ? state.terminal?.warehouses : undefined) ?? NO_WAREHOUSES;
+  const isManaged = managed.some((each) => each.warehouseId === chosen);
+  const defaultWarehouseId = isReady ? (state.terminal?.warehouseId ?? null) : null;
+
+  usePopWarehouseReturn({ isStale: isReady && chosen !== null && !isManaged, refresh });
+
   return (
     <PopRegistrationContext.Provider value={value}>
       <PopIdentityProvider
@@ -431,7 +456,9 @@ export const PopRegistrationProvider = ({ children }: { children: ReactNode }) =
               : null,
           workerNo: session?.worker.workerNo ?? null,
           plantId: state.phase === 'ready' ? (state.terminal?.plantId ?? null) : null,
-          warehouseId: state.phase === 'ready' ? (state.terminal?.warehouseId ?? null) : null,
+          warehouseId: isManaged ? chosen : defaultWarehouseId,
+          defaultWarehouseId,
+          warehouses: managed,
           terminalCode: state.phase === 'ready' ? (state.terminal?.terminalCode ?? null) : null,
         }}
       >

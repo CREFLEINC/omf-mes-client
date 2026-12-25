@@ -1,4 +1,10 @@
-import type { ApiClient, ApiError, components } from '@omf-mes/api-client';
+import {
+  WAREHOUSE_HEADER,
+  warehouseHeaderOf,
+  type ApiClient,
+  type ApiError,
+  type components,
+} from '@omf-mes/api-client';
 
 import { isRejected } from '../../patterns/outbox-policy';
 import { runRequest, toApiError } from '../../patterns/request';
@@ -10,6 +16,7 @@ export type MaterialReturn = components['schemas']['MaterialReturn'];
 export interface MaterialReturnOutboxEntry {
   idempotencyKey: string;
   workerNo: string;
+  warehouseId?: number;
   body: MaterialReturnReceive;
 }
 
@@ -79,6 +86,7 @@ export const postMaterialReturn = (
       params: {
         header: { 'Idempotency-Key': entry.idempotencyKey, 'X-Worker-No': entry.workerNo },
       },
+      headers: { [WAREHOUSE_HEADER]: warehouseHeaderOf(entry.warehouseId) },
       body: entry.body,
     }),
   );

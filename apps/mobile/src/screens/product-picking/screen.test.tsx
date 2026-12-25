@@ -14,9 +14,18 @@ import {
 } from '../../test/api-harness';
 import { runBackStep } from '../../patterns/back-step';
 import { useWorkerSession } from '../../patterns/worker-session';
+import { WorkWarehouseWatch } from '../../patterns/warehouse-choice';
+import { workWarehouse } from '../../patterns/work-warehouse';
 import type { ProductLotSplit } from '../product-lot-split-confirm/queries';
 import type { ShipmentRequest, ShipmentRequestLine, ShipmentRequestLot } from './picking';
 import { ProductPickingScreen } from './screen';
+
+const token = vi.hoisted(() => ({ value: null as string | null }));
+vi.mock('../../patterns/device-token', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../../patterns/device-token')>();
+
+  return { ...original, currentDeviceToken: () => token.value ?? original.currentDeviceToken() };
+});
 
 const store = vi.hoisted(() => new Map<string, string>());
 
@@ -169,6 +178,7 @@ const SignedIn = ({ children }: { children: ReactNode }) => {
 const mount = (extra: StubRoute[] = [], options: Options = {}) =>
   renderWithProviders(
     <MemoryRouter>
+      <WorkWarehouseWatch />
       <SignedIn>
         <ProductPickingScreen />
       </SignedIn>
@@ -234,6 +244,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  token.value = null;
+  workWarehouse.clear();
   setOnline(true);
 });
 
@@ -1373,6 +1385,120 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
     expect(
       screen.getByText('다른 창고(완제품창고 C (1공장)), 이 기기에서 피킹할 수 없습니다'),
     ).toBeTruthy();
+  });
+
+  it('이 기기가 관리하는 다른 창고의 라인이면 창고 변경을 묻고 스캔한 LOT 을 이어서 피킹한다', async () => {
+    const user = userEvent.setup();
+    const seen: Request[] = [];
+    token.value = `x.${btoa(JSON.stringify({ sub: '55' })).replaceAll('=', '')}.y`;
+    const requestIn = (warehouseId: number) =>
+      request({
+        lines: [
+          line({
+            warehouse: WH_C,
+            allocatedQty: 40,
+            pickedQty: 0,
+            lots: [],
+            inTerminalScope: warehouseId === 3,
+            outOfScopeReason: warehouseId === 3 ? null : 'OTHER_WAREHOUSE',
+          }),
+        ],
+      });
+    mount([
+      {
+        match: (req) => new URL(req.url).pathname === '/mdm/terminals/55',
+        respond: () =>
+          jsonResponse({
+            terminalId: 55,
+            terminalTypeCode: 'MOBILE',
+            warehouseId: 1,
+            warehouses: [WH_A, WH_C],
+          }),
+      },
+      capture(
+        '/logistics/shipment-requests/5/lines/77:pick-lot',
+        'POST',
+        () => jsonResponse({ pickedLot: pickedLot(), line: line({ warehouse: WH_C }) }),
+        seen,
+      ),
+      liveList(() => [requestIn(workWarehouse.current() ?? 1)]),
+    ]);
+    await openRequest(user);
+    expect(await screen.findByText('다른 창고(완제품창고 C (1공장))')).toBeTruthy();
+    await scan(user, 'P2611-0003');
+
+    expect(await screen.findByText('WH-FG-C 창고로 변경할까요?')).toBeTruthy();
+    expect(seen).toHaveLength(0);
+    await user.click(screen.getByRole('button', { name: '변경' }));
+
+    await waitFor(() => {
+      expect(seen).toHaveLength(1);
+    });
+    expect(await seen[0]!.json()).toEqual({ lotNo: 'P2611-0003' });
+    expect(workWarehouse.current()).toBe(3);
+  });
+
+  it('이 창고 라인으로 보낸 LOT 이 관리하는 다른 창고에 있으면 창고 변경을 묻고 그 창고 라인에서 피킹한다', async () => {
+    const user = userEvent.setup();
+    const seen: Request[] = [];
+    token.value = `x.${btoa(JSON.stringify({ sub: '55' })).replaceAll('=', '')}.y`;
+    const here = () => workWarehouse.current() ?? 1;
+    const lineAt = (warehouse: typeof WH_A, shipmentRequestLineId: number, lineNo: number) =>
+      line({
+        shipmentRequestLineId,
+        lineNo,
+        warehouse,
+        allocatedQty: 40,
+        pickedQty: 0,
+        lots: [],
+        inTerminalScope: warehouse.warehouseId === here(),
+        outOfScopeReason: warehouse.warehouseId === here() ? null : 'OTHER_WAREHOUSE',
+      });
+    mount([
+      {
+        match: (req) => new URL(req.url).pathname === '/mdm/terminals/55',
+        respond: () =>
+          jsonResponse({
+            terminalId: 55,
+            terminalTypeCode: 'MOBILE',
+            warehouseId: 1,
+            warehouses: [WH_A, WH_C],
+          }),
+      },
+      capture(
+        '/logistics/shipment-requests/5/lines/77:pick-lot',
+        'POST',
+        () =>
+          jsonResponse(
+            {
+              code: 'LOT_NOT_IN_LINE_WAREHOUSE',
+              message: '이 요청서의 출고 창고에 없는 LOT 입니다.',
+              conflictCause: 'user',
+              warehouses: [WH_C],
+            },
+            { status: 409 },
+          ),
+        seen,
+      ),
+      capture(
+        '/logistics/shipment-requests/5/lines/78:pick-lot',
+        'POST',
+        () => jsonResponse({ pickedLot: pickedLot(), line: lineAt(WH_C, 78, 2) }),
+        seen,
+      ),
+      liveList(() => [request({ lines: [lineAt(WH_A, 77, 1), lineAt(WH_C, 78, 2)] })]),
+    ]);
+    await openRequest(user);
+    await scan(user, 'P2611-0003');
+    await user.click(await screen.findByRole('button', { name: '변경' }));
+
+    await waitFor(() => {
+      expect(seen.map((each) => new URL(each.url).pathname)).toEqual([
+        '/logistics/shipment-requests/5/lines/77:pick-lot',
+        '/logistics/shipment-requests/5/lines/78:pick-lot',
+      ]);
+    });
+    expect(screen.queryByText('WH-FG-C 창고로 변경할까요?')).toBeNull();
   });
 
   it('US2-4 같은 품목이면 서버가 LOT 창고로 선택한 줄(응답 line)로 화면을 갱신한다', async () => {

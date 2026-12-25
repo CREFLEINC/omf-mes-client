@@ -1,4 +1,5 @@
 import { AlertBanner } from '@crefle/web-ui';
+import type { ManagedWarehouse } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -27,6 +28,7 @@ import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useUnsavedGuard } from '../../patterns/unsaved-guard';
 import { useWorkerSession } from '../../patterns/worker-session';
+import { SwitchWarehouseDialog, useWarehouseChoice } from '../../patterns/warehouse-choice';
 import { useTerminalWarehouse } from '../putaway/queries';
 import { useLotBalances, useWarehouses } from '../stock-transfer/queries';
 import { TransferSheet } from '../stock-transfer/transfer-sheet';
@@ -59,7 +61,8 @@ type Problem =
   | { kind: 'notStockable' }
   | { kind: 'samePlace'; no: number }
   | { kind: 'alreadyThere' }
-  | { kind: 'notMyWarehouse' };
+  | { kind: 'notMyWarehouse' }
+  | { kind: 'managedWarehouse'; to: ManagedWarehouse; scanned: 'lot' | 'location'; code: string };
 
 const blockText = (why: MoveBlock): { title: string; body: string } => {
   switch (why) {
@@ -123,6 +126,7 @@ export const LocationMoveScreen = () => {
   const placeRef = useRef<Location | null>(null);
   placeRef.current = place;
 
+  const { managed, change: changeWarehouse } = useWarehouseChoice();
   const myWarehouse = useTerminalWarehouse();
   const myWarehouseId =
     myWarehouse === undefined || myWarehouse === null ? myWarehouse : myWarehouse.warehouseId;
@@ -195,7 +199,12 @@ export const LocationMoveScreen = () => {
     const { locationId: fromLocationId, warehouseId, businessUnitId } = pick;
 
     if (warehouseId !== myWarehouseId) {
-      setProblem({ kind: 'notMyWarehouse' });
+      const to = managed.find((each) => each.warehouseId === warehouseId);
+      setProblem(
+        to === undefined
+          ? { kind: 'notMyWarehouse' }
+          : { kind: 'managedWarehouse', to, scanned: 'lot', code: lot.lotNo },
+      );
       playErrorTone();
       return;
     }
@@ -233,7 +242,7 @@ export const LocationMoveScreen = () => {
             },
           ],
     );
-  }, [foundLot.data, balances.data, warehouses.data, myWarehouseId]);
+  }, [foundLot.data, balances.data, warehouses.data, myWarehouseId, managed]);
 
   useEffect(() => {
     const found = scannedPlace.data;
@@ -251,7 +260,15 @@ export const LocationMoveScreen = () => {
     }
 
     if (found.warehouseId !== myWarehouseId) {
-      setProblem({ kind: 'otherWarehouse' });
+      const to =
+        linesRef.current.length > 0
+          ? undefined
+          : managed.find((each) => each.warehouseId === found.warehouseId);
+      setProblem(
+        to === undefined
+          ? { kind: 'otherWarehouse' }
+          : { kind: 'managedWarehouse', to, scanned: 'location', code: found.locationCode },
+      );
       playErrorTone();
       return;
     }
@@ -273,7 +290,7 @@ export const LocationMoveScreen = () => {
     setPlace(found);
     setPlacedNotice(true);
     signal('confirm');
-  }, [scannedPlace.data, lotMissing, myWarehouseId]);
+  }, [scannedPlace.data, lotMissing, myWarehouseId, managed]);
 
   const notFound = lotMissing && scannedPlace.data === null;
 
@@ -438,6 +455,8 @@ export const LocationMoveScreen = () => {
           return { title: t.problem.alreadyThere, body: null, clear: close };
         case 'notMyWarehouse':
           return { ...blockText('other'), clear: close };
+        case 'managedWarehouse':
+          return null;
       }
     }
     if (lifecycleNotice !== null) {
@@ -605,6 +624,21 @@ export const LocationMoveScreen = () => {
         />
       )}
       {unsavedGuard}
+      {problem?.kind === 'managedWarehouse' ? (
+        <SwitchWarehouseDialog
+          to={problem.to}
+          scanned={problem.scanned}
+          losesWork={lines.length > 0}
+          onCancel={() => {
+            setProblem(null);
+          }}
+          onProceed={() => {
+            changeWarehouse(problem.to.warehouseId);
+            clear();
+            setScanned(problem.code);
+          }}
+        />
+      ) : null}
     </div>
   );
 };

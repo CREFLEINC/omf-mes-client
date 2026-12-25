@@ -19,3 +19,63 @@
   width: 100%;
   gap: 2px 12px;
 }
+
+.terminal-map-warehouses {
+  display: grid;
+  gap: 8px;
+}
+
+.terminal-map-warehouse-table {
+  inline-size: 100%;
+  border: 1px solid var(--outline-variant);
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.terminal-map-warehouse-table th,
+.terminal-map-warehouse-table td {
+  block-size: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--outline-variant);
+  text-align: start;
+}
+
+.terminal-map-warehouse-table th {
+  background: var(--surface-container);
+  font-weight: 500;
+}
+
+.terminal-map-warehouse-table :is(th, td):first-child {
+  inline-size: 52px;
+  text-align: center;
+}
+
+.terminal-map-warehouse-table :is(th, td):last-child {
+  inline-size: 36px;
+  padding: 0;
+  text-align: center;
+}
+
+.terminal-map-warehouse-table input {
+  accent-color: var(--primary);
+}
+
+.terminal-map-warehouse-table button {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 26px;
+  border: 0;
+  background: transparent;
+  color: var(--on-surface-variant);
+  cursor: pointer;
+}
+
+.terminal-map-warehouse-table input[type='radio'],
+.terminal-map-warehouse-table button {
+  margin: 0 auto;
+}
+
+.terminal-map-warehouse-table input[type='radio'] {
+  display: block;
+}

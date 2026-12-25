@@ -1,7 +1,8 @@
+import type { ManagedWarehouse } from '@omf-mes/api-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertBanner, Chip, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { Fragment, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { useBackStep } from '../../patterns/back-step';
@@ -20,6 +21,7 @@ import { toApiError } from '../../patterns/request';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { TaskHeader } from '../../patterns/task-header';
+import { SwitchWarehouseDialog, useWarehouseChoice } from '../../patterns/warehouse-choice';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { confirmFailureOf, roleOf } from '../product-lot-split-confirm/confirm';
 import { useConfirmSplit, useFindSplit } from '../product-lot-split-confirm/queries';
@@ -35,6 +37,7 @@ import {
   codeProblem,
   inTerminalScope,
   isNotRejected,
+  managedWarehouseFor,
   terminalShareDone,
   warehouseTagOf,
   partiesText,
@@ -118,6 +121,17 @@ export const ProductPickingScreen = () => {
   const [codeFailedLotId, setCodeFailedLotId] = useState<number | null>(null);
   const [otherQtyByLot, setOtherQtyByLot] = useState<ReadonlyMap<number, number>>(new Map());
   const [, setRetried] = useState(0);
+  const { managed, change: changeWarehouse } = useWarehouseChoice();
+  const [elsewhere, setElsewhere] = useState<{
+    to: ManagedWarehouse;
+    lotNo: string;
+    itemId: number;
+  } | null>(null);
+  const [resuming, setResuming] = useState<{
+    lotNo: string;
+    itemId: number;
+    warehouseId: number;
+  } | null>(null);
   const keys = useKeyRing();
 
   const requests = useTodayRequests(today);
@@ -241,6 +255,34 @@ export const ProductPickingScreen = () => {
 
       playErrorTone();
 
+      const refusedItemId =
+        error instanceof LocalPickRejection && error.reason === 'outOfScope'
+          ? error.itemId
+          : error instanceof PickLineError &&
+              rejection?.kind === 'code' &&
+              rejection.code === 'LOT_NOT_IN_LINE_WAREHOUSE'
+            ? error.line.itemId
+            : null;
+      const lotWarehouses = rejection?.kind === 'code' ? rejection.warehouses : undefined;
+      const to =
+        refusedItemId === null
+          ? null
+          : managedWarehouseFor(
+              lines,
+              refusedItemId,
+              lotWarehouses === undefined
+                ? managed
+                : managed.filter((each) =>
+                    lotWarehouses.some((at) => at.warehouseId === each.warehouseId),
+                  ),
+            );
+
+      if (refusedItemId !== null && to !== null) {
+        setNotice(null);
+        setElsewhere({ to, lotNo, itemId: refusedItemId });
+        return;
+      }
+
       const pair =
         rejection?.kind === 'code' && rejection.code === 'LOT_SPLIT_UNCONFIRMED'
           ? await splitPairOf(lotNo)
@@ -322,8 +364,24 @@ export const ProductPickingScreen = () => {
   const takeScan = (value: string) => {
     setViewLineId(null);
     setCodeTarget(null);
+    setResuming(null);
     queuePick(value);
   };
+
+  const isResumable =
+    resuming !== null &&
+    (target?.lines ?? []).some(
+      (line) =>
+        inTerminalScope(line) &&
+        line.itemId === resuming.itemId &&
+        line.warehouse?.warehouseId === resuming.warehouseId,
+    );
+
+  useEffect(() => {
+    if (!isResumable || resuming === null) return;
+    setResuming(null);
+    queuePick(resuming.lotNo);
+  }, [isResumable, queuePick, resuming]);
 
   const scanField = useScanField({ onScan: takeScan });
 
@@ -393,6 +451,7 @@ export const ProductPickingScreen = () => {
 
   const leave = () => {
     setChosenId(null);
+    setResuming(null);
     setNotice(null);
     setCodeTarget(null);
     setViewLineId(null);
@@ -659,7 +718,7 @@ export const ProductPickingScreen = () => {
             ? t.done.nextWithOqc
             : t.done.nextShip}
         </AlertBanner>
-      ) : terminalShareDone(lines) ? (
+      ) : terminalShareDone(lines, managed) ? (
         <AlertBanner variant="info" title={t.warehouse.terminalDone}>
           {target.businessUnit === null || target.businessUnit === undefined
             ? t.warehouse.terminalDoneDetailNoUnit
@@ -669,6 +728,7 @@ export const ProductPickingScreen = () => {
 
       <LineTally
         lines={lines}
+        managed={managed}
         itemOf={itemOf}
         uomOf={uomOf}
         currentLineId={currentLineId}
@@ -760,6 +820,25 @@ export const ProductPickingScreen = () => {
             );
           })()}
         </ConfirmDialog>
+      )}
+      {elsewhere === null ? null : (
+        <SwitchWarehouseDialog
+          to={elsewhere.to}
+          scanned="line"
+          losesWork={false}
+          onCancel={() => {
+            setElsewhere(null);
+          }}
+          onProceed={() => {
+            setElsewhere(null);
+            setResuming({
+              lotNo: elsewhere.lotNo,
+              itemId: elsewhere.itemId,
+              warehouseId: elsewhere.to.warehouseId,
+            });
+            changeWarehouse(elsewhere.to.warehouseId);
+          }}
+        />
       )}
       {unpickTarget === null ? null : (
         <UnpickDialog

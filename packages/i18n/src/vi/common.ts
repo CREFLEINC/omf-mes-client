@@ -67,6 +67,19 @@ export const common: Translated<typeof ko.common> = {
     signIn: 'Xác nhận mã NV',
     changeWorker: 'Đổi người dùng',
     terminalWarehouse: (warehouse: string) => `Kho của thiết bị ${warehouse}`,
+    warehouseSwitch: {
+      title: 'Chọn kho',
+      open: (warehouse: string) => `Kho làm việc ${warehouse}, chọn kho`,
+      ask: (warehouse: string) => `Đổi sang kho ${warehouse}?`,
+      why: {
+        lot: 'Vật tư vừa quét đang ở kho này.',
+        location: 'Vị trí vừa quét thuộc kho này.',
+        line: 'Đây là kho lấy hàng của mặt hàng này.',
+      },
+      returned: 'Kho được chỉ định đã thay đổi nên đã quay về kho mặc định.',
+      cancel: 'Hủy',
+      proceed: 'Đổi kho',
+    },
     exit: {
       title: 'Thoát ứng dụng?',
       cancel: 'Hủy',

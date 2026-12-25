@@ -1,4 +1,9 @@
-import type { ApiError, ConflictWarehouse, components } from '@omf-mes/api-client';
+import type {
+  ApiError,
+  ConflictWarehouse,
+  ManagedWarehouse,
+  components,
+} from '@omf-mes/api-client';
 
 export type ShipmentRequest = components['schemas']['ShipmentRequest'];
 export type ShipmentRequestLine = components['schemas']['ShipmentRequestLine'];
@@ -33,6 +38,19 @@ export const onlyOutOfScope = (lines: readonly ShipmentRequestLine[], itemId: nu
   return same.length > 0 && !same.some(inTerminalScope);
 };
 
+export const managedWarehouseFor = (
+  lines: readonly ShipmentRequestLine[],
+  itemId: number,
+  managed: readonly ManagedWarehouse[],
+): ManagedWarehouse | null => {
+  const elsewhere = lines.filter(
+    (line) => line.itemId === itemId && isInManagedWarehouse(line, managed),
+  );
+  const line = elsewhere.find((each) => remainingOf(each) > 0) ?? elsewhere[0];
+
+  return managed.find((each) => each.warehouseId === line?.warehouse?.warehouseId) ?? null;
+};
+
 type Translate = {
   tag: (warehouse: string, plant: string) => string;
   unassigned: string;
@@ -43,8 +61,18 @@ export const warehouseTagOf = (line: ShipmentRequestLine, words: Translate): str
     ? words.unassigned
     : words.tag(line.warehouse.warehouseName, line.warehouse.plantName);
 
-export const terminalShareDone = (lines: readonly ShipmentRequestLine[]): boolean => {
-  const mine = lines.filter(inTerminalScope);
+export const isInManagedWarehouse = (
+  line: ShipmentRequestLine,
+  managed: readonly ManagedWarehouse[],
+): boolean =>
+  line.outOfScopeReason === 'OTHER_WAREHOUSE' &&
+  managed.some((each) => each.warehouseId === line.warehouse?.warehouseId);
+
+export const terminalShareDone = (
+  lines: readonly ShipmentRequestLine[],
+  managed: readonly ManagedWarehouse[] = [],
+): boolean => {
+  const mine = lines.filter((line) => inTerminalScope(line) || isInManagedWarehouse(line, managed));
 
   return (
     mine.length > 0 && mine.length < lines.length && mine.every((line) => remainingOf(line) <= 0)

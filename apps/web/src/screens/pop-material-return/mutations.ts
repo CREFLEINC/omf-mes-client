@@ -4,6 +4,7 @@ import { useRef } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { isRejected } from '../../patterns/outbox-policy';
+import { popWorkWarehouse } from '../../patterns/pop-work-warehouse';
 import { toReceiveBody, type MaterialReturnReceive, type ReturnLine } from './lines';
 import {
   enqueueMaterialReturn,
@@ -38,9 +39,12 @@ export const useReceiveMaterialReturn = () => {
       };
     }
 
+    const warehouseId = popWorkWarehouse.current();
+
     return {
       idempotencyKey: attempt.current.key,
       workerNo: input.workerNo,
+      ...(warehouseId === null ? {} : { warehouseId }),
       body: attempt.current.body,
     };
   };

@@ -39,6 +39,7 @@ export interface TerminalFormProps {
   plants: LookupResult;
   plantFixed?: boolean;
   codeNames: TerminalCodeNames;
+  takesMany?: boolean;
   onChange: (patch: Partial<TerminalDraft>) => void;
   processRequired?: boolean;
   processNoteId?: string;
@@ -62,6 +63,7 @@ export const TerminalForm = ({
   plants,
   plantFixed = false,
   codeNames,
+  takesMany = false,
   onChange,
   processRequired = false,
   processNoteId,
@@ -211,6 +213,7 @@ export const TerminalForm = ({
                 plant: value,
                 warehouse: '',
                 warehouseLabel: '',
+                warehouses: [],
                 equipment: '',
                 equipmentLabel: '',
               },
@@ -219,7 +222,19 @@ export const TerminalForm = ({
     />
   );
 
-  const warehouseField = (
+  const setWarehouses = (warehouses: readonly SelectOption[], main: string) => {
+    const warehouse = warehouses.some((each) => each.value === main)
+      ? main
+      : (warehouses[0]?.value ?? '');
+    onChange({
+      warehouses,
+      warehouse,
+      warehouseLabel: warehouses.find((each) => each.value === warehouse)?.label ?? '',
+      ...(isPop && warehouse !== '' ? { equipment: '', equipmentLabel: '' } : {}),
+    });
+  };
+
+  const oneWarehouseField = (
     <PagedSelectField
       ref={warehouseRef}
       label={t.terminal.warehouse}
@@ -240,6 +255,74 @@ export const TerminalForm = ({
       }}
     />
   );
+
+  const manyWarehousesField = (
+    <div className="terminal-map-form-full terminal-map-warehouses">
+      <PagedSelectField
+        ref={warehouseRef}
+        label={t.terminal.warehouse}
+        optionalMark={t.terminal.optionalMark}
+        emptyLabel={
+          draft.warehouses.length === 0 ? t.terminal.equipmentNone : t.terminal.warehouseAdd
+        }
+        disabledLabel={hasPlant ? undefined : t.terminal.warehouseNeedsPlant}
+        value=""
+        valueLabel=""
+        queryKey={['terminal-process-map', 'warehouse-select', draft.plant]}
+        fetchPage={fetchWarehouses}
+        error={fieldErrors.warehouseIds ?? fieldErrors.warehouseId}
+        onChange={(value, label) => {
+          if (value === '' || draft.warehouses.some((each) => each.value === value)) return;
+          setWarehouses([...draft.warehouses, { value, label }], draft.warehouse);
+        }}
+      />
+      {draft.warehouses.length > 0 && (
+        <table className="terminal-map-warehouse-table">
+          <thead>
+            <tr>
+              <th scope="col">{t.terminal.warehouseMain}</th>
+              <th scope="col">{t.terminal.warehouse}</th>
+              <th scope="col" aria-label={t.terminal.warehouseRemove} />
+            </tr>
+          </thead>
+          <tbody>
+            {draft.warehouses.map((each) => (
+              <tr key={each.value}>
+                <td>
+                  <input
+                    type="radio"
+                    name={`${baseId}-main-warehouse`}
+                    aria-label={`${t.terminal.warehouseMain} ${each.label}`}
+                    checked={each.value === draft.warehouse}
+                    onChange={() => {
+                      setWarehouses(draft.warehouses, each.value);
+                    }}
+                  />
+                </td>
+                <td>{each.label}</td>
+                <td>
+                  <button
+                    type="button"
+                    aria-label={`${each.label} ${t.terminal.warehouseRemove}`}
+                    onClick={() => {
+                      setWarehouses(
+                        draft.warehouses.filter((other) => other.value !== each.value),
+                        draft.warehouse,
+                      );
+                    }}
+                  >
+                    <Icon name="close" size={16} aria-hidden />
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+
+  const warehouseField = takesMany ? manyWarehousesField : oneWarehouseField;
 
   const equipmentField = (
     <PagedSelectField

@@ -1,4 +1,5 @@
 import { AlertBanner, Select } from '@crefle/web-ui';
+import type { ManagedWarehouse } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { playErrorTone } from '../../patterns/error-tone';
@@ -20,6 +21,7 @@ import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useUnsavedGuard } from '../../patterns/unsaved-guard';
 import { useTerminalWarehouse } from '../../patterns/terminal-warehouse';
+import { SwitchWarehouseDialog, useWarehouseChoice } from '../../patterns/warehouse-choice';
 import { receivesTransfersWithIssues } from '../../patterns/warehouse-types';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
@@ -96,6 +98,7 @@ export const StockTransferScreen = () => {
   const [saveFailed, setSaveFailed] = useState(false);
   const [oqcBlocked, setOqcBlocked] = useState<string | null>(null);
   const [keypadFor, setKeypadFor] = useState<number | null>(null);
+  const [elsewhere, setElsewhere] = useState<{ to: ManagedWarehouse; lotNo: string } | null>(null);
   const inFlight = useRef(false);
   const linesRef = useRef<DraftLine[]>([]);
   linesRef.current = lines;
@@ -103,6 +106,7 @@ export const StockTransferScreen = () => {
   const warehouses = useWarehouses();
   const sendOnly = receivesTransfersWithIssues(useTerminalWarehouse()?.typeCode);
   const arrivalWarehouseId = useArrivalWarehouseId();
+  const { managed, change: changeWarehouse } = useWarehouseChoice();
   const unfinished = useUnfinishedTransfers(sendOnly ? undefined : arrivalWarehouseId);
   const arrivals = sendOnly ? undefined : unfinished.data;
   const arrivalsLoading = !sendOnly && unfinished.isLoading;
@@ -210,6 +214,17 @@ export const StockTransferScreen = () => {
       return;
     }
 
+    const to =
+      warehouseId === arrivalWarehouseId
+        ? undefined
+        : managed.find((each) => each.warehouseId === warehouseId);
+
+    if (to !== undefined) {
+      setElsewhere({ to, lotNo: lot.lotNo });
+      playErrorTone();
+      return;
+    }
+
     setAddedLotId(lot.lotId);
     signal('confirm');
     setLines((current) =>
@@ -240,6 +255,7 @@ export const StockTransferScreen = () => {
     arrivalsLoading,
     arrivalWarehouseId,
     toWarehouseId,
+    managed,
   ]);
 
   const notFound = lotMissing;
@@ -682,6 +698,23 @@ export const StockTransferScreen = () => {
             setKeypadFor(null);
           }}
           allowDecimal
+        />
+      )}
+      {elsewhere === null ? null : (
+        <SwitchWarehouseDialog
+          to={elsewhere.to}
+          scanned="lot"
+          losesWork={lines.length > 0}
+          onCancel={() => {
+            setElsewhere(null);
+          }}
+          onProceed={() => {
+            setElsewhere(null);
+            changeWarehouse(elsewhere.to.warehouseId);
+            if (toWarehouseId === elsewhere.to.warehouseId) setToWarehouseId(null);
+            clearLines();
+            setScannedLot(elsewhere.lotNo);
+          }}
         />
       )}
       {unsavedGuard}

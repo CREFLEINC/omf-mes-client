@@ -20,6 +20,7 @@ const B_S1 = 'SYN-M00000220261127000041';
 
 beforeEach(() => {
   globalThis.localStorage.clear();
+  rememberPopViewMode('pop');
 });
 
 afterEach(() => {

@@ -65,6 +65,19 @@ export const common = {
     signIn: '사번 확인',
     changeWorker: '사용자 전환',
     terminalWarehouse: (warehouse: string) => `이 기기 창고 ${warehouse}`,
+    warehouseSwitch: {
+      title: '창고 선택',
+      open: (warehouse: string) => `작업 창고 ${warehouse}, 창고 선택`,
+      ask: (warehouse: string) => `${warehouse} 창고로 변경할까요?`,
+      why: {
+        lot: '스캔한 자재가 있는 창고입니다.',
+        location: '스캔한 위치가 있는 창고입니다.',
+        line: '이 품목을 피킹할 창고입니다.',
+      },
+      returned: '지정된 창고가 변경되어 기본 창고로 돌아왔습니다.',
+      cancel: '취소',
+      proceed: '변경',
+    },
     exit: {
       title: '앱을 종료할까요?',
       cancel: '취소',

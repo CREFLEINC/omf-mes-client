@@ -1,3 +1,4 @@
+import type { ManagedWarehouse } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef } from 'react';
 
@@ -6,6 +7,7 @@ import { rowNumberStyle } from '../../patterns/row-number';
 import {
   activeLots,
   inTerminalScope,
+  isInManagedWarehouse,
   lineTiles,
   warehouseTagOf,
   type ShipmentRequestLine,
@@ -17,6 +19,7 @@ const tw = messages.productPicking.warehouse;
 
 export interface LineTallyProps {
   lines: readonly ShipmentRequestLine[];
+  managed?: readonly ManagedWarehouse[];
   itemOf: (line: ShipmentRequestLine) => { itemCode: string; itemName: string };
   uomOf: (uomId: number) => string;
   currentLineId: number | null;
@@ -27,6 +30,7 @@ export interface LineTallyProps {
 
 export const LineTally = ({
   lines,
+  managed = [],
   itemOf,
   uomOf,
   currentLineId,
@@ -78,8 +82,11 @@ export const LineTally = ({
               const tag = warehouseTagOf(line, tw);
 
               if (!mine) {
-                const reason =
-                  line.outOfScopeReason === 'OTHER_WAREHOUSE' ? 'OTHER_WAREHOUSE' : 'OTHER_PLANT';
+                const reason = isInManagedWarehouse(line, managed)
+                  ? 'MANAGED_WAREHOUSE'
+                  : line.outOfScopeReason === 'OTHER_WAREHOUSE'
+                    ? 'OTHER_WAREHOUSE'
+                    : 'OTHER_PLANT';
 
                 return (
                   <tr

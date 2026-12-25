@@ -3,6 +3,8 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { popWorkWarehouse } from '../../patterns/pop-work-warehouse';
+import { rememberPopViewMode } from '../../patterns/pop-view-mode';
 import { jsonResponse } from '../../test/api-harness';
 import { doneTextOf, returnedLotsOf } from './result-text';
 import { WORKER, lookupOf, pressKeys, renderReturn, scanLot } from './test-kit';
@@ -18,11 +20,13 @@ const setOnline = (value: boolean): void => {
 
 beforeEach(() => {
   globalThis.localStorage.clear();
+  rememberPopViewMode('pop');
   setOnline(true);
 });
 
 afterEach(() => {
   setOnline(true);
+  popWorkWarehouse.clear();
   globalThis.localStorage.clear();
 });
 
@@ -182,5 +186,42 @@ describe('P-01-03 반납 입고', () => {
     await waitFor(() => {
       expect(screen.queryByText(t.pop.pending(1))).toBeNull();
     });
+  });
+
+  it('오프라인에서 저장한 반납은 창고를 변경한 뒤에도 작업한 창고로 보낸다', async () => {
+    const user = userEvent.setup();
+    popWorkWarehouse.choose(31, WORKER);
+    const { sent } = renderReturn();
+
+    await scanLot(user, LOT_A);
+    await pressKeys(user, '20');
+    setOnline(false);
+    await user.click(submitButton(1));
+    await screen.findByText(t.pop.queued);
+
+    popWorkWarehouse.choose(22, WORKER);
+    setOnline(true);
+    globalThis.dispatchEvent(new Event('online'));
+
+    await waitFor(() => {
+      expect(sent.filter((each) => each.method === 'POST')).toHaveLength(1);
+    });
+    expect(sent.find((each) => each.method === 'POST')?.headers.get('X-Warehouse-Id')).toBe('31');
+  });
+
+  it('창고를 선택하지 않고 한 반납은 기본 창고로 보낸다', async () => {
+    const user = userEvent.setup();
+    const { sent } = renderReturn();
+
+    await scanLot(user, LOT_A);
+    await pressKeys(user, '20');
+    await user.click(submitButton(1));
+
+    await waitFor(() => {
+      expect(sent.filter((each) => each.method === 'POST')).toHaveLength(1);
+    });
+    expect(sent.find((each) => each.method === 'POST')?.headers.get('X-Warehouse-Id')).toBe(
+      'default',
+    );
   });
 });

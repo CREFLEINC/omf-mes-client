@@ -1,4 +1,4 @@
-import type { ApiClient } from '@omf-mes/api-client';
+import { WAREHOUSE_HEADER, warehouseHeaderOf, type ApiClient } from '@omf-mes/api-client';
 
 import type { OutboxEntry, OutboxFile, OutboxTransport } from '../patterns/outbox';
 import { runRequest, type ApiCallResult } from '../patterns/request';
@@ -29,7 +29,10 @@ export const createOutboxTransport = (api: ApiClient): OutboxTransport => {
 
     const body = entry.file === undefined ? entry.body : toFormData(entry.file);
 
-    const headers: Record<string, string> = { 'Idempotency-Key': entry.idempotencyKey };
+    const headers: Record<string, string> = {
+      'Idempotency-Key': entry.idempotencyKey,
+      [WAREHOUSE_HEADER]: warehouseHeaderOf(entry.warehouseId),
+    };
 
     if (entry.workerNo !== undefined) {
       headers['X-Worker-No'] = entry.workerNo;

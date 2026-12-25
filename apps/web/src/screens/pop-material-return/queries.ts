@@ -15,7 +15,6 @@ export const materialReturnKeys = {
   workOrders: (query: string) => ['material-return', 'work-orders', query] as const,
   workOrderLots: (workOrderId: number) =>
     ['material-return', 'work-orders', workOrderId, 'lots'] as const,
-  terminal: (terminalId: number) => ['material-return', 'terminal', terminalId] as const,
 };
 
 export const WORK_ORDER_PAGE_SIZE = 50;
@@ -28,28 +27,6 @@ export const useReturnLookup = () => {
       runRequest(() =>
         client.GET('/production/material-returns/lot-lookup', { params: { query: { lotNo } } }),
       ),
-  });
-};
-
-export const useTerminalWarehouse = (terminalId: number | null) => {
-  const { client } = useApiClient();
-
-  return useQuery({
-    queryKey: materialReturnKeys.terminal(terminalId ?? 0),
-    enabled: terminalId !== null,
-    staleTime: 5 * 60 * 1000,
-    queryFn: async () => {
-      const terminal = await runRequest(() =>
-        client.GET('/mdm/terminals/{terminalId}', {
-          params: { path: { terminalId: terminalId ?? 0 } },
-        }),
-      );
-
-      return {
-        warehouseId: terminal.warehouseId ?? null,
-        warehouseName: terminal.warehouseName ?? null,
-      };
-    },
   });
 };
 

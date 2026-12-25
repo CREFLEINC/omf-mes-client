@@ -30,6 +30,7 @@ export interface OutboxEntry {
   requiresLineResolution?: boolean;
   batchId?: string;
   workerNo?: string;
+  warehouseId?: number;
   file?: OutboxFile;
   pathFrom?: OutboxPathFrom;
 }

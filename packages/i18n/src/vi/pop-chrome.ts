@@ -263,6 +263,15 @@ export const popChrome: Translated<typeof ko.popChrome> = {
     terminalLabel: (code: string): string => `Máy trạm ${code}`,
     warehouseLabel: (code: string, name: string | null): string => `Kho ${named(name, code)}`,
     warehouseUnset: 'Chưa gán kho',
+    warehouseSwitch: {
+      title: 'Chọn kho',
+      requests: 'Yêu cầu xuất kho',
+      ask: (code: string): string => `Đổi sang kho ${code}?`,
+      loss: 'Nội dung đã quét hoặc đã nhập sẽ không được lưu.',
+      cancel: 'Hủy',
+      proceed: 'Đổi',
+      returned: 'Kho được chỉ định đã thay đổi nên đã quay về kho mặc định.',
+    },
     printerLabel: (name: string | null): string =>
       name === null ? 'Không có máy in, mở cài đặt' : `Máy in ${name}, mở cài đặt`,
     equipmentLabel: (code: string, name: string): string =>

@@ -1,11 +1,12 @@
 import { messages } from '@omf-mes/i18n';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import type { LookupResult, TerminalCodeNames } from './lookups';
-import { EMPTY_TERMINAL } from './terminal-draft';
+import { EMPTY_TERMINAL, type TerminalDraft } from './terminal-draft';
 import { TerminalForm } from './terminal-form';
 
 const t = messages.terminalProcessMap;
@@ -46,6 +47,32 @@ const noCodes: TerminalCodeNames = (() => {
   const empty = { nameOf: (code: string) => code, entries: [] };
   return { type: empty.nameOf, status: empty.nameOf, typeLookup: empty, statusLookup: empty };
 })();
+
+const ManyForm = ({ onDraft }: { onDraft: (draft: TerminalDraft) => void }) => {
+  const [draft, setDraft] = useState<TerminalDraft>({
+    ...EMPTY_TERMINAL,
+    plant: '1',
+    terminalTypeCode: 'MOBILE',
+    statusCode: 'RUNNING',
+  });
+  onDraft(draft);
+
+  return (
+    <TerminalForm
+      draft={draft}
+      errors={{}}
+      isNew
+      saveError={null}
+      fieldErrors={{}}
+      plants={lookup([{ value: '1', label: 'G1 합성 1공장', isActive: true }])}
+      codeNames={noCodes}
+      takesMany
+      onChange={(patch) => {
+        setDraft((current) => ({ ...current, ...patch }));
+      }}
+    />
+  );
+};
 
 describe('W-CO-06 단말 창고(피처 002)', () => {
   it('US5-1 창고는 누르면 검색란 · 선택지가 펼쳐진다 — 단말 공장의 사용 중인 창고만, 비우면 미지정, 공장을 바꾸면 비운다', async () => {
@@ -102,6 +129,7 @@ describe('W-CO-06 단말 창고(피처 002)', () => {
       plant: '2',
       warehouse: '',
       warehouseLabel: '',
+      warehouses: [],
       equipment: '',
       equipmentLabel: '',
     });
@@ -160,5 +188,46 @@ describe('W-CO-06 단말 창고(피처 002)', () => {
     await screen.findByRole('option', { name: 'EQ5 · 합성 사출기 1호' });
     expect(screen.queryByRole('option', { name: 'EQ3 · 다른 공장 사출기' })).toBeNull();
     expect(queries[0]?.searchParams.get('plantId')).toBe('1');
+  });
+
+  it('창고를 여러 곳 추가하고 기본 창고를 바꾸거나 뺄 수 있다', async () => {
+    const user = userEvent.setup();
+    let draft: TerminalDraft = EMPTY_TERMINAL;
+    renderWithProviders(
+      <ManyForm
+        onDraft={(next) => {
+          draft = next;
+        }}
+      />,
+      {
+        fetch: createStubFetch([
+          {
+            match: (request) => path(request) === '/mdm/warehouses',
+            respond: () => jsonResponse(page(WAREHOUSES)),
+          },
+        ]),
+      },
+    );
+    const add = async (name: string) => {
+      await user.click(screen.getByRole('combobox', { name: new RegExp(t.terminal.warehouse) }));
+      await user.click(await screen.findByRole('option', { name }));
+    };
+
+    await add('A01 합성 자재창고 A');
+    await add('P01 합성 제품창고 P');
+    await add('P01 합성 제품창고 P');
+    expect(draft.warehouses.map((each) => each.value)).toEqual(['11', '12']);
+    expect(draft.warehouse).toBe('11');
+
+    await user.click(
+      screen.getByRole('radio', { name: `${t.terminal.warehouseMain} P01 합성 제품창고 P` }),
+    );
+    expect(draft.warehouse).toBe('12');
+
+    await user.click(
+      screen.getByRole('button', { name: `P01 합성 제품창고 P ${t.terminal.warehouseRemove}` }),
+    );
+    expect(draft.warehouses.map((each) => each.value)).toEqual(['11']);
+    expect(draft.warehouse).toBe('11');
   });
 });

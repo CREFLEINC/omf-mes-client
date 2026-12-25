@@ -1,3 +1,4 @@
+import type { ManagedWarehouse } from '@omf-mes/api-client';
 import { createContext, useContext, type ReactNode } from 'react';
 
 import type { TerminalProcessRow } from './pop-registration';
@@ -9,6 +10,8 @@ export interface PopIdentity {
   workerNo: string | null;
   plantId?: number | null;
   warehouseId?: number | null;
+  defaultWarehouseId?: number | null;
+  warehouses?: readonly ManagedWarehouse[];
   terminalCode?: string | null;
 }
 

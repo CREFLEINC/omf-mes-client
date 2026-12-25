@@ -28,6 +28,7 @@ import {
   puToast,
 } from '../../patterns/pop-uniform';
 import { toApiError } from '../../patterns/request';
+import { useHoldWarehouse } from '../../patterns/pop-warehouse-hold';
 import { useShipmentMeasurements } from '../oqc-inspection/shipment-measurements';
 import { formatDateTime } from '../oqc-inspection/types';
 import { useReinspectionReasons } from '../parts-iqc-inspection/reinspection-reason-field';
@@ -64,6 +65,7 @@ import {
   type PadTarget,
 } from './pad';
 import { PopJudgmentPanel, PopWorkHead } from './work-parts';
+import { hasMeasurementEntry } from './measurement-entry';
 
 const t = messages.popLotOqc;
 const judgmentNames = messages.oqcInspection.shipment.judgments;
@@ -316,6 +318,11 @@ export const usePopLotOqc = ({
       measurements.changeJudgment(rowKey, code);
     },
   };
+
+  useHoldWarehouse(
+    'unsaved',
+    open && (judgment !== null || defectRows.length > 0 || hasMeasurementEntry(measurements)),
+  );
 
   const needsReason = open && needsReinspectionReason(lookup);
   const reasons = useReinspectionReasons(needsReason);

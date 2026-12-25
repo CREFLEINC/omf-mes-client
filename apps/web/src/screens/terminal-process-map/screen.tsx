@@ -172,6 +172,7 @@ export const TerminalProcessMapScreen = () => {
   const divisionPlantId = plant.plantIds === null ? '' : plant.plantId;
   const plantFixed = plant.plantIds?.size === 1;
   const terminals = useTerminals(filters, divisionPlantId, !plant.isChecking);
+  const takesMany = (terminals.data?.items ?? []).some((row) => row.warehouses !== null);
   const locateTerminal = useLocateTerminal();
   const listPaneRef = useRef<HTMLElement>(null);
   const [revealId, setRevealId] = useState<number | null>(null);
@@ -325,11 +326,11 @@ export const TerminalProcessMapScreen = () => {
     if (selected === null || editNeedsProcess || !checkTerminal()) return;
 
     const isPop = selected.terminalTypeCode === POP_TYPE;
-    const body = toUpdateBody(terminalDraft);
+    const body = toUpdateBody(terminalDraft, takesMany);
     const anyProcessChanged = isPop && editAnyProcess !== selected.isAnyProcess;
     const infoChanged =
       anyProcessChanged ||
-      JSON.stringify(body) !== JSON.stringify(toUpdateBody(toTerminalDraft(selected)));
+      JSON.stringify(body) !== JSON.stringify(toUpdateBody(toTerminalDraft(selected), takesMany));
     const sendsProcesses = isPop && !editAnyProcess && isDirty(grid, original);
 
     if (!infoChanged && sendsProcesses) {
@@ -445,7 +446,10 @@ export const TerminalProcessMapScreen = () => {
       header: t.list.warehouse,
       width: '260px',
       render: (row) => {
-        const name = row.warehouseName ?? t.list.notAvailable;
+        const name =
+          (row.warehouses?.length ?? 0) > 1
+            ? t.list.warehouseMore(row.warehouseName ?? '', (row.warehouses?.length ?? 0) - 1)
+            : (row.warehouseName ?? t.list.notAvailable);
         return (
           <CutHint className="cut-hint-text" text={name}>
             {name}
@@ -605,11 +609,19 @@ export const TerminalProcessMapScreen = () => {
               <tr>
                 <th scope="row">{t.terminal.warehouse}</th>
                 <td>
-                  {selected.warehouseId === null
-                    ? t.list.notAvailable
-                    : selectedWarehouseLabel !== ''
-                      ? selectedWarehouseLabel
-                      : (selected.warehouseName ?? t.list.notAvailable)}
+                  {selected.warehouses !== null && selected.warehouses.length > 1
+                    ? selected.warehouses
+                        .map((each) =>
+                          each.warehouseId === selected.warehouseId
+                            ? `${each.warehouseCode} (${t.terminal.warehouseMain})`
+                            : each.warehouseCode,
+                        )
+                        .join(', ')
+                    : selected.warehouseId === null
+                      ? t.list.notAvailable
+                      : selectedWarehouseLabel !== ''
+                        ? selectedWarehouseLabel
+                        : (selected.warehouseName ?? t.list.notAvailable)}
                 </td>
               </tr>
               {selected.terminalTypeCode === POP_TYPE && (
@@ -795,6 +807,7 @@ export const TerminalProcessMapScreen = () => {
         plantFixed={plantFixed}
         processes={processes}
         codeNames={codeNames}
+        takesMany={takesMany}
         onChange={changeDraft}
         validate={checkTerminal}
         onClose={(createdId, finished) => {
@@ -858,6 +871,7 @@ export const TerminalProcessMapScreen = () => {
           fieldErrors={update.fieldErrors}
           plants={plants}
           codeNames={codeNames}
+          takesMany={takesMany}
           onChange={changeDraft}
           processRequired={editNeedsProcess}
           processNoteId={processNoteId}

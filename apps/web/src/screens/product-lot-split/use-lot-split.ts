@@ -9,6 +9,7 @@ import { PRODUCTION_DEFAULT_PAPER } from '../../patterns/label/production-sheet'
 import { parseQtyInput } from '../../patterns/package-qty';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { toApiError } from '../../patterns/request';
+import { useHoldWarehouse } from '../../patterns/pop-warehouse-hold';
 import { useLabelPrinter } from '../pop-material-lot-label/label-printer';
 import { useLabelPrintRunner } from '../production-result/flow-print';
 import {
@@ -84,6 +85,9 @@ export const useLotSplit = () => {
     createSplit.isPending ||
     reissue.isPending ||
     runner.state.phase === 'sending';
+
+  useHoldWarehouse('running', isBusy);
+  useHoldWarehouse('unsaved', found !== null);
 
   const lot = found?.lot ?? null;
   const lotBlock = found?.blocked ?? null;

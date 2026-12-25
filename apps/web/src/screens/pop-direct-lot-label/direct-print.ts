@@ -15,6 +15,7 @@ import type { LabelPaperSize } from '../../patterns/label/sheet';
 import { renditionShell } from '../../patterns/pop-print';
 import { runRequest, toApiError } from '../../patterns/request';
 import { serverReasonOf } from '../../patterns/server-reason';
+import { useHoldWarehouse } from '../../patterns/pop-warehouse-hold';
 import { buildProductionLotLabel } from '../production-result/label-tspl';
 import {
   directLotKeys,
@@ -54,6 +55,7 @@ export const useDirectLabelPrint = (workerNo: string | null): DirectPrintHandle 
   const queryClient = useQueryClient();
   const running = useRef(false);
   const [isRunning, setIsRunning] = useState(false);
+  useHoldWarehouse('running', isRunning);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
 
   const run = useCallback(
