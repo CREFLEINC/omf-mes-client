@@ -2,8 +2,10 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect } from 'react';
 import { useLocation, useNavigate, useRouteError } from 'react-router';
 
+import { usePopIdentity } from '../patterns/pop-identity';
 import { POP_HOME_PATH } from '../patterns/pop-screen-catalog';
 import { PuButton, PuEmpty } from '../patterns/pop-uniform';
+import { usePopViewMode } from '../patterns/pop-view-mode';
 
 const t = messages.popChrome.screenError;
 
@@ -18,6 +20,7 @@ export const PopScreenError = () => {
   useLogRouteError();
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
+  const isPc = usePopViewMode(usePopIdentity().warehouseId) === 'pc';
 
   return (
     <div className="pop-screen-error">
@@ -31,7 +34,7 @@ export const PopScreenError = () => {
           >
             {t.retry}
           </PuButton>
-          {pathname !== POP_HOME_PATH && (
+          {!isPc && pathname !== POP_HOME_PATH && (
             <PuButton
               onClick={() => {
                 void navigate(POP_HOME_PATH);
