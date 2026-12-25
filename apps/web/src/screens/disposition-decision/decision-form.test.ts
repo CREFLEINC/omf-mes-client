@@ -121,6 +121,33 @@ describe('toDecisionCreateBody', () => {
     ).toMatchObject({ dispositionTypeCode: 'RETURN', decisionQty: 120, uomId: 7001 });
   });
 
+  it('반품 구분이 필요하면 고르기 전에는 막고, 고르면 싣는다', () => {
+    const context = { ...CONTEXT, returnPlanRequired: true };
+    const value = form({ dispositionTypeCode: 'RETURN' });
+
+    expect(validateDecisionForm(value, context).returnPlanCode).toBe(t.returnPlanRequired);
+    expect(toDecisionCreateBody(value, 7001, context)).toBeUndefined();
+    expect(
+      toDecisionCreateBody({ ...value, returnPlanCode: 'EXCHANGE' }, 7001, context),
+    ).toMatchObject({ dispositionTypeCode: 'RETURN', returnPlanCode: 'EXCHANGE' });
+  });
+
+  it('공장간 반송과 반품이 아닌 처분에는 반품 구분을 싣지 않는다', () => {
+    expect(
+      toDecisionCreateBody(
+        form({ dispositionTypeCode: 'RETURN', returnPlanCode: 'EXCHANGE' }),
+        7001,
+        CONTEXT,
+      ),
+    ).not.toHaveProperty('returnPlanCode');
+    expect(
+      toDecisionCreateBody(form({ returnPlanCode: 'EXCHANGE' }), 7001, {
+        ...CONTEXT,
+        returnPlanRequired: true,
+      }),
+    ).not.toHaveProperty('returnPlanCode');
+  });
+
   it('⛔ 판정자·판정 시각을 싣지 않는다 — 서버가 채운다', () => {
     const body = toDecisionCreateBody(form(), 7001, CONTEXT);
 

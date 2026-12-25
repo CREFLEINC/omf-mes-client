@@ -10,6 +10,7 @@ import { runRequest } from '../../patterns/request';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import { DisposalRequestDialog } from '../product-disposal-request/request-dialog';
 import { ReinstatementDialog } from '../stock-reinstatement/reinstatement-dialog';
+import { InterplantReturnDialog } from './interplant-return-dialog';
 import { lookupKeys } from './lookups';
 import { balanceKeys, lotKeys, transactionKeys } from './queries';
 
@@ -29,6 +30,8 @@ export interface PendingDecision {
   lotId: number | null;
   lotNo: string | null;
   decisionQty: number;
+  nonconformanceId: number;
+  isInterplantReturn: boolean;
 }
 
 export const usePendingDecisions = (target: DispositionTarget, scope: StockScope) => {
@@ -60,6 +63,8 @@ export const usePendingDecisions = (target: DispositionTarget, scope: StockScope
         lotId: item.lotId ?? null,
         lotNo: item.lotNo ?? null,
         decisionQty: item.decisionQty,
+        nonconformanceId: item.nonconformanceId,
+        isInterplantReturn: item.returnMethodCode === 'INTERPLANT_RETURN',
       }));
     },
   });
@@ -132,7 +137,7 @@ const isReinstatable = (decision: PendingDecision): boolean =>
 const isScrap = (decision: PendingDecision): boolean => decision.dispositionTypeCode === 'SCRAP';
 
 const isSupplierReturn = (decision: PendingDecision): boolean =>
-  decision.dispositionTypeCode === 'RETURN';
+  decision.dispositionTypeCode === 'RETURN' && !decision.isInterplantReturn;
 
 const SUPPLIER_RETURN_PATH = '/logistics/supplier-return';
 
@@ -170,7 +175,13 @@ const useOpenSupplierReturn = (decisions: readonly PendingDecision[]): (() => vo
   };
 };
 
-type Action = 'reinstate' | 'disposal';
+type Action = 'reinstate' | 'disposal' | 'interplantReturn';
+
+const PICK_TITLES: Record<Action, string> = {
+  reinstate: t.pick.reinstateTitle,
+  disposal: t.pick.disposalTitle,
+  interplantReturn: t.pick.interplantReturnTitle,
+};
 
 interface PickDialogProps {
   action: Action;
@@ -189,7 +200,7 @@ const PickDialog = ({ action, decisions, onClose, onPick }: PickDialogProps) => 
       size="md"
       className="stock-status-pick-dialog"
       onClose={onClose}
-      title={action === 'reinstate' ? t.pick.reinstateTitle : t.pick.disposalTitle}
+      title={PICK_TITLES[action]}
       closeOnBackdropClick={false}
       footer={
         <>
@@ -210,7 +221,7 @@ const PickDialog = ({ action, decisions, onClose, onPick }: PickDialogProps) => 
       <RadioGroup
         name="stock-status-pick-decision"
         value={value}
-        aria-label={action === 'reinstate' ? t.pick.reinstateTitle : t.pick.disposalTitle}
+        aria-label={PICK_TITLES[action]}
         onChange={setValue}
       >
         {decisions.map((decision) => (
@@ -220,8 +231,10 @@ const PickDialog = ({ action, decisions, onClose, onPick }: PickDialogProps) => 
           >
             {t.pick.option(
               decision.lotNo ?? t.values.noLot,
-              t.pick.types[decision.dispositionTypeCode as keyof typeof t.pick.types] ??
-                decision.dispositionTypeCode,
+              decision.isInterplantReturn
+                ? t.actions.interplantReturn
+                : (t.pick.types[decision.dispositionTypeCode as keyof typeof t.pick.types] ??
+                    decision.dispositionTypeCode),
               decision.decisionQty,
             )}
           </Radio>
@@ -234,7 +247,7 @@ const PickDialog = ({ action, decisions, onClose, onPick }: PickDialogProps) => 
 export interface LotDispositionActionsProps {
   target: DispositionTarget;
   scope: StockScope;
-  only?: Action;
+  only?: Exclude<Action, 'interplantReturn'>;
   hideEmptyNote?: boolean;
 }
 
@@ -249,11 +262,14 @@ export const LotDispositionActions = ({
   const [picking, setPicking] = useState<Action | null>(null);
   const [reinstate, setReinstate] = useState<PendingDecision | null>(null);
   const [disposal, setDisposal] = useState<PendingDecision | null>(null);
+  const [interplant, setInterplant] = useState<PendingDecision | null>(null);
 
   const decisions = target === null ? [] : (pending.data ?? []);
   const reinstatableDecisions = only === 'disposal' ? [] : decisions.filter(isReinstatable);
   const scrap = only === 'reinstate' ? [] : decisions.filter(isScrap);
   const supplierReturns = only === undefined ? decisions.filter(isSupplierReturn) : [];
+  const interplantReturns =
+    only === undefined ? decisions.filter((decision) => decision.isInterplantReturn) : [];
   const openSupplierReturn = useOpenSupplierReturn(supplierReturns);
   const lotsWithDefectStock = useLotsWithDefectStock(
     target,
@@ -277,11 +293,17 @@ export const LotDispositionActions = ({
     void queryClient.invalidateQueries({ queryKey: balanceKeys.all });
     void queryClient.invalidateQueries({ queryKey: lotPendingKeys.all });
     void queryClient.invalidateQueries({ queryKey: transactionKeys.listAll });
-    for (const decision of [reinstate, disposal]) {
+    for (const decision of [reinstate, disposal, interplant]) {
       if (decision?.lotId != null) {
         void queryClient.invalidateQueries({ queryKey: lotKeys.detail(decision.lotId) });
       }
     }
+  };
+
+  const open = (action: Action, decision: PendingDecision): void => {
+    if (action === 'reinstate') setReinstate(decision);
+    else if (action === 'disposal') setDisposal(decision);
+    else setInterplant(decision);
   };
 
   const start = (action: Action, candidates: PendingDecision[]): void => {
@@ -290,8 +312,7 @@ export const LotDispositionActions = ({
       setPicking(action);
       return;
     }
-    if (action === 'reinstate') setReinstate(only);
-    else setDisposal(only);
+    open(action, only);
   };
 
   return (
@@ -329,6 +350,18 @@ export const LotDispositionActions = ({
           {t.actions.supplierReturn}
         </Button>
       )}
+      {interplantReturns.length > 0 && (
+        <Button
+          size="sm"
+          variant="outlined"
+          leadingIcon={<Icon name="local_shipping" size={18} />}
+          onClick={() => {
+            start('interplantReturn', interplantReturns);
+          }}
+        >
+          {t.actions.interplantReturn}
+        </Button>
+      )}
       {notInDefectWarehouse && (
         <p className="iqc-inspection-action-note" data-tone="info" role="status">
           <Icon name="info" size={16} aria-hidden />
@@ -341,7 +374,8 @@ export const LotDispositionActions = ({
         pending.isSuccess &&
         reinstatableDecisions.length === 0 &&
         scrap.length === 0 &&
-        supplierReturns.length === 0 && (
+        supplierReturns.length === 0 &&
+        interplantReturns.length === 0 && (
           <p className="iqc-inspection-action-note" data-tone="info" role="status">
             <Icon name="info" size={16} aria-hidden />
             {only === 'reinstate' ? t.actions.noReinstate : t.actions.noDisposition}
@@ -350,13 +384,18 @@ export const LotDispositionActions = ({
       {picking !== null && (
         <PickDialog
           action={picking}
-          decisions={picking === 'reinstate' ? reinstatable : scrap}
+          decisions={
+            picking === 'reinstate'
+              ? reinstatable
+              : picking === 'disposal'
+                ? scrap
+                : interplantReturns
+          }
           onClose={() => {
             setPicking(null);
           }}
           onPick={(decision) => {
-            if (picking === 'reinstate') setReinstate(decision);
-            else setDisposal(decision);
+            open(picking, decision);
             setPicking(null);
           }}
         />
@@ -370,6 +409,19 @@ export const LotDispositionActions = ({
           onDone={() => {
             refresh();
             setReinstate(null);
+          }}
+        />
+      )}
+      {interplant !== null && (
+        <InterplantReturnDialog
+          decisionId={interplant.dispositionDecisionId}
+          nonconformanceId={interplant.nonconformanceId}
+          onClose={() => {
+            setInterplant(null);
+          }}
+          onDone={() => {
+            refresh();
+            setInterplant(null);
           }}
         />
       )}

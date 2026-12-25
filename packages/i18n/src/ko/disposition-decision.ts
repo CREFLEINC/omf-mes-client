@@ -121,6 +121,7 @@ export const dispositionDecision = {
     sortRefused: '종결되었거나 이미 판정 또는 특채가 있는 부적합은 선별할 수 없습니다',
     reasonRequired: '판정 사유를 입력해 주세요.',
     dispositionRequired: '처분 유형을 선택해 주세요',
+    returnPlanRequired: '반품 구분을 선택해 주세요',
     savingReason: '판정을 저장하는 중입니다',
     uncertainReason: '앞서 저장한 판정의 처리 결과를 먼저 확인해 주세요',
     uncertainOtherTarget: (nonconformanceNo: string): string =>
@@ -131,6 +132,15 @@ export const dispositionDecision = {
     selectFirstReason: '먼저 판정할 부적합을 선택해 주세요',
     reloadDetail: '부적합 상태 다시 확인',
     success: '판정을 저장했습니다',
+  },
+  returnPlan: {
+    label: '반품 구분',
+    replacedQty: '교환 입고 수량',
+    values: {
+      RETURN_ONLY: '반품만',
+      EXCHANGE: '교환',
+      SUPPLIER_REWORK: '공급처 재작업',
+    },
   },
   confirm: {
     title: '처분 판정 확인',
@@ -168,7 +178,15 @@ export const dispositionDecision = {
     inspectionRequestNo: 'IQC 검사',
     supplier: '공급사',
     sourceColumn: '발생 구분',
-    source: { IQC: 'IQC 자재 입하', RETURN: '반품', PRODUCT: 'OQC 제품' },
+    source: {
+      IQC: 'IQC 자재 입하',
+      RETURN: '반품',
+      PRODUCT: 'OQC 제품',
+      TRANSFER_ARRIVAL: '공장간 이동 도착',
+      INTERPLANT_RETURNED: '공장간 반송',
+    },
+    returnTransferNo: '반송 이동번호',
+    returnedFrom: '반송 전 부적합 번호',
     sortedFromTail: (tail: string): string => `, ${tail} 에서 선별`,
     matching: '검사 결과',
     noMatch: '연결된 검사 결과 없음',
@@ -252,6 +270,7 @@ export const dispositionDecision = {
       CONCESSION: '특채',
       RETURN: '공급사 반품',
     },
+    interplantReturn: '공장간 반송',
     dispositionProgress: {
       NOT_STARTED: '미판정',
       PARTIAL: '일부 판정',

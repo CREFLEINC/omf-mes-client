@@ -9,6 +9,7 @@ import type { Candidate, WorkRecordDetail } from './forward-contract';
 import { classifyFailure, saveAllocations } from './mutations';
 import { invalidateInboundSiblings, useAllocationCandidates, workRecordKeys } from './queries';
 import {
+  allocatableQtyOf,
   checkAllocations,
   excessOf,
   formatQty,
@@ -33,9 +34,11 @@ const shownLines = (detail: WorkRecordDetail, candidates: readonly Candidate[]):
 
 export const AllocationSection = ({
   detail,
+  editLocked,
   onEditingChange,
 }: {
   detail: WorkRecordDetail;
+  editLocked: boolean;
   onEditingChange: (editing: boolean) => void;
 }) => {
   const { client } = useApiClient();
@@ -50,6 +53,7 @@ export const AllocationSection = ({
 
   const editable = detail.statusCode === 'RECEIVED';
   const uom = detail.uomCode;
+  const limitQty = allocatableQtyOf(detail);
 
   const setEditing = (next: Record<number, string> | null): void => {
     setValues(next);
@@ -76,7 +80,7 @@ export const AllocationSection = ({
     );
 
   const lines = shownLines(detail, candidates.data ?? []);
-  const live = values === null ? null : checkAllocations(lines, values, detail.receivedQty, uom);
+  const live = values === null ? null : checkAllocations(lines, values, limitQty, uom);
   const errors = live === null ? [] : [...live.errors, ...serverErrors];
   const sum = live?.sum ?? lines.reduce((total, candidate) => total + candidate.thisLotQty, 0);
   const unallocated = live?.unallocated ?? detail.unallocatedQty;
@@ -111,17 +115,16 @@ export const AllocationSection = ({
         const line = lines.find(
           (candidate) => candidate.purchaseOrderLineId === failure.details?.purchaseOrderLineId,
         );
-        const received = failure.details?.receivedQty;
         const allocated = failure.details?.allocatedQty;
-        if (line === undefined && received !== undefined && allocated !== undefined)
+        if (line === undefined && allocated !== undefined)
           setServerErrors([
             {
               purchaseOrderLineId: null,
               text: te.overTotal(
                 formatQty(allocated),
-                formatQty(received),
+                formatQty(limitQty),
                 uom,
-                formatQty(allocated - received),
+                formatQty(allocated - limitQty),
               ),
             },
           ]);
@@ -284,11 +287,7 @@ export const AllocationSection = ({
                 <td>{td.totalLabel}</td>
                 <td colSpan={3} />
                 <td className="is-number" data-align="end">
-                  {td.total(
-                    formatQty(sum + Math.max(0, unallocated)),
-                    formatQty(detail.receivedQty),
-                    uom,
-                  )}
+                  {td.total(formatQty(sum + Math.max(0, unallocated)), formatQty(limitQty), uom)}
                 </td>
                 {isEditing && <td colSpan={2} />}
               </tr>
@@ -308,6 +307,7 @@ export const AllocationSection = ({
             <Button
               variant="outlined"
               size="sm"
+              disabled={editLocked}
               onClick={() =>
                 setEditing(
                   Object.fromEntries(

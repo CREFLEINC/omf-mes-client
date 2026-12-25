@@ -7,6 +7,12 @@ import type {
 } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { formatPlantDateTime } from '../../patterns/plant-time';
+import {
+  INTERPLANT_RETURN,
+  nonconformanceOriginOf,
+  returnPlanLabel,
+  type NonconformanceOrigin,
+} from './disposition-codes';
 
 export type Nonconformance = NonconformanceForward005;
 export type NonconformanceLot = NonconformanceLotForward005;
@@ -56,12 +62,17 @@ export interface NonconformanceRow {
 
 export const sourceTextOf = (nonconformance: Nonconformance): string => {
   const t = messages.dispositionDecision.inboundLot;
+  const origin = nonconformanceOriginOf(nonconformance);
   const base =
-    nonconformance.inboundLotNo != null
-      ? t.source.IQC
-      : nonconformance.sourceCode === 'RETURN'
-        ? t.source.RETURN
-        : t.source.PRODUCT;
+    origin === 'interplantReturned'
+      ? t.source.INTERPLANT_RETURNED
+      : origin === 'transferArrival'
+        ? t.source.TRANSFER_ARRIVAL
+        : nonconformance.inboundLotNo != null
+          ? t.source.IQC
+          : nonconformance.sourceCode === 'RETURN'
+            ? t.source.RETURN
+            : t.source.PRODUCT;
   const from = nonconformance.sortedFromNonconformanceNo;
   return from == null || from === '' ? base : `${base}${t.sortedFromTail(from.slice(-4))}`;
 };
@@ -132,6 +143,9 @@ export interface DecisionRow {
   reason: string;
   decidedAtText: string;
   decidedBy: number;
+  isInterplantReturn: boolean;
+  returnPlanText: string | null;
+  replacedQtyText: string | null;
 }
 
 export const toDecisionRow = (decision: DispositionDecision): DecisionRow => ({
@@ -142,6 +156,12 @@ export const toDecisionRow = (decision: DispositionDecision): DecisionRow => ({
   reason: decision.reason,
   decidedAtText: formatDateTime(decision.decidedAt),
   decidedBy: decision.decidedBy,
+  isInterplantReturn: decision.returnMethodCode === INTERPLANT_RETURN,
+  returnPlanText: returnPlanLabel(decision.returnPlanCode),
+  replacedQtyText:
+    decision.returnPlanCode == null && (decision.replacedQty ?? 0) === 0
+      ? null
+      : formatQty(decision.replacedQty ?? 0),
 });
 
 export interface NonconformanceDetailView {
@@ -157,6 +177,9 @@ export interface NonconformanceDetailView {
   inspectionRequestNo?: string | null;
   supplierName?: string | null;
   sortedFrom?: { nonconformanceId: number; nonconformanceNo: string } | null;
+  origin: NonconformanceOrigin;
+  returnStockTransferNo?: string | null;
+  returnedFromNonconformanceNo?: string | null;
   unmatchedResults?: IqcResultRef[];
 }
 
@@ -185,6 +208,9 @@ export const toDetailView = (nonconformance: Nonconformance): NonconformanceDeta
             nonconformance.sortedFromNonconformanceNo ??
             String(nonconformance.sortedFromNonconformanceId),
         },
+  origin: nonconformanceOriginOf(nonconformance),
+  returnStockTransferNo: nonconformance.returnStockTransferNo ?? null,
+  returnedFromNonconformanceNo: nonconformance.returnedFromNonconformanceNo ?? null,
   unmatchedResults: nonconformance.unmatchedResults ?? [],
 });
 

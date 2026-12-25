@@ -164,6 +164,9 @@ describe('toDecisionRow', () => {
       reason: '표면만 손상돼 재작업으로 회복된다',
       decidedAtText: '2026-08-12 12:20',
       decidedBy: 4001,
+      isInterplantReturn: false,
+      returnPlanText: null,
+      replacedQtyText: null,
     });
   });
 });

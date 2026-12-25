@@ -5,7 +5,12 @@ import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import type { MasterDataPlant } from '../../patterns/master-data-plant';
 import { runRequest } from '../../patterns/request';
-import type { Candidate, WorkRecordDetail, WorkRecordLot } from './forward-contract';
+import type {
+  Candidate,
+  ReplacementCandidate,
+  WorkRecordDetail,
+  WorkRecordLot,
+} from './forward-contract';
 import type { View } from './types';
 
 type Plant = components['schemas']['Plant'];
@@ -21,6 +26,8 @@ export const workRecordKeys = {
   finalizePending: (plantId: number) => [...ROOT, 'finalize-pending', plantId] as const,
   detail: (inboundLotId: number) => [...ROOT, 'detail', inboundLotId] as const,
   candidates: (inboundLotId: number) => [...ROOT, 'candidates', inboundLotId] as const,
+  replacementCandidates: (inboundLotId: number) =>
+    [...ROOT, 'replacement-candidates', inboundLotId] as const,
 };
 
 export const SIBLING_KEYS = [
@@ -142,6 +149,26 @@ export const useAllocationCandidates = (
         await runRequest(() =>
           client.GET('/logistics/inbound-lots/{inboundLotId}/allocation-candidates', {
             params: { path: { inboundLotId: inboundLotId as number } },
+          }),
+        )
+      ).items,
+  });
+};
+
+export const useReplacementCandidates = (
+  inboundLotId: number,
+  enabled: boolean,
+): UseQueryResult<ReplacementCandidate[]> => {
+  const { client } = useApiClient();
+  return useQuery({
+    queryKey: workRecordKeys.replacementCandidates(inboundLotId),
+    enabled,
+    staleTime: 0,
+    queryFn: async () =>
+      (
+        await runRequest(() =>
+          client.GET('/logistics/inbound-lots/{inboundLotId}/replacement-candidates', {
+            params: { path: { inboundLotId } },
           }),
         )
       ).items,

@@ -27,14 +27,37 @@ export const DecisionHistory = ({ rows, uoms, isLoading, isError }: DecisionHist
       key: 'dispositionTypeCode',
       align: 'center',
       header: t.fields.dispositionTypeCode,
-      render: (row) => dispositionTypeLabel(row.dispositionTypeCode),
+      render: (row) =>
+        row.isInterplantReturn
+          ? t.values.interplantReturn
+          : dispositionTypeLabel(row.dispositionTypeCode),
     },
+    ...(rows.some((row) => row.returnPlanText !== null || row.replacedQtyText !== null)
+      ? [
+          {
+            key: 'returnPlan',
+            align: 'center',
+            header: t.returnPlan.label,
+            render: (row) => row.returnPlanText ?? messages.common.reference.empty,
+          } satisfies Column<DecisionRow>,
+        ]
+      : []),
     {
       key: 'qty',
       align: 'end',
       header: t.fields.decisionQty,
       render: (row) => row.decisionQtyText,
     },
+    ...(rows.some((row) => row.replacedQtyText !== null)
+      ? [
+          {
+            key: 'replacedQty',
+            align: 'end',
+            header: t.returnPlan.replacedQty,
+            render: (row) => row.replacedQtyText ?? messages.common.reference.empty,
+          } satisfies Column<DecisionRow>,
+        ]
+      : []),
     {
       key: 'uom',
       header: t.fields.uom,

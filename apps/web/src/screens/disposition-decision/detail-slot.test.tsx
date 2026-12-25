@@ -35,6 +35,7 @@ const baseProps = (): DetailSlotProps => ({
       openedAtText: '2026-08-12 09:30',
       description: '도장 표면 박리',
       affectedQtyText: '320',
+      origin: 'other',
       lots: [
         {
           nonconformanceLotId: 9001,

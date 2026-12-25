@@ -472,9 +472,11 @@ export const DocumentProgressScreen = () => {
         onOpen={openScreen}
         statusName={statusName}
         subTypeName={subTypeName}
+        supplierReturn={cancelLockQuery.data?.supplierReturn}
       >
         <CancelPane
           hasCancelResource={cancelResource !== null}
+          isReplaced={(cancelLockQuery.data?.supplierReturn?.replacedQty ?? 0) > 0}
           availability={readCancelAvailability(progress)}
           lock={cancelLock}
           reason={cancelReason}

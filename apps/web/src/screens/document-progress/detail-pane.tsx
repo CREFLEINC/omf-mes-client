@@ -4,7 +4,8 @@ import type { ReactNode } from 'react';
 
 import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
 import { documentTypeName } from './document-types';
-import type { CodeNameOf } from './queries';
+import { returnPlanLabel } from '../disposition-decision/disposition-codes';
+import type { CodeNameOf, SupplierReturnSummary } from './queries';
 import { ItemsPane } from './items-pane';
 import { judgeScreenOpen, type ScreenRouteTable } from './screen-routes';
 import { StepsPane } from './steps-pane';
@@ -19,6 +20,7 @@ export interface DetailPaneProps {
   onOpen: (path: string) => void;
   statusName: CodeNameOf;
   subTypeName: CodeNameOf;
+  supplierReturn?: SupplierReturnSummary | undefined;
   children?: ReactNode;
 }
 
@@ -28,6 +30,7 @@ export const DetailPane = ({
   onOpen,
   statusName,
   subTypeName,
+  supplierReturn,
   children,
 }: DetailPaneProps) => {
   const { progress } = detail;
@@ -53,6 +56,20 @@ export const DetailPane = ({
     { key: 'plannedQty', label: t.detail.plannedQty, value: String(progress.plannedQty) },
     { key: 'processedQty', label: t.detail.processedQty, value: String(progress.processedQty) },
     { key: 'remainingQty', label: t.detail.remainingQty, value: String(progress.remainingQty) },
+    ...(supplierReturn === undefined
+      ? []
+      : [
+          {
+            key: 'returnPlan',
+            label: t.detail.returnPlan,
+            value: returnPlanLabel(supplierReturn.returnPlanCode) ?? t.values.empty,
+          },
+          {
+            key: 'replacedQty',
+            label: t.detail.replacedQty,
+            value: String(supplierReturn.replacedQty),
+          },
+        ]),
   ];
 
   return (

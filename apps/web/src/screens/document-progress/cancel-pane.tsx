@@ -21,6 +21,7 @@ export interface CancelWithdrawAction {
 
 export interface CancelPaneProps {
   hasCancelResource: boolean;
+  isReplaced?: boolean;
   availability: CancelAvailability;
   lock: CancelLock;
   reason: string;
@@ -118,6 +119,7 @@ const LockFailure = ({ error, onRetry }: LockFailureProps) => {
 
 export const CancelPane = ({
   hasCancelResource,
+  isReplaced = false,
   availability,
   lock,
   reason,
@@ -149,6 +151,8 @@ export const CancelPane = ({
   const canRequest = !isBlocked && lock.kind === 'ready' && hasReason;
 
   const blockNote = ((): string | null => {
+    if (isBlocked && isReplaced && availability.reasonCode === 'STATE_LOCKED')
+      return t.cancelRequest.blocked(t.blockReasons.REPLACED);
     if (isBlocked) return t.cancelRequest.blocked(describeCancelBlockReason(availability));
 
     return lock.kind === 'preparing' ? t.cancelRequest.preparing : null;

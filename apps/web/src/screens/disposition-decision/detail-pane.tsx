@@ -166,6 +166,12 @@ export const DetailPane = ({
       : [[t.inboundLot.supplier, view.supplierName] as [string, ReactNode]]),
     [t.fields.openedAt, view.openedAtText],
     ...inboundFacts,
+    ...(view.returnStockTransferNo == null
+      ? []
+      : [[t.inboundLot.returnTransferNo, view.returnStockTransferNo] as [string, ReactNode]]),
+    ...(view.returnedFromNonconformanceNo == null
+      ? []
+      : [[t.inboundLot.returnedFrom, view.returnedFromNonconformanceNo] as [string, ReactNode]]),
     [t.fields.severityCode, <SeverityBadge severity={severity} code={view.severityCode} />],
     ...(view.sortedFrom === null || view.sortedFrom === undefined
       ? []

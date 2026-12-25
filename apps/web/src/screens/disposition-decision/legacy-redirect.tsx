@@ -45,7 +45,10 @@ const ToNonconformance = ({
   itemId: number | null;
 }) => {
   const { client } = useApiClient();
-  const requestId = nonconformance.inspectionRequestId ?? null;
+  const requestId =
+    nonconformance.returnStockTransferId == null
+      ? (nonconformance.inspectionRequestId ?? null)
+      : null;
   const request = useQuery({
     queryKey: ['disposition-decision', 'legacy-request', requestId],
     enabled: requestId !== null,

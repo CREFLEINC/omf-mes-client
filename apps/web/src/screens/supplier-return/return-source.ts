@@ -8,7 +8,14 @@ export interface ReturnDisposition {
   dispositionDecisionId: number;
   decisionQty: number;
   followUpQty: number;
+  returnPlanCode?: string | null;
+  isInterplantReturn?: boolean;
 }
+
+export const plannedReplacementOf = (
+  disposition: Pick<ReturnDisposition, 'returnPlanCode'> | undefined,
+): boolean | undefined =>
+  disposition?.returnPlanCode == null ? undefined : disposition.returnPlanCode !== 'RETURN_ONLY';
 
 export type LotReturnDispositions = ReadonlyMap<number, ReturnDisposition>;
 
@@ -47,6 +54,8 @@ export const returnSourceBlockReason = (gate: ReturnSourceGate): string | null =
   if (gate.isLoading) return t.returnSource.loading;
   if (gate.source.kind === 'mixed') return t.returnSource.mixed;
   if (gate.source.kind !== 'disposition') return null;
+
+  if (gate.source.disposition.isInterplantReturn === true) return t.returnSource.interplant;
 
   const remaining = remainingReturnQty(gate.source.disposition);
 
