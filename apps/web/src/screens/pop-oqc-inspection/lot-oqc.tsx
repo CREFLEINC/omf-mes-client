@@ -489,7 +489,6 @@ export const usePopLotOqc = ({
     if (lookup === null) return t.bar.scan;
     if (lookup.blockedCode !== null) return t.bar.blocked;
     if (measurements.isLoading) return t.bar.loading;
-    if (measurements.xrfPartCount > 0) return t.bar.xrf;
     if (measurements.hasError) return t.bar.measurement;
     if (judgment === null) return t.bar.judgment;
     if (needsReason && reason === null) return t.bar.reason;
@@ -675,7 +674,9 @@ export const PopLotOqcDetail = ({ form }: { form: PopLotOqcForm }) => {
       <LotHead form={form} lookup={lookup} />
       <section className="oqc-entry" aria-label={t.entry.section}>
         {form.conflictBlocked !== null && <PuNote tone="bad">{t.errors.changed}</PuNote>}
-        {form.itemForm.xrfPartCount > 0 && <PuNote tone="warn">{t.bar.xrf}</PuNote>}
+        {form.itemForm.xrfPartCount > 0 && (
+          <PuNote tone="warn">{t.entry.xrfNotRecorded(form.itemForm.xrfPartCount)}</PuNote>
+        )}
         <PopItemTable
           form={form.itemForm}
           locked={form.busy}

@@ -417,6 +417,62 @@ const pickJudgment = async (user: ReturnType<typeof userEvent.setup>, label: str
 };
 
 describe('OqcInspectionScreen — LOT 대상 의뢰', () => {
+  it('검사 항목을 비워도 판정을 저장하고, 일부만 넣은 XRF 부위는 막는다(#2857)', async () => {
+    const user = userEvent.setup();
+    const part = 'RoHS XRF ① 몸체';
+    const { lotSaves } = renderScreen({
+      route: `/?ir=${String(lotRequest.inspectionRequestId)}`,
+      extraRequests: [lotRequest],
+      items: [
+        {
+          inspectionItemSpecId: 7701,
+          inspectionPlanVersionId: 3101,
+          sequenceNo: 10,
+          inspectionItemCode: 'XRF1',
+          inspectionItemName: part,
+          dataTypeCode: 'XRF',
+          measurementCount: 1,
+          requiredFlag: true,
+          automaticJudgment: true,
+          xrfMaterialId: 1,
+          xrfMaterialName: '수지 · PE',
+          xrfLimits: [
+            { elementCode: 'Cd', upperLimitPpm: 70 },
+            { elementCode: 'Pb', upperLimitPpm: 700 },
+          ],
+        },
+        {
+          inspectionItemSpecId: 7702,
+          inspectionPlanVersionId: 3101,
+          sequenceNo: 20,
+          inspectionItemCode: 'APPEAR',
+          inspectionItemName: '외관',
+          dataTypeCode: 'TEXT',
+          measurementCount: 1,
+          requiredFlag: true,
+          automaticJudgment: false,
+        },
+      ],
+    });
+    const cell = await screen.findByRole('textbox', {
+      name: messages.partsIqcInspection.xrf.cell(part, 'Cd'),
+    });
+
+    await pickJudgment(user, '합격');
+    expect(screen.getByText(t.result.saveNoteWithUnjudged(2))).toBeInTheDocument();
+    await user.type(cell, '10');
+    expect(screen.getByRole('button', { name: t.result.save })).toBeDisabled();
+    await user.clear(cell);
+    await user.click(screen.getByRole('button', { name: t.result.save }));
+    await pressSaveInDialog(user);
+
+    await waitFor(() => expect(lotSaves).toHaveLength(1));
+    await expect(lotSaves[0]?.clone().json()).resolves.toMatchObject({
+      overallJudgmentCode: 'ACCEPTED',
+      measurements: [],
+    });
+  });
+
   it('수량 칸은 LOT 수량으로 잠기고 판정을 LOT 판정 경로로 저장한다', async () => {
     const user = userEvent.setup();
     const { lotSaves, saves } = renderScreen({
