@@ -47,6 +47,7 @@ import {
   useIqcPendingCount,
 } from './iqc-pending';
 import { NavGroup } from './nav-group';
+import { OpenScreenTabs, useOpenScreens } from './open-screen-tabs';
 import {
   NAV_GROUPS,
   NAV_LEAD,
@@ -321,6 +322,9 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   ];
 
   const visibleGroups = filterNavGroups(allowedGroups, activeQuery);
+  const openScreens = useOpenScreens(session?.userId ?? null, (entry) =>
+    allowedEntries.some((allowed) => allowed.to === entry.to),
+  );
 
   const activeHub = findActiveHub(allowedGroups, pathname) ?? currentTabOnly(pathname);
   const hubTabs =
@@ -353,10 +357,13 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         <Topbar
           className="app-topbar"
           brand={
-            <span className="topbar-brand">
-              <strong>{localizedLabel(SHELL_BRAND)}</strong>
-              <AppVersionBadge />
-            </span>
+            <>
+              <span className="topbar-brand">
+                <strong>{localizedLabel(SHELL_BRAND)}</strong>
+                <AppVersionBadge />
+              </span>
+              <OpenScreenTabs state={openScreens} />
+            </>
           }
           actions={session === null ? undefined : <SessionActions userName={session.userName} />}
         />
@@ -383,7 +390,8 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         >
           {isLeadVisible ? (
             <NavItem
-              to={NAV_LEAD.to}
+              to={openScreens.hrefOf(NAV_LEAD)}
+              paths={[NAV_LEAD.to]}
               icon={NAV_LEAD.icon}
               className="sidebar-lead"
               title={localizedLabel(NAV_LEAD)}
@@ -424,7 +432,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
                     {group.items.map((item) => (
                       <NavItem
                         key={`${item.to} ${item.label}`}
-                        to={item.to}
+                        to={openScreens.hrefOf(item)}
                         paths={navEntryPaths(item)}
                         icon={item.icon}
                         className="nav-child"

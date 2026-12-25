@@ -19,4 +19,9 @@ export const shellNav = {
     release: (version: string) => `버전 ${version}`,
     dev: '개발 빌드',
   },
+  openScreens: {
+    label: '열린 화면',
+    close: (name: string) => `${name} 닫기`,
+    closeOthers: '다른 화면 모두 닫기',
+  },
 } as const;
