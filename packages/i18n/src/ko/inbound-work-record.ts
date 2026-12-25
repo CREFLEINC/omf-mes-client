@@ -106,6 +106,8 @@ export const inboundWorkRecord = {
       matched: 'P/O 연결',
       goods: '입고',
       unallocated: (qty: string) => `P/O 없음 ${qty}`,
+      returned: '반품',
+      withoutPo: 'P/O 없이 받는 교환품',
       ok: '수량 일치',
       mismatch: '수량 확인 필요',
     },
@@ -148,12 +150,38 @@ export const inboundWorkRecord = {
     ) =>
       `${line}: 한도를 초과했습니다. 입력 ${qty}, 한도 ${limit} ${uom}(발주 ${ordered} + 허용치 ${tolerance} − 이전 입하 ${previous})`,
     overTotal: (sum: string, need: string, uom: string, diff: string) =>
-      `연결 수량 합계(${sum} ${uom})가 입하 수량(${need} ${uom})보다 ${diff} 많습니다`,
+      `연결 수량 합계(${sum} ${uom})가 연결할 수 있는 수량(${need} ${uom})보다 ${diff} 많습니다`,
     cancel: '취소',
     save: '연결 저장',
     saved: (inboundLotNo: string) => `${inboundLotNo} P/O 연결을 수정했습니다`,
     saveFailed: 'P/O 연결을 저장하지 못했습니다.',
     finalizedLocked: '최종 마감된 입하 LOT라 P/O 연결을 수정할 수 없습니다',
+  },
+  replacement: {
+    title: '지난번 반품의 교환품',
+    edit: '교환품 수정',
+    empty: '연결된 교환품이 없습니다.',
+    auto: '자동',
+    withoutPo: 'P/O 없음',
+    columns: {
+      goodsIssueNo: '반품 출고번호',
+      returnPlan: '반품 구분',
+      nonconformanceNo: '부적합 번호',
+      maxQty: '연결 가능 수량',
+      qty: '교환 수량',
+    },
+    qtyLabel: (goodsIssueNo: string) => `${goodsIssueNo} 교환 수량`,
+    notNumber: (goodsIssueNo: string) => `${goodsIssueNo}: 0 이상의 숫자를 입력해 주세요`,
+    overLimit: (goodsIssueNo: string, qty: string, limit: string, uom: string) =>
+      `${goodsIssueNo}: 연결 가능 수량을 초과했습니다. 입력 ${qty}, 한도 ${limit} ${uom}`,
+    overReceived: (sum: string, received: string, uom: string) =>
+      `교환 수량 합계(${sum} ${uom})가 입하 수량(${received} ${uom})보다 많습니다`,
+    overAllocated: (allocated: string, room: string, uom: string) =>
+      `P/O에 연결할 수 있는 수량이 ${room} ${uom}로 줄어듭니다. 현재 P/O 연결 수량은 ${allocated} ${uom}입니다. P/O 연결 수량을 먼저 줄여 주세요`,
+    save: '교환품 저장',
+    saved: (inboundLotNo: string) => `${inboundLotNo} 교환품을 수정했습니다`,
+    saveFailed: '교환품을 저장하지 못했습니다.',
+    finalizedLocked: '최종 마감된 입하 LOT라 교환품을 수정할 수 없습니다',
   },
   finalizeDialog: {
     title: '최종 마감할까요?',

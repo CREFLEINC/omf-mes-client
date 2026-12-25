@@ -120,3 +120,33 @@
   letter-spacing: var(--type-body-sm-tracking);
   font-weight: 600;
 }
+
+.scan-dock {
+  position: relative;
+  padding: 0 var(--space-1) var(--space-1);
+}
+
+.scan-dock:not(:has(.scan-zone)) {
+  display: none;
+}
+
+.scan-dock__band {
+  position: absolute;
+  inset: 0;
+  background: var(--surface);
+}
+
+.scan-dock__slot {
+  position: relative;
+}
+
+.scan-dock .scan-zone {
+  gap: var(--space-1);
+}
+
+.scan-dock .scan-zone__error {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--semantic-error-container);
+  color: var(--on-semantic-error-container);
+}

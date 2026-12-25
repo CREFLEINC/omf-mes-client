@@ -15,8 +15,6 @@ import { plantShortDateTime } from '../../patterns/plant-time';
 import { signal } from '../../patterns/scan-feedback';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
-import { businessDateOf } from './receipt';
-import { tallyDateText } from './receipt-tally';
 import { TODAY_CARDS_KEY } from './today-cards';
 import { InboundReceiptScreen } from './screen';
 
@@ -411,9 +409,7 @@ const ITEM = '합성 자재';
 
 const lastScan = (): HTMLElement => screen.getByRole('status', { name: t.scan.results });
 
-const tallyTitle = (): string => t.tally.title(tallyDateText(businessDateOf(new Date())));
-
-const tally = (): HTMLElement => screen.getByRole('region', { name: tallyTitle() });
+const tally = (): HTMLElement => screen.getByRole('region', { name: t.tally.tabs.label });
 
 const rowOf = (itemCode: string): HTMLElement =>
   screen.getByRole('button', { name: t.tally.open(itemCode, ITEM) }).closest('tr') as HTMLElement;
@@ -594,15 +590,14 @@ describe('US2-1 스캔마다 바로 등록', () => {
     expect(screen.queryByRole('region', { name: t.last.rejected })).toBeNull();
   });
 
-  it('탭 아래 줄은 공장 날짜 YY.MM.DD 와 그 탭에서 찍은 수 「N건 Scan」이다', async () => {
+  it('이 기기에서 스캔한 수를 「N건 Scan」으로 센다', async () => {
     mount(createServer());
 
     await scan(A(1));
-    await waitFor(() => expect(tally()).toHaveTextContent(t.tally.total(1)));
 
-    expect(tallyDateText('2026-11-23')).toBe('26.11.23');
-    expect(within(tally()).getByRole('heading', { level: 2 })).toHaveTextContent(
-      `${tallyDateText(businessDateOf(new Date()))} ${t.tally.total(1)}`,
+    const here = await screen.findByRole('region', { name: t.tally.here });
+    expect(within(here).getByRole('heading', { level: 2 })).toHaveTextContent(
+      `${t.tally.here} ${t.tally.total(1)}`,
     );
   });
 
@@ -812,7 +807,7 @@ describe('품목 시트', () => {
     expect(within(lots).getByText('SYN-CAP')).toBeInTheDocument();
     expect(lots).toHaveTextContent(`${t.lots.fields.itemName}${ITEM}`);
     expect(within(lots).getByText(/BAG 10/u)).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: tallyTitle() })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: t.tally.tabs.label })).toBeInTheDocument();
 
     act(() => {
       runBackStep();

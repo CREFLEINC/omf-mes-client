@@ -33,6 +33,9 @@ import type { ReturnWorkOrder, ReturnWorkOrderLot } from './queries';
 import { ReturnLabels } from './return-labels';
 import { useReturnWork } from './use-return-work';
 import { useWorkOrderPick } from './use-work-order-pick';
+import { PeriodField } from '../pop-work-history/period-field';
+
+const tp = messages.popWorkHistory.period;
 
 const t = messages.materialReturn;
 const stock = messages.popStockInquiry;
@@ -96,7 +99,7 @@ export const PcMaterialReturn = () => {
   const reset = (): void => {
     work.changeScan('');
     pick.setQuery('');
-    pick.choose(null);
+    pick.changeDates(null);
     setPane('workOrders');
     searchRef.current?.focus();
   };
@@ -289,6 +292,15 @@ export const PcMaterialReturn = () => {
               }}
             />
           </label>
+          <PeriodField
+            label={tp.by.lastShipped}
+            value={pick.dates}
+            isLocked={isBusy}
+            onChange={pick.changeDates}
+            onAll={() => {
+              pick.changeDates(null);
+            }}
+          />
           {problem === null ? null : (
             <span className="psi-note is-error" role="alert" title={problem}>
               {problem}
@@ -335,6 +347,8 @@ export const PcMaterialReturn = () => {
                     retryLabel={t.pc.retry}
                     onRetry={() => void pick.workOrders.refetch()}
                   />
+                ) : pick.dates !== null ? (
+                  tp.empty
                 ) : pick.query.trim() === '' ? (
                   pick.showAll ? (
                     t.findByWo.emptyWorkOrders

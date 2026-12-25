@@ -7,6 +7,7 @@ import type {
   Candidate,
   FinalizeBlocker,
   MaterialLot,
+  ReplacementCandidate,
   WorkRecordLot,
 } from './forward-contract';
 
@@ -115,10 +116,69 @@ export const overLimitText = (
     formatQty(previousOf(candidate)),
   );
 
+type AllocatableLot = Pick<WorkRecordLot, 'receivedQty' | 'returnedQty' | 'replacements'>;
+
+const roundQty = (value: number): number => Number(value.toFixed(6));
+
+export const withoutPoQtyOf = (lot: Pick<WorkRecordLot, 'replacements'>): number =>
+  roundQty(
+    (lot.replacements ?? []).reduce((sum, line) => (line.withoutPo ? sum + line.qty : sum), 0),
+  );
+
+export const allocatableQtyOf = (lot: AllocatableLot): number =>
+  roundQty(lot.receivedQty - (lot.returnedQty ?? 0) - withoutPoQtyOf(lot));
+
+export const allocatedQtyOf = (lot: AllocatableLot & Pick<WorkRecordLot, 'unallocatedQty'>) =>
+  roundQty(allocatableQtyOf(lot) - Math.max(0, lot.unallocatedQty));
+
+export interface ReplacementError {
+  goodsIssueId: number | null;
+  text: string;
+}
+
+export const checkReplacements = (
+  candidates: readonly ReplacementCandidate[],
+  values: Readonly<Record<number, string>>,
+  lot: AllocatableLot & Pick<WorkRecordLot, 'unallocatedQty' | 'uomCode'>,
+): ReplacementError[] => {
+  const tr = t.replacement;
+  const errors: ReplacementError[] = [];
+  let sum = 0;
+  let withoutPo = 0;
+  for (const candidate of candidates) {
+    const { goodsIssueId, goodsIssueNo, maxQty } = candidate;
+    const qty = parseQty(values[goodsIssueId] ?? '0');
+    if (!Number.isFinite(qty) || qty < 0) {
+      errors.push({ goodsIssueId, text: tr.notNumber(goodsIssueNo) });
+      continue;
+    }
+    if (qty > maxQty)
+      errors.push({
+        goodsIssueId,
+        text: tr.overLimit(goodsIssueNo, formatQty(qty), formatQty(maxQty), lot.uomCode),
+      });
+    sum += qty;
+    if (candidate.withoutPo) withoutPo += qty;
+  }
+  if (roundQty(sum) > lot.receivedQty)
+    errors.push({
+      goodsIssueId: null,
+      text: tr.overReceived(formatQty(roundQty(sum)), formatQty(lot.receivedQty), lot.uomCode),
+    });
+  const room = roundQty(lot.receivedQty - (lot.returnedQty ?? 0) - withoutPo);
+  const allocated = allocatedQtyOf(lot);
+  if (withoutPo > withoutPoQtyOf(lot) && allocated > room)
+    errors.push({
+      goodsIssueId: null,
+      text: tr.overAllocated(formatQty(allocated), formatQty(room), lot.uomCode),
+    });
+  return errors;
+};
+
 export const checkAllocations = (
   candidates: readonly Candidate[],
   values: Readonly<Record<number, string>>,
-  receivedQty: number,
+  limitQty: number,
   uom: string,
 ): { errors: EditorError[]; sum: number; unallocated: number } => {
   const errors: EditorError[] = [];
@@ -139,15 +199,10 @@ export const checkAllocations = (
         text: overLimitText(candidate, qty, candidate.maxQty, uom),
       });
   }
-  if (sum > receivedQty)
+  if (sum > limitQty)
     errors.push({
       purchaseOrderLineId: null,
-      text: t.editor.overTotal(
-        formatQty(sum),
-        formatQty(receivedQty),
-        uom,
-        formatQty(sum - receivedQty),
-      ),
+      text: t.editor.overTotal(formatQty(sum), formatQty(limitQty), uom, formatQty(sum - limitQty)),
     });
-  return { errors, sum, unallocated: receivedQty - sum };
+  return { errors, sum, unallocated: limitQty - sum };
 };

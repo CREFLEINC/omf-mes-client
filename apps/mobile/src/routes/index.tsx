@@ -2,14 +2,12 @@ import { Navigate, Outlet, createBrowserRouter, type RouteObject } from 'react-r
 
 import { AppLayout } from '../app/layout';
 import { ShellGate } from '../app/shell-gate';
-import { HomeAreaScreen, ShellHome } from '../app/shell-home';
+import { ShellHome } from '../app/shell-home';
 import { WorkerSignInScreen } from '../screens/device-registration/sign-in';
 import { EquipmentFailureScreen } from '../screens/equipment-failure/screen';
 import { EquipmentInspectionScreen } from '../screens/equipment-inspection/screen';
 import { InboundReceiptScreen } from '../screens/inbound-receipt/screen';
-import { InboundCloseScreen } from '../screens/inbound-close/screen';
 import { InboundVarianceScreen } from '../screens/inbound-variance/screen';
-import { MaterialLocationScreen } from '../screens/material-location/screen';
 import { MaterialReturnScreen } from '../screens/material-return/screen';
 import { MaterialPickingScreen } from '../screens/material-picking/screen';
 import { OutboxPendingScreen } from '../screens/outbox-pending/screen';
@@ -43,16 +41,13 @@ export const appRoutes: RouteObject[] = [
     children: [
       { index: true, element: <WorkerSignInScreen /> },
       { path: 'screens', element: <ShellHome /> },
-      { path: 'screens/:area', element: <HomeAreaScreen /> },
       { path: 'inbound-receipt', element: <InboundReceiptScreen /> },
-      { path: 'inbound-close', element: <InboundCloseScreen /> },
       { path: 'inbound-variance', element: <InboundVarianceScreen /> },
       { path: 'putaway', element: <PutawayScreen /> },
       { path: 'material-return', element: <MaterialReturnScreen /> },
       { path: 'temporary-putaway', element: <TemporaryPutawayScreen /> },
       { path: 'putaway-history', element: <PutawayHistoryScreen /> },
       { path: 'recycle-entry', element: <RecycleEntryScreen /> },
-      { path: 'material-location', element: <MaterialLocationScreen /> },
       { path: 'stock-inquiry', element: <StockInquiryScreen /> },
       { path: 'material-picking', element: <MaterialPickingScreen /> },
       { path: 'production-issue', element: <ProductionIssueScreen /> },

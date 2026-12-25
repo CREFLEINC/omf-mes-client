@@ -37,7 +37,6 @@ import { stockDirectRegistration } from './stock-direct-registration';
 import { goodsReceipt } from './goods-receipt';
 import { httpError } from './http-error';
 import { inboundReceipt } from './inbound-receipt';
-import { inboundClose } from './inbound-close';
 import { iqcInboundLot } from './iqc-inbound-lot';
 import { inboundSchedule } from './inbound-schedule';
 import { inboundVariance } from './inbound-variance';
@@ -68,7 +67,6 @@ import { maintenanceResult } from './maintenance-result';
 import { masterChange } from './master-change';
 import { materialInputScan } from './material-input-scan';
 import { materialIssueRequest } from './material-issue-request';
-import { materialLocation } from './material-location';
 import { stockInquiry } from './stock-inquiry';
 import { materialPicking } from './material-picking';
 import { notice } from './notice';
@@ -83,6 +81,7 @@ import { physicalCount } from './physical-count';
 import { poChangeReview } from './po-change-review';
 import { popLocationLabel } from './pop-location-label';
 import { popLabelHistory } from './pop-label-history';
+import { popLabelPrint } from './pop-label-print';
 import { popInspectionHistory } from './pop-inspection-history';
 import { popLotOqc } from './pop-lot-oqc';
 import { popShipmentHistory } from './pop-shipment-history';
@@ -241,7 +240,6 @@ export const vi: Translated<Messages> = {
   goodsReceipt,
   httpError,
   inboundReceipt,
-  inboundClose,
   iqcInboundLot,
   inboundSchedule,
   inboundVariance,
@@ -272,7 +270,6 @@ export const vi: Translated<Messages> = {
   masterChange,
   materialInputScan,
   materialIssueRequest,
-  materialLocation,
   stockInquiry,
   materialPicking,
   notice,
@@ -287,6 +284,7 @@ export const vi: Translated<Messages> = {
   poChangeReview,
   popLocationLabel,
   popLabelHistory,
+  popLabelPrint,
   popInspectionHistory,
   popLotOqc,
   popShipmentHistory,

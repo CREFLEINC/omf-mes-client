@@ -100,7 +100,7 @@ export const FindByWorkOrderDialog = ({
   /** 예외용 — 생산 POP 반납이 없는 LOT 도 본다(#2798). 창을 열 때마다 꺼짐. */
   const [showAll, setShowAll] = useState(false);
 
-  const workOrders = useReturnWorkOrders(query, picked === null, showAll);
+  const workOrders = useReturnWorkOrders(query, picked === null, null, showAll);
   const lots = useReturnWorkOrderLots(picked?.workOrderId ?? null, showAll);
   const lookup = useReturnLookup();
 

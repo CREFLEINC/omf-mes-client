@@ -8,6 +8,7 @@ import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { SaveErrorBanner } from '../../patterns/master';
 import {
   CONCESSION,
+  isReturnPlanMissing,
   SORT,
   sortSelectionError,
   toBusinessDate,
@@ -15,7 +16,11 @@ import {
   type DecisionFormErrors,
   type DecisionFormValue,
 } from './decision-form';
-import { dispositionTypeLabel, type DispositionOption } from './disposition-codes';
+import {
+  dispositionTypeLabel,
+  RETURN_PLAN_CODES,
+  type DispositionOption,
+} from './disposition-codes';
 import type { DispositionLookup } from './lookups';
 import { SortSplitPane, sortQtyValues } from './sort-split-pane';
 import { formatQty, type NonconformanceLotRow } from './types';
@@ -40,6 +45,7 @@ export interface DecisionFormPaneProps {
   isUncertain: boolean;
   onCheckOutcome: () => void;
   dispositionOptions: DispositionOption[];
+  returnPlanRequired?: boolean;
   today?: Date | undefined;
   uomId: number | undefined;
   uoms: DispositionLookup;
@@ -68,6 +74,7 @@ export const DecisionFormPane = ({
   isUncertain,
   onCheckOutcome,
   dispositionOptions,
+  returnPlanRequired = false,
   today,
   uomId,
   uoms,
@@ -90,6 +97,8 @@ export const DecisionFormPane = ({
   const optionHintId = useId();
   const sortBlockId = useId();
   const reasonBlockId = useId();
+  const planLabelId = useId();
+  const planBlockId = useId();
   const validFromId = useId();
   const validToId = useId();
   const todayText = toBusinessDate(today ?? new Date());
@@ -104,6 +113,7 @@ export const DecisionFormPane = ({
   };
   const isLocked = lockReason !== undefined;
   const reasonMissing = value.reason.trim() === '';
+  const planMissing = isReturnPlanMissing(value, { returnPlanRequired });
   const isSort = value.dispositionTypeCode === SORT;
   const uomLabel = uomId === undefined ? '' : lookupDisplayLabel(uoms, uomId);
   const remainingText =
@@ -223,6 +233,39 @@ export const DecisionFormPane = ({
         </div>
       </div>
 
+      {returnPlanRequired && (
+        <div className="field-cell">
+          <span className="field-label" id={planLabelId}>
+            {t.returnPlan.label}
+            <span className="required-mark" aria-hidden="true">
+              {' *'}
+            </span>
+          </span>
+          <RadioGroup
+            name="disposition-return-plan"
+            orientation="horizontal"
+            className="disposition-type-options"
+            value={value.returnPlanCode}
+            disabled={isLocked}
+            aria-labelledby={planLabelId}
+            onChange={(code) => onChange({ ...value, returnPlanCode: code })}
+          >
+            {RETURN_PLAN_CODES.map((code) => (
+              <div
+                key={code}
+                className="disposition-type-option"
+                data-selected={value.returnPlanCode === code ? 'true' : undefined}
+              >
+                <Radio value={code}>{t.returnPlan.values[code]}</Radio>
+              </div>
+            ))}
+          </RadioGroup>
+          {errors.returnPlanCode !== undefined && (
+            <span className="field-error">{errors.returnPlanCode}</span>
+          )}
+        </div>
+      )}
+
       {isConcession && (
         <div
           className="disposition-concession-fields"
@@ -317,11 +360,20 @@ export const DecisionFormPane = ({
           {t.form.reasonRequired}
         </span>
       )}
+      {planMissing && (
+        <span id={planBlockId} className="visually-hidden">
+          {t.form.returnPlanRequired}
+        </span>
+      )}
       <div className="form-actions disposition-decision-actions">
         {effect !== undefined && (
           <span id={qtyNoteId} className="iqc-inspection-action-note" data-tone="info">
             <Icon name="info" size={14} aria-hidden />
-            {t.form.wholeEffect(lots.length, dispositionTypeLabel(value.dispositionTypeCode))}
+            {t.form.wholeEffect(
+              lots.length,
+              dispositionOptions.find((option) => option.value === value.dispositionTypeCode)
+                ?.label ?? dispositionTypeLabel(value.dispositionTypeCode),
+            )}
           </span>
         )}
         {isSort && (
@@ -335,11 +387,22 @@ export const DecisionFormPane = ({
         </Button>
         <Button
           disabled={
-            isLocked || isSaving || sortBlock !== undefined || noSelectableType || reasonMissing
+            isLocked ||
+            isSaving ||
+            sortBlock !== undefined ||
+            noSelectableType ||
+            planMissing ||
+            reasonMissing
           }
           aria-describedby={
             saveDescribedBy ??
-            (noSelectableType ? noTypeReasonId : reasonMissing ? reasonBlockId : undefined)
+            (noSelectableType
+              ? noTypeReasonId
+              : planMissing
+                ? planBlockId
+                : reasonMissing
+                  ? reasonBlockId
+                  : undefined)
           }
           onClick={onSave}
         >

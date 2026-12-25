@@ -57,6 +57,8 @@ export const supplierReturn = {
     overRemaining: (remainingQty: number): string =>
       `공급사 반품 처분 잔량 ${String(remainingQty)}보다 많이 반품할 수 없습니다.`,
     remaining: (remainingQty: number): string => `공급사 반품 처분 잔량 ${String(remainingQty)}`,
+    plan: (planName: string): string => `처분에서 정한 반품 구분: ${planName}`,
+    interplant: '다른 공장에서 받은 자재입니다. 재고 현황에서 보낸 공장으로 반송해 주세요.',
   },
   errors: {
     qtyNotNumber: '반품 수량은 숫자로 입력해 주세요.',
@@ -189,7 +191,7 @@ export const supplierReturn = {
       '처리 결과를 확인하지 못했습니다. 목록을 다시 조회해 반품 전표가 등록되었는지 확인한 뒤 다시 시도해 주세요.',
     businessDateDerived: '영업일은 출고 일자 기준으로 정해집니다.',
     replacementExpectedNote:
-      '대체입고 예정은 전표에 표시만 되고 입하 예정 목록에는 추가되지 않습니다.',
+      '같은 공급사와 품목의 다음 입하를 마감하면 이 반품의 교환품으로 연결됩니다.',
   },
   codeNames: {
     sourceDocumentType: { GOODS_RECEIPT: '입고 전표', DISPOSITION_DECISION: '공급사 반품 처분' },

@@ -1,0 +1,160 @@
+.lot-place__places {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+}
+
+.lot-place__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  margin: 0;
+  font: var(--type-title-sm);
+}
+
+.lot-place__total {
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.lot-place__table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--type-body-sm);
+}
+
+.lot-place__lot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  margin: 0;
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+  font-family: var(--font-mono, monospace);
+  letter-spacing: 0;
+}
+
+.lot-place__lot > span:last-child {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.lot-place__hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.lot-place__table thead th {
+  height: 28px;
+  padding: 0 var(--space-2, 8px);
+  border-bottom: 1px solid var(--outline-variant);
+  background: var(--surface-container-low);
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.lot-place__table thead th[data-align='end'] {
+  text-align: end;
+}
+
+.lot-place__warehouse th {
+  height: 32px;
+  padding: 0 var(--space-2, 8px);
+  border-bottom: 1px solid var(--surface-container-high);
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  font-weight: 500;
+  text-align: start;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lot-place__table td {
+  height: 48px;
+  padding: 0 var(--space-2, 8px);
+  border-bottom: 1px solid var(--surface-container-high);
+  white-space: nowrap;
+}
+
+.lot-place__table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.lot-place__table td.lot-place__place {
+  width: 100%;
+  max-width: 0;
+}
+
+.lot-place__place-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2, 8px);
+  min-width: 0;
+}
+
+.lot-place__place-main {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: var(--type-title-sm);
+  font-family: var(--font-mono, monospace);
+  font-weight: 600;
+}
+
+.lot-place__place-main--name {
+  font-family: inherit;
+}
+
+.lot-place__place-line small {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+  font-family: var(--font-mono, monospace);
+}
+
+.lot-place__num {
+  width: 1%;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.lot-place__num small {
+  margin-inline-start: 2px;
+  color: var(--on-surface-muted);
+  font-size: 10px;
+}
+
+.lot-place__table tr[data-depleted='true'] td {
+  color: var(--on-surface-muted);
+}
+
+.lot-place__table tr[data-depleted='true'] .lot-place__place-main {
+  font-weight: 400;
+}
+
+.lot-place__num[data-negative='true'],
+.lot-place__negative {
+  color: var(--semantic-warning);
+}
+
+.lot-place__negative {
+  margin: 0;
+  font: var(--type-body-sm);
+}

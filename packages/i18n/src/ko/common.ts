@@ -60,7 +60,6 @@ export const common = {
     home: '작업 목록',
     back: '이전 단계',
     refresh: '새로고침',
-    backToArea: (area: string) => `${area} 작업 목록`,
     backToScreen: (screen: string) => `${screen} 화면`,
     noWorker: '사번을 먼저 확인하세요',
     signIn: '사번 확인',

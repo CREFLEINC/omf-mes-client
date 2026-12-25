@@ -413,3 +413,8 @@
   padding: calc(var(--space-2, 8px) - 1px) calc(var(--space-3, 12px) - 1px);
   font-weight: 600;
 }
+
+.picking__split-next {
+  padding-block: var(--space-2) var(--space-1);
+  font: var(--type-title-sm);
+}

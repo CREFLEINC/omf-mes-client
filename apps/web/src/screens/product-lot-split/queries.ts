@@ -5,6 +5,7 @@ import { useRef } from 'react';
 import { useApiClient } from '../../patterns/api-context';
 import { plantToday } from '../../patterns/plant-time';
 import { runRequest } from '../../patterns/request';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 export type SplitLookup = components['schemas']['ProductLotSplitLookup'];
 export type SplitLookupLocation = SplitLookup['locations'][number];
@@ -31,18 +32,33 @@ export const useSplitLookup = () => {
   });
 };
 
-export const useSplitQueue = (enabled: boolean) => {
+export const useSplitQueue = (enabled: boolean, isAll = false) => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: productLotSplitKeys.queue,
+    queryKey: [...productLotSplitKeys.queue, isAll],
     enabled,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/logistics/product-lot-splits', {
-          params: { query: { status: 'UNCONFIRMED', page: 1, size: QUEUE_PAGE_SIZE } },
-        }),
-      ),
+    queryFn: async () => {
+      const fetchPage = (page: number, size: number) =>
+        runRequest(() =>
+          client.GET('/logistics/product-lot-splits', {
+            params: { query: { status: 'UNCONFIRMED', page, size } },
+          }),
+        );
+
+      if (!isAll) return fetchPage(1, QUEUE_PAGE_SIZE);
+
+      let unconfirmedCount = 0;
+      const all = await fetchAllPages(async (page, size) => {
+        const data = await fetchPage(page, size);
+
+        unconfirmedCount = data.unconfirmedCount;
+
+        return data;
+      });
+
+      return { ...all, unconfirmedCount };
+    },
   });
 };
 

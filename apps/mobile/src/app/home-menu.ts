@@ -1,179 +1,137 @@
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
+import {
+  MATERIAL_WAREHOUSE,
+  PRODUCTION_WAREHOUSE,
+  PRODUCT_WAREHOUSE,
+  receivesTransfersWithIssues,
+} from '../patterns/warehouse-types';
+
 type TerminalWorkCountKey = keyof components['schemas']['TerminalWorkCounts'];
 
 const t = messages.shellHome;
 
-const PRODUCTION_WAREHOUSE = 'PRODUCTION';
-const MATERIAL_WAREHOUSE = 'MATERIAL';
-const PRODUCT_WAREHOUSE = 'PRODUCT';
+const SHOPFLOOR_RECEIPT = '/shopfloor-receipt';
+const ARRIVALS: TerminalWorkCountKey = 'stockTransferArrival';
 
 export interface HomeScreen {
   to: string;
   label: string;
   icon: string;
   description: string;
-  countKey?: TerminalWorkCountKey;
-  extraCountKey?: TerminalWorkCountKey;
+  countKeys?: readonly TerminalWorkCountKey[];
   parent?: string;
   onlyAtWarehouseTypes?: readonly string[];
   warehouseTypes?: readonly string[];
   needsWarehouse?: boolean;
 }
 
-export interface HomeArea {
-  id: string;
-  label: string;
-  summary: string;
-  icon: string;
-  screens: HomeScreen[];
-}
-
-export const homeAreas: HomeArea[] = [
+export const homeScreens: HomeScreen[] = [
   {
-    id: 'inbound',
-    label: t.areas.inbound.label,
-    summary: t.areas.inbound.summary,
+    to: '/inbound-receipt',
+    warehouseTypes: [MATERIAL_WAREHOUSE],
+    label: messages.inboundReceipt.title,
     icon: 'local_shipping',
-    screens: [
-      {
-        to: '/inbound-receipt',
-        warehouseTypes: [MATERIAL_WAREHOUSE],
-        label: messages.inboundReceipt.title,
-        icon: 'local_shipping',
-        description: t.screens.inboundReceipt,
-      },
-      {
-        to: '/inbound-close',
-        warehouseTypes: [MATERIAL_WAREHOUSE],
-        label: messages.inboundClose.title,
-        icon: 'assignment_turned_in',
-        description: t.screens.inboundClose,
-      },
-      {
-        to: '/product-receipt',
-        warehouseTypes: [PRODUCT_WAREHOUSE],
-        label: messages.productReceipt.title,
-        icon: 'warehouse',
-        description: t.screens.productReceipt,
-      },
-    ],
+    description: t.screens.inboundReceipt,
   },
   {
-    id: 'warehouse',
-    label: t.areas.warehouse.label,
-    summary: t.areas.warehouse.summary,
+    to: '/putaway',
+    warehouseTypes: [MATERIAL_WAREHOUSE],
+    countKeys: ['putaway'],
+    label: messages.putaway.title,
+    icon: 'shelves',
+    description: t.screens.putaway,
+  },
+  {
+    to: '/product-receipt',
+    warehouseTypes: [PRODUCT_WAREHOUSE],
+    label: messages.productReceipt.title,
     icon: 'warehouse',
-    screens: [
-      {
-        to: '/putaway',
-        warehouseTypes: [MATERIAL_WAREHOUSE],
-        countKey: 'putaway',
-        label: messages.putaway.title,
-        icon: 'shelves',
-        description: t.screens.putaway,
-      },
-      {
-        to: '/material-return',
-        warehouseTypes: [PRODUCTION_WAREHOUSE],
-        label: messages.materialReturn.pda.title,
-        icon: 'assignment_return',
-        description: messages.materialReturn.pda.menuDescription,
-      },
-      {
-        to: '/putaway-history',
-        warehouseTypes: [MATERIAL_WAREHOUSE],
-        label: messages.putawayHistory.title,
-        icon: 'history',
-        description: t.screens.putawayHistory,
-      },
-      {
-        to: '/stock-transfer',
-        countKey: 'stockTransferArrival',
-        label: messages.stockTransfer.title,
-        icon: 'swap_horiz',
-        description: t.screens.stockTransfer,
-      },
-      {
-        to: '/location-move',
-        label: messages.locationMove.title,
-        icon: 'move_location',
-        description: t.screens.locationMove,
-        needsWarehouse: true,
-      },
-      {
-        to: '/material-picking',
-        warehouseTypes: [MATERIAL_WAREHOUSE],
-        countKey: 'materialPicking',
-        label: messages.materialPicking.title,
-        icon: 'outbox',
-        description: t.screens.materialPicking,
-      },
-      {
-        to: '/production-issue',
-        countKey: 'productionIssue',
-        onlyAtWarehouseTypes: [PRODUCTION_WAREHOUSE],
-        label: messages.productionIssue.title,
-        icon: 'conveyor_belt',
-        description: messages.productionIssue.menuDescription,
-      },
-      {
-        to: '/shopfloor-receipt',
-        warehouseTypes: [PRODUCTION_WAREHOUSE],
-        countKey: 'shopfloorReceipt',
-        extraCountKey: 'shopfloorReceiptPartial',
-        label: messages.shopfloorReceipt.title,
-        icon: 'factory',
-        description: t.screens.shopfloorReceipt,
-      },
-      {
-        to: '/physical-count',
-        label: messages.physicalCount.title,
-        icon: 'fact_check',
-        description: t.screens.physicalCount,
-      },
-      {
-        to: '/material-location',
-        label: messages.materialLocation.title,
-        icon: 'pin_drop',
-        description: t.screens.materialLocation,
-      },
-      {
-        to: '/stock-inquiry',
-        label: messages.stockInquiry.title,
-        icon: 'inventory_2',
-        description: t.screens.stockInquiry,
-        needsWarehouse: true,
-      },
-    ],
+    description: t.screens.productReceipt,
   },
   {
-    id: 'shipping',
-    label: t.areas.shipping.label,
-    summary: t.areas.shipping.summary,
+    to: SHOPFLOOR_RECEIPT,
+    warehouseTypes: [PRODUCTION_WAREHOUSE],
+    countKeys: ['shopfloorReceipt', 'shopfloorReceiptPartial'],
+    label: messages.shopfloorReceipt.title,
+    icon: 'factory',
+    description: t.screens.shopfloorReceipt,
+  },
+  {
+    to: '/production-issue',
+    countKeys: ['productionIssue'],
+    onlyAtWarehouseTypes: [PRODUCTION_WAREHOUSE],
+    label: messages.productionIssue.title,
+    icon: 'conveyor_belt',
+    description: messages.productionIssue.menuDescription,
+  },
+  {
+    to: '/material-picking',
+    warehouseTypes: [MATERIAL_WAREHOUSE],
+    countKeys: ['materialPicking'],
+    label: messages.materialPicking.title,
+    icon: 'outbox',
+    description: t.screens.materialPicking,
+  },
+  {
+    to: '/material-return',
+    warehouseTypes: [PRODUCTION_WAREHOUSE],
+    label: messages.materialReturn.pda.title,
+    icon: 'assignment_return',
+    description: messages.materialReturn.pda.menuDescription,
+  },
+  {
+    to: '/product-picking',
+    warehouseTypes: [PRODUCT_WAREHOUSE],
+    countKeys: ['shipmentPicking'],
+    label: messages.productPicking.title,
+    icon: 'inventory',
+    description: t.screens.productPicking,
+  },
+  {
+    to: '/stock-transfer',
+    countKeys: [ARRIVALS],
+    label: messages.stockTransfer.title,
+    icon: 'swap_horiz',
+    description: t.screens.stockTransfer,
+  },
+  {
+    to: '/location-move',
+    label: messages.locationMove.title,
+    icon: 'move_location',
+    description: t.screens.locationMove,
+    needsWarehouse: true,
+  },
+  {
+    to: '/stock-inquiry',
+    label: messages.stockInquiry.title,
     icon: 'inventory_2',
-    screens: [
-      {
-        to: '/product-picking',
-        warehouseTypes: [PRODUCT_WAREHOUSE],
-        countKey: 'shipmentPicking',
-        label: messages.productPicking.title,
-        icon: 'inventory',
-        description: t.screens.productPicking,
-      },
-      {
-        to: '/product-lot-split-confirm',
-        warehouseTypes: [PRODUCT_WAREHOUSE],
-        label: messages.productLotSplitConfirm.title,
-        icon: 'call_split',
-        description: t.screens.productLotSplitConfirm,
-      },
-    ],
+    description: t.screens.stockInquiry,
+  },
+  {
+    to: '/physical-count',
+    label: messages.physicalCount.title,
+    icon: 'fact_check',
+    description: t.screens.physicalCount,
   },
 ];
 
 export const hiddenScreens: HomeScreen[] = [
+  {
+    to: '/product-lot-split-confirm',
+    label: messages.productLotSplitConfirm.title,
+    icon: 'call_split',
+    description: t.screens.productLotSplitConfirm,
+    parent: '/product-picking',
+  },
+  {
+    to: '/putaway-history',
+    label: messages.putawayHistory.title,
+    icon: 'history',
+    description: t.screens.putawayHistory,
+    parent: '/putaway',
+  },
   {
     to: '/temporary-putaway',
     label: messages.temporaryPutaway.title,
@@ -213,8 +171,6 @@ export const hiddenScreens: HomeScreen[] = [
   },
 ];
 
-export const homeScreens: HomeScreen[] = homeAreas.flatMap((area) => area.screens);
-
 export const screenOf = (path: string): HomeScreen | undefined =>
   homeScreens.find((screen) => screen.to === path);
 
@@ -227,44 +183,37 @@ export const parentScreenOf = (path: string): HomeScreen | undefined => {
   return parent === undefined ? undefined : screenOf(parent);
 };
 
-export const visibleScreens = (
-  area: HomeArea,
-  warehouse: { typeCode?: string } | null | undefined,
-): HomeScreen[] => {
-  const typeCode = warehouse?.typeCode;
+export const countKeysAt = (
+  screen: HomeScreen,
+  warehouseTypeCode: string | undefined,
+): readonly TerminalWorkCountKey[] => {
+  const keys = screen.countKeys ?? [];
 
-  return area.screens.filter(
-    (screen) =>
-      (screen.needsWarehouse !== true || warehouse !== null) &&
-      (typeCode === undefined ||
-        screen.onlyAtWarehouseTypes === undefined ||
-        screen.onlyAtWarehouseTypes.includes(typeCode)),
+  if (!receivesTransfersWithIssues(warehouseTypeCode)) return keys;
+
+  return screen.to === SHOPFLOOR_RECEIPT
+    ? [...keys, ARRIVALS]
+    : keys.filter((key) => key !== ARRIVALS);
+};
+
+const dedicatedTypes = new Set(homeScreens.flatMap((screen) => screen.warehouseTypes ?? []));
+
+const isForType = (screen: HomeScreen, typeCode: string | undefined): boolean => {
+  if (typeCode === undefined) return true;
+  if (screen.onlyAtWarehouseTypes !== undefined) {
+    return screen.onlyAtWarehouseTypes.includes(typeCode);
+  }
+
+  return (
+    screen.warehouseTypes === undefined ||
+    !dedicatedTypes.has(typeCode) ||
+    screen.warehouseTypes.includes(typeCode)
   );
 };
 
-export const belongsToWarehouse = (screen: HomeScreen, typeCode: string | undefined): boolean =>
-  typeCode === undefined ||
-  screen.warehouseTypes === undefined ||
-  screen.warehouseTypes.includes(typeCode);
-
-export const splitByWarehouse = (
-  screens: readonly HomeScreen[],
-  typeCode: string | undefined,
-): { main: HomeScreen[]; other: HomeScreen[] } => {
-  const main = screens.filter((screen) => belongsToWarehouse(screen, typeCode));
-  const other = screens.filter((screen) => !belongsToWarehouse(screen, typeCode));
-
-  return main.length === 0 ? { main: [...screens], other: [] } : { main, other };
-};
-
-export const isAreaForWarehouse = (
-  area: HomeArea,
-  warehouse: { typeCode?: string } | null | undefined,
-): boolean =>
-  visibleScreens(area, warehouse).some((screen) => belongsToWarehouse(screen, warehouse?.typeCode));
-
-export const areaOf = (id: string | undefined): HomeArea | undefined =>
-  homeAreas.find((area) => area.id === id);
-
-export const areaOfScreen = (path: string): HomeArea | undefined =>
-  homeAreas.find((area) => area.screens.some((screen) => screen.to === path));
+export const visibleScreens = (warehouse: { typeCode?: string } | null | undefined): HomeScreen[] =>
+  homeScreens.filter(
+    (screen) =>
+      (screen.needsWarehouse !== true || warehouse !== null) &&
+      isForType(screen, warehouse?.typeCode),
+  );

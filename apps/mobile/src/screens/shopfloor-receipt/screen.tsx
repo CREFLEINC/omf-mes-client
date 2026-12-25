@@ -27,13 +27,21 @@ import { ScanZone } from '../../patterns/scan-zone';
 import { FitName } from '../../patterns/fit-name';
 import { useScanField, type ScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
+import { useTerminalWarehouse } from '../../patterns/terminal-warehouse';
 import { useTerminalWarehouseScope } from '../../patterns/this-terminal';
 import { useUnsavedGuard } from '../../patterns/unsaved-guard';
+import { receivesTransfersWithIssues } from '../../patterns/warehouse-types';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure, useQueryErrorOf } from '../../patterns/load-failure';
 import { formatPackQty } from '../../patterns/package-qty';
 import { useWarehouseFacts } from '../putaway/queries';
+import { TransferArrival } from '../stock-transfer/arrival';
+import {
+  transferWithLot,
+  useUnfinishedTransfers,
+  type UnfinishedTransfer,
+} from '../stock-transfer/queries';
 import {
   scannedIssueKey,
   useAlreadyReceived,
@@ -131,8 +139,21 @@ export const ShopfloorReceiptScreen = () => {
 
   const [chosenIssueId, setChosenIssueId] = useState<number | null>(null);
   const terminalWarehouseId = useTerminalWarehouseScope();
+  const takesTransfers =
+    receivesTransfersWithIssues(useTerminalWarehouse()?.typeCode) &&
+    typeof terminalWarehouseId === 'number';
+  const arrivals = useUnfinishedTransfers(takesTransfers ? terminalWarehouseId : undefined);
+  const [arriving, setArriving] = useState<{
+    found: UnfinishedTransfer;
+    firstLotId: number | null;
+  } | null>(null);
   const found = useScannedGoodsIssue(scanned, chosenIssueId);
   const lookup = found.data ?? null;
+  const lotWithoutIssue = lookup?.kind === 'noneForLot' ? lookup.lotId : null;
+  const matchedTransfer =
+    lotWithoutIssue === null ? undefined : transferWithLot(arrivals.data ?? [], lotWithoutIssue);
+  const seekingTransfer = lotWithoutIssue !== null && takesTransfers && arrivals.isPending;
+  const transfersUnknown = lotWithoutIssue !== null && takesTransfers && arrivals.isError;
   const issue = lookup?.kind === 'issue' ? lookup.found : null;
   const scannedLotId = lookup?.kind === 'issue' ? lookup.scannedLotId : null;
   const uoms = useUomCodes(found.data !== undefined);
@@ -287,13 +308,22 @@ export const ShopfloorReceiptScreen = () => {
   const scanMissed =
     scanned !== null &&
     found.isSuccess &&
-    (found.data.kind === 'notFound' || found.data.kind === 'noneForLot');
+    (found.data.kind === 'notFound' ||
+      (found.data.kind === 'noneForLot' && matchedTransfer === undefined && !seekingTransfer));
 
   useEffect(() => {
     if (scanMissed) {
       playErrorTone();
     }
   }, [scanMissed, scanSeq]);
+
+  useEffect(() => {
+    if (matchedTransfer === undefined || lotWithoutIssue === null) return;
+
+    signal('confirm');
+    setArriving({ found: matchedTransfer, firstLotId: lotWithoutIssue });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 스캔한 LOT 의 이동을 찾았을 때만 연다
+  }, [matchedTransfer?.transfer.stockTransferId, lotWithoutIssue, scanSeq]);
 
   const scanFoundKind =
     scanned !== null &&
@@ -425,6 +455,22 @@ export const ShopfloorReceiptScreen = () => {
     }
   };
 
+  if (arriving !== null) {
+    return (
+      <TransferArrival
+        key={arriving.found.transfer.stockTransferId}
+        found={arriving.found}
+        firstLotId={arriving.firstLotId}
+        nextLabel={t.another}
+        onLeave={() => {
+          setArriving(null);
+          restart();
+          void arrivals.refetch();
+        }}
+      />
+    );
+  }
+
   if (outcome !== null) {
     return (
       <div className="shopfloor-receipt with-bottom-action-bar">
@@ -490,7 +536,15 @@ export const ShopfloorReceiptScreen = () => {
       />
 
       {scanned === null && terminalWarehouseId !== null && terminalWarehouseId !== undefined ? (
-        <WaitingIssueList warehouseId={terminalWarehouseId} onOpen={open} />
+        <WaitingIssueList
+          warehouseId={terminalWarehouseId}
+          arrivals={takesTransfers ? arrivals : null}
+          warehouseCodeOf={(warehouseId) => warehouseFacts(warehouseId)?.code}
+          onOpen={(entry) => {
+            if (entry.kind === 'issue') open(entry.issue.goodsIssueNo);
+            else setArriving({ found: entry.found, firstLotId: null });
+          }}
+        />
       ) : null}
 
       {notice === null || noticeLine === undefined || noticeLines.some(isBlank) || closed ? null : (
@@ -504,14 +558,22 @@ export const ShopfloorReceiptScreen = () => {
         />
       )}
 
-      {scanned !== null && found.isPending ? <p role="status">{t.issue.loading}</p> : null}
+      {scanned !== null && (found.isPending || seekingTransfer) ? (
+        <p role="status">{t.issue.loading}</p>
+      ) : null}
       {found.isError ? (
         <FailureBanner variant="error" title={failureText(found.error, t.issue.loadFailed)} />
       ) : null}
       {scanned !== null && lookup?.kind === 'notFound' ? (
         <AlertBanner variant="error" title={t.issue.notFound(scanned)} />
       ) : null}
-      {lookup?.kind === 'noneForLot' ? (
+      {transfersUnknown ? (
+        <FailureBanner variant="error" title={failureText(arrivals.error, t.issue.loadFailed)} />
+      ) : null}
+      {lookup?.kind === 'noneForLot' &&
+      matchedTransfer === undefined &&
+      !seekingTransfer &&
+      !transfersUnknown ? (
         <AlertBanner variant="error" title={t.issue.noneTitle}>
           {t.issue.noneDescription}
         </AlertBanner>

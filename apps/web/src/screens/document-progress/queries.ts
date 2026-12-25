@@ -282,17 +282,32 @@ const withdrawDocumentCancel = (
     },
   });
 
-export type CancelResourceLock = CancelTarget;
+export interface SupplierReturnSummary {
+  returnPlanCode: string | null;
+  replacedQty: number;
+}
+
+export type CancelResourceLock = CancelTarget & { supplierReturn?: SupplierReturnSummary };
+
+const supplierReturnOf = (detail: unknown): SupplierReturnSummary | undefined => {
+  const issue = (detail as { goodsIssue?: components['schemas']['GoodsIssue'] } | null | undefined)
+    ?.goodsIssue;
+
+  return issue?.issueTypeCode === 'SUPPLIER_RETURN'
+    ? { returnPlanCode: issue.returnPlanCode ?? null, replacedQty: issue.replacedQty ?? 0 }
+    : undefined;
+};
 
 const fetchCancelResourceLock = async (
   client: Client,
   target: CancelTarget,
 ): Promise<CancelResourceLock> => {
-  await runRequest(() =>
+  const detail = await runRequest(() =>
     cancelResourceApiOf(client, target.resource, target.documentId).fetchDetail(),
   );
+  const supplierReturn = supplierReturnOf(detail);
 
-  return target;
+  return supplierReturn === undefined ? target : { ...target, supplierReturn };
 };
 
 export const useCancelResourceLock = (

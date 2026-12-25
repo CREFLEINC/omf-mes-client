@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiClientProvider } from '../patterns/api-context';
 import { useBackStep } from '../patterns/back-step';
 import { noteServerSilent } from '../patterns/online-status';
+import { ScanZone } from '../patterns/scan-zone';
 import { ApiRequestError } from '../patterns/request';
 import { useScreenTitle } from '../patterns/screen-title';
 import { useUnsavedGuard } from '../patterns/unsaved-guard';
@@ -259,8 +260,9 @@ describe('AppLayout', () => {
     expect(screen.queryByRole('navigation')).toBeNull();
   });
 
-  it('연결 상태는 제목과 같은 줄, 사번과 보내지 못한 건수는 아래 줄에 선다', async () => {
+  it('창고코드는 제목과 같은 줄, 사번과 새로고침과 보내지 못한 건수는 아래 줄에 선다', async () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+    token.value = tokenFor(9001);
     const user = userEvent.setup();
     render(
       <Shell send={() => Promise.reject(new ApiRequestError({ kind: 'network' }))}>
@@ -277,7 +279,12 @@ describe('AppLayout', () => {
 
     expect(titleRow).not.toBeNull();
     expect(statusRow).not.toBeNull();
-    expect(titleRow).toHaveTextContent('온라인');
+    expect(
+      await within(titleRow as HTMLElement).findByLabelText('이 기기 창고 S540'),
+    ).toBeInTheDocument();
+    const worker = within(statusRow as HTMLElement).getByRole('link', { name: '사용자 전환' });
+    const refresh = within(statusRow as HTMLElement).getByRole('button', { name: '새로고침' });
+    expect(worker.nextElementSibling).toBe(refresh);
     expect(titleRow).not.toHaveTextContent('900029');
     expect(statusRow).toHaveTextContent('작업자 2 · 900029');
     expect(
@@ -286,12 +293,12 @@ describe('AppLayout', () => {
     expect(titleRow).not.toHaveTextContent('전송 대기');
   });
 
-  it('연결돼 있으면 온라인으로 보인다', () => {
+  it('연결돼 있으면 연결 상태를 보이지 않는다', () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
 
     renderLayout('본문 자리');
 
-    expect(screen.getByRole('banner')).toHaveTextContent('온라인');
+    expect(screen.getByRole('banner')).not.toHaveTextContent('온라인');
   });
 
   it('끊겨 있으면 오프라인으로 보인다', () => {
@@ -389,6 +396,22 @@ describe('AppLayout', () => {
     expect(recheck).toHaveBeenCalledTimes(1);
   });
 
+  it('스캔 칸은 본문 밖 상단 띠 바로 아래에 붙고, inline 이면 본문에 남는다', () => {
+    const field = { ref: () => undefined };
+    render(
+      <Shell>
+        <ScanZone field={field} label="LOT 번호" prompt="스캔" />
+        <ScanZone field={field} label="위치" prompt="스캔" inline />
+      </Shell>,
+    );
+
+    const main = screen.getByRole('main');
+    const docked = screen.getByLabelText('LOT 번호');
+    expect(main).not.toContainElement(docked);
+    expect(docked.closest('.scan-dock')?.previousElementSibling).toBe(screen.getByRole('banner'));
+    expect(main).toContainElement(screen.getByLabelText('위치'));
+  });
+
   it('작업 화면에서 홈 단추를 누르면 작업 목록으로 간다', async () => {
     const user = userEvent.setup();
     render(
@@ -460,21 +483,21 @@ describe('AppLayout', () => {
     expect(screen.queryByRole('button', { name: '이전 단계' })).toBeNull();
   });
 
-  it('작업 화면의 ← 는 되돌릴 단계가 없으면 그 업무의 작업 목록으로 간다', async () => {
+  it('작업 화면은 되돌릴 단계가 없으면 ← 를 두지 않고, 홈 단추로 작업 목록에 간다', async () => {
     const user = userEvent.setup();
     render(
       <Shell path="/inbound-receipt">
         <Routes>
           <Route path="/inbound-receipt" element={<p>입하 화면</p>} />
-          <Route path="/screens/:area" element={<p>업무 작업 목록 화면</p>} />
+          <Route path="/screens" element={<p>작업 목록 화면</p>} />
         </Routes>
       </Shell>,
     );
 
     expect(screen.queryByRole('button', { name: '이전 단계' })).toBeNull();
-    await user.click(screen.getByRole('button', { name: '입고 작업 목록' }));
+    await user.click(screen.getByRole('button', { name: '작업 목록' }));
 
-    expect(await screen.findByText('업무 작업 목록 화면')).toBeInTheDocument();
+    expect(await screen.findByText('작업 목록 화면')).toBeInTheDocument();
   });
 
   it('목록에 없는 임시 위치 적재의 ← 는 적치로 간다', async () => {
@@ -515,7 +538,7 @@ describe('AppLayout', () => {
     expect(await screen.findByText('사번 확인 화면')).toBeInTheDocument();
   });
 
-  it.each(['/screens', '/screens/warehouse', '/settings', '/outbox', '/rejections'])(
+  it.each(['/screens', '/putaway', '/settings', '/outbox', '/rejections'])(
     '사번이 없으면 %s 에서도 사번 알림을 띄운다',
     (path) => {
       render(<Shell path={path}>본문 자리</Shell>);
@@ -545,17 +568,17 @@ describe('AppLayout', () => {
     expect(screen.queryByText('사번을 먼저 확인하세요')).toBeNull();
   });
 
-  it('아래 줄 왼쪽 끝에 이 기기의 창고 코드를 사번 없이도 보인다', async () => {
+  it('제목 줄 오른쪽 끝에 이 기기의 창고 코드를 사번 없이도 보인다', async () => {
     token.value = tokenFor(9001);
     render(<Shell path="/stock-transfer">본문 자리</Shell>);
 
     const code = await screen.findByLabelText('이 기기 창고 S540');
-    const statusRow = screen.getByRole('banner').querySelector('.mobile-shell__statusbar');
-    expect(statusRow?.firstElementChild).toBe(code);
+    const titleRow = screen.getByRole('banner').querySelector('.mobile-shell__titlebar');
+    expect(titleRow?.lastElementChild).toBe(code);
     expect(code).toHaveTextContent('S540');
   });
 
-  it('사번 · 보내지 못한 건수가 있어도 창고 코드가 맨 앞이다', async () => {
+  it('사번 · 보내지 못한 건수가 있어도 창고 코드가 제목 줄 오른쪽 끝이다', async () => {
     token.value = tokenFor(9001);
     const user = userEvent.setup();
     render(
@@ -568,9 +591,9 @@ describe('AppLayout', () => {
     await user.click(screen.getByRole('button', { name: '담기' }));
 
     const code = await screen.findByLabelText('이 기기 창고 S540');
-    const statusRow = screen.getByRole('banner').querySelector('.mobile-shell__statusbar');
-    expect(statusRow?.firstElementChild).toBe(code);
-    expect(statusRow).toHaveTextContent('작업자 2 · 900029');
+    const titleRow = screen.getByRole('banner').querySelector('.mobile-shell__titlebar');
+    expect(titleRow?.lastElementChild).toBe(code);
+    expect(screen.getByRole('banner')).toHaveTextContent('작업자 2 · 900029');
   });
 
   it('창고 없는 단말은 창고 코드 자리에 「공장 전체」', async () => {

@@ -1,4 +1,4 @@
-import { Dialog, Icon, IconButton } from '@crefle/web-ui';
+import { AlertBanner, Dialog, Icon, IconButton } from '@crefle/web-ui';
 import type { InboundLotDetail, InboundLotMaterialLot } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useId } from 'react';
@@ -75,7 +75,9 @@ export const ItemLots = ({
               {lots.map((lot, index) => (
                 <tr key={lot.lotId}>
                   <td className="item-lots__no">{index + 1}</td>
-                  <td data-full-lot={lot.lotNo} className="lot-table__no">{shortNos.get(lot.lotNo) ?? lot.lotNo}</td>
+                  <td data-full-lot={lot.lotNo} className="lot-table__no">
+                    {shortNos.get(lot.lotNo) ?? lot.lotNo}
+                  </td>
                   <td>
                     {qtyNumber(lot.lotQty)}
                     <small className="item-lots__uom">{detail.uomCode}</small>
@@ -142,3 +144,25 @@ export const ItemLots = ({
     </Dialog>
   );
 };
+
+export const ItemLotsPending = ({
+  failure,
+  onRetry,
+  onDismiss,
+}: {
+  failure: string | null;
+  onRetry: () => void;
+  onDismiss: () => void;
+}) => (
+  <Dialog open onClose={onDismiss} title={t.lots.title} size="sm" className="item-sheet">
+    {failure === null ? (
+      <p role="status">{t.lots.loading}</p>
+    ) : (
+      <AlertBanner variant="error" title={failure}>
+        <Button variant="outlined" size="lg" onClick={onRetry}>
+          {t.tally.retry}
+        </Button>
+      </AlertBanner>
+    )}
+  </Dialog>
+);

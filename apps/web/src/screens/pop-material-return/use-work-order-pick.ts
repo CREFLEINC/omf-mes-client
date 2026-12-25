@@ -13,6 +13,7 @@ import {
   type ReturnWorkOrderLot,
 } from './queries';
 import { returnReasonOf } from './reason';
+import type { UnitPeriod } from '../pop-work-history/period';
 
 const words = () => messages.materialReturn;
 
@@ -29,6 +30,7 @@ export const useWorkOrderPick = ({
   onError: (text: string) => void;
 }) => {
   const [query, setQuery] = useState('');
+  const [dates, setDates] = useState<UnitPeriod | null>(null);
   const [workOrder, setWorkOrder] = useState<ReturnWorkOrder | null>(null);
   const [picked, setPicked] = useState<ReadonlySet<number>>(new Set());
   const [seenNos, setSeenNos] = useState<ReadonlyMap<number, string>>(new Map());
@@ -36,7 +38,7 @@ export const useWorkOrderPick = ({
   /** 예외용 — 생산 POP 반납이 없는 LOT 도 본다(#2798). 화면을 열 때마다 꺼짐. */
   const [showAll, setShowAll] = useState(false);
 
-  const workOrders = useReturnWorkOrders(usePaused(query, QUERY_PAUSE_MS), true, showAll);
+  const workOrders = useReturnWorkOrders(usePaused(query, QUERY_PAUSE_MS), true, dates, showAll);
   const settledId = usePaused(workOrder?.workOrderId ?? null, ROW_PAUSE_MS);
   // 보기 전환 직후처럼 고른 W/O 와 잠깐 머문 값이 다르면 묻지 않는다.
   const lots = useReturnWorkOrderLots(
@@ -125,6 +127,11 @@ export const useWorkOrderPick = ({
     showAll,
     setShowAll: (next: boolean): void => {
       setShowAll(next);
+      choose(null);
+    },
+    dates,
+    changeDates: (next: UnitPeriod | null): void => {
+      setDates(next);
       choose(null);
     },
     workOrders,

@@ -130,6 +130,7 @@ export const dispositionDecision: Translated<typeof ko.dispositionDecision> = {
       'Không thể phân loại mục không phù hợp đã kết thúc hoặc đã có quyết định hay nhận nhượng bộ',
     reasonRequired: 'Bắt buộc nhập lý do quyết định.',
     dispositionRequired: 'Hãy chọn quyết định xử lý',
+    returnPlanRequired: 'Hãy chọn hình thức trả hàng',
     savingReason: 'Đang lưu đánh giá',
     uncertainReason: 'Phải kiểm tra kết quả xử lý của đánh giá đã gửi trước đó',
     uncertainOtherTarget: (nonconformanceNo: string): string =>
@@ -141,6 +142,15 @@ export const dispositionDecision: Translated<typeof ko.dispositionDecision> = {
     selectFirstReason: 'Hãy chọn mục không phù hợp cần đánh giá trước',
     reloadDetail: 'Kiểm tra lại trạng thái không phù hợp',
     success: 'Đã lưu đánh giá',
+  },
+  returnPlan: {
+    label: 'Hình thức trả hàng',
+    replacedQty: 'SL đã nhập bù',
+    values: {
+      RETURN_ONLY: 'Chỉ trả hàng',
+      EXCHANGE: 'Đổi hàng',
+      SUPPLIER_REWORK: 'Nhà cung cấp làm lại',
+    },
   },
   confirm: {
     title: 'Xác nhận quyết định xử lý',
@@ -178,7 +188,15 @@ export const dispositionDecision: Translated<typeof ko.dispositionDecision> = {
     inspectionRequestNo: 'Kiểm tra IQC',
     supplier: 'Nhà cung cấp',
     sourceColumn: 'Nguồn',
-    source: { IQC: 'IQC nhập hàng vật tư', RETURN: 'Trả hàng', PRODUCT: 'OQC thành phẩm' },
+    source: {
+      IQC: 'IQC nhập hàng vật tư',
+      RETURN: 'Trả hàng',
+      PRODUCT: 'OQC thành phẩm',
+      TRANSFER_ARRIVAL: 'Hàng đến từ nhà máy khác',
+      INTERPLANT_RETURNED: 'Trả lại giữa các nhà máy',
+    },
+    returnTransferNo: 'Số phiếu chuyển trả lại',
+    returnedFrom: 'Số không phù hợp trước khi trả lại',
     sortedFromTail: (tail: string): string => `, phân loại từ ${tail}`,
     matching: 'Kết quả kiểm tra',
     noMatch: 'Không có kết quả kiểm tra liên kết',
@@ -266,6 +284,7 @@ export const dispositionDecision: Translated<typeof ko.dispositionDecision> = {
       CONCESSION: 'Đặc cách',
       RETURN: 'Trả nhà cung cấp',
     },
+    interplantReturn: 'Trả về nhà máy gửi',
     dispositionProgress: {
       NOT_STARTED: 'Chưa đánh giá',
       PARTIAL: 'Đánh giá một phần',

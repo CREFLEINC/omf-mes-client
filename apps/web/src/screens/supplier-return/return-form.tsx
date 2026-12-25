@@ -21,6 +21,7 @@ export interface ReturnFormProps {
   codeOptions: CodeOptionSets;
   fieldErrors: Record<string, string>;
   isLocked: boolean;
+  plannedReplacement?: boolean | undefined;
   onChangeSupplier: (value: string) => void;
   onChangeCode: (key: ReturnCodeKey, value: string) => void;
   onChangeIssuedDate: (value: string) => void;
@@ -39,6 +40,7 @@ export const ReturnForm = ({
   codeOptions,
   fieldErrors,
   isLocked,
+  plannedReplacement,
   onChangeSupplier,
   onChangeCode,
   onChangeIssuedDate,
@@ -143,8 +145,8 @@ export const ReturnForm = ({
         <div className="check-group">
           <span className="info-label">
             <Checkbox
-              checked={values.replacementExpected}
-              disabled={isLocked}
+              checked={plannedReplacement ?? values.replacementExpected}
+              disabled={isLocked || plannedReplacement !== undefined}
               onChange={(event) => {
                 onChangeReplacementExpected(event.target.checked);
               }}

@@ -20,6 +20,7 @@ import {
   type PopScreen,
   type PopScreenGroupKey,
 } from './pop-screen-catalog';
+import { isLabelHubPath, mergeLabelScreens } from './pop-label-hub';
 import { useTerminalWarehouse } from './pop-terminal-warehouse';
 import { usePopViewMode } from './pop-view-mode';
 import { PopLocaleSwitch } from './pop-locale-switch';
@@ -71,6 +72,7 @@ export const destinationOf = (screen: PopScreen, search: string): string => {
 export interface PopNavigation {
   pathname: string;
   search: string;
+  screenPathOf: (path: string) => string;
   access: ReturnType<typeof useAccessiblePopScreens>;
   workCounts: PopWorkCounts;
   pending: { screen: PopScreen; count: number }[];
@@ -82,27 +84,40 @@ export interface PopNavigation {
 export const usePopNavigation = (): PopNavigation => {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
-  const access = useAccessiblePopScreens();
+  const granted = useAccessiblePopScreens();
   const { workerNo, plantId = null, warehouseId = null } = usePopIdentity();
+  const isPc = usePopViewMode(warehouseId) === 'pc';
+  const screens = isPc ? mergeLabelScreens(granted.screens) : granted.screens;
+  const access = { ...granted, screens };
+  const hubPath =
+    screens === granted.screens ? null : screens.find((each) => isLabelHubPath(each.path))?.path;
+  const screenPathOf = (path: string): string =>
+    hubPath != null && isLabelHubPath(path) ? hubPath : path;
   const canCount = workerNo !== null && access.state === 'ready';
   const workCounts = usePopWorkCounts(canCount);
   const tabCounts = usePopTabCounts(
     canCount,
     plantId,
-    access.screens.map((screen) => screen.path),
+    granted.screens.map((screen) => screen.path),
+    { isOn: isPc, warehouseId },
   );
-  const tabCount = (screen: PopScreen): number =>
+  const ownCount = (screen: PopScreen): number =>
     canCount ? countOf(screen, workCounts.counts) + (tabCounts[screen.path] ?? 0) : 0;
+  const tabCount = (screen: PopScreen): number =>
+    granted.screens
+      .filter((each) => screenPathOf(each.path) === screen.path)
+      .reduce((sum, each) => sum + ownCount(each), 0);
   const countForTotal =
-    warehouseId === null ? (screen: PopScreen) => countOf(screen, workCounts.counts) : tabCount;
-  const pending = (canCount ? access.screens : [])
+    warehouseId === null ? (screen: PopScreen) => countOf(screen, workCounts.counts) : ownCount;
+  const pending = (canCount ? granted.screens : [])
     .map((screen) => ({ screen, count: countForTotal(screen) }))
     .filter((entry) => entry.count > 0)
     .sort((a, b) => b.count - a.count);
 
   return {
-    pathname,
+    pathname: screenPathOf(pathname),
     search,
+    screenPathOf,
     access,
     workCounts,
     pending,

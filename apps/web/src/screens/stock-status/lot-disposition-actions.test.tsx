@@ -36,6 +36,7 @@ const renderActions = (
     lotId?: number;
     lotNo?: string;
     decisionQty?: number;
+    returnMethodCode?: string;
   }[],
   target: DispositionTarget = { lotId: 6101 },
   stock: StockRow[] | 'error' | 'truncated' = [{ lotId: 6101, warehouseId: DEFECT_WAREHOUSE }],
@@ -181,6 +182,20 @@ describe('LotDispositionActions — 현황 관리 LOT 상세의 재등록 · 폐
     const query = new URL(lookup?.url ?? 'http://api.test').searchParams;
     expect(query.get('lotNo')).toBe('LOT-R');
     expect(query.get('size')).toBe('1');
+  });
+
+  it('공장간 반송 판정은 공급사 반품이 아니라 반송 단추를 낸다', async () => {
+    renderActions([
+      {
+        dispositionDecisionId: 3202,
+        dispositionTypeCode: 'RETURN',
+        lotId: 6101,
+        returnMethodCode: 'INTERPLANT_RETURN',
+      },
+    ]);
+
+    expect(await screen.findByRole('button', { name: t.actions.interplantReturn })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: t.actions.supplierReturn })).toBeNull();
   });
 
   it('찾은 입고 전표를 고른 채로 공급사 반품 화면을 연다', () => {

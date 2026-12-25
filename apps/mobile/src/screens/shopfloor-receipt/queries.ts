@@ -73,7 +73,7 @@ export interface IssueCandidate {
 
 export type IssueLookup =
   | { kind: 'issue'; found: ScannedIssue; scannedLotId: number | null }
-  | { kind: 'noneForLot'; lotNo: string }
+  | { kind: 'noneForLot'; lotNo: string; lotId: number }
   | { kind: 'pick'; lotNo: string; candidates: IssueCandidate[] }
   | { kind: 'notFound' };
 
@@ -135,7 +135,9 @@ const lookupIssue = async (
         };
       }
 
-      if (candidates.length === 0) return { kind: 'noneForLot', lotNo: lot.lotNo };
+      if (candidates.length === 0) {
+        return { kind: 'noneForLot', lotNo: lot.lotNo, lotId: lot.lotId };
+      }
 
       return {
         kind: 'pick',

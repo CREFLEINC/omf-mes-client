@@ -6,8 +6,8 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
 
   kinds: {
     label: 'Loại nhãn',
-    split: 'LOT tách',
-    bundle: 'Gộp',
+    split: 'Nhãn gói nhỏ',
+    bundle: 'Nhãn gộp',
   },
   bundle: {
     kind: 'Nhãn gộp',
@@ -53,7 +53,7 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     label: 'Số LOT, số phiếu xuất hoặc mã hàng',
     filtered: (query: string) => `Kết quả tìm theo «${query}».`,
     clearFilter: 'Xem tất cả',
-    notFound: (code: string) => `Không có LOT tách nào ứng với «${code}» — hãy kiểm tra lại số.`,
+    notFound: (code: string) => `Không có gói nhỏ nào ứng với «${code}» — hãy kiểm tra lại số.`,
   },
   periods: {
     label: 'Ngày xuất kho',
@@ -67,14 +67,14 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     oldest: 'Cũ nhất',
   },
   help: {
-    title: 'Hướng dẫn nhãn LOT tách',
+    title: 'Hướng dẫn nhãn gói nhỏ',
     intro:
       'Khi xuất kho tách vật tư, một LOT mới được tạo theo số lượng tách. Khi xuất kho toàn bộ thì dùng LOT hiện có.',
     items: [
-      { term: 'In nhãn:', text: 'In nhãn LOT tách và dán lên vật tư.' },
+      { term: 'In nhãn:', text: 'In nhãn và dán lên gói nhỏ.' },
       {
         term: 'Nhập kho:',
-        text: 'Nhãn LOT tách dùng khi nhập kho sản xuất và khi đưa vật tư vào sản xuất.',
+        text: 'Nhãn gói nhỏ dùng khi nhập kho sản xuất và khi đưa vật tư vào sản xuất.',
       },
       { term: 'Lưu ý:', text: 'Mã QR xuất kho cũ vẫn dùng được khi nhập kho sản xuất.' },
     ],
@@ -87,15 +87,15 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     picking: (pickingNo: string, lineNo: string) => `Lệnh lấy hàng ${pickingNo} dòng ${lineNo}`,
     splitAt: (time: string) => `Tách ${time}`,
     productionLine: (lineCodes: string) => `Dòng sản xuất ${lineCodes}`,
-    split: (order: number) => `Tách ${String(order)}`,
+    split: (order: number) => `Gói nhỏ ${String(order)}`,
     selectAll: (count: number) => `Chọn cả ${String(count)} nhãn`,
     toggleOf: (itemName: string, isOn: boolean, count: number) =>
       isOn ? `Bỏ chọn ${itemName}` : `Chọn cả ${String(count)} nhãn ${itemName}`,
   },
   table: {
-    label: 'LOT tách',
+    label: 'Nhãn gói nhỏ',
     choose: (lotNo: string) => `Chọn ${lotNo}`,
-    kindSplit: 'Tách',
+    kindSplit: 'Gói nhỏ',
     kindRemaining: 'Gốc còn lại',
     qtyChanged: 'Đã đổi số lượng',
   },
@@ -105,9 +105,9 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     printed: (seq: number) => `Đã in lần ${String(seq)}`,
   },
   empty: {
-    unprintedTitle: 'Không có LOT tách nào cần phát hành nhãn.',
+    unprintedTitle: 'Không có gói nhỏ nào cần phát hành nhãn.',
     unprintedBody: 'Khi xuất kho một phần, LOT sẽ hiện ở đây.',
-    printedTitle: (period: string) => `Không có LOT tách nào đã in nhãn trong ${period}.`,
+    printedTitle: (period: string) => `Không có gói nhỏ nào đã in nhãn trong ${period}.`,
     printedBody: 'Hãy mở rộng khoảng ngày xuất kho.',
     searchTitle: (tab: string) => `Không có LOT cần tìm trong «${tab}».`,
     searchNone: 'Hãy kiểm tra lại số.',
@@ -115,7 +115,7 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     searchInUnprinted: (lotNo: string) => `LOT này chưa in nhãn (${lotNo}).`,
     showInPrinted: 'Xem ở «Phát hành lại»',
     showInUnprinted: 'Xem ở «Chờ phát hành»',
-    loadFailedTitle: 'Không tải được danh sách LOT tách.',
+    loadFailedTitle: 'Không tải được danh sách nhãn gói nhỏ.',
     loadFailedBody: 'Hãy kiểm tra kết nối rồi tải lại. Ở trạng thái này không phát hành nhãn được.',
     retry: 'Tải lại',
   },
@@ -143,7 +143,7 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
   preview: {
     title: 'Xem trước nhãn',
     reprintTitle: 'Xem trước in lại',
-    kind: 'LOT tách',
+    kind: 'Nhãn gói nhỏ',
     kindRemaining: 'LOT gốc còn lại',
     reissue: (seq: number) => `In lại lượt ${String(seq)}`,
     close: 'Đóng',
@@ -184,24 +184,18 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
       ` ${String(count)} nhãn LOT gốc còn lại: hãy dán bên cạnh nhãn LOT. Nếu đã có nhãn số lượng còn lại cũ thì dán đè lên.`,
   },
   pc: {
-    kind: 'Nhãn',
     kindOf: (name: string, count: number | null): string =>
       count === null ? name : `${name} ${count.toLocaleString('ko-KR')}`,
     state: 'Trạng thái',
     states: { UNPRINTED: 'Chưa in', PRINTED: 'Đã in' },
-    splitSearch: 'Quét số LOT, số xuất kho, mã vật tư',
-    bundleSearch: 'Quét số xuất kho, mã vật tư, số LOT',
-    rows: (count: number): string => `${count.toLocaleString('ko-KR')} tờ`,
     picked: (count: number): string => `Đã chọn ${count.toLocaleString('ko-KR')} tờ`,
     pickAll: 'Chọn tất cả',
     sort: (column: string): string => `Đổi thứ tự ${column}`,
     issueNo: 'Số xuất kho',
     line: 'Chuyền',
     destination: 'Kho đến',
-    kindColumn: 'Loại',
     remaining: 'Còn lại',
     lotNo: 'Số LOT',
-    lotCount: 'Số LOT',
     qty: 'Số lượng',
     splitAt: 'Tách lúc',
     issuedAt: 'Xuất lúc',

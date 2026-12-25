@@ -38,20 +38,19 @@ describe('모바일 라우트', () => {
     expect(await screen.findByRole('heading', { name: '사번 확인' })).toBeInTheDocument();
   });
 
-  it('셸 홈에서 업무를 거쳐 자재 위치 확인으로 갈 수 있다', async () => {
+  it('홈에서 바로 재고 조회로 갈 수 있다', async () => {
     const user = userEvent.setup();
     renderAt('/screens');
 
-    await user.click(await screen.findByRole('link', { name: /^창고/ }));
-    await user.click(await screen.findByRole('link', { name: '자재 위치 확인' }));
+    await user.click(await screen.findByRole('link', { name: '재고 조회' }));
 
-    expect(screen.getByRole('heading', { name: '자재 위치 확인' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '재고 조회' })).toBeInTheDocument();
   });
 
   it('US2-8 · Q16 /wip-handover 주소는 홈으로 넘긴다', async () => {
     renderAt('/wip-handover');
 
-    expect(await screen.findByRole('link', { name: /^입고/ })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: '입하' })).toBeInTheDocument();
   });
 
   it('전송 실패한 기록 화면이 선다', async () => {
@@ -60,37 +59,27 @@ describe('모바일 라우트', () => {
     expect(await screen.findByText('전송 실패한 기록이 없습니다.')).toBeInTheDocument();
   });
 
-  it('생산 현장 업무는 홈에 없다', async () => {
+  it('홈에 긴급 IQC 생략 요청 · 입하 오류 등록 · 재생재 등록이 없다', async () => {
     renderAt('/screens');
 
-    expect(await screen.findByRole('link', { name: /^입고/ })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /^생산 현장/ })).not.toBeInTheDocument();
-  });
-
-  it('입고 업무에 긴급 IQC 생략 요청 · 입하 오류 등록 · 재생재 등록이 없다', async () => {
-    const user = userEvent.setup();
-    renderAt('/screens');
-
-    await user.click(await screen.findByRole('link', { name: /^입고/ }));
-
-    expect(await screen.findByRole('link', { name: '입하 등록' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: '입하' })).toBeInTheDocument();
     for (const name of ['긴급 IQC 생략 요청', '입하 오류 등록', '재생재 등록']) {
       expect(screen.queryByRole('link', { name })).not.toBeInTheDocument();
     }
   });
 
   it('경로로 바로 들어와도 화면이 선다', async () => {
-    renderAt('/material-location');
+    renderAt('/stock-inquiry');
 
-    expect(await screen.findByRole('heading', { name: '자재 위치 확인' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '재고 조회' })).toBeInTheDocument();
   });
 
   it('등록되지 않은 단말은 어떤 화면에도 닿지 못한다', async () => {
     keystore.token = null;
 
-    renderAt('/material-location');
+    renderAt('/stock-inquiry');
 
     expect(await screen.findByText('이 기기는 아직 등록되지 않았습니다')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: '자재 위치 확인' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: '재고 조회' })).not.toBeInTheDocument();
   });
 });

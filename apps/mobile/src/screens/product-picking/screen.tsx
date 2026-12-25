@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { AlertBanner, Chip, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { Fragment, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
 
 import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
@@ -20,11 +21,13 @@ import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { TaskHeader } from '../../patterns/task-header';
 import { useWorkerSession } from '../../patterns/worker-session';
+import { confirmFailureOf, roleOf } from '../product-lot-split-confirm/confirm';
+import { useConfirmSplit, useFindSplit } from '../product-lot-split-confirm/queries';
 import { CodeSheet } from './code-sheet';
 import { LineSheet } from './line-sheet';
 import { LineTally } from './line-tally';
 import type { CodeFieldState } from './lot-row';
-import { PickResult, type PickNotice } from './pick-result';
+import { PickResult, type PickNotice, type SplitPairNotice } from './pick-result';
 import { UnpickDialog } from './unpick-dialog';
 import {
   activeLots,
@@ -58,6 +61,7 @@ import '../../patterns/list-title.css';
 import '../../patterns/pda-table.css';
 
 const t = messages.productPicking;
+const splitText = messages.productLotSplitConfirm;
 
 interface CodeTarget {
   lotId: number;
@@ -95,6 +99,7 @@ export const ProductPickingScreen = () => {
   const { worker } = useWorkerSession();
   const today = useMemo(() => new Date(), []);
   const queries = useQueryClient();
+  const navigate = useNavigate();
 
   const [chosenId, setChosenId] = useState<number | null>(null);
   const [qrOpen, setQrOpen] = useState(false);
@@ -120,6 +125,8 @@ export const ProductPickingScreen = () => {
   const replace = useReplaceLot();
   const unpick = useUnpickLot();
   const saveCode = useSaveManagementCode();
+  const findSplit = useFindSplit();
+  const confirmSplit = useConfirmSplit();
 
   const target: ShipmentRequest | null =
     chosenId === null
@@ -182,15 +189,17 @@ export const ProductPickingScreen = () => {
       });
   };
 
-  const pickScanned = async (lotNo: string) => {
+  const splitPairOf = async (lotNo: string): Promise<SplitPairNotice | null> => {
+    const split = await findSplit.mutateAsync(lotNo).catch(() => null);
+    const scanned = split === null ? null : roleOf(split, lotNo);
+
+    return split === null || scanned === null || split.status === 'CONFIRMED'
+      ? null
+      : { kind: 'splitPair', lotNo, split, scanned, trouble: null };
+  };
+
+  const pickLot = async (lotNo: string) => {
     if (target === null || worker === null) {
-      return;
-    }
-
-    const already = lineOfLot(lotNo);
-
-    if (already !== undefined) {
-      duplicate(lotNo, already);
       return;
     }
 
@@ -231,6 +240,17 @@ export const ProductPickingScreen = () => {
       }
 
       playErrorTone();
+
+      const pair =
+        rejection?.kind === 'code' && rejection.code === 'LOT_SPLIT_UNCONFIRMED'
+          ? await splitPairOf(lotNo)
+          : null;
+
+      if (pair !== null) {
+        announce(pair);
+        return;
+      }
+
       announce({
         kind: 'rejected',
         lotNo,
@@ -243,7 +263,61 @@ export const ProductPickingScreen = () => {
     }
   };
 
-  const queuePick = useScanQueue(pickScanned);
+  const confirmPair = async (pair: SplitPairNotice) => {
+    if (worker === null) {
+      return;
+    }
+
+    const { split } = pair;
+    const ring = `split:${String(split.productLotSplitId)}`;
+
+    try {
+      await confirmSplit.mutateAsync({
+        split,
+        lotIds: [split.parentLot.lotId, split.childLot.lotId],
+        workerNo: worker.workerNo,
+        idempotencyKey: keys.take(ring),
+      });
+      keys.settle(ring);
+    } catch (error: unknown) {
+      keys.settle(ring, error);
+      const failure = confirmFailureOf(toApiError(error));
+
+      if (failure !== 'already') {
+        playErrorTone();
+        announce({ ...pair, trouble: failure });
+        return;
+      }
+    }
+
+    await pickLot(pair.lotNo);
+  };
+
+  const takeLot = async (lotNo: string) => {
+    if (notice?.kind === 'splitPair') {
+      const role = roleOf(notice.split, lotNo);
+
+      if (role === notice.scanned) {
+        signal('warn');
+        return;
+      }
+      if (role !== null) {
+        await confirmPair(notice);
+        return;
+      }
+    }
+
+    const already = lineOfLot(lotNo);
+
+    if (already !== undefined) {
+      duplicate(lotNo, already);
+      return;
+    }
+
+    await pickLot(lotNo);
+  };
+
+  const queuePick = useScanQueue(takeLot);
 
   const takeScan = (value: string) => {
     setViewLineId(null);
@@ -366,6 +440,14 @@ export const ProductPickingScreen = () => {
             {requests.data === undefined ? null : (
               <span className="list-title__count">{requests.data.length}</span>
             )}
+            <Button
+              className="list-title__side"
+              variant="outlined"
+              size="sm"
+              onClick={() => void navigate('/product-lot-split-confirm')}
+            >
+              {splitText.title}
+            </Button>
           </h2>
           {chosenId !== null && requests.isSuccess ? (
             <AlertBanner variant="warning" title={t.requests.dropped} />
@@ -558,6 +640,7 @@ export const ProductPickingScreen = () => {
         {pick.isPending ? (
           <p data-full-lot={pick.variables.lotNo}>{t.scan.pending(pick.variables.lotNo)}</p>
         ) : null}
+        {confirmSplit.isPending ? <p>{splitText.scan.confirming}</p> : null}
         {notice === null ? null : (
           <PickResult
             notice={notice}

@@ -8,6 +8,7 @@ import { puToast, type PuToastTone } from '../../patterns/pop-uniform';
 import { useLabelPrinter } from '../pop-material-lot-label/label-printer';
 import { useReissueReasons } from '../pop-material-lot-label/queries';
 import { useWarehouses } from '../pop-stock-inquiry/queries';
+import { isInPeriod, type UnitPeriod } from '../pop-work-history/period';
 import {
   byLocation,
   findDirectLot,
@@ -76,6 +77,7 @@ export const useDirectLotLabel = () => {
   const [chosenWarehouseId, setChosenWarehouseId] = useState<number | null>(null);
   const [scanFilter, setScanFilter] = useState<ScanFilter | null>(null);
   const [query, setQuery] = useState('');
+  const [dates, setDates] = useState<UnitPeriod | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
   const [isReasonOpen, setReasonOpen] = useState(false);
@@ -98,7 +100,12 @@ export const useDirectLotLabel = () => {
   );
 
   const unprinted = useDirectRegistrationLots(plantId, 'UNPRINTED', filter);
-  const printed = useDirectRegistrationLots(tab === 'PRINTED' ? plantId : null, 'PRINTED', filter);
+  const printed = useDirectRegistrationLots(
+    tab === 'PRINTED' ? plantId : null,
+    'PRINTED',
+    filter,
+    dates !== null,
+  );
   const current = tab === 'UNPRINTED' ? unprinted : printed;
 
   const printer = useLabelPrinter();
@@ -124,8 +131,8 @@ export const useDirectLotLabel = () => {
     [all, order, isPrintedTab],
   );
   const rows = useMemo(
-    () => ordered.filter((lot) => matchesDirectLot(lot, query)),
-    [ordered, query],
+    () => ordered.filter((lot) => matchesDirectLot(lot, query) && isInPeriod(lot.postedAt, dates)),
+    [ordered, query, dates],
   );
   const lotById = useMemo(() => new Map(all.map((lot) => [lot.lotId, lot] as const)), [all]);
   const chosen = all.filter((lot) => selected.has(lot.lotId));
@@ -178,6 +185,7 @@ export const useDirectLotLabel = () => {
     };
 
     if (inView !== undefined) {
+      if (!isInPeriod(inView.postedAt, dates)) setDates(null);
       setSelected((previous) =>
         isPrintedTab ? new Set([inView.lotId]) : new Set([...previous, inView.lotId]),
       );
@@ -223,7 +231,7 @@ export const useDirectLotLabel = () => {
     }
 
     setScanFilter(null);
-
+    setDates(null);
     setTab(found.state);
     setScannedLot(found);
     setOrder((previous) => (previous === 'location' ? previous : defaultOrderOf(found.state)));
@@ -281,6 +289,11 @@ export const useDirectLotLabel = () => {
     unprintedCount,
     order,
     changeOrder: setOrder,
+    dates,
+    changeDates: (next: UnitPeriod | null): void => {
+      setDates(next);
+      setSelected(new Set());
+    },
     query,
     changeQuery,
     submitScan,

@@ -86,6 +86,16 @@ describe('옛 「부적합 처분 관리」 주소(omf-all-around#354)', () => {
     }
   });
 
+  it('공장간 반송으로 돌아온 불량은 물려받은 검사 건이 아니라 그 부적합을 고른 채로 연다', async () => {
+    render('/quality/dispositions?nonconformanceId=41', {
+      nc: { inspectionRequestId: 9001, returnStockTransferId: 7 },
+    });
+
+    await waitFor(async () =>
+      expect(await location()).toBe('/shipment/oqc-inspection?kind=request&nonconformanceId=41'),
+    );
+  });
+
   it('부적합이나 그 검사 건을 읽지 못하면 OQC 탭 「판정 의뢰」에서 그 부적합을 고른 채로 연다', async () => {
     for (const fail of ['nc', 'request'] as const) {
       const view = render('/quality/dispositions?nonconformanceId=41', {

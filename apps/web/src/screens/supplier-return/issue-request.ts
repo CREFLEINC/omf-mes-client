@@ -4,7 +4,11 @@ import { PLANT_UTC_OFFSET } from '../../patterns/plant-time';
 
 import type { SourceLocation } from './on-hand';
 import type { ReturnLineRow } from './return-selection';
-import { DISPOSITION_DECISION_SOURCE, type ReturnDisposition } from './return-source';
+import {
+  DISPOSITION_DECISION_SOURCE,
+  plannedReplacementOf,
+  type ReturnDisposition,
+} from './return-source';
 import type { ReceiptView, ReturnDraft } from './types';
 
 type GoodsIssueCreate = components['schemas']['GoodsIssueCreate'];
@@ -120,7 +124,7 @@ export interface ReturnRequestInput {
   lines: readonly ReturnLineInput[];
   draft: ReturnDraft;
   now: Date;
-  disposition?: Pick<ReturnDisposition, 'dispositionDecisionId'>;
+  disposition?: Pick<ReturnDisposition, 'dispositionDecisionId' | 'returnPlanCode'>;
 }
 
 export const toGoodsIssueRequest = (input: ReturnRequestInput): GoodsIssueCreate | null => {
@@ -147,7 +151,7 @@ export const toGoodsIssueRequest = (input: ReturnRequestInput): GoodsIssueCreate
     destinationId: Number(draft.supplier),
     issuedAt: toOffsetDateTime(issuedLocal),
     reasonCode: trimmed(draft.codes.reason),
-    replacementExpected: draft.replacementExpected,
+    replacementExpected: plannedReplacementOf(input.disposition) ?? draft.replacementExpected,
     sendToErp: draft.sendToErp,
     postImmediately: POST_IMMEDIATELY,
     ...optionalText('remarks', draft.remarks),

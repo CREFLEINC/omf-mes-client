@@ -4,6 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import {
   describeReturnSource,
   pickReturnDisposition,
+  plannedReplacementOf,
   remainingReturnQty,
   returnSourceBlockReason,
   type ReturnDisposition,
@@ -38,6 +39,13 @@ describe('반품 원천 고르기', () => {
   it('처분이 있는 LOT 과 없는 LOT, 서로 다른 처분의 LOT 은 함께 보내지 않는다', () => {
     expect(describeReturnSource([1, 9], dispositions).kind).toBe('mixed');
     expect(describeReturnSource([1, 3], dispositions).kind).toBe('mixed');
+  });
+
+  it('반품 구분이 대체입고 예정을 정한다', () => {
+    expect(plannedReplacementOf({ returnPlanCode: 'RETURN_ONLY' })).toBe(false);
+    expect(plannedReplacementOf({ returnPlanCode: 'EXCHANGE' })).toBe(true);
+    expect(plannedReplacementOf({ returnPlanCode: 'SUPPLIER_REWORK' })).toBe(true);
+    expect(plannedReplacementOf({ returnPlanCode: null })).toBeUndefined();
   });
 
   it('남은 수량이 있는 처분을 먼저 고른다', () => {

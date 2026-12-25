@@ -180,6 +180,19 @@ export const saveAllocations = (
     }),
   );
 
+export const saveReplacements = (
+  client: Client,
+  inboundLotId: number,
+  versionNo: number,
+  replacements: { goodsIssueId: number; qty: number }[],
+): Promise<WorkRecordDetail> =>
+  runKeepingBody(() =>
+    client.PUT('/logistics/inbound-lots/{inboundLotId}/replacements', {
+      params: { path: { inboundLotId } },
+      body: { versionNo, replacements: replacements.filter((replacement) => replacement.qty > 0) },
+    }),
+  );
+
 export const finalizeInboundLot = (
   client: Client,
   inboundLotId: number,

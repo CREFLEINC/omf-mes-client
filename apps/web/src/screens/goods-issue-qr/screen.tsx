@@ -1,10 +1,10 @@
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { popViewMode } from '../../patterns/pop-view-mode';
-import { PcGoodsIssueLabel } from './pc-screen';
+import { PcLabelPrint } from '../pop-label-print/pc-screen';
 import { TouchGoodsIssueLabel } from './touch-screen';
 
 export const GoodsIssueQrScreen = () => {
   const { warehouseId } = usePopIdentity();
 
-  return popViewMode(warehouseId) === 'pc' ? <PcGoodsIssueLabel /> : <TouchGoodsIssueLabel />;
+  return popViewMode(warehouseId) === 'pc' ? <PcLabelPrint /> : <TouchGoodsIssueLabel />;
 };

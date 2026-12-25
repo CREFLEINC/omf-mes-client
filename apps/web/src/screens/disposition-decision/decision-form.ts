@@ -1,10 +1,15 @@
 import type { DispositionDecisionCreateForward005 } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
-import { CONCESSION_DISPOSITION } from './disposition-codes';
+import {
+  CONCESSION_DISPOSITION,
+  RETURN_PLAN_CODES,
+  SUPPLIER_RETURN_DISPOSITION,
+} from './disposition-codes';
 
 export interface DecisionFormValue {
   dispositionTypeCode: string;
+  returnPlanCode: string;
   reason: string;
   sortLotIds: readonly number[];
   goodQty: string;
@@ -18,6 +23,7 @@ export const CONCESSION = CONCESSION_DISPOSITION;
 
 export interface DecisionFormErrors {
   dispositionTypeCode?: string;
+  returnPlanCode?: string;
   decisionQty?: string;
   reason?: string;
   lotIds?: string;
@@ -31,6 +37,7 @@ export type DecisionCreateBody = DispositionDecisionCreateForward005;
 
 export const EMPTY_DECISION_FORM: DecisionFormValue = {
   dispositionTypeCode: '',
+  returnPlanCode: '',
   reason: '',
   sortLotIds: [],
   goodQty: '',
@@ -48,9 +55,10 @@ export const withDispositionType = (
     ? {
         ...value,
         dispositionTypeCode: code,
+        returnPlanCode: '',
         validFrom: value.validFrom === '' ? today : value.validFrom,
       }
-    : { ...value, dispositionTypeCode: code, validFrom: '', validTo: '' };
+    : { ...value, dispositionTypeCode: code, returnPlanCode: '', validFrom: '', validTo: '' };
 
 export const hasDecisionInput = (value: DecisionFormValue): boolean =>
   Object.values(value).some((field) =>
@@ -63,7 +71,19 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 export interface DecisionFormContext {
   remainingQty: number | undefined;
   lotCount: number;
+  returnPlanRequired?: boolean;
 }
+
+const returnPlanOf = (value: DecisionFormValue) =>
+  RETURN_PLAN_CODES.find((code) => code === value.returnPlanCode);
+
+export const isReturnPlanMissing = (
+  value: DecisionFormValue,
+  context: Pick<DecisionFormContext, 'returnPlanRequired'>,
+): boolean =>
+  value.dispositionTypeCode === SUPPLIER_RETURN_DISPOSITION &&
+  context.returnPlanRequired === true &&
+  returnPlanOf(value) === undefined;
 
 export const sortSelectionError = (
   sortLotIds: readonly number[],
@@ -89,6 +109,8 @@ export const validateDecisionForm = (
 
   if (value.dispositionTypeCode === '') errors.dispositionTypeCode = t.dispositionRequired;
   if (value.reason.trim() === '') errors.reason = t.reasonRequired;
+
+  if (isReturnPlanMissing(value, context)) errors.returnPlanCode = t.returnPlanRequired;
 
   if (value.dispositionTypeCode === SORT) {
     const lotError = sortSelectionError(value.sortLotIds, context.lotCount);
@@ -147,8 +169,13 @@ export const toDecisionCreateBody = (
   if (value.dispositionTypeCode === CONCESSION || context.remainingQty === undefined) {
     return undefined;
   }
+  const returnPlanCode =
+    value.dispositionTypeCode === SUPPLIER_RETURN_DISPOSITION && context.returnPlanRequired === true
+      ? returnPlanOf(value)
+      : undefined;
   return {
     dispositionTypeCode: value.dispositionTypeCode as 'REWORK' | 'SCRAP' | 'NORMAL' | 'RETURN',
+    ...(returnPlanCode === undefined ? {} : { returnPlanCode }),
     decisionQty: context.remainingQty,
     uomId,
     reason,

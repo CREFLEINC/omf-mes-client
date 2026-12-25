@@ -13,6 +13,14 @@ interface StoredLot {
 interface Stored {
   businessDate: string;
   lots: StoredLot[];
+  carriedIds?: number[];
+}
+
+const CARRIED_LIMIT = 200;
+
+export interface ScannedHere {
+  cards: CardState[];
+  carriedIds: number[];
 }
 
 const isStoredLot = (value: unknown): value is StoredLot =>
@@ -21,50 +29,57 @@ const isStoredLot = (value: unknown): value is StoredLot =>
   typeof (value as StoredLot).inboundLotId === 'number' &&
   typeof (value as StoredLot).inboundLotNo === 'string';
 
-export const loadScannedLotIds = async (): Promise<Set<number>> => {
-  try {
-    const stored = JSON.parse(
-      (await readLocal(TODAY_CARDS_KEY)) ?? 'null',
-    ) as Partial<Stored> | null;
+const isLotId = (value: unknown): value is number => typeof value === 'number';
 
-    return new Set(
-      Array.isArray(stored?.lots)
-        ? stored.lots.filter(isStoredLot).map((lot) => lot.inboundLotId)
-        : [],
-    );
-  } catch {
-    return new Set();
-  }
-};
+export const parseTodayCards = (raw: string | null, businessDate: string): ScannedHere => {
+  const none: ScannedHere = { cards: [], carriedIds: [] };
 
-export const parseTodayCards = (raw: string | null, businessDate: string): CardState[] => {
-  if (raw === null) return [];
+  if (raw === null) return none;
 
   try {
     const stored = JSON.parse(raw) as Partial<Stored> | null;
+    const lots = Array.isArray(stored?.lots) ? stored.lots.filter(isStoredLot) : [];
+    const carriedIds = Array.isArray(stored?.carriedIds) ? stored.carriedIds.filter(isLotId) : [];
 
-    if (stored?.businessDate !== businessDate || !Array.isArray(stored.lots)) return [];
+    if (stored?.businessDate !== businessDate) {
+      const earlier = new Set([...carriedIds, ...lots.map((lot) => lot.inboundLotId)]);
 
-    return stored.lots.filter(isStoredLot).map((lot) => ({
-      inboundLotId: lot.inboundLotId,
-      inboundLotNo: lot.inboundLotNo,
-      created: false,
-      registered: new Map(),
-    }));
+      return { cards: [], carriedIds: [...earlier].slice(-CARRIED_LIMIT) };
+    }
+
+    return {
+      cards: lots.map((lot) => ({
+        inboundLotId: lot.inboundLotId,
+        inboundLotNo: lot.inboundLotNo,
+        created: false,
+        registered: new Map(),
+      })),
+      carriedIds,
+    };
   } catch {
-    return [];
+    return none;
   }
 };
 
-export const serializeTodayCards = (cards: readonly CardState[], businessDate: string): string =>
+export const serializeTodayCards = (
+  cards: readonly CardState[],
+  businessDate: string,
+  carriedIds: readonly number[],
+): string =>
   JSON.stringify({
     businessDate,
     lots: cards.map(({ inboundLotId, inboundLotNo }) => ({ inboundLotId, inboundLotNo })),
+    carriedIds: [...carriedIds],
   } satisfies Stored);
 
-export const useTodayCards = (): [CardState[], Dispatch<SetStateAction<CardState[]>>] => {
+export const useTodayCards = (): [
+  CardState[],
+  Dispatch<SetStateAction<CardState[]>>,
+  readonly number[],
+] => {
   const [businessDate] = useState(() => businessDateOf(new Date()));
   const [cards, setCards] = useState<CardState[]>([]);
+  const [carriedIds, setCarriedIds] = useState<readonly number[]>([]);
   const [restored, setRestored] = useState(false);
 
   useEffect(() => {
@@ -76,12 +91,13 @@ export const useTodayCards = (): [CardState[], Dispatch<SetStateAction<CardState
         if (cancelled) return;
 
         const saved = parseTodayCards(raw, businessDate);
+        setCarriedIds(saved.carriedIds);
         setCards((current) => [
-          ...saved.map(
+          ...saved.cards.map(
             (card) => current.find((each) => each.inboundLotId === card.inboundLotId) ?? card,
           ),
           ...current.filter(
-            (each) => !saved.some((card) => card.inboundLotId === each.inboundLotId),
+            (each) => !saved.cards.some((card) => card.inboundLotId === each.inboundLotId),
           ),
         ]);
         setRestored(true);
@@ -95,10 +111,10 @@ export const useTodayCards = (): [CardState[], Dispatch<SetStateAction<CardState
   useEffect(() => {
     if (!restored) return;
 
-    void writeLocal(TODAY_CARDS_KEY, serializeTodayCards(cards, businessDate)).catch(
+    void writeLocal(TODAY_CARDS_KEY, serializeTodayCards(cards, businessDate, carriedIds)).catch(
       () => undefined,
     );
-  }, [cards, restored, businessDate]);
+  }, [cards, restored, businessDate, carriedIds]);
 
-  return [cards, setCards];
+  return [cards, setCards, carriedIds];
 };

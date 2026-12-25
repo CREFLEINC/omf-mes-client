@@ -71,7 +71,9 @@ export const documentProgress: Translated<typeof ko.documentProgress> = {
     STATE_LOCKED: 'Ở trạng thái hiện tại thì không hủy được',
     TYPE_NOT_CANCELABLE: 'Loại chứng từ này không hủy được',
     INBOUND_LOT_FINALIZED: 'LOT nhập hàng đã chốt cuối cùng',
-    USE_INBOUND_REOPEN: 'Hãy hủy chốt ở Chốt nhập hàng trên PDA rồi gỡ đăng ký LOT',
+    USE_INBOUND_REOPEN: 'Hãy hủy chốt ở màn hình Nhập hàng trên PDA rồi gỡ đăng ký LOT',
+    REPLACED:
+      'Phiếu xuất trả này đã có hàng đổi được liên kết. Hãy gỡ liên kết hàng đổi ở màn hình Chốt nhập kho trước.',
   },
   detail: {
     summary: (documentNo: string): string => `Tóm tắt ${documentNo}`,
@@ -83,6 +85,8 @@ export const documentProgress: Translated<typeof ko.documentProgress> = {
     plannedQty: 'Số lượng kế hoạch',
     processedQty: 'Số lượng đã xử lý',
     remainingQty: 'Số lượng còn lại',
+    returnPlan: 'Hình thức trả hàng',
+    replacedQty: 'SL đã nhập bù',
   },
   steps: {
     caption: 'Diễn tiến xử lý',

@@ -95,7 +95,6 @@ import { workPrecheckGate } from './work-precheck-gate';
 import { workOrderProgress } from './work-order-progress';
 import { lotTrace } from './lot-trace';
 import { traceTree } from './trace-tree';
-import { materialLocation } from './material-location';
 import { stockInquiry } from './stock-inquiry';
 import { materialPicking } from './material-picking';
 import { toolUsage } from './tool-usage';
@@ -128,7 +127,6 @@ import { repairRoundtrip } from './repair-roundtrip';
 import { productPicking } from './product-picking';
 import { productReceipt } from './product-receipt';
 import { inboundReceipt } from './inbound-receipt';
-import { inboundClose } from './inbound-close';
 import { iqcInboundLot } from './iqc-inbound-lot';
 import { putaway } from './putaway';
 import { recycleEntry } from './recycle-entry';
@@ -141,6 +139,7 @@ import { shellNav } from './shell-nav';
 import { workerAssignment } from './worker-assignment';
 import { popLocationLabel } from './pop-location-label';
 import { popLabelHistory } from './pop-label-history';
+import { popLabelPrint } from './pop-label-print';
 import { popInspectionHistory } from './pop-inspection-history';
 import { popLotOqc } from './pop-lot-oqc';
 import { popShipmentHistory } from './pop-shipment-history';
@@ -281,7 +280,6 @@ export const ko = {
   workOrderProgress,
   lotTrace,
   traceTree,
-  materialLocation,
   stockInquiry,
   materialPicking,
   shipmentRequestCreate,
@@ -313,7 +311,6 @@ export const ko = {
   productPicking,
   productReceipt,
   inboundReceipt,
-  inboundClose,
   iqcInboundLot,
   putaway,
   recycleEntry,
@@ -327,6 +324,7 @@ export const ko = {
   workerAssignment,
   popLocationLabel,
   popLabelHistory,
+  popLabelPrint,
   popInspectionHistory,
   popLotOqc,
   popShipmentHistory,

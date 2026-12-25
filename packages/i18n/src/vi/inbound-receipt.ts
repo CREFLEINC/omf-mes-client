@@ -2,10 +2,10 @@ import type { ko } from '../ko';
 import type { Translated } from './translated';
 
 export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
-  title: 'Đăng ký nhập hàng',
+  title: 'Nhập hàng',
   scan: {
-    label: 'Nhãn LOT quản lý vật tư',
-    prompt: 'Hãy quét nhãn LOT quản lý vật tư',
+    label: 'Nhãn LOT vật tư',
+    prompt: 'Hãy quét nhãn LOT vật tư',
     results: 'Kết quả quét',
     dismiss: 'Xóa thông báo',
   },
@@ -30,7 +30,7 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
     alreadyReceived: 'Nhãn đã được nhập hàng',
     alreadyReceivedIn: (receiving: boolean) =>
       receiving ? 'Đang được nhập trên thiết bị khác' : 'Nhãn đã nhập hàng xong',
-    notMaterialLot: 'Không phải nhãn LOT quản lý vật tư',
+    notMaterialLot: 'Không phải nhãn LOT vật tư',
     poFullyReceived: 'P/O của nhãn này đã nhập đủ',
     poFullyReceivedIn: (purchaseOrderNo: string) => `${purchaseOrderNo} đã nhập đủ`,
     alreadyQueued: 'Đã có trong hàng chờ gửi',
@@ -45,12 +45,13 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
     queueFailed: 'Không đưa được vào hàng chờ gửi. Hãy quét lại.',
   },
   tally: {
-    title: (date: string) => `Nhập hàng ${date}`,
+    here: 'Thiết bị này',
+    elsewhere: 'Thiết bị khác',
     total: (count: number) => `Scan ${count} nhãn`,
     empty: 'Chưa đăng ký LOT quản lý vật tư nào',
     tabs: { label: 'Danh sách nhập hàng', open: 'Đang nhập hàng', done: 'Đã chốt nhập' },
     emptyOpen: 'Không có mặt hàng nào đang nhập',
-    emptyDone: 'Chưa có mặt hàng nào được chốt',
+    emptyDone: 'Không có mặt hàng nào hủy chốt được',
     columns: {
       no: 'No',
       scannedAt: 'Giờ quét',
@@ -62,11 +63,12 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
     closed: 'Đã chốt',
     over: (qty: string) => `Vượt ${qty}`,
     open: (itemCode: string, itemName: string) => `Xem LOT ${itemCode} ${itemName}`,
-    loadFailed: 'Có mặt hàng chưa tải được',
+    loadFailed: 'Không tải được danh sách nhập hàng',
     retry: 'Tải lại',
   },
   lots: {
     label: 'Danh sách LOT quản lý vật tư',
+    loading: 'Đang tải mặt hàng nhập',
     title: 'Vật tư nhập',
     fields: {
       itemCode: 'Mã vật tư',
@@ -88,6 +90,12 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
     blockedOffline: 'Có thể chốt khi có kết nối',
     blockedPending: (count: number) => `Có thể chốt sau khi gửi ${count} mục chờ`,
   },
+  reopen: {
+    column: 'Hủy chốt',
+    button: 'Hủy',
+    label: (itemCode: string, itemName: string) => `Hủy chốt ${itemCode} ${itemName}`,
+    blockedOffline: 'Có thể hủy chốt khi có kết nối',
+  },
   unregistered: {
     done: (itemCode: string, itemName: string) => `Đã hủy đăng ký ${itemCode} ${itemName}`,
   },
@@ -95,6 +103,7 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
     summaryAll: (items: number, lots: number) => `Chốt nhập ${items} mặt hàng ${lots} cái.`,
     titleOne: (itemName: string) => `Chốt nhập ${itemName}?`,
     summaryOne: (count: number, total: string) => `${count} cái ${total}`,
+    others: (items: number) => `Không gồm ${items} mặt hàng nhập trên thiết bị khác.`,
     openPo: (qty: string) => `P/O còn lại ${qty}`,
     over: (qty: string) => `Vượt ${qty}`,
     overNote: 'Phần vượt sẽ ở trạng thái không có P/O.',
@@ -108,7 +117,45 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
         : `Đã chốt ${itemCode} ${itemName}. Có thể cất hàng ngay`,
     toastAll: (items: number) =>
       `Đã chốt ${items} mặt hàng. Mặt hàng cần kiểm tra thì cất hàng sau khi có kết quả kiểm tra nhập`,
-    failed: 'Không chốt được. Hãy thử lại.',
+  },
+  failures: {
+    conflict: 'Thiết bị khác đã thay đổi trước. Đã tải lại danh sách.',
+    stateLocked: 'Trạng thái nhập hàng đã thay đổi. Đã tải lại danh sách.',
+    failed: 'Không lưu được. Hãy kiểm tra kết nối rồi thử lại.',
+  },
+  noPlant:
+    'Không biết nhà máy của thiết bị này nên không tải được hàng nhập trên thiết bị khác. Hãy kiểm tra đăng ký thiết bị.',
+  unregisterDialog: {
+    title: 'Gỡ đăng ký LOT quản lý vật tư?',
+    body: (qty: string) => `Số lượng nhập hàng giảm ${qty}.`,
+    last: 'Đây là LOT quản lý vật tư cuối cùng. Nếu gỡ sẽ hủy nhập hàng.',
+    cancel: 'Hủy',
+    proceed: 'Gỡ',
+  },
+  reopenDialog: {
+    title: 'Hủy chốt?',
+    effect: {
+      NO_IQC_RESULT: (iqcNo: string) =>
+        `Yêu cầu IQC (${iqcNo}) bị hủy và LOT nhập hàng quay về «Đang nhập hàng». LOT quản lý vật tư vẫn giữ trạng thái chờ kiểm tra hoặc tạm giữ.`,
+      INSPECTION_NOT_REQUIRED: () =>
+        'Bản ghi IQC «Bỏ qua kiểm tra» bị hủy và LOT nhập hàng quay về «Đang nhập hàng». LOT quản lý vật tư vẫn Bình thường (mặt hàng không cần kiểm tra).',
+    },
+    cancel: 'Đóng',
+    proceed: 'Hủy chốt',
+    done: (itemCode: string, itemName: string) => `Đã hủy chốt ${itemCode} ${itemName}`,
+  },
+  blockedDialog: {
+    title: 'Không thể hủy chốt',
+    openReceipt: 'Cùng mặt hàng đang nhập hàng nên không thể hủy chốt.',
+    openReceiving: 'Mở mục đang nhập hàng',
+    codes: {
+      IQC_RECORDED: 'Trong lúc đó đã có kết quả IQC.',
+      GOODS_RECEIVED: 'Trong lúc đó LOT quản lý vật tư đã nhập kho.',
+      INBOUND_LOT_FINALIZED: 'Quản trị viên đã Chốt cuối cùng.',
+      LEGACY_INBOUND_LOT: 'Đây là dữ liệu nhập hàng cũ nên không hủy chốt được.',
+    } as Record<string, string | undefined>,
+    other: 'Hiện không hủy chốt được. Đã tải lại danh sách.',
+    close: 'Đóng',
   },
   sheet: {
     title: 'Số LOT nhà cung cấp',

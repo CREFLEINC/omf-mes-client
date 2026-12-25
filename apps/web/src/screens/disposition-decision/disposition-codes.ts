@@ -23,15 +23,51 @@ export const SELECTABLE_DISPOSITION_TYPE_CODES: readonly string[] = [
   SUPPLIER_RETURN_DISPOSITION,
 ];
 
+export type NonconformanceOrigin =
+  'inboundLot' | 'transferArrival' | 'interplantReturned' | 'other';
+
+export interface NonconformanceOriginSource {
+  inboundLotId?: number | null;
+  inboundLotNo?: string | null;
+  inspectionRequestNo?: string | null;
+  returnStockTransferId?: number | null;
+}
+
+export const nonconformanceOriginOf = (
+  source: NonconformanceOriginSource,
+): NonconformanceOrigin => {
+  if (source.returnStockTransferId != null) return 'interplantReturned';
+  if (source.inspectionRequestNo != null && source.inboundLotId === null) return 'transferArrival';
+  return source.inboundLotNo != null ? 'inboundLot' : 'other';
+};
+
+const SELECTABLE_BY_ORIGIN: Record<NonconformanceOrigin, readonly string[]> = {
+  inboundLot: SELECTABLE_DISPOSITION_TYPE_CODES,
+  transferArrival: [SUPPLIER_RETURN_DISPOSITION],
+  interplantReturned: ['SCRAP', SUPPLIER_RETURN_DISPOSITION, 'NORMAL'],
+  other: ['SCRAP', 'SORT'],
+};
+
 export const selectableDispositionCodes = (
   codes: readonly string[],
-  isIqcNonconformance: boolean,
-): string[] =>
-  codes.filter(
-    (code) =>
-      SELECTABLE_DISPOSITION_TYPE_CODES.includes(code) &&
-      (isIqcNonconformance || code !== SUPPLIER_RETURN_DISPOSITION),
-  );
+  origin: NonconformanceOrigin,
+): string[] => codes.filter((code) => SELECTABLE_BY_ORIGIN[origin].includes(code));
+
+export const isConcessionSelectable = (origin: NonconformanceOrigin): boolean =>
+  origin !== 'interplantReturned';
+
+export const RETURN_PLAN_CODES = ['RETURN_ONLY', 'EXCHANGE', 'SUPPLIER_REWORK'] as const;
+export type ReturnPlanCode = (typeof RETURN_PLAN_CODES)[number];
+
+export const needsReturnPlan = (code: string, origin: NonconformanceOrigin): boolean =>
+  code === SUPPLIER_RETURN_DISPOSITION && origin !== 'transferArrival';
+
+export const returnPlanLabel = (code: string | null | undefined): string | null => {
+  const known = RETURN_PLAN_CODES.find((plan) => plan === code);
+  return known === undefined ? null : messages.dispositionDecision.returnPlan.values[known];
+};
+
+export const INTERPLANT_RETURN = 'INTERPLANT_RETURN';
 
 export const CONCESSION_DISPOSITION = 'CONCESSION';
 type LabeledDispositionCode = DispositionTypeCode | typeof CONCESSION_DISPOSITION;
