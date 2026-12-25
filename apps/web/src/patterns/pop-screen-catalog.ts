@@ -29,6 +29,14 @@ export const POP_SCREEN_GROUPS: readonly { key: PopScreenGroupKey; name: string 
 
 export const POP_SCREENS: readonly PopScreen[] = [
   {
+    path: '/pop/stock',
+    code: 'P-06-02',
+    group: 'warehouse',
+    get name(): string {
+      return messages.popStockInquiry.title;
+    },
+  },
+  {
     path: '/pop/material-lot-label',
     code: 'P-01-01',
     group: 'warehouse',
@@ -66,14 +74,6 @@ export const POP_SCREENS: readonly PopScreen[] = [
     group: 'warehouse',
     get name(): string {
       return messages.popChrome.nav.screens.locationLabel;
-    },
-  },
-  {
-    path: '/pop/stock',
-    code: 'P-06-02',
-    group: 'warehouse',
-    get name(): string {
-      return messages.popStockInquiry.title;
     },
   },
   {

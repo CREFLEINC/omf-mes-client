@@ -18,14 +18,15 @@ import {
   type PcColumn,
 } from '../../patterns/pop-pc';
 import { hasPrintBridge } from '../../patterns/pop-print';
-import { PuIcon, PuScreen } from '../../patterns/pop-uniform';
+import { PuScreen } from '../../patterns/pop-uniform';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
-import { idsOf, placesOf, type PlacedLocation, type ZoneGroup } from './location-layout';
+import { placesOf, type PlacedLocation } from './location-layout';
 import { shownNameOf } from './location-search';
 import { failureTextOf, LocationPrinter, LocationReissue } from './parts';
 import { useIssueCounts } from './queries';
 import { MAX_TARGETS, type LocationUsage } from './types';
 import { useLocationLabel } from './use-location-label';
+import { placesIn, scopeIn, WHOLE_WAREHOUSE, zoneNameOf, ZoneTree } from './zone-tree';
 import { isInPeriod, type UnitPeriod } from '../pop-work-history/period';
 import { LabelHubViews } from '../pop-label-print/hub-views';
 import { PeriodField } from '../pop-work-history/period-field';
@@ -35,111 +36,31 @@ const tp = messages.popWorkHistory.period;
 const t = messages.popLocationLabel;
 const stock = messages.popStockInquiry;
 
-const ALL = 'all';
 const ROWS_AT_ONCE = 200;
 
 const USAGES: readonly LocationUsage[] = ['active', 'inactive', 'all'];
 const OUTPUTS = ['all', 'unprinted', 'printed'] as const;
 type Output = (typeof OUTPUTS)[number];
 
-const zoneNameOf = (zone: ZoneGroup): string =>
-  zone.name === null ? t.zone.none : t.zone.name(zone.name);
-
 const nameOrCodeOf = (location: PlacedLocation['location']): string =>
   shownNameOf(location) ?? location.locationCode;
 
 const shortAt = (value: string): string => (formatPlantDateTime(value) ?? value).slice(5);
-
-const ZoneTree = ({
-  zones,
-  scope,
-  onScope,
-}: {
-  zones: readonly ZoneGroup[];
-  scope: string;
-  onScope: (key: string) => void;
-}) => {
-  const [openKey, setOpenKey] = useState<string | null>(null);
-  const node = (key: string, name: string, code: string | null, count: number) => (
-    <button
-      type="button"
-      aria-pressed={scope === key}
-      onClick={() => {
-        onScope(key);
-      }}
-    >
-      <span className="psi-tree-name">{name}</span>
-      {code === null ? null : <span className="psi-note">{code}</span>}
-      <span className="psi-tree-count">{count}</span>
-    </button>
-  );
-
-  return (
-    <ul className="psi-tree" aria-label={t.zone.heading}>
-      <li>
-        {node(
-          ALL,
-          t.zone.all,
-          null,
-          zones.reduce((sum, zone) => sum + idsOf(zone.racks).length, 0),
-        )}
-      </li>
-      {zones.map((zone) => {
-        const racks = zone.racks.filter((rack) => rack.kind === 'rack');
-        const isOpen = openKey === zone.key;
-
-        return (
-          <li key={zone.key}>
-            <button
-              type="button"
-              aria-pressed={scope === zone.key}
-              aria-expanded={racks.length === 0 ? undefined : isOpen}
-              onClick={() => {
-                onScope(zone.key);
-                setOpenKey(isOpen && scope === zone.key ? null : zone.key);
-              }}
-            >
-              {racks.length === 0 ? null : <PuIcon name={isOpen ? 'chevron' : 'chevr'} />}
-              <span className="psi-tree-name">{zoneNameOf(zone)}</span>
-              <span className="psi-tree-count">{idsOf(zone.racks).length}</span>
-            </button>
-            {isOpen && racks.length > 0 ? (
-              <ul>
-                {racks.map((rack) => (
-                  <li key={rack.key} className="is-child">
-                    {node(rack.key, rack.name, rack.code, idsOf([rack]).length)}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </li>
-        );
-      })}
-    </ul>
-  );
-};
 
 export const PcLocationLabel = () => {
   const label = useLocationLabel();
   const { isBusy, warehouses, warehouseId, zones, selectedSet, selectedIds, guard, failures } =
     label;
   const searchRef = useRef<HTMLInputElement>(null);
-  const [scope, setScope] = useState(ALL);
+  const [scope, setScope] = useState(WHOLE_WAREHOUSE);
   const [output, setOutput] = useState<Output>('all');
   const [dates, setDates] = useState<UnitPeriod | null>(null);
   const [cursor, setCursor] = useState<number | null>(null);
   const [rowLimit, setRowLimit] = useState(ROWS_AT_ONCE);
 
   const places = useMemo(() => placesOf(zones), [zones]);
-  const isScopeKnown = places.some((each) => each.zone.key === scope || each.rack.key === scope);
-  const shownScope = isScopeKnown ? scope : ALL;
-  const inScope = useMemo(
-    () =>
-      shownScope === ALL
-        ? places
-        : places.filter((each) => each.zone.key === shownScope || each.rack.key === shownScope),
-    [places, shownScope],
-  );
+  const shownScope = scopeIn(places, scope);
+  const inScope = useMemo(() => placesIn(places, shownScope), [places, shownScope]);
   const issues = useIssueCounts(
     useMemo(() => inScope.map((each) => each.location.locationId), [inScope]),
   );
@@ -182,7 +103,7 @@ export const PcLocationLabel = () => {
     label.changeUsage('active');
     setOutput('all');
     setDates(null);
-    setScope(ALL);
+    setScope(WHOLE_WAREHOUSE);
     restart();
   };
 
@@ -286,7 +207,7 @@ export const PcLocationLabel = () => {
               disabled={isBusy || warehouses.isError}
               onChange={(event) => {
                 label.changeWarehouse(Number(event.target.value));
-                setScope(ALL);
+                setScope(WHOLE_WAREHOUSE);
                 restart();
               }}
             >
@@ -339,7 +260,7 @@ export const PcLocationLabel = () => {
             isLocked={isBusy}
             onChange={(next) => {
               label.setSearch(next);
-              setScope(ALL);
+              setScope(WHOLE_WAREHOUSE);
               restart();
             }}
             onSubmit={submit}

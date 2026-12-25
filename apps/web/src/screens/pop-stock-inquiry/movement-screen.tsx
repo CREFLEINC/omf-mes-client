@@ -317,6 +317,7 @@ export const PcStockMovement = ({
       <h1 className="psi-title">{t.title}</h1>
       <PuScreen className="psi-body">
         <div className="psi-cond" role="group" aria-label={tm.filters.label}>
+          <StockViewChoices value="movement" onChange={onView} />
           <WarehouseField
             value={warehouseId}
             warehouses={warehouses}
@@ -399,7 +400,6 @@ export const PcStockMovement = ({
         <section className="psi-section">
           <div className="psi-head">
             <h2>{basis === 'ITEM' ? tm.list.label : tm.documents.label}</h2>
-            <StockViewChoices value="movement" onChange={onView} />
             {basis === 'ITEM' && items.data?.counts !== undefined ? (
               <StatusChoices
                 label={tm.resultFilter}

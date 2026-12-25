@@ -129,6 +129,7 @@ const LOCATIONS = [
     locationCode: 'SYN-Z01-R001',
     locationName: '1열 1단',
     isActive: true,
+    isLeaf: true,
   },
   {
     locationId: 62,
@@ -137,6 +138,7 @@ const LOCATIONS = [
     locationCode: 'SYN-STAGING',
     locationName: '적치 대기',
     isActive: true,
+    isLeaf: true,
   },
 ];
 
@@ -658,6 +660,24 @@ describe('P-06-02 재고 조회', () => {
     rememberPopViewMode('pop');
     renderScreen();
     expect(await screen.findByRole('textbox', { name: t.scan.label })).toBeInTheDocument();
+  });
+
+  it('PC 위치별 보기는 일부만 입력한 위치 이름으로 찾는다', async () => {
+    rememberPopViewMode('pc');
+    const user = userEvent.setup();
+    renderScreen();
+
+    await user.click(await screen.findByRole('button', { name: t.views.location }));
+    const table = await screen.findByRole('table', { name: t.locationTable.stockTitle });
+    expect(await within(table).findByText('적치 대기')).toBeInTheDocument();
+
+    await user.type(screen.getByRole('textbox', { name: t.search.label }), '1열{Enter}');
+    await waitFor(() => {
+      expect(screen.queryByText('적치 대기')).not.toBeInTheDocument();
+    });
+    expect(
+      within(screen.getByRole('table', { name: t.locationTable.stockTitle })).getByText('1열 1단'),
+    ).toBeInTheDocument();
   });
 
   it('창고가 없는 단말은 PC 모드에서도 완제품 조건을 보이지 않는다', async () => {

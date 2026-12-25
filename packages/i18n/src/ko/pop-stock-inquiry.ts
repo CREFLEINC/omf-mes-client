@@ -26,7 +26,7 @@ export const popStockInquiry = {
 
   search: {
     label: '검색',
-    placeholder: '품목코드, 품목명, LOT 번호, 위치 코드',
+    placeholder: '품목코드, 품목명, LOT 번호, 위치',
     submit: '조회',
     reset: '초기화',
   },
@@ -105,6 +105,9 @@ export const popStockInquiry = {
     locationName: '위치명',
     label: '위치',
     locationCode: '위치 코드',
+    stockTitle: '위치별 재고',
+    stock: '재고',
+    stocks: { all: '전체', stocked: '재고 있음', empty: '재고 없음' },
   },
 
   detail: {

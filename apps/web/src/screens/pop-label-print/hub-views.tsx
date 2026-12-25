@@ -4,10 +4,9 @@ import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router';
 
 import { useAccessiblePopScreens } from '../../patterns/pop-access';
-import { usePopIdentity } from '../../patterns/pop-identity';
 import { LABEL_HUB_PATHS } from '../../patterns/pop-label-hub';
 import { PcChoices } from '../../patterns/pop-pc';
-import { popTabCountKeys, usePopTabCounts } from '../../patterns/pop-work-counts';
+import { popTabCountKeys } from '../../patterns/pop-work-counts';
 
 const t = messages.popLabelPrint;
 
@@ -29,14 +28,7 @@ export const LabelHubViews = ({
 }) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { screens, state } = useAccessiblePopScreens();
-  const { workerNo, plantId = null, warehouseId = null } = usePopIdentity();
-  const counts = usePopTabCounts(
-    workerNo !== null && state === 'ready',
-    plantId,
-    screens.map((screen) => screen.path),
-    { isOn: true, warehouseId },
-  );
+  const { screens } = useAccessiblePopScreens();
   const wasLocked = useRef(isLocked);
 
   useEffect(() => {
@@ -49,9 +41,7 @@ export const LabelHubViews = ({
   const options = VIEW_PATHS.flatMap(({ view, paths }) => {
     const path = paths.find((each) => screens.some((screen) => screen.path === each));
 
-    const count = paths.reduce((sum, each) => sum + (counts[each] ?? 0), 0);
-
-    return path === undefined ? [] : [{ value: view, text: t.viewOf(t.views[view], count), path }];
+    return path === undefined ? [] : [{ value: view, text: t.views[view], path }];
   });
 
   if (options.length < 2) return null;

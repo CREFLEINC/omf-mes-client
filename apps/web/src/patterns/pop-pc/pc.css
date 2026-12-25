@@ -458,6 +458,10 @@ input.psi-input.psi-qty {
   cursor: pointer;
 }
 
+.psi-grid tbody tr.is-rack-start > td {
+  border-top: 1px solid var(--pu-text-2);
+}
+
 .psi-grid tbody tr.is-fixed {
   cursor: default;
 }
