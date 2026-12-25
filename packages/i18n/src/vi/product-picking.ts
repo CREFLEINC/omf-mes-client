@@ -65,7 +65,7 @@ export const productPicking: Translated<typeof ko.productPicking> = {
     minimumShelfLife: (days: number) => `Yêu cầu hạn dùng còn lại từ ${String(days)} ngày trở lên`,
   },
   lot: {
-    qty: (qty: string, uom: string) => `${qty} ${uom}`,
+    qty: (qty: string, uom: string) => `${qty} ${uom}`.trimEnd(),
     portion: (warehouse: string, location: string | null) =>
       location === null ? warehouse : `${warehouse}, ${location}`,
     staging: 'Chờ xếp kệ',

@@ -1828,7 +1828,9 @@ export const MaterialPickingScreen = () => {
                 }}
               >
                 <Icon name="swap_horiz" size={14} />
-                {entryUnit === PACKAGE_UNIT ? baseUom : packageUnit.unitName}
+                {entryUnit === PACKAGE_UNIT
+                  ? baseUom || t.pack.enterInBase('')
+                  : packageUnit.unitName}
               </button>
             )}
           </div>

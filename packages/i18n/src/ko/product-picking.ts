@@ -73,7 +73,7 @@ export const productPicking = {
     minimumShelfLife: (days: number) => `잔여 유효기간 요구 ${String(days)}일 이상`,
   },
   lot: {
-    qty: (qty: string, uom: string) => `${qty} ${uom}`,
+    qty: (qty: string, uom: string) => `${qty} ${uom}`.trimEnd(),
     portion: (warehouse: string, location: string | null) =>
       location === null ? warehouse : `${warehouse}, ${location}`,
     staging: '적치 대기',

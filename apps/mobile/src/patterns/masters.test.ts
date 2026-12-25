@@ -271,9 +271,9 @@ describe('단위 표기', () => {
     expect(uomLabelOf(uoms, 1)).toBe('KG');
   });
 
-  it('못 받은 단위는 없다고 말한다', () => {
-    expect(uomLabelOf(uoms, 77)).toBe('단위 없음');
-    expect(uomLabelOf(undefined, 1)).toBe('단위 없음');
+  it('못 받은 단위는 비운다', () => {
+    expect(uomLabelOf(uoms, 77)).toBe('');
+    expect(uomLabelOf(undefined, 1)).toBe('');
   });
 
   it('단위 번호가 없는 자리는 비운다', () => {

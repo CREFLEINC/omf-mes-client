@@ -299,7 +299,7 @@ describe('적치 화면', () => {
     ]);
   });
 
-  it('단위를 못 받으면 없다고 말한다', async () => {
+  it('단위를 못 받으면 수량만 보인다', async () => {
     mount([
       {
         match: (req) => new URL(req.url).pathname === '/mdm/uoms',
@@ -311,9 +311,8 @@ describe('적치 화면', () => {
 
     const pick = await screen.findByRole('button', { name: /PT-2026-0007/ });
 
-    await waitFor(() => {
-      expect(pick.textContent).toContain('단위 없음');
-    });
+    expect(within(pick).getByText('120')).toBeInTheDocument();
+    expect(pick).not.toHaveTextContent('단위');
   });
 
   it('품목을 이름과 코드로 함께 보인다', async () => {

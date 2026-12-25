@@ -140,7 +140,6 @@ export const common = {
     empty: '—',
     named: (name: string, code: string) => `${name}(${code})`,
     unknown: '알 수 없음',
-    uomUnknown: '단위 없음',
     loading: '이름 불러오는 중',
     failed: '이름을 불러오지 못했습니다',
     failedOffline: '연결되면 표시됩니다',
