@@ -255,6 +255,15 @@ export const popChrome = {
     terminalLabel: (code: string): string => `단말 ${code}`,
     warehouseLabel: (code: string, name: string | null): string => `창고 ${named(name, code)}`,
     warehouseUnset: '창고 미지정',
+    warehouseSwitch: {
+      title: '창고 선택',
+      requests: '출고 요청',
+      ask: (code: string): string => `${code} 창고로 변경할까요?`,
+      loss: '스캔하거나 입력한 내용이 저장되지 않습니다.',
+      cancel: '취소',
+      proceed: '변경',
+      returned: '지정된 창고가 변경되어 기본 창고로 돌아왔습니다.',
+    },
     printerLabel: (name: string | null): string =>
       name === null ? '프린터 없음, 설정 열기' : `프린터 ${name}, 설정 열기`,
     equipmentLabel: (code: string, name: string): string =>

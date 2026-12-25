@@ -23,6 +23,7 @@ export const terminalProcessMap = {
   },
 
   list: {
+    warehouseMore: (name: string, count: number): string => `${name} 외 ${String(count)}`,
     code: '단말 코드',
     type: '유형',
     status: '운영 상태',
@@ -100,6 +101,9 @@ export const terminalProcessMap = {
     moreTypes: '더보기',
     autoMark: '자동',
     warehouseNeedsPlant: '공장 먼저 선택',
+    warehouseAdd: '창고 추가',
+    warehouseMain: '기본',
+    warehouseRemove: '빼기',
     equipmentPopOnly: 'POP 단말만',
     equipmentWarehouseSet: '창고 지정 시 선택 불가',
     codeNeedsType: '유형을 선택하면 자동 입력',
