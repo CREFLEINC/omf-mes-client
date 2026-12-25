@@ -146,6 +146,14 @@ export const useLocation = (locationId: number | null): UseQueryResult<Location>
   });
 };
 
+export const aliasedPathOf = (path: string, lineage: readonly string[] | undefined): string => {
+  const [warehouseName, ...steps] = path.split(LOCATION_PATH_SEPARATOR);
+
+  return lineage?.length === steps.length
+    ? [warehouseName, ...lineage].join(LOCATION_PATH_SEPARATOR)
+    : path;
+};
+
 const MAX_LOCATION_DEPTH = 10;
 const LINEAGE_FRESH_MS = 5 * 60_000;
 

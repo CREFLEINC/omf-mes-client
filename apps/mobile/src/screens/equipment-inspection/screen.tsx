@@ -22,6 +22,7 @@ import { useEquipments, type Equipment } from '../../patterns/equipments';
 import { playErrorTone } from '../../patterns/error-tone';
 import { uomLabelOf, useUomCodes } from '../../patterns/masters';
 import { useOutbox } from '../../patterns/outbox';
+import { ScanZone } from '../../patterns/scan-zone';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useWorkerSession } from '../../patterns/worker-session';
@@ -302,12 +303,10 @@ export const EquipmentInspectionScreen = () => {
 
       <section className="inspection__section">
         <h2>{t.equipment.legend}</h2>
-        <TextField
-          ref={scanField.ref}
+        <ScanZone
+          field={scanField}
           label={t.equipment.scanLabel}
-          placeholder={t.equipment.scanPlaceholder}
-          size="lg"
-          fullWidth
+          prompt={t.equipment.scanPlaceholder}
           error={scanMiss === null ? undefined : t.equipment.notFound(scanMiss)}
         />
         {equipments.isPending ? <p role="status">{t.equipment.loading}</p> : null}

@@ -20,6 +20,7 @@ import { useLocation } from '../../patterns/locations';
 import { capturePhoto, readCapturedPhoto, type CapturedPhoto } from '../../patterns/photo-capture';
 import { useOutbox } from '../../patterns/outbox';
 import { useScreenTitle } from '../../patterns/screen-title';
+import { ScanZone } from '../../patterns/scan-zone';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { useEquipments, type Equipment } from '../../patterns/equipments';
@@ -260,12 +261,10 @@ export const EquipmentFailureScreen = () => {
 
       <section className="equipment-failure__section">
         <h2>{t.equipment.legend}</h2>
-        <TextField
-          ref={scanField.ref}
+        <ScanZone
+          field={scanField}
           label={required(t.equipment.scanLabel)}
-          placeholder={t.equipment.scanPlaceholder}
-          size="lg"
-          fullWidth
+          prompt={t.equipment.scanPlaceholder}
           error={scanMiss === null ? undefined : t.equipment.notFound(scanMiss)}
         />
 

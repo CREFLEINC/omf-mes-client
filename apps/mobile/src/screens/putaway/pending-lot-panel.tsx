@@ -9,7 +9,7 @@ import { playErrorTone } from '../../patterns/error-tone';
 import { signal } from '../../patterns/scan-feedback';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
-import { LOCATION_PATH_SEPARATOR, useLocationLineages } from '../../patterns/locations';
+import { aliasedPathOf, useLocationLineages } from '../../patterns/locations';
 import { shortLotNos } from '../../patterns/lot-short-no';
 import { useItem } from '../../patterns/masters';
 import { useOutbox } from '../../patterns/outbox';
@@ -396,19 +396,16 @@ export const PendingLotPanel = ({
 
   const verdictLocationId = verdict?.locationId;
   const lineageOf = useLocationLineages(verdictLocationId === undefined ? [] : [verdictLocationId]);
-  const pathOf = (target: LocationCheck): string | undefined => {
-    const lineage = target.locationId === undefined ? undefined : lineageOf(target.locationId);
-
-    return lineage === undefined || target.warehouseName === undefined
-      ? target.locationPath
-      : [target.warehouseName, ...lineage].join(LOCATION_PATH_SEPARATOR);
-  };
-
   const where = (target: LocationCheck) => (
     <>
       <span className="putaway__verdict-line putaway__scanned">{target.locationCode}</span>
-      {pathOf(target) === undefined ? null : (
-        <span className="putaway__verdict-line putaway__path">{pathOf(target)}</span>
+      {target.locationPath === undefined ? null : (
+        <span className="putaway__verdict-line putaway__path">
+          {aliasedPathOf(
+            target.locationPath,
+            target.locationId === undefined ? undefined : lineageOf(target.locationId),
+          )}
+        </span>
       )}
     </>
   );

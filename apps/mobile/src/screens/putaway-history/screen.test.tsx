@@ -135,6 +135,20 @@ const backend = (options: BackendOptions = {}) => {
         }),
     },
     {
+      match: (request) => new URL(request.url).pathname === '/mdm/locations/3',
+      respond: () =>
+        jsonResponse({
+          location: {
+            locationId: 3,
+            warehouseId: 1,
+            parentLocationId: null,
+            locationCode: 'V9-Z01',
+            locationName: 'V9-Z01',
+            aliasName: '원자재 구역',
+          },
+        }),
+    },
+    {
       match: (request) => new URL(request.url).pathname === '/mdm/locations/4',
       respond: () => {
         if (options.aliasName === undefined) {
@@ -296,6 +310,17 @@ describe('적치 기록 화면', () => {
     expect(screen.getByRole('tab', { name: t.tabs.mine })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByText('11월 18일 (수) 오늘')).toBeInTheDocument();
     expect(screen.getByText(t.count(1))).toBeInTheDocument();
+  });
+
+  it('상세의 위치 경로는 중간 단계도 별칭으로 보인다', async () => {
+    const user = userEvent.setup();
+    const { fetch } = backend({ aliasName: '자재 랙 2' });
+    render(fetch);
+
+    await screen.findByRole('table', { name: t.listLabel });
+    const sheet = within(await openSheet(user, 'V9-X', 'V9-R2'));
+
+    expect(await sheet.findByText('V9 창고 A › 원자재 구역 › 자재 랙 2')).toBeInTheDocument();
   });
 
   it('위치 칸은 맨 아래 위치 하나 — 별칭이 있으면 별칭만(사용자 지시 2026-12-02)', async () => {

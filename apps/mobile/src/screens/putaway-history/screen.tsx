@@ -15,7 +15,7 @@ import { toApiError } from '../../patterns/request';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useWorkerSession } from '../../patterns/worker-session';
-import type { Location } from '../../patterns/locations';
+import { aliasedPathOf, useLocationLineages, type Location } from '../../patterns/locations';
 import {
   putawayRecordKeys,
   useLocationMasters,
@@ -112,6 +112,8 @@ const RecordRow = ({
 
 const RecordSheet = ({ record, onClose }: { record: PutawayRecord; onClose: () => void }) => {
   const s = t.sheet;
+  const { locationId, path } = record.location;
+  const lineageOf = useLocationLineages([locationId]);
   const cancelled = record.receiptStatusCode === 'CANCELLED';
   const requested = record.receiptStatusCode === 'CANCEL_REQUESTED';
   const defective = record.qualityStatusCode === 'DEFECTIVE';
@@ -128,7 +130,7 @@ const RecordSheet = ({ record, onClose }: { record: PutawayRecord; onClose: () =
         <dt>{s.location}</dt>
         <dd>
           <span className="sheet-facts__code">{record.location.locationCode}</span>
-          <span className="putaway-history__path">{record.location.path}</span>
+          <span className="putaway-history__path">{aliasedPathOf(path, lineageOf(locationId))}</span>
         </dd>
         <dt>{s.qty}</dt>
         <dd>{`${qtyText(record.qty)} ${record.uomCode}`}</dd>

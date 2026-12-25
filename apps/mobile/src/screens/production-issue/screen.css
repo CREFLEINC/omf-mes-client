@@ -339,6 +339,7 @@
 }
 
 .pissue-sheet__lots {
+  list-style: none;
   margin: 0;
   padding: 0 var(--space-3, 12px);
 }
