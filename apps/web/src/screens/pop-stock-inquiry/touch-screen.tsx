@@ -387,7 +387,10 @@ export const TouchStockInquiry = () => {
                 <tr
                   key={`${String(row.itemId)}-${row.ownershipTypeCode}-${String(row.ownerPartnerId)}`}
                   data-scroll-row={row.itemId}
-                  className={puCx(isOpen && 'is-open', row.onHandQty === 0 && 'pst-idle')}
+                  className={puCx(
+                    isOpen && 'is-open',
+                    row.onHandQty === 0 && !row.inTransitQty && 'pst-idle',
+                  )}
                   aria-current={isOpen ? 'true' : undefined}
                   onClick={() => {
                     setSelectedItemId(isOpen ? null : row.itemId);
@@ -544,6 +547,7 @@ export const TouchStockInquiry = () => {
             code: '',
             name: locationMarkerLabel(openLocationRow),
           };
+  const showsLotInTransit = detail.data?.items.some((row) => Boolean(row.inTransitQty)) === true;
   const detailTable = (): ReactNode => {
     if (detailQuery === null) {
       return (
@@ -584,6 +588,7 @@ export const TouchStockInquiry = () => {
             <col />
             <col className="pst-col-lot" />
             <col className="pst-col-qty" />
+            {showsLotInTransit ? <col className="pst-col-transit" /> : null}
             <col className="pst-col-state" />
           </colgroup>
           <thead>
@@ -599,6 +604,7 @@ export const TouchStockInquiry = () => {
               <th>{view === 'item' ? t.detail.location : t.detail.item}</th>
               <th>{t.detail.lotNo}</th>
               <th>{t.detail.onHand}</th>
+              {showsLotInTransit ? <th>{t.itemTable.inTransit}</th> : null}
               <th>{t.detail.quality}</th>
             </tr>
           </thead>
@@ -646,7 +652,7 @@ export const TouchStockInquiry = () => {
                       <PuItemName code={row.itemCode ?? ''} name={row.itemName ?? ''} />
                     )}
                   </td>
-                  <td>
+                  <td className="pst-lot">
                     {row.lotNo === null || row.lotNo === undefined ? (
                       t.detail.noLot
                     ) : (
@@ -654,6 +660,9 @@ export const TouchStockInquiry = () => {
                     )}
                   </td>
                   <td className="num big">{qtyWithUom(row.onHandQty, row.uomId)}</td>
+                  {showsLotInTransit ? (
+                    <td className="num">{row.inTransitQty ? qty(row.inTransitQty) : null}</td>
+                  ) : null}
                   <td className="mid">
                     {quality === null ? null : quality === 'NORMAL' ? (
                       qualityOf(quality)

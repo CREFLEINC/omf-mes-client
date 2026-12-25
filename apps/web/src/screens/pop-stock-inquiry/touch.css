@@ -149,6 +149,10 @@
   width: 120px;
 }
 
+.pst-col-transit {
+  width: 88px;
+}
+
 .pst-col-pick {
   width: 68px;
 }
@@ -159,6 +163,11 @@
 
 .pst-col-state {
   width: 128px;
+}
+
+.pst-lot .pu-lotno {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .pu-table.pick tr.pst-idle td {

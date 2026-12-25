@@ -215,6 +215,35 @@ export const useHeldItemCount = (warehouseId: number): UseQueryResult<number> =>
   });
 };
 
+export const useInTransitItemCount = (
+  warehouseId: number,
+  enabled: boolean,
+): UseQueryResult<number> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: ['pop-home', 'in-transit-items', warehouseId],
+    enabled,
+    refetchInterval: HOME_STATUS_INTERVAL_MS,
+    queryFn: async () => {
+      const data = await runRequest(() =>
+        client.GET('/inventory/balances', {
+          params: {
+            query: {
+              groupBy: 'ITEM',
+              warehouseId,
+              inventoryStatusCode: 'IN_TRANSIT',
+              page: 1,
+              size: 1,
+            },
+          },
+        }),
+      );
+      return data.page.total;
+    },
+  });
+};
+
 export const useMaterialStockCounts = (
   plantId: number | null,
   warehouseId: number,

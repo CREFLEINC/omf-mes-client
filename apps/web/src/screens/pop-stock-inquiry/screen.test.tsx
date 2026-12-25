@@ -121,6 +121,22 @@ const ITEM_A_LOTS = [
   }),
 ];
 
+const ITEM_B_ARRIVING_LOT = balance({
+  groupBy: 'LOCATION',
+  itemId: 702,
+  itemCode: 'SYN-ITEM-B',
+  itemName: '합성 품목 B',
+  lotId: 9003,
+  lotNo: 'SYN-ITEM-B|120|261224|SYN-P|0001',
+  locationId: 62,
+  locationCode: 'SYN-STAGING',
+  onHandQty: 0,
+  availableQty: 0,
+  blockedQty: 0,
+  inTransitQty: 120,
+  qualityStatusCode: 'NORMAL',
+});
+
 const LOCATIONS = [
   {
     locationId: 61,
@@ -396,6 +412,7 @@ const routes = (options: Options): StubRoute[] => [
       if (search.get('locationId') === '62') {
         return page([ITEM_A_LOTS[1]], { ...SUMMARY, lotCount: 1, itemCount: 1 });
       }
+      if (search.get('itemId') === '702') return page([ITEM_B_ARRIVING_LOT]);
       return page(search.get('itemId') === '701' ? ITEM_A_LOTS : []);
     },
   },
@@ -420,6 +437,7 @@ const routes = (options: Options): StubRoute[] => [
             uomCode: 'EA',
             onHandQty: 3000,
             availableQty: 2000,
+            inTransitQty: 750,
             openPurchaseQty: 0,
             status: 'SHORT',
             unitRequiredQty: 3,
@@ -565,6 +583,7 @@ describe('P-06-02 재고 조회', () => {
     const grid = await screen.findByRole('table', { name: t.materialTable });
 
     expect(await within(grid).findByRole('cell', { name: material.status.short })).toBeVisible();
+    expect(within(grid).getByRole('cell', { name: '750' })).toBeInTheDocument();
 
     const qty = screen.getByRole('textbox', { name: t.finished.productionQty });
     await user.clear(qty);
@@ -679,6 +698,23 @@ describe('P-06-02 재고 조회', () => {
       within(screen.getByRole('table', { name: t.locationTable.stockTitle })).getByText('1열 1단'),
     ).toBeInTheDocument();
   });
+
+  it.each(['pc', 'pop'] as const)(
+    '%s 모드의 LOT별 재고에서 이동 중인 LOT 의 수량을 보인다',
+    async (mode) => {
+      rememberPopViewMode(mode);
+      const user = userEvent.setup();
+      renderScreen();
+
+      await user.click(await screen.findByText('SYN-ITEM-B'));
+      await waitFor(() => {
+        const lots = within(screen.getByRole('table', { name: t.detail.label }));
+
+        expect(lots.getByRole('columnheader', { name: t.itemTable.inTransit })).toBeInTheDocument();
+        expect(lots.getByRole('cell', { name: '120' })).toBeInTheDocument();
+      });
+    },
+  );
 
   it('창고가 없는 단말은 PC 모드에서도 완제품 조건을 보이지 않는다', async () => {
     rememberPopViewMode('pc');
