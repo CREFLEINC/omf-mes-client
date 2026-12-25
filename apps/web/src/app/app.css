@@ -16394,7 +16394,6 @@ dialog.layout-editor-dialog {
 }
 
 .material-stock-producible {
-  font: var(--type-label-md);
   white-space: nowrap;
 }
 
@@ -16453,7 +16452,6 @@ dialog.layout-editor-dialog {
 
 .material-stock-figures dd {
   margin: 0;
-  font: var(--type-body-md);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
