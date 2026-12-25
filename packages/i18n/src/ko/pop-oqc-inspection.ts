@@ -143,7 +143,7 @@ export const popOqcInspection = {
   pc: {
     scan: 'LOT 라벨 스캔',
     status: '상태',
-    lots: 'LOT',
+    lots: 'LOT 수',
     line: '출하 라인',
     package: '포장',
     pane: '검사 항목과 결과 선택',

@@ -413,14 +413,16 @@ export const PcShipmentWork = ({
           ) : reason === null ? null : (
             <p className="psi-message is-warn">{reason.hint}</p>
           )}
-          {form.entryOpen && form.measurements.xrfPartCount > 0 ? (
+          {form.entryOpen &&
+          form.measurements.xrfPartCount > 0 &&
+          form.measurements.rows.length > 0 ? (
             <p className="psi-message">{xrfText.onWeb(form.measurements.xrfPartCount)}</p>
           ) : null}
           {ruleError === null ? (
             <SaveErrorBanner error={save.error} onReload={() => void form.query.refetch()} />
           ) : null}
           <PcFacts label={ps.bandLabel} facts={factsOf(form, uom)} />
-          <PcSplit axis="x" name="oqc-inspection:shipment" className="is-request">
+          <PcSplit axis="x" name="oqc-inspection:shipment" className="is-oqc-shipment">
             <LotSection form={form} uom={uom} />
             {form.entryOpen && pane === 'items' ? (
               <PcItemSection form={form.measurements} isLocked={isLocked} head={paneChoices} />

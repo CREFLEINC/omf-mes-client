@@ -35,6 +35,8 @@ const t = messages.popOqcInspection;
 const items = messages.pqcInspectionRegister.web.items;
 const measure = messages.pqcInspection.measurements;
 
+const ITEM_FIT_MAX = 240;
+
 export const JUDGMENT_CLASS: Readonly<Record<string, string>> = {
   REJECTED: 'psi-bad',
   HELD: 'psi-warn',
@@ -258,6 +260,7 @@ export const PcItemGrid = ({
     {
       key: 'item',
       header: items.columns.item,
+      fitMax: ITEM_FIT_MAX,
       title: (row) => row.itemName,
       render: (row) =>
         row.required ? (

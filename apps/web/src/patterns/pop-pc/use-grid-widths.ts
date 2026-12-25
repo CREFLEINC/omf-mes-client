@@ -75,7 +75,11 @@ const headNeeds = (
     };
   });
 
-const addRow = (needs: ColumnNeed[], row: HTMLTableRowElement): void => {
+const addRow = (
+  needs: ColumnNeed[],
+  row: HTMLTableRowElement,
+  columns: readonly { fitMax?: number }[],
+): void => {
   needs.forEach((need, index) => {
     const cell = row.cells[index];
     if (cell === undefined) return;
@@ -83,7 +87,10 @@ const addRow = (needs: ColumnNeed[], row: HTMLTableRowElement): void => {
       need.isControl = true;
       return;
     }
-    need.content = Math.max(need.content, cellWidth(cell));
+    need.content = Math.max(
+      need.content,
+      Math.min(columns[index]?.fitMax ?? CONTENT_MAX, cellWidth(cell)),
+    );
   });
 };
 
@@ -91,7 +98,7 @@ const isRow = (node: Node): node is HTMLTableRowElement => node instanceof HTMLT
 
 export const useGridWidths = (
   storageKey: string,
-  columns: readonly { key: string; width?: number }[],
+  columns: readonly { key: string; width?: number; fitMax?: number }[],
   boxRef: RefObject<HTMLDivElement | null>,
 ) => {
   const input = useRef(columns);
@@ -149,7 +156,7 @@ export const useGridWidths = (
       if (box.clientWidth === 0) return;
       if (isWhole) needs.current = headNeeds(table, input.current);
       const rows = isWhole ? (table.tBodies[0]?.rows ?? []) : changed;
-      for (const row of rows) addRow(needs.current, row);
+      for (const row of rows) addRow(needs.current, row, input.current);
       isWhole = false;
       changed.clear();
       draw(readSaved());

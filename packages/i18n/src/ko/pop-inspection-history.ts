@@ -46,6 +46,7 @@ export const popInspectionHistory = {
   },
 
   pc: {
+    lots: 'LOT 수',
     period: '검사일',
     rows: (count: number): string => `${count.toLocaleString('ko-KR')}건`,
     awaiting: '검사를 선택하면 LOT별 판정이 표시됩니다.',

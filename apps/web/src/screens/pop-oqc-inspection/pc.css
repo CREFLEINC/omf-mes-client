@@ -2,6 +2,10 @@
   grid-template-rows: minmax(0, 2fr) minmax(0, 3fr);
 }
 
+.psi-cols.is-oqc-shipment {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+
 .oqc-pc-pane,
 .oqc-pc-items {
   display: grid;
@@ -17,7 +21,7 @@
   min-height: 0;
 }
 
-.oqc-pc-work > :is(.psi-cols, .psi-grid) {
+.oqc-pc-work > :is(.psi-cols, .psi-grid, .oqc-pc-empty) {
   flex: 1;
 }
 

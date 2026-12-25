@@ -137,7 +137,7 @@ export const PcInspectionHistory = () => {
     },
     pcQtyColumn('qty', t.detail.qty, 90, (row) => formatQty(row.pickedQty ?? row.targetQty)),
     pcMidColumn('uom', stock.columns.uom, 60, uomOf),
-    pcQtyColumn('lots', t.list.lots, 60, (row) =>
+    pcQtyColumn('lots', t.pc.lots, 60, (row) =>
       row.pickedLotCount === undefined ? t.none : formatQty(row.pickedLotCount),
     ),
     pcTextColumn(

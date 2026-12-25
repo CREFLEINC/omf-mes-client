@@ -256,6 +256,7 @@ export const PcOqcInspection = () => {
     },
   });
 
+  const hasLotWork = lotMode && (lot.lookup !== null || lot.lookupLoading);
   const scanProblem = !lot.online
     ? lotText.bar.offline
     : lot.lotMissing
@@ -340,9 +341,9 @@ export const PcOqcInspection = () => {
           </PcSection>
 
           <div ref={workRef} className="oqc-pc-pane">
-            {lotMode ? (
+            {hasLotWork ? (
               <PcLotWork form={lot} />
-            ) : work.selectedId === null ? (
+            ) : lotMode || work.selectedId === null ? (
               <PcSection title={t.result.resultTitle} head={<SavedLot lot={lot} />}>
                 <div className="psi-grid-empty oqc-pc-empty">{t.pc.awaiting}</div>
               </PcSection>

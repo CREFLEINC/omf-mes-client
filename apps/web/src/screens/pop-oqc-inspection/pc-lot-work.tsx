@@ -106,16 +106,19 @@ const DefectRows = ({ form }: { form: PopLotOqcForm }) => {
               </option>
             ))}
           </select>
-          <PcQtyInput
-            label={t.entry.defectQty}
-            value={row.qty}
-            allowsDecimal
-            isInvalid={false}
-            isLocked={busy}
-            onChange={(qty) => {
-              if (qty.length <= QTY_MAX_LENGTH) update(row.key, { qty });
-            }}
-          />
+          <span className="psi-cell">
+            {t.entry.defectQty}
+            <PcQtyInput
+              label={t.entry.defectQty}
+              value={row.qty}
+              allowsDecimal
+              isInvalid={false}
+              isLocked={busy}
+              onChange={(qty) => {
+                if (qty.length <= QTY_MAX_LENGTH) update(row.key, { qty });
+              }}
+            />
+          </span>
           <button
             type="button"
             className="psi-icon-btn"
@@ -171,13 +174,7 @@ const LotBody = ({ form }: { form: PopLotOqcForm }) => {
   if (lookup === null) {
     return (
       <div className="psi-grid-empty oqc-pc-empty" aria-busy={form.lookupLoading || undefined}>
-        {form.lookupLoading
-          ? t.bar.loading
-          : form.lookupFailed
-            ? t.scan.loadFailed
-            : form.lotMissing
-              ? t.scan.notFound
-              : null}
+        {form.lookupLoading ? t.bar.loading : null}
       </div>
     );
   }
@@ -221,10 +218,7 @@ export const PcLotWork = ({ form }: { form: PopLotOqcForm }) => {
     ? t.bar.saving
     : (form.blockedReason ??
       (form.missing > 0 ? t.bar.readyWithMissing(form.missing) : t.bar.ready));
-  const problem =
-    form.conflictBlocked !== null
-      ? t.errors.changed
-      : (reason?.error ?? (form.itemForm.xrfPartCount > 0 ? t.bar.xrf : null));
+  const problem = form.conflictBlocked !== null ? t.errors.changed : (reason?.error ?? null);
 
   return (
     <PcSection

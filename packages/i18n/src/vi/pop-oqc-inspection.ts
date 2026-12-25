@@ -148,7 +148,7 @@ export const popOqcInspection = {
   pc: {
     scan: 'Quét nhãn LOT',
     status: 'Trạng thái',
-    lots: 'LOT',
+    lots: 'SL LOT',
     line: 'Dòng xuất hàng',
     package: 'Đóng gói',
     pane: 'Chọn hạng mục hoặc kết quả kiểm tra',
