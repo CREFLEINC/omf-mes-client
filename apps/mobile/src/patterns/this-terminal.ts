@@ -1,20 +1,25 @@
+import { managedWarehousesOf, type components, type ManagedWarehouse } from '@omf-mes/api-client';
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from './api-context';
 import { currentDeviceToken } from './device-token';
 import { runRequest } from './request';
 import { readTerminalClaims, readTerminalIdFromToken } from './token-claims';
+import { useWorkWarehouseId } from './work-warehouse';
 
 export const thisTerminalKey = (terminalId: number | null) =>
   ['terminal-work-counts', 'terminal', terminalId] as const;
 
-export const useThisTerminal = (enabled: boolean) => {
+type Terminal = components['schemas']['Terminal'];
+
+const useTerminalRow = <T>(enabled: boolean, select: (terminal: Terminal) => T) => {
   const { client } = useApiClient();
   const token = currentDeviceToken();
   const terminalId = token === null ? null : readTerminalIdFromToken(token);
 
   return useQuery({
     queryKey: thisTerminalKey(terminalId),
+    select,
     enabled: enabled && terminalId !== null,
     queryFn: () =>
       runRequest(() =>
@@ -23,6 +28,37 @@ export const useThisTerminal = (enabled: boolean) => {
         }),
       ),
   });
+};
+
+export const useThisTerminal = (enabled: boolean) => {
+  const chosenId = useWorkWarehouseId();
+
+  return useTerminalRow(enabled, (terminal) => {
+    const chosen = managedWarehousesOf(terminal).find((each) => each.warehouseId === chosenId);
+
+    return chosen === undefined
+      ? terminal
+      : { ...terminal, warehouseId: chosen.warehouseId, warehouseName: chosen.warehouseName };
+  });
+};
+
+const NO_WAREHOUSES: ManagedWarehouse[] = [];
+
+export const useTerminalWarehouses = (): {
+  isLoaded: boolean;
+  managed: ManagedWarehouse[];
+  defaultId: number | null;
+} => {
+  const { data } = useTerminalRow(true, (terminal) => ({
+    managed: managedWarehousesOf(terminal),
+    defaultId: terminal.warehouseId ?? null,
+  }));
+
+  return {
+    isLoaded: data !== undefined,
+    managed: data?.managed ?? NO_WAREHOUSES,
+    defaultId: data?.defaultId ?? null,
+  };
 };
 
 export const useTerminalWarehouseId = (): number | null | undefined => {

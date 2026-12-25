@@ -3,8 +3,7 @@ import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query
 import { useCallback } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
-import { currentDeviceToken } from '../../patterns/device-token';
-import { readTerminalIdFromToken } from '../../patterns/token-claims';
+import { useThisTerminal } from '../../patterns/this-terminal';
 import { findLot } from '../../patterns/lots';
 import { runRequest } from '../../patterns/request';
 import type { LocationCheck, PendingLot, PendingLotLookup, WarehouseFacts } from './direct';
@@ -28,19 +27,7 @@ export interface TerminalWarehouse {
 }
 
 export const useTerminalWarehouse = (): TerminalWarehouse | null | undefined => {
-  const { client } = useApiClient();
-  const token = currentDeviceToken();
-  const terminalId = token === null ? null : readTerminalIdFromToken(token);
-  const query = useQuery({
-    queryKey: ['putaway-terminal', terminalId] as const,
-    enabled: terminalId !== null,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/terminals/{terminalId}', {
-          params: { path: { terminalId: terminalId ?? 0 } },
-        }),
-      ),
-  });
+  const query = useThisTerminal(true);
 
   if (query.data === undefined || query.isError) return undefined;
   const { warehouseId, warehouseName } = query.data;

@@ -11,6 +11,7 @@ import {
 
 import { removeLocal } from '../local-store';
 import { useServerReachable } from '../online-status';
+import { workWarehouse } from '../work-warehouse';
 import {
   OUTBOX_BROKEN_KEY,
   appendEntry,
@@ -108,12 +109,16 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
 
   const enqueue = useCallback(
     async (draft: OutboxDraft) => {
+      const warehouseId = workWarehouse.current();
       savingNow.current += 1;
 
       try {
         await inTurn(async () => {
           const stored = await readQueue();
-          const next = appendEntry(stored, draft);
+          const next = appendEntry(
+            stored,
+            warehouseId === null ? draft : { ...draft, warehouseId },
+          );
 
           await writeQueue(next);
           queuedNow.current = next.length;

@@ -6,7 +6,7 @@ import { currentDeviceToken } from '../../patterns/device-token';
 import { noteServerAnswered, noteServerSilent } from '../../patterns/online-status';
 import { plantToday } from '../../patterns/plant-time';
 import { ApiRequestError, runRequest, type ApiCallResult } from '../../patterns/request';
-import { readTerminalIdFromToken } from '../../patterns/token-claims';
+import { useThisTerminal } from '../../patterns/this-terminal';
 import {
   MATERIAL_ISSUE_REQUEST,
   OPEN_ORDER_STATUS,
@@ -24,7 +24,6 @@ export const productionIssueKeys = {
   allOrders: ['production-issue', 'orders'] as const,
   orders: (warehouseId: number | null) => ['production-issue', 'orders', warehouseId] as const,
   order: (pickingOrderId: number | null) => ['production-issue', 'order', pickingOrderId] as const,
-  device: (terminalId: number | null) => ['production-issue', 'device', terminalId] as const,
   warehouses: ['production-issue', 'warehouses'] as const,
 };
 
@@ -53,21 +52,10 @@ const runWholeLot = async <TData>(call: () => Promise<ApiCallResult<TData>>): Pr
 };
 
 export const useDeviceWarehouse = (): DeviceWarehouse | null | undefined => {
-  const { client } = useApiClient();
-  const token = currentDeviceToken();
-  const terminalId = token === null ? null : readTerminalIdFromToken(token);
-  const query = useQuery({
-    queryKey: productionIssueKeys.device(terminalId),
-    enabled: terminalId !== null,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/terminals/{terminalId}', {
-          params: { path: { terminalId: terminalId ?? 0 } },
-        }),
-      ),
-  });
+  const isRegistered = currentDeviceToken() !== null;
+  const query = useThisTerminal(isRegistered);
 
-  if (terminalId === null) return null;
+  if (!isRegistered) return null;
   if (query.isError) return null;
   if (query.data === undefined) return undefined;
   const { warehouseId, warehouseName } = query.data;

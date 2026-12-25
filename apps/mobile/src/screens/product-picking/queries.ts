@@ -76,8 +76,11 @@ const writeLine = (
 export class LocalPickRejection extends Error {
   readonly reason: 'notFound' | 'noLine' | 'outOfScope';
 
-  constructor(reason: 'notFound' | 'noLine' | 'outOfScope') {
+  readonly itemId: number | null;
+
+  constructor(reason: 'notFound' | 'noLine' | 'outOfScope', itemId: number | null = null) {
     super(reason);
+    this.itemId = itemId;
     this.name = 'LocalPickRejection';
     this.reason = reason;
   }
@@ -117,6 +120,7 @@ export const usePickLot = (): UseMutationResult<ShipmentLotPickResult, Error, Pi
       if (line === null) {
         throw new LocalPickRejection(
           onlyOutOfScope(request.lines ?? [], lot.itemId) ? 'outOfScope' : 'noLine',
+          lot.itemId,
         );
       }
 

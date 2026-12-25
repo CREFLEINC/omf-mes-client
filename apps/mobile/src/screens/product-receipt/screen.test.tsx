@@ -66,6 +66,7 @@ const LOT_NO_2 = 'FG-2026-000312';
 const LOC_CODE = 'FG-A-02-01';
 
 interface Options {
+  managesBoth?: boolean;
   unmanaged?: boolean;
   noWholeLocation?: boolean;
   pending?: boolean;
@@ -98,7 +99,20 @@ interface Options {
 const routes = (options: Options = {}): StubRoute[] => [
   {
     match: (req) => new URL(req.url).pathname === '/mdm/terminals/55',
-    respond: () => jsonResponse({ terminalId: 55, warehouseId: 1002, warehouseName: '완제품창고' }),
+    respond: () =>
+      jsonResponse({
+        terminalId: 55,
+        warehouseId: 1002,
+        warehouseName: '완제품창고',
+        ...(options.managesBoth === true
+          ? {
+              warehouses: [
+                { warehouseId: 1002, warehouseCode: 'FG', warehouseName: '완제품창고' },
+                { warehouseId: 1051, warehouseCode: 'WIP', warehouseName: '재공창고' },
+              ],
+            }
+          : {}),
+      }),
   },
   {
     match: (req) => new URL(req.url).pathname === '/mdm/warehouses',
@@ -502,6 +516,15 @@ describe('제품 입고 화면', () => {
 
     expect(await screen.findByLabelText(/LOT 라벨, 위치 라벨 스캔/)).toBeTruthy();
     expect(screen.getByText('완제품창고')).toBeTruthy();
+  });
+
+  it('창고를 여러 곳 관리하는 기기는 예전에 고른 창고가 아니라 지금 작업하는 창고로 연다', async () => {
+    token.value = tokenFor(55);
+    store.set(CHOSEN_WAREHOUSE_KEY, '1051');
+    mount({ managesBoth: true });
+
+    expect(await screen.findByText('완제품창고')).toBeTruthy();
+    expect(screen.queryByText('재공창고')).toBeNull();
   });
 
   it('[바꾸기]를 누르면 창고를 다시 고르고, 미리 넣던 창고를 도로 넣지 않는다', async () => {

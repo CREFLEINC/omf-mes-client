@@ -13,6 +13,7 @@ import {
 import { runBackStep } from '../../patterns/back-step';
 import { itemRoutes } from '../../test/master-routes';
 import { useWorkerSession } from '../../patterns/worker-session';
+import { workWarehouse } from '../../patterns/work-warehouse';
 import { LocationMoveScreen } from './screen';
 
 const token = vi.hoisted(() => ({ value: null as string | null }));
@@ -48,6 +49,21 @@ const UNKNOWN_CODE = 'NOPE-0001';
 const FROM_CODE = 'R-01-01';
 const SCAN = '자재 LOT 또는 위치 라벨 스캔';
 const MY_WAREHOUSE = 1003;
+const MANAGED = [
+  {
+    warehouseId: 1001,
+    warehouseCode: 'WH-01',
+    warehouseName: '자재창고',
+    warehouseTypeCode: 'RAW',
+  },
+  {
+    warehouseId: 1003,
+    warehouseCode: 'WH-03',
+    warehouseName: '불량창고',
+    warehouseTypeCode: 'RAW',
+  },
+];
+const ASK = 'WH-01 창고로 변경할까요?';
 
 interface Options {
   myWarehouse?: number | null;
@@ -56,6 +72,7 @@ interface Options {
   sameSpot?: boolean;
   upperPlace?: boolean;
   otherLotAtPlace?: boolean;
+  managesBoth?: boolean;
   seen?: Request[];
 }
 
@@ -74,6 +91,7 @@ const routes = (options: Options = {}): StubRoute[] => {
           statusCode: 'RUNNING',
           isActive: true,
           versionNo: 1,
+          ...(options.managesBoth === true ? { warehouses: MANAGED } : {}),
           ...(myWarehouse === null
             ? {}
             : {
@@ -261,6 +279,7 @@ const scanInto = (label: string, code: string) => {
 
 beforeEach(() => {
   token.value = null;
+  workWarehouse.clear();
   store.clear();
   localStorage.clear();
 });
@@ -365,6 +384,47 @@ describe('위치 이동 화면', () => {
 
     expect(await screen.findByText('이 창고의 위치가 아닙니다')).toBeTruthy();
     expect(screen.getByText('다른 창고로 보낼 때는 재고 이동을 사용해 주세요.')).toBeTruthy();
+  });
+
+  it('이 기기가 관리하는 다른 창고의 자재를 스캔하면 창고 변경을 묻고 그 자재로 이어 간다', async () => {
+    const user = userEvent.setup();
+    mount({ lotElsewhere: true, managesBoth: true });
+    await screen.findByLabelText(SCAN);
+
+    scanInto(SCAN, LOT_NO);
+    expect(await screen.findByText(ASK)).toBeTruthy();
+    expect(screen.queryByText('이 창고의 자재가 아닙니다')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: '변경' }));
+    expect(await screen.findByText('ABC-123 120 EA 이동 목록에 추가했습니다')).toBeTruthy();
+    expect(workWarehouse.current()).toBe(1001);
+  });
+
+  it('창고 변경을 취소하면 창고도 목록도 그대로다', async () => {
+    const user = userEvent.setup();
+    mount({ lotElsewhere: true, managesBoth: true });
+    await screen.findByLabelText(SCAN);
+
+    scanInto(SCAN, LOT_NO);
+    await screen.findByText(ASK);
+    await user.click(screen.getByRole('button', { name: '취소' }));
+
+    expect(screen.queryByText(ASK)).toBeNull();
+    expect(workWarehouse.current()).toBeNull();
+    expect(screen.getByRole('button', { name: '위치 이동' })).toBeDisabled();
+  });
+
+  it('이 기기가 관리하는 다른 창고의 위치 라벨도 창고 변경을 묻고 도착 위치로 정한다', async () => {
+    const user = userEvent.setup();
+    mount({ placeElsewhere: true, managesBoth: true });
+    await screen.findByLabelText(SCAN);
+
+    scanInto(SCAN, TO_CODE);
+    expect(await screen.findByText(ASK)).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: '변경' }));
+
+    expect(await screen.findByText(`${TO_CODE} 위치가 도착 위치로 선택되었습니다`)).toBeTruthy();
+    expect(workWarehouse.current()).toBe(1001);
   });
 
   it('목록의 자재가 이미 있는 위치는 도착 위치로 받지 않고 몇 번 자재인지 알린다', async () => {

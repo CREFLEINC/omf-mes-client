@@ -23,6 +23,7 @@ import { RejectedNotice } from '../../patterns/rejected-notice';
 import { currentPlantId } from '../../patterns/plant';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
+import { useTerminalWarehouses } from '../../patterns/this-terminal';
 import { useUnsavedGuard } from '../../patterns/unsaved-guard';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
@@ -117,6 +118,7 @@ export const ProductReceiptScreen = () => {
     (warehouses.data ?? []).find((each) => each.warehouseId === warehouseId) ?? null;
 
   const terminalWarehouse = useTerminalWarehouse();
+  const { managed: managedWarehouses } = useTerminalWarehouses();
   const warehouseTouched = useRef(false);
   const [remembered, setRemembered] = useState<number | null | undefined>(undefined);
 
@@ -160,6 +162,21 @@ export const ProductReceiptScreen = () => {
       setWarehouseId(next);
     }
   }, [remembered, terminalWarehouseId, warehouseId, warehouses.data]);
+
+  const workWarehouseId = managedWarehouses.length > 1 ? terminalWarehouseId : null;
+
+  useEffect(() => {
+    if (
+      workWarehouseId === null ||
+      warehouseTouched.current ||
+      linesRef.current.length > 0 ||
+      warehouses.data?.some((each) => each.warehouseId === workWarehouseId) !== true
+    ) {
+      return;
+    }
+
+    setWarehouseId(workWarehouseId);
+  }, [workWarehouseId, warehouses.data]);
 
   const chooseWarehouse = (next: number | null): void => {
     warehouseTouched.current = true;

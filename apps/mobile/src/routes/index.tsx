@@ -3,6 +3,7 @@ import { Navigate, Outlet, createBrowserRouter, type RouteObject } from 'react-r
 import { AppLayout } from '../app/layout';
 import { ShellGate } from '../app/shell-gate';
 import { ShellHome } from '../app/shell-home';
+import { WorkWarehouseWatch } from '../patterns/warehouse-choice';
 import { WorkerSignInScreen } from '../screens/device-registration/sign-in';
 import { EquipmentFailureScreen } from '../screens/equipment-failure/screen';
 import { EquipmentInspectionScreen } from '../screens/equipment-inspection/screen';
@@ -33,6 +34,7 @@ export const appRoutes: RouteObject[] = [
     path: '/',
     element: (
       <AppLayout>
+        <WorkWarehouseWatch />
         <ShellGate>
           <Outlet />
         </ShellGate>

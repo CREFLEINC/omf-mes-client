@@ -27,3 +27,7 @@
 .confirm-dialog [data-full-lot] {
   overflow-wrap: anywhere;
 }
+
+.confirm-dialog__loss {
+  margin-block: 8px 0;
+}

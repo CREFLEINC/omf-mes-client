@@ -1,3 +1,4 @@
+import type { ManagedWarehouse } from '@omf-mes/api-client';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -11,6 +12,7 @@ import {
   chooseLine,
   codeProblem,
   lineTiles,
+  managedWarehouseFor,
   partiesText,
   oqcTone,
   pickRejectionOf,
@@ -307,6 +309,28 @@ describe('이 기기 범위 줄 선택(피처 012)', () => {
     ];
 
     expect(chooseLine(lines, 31)?.shipmentRequestLineId).toBe(3);
+  });
+
+  it('이 기기가 관리하는 창고의 줄이면 그 창고를 알려 주고, 남은 수량이 있는 줄을 먼저 본다', () => {
+    const at = (warehouseId: number) => ({ warehouseId }) as ShipmentRequestLine['warehouse'];
+    const managedOf = (...ids: number[]) =>
+      ids.map((warehouseId) => ({ warehouseId })) as ManagedWarehouse[];
+    const other = (patch: Partial<ShipmentRequestLine>) =>
+      outside({ outOfScopeReason: 'OTHER_WAREHOUSE', ...patch });
+    const lines = [
+      other({ warehouse: at(3), pickedQty: 100 }),
+      other({ warehouse: at(4), pickedQty: 0 }),
+      outside({ warehouse: at(5), pickedQty: 0 }),
+    ];
+
+    expect(managedWarehouseFor(lines, 31, managedOf(3, 4, 5))?.warehouseId).toBe(4);
+    expect(managedWarehouseFor(lines, 31, managedOf(3))?.warehouseId).toBe(3);
+    expect(managedWarehouseFor(lines, 31, managedOf(5))).toBeNull();
+    expect(managedWarehouseFor(lines, 99, managedOf(3, 4))).toBeNull();
+
+    const mine = inside({ pickedQty: 100 });
+    expect(terminalShareDone([mine, ...lines])).toBe(true);
+    expect(terminalShareDone([mine, ...lines], managedOf(4))).toBe(false);
   });
 
   it('그 품목 줄이 범위 밖뿐이면 선택하지 않고 「범위 밖」으로 가른다', () => {
