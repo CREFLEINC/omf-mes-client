@@ -45,6 +45,7 @@ export const erpOutbound: Translated<typeof ko.erpOutbound> = {
     messageKey: 'Số chứng từ',
     createdAt: 'Thời điểm tạo',
     availableAt: 'Thời điểm gửi dự kiến',
+    dayBundleWaiting: 'Chờ gộp theo ngày',
     retryCount: 'Số lần thử lại',
     lastErrorMessage: 'Nội dung lỗi',
     sendTiming: 'Thời điểm gửi',

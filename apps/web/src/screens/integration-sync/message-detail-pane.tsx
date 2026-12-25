@@ -6,7 +6,7 @@ import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
 
 import { directionName, documentNoOf, interfaceName } from './message-labels';
 import { formatDateTime, toStatusView } from './message-status';
-import { sendContentKindOf } from './send-content';
+import { isDayBundle, sendContentKindOf, waitsForDayBundle } from './send-content';
 import { SendContentSection } from './send-content-section';
 import type { MessageDetailView } from './types';
 import './layout.css';
@@ -18,6 +18,7 @@ export interface MessageDetailPaneProps {
   isLoading: boolean;
   loadError: ReactNode;
   now: Date;
+  onOpenMessage?: (id: number) => void;
 }
 
 const orEmptyMark = (value: string | null): string => value ?? t.values.empty;
@@ -49,7 +50,46 @@ const toTimeCells = (view: MessageDetailView, now: Date): DetailHeadCell[] => {
   return cells;
 };
 
-export const MessageDetailPane = ({ view, isLoading, loadError, now }: MessageDetailPaneProps) => {
+const toDayBundleCells = (
+  view: MessageDetailView,
+  onOpenMessage: ((id: number) => void) | undefined,
+): DetailHeadCell[] => {
+  const bundleIds = view.dayMessageIds ?? [];
+  const cells: DetailHeadCell[] = [];
+  if (view.sendDate != null) {
+    cells.push({ key: 'sendDate', label: t.table.sendDate, value: view.sendDate });
+  }
+  if (bundleIds.length > 0 && onOpenMessage !== undefined) {
+    cells.push({
+      key: 'dayBundle',
+      label: t.detail.dayBundle,
+      valueClassName: 'integration-sync-status-value',
+      value: bundleIds.map((id, index) => (
+        <button
+          key={id}
+          type="button"
+          className="action-link-button"
+          onClick={() => {
+            onOpenMessage(id);
+          }}
+        >
+          {t.detail.openDayBundle(index + 1, bundleIds.length)}
+        </button>
+      )),
+    });
+  } else if (waitsForDayBundle(view)) {
+    cells.push({ key: 'dayBundle', label: t.detail.dayBundle, value: t.detail.dayBundleWaiting });
+  }
+  return cells;
+};
+
+export const MessageDetailPane = ({
+  view,
+  isLoading,
+  loadError,
+  now,
+  onOpenMessage,
+}: MessageDetailPaneProps) => {
   if (loadError !== null && loadError !== undefined) return <>{loadError}</>;
 
   if (isLoading || view === undefined) {
@@ -85,6 +125,7 @@ export const MessageDetailPane = ({ view, isLoading, loadError, now }: MessageDe
     { key: 'direction', label: t.table.direction, value: directionName(view.directionCode) },
     { key: 'retryCount', label: t.detail.retryCount, value: t.table.retryTimes(view.retryCount) },
     ...toTimeCells(view, now),
+    ...toDayBundleCells(view, onOpenMessage),
   ];
 
   return (
@@ -104,6 +145,7 @@ export const MessageDetailPane = ({ view, isLoading, loadError, now }: MessageDe
           key={view.integrationMessageId}
           integrationMessageId={view.integrationMessageId}
           kind={contentKind}
+          dayBundle={isDayBundle(view)}
         />
       )}
     </div>

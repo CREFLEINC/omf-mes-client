@@ -1,4 +1,4 @@
-import type { MoveReceiptList, SendContent } from '@omf-mes/api-client';
+import type { DaySourceList, MoveReceiptList, SendContent } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -7,6 +7,7 @@ import { runRequest } from '../../patterns/request';
 export const sendContentKeys = {
   detail: (id: number | null) => ['integration-messages', 'send-content', id] as const,
   moveReceipts: (id: number) => ['integration-messages', 'move-receipts', id] as const,
+  daySources: (id: number) => ['integration-messages', 'day-sources', id] as const,
 };
 
 export const useSendContent = (
@@ -43,6 +44,20 @@ export const useMoveReceipts = (
     queryFn: () =>
       runRequest(() =>
         client.GET('/integration/messages/{integrationMessageId}/move-receipts', {
+          params: { path: { integrationMessageId } },
+        }),
+      ),
+  });
+};
+
+export const useDaySources = (integrationMessageId: number): UseQueryResult<DaySourceList> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: sendContentKeys.daySources(integrationMessageId),
+    queryFn: () =>
+      runRequest(() =>
+        client.GET('/integration/messages/{integrationMessageId}/day-sources', {
           params: { path: { integrationMessageId } },
         }),
       ),

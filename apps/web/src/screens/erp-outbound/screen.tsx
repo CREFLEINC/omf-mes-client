@@ -29,7 +29,10 @@ import { documentNoOf } from '../integration-sync/message-labels';
 import {
   SEND_CONTENT_PAGE_MAX,
   SEND_CONTENT_PAGE_SIZES,
+  isDayBundle,
   sendContentKindOf,
+  sendsByDayBundle,
+  waitsForDayBundle,
   sendStateText,
   type MessageRowWithContent,
   type SendContentKind,
@@ -216,15 +219,31 @@ const CONTENT_COLUMNS: ContentColumn[] = [
   },
 ];
 
+const SEND_DATE_COLUMN: ContentColumn = {
+  key: 'sendDate',
+  header: ts.table.sendDate,
+  align: 'center',
+  width: '104px',
+  render: (row) => row.sendDate ?? t.values.empty,
+};
+
 interface PendingTableProps {
   rows: MessageRowWithContent[];
   failedView: boolean;
   kind: SendContentKind | null;
+  dayBundled: boolean;
   pickedId: string | null;
   onPick: (id: string | null) => void;
 }
 
-const PendingTable = ({ rows, failedView, kind, pickedId, onPick }: PendingTableProps) => {
+const PendingTable = ({
+  rows,
+  failedView,
+  kind,
+  dayBundled,
+  pickedId,
+  onPick,
+}: PendingTableProps) => {
   const columns: ContentColumn[] = [
     {
       key: 'messageKey',
@@ -248,8 +267,11 @@ const PendingTable = ({ rows, failedView, kind, pickedId, onPick }: PendingTable
       render: (row) =>
         (row.heldPlantCodes ?? []).length > 0
           ? t.plants.heldRow((row.heldPlantCodes ?? []).join(', '))
-          : (formatDateTime(row.availableAt) ?? t.values.empty),
+          : waitsForDayBundle(row)
+            ? t.table.dayBundleWaiting
+            : (formatDateTime(row.availableAt) ?? t.values.empty),
     },
+    ...(dayBundled ? [SEND_DATE_COLUMN] : []),
     {
       key: 'retryCount',
       header: t.table.retryCount,
@@ -345,6 +367,11 @@ export const ErpOutboundScreen = () => {
     pickedId === null
       ? undefined
       : pendingRows.find((row) => String(row.integrationMessageId) === pickedId);
+  const pickedKind =
+    contentKind ??
+    (pickedRow !== undefined && isDayBundle(pickedRow)
+      ? sendContentKindOf(pickedRow.interfaceCode, pickedRow.targetTypeCode)
+      : null);
   const pageView = toPageView(
     pending.data?.page ?? { page, size: 0, total: 0 },
     pendingRows.length,
@@ -453,17 +480,19 @@ export const ErpOutboundScreen = () => {
           rows={pendingRows}
           failedView={failedView}
           kind={contentKind}
+          dayBundled={sendsByDayBundle(selected.interfaceCode)}
           pickedId={pickedId}
           onPick={(id) => {
             setPicked(id === null ? null : { scope: listScope, id });
           }}
         />
         {pendingNav}
-        {contentKind !== null && pickedRow !== undefined && (
+        {pickedKind !== null && pickedRow !== undefined && (
           <SendContentSection
             key={pickedRow.integrationMessageId}
             integrationMessageId={pickedRow.integrationMessageId}
-            kind={contentKind}
+            kind={pickedKind}
+            dayBundle={isDayBundle(pickedRow)}
             revealWhenLoaded
           />
         )}
