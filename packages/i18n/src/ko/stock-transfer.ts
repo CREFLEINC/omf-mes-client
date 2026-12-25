@@ -80,6 +80,8 @@ export const stockTransfer = {
     noShipLocationWhy: '창고에 적치 대기 위치가 등록되어 있는지 관리자에게 확인해 주세요.',
     sameWarehouse: '자재가 있는 창고로는 보낼 수 없습니다',
     sameWarehouseWhy: '같은 창고 안에서는 위치 이동을 사용해 주세요.',
+    wholeLotOnly: '다른 공장으로는 LOT 전량만 보낼 수 있습니다',
+    wholeLotOnlyWhy: '반출 수량을 재고 수량과 같게 입력해 주세요.',
   },
   submitShip: (count: number) => (count === 0 ? '반출' : `반출 (${String(count)}건)`),
   submitArrive: '이동 완료',
@@ -99,6 +101,8 @@ export const stockTransfer = {
   },
   sent: {
     title: '이동을 완료했습니다',
+    inspections: (count: number) =>
+      `수입검사 의뢰 ${String(count)}건이 생성되었습니다. 검사 합격 후 사용할 수 있습니다.`,
   },
   held: {
     title: '이동을 전송 대기에 저장했습니다',
@@ -138,6 +142,7 @@ export const stockTransfer = {
   arrive: {
     route: (from: string, to: string) => `${from} → ${to}`,
     lots: '도착할 LOT',
+    interPlant: '공장간 이동',
     checkedOf: (done: number, total: number) => `확인 ${String(done)} / ${String(total)}`,
     checked: '확인 완료',
     scanLabel: '받을 자재 LOT 라벨 스캔',
