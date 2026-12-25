@@ -3,15 +3,18 @@ import { messages } from '@omf-mes/i18n';
 import { Fragment } from 'react';
 
 import { Button } from '../../../patterns/button';
+import { LOT_HOLD_REASON, useCodeValues } from '../../../patterns/code-values';
 import { FitName } from '../../../patterns/fit-name';
 import { useLoadFailure } from '../../../patterns/load-failure';
 import { locationNameOrCode } from '../../../patterns/location-label';
 import type { Lot } from '../../../patterns/lots';
-import { TaskHeader } from '../../../patterns/task-header';
+import { plantShortDateTime } from '../../../patterns/plant-time';
+import { TaskHeader, type TaskHeaderField } from '../../../patterns/task-header';
 import { qualityStatusOf } from '../stock-status';
 import type { ReferenceNames, ReferenceState } from './lookups';
 import type { InventoryBalance, LotHold } from './queries';
 import type { HoldState, LotPlace } from './use-lot-place';
+import './hold.css';
 import './view.css';
 import '../stock-status.css';
 import '../../../patterns/list-box.css';
@@ -19,7 +22,7 @@ import '../../../patterns/list-box.css';
 const t = messages.stockInquiry.place;
 const reference = messages.common.reference;
 
-const referenceLabel = (state: ReferenceState): string => {
+export const referenceLabel = (state: ReferenceState): string => {
   switch (state.kind) {
     case 'named':
       return state.label;
@@ -34,7 +37,7 @@ const referenceLabel = (state: ReferenceState): string => {
   }
 };
 
-const qtyText = (value: number): string =>
+export const qtyText = (value: number): string =>
   value.toLocaleString('en-US', { maximumFractionDigits: 6 });
 
 const balanceKey = (balance: InventoryBalance): string =>
@@ -181,20 +184,38 @@ const LocationTable = ({
   );
 };
 
-const HoldBanner = ({ holds, names }: { holds: LotHold[]; names: ReferenceNames }) => (
-  <AlertBanner variant="warning" title={t.hold.title}>
-    {holds.map((hold) => (
-      <p key={hold.lotHoldId}>
-        {hold.holdQty === null || hold.holdQty === undefined
-          ? t.hold.wholeLot
-          : t.hold.quantity(`${String(hold.holdQty)} ${referenceLabel(names.uom(hold.uomId))}`)}
-        {hold.releaseCondition === null || hold.releaseCondition === undefined
-          ? null
-          : ` · ${t.hold.releaseCondition(hold.releaseCondition)}`}
-      </p>
-    ))}
-  </AlertBanner>
-);
+const HoldBanner = ({ holds, names }: { holds: LotHold[]; names: ReferenceNames }) => {
+  const reasons = useCodeValues(LOT_HOLD_REASON);
+  const reasonNameOf = (code: string) => reasons.data?.find((each) => each.code === code)?.name;
+
+  return (
+    <AlertBanner variant="warning" title={t.hold.title}>
+      {holds.map((hold) => {
+        const reasonName = reasonNameOf(hold.reasonCode);
+
+        return (
+          <div key={hold.lotHoldId} className="lot-hold__detail">
+            {reasonName === undefined ? null : <p>{t.hold.reason(reasonName)}</p>}
+            {hold.remarks ? <p>{t.hold.remarks(hold.remarks)}</p> : null}
+            <p>
+              {hold.holdQty === null || hold.holdQty === undefined
+                ? t.hold.wholeLot
+                : t.hold.quantity(
+                    `${String(hold.holdQty)} ${referenceLabel(names.uom(hold.uomId))}`,
+                  )}
+              {hold.releaseCondition === null || hold.releaseCondition === undefined
+                ? null
+                : ` · ${t.hold.releaseCondition(hold.releaseCondition)}`}
+            </p>
+            {hold.heldWorkerName ? (
+              <p>{t.hold.heldBy(hold.heldWorkerName, plantShortDateTime(hold.heldAt))}</p>
+            ) : null}
+          </div>
+        );
+      })}
+    </AlertBanner>
+  );
+};
 
 const HoldNotice = ({ hold, names }: { hold: HoldState; names: ReferenceNames }) => {
   const failureText = useLoadFailure();
@@ -243,26 +264,40 @@ export const FailureNotice = ({ failure, retry }: Pick<LotPlace, 'failure' | 're
   );
 };
 
+export const LotHead = ({
+  lot,
+  names,
+  extra = [],
+}: {
+  lot: Lot;
+  names: ReferenceNames;
+  extra?: TaskHeaderField[];
+}) => {
+  const itemName = names.itemName(lot.itemId);
+
+  return (
+    <TaskHeader
+      fields={[
+        { label: t.head.item, value: referenceLabel(names.item(lot.itemId)), strong: true },
+        ...(itemName === null ? [] : [{ label: t.head.itemName, value: itemName, caption: true }]),
+        ...extra,
+      ]}
+    >
+      <p className="lot-place__lot">
+        <Icon name="qr_code_2" size={16} />
+        <span className="lot-place__hidden">{t.head.lotNo}</span>
+        <FitName lotNo={lot.lotNo} text={lot.lotNo} min={9} lines={1} whole plain />
+      </p>
+    </TaskHeader>
+  );
+};
+
 const FoundLot = ({ place, found }: { place: LotPlace; found: Lot }) => {
   const { names, rows, lifecycleNotice } = place;
-  const itemName = names.itemName(found.itemId);
 
   return (
     <>
-      <TaskHeader
-        fields={[
-          { label: t.head.item, value: referenceLabel(names.item(found.itemId)), strong: true },
-          ...(itemName === null
-            ? []
-            : [{ label: t.head.itemName, value: itemName, caption: true }]),
-        ]}
-      >
-        <p className="lot-place__lot">
-          <Icon name="qr_code_2" size={16} />
-          <span className="lot-place__hidden">{t.head.lotNo}</span>
-          <FitName lotNo={found.lotNo} text={found.lotNo} min={9} lines={1} whole plain />
-        </p>
-      </TaskHeader>
+      <LotHead lot={found} names={names} />
       {lifecycleNotice === null ? null : <AlertBanner variant="error" title={lifecycleNotice} />}
       <HoldNotice hold={place.hold} names={names} />
       {lifecycleNotice === null && rows !== null && rows.length === 0 ? (

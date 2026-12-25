@@ -80,6 +80,7 @@ const stub = (options: StubOptions = {}) =>
     route('/trace/lots', { items: options.lots ?? [lotRow], page }),
     route('/inventory/balances', { items: options.balances ?? [balanceRow()], page }),
     route('/trace/lots/4/holds', { items: options.holds ?? [] }),
+    route('/mdm/code-values', { items: [], page }),
     route('/mdm/warehouses/11', { warehouse: { warehouseName: '1공장 자재창고' } }),
     route('/mdm/locations/21', {
       location: { locationCode: 'A-01-03', locationName: '3단 선반' },

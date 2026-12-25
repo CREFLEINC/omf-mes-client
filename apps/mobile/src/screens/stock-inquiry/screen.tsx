@@ -30,6 +30,8 @@ import { forgetCode, useCodeLookup, type CodeQuery, type OpenedItem } from './co
 import { itemStocksOf, type ItemStock } from './item-stocks';
 import { LocationStock } from './location-stock';
 import { useLotPlace } from './lot-place/use-lot-place';
+import { HoldBar } from './lot-place/hold-bar';
+import { HoldPanel } from './lot-place/hold-panel';
 import { FailureNotice, LotPlaceView } from './lot-place/view';
 import { byPlace, LotTable, PlaceName, qtyText } from './lot-table';
 import { OtherWarehouses } from './other-warehouses';
@@ -207,6 +209,7 @@ export const StockInquiryScreen = () => {
   const [selected, setSelected] = useState<OpenedItem | null>(null);
   const [lookup, setLookup] = useState<CodeQuery | null>(null);
   const [seq, setSeq] = useState(0);
+  const [holding, setHolding] = useState(false);
   const code = useCodeLookup(lookup);
   const found = lookup === null ? undefined : code.data;
   const uoms = useUomCodes(warehouseId !== null || found?.kind === 'location');
@@ -296,6 +299,20 @@ export const StockInquiryScreen = () => {
     lookUp(value, true);
   };
 
+  if (holding && place.found !== null) {
+    return (
+      <div className="stock-inquiry">
+        <HoldPanel
+          lot={place.found}
+          place={place}
+          onClose={() => {
+            setHolding(false);
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div ref={anchor} className="stock-inquiry">
       <ScanZone
@@ -361,6 +378,17 @@ export const StockInquiryScreen = () => {
               uom={uom}
               highlightLotId={place.found.lotId}
               noneText={null}
+            />
+          )}
+          {place.found === null ? null : (
+            <HoldBar
+              key={lookup?.seq}
+              lot={place.found}
+              place={place}
+              warehouseId={warehouseId}
+              onHold={() => {
+                setHolding(true);
+              }}
             />
           )}
         </>
