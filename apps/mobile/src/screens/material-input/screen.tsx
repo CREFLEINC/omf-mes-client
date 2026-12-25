@@ -467,7 +467,7 @@ export const MaterialInputScreen = () => {
       <ScanZone field={scanField} label={t.order.scan} prompt={t.order.scanSub} />
       {checking ? <p role="status">{t.order.checking}</p> : null}
 
-      {banner === null ? null : (
+      {banner === null || draft !== null ? null : (
         <AlertBanner variant={banner.variant} title={banner.title}>
           {banner.lines.map((line) => (
             <p key={line} className="minput__note">
