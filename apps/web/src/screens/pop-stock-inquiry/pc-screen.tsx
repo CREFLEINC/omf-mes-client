@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState, type ReactNode } from 'react';
 
+import { locationMarkerLabel } from '../../patterns/location-label';
 import { useApiClient } from '../../patterns/api-context';
 import { formatQty } from '../../patterns/package-qty';
 import { usePopIdentity } from '../../patterns/pop-identity';
@@ -16,6 +17,7 @@ import {
   usePcRowKeys,
   usePcShortcuts,
   type PcColumn,
+  PcSplit,
 } from '../../patterns/pop-pc';
 import { POP_SCAN_ATTR } from '../../patterns/pop-scan-capture';
 import { PopTopPrinter } from '../../patterns/pop-top-status';
@@ -34,7 +36,6 @@ import {
   useReissueReasons,
   useShellSelectsPrinter,
 } from '../pop-material-lot-label/queries';
-import { shownNameOf } from '../pop-location-label/location-search';
 import { WHOLE_WAREHOUSE, ZoneTree } from '../pop-location-label/zone-tree';
 import { ReprintReasonDialog } from '../pop-work-history/reprint-dialog';
 import { formatTransactionAt } from '../stock-status/as-of';
@@ -43,6 +44,7 @@ import { ItemField } from './item-field';
 import { PcStockMovement } from './movement-screen';
 import { StockViewChoices, WarehouseField, type StockView } from './pc-parts';
 import {
+  balancePlaceOf,
   popStockKeys,
   resolveScan,
   useDetailBalances,
@@ -390,7 +392,7 @@ const PcStockBalances = ({
         setFilter({
           kind: 'location',
           locationCode: found.locationCode,
-          label: t.filter.location(found.locationCode),
+          label: t.filter.location(found.name),
         });
         return;
       }
@@ -469,6 +471,8 @@ const PcStockBalances = ({
         }
       : {}),
   });
+
+  const hasPeriod = view === 'item' && !isMaterialMode;
 
   const conditions = (
     <div className="psi-cond">
@@ -556,54 +560,58 @@ const PcStockBalances = ({
                 />
                 {t.includeZero}
               </label>
-              <PeriodField
-                label={tp.by.moved}
-                value={dates}
-                onChange={(next) => {
-                  setDates(next);
-                  resetPick();
-                }}
-                onAll={() => {
-                  setDates(null);
-                  resetPick();
-                }}
-              />
             </>
           )}
         </>
       )}
-      <label className="psi-cell is-search">
-        {t.search.label}
-        <input
-          {...{ [POP_SCAN_ATTR]: '' }}
-          type="text"
-          className="psi-input"
-          autoComplete="off"
-          autoFocus
-          placeholder={t.search.placeholder}
-          value={searchText}
-          onChange={(event) => {
-            setSearchText(event.target.value);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.nativeEvent.isComposing) submit();
-          }}
-        />
-      </label>
-      <div className="psi-tools">
-        <button type="button" className="psi-btn" onClick={reset}>
-          {t.search.reset}
-        </button>
-        <button
-          type="button"
-          className="psi-btn is-primary"
-          aria-keyshortcuts="F8"
-          disabled={isSearching}
-          onClick={submit}
-        >
-          {t.search.submit}
-          <kbd>F8</kbd>
-        </button>
+      <div className={puCx('psi-cond-row', !hasPeriod && 'is-inline')}>
+        {hasPeriod ? (
+          <PeriodField
+            label={tp.by.moved}
+            value={dates}
+            onChange={(next) => {
+              setDates(next);
+              resetPick();
+            }}
+            onAll={() => {
+              setDates(null);
+              resetPick();
+            }}
+          />
+        ) : null}
+        <label className="psi-cell is-search">
+          {t.search.label}
+          <input
+            {...{ [POP_SCAN_ATTR]: '' }}
+            type="text"
+            className="psi-input"
+            autoComplete="off"
+            autoFocus
+            placeholder={t.search.placeholder}
+            value={searchText}
+            onChange={(event) => {
+              setSearchText(event.target.value);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing) submit();
+            }}
+          />
+        </label>
+        <div className="psi-tools">
+          <button type="button" className="psi-btn" onClick={reset}>
+            {t.search.reset}
+          </button>
+          <button
+            type="button"
+            className="psi-btn is-primary"
+            aria-keyshortcuts="F8"
+            disabled={isSearching}
+            onClick={submit}
+          >
+            {t.search.submit}
+            <kbd>F8</kbd>
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -935,17 +943,10 @@ const PcStockBalances = ({
       render: (row) => row.lotNo ?? t.detail.noLot,
     },
     {
-      key: 'locationCode',
-      header: t.locationTable.locationCode,
-      width: 220,
-      title: (row) => row.locationCode,
-      render: (row) => orNone(row.locationCode),
-    },
-    {
-      key: 'locationAlias',
-      header: t.columns.locationAlias,
-      title: (row) => row.locationAliasName,
-      render: (row) => orNone(row.locationAliasName),
+      key: 'locationName',
+      header: t.locationTable.locationName,
+      title: balancePlaceOf,
+      render: (row) => orNone(balancePlaceOf(row)),
     },
     {
       key: 'uom',
@@ -1072,7 +1073,7 @@ const PcStockBalances = ({
     ({ stock }: LocationStockRow): ReactNode =>
       stock === null ? null : render(stock);
   const locationNameOf = ({ place: { location } }: LocationStockRow): string =>
-    shownNameOf(location) ?? location.locationCode;
+    locationMarkerLabel(location);
 
   const locationColumns: PcColumn<LocationStockRow>[] = [
     {
@@ -1143,7 +1144,7 @@ const PcStockBalances = ({
   const cursorRow = locationCursor === null ? undefined : locations.rows[locationCursor];
 
   const locationSection = (
-    <div className="psi-cols is-locations">
+    <PcSplit axis="x" name="stock:locations" className="is-locations">
       <PcSection title={place.zone.heading}>
         <ZoneTree
           zones={locations.zones}
@@ -1203,7 +1204,7 @@ const PcStockBalances = ({
           }
         />
       </section>
-    </div>
+    </PcSplit>
   );
 
   return (
@@ -1228,15 +1229,15 @@ const PcStockBalances = ({
 
       <PopWorkerMissingBanner workerNo={workerNo} />
 
-      <PuScreen className={puCx('psi-body', view === 'location' && 'is-single')}>
+      <PuScreen className="psi-body">
         {conditions}
         {view === 'location' ? (
           locationSection
         ) : (
-          <>
+          <PcSplit axis="y" name="stock:items">
             {listSection}
             {detailSection}
-          </>
+          </PcSplit>
         )}
       </PuScreen>
 

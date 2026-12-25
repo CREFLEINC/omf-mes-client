@@ -110,11 +110,12 @@ export const initialLocationId = (locations: readonly SplitLookupLocation[]): nu
 };
 
 export const locationNameOf = (
-  location: Pick<SplitLookupLocation, 'locationCode' | 'systemRoleCode'>,
+  location: Pick<SplitLookupLocation, 'locationId' | 'locationCode' | 'systemRoleCode'>,
+  nameOf: (locationId: number, locationCode: string) => string,
 ): string =>
   location.systemRoleCode === 'PUTAWAY_STAGING' || location.systemRoleCode === 'WAREHOUSE_WHOLE'
     ? messages.warehouseLocation.values.systemRoles[location.systemRoleCode]
-    : location.locationCode;
+    : nameOf(location.locationId, location.locationCode);
 
 export const subtractQty = (total: number, part: number): number =>
   Math.round((total - part) * 1_000_000) / 1_000_000;

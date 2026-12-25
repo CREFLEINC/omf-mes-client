@@ -2200,14 +2200,6 @@ textarea.pu-input {
   overflow-wrap: anywhere;
 }
 
-.pu-placename > span {
-  color: var(--pu-text-2);
-  font-size: 14.4px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .pu-tick {
   display: inline-flex;
   flex: none;

@@ -206,7 +206,7 @@ describe('P-06-04 라벨 발행 이력', () => {
     const printed = shellPrints();
     const { sent } = renderScreen();
 
-    await screen.findByText('SYN-Z01-R001');
+    await screen.findByText('합성 선반');
 
     const reprint = screen.getByRole('button', { name: history.bar.reprint });
 
@@ -256,7 +256,7 @@ describe('P-06-04 라벨 발행 이력', () => {
       shellPrints();
       const { sent } = renderScreen(PC_IDENTITY);
 
-      await screen.findByText('SYN-Z01-R001');
+      await screen.findByText('합성 선반');
       await user.keyboard('{F9}');
       expect(screen.queryByRole('dialog')).toBeNull();
 
@@ -282,7 +282,7 @@ describe('P-06-04 라벨 발행 이력', () => {
       const user = userEvent.setup();
       const { calls } = renderScreen(PC_IDENTITY);
 
-      await screen.findByText('SYN-Z01-R001');
+      await screen.findByText('합성 선반');
       const from = screen.getByRole('textbox', { name: history.period.from });
       const to = screen.getByRole('textbox', { name: history.period.to });
       await user.clear(from);
@@ -302,7 +302,7 @@ describe('P-06-04 라벨 발행 이력', () => {
       const user = userEvent.setup();
       const { calls } = renderScreen(PC_IDENTITY);
 
-      await screen.findByText('SYN-Z01-R001');
+      await screen.findByText('합성 선반');
       await user.selectOptions(
         screen.getByRole('combobox', { name: t.table.type }),
         'PRODUCTION_LOT_LABEL',

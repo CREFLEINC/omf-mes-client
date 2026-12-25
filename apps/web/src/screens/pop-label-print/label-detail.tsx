@@ -1,10 +1,11 @@
 import type { DemandWorkOrder } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
+import { locationMarkerLabel } from '../../patterns/location-label';
 import { formatBaseQty } from '../../patterns/package-qty';
 import { demandLinesOf, destinationOf } from '../goods-issue-qr/label-parts';
 import { BundleLabelSheet, SplitLabelSheet } from '../goods-issue-qr/label-sheets';
-import { placeViewOf } from '../pop-direct-lot-label/direct-lots';
+import { placeNameOf } from '../pop-direct-lot-label/direct-lots';
 import { isRemaining, type PrintLabel } from './labels';
 
 const t = messages.goodsIssueQr;
@@ -25,14 +26,11 @@ const workOrderFacts = (workOrders: readonly DemandWorkOrder[] | undefined): Fac
 
 const factsOf = (label: PrintLabel): Fact[] => {
   if (label.kind === 'direct') {
-    const place = placeViewOf(label.lot);
-
     return [
       [t.pc.lotNo, label.lot.lotNo],
       [direct.table.lotType, direct.lotType[label.lot.lotTypeCode]],
       [direct.pc.registrationNo, label.documentNo],
-      [direct.pc.placeName, orNone(place?.name ?? '')],
-      [direct.pc.placeCode, orNone(place?.code ?? '')],
+      [direct.pc.placeName, orNone(placeNameOf(label.lot) ?? '')],
     ];
   }
 
@@ -53,14 +51,7 @@ const factsOf = (label: PrintLabel): Fact[] => {
   return [
     ...(parentLot === null ? [] : [[t.pc.parentLot, parentLot.lotNo] as const]),
     ...(isRemaining(label) && location !== null
-      ? [
-          [
-            t.pc.location,
-            location.aliasName === null
-              ? location.locationCode
-              : `${location.aliasName} (${location.locationCode})`,
-          ] as const,
-        ]
+      ? [[t.pc.location, locationMarkerLabel(location)] as const]
       : []),
     ...workOrderFacts(source.demandWorkOrders),
     ...destination,

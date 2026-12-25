@@ -87,10 +87,11 @@ export const usePopNavigation = (): PopNavigation => {
   const granted = useAccessiblePopScreens();
   const { workerNo, plantId = null, warehouseId = null } = usePopIdentity();
   const isPc = usePopViewMode(warehouseId) === 'pc';
-  const screens = isPc ? mergeLabelScreens(granted.screens) : granted.screens;
+  const screens = isPc
+    ? mergeLabelScreens(granted.screens)
+    : granted.screens.filter((screen) => screen.pcOnly !== true);
   const access = { ...granted, screens };
-  const hubPath =
-    screens === granted.screens ? null : screens.find((each) => isLabelHubPath(each.path))?.path;
+  const hubPath = isPc ? screens.find((each) => isLabelHubPath(each.path))?.path : null;
   const screenPathOf = (path: string): string =>
     hubPath != null && isLabelHubPath(path) ? hubPath : path;
   const canCount = workerNo !== null && access.state === 'ready';

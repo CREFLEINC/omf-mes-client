@@ -1,0 +1,58 @@
+import { messages } from '@omf-mes/i18n';
+
+import { pcMidColumn, pcQtyColumn, pcTextColumn, type PcColumn } from '../../patterns/pop-pc';
+import { puCx } from '../../patterns/pop-uniform';
+import type { IssueRequestRow, IssueRequestState } from '../pop-home/issue-requests';
+
+const t = messages.popChrome.home;
+const stock = messages.popStockInquiry;
+const states = messages.popIssueRequests.states;
+const labels = messages.goodsIssueQr.pc;
+
+const orNone = (value: string | null): string => value ?? stock.none;
+
+const STATE_CLASS: Partial<Record<IssueRequestState, string>> = {
+  NO_STOCK: 'psi-bad',
+  PICKING: 'psi-new',
+};
+
+export const issueRequestColumns = (isDone: boolean): PcColumn<IssueRequestRow>[] => [
+  pcMidColumn('no', stock.columns.no, 44, (_row, index) => index + 1),
+  {
+    key: 'due',
+    header: t.issueDue,
+    width: 90,
+    render: (row) => (
+      <span
+        className={puCx(
+          !isDone && row.daysLeft !== null && row.daysLeft < 0 && 'psi-bad',
+          !isDone && row.daysLeft === 0 && 'psi-new',
+        )}
+      >
+        {row.dueDay?.slice(5) ?? t.issueNoDue}
+      </span>
+    ),
+  },
+  pcMidColumn('state', t.issueState, 110, (row) => (
+    <span className={isDone ? undefined : STATE_CLASS[row.state]}>
+      {isDone
+        ? states.DONE
+        : row.state === 'PICKING' && row.pickedItemCount !== null
+          ? t.issuePicking(row.pickedItemCount, row.itemCount)
+          : t.issueStates[row.state]}
+    </span>
+  )),
+  pcTextColumn('line', labels.line, 110, (row) => row.lineCodes.join(', ') || stock.none),
+  pcTextColumn('destination', labels.destination, 90, (row) => orNone(row.warehouseCode)),
+  pcTextColumn('itemCode', stock.columns.itemCode, 130, (row) => orNone(row.itemCode)),
+  pcTextColumn('itemName', stock.columns.itemName, undefined, (row) => orNone(row.itemName)),
+  pcQtyColumn('itemCount', messages.popMaterialLotLabel.pc.itemCount, 60, (row) =>
+    row.itemCount.toLocaleString('ko-KR'),
+  ),
+  pcTextColumn(
+    'workOrder',
+    messages.materialReturn.pc.workOrderNo,
+    160,
+    (row) => row.workOrderNos.join(', ') || stock.none,
+  ),
+];

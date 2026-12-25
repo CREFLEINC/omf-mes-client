@@ -10,4 +10,5 @@ export { usePcRowKeys, usePcShortcuts } from './keys';
 export { PcLoadFailed } from './load-failed';
 export { PcQtyInput } from './qty-input';
 export { PcSearchField, PcSearchTools } from './search';
+export { PcSplit } from './split';
 export { usePaused } from './use-paused';

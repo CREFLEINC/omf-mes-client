@@ -1,0 +1,37 @@
+export const popIssueRequests = {
+  title: 'Yêu cầu xuất kho',
+  state: 'Trạng thái',
+  states: {
+    OPEN: 'Cần xuất',
+    NO_STOCK: 'Hết tồn',
+    WAITING: 'Chờ lấy',
+    PICKING: 'Đang lấy',
+    DONE: 'Đã xuất',
+  },
+  search: 'Mặt hàng, chuyền, W/O, số yêu cầu',
+  list: 'Danh sách yêu cầu xuất kho',
+  empty: 'Không có yêu cầu phù hợp.',
+  onlyRecent: (count: number): string =>
+    `Kết quả tìm trong ${count.toLocaleString('ko-KR')} yêu cầu gần nhất.`,
+  requestNo: 'Số yêu cầu',
+  items: {
+    title: 'Mặt hàng yêu cầu',
+    requested: 'Yêu cầu',
+    picked: 'Đã lấy',
+    remaining: 'Còn lại',
+    noStock: 'Hết tồn',
+    done: 'Xong',
+    picking: 'Đang lấy',
+    waiting: 'Chờ',
+  },
+  lots: {
+    title: 'Vị trí và LOT cần lấy',
+    location: 'Vị trí',
+    planned: 'SL cần lấy',
+    held: 'Tạm giữ',
+    empty: 'Chưa xác định vị trí cần lấy.',
+  },
+  awaiting: 'Chọn yêu cầu để xem mặt hàng.',
+  noItems: 'Không có mặt hàng.',
+  detailFailed: 'Không tải được mặt hàng của yêu cầu.',
+};

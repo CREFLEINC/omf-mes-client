@@ -1,0 +1,37 @@
+export const popIssueRequests = {
+  title: '출고 요청',
+  state: '상태',
+  states: {
+    OPEN: '출고할 요청',
+    NO_STOCK: '재고 없음',
+    WAITING: '피킹 대기',
+    PICKING: '피킹 중',
+    DONE: '출고 완료',
+  },
+  search: '품목, 생산라인, W/O, 요청번호',
+  list: '출고 요청 목록',
+  empty: '조건에 맞는 출고 요청이 없습니다.',
+  onlyRecent: (count: number): string =>
+    `최근 ${count.toLocaleString('ko-KR')}건 안에서 찾은 결과입니다.`,
+  requestNo: '요청번호',
+  items: {
+    title: '요청 품목',
+    requested: '요청',
+    picked: '피킹',
+    remaining: '남음',
+    noStock: '재고 없음',
+    done: '완료',
+    picking: '피킹 중',
+    waiting: '대기',
+  },
+  lots: {
+    title: '피킹할 위치와 LOT',
+    location: '위치',
+    planned: '피킹할 수량',
+    held: '보류',
+    empty: '피킹할 위치가 정해지지 않았습니다.',
+  },
+  awaiting: '출고 요청을 선택하면 품목이 표시됩니다.',
+  noItems: '표시할 품목이 없습니다.',
+  detailFailed: '출고 요청의 품목을 불러오지 못했습니다.',
+};

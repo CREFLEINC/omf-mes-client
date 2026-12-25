@@ -25,6 +25,7 @@ import {
 } from '../../patterns/pop-uniform';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
 import { LabelPrinterChip } from '../pop-material-lot-label/label-printer';
+import type { useLocationNames } from '../pop-location-label/use-location-names';
 import { LotSplitDialogs } from './dialogs';
 import {
   blockViewOf,
@@ -205,6 +206,7 @@ export const TouchLotSplit = () => {
                       locationId={locationId}
                       qty={qtyProblem === null ? qty : null}
                       isLocked={isBusy}
+                      nameOfLocation={split.nameOfLocation}
                       onLocation={split.chooseLocation}
                     />
                   </div>
@@ -310,12 +312,14 @@ const SplitPlan = ({
   locationId,
   qty,
   isLocked,
+  nameOfLocation,
   onLocation,
 }: {
   lookup: SplitLookup;
   locationId: number | null;
   qty: number | null;
   isLocked: boolean;
+  nameOfLocation: ReturnType<typeof useLocationNames>;
   onLocation: (locationId: number) => void;
 }) => {
   const { lot, locations } = lookup;
@@ -346,9 +350,10 @@ const SplitPlan = ({
               label: (
                 <span className="pls-tile">
                   <span className="pls-tile-name">
-                    <b>{locationNameOf(each)}</b>
+                    <b>{locationNameOf(each, nameOfLocation)}</b>
                     <span>{t.location.warehouse(each.warehouseCode)}</span>
-                    {reason === undefined || reason === locationNameOf(each) ? null : (
+                    {reason === undefined ||
+                    reason === locationNameOf(each, nameOfLocation) ? null : (
                       <span className="pls-tile-why">{reason}</span>
                     )}
                   </span>

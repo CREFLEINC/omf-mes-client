@@ -15,7 +15,7 @@ import {
 import {
   byLocation,
   matchesDirectLot,
-  placeViewOf,
+  placeNameOf,
   type DirectRegistrationLot,
 } from '../pop-direct-lot-label/direct-lots';
 
@@ -102,7 +102,7 @@ export const toPrintLabels = ({ split, bundle, direct }: LabelSources): PrintLab
         isQtyChanged: lot.labelQtyChanged,
         documentNo: lot.registrationNo,
         lines: '',
-        place: placeViewOf(lot)?.name ?? '',
+        place: placeNameOf(lot) ?? '',
         at: lot.postedAt,
         issue: lot.labelIssue,
         needsReason: lot.labelIssue !== null,

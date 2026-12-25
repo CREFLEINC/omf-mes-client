@@ -416,9 +416,7 @@ describe('P-06-03 직접 등록 LOT 라벨', () => {
       await screen.findByRole('checkbox', { name: t.table.choose(atOther.lotNo) });
       await user.type(screen.getByRole('textbox', { name: t.search.label }), 'WH-SYN-Z01{Enter}');
 
-      expect(
-        await screen.findByText(t.search.locationFiltered('K 구역 (WH-SYN-Z01)')),
-      ).toBeInTheDocument();
+      expect(await screen.findByText(t.search.locationFiltered('K 구역'))).toBeInTheDocument();
       await waitFor(() => {
         expect(lotsOf()).toEqual([atZone.lotNo]);
       });

@@ -52,7 +52,7 @@ import {
   type LabelType,
 } from './queries';
 import { canReprintIssue, reprintResultView, useLabelReprint } from './reprint';
-import { labelTypeText, nameOf } from './view';
+import { labelTypeText, nameOf, titleOf } from './view';
 import './uniform.css';
 
 const t = messages.popLabelHistory;
@@ -339,7 +339,7 @@ export const TouchLabelHistory = () => {
                             {isPickable ? (
                               <PuTick
                                 checked={isChecked}
-                                label={t.table.select(row.lotNo ?? row.target.displayName)}
+                                label={t.table.select(titleOf(row))}
                                 disabled={isBusy}
                                 onToggle={() => {
                                   toggle(row.documentIssueLogId);

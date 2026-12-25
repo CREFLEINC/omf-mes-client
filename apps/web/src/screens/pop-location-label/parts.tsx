@@ -12,12 +12,12 @@ const t = messages.popLocationLabel;
 
 export const failureTextOf = (
   failures: readonly PrintReport[],
-  locationCodeOf: (targetId: number) => string,
+  locationNameOf: (targetId: number) => string,
 ): string =>
   failures
     .map((each) =>
       t.print.failedAt(
-        locationCodeOf(each.targetId),
+        locationNameOf(each.targetId),
         each.attempt.kind === 'failed' ? each.attempt.reason : '',
       ),
     )

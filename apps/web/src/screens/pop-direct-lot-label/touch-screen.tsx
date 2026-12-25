@@ -11,9 +11,9 @@ import {
   PuCount,
   PuEmpty,
   PuItemName,
+  PuPlaceName,
   PuLotNo,
   PuNote,
-  PuPlaceName,
   PuScanField,
   PuScreen,
   PuScrollList,
@@ -26,7 +26,7 @@ import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner
 import { LabelPrinterChip } from '../pop-material-lot-label/label-printer';
 import {
   currentPlaceOf,
-  placeViewOf,
+  placeNameOf,
   PRINTED_RECENT,
   type DirectRegistrationLot,
 } from './direct-lots';
@@ -342,8 +342,6 @@ const DirectLotTable = ({
       <tbody>
         {lots.map((lot) => {
           const isChecked = selected.has(lot.lotId);
-          const place = placeViewOf(lot);
-
           return (
             <tr
               key={lot.lotId}
@@ -368,7 +366,7 @@ const DirectLotTable = ({
                 />
               </td>
               <td title={currentPlaceOf(lot) ?? ''}>
-                {place === null ? '–' : <PuPlaceName name={place.name} code={place.code} />}
+                <PuPlaceName name={placeNameOf(lot) ?? '–'} />
               </td>
               <td>
                 <PuItemName code={lot.item.itemCode} name={lot.item.itemName} />

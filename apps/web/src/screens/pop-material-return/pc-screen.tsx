@@ -21,6 +21,7 @@ import {
   usePcRowKeys,
   usePcShortcuts,
   type PcColumn,
+  PcSplit,
 } from '../../patterns/pop-pc';
 import { PopTopPrinter } from '../../patterns/pop-top-status';
 import { PuIcon, PuScreen } from '../../patterns/pop-uniform';
@@ -314,158 +315,163 @@ export const PcMaterialReturn = () => {
           />
         </div>
 
-        <div className="psi-cols is-return">
-          <PcSection
-            title={t.pc.workOrder}
-            head={
-              pick.workOrders.data === undefined ? null : (
-                <span className="psi-note">{t.pc.recent(workOrders.length)}</span>
-              )
-            }
-          >
-            <PcGrid
-              label={t.pc.workOrder}
-              storageKey="omf-mes:pop-pc:columns:material-return:work-orders"
-              columns={workOrderColumns}
-              rows={workOrders}
-              rowKey={(row) => String(row.workOrderId)}
-              isCurrent={(row) => row.workOrderId === pick.workOrder?.workOrderId}
-              revealKey={pick.workOrder?.workOrderId ?? null}
-              isLoading={pick.workOrders.isPending}
-              onRowClick={(row) => {
-                pick.choose(row);
-                setPane('workOrders');
-              }}
-              empty={
-                pick.workOrders.isError ? (
-                  <PcLoadFailed
-                    title={loadFailedText(pick.workOrders.error)}
-                    retryLabel={t.pc.retry}
-                    onRetry={() => void pick.workOrders.refetch()}
-                  />
-                ) : pick.dates !== null ? (
-                  tp.empty
-                ) : pick.query.trim() === '' ? (
-                  t.findByWo.emptyWorkOrders
-                ) : (
-                  t.findByWo.emptySearch(pick.query.trim())
+        <PcSplit axis="y" name="material-return:lines">
+          <PcSplit axis="x" name="material-return" className="is-return">
+            <PcSection
+              title={t.pc.workOrder}
+              head={
+                pick.workOrders.data === undefined ? null : (
+                  <span className="psi-note">{t.pc.recent(workOrders.length)}</span>
                 )
               }
-            />
-          </PcSection>
+            >
+              <PcGrid
+                label={t.pc.workOrder}
+                storageKey="omf-mes:pop-pc:columns:material-return:work-orders"
+                columns={workOrderColumns}
+                rows={workOrders}
+                rowKey={(row) => String(row.workOrderId)}
+                isCurrent={(row) => row.workOrderId === pick.workOrder?.workOrderId}
+                revealKey={pick.workOrder?.workOrderId ?? null}
+                isLoading={pick.workOrders.isPending}
+                onRowClick={(row) => {
+                  pick.choose(row);
+                  setPane('workOrders');
+                }}
+                empty={
+                  pick.workOrders.isError ? (
+                    <PcLoadFailed
+                      title={loadFailedText(pick.workOrders.error)}
+                      retryLabel={t.pc.retry}
+                      onRetry={() => void pick.workOrders.refetch()}
+                    />
+                  ) : pick.dates !== null ? (
+                    tp.empty
+                  ) : pick.query.trim() === '' ? (
+                    t.findByWo.emptyWorkOrders
+                  ) : (
+                    t.findByWo.emptySearch(pick.query.trim())
+                  )
+                }
+              />
+            </PcSection>
+
+            <PcSection
+              title={t.pc.lots}
+              head={
+                pick.workOrder === null ? null : (
+                  <>
+                    <span className="psi-note">{pick.workOrder.workOrderNo}</span>
+                    {pick.workOrder.finalized ? (
+                      <span className="psi-note" title={t.findByWo.finalizedNote}>
+                        {t.findByWo.finalizedNote}
+                      </span>
+                    ) : null}
+                  </>
+                )
+              }
+              tools={
+                <PcButton
+                  disabled={pick.chosen.length === 0 || isBusy}
+                  onClick={() => {
+                    void pick.add();
+                  }}
+                >
+                  {t.pc.addPicked}
+                </PcButton>
+              }
+            >
+              <PcGrid
+                label={t.findByWo.lotTable.label}
+                storageKey="omf-mes:pop-pc:columns:material-return:lots"
+                columns={lotColumns}
+                rows={lotRows}
+                rowKey={(lot) => String(lot.lotId)}
+                rowClass={(lot) =>
+                  pick.isAdded(lot.lotId) ? 'is-fixed' : pick.picked.has(lot.lotId) && 'is-picked'
+                }
+                isLoading={
+                  pick.workOrder !== null && pick.lotRows === undefined && !pick.lots.isError
+                }
+                onRowClick={toggleLot}
+                empty={
+                  pick.workOrder === null ? (
+                    t.pc.awaitingWorkOrder
+                  ) : pick.lots.isError ? (
+                    <PcLoadFailed
+                      title={loadFailedText(pick.lots.error)}
+                      retryLabel={t.pc.retry}
+                      onRetry={() => void pick.lots.refetch()}
+                    />
+                  ) : (
+                    t.findByWo.emptyLots
+                  )
+                }
+              />
+            </PcSection>
+          </PcSplit>
 
           <PcSection
-            title={t.pc.lots}
+            title={t.pc.lines}
             head={
-              pick.workOrder === null ? null : (
-                <>
-                  <span className="psi-note">{pick.workOrder.workOrderNo}</span>
-                  {pick.workOrder.finalized ? (
-                    <span className="psi-note" title={t.findByWo.finalizedNote}>
-                      {t.findByWo.finalizedNote}
-                    </span>
-                  ) : null}
-                </>
-              )
+              <>
+                <span className="psi-note">
+                  {lines.length === 0
+                    ? t.pc.lineCount(0)
+                    : t.pop.sum(lines.length, totalsOf(lines))}
+                </span>
+                {work.pendingCount > 0 ? (
+                  <span className="psi-note is-error">{t.pop.pending(work.pendingCount)}</span>
+                ) : null}
+                {notice === null ? null : (
+                  <span
+                    className={notice.tone === 'bad' ? 'psi-note is-error' : 'psi-note'}
+                    role="status"
+                    title={notice.text}
+                  >
+                    {notice.text}
+                  </span>
+                )}
+              </>
             }
             tools={
-              <PcButton
-                disabled={pick.chosen.length === 0 || isBusy}
-                onClick={() => {
-                  void pick.add();
-                }}
-              >
-                {t.pc.addPicked}
-              </PcButton>
+              <>
+                {workerNo !== null &&
+                (lines.length === 0 || work.isSubmittable || isBusy) ? null : (
+                  <span className="psi-note">
+                    {workerNo === null ? t.pop.block.worker : t.pop.block[blockedReasonOf(lines)]}
+                  </span>
+                )}
+                <PcButton disabled={lines.length === 0 || isBusy} onClick={work.clearAll}>
+                  {t.pop.clear}
+                </PcButton>
+                <PcButton
+                  isPrimary
+                  shortcut="F9"
+                  disabled={!work.isSubmittable || isBusy}
+                  onClick={work.submit}
+                >
+                  {work.isSubmitting ? t.pop.submitting : t.pop.submit(lines.length)}
+                </PcButton>
+              </>
             }
           >
             <PcGrid
-              label={t.findByWo.lotTable.label}
-              storageKey="omf-mes:pop-pc:columns:material-return:lots"
-              columns={lotColumns}
-              rows={lotRows}
-              rowKey={(lot) => String(lot.lotId)}
-              rowClass={(lot) =>
-                pick.isAdded(lot.lotId) ? 'is-fixed' : pick.picked.has(lot.lotId) && 'is-picked'
-              }
-              isLoading={
-                pick.workOrder !== null && pick.lotRows === undefined && !pick.lots.isError
-              }
-              onRowClick={toggleLot}
-              empty={
-                pick.workOrder === null ? (
-                  t.pc.awaitingWorkOrder
-                ) : pick.lots.isError ? (
-                  <PcLoadFailed
-                    title={loadFailedText(pick.lots.error)}
-                    retryLabel={t.pc.retry}
-                    onRetry={() => void pick.lots.refetch()}
-                  />
-                ) : (
-                  t.findByWo.emptyLots
-                )
-              }
+              label={t.pop.table.label}
+              storageKey="omf-mes:pop-pc:columns:material-return:lines"
+              columns={lineColumns}
+              rows={lines}
+              rowKey={(line) => String(line.lotId)}
+              isCurrent={(line) => line.lotId === current?.lotId}
+              revealKey={current?.lotId ?? null}
+              isLoading={false}
+              onRowClick={(line) => {
+                selectLine(lines.indexOf(line));
+              }}
+              empty={t.pc.emptyLines}
             />
           </PcSection>
-        </div>
-
-        <PcSection
-          title={t.pc.lines}
-          head={
-            <>
-              <span className="psi-note">
-                {lines.length === 0 ? t.pc.lineCount(0) : t.pop.sum(lines.length, totalsOf(lines))}
-              </span>
-              {work.pendingCount > 0 ? (
-                <span className="psi-note is-error">{t.pop.pending(work.pendingCount)}</span>
-              ) : null}
-              {notice === null ? null : (
-                <span
-                  className={notice.tone === 'bad' ? 'psi-note is-error' : 'psi-note'}
-                  role="status"
-                  title={notice.text}
-                >
-                  {notice.text}
-                </span>
-              )}
-            </>
-          }
-          tools={
-            <>
-              {workerNo !== null && (lines.length === 0 || work.isSubmittable || isBusy) ? null : (
-                <span className="psi-note">
-                  {workerNo === null ? t.pop.block.worker : t.pop.block[blockedReasonOf(lines)]}
-                </span>
-              )}
-              <PcButton disabled={lines.length === 0 || isBusy} onClick={work.clearAll}>
-                {t.pop.clear}
-              </PcButton>
-              <PcButton
-                isPrimary
-                shortcut="F9"
-                disabled={!work.isSubmittable || isBusy}
-                onClick={work.submit}
-              >
-                {work.isSubmitting ? t.pop.submitting : t.pop.submit(lines.length)}
-              </PcButton>
-            </>
-          }
-        >
-          <PcGrid
-            label={t.pop.table.label}
-            storageKey="omf-mes:pop-pc:columns:material-return:lines"
-            columns={lineColumns}
-            rows={lines}
-            rowKey={(line) => String(line.lotId)}
-            isCurrent={(line) => line.lotId === current?.lotId}
-            revealKey={current?.lotId ?? null}
-            isLoading={false}
-            onRowClick={(line) => {
-              selectLine(lines.indexOf(line));
-            }}
-            empty={t.pc.emptyLines}
-          />
-        </PcSection>
+        </PcSplit>
       </PuScreen>
 
       <ReturnLabels work={work} />

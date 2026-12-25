@@ -24,6 +24,7 @@ import {
   usePcRowKeys,
   usePcShortcuts,
   type PcColumn,
+  PcSplit,
 } from '../../patterns/pop-pc';
 import { PuScreen } from '../../patterns/pop-uniform';
 import { calendarMonth } from '../pop-work-history/period';
@@ -397,89 +398,91 @@ export const PcStockMovement = ({
           />
         </div>
 
-        <section className="psi-section">
-          <div className="psi-head">
-            <h2>{basis === 'ITEM' ? tm.list.label : tm.documents.label}</h2>
-            {basis === 'ITEM' && items.data?.counts !== undefined ? (
-              <StatusChoices
-                label={tm.resultFilter}
-                codes={RESULT_CODES}
-                textOf={tm.result}
-                counts={items.data.counts}
-                value={result}
-                onChange={(next) => {
-                  changeCondition(() => {
-                    setResult(next);
-                  });
-                }}
-              />
-            ) : null}
-            {basis === 'DOCUMENT' && documents.data?.counts !== undefined ? (
-              <StatusChoices
-                label={tm.documentStatusFilter}
-                codes={DOCUMENT_STATUS_CODES}
-                textOf={tm.documentStatus}
-                counts={documents.data.counts}
-                value={status}
-                onChange={(next) => {
-                  changeCondition(() => {
-                    setStatus(next);
-                  });
-                }}
-              />
-            ) : null}
-          </div>
-          {basis === 'ITEM' ? (
-            <PcGrid
-              key="item"
-              {...listProps}
-              label={tm.list.label}
-              storageKey="omf-mes:pop-pc:columns:movement:items"
-              columns={itemColumns}
-              rows={itemRows}
-              rowKey={(row) => String(row.itemId)}
-              isCurrent={(row) => String(row.itemId) === openKey}
-              onRowClick={(row) => {
-                setOpenKey(String(row.itemId));
-              }}
-            />
-          ) : (
-            <PcGrid
-              key="document"
-              {...listProps}
-              label={tm.documents.label}
-              storageKey="omf-mes:pop-pc:columns:movement:documents"
-              columns={documentColumns}
-              rows={documentRows}
-              rowKey={movementRowKey}
-              isCurrent={(row) => movementRowKey(row) === openKey}
-              onRowClick={(row) => {
-                setOpenKey(movementRowKey(row));
-              }}
-            />
-          )}
-        </section>
-
-        {range === null || openItemId === undefined ? (
+        <PcSplit axis="y" name="movement">
           <section className="psi-section">
             <div className="psi-head">
-              <h2>{tm.detail.label}</h2>
+              <h2>{basis === 'ITEM' ? tm.list.label : tm.documents.label}</h2>
+              {basis === 'ITEM' && items.data?.counts !== undefined ? (
+                <StatusChoices
+                  label={tm.resultFilter}
+                  codes={RESULT_CODES}
+                  textOf={tm.result}
+                  counts={items.data.counts}
+                  value={result}
+                  onChange={(next) => {
+                    changeCondition(() => {
+                      setResult(next);
+                    });
+                  }}
+                />
+              ) : null}
+              {basis === 'DOCUMENT' && documents.data?.counts !== undefined ? (
+                <StatusChoices
+                  label={tm.documentStatusFilter}
+                  codes={DOCUMENT_STATUS_CODES}
+                  textOf={tm.documentStatus}
+                  counts={documents.data.counts}
+                  value={status}
+                  onChange={(next) => {
+                    changeCondition(() => {
+                      setStatus(next);
+                    });
+                  }}
+                />
+              ) : null}
             </div>
-            <div className="psi-grid">
-              <div className="psi-grid-empty">
-                {basis === 'ITEM' ? tm.detail.pickTitle : tm.documents.pickTitle}
-              </div>
-            </div>
+            {basis === 'ITEM' ? (
+              <PcGrid
+                key="item"
+                {...listProps}
+                label={tm.list.label}
+                storageKey="omf-mes:pop-pc:columns:movement:items"
+                columns={itemColumns}
+                rows={itemRows}
+                rowKey={(row) => String(row.itemId)}
+                isCurrent={(row) => String(row.itemId) === openKey}
+                onRowClick={(row) => {
+                  setOpenKey(String(row.itemId));
+                }}
+              />
+            ) : (
+              <PcGrid
+                key="document"
+                {...listProps}
+                label={tm.documents.label}
+                storageKey="omf-mes:pop-pc:columns:movement:documents"
+                columns={documentColumns}
+                rows={documentRows}
+                rowKey={movementRowKey}
+                isCurrent={(row) => movementRowKey(row) === openKey}
+                onRowClick={(row) => {
+                  setOpenKey(movementRowKey(row));
+                }}
+              />
+            )}
           </section>
-        ) : (
-          <MovementDetailPanes
-            key={openItemId}
-            itemId={openItemId}
-            range={range}
-            endsToday={period.to >= plantToday()}
-            currentDocumentNo={openDocument?.documentNo ?? null}
-          />
-        )}
+
+          {range === null || openItemId === undefined ? (
+            <section className="psi-section">
+              <div className="psi-head">
+                <h2>{tm.detail.label}</h2>
+              </div>
+              <div className="psi-grid">
+                <div className="psi-grid-empty">
+                  {basis === 'ITEM' ? tm.detail.pickTitle : tm.documents.pickTitle}
+                </div>
+              </div>
+            </section>
+          ) : (
+            <MovementDetailPanes
+              key={openItemId}
+              itemId={openItemId}
+              range={range}
+              endsToday={period.to >= plantToday()}
+              currentDocumentNo={openDocument?.documentNo ?? null}
+            />
+          )}
+        </PcSplit>
       </PuScreen>
     </main>
   );

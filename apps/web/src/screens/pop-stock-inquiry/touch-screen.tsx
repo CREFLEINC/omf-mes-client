@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { useMemo, useState, type ReactNode } from 'react';
 
+import { locationMarkerLabel } from '../../patterns/location-label';
 import { useApiClient } from '../../patterns/api-context';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { PopSelect } from '../../patterns/pop-select';
@@ -12,8 +13,8 @@ import {
   PuEmpty,
   PuIcon,
   PuItemName,
-  PuLotNo,
   PuPlaceName,
+  PuLotNo,
   PuScanField,
   PuScreen,
   PuScrollList,
@@ -38,9 +39,9 @@ import {
   useReissueReasons,
   useShellSelectsPrinter,
 } from '../pop-material-lot-label/queries';
-import { shownNameOf } from '../pop-location-label/location-search';
 import { ReprintReasonDialog } from '../pop-work-history/reprint-dialog';
 import {
+  balancePlaceOf,
   resolveScan,
   useDetailBalances,
   useItemBalances,
@@ -233,7 +234,7 @@ export const TouchStockInquiry = () => {
         setFilter({
           kind: 'location',
           locationCode: found.locationCode,
-          label: t.filter.location(found.locationCode),
+          label: t.filter.location(found.name),
         });
         setSelectedLocationId(found.locationId);
         return;
@@ -446,12 +447,10 @@ export const TouchStockInquiry = () => {
         <table className="pu-table lg pick" aria-label={t.locationTable.label}>
           <colgroup>
             <col />
-            <col className="pst-col-code" />
           </colgroup>
           <thead>
             <tr>
               <th>{t.locationTable.locationName}</th>
-              <th>{t.locationTable.locationCode}</th>
             </tr>
           </thead>
           <tbody>
@@ -468,8 +467,7 @@ export const TouchStockInquiry = () => {
                     setSelectedLocationId(isOpen ? null : row.locationId);
                   }}
                 >
-                  <td className="big">{shownNameOf(row) ?? row.locationCode}</td>
-                  <td>
+                  <td className="big">
                     <button
                       type="button"
                       className="pst-code"
@@ -479,7 +477,7 @@ export const TouchStockInquiry = () => {
                         setSelectedLocationId(isOpen ? null : row.locationId);
                       }}
                     >
-                      {row.locationCode}
+                      {locationMarkerLabel(row)}
                     </button>
                   </td>
                 </tr>
@@ -543,8 +541,8 @@ export const TouchStockInquiry = () => {
       : openLocationRow === undefined
         ? null
         : {
-            code: openLocationRow.locationCode,
-            name: shownNameOf(openLocationRow) ?? openLocationRow.locationCode,
+            code: '',
+            name: locationMarkerLabel(openLocationRow),
           };
   const detailTable = (): ReactNode => {
     if (detailQuery === null) {
@@ -643,10 +641,7 @@ export const TouchStockInquiry = () => {
                   </td>
                   <td>
                     {view === 'item' ? (
-                      <PuPlaceName
-                        name={row.locationAliasName ?? row.locationCode ?? t.none}
-                        code={row.locationAliasName == null ? null : (row.locationCode ?? null)}
-                      />
+                      <PuPlaceName name={balancePlaceOf(row) ?? t.none} />
                     ) : (
                       <PuItemName code={row.itemCode ?? ''} name={row.itemName ?? ''} />
                     )}

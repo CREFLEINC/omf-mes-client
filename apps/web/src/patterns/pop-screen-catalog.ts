@@ -12,6 +12,7 @@ export interface PopScreen {
   group: PopScreenGroupKey;
   workFlow?: 'step' | 'tab' | 'during';
   needsEquipment?: true;
+  pcOnly?: true;
 }
 
 export const POP_WORK_ENTRY_PATH = '/pop/work-start';
@@ -35,6 +36,15 @@ export const POP_SCREENS: readonly PopScreen[] = [
     get name(): string {
       return messages.popStockInquiry.title;
     },
+  },
+  {
+    path: '/pop/issue-requests',
+    code: 'P-06-05',
+    group: 'warehouse',
+    get name(): string {
+      return messages.popIssueRequests.title;
+    },
+    pcOnly: true,
   },
   {
     path: '/pop/material-lot-label',

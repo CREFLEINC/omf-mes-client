@@ -18,6 +18,7 @@ export interface IssueRequestRow {
   itemCount: number;
   pickedItemCount: number | null;
   workOrderNos: string[];
+  requestNo: string | null;
   state: IssueRequestState;
 }
 
@@ -73,6 +74,7 @@ const rowOf = (order: PickingOrder, today: string): IssueRequestRow => {
     itemCount: order.itemCount,
     pickedItemCount: order.pickedItemCount ?? null,
     workOrderNos: order.workOrderNo ? [order.workOrderNo] : demandNos,
+    requestNo: order.issueRequestNo ?? null,
     state: stateOf(order),
   };
 };

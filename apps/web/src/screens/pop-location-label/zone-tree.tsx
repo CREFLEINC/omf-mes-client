@@ -33,7 +33,7 @@ export const ZoneTree = ({
   onScope: (key: string) => void;
 }) => {
   const [openKey, setOpenKey] = useState<string | null>(null);
-  const node = (key: string, name: string, code: string | null, count: number) => (
+  const node = (key: string, name: string, count: number) => (
     <button
       type="button"
       aria-pressed={scope === key}
@@ -42,7 +42,6 @@ export const ZoneTree = ({
       }}
     >
       <span className="psi-tree-name">{name}</span>
-      {code === null ? null : <span className="psi-note">{code}</span>}
       <span className="psi-tree-count">{count}</span>
     </button>
   );
@@ -53,7 +52,6 @@ export const ZoneTree = ({
         {node(
           WHOLE_WAREHOUSE,
           t.zone.all,
-          null,
           zones.reduce((sum, zone) => sum + idsOf(zone.racks).length, 0),
         )}
       </li>
@@ -80,7 +78,7 @@ export const ZoneTree = ({
               <ul>
                 {racks.map((rack) => (
                   <li key={rack.key} className="is-child">
-                    {node(rack.key, rack.name, rack.code, idsOf([rack]).length)}
+                    {node(rack.key, rack.name, idsOf([rack]).length)}
                   </li>
                 ))}
               </ul>

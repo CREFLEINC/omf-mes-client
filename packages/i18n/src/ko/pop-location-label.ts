@@ -42,7 +42,7 @@ export const popLocationLabel = {
     },
     emptyActive: '이 창고에는 사용 중인 적재 위치가 없습니다.',
     emptyInactive: '이 창고에는 미사용 적재 위치가 없습니다.',
-    search: '위치명 또는 위치 코드',
+    search: '위치명',
     emptySearch: '검색 결과가 없습니다.',
     loadFailed: '적재 위치를 불러오지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.',
     retry: '다시 시도',

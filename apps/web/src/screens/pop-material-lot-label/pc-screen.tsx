@@ -32,6 +32,7 @@ import {
   usePcRowKeys,
   usePcShortcuts,
   type PcColumn,
+  PcSplit,
 } from '../../patterns/pop-pc';
 import { PopTopPrinter } from '../../patterns/pop-top-status';
 import { PuScreen } from '../../patterns/pop-uniform';
@@ -865,16 +866,20 @@ export const PcMaterialLotLabel = () => {
           />
         </div>
 
-        <div
-          className="psi-cols is-material-lot"
-          onClickCapture={() => {
-            setPane('left');
-          }}
-        >
-          <LeftList work={work} />
-          <ItemList work={work} />
-        </div>
-        <LotList work={work} cursor={cursor} onToggle={toggleLot} />
+        <PcSplit axis="y" name="material-lot">
+          <PcSplit
+            axis="x"
+            name="material-lot:items"
+            className="is-material-lot"
+            onClickCapture={() => {
+              setPane('left');
+            }}
+          >
+            <LeftList work={work} />
+            <ItemList work={work} />
+          </PcSplit>
+          <LotList work={work} cursor={cursor} onToggle={toggleLot} />
+        </PcSplit>
       </PuScreen>
       <LabelDialogs work={work} />
     </main>

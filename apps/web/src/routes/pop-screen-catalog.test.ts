@@ -98,8 +98,12 @@ describe('POP 화면 이름표', () => {
     expect(returnScreen?.name).toBe('반납 입고');
   });
 
-  it('재고 조회(P-06-02)는 창고 묶음의 첫 화면이다', () => {
-    expect(POP_SCREENS.find((screen) => screen.group === 'warehouse')?.code).toBe('P-06-02');
+  it('창고 묶음은 재고 조회(P-06-02), 출고 요청(P-06-05) 순서로 시작한다', () => {
+    const codes = POP_SCREENS.filter((screen) => screen.group === 'warehouse').map(
+      (screen) => screen.code,
+    );
+
+    expect(codes.slice(0, 2)).toEqual(['P-06-02', 'P-06-05']);
   });
 
   it('직접 등록 LOT 라벨(P-06-03)은 창고 묶음 P-06-01 바로 뒤이고 이름이 머리줄 제목과 같다', () => {

@@ -7,6 +7,7 @@ import {
   type UseQueryResult,
 } from '@tanstack/react-query';
 
+import { locationMarkerLabel } from '../../patterns/location-label';
 import { useApiClient } from '../../patterns/api-context';
 import { itemOptionLabel } from '../../patterns/item-select';
 import { codeValueName } from '../../patterns/master-name';
@@ -409,9 +410,18 @@ export const useItemOptions = (
   });
 };
 
+export const balancePlaceOf = (row: Balance): string | null =>
+  row.locationCode == null
+    ? null
+    : locationMarkerLabel({
+        locationCode: row.locationCode,
+        locationName: row.locationName,
+        aliasName: row.locationAliasName,
+      });
+
 export type ScanMatch =
   | { kind: 'lot'; lotId: number; lotNo: string; itemId: number }
-  | { kind: 'location'; locationId: number; locationCode: string }
+  | { kind: 'location'; locationId: number; locationCode: string; name: string }
   | { kind: 'item'; itemId: number; itemCode: string }
   | { kind: 'none' };
 
@@ -448,6 +458,7 @@ export const resolveScan = async (
       kind: 'location',
       locationId: location.locationId,
       locationCode: location.locationCode,
+      name: locationMarkerLabel(location),
     };
   }
 

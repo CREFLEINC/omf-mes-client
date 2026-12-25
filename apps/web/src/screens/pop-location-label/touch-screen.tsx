@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { useId, useMemo, useState } from 'react';
 
+import { locationMarkerLabel } from '../../patterns/location-label';
 import { hasPrintBridge } from '../../patterns/pop-print';
 import { PopSelect } from '../../patterns/pop-select';
 import {
@@ -19,7 +20,6 @@ import {
 import { PuSearchBox } from '../../patterns/pop-uniform/search-box';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
 import { idsOf, racksOf, type RackGroup } from './location-layout';
-import { shownNameOf } from './location-search';
 import { failureTextOf, LocationPrinter, LocationReissue } from './parts';
 import { useIssueCounts } from './queries';
 import { MAX_TARGETS, type Location, type LocationUsage } from './types';
@@ -102,7 +102,7 @@ export const TouchLocationLabel = () => {
     </PuActionBar>
   );
 
-  const zoneButton = (key: string, name: string, code: string | null, ids: readonly number[]) => {
+  const zoneButton = (key: string, name: string, ids: readonly number[]) => {
     const isOpen = key === (openZone?.key ?? ALL_ZONES);
     const picked = ids.filter((id) => selectedSet.has(id)).length;
 
@@ -118,7 +118,6 @@ export const TouchLocationLabel = () => {
         >
           <span className="name">
             <b>{name}</b>
-            {code === null ? null : <span>{code}</span>}
           </span>
           <span className={picked > 0 ? 'll-picked' : undefined}>
             {picked > 0 ? t.zone.picked(picked) : t.zone.count(ids.length)}
@@ -171,14 +170,11 @@ export const TouchLocationLabel = () => {
           </h2>
           <PuScrollList label={t.zone.heading} unit={t.zone.unit} revealKey={openZone?.key ?? null}>
             <ul className="pu-list ll-zones" aria-label={t.zone.heading}>
-              {zones.length === 1
-                ? null
-                : zoneButton(ALL_ZONES, t.zone.all, null, idsOf(racksOf(zones)))}
+              {zones.length === 1 ? null : zoneButton(ALL_ZONES, t.zone.all, idsOf(racksOf(zones)))}
               {zones.map((zone) =>
                 zoneButton(
                   zone.key,
                   zone.name === null ? t.zone.none : t.zone.name(zone.name),
-                  zone.code,
                   idsOf(zone.racks),
                 ),
               )}
@@ -192,13 +188,13 @@ export const TouchLocationLabel = () => {
   const tileOf = (row: Location) => {
     const mark = lastRun.get(row.locationId);
     const count = listCounts.countOf.get(row.locationId);
-    const shownName = shownNameOf(row);
+    const name = locationMarkerLabel(row);
 
     return (
       <PuPickTile
         key={row.locationId}
         checked={selectedSet.has(row.locationId)}
-        label={t.location.choose(row.locationCode)}
+        label={t.location.choose(name)}
         disabled={isBusy}
         className={puCx(
           'll-tile',
@@ -209,8 +205,7 @@ export const TouchLocationLabel = () => {
           toggle(row.locationId);
         }}
       >
-        <b>{shownName ?? row.locationCode}</b>
-        {shownName === null ? null : <span className="ll-code">{row.locationCode}</span>}
+        <b>{name}</b>
         <span className="ll-state">
           {mark === 'printed' ? (
             <PuChip tone="ok">{t.location.justPrinted}</PuChip>
@@ -244,7 +239,6 @@ export const TouchLocationLabel = () => {
       <section key={rack.key} data-scroll-row={rack.key} className="ll-rack" aria-label={name}>
         <header>
           <h3>{name}</h3>
-          {rack.code === null || rack.kind === 'loose' ? null : <span>{rack.code}</span>}
           <PuButton
             size="sm"
             disabled={isBusy}
@@ -328,7 +322,7 @@ export const TouchLocationLabel = () => {
       {hasPrintBridge() ? null : <PuNote>{t.print.noBridge}</PuNote>}
       {label.isPrinting ? <PuNote live>{t.print.pending}</PuNote> : null}
       {failures.length > 0 ? (
-        <PuNote tone="warn">{failureTextOf(failures, label.locationCodeOf)}</PuNote>
+        <PuNote tone="warn">{failureTextOf(failures, label.locationNameOf)}</PuNote>
       ) : null}
       {unreportedCount > 0 ? <PuNote>{t.print.reportFailed(unreportedCount)}</PuNote> : null}
       {guard === 'summaryFailed' ? (

@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { locationMarkerLabel } from '../../patterns/location-label';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { terminalPrinterName } from '../../patterns/pop-printer-choice';
 import { puToast } from '../../patterns/pop-uniform';
@@ -247,8 +248,11 @@ export const useLocationLabel = () => {
     unreportedCount: (reports ?? []).filter(
       (each) => each.attempt.kind !== 'noBridge' && !each.reported,
     ).length,
-    locationCodeOf: (targetId: number): string =>
-      seenLocations.current.get(targetId)?.locationCode ?? String(targetId),
+    locationNameOf: (targetId: number): string => {
+      const location = seenLocations.current.get(targetId);
+
+      return location === undefined ? String(targetId) : locationMarkerLabel(location);
+    },
     reissue: {
       isOpen: reissueAsked,
       count: reissueCount,

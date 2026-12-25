@@ -11,7 +11,7 @@ export const popDirectLotLabel: Translated<typeof ko.popDirectLotLabel> = {
     printed: 'Phát hành lại',
   },
   search: {
-    label: 'Quét số LOT, mã vị trí, số đăng ký',
+    label: 'Quét số LOT, vị trí, số đăng ký',
     filtered: (query: string) => `Kết quả tìm theo «${query}».`,
     clearFilter: 'Xem tất cả',
     notDirect:
@@ -69,12 +69,11 @@ export const popDirectLotLabel: Translated<typeof ko.popDirectLotLabel> = {
     state: 'Trạng thái',
     unprinted: 'Chưa in',
     printed: 'Đã in',
-    search: 'Số LOT, mã mặt hàng, mã vị trí, số đăng ký',
+    search: 'Số LOT, mã mặt hàng, vị trí, số đăng ký',
     selectAll: 'Chọn tất cả',
     sort: (column: string): string => `Sắp xếp theo ${column}`,
     batch: (batchNo: string): string => `Số đăng ký ${batchNo}`,
-    placeName: 'Tên gọi vị trí',
-    placeCode: 'Mã vị trí',
+    placeName: 'Tên vị trí',
     labelQty: 'SL trên nhãn',
     registrationNo: 'Số đăng ký',
     postedAt: 'Đăng ký lúc',
