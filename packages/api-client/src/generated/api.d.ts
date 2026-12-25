@@ -76700,7 +76700,12 @@ export interface components {
        * @example LOT
        * @enum {string}
        */
-      targetTypeCode: 'LOT' | 'WORK_ORDER' | 'SHIPMENT_REQUEST' | 'INBOUND_LOT';
+      targetTypeCode:
+        | 'LOT'
+        | 'WORK_ORDER'
+        | 'SHIPMENT_REQUEST'
+        | 'INBOUND_LOT'
+        | 'TRANSFER_ARRIVAL';
       /**
        * Format: int64
        * @example 1001
@@ -76791,6 +76796,15 @@ export interface components {
        * @example IL-20261112-0001
        */
       inboundLotNo?: string;
+      /**
+       * Format: int64
+       * @description 공장간 이동 도착 검사(targetTypeCode=TRANSFER_ARRIVAL)만 — 그 도착의 재고 이동 전표. 목록 행·상세 모두. 이때 inboundLotId·inboundLotNo·poAllocations·unallocatedQty·inboundLotVersionNo 는 없다
+       */
+      stockTransferId?: number;
+      /** @description 재고 이동 전표 번호 — stockTransferId 와 함께 */
+      stockTransferNo?: string;
+      /** @description 보낸 공장 이름 — stockTransferId 와 함께 */
+      fromPlantName?: string;
       /**
        * @description 요청의 자재 관리 LOT 수 — 새 흐름은 입하 LOT 의 자재 관리 LOT 수, 이전된 옛 요청(lotId 있음)은 1. inboundLotId 와 함께
        * @example 3
@@ -78462,6 +78476,7 @@ export interface components {
       code:
         | 'INBOUND_LOT_FINALIZED'
         | 'GOODS_RECEIVED'
+        | 'STOCK_MOVED'
         | 'DISPOSITION_STARTED'
         | 'CONCESSION_EXISTS'
         | 'LOT_STATUS_CHANGED';

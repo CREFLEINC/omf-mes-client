@@ -63,6 +63,12 @@ export type InspectionAqlPlanForward = Schemas['InspectionAqlPlan'];
 export const isInboundLotInspection = (request: { targetTypeCode: string }): boolean =>
   request.targetTypeCode === 'INBOUND_LOT';
 
+export const isTransferArrivalInspection = (request: { targetTypeCode: string }): boolean =>
+  request.targetTypeCode === 'TRANSFER_ARRIVAL';
+
+export const isLotGroupInspection = (request: { targetTypeCode: string }): boolean =>
+  isInboundLotInspection(request) || isTransferArrivalInspection(request);
+
 export type InspectionResultForward005 = Schemas['InspectionResult'];
 export type NonconformanceForward005 = Schemas['Nonconformance'];
 export type NonconformanceLotForward005 = Schemas['NonconformanceLot'];

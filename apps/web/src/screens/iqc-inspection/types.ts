@@ -1,5 +1,5 @@
 import {
-  isInboundLotInspection,
+  isLotGroupInspection,
   type components,
   type FourMChangeForward,
   type InspectionAqlPlanForward,
@@ -85,7 +85,7 @@ export const toInspectionQueueRow = (item: InspectionRequestResponse): Inspectio
   skipBasisCode: item.skipBasisCode ?? null,
   uomId: item.uomId,
   targetTypeCode: item.targetTypeCode,
-  inbound: isInboundLotInspection(item)
+  inbound: isLotGroupInspection(item)
     ? {
         inboundLotId: item.inboundLotId ?? null,
         inboundLotNo: item.inboundLotNo ?? null,

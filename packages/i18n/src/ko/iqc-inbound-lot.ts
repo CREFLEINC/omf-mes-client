@@ -38,6 +38,8 @@ export const iqcInboundLot = {
       received: '입하 일시',
       plan: '검사 기준',
       splitFrom: '분리 전 입하 LOT',
+      stockTransfer: '이동 전표',
+      fromPlant: '보낸 공장',
     },
     status: {
       REQUESTED: '대기',
@@ -343,6 +345,7 @@ export const iqcInboundLot = {
     blockedOk: '확인',
     blockers: {
       GOODS_RECEIVED: '입고된 자재 관리 LOT 가 있습니다',
+      STOCK_MOVED: '판정 확정 후 재고가 변동된 자재 관리 LOT 가 있습니다',
       LOT_STATUS_CHANGED: 'IQC 외에서 상태가 바뀐 자재 관리 LOT가 있습니다(의심 보류 등)',
       DISPOSITION_STARTED: '부적합 처분이 시작되었습니다',
       CONCESSION_EXISTS: '특채 요청이 있습니다',
