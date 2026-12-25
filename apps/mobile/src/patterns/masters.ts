@@ -6,7 +6,6 @@ import {
   type UseInfiniteQueryResult,
   type UseQueryResult,
 } from '@tanstack/react-query';
-import { messages } from '@omf-mes/i18n';
 
 import { useApiClient } from './api-context';
 import { masterName } from './master-name';
@@ -108,7 +107,7 @@ export const uomLabelOf = (
     return '';
   }
 
-  return uoms?.get(uomId) ?? messages.common.reference.uomUnknown;
+  return uoms?.get(uomId) ?? '';
 };
 
 export const useItemCodes = (

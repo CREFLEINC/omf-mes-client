@@ -881,6 +881,18 @@ describe('자재 출고·피킹 화면', () => {
     expect(row.querySelector('.pick-table__num')?.textContent).toBe('—');
   });
 
+  it('단위를 모르면 피킹 수량에 숫자만 보인다', async () => {
+    const user = userEvent.setup();
+    mount({ lines: [line({ uomId: 777, plannedQty: 200 })] });
+    await chooseOrder(user);
+
+    const header = await screen.findByRole('columnheader', { name: '피킹 수량' });
+    const table = header.closest('table') as HTMLTableElement;
+    const amount = table.querySelector('.pick-table__left');
+
+    expect(amount).toHaveTextContent(/^200$/);
+  });
+
   it('품목이 하나면 「외 n종」을 붙이지 않고, 단위가 섞여 수량이 없으면 비워 둔다', async () => {
     mount({
       orders: [
@@ -1856,14 +1868,14 @@ describe('자재 출고·피킹 화면', () => {
     await user.click(screen.getByRole('button', { name: /ABC-123/ }));
 
     const card = await screen.findByRole('region', { name: '지금 피킹하는 라인' });
-    expect(await within(card).findByText(/^피킹 0 \/ 200 /)).toBeTruthy();
+    expect(await within(card).findByText(/^피킹 0 \/ 200$/)).toBeTruthy();
 
     await pickLine(user, '50');
     await screen.findByText('50 전송 대기 (미반영)');
     await user.click(screen.getByRole('button', { name: /ABC-123/ }));
 
     const again = await screen.findByRole('region', { name: '지금 피킹하는 라인' });
-    expect(await within(again).findByText(/^피킹 50 \/ 200 /)).toBeTruthy();
+    expect(await within(again).findByText(/^피킹 50 \/ 200$/)).toBeTruthy();
   });
 
   it('카드의 위치는 별칭만 보이고 별칭이 없으면 위치코드를 보인다', async () => {
@@ -3078,7 +3090,7 @@ describe('봉지 연속 스캔(#2594)', () => {
       await waitFor(() => expect(qtyField().value).toBe('100'));
       await scanCode(user, 'LOT-C');
       await waitFor(() => expect(qtyField().value).toBe('100'));
-      expect(await screen.findByText(/^총 피킹 200 .+ \/ 요청 300 /)).toBeTruthy();
+      expect(await screen.findByText(/^총 피킹 200 \/ 요청 300$/)).toBeTruthy();
     });
 
     it('이번에 찍은 봉지 목록을 LOT 번호와 수량으로 보인다', async () => {
@@ -3090,7 +3102,7 @@ describe('봉지 연속 스캔(#2594)', () => {
       await scanCode(user, 'LOT-C');
       const list = await screen.findByRole('list', { name: t.bag.listTitle });
       expect(within(list).getByText('LOT-B')).toBeTruthy();
-      expect(within(list).getByText(/^100 /)).toBeTruthy();
+      expect(within(list).getByText(/^100$/)).toBeTruthy();
     });
 
     it('저장 안 된 봉지를 두고 뒤로 가면 한 번 알리고, 다시 뒤로 가면 버린다', async () => {
