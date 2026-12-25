@@ -182,7 +182,8 @@ const mount = (options: MountOptions = {}) => {
       respond: (request) => {
         const lotNo = new URL(request.url).searchParams.get('lotNo') ?? '';
         const found = LOTS[lotNo];
-        const items = found === undefined ? [] : [{ ...found, lotNo, uomId: 3 }];
+        const items =
+          found === undefined ? [] : [{ ...found, lotNo, uomId: 3, lotTypeCode: 'MATERIAL' }];
         return jsonResponse({ items, page: page(items.length) });
       },
     },

@@ -5,6 +5,7 @@ import {
   ordersAtEquipment,
   parseQty,
   refusalOf,
+  scannedQtyOf,
   sessionOf,
   splitOrders,
   toNeedRows,
@@ -203,6 +204,19 @@ describe('스캔한 LOT 의 투입 수량', () => {
 
   it('남은 양을 모르면 수량을 입력받는다', () => {
     expect(inputQtyOf(null, 0)).toEqual({ kind: 'unknown' });
+  });
+
+  it('자재 LOT 은 판정이 준 남은 양에서 이미 투입한 양을 뺀다', () => {
+    expect(scannedQtyOf({ lotTypeCode: 'MATERIAL' }, 50, 20)).toEqual({ kind: 'qty', qty: 30 });
+    expect(scannedQtyOf({ lotTypeCode: 'MATERIAL' }, undefined, 0)).toEqual({ kind: 'unknown' });
+  });
+
+  it('반제품 LOT 은 남은 양을 그대로 쓰고 투입한 양을 다시 빼지 않는다', () => {
+    const lot = { lotTypeCode: 'PRODUCTION', wipRemainingQty: 40 };
+
+    expect(scannedQtyOf(lot, undefined, 15)).toEqual({ kind: 'qty', qty: 40 });
+    expect(scannedQtyOf(lot, 30, 15)).toEqual({ kind: 'qty', qty: 30 });
+    expect(scannedQtyOf({ lotTypeCode: 'PRODUCTION' }, undefined, 0)).toEqual({ kind: 'unknown' });
   });
 
   it('LOT 에 투입한 양은 그 LOT 기록만 더한다', () => {

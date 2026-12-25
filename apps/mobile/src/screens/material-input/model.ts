@@ -167,6 +167,17 @@ export const inputQtyOf = (remainingQty: number | null, usedQty: number): InputQ
   return left > 0 ? { kind: 'qty', qty: left } : { kind: 'used' };
 };
 
+const MATERIAL_LOT = 'MATERIAL';
+
+export const scannedQtyOf = (
+  lot: { lotTypeCode: string; wipRemainingQty?: number | null },
+  checkedQty: number | undefined,
+  usedQty: number,
+): InputQty =>
+  lot.lotTypeCode === MATERIAL_LOT
+    ? inputQtyOf(checkedQty ?? null, usedQty)
+    : inputQtyOf(checkedQty ?? lot.wipRemainingQty ?? null, 0);
+
 export const parseQty = (text: string): number | null => {
   const trimmed = text.trim();
   if (!/^\d+(\.\d+)?$/.test(trimmed)) return null;

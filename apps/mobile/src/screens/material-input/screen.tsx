@@ -30,10 +30,10 @@ import { useScanField } from '../../patterns/use-scan-field';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { CancelDialog } from './cancel-dialog';
 import {
-  inputQtyOf,
   ordersAtEquipment,
   parseQty,
   refusalOf,
+  scannedQtyOf,
   sessionOf,
   splitOrders,
   toNeedRows,
@@ -277,10 +277,7 @@ export const MaterialInputScreen = () => {
         uomId: lot.uomId,
         uomCode: check.uomCode ?? issued?.uomCode ?? uomLabelOf(uoms.data, lot.uomId),
       };
-      const qty =
-        check.remainingQty === undefined
-          ? inputQtyOf(lot.wipRemainingQty ?? null, 0)
-          : inputQtyOf(check.remainingQty, usedOnLot(current.consumptions, lot.lotId));
+      const qty = scannedQtyOf(lot, check.remainingQty, usedOnLot(current.consumptions, lot.lotId));
       if (qty.kind === 'used') {
         signal('warn');
         setBanner({ variant: 'info', title: t.result.already, lines: [lot.lotNo] });
