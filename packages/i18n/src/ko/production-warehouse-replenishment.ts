@@ -296,7 +296,7 @@ export const productionWarehouseReplenishment = {
     actionLabel: (name: string): string => `${name} 자동 보충 지금 실행`,
     title: '자동 보충 지금 실행',
     lead: (name: string): string => `${name} 자동 보충을 지금 실행합니다.`,
-    note: '보충 기준 수량보다 적은 품목만 요청하고, 보충이 진행 중인 품목은 건너뜁니다. 생성된 요청은 피킹 전이면 취소할 수 있습니다.',
+    note: 'W/O에 필요한 자재와 보충 기준 수량보다 적은 관리 품목을 요청합니다. 이미 요청했거나 이동 중인 수량은 빼고 부족한 만큼만 요청합니다. 생성된 요청은 피킹 전이면 취소할 수 있습니다.',
     cancel: '취소',
     confirm: '실행',
     done: (count: number): string =>
@@ -399,7 +399,8 @@ export const productionWarehouseReplenishment = {
     below: '보충 필요',
     above: '보충 불필요',
     empty: '관리 품목이 없습니다',
-    emptyHint: '자동 보충을 사용하려면 관리 품목을 등록해 주세요.',
+    emptyHint:
+      '자동 보충을 켜면 W/O에 필요한 자재는 관리 품목 없이도 요청합니다. W/O와 관계없이 일정 수량을 유지할 품목만 등록해 주세요.',
     emptyFiltered: '조건에 맞는 관리 품목이 없습니다',
   },
   arrival: {

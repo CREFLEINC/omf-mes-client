@@ -301,7 +301,7 @@ export const productionWarehouseReplenishment: Translated<
     actionLabel: (name: string): string => `Chạy ngay bổ sung tự động ${name}`,
     title: 'Chạy ngay bổ sung tự động',
     lead: (name: string): string => `Chạy ngay bổ sung tự động cho ${name}.`,
-    note: 'Chỉ yêu cầu mặt hàng dưới số lượng chuẩn bổ sung, bỏ qua mặt hàng đang bổ sung. Yêu cầu đã tạo có thể hủy trước khi lấy hàng.',
+    note: 'Yêu cầu vật tư cần cho W/O và mặt hàng quản lý dưới số lượng chuẩn bổ sung. Chỉ yêu cầu phần còn thiếu sau khi trừ số lượng đã yêu cầu hoặc đang di chuyển. Yêu cầu đã tạo có thể hủy trước khi lấy hàng.',
     cancel: 'Hủy',
     confirm: 'Chạy',
     done: (count: number): string =>
@@ -404,7 +404,8 @@ export const productionWarehouseReplenishment: Translated<
     below: 'Cần bổ sung',
     above: 'Không cần bổ sung',
     empty: 'Không có mặt hàng quản lý',
-    emptyHint: 'Hãy thêm bằng [Đăng ký mặt hàng quản lý] để dùng bổ sung tự động.',
+    emptyHint:
+      'Khi bật bổ sung tự động, vật tư cần cho W/O được yêu cầu dù không có mặt hàng quản lý. Chỉ đăng ký mặt hàng cần giữ một mức tồn kho nhất định, không phụ thuộc W/O.',
     emptyFiltered: 'Không có mặt hàng quản lý phù hợp điều kiện',
   },
   arrival: {
