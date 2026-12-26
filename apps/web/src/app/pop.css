@@ -2616,7 +2616,7 @@
   font-weight: 700;
 }
 
-.pop-nav-tab[data-on='true'] .pop-work-badge {
+.pop-nav[data-view='pop'] .pop-nav-tab[data-on='true'] .pop-work-badge {
   background: color-mix(in srgb, var(--pop-nav-band-text) 24%, transparent);
   color: var(--pop-nav-band-text);
 }

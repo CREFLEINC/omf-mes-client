@@ -395,6 +395,14 @@ input.psi-input.psi-qty {
   font-weight: 700;
 }
 
+.psi-choices .pop-work-badge {
+  min-inline-size: 18px;
+  block-size: 18px;
+  margin-inline-start: 6px;
+  padding-inline: 5px;
+  font-size: 12px;
+}
+
 .psi-filter.psi-filter {
   min-height: 0;
   display: inline-flex;
