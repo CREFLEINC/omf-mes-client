@@ -162,6 +162,10 @@
   font-weight: 700;
 }
 
+.mreturn-waiting__group .mreturn__wo-no {
+  white-space: nowrap;
+}
+
 .mreturn-waiting__group .mreturn__chip {
   display: inline-block;
   white-space: nowrap;
