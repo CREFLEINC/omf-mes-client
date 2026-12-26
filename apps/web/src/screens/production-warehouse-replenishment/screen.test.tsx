@@ -64,7 +64,7 @@ describe('W-02-12 생산 창고 보충 — 화면 틀', () => {
     expect(await screen.findByRole('checkbox', { name: tp.filters.unreceived })).toBeChecked();
   });
 
-  it('옛 요청 보기 주소(?view=request)는 오른쪽 칸에 보충 요청 작성 양식을 연다', async () => {
+  it('옛 요청 보기 주소(?view=request)는 보충 요청 작성 팝업을 연다', async () => {
     const { router } = setupScreen({ route: `${BASE}?view=request`, dataRouter: true });
 
     await waitFor(() => expect(router?.state.location.search).toBe('?new=1'));

@@ -20,8 +20,8 @@ const NEW = '/production/warehouse-replenishment?new=1';
 
 type User = ReturnType<typeof setupScreen>['user'];
 
-const form = () => within(screen.getByRole('region', { name: tr.title }));
-const findForm = async () => within(await screen.findByRole('region', { name: tr.title }));
+const form = () => within(screen.getByRole('dialog', { name: tr.title }));
+const findForm = async () => within(await screen.findByRole('dialog', { name: tr.title }));
 
 const table = async () => within(await screen.findByRole('table', { name: tr.title }));
 const rowOf = async (index: number) => {
@@ -64,7 +64,7 @@ const pickSource = async (user: User, row: number, label: string) => {
   await user.click(await screen.findByRole('option', { name: label }));
 };
 
-describe('W-02-12 생산 창고 보충 — 보충 요청 작성(오른쪽 칸)', () => {
+describe('W-02-12 생산 창고 보충 — 보충 요청 작성(팝업)', () => {
   it('US1-2 관리 품목을 고르면 출고 창고가 관리 품목 값으로 채워지고, 출고 창고는 불량이 아닌 자재 창고만 코드로 보인다(#472)', async () => {
     const { user } = setupScreen({ route: NEW });
 
