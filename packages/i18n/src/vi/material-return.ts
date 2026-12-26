@@ -155,6 +155,7 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
     qtyMax: (qty: string) => `Số lượng trả phải không quá ${qty}.`,
     qty: 'Số lượng trả',
     next: 'Tiếp',
+    submit: 'Xác nhận nhập kho',
     location: 'Quét vị trí đặt',
     locationSub: 'Bỏ qua thì vào khu chờ cất',
     locationGuide: 'Quét nhãn vị trí cần đặt để cất hàng ngay.',

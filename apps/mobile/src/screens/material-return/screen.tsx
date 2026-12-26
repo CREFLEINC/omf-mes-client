@@ -26,6 +26,7 @@ import { useWorkerSession } from '../../patterns/worker-session';
 import { FindByWorkOrder } from './find-by-wo';
 import {
   useLocationLookup,
+  useLocationStep,
   useReturnLookup,
   useSendReturn,
   RETURN_PATH,
@@ -117,6 +118,7 @@ export const MaterialReturnScreen = () => {
   const inFlight = useRef(false);
   const attempt = useRef<{ target: string; key: string; now: Date } | null>(null);
 
+  const locationStep = useLocationStep(lot?.issueWarehouseId ?? null);
   const qty = parseQty(qtyInput);
   const busy = lookup.isPending || locationLookup.isPending || send.isPending;
 
@@ -321,6 +323,13 @@ export const MaterialReturnScreen = () => {
                 caution: t.pda.locationLookupCaution,
               });
 
+  const sendErrorBanner =
+    sendError === null ? null : (
+      <AlertBanner variant="error" title={t.pda.sendFailedTitle}>
+        {sendError}
+      </AlertBanner>
+    );
+
   return (
     <div
       className={
@@ -342,7 +351,10 @@ export const MaterialReturnScreen = () => {
                   ? { label: t.pda.returnable, value: qtyText(lot.returnableQty, lot.uomCode) }
                   : { label: t.pda.left, value: qtyText(lot.suggestedQty, lot.uomCode) },
           ]}
-          step={{ index: step === 'qty' ? 2 : 3, total: 3 }}
+          step={{
+            index: step === 'qty' ? 2 : 3,
+            total: step === 'location' || locationStep.needed ? 3 : 2,
+          }}
           action={{
             icon: 'restart_alt',
             label: t.pda.stepCard(t.pda.steps.lot),
@@ -403,6 +415,7 @@ export const MaterialReturnScreen = () => {
                     : t.pda.qtyMax(qtyText(lot.returnableQty, lot.uomCode))
             }
           />
+          {sendErrorBanner}
         </section>
       ) : null}
 
@@ -435,11 +448,7 @@ export const MaterialReturnScreen = () => {
               {location?.kind === 'checking' ? <p role="status">{t.pda.sending}</p> : null}
             </>
           )}
-          {sendError === null ? null : (
-            <AlertBanner variant="error" title={t.pda.sendFailedTitle}>
-              {sendError}
-            </AlertBanner>
-          )}
+          {sendErrorBanner}
         </section>
       ) : null}
 
@@ -456,13 +465,18 @@ export const MaterialReturnScreen = () => {
       ) : step === 'qty' && lot !== null ? (
         <BottomActionBar
           primary={{
-            label: t.pda.next,
-            disabled: !qtyReady(qtyInput, lot),
+            label: locationStep.needed ? t.pda.next : t.pda.submit,
+            busy: send.isPending,
+            disabled: !qtyReady(qtyInput, lot) || locationStep.deciding || busy,
             onClick: () => {
               setPadOpen(false);
               setLocation(null);
               setLocationError(null);
               setSendError(null);
+              if (!locationStep.needed) {
+                void submit(null);
+                return;
+              }
               setStep('location');
             },
           }}
