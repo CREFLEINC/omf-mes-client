@@ -102,6 +102,27 @@ export const shopfloorReceipt = {
     again: (itemCode: string) => `${itemCode} 이미 확인했습니다`,
     close: '알림 닫기',
   },
+  place: {
+    column: '위치',
+    staging: '적치 대기',
+    prompt: '자재 LOT 또는 위치 라벨을 스캔해 주세요',
+    waiting: (count: number) => `위치를 지정할 LOT ${String(count)}개`,
+    scan: '위치 라벨을 스캔해 주세요',
+    rescan: '위치 라벨을 다시 스캔해 주세요',
+    lots: (count: number) => `LOT ${String(count)}개`,
+    placed: (place: string) => `${place} 위치로 지정했습니다`,
+    lotFirst: '자재 LOT을 먼저 스캔해 주세요',
+    otherWarehouse: '이 창고의 위치가 아닙니다',
+    undesignated: '지정 위치가 아닙니다',
+    at: (place: string) => `위치 ${place}`,
+    partial: {
+      title: (count: number) => `위치가 없는 자재 ${String(count)}건`,
+      body: '이 자재는 적치 대기로 입고됩니다.',
+      back: '돌아가기',
+    },
+    split: (placed: number, staged: number) =>
+      `적치 완료 ${String(placed)}건, 적치 대기 ${String(staged)}건`,
+  },
   lines: {
     legend: '품목 수령',
     receivedLabel: (item: string) => `${item} 수령 수량`,

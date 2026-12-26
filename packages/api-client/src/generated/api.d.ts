@@ -61632,6 +61632,11 @@ export interface components {
       postedByName?: string | null;
       /** @description 반출 확정(:scan-post) 본문에 그대로 보내는 버전 번호 */
       versionNo?: number;
+      /**
+       * @description 이동 중으로 나간 출고(자재 창고 → 생산 창고 위치). 생산창고 입고가 받은 양을 이동 중에서 생산 창고 재고로 옮기고, 줄마다 putawayLocationId 로 위치를 바로 정할 수 있다. false 면 확정 때 이미 도착 위치 재고가 됐다. 근거: 이동 중 재고(사용자 결정 2026-12-20) · 사용자 승인 2026-12-26
+       * @example true
+       */
+      inTransit?: boolean;
     };
     /** @description 출고 전표 등록. postImmediately 가 참이면 등록과 전기가 같은 트랜잭션에서 일어난다 — 「출고 확정」·「반품 처리」처럼 화면이 한 버튼인 경우다. 승인을 먼저 받아야 하는 기타 출고는 거짓으로 보내고 나중에 전기한다. 근거: M-01-08 §5-8 · W-01-05 §5-7 · W-01-06 §5-7 */
     GoodsIssueCreate: {
@@ -66123,6 +66128,17 @@ export interface components {
        * @example SPILL
        */
       varianceReasonCode?: string | null;
+      /**
+       * Format: int64
+       * @description 받으면서 바로 둔 위치. 전표 도착 위치(적치 대기 · 창고 전체)로 받은 줄은 null — 그 줄은 적치 지시(putawayTaskIds)로 옮긴다. 근거: 사용자 승인 2026-12-26
+       * @example 1001
+       */
+      putawayLocationId?: number | null;
+      /**
+       * @description putawayLocationId 의 위치 코드 — 화면이 보이는 값
+       * @example A-01-3-01
+       */
+      readonly putawayLocationCode?: string | null;
     };
     /** @description 생산창고 입고 라인 등록 항목. */
     ShopfloorReceiptLineCreate: {
@@ -66155,6 +66171,14 @@ export interface components {
        * @example SPILL
        */
       varianceReasonCode?: string | null;
+      /**
+       * Format: int64
+       * @description 받으면서 바로 둘 위치(선택 · 사용자 승인 2026-12-26). 실으면 그 줄은 적치 대기를 거치지 않고 이 위치 재고가 되며 적치 지시가 없다 — 싣지 않은 줄은 종전대로 전표 도착 위치(destinationLocationId)로 받는다. 판정은 적치와 같다 — 400 code = NOT_FOUND · INACTIVE · OTHER_PLANT · STAGING(적치 대기 자리) · NOT_LEAF · DEFECT_LOT_NEEDS_DEFECT_WAREHOUSE · NORMAL_LOT_IN_DEFECT_WAREHOUSE · RESTRICTED_LOCATION, 출고가 도착한 창고 밖의 위치는 400 INVALID. 지정 위치가 아니면 confirmUndesignated=true 여야 받는다(아니면 409 UNDESIGNATED_NEEDS_CONFIRM). ⛔ 실을 수 없는 줄(400 INVALID): 도착 위치가 없는 수령(W/O 직접 수령) · 받은 수량 0 · 이동 중이 아닌 출고(GoodsIssue.inTransit=false — 확정 때 이미 도착 위치 재고가 됐으니 적치로 옮긴다). 근거: M-01-09
+       * @example 1001
+       */
+      putawayLocationId?: number | null;
+      /** @description 미지정 위치 확인 — putawayLocationId 의 판정이 UNDESIGNATED 면 true 여야 받는다(아니면 409 UNDESIGNATED_NEEDS_CONFIRM). 받으면 사람이 만든 위치는 그 위치의 보관 품목에 이 품목이 더해진다(적치와 같다). 빠지면 false */
+      confirmUndesignated?: boolean;
     };
     /** @description 재고 이동. 출발 창고와 도착 창고가 같을 수 없다. 근거: M-01-10 */
     StockTransfer: {
