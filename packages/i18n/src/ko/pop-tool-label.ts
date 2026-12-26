@@ -6,6 +6,16 @@ export const popToolLabel = {
     MOLD: '금형',
     EQUIPMENT: '설비',
   },
+  pc: {
+    state: '발행',
+    states: { all: '전체', UNPRINTED: '발행 대기', PRINTED: '발행 완료' },
+    rows: (count: number) => `${count.toLocaleString('ko-KR')}건`,
+    picked: (count: number) => `${count.toLocaleString('ko-KR')}건 선택`,
+    pickAll: '전체 선택',
+    pickUnprinted: '발행 대기만 선택',
+    outcome: '인쇄 결과',
+    outcomes: { SUCCEEDED: '성공', FAILED: '실패', PENDING: '대기' },
+  },
   equipment: {
     search: {
       label: '설비코드 또는 설비명',

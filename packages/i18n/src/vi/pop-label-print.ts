@@ -5,6 +5,7 @@ export const popLabelPrint = {
     material: 'LOT vật tư',
     labels: 'LOT xuất kho',
     location: 'Vị trí kho',
+    tool: 'Khuôn/thiết bị',
     history: 'Lịch sử in',
   },
   kind: 'Loại',

@@ -2,7 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from './api-context';
 import { usePopIdentity } from './pop-identity';
+import { isLabelHubPath } from './pop-label-hub';
 import { POP_SCREENS, type PopScreen } from './pop-screen-catalog';
+import { usePopViewMode } from './pop-view-mode';
 import { runRequest } from './request';
 
 export type PopAccessState = 'loading' | 'unknown' | 'empty' | 'ready';
@@ -26,6 +28,7 @@ const SESSION_STALE_MS = 5 * 60 * 1000;
 export const useAccessiblePopScreens = (): PopAccess => {
   const { client } = useApiClient();
   const { terminalId, equipment, warehouseId = null } = usePopIdentity();
+  const isPc = usePopViewMode(warehouseId) === 'pc';
 
   const query = useQuery({
     queryKey: terminalId === null ? popAccessKeys.session : popAccessKeys.terminal(terminalId),
@@ -56,7 +59,9 @@ export const useAccessiblePopScreens = (): PopAccess => {
   const screens = POP_SCREENS.filter(
     (screen) =>
       granted.has(screen.code) &&
-      (warehouseId === null || screen.group !== 'production') &&
+      (warehouseId === null ||
+        screen.group !== 'production' ||
+        (isPc && isLabelHubPath(screen.path))) &&
       (screen.needsEquipment !== true || equipment !== null),
   );
 

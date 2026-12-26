@@ -9,6 +9,16 @@ export const popToolLabel: Translated<typeof ko.popToolLabel> = {
     MOLD: 'Khuôn',
     EQUIPMENT: 'Thiết bị',
   },
+  pc: {
+    state: 'Phát hành',
+    states: { all: 'Tất cả', UNPRINTED: 'Chờ phát hành', PRINTED: 'Đã phát hành' },
+    rows: (count: number) => `${count.toLocaleString('vi-VN')} mục`,
+    picked: (count: number) => `Đã chọn ${count.toLocaleString('vi-VN')} mục`,
+    pickAll: 'Chọn tất cả',
+    pickUnprinted: 'Chỉ chọn mục chờ phát hành',
+    outcome: 'Kết quả in',
+    outcomes: { SUCCEEDED: 'Thành công', FAILED: 'Lỗi', PENDING: 'Đang chờ' },
+  },
   equipment: {
     search: {
       label: 'Mã hoặc tên thiết bị',

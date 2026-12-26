@@ -60,7 +60,9 @@ const SUMMARIES: Record<number, { issueCount: number; lastPrintOutcome: string }
   34: { issueCount: 2, lastPrintOutcome: 'SUCCEEDED' },
 };
 
-const render = (options: { workerNo?: string | null; molds?: unknown[] } = {}) => {
+const render = (
+  options: { workerNo?: string | null; molds?: unknown[]; warehouseId?: number } = {},
+) => {
   const sent: Sent[] = [];
   let seq = 0;
   const fetch = createStubFetch([
@@ -74,6 +76,10 @@ const render = (options: { workerNo?: string | null; molds?: unknown[] } = {}) =
 
         return jsonResponse({ items, page: { page: 1, size: 200, total: items.length } });
       },
+    },
+    {
+      match: (request) => new URL(request.url).pathname === '/mdm/terminals/7/accessible-screens',
+      respond: () => jsonResponse({ screenCodes: ['P-05-03', 'P-06-04'] }),
     },
     {
       match: (request) => new URL(request.url).pathname === '/mdm/equipments',
@@ -197,6 +203,7 @@ const render = (options: { workerNo?: string | null; molds?: unknown[] } = {}) =
     equipment: null,
     workerNo: options.workerNo === undefined ? '900028' : options.workerNo,
     plantId: 7701,
+    warehouseId: options.warehouseId ?? null,
   };
 
   renderWithProviders(
@@ -318,5 +325,31 @@ describe('P-05-03 금형/설비 QR 라벨 발행', () => {
         reissueReasonCode: 'DAMAGED',
       }),
     ]);
+  });
+
+  it('PC 모드에서는 라벨 출력 보기에 금형/설비가 서고, 설비를 골라 같은 요청으로 발행한다', async () => {
+    const printed = shellPrints();
+    const user = userEvent.setup();
+    const { sent } = render({ warehouseId: 7 });
+
+    await screen.findByRole('checkbox', { name: t.table.choose(NEW_MOLD.moldCode) });
+    expect(
+      await screen.findByRole('button', { name: messages.popLabelPrint.views.tool, pressed: true }),
+    ).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: t.target.EQUIPMENT }));
+    await user.click(
+      await screen.findByRole('checkbox', { name: t.table.choose(NEW_EQUIPMENT.equipmentCode) }),
+    );
+    await user.click(screen.getByRole('button', { name: new RegExp(t.bar.print(1), 'u') }));
+
+    expect(await screen.findByText(t.equipment.result.printed(1))).toBeTruthy();
+    expect(issues(sent)).toEqual([
+      {
+        documentTypeCode: 'EQUIPMENT_LABEL',
+        targets: [{ targetTypeCode: 'EQUIPMENT', targetId: NEW_EQUIPMENT.equipmentId }],
+        printerName: 'syn-label-printer',
+      },
+    ]);
+    expect(printed[0]).toMatch(/QRCODE \d+,\d+,M,\d+,A,0,M2,"SYN-EQ-0001"/u);
   });
 });

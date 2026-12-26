@@ -10,12 +10,13 @@ import { popTabCountKeys } from '../../patterns/pop-work-counts';
 
 const t = messages.popLabelPrint;
 
-export type LabelHubView = 'material' | 'labels' | 'location' | 'history';
+export type LabelHubView = 'material' | 'labels' | 'location' | 'tool' | 'history';
 
 const VIEW_PATHS: readonly { view: LabelHubView; paths: readonly string[] }[] = [
   { view: 'material', paths: [LABEL_HUB_PATHS.material] },
   { view: 'labels', paths: [LABEL_HUB_PATHS.issue, LABEL_HUB_PATHS.direct] },
   { view: 'location', paths: [LABEL_HUB_PATHS.location] },
+  { view: 'tool', paths: [LABEL_HUB_PATHS.tool] },
   { view: 'history', paths: [LABEL_HUB_PATHS.history] },
 ];
 
