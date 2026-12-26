@@ -177,6 +177,22 @@ export interface LocationStockZoneList {
   items: LocationStockZone[];
 }
 
+export type OqcWorkState = 'WAITING' | 'DONE';
+
+export type InspectionRequestQuery = NonNullable<
+  paths['/quality/inspection-requests']['get']['parameters']['query']
+> & { oqcWorkState?: OqcWorkState };
+
+export type InspectionRequestListed = components['schemas']['InspectionRequest'] & {
+  lastJudgmentCode?: string | null;
+};
+
+export interface InspectionRequestPage {
+  items: InspectionRequestListed[];
+  page: components['schemas']['PageMeta'];
+  workStateCounts?: { waiting: number; done: number };
+}
+
 type ErrorBody = Json<components['schemas']['ErrorResponse']>;
 type ReadErrors = { 400: ErrorBody; 401: ErrorBody; 403: ErrorBody };
 
@@ -239,4 +255,9 @@ export interface MaterialStockPaths {
     paths['/production/material-returns/work-orders'],
     { lastIssuedDateFrom?: string; lastIssuedDateTo?: string }
   >;
+  '/logistics/product-lot-splits': WithQuery<
+    paths['/logistics/product-lot-splits'],
+    { splitDateFrom?: string; splitDateTo?: string }
+  >;
+  '/quality/inspection-requests': Read<InspectionRequestQuery, InspectionRequestPage>;
 }

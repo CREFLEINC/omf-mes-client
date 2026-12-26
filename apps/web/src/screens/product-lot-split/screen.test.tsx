@@ -7,6 +7,7 @@ import { PopIdentityProvider, type PopIdentity } from '../../patterns/pop-identi
 import { PuToastHost } from '../../patterns/pop-uniform';
 import { rememberPopViewMode } from '../../patterns/pop-view-mode';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
+import { calendarWeek } from '../pop-work-history/period';
 import type { ProductLotSplit, SplitLookup, SplitResult } from './queries';
 import { ProductLotSplitScreen } from './screen';
 
@@ -571,5 +572,44 @@ describe('P-04-08 생산 LOT 분리 PC 모드', () => {
     await user.click(screen.getByRole('button', { name: nav.first }));
     expect(await screen.findByText('SYN-CHILD-1')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: t.pc.reprint })).toBeDisabled();
+  });
+
+  it('분리일 기간을 고르면 그 기간을 서버에 묻고 첫 쪽부터 다시 받는다', async () => {
+    const user = userEvent.setup();
+    const nav = messages.screenPatterns.pageNav;
+    const { sent } = render({
+      queue: Array.from({ length: 201 }, (_each, index) =>
+        splitRow({
+          productLotSplitId: index + 1,
+          splitAt: '2020-01-01T00:00:00Z',
+          childLot: { lotId: 1000 + index, lotNo: `SYN-CHILD-${String(index + 1)}`, qty: 50 },
+        }),
+      ),
+    });
+    const lastCall = () =>
+      Object.fromEntries(
+        sent.filter((each) => each.path.endsWith('/product-lot-splits')).at(-1)?.search ?? [],
+      );
+
+    await screen.findByText('SYN-CHILD-1');
+    expect(lastCall()).toEqual({ status: 'UNCONFIRMED', page: '1', size: '100' });
+    await user.click(screen.getByRole('button', { name: nav.last }));
+    await screen.findByText('SYN-CHILD-201');
+
+    await user.click(
+      screen.getByRole('button', { name: messages.popWorkHistory.period.units.week }),
+    );
+    const { from, to } = calendarWeek();
+    await waitFor(() => {
+      expect(lastCall()).toEqual({
+        status: 'UNCONFIRMED',
+        splitDateFrom: from,
+        splitDateTo: to,
+        page: '1',
+        size: '100',
+      });
+    });
+    expect(await screen.findByText('SYN-CHILD-1')).toBeInTheDocument();
+    expect(screen.getByText(t.pc.rows(201))).toBeInTheDocument();
   });
 });

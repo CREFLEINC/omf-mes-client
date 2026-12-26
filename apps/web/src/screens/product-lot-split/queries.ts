@@ -6,7 +6,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { plantToday } from '../../patterns/plant-time';
 import { keepWhilePaging, type PcPageAt } from '../../patterns/pop-pc';
 import { runRequest } from '../../patterns/request';
-import { fetchAllPages } from '../../patterns/fetch-all-pages';
+import type { Period } from '../pop-work-history/period';
 
 export type SplitLookup = components['schemas']['ProductLotSplitLookup'];
 export type SplitLookupLocation = SplitLookup['locations'][number];
@@ -33,34 +33,31 @@ export const useSplitLookup = () => {
   });
 };
 
-export const useSplitQueue = (enabled: boolean, { page, size }: PcPageAt, isAll = false) => {
+export const useSplitQueue = (
+  enabled: boolean,
+  { page, size }: PcPageAt,
+  dates: Period | null = null,
+) => {
   const { client } = useApiClient();
+  const listKey = [...productLotSplitKeys.queue, dates?.from ?? null, dates?.to ?? null];
 
   return useQuery({
-    queryKey: [...productLotSplitKeys.queue, ...(isAll ? ['all'] : [page, size])],
+    queryKey: [...listKey, page, size],
     enabled,
-    placeholderData: isAll ? undefined : keepWhilePaging(productLotSplitKeys.queue),
-    queryFn: async () => {
-      const fetchPage = (pageNo: number, pageSize: number) =>
-        runRequest(() =>
-          client.GET('/logistics/product-lot-splits', {
-            params: { query: { status: 'UNCONFIRMED', page: pageNo, size: pageSize } },
-          }),
-        );
-
-      if (!isAll) return fetchPage(page, size);
-
-      let unconfirmedCount = 0;
-      const all = await fetchAllPages(async (pageNo, pageSize) => {
-        const data = await fetchPage(pageNo, pageSize);
-
-        unconfirmedCount = data.unconfirmedCount;
-
-        return data;
-      });
-
-      return { ...all, unconfirmedCount };
-    },
+    placeholderData: keepWhilePaging(listKey),
+    queryFn: () =>
+      runRequest(() =>
+        client.GET('/logistics/product-lot-splits', {
+          params: {
+            query: {
+              status: 'UNCONFIRMED',
+              ...(dates === null ? {} : { splitDateFrom: dates.from, splitDateTo: dates.to }),
+              page,
+              size,
+            },
+          },
+        }),
+      ),
   });
 };
 

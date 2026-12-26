@@ -10,6 +10,7 @@ import {
   PcGrid,
   PcItemSpec,
   PcLoadFailed,
+  PcPageNav,
   PcSearchField,
   PcSearchTools,
   PcSection,
@@ -17,6 +18,7 @@ import {
   pcMidColumn,
   pcQtyColumn,
   pcTextColumn,
+  rowsBefore,
   usePaused,
   usePcRowKeys,
   usePcShortcuts,
@@ -39,8 +41,9 @@ import { JUDGMENT_CLASS, hasDraftEntry } from './pc-parts';
 import { PcRequestWork } from './pc-request-work';
 import { PcShipmentWork } from './pc-shipment-work';
 import { shipmentStateChip } from './queue-list';
+import { usePagedQueue, type QueueView } from './queues';
 import { PopSerialDialog } from './serial-step';
-import { useOqcWork, type OqcWork, type QueueView } from './use-oqc-work';
+import { useOqcWork, type OqcWork } from './use-oqc-work';
 import './uniform.css';
 import './pc.css';
 
@@ -50,7 +53,6 @@ const stock = messages.popStockInquiry;
 const TITLE = messages.popChrome.nav.screens.oqcInspection;
 
 const ROW_PAUSE_MS = 120;
-const NEAR_END_ROWS = 5;
 
 const VIEWS: readonly QueueView[] = ['pending', 'done'];
 const VIEW_NAMES: Record<QueueView, string> = {
@@ -81,8 +83,8 @@ const judgmentCell = (row: InspectionQueueRow) => {
   );
 };
 
-const queueColumns = (uomOf: OqcWork['uomOf']): PcColumn<InspectionQueueRow>[] => [
-  pcMidColumn('no', stock.columns.no, 44, (_row, index) => index + 1),
+const queueColumns = (uomOf: OqcWork['uomOf'], before: number): PcColumn<InspectionQueueRow>[] => [
+  pcMidColumn('no', stock.columns.no, 44, (_row, index) => before + index + 1),
   pcMidColumn('status', t.pc.status, 84, (row) => toStatusBadge(row.statusCode).label),
   pcMidColumn('judgment', messages.oqcInspection.shipment.queue.judgmentColumn, 100, judgmentCell),
   pcTextColumn(
@@ -177,10 +179,15 @@ const SavedLot = ({ lot }: { lot: OqcWork['lot'] }) => {
 
 export const PcOqcInspection = () => {
   const queryClient = useQueryClient();
-  const work = useOqcWork({ isCheckedPerItem: true });
-  const { lot, lotMode, isNewFlow, shipmentForm, view, rows, queue, save, judgmentState } = work;
   const [scanText, setScanText] = useState('');
   const [movingId, setMovingId] = useState<number | null>(null);
+  const queue = usePagedQueue(() => {
+    setMovingId(null);
+    work.closeRequest();
+  });
+  const { view, rows, viewCount } = queue;
+  const work = useOqcWork({ isCheckedPerItem: true, queue });
+  const { lot, lotMode, isNewFlow, shipmentForm, save, judgmentState } = work;
   const settledId = usePaused(movingId, ROW_PAUSE_MS);
   const isScanned = useRef(false);
   const workRef = useRef<HTMLDivElement>(null);
@@ -246,10 +253,7 @@ export const PcOqcInspection = () => {
   usePcRowKeys({
     ids: hasEntry || isBusy ? [] : rows.map((row) => row.inspectionRequestId),
     current: currentId,
-    onMove: (id, index) => {
-      setMovingId(id);
-      if (index >= rows.length - NEAR_END_ROWS) work.loadMore();
-    },
+    onMove: setMovingId,
   });
 
   const hasLotWork = lotMode && (lot.lookup !== null || lot.lookupLoading);
@@ -274,7 +278,10 @@ export const PcOqcInspection = () => {
             value={view}
             options={VIEWS.map((value) => ({
               value,
-              text: `${VIEW_NAMES[value]} ${formatQty(work.viewCount[value])}`,
+              text:
+                viewCount === null
+                  ? VIEW_NAMES[value]
+                  : `${VIEW_NAMES[value]} ${formatQty(viewCount[value])}`,
             }))}
             isLocked={isBusy}
             onChange={(next) => {
@@ -305,27 +312,35 @@ export const PcOqcInspection = () => {
         </div>
 
         <PcSplit axis="y" name="oqc-inspection" className="is-oqc">
-          <PcSection title={VIEW_NAMES[view]}>
+          <PcSection
+            title={VIEW_NAMES[view]}
+            pages={
+              <PcPageNav
+                of={queue.page}
+                total={viewCount?.[view]}
+                isLocked={isBusy || (hasEntry && !lotMode)}
+              />
+            }
+          >
             <PcGrid
-              key={view}
+              key={`${view}-${String(queue.page.page)}`}
               label={t.queue.listName}
               storageKey="omf-mes:pop-pc:columns:oqc-queue"
-              columns={queueColumns(work.uomOf)}
+              columns={queueColumns(work.uomOf, rowsBefore(queue.page))}
               rows={rows}
               rowKey={(row) => String(row.inspectionRequestId)}
               isCurrent={(row) => row.inspectionRequestId === currentId}
               revealKey={currentId}
-              isLoading={queue.isPending}
+              isLoading={queue.isLoading}
               onRowClick={(row) => {
                 openRow(row.inspectionRequestId);
               }}
-              onNearEnd={work.loadMore}
               empty={
                 queue.isError ? (
                   <PcLoadFailed
                     title={t.pc.queueFailed}
                     retryLabel={t.pc.retry}
-                    onRetry={work.retryQueue}
+                    onRetry={queue.retry}
                   />
                 ) : view === 'pending' ? (
                   t.queue.empty

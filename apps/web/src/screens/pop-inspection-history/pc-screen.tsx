@@ -7,6 +7,7 @@ import {
   PcGrid,
   PcItemSpec,
   PcLoadFailed,
+  PcPageNav,
   PcSearchField,
   PcSearchTools,
   PcSection,
@@ -14,7 +15,9 @@ import {
   pcMidColumn,
   pcQtyColumn,
   pcTextColumn,
+  rowsBefore,
   usePaused,
+  usePcPage,
   usePcRowKeys,
   usePcShortcuts,
   type PcColumn,
@@ -33,9 +36,8 @@ import {
 } from './history-rows';
 import {
   inspectionHistoryKeys,
-  useFinalJudgments,
   useInspectionDetail,
-  useInspectionHistory,
+  useInspectionHistoryPage,
   useInspectionRounds,
 } from './queries';
 import { at } from './touch-screen';
@@ -45,7 +47,6 @@ const stock = messages.popStockInquiry;
 
 const ROW_PAUSE_MS = 120;
 const SEARCH_PAUSE_MS = 250;
-const NEAR_END_ROWS = 5;
 
 const JUDGMENT_CLASS: Partial<Record<JudgmentCode, string>> = {
   REJECTED: 'psi-bad',
@@ -82,11 +83,11 @@ export const PcInspectionHistory = () => {
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
   const settledQ = usePaused(q.trim(), SEARCH_PAUSE_MS);
-  const list = useInspectionHistory(period, settledQ);
+  const page = usePcPage([period, settledQ], () => {
+    setSelectedId(null);
+  });
+  const list = useInspectionHistoryPage(period, settledQ, page);
   const rows = list.data?.items ?? [];
-  const finalJudgments = useFinalJudgments(
-    rows.filter((row) => !isShipmentRequest(row)).map((row) => row.inspectionRequestId),
-  );
   const selected = rows.find((row) => row.inspectionRequestId === selectedId);
   const openId = selected?.inspectionRequestId ?? null;
   const settledId = usePaused(openId, ROW_PAUSE_MS);
@@ -102,28 +103,22 @@ export const PcInspectionHistory = () => {
     void queryClient.invalidateQueries({ queryKey: inspectionHistoryKeys.all });
   };
 
-  const loadMore = (): void => {
-    if (list.hasNextPage && !list.isFetching && !list.isError) void list.fetchNextPage();
-  };
-
   usePcShortcuts({ F8: refresh });
   usePcRowKeys({
     ids: rows.map((row) => row.inspectionRequestId),
     current: openId,
-    onMove: (id, index) => {
-      setSelectedId(id);
-      if (index >= rows.length - NEAR_END_ROWS) loadMore();
-    },
+    onMove: setSelectedId,
   });
 
+  const before = rowsBefore(page);
   const columns: PcColumn<InspectionRequest>[] = [
-    pcMidColumn('no', stock.columns.no, 52, (_row, index) => index + 1),
+    pcMidColumn('no', stock.columns.no, 52, (_row, index) => before + index + 1),
     pcMidColumn('inspectedAt', t.detail.inspectedAt, 146, (row) =>
       at(row.lastInspectedAt ?? row.confirmedAt),
     ),
     pcMidColumn('judgment', t.lots.judgment, 90, (row) =>
       judgmentCell(
-        requestJudgmentOf(row, finalJudgments),
+        requestJudgmentOf(row),
         row.statusCode === 'COMPLETED' ? t.none : t.judgment.inProgress,
       ),
     ),
@@ -192,9 +187,10 @@ export const PcInspectionHistory = () => {
                 <span className="psi-note">{t.pc.rows(list.data.total)}</span>
               )
             }
+            pages={<PcPageNav of={page} total={list.data?.total} />}
           >
             <PcGrid
-              key={`${period.from}|${period.to}|${settledQ}`}
+              key={`${period.from}|${period.to}|${settledQ}|${String(page.page)}`}
               label={t.list.label}
               storageKey="omf-mes:pop-pc:columns:inspection-history"
               columns={columns}
@@ -206,7 +202,6 @@ export const PcInspectionHistory = () => {
               onRowClick={(row) => {
                 setSelectedId(row.inspectionRequestId);
               }}
-              onNearEnd={loadMore}
               empty={
                 list.isError ? (
                   <PcLoadFailed
