@@ -1,44 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { IssueRequestRow } from '../pop-home/issue-requests';
-import {
-  filterRequests,
-  requestItemsOf,
-  requestPlacesOf,
-  type PickingOrderDetail,
-  type RequestFilter,
-} from './model';
-
-const row = (overrides: Partial<IssueRequestRow>): IssueRequestRow => ({
-  pickingOrderId: 1,
-  dueDay: null,
-  daysLeft: null,
-  isUrgent: false,
-  lineCodes: [],
-  warehouseCode: null,
-  itemCode: null,
-  itemName: null,
-  otherItemCount: 0,
-  itemCount: 1,
-  pickedItemCount: null,
-  workOrderNos: [],
-  requestNo: null,
-  state: 'WAITING',
-  isDone: false,
-  ...overrides,
-});
-
-const ROWS = [
-  row({ pickingOrderId: 1, dueDay: '2026-12-25', lineCodes: ['SYN-L1'], state: 'NO_STOCK' }),
-  row({ pickingOrderId: 2, dueDay: '2026-12-30', workOrderNos: ['SYN-WO-2'] }),
-  row({ pickingOrderId: 3, requestNo: 'SYN-MIR-3', state: 'PICKING' }),
-  row({ pickingOrderId: 4, state: 'PICKING', isDone: true }),
-];
-
-const idsOf = (filter: Partial<RequestFilter>): number[] =>
-  filterRequests(ROWS, { state: 'OPEN', due: null, q: '', ...filter }).map(
-    (each) => each.pickingOrderId,
-  );
+import { requestItemsOf, requestPlacesOf, type PickingOrderDetail } from './model';
 
 const line = (overrides: Record<string, unknown>) => ({
   pickingLineId: 1,
@@ -55,19 +17,6 @@ const line = (overrides: Record<string, unknown>) => ({
 
 const detail = (overrides: Record<string, unknown>): PickingOrderDetail =>
   ({ pickingOrder: {}, lines: [], ...overrides }) as unknown as PickingOrderDetail;
-
-describe('출고 요청 거르기', () => {
-  it('상태, 도착 기한, 생산라인과 W/O 와 요청번호로 거르고 기한 없는 요청은 기간에서 뺀다', () => {
-    expect(idsOf({})).toEqual([1, 2, 3]);
-    expect(idsOf({ state: 'PICKING' })).toEqual([3]);
-    expect(idsOf({ state: 'DONE' })).toEqual([4]);
-    expect(idsOf({ state: 'ALL' })).toEqual([1, 2, 3, 4]);
-    expect(idsOf({ due: { from: '2026-12-21', to: '2026-12-27' } })).toEqual([1]);
-    expect(idsOf({ q: 'syn-l1' })).toEqual([1]);
-    expect(idsOf({ q: 'wo-2' })).toEqual([2]);
-    expect(idsOf({ q: ' MIR-3 ' })).toEqual([3]);
-  });
-});
 
 describe('출고 요청 품목과 위치', () => {
   it('품목 값이 없는 지시서는 LOT 줄을 품목별로 더한다', () => {

@@ -16,8 +16,8 @@ const STATE_CLASS: Partial<Record<IssueRequestState, string>> = {
   PICKING: 'psi-new',
 };
 
-export const issueRequestColumns = (): PcColumn<IssueRequestRow>[] => [
-  pcMidColumn('no', stock.columns.no, 44, (_row, index) => index + 1),
+export const issueRequestColumns = (before: number): PcColumn<IssueRequestRow>[] => [
+  pcMidColumn('no', stock.columns.no, 44, (_row, index) => before + index + 1),
   {
     key: 'due',
     header: t.issueDue,

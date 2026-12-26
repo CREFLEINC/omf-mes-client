@@ -64,7 +64,7 @@ const byUrgentThenDue = (a: PickingOrder, b: PickingOrder): number =>
   nullsLast(a.requestedAt, b.requestedAt) ||
   a.pickingOrderId - b.pickingOrderId;
 
-const rowOf = (order: PickingOrder, today: string): IssueRequestRow => {
+export const issueRequestRowOf = (order: PickingOrder, today: string): IssueRequestRow => {
   const dueDay = dueDayOf(order);
   const demandLines = demandLineCodes(order.demandWorkOrders);
   const demandNos = (order.demandWorkOrders ?? []).map((each) => each.workOrderNo);
@@ -91,4 +91,5 @@ const rowOf = (order: PickingOrder, today: string): IssueRequestRow => {
 export const issueRequestRowsOf = (
   orders: readonly PickingOrder[],
   today: string,
-): IssueRequestRow[] => [...orders].sort(byUrgentThenDue).map((order) => rowOf(order, today));
+): IssueRequestRow[] =>
+  [...orders].sort(byUrgentThenDue).map((order) => issueRequestRowOf(order, today));
