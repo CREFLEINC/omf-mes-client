@@ -472,7 +472,7 @@ describe('M-01-15 반납 입고', () => {
     await user.click(await screen.findByRole('button', { name: t.pda.next }));
     await user.click(await screen.findByRole('button', { name: t.pda.skip }));
 
-    expect(await screen.findByText(/전송 대기$/, { selector: 'strong' })).toBeTruthy();
+    expect(await screen.findByText(/전송 대기$/, { selector: '.work-result span' })).toBeTruthy();
     expect(await screen.findByText(t.pda.waiting.empty)).toBeTruthy();
     expect(screen.queryByRole('button', { name: /SYN-B220/ })).toBeNull();
   });
