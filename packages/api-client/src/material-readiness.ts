@@ -213,6 +213,7 @@ export interface WarehouseMovementDocumentRow {
   receivedQty: number | null;
   inTransitQty: number;
   differenceQty: number;
+  openDifferenceQty?: number;
   statusCode: MovementDocumentStatusCode;
   lateDays: number;
 }
