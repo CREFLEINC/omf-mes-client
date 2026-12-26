@@ -67,12 +67,7 @@ import {
 } from './queries';
 import { canReprintBalance, useStockReprint, type StockLabelLot } from './reprint';
 import type { UnitPeriod } from '../pop-work-history/period';
-import {
-  findLocations,
-  LOCATION_STOCKS,
-  useStockLocations,
-  type LocationStockRow,
-} from './use-stock-locations';
+import { LOCATION_STOCKS, useStockLocations, type LocationStockRow } from './use-stock-locations';
 import { PeriodField } from '../pop-work-history/period-field';
 
 const tp = messages.popWorkHistory.period;
@@ -268,6 +263,9 @@ const PcStockBalances = ({
     warehouseId: view === 'location' ? warehouseId : null,
     qualityStatusCode: quality,
     text: filter?.kind === 'location' ? filter.locationCode : null,
+    onPageChange: () => {
+      setLocationCursor(null);
+    },
   });
 
   const list = isMaterialMode ? materials : items;
@@ -280,7 +278,7 @@ const PcStockBalances = ({
         : (isMaterialMode ? materialRows : itemRows).map((row) => row.itemId),
     ),
   ];
-  const isOnlyRow = rowIds.length === 1 && (view === 'location' || listPage.page === 1);
+  const isOnlyRow = rowIds.length === 1 && listPage.page === 1;
   const onlyId = filter !== null && isOnlyRow ? (rowIds[0] ?? null) : null;
   const openId = view === 'location' ? locationCursor : (selectedItemId ?? onlyId);
   const settledId = usePaused(openId, ROW_PAUSE_MS);
@@ -330,10 +328,7 @@ const PcStockBalances = ({
       : new Map(
           pickableLots.filter((lot) => lot.lotId === highlightLotId).map((lot) => [lot.lotId, lot]),
         );
-  const chosenLots =
-    view === 'location'
-      ? pickableLots.filter((lot) => picked.has(lot.lotId))
-      : [...picked.values()];
+  const chosenLots = [...picked.values()];
   const isAllOn = pickableLots.length > 0 && pickableLots.every((lot) => picked.has(lot.lotId));
   const isPickAllOff =
     pickableLots.length === 0 ||
@@ -410,20 +405,17 @@ const PcStockBalances = ({
     const value = raw.trim();
     if (value === '') {
       void queryClient.invalidateQueries({ queryKey: popStockKeys.all });
-      if (view === 'location' && warehouseId !== null) void locations.query.refetch();
       return;
     }
     setIsSearching(true);
     setSearchError(null);
     try {
       const found = await resolveScan(client, value, warehouseId);
+      const isLocationText =
+        view === 'location' && found.kind === 'none' && (await locations.hasLocation(value));
       setSearchText('');
       resetPick();
-      if (
-        view === 'location' &&
-        found.kind === 'none' &&
-        findLocations(locations.leaves, value).length > 0
-      ) {
+      if (isLocationText) {
         locations.restart();
         setFilter({ kind: 'location', locationCode: value, label: t.filter.text(value) });
         return;
@@ -487,6 +479,7 @@ const PcStockBalances = ({
     changeFinished(null);
     itemPage.onPage(1);
     detailPage.onPage(1);
+    locations.page.onPage(1);
   };
 
   const openReason = (): void => {
@@ -498,10 +491,7 @@ const PcStockBalances = ({
   usePcRowKeys({
     ids: rowIds,
     current: openId,
-    onMove: (id, index) => {
-      if (view === 'location' && index >= locations.shownRows.length - 5) locations.loadMore();
-      selectRow(id);
-    },
+    onMove: selectRow,
     ...(view === 'location'
       ? {
           onToggle: (index: number) => {
@@ -1147,8 +1137,7 @@ const PcStockBalances = ({
     (render: (stock: Balance) => ReactNode) =>
     ({ stock }: LocationStockRow): ReactNode =>
       stock === null ? null : render(stock);
-  const locationNameOf = ({ place: { location } }: LocationStockRow): string =>
-    locationMarkerLabel(location);
+  const locationNameOf = ({ location }: LocationStockRow): string => locationMarkerLabel(location);
 
   const locationColumns: PcColumn<LocationStockRow>[] = [
     {
@@ -1158,9 +1147,9 @@ const PcStockBalances = ({
       align: 'center',
       render: ofStock(pickCell),
     },
-    noColumn(),
-    pcTextColumn('rack', place.pc.rack, 110, ({ place: { rack } }) =>
-      rack.kind === 'rack' ? rack.name : t.none,
+    noColumn(rowsBefore(locations.page)),
+    pcTextColumn('rack', place.pc.rack, 110, ({ rack }) =>
+      rack === null ? t.none : locationMarkerLabel(rack),
     ),
     {
       key: 'name',
@@ -1214,42 +1203,50 @@ const PcStockBalances = ({
       140,
       ofStock((stock) => formatTransactionAt(stock.lotCreatedAt ?? null) ?? t.none),
     ),
-    pcMidColumn('level', place.pc.level, 50, (row) => row.place.level ?? t.none),
+    pcMidColumn('level', place.pc.level, 50, (row) => row.level ?? t.none),
   ];
   const cursorRow = locationCursor === null ? undefined : locations.rows[locationCursor];
 
   const locationSection = (
     <PcSplit axis="x" name="stock:locations" className="is-locations">
-      <PcSection title={place.zone.heading}>
-        <ZoneTree
-          zones={locations.zones}
-          scope={locations.scope}
-          onScope={(key) => {
-            locations.changeScope(key);
-            resetPick();
-          }}
-        />
+      <PcSection
+        title={place.zone.heading}
+        head={locations.isZonesError ? failed(t.loadFailed, locations.refetch) : null}
+      >
+        {locations.isZonesError ? null : (
+          <ZoneTree
+            zones={locations.zones}
+            scope={locations.scope}
+            onScope={(key) => {
+              locations.changeScope(key);
+              resetPick();
+            }}
+          />
+        )}
       </PcSection>
       <section className="psi-section">
         <div className="psi-head">
           <h2>{t.locationTable.stockTitle}</h2>
           {filterChip}
           {errorNote}
-          {searchError !== null || warehouseId === null || locations.isPending ? null : (
+          {searchError !== null || locations.summary === undefined ? null : (
             <>
-              <span className="psi-note">{t.counts.locations(locations.locationCount)}</span>
-              <span className="psi-note">{t.counts.lots(locations.lotCount)}</span>
+              <span className="psi-note">
+                {t.counts.locations(locations.summary.locationCount)}
+              </span>
+              <span className="psi-note">{t.counts.lots(locations.summary.lotCount)}</span>
             </>
           )}
           {reprintTools}
+          <PcPageNav of={locations.page} total={locations.total} />
         </div>
         <PcGrid
-          key={detailKey}
+          key={`${detailKey}-${String(locations.page.page)}`}
           label={t.locationTable.stockTitle}
           storageKey="omf-mes:pop-pc:columns:stock:rack"
           columns={locationColumns}
-          rows={locations.shownRows}
-          rowKey={({ place: { location }, stock }) =>
+          rows={locations.rows}
+          rowKey={({ location, stock }) =>
             stock === null
               ? String(location.locationId)
               : `${String(location.locationId)}-${balanceKeyOf(stock)}`
@@ -1269,7 +1266,6 @@ const PcStockBalances = ({
             setLocationCursor(locations.rows.indexOf(row));
             pickRow(row.stock);
           }}
-          onNearEnd={locations.loadMore}
           empty={
             locations.isError
               ? failed(t.loadFailed, locations.refetch)

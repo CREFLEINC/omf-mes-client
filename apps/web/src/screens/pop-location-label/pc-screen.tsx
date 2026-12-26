@@ -27,7 +27,7 @@ import { failureTextOf, LocationPrinter, LocationReissue } from './parts';
 import { useIssueCounts } from './queries';
 import { MAX_TARGETS, type LocationUsage } from './types';
 import { useLocationLabel } from './use-location-label';
-import { placesIn, scopeIn, WHOLE_WAREHOUSE, zoneNameOf, ZoneTree } from './zone-tree';
+import { placesIn, scopeIn, WHOLE_WAREHOUSE, zoneNameOf, zoneNodesOf, ZoneTree } from './zone-tree';
 import { isInPeriod, type UnitPeriod } from '../pop-work-history/period';
 import { LabelHubViews } from '../pop-label-print/hub-views';
 import { PeriodField } from '../pop-work-history/period-field';
@@ -275,7 +275,7 @@ export const PcLocationLabel = () => {
         <PcSplit axis="x" name="location-label" className="is-locations">
           <PcSection title={t.zone.heading}>
             <ZoneTree
-              zones={zones}
+              zones={zoneNodesOf(zones)}
               scope={shownScope}
               onScope={(key) => {
                 setScope(key);
