@@ -12,7 +12,7 @@
   overflow: hidden;
   border: 1px solid var(--outline);
   border-radius: var(--radius-sm);
-  background: var(--surface);
+  background: var(--pda-field-surface);
   cursor: text;
 }
 

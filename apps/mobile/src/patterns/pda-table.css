@@ -126,7 +126,7 @@
   padding: 0 var(--space-2);
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-sm);
-  background: var(--surface);
+  background: var(--pda-field-surface);
 }
 
 .pda-table__field:focus-within {

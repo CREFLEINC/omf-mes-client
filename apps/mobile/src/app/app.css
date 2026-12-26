@@ -5,8 +5,22 @@ body {
   overflow: hidden;
 }
 
+:root {
+  --pda-field-surface: #fff;
+}
+
+[data-theme='dark'] {
+  --pda-field-surface: var(--surface);
+}
+
 body {
   --primary-text: var(--on-surface);
+}
+
+[class*='_inputWrap_']:not([class*='_disabled_']),
+[class*='_areaWrap_']:not([class*='_disabled_']),
+body [aria-haspopup='listbox']:not(:disabled) {
+  background-color: var(--pda-field-surface);
 }
 
 .mobile-shell {
