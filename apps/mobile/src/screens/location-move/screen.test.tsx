@@ -313,7 +313,7 @@ describe('위치 이동 화면', () => {
     expect(screen.getByRole('region', { name: '도착 위치' })).toHaveTextContent(TO_CODE);
     await user.click(screen.getByRole('button', { name: '위치 이동 (1건)' }));
 
-    expect(await screen.findByText('이동을 완료했습니다')).toBeTruthy();
+    expect(await screen.findByText('ABC-123 120 EA 이동 완료')).toBeTruthy();
     expect(seen).toHaveLength(1);
 
     const sent = seen[0] as Request;

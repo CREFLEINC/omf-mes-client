@@ -88,17 +88,9 @@ export const stockTransfer = {
     title: '이동을 저장하지 못했습니다',
     description: '기록되지 않았습니다. 다시 시도해 주세요.',
   },
-  shipped: {
-    title: '반출했습니다',
-  },
   sent: {
-    title: '이동을 완료했습니다',
     inspections: (count: number) =>
       `수입검사 의뢰 ${String(count)}건이 생성되었습니다. 검사 합격 후 사용할 수 있습니다.`,
-  },
-  held: {
-    title: '이동을 전송 대기에 저장했습니다',
-    description: '연결되면 자동 전송됩니다. 반출과 도착은 순서대로 전송됩니다.',
   },
   rejected: {
     title: '이동을 전송하지 못했습니다',

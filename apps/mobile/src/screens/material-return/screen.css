@@ -140,21 +140,3 @@
   background: var(--surface-container-high);
   color: var(--on-surface);
 }
-
-.mreturn__done {
-  padding: var(--space-3);
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-}
-
-.mreturn__done-lot {
-  min-width: 0;
-  font-family: var(--font-mono, ui-monospace, monospace);
-}
-
-.mreturn__done-lot > span {
-  display: block;
-  overflow: hidden;
-  white-space: nowrap;
-}

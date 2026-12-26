@@ -31,6 +31,12 @@ import { useTerminalWarehouse } from '../../patterns/terminal-warehouse';
 import { useTerminalWarehouseScope } from '../../patterns/this-terminal';
 import { useUnsavedGuard } from '../../patterns/unsaved-guard';
 import { receivesTransfersWithIssues } from '../../patterns/warehouse-types';
+import {
+  waitingNotice,
+  WorkResult,
+  useWorkResult,
+  workedItemsText,
+} from '../../patterns/work-result';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure, useQueryErrorOf } from '../../patterns/load-failure';
@@ -42,10 +48,12 @@ import {
   useUnfinishedTransfers,
   type UnfinishedTransfer,
 } from '../stock-transfer/queries';
+import { ARRIVE_LABEL, notYetArrived } from '../stock-transfer/transfer';
 import {
   scannedIssueKey,
   useAlreadyReceived,
   useScannedGoodsIssue,
+  waitingIssueKeys,
   type IssueCandidate,
   type ScannedIssue,
 } from './queries';
@@ -81,9 +89,8 @@ import '../../patterns/list-box.css';
 import '../../patterns/pda-table.css';
 
 const t = messages.shopfloorReceipt;
+const wr = messages.workResult;
 const required = messages.common.required;
-
-type Outcome = 'held' | 'sent' | 'rejected';
 
 const VARIANCE_REASON = 'VARIANCE_REASON';
 
@@ -120,8 +127,8 @@ export const ShopfloorReceiptScreen = () => {
 
   const [scanned, setScanned] = useState<string | null>(null);
   const [lines, setLines] = useState<DraftLine[]>([]);
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const [putawayCount, setPutawayCount] = useState(0);
+  const [rejected, setRejected] = useState(false);
+  const workResult = useWorkResult();
   const [saveFailed, setSaveFailed] = useState(false);
   const inFlight = useRef(false);
   const [confirmedIds, setConfirmedIds] = useState<ReadonlySet<number>>(new Set());
@@ -144,6 +151,8 @@ export const ShopfloorReceiptScreen = () => {
     receivesTransfersWithIssues(useTerminalWarehouse()?.typeCode) &&
     typeof terminalWarehouseId === 'number';
   const arrivals = useUnfinishedTransfers(takesTransfers ? terminalWarehouseId : undefined);
+  const [arrivedIds, setArrivedIds] = useState<ReadonlySet<number>>(new Set());
+  const waitingArrivals = notYetArrived(arrivals.data ?? [], pendingOf(ARRIVE_LABEL), arrivedIds);
   const [arriving, setArriving] = useState<{
     found: UnfinishedTransfer;
     firstLotId: number | null;
@@ -153,7 +162,7 @@ export const ShopfloorReceiptScreen = () => {
   const lookup = found.data ?? null;
   const lotWithoutIssue = lookup?.kind === 'noneForLot' ? lookup.lotId : null;
   const matchedTransfer =
-    lotWithoutIssue === null ? undefined : transferWithLot(arrivals.data ?? [], lotWithoutIssue);
+    lotWithoutIssue === null ? undefined : transferWithLot(waitingArrivals, lotWithoutIssue);
   const seekingTransfer = lotWithoutIssue !== null && takesTransfers && arrivals.isPending;
   const transfersUnknown = lotWithoutIssue !== null && takesTransfers && arrivals.isError;
   const issue = lookup?.kind === 'issue' ? lookup.found : null;
@@ -242,6 +251,7 @@ export const ShopfloorReceiptScreen = () => {
     setSaveFailed(false);
     setNotice(null);
     setKeypadFor(null);
+    workResult.clear();
   };
 
   const linesOfCode = (value: string): { matched: DraftLine[]; bundle: boolean } => {
@@ -348,7 +358,7 @@ export const ShopfloorReceiptScreen = () => {
     setNotice(null);
   };
   // 이미 입고된 전표는 받을 수 없어 지울 작업이 없다 — 나갈 때 확인 창을 띄우지 않는다(omf-all-around#500).
-  const unsaved = outcome === null && !closed && lines.some(touched);
+  const unsaved = !rejected && !closed && lines.some(touched);
   useBackStep((issue !== null || lookup?.kind === 'pick') && !unsaved, dropIssue);
   const unsavedGuard = useUnsavedGuard(unsaved, dropIssue);
   useBackStep(cancellingReceipt, () => {
@@ -399,12 +409,13 @@ export const ShopfloorReceiptScreen = () => {
     setLines([]);
     setNotice(null);
     setKeypadFor(null);
-    setOutcome(null);
-    setPutawayCount(0);
+    setRejected(false);
     setSaveFailed(false);
     queryClient.removeQueries({ queryKey: scannedIssueKey });
     scanField.focus();
   };
+
+  const uomOf = (uomId: number): string => uomLabelOf(uoms.data, uomId);
 
   const submit = async () => {
     if (issue === null || worker === null || inFlight.current) {
@@ -445,16 +456,36 @@ export const ShopfloorReceiptScreen = () => {
         (result !== null && result.rejected.some((each) => mine(each.entry))) ||
         isRejected(draft.idempotencyKey)
       ) {
-        setOutcome('rejected');
+        setRejected(true);
         playErrorTone();
         return;
       }
 
       const waiting = result === null || result.remaining.some(mine);
 
-      setPutawayCount(putawayCountOf(result?.responses.get(draft.idempotencyKey)));
-      setOutcome(waiting ? 'held' : 'sent');
-      signal(waiting ? 'warn' : 'confirm');
+      const what = workedItemsText(
+        lines
+          .filter((line) => Number(line.receivedQty) > 0)
+          .map((line) => ({
+            itemId: line.itemId,
+            itemCode: itemLabels.get(line.itemId)?.itemCode ?? '',
+            qty: Number(line.receivedQty),
+            uom: uomOf(line.uomId),
+          })),
+      );
+      const putaways = putawayCountOf(result?.responses.get(draft.idempotencyKey));
+
+      queryClient.removeQueries({ queryKey: waitingIssueKeys.all });
+      restart();
+      workResult.show(
+        waiting
+          ? waitingNotice(what)
+          : {
+              tone: 'done',
+              title: wr.received(what),
+              body: putaways > 0 ? t.sent.putaway(putaways) : null,
+            },
+      );
     } finally {
       inFlight.current = false;
     }
@@ -471,6 +502,13 @@ export const ShopfloorReceiptScreen = () => {
           setArriving(null);
           restart();
           void arrivals.refetch();
+        }}
+        onDone={(stockTransferId, notice) => {
+          setArrivedIds((current) => new Set(current).add(stockTransferId));
+          setArriving(null);
+          restart();
+          void arrivals.refetch();
+          workResult.show(notice);
         }}
       />
     );
@@ -489,26 +527,15 @@ export const ShopfloorReceiptScreen = () => {
     );
   }
 
-  if (outcome !== null) {
+  if (rejected) {
     return (
       <div className="shopfloor-receipt with-bottom-action-bar">
-        {outcome === 'sent' ? (
-          <AlertBanner variant="success" title={t.sent.title}>
-            {putawayCount > 0 ? t.sent.putaway(putawayCount) : null}
-          </AlertBanner>
-        ) : null}
-        {outcome === 'held' ? (
-          <AlertBanner variant="warning" title={t.held.title}>
-            {t.held.description}
-          </AlertBanner>
-        ) : null}
-        {outcome === 'rejected' ? <RejectedNotice title={t.rejected.title} /> : null}
+        <RejectedNotice title={t.rejected.title} />
         <BottomActionBar primary={{ label: t.another, onClick: restart }} />
       </div>
     );
   }
 
-  const uomOf = (uomId: number): string => uomLabelOf(uoms.data, uomId);
   const doneCount = lines.filter((line) => resolved(line)).length;
   const noticeLines =
     notice === null ? [] : lines.filter((line) => notice.lineIds.includes(line.goodsIssueLineId));
@@ -553,16 +580,24 @@ export const ShopfloorReceiptScreen = () => {
         prompt={t.issue.scanPlaceholder}
       />
 
+      <WorkResult result={workResult} />
+
       {scanned === null && terminalWarehouseId !== null && terminalWarehouseId !== undefined ? (
         <WaitingIssueList
           warehouseId={terminalWarehouseId}
+          isQueued={(goodsIssueId) => queuedReceiptsFor(pendingOf(RECEIPT_LABEL), goodsIssueId) > 0}
           arrivals={takesTransfers ? arrivals : null}
+          transfers={takesTransfers ? waitingArrivals : []}
           warehouseCodeOf={(warehouseId) => warehouseFacts(warehouseId)?.code}
           onOpen={(entry) => {
             if (entry.kind === 'issue') open(entry.issue.goodsIssueNo);
-            else setArriving({ found: entry.found, firstLotId: null });
+            else {
+              workResult.clear();
+              setArriving({ found: entry.found, firstLotId: null });
+            }
           }}
           onCancelReceipt={() => {
+            workResult.clear();
             setCancellingReceipt(true);
           }}
         />

@@ -636,6 +636,26 @@ describe('생산창고 입고 화면', () => {
       expect(screen.queryByRole('button', { name: `${ISSUE_NO} 수령` })).toBeNull();
     });
 
+    it('연결이 끊긴 채 받은 출고는 전송 대기로 알리고 받을 자재 목록에서 뺀다', async () => {
+      token.value = tokenFor(55);
+      const user = userEvent.setup();
+      const lostReceipt: StubRoute = {
+        match: (req) =>
+          req.method === 'POST' && new URL(req.url).pathname === '/logistics/shopfloor-receipts',
+        respond: () => {
+          throw new TypeError('Failed to fetch');
+        },
+      };
+      mount({ extra: [terminalRoute(51), waitingRoute([]), lostReceipt] });
+      await user.click(await screen.findByRole('button', { name: `${ISSUE_NO} 수령` }));
+      await typeReceived(user, '500');
+      await user.click(screen.getByRole('button', { name: '입고 확정' }));
+
+      expect(await screen.findByText('RM-1001 500 EA 전송 대기')).toBeTruthy();
+      expect(await screen.findByRole('region', { name: '받을 자재' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: `${ISSUE_NO} 수령` })).toBeNull();
+    });
+
     it('이 단말 창고로 오는 출고만 묻고, 도착 위치 없이 작업지시로 바로 나간 출고는 보이지 않는다', async () => {
       token.value = tokenFor(55);
       const asked: URLSearchParams[] = [];
@@ -1319,7 +1339,7 @@ describe('생산창고 입고 화면', () => {
     expect(screen.getByText(/WO-700/)).toBeInTheDocument();
     await typeReceived(user, '500');
     await user.click(screen.getByRole('button', { name: '입고 확정' }));
-    expect(await screen.findByText('입고를 완료했습니다')).toBeInTheDocument();
+    expect(await screen.findByText(/입고 완료$/)).toBeInTheDocument();
     expect(seen).toHaveLength(1);
     const body = await seen[0]!.json();
     expect(body).toMatchObject({
@@ -1340,7 +1360,7 @@ describe('생산창고 입고 화면', () => {
     await typeReceived(user, '500');
     await user.click(screen.getByRole('button', { name: '입고 확정' }));
 
-    expect(await screen.findByText('입고를 완료했습니다')).toBeTruthy();
+    expect(await screen.findByText(/입고 완료$/)).toBeTruthy();
 
     await waitFor(() => {
       expect(seen).toHaveLength(1);
@@ -1430,7 +1450,7 @@ describe('생산창고 입고 화면', () => {
       expect(seen).toHaveLength(0);
       await user.click(screen.getByRole('button', { name: '이대로 입고 확정' }));
 
-      expect(await screen.findByText('입고를 완료했습니다')).toBeTruthy();
+      expect(await screen.findByText(/입고 완료$/)).toBeTruthy();
       expect(seen).toHaveLength(1);
       expect(await seen[0]?.json()).toMatchObject({
         lines: [
@@ -1455,7 +1475,7 @@ describe('생산창고 입고 화면', () => {
     button.click();
     button.click();
 
-    expect(await screen.findByText('입고를 완료했습니다')).toBeTruthy();
+    expect(await screen.findByText(/입고 완료$/)).toBeTruthy();
 
     const keys = new Set(seen.map((each) => each.headers.get('Idempotency-Key')));
 
@@ -1593,8 +1613,8 @@ describe('생산창고 입고 화면 — 창고 보충 출고(004)', () => {
     });
     await user.click(screen.getByRole('button', { name: '입고 확정' }));
 
-    expect(await screen.findByText('입고를 완료했습니다')).toBeTruthy();
-    expect(await screen.findByText('적치 요청 2건이 생성되었습니다')).toBeTruthy();
+    expect(await screen.findByText(/입고 완료$/)).toBeTruthy();
+    expect(await screen.findByText('적치할 자재가 2건 있습니다.')).toBeTruthy();
 
     const body = (await seen[0]?.json()) as Record<string, unknown>;
     expect(body).not.toHaveProperty('workOrderId');
@@ -1827,7 +1847,7 @@ describe('생산창고 입고 — 묶음 라벨', () => {
     });
     await user.click(confirmButton());
 
-    expect(await screen.findByText('입고를 완료했습니다')).toBeTruthy();
+    expect(await screen.findByText(/입고 완료$/)).toBeTruthy();
     const body = (await seen[0]?.json()) as { lines: { receivedQty: number }[] };
     expect(body.lines.map((each) => each.receivedQty)).toEqual([5, 5, 5, 5, 5, 5, 2]);
   });
@@ -1983,7 +2003,7 @@ describe('생산창고 입고 — 덜 받은 출고의 나머지 수령', () => 
 
     await user.click(screen.getByRole('button', { name: '입고 확정' }));
 
-    expect(await screen.findByText('입고를 완료했습니다')).toBeTruthy();
+    expect(await screen.findByText(/입고 완료$/)).toBeTruthy();
     const body = (await seen[0]?.json()) as { lines: unknown[] };
     expect(body.lines).toEqual([
       expect.objectContaining({ goodsIssueLineId: 1, issuedQty: 100, receivedQty: 100 }),

@@ -78,13 +78,8 @@ export const physicalCount: Translated<typeof ko.physicalCount> = {
     description: 'Chưa được ghi nhận. Hãy thử lại.',
   },
   sent: {
-    title: 'Đã xong vị trí này',
     partlyTitle: 'Đã lưu số lượng đã nhập',
     left: (count: string) => `Vị trí này còn ${count} dòng chưa đếm.`,
-  },
-  held: {
-    title: 'Đã đưa số lượng thực tế vào hàng chờ gửi',
-    description: 'Sẽ gửi khi có kết nối.',
   },
   rejected: {
     title: 'Không gửi được số lượng thực tế',

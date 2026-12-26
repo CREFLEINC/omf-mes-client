@@ -2,7 +2,6 @@ import { AlertBanner, Icon, Select } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ApiError } from '@omf-mes/api-client';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
 
 import { useAdvanceTo } from '../../patterns/advance-to';
 import { useBackStep } from '../../patterns/back-step';
@@ -25,6 +24,13 @@ import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useTerminalWarehouses } from '../../patterns/this-terminal';
 import { useUnsavedGuard } from '../../patterns/unsaved-guard';
+import {
+  waitingNotice,
+  WorkResult,
+  useWorkResult,
+  workedItemsText,
+  type WorkResultNotice,
+} from '../../patterns/work-result';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure, useQueryErrorOf } from '../../patterns/load-failure';
@@ -67,9 +73,9 @@ import '../../patterns/list-box.css';
 import '../../patterns/list-title.css';
 import '../../patterns/place-row.css';
 import '../../patterns/scan-note.css';
-import '../../patterns/screen-notice.css';
 
 const t = messages.productReceipt;
+const wr = messages.workResult;
 const required = messages.common.required;
 
 const isRestrictedRejection = (error: ApiError | undefined): boolean =>
@@ -78,7 +84,7 @@ const isRestrictedRejection = (error: ApiError | undefined): boolean =>
     ? error.errors.some((item) => item.code === 'LOCATION_ITEM_RESTRICTED')
     : error.kind !== 'network' && error.code === 'LOCATION_ITEM_RESTRICTED');
 
-type Outcome = 'held' | 'sent' | 'receivedOnly' | 'putawayRejected' | 'rejected';
+type Outcome = 'putawayRejected' | 'rejected';
 
 export const ProductReceiptScreen = () => {
   useScreenTitle(t.title);
@@ -96,6 +102,7 @@ export const ProductReceiptScreen = () => {
   const [restrictedRejection, setRestrictedRejection] = useState(false);
   const [lines, setLines] = useState<DraftLine[]>([]);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const workResult = useWorkResult();
   const [rejectedKey, setRejectedKey] = useState<string | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
   const [keypadFor, setKeypadFor] = useState<string | null>(null);
@@ -312,6 +319,7 @@ export const ProductReceiptScreen = () => {
       setAddedKey(null);
       setDuplicateKey(null);
       setViewKey(null);
+      workResult.clear();
     },
   });
 
@@ -352,6 +360,16 @@ export const ProductReceiptScreen = () => {
     setDuplicateKey(null);
     setViewKey(null);
     unitScan.focus();
+  };
+
+  const itemOf = (line: DraftLine) => ({
+    itemCode: itemLabels.get(line.itemId)?.itemCode ?? referenceLabel(itemCode(line.itemId)),
+    itemName: itemLabels.get(line.itemId)?.itemName ?? '',
+  });
+
+  const finish = (notice: WorkResultNotice) => {
+    restart();
+    workResult.show(notice);
   };
 
   const submit = async () => {
@@ -406,15 +424,30 @@ export const ProductReceiptScreen = () => {
         return;
       }
 
+      const what = workedItemsText(
+        lines.map((line) => ({
+          itemId: line.itemId,
+          itemCode: itemOf(line).itemCode,
+          qty: Number(line.qty),
+          uom: '',
+        })),
+      );
+      const putawayLeft: WorkResultNotice = {
+        tone: 'todo',
+        title: wr.received(what),
+        body: t.receivedOnly.hint,
+        action: { to: '/putaway', label: t.receivedOnly.action },
+      };
+
       if (result === null || result.remaining.some(mine)) {
-        setOutcome('held');
+        finish(waitingNotice(what, t.held.description));
         return;
       }
 
       const taskIds = putawayTaskIdsOf(result.responses.get(draft.idempotencyKey));
 
       if (taskIds.length === 0) {
-        setOutcome('receivedOnly');
+        finish(putawayLeft);
         return;
       }
 
@@ -443,7 +476,15 @@ export const ProductReceiptScreen = () => {
         return;
       }
 
-      setOutcome(putaway === null || putaway.remaining.some(isMine) ? 'receivedOnly' : 'sent');
+      finish(
+        putaway === null || putaway.remaining.some(isMine)
+          ? putawayLeft
+          : {
+              tone: 'done',
+              title: wr.stored(what),
+              body: managed ? wr.at(destination.locationCode) : null,
+            },
+      );
     } finally {
       inFlight.current = false;
     }
@@ -456,23 +497,8 @@ export const ProductReceiptScreen = () => {
 
     return (
       <div className="product-receipt with-bottom-action-bar">
-        {outcome === 'sent' ? <AlertBanner variant="success" title={t.sent.title} /> : null}
-        {outcome === 'receivedOnly' ? (
-          <div className="shell-notice" role="status">
-            <Icon name="warning" size={20} />
-            <span className="shell-notice__text">{t.receivedOnly.title}</span>
-            <Link to="/putaway" className="screen-notice__action">
-              {t.receivedOnly.action}
-            </Link>
-          </div>
-        ) : null}
         {restrictedRejection ? <AlertBanner variant="error" title={t.location.notAllowed} /> : null}
         {outcome === 'putawayRejected' ? <RejectedNotice title={t.putawayRejected.title} /> : null}
-        {outcome === 'held' ? (
-          <AlertBanner variant="warning" title={t.held.title}>
-            {t.held.description}
-          </AlertBanner>
-        ) : null}
         {outcome === 'rejected' ? (
           <>
             <RejectedNotice title={t.rejected.title} />
@@ -486,10 +512,6 @@ export const ProductReceiptScreen = () => {
     );
   }
 
-  const itemOf = (line: DraftLine) => ({
-    itemCode: itemLabels.get(line.itemId)?.itemCode ?? referenceLabel(itemCode(line.itemId)),
-    itemName: itemLabels.get(line.itemId)?.itemName ?? '',
-  });
   const lotNoText = (line: DraftLine) => referenceLabel(lotNo(line.lotId));
   const setQty = (key: string, value: string) => {
     setLines((current) =>
@@ -653,6 +675,7 @@ export const ProductReceiptScreen = () => {
             prompt={t.unit.scanPlaceholder}
           />
           <div className="product-receipt__status">{result}</div>
+          <WorkResult result={workResult} />
           <section className="list-box" aria-label={t.warehouse.pick}>
             <p className="place-row">
               <span className="place-row__label">{t.warehouse.pick}</span>

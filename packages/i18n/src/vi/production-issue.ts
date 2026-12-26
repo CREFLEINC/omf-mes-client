@@ -150,6 +150,8 @@ export const productionIssue: Translated<typeof ko.productionIssue> = {
     title: 'Đã xuất kho',
     summary: (goodsIssueNo: string, lots: number, mode: string) =>
       `${goodsIssueNo} · ${String(lots)} LOT · ${mode}`,
+    brief: (goodsIssueNo: string, lots: number) =>
+      `Số phiếu xuất kho ${goodsIssueNo}, ${String(lots)} LOT`,
     modePicked: 'Xuất có lấy hàng',
     modeUnpicked: 'Hoàn tất không lấy hàng',
     item: 'Vật tư',

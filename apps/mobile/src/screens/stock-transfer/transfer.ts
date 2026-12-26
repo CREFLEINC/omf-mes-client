@@ -389,6 +389,20 @@ export const arrivalGapsOf = (
     }))
     .filter((gap) => gap.receivedQty < gap.shippedQty);
 
+const arrivePathOf = (stockTransferId: number): string =>
+  `/logistics/stock-transfers/${String(stockTransferId)}:arrive`;
+
+export const notYetArrived = <T extends { transfer: Pick<StockTransfer, 'stockTransferId'> }>(
+  transfers: readonly T[],
+  queued: readonly { path: string }[],
+  arrivedIds: ReadonlySet<number>,
+): T[] =>
+  transfers.filter(
+    ({ transfer: { stockTransferId } }) =>
+      !arrivedIds.has(stockTransferId) &&
+      !queued.some((entry) => entry.path === arrivePathOf(stockTransferId)),
+  );
+
 export const toArriveDraft = (
   transfer: StockTransfer,
   arrived: readonly ArrivedLine[],
@@ -412,7 +426,7 @@ export const toArriveDraft = (
     workerNo,
     idempotencyKey: createIdempotencyKey(),
     method: 'POST',
-    path: `/logistics/stock-transfers/${String(transfer.stockTransferId)}:arrive`,
+    path: arrivePathOf(transfer.stockTransferId),
     body,
     occurredAt: now.toISOString(),
     confirmation: 'pending',

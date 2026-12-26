@@ -137,6 +137,7 @@ import { putawayHistory } from './putaway-history';
 import { shellHome } from './shell-home';
 import { taskFlow } from './task-flow';
 import { shellNav } from './shell-nav';
+import { workResult } from './work-result';
 import { workerAssignment } from './worker-assignment';
 import { popLocationLabel } from './pop-location-label';
 import { popLabelHistory } from './pop-label-history';
@@ -325,6 +326,7 @@ export const ko = {
   shellHome,
   taskFlow,
   shellNav,
+  workResult,
   workerAssignment,
   popLocationLabel,
   popLabelHistory,

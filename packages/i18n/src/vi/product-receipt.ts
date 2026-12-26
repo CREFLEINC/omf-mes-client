@@ -78,18 +78,14 @@ export const productReceipt: Translated<typeof ko.productReceipt> = {
     title: 'Không lưu được việc nhập kho',
     description: 'Chưa được ghi nhận. Hãy thử lại.',
   },
-  sent: {
-    title: 'Đã nhập kho và cất hàng',
-  },
   receivedOnly: {
-    title: 'Đã nhập kho. Còn lại việc cất hàng',
-    action: 'Đến màn hình cất hàng',
+    hint: 'Còn lại việc cất hàng.',
+    action: 'Cất hàng',
   },
   putawayRejected: {
     title: 'Đã nhập kho. Không gửi được việc cất hàng',
   },
   held: {
-    title: 'Đã đưa việc nhập kho vào hàng chờ gửi',
     description: 'Sẽ gửi khi có kết nối. Cất hàng làm tiếp ở màn hình cất hàng sau đó.',
   },
   rejected: {

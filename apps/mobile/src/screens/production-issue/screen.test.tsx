@@ -864,6 +864,32 @@ describe('M-01-16 생산창고 출고 — 출고 완료', () => {
     expect(await screen.findByRole('button', { name: /PK-45/ })).toBeTruthy();
   });
 
+  it('초과 출고가 없으면 결과 화면 없이 목록으로 돌아가 결과를 띠로 보인다', async () => {
+    const user = userEvent.setup();
+    mount({
+      lines: [
+        baseLine({ plannedQty: 150 }),
+        baseLine({
+          pickingLineId: 3,
+          lineNo: 3,
+          ...PAD,
+          lotId: 201,
+          lotNo: 'SP-1',
+          plannedQty: 60,
+        }),
+      ],
+    });
+    await openOrder(user);
+    await user.click(screen.getByRole('button', { name: t.order.complete }));
+    const sheet = await screen.findByRole('dialog', { name: t.complete.title });
+    await user.click(within(sheet).getByRole('button', { name: t.complete.confirm }));
+
+    expect(await screen.findByText('RM-1020 외 1품목 출고 완료')).toBeTruthy();
+    expect(screen.getByText(t.result.brief('GI-2612-0112', 2))).toBeTruthy();
+    expect(screen.queryByText(t.result.excess)).toBeNull();
+    expect(await screen.findByRole('button', { name: /PK-45/ })).toBeTruthy();
+  });
+
   it('US3-1 알림에서 「취소」하면 아무것도 보내지 않는다', async () => {
     const user = userEvent.setup();
     const { sent } = mount();

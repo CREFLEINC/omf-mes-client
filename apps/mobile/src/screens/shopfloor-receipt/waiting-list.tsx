@@ -8,7 +8,7 @@ import { useItemLabels } from '../../patterns/masters';
 import { plantShortDateTime, plantToday } from '../../patterns/plant-time';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { planHeadOf } from '../production-issue/model';
-import type { useUnfinishedTransfers } from '../stock-transfer/queries';
+import type { UnfinishedTransfer, useUnfinishedTransfers } from '../stock-transfer/queries';
 import { useWaitingIssues } from './queries';
 import { groupWaitingByDay, waitingEntriesOf, type WaitingEntry } from './waiting';
 import '../../patterns/list-box.css';
@@ -19,22 +19,25 @@ const LATE_FROM_DAYS = 2;
 
 export const WaitingIssueList = ({
   warehouseId,
+  isQueued,
   arrivals,
+  transfers,
   warehouseCodeOf,
   onOpen,
   onCancelReceipt,
 }: {
   warehouseId: number | 'plant';
-  arrivals: ReturnType<typeof useUnfinishedTransfers> | null;
+  isQueued: (goodsIssueId: number) => boolean;
+  arrivals: Pick<ReturnType<typeof useUnfinishedTransfers>, 'isPending' | 'error'> | null;
+  transfers: readonly UnfinishedTransfer[];
   warehouseCodeOf: (warehouseId: number) => string | undefined;
   onOpen: (entry: WaitingEntry) => void;
   onCancelReceipt: () => void;
 }) => {
   const failureText = useLoadFailure();
   const waiting = useWaitingIssues(warehouseId);
-  const transfers = arrivals?.data ?? [];
   const list = waitingEntriesOf(
-    waiting.data?.issues ?? [],
+    (waiting.data?.issues ?? []).filter((issue) => !isQueued(issue.goodsIssueId)),
     waiting.data?.partialIds ?? new Set(),
     transfers,
   );

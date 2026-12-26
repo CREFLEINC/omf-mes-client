@@ -1,0 +1,89 @@
+import { Icon, IconButton } from '@crefle/web-ui';
+import { messages } from '@omf-mes/i18n';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router';
+
+import { formatPackQty } from './package-qty';
+import { signal } from './scan-feedback';
+import './work-result.css';
+
+const t = messages.workResult;
+
+export interface WorkResultNotice {
+  tone: 'done' | 'todo' | 'waiting';
+  title: string;
+  body?: string | null;
+  action?: { to: string; label: string };
+}
+
+export interface WorkedLine {
+  itemId: number;
+  itemCode: string;
+  qty: number;
+  uom: string;
+}
+
+const ICONS = { done: 'check_circle', todo: 'warning', waiting: 'cloud_upload' } as const;
+
+export const workedItemsText = (lines: readonly WorkedLine[]): string => {
+  const itemCode = lines.find((line) => line.itemCode !== '')?.itemCode;
+  const items = new Set(lines.map((line) => line.itemId)).size;
+
+  if (itemCode === undefined) return '';
+  if (items > 1) return t.withOthers(itemCode, items - 1);
+
+  const uoms = new Set(lines.map((line) => line.uom));
+  if (uoms.size > 1) return itemCode;
+
+  const total = lines.reduce((sum, line) => sum + line.qty, 0);
+  return `${itemCode} ${formatPackQty(total)}\u00a0${[...uoms][0] ?? ''}`.trim();
+};
+
+export const waitingNotice = (what: string, hint: string = t.waitingHint): WorkResultNotice => ({
+  tone: 'waiting',
+  title: t.waiting(what),
+  body: hint,
+});
+
+export const useWorkResult = () => {
+  const [notice, setNotice] = useState<WorkResultNotice | null>(null);
+  const show = useCallback((next: WorkResultNotice) => {
+    setNotice(next);
+    signal(next.tone === 'done' ? 'confirm' : 'warn');
+  }, []);
+  const clear = useCallback(() => {
+    setNotice(null);
+  }, []);
+
+  return useMemo(() => ({ notice, show, clear }), [notice, show, clear]);
+};
+
+export const WorkResult = ({
+  result: { notice, clear },
+}: {
+  result: ReturnType<typeof useWorkResult>;
+}) => {
+  const band = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (notice !== null) band.current?.scrollIntoView?.({ block: 'center' });
+  }, [notice]);
+
+  if (notice === null) return null;
+
+  return (
+    <div ref={band} className="work-result" data-tone={notice.tone} role="status">
+      <Icon name={ICONS[notice.tone]} size={22} />
+      <div className="work-result__text">
+        <strong>{notice.title}</strong>
+        {notice.body === undefined || notice.body === null ? null : <span>{notice.body}</span>}
+        {notice.action === undefined ? null : (
+          <Link to={notice.action.to} className="screen-notice__action">
+            {notice.action.label}
+          </Link>
+        )}
+      </div>
+      <IconButton icon="close" size="md" aria-label={t.close} onClick={clear} />
+    </div>
+  );
+};

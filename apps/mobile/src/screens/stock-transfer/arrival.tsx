@@ -17,16 +17,16 @@ import {
 } from '../../patterns/locations';
 import { useScannedLot } from '../../patterns/lots';
 import { uomLabelOf, useItemLabels, useUomCodes } from '../../patterns/masters';
-import { useOutbox } from '../../patterns/outbox';
 import { formatPackQty } from '../../patterns/package-qty';
 import { RejectedNotice } from '../../patterns/rejected-notice';
 import { signal } from '../../patterns/scan-feedback';
 import { ScanZone } from '../../patterns/scan-zone';
 import { useScanField } from '../../patterns/use-scan-field';
+import { waitingNotice, workedItemsText, type WorkResultNotice } from '../../patterns/work-result';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { ArriveLots, arriveQtyFieldId } from './arrive-lots';
 import { useLotsById, useWarehouses, type UnfinishedTransfer } from './queries';
-import { useSendTransfer, type Outcome } from './send';
+import { useSendTransfer } from './send';
 import {
   arrivalGapsOf,
   arrivalInspectionCountOf,
@@ -42,12 +42,14 @@ import { lotTailOf } from './transfer-tally';
 import './screen.css';
 
 const t = messages.stockTransfer;
+const wr = messages.workResult;
 
 export interface TransferArrivalProps {
   found: UnfinishedTransfer;
   firstLotId: number | null;
   nextLabel: string;
   onLeave: () => void;
+  onDone: (stockTransferId: number, notice: WorkResultNotice) => void;
 }
 
 export const TransferArrival = ({
@@ -55,9 +57,9 @@ export const TransferArrival = ({
   firstLotId,
   nextLabel,
   onLeave,
+  onDone,
 }: TransferArrivalProps) => {
   const failureText = useLoadFailure();
-  const { responseOf } = useOutbox();
   const { worker } = useWorkerSession();
   const send = useSendTransfer();
 
@@ -70,8 +72,7 @@ export const TransferArrival = ({
   const [arriveKeypadFor, setArriveKeypadFor] = useState<number | null>(null);
   const [gapOpen, setGapOpen] = useState(false);
   const [notInTransfer, setNotInTransfer] = useState(false);
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const [sentKey, setSentKey] = useState<string | null>(null);
+  const [rejected, setRejected] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const [blocked, setBlocked] = useState<string | null>(null);
   const inFlight = useRef(false);
@@ -173,36 +174,42 @@ export const TransferArrival = ({
         worker.workerNo,
       );
 
-      setSentKey(draft.idempotencyKey);
-
       const result = await send(draft);
 
       if (result.kind === 'notSaved') setSaveFailed(true);
       else if (result.kind === 'lotBlocked') setBlocked(result.message);
-      else setOutcome(result.kind);
+      else if (result.kind === 'rejected') setRejected(true);
+      else {
+        const what = workedItemsText(
+          arrived.map(({ line, receivedQty }) => ({
+            itemId: line.itemId,
+            itemCode: arriveItems.get(line.itemId)?.itemCode ?? '',
+            qty: receivedQty,
+            uom: uomOf(line.uomId),
+          })),
+        );
+        const inspections = result.kind === 'sent' ? arrivalInspectionCountOf(result.response) : 0;
+
+        onDone(
+          transfer.stockTransferId,
+          result.kind === 'held'
+            ? waitingNotice(what)
+            : {
+                tone: 'done',
+                title: wr.moved(what),
+                body: inspections > 0 ? t.sent.inspections(inspections) : null,
+              },
+        );
+      }
     } finally {
       inFlight.current = false;
     }
   };
 
-  if (outcome !== null) {
-    const arrivalInspections = sentKey === null ? 0 : arrivalInspectionCountOf(responseOf(sentKey));
-
+  if (rejected) {
     return (
       <div className="stock-transfer with-bottom-action-bar">
-        {outcome !== 'sent' ? null : arrivalInspections > 0 ? (
-          <AlertBanner variant="success" title={t.sent.title}>
-            {t.sent.inspections(arrivalInspections)}
-          </AlertBanner>
-        ) : (
-          <AlertBanner variant="success" title={t.sent.title} />
-        )}
-        {outcome === 'held' ? (
-          <AlertBanner variant="warning" title={t.held.title}>
-            {t.held.description}
-          </AlertBanner>
-        ) : null}
-        {outcome === 'rejected' ? <RejectedNotice title={t.rejected.title} /> : null}
+        <RejectedNotice title={t.rejected.title} />
         <BottomActionBar primary={{ label: nextLabel, onClick: onLeave }} />
       </div>
     );

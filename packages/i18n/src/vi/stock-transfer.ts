@@ -92,17 +92,9 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
     title: 'Không lưu được lượt chuyển',
     description: 'Chưa được ghi nhận. Hãy thử lại.',
   },
-  shipped: {
-    title: 'Đã xuất đi',
-  },
   sent: {
-    title: 'Đã xong lượt chuyển',
     inspections: (count: number) =>
       `Đã tạo ${String(count)} yêu cầu kiểm tra đầu vào. Có thể sử dụng sau khi kiểm tra đạt.`,
-  },
-  held: {
-    title: 'Đã đưa lượt chuyển vào hàng chờ gửi',
-    description: 'Sẽ gửi khi có kết nối. Xuất đi và đến nơi sẽ gửi theo đúng thứ tự.',
   },
   rejected: {
     title: 'Không gửi được lượt chuyển',

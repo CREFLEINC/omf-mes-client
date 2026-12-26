@@ -27,6 +27,12 @@ import { ScanZone } from '../../patterns/scan-zone';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useUnsavedGuard } from '../../patterns/unsaved-guard';
+import {
+  waitingNotice,
+  WorkResult,
+  useWorkResult,
+  workedItemsText,
+} from '../../patterns/work-result';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { SwitchWarehouseDialog, useWarehouseChoice } from '../../patterns/warehouse-choice';
 import { useTerminalWarehouse } from '../putaway/queries';
@@ -53,8 +59,7 @@ import '../stock-transfer/screen.css';
 
 const t = messages.locationMove;
 const st = messages.stockTransfer;
-
-type Outcome = 'held' | 'sent' | 'rejected';
+const wr = messages.workResult;
 
 type Problem =
   | { kind: 'otherWarehouse' }
@@ -117,7 +122,8 @@ export const LocationMoveScreen = () => {
   const [stockGap, setStockGap] = useState<false | 'noStock' | 'inTransit'>(false);
   const [unknownBusinessUnit, setUnknownBusinessUnit] = useState(false);
   const [lifecycleNotice, setLifecycleNotice] = useState<string | null>(null);
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [rejected, setRejected] = useState(false);
+  const workResult = useWorkResult();
   const [saveFailed, setSaveFailed] = useState(false);
   const [keypadFor, setKeypadFor] = useState<number | null>(null);
   const inFlight = useRef(false);
@@ -311,6 +317,7 @@ export const LocationMoveScreen = () => {
       setLifecycleNotice(null);
       setProblem(null);
       setPlacedNotice(false);
+      workResult.clear();
       setScanned(value.trim());
     },
   });
@@ -331,19 +338,25 @@ export const LocationMoveScreen = () => {
 
   const restart = () => {
     clear();
-    setOutcome(null);
+    setRejected(false);
     setSaveFailed(false);
+    setKeypadFor(null);
   };
 
   const holding = lines.length > 0;
-  useBackStep(holding && outcome !== null, restart);
-  const unsavedGuard = useUnsavedGuard(holding && outcome === null, clear);
+  useBackStep(holding && rejected, restart);
+  const unsavedGuard = useUnsavedGuard(holding && !rejected, clear);
   useBackStep(viewLotId !== null, () => {
     setViewLotId(null);
   });
 
   const keypadAt = lines.findIndex((line) => line.lotId === keypadFor);
   const keypad = keypadAt === -1 ? null : { line: lines[keypadAt] as DraftLine };
+
+  const itemOf = (line: DraftLine) => ({
+    itemCode: itemLabels.get(line.itemId)?.itemCode ?? '',
+    itemName: itemLabels.get(line.itemId)?.itemName ?? '',
+  });
 
   const move = async () => {
     if (
@@ -374,38 +387,44 @@ export const LocationMoveScreen = () => {
       const mine = (each: { idempotencyKey: string }) =>
         each.idempotencyKey === draft.idempotencyKey;
 
-      setOutcome(
+      if (
         (result !== null && result.rejected.some((each) => mine(each.entry))) ||
-          isRejected(draft.idempotencyKey)
-          ? 'rejected'
-          : result === null || result.remaining.some(mine)
-            ? 'held'
-            : 'sent',
+        isRejected(draft.idempotencyKey)
+      ) {
+        setRejected(true);
+        return;
+      }
+
+      const what = workedItemsText(
+        lines.map((line) => ({
+          itemId: line.itemId,
+          itemCode: itemOf(line).itemCode,
+          qty: Number(line.qty),
+          uom: uomOf(line.uomId),
+        })),
       );
+
+      restart();
+      workResult.show(
+        result === null || result.remaining.some(mine)
+          ? waitingNotice(what)
+          : { tone: 'done', title: wr.moved(what), body: wr.at(place.locationCode) },
+      );
+      field.focus({ preventScroll: true });
     } finally {
       inFlight.current = false;
     }
   };
 
-  if (outcome !== null) {
+  if (rejected) {
     return (
       <div className="stock-transfer with-bottom-action-bar">
-        {outcome === 'sent' ? <AlertBanner variant="success" title={st.sent.title} /> : null}
-        {outcome === 'held' ? (
-          <AlertBanner variant="warning" title={t.held.title}>
-            {t.held.description}
-          </AlertBanner>
-        ) : null}
-        {outcome === 'rejected' ? <RejectedNotice title={st.rejected.title} /> : null}
+        <RejectedNotice title={st.rejected.title} />
         <BottomActionBar primary={{ label: st.another, onClick: restart }} />
       </div>
     );
   }
 
-  const itemOf = (line: DraftLine) => ({
-    itemCode: itemLabels.get(line.itemId)?.itemCode ?? '',
-    itemName: itemLabels.get(line.itemId)?.itemName ?? '',
-  });
   const nameOf = (line: DraftLine): string => st.from.name(itemOf(line).itemCode, line.lotNo);
   const setQty = (lotId: number, value: string) => {
     setLines((current) =>
@@ -529,6 +548,7 @@ export const LocationMoveScreen = () => {
     >
       <ScanZone field={field} label={t.scan.label} prompt={t.scan.prompt} />
       <div className="stock-transfer__status">{notice}</div>
+      <WorkResult result={workResult} />
       {block === null ? null : (
         <AlertBanner variant="error" title={blockText(block).title}>
           {blockText(block).body}

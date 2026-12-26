@@ -234,8 +234,7 @@ export type Done =
       warehouseName: string;
     }
   | { kind: 'staged'; lot: ReturnLot; qty: number }
-  | { kind: 'whole'; lot: ReturnLot; qty: number; warehouseName: string }
-  | { kind: 'queued'; lot: ReturnLot; qty: number };
+  | { kind: 'whole'; lot: ReturnLot; qty: number; warehouseName: string };
 
 export const doneOf = (
   lot: ReturnLot,
