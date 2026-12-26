@@ -20,6 +20,7 @@ describe('이 기기 창고에서 쓰는 작업만 홈에 둔다', () => {
   it('생산 창고', () => {
     expect(pathsAt({ typeCode: 'PRODUCTION' })).toEqual([
       '/shopfloor-receipt',
+      '/putaway',
       '/production-issue',
       '/material-input',
       '/material-return',
