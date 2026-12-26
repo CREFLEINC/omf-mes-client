@@ -23,6 +23,7 @@ export const common: Translated<typeof ko.common> = {
     clear: 'Xóa từ khóa',
     noMatch: 'Không tìm thấy mặt hàng',
   },
+  urgent: 'Khẩn',
   shortage: {
     label: 'Thiếu SX',
     date: 'Hạn đến',

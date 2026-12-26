@@ -64289,6 +64289,8 @@ export interface components {
        * @example 2026-08-06T09:12:00+09:00
        */
       requiredAt?: string | null;
+      /** @description 긴급 — 생산일 2근무일 전 0시(공장 현지)가 지난 뒤에 배포한 W/O 의 자재 요청이다. 여러 W/O 를 묶은 요청은 하나라도 긴급이면 긴급이다. 제때 배포했는데 요청이나 출고가 늦어진 것은 긴급이 아니다. 근거: 사용자 결정 2026-12-26 */
+      urgent?: boolean;
       /** @description 전표의 진행 상태 — 등록(REGISTERED) · 전기완료(POSTED) · 취소요청(CANCEL_REQUESTED) · 취소완료(CANCELLED). ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=LOGISTICS_DOCUMENT_STATUS 로 받는다(공유계약 G-32 · 2026-09-02 등재). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. ⛔ 시스템 소유다 — 고객이 W-06-06 공통코드 마스터에서 이 값을 편집하면 안 된다. 취소 가부 판정이 이 값에 걸린다(W-01-13 §5-1 관문 ② 「전기됐는가」 — 전기 전은 상태 전이만, 전기 후는 원장 역트랜잭션이다). 근거: W-01-13 §5-3 이 문서 9종을 동형으로 두고 같은 화면 §3 목업이 네 값을 그린다(사용자 결정 2026-09-02). WAITING(대기) = 출고 작업일 00:00 전의 계획 기반 요청 — 피킹 지시가 없다. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
       statusCode: string;
       /**
@@ -65044,6 +65046,8 @@ export interface components {
        * @example 2026-12-26T01:00:00Z
        */
       requiredAt: string | null;
+      /** @description 긴급 — 생산일 2근무일 전 0시(공장 현지)가 지난 뒤에 배포한 W/O 의 자재 요청이다. 여러 W/O 를 묶은 요청은 하나라도 긴급이면 긴급이다. 제때 배포했는데 요청이나 출고가 늦어진 것은 긴급이 아니다. 근거: 사용자 결정 2026-12-26. 출하 피킹은 false */
+      urgent?: boolean;
       /** @description 이 지시서의 자재를 쓸 W/O — 줄들의 W/O 를 합친 것이다. 생산일이 이른 순이고 취소한 W/O 는 뺀다. W/O 출고 요청은 그 W/O, 추적 시스템 W/O 배포 요청은 배포한 W/O, 자재 준비 화면에서 만든 요청은 고른 W/O(고르지 않았으면 조회 기간에 그 자재가 모자랐던 W/O), 자동 보충은 3근무일 안 W/O 가운데 그 자재가 모자랐던 W/O 다. 요청을 만들 때 정해져 그 뒤 재고가 바뀌어도 그대로다. 최소 재고만 채운 자동 보충 · 직접 만든 보충 요청은 빈 목록이다(사용자 결정 2026-12-25). 출하 피킹도 빈 목록. */
       demandWorkOrders?: components['schemas']['DemandWorkOrder'][];
     };

@@ -45,6 +45,11 @@ export const StatusChips = ({ request }: { request: ReplenishmentRequestView }) 
     <Chip size="sm" status={STATUS_TONE[request.status]}>
       {statusLabel(request)}
     </Chip>
+    {request.isUrgent && (
+      <Chip size="sm" status="warning">
+        {messages.common.urgent}
+      </Chip>
+    )}
     {request.releaseFailed && (
       <Chip size="sm" status="error">
         {t.releaseFailed}
@@ -258,7 +263,7 @@ export const RequestList = ({
     {
       key: 'status',
       header: tp.columns.status,
-      width: '120px',
+      width: '140px',
       render: (row) => <StatusChips request={row} />,
     },
     {

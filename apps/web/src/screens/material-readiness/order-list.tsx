@@ -9,6 +9,7 @@ import { formatQty } from '../../patterns/package-qty';
 import { formatDay } from '../production-warehouse-replenishment/types';
 import { dueStatusText, readyCount, shortLines, statusTone } from './model';
 import { requestCheckColumn } from './request-check';
+import { UrgentChip } from './urgent-chip';
 
 const t = messages.materialReadiness;
 const tl = t.orders;
@@ -40,7 +41,12 @@ export const OrderList = ({
       key: 'no',
       header: tl.columns.no,
       width: '132px',
-      render: (row) => row.workOrderNo,
+      render: (row) => (
+        <span className="replenishment-chips">
+          {row.workOrderNo}
+          <UrgentChip order={row} />
+        </span>
+      ),
     },
     {
       key: 'date',

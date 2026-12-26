@@ -21,16 +21,19 @@ export const issueRequestColumns = (): PcColumn<IssueRequestRow>[] => [
   {
     key: 'due',
     header: t.issueDue,
-    width: 90,
+    width: 104,
     render: (row) => (
-      <span
-        className={puCx(
-          !row.isDone && row.daysLeft !== null && row.daysLeft < 0 && 'psi-bad',
-          !row.isDone && row.daysLeft === 0 && 'psi-new',
-        )}
-      >
-        {row.dueDay?.slice(5) ?? t.issueNoDue}
-      </span>
+      <>
+        <span
+          className={puCx(
+            !row.isDone && row.daysLeft !== null && row.daysLeft < 0 && 'psi-bad',
+            !row.isDone && row.daysLeft === 0 && 'psi-new',
+          )}
+        >
+          {row.dueDay?.slice(5) ?? t.issueNoDue}
+        </span>
+        {row.isUrgent && <span className="psi-warn"> {messages.common.urgent}</span>}
+      </>
     ),
   },
   pcMidColumn('state', t.issueState, 110, (row) => (

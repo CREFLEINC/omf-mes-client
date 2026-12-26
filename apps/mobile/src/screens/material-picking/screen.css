@@ -226,6 +226,15 @@
   font-weight: 700;
 }
 
+.pick-table__group-urgent {
+  margin-inline-end: var(--space-1, 4px);
+  padding: 1px 6px;
+  border-radius: var(--radius-sm, 4px);
+  background: var(--semantic-warning-container);
+  color: var(--on-semantic-warning-container);
+  font-weight: 700;
+}
+
 .pick-table .pick-table__no {
   color: var(--on-surface-muted);
   text-align: center;

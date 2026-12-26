@@ -33,6 +33,7 @@ export interface MaterialReadinessWorkOrder {
   productionDate: string;
   arrivalDueDate: string;
   dueCode: ReadinessDueCode;
+  urgent?: boolean;
   itemId: number;
   itemCode: string;
   itemName: string;

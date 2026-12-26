@@ -94,7 +94,14 @@ export const PickingOrderList = ({
                   <tr className="pick-table__group">
                     <th scope="rowgroup" colSpan={5}>
                       <span className="pick-table__group-head">
-                        <span>{head.title}</span>
+                        <span>
+                          {group.isUrgent ? (
+                            <strong className="pick-table__group-urgent">
+                              {messages.common.urgent}
+                            </strong>
+                          ) : null}
+                          {head.title}
+                        </span>
                         <span className="pick-table__group-meta">
                           {group.daysLate === 0 ? null : (
                             <span className="pick-table__group-late">

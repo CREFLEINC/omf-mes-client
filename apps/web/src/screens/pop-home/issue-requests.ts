@@ -10,6 +10,7 @@ export interface IssueRequestRow {
   pickingOrderId: number;
   dueDay: string | null;
   daysLeft: number | null;
+  isUrgent: boolean;
   lineCodes: string[];
   warehouseCode: string | null;
   itemCode: string | null;
@@ -51,7 +52,12 @@ const nullsLast = (a: string | null | undefined, b: string | null | undefined): 
   return left < right ? -1 : 1;
 };
 
-const byDue = (a: PickingOrder, b: PickingOrder): number =>
+const isDone = (order: PickingOrder): boolean => order.statusCode === 'POSTED';
+
+const isUrgent = (order: PickingOrder): boolean => order.urgent === true && !isDone(order);
+
+const byUrgentThenDue = (a: PickingOrder, b: PickingOrder): number =>
+  Number(isUrgent(b)) - Number(isUrgent(a)) ||
   nullsLast(dueDayOf(a), dueDayOf(b)) ||
   nullsLast(a.requiredAt, b.requiredAt) ||
   nullsLast(a.plannedStartAt, b.plannedStartAt) ||
@@ -67,6 +73,7 @@ const rowOf = (order: PickingOrder, today: string): IssueRequestRow => {
     pickingOrderId: order.pickingOrderId,
     dueDay,
     daysLeft: dueDay === null ? null : dayNumberOf(dueDay) - dayNumberOf(today),
+    isUrgent: isUrgent(order),
     lineCodes: order.productionLine ? [order.productionLine.lineCode] : demandLines,
     warehouseCode: order.toWarehouse?.warehouseCode ?? null,
     itemCode: order.leadItem?.itemCode ?? null,
@@ -77,11 +84,11 @@ const rowOf = (order: PickingOrder, today: string): IssueRequestRow => {
     workOrderNos: order.workOrderNo ? [order.workOrderNo] : demandNos,
     requestNo: order.issueRequestNo ?? null,
     state: stateOf(order),
-    isDone: order.statusCode === 'POSTED',
+    isDone: isDone(order),
   };
 };
 
 export const issueRequestRowsOf = (
   orders: readonly PickingOrder[],
   today: string,
-): IssueRequestRow[] => [...orders].sort(byDue).map((order) => rowOf(order, today));
+): IssueRequestRow[] => [...orders].sort(byUrgentThenDue).map((order) => rowOf(order, today));
