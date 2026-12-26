@@ -32,7 +32,6 @@ export interface PlanListPaneProps {
   onSelect: (inspectionPlanId: number) => void;
   loadError: ReactNode;
   itemPartsOf: (itemId: number | null | undefined) => ItemNameParts | null;
-  versionStatusOf?: (inspectionPlanId: number) => string | null | undefined;
   autoRequestOf?: ((row: InspectionPlan) => ReactNode) | null;
 }
 
@@ -49,7 +48,6 @@ export const PlanListPane = ({
   onSelect,
   loadError,
   itemPartsOf,
-  versionStatusOf,
   autoRequestOf,
   head,
 }: PlanListPaneProps) => {
@@ -95,7 +93,7 @@ export const PlanListPane = ({
       header: t.listColumns.versionStatus,
       width: '120px',
       render: (row) => {
-        const code = versionStatusOf?.(row.inspectionPlanId);
+        const code = row.latestVersionStatusCode;
         if (code === undefined) return '';
         if (code === null) return t.values.empty;
         const status = resolveVersionStatus(code);

@@ -2,7 +2,10 @@ import type { components, InspectionPlanVersionForward } from '@omf-mes/api-clie
 
 type InspectionPlanForward = components['schemas']['InspectionPlan'];
 
-export type InspectionPlan = InspectionPlanForward;
+export type InspectionPlan = InspectionPlanForward & {
+  /** 가장 최근 판의 상태(판이 없으면 null) — 목록 응답에만 있다. */
+  latestVersionStatusCode?: string | null;
+};
 export type InspectionPlanVersion = InspectionPlanVersionForward;
 export type InspectionItemSpec = components['schemas']['InspectionItemSpec'];
 export type PageMeta = components['schemas']['PageMeta'];
