@@ -2,7 +2,36 @@ import type { ko } from '../ko';
 import type { Translated } from './translated';
 
 export const popToolLabel: Translated<typeof ko.popToolLabel> = {
-  title: 'Phát hành nhãn QR khuôn',
+  title: 'Phát hành nhãn QR khuôn/thiết bị',
+
+  target: {
+    label: 'Đối tượng',
+    MOLD: 'Khuôn',
+    EQUIPMENT: 'Thiết bị',
+  },
+  equipment: {
+    search: {
+      label: 'Mã hoặc tên thiết bị',
+      notFound: 'Không phải thiết bị đã đăng ký. Hãy kiểm tra mã thiết bị.',
+    },
+    table: {
+      label: 'Danh sách thiết bị',
+      code: 'Mã thiết bị',
+      name: 'Tên thiết bị',
+      type: 'Loại thiết bị',
+    },
+    empty: {
+      unprintedTitle: 'Không có thiết bị nào cần phát hành nhãn.',
+      unprintedBody: 'Đã phát hành nhãn cho tất cả thiết bị đã đăng ký.',
+      printedTitle: 'Không có thiết bị nào đã phát hành nhãn.',
+      searchTitle: (tab: string) => `Không có thiết bị cần tìm trong ${tab}.`,
+      searchNone: 'Hãy kiểm tra mã hoặc tên thiết bị.',
+      loadFailedTitle: 'Không tải được danh sách thiết bị.',
+    },
+    result: {
+      printed: (count: number) => `Đã phát hành ${String(count)} nhãn. Hãy dán lên thiết bị.`,
+    },
+  },
 
   tabs: {
     label: 'Chế độ xem',

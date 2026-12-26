@@ -38,9 +38,11 @@ import { ReasonPicker } from '../pop-material-lot-label/reason-picker';
 import {
   findByCode,
   matchesTool,
+  LABEL_TARGETS,
   needsReissueReason,
   useToolLabelList,
   type LabelState,
+  type LabelTarget,
   type ToolLabelRow,
 } from './tool-labels';
 import { useToolLabelPrint, type ToolPrintResult } from './tool-print';
@@ -50,12 +52,41 @@ const t = messages.popToolLabel;
 
 const shortAt = (value: string): string => (formatPlantDateTime(value) ?? value).slice(5);
 
+const wordingOf = (target: LabelTarget) =>
+  target === 'MOLD'
+    ? {
+        searchLabel: t.search.label,
+        notFound: t.search.notFound,
+        tableLabel: t.table.label,
+        code: t.table.toolCode,
+        name: t.table.toolName,
+        type: t.table.toolType,
+        empty: t.empty,
+        printed: t.result.printed,
+      }
+    : {
+        searchLabel: t.equipment.search.label,
+        notFound: t.equipment.search.notFound,
+        tableLabel: t.equipment.table.label,
+        code: t.equipment.table.code,
+        name: t.equipment.table.name,
+        type: t.equipment.table.type,
+        empty: { ...t.empty, ...t.equipment.empty },
+        printed: t.equipment.result.printed,
+      };
+
+type Wording = ReturnType<typeof wordingOf>;
+
 interface ResultView {
   tone: PuToastTone;
   text: string;
 }
 
-const toResultView = (results: readonly ToolPrintResult[], isReprint: boolean): ResultView => {
+const toResultView = (
+  results: readonly ToolPrintResult[],
+  isReprint: boolean,
+  printedText: (count: number) => string,
+): ResultView => {
   const count = (outcome: ToolPrintResult['outcome']) =>
     results.filter((each) => each.outcome === outcome).length;
   const printed = count('printed');
@@ -80,14 +111,16 @@ const toResultView = (results: readonly ToolPrintResult[], isReprint: boolean): 
 
   return {
     tone: tail === '' ? 'ok' : 'warn',
-    text: (isReprint ? t.result.reprinted(printed) : t.result.printed(printed)) + tail,
+    text: (isReprint ? t.result.reprinted(printed) : printedText(printed)) + tail,
   };
 };
 
 export const PopToolLabelScreen = () => {
   const { workerNo } = usePopIdentity();
   const printing = useToolLabelPrint(workerNo);
-  const list = useToolLabelList();
+  const [target, setTarget] = useState<LabelTarget>('MOLD');
+  const list = useToolLabelList(target);
+  const w = wordingOf(target);
 
   const [tab, setTab] = useState<LabelState>('UNPRINTED');
   const [query, setQuery] = useState('');
@@ -112,12 +145,12 @@ export const PopToolLabelScreen = () => {
   const rows = useMemo(() => inTab.filter((row) => matchesTool(row, query)), [inTab, query]);
   const unprintedCount = list.data?.unprintedCount ?? null;
 
-  const chosen = inTab.filter((row) => selected.has(row.moldId));
+  const chosen = inTab.filter((row) => selected.has(row.id));
   const asksReason = chosen.some(needsReissueReason);
   const reasons = useReissueReasons(asksReason);
   const isBusy = printing.isRunning;
   const canPrint = chosen.length > 0 && workerNo !== null && !isBusy;
-  const allOn = rows.length > 0 && rows.every((row) => selected.has(row.moldId));
+  const allOn = rows.length > 0 && rows.every((row) => selected.has(row.id));
 
   const [revealId, setRevealId] = useState<number | null>(null);
 
@@ -128,19 +161,25 @@ export const PopToolLabelScreen = () => {
     setQuery('');
   };
 
-  const toggle = (moldId: number): void => {
+  const chooseTarget = (next: LabelTarget): void => {
+    setTarget(next);
+    chooseTab('UNPRINTED');
+    setRevealId(null);
+  };
+
+  const toggle = (id: number): void => {
     setSelected((previous) => {
       const next = new Set(previous);
 
-      if (next.has(moldId)) next.delete(moldId);
-      else next.add(moldId);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
 
       return next;
     });
   };
 
   const selectAll = (on: boolean): void => {
-    setSelected(on ? new Set(rows.map((row) => row.moldId)) : new Set());
+    setSelected(on ? new Set(rows.map((row) => row.id)) : new Set());
   };
 
   const submitScan = (value: string): void => {
@@ -152,22 +191,22 @@ export const PopToolLabelScreen = () => {
 
     if (found === undefined) {
       setQuery('');
-      setScanError(t.search.notFound);
+      setScanError(w.notFound);
       return;
     }
 
     setScanError(null);
 
     if (found.state === tab) {
-      setSelected((previous) => new Set([...previous, found.moldId]));
+      setSelected((previous) => new Set([...previous, found.id]));
       setQuery('');
-      setRevealId(found.moldId);
+      setRevealId(found.id);
       return;
     }
 
     setTab(found.state);
-    setSelected(new Set([found.moldId]));
-    setQuery(found.toolCode);
+    setSelected(new Set([found.id]));
+    setQuery(found.code);
   };
 
   const startPrint = async (reasonCode: string | null): Promise<void> => {
@@ -178,7 +217,7 @@ export const PopToolLabelScreen = () => {
     });
 
     setSelected(new Set());
-    const view = toResultView(results, isPrintedTab);
+    const view = toResultView(results, isPrintedTab, w.printed);
 
     puToast(view.text, view.tone);
   };
@@ -206,35 +245,37 @@ export const PopToolLabelScreen = () => {
   );
 
   const body = list.isError ? (
-    <PuEmpty icon="bad" title={t.empty.loadFailedTitle} hint={t.empty.loadFailedBody}>
+    <PuEmpty icon="bad" title={w.empty.loadFailedTitle} hint={w.empty.loadFailedBody}>
       <PuButton
         onClick={() => {
           void list.refetch();
         }}
       >
-        {t.empty.retry}
+        {w.empty.retry}
       </PuButton>
     </PuEmpty>
   ) : list.isPending ? null : rows.length > 0 ? (
     <ToolTable
       rows={rows}
+      wording={w}
+      hasCavity={target === 'MOLD'}
       isPrinted={isPrintedTab}
       selected={selected}
       isLocked={isBusy}
       onToggle={toggle}
-      listKey={`${tab}|${query}`}
+      listKey={`${target}|${tab}|${query}`}
       revealId={revealId}
     />
   ) : query.trim() !== '' ? (
     <PuEmpty
       icon="search"
-      title={t.empty.searchTitle(isPrintedTab ? t.tabs.printed : t.tabs.unprinted)}
-      hint={t.empty.searchNone}
+      title={w.empty.searchTitle(isPrintedTab ? t.tabs.printed : t.tabs.unprinted)}
+      hint={w.empty.searchNone}
     />
   ) : isPrintedTab ? (
-    <PuEmpty icon="print" title={t.empty.printedTitle} hint={t.empty.printedBody} />
+    <PuEmpty icon="print" title={w.empty.printedTitle} hint={w.empty.printedBody} />
   ) : (
-    <PuEmpty icon="box" title={t.empty.unprintedTitle} hint={t.empty.unprintedBody} />
+    <PuEmpty icon="box" title={w.empty.unprintedTitle} hint={w.empty.unprintedBody} />
   );
 
   return (
@@ -262,9 +303,24 @@ export const PopToolLabelScreen = () => {
       <PuScreen className="ptl-body" actionBar={actionBar}>
         <PuStack fill>
           <PuSection className="ptl-top" grow={false}>
+            <div className="pu-field ptl-target">
+              <span className="pu-label">{t.target.label}</span>
+              <PuSeg
+                label={t.target.label}
+                value={target}
+                options={LABEL_TARGETS.map((each) => ({
+                  value: each,
+                  disabled: isBusy,
+                  label: t.target[each],
+                }))}
+                onChange={(next) => {
+                  if (next !== target) chooseTarget(next);
+                }}
+              />
+            </div>
             <div className="ptl-scan">
               <PuScanField
-                label={t.search.label}
+                label={w.searchLabel}
                 value={query}
                 disabled={isBusy}
                 error={scanError}
@@ -371,6 +427,8 @@ export const PopToolLabelScreen = () => {
 
 const ToolTable = ({
   rows,
+  wording,
+  hasCavity,
   isPrinted,
   selected,
   isLocked,
@@ -379,23 +437,25 @@ const ToolTable = ({
   revealId,
 }: {
   rows: readonly ToolLabelRow[];
+  wording: Wording;
+  hasCavity: boolean;
   isPrinted: boolean;
   selected: ReadonlySet<number>;
   isLocked: boolean;
-  onToggle: (moldId: number) => void;
+  onToggle: (id: number) => void;
   listKey: string;
   revealId: number | null;
 }) => (
-  <div className="ptl-table" role="group" aria-label={t.table.label}>
-    <PuScrollList key={listKey} label={t.table.label} className="table" revealKey={revealId}>
+  <div className="ptl-table" role="group" aria-label={wording.tableLabel}>
+    <PuScrollList key={listKey} label={wording.tableLabel} className="table" revealKey={revealId}>
       <table className="pu-table lg is-auto">
         <thead>
           <tr>
             <th className="fit mid">{t.table.select}</th>
-            <th className="fit">{t.table.toolCode}</th>
-            <th>{t.table.toolName}</th>
-            <th className="fit mid">{t.table.toolType}</th>
-            <th className="fit mid">{t.table.cavityCount}</th>
+            <th className="fit">{wording.code}</th>
+            <th>{wording.name}</th>
+            <th className="fit mid">{wording.type}</th>
+            {hasCavity ? <th className="fit mid">{t.table.cavityCount}</th> : null}
             {isPrinted ? (
               <>
                 <th className="fit mid">{t.table.issueCount}</th>
@@ -406,18 +466,18 @@ const ToolTable = ({
         </thead>
         <tbody>
           {rows.map((row) => {
-            const isChecked = selected.has(row.moldId);
+            const isChecked = selected.has(row.id);
 
             return (
               <tr
-                key={row.moldId}
-                data-scroll-row={row.moldId}
+                key={row.id}
+                data-scroll-row={row.id}
                 className={isChecked ? 'is-on' : undefined}
                 onClick={
                   isLocked
                     ? undefined
                     : () => {
-                        onToggle(row.moldId);
+                        onToggle(row.id);
                       }
                 }
               >
@@ -427,19 +487,19 @@ const ToolTable = ({
                     role="checkbox"
                     className="ptl-box"
                     aria-checked={isChecked}
-                    aria-label={t.table.choose(row.toolCode)}
+                    aria-label={t.table.choose(row.code)}
                     disabled={isLocked}
                     onClick={(event) => {
                       event.stopPropagation();
-                      onToggle(row.moldId);
+                      onToggle(row.id);
                     }}
                   >
                     {isChecked ? <PuIcon name="check" /> : null}
                   </button>
                 </td>
                 <td className="fit ptl-codecol">
-                  <span className="pu-mono ptl-code" title={row.toolCode}>
-                    {row.toolCode}
+                  <span className="pu-mono ptl-code" title={row.code}>
+                    {row.code}
                   </span>
                   {!isPrinted && row.labelIssue !== null ? (
                     <>
@@ -448,11 +508,11 @@ const ToolTable = ({
                     </>
                   ) : null}
                 </td>
-                <td title={row.toolName}>
-                  <span className="ptl-one">{row.toolName}</span>
+                <td title={row.name}>
+                  <span className="ptl-one">{row.name}</span>
                 </td>
-                <td className="fit mid">{row.toolTypeName}</td>
-                <td className="fit mid">{row.cavityCount}</td>
+                <td className="fit mid">{row.typeName}</td>
+                {hasCavity ? <td className="fit mid">{row.cavityCount}</td> : null}
                 {isPrinted ? (
                   <>
                     <td className="fit mid">

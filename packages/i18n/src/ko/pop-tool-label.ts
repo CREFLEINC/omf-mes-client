@@ -1,5 +1,34 @@
 export const popToolLabel = {
-  title: '금형 QR 라벨 발행',
+  title: '금형/설비 QR 라벨 발행',
+
+  target: {
+    label: '대상',
+    MOLD: '금형',
+    EQUIPMENT: '설비',
+  },
+  equipment: {
+    search: {
+      label: '설비코드 또는 설비명',
+      notFound: '등록된 설비가 아닙니다. 설비코드를 확인해 주세요.',
+    },
+    table: {
+      label: '설비 목록',
+      code: '설비코드',
+      name: '설비명',
+      type: '설비 유형',
+    },
+    empty: {
+      unprintedTitle: '라벨을 발행할 설비가 없습니다.',
+      unprintedBody: '등록된 설비의 라벨을 모두 발행했습니다.',
+      printedTitle: '라벨을 발행한 설비가 없습니다.',
+      searchTitle: (tab: string) => `찾는 설비가 ${tab}에 없습니다.`,
+      searchNone: '설비코드나 설비명을 확인해 주세요.',
+      loadFailedTitle: '설비 목록을 불러오지 못했습니다.',
+    },
+    result: {
+      printed: (count: number) => `라벨 ${String(count)}장을 발행했습니다. 설비에 부착해 주세요.`,
+    },
+  },
 
   tabs: {
     label: '보기',

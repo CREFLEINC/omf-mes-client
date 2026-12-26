@@ -11,10 +11,10 @@ import { renditionShell } from '../../patterns/pop-print';
 import { runRequest, toApiError } from '../../patterns/request';
 import { serverReasonOf } from '../../patterns/server-reason';
 import { useHoldWarehouse } from '../../patterns/pop-warehouse-hold';
+import { EQUIPMENT_SHEET_WORDING, TOOL_SHEET_WORDING } from '../../patterns/label/tool-sheet';
 import { buildToolLabelBytes } from './label-tspl';
 import {
-  DOCUMENT_TYPE_CODE,
-  TARGET_TYPE_CODE,
+  DOCUMENT_TYPE_OF,
   needsReissueReason,
   toolLabelKeys,
   type ToolLabelRow,
@@ -24,7 +24,7 @@ export type ToolPrintOutcome =
   'printed' | 'printFailed' | 'issueFailed' | 'issueForbidden' | 'notSent';
 
 export interface ToolPrintResult {
-  moldId: number;
+  id: number;
   outcome: ToolPrintOutcome;
   message: string | null;
 }
@@ -66,7 +66,7 @@ export const useToolLabelPrint = (workerNo: string | null): ToolPrintHandle => {
           setProgress({ done: index, total: rows.length });
 
           if (halted) {
-            results.push({ moldId: row.moldId, outcome: 'notSent', message: null });
+            results.push({ id: row.id, outcome: 'notSent', message: null });
             continue;
           }
 
@@ -103,8 +103,8 @@ const createIssue = async (
         header: { 'Idempotency-Key': createIdempotencyKey(), 'X-Worker-No': workerNo },
       },
       body: {
-        documentTypeCode: DOCUMENT_TYPE_CODE,
-        targets: [{ targetTypeCode: TARGET_TYPE_CODE, targetId: row.moldId }],
+        documentTypeCode: DOCUMENT_TYPE_OF[row.target],
+        targets: [{ targetTypeCode: row.target, targetId: row.id }],
         ...(reissueReasonCode === null ? {} : { reissueReasonCode }),
         ...(options.printerName === null ? {} : { printerName: options.printerName }),
       },
@@ -131,7 +131,7 @@ const printOne = async (
     const error = toApiError(cause);
 
     return {
-      moldId: row.moldId,
+      id: row.id,
       outcome: isForbidden(error) ? 'issueForbidden' : 'issueFailed',
       message: serverReasonOf(error),
     };
@@ -142,14 +142,16 @@ const printOne = async (
     (paper) =>
       buildToolLabelBytes(
         {
-          toolCode: row.toolCode,
-          toolName: row.toolName,
-          toolTypeName: row.toolTypeName,
+          toolCode: row.code,
+          toolName: row.name,
+          toolTypeName: row.typeName,
           issueSeq: issue.issueSeq,
         },
         paper,
+        undefined,
+        row.target === 'MOLD' ? TOOL_SHEET_WORDING : EQUIPMENT_SHEET_WORDING,
       ),
-    `${DOCUMENT_TYPE_CODE}-${String(row.moldId)}-${String(issue.issueSeq)}`,
+    `${DOCUMENT_TYPE_OF[row.target]}-${String(row.id)}-${String(issue.issueSeq)}`,
     options.shellPrinterName,
   );
 
@@ -163,6 +165,6 @@ const printOne = async (
   }
 
   return failureReason === null
-    ? { moldId: row.moldId, outcome: 'printed', message: null }
-    : { moldId: row.moldId, outcome: 'printFailed', message: failureReason };
+    ? { id: row.id, outcome: 'printed', message: null }
+    : { id: row.id, outcome: 'printFailed', message: failureReason };
 };

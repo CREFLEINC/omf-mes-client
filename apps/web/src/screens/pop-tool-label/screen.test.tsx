@@ -41,6 +41,20 @@ const FAILED_MOLD = mold(33, 'SYN-MD-0002');
 const DONE_MOLD = mold(34, 'SYN-MD-0003');
 const DISPOSED_MOLD = mold(35, 'SYN-MD-0004', { statusCode: 'DISPOSED' });
 
+const equipment = (equipmentId: number, equipmentCode: string, statusCode = 'IN_SERVICE') => ({
+  equipmentId,
+  plantId: 7701,
+  equipmentCode,
+  equipmentName: `${equipmentCode} NAME`,
+  equipmentTypeCode: 'INJECTION',
+  statusCode,
+  calibrationRequired: false,
+  isActive: true,
+});
+
+const NEW_EQUIPMENT = equipment(71, 'SYN-EQ-0001');
+const DISPOSED_EQUIPMENT = equipment(72, 'SYN-EQ-0002', 'DISPOSED');
+
 const SUMMARIES: Record<number, { issueCount: number; lastPrintOutcome: string }> = {
   33: { issueCount: 1, lastPrintOutcome: 'FAILED' },
   34: { issueCount: 2, lastPrintOutcome: 'SUCCEEDED' },
@@ -60,6 +74,14 @@ const render = (options: { workerNo?: string | null; molds?: unknown[] } = {}) =
 
         return jsonResponse({ items, page: { page: 1, size: 200, total: items.length } });
       },
+    },
+    {
+      match: (request) => new URL(request.url).pathname === '/mdm/equipments',
+      respond: () =>
+        jsonResponse({
+          items: [NEW_EQUIPMENT, DISPOSED_EQUIPMENT],
+          page: { page: 1, size: 200, total: 2 },
+        }),
     },
     {
       match: (request) => new URL(request.url).pathname === '/app/document-issues/summary',
@@ -208,7 +230,39 @@ const loaded = () => screen.findByRole('checkbox', { name: t.table.choose(NEW_MO
 const issues = (sent: Sent[]) =>
   sent.filter((each) => each.path === '/app/document-issues').map((each) => each.body);
 
-describe('P-05-03 금형 QR 라벨 발행', () => {
+describe('P-05-03 금형/설비 QR 라벨 발행', () => {
+  it('대상을 설비로 바꾸면 설비 QR 라벨로 발행하고, QR 에 설비코드만 실어 찍는다', async () => {
+    const printed = shellPrints();
+    const user = userEvent.setup();
+    const { sent } = render();
+
+    await loaded();
+    await user.click(screen.getByRole('tab', { name: t.target.EQUIPMENT }));
+    await user.click(
+      await screen.findByRole('checkbox', { name: t.table.choose(NEW_EQUIPMENT.equipmentCode) }),
+    );
+    expect(
+      screen.queryByRole('checkbox', { name: t.table.choose(DISPOSED_EQUIPMENT.equipmentCode) }),
+    ).toBeNull();
+    await user.click(screen.getByRole('button', { name: t.bar.print(1) }));
+
+    expect(await screen.findByText(t.equipment.result.printed(1))).toBeTruthy();
+    const summary = sent.filter((each) => each.path === 'summary').at(-1)?.search;
+    expect(summary?.get('targetTypeCode')).toBe('EQUIPMENT');
+    expect(summary?.get('documentTypeCode')).toBe('EQUIPMENT_LABEL');
+    expect(issues(sent)).toEqual([
+      {
+        documentTypeCode: 'EQUIPMENT_LABEL',
+        targets: [{ targetTypeCode: 'EQUIPMENT', targetId: NEW_EQUIPMENT.equipmentId }],
+        printerName: 'syn-label-printer',
+      },
+    ]);
+    expect(printed).toHaveLength(1);
+    expect(printed[0]).toMatch(/QRCODE \d+,\d+,M,\d+,A,0,M2,"SYN-EQ-0001"/u);
+    expect(printed[0]).toContain('"EQUIPMENT"');
+    expect(printed[0]).not.toContain('"TOOL"');
+  });
+
   it('처음 찍는 툴은 사유 없이 툴 QR 라벨로 발행하고, QR 에 툴코드만 실어 찍은 뒤 결과를 보고한다', async () => {
     const printed = shellPrints();
     const user = userEvent.setup();

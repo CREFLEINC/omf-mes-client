@@ -24,6 +24,36 @@ export interface ToolSheetFields {
   issueSeq: number;
 }
 
+export interface ToolSheetWording {
+  title: string;
+  titleVi: string;
+  code: string;
+  codeVi: string;
+  name: string;
+  nameVi: string;
+  codeField: string;
+}
+
+export const TOOL_SHEET_WORDING: ToolSheetWording = {
+  title: 'TOOL',
+  titleVi: 'Công cụ',
+  code: 'TOOL CODE',
+  codeVi: 'Mã công cụ',
+  name: 'TOOL NAME',
+  nameVi: 'Tên công cụ',
+  codeField: '툴코드',
+};
+
+export const EQUIPMENT_SHEET_WORDING: ToolSheetWording = {
+  title: 'EQUIPMENT',
+  titleVi: 'Thiết bị',
+  code: 'EQUIP CODE',
+  codeVi: 'Mã thiết bị',
+  name: 'EQUIP NAME',
+  nameVi: 'Tên thiết bị',
+  codeField: '설비코드',
+};
+
 export type ToolSheetKind = 'B' | 'S';
 
 export const toolSheetKindOf = (paper: LabelPaperSize): ToolSheetKind =>
@@ -56,6 +86,7 @@ const layoutS = (
   fields: ToolSheetFields,
   paper: LabelPaperSize,
   measure: SheetMeasure,
+  wording: ToolSheetWording,
 ): LabelSheet => {
   const area = safeAreaOf(paper);
   const draft = createSheetDraft(measure);
@@ -85,13 +116,13 @@ const layoutS = (
   const leftWidth = fullWidth - qrWidth;
   const textWidth = leftWidth - 2 * pad;
   const titleHeight = lineHeight(8) + 6;
-  draft.text('title', x0 + pad, y0 + 3, 8, 'TOOL');
+  draft.text('title', x0 + pad, y0 + 3, 8, wording.title);
   draft.text('issueSeq', x0 + leftWidth - pad, y0 + 3, 8, `#${String(fields.issueSeq)}`, 'right');
   draft.hline(x0, x0 + leftWidth, y0 + titleHeight);
 
   const code = draft.check(
     fitId(fields.toolCode, 16, textWidth, measure, { shrinkTo: 10 }),
-    '툴코드',
+    wording.codeField,
   );
   const name = fitName(fields.toolName, 8, textWidth, measure, { floor: 7, maxLines: 1 });
   const rows = [
@@ -118,6 +149,7 @@ const layoutB = (
   paper: LabelPaperSize,
   measure: SheetMeasure,
   bilingual: boolean,
+  wording: ToolSheetWording,
 ): LabelSheet => {
   const area = safeAreaOf(paper);
   const draft = createSheetDraft(measure);
@@ -138,8 +170,8 @@ const layoutB = (
   const quiet = 4 * cell;
   const columnWidth = side + 2 * quiet;
   if (titleHeight + RULE + columnWidth > innerHeight) draft.overflow.push('QR 칸 부족');
-  draft.text('title', x0 + pad, y0 + 4, 8, 'TOOL');
-  if (bilingual) draft.text('title', x0 + pad, y0 + 4 + lineHeight(8) + 2, 7, 'Công cụ');
+  draft.text('title', x0 + pad, y0 + 4, 8, wording.title);
+  if (bilingual) draft.text('title', x0 + pad, y0 + 4 + lineHeight(8) + 2, 7, wording.titleVi);
   draft.text('issueSeq', x0 + columnWidth - pad, y0 + 4, 8, `#${String(fields.issueSeq)}`, 'right');
   draft.hline(x0, x0 + columnWidth, y0 + titleHeight);
   const qrTop = y0 + titleHeight + RULE;
@@ -157,19 +189,19 @@ const layoutB = (
   const toolType = typeOf(fields);
   const cells: { caption: string; parts: CaptionPart[] }[] = [
     {
-      caption: both('TOOL CODE', 'Mã công cụ'),
+      caption: both(wording.code, wording.codeVi),
       parts: [
         {
           fitted: draft.check(
             fitId(fields.toolCode, 24, textWidth, measure, { shrinkTo: 14 }),
-            '툴코드',
+            wording.codeField,
           ),
           field: 'toolCode',
         },
       ],
     },
     {
-      caption: both('TOOL NAME', 'Tên công cụ'),
+      caption: both(wording.name, wording.nameVi),
       parts: [
         {
           fitted: fitName(fields.toolName, 12, textWidth, measure, { floor: 9 }),
@@ -220,8 +252,9 @@ export const layoutToolSheet = (
   {
     measure = measureAscii,
     bilingual = false,
-  }: { measure?: SheetMeasure; bilingual?: boolean } = {},
+    wording = TOOL_SHEET_WORDING,
+  }: { measure?: SheetMeasure; bilingual?: boolean; wording?: ToolSheetWording } = {},
 ): LabelSheet =>
   toolSheetKindOf(paper) === 'B'
-    ? layoutB(fields, paper, measure, bilingual)
-    : layoutS(fields, paper, measure);
+    ? layoutB(fields, paper, measure, bilingual, wording)
+    : layoutS(fields, paper, measure, wording);
