@@ -1,3 +1,4 @@
+import { getItem } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
@@ -58,8 +59,7 @@ export const useWorkOrderCloseItemNames = (
   const results = useQueries({
     queries: uniqueIds.map((itemId) => ({
       queryKey: candidateReferenceKeys.item(itemId),
-      queryFn: () =>
-        runRequest(() => client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } })),
+      queryFn: () => runRequest(() => getItem(client, itemId)),
     })),
   });
 

@@ -1,3 +1,4 @@
+import { getItem } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
@@ -62,8 +63,7 @@ export const useItemNames = (itemIds: readonly number[]): ItemNameLookup => {
   const results = useQueries({
     queries: uniqueIds.map((itemId) => ({
       queryKey: ['work-order-progress', 'item-name', itemId] as const,
-      queryFn: () =>
-        runRequest(() => client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } })),
+      queryFn: () => runRequest(() => getItem(client, itemId)),
     })),
   });
 

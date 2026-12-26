@@ -1,4 +1,4 @@
-import type { components } from '@omf-mes/api-client';
+import { getItem, type BatchedItem, type components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import {
   type QueryClient,
@@ -451,9 +451,7 @@ export const useItemOptions = (selectedItemId: number | null): LookupResult => {
         throw new Error('품목을 고르기 전에는 품목 상세를 조회하지 않습니다.');
       }
 
-      return runRequest(() =>
-        client.GET('/mdm/items/{itemId}', { params: { path: { itemId: selectedItemId } } }),
-      );
+      return runRequest(() => getItem(client, selectedItemId));
     },
   });
 
@@ -569,9 +567,8 @@ export const useItemNameParts = (
   const results = useQueries({
     queries: ids.map((itemId) => ({
       queryKey: lookupKeys.itemDetail(itemId),
-      queryFn: () =>
-        runRequest(() => client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } })),
-      select: (data: components['schemas']['ItemDetailResponse']) => ({
+      queryFn: () => runRequest(() => getItem(client, itemId)),
+      select: (data: { item: BatchedItem }) => ({
         name: masterName(data.item, data.item.itemName),
         code: data.item.itemCode,
         typeCode: data.item.itemTypeCode,

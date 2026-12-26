@@ -10,6 +10,7 @@ import {
   jsonResponse,
   renderWithProviders,
   type StubRoute,
+  itemTextsRoute,
 } from '../../../test/api-harness';
 import { StockInquiryScreen } from '../screen';
 
@@ -126,9 +127,7 @@ const routesOf = (server: Server): StubRoute[] => {
     ),
     get('/mdm/locations', () => listOf([])),
     get('/mdm/items', () => listOf([])),
-    get('/mdm/items/31', () =>
-      jsonResponse({ item: { itemCode: 'ABC-123', itemName: '고무 패킹' } }),
-    ),
+    itemTextsRoute(() => ({ itemCode: 'ABC-123', itemName: '고무 패킹' })),
     get('/mdm/warehouses', () => listOf([])),
     get(`/mdm/warehouses/${String(server.stockWarehouseId)}`, () =>
       jsonResponse({ warehouse: { warehouseName: '자재창고' } }),

@@ -11,6 +11,7 @@ import {
   renderWithProviders,
   type StubFetch,
   type StubRoute,
+  itemTextsRoute,
 } from '../../test/api-harness';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -217,18 +218,10 @@ const renderScreen = (
           page: { page: 1, size: 50, total: 1 },
         }),
     },
-    {
-      match: (request) =>
-        request.method === 'GET' && /^\/mdm\/items\/\d+$/.test(new URL(request.url).pathname),
-      respond: (request) => {
-        const itemId = Number(new URL(request.url).pathname.split('/').pop());
-
-        return jsonResponse({
-          item: { itemId, itemCode: `SAMPLE-ITEM-${String(itemId)}`, itemName: '합성 품목' },
-          editability: {},
-        });
-      },
-    },
+    itemTextsRoute((itemId) => ({
+      itemCode: `SAMPLE-ITEM-${String(itemId)}`,
+      itemName: '합성 품목',
+    })),
   ];
   const stub = createStubFetch(routes);
   const fetch: StubFetch = async (request) => {

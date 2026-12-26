@@ -10,6 +10,7 @@ import {
   jsonResponse,
   renderWithProviders,
   type StubRoute,
+  itemTextsResponse,
 } from '../../test/api-harness';
 import { SessionProvider, type Session } from '../../patterns/session';
 import { pickDate } from '../../test/date-picker';
@@ -65,15 +66,11 @@ const itemDetails: Record<number, { itemCode: string; itemName: string; isActive
 
 const itemDetailRoute = (itemStatus = 200): StubRoute => ({
   match: (request) =>
-    request.method === 'GET' && ITEM_DETAIL_PATH.test(new URL(request.url).pathname),
-  respond: (request) => {
-    if (itemStatus !== 200) return jsonResponse({ message: '합성 오류' }, { status: itemStatus });
-    const itemId = Number(ITEM_DETAIL_PATH.exec(new URL(request.url).pathname)?.[1]);
-    const item = itemDetails[itemId];
-    return item === undefined
-      ? jsonResponse({ message: '합성 없음' }, { status: 404 })
-      : jsonResponse({ item: { itemId, ...item } });
-  },
+    request.method === 'GET' && new URL(request.url).pathname === '/mdm/item-texts',
+  respond: (request) =>
+    itemStatus === 200
+      ? itemTextsResponse(request, (itemId) => itemDetails[itemId])
+      : jsonResponse({ message: '합성 오류' }, { status: itemStatus }),
 });
 
 const referenceRoutes = (itemStatus = 200): StubRoute[] => [

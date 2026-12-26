@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import type { components } from '@omf-mes/api-client';
+import { getItem, type components } from '@omf-mes/api-client';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -40,8 +40,7 @@ export const useItemNames = (itemIds: readonly number[]): ItemNameLookup => {
   const results = useQueries({
     queries: uniqueIds.map((itemId) => ({
       queryKey: ['expedited-shipment-lookups', 'item-name', itemId] as const,
-      queryFn: () =>
-        runRequest(() => client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } })),
+      queryFn: () => runRequest(() => getItem(client, itemId)),
     })),
   });
 

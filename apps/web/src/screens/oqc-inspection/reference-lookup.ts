@@ -1,3 +1,4 @@
+import { getItem } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries } from '@tanstack/react-query';
 
@@ -78,9 +79,7 @@ export const useItemNames = (itemIds: readonly (number | null | undefined)[]): I
 };
 
 const fetchItemParts = async (client: Client, itemId: number): Promise<ItemNameParts> => {
-  const data = await runRequest(() =>
-    client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } }),
-  );
+  const data = await runRequest(() => getItem(client, itemId));
 
   const item = data.item;
 

@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { jsonResponse, renderWithProviders } from '../../../test/api-harness';
+import { jsonResponse, renderWithProviders, itemTextsResponse } from '../../../test/api-harness';
 import { RevisionDetailButton } from './revision-detail';
 
 describe('선택 개정 읽기 전용 상세', () => {
@@ -79,8 +79,8 @@ describe('선택 개정 읽기 전용 상세', () => {
         });
       if (path.includes('/boms/'))
         return jsonResponse({ bom: { bomCode: 'B7', bomVersion: 2, baseQty: 100, baseUomId: 3 } });
-      if (path.includes('/items/'))
-        return jsonResponse({ item: { itemCode: 'MAT9', itemName: '원료' } });
+      if (path === '/mdm/item-texts')
+        return itemTextsResponse(request, () => ({ itemCode: 'MAT9', itemName: '원료' }));
       return jsonResponse({
         items: [{ uomId: 3, uomCode: 'KG', uomName: '킬로그램' }],
         page: { total: 1 },
@@ -151,8 +151,8 @@ describe('선택 개정 읽기 전용 상세', () => {
         });
       if (path.includes('/boms/'))
         return jsonResponse({ bom: { bomCode: 'B7', bomVersion: 2, baseQty: 100, baseUomId: 3 } });
-      if (path.includes('/items/'))
-        return jsonResponse({ item: { itemCode: 'MAT9', itemName: '원료' } });
+      if (path === '/mdm/item-texts')
+        return itemTextsResponse(request, () => ({ itemCode: 'MAT9', itemName: '원료' }));
       return jsonResponse({
         items: [{ uomId: 3, uomCode: 'KG', uomName: '킬로그램' }],
         page: { total: 1 },

@@ -1,3 +1,4 @@
+import { getItem } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
@@ -160,10 +161,7 @@ export const useItemNameSources = (
   const results = useQueries({
     queries: uniqueIds.map((itemId) => ({
       queryKey: lookupKeys.itemDetail(Number(itemId)),
-      queryFn: () =>
-        runRequest(() =>
-          client.GET('/mdm/items/{itemId}', { params: { path: { itemId: Number(itemId) } } }),
-        ),
+      queryFn: () => runRequest(() => getItem(client, Number(itemId))),
     })),
   });
 

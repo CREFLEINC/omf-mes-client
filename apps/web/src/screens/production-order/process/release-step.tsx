@@ -1,3 +1,4 @@
+import { getItem } from '@omf-mes/api-client';
 import './release-selection.css';
 import './release-check.css';
 import {
@@ -250,8 +251,7 @@ export const useDefaultLotSizes = (workOrders: readonly OrderWorkOrder[]): Map<n
   const results = useQueries({
     queries: itemIds.map((itemId) => ({
       queryKey: productionOrderItemKeys.detail(itemId),
-      queryFn: () =>
-        runRequest(() => client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } })),
+      queryFn: () => runRequest(() => getItem(client, itemId)),
     })),
   });
   const map = new Map<number, number>();

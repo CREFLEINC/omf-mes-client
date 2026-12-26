@@ -1,3 +1,4 @@
+import { getItem } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
@@ -108,8 +109,7 @@ export const useItemLookupFor = (
   const singles = useQueries({
     queries: missing.map((itemId) => ({
       queryKey: ['disposition-lookups', 'item', itemId] as const,
-      queryFn: () =>
-        runRequest(() => client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } })),
+      queryFn: () => runRequest(() => getItem(client, itemId)),
       staleTime: 5 * 60_000,
     })),
   });

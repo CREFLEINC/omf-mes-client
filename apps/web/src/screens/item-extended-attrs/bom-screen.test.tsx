@@ -9,6 +9,7 @@ import {
   renderWithProviders,
   type StubFetch,
   type StubRoute,
+  itemTextsRoute,
 } from '../../test/api-harness';
 import { SessionProvider } from '../../patterns/session';
 import { ItemBomScreen } from './bom-screen';
@@ -49,16 +50,7 @@ const routes = (): StubRoute[] => [
         page: { page: 1, size: 50, total: itemFixtures.length },
       }),
   },
-  {
-    match: (request) => request.method === 'GET' && /^\/mdm\/items\/\d+$/.test(pathOf(request)),
-    respond: (request) => {
-      const itemId = Number(pathOf(request).split('/').pop());
-      const item = itemFixtures.find((row) => row.itemId === itemId);
-      return item === undefined
-        ? jsonResponse({ message: '없는 품목입니다' }, { status: 404 })
-        : jsonResponse({ item, editability: { codeEditable: false, reason: 'EDITABLE' } });
-    },
-  },
+  itemTextsRoute((itemId) => itemFixtures.find((row) => row.itemId === itemId)),
   {
     match: (request) => isGet(request, BOMS_PATH),
     respond: (request) => {

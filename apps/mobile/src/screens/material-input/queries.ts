@@ -1,4 +1,4 @@
-import type { MaterialInputCheck } from '@omf-mes/api-client';
+import { getItem, type MaterialInputCheck } from '@omf-mes/api-client';
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -117,9 +117,7 @@ export const useItemSpec = (itemId: number | null): UseQueryResult<string> => {
     enabled: itemId !== null,
     staleTime: 300_000,
     queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/items/{itemId}', { params: { path: { itemId: itemId ?? 0 } } }),
-      );
+      const data = await runRequest(() => getItem(client, itemId ?? 0));
 
       return data.item.erpSpec?.trim() ?? '';
     },

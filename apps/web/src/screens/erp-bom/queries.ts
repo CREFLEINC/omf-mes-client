@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@omf-mes/api-client';
+import { getItem, type BatchedItem, type ApiClient, type components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
@@ -90,7 +90,7 @@ const isNotFound = (error: unknown): boolean => {
 export interface ItemSummary {
   code: string | null;
   name: string;
-  item: ItemDetail | null;
+  item: BatchedItem | null;
 }
 
 export type ItemDetail = components['schemas']['Item'] & {
@@ -104,8 +104,7 @@ export const useItemSummaries = (itemIds: readonly number[]): ((itemId: number) 
   const results = useQueries({
     queries: uniqueIds.map((itemId) => ({
       queryKey: erpBomKeys.item(itemId),
-      queryFn: () =>
-        runRequest(() => client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } })),
+      queryFn: () => runRequest(() => getItem(client, itemId)),
     })),
   });
   const summaries = new Map<number, ItemSummary>(

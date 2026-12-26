@@ -7,7 +7,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { runBackStep } from '../../patterns/back-step';
 import { useWorkerSession } from '../../patterns/worker-session';
-import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
+import {
+  createStubFetch,
+  jsonResponse,
+  renderWithProviders,
+  itemTextsResponse,
+} from '../../test/api-harness';
 import type { GoodsIssueLine } from './issue-cancel';
 import { linesByItem, lotIdsOf, scanPostFailureOf } from './scan-post';
 import { MaterialPickingScreen } from './screen';
@@ -154,11 +159,11 @@ const mount = (options: Options = {}) => {
       );
     }
     if (pathname === '/logistics/goods-issues/501/lines') return jsonResponse(pageOf(server.lines));
-    if (pathname === '/mdm/items/31' || pathname === '/mdm/items/32') {
-      const itemId = Number(pathname.slice(-2));
-      return jsonResponse({
-        item: { itemId, itemCode: itemId === 31 ? 'ABC-123' : 'DEF-456', itemName: '커버' },
-      });
+    if (pathname === '/mdm/item-texts') {
+      return itemTextsResponse(request, (itemId) => ({
+        itemCode: itemId === 31 ? 'ABC-123' : 'DEF-456',
+        itemName: '커버',
+      }));
     }
     if (pathname === '/mdm/locations/21') {
       return jsonResponse({

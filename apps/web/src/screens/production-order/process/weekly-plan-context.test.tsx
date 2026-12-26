@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
-import { renderWithProviders, jsonResponse } from '../../../test/api-harness';
+import { renderWithProviders, jsonResponse, itemTextsResponse } from '../../../test/api-harness';
 import { useTakenLineSlots } from './line-day-plans';
 import { useWeeklyPlanContext } from './weekly-plan-context';
 const plan = (id: number, owner: number) => ({
@@ -54,8 +54,8 @@ describe('주간 전체 편성 조회', () => {
             statusCode: 'RECEIVED',
           });
         }
-        if (url.pathname.startsWith('/mdm/items/'))
-          return jsonResponse({ item: { itemCode: 'ITEM-1', itemName: '시험 품목' } });
+        if (url.pathname === '/mdm/item-texts')
+          return itemTextsResponse(request, () => ({ itemCode: 'ITEM-1', itemName: '시험 품목' }));
         if (url.pathname === '/production/work-orders') {
           const id = Number(url.searchParams.get('productionOrderId'));
           return page([
@@ -99,8 +99,8 @@ describe('주간 전체 편성 조회', () => {
             statusCode: 'RECEIVED',
           });
         }
-        if (url.pathname.startsWith('/mdm/items/'))
-          return jsonResponse({ item: { itemCode: 'ITEM-1', itemName: '시험 품목' } });
+        if (url.pathname === '/mdm/item-texts')
+          return itemTextsResponse(request, () => ({ itemCode: 'ITEM-1', itemName: '시험 품목' }));
         if (url.pathname === '/production/work-orders') return page([]);
         throw new Error(url.pathname);
       },

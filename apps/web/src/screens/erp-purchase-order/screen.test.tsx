@@ -10,6 +10,7 @@ import {
   renderWithProviders,
   type StubFetch,
   type StubRoute,
+  itemTextsRoute,
 } from '../../test/api-harness';
 import { pickDateRange } from '../../test/date-picker';
 import { SYNTHETIC_SESSION } from '../../test/session-harness';
@@ -94,11 +95,7 @@ const references: StubRoute[] = [
     respond: () =>
       jsonResponse(page([{ uomId: 8101, uomCode: 'SYN-EA', uomName: 'each', isActive: true }])),
   },
-  {
-    match: (request) => exact(request, '/mdm/items/7101'),
-    respond: () =>
-      jsonResponse({ item: { itemId: 7101, itemCode: 'SYN-ITEM', itemName: '합성 품목' } }),
-  },
+  itemTextsRoute(() => ({ itemCode: 'SYN-ITEM', itemName: '합성 품목' })),
 ];
 
 const normalRoutes: StubRoute[] = [

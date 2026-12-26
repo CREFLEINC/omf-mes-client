@@ -3,7 +3,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { messages } from '@omf-mes/i18n';
-import { jsonResponse, renderWithProviders } from '../../../test/api-harness';
+import { jsonResponse, renderWithProviders, itemTextsResponse } from '../../../test/api-harness';
 import { planningDaysResponse } from '../../../test/planning-day-fixture';
 import {
   appendProductionPlanRow,
@@ -111,8 +111,8 @@ describe('생산계획 보기와 선택 편집', () => {
           itemId: 1,
           statusCode: 'RECEIVED',
         });
-      if (url.pathname === '/mdm/items/1')
-        return jsonResponse({ item: { itemCode: 'ITEM-1', itemName: '다른 품목' } });
+      if (url.pathname === '/mdm/item-texts')
+        return itemTextsResponse(request, () => ({ itemCode: 'ITEM-1', itemName: '다른 품목' }));
       return page([]);
     });
     renderWithProviders(

@@ -10,6 +10,7 @@ import {
   renderWithProviders,
   type StubFetch,
   type StubRoute,
+  itemTextsRoute,
 } from '../../test/api-harness';
 import { inspectionPlanFixtures, inspectionPlanVersionFixtures } from './fixtures';
 import { SessionProvider } from '../../patterns/session';
@@ -692,28 +693,12 @@ describe('InspectionStandardScreen — 라우팅 선택의 품목 의존', () =>
         planListRoute(),
         planDetailRoute({ ...inspectionPlanFixtures[0]!, itemId: 5099 }),
         ...lookupRoutes(),
-        {
-          match: (request) => isGet(request, '/mdm/items/5099'),
-          respond: () =>
-            jsonResponse({
-              item: {
-                itemId: 5099,
-                itemCode: 'SYN-ITEM-99',
-                itemName: '합성 품목 Z',
-                itemTypeCode: 'PRODUCT',
-                baseUomId: 41,
-                lotControlled: true,
-                serialControlTypeCode: 'NONE',
-                shelfLifeDays: null,
-                inspectionRequired: true,
-                fifoPolicyCode: 'FIFO',
-                negativeStockAllowed: false,
-                storageConditionCode: null,
-                openedShelfLifeHours: null,
-                isActive: true,
-              },
-            }),
-        },
+        itemTextsRoute(() => ({
+          itemCode: 'SYN-ITEM-99',
+          itemName: '합성 품목 Z',
+          itemTypeCode: 'PRODUCT',
+          isActive: true,
+        })),
       ],
       '?plan=3001',
     );
@@ -722,7 +707,11 @@ describe('InspectionStandardScreen — 라우팅 선택의 품목 의존', () =>
       expect(screen.getAllByText('SYN-ITEM-99').length).toBeGreaterThan(0);
     });
     expect(screen.getAllByText('합성 품목 Z').length).toBeGreaterThan(0);
-    expect(requestsTo(requests, '/mdm/items/5099')).toHaveLength(1);
+    expect(
+      requestsTo(requests, '/mdm/item-texts').filter((request) =>
+        request.url.search.includes('5099'),
+      ),
+    ).toHaveLength(1);
   });
 });
 

@@ -1,3 +1,4 @@
+import { getItem } from '@omf-mes/api-client';
 import {
   type InfiniteData,
   useInfiniteQuery,
@@ -32,9 +33,7 @@ export interface ItemSummary {
 type ItemClient = ReturnType<typeof useApiClient>['client'];
 
 export const fetchItem = async (client: ItemClient, itemId: number): Promise<ItemSummary> => {
-  const data = await runRequest(() =>
-    client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } }),
-  );
+  const data = await runRequest(() => getItem(client, itemId));
 
   return {
     itemCode: data.item.itemCode,

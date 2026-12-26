@@ -115,8 +115,6 @@ const WAREHOUSES_PATH = '/mdm/warehouses';
 const DETAIL_PATH = '/logistics/goods-receipts/9001';
 const MISSING_DETAIL_PATH = '/logistics/goods-receipts/9002';
 const BALANCES_PATH = '/inventory/balances';
-const itemPath = (itemId: number): string => `/mdm/items/${String(itemId)}`;
-const ITEM_PATHS = itemFixtures.map((item) => itemPath(item.itemId));
 const ITEM_TEXTS_PATH = '/mdm/item-texts';
 const PARTNERS_PATH = '/mdm/partners';
 const UOMS_PATH = '/mdm/uoms';
@@ -283,10 +281,6 @@ const failingReferenceRoute = (pathname: string): StubRoute => ({
 });
 
 const lineReferenceRoutes = (): StubRoute[] => [
-  ...itemFixtures.map((item) => ({
-    match: (request: Request) => isGet(request, itemPath(item.itemId)),
-    respond: () => jsonResponse({ item, editability: {} }),
-  })),
   {
     match: (request) => isGet(request, ITEM_TEXTS_PATH),
     respond: () =>
@@ -557,7 +551,6 @@ const KNOWN_PATHS = [
   WAREHOUSES_PATH,
   DETAIL_PATH,
   BALANCES_PATH,
-  ...ITEM_PATHS,
   UOMS_PATH,
   LOTS_PATH,
   LOCATIONS_PATH,
@@ -584,7 +577,7 @@ const expectNoUnknownPath = (requests: RecordedRequest[]): void => {
 const SELECTION_PATHS = [
   DETAIL_PATH,
   BALANCES_PATH,
-  ...ITEM_PATHS,
+  ITEM_TEXTS_PATH,
   UOMS_PATH,
   LOTS_PATH,
   LOCATIONS_PATH,
@@ -946,9 +939,6 @@ describe('DisposalIssueScreen — 고른 전표의 상세 조회', () => {
     await waitForLines();
 
     expect(requestsTo(requests, DETAIL_PATH)).toHaveLength(1);
-    for (const path of ITEM_PATHS) {
-      expect(requestsTo(requests, path)).toHaveLength(1);
-    }
     expect(requestsTo(requests, ITEM_TEXTS_PATH)).toHaveLength(1);
     expect(requestsTo(requests, UOMS_PATH)).toHaveLength(1);
     expect(requestsTo(requests, LOCATIONS_PATH)).toHaveLength(1);
@@ -1034,9 +1024,6 @@ describe('DisposalIssueScreen — 고른 전표의 상세 조회', () => {
       expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(4);
     });
 
-    for (const path of ITEM_PATHS) {
-      expect(requestsTo(requests, path)).toHaveLength(1);
-    }
     expect(requestsTo(requests, ITEM_TEXTS_PATH)).toHaveLength(1);
     expect(requestsTo(requests, WAREHOUSES_PATH)).toHaveLength(1);
   });

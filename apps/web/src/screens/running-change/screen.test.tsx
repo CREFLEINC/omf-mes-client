@@ -9,6 +9,7 @@ import {
   jsonResponse,
   renderWithProviders,
   type StubRoute,
+  itemTextsRoute,
 } from '../../test/api-harness';
 
 import {
@@ -187,14 +188,7 @@ const routes = (options: Options): StubRoute[] => [
       });
     },
   },
-  {
-    match: (request) => pathOf(request).startsWith('/mdm/items/'),
-    respond: (request) =>
-      jsonResponse({
-        item: { itemId: Number(pathOf(request).split('/').at(-1)), itemCode: 'ITEM-SAMPLE' },
-        editability: { editable: true },
-      }),
-  },
+  itemTextsRoute(() => ({ itemCode: 'ITEM-SAMPLE' })),
   {
     match: (request) => pathOf(request) === '/mdm/code-values',
     respond: (request) => {

@@ -1,5 +1,5 @@
 import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ApiClient } from '@omf-mes/api-client';
+import { getItem, type ApiClient } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useApiClient } from '../../../patterns/api-context';
 import { runRequest } from '../../../patterns/request';
@@ -26,9 +26,7 @@ const fetchOrderContext = async (client: ApiClient['client'], id: number) => {
   );
   if (order.statusCode === 'CANCELLED') return { order, item: null, workOrders: [] };
   const [item, workOrders] = await Promise.all([
-    runRequest(() =>
-      client.GET('/mdm/items/{itemId}', { params: { path: { itemId: order.itemId } } }),
-    ),
+    runRequest(() => getItem(client, order.itemId)),
     fetchAllPages((page, size) =>
       runRequest(() =>
         client.GET('/production/work-orders', {

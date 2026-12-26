@@ -12,6 +12,7 @@ import {
   createTestQueryClient,
   jsonResponse,
   renderWithProviders,
+  itemTextsResponse,
 } from '../../test/api-harness';
 import { sentItemsOf } from './dispatch-cancel';
 import { StockTransferScreen } from './screen';
@@ -207,8 +208,8 @@ const mount = (options: Options = {}) => {
     if (pathname === '/mdm/uoms') {
       return jsonResponse(pageOf([{ uomId: 9, uomCode: 'EA', uomName: '개', isActive: true }]));
     }
-    if (pathname === '/mdm/items/31') {
-      return jsonResponse({ item: { itemId: 31, itemCode: 'ABC-123', itemName: '커버' } });
+    if (pathname === '/mdm/item-texts') {
+      return itemTextsResponse(request, () => ({ itemCode: 'ABC-123', itemName: '커버' }));
     }
     if (pathname === '/mdm/warehouses') {
       return jsonResponse(

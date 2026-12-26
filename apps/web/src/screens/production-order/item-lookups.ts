@@ -1,3 +1,4 @@
+import { getItem } from '@omf-mes/api-client';
 import { named } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
@@ -35,8 +36,7 @@ export const useProductionOrderItemNames = (
   const results = useQueries({
     queries: uniqueIds.map((itemId) => ({
       queryKey: productionOrderItemKeys.detail(itemId),
-      queryFn: () =>
-        runRequest(() => client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } })),
+      queryFn: () => runRequest(() => getItem(client, itemId)),
     })),
   });
 
@@ -62,10 +62,7 @@ export const useItemDefaultLotSize = (
   const item = useQuery({
     queryKey: productionOrderItemKeys.detail(itemId ?? 0),
     enabled: itemId !== null,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/items/{itemId}', { params: { path: { itemId: itemId ?? 0 } } }),
-      ),
+    queryFn: () => runRequest(() => getItem(client, itemId ?? 0)),
   });
   const detail = item.data?.item;
   if (detail === undefined || detail.baseUomId !== uomId) return null;
@@ -88,8 +85,7 @@ export const useItemCodeNames = (itemIds: readonly number[]): Map<number, ItemCo
   const results = useQueries({
     queries: uniqueIds.map((itemId) => ({
       queryKey: productionOrderItemKeys.detail(itemId),
-      queryFn: () =>
-        runRequest(() => client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } })),
+      queryFn: () => runRequest(() => getItem(client, itemId)),
     })),
   });
   const map = new Map<number, ItemCodeName>();

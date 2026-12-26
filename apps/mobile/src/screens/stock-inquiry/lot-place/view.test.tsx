@@ -7,6 +7,7 @@ import {
   jsonResponse,
   renderWithProviders,
   type StubRoute,
+  itemTextsRoute,
 } from '../../../test/api-harness';
 import { signal } from '../../../patterns/scan-feedback';
 import { ScreenTitleProvider, useCurrentScreenTitle } from '../../../patterns/screen-title';
@@ -86,7 +87,7 @@ const stub = (options: StubOptions = {}) =>
       location: { locationCode: 'A-01-03', locationName: '3단 선반' },
     }),
     route('/mdm/locations/22', { location: { locationCode: 'B-02-01', locationName: '평치장' } }),
-    route('/mdm/items/31', { item: { itemCode: 'ABC-123' } }),
+    itemTextsRoute(() => ({ itemCode: 'ABC-123' })),
     route('/mdm/uoms', { items: [{ uomId: 41, uomCode: 'EA' }], page }),
   ]);
 
@@ -463,7 +464,7 @@ describe('재고 조회에서 스캔한 LOT 위치', () => {
         route('/mdm/locations/21', {
           location: { locationCode: 'A-01-03', locationName: '3단 선반' },
         }),
-        route('/mdm/items/31', { item: { itemCode: 'ABC-123' } }),
+        itemTextsRoute(() => ({ itemCode: 'ABC-123' })),
         route('/mdm/uoms', { items: [{ uomId: 41, uomCode: 'EA' }], page }),
       ]),
     });

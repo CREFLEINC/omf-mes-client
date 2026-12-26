@@ -1,4 +1,5 @@
 import {
+  getItem,
   NETWORK_ERROR,
   normalizeApiError,
   type ApiClient,
@@ -82,8 +83,7 @@ export const useNegativeAllowed = (itemIds: readonly number[]): ReadonlyMap<numb
   const results = useQueries({
     queries: uniqueIds.map((itemId) => ({
       queryKey: lookupKeys.itemDetail(itemId),
-      queryFn: () =>
-        runRequest(() => client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } })),
+      queryFn: () => runRequest(() => getItem(client, itemId)),
     })),
   });
   const map = new Map<number, boolean>();

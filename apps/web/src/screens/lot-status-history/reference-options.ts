@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@omf-mes/api-client';
+import { getItem, type ApiClient, type components } from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { activeLocale, messages } from '@omf-mes/i18n';
@@ -105,8 +105,7 @@ export const useItemNameSources = (
   const results = useQueries({
     queries: uniqueIds.map((itemId) => ({
       queryKey: referenceOptionKeys.itemDetail(itemId),
-      queryFn: () =>
-        runRequest(() => client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } })),
+      queryFn: () => runRequest(() => getItem(client, itemId)),
     })),
   });
 

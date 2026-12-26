@@ -103,8 +103,6 @@ const DISPOSITIONS_PATH = '/quality/disposition-decisions';
 const PARTNERS_PATH = '/mdm/partners';
 
 const WAREHOUSES_PATH = '/mdm/warehouses';
-const itemPath = (itemId: number): string => `/mdm/items/${String(itemId)}`;
-const ITEM_PATHS = itemFixtures.map((item) => itemPath(item.itemId));
 const ITEM_TEXTS_PATH = '/mdm/item-texts';
 const UOMS_PATH = '/mdm/uoms';
 const LOTS_PATH = '/trace/lots';
@@ -421,10 +419,6 @@ const lotsRoute = (page?: Partial<{ page: number; size: number; total: number }>
 
 const lookupRoutes = (): StubRoute[] => [
   lookupRoute(WAREHOUSES_PATH, warehouseFixtures),
-  ...itemFixtures.map((item) => ({
-    match: (request: Request) => isGet(request, itemPath(item.itemId)),
-    respond: () => jsonResponse({ item, editability: {} }),
-  })),
   {
     match: (request) => isGet(request, ITEM_TEXTS_PATH),
     respond: () =>
@@ -524,7 +518,6 @@ const KNOWN_PATHS = [
   OTHER_DETAIL_PATH,
   MISSING_DETAIL_PATH,
   WAREHOUSES_PATH,
-  ...ITEM_PATHS,
   UOMS_PATH,
   LOTS_PATH,
   LOCATIONS_PATH,
@@ -700,7 +693,7 @@ describe('SupplierReturnScreen — 첫 진입 조회', () => {
 
     await screen.findByText('GR-2026-900001');
 
-    for (const path of [...ITEM_PATHS, UOMS_PATH, LOTS_PATH, LOCATIONS_PATH]) {
+    for (const path of [ITEM_TEXTS_PATH, UOMS_PATH, LOTS_PATH, LOCATIONS_PATH]) {
       expect(requestsTo(requests, path)).toHaveLength(0);
     }
 
@@ -1592,9 +1585,6 @@ describe('SupplierReturnScreen — 처리 성공', () => {
     expect(requestsTo(requests, DETAIL_PATH)).toHaveLength(2);
     expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(4);
 
-    for (const path of ITEM_PATHS) {
-      expect(requestsTo(requests, path)).toHaveLength(1);
-    }
     expect(requestsTo(requests, ITEM_TEXTS_PATH)).toHaveLength(1);
     expect(requestsTo(requests, UOMS_PATH)).toHaveLength(1);
     expect(requestsTo(requests, LOCATIONS_PATH)).toHaveLength(1);
