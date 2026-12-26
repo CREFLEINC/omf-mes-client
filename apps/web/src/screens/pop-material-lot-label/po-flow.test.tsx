@@ -398,6 +398,47 @@ describe('PC 모드', () => {
     expect(revise).toBeDisabled();
   });
 
+  it('출력 완료 LOT 은 100건씩 받아 쪽을 넘겨도 선택을 유지하고, 미출력 LOT 은 한 번에 15건만 만든다', async () => {
+    const user = userEvent.setup();
+    const nav = messages.screenPatterns.pageNav;
+    const printed = Array.from({ length: 101 }, (_each, index) =>
+      lot(9001 + index, {
+        lastLabelIssue: {
+          issueSeq: 1,
+          issuedAt: '2026-11-11T01:12:00Z',
+          printOutcome: 'SUCCEEDED',
+        },
+      }),
+    );
+    const { sent } = renderLabelScreen({ groups: [group(printed)], purchaseOrders: undefined });
+    const lotCalls = () =>
+      sentTo(sent, '/logistics/material-lots').map((each) => [
+        each.search.get('tab'),
+        each.search.get('page'),
+        each.search.get('size'),
+      ]);
+    const lotSection = () =>
+      within(screen.getByRole('table', { name: t.pc.lots }).closest('section') as HTMLElement);
+
+    await user.click(await screen.findByText('합성 공급사 가'));
+    await user.click(await screen.findByText('SYN-ITEM-01'));
+    await waitFor(() => {
+      expect(lotCalls()).toEqual([['UNPRINTED', '1', '15']]);
+    });
+    expect(lotSection().queryByRole('navigation', { name: nav.label })).toBeNull();
+
+    await user.click(lotSection().getByText(t.pc.tabs.PRINTED));
+    await waitFor(() => expect(lotSection().getAllByRole('checkbox')).toHaveLength(101));
+    await user.click(lotSection().getByRole('checkbox', { name: t.pc.selectAll }));
+    await user.click(lotSection().getByRole('button', { name: nav.next }));
+    await waitFor(() => expect(lotSection().getAllByRole('checkbox')).toHaveLength(2));
+    expect(lotCalls().slice(1)).toEqual([
+      ['PRINTED', '1', '100'],
+      ['PRINTED', '2', '100'],
+    ]);
+    expect(screen.getByText(t.pc.picked(100))).toBeInTheDocument();
+  });
+
   const openLines = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
     await user.click(await screen.findByText('SYN-PO-07'));
     await screen.findByRole('checkbox', { name: t.pc.selectLine('SYN-ITEM-01') });

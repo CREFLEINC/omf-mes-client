@@ -29,6 +29,7 @@ import { REISSUE_REASON_CODE_GROUP } from './codes';
 import { toPrinterView, type PrinterView } from './types';
 import { withoutSystemReissueReasons } from '../../patterns/reissue-reasons';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
+import { keepWhilePaging, type PcPageAt } from '../../patterns/pop-pc';
 import { isInPeriod, type Period } from '../pop-work-history/period';
 
 export const usePrinters = (): UseQueryResult<PrinterView[]> => {
@@ -113,51 +114,66 @@ export interface FindQuery {
 const listKey = (name: string, ...parts: readonly unknown[]) =>
   [...materialLotKeys.all, `${name}-list`, ...parts] as const;
 
-export const useSupplierList = (query: FindQuery | null) => {
+const pagingOf = (at: PcPageAt | null, size: number) => ({
+  key: at === null ? [] : [at.page, at.size],
+  size: at?.size ?? size,
+  initialPageParam: at?.page ?? 1,
+  getNextPageParam: at === null ? nextPageOf(size) : () => undefined,
+});
+
+export const useSupplierList = (query: FindQuery | null, at: PcPageAt | null = null) => {
   const { client } = useApiClient();
+  const { key, size, ...paging } = pagingOf(at, LIST_SIZE);
 
   return useInfiniteQuery({
-    queryKey: listKey('suppliers', query),
+    ...paging,
+    queryKey: listKey('suppliers', query, ...key),
     enabled: query !== null,
     placeholderData: keepPreviousData,
-    initialPageParam: 1,
     queryFn: ({ pageParam }) => {
       if (query === null) throw new Error('공장 없음');
 
-      return fetchMaterialLotSuppliers(client, { ...query, page: pageParam, size: LIST_SIZE });
+      return fetchMaterialLotSuppliers(client, { ...query, page: pageParam, size });
     },
-    getNextPageParam: nextPageOf(LIST_SIZE),
     select: joinPages((row: MaterialLotSupplier) => row.supplier.supplierId),
   });
 };
 
-export const useSupplierItemList = (query: (FindQuery & { supplierId: number }) | null) => {
+export const useSupplierItemList = (
+  query: (FindQuery & { supplierId: number }) | null,
+  at: PcPageAt | null = null,
+) => {
   const { client } = useApiClient();
+  const { key, size, ...paging } = pagingOf(at, LIST_SIZE);
 
   return useInfiniteQuery({
-    queryKey: listKey('pairs', query),
+    ...paging,
+    queryKey: listKey('pairs', query, ...key),
     enabled: query !== null,
     placeholderData: keepPreviousData,
-    initialPageParam: 1,
     queryFn: ({ pageParam }) => {
       if (query === null) throw new Error('공장 없음');
 
-      return fetchMaterialLotPairs(client, { ...query, page: pageParam, size: LIST_SIZE });
+      return fetchMaterialLotPairs(client, { ...query, page: pageParam, size });
     },
-    getNextPageParam: nextPageOf(LIST_SIZE),
     select: joinPages((row: MaterialLotPair) => row.item.itemId),
   });
 };
 
-export const usePurchaseOrderList = (query: FindQuery | null, due: Period | null = null) => {
+export const usePurchaseOrderList = (
+  query: FindQuery | null,
+  due: Period | null = null,
+  at: PcPageAt | null = null,
+) => {
   const { client } = useApiClient();
+  const { key, size: pageSize, ...paging } = pagingOf(due === null ? at : null, LIST_SIZE);
 
   return useInfiniteQuery({
-    queryKey: listKey('purchase-orders', query, due?.from, due?.to),
+    ...paging,
+    queryKey: listKey('purchase-orders', query, due?.from, due?.to, ...key),
     enabled: query !== null,
     placeholderData: keepPreviousData,
     retry: (count, error) => !isMissingRoute(error) && count < 2,
-    initialPageParam: 1,
     queryFn: async ({ pageParam }) => {
       if (query === null) throw new Error('공장 없음');
       if (due !== null) {
@@ -175,27 +191,33 @@ export const usePurchaseOrderList = (query: FindQuery | null, due: Period | null
         return { items, total: items.length };
       }
 
-      return fetchMaterialLotPurchaseOrders(client, { ...query, page: pageParam, size: LIST_SIZE });
+      return fetchMaterialLotPurchaseOrders(client, { ...query, page: pageParam, size: pageSize });
     },
-    getNextPageParam: due === null ? nextPageOf(LIST_SIZE) : () => undefined,
+    ...(due === null ? {} : { getNextPageParam: () => undefined }),
     select: joinPages((row: MaterialLotPurchaseOrder) => row.purchaseOrderId),
   });
 };
 
-export const useLotList = (target: LotsTarget | null, tab: MaterialLotTab) => {
+export const useLotList = (
+  target: LotsTarget | null,
+  tab: MaterialLotTab,
+  at: PcPageAt | null = null,
+) => {
   const { client } = useApiClient();
+  const { key, size, ...paging } = pagingOf(at, LOT_LIST_SIZE);
+  const lotsKey = listKey('lots', target, tab);
 
   return useInfiniteQuery({
-    queryKey: listKey('lots', target, tab),
+    ...paging,
+    queryKey: [...lotsKey, ...key],
     enabled: target !== null,
+    placeholderData: at === null ? undefined : keepWhilePaging(lotsKey),
     retry: false,
-    initialPageParam: 1,
     queryFn: ({ pageParam }) => {
       if (target === null) throw new Error('대상 없음');
 
-      return fetchMaterialLots(client, target, tab, pageParam, LOT_LIST_SIZE);
+      return fetchMaterialLots(client, target, tab, pageParam, size);
     },
-    getNextPageParam: nextPageOf(LOT_LIST_SIZE),
     select: (data): LotsPage => ({
       ...joinPages((row: LotsPage['items'][number]) => row.lotId)(data),
       generation: data.pages.at(-1)?.generation ?? null,

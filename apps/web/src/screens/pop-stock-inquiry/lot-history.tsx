@@ -5,11 +5,15 @@ import { locationMarkerLabel } from '../../patterns/location-label';
 import { shortLotNoOf } from '../../patterns/lot-short-no';
 import { formatQty } from '../../patterns/package-qty';
 import {
+  PC_PAGE_SIZES,
   PcGrid,
   PcLoadFailed,
+  PcPageNav,
   pcMidColumn,
   pcQtyColumn,
   pcTextColumn,
+  rowsBefore,
+  usePcPage,
   type PcColumn,
 } from '../../patterns/pop-pc';
 import { PuButton, PuDialog, PuEmpty, PuScrollList, puCx } from '../../patterns/pop-uniform';
@@ -17,7 +21,14 @@ import { formatTransactionAt } from '../stock-status/as-of';
 import { locationPathOf, warehousePathOf } from '../stock-status/place-label';
 import { QTY_SIGN, transactionTypeLabel } from '../stock-status/transaction-label';
 import { toHistoryLineKey, type HistoryLineView } from '../stock-status/types';
-import { useLotHistory, useLotOnHand, useUomCodes, useWarehouses, type Balance } from './queries';
+import {
+  useLotHistory,
+  useLotHistoryPage,
+  useLotOnHand,
+  useUomCodes,
+  useWarehouses,
+  type Balance,
+} from './queries';
 import './lot-history.css';
 
 const t = messages.popStockInquiry;
@@ -68,13 +79,14 @@ const QtyCell = ({ row }: { row: HistoryLineView }) => (
   </span>
 );
 
-type LotHistory = ReturnType<typeof useLotHistory>;
+interface LotHistoryProps {
+  lotId: number;
+  warehouseId: number;
+}
 
-const loadMore = (list: LotHistory): void => {
-  if (list.hasNextPage && !list.isFetching) void list.fetchNextPage();
-};
+const TouchHistory = ({ lotId, warehouseId }: LotHistoryProps) => {
+  const list = useLotHistory(lotId, warehouseId);
 
-const TouchHistory = ({ list }: { list: LotHistory }) => {
   if (list.isError) {
     return (
       <PuEmpty icon="bad" title={t.lotHistory.loadFailed}>
@@ -91,7 +103,7 @@ const TouchHistory = ({ list }: { list: LotHistory }) => {
       label={t.lotHistory.title}
       total={list.data.total}
       onNearEnd={() => {
-        loadMore(list);
+        if (list.hasNextPage && !list.isFetching) void list.fetchNextPage();
       }}
     >
       <table className="pu-table lg">
@@ -131,8 +143,8 @@ const TouchHistory = ({ list }: { list: LotHistory }) => {
   );
 };
 
-const pcColumns = (): PcColumn<HistoryLineView>[] => [
-  pcMidColumn('no', t.columns.no, 52, (_row, index) => index + 1),
+const pcColumns = (before: number): PcColumn<HistoryLineView>[] => [
+  pcMidColumn('no', t.columns.no, 52, (_row, index) => before + index + 1),
   pcMidColumn('at', t.lotHistory.at, 150, (row) => formatTransactionAt(row.occurredAt)),
   {
     key: 'type',
@@ -146,31 +158,47 @@ const pcColumns = (): PcColumn<HistoryLineView>[] => [
   pcTextColumn('transactionNo', t.lotHistory.transactionNo, 210, (row) => row.transactionNo),
 ];
 
-const PcHistory = ({ list }: { list: LotHistory }) => (
-  <PcGrid
-    label={t.lotHistory.title}
-    storageKey="omf-mes:pop-pc:columns:stock:lot-history"
-    columns={pcColumns()}
-    rows={list.data?.items ?? []}
-    rowKey={toHistoryLineKey}
-    rowClass={() => 'is-fixed'}
-    isLoading={list.isPending}
-    onNearEnd={() => {
-      loadMore(list);
-    }}
-    empty={
-      list.isError ? (
-        <PcLoadFailed
-          title={t.lotHistory.loadFailed}
-          retryLabel={t.retry}
-          onRetry={() => void list.refetch()}
-        />
-      ) : (
-        t.lotHistory.empty
-      )
-    }
-  />
-);
+const PcHistory = ({ lotId, warehouseId }: LotHistoryProps) => {
+  const page = usePcPage([lotId, warehouseId]);
+  const list = useLotHistoryPage(lotId, warehouseId, page);
+  const total = list.data?.total ?? 0;
+
+  const grid = (
+    <PcGrid
+      key={page.page}
+      label={t.lotHistory.title}
+      storageKey="omf-mes:pop-pc:columns:stock:lot-history"
+      columns={pcColumns(rowsBefore(page))}
+      rows={list.data?.items ?? []}
+      rowKey={toHistoryLineKey}
+      rowClass={() => 'is-fixed'}
+      isLoading={list.isPending}
+      empty={
+        list.isError ? (
+          <PcLoadFailed
+            title={t.lotHistory.loadFailed}
+            retryLabel={t.retry}
+            onRetry={() => void list.refetch()}
+          />
+        ) : (
+          t.lotHistory.empty
+        )
+      }
+    />
+  );
+
+  if (total <= PC_PAGE_SIZES[0]) return grid;
+
+  return (
+    <section className="psi-section">
+      <div className="psi-head">
+        <span className="psi-note">{messages.screenPatterns.pageNav.total(total)}</span>
+        <PcPageNav of={page} total={total} />
+      </div>
+      {grid}
+    </section>
+  );
+};
 
 export const LotHistoryDialog = ({
   lot,
@@ -183,7 +211,7 @@ export const LotHistoryDialog = ({
   isPc?: boolean;
   onClose: () => void;
 }) => {
-  const list = useLotHistory(lot.lotId, warehouseId);
+  const History = isPc ? PcHistory : TouchHistory;
   const onHand = useLotOnHand(lot.lotId, warehouseId);
   const uomOf = useUomCodes();
   const shortLotNo = isPc ? null : shortLotNoOf(lot.lotNo);
@@ -220,7 +248,7 @@ export const LotHistoryDialog = ({
           </dl>
         </div>
         <div className="plh-list">
-          {isPc ? <PcHistory list={list} /> : <TouchHistory list={list} />}
+          <History lotId={lot.lotId} warehouseId={warehouseId} />
         </div>
       </div>
     </PuDialog>

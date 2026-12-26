@@ -96,6 +96,7 @@ export interface KitOptions {
   lookup?: (lotNo: string) => Response;
   receive?: (body: { lines: { lotId: number; returnQty: number }[] }) => Response;
   workOrders?: (query: string | null) => ReturnWorkOrder[];
+  workOrderTotal?: number;
   workOrderLots?: (workOrderId: number) => ReturnWorkOrderLot[];
   splitLots?: SplitMaterialLot[];
   terminalWarehouseId?: number | null;
@@ -193,7 +194,10 @@ export const renderReturn = (options: KitOptions = {}) => {
         await record(request);
         const query = new URL(request.url).searchParams.get('q');
         const items = options.workOrders?.(query) ?? [workOrderOf()];
-        return jsonResponse({ items, page: { page: 1, size: 50, total: items.length } });
+        return jsonResponse({
+          items,
+          page: { page: 1, size: 50, total: options.workOrderTotal ?? items.length },
+        });
       },
     },
     {

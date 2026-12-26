@@ -2,6 +2,7 @@ import type { components } from '@omf-mes/api-client';
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import type { PcPageAt } from '../../patterns/pop-pc';
 import { runRequest } from '../../patterns/request';
 import { periodRange, type Period } from '../pop-work-history/period';
 
@@ -101,6 +102,16 @@ export const useLabelHistory = (filter: LabelHistoryFilter) => {
       ],
       total: pages.at(-1)?.total ?? 0,
     }),
+  });
+};
+
+export const useLabelHistoryPage = (filter: LabelHistoryFilter, { page, size }: PcPageAt) => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: [...labelHistoryKeys.list(filter), page, size],
+    placeholderData: keepPreviousData,
+    queryFn: () => fetchPage(client, filter, page, size),
   });
 };
 

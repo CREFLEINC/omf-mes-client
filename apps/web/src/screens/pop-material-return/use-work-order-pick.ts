@@ -2,7 +2,7 @@ import { isForbidden } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
-import { usePaused } from '../../patterns/pop-pc';
+import { rowsBefore, usePaused, usePcPage } from '../../patterns/pop-pc';
 import { toApiError } from '../../patterns/request';
 import { lineOf, type ReturnLine } from './lines';
 import {
@@ -36,7 +36,14 @@ export const useWorkOrderPick = ({
   const [seenNos, setSeenNos] = useState<ReadonlyMap<number, string>>(new Map());
   const [isAdding, setAdding] = useState(false);
 
-  const workOrders = useReturnWorkOrders(usePaused(query, QUERY_PAUSE_MS), true, dates);
+  const settledQuery = usePaused(query, QUERY_PAUSE_MS);
+  const page = usePcPage([settledQuery, dates], () => {
+    choose(null);
+  });
+  const workOrders = useReturnWorkOrders(settledQuery, true, dates, page);
+  const foundRows = workOrders.data?.items ?? [];
+  const before = rowsBefore(page);
+  const workOrderRows = dates === null ? foundRows : foundRows.slice(before, before + page.size);
   const settledId = usePaused(workOrder?.workOrderId ?? null, ROW_PAUSE_MS);
   const lots = useReturnWorkOrderLots(settledId);
   const lookup = useReturnLookup();
@@ -110,6 +117,8 @@ export const useWorkOrderPick = ({
       choose(null);
     },
     workOrders,
+    workOrderRows,
+    page,
     workOrder,
     choose,
     lots,

@@ -27,6 +27,7 @@ import {
 } from '../../patterns/material-lot-precreate';
 import { reviseMaterialLot } from '../../patterns/material-lot-revise';
 import { formatBaseQty } from '../../patterns/package-qty';
+import { rowsBefore, usePcPage } from '../../patterns/pop-pc';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { puToast } from '../../patterns/pop-uniform';
 import { toApiError } from '../../patterns/request';
@@ -111,7 +112,7 @@ export const pairRefOf = (pair: MaterialLotPair): PairRef => ({
 
 const keyOfRef = (ref: PairRef): string => pairKeyOf(ref.supplierId, ref.itemId);
 
-export const useMaterialLotLabel = () => {
+export const useMaterialLotLabel = ({ isPaged = false }: { isPaged?: boolean } = {}) => {
   const { client } = useApiClient();
   const queryClient = useQueryClient();
   const { workerNo, plantId = null } = usePopIdentity();
@@ -147,21 +148,29 @@ export const useMaterialLotLabel = () => {
 
   const scanInputRef = useRef<HTMLInputElement>(null);
 
+  const supplierPage = usePcPage(findQ.trim());
   const suppliers = useSupplierList(
     plantId === null || isPoFlow ? null : { plantId, q: findQ.trim() },
+    isPaged ? supplierPage : null,
   );
   const supplierRows = suppliers.data?.items ?? [];
   const supplierTotal = suppliers.data?.total ?? 0;
 
+  const poPage = usePcPage([findQ.trim(), due]);
   const purchaseOrders = usePurchaseOrderList(
     plantId === null || !isPoFlow ? null : { plantId, q: findQ.trim() },
     due,
+    isPaged ? poPage : null,
   );
   const poError = purchaseOrders.error;
   useEffect(() => {
     if (isMissingRoute(poError)) setPoRouteMissing(true);
   }, [poError]);
-  const poRows = purchaseOrders.data?.items ?? [];
+  const foundPos = purchaseOrders.data?.items ?? [];
+  const poRows =
+    isPaged && due !== null
+      ? foundPos.slice(rowsBefore(poPage), poPage.page * poPage.size)
+      : foundPos;
   const poTotal = purchaseOrders.data?.total ?? 0;
 
   const poLines = useMaterialLotPurchaseOrderLines(
@@ -190,10 +199,12 @@ export const useMaterialLotLabel = () => {
   const issueByLine =
     isPoFlow && pickedPo !== null && (checkedLineRows.length > 0 || picked === null);
 
+  const pairPage = usePcPage([pickedSupplier?.supplierId, findQ.trim()]);
   const pairs = useSupplierItemList(
     plantId === null || pickedSupplier === null || isPoFlow
       ? null
       : { plantId, supplierId: pickedSupplier.supplierId, q: findQ.trim() },
+    isPaged ? pairPage : null,
   );
   const pairRows = pickedSupplier === null ? [] : (pairs.data?.items ?? []);
   const pairTotal = pickedSupplier === null ? 0 : (pairs.data?.total ?? 0);
@@ -207,7 +218,10 @@ export const useMaterialLotLabel = () => {
           itemId: picked.ref.itemId,
           ...(scopedLine === null ? {} : { purchaseOrderLineId: scopedLine.purchaseOrderLineId }),
         };
-  const lots = useLotList(target, tab);
+  const lotPage = usePcPage([target, tab]);
+  const isCreatedByReading = tab === 'UNPRINTED';
+  const isLotsPaged = isPaged && !isCreatedByReading;
+  const lots = useLotList(target, tab, isLotsPaged ? lotPage : null);
   const lotsData = lots.data;
   const generation = tab === 'UNPRINTED' ? (lotsData?.generation ?? null) : null;
 
@@ -248,10 +262,11 @@ export const useMaterialLotLabel = () => {
   if (scanned !== null) known.current.set(scanned.lot.lotId, scanned.lot);
 
   const tableLots = useMemo(() => {
-    if (scanned === null || scanned.tab !== tab) return pageLots;
+    if (scanned === null || scanned.tab !== tab || (isLotsPaged && lotPage.page > 1))
+      return pageLots;
 
     return [scanned.lot, ...pageLots.filter((each) => each.lotId !== scanned.lot.lotId)];
-  }, [pageLots, scanned, tab]);
+  }, [pageLots, scanned, tab, isLotsPaged, lotPage.page]);
 
   const selected = [...checked].flatMap((lotId) => {
     const found = known.current.get(lotId);
@@ -341,6 +356,8 @@ export const useMaterialLotLabel = () => {
     setPickedSupplier(null);
     setLineQty(new Map());
     clearPicked();
+    poPage.onPage(1);
+    supplierPage.onPage(1);
   };
 
   const choosePo = (po: MaterialLotPurchaseOrder): void => {
@@ -898,7 +915,17 @@ export const useMaterialLotLabel = () => {
       return;
     }
     setCheckedLines(new Set());
-    setChecked(new Set(pageSelectable.map((each) => each.lotId)));
+    setChecked(
+      (previous) =>
+        new Set([...(isLotsPaged ? previous : []), ...pageSelectable.map((each) => each.lotId)]),
+    );
+  };
+  const clearPageLots = (): void => {
+    const pageIds = new Set(pageSelectable.map((each) => each.lotId));
+
+    setChecked(
+      (previous) => new Set(isLotsPaged ? [...previous].filter((id) => !pageIds.has(id)) : []),
+    );
   };
   const isLoadingLots =
     target !== null &&
@@ -957,9 +984,11 @@ export const useMaterialLotLabel = () => {
     suppliers,
     supplierRows,
     supplierTotal,
+    supplierPage,
     purchaseOrders,
     poRows,
     poTotal,
+    poPage,
     poLines,
     lineRows,
     checkableLines,
@@ -977,7 +1006,10 @@ export const useMaterialLotLabel = () => {
     pairs,
     pairRows,
     pairTotal,
+    pairPage,
     lots,
+    lotPage,
+    isLotsPaged,
     generation,
     reasons,
     printers,
@@ -1017,6 +1049,7 @@ export const useMaterialLotLabel = () => {
     tableShown,
     pageSelectable,
     selectPageLots,
+    clearPageLots,
     isLoadingLots,
     requestIssue,
     requestVoid,

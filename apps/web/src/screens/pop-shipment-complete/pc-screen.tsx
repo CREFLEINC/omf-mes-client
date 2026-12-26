@@ -10,6 +10,7 @@ import {
   PcGrid,
   PcItemSpec,
   PcLoadFailed,
+  PcPageNav,
   PcSearchField,
   PcSearchTools,
   PcSection,
@@ -18,7 +19,9 @@ import {
   pcMidColumn,
   pcQtyColumn,
   pcTextColumn,
+  rowsBefore,
   usePaused,
+  usePcPage,
   usePcRowKeys,
   usePcShortcuts,
   type PcColumn,
@@ -43,7 +46,7 @@ import {
   openedShipmentRequestKey,
   shipmentRequestSearchKey,
   useOpenedShipmentRequest,
-  useShipmentRequestSearch,
+  useShipmentRequestSearchPage,
 } from './queries';
 import { blockerText } from './search-dialog';
 import { useCompleteRun } from './use-complete-run';
@@ -55,13 +58,12 @@ const stock = messages.popStockInquiry;
 
 const ROW_PAUSE_MS = 120;
 const SEARCH_PAUSE_MS = 250;
-const NEAR_END_ROWS = 5;
 
 type StatusChoice = 'ALL' | 'READY';
 const STATUS_CHOICES: readonly StatusChoice[] = ['ALL', 'READY'];
 
-const columns: PcColumn<SearchRowView>[] = [
-  pcMidColumn('no', stock.columns.no, 44, (_row, index) => index + 1),
+const columnsAfter = (before: number): PcColumn<SearchRowView>[] => [
+  pcMidColumn('no', stock.columns.no, 44, (_row, index) => before + index + 1),
   pcMidColumn('status', t.pc.status, 84, (row) => (
     <span className={row.ready ? 'psi-new' : 'psi-bad'}>
       {row.ready ? t.pc.statuses.READY : t.pc.statuses.BLOCKED}
@@ -132,7 +134,11 @@ export const PcShipmentComplete = () => {
   const [result, setResult] = useState<CompletionResult | null>(null);
 
   const settledQ = usePaused(q.trim(), SEARCH_PAUSE_MS);
-  const list = useShipmentRequestSearch({ q: settledQ, readyOnly: status === 'READY' });
+  const criteria = { q: settledQ, readyOnly: status === 'READY' };
+  const page = usePcPage(criteria, () => {
+    if (result === null) select(null);
+  });
+  const list = useShipmentRequestSearchPage(criteria, page);
   const rows = list.data?.rows ?? [];
   const settledCode = usePaused(code, ROW_PAUSE_MS);
   const isSettling = settledCode !== code;
@@ -193,12 +199,9 @@ export const PcShipmentComplete = () => {
     if (complete.isPending) return;
     setStatus('ALL');
     setQ('');
+    page.onPage(1);
     select(null);
     setResult(null);
-  };
-
-  const loadMore = (): void => {
-    if (list.hasNextPage && !list.isFetching && !list.isError) void list.fetchNextPage();
   };
 
   const canComplete =
@@ -216,10 +219,7 @@ export const PcShipmentComplete = () => {
   usePcRowKeys({
     ids: rows.map((row) => row.code),
     current: code,
-    onMove: (next, index) => {
-      select(next);
-      if (index >= rows.length - NEAR_END_ROWS) loadMore();
-    },
+    onMove: select,
   });
 
   const detail =
@@ -296,12 +296,13 @@ export const PcShipmentComplete = () => {
                 <span className="psi-note">{t.pc.rows(list.data.total)}</span>
               )
             }
+            pages={<PcPageNav of={page} total={list.data?.total} isLocked={complete.isPending} />}
           >
             <PcGrid
-              key={`${status}|${settledQ}`}
+              key={`${status}|${settledQ}|${String(page.page)}`}
               label={t.search.caption}
               storageKey="omf-mes:pop-pc:columns:shipment-complete"
-              columns={columns}
+              columns={columnsAfter(rowsBefore(page))}
               rows={rows}
               rowKey={(row) => String(row.shipmentRequestId)}
               isCurrent={(row) => row.code === code}
@@ -310,7 +311,6 @@ export const PcShipmentComplete = () => {
               onRowClick={(row) => {
                 select(row.code);
               }}
-              onNearEnd={loadMore}
               empty={
                 list.isError ? (
                   <PcLoadFailed

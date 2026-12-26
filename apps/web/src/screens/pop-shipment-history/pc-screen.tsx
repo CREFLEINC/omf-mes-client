@@ -7,6 +7,7 @@ import {
   PcGrid,
   PcItemSpec,
   PcLoadFailed,
+  PcPageNav,
   PcSearchField,
   PcSearchTools,
   PcSection,
@@ -14,7 +15,9 @@ import {
   pcMidColumn,
   pcQtyColumn,
   pcTextColumn,
+  rowsBefore,
   usePaused,
+  usePcPage,
   usePcRowKeys,
   usePcShortcuts,
   type PcColumn,
@@ -28,7 +31,7 @@ import {
   lotRowsOf,
   shipmentHistoryKeys,
   useShipmentDetail,
-  useShipmentHistory,
+  useShipmentHistoryPage,
   type Shipment,
   type ShipmentLotRow,
 } from './queries';
@@ -39,10 +42,9 @@ const stock = messages.popStockInquiry;
 
 const ROW_PAUSE_MS = 120;
 const SEARCH_PAUSE_MS = 250;
-const NEAR_END_ROWS = 5;
 
-const columns: PcColumn<Shipment>[] = [
-  pcMidColumn('no', stock.columns.no, 52, (_row, index) => index + 1),
+const columnsAfter = (before: number): PcColumn<Shipment>[] => [
+  pcMidColumn('no', stock.columns.no, 52, (_row, index) => before + index + 1),
   pcMidColumn('shippedAt', t.detail.shippedAt, 146, (row) => at(row.shippedAt)),
   pcMidColumn('status', t.pc.status, 90, (row) => (
     <span className={row.statusCode === 'CANCELLED' ? 'psi-bad' : undefined}>
@@ -75,7 +77,10 @@ export const PcShipmentHistory = () => {
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
   const settledQ = usePaused(q.trim(), SEARCH_PAUSE_MS);
-  const list = useShipmentHistory(period, settledQ);
+  const page = usePcPage([period, settledQ], () => {
+    setSelectedId(null);
+  });
+  const list = useShipmentHistoryPage(period, settledQ, page);
   const rows = list.data?.items ?? [];
   const selected = rows.find((row) => row.shipmentId === selectedId);
   const openId = selected?.shipmentId ?? null;
@@ -88,18 +93,11 @@ export const PcShipmentHistory = () => {
     void queryClient.invalidateQueries({ queryKey: shipmentHistoryKeys.all });
   };
 
-  const loadMore = (): void => {
-    if (list.hasNextPage && !list.isFetching && !list.isError) void list.fetchNextPage();
-  };
-
   usePcShortcuts({ F8: refresh });
   usePcRowKeys({
     ids: rows.map((row) => row.shipmentId),
     current: openId,
-    onMove: (id, index) => {
-      setSelectedId(id);
-      if (index >= rows.length - NEAR_END_ROWS) loadMore();
-    },
+    onMove: setSelectedId,
   });
 
   const lotColumns: PcColumn<ShipmentLotRow>[] = [
@@ -149,7 +147,7 @@ export const PcShipmentHistory = () => {
             onReset={() => {
               setPeriod(recentWeek());
               setQ('');
-              setSelectedId(null);
+              page.onPage(1);
             }}
             onSubmit={refresh}
           />
@@ -163,12 +161,13 @@ export const PcShipmentHistory = () => {
                 <span className="psi-note">{t.pc.rows(list.data.total)}</span>
               )
             }
+            pages={<PcPageNav of={page} total={list.data?.total} />}
           >
             <PcGrid
-              key={`${period.from}|${period.to}|${settledQ}`}
+              key={`${period.from}|${period.to}|${settledQ}|${String(page.page)}`}
               label={t.list.label}
               storageKey="omf-mes:pop-pc:columns:shipment-history"
-              columns={columns}
+              columns={columnsAfter(rowsBefore(page))}
               rows={rows}
               rowKey={(row) => String(row.shipmentId)}
               isCurrent={(row) => row.shipmentId === openId}
@@ -177,7 +176,6 @@ export const PcShipmentHistory = () => {
               onRowClick={(row) => {
                 setSelectedId(row.shipmentId);
               }}
-              onNearEnd={loadMore}
               empty={
                 list.isError ? (
                   <PcLoadFailed

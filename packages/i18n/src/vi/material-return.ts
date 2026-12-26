@@ -185,7 +185,6 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
     scan: 'Quét số LOT vật tư cần trả',
     workOrder: 'Lệnh sản xuất',
     workOrderSearch: 'Số lệnh sản xuất, mã vật tư',
-    recent: (count: number): string => `Xuất gần đây ${count.toLocaleString('ko-KR')} mục`,
     workOrderNo: 'Số lệnh sản xuất',
     line: 'Chuyền',
     productCode: 'Mã sản phẩm',

@@ -10,6 +10,7 @@ import { useRef } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { plantToday } from '../../patterns/plant-time';
+import type { PcPageAt } from '../../patterns/pop-pc';
 import { popWorkCountKeys } from '../../patterns/pop-work-counts';
 import { runRequest } from '../../patterns/request';
 import {
@@ -148,6 +149,28 @@ export const useShipmentRequestSearch = ({ q, readyOnly }: Omit<SearchCriteria, 
         ).values(),
       ],
       total: pages.at(-1)?.page.total ?? 0,
+    }),
+  });
+};
+
+export const useShipmentRequestSearchPage = (
+  { q, readyOnly }: Omit<SearchCriteria, 'page' | 'size'>,
+  { page, size }: PcPageAt,
+) => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: [...shipmentRequestSearchKey, q, readyOnly, page, size],
+    placeholderData: keepPreviousData,
+    queryFn: () =>
+      runRequest(() =>
+        client.GET('/logistics/shipment-requests', {
+          params: { query: searchQueryOf({ q, readyOnly, page, size }, plantToday()) },
+        }),
+      ),
+    select: (data): ShipmentRequestList => ({
+      rows: orderSearchRows(data.items.map(toSearchRow)),
+      total: data.page.total,
     }),
   });
 };

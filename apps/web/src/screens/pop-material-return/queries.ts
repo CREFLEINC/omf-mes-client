@@ -2,6 +2,7 @@ import type { components } from '@omf-mes/api-client';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { keepWhilePaging, type PcPageAt } from '../../patterns/pop-pc';
 import { runRequest } from '../../patterns/request';
 import type { MaterialReturnLotLookup } from './lines';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
@@ -19,6 +20,8 @@ export const materialReturnKeys = {
 
 export const WORK_ORDER_PAGE_SIZE = 50;
 
+const FIRST_PAGE = { page: 1, size: WORK_ORDER_PAGE_SIZE };
+
 export const useReturnLookup = () => {
   const { client } = useApiClient();
 
@@ -34,26 +37,35 @@ export const useReturnWorkOrders = (
   query: string,
   enabled: boolean,
   dates: Period | null = null,
+  at: PcPageAt | typeof FIRST_PAGE = FIRST_PAGE,
 ) => {
   const { client } = useApiClient();
   const q = query.trim();
+  const listKey = [...materialReturnKeys.workOrders(q), dates?.from, dates?.to];
+  const { page, size } = dates === null ? at : FIRST_PAGE;
 
   return useQuery({
-    queryKey: [...materialReturnKeys.workOrders(q), dates?.from, dates?.to],
+    queryKey: [...listKey, page, size],
     enabled,
+    placeholderData: keepWhilePaging(listKey),
     queryFn: async () => {
-      const fetchPage = (page: number, size: number) =>
+      const fetchPage = (pageNo: number, pageSize: number) =>
         runRequest(() =>
           client.GET('/production/material-returns/work-orders', {
-            params: { query: { ...(q === '' ? {} : { q }), page, size } },
+            params: { query: { ...(q === '' ? {} : { q }), page: pageNo, size: pageSize } },
           }),
         );
 
-      if (dates === null) return fetchPage(1, WORK_ORDER_PAGE_SIZE);
+      if (dates === null) {
+        const data = await fetchPage(page, size);
+
+        return { items: data.items, total: data.page.total };
+      }
 
       const all = await fetchAllPages(fetchPage);
+      const items = all.items.filter((row) => isInPeriod(row.lastIssuedAt, dates));
 
-      return { ...all, items: all.items.filter((row) => isInPeriod(row.lastIssuedAt, dates)) };
+      return { items, total: items.length };
     },
   });
 };

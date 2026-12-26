@@ -8,12 +8,15 @@ import {
   PcGrid,
   PcItemSpec,
   PcLoadFailed,
+  PcPageNav,
   PcSearchField,
   PcSearchTools,
   pcMidColumn,
   pcPickColumn,
   pcQtyColumn,
   pcTextColumn,
+  rowsBefore,
+  usePcPage,
   usePcRowKeys,
   usePcShortcuts,
   type PcColumn,
@@ -33,7 +36,7 @@ import {
   SEARCH_MAX_LENGTH,
   labelHistoryKeys,
   useFailedLabelCount,
-  useLabelHistory,
+  useLabelHistoryPage,
   type DocumentIssue,
   type LabelType,
 } from './queries';
@@ -44,7 +47,7 @@ const t = messages.popLabelHistory;
 const stock = messages.popStockInquiry;
 const history = messages.popWorkHistory;
 
-const NO_PICKS: ReadonlySet<number> = new Set();
+const NO_PICKS: ReadonlyMap<number, DocumentIssue> = new Map();
 
 const orNone = (value: string | null | undefined): string => value || stock.none;
 
@@ -68,12 +71,16 @@ export const PcLabelHistory = () => {
   const [cursor, setCursor] = useState<number | null>(null);
 
   const filter = { period, type, q };
-  const list = useLabelHistory({ ...filter, failedOnly });
+  const page = usePcPage([filter, failedOnly], () => {
+    setCursor(null);
+  });
+  const list = useLabelHistoryPage({ ...filter, failedOnly }, page);
   const failedCount = useFailedLabelCount(filter);
   const rows = useMemo(() => list.data?.items ?? [], [list.data]);
   const reprintable = useMemo(() => rows.filter(canReprintIssue), [rows]);
-  const chosen = reprintable.filter((row) => picked.has(row.documentIssueLogId));
-  const isAllOn = reprintable.length > 0 && chosen.length === reprintable.length;
+  const chosen = [...picked.values()];
+  const isAllOn =
+    reprintable.length > 0 && reprintable.every((row) => picked.has(row.documentIssueLogId));
   const isBusy = reprint.isRunning;
   const canReprint = chosen.length > 0 && workerNo !== null && !isBusy;
 
@@ -83,18 +90,24 @@ export const PcLabelHistory = () => {
     setCursor(null);
   };
 
+  const pickRows = (picking: readonly DocumentIssue[], isOn: boolean): void => {
+    setPicked((previous) => {
+      const next = new Map(previous);
+
+      for (const row of picking) {
+        if (isOn) next.set(row.documentIssueLogId, row);
+        else next.delete(row.documentIssueLogId);
+      }
+
+      return next;
+    });
+  };
+
   const toggle = (row: DocumentIssue): void => {
     const id = row.documentIssueLogId;
 
     setCursor(id);
-    if (isBusy || !canReprintIssue(row)) return;
-    setPicked((previous) => {
-      const next = new Set(previous);
-
-      if (!next.delete(id)) next.add(id);
-
-      return next;
-    });
+    if (!isBusy && canReprintIssue(row)) pickRows([row], !picked.has(id));
   };
 
   const submit = (): void => {
@@ -118,6 +131,7 @@ export const PcLabelHistory = () => {
       setFailedOnly(false);
       setSearchText('');
       setQ('');
+      page.onPage(1);
     });
   };
 
@@ -140,18 +154,11 @@ export const PcLabelHistory = () => {
     puToast(view.text, view.tone);
   };
 
-  const loadMore = (): void => {
-    if (list.hasNextPage && !list.isFetching) void list.fetchNextPage();
-  };
-
   usePcShortcuts({ F8: submit, F9: openReason });
   usePcRowKeys({
     ids: rows.map((row) => row.documentIssueLogId),
     current: cursor,
-    onMove: (id, index) => {
-      setCursor(id);
-      if (index >= rows.length - 5) loadMore();
-    },
+    onMove: setCursor,
     onToggle: (id) => {
       const row = rows.find((each) => each.documentIssueLogId === id);
       if (row !== undefined) toggle(row);
@@ -163,7 +170,7 @@ export const PcLabelHistory = () => {
       allLabel: t.table.selectAll,
       isAllOn,
       onToggleAll: () => {
-        setPicked(isAllOn ? NO_PICKS : new Set(reprintable.map((row) => row.documentIssueLogId)));
+        pickRows(reprintable, !isAllOn);
       },
       labelOf: (row) => t.table.select(titleOf(row)),
       isOn: (row) => picked.has(row.documentIssueLogId),
@@ -171,7 +178,7 @@ export const PcLabelHistory = () => {
       isPickable: canReprintIssue,
       onToggle: toggle,
     }),
-    pcMidColumn('no', stock.columns.no, 52, (_row, index) => index + 1),
+    pcMidColumn('no', stock.columns.no, 52, (_row, index) => rowsBefore(page) + index + 1),
     pcMidColumn('issuedAt', t.table.issuedAt, 146, (row) => issuedAtText(row.issuedAt)),
     pcMidColumn('type', t.table.type, 92, (row) => labelTypeText(row.documentTypeCode)),
     pcMidColumn('outcome', t.table.outcome, 104, (row) => (
@@ -323,9 +330,10 @@ export const PcLabelHistory = () => {
                 <kbd>F9</kbd>
               </button>
             </div>
+            <PcPageNav of={page} total={list.data?.total} isLocked={isBusy} />
           </div>
           <PcGrid
-            key={JSON.stringify({ ...filter, failedOnly })}
+            key={JSON.stringify({ ...filter, failedOnly, page: page.page })}
             label={t.table.label}
             storageKey="omf-mes:pop-pc:columns:label-history"
             columns={columns}
@@ -339,7 +347,6 @@ export const PcLabelHistory = () => {
             }
             isLoading={list.isPending}
             onRowClick={toggle}
-            onNearEnd={loadMore}
             empty={
               list.isError ? (
                 <PcLoadFailed

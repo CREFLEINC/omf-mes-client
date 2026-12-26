@@ -262,4 +262,30 @@ describe('P-01-03 반납 입고 PC 모드', () => {
     );
     expect(body.lines.find((line) => line.lotId === 539)?.returnQty).toBe(40);
   });
+
+  it('작업지시는 100건씩 받고, 쪽을 넘기면 고른 작업지시를 푼다', async () => {
+    const user = userEvent.setup();
+    const { sent } = renderReturn({
+      workOrders: () => WORK_ORDERS,
+      workOrderTotal: 150,
+      workOrderLots: () => LOTS,
+    });
+    const listCalls = () =>
+      sent
+        .filter((each) => each.path === '/production/material-returns/work-orders')
+        .map((each) => [each.search.get('page'), each.search.get('size')]);
+
+    await user.click(await screen.findByText('WO-SYN-0011'));
+    await screen.findByRole('checkbox', { name: t.pc.selectLot(LOTS[0]?.lotNo ?? '') });
+    await user.click(screen.getByRole('button', { name: messages.screenPatterns.pageNav.next }));
+    await waitFor(() => {
+      expect(listCalls()).toEqual([
+        ['1', '100'],
+        ['2', '100'],
+      ]);
+    });
+    expect(
+      screen.queryByRole('checkbox', { name: t.pc.selectLot(LOTS[0]?.lotNo ?? '') }),
+    ).toBeNull();
+  });
 });

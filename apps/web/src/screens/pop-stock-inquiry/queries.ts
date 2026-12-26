@@ -20,6 +20,7 @@ import { itemOptionLabel } from '../../patterns/item-select';
 import { codeValueName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
 import { fetchAllPages, type PagedResponse } from '../../patterns/fetch-all-pages';
+import type { PcPageAt } from '../../patterns/pop-pc';
 import { isInPeriod, type Period } from '../pop-work-history/period';
 import { toHistoryLineView, type HistoryLineView } from '../stock-status/types';
 
@@ -173,6 +174,28 @@ const fetchBlocked = async (
   return items.filter((row) => row.blockedQty > 0);
 };
 
+const requestItemBalances =
+  (client: Client, query: ItemQuery, sort: BalanceSort | null) => (page: number, size: number) =>
+    runRequest(() =>
+      client.GET('/inventory/balances', {
+        params: {
+          query: {
+            groupBy: 'ITEM',
+            warehouseId: query.warehouseId,
+            ...(query.itemId === null ? {} : { itemId: query.itemId }),
+            ...(query.q === null ? {} : { q: query.q }),
+            ...(query.qualityStatusCode === null
+              ? {}
+              : { qualityStatusCode: query.qualityStatusCode }),
+            includeZero: query.includeZero,
+            ...(sort === null ? {} : { sort }),
+            page,
+            size,
+          },
+        },
+      }),
+    );
+
 export const useItemBalances = (query: ItemQuery | null, sort: BalanceSort | null = null) => {
   const { client } = useApiClient();
 
@@ -187,27 +210,7 @@ export const useItemBalances = (query: ItemQuery | null, sort: BalanceSort | nul
     queryFn: async ({ pageParam }): Promise<Page<Balance>> => {
       if (query === null) throw new Error('창고를 고르기 전에는 재고를 조회하지 않습니다.');
 
-      const fetchPage = (page: number, size: number) =>
-        runRequest(() =>
-          client.GET('/inventory/balances', {
-            params: {
-              query: {
-                groupBy: 'ITEM',
-                warehouseId: query.warehouseId,
-                ...(query.itemId === null ? {} : { itemId: query.itemId }),
-                ...(query.q === null ? {} : { q: query.q }),
-                ...(query.qualityStatusCode === null
-                  ? {}
-                  : { qualityStatusCode: query.qualityStatusCode }),
-                includeZero: query.includeZero,
-                ...(sort === null ? {} : { sort }),
-                page,
-                size,
-              },
-            },
-          }),
-        );
-
+      const fetchPage = requestItemBalances(client, query, sort);
       const movedIn = query.movedIn ?? null;
 
       if (movedIn !== null) {
@@ -224,6 +227,46 @@ export const useItemBalances = (query: ItemQuery | null, sort: BalanceSort | nul
       }
 
       const data = await fetchPage(pageParam, LIST_SIZE);
+
+      return { items: data.items, total: data.page.total };
+    },
+  });
+};
+
+export const useItemBalancePage = (
+  query: ItemQuery | null,
+  sort: BalanceSort | null,
+  { page, size }: PcPageAt,
+) => {
+  const { client } = useApiClient();
+  const movedIn = query?.movedIn ?? null;
+
+  return useQuery({
+    queryKey:
+      query === null
+        ? [...popStockKeys.all, 'item-page', 'idle']
+        : [
+            ...popStockKeys.all,
+            'item-page',
+            query,
+            sort,
+            ...(movedIn === null ? [page, size] : []),
+          ],
+    enabled: query !== null,
+    placeholderData: keepPreviousData,
+    queryFn: async (): Promise<Page<Balance>> => {
+      if (query === null) throw new Error('창고를 고르기 전에는 재고를 조회하지 않습니다.');
+
+      const fetchPage = requestItemBalances(client, query, sort);
+
+      if (movedIn !== null) {
+        const all = await fetchAllPages(fetchPage);
+        const items = all.items.filter((row) => isInPeriod(row.lastTransactionAt, movedIn));
+
+        return { items, total: items.length };
+      }
+
+      const data = await fetchPage(page, size);
 
       return { items: data.items, total: data.page.total };
     },
@@ -320,6 +363,53 @@ interface DetailPage extends Page<Balance> {
   summary: BalanceSummary;
 }
 
+const requestDetailBalances =
+  (client: Client, query: DetailQuery, sort: BalanceSort | null) => (page: number, size: number) =>
+    runRequest(() =>
+      client.GET('/inventory/balances', {
+        params: {
+          query: {
+            groupBy: 'LOCATION',
+            warehouseId: query.warehouseId,
+            ...(query.kind === 'item'
+              ? { itemId: query.itemId }
+              : { locationId: query.locationId }),
+            ...(query.qualityStatusCode === null
+              ? {}
+              : { qualityStatusCode: query.qualityStatusCode }),
+            ...(sort !== null
+              ? { sort }
+              : query.kind === 'item'
+                ? { sort: 'lotCreatedAt' as const }
+                : {}),
+            page,
+            size,
+          },
+        },
+      }),
+    );
+
+export const useDetailBalancePage = (
+  query: DetailQuery | null,
+  sort: BalanceSort | null,
+  { page, size }: PcPageAt,
+) => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: [...popStockKeys.all, 'detail-page', query, sort, page, size],
+    enabled: query !== null,
+    placeholderData: keepWhileSorting(query),
+    queryFn: async (): Promise<DetailPage> => {
+      if (query === null) throw new Error('고르기 전에는 조회하지 않습니다.');
+
+      const data = await requestDetailBalances(client, query, sort)(page, size);
+
+      return { items: data.items, total: data.page.total, summary: data.summary };
+    },
+  });
+};
+
 export const useDetailBalances = (query: DetailQuery | null, sort: BalanceSort | null = null) => {
   const { client } = useApiClient();
 
@@ -337,30 +427,7 @@ export const useDetailBalances = (query: DetailQuery | null, sort: BalanceSort |
     queryFn: async ({ pageParam }): Promise<DetailPage> => {
       if (query === null) throw new Error('고르기 전에는 조회하지 않습니다.');
 
-      const fetchPage = (page: number, size: number) =>
-        runRequest(() =>
-          client.GET('/inventory/balances', {
-            params: {
-              query: {
-                groupBy: 'LOCATION',
-                warehouseId: query.warehouseId,
-                ...(query.kind === 'item'
-                  ? { itemId: query.itemId }
-                  : { locationId: query.locationId }),
-                ...(query.qualityStatusCode === null
-                  ? {}
-                  : { qualityStatusCode: query.qualityStatusCode }),
-                ...(sort !== null
-                  ? { sort }
-                  : query.kind === 'item'
-                    ? { sort: 'lotCreatedAt' as const }
-                    : {}),
-                page,
-                size,
-              },
-            },
-          }),
-        );
+      const fetchPage = requestDetailBalances(client, query, sort);
       const data = await fetchPage(pageParam, DETAIL_SIZE);
 
       if (query.kind === 'item' && query.blockedOnly === true) {
@@ -377,6 +444,21 @@ export const useDetailBalances = (query: DetailQuery | null, sort: BalanceSort |
   });
 };
 
+const requestLotHistory = async (
+  client: Client,
+  lotId: number,
+  warehouseId: number,
+  { page, size }: { page: number; size: number },
+): Promise<Page<HistoryLineView>> => {
+  const data = await runRequest(() =>
+    client.GET('/inventory/transaction-lines', {
+      params: { query: { ...ALL_BUSINESS_DATES, lotId, warehouseId, page, size } },
+    }),
+  );
+
+  return { items: data.items.map(toHistoryLineView), total: data.page.total };
+};
+
 export const useLotHistory = (lotId: number, warehouseId: number) => {
   const { client } = useApiClient();
 
@@ -385,17 +467,18 @@ export const useLotHistory = (lotId: number, warehouseId: number) => {
     getNextPageParam: nextPageOf,
     select: (data: InfiniteData<Page<HistoryLineView>, number>) => joinPages(data.pages),
     queryKey: popStockKeys.lotHistory(lotId, warehouseId),
-    queryFn: async ({ pageParam }): Promise<Page<HistoryLineView>> => {
-      const data = await runRequest(() =>
-        client.GET('/inventory/transaction-lines', {
-          params: {
-            query: { ...ALL_BUSINESS_DATES, lotId, warehouseId, page: pageParam, size: LIST_SIZE },
-          },
-        }),
-      );
+    queryFn: ({ pageParam }) =>
+      requestLotHistory(client, lotId, warehouseId, { page: pageParam, size: LIST_SIZE }),
+  });
+};
 
-      return { items: data.items.map(toHistoryLineView), total: data.page.total };
-    },
+export const useLotHistoryPage = (lotId: number, warehouseId: number, { page, size }: PcPageAt) => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: [...popStockKeys.lotHistory(lotId, warehouseId), 'page', page, size],
+    placeholderData: keepPreviousData,
+    queryFn: () => requestLotHistory(client, lotId, warehouseId, { page, size }),
   });
 };
 
@@ -434,25 +517,19 @@ interface MaterialPage extends Page<MaterialStock> {
 
 export const useMaterialStocks = (
   query: MaterialQuery | null,
-  sort: MaterialSort | null = null,
+  sort: MaterialSort | null,
+  { page, size }: PcPageAt,
 ) => {
   const { client } = useApiClient();
 
-  return useInfiniteQuery({
-    initialPageParam: 1,
-    getNextPageParam: nextPageOf,
-    select: (data: InfiniteData<MaterialPage, number>) => ({
-      ...joinPages(data.pages),
-      counts: data.pages[0]?.counts,
-      producibleQty: data.pages[0]?.producibleQty ?? null,
-    }),
+  return useQuery({
     queryKey:
       query === null
         ? [...popStockKeys.all, 'materials', 'idle']
-        : popStockKeys.materials(query, sort),
+        : [...popStockKeys.materials(query, sort), page, size],
     enabled: query !== null,
     placeholderData: keepWhileSorting(query),
-    queryFn: async ({ pageParam }): Promise<MaterialPage> => {
+    queryFn: async (): Promise<MaterialPage> => {
       if (query === null) throw new Error('완제품을 고르기 전에는 조회하지 않습니다.');
 
       const { q, status, ...rest } = query;
@@ -464,8 +541,8 @@ export const useMaterialStocks = (
               ...(q === null ? {} : { q }),
               ...(status === null ? {} : { status }),
               ...(sort === null ? {} : { sort }),
-              page: pageParam,
-              size: LIST_SIZE,
+              page,
+              size,
             },
           },
         }),

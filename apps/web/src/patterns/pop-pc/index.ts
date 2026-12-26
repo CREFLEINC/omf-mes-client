@@ -8,6 +8,15 @@ export { StockGrid as PcGrid, type GridColumn as PcColumn, type GridSort as PcSo
 export { PcItemSpec } from './item-spec';
 export { usePcRowKeys, usePcShortcuts } from './keys';
 export { PcLoadFailed } from './load-failed';
+export {
+  PC_PAGE_SIZES,
+  PcPageNav,
+  keepWhilePaging,
+  rowsBefore,
+  usePcPage,
+  type PcPage,
+  type PcPageAt,
+} from './page-nav';
 export { PcQtyInput } from './qty-input';
 export { PcSearchField, PcSearchTools } from './search';
 export { PcSplit } from './split';
