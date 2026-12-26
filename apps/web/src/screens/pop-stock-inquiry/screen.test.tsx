@@ -660,6 +660,46 @@ describe('P-06-02 재고 조회', () => {
     expect(requested).toHaveClass('psi-bad');
   });
 
+  it('머리글을 누르면 그 열로 정렬하고 다시 누르면 순서를 뒤집으며 초기화하면 처음 순서로 돌아간다', async () => {
+    const user = userEvent.setup();
+    const balanceCalls: URLSearchParams[] = [];
+    renderScreen({ balanceCalls });
+    const lastSort = () => balanceCalls.at(-1)?.get('sort') ?? null;
+
+    const grid = await screen.findByRole('table', { name: t.itemTable.label });
+    const onHand = within(grid).getByRole('columnheader', { name: t.itemTable.onHand });
+    await user.click(within(onHand).getByRole('button'));
+    await waitFor(() => {
+      expect(lastSort()).toBe('onHandQty,desc');
+    });
+    await user.click(within(onHand).getByRole('button'));
+    await waitFor(() => {
+      expect(lastSort()).toBe('onHandQty,asc');
+    });
+    expect(onHand).toHaveAttribute('aria-sort', 'ascending');
+
+    await user.click(screen.getByRole('button', { name: t.search.reset }));
+    expect(onHand).toHaveAttribute('aria-sort', 'none');
+  });
+
+  it('LOT 순서를 바꿔도 라벨을 출력하려고 고른 LOT 은 그대로다', async () => {
+    const user = userEvent.setup();
+    const balanceCalls: URLSearchParams[] = [];
+    renderScreen({ balanceCalls });
+    const lot = { name: t.detail.select('SYN-ITEM-A|1000|261201|SYN-P|0002') };
+
+    await user.click(await screen.findByRole('cell', { name: 'SYN-ITEM-A' }));
+    await user.click(await screen.findByRole('checkbox', lot));
+    const grid = screen.getByRole('table', { name: t.detail.label });
+    await user.click(within(grid).getByRole('button', { name: t.detail.onHand }));
+
+    await waitFor(() => {
+      expect(balanceCalls.at(-1)?.get('sort')).toBe('onHandQty,desc');
+    });
+    expect(balanceCalls.at(-1)?.get('itemId')).toBe('701');
+    expect(await screen.findByRole('checkbox', lot)).toBeChecked();
+  });
+
   it('방향키로 품목 줄을 옮기면 그 품목의 LOT 을 조회한다', async () => {
     const user = userEvent.setup();
     const balanceCalls: URLSearchParams[] = [];

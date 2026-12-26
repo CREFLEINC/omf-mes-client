@@ -1,5 +1,12 @@
-import type { components, MaterialStock, MaterialStockPage } from '@omf-mes/api-client';
+import type {
+  components,
+  MaterialStock,
+  MaterialStockPage,
+  MaterialStockQuery,
+  paths,
+} from '@omf-mes/api-client';
 import {
+  hashKey,
   keepPreviousData,
   useInfiniteQuery,
   useQuery,
@@ -22,6 +29,13 @@ export type BalanceSummary = components['schemas']['InventoryBalanceSummary'];
 export type Warehouse = components['schemas']['Warehouse'];
 export type Location = components['schemas']['Location'];
 
+export type BalanceSort = NonNullable<
+  NonNullable<paths['/inventory/balances']['get']['parameters']['query']>['sort']
+>;
+export type BalanceSortField = Exclude<BalanceSort, `${string},${string}`>;
+export type MaterialSort = NonNullable<MaterialStockQuery['sort']>;
+export type MaterialSortField = MaterialSort extends `${infer Field},${string}` ? Field : never;
+
 export const DETAIL_SIZE = 200;
 const LIST_SIZE = 50;
 
@@ -30,12 +44,15 @@ export const popStockKeys = {
   warehouses: ['pop-stock-inquiry', 'warehouses'] as const,
   uoms: ['pop-stock-inquiry', 'uoms'] as const,
   qualityNames: ['pop-stock-inquiry', 'quality-names'] as const,
-  items: (query: ItemQuery) => ['pop-stock-inquiry', 'items', query] as const,
+  items: (query: ItemQuery, sort: BalanceSort | null) =>
+    ['pop-stock-inquiry', 'items', query, sort] as const,
   locations: (query: LocationQuery) => ['pop-stock-inquiry', 'locations', query] as const,
   locationStock: (query: LocationStockQuery) =>
     ['pop-stock-inquiry', 'location-stock', query] as const,
-  detail: (query: DetailQuery) => ['pop-stock-inquiry', 'detail', query] as const,
-  materials: (query: MaterialQuery) => ['pop-stock-inquiry', 'materials', query] as const,
+  detail: (query: DetailQuery, sort: BalanceSort | null) =>
+    ['pop-stock-inquiry', 'detail', query, sort] as const,
+  materials: (query: MaterialQuery, sort: MaterialSort | null) =>
+    ['pop-stock-inquiry', 'materials', query, sort] as const,
   itemOptions: (kind: ItemOptionKind, q: string, plantId: number | null) =>
     ['pop-stock-inquiry', 'item-options', kind, q, plantId] as const,
 };
@@ -124,14 +141,25 @@ const joinPages = <T>(pages: readonly Page<T>[]): Page<T> => ({
   total: pages[0]?.total ?? 0,
 });
 
-export const useItemBalances = (query: ItemQuery | null) => {
+const keepWhileSorting =
+  (query: DetailQuery | MaterialQuery | null) =>
+  <T>(
+    previous: T | undefined,
+    previousQuery: { queryKey: readonly unknown[] } | undefined,
+  ): T | undefined =>
+    query !== null && hashKey([previousQuery?.queryKey[2]]) === hashKey([query])
+      ? previous
+      : undefined;
+
+export const useItemBalances = (query: ItemQuery | null, sort: BalanceSort | null = null) => {
   const { client } = useApiClient();
 
   return useInfiniteQuery({
     initialPageParam: 1,
     getNextPageParam: nextPageOf,
     select: (data: InfiniteData<Page<Balance>, number>) => joinPages(data.pages),
-    queryKey: query === null ? [...popStockKeys.all, 'items', 'idle'] : popStockKeys.items(query),
+    queryKey:
+      query === null ? [...popStockKeys.all, 'items', 'idle'] : popStockKeys.items(query, sort),
     enabled: query !== null,
     placeholderData: keepPreviousData,
     queryFn: async ({ pageParam }): Promise<Page<Balance>> => {
@@ -150,6 +178,7 @@ export const useItemBalances = (query: ItemQuery | null) => {
                   ? {}
                   : { qualityStatusCode: query.qualityStatusCode }),
                 includeZero: query.includeZero,
+                ...(sort === null ? {} : { sort }),
                 page,
                 size,
               },
@@ -265,7 +294,7 @@ interface DetailPage extends Page<Balance> {
   summary: BalanceSummary;
 }
 
-export const useDetailBalances = (query: DetailQuery | null) => {
+export const useDetailBalances = (query: DetailQuery | null, sort: BalanceSort | null = null) => {
   const { client } = useApiClient();
 
   return useInfiniteQuery({
@@ -275,8 +304,10 @@ export const useDetailBalances = (query: DetailQuery | null) => {
       ...joinPages(data.pages),
       summary: data.pages[0]?.summary,
     }),
-    queryKey: query === null ? [...popStockKeys.all, 'detail', 'idle'] : popStockKeys.detail(query),
+    queryKey:
+      query === null ? [...popStockKeys.all, 'detail', 'idle'] : popStockKeys.detail(query, sort),
     enabled: query !== null,
+    placeholderData: keepWhileSorting(query),
     queryFn: async ({ pageParam }): Promise<DetailPage> => {
       if (query === null) throw new Error('고르기 전에는 조회하지 않습니다.');
 
@@ -292,7 +323,11 @@ export const useDetailBalances = (query: DetailQuery | null) => {
               ...(query.qualityStatusCode === null
                 ? {}
                 : { qualityStatusCode: query.qualityStatusCode }),
-              ...(query.kind === 'item' ? { sort: 'lotCreatedAt' as const } : {}),
+              ...(sort !== null
+                ? { sort }
+                : query.kind === 'item'
+                  ? { sort: 'lotCreatedAt' as const }
+                  : {}),
               page: pageParam,
               size: DETAIL_SIZE,
             },
@@ -321,7 +356,10 @@ interface MaterialPage extends Page<MaterialStock> {
   producibleQty: number | null;
 }
 
-export const useMaterialStocks = (query: MaterialQuery | null) => {
+export const useMaterialStocks = (
+  query: MaterialQuery | null,
+  sort: MaterialSort | null = null,
+) => {
   const { client } = useApiClient();
 
   return useInfiniteQuery({
@@ -333,8 +371,11 @@ export const useMaterialStocks = (query: MaterialQuery | null) => {
       producibleQty: data.pages[0]?.producibleQty ?? null,
     }),
     queryKey:
-      query === null ? [...popStockKeys.all, 'materials', 'idle'] : popStockKeys.materials(query),
+      query === null
+        ? [...popStockKeys.all, 'materials', 'idle']
+        : popStockKeys.materials(query, sort),
     enabled: query !== null,
+    placeholderData: keepWhileSorting(query),
     queryFn: async ({ pageParam }): Promise<MaterialPage> => {
       if (query === null) throw new Error('완제품을 고르기 전에는 조회하지 않습니다.');
 
@@ -346,6 +387,7 @@ export const useMaterialStocks = (query: MaterialQuery | null) => {
               ...rest,
               ...(q === null ? {} : { q }),
               ...(status === null ? {} : { status }),
+              ...(sort === null ? {} : { sort }),
               page: pageParam,
               size: LIST_SIZE,
             },

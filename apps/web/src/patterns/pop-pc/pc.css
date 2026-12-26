@@ -456,6 +456,58 @@ input.psi-input.psi-qty {
   white-space: nowrap;
 }
 
+.psi-grid th[aria-sort] {
+  padding: 0;
+}
+
+.psi-sort {
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr) 9px;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  height: 25px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.psi-sort > span {
+  grid-column: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.psi-sort > svg {
+  width: 9px;
+  height: 11px;
+  fill: var(--pu-text-3);
+  opacity: 0.55;
+}
+
+.psi-sort:hover {
+  background: var(--pu-card);
+}
+
+.psi-grid th[aria-sort='ascending'],
+.psi-grid th[aria-sort='descending'] {
+  background: var(--pu-info-bg);
+}
+
+.psi-grid th[aria-sort='ascending'] svg,
+.psi-grid th[aria-sort='descending'] svg {
+  fill: var(--pu-info);
+  opacity: 1;
+}
+
+.psi-grid th[aria-sort='ascending'] .is-down,
+.psi-grid th[aria-sort='descending'] .is-up {
+  opacity: 0.25;
+}
+
 .psi-grid td {
   height: 25px;
   padding: 0 8px;

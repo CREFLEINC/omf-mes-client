@@ -17,6 +17,7 @@ import {
   usePcRowKeys,
   usePcShortcuts,
   type PcColumn,
+  type PcSort,
   PcSplit,
 } from '../../patterns/pop-pc';
 import { POP_SCAN_ATTR } from '../../patterns/pop-scan-capture';
@@ -54,8 +55,10 @@ import {
   useUomCodes,
   useWarehouses,
   type Balance,
+  type BalanceSortField,
   type DetailQuery,
   type ItemOption,
+  type MaterialSortField,
   type MaterialStatus,
 } from './queries';
 import { canReprintBalance, useStockReprint, type StockLabelLot } from './reprint';
@@ -107,6 +110,15 @@ const qtyColumn = <Row,>(
   render: (row: Row) => ReactNode,
   width = 110,
 ): PcColumn<Row> => ({ key, header, width, align: 'end', render });
+
+const sortable = <Row, Field extends string>(
+  column: PcColumn<Row>,
+  field: Field,
+  first: PcSort<Field>['direction'] = 'desc',
+): PcColumn<Row, Field> => ({ ...column, sort: { field, first } });
+
+const sortParam = <Field extends string>(sort: PcSort<Field> | null) =>
+  sort === null ? null : (`${sort.field},${sort.direction}` as const);
 
 const requestQtyColumn = <
   Row extends { unpickedRequestQty?: number | null; availableQty: number },
@@ -198,6 +210,9 @@ const PcStockBalances = ({
   const [quality, setQuality] = useState<string | null>(null);
   const [includeZero, setIncludeZero] = useState(false);
   const [dates, setDates] = useState<UnitPeriod | null>(null);
+  const [itemSort, setItemSort] = useState<PcSort<BalanceSortField> | null>(null);
+  const [materialSort, setMaterialSort] = useState<PcSort<MaterialSortField> | null>(null);
+  const [lotSort, setLotSort] = useState<PcSort<BalanceSortField> | null>(null);
   const [filter, setFilter] = useState<Filter | null>(null);
   const [selectedItemId, setSelectedItemId] = useState<number | null>(null);
   const [locationCursor, setLocationCursor] = useState<number | null>(null);
@@ -221,6 +236,7 @@ const PcStockBalances = ({
           movedIn: dates,
         }
       : null,
+    sortParam(itemSort),
   );
   const materials = useMaterialStocks(
     finished !== null && warehouseId !== null && plantId !== null
@@ -233,6 +249,7 @@ const PcStockBalances = ({
           status: materialStatus,
         }
       : null,
+    sortParam(materialSort),
   );
   const locations = useStockLocations({
     warehouseId: view === 'location' ? warehouseId : null,
@@ -262,7 +279,7 @@ const PcStockBalances = ({
     view === 'location' || warehouseId === null || openId === null || isSettling
       ? null
       : { kind: 'item', warehouseId, qualityStatusCode: shownQuality, itemId: openId };
-  const detail = useDetailBalances(detailQuery);
+  const detail = useDetailBalances(detailQuery, sortParam(lotSort));
   const highlightLotId = filter?.kind === 'lot' ? filter.lotId : null;
 
   const detailKey =
@@ -435,6 +452,9 @@ const PcStockBalances = ({
     setQuality(null);
     setIncludeZero(false);
     setDates(null);
+    setItemSort(null);
+    setMaterialSort(null);
+    setLotSort(null);
     locations.changeChoice('all');
     setSearchText('');
     changeFinished(null);
@@ -625,12 +645,13 @@ const PcStockBalances = ({
     </>
   );
 
-  const itemColumns: PcColumn<Balance>[] = [
+  const itemColumns: PcColumn<Balance, BalanceSortField>[] = [
     noColumn(),
     {
       key: 'itemCode',
       header: t.columns.itemCode,
       width: 190,
+      sort: { field: 'itemCode', first: 'asc' },
       title: (row) => row.itemCode,
       render: (row) => row.itemCode,
     },
@@ -647,9 +668,15 @@ const PcStockBalances = ({
       title: (row) => row.itemSpec,
       render: (row) => orNone(row.itemSpec),
     },
-    qtyColumn('available', t.itemTable.available, (row) => formatQty(row.availableQty)),
+    sortable(
+      qtyColumn('available', t.itemTable.available, (row) => formatQty(row.availableQty)),
+      'availableQty',
+    ),
     requestQtyColumn(),
-    qtyColumn('onHand', t.itemTable.onHand, (row) => formatQty(row.onHandQty)),
+    sortable(
+      qtyColumn('onHand', t.itemTable.onHand, (row) => formatQty(row.onHandQty)),
+      'onHandQty',
+    ),
     qtyColumn('blocked', t.itemTable.blocked, (row) => (
       <span className={row.blockedQty > 0 ? 'psi-warn' : undefined}>
         {formatQty(row.blockedQty)}
@@ -667,12 +694,13 @@ const PcStockBalances = ({
       key: 'lastTransactionAt',
       header: t.columns.lastTransactionAt,
       width: 150,
+      sort: { field: 'lastTransactionAt', first: 'desc' },
       align: 'center',
       render: (row) => formatTransactionAt(row.lastTransactionAt ?? null) ?? t.none,
     },
   ];
 
-  const materialColumns: PcColumn<MaterialStock>[] = [
+  const materialColumns: PcColumn<MaterialStock, MaterialSortField>[] = [
     noColumn(),
     {
       key: 'status',
@@ -694,6 +722,7 @@ const PcStockBalances = ({
       key: 'itemCode',
       header: t.columns.itemCode,
       width: 190,
+      sort: { field: 'itemCode', first: 'asc' },
       title: (row) => row.itemCode,
       render: (row) => row.itemCode,
     },
@@ -710,18 +739,30 @@ const PcStockBalances = ({
       title: (row) => row.itemSpec,
       render: (row) => orNone(row.itemSpec),
     },
-    qtyColumn('shortage', material.table.shortageQty, (row) => (
-      <span className={(row.shortageQty ?? 0) > 0 ? 'psi-bad' : undefined}>
-        {qtyOrNone(row.shortageQty)}
-      </span>
-    )),
+    sortable(
+      qtyColumn('shortage', material.table.shortageQty, (row) => (
+        <span className={(row.shortageQty ?? 0) > 0 ? 'psi-bad' : undefined}>
+          {qtyOrNone(row.shortageQty)}
+        </span>
+      )),
+      'shortageQty',
+    ),
     qtyColumn('required', material.table.requiredQty, (row) => qtyOrNone(row.requiredQty)),
-    qtyColumn('available', t.itemTable.available, (row) => formatQty(row.availableQty)),
-    qtyColumn('onHand', t.itemTable.onHand, (row) => formatQty(row.onHandQty)),
+    sortable(
+      qtyColumn('available', t.itemTable.available, (row) => formatQty(row.availableQty)),
+      'availableQty',
+    ),
+    sortable(
+      qtyColumn('onHand', t.itemTable.onHand, (row) => formatQty(row.onHandQty)),
+      'onHandQty',
+    ),
     qtyColumn('inTransit', t.itemTable.inTransit, (row) => formatQty(row.inTransitQty)),
     requestQtyColumn(),
-    qtyColumn('openPurchase', material.table.openPurchaseQty, (row) =>
-      qtyOrNone(row.openPurchaseQty),
+    sortable(
+      qtyColumn('openPurchase', material.table.openPurchaseQty, (row) =>
+        qtyOrNone(row.openPurchaseQty),
+      ),
+      'openPurchaseQty',
     ),
     qtyColumn(
       'unitRequired',
@@ -772,6 +813,8 @@ const PcStockBalances = ({
       label={t.materialTable}
       storageKey="omf-mes:pop-pc:columns:stock:materials"
       columns={materialColumns}
+      sort={materialSort}
+      onSort={setMaterialSort}
       rows={materials.data?.items ?? []}
       rowKey={(row) => String(row.itemId)}
       isCurrent={(row) => row.itemId === openId}
@@ -786,6 +829,8 @@ const PcStockBalances = ({
       label={t.itemTable.label}
       storageKey="omf-mes:pop-pc:columns:stock:items"
       columns={itemColumns}
+      sort={itemSort ?? { field: 'itemCode', direction: 'asc' }}
+      onSort={setItemSort}
       rows={items.data?.items ?? []}
       rowKey={(row) =>
         `${String(row.itemId)}-${row.ownershipTypeCode}-${String(row.ownerPartnerId)}`
@@ -933,7 +978,7 @@ const PcStockBalances = ({
     );
   };
 
-  const detailColumns: PcColumn<Balance>[] = [
+  const detailColumns: PcColumn<Balance, BalanceSortField>[] = [
     pickColumn,
     noColumn(),
     {
@@ -946,11 +991,18 @@ const PcStockBalances = ({
       key: 'lotNo',
       header: t.detail.lotNo,
       width: 370,
+      sort: { field: 'lotNo', first: 'asc' },
       title: (row) => row.lotNo,
       render: (row) => row.lotNo ?? t.detail.noLot,
     },
-    qtyColumn('available', t.columns.available, (row) => formatQty(row.availableQty)),
-    qtyColumn('onHand', t.detail.onHand, (row) => formatQty(row.onHandQty)),
+    sortable(
+      qtyColumn('available', t.columns.available, (row) => formatQty(row.availableQty)),
+      'availableQty',
+    ),
+    sortable(
+      qtyColumn('onHand', t.detail.onHand, (row) => formatQty(row.onHandQty)),
+      'onHandQty',
+    ),
     qtyColumn('inTransit', t.itemTable.inTransit, (row) => formatQty(row.inTransitQty ?? 0)),
     {
       key: 'uom',
@@ -969,6 +1021,7 @@ const PcStockBalances = ({
       key: 'lotCreatedAt',
       header: t.detail.lotCreatedAt,
       width: 150,
+      sort: { field: 'lotCreatedAt', first: 'asc' },
       align: 'center',
       render: (row) => formatTransactionAt(row.lotCreatedAt ?? null) ?? t.none,
     },
@@ -976,6 +1029,7 @@ const PcStockBalances = ({
       key: 'lastTransactionAt',
       header: t.columns.lastTransactionAt,
       width: 150,
+      sort: { field: 'lastTransactionAt', first: 'desc' },
       align: 'center',
       render: (row) => formatTransactionAt(row.lastTransactionAt ?? null) ?? t.none,
     },
@@ -1053,6 +1107,8 @@ const PcStockBalances = ({
         label={t.detail.label}
         storageKey="omf-mes:pop-pc:columns:stock:lots"
         columns={detailColumns}
+        sort={lotSort ?? { field: 'lotCreatedAt', direction: 'asc' }}
+        onSort={setLotSort}
         rows={detail.data?.items ?? []}
         rowKey={balanceKeyOf}
         isCurrent={(row) => highlightLotId !== null && row.lotId === highlightLotId}
