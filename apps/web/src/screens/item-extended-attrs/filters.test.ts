@@ -9,6 +9,7 @@ import {
   readSelectedId,
   toItemListQuery,
   toSearchParams,
+  UNASSIGNED_WAREHOUSE,
 } from './filters';
 import { DEFAULT_TAB_ID, TAB_KEY, resolveTab } from './tabs';
 import type { ItemFilters } from './types';
@@ -26,6 +27,7 @@ describe('readItemFilters', () => {
       itemType: '',
       includeInactive: true,
       iqc: '',
+      productionWarehouse: '',
     });
   });
 
@@ -91,7 +93,7 @@ describe('toSearchParams', () => {
     expect(
       toSearchParams(
         DEFAULT_TAB_ID,
-        { q: 'SYN', itemType: '', includeInactive: true, iqc: '' },
+        { q: 'SYN', itemType: '', includeInactive: true, iqc: '', productionWarehouse: '' },
         3,
       ).toString(),
     ).toBe('q=SYN&inactive=1&page=3');
@@ -111,7 +113,7 @@ describe('toSearchParams', () => {
     expect(
       toSearchParams(
         DEFAULT_TAB_ID,
-        { q: 'SYN', itemType: '', includeInactive: false, iqc: '' },
+        { q: 'SYN', itemType: '', includeInactive: false, iqc: '', productionWarehouse: '' },
         2,
       ).has(ITEM_KEY),
     ).toBe(false);
@@ -125,9 +127,11 @@ describe('toSearchParams', () => {
 
   it('기본이 아닌 탭은 조건이 바뀌어도 남는다', () => {
     expect(
-      toSearchParams('res', { q: 'SYN', itemType: '', includeInactive: false, iqc: '' }, 1).get(
-        TAB_KEY,
-      ),
+      toSearchParams(
+        'res',
+        { q: 'SYN', itemType: '', includeInactive: false, iqc: '', productionWarehouse: '' },
+        1,
+      ).get(TAB_KEY),
     ).toBe('res');
   });
 });
@@ -135,9 +139,32 @@ describe('toSearchParams', () => {
 describe('주소 왕복 (M13)', () => {
   const cases: { filters: ItemFilters; page: number }[] = [
     { filters: EMPTY_ITEM_FILTERS, page: 1 },
-    { filters: { q: 'SYN-ITEM', itemType: '', includeInactive: false, iqc: '' }, page: 1 },
-    { filters: { q: '', itemType: '', includeInactive: true, iqc: '' }, page: 4 },
-    { filters: { q: '합성 품목', itemType: '', includeInactive: true, iqc: '' }, page: 12 },
+    {
+      filters: {
+        q: 'SYN-ITEM',
+        itemType: '',
+        includeInactive: false,
+        iqc: '',
+        productionWarehouse: '',
+      },
+      page: 1,
+    },
+    {
+      filters: { q: '', itemType: '', includeInactive: true, iqc: '', productionWarehouse: '' },
+      page: 4,
+    },
+    {
+      filters: {
+        q: '합성 품목',
+        itemType: '',
+        includeInactive: true,
+        iqc: '',
+        productionWarehouse: '',
+      },
+      page: 12,
+    },
+    { filters: { ...EMPTY_ITEM_FILTERS, productionWarehouse: UNASSIGNED_WAREHOUSE }, page: 1 },
+    { filters: { ...EMPTY_ITEM_FILTERS, productionWarehouse: '61' }, page: 2 },
   ];
 
   it.each(cases)('$filters / $page 쪽이 왕복해도 같다', ({ filters, page }) => {
@@ -157,9 +184,12 @@ describe('주소 왕복 (M13)', () => {
 
 describe('toItemListQuery', () => {
   it('빈 조건·꺼진 확인칸·첫 쪽은 싣지 않는다', () => {
-    expect(toItemListQuery({ q: '', itemType: '', includeInactive: false, iqc: '' }, 1)).toEqual(
-      {},
-    );
+    expect(
+      toItemListQuery(
+        { q: '', itemType: '', includeInactive: false, iqc: '', productionWarehouse: '' },
+        1,
+      ),
+    ).toEqual({});
   });
 
   it('IQC 대상은 inspectionRequired 로 싣는다', () => {
@@ -171,12 +201,26 @@ describe('toItemListQuery', () => {
     });
   });
 
+  it('생산 창고는 고른 창고와 미지정을 서로 다른 조건으로 싣는다', () => {
+    expect(toItemListQuery({ ...EMPTY_ITEM_FILTERS, productionWarehouse: '61' }, 1)).toEqual({
+      productionWarehouseId: 61,
+    });
+    expect(
+      toItemListQuery({ ...EMPTY_ITEM_FILTERS, productionWarehouse: UNASSIGNED_WAREHOUSE }, 1),
+    ).toEqual({ productionWarehouseUnassigned: true });
+  });
+
   it('처음 조건은 품목유형을 싣지 않는다(전체)', () => {
     expect(toItemListQuery(EMPTY_ITEM_FILTERS, 1)).toEqual({});
   });
 
   it('걸린 조건만 싣는다', () => {
-    expect(toItemListQuery({ q: 'SYN', itemType: '', includeInactive: true, iqc: '' }, 2)).toEqual({
+    expect(
+      toItemListQuery(
+        { q: 'SYN', itemType: '', includeInactive: true, iqc: '', productionWarehouse: '' },
+        2,
+      ),
+    ).toEqual({
       q: 'SYN',
       includeInactive: true,
       page: 2,
@@ -185,17 +229,26 @@ describe('toItemListQuery', () => {
 
   it('품목 유형은 걸렸을 때만 itemTypeCode 로 싣는다', () => {
     expect(
-      toItemListQuery({ q: '', itemType: 'FINISHED', includeInactive: false, iqc: '' }, 1),
+      toItemListQuery(
+        { q: '', itemType: 'FINISHED', includeInactive: false, iqc: '', productionWarehouse: '' },
+        1,
+      ),
     ).toEqual({
       itemTypeCode: ['FINISHED'],
     });
     expect(
-      toItemListQuery({ q: '', itemType: '', includeInactive: false, iqc: '' }, 1),
+      toItemListQuery(
+        { q: '', itemType: '', includeInactive: false, iqc: '', productionWarehouse: '' },
+        1,
+      ),
     ).not.toHaveProperty('itemTypeCode');
   });
 
   it('화면에 없는 Routing 보유 조건을 싣지 않는다', () => {
-    const query = toItemListQuery({ q: 'SYN', itemType: '', includeInactive: true, iqc: '' }, 2);
+    const query = toItemListQuery(
+      { q: 'SYN', itemType: '', includeInactive: true, iqc: '', productionWarehouse: '' },
+      2,
+    );
 
     expect(query).not.toHaveProperty('hasRouting');
   });
@@ -204,7 +257,23 @@ describe('toItemListQuery', () => {
 describe('hasAnyFilter', () => {
   it('조건이 하나라도 걸리면 참이다', () => {
     expect(hasAnyFilter(EMPTY_ITEM_FILTERS)).toBe(false);
-    expect(hasAnyFilter({ q: 'SYN', itemType: '', includeInactive: false, iqc: '' })).toBe(true);
-    expect(hasAnyFilter({ q: '', itemType: '', includeInactive: true, iqc: '' })).toBe(true);
+    expect(
+      hasAnyFilter({
+        q: 'SYN',
+        itemType: '',
+        includeInactive: false,
+        iqc: '',
+        productionWarehouse: '',
+      }),
+    ).toBe(true);
+    expect(
+      hasAnyFilter({
+        q: '',
+        itemType: '',
+        includeInactive: true,
+        iqc: '',
+        productionWarehouse: '',
+      }),
+    ).toBe(true);
   });
 });

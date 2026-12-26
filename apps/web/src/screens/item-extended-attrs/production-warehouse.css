@@ -1,0 +1,53 @@
+.production-warehouse-target {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+}
+
+.production-warehouse-target > span,
+.production-warehouse-choice > small,
+.production-warehouse-note {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+
+.production-warehouse-choices {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.production-warehouse-choices > label {
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.production-warehouse-choices > label:has(input:checked) {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.production-warehouse-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.production-warehouse-note {
+  margin: var(--space-3) 0 0;
+}
+
+.production-warehouse-picked {
+  font: var(--type-label-lg);
+  white-space: nowrap;
+}
+
+.production-warehouse-unassigned {
+  color: var(--on-semantic-warning-container);
+  font-weight: 600;
+}

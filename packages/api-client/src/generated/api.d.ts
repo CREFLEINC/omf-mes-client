@@ -5037,6 +5037,10 @@ export interface paths {
           plantId?: number;
           /** @description 이 품목을 모품목으로 하는 BOM 이 있는가로 거른다 — ERP 연동 현황 › BOM 탭(W-06-18)의 모품목 목록. false 면 그런 BOM 이 없는 품목만 낸다. plantId 와 함께 오면 「그 공장 BOM 이나 공장이 빈 BOM」만 센다 — true 는 그 공장 BOM 탭에 설 모품목, false 는 같은 공장 품목 중 나머지다 */
           hasBom?: boolean;
+          /** @description 이 생산 창고로 정한 품목만. 근거: 사용자 결정 2026-12-26 */
+          productionWarehouseId?: number;
+          /** @description 참이면 plantId 공장에서 생산 창고를 아직 정하지 않은 품목만 — 정할 수 없는 반제품 · 제품은 뺀다. plantId 가 없으면 400 REQUIRED. 근거: 사용자 결정 2026-12-26 */
+          productionWarehouseUnassigned?: boolean;
           /** @description 수입검사 대상(Item.inspectionRequired)인가로 거른다 — 품목 탭(W-06-05)의 IQC 대상 Y/N 거르기 */
           inspectionRequired?: boolean;
           includeInactive?: boolean;
@@ -16219,6 +16223,79 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ConflictResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/mdm/item-production-warehouses:assign': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 품목의 생산 창고 한 번에 정하기
+     * @description 공장 · 품목마다 생산 창고를 하나 정한다. W/O 를 배포하면 재고 · 보관 위치 · 자재 유형과 상관없이 정한 창고에서 내보내는 것으로 요청하고, 모자란 양은 그 창고의 자재 창고(replenishSourceWarehouseId)에 요청한다. 정하지 않은 품목은 전처럼 재고로 고른다. warehouseId 가 null 이면 지정을 푼다. 이미 배포한 W/O 의 요청은 옮기지 않는다. 한 품목이라도 잘못되면 아무것도 저장하지 않는다(400 itemIds[n] INVALID — 없는 품목 · 반제품 · 제품). 창고는 그 공장의 사용 중인 생산창고여야 한다(400 warehouseId INVALID). 창고 유형을 생산창고가 아닌 것으로 바꾸면 그 창고로 정한 품목은 미지정으로 돌아간다. 근거: 사용자 결정 2026-12-26 · W-06-05
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+        };
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['ItemProductionWarehouseAssign'];
+        };
+      };
+      responses: {
+        /** @description 저장함 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ItemProductionWarehouseAssigned'];
+          };
+        };
+        /** @description 검증 실패 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음. 근거: W-06-05 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
           };
         };
       };
@@ -55975,6 +56052,33 @@ export interface components {
        * @example ZZ400
        */
       erpItemGroupCode: string | null;
+      /** @description 공장마다 정한 생산 창고 — 정하지 않은 공장은 없다. 한 품목이 두 공장에서 쓰이면 둘이다. 고치는 곳은 POST /mdm/item-production-warehouses:assign. 근거: 사용자 결정 2026-12-26 */
+      productionWarehouses: {
+        /** Format: int64 */
+        plantId: number;
+        /** Format: int64 */
+        warehouseId: number;
+        warehouseCode: string;
+        warehouseName: string;
+      }[];
+    };
+    ItemProductionWarehouseAssign: {
+      /** Format: int64 */
+      plantId: number;
+      /**
+       * Format: int64
+       * @description 그 공장의 사용 중인 생산창고. null 이면 지정을 푼다
+       */
+      warehouseId: number | null;
+      itemIds: number[];
+    };
+    ItemProductionWarehouseAssigned: {
+      /** Format: int64 */
+      plantId: number;
+      /** Format: int64 */
+      warehouseId: number | null;
+      /** @description 값이 실제로 바뀐 품목 수 — 이미 그 창고였던 품목은 세지 않는다 */
+      changedCount: number;
     };
     /** @description 품목 MES 확장 속성 수정 요청. 원본 4열(itemCode·itemName·itemTypeCode·baseUomId)은 이 요청에 포함하지 않는다 — 항상 읽기 전용(ERP 수신본). 근거: W-06-05 §4-B·§5-1 */
     ItemUpdate: {
