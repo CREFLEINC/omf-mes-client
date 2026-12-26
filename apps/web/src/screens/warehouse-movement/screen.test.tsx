@@ -163,9 +163,21 @@ const setup = (
               statusCode: 'LATE',
               lateDays: 2,
             },
+            {
+              ...DOCUMENT_ROW,
+              documentNo: 'SYN-GI-14',
+              differenceQty: 10,
+              openDifferenceQty: 6,
+            },
+            {
+              ...DOCUMENT_ROW,
+              documentNo: 'SYN-GI-15',
+              differenceQty: 10,
+              openDifferenceQty: 0,
+            },
           ],
-          page: { page: 1, size: 50, total: 2 },
-          statusCounts: { DIFFERENCE: 1, LATE: 1, IN_TRANSIT: 0, RECEIVED: 0 },
+          page: { page: 1, size: 50, total: 4 },
+          statusCounts: { DIFFERENCE: 3, LATE: 1, IN_TRANSIT: 0, RECEIVED: 0 },
         });
       },
     },
@@ -236,6 +248,16 @@ describe('창고 간 수불 확인', () => {
       t.detail.difference('4'),
     );
     expect(within(table).getByRole('row', { name: /SYN-GI-15/u })).toHaveTextContent(t.detail.lost);
+  });
+
+  it('전표별 목록도 처리하지 않은 수량만 미수령으로 보이고 남은 수량이 없으면 파손/분실을 보인다', async () => {
+    setup('/production/warehouse-movements?view=document');
+
+    const table = await screen.findByRole('table', { name: t.documents.label });
+    const statusOf = (no: RegExp) => within(table).getByRole('row', { name: no });
+
+    expect(statusOf(/SYN-GI-14/u)).toHaveTextContent(t.detail.difference('6'));
+    expect(statusOf(/SYN-GI-15/u)).toHaveTextContent(t.detail.lost);
   });
 
   it('전표별 보기는 구분과 상태 조건을 서버에 보낸다', async () => {
