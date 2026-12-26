@@ -1,4 +1,4 @@
-import { createIdempotencyKey, type ApiError } from '@omf-mes/api-client';
+import { createIdempotencyKey, getLot, type ApiError } from '@omf-mes/api-client';
 import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
@@ -190,41 +190,35 @@ export const usePostedCountLines = (
       if (inventoryCountId === null)
         throw new Error('실사를 고르기 전에는 조정을 조회하지 않습니다.');
 
-      const posted: number[] = [];
+      const posted = new Set<number>();
 
       for (let page = 1; ; page += 1) {
         const data = await runRequest(() =>
           client.GET('/inventory/adjustments', {
             params: {
-              query: { inventoryCountId, statusCode: POSTED, page, size: ADJUSTMENT_PAGE_SIZE },
+              query: {
+                inventoryCountId,
+                statusCode: POSTED,
+                withLines: true,
+                page,
+                size: ADJUSTMENT_PAGE_SIZE,
+              },
             },
           }),
         );
 
         for (const adjustment of data.items) {
-          if (adjustment.statusCode === POSTED) posted.push(adjustment.inventoryAdjustmentId);
+          if (adjustment.statusCode !== POSTED) continue;
+          for (const line of adjustment.lines ?? []) {
+            if (typeof line.inventoryCountLineId === 'number')
+              posted.add(line.inventoryCountLineId);
+          }
         }
 
-        if (data.items.length === 0 || page * ADJUSTMENT_PAGE_SIZE >= data.page.total) break;
+        if (data.items.length === 0 || page * ADJUSTMENT_PAGE_SIZE >= data.page.total) {
+          return posted;
+        }
       }
-
-      const lineLists = await Promise.all(
-        posted.map((inventoryAdjustmentId) =>
-          runRequest(() =>
-            client.GET('/inventory/adjustments/{inventoryAdjustmentId}/lines', {
-              params: { path: { inventoryAdjustmentId } },
-            }),
-          ),
-        ),
-      );
-
-      return new Set(
-        lineLists.flatMap((list) =>
-          list.items.flatMap((line) =>
-            typeof line.inventoryCountLineId === 'number' ? [line.inventoryCountLineId] : [],
-          ),
-        ),
-      );
     },
   });
 };
@@ -441,103 +435,28 @@ export const useCountLocationSave = (inventoryCountId: number | null): CountLoca
   return { save, isSaving };
 };
 
-const LOT_LIST_PAGE_SIZE = 200;
-const LOT_FALLBACK_LIMIT = 20;
-
 export const useLotNumbers = (
-  lines: readonly { itemId: number; lotId: number | null }[],
+  lines: readonly { lotId: number | null }[],
 ): ((lotId: number) => ReferenceState) => {
   const { client } = useApiClient();
-  const neededByItem = new Map<number, Set<number>>();
-
-  for (const line of lines) {
-    if (line.lotId === null) continue;
-    const set = neededByItem.get(line.itemId) ?? new Set<number>();
-    set.add(line.lotId);
-    neededByItem.set(line.itemId, set);
-  }
-
-  const items = [...neededByItem.entries()].map(([itemId, ids]) => ({
-    itemId,
-    ids: [...ids].sort((left, right) => left - right),
-  }));
-
-  const listResults = useQueries({
-    queries: items.map(({ itemId, ids }) => ({
-      queryKey: ['stock-status-count-lots', itemId, ids] as const,
-      staleTime: Infinity,
-      queryFn: async (): Promise<Map<number, string>> => {
-        const found = new Map<number, string>();
-        const wanted = new Set(ids);
-
-        for (let page = 1; ; page += 1) {
-          const data = await runRequest(() =>
-            client.GET('/trace/lots', {
-              params: { query: { itemId, page, size: LOT_LIST_PAGE_SIZE } },
-            }),
-          );
-
-          for (const lot of data.items) {
-            if (wanted.has(lot.lotId)) found.set(lot.lotId, lot.lotNo);
-          }
-
-          if (
-            found.size === wanted.size ||
-            data.items.length === 0 ||
-            page * LOT_LIST_PAGE_SIZE >= data.page.total
-          ) {
-            return found;
-          }
-        }
-      },
-    })),
-  });
-
-  const listOf = (lotId: number) => {
-    const index = items.findIndex(({ ids }) => ids.includes(lotId));
-
-    return index === -1 ? undefined : listResults[index];
-  };
-  const missing = items
-    .flatMap(({ ids }, index) => {
-      const data = listResults[index]?.data;
-
-      return data === undefined ? [] : ids.filter((id) => !data.has(id));
-    })
-    .slice(0, LOT_FALLBACK_LIMIT);
-
-  const fallbackResults = useQueries({
-    queries: missing.map((lotId) => ({
+  const lotIds = [...new Set(lines.flatMap(({ lotId }) => (lotId === null ? [] : [lotId])))];
+  const results = useQueries({
+    queries: lotIds.map((lotId) => ({
       queryKey: adjustKeys.lot(lotId),
       staleTime: Infinity,
-      queryFn: () =>
-        runRequest(() => client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } })),
+      queryFn: () => runRequest(() => getLot(client, lotId)),
     })),
   });
 
   return (lotId) => {
-    const list = listOf(lotId);
+    const result = results[lotIds.indexOf(lotId)];
 
-    if (list === undefined || list.isPending) return { kind: 'loading' };
+    if (result === undefined || result.isPending) return { kind: 'loading' };
+    if (result.data !== undefined) return { kind: 'named', label: result.data.lot.lotNo };
 
-    const named = list.data?.get(lotId);
+    const error = toApiError(result.error);
 
-    if (named !== undefined) return { kind: 'named', label: named };
-
-    const fallback = fallbackResults[missing.indexOf(lotId)];
-
-    if (fallback === undefined) return list.isError ? { kind: 'failed' } : { kind: 'unknown' };
-    if (fallback.isError) {
-      const error = toApiError(fallback.error);
-
-      return error.kind === 'http' && error.status === 404
-        ? { kind: 'unknown' }
-        : { kind: 'failed' };
-    }
-
-    return fallback.data === undefined
-      ? { kind: 'loading' }
-      : { kind: 'named', label: fallback.data.lot.lotNo };
+    return error.kind === 'http' && error.status === 404 ? { kind: 'unknown' } : { kind: 'failed' };
   };
 };
 

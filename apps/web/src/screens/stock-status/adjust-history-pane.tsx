@@ -9,7 +9,7 @@ import {
   useToast,
   type SortState,
 } from '@crefle/web-ui';
-import type { components } from '@omf-mes/api-client';
+import type { components, InventoryAdjustmentListed } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -34,13 +34,14 @@ import {
 } from './adjust-confirm-dialog';
 import { describeFollowUpError } from './adjust-dialog';
 import {
-  approvalStateOf,
+  listedApprovalOf,
   useAdjustHistoryDetail,
   useAdjustHistoryList,
-  useApprovalStates,
+  useApprovalState,
   useLineNames,
   type AdjustHistoryQuery,
   type ApprovalState,
+  type ListedApproval,
 } from './adjust-queries';
 import { DetailBlock, InfoTable, PickEmpty } from './detail-block';
 import { LIST_PAGE_SIZES, PAGE_SIZE, type ListPageSize } from './filters';
@@ -87,7 +88,10 @@ const matchesScope = (scope: AdjustHistoryScope, line: InventoryAdjustmentLine):
   (scope.itemId === undefined || line.itemId === scope.itemId) &&
   (scope.lotId === undefined || line.lotId === scope.lotId);
 
-const approvalLabel = (state: ApprovalState, isPosted: boolean): string => {
+const listed = (state: ApprovalState): ListedApproval | { kind: 'loading' } =>
+  state.kind === 'ready' ? { kind: 'ready', statusCode: state.detail.request.statusCode } : state;
+
+const approvalLabel = (state: ListedApproval | { kind: 'loading' }, isPosted: boolean): string => {
   switch (state.kind) {
     case 'none':
       return (isPosted ? t.approval.postedWithoutApproval : t.approval.notSubmitted) ?? EMPTY;
@@ -96,14 +100,16 @@ const approvalLabel = (state: ApprovalState, isPosted: boolean): string => {
     case 'failed':
       return t.approval.unknown ?? EMPTY;
     case 'ready':
-      return t.approval[state.detail.request.statusCode] ?? state.detail.request.statusCode;
+      return t.approval[state.statusCode] ?? state.statusCode;
   }
 };
 
-const approvalTone = (state: ApprovalState): 'success' | 'warning' | 'error' | 'idle' => {
+const approvalTone = (
+  state: ListedApproval | { kind: 'loading' },
+): 'success' | 'warning' | 'error' | 'idle' => {
   if (state.kind !== 'ready') return 'idle';
-  if (state.detail.request.statusCode === 'APPROVED') return 'success';
-  if (state.detail.request.statusCode === 'REJECTED') return 'error';
+  if (state.statusCode === 'APPROVED') return 'success';
+  if (state.statusCode === 'REJECTED') return 'error';
 
   return 'warning';
 };
@@ -168,12 +174,9 @@ export const AdjustHistoryPane = ({
   const items = list.data?.items ?? [];
   const reasons = useAdjustReasonLookup();
   const detail = useAdjustHistoryDetail(selectedId);
-  const approvals = useApprovalStates([
-    ...items.map((item) => item.approvalRequestId ?? null),
-    detail.data?.inventoryAdjustment.approvalRequestId ?? null,
-  ]);
+  const approval = useApprovalState(detail.data?.inventoryAdjustment.approvalRequestId);
 
-  const columns: Column<InventoryAdjustment>[] = [
+  const columns: Column<InventoryAdjustmentListed>[] = [
     {
       key: 'no',
       header: t.table.no,
@@ -193,7 +196,7 @@ export const AdjustHistoryPane = ({
       header: t.table.approval,
       width: '110px',
       render: (row) => {
-        const state = approvalStateOf(approvals, row.approvalRequestId);
+        const state = listedApprovalOf(row);
 
         return (
           <Chip variant="status" size="sm" status={approvalTone(state)}>
@@ -325,7 +328,7 @@ export const AdjustHistoryPane = ({
           key={detail.data.inventoryAdjustment.inventoryAdjustmentId}
           adjustment={detail.data.inventoryAdjustment}
           lines={detail.data.lines}
-          approval={approvalStateOf(approvals, detail.data.inventoryAdjustment.approvalRequestId)}
+          approval={approval}
           reasonName={adjustReasonName(reasons, detail.data.inventoryAdjustment.reasonCode)}
           isMatched={(line) => focus === null && matchesScope(scope, line)}
           onRefresh={() => {
@@ -584,9 +587,9 @@ export const AdjustmentDetail = ({
               key: 'approval',
               label: t.detail.approval,
               value: (
-                <Chip variant="status" size="sm" status={approvalTone(approval)}>
+                <Chip variant="status" size="sm" status={approvalTone(listed(approval))}>
                   {approvalLabel(
-                    approval,
+                    listed(approval),
                     adjustment.adjustedAt !== null && adjustment.adjustedAt !== undefined,
                   )}
                 </Chip>

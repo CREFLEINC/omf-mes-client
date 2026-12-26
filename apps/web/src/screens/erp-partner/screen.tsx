@@ -28,9 +28,7 @@ import {
   type Partner,
   type PartnerListQuery,
   type PartnerRoleCode,
-  type RolesState,
   usePartnerList,
-  usePartnerRoles,
 } from './queries';
 import { formatRoles, isRoleCode, ROLE_CODES, roleLabel } from './roles';
 
@@ -45,10 +43,8 @@ const CutText = ({ text }: { text: string }) => (
   </CutHint>
 );
 
-const rolesText = (state: RolesState | undefined): string => {
-  if (state === undefined || state.kind === 'loading') return t.values.rolesLoading;
-  if (state.kind === 'failed') return t.values.rolesFailed;
-  const text = formatRoles(state.roles);
+const rolesText = (roleTypeCodes: readonly string[] | undefined): string => {
+  const text = formatRoles(roleTypeCodes ?? []);
   return text === '' ? t.values.empty : text;
 };
 
@@ -185,7 +181,6 @@ export const ErpPartnerScreen = () => {
 
   const list = usePartnerList(toListQuery(filters, page, size));
   const rows = list.data?.items ?? EMPTY_ROWS;
-  const roles = usePartnerRoles(rows.map((row) => row.partnerId));
   const meta = list.data?.page ?? { page, size: size ?? 0, total: 0 };
 
   const shownPage = meta.page > 0 ? meta.page : 1;
@@ -220,7 +215,7 @@ export const ErpPartnerScreen = () => {
       header: t.table.roles,
       align: 'center',
       width: '160px',
-      render: (row) => <CutText text={rolesText(roles.get(row.partnerId))} />,
+      render: (row) => <CutText text={rolesText(row.roleTypeCodes)} />,
     },
     {
       key: 'isActive',

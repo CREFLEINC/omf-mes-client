@@ -1,4 +1,4 @@
-import { getItem } from '@omf-mes/api-client';
+import { getInboundLot, getItem, getLot } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
@@ -94,7 +94,7 @@ export const useLotNumbers = (lotIds: readonly (number | null | undefined)[]): N
   const { client } = useApiClient();
   const ids = uniqueOf(lotIds);
 
-  const results = useQueries({ queries: ids.map((lotId) => lotQuery(client, lotId)) });
+  const results = useQueries({ queries: ids.map((lotId) => lotNoQuery(client, lotId)) });
 
   return {
     labelOf: (id) => {
@@ -103,10 +103,17 @@ export const useLotNumbers = (lotIds: readonly (number | null | undefined)[]): N
       const index = ids.indexOf(id);
       const result = index === -1 ? undefined : results[index];
 
-      return describe(result, result?.data?.lotNo);
+      return describe(result, result?.data);
     },
   };
 };
+
+const lotNoQuery = (client: Client, lotId: number) => ({
+  queryKey: ['iqc-inspection', 'lot-no', lotId] as const,
+  queryFn: async () => (await runRequest(() => getLot(client, lotId))).lot.lotNo,
+  retry: false,
+  staleTime: Infinity,
+});
 
 const lotQuery = (client: Client, lotId: number) => ({
   queryKey: ['iqc-inspection', 'lot', lotId] as const,
@@ -133,11 +140,7 @@ export const useLotSuppliers = (lotIds: readonly (number | null | undefined)[]):
     queries: inboundLotIds.map((inboundLotId) => ({
       queryKey: ['iqc-inspection', 'inbound-lot-supplier', inboundLotId] as const,
       queryFn: async () => {
-        const data = await runRequest(() =>
-          client.GET('/logistics/inbound-lots/{inboundLotId}', {
-            params: { path: { inboundLotId } },
-          }),
-        );
+        const data = await runRequest(() => getInboundLot(client, inboundLotId));
         return data.supplierName;
       },
       retry: false,

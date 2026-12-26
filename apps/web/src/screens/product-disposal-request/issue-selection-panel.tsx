@@ -8,7 +8,6 @@ import { IssuePanel, PickIssueEmpty } from './issue-panel';
 import { issueStateOf, type ApprovalStatusQuery } from './issue-state';
 import { useUomLookup } from './lookups';
 import { useDisposalBatchPost } from './mutations';
-import { useIssueLines } from './queries';
 import type { IssueRow } from './types';
 
 const t = messages.productDisposalRequest;
@@ -27,9 +26,7 @@ interface BatchPostConfirmProps {
 }
 
 const BatchPostConfirm = ({ issues, onConfirm, onClose }: BatchPostConfirmProps) => {
-  const lines = useIssueLines(issues.map((issue) => issue.goodsIssueId));
   const uoms = useUomLookup();
-  const isReady = issues.every((issue) => lines.linesOf(issue.goodsIssueId) !== null);
 
   return (
     <Dialog
@@ -44,31 +41,21 @@ const BatchPostConfirm = ({ issues, onConfirm, onClose }: BatchPostConfirmProps)
           <Button variant="outlined" onClick={onClose}>
             {t.postConfirm.cancel}
           </Button>
-          <Button disabled={!isReady} onClick={onConfirm}>
-            {t.postConfirm.submit}
-          </Button>
+          <Button onClick={onConfirm}>{t.postConfirm.submit}</Button>
         </>
       }
     >
       <div className="users-roles-worker-dialog">
         <p>{t.batchPost.question(issues.length)}</p>
-        {lines.isError ? (
-          <AlertBanner variant="error">{t.postConfirm.loadFailed}</AlertBanner>
-        ) : !isReady ? (
-          <div role="status" aria-label={t.postConfirm.loading}>
-            <SkeletonText lines={3} />
-          </div>
-        ) : (
-          <ul className="disposal-post-lines" aria-label={t.postConfirm.lot}>
-            {issues.flatMap((issue) =>
-              (lines.linesOf(issue.goodsIssueId) ?? []).map((line) => (
-                <li key={line.goodsIssueLineId}>
-                  {`${issue.goodsIssueNo} — ${line.lotNo} · ${String(line.issueQty)} ${lookupDisplayLabel(uoms, String(line.uomId))}`}
-                </li>
-              )),
-            )}
-          </ul>
-        )}
+        <ul className="disposal-post-lines" aria-label={t.postConfirm.lot}>
+          {issues.flatMap((issue) =>
+            issue.lines.map((line) => (
+              <li key={line.goodsIssueLineId}>
+                {`${issue.goodsIssueNo} — ${line.lotNo} · ${String(line.issueQty)} ${lookupDisplayLabel(uoms, String(line.uomId))}`}
+              </li>
+            )),
+          )}
+        </ul>
         <p className="iqc-inspection-action-note users-roles-dialog-note" data-tone="warning">
           <Icon name="warning" size={16} aria-hidden />
           {t.postConfirm.irreversible}

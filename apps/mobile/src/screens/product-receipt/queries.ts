@@ -1,3 +1,4 @@
+import { getLot } from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -71,9 +72,7 @@ export const useLots = (
       queryKey: ['product-receipt-lot', lotId] as const,
       staleTime: 0,
       gcTime: 0,
-      queryFn: async () =>
-        (await runRequest(() => client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } })))
-          .lot,
+      queryFn: async () => (await runRequest(() => getLot(client, lotId))).lot,
     })),
     combine: (results) => {
       const isPending = results.some((result) => result.isPending);

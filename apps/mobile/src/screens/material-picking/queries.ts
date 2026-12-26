@@ -1,3 +1,4 @@
+import { getLocation } from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -188,12 +189,7 @@ export const useLocationNames = (ids: readonly number[]): ReadonlyMap<number, st
   return useQueries({
     queries: locationIds.map((locationId) => ({
       queryKey: locationKeys.byId(locationId),
-      queryFn: async () =>
-        (
-          await runRequest(() =>
-            client.GET('/mdm/locations/{locationId}', { params: { path: { locationId } } }),
-          )
-        ).location,
+      queryFn: async () => (await runRequest(() => getLocation(client, locationId))).location,
     })),
     combine: (results) => {
       const names = new Map<number, string>();

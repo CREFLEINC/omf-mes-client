@@ -1,4 +1,9 @@
-import type { ApiClient, components } from '@omf-mes/api-client';
+import {
+  getLotGoodsIssues,
+  getLotReturnDispositions,
+  type ApiClient,
+  type components,
+} from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -198,8 +203,6 @@ export const useOnHandBalances = (
 
 export const REGISTERED_STATUS_CODE = 'REGISTERED';
 
-const PENDING_PAGE_SIZE = 200;
-
 export const returnIssueKeys = {
   all: ['supplier-return-issues'] as const,
   list: (query: HistoryQuery) => [...returnIssueKeys.all, 'list', query] as const,
@@ -270,53 +273,35 @@ export const usePendingReturns = (lotIds: readonly number[]): PendingReturnLooku
   const { client } = useApiClient();
   const uniqueLotIds = [...new Set(lotIds)].sort((left, right) => left - right);
 
-  const listResults = useQueries({
+  const results = useQueries({
     queries: uniqueLotIds.map((lotId) => ({
       queryKey: returnIssueKeys.pending(lotId),
       staleTime: 0,
-      queryFn: async (): Promise<number[]> => {
-        const data = await runRequest(() =>
-          client.GET('/logistics/goods-issues', {
-            params: {
-              query: {
-                issueTypeCode: SUPPLIER_RETURN_ISSUE_TYPE_CODE,
-                statusCode: REGISTERED_STATUS_CODE,
-                lotId,
-                size: PENDING_PAGE_SIZE,
-              },
-            },
+      queryFn: () =>
+        runRequest(() =>
+          getLotGoodsIssues(client, lotId, {
+            issueTypeCode: SUPPLIER_RETURN_ISSUE_TYPE_CODE,
+            statusCode: REGISTERED_STATUS_CODE,
           }),
-        );
-
-        return data.items.map((item) => item.goodsIssueId);
-      },
+        ),
     })),
   });
 
-  const goodsIssueIds = [...new Set(listResults.flatMap((result) => result.data ?? []))];
-
-  const detailResults = useQueries({
-    queries: goodsIssueIds.map((goodsIssueId) => ({
-      queryKey: returnIssueKeys.detail(goodsIssueId),
-      queryFn: () => fetchReturnIssueDetail(client, goodsIssueId),
-    })),
-  });
-
-  const results = [...listResults, ...detailResults];
+  const issues = new Map(
+    results.flatMap(({ data }) => (data ?? []).map((issue) => [issue.goodsIssueId, issue])),
+  );
 
   return {
-    lines: detailResults.flatMap(({ data }) =>
-      data === undefined || data.issue.statusCode !== REGISTERED_STATUS_CODE
-        ? []
-        : data.lines.map((line) => ({
-            goodsIssueNo: data.issue.goodsIssueNo,
-            sourceDocumentTypeCode: data.issue.sourceDocumentTypeCode,
-            sourceDocumentId: data.issue.sourceDocumentId,
-            warehouseId: data.issue.sourceWarehouseId,
-            lotId: line.lotId,
-            locationId: line.sourceLocationId,
-            qty: line.issueQty,
-          })),
+    lines: [...issues.values()].flatMap((issue) =>
+      (issue.lines ?? []).map((line) => ({
+        goodsIssueNo: issue.goodsIssueNo,
+        sourceDocumentTypeCode: issue.sourceDocumentTypeCode,
+        sourceDocumentId: issue.sourceDocumentId,
+        warehouseId: issue.sourceWarehouseId,
+        lotId: line.lotId,
+        locationId: line.sourceLocationId,
+        qty: line.issueQty,
+      })),
     ),
     isLoading: results.some((result) => result.isPending),
     isError: results.some((result) => result.isError),
@@ -327,7 +312,6 @@ export const usePendingReturns = (lotIds: readonly number[]): PendingReturnLooku
 };
 
 const RETURN_DISPOSITION_KEY = ['supplier-return-dispositions'] as const;
-const RETURN_DISPOSITION_PAGE_SIZE = 50;
 
 export interface LotReturnDispositionLookup {
   byLot: LotReturnDispositions;
@@ -346,20 +330,9 @@ export const useLotReturnDispositions = (
     queries: uniqueLotIds.map((lotId) => ({
       queryKey: [...RETURN_DISPOSITION_KEY, lotId] as const,
       queryFn: async (): Promise<ReturnDisposition[]> => {
-        const data = await runRequest(() =>
-          client.GET('/quality/disposition-decisions', {
-            params: {
-              query: {
-                dispositionTypeCode: 'RETURN',
-                lotId,
-                page: 1,
-                size: RETURN_DISPOSITION_PAGE_SIZE,
-              },
-            },
-          }),
-        );
+        const decisions = await runRequest(() => getLotReturnDispositions(client, lotId));
 
-        return data.items.map((item) => ({
+        return decisions.map((item) => ({
           dispositionDecisionId: item.dispositionDecisionId,
           decisionQty: item.decisionQty,
           followUpQty: item.followUpQty,

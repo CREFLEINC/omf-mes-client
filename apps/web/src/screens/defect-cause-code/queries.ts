@@ -1,4 +1,4 @@
-import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -17,7 +17,6 @@ export const mappingKeys = {
   all: ['defect-process-mappings'] as const,
   defects: ['defect-process-mappings', 'defects'] as const,
   processes: ['defect-process-mappings', 'processes'] as const,
-  row: (defectCodeId: number) => ['defect-process-mappings', 'row', defectCodeId] as const,
 };
 
 export const useCodeList = (
@@ -82,24 +81,6 @@ export const useCodeDetail = (
   });
 };
 
-export const useCodeReferenceCounts = (
-  adapter: CodeAdapter,
-  ids: readonly number[],
-): ReadonlyMap<number, number | null> => {
-  const { client } = useApiClient();
-
-  const results = useQueries({
-    queries: ids.map((id) => ({
-      queryKey: adapter.keys.detail(id),
-      queryFn: () => adapter.fetchDetail(client, id),
-    })),
-  });
-
-  return new Map(
-    ids.map((id, index) => [id, results[index]?.data?.editability.referenceCount ?? null]),
-  );
-};
-
 export const isTruncated = (page: PageMeta, shown: number): boolean => page.total > shown;
 
 export interface CodeOptionsResult {
@@ -158,24 +139,21 @@ export const useProcessLabels = (): ((processId: number | null | undefined) => s
   };
 };
 
-export const useLinkedProcesses = (
-  ids: readonly number[],
-): ReadonlyMap<number, readonly { processId: number; processName?: string }[] | null> => {
+/** 모든 불량코드와 그 사용 건수·연결 공정. */
+export const useDefectCodesWithUsage = () => {
   const { client } = useApiClient();
 
-  const results = useQueries({
-    queries: ids.map((id) => ({
-      queryKey: mappingKeys.row(id),
-      queryFn: () =>
+  return useQuery({
+    queryKey: mappingKeys.defects,
+    queryFn: () =>
+      fetchAllPages((page, size) =>
         runRequest(() =>
-          client.GET('/quality/defect-codes/{defectCodeId}/processes', {
-            params: { path: { defectCodeId: id } },
+          client.GET('/quality/defect-codes', {
+            params: { query: { includeInactive: true, withUsage: true, page, size } },
           }),
         ),
-    })),
+      ),
   });
-
-  return new Map(ids.map((id, index) => [id, results[index]?.data?.items ?? null]));
 };
 
 export const useAllProcesses = () => {

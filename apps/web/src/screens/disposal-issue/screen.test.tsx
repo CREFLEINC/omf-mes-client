@@ -2632,8 +2632,6 @@ describe('DisposalIssueScreen — ③ 구획이 말하는 도착지', () => {
 });
 
 describe('DisposalIssueScreen — 이미 승인 요청을 보낸 품목', () => {
-  const REQUESTED_APPROVAL_PATH = '/app/approval-requests/9599';
-
   const requestedIssue = {
     ...goodsIssueResponseFixtures[0],
     goodsIssueId: 9501,
@@ -2644,25 +2642,22 @@ describe('DisposalIssueScreen — 이미 승인 요청을 보낸 품목', () => 
     statusCode: 'REGISTERED',
     approvalRequestId: 9599,
     remarks: '확인용 비고',
+    approvalStatusCode: 'PENDING',
   };
+  const REQUESTED_LINE = goodsIssueLineResponseFixtures[0];
 
-  const requestedRoute = (lotIds: number[], issue: unknown = requestedIssue): StubRoute => ({
+  const requestedRoute = (lotIds: number[], issue: object = requestedIssue): StubRoute => ({
     match: (request) => isGet(request, ISSUES_PATH) && isRequestedLotLookup(request),
     respond: (request) =>
       jsonResponse(
         listBody(
-          lotIds.includes(Number(new URL(request.url).searchParams.get('lotId'))) ? [issue] : [],
+          (new URL(request.url).searchParams.get('lotIds') ?? '')
+            .split(',')
+            .some((lotId) => lotIds.includes(Number(lotId)))
+            ? [{ ...issue, lines: lotIds.map((lotId) => ({ ...REQUESTED_LINE, lotId })) }]
+            : [],
         ),
       ),
-  });
-
-  const requestedApprovalRoute = (statusCode: string): StubRoute => ({
-    match: (request) => isGet(request, REQUESTED_APPROVAL_PATH),
-    respond: () =>
-      jsonResponse({
-        ...approvalRequestDetailFixture,
-        request: { ...approvalRequestDetailFixture.request, approvalRequestId: 9599, statusCode },
-      }),
   });
 
   const ALL_LOTS = [9601, 9602, 9603];
@@ -2672,11 +2667,7 @@ describe('DisposalIssueScreen — 이미 승인 요청을 보낸 품목', () => 
     async (code) => {
       fillFormCodeLists();
       renderScreen(
-        allRoutes([
-          requestedRoute([9601]),
-          issueDetailRoute(undefined, requestedIssue),
-          requestedApprovalRoute(code),
-        ]),
+        allRoutes([requestedRoute([9601], { ...requestedIssue, approvalStatusCode: code })]),
         '?gr=9001',
       );
       await waitForLines();
@@ -2718,12 +2709,12 @@ describe('DisposalIssueScreen — 이미 승인 요청을 보낸 품목', () => 
 
   it('결재가 반려된 요청은 막지 않는다', async () => {
     const { requests } = renderScreen(
-      allRoutes([requestedRoute(ALL_LOTS), requestedApprovalRoute('REJECTED')]),
+      allRoutes([requestedRoute(ALL_LOTS, { ...requestedIssue, approvalStatusCode: 'REJECTED' })]),
       '?gr=9001',
     );
     await waitForLines();
     await waitFor(() => {
-      expect(requestsTo(requests, REQUESTED_APPROVAL_PATH)).toHaveLength(1);
+      expect(requestsTo(requests, ISSUES_PATH)).toHaveLength(1);
     });
 
     await waitFor(() => {
@@ -2742,7 +2733,7 @@ describe('DisposalIssueScreen — 이미 승인 요청을 보낸 품목', () => 
     );
     await waitForLines();
     await waitFor(() => {
-      expect(requestsTo(requests, ISSUES_PATH)).toHaveLength(ALL_LOTS.length);
+      expect(requestsTo(requests, ISSUES_PATH)).toHaveLength(1);
     });
 
     expect(lineCheckbox(1)).toBeEnabled();

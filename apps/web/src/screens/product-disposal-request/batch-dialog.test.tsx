@@ -47,6 +47,18 @@ const codeValues = (values: { code: string; codeName: string }[]) => ({
   page,
 });
 
+const ISSUE_LINE = {
+  goodsIssueLineId: 1,
+  goodsIssueId: 4001,
+  lineNo: 1,
+  itemId: 501,
+  lotId: 9001,
+  lotNo: 'FG-0288',
+  issueQty: 40,
+  uomId: 3,
+  sourceLocationId: 77,
+};
+
 const DETAIL = {
   goodsIssue: {
     goodsIssueId: 4001,
@@ -240,26 +252,23 @@ const buildFetch = (options: StubOptions = {}): StubFetch => {
         jsonResponse(
           {
             ...DETAIL,
-            lines: [
-              {
-                goodsIssueLineId: 1,
-                goodsIssueId: 4001,
-                lineNo: 1,
-                itemId: 501,
-                lotId: 9001,
-                lotNo: 'FG-0288',
-                issueQty: 40,
-                uomId: 3,
-                sourceLocationId: 77,
-              },
-            ],
+            lines: [ISSUE_LINE],
           },
           { headers: { ETag: 'W/"9"' } },
         ),
     },
     {
       match: (r) => r.url.includes('/logistics/goods-issues'),
-      respond: () => jsonResponse({ items: options.historyRows ?? [], page }),
+      respond: () =>
+        jsonResponse({
+          items: (options.historyRows ?? []).map((row) => ({
+            ...(row as object),
+            approvalStatusCode:
+              options.approvalStatus === 'fail' ? null : (options.approvalStatus ?? 'APPROVED'),
+            lines: [ISSUE_LINE],
+          })),
+          page,
+        }),
     },
   ]);
 

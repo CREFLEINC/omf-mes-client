@@ -37,8 +37,7 @@ import {
   useCodeList,
   useCodeOptions,
   useAllProcesses,
-  useCodeReferenceCounts,
-  useLinkedProcesses,
+  useDefectCodesWithUsage,
   useProcessLabels,
 } from './queries';
 import { ProcessMappingPane } from './process-mapping-pane';
@@ -293,16 +292,12 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
       : 0;
   const deactivateChildCount = activeChildCount > 0 ? activeChildCount : null;
 
-  const referenceIds = useMemo(
-    () => [
-      ...new Set([
-        ...rows.flatMap((row) => (row.parentId === null ? [row.id] : [row.id, row.parentId])),
-        ...(openId === null ? [] : [openId]),
-      ]),
-    ],
-    [rows, openId],
+  const usage = useDefectCodesWithUsage();
+  const usageById = useMemo(
+    () => new Map((usage.data?.items ?? []).map((item) => [item.defectCodeId, item])),
+    [usage.data],
   );
-  const referenceCounts = useCodeReferenceCounts(adapter, referenceIds);
+  const referenceCountOf = (id: number): number | null => usageById.get(id)?.referenceCount ?? null;
 
   const openCode = openId === null ? null : (byId.get(openId) ?? detail.data?.code ?? null);
   const openChildren = useMemo(
@@ -315,17 +310,6 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
     [openCode, options.items],
   );
 
-  const linkedIds = useMemo(
-    () => [
-      ...new Set([
-        ...rows.filter((row) => !isCategory(row)).map((row) => row.id),
-        ...openChildren.map((child) => child.id),
-        ...(openCode === null || isCategory(openCode) ? [] : [openCode.id]),
-      ]),
-    ],
-    [rows, openChildren, openCode],
-  );
-  const linked = useLinkedProcesses(linkedIds);
   const allProcesses = useAllProcesses();
   const processById = useMemo(
     () => new Map((allProcesses.data?.items ?? []).map((process) => [process.processId, process])),
@@ -333,9 +317,9 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
   );
   const inCurrentPlant = useCurrentPlantFilter();
   const linkedInPlant = (id: number) =>
-    linked
+    usageById
       .get(id)
-      ?.filter((mapping) => inCurrentPlant(processById.get(mapping.processId)?.plantId));
+      ?.processes?.filter((mapping) => inCurrentPlant(processById.get(mapping.processId)?.plantId));
   const linkedCountOf = (id: number): number | null => linkedInPlant(id)?.length ?? null;
   const openLinkedProcesses: LinkedProcess[] | null =
     openCode === null
@@ -381,7 +365,7 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
       onChangePageSize={(size) =>
         updateParams({ page: null, size: size === 100 ? null : String(size) })
       }
-      referenceCountOf={(id) => referenceCounts.get(id) ?? null}
+      referenceCountOf={referenceCountOf}
       linkedProcessCountOf={linkedCountOf}
       selectedId={openId}
       onPick={(id) => pickCode(id)}
@@ -417,7 +401,7 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
           code={openCode}
           parent={openCode.parentId === null ? null : (byId.get(openCode.parentId) ?? null)}
           children={openChildren}
-          referenceCountOf={(id) => referenceCounts.get(id) ?? null}
+          referenceCountOf={referenceCountOf}
           linkedProcessCountOf={linkedCountOf}
           linkedProcesses={openLinkedProcesses}
           actionsReady={actionsReady}

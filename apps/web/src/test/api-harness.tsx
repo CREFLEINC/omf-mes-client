@@ -12,6 +12,7 @@ import { MemoryRouter, RouterProvider, createMemoryRouter, parsePath } from 'rea
 
 import { ApiClientProvider } from '../patterns/api-context';
 import { SessionProvider, sessionKeys, type Session } from '../patterns/session';
+import { answerBatches } from './batch-reads';
 
 const TEST_BASE_URL = 'http://api.test';
 
@@ -63,7 +64,7 @@ export const itemTextsRoute = (itemOf: (itemId: number) => object | undefined): 
 });
 
 const unstubbedFetch: StubFetch = async (request: Request): Promise<Response> => {
-  throw new Error(`요청 스텁이 없습니다: ${request.method} ${request.url}`);
+  throw new Error(`스텁에 없는 요청입니다: ${request.method} ${request.url}`);
 };
 
 export interface ProviderOptions {
@@ -119,7 +120,7 @@ const createEnvironment = (options: ProviderOptions): TestEnvironment => {
   });
   const apiClient = createApiClient({
     baseUrl: TEST_BASE_URL,
-    fetch: options.fetch ?? unstubbedFetch,
+    fetch: answerBatches(options.fetch ?? unstubbedFetch),
   });
 
   if (options.session !== undefined) {

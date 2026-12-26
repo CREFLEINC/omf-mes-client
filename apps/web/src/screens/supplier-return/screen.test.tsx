@@ -297,6 +297,9 @@ interface PendingReturnStub {
   sourceDocumentId?: number;
 }
 
+const numbersOf = (request: Request, name: string): number[] =>
+  (new URL(request.url).searchParams.get(name) ?? '').split(',').map(Number);
+
 const pendingReturnRoutes = (pending: PendingReturnStub[] = []): StubRoute[] => {
   const issueOf = (stub: PendingReturnStub) =>
     goodsIssue({
@@ -312,27 +315,29 @@ const pendingReturnRoutes = (pending: PendingReturnStub[] = []): StubRoute[] => 
     {
       match: (request) => isGet(request, ISSUES_PATH),
       respond: (request) => {
-        const lotId = Number(new URL(request.url).searchParams.get('lotId'));
+        const lotIds = numbersOf(request, 'lotIds');
 
-        return jsonResponse(listBody(pending.filter((stub) => stub.lotId === lotId).map(issueOf)));
+        return jsonResponse(
+          listBody(
+            pending
+              .filter((stub) => lotIds.includes(stub.lotId))
+              .map((stub) => ({
+                ...issueOf(stub),
+                approvalStatusCode: null,
+                lines: [
+                  {
+                    ...goodsIssueLineFixtures[0],
+                    goodsIssueId: stub.goodsIssueId,
+                    lotId: stub.lotId,
+                    issueQty: stub.issueQty,
+                    sourceLocationId: stub.sourceLocationId ?? 9801,
+                  },
+                ],
+              })),
+          ),
+        );
       },
     },
-    ...pending.map((stub): StubRoute => ({
-      match: (request) => isGet(request, `${ISSUES_PATH}/${String(stub.goodsIssueId)}`),
-      respond: () =>
-        jsonResponse({
-          goodsIssue: issueOf(stub),
-          lines: [
-            {
-              ...goodsIssueLineFixtures[0],
-              goodsIssueId: stub.goodsIssueId,
-              lotId: stub.lotId,
-              issueQty: stub.issueQty,
-              sourceLocationId: stub.sourceLocationId ?? 9801,
-            },
-          ],
-        }),
-    })),
   ];
 };
 
@@ -362,9 +367,15 @@ interface ReturnDecisionStub {
 const returnDispositionsRoute = (byLot: Record<number, ReturnDecisionStub> = {}): StubRoute => ({
   match: (request) => isGet(request, DISPOSITIONS_PATH),
   respond: (request) => {
-    const decision = byLot[Number(new URL(request.url).searchParams.get('lotId'))];
+    return jsonResponse(
+      listBody(
+        numbersOf(request, 'lotIds').flatMap((lotId) => {
+          const decision = byLot[lotId];
 
-    return jsonResponse(listBody(decision === undefined ? [] : [decision]));
+          return decision === undefined ? [] : [{ ...decision, matchedLotIds: [lotId] }];
+        }),
+      ),
+    );
   },
 });
 

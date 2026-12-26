@@ -1,4 +1,4 @@
-import type { components } from '@omf-mes/api-client';
+import { getReleaseWorkOrder, type components } from '@omf-mes/api-client';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../../patterns/api-context';
@@ -99,9 +99,7 @@ export const useWorkOrderReadiness = (workOrders: readonly OrderWorkOrder[] | un
       queryFn: async () =>
         toWorkOrderFact(
           await runRequest(() =>
-            client.GET('/production/work-orders/{workOrderId}', {
-              params: { path: { workOrderId } },
-            }),
+            getReleaseWorkOrder(client, workOrderId, { withValidation: true }),
           ),
         ),
     })),
@@ -109,14 +107,16 @@ export const useWorkOrderReadiness = (workOrders: readonly OrderWorkOrder[] | un
   const validations = useQueries({
     queries: ids.map((workOrderId) => ({
       queryKey: workOrderKeys.validation(workOrderId),
-      queryFn: async () =>
-        toValidationReport(
-          await runRequest(() =>
-            client.GET('/production/work-orders/{workOrderId}/validation', {
-              params: { path: { workOrderId } },
-            }),
-          ),
-        ),
+      queryFn: async () => {
+        const { validation } = await runRequest(() =>
+          getReleaseWorkOrder(client, workOrderId, { withValidation: true }),
+        );
+
+        return toValidationReport({
+          passed: validation?.passed === true,
+          findings: validation?.findings ?? [],
+        });
+      },
     })),
   });
   if (

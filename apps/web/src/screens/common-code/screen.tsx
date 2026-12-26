@@ -139,7 +139,7 @@ const leave = messages.common.unsavedLeave;
 
 const ORIENTATION_KEY = 'omf-mes:common-code:split-orientation';
 
-const ERP_PARTNER_ROLES_KEY = ['erp-partner', 'roles'] as const;
+const ERP_PARTNER_LIST_KEY = ['erp-partner', 'list'] as const;
 
 type CodeGroupFormSource = string | CodeGroupDetailResponse;
 
@@ -986,7 +986,7 @@ export const CommonCodeScreen = () => {
     etagPath: selectedPartnerId === null ? null : partnerRolesPath(selectedPartnerId),
     invalidateKeys: [
       partnerKeys.roles(selectedPartnerId ?? 0),
-      [...ERP_PARTNER_ROLES_KEY, selectedPartnerId ?? 0],
+      [...ERP_PARTNER_LIST_KEY, selectedPartnerId ?? 0],
     ],
     knownFields: [],
     onSuccess: (saved) => {

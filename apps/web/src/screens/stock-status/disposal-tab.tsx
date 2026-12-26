@@ -16,11 +16,9 @@ import {
   issueLabelOf,
   PickIssueEmpty,
 } from '../product-disposal-request/issue-panel';
-import { issueStateOf } from '../product-disposal-request/issue-state';
+import { approvalStatusOf, issueStateOf } from '../product-disposal-request/issue-state';
 import { useUomLookup } from '../product-disposal-request/lookups';
 import {
-  useApprovalStatuses,
-  useIssueLines,
   useLotIssues,
   useScrapDecisionLots,
   type GoodsIssueLine,
@@ -76,10 +74,6 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
   const current = Math.min(page, lastPage);
   const visible = sorted.slice((current - 1) * TAB_PAGE_SIZE, current * TAB_PAGE_SIZE);
 
-  const approvals = useApprovalStatuses(
-    visible.map((row) => row.approvalRequestId).filter((id): id is number => id !== null),
-  );
-  const lines = useIssueLines(visible.map((row) => row.goodsIssueId));
   const uoms = useUomLookup();
 
   useEffect(() => {
@@ -88,13 +82,8 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
   }, [issues.isPending, issues.rows, selectedId]);
 
   const lotSet = new Set(lotIds);
-  const ownLines = (row: IssueRow): GoodsIssueLine[] | null =>
-    lines.linesOf(row.goodsIssueId)?.filter((line) => lotSet.has(line.lotId)) ?? null;
-  const joined = (row: IssueRow, pick: (line: GoodsIssueLine) => string): string => {
-    const found = ownLines(row);
-    if (found === null) return lines.isError ? messages.common.reference.unknown : '…';
-    return [...new Set(found.map(pick))].join(', ');
-  };
+  const joined = (row: IssueRow, pick: (line: GoodsIssueLine) => string): string =>
+    [...new Set(row.lines.filter((line) => lotSet.has(line.lotId)).map(pick))].join(', ');
 
   const columns: Column<IssueRow>[] = [
     {
@@ -142,10 +131,7 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
       header: t.tab.fields.approval,
       width: '96px',
       render: (row) => {
-        const state = issueStateOf(
-          row,
-          row.approvalRequestId === null ? null : approvals.statusOf(row.approvalRequestId),
-        );
+        const state = issueStateOf(row, approvalStatusOf(row));
         return (
           <Chip size="sm" status={APPROVAL_TONE[state]}>
             {approvalLabelOf(state)}

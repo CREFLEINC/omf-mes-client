@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@omf-mes/api-client';
+import { getLot, type ApiClient, type components } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -72,9 +72,7 @@ export const useLotsById = (lotIds: readonly number[]): UseQueryResult<Map<numbe
     enabled: lotIds.length > 0,
     queryFn: async () => {
       const details = await Promise.all(
-        lotIds.map((lotId) =>
-          runRequest(() => client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } })),
-        ),
+        lotIds.map((lotId) => runRequest(() => getLot(client, lotId))),
       );
 
       return new Map(details.map((detail) => [detail.lot.lotId, detail.lot]));

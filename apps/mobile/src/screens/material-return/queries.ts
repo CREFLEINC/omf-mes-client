@@ -78,36 +78,29 @@ export const useWaitingReturns = (warehouse: number | 'plant' | null | undefined
     refetchOnMount: 'always',
     refetchOnWindowFocus: 'always',
     queryFn: async (): Promise<WaitingReturn[]> => {
-      const workOrders: ReturnWorkOrder[] = [];
+      const waiting: WaitingReturn[] = [];
 
-      for (let page = 1; ; page += 1) {
+      for (let page = 1, read = 0; ; page += 1) {
         const data = await runRequest(() =>
           client.GET('/production/material-returns/work-orders', {
             params: {
-              query: { scope: 'fieldReturn', ...fromWarehouse, page, size: WAITING_PAGE_SIZE },
+              query: {
+                scope: 'fieldReturn',
+                ...fromWarehouse,
+                withLots: true,
+                page,
+                size: WAITING_PAGE_SIZE,
+              },
             },
           }),
         );
-        workOrders.push(...data.items);
-        if (data.items.length === 0 || workOrders.length >= data.page.total) break;
+        for (const { lots, ...workOrder } of data.items) {
+          const pending = (lots ?? []).filter((lot) => lot.fieldReturnPendingQty > 0);
+          if (pending.length > 0) waiting.push({ workOrder, lots: pending });
+        }
+        read += data.items.length;
+        if (data.items.length === 0 || read >= data.page.total) return waiting;
       }
-
-      const waiting = await Promise.all(
-        workOrders.map(async (workOrder) => {
-          const data = await runRequest(() =>
-            client.GET('/production/material-returns/work-orders/{workOrderId}/lots', {
-              params: {
-                path: { workOrderId: workOrder.workOrderId },
-                query: { scope: 'fieldReturn', ...fromWarehouse },
-              },
-            }),
-          );
-
-          return { workOrder, lots: data.items.filter((lot) => lot.fieldReturnPendingQty > 0) };
-        }),
-      );
-
-      return waiting.filter((each) => each.lots.length > 0);
     },
   });
 };

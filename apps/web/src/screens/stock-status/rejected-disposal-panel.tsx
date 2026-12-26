@@ -13,13 +13,16 @@ import { runRequest } from '../../patterns/request';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import { ISSUE_TYPE_OTHER, SOURCE_DOCUMENT_TYPE_CODE } from '../product-disposal-request/codes';
 import { IssuePanel } from '../product-disposal-request/issue-panel';
-import { ISSUE_STATUS_REGISTERED, issueStateOf } from '../product-disposal-request/issue-state';
+import {
+  approvalStatusOf,
+  ISSUE_STATUS_REGISTERED,
+  issueStateOf,
+} from '../product-disposal-request/issue-state';
 import { useUomLookup } from '../product-disposal-request/lookups';
 import {
   disposalRequestKeys,
-  useApprovalStatuses,
   useDecisionsRequested,
-  useIssueLines,
+  APPROVAL_STALE_TIME,
   type GoodsIssueLine,
 } from '../product-disposal-request/queries';
 import { DisposalRequestDialog } from '../product-disposal-request/request-dialog';
@@ -40,6 +43,7 @@ const useRegisteredDisposals = (page: number, itemTypeCodes: readonly string[]) 
   const { client } = useApiClient();
   return useQuery({
     queryKey: [...disposalRequestKeys.all, 'rejected-scan', page, itemTypeCodes] as const,
+    staleTime: APPROVAL_STALE_TIME,
     queryFn: async () => {
       const data = await runRequest(() =>
         client.GET('/logistics/goods-issues', {
@@ -49,6 +53,7 @@ const useRegisteredDisposals = (page: number, itemTypeCodes: readonly string[]) 
               sourceDocumentTypeCode: SOURCE_DOCUMENT_TYPE_CODE,
               itemTypeCode: [...itemTypeCodes],
               statusCode: ISSUE_STATUS_REGISTERED,
+              withLines: true,
               page,
               size: SCAN_SIZE,
             },
@@ -73,12 +78,9 @@ export const RejectedDisposalPanel = ({
   const [requesting, setRequesting] = useState<IssueRow | null>(null);
   const list = useRegisteredDisposals(page, itemTypeCodes);
   const items = list.data?.items ?? [];
-  const approvals = useApprovalStatuses(
-    items.map((row) => row.approvalRequestId).filter((id): id is number => id !== null),
+  const rejectedRows = items.filter(
+    (row) => issueStateOf(row, approvalStatusOf(row)) === 'rejected',
   );
-  const approvalOf = (row: IssueRow) =>
-    row.approvalRequestId === null ? null : approvals.statusOf(row.approvalRequestId);
-  const rejectedRows = items.filter((row) => issueStateOf(row, approvalOf(row)) === 'rejected');
   const decisions = useDecisionsRequested(rejectedRows.map((row) => row.sourceDocumentId));
   const latestOf = new Map<number, number>();
   for (const row of rejectedRows) {
@@ -92,17 +94,13 @@ export const RejectedDisposalPanel = ({
       latestOf.get(row.sourceDocumentId) === row.goodsIssueId &&
       decisions.requestedOf(row.sourceDocumentId) === false,
   );
-  const isReading =
-    items.some((row) => issueStateOf(row, approvalOf(row)) === 'loading') ||
-    rejectedRows.some((row) => decisions.requestedOf(row.sourceDocumentId) === null);
-  const lines = useIssueLines(rows.map((row) => row.goodsIssueId));
+  const isReading = rejectedRows.some(
+    (row) => decisions.requestedOf(row.sourceDocumentId) === null,
+  );
   const uoms = useUomLookup();
 
-  const joined = (row: IssueRow, pick: (line: GoodsIssueLine) => string): string => {
-    const found = lines.linesOf(row.goodsIssueId);
-    if (found === null) return lines.isError ? messages.common.reference.unknown : '…';
-    return [...new Set(found.map(pick))].join(', ');
-  };
+  const joined = (row: IssueRow, pick: (line: GoodsIssueLine) => string): string =>
+    [...new Set(row.lines.map(pick))].join(', ');
 
   const columns: Column<IssueRow>[] = [
     { key: 'goodsIssueNo', header: t.no, width: '170px' },
@@ -189,7 +187,7 @@ export const RejectedDisposalPanel = ({
           open
           itemTypeCodes={itemTypeCodes}
           decisionId={requesting.sourceDocumentId}
-          lotId={lines.linesOf(requesting.goodsIssueId)?.[0]?.lotId ?? null}
+          lotId={requesting.lines[0]?.lotId ?? null}
           onClose={() => setRequesting(null)}
           onDone={() => {
             setRequesting(null);

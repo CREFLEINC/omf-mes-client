@@ -29,8 +29,6 @@ export const erpPartner = {
   values: {
     all: '전체',
     empty: '—',
-    rolesLoading: '불러오는 중',
-    rolesFailed: '불러오지 못함',
     roleSeparator: ', ',
   },
   actions: {

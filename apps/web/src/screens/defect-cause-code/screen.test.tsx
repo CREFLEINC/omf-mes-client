@@ -480,14 +480,18 @@ const editFlowRoutes = (...extra: StubRoute[]): StubRoute[] => [
 describe('DefectCauseCodeScreen — 상세 조회', () => {
   it('고르기 전에도 목록 「사용 건수」에 건수를 낸다(#360)', async () => {
     const { requests } = renderScreen([
-      defectListRoute(activeDefectFixtures),
-      defectDetailRoute(defectCodeFixtures[1], { ...DEFAULT_EDITABILITY, referenceCount: 4 }),
+      defectListRoute(
+        activeDefectFixtures.map((item) =>
+          item.defectCodeId === 1002 ? { ...item, referenceCount: 4, processes: [] } : item,
+        ),
+      ),
     ]);
     const row = (await screen.findByText('DF-11')).closest('tr')!;
 
     expect(await within(row).findByText('4건')).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: '불량코드 상세' })).not.toBeInTheDocument();
-    expect(requestsTo(requests, `${DEFECT_LIST_PATH}/1002`)).toHaveLength(1);
+    expect(requestsTo(requests, `${DEFECT_LIST_PATH}/1002`)).toHaveLength(0);
+    expect(requestsTo(requests, `${DEFECT_LIST_PATH}/1002/processes`)).toHaveLength(0);
   });
 
   it('상세 위 「수정」을 누르면 그 코드의 값이 채워진 수정 창을 연다(2026-12-09)', async () => {

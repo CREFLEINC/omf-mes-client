@@ -27,6 +27,7 @@ const APPROVAL: Record<string, string> = {
   '503': 'PENDING',
   '504': 'REJECTED',
 };
+const LINES = [{ lotId: 9001, lotNo: 'LOT-SYN-1', issueQty: 5, uomId: 1, sourceLocationId: 7 }];
 const REQUESTED: Record<string, boolean> = { '101': false, '102': true, '103': false };
 
 const sent: URL[] = [];
@@ -55,11 +56,18 @@ const fetchStub: StubFetch = async (request) => {
   if (detail?.[1] !== undefined) {
     return jsonResponse({
       goodsIssue: ISSUES.find((one) => String(one.goodsIssueId) === detail[1]),
-      lines: [{ lotId: 9001, lotNo: 'LOT-SYN-1', issueQty: 5, uomId: 1, sourceLocationId: 7 }],
+      lines: LINES,
     });
   }
   if (url.pathname === '/logistics/goods-issues') {
-    return jsonResponse({ items: ISSUES, page: { page: 1, size: 200, total: ISSUES.length } });
+    return jsonResponse({
+      items: ISSUES.map((one) => ({
+        ...one,
+        approvalStatusCode: APPROVAL[String(one.approvalRequestId)],
+        lines: LINES,
+      })),
+      page: { page: 1, size: 200, total: ISSUES.length },
+    });
   }
   return jsonResponse({ items: [], page: { page: 1, size: 50, total: 0 } });
 };

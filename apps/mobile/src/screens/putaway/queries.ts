@@ -1,4 +1,4 @@
-import type { InboundLotDetail } from '@omf-mes/api-client';
+import { getInboundLot, getLot, type InboundLotDetail } from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
@@ -70,12 +70,7 @@ export const useInboundLotDetails = (
     queries: ids.map((inboundLotId) => ({
       queryKey: putawayKeys.inboundLot(inboundLotId),
       refetchOnWindowFocus: 'always',
-      queryFn: () =>
-        runRequest(() =>
-          client.GET('/logistics/inbound-lots/{inboundLotId}', {
-            params: { path: { inboundLotId } },
-          }),
-        ),
+      queryFn: () => runRequest(() => getInboundLot(client, inboundLotId)),
     })),
   });
 
@@ -137,9 +132,7 @@ export const useTaskLotNo = (lotId: number | null): UseQueryResult<string> => {
         throw new Error('요청을 고르기 전에는 LOT 을 조회하지 않습니다.');
       }
 
-      const data = await runRequest(() =>
-        client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } }),
-      );
+      const data = await runRequest(() => getLot(client, lotId));
 
       return data.lot.lotNo;
     },
