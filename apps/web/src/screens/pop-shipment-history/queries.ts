@@ -105,6 +105,7 @@ export interface ShipmentLotRow {
   no: number;
   itemCode: string;
   itemName: string;
+  itemSpec?: string | null;
   lotNo: string | null;
   qty: number;
   uomId: number;
@@ -120,6 +121,7 @@ export const lotRowsOf = (shipment: Shipment | undefined): ShipmentLotRow[] =>
       no: index + 1,
       itemCode: allocation.itemCode,
       itemName: allocation.itemName,
+      itemSpec: allocation.itemSpec,
       lotNo: allocation.lotNo ?? null,
       qty: allocation.allocatedQty,
       uomId: allocation.uomId,

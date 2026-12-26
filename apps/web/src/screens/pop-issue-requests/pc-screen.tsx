@@ -132,7 +132,7 @@ export const PcIssueRequests = ({ warehouseId }: { warehouseId: number | null })
       key: 'itemSpec',
       header: messages.common.itemSpec,
       width: 140,
-      render: (row) => <PcItemSpec of={{ itemCode: row.itemCode }} />,
+      render: (row) => <PcItemSpec spec={row.itemSpec} />,
     },
   ];
 

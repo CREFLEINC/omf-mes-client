@@ -161,7 +161,13 @@ describe('P-04-07 찾기 조건', () => {
         blockerSummary: { NOT_INSPECTED: 1, PICKING_SHORT: 1 },
       }),
     );
-    const ready = toSearchRow(requestRow());
+    const row = requestRow();
+    const ready = toSearchRow({
+      ...row,
+      lines: row.lines?.map((line) => ({ ...line, itemSpec: `SPEC-${line.itemCode}` })),
+    });
+
+    expect(ready.firstItem?.spec).toBe(`SPEC-${ready.firstItem?.code ?? ''}`);
 
     expect(blocked).toMatchObject({
       ready: false,

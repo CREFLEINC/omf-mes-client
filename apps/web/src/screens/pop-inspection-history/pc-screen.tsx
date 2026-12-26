@@ -128,7 +128,7 @@ export const PcInspectionHistory = () => {
       key: 'itemSpec',
       header: messages.common.itemSpec,
       width: 180,
-      render: (row) => <PcItemSpec of={{ itemCode: row.itemCode }} />,
+      render: (row) => <PcItemSpec spec={row.itemSpec} />,
     },
     pcQtyColumn('qty', t.detail.qty, 90, (row) => formatQty(row.pickedQty ?? row.targetQty)),
     pcMidColumn('uom', stock.columns.uom, 60, uomOf),

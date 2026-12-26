@@ -7,6 +7,7 @@ const line = (overrides: Record<string, unknown>) => ({
   itemId: 701,
   itemCode: 'SYN-A',
   itemName: '합성 품목 A',
+  itemSpec: 'M4×10',
   locationCode: 'SYN-R1',
   lotNo: 'SYN-LOT-1',
   plannedQty: 100,
@@ -30,11 +31,16 @@ describe('출고 요청 품목과 위치', () => {
     );
 
     expect(items).toHaveLength(1);
-    expect(items[0]).toMatchObject({ requestedQty: 150, pickedQty: 110, remainingQty: 40 });
+    expect(items[0]).toMatchObject({
+      itemSpec: 'M4×10',
+      requestedQty: 150,
+      pickedQty: 110,
+      remainingQty: 40,
+    });
   });
 
   it('더 집은 품목의 남은 수량은 0 이고, 집을 LOT 이 없는 품목을 표시한다', () => {
-    const base = { itemCode: 'A', itemName: 'A', uomCode: 'EA', locations: [] };
+    const base = { itemCode: 'A', itemName: 'A', itemSpec: 'M5', uomCode: 'EA', locations: [] };
     const items = requestItemsOf(
       detail({
         items: [
@@ -51,6 +57,7 @@ describe('출고 요청 품목과 위치', () => {
       }),
     );
 
+    expect(items[0]?.itemSpec).toBe('M5');
     expect(items.map((item) => [item.remainingQty, item.hasNoStock])).toEqual([
       [0, false],
       [10, true],

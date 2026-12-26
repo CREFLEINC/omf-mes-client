@@ -122,7 +122,7 @@ const RequestPanel = ({ work, itemName }: { work: OqcWork; itemName: string | un
           { label: stock.columns.itemName, value: itemName ?? stock.none },
           {
             label: messages.common.itemSpec,
-            value: <PcItemSpec of={{ itemCode: detail.itemCode }} />,
+            value: <PcItemSpec spec={detail.itemSpec} />,
           },
           {
             label: t.detail.fields.targetQty,

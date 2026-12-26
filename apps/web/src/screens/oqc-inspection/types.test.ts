@@ -6,6 +6,7 @@ import {
   latestRound,
   orderedRounds,
   toInspectionQueueRow,
+  toInspectionRequestDetail,
   toInspectionResultRound,
 } from './types';
 
@@ -56,6 +57,13 @@ describe('toInspectionResultRound · toInspectionQueueRow', () => {
 
     expect(round.confirmedAt).toBeNull();
     expect(round.previousResultId).toBeNull();
+  });
+
+  it('큐 행과 상세가 품목 규격을 잇는다 — 빠지면 화면의 규격 칸이 빈다', () => {
+    const request = { ...waitingRequest, itemSpec: '0.5T' };
+
+    expect(toInspectionQueueRow(request).itemSpec).toBe('0.5T');
+    expect(toInspectionRequestDetail(request).itemSpec).toBe('0.5T');
   });
 
   it('큐 행이 대상번호를 싣는다 — 줄의 둘째 행에 서는 값이다', () => {

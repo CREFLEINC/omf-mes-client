@@ -13,6 +13,7 @@ export interface ReturnLine {
   lotNo: string;
   itemCode: string;
   itemName: string;
+  itemSpec?: string | null;
   uomCode: string;
   returnableQty: number;
   suggestedQty: number | null;
@@ -44,6 +45,7 @@ export const lineOf = (
   lotNo: lookup.lotNo,
   itemCode: lookup.item.itemCode,
   itemName: lookup.item.itemName,
+  itemSpec: lookup.item.itemSpec,
   uomCode: lookup.uom.uomCode,
   returnableQty: lookup.returnableQty,
   suggestedQty: (lookup.suggestedQty as number | undefined) ?? null,

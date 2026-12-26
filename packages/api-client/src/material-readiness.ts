@@ -105,6 +105,7 @@ export interface WarehouseMovementItem {
   itemId: number;
   itemCode: string;
   itemName: string;
+  itemSpec?: string | null;
   uomCode: string;
   issuedQty: number;
   receivedQty: number;
@@ -208,6 +209,7 @@ export interface WarehouseMovementDocumentRow {
   itemId: number;
   itemCode: string;
   itemName: string;
+  itemSpec?: string | null;
   uomCode: string;
   sentQty: number;
   receivedQty: number | null;

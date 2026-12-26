@@ -98,7 +98,7 @@ const queueColumns = (uomOf: OqcWork['uomOf'], before: number): PcColumn<Inspect
     key: 'itemSpec',
     header: messages.common.itemSpec,
     width: 150,
-    render: (row) => <PcItemSpec of={{ itemCode: row.itemCode }} />,
+    render: (row) => <PcItemSpec spec={row.itemSpec} />,
   },
   pcQtyColumn('qty', t.queue.columns.qty, 90, (row) =>
     formatQty(lotOverviewOf(row) === null ? row.targetQty : (row.pickedQty ?? 0)),

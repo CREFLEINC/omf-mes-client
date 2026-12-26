@@ -66,7 +66,7 @@ const queueColumnsOf = (
     key: 'itemSpec',
     header: messages.common.itemSpec,
     width: 130,
-    render: (split) => <PcItemSpec of={{ itemCode: split.item.itemCode }} />,
+    render: (split) => <PcItemSpec spec={split.item.itemSpec} />,
   },
   pcTextColumn('childLotNo', t.pc.childLotNo, 320, (split) => split.childLot.lotNo),
   pcQtyColumn('childQty', t.pc.newQty, 84, (split) => formatQty(split.childLot.qty)),
@@ -191,7 +191,7 @@ export const PcLotSplit = () => {
                     <span className="psi-note">{lot.lotNo}</span>
                     <span className="psi-note">{`${lot.itemCode} ${lot.itemName}`}</span>
                     <span className="psi-note">
-                      <PcItemSpec of={{ itemCode: lot.itemCode }} />
+                      <PcItemSpec spec={lot.itemSpec} />
                     </span>
                     {lot.workOrderNo === null ? null : (
                       <span className="psi-note">{lot.workOrderNo}</span>

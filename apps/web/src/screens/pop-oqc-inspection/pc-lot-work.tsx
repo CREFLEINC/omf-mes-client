@@ -41,7 +41,7 @@ const factsOf = (lookup: LotOqcLookup): PcFact[] => {
     { label: t.lot.lotNo, value: lookup.lotNo },
     { label: stock.columns.itemCode, value: lookup.itemCode },
     { label: stock.columns.itemName, value: lookup.itemName },
-    { label: messages.common.itemSpec, value: <PcItemSpec of={{ itemCode: lookup.itemCode }} /> },
+    { label: messages.common.itemSpec, value: <PcItemSpec spec={lookup.itemSpec} /> },
     { label: t.lot.stock, value: stockTextOf(lookup) },
     ...(lookup.receivableQty > 0
       ? [

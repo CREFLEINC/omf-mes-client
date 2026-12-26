@@ -23,7 +23,7 @@ export type LabelOrder = 'newest' | 'oldest' | 'place';
 interface LabelCommon {
   key: string;
   state: LabelStateCode;
-  item: { itemCode: string; itemName: string };
+  item: { itemCode: string; itemName: string; itemSpec?: string | null };
   qty: number;
   uomCode: string;
   isQtyChanged: boolean;
