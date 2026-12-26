@@ -265,21 +265,13 @@ const mount = (
         return (
           options.workOrders?.(new URL(request.url).searchParams) ??
           jsonResponse({
-            items: [WORK_ORDER, WORK_ORDER_ONE],
+            items: [WORK_ORDER, WORK_ORDER_ONE].map((workOrder) => ({
+              ...workOrder,
+              lots: workOrder.workOrderId === 635 ? [{ ...WO_LOT, ...options.workOrderLot }] : [],
+            })),
             page: { page: 1, size: 50, total: 2 },
           })
         );
-      },
-    },
-    {
-      match: pathIs('/production/material-returns/work-orders/601/lots'),
-      respond: () => jsonResponse({ items: [] }),
-    },
-    {
-      match: pathIs('/production/material-returns/work-orders/635/lots'),
-      respond: (request) => {
-        listQueries.push(`635${new URL(request.url).search}`);
-        return jsonResponse({ items: [{ ...WO_LOT, ...options.workOrderLot }] });
       },
     },
   ]);
@@ -444,8 +436,7 @@ describe('M-01-15 반납 입고', () => {
     await user.click(await screen.findByRole('button', { name: /SYN-B220/ }));
     expect(((await screen.findByLabelText(t.pda.qty)) as HTMLInputElement).value).toBe('55');
     expect(listQueries).toEqual([
-      '?scope=fieldReturn&issueWarehouseId=31&page=1&size=100',
-      '635?scope=fieldReturn&issueWarehouseId=31',
+      '?scope=fieldReturn&issueWarehouseId=31&withLots=true&page=1&size=100',
     ]);
 
     await user.click(screen.getByRole('button', { name: t.pda.next }));
@@ -455,7 +446,7 @@ describe('M-01-15 반납 입고', () => {
       { lotId: 541, returnQty: 55, workOrderId: 635 },
     ]);
     await waitFor(() => {
-      expect(listQueries).toHaveLength(4);
+      expect(listQueries).toHaveLength(2);
     });
   });
 
@@ -466,7 +457,7 @@ describe('M-01-15 반납 입고', () => {
     });
 
     await screen.findByRole('button', { name: /SYN-B220/ });
-    expect(listQueries).toEqual(['?scope=fieldReturn&page=1&size=100', '635?scope=fieldReturn']);
+    expect(listQueries).toEqual(['?scope=fieldReturn&withLots=true&page=1&size=100']);
   });
 
   it('이 PDA 의 창고를 확인하지 못하면 다른 창고 자재를 보이지 않고 불러오지 못했다고 알린다', async () => {

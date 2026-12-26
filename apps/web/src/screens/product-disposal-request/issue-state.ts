@@ -9,6 +9,14 @@ export const ISSUE_STATUS_REGISTERED = 'REGISTERED';
 export type ApprovalStatusQuery =
   { kind: 'pending' } | { kind: 'failed' } | { kind: 'loaded'; statusCode: string };
 
+/** 목록 줄에 실려 온 결재 상태. */
+export const approvalStatusOf = (row: IssueRow): ApprovalStatusQuery | null =>
+  row.approvalRequestId === null
+    ? null
+    : row.approvalStatusCode === null
+      ? { kind: 'failed' }
+      : { kind: 'loaded', statusCode: row.approvalStatusCode };
+
 export const isActionableIssue = (state: IssueState, reRequested: boolean | null): boolean =>
   state === 'approved' || (state === 'rejected' && reRequested === false);
 

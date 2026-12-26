@@ -1,10 +1,13 @@
 import {
   getItem,
+  getLocation,
+  getLot,
   NETWORK_ERROR,
   normalizeApiError,
   type ApiClient,
   type ApiError,
   type components,
+  type InventoryAdjustmentListed,
 } from '@omf-mes/api-client';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
@@ -225,7 +228,7 @@ const historyDetailKey = (inventoryAdjustmentId: number | null) =>
   [...stockAdjustKeys.history, 'status-detail', inventoryAdjustmentId] as const;
 
 export interface AdjustHistoryList {
-  items: InventoryAdjustment[];
+  items: InventoryAdjustmentListed[];
   page: PageMeta;
 }
 
@@ -265,48 +268,46 @@ export const useAdjustHistoryDetail = (inventoryAdjustmentId: number | null) => 
   });
 };
 
+/** 목록 줄에 실려 온 결재 상태. */
+export type ListedApproval =
+  { kind: 'none' } | { kind: 'failed' } | { kind: 'ready'; statusCode: string };
+
+export const listedApprovalOf = (
+  row: Pick<InventoryAdjustmentListed, 'approvalRequestId' | 'approvalStatusCode'>,
+): ListedApproval =>
+  row.approvalRequestId == null
+    ? { kind: 'none' }
+    : row.approvalStatusCode == null
+      ? { kind: 'failed' }
+      : { kind: 'ready', statusCode: row.approvalStatusCode };
+
 export type ApprovalState =
   | { kind: 'none' }
   | { kind: 'loading' }
   | { kind: 'failed' }
   | { kind: 'ready'; detail: ApprovalRequestDetail };
 
-export const useApprovalStates = (
-  approvalRequestIds: readonly (number | null)[],
-): ReadonlyMap<number, ApprovalState> => {
+export const useApprovalState = (approvalRequestId: number | null | undefined): ApprovalState => {
   const { client } = useApiClient();
-  const ids = [...new Set(approvalRequestIds.filter((id): id is number => id !== null))];
-  const results = useQueries({
-    queries: ids.map((approvalRequestId) => ({
-      queryKey: [...stockAdjustKeys.history, 'approval', approvalRequestId] as const,
-      queryFn: () =>
-        runRequest(() =>
-          client.GET('/app/approval-requests/{approvalRequestId}', {
-            params: { path: { approvalRequestId } },
-          }),
-        ),
-    })),
+  const id = approvalRequestId ?? null;
+  const approval = useQuery({
+    queryKey: [...stockAdjustKeys.history, 'approval', id] as const,
+    enabled: id !== null,
+    queryFn: () =>
+      runRequest(() =>
+        client.GET('/app/approval-requests/{approvalRequestId}', {
+          params: { path: { approvalRequestId: id ?? 0 } },
+        }),
+      ),
   });
 
-  return new Map(
-    ids.map((id, index): [number, ApprovalState] => {
-      const result = results[index];
+  if (id === null) return { kind: 'none' };
+  if (approval.isPending) return { kind: 'loading' };
 
-      if (result === undefined || result.isPending) return [id, { kind: 'loading' }];
-      if (result.data === undefined) return [id, { kind: 'failed' }];
-
-      return [id, { kind: 'ready', detail: result.data }];
-    }),
-  );
+  return approval.data === undefined
+    ? { kind: 'failed' }
+    : { kind: 'ready', detail: approval.data };
 };
-
-export const approvalStateOf = (
-  states: ReadonlyMap<number, ApprovalState>,
-  approvalRequestId: number | null | undefined,
-): ApprovalState =>
-  approvalRequestId === null || approvalRequestId === undefined
-    ? { kind: 'none' }
-    : (states.get(approvalRequestId) ?? { kind: 'loading' });
 
 export const useLineNames = (
   locationIds: readonly number[],
@@ -319,18 +320,14 @@ export const useLineNames = (
     queries: uniqueLocations.map((locationId) => ({
       queryKey: adjustKeys.location(locationId),
       staleTime: Infinity,
-      queryFn: () =>
-        runRequest(() =>
-          client.GET('/mdm/locations/{locationId}', { params: { path: { locationId } } }),
-        ),
+      queryFn: () => runRequest(() => getLocation(client, locationId)),
     })),
   });
   const lotResults = useQueries({
     queries: uniqueLots.map((lotId) => ({
       queryKey: adjustKeys.lot(lotId),
       staleTime: Infinity,
-      queryFn: () =>
-        runRequest(() => client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } })),
+      queryFn: () => runRequest(() => getLot(client, lotId)),
     })),
   });
   const locations = new Map<number, string>();

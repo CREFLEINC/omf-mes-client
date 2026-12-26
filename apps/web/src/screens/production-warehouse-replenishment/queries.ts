@@ -1,4 +1,4 @@
-import type { components } from '@omf-mes/api-client';
+import { getLocation, type components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
@@ -489,12 +489,7 @@ export const useLocationNames = (
       queryKey: replenishmentKeys.location(locationId),
       staleTime: 5 * 60 * 1000,
       retry: false,
-      queryFn: async () =>
-        (
-          await runRequest(() =>
-            client.GET('/mdm/locations/{locationId}', { params: { path: { locationId } } }),
-          )
-        ).location,
+      queryFn: async () => (await runRequest(() => getLocation(client, locationId))).location,
     })),
   });
   const names = new Map<number, string>();

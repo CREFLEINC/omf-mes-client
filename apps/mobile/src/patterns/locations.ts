@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@omf-mes/api-client';
+import { getLocation, getLocationLineage, type components } from '@omf-mes/api-client';
 import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from './api-context';
@@ -123,13 +123,6 @@ export const useLocationByCodeAnywhere = (code: string | null): UseQueryResult<L
   });
 };
 
-const fetchLocation = async (client: ApiClient['client'], locationId: number): Promise<Location> =>
-  (
-    await runRequest(() =>
-      client.GET('/mdm/locations/{locationId}', { params: { path: { locationId } } }),
-    )
-  ).location;
-
 export const useLocation = (locationId: number | null): UseQueryResult<Location> => {
   const { client } = useApiClient();
 
@@ -141,7 +134,7 @@ export const useLocation = (locationId: number | null): UseQueryResult<Location>
         throw new Error('위치를 가리키기 전에는 조회하지 않습니다.');
       }
 
-      return fetchLocation(client, locationId);
+      return (await runRequest(() => getLocation(client, locationId))).location;
     },
   });
 };
@@ -154,7 +147,6 @@ export const aliasedPathOf = (path: string, lineage: readonly string[] | undefin
     : path;
 };
 
-const MAX_LOCATION_DEPTH = 10;
 const LINEAGE_FRESH_MS = 5 * 60_000;
 
 export const useLocationLineages = (
@@ -168,22 +160,12 @@ export const useLocationLineages = (
       queryKey: locationKeys.lineage(locationId),
       staleTime: LINEAGE_FRESH_MS,
       queryFn: async () => {
-        const names: string[] = [];
-        let nextId: number | null = locationId;
-
-        while (nextId !== null && names.length < MAX_LOCATION_DEPTH) {
-          const id: number = nextId;
-          const location: Location = await queryClient.fetchQuery({
-            queryKey: locationKeys.byId(id),
-            queryFn: () => fetchLocation(client, id),
-            staleTime: LINEAGE_FRESH_MS,
-          });
-
-          names.unshift(locationShownName(location) || location.locationCode);
-          nextId = location.parentLocationId ?? null;
+        const lineage = await runRequest(() => getLocationLineage(client, locationId));
+        for (const location of lineage) {
+          queryClient.setQueryData(locationKeys.byId(location.locationId), location);
         }
 
-        return names;
+        return lineage.map((location) => locationShownName(location) || location.locationCode);
       },
     })),
   });

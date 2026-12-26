@@ -1,6 +1,6 @@
 import './release-review.css';
 import './release-materials.css';
-import type { MaterialComponents } from '@omf-mes/api-client';
+import { getWorkOrderMaterials, type MaterialComponents } from '@omf-mes/api-client';
 import { AlertBanner, Button, TextField } from '@crefle/web-ui';
 import { useQueries } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -70,12 +70,7 @@ export const useReleaseMaterials = (targets: readonly ReleaseTarget[], enabled: 
       queryKey: ['work-orders', 'release-materials', target.workOrderId],
       enabled,
       retry: false,
-      queryFn: () =>
-        runRequest(() =>
-          client.GET('/production/work-orders/{workOrderId}/material-requirements', {
-            params: { path: { workOrderId: target.workOrderId } },
-          }),
-        ),
+      queryFn: () => runRequest(() => getWorkOrderMaterials(client, target.workOrderId)),
     })),
   });
   const groups = targets.map((target, index) => {

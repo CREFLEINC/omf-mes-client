@@ -22,7 +22,8 @@ export const signedInRoute = (session: Session = SYNTHETIC_SESSION): StubRoute =
 
 export const signedOutRoute = (): StubRoute => ({
   match: (request) => isCurrentSession(request, 'GET'),
-  respond: () => jsonResponse({ code: 'UNAUTHENTICATED', message: '로그인이 필요합니다.' }, { status: 401 }),
+  respond: () =>
+    jsonResponse({ code: 'UNAUTHENTICATED', message: '로그인이 필요합니다.' }, { status: 401 }),
 });
 
 export const sessionUnavailableRoute = (status = 500): StubRoute => ({

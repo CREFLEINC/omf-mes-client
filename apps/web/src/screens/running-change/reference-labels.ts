@@ -1,4 +1,4 @@
-import { getItem, type ApiClient } from '@omf-mes/api-client';
+import { getItem, getLot, type ApiClient } from '@omf-mes/api-client';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -24,9 +24,7 @@ const fetchItemLabel = async (client: Client, itemId: number): Promise<ItemLabel
 };
 
 const fetchLotNo = async (client: Client, lotId: number): Promise<string> => {
-  const data = await runRequest(() =>
-    client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } }),
-  );
+  const data = await runRequest(() => getLot(client, lotId));
 
   return data.lot.lotNo;
 };

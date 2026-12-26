@@ -7,6 +7,7 @@ import type { paths as InternalOrderPaths } from './generated/mes-internal-order
 import type { components, paths } from './generated/api';
 import type { paths as MaterialPaths } from './generated/release-materials';
 import type { MaterialReadinessPaths } from './material-readiness';
+import type { ListExtraPaths } from './list-extras';
 import type { MaterialStockPaths } from './material-stock';
 import type { paths as PlanningPaths } from './generated/planning-calendar';
 import type {
@@ -1923,6 +1924,7 @@ export type ApiPaths = Omit<
   | keyof MaterialPaths
   | keyof ManualInspectionPaths
   | keyof MaterialStockPaths
+  | keyof ListExtraPaths
 > &
   Omit<ForwardPaths, keyof MaterialPaths> &
   Omit<PlanningPaths, keyof MaterialPaths> &
@@ -1938,6 +1940,7 @@ export type ApiPaths = Omit<
   PlanPostponePaths &
   MaterialReadinessPaths &
   MaterialStockPaths &
+  ListExtraPaths &
   ManualInspectionPaths &
   InspectionPlanUpdatePaths;
 

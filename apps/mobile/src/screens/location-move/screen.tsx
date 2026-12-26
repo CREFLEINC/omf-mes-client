@@ -1,5 +1,5 @@
 import { AlertBanner } from '@crefle/web-ui';
-import type { ManagedWarehouse } from '@omf-mes/api-client';
+import { getLocation, type ManagedWarehouse } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -87,9 +87,7 @@ const useLocationCodes = (locationIds: readonly number[]): Map<number, string> =
     queries: unique.map((locationId) => ({
       queryKey: locationKeys.byId(locationId),
       queryFn: async () => {
-        const data = await runRequest(() =>
-          client.GET('/mdm/locations/{locationId}', { params: { path: { locationId } } }),
-        );
+        const data = await runRequest(() => getLocation(client, locationId));
 
         return data.location;
       },

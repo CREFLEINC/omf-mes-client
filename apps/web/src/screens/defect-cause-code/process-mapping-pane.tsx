@@ -10,7 +10,12 @@ import {
   TextField,
   useToast,
 } from '@crefle/web-ui';
-import { createIdempotencyKey, type ApiClient, type components } from '@omf-mes/api-client';
+import {
+  createIdempotencyKey,
+  type ApiClient,
+  type components,
+  type DefectCodeListed,
+} from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useId, useMemo, useState, type ReactNode } from 'react';
@@ -32,17 +37,16 @@ import { defectCodeAdapter } from './adapters';
 import { CodeSelect } from './code-select';
 import { FoldAllHeader } from './fold-all-header';
 import { defectToHierarchyCode } from './mappers';
-import { mappingKeys } from './queries';
+import { mappingKeys, useDefectCodesWithUsage } from './queries';
 import type { HierarchyCode } from './types';
 
-type DefectCode = components['schemas']['DefectCode'];
 type DefectCodeProcess = components['schemas']['DefectCodeProcess'];
 type Process = components['schemas']['Process'];
 type PageMeta = components['schemas']['PageMeta'];
 
 const t = messages.defectCauseCode;
 const hub = messages.common.inspectionHub;
-const EMPTY_DEFECTS: DefectCode[] = [];
+const EMPTY_DEFECTS: DefectCodeListed[] = [];
 const EMPTY_PROCESSES: Process[] = [];
 
 interface ListResponse<T> {
@@ -122,18 +126,7 @@ export const ProcessMappingPane = () => {
   const { client } = useApiClient();
   const toast = useToast();
 
-  const defectsQuery = useQuery({
-    queryKey: mappingKeys.defects,
-    queryFn: () =>
-      fetchAllPages(
-        (page, size) =>
-          runRequest(() =>
-            client.GET('/quality/defect-codes', {
-              params: { query: { includeInactive: true, page, size } },
-            }),
-          ) as Promise<ListResponse<DefectCode>>,
-      ),
-  });
+  const defectsQuery = useDefectCodesWithUsage();
   const processesQuery = useQuery({
     queryKey: mappingKeys.processes,
     queryFn: () =>
@@ -162,27 +155,15 @@ export const ProcessMappingPane = () => {
     [processesQuery.data, inCurrentPlant],
   );
 
-  const mappingQueries = useQueries({
-    queries: defects.map((defect) => ({
-      queryKey: mappingKeys.row(defect.id),
-      queryFn: () =>
-        runRequest(() =>
-          client.GET('/quality/defect-codes/{defectCodeId}/processes', {
-            params: { path: { defectCodeId: defect.id } },
-          }),
-        ),
-    })),
-  });
-
   const mappedByDefect = useMemo(
     () =>
       new Map(
-        defects.map((defect, index) => [
-          defect.id,
-          new Set(mappingQueries[index]?.data?.items.map((mapping) => mapping.processId) ?? []),
+        allDefects.map((defect) => [
+          defect.defectCodeId,
+          new Set(defect.processes?.map((mapping) => mapping.processId)),
         ]),
       ),
-    [defects, mappingQueries],
+    [allDefects],
   );
 
   const write = useMasterWrite<MappingBatch, DefectCodeProcess | null>({
@@ -269,12 +250,8 @@ export const ProcessMappingPane = () => {
       .includes(needle);
   });
 
-  const firstMappingError = mappingQueries.find((query) => query.isError)?.error;
-  const loadError = defectsQuery.error ?? processesQuery.error ?? firstMappingError ?? null;
-  const isLoading =
-    defectsQuery.isPending ||
-    processesQuery.isPending ||
-    mappingQueries.some((query) => query.isPending);
+  const loadError = defectsQuery.error ?? processesQuery.error ?? null;
+  const isLoading = defectsQuery.isPending || processesQuery.isPending;
   const truncated =
     (defectsQuery.data !== undefined &&
       defectsQuery.data.page.total > defectsQuery.data.items.length) ||
@@ -284,10 +261,9 @@ export const ProcessMappingPane = () => {
   const retry = () => {
     void defectsQuery.refetch();
     void processesQuery.refetch();
-    for (const query of mappingQueries) void query.refetch();
   };
 
-  const isBusy = write.isSaving || mappingQueries.some((query) => query.isFetching);
+  const isBusy = write.isSaving || defectsQuery.isFetching;
 
   const emptyIcon = (name: string): ReactNode => (
     <span className="inspection-standard-empty-icon">

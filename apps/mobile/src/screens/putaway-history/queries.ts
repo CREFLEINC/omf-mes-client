@@ -1,4 +1,4 @@
-import type { components } from '@omf-mes/api-client';
+import { getLocation, type components } from '@omf-mes/api-client';
 import {
   useInfiniteQuery,
   useQueries,
@@ -86,9 +86,7 @@ export const useLocationMasters = (locationIds: readonly number[]): Map<number, 
       queryKey: locationKeys.byId(locationId),
       staleTime: 10 * 60_000,
       queryFn: async () => {
-        const data = await runRequest(() =>
-          client.GET('/mdm/locations/{locationId}', { params: { path: { locationId } } }),
-        );
+        const data = await runRequest(() => getLocation(client, locationId));
 
         return data.location;
       },

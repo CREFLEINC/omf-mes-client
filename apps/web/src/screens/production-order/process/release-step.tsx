@@ -1,4 +1,4 @@
-import { getItem } from '@omf-mes/api-client';
+import { getItem, getReleaseWorkOrder } from '@omf-mes/api-client';
 import './release-selection.css';
 import './release-check.css';
 import {
@@ -187,9 +187,7 @@ export const useReleaseIssueDates = (
       queryFn: async () =>
         toWorkOrderFact(
           await runRequest(() =>
-            client.GET('/production/work-orders/{workOrderId}', {
-              params: { path: { workOrderId: workOrder.workOrderId } },
-            }),
+            getReleaseWorkOrder(client, workOrder.workOrderId, { withValidation: false }),
           ),
         ),
     })),
@@ -732,9 +730,7 @@ export const ReleaseStep = ({
       queryFn: async () =>
         toWorkOrderFact(
           await runRequest(() =>
-            client.GET('/production/work-orders/{workOrderId}', {
-              params: { path: { workOrderId: line.workOrder.workOrderId } },
-            }),
+            getReleaseWorkOrder(client, line.workOrder.workOrderId, { withValidation: false }),
           ),
         ),
     })),

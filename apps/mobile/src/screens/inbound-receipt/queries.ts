@@ -1,9 +1,10 @@
-import type {
-  ApiClient,
-  InboundLot,
-  InboundLotClosed,
-  InboundLotDetail,
-  InboundLotReceiveResult,
+import {
+  getInboundLot,
+  type ApiClient,
+  type InboundLot,
+  type InboundLotClosed,
+  type InboundLotDetail,
+  type InboundLotReceiveResult,
 } from '@omf-mes/api-client';
 import { createIdempotencyKey } from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
@@ -77,11 +78,7 @@ export const useReopenableLots = (plantId: number | null): UseQueryResult<Inboun
 };
 
 export const readInboundLot = (client: Client, inboundLotId: number): Promise<InboundLotDetail> =>
-  runRequest(() =>
-    client.GET('/logistics/inbound-lots/{inboundLotId}', {
-      params: { path: { inboundLotId } },
-    }),
-  );
+  runRequest(() => getInboundLot(client, inboundLotId));
 
 export const useInboundLotDetails = (
   ids: readonly number[],

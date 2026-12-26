@@ -1,5 +1,6 @@
 import {
   createIdempotencyKey,
+  getLot,
   isUnauthenticated,
   type ApiClient,
   type components,
@@ -192,9 +193,7 @@ export const useRecordedLotLabels = (lotIds: readonly number[]): RecordedLotLabe
       queryKey: materialInputScanKeys.lot(lotId),
       staleTime: Infinity,
       queryFn: async (): Promise<RecordedLotLabel> => {
-        const data = await runRequest(() =>
-          client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } }),
-        );
+        const data = await runRequest(() => getLot(client, lotId));
         return { lotId, lotNo: data.lot.lotNo, itemId: data.lot.itemId };
       },
     })),

@@ -1,4 +1,4 @@
-import type { components } from '@omf-mes/api-client';
+import { getItemRoutings, type components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
@@ -136,8 +136,7 @@ export const useItemRevisionSummaries = (
   const results = useQueries({
     queries: itemIds.map((itemId) => ({
       queryKey: routingKeys.list(itemId),
-      queryFn: () =>
-        runRequest(() => client.GET('/planning/routings', { params: { query: { itemId } } })),
+      queryFn: () => runRequest(() => getItemRoutings(client, itemId)),
     })),
   });
 

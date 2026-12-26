@@ -178,21 +178,10 @@ const routesOf = (server: Server): StubRoute[] => [
             approvalRequestId: adjustment.approvalRequestId,
             adjustedAt: null,
             erpMessageQueued: false,
+            lines: [{ inventoryCountLineId: adjustment.line }],
           })),
         ),
       ),
-  },
-  {
-    match: (request) =>
-      request.method === 'GET' && /^\/inventory\/adjustments\/\d+\/lines$/.test(pathOf(request)),
-    respond: (request) => {
-      const id = Number(pathOf(request).split('/')[3]);
-      const adjustment = ADJUSTMENTS.find((entry) => entry.id === id);
-
-      return jsonResponse(
-        listBody(adjustment === undefined ? [] : [{ inventoryCountLineId: adjustment.line }]),
-      );
-    },
   },
   {
     match: (request) =>

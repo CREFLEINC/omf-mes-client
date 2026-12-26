@@ -295,7 +295,7 @@ export interface PrintLabelPage {
 type ErrorBody = Json<components['schemas']['ErrorResponse']>;
 type ReadErrors = { 400: ErrorBody; 401: ErrorBody; 403: ErrorBody };
 
-type Read<Query, Result> = {
+export type Read<Query, Result> = {
   parameters: NoParameters;
   get: Op<
     { query: Query; header?: never; path?: never; cookie?: never },
@@ -311,7 +311,7 @@ type Read<Query, Result> = {
   trace?: never;
 };
 
-type WithQuery<Path extends { get: { parameters: { query?: unknown } } }, Extra> = Omit<
+export type WithQuery<Path extends { get: { parameters: { query?: unknown } } }, Extra> = Omit<
   Path,
   'get'
 > & {
@@ -367,10 +367,6 @@ export interface MaterialStockPaths {
   '/logistics/material-lot-purchase-orders': WithQuery<
     paths['/logistics/material-lot-purchase-orders'],
     { expectedReceiptDateFrom?: string; expectedReceiptDateTo?: string }
-  >;
-  '/production/material-returns/work-orders': WithQuery<
-    paths['/production/material-returns/work-orders'],
-    { lastIssuedDateFrom?: string; lastIssuedDateTo?: string }
   >;
   '/logistics/product-lot-splits': WithQuery<
     paths['/logistics/product-lot-splits'],

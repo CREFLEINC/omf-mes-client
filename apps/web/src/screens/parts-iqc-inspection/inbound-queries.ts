@@ -1,5 +1,6 @@
 import {
   createIdempotencyKey,
+  getInboundLot,
   type FourMChangeForward,
   type InboundLotSplitPreview,
   type InboundLotSplitResult,
@@ -93,12 +94,7 @@ export const useInboundLotRefs = (
     queries: ids.map((inboundLotId) => ({
       queryKey: [...ROOT, 'inbound-lot-ref', inboundLotId] as const,
       staleTime: 60_000,
-      queryFn: () =>
-        runRequest(() =>
-          client.GET('/logistics/inbound-lots/{inboundLotId}', {
-            params: { path: { inboundLotId } },
-          }),
-        ),
+      queryFn: () => runRequest(() => getInboundLot(client, inboundLotId)),
     })),
   });
   const refs = new Map<number, InboundLotRef>();

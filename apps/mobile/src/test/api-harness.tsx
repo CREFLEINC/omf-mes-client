@@ -17,6 +17,7 @@ import { createOutboxTransport } from '../app/outbox-transport';
 import { TaskDraftProvider } from '../patterns/task-draft';
 import { WorkerSessionProvider } from '../patterns/worker-session';
 import { DeviceRegistrationProvider } from '../patterns/device-registration';
+import { answerBatches } from './batch-reads';
 
 const TEST_BASE_URL = 'http://api.test';
 
@@ -82,7 +83,7 @@ export type ProvidedRenderHookResult<TResult> = RenderHookResult<TResult, unknow
 
 const createProviders = (fetch: StubFetch, shared?: QueryClient, updater?: AppUpdater) => {
   const queryClient = shared ?? createTestQueryClient();
-  const apiClient = createApiClient({ baseUrl: TEST_BASE_URL, fetch });
+  const apiClient = createApiClient({ baseUrl: TEST_BASE_URL, fetch: answerBatches(fetch) });
 
   const Providers = ({ children }: { children: ReactNode }): ReactNode => (
     <QueryClientProvider client={queryClient}>

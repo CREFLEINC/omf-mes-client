@@ -1,6 +1,8 @@
 export { createApiClient, type ApiClient, type ApiClientOptions } from './client';
 export { createEtagStore, type EtagStore } from './etag-store';
-export { getItem, type BatchedItem, type ItemKey, type ItemResult } from './item-batch';
+export { getItem, type BatchedItem, type ItemKey } from './item-batch';
+export * from './list-batches';
+export type * from './list-extras';
 export { createIdempotencyKey } from './idempotency';
 export {
   WAREHOUSE_HEADER,

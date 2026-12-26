@@ -1,4 +1,4 @@
-import type { components } from '@omf-mes/api-client';
+import { getLot, type components } from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -88,12 +88,10 @@ export const useInputLotFacts = (lotIds: readonly number[]): Map<number, InputLo
     queries: lotIds.map((lotId) => ({
       queryKey: ['work-order-progress', 'detail-tab', 'input-lot', lotId] as const,
       queryFn: () =>
-        runRequest(() => client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } })).then(
-          (detail): InputLotFact => ({
-            lotNo: detail.lot.lotNo,
-            lotTypeCode: detail.lot.lotTypeCode,
-          }),
-        ),
+        runRequest(() => getLot(client, lotId)).then((detail): InputLotFact => ({
+          lotNo: detail.lot.lotNo,
+          lotTypeCode: detail.lot.lotTypeCode,
+        })),
     })),
   });
 

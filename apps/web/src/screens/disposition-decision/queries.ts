@@ -1,3 +1,4 @@
+import { getLot } from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -45,8 +46,7 @@ export const useLotStatuses = (lotIds: readonly number[]): Record<number, string
   const results = useQueries({
     queries: lotIds.map((lotId) => ({
       queryKey: [...dispositionKeys.all, 'lot', lotId] as const,
-      queryFn: () =>
-        runRequest(() => client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } })),
+      queryFn: () => runRequest(() => getLot(client, lotId)),
     })),
   });
 
