@@ -97,6 +97,7 @@ describe('ItemListPane — 조회 조건', () => {
       itemType: '',
       includeInactive: false,
       iqc: '',
+      productionWarehouse: '',
     });
   });
 
@@ -110,12 +111,19 @@ describe('ItemListPane — 조회 조건', () => {
       itemType: '',
       includeInactive: true,
       iqc: '',
+      productionWarehouse: '',
     });
   });
 
   it('초기화는 조건을 통째로 푼다', async () => {
     const { onApplyFilters, user } = renderPane({
-      appliedFilters: { q: 'SYN', itemType: '', includeInactive: true, iqc: '' },
+      appliedFilters: {
+        q: 'SYN',
+        itemType: '',
+        includeInactive: true,
+        iqc: '',
+        productionWarehouse: '',
+      },
     });
 
     await user.click(screen.getByRole('button', { name: '초기화' }));

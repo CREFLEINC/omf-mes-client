@@ -18,6 +18,7 @@ export interface ItemListResponse {
 
 export const itemKeys = {
   all: ['item-extended-attrs-items'] as const,
+  lists: ['item-extended-attrs-items', 'list'] as const,
   list: (filters: ItemFilters, page: number, plantId: string, size: number = ITEM_LIST_PAGE_SIZE) =>
     ['item-extended-attrs-items', 'list', filters, page, plantId, size] as const,
   detail: (itemId: number) => ['item-extended-attrs-items', 'detail', itemId] as const,
