@@ -6,7 +6,6 @@ import { puToast } from '../../patterns/pop-uniform';
 import { useHoldWarehouse } from '../../patterns/pop-warehouse-hold';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { CODE_GROUPS, labelOfCode, toCodeOptions } from '../oqc-inspection/code-options';
-import { FIXED_AXES } from '../oqc-inspection/filters';
 import {
   EMPTY_QUANTITY_DRAFT,
   canConfirm,
@@ -16,13 +15,12 @@ import {
 } from '../oqc-inspection/quantity-draft';
 import {
   useCodeValues,
-  useInspectionQueue,
   useInspectionRequestDetail,
   useInspectionRounds,
   useSaveInspectionResult,
 } from '../oqc-inspection/queries';
 import { serialBlockedReason, toSerialInputs, type SerialRow } from '../oqc-inspection/serials';
-import { isJudgedOpen, isShipmentOqc } from '../oqc-inspection/shipment-oqc';
+import { isShipmentOqc } from '../oqc-inspection/shipment-oqc';
 import { latestRound, orderedRounds } from '../oqc-inspection/types';
 import { useUomLookup } from '../oqc-inspection/uom-lookup';
 import { targetSignatureOf, type WriteTargetSignature } from '../oqc-inspection/write-target';
@@ -30,16 +28,12 @@ import { usePopJudgment } from './judgment';
 import { blockedTextOf, cancelBlockedTextOf, cancelTargetOf, lotNoOfRequest } from './lot-model';
 import { usePopLotOqc } from './lot-oqc';
 import { useLotOqcLookup } from './lot-queries';
-import { useDoneQueue } from './queries';
-import { isUnjudgeable } from './queue-list';
+import type { OqcQueue, QueueView } from './queues';
 import { usePopShipmentForm } from './shipment';
-
-const PENDING_SIZE = 200;
 
 const t = messages.popOqcInspection;
 
 type Step = 'quantity' | 'judgment';
-export type QueueView = 'pending' | 'done';
 
 const draftOf = (
   source: { acceptedQty: number; rejectedQty: number; heldQty: number } | null,
@@ -52,7 +46,13 @@ const draftOf = (
         held: String(source.heldQty),
       };
 
-export const useOqcWork = ({ isCheckedPerItem }: { isCheckedPerItem: boolean }) => {
+export const useOqcWork = ({
+  isCheckedPerItem,
+  queue: { view, setView, rows },
+}: {
+  isCheckedPerItem: boolean;
+  queue: OqcQueue;
+}) => {
   const identity = usePopIdentity();
   const workerSession = useWorkerSession();
   const workerNo = identity.workerNo?.trim() || workerSession?.worker.workerNo?.trim() || null;
@@ -66,28 +66,6 @@ export const useOqcWork = ({ isCheckedPerItem }: { isCheckedPerItem: boolean }) 
     onOpenRequest: setSelectedId,
     isCheckedPerItem,
   });
-
-  const [view, setView] = useState<QueueView>('pending');
-  const pendingQueue = useInspectionQueue({
-    inspectionTypeCode: FIXED_AXES.inspectionTypeCode,
-    pendingOnly: true,
-    page: 1,
-    size: PENDING_SIZE,
-  });
-  const doneQueue = useDoneQueue(FIXED_AXES.inspectionTypeCode);
-  const queue = view === 'pending' ? pendingQueue : doneQueue;
-  const pendingRows = pendingQueue.data?.rows ?? [];
-  const unsortedWaiting = pendingRows.filter((row) => !isJudgedOpen(row));
-  const waitingRows = [
-    ...unsortedWaiting.filter((row) => !isUnjudgeable(row)),
-    ...unsortedWaiting.filter(isUnjudgeable),
-  ];
-  const judgedRows = pendingRows.filter(isJudgedOpen);
-  const viewCount = {
-    pending: waitingRows.length,
-    done: judgedRows.length + (doneQueue.data?.total ?? 0),
-  };
-  const rows = view === 'pending' ? waitingRows : [...judgedRows, ...(doneQueue.data?.rows ?? [])];
 
   const detail = useInspectionRequestDetail(selectedId);
   const isNewFlow = detail.data !== undefined && isShipmentOqc(detail.data);
@@ -302,24 +280,13 @@ export const useOqcWork = ({ isCheckedPerItem }: { isCheckedPerItem: boolean }) 
     workerNo,
     lot,
     lotMode,
-    view,
-    viewCount,
-    queue,
-    rows,
     changeView: (next: QueueView): void => {
       if (view === next || save.isSaving || lot.busy) return;
       setSelectedId(null);
       setView(next);
     },
-    loadMore: (): void => {
-      if (view !== 'done') return;
-      if (doneQueue.hasNextPage && !doneQueue.isFetching && !doneQueue.isError)
-        void doneQueue.fetchNextPage();
-    },
-    retryQueue: (): void => {
-      void (view === 'done' && doneQueue.isFetchNextPageError
-        ? doneQueue.fetchNextPage()
-        : queue.refetch());
+    closeRequest: (): void => {
+      setSelectedId(null);
     },
     selectedId,
     currentRowId: selectedId ?? lotRowId,

@@ -32,6 +32,7 @@ import { PopLotOqcBar, PopLotOqcConfirm, PopLotOqcDetail, PopLotScan } from './l
 import { PopLotRemovalDialog } from './lot-removal-dialog';
 import { PopOqcPad } from './pad';
 import { PopQueueList } from './queue-list';
+import { useTouchQueue } from './queues';
 import { PopRequestBand } from './request-summary';
 import { PopSerialDialog, PopSerialSummary } from './serial-step';
 import { PopShipmentBar, PopShipmentDetail } from './shipment';
@@ -43,15 +44,13 @@ const t = messages.popOqcInspection;
 export const TouchOqcInspection = () => {
   const formId = useId();
   const [folded, setFolded] = useState(false);
-  const work = useOqcWork({ isCheckedPerItem: false });
+  const queue = useTouchQueue();
+  const { view, rows } = queue;
+  const work = useOqcWork({ isCheckedPerItem: false, queue });
   const {
     workerNo,
     lot,
     lotMode,
-    view,
-    viewCount,
-    queue,
-    rows,
     selectedId,
     detail,
     isNewFlow,
@@ -278,7 +277,7 @@ export const TouchOqcInspection = () => {
     );
   })();
 
-  const listEmpty = queue.isError ? null : queue.isPending ? (
+  const listEmpty = queue.query.isError ? null : queue.query.isPending ? (
     <PuNote>{t.queue.loading}</PuNote>
   ) : (
     <PuEmpty icon="list" title={view === 'pending' ? t.queue.empty : t.queue.doneEmpty} />
@@ -387,7 +386,7 @@ export const TouchOqcInspection = () => {
                     value: 'pending',
                     label: (
                       <>
-                        {t.queue.heading} <PuCount>{viewCount.pending}</PuCount>
+                        {t.queue.heading} <PuCount>{queue.viewCount.pending}</PuCount>
                       </>
                     ),
                   },
@@ -395,7 +394,7 @@ export const TouchOqcInspection = () => {
                     value: 'done',
                     label: (
                       <>
-                        {t.queue.doneHeading} <PuCount>{viewCount.done}</PuCount>
+                        {t.queue.doneHeading} <PuCount>{queue.viewCount.done}</PuCount>
                       </>
                     ),
                   },
@@ -404,8 +403,8 @@ export const TouchOqcInspection = () => {
             }
             fold={{ label: t.queue.listName, folded, onChange: setFolded }}
           >
-            {queue.isError && (
-              <QueueLoadErrorBanner error={toApiError(queue.error)} onRetry={work.retryQueue} />
+            {queue.query.isError && (
+              <QueueLoadErrorBanner error={toApiError(queue.query.error)} onRetry={queue.retry} />
             )}
             {rows.length === 0 ? (
               listEmpty
@@ -413,9 +412,9 @@ export const TouchOqcInspection = () => {
               <PopQueueList
                 key={view}
                 rows={rows}
-                total={viewCount[view]}
+                total={queue.viewCount[view]}
                 selectedId={work.currentRowId}
-                onNearEnd={work.loadMore}
+                onNearEnd={queue.loadMore}
                 uomOf={work.uomOf}
                 onSelect={work.selectRow}
               />

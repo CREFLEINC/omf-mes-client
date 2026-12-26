@@ -25,6 +25,7 @@ const t = messages.popOqcInspection;
 const lotText = messages.popLotOqc;
 const shipmentText = messages.oqcInspection.shipment;
 const table = messages.partsIqcInspection.dimension;
+const nav = messages.screenPatterns.pageNav;
 
 const WORKER_NO = '900028';
 
@@ -83,11 +84,13 @@ const SHIPMENTS = [1, 2, 3].map((index) =>
 
 const setup = ({
   requests = [],
+  done = [],
   lookup = LOOKUP,
   workerNo = WORKER_NO,
   specs = [LENGTH_SPEC],
 }: {
   requests?: InspectionRequestResponse[];
+  done?: InspectionRequestResponse[];
   lookup?: LotOqcLookup;
   workerNo?: string | null;
   specs?: object[];
@@ -95,6 +98,7 @@ const setup = ({
   const lotSaves: Request[] = [];
   const resultSaves: Request[] = [];
   const opened: number[] = [];
+  const queueCalls: string[] = [];
 
   const fetch: StubFetch = async (request) => {
     const url = new URL(request.url);
@@ -130,8 +134,16 @@ const setup = ({
       throw new Error(`스텁에 없는 요청입니다: ${request.method} ${request.url}`);
     }
     if (path === '/quality/inspection-requests') {
-      const rows = url.searchParams.get('pendingOnly') === 'true' ? requests : [];
-      return jsonResponse({ items: rows, page: pageOf(rows.length) });
+      const query = url.searchParams;
+      const rows = query.get('oqcWorkState') === 'WAITING' ? requests : done;
+      const page = Number(query.get('page'));
+      const size = Number(query.get('size'));
+      queueCalls.push(query.toString());
+      return jsonResponse({
+        items: rows.slice((page - 1) * size, page * size),
+        page: pageOf(rows.length, page, size),
+        workStateCounts: { waiting: requests.length, done: done.length },
+      });
     }
     const found = requests.find(
       (each) => path === `/quality/inspection-requests/${String(each.inspectionRequestId)}`,
@@ -157,7 +169,7 @@ const setup = ({
     { route: '/pop/oqc-inspection', fetch },
   );
 
-  return { lotSaves, resultSaves, opened, user: userEvent.setup() };
+  return { lotSaves, resultSaves, opened, queueCalls, user: userEvent.setup() };
 };
 
 type User = ReturnType<typeof userEvent.setup>;
@@ -342,5 +354,57 @@ describe('PcOqcInspection', () => {
     await pickJudgment(user, lotText.entry.judgment, shipmentText.judgments.ACCEPTED);
     await user.keyboard('{F9}');
     expect(lotSaves).toHaveLength(0);
+  });
+
+  it('대기와 완료를 서버 조건으로 100건씩 받고, 보기를 바꾸면 첫 쪽부터 받는다', async () => {
+    const requests = Array.from({ length: 201 }, (_each, index) =>
+      shipmentOqcRequest({
+        inspectionRequestId: 5000 + index,
+        inspectionRequestNo: `IR-WAIT-${String(index + 1)}`,
+      }),
+    );
+    const done = [
+      shipmentOqcRequest({ inspectionRequestId: 6000, inspectionRequestNo: 'IR-DONE-1' }),
+    ];
+    const { user, queueCalls } = setup({ requests, done });
+    const viewButton = (name: string) => screen.getByRole('button', { name });
+
+    await screen.findByText('IR-WAIT-1');
+    expect(viewButton(`${t.queue.heading} 201`)).toBeInTheDocument();
+    await user.click(viewButton(nav.last));
+    expect(await screen.findByText('IR-WAIT-201')).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: '201' })).toBeInTheDocument();
+
+    await user.click(viewButton(`${t.queue.doneHeading} 1`));
+    expect(await screen.findByText('IR-DONE-1')).toBeInTheDocument();
+    expect(screen.queryByText('IR-WAIT-201')).toBeNull();
+    expect(queueCalls).toEqual([
+      'inspectionTypeCode=OQC&oqcWorkState=WAITING&page=1&size=100',
+      'inspectionTypeCode=OQC&oqcWorkState=WAITING&page=3&size=100',
+      'inspectionTypeCode=OQC&oqcWorkState=DONE&page=1&size=100',
+    ]);
+  });
+
+  it('쪽을 넘기면 고른 의뢰를 풀어 F9로 보내지 않고, 입력을 시작하면 쪽을 넘길 수 없다', async () => {
+    const requests = Array.from({ length: 101 }, (_each, index) =>
+      shipmentOqcRequest({
+        inspectionRequestId: 5000 + index,
+        inspectionRequestNo: `IR-WAIT-${String(index + 1)}`,
+      }),
+    );
+    const { user, resultSaves } = setup({ requests });
+    const judgments = () =>
+      screen.queryByRole('group', { name: shipmentText.drawer.judgmentHeading });
+
+    await openRow(user, 'IR-WAIT-1');
+    await waitFor(() => expect(judgments()).toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: nav.next }));
+    await screen.findByText('IR-WAIT-101');
+    expect(judgments()).toBeNull();
+
+    await openRow(user, 'IR-WAIT-101');
+    await pickJudgment(user, shipmentText.drawer.judgmentHeading, shipmentText.judgments.ACCEPTED);
+    expect(screen.getByRole('button', { name: nav.prev })).toBeDisabled();
+    expect(resultSaves).toHaveLength(0);
   });
 });

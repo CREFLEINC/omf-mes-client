@@ -90,8 +90,10 @@ const DETAIL = {
 const renderScreen = ({
   total = 1,
   warehouseId = null,
-}: { total?: number; warehouseId?: number | null } = {}) => {
+  row = {},
+}: { total?: number; warehouseId?: number | null; row?: object } = {}) => {
   const opened: string[] = [];
+  const roundCalls: string[] = [];
   const calls: URLSearchParams[] = [];
   const pathOf = (request: Request): string => new URL(request.url).pathname;
   const routes: StubRoute[] = [
@@ -105,6 +107,7 @@ const renderScreen = ({
         const first = (page - 1) * size;
         const items = Array.from({ length: Math.min(size, total - first) }, (_, index) => ({
           ...REQUEST,
+          ...row,
           inspectionRequestId: REQUEST.inspectionRequestId + first + index,
           shipmentRequestNo: `SYN-SR-${String(11 + first + index)}`,
         }));
@@ -121,7 +124,10 @@ const renderScreen = ({
     },
     {
       match: (request) => pathOf(request) === '/quality/inspection-results',
-      respond: () => jsonResponse({ items: [], page: { page: 1, size: 200, total: 0 } }),
+      respond: (request) => {
+        roundCalls.push(new URL(request.url).searchParams.get('inspectionRequestId') ?? '');
+        return jsonResponse({ items: [], page: { page: 1, size: 200, total: 0 } });
+      },
     },
     {
       match: (request) => pathOf(request) === '/mdm/uoms',
@@ -137,7 +143,7 @@ const renderScreen = ({
     { fetch: createStubFetch(routes), route: '/pop/inspection-history' },
   );
 
-  return { calls, opened };
+  return { calls, opened, roundCalls };
 };
 
 describe('P-04-10 검사 이력', () => {
@@ -165,5 +171,46 @@ describe('P-04-10 검사 이력', () => {
     const lots = screen.getByRole('table', { name: messages.popInspectionHistory.lots.label });
     await within(lots).findByText('SYN-LOT-901');
     expect(new Set(opened)).toEqual(new Set(['43']));
+  });
+
+  it('PC 모드는 100건씩 받고, 쪽을 넘기면 고른 줄을 푼다', async () => {
+    const user = userEvent.setup();
+    const nav = messages.screenPatterns.pageNav;
+    const { calls } = renderScreen({ total: 201, warehouseId: 32 });
+
+    await user.click(await screen.findByText('SYN-SR-11'));
+    await screen.findByText('SYN-LOT-901');
+    await user.click(screen.getByRole('button', { name: nav.last }));
+
+    expect(await screen.findByText('SYN-SR-211')).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: '201' })).toBeInTheDocument();
+    expect(screen.queryByText('SYN-LOT-901')).toBeNull();
+    expect(calls.map((search) => [search.get('page'), search.get('size')])).toEqual([
+      ['1', '100'],
+      ['3', '100'],
+    ]);
+
+    await user.click(screen.getByRole('button', { name: nav.first }));
+    await screen.findByText('SYN-SR-11');
+    expect(screen.queryByText('SYN-LOT-901')).toBeNull();
+  });
+
+  it('PC 모드는 LOT 의뢰의 판정을 목록에서 읽고, 줄마다 따로 묻지 않는다', async () => {
+    const { roundCalls } = renderScreen({
+      total: 3,
+      warehouseId: 32,
+      row: {
+        targetTypeCode: 'LOT',
+        lotId: 901,
+        overallJudgmentCode: undefined,
+        lotJudgmentSummary: undefined,
+        lastJudgmentCode: 'HELD',
+      },
+    });
+
+    expect(
+      await screen.findAllByRole('cell', { name: messages.popInspectionHistory.judgment.HELD }),
+    ).toHaveLength(3);
+    expect(roundCalls).toEqual([]);
   });
 });
