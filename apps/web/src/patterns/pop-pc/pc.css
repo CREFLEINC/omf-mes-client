@@ -91,6 +91,10 @@ select.psi-input.psi-wh {
   width: 230px;
 }
 
+select.psi-input.psi-wh-name {
+  width: 380px;
+}
+
 select.psi-input.psi-state {
   width: 110px;
 }
