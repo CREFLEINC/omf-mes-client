@@ -1,6 +1,9 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
+import { messages } from '@omf-mes/i18n';
+
 import { puCx } from '../pop-uniform';
+import { POP_TAB_COUNT_MAX, PopWorkBadge } from '../pop-work-badge';
 
 export const PcButton = ({
   shortcut,
@@ -29,7 +32,7 @@ export const PcChoices = <Value extends string>({
 }: {
   label: string;
   value: Value;
-  options: readonly { value: Value; text: string }[];
+  options: readonly { value: Value; text: string; workCount?: number }[];
   isLocked?: boolean;
   onChange: (value: Value) => void;
 }) => (
@@ -39,12 +42,18 @@ export const PcChoices = <Value extends string>({
         key={each.value}
         type="button"
         aria-pressed={value === each.value}
+        aria-label={
+          each.workCount !== undefined && each.workCount > 0
+            ? messages.popChrome.remaining.count(each.text, each.workCount)
+            : undefined
+        }
         disabled={isLocked}
         onClick={() => {
           if (each.value !== value) onChange(each.value);
         }}
       >
         {each.text}
+        <PopWorkBadge count={each.workCount ?? 0} max={POP_TAB_COUNT_MAX} isAlert />
       </button>
     ))}
   </div>
