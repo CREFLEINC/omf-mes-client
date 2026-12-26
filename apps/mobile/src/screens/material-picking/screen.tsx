@@ -34,6 +34,12 @@ import { referenceLabel } from '../../patterns/reference';
 import { ScanZone } from '../../patterns/scan-zone';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
+import {
+  waitingNotice,
+  WorkResult,
+  useWorkResult,
+  workedItemsText,
+} from '../../patterns/work-result';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
@@ -120,6 +126,7 @@ import {
   toPickDraft,
   type GoodsIssueLineUpsert,
   type PickTarget,
+  type PickingLine,
 } from './picking';
 import {
   pickingKeys,
@@ -133,6 +140,7 @@ import './screen.css';
 import '../../patterns/screen-notice.css';
 
 const t = messages.materialPicking;
+const wr = messages.workResult;
 const required = messages.common.required;
 
 type Outcome = 'queued' | 'sent' | 'rejected';
@@ -174,6 +182,7 @@ export const MaterialPickingScreen = () => {
   >([]);
   const [keypadOpen, setKeypadOpen] = useState(false);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const workResult = useWorkResult();
   const [issueNo, setIssueNo] = useState<string | null>(null);
   const [splitLines, setSplitLines] = useState<
     { lotNo: string; splitFromLotNo: string; itemCode: string; qty: string }[]
@@ -836,6 +845,41 @@ export const MaterialPickingScreen = () => {
       qty: t.pack.qty(formatPackQty(each.issueQty), uomLabelOf(uoms.data, each.uomId)),
     }));
 
+  const finishIssue = (
+    settled: 'sent' | 'queued',
+    issued: ReturnType<typeof issuedLinesOf>,
+    source: readonly PickingLine[],
+    facts: { issueNo: string | null; lotsToHandle: boolean; entered: string | null },
+  ) => {
+    if (facts.lotsToHandle) {
+      setOutcome(settled);
+      return;
+    }
+
+    const what = workedItemsText(
+      issued.map((each) => ({
+        itemId: each.itemId,
+        itemCode: source.find((line) => line.pickingLineId === each.pickingLineId)?.itemCode ?? '',
+        qty: each.issueQty,
+        uom: uomLabelOf(uoms.data, each.uomId),
+      })),
+    );
+
+    restart();
+    workResult.show(
+      settled === 'queued'
+        ? waitingNotice(what, [t.queued.description, facts.entered].filter(Boolean).join(' '))
+        : {
+            tone: 'done',
+            title: wr.issued(what),
+            body:
+              [facts.issueNo === null ? null : t.sent.issueNo(facts.issueNo), facts.entered]
+                .filter(Boolean)
+                .join(', ') || null,
+          },
+    );
+  };
+
   const issueBags = async (bundled: boolean) => {
     const order = detail.data?.order;
 
@@ -933,12 +977,16 @@ export const MaterialPickingScreen = () => {
 
       const response = result?.responses.get(draft.idempotencyKey);
 
-      setIssueNo(goodsIssueNoOf(response));
+      const goodsIssueNo = goodsIssueNoOf(response);
       const scannedLotNos = new Set(sending.map((bag) => bag.lot.lotNo));
-      setSplitLines(splitSummaryOf(response).filter((each) => !scannedLotNos.has(each.lotNo)));
+      const splits = splitSummaryOf(response).filter((each) => !scannedLotNos.has(each.lotNo));
+      const bagsLeft = latestOpen.length - sending.length;
+
+      setIssueNo(goodsIssueNo);
+      setSplitLines(splits);
       setBundleLabels(bundled ? bundleLabelCountOf(issuedLinesOf(draft)) : 0);
       setIssuedSummary([]);
-      setBagsIssued({ sent: sending.length, left: latestOpen.length - sending.length });
+      setBagsIssued({ sent: sending.length, left: bagsLeft });
 
       if (settled === 'sent') {
         await queryClient.invalidateQueries({ queryKey: pickingKeys.orders() });
@@ -948,7 +996,11 @@ export const MaterialPickingScreen = () => {
         await queryClient.resetQueries({ queryKey: pickingKeys.stocks() });
       }
 
-      setOutcome(settled);
+      finishIssue(settled, issuedLinesOf(draft), latest.lines, {
+        issueNo: goodsIssueNo,
+        lotsToHandle: bundled || splits.length > 0,
+        entered: `${t.bags.sent(sending.length)}${bagsLeft > 0 ? ` ${t.bags.leftAfter(bagsLeft)}` : ''}`,
+      });
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -1361,32 +1413,35 @@ export const MaterialPickingScreen = () => {
 
       const settled = result === null || result.remaining.some(mine) ? 'queued' : 'sent';
 
-      setIssuedSummary(
-        issuedLinesOf(draft).flatMap((each) => {
-          const picked =
-            each.pickingLineId === null || each.pickingLineId === undefined
-              ? undefined
-              : sessionPicks.get(each.pickingLineId);
+      const summary = issuedLinesOf(draft).flatMap((each) => {
+        const picked =
+          each.pickingLineId === null || each.pickingLineId === undefined
+            ? undefined
+            : sessionPicks.get(each.pickingLineId);
 
-          return picked === undefined || !picked.byPackage
-            ? []
-            : [
-                {
-                  pickingLineId: each.pickingLineId ?? 0,
-                  label: picked.entered.join(' + '),
-                  qty: t.pack.qty(formatPackQty(each.issueQty), uomLabelOf(uoms.data, each.uomId)),
-                  left: picked.left,
-                },
-              ];
-        }),
-      );
+        return picked === undefined || !picked.byPackage
+          ? []
+          : [
+              {
+                pickingLineId: each.pickingLineId ?? 0,
+                label: picked.entered.join(' + '),
+                qty: t.pack.qty(formatPackQty(each.issueQty), uomLabelOf(uoms.data, each.uomId)),
+                left: picked.left,
+              },
+            ];
+      });
+
+      setIssuedSummary(summary);
 
       setBundleLabels(bundled ? bundleLabelCountOf(issuedLinesOf(draft)) : 0);
 
       const response = result?.responses.get(draft.idempotencyKey);
 
-      setIssueNo(goodsIssueNoOf(response));
-      setSplitLines(splitSummaryOf(response));
+      const goodsIssueNo = goodsIssueNoOf(response);
+      const splits = splitSummaryOf(response);
+
+      setIssueNo(goodsIssueNo);
+      setSplitLines(splits);
 
       if (settled === 'sent') {
         await queryClient.invalidateQueries({ queryKey: pickingKeys.orders() });
@@ -1396,7 +1451,15 @@ export const MaterialPickingScreen = () => {
         await queryClient.resetQueries({ queryKey: pickingKeys.stocks() });
       }
 
-      setOutcome(settled);
+      finishIssue(settled, issuedLinesOf(draft), latest.lines, {
+        issueNo: goodsIssueNo,
+        lotsToHandle:
+          bundled ||
+          splits.length > 0 ||
+          settled === 'queued' ||
+          summary.some((each) => each.left !== null),
+        entered: summary.length === 1 ? (summary[0]?.label ?? null) : null,
+      });
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -1580,15 +1643,21 @@ export const MaterialPickingScreen = () => {
   if (orderId === null) {
     return (
       <div className="picking-out">
+        <WorkResult result={workResult} />
         <PickingOrderList
           orders={orders}
-          onChoose={setOrderId}
+          onChoose={(pickingOrderId) => {
+            workResult.clear();
+            setOrderId(pickingOrderId);
+          }}
           onCancelIssue={() => {
+            workResult.clear();
             setCancellingIssue(true);
           }}
           scanPostEntry={
             <ScanPostEntry
               onOpen={() => {
+                workResult.clear();
                 setScanPosting(true);
               }}
             />

@@ -19,6 +19,7 @@ import { ResultHead } from '../../patterns/result-head';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { TaskHeader } from '../../patterns/task-header';
 import { useScanField } from '../../patterns/use-scan-field';
+import { WorkResult, useWorkResult, workedItemsText } from '../../patterns/work-result';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { IssueCancelPanel } from '../material-picking/issue-cancel-panel';
 import {
@@ -66,6 +67,7 @@ import './screen.css';
 import '../../patterns/list-box.css';
 
 const t = messages.productionIssue;
+const wr = messages.workResult;
 
 interface Banner {
   variant: 'success' | 'warning' | 'error' | 'info';
@@ -114,6 +116,7 @@ export const ProductionIssueScreen = () => {
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const [openedLot, setOpenedLot] = useState<{ lot: LotRow; picked: boolean } | null>(null);
   const [done, setDone] = useState<Done | null>(null);
+  const workResult = useWorkResult();
   const [lost, setLost] = useState(false);
   const offline = isBlockedOffline(online, lost);
   const attempt = useRef<{ target: string; key: string } | null>(null);
@@ -336,14 +339,36 @@ export const ProductionIssueScreen = () => {
       {
         onSuccess: (result) => {
           attempt.current = null;
-          signal('confirm');
           setSheet(null);
           setBanner(null);
-          setDone({
-            preview: shown,
-            goodsIssueNo: result.goodsIssueNo,
-            items: detail.data?.items ?? [],
-          });
+          const groups = previewGroupsOf(shown, detail.data?.items ?? []);
+
+          if (groups.some((group) => group.excess > 0)) {
+            signal('confirm');
+            setDone({
+              preview: shown,
+              goodsIssueNo: result.goodsIssueNo,
+              items: detail.data?.items ?? [],
+            });
+          } else {
+            leave();
+            workResult.show({
+              tone: 'done',
+              title: wr.issued(
+                workedItemsText(
+                  groups
+                    .filter((group) => group.issued > 0)
+                    .map((group) => ({
+                      itemId: group.itemId,
+                      itemCode: group.itemCode,
+                      qty: group.issued,
+                      uom: group.uomCode,
+                    })),
+                ),
+              ),
+              body: t.result.brief(result.goodsIssueNo, shown.lots.length),
+            });
+          }
           queryClient.setQueryData(productionIssueKeys.order(pickingOrderId), result.pickingOrder);
           void queryClient.invalidateQueries({ queryKey: ['production-issue', 'orders'] });
         },
@@ -406,6 +431,7 @@ export const ProductionIssueScreen = () => {
   if (orderId === null) {
     return (
       <div className="pissue">
+        <WorkResult result={workResult} />
         <OrderList
           scope={scope}
           orders={orders}
@@ -413,10 +439,12 @@ export const ProductionIssueScreen = () => {
           chosenWarehouseId={chosen}
           onChooseWarehouse={chooseWarehouse}
           onOpen={(id) => {
+            workResult.clear();
             setBanner(null);
             setOrderId(id);
           }}
           onCancelIssue={() => {
+            workResult.clear();
             setCancellingIssue(true);
           }}
         />

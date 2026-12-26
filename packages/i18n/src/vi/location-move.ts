@@ -43,8 +43,4 @@ export const locationMove: Translated<typeof ko.locationMove> = {
     unknownWarehouseWhy: 'Vui lòng thử lại sau.',
     inTransitWhy: 'Hãy xử lý đến nơi ở tab Nhận của Chuyển tồn kho rồi chuyển.',
   },
-  held: {
-    title: 'Đã lưu lượt chuyển vào hàng chờ gửi',
-    description: 'Sẽ gửi khi có kết nối.',
-  },
 };

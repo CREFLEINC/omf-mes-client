@@ -17,10 +17,12 @@ const isBlockedLot = (error: ApiError): boolean =>
 
 const messageOf = (error: ApiError): string => ('message' in error ? (error.message ?? '') : '');
 
-export type Outcome = 'held' | 'sent' | 'rejected';
-
 export type SendResult =
-  { kind: Outcome } | { kind: 'notSaved' } | { kind: 'lotBlocked'; message: string };
+  | { kind: 'sent'; response: unknown }
+  | { kind: 'held' }
+  | { kind: 'rejected' }
+  | { kind: 'notSaved' }
+  | { kind: 'lotBlocked'; message: string };
 
 type TransferDraft = ReturnType<typeof toShipDraft> | ReturnType<typeof toArriveDraft>;
 
@@ -52,6 +54,8 @@ export const useSendTransfer = (): ((draft: TransferDraft) => Promise<SendResult
       return { kind: 'rejected' };
     }
 
-    return { kind: result === null || result.remaining.some(mine) ? 'held' : 'sent' };
+    return result === null || result.remaining.some(mine)
+      ? { kind: 'held' }
+      : { kind: 'sent', response: result.responses.get(draft.idempotencyKey) };
   };
 };

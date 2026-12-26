@@ -12,6 +12,7 @@ import {
   renderWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
+import { resultTitle } from '../../test/result-title';
 import { runBackStep } from '../../patterns/back-step';
 import { signal } from '../../patterns/scan-feedback';
 import { itemRoutes } from '../../test/master-routes';
@@ -471,6 +472,22 @@ describe('재고실사 화면', () => {
     await waitFor(() => {
       expect(signals()).toEqual(['confirm', 'confirm']);
     });
+  });
+
+  it('이 위치를 모두 세면 완료 화면 없이 다음 위치를 스캔한다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await openLocation(user);
+    await screen.findByLabelText(QTY_LABEL);
+
+    const [first, second] = screen.getAllByLabelText(/실물 수량 입력/);
+    await user.type(first as HTMLElement, '120');
+    await user.type(second as HTMLElement, '40');
+    await user.click(screen.getByRole('button', { name: '이 위치 완료' }));
+
+    expect(await screen.findByText(resultTitle(`${LOC_CODE} 실사 완료`))).toBeTruthy();
+    expect(screen.getByLabelText('위치 스캔')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '다음 위치' })).toBeNull();
   });
 
   it('세던 위치를 다시 스캔해도 적어 둔 수량이 남는다', async () => {

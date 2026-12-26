@@ -75,18 +75,13 @@ export const productReceipt = {
     title: '입고를 저장하지 못했습니다',
     description: '기록되지 않았습니다. 다시 시도해 주세요.',
   },
-  sent: {
-    title: '입고 및 적치를 완료했습니다',
-  },
   receivedOnly: {
-    title: '입고했습니다. 적치가 필요합니다',
-    action: '적치 화면으로',
+    action: '적치하기',
   },
   putawayRejected: {
     title: '입고했습니다. 적치를 전송하지 못했습니다',
   },
   held: {
-    title: '입고를 전송 대기에 저장했습니다',
     description: '연결되면 자동 전송됩니다. 전송 뒤 적치 화면에서 적치를 완료해 주세요.',
   },
   rejected: {

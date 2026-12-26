@@ -154,15 +154,6 @@ export const materialReturn = {
       `이 위치는 ${item} 지정 위치가 아닙니다. 맞으면 확인해 주세요.`,
     blockedTitle: (location: string) => `${location} 적치 불가`,
     sendFailedTitle: '전송 실패',
-    doneLocated: '반납 입고 및 적치 완료',
-    doneStaged: '반납 입고 완료, 적치 대기',
-    doneStagedHint: '나중에 적치 메뉴에서 위치를 지정해 주세요.',
-    doneWhole: '반납 입고 완료',
-    stagingOf: (warehouse: string) => `${warehouse} 적치 대기`,
-    staging: '적치 대기',
-    nextLot: '다음 LOT',
-    queued: '전송 대기에 저장했습니다',
-    queuedHint: '연결되면 자동 전송됩니다. 다음 LOT을 스캔해 주세요.',
     sending: '전송 중…',
     locationAt: (code: string, warehouse: string) => `${code} · ${warehouse}`,
     locationNotFound: (code: string) =>
@@ -174,7 +165,7 @@ export const materialReturn = {
     locationLookupCaution: '적치 대기로 입고할 수 있습니다.',
     stepCard: (step: string) => `${step} 다시 입력`,
     itemName: '품목명',
-    doneFields: { item: '품목', lot: 'LOT', qty: '수량', location: '위치' },
+    item: '품목',
   },
 
   pc: {

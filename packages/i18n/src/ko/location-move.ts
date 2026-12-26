@@ -40,8 +40,4 @@ export const locationMove = {
     unknownWarehouseWhy: '잠시 후 다시 시도해 주세요.',
     inTransitWhy: '재고 이동의 받기에서 도착 처리한 뒤 옮겨 주세요.',
   },
-  held: {
-    title: '이동을 전송 대기에 저장했습니다',
-    description: '연결되면 자동 전송됩니다.',
-  },
 };

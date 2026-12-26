@@ -1309,9 +1309,8 @@ describe('자재 출고·피킹 화면', () => {
     mount({ lines: [line({ plannedQty: 120, pickedQty: 120 })] });
     await chooseOrder(user);
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
-    await screen.findByText('출고를 확정했습니다');
+    await screen.findByText(/출고 완료$/);
 
-    await user.click(screen.getByRole('button', { name: '다음 요청' }));
     await chooseOrder(user);
 
     expect(await screen.findByText('이 요청에는 더 출고할 자재가 없습니다.')).toBeTruthy();
@@ -1323,9 +1322,8 @@ describe('자재 출고·피킹 화면', () => {
     const sent = mount({ lines: [line({ pickedQty: 120 })] });
     await chooseOrder(user);
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
-    await screen.findByText('출고를 확정했습니다');
+    await screen.findByText(/출고 완료$/);
 
-    await user.click(screen.getByRole('button', { name: '다음 요청' }));
     await chooseOrder(user);
 
     expect(
@@ -1342,7 +1340,7 @@ describe('자재 출고·피킹 화면', () => {
     const first = mount({ lines: [line({ pickedQty: 120 })] });
     await chooseOrder(user);
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
-    await screen.findByText('출고를 확정했습니다');
+    await screen.findByText(/출고 완료$/);
 
     cleanup();
 
@@ -1368,7 +1366,7 @@ describe('자재 출고·피킹 화면', () => {
 
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
 
-    expect(await screen.findByText('출고를 확정했습니다')).toBeTruthy();
+    expect(await screen.findByText(/출고 완료$/)).toBeTruthy();
     expect(sent.issues).toHaveLength(1);
   });
 
@@ -1379,7 +1377,7 @@ describe('자재 출고·피킹 화면', () => {
 
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
 
-    await screen.findByText('출고를 확정했습니다');
+    await screen.findByText(/출고 완료$/);
     expect(await screen.findByText(`출고번호 ${ISSUE_NO}`)).toBeTruthy();
   });
 
@@ -1406,7 +1404,7 @@ describe('자재 출고·피킹 화면', () => {
 
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
 
-    await screen.findByText('출고를 확정했습니다');
+    await screen.findByText(/출고 완료$/);
     expect(await sent.issues[0]?.json()).not.toHaveProperty('bundled');
   });
 
@@ -1680,7 +1678,7 @@ describe('자재 출고·피킹 화면', () => {
 
     sent.set({ issue: 'ok' });
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
-    await screen.findByText('출고를 확정했습니다');
+    await screen.findByText(/출고 완료$/);
 
     const last = sent.issues[sent.issues.length - 1];
 
@@ -1694,9 +1692,8 @@ describe('자재 출고·피킹 화면', () => {
     await pickLine(user, '50');
     await screen.findByText(/피킹했습니다$/);
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
-    await screen.findByText('출고를 확정했습니다');
+    await screen.findByText(/출고 완료$/);
 
-    await user.click(screen.getByRole('button', { name: '다음 요청' }));
     await chooseOrder(user);
     await waitFor(() => {
       expect(screen.getByText('50/200')).toBeTruthy();
@@ -1705,7 +1702,7 @@ describe('자재 출고·피킹 화면', () => {
     await pickLine(user, '70');
     await screen.findByText(/피킹했습니다$/);
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
-    await screen.findByText('출고를 확정했습니다');
+    await screen.findByText(/출고 완료$/);
 
     await waitFor(() => {
       expect(sent.issues).toHaveLength(2);
@@ -1727,7 +1724,7 @@ describe('자재 출고·피킹 화면', () => {
     ).toBeNull();
 
     sent.releaseIssue();
-    await screen.findByText('출고를 확정했습니다');
+    await screen.findByText(/출고 완료$/);
   });
 
   it('보내는 동안 확정을 다시 눌러도 한 건만 나간다', async () => {
@@ -1745,7 +1742,7 @@ describe('자재 출고·피킹 화면', () => {
 
     sent.releaseIssue();
 
-    await screen.findByText('출고를 확정했습니다');
+    await screen.findByText(/출고 완료$/);
     expect(sent.issues).toHaveLength(1);
   });
 
@@ -1800,7 +1797,7 @@ describe('자재 출고·피킹 화면', () => {
     button.click();
     button.click();
 
-    await screen.findByText('출고를 확정했습니다');
+    await screen.findByText(/출고 완료$/);
     expect(sent.issues).toHaveLength(1);
   });
 
@@ -1840,7 +1837,7 @@ describe('자재 출고·피킹 화면', () => {
     const detailBefore = detailAsks();
 
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
-    await screen.findByText('출고를 확정했습니다');
+    await screen.findByText(/출고 완료$/);
 
     await waitFor(() => {
       expect(listAsks()).toBeGreaterThan(listBefore);
@@ -2428,7 +2425,7 @@ describe('확정 직전 최신 출고 대상 확인', () => {
     expect(screen.getByText(/40 → 30/)).toBeTruthy();
     expect(sent.issues).toHaveLength(0);
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
-    await screen.findByText('출고를 확정했습니다');
+    await screen.findByText(/출고 완료$/);
     expect((await sent.issues[0]!.json()).lines).toEqual([
       expect.objectContaining({ pickingLineId: 42, issueQty: 30 }),
     ]);

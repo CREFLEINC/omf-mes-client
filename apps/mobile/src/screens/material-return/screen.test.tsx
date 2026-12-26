@@ -6,11 +6,13 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
+import { resultTitle } from '../../test/result-title';
 import { useWorkerSession } from '../../patterns/worker-session';
 import type { MaterialReturnLotLookup, ReturnWorkOrder, ReturnWorkOrderLot } from './queries';
 import { MaterialReturnScreen } from './screen';
 
 const t = messages.materialReturn;
+const wr = messages.workResult;
 const store = vi.hoisted(() => new Map<string, string>());
 
 vi.mock('../../patterns/local-store', () => ({
@@ -250,9 +252,6 @@ const scan = async (user: User, label: string, value: string) => {
   await user.type(field, `${value}{Enter}`);
 };
 
-const doneFacts = () =>
-  [...document.querySelectorAll('.mreturn__done dd')].map((each) => each.textContent);
-
 const scanLot = (user: User, value = LOT_NO) => scan(user, t.pda.scan, value);
 const scanLocation = (user: User, value: string) => scan(user, t.pda.location, value);
 
@@ -303,14 +302,10 @@ describe('M-01-15 반납 입고', () => {
 
     await scanLocation(user, 'G-S-01-03');
 
-    expect(await screen.findByText(t.pda.doneLocated)).toBeTruthy();
+    expect(await screen.findByText(resultTitle(wr.stored('SYN-A100 20 EA')))).toBeTruthy();
+    expect(screen.getByText(wr.atWarehouse('G-S-01-03', 'G 생산창고'))).toBeTruthy();
     expect(locationQueries.map((query) => Object.fromEntries(query))).toEqual([
       { locationCode: 'G-S-01-03' },
-    ]);
-    expect(doneFacts().slice(1)).toEqual([
-      LOT_NO,
-      '20 EA',
-      t.pda.locationAt('G-S-01-03', 'G 생산창고'),
     ]);
     expect(sent).toHaveLength(1);
     expect(sent[0]?.body).toMatchObject({
@@ -323,8 +318,9 @@ describe('M-01-15 반납 입고', () => {
     expect(sent[0]?.headers.get('Idempotency-Key')).toBeTruthy();
     expect(screen.queryByText('WO-SYN-0010')).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: t.pda.nextLot }));
-    expect(await screen.findByLabelText(t.pda.scan)).toBeTruthy();
+    await scanLot(user);
+    expect(await screen.findByLabelText(t.pda.qty)).toBeTruthy();
+    expect(screen.queryByText(resultTitle(wr.stored('SYN-A100 20 EA')))).toBeNull();
   });
 
   it('스캔하면 수량 칸에 남은 양이 들어 있고, 숫자판 첫 키가 그 값을 덮어쓴다', async () => {
@@ -358,7 +354,7 @@ describe('M-01-15 반납 입고', () => {
     await user.click(screen.getByRole('button', { name: t.pda.next }));
     await user.click(await screen.findByRole('button', { name: t.pda.skip }));
 
-    expect(await screen.findByText(t.pda.doneStaged)).toBeTruthy();
+    expect(await screen.findByText(/^적치 대기로 입고$/)).toBeTruthy();
     expect((sent[0]?.body as { lines: unknown[] }).lines).toEqual([{ lotId: 501, returnQty: 35 }]);
   });
 
@@ -398,7 +394,7 @@ describe('M-01-15 반납 입고', () => {
     expect(within(header).getByText('100 EA')).toBeTruthy();
   });
 
-  it('US2-2 「적치 대기로 받기」는 위치 없이 보내고 「반납 입고 완료 · 적치 대기」와 적치 안내를 보인다', async () => {
+  it('US2-2 「적치 대기로 받기」는 위치 없이 보내고 첫 화면에 적치 대기로 입고했다고 보인다', async () => {
     const user = userEvent.setup();
     const { sent } = mount();
 
@@ -407,9 +403,7 @@ describe('M-01-15 반납 입고', () => {
     await user.click(screen.getByRole('button', { name: t.pda.next }));
     await user.click(await screen.findByRole('button', { name: t.pda.skip }));
 
-    expect(await screen.findByText(t.pda.doneStaged)).toBeTruthy();
-    expect(doneFacts().slice(1)).toEqual([LOT_NO, '20 EA', t.pda.stagingOf('G 생산창고')]);
-    expect(screen.getByText(t.pda.doneStagedHint)).toBeTruthy();
+    expect(await screen.findByText(resultTitle(wr.staged('SYN-A100 20 EA')))).toBeTruthy();
     expect((sent[0]?.body as { lines: unknown[] }).lines).toEqual([{ lotId: 501, returnQty: 20 }]);
   });
 
@@ -435,10 +429,9 @@ describe('M-01-15 반납 입고', () => {
     await user.click(screen.getByRole('button', { name: t.pda.next }));
     await user.click(await screen.findByRole('button', { name: t.pda.skip }));
 
-    expect(await screen.findByText(t.pda.doneWhole)).toBeTruthy();
-    expect(doneFacts().slice(1)).toEqual([LOT_NO, '20 EA', 'G 생산창고']);
-    expect(screen.queryByText(t.pda.doneStaged)).toBeNull();
-    expect(screen.queryByText(t.pda.doneStagedHint)).toBeNull();
+    expect(await screen.findByText(resultTitle(wr.received('SYN-A100 20 EA')))).toBeTruthy();
+    expect(screen.getByText('G 생산창고')).toBeTruthy();
+    expect(screen.queryByText(/^적치 대기로 입고$/)).toBeNull();
   });
 
   it('US2-1 · US2-3 미지정 위치는 확인 카드 뒤 확인 표시를 싣고, 지정 품목 위치 거절은 판정 코드의 문구로 보인다', async () => {
@@ -506,14 +499,14 @@ describe('M-01-15 반납 입고', () => {
     ).toBeTruthy();
     await user.click(screen.getByRole('button', { name: t.pda.confirm }));
 
-    expect(await screen.findByText(t.pda.doneLocated)).toBeTruthy();
+    expect(await screen.findByText(/입고 및 적치 완료$/)).toBeTruthy();
     expect(sent.at(-1)?.body).toMatchObject({
       lines: [{ destinationLocationId: 813, confirmUndesignated: true }],
     });
     expect(locationQueries.map((query) => query.get('warehouseId'))).toEqual([null, null]);
   });
 
-  it('US2-1 같은 공장의 다른 생산창고 위치도 받고, 위치 카드 · 끝 카드에 그 창고 이름을 보인다', async () => {
+  it('US2-1 같은 공장의 다른 생산창고 위치도 받고, 위치 카드 · 결과 띠에 그 창고 이름을 보인다', async () => {
     const user = userEvent.setup();
     let confirmed = false;
     const { sent } = mount({
@@ -561,9 +554,9 @@ describe('M-01-15 반납 입고', () => {
     ).toBeTruthy();
     await user.click(screen.getByRole('button', { name: t.pda.confirm }));
 
-    expect(await screen.findByText(t.pda.doneLocated)).toBeTruthy();
+    expect(await screen.findByText(/입고 및 적치 완료$/)).toBeTruthy();
     expect(confirmed).toBe(true);
-    expect(doneFacts().at(-1)).toBe(t.pda.locationAt('H-S-01-01', 'H 생산창고'));
+    expect(screen.getByText(wr.atWarehouse('H-S-01-01', 'H 생산창고'))).toBeTruthy();
     expect(sent.at(-1)?.body).toMatchObject({
       lines: [{ lotId: 501, destinationLocationId: 821, confirmUndesignated: true }],
     });
@@ -640,7 +633,7 @@ describe('M-01-15 반납 입고', () => {
     setOnline(false);
     await user.click(await screen.findByRole('button', { name: t.pda.skip }));
 
-    expect(await screen.findByText(t.pda.queued)).toBeTruthy();
+    expect(await screen.findByText(resultTitle(wr.waiting('SYN-A100 20 EA')))).toBeTruthy();
     expect(sent).toHaveLength(0);
     await waitFor(() => {
       expect(store.get('outbox') ?? '').toContain('/production/material-returns');
@@ -682,7 +675,7 @@ describe('M-01-15 반납 입고', () => {
     await user.click(screen.getByRole('button', { name: t.pda.next }));
     await user.click(await screen.findByRole('button', { name: t.pda.skip }));
 
-    expect(await screen.findByText(t.pda.doneStaged)).toBeTruthy();
+    expect(await screen.findByText(/^적치 대기로 입고$/)).toBeTruthy();
     expect((sent[0]?.body as { lines: unknown[] }).lines).toEqual([
       { lotId: 541, returnQty: 40, workOrderId: 635 },
     ]);

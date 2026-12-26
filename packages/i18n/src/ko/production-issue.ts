@@ -147,6 +147,8 @@ export const productionIssue = {
     title: '출고 완료',
     summary: (goodsIssueNo: string, lots: number, mode: string) =>
       `${goodsIssueNo} · LOT ${String(lots)} 개 · ${mode}`,
+    brief: (goodsIssueNo: string, lots: number) =>
+      `출고번호 ${goodsIssueNo}, LOT ${String(lots)}개`,
     modePicked: '피킹 출고',
     modeUnpicked: '피킹 없이 완료',
     item: '자재',

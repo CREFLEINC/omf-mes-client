@@ -10,6 +10,7 @@ import {
   renderWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
+import { resultTitle } from '../../test/result-title';
 import { itemRoutes } from '../../test/master-routes';
 import { runBackStep } from '../../patterns/back-step';
 import { hasUnsavedWork } from '../../patterns/unsaved-guard';
@@ -633,6 +634,52 @@ describe('생산창고 입고 화면', () => {
       await userEvent.setup().click(row);
 
       expect(await screen.findByRole('region', { name: ISSUE_NO })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: `${ISSUE_NO} 수령` })).toBeNull();
+    });
+
+    it('연결이 끊긴 채 받은 출고는 전송 대기로 알리고, 전송된 뒤에도 받을 자재 목록에 다시 나오지 않는다', async () => {
+      token.value = tokenFor(55);
+      const user = userEvent.setup();
+      let connected = false;
+      let askedAfterSend = false;
+      const lostReceipt: StubRoute = {
+        match: (req) =>
+          req.method === 'POST' && new URL(req.url).pathname === '/logistics/shopfloor-receipts',
+        respond: () => {
+          if (!connected) throw new TypeError('Failed to fetch');
+          return jsonResponse({ shopfloorReceipt: { shopfloorReceiptId: 900 } }, { status: 201 });
+        },
+      };
+      const waiting = waitingRoute([]);
+      mount({
+        extra: [
+          terminalRoute(51),
+          {
+            match: waiting.match,
+            respond: (req) => {
+              if (!connected) return waiting.respond(req);
+              askedAfterSend = true;
+              return jsonResponse({ items: [], page });
+            },
+          },
+          lostReceipt,
+        ],
+      });
+      await user.click(await screen.findByRole('button', { name: `${ISSUE_NO} 수령` }));
+      await typeReceived(user, '500');
+      await user.click(screen.getByRole('button', { name: '입고 확정' }));
+
+      expect(await screen.findByText(resultTitle('RM-1001 500 EA 전송 대기'))).toBeTruthy();
+      expect(await screen.findByRole('region', { name: '받을 자재' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: `${ISSUE_NO} 수령` })).toBeNull();
+
+      connected = true;
+      globalThis.dispatchEvent(new Event('online'));
+
+      await waitFor(() => {
+        expect(askedAfterSend).toBe(true);
+      });
+      expect(await screen.findByText('이 창고로 받을 자재가 없습니다')).toBeTruthy();
       expect(screen.queryByRole('button', { name: `${ISSUE_NO} 수령` })).toBeNull();
     });
 
@@ -1319,7 +1366,7 @@ describe('생산창고 입고 화면', () => {
     expect(screen.getByText(/WO-700/)).toBeInTheDocument();
     await typeReceived(user, '500');
     await user.click(screen.getByRole('button', { name: '입고 확정' }));
-    expect(await screen.findByText('입고를 완료했습니다')).toBeInTheDocument();
+    expect(await screen.findByText(/입고 완료$/)).toBeInTheDocument();
     expect(seen).toHaveLength(1);
     const body = await seen[0]!.json();
     expect(body).toMatchObject({
@@ -1340,7 +1387,7 @@ describe('생산창고 입고 화면', () => {
     await typeReceived(user, '500');
     await user.click(screen.getByRole('button', { name: '입고 확정' }));
 
-    expect(await screen.findByText('입고를 완료했습니다')).toBeTruthy();
+    expect(await screen.findByText(/입고 완료$/)).toBeTruthy();
 
     await waitFor(() => {
       expect(seen).toHaveLength(1);
@@ -1430,7 +1477,7 @@ describe('생산창고 입고 화면', () => {
       expect(seen).toHaveLength(0);
       await user.click(screen.getByRole('button', { name: '이대로 입고 확정' }));
 
-      expect(await screen.findByText('입고를 완료했습니다')).toBeTruthy();
+      expect(await screen.findByText(/입고 완료$/)).toBeTruthy();
       expect(seen).toHaveLength(1);
       expect(await seen[0]?.json()).toMatchObject({
         lines: [
@@ -1455,7 +1502,7 @@ describe('생산창고 입고 화면', () => {
     button.click();
     button.click();
 
-    expect(await screen.findByText('입고를 완료했습니다')).toBeTruthy();
+    expect(await screen.findByText(/입고 완료$/)).toBeTruthy();
 
     const keys = new Set(seen.map((each) => each.headers.get('Idempotency-Key')));
 
@@ -1593,8 +1640,7 @@ describe('생산창고 입고 화면 — 창고 보충 출고(004)', () => {
     });
     await user.click(screen.getByRole('button', { name: '입고 확정' }));
 
-    expect(await screen.findByText('입고를 완료했습니다')).toBeTruthy();
-    expect(await screen.findByText('적치 요청 2건이 생성되었습니다')).toBeTruthy();
+    expect(await screen.findByText(/적치 대기로 입고$/)).toBeTruthy();
 
     const body = (await seen[0]?.json()) as Record<string, unknown>;
     expect(body).not.toHaveProperty('workOrderId');
@@ -1827,7 +1873,7 @@ describe('생산창고 입고 — 묶음 라벨', () => {
     });
     await user.click(confirmButton());
 
-    expect(await screen.findByText('입고를 완료했습니다')).toBeTruthy();
+    expect(await screen.findByText(/입고 완료$/)).toBeTruthy();
     const body = (await seen[0]?.json()) as { lines: { receivedQty: number }[] };
     expect(body.lines.map((each) => each.receivedQty)).toEqual([5, 5, 5, 5, 5, 5, 2]);
   });
@@ -1983,7 +2029,7 @@ describe('생산창고 입고 — 덜 받은 출고의 나머지 수령', () => 
 
     await user.click(screen.getByRole('button', { name: '입고 확정' }));
 
-    expect(await screen.findByText('입고를 완료했습니다')).toBeTruthy();
+    expect(await screen.findByText(/입고 완료$/)).toBeTruthy();
     const body = (await seen[0]?.json()) as { lines: unknown[] };
     expect(body.lines).toEqual([
       expect.objectContaining({ goodsIssueLineId: 1, issuedQty: 100, receivedQty: 100 }),

@@ -622,7 +622,9 @@ describe('제품 입고 화면', () => {
 
     await user.click(screen.getByRole('button', { name: '입고 및 적치 완료' }));
 
-    expect(await screen.findByText('입고 및 적치를 완료했습니다')).toBeTruthy();
+    expect(
+      await screen.findByText(/입고 및 적치 완료$/, { selector: '.work-result span' }),
+    ).toBeTruthy();
 
     const paths = seen.map((each) => new URL(each.url).pathname);
 
@@ -669,7 +671,8 @@ describe('제품 입고 화면', () => {
 
     await user.click(screen.getByRole('button', { name: '입고 및 적치 완료' }));
 
-    expect(await screen.findByText('입고했습니다. 적치가 필요합니다')).toBeTruthy();
+    expect(await screen.findByText(/적치 대기로 입고$/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: '적치하기' })).toHaveAttribute('href', '/putaway');
   });
 
   it('단말 공장을 모르면 완료할 수 없다', async () => {
@@ -752,7 +755,9 @@ describe('제품 입고 화면', () => {
     await waitFor(() => {
       expect(seen.some((each) => new URL(each.url).pathname.endsWith(':complete'))).toBe(true);
     });
-    expect(await screen.findByText('입고 및 적치를 완료했습니다')).toBeTruthy();
+    expect(
+      await screen.findByText(/입고 및 적치 완료$/, { selector: '.work-result span' }),
+    ).toBeTruthy();
   });
 
   it('FR-017b·T058 [다시 스캔]은 위치를 걷고 입고하지 않는다', async () => {
@@ -811,7 +816,9 @@ describe('제품 입고 화면', () => {
     });
 
     expect(await putaway?.clone().json()).not.toHaveProperty('confirmedNoRule');
-    expect(await screen.findByText('입고 및 적치를 완료했습니다')).toBeTruthy();
+    expect(
+      await screen.findByText(/입고 및 적치 완료$/, { selector: '.work-result span' }),
+    ).toBeTruthy();
   });
 
   it('이미 입고됐는지 확인하지 못하면 그 사실을 밝히되 막지는 않는다', async () => {
@@ -1017,7 +1024,9 @@ describe('제품 입고 화면', () => {
 
       await user.click(screen.getByRole('button', { name: '입고 및 적치 완료' }));
 
-      expect(await screen.findByText('입고 및 적치를 완료했습니다')).toBeTruthy();
+      expect(
+        await screen.findByText(/입고 및 적치 완료$/, { selector: '.work-result span' }),
+      ).toBeTruthy();
 
       const receipt = seen.find(
         (each) => new URL(each.url).pathname === '/logistics/goods-receipts',
@@ -1123,7 +1132,9 @@ describe('제품 입고 화면', () => {
       await pickLocation(user);
       await readyToSubmit();
       await user.click(screen.getByRole('button', { name: '입고 및 적치 완료' }));
-      expect(await screen.findByText('입고 및 적치를 완료했습니다')).toBeTruthy();
+      expect(
+        await screen.findByText(/입고 및 적치 완료$/, { selector: '.work-result span' }),
+      ).toBeTruthy();
 
       const receipt = seen.find(
         (each) => new URL(each.url).pathname === '/logistics/goods-receipts',
@@ -1145,7 +1156,9 @@ describe('제품 입고 화면', () => {
       await pickLocation(user);
       await readyToSubmit();
       await user.click(screen.getByRole('button', { name: '입고 및 적치 완료' }));
-      expect(await screen.findByText('입고 및 적치를 완료했습니다')).toBeTruthy();
+      expect(
+        await screen.findByText(/입고 및 적치 완료$/, { selector: '.work-result span' }),
+      ).toBeTruthy();
 
       const receipt = seen.find(
         (each) => new URL(each.url).pathname === '/logistics/goods-receipts',

@@ -158,15 +158,6 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
       `Vị trí này chưa được chỉ định cho ${item}. Nếu đúng, hãy xác nhận.`,
     blockedTitle: (location: string) => `${location} · Không đặt được`,
     sendFailedTitle: 'Không gửi được',
-    doneLocated: 'Đã nhập trả · Đã cất',
-    doneStaged: 'Đã nhập trả · Chờ cất',
-    doneStagedHint: 'Sau đó hãy cất vào vị trí ở «Cất hàng và hoàn tất nhập kho».',
-    doneWhole: 'Đã nhập trả',
-    stagingOf: (warehouse: string) => `Khu chờ cất ${warehouse}`,
-    staging: 'Chờ cất hàng',
-    nextLot: 'LOT tiếp theo',
-    queued: 'Đã đưa vào hàng đợi gửi',
-    queuedHint: 'Sẽ gửi khi có kết nối. Hãy quét LOT tiếp theo.',
     sending: 'Đang gửi…',
     locationAt: (code: string, warehouse: string) => `${code} · ${warehouse}`,
     locationNotFound: (code: string) =>
@@ -178,7 +169,7 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
     locationLookupCaution: 'Có thể nhận bằng «Nhận vào khu chờ cất».',
     stepCard: (step: string) => `Làm lại bước ${step}`,
     itemName: 'Tên vật tư',
-    doneFields: { item: 'Vật tư', lot: 'LOT', qty: 'Số lượng', location: 'Vị trí' },
+    item: 'Vật tư',
   },
 
   pc: {

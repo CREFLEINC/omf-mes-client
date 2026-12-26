@@ -143,14 +143,6 @@ export const shopfloorReceipt = {
     title: '입고를 저장하지 못했습니다',
     description: '기록되지 않았습니다. 다시 시도해 주세요.',
   },
-  sent: {
-    title: '입고를 완료했습니다',
-    putaway: (count: number) => `적치 요청 ${String(count)}건이 생성되었습니다`,
-  },
-  held: {
-    title: '입고를 전송 대기에 저장했습니다',
-    description: '연결되면 자동 전송됩니다.',
-  },
   rejected: {
     title: '입고를 전송하지 못했습니다',
   },

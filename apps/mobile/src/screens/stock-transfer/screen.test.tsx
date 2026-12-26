@@ -76,6 +76,7 @@ interface Options {
   returnedTwoLots?: boolean;
   myWarehouseType?: string;
   interPlant?: boolean;
+  lostArrival?: boolean;
   seen?: Request[];
   asked?: string[];
   lotBlocked?: { code: string; message: string; conflictCause?: string };
@@ -355,6 +356,7 @@ const routes = (options: Options = {}): StubRoute[] => [
     match: (req) => /\/logistics\/stock-transfers\/\d+:arrive$/.test(new URL(req.url).pathname),
     respond: (req) => {
       options.seen?.push(req.clone());
+      if (options.lostArrival === true) throw new TypeError('Failed to fetch');
       return jsonResponse({
         stockTransferId: 7001,
         ...(options.interPlant === true
@@ -998,6 +1000,18 @@ describe('재고 이동 화면', () => {
     expect(body.lines[0]?.toLocationId).toBe(3005);
   });
 
+  it('연결이 끊긴 채 받은 이동은 전송 대기로 알리고 도착 대기 목록에서 뺀다', async () => {
+    const user = userEvent.setup();
+    mount({ unfinished: true, undividedTo: true, lostArrival: true });
+    await user.click(await screen.findByRole('button', { name: '이어서 하기' }));
+    scanInto(await findArriveLotField(), LOT_NO);
+    await screen.findByText('확인 1 / 1');
+    await user.click(screen.getByRole('button', { name: '이동 완료' }));
+
+    expect(await screen.findByText(/전송 대기$/, { selector: '.work-result span' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '이어서 하기' })).toBeNull();
+  });
+
   it('위치를 나누지 않은 창고에 도착하면 스캔 없이 「창고 전체」로 받는다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -1073,7 +1087,7 @@ describe('재고 이동 화면', () => {
     expect(await screen.findByText(/수입검사 의뢰 1건이 생성되었습니다/)).toBeTruthy();
   });
 
-  it('#345 반출이 보내지면 「반출했습니다」 띠를 띄우고 다음 스캔에서 걷는다', async () => {
+  it('#345 반출이 보내지면 반출 완료 띠를 띄우고 다음 스캔에서 걷는다', async () => {
     const user = userEvent.setup();
     mount();
     await screen.findByLabelText(SCAN);
@@ -1083,12 +1097,12 @@ describe('재고 이동 화면', () => {
     await pickDestination(user);
     await user.click(screen.getByRole('button', { name: /^반출/ }));
 
-    expect(await screen.findByText('반출했습니다')).toBeTruthy();
+    expect(await screen.findByText(/반출 완료$/)).toBeTruthy();
 
     scanInto(SCAN, LOT_NO);
 
     await waitFor(() => {
-      expect(screen.queryByText('반출했습니다')).toBeNull();
+      expect(screen.queryByText(/반출 완료$/)).toBeNull();
     });
   });
 

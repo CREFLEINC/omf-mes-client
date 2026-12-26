@@ -171,6 +171,7 @@ import { workOrderProgress } from './work-order-progress';
 import { workOrderRelease } from './work-order-release';
 import { workPrecheckGate } from './work-precheck-gate';
 import { workStart } from './work-start';
+import { workResult } from './work-result';
 import { workerAssignment } from './worker-assignment';
 import { zaloConnection } from './zalo-connection';
 import { dispatchHistory } from './dispatch-history';
@@ -370,6 +371,7 @@ export const vi: Translated<Messages> = {
   warehouseLayout,
   warehouseLocation,
   workCalendar,
+  workResult,
   workerAssignment,
   workHoldRegister,
   workOrder,

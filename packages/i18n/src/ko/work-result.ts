@@ -1,0 +1,15 @@
+export const workResult = {
+  withOthers: (itemCode: string, others: number) => `${itemCode} 외 ${String(others)}품목`,
+  received: (what: string) => `${what}\n입고 완료`.trim(),
+  stored: (what: string) => `${what}\n입고 및 적치 완료`.trim(),
+  staged: (what: string) => `${what}\n적치 대기로 입고`.trim(),
+  moved: (what: string) => `${what}\n이동 완료`.trim(),
+  shipped: (what: string) => `${what}\n반출 완료`.trim(),
+  issued: (what: string) => `${what}\n출고 완료`.trim(),
+  counted: (place: string) => `${place}\n실사 완료`.trim(),
+  waiting: (what: string) => `${what}\n전송 대기`.trim(),
+  waitingHint: '연결되면 자동 전송됩니다.',
+  at: (place: string) => `위치 ${place}`,
+  atWarehouse: (place: string, warehouse: string) => `위치 ${place}, ${warehouse}`,
+  close: '알림 닫기',
+};
