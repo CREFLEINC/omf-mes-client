@@ -151,6 +151,7 @@ export const materialReturn = {
     qtyMax: (qty: string) => `반납 수량은 ${qty} 이하로 입력해 주세요.`,
     qty: '반납 수량',
     next: '다음',
+    submit: '입고 확정',
     location: '적치 위치 스캔',
     locationSub: '건너뛰면 적치 대기로 입고됩니다',
     locationGuide: '위치 라벨을 스캔하면 바로 적치됩니다.',

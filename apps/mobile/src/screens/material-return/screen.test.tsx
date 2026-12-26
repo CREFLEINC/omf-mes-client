@@ -133,13 +133,36 @@ const mount = (
     locations?: (query: URLSearchParams) => Response | undefined;
     workOrders?: (query: URLSearchParams) => Response;
     terminal?: () => Response;
+    dividedWarehouseIds?: number[];
+    zones?: () => Response;
   } = {},
 ) => {
   const sent: Sent[] = [];
   const locationQueries: URLSearchParams[] = [];
   const listQueries: string[] = [];
   const pathIs = (path: string) => (request: Request) => new URL(request.url).pathname === path;
+  const divided = options.dividedWarehouseIds ?? [G.warehouseId, H.warehouseId];
   const fetch = createStubFetch([
+    {
+      match: pathIs('/mdm/locations'),
+      respond: (request) => {
+        const warehouseId = Number(new URL(request.url).searchParams.get('warehouseId'));
+        const zone = { warehouseId, isActive: true, isLeaf: true, locationLevelCode: 'ZONE' };
+        return (
+          options.zones?.() ??
+          jsonResponse({
+            items: [
+              { ...zone, locationId: 1, locationCode: 'STG', systemRoleCode: 'PUTAWAY_STAGING' },
+              { ...zone, locationId: 2, locationCode: 'ALL', systemRoleCode: 'WAREHOUSE_WHOLE' },
+              ...(divided.includes(warehouseId)
+                ? [{ ...zone, locationId: 3, locationCode: 'Z01', systemRoleCode: null }]
+                : []),
+            ],
+            page: { page: 1, size: 200, total: 3 },
+          })
+        );
+      },
+    },
     {
       match: pathIs(`/mdm/terminals/${String(TERMINAL_ID)}`),
       respond: () =>
@@ -539,6 +562,103 @@ describe('M-01-15 반납 입고', () => {
     expect(await screen.findByText(resultTitle(wr.received('SYN-A100 20 EA')))).toBeTruthy();
     expect(screen.getByText('G 생산창고')).toBeTruthy();
     expect(screen.queryByText(/^적치 대기로 입고$/)).toBeNull();
+  });
+
+  describe('위치를 등록하지 않은 창고', () => {
+    const openQty = async (options: Parameters<typeof mount>[0] = {}) => {
+      const user = userEvent.setup();
+      const { sent } = mount({ dividedWarehouseIds: [], ...options });
+      await scanLot(user);
+      await typeQty(user, '20');
+
+      return { user, sent };
+    };
+
+    it('위치 스캔 없이 수량 단계에서 바로 입고를 확정한다', async () => {
+      const { user, sent } = await openQty({
+        receive: () =>
+          jsonResponse(
+            { materialReturnId: 78, lines: [{ itemId: 11, lotId: 501, returnQty: 20, uomId: 1 }] },
+            { status: 201 },
+          ),
+      });
+
+      await user.click(await screen.findByRole('button', { name: t.pda.submit }));
+
+      expect(await screen.findByText(resultTitle(wr.received('SYN-A100 20 EA')))).toBeTruthy();
+      expect((sent[0]?.body as { lines: unknown[] }).lines).toEqual([
+        { lotId: 501, returnQty: 20 },
+      ]);
+    });
+
+    it('입고가 거절되면 수량 단계에 머물며 까닭을 보이고 다시 보낼 수 있다', async () => {
+      const { user, sent } = await openQty({
+        receive: () =>
+          jsonResponse(
+            {
+              errors: [{ scope: 'field', field: 'x', code: 'SOMETHING_NEW', message: '새 거절' }],
+            },
+            { status: 400 },
+          ),
+      });
+
+      await user.click(await screen.findByRole('button', { name: t.pda.submit }));
+
+      expect(await screen.findByText('새 거절')).toBeTruthy();
+      expect(screen.getByLabelText(t.pda.qty)).toHaveValue('20');
+      await user.click(screen.getByRole('button', { name: t.pda.submit }));
+      await waitFor(() => {
+        expect(sent).toHaveLength(2);
+      });
+    });
+
+    it('연결이 끊기면 위치 없이 대기열에 넣는다', async () => {
+      const { user, sent } = await openQty();
+      const submit = await screen.findByRole('button', { name: t.pda.submit });
+      setOnline(false);
+
+      await user.click(submit);
+
+      expect(await screen.findByText(resultTitle(wr.waiting('SYN-A100 20 EA')))).toBeTruthy();
+      expect(sent).toHaveLength(0);
+    });
+
+    it('창고를 지정하지 않은 PDA도 출고했던 창고에 위치가 없으면 바로 입고를 확정한다', async () => {
+      await openQty({
+        terminal: () => jsonResponse({ terminalId: TERMINAL_ID, terminalCode: 'PDA-55' }),
+      });
+
+      expect(await screen.findByRole('button', { name: t.pda.submit })).toBeEnabled();
+    });
+
+    it.each([
+      ['출고했던 창고에 위치가 있으면', { dividedWarehouseIds: [G.warehouseId] }],
+      [
+        '이 PDA의 창고에 위치가 있으면',
+        {
+          dividedWarehouseIds: [H.warehouseId],
+          terminal: () => jsonResponse({ terminalId: TERMINAL_ID, terminalCode: 'PDA-55', ...H }),
+        },
+      ],
+      [
+        '이 PDA의 창고를 확인하지 못하면',
+        { terminal: () => jsonResponse({ message: '오류' }, { status: 500 }) },
+      ],
+      [
+        '위치가 있는지 확인하지 못하면',
+        { zones: () => jsonResponse({ message: '오류' }, { status: 500 }) },
+      ],
+    ])('%s 위치 스캔 단계를 보인다', async (_, options) => {
+      const { user } = await openQty(options);
+      await waitFor(() => {
+        expect(screen.getByRole('button', { name: t.pda.next })).toBeEnabled();
+      });
+
+      await user.click(screen.getByRole('button', { name: t.pda.next }));
+
+      expect(await screen.findByLabelText(t.pda.location)).toBeTruthy();
+      expect(screen.queryByRole('button', { name: t.pda.submit })).toBeNull();
+    });
   });
 
   it('US2-1 · US2-3 미지정 위치는 확인 카드 뒤 확인 표시를 싣고, 지정 품목 위치 거절은 판정 코드의 문구로 보인다', async () => {

@@ -2,7 +2,9 @@ import type { components } from '@omf-mes/api-client';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { isDividingLocation, useZones } from '../../patterns/locations';
 import { runRequest } from '../../patterns/request';
+import { useTerminalWarehouseScope } from '../../patterns/this-terminal';
 
 export type MaterialReturnLotLookup = components['schemas']['MaterialReturnLotLookup'];
 export type MaterialReturnReceive = components['schemas']['MaterialReturnReceive'];
@@ -141,4 +143,19 @@ export const useReturnWorkOrderLots = (workOrderId: number | null) => {
       return data.items;
     },
   });
+};
+
+export const useLocationStep = (
+  issueWarehouseId: number | null,
+): { needed: boolean; deciding: boolean } => {
+  const own = useTerminalWarehouseScope();
+  const issueZones = useZones(issueWarehouseId);
+  const ownZones = useZones(issueWarehouseId !== null && typeof own === 'number' ? own : null);
+  const undivided = (zones: typeof issueZones): boolean =>
+    zones.data !== undefined && !zones.data.some(isDividingLocation);
+
+  return {
+    needed: !(undivided(issueZones) && (own === 'plant' || undivided(ownZones))),
+    deciding: issueZones.isFetching || ownZones.isFetching,
+  };
 };
