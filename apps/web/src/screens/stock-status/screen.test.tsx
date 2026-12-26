@@ -25,7 +25,7 @@ import {
   lotViewFixtures,
   partnerFixtures,
   transactionDetailResponse,
-  transactionResponseFixtures,
+  historyLineEntryFixtures,
   uomFixtures,
   warehouseFixtures,
 } from './fixtures';
@@ -45,7 +45,7 @@ const LOTS_PATH = '/trace/lots';
 const UOMS_PATH = '/mdm/uoms';
 const PARTNERS_PATH = '/mdm/partners';
 const LOT_DETAIL_PATH = '/trace/lots/9401';
-const TRANSACTIONS_PATH = '/inventory/transactions';
+const TRANSACTIONS_PATH = '/inventory/transaction-lines';
 
 const WITH_WAREHOUSE = '?wh=9101';
 
@@ -162,7 +162,7 @@ const historyRoute = (
   page?: Partial<{ page: number; size: number; total: number }>,
 ): StubRoute => ({
   match: (request) => isGet(request, TRANSACTIONS_PATH),
-  respond: () => jsonResponse(listBody(transactionResponseFixtures, page)),
+  respond: () => jsonResponse(listBody(historyLineEntryFixtures, page)),
 });
 
 const failingHistoryRoute = (status = 500): StubRoute => ({
@@ -475,7 +475,7 @@ describe('StockStatusScreen — 완제품의 자재 재고', () => {
   });
 
   it('제품 재고는 창고 전체에서도 첫 줄의 상세를 열고 발주와 자재 조회를 부르지 않는다', async () => {
-    const { requests } = render('', 'product');
+    const { requests, user } = render('', 'product');
 
     await screen.findByLabelText(t.material.figures.label);
     expect(await screen.findByRole('table', { name: t.material.lots.title })).toBeInTheDocument();
@@ -487,6 +487,12 @@ describe('StockStatusScreen — 완제품의 자재 재고', () => {
     ).toBe(true);
     expect(requestsTo(requests, '/logistics/purchase-order-lines')).toHaveLength(0);
     expect(requestsTo(requests, '/planning/boms:where-used')).toHaveLength(0);
+
+    await user.click(screen.getByRole('tab', { name: t.detailTabs.history }));
+    await waitFor(() => {
+      expect(lastQuery(requests, TRANSACTIONS_PATH)?.get('excludeLotRestructure')).toBe('true');
+    });
+    expect(lastQuery(requests, TRANSACTIONS_PATH)?.get('plantId')).toBe('7');
   });
 });
 

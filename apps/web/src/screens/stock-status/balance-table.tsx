@@ -16,20 +16,18 @@ import { ListTable } from '../../patterns/list-table';
 import { locationOptionLabel } from '../../patterns/location-label';
 import { formatQty } from '../../patterns/package-qty';
 import { ROW_PICK_CLASS } from '../../patterns/row-pick';
-import { SYSTEM_LOCATION_ROLE } from '../../patterns/system-location';
 import { warehouseLocalName } from '../../patterns/warehouse-name';
 import { formatTransactionAt } from './as-of';
 import { inventoryTone, qualityTone } from './code-tone';
 import type { StockCodeNames } from './code-names';
 import { CutCell, LotNoCell } from './cut-cells';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
+import { isWholeLocation, WHOLE_LOCATION_LABEL } from './place-label';
 import { sortableKeysOf, toSortState, type SortKey } from './sort';
 import { toGroupKey, toRowKey, type BalanceView } from './types';
 import { groupAxisOf, type ViewAxis } from './view-axis';
 
 const t = messages.stockStatus;
-const systemRoles = messages.warehouseLocation.values.systemRoles;
-const WHOLE_LOCATION_SUFFIX = 'SYS-WHOLE';
 
 const NAME_CAP = 168;
 const PLACE_CAP = 128;
@@ -94,9 +92,7 @@ const itemLabelOf = (row: BalanceView): string =>
       : `${row.itemCode} · ${row.itemName}`;
 
 export const locationLabelOf = (row: BalanceView, locationLookup?: ReferenceSource): string => {
-  if (row.locationCode?.endsWith(WHOLE_LOCATION_SUFFIX) === true) {
-    return systemRoles[SYSTEM_LOCATION_ROLE.warehouseWhole];
-  }
+  if (isWholeLocation(row.locationCode)) return WHOLE_LOCATION_LABEL;
   if (row.locationId === null && row.locationCode === null) return t.values.empty;
   if (locationLookup !== undefined) {
     const named = toReference(locationLookup, row.locationId);
