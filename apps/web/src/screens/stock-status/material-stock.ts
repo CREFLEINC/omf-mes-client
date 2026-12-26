@@ -45,7 +45,10 @@ export interface MaterialStockScope {
 
 export const toMaterialStockQuery = (
   scope: MaterialStockScope,
-  filters: Pick<BalanceFilters, 'finishedItem' | 'productionQty' | 'keyword' | 'stockStatus'>,
+  filters: Pick<
+    BalanceFilters,
+    'finishedItem' | 'productionQty' | 'keyword' | 'stockStatus' | 'itemType'
+  >,
   sort: MaterialSortKey | null,
 ): MaterialStockQuery => ({
   plantId: scope.plantId,
@@ -56,6 +59,7 @@ export const toMaterialStockQuery = (
         finishedItemId: Number(filters.finishedItem),
         productionQty: filters.productionQty === '' ? 1 : Number(filters.productionQty),
       }),
+  ...(filters.itemType === '' ? {} : { itemTypeCode: [filters.itemType] }),
   ...(filters.keyword === '' ? {} : { q: filters.keyword }),
   ...(filters.stockStatus === '' ? {} : { status: filters.stockStatus }),
   ...(sort === null ? {} : { sort }),

@@ -442,24 +442,25 @@ describe('StockStatusScreen — 완제품의 자재 재고', () => {
     });
   });
 
-  it('품목 유형을 고르면 그 유형을 재고 없는 품목까지 부르고, 재고 있음을 누르면 뺀다', async () => {
+  it('품목 유형을 골라도 자재 재고 조회로 부르고 재고 상태를 함께 거른다', async () => {
     const { requests, user } = render('?type=RAW_MATERIAL');
 
-    const listQuery = () =>
-      requestsTo(requests, BALANCES_PATH)
-        .map((request) => new URL(request.url).searchParams)
-        .filter((query) => query.has('itemTypeCode'))
-        .at(-1);
     await waitFor(() => {
-      expect(listQuery()?.get('includeUnstocked')).toBe('true');
+      expect(lastQuery(requests, MATERIAL_PATH)?.get('itemTypeCode')).toBe('RAW_MATERIAL');
     });
-    expect(listQuery()?.get('itemTypeCode')).toBe('RAW_MATERIAL');
-    expect(listQuery()?.get('plantId')).toBe('7');
+    expect(
+      requestsTo(requests, BALANCES_PATH).some((request) =>
+        new URL(request.url).searchParams.has('itemTypeCode'),
+      ),
+    ).toBe(false);
 
-    await user.click(await screen.findByRole('button', { name: t.material.status.inStock }));
+    await user.click(
+      await screen.findByRole('button', { name: new RegExp(`^${t.material.status.inStock}`) }),
+    );
     await waitFor(() => {
-      expect(listQuery()?.has('includeUnstocked')).toBe(false);
+      expect(lastQuery(requests, MATERIAL_PATH)?.get('status')).toBe('ENOUGH');
     });
+    expect(lastQuery(requests, MATERIAL_PATH)?.get('itemTypeCode')).toBe('RAW_MATERIAL');
   });
 
   it('LOT별 보기는 완제품의 자재 가운데 재고가 있는 줄만 부른다', async () => {

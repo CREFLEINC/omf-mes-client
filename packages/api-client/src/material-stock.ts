@@ -40,6 +40,7 @@ export type MaterialStockSortColumn =
 export interface MaterialStockQuery {
   plantId: number;
   warehouseId?: number;
+  itemTypeCode?: string[];
   finishedItemId?: number;
   productionQty?: number;
   q?: string;
@@ -166,7 +167,6 @@ export interface MaterialStockPaths {
       parameters: Omit<BalancesGet['parameters'], 'query'> & {
         query?: NonNullable<BalancesGet['parameters']['query']> & {
           finishedItemId?: number;
-          includeUnstocked?: boolean;
           lotNo?: string;
           q?: string;
         };
