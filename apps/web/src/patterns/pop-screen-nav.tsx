@@ -303,19 +303,16 @@ const TopBar = ({
 
   return (
     <div className="pop-nav-top" ref={topRef}>
-      <Chip
-        variant="status"
-        size="md"
-        status={
-          connection === 'online' ? 'success' : connection === 'offline' ? 'warning' : 'error'
-        }
-      >
-        {connection === 'online'
-          ? common.online
-          : connection === 'offline'
-            ? common.offline
-            : common.serverDown}
-      </Chip>
+      {connection !== 'online' && (
+        <Chip
+          className="pop-nav-top__connection"
+          variant="status"
+          size="md"
+          status={connection === 'offline' ? 'warning' : 'error'}
+        >
+          {connection === 'offline' ? common.offline : common.serverDown}
+        </Chip>
+      )}
       <span className="pop-nav-top__brand">{nav.brand}</span>
       <PopVersionTag />
       <span className="pop-nav-top__chip pop-nav-top__terminal" title={terminalText}>

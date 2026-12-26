@@ -2872,6 +2872,8 @@
   min-width: 0;
   aspect-ratio: 1;
   padding-inline: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .pop-nav-top .pop-nav-top__icon-button .pop-nav-icon {
@@ -3052,7 +3054,7 @@
   padding: 0 24px;
 }
 
-.pop-nav[data-view='pc'] > .pop-nav-top > :first-child {
+.pop-nav[data-view='pc'] .pop-nav-top__connection {
   box-sizing: border-box;
   block-size: 24px;
   min-block-size: 0;
