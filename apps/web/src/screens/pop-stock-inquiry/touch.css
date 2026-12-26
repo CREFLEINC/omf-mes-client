@@ -17,7 +17,7 @@
 .pst-findbar {
   display: grid;
   flex: none;
-  grid-template-columns: 300px minmax(0, 1fr);
+  grid-template-columns: 490px minmax(0, 1fr);
   gap: 12px;
 }
 
