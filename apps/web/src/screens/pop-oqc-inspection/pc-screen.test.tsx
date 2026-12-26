@@ -41,7 +41,9 @@ const LOOKUP: LotOqcLookup = {
   inspectionPlanVersionId: 3101,
   lastJudgment: null,
   blockedCode: null,
+  workOrderNo: null,
   removalLocations: [],
+  openDefectLots: [],
   removalBlockedCode: null,
 };
 

@@ -99,6 +99,7 @@ export const nonconformanceFixture = (overrides: Partial<Nonconformance> = {}): 
       qualityStatusAfterCode: 'DEFECTIVE',
     },
   ],
+  removedFrom: [],
   versionNo: 3,
   ...overrides,
 });
