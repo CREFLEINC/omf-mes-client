@@ -1,6 +1,6 @@
 import type { ApiError, components } from '@omf-mes/api-client';
 
-import { MATERIAL_WAREHOUSE, PRODUCTION_WAREHOUSE } from '../../../patterns/warehouse-types';
+import { MATERIAL_WAREHOUSE } from '../../../patterns/warehouse-types';
 
 export type IssueRequest = components['schemas']['MaterialIssueRequest'];
 export type IssueRequestLine = components['schemas']['MaterialIssueRequestLine'];
@@ -14,37 +14,21 @@ export const WATCHED_STATUSES = ['DISPATCHED', 'IN_PROGRESS', 'COMPLETED'] as co
 const PIECE_UOM = 'EA';
 const SERVER_FAULT = 500;
 
-export interface RequestSources {
-  warehouses: Warehouse[];
-  linkedWarehouseId: number | null;
-}
-
-export const requestSourcesOf = (
+export const sourceWarehousesOf = (
   warehouses: readonly Warehouse[],
   ownWarehouseId: number,
-): RequestSources => {
+): Warehouse[] => {
   const own = warehouses.find((each) => each.warehouseId === ownWarehouseId);
-  const inPlant = warehouses.filter((each) => each.plantId === own?.plantId && each.isActive);
-  const materials = inPlant.filter(
-    (each) => each.warehouseTypeCode === MATERIAL_WAREHOUSE && !each.isDefect,
+  const materials = warehouses.filter(
+    (each) =>
+      each.plantId === own?.plantId &&
+      each.warehouseTypeCode === MATERIAL_WAREHOUSE &&
+      each.isActive &&
+      !each.isDefect,
   );
   const linked = materials.find((each) => each.warehouseId === own?.replenishSourceWarehouseId);
 
-  if (linked === undefined) {
-    return { warehouses: materials.slice(0, FREE_STOCK_WAREHOUSES_MAX), linkedWarehouseId: null };
-  }
-
-  const linkedIds = new Set(
-    inPlant
-      .filter((each) => each.warehouseTypeCode === PRODUCTION_WAREHOUSE)
-      .map((each) => each.replenishSourceWarehouseId),
-  );
-  const others = materials.filter((each) => each !== linked && linkedIds.has(each.warehouseId));
-
-  return {
-    warehouses: [linked, ...others].slice(0, FREE_STOCK_WAREHOUSES_MAX),
-    linkedWarehouseId: linked.warehouseId,
-  };
+  return linked === undefined ? materials.slice(0, FREE_STOCK_WAREHOUSES_MAX) : [linked];
 };
 
 export interface FreeStock {
@@ -55,12 +39,9 @@ export interface FreeStock {
 
 export const freeStocksOf = (
   rows: readonly FreeStockRow[],
-  { warehouses, linkedWarehouseId }: RequestSources,
-): FreeStock[] => {
-  const linkedFirst = ({ warehouseId }: FreeStock): number =>
-    warehouseId === linkedWarehouseId ? 0 : 1;
-
-  return rows
+  warehouses: readonly Warehouse[],
+): FreeStock[] =>
+  rows
     .flatMap(({ warehouseId, freeQty }) => {
       const warehouse = warehouses.find((each) => each.warehouseId === warehouseId);
 
@@ -68,13 +49,7 @@ export const freeStocksOf = (
         ? []
         : [{ warehouseId, warehouseCode: warehouse.warehouseCode, freeQty }];
     })
-    .sort(
-      (left, right) =>
-        linkedFirst(left) - linkedFirst(right) ||
-        right.freeQty - left.freeQty ||
-        left.warehouseId - right.warehouseId,
-    );
-};
+    .sort((left, right) => right.freeQty - left.freeQty || left.warehouseId - right.warehouseId);
 
 export type RequestStage = 'waiting' | 'picking' | 'arriving';
 

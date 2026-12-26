@@ -31,7 +31,7 @@ import {
   readQty,
   requestFailureOf,
   resultOf,
-  requestSourcesOf,
+  sourceWarehousesOf,
   type IssueRequest,
   type RequestFailure,
   type RequestResult,
@@ -116,10 +116,14 @@ export const MaterialRequestPanel = ({
   const failureText = useLoadFailure();
   const { worker } = useWorkerSession();
   const online = useOnlineStatus();
-  const sources = requestSourcesOf(warehouses, warehouseId);
+  const sources = sourceWarehousesOf(warehouses, warehouseId);
+  const [onlySource, anotherSource] = sources;
+  const noStock = t.free.none(
+    anotherSource === undefined ? (onlySource?.warehouseCode ?? null) : null,
+  );
   const free = useFreeStock(
     item.itemId,
-    sources.warehouses.map((each) => each.warehouseId),
+    sources.map((each) => each.warehouseId),
   );
   const requests = useOpenRequests(warehouseId, item.itemId);
   const sharedLines = useSharedRequestLines(requests.data ?? []);
@@ -134,7 +138,7 @@ export const MaterialRequestPanel = ({
 
   const busy = request.isPending || cancel.isPending;
   const stocks = freeStocksOf(free.data ?? [], sources);
-  const freeKnown = sources.warehouses.length === 0 || free.isSuccess;
+  const freeKnown = sources.length === 0 || free.isSuccess;
   const most = stocks[0]?.freeQty ?? 0;
   const { qty, problem } = readQty(typed, uomCode);
   const withUom = (value: number): string => `${qtyText(value)} ${uomCode}`.trim();
@@ -160,7 +164,7 @@ export const MaterialRequestPanel = ({
       : !freeKnown
         ? t.needFree
         : stocks.length === 0
-          ? t.free.none
+          ? noStock
           : qty === null
             ? t.needQty
             : undefined;
@@ -179,7 +183,7 @@ export const MaterialRequestPanel = ({
         setNotice({
           kind: 'failed',
           of: 'request',
-          failure: { kind: 'refused', message: t.free.none },
+          failure: { kind: 'refused', message: noStock },
         });
         signal('reject');
         return;
@@ -263,9 +267,7 @@ export const MaterialRequestPanel = ({
             }
           />
         ) : null}
-        {freeKnown && stocks.length === 0 ? (
-          <p className="stock-inquiry__none">{t.free.none}</p>
-        ) : null}
+        {freeKnown && stocks.length === 0 ? <p className="stock-inquiry__none">{noStock}</p> : null}
         {stocks.length === 0 ? null : (
           <ul className="list-box list-box--rows">
             {stocks.map((stock) => (

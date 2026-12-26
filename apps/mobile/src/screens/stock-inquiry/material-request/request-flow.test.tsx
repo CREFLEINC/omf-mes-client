@@ -343,15 +343,6 @@ describe('PDA 자재 요청', () => {
     ).toBeInTheDocument();
   });
 
-  it('연결된 자재 창고의 양으로 요청할 수 있는 수량을 알리고 연결되지 않은 창고는 보이지 않는다', async () => {
-    const server = newServer({ linkedWarehouseId: 64, free: [free(64, 300)] });
-    const user = await openPanel(server);
-    await enter(user, '500');
-
-    expect(await screen.findByText('300 EA까지만 요청됩니다')).toBeInTheDocument();
-    expect(server.freeQueries.map((query) => query.get('warehouseIds'))).toEqual(['64']);
-  });
-
   it('포장 단위에 맞춰 늘어난 수량을 알린다', async () => {
     const server = newServer({
       createReplies: [
@@ -371,8 +362,20 @@ describe('PDA 자재 요청', () => {
     const user = await openPanel(newServer({ free: [] }));
     await enter(user, '10');
 
-    expect((await screen.findAllByText('자재 창고에 보낼 수 있는 재고가 없습니다')).length).toBe(2);
+    expect((await screen.findAllByText('자재 창고에서 보낼 수 있는 재고가 없습니다')).length).toBe(
+      2,
+    );
     expect(await requestButton()).toBeDisabled();
+  });
+
+  it('연결된 자재 창고에 재고가 없으면 다른 자재 창고를 묻지 않고 그 창고에 없다고 알린다', async () => {
+    const server = newServer({ linkedWarehouseId: 64, free: [free(64, 0)] });
+    const user = await openPanel(server);
+    await enter(user, '10');
+
+    expect((await screen.findAllByText('WH32에서 보낼 수 있는 재고가 없습니다')).length).toBe(2);
+    expect(await requestButton()).toBeDisabled();
+    expect(server.freeQueries.map((query) => query.get('warehouseIds'))).toEqual(['64']);
   });
 
   it('보낼 수 있는 양을 확인하지 못하면 요청을 막고 다시 조회하게 한다', async () => {
@@ -382,7 +385,9 @@ describe('PDA 자재 요청', () => {
     const retry = await screen.findByRole('button', { name: '다시 조회' }, { timeout: 5000 });
     expect(await requestButton()).toBeDisabled();
     expect(screen.getByText('보낼 수 있는 양을 확인해야 요청할 수 있습니다')).toBeInTheDocument();
-    expect(screen.queryByText('자재 창고에 보낼 수 있는 재고가 없습니다')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('자재 창고에서 보낼 수 있는 재고가 없습니다'),
+    ).not.toBeInTheDocument();
 
     server.freeFails = false;
     await user.click(retry);
