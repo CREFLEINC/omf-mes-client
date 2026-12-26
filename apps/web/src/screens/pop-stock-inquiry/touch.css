@@ -96,6 +96,12 @@
   gap: 16px;
 }
 
+.pu-itemname.pst-itemname > b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .pst-open > .pu-itemname > b {
   font-size: 20px;
 }
@@ -150,6 +156,18 @@
 }
 
 .pst-col-transit {
+  width: 88px;
+}
+
+.pst-items-tight .pst-col-main {
+  width: 140px;
+}
+
+.pst-items-tight .pst-col-qty {
+  width: 110px;
+}
+
+.pst-items-tight .pst-col-qty + .pst-col-qty {
   width: 88px;
 }
 
