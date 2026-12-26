@@ -15,6 +15,7 @@ export interface RequestItem {
   itemId: number;
   itemCode: string;
   itemName: string;
+  itemSpec?: string | null;
   uom: string | number;
   requestedQty: number;
   pickedQty: number;
@@ -28,6 +29,7 @@ export const requestItemsOf = ({ items, lines }: PickingOrderDetail): RequestIte
       itemId: item.itemId,
       itemCode: item.itemCode,
       itemName: item.itemName,
+      itemSpec: item.itemSpec,
       uom: item.uomCode,
       requestedQty: item.requestedQty,
       pickedQty: item.pickedQty,
@@ -47,6 +49,7 @@ export const requestItemsOf = ({ items, lines }: PickingOrderDetail): RequestIte
       itemId: line.itemId,
       itemCode: line.itemCode ?? '',
       itemName: line.itemName ?? '',
+      itemSpec: line.itemSpec,
       uom: line.uomId,
       requestedQty,
       pickedQty,

@@ -108,7 +108,7 @@ export const PcShipmentHistory = () => {
       key: 'itemSpec',
       header: messages.common.itemSpec,
       width: 200,
-      render: (row) => <PcItemSpec of={{ itemCode: row.itemCode }} />,
+      render: (row) => <PcItemSpec spec={row.itemSpec} />,
     },
     pcQtyColumn('qty', t.lots.qty, 100, (row) => formatQty(row.qty)),
     pcMidColumn('uom', stock.columns.uom, 60, (row) => uom.labelOf(row.uomId) ?? t.none),

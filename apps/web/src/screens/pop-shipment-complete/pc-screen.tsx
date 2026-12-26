@@ -86,7 +86,7 @@ const columnsAfter = (before: number): PcColumn<SearchRowView>[] => [
     header: messages.common.itemSpec,
     width: 140,
     render: (row) =>
-      row.firstItem === null ? stock.none : <PcItemSpec of={{ itemCode: row.firstItem.code }} />,
+      row.firstItem === null ? stock.none : <PcItemSpec spec={row.firstItem.spec} />,
   },
   pcQtyColumn('itemCount', t.pc.itemCount, 60, (row) =>
     formatQty(row.firstItem === null ? 0 : row.moreItems + 1),

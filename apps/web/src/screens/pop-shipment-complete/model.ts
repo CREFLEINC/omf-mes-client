@@ -207,7 +207,7 @@ export interface SearchRowView {
   blockedCount: number;
   noPickedLot: boolean;
   blockerSummary: { code: BlockerCode; count: number }[];
-  firstItem: { code: string; name: string } | null;
+  firstItem: { code: string; name: string; spec?: string | null } | null;
   moreItems: number;
   lineCount: number;
   lotCount: number;
@@ -230,7 +230,10 @@ export const toSearchRow = (row: ShipmentRequestRow): SearchRowView => {
     shipmentRequestId: row.shipmentRequestId,
     shipmentRequestNo: row.shipmentRequestNo,
     code: row.code,
-    firstItem: first === undefined ? null : { code: first.itemCode, name: first.itemName },
+    firstItem:
+      first === undefined
+        ? null
+        : { code: first.itemCode, name: first.itemName, spec: first.itemSpec },
     moreItems: Math.max(items.length - 1, 0),
     customerId: row.customerId,
     customerName: row.customer?.partnerName ?? '',

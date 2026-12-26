@@ -159,7 +159,7 @@ export const PcMaterialReturn = () => {
       key: 'itemSpec',
       header: messages.common.itemSpec,
       width: 110,
-      render: (lot) => <PcItemSpec of={{ itemCode: lot.item.itemCode }} />,
+      render: (lot) => <PcItemSpec spec={lot.item.itemSpec} />,
     },
     pcTextColumn('lotNo', t.findByWo.lotTable.lotNo, 324, (lot) => lot.lotNo),
     pcQtyColumn('returnable', t.pc.returnable, 78, (lot) => formatQty(lot.returnableQty)),
@@ -182,7 +182,7 @@ export const PcMaterialReturn = () => {
       key: 'itemSpec',
       header: messages.common.itemSpec,
       width: 140,
-      render: (line) => <PcItemSpec of={{ itemCode: line.itemCode }} />,
+      render: (line) => <PcItemSpec spec={line.itemSpec} />,
     },
     pcTextColumn('lotNo', t.pop.table.lotNo, 316, (line) => line.lotNo),
     pcMidColumn('qty', t.pc.qty, 104, (line, index) => (

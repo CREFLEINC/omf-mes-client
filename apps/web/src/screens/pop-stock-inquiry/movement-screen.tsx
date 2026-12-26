@@ -77,7 +77,7 @@ const itemColumns = (before: number): PcColumn<WarehouseMovementItem>[] => [
     key: 'spec',
     header: messages.common.itemSpec,
     width: 200,
-    render: (row) => <PcItemSpec of={{ itemCode: row.itemCode }} />,
+    render: (row) => <PcItemSpec spec={row.itemSpec} />,
   },
   pcQtyColumn('difference', tm.list.columns.difference, 110, (row) =>
     movementQty(row.differenceQty, 'psi-bad'),
@@ -130,7 +130,7 @@ const documentColumns = (before: number): PcColumn<WarehouseMovementDocumentRow>
     key: 'spec',
     header: messages.common.itemSpec,
     width: 150,
-    render: (row) => <PcItemSpec of={{ itemCode: row.itemCode }} />,
+    render: (row) => <PcItemSpec spec={row.itemSpec} />,
   },
   pcQtyColumn('difference', tm.documents.columns.difference, 100, (row) =>
     movementQty(row.differenceQty, 'psi-bad'),

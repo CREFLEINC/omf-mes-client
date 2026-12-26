@@ -109,7 +109,7 @@ const itemColumns = <Row extends { item: MaterialLotPair['item'] }>(
     header: messages.common.itemSpec,
     width: 130,
     cutTo: 130,
-    render: (row) => <PcItemSpec of={{ itemCode: row.item.code }} />,
+    render: (row) => <PcItemSpec spec={row.item.spec} />,
   },
 ];
 

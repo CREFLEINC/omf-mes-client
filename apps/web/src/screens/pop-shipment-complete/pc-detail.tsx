@@ -92,7 +92,7 @@ export const PcDetail = ({ completion }: { completion: Completion }) => {
       key: 'itemSpec',
       header: messages.common.itemSpec,
       width: 130,
-      render: (line) => <PcItemSpec of={{ itemCode: line.itemCode }} />,
+      render: (line) => <PcItemSpec spec={line.itemSpec} />,
     },
     pcQtyColumn('lotCount', t.lines.columns.lotCount, 64, (line) => formatQty(line.lotCount)),
     pcTextColumn('warehouse', t.bu012.warehouseColumn, 170, warehouseText),

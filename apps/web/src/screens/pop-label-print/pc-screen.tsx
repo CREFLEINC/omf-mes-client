@@ -147,7 +147,7 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
       key: 'itemSpec',
       header: messages.common.itemSpec,
       width: 110,
-      render: (label) => <PcItemSpec of={{ itemCode: label.item.itemCode }} />,
+      render: (label) => <PcItemSpec spec={label.item.itemSpec} />,
     },
     pcTextColumn('number', t.number, kind === 'bundle' ? 90 : 340, numberOf),
     {

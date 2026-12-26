@@ -54614,6 +54614,11 @@ export interface components {
       itemCode: string;
       /** @example CASE LOWER ASSY */
       itemName: string;
+      /**
+       * @description 품목 규격(ERP SPEC) — 없으면 null. 화면이 줄마다 품목을 따로 부르지 않게 한다(사용자 승인 2026-12-26)
+       * @example 0.5Tx120x80
+       */
+      itemSpec?: string | null;
       /** @example EA */
       uomCode: string;
       /** @description 단말 공장의 제품 창고(불량창고 제외) 재고 — 창고마다 한 줄. 마지막 판정이 보류면 불량창고 재고도 든다(사용자 결정 2026-12-17). 창고 이동 중인 재고는 뺀다. */
@@ -60793,6 +60798,11 @@ export interface components {
         itemId: number;
         itemCode: string;
         itemName: string;
+        /**
+         * @description 품목 규격(ERP SPEC) — 없으면 null. 화면이 줄마다 품목을 따로 부르지 않게 한다(사용자 승인 2026-12-26)
+         * @example 0.5Tx120x80
+         */
+        itemSpec?: string | null;
       };
       /** @description 등록 수량 */
       qty: number;
@@ -65032,6 +65042,11 @@ export interface components {
        */
       readonly itemName?: string;
       /**
+       * @description 품목 규격(ERP SPEC) — 없으면 null. 화면이 줄마다 품목을 따로 부르지 않게 한다(사용자 승인 2026-12-26)
+       * @example 0.5Tx120x80
+       */
+      itemSpec?: string | null;
+      /**
        * @description 화면이 보이는 값. 근거: M-01-08 §3
        * @example 0001234500000012002607310001230007
        */
@@ -65250,6 +65265,11 @@ export interface components {
         itemId: number;
         itemCode: string;
         itemName: string;
+        /**
+         * @description 품목 규격(ERP SPEC) — 없으면 null. 화면이 줄마다 품목을 따로 부르지 않게 한다(사용자 승인 2026-12-26)
+         * @example 0.5Tx120x80
+         */
+        itemSpec?: string | null;
       } | null;
       /**
        * @description 원천 출고 요청 줄들의 요청 수량 합 — 줄 단위가 하나일 때만. 단위가 섞이거나 출하 피킹이면 null(uomCode 도 null). itemCount 와 같이 요청서 전체 줄로 센다. 근거: 클라이언트 E2E 점검 25(2026-12-15 사용자 승인)
@@ -68154,6 +68174,11 @@ export interface components {
         itemId: number;
         itemCode: string;
         itemName: string;
+        /**
+         * @description 품목 규격(ERP SPEC) — 없으면 null. 화면이 줄마다 품목을 따로 부르지 않게 한다(사용자 승인 2026-12-26)
+         * @example 0.5Tx120x80
+         */
+        itemSpec?: string | null;
       };
       /** Format: int64 */
       uomId: number;
@@ -68246,6 +68271,11 @@ export interface components {
         itemId: number;
         itemCode: string;
         itemName: string;
+        /**
+         * @description 품목 규격(ERP SPEC) — 없으면 null. 화면이 줄마다 품목을 따로 부르지 않게 한다(사용자 승인 2026-12-26)
+         * @example 0.5Tx120x80
+         */
+        itemSpec?: string | null;
       };
       /** @description 묶음 합계 — lots 수량의 합 */
       qty: number;
@@ -68564,6 +68594,11 @@ export interface components {
       itemId: number;
       code: string;
       name: string;
+      /**
+       * @description 품목 규격(ERP SPEC) — 없으면 null. 화면이 줄마다 품목을 따로 부르지 않게 한다(사용자 승인 2026-12-26)
+       * @example 0.5Tx120x80
+       */
+      spec?: string | null;
       /**
        * @description 품목 기본 단위 — LOT 수량 단위
        * @example EA
@@ -69155,6 +69190,11 @@ export interface components {
       itemCode: string;
       /** @example 자재 M */
       itemName: string;
+      /**
+       * @description 품목 규격(ERP SPEC) — 없으면 null. 화면이 줄마다 품목을 따로 부르지 않게 한다(사용자 승인 2026-12-26)
+       * @example 0.5Tx120x80
+       */
+      itemSpec?: string | null;
       /** @example EA */
       uomCode: string;
       /**
@@ -69894,6 +69934,11 @@ export interface components {
       /** @description 단말의 기간 조회에서 실린다 — LOT 대상일 때 그 LOT 의 품목. LOT 이 없는 줄은 null */
       itemCode?: string | null;
       itemName?: string | null;
+      /**
+       * @description 품목 규격(ERP SPEC) — 없으면 null. 화면이 줄마다 품목을 따로 부르지 않게 한다(사용자 승인 2026-12-26)
+       * @example 0.5Tx120x80
+       */
+      itemSpec?: string | null;
       /** @description 단말의 기간 조회에서만 실린다(모든 줄) — 발행과 같은 대상 자격 규칙으로 본 값. 폐기 · 불량 LOT, 실적이 없는 생산 LOT, 지워진 위치는 false. 단말의 라벨 공정 권한은 보지 않는다(발행 때 403) */
       reprintable?: boolean;
       /** @description 단말의 기간 조회에서만 실린다 — POP 이 라벨을 다시 그릴 값. reprintable 이 true 인 자재 LOT 라벨 · 위치 라벨 줄에만 있다(생산 LOT 라벨은 없다) */
@@ -72178,6 +72223,11 @@ export interface components {
         itemId: number;
         itemCode: string;
         itemName: string;
+        /**
+         * @description 품목 규격(ERP SPEC) — 없으면 null. 화면이 줄마다 품목을 따로 부르지 않게 한다(사용자 승인 2026-12-26)
+         * @example 0.5Tx120x80
+         */
+        itemSpec?: string | null;
       };
       uom: {
         /** Format: int64 */
@@ -72296,6 +72346,11 @@ export interface components {
         itemId: number;
         itemCode: string;
         itemName: string;
+        /**
+         * @description 품목 규격(ERP SPEC) — 없으면 null. 화면이 줄마다 품목을 따로 부르지 않게 한다(사용자 승인 2026-12-26)
+         * @example 0.5Tx120x80
+         */
+        itemSpec?: string | null;
       };
       uom: {
         /** Format: int64 */
@@ -78945,6 +79000,11 @@ export interface components {
        */
       itemName?: string;
       /**
+       * @description 품목 규격(ERP SPEC) — 없으면 null. 화면이 줄마다 품목을 따로 부르지 않게 한다(사용자 승인 2026-12-26)
+       * @example 0.5Tx120x80
+       */
+      itemSpec?: string | null;
+      /**
        * @description 품목 한국어 이름(품목 nameKo) — 목록·상세 줄마다. 없으면 null
        * @example 센서 모듈 A
        */
@@ -81405,6 +81465,11 @@ export interface components {
       /** @description 품목 이름 */
       itemName: string;
       /**
+       * @description 품목 규격(ERP SPEC) — 없으면 null. 화면이 줄마다 품목을 따로 부르지 않게 한다(사용자 승인 2026-12-26)
+       * @example 0.5Tx120x80
+       */
+      itemSpec?: string | null;
+      /**
        * Format: int64
        * @example 1001
        */
@@ -81769,6 +81834,11 @@ export interface components {
        * @example 센서 모듈 A
        */
       itemName: string;
+      /**
+       * @description 품목 규격(ERP SPEC) — 없으면 null. 화면이 줄마다 품목을 따로 부르지 않게 한다(사용자 승인 2026-12-26)
+       * @example 0.5Tx120x80
+       */
+      itemSpec?: string | null;
       /**
        * @description 단위 코드(표시용 · 피처 010)
        * @example EA
@@ -82571,6 +82641,11 @@ export interface components {
         /** @example 품목 */
         itemName: string;
         /**
+         * @description 품목 규격(ERP SPEC) — 없으면 null. 화면이 줄마다 품목을 따로 부르지 않게 한다(사용자 승인 2026-12-26)
+         * @example 0.5Tx120x80
+         */
+        itemSpec?: string | null;
+        /**
          * Format: int64
          * @example 1001
          */
@@ -82848,6 +82923,11 @@ export interface components {
         itemCode: string;
         /** @example 제품 */
         itemName: string;
+        /**
+         * @description 품목 규격(ERP SPEC) — 없으면 null. 화면이 줄마다 품목을 따로 부르지 않게 한다(사용자 승인 2026-12-26)
+         * @example 0.5Tx120x80
+         */
+        itemSpec?: string | null;
         /** @example EA */
         uomCode: string;
         /** @example NORMAL */
@@ -83049,6 +83129,11 @@ export interface components {
         itemCode: string;
         /** @example 제품 */
         itemName: string;
+        /**
+         * @description 품목 규격(ERP SPEC) — 없으면 null. 화면이 줄마다 품목을 따로 부르지 않게 한다(사용자 승인 2026-12-26)
+         * @example 0.5Tx120x80
+         */
+        itemSpec?: string | null;
         /** @example EA */
         uomCode: string;
       };

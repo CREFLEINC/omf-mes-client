@@ -192,8 +192,7 @@ export const PcLabelHistory = () => {
       key: 'itemSpec',
       header: messages.common.itemSpec,
       width: 150,
-      render: (row) =>
-        row.itemCode == null ? stock.none : <PcItemSpec of={{ itemCode: row.itemCode }} />,
+      render: (row) => (row.itemCode == null ? stock.none : <PcItemSpec spec={row.itemSpec} />),
     },
     pcTextColumn('code', t.pc.code, 330, numberOf),
     pcQtyColumn('issueSeq', t.table.issueSeq, 82, (row) => row.issueSeq),
