@@ -6,22 +6,14 @@ import type { NeedRow } from './model';
 import '../../patterns/list-box.css';
 
 const t = messages.materialInput.table;
-const tm = messages.materialInput.mold;
-
-export interface MoldLine {
-  code: string;
-  name: string;
-  done: boolean;
-}
 
 interface NeedTableProps {
   rows: readonly NeedRow[];
-  mold: MoldLine | null;
   cancelLocked: boolean;
   onCancel: (row: NeedRow) => void;
 }
 
-export const NeedTable = ({ rows, mold, cancelLocked, onCancel }: NeedTableProps) => {
+export const NeedTable = ({ rows, cancelLocked, onCancel }: NeedTableProps) => {
   const done = rows.filter((row) => row.state === 'done').length;
 
   return (
@@ -45,18 +37,6 @@ export const NeedTable = ({ rows, mold, cancelLocked, onCancel }: NeedTableProps
           </tr>
         </thead>
         <tbody>
-          {mold === null ? null : (
-            <tr data-done={mold.done}>
-              <td className="minput-table__item">
-                <span className="minput-table__code">{mold.code}</span>
-                <span className="minput-table__name">{tm.name(mold.name)}</span>
-              </td>
-              <td className="minput-table__num">
-                <span className="minput-table__short">{mold.done ? tm.mounted : tm.toScan}</span>
-              </td>
-              <td />
-            </tr>
-          )}
           {rows.map((row) => (
             <tr key={row.itemId} data-done={row.state === 'done'}>
               <td className="minput-table__item">

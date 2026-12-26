@@ -48,7 +48,8 @@ export const materialInput = {
   },
 
   mold: {
-    name: (name: string) => `금형 ${name}`,
+    title: '투입할 금형',
+    state: '상태',
     toScan: '스캔 필요',
     mounted: '장착 완료',
     confirmed: (mold: string) => `금형 ${mold} 장착 확인되었습니다`,

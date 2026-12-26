@@ -51,7 +51,8 @@ export const materialInput: Translated<typeof ko.materialInput> = {
   },
 
   mold: {
-    name: (name: string) => `Khuôn ${name}`,
+    title: 'Khuôn cần lắp',
+    state: 'Trạng thái',
     toScan: 'Cần quét',
     mounted: 'Đã lắp',
     confirmed: (mold: string) => `Đã xác nhận lắp khuôn ${mold}`,

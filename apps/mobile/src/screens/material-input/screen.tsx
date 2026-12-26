@@ -47,7 +47,8 @@ import {
   type NeedRow,
   type WorkOrder,
 } from './model';
-import { NeedTable, type MoldLine } from './need-table';
+import { MoldTable, type MoldLine } from './mold-table';
+import { NeedTable } from './need-table';
 import { equipmentNameOf, OrderList, type ListNotice } from './order-list';
 import {
   materialInputKeys,
@@ -575,6 +576,8 @@ export const MaterialInputScreen = () => {
         />
       )}
 
+      {moldLine === null ? null : <MoldTable mold={moldLine} />}
+
       {board.isPending ? <p role="status">{t.order.loading}</p> : null}
       {board.isError ? (
         <FailureBanner variant="error" title={failureText(board.error, t.order.loadFailed)} />
@@ -582,10 +585,9 @@ export const MaterialInputScreen = () => {
       {board.isSuccess && rows.length === 0 ? (
         <AlertBanner variant="info" title={t.table.none} />
       ) : null}
-      {rows.length === 0 && moldLine === null ? null : (
+      {rows.length === 0 ? null : (
         <NeedTable
           rows={rows}
-          mold={moldLine}
           cancelLocked={busy || offline}
           onCancel={(row) => {
             setChosen(
