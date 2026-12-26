@@ -152,7 +152,8 @@ export const stockInquiry = {
       legend: '자재 창고에서 보낼 수 있는 양',
       loading: '보낼 수 있는 양을 확인하는 중입니다',
       loadFailed: '보낼 수 있는 양을 확인하지 못했습니다',
-      none: '자재 창고에 보낼 수 있는 재고가 없습니다',
+      none: (warehouse: string | null): string =>
+        `${warehouse ?? '자재 창고'}에서 보낼 수 있는 재고가 없습니다`,
       columns: { warehouse: '자재 창고', qty: '보낼 수 있는 양' },
     },
     qty: '요청 수량',

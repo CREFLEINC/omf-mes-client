@@ -18,17 +18,17 @@ export const sourceWarehousesOf = (
   warehouses: readonly Warehouse[],
   ownWarehouseId: number,
 ): Warehouse[] => {
-  const plantId = warehouses.find((each) => each.warehouseId === ownWarehouseId)?.plantId;
+  const own = warehouses.find((each) => each.warehouseId === ownWarehouseId);
+  const materials = warehouses.filter(
+    (each) =>
+      each.plantId === own?.plantId &&
+      each.warehouseTypeCode === MATERIAL_WAREHOUSE &&
+      each.isActive &&
+      !each.isDefect,
+  );
+  const linked = materials.find((each) => each.warehouseId === own?.replenishSourceWarehouseId);
 
-  return warehouses
-    .filter(
-      (each) =>
-        each.plantId === plantId &&
-        each.warehouseTypeCode === MATERIAL_WAREHOUSE &&
-        each.isActive &&
-        !each.isDefect,
-    )
-    .slice(0, FREE_STOCK_WAREHOUSES_MAX);
+  return linked === undefined ? materials.slice(0, FREE_STOCK_WAREHOUSES_MAX) : [linked];
 };
 
 export interface FreeStock {

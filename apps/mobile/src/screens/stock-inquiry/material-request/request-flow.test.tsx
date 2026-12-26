@@ -47,6 +47,7 @@ interface Sent {
 
 interface Server {
   ownTypeCode: string;
+  linkedWarehouseId: number | null;
   free: Record<string, unknown>[];
   freeFails: boolean;
   requests: Record<string, unknown>[];
@@ -90,6 +91,7 @@ const issueRequest = (id: number, over: Record<string, unknown> = {}) => ({
 
 const newServer = (over: Partial<Server> = {}): Server => ({
   ownTypeCode: 'PRODUCTION',
+  linkedWarehouseId: null,
   free: [free(64, 1000)],
   freeFails: false,
   requests: [],
@@ -157,7 +159,10 @@ const routesOf = (server: Server): StubRoute[] => {
     get('/mdm/locations', () => listOf([])),
     get('/mdm/warehouses', () =>
       listOf([
-        warehouse(OWN, 'WH22', server.ownTypeCode),
+        {
+          ...warehouse(OWN, 'WH22', server.ownTypeCode),
+          replenishSourceWarehouseId: server.linkedWarehouseId,
+        },
         warehouse(63, 'WH31', 'MATERIAL'),
         warehouse(64, 'WH32', 'MATERIAL'),
       ]),
@@ -357,8 +362,20 @@ describe('PDA 자재 요청', () => {
     const user = await openPanel(newServer({ free: [] }));
     await enter(user, '10');
 
-    expect((await screen.findAllByText('자재 창고에 보낼 수 있는 재고가 없습니다')).length).toBe(2);
+    expect((await screen.findAllByText('자재 창고에서 보낼 수 있는 재고가 없습니다')).length).toBe(
+      2,
+    );
     expect(await requestButton()).toBeDisabled();
+  });
+
+  it('연결된 자재 창고에 재고가 없으면 다른 자재 창고를 묻지 않고 그 창고에 없다고 알린다', async () => {
+    const server = newServer({ linkedWarehouseId: 64, free: [free(64, 0)] });
+    const user = await openPanel(server);
+    await enter(user, '10');
+
+    expect((await screen.findAllByText('WH32에서 보낼 수 있는 재고가 없습니다')).length).toBe(2);
+    expect(await requestButton()).toBeDisabled();
+    expect(server.freeQueries.map((query) => query.get('warehouseIds'))).toEqual(['64']);
   });
 
   it('보낼 수 있는 양을 확인하지 못하면 요청을 막고 다시 조회하게 한다', async () => {
@@ -368,7 +385,9 @@ describe('PDA 자재 요청', () => {
     const retry = await screen.findByRole('button', { name: '다시 조회' }, { timeout: 5000 });
     expect(await requestButton()).toBeDisabled();
     expect(screen.getByText('보낼 수 있는 양을 확인해야 요청할 수 있습니다')).toBeInTheDocument();
-    expect(screen.queryByText('자재 창고에 보낼 수 있는 재고가 없습니다')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText('자재 창고에서 보낼 수 있는 재고가 없습니다'),
+    ).not.toBeInTheDocument();
 
     server.freeFails = false;
     await user.click(retry);

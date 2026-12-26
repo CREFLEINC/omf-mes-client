@@ -35,6 +35,9 @@ const request = (over: Partial<IssueRequest> = {}): IssueRequest =>
     ...over,
   }) as IssueRequest;
 
+const production = (warehouseId: number, replenishSourceWarehouseId: number | null) =>
+  warehouse(warehouseId, { warehouseTypeCode: 'PRODUCTION', replenishSourceWarehouseId });
+
 describe('보내는 자재 창고', () => {
   it('같은 공장에서 쓰는 자재 창고만 고른다', () => {
     const all = [
@@ -47,6 +50,37 @@ describe('보내는 자재 창고', () => {
     ];
 
     expect(sourceWarehousesOf(all, 62).map((each) => each.warehouseId)).toEqual([63, 64]);
+  });
+
+  it('연결된 자재 창고가 있으면 다른 자재 창고는 고르지 않는다', () => {
+    const all = [
+      production(21, 31),
+      production(22, 32),
+      warehouse(31),
+      warehouse(32),
+      warehouse(56),
+    ];
+
+    expect(sourceWarehousesOf(all, 21).map((each) => each.warehouseId)).toEqual([31]);
+    expect(sourceWarehousesOf(all, 22).map((each) => each.warehouseId)).toEqual([32]);
+  });
+
+  it('연결된 자재 창고가 없거나 쓸 수 없으면 공장의 자재 창고를 모두 고른다', () => {
+    const idsWith = (linkedId: number | null) =>
+      sourceWarehousesOf(
+        [
+          production(53, linkedId),
+          warehouse(45),
+          warehouse(54, { isActive: false }),
+          warehouse(55, { isDefect: true }),
+          warehouse(56),
+        ],
+        53,
+      ).map((each) => each.warehouseId);
+
+    expect(idsWith(null)).toEqual([45, 56]);
+    expect(idsWith(54)).toEqual([45, 56]);
+    expect(idsWith(55)).toEqual([45, 56]);
   });
 
   it('한 번에 물을 수 있는 20곳을 넘기지 않는다', () => {

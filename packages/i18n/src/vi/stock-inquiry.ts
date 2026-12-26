@@ -167,7 +167,8 @@ export const stockInquiry: Translated<typeof ko.stockInquiry> = {
       legend: 'Số lượng kho vật tư gửi được',
       loading: 'Đang kiểm tra số lượng gửi được',
       loadFailed: 'Không kiểm tra được số lượng gửi được',
-      none: 'Kho vật tư không còn tồn để gửi',
+      none: (warehouse: string | null): string =>
+        `${warehouse ?? 'Kho vật tư'} không còn tồn để gửi`,
       columns: { warehouse: 'Kho vật tư', qty: 'Gửi được' },
     },
     qty: 'Số lượng yêu cầu',

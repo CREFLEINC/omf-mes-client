@@ -117,6 +117,10 @@ export const MaterialRequestPanel = ({
   const { worker } = useWorkerSession();
   const online = useOnlineStatus();
   const sources = sourceWarehousesOf(warehouses, warehouseId);
+  const [onlySource, anotherSource] = sources;
+  const noStock = t.free.none(
+    anotherSource === undefined ? (onlySource?.warehouseCode ?? null) : null,
+  );
   const free = useFreeStock(
     item.itemId,
     sources.map((each) => each.warehouseId),
@@ -160,7 +164,7 @@ export const MaterialRequestPanel = ({
       : !freeKnown
         ? t.needFree
         : stocks.length === 0
-          ? t.free.none
+          ? noStock
           : qty === null
             ? t.needQty
             : undefined;
@@ -179,7 +183,7 @@ export const MaterialRequestPanel = ({
         setNotice({
           kind: 'failed',
           of: 'request',
-          failure: { kind: 'refused', message: t.free.none },
+          failure: { kind: 'refused', message: noStock },
         });
         signal('reject');
         return;
@@ -263,9 +267,7 @@ export const MaterialRequestPanel = ({
             }
           />
         ) : null}
-        {freeKnown && stocks.length === 0 ? (
-          <p className="stock-inquiry__none">{t.free.none}</p>
-        ) : null}
+        {freeKnown && stocks.length === 0 ? <p className="stock-inquiry__none">{noStock}</p> : null}
         {stocks.length === 0 ? null : (
           <ul className="list-box list-box--rows">
             {stocks.map((stock) => (
