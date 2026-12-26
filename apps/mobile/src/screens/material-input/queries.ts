@@ -2,11 +2,13 @@ import type { MaterialInputCheck } from '@omf-mes/api-client';
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { currentPlantId } from '../../patterns/plant';
 import { runRequest } from '../../patterns/request';
 import {
   toOffsetDateTime,
   type Consumption,
   type IssuedLot,
+  type Mold,
   type PendingIssue,
   type Requirement,
   type WorkOrder,
@@ -23,6 +25,8 @@ export const materialInputKeys = {
   orders: () => [...ALL_KEY, 'orders'] as const,
   sessions: (workOrderId: number | null) => [...ALL_KEY, 'sessions', workOrderId] as const,
   board: (workOrderId: number | null) => [...ALL_KEY, 'board', workOrderId] as const,
+  order: (workOrderId: number | null) => [...ALL_KEY, 'order', workOrderId] as const,
+  mold: (moldId: number | null) => [...ALL_KEY, 'mold', moldId] as const,
 };
 
 const fetchOrders = async (client: Client): Promise<WorkOrder[]> => {
@@ -68,6 +72,55 @@ export const useOpenSessions = (workOrderId: number | null): UseQueryResult<Work
       return data.items;
     },
   });
+};
+
+export const useOrderDetail = (workOrderId: number | null): UseQueryResult<WorkOrder> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: materialInputKeys.order(workOrderId),
+    enabled: workOrderId !== null,
+    retry: false,
+    queryFn: () =>
+      runRequest(() =>
+        client.GET('/production/work-orders/{workOrderId}', {
+          params: { path: { workOrderId: workOrderId ?? 0 } },
+        }),
+      ),
+  });
+};
+
+export const usePlannedMold = (moldId: number | null): UseQueryResult<Mold> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: materialInputKeys.mold(moldId),
+    enabled: moldId !== null,
+    staleTime: 60_000,
+    retry: false,
+    queryFn: async () => {
+      const data = await runRequest(() =>
+        client.GET('/mdm/molds/{moldId}', { params: { path: { moldId: moldId ?? 0 } } }),
+      );
+
+      return data.mold;
+    },
+  });
+};
+
+export const useMoldSearch = (): ((code: string) => Promise<Mold[]>) => {
+  const { client } = useApiClient();
+
+  return async (code) => {
+    const plantId = currentPlantId();
+    const data = await runRequest(() =>
+      client.GET('/mdm/molds', {
+        params: { query: { q: code, ...(plantId === null ? {} : { plantId }) } },
+      }),
+    );
+
+    return data.items;
+  };
 };
 
 export interface InputBoard {

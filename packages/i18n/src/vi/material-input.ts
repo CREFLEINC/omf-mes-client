@@ -25,6 +25,7 @@ export const materialInput: Translated<typeof ko.materialInput> = {
 
   order: {
     scan: 'Vui lòng quét LOT vật tư',
+    scanWithMold: 'Vui lòng quét LOT vật tư hoặc khuôn',
     scanSub: 'Quét xong sẽ đăng ký đưa vào ngay',
     loading: 'Đang tải tình hình đưa vật tư vào.',
     loadFailed: 'Không tải được tình hình đưa vật tư vào.',
@@ -47,6 +48,18 @@ export const materialInput: Translated<typeof ko.materialInput> = {
     cancelColumn: 'Hủy đưa vào',
     cancel: (item: string) => `Hủy đưa vào ${item}`,
     none: 'Không có vật tư cần nạp',
+  },
+
+  mold: {
+    name: (name: string) => `Khuôn ${name}`,
+    toScan: 'Cần quét',
+    mounted: 'Đã lắp',
+    confirmed: (mold: string) => `Đã xác nhận lắp khuôn ${mold}`,
+    other: 'Khuôn khác với kế hoạch',
+    planned: (mold: string) => `Khuôn kế hoạch ${mold}`,
+    scanned: (mold: string) => `Khuôn đã quét ${mold}`,
+    shotCountExceeded: 'Khuôn đã vượt số nhát dập đảm bảo. Vui lòng xem xét thay khuôn',
+    notFound: (code: string) => `Không tìm thấy LOT hoặc khuôn ${code}`,
   },
 
   result: {
