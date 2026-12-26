@@ -2,6 +2,7 @@ import { Button, Chip, type ChipStatus, type Column, EmptyState, Table } from '@
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
+import { formatQty } from '../../patterns/package-qty';
 import { formatTransactionAt } from './as-of';
 import { DetailBlock, InfoTable, type InfoItem } from './detail-block';
 import type { StockCodeNames } from './code-names';
@@ -101,14 +102,14 @@ export const LotDetailPane = ({
   const rowUom = describeReference(toReference(uomLookup, row.uomId));
 
   const quantities: InfoItem[] = [
-    { key: 'onHandQty', label: t.detail.onHandQty, value: row.onHandQty },
-    { key: 'reservedQty', label: t.detail.reservedQty, value: row.reservedQty },
-    { key: 'pickedQty', label: t.detail.pickedQty, value: row.pickedQty },
-    { key: 'blockedQty', label: t.detail.blockedQty, value: row.blockedQty },
+    { key: 'onHandQty', label: t.detail.onHandQty, value: formatQty(row.onHandQty) },
+    { key: 'reservedQty', label: t.detail.reservedQty, value: formatQty(row.reservedQty) },
+    { key: 'pickedQty', label: t.detail.pickedQty, value: formatQty(row.pickedQty) },
+    { key: 'blockedQty', label: t.detail.blockedQty, value: formatQty(row.blockedQty) },
     {
       key: 'availableQty',
       label: t.detail.availableQty,
-      value: row.availableQty,
+      value: formatQty(row.availableQty),
     },
     { key: 'uom', label: t.detail.uom, value: rowUom },
   ];
@@ -155,7 +156,7 @@ export const LotDetailPane = ({
           {messages.stocktaking.inStatus.blindBadge}
         </Chip>
       ) : (
-        `${String(lot.initialQty)} ${describeReference(toReference(uomLookup, lot.uomId))}`
+        `${formatQty(lot.initialQty)} ${describeReference(toReference(uomLookup, lot.uomId))}`
       ),
     },
     { key: 'remarks', label: t.detail.remarks, value: orEmptyMark(lot.remarks), wide: true },

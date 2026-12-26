@@ -14,6 +14,7 @@ import { CutHint } from '../../patterns/cut-hint';
 import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { locationOptionLabel } from '../../patterns/location-label';
+import { formatQty } from '../../patterns/package-qty';
 import { ROW_PICK_CLASS } from '../../patterns/row-pick';
 import { formatTransactionAt } from './as-of';
 import { inventoryTone, qualityTone } from './code-tone';
@@ -246,7 +247,7 @@ export const buildBalanceColumns = ({
       align: 'end',
       render: (row) => (
         <div className="stock-status-cell-inline">
-          <span>{row.onHandQty}</span>
+          <span>{formatQty(row.onHandQty)}</span>
           {row.onHandQty < 0 && (
             <Chip variant="status" status="warning" size="sm">
               {t.values.negativeOnHand}
@@ -260,7 +261,7 @@ export const buildBalanceColumns = ({
       header: t.table.availableQty,
       width: WIDTH.availableQty,
       align: 'end',
-      render: (row) => row.availableQty,
+      render: (row) => formatQty(row.availableQty),
     },
     {
       key: 'blockedQty',
@@ -269,7 +270,7 @@ export const buildBalanceColumns = ({
       align: 'end',
       render: (row) => (
         <div className="stock-status-cell-inline">
-          <span>{row.blockedQty}</span>
+          <span>{formatQty(row.blockedQty)}</span>
           {row.heldLotCount !== null && row.heldLotCount > 0 && (
             <Chip variant="status" status="warning" size="sm">
               {t.values.heldLotCount(row.heldLotCount)}
@@ -283,7 +284,7 @@ export const buildBalanceColumns = ({
       header: t.table.inTransitQty,
       width: WIDTH.inTransit,
       align: 'end',
-      render: (row) => (row.inTransitQty === 0 ? t.values.empty : row.inTransitQty),
+      render: (row) => (row.inTransitQty === 0 ? t.values.empty : formatQty(row.inTransitQty)),
     },
     {
       key: 'uom',

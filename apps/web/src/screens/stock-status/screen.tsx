@@ -131,6 +131,7 @@ import {
 } from './queries';
 import {
   DEFAULT_HISTORY_SORT,
+  defaultMaterialSortKey,
   defaultSortKey,
   nextHistorySortKey,
   nextMaterialSortKey,
@@ -248,10 +249,30 @@ const StockStatusBody = ({
   const currentPlant = useMasterDataPlant();
   const currentPlantId = toLookupId(currentPlant.plantId);
   const isMaterial = scope === 'material' && currentPlantId !== null;
-  const isPlantPending = scope === 'material' && currentPlant.isChecking;
+  const canCount = scope !== undefined;
+  const inProgressWarehouses = useInProgressWarehouseIds(canCount);
+  const blindWarehouses = inProgressWarehouses.data?.blind;
+  const isWarehouseBlind = (rowWarehouseId: number | null): boolean =>
+    canCount &&
+    (blindWarehouses === undefined ||
+      (rowWarehouseId === null ? blindWarehouses.size > 0 : blindWarehouses.has(rowWarehouseId)));
+  const warehouses = useWarehouseOptions();
+  const plantWarehouseIds = warehouses.entries.flatMap((entry) =>
+    entry.plantId === currentPlantId ? [Number(entry.value)] : [],
+  );
+  const isMaterialBlind =
+    warehouseId !== null
+      ? isWarehouseBlind(warehouseId)
+      : canCount &&
+        (blindWarehouses === undefined || plantWarehouseIds.some((id) => blindWarehouses.has(id)));
+  const isScopePending =
+    (currentPlant.isChecking && (scope === 'material' || warehouseId === null)) ||
+    (isMaterial && (inProgressWarehouses.isPending || warehouses.isLoading));
   const hasFinishedItem = isMaterial && filters.finishedItem !== '';
   const isMaterialList = isMaterial && view === 'item' && !hasBalanceOnlyFilter(filters);
-  const materialSortKey = readMaterialSortKey(readSortParam(searchParams), hasFinishedItem);
+  const materialSortKey =
+    readMaterialSortKey(readSortParam(searchParams), hasFinishedItem) ??
+    defaultMaterialSortKey(hasFinishedItem, isMaterialBlind);
   const sortKey = readSortKey(readSortParam(searchParams), view);
   const appliedSort = isMaterialList ? materialSortKey : sortKey;
   const filterQuery = toBalanceFilterQuery(filters);
@@ -264,11 +285,11 @@ const StockStatusBody = ({
           ? { plantId: currentPlantId }
           : null;
   const materialStockQuery =
-    isMaterial && scopeQuery !== null && !isPlantPending
+    isMaterial && scopeQuery !== null && !isScopePending
       ? toMaterialStockQuery({ plantId: currentPlantId, warehouseId }, filters, materialSortKey)
       : null;
   const listQuery: BalanceListQuery | null =
-    scopeQuery === null || isPlantPending || isMaterialList
+    scopeQuery === null || isScopePending || isMaterialList
       ? null
       : {
           ...toGroupByQuery(view),
@@ -365,27 +386,12 @@ const StockStatusBody = ({
 
   const lotDetail = useLotDetail(selectedLotId);
 
-  const canCount = scope !== undefined;
   const count = useStockCount({
     enabled: canCount,
     warehouseId,
   });
   const [isOpenDialogVisible, setOpenDialogVisible] = useState(false);
   const [isHistoryDialogVisible, setHistoryDialogVisible] = useState(false);
-  const inProgressWarehouses = useInProgressWarehouseIds(canCount);
-  const blindWarehouses = inProgressWarehouses.data?.blind;
-  const isWarehouseBlind = (rowWarehouseId: number | null): boolean =>
-    canCount &&
-    (blindWarehouses === undefined ||
-      (rowWarehouseId === null ? blindWarehouses.size > 0 : blindWarehouses.has(rowWarehouseId)));
-  const plantWarehouseIds = useWarehouseOptions().entries.flatMap((entry) =>
-    entry.plantId === currentPlantId ? [Number(entry.value)] : [],
-  );
-  const isMaterialBlind =
-    warehouseId !== null
-      ? isWarehouseBlind(warehouseId)
-      : canCount &&
-        (blindWarehouses === undefined || plantWarehouseIds.some((id) => blindWarehouses.has(id)));
   const isAnyBlind = canCount && (blindWarehouses === undefined || blindWarehouses.size > 0);
   const detailWarehouseId =
     view === 'lot' ? (selectedRow?.warehouseId ?? null) : (pickedTarget?.warehouseId ?? null);
@@ -442,7 +448,6 @@ const StockStatusBody = ({
   const selectedTransaction = historyQuery === null ? null : readSelectedTransaction(searchParams);
   const transactionDetail = useTransactionDetail(selectedTransaction);
 
-  const warehouses = useWarehouseOptions();
   const inCurrentPlant = useCurrentPlantFilter();
   const locations = useLocationOptions(warehouseId);
   const locationNameOf = (locationId: number): string =>
@@ -512,7 +517,15 @@ const StockStatusBody = ({
     apply(view, filters, nextSortKey(sortKey, next, view));
   };
 
+  const reopenDetail = (): boolean => {
+    if (!split.detailCollapsed) return false;
+    split.toggleDetailCollapsed();
+    return true;
+  };
+
   const toggleSelectLot = (lotId: number): void => {
+    if (reopenDetail() && lotId === selectedLotId) return;
+
     const next = toSearchParams(view, filters, appliedSort, page, pageSize);
 
     if (lotId !== selectedLotId) {
@@ -531,6 +544,8 @@ const StockStatusBody = ({
   };
 
   const pickRow = (row: BalanceView | null): void => {
+    if (reopenDetail() && row === null) return;
+
     guardDrafts(() => {
       setPickedRowKey(row === null ? NOT_PICKED : balanceRowKey(row));
     });
@@ -681,9 +696,7 @@ const StockStatusBody = ({
           rows={rows}
           locationLookup={locations}
           codeNames={codeNames}
-          isLoading={
-            (list.isPending && listQuery !== null) || (isPlantPending && scopeQuery !== null)
-          }
+          isLoading={(list.isPending && listQuery !== null) || isScopePending}
           hasQuery={listQuery !== null}
           isBeyondLast={pageView.isBeyondLast}
           sortKey={sortKey}
@@ -1415,11 +1428,13 @@ const StockStatusBody = ({
           referencesFailed={filterReferences.some((reference) => reference.isError)}
           onRetryReferences={retryFilterReferences}
           onSearch={(nextFilters) => {
+            const isSameFinishedItem = nextFilters.finishedItem === filters.finishedItem;
+
             setPickedRowKey(null);
             apply(
               view,
-              nextFilters,
-              nextFilters.finishedItem === filters.finishedItem ? appliedSort : null,
+              isSameFinishedItem ? nextFilters : { ...nextFilters, stockStatus: '' },
+              isSameFinishedItem ? appliedSort : null,
             );
           }}
           onRemoveFilter={(key) => {

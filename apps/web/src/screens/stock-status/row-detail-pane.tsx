@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { ItemSpec } from '../../patterns/item-spec';
+import { formatQty } from '../../patterns/package-qty';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import type { StockCodeNames } from './code-names';
 import { qualityTone } from './code-tone';
@@ -52,7 +53,7 @@ export const RowDetailPane = ({
   const withUom = (value: number, uomId: number | null): string => {
     const ref = toReference(uomLookup, uomId);
 
-    return ref.kind === 'named' ? `${String(value)} ${ref.label}` : String(value);
+    return ref.kind === 'named' ? `${formatQty(value)} ${ref.label}` : formatQty(value);
   };
   const qty = (value: number): ReactNode =>
     hideQuantities ? (
@@ -69,6 +70,11 @@ export const RowDetailPane = ({
     ...(row.locationId === null ? {} : { locationId: row.locationId }),
     itemTypeCode: [...STOCK_SCOPE_ITEM_TYPES[scope]],
   });
+  const total = (key: 'onHandQty' | 'availableQty' | 'blockedQty'): ReactNode => {
+    if (row.locationId === null) return qty(row[key]);
+    if (lots.data === undefined) return t.values.empty;
+    return qty(lots.data.reduce((sum, lot) => sum + lot[key], 0));
+  };
   const pending = usePendingDecisions({ warehouseId, itemId: row.itemId }, scope);
   const uom = describeReference(toReference(uomLookup, row.uomId));
 
@@ -166,12 +172,12 @@ export const RowDetailPane = ({
             {
               key: 'onHand',
               label: t.detail.onHandQty,
-              value: qty(row.onHandQty),
+              value: total('onHandQty'),
               breakBefore: true,
             },
             { key: 'uom', label: t.detail.uom, value: uom },
-            { key: 'available', label: t.detail.availableQty, value: qty(row.availableQty) },
-            { key: 'blocked', label: t.detail.blockedQty, value: qty(row.blockedQty) },
+            { key: 'available', label: t.detail.availableQty, value: total('availableQty') },
+            { key: 'blocked', label: t.detail.blockedQty, value: total('blockedQty') },
           ]}
         />
       </DetailBlock>

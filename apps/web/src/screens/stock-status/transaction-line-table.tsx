@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { itemSpecColumn } from '../../patterns/item-spec';
+import { formatQty } from '../../patterns/package-qty';
 import { splitCodeName } from '../../patterns/split-code-name';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
 import type { TransactionLineView } from './types';
@@ -91,7 +92,7 @@ export const buildLineColumns = ({
       header: t.history.lines.qty,
       width: WIDTH.qty,
       align: 'end',
-      render: (line) => line.qty,
+      render: (line) => formatQty(line.qty),
     },
     {
       key: 'uom',

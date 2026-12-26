@@ -283,7 +283,7 @@ describe('StockStatusScreen — 창고를 고르기 전', () => {
     expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(0);
   });
 
-  it('창고 전체로 조회하면 지금 공장의 재고를 부른다', async () => {
+  it('들어오면 지금 공장의 재고를 바로 부른다', async () => {
     const { fetch, requests } = createRecordingFetch([
       balanceRoute(),
       ...lookupRoutes(),
@@ -319,18 +319,11 @@ describe('StockStatusScreen — 창고를 고르기 전', () => {
         session: { ...SYNTHETIC_SESSION, scopes: [{ businessUnitId: 1, plantId: 7 }] },
       },
     );
-    const user = userEvent.setup();
-
-    await screen.findByText(t.empty.notQueriedTitle);
-    expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(0);
-
-    await user.click(screen.getByRole('button', { name: messages.common.search }));
 
     await waitFor(() => {
       expect(lastQuery(requests, BALANCES_PATH)?.get('plantId')).toBe('7');
     });
     expect(lastQuery(requests, BALANCES_PATH)?.has('warehouseId')).toBe(false);
-    expect(currentLocation()).toBe(`${ROUTE}?wh=all`);
   });
 
   it('공장을 모르면 창고 전체 조회를 보내지 않는다', async () => {
@@ -339,7 +332,7 @@ describe('StockStatusScreen — 창고를 고르기 전', () => {
     await screen.findByText(t.empty.notQueriedTitle);
     await user.click(screen.getByRole('button', { name: messages.common.search }));
 
-    expect(currentLocation()).toBe(`${ROUTE}?wh=all`);
+    expect(currentLocation()).toBe(ROUTE);
     expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(0);
   });
 
@@ -425,6 +418,15 @@ describe('StockStatusScreen — 완제품의 자재 재고', () => {
     expect(query?.get('productionQty')).toBe('500');
     expect(query?.has('warehouseId')).toBe(false);
     expect(screen.getByText(t.material.producible(0))).toBeInTheDocument();
+  });
+
+  it('완제품이 없으면 가용 수량이 많은 품목부터 부른다', async () => {
+    const { requests } = render('');
+
+    await waitFor(() => {
+      expect(requestsTo(requests, MATERIAL_PATH)).toHaveLength(1);
+    });
+    expect(lastQuery(requests, MATERIAL_PATH)?.get('sort')).toBe('availableQty,desc');
   });
 
   it('상태 칩을 누르면 그 상태만 다시 부른다', async () => {

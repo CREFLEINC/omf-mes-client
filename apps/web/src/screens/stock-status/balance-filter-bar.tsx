@@ -227,12 +227,18 @@ export const BalanceFilterBar = ({
                 leadingOptions={withAll([])}
                 value={filters.finishedItem}
                 onChange={(value) => {
-                  setFilters((prev) => ({
-                    ...prev,
+                  const next = {
+                    ...filters,
                     finishedItem: value,
                     productionQty:
-                      value === '' ? '' : prev.productionQty === '' ? '1' : prev.productionQty,
-                  }));
+                      value === ''
+                        ? ''
+                        : filters.productionQty === ''
+                          ? '1'
+                          : filters.productionQty,
+                  };
+                  setFilters(next);
+                  onSearch(toSearchedFilters(next));
                 }}
               />
             </div>
@@ -250,6 +256,9 @@ export const BalanceFilterBar = ({
                   }}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' && !event.nativeEvent.isComposing) search();
+                  }}
+                  onBlur={() => {
+                    if (filters.productionQty !== appliedProductionQty) search();
                   }}
                 />
               </div>
