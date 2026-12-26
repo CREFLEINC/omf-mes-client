@@ -700,6 +700,9 @@ export type InspectionPlanVersionForward = components['schemas']['InspectionPlan
 export type InspectionGuideForward = components['schemas']['InspectionGuide'];
 
 type PlansPath = paths['/quality/inspection-plans'];
+type PickingOrdersPath = paths['/logistics/picking-orders'];
+
+export type PickingOrderProgress = 'ALL' | 'OPEN' | 'NO_STOCK' | 'WAITING' | 'PICKING' | 'DONE';
 type PlanItemsPath = paths['/quality/inspection-plan-versions/{inspectionPlanVersionId}/items'];
 
 export interface MobileRelease {
@@ -726,6 +729,20 @@ export interface PopRelease {
 }
 
 export interface ForwardPaths {
+  '/logistics/picking-orders': Omit<PickingOrdersPath, 'get'> & {
+    get: Omit<PickingOrdersPath['get'], 'parameters'> & {
+      parameters: Omit<PickingOrdersPath['get']['parameters'], 'query'> & {
+        query?: NonNullable<PickingOrdersPath['get']['parameters']['query']> & {
+          sourceDocumentTypeCode?: string;
+          progress?: PickingOrderProgress;
+          dueFrom?: string;
+          dueTo?: string;
+          q?: string;
+          sort?: 'due';
+        };
+      };
+    };
+  };
   '/quality/inspection-plans': Omit<PlansPath, 'post' | 'get'> & {
     get: Omit<PlansPath['get'], 'parameters'> & {
       parameters: Omit<PlansPath['get']['parameters'], 'query'> & {

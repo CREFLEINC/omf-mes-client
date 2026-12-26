@@ -160,6 +160,7 @@ export type {
   DaySourceList,
   MoveReceipt,
   MoveReceiptList,
+  PickingOrderProgress,
   SendContent,
   SendContentLine,
   SendContentStateCode,

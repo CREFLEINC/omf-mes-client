@@ -1,42 +1,15 @@
-import type { components } from '@omf-mes/api-client';
-
-import type { IssueRequestRow, IssueRequestState } from '../pop-home/issue-requests';
-import { isInPeriod, type Period } from '../pop-work-history/period';
+import type { components, PickingOrderProgress } from '@omf-mes/api-client';
 
 export type PickingOrderDetail = components['schemas']['PickingOrderDetailResponse'];
 
-export const REQUEST_STATES = ['ALL', 'OPEN', 'NO_STOCK', 'WAITING', 'PICKING', 'DONE'] as const;
-export type RequestStateChoice = 'ALL' | 'OPEN' | 'DONE' | IssueRequestState;
-
-const isInState = (row: IssueRequestRow, state: RequestStateChoice): boolean => {
-  if (state === 'ALL') return true;
-  if (state === 'DONE') return row.isDone;
-
-  return !row.isDone && (state === 'OPEN' || row.state === state);
-};
-
-export interface RequestFilter {
-  state: RequestStateChoice;
-  due: Period | null;
-  q: string;
-}
-
-export const filterRequests = (
-  rows: readonly IssueRequestRow[],
-  { state, due, q }: RequestFilter,
-): IssueRequestRow[] => {
-  const word = q.trim().toLowerCase();
-
-  return rows.filter(
-    (row) =>
-      isInState(row, state) &&
-      isInPeriod(row.dueDay, due) &&
-      (word === '' ||
-        [row.itemCode, row.itemName, row.requestNo, ...row.lineCodes, ...row.workOrderNos].some(
-          (text) => text !== null && text.toLowerCase().includes(word),
-        )),
-  );
-};
+export const REQUEST_STATES: readonly PickingOrderProgress[] = [
+  'ALL',
+  'OPEN',
+  'NO_STOCK',
+  'WAITING',
+  'PICKING',
+  'DONE',
+];
 
 export interface RequestItem {
   itemId: number;
