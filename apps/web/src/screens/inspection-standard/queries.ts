@@ -1,12 +1,6 @@
 import { getItem, type BatchedItem, type components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import {
-  type QueryClient,
-  useQueries,
-  useQuery,
-  useQueryClient,
-  type UseQueryResult,
-} from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { codeValueName, masterName } from '../../patterns/master-name';
@@ -14,7 +8,7 @@ import { runRequest, toApiError } from '../../patterns/request';
 import { plantIdQuery } from '../../patterns/master-data-plant';
 import { useXrfMaterialList, type XrfMaterialFilters } from '../xrf-material/queries';
 import { DEFAULT_PAGE_SIZE, type PlanListQuery, toListQuery } from './filters';
-import { resolveVersionStatus, type VersionScreenStatus } from './plan-version-status';
+import { resolveVersionStatus } from './plan-version-status';
 import type { VersionAuditEvent } from './version-history';
 import type {
   InspectionItemSpec,
@@ -81,7 +75,7 @@ export const useInspectionPlanList = (
 
       const kept = await queryClient.fetchQuery({
         queryKey: planKeys.filtered(filters, plant.plantId),
-        queryFn: () => fetchFilteredPlans(client, queryClient, filters, plantQuery),
+        queryFn: () => fetchFilteredPlans(client, filters, plantQuery),
       });
 
       return {
@@ -97,27 +91,8 @@ const needsClientFilter = (filters: PlanFilters): boolean =>
 
 type ApiClient = ReturnType<typeof useApiClient>['client'];
 
-const latestVersionStatus = async (
-  client: ApiClient,
-  queryClient: QueryClient,
-  inspectionPlanId: number,
-): Promise<VersionScreenStatus | null> => {
-  const data = await queryClient.fetchQuery({
-    queryKey: versionKeys.list(inspectionPlanId),
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/quality/inspection-plan-versions', {
-          params: { query: { inspectionPlanId } },
-        }),
-      ),
-  });
-  const latest = [...data.items].sort((left, right) => right.planVersion - left.planVersion)[0];
-  return latest === undefined ? null : resolveVersionStatus(latest.statusCode).status;
-};
-
 const fetchFilteredPlans = async (
   client: ApiClient,
-  queryClient: QueryClient,
   filters: PlanFilters,
   plantQuery: { plantId?: number },
 ): Promise<InspectionPlanListResponse['items']> => {
@@ -128,10 +103,10 @@ const fetchFilteredPlans = async (
   const kept = all.filter((plan) => !filters.inactiveOnly || !plan.isActive);
   if (filters.versionStatus === '') return kept;
 
-  const statuses = await Promise.all(
-    kept.map((plan) => latestVersionStatus(client, queryClient, plan.inspectionPlanId)),
+  return kept.filter(
+    ({ latestVersionStatusCode: code }) =>
+      code != null && resolveVersionStatus(code).status === filters.versionStatus,
   );
-  return kept.filter((_, index) => statuses[index] === filters.versionStatus);
 };
 
 export interface PlanUsageCounts {
@@ -153,30 +128,6 @@ const fetchAllPlans = async (
     items.push(...response.items);
     if (items.length >= response.page.total || response.items.length === 0) return items;
   }
-};
-
-export const useLatestVersionStatuses = (
-  inspectionPlanIds: readonly number[],
-): ((inspectionPlanId: number) => string | null | undefined) => {
-  const { client } = useApiClient();
-  const results = useQueries({
-    queries: inspectionPlanIds.map((inspectionPlanId) => ({
-      queryKey: versionKeys.list(inspectionPlanId),
-      queryFn: () =>
-        runRequest(() =>
-          client.GET('/quality/inspection-plan-versions', {
-            params: { query: { inspectionPlanId } },
-          }),
-        ),
-    })),
-  });
-
-  return (inspectionPlanId) => {
-    const data = results[inspectionPlanIds.indexOf(inspectionPlanId)]?.data;
-    if (data === undefined) return undefined;
-    const latest = [...data.items].sort((left, right) => right.planVersion - left.planVersion)[0];
-    return latest === undefined ? null : latest.statusCode;
-  };
 };
 
 export const isTruncated = (page: PageMeta, shown: number): boolean => page.total > shown;

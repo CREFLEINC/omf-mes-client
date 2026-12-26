@@ -161,12 +161,13 @@ describe('InspectionStandardScreen — 기준 목록 조회', () => {
     expect(planRequests(requests)[0]?.url.searchParams.has('includeInactive')).toBe(false);
   });
 
-  it('상태로 거른 목록은 쪽을 넘겨도 기준 · 버전 목록을 다시 받지 않는다(성능 점검 중-1)', async () => {
+  it('상태로 거른 목록은 쪽을 넘겨도 기준 목록을 다시 받지 않고, 기준마다 버전을 묻지 않는다(성능 점검 중-1)', async () => {
     const many = Array.from({ length: 60 }, (_, index) => ({
       ...inspectionPlanFixtures[0]!,
       inspectionPlanId: 3100 + index,
       inspectionPlanCode: `SYN-MANY-${String(index).padStart(2, '0')}`,
       inspectionPlanName: `합성 다수 ${String(index).padStart(2, '0')}`,
+      latestVersionStatusCode: index === 1 ? 'CONFIRMED' : 'DRAFT',
     }));
     const { requests, user, queryClient } = renderScreen(
       [
@@ -179,16 +180,14 @@ describe('InspectionStandardScreen — 기준 목록 조회', () => {
     queryClient.setQueryDefaults(['inspection-plans'], { staleTime: 30_000 });
     queryClient.setQueryDefaults(['inspection-plan-versions'], { staleTime: 30_000 });
     expect(await screen.findByRole('button', { name: /, 합성 다수 00$/ })).toBeInTheDocument();
-    await waitFor(() => {
-      expect(requestsTo(requests, VERSIONS_PATH)).toHaveLength(60);
-    });
+    expect(screen.queryByRole('button', { name: /, 합성 다수 01$/ })).not.toBeInTheDocument();
     const planCount = planRequests(requests).length;
 
     await user.click(within(planPane()).getByRole('button', { name: '다음' }));
 
     expect(await screen.findByRole('button', { name: /, 합성 다수 59$/ })).toBeInTheDocument();
     expect(planRequests(requests)).toHaveLength(planCount);
-    expect(requestsTo(requests, VERSIONS_PATH)).toHaveLength(60);
+    expect(requestsTo(requests, VERSIONS_PATH)).toHaveLength(0);
   });
 
   it('미사용만 보기는 미사용인 기준만 남기고 includeInactive=true 로 받는다', async () => {
@@ -856,17 +855,28 @@ const renderVersions = (extraRoutes: StubRoute[] = [], search = '?plan=3001') =>
   );
 
 describe('InspectionStandardScreen — 버전 목록', () => {
-  it('목록이 오면 줄마다 버전 상태를 한 번씩 조회해 상태 칸에 보인다', async () => {
-    const { requests } = renderScreen([planListRoute(), versionListRoute(), ...lookupRoutes()]);
-    await screen.findByRole('button', { name: /, 합성 검사기준 A$/ });
+  it('목록이 실어 온 최신 판 상태를 상태 칸에 보이고, 기준마다 버전을 묻지 않는다', async () => {
+    const [first, second, third] = inspectionPlanFixtures;
+    const { requests } = renderScreen([
+      planListRoute([
+        { ...first!, latestVersionStatusCode: 'CONFIRMED' },
+        { ...second!, latestVersionStatusCode: 'DRAFT' },
+        { ...third!, latestVersionStatusCode: null },
+      ]),
+      ...lookupRoutes(),
+    ]);
+    const rowOf = async (name: RegExp) =>
+      (await screen.findByRole('button', { name })).closest('tr')!;
 
-    await waitFor(() => {
-      expect(versionRequests(requests)).toHaveLength(inspectionPlanFixtures.length);
-    });
-    const ids = versionRequests(requests).map((request) =>
-      request.url.searchParams.get('inspectionPlanId'),
-    );
-    expect(new Set(ids).size).toBe(inspectionPlanFixtures.length);
+    const [confirmed, draft, none] = [
+      await rowOf(/, 합성 검사기준 A$/),
+      await rowOf(/, 합성 검사기준 B$/),
+      await rowOf(/, 합성 검사기준 C$/),
+    ];
+    expect(within(confirmed).getByText('확정')).toBeVisible();
+    expect(within(draft).getByText('작성중')).toBeVisible();
+    expect(within(none).queryByText(/확정|작성중/)).toBeNull();
+    expect(versionRequests(requests)).toHaveLength(0);
   });
 });
 
