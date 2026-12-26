@@ -504,6 +504,8 @@ export interface SetupOptions {
   arrivals?: ReplenishmentArrival[];
   partialArrivals?: ReplenishmentArrival[];
   goodsIssues?: unknown[];
+  openRequests?: MaterialIssueRequest[] | Response;
+  onTheWay?: ReplenishmentArrival[];
   demand?: { request: DemandWorkOrder[]; line: DemandWorkOrder[] };
   screen?: ReactElement;
   dataRouter?: boolean;
@@ -604,14 +606,15 @@ export const setupScreen = (options: SetupOptions = {}) => {
     },
     {
       match: (req) => isGet(req, '/logistics/replenishment-requests/arrivals'),
-      respond: (req) =>
-        jsonResponse(
+      respond: (req) => {
+        const state = new URL(req.url).searchParams.get('receiptState');
+        if (state === 'WAITING') return jsonResponse(page(options.onTheWay ?? []));
+        return jsonResponse(
           page(
-            new URL(req.url).searchParams.get('receiptState') === 'PARTIAL'
-              ? (options.partialArrivals ?? [])
-              : (options.arrivals ?? ARRIVALS),
+            state === 'PARTIAL' ? (options.partialArrivals ?? []) : (options.arrivals ?? ARRIVALS),
           ),
-        ),
+        );
+      },
     },
     {
       match: (req) => isGet(req, '/logistics/replenishment-items'),
@@ -665,6 +668,10 @@ export const setupScreen = (options: SetupOptions = {}) => {
       match: (req) => isGet(req, '/logistics/material-issue-requests'),
       respond: (req) => {
         const query = new URL(req.url).searchParams;
+        if (query.has('itemId') && query.has('destinationWarehouseId')) {
+          const open = options.openRequests ?? [];
+          return open instanceof Response ? open : jsonResponse(page(open));
+        }
         if (query.get('hasUnreceivedIssue') === 'true') {
           return jsonResponse(page(REQUESTS.filter((row) => row.materialIssueRequestId === 2)));
         }

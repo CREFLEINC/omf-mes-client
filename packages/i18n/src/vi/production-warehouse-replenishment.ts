@@ -89,6 +89,19 @@ export const productionWarehouseReplenishment: Translated<
     submitBlocked: 'Hãy nhập các mục bắt buộc.',
     conflict:
       'Kho vật tư không còn số lượng nên không thể yêu cầu. Lượng đã được yêu cầu bổ sung của kho sản xuất khác giữ trước sẽ không bị lấy. Nếu cần chuyển lượng, hãy hủy hoặc đóng phần còn lại của yêu cầu đó.',
+    already: {
+      title: 'Có mặt hàng đã được yêu cầu',
+      body: 'Có số lượng đã yêu cầu về cùng kho đến nhưng chưa đến. Chỉ yêu cầu khi cần thêm.',
+      columns: {
+        item: 'Mặt hàng',
+        pendingQty: 'Số lượng chưa đến',
+        requestQty: 'Số lượng yêu cầu lần này',
+      },
+      cancel: 'Hủy',
+      confirm: 'Yêu cầu thêm',
+      failed:
+        'Không kiểm tra được số lượng đã yêu cầu nên chưa gửi yêu cầu. Vui lòng nhấn lại sau giây lát.',
+    },
     result: {
       title: 'Đã gửi yêu cầu xuất kho',
       created: (count: number): string =>
