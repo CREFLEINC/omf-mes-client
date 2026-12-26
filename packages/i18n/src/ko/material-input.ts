@@ -54,6 +54,7 @@ export const materialInput = {
     mounted: '장착 완료',
     confirmed: (mold: string) => `금형 ${mold} 장착 확인되었습니다`,
     other: '계획과 다른 금형입니다',
+    failed: '금형 장착을 확인하지 못했습니다',
     planned: (mold: string) => `계획 금형 ${mold}`,
     scanned: (mold: string) => `스캔한 금형 ${mold}`,
     shotCountExceeded: '적정 타수를 넘은 금형입니다. 교체를 검토해 주세요',

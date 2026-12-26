@@ -53,6 +53,7 @@ import { equipmentNameOf, OrderList, type ListNotice } from './order-list';
 import {
   materialInputKeys,
   useCancelInput,
+  useConfirmMold,
   useFreshBoard,
   useInputBoard,
   useInputCheck,
@@ -129,7 +130,7 @@ export const MaterialInputScreen = () => {
   const detail = useOrderDetail(plannedMoldId === null ? null : workOrderId);
   const plannedMold = usePlannedMold(plannedMoldId);
   const searchMolds = useMoldSearch();
-  const [moldSeen, setMoldSeen] = useState<ReadonlySet<number>>(new Set());
+  const confirmMoldOnServer = useConfirmMold();
 
   const [banner, setBanner] = useState<Banner | null>(null);
   const [last, setLast] = useState<Last | null>(null);
@@ -144,7 +145,8 @@ export const MaterialInputScreen = () => {
   const offline = !online || lost;
   const session = order === null ? null : sessionOf(sessions.data ?? []);
   const notStarted = session?.notStarted === true && sessions.isSuccess;
-  const busy = checking || recordInput.isPending || cancelInput.isPending;
+  const busy =
+    checking || recordInput.isPending || cancelInput.isPending || confirmMoldOnServer.isPending;
 
   useEffect(() => {
     if (online && lost) setLost(false);
@@ -253,9 +255,26 @@ export const MaterialInputScreen = () => {
     return true;
   };
 
-  const confirmMold = (mold: Mold, workOrderId: number): void => {
+  const confirmMold = async (mold: Mold, workOrderId: number, workerNo: string): Promise<void> => {
+    const workSessionId = session?.workSessionId ?? null;
+    if (workSessionId === null) {
+      reject(t.mold.failed, [mold.moldCode]);
+      return;
+    }
+    try {
+      await confirmMoldOnServer.mutateAsync({
+        workOrderId,
+        workSessionId,
+        moldId: mold.moldId,
+        workerNo,
+        idempotencyKey: keyFor(`mold:${String(workSessionId)}:${String(mold.moldId)}`),
+      });
+    } catch (cause) {
+      failed(cause, t.mold.failed, [mold.moldCode]);
+      return;
+    }
+    attempt.current = null;
     signal('confirm');
-    setMoldSeen((before) => new Set(before).add(workOrderId));
     setBanner({
       variant: 'success',
       title: t.mold.confirmed(mold.moldCode),
@@ -287,7 +306,7 @@ export const MaterialInputScreen = () => {
     setLast(null);
     const mold = plannedMold.data;
     if (mold !== undefined && isMoldCode(mold, code)) {
-      confirmMold(mold, order.workOrderId);
+      await confirmMold(mold, order.workOrderId, worker.workerNo);
       return;
     }
     setChecking(true);
@@ -470,7 +489,7 @@ export const MaterialInputScreen = () => {
 
   const rows = board.data === undefined ? [] : toNeedRows(board.data);
   const moldDone =
-    moldSeen.has(order.workOrderId) || (detail.isSuccess && !needsMoldScan(detail.data));
+    session?.moldConfirmed === true || (detail.isSuccess && !needsMoldScan(detail.data));
   const moldLine: MoldLine | null =
     plannedMold.data === undefined || detail.isPending
       ? null

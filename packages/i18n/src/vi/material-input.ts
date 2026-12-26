@@ -57,6 +57,7 @@ export const materialInput: Translated<typeof ko.materialInput> = {
     mounted: 'Đã lắp',
     confirmed: (mold: string) => `Đã xác nhận lắp khuôn ${mold}`,
     other: 'Khuôn khác với kế hoạch',
+    failed: 'Không xác nhận được việc lắp khuôn',
     planned: (mold: string) => `Khuôn kế hoạch ${mold}`,
     scanned: (mold: string) => `Khuôn đã quét ${mold}`,
     shotCountExceeded: 'Khuôn đã vượt số nhát dập đảm bảo. Vui lòng xem xét thay khuôn',

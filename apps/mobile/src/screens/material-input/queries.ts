@@ -239,6 +239,41 @@ export const useRecordInput = () => {
   });
 };
 
+export interface ConfirmMold {
+  workOrderId: number;
+  workSessionId: number;
+  moldId: number;
+  workerNo: string;
+  idempotencyKey: string;
+}
+
+export const useConfirmMold = () => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: ConfirmMold): Promise<WorkSession> =>
+      runRequest(() =>
+        client.POST('/production/work-sessions/{workSessionId}:confirm-mold', {
+          params: {
+            path: { workSessionId: input.workSessionId },
+            header: { 'Idempotency-Key': input.idempotencyKey, 'X-Worker-No': input.workerNo },
+          },
+          body: { moldId: input.moldId, occurredAt: toOffsetDateTime(new Date()) },
+        }),
+      ),
+    onSuccess: (confirmed, input) => {
+      queryClient.setQueryData<WorkSession[]>(
+        materialInputKeys.sessions(input.workOrderId),
+        (before) =>
+          before?.map((session) =>
+            session.workSessionId === confirmed.workSessionId ? confirmed : session,
+          ),
+      );
+    },
+  });
+};
+
 export type CancelReason = 'WRONG_LOT' | 'WRONG_QTY';
 
 export interface CancelInput {

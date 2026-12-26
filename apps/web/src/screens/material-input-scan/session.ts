@@ -1,8 +1,9 @@
-import type { ApiClient } from '@omf-mes/api-client';
-import { useQuery } from '@tanstack/react-query';
+import { createIdempotencyKey, type ApiClient } from '@omf-mes/api-client';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
+import { toOffsetDateTime } from './post-request';
 
 type Client = ApiClient['client'];
 
@@ -15,6 +16,7 @@ export const OPEN_SESSION_REFRESH_MS = 10_000;
 export interface OpenSessionState {
   workSessionId: number | null;
   isNotStarted: boolean;
+  isMoldConfirmed: boolean;
 }
 
 const fetchOpenSessions = async (client: Client, workOrderId: number) => {
@@ -28,11 +30,39 @@ const fetchOpenSessions = async (client: Client, workOrderId: number) => {
 };
 
 export const openSessionStateOf = (
-  items: readonly { workSessionId: number }[] | undefined,
+  items: readonly { workSessionId: number; moldConfirmedAt?: string }[] | undefined,
 ): OpenSessionState => ({
   workSessionId: items?.length === 1 ? (items[0]?.workSessionId ?? null) : null,
   isNotStarted: items?.length === 0,
+  isMoldConfirmed: items?.some((item) => item.moldConfirmedAt !== undefined) === true,
 });
+
+export interface MoldConfirmInput {
+  workOrderId: number;
+  workSessionId: number;
+  moldId: number;
+  workerNo: string;
+}
+
+export const useConfirmSessionMold = () => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: MoldConfirmInput) =>
+      runRequest(() =>
+        client.POST('/production/work-sessions/{workSessionId}:confirm-mold', {
+          params: {
+            path: { workSessionId: input.workSessionId },
+            header: { 'Idempotency-Key': createIdempotencyKey(), 'X-Worker-No': input.workerNo },
+          },
+          body: { moldId: input.moldId, occurredAt: toOffsetDateTime(new Date()) },
+        }),
+      ),
+    onSuccess: (_session, input) =>
+      queryClient.invalidateQueries({ queryKey: workSessionKeys.open(input.workOrderId) }),
+  });
+};
 
 export const useOpenWorkSession = (workOrderId: number | null): OpenSessionState => {
   const { client } = useApiClient();

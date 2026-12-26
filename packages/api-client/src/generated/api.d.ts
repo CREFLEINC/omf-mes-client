@@ -44409,6 +44409,65 @@ trace?: never;
     patch?: never;
     trace?: never;
   };
+  '/production/work-sessions/{workSessionId}:confirm-mold': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          'X-Worker-No': components['parameters']['WorkerNo'];
+        };
+        path: {
+          workSessionId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['WorkSessionMoldConfirm'];
+        };
+      };
+      responses: {
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['WorkSession'];
+          };
+        };
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/production/work-sessions/{workSessionId}:end': {
     parameters: {
       query?: never;
@@ -75933,6 +75992,14 @@ export interface components {
       versionNo?: number;
       /** @description 세션 목록(GET /production/work-sessions)에 withWorkers=true 를 줄 때만 있다 — 참여자 전부(남은 사람 · 떠난 사람), workSessionWorkerId 순. 한 줄은 /workers 조회와 같다. 근거: 클라이언트 성능 점검 S-5 · 2026-12-12 */
       workers?: components['schemas']['WorkSessionWorker'][];
+      /** Format: date-time */
+      moldConfirmedAt?: string;
+    };
+    WorkSessionMoldConfirm: {
+      /** Format: int64 */
+      moldId: number;
+      /** Format: date-time */
+      occurredAt: string;
     };
     WorkSessionCreate: {
       /**

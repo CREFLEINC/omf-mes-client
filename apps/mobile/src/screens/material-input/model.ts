@@ -35,6 +35,7 @@ const isOpenSession = (session: Pick<WorkSession, 'endedAt'>): boolean =>
 export interface OrderSession {
   workSessionId: number | null;
   notStarted: boolean;
+  moldConfirmed: boolean;
 }
 
 export const sessionOf = (sessions: readonly WorkSession[]): OrderSession => {
@@ -43,6 +44,7 @@ export const sessionOf = (sessions: readonly WorkSession[]): OrderSession => {
   return {
     workSessionId: open.length === 1 ? (open[0]?.workSessionId ?? null) : null,
     notStarted: open.length === 0,
+    moldConfirmed: open.some((session) => session.moldConfirmedAt !== undefined),
   };
 };
 

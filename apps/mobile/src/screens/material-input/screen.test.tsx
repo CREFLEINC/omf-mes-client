@@ -75,6 +75,8 @@ interface MountOptions {
   previousMoldId?: number | null;
   moldRefused?: boolean;
   shotsLeft?: number;
+  moldConfirmedAt?: string;
+  confirmRefused?: string;
 }
 
 const SignedIn = ({ children }: { children: ReactNode }) => {
@@ -158,10 +160,44 @@ const mount = (options: MountOptions = {}) => {
               terminalId: 1,
               startedAt: '2026-12-25T08:00:00+07:00',
               statusCode: 'RUNNING',
+              ...(options.moldConfirmedAt === undefined
+                ? {}
+                : { moldConfirmedAt: options.moldConfirmedAt }),
             },
           ],
           page: page(1),
         }),
+    },
+    {
+      match: pathIs('/production/work-sessions/900:confirm-mold', 'POST'),
+      respond: async (request) => {
+        await note(request);
+        if (options.confirmRefused !== undefined) {
+          return jsonResponse(
+            {
+              errors: [
+                {
+                  scope: 'field',
+                  field: 'moldId',
+                  code: 'INVALID',
+                  message: options.confirmRefused,
+                },
+              ],
+            },
+            { status: 400 },
+          );
+        }
+        return jsonResponse({
+          workSessionId: 900,
+          workOrderId: 36,
+          sessionNo: 1,
+          terminalId: 1,
+          startedAt: '2026-12-25T08:00:00+07:00',
+          statusCode: 'RUNNING',
+          moldId: 2,
+          moldConfirmedAt: '2026-12-26T03:00:00.000Z',
+        });
+      },
     },
     {
       match: pathIs('/production/work-orders/36/issued-lots'),
@@ -286,6 +322,7 @@ const openOrder = async (user: User) => {
 const inputs = (sent: Sent[]) =>
   sent.filter((one) => one.path === '/production/material-consumptions');
 const cancels = (sent: Sent[]) => sent.filter((one) => one.path.endsWith(':cancel'));
+const moldConfirms = (sent: Sent[]) => sent.filter((one) => one.path.endsWith(':confirm-mold'));
 
 beforeEach(() => {
   tone.played = 0;
@@ -492,7 +529,7 @@ describe('PDA 자재 투입', () => {
     expect(screen.getAllByText('A-LOT1')).toHaveLength(1);
   });
 
-  it('계획 금형을 스캔하면 장착 완료로 바꾸고 투입은 등록하지 않는다', async () => {
+  it('계획 금형을 스캔하면 금형 확인을 남기고 장착 완료로 바꾸며 투입은 등록하지 않는다', async () => {
     const user = userEvent.setup();
     const { sent } = mount({ orders: [MOLDED] });
     await openOrder(user);
@@ -504,6 +541,32 @@ describe('PDA 자재 투입', () => {
     expect(screen.getByText(t.mold.mounted)).toBeInTheDocument();
     expect(screen.getByLabelText(t.order.scan)).toBeInTheDocument();
     expect(inputs(sent)).toHaveLength(0);
+    expect(moldConfirms(sent)).toHaveLength(1);
+    expect(moldConfirms(sent)[0]?.body).toMatchObject({ moldId: 2 });
+    expect(moldConfirms(sent)[0]?.body.occurredAt).toEqual(expect.any(String));
+    expect(moldConfirms(sent)[0]?.headers.get('X-Worker-No')).toBe('900028');
+  });
+
+  it('금형 확인이 거절되면 사유를 보이고 스캔 필요로 둔다', async () => {
+    const user = userEvent.setup();
+    mount({ orders: [MOLDED], confirmRefused: '이 작업지시의 금형이 아닙니다.' });
+    await openOrder(user);
+    await screen.findByText(t.mold.toScan);
+
+    await scan(user, t.order.scanWithMold, 'MD-02');
+
+    expect(await screen.findByText('이 작업지시의 금형이 아닙니다.')).toBeInTheDocument();
+    expect(screen.getByText(t.mold.toScan)).toBeInTheDocument();
+    expect(tone.played).toBe(1);
+  });
+
+  it('이미 금형을 확인한 작업은 스캔 없이 장착 완료로 보인다', async () => {
+    const user = userEvent.setup();
+    const { sent } = mount({ orders: [MOLDED], moldConfirmedAt: '2026-12-26T03:00:00.000Z' });
+    await openOrder(user);
+
+    expect(await screen.findByText(t.mold.mounted)).toBeInTheDocument();
+    expect(moldConfirms(sent)).toHaveLength(0);
   });
 
   it('적정 타수를 넘은 금형은 장착을 확인하면서 교체 안내를 보인다', async () => {
@@ -531,6 +594,7 @@ describe('PDA 자재 투입', () => {
     expect(screen.getByText(t.mold.scanned('MD-03'))).toBeInTheDocument();
     expect(screen.getByText(t.mold.toScan)).toBeInTheDocument();
     expect(inputs(sent)).toHaveLength(0);
+    expect(moldConfirms(sent)).toHaveLength(0);
     expect(tone.played).toBe(1);
   });
 

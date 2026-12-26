@@ -262,13 +262,29 @@ describe('작업 중 W/O', () => {
   });
 
   it('열린 작업이 하나면 그 작업에 투입을 잇는다', () => {
-    expect(sessionOf([session()])).toEqual({ workSessionId: 900, notStarted: false });
+    expect(sessionOf([session()])).toEqual({
+      workSessionId: 900,
+      notStarted: false,
+      moldConfirmed: false,
+    });
+  });
+
+  it('열린 작업에 금형 확인 시각이 있으면 금형을 확인한 것으로 본다', () => {
+    expect(
+      sessionOf([session({ moldConfirmedAt: '2026-12-26T03:00:00.000Z' })]).moldConfirmed,
+    ).toBe(true);
+    expect(
+      sessionOf([
+        session({ endedAt: '2026-12-25T09:00:00+07:00', moldConfirmedAt: '2026-12-25T08:10:00Z' }),
+      ]).moldConfirmed,
+    ).toBe(false);
   });
 
   it('열린 작업이 여럿이면 작업을 잇지 않는다', () => {
     expect(sessionOf([session(), session({ workSessionId: 901 })])).toEqual({
       workSessionId: null,
       notStarted: false,
+      moldConfirmed: false,
     });
   });
 

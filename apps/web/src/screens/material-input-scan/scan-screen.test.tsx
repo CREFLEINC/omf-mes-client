@@ -118,6 +118,46 @@ const moldsRoute = (items: unknown[]): StubRoute => ({
   respond: () => jsonResponse(listBody(items)),
 });
 
+const SESSIONS_PATH = '/production/work-sessions';
+const WORK_SESSION_ID = 7950;
+const CONFIRM_MOLD_PATH = `${SESSIONS_PATH}/${String(WORK_SESSION_ID)}:confirm-mold`;
+
+const openSession = {
+  workSessionId: WORK_SESSION_ID,
+  workOrderId: WORK_ORDER_ID,
+  sessionNo: 1,
+  terminalId: TERMINAL_ID,
+  startedAt: '2026-12-26T08:00:00+07:00',
+  statusCode: 'RUNNING',
+};
+
+const sessionRoutes = ({ plannedMoldId }: { plannedMoldId: number }): StubRoute[] => [
+  {
+    match: (request) => isGet(request, `/production/work-orders/${String(WORK_ORDER_ID)}`),
+    respond: () =>
+      jsonResponse({
+        workOrderId: WORK_ORDER_ID,
+        workOrderNo: 'SAMPLE-WO-0001',
+        statusCode: 'IN_PROGRESS',
+        plannedMoldId,
+      }),
+  },
+  {
+    match: (request) => isGet(request, SESSIONS_PATH),
+    respond: () => jsonResponse(listBody([openSession])),
+  },
+  {
+    match: (request) =>
+      request.method === 'POST' && new URL(request.url).pathname === CONFIRM_MOLD_PATH,
+    respond: () =>
+      jsonResponse({
+        ...openSession,
+        moldId: plannedMoldId,
+        moldConfirmedAt: '2026-12-26T01:10:00Z',
+      }),
+  },
+];
+
 interface RecordedRequest {
   method: string;
   url: URL;
@@ -213,6 +253,43 @@ describe('MaterialInputScanScreen — 스캔', () => {
 
     expect(await screen.findByText(t.scan.outcomes.mold('합성 금형 가를'))).toBeTruthy();
     expect(requests.some((request) => request.url.pathname === MOLDS_PATH)).toBe(true);
+  });
+
+  it('계획 금형을 스캔하면 열린 작업에 금형 확인을 남긴다', async () => {
+    const user = userEvent.setup();
+    const { requests } = renderScreen([
+      lotsRoute([]),
+      moldsRoute([mold()]),
+      ...sessionRoutes({ plannedMoldId: 7601 }),
+    ]);
+    await waitFor(() => {
+      expect(requests.some((request) => request.url.pathname === SESSIONS_PATH)).toBe(true);
+    });
+
+    await scanCode(user, 'SAMPLE-MLD-01');
+
+    await waitFor(() => {
+      expect(requests.filter((request) => request.url.pathname === CONFIRM_MOLD_PATH)).toHaveLength(
+        1,
+      );
+    });
+  });
+
+  it('계획과 다른 금형을 스캔하면 금형 확인을 남기지 않는다', async () => {
+    const user = userEvent.setup();
+    const { requests } = renderScreen([
+      lotsRoute([]),
+      moldsRoute([mold()]),
+      ...sessionRoutes({ plannedMoldId: 7699 }),
+    ]);
+    await waitFor(() => {
+      expect(requests.some((request) => request.url.pathname === SESSIONS_PATH)).toBe(true);
+    });
+
+    await scanCode(user, 'SAMPLE-MLD-01');
+    await screen.findByText(t.scan.outcomes.mold('합성 금형 가를'));
+
+    expect(requests.some((request) => request.url.pathname === CONFIRM_MOLD_PATH)).toBe(false);
   });
 
   it('자재에서 찾았으면 금형은 묻지 않는다', async () => {
