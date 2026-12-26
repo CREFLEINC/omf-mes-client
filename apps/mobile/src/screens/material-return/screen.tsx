@@ -62,7 +62,7 @@ type LocationError =
   | { kind: 'failed'; cause: unknown };
 
 const returnedText = (lot: ReturnLot, qty: number): string =>
-  `${lot.itemCode} ${qtyText(qty, lot.uomCode)}`;
+  `${lot.itemCode} ${qtyText(qty, lot.uomCode).replace(' ', '\u00a0')}`;
 
 const doneNoticeOf = (done: Done): WorkResultNotice => {
   const what = returnedText(done.lot, done.qty);
