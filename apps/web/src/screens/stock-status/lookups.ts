@@ -4,7 +4,8 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest, toApiError } from '../../patterns/request';
 import type { LookupEntry, PageMeta } from './types';
-import { locationOptionLabel } from '../../patterns/location-label';
+import { locationLabelWithRole } from '../../patterns/system-location';
+import { warehouseLocalName } from '../../patterns/warehouse-name';
 import { useAllPartners } from '../../patterns/all-partners';
 
 const t = messages.stockStatus;
@@ -89,7 +90,7 @@ export const useWarehouseOptions = (): LookupResult => {
     entries:
       data?.items.map((item) => ({
         value: String(item.warehouseId),
-        label: `${item.warehouseCode} · ${item.warehouseName}`,
+        label: `${item.warehouseCode} · ${warehouseLocalName(item.warehouseName)}`,
         isActive: item.isActive,
         plantId: item.plantId,
         warehouseTypeCode: item.warehouseTypeCode,
@@ -126,7 +127,7 @@ export const useLocationOptions = (warehouseId: number | null): LookupResult => 
     entries:
       data?.items.map((item) => ({
         value: String(item.locationId),
-        label: locationOptionLabel(item),
+        label: locationLabelWithRole(item),
         isActive: item.isActive,
       })) ?? EMPTY_ENTRIES,
     truncated: data !== undefined && isTruncated(data.page, data.items.length),

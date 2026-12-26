@@ -283,7 +283,7 @@ describe('StockStatusScreen — 창고를 고르기 전', () => {
     expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(0);
   });
 
-  it('창고 전체로 조회하면 지금 공장의 재고를 부른다', async () => {
+  it('들어오면 지금 공장의 재고를 바로 부른다', async () => {
     const { fetch, requests } = createRecordingFetch([
       balanceRoute(),
       ...lookupRoutes(),
@@ -319,18 +319,11 @@ describe('StockStatusScreen — 창고를 고르기 전', () => {
         session: { ...SYNTHETIC_SESSION, scopes: [{ businessUnitId: 1, plantId: 7 }] },
       },
     );
-    const user = userEvent.setup();
-
-    await screen.findByText(t.empty.notQueriedTitle);
-    expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(0);
-
-    await user.click(screen.getByRole('button', { name: messages.common.search }));
 
     await waitFor(() => {
       expect(lastQuery(requests, BALANCES_PATH)?.get('plantId')).toBe('7');
     });
     expect(lastQuery(requests, BALANCES_PATH)?.has('warehouseId')).toBe(false);
-    expect(currentLocation()).toBe(`${ROUTE}?wh=all`);
   });
 
   it('공장을 모르면 창고 전체 조회를 보내지 않는다', async () => {
@@ -339,7 +332,7 @@ describe('StockStatusScreen — 창고를 고르기 전', () => {
     await screen.findByText(t.empty.notQueriedTitle);
     await user.click(screen.getByRole('button', { name: messages.common.search }));
 
-    expect(currentLocation()).toBe(`${ROUTE}?wh=all`);
+    expect(currentLocation()).toBe(ROUTE);
     expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(0);
   });
 
@@ -380,7 +373,7 @@ describe('StockStatusScreen — 완제품의 자재 재고', () => {
     shortageQty: 1000,
     producibleQty: 0,
   };
-  const render = (route: string) => {
+  const render = (route: string, scope: 'material' | 'product' = 'material') => {
     const { fetch, requests } = createRecordingFetch([
       {
         match: (request) => isGet(request, MATERIAL_PATH),
@@ -403,7 +396,7 @@ describe('StockStatusScreen — 완제품의 자재 재고', () => {
     ]);
     renderWithProviders(
       <SessionProvider>
-        <StockStatusScreen scope="material" />
+        <StockStatusScreen scope={scope} />
         <LocationProbe />
       </SessionProvider>,
       {
@@ -427,6 +420,15 @@ describe('StockStatusScreen — 완제품의 자재 재고', () => {
     expect(screen.getByText(t.material.producible(0))).toBeInTheDocument();
   });
 
+  it('완제품이 없으면 가용 수량이 많은 품목부터 부른다', async () => {
+    const { requests } = render('');
+
+    await waitFor(() => {
+      expect(requestsTo(requests, MATERIAL_PATH)).toHaveLength(1);
+    });
+    expect(lastQuery(requests, MATERIAL_PATH)?.get('sort')).toBe('availableQty,desc');
+  });
+
   it('상태 칩을 누르면 그 상태만 다시 부른다', async () => {
     const { requests, user } = render('?wh=all&fg=9001&qty=500');
 
@@ -440,6 +442,26 @@ describe('StockStatusScreen — 완제품의 자재 재고', () => {
     });
   });
 
+  it('품목 유형을 고르면 그 유형을 재고 없는 품목까지 부르고, 재고 있음을 누르면 뺀다', async () => {
+    const { requests, user } = render('?type=RAW_MATERIAL');
+
+    const listQuery = () =>
+      requestsTo(requests, BALANCES_PATH)
+        .map((request) => new URL(request.url).searchParams)
+        .filter((query) => query.has('itemTypeCode'))
+        .at(-1);
+    await waitFor(() => {
+      expect(listQuery()?.get('includeUnstocked')).toBe('true');
+    });
+    expect(listQuery()?.get('itemTypeCode')).toBe('RAW_MATERIAL');
+    expect(listQuery()?.get('plantId')).toBe('7');
+
+    await user.click(await screen.findByRole('button', { name: t.material.status.inStock }));
+    await waitFor(() => {
+      expect(listQuery()?.has('includeUnstocked')).toBe(false);
+    });
+  });
+
   it('LOT별 보기는 완제품의 자재 가운데 재고가 있는 줄만 부른다', async () => {
     const { requests } = render('?wh=all&view=lot&fg=9001&qty=500&q=CASE');
 
@@ -450,6 +472,21 @@ describe('StockStatusScreen — 완제품의 자재 재고', () => {
     expect(query?.has('includeUnstocked')).toBe(false);
     expect(query?.get('q')).toBe('CASE');
     expect(query?.has('itemTypeCode')).toBe(false);
+  });
+
+  it('제품 재고는 창고 전체에서도 첫 줄의 상세를 열고 발주와 자재 조회를 부르지 않는다', async () => {
+    const { requests } = render('', 'product');
+
+    await screen.findByLabelText(t.material.figures.label);
+    expect(await screen.findByRole('table', { name: t.material.lots.title })).toBeInTheDocument();
+    expect(
+      requestsTo(requests, BALANCES_PATH).some((request) => {
+        const query = new URL(request.url).searchParams;
+        return query.get('groupBy') === 'LOCATION' && query.get('plantId') === '7';
+      }),
+    ).toBe(true);
+    expect(requestsTo(requests, '/logistics/purchase-order-lines')).toHaveLength(0);
+    expect(requestsTo(requests, '/planning/boms:where-used')).toHaveLength(0);
   });
 });
 
@@ -893,8 +930,12 @@ describe('StockStatusScreen — 매달린 참조', () => {
       `${WITH_WAREHOUSE}&view=lot`,
     );
 
-    expect(await screen.findByText('SAMPLE-LOT-0001')).toBeInTheDocument();
-    expect(screen.getByText('SAMPLE-LOT-0002')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: t.actions.selectRow('SAMPLE-LOT-0001') }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: t.actions.selectRow('SAMPLE-LOT-0002') }),
+    ).toBeInTheDocument();
 
     expect(
       within(screen.getByRole('group', { name: t.views.label })).getByRole('button', {
@@ -911,7 +952,9 @@ describe('StockStatusScreen — 매달린 참조', () => {
       `${WITH_WAREHOUSE}&item=9301&view=lot`,
     );
 
-    expect(await screen.findByText('SAMPLE-LOT-0001')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: t.actions.selectRow('SAMPLE-LOT-0001') }),
+    ).toBeInTheDocument();
 
     await clearItemAndSearch(user);
 
@@ -921,7 +964,9 @@ describe('StockStatusScreen — 매달린 참조', () => {
 
     expect(currentLocation()).toContain('view=lot');
     expect(lastQuery(requests, BALANCES_PATH)?.get('groupBy')).toBe('LOT');
-    expect(await screen.findByText('SAMPLE-LOT-0001')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: t.actions.selectRow('SAMPLE-LOT-0001') }),
+    ).toBeInTheDocument();
     expect(
       within(screen.getByRole('group', { name: t.views.label })).getByRole('button', {
         name: t.views.lot,
@@ -1041,7 +1086,7 @@ describe('StockStatusScreen — 새로고침', () => {
       `${LOT_VIEW}&sel=9401`,
     );
 
-    await screen.findByRole('group', { name: t.detail.quantities });
+    await screen.findByLabelText(t.material.figures.label);
 
     const listBefore = requestsTo(requests, BALANCES_PATH).length;
     const detailBefore = lotDetailRequests(requests).length;
@@ -1055,7 +1100,7 @@ describe('StockStatusScreen — 새로고침', () => {
 
     expect(requestsTo(requests, BALANCES_PATH).length).toBeGreaterThan(listBefore);
     expect(currentLocation()).toBe(before);
-    expect(screen.getByRole('group', { name: t.detail.quantities })).toBeInTheDocument();
+    expect(screen.getByLabelText(t.material.figures.label)).toBeInTheDocument();
   });
 
   it('선택이 없으면 새로고침이 상세를 부르지 않는다', async () => {

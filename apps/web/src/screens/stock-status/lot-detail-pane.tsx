@@ -2,6 +2,8 @@ import { Button, Chip, type ChipStatus, type Column, EmptyState, Table } from '@
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
+import { InfoTip } from '../../patterns/info-tip';
+import { formatQty } from '../../patterns/package-qty';
 import { formatTransactionAt } from './as-of';
 import { DetailBlock, InfoTable, type InfoItem } from './detail-block';
 import type { StockCodeNames } from './code-names';
@@ -9,6 +11,7 @@ import { qualityTone } from './code-tone';
 import { classifyExpiry } from './expiry';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
 import { LotHoldTable } from './lot-hold-table';
+import { StockFigures, type Figure } from './stock-figures';
 import type { BalanceView, LotDetailView, LotExternalIdentifierView } from './types';
 
 const t = messages.stockStatus;
@@ -76,7 +79,7 @@ export interface LotDetailPaneProps {
   partnerLookup: ReferenceSource;
   onRetryReferences: () => void;
   codeNames?: StockCodeNames;
-  isStacked?: boolean;
+  places?: ReactNode;
   actions?: ReactNode;
   hideQuantities?: boolean;
   countInput?: ReactNode;
@@ -90,7 +93,7 @@ export const LotDetailPane = ({
   partnerLookup,
   onRetryReferences,
   codeNames,
-  isStacked = false,
+  places,
   actions,
   hideQuantities = false,
   countInput,
@@ -100,21 +103,15 @@ export const LotDetailPane = ({
 
   const rowUom = describeReference(toReference(uomLookup, row.uomId));
 
-  const quantities: InfoItem[] = [
-    { key: 'onHandQty', label: t.detail.onHandQty, value: row.onHandQty },
-    { key: 'reservedQty', label: t.detail.reservedQty, value: row.reservedQty },
-    { key: 'pickedQty', label: t.detail.pickedQty, value: row.pickedQty },
-    { key: 'blockedQty', label: t.detail.blockedQty, value: row.blockedQty },
-    {
-      key: 'availableQty',
-      label: t.detail.availableQty,
-      value: row.availableQty,
-    },
-    { key: 'uom', label: t.detail.uom, value: rowUom },
+  const quantities: Figure[] = [
+    { key: 'available', label: t.detail.availableQty, value: row.availableQty, tone: 'main' },
+    { key: 'onHand', label: t.detail.onHandQty, value: row.onHandQty },
+    { key: 'reserved', label: t.detail.reservedQty, value: row.reservedQty },
+    { key: 'picked', label: t.detail.pickedQty, value: row.pickedQty },
+    { key: 'blocked', label: t.detail.blockedQty, value: row.blockedQty },
   ];
 
   const attributes: InfoItem[] = [
-    { key: 'lotNo', label: t.fields.lot, value: lot.lotNo, wide: true },
     {
       key: 'lotTypeCode',
       label: t.detail.lotType,
@@ -155,7 +152,7 @@ export const LotDetailPane = ({
           {messages.stocktaking.inStatus.blindBadge}
         </Chip>
       ) : (
-        `${String(lot.initialQty)} ${describeReference(toReference(uomLookup, lot.uomId))}`
+        `${formatQty(lot.initialQty)} ${describeReference(toReference(uomLookup, lot.uomId))}`
       ),
     },
     { key: 'remarks', label: t.detail.remarks, value: orEmptyMark(lot.remarks), wide: true },
@@ -165,20 +162,38 @@ export const LotDetailPane = ({
 
   return (
     <>
-      <DetailBlock title={t.detail.info} actions={actions}>
-        <InfoTable label={t.detail.attributes(lot.lotNo)} items={attributes} />
-      </DetailBlock>
+      <div className="material-stock-detail">
+        <div className="stock-status-detail-head">
+          <div className="material-stock-item">
+            <strong>{lot.lotNo}</strong>
+            <span className="stock-status-item-code">{row.itemCode}</span>
+            <span>{row.itemName}</span>
+            {row.itemSpec != null && row.itemSpec !== '' && (
+              <span className="material-stock-spec">
+                {messages.common.itemSpec} {row.itemSpec}
+              </span>
+            )}
+          </div>
+          {actions}
+        </div>
+        {hideQuantities ? (
+          <span className="info-label">
+            <Chip variant="status" size="sm" status="idle">
+              {messages.stocktaking.inStatus.blindBadge}
+            </Chip>
+            <InfoTip text={messages.stocktaking.inStatus.blindHidden} />
+          </span>
+        ) : (
+          <StockFigures figures={quantities} uom={rowUom} />
+        )}
+      </div>
 
       {countInput}
 
-      <DetailBlock
-        title={t.detail.quantities}
-        titleInfo={hideQuantities ? messages.stocktaking.inStatus.blindHidden : undefined}
-        divided
-      >
-        {!hideQuantities && (
-          <InfoTable label={t.detail.quantities} items={quantities} inline={isStacked} />
-        )}
+      {!hideQuantities && places}
+
+      <DetailBlock title={t.detail.info} divided>
+        <InfoTable label={t.detail.attributes(lot.lotNo)} items={attributes} />
       </DetailBlock>
 
       <div className="stock-status-detail-block is-divided">

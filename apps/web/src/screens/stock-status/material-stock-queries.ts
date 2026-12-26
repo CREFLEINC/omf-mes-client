@@ -9,8 +9,8 @@ import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
-import { locationOptionLabel } from '../../patterns/location-label';
 import { runRequest } from '../../patterns/request';
+import { locationLabelWithRole } from '../../patterns/system-location';
 import type { ReferenceSource } from './lookups';
 import { sortWhereUsed, type MaterialStockScope } from './material-stock';
 import { balanceKeys, fetchWholeBalances, type BalanceListQuery } from './queries';
@@ -85,11 +85,13 @@ export const useMaterialBalances = (
 export const useOpenPurchases = (
   plantId: number,
   itemId: number,
+  enabled = true,
 ): UseQueryResult<PurchaseOrderLineListItemForward[]> => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: materialStockKeys.openPurchases(plantId, itemId),
+    enabled,
     queryFn: async () => {
       const all = await fetchAllPages((page, size) =>
         runRequest(() =>
@@ -106,11 +108,13 @@ export const useOpenPurchases = (
 export const useWhereUsed = (
   plantId: number,
   itemId: number,
+  enabled = true,
 ): UseQueryResult<BomWhereUsedItem[]> => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: materialStockKeys.whereUsed(plantId, itemId),
+    enabled,
     queryFn: async () => {
       const data = await runRequest(() =>
         client.GET('/planning/boms:where-used', {
@@ -142,7 +146,7 @@ export const useLocationNames = (warehouseIds: readonly number[]): ReferenceSour
     entries: results.flatMap((result) =>
       (result.data?.items ?? []).map((item) => ({
         value: String(item.locationId),
-        label: locationOptionLabel(item),
+        label: locationLabelWithRole(item),
         isActive: item.isActive,
       })),
     ),

@@ -86,6 +86,11 @@ export const readMaterialSortKey = (
   return known === undefined ? null : `${known},${direction}`;
 };
 
+export const defaultMaterialSortKey = (
+  hasFinishedItem: boolean,
+  isBlind: boolean,
+): MaterialSortKey | null => (hasFinishedItem || isBlind ? null : 'availableQty,desc');
+
 export const nextMaterialSortKey = (
   next: SortState | null,
   hasFinishedItem: boolean,

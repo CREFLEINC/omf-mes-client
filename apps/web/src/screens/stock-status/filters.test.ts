@@ -58,6 +58,7 @@ describe('readFilters — 주소가 조건의 정본이다', () => {
       productionQty: '',
       keyword: '',
       stockStatus: '',
+      itemType: '',
     });
   });
 
@@ -90,17 +91,20 @@ describe('readFilters — 주소가 조건의 정본이다', () => {
     expect(readFilters(params('wh=all'))).toEqual({ ...EMPTY_FILTERS, plantWide: true });
   });
 
-  it('공장 전체 조회를 주소에 all 로 남긴다', () => {
-    const next = toSearchParams(DEFAULT_VIEW, { ...EMPTY_FILTERS, plantWide: true }, null, 1);
+  it('창고를 고르지 않으면 공장 전체 조회다', () => {
+    expect(readFilters(params('')).plantWide).toBe(true);
+    expect(readFilters(params('wh=9101')).plantWide).toBe(false);
+  });
 
-    expect(next.toString()).toBe('wh=all');
-    expect(readFilters(next).plantWide).toBe(true);
+  it('다시 조회해도 고른 재고 상태를 유지한다', () => {
+    expect(toSearchedFilters(filters({ stockStatus: 'ENOUGH' })).stockStatus).toBe('ENOUGH');
   });
 
   it('창고를 고르고 조회하면 공장 전체 조회가 아니다', () => {
     expect(toSearchedFilters({ ...EMPTY_FILTERS, warehouse: '9101', plantWide: true })).toEqual({
       ...EMPTY_FILTERS,
       warehouse: '9101',
+      plantWide: false,
     });
     expect(toSearchedFilters(EMPTY_FILTERS)).toEqual({ ...EMPTY_FILTERS, plantWide: true });
   });

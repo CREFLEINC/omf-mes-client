@@ -2,6 +2,7 @@ import { AlertBanner, Button, Chip, type Column, EmptyState, SkeletonText } from
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useMemo, useState } from 'react';
 
+import { formatQty } from '../../patterns/package-qty';
 import { CutHint } from '../../patterns/cut-hint';
 import { InfoTip } from '../../patterns/info-tip';
 import { ListTable } from '../../patterns/list-table';
@@ -132,7 +133,7 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
         oneLine(
           joined(
             row,
-            (line) => `${String(line.issueQty)} ${lookupDisplayLabel(uoms, String(line.uomId))}`,
+            (line) => `${formatQty(line.issueQty)} ${lookupDisplayLabel(uoms, String(line.uomId))}`,
           ),
         ),
     },

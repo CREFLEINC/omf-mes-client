@@ -2,6 +2,7 @@ import { Chip, type Column, EmptyState, Table } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
+import { formatQty } from '../../patterns/package-qty';
 import { formatTransactionAt } from './as-of';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
 import type { LotHoldView } from './types';
@@ -43,7 +44,7 @@ export const buildHoldColumns = (uomLookup: ReferenceSource): Column<LotHoldView
     header: t.detail.holds.holdQty,
     width: WIDTH.holdQty,
     align: 'end',
-    render: (hold) => (hold.holdQty === null ? t.detail.holds.wholeLot : hold.holdQty),
+    render: (hold) => (hold.holdQty === null ? t.detail.holds.wholeLot : formatQty(hold.holdQty)),
   },
   {
     key: 'uom',

@@ -93,6 +93,29 @@ export const materialStockToBalance = (
   inboundLotNo: null,
 });
 
+export type DetailStock = Omit<
+  MaterialStock,
+  'itemId' | 'itemCode' | 'itemName' | 'itemTypeCode' | 'status' | 'openPurchaseQty'
+> & { openPurchaseQty?: number | null };
+
+export const balanceToDetailStock = (row: BalanceView, uomCode: string): DetailStock => ({
+  itemSpec: row.itemSpec ?? null,
+  uomId: row.uomId,
+  uomCode,
+  onHandQty: row.onHandQty,
+  availableQty: row.availableQty,
+  reservedQty: row.reservedQty,
+  pickedQty: row.pickedQty,
+  blockedQty: row.blockedQty,
+  inTransitQty: row.inTransitQty,
+  lastTransactionAt: row.lastTransactionAt,
+  unitRequiredQty: null,
+  requiredQty: null,
+  regrindQty: null,
+  shortageQty: null,
+  producibleQty: null,
+});
+
 const PRECISION = 1e6;
 
 const roundQty = (value: number): number => Math.round(value * PRECISION) / PRECISION;
@@ -112,6 +135,7 @@ export const toWarehouseStocks = (
   warehouses: readonly LookupEntry[],
   scope: MaterialStockScope,
   unknownLabel: string,
+  showsEmpty = true,
 ): WarehouseStock[] => {
   const totals = new Map<number, WarehouseStock>();
   const labelOf = (warehouseId: number): string =>
@@ -128,7 +152,8 @@ export const toWarehouseStocks = (
     const warehouseId = Number(entry.value);
     const isShown =
       scope.warehouseId === null
-        ? entry.isActive &&
+        ? showsEmpty &&
+          entry.isActive &&
           entry.plantId === scope.plantId &&
           ALWAYS_SHOWN_WAREHOUSE_TYPES.has(entry.warehouseTypeCode ?? '')
         : warehouseId === scope.warehouseId;

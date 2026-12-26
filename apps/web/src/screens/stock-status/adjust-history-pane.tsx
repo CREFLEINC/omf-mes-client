@@ -15,6 +15,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
+import { formatQty } from '../../patterns/package-qty';
 import { CutHint } from '../../patterns/cut-hint';
 import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
@@ -478,7 +479,9 @@ export const AdjustmentDetail = ({
       align: 'end',
       render: (line) => {
         const qty =
-          line.adjustmentQty > 0 ? `+${String(line.adjustmentQty)}` : String(line.adjustmentQty);
+          line.adjustmentQty > 0
+            ? `+${formatQty(line.adjustmentQty)}`
+            : formatQty(line.adjustmentQty);
         const uom = uoms.entries.find((entry) => entry.value === String(line.uomId))?.label;
 
         return uom === undefined ? qty : `${qty} ${uom}`;
