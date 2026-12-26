@@ -274,6 +274,10 @@ const mount = (
         );
       },
     },
+    {
+      match: pathIs('/production/material-returns/work-orders/635/lots'),
+      respond: () => jsonResponse({ items: [{ ...WO_LOT, ...options.workOrderLot }] }),
+    },
   ]);
 
   renderWithProviders(
