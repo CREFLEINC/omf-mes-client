@@ -12,16 +12,20 @@ import {
 } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
+import { useMutation } from '@tanstack/react-query';
 import { useId, useMemo, useState } from 'react';
 
+import { useApiClient } from '../../patterns/api-context';
 import { ItemSelect, itemOptionLabel } from '../../patterns/item-select';
 import { InfoTip } from '../../patterns/info-tip';
 import { ItemSpec } from '../../patterns/item-spec';
 import { SaveErrorBanner } from '../../patterns/master';
 import { useUomOptions } from '../../patterns/material-lot-batch';
 import { PackageFitItems } from '../../patterns/package-fit-tip';
+import { fetchPendingArrivalQty } from '../../patterns/pending-arrival-qty';
 import { plantToday } from '../../patterns/plant-time';
 import { Select } from '../../patterns/select';
+import { AlreadyRequestedDialog, type AlreadyRequestedRow } from './already-requested-dialog';
 import type {
   ReplenishmentItem,
   ReplenishmentRequestCreated,
@@ -145,6 +149,12 @@ export const RequestForm = ({
   const [lines, setLines] = useState<DraftLine[]>(() => [emptyLine()]);
   const [created, setCreated] = useState<ReplenishmentRequestCreated | null>(null);
   const [sent, setSent] = useState<DraftLine[]>([]);
+  const [already, setAlready] = useState<AlreadyRequestedRow[]>([]);
+  const { client } = useApiClient();
+  const pendingArrival = useMutation({
+    mutationFn: (itemIds: number[]) =>
+      fetchPendingArrivalQty(client, { plantId, warehouseId: Number(warehouse) }, itemIds),
+  });
 
   const warehouses = useWarehouses(plantId);
   const managed = useManagedItems(plantId, warehouse === '' ? null : Number(warehouse));
@@ -172,8 +182,13 @@ export const RequestForm = ({
     setRemarks('');
   });
 
-  const update = (key: number, patch: Partial<DraftLine>): void => {
+  const forgetSubmit = (): void => {
     create.reset();
+    pendingArrival.reset();
+  };
+
+  const update = (key: number, patch: Partial<DraftLine>): void => {
+    forgetSubmit();
     setLines((prev) => prev.map((line) => (line.key === key ? { ...line, ...patch } : line)));
   };
 
@@ -226,13 +241,13 @@ export const RequestForm = ({
   };
 
   const changeWarehouse = (value: string): void => {
-    create.reset();
+    forgetSubmit();
     setWarehouse(value);
     setLines([emptyLine()]);
   };
 
   const loadBelow = (): void => {
-    create.reset();
+    forgetSubmit();
     const rows = managed.data ?? [];
     const below = rows.filter((row) => row.belowPoint);
     if (below.length === 0) {
@@ -271,7 +286,8 @@ export const RequestForm = ({
   const blocked =
     filled.length === 0 || nothingToRequest || checks.some((check) => check.error !== null);
 
-  const submit = (): void => {
+  const send = (): void => {
+    setAlready([]);
     setSent(filled);
     create.write({
       productionWarehouseId: Number(warehouse),
@@ -285,7 +301,39 @@ export const RequestForm = ({
     });
   };
 
+  const alreadyRows = (pending: ReadonlyMap<number, number>): AlreadyRequestedRow[] =>
+    [...pending].flatMap(([itemId, qty]) => {
+      const same = filled.filter((line) => Number(line.itemId) === itemId);
+      const [first] = same;
+      if (first === undefined) return [];
+      const withUom = (value: number): string => `${formatQty(value)} ${first.uomCode}`.trim();
+      return [
+        {
+          itemId,
+          itemText: first.itemText,
+          pendingQty: withUom(qty),
+          requestQty: withUom(same.reduce((sum, line) => sum + (parseQty(line.qty) ?? 0), 0)),
+        },
+      ];
+    });
+
+  const submit = (): void => {
+    create.reset();
+    pendingArrival.mutate(
+      filled.map((line) => Number(line.itemId)),
+      {
+        onSuccess: (pending) => {
+          const rows = alreadyRows(pending);
+          if (rows.length === 0) send();
+          else setAlready(rows);
+        },
+      },
+    );
+  };
+
   const errorBanner = (() => {
+    if (pendingArrival.isError)
+      return <AlertBanner variant="error">{tr.already.failed}</AlertBanner>;
     const error = create.error;
     if (error === null) return null;
     if (hasErrorCode(error, PLANNED_STOCK_CONFLICT)) {
@@ -293,6 +341,8 @@ export const RequestForm = ({
     }
     return <SaveErrorBanner error={error} />;
   })();
+
+  const saving = pendingArrival.isPending || create.isSaving;
 
   const itemName = (itemId: number): string =>
     sent.find((line) => line.itemId === String(itemId))?.itemText ??
@@ -349,7 +399,10 @@ export const RequestForm = ({
                 variant="outlined"
                 size="sm"
                 leadingIcon={<Icon name="add" size={18} aria-hidden />}
-                onClick={() => setLines((prev) => [...prev, emptyLine()])}
+                onClick={() => {
+                  forgetSubmit();
+                  setLines((prev) => [...prev, emptyLine()]);
+                }}
               >
                 {tr.addLine}
               </Button>
@@ -466,13 +519,14 @@ export const RequestForm = ({
                           icon="delete"
                           size="sm"
                           aria-label={tr.removeLabel(row)}
-                          onClick={() =>
+                          onClick={() => {
+                            forgetSubmit();
                             setLines((prev) =>
                               prev.length === 1
                                 ? [emptyLine()]
                                 : prev.filter((other) => other.key !== line.key),
-                            )
-                          }
+                            );
+                          }}
                         />
                       </td>
                     </tr>
@@ -520,8 +574,8 @@ export const RequestForm = ({
               {tr.cancel}
             </Button>
             <Button
-              disabled={blocked || create.isSaving}
-              loading={create.isSaving}
+              disabled={blocked || saving}
+              loading={saving}
               aria-describedby={blocked ? noteId : undefined}
               onClick={submit}
             >
@@ -531,6 +585,9 @@ export const RequestForm = ({
           </span>
         </div>
       </div>
+      {already.length === 0 ? null : (
+        <AlreadyRequestedDialog rows={already} onCancel={() => setAlready([])} onConfirm={send} />
+      )}
       <Dialog
         className="dialog-icon-warning"
         open={pendingWarehouse !== null}

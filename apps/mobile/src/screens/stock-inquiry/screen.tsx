@@ -12,7 +12,6 @@ import {
 } from 'react';
 
 import { useBackStep } from '../../patterns/back-step';
-import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
@@ -25,9 +24,7 @@ import { signal } from '../../patterns/scan-feedback';
 import { ScanZone } from '../../patterns/scan-zone';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { TaskHeader } from '../../patterns/task-header';
-import { useWarehouses } from '../../patterns/terminal-warehouse';
 import { useScanField } from '../../patterns/use-scan-field';
-import { PRODUCTION_WAREHOUSE } from '../../patterns/warehouse-types';
 import { useTerminalWarehouse } from '../putaway/queries';
 import { forgetCode, useCodeLookup, type CodeQuery, type OpenedItem } from './code-lookup';
 import { itemStocksOf, type ItemStock } from './item-stocks';
@@ -36,7 +33,6 @@ import { useLotPlace } from './lot-place/use-lot-place';
 import { HoldBar } from './lot-place/hold-bar';
 import { HoldPanel } from './lot-place/hold-panel';
 import { FailureNotice, LotPlaceView } from './lot-place/view';
-import { MaterialRequestPanel } from './material-request/panel';
 import { byPlace, LotTable, PlaceName, qtyText } from './lot-table';
 import { OtherWarehouses } from './other-warehouses';
 import { useItemBalances, useLotBalances, usePlaceBalances, type Balance } from './queries';
@@ -214,7 +210,6 @@ export const StockInquiryScreen = () => {
   const [lookup, setLookup] = useState<CodeQuery | null>(null);
   const [seq, setSeq] = useState(0);
   const [holding, setHolding] = useState(false);
-  const [requesting, setRequesting] = useState(false);
   const code = useCodeLookup(lookup);
   const found = lookup === null ? undefined : code.data;
   const uoms = useUomCodes(warehouseId !== null || found?.kind === 'location');
@@ -224,10 +219,6 @@ export const StockInquiryScreen = () => {
   const foundItem = found?.kind === 'item' ? found.item : null;
   const opened =
     selected ?? items.data?.find((row) => row.itemId === foundItem?.itemId) ?? foundItem;
-  const warehouses = useWarehouses(warehouseId !== null && opened !== null);
-  const canRequest =
-    warehouses.data?.find((each) => each.warehouseId === warehouseId)?.warehouseTypeCode ===
-    PRODUCTION_WAREHOUSE;
   const lots = useLotBalances(warehouseId, opened?.itemId ?? place.found?.itemId ?? null);
   const missed = lookup !== null && place.notFound ? lookup : null;
   const showsList = opened === null && (lookup === null || missed !== null);
@@ -322,21 +313,6 @@ export const StockInquiryScreen = () => {
     );
   }
 
-  if (requesting && canRequest && opened !== null && warehouseId !== null) {
-    return (
-      <MaterialRequestPanel
-        item={opened}
-        onHandQty={items.isSuccess ? opened.onHandQty : null}
-        uomCode={uom(opened.uomId)}
-        warehouseId={warehouseId}
-        warehouses={warehouses.data ?? []}
-        onClose={() => {
-          setRequesting(false);
-        }}
-      />
-    );
-  }
-
   return (
     <div ref={anchor} className="stock-inquiry">
       <ScanZone
@@ -370,17 +346,6 @@ export const StockInquiryScreen = () => {
             highlightLotId={null}
             noneText={t.lots.none}
           />
-          {canRequest ? (
-            <BottomActionBar
-              secondary={{
-                label: messages.stockInquiry.request.open,
-                icon: 'move_to_inbox',
-                onClick: () => {
-                  setRequesting(true);
-                },
-              }}
-            />
-          ) : null}
         </>
       )}
 
