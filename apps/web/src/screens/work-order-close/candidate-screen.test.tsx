@@ -325,6 +325,7 @@ const makeApi = (
         : jsonResponse(openLotsBody);
     if (url.pathname.startsWith('/mdm/items/'))
       return jsonResponse(itemBody(Number(url.pathname.split('/').at(-1))));
+    if (url.pathname === '/mdm/item-texts') return jsonResponse({ items: [] });
     if (url.pathname === '/mdm/production-lines') return jsonResponse({ items: [], page: page(0) });
     if (url.pathname === paths.uoms) return jsonResponse(uoms);
     if (request.method === 'POST' && url.pathname.endsWith(':force-end')) {
@@ -805,7 +806,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
     expect(first.searchParams.get('finalized')).toBe('false');
     expect(first.searchParams.has('completionJudgmentCode')).toBe(false);
     expect(first.searchParams.get('page')).toBe('1');
-    expect(api.urls.filter((url) => url.pathname === '/mdm/items/910001')).toHaveLength(2);
+    expect(api.urls.filter((url) => url.pathname === '/mdm/items/910001')).toHaveLength(1);
     expect(
       api.urls.find((url) => url.pathname === paths.uoms)?.searchParams.get('includeInactive'),
     ).toBe('true');

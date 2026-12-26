@@ -105,6 +105,7 @@ const PARTNERS_PATH = '/mdm/partners';
 const WAREHOUSES_PATH = '/mdm/warehouses';
 const itemPath = (itemId: number): string => `/mdm/items/${String(itemId)}`;
 const ITEM_PATHS = itemFixtures.map((item) => itemPath(item.itemId));
+const ITEM_TEXTS_PATH = '/mdm/item-texts';
 const UOMS_PATH = '/mdm/uoms';
 const LOTS_PATH = '/trace/lots';
 const LOCATIONS_PATH = '/mdm/locations';
@@ -424,6 +425,11 @@ const lookupRoutes = (): StubRoute[] => [
     match: (request: Request) => isGet(request, itemPath(item.itemId)),
     respond: () => jsonResponse({ item, editability: {} }),
   })),
+  {
+    match: (request) => isGet(request, ITEM_TEXTS_PATH),
+    respond: () =>
+      jsonResponse({ items: itemFixtures.map((item) => ({ ...item, itemSpec: null })) }),
+  },
   lookupRoute(UOMS_PATH, uomFixtures),
   lotsRoute(),
   lookupRoute(LOCATIONS_PATH, locationFixtures),
@@ -512,6 +518,7 @@ const requestsTo = (requests: RecordedRequest[], pathname: string): RecordedRequ
   requests.filter((request) => request.url.pathname === pathname);
 
 const KNOWN_PATHS = [
+  ITEM_TEXTS_PATH,
   LIST_PATH,
   DETAIL_PATH,
   OTHER_DETAIL_PATH,
@@ -1586,8 +1593,9 @@ describe('SupplierReturnScreen — 처리 성공', () => {
     expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(4);
 
     for (const path of ITEM_PATHS) {
-      expect(requestsTo(requests, path)).toHaveLength(2);
+      expect(requestsTo(requests, path)).toHaveLength(1);
     }
+    expect(requestsTo(requests, ITEM_TEXTS_PATH)).toHaveLength(1);
     expect(requestsTo(requests, UOMS_PATH)).toHaveLength(1);
     expect(requestsTo(requests, LOCATIONS_PATH)).toHaveLength(1);
     expect(requestsTo(requests, PARTNERS_PATH)).toHaveLength(1);
