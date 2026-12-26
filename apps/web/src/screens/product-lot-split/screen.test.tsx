@@ -122,11 +122,14 @@ const render = (options: Options = {}) => {
         pathIs('/logistics/product-lot-splits')(request) && request.method === 'GET',
       respond: async (request) => {
         await record(request);
-        const items = queueOf();
+        const search = new URL(request.url).searchParams;
+        const page = Number(search.get('page'));
+        const size = Number(search.get('size'));
+        const all = queueOf();
         return jsonResponse({
-          items,
-          page: { page: 1, size: 200, total: items.length },
-          unconfirmedCount: items.length,
+          items: all.slice((page - 1) * size, page * size),
+          page: { page, size, total: all.length },
+          unconfirmedCount: all.length,
         });
       },
     },
@@ -535,5 +538,38 @@ describe('P-04-08 생산 LOT 분리 PC 모드', () => {
     expect(posts().map((each) => each.body)).toEqual([
       expect.objectContaining({ lotId: 123, locationId: 45, qty: 30 }),
     ]);
+  });
+
+  it('분리 목록은 100건씩 받고, 쪽을 넘기면 고른 줄을 푼다', async () => {
+    const user = userEvent.setup();
+    const nav = messages.screenPatterns.pageNav;
+    const { sent } = render({
+      queue: Array.from({ length: 201 }, (_each, index) =>
+        splitRow({
+          productLotSplitId: index + 1,
+          childLot: { lotId: 1000 + index, lotNo: `SYN-CHILD-${String(index + 1)}`, qty: 50 },
+        }),
+      ),
+    });
+    const listCalls = () =>
+      sent
+        .filter((each) => each.method === 'GET' && each.path.endsWith('/product-lot-splits'))
+        .map((each) => [each.search.get('page'), each.search.get('size')]);
+
+    await user.click(await screen.findByText('SYN-CHILD-1'));
+    expect(screen.getByRole('button', { name: t.pc.reprint })).toBeEnabled();
+    expect(screen.getByText(t.pc.rows(201))).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: nav.last }));
+    expect(await screen.findByText('SYN-CHILD-201')).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: '201' })).toBeInTheDocument();
+    expect(listCalls()).toEqual([
+      ['1', '100'],
+      ['3', '100'],
+    ]);
+
+    await user.click(screen.getByRole('button', { name: nav.first }));
+    expect(await screen.findByText('SYN-CHILD-1')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.pc.reprint })).toBeDisabled();
   });
 });

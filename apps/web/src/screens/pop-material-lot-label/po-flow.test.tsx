@@ -14,6 +14,7 @@ import {
   sentTo,
   type HarnessOptions,
 } from './screen-harness';
+import { calendarWeek } from '../pop-work-history/period';
 
 const t = messages.popMaterialLotLabel;
 const tp = t.precreate;
@@ -396,6 +397,30 @@ describe('PC 모드', () => {
     expect(revise).toBeEnabled();
     await user.click(within(lots).getAllByRole('checkbox')[2] as HTMLElement);
     expect(revise).toBeDisabled();
+  });
+
+  it('납기 기간을 서버에 보내고 첫 쪽 100건만 받는다', async () => {
+    const user = userEvent.setup();
+    const words = messages.popWorkHistory.period;
+    const { from, to } = calendarWeek();
+    const { sent } = renderLabelScreen(withPos());
+
+    await screen.findByText('SYN-PO-07');
+    const [field] = screen.getAllByRole('group', { name: words.by.due });
+    await user.click(within(field as HTMLElement).getByRole('button', { name: words.units.week }));
+    await waitFor(() => {
+      expect(
+        sentTo(sent, '/logistics/material-lot-purchase-orders').map((each) => [
+          each.search.get('page'),
+          each.search.get('size'),
+          each.search.get('expectedReceiptDateFrom'),
+          each.search.get('expectedReceiptDateTo'),
+        ]),
+      ).toEqual([
+        ['1', '100', null, null],
+        ['1', '100', from, to],
+      ]);
+    });
   });
 
   it('출력 완료 LOT 은 100건씩 받아 쪽을 넘겨도 선택을 유지하고, 미출력 LOT 은 한 번에 15건만 만든다', async () => {

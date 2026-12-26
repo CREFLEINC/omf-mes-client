@@ -14,6 +14,7 @@ import {
   woLotOf,
   workOrderOf,
 } from './test-kit';
+import { calendarWeek } from '../pop-work-history/period';
 
 const t = messages.materialReturn;
 const B_S1 = 'SYN-M00000220261127000041';
@@ -287,5 +288,38 @@ describe('P-01-03 반납 입고 PC 모드', () => {
     expect(
       screen.queryByRole('checkbox', { name: t.pc.selectLot(LOTS[0]?.lotNo ?? '') }),
     ).toBeNull();
+  });
+
+  it('최근 출고 기간을 서버에 보내고 보고 있는 쪽만 받는다', async () => {
+    const user = userEvent.setup();
+    const words = messages.popWorkHistory.period;
+    const { from, to } = calendarWeek();
+    const { sent } = renderReturn({ workOrders: () => WORK_ORDERS, workOrderTotal: 150 });
+    const listCalls = () =>
+      sent
+        .filter((each) => each.path === '/production/material-returns/work-orders')
+        .map((each) => [
+          each.search.get('page'),
+          each.search.get('size'),
+          each.search.get('lastIssuedDateFrom'),
+          each.search.get('lastIssuedDateTo'),
+        ]);
+
+    await screen.findByText('WO-SYN-0011');
+    const [field] = screen.getAllByRole('group', { name: words.by.lastShipped });
+    await user.click(within(field as HTMLElement).getByRole('button', { name: words.units.week }));
+    await waitFor(() => {
+      expect(listCalls()).toHaveLength(2);
+    });
+    await user.click(
+      await screen.findByRole('button', { name: messages.screenPatterns.pageNav.next }),
+    );
+    await waitFor(() => {
+      expect(listCalls()).toEqual([
+        ['1', '100', null, null],
+        ['1', '100', from, to],
+        ['2', '100', from, to],
+      ]);
+    });
   });
 });

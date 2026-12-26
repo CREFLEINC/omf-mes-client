@@ -196,8 +196,18 @@ type Read<Query, Result> = {
   trace?: never;
 };
 
-type BalancesPath = paths['/inventory/balances'];
-type BalancesGet = BalancesPath['get'];
+type WithQuery<Path extends { get: { parameters: { query?: unknown } } }, Extra> = Omit<
+  Path,
+  'get'
+> & {
+  get: Omit<Path['get'], 'parameters'> & {
+    parameters: {
+      [Key in keyof Path['get']['parameters']]: Key extends 'query'
+        ? NonNullable<Path['get']['parameters'][Key]> & Extra
+        : Path['get']['parameters'][Key];
+    };
+  };
+};
 
 export interface MaterialStockPaths {
   '/inventory/material-stocks': Read<MaterialStockQuery, MaterialStockPage>;
@@ -211,15 +221,22 @@ export interface MaterialStockPaths {
     { plantId: number; componentItemId: number },
     { items: BomWhereUsedItem[] }
   >;
-  '/inventory/balances': Omit<BalancesPath, 'get'> & {
-    get: Omit<BalancesGet, 'parameters'> & {
-      parameters: Omit<BalancesGet['parameters'], 'query'> & {
-        query?: NonNullable<BalancesGet['parameters']['query']> & {
-          finishedItemId?: number;
-          lotNo?: string;
-          q?: string;
-        };
-      };
-    };
-  };
+  '/inventory/balances': WithQuery<
+    paths['/inventory/balances'],
+    {
+      finishedItemId?: number;
+      lotNo?: string;
+      q?: string;
+      lastTransactionDateFrom?: string;
+      lastTransactionDateTo?: string;
+    }
+  >;
+  '/logistics/material-lot-purchase-orders': WithQuery<
+    paths['/logistics/material-lot-purchase-orders'],
+    { expectedReceiptDateFrom?: string; expectedReceiptDateTo?: string }
+  >;
+  '/production/material-returns/work-orders': WithQuery<
+    paths['/production/material-returns/work-orders'],
+    { lastIssuedDateFrom?: string; lastIssuedDateTo?: string }
+  >;
 }

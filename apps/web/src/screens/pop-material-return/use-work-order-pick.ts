@@ -2,7 +2,7 @@ import { isForbidden } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
-import { rowsBefore, usePaused, usePcPage } from '../../patterns/pop-pc';
+import { usePaused, usePcPage } from '../../patterns/pop-pc';
 import { toApiError } from '../../patterns/request';
 import { lineOf, type ReturnLine } from './lines';
 import {
@@ -41,9 +41,7 @@ export const useWorkOrderPick = ({
     choose(null);
   });
   const workOrders = useReturnWorkOrders(settledQuery, true, dates, page);
-  const foundRows = workOrders.data?.items ?? [];
-  const before = rowsBefore(page);
-  const workOrderRows = dates === null ? foundRows : foundRows.slice(before, before + page.size);
+  const workOrderRows = workOrders.data?.items ?? [];
   const settledId = usePaused(workOrder?.workOrderId ?? null, ROW_PAUSE_MS);
   const lots = useReturnWorkOrderLots(settledId);
   const lookup = useReturnLookup();

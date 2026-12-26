@@ -22,7 +22,7 @@ import { codeValueName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
 import { fetchAllPages, type PagedResponse } from '../../patterns/fetch-all-pages';
 import type { PcPageAt } from '../../patterns/pop-pc';
-import { isInPeriod, type Period } from '../pop-work-history/period';
+import type { Period } from '../pop-work-history/period';
 import { toHistoryLineView, type HistoryLineView } from '../stock-status/types';
 
 type Client = ReturnType<typeof useApiClient>['client'];
@@ -191,6 +191,12 @@ const requestItemBalances =
               ? {}
               : { qualityStatusCode: query.qualityStatusCode }),
             includeZero: query.includeZero,
+            ...(query.movedIn == null
+              ? {}
+              : {
+                  lastTransactionDateFrom: query.movedIn.from,
+                  lastTransactionDateTo: query.movedIn.to,
+                }),
             ...(sort === null ? {} : { sort }),
             page,
             size,
@@ -214,14 +220,6 @@ export const useItemBalances = (query: ItemQuery | null, sort: BalanceSort | nul
       if (query === null) throw new Error('창고를 고르기 전에는 재고를 조회하지 않습니다.');
 
       const fetchPage = requestItemBalances(client, query, sort);
-      const movedIn = query.movedIn ?? null;
-
-      if (movedIn !== null) {
-        const all = await fetchAllPages(fetchPage);
-        const items = all.items.filter((row) => isInPeriod(row.lastTransactionAt, movedIn));
-
-        return { items, total: items.length };
-      }
 
       if (query.blockedOnly === true) {
         const items = await fetchBlocked(fetchPage);
@@ -242,34 +240,18 @@ export const useItemBalancePage = (
   { page, size }: PcPageAt,
 ) => {
   const { client } = useApiClient();
-  const movedIn = query?.movedIn ?? null;
 
   return useQuery({
     queryKey:
       query === null
         ? [...popStockKeys.all, 'item-page', 'idle']
-        : [
-            ...popStockKeys.all,
-            'item-page',
-            query,
-            sort,
-            ...(movedIn === null ? [page, size] : []),
-          ],
+        : [...popStockKeys.all, 'item-page', query, sort, page, size],
     enabled: query !== null,
     placeholderData: keepPreviousData,
     queryFn: async (): Promise<Page<Balance>> => {
       if (query === null) throw new Error('창고를 고르기 전에는 재고를 조회하지 않습니다.');
 
-      const fetchPage = requestItemBalances(client, query, sort);
-
-      if (movedIn !== null) {
-        const all = await fetchAllPages(fetchPage);
-        const items = all.items.filter((row) => isInPeriod(row.lastTransactionAt, movedIn));
-
-        return { items, total: items.length };
-      }
-
-      const data = await fetchPage(page, size);
+      const data = await requestItemBalances(client, query, sort)(page, size);
 
       return { items: data.items, total: data.page.total };
     },

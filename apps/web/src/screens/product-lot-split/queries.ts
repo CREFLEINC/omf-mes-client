@@ -4,6 +4,7 @@ import { useRef } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { plantToday } from '../../patterns/plant-time';
+import { keepWhilePaging, type PcPageAt } from '../../patterns/pop-pc';
 import { runRequest } from '../../patterns/request';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
@@ -19,7 +20,7 @@ export const productLotSplitKeys = {
   queue: ['product-lot-split', 'queue'] as const,
 };
 
-export const QUEUE_PAGE_SIZE = 200;
+export const FIRST_QUEUE_PAGE: PcPageAt = { page: 1, size: 200 };
 
 export const useSplitLookup = () => {
   const { client } = useApiClient();
@@ -32,25 +33,26 @@ export const useSplitLookup = () => {
   });
 };
 
-export const useSplitQueue = (enabled: boolean, isAll = false) => {
+export const useSplitQueue = (enabled: boolean, { page, size }: PcPageAt, isAll = false) => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: [...productLotSplitKeys.queue, isAll],
+    queryKey: [...productLotSplitKeys.queue, ...(isAll ? ['all'] : [page, size])],
     enabled,
+    placeholderData: isAll ? undefined : keepWhilePaging(productLotSplitKeys.queue),
     queryFn: async () => {
-      const fetchPage = (page: number, size: number) =>
+      const fetchPage = (pageNo: number, pageSize: number) =>
         runRequest(() =>
           client.GET('/logistics/product-lot-splits', {
-            params: { query: { status: 'UNCONFIRMED', page, size } },
+            params: { query: { status: 'UNCONFIRMED', page: pageNo, size: pageSize } },
           }),
         );
 
-      if (!isAll) return fetchPage(1, QUEUE_PAGE_SIZE);
+      if (!isAll) return fetchPage(page, size);
 
       let unconfirmedCount = 0;
-      const all = await fetchAllPages(async (page, size) => {
-        const data = await fetchPage(page, size);
+      const all = await fetchAllPages(async (pageNo, pageSize) => {
+        const data = await fetchPage(pageNo, pageSize);
 
         unconfirmedCount = data.unconfirmedCount;
 

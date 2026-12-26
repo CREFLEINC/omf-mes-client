@@ -240,10 +240,7 @@ const PcStockBalances = ({
     setSelectedItemId(null);
   });
   const items = useItemBalancePage(itemQuery, sortParam(itemSort), itemPage);
-  const itemRows =
-    dates === null
-      ? (items.data?.items ?? [])
-      : (items.data?.items ?? []).slice(rowsBefore(itemPage), itemPage.page * itemPage.size);
+  const itemRows = items.data?.items ?? [];
   const materialQuery =
     finished !== null && warehouseId !== null && plantId !== null
       ? {
