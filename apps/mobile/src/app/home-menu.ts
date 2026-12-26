@@ -36,14 +36,6 @@ export const homeScreens: HomeScreen[] = [
     description: t.screens.inboundReceipt,
   },
   {
-    to: '/putaway',
-    warehouseTypes: [MATERIAL_WAREHOUSE],
-    countKeys: ['putaway'],
-    label: messages.putaway.title,
-    icon: 'shelves',
-    description: t.screens.putaway,
-  },
-  {
     to: '/product-receipt',
     warehouseTypes: [PRODUCT_WAREHOUSE],
     label: messages.productReceipt.title,
@@ -57,6 +49,14 @@ export const homeScreens: HomeScreen[] = [
     label: messages.shopfloorReceipt.title,
     icon: 'factory',
     description: t.screens.shopfloorReceipt,
+  },
+  {
+    to: '/putaway',
+    warehouseTypes: [MATERIAL_WAREHOUSE, PRODUCTION_WAREHOUSE],
+    countKeys: ['putaway'],
+    label: messages.putaway.title,
+    icon: 'shelves',
+    description: t.screens.putaway,
   },
   {
     to: '/production-issue',
