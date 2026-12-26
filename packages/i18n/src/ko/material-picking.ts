@@ -10,6 +10,10 @@ export const materialPicking = {
     loading: '피킹 요청을 불러오는 중입니다',
     loadFailed: '피킹 요청을 확인할 수 없습니다. 연결을 확인해 주세요.',
     none: '피킹할 요청이 없습니다',
+    noneWorkable: '지금 피킹할 수 있는 요청이 없습니다',
+    noStockToggle: (count: number, open: boolean) =>
+      `재고 없음 ${String(count)}건 ${open ? '접기' : '보기'}`,
+    urgentCount: (count: number) => `긴급 ${String(count)}건`,
     closed: '이미 출고 완료된 요청입니다. 다시 출고할 수 없습니다.',
     change: '다른 요청 선택',
     type: (name: string) => `유형 ${name}`,
@@ -33,6 +37,8 @@ export const materialPicking = {
     loading: '라인을 불러오는 중입니다',
     loadFailed: '라인을 확인할 수 없습니다. 연결을 확인해 주세요.',
     none: '이 요청에 라인이 없습니다',
+    noItems: '이 요청에는 피킹할 자재가 없습니다',
+    noStock: (qty: string) => `재고 없음 ${qty}`,
     planned: (planned: string, picked: string) => `요청 ${planned} / 피킹 ${picked}`,
     queued: (qty: string) => `${qty} 전송 대기 (미반영)`,
     at: (locationCode: string) => `위치 ${locationCode}`,
@@ -75,6 +81,8 @@ export const materialPicking = {
     manualSubmit: '입력',
     mismatch: (item: string) => `${item} 품목과 단위가 같은 LOT을 스캔해 주세요`,
     notInOrder: '이 요청의 품목이 아닙니다',
+    itemDone: (item: string) => `${item} 요청 수량을 모두 피킹했습니다`,
+    noStock: '이 창고에 피킹할 수 있는 재고가 없는 LOT입니다',
     matched: '동일 품목 LOT입니다',
     stockFailed: 'LOT 재고 위치를 확인할 수 없습니다. 연결과 재고 위치를 확인해 주세요.',
     lookupFailed: 'LOT을 확인할 수 없습니다. 번호와 연결을 확인해 주세요.',
@@ -116,6 +124,17 @@ export const materialPicking = {
     issuedTotal: '합계',
     lotLeft: 'LOT 잔여 재고',
   },
+  place: {
+    title: '꺼낸 위치를 선택해 주세요',
+    stock: (qty: string) => `재고 ${qty}`,
+    cancel: '취소',
+  },
+  rest: {
+    title: '피킹하지 않은 자재가 있습니다',
+    effect: '지금 출고하면 이 자재는 요청에 남습니다.',
+    issue: '그대로 출고',
+    keepPicking: '계속 피킹',
+  },
   outOfSequence: '선출 순서가 앞선 LOT 이 있습니다. 그대로 피킹할 수 있습니다.',
   bag: {
     duplicate: (lotNo: string): string => `이미 찍은 봉지입니다: ${lotNo}`,
@@ -154,6 +173,7 @@ export const materialPicking = {
   allIssued: '이 요청에는 더 출고할 자재가 없습니다.',
   allPickedIssued: (unpickedLines: number): string =>
     `피킹한 수량은 모두 출고했습니다. 아직 피킹할 라인이 ${String(unpickedLines)}건 남아 있습니다. 피킹한 뒤 확정해 주세요.`,
+  allPickedNoStock: '피킹한 수량은 모두 출고했습니다. 남은 자재는 재고가 없습니다.',
   issueQueued: '이 요청의 출고가 이미 전송 대기 중입니다. 연결되면 자동 전송됩니다.',
   returned: {
     title: (count: string) => `이 요청의 전송 실패 ${count}건`,

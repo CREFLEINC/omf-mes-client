@@ -4,7 +4,13 @@ import { useApiClient } from '../../patterns/api-context';
 import { locationShownName } from '../../patterns/location-label';
 import { locationKeys } from '../../patterns/locations';
 import { runRequest } from '../../patterns/request';
-import { OPEN_ORDER_STATUS, type PickingLine, type PickingOrder } from './picking';
+import type { LotPlace } from './item-level';
+import {
+  OPEN_ORDER_STATUS,
+  type PickingItem,
+  type PickingLine,
+  type PickingOrder,
+} from './picking';
 
 export const pickingKeys = {
   orders: () => ['picking-orders'] as const,
@@ -12,6 +18,8 @@ export const pickingKeys = {
   stocks: () => ['picking-lot-stock'] as const,
   stock: (lotId: number | null, warehouseId: number | null, locationId: number | null) =>
     ['picking-lot-stock', lotId, warehouseId, locationId] as const,
+  places: (lotId: number | null, warehouseId: number | null) =>
+    ['picking-lot-stock', 'places', lotId, warehouseId] as const,
 };
 
 export const MATERIAL_ISSUE_REQUEST = 'MATERIAL_ISSUE_REQUEST';
@@ -52,6 +60,7 @@ export const usePickingOrders = (): UseQueryResult<PickingOrder[]> => {
 export interface PickingOrderDetail {
   order: PickingOrder;
   lines: PickingLine[];
+  items: PickingItem[];
 }
 
 export const usePickingOrder = (
@@ -75,7 +84,7 @@ export const usePickingOrder = (
         }),
       );
 
-      return { order: data.pickingOrder, lines: data.lines };
+      return { order: data.pickingOrder, lines: data.lines, items: data.items ?? [] };
     },
   });
 };
@@ -132,9 +141,49 @@ export const useLotStock = (
   });
 };
 
-export const useLineLocationNames = (lines: PickingLine[]): ReadonlyMap<number, string> => {
+export const useLotPlaces = (
+  lotId: number | null,
+  warehouseId: number | null,
+): UseQueryResult<LotPlace[]> => {
   const { client } = useApiClient();
-  const locationIds = [...new Set(lines.map((each) => each.locationId))];
+
+  return useQuery({
+    queryKey: pickingKeys.places(lotId, warehouseId),
+    enabled: lotId !== null && warehouseId !== null,
+    staleTime: 0,
+    retry: false,
+    queryFn: async () => {
+      if (lotId === null || warehouseId === null) {
+        throw new Error('LOT 을 확인하기 전에는 재고를 조회하지 않습니다.');
+      }
+
+      const data = await runRequest(() =>
+        client.GET('/inventory/balances', {
+          params: { query: { lotId, warehouseId, groupBy: 'LOCATION', size: PAGE_SIZE } },
+        }),
+      );
+
+      if (data.page.total > data.items.length) throw new Error('Incomplete stock locations');
+
+      const places = new Map<number, LotPlace>();
+      for (const balance of data.items) {
+        const { locationId } = balance;
+        if (balance.lotId !== lotId || locationId === null || locationId === undefined) continue;
+        places.set(locationId, {
+          locationId,
+          locationCode: balance.locationCode ?? '',
+          qty: (places.get(locationId)?.qty ?? 0) + balance.availableQty,
+        });
+      }
+
+      return [...places.values()].filter((place) => place.qty > 0);
+    },
+  });
+};
+
+export const useLocationNames = (ids: readonly number[]): ReadonlyMap<number, string> => {
+  const { client } = useApiClient();
+  const locationIds = [...new Set(ids)];
 
   return useQueries({
     queries: locationIds.map((locationId) => ({

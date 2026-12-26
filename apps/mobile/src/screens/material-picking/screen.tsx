@@ -46,8 +46,27 @@ import {
   splitLinesOf,
 } from './issued-record';
 import { BagCheck } from './bag-check';
-import { itemAmountsOf, itemKeyOf, itemRowsOf, itemUnitOf, type ItemRow } from './item-rows';
-import { ItemTable } from './item-table';
+import {
+  itemAmountsOf,
+  itemKeyOf,
+  itemRowsOf,
+  itemUnitOf,
+  placeIdsOf,
+  type ItemRow,
+} from './item-rows';
+import { ItemTable, MAX_PLACE_LINES } from './item-table';
+import {
+  isItemLevel,
+  itemTargetsOf,
+  pickableRestOf,
+  pickedLineIdOf,
+  placesLeftOf,
+  queuedItemPicksOf,
+  queuedTotalsOf,
+  toItemPickDraft,
+} from './item-level';
+import { PlaceDialog } from './place-dialog';
+import { RestDialog } from './rest-dialog';
 import { UnpickDialog } from './unpick-dialog';
 import {
   bagGroupsOf,
@@ -77,6 +96,7 @@ import {
   isBagAlreadyPicked,
   itemPickedTotalOf,
   type SessionBag,
+  isItemPickOf,
   isOutOfSequence,
   isOfOrder,
   hasIssuedAllPicked,
@@ -99,11 +119,12 @@ import {
   toIssueDraft,
   toPickDraft,
   type GoodsIssueLineUpsert,
-  type PickingLine,
+  type PickTarget,
 } from './picking';
 import {
   pickingKeys,
-  useLineLocationNames,
+  useLocationNames,
+  useLotPlaces,
   usePickingOrders,
   usePickingOrder,
   useLotStock,
@@ -174,6 +195,7 @@ export const MaterialPickingScreen = () => {
   const inFlight = useRef(false);
   const [issuedRecords, setIssuedRecords] = useState<IssuedRecord[]>([]);
   const [checking, setChecking] = useState(false);
+  const [scanSeq, setScanSeq] = useState(0);
   const [unpickItemKey, setUnpickItemKey] = useState<string | null>(null);
   const [unpickKeys, setUnpickKeys] = useState<ReadonlySet<string>>(new Set());
   const [scannedBags, setScannedBags] = useState<ReadonlySet<string>>(new Set());
@@ -186,6 +208,8 @@ export const MaterialPickingScreen = () => {
   const [partialOpen, setPartialOpen] = useState(false);
   const [partialBundled, setPartialBundled] = useState(false);
   const [fixConfirmOpen, setFixConfirmOpen] = useState(false);
+  const [chosenPlace, setChosenPlace] = useState<{ seq: number; locationId: number } | null>(null);
+  const [restBundled, setRestBundled] = useState<boolean | null>(null);
   const [bagsIssued, setBagsIssued] = useState<{ sent: number; left: number } | null>(null);
 
   useEffect(() => {
@@ -215,6 +239,8 @@ export const MaterialPickingScreen = () => {
     setBagNotice(null);
     setWaitingScans([]);
     setUnpickItemKey(null);
+    setChosenPlace(null);
+    setRestBundled(null);
   }, [orderId]);
 
   const qtySection = useRef<HTMLElement | null>(null);
@@ -240,7 +266,9 @@ export const MaterialPickingScreen = () => {
 
   const order = detail.data?.order ?? null;
   const lines = detail.data?.lines ?? [];
-  const line = lines.find((each) => each.pickingLineId === lineId) ?? null;
+  const itemLevel = isItemLevel(order);
+  const targets: PickTarget[] = itemLevel ? itemTargetsOf(detail.data?.items ?? []) : lines;
+  const line = targets.find((each) => each.pickingLineId === lineId) ?? null;
   const lineLocation = useLocation(line?.locationId ?? null);
   const lineLocationName =
     line === null || lineLocation.data?.locationId !== line.locationId
@@ -249,19 +277,26 @@ export const MaterialPickingScreen = () => {
   const scannedLot = useScannedLot(scanned, { alwaysFresh: true, unique: true });
   const foundLot = scannedLot.data ?? null;
   const lifecycleNotice = lifecycleNoticeOf(foundLot);
-  const queued = queuedPicksOf(pendingOf(t.record.picked), orderId ?? -1);
+  const itemPicks = queuedItemPicksOf(pendingOf(t.record.picked), orderId ?? -1);
+  const queued = itemLevel
+    ? queuedTotalsOf(targets, itemPicks)
+    : queuedPicksOf(pendingOf(t.record.picked), orderId ?? -1);
   const pendingAlternative = pendingOf(t.record.picked).some((entry) => {
-    if (!isOfOrder(entry, orderId ?? -1)) return false;
+    if (!isOfOrder(entry, orderId ?? -1) || isItemPickOf(entry, orderId ?? -1)) return false;
     if (entry.requiresLineResolution) return true;
     const id = Number(/lines\/(\d+):pick$/.exec(entry.path)?.[1]);
     const original = lines.find((each) => each.pickingLineId === id);
     const body = entry.body as { lotId?: number };
     return original === undefined || (body.lotId !== undefined && body.lotId !== original.lotId);
   });
-  const alternative = line !== null && foundLot !== null && foundLot.lotId !== line.lotId;
+  const alternative =
+    !itemLevel && line !== null && foundLot !== null && foundLot.lotId !== line.lotId;
   const waitingForSplit = pendingAlternative || (alternative && queued.length > 0);
   const queuedIssues = queuedIssueCountOf(pendingOf(t.record.issued), orderId ?? -1);
-  const itemRows = itemRowsOf(lines, queued);
+  const openTargets = itemLevel
+    ? targets.filter((each) => remainingQtyOf(each, queued) > 0)
+    : targets;
+  const itemRows = itemRowsOf(targets, queued);
   const returned = rejected.filter(
     (record) => isOfOrder(record.entry, orderId ?? -1) || isUnpickOf(record.entry, orderId ?? -1),
   );
@@ -273,7 +308,7 @@ export const MaterialPickingScreen = () => {
   ).length;
   const openBags = openBagsOf(lines, pendingIssueKeysOf(pendingOf(t.record.issued), orderId ?? -1));
   const bagMode = needsBagCheck(openBags);
-  const splitOnServer = isBagMode(lines);
+  const splitOnServer = itemLevel || isBagMode(lines);
   const bagGroups = bagGroupsOf(openBags);
   const scannedOpen = openBags.filter((bag) => scannedBags.has(bag.key));
   const unscannedCount = openBags.length - scannedOpen.length;
@@ -298,7 +333,8 @@ export const MaterialPickingScreen = () => {
     pendingOf(t.record.issued),
     orderId ?? -1,
   );
-  const unpickedLines = unpickedLineCount(lines, queued);
+  const unpickedLines = unpickedLineCount(targets, queued);
+  const pickableRest = itemLevel ? pickableRestOf(itemRows) : [];
 
   const lotMatched =
     line !== null &&
@@ -310,26 +346,48 @@ export const MaterialPickingScreen = () => {
   const packageUnit = lotMatched ? packageUnitOf(foundLot?.package) : null;
   const byPackage = packageUnit !== null && entryUnit === PACKAGE_UNIT;
   const uoms = useUomCodes(foundLot !== null || lines.length > 0);
-  const linePackages = useLinePackages(lines);
-  const locationNames = useLineLocationNames(lines);
-  const baseUom = uomLabelOf(uoms.data, line?.uomId);
-  const lotStock = useLotStock(
-    lotMatched ? foundLot.lotId : null,
-    lotMatched && order !== null
+  const linePackages = useLinePackages(itemLevel ? [] : lines);
+  const uomTextOf = (target: PickTarget | null): string =>
+    target?.uomCode ?? uomLabelOf(uoms.data, target?.uomId);
+  const baseUom = uomTextOf(line);
+  const lotPlaces = useLotPlaces(
+    itemLevel && lotMatched ? foundLot.lotId : null,
+    order?.warehouseId ?? null,
+  );
+  const placesLeft =
+    foundLot === null ? [] : placesLeftOf(lotPlaces.data ?? [], itemPicks, foundLot.lotNo);
+  const pickPlace =
+    placesLeft.length === 1
+      ? (placesLeft[0] ?? null)
+      : (placesLeft.find(
+          (place) => chosenPlace?.seq === scanSeq && place.locationId === chosenPlace.locationId,
+        ) ?? null);
+  const placesReady = itemLevel && lotMatched && lotPlaces.isSuccess && !lotPlaces.isFetching;
+  const choosingPlace = placesReady && placesLeft.length > 1 && pickPlace === null;
+  const lotWithoutStock = placesReady && placesLeft.length === 0;
+  const locationNames = useLocationNames([
+    ...targets.flatMap((each) => placeIdsOf(each).slice(0, MAX_PLACE_LINES)),
+    ...placesLeft.map((place) => place.locationId),
+  ]);
+  const lineStock = useLotStock(
+    !itemLevel && lotMatched ? foundLot.lotId : null,
+    !itemLevel && lotMatched && order !== null && line.locationId !== null
       ? { warehouseId: order.warehouseId, locationId: line.locationId }
       : null,
   );
-  const stockNow =
-    line === null || lotStock.data === null || lotStock.data === undefined
+  const lotStock = itemLevel ? lotPlaces : lineStock;
+  const lineStockNow =
+    line === null || lineStock.data === null || lineStock.data === undefined
       ? null
-      : lotStock.data.qty -
+      : lineStock.data.qty -
         unissuedQtyAt(
           lines,
           foundLot?.lotId ?? -1,
-          lotStock.data.locationId,
+          lineStock.data.locationId,
           queued,
           alreadyIssued,
         );
+  const stockNow = itemLevel ? (pickPlace?.qty ?? null) : lineStockNow;
   const entry: PackageQtyCheck | null =
     line === null
       ? null
@@ -358,12 +416,12 @@ export const MaterialPickingScreen = () => {
   const bagItemTotal =
     line === null
       ? 0
-      : itemPickedTotalOf(lines, line.itemId, queued) +
+      : itemPickedTotalOf(targets, line.itemId, queued) +
         (pendingBag && entry !== null && entry.problem === null ? entry.baseQty : 0);
   const bagItemRequested =
     line === null
       ? 0
-      : lines
+      : targets
           .filter((each) => each.itemId === line.itemId)
           .reduce((sum, each) => sum + each.plannedQty, 0);
   const itemBags = line === null ? [] : sessionBags.filter((bag) => bag.itemId === line.itemId);
@@ -396,7 +454,6 @@ export const MaterialPickingScreen = () => {
     }
   }, [orderId, queryClient, queuedCount]);
 
-  const [scanSeq, setScanSeq] = useState(0);
   const [filledSeq, setFilledSeq] = useState(-1);
   const [taking, setTaking] = useState(false);
   const waitingRef = useRef(waitingScans);
@@ -438,7 +495,7 @@ export const MaterialPickingScreen = () => {
   const scanField = useScanField({
     onScan: (value) => {
       const code = value.trim();
-      if (unpickItemKey !== null) {
+      if (unpickItemKey !== null || choosingPlace || restBundled !== null) {
         playErrorTone();
         return;
       }
@@ -500,7 +557,7 @@ export const MaterialPickingScreen = () => {
   const scanTarget =
     foundLot === null || scannedLot.isFetching || scannedLot.isError
       ? null
-      : scanTargetOf(lines, foundLot, lineId, queued);
+      : scanTargetOf(openTargets, foundLot, lineId, queued);
   const scanTargetId =
     scanTarget === null || scanTarget.pickingLineId === lineId ? null : scanTarget.pickingLineId;
 
@@ -514,7 +571,7 @@ export const MaterialPickingScreen = () => {
     scanned !== null &&
     !scannedLot.isFetching &&
     scanTargetId === null &&
-    (foundLot === null || line === null || !lotMatched);
+    (foundLot === null || line === null || !lotMatched || lotWithoutStock);
 
   useEffect(() => {
     if (scanMissed) {
@@ -522,7 +579,7 @@ export const MaterialPickingScreen = () => {
     }
   }, [scanMissed, scanSeq]);
 
-  const lotAccepted = lotMatched && !scannedLot.isFetching;
+  const lotAccepted = lotMatched && !scannedLot.isFetching && (!itemLevel || placesLeft.length > 0);
   const signaledSeq = useRef(0);
 
   useEffect(() => {
@@ -564,7 +621,8 @@ export const MaterialPickingScreen = () => {
   const awaitingFill =
     lotMatched &&
     (lotStock.isFetching || (qty === '' && filledSeq !== scanSeq && stockNow !== null));
-  const scanUnsettled = taking || scannedLot.isFetching || scanTargetId !== null || awaitingFill;
+  const scanUnsettled =
+    taking || scannedLot.isFetching || scanTargetId !== null || awaitingFill || choosingPlace;
 
   useEffect(() => {
     if (busy || detail.isFetching || scanUnsettled) return;
@@ -631,7 +689,7 @@ export const MaterialPickingScreen = () => {
     return () => {
       observer?.disconnect();
     };
-  }, [lineId, lines.length]);
+  }, [lineId, targets.length]);
   const advancedSeq = useRef(scanSeq);
 
   useEffect(() => {
@@ -682,13 +740,19 @@ export const MaterialPickingScreen = () => {
     setCheckNotice(null);
   });
 
-  const lineItemLabel = (line: PickingLine): string => {
+  const lineItemLabel = (line: PickTarget): string => {
     const label = `${line.itemCode ?? ''} ${line.itemName ?? ''}`.trim();
 
     return referenceLabel(label === '' ? { kind: 'unknown' } : { kind: 'named', label });
   };
 
-  const chooseLine = (next: PickingLine) => {
+  const placeNameOf = (row: ItemRow, locationId: number): string =>
+    locationNames.get(locationId) ??
+    row.lines.find((each) => each.locationId === locationId)?.locationCode ??
+    row.target.places?.find((place) => place.locationId === locationId)?.locationCode ??
+    '';
+
+  const chooseLine = (next: PickTarget) => {
     if (next.pickingLineId !== lineId && holdUnsavedBag()) return;
     setPickOutcome(null);
     setPickedLabel(null);
@@ -701,6 +765,9 @@ export const MaterialPickingScreen = () => {
     scanField.focus({ preventScroll: true });
   };
 
+  const bagsOf = (row: ItemRow): Bag[] =>
+    openBags.filter((bag) => matchesScannedItem(row.target, bag.line));
+
   const openUnpick = (row: ItemRow) => {
     if (holdUnsavedBag()) return;
     setLineId(null);
@@ -711,7 +778,7 @@ export const MaterialPickingScreen = () => {
     setPickedLabel(null);
     setPickLog(null);
     setCheckNotice(null);
-    const bags = openBags.filter((bag) => itemKeyOf(bag.line) === row.key);
+    const bags = bagsOf(row);
     setUnpickKeys(new Set(bags.length === 1 ? bags.map((bag) => bag.key) : []));
     setUnpickItemKey(row.key);
   };
@@ -1006,26 +1073,54 @@ export const MaterialPickingScreen = () => {
       const latestLine = refreshed.data?.lines.find(
         (each) => each.pickingLineId === line.pickingLineId,
       );
-      if (
-        refreshed.isError ||
+      const latestTarget = itemTargetsOf(refreshed.data?.items ?? []).find(
+        (each) => each.pickingLineId === line.pickingLineId,
+      );
+      const lineChanged =
         latestLine === undefined ||
         latestLine.pickedQty !== line.pickedQty ||
         latestLine.lotId !== line.lotId ||
-        latestLine.plannedQty !== line.plannedQty
-      ) {
+        latestLine.plannedQty !== line.plannedQty;
+      if (refreshed.isError || (itemLevel ? latestTarget === undefined : lineChanged)) {
         setPickSaveFailed(true);
         return 'failed';
       }
-      const draft = toPickDraft(
-        order,
-        line,
-        sendQty,
-        batchIdOf(order.pickingOrderId),
-        new Date(),
-        worker.workerNo,
-        pickedQtyOf(line, queued),
-        foundLot,
-      );
+      const latestLeft =
+        latestTarget === undefined
+          ? null
+          : remainingQtyOf(latestTarget, queuedTotalsOf([latestTarget], itemPicks));
+      if (latestLeft !== null && Number(sendQty) > latestLeft) {
+        if (latestLeft <= 0) {
+          setLineId(null);
+          setScanned(null);
+          setQty('');
+          setBagNotice(t.scan.itemDone(line.itemCode ?? ''));
+        }
+        playErrorTone();
+        return 'failed';
+      }
+      const batchId = batchIdOf(order.pickingOrderId);
+      const draft = itemLevel
+        ? toItemPickDraft(
+            order,
+            line,
+            foundLot.lotNo,
+            pickPlace?.locationId ?? null,
+            sendQty,
+            batchId,
+            new Date(),
+            worker.workerNo,
+          )
+        : toPickDraft(
+            order,
+            line,
+            sendQty,
+            batchId,
+            new Date(),
+            worker.workerNo,
+            pickedQtyOf(line, queued),
+            foundLot,
+          );
 
       try {
         await enqueue(draft);
@@ -1096,7 +1191,10 @@ export const MaterialPickingScreen = () => {
       }
       const response = result?.responses.get(draft.idempotencyKey) as
         { pickingLineId?: number } | undefined;
-      const pickedLineId = response?.pickingLineId ?? (alternative ? null : line.pickingLineId);
+      const pickedLineId =
+        pickPlace !== null
+          ? pickedLineIdOf(response, foundLot.lotId, pickPlace.locationId)
+          : (response?.pickingLineId ?? (alternative ? null : line.pickingLineId));
       if (pickedLineId === null) {
         setLineId(null);
         setScanned(null);
@@ -1319,7 +1417,8 @@ export const MaterialPickingScreen = () => {
     issueTypeCode === null;
 
   const unpickLocked = checkLocked || scanUnsettled || waitingScans.length > 0 || worker === null;
-  const unpickTargets = openBags.filter((bag) => itemKeyOf(bag.line) === unpickItemKey);
+  const unpickRow = itemRows.find((row) => row.key === unpickItemKey);
+  const unpickTargets = unpickRow === undefined ? [] : bagsOf(unpickRow);
 
   const bagIssueLocked =
     checkLocked || scannedOpen.length === 0 || issueTypeCode === null || worker === null;
@@ -1332,6 +1431,38 @@ export const MaterialPickingScreen = () => {
       void issueBags(bundled);
     }
   };
+
+  const issueNow = (bundled: boolean) => {
+    if (checking) requestBagIssue(bundled);
+    else void confirm(bundled);
+  };
+
+  const requestIssue = (bundled: boolean) => {
+    if (pickableRest.length > 0) setRestBundled(bundled);
+    else issueNow(bundled);
+  };
+
+  const restDialog = (
+    <RestDialog
+      open={restBundled !== null}
+      items={pickableRest.map(({ row, qty: left }) => ({
+        key: row.key,
+        itemCode: row.target.itemCode ?? '',
+        qty: t.pack.qty(formatPackQty(left), uomTextOf(row.target)),
+      }))}
+      onKeepPicking={() => {
+        setRestBundled(null);
+        setChecking(false);
+        setCheckNotice(null);
+        scanField.focus({ preventScroll: true });
+      }}
+      onIssue={() => {
+        const bundled = restBundled === true;
+        setRestBundled(null);
+        issueNow(bundled);
+      }}
+    />
+  );
 
   if (outcome !== null) {
     return (
@@ -1494,7 +1625,14 @@ export const MaterialPickingScreen = () => {
       {queuedIssues === 0 || busy ? null : <AlertBanner variant="warning" title={t.issueQueued} />}
       {hasIssuedAllPicked(lines, alreadyIssued, queued) ? (
         unpickedLines > 0 ? (
-          <AlertBanner variant="warning" title={t.allPickedIssued(unpickedLines)} />
+          <AlertBanner
+            variant="warning"
+            title={
+              itemLevel && pickableRest.length === 0
+                ? t.allPickedNoStock
+                : t.allPickedIssued(itemLevel ? pickableRest.length : unpickedLines)
+            }
+          />
         ) : (
           <AlertBanner variant="info" title={t.allIssued} />
         )
@@ -1579,7 +1717,7 @@ export const MaterialPickingScreen = () => {
               busy: busy && !bundling,
               disabled: bagIssueLocked,
               onClick: () => {
-                requestBagIssue(false);
+                requestIssue(false);
               },
             }}
             alternatives={[
@@ -1588,7 +1726,7 @@ export const MaterialPickingScreen = () => {
                 busy: busy && bundling,
                 disabled: bagIssueLocked,
                 onClick: () => {
-                  requestBagIssue(true);
+                  requestIssue(true);
                 },
               },
               {
@@ -1602,6 +1740,7 @@ export const MaterialPickingScreen = () => {
             ]}
           />
         )}
+        {restDialog}
         <ConfirmDialog
           open={partialOpen}
           title={t.bags.partialTitle(unscannedCount)}
@@ -1653,7 +1792,7 @@ export const MaterialPickingScreen = () => {
         : lotMatched && foundLot?.lotId !== line.lotId
           ? null
           : lineProblemOf(line, queued);
-  const matched = lotMatched;
+  const matched = lotMatched && !lotWithoutStock;
   const unitPickable = matched && packageUnit !== null;
   const cardRow =
     line === null ? null : (itemRows.find((row) => row.key === itemKeyOf(line)) ?? null);
@@ -1726,12 +1865,38 @@ export const MaterialPickingScreen = () => {
             : t.lines.rank(line.pickSequenceRank),
         ].filter((fact) => fact !== '');
   const heldLines = lines.filter((each) => lineProblemOf(each, queued) === 'held');
-  const queuedLines = lines.filter((each) => queuedQtyOf(each, queued) > 0);
+  const queuedLines = targets.filter((each) => queuedQtyOf(each, queued) > 0);
+
+  const scannedItem =
+    foundLot === null
+      ? undefined
+      : itemRows.find((row) => matchesScannedItem(row.target, foundLot));
+  const itemScanNotice = (): string | null => {
+    if (!itemLevel || foundLot === null || scannedLot.isError || lineId !== null) return null;
+    return scannedItem?.state === 'done'
+      ? t.scan.itemDone(scannedItem.target.itemCode ?? '')
+      : scannedItem === undefined
+        ? t.scan.notInOrder
+        : null;
+  };
+  const cardPlaceName = (): string | null => {
+    if (line === null || alternative) return null;
+    if (itemLevel) {
+      const place = pickPlace ?? line.places?.[0];
+      return place === undefined
+        ? null
+        : (locationNames.get(place.locationId) ?? place.locationCode);
+    }
+    if (line.locationCode === undefined) return null;
+    return lineLocationName === '' ? line.locationCode : lineLocationName;
+  };
 
   const scanNotice =
     scanned === null || scannedLot.isFetching
       ? null
       : (lifecycleNotice ??
+        itemScanNotice() ??
+        (lotWithoutStock ? t.scan.noStock : null) ??
         (scannedLot.isError || foundLot === null
           ? t.scan.lookupFailed
           : line === null
@@ -1789,7 +1954,7 @@ export const MaterialPickingScreen = () => {
           ) : null}
         </AlertBanner>
       )}
-      {line !== null && matched && isOutOfSequence(line, lines, queued) ? (
+      {line !== null && matched && isOutOfSequence(line, targets, queued) ? (
         <AlertBanner variant="warning" title={t.outOfSequence} />
       ) : null}
       {waitingScans.length > 0 ? (
@@ -1815,10 +1980,8 @@ export const MaterialPickingScreen = () => {
         <section className="pick-card" aria-label={t.card.label} ref={qtySection}>
           <p className="pick-card__head">
             <strong>{line.itemCode ?? lineItemLabel(line)}</strong>
-            {alternative || line.locationCode === undefined ? null : (
-              <span className="pick-card__place">
-                {lineLocationName === '' ? line.locationCode : lineLocationName}
-              </span>
+            {cardPlaceName() === null ? null : (
+              <span className="pick-card__place">{cardPlaceName()}</span>
             )}
           </p>
           <div className="pick-card__progress">
@@ -2028,22 +2191,22 @@ export const MaterialPickingScreen = () => {
         {detail.isError ? (
           <FailureBanner variant="error" title={failureText(detail.error, t.lines.loadFailed)} />
         ) : null}
-        {detail.data !== undefined && lines.length === 0 ? (
-          <AlertBanner variant="warning" title={t.lines.none} />
+        {detail.data !== undefined && targets.length === 0 ? (
+          <AlertBanner variant="warning" title={itemLevel ? t.lines.noItems : t.lines.none} />
         ) : null}
 
-        {lines.length === 0 ? null : (
+        {targets.length === 0 ? null : (
           <ItemTable
             boxRef={lineListRef}
             rows={itemRows}
             currentLineId={lineId}
             busy={busy}
             cancelLocked={unpickLocked}
-            cancellable={(row) => openBags.some((bag) => itemKeyOf(bag.line) === row.key)}
+            cancellable={(row) => bagsOf(row).length > 0}
             packages={linePackages}
             labelOf={lineItemLabel}
-            uomOf={(uomId) => uomLabelOf(uoms.data, uomId)}
-            placeOf={(each) => locationNames.get(each.locationId) ?? each.locationCode ?? ''}
+            uomOf={uomTextOf}
+            placeOf={placeNameOf}
             onChoose={chooseLine}
             onCancel={openUnpick}
           />
@@ -2124,17 +2287,39 @@ export const MaterialPickingScreen = () => {
                 : undefined,
             busy: busy && !bundling,
             disabled: issueLocked,
-            onClick: () => void confirm(false),
+            onClick: () => {
+              requestIssue(false);
+            },
           }}
           secondary={{
             label: t.submitBundle,
             busy: busy && bundling,
             disabled: issueLocked,
-            onClick: () => void confirm(true),
+            onClick: () => {
+              requestIssue(true);
+            },
           }}
         />
       )}
 
+      {restDialog}
+      <PlaceDialog
+        open={choosingPlace}
+        itemCode={line?.itemCode ?? ''}
+        lotNo={foundLot?.lotNo ?? ''}
+        uom={baseUom}
+        places={placesLeft}
+        nameOf={(place) => locationNames.get(place.locationId) ?? place.locationCode}
+        onChoose={(locationId) => {
+          setChosenPlace({ seq: scanSeq, locationId });
+          scanField.focus({ preventScroll: true });
+        }}
+        onCancel={() => {
+          setLineId(null);
+          setScanned(null);
+          scanField.focus({ preventScroll: true });
+        }}
+      />
       <UnpickDialog
         open={unpickTargets.length > 0}
         bags={unpickTargets}

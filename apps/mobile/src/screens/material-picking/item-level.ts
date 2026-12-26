@@ -1,0 +1,153 @@
+import { messages } from '@omf-mes/i18n';
+import type { components } from '@omf-mes/api-client';
+
+import { createIdempotencyKey, joinSummary, type OutboxDraft } from '../../patterns/outbox';
+import { tidy } from '../../patterns/package-qty';
+import type { ItemRow } from './item-rows';
+import {
+  businessDateOf,
+  isItemPickOf,
+  type PickTarget,
+  type PickingItem,
+  type PickingOrder,
+  type QueuedEntry,
+  type QueuedPick,
+} from './picking';
+
+export type PickingItemPick = components['schemas']['PickingItemPick'];
+
+export interface LotPlace {
+  locationId: number;
+  locationCode: string;
+  qty: number;
+}
+
+export interface QueuedItemPick {
+  itemId: number;
+  lotNo: string;
+  locationId: number | null;
+  qty: number;
+}
+
+export const isItemLevel = (order: PickingOrder | null): boolean => order?.itemLevel === true;
+
+const targetIdOf = (itemId: number): number => -itemId;
+
+export const itemTargetsOf = (items: readonly PickingItem[]): PickTarget[] =>
+  items
+    .filter((item) => item.requestedQty > 0 || item.pickedQty > 0)
+    .map((item) => ({
+      pickingLineId: targetIdOf(item.itemId),
+      itemId: item.itemId,
+      itemCode: item.itemCode,
+      itemName: item.itemName,
+      plannedQty: item.requestedQty,
+      pickedQty: item.pickedQty,
+      lotId: null,
+      locationId: null,
+      uomId: null,
+      uomCode: item.uomCode,
+      noStockQty: item.noStockQty ?? 0,
+      places: item.locations,
+    }));
+
+export const queuedItemPicksOf = (
+  entries: readonly QueuedEntry[],
+  pickingOrderId: number,
+): QueuedItemPick[] =>
+  entries.flatMap((entry) => {
+    if (!isItemPickOf(entry, pickingOrderId) || entry.pickedItemId === undefined) return [];
+    const body = entry.body as PickingItemPick;
+
+    return [
+      {
+        itemId: entry.pickedItemId,
+        lotNo: body.lotNo,
+        locationId: body.locationId ?? null,
+        qty: body.qty ?? 0,
+      },
+    ];
+  });
+
+export const queuedTotalsOf = (
+  targets: readonly PickTarget[],
+  picks: readonly QueuedItemPick[],
+): QueuedPick[] =>
+  targets.flatMap((target) => {
+    const waiting = picks
+      .filter((pick) => pick.itemId === target.itemId)
+      .reduce((sum, pick) => sum + pick.qty, 0);
+
+    return waiting > 0
+      ? [{ pickingLineId: target.pickingLineId, pickedQty: tidy(target.pickedQty + waiting) }]
+      : [];
+  });
+
+export const placesLeftOf = (
+  places: readonly LotPlace[],
+  picks: readonly QueuedItemPick[],
+  lotNo: string,
+): LotPlace[] =>
+  places
+    .map((place) => ({
+      ...place,
+      qty: tidy(
+        picks
+          .filter((pick) => pick.lotNo === lotNo && pick.locationId === place.locationId)
+          .reduce((left, pick) => left - pick.qty, place.qty),
+      ),
+    }))
+    .filter((place) => place.qty > 0);
+
+export const pickableRestOf = (rows: readonly ItemRow[]): { row: ItemRow; qty: number }[] =>
+  rows
+    .map((row) => ({ row, qty: tidy(row.remaining - row.noStock) }))
+    .filter((rest) => rest.qty > 0);
+
+export const pickedLineIdOf = (
+  response: unknown,
+  lotId: number,
+  locationId: number,
+): number | null => {
+  const lines = (response as { lines?: unknown } | null | undefined)?.lines;
+  if (!Array.isArray(lines)) return null;
+  const found = (lines as { pickingLineId: number; lotId: number; locationId: number }[]).find(
+    (each) => each.lotId === lotId && each.locationId === locationId,
+  );
+
+  return found?.pickingLineId ?? null;
+};
+
+export const toItemPickDraft = (
+  order: PickingOrder,
+  target: PickTarget,
+  lotNo: string,
+  locationId: number | null,
+  qty: string,
+  batchId: string,
+  now: Date,
+  workerNo: string,
+): OutboxDraft => {
+  const occurredAt = now.toISOString();
+  const body: PickingItemPick = {
+    lotNo,
+    qty: Number(qty.trim()),
+    ...(locationId === null ? {} : { locationId }),
+    businessDate: businessDateOf(now),
+    occurredAt,
+  };
+
+  return {
+    label: messages.materialPicking.record.picked,
+    summary: joinSummary(lotNo, qty),
+    workerNo,
+    idempotencyKey: createIdempotencyKey(),
+    method: 'POST',
+    path: `/logistics/picking-orders/${String(order.pickingOrderId)}:pick-item`,
+    body,
+    pickedItemId: target.itemId,
+    batchId,
+    occurredAt,
+    confirmation: 'pending',
+  };
+};

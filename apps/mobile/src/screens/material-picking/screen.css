@@ -202,7 +202,8 @@
   text-align: start;
 }
 
-.pick-table thead + tbody .pick-table__group > th {
+.pick-table thead + tbody .pick-table__group > th,
+.pick-table colgroup + tbody .pick-table__group > th {
   border-top: 0;
 }
 
@@ -233,6 +234,30 @@
   background: var(--semantic-warning-container);
   color: var(--on-semantic-warning-container);
   font-weight: 700;
+}
+
+.pick-table__fold {
+  display: flex;
+  width: 100%;
+  gap: var(--space-1, 4px);
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-1, 4px);
+  border: 0;
+  background: none;
+  color: var(--on-surface-variant);
+  font: var(--type-label-lg);
+  text-align: start;
+  cursor: pointer;
+}
+
+.pick-table__fold-urgent {
+  margin-inline: auto 0;
+  font-size: 12px;
+}
+
+.list-box[data-no-stock='true'] .pick-table td {
+  color: var(--on-surface-muted);
 }
 
 .pick-table .pick-table__no {
@@ -769,6 +794,11 @@
   text-overflow: ellipsis;
 }
 
+.pick-table--items td.pick-table__place > .pick-table__no-stock {
+  color: var(--on-semantic-warning-container);
+  font-weight: 700;
+}
+
 .pick-table--items td.pick-table__place > span:first-child {
   font-size: 13px;
   font-weight: 700;
@@ -818,6 +848,59 @@
 
 .pick-table__cancel > button:disabled {
   opacity: 0.38;
+}
+
+.pick-place__lot {
+  display: grid;
+  gap: 2px;
+  margin: 0 0 12px;
+  font-family: var(--font-mono);
+}
+
+.pick-place__lot > strong {
+  font-size: 14px;
+}
+
+.pick-place__lot > span {
+  color: var(--on-surface-muted);
+  font-size: 11px;
+}
+
+.pick-place__open {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 12px;
+  background: var(--surface);
+  color: var(--on-surface);
+  font: var(--type-body-sm);
+  text-align: start;
+}
+
+.pick-place__open > strong {
+  overflow: hidden;
+  font-size: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list-box.pick-rest {
+  max-height: 40vh;
+  margin-block-end: 12px;
+  overflow-y: auto;
+}
+
+.pick-rest__item {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0 12px;
+  font: var(--type-body-sm);
 }
 
 .list-box.pick-cancel {

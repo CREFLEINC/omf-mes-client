@@ -1,0 +1,549 @@
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useEffect, type ReactNode } from 'react';
+import { messages } from '@omf-mes/i18n';
+import { MemoryRouter } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
+import { scanLikeDevice } from '../../test/scanner-keys';
+import { useWorkerSession } from '../../patterns/worker-session';
+import { MaterialPickingScreen } from './screen';
+
+const t = messages.materialPicking;
+
+const store = vi.hoisted(() => new Map<string, string>());
+
+vi.mock('../../patterns/local-store', () => ({
+  readLocal: (key: string) => Promise.resolve(store.get(key) ?? null),
+  writeLocal: (key: string, value: string) => {
+    store.set(key, value);
+    return Promise.resolve();
+  },
+  removeLocal: (key: string) => {
+    store.delete(key);
+    return Promise.resolve();
+  },
+}));
+
+const ALIAS: Record<number, string> = { 21: 'A1.1', 22: 'B2.3' };
+
+interface Lot {
+  lotId: number;
+  lotNo: string;
+  itemId: number;
+  places: Record<number, number>;
+}
+
+interface Item {
+  itemId: number;
+  itemCode: string;
+  requestedQty: number;
+  noStockQty?: number;
+  locationIds?: number[];
+}
+
+interface Line {
+  pickingLineId: number;
+  itemId: number;
+  lotId: number;
+  locationId: number;
+  pickedQty: number;
+  issuedQty: number;
+}
+
+interface PickBody {
+  lotNo: string;
+  qty: number;
+  locationId?: number;
+}
+
+const order = (overrides: Record<string, unknown> = {}) => ({
+  pickingOrderId: 7,
+  pickingOrderNo: 'PK-7',
+  pickingTypeCode: 'MATERIAL',
+  sourceDocumentTypeCode: 'MATERIAL_ISSUE_REQUEST',
+  sourceDocumentId: 3,
+  warehouseId: 11,
+  statusCode: 'REGISTERED',
+  wholeLot: false,
+  itemLevel: true,
+  stockAvailable: true,
+  itemCount: 1,
+  leadItem: null,
+  ...overrides,
+});
+
+const SignedIn = ({ children }: { children: ReactNode }) => {
+  const { worker, signIn } = useWorkerSession();
+  useEffect(() => {
+    if (worker === null) signIn({ workerNo: '100027', workerName: '홍길동' });
+  }, [signIn, worker]);
+  return worker === null ? null : children;
+};
+
+const PAGE = { page: 1, size: 100, total: 1 };
+
+const mount = (options: {
+  items?: Item[];
+  lots?: Lot[];
+  orders?: ReturnType<typeof order>[];
+  pick?: 'ok' | 'offline' | 'conflict';
+}) => {
+  const items = options.items ?? [];
+  const lots = options.lots ?? [];
+  const lines: Line[] = [];
+  const picks: PickBody[] = [];
+  const issues: { lines: { pickingLineId: number; lotId: number; issueQty: number }[] }[] = [];
+
+  const detail = () => ({
+    pickingOrder: order(),
+    lines: lines.map((line) => {
+      const lot = lots.find((each) => each.lotId === line.lotId)!;
+      const item = items.find((each) => each.itemId === line.itemId)!;
+      return {
+        ...line,
+        pickingOrderId: 7,
+        lineNo: line.pickingLineId,
+        plannedQty: line.pickedQty,
+        uomId: 9,
+        statusCode: 'REGISTERED',
+        itemCode: item.itemCode,
+        itemName: '자재',
+        lotNo: lot.lotNo,
+        locationCode: `L${String(line.locationId)}`,
+        lotRemainingQty: 0,
+        pickedLots: [
+          {
+            lotId: lot.lotId,
+            lotNo: lot.lotNo,
+            qty: line.pickedQty,
+            issuedQty: line.issuedQty,
+            splitFromLot: null,
+            locationId: line.locationId,
+            locationCode: `L${String(line.locationId)}`,
+            locationAliasName: null,
+          },
+        ],
+      };
+    }),
+    items: items.map((item) => {
+      const picked = lines
+        .filter((line) => line.itemId === item.itemId)
+        .reduce((sum, line) => sum + line.pickedQty, 0);
+      return {
+        itemId: item.itemId,
+        itemCode: item.itemCode,
+        itemName: '자재',
+        uomCode: 'EA',
+        requestedQty: item.requestedQty,
+        pickedQty: picked,
+        remainingQty: item.requestedQty - picked,
+        plannedIssueQty: picked,
+        excessQty: 0,
+        fullyPicked: false,
+        noLotLeft: false,
+        noStockQty: item.noStockQty ?? 0,
+        locations: (item.locationIds ?? []).map((locationId) => ({
+          locationId,
+          locationCode: `L${String(locationId)}`,
+          qty: 1,
+        })),
+      };
+    }),
+  });
+
+  const at = (path: string) => (request: Request) => new URL(request.url).pathname === path;
+  const fetch = createStubFetch([
+    {
+      match: (request) =>
+        new URL(request.url).pathname === '/logistics/picking-orders/7:pick-item' &&
+        request.method === 'POST',
+      respond: async (request) => {
+        const body = (await request.json()) as PickBody;
+        if (options.pick === 'offline') throw new TypeError('Failed to fetch');
+        picks.push(body);
+        if (options.pick === 'conflict') {
+          return jsonResponse(
+            {
+              conflictCause: 'user',
+              code: 'LOT_NOT_PICKABLE',
+              message: '보류 중인 LOT입니다',
+              meta: { reasonCode: 'HELD' },
+            },
+            { status: 409 },
+          );
+        }
+        const lot = lots.find((each) => each.lotNo === body.lotNo)!;
+        const locationId = body.locationId ?? 0;
+        lot.places[locationId] = (lot.places[locationId] ?? 0) - body.qty;
+        const own = lines.find(
+          (line) => line.lotId === lot.lotId && line.locationId === locationId,
+        );
+        if (own === undefined) {
+          lines.push({
+            pickingLineId: 500 + lines.length,
+            itemId: lot.itemId,
+            lotId: lot.lotId,
+            locationId,
+            pickedQty: body.qty,
+            issuedQty: 0,
+          });
+        } else {
+          own.pickedQty += body.qty;
+        }
+        return jsonResponse(detail());
+      },
+    },
+    {
+      match: at('/logistics/goods-issues'),
+      respond: async (request) => {
+        issues.push((await request.json()) as (typeof issues)[number]);
+        return jsonResponse({ goodsIssue: { goodsIssueNo: 'GI-1' }, lines: [] }, { status: 201 });
+      },
+    },
+    {
+      match: at('/logistics/picking-orders'),
+      respond: () => {
+        const all = options.orders ?? [order()];
+        return jsonResponse({ items: all, page: { ...PAGE, total: all.length } });
+      },
+    },
+    { match: at('/logistics/picking-orders/7'), respond: () => jsonResponse(detail()) },
+    {
+      match: at('/trace/lots'),
+      respond: (request) => {
+        const code = new URL(request.url).searchParams.get('lotNo');
+        const lot = lots.find((each) => each.lotNo === code);
+        return jsonResponse({
+          items:
+            lot === undefined
+              ? []
+              : [
+                  {
+                    lotId: lot.lotId,
+                    lotNo: lot.lotNo,
+                    itemId: lot.itemId,
+                    uomId: 9,
+                    statusCode: 'NORMAL',
+                    lifecycleStatusCode: 'ACTIVE',
+                  },
+                ],
+          page: PAGE,
+        });
+      },
+    },
+    {
+      match: at('/inventory/balances'),
+      respond: (request) => {
+        const lotId = Number(new URL(request.url).searchParams.get('lotId'));
+        const places = Object.entries(lots.find((each) => each.lotId === lotId)?.places ?? {});
+        return jsonResponse({
+          items: places.map(([locationId, qty]) => ({
+            lotId,
+            locationId: Number(locationId),
+            locationCode: `L${locationId}`,
+            onHandQty: qty,
+            availableQty: qty,
+          })),
+          page: { ...PAGE, total: places.length },
+        });
+      },
+    },
+    {
+      match: (request) => /^\/mdm\/locations\/\d+$/.test(new URL(request.url).pathname),
+      respond: (request) => {
+        const locationId = Number(new URL(request.url).pathname.split('/').at(-1));
+        return jsonResponse({
+          location: {
+            locationId,
+            warehouseId: 11,
+            locationCode: `L${String(locationId)}`,
+            locationName: `L${String(locationId)}`,
+            aliasName: ALIAS[locationId] ?? null,
+            locationLevelCode: 'CELL',
+            isLeaf: true,
+            isActive: true,
+          },
+          editability: {},
+        });
+      },
+    },
+    {
+      match: at('/mdm/uoms'),
+      respond: () => jsonResponse({ items: [{ uomId: 9, uomCode: 'EA' }], page: PAGE }),
+    },
+    {
+      match: at('/mdm/code-values'),
+      respond: (request) => {
+        const isIssueType = new URL(request.url).searchParams.get('codeGroupCode') === 'ISSUE_TYPE';
+        return jsonResponse({
+          items: isIssueType
+            ? [{ code: 'PRODUCTION', codeName: 'PRODUCTION', nameKo: '생산 투입', isActive: true }]
+            : [],
+          page: PAGE,
+        });
+      },
+    },
+  ]);
+
+  renderWithProviders(
+    <MemoryRouter>
+      <SignedIn>
+        <MaterialPickingScreen />
+      </SignedIn>
+    </MemoryRouter>,
+    { fetch },
+  );
+
+  return { picks, issues };
+};
+
+const openOrder = async () => {
+  await userEvent.click(await screen.findByRole('button', { name: t.orders.open('PK-7') }));
+};
+
+const rowOf = async (itemCode: string): Promise<HTMLElement> => {
+  const open = await screen.findByRole('button', { name: t.lines.open(`${itemCode} 자재`) });
+  return open.closest('tr')!;
+};
+
+const recordButton = () => screen.findByRole('button', { name: t.pick });
+
+const PIN: Item = {
+  itemId: 31,
+  itemCode: 'PIN',
+  requestedQty: 1200,
+  noStockQty: 300,
+  locationIds: [21],
+};
+const BUSH: Item = { itemId: 32, itemCode: 'BUSH', requestedQty: 30, noStockQty: 30 };
+const PIN_LOT: Lot = { lotId: 4, lotNo: 'LOT-PIN', itemId: 31, places: { 21: 900 } };
+
+beforeEach(() => {
+  cleanup();
+  store.clear();
+});
+
+describe('품목 단위 지시서 피킹', () => {
+  it('피킹한 LOT이 없어도 품목마다 위치와 남은 수량, 재고 없는 수량을 보인다', async () => {
+    mount({ items: [PIN, BUSH] });
+    await openOrder();
+
+    const pin = await rowOf('PIN');
+    expect(await within(pin).findByText('A1.1')).toBeInTheDocument();
+    expect(within(pin).getByText('1,200')).toBeInTheDocument();
+    expect(within(pin).getByText(t.lines.noStock('300'))).toBeInTheDocument();
+    expect(within(await rowOf('BUSH')).getByText(t.lines.noStock('30'))).toBeInTheDocument();
+    expect(screen.queryByText(t.lines.none)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.submit })).toBeDisabled();
+  });
+
+  it('같은 품목의 LOT을 스캔하면 재고만큼 채워 위치와 함께 보낸다', async () => {
+    const { picks } = mount({ items: [PIN], lots: [{ ...PIN_LOT, places: { 21: 900 } }] });
+    await openOrder();
+    await rowOf('PIN');
+
+    scanLikeDevice('LOT-PIN');
+    expect(await screen.findByDisplayValue('900')).toBeInTheDocument();
+    await userEvent.click(await recordButton());
+
+    await waitFor(() => expect(picks).toHaveLength(1));
+    expect(picks[0]).toMatchObject({ lotNo: 'LOT-PIN', qty: 900, locationId: 21 });
+    expect(await within(await rowOf('PIN')).findByText('900/1,200')).toBeInTheDocument();
+  });
+
+  it('같은 LOT이 두 위치에 있으면 꺼낸 위치를 고른 뒤 그 위치의 재고로 채운다', async () => {
+    const { picks } = mount({
+      items: [{ ...PIN, noStockQty: 0, locationIds: [21, 22] }],
+      lots: [{ ...PIN_LOT, places: { 21: 300, 22: 200 } }],
+    });
+    await openOrder();
+    await rowOf('PIN');
+
+    scanLikeDevice('LOT-PIN');
+    const dialog = await screen.findByRole('dialog', { name: t.place.title });
+    await userEvent.click(within(dialog).getByRole('button', { name: /B2\.3/ }));
+
+    expect(await screen.findByDisplayValue('200')).toBeInTheDocument();
+    await userEvent.click(await recordButton());
+    await waitFor(() => expect(picks).toHaveLength(1));
+    expect(picks[0]).toMatchObject({ qty: 200, locationId: 22 });
+  });
+
+  it('위치 선택을 취소하면 아무것도 보내지 않고 스캔 전으로 돌아간다', async () => {
+    const { picks } = mount({
+      items: [PIN],
+      lots: [{ ...PIN_LOT, places: { 21: 300, 22: 200 } }],
+    });
+    await openOrder();
+    await rowOf('PIN');
+
+    scanLikeDevice('LOT-PIN');
+    const dialog = await screen.findByRole('dialog', { name: t.place.title });
+    await userEvent.click(within(dialog).getByRole('button', { name: t.place.cancel }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: t.place.title })).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByRole('button', { name: t.pick })).not.toBeInTheDocument();
+    expect(picks).toEqual([]);
+  });
+
+  it('위치 창이 떠 있을 때 스캐너의 Enter가 들어와도 위치가 저절로 골라지지 않는다', async () => {
+    const { picks } = mount({
+      items: [PIN],
+      lots: [{ ...PIN_LOT, places: { 21: 300, 22: 200 } }],
+    });
+    await openOrder();
+    await rowOf('PIN');
+
+    scanLikeDevice('LOT-PIN');
+    const dialog = await screen.findByRole('dialog', { name: t.place.title });
+    within(dialog).getByRole('button', { name: /A1\.1/ }).focus();
+    await userEvent.keyboard('{Enter}');
+
+    expect(screen.getByRole('dialog', { name: t.place.title })).toBeInTheDocument();
+    expect(picks).toEqual([]);
+  });
+
+  it('요청에 없는 품목과 재고 없는 LOT은 이유를 보이고 피킹하지 않는다', async () => {
+    mount({
+      items: [PIN],
+      lots: [
+        { lotId: 8, lotNo: 'LOT-OTHER', itemId: 99, places: { 21: 10 } },
+        { ...PIN_LOT, places: {} },
+      ],
+    });
+    await openOrder();
+    await rowOf('PIN');
+
+    scanLikeDevice('LOT-OTHER');
+    expect(await screen.findByText(t.scan.notInOrder)).toBeInTheDocument();
+    scanLikeDevice('LOT-PIN');
+    expect(await screen.findByText(t.scan.noStock)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.pick })).not.toBeInTheDocument();
+  });
+
+  it('등록되지 않은 피킹은 받은 이유를 그대로 보인다', async () => {
+    mount({ items: [PIN], lots: [{ ...PIN_LOT, places: { 21: 900 } }], pick: 'conflict' });
+    await openOrder();
+    await rowOf('PIN');
+
+    scanLikeDevice('LOT-PIN');
+    await screen.findByDisplayValue('900');
+    await userEvent.click(await recordButton());
+
+    expect(await screen.findByText('보류 중인 LOT입니다')).toBeInTheDocument();
+  });
+
+  it('전송 대기 피킹은 품목의 수량에 더해 보이고, 전송될 때까지 출고를 막는다', async () => {
+    mount({ items: [PIN], lots: [{ ...PIN_LOT, places: { 21: 900 } }], pick: 'offline' });
+    await openOrder();
+    await rowOf('PIN');
+
+    scanLikeDevice('LOT-PIN');
+    await screen.findByDisplayValue('900');
+    await userEvent.click(await recordButton());
+
+    expect(await within(await rowOf('PIN')).findByText('900/1,200')).toBeInTheDocument();
+    expect(await screen.findByText(t.lines.queued('900'))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.submit })).toBeDisabled();
+  });
+
+  it('재고가 있는데 피킹하지 않은 자재가 있으면 출고 확정 때 한 번 확인한다', async () => {
+    const { issues } = mount({
+      items: [PIN, { itemId: 33, itemCode: 'TERMINAL', requestedQty: 5000, locationIds: [22] }],
+      lots: [{ ...PIN_LOT, places: { 21: 900 } }],
+    });
+    await openOrder();
+    await rowOf('PIN');
+    scanLikeDevice('LOT-PIN');
+    await screen.findByDisplayValue('900');
+    await userEvent.click(await recordButton());
+
+    const submit = await screen.findByRole('button', { name: t.submit });
+    await waitFor(() => expect(submit).toBeEnabled());
+    await userEvent.click(submit);
+
+    const dialog = await screen.findByRole('dialog', { name: t.rest.title });
+    expect(within(dialog).getByText('TERMINAL')).toBeInTheDocument();
+    expect(within(dialog).queryByText('PIN')).not.toBeInTheDocument();
+    within(dialog).getByRole('button', { name: t.rest.issue }).focus();
+    await userEvent.keyboard('{Enter}');
+    expect(issues).toEqual([]);
+    await userEvent.click(within(dialog).getByRole('button', { name: t.rest.keepPicking }));
+    expect(issues).toEqual([]);
+
+    await userEvent.click(submit);
+    fireEvent(
+      await screen.findByRole('dialog', { name: t.rest.title }),
+      new Event('cancel', { cancelable: true }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: t.rest.title })).not.toBeInTheDocument(),
+    );
+    expect(issues).toEqual([]);
+
+    await userEvent.click(submit);
+    await userEvent.click(
+      within(await screen.findByRole('dialog', { name: t.rest.title })).getByRole('button', {
+        name: t.rest.issue,
+      }),
+    );
+    await waitFor(() => expect(issues).toHaveLength(1));
+    expect(issues[0]!.lines).toEqual([
+      expect.objectContaining({ pickingLineId: 500, lotId: 4, issueQty: 900 }),
+    ]);
+  });
+
+  it('남은 자재가 모두 재고 없음이면 묻지 않고 출고한다', async () => {
+    const { issues } = mount({
+      items: [PIN, BUSH],
+      lots: [{ ...PIN_LOT, places: { 21: 900 } }],
+    });
+    await openOrder();
+    await rowOf('PIN');
+    scanLikeDevice('LOT-PIN');
+    await screen.findByDisplayValue('900');
+    await userEvent.click(await recordButton());
+
+    const submit = await screen.findByRole('button', { name: t.submit });
+    await waitFor(() => expect(submit).toBeEnabled());
+    await userEvent.click(submit);
+
+    await waitFor(() => expect(issues).toHaveLength(1));
+    expect(screen.queryByRole('dialog', { name: t.rest.title })).not.toBeInTheDocument();
+  });
+});
+
+describe('재고 없는 요청 목록', () => {
+  it('재고 없는 요청은 접어 두고 건수와 긴급 건수를 보이며, 펼치면 열 수 있다', async () => {
+    mount({
+      items: [BUSH],
+      orders: [
+        order({ pickingOrderId: 8, pickingOrderNo: 'PK-8' }),
+        order({ stockAvailable: false, urgent: true }),
+        order({ pickingOrderId: 9, pickingOrderNo: 'PK-9', stockAvailable: false }),
+      ],
+    });
+
+    const heading = await screen.findByRole('heading', { name: new RegExp(t.orders.legend) });
+    await waitFor(() => expect(heading).toHaveTextContent(`${t.orders.legend}1`));
+    const fold = screen.getByRole('button', {
+      name: new RegExp(t.orders.noStockToggle(2, false)),
+    });
+    expect(within(fold).getByText(t.orders.urgentCount(1))).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.orders.open('PK-7') })).not.toBeInTheDocument();
+
+    await userEvent.click(fold);
+    await openOrder();
+    expect(await rowOf('BUSH')).toBeInTheDocument();
+  });
+
+  it('피킹할 수 있는 요청이 하나도 없으면 알린다', async () => {
+    mount({ orders: [order({ stockAvailable: false })] });
+
+    expect(await screen.findByText(t.orders.noneWorkable)).toBeInTheDocument();
+  });
+});

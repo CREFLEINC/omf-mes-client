@@ -28,6 +28,7 @@ export interface OutboxEntry {
   confirmation: OutboxConfirmation;
   // A substituted LOT may return a new picking line ID.
   requiresLineResolution?: boolean;
+  pickedItemId?: number;
   batchId?: string;
   workerNo?: string;
   warehouseId?: number;
