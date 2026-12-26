@@ -12,6 +12,7 @@ import {
   renderWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
+import { resultTitle } from '../../test/result-title';
 import { runBackStep } from '../../patterns/back-step';
 import { signal } from '../../patterns/scan-feedback';
 import { itemRoutes } from '../../test/master-routes';
@@ -484,7 +485,7 @@ describe('재고실사 화면', () => {
     await user.type(second as HTMLElement, '40');
     await user.click(screen.getByRole('button', { name: '이 위치 완료' }));
 
-    expect(await screen.findByText(`${LOC_CODE} 실사 완료`)).toBeTruthy();
+    expect(await screen.findByText(resultTitle(`${LOC_CODE} 실사 완료`))).toBeTruthy();
     expect(screen.getByLabelText('위치 스캔')).toBeTruthy();
     expect(screen.queryByRole('button', { name: '다음 위치' })).toBeNull();
   });

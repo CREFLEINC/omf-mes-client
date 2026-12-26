@@ -76,7 +76,6 @@ export const productReceipt = {
     description: '기록되지 않았습니다. 다시 시도해 주세요.',
   },
   receivedOnly: {
-    hint: '적치가 필요합니다.',
     action: '적치하기',
   },
   putawayRejected: {

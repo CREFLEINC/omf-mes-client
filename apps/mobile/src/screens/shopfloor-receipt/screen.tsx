@@ -478,7 +478,7 @@ export const ShopfloorReceiptScreen = () => {
             uom: uomOf(line.uomId),
           })),
       );
-      const putaways = putawayCountOf(result?.responses.get(draft.idempotencyKey));
+      const hasPutaway = putawayCountOf(result?.responses.get(draft.idempotencyKey)) > 0;
 
       queryClient.removeQueries({ queryKey: waitingIssueKeys.all });
       restart();
@@ -487,8 +487,7 @@ export const ShopfloorReceiptScreen = () => {
           ? waitingNotice(what)
           : {
               tone: 'done',
-              title: wr.received(what),
-              body: putaways > 0 ? t.sent.putaway(putaways) : null,
+              title: hasPutaway ? wr.staged(what) : wr.received(what),
             },
       );
     } finally {

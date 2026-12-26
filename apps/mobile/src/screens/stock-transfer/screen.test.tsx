@@ -1008,7 +1008,7 @@ describe('재고 이동 화면', () => {
     await screen.findByText('확인 1 / 1');
     await user.click(screen.getByRole('button', { name: '이동 완료' }));
 
-    expect(await screen.findByText(/전송 대기$/, { selector: 'strong' })).toBeTruthy();
+    expect(await screen.findByText(/전송 대기$/, { selector: '.work-result span' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: '이어서 하기' })).toBeNull();
   });
 

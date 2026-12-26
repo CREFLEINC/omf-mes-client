@@ -6,6 +6,7 @@ export const workResult: Translated<typeof ko.workResult> = {
     `${itemCode} và ${String(others)} mặt hàng khác`,
   received: (what: string) => `Đã nhập kho ${what}`.trim(),
   stored: (what: string) => `Đã nhập kho và cất hàng ${what}`.trim(),
+  staged: (what: string) => `Đã nhận ${what} vào khu chờ cất`,
   moved: (what: string) => `Đã chuyển ${what}`.trim(),
   shipped: (what: string) => `Đã xuất đi ${what}`.trim(),
   issued: (what: string) => `Đã xuất kho ${what}`.trim(),

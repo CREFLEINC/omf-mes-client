@@ -434,8 +434,7 @@ export const ProductReceiptScreen = () => {
       );
       const putawayLeft: WorkResultNotice = {
         tone: 'todo',
-        title: wr.received(what),
-        body: t.receivedOnly.hint,
+        title: wr.staged(what),
         action: { to: '/putaway', label: t.receivedOnly.action },
       };
 

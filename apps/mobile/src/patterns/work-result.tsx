@@ -1,6 +1,6 @@
 import { Icon, IconButton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
 import { formatPackQty } from './package-qty';
@@ -75,7 +75,13 @@ export const WorkResult = ({
     <div ref={band} className="work-result" data-tone={notice.tone} role="status">
       <Icon name={ICONS[notice.tone]} size={22} />
       <div className="work-result__text">
-        <strong>{notice.title}</strong>
+        <strong>
+          {notice.title.split('\n').map((part) => (
+            <Fragment key={part}>
+              <span>{part}</span>{' '}
+            </Fragment>
+          ))}
+        </strong>
         {notice.body === undefined || notice.body === null ? null : <span>{notice.body}</span>}
         {notice.action === undefined ? null : (
           <Link to={notice.action.to} className="screen-notice__action">

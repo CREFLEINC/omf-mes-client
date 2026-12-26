@@ -75,7 +75,7 @@ const doneNoticeOf = (done: Done): WorkResultNotice => {
         body: wr.atWarehouse(done.locationCode, done.warehouseName),
       };
     case 'staged':
-      return { tone: 'done', title: wr.received(what), body: t.pda.stagedHint };
+      return { tone: 'done', title: wr.staged(what) };
     case 'whole':
       return { tone: 'done', title: wr.received(what), body: done.warehouseName };
   }

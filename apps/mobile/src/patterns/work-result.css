@@ -30,7 +30,11 @@
   line-height: 20px;
 }
 
-.work-result__text span {
+.work-result__text strong span {
+  display: inline-block;
+}
+
+.work-result__text > span {
   font-size: 12px;
   line-height: 16px;
 }

@@ -79,7 +79,6 @@ export const productReceipt: Translated<typeof ko.productReceipt> = {
     description: 'Chưa được ghi nhận. Hãy thử lại.',
   },
   receivedOnly: {
-    hint: 'Còn lại việc cất hàng.',
     action: 'Cất hàng',
   },
   putawayRejected: {

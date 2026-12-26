@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
+import { resultTitle } from '../../test/result-title';
 import { runBackStep } from '../../patterns/back-step';
 import { useWorkerSession } from '../../patterns/worker-session';
 import type { PickingLine, PickingOrder, Preview, WholeLotItem } from './model';
@@ -884,7 +885,7 @@ describe('M-01-16 생산창고 출고 — 출고 완료', () => {
     const sheet = await screen.findByRole('dialog', { name: t.complete.title });
     await user.click(within(sheet).getByRole('button', { name: t.complete.confirm }));
 
-    expect(await screen.findByText('RM-1020 외 1품목 출고 완료')).toBeTruthy();
+    expect(await screen.findByText(resultTitle('RM-1020 외 1품목 출고 완료'))).toBeTruthy();
     expect(screen.getByText(t.result.brief('GI-2612-0112', 2))).toBeTruthy();
     expect(screen.queryByText(t.result.excess)).toBeNull();
     expect(await screen.findByRole('button', { name: /PK-45/ })).toBeTruthy();

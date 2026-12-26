@@ -145,9 +145,6 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     title: 'Không lưu được việc nhập kho',
     description: 'Chưa được ghi nhận. Hãy thử lại.',
   },
-  sent: {
-    putaway: (count: number) => `Còn ${String(count)} mục cần cất hàng.`,
-  },
   rejected: {
     title: 'Không gửi được việc nhập kho',
   },

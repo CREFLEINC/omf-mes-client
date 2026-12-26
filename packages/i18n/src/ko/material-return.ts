@@ -154,7 +154,6 @@ export const materialReturn = {
       `이 위치는 ${item} 지정 위치가 아닙니다. 맞으면 확인해 주세요.`,
     blockedTitle: (location: string) => `${location} 적치 불가`,
     sendFailedTitle: '전송 실패',
-    stagedHint: '적치가 필요합니다.',
     sending: '전송 중…',
     locationAt: (code: string, warehouse: string) => `${code} · ${warehouse}`,
     locationNotFound: (code: string) =>

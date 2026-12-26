@@ -158,7 +158,6 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
       `Vị trí này chưa được chỉ định cho ${item}. Nếu đúng, hãy xác nhận.`,
     blockedTitle: (location: string) => `${location} · Không đặt được`,
     sendFailedTitle: 'Không gửi được',
-    stagedHint: 'Còn lại việc cất hàng.',
     sending: 'Đang gửi…',
     locationAt: (code: string, warehouse: string) => `${code} · ${warehouse}`,
     locationNotFound: (code: string) =>

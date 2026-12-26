@@ -10,6 +10,7 @@ import {
   renderWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
+import { resultTitle } from '../../test/result-title';
 import { itemRoutes } from '../../test/master-routes';
 import { runBackStep } from '../../patterns/back-step';
 import { hasUnsavedWork } from '../../patterns/unsaved-guard';
@@ -668,7 +669,7 @@ describe('생산창고 입고 화면', () => {
       await typeReceived(user, '500');
       await user.click(screen.getByRole('button', { name: '입고 확정' }));
 
-      expect(await screen.findByText('RM-1001 500 EA 전송 대기')).toBeTruthy();
+      expect(await screen.findByText(resultTitle('RM-1001 500 EA 전송 대기'))).toBeTruthy();
       expect(await screen.findByRole('region', { name: '받을 자재' })).toBeTruthy();
       expect(screen.queryByRole('button', { name: `${ISSUE_NO} 수령` })).toBeNull();
 
@@ -1639,8 +1640,7 @@ describe('생산창고 입고 화면 — 창고 보충 출고(004)', () => {
     });
     await user.click(screen.getByRole('button', { name: '입고 확정' }));
 
-    expect(await screen.findByText(/입고 완료$/)).toBeTruthy();
-    expect(await screen.findByText('적치할 자재가 2건 있습니다.')).toBeTruthy();
+    expect(await screen.findByText(/적치 대기로 입고$/)).toBeTruthy();
 
     const body = (await seen[0]?.json()) as Record<string, unknown>;
     expect(body).not.toHaveProperty('workOrderId');
