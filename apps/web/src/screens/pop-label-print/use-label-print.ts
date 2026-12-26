@@ -1,44 +1,37 @@
+import type { PrintLabelKindCode, PrintLabelQuery } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { hashKey, useQueryClient } from '@tanstack/react-query';
+import { useRef, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { toPlantDateTimeParts } from '../../patterns/plant-time';
 import { useAccessiblePopScreens } from '../../patterns/pop-access';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { LABEL_HUB_PATHS } from '../../patterns/pop-label-hub';
+import { usePaused, usePcPage } from '../../patterns/pop-pc';
 import { puToast } from '../../patterns/pop-uniform';
 import { useHoldWarehouse } from '../../patterns/pop-warehouse-hold';
 import { useBundleLabelPrint } from '../goods-issue-qr/bundle-print';
-import { bundleKeys, useGoodsIssueBundles } from '../goods-issue-qr/bundles';
 import { toResultView } from '../goods-issue-qr/label-parts';
 import type { LabelPrintResult } from '../goods-issue-qr/label-print-run';
-import { splitLotKeys, useSplitMaterialLots, type LabelState } from '../goods-issue-qr/split-lots';
+import type { LabelState } from '../goods-issue-qr/split-lots';
 import { useSplitLabelPrint } from '../goods-issue-qr/split-print';
-import {
-  directLotKeys,
-  findDirectLot,
-  hasBatch,
-  NO_DIRECT_LOT_FILTER,
-  useDirectRegistrationLots,
-} from '../pop-direct-lot-label/direct-lots';
+import { hasBatch } from '../pop-direct-lot-label/direct-lots';
 import { useDirectLabelPrint } from '../pop-direct-lot-label/direct-print';
 import { useLabelPrinter } from '../pop-material-lot-label/label-printer';
 import { useReissueReasons } from '../pop-material-lot-label/queries';
 import { useWarehouses } from '../pop-stock-inquiry/queries';
 import { isInPeriod, recentWeek, type UnitPeriod } from '../pop-work-history/period';
+import { printLabelKeys, useFetchLabels, useLabelPage, useSiblingLabels } from './label-list';
 import {
-  findLabelByCode,
   isRemaining,
   LABEL_KINDS,
   labelTimeOf,
-  matchesLabel,
-  pickedTogether,
   printSourcesOf,
   sortLabels,
-  toPrintLabels,
   type LabelKind,
   type LabelOrder,
+  type PrintLabel,
 } from './labels';
 
 const t = messages.popLabelPrint;
@@ -46,7 +39,19 @@ const issueText = messages.goodsIssueQr;
 
 export type LabelKindChoice = 'all' | LabelKind;
 
-const NO_KEYS: ReadonlySet<string> = new Set();
+type Picks = ReadonlyMap<string, PrintLabel>;
+
+const NO_PICKS: Picks = new Map();
+const SEARCH_PAUSE_MS = 250;
+const KIND_CODES = {
+  split: 'SPLIT',
+  bundle: 'BUNDLE',
+  direct: 'DIRECT',
+} as const satisfies Record<LabelKind, PrintLabelKindCode>;
+const SORT_CODES = { newest: 'NEWEST', oldest: 'OLDEST', place: 'PLACE' } as const satisfies Record<
+  LabelOrder,
+  PrintLabelQuery['sort']
+>;
 
 const defaultOrderOf = (kind: LabelKindChoice): LabelOrder =>
   kind === 'direct' ? 'place' : 'newest';
@@ -61,9 +66,11 @@ export const usePcLabelPrint = (initialKind: LabelKindChoice) => {
   const canIssue = canOpen(LABEL_HUB_PATHS.issue);
   const canDirect = canOpen(LABEL_HUB_PATHS.direct);
   const kinds = LABEL_KINDS.filter((each) => (each === 'direct' ? canDirect : canIssue));
+  const kindChoices: LabelKindChoice[] =
+    kinds.length === LABEL_KINDS.length ? ['all', ...kinds] : kinds;
 
   const [state, setState] = useState<LabelState>('UNPRINTED');
-  const [kind, setKind] = useState<LabelKindChoice>(initialKind);
+  const [chosenKind, setKind] = useState<LabelKindChoice>(initialKind);
   const [order, setOrder] = useState<LabelOrder>(defaultOrderOf(initialKind));
   const [unprintedDates, setUnprintedDates] = useState<UnitPeriod | null>(null);
   const [printedDates, setPrintedDates] = useState<UnitPeriod>(recentWeek);
@@ -71,77 +78,59 @@ export const usePcLabelPrint = (initialKind: LabelKindChoice) => {
   const [batchNo, setBatchNo] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [searchError, setSearchError] = useState<string | null>(null);
-  const [selected, setSelected] = useState(NO_KEYS);
+  const [picks, setPicks] = useState(NO_PICKS);
+  const [lookupCount, setLookupCount] = useState(0);
   const [cursor, setCursor] = useState<string | null>(null);
   const [printedNote, setPrintedNote] = useState<string | null>(null);
+  const pickRound = useRef(0);
 
   const isPrinted = state === 'PRINTED';
   const dates = isPrinted ? printedDates : unprintedDates;
   const warehouses = useWarehouses();
   const warehouseId = terminalWarehouseId ?? chosenWarehouseId;
   const plantWarehouses = (warehouses.data ?? []).filter((each) => each.plantId === plantId);
-  const issuePlant = canIssue ? plantId : null;
-  const directPlant = canDirect ? plantId : null;
-  const directFilter = { ...NO_DIRECT_LOT_FILTER, warehouseId, batchNo };
+  const kind = kindChoices.includes(chosenKind) ? chosenKind : (kindChoices[0] ?? 'all');
+  const widestKind = kindChoices.includes('all') ? 'all' : kind;
+  const warehouse = warehouseId === null ? {} : { warehouseId };
+  const q = usePaused(query.trim(), SEARCH_PAUSE_MS);
 
-  const unprinted = {
-    split: useSplitMaterialLots(issuePlant, 'UNPRINTED', printedDates),
-    bundle: useGoodsIssueBundles(issuePlant, 'UNPRINTED', printedDates),
-    direct: useDirectRegistrationLots(directPlant, 'UNPRINTED', directFilter),
+  const queryOf = (
+    ofKind: LabelKindChoice,
+    ofDates: UnitPeriod | null,
+    text: string,
+  ): PrintLabelQuery => ({
+    ...warehouse,
+    labelState: state,
+    ...(ofKind === 'all' ? {} : { kind: KIND_CODES[ofKind] }),
+    ...(ofDates === null ? {} : { dateFrom: ofDates.from, dateTo: ofDates.to }),
+    ...(batchNo === null ? {} : { batchNo }),
+    ...(text === '' ? {} : { q: text }),
+    ...(text === '' || isPrinted
+      ? {}
+      : { otherDateFrom: printedDates.from, otherDateTo: printedDates.to }),
+  });
+  const listQuery =
+    plantId === null || kinds.length === 0
+      ? null
+      : { ...queryOf(kind, dates, q), sort: SORT_CODES[order] };
+  const page = usePcPage(listQuery, () => {
+    setCursor(null);
+  });
+  const list = useLabelPage(listQuery, page);
+  const fetchLabels = useFetchLabels();
+  const fetchSiblings = useSiblingLabels();
+  const rows = list.labels;
+  const countOf = (each: LabelKindChoice): number | null => {
+    const counts = list.data?.kindCounts;
+
+    if (counts === undefined) return null;
+
+    return each === 'all' ? counts.split + counts.bundle + counts.direct : counts[each];
   };
-  const isPrintedNeeded = isPrinted || query.trim() !== '';
-  const printed = {
-    split: useSplitMaterialLots(isPrintedNeeded ? issuePlant : null, 'PRINTED', printedDates),
-    bundle: useGoodsIssueBundles(isPrintedNeeded ? issuePlant : null, 'PRINTED', printedDates),
-    direct: useDirectRegistrationLots(
-      isPrinted ? directPlant : null,
-      'PRINTED',
-      directFilter,
-      true,
-    ),
-  };
-  const current = isPrinted ? printed : unprinted;
-  const other = isPrinted ? unprinted : printed;
 
-  const all = useMemo(
-    () =>
-      toPrintLabels({
-        split: current.split.data?.items ?? [],
-        bundle: current.bundle.data?.items ?? [],
-        direct: current.direct.data?.items ?? [],
-      }),
-    [current.split.data, current.bundle.data, current.direct.data],
+  const chosen = [...picks.values()].map(
+    (pick) => rows.find((label) => label.key === pick.key) ?? pick,
   );
-  const elsewhere = useMemo(
-    () =>
-      toPrintLabels({
-        split: other.split.data?.items ?? [],
-        bundle: other.bundle.data?.items ?? [],
-        direct: other.direct.data?.items ?? [],
-      }),
-    [other.split.data, other.bundle.data, other.direct.data],
-  );
-  const inPeriod = useMemo(
-    () => all.filter((label) => isInPeriod(labelTimeOf(label, isPrinted), dates)),
-    [all, dates, isPrinted],
-  );
-  const rows = useMemo(
-    () =>
-      sortLabels(
-        inPeriod.filter(
-          (label) => (kind === 'all' || label.kind === kind) && matchesLabel(label, query),
-        ),
-        order,
-        isPrinted,
-      ),
-    [inPeriod, kind, query, order, isPrinted],
-  );
-  const countOf = (each: LabelKindChoice): number =>
-    each === 'all' ? inPeriod.length : inPeriod.filter((label) => label.kind === each).length;
-
-  const shownKinds = kinds.filter((each) => kind === 'all' || each === kind);
-  const failedKinds = shownKinds.filter((each) => current[each].isError);
-  const chosen = all.filter((label) => selected.has(label.key));
   const reasonCount = chosen.filter((label) => label.needsReason).length;
   const reasons = useReissueReasons(reasonCount > 0);
   const printer = useLabelPrinter();
@@ -152,24 +141,72 @@ export const usePcLabelPrint = (initialKind: LabelKindChoice) => {
   const runProgress = splitPrint.progress ?? bundlePrint.progress ?? directPrint.progress;
   const isBusy = progressBase !== null;
   useHoldWarehouse('running', isBusy);
-  const canPrint = chosen.length > 0 && workerNo !== null && !isBusy;
-  const isAllOn = rows.length > 0 && rows.every((label) => selected.has(label.key));
+  const canPrint = chosen.length > 0 && workerNo !== null && !isBusy && lookupCount === 0;
+  const isAllOn = rows.length > 0 && rows.every((label) => picks.has(label.key));
 
   const clearPicks = (): void => {
-    setSelected(NO_KEYS);
+    pickRound.current += 1;
+    setPicks(NO_PICKS);
     setCursor(null);
     setSearchError(null);
     setPrintedNote(null);
   };
 
-  const refetch = (): void => {
-    for (const each of kinds) void current[each].refetch();
+  const pick = (labels: readonly PrintLabel[]): void => {
+    setPicks(
+      (previous) => new Map([...previous, ...labels.map((each) => [each.key, each] as const)]),
+    );
+  };
+
+  const unpick = (labels: readonly PrintLabel[]): void => {
+    setPicks((previous) => {
+      const next = new Map(previous);
+
+      for (const { key } of labels) next.delete(key);
+
+      return next;
+    });
+  };
+
+  const lookUp = async (
+    work: (isStale: () => boolean) => Promise<void>,
+    onFailed: () => void,
+  ): Promise<void> => {
+    const round = pickRound.current;
+    const isStale = (): boolean => pickRound.current !== round;
+
+    setLookupCount((count) => count + 1);
+    try {
+      await work(isStale);
+    } catch {
+      if (!isStale()) onFailed();
+    } finally {
+      setLookupCount((count) => count - 1);
+    }
+  };
+
+  const pickTogether = async (label: PrintLabel, isStale: () => boolean): Promise<void> => {
+    if (isPrinted || label.kind !== 'split') {
+      pick([label]);
+      return;
+    }
+
+    const near = rows.filter(
+      (each) => each.kind === 'split' && label.siblingLotIds.includes(each.lot.lotId),
+    );
+
+    pick([label, ...near]);
+
+    const far = await fetchSiblings(label, near, warehouse);
+
+    if (!isStale()) pick(far);
   };
 
   const changeState = (next: LabelState, keepsQuery = false): void => {
     setState(next);
     clearPicks();
     if (!keepsQuery) setQuery('');
+    else if (next === 'UNPRINTED') setUnprintedDates(null);
   };
 
   const changeKind = (next: LabelKindChoice): void => {
@@ -185,81 +222,109 @@ export const usePcLabelPrint = (initialKind: LabelKindChoice) => {
   };
 
   const toggle = (key: string): void => {
-    const label = all.find((each) => each.key === key);
+    const label = rows.find((each) => each.key === key);
 
     setCursor(key);
     if (isBusy || label === undefined) return;
-    setSelected((previous) => {
-      const next = new Set(previous);
+    if (picks.has(key)) {
+      unpick([label]);
+      return;
+    }
 
-      if (next.has(key)) next.delete(key);
-      else for (const each of isPrinted ? [key] : pickedTogether(all, label)) next.add(each);
-
-      return next;
-    });
+    void lookUp(
+      (isStale) => pickTogether(label, isStale),
+      () => {
+        puToast(t.lookupFailed, 'bad');
+      },
+    );
   };
 
-  const submitSearch = async (): Promise<void> => {
+  const showFound = (found: PrintLabel): void => {
+    const at = labelTimeOf(found, isPrinted);
+    const day = toPlantDateTimeParts(at)?.date;
+
+    if (kind !== 'all' && kind !== found.kind) setKind(widestKind === 'all' ? 'all' : found.kind);
+    if (!isInPeriod(at, dates)) {
+      if (!isPrinted) setUnprintedDates(null);
+      else if (day !== undefined) setPrintedDates({ unit: 'custom', from: day, to: day });
+    }
+    if (found.kind === 'direct' && !rows.some((each) => each.key === found.key)) setBatchNo(null);
+    setCursor(found.key);
+  };
+
+  const clearQuery = (code: string): void => {
+    setQuery((current) => (current.trim() === code ? '' : current));
+  };
+
+  const findCode = async (code: string, isStale: () => boolean): Promise<void> => {
+    if (plantId === null) return;
+
+    const { labels } = await fetchLabels({ ...warehouse, code });
+    const hits = labels.filter((each) => kinds.includes(each.kind));
+    const found = hits.find((each) => each.state === state);
+
+    if (isStale()) return;
+    if (found !== undefined) {
+      showFound(found);
+      if (q === '' && rows.some((each) => each.key === found.key)) clearQuery(code);
+      await pickTogether(found, isStale);
+      return;
+    }
+
+    const countIn = async (ofKind: LabelKindChoice, ofDates: UnitPeriod | null) => {
+      const data = await fetchLabels({ ...queryOf(ofKind, ofDates, code), page: 1, size: 1 });
+
+      return { here: data.page.total, elsewhere: data.otherStateTotal ?? 0 };
+    };
+    const shown = await countIn(kind, dates);
+
+    if (isStale() || shown.here > 0) return;
+
+    const isNarrowed = kind !== widestKind || (!isPrinted && dates !== null);
+    const widest = isNarrowed ? await countIn(widestKind, isPrinted ? dates : null) : shown;
+
+    if (isStale()) return;
+    if (widest.here > 0 || (shown.elsewhere === 0 && widest.elsewhere > 0)) {
+      setKind(widestKind);
+      if (!isPrinted) setUnprintedDates(null);
+      return;
+    }
+    if (shown.elsewhere > 0) return;
+
+    const printed = hits.find((each) => each.state === 'PRINTED');
+    const issuedOn = toPlantDateTimeParts(printed?.issue?.lastIssuedAt ?? '')?.date;
+
+    if (printed !== undefined && issuedOn !== undefined) {
+      changeState('PRINTED', true);
+      setKind(widestKind === 'all' ? 'all' : printed.kind);
+      setBatchNo(null);
+      setPrintedDates({ unit: 'custom', from: issuedOn, to: issuedOn });
+      return;
+    }
+
+    const isBatch = canDirect && (await hasBatch(client, plantId, code, warehouseId));
+
+    if (isStale()) return;
+    if (isBatch) {
+      changeKind('direct');
+      setBatchNo(code);
+    } else setSearchError(t.notFound(code));
+    clearQuery(code);
+  };
+
+  const submitSearch = (): void => {
     const code = query.trim();
 
     if (isBusy) return;
-    if (code === '' || plantId === null) {
-      refetch();
-      return;
-    }
-
-    const found = findLabelByCode(all, code);
-
-    if (found !== undefined) {
-      if (kind !== 'all' && kind !== found.kind) setKind('all');
-      if (!isInPeriod(labelTimeOf(found, isPrinted), dates)) setUnprintedDates(null);
-      setSelected((previous) => {
-        const next = new Set(previous);
-
-        for (const each of isPrinted ? [found.key] : pickedTogether(all, found)) next.add(each);
-
-        return next;
-      });
-      setCursor(found.key);
-      setQuery('');
-      setSearchError(null);
-      return;
-    }
-
-    const isMatched = (each: (typeof all)[number]): boolean => matchesLabel(each, code);
-
-    if (all.some(isMatched)) {
-      if (!rows.some(isMatched)) {
-        setKind('all');
-        if (!isPrinted) setUnprintedDates(null);
-      }
-      return;
-    }
-    if (elsewhere.some(isMatched)) return;
-
-    try {
-      const direct = canDirect ? await findDirectLot(client, plantId, code) : null;
-      const issuedOn = toPlantDateTimeParts(direct?.lot.labelIssue?.lastIssuedAt ?? '')?.date;
-
-      if (direct !== null && direct.state === 'PRINTED' && issuedOn !== undefined) {
-        setState('PRINTED');
-        setKind('all');
-        setBatchNo(null);
-        setPrintedDates({ unit: 'custom', from: issuedOn, to: issuedOn });
-        clearPicks();
-        return;
-      }
-      if (canDirect && (await hasBatch(client, plantId, code, warehouseId))) {
-        changeKind('direct');
-        setBatchNo(code);
-        setQuery('');
-        return;
-      }
-      setSearchError(t.notFound(code));
-    } catch {
-      setSearchError(t.lookupFailed);
-    }
-    setQuery('');
+    if (code === q) void list.refetch();
+    if (code === '') return;
+    setSearchError(null);
+    void lookUp(
+      (isStale) => findCode(code, isStale),
+      () => {
+        setSearchError(t.lookupFailed);
+      },
+    );
   };
 
   const startPrint = async (reissueReasonCode: string | null): Promise<void> => {
@@ -290,9 +355,9 @@ export const usePcLabelPrint = (initialKind: LabelKindChoice) => {
       }
     } finally {
       setProgressBase(null);
-      setSelected(NO_KEYS);
-      for (const queryKey of [splitLotKeys.all, bundleKeys.all, directLotKeys.all])
-        void queryClient.invalidateQueries({ queryKey });
+      setPicks(NO_PICKS);
+      if (!isPrinted && isAllOn && list.data?.page.total === rows.length) setQuery('');
+      void queryClient.invalidateQueries({ queryKey: printLabelKeys.all });
     }
 
     while (results.length < total) results.push({ outcome: 'notSent', message: null });
@@ -339,7 +404,7 @@ export const usePcLabelPrint = (initialKind: LabelKindChoice) => {
       progressBase === null
         ? null
         : { done: progressBase.done + (runProgress?.done ?? 0), total: progressBase.total },
-    kinds,
+    kindChoices,
     kind,
     changeKind,
     countOf,
@@ -370,22 +435,28 @@ export const usePcLabelPrint = (initialKind: LabelKindChoice) => {
     submitSearch,
     searchError,
     rows,
-    isLoading: plantId !== null && shownKinds.some((each) => current[each].isLoading),
-    failedKinds,
-    isAllFailed: shownKinds.length > 0 && failedKinds.length === shownKinds.length,
-    refetch,
-    isElsewhere:
-      query.trim() !== '' &&
-      elsewhere.some(
-        (label) => (kind === 'all' || label.kind === kind) && matchesLabel(label, query),
-      ),
-    selected,
+    page,
+    total: list.data?.page.total,
+    gridKey: hashKey([listQuery, page.page]),
+    isLoading: list.isLoading || (plantId !== null && access.state === 'loading'),
+    isFailed: list.isError,
+    refetch: (): void => {
+      void list.refetch();
+    },
+    isSearching: q !== '',
+    isElsewhere: (list.data?.otherStateTotal ?? 0) > 0,
+    picks,
     chosen,
     cursor,
     moveCursor: setCursor,
     toggle,
-    selectAll: (isOn: boolean): void => {
-      setSelected(isOn ? new Set(rows.map((label) => label.key)) : NO_KEYS);
+    togglePage: (): void => {
+      if (isAllOn) unpick(rows);
+      else pick(rows);
+    },
+    clearPicked: (): void => {
+      pickRound.current += 1;
+      setPicks(NO_PICKS);
     },
     isAllOn,
     canPrint,

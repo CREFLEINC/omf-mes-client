@@ -7,6 +7,7 @@ import { PopIdentityProvider, type PopIdentity } from '../../patterns/pop-identi
 import { PuToastHost } from '../../patterns/pop-uniform';
 import { rememberPopViewMode } from '../../patterns/pop-view-mode';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
+import { printLabelStub, splitRow } from '../pop-label-print/label-fixtures';
 import { demandWorkOrder, FAILED_ISSUE, PRINTED_ISSUE, splitLot } from './split-fixtures';
 import type { SplitMaterialLot } from './split-lots';
 import { GoodsIssueQrScreen } from './screen';
@@ -71,6 +72,12 @@ const render = (
   const unprinted = options.unprinted ?? [OLD, FAILED, NEW];
   let seq = 0;
   const fetch = createStubFetch([
+    printLabelStub(
+      [...unprinted, DONE].map((lot) => splitRow(lot)),
+      (search) => {
+        sent.push({ path: '/logistics/print-labels', search, body: null });
+      },
+    ),
     {
       match: (request) => new URL(request.url).pathname === '/logistics/split-material-lots',
       respond: (request) => {
@@ -433,7 +440,7 @@ describe('P-01-02 출고 라벨 PC 모드', () => {
     expect(posts()[0]?.body).toMatchObject({ reissueReasonCode: 'DAMAGED' });
   });
 
-  it('출력한 라벨은 고른 기간으로 조회하고, 미출력은 받은 목록에서 출고일로 거른다', async () => {
+  it('미출력과 출력한 라벨 모두 고른 기간으로 조회한다', async () => {
     const user = userEvent.setup();
     const { sent } = render();
     const period = messages.popWorkHistory.period;
@@ -448,8 +455,12 @@ describe('P-01-02 출고 라벨 PC 모드', () => {
     await user.click(screen.getByRole('button', { name: period.units.custom }));
     await typeDate(period.to, '2026-11-12');
     await typeDate(period.from, '2026-11-12');
-    expect(checkbox(OLD.lotNo)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('checkbox', { name: t.table.choose(OLD.lotNo) }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('checkbox', { name: t.table.choose(NEW.lotNo) })).toBeNull();
+    expect(sent.at(-1)?.search.get('dateFrom')).toBe('2026-11-12');
+    expect(sent.at(-1)?.search.get('dateTo')).toBe('2026-11-12');
 
     await user.click(screen.getByRole('button', { name: t.pc.states.PRINTED }));
     await typeDate(period.from, '2026-11-01');
@@ -458,8 +469,8 @@ describe('P-01-02 출고 라벨 PC 모드', () => {
       const last = sent.at(-1)?.search;
 
       expect(last?.get('labelState')).toBe('PRINTED');
-      expect(last?.get('issuedFrom')).toBe('2026-11-01');
-      expect(last?.get('issuedTo')).toBe('2026-11-30');
+      expect(last?.get('dateFrom')).toBe('2026-11-01');
+      expect(last?.get('dateTo')).toBe('2026-11-30');
     });
   });
 });

@@ -1,4 +1,4 @@
-import type { Json, NoParameters, Op } from './forward-contract';
+import type { DirectRegistrationLot, Json, NoParameters, Op } from './forward-contract';
 import type { components, paths } from './generated/api';
 
 export type MaterialStockStatusCode = 'NONE' | 'SHORT' | 'ENOUGH' | 'NOT_REQUIRED';
@@ -255,6 +255,43 @@ export interface LocationLabelTargetPage {
   page: components['schemas']['PageMeta'];
 }
 
+export type PrintLabelKindCode = 'SPLIT' | 'BUNDLE' | 'DIRECT';
+
+export type PrintLabelRow = { labelState: LabelStateCode } & (
+  | {
+      kind: 'SPLIT';
+      split: components['schemas']['SplitMaterialLot'];
+      splitNo: number;
+      siblingLotIds: number[];
+    }
+  | { kind: 'BUNDLE'; bundle: components['schemas']['GoodsIssueBundle'] }
+  | { kind: 'DIRECT'; direct: DirectRegistrationLot }
+);
+
+export interface PrintLabelQuery {
+  warehouseId?: number;
+  labelState?: LabelStateCode;
+  kind?: PrintLabelKindCode;
+  dateFrom?: string;
+  dateTo?: string;
+  otherDateFrom?: string;
+  otherDateTo?: string;
+  batchNo?: string;
+  q?: string;
+  code?: string;
+  lotIds?: number[];
+  sort?: 'NEWEST' | 'OLDEST' | 'PLACE';
+  page?: number;
+  size?: number;
+}
+
+export interface PrintLabelPage {
+  items: PrintLabelRow[];
+  page: components['schemas']['PageMeta'];
+  kindCounts: { split: number; bundle: number; direct: number };
+  otherStateTotal: number | null;
+}
+
 type ErrorBody = Json<components['schemas']['ErrorResponse']>;
 type ReadErrors = { 400: ErrorBody; 401: ErrorBody; 403: ErrorBody };
 
@@ -321,6 +358,7 @@ export interface MaterialStockPaths {
     paths['/logistics/product-lot-splits'],
     { splitDateFrom?: string; splitDateTo?: string }
   >;
+  '/logistics/print-labels': Read<PrintLabelQuery, PrintLabelPage>;
   '/app/tool-label-targets': Read<ToolLabelTargetQuery, ToolLabelTargetPage>;
   '/app/location-label-targets': Read<LocationLabelTargetQuery, LocationLabelTargetPage>;
   '/app/location-label-zones': Read<LocationLabelZoneQuery, LocationStockZoneList>;
