@@ -13,6 +13,7 @@ import {
 
 const CELL_EXTRA = 19;
 const HEAD_BUTTON_EXTRA = 8;
+const HEAD_SORT_EXTRA = 26;
 const CONTENT_MAX = 480;
 const CACHE_MAX = 20_000;
 const CONTROLS = 'input, select, button';
@@ -73,7 +74,11 @@ const headNeeds = (table: HTMLTableElement, columns: readonly SizedColumn[]): Co
           ? 0
           : textWidth(head.textContent, fontOf(button ?? head)) +
             CELL_EXTRA +
-            (button === null ? 0 : HEAD_BUTTON_EXTRA),
+            (button === null
+              ? 0
+              : button.classList.contains('psi-sort')
+                ? HEAD_SORT_EXTRA
+                : HEAD_BUTTON_EXTRA),
       isControl: false,
       cutTo,
     };

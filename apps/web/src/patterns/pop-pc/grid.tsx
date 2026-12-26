@@ -5,17 +5,38 @@ import { useGridWidths } from './use-grid-widths';
 
 const NEAR_END_PX = 400;
 
-export interface GridColumn<Row> {
+export interface GridSort<Field extends string> {
+  field: Field;
+  direction: 'asc' | 'desc';
+}
+
+export interface GridColumn<Row, Field extends string = never> {
   key: string;
   header: ReactNode;
   width?: number;
   cutTo?: number;
   align?: 'end' | 'center';
+  sort?: { field: Field; first: GridSort<Field>['direction'] };
   title?: (row: Row) => string | null | undefined;
   render: (row: Row, index: number) => ReactNode;
 }
 
-export const StockGrid = <Row,>({
+const ARIA_SORT = { asc: 'ascending', desc: 'descending' } as const;
+
+const nextSort = <Field extends string>(
+  { field, first }: { field: Field; first: GridSort<Field>['direction'] },
+  current: GridSort<Field> | null,
+): GridSort<Field> => ({
+  field,
+  direction:
+    current?.field !== field || current.direction !== first
+      ? first
+      : first === 'asc'
+        ? 'desc'
+        : 'asc',
+});
+
+export const StockGrid = <Row, Field extends string = never>({
   label,
   storageKey,
   columns,
@@ -29,11 +50,13 @@ export const StockGrid = <Row,>({
   isLoading,
   onRowClick,
   onNearEnd,
+  sort = null,
+  onSort,
   empty,
 }: {
   label: string;
   storageKey: string;
-  columns: readonly GridColumn<Row>[];
+  columns: readonly GridColumn<Row, Field>[];
   rows: readonly Row[];
   rowKey: (row: Row) => string;
   isCurrent?: (row: Row) => boolean;
@@ -44,14 +67,18 @@ export const StockGrid = <Row,>({
   isLoading: boolean;
   onRowClick?: (row: Row) => void;
   onNearEnd?: () => void;
+  sort?: GridSort<Field> | null;
+  onSort?: (next: GridSort<Field>) => void;
   empty: ReactNode;
 }) => {
   const boxRef = useRef<HTMLDivElement>(null);
+  const sortedKeyRef = useRef<{ key: string | number | null } | null>(null);
   const { startResize, resetColumn } = useGridWidths(storageKey, columns, boxRef);
   const isCurrentShown = isCurrent !== undefined && rows.some(isCurrent);
 
   useEffect(() => {
-    if (!isCurrentShown) return;
+    if (!isCurrentShown || sortedKeyRef.current?.key === revealKey) return;
+    sortedKeyRef.current = null;
 
     boxRef.current?.querySelector('tr[aria-current]')?.scrollIntoView?.({ block: revealAt });
   }, [revealKey, revealAt, isCurrentShown]);
@@ -74,17 +101,47 @@ export const StockGrid = <Row,>({
         </colgroup>
         <thead>
           <tr>
-            {columns.map((column) => (
-              <th key={column.key}>
-                {column.header}
+            {columns.map(({ key, header, sort: sortable }) => (
+              <th
+                key={key}
+                aria-sort={
+                  sortable === undefined
+                    ? undefined
+                    : sort?.field === sortable.field
+                      ? ARIA_SORT[sort.direction]
+                      : 'none'
+                }
+              >
+                {sortable === undefined ? (
+                  header
+                ) : (
+                  <button
+                    type="button"
+                    className="psi-sort"
+                    onMouseDown={(event) => {
+                      event.preventDefault();
+                    }}
+                    onClick={() => {
+                      sortedKeyRef.current = { key: revealKey };
+                      if (boxRef.current !== null) boxRef.current.scrollTop = 0;
+                      onSort?.(nextSort(sortable, sort));
+                    }}
+                  >
+                    <span>{header}</span>
+                    <svg viewBox="0 0 10 12" aria-hidden="true">
+                      <path className="is-up" d="M5 0 9 5H1z" />
+                      <path className="is-down" d="M5 12 1 7h8z" />
+                    </svg>
+                  </button>
+                )}
                 <span
                   className="psi-col-grip"
                   aria-hidden="true"
                   onPointerDown={(event) => {
-                    startResize(column.key, event);
+                    startResize(key, event);
                   }}
                   onDoubleClick={() => {
-                    resetColumn(column.key);
+                    resetColumn(key);
                   }}
                 />
               </th>
