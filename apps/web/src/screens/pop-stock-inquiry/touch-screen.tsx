@@ -13,7 +13,6 @@ import {
   PuChip,
   PuEmpty,
   PuIcon,
-  PuItemName,
   PuPlaceName,
   PuLotNo,
   PuScanField,
@@ -118,6 +117,7 @@ export const TouchStockInquiry = () => {
   const warehouseId = chosenWarehouseId ?? identity.warehouseId ?? null;
   const [view, setView] = useState<View>('item');
   const [includeZero, setIncludeZero] = useState(false);
+  const [blockedOnly, setBlockedOnly] = useState(false);
   const [filter, setFilter] = useState<Filter | null>(null);
   const [selectedItemId, setSelectedItemId] = useState<number | null>(null);
   const [selectedLocationId, setSelectedLocationId] = useState<number | null>(null);
@@ -129,7 +129,14 @@ export const TouchStockInquiry = () => {
   const textFilter = filter?.kind === 'text' ? filter.q : null;
   const items = useItemBalances(
     view === 'item' && warehouseId !== null
-      ? { warehouseId, itemId: itemFilterId, q: textFilter, qualityStatusCode: null, includeZero }
+      ? {
+          warehouseId,
+          itemId: itemFilterId,
+          q: textFilter,
+          qualityStatusCode: null,
+          includeZero: includeZero && !blockedOnly,
+          blockedOnly,
+        }
       : null,
   );
   const locations = useLocations(
@@ -159,7 +166,7 @@ export const TouchStockInquiry = () => {
       : view === 'item'
         ? openItemId === null
           ? null
-          : { kind: 'item', warehouseId, qualityStatusCode: null, itemId: openItemId }
+          : { kind: 'item', warehouseId, qualityStatusCode: null, itemId: openItemId, blockedOnly }
         : openLocationId === null
           ? null
           : { kind: 'location', warehouseId, qualityStatusCode: null, locationId: openLocationId };
@@ -262,6 +269,7 @@ export const TouchStockInquiry = () => {
         return;
       }
       setView('item');
+      setBlockedOnly(false);
       setFilter(
         found.kind === 'lot'
           ? {
@@ -349,14 +357,25 @@ export const TouchStockInquiry = () => {
       />
       {filterChip}
       {view === 'item' ? (
-        <PuTickOption
-          checked={includeZero}
-          onToggle={() => {
-            setIncludeZero((value) => !value);
-          }}
-        >
-          {t.includeZero}
-        </PuTickOption>
+        <div className="pst-ticks">
+          <PuTickOption
+            checked={blockedOnly}
+            onToggle={() => {
+              setBlockedOnly((value) => !value);
+              resetPick();
+            }}
+          >
+            {t.blockedOnly}
+          </PuTickOption>
+          <PuTickOption
+            checked={includeZero}
+            onToggle={() => {
+              setIncludeZero((value) => !value);
+            }}
+          >
+            {t.includeZero}
+          </PuTickOption>
+        </div>
       ) : null}
     </div>
   );
@@ -371,7 +390,9 @@ export const TouchStockInquiry = () => {
   const itemTable = (): ReactNode => {
     if (items.isError) return loadFailed(() => void items.refetch());
     if (items.isPending) return <div className="pst-loading" aria-busy="true" />;
-    if (items.data.items.length === 0) return <PuEmpty icon="box" title={t.empty.items} />;
+    if (items.data.items.length === 0) {
+      return <PuEmpty icon="box" title={blockedOnly ? t.empty.blocked : t.empty.items} />;
+    }
 
     return (
       <PuScrollList
@@ -592,7 +613,16 @@ export const TouchStockInquiry = () => {
     if (detail.isPending) return <div className="pst-loading" aria-busy="true" />;
     if (detail.data.items.length === 0) {
       return (
-        <PuEmpty icon="box" title={view === 'item' ? t.empty.itemDetail : t.empty.locationDetail} />
+        <PuEmpty
+          icon="box"
+          title={
+            view === 'location'
+              ? t.empty.locationDetail
+              : blockedOnly
+                ? t.empty.blocked
+                : t.empty.itemDetail
+          }
+        />
       );
     }
 
@@ -674,7 +704,7 @@ export const TouchStockInquiry = () => {
                     {view === 'item' ? (
                       <PuPlaceName name={balancePlaceOf(row) ?? t.none} />
                     ) : (
-                      <PuItemName code={row.itemCode ?? ''} name={row.itemName ?? ''} />
+                      <ItemNameLine code={row.itemCode ?? ''} name={row.itemName ?? ''} />
                     )}
                   </td>
                   <td className="pst-lot">
@@ -784,7 +814,7 @@ export const TouchStockInquiry = () => {
 
       <PuScreen className="pst-body" actionBar={actionBar}>
         {findBar}
-        <div className="pst-cols">
+        <div className={puCx('pst-cols', view === 'location' && 'is-location')}>
           {leftSection}
           {rightSection}
         </div>

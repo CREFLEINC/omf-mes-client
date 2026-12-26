@@ -19,7 +19,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { itemOptionLabel } from '../../patterns/item-select';
 import { codeValueName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
-import { fetchAllPages } from '../../patterns/fetch-all-pages';
+import { fetchAllPages, type PagedResponse } from '../../patterns/fetch-all-pages';
 import { isInPeriod, type Period } from '../pop-work-history/period';
 
 type Client = ReturnType<typeof useApiClient>['client'];
@@ -128,6 +128,7 @@ export interface ItemQuery {
   qualityStatusCode: string | null;
   includeZero: boolean;
   movedIn?: Period | null;
+  blockedOnly?: boolean;
 }
 
 const nextPageOf = (last: Page<unknown>, pages: readonly Page<unknown>[]): number | undefined => {
@@ -150,6 +151,21 @@ const keepWhileSorting =
     query !== null && hashKey([previousQuery?.queryKey[2]]) === hashKey([query])
       ? previous
       : undefined;
+
+const ALL_STOCK_PAGES = 100;
+
+const fetchBlocked = async (
+  fetchPage: (page: number, size: number) => Promise<PagedResponse<Balance>>,
+): Promise<Balance[]> => {
+  const { items, truncated } = await fetchAllPages(fetchPage, {
+    size: DETAIL_SIZE,
+    maxPages: ALL_STOCK_PAGES,
+  });
+
+  if (truncated) throw new Error('재고가 많아 보류 재고를 모두 불러오지 못했습니다.');
+
+  return items.filter((row) => row.blockedQty > 0);
+};
 
 export const useItemBalances = (query: ItemQuery | null, sort: BalanceSort | null = null) => {
   const { client } = useApiClient();
@@ -191,6 +207,12 @@ export const useItemBalances = (query: ItemQuery | null, sort: BalanceSort | nul
       if (movedIn !== null) {
         const all = await fetchAllPages(fetchPage);
         const items = all.items.filter((row) => isInPeriod(row.lastTransactionAt, movedIn));
+
+        return { items, total: items.length };
+      }
+
+      if (query.blockedOnly === true) {
+        const items = await fetchBlocked(fetchPage);
 
         return { items, total: items.length };
       }
@@ -245,8 +267,6 @@ export interface LocationStockQuery {
   qualityStatusCode: string | null;
 }
 
-const LOCATION_STOCK_PAGES = 100;
-
 export const useLocationStock = (query: LocationStockQuery | null) => {
   const { client } = useApiClient();
 
@@ -276,7 +296,7 @@ export const useLocationStock = (query: LocationStockQuery | null) => {
               },
             }),
           ),
-        { maxPages: LOCATION_STOCK_PAGES },
+        { maxPages: ALL_STOCK_PAGES },
       );
 
       if (truncated) throw new Error('재고가 많아 위치별 재고를 모두 불러오지 못했습니다.');
@@ -287,7 +307,7 @@ export const useLocationStock = (query: LocationStockQuery | null) => {
 };
 
 export type DetailQuery = { warehouseId: number; qualityStatusCode: string | null } & (
-  { kind: 'item'; itemId: number } | { kind: 'location'; locationId: number }
+  { kind: 'item'; itemId: number; blockedOnly?: boolean } | { kind: 'location'; locationId: number }
 );
 
 interface DetailPage extends Page<Balance> {
@@ -311,29 +331,40 @@ export const useDetailBalances = (query: DetailQuery | null, sort: BalanceSort |
     queryFn: async ({ pageParam }): Promise<DetailPage> => {
       if (query === null) throw new Error('고르기 전에는 조회하지 않습니다.');
 
-      const data = await runRequest(() =>
-        client.GET('/inventory/balances', {
-          params: {
-            query: {
-              groupBy: 'LOCATION',
-              warehouseId: query.warehouseId,
-              ...(query.kind === 'item'
-                ? { itemId: query.itemId }
-                : { locationId: query.locationId }),
-              ...(query.qualityStatusCode === null
-                ? {}
-                : { qualityStatusCode: query.qualityStatusCode }),
-              ...(sort !== null
-                ? { sort }
-                : query.kind === 'item'
-                  ? { sort: 'lotCreatedAt' as const }
-                  : {}),
-              page: pageParam,
-              size: DETAIL_SIZE,
+      const fetchPage = (page: number, size: number) =>
+        runRequest(() =>
+          client.GET('/inventory/balances', {
+            params: {
+              query: {
+                groupBy: 'LOCATION',
+                warehouseId: query.warehouseId,
+                ...(query.kind === 'item'
+                  ? { itemId: query.itemId }
+                  : { locationId: query.locationId }),
+                ...(query.qualityStatusCode === null
+                  ? {}
+                  : { qualityStatusCode: query.qualityStatusCode }),
+                ...(sort !== null
+                  ? { sort }
+                  : query.kind === 'item'
+                    ? { sort: 'lotCreatedAt' as const }
+                    : {}),
+                page,
+                size,
+              },
             },
-          },
-        }),
-      );
+          }),
+        );
+      const data = await fetchPage(pageParam, DETAIL_SIZE);
+
+      if (query.kind === 'item' && query.blockedOnly === true) {
+        const items = await fetchBlocked((page, size) =>
+          page === 1 ? Promise.resolve(data) : fetchPage(page, size),
+        );
+        const lotCount = new Set(items.map((row) => row.lotId)).size;
+
+        return { items, total: items.length, summary: { ...data.summary, lotCount } };
+      }
 
       return { items: data.items, total: data.page.total, summary: data.summary };
     },

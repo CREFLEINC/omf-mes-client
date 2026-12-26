@@ -30,11 +30,16 @@
   min-height: 0;
 }
 
+.pst-cols.is-location {
+  grid-template-columns: 340px minmax(0, 1fr);
+}
+
 .pst-left-head {
   display: flex;
   flex: 1 1 auto;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 8px 12px;
   min-width: 0;
 }
 
@@ -42,7 +47,10 @@
   flex: none;
 }
 
-.pst-left-head > .pu-tickopt {
+.pst-ticks {
+  display: flex;
+  flex: none;
+  gap: 18px;
   margin-left: auto;
 }
 

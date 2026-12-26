@@ -71,6 +71,7 @@ export const popStockInquiry = {
   },
 
   includeZero: 'Gồm tồn 0',
+  blockedOnly: 'Chỉ xem tạm giữ',
 
   columns: {
     no: 'No.',
@@ -146,6 +147,7 @@ export const popStockInquiry = {
     materials: 'Không có vật tư nào cho thành phẩm này.',
     noBom: 'Thành phẩm này chưa có BOM mặc định.',
     items: 'Không có mặt hàng nào còn tồn.',
+    blocked: 'Không có tồn kho tạm giữ.',
     locations: 'Không có vị trí.',
     awaitingItem: 'Chọn mặt hàng để xem LOT và vị trí.',
     awaitingLocation: 'Chọn vị trí để xem tồn kho tại đó.',
