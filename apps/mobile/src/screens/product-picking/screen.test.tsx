@@ -11,6 +11,7 @@ import {
   jsonResponse,
   renderWithProviders,
   type StubRoute,
+  itemTextsRoute,
 } from '../../test/api-harness';
 import { runBackStep } from '../../patterns/back-step';
 import { useWorkerSession } from '../../patterns/worker-session';
@@ -131,16 +132,10 @@ const routes = (options: Options = {}): StubRoute[] => [
     match: (req) => new URL(req.url).pathname === '/logistics/shipment-requests',
     respond: () => jsonResponse({ items: options.requests ?? [request()], page }),
   },
-  {
-    match: (req) => /^\/mdm\/items\/\d+$/.test(new URL(req.url).pathname),
-    respond: (req) => {
-      const id = new URL(req.url).pathname.split('/').pop();
-
-      return jsonResponse({
-        item: { itemCode: id === '31' ? 'FG-A100' : 'FG-B200', itemName: '센서 모듈' },
-      });
-    },
-  },
+  itemTextsRoute((itemId) => ({
+    itemCode: itemId === 31 ? 'FG-A100' : 'FG-B200',
+    itemName: '센서 모듈',
+  })),
   {
     match: (req) => new URL(req.url).pathname === '/mdm/partners',
     respond: () => jsonResponse({ items: [{ partnerId: 1, partnerName: '가나전자' }], page }),

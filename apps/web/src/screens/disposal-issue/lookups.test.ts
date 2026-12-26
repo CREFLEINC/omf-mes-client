@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   createStubFetch,
+  itemTextsRoute,
   jsonResponse,
   renderHookWithProviders,
   type StubRoute,
@@ -79,7 +80,7 @@ describe('useWarehouseOptions', () => {
   });
 });
 
-const itemPath = (itemId: number): string => `/mdm/items/${String(itemId)}`;
+const ITEM_TEXTS_PATH = '/mdm/item-texts';
 const ITEM_IDS = itemFixtures.map((item) => item.itemId);
 const UOMS_PATH = '/mdm/uoms';
 const LOTS_PATH = '/trace/lots';
@@ -111,21 +112,10 @@ const route = (pathname: string, respond: StubRoute['respond']): StubRoute => ({
   respond,
 });
 
-const itemDetailRoutes = (status: Record<number, number> = {}): StubRoute[] =>
-  itemFixtures.map((item) =>
-    route(itemPath(item.itemId), () => {
-      const failWith = status[item.itemId];
-
-      return failWith === undefined
-        ? jsonResponse({ item, editability: {} })
-        : jsonResponse({ message: '' }, { status: failWith });
-    }),
-  );
-
 describe('useItemNames · useUomOptions', () => {
   it('고르기 전에는 요청이 나가지 않는다', async () => {
     const { fetch, urls } = recording([
-      ...itemDetailRoutes(),
+      itemTextsRoute((itemId) => itemFixtures.find((item) => item.itemId === itemId)),
       route(UOMS_PATH, () => jsonResponse(listBody(uomFixtures))),
     ]);
     const { result } = renderHookWithProviders(
@@ -143,7 +133,7 @@ describe('useItemNames · useUomOptions', () => {
 
   it('「코드 · 이름」으로 풀고 번호마다 한 번씩만 부른다', async () => {
     const { fetch, urls } = recording([
-      ...itemDetailRoutes(),
+      itemTextsRoute((itemId) => itemFixtures.find((item) => item.itemId === itemId)),
       route(UOMS_PATH, () => jsonResponse(listBody(uomFixtures))),
     ]);
     const { result } = renderHookWithProviders(
@@ -166,7 +156,11 @@ describe('useItemNames · useUomOptions', () => {
     });
     expect(result.current.uoms.entries[0]?.label).toBe('SAMPLE-UOM-EA');
 
-    expect(urls.filter((url) => url.pathname === itemPath(9301))).toHaveLength(1);
+    expect(
+      urls
+        .filter((url) => url.pathname === ITEM_TEXTS_PATH)
+        .map((url) => url.searchParams.get('itemIds')),
+    ).toEqual(['9301,9302']);
   });
 
   it('창고·단위·위치는 쪽 크기를 싣지 않는다', async () => {

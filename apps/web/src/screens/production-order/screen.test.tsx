@@ -6,7 +6,12 @@ import { useState, type ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { SessionProvider, type Session } from '../../patterns/session';
-import { jsonResponse, renderWithProviders, type StubFetch } from '../../test/api-harness';
+import {
+  jsonResponse,
+  renderWithProviders,
+  type StubFetch,
+  itemTextsResponse,
+} from '../../test/api-harness';
 import { headerText } from '../../test/header-text';
 import { SYNTHETIC_SESSION } from '../../test/session-harness';
 import { ProductionOrderScreen } from './screen';
@@ -157,18 +162,14 @@ const stub = ({
         statusCode: 'RELEASED',
       });
     }
-    const itemId = Number(/^\/mdm\/items\/(710[12])$/.exec(path(request))?.[1]);
-    if (itemId > 0) {
-      return jsonResponse({
-        item: {
-          itemId,
-          itemCode: itemId === 7101 ? 'SYN-ITEM' : 'ABC-ITEM',
-          itemName: '합성 품목',
-          itemTypeCode: 'SEMI_FINISHED',
-          baseUomId: 8101,
-          defaultProductionLotSize: 100,
-        },
-      });
+    if (path(request) === '/mdm/item-texts') {
+      return itemTextsResponse(request, (itemId) => ({
+        itemCode: itemId === 7101 ? 'SYN-ITEM' : 'ABC-ITEM',
+        itemName: '합성 품목',
+        itemTypeCode: 'SEMI_FINISHED',
+        baseUomId: 8101,
+        defaultProductionLotSize: 100,
+      }));
     }
     if (path(request).endsWith(':auto-plan'))
       return jsonResponse({

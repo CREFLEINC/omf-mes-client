@@ -6,7 +6,12 @@ import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useWorkerSession } from '../../patterns/worker-session';
-import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
+import {
+  createStubFetch,
+  jsonResponse,
+  renderWithProviders,
+  itemTextsRoute,
+} from '../../test/api-harness';
 import { MaterialInputScreen } from './screen';
 
 const t = messages.materialInput;
@@ -135,10 +140,7 @@ const mount = (options: MountOptions = {}) => {
         return jsonResponse({ items, page: page(items.length) });
       },
     },
-    {
-      match: pathIs('/mdm/items/55'),
-      respond: () => jsonResponse({ item: { itemId: 55, erpSpec: ' PC BLACK 2T ' } }),
-    },
+    itemTextsRoute(() => ({ erpSpec: ' PC BLACK 2T ' })),
     {
       match: pathIs('/mdm/equipments'),
       respond: () =>

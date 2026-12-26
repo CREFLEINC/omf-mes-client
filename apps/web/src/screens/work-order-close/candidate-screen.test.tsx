@@ -3,7 +3,12 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { jsonResponse, renderWithProviders, type StubFetch } from '../../test/api-harness';
+import {
+  jsonResponse,
+  renderWithProviders,
+  type StubFetch,
+  itemTextsResponse,
+} from '../../test/api-harness';
 import {
   toWorkOrderCloseExecutionRequest,
   WorkOrderCloseCandidateScreen,
@@ -323,9 +328,8 @@ const makeApi = (
       return openLotsBody === 'pending'
         ? new Promise<Response>(() => undefined)
         : jsonResponse(openLotsBody);
-    if (url.pathname.startsWith('/mdm/items/'))
-      return jsonResponse(itemBody(Number(url.pathname.split('/').at(-1))));
-    if (url.pathname === '/mdm/item-texts') return jsonResponse({ items: [] });
+    if (url.pathname === '/mdm/item-texts')
+      return itemTextsResponse(request, (itemId) => itemBody(itemId).item);
     if (url.pathname === '/mdm/production-lines') return jsonResponse({ items: [], page: page(0) });
     if (url.pathname === paths.uoms) return jsonResponse(uoms);
     if (request.method === 'POST' && url.pathname.endsWith(':force-end')) {
@@ -806,7 +810,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
     expect(first.searchParams.get('finalized')).toBe('false');
     expect(first.searchParams.has('completionJudgmentCode')).toBe(false);
     expect(first.searchParams.get('page')).toBe('1');
-    expect(api.urls.filter((url) => url.pathname === '/mdm/items/910001')).toHaveLength(1);
+    expect(api.urls.filter((url) => url.pathname === '/mdm/item-texts')).toHaveLength(1);
     expect(
       api.urls.find((url) => url.pathname === paths.uoms)?.searchParams.get('includeInactive'),
     ).toBe('true');

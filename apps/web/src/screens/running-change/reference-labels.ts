@@ -1,4 +1,4 @@
-import type { ApiClient } from '@omf-mes/api-client';
+import { getItem, type ApiClient } from '@omf-mes/api-client';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -18,9 +18,7 @@ interface ItemLabel {
 }
 
 const fetchItemLabel = async (client: Client, itemId: number): Promise<ItemLabel> => {
-  const data = await runRequest(() =>
-    client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } }),
-  );
+  const data = await runRequest(() => getItem(client, itemId));
 
   return { code: data.item.itemCode, name: data.item.itemName };
 };

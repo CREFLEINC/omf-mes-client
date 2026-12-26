@@ -329,6 +329,16 @@ export interface ItemTextRow {
   itemCode: string;
   itemName: string;
   itemSpec: string | null;
+  nameKo: string | null;
+  nameVi: string | null;
+  itemTypeCode: string;
+  baseUomId: number;
+  fifoPolicyCode: string;
+  storageConditionCode: string | null;
+  negativeStockAllowed: boolean;
+  isActive: boolean;
+  defaultProductionLotSize: number | null;
+  erpItemGroupCode: string | null;
 }
 
 export interface MaterialStockPaths {

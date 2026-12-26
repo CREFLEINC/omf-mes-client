@@ -1,4 +1,4 @@
-import { jsonResponse, type StubRoute } from './api-harness';
+import { jsonResponse, type StubRoute, itemTextsRoute } from './api-harness';
 
 export interface StubItem {
   itemId: number;
@@ -10,20 +10,8 @@ export interface StubItem {
   itemTypeCode?: string;
 }
 
-const ITEM_PATH = /^\/mdm\/items\/(\d+)$/;
-
 export const itemRoutes = (items: readonly StubItem[]): StubRoute[] => [
-  {
-    match: (request) => ITEM_PATH.test(new URL(request.url).pathname),
-    respond: (request) => {
-      const itemId = Number(ITEM_PATH.exec(new URL(request.url).pathname)?.[1]);
-      const found = items.find((item) => item.itemId === itemId);
-
-      return found === undefined
-        ? jsonResponse({ error: { code: 'NOT_FOUND' } }, { status: 404 })
-        : jsonResponse({ item: found });
-    },
-  },
+  itemTextsRoute((itemId) => items.find((item) => item.itemId === itemId)),
   {
     match: (request) => new URL(request.url).pathname === '/mdm/items',
     respond: (request) => {

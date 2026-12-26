@@ -1,7 +1,12 @@
 import { waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { jsonResponse, renderHookWithProviders, type StubFetch } from '../../test/api-harness';
+import {
+  jsonResponse,
+  renderHookWithProviders,
+  type StubFetch,
+  itemTextsResponse,
+} from '../../test/api-harness';
 import { LOOKUP_SIZE, useItemNames, useProcessLookup, useProductionLineLookup } from './lookups';
 
 const ITEM = {
@@ -46,9 +51,8 @@ const stub = (
 
     if (options.fail === true) return jsonResponse({ message: '실패' }, { status: 500 });
 
-    if (url.pathname === '/mdm/items/5001') return jsonResponse({ item: ITEM, editability: {} });
-    if (url.pathname.startsWith('/mdm/items/')) {
-      return jsonResponse({ message: '없다' }, { status: 404 });
+    if (url.pathname === '/mdm/item-texts') {
+      return itemTextsResponse(request, (itemId) => (itemId === 5001 ? ITEM : undefined));
     }
 
     const items = url.pathname === '/mdm/processes' ? [PROCESS] : [LINE];
@@ -60,9 +64,9 @@ const stub = (
 };
 
 describe('useItemNames', () => {
-  const ITEM_IDS = [5001];
+  const ITEM_IDS = [5001, 5002];
 
-  it('⭐ 번호마다 상세를 부르고 목록은 부르지 않는다', async () => {
+  it('⭐ 번호를 모아 한 번에 묻고 목록은 부르지 않는다', async () => {
     const stubbed = stub();
 
     renderHookWithProviders(() => useItemNames(ITEM_IDS), { fetch: stubbed.fetch });
@@ -70,7 +74,7 @@ describe('useItemNames', () => {
     await waitFor(() => {
       expect(stubbed.urls).toHaveLength(1);
     });
-    expect(stubbed.urls[0]).toBe('/mdm/items/5001');
+    expect(stubbed.urls[0]).toBe('/mdm/item-texts?itemIds=5001%2C5002');
     expect(stubbed.urls.some((url) => url.startsWith('/mdm/items?'))).toBe(false);
   });
 
@@ -125,7 +129,7 @@ describe('useProductionLineLookup', () => {
     await waitFor(() => {
       expect(stubbed.urls).toHaveLength(3);
     });
-    for (const path of ['/mdm/items/', '/mdm/production-lines', '/mdm/processes']) {
+    for (const path of ['/mdm/item-texts', '/mdm/production-lines', '/mdm/processes']) {
       expect(stubbed.urls.some((url) => url.startsWith(path))).toBe(true);
     }
   });

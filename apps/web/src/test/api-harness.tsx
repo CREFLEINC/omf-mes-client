@@ -41,6 +41,27 @@ export const createStubFetch =
     return route.respond(request);
   };
 
+/** 품목 묶음 조회에 답한다. 물은 품목마다 `itemOf` 를 부르고, 없는 품목은 응답에서 뺀다. */
+export const itemTextsResponse = (
+  request: Request,
+  itemOf: (itemId: number) => object | undefined,
+): Response => {
+  const itemIds = new URL(request.url).searchParams.get('itemIds')?.split(',').map(Number) ?? [];
+
+  return jsonResponse({
+    items: itemIds.flatMap((itemId) => {
+      const item = itemOf(itemId) as { erpSpec?: string | null } | undefined;
+      return item === undefined ? [] : [{ itemId, itemSpec: item.erpSpec ?? null, ...item }];
+    }),
+  });
+};
+
+export const itemTextsRoute = (itemOf: (itemId: number) => object | undefined): StubRoute => ({
+  match: (request) =>
+    request.method === 'GET' && new URL(request.url).pathname === '/mdm/item-texts',
+  respond: (request) => itemTextsResponse(request, itemOf),
+});
+
 const unstubbedFetch: StubFetch = async (request: Request): Promise<Response> => {
   throw new Error(`요청 스텁이 없습니다: ${request.method} ${request.url}`);
 };

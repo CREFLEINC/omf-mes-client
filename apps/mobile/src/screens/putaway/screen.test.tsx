@@ -328,7 +328,7 @@ describe('적치 화면', () => {
   it('품목 이름을 못 받으면 그 사실을 말한다', async () => {
     mount([
       {
-        match: (request) => /^\/mdm\/items\/\d+$/.test(new URL(request.url).pathname),
+        match: (request) => new URL(request.url).pathname === '/mdm/item-texts',
         respond: () => {
           throw new TypeError('Failed to fetch');
         },

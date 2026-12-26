@@ -10,6 +10,7 @@ import {
   renderWithProviders,
   type StubFetch,
   type StubRoute,
+  itemTextsRoute,
 } from '../../test/api-harness';
 import { PopIdentityProvider, type PopIdentity } from '../../patterns/pop-identity';
 import { lot, receipt, receiptLineFixtures, WORK_ORDER_ID } from './fixtures';
@@ -121,18 +122,10 @@ const backdrop = (lots: unknown[]): StubRoute[] => [
         page: { page: 1, size: 50, total: 1 },
       }),
   },
-  {
-    match: (request) =>
-      request.method === 'GET' && /^\/mdm\/items\/\d+$/.test(new URL(request.url).pathname),
-    respond: (request) => {
-      const itemId = Number(new URL(request.url).pathname.split('/').pop());
-
-      return jsonResponse({
-        item: { itemId, itemCode: `SAMPLE-ITEM-${String(itemId)}`, itemName: '합성 품목' },
-        editability: {},
-      });
-    },
-  },
+  itemTextsRoute((itemId) => ({
+    itemCode: `SAMPLE-ITEM-${String(itemId)}`,
+    itemName: '합성 품목',
+  })),
   {
     match: (request) => isGet(request, TERMINAL_PROCESSES_PATH),
     respond: () => jsonResponse({ items: [{ processId: PROCESS_ID, canInputMaterial: true }] }),

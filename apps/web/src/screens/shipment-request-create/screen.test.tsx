@@ -8,6 +8,7 @@ import {
   jsonResponse,
   renderWithProviders,
   type StubRoute,
+  itemTextsRoute,
 } from '../../test/api-harness';
 import { SessionProvider, type Session } from '../../patterns/session';
 import { SYNTHETIC_SESSION } from '../../test/session-harness';
@@ -121,18 +122,7 @@ const baseRoutes = (): StubRoute[] => [
       );
     },
   },
-  {
-    match: (request) =>
-      request.method === 'GET' && /^\/mdm\/items\/\d+$/u.test(new URL(request.url).pathname),
-    respond: (request) => {
-      const itemId = Number(new URL(request.url).pathname.split('/').at(-1));
-      const found = itemFixtures.find((item) => item.itemId === itemId);
-
-      return found === undefined
-        ? jsonResponse({ message: '없는 품목' }, { status: 404 })
-        : jsonResponse({ item: found, editability: {} });
-    },
-  },
+  itemTextsRoute((itemId) => itemFixtures.find((item) => item.itemId === itemId)),
   {
     match: (request) => isGet(request, CODE_VALUES_PATH),
     respond: () => jsonResponse(listBody(itemTypeFixtures)),

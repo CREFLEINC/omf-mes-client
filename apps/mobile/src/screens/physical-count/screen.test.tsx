@@ -298,7 +298,7 @@ const routes = (options: Options = {}): StubRoute[] => [
         {
           match: (req: Request) =>
             /\/trace\/lots\/\d+$/.test(new URL(req.url).pathname) ||
-            new URL(req.url).pathname.startsWith('/mdm/items'),
+            new URL(req.url).pathname.startsWith('/mdm/item'),
           respond: () => Promise.reject(new TypeError('Failed to fetch')),
         },
       ]

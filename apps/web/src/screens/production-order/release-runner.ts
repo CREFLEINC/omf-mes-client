@@ -1,4 +1,5 @@
 import {
+  getItem,
   createIdempotencyKey,
   type ApiClient,
   type ApiError,
@@ -123,10 +124,7 @@ const inspect = async (
 
   const item = await queryClient.fetchQuery({
     queryKey: productionOrderItemKeys.detail(fact.itemId),
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/items/{itemId}', { params: { path: { itemId: fact.itemId } } }),
-      ),
+    queryFn: () => runRequest(() => getItem(client, fact.itemId)),
   });
   return {
     fact,

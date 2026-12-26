@@ -39,7 +39,7 @@ const route = (pathname: string, body: unknown, seen?: URL[]): StubRoute => ({
 });
 
 const itemRoute = (id: number, seen?: URL[]) =>
-  route(`/mdm/items/${id}`, { item: { itemCode: 'ABC-123' } }, seen);
+  route('/mdm/item-texts', { items: [{ itemId: id, itemCode: 'ABC-123' }] }, seen);
 
 const uomRoute = (seen?: URL[]) =>
   route('/mdm/uoms', { items: [{ uomId: 41, uomCode: 'EA' }], page: {} }, seen);
@@ -63,7 +63,7 @@ describe('참조 이름 해석', () => {
 
     expect(seen.filter((url) => url.pathname.startsWith('/mdm/warehouses'))).toHaveLength(0);
     expect(seen.filter((url) => url.pathname.startsWith('/mdm/locations'))).toHaveLength(0);
-    expect(seen.filter((url) => url.pathname.startsWith('/mdm/items'))).toHaveLength(0);
+    expect(seen.filter((url) => url.pathname.startsWith('/mdm/item'))).toHaveLength(0);
   });
 
   it('위치 이름이 비면 코드만 보인다', () => {
@@ -126,7 +126,7 @@ describe('참조 이름 해석', () => {
 
     expect(result.current.location(null)).toEqual({ kind: 'empty' });
     expect(result.current.item(null)).toEqual({ kind: 'empty' });
-    expect(seen.filter((url) => url.pathname.startsWith('/mdm/items'))).toHaveLength(0);
+    expect(seen.filter((url) => url.pathname.startsWith('/mdm/item'))).toHaveLength(0);
   });
 
   it('잔액이 없는 LOT 의 품목만 되짚어 부른다', async () => {
@@ -141,7 +141,7 @@ describe('참조 이름 해석', () => {
       expect(result.current.item(31)).toEqual({ kind: 'named', label: 'ABC-123' });
     });
 
-    expect(seen.filter((url) => url.pathname.startsWith('/mdm/items'))).toHaveLength(1);
+    expect(seen.filter((url) => url.pathname.startsWith('/mdm/item'))).toHaveLength(1);
   });
 
   it('잔액이 품목 코드를 실어 오면 되짚어 부르지 않는다', () => {
@@ -151,13 +151,13 @@ describe('참조 이름 해석', () => {
     const { result } = renderHookWithProviders(() => useReferenceNames([balance()], 31), { fetch });
 
     expect(result.current.item(31)).toEqual({ kind: 'named', label: 'ABC-123' });
-    expect(seen.filter((url) => url.pathname.startsWith('/mdm/items'))).toHaveLength(0);
+    expect(seen.filter((url) => url.pathname.startsWith('/mdm/item'))).toHaveLength(0);
   });
 
   it('품목 조회가 실패하면 실패로 둔다', async () => {
     const fetch = createStubFetch([
       {
-        match: (request) => new URL(request.url).pathname === '/mdm/items/31',
+        match: (request) => new URL(request.url).pathname === '/mdm/item-texts',
         respond: () => jsonResponse({ code: 'INTERNAL' }, { status: 500 }),
       },
       uomRoute(),

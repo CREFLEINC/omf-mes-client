@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { jsonResponse, renderWithProviders } from '../../../test/api-harness';
+import { jsonResponse, renderWithProviders, itemTextsResponse } from '../../../test/api-harness';
 import { EquipmentOccupancy, EquipmentAssignmentPicker } from './equipment-occupancy';
 const row = (id: number, overrides = {}) => ({
   workOrderId: id,
@@ -31,8 +31,8 @@ const fetchFor = (items = [row(2)]) =>
       return jsonResponse({ items, page: { page: 1, size: 200, total: items.length } });
     if (url.pathname.endsWith('/production-plans/1'))
       return jsonResponse({ productionPlanId: 1, planNo: 'PP-1' });
-    if (url.pathname.endsWith('/items/1'))
-      return jsonResponse({ item: { itemCode: 'ITEM-1', itemName: '커버 ASSY' } });
+    if (url.pathname === '/mdm/item-texts')
+      return itemTextsResponse(request, () => ({ itemCode: 'ITEM-1', itemName: '커버 ASSY' }));
     return jsonResponse({ items: [], page: { page: 1, size: 200, total: 0 } });
   });
 describe('설비 배정 중복', () => {

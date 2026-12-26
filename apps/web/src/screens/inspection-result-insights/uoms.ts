@@ -1,3 +1,4 @@
+import { getItem } from '@omf-mes/api-client';
 import { useQuery } from '@tanstack/react-query';
 
 import type { InspectionInsightFilters } from './filters';
@@ -13,8 +14,7 @@ export const useItemUomCode = (itemId: string): string | null => {
   const item = useQuery({
     queryKey: ['inspection-result-insights', 'item', id],
     enabled: hasItem,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/items/{itemId}', { params: { path: { itemId: id } } })),
+    queryFn: () => runRequest(() => getItem(client, id)),
   });
   const uomCodeOf = useUomCodeOf(hasItem);
 

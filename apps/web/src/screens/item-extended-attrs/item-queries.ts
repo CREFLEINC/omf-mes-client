@@ -22,6 +22,7 @@ export const itemKeys = {
   list: (filters: ItemFilters, page: number, plantId: string, size: number = ITEM_LIST_PAGE_SIZE) =>
     ['item-extended-attrs-items', 'list', filters, page, plantId, size] as const,
   detail: (itemId: number) => ['item-extended-attrs-items', 'detail', itemId] as const,
+  summary: (itemId: number) => ['item-extended-attrs-items', 'summary', itemId] as const,
 };
 
 export type ItemTypeOption = CodeValueOption;
