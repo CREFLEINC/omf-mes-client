@@ -1,5 +1,6 @@
+import type { LocationLabelTarget } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { locationMarkerLabel } from '../../patterns/location-label';
 import { formatPlantDateTime } from '../../patterns/plant-time';
@@ -7,6 +8,7 @@ import {
   PcButton,
   PcGrid,
   PcLoadFailed,
+  PcPageNav,
   PcSearchField,
   PcSearchTools,
   PcSection,
@@ -14,6 +16,7 @@ import {
   pcMidColumn,
   pcPickColumn,
   pcTextColumn,
+  rowsBefore,
   usePcRowKeys,
   usePcShortcuts,
   type PcColumn,
@@ -22,13 +25,12 @@ import {
 import { hasPrintBridge } from '../../patterns/pop-print';
 import { PuScreen } from '../../patterns/pop-uniform';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
-import { placesOf, type PlacedLocation } from './location-layout';
+import { OUTPUTS, useLocationPage, type Output } from './location-lists';
 import { failureTextOf, LocationPrinter, LocationReissue } from './parts';
-import { useIssueCounts } from './queries';
 import { MAX_TARGETS, type LocationUsage } from './types';
 import { useLocationLabel } from './use-location-label';
-import { placesIn, scopeIn, WHOLE_WAREHOUSE, zoneNameOf, zoneNodesOf, ZoneTree } from './zone-tree';
-import { isInPeriod, type UnitPeriod } from '../pop-work-history/period';
+import { WHOLE_WAREHOUSE, zoneNameOf, ZoneTree } from './zone-tree';
+import type { UnitPeriod } from '../pop-work-history/period';
 import { LabelHubViews } from '../pop-label-print/hub-views';
 import { PeriodField } from '../pop-work-history/period-field';
 
@@ -37,62 +39,41 @@ const tp = messages.popWorkHistory.period;
 const t = messages.popLocationLabel;
 const stock = messages.popStockInquiry;
 
-const ROWS_AT_ONCE = 200;
-
 const USAGES: readonly LocationUsage[] = ['active', 'inactive', 'all'];
-const OUTPUTS = ['all', 'unprinted', 'printed'] as const;
-type Output = (typeof OUTPUTS)[number];
 
 const shortAt = (value: string): string => (formatPlantDateTime(value) ?? value).slice(5);
 
 export const PcLocationLabel = () => {
   const label = useLocationLabel();
-  const { isBusy, warehouses, warehouseId, zones, selectedSet, selectedIds, guard, failures } =
-    label;
+  const { isBusy, warehouses, warehouseId, selectedSet, selectedIds, guard, failures } = label;
   const searchRef = useRef<HTMLInputElement>(null);
   const [scope, setScope] = useState(WHOLE_WAREHOUSE);
   const [output, setOutput] = useState<Output>('all');
   const [dates, setDates] = useState<UnitPeriod | null>(null);
   const [cursor, setCursor] = useState<number | null>(null);
-  const [rowLimit, setRowLimit] = useState(ROWS_AT_ONCE);
 
-  const places = useMemo(() => placesOf(zones), [zones]);
-  const shownScope = scopeIn(places, scope);
-  const inScope = useMemo(() => placesIn(places, shownScope), [places, shownScope]);
-  const issues = useIssueCounts(
-    useMemo(() => inScope.map((each) => each.location.locationId), [inScope]),
-  );
-  const byOutput =
-    output === 'all'
-      ? inScope
-      : inScope.filter(({ location }) => {
-          const count = issues.countOf.get(location.locationId);
-
-          return count !== undefined && count > 0 === (output === 'printed');
-        });
-  const rows =
-    dates === null
-      ? byOutput
-      : byOutput.filter(({ location }) =>
-          isInPeriod(issues.summaryOf.get(location.locationId)?.lastIssuedAt, dates),
-        );
-  const shownRows = rows.slice(0, rowLimit);
+  const list = useLocationPage(label, {
+    scope,
+    output,
+    dates,
+    onPageChange: () => {
+      setCursor(null);
+    },
+  });
+  const { rows, page } = list;
   const rowIds = rows.map((each) => each.location.locationId);
-  const unprintedIds = rowIds.filter((id) => issues.countOf.get(id) === 0);
+  const unprintedIds = rows
+    .filter((each) => each.issueCount === 0)
+    .map((each) => each.location.locationId);
   const isAllOn = rowIds.length > 0 && rowIds.every((id) => selectedSet.has(id));
 
   const restart = (): void => {
     setCursor(null);
-    setRowLimit(ROWS_AT_ONCE);
-  };
-
-  const loadMore = (): void => {
-    if (rowLimit < rows.length) setRowLimit((limit) => limit + ROWS_AT_ONCE);
   };
 
   const submit = (): void => {
     if (isBusy) return;
-    void label.locations.refetch();
+    list.refetch();
     searchRef.current?.select();
   };
 
@@ -114,14 +95,11 @@ export const PcLocationLabel = () => {
   usePcRowKeys({
     ids: rowIds,
     current: cursor,
-    onMove: (id, index) => {
-      setCursor(id);
-      if (index >= rowLimit - 5) loadMore();
-    },
+    onMove: setCursor,
     onToggle: toggle,
   });
 
-  const columns: PcColumn<PlacedLocation>[] = [
+  const columns: PcColumn<LocationLabelTarget>[] = [
     pcPickColumn({
       allLabel: t.pc.pickAll,
       isAllOn,
@@ -135,39 +113,33 @@ export const PcLocationLabel = () => {
         toggle(location.locationId);
       },
     }),
-    pcMidColumn('no', stock.columns.no, 52, (_row, index) => index + 1),
+    pcMidColumn('no', stock.columns.no, 52, (_row, index) => rowsBefore(page) + index + 1),
     {
       key: 'name',
       header: t.pc.name,
       title: ({ location }) => locationMarkerLabel(location),
       render: ({ location }) => <b>{locationMarkerLabel(location)}</b>,
     },
-    pcMidColumn('count', t.pc.count, 90, ({ location }) => {
-      const count = issues.countOf.get(location.locationId);
-
-      return count === 0 ? <span className="psi-new">{t.pc.unprinted}</span> : (count ?? '–');
-    }),
-    pcMidColumn('outcome', t.pc.outcome, 104, ({ location }) => {
-      const outcome = issues.summaryOf.get(location.locationId)?.lastPrintOutcome;
-
-      return outcome === undefined || outcome === null ? (
+    pcMidColumn('count', t.pc.count, 90, ({ issueCount }) =>
+      issueCount === 0 ? <span className="psi-new">{t.pc.unprinted}</span> : issueCount,
+    ),
+    pcMidColumn('outcome', t.pc.outcome, 104, ({ lastPrintOutcome: outcome }) =>
+      outcome === null ? (
         stock.none
       ) : (
         <span className={outcome === 'FAILED' ? 'psi-bad' : undefined}>
           {t.pc.outcomes[outcome]}
         </span>
-      );
-    }),
-    pcMidColumn('lastIssuedAt', t.pc.lastIssuedAt, 120, ({ location }) => {
-      const at = issues.summaryOf.get(location.locationId)?.lastIssuedAt;
-
-      return at === undefined || at === null ? stock.none : shortAt(at);
-    }),
+      ),
+    ),
+    pcMidColumn('lastIssuedAt', t.pc.lastIssuedAt, 120, ({ lastIssuedAt }) =>
+      lastIssuedAt === null ? stock.none : shortAt(lastIssuedAt),
+    ),
     pcTextColumn('zone', t.pc.zone, 130, ({ zone }) =>
-      zone.name === null ? stock.none : zoneNameOf(zone),
+      zone === null ? stock.none : zoneNameOf(zone),
     ),
     pcTextColumn('rack', t.pc.rack, 130, ({ rack }) =>
-      rack.kind === 'rack' ? rack.name : stock.none,
+      rack === null ? stock.none : locationMarkerLabel(rack),
     ),
     pcMidColumn('level', t.pc.level, 60, ({ level }) => level ?? stock.none),
     pcMidColumn('active', t.pc.usage, 84, ({ location }) =>
@@ -224,6 +196,7 @@ export const PcLocationLabel = () => {
             isLocked={isBusy}
             onChange={(next) => {
               label.changeUsage(next);
+              setScope(WHOLE_WAREHOUSE);
               restart();
             }}
           />
@@ -274,22 +247,30 @@ export const PcLocationLabel = () => {
 
         <PcSplit axis="x" name="location-label" className="is-locations">
           <PcSection title={t.zone.heading}>
-            <ZoneTree
-              zones={zoneNodesOf(zones)}
-              scope={shownScope}
-              onScope={(key) => {
-                setScope(key);
-                restart();
-              }}
-            />
+            {list.isZonesError ? (
+              <PcLoadFailed
+                title={t.location.loadFailed}
+                retryLabel={t.location.retry}
+                onRetry={list.refetch}
+              />
+            ) : (
+              <ZoneTree
+                zones={list.zones}
+                scope={scope}
+                onScope={(key) => {
+                  setScope(key);
+                  restart();
+                }}
+              />
+            )}
           </PcSection>
 
           <PcSection
             title={t.location.heading}
             head={
               <>
-                {label.locations.data === undefined ? null : (
-                  <span className="psi-note">{t.pc.rows(rows.length)}</span>
+                {list.total === undefined ? null : (
+                  <span className="psi-note">{t.pc.rows(list.total)}</span>
                 )}
                 {problem === null ? null : (
                   <span className="psi-note is-error" role="alert" title={problem}>
@@ -313,19 +294,14 @@ export const PcLocationLabel = () => {
                         : t.pc.picked(selectedIds.length)}
                 </span>
                 {selectedIds.length === 0 ? null : (
-                  <PcButton
-                    disabled={isBusy}
-                    onClick={() => {
-                      label.pickOnly([]);
-                    }}
-                  >
+                  <PcButton disabled={isBusy} onClick={label.clearPicked}>
                     {t.location.clearSelection}
                   </PcButton>
                 )}
                 <PcButton
-                  disabled={isBusy || issues.isPending || unprintedIds.length === 0}
+                  disabled={isBusy || unprintedIds.length === 0}
                   onClick={() => {
-                    label.pickOnly(unprintedIds);
+                    label.pickAmong(rowIds, unprintedIds);
                   }}
                 >
                   {t.pc.pickUnprinted}
@@ -342,26 +318,23 @@ export const PcLocationLabel = () => {
                 </PcButton>
               </>
             }
+            pages={<PcPageNav of={page} total={list.total} isLocked={isBusy} />}
           >
             <PcGrid
-              key={`${String(warehouseId)}|${label.usage}|${output}|${shownScope}|${label.search}`}
+              key={list.gridKey}
               label={t.location.heading}
               storageKey="omf-mes:pop-pc:columns:location-label"
               columns={columns}
-              rows={shownRows}
+              rows={rows}
               rowKey={({ location }) => String(location.locationId)}
               isCurrent={({ location }) => location.locationId === cursor}
               isCursor
               revealKey={cursor}
               rowClass={({ location }) => selectedSet.has(location.locationId) && 'is-picked'}
-              isLoading={
-                warehouseId !== null &&
-                (label.locations.isPending || (output !== 'all' && issues.isPending))
-              }
+              isLoading={warehouseId !== null && list.isPending}
               onRowClick={({ location }) => {
                 toggle(location.locationId);
               }}
-              onNearEnd={loadMore}
               empty={
                 warehouses.isError ? (
                   <PcLoadFailed
@@ -369,20 +342,17 @@ export const PcLocationLabel = () => {
                     retryLabel={t.warehouse.retry}
                     onRetry={() => void warehouses.refetch()}
                   />
-                ) : label.locations.isError || issues.isError ? (
+                ) : list.isError ? (
                   <PcLoadFailed
                     title={t.location.loadFailed}
                     retryLabel={t.location.retry}
-                    onRetry={() => {
-                      if (label.locations.isError) void label.locations.refetch();
-                      issues.refetch();
-                    }}
+                    onRetry={list.refetch}
                   />
                 ) : warehouseId === null ? (
                   t.pc.awaitingWarehouse
                 ) : dates !== null ? (
                   tp.empty
-                ) : label.search !== '' || output !== 'all' ? (
+                ) : list.q !== '' || output !== 'all' ? (
                   t.location.emptySearch
                 ) : label.usage === 'active' ? (
                   t.location.emptyActive

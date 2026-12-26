@@ -1,3 +1,4 @@
+import type { LocationLabelTargetQuery, LocationLabelZoneQuery } from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
@@ -24,6 +25,10 @@ export const popLocationLabelKeys = {
   warehouses: ['pop-location-label', 'warehouses'] as const,
   locations: (warehouseId: number, usage: LocationUsage) =>
     ['pop-location-label', 'locations', warehouseId, usage] as const,
+  allTargets: ['pop-location-label', 'targets'] as const,
+  targets: (query: LocationLabelTargetQuery | null) =>
+    ['pop-location-label', 'targets', query] as const,
+  zones: (query: LocationLabelZoneQuery | null) => ['pop-location-label', 'zones', query] as const,
   printers: ['pop-location-label', 'printers'] as const,
   reissueReasons: ['pop-location-label', 'reissue-reasons'] as const,
   summaries: ['pop-location-label', 'summary'] as const,

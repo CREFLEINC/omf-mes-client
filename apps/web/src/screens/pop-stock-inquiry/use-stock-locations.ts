@@ -1,47 +1,21 @@
-import type {
-  LocationStock,
-  LocationStockPlace,
-  LocationStockQuery,
-  LocationStockZoneList,
-} from '@omf-mes/api-client';
-import { messages } from '@omf-mes/i18n';
+import type { LocationStock, LocationStockQuery, LocationStockZoneList } from '@omf-mes/api-client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
-import { locationMarkerLabel } from '../../patterns/location-label';
 import { keepWhilePaging, usePcPage } from '../../patterns/pop-pc';
 import { runRequest } from '../../patterns/request';
-import { WHOLE_WAREHOUSE, type ZoneNode } from '../pop-location-label/zone-tree';
+import { WHOLE_WAREHOUSE, scopeQueryOf, zoneNodesFrom } from '../pop-location-label/zone-tree';
 import { popStockKeys } from './queries';
 
 export const LOCATION_STOCKS = ['all', 'stocked', 'empty'] as const;
 export type LocationStockChoice = (typeof LOCATION_STOCKS)[number];
 
-const zoneText = messages.popLocationLabel.zone;
 const STOCK_PARAMS = { all: 'ALL', stocked: 'STOCKED', empty: 'EMPTY' } as const;
-const UNZONED = 'none';
 
 export interface LocationStockRow extends LocationStock {
   isRackStart: boolean;
 }
-
-const nodeOf = (at: LocationStockPlace, count: number) => ({
-  key: String(at.locationId),
-  name: locationMarkerLabel(at),
-  count,
-});
-
-const zoneNodesFrom = ({ unzonedCount, items }: LocationStockZoneList): ZoneNode[] => [
-  ...(unzonedCount === 0
-    ? []
-    : [{ key: UNZONED, name: zoneText.none, count: unzonedCount, racks: [] }]),
-  ...items.map(({ zone, locationCount, racks }) => ({
-    ...nodeOf(zone, locationCount),
-    name: zoneText.name(locationMarkerLabel(zone)),
-    racks: racks.map((each) => nodeOf(each.rack, each.locationCount)),
-  })),
-];
 
 const rackKeyOf = ({ zone, rack }: LocationStock): number | null =>
   (rack ?? zone)?.locationId ?? null;
@@ -93,11 +67,7 @@ export const useStockLocations = ({
       : {
           warehouseId,
           stock: STOCK_PARAMS[choice],
-          ...(scope === WHOLE_WAREHOUSE
-            ? {}
-            : scope === UNZONED
-              ? { unzoned: true }
-              : { scopeLocationId: Number(scope) }),
+          ...scopeQueryOf(scope),
           ...(qualityStatusCode === null ? {} : { qualityStatusCode }),
           ...(text === null ? {} : { q: text }),
         };
