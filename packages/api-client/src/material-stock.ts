@@ -75,6 +75,63 @@ export interface BomWhereUsedItem {
   uomCode: string;
 }
 
+export type StockDirectionCode = 'IN' | 'OUT' | 'MOVE';
+
+export interface InventoryTransactionLineEnd {
+  warehouseId: number;
+  warehouseCode: string;
+  warehouseName: string;
+  locationId: number;
+  locationCode: string;
+  locationAliasName: string | null;
+  qualityStatusCode: string;
+  inventoryStatusCode: 'AVAILABLE' | 'IN_TRANSIT' | 'ON_HOLD' | 'BLOCKED';
+  qtyAfterTransaction: number | null;
+}
+
+export interface InventoryTransactionLineEntry {
+  inventoryTransactionLineId: number;
+  inventoryTransactionId: number;
+  businessDate: string;
+  lineNo: number;
+  transactionNo: string;
+  transactionTypeCode: string;
+  sourceDocumentTypeCode: string;
+  sourceDocumentId: number;
+  statusCode: string;
+  occurredAt: string;
+  reversalOfTransactionId: number | null;
+  directionCode: StockDirectionCode;
+  itemId: number;
+  itemCode: string;
+  itemName: string;
+  lotId: number | null;
+  lotNo: string | null;
+  qty: number;
+  uomCode: string;
+  from: InventoryTransactionLineEnd | null;
+  to: InventoryTransactionLineEnd | null;
+}
+
+export interface InventoryTransactionLineQuery {
+  businessDateFrom: string;
+  businessDateTo: string;
+  itemId?: number;
+  lotId?: number;
+  plantId?: number;
+  warehouseId?: number;
+  locationId?: number;
+  excludeLotRestructure?: boolean;
+  sort?: `occurredAt,${'asc' | 'desc'}`;
+  page?: number;
+  size?: number;
+}
+
+export interface InventoryTransactionLinePage {
+  items: InventoryTransactionLineEntry[];
+  page: components['schemas']['PageMeta'];
+}
+
 type ErrorBody = Json<components['schemas']['ErrorResponse']>;
 type ReadErrors = { 400: ErrorBody; 401: ErrorBody; 403: ErrorBody };
 
@@ -99,6 +156,7 @@ type BalancesGet = BalancesPath['get'];
 
 export interface MaterialStockPaths {
   '/inventory/material-stocks': Read<MaterialStockQuery, MaterialStockPage>;
+  '/inventory/transaction-lines': Read<InventoryTransactionLineQuery, InventoryTransactionLinePage>;
   '/planning/boms:where-used': Read<
     { plantId: number; componentItemId: number },
     { items: BomWhereUsedItem[] }

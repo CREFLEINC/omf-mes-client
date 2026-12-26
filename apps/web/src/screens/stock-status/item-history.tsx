@@ -17,7 +17,9 @@ import type { BalanceView, TransactionRef } from './types';
 const t = messages.stockStatus;
 
 export interface ItemHistoryProps {
+  target: BalanceView;
   itemId: number;
+  plantId: number | null;
   warehouseId: number | null;
   lotId?: number | null;
   locationId?: number | null;
@@ -28,7 +30,9 @@ export interface ItemHistoryProps {
 }
 
 export const ItemHistory = ({
+  target,
   itemId,
+  plantId,
   warehouseId,
   lotId = null,
   locationId = null,
@@ -41,6 +45,7 @@ export const ItemHistory = ({
   const [page, setPage] = useState(1);
   const [size, setSize] = useState<ListPageSize>(PAGE_SIZE);
   const [sort, setSort] = useState(DEFAULT_HISTORY_SORT);
+  const [includesLotSplit, setIncludesLotSplit] = useState(lotId !== null);
   const [selected, setSelected] = useState<TransactionRef | null>(null);
 
   const resolved = resolveBusinessPeriod(period);
@@ -50,9 +55,10 @@ export const ItemHistory = ({
       : {
           ...resolved.query,
           itemId,
-          ...(warehouseId === null ? {} : { warehouseId }),
+          ...(warehouseId !== null ? { warehouseId } : plantId === null ? {} : { plantId }),
           ...(lotId === null ? {} : { lotId }),
           ...(locationId === null ? {} : { locationId }),
+          ...(includesLotSplit ? {} : { excludeLotRestructure: true as const }),
           sort,
           page,
           size,
@@ -96,7 +102,13 @@ export const ItemHistory = ({
     <section className="pane" aria-label={t.panes.history}>
       <TransactionPane
         appliedPeriod={period}
+        target={target}
         rows={rows}
+        includesLotSplit={includesLotSplit}
+        onChangeLotSplit={(includes) => {
+          setIncludesLotSplit(includes);
+          restart();
+        }}
         isLoading={history.isPending && resolved.kind === 'ready'}
         hasQuery={resolved.kind === 'ready'}
         pageView={toPageView(history.data?.page ?? { page, size: 0, total: 0 }, rows.length)}

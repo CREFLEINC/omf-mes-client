@@ -16510,6 +16510,37 @@ dialog.layout-editor-dialog {
   border-radius: var(--radius-sm);
 }
 
+.stock-status-qty-in {
+  color: var(--semantic-success-text);
+}
+
+.stock-status-qty-out {
+  color: var(--semantic-error-text);
+}
+
+.stock-status-history-reversal {
+  color: var(--on-semantic-warning-container);
+}
+
+.stock-status-history-target {
+  margin-bottom: var(--space-3);
+}
+
+.stock-status-history-table > div {
+  max-height: max(240px, 36vh);
+}
+
+.stock-status-history-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.stock-status-history-table tbody td {
+  padding-block: 2px;
+  font-size: 13px;
+}
+
 .stock-status-cell-inline {
   display: inline-flex;
   align-items: center;

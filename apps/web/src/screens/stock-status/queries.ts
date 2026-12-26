@@ -11,12 +11,12 @@ import {
   toBalanceView,
   toLotDetailView,
   toTransactionDetailView,
-  toTransactionView,
+  toHistoryLineView,
   type BalanceListResult,
   type BalanceView,
   type LotDetailView,
   type TransactionDetailView,
-  type TransactionListResult,
+  type HistoryLineListResult,
   type TransactionRef,
 } from './types';
 import type { GroupByQuery } from './view-axis';
@@ -151,8 +151,10 @@ export const useLotDetail = (lotId: number | null): UseQueryResult<LotDetailView
 export type TransactionListQuery = BusinessPeriodQuery & {
   lotId?: number;
   itemId?: number;
+  plantId?: number;
   warehouseId?: number;
   locationId?: number;
+  excludeLotRestructure?: true;
   sort?: HistorySortKey;
   page?: number;
   size?: number;
@@ -168,15 +170,17 @@ export const transactionKeys = {
 const fetchTransactions = async (
   client: Client,
   query: TransactionListQuery,
-): Promise<TransactionListResult> => {
-  const data = await runRequest(() => client.GET('/inventory/transactions', { params: { query } }));
+): Promise<HistoryLineListResult> => {
+  const data = await runRequest(() =>
+    client.GET('/inventory/transaction-lines', { params: { query } }),
+  );
 
-  return { items: data.items.map(toTransactionView), page: data.page };
+  return { items: data.items.map(toHistoryLineView), page: data.page };
 };
 
 export const useTransactionList = (
   query: TransactionListQuery | null,
-): UseQueryResult<TransactionListResult> => {
+): UseQueryResult<HistoryLineListResult> => {
   const { client } = useApiClient();
 
   return useQuery({

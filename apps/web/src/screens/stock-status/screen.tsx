@@ -154,7 +154,7 @@ import {
 } from './sort';
 import { TransactionLineTable } from './transaction-line-table';
 import { TransactionPane } from './transaction-pane';
-import type { BalanceView, LookupEntry, SelectOption, TransactionView } from './types';
+import type { BalanceView, HistoryLineView, LookupEntry, SelectOption } from './types';
 import { readViewAxis, toGroupByQuery, VIEW_AXES, type ViewAxis } from './view-axis';
 import { useStockCount } from './use-stock-count';
 
@@ -190,7 +190,7 @@ type DetailTab = 'info' | 'history' | 'adjust' | 'disposal';
 const EMPTY_ROWS: BalanceView[] = [];
 const EMPTY_MATERIALS: MaterialStock[] = [];
 const NOT_PICKED = '';
-const EMPTY_TRANSACTIONS: TransactionView[] = [];
+const EMPTY_TRANSACTIONS: HistoryLineView[] = [];
 
 const toSelectOptions = (
   lookup: LookupResult,
@@ -439,6 +439,8 @@ const StockStatusBody = ({
   const historySort = readHistorySortKey(searchParams.get(SELECTION_KEYS.historySort));
   const resolvedPeriod = resolveBusinessPeriod(historyPeriod);
 
+  const [includesLotSplit, setIncludesLotSplit] = useState(true);
+
   const historyScope =
     selectedLotId !== null && lotWarehouseId !== null
       ? { lotId: selectedLotId, warehouseId: lotWarehouseId }
@@ -450,6 +452,12 @@ const StockStatusBody = ({
       : {
           ...resolvedPeriod.query,
           lotId: historyScope.lotId,
+          ...(warehouseId !== null
+            ? { warehouseId }
+            : currentPlantId === null
+              ? {}
+              : { plantId: currentPlantId }),
+          ...(includesLotSplit ? {} : { excludeLotRestructure: true as const }),
           ...(historyPage > 1 ? { page: historyPage } : {}),
           size: historyPageSize,
           ...(historySort === DEFAULT_HISTORY_SORT ? {} : { sort: historySort }),
@@ -606,7 +614,7 @@ const StockStatusBody = ({
     setSearchParams(next);
   };
 
-  const toggleSelectTransaction = (row: TransactionView): void => {
+  const toggleSelectTransaction = (row: HistoryLineView): void => {
     if (selectedLotId === null) return;
 
     const ref = { businessDate: row.businessDate, transactionId: row.inventoryTransactionId };
@@ -1183,7 +1191,13 @@ const StockStatusBody = ({
       <section className="pane" aria-label={t.panes.history}>
         <TransactionPane
           appliedPeriod={historyPeriod}
+          target={selectedRow ?? undefined}
           rows={historyRows}
+          includesLotSplit={includesLotSplit}
+          onChangeLotSplit={(includes) => {
+            setIncludesLotSplit(includes);
+            applyHistory(historyPeriod);
+          }}
           isLoading={history.isPending && historyQuery !== null}
           hasQuery={historyQuery !== null}
           pageView={historyPageView}
@@ -1318,7 +1332,9 @@ const StockStatusBody = ({
               detailTab === 'history' ? (
                 <ItemHistory
                   key={`${balanceRowKey(pickedRow)}:${String(warehouseId)}`}
+                  target={pickedRow}
                   itemId={pickedRow.itemId}
+                  plantId={currentPlantId}
                   warehouseId={warehouseId}
                   lotId={pickedRow.lotId}
                   locationId={pickedRow.locationId}
