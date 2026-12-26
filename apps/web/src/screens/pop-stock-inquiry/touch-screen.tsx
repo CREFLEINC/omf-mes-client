@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { useMemo, useState, type ReactNode } from 'react';
 
+import { useFitFont } from '../../patterns/fit-line';
 import { locationMarkerLabel } from '../../patterns/location-label';
 import { useApiClient } from '../../patterns/api-context';
 import { usePopIdentity } from '../../patterns/pop-identity';
@@ -70,6 +71,19 @@ type Filter =
   | { kind: 'text'; q: string; label: string };
 
 const qty = (value: number): string => value.toLocaleString('ko-KR');
+
+const ItemNameLine = ({ code, name }: { code: ReactNode; name: string }) => {
+  const nameRef = useFitFont<HTMLElement>(name);
+
+  return (
+    <span className="pu-itemname pst-itemname">
+      <span className="code">{code}</span>
+      <b ref={nameRef} title={name}>
+        {name}
+      </b>
+    </span>
+  );
+};
 
 const qualityTone = (code: string | null | undefined): PuChipTone =>
   code === 'DEFECTIVE' || code === 'SCRAPPED' ? 'bad' : 'warn';
@@ -370,7 +384,10 @@ export const TouchStockInquiry = () => {
           if (items.hasNextPage && !items.isFetching) void items.fetchNextPage();
         }}
       >
-        <table className="pu-table lg pick" aria-label={t.itemTable.label}>
+        <table
+          className={puCx('pu-table lg pick', showsInTransit && 'pst-items-tight')}
+          aria-label={t.itemTable.label}
+        >
           <colgroup>
             <col />
             <col className="pst-col-main" />
@@ -405,7 +422,7 @@ export const TouchStockInquiry = () => {
                   }}
                 >
                   <td>
-                    <PuItemName
+                    <ItemNameLine
                       code={
                         <button
                           type="button"
@@ -733,7 +750,7 @@ export const TouchStockInquiry = () => {
     <PuSection className="pst-right" label={t.detail.label}>
       {openName === null && detail.data === undefined ? null : (
         <div className="pst-open">
-          {openName === null ? null : <PuItemName code={openName.code} name={openName.name} />}
+          {openName === null ? null : <ItemNameLine code={openName.code} name={openName.name} />}
           {detail.data?.summary === undefined || detailQuery === null
             ? null
             : summaryLine(detail.data.summary, detail.data.items[0])}
