@@ -2,15 +2,16 @@ import { Chip, type Column, EmptyState, SkeletonText, Table } from '@crefle/web-
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { ItemSpec } from '../../patterns/item-spec';
 import { formatQty } from '../../patterns/package-qty';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import type { StockCodeNames } from './code-names';
 import { qualityTone } from './code-tone';
-import { DetailBlock, InfoTable } from './detail-block';
+import { LotNoCell } from './cut-cells';
+import { DetailBlock } from './detail-block';
 import { usePendingDecisions, type PendingDecision } from './lot-disposition-actions';
-import { describeReference, toReference, type ReferenceSource } from './lookups';
+import { toReference, type ReferenceSource } from './lookups';
 import { useAllBalances } from './queries';
+import { StockFigures } from './stock-figures';
 import type { BalanceView } from './types';
 
 const t = messages.stockStatus;
@@ -22,6 +23,7 @@ export interface RowDetailPaneProps {
   itemCode: string;
   itemName: string;
   locationName: string | null;
+  warehouseName?: string | null;
   uomLookup: ReferenceSource;
   codeNames: StockCodeNames;
   hideQuantities?: boolean;
@@ -44,6 +46,7 @@ export const RowDetailPane = ({
   itemCode,
   itemName,
   locationName,
+  warehouseName = null,
   uomLookup,
   codeNames,
   hideQuantities = false,
@@ -55,14 +58,6 @@ export const RowDetailPane = ({
 
     return ref.kind === 'named' ? `${formatQty(value)} ${ref.label}` : formatQty(value);
   };
-  const qty = (value: number): ReactNode =>
-    hideQuantities ? (
-      <Chip variant="status" size="sm" status="idle">
-        {messages.stocktaking.inStatus.blindBadge}
-      </Chip>
-    ) : (
-      withUom(value, row.uomId)
-    );
   const lots = useAllBalances({
     groupBy: 'LOT',
     warehouseId,
@@ -70,21 +65,25 @@ export const RowDetailPane = ({
     ...(row.locationId === null ? {} : { locationId: row.locationId }),
     itemTypeCode: [...STOCK_SCOPE_ITEM_TYPES[scope]],
   });
-  const total = (key: 'onHandQty' | 'availableQty' | 'blockedQty'): ReactNode => {
-    if (row.locationId === null) return qty(row[key]);
-    if (lots.data === undefined) return t.values.empty;
-    return qty(lots.data.reduce((sum, lot) => sum + lot[key], 0));
-  };
+  const sum = (valueOf: (balance: BalanceView) => number): number | null =>
+    row.locationId === null
+      ? valueOf(row)
+      : lots.data === undefined
+        ? null
+        : lots.data.reduce((total, lot) => total + valueOf(lot), 0);
+  const uomRef = toReference(uomLookup, row.uomId);
+  const lotCell = (lotNo: string | null | undefined): ReactNode =>
+    lotNo == null ? t.values.noLot : <LotNoCell lotNo={lotNo} />;
   const pending = usePendingDecisions({ warehouseId, itemId: row.itemId }, scope);
-  const uom = describeReference(toReference(uomLookup, row.uomId));
 
   const lotColumns: Column<BalanceView>[] = [
     rowNoColumn(),
     {
       key: 'lot',
       header: t.rowDetail.lotNo,
-      width: '200px',
-      render: (lot) => (lot.lotId === null ? t.values.noLot : (lot.lotNo ?? t.values.unknown)),
+      width: '112px',
+      render: (lot) =>
+        lot.lotId === null ? t.values.noLot : lotCell(lot.lotNo ?? t.values.unknown),
     },
     {
       key: 'onHand',
@@ -127,8 +126,8 @@ export const RowDetailPane = ({
     {
       key: 'lot',
       header: t.rowDetail.lotNo,
-      width: '200px',
-      render: (d) => d.lotNo ?? t.values.noLot,
+      width: '112px',
+      render: (d) => lotCell(d.lotNo),
     },
     {
       key: 'type',
@@ -149,42 +148,58 @@ export const RowDetailPane = ({
 
   return (
     <>
-      <DetailBlock title={t.rowDetail.info} actions={actions}>
-        <InfoTable
-          label={t.rowDetail.summary}
-          items={[
-            {
-              key: 'itemCode',
-              label: t.table.itemCode,
-              value: <strong className="stock-status-item-code">{itemCode}</strong>,
-              wide: true,
-            },
-            { key: 'itemName', label: t.table.itemName, value: itemName, wide: true },
-            {
-              key: 'itemSpec',
-              label: messages.common.itemSpec,
-              value: <ItemSpec of={{ itemId: row.itemId }} />,
-              wide: true,
-            },
-            ...(locationName === null
-              ? []
-              : [{ key: 'location', label: t.table.location, value: locationName, wide: true }]),
-            {
-              key: 'onHand',
-              label: t.detail.onHandQty,
-              value: total('onHandQty'),
-              breakBefore: true,
-            },
-            { key: 'uom', label: t.detail.uom, value: uom },
-            { key: 'available', label: t.detail.availableQty, value: total('availableQty') },
-            { key: 'blocked', label: t.detail.blockedQty, value: total('blockedQty') },
-          ]}
-        />
-      </DetailBlock>
+      <div className="material-stock-detail">
+        <div className="stock-status-detail-head">
+          <div className="material-stock-item">
+            {locationName !== null && <strong>{locationName}</strong>}
+            {warehouseName !== null && <span>{warehouseName}</span>}
+            <span className="stock-status-item-code">{itemCode}</span>
+            <span>{itemName}</span>
+            {row.itemSpec != null && row.itemSpec !== '' && (
+              <span className="material-stock-spec">
+                {messages.common.itemSpec} {row.itemSpec}
+              </span>
+            )}
+          </div>
+          {actions}
+        </div>
+        {hideQuantities ? (
+          <Chip variant="status" size="sm" status="idle">
+            {messages.stocktaking.inStatus.blindBadge}
+          </Chip>
+        ) : (
+          <StockFigures
+            uom={uomRef.kind === 'named' ? uomRef.label : null}
+            figures={[
+              {
+                key: 'available',
+                label: t.table.availableQty,
+                value: sum((balance) => balance.availableQty),
+                tone: 'main',
+              },
+              {
+                key: 'onHand',
+                label: t.table.onHandQty,
+                value: sum((balance) => balance.onHandQty),
+              },
+              {
+                key: 'reservedAndBlocked',
+                label: t.material.figures.reservedAndBlocked,
+                value: sum(
+                  (balance) => balance.reservedQty + balance.pickedQty + balance.blockedQty,
+                ),
+              },
+            ]}
+          />
+        )}
+      </div>
 
       {countInput}
 
-      <DetailBlock title={t.rowDetail.lots} divided>
+      <DetailBlock
+        title={row.locationId === null ? t.rowDetail.lots : t.rowDetail.locationLots}
+        divided
+      >
         {lots.isPending ? (
           <div role="status" aria-label={t.rowDetail.lots}>
             <SkeletonText lines={2} />

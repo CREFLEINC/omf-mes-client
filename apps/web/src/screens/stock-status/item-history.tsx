@@ -19,6 +19,8 @@ const t = messages.stockStatus;
 export interface ItemHistoryProps {
   itemId: number;
   warehouseId: number | null;
+  lotId?: number | null;
+  locationId?: number | null;
   knownLots: readonly BalanceView[];
   items: LookupResult;
   warehouses: LookupResult;
@@ -28,6 +30,8 @@ export interface ItemHistoryProps {
 export const ItemHistory = ({
   itemId,
   warehouseId,
+  lotId = null,
+  locationId = null,
   knownLots,
   items,
   warehouses,
@@ -47,6 +51,8 @@ export const ItemHistory = ({
           ...resolved.query,
           itemId,
           ...(warehouseId === null ? {} : { warehouseId }),
+          ...(lotId === null ? {} : { lotId }),
+          ...(locationId === null ? {} : { locationId }),
           sort,
           page,
           size,
@@ -55,8 +61,11 @@ export const ItemHistory = ({
   const rows = history.data?.items ?? [];
   const detail = useTransactionDetail(selected);
   const lines = useMemo(
-    () => (detail.data?.lines ?? []).filter((line) => line.itemId === itemId),
-    [detail.data, itemId],
+    () =>
+      (detail.data?.lines ?? []).filter(
+        (line) => line.itemId === itemId && (lotId === null || line.lotId === lotId),
+      ),
+    [detail.data, itemId, lotId],
   );
   const itemNames = useItemNames([itemId]);
   const lots = useLotOptions(itemId, selected !== null);

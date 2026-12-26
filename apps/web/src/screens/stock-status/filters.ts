@@ -1,6 +1,7 @@
 import type { MaterialStockStatusCode, paths } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
+import { STOCK_SCOPE_ITEM_TYPES } from '../../patterns/stock-scope';
 import { EMPTY_PERIOD, isBusinessDate, type BusinessPeriod } from './business-period';
 import type { TransactionRef } from './types';
 import { DEFAULT_VIEW, type ViewAxis } from './view-axis';
@@ -23,6 +24,7 @@ export interface BalanceFilters {
   productionQty: string;
   keyword: string;
   stockStatus: MaterialStockStatusCode | '';
+  itemType: string;
 }
 
 export const EMPTY_FILTERS: BalanceFilters = {
@@ -41,6 +43,7 @@ export const EMPTY_FILTERS: BalanceFilters = {
   productionQty: '',
   keyword: '',
   stockStatus: '',
+  itemType: '',
 };
 
 const URL_KEYS = {
@@ -58,6 +61,7 @@ const URL_KEYS = {
   productionQty: 'qty',
   keyword: 'q',
   stockStatus: 'st',
+  itemType: 'type',
 } as const satisfies Record<Exclude<keyof BalanceFilters, 'plantWide'>, string>;
 
 const VIEW_KEY = 'view';
@@ -108,6 +112,8 @@ export const readFilters = (params: URLSearchParams): BalanceFilters => {
     productionQty: readNumberFilter(params.get(URL_KEYS.productionQty) ?? ''),
     keyword: (params.get(URL_KEYS.keyword) ?? '').trim(),
     stockStatus: STOCK_STATUSES.find((status) => status === params.get(URL_KEYS.stockStatus)) ?? '',
+    itemType:
+      STOCK_SCOPE_ITEM_TYPES.material.find((type) => type === params.get(URL_KEYS.itemType)) ?? '',
   };
 };
 
@@ -128,6 +134,7 @@ export const resolveFilters = (filters: BalanceFilters): BalanceFilters => ({
     filters.finishedItem === '' && FINISHED_ITEM_STATUSES.has(filters.stockStatus)
       ? ''
       : filters.stockStatus,
+  itemType: filters.finishedItem === '' ? filters.itemType : '',
 });
 
 export const readViewParam = (params: URLSearchParams): string | null => params.get(VIEW_KEY);
@@ -219,6 +226,7 @@ export const toSearchParams = (
     [URL_KEYS.productionQty, readNumberFilter(filters.productionQty)],
     [URL_KEYS.keyword, filters.keyword.trim()],
     [URL_KEYS.stockStatus, filters.stockStatus],
+    [URL_KEYS.itemType, filters.itemType],
   ];
 
   for (const [key, value] of entries) {

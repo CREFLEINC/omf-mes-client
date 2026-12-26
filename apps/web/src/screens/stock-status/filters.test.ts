@@ -58,6 +58,7 @@ describe('readFilters — 주소가 조건의 정본이다', () => {
       productionQty: '',
       keyword: '',
       stockStatus: '',
+      itemType: '',
     });
   });
 

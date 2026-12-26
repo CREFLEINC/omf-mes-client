@@ -36,6 +36,7 @@ export type BalanceListQuery = GroupByQuery &
     itemTypeCode?: string[];
     plantId?: number;
     finishedItemId?: number;
+    includeUnstocked?: true;
     q?: string;
   };
 
@@ -80,11 +81,14 @@ export interface WholeBalances {
 export const fetchWholeBalances = async (
   client: Client,
   query: BalanceListQuery,
+  options: { maxPages?: number } = {},
 ): Promise<WholeBalances> => {
-  const all = await fetchAllPages((page, size) =>
-    runRequest(() =>
-      client.GET('/inventory/balances', { params: { query: { ...query, page, size } } }),
-    ),
+  const all = await fetchAllPages(
+    (page, size) =>
+      runRequest(() =>
+        client.GET('/inventory/balances', { params: { query: { ...query, page, size } } }),
+      ),
+    options,
   );
 
   return { items: all.items.map(toBalanceView), truncated: all.truncated };
@@ -148,6 +152,7 @@ export type TransactionListQuery = BusinessPeriodQuery & {
   lotId?: number;
   itemId?: number;
   warehouseId?: number;
+  locationId?: number;
   sort?: HistorySortKey;
   page?: number;
   size?: number;

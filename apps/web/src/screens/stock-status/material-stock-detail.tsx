@@ -1,8 +1,4 @@
-import type {
-  BomWhereUsedItem,
-  MaterialStock,
-  PurchaseOrderLineListItemForward,
-} from '@omf-mes/api-client';
+import type { BomWhereUsedItem, PurchaseOrderLineListItemForward } from '@omf-mes/api-client';
 import { Button, Chip, type Column, EmptyState, SkeletonText, Table } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { UseQueryResult } from '@tanstack/react-query';
@@ -12,16 +8,19 @@ import { CutHint } from '../../patterns/cut-hint';
 import { formatBaseQty, formatQty } from '../../patterns/package-qty';
 import type { StockScope } from '../../patterns/stock-scope';
 import { locationLabelOf } from './balance-table';
+import { LotNoCell } from './cut-cells';
 import { usePendingDecisions, type PendingDecision } from './lot-disposition-actions';
 import {
   LOT_STOCK_TONES,
   lotStockState,
   toWarehouseStocks,
+  type DetailStock,
   type MaterialStockScope,
   type WarehouseStock,
 } from './material-stock';
 import { useOpenPurchases, useWhereUsed } from './material-stock-queries';
 import type { ReferenceSource } from './lookups';
+import { StockFigures, type Figure } from './stock-figures';
 import type { BalanceView } from './types';
 
 const t = messages.stockStatus;
@@ -96,7 +95,7 @@ export interface MaterialStockDetailProps {
   itemName: string;
   scope: StockScope;
   stockScope: MaterialStockScope;
-  stock: MaterialStock | null;
+  stock: DetailStock | null;
   productionQty: number | null;
   balances: UseQueryResult<BalanceView[]>;
   soleWarehouseId: number | null;
@@ -107,15 +106,11 @@ export interface MaterialStockDetailProps {
   countInput?: ReactNode;
 }
 
-interface Figure {
-  key: string;
-  label: string;
-  value: number | null;
-  tone?: 'short' | 'main';
-  text?: string;
-}
-
-const figuresOf = (stock: MaterialStock, productionQty: number | null): Figure[] => [
+const figuresOf = (
+  stock: DetailStock,
+  productionQty: number | null,
+  isProduct: boolean,
+): Figure[] => [
   ...(productionQty === null
     ? []
     : [
@@ -139,13 +134,28 @@ const figuresOf = (stock: MaterialStock, productionQty: number | null): Figure[]
     ? [{ key: 'regrind', label: tm.figures.regrind, value: stock.regrindQty }]
     : []),
   { key: 'onHand', label: t.table.onHandQty, value: stock.onHandQty },
-  {
-    key: 'reservedAndBlocked',
-    label: tm.figures.reservedAndBlocked,
-    value: stock.reservedQty + stock.pickedQty + stock.blockedQty,
-  },
-  { key: 'inTransit', label: t.table.inTransitQty, value: stock.inTransitQty },
-  { key: 'openPurchase', label: tm.table.openPurchaseQty, value: stock.openPurchaseQty },
+  ...(isProduct
+    ? [
+        {
+          key: 'reservedAndPicked',
+          label: t.table.reservedAndPicked,
+          value: stock.reservedQty + stock.pickedQty,
+        },
+        { key: 'blocked', label: t.table.blockedQty, value: stock.blockedQty },
+      ]
+    : [
+        {
+          key: 'reservedAndBlocked',
+          label: tm.figures.reservedAndBlocked,
+          value: stock.reservedQty + stock.pickedQty + stock.blockedQty,
+        },
+      ]),
+  ...(isProduct && stock.inTransitQty === 0
+    ? []
+    : [{ key: 'inTransit', label: t.table.inTransitQty, value: stock.inTransitQty }]),
+  ...(stock.openPurchaseQty === undefined
+    ? []
+    : [{ key: 'openPurchase', label: tm.table.openPurchaseQty, value: stock.openPurchaseQty }]),
   ...(productionQty === null
     ? []
     : [
@@ -174,8 +184,9 @@ export const MaterialStockDetail = ({
   actions,
   countInput,
 }: MaterialStockDetailProps) => {
-  const purchases = useOpenPurchases(stockScope.plantId, itemId);
-  const whereUsed = useWhereUsed(stockScope.plantId, itemId);
+  const isProduct = scope === 'product';
+  const purchases = useOpenPurchases(stockScope.plantId, itemId, !isProduct);
+  const whereUsed = useWhereUsed(stockScope.plantId, itemId, !isProduct);
   const pending = usePendingDecisions(
     soleWarehouseId === null ? null : { warehouseId: soleWarehouseId, itemId },
     scope,
@@ -206,9 +217,10 @@ export const MaterialStockDetail = ({
   const lotColumns: Column<BalanceView>[] = [
     {
       key: 'lot',
-      header: t.table.lot,
-      width: '168px',
-      render: (row) => cut(row.lotId === null ? t.values.noLot : (row.lotNo ?? t.values.unknown)),
+      header: t.table.shortLot,
+      width: '104px',
+      render: (row) =>
+        row.lotId === null ? t.values.noLot : <LotNoCell lotNo={row.lotNo ?? t.values.unknown} />,
     },
     {
       key: 'warehouse',
@@ -316,7 +328,8 @@ export const MaterialStockDetail = ({
       key: 'lot',
       header: t.rowDetail.lotNo,
       width: '200px',
-      render: (decision) => decision.lotNo ?? t.values.noLot,
+      render: (decision) =>
+        decision.lotNo == null ? t.values.noLot : <LotNoCell lotNo={decision.lotNo} />,
     },
     {
       key: 'type',
@@ -356,24 +369,7 @@ export const MaterialStockDetail = ({
         </Chip>
       ) : (
         stock !== null && (
-          <dl className="material-stock-figures" aria-label={tm.figures.label}>
-            {figuresOf(stock, productionQty).map((figure) => (
-              <div key={figure.key} data-tone={figure.tone}>
-                <dt>{figure.label}</dt>
-                <dd>
-                  {figure.value === null ? (
-                    t.values.empty
-                  ) : figure.text !== undefined ? (
-                    figure.text
-                  ) : (
-                    <>
-                      {formatQty(figure.value)} <span>{stock.uomCode}</span>
-                    </>
-                  )}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <StockFigures figures={figuresOf(stock, productionQty, isProduct)} uom={stock.uomCode} />
         )
       )}
 
@@ -385,7 +381,13 @@ export const MaterialStockDetail = ({
             <SubTable
               title={tm.warehouses.title}
               columns={warehouseColumns}
-              rows={toWarehouseStocks(rows, warehouses.entries, stockScope, t.values.unknown)}
+              rows={toWarehouseStocks(
+                rows,
+                warehouses.entries,
+                stockScope,
+                t.values.unknown,
+                !isProduct,
+              )}
               getRowId={(row) => String(row.warehouseId)}
               empty={tm.warehouses.empty}
               queries={[balances]}
@@ -410,22 +412,26 @@ export const MaterialStockDetail = ({
             />
           </>
         )}
-        <SubTable
-          title={tm.purchases.title}
-          columns={purchaseColumns}
-          rows={purchases.data ?? []}
-          getRowId={(line) => String(line.purchaseOrderLineId)}
-          empty={tm.purchases.empty}
-          queries={[purchases]}
-        />
-        <SubTable
-          title={tm.whereUsed.title}
-          columns={whereUsedColumns}
-          rows={whereUsed.data ?? []}
-          getRowId={(item) => String(item.itemId)}
-          empty={tm.whereUsed.empty}
-          queries={[whereUsed]}
-        />
+        {!isProduct && (
+          <>
+            <SubTable
+              title={tm.purchases.title}
+              columns={purchaseColumns}
+              rows={purchases.data ?? []}
+              getRowId={(line) => String(line.purchaseOrderLineId)}
+              empty={tm.purchases.empty}
+              queries={[purchases]}
+            />
+            <SubTable
+              title={tm.whereUsed.title}
+              columns={whereUsedColumns}
+              rows={whereUsed.data ?? []}
+              getRowId={(item) => String(item.itemId)}
+              empty={tm.whereUsed.empty}
+              queries={[whereUsed]}
+            />
+          </>
+        )}
         {(pendingRows.length > 0 || pending.isError) && (
           <SubTable
             title={t.rowDetail.pending}

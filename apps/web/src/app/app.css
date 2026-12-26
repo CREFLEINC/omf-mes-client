@@ -16391,6 +16391,15 @@ dialog.layout-editor-dialog {
   width: 112px;
 }
 
+.stock-status-search
+  .filter-bar
+  > .stock-status-item-type
+  > .field-cell.filter-field-md:has([role='combobox']) {
+  --reference-select-width: max-content;
+  width: max-content;
+  min-width: 128px;
+}
+
 .material-stock-status {
   display: inline-flex;
   flex-wrap: wrap;

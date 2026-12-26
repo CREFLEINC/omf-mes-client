@@ -16,30 +16,39 @@ import { ListTable } from '../../patterns/list-table';
 import { locationOptionLabel } from '../../patterns/location-label';
 import { formatQty } from '../../patterns/package-qty';
 import { ROW_PICK_CLASS } from '../../patterns/row-pick';
+import { SYSTEM_LOCATION_ROLE } from '../../patterns/system-location';
+import { warehouseLocalName } from '../../patterns/warehouse-name';
 import { formatTransactionAt } from './as-of';
 import { inventoryTone, qualityTone } from './code-tone';
 import type { StockCodeNames } from './code-names';
+import { CutCell, LotNoCell } from './cut-cells';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
 import { sortableKeysOf, toSortState, type SortKey } from './sort';
 import { toGroupKey, toRowKey, type BalanceView } from './types';
 import { groupAxisOf, type ViewAxis } from './view-axis';
 
 const t = messages.stockStatus;
+const systemRoles = messages.warehouseLocation.values.systemRoles;
+const WHOLE_LOCATION_SUFFIX = 'SYS-WHOLE';
+
+const NAME_CAP = 168;
+const PLACE_CAP = 128;
 
 const WIDTH = {
-  axis: '200px',
-  itemCode: '152px',
-  itemName: '160px',
-  lot: '144px',
-  onHandQty: '120px',
-  availableQty: '88px',
-  blocked: '136px',
-  inTransit: '88px',
-  uom: '96px',
-  code: '120px',
-  ownership: '128px',
-  lastTransactionAt: '168px',
-  inboundLot: '168px',
+  location: '112px',
+  warehouse: '112px',
+  itemCode: '128px',
+  itemName: '144px',
+  lot: '88px',
+  fullLot: '288px',
+  quantity: '96px',
+  reserved: '136px',
+  quality: '128px',
+  uom: '80px',
+  code: '96px',
+  ownership: '104px',
+  lastTransactionAt: '136px',
+  inboundLot: '152px',
   count: '96px',
 } as const;
 
@@ -48,6 +57,7 @@ export interface BalanceColumnDeps {
   uomLookup: ReferenceSource;
   partnerLookup: ReferenceSource;
   locationLookup?: ReferenceSource;
+  warehouseLookup?: ReferenceSource;
   codeNames?: StockCodeNames;
   selectedLotId: number | null;
   onToggleSelect: (lotId: number) => void;
@@ -84,7 +94,10 @@ const itemLabelOf = (row: BalanceView): string =>
       : `${row.itemCode} · ${row.itemName}`;
 
 export const locationLabelOf = (row: BalanceView, locationLookup?: ReferenceSource): string => {
-  if (row.locationId === null) return t.values.empty;
+  if (row.locationCode?.endsWith(WHOLE_LOCATION_SUFFIX) === true) {
+    return systemRoles[SYSTEM_LOCATION_ROLE.warehouseWhole];
+  }
+  if (row.locationId === null && row.locationCode === null) return t.values.empty;
   if (locationLookup !== undefined) {
     const named = toReference(locationLookup, row.locationId);
     if (named.kind === 'named') return named.label;
@@ -98,13 +111,57 @@ export const locationLabelOf = (row: BalanceView, locationLookup?: ReferenceSour
       });
 };
 
-const QUANTITY_KEYS: ReadonlySet<string> = new Set(['onHandQty', 'availableQty', 'blockedQty']);
+const isSpread = (row: BalanceView): boolean => row.onHandQty !== 0 || row.inTransitQty !== 0;
+
+export const warehouseLabelOf = (row: BalanceView, warehouseLookup?: ReferenceSource): string => {
+  if (row.warehouseId === null) return isSpread(row) ? t.values.severalPlaces : t.values.empty;
+  const named =
+    warehouseLookup === undefined ? null : toReference(warehouseLookup, row.warehouseId);
+  if (named?.kind === 'named') return named.label;
+  return row.warehouseName == null ? t.values.unknown : warehouseLocalName(row.warehouseName);
+};
+
+export const placeLocationLabelOf = (row: BalanceView, locationLookup?: ReferenceSource): string =>
+  row.locationId === null && row.locationCode === null && isSpread(row)
+    ? t.values.severalPlaces
+    : locationLabelOf(row, locationLookup);
+
+const NORMAL_QUALITY = 'NORMAL';
+
+const qualityCell = (row: BalanceView, codeNames?: StockCodeNames): ReactNode => {
+  const heldCount = row.heldLotCount ?? 0;
+  const code = row.qualityStatusCode;
+  const isItemRow = row.groupBy === 'ITEM';
+  const showsCode = !(heldCount > 0 && isItemRow && (code === null || code === NORMAL_QUALITY));
+  if (heldCount === 0 && code === null && isItemRow && isSpread(row)) {
+    return row.blockedQty > 0 ? t.values.includesHeld : t.values.mixedStatus;
+  }
+
+  return (
+    <span className="stock-status-cell-inline">
+      {showsCode && codeChip(code, codeNames?.quality, qualityTone)}
+      {heldCount > 0 && (
+        <Chip variant="status" status="warning" size="sm">
+          {isItemRow ? t.values.heldLotCount(heldCount) : t.values.held}
+        </Chip>
+      )}
+    </span>
+  );
+};
+
+const QUANTITY_KEYS: ReadonlySet<string> = new Set([
+  'onHandQty',
+  'availableQty',
+  'blockedQty',
+  'reservedAndPicked',
+]);
 
 export const buildBalanceColumns = ({
   view,
   uomLookup,
   partnerLookup,
   locationLookup,
+  warehouseLookup,
   codeNames,
   selectedLotId,
   onToggleSelect,
@@ -150,21 +207,14 @@ export const buildBalanceColumns = ({
     key: 'itemName',
     header: t.table.itemName,
     width: WIDTH.itemName,
-    render: (row) => {
-      const { name } = itemCodeNameOf(row);
-      return (
-        <CutHint className="cut-hint-text" text={name}>
-          {name}
-        </CutHint>
-      );
-    },
+    render: (row) => <CutCell text={itemCodeNameOf(row).name} maxWidth={NAME_CAP} />,
   };
 
   const specColumn = itemSpecColumn<BalanceView>((row) => ({ itemId: row.itemId }));
 
   const lotColumn: Column<BalanceView> = {
     key: 'lotNo',
-    header: t.table.lot,
+    header: t.table.shortLot,
     width: WIDTH.lot,
     render: (row) => {
       if (row.lotId === null) return t.values.noLot;
@@ -183,24 +233,33 @@ export const buildBalanceColumns = ({
             onToggleSelect(lotId);
           }}
         >
-          {name}
+          <LotNoCell lotNo={name} />
         </button>
       );
     },
   };
 
+  const fullLotColumn: Column<BalanceView> = {
+    key: 'fullLotNo',
+    header: t.table.fullLot,
+    width: WIDTH.fullLot,
+    render: (row) => (row.lotId === null ? t.values.empty : (row.lotNo ?? t.values.unknown)),
+  };
+
+  const warehouseColumn: Column<BalanceView> = {
+    key: 'warehouse',
+    header: t.table.warehouse,
+    width: WIDTH.warehouse,
+    render: (row) => <CutCell text={warehouseLabelOf(row, warehouseLookup)} maxWidth={PLACE_CAP} />,
+  };
+
   const locationColumn: Column<BalanceView> = {
     key: 'locationCode',
     header: t.table.location,
-    width: WIDTH.axis,
-    render: (row) => {
-      const label = locationLabelOf(row, locationLookup);
-      return (
-        <CutHint className="cut-hint-text" text={label}>
-          {label}
-        </CutHint>
-      );
-    },
+    width: WIDTH.location,
+    render: (row) => (
+      <CutCell text={placeLocationLabelOf(row, locationLookup)} maxWidth={PLACE_CAP} />
+    ),
   };
 
   const inboundLotColumn: Column<BalanceView> = {
@@ -232,72 +291,84 @@ export const buildBalanceColumns = ({
           },
         ];
 
-  const axisColumns: Column<BalanceView>[] = {
-    item: [itemColumn, itemNameColumn, specColumn, ...countColumn],
-    lot: [itemColumn, itemNameColumn, specColumn, lotColumn, ...countColumn, inboundLotColumn],
-    location: [locationColumn, itemColumn, itemNameColumn, specColumn, ...countColumn],
+  const quantityColumn = (
+    key: 'availableQty' | 'blockedQty' | 'inTransitQty',
+    header: string,
+  ): Column<BalanceView> => ({
+    key,
+    header,
+    width: WIDTH.quantity,
+    align: 'end',
+    render: (row) =>
+      key === 'inTransitQty' && row[key] === 0 ? t.values.empty : formatQty(row[key]),
+  });
+
+  const onHandColumn: Column<BalanceView> = {
+    key: 'onHandQty',
+    header: t.table.onHandQty,
+    width: WIDTH.quantity,
+    align: 'end',
+    render: (row) => (
+      <div className="stock-status-cell-inline">
+        <span>{formatQty(row.onHandQty)}</span>
+        {row.onHandQty < 0 && (
+          <Chip variant="status" status="warning" size="sm">
+            {t.values.negativeOnHand}
+          </Chip>
+        )}
+      </div>
+    ),
+  };
+
+  const reservedColumn: Column<BalanceView> = {
+    key: 'reservedAndPicked',
+    header: t.table.reservedAndPicked,
+    width: WIDTH.reserved,
+    align: 'end',
+    render: (row) => formatQty(row.reservedQty + row.pickedQty),
+  };
+
+  const uomColumn: Column<BalanceView> = {
+    key: 'uom',
+    header: t.table.uom,
+    width: WIDTH.uom,
+    render: (row) => describeReference(toReference(uomLookup, row.uomId)),
+  };
+
+  const placeColumns = {
+    item: [],
+    lot: [lotColumn, warehouseColumn, locationColumn],
+    location: [lotColumn],
   }[view];
 
   const columns: Column<BalanceView>[] = [
-    ...axisColumns,
-    {
-      key: 'onHandQty',
-      header: t.table.onHandQty,
-      width: WIDTH.onHandQty,
-      align: 'end',
-      render: (row) => (
-        <div className="stock-status-cell-inline">
-          <span>{formatQty(row.onHandQty)}</span>
-          {row.onHandQty < 0 && (
-            <Chip variant="status" status="warning" size="sm">
-              {t.values.negativeOnHand}
-            </Chip>
-          )}
-        </div>
-      ),
-    },
-    {
-      key: 'availableQty',
-      header: t.table.availableQty,
-      width: WIDTH.availableQty,
-      align: 'end',
-      render: (row) => formatQty(row.availableQty),
-    },
-    {
-      key: 'blockedQty',
-      header: t.table.blockedQty,
-      width: WIDTH.blocked,
-      align: 'end',
-      render: (row) => (
-        <div className="stock-status-cell-inline">
-          <span>{formatQty(row.blockedQty)}</span>
-          {row.heldLotCount !== null && row.heldLotCount > 0 && (
-            <Chip variant="status" status="warning" size="sm">
-              {t.values.heldLotCount(row.heldLotCount)}
-            </Chip>
-          )}
-        </div>
-      ),
-    },
-    {
-      key: 'inTransitQty',
-      header: t.table.inTransitQty,
-      width: WIDTH.inTransit,
-      align: 'end',
-      render: (row) => (row.inTransitQty === 0 ? t.values.empty : formatQty(row.inTransitQty)),
-    },
-    {
-      key: 'uom',
-      header: t.table.uom,
-      width: WIDTH.uom,
-      render: (row) => describeReference(toReference(uomLookup, row.uomId)),
-    },
+    ...(view === 'location' ? [warehouseColumn, locationColumn] : []),
+    itemColumn,
+    itemNameColumn,
+    ...placeColumns,
+    ...countColumn,
+    quantityColumn('availableQty', t.table.availableQty),
+    onHandColumn,
+    ...(view === 'item' ? [reservedColumn] : []),
+    ...(view === 'item' ? [] : [uomColumn]),
+    quantityColumn('blockedQty', t.table.blockedQty),
+    ...(view === 'item' ? [uomColumn] : []),
     {
       key: 'qualityStatusCode',
       header: t.table.qualityStatus,
-      width: WIDTH.code,
-      render: (row) => codeChip(row.qualityStatusCode, codeNames?.quality, qualityTone),
+      width: WIDTH.quality,
+      render: (row) => qualityCell(row, codeNames),
     },
+    specColumn,
+    ...(view === 'lot' ? [inboundLotColumn] : []),
+    {
+      key: 'lastTransactionAt',
+      header: t.table.lastTransactionAt,
+      width: WIDTH.lastTransactionAt,
+      align: 'center',
+      render: (row) => orEmptyMark(formatTransactionAt(row.lastTransactionAt)),
+    },
+    quantityColumn('inTransitQty', t.table.inTransitQty),
     {
       key: 'inventoryStatusCode',
       header: t.table.inventoryStatus,
@@ -318,13 +389,7 @@ export const buildBalanceColumns = ({
         </div>
       ),
     },
-    {
-      key: 'lastTransactionAt',
-      header: t.table.lastTransactionAt,
-      width: WIDTH.lastTransactionAt,
-      align: 'center',
-      render: (row) => orEmptyMark(formatTransactionAt(row.lastTransactionAt)),
-    },
+    ...(view === 'item' ? [] : [fullLotColumn]),
   ];
 
   const sortable = new Set<string>(sortableKeysOf(view));
@@ -379,6 +444,7 @@ export const BalanceTable = ({
   uomLookup,
   partnerLookup,
   locationLookup,
+  warehouseLookup,
   codeNames,
   pickedRowKey,
   onPickRow,
@@ -391,6 +457,7 @@ export const BalanceTable = ({
     view,
     ...lookups,
     ...(locationLookup === undefined ? {} : { locationLookup }),
+    ...(warehouseLookup === undefined ? {} : { warehouseLookup }),
     codeNames,
     selectedLotId,
     onToggleSelect,
@@ -451,7 +518,8 @@ export const BalanceTable = ({
     <>
       <ListTable
         label={t.panes.list}
-        storageKey="omf-mes:stock-status:columns:balances"
+        key={view}
+        storageKey={`omf-mes:stock-status:columns:balances:${view}`}
         className="stock-status-balance-table"
         freeGrow
         columns={columns}

@@ -1,10 +1,9 @@
 import type { MaterialStockPage, MaterialStockQuery } from '@omf-mes/api-client';
-import { Button, Icon, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { CountChip } from '../../patterns/count-chip';
+import { ExportButton } from './export-button';
 import type { BalanceFilters } from './filters';
 import { MATERIAL_STOCK_TONES, materialStatusChoices } from './material-stock';
 import { downloadMaterialStocks } from './material-stock-export';
@@ -32,24 +31,15 @@ export const MaterialStockSummary = ({
   onStatusChange,
 }: MaterialStockSummaryProps) => {
   const { client } = useApiClient();
-  const toast = useToast();
-  const [isExporting, setIsExporting] = useState(false);
 
   if (isBlind) return null;
 
   const exportAll = async (): Promise<void> => {
-    setIsExporting(true);
-    try {
-      await downloadMaterialStocks(
-        await fetchAllMaterialStocks(client, query),
-        hasFinishedItem,
-        new Date(),
-      );
-    } catch {
-      toast.show({ variant: 'error', description: t.exportFailed });
-    } finally {
-      setIsExporting(false);
-    }
+    await downloadMaterialStocks(
+      await fetchAllMaterialStocks(client, query),
+      hasFinishedItem,
+      new Date(),
+    );
   };
 
   const describe = (choice: StockStatus) => {
@@ -104,17 +94,7 @@ export const MaterialStockSummary = ({
       {hasFinishedItem && data?.producibleQty != null && (
         <span className="material-stock-producible">{t.producible(data.producibleQty)}</span>
       )}
-      <Button
-        size="sm"
-        variant="outlined"
-        leadingIcon={<Icon name="download" size={18} aria-hidden="true" />}
-        disabled={isExporting || data === undefined || data.page.total === 0}
-        onClick={() => {
-          void exportAll();
-        }}
-      >
-        {isExporting ? t.exporting : t.export}
-      </Button>
+      <ExportButton disabled={data === undefined || data.page.total === 0} onExport={exportAll} />
     </>
   );
 };

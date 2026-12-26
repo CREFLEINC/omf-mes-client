@@ -60,6 +60,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     finishedItem: 'Chọn thành phẩm',
     productionQty: 'Số lượng sản xuất',
     keyword: 'Tìm mặt hàng',
+    itemType: 'Loại mặt hàng',
   },
   fields: {
     warehouse: 'Kho',
@@ -96,6 +97,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     exportFailed: 'Không tải được tệp Excel. Vui lòng thử lại.',
     exportSheet: 'Danh sách tồn kho',
     exportFileName: (stamp: string): string => `ton_kho_vat_tu_${stamp}.xlsx`,
+    productExportFileName: (stamp: string): string => `ton_kho_thanh_pham_${stamp}.xlsx`,
     table: {
       unitRequiredQty: 'Định mức/sản phẩm',
       requiredQty: 'Nhu cầu',
@@ -153,6 +155,9 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     },
   },
   rowDetail: {
+    lotPlaces: 'Nơi có LOT',
+    noLotPlaces: 'LOT không còn ở kho nào',
+    locationLots: 'Tồn kho theo LOT tại vị trí này',
     info: 'Tóm tắt tồn kho',
     summary: 'Dòng đã chọn',
     lots: 'Tồn kho theo LOT',
@@ -252,6 +257,10 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     ownership: 'Sở hữu',
     lastTransactionAt: 'Giao dịch gần nhất',
     inboundLot: 'LOT nhập hàng',
+    warehouse: 'Kho',
+    shortLot: 'LOT',
+    fullLot: 'Số LOT đầy đủ',
+    reservedAndPicked: 'Đặt trước, đã lấy',
     select: 'Chi tiết',
   },
   groupHeader: {
@@ -309,7 +318,11 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     noLot: '(Không theo LOT)',
     ownedBySelf: '(Công ty sở hữu)',
     negativeOnHand: 'Hiện có âm',
-    heldLotCount: (count: number): string => `${String(count)} LOT tạm giữ`,
+    heldLotCount: (count: number): string => `Có ${String(count)} LOT tạm giữ`,
+    held: 'Tạm giữ',
+    includesHeld: 'Có tạm giữ',
+    mixedStatus: 'Nhiều trạng thái',
+    severalPlaces: 'Nhiều nơi',
     inactiveSuffix: ' (không dùng)',
   },
   detail: {
