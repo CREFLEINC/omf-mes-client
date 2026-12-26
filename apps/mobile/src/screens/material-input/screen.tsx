@@ -30,6 +30,10 @@ import { useScanField } from '../../patterns/use-scan-field';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { CancelDialog } from './cancel-dialog';
 import {
+  isMoldCode,
+  isShotCountExceeded,
+  moldOfCode,
+  needsMoldScan,
   ordersAtEquipment,
   parseQty,
   refusalOf,
@@ -39,19 +43,25 @@ import {
   toNeedRows,
   usedOnLot,
   type InputRecord,
+  type Mold,
   type NeedRow,
   type WorkOrder,
 } from './model';
+import { MoldTable, type MoldLine } from './mold-table';
 import { NeedTable } from './need-table';
 import { equipmentNameOf, OrderList, type ListNotice } from './order-list';
 import {
   materialInputKeys,
   useCancelInput,
+  useConfirmMold,
   useFreshBoard,
   useInputBoard,
   useInputCheck,
+  useMoldSearch,
   useOpenOrders,
   useOpenSessions,
+  useOrderDetail,
+  usePlannedMold,
   useRecordInput,
   type CancelReason,
 } from './queries';
@@ -116,6 +126,12 @@ export const MaterialInputScreen = () => {
   const recordInput = useRecordInput();
   const cancelInput = useCancelInput();
 
+  const plannedMoldId = order?.plannedMoldId ?? null;
+  const detail = useOrderDetail(plannedMoldId === null ? null : workOrderId);
+  const plannedMold = usePlannedMold(plannedMoldId);
+  const searchMolds = useMoldSearch();
+  const confirmMoldOnServer = useConfirmMold();
+
   const [banner, setBanner] = useState<Banner | null>(null);
   const [last, setLast] = useState<Last | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -129,7 +145,8 @@ export const MaterialInputScreen = () => {
   const offline = !online || lost;
   const session = order === null ? null : sessionOf(sessions.data ?? []);
   const notStarted = session?.notStarted === true && sessions.isSuccess;
-  const busy = checking || recordInput.isPending || cancelInput.isPending;
+  const busy =
+    checking || recordInput.isPending || cancelInput.isPending || confirmMoldOnServer.isPending;
 
   useEffect(() => {
     if (online && lost) setLost(false);
@@ -238,6 +255,42 @@ export const MaterialInputScreen = () => {
     return true;
   };
 
+  const confirmMold = async (mold: Mold, workOrderId: number, workerNo: string): Promise<void> => {
+    const workSessionId = session?.workSessionId ?? null;
+    if (workSessionId === null) {
+      reject(t.mold.failed, [mold.moldCode]);
+      return;
+    }
+    try {
+      await confirmMoldOnServer.mutateAsync({
+        workOrderId,
+        workSessionId,
+        moldId: mold.moldId,
+        workerNo,
+        idempotencyKey: keyFor(`mold:${String(workSessionId)}:${String(mold.moldId)}`),
+      });
+    } catch (cause) {
+      failed(cause, t.mold.failed, [mold.moldCode]);
+      return;
+    }
+    attempt.current = null;
+    signal('confirm');
+    setBanner({
+      variant: 'success',
+      title: t.mold.confirmed(mold.moldCode),
+      lines: isShotCountExceeded(mold) ? [t.mold.shotCountExceeded] : [],
+    });
+  };
+
+  const otherMoldOf = async (code: string): Promise<Mold | null> => {
+    try {
+      return moldOfCode(await searchMolds(code), code);
+    } catch (cause) {
+      if (isNetworkFailure(cause)) throw cause;
+      return null;
+    }
+  };
+
   const scanLot = async (code: string): Promise<void> => {
     if (order === null) return;
     if (worker === null) {
@@ -251,11 +304,22 @@ export const MaterialInputScreen = () => {
     setDraft(null);
     setPadOpen(false);
     setLast(null);
+    const mold = plannedMold.data;
+    if (mold !== undefined && isMoldCode(mold, code)) {
+      await confirmMold(mold, order.workOrderId, worker.workerNo);
+      return;
+    }
     setChecking(true);
     try {
       const lot = await findLot(client, code, true);
       if (lot === null) {
-        reject(t.result.notFound(code));
+        if (mold === undefined) {
+          reject(t.result.notFound(code));
+          return;
+        }
+        const other = await otherMoldOf(code);
+        if (other === null) reject(t.mold.notFound(code));
+        else reject(t.mold.other, [t.mold.planned(mold.moldCode), t.mold.scanned(other.moldCode)]);
         return;
       }
       const check = await checkInput(order.workOrderId, lot.lotId);
@@ -424,6 +488,12 @@ export const MaterialInputScreen = () => {
   }
 
   const rows = board.data === undefined ? [] : toNeedRows(board.data);
+  const moldDone =
+    session?.moldConfirmed === true || (detail.isSuccess && !needsMoldScan(detail.data));
+  const moldLine: MoldLine | null =
+    plannedMold.data === undefined || detail.isPending
+      ? null
+      : { code: plannedMold.data.moldCode, name: plannedMold.data.moldName, done: moldDone };
   const draftQty = draft === null ? null : parseQty(draft.qty);
   const headSub = [equipmentNameOf(order), order.itemCode ?? '']
     .filter((each) => each !== '')
@@ -465,7 +535,11 @@ export const MaterialInputScreen = () => {
         </AlertBanner>
       ) : null}
 
-      <ScanZone field={scanField} label={t.order.scan} prompt={t.order.scanSub} />
+      <ScanZone
+        field={scanField}
+        label={moldLine === null || moldLine.done ? t.order.scan : t.order.scanWithMold}
+        prompt={t.order.scanSub}
+      />
       {checking ? <p role="status">{t.order.checking}</p> : null}
 
       {banner === null || draft !== null ? null : (
@@ -520,6 +594,8 @@ export const MaterialInputScreen = () => {
           {...(draft.qty === '' ? { note: t.result.qtyUnknown } : {})}
         />
       )}
+
+      {moldLine === null ? null : <MoldTable mold={moldLine} />}
 
       {board.isPending ? <p role="status">{t.order.loading}</p> : null}
       {board.isError ? (

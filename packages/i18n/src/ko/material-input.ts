@@ -22,6 +22,7 @@ export const materialInput = {
 
   order: {
     scan: '자재 LOT 을 스캔해 주세요',
+    scanWithMold: '자재 LOT 이나 금형을 스캔해 주세요',
     scanSub: '스캔하면 바로 투입 등록됩니다',
     loading: '투입 현황을 불러오는 중입니다.',
     loadFailed: '투입 현황을 불러오지 못했습니다.',
@@ -44,6 +45,20 @@ export const materialInput = {
     cancelColumn: '투입 취소',
     cancel: (item: string) => `${item} 투입 취소`,
     none: '투입할 자재가 없습니다',
+  },
+
+  mold: {
+    title: '투입할 금형',
+    state: '상태',
+    toScan: '스캔 필요',
+    mounted: '장착 완료',
+    confirmed: (mold: string) => `금형 ${mold} 장착 확인되었습니다`,
+    other: '계획과 다른 금형입니다',
+    failed: '금형 장착을 확인하지 못했습니다',
+    planned: (mold: string) => `계획 금형 ${mold}`,
+    scanned: (mold: string) => `스캔한 금형 ${mold}`,
+    shotCountExceeded: '적정 타수를 넘은 금형입니다. 교체를 검토해 주세요',
+    notFound: (code: string) => `${code} LOT 이나 금형을 찾을 수 없습니다`,
   },
 
   result: {

@@ -2,6 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import {
   inputQtyOf,
+  isMoldCode,
+  isShotCountExceeded,
+  moldOfCode,
+  needsMoldScan,
   ordersAtEquipment,
   parseQty,
   refusalOf,
@@ -258,13 +262,29 @@ describe('작업 중 W/O', () => {
   });
 
   it('열린 작업이 하나면 그 작업에 투입을 잇는다', () => {
-    expect(sessionOf([session()])).toEqual({ workSessionId: 900, notStarted: false });
+    expect(sessionOf([session()])).toEqual({
+      workSessionId: 900,
+      notStarted: false,
+      moldConfirmed: false,
+    });
+  });
+
+  it('열린 작업에 금형 확인 시각이 있으면 금형을 확인한 것으로 본다', () => {
+    expect(
+      sessionOf([session({ moldConfirmedAt: '2026-12-26T03:00:00.000Z' })]).moldConfirmed,
+    ).toBe(true);
+    expect(
+      sessionOf([
+        session({ endedAt: '2026-12-25T09:00:00+07:00', moldConfirmedAt: '2026-12-25T08:10:00Z' }),
+      ]).moldConfirmed,
+    ).toBe(false);
   });
 
   it('열린 작업이 여럿이면 작업을 잇지 않는다', () => {
     expect(sessionOf([session(), session({ workSessionId: 901 })])).toEqual({
       workSessionId: null,
       notStarted: false,
+      moldConfirmed: false,
     });
   });
 
@@ -274,6 +294,39 @@ describe('작업 중 W/O', () => {
     expect(sessionOf([closed]).notStarted).toBe(true);
     expect(sessionOf([]).notStarted).toBe(true);
     expect(sessionOf([session()]).notStarted).toBe(false);
+  });
+});
+
+describe('금형 스캔', () => {
+  it('계획 금형이 앞 작업 금형과 다르면 스캔이 필요하다', () => {
+    expect(needsMoldScan({ plannedMoldId: 2, previousMoldId: 3 })).toBe(true);
+    expect(needsMoldScan({ plannedMoldId: 2, previousMoldId: null })).toBe(true);
+    expect(needsMoldScan({ plannedMoldId: 2 })).toBe(true);
+  });
+
+  it('앞 작업 금형이 그대로거나 계획 금형이 없으면 스캔하지 않는다', () => {
+    expect(needsMoldScan({ plannedMoldId: 2, previousMoldId: 2 })).toBe(false);
+    expect(needsMoldScan({ plannedMoldId: null, previousMoldId: null })).toBe(false);
+    expect(needsMoldScan({})).toBe(false);
+  });
+
+  it('금형 코드는 대소문자와 앞뒤 공백을 가리지 않고 견준다', () => {
+    expect(isMoldCode({ moldCode: 'MD-02' }, ' md-02 ')).toBe(true);
+    expect(isMoldCode({ moldCode: 'MD-02' }, 'MD-020')).toBe(false);
+  });
+
+  it('검색 결과에서 코드가 똑같은 금형만 고른다', () => {
+    const molds = [{ moldCode: 'MD-020' }, { moldCode: 'MD-02' }];
+
+    expect(moldOfCode(molds, 'MD-02')).toBe(molds[1]);
+    expect(moldOfCode(molds, 'MD-0')).toBeNull();
+  });
+
+  it('남은 타수가 0 이하면 적정 타수를 넘은 금형이다', () => {
+    expect(isShotCountExceeded({ availableShotCount: 0 })).toBe(true);
+    expect(isShotCountExceeded({ availableShotCount: 10 })).toBe(false);
+    expect(isShotCountExceeded({ availableShotCount: null })).toBe(false);
+    expect(isShotCountExceeded({})).toBe(false);
   });
 });
 

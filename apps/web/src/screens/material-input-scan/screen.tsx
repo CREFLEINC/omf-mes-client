@@ -103,7 +103,7 @@ import {
 } from './pending-input';
 import { SEND_TIMING } from './send-timing';
 import { WipPickDialog } from './wip-pick-dialog';
-import { useOpenWorkSession } from './session';
+import { useConfirmSessionMold, useOpenWorkSession } from './session';
 import { isEmergencyTypeCode } from './work-order-type';
 import './uniform.css';
 
@@ -235,7 +235,8 @@ export const MaterialInputScanScreen = () => {
   const inboundGroups = useInboundGroups(workOrderId, isIssuedLotsShown);
   const isWipOnly = scanMode === 'wipOnly';
   const [isWipPickOpen, setWipPickOpen] = useState(false);
-  const { workSessionId, isNotStarted } = useOpenWorkSession(workOrderId);
+  const { workSessionId, isNotStarted, isMoldConfirmed } = useOpenWorkSession(workOrderId);
+  const confirmSessionMold = useConfirmSessionMold();
 
   const [qtyDrafts, setQtyDrafts] = useState<QtyDrafts>(EMPTY_QTY_DRAFTS);
   const outbox = useOutbox();
@@ -280,6 +281,20 @@ export const MaterialInputScanScreen = () => {
         onSuccess: (outcome) => {
           if (outcome.kind === 'material' || outcome.kind === 'mold') setToastOutcome(outcome);
           setDraft((prev) => applyScan(prev, outcome));
+          if (
+            outcome.kind === 'mold' &&
+            workOrderId !== null &&
+            workSessionId !== null &&
+            workerNo !== null &&
+            workOrder?.plannedMoldId === outcome.mold.moldId
+          ) {
+            confirmSessionMold.mutate({
+              workOrderId,
+              workSessionId,
+              moldId: outcome.mold.moldId,
+              workerNo,
+            });
+          }
           if (outcome.kind === 'material') {
             setSelectedLotId(outcome.material.lotId);
             const reason = live.current.beginInput(outcome.material);
@@ -1125,7 +1140,9 @@ export const MaterialInputScanScreen = () => {
         );
   const moldId = draft.mold?.moldId ?? workOrder?.plannedMoldId ?? null;
   const isMoldMounted =
-    draft.mold !== null || (workOrder !== undefined && !needsMoldScan(workOrder));
+    draft.mold !== null ||
+    isMoldConfirmed ||
+    (workOrder !== undefined && !needsMoldScan(workOrder));
 
   const wipSource = workOrder?.wipSourceOperation ?? null;
   const inProcessProbe = useWipCandidates(

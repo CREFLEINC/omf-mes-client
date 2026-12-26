@@ -180,6 +180,10 @@
   margin-bottom: var(--space-4, 16px);
 }
 
+.list-box.minput-table__box--mold {
+  margin-bottom: 0;
+}
+
 .minput-table--needs td {
   height: 40px;
 }

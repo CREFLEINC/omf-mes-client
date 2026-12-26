@@ -6,6 +6,7 @@ export type IssuedLot = components['schemas']['IssuedLotRow'];
 export type PendingIssue = components['schemas']['PendingIssueRow'];
 export type Consumption = components['schemas']['MaterialConsumption'];
 export type WorkSession = components['schemas']['WorkSession'];
+export type Mold = components['schemas']['Mold'];
 
 const RELEASED = 'RELEASED';
 const SERVER_MADE_TYPES: readonly string[] = ['IN_PROCESS_AUTO', 'BACKFLUSH'];
@@ -34,6 +35,7 @@ const isOpenSession = (session: Pick<WorkSession, 'endedAt'>): boolean =>
 export interface OrderSession {
   workSessionId: number | null;
   notStarted: boolean;
+  moldConfirmed: boolean;
 }
 
 export const sessionOf = (sessions: readonly WorkSession[]): OrderSession => {
@@ -42,8 +44,28 @@ export const sessionOf = (sessions: readonly WorkSession[]): OrderSession => {
   return {
     workSessionId: open.length === 1 ? (open[0]?.workSessionId ?? null) : null,
     notStarted: open.length === 0,
+    moldConfirmed: open.some((session) => session.moldConfirmedAt !== undefined),
   };
 };
+
+export const needsMoldScan = (order: {
+  plannedMoldId?: number | null;
+  previousMoldId?: number | null;
+}): boolean => order.plannedMoldId != null && order.previousMoldId !== order.plannedMoldId;
+
+const sameCode = (a: string, b: string): boolean =>
+  a.trim().toUpperCase() === b.trim().toUpperCase();
+
+export const isMoldCode = (mold: Pick<Mold, 'moldCode'>, code: string): boolean =>
+  sameCode(mold.moldCode, code);
+
+export const moldOfCode = <T extends Pick<Mold, 'moldCode'>>(
+  molds: readonly T[],
+  code: string,
+): T | null => molds.find((mold) => isMoldCode(mold, code)) ?? null;
+
+export const isShotCountExceeded = (mold: Pick<Mold, 'availableShotCount'>): boolean =>
+  mold.availableShotCount != null && mold.availableShotCount <= 0;
 
 export interface InputRecord {
   materialConsumptionId: number;
