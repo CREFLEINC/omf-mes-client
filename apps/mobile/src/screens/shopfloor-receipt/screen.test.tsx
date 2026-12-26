@@ -636,23 +636,49 @@ describe('생산창고 입고 화면', () => {
       expect(screen.queryByRole('button', { name: `${ISSUE_NO} 수령` })).toBeNull();
     });
 
-    it('연결이 끊긴 채 받은 출고는 전송 대기로 알리고 받을 자재 목록에서 뺀다', async () => {
+    it('연결이 끊긴 채 받은 출고는 전송 대기로 알리고, 전송된 뒤에도 받을 자재 목록에 다시 나오지 않는다', async () => {
       token.value = tokenFor(55);
       const user = userEvent.setup();
+      let connected = false;
+      let askedAfterSend = false;
       const lostReceipt: StubRoute = {
         match: (req) =>
           req.method === 'POST' && new URL(req.url).pathname === '/logistics/shopfloor-receipts',
         respond: () => {
-          throw new TypeError('Failed to fetch');
+          if (!connected) throw new TypeError('Failed to fetch');
+          return jsonResponse({ shopfloorReceipt: { shopfloorReceiptId: 900 } }, { status: 201 });
         },
       };
-      mount({ extra: [terminalRoute(51), waitingRoute([]), lostReceipt] });
+      const waiting = waitingRoute([]);
+      mount({
+        extra: [
+          terminalRoute(51),
+          {
+            match: waiting.match,
+            respond: (req) => {
+              if (!connected) return waiting.respond(req);
+              askedAfterSend = true;
+              return jsonResponse({ items: [], page });
+            },
+          },
+          lostReceipt,
+        ],
+      });
       await user.click(await screen.findByRole('button', { name: `${ISSUE_NO} 수령` }));
       await typeReceived(user, '500');
       await user.click(screen.getByRole('button', { name: '입고 확정' }));
 
       expect(await screen.findByText('RM-1001 500 EA 전송 대기')).toBeTruthy();
       expect(await screen.findByRole('region', { name: '받을 자재' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: `${ISSUE_NO} 수령` })).toBeNull();
+
+      connected = true;
+      globalThis.dispatchEvent(new Event('online'));
+
+      await waitFor(() => {
+        expect(askedAfterSend).toBe(true);
+      });
+      expect(await screen.findByText('이 창고로 받을 자재가 없습니다')).toBeTruthy();
       expect(screen.queryByRole('button', { name: `${ISSUE_NO} 수령` })).toBeNull();
     });
 

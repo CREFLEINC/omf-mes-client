@@ -3,6 +3,7 @@ import type { ManagedWarehouse } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { playErrorTone } from '../../patterns/error-tone';
+import { useResetAfterSend } from '../../patterns/reset-after-send';
 import { signal } from '../../patterns/scan-feedback';
 import { ScanZone } from '../../patterns/scan-zone';
 
@@ -38,6 +39,7 @@ import { DispatchCancelPanel } from './dispatch-cancel-panel';
 import {
   useArrivalWarehouseId,
   useLotBalances,
+  unfinishedTransfersKey,
   useUnfinishedTransfers,
   useWarehouses,
   transferWithLot,
@@ -124,6 +126,7 @@ export const StockTransferScreen = () => {
     () => notYetArrived(unfinished.data ?? [], pendingOf(ARRIVE_LABEL), arrivedIds),
     [unfinished.data, pendingOf, arrivedIds],
   );
+  useResetAfterSend(pendingOf(ARRIVE_LABEL).length, unfinishedTransfersKey);
   const arrivals = sendOnly || unfinished.data === undefined ? undefined : waitingArrivals;
   const arrivalsLoading = !sendOnly && unfinished.isLoading;
   const toZones = useZones(toWarehouseId);

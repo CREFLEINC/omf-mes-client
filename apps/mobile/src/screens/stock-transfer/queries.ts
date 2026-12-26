@@ -102,13 +102,15 @@ export const withLines = (
     }),
   );
 
+export const unfinishedTransfersKey = ['stock-transfer-unfinished'] as const;
+
 export const useUnfinishedTransfers = (
   toWarehouseId: number | null | undefined,
 ): UseQueryResult<UnfinishedTransfer[]> => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: ['stock-transfer-unfinished', toWarehouseId ?? null] as const,
+    queryKey: [...unfinishedTransfersKey, toWarehouseId ?? null] as const,
     enabled: toWarehouseId !== undefined,
     staleTime: 0,
     gcTime: 0,

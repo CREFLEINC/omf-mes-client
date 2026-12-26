@@ -21,6 +21,7 @@ import { useOnlineStatus } from '../../patterns/online-status';
 import { useOutbox } from '../../patterns/outbox';
 import { RejectedNotice } from '../../patterns/rejected-notice';
 import { rowNumberStyle } from '../../patterns/row-number';
+import { useResetAfterSend } from '../../patterns/reset-after-send';
 import { signal } from '../../patterns/scan-feedback';
 import { ScanReplaceDialog } from '../../patterns/scan-replace-dialog';
 import { ScanZone } from '../../patterns/scan-zone';
@@ -45,6 +46,7 @@ import { useWarehouseFacts } from '../putaway/queries';
 import { TransferArrival } from '../stock-transfer/arrival';
 import {
   transferWithLot,
+  unfinishedTransfersKey,
   useUnfinishedTransfers,
   type UnfinishedTransfer,
 } from '../stock-transfer/queries';
@@ -152,7 +154,10 @@ export const ShopfloorReceiptScreen = () => {
     typeof terminalWarehouseId === 'number';
   const arrivals = useUnfinishedTransfers(takesTransfers ? terminalWarehouseId : undefined);
   const [arrivedIds, setArrivedIds] = useState<ReadonlySet<number>>(new Set());
-  const waitingArrivals = notYetArrived(arrivals.data ?? [], pendingOf(ARRIVE_LABEL), arrivedIds);
+  const queuedArrivals = pendingOf(ARRIVE_LABEL);
+  const waitingArrivals = notYetArrived(arrivals.data ?? [], queuedArrivals, arrivedIds);
+  useResetAfterSend(queuedArrivals.length, unfinishedTransfersKey);
+  useResetAfterSend(pendingOf(RECEIPT_LABEL).length, waitingIssueKeys.all);
   const [arriving, setArriving] = useState<{
     found: UnfinishedTransfer;
     firstLotId: number | null;
