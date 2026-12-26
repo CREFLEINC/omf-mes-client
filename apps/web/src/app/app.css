@@ -8100,6 +8100,10 @@ button.work-order-progress-tl-seg[aria-current='true'] {
   margin: 0;
 }
 
+.disposition-save-error {
+  scroll-margin-block: var(--space-4);
+}
+
 .disposition-side > .disposition-box {
   margin-top: 0;
   padding: 0;

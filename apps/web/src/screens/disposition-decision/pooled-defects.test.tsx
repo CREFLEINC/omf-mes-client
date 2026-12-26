@@ -1,7 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { jsonResponse, renderWithProviders, type StubFetch } from '../../test/api-harness';
 import { DispositionBox } from './disposition-box';
@@ -57,6 +57,10 @@ const decisionBodies = async (): Promise<unknown[]> =>
       .filter((request) => request.method === 'POST')
       .map((request) => request.clone().json() as Promise<unknown>),
   );
+
+afterEach(() => {
+  Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+});
 
 describe('여러 LOT 에서 모은 불량의 처분', () => {
   it('불량이 나온 LOT 별 수량을 보이고, 처분이 모인 수량 전부에 적용된다고 알린다', async () => {
@@ -131,4 +135,28 @@ describe('여러 LOT 에서 모은 불량의 처분', () => {
       );
     },
   );
+
+  it.each([
+    ['다시 불러와야 풀리는 충돌', 'VERSION_CONFLICT'],
+    ['이미 끝난 부적합', 'INVALID_STATE'],
+  ])('%s 이면 안내가 보이게 화면을 한 번만 옮긴다', async (_name, code) => {
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = function (this: Element) {
+      scrolled(this.querySelector('[role="alert"]') !== null);
+    };
+    const server = pooled([removed(1, 2)], {
+      saveResponse: () =>
+        jsonResponse(conflictResponseFixture({ code, conflictCause: 'user' }), { status: 409 }),
+    });
+    const user = renderBox(server);
+
+    await scrap(user);
+    await user.type(screen.getByLabelText(t.form.reasonLabel), '합성 사유');
+    expect(scrolled).not.toHaveBeenCalled();
+    await saveAndConfirm(user);
+    await screen.findByRole('alert');
+    await user.type(screen.getByLabelText(t.form.reasonLabel), ' 덧붙임');
+
+    expect(scrolled.mock.calls).toEqual([[true]]);
+  });
 });

@@ -241,6 +241,11 @@ export const DispositionBox = ({
     },
   });
 
+  const writeError = useMemo(
+    () => shownWriteError(write.error) ?? concessionWrite.error,
+    [write.error, concessionWrite.error],
+  );
+
   useEffect(() => {
     setForm(EMPTY_DECISION_FORM);
     setShowErrors(false);
@@ -479,7 +484,7 @@ export const DispositionBox = ({
             inspectionRequestNo={detailView?.inspectionRequestNo}
             uomId={uomId}
             uoms={uoms}
-            writeError={write.error ? shownWriteError(write.error) : concessionWrite.error}
+            writeError={writeError}
             isSaving={write.isSaving || concessionWrite.isSaving}
             canCancel={hasDecisionInput(form)}
             onChange={(next) => {
