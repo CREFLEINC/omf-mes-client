@@ -226,6 +226,7 @@ export const useMaterialLots = (
 export interface PurchaseOrdersQuery {
   plantId: number;
   q: string;
+  due: { from: string; to: string } | null;
   page: number;
   size: number;
 }
@@ -246,6 +247,9 @@ export const fetchMaterialLotPurchaseOrders = async (
         query: {
           plantId: query.plantId,
           ...(q === '' ? {} : { q }),
+          ...(query.due === null
+            ? {}
+            : { expectedReceiptDateFrom: query.due.from, expectedReceiptDateTo: query.due.to }),
           page: query.page,
           size: clampSize(query.size),
         },

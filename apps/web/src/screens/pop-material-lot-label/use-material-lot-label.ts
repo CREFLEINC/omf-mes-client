@@ -27,7 +27,7 @@ import {
 } from '../../patterns/material-lot-precreate';
 import { reviseMaterialLot } from '../../patterns/material-lot-revise';
 import { formatBaseQty } from '../../patterns/package-qty';
-import { rowsBefore, usePcPage } from '../../patterns/pop-pc';
+import { usePcPage } from '../../patterns/pop-pc';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { puToast } from '../../patterns/pop-uniform';
 import { toApiError } from '../../patterns/request';
@@ -166,11 +166,7 @@ export const useMaterialLotLabel = ({ isPaged = false }: { isPaged?: boolean } =
   useEffect(() => {
     if (isMissingRoute(poError)) setPoRouteMissing(true);
   }, [poError]);
-  const foundPos = purchaseOrders.data?.items ?? [];
-  const poRows =
-    isPaged && due !== null
-      ? foundPos.slice(rowsBefore(poPage), poPage.page * poPage.size)
-      : foundPos;
+  const poRows = purchaseOrders.data?.items ?? [];
   const poTotal = purchaseOrders.data?.total ?? 0;
 
   const poLines = useMaterialLotPurchaseOrderLines(

@@ -28,9 +28,8 @@ import { runRequest } from '../../patterns/request';
 import { REISSUE_REASON_CODE_GROUP } from './codes';
 import { toPrinterView, type PrinterView } from './types';
 import { withoutSystemReissueReasons } from '../../patterns/reissue-reasons';
-import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { keepWhilePaging, type PcPageAt } from '../../patterns/pop-pc';
-import { isInPeriod, type Period } from '../pop-work-history/period';
+import type { Period } from '../pop-work-history/period';
 
 export const usePrinters = (): UseQueryResult<PrinterView[]> => {
   const { client } = useApiClient();
@@ -166,7 +165,7 @@ export const usePurchaseOrderList = (
   at: PcPageAt | null = null,
 ) => {
   const { client } = useApiClient();
-  const { key, size: pageSize, ...paging } = pagingOf(due === null ? at : null, LIST_SIZE);
+  const { key, size: pageSize, ...paging } = pagingOf(at, LIST_SIZE);
 
   return useInfiniteQuery({
     ...paging,
@@ -174,26 +173,16 @@ export const usePurchaseOrderList = (
     enabled: query !== null,
     placeholderData: keepPreviousData,
     retry: (count, error) => !isMissingRoute(error) && count < 2,
-    queryFn: async ({ pageParam }) => {
+    queryFn: ({ pageParam }) => {
       if (query === null) throw new Error('공장 없음');
-      if (due !== null) {
-        const all = await fetchAllPages(async (page, size) => {
-          const { items, total } = await fetchMaterialLotPurchaseOrders(client, {
-            ...query,
-            page,
-            size,
-          });
 
-          return { items, page: { page, size, total } };
-        });
-        const items = all.items.filter((po) => isInPeriod(po.expectedReceiptDate, due));
-
-        return { items, total: items.length };
-      }
-
-      return fetchMaterialLotPurchaseOrders(client, { ...query, page: pageParam, size: pageSize });
+      return fetchMaterialLotPurchaseOrders(client, {
+        ...query,
+        due,
+        page: pageParam,
+        size: pageSize,
+      });
     },
-    ...(due === null ? {} : { getNextPageParam: () => undefined }),
     select: joinPages((row: MaterialLotPurchaseOrder) => row.purchaseOrderId),
   });
 };

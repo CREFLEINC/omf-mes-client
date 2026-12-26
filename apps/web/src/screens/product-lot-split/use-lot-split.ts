@@ -8,6 +8,7 @@ import { useLabelPaper } from '../../patterns/label/label-paper';
 import { PRODUCTION_DEFAULT_PAPER } from '../../patterns/label/production-sheet';
 import { parseQtyInput } from '../../patterns/package-qty';
 import { usePopIdentity } from '../../patterns/pop-identity';
+import { rowsBefore, usePcPage } from '../../patterns/pop-pc';
 import { toApiError } from '../../patterns/request';
 import { useHoldWarehouse } from '../../patterns/pop-warehouse-hold';
 import { useLabelPrinter } from '../pop-material-lot-label/label-printer';
@@ -23,6 +24,7 @@ import {
   type BlockView,
 } from './model';
 import {
+  FIRST_QUEUE_PAGE,
   productLotSplitKeys,
   useCreateSplit,
   useReissueSplitLabels,
@@ -48,7 +50,7 @@ interface PrintRun {
   isReprint: boolean;
 }
 
-export const useLotSplit = () => {
+export const useLotSplit = ({ isPaged = false }: { isPaged?: boolean } = {}) => {
   const { workerNo, plantId = null, warehouseId = null } = usePopIdentity();
   const nameOfLocation = useLocationNames(warehouseId);
   const queryClient = useQueryClient();
@@ -62,7 +64,14 @@ export const useLotSplit = () => {
   const createSplit = useCreateSplit();
   const reissue = useReissueSplitLabels();
   const [dates, setDates] = useState<UnitPeriod | null>(null);
-  const queue = useSplitQueue(plantId !== null, dates !== null);
+  const queuePage = usePcPage(dates, () => {
+    setSelectedSplitId(null);
+  });
+  const queue = useSplitQueue(
+    plantId !== null,
+    isPaged ? queuePage : FIRST_QUEUE_PAGE,
+    dates !== null,
+  );
 
   const [scanText, setScanText] = useState('');
   const [found, setFound] = useState<SplitLookup | null>(null);
@@ -78,7 +87,12 @@ export const useLotSplit = () => {
   const [selectedSplitId, setSelectedSplitId] = useState<number | null>(null);
   const [isReprintOpen, setReprintOpen] = useState(false);
 
-  const splits = (queue.data?.items ?? []).filter((each) => isInPeriod(each.splitAt, dates));
+  const foundSplits = queue.data?.items ?? [];
+  const inPeriod = foundSplits.filter((each) => isInPeriod(each.splitAt, dates));
+  const splits =
+    dates === null
+      ? foundSplits
+      : inPeriod.slice(rowsBefore(queuePage), queuePage.page * queuePage.size);
   const selectedSplit = splits.find((each) => each.productLotSplitId === selectedSplitId) ?? null;
   const isBusy =
     lookup.isPending ||
@@ -330,8 +344,14 @@ export const useLotSplit = () => {
     leadText,
     workLead: workerNo === null ? t.bar.lead.worker : workLead,
     queue,
+    queuePage,
+    queueTotal:
+      queue.data === undefined || dates === null ? queue.data?.page.total : inPeriod.length,
     dates,
-    changeDates: setDates,
+    changeDates: (next: UnitPeriod | null): void => {
+      setDates(next);
+      setSelectedSplitId(null);
+    },
     splits,
     freshSplitId,
     selectedSplitId,

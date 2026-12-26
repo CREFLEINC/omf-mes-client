@@ -7,6 +7,7 @@ import {
   PcGrid,
   PcItemSpec,
   PcLoadFailed,
+  PcPageNav,
   PcQtyInput,
   PcSearchField,
   PcSearchTools,
@@ -14,6 +15,7 @@ import {
   pcMidColumn,
   pcQtyColumn,
   pcTextColumn,
+  rowsBefore,
   usePcRowKeys,
   usePcShortcuts,
   type PcColumn,
@@ -53,8 +55,9 @@ const labelStateOf = ({ parent, child }: ProductLotSplit['lastPrint']) => {
 
 const queueColumnsOf = (
   nameOfLocation: ReturnType<typeof useLocationNames>,
+  before: number,
 ): PcColumn<ProductLotSplit>[] => [
-  pcMidColumn('no', stock.columns.no, 52, (_split, index) => index + 1),
+  pcMidColumn('no', stock.columns.no, 52, (_split, index) => before + index + 1),
   pcMidColumn('splitAt', t.pc.splitAt, 110, (split) => shortAt(split.splitAt)),
   pcMidColumn('label', t.pc.label, 116, (split) => labelStateOf(split.lastPrint)),
   pcTextColumn('itemCode', stock.columns.itemCode, 128, (split) => split.item.itemCode),
@@ -77,7 +80,7 @@ const queueColumnsOf = (
 ];
 
 export const PcLotSplit = () => {
-  const split = useLotSplit();
+  const split = useLotSplit({ isPaged: true });
   const { lot, found, lotBlock, rejection, notice, outcome, location, uomCode, qty, isBusy } =
     split;
   const searchRef = useRef<HTMLInputElement>(null);
@@ -293,12 +296,8 @@ export const PcLotSplit = () => {
           <PcSection
             title={t.pc.queueTitle}
             head={
-              split.queue.data === undefined ? null : (
-                <span className="psi-note">
-                  {t.pc.rows(
-                    split.dates === null ? split.queue.data.unconfirmedCount : split.splits.length,
-                  )}
-                </span>
+              split.queueTotal === undefined ? null : (
+                <span className="psi-note">{t.pc.rows(split.queueTotal)}</span>
               )
             }
             tools={
@@ -306,11 +305,13 @@ export const PcLotSplit = () => {
                 {t.pc.reprint}
               </PcButton>
             }
+            pages={<PcPageNav of={split.queuePage} total={split.queueTotal} isLocked={isBusy} />}
           >
             <PcGrid
+              key={String(split.queuePage.page)}
               label={t.queue.label}
               storageKey="omf-mes:pop-pc:columns:product-lot-split:queue"
-              columns={queueColumnsOf(split.nameOfLocation)}
+              columns={queueColumnsOf(split.nameOfLocation, rowsBefore(split.queuePage))}
               rows={split.splits}
               rowKey={(each) => String(each.productLotSplitId)}
               isCurrent={(each) => each.productLotSplitId === split.selectedSplitId}

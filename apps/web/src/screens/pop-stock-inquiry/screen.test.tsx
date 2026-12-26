@@ -13,6 +13,7 @@ import {
   type StubRoute,
 } from '../../test/api-harness';
 import { PopStockInquiryScreen } from './screen';
+import { calendarWeek } from '../pop-work-history/period';
 
 const t = messages.popStockInquiry;
 const history = messages.popWorkHistory;
@@ -900,6 +901,42 @@ describe('P-06-02 재고 조회', () => {
       );
       await waitFor(() => {
         expect(lastPage()).toEqual(['1', '200']);
+      });
+    });
+
+    it('최근 입출고 기간을 서버에 보내고 보고 있는 쪽만 받는다', async () => {
+      const user = userEvent.setup();
+      const balanceCalls: URLSearchParams[] = [];
+      renderScreen({ balanceCalls, itemTotal: 250 });
+      const { from, to } = calendarWeek();
+      const calls = () =>
+        balanceCalls.map((search) => [
+          search.get('page'),
+          search.get('size'),
+          search.get('lastTransactionDateFrom'),
+          search.get('lastTransactionDateTo'),
+        ]);
+
+      await screen.findByRole('cell', { name: 'SYN-ITEM-A' });
+      await user.click(navOf(t.itemTable.label).getByRole('button', { name: nav.next }));
+      await waitFor(() => {
+        expect(calls()).toHaveLength(2);
+      });
+      const [field] = screen.getAllByRole('group', { name: history.period.by.moved });
+      await user.click(
+        within(field as HTMLElement).getByRole('button', { name: history.period.units.week }),
+      );
+      await waitFor(() => {
+        expect(calls()).toHaveLength(3);
+      });
+      await user.click(navOf(t.itemTable.label).getByRole('button', { name: nav.next }));
+      await waitFor(() => {
+        expect(calls()).toEqual([
+          ['1', '100', null, null],
+          ['2', '100', null, null],
+          ['1', '100', from, to],
+          ['2', '100', from, to],
+        ]);
       });
     });
 
