@@ -278,15 +278,11 @@ const StockStatusBody = ({
     (currentPlant.isChecking && (scope === 'material' || warehouseId === null)) ||
     (isMaterial && (inProgressWarehouses.isPending || warehouses.isLoading));
   const hasFinishedItem = isMaterial && filters.finishedItem !== '';
-  const isMaterialItemView = isMaterial && view === 'item' && !hasBalanceOnlyFilter(filters);
-  const isTypedMaterialList = isMaterialItemView && filters.itemType !== '';
-  const isMaterialList = isMaterialItemView && !isTypedMaterialList;
+  const isMaterialList = isMaterial && view === 'item' && !hasBalanceOnlyFilter(filters);
   const materialSortKey =
     readMaterialSortKey(readSortParam(searchParams), hasFinishedItem) ??
     defaultMaterialSortKey(hasFinishedItem, isScopeBlind);
-  const sortKey =
-    readSortKey(readSortParam(searchParams), view) ??
-    (isTypedMaterialList && !isScopeBlind ? 'availableQty,desc' : null);
+  const sortKey = readSortKey(readSortParam(searchParams), view);
   const appliedSort = isMaterialList ? materialSortKey : sortKey;
   const filterQuery = toBalanceFilterQuery(filters);
   const scopeQuery =
@@ -317,9 +313,6 @@ const StockStatusBody = ({
                 itemTypeCode:
                   filters.itemType === '' ? [...STOCK_SCOPE_ITEM_TYPES[scope]] : [filters.itemType],
               }),
-          ...(isTypedMaterialList && filters.stockStatus !== 'ENOUGH'
-            ? { includeUnstocked: true as const }
-            : {}),
           ...(isMaterial
             ? {
                 plantId: currentPlantId,
@@ -550,13 +543,7 @@ const StockStatusBody = ({
   const isListBlind = isScopeBlind || rows.some((row) => isWarehouseBlind(row.warehouseId));
   const changeShowsEmpty = (showsEmpty: boolean): void => {
     setPickedRowKey(null);
-    apply(
-      view,
-      isTypedMaterialList
-        ? { ...filters, stockStatus: showsEmpty ? '' : 'ENOUGH' }
-        : { ...filters, includeZero: showsEmpty },
-      sortKey,
-    );
+    apply(view, { ...filters, includeZero: showsEmpty }, sortKey);
   };
 
   const reopenDetail = (): boolean => {
@@ -1489,7 +1476,7 @@ const StockStatusBody = ({
           onWarehouseChange={setDraftWarehouse}
           refreshSlot={refreshSlot}
           finishedItemPlantId={isMaterial ? String(currentPlantId) : null}
-          alwaysShowsZero={isMaterialItemView}
+          alwaysShowsZero={isMaterialList}
           hasStockChips={scope === 'product'}
           referencesFailed={filterReferences.some((reference) => reference.isError)}
           onRetryReferences={retryFilterReferences}
@@ -1616,12 +1603,8 @@ const StockStatusBody = ({
                   query={listQuery}
                   total={list.data?.page.total ?? 0}
                   names={{ uoms, warehouses, codeNames }}
-                  showsEmpty={
-                    isTypedMaterialList ? filters.stockStatus !== 'ENOUGH' : filters.includeZero
-                  }
-                  {...(isTypedMaterialList || scope === 'product'
-                    ? { onShowsEmptyChange: changeShowsEmpty }
-                    : {})}
+                  showsEmpty={filters.includeZero}
+                  {...(scope === 'product' ? { onShowsEmptyChange: changeShowsEmpty } : {})}
                 />
               )}
               {canCount && warehouseId !== null && (
