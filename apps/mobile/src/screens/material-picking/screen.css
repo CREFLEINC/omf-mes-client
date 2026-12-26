@@ -557,7 +557,7 @@
   padding: 0;
   border: 0;
   border-bottom: 2px solid var(--outline-variant);
-  background: transparent;
+  background: var(--pda-field-surface);
   color: var(--on-surface);
   font-size: 24px;
   line-height: 32px;

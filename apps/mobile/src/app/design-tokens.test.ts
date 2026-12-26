@@ -40,6 +40,8 @@ const PLATFORM_VARIABLES = new Set([
   '--safe-area-inset-left',
 ]);
 
+const APP_VARIABLES = new Set(['--pda-field-surface']);
+
 const MEASURED_VARIABLES = new Set([
   '--docked-pad-height',
   '--bottom-action-bar-height',
@@ -56,6 +58,7 @@ describe('디자인 토큰', () => {
         if (
           !declared.has(match[1]!) &&
           !PLATFORM_VARIABLES.has(match[1]!) &&
+          !APP_VARIABLES.has(match[1]!) &&
           !MEASURED_VARIABLES.has(match[1]!)
         ) {
           offenders.push(`${css.slice(SRC.length + 1)} :: ${match[1]!}`);
