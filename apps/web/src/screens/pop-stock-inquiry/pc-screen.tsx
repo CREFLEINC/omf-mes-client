@@ -42,6 +42,7 @@ import { ReprintReasonDialog } from '../pop-work-history/reprint-dialog';
 import { formatTransactionAt } from '../stock-status/as-of';
 import { materialStockState } from '../stock-status/material-stock';
 import { ItemField } from './item-field';
+import { LotHistoryDialog, LotHistoryLink, type LotBalance } from './lot-history';
 import { PcStockMovement } from './movement-screen';
 import { StockViewChoices, WarehouseField, type StockView } from './pc-parts';
 import {
@@ -185,6 +186,7 @@ const PcStockBalances = ({
     uomId === undefined ? null : uomOf(uomId) || null,
   );
   const [isReasonOpen, setReasonOpen] = useState(false);
+  const [historyLot, setHistoryLot] = useState<LotBalance | null>(null);
   const reasons = useReissueReasons(isReasonOpen);
 
   const printers = usePrinters();
@@ -919,6 +921,10 @@ const PcStockBalances = ({
     </section>
   );
 
+  const lotNoCell = (row: Balance): ReactNode => (
+    <LotHistoryLink row={row} onOpen={setHistoryLot} />
+  );
+
   const pickCell = (row: Balance): ReactNode => {
     const lotId = row.lotId ?? null;
     if (lotId === null || !canReprintBalance(row)) return null;
@@ -993,7 +999,7 @@ const PcStockBalances = ({
       width: 370,
       sort: { field: 'lotNo', first: 'asc' },
       title: (row) => row.lotNo,
-      render: (row) => row.lotNo ?? t.detail.noLot,
+      render: lotNoCell,
     },
     sortable(
       qtyColumn('available', t.columns.available, (row) => formatQty(row.availableQty)),
@@ -1170,7 +1176,7 @@ const PcStockBalances = ({
       header: t.detail.lotNo,
       width: 300,
       title: ({ stock }) => stock?.lotNo,
-      render: ofStock((stock) => stock.lotNo ?? t.detail.noLot),
+      render: ofStock(lotNoCell),
     },
     qtyColumn(
       'available',
@@ -1299,6 +1305,16 @@ const PcStockBalances = ({
         )}
       </PuScreen>
 
+      {historyLot !== null && warehouseId !== null ? (
+        <LotHistoryDialog
+          isPc
+          lot={historyLot}
+          warehouseId={warehouseId}
+          onClose={() => {
+            setHistoryLot(null);
+          }}
+        />
+      ) : null}
       {isReasonOpen ? (
         <ReprintReasonDialog
           reasons={reasons}

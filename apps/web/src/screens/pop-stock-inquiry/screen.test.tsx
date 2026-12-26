@@ -168,6 +168,7 @@ interface Sent {
 }
 
 interface Options {
+  historyCalls?: URLSearchParams[];
   balanceCalls?: URLSearchParams[];
   identity?: PopIdentity;
   sent?: Sent[];
@@ -270,7 +271,80 @@ const movementBody = (path: string): Record<string, unknown> => {
   };
 };
 
+const historyEnd = (warehouseId: number, inventoryStatusCode: string) => ({
+  warehouseId,
+  warehouseCode: `SYN-WH${String(warehouseId)}`,
+  warehouseName: '합성 창고',
+  locationId: 61,
+  locationCode: 'SYN-Z01-R001',
+  locationAliasName: null,
+  qualityStatusCode: 'NORMAL',
+  inventoryStatusCode,
+  qtyAfterTransaction: null,
+});
+
+const historyLine = (inventoryTransactionLineId: number, fields: Record<string, unknown>) => ({
+  inventoryTransactionLineId,
+  inventoryTransactionId: inventoryTransactionLineId,
+  businessDate: '2026-12-02',
+  lineNo: 1,
+  transactionNo: `SYN-TX-${String(inventoryTransactionLineId)}`,
+  sourceDocumentTypeCode: 'GOODS_ISSUE',
+  sourceDocumentId: 1,
+  statusCode: 'POSTED',
+  occurredAt: '2026-12-02T01:00:00Z',
+  reversalOfTransactionId: null,
+  itemId: 701,
+  itemCode: 'SYN-ITEM-A',
+  itemName: '합성 품목 A',
+  lotId: 9001,
+  lotNo: 'SYN-ITEM-A|1000|261201|SYN-P|0001',
+  uomCode: 'EA',
+  from: null,
+  to: null,
+  ...fields,
+});
+
+const HISTORY_LINES = [
+  historyLine(4, {
+    transactionTypeCode: 'GOODS_ISSUE',
+    directionCode: 'MOVE',
+    qty: 700,
+    from: historyEnd(22, 'AVAILABLE'),
+    to: historyEnd(21, 'IN_TRANSIT'),
+  }),
+  historyLine(3, {
+    transactionTypeCode: 'LOT_SPLIT',
+    directionCode: 'OUT',
+    qty: 600,
+    from: historyEnd(21, 'AVAILABLE'),
+  }),
+  historyLine(2, {
+    transactionTypeCode: 'SHOPFLOOR_RECEIPT',
+    directionCode: 'OUT',
+    qty: 500,
+    reversalOfTransactionId: 1,
+    from: historyEnd(21, 'AVAILABLE'),
+  }),
+  historyLine(1, {
+    transactionTypeCode: 'SHOPFLOOR_RECEIPT',
+    directionCode: 'IN',
+    qty: 500,
+    to: historyEnd(21, 'AVAILABLE'),
+  }),
+];
+
 const routes = (options: Options): StubRoute[] => [
+  {
+    match: (request) => pathOf(request) === '/inventory/transaction-lines',
+    respond: (request) => {
+      options.historyCalls?.push(searchOf(request));
+      return jsonResponse({
+        items: HISTORY_LINES,
+        page: { page: 1, size: 50, total: HISTORY_LINES.length },
+      });
+    },
+  },
   {
     match: (request) => pathOf(request).startsWith('/logistics/warehouse-movement'),
     respond: (request) => {
@@ -847,6 +921,46 @@ describe('P-06-02 재고 조회', () => {
     ).toBeChecked();
     expect(screen.getByRole('checkbox', { name: t.blockedOnly })).not.toBeChecked();
   });
+
+  it.each(['pop', 'pc'] as const)(
+    '%s 모드에서 LOT 번호를 누르면 라벨 선택은 그대로 두고 선택한 창고의 입출고 내역을 연다',
+    async (mode) => {
+      const user = userEvent.setup();
+      const historyCalls: URLSearchParams[] = [];
+      const lotNo = 'SYN-ITEM-A|1000|261201|SYN-P|0001';
+      const { codeNames, reversalOf } = messages.stockStatus.history;
+      const types = codeNames.transactionType;
+      rememberPopViewMode(mode);
+      renderScreen({ historyCalls });
+
+      await user.click(
+        mode === 'pop'
+          ? await screen.findByRole('button', { name: 'SYN-ITEM-A' })
+          : await screen.findByRole('cell', { name: 'SYN-ITEM-A' }),
+      );
+      await user.click(await screen.findByRole('button', { name: lotNo }));
+
+      const dialog = await screen.findByRole('dialog', { name: t.lotHistory.title });
+      await waitFor(() => {
+        expect(within(dialog).getAllByRole('row')).toHaveLength(HISTORY_LINES.length + 1);
+      });
+      const [, moving, split, canceled, received] = within(dialog).getAllByRole('row');
+      const receipt = types.SHOPFLOOR_RECEIPT ?? '';
+      expect(moving).toHaveTextContent(`${types.GOODS_ISSUE ?? ''}${t.itemTable.inTransit}700`);
+      expect(split).toHaveTextContent(`${types.LOT_SPLIT ?? ''}−600`);
+      expect(canceled).toHaveTextContent(`${reversalOf(receipt)}−500`);
+      expect(received).toHaveTextContent(`${receipt}+500`);
+      expect(historyCalls[0]?.get('lotId')).toBe('9001');
+      expect(historyCalls[0]?.get('warehouseId')).toBe('21');
+      expect(historyCalls[0]?.has('excludeLotRestructure')).toBe(false);
+
+      await user.click(
+        within(dialog).getByRole('button', { name: messages.popUniform.dialog.close }),
+      );
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.getByRole('checkbox', { name: t.detail.select(lotNo) })).not.toBeChecked();
+    },
+  );
 
   describe('창고 간 수불', () => {
     const openMovement = async (warehouseId: number | null) => {

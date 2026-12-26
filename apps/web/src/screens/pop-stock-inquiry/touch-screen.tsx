@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useFitFont } from '../../patterns/fit-line';
 import { locationMarkerLabel } from '../../patterns/location-label';
 import { useApiClient } from '../../patterns/api-context';
+import { shortLotNoOf } from '../../patterns/lot-short-no';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { PopSelect } from '../../patterns/pop-select';
 import { PopTopPrinter } from '../../patterns/pop-top-status';
@@ -13,7 +14,6 @@ import {
   PuChip,
   PuEmpty,
   PuIcon,
-  PuPlaceName,
   PuLotNo,
   PuScanField,
   PuScreen,
@@ -40,6 +40,7 @@ import {
   useShellSelectsPrinter,
 } from '../pop-material-lot-label/queries';
 import { ReprintReasonDialog } from '../pop-work-history/reprint-dialog';
+import { LotHistoryDialog, LotHistoryLink, type LotBalance } from './lot-history';
 import {
   balancePlaceOf,
   resolveScan,
@@ -84,6 +85,28 @@ const ItemNameLine = ({ code, name }: { code: ReactNode; name: string }) => {
   );
 };
 
+const PlaceCell = ({ name }: { name: string }) => {
+  const nameRef = useFitFont<HTMLElement>(name);
+
+  return (
+    <b ref={nameRef} className="pst-place" title={name}>
+      {name}
+    </b>
+  );
+};
+
+const LotNoText = ({ lotNo }: { lotNo: string }) => {
+  const short = shortLotNoOf(lotNo);
+
+  return short === null ? (
+    <PuLotNo lotNo={lotNo} />
+  ) : (
+    <span className="pst-short-lot" title={lotNo}>
+      {short}
+    </span>
+  );
+};
+
 const qualityTone = (code: string | null | undefined): PuChipTone =>
   code === 'DEFECTIVE' || code === 'SCRAPPED' ? 'bad' : 'warn';
 
@@ -100,6 +123,7 @@ export const TouchStockInquiry = () => {
     uomId === undefined ? null : uomOf(uomId) || null,
   );
   const [isReasonOpen, setReasonOpen] = useState(false);
+  const [historyLot, setHistoryLot] = useState<LotBalance | null>(null);
   const reasons = useReissueReasons(isReasonOpen);
 
   const printers = usePrinters();
@@ -637,7 +661,10 @@ export const TouchStockInquiry = () => {
           if (detail.hasNextPage && !detail.isFetching) void detail.fetchNextPage();
         }}
       >
-        <table className="pu-table lg pick" aria-label={t.detail.label}>
+        <table
+          className={puCx('pu-table lg pick', showsLotInTransit && 'pst-lots-tight')}
+          aria-label={t.detail.label}
+        >
           <colgroup>
             <col className="pst-col-pick" />
             <col />
@@ -702,17 +729,15 @@ export const TouchStockInquiry = () => {
                   </td>
                   <td>
                     {view === 'item' ? (
-                      <PuPlaceName name={balancePlaceOf(row) ?? t.none} />
+                      <PlaceCell name={balancePlaceOf(row) ?? t.none} />
                     ) : (
                       <ItemNameLine code={row.itemCode ?? ''} name={row.itemName ?? ''} />
                     )}
                   </td>
                   <td className="pst-lot">
-                    {row.lotNo === null || row.lotNo === undefined ? (
-                      t.detail.noLot
-                    ) : (
-                      <PuLotNo lotNo={row.lotNo} />
-                    )}
+                    <LotHistoryLink row={row} onOpen={setHistoryLot}>
+                      <LotNoText lotNo={row.lotNo ?? ''} />
+                    </LotHistoryLink>
                   </td>
                   <td className="num big">{qtyWithUom(row.onHandQty, row.uomId)}</td>
                   {showsLotInTransit ? (
@@ -820,6 +845,15 @@ export const TouchStockInquiry = () => {
         </div>
       </PuScreen>
 
+      {historyLot !== null && warehouseId !== null ? (
+        <LotHistoryDialog
+          lot={historyLot}
+          warehouseId={warehouseId}
+          onClose={() => {
+            setHistoryLot(null);
+          }}
+        />
+      ) : null}
       {isReasonOpen ? (
         <ReprintReasonDialog
           reasons={reasons}

@@ -122,6 +122,16 @@ export const popStockInquiry = {
     selectAll: 'Chọn tất cả',
   },
 
+  lotHistory: {
+    title: 'Lịch sử xuất nhập LOT',
+    at: 'Thời điểm',
+    type: 'Loại',
+    qty: 'Số lượng',
+    transactionNo: 'Số giao dịch',
+    empty: 'Không có lịch sử xuất nhập.',
+    loadFailed: 'Không tải được lịch sử xuất nhập.',
+  },
+
   bar: {
     label: 'Thao tác tra cứu tồn kho',
     awaiting: 'Hãy chọn LOT cần in lại nhãn.',

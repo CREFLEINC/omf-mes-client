@@ -1,7 +1,7 @@
 import type { InventoryTransactionLineEnd } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
-import { locationOptionLabel } from '../../patterns/location-label';
+import { locationOptionLabel, type LocationLabelSource } from '../../patterns/location-label';
 import { SYSTEM_LOCATION_ROLE } from '../../patterns/system-location';
 import { warehouseLocalName } from '../../patterns/warehouse-name';
 
@@ -29,11 +29,14 @@ export const warehousePathOf = (ends: LineEnds): string => pathOf(ends, (end) =>
 export const warehouseNamePathOf = (ends: LineEnds): string =>
   pathOf(ends, (end) => `${end.warehouseCode} ${warehouseLocalName(end.warehouseName)}`);
 
-export const locationPathOf = (ends: LineEnds): string =>
+export const locationPathOf = (
+  ends: LineEnds,
+  labelOf: (location: LocationLabelSource) => string = locationOptionLabel,
+): string =>
   pathOf(ends, (end) =>
     isWholeLocation(end.locationCode)
       ? WHOLE_LOCATION_LABEL
-      : locationOptionLabel({
+      : labelOf({
           locationCode: end.locationCode,
           locationName: null,
           aliasName: end.locationAliasName,

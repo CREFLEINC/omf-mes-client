@@ -21,6 +21,7 @@ import { codeValueName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
 import { fetchAllPages, type PagedResponse } from '../../patterns/fetch-all-pages';
 import { isInPeriod, type Period } from '../pop-work-history/period';
+import { toHistoryLineView, type HistoryLineView } from '../stock-status/types';
 
 type Client = ReturnType<typeof useApiClient>['client'];
 
@@ -38,6 +39,7 @@ export type MaterialSortField = MaterialSort extends `${infer Field},${string}` 
 
 export const DETAIL_SIZE = 200;
 const LIST_SIZE = 50;
+const ALL_BUSINESS_DATES = { businessDateFrom: '2000-01-01', businessDateTo: '2999-12-31' };
 
 export const popStockKeys = {
   all: ['pop-stock-inquiry'] as const,
@@ -51,6 +53,10 @@ export const popStockKeys = {
     ['pop-stock-inquiry', 'location-stock', query] as const,
   detail: (query: DetailQuery, sort: BalanceSort | null) =>
     ['pop-stock-inquiry', 'detail', query, sort] as const,
+  lotHistory: (lotId: number, warehouseId: number) =>
+    ['pop-stock-inquiry', 'lot-history', lotId, warehouseId] as const,
+  lotOnHand: (lotId: number, warehouseId: number) =>
+    ['pop-stock-inquiry', 'lot-on-hand', lotId, warehouseId] as const,
   materials: (query: MaterialQuery, sort: MaterialSort | null) =>
     ['pop-stock-inquiry', 'materials', query, sort] as const,
   itemOptions: (kind: ItemOptionKind, q: string, plantId: number | null) =>
@@ -367,6 +373,45 @@ export const useDetailBalances = (query: DetailQuery | null, sort: BalanceSort |
       }
 
       return { items: data.items, total: data.page.total, summary: data.summary };
+    },
+  });
+};
+
+export const useLotHistory = (lotId: number, warehouseId: number) => {
+  const { client } = useApiClient();
+
+  return useInfiniteQuery({
+    initialPageParam: 1,
+    getNextPageParam: nextPageOf,
+    select: (data: InfiniteData<Page<HistoryLineView>, number>) => joinPages(data.pages),
+    queryKey: popStockKeys.lotHistory(lotId, warehouseId),
+    queryFn: async ({ pageParam }): Promise<Page<HistoryLineView>> => {
+      const data = await runRequest(() =>
+        client.GET('/inventory/transaction-lines', {
+          params: {
+            query: { ...ALL_BUSINESS_DATES, lotId, warehouseId, page: pageParam, size: LIST_SIZE },
+          },
+        }),
+      );
+
+      return { items: data.items.map(toHistoryLineView), total: data.page.total };
+    },
+  });
+};
+
+export const useLotOnHand = (lotId: number, warehouseId: number): UseQueryResult<number> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: popStockKeys.lotOnHand(lotId, warehouseId),
+    queryFn: async () => {
+      const data = await runRequest(() =>
+        client.GET('/inventory/balances', {
+          params: { query: { groupBy: 'LOCATION', lotId, warehouseId, size: 1 } },
+        }),
+      );
+
+      return data.summary.onHandQty;
     },
   });
 };

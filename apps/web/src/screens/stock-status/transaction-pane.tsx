@@ -19,6 +19,7 @@ import { LoadErrorBanner } from './load-error-banner';
 import { PageNav } from './page-nav';
 import type { PageView } from './pagination';
 import { locationPathOf, warehouseNamePathOf, warehousePathOf } from './place-label';
+import { QTY_SIGN, transactionTypeLabel } from './transaction-label';
 import { CutHint } from '../../patterns/cut-hint';
 import { formatQty } from '../../patterns/package-qty';
 import { DateRangeFields } from '../../patterns/date-range-fields';
@@ -53,14 +54,6 @@ const QTY_CLASS: Record<StockDirectionCode, string | undefined> = {
   IN: 'stock-status-qty-in',
   OUT: 'stock-status-qty-out',
   MOVE: undefined,
-};
-const QTY_SIGN: Record<StockDirectionCode, string> = { IN: '+', OUT: '−', MOVE: '' };
-
-const typeLabelOf = (row: HistoryLineView): string => {
-  const name =
-    t.history.codeNames.transactionType[row.transactionTypeCode] ?? row.transactionTypeCode;
-
-  return row.isReversal ? t.history.reversalOf(name) : name;
 };
 
 export interface TransactionColumnDeps {
@@ -108,7 +101,7 @@ export const buildTransactionColumns = ({
     width: WIDTH.transactionType,
     render: (row) => (
       <span className={row.isReversal ? 'stock-status-history-reversal' : undefined}>
-        {typeLabelOf(row)}
+        {transactionTypeLabel(row)}
       </span>
     ),
   },
