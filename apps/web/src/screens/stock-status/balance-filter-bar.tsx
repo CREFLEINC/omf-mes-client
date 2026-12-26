@@ -26,7 +26,7 @@ import type { SelectOption } from './types';
 
 const t = messages.stockStatus;
 
-const VISIBLE_KEYS: readonly (keyof BalanceFilters)[] = ['warehouse', 'item', 'inboundLotNo'];
+const VISIBLE_KEYS: readonly (keyof BalanceFilters)[] = ['warehouse', 'item', 'lotNo'];
 const MATERIAL_VISIBLE_KEYS: readonly (keyof BalanceFilters)[] = ['warehouse'];
 
 const FINISHED_ITEM_TYPES = ['FINISHED', 'MERCHANDISE'] as const;
@@ -94,6 +94,7 @@ export const BalanceFilterBar = ({
     ownership: appliedOwnership,
     includeZero: appliedIncludeZero,
     pendingOnly: appliedPendingOnly,
+    lotNo: appliedLotNo,
     inboundLotNo: appliedInboundLotNo,
     plantWide: appliedPlantWide,
     finishedItem: appliedFinishedItem,
@@ -114,6 +115,7 @@ export const BalanceFilterBar = ({
       ownership: appliedOwnership,
       includeZero: appliedIncludeZero,
       pendingOnly: appliedPendingOnly,
+      lotNo: appliedLotNo,
       inboundLotNo: appliedInboundLotNo,
       plantWide: appliedPlantWide,
       finishedItem: appliedFinishedItem,
@@ -132,6 +134,7 @@ export const BalanceFilterBar = ({
     appliedOwnership,
     appliedIncludeZero,
     appliedPendingOnly,
+    appliedLotNo,
     appliedInboundLotNo,
     appliedPlantWide,
     appliedFinishedItem,
@@ -145,8 +148,8 @@ export const BalanceFilterBar = ({
     onSearch(toSearchedFilters(filters));
   };
 
-  const searchInboundLotNo = (value: string): void => {
-    const next = { ...filters, inboundLotNo: value };
+  const searchNumber = (key: 'lotNo' | 'inboundLotNo', value: string): void => {
+    const next = { ...filters, [key]: value };
 
     setFilters(next);
     onSearch(toSearchedFilters(next));
@@ -172,7 +175,8 @@ export const BalanceFilterBar = ({
       appliedFilters.qualityStatus,
       appliedFilters.inventoryStatus,
       appliedFilters.ownership,
-      ...(isMaterial ? [appliedFilters.inboundLotNo, appliedFilters.item] : []),
+      appliedFilters.inboundLotNo,
+      ...(isMaterial ? [appliedFilters.lotNo, appliedFilters.item] : []),
     ].filter((value) => value !== '').length +
     Number(appliedFilters.includeZero && !hasStockChips) +
     Number(appliedFilters.pendingOnly);
@@ -188,20 +192,22 @@ export const BalanceFilterBar = ({
   ): SelectOption[] =>
     withAll(codes.map((code) => ({ value: code, label: nameOf?.(code) ?? code })));
 
-  const inboundLotField = (
+  const numberField = (key: 'lotNo' | 'inboundLotNo', placeholder: string) => (
     <div className="field-cell filter-field-md">
       <SearchInput
-        label={t.filterLabels.inboundLotNo}
-        placeholder={t.fields.inboundLotNoPlaceholder}
-        value={filters.inboundLotNo}
+        label={t.filterLabels[key]}
+        placeholder={placeholder}
+        value={filters[key]}
         clearLabel={messages.common.clear}
         onChange={(event) => {
-          const inboundLotNo = event.target.value;
-          setFilters((prev) => ({ ...prev, inboundLotNo }));
+          const value = event.target.value;
+          setFilters((prev) => ({ ...prev, [key]: value }));
         }}
-        onSearch={searchInboundLotNo}
+        onSearch={(value) => {
+          searchNumber(key, value);
+        }}
         onClear={() => {
-          setFilters((prev) => ({ ...prev, inboundLotNo: '' }));
+          setFilters((prev) => ({ ...prev, [key]: '' }));
         }}
       />
     </div>
@@ -228,7 +234,6 @@ export const BalanceFilterBar = ({
           <>
             {filters.finishedItem === '' && (
               <div className="stock-status-item-type">
-                {' '}
                 <SelectField
                   fixedWidth
                   label={t.filterLabels.itemType}
@@ -325,7 +330,7 @@ export const BalanceFilterBar = ({
                 setFilters((prev) => ({ ...prev, item: value }));
               }}
             />
-            {inboundLotField}
+            {numberField('lotNo', t.fields.lotNoPlaceholder)}
           </>
         )}
 
@@ -366,9 +371,8 @@ export const BalanceFilterBar = ({
               setFilters((prev) => ({ ...prev, location: value }));
             }}
           />
-          {isMaterial ? (
-            inboundLotField
-          ) : (
+          {numberField('inboundLotNo', t.fields.inboundLotNoPlaceholder)}
+          {!isMaterial && (
             <SelectField
               optionWidth="codeName"
               label={t.filterLabels.lot}

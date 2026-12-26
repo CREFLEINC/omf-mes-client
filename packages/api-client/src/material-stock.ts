@@ -109,6 +109,7 @@ export interface MaterialStockPaths {
         query?: NonNullable<BalancesGet['parameters']['query']> & {
           finishedItemId?: number;
           includeUnstocked?: boolean;
+          lotNo?: string;
           q?: string;
         };
       };

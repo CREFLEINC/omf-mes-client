@@ -18,6 +18,7 @@ export interface BalanceFilters {
   ownership: string;
   includeZero: boolean;
   pendingOnly: boolean;
+  lotNo: string;
   inboundLotNo: string;
   plantWide: boolean;
   finishedItem: string;
@@ -37,6 +38,7 @@ export const EMPTY_FILTERS: BalanceFilters = {
   ownership: '',
   includeZero: false,
   pendingOnly: false,
+  lotNo: '',
   inboundLotNo: '',
   plantWide: true,
   finishedItem: '',
@@ -56,6 +58,7 @@ const URL_KEYS = {
   ownership: 'own',
   includeZero: 'zero',
   pendingOnly: 'pending',
+  lotNo: 'lno',
   inboundLotNo: 'ilno',
   finishedItem: 'fg',
   productionQty: 'qty',
@@ -106,6 +109,7 @@ export const readFilters = (params: URLSearchParams): BalanceFilters => {
     ownership: params.get(URL_KEYS.ownership) ?? '',
     includeZero: params.get(URL_KEYS.includeZero) === 'true',
     pendingOnly: params.get(URL_KEYS.pendingOnly) === 'true',
+    lotNo: (params.get(URL_KEYS.lotNo) ?? '').trim(),
     inboundLotNo: (params.get(URL_KEYS.inboundLotNo) ?? '').trim(),
     plantWide: warehouse === '',
     finishedItem: readNumberFilter(params.get(URL_KEYS.finishedItem) ?? ''),
@@ -221,6 +225,7 @@ export const toSearchParams = (
     [URL_KEYS.qualityStatus, filters.qualityStatus],
     [URL_KEYS.inventoryStatus, filters.inventoryStatus],
     [URL_KEYS.ownership, filters.ownership],
+    [URL_KEYS.lotNo, filters.lotNo.trim()],
     [URL_KEYS.inboundLotNo, filters.inboundLotNo.trim()],
     [URL_KEYS.finishedItem, readNumberFilter(filters.finishedItem)],
     [URL_KEYS.productionQty, readNumberFilter(filters.productionQty)],
@@ -255,6 +260,7 @@ export interface BalanceFilterQuery {
   ownershipTypeCode?: string;
   includeZero?: true;
   actionPendingOnly?: true;
+  lotNo?: string;
   inboundLotNo?: string;
 }
 
@@ -263,6 +269,7 @@ export const toBalanceFilterQuery = (filters: BalanceFilters): BalanceFilterQuer
   const item = readNumberFilter(filters.item);
   const lot = readNumberFilter(filters.lot);
   const location = readNumberFilter(filters.location);
+  const lotNo = filters.lotNo.trim();
   const inboundLotNo = filters.inboundLotNo.trim();
 
   return {
@@ -279,6 +286,7 @@ export const toBalanceFilterQuery = (filters: BalanceFilters): BalanceFilterQuer
     ...(filters.ownership === '' ? {} : { ownershipTypeCode: filters.ownership }),
     ...(filters.includeZero ? { includeZero: true as const } : {}),
     ...(filters.pendingOnly ? { actionPendingOnly: true as const } : {}),
+    ...(lotNo === '' ? {} : { lotNo }),
     ...(inboundLotNo === '' ? {} : { inboundLotNo }),
   };
 };
@@ -290,6 +298,7 @@ const BALANCE_ONLY_KEYS = [
   'qualityStatus',
   'inventoryStatus',
   'ownership',
+  'lotNo',
   'inboundLotNo',
 ] as const satisfies readonly (keyof BalanceFilters)[];
 
@@ -354,6 +363,11 @@ export const toFilterChips = (filters: BalanceFilters, names: FilterChipNames): 
       key: 'pendingOnly',
       label: t.filters.chipPendingOnly,
       removeLabel: t.filters.chipRemovePendingOnly,
+    },
+    {
+      key: 'lotNo',
+      label: t.filters.chipLotNo(filters.lotNo),
+      removeLabel: t.filters.chipRemoveLotNo,
     },
     {
       key: 'inboundLotNo',

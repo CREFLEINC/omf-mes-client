@@ -52,6 +52,7 @@ describe('readFilters — 주소가 조건의 정본이다', () => {
       ownership: 'SAMPLE_O_A',
       includeZero: true,
       pendingOnly: true,
+      lotNo: '',
       inboundLotNo: '',
       plantWide: false,
       finishedItem: '',
