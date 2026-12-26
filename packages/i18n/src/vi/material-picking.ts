@@ -13,6 +13,10 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     loading: 'Đang tải lệnh lấy hàng',
     loadFailed: 'Không xác nhận được lệnh lấy hàng. Hãy kiểm tra kết nối.',
     none: 'Không có lệnh lấy hàng cần lấy',
+    noneWorkable: 'Hiện chưa có lệnh nào lấy hàng được',
+    noStockToggle: (count: number, open: boolean) =>
+      `Hết tồn kho ${String(count)} ${open ? '(thu gọn)' : '(xem)'}`,
+    urgentCount: (count: number) => `Khẩn ${String(count)}`,
     closed: 'Lệnh này đã xuất kho xong. Không xuất lại được.',
     change: 'Chọn lệnh khác',
     type: (name: string) => `Loại ${name}`,
@@ -37,6 +41,8 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     loading: 'Đang tải các dòng',
     loadFailed: 'Không xác nhận được các dòng. Hãy kiểm tra kết nối.',
     none: 'Lệnh này không có dòng nào',
+    noItems: 'Lệnh này không có vật tư cần lấy',
+    noStock: (qty: string) => `Hết tồn ${qty}`,
     planned: (planned: string, picked: string) => `Yêu cầu ${planned} / Đã lấy ${picked}`,
     queued: (qty: string) => `${qty} đang chờ gửi — chưa được phản ánh`,
     at: (locationCode: string) => `Vị trí ${locationCode}`,
@@ -79,6 +85,8 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     manualSubmit: 'Đưa vào',
     mismatch: (item: string) => `Quét LOT cùng mặt hàng và đơn vị với ${item}`,
     notInOrder: 'Mặt hàng không thuộc yêu cầu này',
+    itemDone: (item: string) => `Đã lấy đủ số lượng yêu cầu của ${item}`,
+    noStock: 'LOT này không còn tồn kho lấy được trong kho này',
     matched: 'LOT cùng mặt hàng',
     stockFailed: 'Không thể xác minh vị trí tồn kho LOT. Kiểm tra kết nối và vị trí tồn kho.',
     lookupFailed: 'Không thể xác minh LOT. Kiểm tra mã và kết nối.',
@@ -120,6 +128,17 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     issuedTotal: 'Tổng',
     lotLeft: 'Tồn kho còn lại của LOT',
   },
+  place: {
+    title: 'Hãy chọn vị trí đã lấy hàng',
+    stock: (qty: string) => `Tồn kho ${qty}`,
+    cancel: 'Hủy',
+  },
+  rest: {
+    title: 'Còn vật tư chưa lấy',
+    effect: 'Nếu xuất kho bây giờ, vật tư này vẫn còn trong yêu cầu.',
+    issue: 'Vẫn xuất kho',
+    keepPicking: 'Lấy tiếp',
+  },
   outOfSequence: 'Còn LOT có thứ tự xuất trước sớm hơn. Vẫn lấy hàng được.',
   bag: {
     duplicate: (lotNo: string): string => `Túi này đã được quét: ${lotNo}`,
@@ -160,6 +179,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
   allIssued: 'Lệnh này không còn gì để xuất kho.',
   allPickedIssued: (unpickedLines: number): string =>
     `Đã xuất kho hết số lượng đã lấy. Vẫn còn ${String(unpickedLines)} dòng cần lấy hàng. Hãy lấy hàng tiếp rồi xác nhận.`,
+  allPickedNoStock: 'Đã xuất kho hết số lượng đã lấy. Vật tư còn lại đã hết tồn kho.',
   issueQueued: 'Việc xuất kho của lệnh này đã đang chờ gửi. Sẽ gửi khi có kết nối.',
   returned: {
     title: (count: string) => `Số bản ghi gửi thất bại của lệnh này ${count}`,

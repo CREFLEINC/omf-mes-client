@@ -5,6 +5,7 @@ import { messages } from '@omf-mes/i18n';
 import { createIdempotencyKey, joinSummary, type OutboxDraft } from '../../patterns/outbox';
 import {
   packagesToBase,
+  tidy,
   wholePackagesOf,
   type EntryUnit,
   type PackageUnit,
@@ -12,9 +13,37 @@ import {
 
 export type PickingOrder = components['schemas']['PickingOrder'];
 export type PickingLine = components['schemas']['PickingLine'];
+export type PickingItem = components['schemas']['PickingItem'];
+export type PickPlace = components['schemas']['PickingItemLocation'];
 export type PickingLinePick = components['schemas']['PickingLinePick'];
 export type GoodsIssueCreate = components['schemas']['GoodsIssueCreate'];
 export type GoodsIssueLineUpsert = components['schemas']['GoodsIssueLineUpsert'];
+
+export interface PickTarget extends Pick<
+  PickingLine,
+  | 'pickingLineId'
+  | 'itemId'
+  | 'plannedQty'
+  | 'pickedQty'
+  | 'itemCode'
+  | 'itemName'
+  | 'held'
+  | 'holdReasonCode'
+  | 'lotNo'
+  | 'locationCode'
+  | 'expiryDate'
+  | 'manufacturedAt'
+  | 'pickSequenceRank'
+  | 'requiredQty'
+  | 'packageQty'
+> {
+  lotId: number | null;
+  locationId: number | null;
+  uomId: number | null;
+  uomCode?: string;
+  noStockQty?: number;
+  places?: readonly PickPlace[];
+}
 
 export const SOURCE_DOCUMENT_TYPE = 'PICKING_ORDER';
 
@@ -36,16 +65,23 @@ export interface QueuedPick {
 
 const PICK_PATH = /\/logistics\/picking-orders\/(\d+)\/lines\/(\d+):pick$/;
 
+const ITEM_PICK_PATH = /\/logistics\/picking-orders\/(\d+):pick-item$/;
+
 const ISSUE_PATH = '/logistics/goods-issues';
 
 export interface QueuedEntry {
   requiresLineResolution?: boolean;
+  pickedItemId?: number;
   path: string;
   body: unknown;
 }
 
+export const isItemPickOf = (entry: QueuedEntry, pickingOrderId: number): boolean =>
+  Number(ITEM_PICK_PATH.exec(entry.path)?.[1] ?? Number.NaN) === pickingOrderId;
+
 const isPickOf = (entry: QueuedEntry, pickingOrderId: number): boolean =>
-  Number(PICK_PATH.exec(entry.path)?.[1] ?? Number.NaN) === pickingOrderId;
+  Number(PICK_PATH.exec(entry.path)?.[1] ?? Number.NaN) === pickingOrderId ||
+  isItemPickOf(entry, pickingOrderId);
 
 const isIssueOf = (entry: QueuedEntry, pickingOrderId: number): boolean => {
   if (entry.path !== ISSUE_PATH) {
@@ -85,17 +121,17 @@ export const queuedPicksOf = (entries: QueuedEntry[], pickingOrderId: number): Q
 
 export type LineProblem = 'held' | 'done';
 
-export const pickedQtyOf = (line: PickingLine, queued: QueuedPick[]): number =>
+export const pickedQtyOf = (line: PickTarget, queued: QueuedPick[]): number =>
   queued.filter((each) => each.pickingLineId === line.pickingLineId).at(-1)?.pickedQty ??
   line.pickedQty;
 
-export const queuedQtyOf = (line: PickingLine, queued: QueuedPick[]): number =>
+export const queuedQtyOf = (line: PickTarget, queued: QueuedPick[]): number =>
   pickedQtyOf(line, queued) - line.pickedQty;
 
-export const remainingQtyOf = (line: PickingLine, queued: QueuedPick[] = []): number =>
-  line.plannedQty - pickedQtyOf(line, queued);
+export const remainingQtyOf = (line: PickTarget, queued: QueuedPick[] = []): number =>
+  tidy(line.plannedQty - pickedQtyOf(line, queued));
 
-export const lineProblemOf = (line: PickingLine, queued: QueuedPick[] = []): LineProblem | null => {
+export const lineProblemOf = (line: PickTarget, queued: QueuedPick[] = []): LineProblem | null => {
   if (line.held === true) {
     return 'held';
   }
@@ -107,7 +143,7 @@ export type QtyProblem = 'notNumber' | 'notPositive' | 'overPlanned';
 
 export const qtyProblemOf = (
   text: string,
-  line: PickingLine,
+  line: PickTarget,
   queued: QueuedPick[] = [],
 ): QtyProblem | null => {
   const trimmed = text.trim();
@@ -162,7 +198,7 @@ export const isBagAlreadyPicked = (lotNo: string, bags: readonly SessionBag[]): 
 
 /** 대체 LOT 분할로 줄이 갈려도 한 품목의 총 피킹 수량. */
 export const itemPickedTotalOf = (
-  lines: PickingLine[],
+  lines: PickTarget[],
   itemId: number,
   queued: QueuedPick[] = [],
 ): number =>
@@ -174,22 +210,22 @@ export const isScannedLotOf = (line: PickingLine, scanned: string): boolean =>
   line.lotNo !== undefined && line.lotNo === scanned;
 
 export const matchesScannedItem = (
-  line: PickingLine,
+  line: PickTarget,
   lot: Pick<LotForward, 'itemId' | 'uomId'>,
-): boolean => line.itemId === lot.itemId && line.uomId === lot.uomId;
+): boolean => line.itemId === lot.itemId && (line.uomId === null || line.uomId === lot.uomId);
 
 export const scanTargetOf = (
-  lines: PickingLine[],
+  lines: PickTarget[],
   lot: LotForward,
   selectedId: number | null,
   queued: QueuedPick[] = [],
-): PickingLine | null => {
+): PickTarget | null => {
   const selected = lines.find((line) => line.pickingLineId === selectedId);
   if (selected !== undefined && !matchesScannedItem(selected, lot)) return null;
   const candidates = lines.filter(
     (line) => matchesScannedItem(line, lot) && line.pickedQty < line.plannedQty,
   );
-  const firstPickable = (among: PickingLine[]): PickingLine | null =>
+  const firstPickable = (among: PickTarget[]): PickTarget | null =>
     among.find((line) => lineProblemOf(line, queued) === null) ?? among[0] ?? null;
   if (selected?.lotId === lot.lotId) return selected;
   return (
@@ -200,8 +236,8 @@ export const scanTargetOf = (
 };
 
 export const isOutOfSequence = (
-  line: PickingLine,
-  lines: PickingLine[],
+  line: PickTarget,
+  lines: PickTarget[],
   queued: QueuedPick[] = [],
 ): boolean => {
   const rank = line.pickSequenceRank;
@@ -295,7 +331,7 @@ export const unissuedQtyAt = (
       0,
     );
 
-export const unpickedLineCount = (lines: PickingLine[], queued: QueuedPick[] = []): number =>
+export const unpickedLineCount = (lines: PickTarget[], queued: QueuedPick[] = []): number =>
   lines.filter((line) => remainingQtyOf(line, queued) > 0).length;
 
 export const hasIssuedAllPicked = (
@@ -341,13 +377,16 @@ export const pickQtyText = (
 
 export const toPickDraft = (
   order: PickingOrder,
-  line: PickingLine,
+  line: Pick<PickTarget, 'pickingLineId' | 'lotId' | 'lotNo'>,
   qty: string,
   batchId: string,
   now: Date,
   workerNo: string,
   alreadyPickedQty = 0,
-  scannedLot: Pick<LotForward, 'lotId' | 'lotNo'> = { lotId: line.lotId, lotNo: line.lotNo ?? '' },
+  scannedLot: { lotId: number | null; lotNo: string } = {
+    lotId: line.lotId,
+    lotNo: line.lotNo ?? '',
+  },
 ): OutboxDraft => {
   const occurredAt = now.toISOString();
   const body: PickingLinePick = {
@@ -445,7 +484,7 @@ export const bagSplitOf = (
 };
 
 export const packageNotesOf = (
-  line: Pick<PickingLine, 'plannedQty' | 'requiredQty' | 'packageQty'>,
+  line: Pick<PickTarget, 'plannedQty' | 'requiredQty' | 'packageQty'>,
   lotBag: number | null,
   uom: string,
   format: (qty: number) => string,

@@ -20,7 +20,7 @@ export const packageUnitOf = (pkg: MaterialPackage | null | undefined): PackageU
   return { unitName: packageUnitLabel(pkg), qtyPerPackage: pkg.qtyPerPackage };
 };
 
-const tidy = (value: number): number => Math.round(value * 1e6) / 1e6;
+export const tidy = (value: number): number => Math.round(value * 1e6) / 1e6;
 
 export const formatPackQty = (value: number): string =>
   value.toLocaleString('ko-KR', { maximumFractionDigits: 6 });

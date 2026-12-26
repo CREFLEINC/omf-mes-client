@@ -31743,6 +31743,106 @@ trace?: never;
     patch?: never;
     trace?: never;
   };
+  '/logistics/picking-orders/{pickingOrderId}:pick-item': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pickingOrderId: number;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 품목 단위 LOT 집기
+     * @description 품목 단위 지시서(itemLevel)에서 LOT 을 스캔해 수량만큼 집는다. 지시서에는 품목과 남은 수량만 있고 LOT 은 정해져 있지 않다 — 이 창고의 같은 품목 LOT 이면 어느 것이든 집는다. 나중에 입고된 LOT 도 같은 지시서에서 집는다. 피킹 줄은 (LOT, 위치)마다 하나이고, 같은 LOT 을 다시 찍으면 그 줄의 집은 양이 늘어난다. 소포장이 있는 자재 LOT 은 :pick 과 같이 소포장 LOT 으로 나누어 집는다(lines[].pickedLots). 재고가 모자라 뒤 순서로 안내된 지시서라도 LOT 을 찍으면 막지 않는다. 출고는 POST /logistics/goods-issues, 빼기는 :unpick-lots 를 쓴다. 근거: 품목 단위 피킹 2단계 · 재고 없는 요청(사용자 결정 2026-12-26)
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. 같은 키로 다시 보내면 새 전표를 만들지 않는다. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /**
+           * @description 귀속용 사번 — 이 쓰기를 「누가 한 일」로 기록할 것인가. 인증이 아니다. 현장 단말·모바일은 계정 로그인이 없어 서버가 행위자를 풀 근거가 이 헤더뿐이다. 없으면 서버가 거부한다. 값은 작업자 사번(전역 유일). 근거: 공유계약 D-5 · F-2 ⭐ 형식 — 실물은 «6자리 숫자»다(✓확정 2026-07-28 「POP 단말인증 설계검토」 §3.3 실측 — 다만 표본이 2건이다). ⛔ 그러나 «강제하지 않는다» — 786건 중 표본 2건만 확인했고, 강제했다가 다른 형식의 사번이 하나라도 있으면 그 사람이 단말을 아예 못 쓴다. 그래서 pattern 을 두지 않는다(A-9 등급 ⓑ — 화면이 «경고»하고 «확인은 눌리게» 한다 · P-CO-01 §5-2). 근거: omf-mes#367
+           * @example 100027
+           */
+          'X-Worker-No': components['parameters']['WorkerNo'];
+        };
+        path: {
+          pickingOrderId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['PickingItemPick'];
+        };
+      };
+      responses: {
+        /** @description 집음. 지시서 상세를 되돌린다 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PickingOrderDetailResponse'];
+          };
+        };
+        /** @description 검증 실패 — lotNo INVALID 없는 LOT · qty RANGE 남은 수량보다 많음 · qty NEGATIVE_BALANCE 그 위치의 LOT 재고보다 많음 · locationId INVALID 그 위치에 이 LOT 이 없음 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — 단말 토큰·사번 또는 세션 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — M-01-08 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 대상 없음 */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 업무 거절 — STATE_LOCKED · ITEM_NOT_REQUIRED · NO_REMAINING_NEED · NOT_IN_WAREHOUSE · LOT_NOT_PICKABLE · LOT_LOCATION_REQUIRED */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PickingConflictResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/logistics/picking-orders/{pickingOrderId}:unpick-lot': {
     parameters: {
       query?: never;
@@ -64984,6 +65084,11 @@ export interface components {
        */
       wholeLot: boolean;
       /**
+       * @description 품목 단위 지시서 — 품목과 남은 수량(items)만 있고 lines 는 집은 LOT 뿐이다. 집은 것이 없으면 lines 는 빈 배열이다. :pick 대신 :pick-item 으로 집는다. 거짓이거나 키가 없으면 지금처럼 lines 의 LOT 을 :pick 으로 집는다. 근거: 품목 단위 피킹 2단계 · 재고 없는 요청(사용자 결정 2026-12-26)
+       * @example true
+       */
+      itemLevel?: boolean;
+      /**
        * @description 출발 창고 이름 — M-01-16 목록이 창고별로 묶는다(FR-020a). 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374
        * @example 생산창고 1
        */
@@ -68955,6 +69060,11 @@ export interface components {
        * @example false
        */
       noLotLeft: boolean;
+      /**
+       * @description 품목 단위 지시서(pickingOrder.itemLevel)만 — 남은 수량 가운데 자재 창고 재고로 채울 수 없는 양. 재고가 모자라면 긴급 → 도착 기한이 빠른 요청 순으로 재고를 배정해 보여 준다. 안내일 뿐이라 뒤 순서도 LOT 을 찍으면 집는다. 근거: 품목 단위 피킹 2단계 · 재고 없는 요청(사용자 결정 2026-12-26)
+       * @example 20
+       */
+      noStockQty?: number;
       /** @description 위치 안내 — 열린 지시서에서 이 품목의 남은 양만큼 지금 나갈 LOT 의 위치(완료 미리보기와 같은 배정 · 오래된 순 · 같은 위치는 합침). LOT 번호는 싣지 않는다 — 안내일 뿐 막지 않는다. 남은 양이 없거나 닫힌 지시서면 빈 배열 */
       locations: components['schemas']['PickingItemLocation'][];
     };
@@ -68985,6 +69095,7 @@ export interface components {
         | 'NOT_IN_WAREHOUSE'
         | 'LOT_NOT_PICKABLE'
         | 'LOT_PICKED_ELSEWHERE'
+        | 'LOT_LOCATION_REQUIRED'
         | 'LOT_NOT_PICKED'
         | 'ALREADY_COMPLETED'
         | 'COMPLETION_CHANGED'
@@ -69000,9 +69111,42 @@ export interface components {
         completedByName?: string;
         /** Format: date-time */
         completedAt?: string;
+        /** @description LOT_LOCATION_REQUIRED — 그 LOT 을 집을 수 있는 위치 */
+        locations?: components['schemas']['PickingItemLocation'][];
       };
       blockers?: components['schemas']['PickingCompletionBlocker'][];
       preview?: components['schemas']['PickingCompletionPreview'];
+    };
+    /** @description 품목 단위 지시서에서 LOT 을 찍어 집는다(PDA M-01-08). 근거: 품목 단위 피킹 2단계 · 재고 없는 요청(사용자 결정 2026-12-26) */
+    PickingItemPick: {
+      /**
+       * @description 스캔한 LOT 번호(지시서 창고의 공장 안에서 유일).
+       * @example X-L1
+       */
+      lotNo: string;
+      /**
+       * @description 이번에 더 집는 양(재고 단위). 비우면 남은 수량과 그 위치의 LOT 가용 재고 중 작은 쪽이다. 남은 수량을 넘을 수 없다
+       * @example 30
+       */
+      qty?: number;
+      /**
+       * Format: int64
+       * @description LOT 이 창고 안 여러 위치에 있을 때 집는 위치. 한 위치에만 있으면 비운다. 여러 위치인데 비우면 409 LOT_LOCATION_REQUIRED
+       * @example 1001
+       */
+      locationId?: number;
+      /**
+       * Format: date
+       * @description 근거: 공유계약 C-8
+       * @example 2026-12-01
+       */
+      businessDate: string;
+      /**
+       * Format: date-time
+       * @description 근거: 공유계약 C-1
+       * @example 2026-12-01T09:12:00+07:00
+       */
+      occurredAt: string;
     };
     /** @description 통째 지시서에서 LOT 을 스캔해 통째로 집는다(PDA M-01-16). 줄을 고르지 않고 수량을 넣지 않는다 — 이 창고의 그 LOT 집을 수 있는 잔액 전부를 집는다. 추천 목록에 있는지는 보지 않는다. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374 */
     PickingLotPick: {

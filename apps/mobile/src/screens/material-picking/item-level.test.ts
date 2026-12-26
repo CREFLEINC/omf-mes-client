@@ -1,0 +1,151 @@
+import { describe, expect, it } from 'vitest';
+
+import { itemRowsOf } from './item-rows';
+import {
+  itemTargetsOf,
+  pickableRestOf,
+  pickedLineIdOf,
+  placesLeftOf,
+  queuedItemPicksOf,
+  queuedTotalsOf,
+  toItemPickDraft,
+} from './item-level';
+import { isOfOrder, queuedPicksOf, type PickingItem, type PickingOrder } from './picking';
+
+const item = (itemId: number, overrides: Partial<PickingItem> = {}): PickingItem => ({
+  itemId,
+  itemCode: `ITEM-${String(itemId)}`,
+  itemName: '자재',
+  uomCode: 'EA',
+  requestedQty: 1200,
+  pickedQty: 0,
+  remainingQty: 1200,
+  plannedIssueQty: 0,
+  excessQty: 0,
+  fullyPicked: false,
+  noLotLeft: false,
+  noStockQty: 0,
+  locations: [{ locationId: 21, locationCode: 'A2.1', qty: 1200 }],
+  ...overrides,
+});
+
+const order = { pickingOrderId: 7, pickingOrderNo: 'PK-7' } as PickingOrder;
+const NOW = new Date('2026-12-26T03:00:00Z');
+
+const draft = (itemId: number, lotNo: string, locationId: number, qty: string) =>
+  toItemPickDraft(
+    order,
+    itemTargetsOf([item(itemId)])[0]!,
+    lotNo,
+    locationId,
+    qty,
+    'batch',
+    NOW,
+    '100027',
+  );
+
+describe('품목 단위 지시서', () => {
+  it('재고 일부만 있는 품목은 한 라인에 남은 수량 전체와 재고 없는 수량을 함께 싣는다', () => {
+    const [row] = itemRowsOf(itemTargetsOf([item(31, { noStockQty: 300 })]), []);
+
+    expect(row).toMatchObject({
+      state: 'open',
+      remaining: 1200,
+      planned: 1200,
+      noStock: 300,
+      locationIds: [21],
+    });
+  });
+
+  it('재고 없는 수량은 남은 수량보다 크게 보이지 않는다', () => {
+    const targets = itemTargetsOf([item(31, { requestedQty: 100, noStockQty: 60 })]);
+
+    expect(itemRowsOf(targets, [{ pickingLineId: -31, pickedQty: 70 }])[0]).toMatchObject({
+      remaining: 30,
+      noStock: 30,
+    });
+  });
+
+  it('요청도 피킹도 없는 품목은 빼고, 다 피킹한 품목은 완료로 아래에 둔다', () => {
+    const rows = itemRowsOf(
+      itemTargetsOf([
+        item(1, { requestedQty: 0 }),
+        item(2, { pickedQty: 1200, locations: [] }),
+        item(3),
+      ]),
+      [],
+    );
+
+    expect(rows.map((row) => [row.target.itemId, row.state])).toEqual([
+      [3, 'open'],
+      [2, 'done'],
+    ]);
+  });
+
+  it('이번에 더 피킹하는 수량과 위치를 LOT 번호로 보낸다', () => {
+    expect(draft(31, 'LOT-A', 21, '30')).toMatchObject({
+      method: 'POST',
+      path: '/logistics/picking-orders/7:pick-item',
+      pickedItemId: 31,
+      body: { lotNo: 'LOT-A', qty: 30, locationId: 21 },
+    });
+  });
+
+  it('전송 대기 피킹은 같은 요청의 품목마다 더한다', () => {
+    const entries = [
+      draft(31, 'LOT-A', 21, '30'),
+      draft(31, 'LOT-B', 22, '20'),
+      draft(32, 'LOT-C', 21, '5'),
+    ];
+    const picks = queuedItemPicksOf(entries, 7);
+
+    expect(queuedTotalsOf(itemTargetsOf([item(31, { pickedQty: 100 }), item(33)]), picks)).toEqual([
+      { pickingLineId: -31, pickedQty: 150 },
+    ]);
+    expect(queuedItemPicksOf(entries, 8)).toEqual([]);
+    expect(entries.every((entry) => isOfOrder(entry, 7))).toBe(true);
+    expect(queuedPicksOf(entries, 7)).toEqual([]);
+  });
+
+  it('전송 대기 피킹만큼 그 위치의 LOT 재고를 빼고, 남지 않은 위치는 뺀다', () => {
+    const places = [
+      { locationId: 21, locationCode: 'A1.1', qty: 30 },
+      { locationId: 22, locationCode: 'B2.3', qty: 0.3 },
+    ];
+    const picks = queuedItemPicksOf(
+      [draft(31, 'LOT-A', 21, '30'), draft(31, 'LOT-A', 22, '0.1'), draft(31, 'LOT-B', 22, '0.1')],
+      7,
+    );
+
+    expect(placesLeftOf(places, picks, 'LOT-A')).toEqual([
+      { locationId: 22, locationCode: 'B2.3', qty: 0.2 },
+    ]);
+  });
+
+  it('재고가 있는데 피킹하지 않은 수량만 확인 대상이다', () => {
+    const rows = itemRowsOf(
+      itemTargetsOf([
+        item(1, { noStockQty: 300 }),
+        item(2, { requestedQty: 30, noStockQty: 30, locations: [] }),
+        item(3, { pickedQty: 1200 }),
+      ]),
+      [],
+    );
+
+    expect(pickableRestOf(rows).map(({ row, qty }) => [row.target.itemId, qty])).toEqual([
+      [1, 900],
+    ]);
+  });
+
+  it('응답에서 LOT과 위치가 모두 같은 라인을 찾는다', () => {
+    const response = {
+      lines: [
+        { pickingLineId: 1, lotId: 4, locationId: 21 },
+        { pickingLineId: 2, lotId: 4, locationId: 22 },
+      ],
+    };
+
+    expect(pickedLineIdOf(response, 4, 22)).toBe(2);
+    expect(pickedLineIdOf(undefined, 4, 22)).toBeNull();
+  });
+});
