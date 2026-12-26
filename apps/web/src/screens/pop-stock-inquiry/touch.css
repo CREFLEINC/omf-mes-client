@@ -184,14 +184,49 @@
 }
 
 .pst-col-lot {
-  width: 190px;
+  width: 150px;
 }
 
 .pst-col-state {
   width: 128px;
 }
 
+.pst-lots-tight .pst-col-pick {
+  width: 52px;
+}
+
+.pst-lots-tight .pst-col-lot {
+  width: 108px;
+}
+
+.pst-lots-tight .pst-col-qty {
+  width: 104px;
+}
+
+.pst-lots-tight .pst-col-transit {
+  width: 104px;
+}
+
+.pst-lots-tight .pst-col-state {
+  width: 112px;
+}
+
+.pst-place {
+  display: block;
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pst-short-lot {
+  font-size: 14.4px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .pst-lot .pu-lotno {
+  font-size: 13px;
   white-space: normal;
   overflow-wrap: anywhere;
 }

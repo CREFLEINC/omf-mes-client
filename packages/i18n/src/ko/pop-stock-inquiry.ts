@@ -122,6 +122,16 @@ export const popStockInquiry = {
     selectAll: '전체 선택',
   },
 
+  lotHistory: {
+    title: 'LOT 입출고 내역',
+    at: '일시',
+    type: '구분',
+    qty: '수량',
+    transactionNo: '수불 번호',
+    empty: '입출고 내역이 없습니다.',
+    loadFailed: '입출고 내역을 불러오지 못했습니다.',
+  },
+
   bar: {
     label: '재고 조회 작업',
     awaiting: '라벨을 다시 출력할 LOT을 선택해 주세요.',
