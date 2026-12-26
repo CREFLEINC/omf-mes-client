@@ -8,6 +8,7 @@ import {
   PcGrid,
   PcItemSpec,
   PcLoadFailed,
+  PcPageNav,
   PcSearchField,
   PcSearchTools,
   PcSection,
@@ -16,6 +17,7 @@ import {
   pcPickColumn,
   pcQtyColumn,
   pcTextColumn,
+  rowsBefore,
   usePcRowKeys,
   usePcShortcuts,
   type PcColumn,
@@ -81,15 +83,14 @@ const PLACE_HEADERS: Record<LabelKindChoice, string> = {
 
 export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindChoice }) => {
   const work = usePcLabelPrint(initialKind);
-  const { rows, kind, isPrinted, isBusy, selected, chosen, cursor, order } = work;
+  const { rows, page, kind, kindChoices, isPrinted, isBusy, picks, chosen, cursor, order } = work;
   const searchRef = useRef<HTMLInputElement>(null);
   const [isReasonOpen, setReasonOpen] = useState(false);
-  const query = work.query.trim();
   const otherState = isPrinted ? 'UNPRINTED' : 'PRINTED';
-  const shown = rows.find((label) => label.key === cursor) ?? chosen[0];
+  const shown = rows.find((label) => label.key === cursor) ?? picks.get(cursor ?? '') ?? chosen[0];
 
   const submit = (): void => {
-    void work.submitSearch();
+    work.submitSearch();
     searchRef.current?.select();
   };
 
@@ -126,22 +127,18 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
     pcPickColumn({
       allLabel: issue.pc.pickAll,
       isAllOn: work.isAllOn,
-      onToggleAll: isPrinted
-        ? null
-        : () => {
-            work.selectAll(!work.isAllOn);
-          },
+      onToggleAll: isPrinted ? null : work.togglePage,
       labelOf: (label) =>
         issue.table.choose(
           label.kind === 'bundle' ? `${label.documentNo} ${label.item.itemCode}` : label.lot.lotNo,
         ),
-      isOn: (label) => selected.has(label.key),
+      isOn: (label) => picks.has(label.key),
       isLocked: isBusy,
       onToggle: (label) => {
         work.toggle(label.key);
       },
     }),
-    pcMidColumn('no', stock.columns.no, 44, (_label, index) => index + 1),
+    pcMidColumn('no', stock.columns.no, 44, (_label, index) => rowsBefore(page) + index + 1),
     pcMidColumn('output', issue.pc.output, 66, outputOf),
     pcMidColumn('kind', t.kind, 82, kindNameOf),
     pcTextColumn('itemCode', stock.columns.itemCode, 116, (label) => label.item.itemCode),
@@ -181,9 +178,6 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
     ),
     pcTextColumn('documentNo', DOCUMENT_HEADERS[kind], 150, (label) => orNone(label.documentNo)),
   ];
-
-  const kindChoices: LabelKindChoice[] = ['all', ...work.kinds];
-  const failedText = work.failedKinds.map((each) => t.kinds[each]).join(', ');
 
   return (
     <main className="pop-ui pu-wh psi-screen" aria-label={t.title}>
@@ -262,7 +256,7 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
             title={t.list}
             head={
               <>
-                {work.kinds.length < 2 ? null : (
+                {kindChoices.length < 2 ? null : (
                   <PcChoices
                     label={t.kind}
                     value={kind}
@@ -285,11 +279,6 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
                     <span>{direct.pc.batch(work.batchNo)}</span>
                     <PuIcon name="x" />
                   </button>
-                )}
-                {failedText === '' || work.isAllFailed ? null : (
-                  <span className="psi-note is-error" role="alert">
-                    {t.partlyFailed(failedText)}
-                  </span>
                 )}
                 {work.searchError !== null ? (
                   <span className="psi-note is-error" role="alert" title={work.searchError}>
@@ -314,12 +303,7 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
                         : issue.pc.picked(chosen.length)}
                 </span>
                 {chosen.length === 0 ? null : (
-                  <PcButton
-                    disabled={isBusy}
-                    onClick={() => {
-                      work.selectAll(false);
-                    }}
-                  >
+                  <PcButton disabled={isBusy} onClick={work.clearPicked}>
                     {issue.bar.clearSelection}
                   </PcButton>
                 )}
@@ -334,9 +318,10 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
                 </PcButton>
               </>
             }
+            pages={<PcPageNav of={page} total={work.total} isLocked={isBusy} />}
           >
             <PcGrid
-              key={`${work.state}|${kind}|${order}|${work.dates?.from ?? ''}|${work.dates?.to ?? ''}`}
+              key={work.gridKey}
               label={t.list}
               storageKey={`omf-mes:pop-pc:columns:label-print:${kind}`}
               columns={columns}
@@ -345,13 +330,13 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
               isCurrent={(label) => label.key === cursor}
               isCursor
               revealKey={cursor}
-              rowClass={(label) => selected.has(label.key) && 'is-picked'}
+              rowClass={(label) => picks.has(label.key) && 'is-picked'}
               isLoading={work.isLoading}
               onRowClick={(label) => {
                 work.toggle(label.key);
               }}
               empty={
-                work.isAllFailed ? (
+                work.isFailed ? (
                   <PcLoadFailed
                     title={t.loadFailed}
                     retryLabel={issue.empty.retry}
@@ -365,7 +350,7 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
                       work.changeState(otherState, true);
                     }}
                   />
-                ) : query !== '' ? (
+                ) : work.isSearching ? (
                   issue.pc.searchNone
                 ) : isPrinted ? (
                   t.printedEmpty

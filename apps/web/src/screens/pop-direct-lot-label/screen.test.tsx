@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { PopIdentityProvider, type PopIdentity } from '../../patterns/pop-identity';
 import { PuToastHost } from '../../patterns/pop-uniform';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
+import { directRow, printLabelStub } from '../pop-label-print/label-fixtures';
 import { FAILED_ISSUE, PRINTED_ISSUE, directLot } from './direct-fixtures';
 import type { DirectRegistrationLot } from './direct-lots';
 import { PopDirectLotLabelScreen } from './screen';
@@ -13,6 +14,7 @@ import { PopDirectLotLabelScreen } from './screen';
 const t = messages.popDirectLotLabel;
 const PLANT_ID = 7701;
 const LIST_PATH = '/inventory/stock-direct-registration-lots';
+const PC_LIST_PATH = '/logistics/print-labels';
 
 afterEach(() => {
   delete window.pop;
@@ -78,6 +80,9 @@ const render = (
   const printed = options.printed ?? [DONE];
   let seq = 0;
   const fetch = createStubFetch([
+    printLabelStub(unprinted.map(directRow), (search) => {
+      sent.push({ path: PC_LIST_PATH, search, body: null });
+    }),
     {
       match: (request) => new URL(request.url).pathname === LIST_PATH,
       respond: (request) => {
@@ -459,17 +464,16 @@ describe('P-06-03 직접 등록 LOT 라벨', () => {
     });
 
     it('창고 POP 은 창고 칸 없이 늘 단말 창고로 받는다', async () => {
-      const { sent } = render({ unprinted: [atZone, atProduct], warehouseId: 51 });
+      const { sent } = render({ unprinted: [atZone], warehouseId: 51 });
 
       await screen.findByRole('checkbox', { name: t.table.choose(atZone.lotNo) });
 
       expect(screen.queryByRole('combobox', { name: t.warehouse.label })).toBeNull();
-      expect(screen.queryByRole('checkbox', { name: t.table.choose(atProduct.lotNo) })).toBeNull();
       expect(
         sent
-          .filter((each) => each.path === LIST_PATH)
-          .every((each) => each.search.get('warehouseId') === '51'),
-      ).toBe(true);
+          .filter((each) => each.path === PC_LIST_PATH)
+          .map((each) => each.search.get('warehouseId')),
+      ).toEqual(['51']);
     });
   });
 });

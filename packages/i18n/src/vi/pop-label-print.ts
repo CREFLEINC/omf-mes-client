@@ -29,7 +29,6 @@ export const popLabelPrint = {
   unprintedEmpty: 'Không có nhãn cần in.',
   printedEmpty: 'Không có nhãn đã in trong khoảng thời gian đã chọn.',
   loadFailed: 'Không tải được danh sách nhãn.',
-  partlyFailed: (kinds: string): string => `Không tải được danh sách ${kinds}.`,
   printed: (count: number): string => `Đã in ${String(count)} nhãn.`,
   stoppedAfter: (count: number): string => `Đã dừng sau khi in ${String(count)} nhãn. `,
 } as const;

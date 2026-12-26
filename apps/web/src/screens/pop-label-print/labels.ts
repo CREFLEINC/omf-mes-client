@@ -1,20 +1,17 @@
-import { bundleQrContent, compareBundles, matchesBundle } from '../goods-issue-qr/bundles';
-import type { GoodsIssueBundle } from '../goods-issue-qr/bundles';
+import type { LabelStateCode, PrintLabelRow } from '@omf-mes/api-client';
+
+import { compareBundles, type GoodsIssueBundle } from '../goods-issue-qr/bundles';
 import { demandLinesOf } from '../goods-issue-qr/label-parts';
 import {
-  comparePrintOrder,
-  groupSplitLots,
   isRemainingParent,
   isServerReasoned,
-  matchesSplitLot,
-  siblingIds,
+  needsReissueReason,
   sortForPrint,
   sourceOf,
   type SplitMaterialLot,
 } from '../goods-issue-qr/split-lots';
 import {
   byLocation,
-  matchesDirectLot,
   placeNameOf,
   type DirectRegistrationLot,
 } from '../pop-direct-lot-label/direct-lots';
@@ -25,6 +22,7 @@ export type LabelOrder = 'newest' | 'oldest' | 'place';
 
 interface LabelCommon {
   key: string;
+  state: LabelStateCode;
   item: { itemCode: string; itemName: string };
   qty: number;
   uomCode: string;
@@ -39,75 +37,76 @@ interface LabelCommon {
 
 export type PrintLabel = LabelCommon &
   (
-    | { kind: 'split'; lot: SplitMaterialLot; splitNo: number }
+    | { kind: 'split'; lot: SplitMaterialLot; splitNo: number; siblingLotIds: number[] }
     | { kind: 'bundle'; bundle: GoodsIssueBundle }
     | { kind: 'direct'; lot: DirectRegistrationLot }
   );
 
-export interface LabelSources {
-  split: readonly SplitMaterialLot[];
-  bundle: readonly GoodsIssueBundle[];
-  direct: readonly DirectRegistrationLot[];
-}
+export const splitKey = (lotId: number): string => `split-${String(lotId)}`;
 
-const splitKey = (lotId: number): string => `split-${String(lotId)}`;
+export const toPrintLabel = (row: PrintLabelRow): PrintLabel => {
+  if (row.kind === 'SPLIT') {
+    const lot = row.split;
 
-export const toPrintLabels = ({ split, bundle, direct }: LabelSources): PrintLabel[] => {
-  const splitIds = new Set(split.map((lot) => lot.lotId));
+    return {
+      kind: 'split',
+      key: splitKey(lot.lotId),
+      state: row.labelState,
+      lot,
+      splitNo: row.splitNo,
+      siblingLotIds: row.siblingLotIds,
+      item: lot.item,
+      qty: lot.qty,
+      uomCode: lot.uomCode,
+      isQtyChanged: lot.labelQtyChanged,
+      documentNo: sourceOf(lot)?.no ?? '',
+      lines: demandLinesOf([lot.demandWorkOrders]),
+      place: lot.destination?.warehouseCode ?? '',
+      at: lot.splitAt,
+      issue: isServerReasoned(lot) ? null : lot.labelIssue,
+      needsReason: needsReissueReason(lot),
+    };
+  }
 
-  return [
-    ...groupSplitLots([...split].sort(comparePrintOrder)).flatMap(({ lots }) =>
-      lots.map((lot, index): PrintLabel => ({
-        kind: 'split',
-        key: splitKey(lot.lotId),
-        lot,
-        splitNo: index + 1,
-        item: lot.item,
-        qty: lot.qty,
-        uomCode: lot.uomCode,
-        isQtyChanged: lot.labelQtyChanged,
-        documentNo: sourceOf(lot)?.no ?? '',
-        lines: demandLinesOf([lot.demandWorkOrders]),
-        place: lot.destination?.warehouseCode ?? '',
-        at: lot.splitAt,
-        issue: isServerReasoned(lot) ? null : lot.labelIssue,
-        needsReason: lot.labelIssue !== null && !isServerReasoned(lot),
-      })),
-    ),
-    ...[...bundle].sort(compareBundles).map((each): PrintLabel => ({
+  if (row.kind === 'BUNDLE') {
+    const { bundle } = row;
+
+    return {
       kind: 'bundle',
-      key: `bundle-${String(each.labelLineId)}`,
-      bundle: each,
-      item: each.item,
-      qty: each.qty,
-      uomCode: each.uomCode,
+      key: `bundle-${String(bundle.labelLineId)}`,
+      state: row.labelState,
+      bundle,
+      item: bundle.item,
+      qty: bundle.qty,
+      uomCode: bundle.uomCode,
       isQtyChanged: false,
-      documentNo: each.goodsIssueNo,
-      lines: demandLinesOf([each.demandWorkOrders]),
-      place: each.destination?.warehouseCode ?? '',
-      at: each.issuedAt,
-      issue: each.labelIssue,
-      needsReason: each.labelIssue !== null,
-    })),
-    ...direct
-      .filter((lot) => !splitIds.has(lot.lotId))
-      .sort(byLocation)
-      .map((lot): PrintLabel => ({
-        kind: 'direct',
-        key: `direct-${String(lot.lotId)}`,
-        lot,
-        item: lot.item,
-        qty: lot.labelQty,
-        uomCode: lot.uomCode,
-        isQtyChanged: lot.labelQtyChanged,
-        documentNo: lot.registrationNo,
-        lines: '',
-        place: placeNameOf(lot) ?? '',
-        at: lot.postedAt,
-        issue: lot.labelIssue,
-        needsReason: lot.labelIssue !== null,
-      })),
-  ];
+      documentNo: bundle.goodsIssueNo,
+      lines: demandLinesOf([bundle.demandWorkOrders]),
+      place: bundle.destination?.warehouseCode ?? '',
+      at: bundle.issuedAt,
+      issue: bundle.labelIssue,
+      needsReason: bundle.labelIssue !== null,
+    };
+  }
+
+  const lot = row.direct;
+
+  return {
+    kind: 'direct',
+    key: `direct-${String(lot.lotId)}`,
+    state: row.labelState,
+    lot,
+    item: lot.item,
+    qty: lot.labelQty,
+    uomCode: lot.uomCode,
+    isQtyChanged: lot.labelQtyChanged,
+    documentNo: lot.registrationNo,
+    lines: '',
+    place: placeNameOf(lot) ?? '',
+    at: lot.postedAt,
+    issue: lot.labelIssue,
+    needsReason: lot.labelIssue !== null,
+  };
 };
 
 export const labelTimeOf = (label: PrintLabel, isPrinted: boolean): string =>
@@ -128,32 +127,6 @@ export const sortLabels = (
 
     return order === 'oldest' ? byTime : -byTime;
   });
-
-export const matchesLabel = (label: PrintLabel, query: string): boolean =>
-  label.kind === 'split'
-    ? matchesSplitLot(label.lot, query)
-    : label.kind === 'bundle'
-      ? matchesBundle(label.bundle, query)
-      : matchesDirectLot(label.lot, query);
-
-export const findLabelByCode = (
-  labels: readonly PrintLabel[],
-  code: string,
-): PrintLabel | undefined =>
-  labels.find((label) =>
-    label.kind === 'bundle' ? bundleQrContent(label.bundle) === code : label.lot.lotNo === code,
-  ) ??
-  labels.find(
-    (label) => label.kind === 'bundle' && label.bundle.lots.some((lot) => lot.lotNo === code),
-  );
-
-export const pickedTogether = (labels: readonly PrintLabel[], label: PrintLabel): string[] =>
-  label.kind === 'split'
-    ? siblingIds(
-        labels.flatMap((each) => (each.kind === 'split' ? [each.lot] : [])),
-        label.lot,
-      ).map(splitKey)
-    : [label.key];
 
 export const printSourcesOf = (labels: readonly PrintLabel[]) => ({
   split: sortForPrint(labels.flatMap((each) => (each.kind === 'split' ? [each.lot] : []))),

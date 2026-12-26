@@ -24,7 +24,6 @@ export const popLabelPrint = {
   unprintedEmpty: '출력할 라벨이 없습니다.',
   printedEmpty: '선택한 기간에 출력한 라벨이 없습니다.',
   loadFailed: '라벨 목록을 불러오지 못했습니다.',
-  partlyFailed: (kinds: string): string => `${kinds} 목록을 불러오지 못했습니다.`,
   printed: (count: number): string => `라벨 ${String(count)}장을 발행했습니다.`,
   stoppedAfter: (count: number): string => `라벨 ${String(count)}장 발행 후 중단되었습니다. `,
 } as const;
