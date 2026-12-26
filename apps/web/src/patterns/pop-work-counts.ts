@@ -45,10 +45,13 @@ export const usePopTabCounts = (
   plantId: number | null,
   paths: readonly string[],
   direct: { isOn: boolean; warehouseId: number | null },
+  isPolling = true,
 ): Partial<Record<string, number>> => {
   const { client } = useApiClient();
   const can = (path: string): boolean => enabled && paths.includes(path);
-  const common = { refetchInterval: POP_WORK_COUNT_INTERVAL_MS } as const;
+  const common = isPolling
+    ? { refetchInterval: POP_WORK_COUNT_INTERVAL_MS }
+    : { refetchOnMount: false };
 
   const material = useQuery({
     ...common,
