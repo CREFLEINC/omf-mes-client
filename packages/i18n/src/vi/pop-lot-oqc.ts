@@ -204,7 +204,7 @@ export const popLotOqc = {
     REJECTED: (item: string): string => `Đã lưu ${item} là không đạt`,
     HELD: (item: string): string => `Đã lưu ${item} là giữ lại`,
     nonconformance: (no: string): string =>
-      `Số không phù hợp ${no}. Có thể phát hành W/O làm lại trên web quản lý.`,
+      `Số không phù hợp ${no}. Nếu cần sửa lại, hãy chuyển toàn bộ LOT vào kho sửa lại.`,
     defectLot: (lotNo: string, no: string): string =>
       `LOT lỗi ${lotNo}, số không phù hợp ${no}. Xác nhận hủy hàng trên web quản lý.`,
   },

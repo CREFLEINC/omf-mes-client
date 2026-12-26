@@ -203,7 +203,7 @@ export const popLotOqc = {
     REJECTED: (item: string): string => `${item} 불합격으로 저장했습니다`,
     HELD: (item: string): string => `${item} 보류로 저장했습니다`,
     nonconformance: (no: string): string =>
-      `부적합 번호 ${no}. 관리웹에서 재작업 W/O를 낼 수 있습니다.`,
+      `부적합 번호 ${no}. 재작업하려면 LOT 전체를 재작업 창고로 옮겨 주세요.`,
     defectLot: (lotNo: string, no: string): string =>
       `불량 LOT ${lotNo}, 부적합 번호 ${no}. 폐기는 관리웹에서 확정합니다.`,
   },
