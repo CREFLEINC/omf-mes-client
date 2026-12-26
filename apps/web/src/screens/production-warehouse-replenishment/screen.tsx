@@ -93,69 +93,72 @@ export const ProductionWarehouseReplenishmentScreen = () => {
     }
 
     return (
-      <BoardFrame
-        splitKey="omf-mes:replenishment:split"
-        splitter={{
-          label: hub.splitter,
-          collapseLabel: hub.listCollapse,
-          expandLabel: hub.listExpand,
-        }}
-        above={{
-          label: tp.filters.label,
-          content: (
-            <div className="pane po-board-filter">
-              <RequestFilterBar
+      <>
+        <BoardFrame
+          splitKey="omf-mes:replenishment:split"
+          splitter={{
+            label: hub.splitter,
+            collapseLabel: hub.listCollapse,
+            expandLabel: hub.listExpand,
+          }}
+          above={{
+            label: tp.filters.label,
+            content: (
+              <div className="pane po-board-filter">
+                <RequestFilterBar
+                  productionWarehouses={productionWarehouses}
+                  filters={state.filters}
+                  onSearch={(filters) => update({ filters, page: 1 })}
+                />
+              </div>
+            ),
+          }}
+          list={{
+            label: tp.listLabel,
+            count,
+            action: (
+              <ListAddButton
+                label={tp.addTarget}
+                onClick={() => update({ id: null, creating: true })}
+              />
+            ),
+            content: (
+              <RequestList
+                plantId={plantId}
                 productionWarehouses={productionWarehouses}
                 filters={state.filters}
-                onSearch={(filters) => update({ filters, page: 1 })}
+                page={state.page}
+                onPage={(page) => update({ page })}
+                pageSize={pageSize}
+                pageSizes={pageSizes}
+                onPageSize={(size) => changePageSize(size)}
+                selectedId={state.id}
+                onPick={(id) => update({ id, creating: false })}
+                onUnpick={() => update({ id: null })}
               />
-            </div>
-          ),
-        }}
-        list={{
-          label: tp.listLabel,
-          count,
-          action: (
-            <ListAddButton
-              label={tp.addTarget}
-              onClick={() => update({ id: null, creating: true })}
-            />
-          ),
-          content: (
-            <RequestList
-              plantId={plantId}
-              productionWarehouses={productionWarehouses}
-              filters={state.filters}
-              page={state.page}
-              onPage={(page) => update({ page })}
-              pageSize={pageSize}
-              pageSizes={pageSizes}
-              onPageSize={(size) => changePageSize(size)}
-              selectedId={state.id}
-              onPick={(id) => update({ id, creating: false })}
-              onUnpick={() => update({ id: null })}
-            />
-          ),
-        }}
-        detail={{
-          label: state.creating ? t.request.title : t.detail.label,
-          content: state.creating ? (
-            <RequestForm
-              plantId={plantId}
-              productionWarehouses={productionWarehouses}
-              onCancel={() => update({ creating: false })}
-              onShowRequest={(id) => update({ page: 1, id, creating: false })}
-            />
-          ) : (
-            <DetailPane
-              plantId={plantId}
-              requestId={state.id}
-              productionWarehouses={productionWarehouses}
-            />
-          ),
-          openKey: state.creating ? 'new' : state.id === null ? null : String(state.id),
-        }}
-      />
+            ),
+          }}
+          detail={{
+            label: t.detail.label,
+            content: (
+              <DetailPane
+                plantId={plantId}
+                requestId={state.id}
+                productionWarehouses={productionWarehouses}
+              />
+            ),
+            openKey: state.id === null ? null : String(state.id),
+          }}
+        />
+        {state.creating && (
+          <RequestForm
+            plantId={plantId}
+            productionWarehouses={productionWarehouses}
+            onCancel={() => update({ creating: false })}
+            onShowRequest={(id) => update({ page: 1, id, creating: false })}
+          />
+        )}
+      </>
     );
   };
 

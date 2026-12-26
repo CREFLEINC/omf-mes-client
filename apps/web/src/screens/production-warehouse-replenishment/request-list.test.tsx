@@ -136,12 +136,12 @@ describe('W-02-12 생산 창고 보충 — 창고 보충 요청 목록', () => {
     expect(await detailRegion().findByText(td.pickTitle)).toBeInTheDocument();
   });
 
-  it('목록 제목 줄 [+ 보충 요청]은 오른쪽 칸을 작성 양식으로 바꾸고, [취소]하면 비운다', async () => {
+  it('목록 제목 줄 [+ 보충 요청]은 작성 팝업을 열고, [취소]하면 닫는다', async () => {
     const { user, router } = setupScreen({ dataRouter: true });
     await listTable();
 
     await user.click(screen.getByRole('button', { name: tp.addTarget }));
-    const form = within(await screen.findByRole('region', { name: t.request.title }));
+    const form = within(await screen.findByRole('dialog', { name: t.request.title }));
     expect(form.getByRole('heading', { name: t.request.title })).toBeInTheDocument();
     expect(new URLSearchParams(router?.state.location.search).get('new')).toBe('1');
 

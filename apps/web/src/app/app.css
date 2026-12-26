@@ -45684,6 +45684,21 @@ dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
   margin-bottom: 0;
 }
 
+dialog.replenishment-request-dialog {
+  width: min(88rem, calc(100vw - var(--space-8)));
+  max-width: min(88rem, calc(100vw - var(--space-8)));
+}
+
+.replenishment-request-dialog .replenishment-actions {
+  flex: 1;
+}
+
+.replenishment-request-load {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
 .replenishment-request-head {
   display: flex;
   flex-wrap: wrap;
@@ -45784,36 +45799,38 @@ dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
 }
 
 .replenishment-request-lines {
+  min-width: 60rem;
   table-layout: fixed;
 }
 
 .replenishment-request-lines thead th {
   white-space: normal;
+  word-break: keep-all;
 }
 
 .replenishment-request-lines th:nth-child(1) {
-  width: 21%;
+  width: 32%;
 }
 
 .replenishment-request-lines th:nth-child(2) {
-  width: 13%;
-}
-
-.replenishment-request-lines th:nth-child(3) {
   width: 15%;
 }
 
+.replenishment-request-lines th:nth-child(3) {
+  width: 16%;
+}
+
 .replenishment-request-lines th:nth-child(4) {
-  width: 17%;
+  width: 9%;
 }
 
 .replenishment-request-lines th:nth-child(5) {
-  width: 6%;
+  width: 5%;
 }
 
 .replenishment-request-lines th:nth-child(6),
 .replenishment-request-lines th:nth-child(7) {
-  width: 8.5%;
+  width: 10.5%;
 }
 
 .replenishment-request-lines th:nth-child(8) {
@@ -45830,6 +45847,36 @@ dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
 
 .replenishment-request-lines tbody td:not(:has(input, [role='combobox'], button)) {
   line-height: 40px;
+}
+
+.replenishment-request-lines tbody td.replenishment-spec-cell:not(:has(input)) {
+  line-height: 20px;
+  vertical-align: middle;
+}
+
+.replenishment-request-lines
+  :is(.replenishment-item-cell, .replenishment-source-cell)
+  [role='combobox'] {
+  height: auto;
+  min-height: 40px;
+}
+
+.replenishment-request-lines
+  :is(.replenishment-item-cell, .replenishment-source-cell)
+  [role='combobox'][role='combobox']
+  > [class*='_value_'][class*='_value_'] {
+  padding-block: var(--space-1);
+  overflow: visible;
+  font: var(--type-body-md);
+  line-height: 20px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.replenishment-spec-cell .cut-hint-text {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .replenishment-request-lines td.replenishment-item-cell,
