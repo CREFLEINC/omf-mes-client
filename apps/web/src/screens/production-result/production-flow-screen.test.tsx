@@ -1567,6 +1567,8 @@ describe('ProductionFlowScreen — 잔여수량 초과', () => {
     expect(ask).toHaveTextContent(t.flow.overCheck.lead('12 EA', '22 EA', '10 EA'));
     expect(seen[0]?.searchParams.get('goodQty')).toBe('12');
     expect(seen[0]?.searchParams.has('productionResultId')).toBe(false);
+    // 실적 저장 확인은 작업 시작용 판정(purpose=START)을 쓰지 않는다 — 반제품도 투입량까지만 등록(#2693).
+    expect(seen[0]?.searchParams.has('purpose')).toBe(false);
 
     await user.click(within(ask).getByRole('button', { name: t.flow.overCheck.cancel }));
     await waitFor(() => {
@@ -2642,6 +2644,7 @@ describe('ProductionFlowScreen 불량', () => {
     expect(notice).toHaveTextContent(t.flow.wipShortageCheck.lead('10 EA', '12 EA', '2 EA'));
     expect(seen[0]?.searchParams.get('goodQty')).toBe('0');
     expect(seen[0]?.searchParams.get('defectQty')).toBe('2');
+    expect(seen[0]?.searchParams.has('purpose')).toBe(false);
 
     await user.click(within(notice).getByRole('button', { name: t.flow.wipShortageCheck.ok }));
     await waitFor(() => {
