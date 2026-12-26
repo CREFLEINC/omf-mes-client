@@ -8,7 +8,7 @@ export const popStockInquiry = {
 
   scan: {
     label: '품목코드, LOT 번호, 위치 스캔',
-    manualLabel: '품목코드, LOT 번호, 위치',
+    manualLabel: '품목코드, 품목명, LOT 번호, 위치',
     needsWarehouse: '위치를 조회하려면 창고를 먼저 선택해 주세요.',
     notFound: (value: string): string => `해당하는 품목, LOT, 위치가 없습니다 (${value}).`,
     failed: '조회하지 못했습니다. 연결을 확인하고 다시 스캔해 주세요.',

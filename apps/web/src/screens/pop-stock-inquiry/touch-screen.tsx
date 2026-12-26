@@ -66,7 +66,8 @@ type View = 'item' | 'location';
 type Filter =
   | { kind: 'item'; itemId: number; label: string }
   | { kind: 'lot'; itemId: number; lotId: number; label: string }
-  | { kind: 'location'; locationCode: string; label: string };
+  | { kind: 'location'; locationCode: string; label: string }
+  | { kind: 'text'; q: string; label: string };
 
 const qty = (value: number): string => value.toLocaleString('ko-KR');
 
@@ -110,10 +111,11 @@ export const TouchStockInquiry = () => {
   const [scanError, setScanError] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState(false);
 
-  const itemFilterId = filter !== null && filter.kind !== 'location' ? filter.itemId : null;
+  const itemFilterId = filter?.kind === 'item' || filter?.kind === 'lot' ? filter.itemId : null;
+  const textFilter = filter?.kind === 'text' ? filter.q : null;
   const items = useItemBalances(
     view === 'item' && warehouseId !== null
-      ? { warehouseId, itemId: itemFilterId, q: null, qualityStatusCode: null, includeZero }
+      ? { warehouseId, itemId: itemFilterId, q: textFilter, qualityStatusCode: null, includeZero }
       : null,
   );
   const locations = useLocations(
@@ -126,7 +128,8 @@ export const TouchStockInquiry = () => {
   );
 
   const onlyItem =
-    itemFilterId !== null && items.data?.items.length === 1
+    (itemFilterId !== null || (textFilter !== null && !items.isPlaceholderData)) &&
+    items.data?.items.length === 1
       ? (items.data.items[0]?.itemId ?? null)
       : null;
   const onlyLocation =
@@ -226,7 +229,12 @@ export const TouchStockInquiry = () => {
       setScanValue('');
       resetPick();
       if (found.kind === 'none') {
-        setScanError(warehouseId === null ? t.scan.needsWarehouse : t.scan.notFound(value));
+        if (warehouseId === null || !found.hasSimilarItem) {
+          setScanError(warehouseId === null ? t.scan.needsWarehouse : t.scan.notFound(value));
+          return;
+        }
+        setView('item');
+        setFilter({ kind: 'text', q: value, label: t.filter.text(value) });
         return;
       }
       if (found.kind === 'location') {
