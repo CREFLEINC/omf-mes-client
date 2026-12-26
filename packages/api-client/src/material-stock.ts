@@ -133,6 +133,50 @@ export interface InventoryTransactionLinePage {
   page: components['schemas']['PageMeta'];
 }
 
+export interface LocationStockPlace {
+  locationId: number;
+  locationCode: string;
+  locationName: string;
+  aliasName: string | null;
+}
+
+export interface LocationStock {
+  location: LocationStockPlace;
+  zone: LocationStockPlace | null;
+  rack: LocationStockPlace | null;
+  level: string | null;
+  stock: components['schemas']['InventoryBalance'] | null;
+}
+
+export interface LocationStockQuery {
+  warehouseId: number;
+  stock?: 'ALL' | 'STOCKED' | 'EMPTY';
+  scopeLocationId?: number;
+  unzoned?: boolean;
+  qualityStatusCode?: string;
+  q?: string;
+  page?: number;
+  size?: number;
+}
+
+export interface LocationStockPage {
+  items: LocationStock[];
+  page: components['schemas']['PageMeta'];
+  summary: { locationCount: number; lotCount: number };
+}
+
+export interface LocationStockZone {
+  zone: LocationStockPlace;
+  locationCount: number;
+  racks: { rack: LocationStockPlace; locationCount: number }[];
+}
+
+export interface LocationStockZoneList {
+  locationCount: number;
+  unzonedCount: number;
+  items: LocationStockZone[];
+}
+
 type ErrorBody = Json<components['schemas']['ErrorResponse']>;
 type ReadErrors = { 400: ErrorBody; 401: ErrorBody; 403: ErrorBody };
 
@@ -158,6 +202,11 @@ type BalancesGet = BalancesPath['get'];
 export interface MaterialStockPaths {
   '/inventory/material-stocks': Read<MaterialStockQuery, MaterialStockPage>;
   '/inventory/transaction-lines': Read<InventoryTransactionLineQuery, InventoryTransactionLinePage>;
+  '/inventory/location-stocks': Read<LocationStockQuery, LocationStockPage>;
+  '/inventory/location-stock-zones': Read<
+    { warehouseId: number; q?: string },
+    LocationStockZoneList
+  >;
   '/planning/boms:where-used': Read<
     { plantId: number; componentItemId: number },
     { items: BomWhereUsedItem[] }

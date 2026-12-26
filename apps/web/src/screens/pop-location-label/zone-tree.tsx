@@ -11,6 +11,23 @@ export const WHOLE_WAREHOUSE = 'all';
 export const zoneNameOf = (zone: ZoneGroup): string =>
   zone.name === null ? t.zone.none : t.zone.name(zone.name);
 
+export interface ZoneNode {
+  key: string;
+  name: string;
+  count: number;
+  racks: readonly { key: string; name: string; count: number }[];
+}
+
+export const zoneNodesOf = (zones: readonly ZoneGroup[]): ZoneNode[] =>
+  zones.map((zone) => ({
+    key: zone.key,
+    name: zoneNameOf(zone),
+    count: idsOf(zone.racks).length,
+    racks: zone.racks
+      .filter((rack) => rack.kind === 'rack')
+      .map((rack) => ({ key: rack.key, name: rack.name, count: idsOf([rack]).length })),
+  }));
+
 const isIn = (place: PlacedLocation, scope: string): boolean =>
   place.zone.key === scope || place.rack.key === scope;
 
@@ -28,7 +45,7 @@ export const ZoneTree = ({
   scope,
   onScope,
 }: {
-  zones: readonly ZoneGroup[];
+  zones: readonly ZoneNode[];
   scope: string;
   onScope: (key: string) => void;
 }) => {
@@ -52,11 +69,11 @@ export const ZoneTree = ({
         {node(
           WHOLE_WAREHOUSE,
           t.zone.all,
-          zones.reduce((sum, zone) => sum + idsOf(zone.racks).length, 0),
+          zones.reduce((sum, zone) => sum + zone.count, 0),
         )}
       </li>
       {zones.map((zone) => {
-        const racks = zone.racks.filter((rack) => rack.kind === 'rack');
+        const { racks } = zone;
         const isOpen = openKey === zone.key;
 
         return (
@@ -71,14 +88,14 @@ export const ZoneTree = ({
               }}
             >
               {racks.length === 0 ? null : <PuIcon name={isOpen ? 'chevron' : 'chevr'} />}
-              <span className="psi-tree-name">{zoneNameOf(zone)}</span>
-              <span className="psi-tree-count">{idsOf(zone.racks).length}</span>
+              <span className="psi-tree-name">{zone.name}</span>
+              <span className="psi-tree-count">{zone.count}</span>
             </button>
             {isOpen && racks.length > 0 ? (
               <ul>
                 {racks.map((rack) => (
                   <li key={rack.key} className="is-child">
-                    {node(rack.key, rack.name, idsOf([rack]).length)}
+                    {node(rack.key, rack.name, rack.count)}
                   </li>
                 ))}
               </ul>

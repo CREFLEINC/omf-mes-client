@@ -1,5 +1,6 @@
 import type {
   components,
+  LocationStockQuery,
   MaterialStock,
   MaterialStockPage,
   MaterialStockQuery,
@@ -50,8 +51,10 @@ export const popStockKeys = {
   items: (query: ItemQuery, sort: BalanceSort | null) =>
     ['pop-stock-inquiry', 'items', query, sort] as const,
   locations: (query: LocationQuery) => ['pop-stock-inquiry', 'locations', query] as const,
-  locationStock: (query: LocationStockQuery) =>
-    ['pop-stock-inquiry', 'location-stock', query] as const,
+  locationStocks: (query: LocationStockQuery | null) =>
+    ['pop-stock-inquiry', 'location-stocks', query] as const,
+  locationZones: (warehouseId: number | null, text: string | null) =>
+    ['pop-stock-inquiry', 'location-zones', warehouseId, text] as const,
   detail: (query: DetailQuery, sort: BalanceSort | null) =>
     ['pop-stock-inquiry', 'detail', query, sort] as const,
   lotHistory: (lotId: number, warehouseId: number) =>
@@ -307,50 +310,6 @@ export const useLocations = (query: LocationQuery | null) => {
       );
 
       return { items: data.items, total: data.page?.total ?? data.items.length };
-    },
-  });
-};
-
-export interface LocationStockQuery {
-  warehouseId: number;
-  qualityStatusCode: string | null;
-}
-
-export const useLocationStock = (query: LocationStockQuery | null) => {
-  const { client } = useApiClient();
-
-  return useQuery({
-    queryKey:
-      query === null
-        ? [...popStockKeys.all, 'location-stock', 'idle']
-        : popStockKeys.locationStock(query),
-    enabled: query !== null,
-    queryFn: async (): Promise<Balance[]> => {
-      if (query === null) throw new Error('창고를 고르기 전에는 재고를 조회하지 않습니다.');
-
-      const { items, truncated } = await fetchAllPages(
-        (page, size) =>
-          runRequest(() =>
-            client.GET('/inventory/balances', {
-              params: {
-                query: {
-                  groupBy: 'LOCATION',
-                  warehouseId: query.warehouseId,
-                  ...(query.qualityStatusCode === null
-                    ? {}
-                    : { qualityStatusCode: query.qualityStatusCode }),
-                  page,
-                  size,
-                },
-              },
-            }),
-          ),
-        { maxPages: ALL_STOCK_PAGES },
-      );
-
-      if (truncated) throw new Error('재고가 많아 위치별 재고를 모두 불러오지 못했습니다.');
-
-      return items;
     },
   });
 };

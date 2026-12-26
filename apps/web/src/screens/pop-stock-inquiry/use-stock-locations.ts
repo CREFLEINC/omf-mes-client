@@ -1,63 +1,72 @@
+import type {
+  LocationStock,
+  LocationStockPlace,
+  LocationStockQuery,
+  LocationStockZoneList,
+} from '@omf-mes/api-client';
+import { messages } from '@omf-mes/i18n';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 
-import { buildZones, placesOf, type PlacedLocation } from '../pop-location-label/location-layout';
-import { searchLocations } from '../pop-location-label/location-search';
-import { useLocations } from '../pop-location-label/queries';
-import { placesIn, scopeIn, WHOLE_WAREHOUSE } from '../pop-location-label/zone-tree';
-import { useLocationStock, type Balance, type Location } from './queries';
+import { useApiClient } from '../../patterns/api-context';
+import { locationMarkerLabel } from '../../patterns/location-label';
+import { keepWhilePaging, usePcPage } from '../../patterns/pop-pc';
+import { runRequest } from '../../patterns/request';
+import { WHOLE_WAREHOUSE, type ZoneNode } from '../pop-location-label/zone-tree';
+import { popStockKeys } from './queries';
 
 export const LOCATION_STOCKS = ['all', 'stocked', 'empty'] as const;
 export type LocationStockChoice = (typeof LOCATION_STOCKS)[number];
 
-const ROWS_AT_ONCE = 200;
+const zoneText = messages.popLocationLabel.zone;
+const STOCK_PARAMS = { all: 'ALL', stocked: 'STOCKED', empty: 'EMPTY' } as const;
+const UNZONED = 'none';
 
-export const findLocations = (locations: readonly Location[], text: string): Location[] => {
-  const exact = locations.filter(
-    (each) => each.locationCode.toUpperCase() === text.trim().toUpperCase(),
-  );
-
-  return exact.length > 0 ? exact : searchLocations(locations, text);
-};
-
-export interface LocationStockRow {
-  place: PlacedLocation;
-  stock: Balance | null;
+export interface LocationStockRow extends LocationStock {
   isRackStart: boolean;
 }
 
-const isNotArrived = (balance: Balance): boolean =>
-  balance.onHandQty === 0 && (balance.inTransitQty ?? 0) > 0;
+const nodeOf = (at: LocationStockPlace, count: number) => ({
+  key: String(at.locationId),
+  name: locationMarkerLabel(at),
+  count,
+});
 
-export const locationStockRows = (
-  places: readonly PlacedLocation[],
-  balances: readonly Balance[],
-  choice: LocationStockChoice,
-): LocationStockRow[] => {
-  const byLocation = new Map<number, Balance[]>();
+const zoneNodesFrom = ({ unzonedCount, items }: LocationStockZoneList): ZoneNode[] => [
+  ...(unzonedCount === 0
+    ? []
+    : [{ key: UNZONED, name: zoneText.none, count: unzonedCount, racks: [] }]),
+  ...items.map(({ zone, locationCount, racks }) => ({
+    ...nodeOf(zone, locationCount),
+    name: zoneText.name(locationMarkerLabel(zone)),
+    racks: racks.map((each) => nodeOf(each.rack, each.locationCount)),
+  })),
+];
 
-  for (const balance of balances) {
-    if (balance.locationId === null || balance.locationId === undefined) continue;
-    if (isNotArrived(balance)) continue;
-    const found = byLocation.get(balance.locationId);
+const rackKeyOf = ({ zone, rack }: LocationStock): number | null =>
+  (rack ?? zone)?.locationId ?? null;
 
-    if (found === undefined) byLocation.set(balance.locationId, [balance]);
-    else found.push(balance);
-  }
+const withRackStarts = (items: readonly LocationStock[]): LocationStockRow[] =>
+  items.map((item, index) => {
+    const before = items[index - 1];
 
-  let lastRack: string | null = null;
+    return { ...item, isRackStart: before !== undefined && rackKeyOf(before) !== rackKeyOf(item) };
+  });
 
-  return places.flatMap((place) => {
-    const stocks = byLocation.get(place.location.locationId) ?? [];
+const useZonesQuery = () => {
+  const { client } = useApiClient();
 
-    if (stocks.length === 0 ? choice === 'stocked' : choice === 'empty') return [];
-    const isNewRack = lastRack !== null && lastRack !== place.rack.key;
-    lastRack = place.rack.key;
+  return (warehouseId: number | null, text: string | null) => ({
+    queryKey: popStockKeys.locationZones(warehouseId, text),
+    queryFn: async (): Promise<LocationStockZoneList> => {
+      if (warehouseId === null) throw new Error('창고를 고르기 전에는 위치를 조회하지 않습니다.');
 
-    return (stocks.length === 0 ? [null] : stocks).map((stock, index) => ({
-      place,
-      stock,
-      isRackStart: isNewRack && index === 0,
-    }));
+      return runRequest(() =>
+        client.GET('/inventory/location-stock-zones', {
+          params: { query: { warehouseId, ...(text === null ? {} : { q: text }) } },
+        }),
+      );
+    },
   });
 };
 
@@ -65,70 +74,81 @@ export const useStockLocations = ({
   warehouseId,
   qualityStatusCode,
   text,
+  onPageChange,
 }: {
   warehouseId: number | null;
   qualityStatusCode: string | null;
   text: string | null;
+  onPageChange: () => void;
 }) => {
-  const query = useLocations(warehouseId, 'active', '');
-  const stock = useLocationStock(warehouseId === null ? null : { warehouseId, qualityStatusCode });
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+  const zonesQuery = useZonesQuery();
   const [scope, setScope] = useState(WHOLE_WAREHOUSE);
   const [choice, setChoice] = useState<LocationStockChoice>('all');
-  const [rowLimit, setRowLimit] = useState(ROWS_AT_ONCE);
 
-  const zones = useMemo(() => {
-    const { all = [], leaves = [] } = query.data ?? {};
+  const query: LocationStockQuery | null =
+    warehouseId === null
+      ? null
+      : {
+          warehouseId,
+          stock: STOCK_PARAMS[choice],
+          ...(scope === WHOLE_WAREHOUSE
+            ? {}
+            : scope === UNZONED
+              ? { unzoned: true }
+              : { scopeLocationId: Number(scope) }),
+          ...(qualityStatusCode === null ? {} : { qualityStatusCode }),
+          ...(text === null ? {} : { q: text }),
+        };
+  const listKey = popStockKeys.locationStocks(query);
+  const page = usePcPage(query, onPageChange);
+  const list = useQuery({
+    queryKey: [...listKey, page.page, page.size],
+    enabled: query !== null,
+    placeholderData: keepWhilePaging(listKey),
+    queryFn: () => {
+      if (query === null) throw new Error('창고를 고르기 전에는 재고를 조회하지 않습니다.');
 
-    return buildZones(all, text === null ? leaves : findLocations(leaves, text));
-  }, [query.data, text]);
-  const places = useMemo(() => placesOf(zones), [zones]);
-  const shownScope = scopeIn(places, scope);
-  const rows = useMemo(
-    () =>
-      stock.data === undefined
-        ? []
-        : locationStockRows(placesIn(places, shownScope), stock.data, choice),
-    [places, shownScope, choice, stock.data],
+      return runRequest(() =>
+        client.GET('/inventory/location-stocks', {
+          params: { query: { ...query, page: page.page, size: page.size } },
+        }),
+      );
+    },
+  });
+  const zones = useQuery({ ...zonesQuery(warehouseId, text), enabled: warehouseId !== null });
+  const zoneNodes = useMemo(
+    () => (zones.data === undefined ? [] : zoneNodesFrom(zones.data)),
+    [zones.data],
   );
-  const locationCount = useMemo(
-    () => new Set(rows.map(({ place }) => place.location.locationId)).size,
-    [rows],
-  );
-  const lotCount = useMemo(
-    () => new Set(rows.flatMap(({ stock }) => stock?.lotId ?? [])).size,
-    [rows],
-  );
+  const rows = useMemo(() => withRackStarts(list.data?.items ?? []), [list.data]);
 
   return {
-    query,
-    leaves: query.data?.leaves ?? [],
-    zones,
-    scope: shownScope,
+    zones: zoneNodes,
+    scope,
     choice,
+    page,
     rows,
-    locationCount,
-    lotCount,
-    shownRows: rows.slice(0, rowLimit),
-    isPending: query.isPending || stock.isPending,
-    isError: query.isError || stock.isError,
-    changeScope: (next: string): void => {
-      setScope(next);
-      setRowLimit(ROWS_AT_ONCE);
-    },
-    changeChoice: (next: LocationStockChoice): void => {
-      setChoice(next);
-      setRowLimit(ROWS_AT_ONCE);
-    },
+    total: list.data?.page.total,
+    summary: list.data?.summary,
+    isPending: list.isPending,
+    isError: list.isError,
+    isZonesError: zones.isLoadingError,
+    changeScope: setScope,
+    changeChoice: setChoice,
     restart: (): void => {
       setScope(WHOLE_WAREHOUSE);
-      setRowLimit(ROWS_AT_ONCE);
+      page.onPage(1);
     },
-    loadMore: (): void => {
-      if (rowLimit < rows.length) setRowLimit((limit) => limit + ROWS_AT_ONCE);
+    hasLocation: async (value: string): Promise<boolean> => {
+      const found = await queryClient.fetchQuery(zonesQuery(warehouseId, value));
+
+      return found.locationCount > 0;
     },
     refetch: (): void => {
-      void query.refetch();
-      void stock.refetch();
+      void list.refetch();
+      void zones.refetch();
     },
   };
 };

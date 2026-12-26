@@ -171,6 +171,32 @@ const LOCATIONS = [
   },
 ];
 
+const placeOf = (locationId: number, locationCode: string, aliasName: string | null = null) => ({
+  locationId,
+  locationCode,
+  locationName: locationCode,
+  aliasName,
+});
+
+const ZONE = placeOf(50, 'SYN-Z01', 'A');
+const RACK = placeOf(51, 'SYN-Z01-R01', 'A-01');
+
+const LOCATION_STOCKS = [
+  { location: placeOf(62, 'SYN-STAGING', '적치 대기'), zone: null, rack: null, level: null },
+  { location: placeOf(61, 'SYN-Z01-R001', '1열 1단'), zone: ZONE, rack: RACK, level: '1' },
+].map((row) => ({
+  ...row,
+  stock: ITEM_A_LOTS.find((lot) => lot['locationId'] === row.location.locationId) ?? null,
+}));
+
+const LOCATION_LAST_ROW = {
+  location: placeOf(63, 'SYN-Z01-R002', '1열 2단'),
+  zone: ZONE,
+  rack: RACK,
+  level: '2',
+  stock: { ...ITEM_A_LAST_LOT, locationId: 63 },
+};
+
 const pathOf = (request: Request): string => new URL(request.url).pathname;
 const searchOf = (request: Request): URLSearchParams => new URL(request.url).searchParams;
 
@@ -183,6 +209,8 @@ interface Sent {
 interface Options {
   historyCalls?: URLSearchParams[];
   balanceCalls?: URLSearchParams[];
+  locationCalls?: URLSearchParams[];
+  locationTotal?: number;
   identity?: PopIdentity;
   sent?: Sent[];
   materialCalls?: URLSearchParams[];
@@ -516,6 +544,37 @@ const routes = (options: Options): StubRoute[] => [
     },
   },
   {
+    match: (request) => pathOf(request) === '/inventory/location-stocks',
+    respond: (request) => {
+      const search = searchOf(request);
+      options.locationCalls?.push(search);
+      const items =
+        search.get('page') === '2'
+          ? [LOCATION_LAST_ROW]
+          : LOCATION_STOCKS.filter(({ location }) =>
+              location.aliasName?.includes(search.get('q') ?? ''),
+            );
+      return jsonResponse({
+        items,
+        page: { page: 1, size: 100, total: options.locationTotal ?? items.length },
+        summary: { locationCount: items.length, lotCount: items.length },
+      });
+    },
+  },
+  {
+    match: (request) => pathOf(request) === '/inventory/location-stock-zones',
+    respond: (request) => {
+      const isFound = '1열 1단'.includes(searchOf(request).get('q') ?? '');
+      return jsonResponse({
+        locationCount: isFound ? 2 : 0,
+        unzonedCount: isFound ? 1 : 0,
+        items: isFound
+          ? [{ zone: ZONE, locationCount: 1, racks: [{ rack: RACK, locationCount: 1 }] }]
+          : [],
+      });
+    },
+  },
+  {
     match: (request) => pathOf(request) === '/inventory/material-stocks',
     respond: (request) => {
       options.materialCalls?.push(searchOf(request));
@@ -844,6 +903,73 @@ describe('P-06-02 재고 조회', () => {
       });
     });
 
+    it('위치별 보기는 고른 조건을 서버에 보내고 조건을 바꾸면 첫 쪽으로 돌아간다', async () => {
+      const user = userEvent.setup();
+      const locationCalls: URLSearchParams[] = [];
+      renderScreen({ locationCalls, locationTotal: 250 });
+      const expectSent = async (expected: Record<string, string>) => {
+        await waitFor(() => {
+          expect(Object.fromEntries(locationCalls.at(-1) ?? [])).toEqual({
+            warehouseId: '21',
+            size: '100',
+            ...expected,
+          });
+        });
+      };
+      const zones = messages.popLocationLabel.zone;
+
+      await user.click(await screen.findByRole('button', { name: t.views.location }));
+      await expectSent({ stock: 'ALL', page: '1' });
+
+      await screen.findByRole('cell', { name: '1열 1단' });
+      await user.click(navOf(t.locationTable.stockTitle).getByRole('button', { name: nav.next }));
+      await expectSent({ stock: 'ALL', page: '2' });
+      expect(await screen.findByRole('cell', { name: '101' })).toBeInTheDocument();
+
+      const tree = within(screen.getByRole('list', { name: zones.heading }));
+      await user.click(tree.getByRole('button', { name: new RegExp(zones.none, 'u') }));
+      await expectSent({ stock: 'ALL', unzoned: 'true', page: '1' });
+
+      await user.click(tree.getByRole('button', { name: new RegExp(zones.name('A'), 'u') }));
+      await expectSent({ stock: 'ALL', scopeLocationId: '50', page: '1' });
+      await user.click(tree.getByRole('button', { name: /A-01/u }));
+      await expectSent({ stock: 'ALL', scopeLocationId: '51', page: '1' });
+
+      await user.selectOptions(
+        screen.getByRole('combobox', { name: t.locationTable.stock }),
+        t.locationTable.stocks.stocked,
+      );
+      await user.selectOptions(
+        screen.getByRole('combobox', { name: t.lotStatus.label }),
+        await screen.findByRole('option', { name: '검사 대기' }),
+      );
+      await expectSent({
+        stock: 'STOCKED',
+        scopeLocationId: '51',
+        qualityStatusCode: 'INSPECTION_PENDING',
+        page: '1',
+      });
+    });
+
+    it('위치별 보기의 전체 선택은 보고 있는 쪽의 LOT 만 고르고 쪽을 넘겨도 유지한다', async () => {
+      const user = userEvent.setup();
+      renderScreen({ locationTotal: 101 });
+
+      await user.click(await screen.findByRole('button', { name: t.views.location }));
+      await user.click(await screen.findByRole('button', { name: /A-01|A 구역/u }));
+      await screen.findByRole('cell', { name: '1열 1단' });
+      await user.click(screen.getByRole('checkbox', { name: t.detail.selectAll }));
+      expect(screen.getByText(t.counts.picked(2))).toBeInTheDocument();
+
+      await user.click(navOf(t.locationTable.stockTitle).getByRole('button', { name: nav.next }));
+      expect(await screen.findByRole('cell', { name: '101' })).toBeInTheDocument();
+      expect(screen.getByText(t.counts.picked(2))).toBeInTheDocument();
+      expect(screen.getByRole('checkbox', { name: t.detail.selectAll })).not.toBeChecked();
+
+      await user.click(screen.getByRole('checkbox', { name: t.detail.selectAll }));
+      expect(screen.getByText(t.counts.picked(3))).toBeInTheDocument();
+    });
+
     it('LOT 상세에서 쪽을 넘겨도 라벨을 출력하려고 고른 LOT 을 유지한다', async () => {
       const user = userEvent.setup();
       renderScreen({ lotTotal: 101 });
@@ -897,7 +1023,8 @@ describe('P-06-02 재고 조회', () => {
   it('PC 위치별 보기는 일부만 입력한 위치 이름으로 찾는다', async () => {
     rememberPopViewMode('pc');
     const user = userEvent.setup();
-    renderScreen();
+    const locationCalls: URLSearchParams[] = [];
+    renderScreen({ locationCalls });
 
     await user.click(await screen.findByRole('button', { name: t.views.location }));
     const table = await screen.findByRole('table', { name: t.locationTable.stockTitle });
@@ -910,6 +1037,7 @@ describe('P-06-02 재고 조회', () => {
     expect(
       within(screen.getByRole('table', { name: t.locationTable.stockTitle })).getByText('1열 1단'),
     ).toBeInTheDocument();
+    expect(locationCalls.at(-1)?.get('q')).toBe('1열');
   });
 
   it.each(['pc', 'pop'] as const)(
