@@ -109,6 +109,19 @@ export const toReceiveBody = (
   ],
 });
 
+export const isReturnQueued = (
+  queued: readonly { body?: unknown }[],
+  workOrderId: number,
+  lotId: number,
+): boolean =>
+  queued.some((entry) =>
+    (entry.body as MaterialReturnReceive).lines.some(
+      (line) =>
+        line.lotId === lotId &&
+        (line.workOrderId === undefined || line.workOrderId === workOrderId),
+    ),
+  );
+
 export const toReturnDraft = (
   lot: ReturnLot,
   body: MaterialReturnReceive,

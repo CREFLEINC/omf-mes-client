@@ -1,16 +1,17 @@
 import { AlertBanner, Icon, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
 import { useBackStep } from '../../patterns/back-step';
 import { FitName } from '../../patterns/fit-name';
 import { TaskHeader } from '../../patterns/task-header';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
-import { Button } from '../../patterns/button';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { createIdempotencyKey, useOutbox } from '../../patterns/outbox';
 import { toApiError } from '../../patterns/request';
+import { useResetAfterSend } from '../../patterns/reset-after-send';
 import { signal } from '../../patterns/scan-feedback';
 import { ScanZone } from '../../patterns/scan-zone';
 import { useScreenTitle } from '../../patterns/screen-title';
@@ -23,10 +24,18 @@ import {
 } from '../../patterns/work-result';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { FindByWorkOrder } from './find-by-wo';
-import { useLocationLookup, useReturnLookup, useSendReturn } from './queries';
+import {
+  useLocationLookup,
+  useReturnLookup,
+  useSendReturn,
+  RETURN_PATH,
+  waitingReturnsKey,
+  type ReturnWorkOrderLot,
+} from './queries';
 import {
   defaultQtyInputOf,
   doneOf,
+  isReturnQueued,
   locationLookupFailureOf,
   lookupMessageOf,
   lotOf,
@@ -41,6 +50,7 @@ import {
   type ReturnLot,
   type ReturnTarget,
 } from './return';
+import { WaitingReturnList } from './waiting-list';
 import './screen.css';
 
 const t = messages.materialReturn;
@@ -85,7 +95,10 @@ export const MaterialReturnScreen = () => {
   useScreenTitle(t.pda.title);
 
   const { worker } = useWorkerSession();
-  const { enqueue } = useOutbox();
+  const { enqueue, pendingEntries } = useOutbox();
+  const queryClient = useQueryClient();
+  const queuedReturns = pendingEntries.filter((entry) => entry.path === RETURN_PATH);
+  useResetAfterSend(queuedReturns.length, waitingReturnsKey);
   const lookup = useReturnLookup();
   const locationLookup = useLocationLookup();
   const send = useSendReturn();
@@ -120,6 +133,7 @@ export const MaterialReturnScreen = () => {
   };
 
   const finish = (notice: WorkResultNotice): void => {
+    queryClient.removeQueries({ queryKey: waitingReturnsKey });
     startOver();
     workResult.show(notice);
   };
@@ -151,7 +165,10 @@ export const MaterialReturnScreen = () => {
     backTo('lot');
   });
 
-  const scanLot = (value: string): void => {
+  const openLot = (
+    value: string,
+    picked: { workOrderId: number; lot: ReturnWorkOrderLot } | null = null,
+  ): void => {
     const lotNo = value.trim();
     if (lotNo === '' || busy) return;
     setLotError(null);
@@ -159,7 +176,7 @@ export const MaterialReturnScreen = () => {
     lookup.mutate(lotNo, {
       onSuccess: (found) => {
         signal('confirm');
-        toQty(lotOf(found));
+        toQty(lotOf(found, picked));
       },
       onError: (cause) => {
         signal('reject');
@@ -267,7 +284,11 @@ export const MaterialReturnScreen = () => {
     });
   };
 
-  const lotField = useScanField({ onScan: scanLot });
+  const lotField = useScanField({
+    onScan: (value) => {
+      openLot(value);
+    },
+  });
   const locationField = useScanField({ onScan: scanLocation });
 
   if (finding) {
@@ -348,17 +369,12 @@ export const MaterialReturnScreen = () => {
           />
           {lookup.isPending ? <p role="status">{t.pop.looking}</p> : null}
           <WorkResult result={workResult} />
-          <Button
-            variant="outlined"
-            size="xl"
-            className="mreturn__by-wo"
-            onClick={() => {
-              workResult.clear();
-              setFinding(true);
+          <WaitingReturnList
+            isQueued={(workOrderId, lotId) => isReturnQueued(queuedReturns, workOrderId, lotId)}
+            onPick={(workOrder, picked) => {
+              openLot(picked.lotNo, { workOrderId: workOrder.workOrderId, lot: picked });
             }}
-          >
-            {t.pda.byWorkOrder}
-          </Button>
+          />
         </section>
       ) : null}
 
@@ -427,7 +443,17 @@ export const MaterialReturnScreen = () => {
         </section>
       ) : null}
 
-      {step === 'qty' && lot !== null ? (
+      {step === 'lot' ? (
+        <BottomActionBar
+          secondary={{
+            label: t.findByWo.title,
+            onClick: () => {
+              workResult.clear();
+              setFinding(true);
+            },
+          }}
+        />
+      ) : step === 'qty' && lot !== null ? (
         <BottomActionBar
           primary={{
             label: t.pda.next,

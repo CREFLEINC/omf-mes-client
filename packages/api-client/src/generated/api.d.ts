@@ -40400,6 +40400,8 @@ trace?: never;
           plantId?: number;
           /** @description 생산 POP 반납 미입고 LOT 만 — 창고 POP 반납 입고 기본 목록(사용자 결정 2026-12-25 · omf-mes-server#1866). 생략하면 반납 가능 > 0 인 LOT 모두 */
           scope?: 'fieldReturn';
+          /** @description 그 창고에서 나간 LOT 만 — LOT 이 라인으로 나갈 때 나온 생산창고(LOT 조회의 issueWarehouse · 위치 없이 반납하면 돌아가는 창고)로 거른다. PDA 반납 입고(M-01-15)가 단말 창고를 보내 자기 창고의 받을 것만 본다. 생략하면 공장 전체. ⛔ 목록만 거른다 — 라벨을 직접 찍은 LOT 은 다른 창고에서 나간 것도 종전대로 받는다(반납 입고는 단말 창고로 제한하지 않는다 · 사용자 결정 2026-12-10). 근거: 사용자 승인 2026-12-26 */
+          issueWarehouseId?: number;
           page?: number;
           size?: number;
         };
@@ -40474,6 +40476,8 @@ trace?: never;
         query?: {
           /** @description 생산 POP 반납 미입고 LOT 만 — 창고 POP 반납 입고 기본 목록(사용자 결정 2026-12-25 · omf-mes-server#1866). 생략하면 반납 가능 > 0 인 LOT 모두 */
           scope?: 'fieldReturn';
+          /** @description 그 창고에서 나간 LOT 만 — LOT 이 라인으로 나갈 때 나온 생산창고(LOT 조회의 issueWarehouse · 위치 없이 반납하면 돌아가는 창고)로 거른다. PDA 반납 입고(M-01-15)가 단말 창고를 보내 자기 창고의 받을 것만 본다. 생략하면 공장 전체. ⛔ 목록만 거른다 — 라벨을 직접 찍은 LOT 은 다른 창고에서 나간 것도 종전대로 받는다(반납 입고는 단말 창고로 제한하지 않는다 · 사용자 결정 2026-12-10). 근거: 사용자 승인 2026-12-26 */
+          issueWarehouseId?: number;
         };
         header?: never;
         path: {

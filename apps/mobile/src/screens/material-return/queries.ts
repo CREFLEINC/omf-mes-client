@@ -57,6 +57,59 @@ export const useSendReturn = () => {
   });
 };
 
+export interface WaitingReturn {
+  workOrder: ReturnWorkOrder;
+  lots: ReturnWorkOrderLot[];
+}
+
+const WAITING_PAGE_SIZE = 100;
+
+export const waitingReturnsKey = ['material-return', 'waiting'] as const;
+
+export const useWaitingReturns = (warehouse: number | 'plant' | null | undefined) => {
+  const { client } = useApiClient();
+  const fromWarehouse = typeof warehouse === 'number' ? { issueWarehouseId: warehouse } : {};
+
+  return useQuery({
+    queryKey: [...waitingReturnsKey, warehouse ?? null],
+    enabled: warehouse !== null && warehouse !== undefined,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
+    queryFn: async (): Promise<WaitingReturn[]> => {
+      const workOrders: ReturnWorkOrder[] = [];
+
+      for (let page = 1; ; page += 1) {
+        const data = await runRequest(() =>
+          client.GET('/production/material-returns/work-orders', {
+            params: {
+              query: { scope: 'fieldReturn', ...fromWarehouse, page, size: WAITING_PAGE_SIZE },
+            },
+          }),
+        );
+        workOrders.push(...data.items);
+        if (data.items.length === 0 || workOrders.length >= data.page.total) break;
+      }
+
+      const waiting = await Promise.all(
+        workOrders.map(async (workOrder) => {
+          const data = await runRequest(() =>
+            client.GET('/production/material-returns/work-orders/{workOrderId}/lots', {
+              params: {
+                path: { workOrderId: workOrder.workOrderId },
+                query: { scope: 'fieldReturn', ...fromWarehouse },
+              },
+            }),
+          );
+
+          return { workOrder, lots: data.items.filter((lot) => lot.fieldReturnPendingQty > 0) };
+        }),
+      );
+
+      return waiting.filter((each) => each.lots.length > 0);
+    },
+  });
+};
+
 export const useReturnWorkOrders = (query: string) => {
   const { client } = useApiClient();
   const q = query.trim();
