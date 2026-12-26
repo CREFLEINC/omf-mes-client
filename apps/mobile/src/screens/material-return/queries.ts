@@ -64,11 +64,15 @@ export interface WaitingReturn {
 
 const WAITING_PAGE_SIZE = 100;
 
-export const useWaitingReturns = () => {
+export const waitingReturnsKey = ['material-return', 'waiting'] as const;
+
+export const useWaitingReturns = (warehouse: number | 'plant' | null | undefined) => {
   const { client } = useApiClient();
+  const fromWarehouse = typeof warehouse === 'number' ? { issueWarehouseId: warehouse } : {};
 
   return useQuery({
-    queryKey: ['material-return', 'waiting'],
+    queryKey: [...waitingReturnsKey, warehouse ?? null],
+    enabled: warehouse !== null && warehouse !== undefined,
     refetchOnMount: 'always',
     refetchOnWindowFocus: 'always',
     queryFn: async (): Promise<WaitingReturn[]> => {
@@ -77,7 +81,9 @@ export const useWaitingReturns = () => {
       for (let page = 1; ; page += 1) {
         const data = await runRequest(() =>
           client.GET('/production/material-returns/work-orders', {
-            params: { query: { scope: 'fieldReturn', page, size: WAITING_PAGE_SIZE } },
+            params: {
+              query: { scope: 'fieldReturn', ...fromWarehouse, page, size: WAITING_PAGE_SIZE },
+            },
           }),
         );
         workOrders.push(...data.items);
@@ -90,7 +96,7 @@ export const useWaitingReturns = () => {
             client.GET('/production/material-returns/work-orders/{workOrderId}/lots', {
               params: {
                 path: { workOrderId: workOrder.workOrderId },
-                query: { scope: 'fieldReturn' },
+                query: { scope: 'fieldReturn', ...fromWarehouse },
               },
             }),
           );

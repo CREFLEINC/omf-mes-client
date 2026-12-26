@@ -1,5 +1,6 @@
 import { AlertBanner, Icon, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
 import { useBackStep } from '../../patterns/back-step';
@@ -10,6 +11,7 @@ import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { createIdempotencyKey, useOutbox } from '../../patterns/outbox';
 import { toApiError } from '../../patterns/request';
+import { useResetAfterSend } from '../../patterns/reset-after-send';
 import { signal } from '../../patterns/scan-feedback';
 import { ScanZone } from '../../patterns/scan-zone';
 import { useScreenTitle } from '../../patterns/screen-title';
@@ -26,11 +28,14 @@ import {
   useLocationLookup,
   useReturnLookup,
   useSendReturn,
+  RETURN_PATH,
+  waitingReturnsKey,
   type ReturnWorkOrderLot,
 } from './queries';
 import {
   defaultQtyInputOf,
   doneOf,
+  isReturnQueued,
   locationLookupFailureOf,
   lookupMessageOf,
   lotOf,
@@ -90,7 +95,10 @@ export const MaterialReturnScreen = () => {
   useScreenTitle(t.pda.title);
 
   const { worker } = useWorkerSession();
-  const { enqueue } = useOutbox();
+  const { enqueue, pendingEntries } = useOutbox();
+  const queryClient = useQueryClient();
+  const queuedReturns = pendingEntries.filter((entry) => entry.path === RETURN_PATH);
+  useResetAfterSend(queuedReturns.length, waitingReturnsKey);
   const lookup = useReturnLookup();
   const locationLookup = useLocationLookup();
   const send = useSendReturn();
@@ -125,6 +133,7 @@ export const MaterialReturnScreen = () => {
   };
 
   const finish = (notice: WorkResultNotice): void => {
+    queryClient.removeQueries({ queryKey: waitingReturnsKey });
     startOver();
     workResult.show(notice);
   };
@@ -361,6 +370,7 @@ export const MaterialReturnScreen = () => {
           {lookup.isPending ? <p role="status">{t.pop.looking}</p> : null}
           <WorkResult result={workResult} />
           <WaitingReturnList
+            isQueued={(workOrderId, lotId) => isReturnQueued(queuedReturns, workOrderId, lotId)}
             onPick={(workOrder, picked) => {
               openLot(picked.lotNo, { workOrderId: workOrder.workOrderId, lot: picked });
             }}

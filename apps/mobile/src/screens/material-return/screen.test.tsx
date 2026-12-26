@@ -27,6 +27,14 @@ vi.mock('../../patterns/local-store', () => ({
   },
 }));
 
+const TERMINAL_ID = 55;
+
+vi.mock('../../patterns/device-token', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../patterns/device-token')>()),
+  currentDeviceToken: () =>
+    `x.${btoa(JSON.stringify({ sub: String(TERMINAL_ID) })).replaceAll('=', '')}.y`,
+}));
+
 const LOT_NO = 'SYN-M00000220261120000031';
 const B_S1 = 'SYN-M00000220261127000041';
 
@@ -124,6 +132,7 @@ const mount = (
     workOrderLot?: Partial<ReturnWorkOrderLot>;
     locations?: (query: URLSearchParams) => Response | undefined;
     workOrders?: (query: URLSearchParams) => Response;
+    terminal?: () => Response;
   } = {},
 ) => {
   const sent: Sent[] = [];
@@ -131,6 +140,12 @@ const mount = (
   const listQueries: string[] = [];
   const pathIs = (path: string) => (request: Request) => new URL(request.url).pathname === path;
   const fetch = createStubFetch([
+    {
+      match: pathIs(`/mdm/terminals/${String(TERMINAL_ID)}`),
+      respond: () =>
+        options.terminal?.() ??
+        jsonResponse({ terminalId: TERMINAL_ID, terminalCode: 'PDA-55', ...G }),
+    },
     {
       match: pathIs('/production/material-returns/lot-lookup'),
       respond: (request) => {
@@ -405,11 +420,13 @@ describe('M-01-15 반납 입고', () => {
 
     await user.click(await screen.findByRole('button', { name: /SYN-B220/ }));
     expect(((await screen.findByLabelText(t.pda.qty)) as HTMLInputElement).value).toBe('55');
-    expect(listQueries).toEqual(['?scope=fieldReturn&page=1&size=100', '635?scope=fieldReturn']);
+    expect(listQueries).toEqual([
+      '?scope=fieldReturn&issueWarehouseId=31&page=1&size=100',
+      '635?scope=fieldReturn&issueWarehouseId=31',
+    ]);
 
     await user.click(screen.getByRole('button', { name: t.pda.next }));
     await user.click(await screen.findByRole('button', { name: t.pda.skip }));
-    await user.click(await screen.findByRole('button', { name: t.pda.nextLot }));
 
     expect((sent[0]?.body as { lines: unknown[] }).lines).toEqual([
       { lotId: 541, returnQty: 55, workOrderId: 635 },
@@ -417,6 +434,47 @@ describe('M-01-15 반납 입고', () => {
     await waitFor(() => {
       expect(listQueries).toHaveLength(4);
     });
+  });
+
+  it('창고를 지정하지 않은 PDA 는 공장 전체의 생산 POP 반납 자재를 보인다', async () => {
+    const { listQueries } = mount({
+      terminal: () => jsonResponse({ terminalId: TERMINAL_ID, warehouseId: null }),
+      workOrderLot: { fieldReturnPendingQty: 55 },
+    });
+
+    await screen.findByRole('button', { name: /SYN-B220/ });
+    expect(listQueries).toEqual(['?scope=fieldReturn&page=1&size=100', '635?scope=fieldReturn']);
+  });
+
+  it('이 PDA 의 창고를 확인하지 못하면 다른 창고 자재를 보이지 않고 불러오지 못했다고 알린다', async () => {
+    const { listQueries } = mount({
+      terminal: () => jsonResponse({ message: 'x' }, { status: 500 }),
+    });
+
+    expect(await screen.findByText(t.pda.waiting.loadFailed)).toBeTruthy();
+    expect(listQueries).toEqual([]);
+  });
+
+  it('전송 대기인 반납 자재는 생산 POP 반납 자재 목록에서 뺀다', async () => {
+    const user = userEvent.setup();
+    mount({
+      lookup: (lotNo) =>
+        jsonResponse(
+          lookupOf({ lotId: 541, lotNo, returnableQty: 300, fieldReturnPendingQty: 90 }),
+        ),
+      workOrderLot: { fieldReturnPendingQty: 55 },
+      receive: () => {
+        throw new TypeError('Failed to fetch');
+      },
+    });
+
+    await user.click(await screen.findByRole('button', { name: /SYN-B220/ }));
+    await user.click(await screen.findByRole('button', { name: t.pda.next }));
+    await user.click(await screen.findByRole('button', { name: t.pda.skip }));
+
+    expect(await screen.findByText(/전송 대기$/, { selector: 'strong' })).toBeTruthy();
+    expect(await screen.findByText(t.pda.waiting.empty)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /SYN-B220/ })).toBeNull();
   });
 
   it('생산 POP 반납 자재 목록을 못 받아도 LOT 스캔으로 입고할 수 있다', async () => {

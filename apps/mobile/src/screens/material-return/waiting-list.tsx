@@ -6,6 +6,7 @@ import { useLoadFailure } from '../../patterns/load-failure';
 import { listLotNos, lotLabelOf } from '../../patterns/lot-short-no';
 import { masterName } from '../../patterns/master-name';
 import { rowNumberStyle } from '../../patterns/row-number';
+import { useTerminalWarehouseScope } from '../../patterns/this-terminal';
 import { useWaitingReturns, type ReturnWorkOrder, type ReturnWorkOrderLot } from './queries';
 import '../../patterns/list-box.css';
 import '../../patterns/list-title.css';
@@ -23,26 +24,39 @@ const lineNameOf = (workOrder: ReturnWorkOrder): string =>
   masterName({ nameVi: workOrder.lineNameVi }, workOrder.lineName ?? '');
 
 export const WaitingReturnList = ({
+  isQueued,
   onPick,
 }: {
+  isQueued: (workOrderId: number, lotId: number) => boolean;
   onPick: (workOrder: ReturnWorkOrder, lot: ReturnWorkOrderLot) => void;
 }) => {
   const failureText = useLoadFailure();
-  const waiting = useWaitingReturns();
+  const warehouse = useTerminalWarehouseScope();
+  const waiting = useWaitingReturns(warehouse);
 
-  if (waiting.isPending) return <p role="status">{t.findByWo.loading}</p>;
+  if (warehouse !== null && waiting.isPending) return <p role="status">{t.findByWo.loading}</p>;
   if (waiting.data === undefined) {
     return (
       <FailureBanner
         variant="error"
-        title={failureText(waiting.error, t.pda.waiting.loadFailed, {
-          caution: t.pda.waiting.loadCaution,
-        })}
+        title={
+          warehouse === null
+            ? t.pda.waiting.loadFailed
+            : failureText(waiting.error, t.pda.waiting.loadFailed, {
+                caution: t.pda.waiting.loadCaution,
+              })
+        }
       />
     );
   }
 
-  const lots = waiting.data.flatMap((each) => each.lots);
+  const groups = waiting.data
+    .map(({ workOrder, lots }) => ({
+      workOrder,
+      lots: lots.filter((lot) => !isQueued(workOrder.workOrderId, lot.lotId)),
+    }))
+    .filter((group) => group.lots.length > 0);
+  const lots = groups.flatMap((group) => group.lots);
   if (lots.length === 0) return <p className="mreturn__note">{t.pda.waiting.empty}</p>;
 
   const shorts = listLotNos(lots.map((lot) => lot.lotNo));
@@ -74,7 +88,7 @@ export const WaitingReturnList = ({
               </th>
             </tr>
           </thead>
-          {waiting.data.map(({ workOrder, lots: ownLots }) => (
+          {groups.map(({ workOrder, lots: ownLots }) => (
             <tbody key={workOrder.workOrderId}>
               <tr>
                 <th scope="colgroup" colSpan={4} className="mreturn-waiting__group">
