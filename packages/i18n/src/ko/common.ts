@@ -20,6 +20,7 @@ export const common = {
     clear: '검색어 지우기',
     noMatch: '검색된 품목이 없습니다',
   },
+  urgent: '긴급',
   shortage: {
     label: '생산 부족',
     date: '도착 기한',

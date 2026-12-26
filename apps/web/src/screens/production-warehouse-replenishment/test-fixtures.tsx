@@ -384,7 +384,7 @@ export const request = (
 });
 
 export const REQUESTS: MaterialIssueRequest[] = [
-  request(1, { replenishmentOriginCode: 'AUTO' }),
+  request(1, { replenishmentOriginCode: 'AUTO', urgent: true }),
   request(2, {
     displayStatus: 'IN_PROGRESS',
     replenishmentStatus: 'IN_PROGRESS',
@@ -410,7 +410,7 @@ export const REQUESTS: MaterialIssueRequest[] = [
     closedAt: '2026-11-05T10:00:00+07:00',
     receiptSummary: { issuedCount: 1, receivedCount: 1 },
   }),
-  request(5, { displayStatus: 'DONE', replenishmentStatus: 'COMPLETED' }),
+  request(5, { displayStatus: 'DONE', replenishmentStatus: 'COMPLETED', urgent: true }),
   request(6, {
     displayStatus: 'CANCELLED',
     statusCode: 'CANCELLED',

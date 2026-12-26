@@ -13,6 +13,7 @@ const row = (overrides: Partial<IssueRequestRow>): IssueRequestRow => ({
   pickingOrderId: 1,
   dueDay: null,
   daysLeft: null,
+  isUrgent: false,
   lineCodes: [],
   warehouseCode: null,
   itemCode: null,

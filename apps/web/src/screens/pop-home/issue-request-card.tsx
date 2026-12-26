@@ -19,14 +19,22 @@ const firstAndMore = (values: readonly string[]): string => {
 };
 
 const DueCell = ({ row }: { row: IssueRequestRow }) => {
+  const urgent = row.isUrgent ? <span className="hir-urgent">{messages.common.urgent}</span> : null;
+
   if (row.dueDay === null || row.daysLeft === null)
-    return <td className="hir-none">{t.issueNoDue}</td>;
+    return (
+      <td className="hir-none">
+        {t.issueNoDue}
+        {urgent}
+      </td>
+    );
 
   return (
     <td
       className={puCx('hir-due', row.daysLeft < 0 && 'is-late', row.daysLeft === 0 && 'is-today')}
     >
       <b>{row.dueDay.slice(5)}</b>
+      {urgent}
     </td>
   );
 };
