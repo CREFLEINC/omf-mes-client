@@ -178,7 +178,7 @@ export const TransferArrival = ({
       const result = await send(draft);
 
       if (result.kind === 'notSaved') setSaveFailed(true);
-      else if (result.kind === 'oqcBlocked') setBlocked(result.message);
+      else if (result.kind === 'lotBlocked') setBlocked(result.message);
       else setOutcome(result.kind);
     } finally {
       inFlight.current = false;
@@ -291,7 +291,7 @@ export const TransferArrival = ({
       {blocked === null ? null : (
         <AlertBanner
           variant="error"
-          title={t.oqcBlocked.title}
+          title={t.lotBlocked.title}
           onDismiss={() => setBlocked(null)}
           dismissLabel={t.scan.close}
         >

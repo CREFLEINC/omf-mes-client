@@ -97,7 +97,7 @@ export const StockTransferScreen = () => {
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [shipNotice, setShipNotice] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
-  const [oqcBlocked, setOqcBlocked] = useState<string | null>(null);
+  const [lotBlocked, setLotBlocked] = useState<string | null>(null);
   const [keypadFor, setKeypadFor] = useState<number | null>(null);
   const [elsewhere, setElsewhere] = useState<{ to: ManagedWarehouse; lotNo: string } | null>(null);
   const [cancelling, setCancelling] = useState(false);
@@ -314,7 +314,7 @@ export const StockTransferScreen = () => {
     setArriving(null);
     setOutcome(null);
     setSaveFailed(false);
-    setOqcBlocked(null);
+    setLotBlocked(null);
     setAddedLotId(null);
     setDuplicateLotId(null);
     setViewLotId(null);
@@ -331,7 +331,7 @@ export const StockTransferScreen = () => {
 
     inFlight.current = true;
     setSaveFailed(false);
-    setOqcBlocked(null);
+    setLotBlocked(null);
     setShipNotice(false);
 
     try {
@@ -356,8 +356,8 @@ export const StockTransferScreen = () => {
         setSaveFailed(true);
         return;
       }
-      if (result.kind === 'oqcBlocked') {
-        setOqcBlocked(result.message);
+      if (result.kind === 'lotBlocked') {
+        setLotBlocked(result.message);
         return;
       }
       if (result.kind !== 'sent') {
@@ -672,15 +672,15 @@ export const StockTransferScreen = () => {
           {t.saveFailed.description}
         </AlertBanner>
       ) : null}
-      {oqcBlocked !== null ? (
+      {lotBlocked !== null ? (
         <AlertBanner
           variant="error"
-          title={t.oqcBlocked.title}
-          onDismiss={() => setOqcBlocked(null)}
+          title={t.lotBlocked.title}
+          onDismiss={() => setLotBlocked(null)}
           dismissLabel={t.scan.close}
         >
-          <p>{oqcBlocked}</p>
-          <p>{t.oqcBlocked.description}</p>
+          <p>{lotBlocked}</p>
+          <p>{t.lotBlocked.description}</p>
         </AlertBanner>
       ) : null}
 

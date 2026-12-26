@@ -1,13 +1,26 @@
+import type { ApiError } from '@omf-mes/api-client';
+
 import { playErrorTone } from '../../patterns/error-tone';
 import { useOutbox } from '../../patterns/outbox';
 import type { toArriveDraft, toShipDraft } from './transfer';
 
-const LOT_OQC_NOT_PASSED = 'LOT_OQC_NOT_PASSED';
+const BLOCKED_LOT_CODES: readonly string[] = [
+  'LOT_OQC_NOT_PASSED',
+  'LOT_DEFECTIVE',
+  'DEFECTIVE_STOCK_STAYS',
+];
+
+const isBlockedLot = (error: ApiError): boolean =>
+  (error.kind === 'conflict' || error.kind === 'http') &&
+  error.code !== undefined &&
+  BLOCKED_LOT_CODES.includes(error.code);
+
+const messageOf = (error: ApiError): string => ('message' in error ? (error.message ?? '') : '');
 
 export type Outcome = 'held' | 'sent' | 'rejected';
 
 export type SendResult =
-  { kind: Outcome } | { kind: 'notSaved' } | { kind: 'oqcBlocked'; message: string };
+  { kind: Outcome } | { kind: 'notSaved' } | { kind: 'lotBlocked'; message: string };
 
 type TransferDraft = ReturnType<typeof toShipDraft> | ReturnType<typeof toArriveDraft>;
 
@@ -23,18 +36,13 @@ export const useSendTransfer = (): ((draft: TransferDraft) => Promise<SendResult
 
     const result = await flush().catch(() => null);
     const mine = (each: { idempotencyKey: string }) => each.idempotencyKey === draft.idempotencyKey;
-    const blocked = result?.rejected.find(
-      (each) =>
-        mine(each.entry) &&
-        each.error.kind === 'conflict' &&
-        each.error.code === LOT_OQC_NOT_PASSED,
-    );
+    const blocked = result?.rejected.find((each) => mine(each.entry) && isBlockedLot(each.error));
 
-    if (blocked !== undefined && blocked.error.kind === 'conflict') {
+    if (blocked !== undefined) {
       await dismissRejected(blocked.entry.id).catch(() => undefined);
       playErrorTone();
 
-      return { kind: 'oqcBlocked', message: blocked.error.message };
+      return { kind: 'lotBlocked', message: messageOf(blocked.error) };
     }
 
     if (

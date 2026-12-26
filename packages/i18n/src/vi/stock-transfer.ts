@@ -83,10 +83,10 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
   submitArrive: 'Xong chuyển kho',
   noWorker: 'Hãy xác nhận mã nhân viên trước',
   noLine: 'Hãy quét LOT cần xuất đi và ghi số lượng',
-  oqcBlocked: {
+  lotBlocked: {
     title: 'Có LOT không thể chuyển',
     description:
-      'Hãy bỏ LOT đó khỏi danh sách xuất. LOT Không đạt hoặc Tạm giữ chỉ chuyển được vào kho sửa lại hoặc kho hàng lỗi.',
+      'Hãy bỏ LOT đó khỏi danh sách xuất. LOT lỗi, Không đạt hoặc Tạm giữ chỉ chuyển được vào kho sửa lại hoặc kho hàng lỗi.',
   },
   saveFailed: {
     title: 'Không lưu được lượt chuyển',
