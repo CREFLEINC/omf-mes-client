@@ -1,7 +1,7 @@
 import { Button, Icon, Radio, RadioGroup, TextArea } from '@crefle/web-ui';
 import type { ApiError } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 
 import { DatePicker } from '../../patterns/date-picker';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
@@ -103,6 +103,10 @@ export const DecisionFormPane = ({
   const planBlockId = useId();
   const validFromId = useId();
   const validToId = useId();
+  const errorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (writeError !== null) errorRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [writeError]);
   const todayText = toBusinessDate(today ?? new Date());
   const isConcession = value.dispositionTypeCode === CONCESSION;
   const pickType = (code: string): void => {
@@ -156,7 +160,11 @@ export const DecisionFormPane = ({
 
   return (
     <div className="disposition-decision-form" role="group" aria-label={t.panes.decision}>
-      <SaveErrorBanner error={writeError} onReload={onReload} />
+      {writeError !== null && (
+        <div ref={errorRef} className="disposition-save-error">
+          <SaveErrorBanner error={writeError} onReload={onReload} />
+        </div>
+      )}
 
       <div className="disposition-decision-top">
         <div className="field-cell disposition-type-cell">
