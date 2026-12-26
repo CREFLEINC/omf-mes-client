@@ -36,7 +36,7 @@ export const useLocationLabelWrite = ({
         body,
       }),
     etagPath: null,
-    invalidateKeys: [popLocationLabelKeys.summaries],
+    invalidateKeys: [popLocationLabelKeys.summaries, popLocationLabelKeys.allTargets],
     knownFields: KNOWN_FIELDS,
     keyLifetime: 'until-applied',
     onSuccess: (data) => {
@@ -86,6 +86,7 @@ export const usePrintFlow = (
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: popLocationLabelKeys.summaries });
+      void queryClient.invalidateQueries({ queryKey: popLocationLabelKeys.allTargets });
     },
   });
 };

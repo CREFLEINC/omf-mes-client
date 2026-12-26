@@ -23,6 +23,7 @@ import { idsOf, racksOf, type RackGroup } from './location-layout';
 import { failureTextOf, LocationPrinter, LocationReissue } from './parts';
 import { useIssueCounts } from './queries';
 import { MAX_TARGETS, type Location, type LocationUsage } from './types';
+import { useLocationTree } from './location-lists';
 import { useLocationLabel } from './use-location-label';
 import './uniform.css';
 
@@ -34,15 +35,13 @@ const RACKS_AT_ONCE = 30;
 export const TouchLocationLabel = () => {
   const titleId = useId();
   const label = useLocationLabel();
+  const { locations, leaves, zones } = useLocationTree(label);
   const {
     isBusy,
     warehouses,
     warehouseId,
     usage,
     search,
-    locations,
-    leaves,
-    zones,
     selectedIds,
     selectedSet,
     setPicked,
@@ -85,7 +84,7 @@ export const TouchLocationLabel = () => {
         <PuButton
           disabled={isBusy}
           onClick={() => {
-            label.pickOnly([]);
+            label.clearPicked();
           }}
         >
           {t.location.clearSelection}

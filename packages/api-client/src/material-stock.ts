@@ -193,6 +193,68 @@ export interface InspectionRequestPage {
   workStateCounts?: { waiting: number; done: number };
 }
 
+export type LabelStateCode = 'UNPRINTED' | 'PRINTED';
+
+interface LabelIssueState {
+  issueCount: number;
+  lastIssuedAt: string | null;
+  lastPrintOutcome: 'PENDING' | 'SUCCEEDED' | 'FAILED' | null;
+}
+
+export interface ToolLabelTarget extends LabelIssueState {
+  targetId: number;
+  code: string;
+  name: string;
+  typeCode: string;
+  cavityCount: number | null;
+  labelState: LabelStateCode;
+}
+
+export interface ToolLabelTargetQuery {
+  targetTypeCode: 'MOLD' | 'EQUIPMENT';
+  labelState?: LabelStateCode;
+  q?: string;
+  code?: string;
+  page?: number;
+  size?: number;
+}
+
+export interface ToolLabelTargetPage {
+  items: ToolLabelTarget[];
+  page: components['schemas']['PageMeta'];
+  unprintedCount: number;
+}
+
+export type LocationLabelUsage = 'ACTIVE' | 'INACTIVE' | 'ALL';
+
+export interface LocationLabelTarget extends LabelIssueState {
+  location: LocationStockPlace & { isActive: boolean };
+  zone: LocationStockPlace | null;
+  rack: LocationStockPlace | null;
+  level: string | null;
+}
+
+export interface LocationLabelZoneQuery {
+  warehouseId: number;
+  usage?: LocationLabelUsage;
+  q?: string;
+}
+
+export interface LocationLabelTargetQuery extends LocationLabelZoneQuery {
+  labelState?: LabelStateCode;
+  lastIssuedDateFrom?: string;
+  lastIssuedDateTo?: string;
+  scopeLocationId?: number;
+  unzoned?: boolean;
+  page?: number;
+  size?: number;
+}
+
+export interface LocationLabelTargetPage {
+  items: LocationLabelTarget[];
+  page: components['schemas']['PageMeta'];
+}
+
 type ErrorBody = Json<components['schemas']['ErrorResponse']>;
 type ReadErrors = { 400: ErrorBody; 401: ErrorBody; 403: ErrorBody };
 
@@ -259,5 +321,8 @@ export interface MaterialStockPaths {
     paths['/logistics/product-lot-splits'],
     { splitDateFrom?: string; splitDateTo?: string }
   >;
+  '/app/tool-label-targets': Read<ToolLabelTargetQuery, ToolLabelTargetPage>;
+  '/app/location-label-targets': Read<LocationLabelTargetQuery, LocationLabelTargetPage>;
+  '/app/location-label-zones': Read<LocationLabelZoneQuery, LocationStockZoneList>;
   '/quality/inspection-requests': Read<InspectionRequestQuery, InspectionRequestPage>;
 }

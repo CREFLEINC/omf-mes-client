@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { usePopIdentity } from '../../patterns/pop-identity';
@@ -8,6 +8,7 @@ import {
   PcChoices,
   PcGrid,
   PcLoadFailed,
+  PcPageNav,
   PcSearchField,
   PcSearchTools,
   PcSection,
@@ -15,6 +16,9 @@ import {
   pcMidColumn,
   pcPickColumn,
   pcTextColumn,
+  rowsBefore,
+  usePaused,
+  usePcPage,
   usePcRowKeys,
   usePcShortcuts,
   type PcColumn,
@@ -26,10 +30,9 @@ import { useReissueReasons } from '../pop-material-lot-label/queries';
 import { ReasonDialog, ToolPrinter, toResultView, useToolPrinter, wordingOf } from './parts';
 import {
   LABEL_TARGETS,
-  findByCode,
-  matchesTool,
   needsReissueReason,
-  useToolLabelList,
+  useFindTool,
+  useToolLabelPage,
   type LabelState,
   type LabelTarget,
   type ToolLabelRow,
@@ -41,6 +44,10 @@ const stock = messages.popStockInquiry;
 
 const STATES = ['all', 'UNPRINTED', 'PRINTED'] as const;
 type StateFilter = (typeof STATES)[number];
+type Picks = ReadonlyMap<number, ToolLabelRow>;
+
+const SEARCH_PAUSE_MS = 250;
+const NO_PICKS: Picks = new Map();
 
 const shortAt = (value: string): string => (formatPlantDateTime(value) ?? value).slice(5);
 
@@ -53,59 +60,85 @@ export const PcToolLabel = () => {
   const [target, setTarget] = useState<LabelTarget>('MOLD');
   const [state, setState] = useState<StateFilter>('all');
   const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
+  const [picks, setPicks] = useState(NO_PICKS);
+  const [lookupCount, setLookupCount] = useState(0);
   const [cursor, setCursor] = useState<number | null>(null);
   const [isReasonOpen, setReasonOpen] = useState(false);
 
-  const list = useToolLabelList(target);
+  const settledQ = usePaused(query.trim(), SEARCH_PAUSE_MS);
+  const page = usePcPage([target, state, settledQ], () => {
+    setCursor(null);
+  });
+  const list = useToolLabelPage(target, state === 'all' ? null : state, settledQ, page);
+  const findTool = useFindTool();
   const w = wordingOf(target);
-  const all = useMemo(() => list.data?.rows ?? [], [list.data]);
-  const rows = useMemo(
-    () => all.filter((row) => (state === 'all' || row.state === state) && matchesTool(row, query)),
-    [all, state, query],
-  );
+  const rows = list.data?.rows ?? [];
   const rowIds = rows.map((row) => row.id);
-  const unprintedIds = rows.filter((row) => row.state === 'UNPRINTED').map((row) => row.id);
-  const chosen = all.filter((row) => selected.has(row.id));
+  const unprinted = rows.filter((row) => row.state === 'UNPRINTED');
+  const chosen = [...picks.values()]
+    .map((pick) => rows.find((row) => row.id === pick.id) ?? pick)
+    .sort((a, b) => a.code.localeCompare(b.code, 'en-US'));
   const asksReason = chosen.some(needsReissueReason);
   const reasons = useReissueReasons(asksReason);
   const isBusy = printing.isRunning;
-  const canPrint = chosen.length > 0 && workerNo !== null && !isBusy;
-  const isAllOn = rowIds.length > 0 && rowIds.every((id) => selected.has(id));
+  const isLooking = lookupCount > 0;
+  const canPrint = chosen.length > 0 && workerNo !== null && !isBusy && !isLooking;
+  const isAllOn = rowIds.length > 0 && rowIds.every((id) => picks.has(id));
 
   const clear = (): void => {
-    setSelected(new Set());
+    setPicks(NO_PICKS);
     setCursor(null);
   };
 
-  const toggle = (id: number): void => {
-    setCursor(id);
-    if (isBusy) return;
-    setSelected((previous) => {
-      const next = new Set(previous);
+  const pickOnPage = (picked: readonly ToolLabelRow[]): void => {
+    setPicks((previous) => {
+      const next = new Map(previous);
 
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      for (const id of rowIds) next.delete(id);
+      for (const row of picked) next.set(row.id, row);
 
       return next;
     });
   };
 
+  const toggle = (id: number): void => {
+    const row = rows.find((each) => each.id === id);
+
+    setCursor(id);
+    if (isBusy || row === undefined) return;
+    setPicks((previous) => {
+      const next = new Map(previous);
+
+      if (!next.delete(id)) next.set(id, row);
+
+      return next;
+    });
+  };
+
+  const pickByCode = async (code: string): Promise<void> => {
+    setLookupCount((count) => count + 1);
+    try {
+      const found = await findTool(target, code);
+
+      if (found === null) return;
+      setPicks((previous) => new Map(previous).set(found.id, found));
+      setCursor(found.id);
+      setState('all');
+    } catch {
+      puToast(w.empty.loadFailedTitle, 'bad');
+    } finally {
+      setLookupCount((count) => count - 1);
+    }
+  };
+
   const submit = (): void => {
     if (isBusy) return;
 
-    const found = query.trim() === '' ? undefined : findByCode(all, query);
+    const code = query.trim();
 
-    if (found === undefined) {
-      void list.refetch();
-      searchRef.current?.select();
-      return;
-    }
-
-    setSelected((previous) => new Set([...previous, found.id]));
-    setCursor(found.id);
-    setState('all');
-    setQuery('');
+    searchRef.current?.select();
+    void list.refetch();
+    if (code !== '') void pickByCode(code);
   };
 
   const reset = (): void => {
@@ -148,16 +181,16 @@ export const PcToolLabel = () => {
       allLabel: t.pc.pickAll,
       isAllOn,
       onToggleAll: () => {
-        setSelected(isAllOn ? new Set() : new Set(rowIds));
+        pickOnPage(isAllOn ? [] : rows);
       },
       labelOf: (row) => t.table.choose(row.code),
-      isOn: (row) => selected.has(row.id),
+      isOn: (row) => picks.has(row.id),
       isLocked: isBusy,
       onToggle: (row) => {
         toggle(row.id);
       },
     }),
-    pcMidColumn('no', stock.columns.no, 52, (_row, index) => index + 1),
+    pcMidColumn('no', stock.columns.no, 52, (_row, index) => rowsBefore(page) + index + 1),
     {
       key: 'code',
       header: w.code,
@@ -208,7 +241,7 @@ export const PcToolLabel = () => {
               label={t.target.label}
               value={target}
               options={LABEL_TARGETS.map((each) => ({ value: each, text: t.target[each] }))}
-              isLocked={isBusy}
+              isLocked={isBusy || isLooking}
               onChange={(next) => {
                 setTarget(next);
                 reset();
@@ -250,7 +283,7 @@ export const PcToolLabel = () => {
           title={w.tableLabel}
           head={
             list.data === undefined ? null : (
-              <span className="psi-note">{t.pc.rows(rows.length)}</span>
+              <span className="psi-note">{t.pc.rows(list.data.total)}</span>
             )
           }
           tools={
@@ -270,9 +303,9 @@ export const PcToolLabel = () => {
                 </PcButton>
               )}
               <PcButton
-                disabled={isBusy || unprintedIds.length === 0}
+                disabled={isBusy || unprinted.length === 0}
                 onClick={() => {
-                  setSelected(new Set(unprintedIds));
+                  pickOnPage(unprinted);
                 }}
               >
                 {t.pc.pickUnprinted}
@@ -282,9 +315,10 @@ export const PcToolLabel = () => {
               </PcButton>
             </>
           }
+          pages={<PcPageNav of={page} total={list.data?.total} isLocked={isBusy} />}
         >
           <PcGrid
-            key={`${target}|${state}|${query}`}
+            key={`${target}|${state}|${settledQ}|${String(page.page)}`}
             label={w.tableLabel}
             storageKey={`omf-mes:pop-pc:columns:tool-label:${target}`}
             columns={columns}
@@ -293,7 +327,7 @@ export const PcToolLabel = () => {
             isCurrent={(row) => row.id === cursor}
             isCursor
             revealKey={cursor}
-            rowClass={(row) => selected.has(row.id) && 'is-picked'}
+            rowClass={(row) => picks.has(row.id) && 'is-picked'}
             isLoading={list.isPending}
             onRowClick={(row) => {
               toggle(row.id);
@@ -305,7 +339,7 @@ export const PcToolLabel = () => {
                   retryLabel={w.empty.retry}
                   onRetry={() => void list.refetch()}
                 />
-              ) : query.trim() !== '' || state !== 'all' ? (
+              ) : settledQ !== '' || state !== 'all' ? (
                 w.empty.searchNone
               ) : (
                 w.empty.unprintedTitle

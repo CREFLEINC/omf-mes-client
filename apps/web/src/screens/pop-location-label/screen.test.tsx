@@ -11,9 +11,11 @@ import {
 } from '../../test/api-harness';
 import { PuToastHost } from '../../patterns/pop-uniform';
 import { rememberPopViewMode } from '../../patterns/pop-view-mode';
+import { calendarWeek } from '../pop-work-history/period';
 import { PopLocationLabelScreen } from './screen';
 
 const t = messages.popLocationLabel;
+const nav = messages.screenPatterns.pageNav;
 
 const ENTRY_ROUTE = '/pop/location-label?workerNo=3391';
 
@@ -76,6 +78,8 @@ interface Options {
   summaryFails?: boolean;
   locations?: ReturnType<typeof location>[];
   locationCalls?: URLSearchParams[];
+  targetCalls?: string[];
+  zoneCalls?: string[];
   countsGrowOnWrite?: boolean;
 }
 
@@ -99,6 +103,58 @@ const routes = (options: Options): StubRoute[] => [
       return jsonResponse({
         items: all.slice((page - 1) * size, page * size),
         page: { total: all.length },
+      });
+    },
+  },
+  {
+    match: (request) => pathOf(request) === '/app/location-label-targets',
+    respond: (request) => {
+      const search = new URL(request.url).searchParams;
+      const page = Number(search.get('page'));
+      const size = Number(search.get('size'));
+      const all = (options.locations ?? LOCATIONS).filter((each) => each.isActive);
+
+      options.targetCalls?.push(search.toString());
+
+      return jsonResponse({
+        items: all.slice((page - 1) * size, page * size).map((each) => {
+          const issueCount = options.issueCounts?.[each.locationId] ?? 0;
+
+          return {
+            location: {
+              locationId: each.locationId,
+              locationCode: each.locationCode,
+              locationName: each.locationName,
+              aliasName: each.aliasName,
+              isActive: each.isActive,
+            },
+            zone: null,
+            rack: null,
+            level: null,
+            issueCount,
+            lastIssuedAt: issueCount === 0 ? null : '2026-12-10T01:00:00Z',
+            lastPrintOutcome: issueCount === 0 ? null : 'SUCCEEDED',
+          };
+        }),
+        page: { page, size, total: all.length },
+      });
+    },
+  },
+  {
+    match: (request) => pathOf(request) === '/app/location-label-zones',
+    respond: (request) => {
+      options.zoneCalls?.push(new URL(request.url).searchParams.toString());
+
+      return jsonResponse({
+        locationCount: 5,
+        unzonedCount: 2,
+        items: [
+          {
+            zone: { locationId: 11, locationCode: 'Z01', locationName: 'Z01', aliasName: null },
+            locationCount: 3,
+            racks: [],
+          },
+        ],
       });
     },
   },
@@ -259,6 +315,13 @@ const clickIssue = async (user: ReturnType<typeof userEvent.setup>) => {
   });
 
   await user.click(button);
+};
+
+const clickIssuePc = async (user: ReturnType<typeof userEvent.setup>) => {
+  await waitFor(() => {
+    expect(screen.getByRole('button', { name: /발행/u })).toBeEnabled();
+  });
+  await user.keyboard('{F9}');
 };
 
 describe('P-06-01 창고 적재 위치 라벨 발행', () => {
@@ -519,5 +582,113 @@ describe('P-06-01 창고 적재 위치 라벨 PC 모드', () => {
       documentTypeCode: 'LOCATION_LABEL',
       targets: [{ targetTypeCode: 'LOCATION', targetId: 41 }],
     });
+  });
+
+  const choosePcWarehouse = async (user: ReturnType<typeof userEvent.setup>) => {
+    const option = await screen.findByRole('option', { name: 'S230 자재창고' });
+    await user.selectOptions(screen.getByRole('combobox', { name: t.warehouse.label }), option);
+  };
+
+  it('100건씩 받고, 다른 쪽에서 고른 위치까지 함께 발행한다', async () => {
+    const user = userEvent.setup();
+    const writes: Request[] = [];
+    const targetCalls: string[] = [];
+    const locationCalls: URLSearchParams[] = [];
+    const save = vi.fn().mockResolvedValue('/tmp/label.tspl');
+    installPrintBridge(save);
+    renderScreen({
+      writes,
+      targetCalls,
+      locationCalls,
+      issueCounts: Object.fromEntries(
+        Array.from({ length: 98 }, (_each, index) => [1003 + index, 1]),
+      ),
+      locations: Array.from({ length: 201 }, (_each, index) =>
+        location(1001 + index, `S230-A${String(index + 1)}`),
+      ),
+    });
+    const boxOf = (index: number) =>
+      screen.findByRole('checkbox', {
+        name: t.location.choose(`S230-A${String(index)} NAME`),
+      });
+
+    await choosePcWarehouse(user);
+    await boxOf(1);
+    expect(screen.getByText(t.pc.rows(201))).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: nav.last }));
+    await user.click(await boxOf(201));
+    await user.click(screen.getByRole('button', { name: nav.first }));
+    await user.click(await boxOf(3));
+    await user.click(screen.getByRole('button', { name: t.pc.pickUnprinted }));
+    expect(await boxOf(3)).not.toBeChecked();
+    expect(screen.getByText(t.pc.picked(3))).toBeInTheDocument();
+    await clickIssuePc(user);
+
+    await waitFor(() => {
+      expect(writes).toHaveLength(1);
+    });
+    await expect(writes[0]?.clone().json()).resolves.toMatchObject({
+      targets: [{ targetId: 1201 }, { targetId: 1001 }, { targetId: 1002 }],
+    });
+    await waitFor(() => {
+      expect(save).toHaveBeenCalledTimes(3);
+    });
+    const [bytes] = save.mock.calls[0] as [Uint8Array];
+    expect(new TextDecoder().decode(bytes)).toContain('S230-A201');
+    expect(targetCalls.slice(0, 2)).toEqual([
+      'warehouseId=7&usage=ACTIVE&page=1&size=100',
+      'warehouseId=7&usage=ACTIVE&page=3&size=100',
+    ]);
+    expect(locationCalls).toHaveLength(0);
+  });
+
+  it('고른 조건을 서버에 보내고 첫 쪽부터 다시 받는다', async () => {
+    const user = userEvent.setup();
+    const targetCalls: string[] = [];
+    const zoneCalls: string[] = [];
+    renderScreen({
+      targetCalls,
+      zoneCalls,
+      locations: Array.from({ length: 101 }, (_each, index) =>
+        location(1001 + index, `S230-A${String(index + 1)}`),
+      ),
+    });
+    const { from, to } = calendarWeek();
+    const lastIs = async (query: string) => {
+      await waitFor(() => {
+        expect(targetCalls.at(-1)).toBe(query);
+      });
+    };
+
+    await choosePcWarehouse(user);
+    await user.click(await screen.findByRole('button', { name: nav.next }));
+    await lastIs('warehouseId=7&usage=ACTIVE&page=2&size=100');
+
+    await user.click(screen.getByRole('button', { name: new RegExp(t.zone.none, 'u') }));
+    await lastIs('warehouseId=7&usage=ACTIVE&unzoned=true&page=1&size=100');
+    await user.click(screen.getByRole('button', { name: new RegExp(t.zone.name('Z01'), 'u') }));
+    await lastIs('warehouseId=7&usage=ACTIVE&scopeLocationId=11&page=1&size=100');
+
+    await user.selectOptions(screen.getByRole('combobox', { name: t.pc.usage }), 'all');
+    await lastIs('warehouseId=7&usage=ALL&page=1&size=100');
+    await user.selectOptions(screen.getByRole('combobox', { name: t.pc.output }), 'printed');
+    await lastIs('warehouseId=7&usage=ALL&labelState=PRINTED&page=1&size=100');
+    await user.click(
+      screen.getByRole('button', { name: messages.popWorkHistory.period.units.week }),
+    );
+    await lastIs(
+      `warehouseId=7&usage=ALL&labelState=PRINTED&lastIssuedDateFrom=${from}&lastIssuedDateTo=${to}&page=1&size=100`,
+    );
+
+    const before = targetCalls.length;
+    await user.type(
+      screen.getByRole('textbox', { name: messages.popStockInquiry.search.label }),
+      'A12',
+    );
+    await lastIs(
+      `warehouseId=7&usage=ALL&q=A12&labelState=PRINTED&lastIssuedDateFrom=${from}&lastIssuedDateTo=${to}&page=1&size=100`,
+    );
+    expect(targetCalls).toHaveLength(before + 1);
+    expect(zoneCalls.at(-1)).toBe('warehouseId=7&usage=ALL&q=A12');
   });
 });

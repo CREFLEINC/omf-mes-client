@@ -1,6 +1,6 @@
 import { messages } from '@omf-mes/i18n';
 import { hashKey } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { totalPagesOf } from '../page-nav';
 
@@ -17,6 +17,7 @@ export interface PcPageAt {
 export interface PcPage extends PcPageAt {
   onPage: (page: number) => void;
   onSize: (size: PcPageSize) => void;
+  settle: (page: number) => void;
 }
 
 export const usePcPage = (conditions: unknown, onChange?: () => void): PcPage => {
@@ -34,6 +35,9 @@ export const usePcPage = (conditions: unknown, onChange?: () => void): PcPage =>
     onSize: (next) => {
       setSize(next);
       onChange?.();
+    },
+    settle: (page) => {
+      setAt({ key, page });
     },
   };
 };
@@ -64,9 +68,16 @@ export const PcPageNav = ({
   total: number | undefined;
   isLocked?: boolean;
 }) => {
+  const last = totalPagesOf({ page: of.page, size: of.size, total: total ?? 0 });
+  const isBeyond = total !== undefined && total > 0 && of.page > last;
+
+  useEffect(() => {
+    if (isBeyond) of.settle(last);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isBeyond, last]);
+
   if (total === undefined || total === 0) return null;
 
-  const last = totalPagesOf({ page: of.page, size: of.size, total });
   const targets = { first: 1, prev: Math.min(of.page - 1, last), next: of.page + 1, last };
   const stepOf = ({ name, path }: (typeof STEPS)[number]) => {
     const target = targets[name];

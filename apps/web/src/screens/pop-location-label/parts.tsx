@@ -4,9 +4,7 @@ import { PopTopPrinter } from '../../patterns/pop-top-status';
 import { PrinterChip } from '../pop-material-lot-label/printer-chip';
 import type { PrintReport } from './mutations';
 import { ReissueDialog } from './reissue-dialog';
-import type { useLocationLabel } from './use-location-label';
-
-type LocationLabel = ReturnType<typeof useLocationLabel>;
+import type { LocationLabel } from './use-location-label';
 
 const t = messages.popLocationLabel;
 

@@ -9,6 +9,7 @@ import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/a
 import { PopToolLabelScreen } from './screen';
 
 const t = messages.popToolLabel;
+const nav = messages.screenPatterns.pageNav;
 
 afterEach(() => {
   delete window.pop;
@@ -60,21 +61,82 @@ const SUMMARIES: Record<number, { issueCount: number; lastPrintOutcome: string }
   34: { issueCount: 2, lastPrintOutcome: 'SUCCEEDED' },
 };
 
+const targetOf = (id: number, code: string, name: string, typeCode: string) => {
+  const issue = SUMMARIES[id];
+
+  return {
+    targetId: id,
+    code,
+    name,
+    typeCode,
+    cavityCount: typeCode === 'INJECTION' ? null : 4,
+    labelState:
+      issue === undefined || issue.lastPrintOutcome === 'FAILED' ? 'UNPRINTED' : 'PRINTED',
+    issueCount: issue?.issueCount ?? 0,
+    lastIssuedAt: issue === undefined ? null : '2026-12-10T01:00:00Z',
+    lastPrintOutcome: issue?.lastPrintOutcome ?? null,
+  };
+};
+
 const render = (
-  options: { workerNo?: string | null; molds?: unknown[]; warehouseId?: number } = {},
+  options: {
+    workerNo?: string | null;
+    molds?: ReturnType<typeof mold>[];
+    warehouseId?: number;
+  } = {},
 ) => {
   const sent: Sent[] = [];
   let seq = 0;
+  const molds = options.molds ?? [NEW_MOLD, NEW_JIG, FAILED_MOLD, DONE_MOLD, DISPOSED_MOLD];
   const fetch = createStubFetch([
+    {
+      match: (request) => new URL(request.url).pathname === '/app/tool-label-targets',
+      respond: (request) => {
+        const search = new URL(request.url).searchParams;
+        const q = search.get('q');
+        const code = search.get('code');
+        const state = search.get('labelState');
+        const page = Number(search.get('page'));
+        const size = Number(search.get('size'));
+        const all =
+          search.get('targetTypeCode') === 'MOLD'
+            ? molds
+                .filter((each) => each.statusCode !== 'DISPOSED')
+                .map((each) =>
+                  targetOf(each.moldId, each.moldCode, each.moldName, each.toolTypeCode),
+                )
+            : [
+                targetOf(
+                  NEW_EQUIPMENT.equipmentId,
+                  NEW_EQUIPMENT.equipmentCode,
+                  NEW_EQUIPMENT.equipmentName,
+                  NEW_EQUIPMENT.equipmentTypeCode,
+                ),
+              ];
+        const found = all.filter(
+          (each) =>
+            (state === null || each.labelState === state) &&
+            (code === null || each.code === code) &&
+            (q === null || each.code.includes(q)),
+        );
+
+        sent.push({ path: 'targets', search, body: null });
+
+        return jsonResponse({
+          items: found.slice((page - 1) * size, page * size),
+          page: { page, size, total: found.length },
+          unprintedCount: all.filter((each) => each.labelState === 'UNPRINTED').length,
+        });
+      },
+    },
     {
       match: (request) => new URL(request.url).pathname === '/mdm/molds',
       respond: (request) => {
         const search = new URL(request.url).searchParams;
-        const items = options.molds ?? [NEW_MOLD, NEW_JIG, FAILED_MOLD, DONE_MOLD, DISPOSED_MOLD];
 
         sent.push({ path: '/mdm/molds', search, body: null });
 
-        return jsonResponse({ items, page: { page: 1, size: 200, total: items.length } });
+        return jsonResponse({ items: molds, page: { page: 1, size: 200, total: molds.length } });
       },
     },
     {
@@ -351,5 +413,86 @@ describe('P-05-03 금형/설비 QR 라벨 발행', () => {
       },
     ]);
     expect(printed[0]).toMatch(/QRCODE \d+,\d+,M,\d+,A,0,M2,"SYN-EQ-0001"/u);
+  });
+
+  it('PC 모드는 100건씩 받고, 다른 쪽에서 고른 것까지 코드순으로 함께 발행한다', async () => {
+    shellPrints();
+    const user = userEvent.setup();
+    const codeOf = (index: number) => `SYN-MD-${String(index).padStart(4, '0')}`;
+    const { sent } = render({
+      warehouseId: 7,
+      molds: Array.from({ length: 201 }, (_each, index) => mold(1001 + index, codeOf(index + 1))),
+    });
+    const pick = async (index: number) => {
+      await user.click(
+        await screen.findByRole('checkbox', { name: t.table.choose(codeOf(index)) }),
+      );
+    };
+
+    await screen.findByRole('checkbox', { name: t.table.choose(codeOf(100)) });
+    expect(screen.getByText(t.pc.rows(201))).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: nav.last }));
+    await pick(201);
+    expect(screen.getByRole('cell', { name: '201' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: nav.first }));
+    await pick(1);
+    await user.click(screen.getByRole('checkbox', { name: t.pc.pickAll }));
+    await user.click(screen.getByRole('checkbox', { name: t.pc.pickAll }));
+    expect(screen.getByText(t.pc.picked(1))).toBeInTheDocument();
+    await pick(1);
+    await user.keyboard('{F9}');
+
+    await waitFor(() => {
+      expect(issues(sent)).toEqual([
+        expect.objectContaining({ targets: [{ targetTypeCode: 'MOLD', targetId: 1001 }] }),
+        expect.objectContaining({ targets: [{ targetTypeCode: 'MOLD', targetId: 1201 }] }),
+      ]);
+    });
+    expect(
+      sent
+        .filter((each) => each.path === 'targets')
+        .slice(0, 2)
+        .map((each) => each.search.toString()),
+    ).toEqual(['targetTypeCode=MOLD&page=1&size=100', 'targetTypeCode=MOLD&page=3&size=100']);
+    expect(sent.some((each) => each.path === '/mdm/molds' || each.path === 'summary')).toBe(false);
+  });
+
+  it('PC 모드는 스캔한 코드를 서버에서 찾아 고르고, 발행 상태와 검색을 서버에 보낸다', async () => {
+    shellPrints();
+    const user = userEvent.setup();
+    const { sent } = render({ warehouseId: 7 });
+    const calls = () =>
+      sent.filter((each) => each.path === 'targets').map((each) => each.search.toString());
+
+    await loaded();
+    await user.selectOptions(screen.getByRole('combobox', { name: t.pc.state }), 'UNPRINTED');
+    await waitFor(() => {
+      expect(calls()).toContain('targetTypeCode=MOLD&labelState=UNPRINTED&page=1&size=100');
+    });
+
+    await user.type(
+      screen.getByRole('textbox', { name: messages.popStockInquiry.search.label }),
+      `${DONE_MOLD.moldCode}{Enter}`,
+    );
+    expect(
+      await screen.findByRole('checkbox', { name: t.table.choose(DONE_MOLD.moldCode) }),
+    ).toBeChecked();
+    expect(calls()).toContain(`targetTypeCode=MOLD&code=${DONE_MOLD.moldCode}&page=1&size=1`);
+    await waitFor(() => {
+      expect(calls()).toContain(`targetTypeCode=MOLD&q=${DONE_MOLD.moldCode}&page=1&size=100`);
+    });
+
+    await user.keyboard('{F9}');
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('radio', { name: '훼손' }));
+    await user.click(within(dialog).getByRole('button', { name: t.reasons.confirm(1) }));
+    await waitFor(() => {
+      expect(issues(sent)).toEqual([
+        expect.objectContaining({
+          targets: [{ targetTypeCode: 'MOLD', targetId: DONE_MOLD.moldId }],
+          reissueReasonCode: 'DAMAGED',
+        }),
+      ]);
+    });
   });
 });

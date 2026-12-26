@@ -1,15 +1,15 @@
+import type { LocationStockPlace, LocationStockZoneList } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
+import { locationMarkerLabel } from '../../patterns/location-label';
 import { PuIcon } from '../../patterns/pop-uniform';
-import { idsOf, type PlacedLocation, type ZoneGroup } from './location-layout';
 
 const t = messages.popLocationLabel;
 
 export const WHOLE_WAREHOUSE = 'all';
 
-export const zoneNameOf = (zone: ZoneGroup): string =>
-  zone.name === null ? t.zone.none : t.zone.name(zone.name);
+const UNZONED = 'none';
 
 export interface ZoneNode {
   key: string;
@@ -18,27 +18,32 @@ export interface ZoneNode {
   racks: readonly { key: string; name: string; count: number }[];
 }
 
-export const zoneNodesOf = (zones: readonly ZoneGroup[]): ZoneNode[] =>
-  zones.map((zone) => ({
-    key: zone.key,
+const nodeOf = (at: LocationStockPlace, count: number) => ({
+  key: String(at.locationId),
+  name: locationMarkerLabel(at),
+  count,
+});
+
+export const zoneNameOf = (zone: LocationStockPlace): string =>
+  t.zone.name(locationMarkerLabel(zone));
+
+export const zoneNodesFrom = ({ unzonedCount, items }: LocationStockZoneList): ZoneNode[] => [
+  ...(unzonedCount === 0
+    ? []
+    : [{ key: UNZONED, name: t.zone.none, count: unzonedCount, racks: [] }]),
+  ...items.map(({ zone, locationCount, racks }) => ({
+    ...nodeOf(zone, locationCount),
     name: zoneNameOf(zone),
-    count: idsOf(zone.racks).length,
-    racks: zone.racks
-      .filter((rack) => rack.kind === 'rack')
-      .map((rack) => ({ key: rack.key, name: rack.name, count: idsOf([rack]).length })),
-  }));
+    racks: racks.map((each) => nodeOf(each.rack, each.locationCount)),
+  })),
+];
 
-const isIn = (place: PlacedLocation, scope: string): boolean =>
-  place.zone.key === scope || place.rack.key === scope;
-
-export const scopeIn = (places: readonly PlacedLocation[], scope: string): string =>
-  places.some((place) => isIn(place, scope)) ? scope : WHOLE_WAREHOUSE;
-
-export const placesIn = (
-  places: readonly PlacedLocation[],
-  scope: string,
-): readonly PlacedLocation[] =>
-  scope === WHOLE_WAREHOUSE ? places : places.filter((place) => isIn(place, scope));
+export const scopeQueryOf = (scope: string): { unzoned?: boolean; scopeLocationId?: number } =>
+  scope === WHOLE_WAREHOUSE
+    ? {}
+    : scope === UNZONED
+      ? { unzoned: true }
+      : { scopeLocationId: Number(scope) };
 
 export const ZoneTree = ({
   zones,
