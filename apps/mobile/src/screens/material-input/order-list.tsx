@@ -1,16 +1,25 @@
-import { AlertBanner, Icon } from '@crefle/web-ui';
+import { AlertBanner, Icon, Select } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { Button } from '../../patterns/button';
 import { FailureBanner } from '../../patterns/failure-banner';
-import { FitName } from '../../patterns/fit-name';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { masterName } from '../../patterns/master-name';
 import { ScanZone } from '../../patterns/scan-zone';
 import type { ScanField } from '../../patterns/use-scan-field';
-import { splitOrders, type WorkOrder } from './model';
+import {
+  equipmentOptionsOf,
+  filterOrders,
+  itemOptionsOf,
+  planDayOf,
+  shortDay,
+  splitOrders,
+  type FilterOption,
+  type OrderFilter,
+  type WorkOrder,
+} from './model';
 import '../../patterns/list-box.css';
 
 const t = messages.materialInput.list;
@@ -23,8 +32,9 @@ export interface ListNotice {
 export interface OrderListProps {
   orders: UseQueryResult<WorkOrder[]>;
   equipmentField: ScanField;
-  equipmentId: number | null;
+  filter: OrderFilter;
   notice: ListNotice | null;
+  onFilter: (filter: OrderFilter) => void;
   onShowAll: () => void;
   onOpen: (order: WorkOrder) => void;
 }
@@ -35,11 +45,41 @@ export const equipmentNameOf = (order: WorkOrder): string =>
     order.plannedEquipmentName ?? order.plannedEquipmentCode ?? '',
   );
 
+const ALL = 'all';
+
+const FilterSelect = ({
+  label,
+  allLabel,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  allLabel: string;
+  options: readonly FilterOption[];
+  value: number | null;
+  onChange: (value: number | null) => void;
+}) => (
+  <Select
+    aria-label={label}
+    size="lg"
+    value={value === null ? ALL : String(value)}
+    onChange={(next) => {
+      onChange(next === ALL ? null : Number(next));
+    }}
+    options={[
+      { value: ALL, label: allLabel },
+      ...options.map((option) => ({ value: String(option.id), label: option.label })),
+    ]}
+  />
+);
+
 export const OrderList = ({
   orders,
   equipmentField,
-  equipmentId,
+  filter,
   notice,
+  onFilter,
   onShowAll,
   onOpen,
 }: OrderListProps) => {
@@ -47,21 +87,43 @@ export const OrderList = ({
   const [openNotStarted, setOpenNotStarted] = useState(false);
 
   const all = orders.data ?? [];
-  const shown =
-    equipmentId === null ? all : all.filter((order) => order.plannedEquipmentId === equipmentId);
-  const { started, notStarted } = splitOrders(shown);
+  const { started, notStarted } = splitOrders(filterOrders(all, filter));
+  const filtered = filter.equipmentId !== null || filter.itemId !== null;
 
   return (
     <section className="minput__section" aria-label={t.heading}>
       <ScanZone field={equipmentField} label={t.scan} prompt={t.scanSub} />
       {notice === null ? null : (
         <AlertBanner variant={notice.variant} title={notice.title}>
-          {equipmentId === null ? null : (
+          {filter.equipmentId === null ? null : (
             <Button variant="outlined" size="lg" onClick={onShowAll}>
               {t.showAll}
             </Button>
           )}
         </AlertBanner>
+      )}
+
+      {all.length === 0 ? null : (
+        <div className="minput__filters">
+          <FilterSelect
+            label={t.filter.equipment}
+            allLabel={t.filter.allEquipments}
+            options={equipmentOptionsOf(all, equipmentNameOf)}
+            value={filter.equipmentId}
+            onChange={(equipmentId) => {
+              onFilter({ ...filter, equipmentId });
+            }}
+          />
+          <FilterSelect
+            label={t.filter.item}
+            allLabel={t.filter.allItems}
+            options={itemOptionsOf(all)}
+            value={filter.itemId}
+            onChange={(itemId) => {
+              onFilter({ ...filter, itemId });
+            }}
+          />
+        </div>
       )}
 
       <h2 className="minput__title">
@@ -73,7 +135,7 @@ export const OrderList = ({
         <FailureBanner variant="error" title={failureText(orders.error, t.loadFailed)} />
       ) : null}
       {orders.isSuccess && started.length === 0 ? (
-        <AlertBanner variant="info" title={t.none} />
+        <AlertBanner variant="info" title={filtered ? t.noMatch : t.none} />
       ) : null}
 
       {started.length === 0 ? null : <OrderTable orders={started} onOpen={onOpen} />}
@@ -105,15 +167,17 @@ const OrderTable = ({
   <div className="list-box">
     <table className="minput-table minput-table--orders">
       <colgroup>
-        <col className="minput-table__col-place" />
-        <col className="minput-table__col-product" />
+        <col className="minput-table__col-line" />
+        <col className="minput-table__col-day" />
+        <col className="minput-table__col-shift" />
         <col />
       </colgroup>
       <thead>
         <tr>
-          <th scope="col">{t.columns.place}</th>
+          <th scope="col">{t.columns.line}</th>
+          <th scope="col">{t.columns.day}</th>
+          <th scope="col">{t.columns.shift}</th>
           <th scope="col">{t.columns.product}</th>
-          <th scope="col">{t.columns.workOrder}</th>
         </tr>
       </thead>
       <tbody>
@@ -126,11 +190,12 @@ const OrderTable = ({
               onOpen?.(order);
             }}
           >
-            <td>{equipmentNameOf(order)}</td>
-            <td>{order.itemCode ?? ''}</td>
+            <td>{lineNameOf(order)}</td>
+            <td>{shortDay(planDayOf(order))}</td>
+            <td>{order.plannedShift?.shiftName ?? ''}</td>
             <td>
               {onOpen === undefined ? (
-                <WorkOrderNo order={order} />
+                (order.itemCode ?? '')
               ) : (
                 <button
                   type="button"
@@ -141,7 +206,7 @@ const OrderTable = ({
                     onOpen(order);
                   }}
                 >
-                  <WorkOrderNo order={order} />
+                  {order.itemCode ?? ''}
                 </button>
               )}
             </td>
@@ -152,6 +217,8 @@ const OrderTable = ({
   </div>
 );
 
-const WorkOrderNo = ({ order }: { order: WorkOrder }) => (
-  <FitName className="minput-table__wo" text={order.workOrderNo} min={11} lines={1} whole plain />
-);
+const lineNameOf = (order: WorkOrder): string => {
+  const line = order.productionLine;
+
+  return line == null ? '' : masterName({ nameVi: line.nameVi }, line.lineName);
+};

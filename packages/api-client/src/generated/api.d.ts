@@ -75374,6 +75374,20 @@ export interface components {
        * @example 1001
        */
       previousMoldId?: number | null;
+      planDate?: string;
+      plannedShift?: {
+        shiftId: number;
+        shiftCode: string;
+        shiftName: string;
+        startTime: string;
+        endTime: string;
+      };
+      productionLine?: {
+        productionLineId: number;
+        lineCode: string;
+        lineName: string;
+        nameVi: string | null;
+      };
       /**
        * Format: int64
        * @example 1001

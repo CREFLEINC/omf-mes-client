@@ -27,7 +27,9 @@ const RUNNING = {
   plannedEquipmentId: 7,
   plannedEquipmentCode: 'EQ-07',
   plannedEquipmentName: '사출 7호기',
+  itemId: 55,
   itemCode: 'FG-100',
+  itemName: '케이스 하부',
 };
 
 const NOT_STARTED = {
@@ -132,6 +134,10 @@ const mount = (options: MountOptions = {}) => {
         const items = MOLDS.filter((mold) => mold.moldCode.includes(q));
         return jsonResponse({ items, page: page(items.length) });
       },
+    },
+    {
+      match: pathIs('/mdm/items/55'),
+      respond: () => jsonResponse({ item: { itemId: 55, erpSpec: ' PC BLACK 2T ' } }),
     },
     {
       match: pathIs('/mdm/equipments'),
@@ -340,6 +346,17 @@ describe('PDA 자재 투입', () => {
     expect(screen.getByText('WO-36')).toBeInTheDocument();
   });
 
+  it('W/O 를 열면 생산품목의 규격을 조회해 품목코드, 품목명과 함께 보인다', async () => {
+    const user = userEvent.setup();
+    mount();
+
+    await openOrder(user);
+
+    expect(await screen.findByText('PC BLACK 2T')).toBeInTheDocument();
+    expect(screen.getByText('FG-100')).toBeInTheDocument();
+    expect(screen.getByText('케이스 하부')).toBeInTheDocument();
+  });
+
   it('작업 시작 전 W/O 는 설비를 스캔해도 열리지 않고 목록에서도 열 수 없다', async () => {
     const user = userEvent.setup();
     mount();
@@ -349,7 +366,7 @@ describe('PDA 자재 투입', () => {
 
     expect(await screen.findByText(t.list.equipmentIdle('사출 8호기'))).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: t.list.notStarted(1) }));
-    expect(screen.getByText('WO-37')).toBeInTheDocument();
+    expect(screen.getByText('FG-200')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.list.open('WO-37') })).not.toBeInTheDocument();
     expect(screen.queryByLabelText(t.order.scan)).not.toBeInTheDocument();
   });
