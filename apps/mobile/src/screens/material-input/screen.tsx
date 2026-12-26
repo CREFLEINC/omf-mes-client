@@ -34,6 +34,7 @@ import {
   isShotCountExceeded,
   moldOfCode,
   needsMoldScan,
+  NO_FILTER,
   ordersAtEquipment,
   parseQty,
   refusalOf,
@@ -45,6 +46,7 @@ import {
   type InputRecord,
   type Mold,
   type NeedRow,
+  type OrderFilter,
   type WorkOrder,
 } from './model';
 import { MoldTable, type MoldLine } from './mold-table';
@@ -58,6 +60,7 @@ import {
   useInputBoard,
   useInputCheck,
   useMoldSearch,
+  useItemSpec,
   useOpenOrders,
   useOpenSessions,
   useOrderDetail,
@@ -115,7 +118,7 @@ export const MaterialInputScreen = () => {
   const uoms = useUomCodes(true);
 
   const [order, setOrder] = useState<WorkOrder | null>(null);
-  const [equipmentId, setEquipmentId] = useState<number | null>(null);
+  const [filter, setFilter] = useState<OrderFilter>(NO_FILTER);
   const [notice, setNotice] = useState<ListNotice | null>(null);
 
   const workOrderId = order?.workOrderId ?? null;
@@ -125,6 +128,7 @@ export const MaterialInputScreen = () => {
   const checkInput = useInputCheck();
   const recordInput = useRecordInput();
   const cancelInput = useCancelInput();
+  const itemSpec = useItemSpec(order?.itemId ?? null);
 
   const plannedMoldId = order?.plannedMoldId ?? null;
   const detail = useOrderDetail(plannedMoldId === null ? null : workOrderId);
@@ -200,7 +204,7 @@ export const MaterialInputScreen = () => {
     const equipment = (equipments.data ?? []).find((each) => each.equipmentCode === code);
     if (equipment === undefined) {
       playErrorTone();
-      setEquipmentId(null);
+      setFilter(NO_FILTER);
       setNotice({ variant: 'error', title: t.list.equipmentNotFound(code) });
       return;
     }
@@ -209,12 +213,15 @@ export const MaterialInputScreen = () => {
     const only = started.length === 1 ? started[0] : undefined;
     if (only !== undefined) {
       signal('confirm');
-      setEquipmentId(null);
+      setFilter(NO_FILTER);
       open(only);
       return;
     }
     signal('warn');
-    setEquipmentId(started.length === 0 ? null : equipment.equipmentId);
+    setFilter({
+      equipmentId: started.length === 0 ? null : equipment.equipmentId,
+      itemId: null,
+    });
     setNotice({
       variant: 'info',
       title:
@@ -475,10 +482,14 @@ export const MaterialInputScreen = () => {
         <OrderList
           orders={orders}
           equipmentField={scanField}
-          equipmentId={equipmentId}
+          filter={filter}
+          onFilter={(next) => {
+            setFilter(next);
+            setNotice(null);
+          }}
           notice={notice}
           onShowAll={() => {
-            setEquipmentId(null);
+            setFilter(NO_FILTER);
             setNotice(null);
           }}
           onOpen={open}
@@ -495,9 +506,6 @@ export const MaterialInputScreen = () => {
       ? null
       : { code: plannedMold.data.moldCode, name: plannedMold.data.moldName, done: moldDone };
   const draftQty = draft === null ? null : parseQty(draft.qty);
-  const headSub = [equipmentNameOf(order), order.itemCode ?? '']
-    .filter((each) => each !== '')
-    .join(' ');
 
   return (
     <div
@@ -513,7 +521,7 @@ export const MaterialInputScreen = () => {
         fields={[]}
         progress={{ done: rows.filter((row) => row.state === 'done').length, total: rows.length }}
       >
-        <p className="minput__head-sub">{headSub}</p>
+        <p className="minput__head-sub">{equipmentNameOf(order)}</p>
         <FitName
           className="minput__head-wo"
           text={order.workOrderNo}
@@ -522,6 +530,12 @@ export const MaterialInputScreen = () => {
           whole
           plain
         />
+        <p className="minput__head-item">
+          <b>{order.itemCode ?? ''}</b> {order.itemName ?? ''}
+        </p>
+        {itemSpec.data === undefined || itemSpec.data === '' ? null : (
+          <p className="minput__head-sub">{itemSpec.data}</p>
+        )}
       </TaskHeader>
 
       {notStarted ? (

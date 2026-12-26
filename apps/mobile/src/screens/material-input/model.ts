@@ -1,5 +1,7 @@
 import type { ApiError, components } from '@omf-mes/api-client';
 
+import { toPlantParts } from '../../patterns/plant-time';
+
 export type WorkOrder = components['schemas']['WorkOrder'];
 export type Requirement = components['schemas']['WorkOrderItemRequirement'];
 export type IssuedLot = components['schemas']['IssuedLotRow'];
@@ -28,6 +30,55 @@ export const splitOrders = (orders: readonly WorkOrder[]): OrderGroups => ({
 
 export const ordersAtEquipment = (orders: readonly WorkOrder[], equipmentId: number): WorkOrder[] =>
   orders.filter((order) => order.plannedEquipmentId === equipmentId);
+
+export interface OrderFilter {
+  equipmentId: number | null;
+  itemId: number | null;
+}
+
+export const NO_FILTER: OrderFilter = { equipmentId: null, itemId: null };
+
+export const filterOrders = (orders: readonly WorkOrder[], filter: OrderFilter): WorkOrder[] =>
+  orders.filter(
+    (order) =>
+      (filter.equipmentId === null || order.plannedEquipmentId === filter.equipmentId) &&
+      (filter.itemId === null || order.itemId === filter.itemId),
+  );
+
+export interface FilterOption {
+  id: number;
+  label: string;
+}
+
+const uniqueOptions = (options: readonly FilterOption[]): FilterOption[] =>
+  [...new Map(options.map((option) => [option.id, option])).values()].sort((a, b) =>
+    a.label.localeCompare(b.label),
+  );
+
+export const equipmentOptionsOf = (
+  orders: readonly WorkOrder[],
+  nameOf: (order: WorkOrder) => string,
+): FilterOption[] =>
+  uniqueOptions(
+    orders.flatMap((order) =>
+      order.plannedEquipmentId === undefined
+        ? []
+        : [{ id: order.plannedEquipmentId, label: nameOf(order) }],
+    ),
+  );
+
+export const itemOptionsOf = (orders: readonly WorkOrder[]): FilterOption[] =>
+  uniqueOptions(
+    orders.map((order) => ({
+      id: order.itemId,
+      label: [order.itemCode ?? '', order.itemName ?? ''].filter((text) => text !== '').join(' '),
+    })),
+  );
+
+export const planDayOf = (order: Pick<WorkOrder, 'planDate' | 'plannedStartAt'>): string | null =>
+  order.planDate ?? toPlantParts(order.plannedStartAt)?.date ?? null;
+
+export const shortDay = (day: string | null): string => (day === null ? '' : day.slice(5));
 
 const isOpenSession = (session: Pick<WorkSession, 'endedAt'>): boolean =>
   session.endedAt === undefined || session.endedAt === '';

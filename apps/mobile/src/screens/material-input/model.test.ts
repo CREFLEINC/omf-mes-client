@@ -1,16 +1,21 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  equipmentOptionsOf,
+  filterOrders,
   inputQtyOf,
   isMoldCode,
   isShotCountExceeded,
   moldOfCode,
   needsMoldScan,
+  itemOptionsOf,
   ordersAtEquipment,
   parseQty,
+  planDayOf,
   refusalOf,
   scannedQtyOf,
   sessionOf,
+  shortDay,
   splitOrders,
   toNeedRows,
   usedOnLot,
@@ -327,6 +332,57 @@ describe('금형 스캔', () => {
     expect(isShotCountExceeded({ availableShotCount: 10 })).toBe(false);
     expect(isShotCountExceeded({ availableShotCount: null })).toBe(false);
     expect(isShotCountExceeded({})).toBe(false);
+  });
+});
+
+describe('W/O 목록 거르기', () => {
+  const listed = [
+    { workOrderId: 1, plannedEquipmentId: 7, itemId: 10, itemCode: 'FG-B', itemName: '나' },
+    { workOrderId: 2, plannedEquipmentId: 7, itemId: 20, itemCode: 'FG-A', itemName: '가' },
+    { workOrderId: 3, plannedEquipmentId: 8, itemId: 10, itemCode: 'FG-B', itemName: '나' },
+    { workOrderId: 4, itemId: 30, itemCode: 'FG-C' },
+  ] as WorkOrder[];
+  const ids = (orders: WorkOrder[]) => orders.map((order) => order.workOrderId);
+
+  it('고르지 않으면 모두 남긴다', () => {
+    expect(ids(filterOrders(listed, { equipmentId: null, itemId: null }))).toEqual([1, 2, 3, 4]);
+  });
+
+  it('설비와 품목을 함께 고르면 둘 다 맞는 W/O 만 남긴다', () => {
+    expect(ids(filterOrders(listed, { equipmentId: 7, itemId: null }))).toEqual([1, 2]);
+    expect(ids(filterOrders(listed, { equipmentId: null, itemId: 10 }))).toEqual([1, 3]);
+    expect(ids(filterOrders(listed, { equipmentId: 8, itemId: 10 }))).toEqual([3]);
+    expect(ids(filterOrders(listed, { equipmentId: 8, itemId: 20 }))).toEqual([]);
+  });
+
+  it('설비 선택지는 목록에 있는 설비를 한 번씩만 이름 순서로 담는다', () => {
+    const options = equipmentOptionsOf(
+      listed,
+      (order) => `설비 ${String(order.plannedEquipmentId)}`,
+    );
+
+    expect(options).toEqual([
+      { id: 7, label: '설비 7' },
+      { id: 8, label: '설비 8' },
+    ]);
+  });
+
+  it('품목 선택지는 품목코드와 품목명을 붙여 코드 순서로 담는다', () => {
+    expect(itemOptionsOf(listed)).toEqual([
+      { id: 20, label: 'FG-A 가' },
+      { id: 10, label: 'FG-B 나' },
+      { id: 30, label: 'FG-C' },
+    ]);
+  });
+
+  it('계획일은 서버가 준 날짜를 쓰고 없으면 계획 시작의 공장 날짜를 쓴다', () => {
+    expect(planDayOf({ planDate: '2026-12-26', plannedStartAt: '2026-12-25T23:00:00Z' })).toBe(
+      '2026-12-26',
+    );
+    expect(planDayOf({ plannedStartAt: '2026-12-25T23:00:00Z' })).toBe('2026-12-26');
+    expect(planDayOf({})).toBeNull();
+    expect(shortDay('2026-12-26')).toBe('12-26');
+    expect(shortDay(null)).toBe('');
   });
 });
 
