@@ -71,6 +71,7 @@ export const popStockInquiry = {
   },
 
   includeZero: '재고 0 포함',
+  blockedOnly: '보류만 보기',
 
   columns: {
     no: 'No.',
@@ -146,6 +147,7 @@ export const popStockInquiry = {
     materials: '이 완제품에 필요한 자재가 없습니다.',
     noBom: '이 완제품에 등록된 기본 BOM이 없습니다.',
     items: '재고가 있는 품목이 없습니다.',
+    blocked: '보류 재고가 없습니다.',
     locations: '위치가 없습니다.',
     awaitingItem: '품목을 선택하면 LOT과 위치가 표시됩니다.',
     awaitingLocation: '위치를 선택하면 해당 위치의 재고가 표시됩니다.',

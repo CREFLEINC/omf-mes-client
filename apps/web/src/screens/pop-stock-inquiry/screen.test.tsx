@@ -811,6 +811,43 @@ describe('P-06-02 재고 조회', () => {
     expect(balanceCalls.every((search) => search.get('q') === null)).toBe(true);
   });
 
+  it('POP 모드에서 보류만 보기를 켜면 보류 재고가 있는 품목과 보류 LOT 만 남는다', async () => {
+    const user = userEvent.setup();
+    rememberPopViewMode('pop');
+    renderScreen();
+
+    await screen.findByRole('button', { name: 'SYN-ITEM-B' });
+    await user.click(screen.getByRole('checkbox', { name: t.blockedOnly }));
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'SYN-ITEM-B' })).not.toBeInTheDocument();
+    });
+    await user.click(screen.getByRole('button', { name: 'SYN-ITEM-A' }));
+
+    const grid = await screen.findByRole('table', { name: t.detail.label });
+    expect(within(grid).getByText('검사 대기')).toBeInTheDocument();
+    expect(within(grid).queryByText('정상')).not.toBeInTheDocument();
+    expect(screen.getByText(t.summary.lots(1))).toBeInTheDocument();
+  });
+
+  it('보류만 보기를 켠 채 LOT 을 스캔하면 보류가 아니어도 그 LOT 을 보인다', async () => {
+    const user = userEvent.setup();
+    rememberPopViewMode('pop');
+    renderScreen();
+
+    await user.click(await screen.findByRole('checkbox', { name: t.blockedOnly }));
+    await user.type(
+      screen.getByLabelText(t.scan.label),
+      'SYN-ITEM-A|1000|261201|SYN-P|0001{Enter}',
+    );
+
+    expect(
+      await screen.findByRole('checkbox', {
+        name: t.detail.select('SYN-ITEM-A|1000|261201|SYN-P|0001'),
+      }),
+    ).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: t.blockedOnly })).not.toBeChecked();
+  });
+
   describe('창고 간 수불', () => {
     const openMovement = async (warehouseId: number | null) => {
       const user = userEvent.setup();
