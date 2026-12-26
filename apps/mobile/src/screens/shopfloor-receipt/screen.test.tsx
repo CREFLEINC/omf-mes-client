@@ -1,4 +1,4 @@
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, type ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
@@ -1694,6 +1694,376 @@ describe('생산창고 입고 화면 — 창고 보충 도착 위치 이름(004)
     scan(ISSUE_NO);
 
     expect(await screen.findByText('도착 L1-STG')).toBeTruthy();
+  });
+});
+
+describe('생산창고 입고 — LOT을 스캔한 뒤 위치를 스캔해 적치', () => {
+  const LOT_1 = 'FLOT-2026-01000';
+  const LOT_2 = 'FLOT-2026-01001';
+  const LOT_3 = 'FLOT-2026-01002';
+  const SCAN_LOCATION = '위치 라벨을 스캔해 주세요';
+
+  const locationOf = (over: Record<string, unknown>) => ({
+    locationId: 71,
+    warehouseId: 12,
+    locationCode: 'WH-L01',
+    locationName: 'WH-L01',
+    aliasName: 'A1.2',
+    locationLevelCode: 'LEVEL',
+    isLeaf: true,
+    isActive: true,
+    systemRoleCode: null,
+    hasItemRestriction: true,
+    itemRestricted: false,
+    ...over,
+  });
+
+  const LOCATIONS = [
+    locationOf({}),
+    locationOf({ locationId: 72, locationCode: 'WH-L02', aliasName: 'A2.1' }),
+    locationOf({ locationId: 73, locationCode: 'OTHER-L01', warehouseId: 99 }),
+    locationOf({ locationId: 74, locationCode: 'WH-ZONE', isLeaf: false }),
+    locationOf({ locationId: 75, locationCode: 'WH-STG', systemRoleCode: 'PUTAWAY_STAGING' }),
+    locationOf({ locationId: 76, locationCode: 'WH-NEW', hasItemRestriction: false }),
+    locationOf({
+      locationId: 77,
+      locationCode: 'WH-ONLY',
+      hasItemRestriction: false,
+      itemRestricted: true,
+    }),
+  ];
+
+  const lineOf = (goodsIssueLineId: number, lotId: number) => ({
+    goodsIssueLineId,
+    goodsIssueId: 500,
+    lineNo: goodsIssueLineId,
+    itemId: 100,
+    lotId,
+    issueQty: 500,
+    uomId: 9,
+  });
+
+  interface PlaceOptions {
+    inTransit?: boolean;
+    systemRoleCode?: string;
+    answers?: ((body: { lines: Record<string, unknown>[] }) => Response)[];
+  }
+
+  const received = (body: { lines: Record<string, unknown>[] }): Response =>
+    jsonResponse(
+      {
+        shopfloorReceipt: {
+          shopfloorReceiptId: 901,
+          putawayTaskIds: body.lines
+            .filter((line) => line.putawayLocationId === undefined)
+            .map((_, index) => 61 + index),
+        },
+        lines: [],
+      },
+      { status: 201 },
+    );
+
+  const placeRoutes = (seen: Record<string, unknown>[][], options: PlaceOptions): StubRoute[] => [
+    {
+      match: (req) =>
+        new URL(req.url).pathname === '/logistics/goods-issues' &&
+        new URL(req.url).searchParams.has('q'),
+      respond: () =>
+        jsonResponse({
+          items: [
+            {
+              goodsIssueId: 500,
+              goodsIssueNo: ISSUE_NO,
+              issueTypeCode: 'PRODUCTION',
+              sourceDocumentTypeCode: 'PICKING_ORDER',
+              sourceDocumentId: 300,
+              sourceWarehouseId: 5,
+              issuedAt: '2026-09-07T09:00:00+09:00',
+              statusCode: 'POSTED',
+              inTransit: options.inTransit ?? true,
+            },
+          ],
+          page,
+        }),
+    },
+    {
+      match: (req) => new URL(req.url).pathname === '/mdm/locations/42',
+      respond: () =>
+        jsonResponse({
+          location: locationOf({
+            locationId: 42,
+            locationCode: 'SYS-42',
+            aliasName: null,
+            systemRoleCode: options.systemRoleCode ?? 'PUTAWAY_STAGING',
+          }),
+          editability: {},
+        }),
+    },
+    {
+      match: (req) => new URL(req.url).pathname === '/mdm/locations',
+      respond: (req) => {
+        const code = new URL(req.url).searchParams.get('locationCode');
+        return jsonResponse({
+          items: LOCATIONS.filter((each) => each.locationCode === code),
+          page,
+        });
+      },
+    },
+    {
+      match: (req) => /^\/mdm\/locations\/\d+\/items$/.test(new URL(req.url).pathname),
+      respond: () => jsonResponse({ items: [{ itemId: 100, itemCode: 'RM-1001' }] }),
+    },
+    {
+      match: (req) =>
+        req.method === 'POST' && new URL(req.url).pathname === '/logistics/shopfloor-receipts',
+      respond: async (req) => {
+        const body = (await req.clone().json()) as { lines: Record<string, unknown>[] };
+        const answer = options.answers?.[seen.length] ?? received;
+        seen.push(body.lines);
+        return answer(body);
+      },
+    },
+    ...replenishmentRequest(),
+  ];
+
+  const openIssue = async (options: PlaceOptions = {}) => {
+    const seen: Record<string, unknown>[][] = [];
+    mount({
+      extra: placeRoutes(seen, options),
+      linesById: { 500: [lineOf(1, 1000), lineOf(2, 1001), lineOf(3, 1002)] },
+    });
+    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    scan(ISSUE_NO);
+    await screen.findByRole('button', { name: new RegExp(`${LOT_3} 수량 수정`) });
+
+    return { seen, user: userEvent.setup() };
+  };
+
+  const openPlaceable = async (options: PlaceOptions = {}) => {
+    const opened = await openIssue(options);
+    await screen.findByRole('columnheader', { name: '위치' });
+
+    return opened;
+  };
+
+  const scanLots = async (...lotNos: string[]) => {
+    for (const [index, lotNo] of lotNos.entries()) {
+      scan(lotNo);
+      await screen.findByText(`위치를 지정할 LOT ${String(index + 1)}개`);
+    }
+  };
+
+  const submit = async (user: ReturnType<typeof userEvent.setup>) => {
+    const button = screen.getByRole('button', { name: '입고 확정' });
+    await waitFor(() => {
+      expect(button).not.toBeDisabled();
+    });
+    await user.click(button);
+  };
+
+  const refuseWith = (status: number, index: number, name: string, code: string) => (): Response =>
+    jsonResponse(
+      {
+        errors: [{ scope: 'field', field: `lines[${String(index)}].${name}`, code, message: code }],
+      },
+      { status },
+    );
+
+  it('LOT 여러 개를 스캔하고 위치를 스캔하면 앞서 스캔한 LOT이 모두 그 위치로 입고된다', async () => {
+    const { seen, user } = await openPlaceable();
+
+    await scanLots(LOT_1, LOT_2);
+    scan('WH-L01');
+    expect(await screen.findByText('A1.2 위치로 지정했습니다')).toBeTruthy();
+
+    await scanLots(LOT_3);
+    scan('WH-L02');
+    expect(await screen.findByText('A2.1 위치로 지정했습니다')).toBeTruthy();
+
+    await submit(user);
+
+    expect(await screen.findByText('입고 및 적치 완료')).toBeTruthy();
+    expect(seen[0]?.map((line) => line.putawayLocationId)).toEqual([71, 71, 72]);
+    expect(seen[0]?.some((line) => 'confirmUndesignated' in line)).toBe(false);
+  });
+
+  it('위치를 지정하지 않으면 지금처럼 적치 대기로 입고한다', async () => {
+    const { seen, user } = await openPlaceable();
+    await scanLots(LOT_1, LOT_2, LOT_3);
+
+    await submit(user);
+
+    expect(await screen.findByText('적치 대기로 입고')).toBeTruthy();
+    expect(seen[0]?.some((line) => 'putawayLocationId' in line)).toBe(false);
+  });
+
+  it('일부만 위치를 지정했으면 나머지가 적치 대기로 들어간다고 확인을 받는다', async () => {
+    const { seen, user } = await openPlaceable();
+    await scanLots(LOT_1, LOT_2);
+    scan('WH-L01');
+    await screen.findByText('A1.2 위치로 지정했습니다');
+    await scanLots(LOT_3);
+
+    await submit(user);
+    const dialog = await screen.findByRole('dialog', { name: '위치가 없는 자재 1건' });
+    expect(seen).toHaveLength(0);
+    await user.click(within(dialog).getByRole('button', { name: '입고 확정' }));
+
+    expect(await screen.findByText('적치 완료 2건, 적치 대기 1건')).toBeTruthy();
+    expect(seen[0]?.map((line) => line.putawayLocationId)).toEqual([71, 71, undefined]);
+  });
+
+  it('LOT을 다시 스캔하면 위치를 바꿀 수 있다', async () => {
+    const { seen, user } = await openPlaceable();
+    await scanLots(LOT_1, LOT_2, LOT_3);
+    scan('WH-L01');
+    await screen.findByText('A1.2 위치로 지정했습니다');
+
+    await scanLots(LOT_2);
+    scan('WH-L02');
+    await screen.findByText('A2.1 위치로 지정했습니다');
+    await submit(user);
+
+    await screen.findByText('입고 및 적치 완료');
+    expect(seen[0]?.map((line) => line.putawayLocationId)).toEqual([71, 72, 71]);
+  });
+
+  it('위치를 지정한 LOT을 다시 스캔하면 지정이 풀려 적치 대기로 돌아간다', async () => {
+    const { user } = await openPlaceable();
+    await scanLots(LOT_1, LOT_2, LOT_3);
+    scan('WH-L01');
+    await screen.findByText('A1.2 위치로 지정했습니다');
+
+    await scanLots(LOT_2);
+    await submit(user);
+
+    expect(await screen.findByRole('dialog', { name: '위치가 없는 자재 1건' })).toBeTruthy();
+  });
+
+  it('받은 수량이 0인 LOT에는 위치를 보내지 않는다', async () => {
+    const { seen, user } = await openPlaceable();
+    await scanLots(LOT_1, LOT_2, LOT_3);
+    scan('WH-L01');
+    await screen.findByText('A1.2 위치로 지정했습니다');
+
+    await typeReceived(user, '0');
+    await user.click(await screen.findByRole('combobox', { name: /차이 사유/ }));
+    await user.click(await screen.findByRole('option', { name: '운반 중 파손' }));
+    await submit(user);
+    await user.click(await screen.findByRole('button', { name: '이대로 입고 확정' }));
+
+    await screen.findByText('입고 및 적치 완료');
+    expect(seen[0]?.map((line) => line.putawayLocationId)).toEqual([undefined, 71, 71]);
+  });
+
+  it.each([
+    ['OTHER-L01', '이 창고의 위치가 아닙니다'],
+    ['WH-STG', '적치 대기 위치에는 적치할 수 없습니다'],
+    ['WH-ZONE', '구역이나 랙이 아닌 최하위 위치를 스캔해 주세요'],
+    ['WH-ONLY', '이 위치는 지정 품목만 적치할 수 있습니다'],
+  ])('%s 위치는 지정하지 않고 까닭을 알린다', async (code, reason) => {
+    await openPlaceable();
+    await scanLots(LOT_1);
+
+    scan(code);
+
+    expect(await screen.findByText(reason)).toBeTruthy();
+    expect(signals().at(-1)).toBe('reject');
+    expect(screen.queryByText(/위치로 지정했습니다/)).toBeNull();
+  });
+
+  it('LOT보다 위치를 먼저 스캔하면 LOT부터 스캔하라고 알린다', async () => {
+    await openPlaceable();
+
+    scan('WH-L01');
+
+    expect(await screen.findByText('자재 LOT을 먼저 스캔해 주세요')).toBeTruthy();
+  });
+
+  it('위치도 이 전표의 LOT도 아닌 라벨이면 지금처럼 전표를 바꿀지 묻는다', async () => {
+    await openPlaceable();
+    await scanLots(LOT_1);
+
+    scan(OTHER_ISSUE_NO);
+
+    expect(await screen.findByRole('dialog')).toHaveTextContent(OTHER_ISSUE_NO);
+  });
+
+  it('지정 위치가 아니면 확인을 받고, 확인한 LOT만 확인했다고 보낸다', async () => {
+    const { seen, user } = await openPlaceable();
+    await scanLots(LOT_1, LOT_2);
+    scan('WH-NEW');
+    const dialog = await screen.findByRole('dialog', { name: '지정 위치가 아닙니다' });
+    await user.click(within(dialog).getByRole('button', { name: '이 위치에 적치' }));
+    await screen.findByText('A1.2 위치로 지정했습니다');
+    await scanLots(LOT_3);
+    scan('WH-L02');
+    await screen.findByText('A2.1 위치로 지정했습니다');
+
+    await submit(user);
+
+    await screen.findByText('입고 및 적치 완료');
+    expect(seen[0]?.map((line) => line.confirmUndesignated)).toEqual([true, true, undefined]);
+  });
+
+  it('지정 위치 확인을 취소하면 위치를 지정하지 않고 다시 스캔을 기다린다', async () => {
+    const { user } = await openPlaceable();
+    await scanLots(LOT_1);
+    scan('WH-NEW');
+    await screen.findByRole('dialog', { name: '지정 위치가 아닙니다' });
+
+    await user.click(screen.getByRole('button', { name: '취소' }));
+
+    expect(await screen.findByText(SCAN_LOCATION)).toBeTruthy();
+    expect(screen.getByText('위치를 지정할 LOT 1개')).toBeTruthy();
+  });
+
+  it('입고 확정에서 미지정 위치로 되돌아오면 입력을 지우지 않고 확인을 받아 다시 보낸다', async () => {
+    const { seen, user } = await openPlaceable({
+      answers: [refuseWith(409, 0, 'confirmUndesignated', 'UNDESIGNATED_NEEDS_CONFIRM')],
+    });
+    await scanLots(LOT_1, LOT_2, LOT_3);
+    scan('WH-L01');
+    await screen.findByText('A1.2 위치로 지정했습니다');
+    await submit(user);
+
+    await user.click(await screen.findByRole('button', { name: '이 위치에 적치' }));
+    await submit(user);
+
+    await screen.findByText('입고 및 적치 완료');
+    expect(seen[1]?.map((line) => line.confirmUndesignated)).toEqual([true, true, true]);
+    expect(JSON.parse(store.get('outbox-rejected') ?? '[]')).toEqual([]);
+  });
+
+  it('입고 확정에서 위치가 거절되면 그 LOT만 다시 위치를 기다린다', async () => {
+    const { seen, user } = await openPlaceable({
+      answers: [refuseWith(400, 1, 'putawayLocationId', 'INACTIVE')],
+    });
+    await scanLots(LOT_1, LOT_2, LOT_3);
+    scan('WH-L01');
+    await screen.findByText('A1.2 위치로 지정했습니다');
+    await submit(user);
+
+    expect(await screen.findByText('사용하지 않는 위치입니다')).toBeTruthy();
+    scan('WH-L02');
+    await screen.findByText('A2.1 위치로 지정했습니다');
+    await submit(user);
+
+    await screen.findByText('입고 및 적치 완료');
+    expect(seen[1]?.map((line) => line.putawayLocationId)).toEqual([71, 72, 71]);
+  });
+
+  it.each([
+    ['이동 중이 아닌 출고', { inTransit: false }],
+    ['위치를 나누지 않은 창고', { systemRoleCode: 'WAREHOUSE_WHOLE' }],
+  ])('%s에는 위치 단계가 나오지 않는다', async (_, options) => {
+    await openIssue(options);
+
+    scan(LOT_1);
+
+    expect(await screen.findByText(/확인했습니다$/)).toBeTruthy();
+    expect(screen.queryByRole('columnheader', { name: '위치' })).toBeNull();
+    expect(screen.queryByText(SCAN_LOCATION)).toBeNull();
   });
 });
 

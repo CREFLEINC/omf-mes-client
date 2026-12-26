@@ -105,6 +105,27 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     again: (itemCode: string) => `${itemCode} đã được xác nhận`,
     close: 'Đóng thông báo',
   },
+  place: {
+    column: 'Vị trí',
+    staging: 'Chờ cất hàng',
+    prompt: 'Hãy quét nhãn LOT vật tư hoặc nhãn vị trí',
+    waiting: (count: number) => `${String(count)} LOT cần chọn vị trí`,
+    scan: 'Hãy quét nhãn vị trí',
+    rescan: 'Hãy quét lại nhãn vị trí',
+    lots: (count: number) => `${String(count)} LOT`,
+    placed: (place: string) => `Đã chọn vị trí ${place}`,
+    lotFirst: 'Hãy quét LOT vật tư trước',
+    otherWarehouse: 'Không phải vị trí của kho này',
+    undesignated: 'Đây không phải vị trí chỉ định',
+    at: (place: string) => `Vị trí ${place}`,
+    partial: {
+      title: (count: number) => `${String(count)} vật tư chưa có vị trí`,
+      body: 'Vật tư này sẽ được nhận vào khu chờ cất.',
+      back: 'Quay lại',
+    },
+    split: (placed: number, staged: number) =>
+      `Đã cất ${String(placed)}, chờ cất ${String(staged)}`,
+  },
   lines: {
     legend: 'Nhận theo dòng',
     receivedLabel: (item: string) => `Số lượng nhận của ${item}`,
