@@ -324,7 +324,15 @@ type WithQuery<Path extends { get: { parameters: { query?: unknown } } }, Extra>
   };
 };
 
+export interface ItemTextRow {
+  itemId: number;
+  itemCode: string;
+  itemName: string;
+  itemSpec: string | null;
+}
+
 export interface MaterialStockPaths {
+  '/mdm/item-texts': Read<{ itemIds?: number[]; itemCodes?: string[] }, { items: ItemTextRow[] }>;
   '/inventory/material-stocks': Read<MaterialStockQuery, MaterialStockPage>;
   '/inventory/transaction-lines': Read<InventoryTransactionLineQuery, InventoryTransactionLinePage>;
   '/inventory/location-stocks': Read<LocationStockQuery, LocationStockPage>;

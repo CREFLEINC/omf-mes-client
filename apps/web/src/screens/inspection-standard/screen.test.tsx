@@ -722,7 +722,7 @@ describe('InspectionStandardScreen — 라우팅 선택의 품목 의존', () =>
       expect(screen.getAllByText('SYN-ITEM-99').length).toBeGreaterThan(0);
     });
     expect(screen.getAllByText('합성 품목 Z').length).toBeGreaterThan(0);
-    expect(requestsTo(requests, '/mdm/items/5099')).toHaveLength(2);
+    expect(requestsTo(requests, '/mdm/items/5099')).toHaveLength(1);
   });
 });
 

@@ -117,6 +117,7 @@ const MISSING_DETAIL_PATH = '/logistics/goods-receipts/9002';
 const BALANCES_PATH = '/inventory/balances';
 const itemPath = (itemId: number): string => `/mdm/items/${String(itemId)}`;
 const ITEM_PATHS = itemFixtures.map((item) => itemPath(item.itemId));
+const ITEM_TEXTS_PATH = '/mdm/item-texts';
 const PARTNERS_PATH = '/mdm/partners';
 const UOMS_PATH = '/mdm/uoms';
 const LOTS_PATH = '/trace/lots';
@@ -286,6 +287,11 @@ const lineReferenceRoutes = (): StubRoute[] => [
     match: (request: Request) => isGet(request, itemPath(item.itemId)),
     respond: () => jsonResponse({ item, editability: {} }),
   })),
+  {
+    match: (request) => isGet(request, ITEM_TEXTS_PATH),
+    respond: () =>
+      jsonResponse({ items: itemFixtures.map((item) => ({ ...item, itemSpec: null })) }),
+  },
   {
     match: (request) => isGet(request, UOMS_PATH),
     respond: () => jsonResponse(listBody(uomFixtures)),
@@ -545,6 +551,7 @@ const requestsTo = (requests: RecordedRequest[], pathname: string): RecordedRequ
   requests.filter((request) => request.url.pathname === pathname);
 
 const KNOWN_PATHS = [
+  ITEM_TEXTS_PATH,
   '/mdm/items',
   LIST_PATH,
   WAREHOUSES_PATH,
@@ -940,8 +947,9 @@ describe('DisposalIssueScreen — 고른 전표의 상세 조회', () => {
 
     expect(requestsTo(requests, DETAIL_PATH)).toHaveLength(1);
     for (const path of ITEM_PATHS) {
-      expect(requestsTo(requests, path)).toHaveLength(2);
+      expect(requestsTo(requests, path)).toHaveLength(1);
     }
+    expect(requestsTo(requests, ITEM_TEXTS_PATH)).toHaveLength(1);
     expect(requestsTo(requests, UOMS_PATH)).toHaveLength(1);
     expect(requestsTo(requests, LOCATIONS_PATH)).toHaveLength(1);
     expectNoUnknownPath(requests);
@@ -1027,8 +1035,9 @@ describe('DisposalIssueScreen — 고른 전표의 상세 조회', () => {
     });
 
     for (const path of ITEM_PATHS) {
-      expect(requestsTo(requests, path)).toHaveLength(2);
+      expect(requestsTo(requests, path)).toHaveLength(1);
     }
+    expect(requestsTo(requests, ITEM_TEXTS_PATH)).toHaveLength(1);
     expect(requestsTo(requests, WAREHOUSES_PATH)).toHaveLength(1);
   });
 });
