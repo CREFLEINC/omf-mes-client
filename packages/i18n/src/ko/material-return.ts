@@ -181,7 +181,6 @@ export const materialReturn = {
     scan: '반납할 자재 LOT 번호 스캔',
     workOrder: '작업지시',
     workOrderSearch: '작업지시 번호, 품목코드',
-    recent: (count: number): string => `최근 출고 ${count.toLocaleString('ko-KR')}건`,
     workOrderNo: '작업지시 번호',
     line: '생산라인',
     productCode: '생산품목코드',

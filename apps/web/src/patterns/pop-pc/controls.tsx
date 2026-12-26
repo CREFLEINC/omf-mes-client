@@ -90,11 +90,13 @@ export const PcSection = ({
   title,
   head,
   tools,
+  pages,
   children,
 }: {
   title: ReactNode;
   head?: ReactNode;
   tools?: ReactNode;
+  pages?: ReactNode;
   children: ReactNode;
 }) => (
   <section className="psi-section">
@@ -102,6 +104,7 @@ export const PcSection = ({
       <h2>{title}</h2>
       {head}
       {tools === undefined ? null : <div className="psi-tools">{tools}</div>}
+      {pages}
     </div>
     {children}
   </section>

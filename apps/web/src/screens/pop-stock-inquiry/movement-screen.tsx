@@ -16,11 +16,14 @@ import {
   PcGrid,
   PcItemSpec,
   PcLoadFailed,
+  PcPageNav,
   PcSearchTools,
   pcMidColumn,
   pcQtyColumn,
   pcTextColumn,
+  rowsBefore,
   usePaused,
+  usePcPage,
   usePcRowKeys,
   usePcShortcuts,
   type PcColumn,
@@ -60,11 +63,11 @@ const RESULT_CLASS: Record<MovementResultCode, string | undefined> = {
   MATCHED: undefined,
 };
 
-const noColumn = <Row,>(): PcColumn<Row> =>
-  pcMidColumn('no', t.columns.no, 52, (_row, index) => index + 1);
+const noColumn = <Row,>(before: number): PcColumn<Row> =>
+  pcMidColumn('no', t.columns.no, 52, (_row, index) => before + index + 1);
 
-const itemColumns: PcColumn<WarehouseMovementItem>[] = [
-  noColumn(),
+const itemColumns = (before: number): PcColumn<WarehouseMovementItem>[] => [
+  noColumn(before),
   pcMidColumn('result', tm.list.columns.result, 130, (row) => (
     <span className={RESULT_CLASS[row.resultCode]}>{tm.result[row.resultCode]}</span>
   )),
@@ -91,8 +94,8 @@ const itemColumns: PcColumn<WarehouseMovementItem>[] = [
   pcMidColumn('uom', tm.list.columns.uom, 64, (row) => row.uomCode),
 ];
 
-const documentColumns: PcColumn<WarehouseMovementDocumentRow>[] = [
-  noColumn(),
+const documentColumns = (before: number): PcColumn<WarehouseMovementDocumentRow>[] => [
+  noColumn(before),
   pcMidColumn('status', tm.documents.columns.status, 130, (row) => (
     <span className={statusClass(row.statusCode)}>{movementRowStatusText(row)}</span>
   )),
@@ -223,20 +226,23 @@ export const PcStockMovement = ({
   const listRange =
     range === null ? null : { ...range, ...(item === null ? {} : { itemId: item.itemId }) };
 
-  const items = useMovementItems(
+  const itemQuery =
     basis === 'ITEM' && listRange !== null
       ? { ...listRange, ...(result === null ? {} : { resultCode: result }) }
-      : null,
-  );
-  const documents = useMovementDocumentRows(
+      : null;
+  const documentQuery =
     basis === 'DOCUMENT' && listRange !== null
       ? {
           ...listRange,
           ...(direction === null ? {} : { directionCode: direction }),
           ...(status === null ? {} : { statusCode: status }),
         }
-      : null,
-  );
+      : null;
+  const page = usePcPage([itemQuery, documentQuery], () => {
+    setOpenKey(null);
+  });
+  const items = useMovementItems(itemQuery, page);
+  const documents = useMovementDocumentRows(documentQuery, page);
   const list = basis === 'ITEM' ? items : documents;
   const itemRows = items.data?.items ?? [];
   const documentRows = documents.data?.items ?? [];
@@ -273,27 +279,20 @@ export const PcStockMovement = ({
       setDirection(null);
       setResult(null);
       setStatus(null);
+      page.onPage(1);
     });
-  };
-
-  const loadMore = (): void => {
-    if (list.hasNextPage && !list.isFetching) void list.fetchNextPage();
   };
 
   usePcShortcuts({ F8: refresh });
   usePcRowKeys({
     ids: rowKeys,
     current: openKey,
-    onMove: (key, index) => {
-      setOpenKey(key);
-      if (index >= rowKeys.length - 5) loadMore();
-    },
+    onMove: setOpenKey,
   });
 
   const listProps = {
     revealKey: openKey,
     isLoading: warehouses.isPending || (range !== null && list.isPending),
-    onNearEnd: loadMore,
     empty: warehouses.isError ? (
       <PcLoadFailed
         title={t.movement.loadFailed}
@@ -430,14 +429,20 @@ export const PcStockMovement = ({
                   }}
                 />
               ) : null}
+              {list.data === undefined ? null : (
+                <span className="psi-note">
+                  {messages.screenPatterns.pageNav.total(list.data.total)}
+                </span>
+              )}
+              <PcPageNav of={page} total={list.data?.total} />
             </div>
             {basis === 'ITEM' ? (
               <PcGrid
-                key="item"
+                key={`item-${String(page.page)}`}
                 {...listProps}
                 label={tm.list.label}
                 storageKey="omf-mes:pop-pc:columns:movement:items"
-                columns={itemColumns}
+                columns={itemColumns(rowsBefore(page))}
                 rows={itemRows}
                 rowKey={(row) => String(row.itemId)}
                 isCurrent={(row) => String(row.itemId) === openKey}
@@ -447,11 +452,11 @@ export const PcStockMovement = ({
               />
             ) : (
               <PcGrid
-                key="document"
+                key={`document-${String(page.page)}`}
                 {...listProps}
                 label={tm.documents.label}
                 storageKey="omf-mes:pop-pc:columns:movement:documents"
-                columns={documentColumns}
+                columns={documentColumns(rowsBefore(page))}
                 rows={documentRows}
                 rowKey={movementRowKey}
                 isCurrent={(row) => movementRowKey(row) === openKey}

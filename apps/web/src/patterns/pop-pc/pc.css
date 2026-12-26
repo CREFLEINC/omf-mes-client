@@ -233,6 +233,45 @@ input.psi-input.psi-qty {
   margin-left: auto;
 }
 
+.psi-pages {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.psi-tools + .psi-pages {
+  margin-left: 0;
+}
+
+.psi-pages > select.psi-input.psi-input {
+  width: auto;
+  height: 26px;
+  margin-right: 6px;
+}
+
+.psi-pages > span {
+  min-width: 48px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.psi-pages > button:hover:not(:disabled) {
+  background: var(--pu-hover);
+}
+
+.psi-pages > button:disabled {
+  color: var(--pu-text-3);
+  opacity: 0.5;
+}
+
+.psi-pages svg {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
+}
+
 .psi-btn.psi-btn {
   display: inline-flex;
   min-width: 0;

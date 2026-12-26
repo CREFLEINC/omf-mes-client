@@ -17,6 +17,7 @@ import { PopStockInquiryScreen } from './screen';
 const t = messages.popStockInquiry;
 const history = messages.popWorkHistory;
 const material = messages.stockStatus.material;
+const nav = messages.screenPatterns.pageNav;
 
 const IDENTITY: PopIdentity = {
   terminalId: 101,
@@ -121,6 +122,18 @@ const ITEM_A_LOTS = [
   }),
 ];
 
+const ITEM_A_LAST_LOT = balance({
+  groupBy: 'LOCATION',
+  lotId: 9004,
+  lotNo: 'SYN-ITEM-A|1000|261201|SYN-P|0003',
+  locationId: 61,
+  locationCode: 'SYN-Z01-R001',
+  onHandQty: 500,
+  availableQty: 500,
+  blockedQty: 0,
+  qualityStatusCode: 'NORMAL',
+});
+
 const ITEM_B_ARRIVING_LOT = balance({
   groupBy: 'LOCATION',
   itemId: 702,
@@ -174,6 +187,8 @@ interface Options {
   sent?: Sent[];
   materialCalls?: URLSearchParams[];
   hasNoBom?: boolean;
+  itemTotal?: number;
+  lotTotal?: number;
   movementCalls?: { path: string; search: URLSearchParams }[];
 }
 
@@ -469,11 +484,11 @@ const routes = (options: Options): StubRoute[] => [
     respond: (request) => {
       const search = searchOf(request);
       options.balanceCalls?.push(search);
-      const page = (items: unknown[], summary = SUMMARY) =>
+      const page = (items: unknown[], summary = SUMMARY, total = items.length) =>
         jsonResponse({
           summary,
           items,
-          page: { page: 1, size: 20, total: items.length },
+          page: { page: 1, size: 20, total },
           expiryUnknownCount: 0,
         });
 
@@ -486,13 +501,18 @@ const routes = (options: Options): StubRoute[] => [
               (itemId === null || String(row.itemId) === itemId) &&
               `${row.itemCode} ${row.itemName}`.includes(q),
           ),
+          SUMMARY,
+          options.itemTotal,
         );
+      }
+      if (options.lotTotal !== undefined && search.get('page') === '2') {
+        return page([ITEM_A_LAST_LOT], SUMMARY, options.lotTotal);
       }
       if (search.get('locationId') === '62') {
         return page([ITEM_A_LOTS[1]], { ...SUMMARY, lotCount: 1, itemCount: 1 });
       }
       if (search.get('itemId') === '702') return page([ITEM_B_ARRIVING_LOT]);
-      return page(search.get('itemId') === '701' ? ITEM_A_LOTS : []);
+      return page(search.get('itemId') === '701' ? ITEM_A_LOTS : [], SUMMARY, options.lotTotal);
     },
   },
   {
@@ -772,6 +792,78 @@ describe('P-06-02 재고 조회', () => {
     });
     expect(balanceCalls.at(-1)?.get('itemId')).toBe('701');
     expect(await screen.findByRole('checkbox', lot)).toBeChecked();
+  });
+
+  describe('PC 모드 쪽 이동', () => {
+    const navOf = (label: string) => {
+      const section = screen.getByRole('table', { name: label }).closest('section');
+      if (section === null) throw new Error('목록 구역이 없습니다.');
+
+      return within(within(section).getByRole('navigation', { name: nav.label }));
+    };
+
+    it('100건씩 받고 다음 쪽 번호를 이어서 매기며 정렬이나 건수를 바꾸면 첫 쪽으로 돌아간다', async () => {
+      const user = userEvent.setup();
+      const balanceCalls: URLSearchParams[] = [];
+      renderScreen({ balanceCalls, itemTotal: 250 });
+      const lastPage = () => {
+        const search = balanceCalls.at(-1);
+
+        return [search?.get('page'), search?.get('size')];
+      };
+
+      await screen.findByRole('cell', { name: 'SYN-ITEM-A' });
+      const items = navOf(t.itemTable.label);
+      expect(lastPage()).toEqual(['1', '100']);
+      expect(items.getByText(nav.position(1, 3))).toBeInTheDocument();
+      expect(items.getByRole('button', { name: nav.prev })).toBeDisabled();
+
+      await user.click(items.getByRole('button', { name: nav.last }));
+      await waitFor(() => {
+        expect(lastPage()).toEqual(['3', '100']);
+      });
+      expect(await screen.findByRole('cell', { name: '201' })).toBeInTheDocument();
+      expect(navOf(t.itemTable.label).getByRole('button', { name: nav.next })).toBeDisabled();
+
+      await user.click(
+        within(screen.getByRole('table', { name: t.itemTable.label })).getByRole('button', {
+          name: t.itemTable.onHand,
+        }),
+      );
+      await waitFor(() => {
+        expect(lastPage()).toEqual(['1', '100']);
+      });
+
+      await user.click(navOf(t.itemTable.label).getByRole('button', { name: nav.next }));
+      await user.selectOptions(
+        navOf(t.itemTable.label).getByRole('combobox', { name: nav.pageSize }),
+        '200',
+      );
+      await waitFor(() => {
+        expect(lastPage()).toEqual(['1', '200']);
+      });
+    });
+
+    it('LOT 상세에서 쪽을 넘겨도 라벨을 출력하려고 고른 LOT 을 유지한다', async () => {
+      const user = userEvent.setup();
+      renderScreen({ lotTotal: 101 });
+
+      await user.click(await screen.findByRole('cell', { name: 'SYN-ITEM-A' }));
+      await screen.findByRole('cell', { name: 'SYN-ITEM-A|1000|261201|SYN-P|0002' });
+      await user.click(screen.getByRole('checkbox', { name: t.detail.selectAll }));
+      expect(screen.getByText(t.counts.picked(2))).toBeInTheDocument();
+
+      await user.click(navOf(t.detail.label).getByRole('button', { name: nav.next }));
+      expect(await screen.findByRole('cell', { name: '101' })).toBeInTheDocument();
+      expect(screen.getByText(t.counts.picked(2))).toBeInTheDocument();
+
+      await user.click(
+        screen.getByRole('checkbox', {
+          name: t.detail.select('SYN-ITEM-A|1000|261201|SYN-P|0003'),
+        }),
+      );
+      expect(screen.getByText(t.counts.picked(3))).toBeInTheDocument();
+    });
   });
 
   it('방향키로 품목 줄을 옮기면 그 품목의 LOT 을 조회한다', async () => {

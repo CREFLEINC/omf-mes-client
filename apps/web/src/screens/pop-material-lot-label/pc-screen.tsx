@@ -24,6 +24,7 @@ import {
   PcGrid,
   PcItemSpec,
   PcLoadFailed,
+  PcPageNav,
   PcQtyInput,
   PcSearchField,
   PcSearchTools,
@@ -33,6 +34,7 @@ import {
   pcPickColumn,
   pcQtyColumn,
   pcTextColumn,
+  rowsBefore,
   usePcRowKeys,
   usePcShortcuts,
   type PcColumn,
@@ -94,7 +96,7 @@ const lotQtyOf = ({ lotDefaults }: Defaults): string =>
   lotDefaults === null ? stock.none : formatQty(lotDefaults.lotQty);
 
 const itemColumns = <Row extends { item: MaterialLotPair['item'] }>(
-  noOf: (row: Row, index: number) => number = (_row, index) => index + 1,
+  noOf: (row: Row, index: number) => number,
 ): PcColumn<Row>[] => [
   pcMidColumn('no', stock.columns.no, 44, noOf),
   pcTextColumn('itemCode', stock.columns.itemCode, 120, (row) => row.item.code),
@@ -111,8 +113,8 @@ const itemColumns = <Row extends { item: MaterialLotPair['item'] }>(
   },
 ];
 
-const orderColumns: PcColumn<MaterialLotPurchaseOrder>[] = [
-  pcMidColumn('no', stock.columns.no, 44, (_row, index) => index + 1),
+const orderColumns = (before: number): PcColumn<MaterialLotPurchaseOrder>[] => [
+  pcMidColumn('no', stock.columns.no, 44, (_row, index) => before + index + 1),
   pcTextColumn('orderNo', t.pc.orderNo, 104, (po) => po.purchaseOrderNo),
   pcTextColumn('supplier', t.pc.supplier, undefined, (po) => po.supplier.name),
   pcQtyColumn('unprinted', t.pc.unprinted, 66, (po) => (
@@ -122,8 +124,8 @@ const orderColumns: PcColumn<MaterialLotPurchaseOrder>[] = [
   pcQtyColumn('lines', t.pc.itemCount, 52, (po) => formatQty(po.lineCount)),
 ];
 
-const supplierColumns: PcColumn<MaterialLotSupplier>[] = [
-  pcMidColumn('no', stock.columns.no, 44, (_row, index) => index + 1),
+const supplierColumns = (before: number): PcColumn<MaterialLotSupplier>[] => [
+  pcMidColumn('no', stock.columns.no, 44, (_row, index) => before + index + 1),
   pcTextColumn('supplier', t.pc.supplier, undefined, (row) => row.supplier.name),
   pcQtyColumn('unprinted', t.pc.unprinted, 70, (row) => (
     <UnprintedCount count={supplierUnprintedOf(row)} />
@@ -131,8 +133,8 @@ const supplierColumns: PcColumn<MaterialLotSupplier>[] = [
   pcQtyColumn('items', t.pc.itemCount, 60, (row) => formatQty(row.pairCount)),
 ];
 
-const pairColumns: PcColumn<MaterialLotPair>[] = [
-  ...itemColumns<MaterialLotPair>(),
+const pairColumns = (before: number): PcColumn<MaterialLotPair>[] => [
+  ...itemColumns<MaterialLotPair>((_row, index) => before + index + 1),
   pcQtyColumn('unprinted', t.pc.unprinted, 66, (pair) => (
     <UnprintedCount count={pairUnprintedOf(pair)} />
   )),
@@ -170,12 +172,13 @@ const LeftList = ({ work }: { work: MaterialLotLabelWork }) => {
           <span className="psi-note">{t.pc.orderCount(work.poTotal)}</span>
         )
       }
+      pages={<PcPageNav of={work.poPage} total={purchaseOrders.data?.total} isLocked={isLocked} />}
     >
       <PcGrid
-        key={`po|${work.findQ}|${work.due?.from ?? ''}|${work.due?.to ?? ''}`}
+        key={`po|${work.findQ}|${work.due?.from ?? ''}|${work.due?.to ?? ''}|${String(work.poPage.page)}`}
         label={t.pc.orders}
         storageKey="omf-mes:pop-pc:columns:material-lot:orders"
-        columns={orderColumns}
+        columns={orderColumns(rowsBefore(work.poPage))}
         rows={work.poRows}
         rowKey={(po) => String(po.purchaseOrderId)}
         isCurrent={(po) => po.purchaseOrderId === pickedPo?.purchaseOrderId}
@@ -183,10 +186,6 @@ const LeftList = ({ work }: { work: MaterialLotLabelWork }) => {
         isLoading={purchaseOrders.isPending && work.plantId !== null}
         onRowClick={(po) => {
           if (!isLocked && po.purchaseOrderId !== pickedPo?.purchaseOrderId) work.choosePo(po);
-        }}
-        onNearEnd={() => {
-          if (purchaseOrders.hasNextPage && !purchaseOrders.isFetching)
-            void purchaseOrders.fetchNextPage();
         }}
         empty={
           isMissingRoute(purchaseOrders.error)
@@ -206,12 +205,13 @@ const LeftList = ({ work }: { work: MaterialLotLabelWork }) => {
           <span className="psi-note">{t.pc.supplierCount(work.supplierTotal)}</span>
         )
       }
+      pages={<PcPageNav of={work.supplierPage} total={suppliers.data?.total} isLocked={isLocked} />}
     >
       <PcGrid
-        key={`supplier|${work.findQ}`}
+        key={`supplier|${work.findQ}|${String(work.supplierPage.page)}`}
         label={t.pc.suppliers}
         storageKey="omf-mes:pop-pc:columns:material-lot:suppliers"
-        columns={supplierColumns}
+        columns={supplierColumns(rowsBefore(work.supplierPage))}
         rows={work.supplierRows}
         rowKey={(row) => String(row.supplier.supplierId)}
         isCurrent={(row) => row.supplier.supplierId === pickedSupplier?.supplierId}
@@ -220,9 +220,6 @@ const LeftList = ({ work }: { work: MaterialLotLabelWork }) => {
         onRowClick={(row) => {
           if (!isLocked && row.supplier.supplierId !== pickedSupplier?.supplierId)
             work.chooseSupplier(row);
-        }}
-        onNearEnd={() => {
-          if (suppliers.hasNextPage && !suppliers.isFetching) void suppliers.fetchNextPage();
         }}
         empty={failedOr(suppliers, work.findQ === '' ? tc.emptySuppliers : tc.noMatchSuppliers)}
       />
@@ -242,12 +239,13 @@ const ItemList = ({ work }: { work: MaterialLotLabelWork }) => {
         head={
           pickedSupplier === null ? null : <span className="psi-note">{pickedSupplier.name}</span>
         }
+        pages={<PcPageNav of={work.pairPage} total={work.pairTotal} isLocked={isLocked} />}
       >
         <PcGrid
-          key={`${String(pickedSupplier?.supplierId ?? '')}|${work.findQ}`}
+          key={`${String(pickedSupplier?.supplierId ?? '')}|${work.findQ}|${String(work.pairPage.page)}`}
           label={t.pc.items}
           storageKey="omf-mes:pop-pc:columns:material-lot:items"
-          columns={pairColumns}
+          columns={pairColumns(rowsBefore(work.pairPage))}
           rows={work.pairRows}
           rowKey={(pair) => String(pair.item.itemId)}
           isCurrent={(pair) =>
@@ -261,9 +259,6 @@ const ItemList = ({ work }: { work: MaterialLotLabelWork }) => {
               pairKeyOf(pair.supplier.supplierId, pair.item.itemId) !== work.pickedKey
             )
               work.choosePair({ ref: pairRefOf(pair), row: pair });
-          }}
-          onNearEnd={() => {
-            if (pairs.hasNextPage && !pairs.isFetching) void pairs.fetchNextPage();
           }}
           empty={pickedSupplier === null ? t.pc.pickSupplier : failedOr(pairs, tc.emptyItems)}
         />
@@ -725,6 +720,8 @@ const LotList = ({
   const pageIds = work.pageSelectable.map((lot) => lot.lotId);
   const isAllOn = pageIds.length > 0 && pageIds.every((id) => checked.has(id));
   const isLineResult = snapshot?.fromLines === true;
+  const isPaged = work.isLotsPaged && !isShowingResults;
+  const before = isPaged ? rowsBefore(work.lotPage) : 0;
   const isEmptyView = picked === null && !isLineResult;
   const remainders =
     tab === 'UNPRINTED'
@@ -756,7 +753,7 @@ const LotList = ({
             allLabel: t.pc.selectAll,
             isAllOn,
             onToggleAll:
-              pageIds.length === 0 ? null : isAllOn ? work.clearSelection : work.selectPageLots,
+              pageIds.length === 0 ? null : isAllOn ? work.clearPageLots : work.selectPageLots,
             labelOf: (lot) =>
               t.table.rowName(lot.lotNo, `${formatQty(lot.labelQty)} ${lot.uomCode}`),
             isOn: (lot) => checked.has(lot.lotId),
@@ -765,7 +762,7 @@ const LotList = ({
             onToggle,
           }),
         ]),
-    pcMidColumn('no', stock.columns.no, 44, (_lot, index) => index + 1),
+    pcMidColumn('no', stock.columns.no, 44, (_lot, index) => before + index + 1),
     ...(isLineResult
       ? [
           pcTextColumn<LabelLot>('itemCode', stock.columns.itemCode, 128, (lot) => lot.itemCode),
@@ -862,9 +859,14 @@ const LotList = ({
         </>
       }
       tools={<LotTools work={work} />}
+      pages={
+        isPaged ? (
+          <PcPageNav of={work.lotPage} total={lots.data?.total} isLocked={work.isFrozen} />
+        ) : null
+      }
     >
       <PcGrid
-        key={`${work.pickedKey ?? ''}|${String(work.openedLineId)}|${tab}|${String(isShowingResults)}`}
+        key={`${work.pickedKey ?? ''}|${String(work.openedLineId)}|${tab}|${String(isShowingResults)}|${String(before)}`}
         label={isShowingResults ? t.pc.results : t.pc.lots}
         storageKey="omf-mes:pop-pc:columns:material-lot:lots"
         columns={columns}
@@ -890,7 +892,7 @@ const LotList = ({
 };
 
 export const PcMaterialLotLabel = () => {
-  const work = useMaterialLotLabel();
+  const work = useMaterialLotLabel({ isPaged: true });
   const { barState, batch, printers, tab, scanFound, scanError, workerNo } = work;
   const isLocked = work.isFrozen || work.collecting;
   const [pane, setPane] = useState<'left' | 'lots'>('left');

@@ -18,7 +18,14 @@ const setup = ({
   lookups = [completion()],
   complete = [],
   workerNo = '100027',
-}: { lookups?: Completion[]; complete?: Response[]; workerNo?: string | null } = {}) => {
+  total = 1,
+}: {
+  lookups?: Completion[];
+  complete?: Response[];
+  workerNo?: string | null;
+  total?: number;
+} = {}) => {
+  const listCalls: (string | null)[][] = [];
   const lookupCodes: (string | null)[] = [];
   const posts: Request[] = [];
   let latest = lookups[0];
@@ -43,14 +50,15 @@ const setup = ({
           return complete.shift() ?? jsonResponse(completionResult());
         }
         if (path === '/logistics/shipment-requests') {
-          return jsonResponse({ items: [requestRow()], page: { page: 1, size: 20, total: 1 } });
+          listCalls.push([url.searchParams.get('page'), url.searchParams.get('size')]);
+          return jsonResponse({ items: [requestRow()], page: { page: 1, size: 20, total } });
         }
         return jsonResponse({ items: [], page: { page: 1, size: 200, total: 0 } });
       },
     },
   );
 
-  return { lookupCodes, posts, user: userEvent.setup() };
+  return { listCalls, lookupCodes, posts, user: userEvent.setup() };
 };
 
 const completeButton = () => screen.getByRole('button', { name: new RegExp(t.bar.complete, 'u') });
@@ -112,5 +120,22 @@ describe('PcShipmentComplete', () => {
     await screen.findByText(t.result.title);
     expect(posts).toHaveLength(2);
     expect(posts[1]?.headers.get('Idempotency-Key')).toBe(posts[0]?.headers.get('Idempotency-Key'));
+  });
+
+  it('쪽을 넘기면 고른 요청서를 풀어 F9로 완료되지 않게 한다', async () => {
+    const { user, posts, listCalls } = setup({ total: 101 });
+
+    await pickRow(user);
+    await waitFor(() => expect(completeButton()).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: messages.screenPatterns.pageNav.next }));
+    await waitFor(() => {
+      expect(listCalls).toEqual([
+        ['1', '100'],
+        ['2', '100'],
+      ]);
+    });
+    expect(completeButton()).toBeDisabled();
+    await user.keyboard('{F9}');
+    expect(posts).toHaveLength(0);
   });
 });
