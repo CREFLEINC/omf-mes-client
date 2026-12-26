@@ -31,7 +31,7 @@ import {
   readQty,
   requestFailureOf,
   resultOf,
-  sourceWarehousesOf,
+  requestSourcesOf,
   type IssueRequest,
   type RequestFailure,
   type RequestResult,
@@ -116,10 +116,10 @@ export const MaterialRequestPanel = ({
   const failureText = useLoadFailure();
   const { worker } = useWorkerSession();
   const online = useOnlineStatus();
-  const sources = sourceWarehousesOf(warehouses, warehouseId);
+  const sources = requestSourcesOf(warehouses, warehouseId);
   const free = useFreeStock(
     item.itemId,
-    sources.map((each) => each.warehouseId),
+    sources.warehouses.map((each) => each.warehouseId),
   );
   const requests = useOpenRequests(warehouseId, item.itemId);
   const sharedLines = useSharedRequestLines(requests.data ?? []);
@@ -134,7 +134,7 @@ export const MaterialRequestPanel = ({
 
   const busy = request.isPending || cancel.isPending;
   const stocks = freeStocksOf(free.data ?? [], sources);
-  const freeKnown = sources.length === 0 || free.isSuccess;
+  const freeKnown = sources.warehouses.length === 0 || free.isSuccess;
   const most = stocks[0]?.freeQty ?? 0;
   const { qty, problem } = readQty(typed, uomCode);
   const withUom = (value: number): string => `${qtyText(value)} ${uomCode}`.trim();

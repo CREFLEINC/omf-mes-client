@@ -47,6 +47,7 @@ interface Sent {
 
 interface Server {
   ownTypeCode: string;
+  linkedWarehouseId: number | null;
   free: Record<string, unknown>[];
   freeFails: boolean;
   requests: Record<string, unknown>[];
@@ -90,6 +91,7 @@ const issueRequest = (id: number, over: Record<string, unknown> = {}) => ({
 
 const newServer = (over: Partial<Server> = {}): Server => ({
   ownTypeCode: 'PRODUCTION',
+  linkedWarehouseId: null,
   free: [free(64, 1000)],
   freeFails: false,
   requests: [],
@@ -157,7 +159,10 @@ const routesOf = (server: Server): StubRoute[] => {
     get('/mdm/locations', () => listOf([])),
     get('/mdm/warehouses', () =>
       listOf([
-        warehouse(OWN, 'WH22', server.ownTypeCode),
+        {
+          ...warehouse(OWN, 'WH22', server.ownTypeCode),
+          replenishSourceWarehouseId: server.linkedWarehouseId,
+        },
         warehouse(63, 'WH31', 'MATERIAL'),
         warehouse(64, 'WH32', 'MATERIAL'),
       ]),
@@ -336,6 +341,15 @@ describe('PDA 자재 요청', () => {
     expect(
       screen.getByText('보낼 수 있는 양까지만 요청했습니다. 입력한 수량 500 EA'),
     ).toBeInTheDocument();
+  });
+
+  it('연결된 자재 창고의 양으로 요청할 수 있는 수량을 알리고 연결되지 않은 창고는 보이지 않는다', async () => {
+    const server = newServer({ linkedWarehouseId: 64, free: [free(64, 300)] });
+    const user = await openPanel(server);
+    await enter(user, '500');
+
+    expect(await screen.findByText('300 EA까지만 요청됩니다')).toBeInTheDocument();
+    expect(server.freeQueries.map((query) => query.get('warehouseIds'))).toEqual(['64']);
   });
 
   it('포장 단위에 맞춰 늘어난 수량을 알린다', async () => {
