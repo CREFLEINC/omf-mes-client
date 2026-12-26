@@ -32,6 +32,13 @@ describe('라벨 출력 탭 묶기', () => {
     expect(merged.map((each) => each.path)).toEqual(['/pop/direct-lot-label']);
   });
 
+  it('금형/설비 QR 라벨도 같은 탭에 묶는다', () => {
+    const merged = mergeLabelScreens(screensOf('P-06-01', 'P-05-01', 'P-05-03'));
+
+    expect(merged.map((each) => each.path)).toEqual(['/pop/location-label', '/pop/tool-usage']);
+    expect(merged[0]?.name).toBe(messages.popLabelPrint.title);
+  });
+
   it('쓸 수 있는 라벨 화면이 하나뿐이면 그대로 둔다', () => {
     const screens = screensOf('P-01-03', 'P-06-01');
 

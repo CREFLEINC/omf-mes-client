@@ -5,6 +5,7 @@ export const popLabelPrint = {
     material: '자재 LOT',
     labels: '출고 LOT',
     location: '적재 위치',
+    tool: '금형/설비',
     history: '발행 이력',
   },
   kind: '종류',

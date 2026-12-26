@@ -69522,6 +69522,7 @@ export interface components {
         | 'SERIAL_NUMBER'
         | 'GOODS_ISSUE_LINE'
         | 'MOLD'
+        | 'EQUIPMENT'
         | 'LOCATION'
         | 'INSPECTION_RESULT';
       /**
@@ -69561,6 +69562,7 @@ export interface components {
         | 'IDENTIFICATION_TAG'
         | 'CERTIFICATE_OF_ANALYSIS'
         | 'TOOL_LABEL'
+        | 'EQUIPMENT_LABEL'
         | 'LOCATION_LABEL';
       target: components['schemas']['DocumentTarget'];
       /**
@@ -69674,6 +69676,7 @@ export interface components {
         | 'IDENTIFICATION_TAG'
         | 'CERTIFICATE_OF_ANALYSIS'
         | 'TOOL_LABEL'
+        | 'EQUIPMENT_LABEL'
         | 'LOCATION_LABEL';
       /** @description 한 트랜잭션으로 처리한다. 하나라도 실패하면 전건 실패다. */
       targets: {
@@ -69687,6 +69690,7 @@ export interface components {
           | 'SERIAL_NUMBER'
           | 'GOODS_ISSUE_LINE'
           | 'MOLD'
+          | 'EQUIPMENT'
           | 'LOCATION'
           | 'INSPECTION_RESULT';
         /**
@@ -69766,6 +69770,7 @@ export interface components {
         | 'IDENTIFICATION_TAG'
         | 'CERTIFICATE_OF_ANALYSIS'
         | 'TOOL_LABEL'
+        | 'EQUIPMENT_LABEL'
         | 'LOCATION_LABEL'
       )[];
     };
@@ -69784,6 +69789,7 @@ export interface components {
         | 'SERIAL_NUMBER'
         | 'GOODS_ISSUE_LINE'
         | 'MOLD'
+        | 'EQUIPMENT'
         | 'LOCATION'
         | 'INSPECTION_RESULT';
       /**
@@ -84155,6 +84161,7 @@ export interface operations {
           | 'IDENTIFICATION_TAG'
           | 'CERTIFICATE_OF_ANALYSIS'
           | 'TOOL_LABEL'
+          | 'EQUIPMENT_LABEL'
           | 'LOCATION_LABEL';
         /** @description targetId 와 함께 준다. 하나만 주면 400 이다. 대상 유형. 이 값이 targetId 의 해석을 정한다 — LOT → 자재·생산·제품 로트 · SERIAL_NUMBER → 개체 일련번호 · HANDLING_UNIT → 취급 단위(포장) · GOODS_ISSUE_LINE → 출고 전표 라인 · MOLD → 툴·금형 마스터 · LOCATION → 위치 마스터 · INSPECTION_RESULT → 검사 결과. ⭐ 값 문자열을 확정했다(2026-09-02) — 뜻 일곱은 §3-7 대응표가 이미 못박았고 남은 것은 문자열뿐이었다(공유계약 §G — 확정된 뜻을 영문 SNAKE 로). ⚠ 대응표에 없는 유형은 화면이 「대상으로 이동」을 열지 않는다 — 어디로 갈지 모른다 */
         targetTypeCode?:
@@ -84162,6 +84169,7 @@ export interface operations {
           | 'SERIAL_NUMBER'
           | 'GOODS_ISSUE_LINE'
           | 'MOLD'
+          | 'EQUIPMENT'
           | 'LOCATION'
           | 'INSPECTION_RESULT';
         targetId?: number;
@@ -84448,6 +84456,7 @@ export interface operations {
           | 'IDENTIFICATION_TAG'
           | 'CERTIFICATE_OF_ANALYSIS'
           | 'TOOL_LABEL'
+          | 'EQUIPMENT_LABEL'
           | 'LOCATION_LABEL';
       };
       header?: never;
@@ -84488,6 +84497,7 @@ export interface operations {
           | 'SERIAL_NUMBER'
           | 'GOODS_ISSUE_LINE'
           | 'MOLD'
+          | 'EQUIPMENT'
           | 'LOCATION'
           | 'INSPECTION_RESULT';
         /**
@@ -84510,6 +84520,7 @@ export interface operations {
           | 'IDENTIFICATION_TAG'
           | 'CERTIFICATE_OF_ANALYSIS'
           | 'TOOL_LABEL'
+          | 'EQUIPMENT_LABEL'
           | 'LOCATION_LABEL';
       };
       header?: never;
