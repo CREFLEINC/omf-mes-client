@@ -8,7 +8,7 @@ export const popStockInquiry = {
 
   scan: {
     label: 'Quét mã mặt hàng, số LOT, vị trí',
-    manualLabel: 'mã mặt hàng, số LOT, vị trí',
+    manualLabel: 'mã hoặc tên mặt hàng, số LOT, vị trí',
     needsWarehouse: 'Hãy chọn kho trước để tìm vị trí.',
     notFound: (value: string): string => `Không có mặt hàng, LOT hay vị trí nào khớp với ${value}.`,
     failed: 'Không tìm được. Hãy kiểm tra kết nối rồi quét lại.',

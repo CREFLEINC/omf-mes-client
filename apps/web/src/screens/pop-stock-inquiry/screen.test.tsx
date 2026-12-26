@@ -405,8 +405,13 @@ const routes = (options: Options): StubRoute[] => [
 
       if (search.get('groupBy') === 'ITEM') {
         const itemId = search.get('itemId');
+        const q = search.get('q') ?? '';
         return page(
-          itemId === null ? ITEM_ROWS : ITEM_ROWS.filter((row) => String(row.itemId) === itemId),
+          ITEM_ROWS.filter(
+            (row) =>
+              (itemId === null || String(row.itemId) === itemId) &&
+              `${row.itemCode} ${row.itemName}`.includes(q),
+          ),
         );
       }
       if (search.get('locationId') === '62') {
@@ -481,7 +486,9 @@ const routes = (options: Options): StubRoute[] => [
           page: { total: 1 },
         });
       }
-      const items = ITEM_ROWS.filter((row) => row.itemCode === q).map((row) => ({
+      const items = ITEM_ROWS.filter(
+        (row) => q !== null && `${row.itemCode} ${row.itemName}`.includes(q),
+      ).map((row) => ({
         itemId: row.itemId,
         itemCode: row.itemCode,
         itemName: row.itemName,
@@ -734,6 +741,34 @@ describe('P-06-02 재고 조회', () => {
     expect(await screen.findByRole('table', { name: t.detail.label })).toBeInTheDocument();
     expect(balanceCalls.at(-1)?.get('itemId')).toBe('701');
     expect(balanceCalls.at(-1)?.get('sort')).toBe('lotCreatedAt');
+  });
+
+  it('POP 모드에서 품목명 일부로 찾으면 그 글자로 재고를 거르고 하나뿐이면 바로 연다', async () => {
+    const user = userEvent.setup();
+    const balanceCalls: URLSearchParams[] = [];
+    rememberPopViewMode('pop');
+    renderScreen({ balanceCalls });
+
+    await user.type(await screen.findByLabelText(t.scan.label), '품목 B{Enter}');
+
+    await waitFor(() => {
+      expect(balanceCalls.some((search) => search.get('q') === '품목 B')).toBe(true);
+      expect(balanceCalls.at(-1)?.get('itemId')).toBe('702');
+    });
+    expect(screen.queryByRole('button', { name: 'SYN-ITEM-A' })).not.toBeInTheDocument();
+  });
+
+  it('POP 모드에서 맞는 품목이 하나도 없으면 목록은 두고 없다고 알린다', async () => {
+    const user = userEvent.setup();
+    const balanceCalls: URLSearchParams[] = [];
+    rememberPopViewMode('pop');
+    renderScreen({ balanceCalls });
+
+    await user.type(await screen.findByLabelText(t.scan.label), 'UNKNOWN{Enter}');
+
+    expect(await screen.findByText(t.scan.notFound('UNKNOWN'))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'SYN-ITEM-A' })).toBeInTheDocument();
+    expect(balanceCalls.every((search) => search.get('q') === null)).toBe(true);
   });
 
   describe('창고 간 수불', () => {

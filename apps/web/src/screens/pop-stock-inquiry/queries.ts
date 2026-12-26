@@ -423,7 +423,7 @@ export type ScanMatch =
   | { kind: 'lot'; lotId: number; lotNo: string; itemId: number }
   | { kind: 'location'; locationId: number; locationCode: string; name: string }
   | { kind: 'item'; itemId: number; itemCode: string }
-  | { kind: 'none' };
+  | { kind: 'none'; hasSimilarItem: boolean };
 
 const same = (left: string, right: string): boolean =>
   left.trim().toUpperCase() === right.trim().toUpperCase();
@@ -465,5 +465,5 @@ export const resolveScan = async (
   const item = items.items.find((row) => same(row.itemCode, value));
   if (item !== undefined) return { kind: 'item', itemId: item.itemId, itemCode: item.itemCode };
 
-  return { kind: 'none' };
+  return { kind: 'none', hasSimilarItem: items.items.length > 0 };
 };
