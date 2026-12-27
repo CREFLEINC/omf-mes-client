@@ -360,6 +360,7 @@ export const productionWarehouseReplenishment: Translated<
   history: {
     title: 'Lịch sử',
     listLabel: 'Lịch sử chạy và cài đặt',
+    recentOnly: (count: number): string => `Chỉ hiển thị ${String(count)} mục gần nhất.`,
     columns: { at: 'Thời gian', kind: 'Loại', content: 'Nội dung', user: 'Người thực hiện' },
     kinds: { SETTING: 'Cài đặt', SCHEDULED: 'Giờ đã định', MANUAL: 'Thủ công' },
     autoOn: {

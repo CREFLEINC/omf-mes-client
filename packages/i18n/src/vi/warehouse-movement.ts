@@ -31,6 +31,8 @@ export const warehouseMovement: Translated<typeof ko.warehouseMovement> = {
     empty: 'Không có dữ liệu phù hợp với điều kiện tra cứu.',
     pick: (name: string): string => `Xem chi tiết xuất nhập của ${name}`,
     download: 'Tải Excel',
+    downloadTooMany: (limit: number): string =>
+      `Vượt quá ${limit.toLocaleString('ko-KR')} dòng nên không tải được. Hãy thu hẹp khoảng thời gian.`,
     fileName: (from: string, to: string): string => `doi-chieu-kho_${from}_${to}.csv`,
     columns: {
       code: 'Mã hàng',

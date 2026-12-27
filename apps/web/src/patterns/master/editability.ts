@@ -10,7 +10,10 @@ export const codeLockMessage = (editability: Editability): string | null => {
 
   switch (editability.reason) {
     case 'REFERENCED':
-      return t.referenced(editability.referenceCount ?? null);
+      return t.referenced(
+        editability.referenceCount ?? null,
+        editability.referenceCountCapped === true,
+      );
     case 'NOT_COUNTABLE':
       return t.notCountable(null);
     case 'RECEIVED_FROM_ERP':

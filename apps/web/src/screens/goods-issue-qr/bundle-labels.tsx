@@ -302,6 +302,9 @@ export const BundleLabels = ({ kindSwitch }: { kindSwitch: (isLocked: boolean) =
                 {t.bar.running(bundles.progress.done + 1, bundles.progress.total)}
               </PuNote>
             )}
+            {current.data?.truncated === true ? (
+              <PuNote tone="warn">{t.cutOff(current.data.items.length)}</PuNote>
+            ) : null}
             {list}
           </PuSection>
         </PuStack>

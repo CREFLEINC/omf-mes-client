@@ -290,10 +290,12 @@ export const routing: Translated<typeof ko.routing> = {
     deactivateProcessQuestion: 'Ngừng sử dụng công đoạn này?',
     deactivateProcessDescription:
       'Sau khi ngừng sử dụng, không thể thêm công đoạn này vào quy trình công đoạn mới.',
-    deactivateProcessImpact: (count: number | null): string =>
+    deactivateProcessImpact: (count: number | null, capped = false): string =>
       count === null
         ? 'Không ảnh hưởng đến quy trình đã xác nhận.'
-        : `Không ảnh hưởng đến quy trình đã xác nhận. Đang tham chiếu ${String(count)}.`,
+        : capped
+          ? `Không ảnh hưởng đến quy trình đã xác nhận. Đang tham chiếu hơn ${count.toLocaleString('ko-KR')}.`
+          : `Không ảnh hưởng đến quy trình đã xác nhận. Đang tham chiếu ${String(count)}.`,
     deactivateProcessRoutingWarning: (count) =>
       `Có ${String(count)} quy trình đang dùng công đoạn này. Nếu ngừng sử dụng, quy trình mới không thể chọn công đoạn này và quy trình hiện có sẽ hiển thị là ngừng sử dụng.`,
     deactivateProcessRoutingExample: (code, version, itemCode, status) =>

@@ -56,8 +56,10 @@ export const shiftManagement = {
     code: '교대 코드',
     codePlaceholder: '교대 코드를 입력하세요',
     codeTaken: '이 공장에 이미 있는 교대 코드입니다. 다른 코드를 입력해 주세요.',
-    codeLocked: (count: number) =>
-      `작업 또는 실적 ${count}건에 사용된 교대라 코드를 수정할 수 없습니다.`,
+    codeLocked: (count: number, capped = false) =>
+      capped
+        ? `작업 또는 실적에 ${count.toLocaleString('ko-KR')}건 넘게 사용된 교대라 코드를 수정할 수 없습니다.`
+        : `작업 또는 실적 ${count}건에 사용된 교대라 코드를 수정할 수 없습니다.`,
     name: '교대명',
     namePlaceholder: '교대명을 입력하세요',
     processType: '공정 유형',

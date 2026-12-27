@@ -352,6 +352,7 @@ export const productionWarehouseReplenishment = {
   history: {
     title: '기록',
     listLabel: '실행 및 설정 기록',
+    recentOnly: (count: number): string => `최근 ${String(count)}건만 표시됩니다.`,
     columns: { at: '일시', kind: '구분', content: '내용', user: '작업자' },
     kinds: { SETTING: '설정', SCHEDULED: '정해진 시각', MANUAL: '수동' },
     autoOn: {

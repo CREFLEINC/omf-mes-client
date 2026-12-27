@@ -59,6 +59,7 @@ export const issuedRangeOf = (
 export interface SplitLotList {
   items: SplitMaterialLot[];
   unprintedCount: number;
+  truncated: boolean;
 }
 
 export const useSplitMaterialLots = (
@@ -89,7 +90,7 @@ export const useSplitMaterialLots = (
         return data;
       });
 
-      return { items: all.items, unprintedCount };
+      return { items: all.items, unprintedCount, truncated: all.truncated };
     },
   });
 };

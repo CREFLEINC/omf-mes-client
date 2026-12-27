@@ -450,25 +450,31 @@ export const useRuns = (
 
 export const WAREHOUSE_HISTORY_SIZE = 50;
 
+export interface WarehouseHistory {
+  items: ReplenishmentHistoryRow[];
+  truncated: boolean;
+}
+
 export const useWarehouseHistory = (
   warehouseId: number | null,
-): UseQueryResult<ReplenishmentHistoryRow[]> => {
+): UseQueryResult<WarehouseHistory> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: replenishmentKeys.warehouseHistory(warehouseId ?? 0),
     enabled: warehouseId !== null,
-    queryFn: async ({ signal }) =>
-      (
-        await runRequest(() =>
-          client.GET('/logistics/replenishment-settings/warehouses/{warehouseId}/history', {
-            params: {
-              path: { warehouseId: warehouseId ?? 0 },
-              query: { page: 1, size: WAREHOUSE_HISTORY_SIZE },
-            },
-            signal,
-          }),
-        )
-      ).items,
+    queryFn: async ({ signal }) => {
+      const data = await runRequest(() =>
+        client.GET('/logistics/replenishment-settings/warehouses/{warehouseId}/history', {
+          params: {
+            path: { warehouseId: warehouseId ?? 0 },
+            query: { page: 1, size: WAREHOUSE_HISTORY_SIZE },
+          },
+          signal,
+        }),
+      );
+
+      return { items: data.items, truncated: data.page.total > data.items.length };
+    },
   });
 };
 

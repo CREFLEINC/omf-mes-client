@@ -54496,10 +54496,12 @@ export interface components {
         | 'SYSTEM_OWNED'
         | 'AUTO_ISSUED';
       /**
-       * @description reason=NOT_COUNTABLE 이면 null
+       * @description reason=NOT_COUNTABLE 이면 null. 1,000건까지만 센다 — 넘으면 1000 이고 referenceCountCapped 가 함께 온다
        * @example 3
        */
       referenceCount?: number | null;
+      /** @description referenceCount 까지만 세었고 실제로는 더 있다. 다 세었으면 키가 없다 */
+      referenceCountCapped?: boolean;
     };
     /** @description 생산 창고 OQC 판정(P-04-11). 수량 · 단위 · 공장 · 검사자는 서버가 정한다. */
     ItemOqcSetting: {

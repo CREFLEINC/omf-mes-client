@@ -42,6 +42,7 @@ export type PartnerListed = Schemas['Partner'] & { roleTypeCodes?: string[] };
 
 export type DefectCodeListed = Schemas['DefectCode'] & {
   referenceCount?: number;
+  referenceCountCapped?: boolean;
   processes?: Schemas['DefectCodeProcess'][];
 };
 
@@ -71,7 +72,7 @@ export interface ListExtraPaths {
   '/quality/defect-codes': WithRows<
     paths['/quality/defect-codes'],
     { withUsage?: boolean },
-    Pick<DefectCodeListed, 'referenceCount' | 'processes'>
+    Pick<DefectCodeListed, 'referenceCount' | 'referenceCountCapped' | 'processes'>
   >;
   '/quality/disposition-decisions': WithRows<
     paths['/quality/disposition-decisions'],

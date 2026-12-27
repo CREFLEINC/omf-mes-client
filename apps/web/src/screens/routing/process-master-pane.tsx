@@ -479,6 +479,7 @@ export const ProcessMasterPane = () => {
       <ProcessActivationDialog
         intent={activationIntent}
         referenceCount={detail.data?.editability.referenceCount ?? null}
+        isReferenceCountCapped={detail.data?.editability.referenceCountCapped === true}
         routingUsage={detail.data?.routingUsage ?? null}
         process={detail.data?.process ?? null}
         isSaving={activationWrite.isSaving}
@@ -978,6 +979,7 @@ const ProcessCreateDialog = ({
 interface ProcessActivationDialogProps {
   intent: ActivationIntent | null;
   referenceCount: number | null;
+  isReferenceCountCapped: boolean;
   routingUsage: ProcessRoutingUsage | null;
   process: { processCode: string; processName: string } | null;
   isSaving: boolean;
@@ -989,6 +991,7 @@ interface ProcessActivationDialogProps {
 const ProcessActivationDialog = ({
   intent,
   referenceCount,
+  isReferenceCountCapped,
   routingUsage,
   process,
   isSaving,
@@ -1075,7 +1078,7 @@ const ProcessActivationDialog = ({
             </p>
             <p className="iqc-inspection-action-note users-roles-dialog-note" data-tone="info">
               <Icon name="info" size={16} aria-hidden />
-              {t.dialog.deactivateProcessImpact(referenceCount)}
+              {t.dialog.deactivateProcessImpact(referenceCount, isReferenceCountCapped)}
             </p>
           </>
         ) : (

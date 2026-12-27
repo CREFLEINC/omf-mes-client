@@ -1,4 +1,12 @@
-import { Button, EmptyState, Icon, Skeleton, TextField, useToast } from '@crefle/web-ui';
+import {
+  AlertBanner,
+  Button,
+  EmptyState,
+  Icon,
+  Skeleton,
+  TextField,
+  useToast,
+} from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react';
@@ -192,7 +200,7 @@ export const InboundWorkRecordScreen = () => {
     setSearchParams(next, { replace: true });
   }, [openedLot, openId, searchParams, setSearchParams, from]);
 
-  const lots = current.data ?? NO_ROWS;
+  const lots = current.data?.items ?? NO_ROWS;
   const rows = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase('ko-KR');
     return lots.filter(
@@ -272,6 +280,9 @@ export const InboundWorkRecordScreen = () => {
     if (current.isPending) return <Skeleton variant="rect" height="16rem" />;
     return (
       <>
+        {current.data.truncated && (
+          <AlertBanner variant="warning">{t.list.cutOff(current.data.items.length)}</AlertBanner>
+        )}
         <LotTable
           view={view}
           rows={pageRows}

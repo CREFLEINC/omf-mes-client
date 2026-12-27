@@ -2,10 +2,12 @@ import type { ko } from '../ko';
 import type { Translated } from './translated';
 
 export const editability: Translated<typeof ko.editability> = {
-  referenced: (count: number | null): string =>
+  referenced: (count: number | null, capped = false): string =>
     count === null
       ? 'Dữ liệu khác đang dùng mã này nên không đổi được.'
-      : `Có ${count} nơi đang dùng mã này nên không đổi được.`,
+      : capped
+        ? `Có hơn ${count.toLocaleString('ko-KR')} nơi đang dùng mã này nên không đổi được.`
+        : `Có ${count} nơi đang dùng mã này nên không đổi được.`,
   notCountable: (_count: number | null): string =>
     'Không xác định được có bao nhiêu dữ liệu tham chiếu mã này nên mã bị khóa. Cần thay đổi thì hãy hỏi người phụ trách.',
   receivedFromErp: (_count: number | null): string =>

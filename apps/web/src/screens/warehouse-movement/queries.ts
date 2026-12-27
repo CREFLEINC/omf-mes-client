@@ -19,7 +19,7 @@ import {
 
 import { useApiClient } from '../../patterns/api-context';
 import { saveCsv } from '../../patterns/csv';
-import { fetchAllPages } from '../../patterns/fetch-all-pages';
+import { fetchAllPages, MAX_PAGES, PAGE_SIZE } from '../../patterns/fetch-all-pages';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest } from '../../patterns/request';
 import { movementCsv, movementDocumentCsv } from './model';
@@ -86,17 +86,29 @@ export const useMovementDetail = (
   });
 };
 
+export const DOWNLOAD_LIMIT = PAGE_SIZE * MAX_PAGES;
+
+export class DownloadTooLargeError extends Error {}
+
+const withinDownloadLimit = <Page extends { page: { total: number } }>(data: Page): Page => {
+  if (data.page.total > DOWNLOAD_LIMIT) throw new DownloadTooLargeError();
+
+  return data;
+};
+
 export const useDownloadMovements = (
   fileName: string,
 ): UseMutationResult<void, Error, WarehouseMovementQuery> => {
   const { client } = useApiClient();
   return useMutation({
     mutationFn: async (query) => {
-      const all = await fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/logistics/warehouse-movements', {
-            params: { query: { ...query, page, size } },
-          }),
+      const all = await fetchAllPages(async (page, size) =>
+        withinDownloadLimit(
+          await runRequest(() =>
+            client.GET('/logistics/warehouse-movements', {
+              params: { query: { ...query, page, size } },
+            }),
+          ),
         ),
       );
       saveCsv(fileName, movementCsv(all.items));
@@ -110,11 +122,13 @@ export const useDownloadMovementDocuments = (
   const { client } = useApiClient();
   return useMutation({
     mutationFn: async (query) => {
-      const all = await fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/logistics/warehouse-movement-documents', {
-            params: { query: { ...query, page, size } },
-          }),
+      const all = await fetchAllPages(async (page, size) =>
+        withinDownloadLimit(
+          await runRequest(() =>
+            client.GET('/logistics/warehouse-movement-documents', {
+              params: { query: { ...query, page, size } },
+            }),
+          ),
         ),
       );
       saveCsv(fileName, movementDocumentCsv(all.items));
