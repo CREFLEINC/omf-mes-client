@@ -325,7 +325,10 @@ export const PcMaterialReturn = () => {
               head={
                 pick.workOrders.data === undefined ? null : (
                   <span className="psi-note">
-                    {messages.screenPatterns.pageNav.total(pick.workOrders.data.total)}
+                    {messages.screenPatterns.pageNav.total(
+                      pick.workOrders.data.total,
+                      pick.workOrders.data.isTotalCapped,
+                    )}
                   </span>
                 )
               }

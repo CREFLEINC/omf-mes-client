@@ -1,4 +1,4 @@
-import type { components } from '@omf-mes/api-client';
+import { isTotalCapped, type components } from '@omf-mes/api-client';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -63,7 +63,11 @@ export const useReturnWorkOrders = (
         }),
       );
 
-      return { items: data.items, total: data.page.total };
+      return {
+        items: data.items,
+        total: data.page.total,
+        isTotalCapped: isTotalCapped(data.page),
+      };
     },
   });
 };

@@ -11,7 +11,10 @@ export const screenPatterns: Translated<typeof ko.screenPatterns> = {
     last: 'Cuối',
     position: (page: number, totalPages: number): string =>
       `${String(page)} / ${String(Math.max(totalPages, 1))}`,
-    total: (total: number): string => `Tổng ${String(total)} mục`,
+    total: (total: number, isCapped = false): string =>
+      isCapped
+        ? `Tổng từ ${total.toLocaleString('ko-KR')} mục trở lên`
+        : `Tổng ${total.toLocaleString('ko-KR')} mục`,
     pageSize: 'Số mục mỗi trang',
     pageSizeOption: (size: number): string => `${String(size)} mục`,
   },

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { EVERY_PAGE_LIMIT, readEveryPage } from './every-page';
+import { EVERY_PAGE_LIMIT, isTotalCapped, readEveryPage } from './every-page';
 
 const pagesOf = (total: number, size: number) =>
   vi.fn((page: number) => {
@@ -88,5 +88,12 @@ describe('readEveryPage — 목록을 끝까지 읽되 끝없이 읽지는 않�
       .mockRejectedValueOnce(new Error('offline'));
 
     await expect(readEveryPage(read)).rejects.toThrow('offline');
+  });
+});
+
+describe('isTotalCapped', () => {
+  it('서버가 세기를 멈췄다고 알린 쪽 정보만 가려낸다', () => {
+    expect(isTotalCapped({ total: 1000, totalCapped: true })).toBe(true);
+    expect(isTotalCapped({ total: 1000 })).toBe(false);
   });
 });
