@@ -7,9 +7,9 @@ import {
   renderHookWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
-import { shipDay, useTodayRequests } from './queries';
+import { shipDay, useCutOffReadCount, useTodayRequests } from './queries';
 
-const page = { page: 0, size: 20, totalElements: 0, totalPages: 1 };
+const page = { page: 0, size: 20, total: 0, totalElements: 0, totalPages: 1 };
 
 const capturing = (pathname: string, body: unknown, seen: URL[]): StubRoute => ({
   match: (request) => new URL(request.url).pathname === pathname,
@@ -69,7 +69,7 @@ describe('오늘 출하분', () => {
             { shipmentRequestId: 1, completedShipment: null },
             { shipmentRequestId: 2, completedShipment: { shipmentId: 9, shipmentNo: 'SH-1' } },
           ],
-          page,
+          page: { ...page, total: 2 },
         },
         [],
       ),
@@ -83,5 +83,64 @@ describe('오늘 출하분', () => {
       expect(result.current.isSuccess).toBe(true);
     });
     expect(result.current.data?.map((each) => each.shipmentRequestId)).toEqual([1]);
+  });
+});
+
+const PAGE_ROWS = 50;
+
+const paged = (total: number, seen: string[]): StubRoute => ({
+  match: (request) => new URL(request.url).pathname === '/logistics/shipment-requests',
+  respond: (request) => {
+    const pageNo = Number(new URL(request.url).searchParams.get('page') ?? '1');
+    const start = (pageNo - 1) * PAGE_ROWS;
+    const count = Math.max(0, Math.min(PAGE_ROWS, total - start));
+
+    seen.push(String(pageNo));
+
+    return jsonResponse({
+      items: Array.from({ length: count }, (_, index) => ({
+        shipmentRequestId: start + index + 1,
+        completedShipment:
+          (start + index) % 10 === 0 ? { shipmentId: 9, shipmentNo: 'SH-1' } : null,
+      })),
+      page: { ...page, page: pageNo, size: PAGE_ROWS, total },
+    });
+  },
+});
+
+describe('오늘 출하 요청서가 한 쪽을 넘는 날', () => {
+  it('끝 쪽까지 받고 출하 완료된 것만 뺀다', async () => {
+    const seen: string[] = [];
+    const fetch = createStubFetch([paged(120, seen)]);
+
+    const { result } = renderHookWithProviders(
+      () => ({
+        requests: useTodayRequests(new Date(2026, 8, 1)),
+        cutOffReadCount: useCutOffReadCount(new Date(2026, 8, 1)),
+      }),
+      { fetch },
+    );
+
+    await waitFor(() => {
+      expect(result.current.requests.isSuccess).toBe(true);
+    });
+    expect(seen).toEqual(['1', '2', '3']);
+    expect(result.current.requests.data).toHaveLength(108);
+    expect(result.current.requests.data?.at(-1)?.shipmentRequestId).toBe(120);
+    expect(result.current.cutOffReadCount).toBeNull();
+  });
+
+  it('상한까지 받고도 남으면 받은 건수를 알린다', async () => {
+    const seen: string[] = [];
+    const fetch = createStubFetch([paged(5000, seen)]);
+
+    const { result } = renderHookWithProviders(() => useCutOffReadCount(new Date(2026, 8, 1)), {
+      fetch,
+    });
+
+    await waitFor(() => {
+      expect(result.current).toBe(2500);
+    });
+    expect(seen).toHaveLength(50);
   });
 });

@@ -130,7 +130,11 @@ interface Options {
 const routes = (options: Options = {}): StubRoute[] => [
   {
     match: (req) => new URL(req.url).pathname === '/logistics/shipment-requests',
-    respond: () => jsonResponse({ items: options.requests ?? [request()], page }),
+    respond: () => {
+      const items = options.requests ?? [request()];
+
+      return jsonResponse({ items, page: { ...page, total: items.length } });
+    },
   },
   itemTextsRoute((itemId) => ({
     itemCode: itemId === 31 ? 'FG-A100' : 'FG-B200',
@@ -227,7 +231,11 @@ const capture = (
 
 const liveList = (read: () => ShipmentRequest[]): StubRoute => ({
   match: (req) => new URL(req.url).pathname === '/logistics/shipment-requests',
-  respond: () => jsonResponse({ items: read(), page }),
+  respond: () => {
+    const items = read();
+
+    return jsonResponse({ items, page: { ...page, total: items.length } });
+  },
 });
 
 const conflict = (code: string, message = '') =>
@@ -1694,7 +1702,7 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
         match: (req) => new URL(req.url).pathname === '/logistics/shipment-requests',
         respond: async () => {
           await gate;
-          return jsonResponse({ items, page });
+          return jsonResponse({ items, page: { ...page, total: items.length } });
         },
       },
       ...routes(),
