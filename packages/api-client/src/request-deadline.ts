@@ -61,6 +61,11 @@ export const isRequestTimeout = (cause: unknown): boolean =>
   cause !== null &&
   (cause as { name?: unknown }).name === TIMEOUT_ERROR_NAME;
 
+const abortReasonOf = (signal: AbortSignal): Error =>
+  signal.reason instanceof Error
+    ? signal.reason
+    : new DOMException('The operation was aborted.', 'AbortError');
+
 const timeoutError = (limitMs: number): Error => {
   const message = `No response within ${String(limitMs)}ms`;
 
@@ -77,27 +82,32 @@ export const withDeadline =
     deadlines: RequestDeadlines = DEFAULT_REQUEST_DEADLINES,
   ) =>
   async (input: Request): Promise<Response> => {
-    const limitMs = deadlineOf(input, deadlines);
-    const expired = timeoutError(limitMs);
-    const controller = new AbortController();
     const caller = input.signal;
-    const relayCallerAbort = (): void => {
-      controller.abort(caller.reason);
+    if (caller.aborted) throw abortReasonOf(caller);
+
+    const limitMs = deadlineOf(input, deadlines);
+    const controller = new AbortController();
+    let giveUp: (reason: unknown) => void = () => undefined;
+    const gaveUp = new Promise<never>((_, reject) => {
+      giveUp = reject;
+    });
+    const stop = (reason: unknown): void => {
+      giveUp(reason);
+      controller.abort(reason);
     };
-
-    if (caller.aborted) relayCallerAbort();
-    else caller.addEventListener('abort', relayCallerAbort, { once: true });
-
-    let timedOut = false;
     const timer = setTimeout(() => {
-      timedOut = true;
-      controller.abort(expired);
+      stop(timeoutError(limitMs));
     }, limitMs);
+    caller.addEventListener(
+      'abort',
+      () => {
+        stop(abortReasonOf(caller));
+      },
+      { once: true },
+    );
 
     try {
-      return await inner(new Request(input, { signal: controller.signal }));
-    } catch (cause) {
-      throw timedOut ? expired : cause;
+      return await Promise.race([inner(new Request(input, { signal: controller.signal })), gaveUp]);
     } finally {
       clearTimeout(timer);
     }

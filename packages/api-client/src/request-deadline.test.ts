@@ -24,6 +24,8 @@ const neverAnswers = (seen: Request[] = []) =>
       }),
   );
 
+const ignoresAbort = () => (): Promise<Response> => new Promise<Response>(() => undefined);
+
 describe('deadlineOf — 요청 종류별 시간 제한', () => {
   it('조회와 변경은 서버의 30초 제한보다 긴 35초다', () => {
     expect(deadlineOf(request('GET', '/mdm/warehouses'))).toBe(35_000);
@@ -151,6 +153,46 @@ describe('withDeadline — 응답이 없는 요청을 끊는다', () => {
   it('호출한 쪽이 취소하면 시간 초과가 아니라 취소로 끝난다', async () => {
     const caller = new AbortController();
     const guarded = withDeadline(neverAnswers());
+    const outcome = guarded(request('GET', '/mdm/warehouses', { signal: caller.signal })).catch(
+      (cause: unknown) => cause,
+    );
+
+    caller.abort();
+    const cause = await outcome;
+
+    expect(isRequestTimeout(cause)).toBe(false);
+    expect((cause as { name?: string }).name).toBe('AbortError');
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('이미 취소된 요청은 보내지 않는다', async () => {
+    const caller = new AbortController();
+    const seen: Request[] = [];
+    const guarded = withDeadline(neverAnswers(seen));
+    caller.abort();
+
+    const cause = await guarded(request('GET', '/mdm/warehouses', { signal: caller.signal })).catch(
+      (error: unknown) => error,
+    );
+
+    expect((cause as { name?: string }).name).toBe('AbortError');
+    expect(seen).toHaveLength(0);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('취소 신호를 듣지 않는 fetch 라도 제한 시간에 끝난다', async () => {
+    const guarded = withDeadline(ignoresAbort());
+    const outcome = guarded(request('GET', '/mdm/warehouses')).catch((cause: unknown) => cause);
+
+    await vi.advanceTimersByTimeAsync(DEFAULT_REQUEST_DEADLINES.readMs);
+
+    expect(isRequestTimeout(await outcome)).toBe(true);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('취소 신호를 듣지 않는 fetch 라도 호출한 쪽이 취소하면 바로 끝난다', async () => {
+    const caller = new AbortController();
+    const guarded = withDeadline(ignoresAbort());
     const outcome = guarded(request('GET', '/mdm/warehouses', { signal: caller.signal })).catch(
       (cause: unknown) => cause,
     );
