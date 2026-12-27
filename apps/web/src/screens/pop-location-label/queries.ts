@@ -19,6 +19,7 @@ import {
   type Warehouse,
 } from './types';
 import { withoutSystemReissueReasons } from '../../patterns/reissue-reasons';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 
 export const popLocationLabelKeys = {
   all: ['pop-location-label'] as const,
@@ -51,10 +52,8 @@ export const useWarehouses = (): UseQueryResult<Warehouse[]> => {
 
   return useQuery({
     queryKey: popLocationLabelKeys.warehouses,
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { includeInactive: false } }, signal }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchWarehouseList(context, client, { includeInactive: false });
 
       return orderWarehouses(data.items);
     },

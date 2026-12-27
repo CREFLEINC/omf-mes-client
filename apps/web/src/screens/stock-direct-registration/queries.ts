@@ -10,6 +10,7 @@ import { masterName } from '../../patterns/master-name';
 import { formatQty } from '../../patterns/package-qty';
 import { runRequest } from '../../patterns/request';
 import { fetchUomList } from '../../patterns/uom-list';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 import type {
   LinkKind,
   Location,
@@ -198,19 +199,11 @@ export const useLookups = (plantId: number | null): UseQueryResult<Lookups> => {
     queryFn: async (context) => {
       const { signal } = context;
       const [warehouses, reasons, uoms] = await Promise.all([
-        runRequest(() =>
-          client.GET('/mdm/warehouses', {
-            params: {
-              query: {
-                ...(plantId === null ? {} : { plantId }),
-                isDefect: false,
-                includeInactive: false,
-                size: 200,
-              },
-            },
-            signal,
-          }),
-        ),
+        fetchWarehouseList(context, client, {
+          ...(plantId === null ? {} : { plantId }),
+          isDefect: false,
+          includeInactive: false,
+        }),
         runRequest(() =>
           client.GET('/mdm/code-values', {
             params: {

@@ -8,6 +8,7 @@ import { runRequest, toApiError } from '../../patterns/request';
 import type { PageMeta } from './types';
 import { locationOptionLabel } from '../../patterns/location-label';
 import { fetchUomList } from '../../patterns/uom-list';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 
 const t = messages.materialIssueRequest;
 
@@ -57,10 +58,7 @@ export const useWarehouseOptions = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.warehouses,
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { includeInactive: true } }, signal }),
-      ),
+    queryFn: (context) => fetchWarehouseList(context, client, { includeInactive: true }),
   });
 
   const data = query.data;

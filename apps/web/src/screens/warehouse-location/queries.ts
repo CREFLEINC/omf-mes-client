@@ -13,6 +13,7 @@ import { SYSTEM_REISSUE_REASON_CODES } from '../../patterns/reissue-reasons';
 import { localName } from '../../patterns/master-name';
 import { fetchPlantList } from '../../patterns/plant-list';
 import { fetchUomList } from '../../patterns/uom-list';
+import { WAREHOUSE_LIST_KEY, fetchWarehouseList } from '../../patterns/warehouse-list';
 
 type PageMeta = components['schemas']['PageMeta'];
 type Warehouse = components['schemas']['Warehouse'];
@@ -42,13 +43,8 @@ export const useInProcessWarehouses = (enabled: boolean): UseQueryResult<Warehou
     queryKey: [...warehouseKeys.all, 'in-process'] as const,
     enabled,
     staleTime: 0,
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/warehouses', {
-          params: { query: { warehouseTypeCode: 'IN_PROCESS', size: 200 } },
-          signal,
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchWarehouseList(context, client, { warehouseTypeCode: 'IN_PROCESS' });
       return data.items;
     },
   });
@@ -109,12 +105,22 @@ const LAYOUT_KEY = ['warehouse-layout', 'layout'] as const;
 const LAYOUT_LOCATIONS_KEY = ['warehouse-layout', 'locations'] as const;
 const LAYOUT_WAREHOUSE_LOOKUPS_KEY = ['warehouse-layout-lookups'] as const;
 
-export const LOCATION_WRITE_KEYS = [locationKeys.all, LAYOUT_KEY, LAYOUT_LOCATIONS_KEY] as const;
-export const WAREHOUSE_WRITE_KEYS = [warehouseKeys.all, LAYOUT_WAREHOUSE_LOOKUPS_KEY] as const;
+export const LOCATION_WRITE_KEYS = [
+  locationKeys.all,
+  LAYOUT_KEY,
+  LAYOUT_LOCATIONS_KEY,
+  WAREHOUSE_LIST_KEY,
+] as const;
+export const WAREHOUSE_WRITE_KEYS = [
+  warehouseKeys.all,
+  LAYOUT_WAREHOUSE_LOOKUPS_KEY,
+  WAREHOUSE_LIST_KEY,
+] as const;
 
-export const invalidateLayoutAfterLocationWrite = (queryClient: QueryClient): void => {
+export const invalidateOtherScreensAfterLocationWrite = (queryClient: QueryClient): void => {
   void queryClient.invalidateQueries({ queryKey: LAYOUT_KEY });
   void queryClient.invalidateQueries({ queryKey: LAYOUT_LOCATIONS_KEY });
+  void queryClient.invalidateQueries({ queryKey: WAREHOUSE_LIST_KEY });
 };
 
 export const warehouseStockKeys = {

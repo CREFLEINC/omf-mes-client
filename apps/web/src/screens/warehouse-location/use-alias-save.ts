@@ -7,7 +7,11 @@ import { useApiClient } from '../../patterns/api-context';
 import { fetchQueryPastCancel } from '../../patterns/fetch-query-past-cancel';
 import { runRequest, toApiError } from '../../patterns/request';
 import { locationToFormValues, toLocationUpdate } from './mappers';
-import { locationDetailPath, invalidateLayoutAfterLocationWrite, locationKeys } from './queries';
+import {
+  locationDetailPath,
+  invalidateOtherScreensAfterLocationWrite,
+  locationKeys,
+} from './queries';
 import type { Location } from './types';
 
 type LocationDetailResponse = components['schemas']['LocationDetailResponse'];
@@ -91,7 +95,7 @@ export const useAliasSave = () => {
         return { kind: 'failed', message: failureMessage(error) };
       } finally {
         await queryClient.invalidateQueries({ queryKey: locationKeys.all });
-        invalidateLayoutAfterLocationWrite(queryClient);
+        invalidateOtherScreensAfterLocationWrite(queryClient);
       }
     },
     [client, etags, load, queryClient],

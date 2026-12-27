@@ -3,7 +3,6 @@ import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query
 
 import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { useApiClient } from '../../patterns/api-context';
-import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest } from '../../patterns/request';
 import { toListQuery, type StatusFilters } from './filters';
@@ -17,6 +16,7 @@ import type {
 import { toDetailView, toRequestView } from './api-types';
 import { locationOptionLabel } from '../../patterns/location-label';
 import { fetchPlantList } from '../../patterns/plant-list';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 
 type Plant = components['schemas']['Plant'];
 type PageMeta = components['schemas']['PageMeta'];
@@ -171,16 +171,9 @@ export const useWarehouseOptions = (plantId: number | null): UseQueryResult<Opti
   return useQuery({
     queryKey: statusKeys.warehouses(plantId ?? 0),
     enabled: plantId !== null,
-    queryFn: async ({ signal }) =>
+    queryFn: async (context) =>
       (
-        await fetchAllPages((page, size) =>
-          runRequest(() =>
-            client.GET('/mdm/warehouses', {
-              params: { query: { plantId: plantId ?? 0, includeInactive: false, page, size } },
-              signal,
-            }),
-          ),
-        )
+        await fetchWarehouseList(context, client, { plantId: plantId ?? 0, includeInactive: false })
       ).items
         .filter((warehouse) => warehouse.plantId === plantId && warehouse.isActive)
         .map((warehouse) => ({

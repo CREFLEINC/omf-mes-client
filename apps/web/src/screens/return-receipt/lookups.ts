@@ -8,6 +8,7 @@ import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
 import { codeValueName, masterName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
 import { fetchUomList } from '../../patterns/uom-list';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 import {
   CUSTOMER_ROLE,
   LOOKUP_PAGE_SIZE,
@@ -226,10 +227,8 @@ export const useWarehouses = (): OptionListResult<WarehouseView> => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: [ROOT, 'warehouses'],
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { size: LOOKUP_PAGE_SIZE } }, signal }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchWarehouseList(context, client, {});
       const items = data.items
         .map(toWarehouseView)
         .filter((warehouse) => warehouse.isActive)

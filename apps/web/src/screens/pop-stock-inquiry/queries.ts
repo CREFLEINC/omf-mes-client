@@ -23,6 +23,7 @@ import { runRequest } from '../../patterns/request';
 import { fetchAllPages, type PagedResponse } from '../../patterns/fetch-all-pages';
 import type { PcPageAt } from '../../patterns/pop-pc';
 import { fetchUomList } from '../../patterns/uom-list';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 import type { Period } from '../pop-work-history/period';
 import { toHistoryLineView, type HistoryLineView } from '../stock-status/types';
 
@@ -78,10 +79,8 @@ export const useWarehouses = (): UseQueryResult<Warehouse[]> => {
 
   return useQuery({
     queryKey: popStockKeys.warehouses,
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { includeInactive: false } }, signal }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchWarehouseList(context, client, { includeInactive: false });
 
       return data.items;
     },

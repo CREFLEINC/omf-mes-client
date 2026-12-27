@@ -11,6 +11,7 @@ import { Select } from '../../patterns/select';
 import { ItemPickerDialog } from '../../patterns/item-picker';
 import { ItemSpecEntry } from '../../patterns/item-spec';
 import { runRequest, toApiError } from '../../patterns/request';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 import { productionOrderKeys, toProductionOrderFact } from './queries';
 import { receiptWarehouseLabel } from './process/work-order-overview';
 import type { ProductionOrderFact } from './types';
@@ -58,13 +59,7 @@ export function CreateInternalOrderDialog({
   const warehouses = useQuery({
     queryKey: ['internal-order-warehouses', plantId],
     enabled: plantId !== undefined,
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/warehouses', {
-          params: { query: { plantId, size: 100 } },
-          signal,
-        }),
-      ),
+    queryFn: (context) => fetchWarehouseList(context, client, { plantId }),
     select: (data) =>
       data.items
         .filter(

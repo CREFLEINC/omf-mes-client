@@ -3,6 +3,7 @@ import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 
 type ProductionLine = components['schemas']['ProductionLine'];
 type Equipment = components['schemas']['Equipment'];
@@ -281,17 +282,12 @@ export const useWorkOrderWarehouses = (
   return useQuery({
     queryKey: workOrderResourceKeys.warehouses(plantId),
     enabled: plantId !== null,
-    queryFn: ({ signal }) => {
+    queryFn: (context) => {
       if (plantId === null) {
         throw new Error('A plant is required to load warehouses.');
       }
 
-      return runRequest(() =>
-        client.GET('/mdm/warehouses', {
-          params: { query: { plantId, includeInactive: true, size: 200 } },
-          signal,
-        }),
-      );
+      return fetchWarehouseList(context, client, { plantId, includeInactive: true });
     },
   });
 };

@@ -3,9 +3,9 @@ import { messages } from '@omf-mes/i18n';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
-import { runRequest, type ApiCallResult } from '../../patterns/request';
+import { type ApiCallResult } from '../../patterns/request';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 import { itemKeys } from './item-queries';
 import type { Item, SelectOption } from './types';
 
@@ -76,15 +76,11 @@ export const useProductionWarehouses = (
   return useQuery({
     queryKey: ['item-extended-attrs-production-warehouses', plantId],
     enabled: plantId !== '',
-    queryFn: async ({ signal }) => {
-      const { items } = await fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/mdm/warehouses', {
-            params: { query: { plantId: Number(plantId), includeInactive: false, page, size } },
-            signal,
-          }),
-        ),
-      );
+    queryFn: async (context) => {
+      const { items } = await fetchWarehouseList(context, client, {
+        plantId: Number(plantId),
+        includeInactive: false,
+      });
       return toProductionWarehouseOptions(items);
     },
   });

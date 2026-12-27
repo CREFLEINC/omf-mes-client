@@ -8,6 +8,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { runRequest } from '../../patterns/request';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 import { DisposalRequestDialog } from '../product-disposal-request/request-dialog';
 import { ReinstatementDialog } from '../stock-reinstatement/reinstatement-dialog';
 import { InterplantReturnDialog } from './interplant-return-dialog';
@@ -87,15 +88,8 @@ const useLotsWithDefectStock = (
   const warehouses = useQuery({
     queryKey: lookupKeys.defectWarehouses,
     enabled,
-    queryFn: ({ signal }) =>
-      fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/mdm/warehouses', {
-            params: { query: { isDefect: true, includeInactive: true, page, size } },
-            signal,
-          }),
-        ),
-      ),
+    queryFn: (context) =>
+      fetchWarehouseList(context, client, { isDefect: true, includeInactive: true }),
   });
   const balances = useQuery({
     queryKey: [...balanceKeys.all, 'defect-stock', balanceScope] as const,

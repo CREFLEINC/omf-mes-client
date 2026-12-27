@@ -163,7 +163,7 @@ describe('useItemNames · useUomOptions', () => {
     ).toEqual(['9301,9302']);
   });
 
-  it('창고·위치는 쪽 크기를 싣지 않고, 단위만 공용 목록의 쪽 크기를 싣는다', async () => {
+  it('위치는 쪽 크기를 싣지 않고, 창고와 단위는 공용 목록의 쪽 크기를 싣는다', async () => {
     const { fetch, urls } = recording([
       route(WAREHOUSES_PATH, () => jsonResponse(listBody(warehouseFixtures))),
       route(UOMS_PATH, () => jsonResponse(listBody(uomFixtures))),
@@ -185,9 +185,12 @@ describe('useItemNames · useUomOptions', () => {
     });
 
     expect(urls).toHaveLength(3);
-    expect(urls.filter((url) => url.searchParams.has('size')).map((url) => url.pathname)).toEqual([
-      UOMS_PATH,
-    ]);
+    expect(
+      urls
+        .filter((url) => url.searchParams.has('size'))
+        .map((url) => url.pathname)
+        .sort(),
+    ).toEqual([UOMS_PATH, WAREHOUSES_PATH].sort());
   });
 });
 

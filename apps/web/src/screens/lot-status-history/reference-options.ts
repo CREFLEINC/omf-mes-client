@@ -10,6 +10,8 @@ import {
   type LookupSource,
 } from '../../patterns/lookup-display';
 import { runRequest, toApiError } from '../../patterns/request';
+import type { SharedMasterReader } from '../../patterns/shared-master-list';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 import { locationOptionLabel } from '../../patterns/location-label';
 
 export interface ReferenceOption {
@@ -47,10 +49,11 @@ const toResult = <Value>(
   isTruncated: page.total > values.length,
 });
 
-const fetchWarehouseOptions = async (client: Client): Promise<ReferenceOptionsResult> => {
-  const data = await runRequest(() =>
-    client.GET('/mdm/warehouses', { params: { query: { includeInactive: true } } }),
-  );
+const fetchWarehouseOptions = async (
+  reader: SharedMasterReader,
+  client: Client,
+): Promise<ReferenceOptionsResult> => {
+  const data = await fetchWarehouseList(reader, client, { includeInactive: true });
 
   return toResult(data.items, data.page, (value) => ({
     value: String(value.warehouseId),
@@ -65,7 +68,7 @@ export const useWarehouseReferenceOptions = (): UseQueryResult<ReferenceOptionsR
 
   return useQuery({
     queryKey: referenceOptionKeys.warehouses,
-    queryFn: () => fetchWarehouseOptions(client),
+    queryFn: (context) => fetchWarehouseOptions(context, client),
   });
 };
 

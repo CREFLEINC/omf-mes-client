@@ -7,6 +7,7 @@ import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
 import { masterName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
 import { fetchUomList } from '../../patterns/uom-list';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 
 type Warehouse = components['schemas']['Warehouse'];
 
@@ -125,10 +126,7 @@ export const useActiveWarehouses = () => {
 
   return useQuery({
     queryKey: ['expedited-shipment-lookups', 'warehouses'],
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { includeInactive: false } }, signal }),
-      ),
+    queryFn: (context) => fetchWarehouseList(context, client, { includeInactive: false }),
   });
 };
 
@@ -137,13 +135,8 @@ export const useDividedWarehouses = () => {
 
   return useQuery({
     queryKey: ['expedited-shipment-lookups', 'warehouses', 'divided'],
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/warehouses', {
-          params: { query: { includeInactive: false, dividedOnly: true } },
-          signal,
-        }),
-      ),
+    queryFn: (context) =>
+      fetchWarehouseList(context, client, { includeInactive: false, dividedOnly: true }),
   });
 };
 
