@@ -1,21 +1,10 @@
-import { messages } from '@omf-mes/i18n';
 import { describe, expect, it } from 'vitest';
 
-import { approverNote, toApproverOptions, type ApproverLookup } from './approver-options';
+import { toApproverOptions } from './approver-options';
 import { userFixtures } from './fixtures';
 import type { AppUser } from './types';
 
-const t = messages.approvalRoute;
-
 const userAt = (index: number): AppUser => userFixtures[index] as AppUser;
-
-const lookup = (overrides: Partial<ApproverLookup> = {}): ApproverLookup => ({
-  options: [],
-  isError: false,
-  truncated: false,
-  refetch: () => undefined,
-  ...overrides,
-});
 
 describe('toApproverOptions', () => {
   it('표시명과 로그인ID를 함께 낸다 — 같은 이름이 둘일 수 있다', () => {
@@ -51,25 +40,5 @@ describe('toApproverOptions', () => {
     for (const option of toApproverOptions(userFixtures)) {
       expect(option.label).not.toContain('부서');
     }
-  });
-});
-
-describe('approverNote', () => {
-  it('평소에는 아무 말도 하지 않는다', () => {
-    expect(approverNote(lookup())).toBeUndefined();
-  });
-
-  it('목록이 잘리면 밝힌다', () => {
-    expect(approverNote(lookup({ truncated: true }))).toBe(t.notes.approverListTruncated);
-  });
-
-  it('불러오지 못하면 밝힌다', () => {
-    expect(approverNote(lookup({ isError: true }))).toBe(t.notes.approverListFailed);
-  });
-
-  it('실패와 잘림이 겹치면 실패를 낸다', () => {
-    expect(approverNote(lookup({ isError: true, truncated: true }))).toBe(
-      t.notes.approverListFailed,
-    );
   });
 });

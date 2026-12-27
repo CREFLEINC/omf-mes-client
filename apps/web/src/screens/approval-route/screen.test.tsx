@@ -465,21 +465,19 @@ describe('ApprovalRouteScreen — 고른 결재선', () => {
     expect(stepsRequests(requests).length).toBeGreaterThan(0);
   });
 
-  it('단계를 그리는 데 사용자 목록을 다시 부르지 않는다 — 고른 뒤 선택지로 한 번뿐이다', async () => {
+  it('단계를 그리는 데 사용자 목록을 부르지 않는다', async () => {
     const { requests } = renderScreen(allRoutes(), SELECTED);
 
     await screen.findByRole('region', { name: t.panes.steps });
 
     expect(screen.getByText('합성 승인자1 · 합성부서 가')).toBeInTheDocument();
-    await waitFor(() => {
-      expect(requests.filter((request) => request.url.pathname === USERS_PATH)).toHaveLength(1);
-    });
+    expect(requests.filter((request) => request.url.pathname === USERS_PATH)).toHaveLength(0);
   });
 
   it('승인자 조회가 「미사용 포함」을 켜지 않는다', async () => {
-    const { requests } = renderScreen(allRoutes(), SELECTED);
+    const { requests, user } = renderScreen(allRoutes(), SELECTED);
 
-    await screen.findByRole('region', { name: t.panes.steps });
+    await addStep(user);
 
     const sent = requests.filter((request) => request.url.pathname === USERS_PATH);
 
@@ -1346,7 +1344,7 @@ const addStep = async (
   const pane = await openAddRow(user);
 
   await user.click(within(pane).getByRole('combobox', { name: t.fields.approverSelect }));
-  await user.click(screen.getByRole('option', { name: label }));
+  await user.click(await screen.findByRole('option', { name: label }));
   await user.click(addStepButton());
 };
 
@@ -1514,13 +1512,10 @@ describe('ApprovalRouteScreen — 단계 치환 저장', () => {
     expect(stepsReplaceRequests(requests)).toHaveLength(0);
   });
 
-  it('단계를 저장해도 사용자 목록을 다시 부르지 않는다', async () => {
+  it('단계를 저장해도 사용자 목록을 부르지 않는다', async () => {
     const { requests, user } = renderScreen(allRoutes([stepsReplaceRoute()]), SELECTED);
 
     await stepPane();
-    await waitFor(() => {
-      expect(requests.filter((request) => request.url.pathname === USERS_PATH)).toHaveLength(1);
-    });
 
     await user.click(screen.getAllByRole('button', { name: '아래로 이동' })[0] as HTMLElement);
     await user.click(saveStepsButton());
@@ -1529,7 +1524,7 @@ describe('ApprovalRouteScreen — 단계 치환 저장', () => {
     await waitFor(() => {
       expect(detailRequests(requests).length).toBeGreaterThan(1);
     });
-    expect(requests.filter((request) => request.url.pathname === USERS_PATH)).toHaveLength(1);
+    expect(requests.filter((request) => request.url.pathname === USERS_PATH)).toHaveLength(0);
   });
 
   it('사용 중지된 승인자가 있어도 저장할 수 있다', async () => {

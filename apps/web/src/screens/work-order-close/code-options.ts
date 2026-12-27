@@ -1,5 +1,5 @@
 import { codeValueName } from '../../patterns/master-name';
-import type { WorkOrderCloseCodeValue, WorkOrderCloseProductionOrder } from './queries';
+import type { WorkOrderCloseCodeValue } from './queries';
 
 export const WORK_ORDER_CLOSE_CODE_GROUPS = {
   status: 'WORK_ORDER_STATUS',
@@ -32,11 +32,3 @@ export const toWorkOrderCloseCodeOptions = (
       value: value.code,
       label: toWorkOrderCloseCodeLabel(value, WORK_ORDER_CLOSE_CODE_GROUPS.status),
     }));
-
-export const toWorkOrderCloseProductionOrderOptions = (
-  orders: readonly WorkOrderCloseProductionOrder[],
-): WorkOrderCloseOption[] =>
-  orders.map((order) => ({
-    value: String(order.productionOrderId),
-    label: order.productionOrderNo,
-  }));

@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  WORK_ORDER_CLOSE_CODE_GROUPS,
-  toWorkOrderCloseCodeOptions,
-  toWorkOrderCloseProductionOrderOptions,
-} from './code-options';
+import { WORK_ORDER_CLOSE_CODE_GROUPS, toWorkOrderCloseCodeOptions } from './code-options';
 
 describe('work-order close code options', () => {
   it('uses the design-owned group names', () => {
@@ -40,18 +36,6 @@ describe('work-order close code options', () => {
       { value: 'LOCAL', label: '현지 이름' },
       { value: 'BLANK_LOCAL', label: 'Base' },
       { value: 'NULL_LOCAL', label: 'NULL_LOCAL' },
-    ]);
-  });
-
-  it('preserves P/O server order', () => {
-    expect(
-      toWorkOrderCloseProductionOrderOptions([
-        { productionOrderId: 502, productionOrderNo: 'SYN-PO-502' },
-        { productionOrderId: 501, productionOrderNo: 'SYN-PO-501' },
-      ]),
-    ).toEqual([
-      { value: '502', label: 'SYN-PO-502' },
-      { value: '501', label: 'SYN-PO-501' },
     ]);
   });
 });

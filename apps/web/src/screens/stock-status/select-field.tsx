@@ -1,7 +1,7 @@
 import { type ReactNode, useId } from 'react';
 
 import { ItemSelect } from '../../patterns/item-select';
-import { Select } from '../../patterns/select';
+import { PagedSelect, Select, type PagedSource } from '../../patterns/select';
 import { FieldLabel } from './field-label';
 import type { SelectOption } from './types';
 
@@ -14,6 +14,7 @@ export interface SelectFieldProps {
   onChange: (value: string) => void;
   note?: string;
   placeholder?: string;
+  paged?: PagedSource;
   optionWidth?: SelectOptionWidth;
   fixedWidth?: boolean;
   required?: boolean;
@@ -27,6 +28,7 @@ export const SelectField = ({
   onChange,
   note,
   placeholder,
+  paged,
   optionWidth,
   fixedWidth = false,
   required = false,
@@ -46,15 +48,28 @@ export const SelectField = ({
       }
     >
       <FieldLabel htmlFor={id} label={label} required={required} hint={labelHint} />
-      <Select
-        id={id}
-        options={options}
-        value={value === '' && !hasEmptyOption ? null : value}
-        onChange={onChange}
-        placeholder={placeholder}
-        aria-required={required || undefined}
-        aria-describedby={note === undefined ? undefined : noteId}
-      />
+      {paged === undefined ? (
+        <Select
+          id={id}
+          options={options}
+          value={value === '' && !hasEmptyOption ? null : value}
+          onChange={onChange}
+          placeholder={placeholder}
+          aria-required={required || undefined}
+          aria-describedby={note === undefined ? undefined : noteId}
+        />
+      ) : (
+        <PagedSelect
+          {...paged}
+          id={id}
+          leadingOptions={options}
+          value={value === '' && !hasEmptyOption ? null : value}
+          onChange={onChange}
+          placeholder={placeholder}
+          aria-required={required || undefined}
+          aria-describedby={note === undefined ? undefined : noteId}
+        />
+      )}
       {note !== undefined && (
         <span id={noteId} className="field-note">
           {note}

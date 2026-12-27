@@ -7,7 +7,7 @@ import { DatePicker } from '../../patterns/date-picker';
 import { SaveErrorBanner } from '../../patterns/master';
 import { needsWorkOrder, SCOPE_CODES, isSupportedScope, scopeLabel } from './codes';
 import { FieldLabel } from './field-label';
-import { lookupNote, type LookupResult } from './lookups';
+import { useWorkOrderSource } from './lookups';
 import type { DraftErrors, NoticeDraft } from './notice-draft';
 import { SelectField } from './select-field';
 import type { SelectOption } from './types';
@@ -19,7 +19,6 @@ export interface NoticeFormProps {
   errors: DraftErrors;
   saveError: ApiError | null;
   fieldErrors: Record<string, string>;
-  workOrders: LookupResult;
   onChange: (patch: Partial<NoticeDraft>) => void;
 }
 
@@ -34,7 +33,6 @@ export const NoticeForm = ({
   errors,
   saveError,
   fieldErrors,
-  workOrders,
   onChange,
 }: NoticeFormProps) => {
   const baseId = useId();
@@ -42,6 +40,8 @@ export const NoticeForm = ({
   const bodyId = `${baseId}-body`;
   const startId = `${baseId}-start`;
   const endId = `${baseId}-end`;
+
+  const workOrderSource = useWorkOrderSource(draft.workOrder);
 
   const wantsWorkOrder = needsWorkOrder(draft.scopeCode);
 
@@ -142,12 +142,9 @@ export const NoticeForm = ({
           <SelectField
             required
             label={t.form.workOrder}
-            options={workOrders.entries.map((entry) => ({
-              value: entry.value,
-              label: entry.label,
-            }))}
+            options={[]}
+            paged={workOrderSource}
             value={draft.workOrder}
-            note={lookupNote(workOrders, t.form.workOrderLookupFailed)}
             error={errors.workOrder ?? fieldErrors.targetWorkOrderId}
             placeholder={t.form.workOrderPlaceholder}
             wide

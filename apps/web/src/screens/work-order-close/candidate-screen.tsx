@@ -38,7 +38,6 @@ import {
   WORK_ORDER_CLOSE_CODE_GROUPS,
   toWorkOrderCloseCodeLabel,
   toWorkOrderCloseCodeOptions,
-  toWorkOrderCloseProductionOrderOptions,
 } from './code-options';
 import { readWorkOrderCloseEntry, withoutWorkOrderCloseEntry } from './entry';
 import { WorkOrderCloseFilterBar } from './filter-bar';
@@ -96,17 +95,13 @@ import {
   useWorkOrderCloseDetail,
   useWorkOrderCloseOpenLots,
   useWorkOrderCloseOpenSession,
-  useWorkOrderCloseProductionOrders,
+  useWorkOrderCloseProductionOrderSource,
   type WorkOrderCloseDetailFact,
   type WorkOrderCloseOpenLots,
   type WorkOrderCloseOpenSessionView,
 } from './queries';
 import { useProductionLineLookup } from '../work-order-progress/lookups';
 import './detail-sheet.css';
-
-const isProductionOrderLookupIncomplete = (
-  query: ReturnType<typeof useWorkOrderCloseProductionOrders>,
-): boolean => query.isError || query.isPending || query.data?.truncated === true;
 
 interface CandidateQuerySnapshotSource {
   enabled: boolean;
@@ -261,7 +256,6 @@ export const toWorkOrderCloseWarnings = (source: {
 
 export const WorkOrderCloseCandidateScreen = () => {
   const status = useWorkOrderCloseCodeValues(WORK_ORDER_CLOSE_CODE_GROUPS.status);
-  const productionOrders = useWorkOrderCloseProductionOrders();
   const reasons = useWorkOrderCloseCodeValues(WORK_ORDER_CLOSE_CODE_GROUPS.varianceReason);
   const lines = useProductionLineLookup();
   const initialization = useMemo(
@@ -277,6 +271,9 @@ export const WorkOrderCloseCandidateScreen = () => {
     reduceWorkOrderCloseCandidateScreen,
     initialization,
     createWorkOrderCloseCandidateScreenState,
+  );
+  const productionOrderSource = useWorkOrderCloseProductionOrderSource(
+    state.appliedFilters.productionOrderId,
   );
   const [ownedDraft, setOwnedDraft] = useState(() => ({
     workOrderId: state.selectedWorkOrderId,
@@ -622,13 +619,10 @@ export const WorkOrderCloseCandidateScreen = () => {
         <WorkOrderCloseFilterBar
           appliedFilters={state.appliedFilters}
           initialFilters={initialization.initialFilters}
-          productionOrderOptions={toWorkOrderCloseProductionOrderOptions(
-            productionOrders.data?.items ?? [],
-          )}
+          productionOrderSource={productionOrderSource}
           statusOptions={toWorkOrderCloseCodeOptions(status.data?.items ?? []).filter((option) =>
             STATUS_CHECK_CODES.includes(option.value),
           )}
-          productionOrderDisabled={isProductionOrderLookupIncomplete(productionOrders)}
           statusDisabled={initialization.statusUnavailableReason !== null}
           onSearch={(next) => dispatch({ type: 'SEARCH', filters: next })}
           onReset={() => dispatch({ type: 'RESET' })}

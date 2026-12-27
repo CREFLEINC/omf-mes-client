@@ -1,4 +1,5 @@
 import { messages } from '@omf-mes/i18n';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -11,6 +12,14 @@ import type { StepDraft } from './step-draft';
 const t = messages.approvalRoute;
 
 const approverOptions = toApproverOptions(userFixtures);
+const approverSource: StepPaneProps['approverSource'] = {
+  queryKey: ['approvers'],
+  fetchPage: () =>
+    Promise.resolve({
+      options: approverOptions.map((option) => ({ ...option, data: option })),
+      total: approverOptions.length,
+    }),
+};
 
 const paneElement = (overrides: Partial<StepPaneProps> = {}) => (
   <StepPane
@@ -18,7 +27,7 @@ const paneElement = (overrides: Partial<StepPaneProps> = {}) => (
     isLoading={false}
     loadError={null}
     banner={null}
-    approverOptions={approverOptions}
+    approverSource={approverSource}
     isLocked={false}
     saveDisabledReason={null}
     onAdd={() => undefined}
@@ -29,7 +38,12 @@ const paneElement = (overrides: Partial<StepPaneProps> = {}) => (
   />
 );
 
-const renderPane = (overrides: Partial<StepPaneProps> = {}) => render(paneElement(overrides));
+const renderPane = (overrides: Partial<StepPaneProps> = {}) =>
+  render(paneElement(overrides), {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
+    ),
+  });
 
 const openAddRow = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
   await user.click(screen.getByRole('button', { name: t.actions.addStep }));
@@ -95,7 +109,7 @@ describe('StepPane — 추가 줄', () => {
     renderPane({ onAdd });
     await openAddRow(user);
     await user.click(screen.getByRole('combobox', { name: t.fields.approverSelect }));
-    await user.click(screen.getByRole('option', { name: APPROVER_OPTION_LABEL }));
+    await user.click(await screen.findByRole('option', { name: APPROVER_OPTION_LABEL }));
     await user.click(screen.getByRole('button', { name: t.actions.confirmAddStep }));
 
     expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ appUserId: 9304 }));
@@ -109,7 +123,7 @@ describe('StepPane — 추가 줄', () => {
     renderPane({ onAdd });
     await openAddRow(user);
     await user.click(screen.getByRole('combobox', { name: t.fields.approverSelect }));
-    await user.click(screen.getByRole('option', { name: APPROVER_OPTION_LABEL }));
+    await user.click(await screen.findByRole('option', { name: APPROVER_OPTION_LABEL }));
     await user.click(screen.getByRole('button', { name: messages.common.cancel }));
     await openAddRow(user);
 

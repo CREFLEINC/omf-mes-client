@@ -103,6 +103,7 @@ import {
   useItemOptions,
   useLocationOptions,
   useLotOptions,
+  useSelectedLot,
   usePartnerOptions,
   useUomOptions,
   useWarehouseOptions,
@@ -487,6 +488,7 @@ const StockStatusBody = ({
   const itemNames = useItemNames(shownItemIds);
   const isLotNameShown = view === 'lot' || filters.lot !== '';
   const lots = useLotOptions(itemId, isLotNameShown);
+  const selectedLot = useSelectedLot(lots, toLookupId(filters.lot));
   const lineLots: ReferenceSource = {
     entries: [
       ...lots.entries,
@@ -1438,7 +1440,7 @@ const StockStatusBody = ({
         <BalanceFilterBar
           appliedFilters={filters}
           warehouseOptions={plantWarehouseOptions}
-          lotOptions={toSelectOptions(lots)}
+          selectedLot={selectedLot}
           locationOptions={selectableLookupOptions(
             draftLocations,
             draftWarehouse === filters.warehouse ? filters.location : '',
@@ -1466,7 +1468,14 @@ const StockStatusBody = ({
             item: describeReference(
               toReference(itemId === null ? items : (itemNames.get(itemId) ?? items), itemId),
             ),
-            lot: describeReference(toReference(lots, toLookupId(filters.lot))),
+            lot: describeReference(
+              toReference(
+                selectedLot === null
+                  ? lots
+                  : { entries: [selectedLot], isError: false, isLoading: false },
+                toLookupId(filters.lot),
+              ),
+            ),
             location: describeReference(toReference(locations, toLookupId(filters.location))),
             qualityStatus: codeNames.quality(filters.qualityStatus),
             inventoryStatus: codeNames.inventory(filters.inventoryStatus),

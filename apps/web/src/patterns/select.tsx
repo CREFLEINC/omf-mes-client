@@ -239,6 +239,10 @@ export interface PagedSelectProps extends Omit<SelectProps, 'options'> {
   onSearchEnter?: (query: string) => void;
 }
 
+export type PagedSource = Pick<PagedSelectProps, 'queryKey' | 'fetchPage' | 'selectedOption'>;
+
+export const PAGED_SELECT_SIZE = 50;
+
 const NO_OPTIONS: SelectOption[] = [];
 
 const SEARCH_DEBOUNCE_MS = 250;
@@ -501,7 +505,12 @@ const SearchFrame = ({
     if (event.key !== 'Tab') event.preventDefault();
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') navigated.current = true;
     const typed = query.trim();
-    if (event.key === 'Enter' && onSearchEnter !== undefined && typed !== '' && !navigated.current) {
+    if (
+      event.key === 'Enter' &&
+      onSearchEnter !== undefined &&
+      typed !== '' &&
+      !navigated.current
+    ) {
       onSearchEnter(typed);
       forwardKey('Escape');
       return;

@@ -4,6 +4,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useApiClient } from '../../patterns/api-context';
 import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { runRequest } from '../../patterns/request';
+import { PAGED_SELECT_SIZE, type PagedSource } from '../../patterns/select';
 import { type Session, sessionKeys } from '../../patterns/session';
 import { fetchWarehouseList } from '../../patterns/warehouse-list';
 import { toWorkOrderFact, type WorkOrderFact } from '../work-order/queries';
@@ -123,11 +124,6 @@ export interface WorkOrderCloseCodeValue {
   isActive: boolean;
 }
 
-export interface WorkOrderCloseProductionOrder {
-  productionOrderId: number;
-  productionOrderNo: string;
-}
-
 export interface WorkOrderCloseLookupList<T> {
   items: T[];
   truncated: boolean;
@@ -166,6 +162,8 @@ export const workOrderCloseKeys = {
     ['work-order-close', 'open-session', workOrderId] as const,
   openLots: (workOrderId: number | null) => ['work-order-close', 'open-lots', workOrderId] as const,
   productionOrders: () => ['work-order-close', 'lookups', 'production-orders'] as const,
+  productionOrder: (productionOrderId: number | null) =>
+    ['work-order-close', 'lookups', 'production-order', productionOrderId] as const,
   codeValues: (codeGroupCode: string) =>
     ['work-order-close', 'lookups', 'code-values', codeGroupCode] as const,
   dailyResults: (workOrderId: number | null) =>
@@ -409,30 +407,41 @@ export const useWorkOrderCloseOpenLots = (
 
 const isTruncated = (page: PageMeta, shown: number): boolean => page.total > shown;
 
-export const useWorkOrderCloseProductionOrders = (): UseQueryResult<
-  WorkOrderCloseLookupList<WorkOrderCloseProductionOrder>
-> => {
+export const useWorkOrderCloseProductionOrderSource = (value: string): PagedSource => {
   const { client } = useApiClient();
-
-  return useQuery({
-    queryKey: workOrderCloseKeys.productionOrders(),
+  const productionOrderId = /^\d+$/.test(value) ? Number(value) : null;
+  const selected = useQuery({
+    queryKey: workOrderCloseKeys.productionOrder(productionOrderId),
+    enabled: productionOrderId !== null,
     queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/planning/production-orders', {
-          params: { query: { page: 1, size: LOOKUP_PAGE_SIZE } },
+        client.GET('/planning/production-orders/{productionOrderId}', {
+          params: { path: { productionOrderId: productionOrderId ?? 0 } },
           signal,
         }),
       );
-
-      return {
-        items: data.items.map((order: ProductionOrder) => ({
-          productionOrderId: order.productionOrderId,
-          productionOrderNo: order.productionOrderNo,
-        })),
-        truncated: isTruncated(data.page, data.items.length),
-      };
+      return { value: String(data.productionOrderId), label: data.productionOrderNo };
     },
   });
+
+  return {
+    queryKey: workOrderCloseKeys.productionOrders(),
+    selectedOption: selected.data ?? null,
+    fetchPage: async (q, page) => {
+      const data = await runRequest(() =>
+        client.GET('/planning/production-orders', {
+          params: { query: { ...(q === '' ? {} : { q }), page, size: PAGED_SELECT_SIZE } },
+        }),
+      );
+      return {
+        options: data.items.map((order) => ({
+          value: String(order.productionOrderId),
+          label: order.productionOrderNo,
+        })),
+        total: data.page.total,
+      };
+    },
+  };
 };
 
 export const useWorkOrderCloseCodeValues = (

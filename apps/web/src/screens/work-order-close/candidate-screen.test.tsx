@@ -822,27 +822,20 @@ describe('WorkOrderCloseCandidateScreen', () => {
   });
 
   it.each([
-    ['status', 'error', t.filter.statusLookupFailed],
-    ['status', 'truncated', t.filter.statusLookupTruncated],
-    ['orders', 'pending', null],
-    ['orders', 'error', null],
-    ['orders', 'truncated', null],
-  ] as const)('locks the %s field in %s lookup state', async (kind, mode, reason) => {
-    const api = makeApi(kind === 'status' ? mode : 'ready', kind === 'orders' ? mode : 'ready');
+    ['error', t.filter.statusLookupFailed],
+    ['truncated', t.filter.statusLookupTruncated],
+  ] as const)('locks the status field in %s lookup state', async (mode, reason) => {
+    const api = makeApi(mode);
     renderWithProviders(<WorkOrderCloseCandidateScreen />, {
       withSessionProvider: true,
       session: null,
       fetch: api.fetch,
     });
-    const select = await screen.findByRole(kind === 'status' ? 'group' : 'combobox', {
-      name: kind === 'status' ? t.filter.status : t.filter.productionOrder,
-    });
+    const select = await screen.findByRole('group', { name: t.filter.status });
     await waitFor(() =>
-      kind === 'status'
-        ? within(select)
-            .queryAllByRole('checkbox')
-            .forEach((box) => expect(box).toBeDisabled())
-        : expect(select).toBeDisabled(),
+      within(select)
+        .queryAllByRole('checkbox')
+        .forEach((box) => expect(box).toBeDisabled()),
     );
     expect(select).not.toHaveAccessibleDescription();
     for (const note of [
@@ -851,17 +844,24 @@ describe('WorkOrderCloseCandidateScreen', () => {
       messages.productionOrder.values.referenceTruncated,
     ])
       expect(screen.queryByText(note)).not.toBeInTheDocument();
-    if (reason !== null) {
-      expect(candidateUrls(api.urls)).toHaveLength(0);
-      const pane = screen.getByRole('region', { name: t.candidateList.pane });
-      expect(pane).toHaveTextContent(reason);
-      expect(pane).not.toHaveTextContent(t.candidateList.empty.title);
-    } else {
-      expect(await screen.findByRole('button', { name: 'SYN-WO-701 선택' })).toBeVisible();
-      const request = candidateUrls(api.urls)[0]!;
-      expect(request.searchParams.get('statusCode')).toBe('IN_PROGRESS,SUSPENDED,CLOSED');
-      expect(request.searchParams.get('finalized')).toBe('false');
-    }
+    expect(candidateUrls(api.urls)).toHaveLength(0);
+    const pane = screen.getByRole('region', { name: t.candidateList.pane });
+    expect(pane).toHaveTextContent(reason);
+    expect(pane).not.toHaveTextContent(t.candidateList.empty.title);
+  });
+
+  it('keeps the P/O field usable when the server has more orders than one page', async () => {
+    const api = makeApi('ready', 'truncated');
+    renderWithProviders(<WorkOrderCloseCandidateScreen />, {
+      withSessionProvider: true,
+      session: null,
+      fetch: api.fetch,
+    });
+    expect(await screen.findByRole('button', { name: 'SYN-WO-701 선택' })).toBeVisible();
+    const request = candidateUrls(api.urls)[0]!;
+    expect(request.searchParams.get('statusCode')).toBe('IN_PROGRESS,SUSPENDED,CLOSED');
+    expect(request.searchParams.get('finalized')).toBe('false');
+    expect(screen.getByRole('combobox', { name: t.filter.productionOrder })).toBeEnabled();
   });
 
   it('applies search, page, selection and reset through recorded candidate requests', async () => {
@@ -878,7 +878,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
     await screen.findByText('SYN-WO-DETAIL-701');
     await screen.findByRole('region', { name: t.todo.pane });
     await user.click(screen.getByRole('combobox', { name: t.filter.productionOrder }));
-    await user.click(screen.getByRole('option', { name: 'SYN-PO-501' }));
+    await user.click(await screen.findByRole('option', { name: 'SYN-PO-501' }));
     await user.click(screen.getByRole('button', { name: t.filter.search }));
     await waitFor(() =>
       expect(candidateUrls(api.urls).at(-1)?.searchParams.get('productionOrderId')).toBe('501'),

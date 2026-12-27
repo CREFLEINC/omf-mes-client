@@ -1,7 +1,7 @@
 import { Select as PlainSelect } from '@crefle/web-ui';
 import { useId } from 'react';
 
-import { Select } from '../../patterns/select';
+import { PagedSelect, Select, type PagedOption, type PagedSource } from '../../patterns/select';
 import { FieldLabel } from './field-label';
 import type { SelectOption } from './types';
 
@@ -17,6 +17,8 @@ export interface SelectFieldProps {
   info?: string;
   error?: string;
   placeholder?: string;
+  paged?: PagedSource;
+  onOptionChange?: (option: PagedOption) => void;
   wide?: boolean;
   searchable?: boolean;
   className?: string;
@@ -34,6 +36,8 @@ export const SelectField = ({
   info,
   error,
   placeholder,
+  paged,
+  onOptionChange,
   wide = false,
   searchable = true,
   className,
@@ -52,17 +56,33 @@ export const SelectField = ({
         .join(' ')}
     >
       <FieldLabel htmlFor={id} label={label} required={required} info={info} />
-      <SelectControl
-        id={id}
-        options={options}
-        value={value === '' && !hasEmptyOption ? null : value}
-        onChange={onChange}
-        placeholder={placeholder}
-        disabled={disabled}
-        invalid={error !== undefined}
-        aria-required={required || undefined}
-        aria-describedby={message === undefined ? undefined : noteId}
-      />
+      {paged === undefined ? (
+        <SelectControl
+          id={id}
+          options={options}
+          value={value === '' && !hasEmptyOption ? null : value}
+          onChange={onChange}
+          placeholder={placeholder}
+          disabled={disabled}
+          invalid={error !== undefined}
+          aria-required={required || undefined}
+          aria-describedby={message === undefined ? undefined : noteId}
+        />
+      ) : (
+        <PagedSelect
+          {...paged}
+          {...(onOptionChange !== undefined ? { onOptionChange } : {})}
+          id={id}
+          leadingOptions={options}
+          value={value === '' && !hasEmptyOption ? null : value}
+          onChange={onChange}
+          placeholder={placeholder}
+          disabled={disabled}
+          invalid={error !== undefined}
+          aria-required={required || undefined}
+          aria-describedby={message === undefined ? undefined : noteId}
+        />
+      )}
       {message !== undefined && (
         <span id={noteId} className={error === undefined ? 'field-note' : 'field-error'}>
           {message}

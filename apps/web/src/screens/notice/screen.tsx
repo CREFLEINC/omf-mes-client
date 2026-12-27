@@ -52,7 +52,6 @@ import {
   type StatusTab,
 } from './filters';
 import { LoadErrorBanner } from './load-error-banner';
-import { useWorkOrderOptions } from './lookups';
 import {
   EMPTY_DRAFT,
   newDraft,
@@ -134,7 +133,6 @@ export const NoticeScreen = () => {
   const [ackState, setAckState] = useState<AckState | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
 
-  const workOrders = useWorkOrderOptions();
   const notices = useNotices(filters, size);
   const detail = useNoticeDetail(selectedId);
   const selected = detail.data ?? null;
@@ -683,7 +681,6 @@ export const NoticeScreen = () => {
           errors={errors}
           saveError={formMode === 'create' ? create.error : update.error}
           fieldErrors={formMode === 'create' ? create.fieldErrors : update.fieldErrors}
-          workOrders={workOrders}
           onChange={(patch) => {
             setDraft((prev) => ({ ...prev, ...patch }));
           }}
