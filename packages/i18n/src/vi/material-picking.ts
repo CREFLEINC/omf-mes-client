@@ -273,6 +273,8 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     legend: 'Phiếu trả hàng, hủy cần xuất',
     loading: 'Đang tải danh sách xuất kho',
     loadFailed: 'Không xác nhận được danh sách xuất kho. Hãy kiểm tra kết nối.',
+    cutOff: (count: number) =>
+      `Có quá nhiều phiếu nên chỉ tra cứu được ${count.toLocaleString('ko-KR')} phiếu`,
     none: 'Không có phiếu trả hàng, hủy cần xuất',
     noneWhy: 'Phiếu hủy chỉ hiện ở đây sau khi được phê duyệt trên Web quản trị.',
     columns: {
@@ -328,6 +330,8 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     legend: 'Phiếu xuất có thể hủy',
     loading: 'Đang tải danh sách xuất kho',
     loadFailed: 'Không xác nhận được danh sách xuất kho. Hãy kiểm tra kết nối.',
+    cutOff: (count: number) =>
+      `Có quá nhiều phiếu nên chỉ tra cứu được ${count.toLocaleString('ko-KR')} phiếu`,
     none: 'Không có phiếu xuất nào hủy được',
     noneWhy: 'Phiếu đã nhận thì phải hủy nhập kho sản xuất trước.',
     noWarehouse: 'Thiết bị này chưa được gán kho',

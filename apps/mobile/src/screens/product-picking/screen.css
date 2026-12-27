@@ -23,11 +23,6 @@
   color: var(--on-surface-muted, inherit);
 }
 
-.picking__cut-off {
-  color: var(--on-surface-muted, inherit);
-  text-align: center;
-}
-
 .picking__pick {
   width: 100%;
 }

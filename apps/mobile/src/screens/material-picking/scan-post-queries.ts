@@ -4,17 +4,24 @@ import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tan
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
 import type { GoodsIssue } from './issue-cancel';
-import { issueLinesKey } from './issue-cancel-queries';
+import {
+  cutOffCountOf,
+  issueLinesKey,
+  issuesOf,
+  readAwaitingIssues,
+  type AwaitingIssues,
+} from './issue-cancel-queries';
 import { pickingKeys } from './queries';
-
-const LIST_SIZE = 200;
 
 const scanPostKeys = {
   issues: ['picking-scan-post-issues'] as const,
   ofWarehouse: (warehouseId: number | null) => ['picking-scan-post-issues', warehouseId] as const,
 };
 
-export const useScanPostIssues = (warehouseId: number | null): UseQueryResult<GoodsIssue[]> => {
+const useScanPostIssuesQuery = <Selected>(
+  warehouseId: number | null,
+  select: (data: AwaitingIssues) => Selected,
+): UseQueryResult<Selected> => {
   const { client } = useApiClient();
 
   return useQuery({
@@ -22,19 +29,17 @@ export const useScanPostIssues = (warehouseId: number | null): UseQueryResult<Go
     enabled: warehouseId !== null,
     staleTime: 0,
     refetchOnMount: 'always',
-    queryFn: async ({ signal }) =>
-      (
-        await runRequest(() =>
-          client.GET('/logistics/goods-issues', {
-            params: {
-              query: { awaitingScanPostOnly: true, sort: 'issuedAt,asc', size: LIST_SIZE },
-            },
-            signal,
-          }),
-        )
-      ).items,
+    queryFn: ({ signal }) =>
+      readAwaitingIssues(client, { awaitingScanPostOnly: true, sort: 'issuedAt,asc' }, signal),
+    select,
   });
 };
+
+export const useScanPostIssues = (warehouseId: number | null): UseQueryResult<GoodsIssue[]> =>
+  useScanPostIssuesQuery(warehouseId, issuesOf);
+
+export const useScanPostCutOffCount = (warehouseId: number | null): number | null =>
+  useScanPostIssuesQuery(warehouseId, cutOffCountOf).data ?? null;
 
 export interface ScanPostVariables {
   goodsIssueId: number;
