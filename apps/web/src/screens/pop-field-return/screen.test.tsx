@@ -257,6 +257,7 @@ const render = (options: Options = {}) => {
             { code: 'CONTAMINATED', codeName: '오염' },
             { code: 'DROPPED', codeName: '낙하' },
           ],
+          page: { page: 1, size: 200, total: 2 },
         }),
     },
     {

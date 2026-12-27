@@ -2,6 +2,7 @@ import type { ApiClient } from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../api-context';
+import { fetchCodeValueList } from '../code-value-list';
 import { runRequest } from '../request';
 import { localName } from '../master-name';
 
@@ -49,13 +50,10 @@ export const useItemTypeOptions = (enabled: boolean): UseQueryResult<ItemTypeOpt
   return useQuery({
     queryKey: itemPickerKeys.types,
     enabled,
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: ITEM_TYPE_CODE_GROUP, size: 100 } },
-          signal,
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: ITEM_TYPE_CODE_GROUP,
+      });
 
       return data.items.map((item) => ({
         code: item.code,

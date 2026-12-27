@@ -2,6 +2,7 @@ import type { components } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { preferPrinter } from '../../patterns/pop-printer-choice';
 import { terminalPrinters } from '../../patterns/pop-terminal-printers';
 import { runRequest } from '../../patterns/request';
@@ -246,13 +247,8 @@ export const useReissueReasons = (enabled: boolean): UseQueryResult<CodeValue[]>
   return useQuery({
     queryKey: productionFlowKeys.reissueReasons,
     enabled,
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: 'REISSUE_REASON', page: 1, size: 100 } },
-          signal,
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, { codeGroupCode: 'REISSUE_REASON' });
 
       return withoutSystemReissueReasons(data.items);
     },
@@ -265,19 +261,10 @@ export const useVarianceReasons = (enabled: boolean): UseQueryResult<CodeValue[]
   return useQuery({
     queryKey: productionFlowKeys.varianceReasons,
     enabled,
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: {
-            query: {
-              codeGroupCode: 'WORK_ORDER_COMPLETION_VARIANCE_REASON',
-              page: 1,
-              size: 100,
-            },
-          },
-          signal,
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: 'WORK_ORDER_COMPLETION_VARIANCE_REASON',
+      });
 
       return data.items
         .filter((item) => item.isActive)

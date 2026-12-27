@@ -12,6 +12,7 @@ import {
   type StubFetch,
   type StubRoute,
 } from '../../test/api-harness';
+import { CODE_VALUE_LIST_KEY } from '../../patterns/code-value-list';
 import { pickDate } from '../../test/date-picker';
 import {
   codeGroupFixtures,
@@ -810,6 +811,23 @@ describe('CommonCodeScreen — 코드그룹 사용 중지 (C22)', () => {
       ).toBeGreaterThan(beforeList);
     });
   });
+
+  it('중지에 성공하면 다른 화면이 받아 둔 그 그룹의 코드값 목록도 다음에 다시 받게 한다', async () => {
+    const { user, queryClient } = await openEditForm();
+    const listOfOtherScreen = [...CODE_VALUE_LIST_KEY, { codeGroupCode: 'LOT_STATUS' }];
+    queryClient.setQueryData(listOfOtherScreen, {
+      items: [],
+      page: { page: 1, size: 200, total: 0 },
+      truncated: false,
+    });
+
+    await user.click(within(codeGroupFormPane()).getByRole('button', { name: '사용 중지' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: '사용 중지' }));
+
+    await waitFor(() => {
+      expect(queryClient.getQueryState(listOfOtherScreen)?.isInvalidated).toBe(true);
+    });
+  });
 });
 
 describe('CommonCodeScreen — 나가는 중인 코드그룹 저장의 매임과 잠금 (G-30)', () => {
@@ -1311,6 +1329,26 @@ describe('CommonCodeScreen — 코드값 상세와 수정 (C30·C31·C32·C33·C
     await waitFor(() => {
       expect(codeValueRequests(requests).length).toBeGreaterThan(beforeList);
       expect(requestsTo(requests, `${CODE_VALUES_PATH}/2001`).length).toBeGreaterThan(beforeDetail);
+    });
+  });
+
+  it('저장에 성공하면 다른 화면이 받아 둔 코드값 목록을 다음에 다시 받게 한다', async () => {
+    const { user, queryClient } = await openCodeValueForm([updateRoute]);
+    const listOfOtherScreen = [
+      ...CODE_VALUE_LIST_KEY,
+      { codeGroupCode: 'LOT_STATUS', includeInactive: true },
+    ];
+    queryClient.setQueryData(listOfOtherScreen, {
+      items: [],
+      page: { page: 1, size: 200, total: 0 },
+      truncated: false,
+    });
+
+    await user.type(screen.getByLabelText('코드명'), 'X');
+    await user.click(within(codeValueFormPane()).getByRole('button', { name: '저장' }));
+
+    await waitFor(() => {
+      expect(queryClient.getQueryState(listOfOtherScreen)?.isInvalidated).toBe(true);
     });
   });
 });

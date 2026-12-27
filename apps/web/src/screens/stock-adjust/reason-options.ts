@@ -2,6 +2,7 @@ import type { components } from '@omf-mes/api-client';
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { runRequest } from '../../patterns/request';
 import type { LookupResult, ReferenceSource } from './lookups';
 import type { LookupEntry, PageMeta } from './types';
@@ -52,14 +53,12 @@ export const useAdjustReasonLookup = (): LookupResult => {
   const valueQuery = useQuery({
     queryKey: reasonLookupKeys.values(groupId ?? 0),
     enabled: groupId !== null,
-    queryFn: ({ signal }) => {
+    queryFn: (context) => {
       if (groupId === null) {
         throw new Error('조정 사유 코드 그룹을 찾기 전에는 코드값을 조회하지 않습니다.');
       }
 
-      return runRequest(() =>
-        client.GET('/mdm/code-values', { params: { query: { codeGroupId: groupId } }, signal }),
-      );
+      return fetchCodeValueList(context, client, { codeGroupId: groupId });
     },
   });
 

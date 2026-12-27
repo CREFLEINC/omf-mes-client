@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { plantIdQuery } from '../../patterns/master-data-plant';
 import { masterName } from '../../patterns/master-name';
@@ -245,13 +246,10 @@ export const useDependencyTypeOptions = (): UseQueryResult<DependencyTypeOption[
 
   return useQuery({
     queryKey: ['routing-dependency-types'] as const,
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: 'ROUTING_OPERATION_DEPENDENCY_TYPE' } },
-          signal,
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: 'ROUTING_OPERATION_DEPENDENCY_TYPE',
+      });
 
       return data.items
         .filter((item) => item.isActive)
@@ -346,13 +344,8 @@ export const useProcessTypeOptions = (): UseQueryResult<ProcessTypeOption[]> => 
 
   return useQuery({
     queryKey: processKeys.types,
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: 'PROCESS_TYPE' } },
-          signal,
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, { codeGroupCode: 'PROCESS_TYPE' });
 
       return data.items
         .filter((item) => item.isActive)

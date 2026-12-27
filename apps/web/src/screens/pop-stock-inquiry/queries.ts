@@ -17,6 +17,7 @@ import {
 
 import { locationMarkerLabel } from '../../patterns/location-label';
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { itemOptionLabel } from '../../patterns/item-select';
 import { codeValueName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
@@ -112,13 +113,11 @@ export const useQualityOptions = (): readonly QualityOption[] => {
   const query = useQuery({
     queryKey: popStockKeys.qualityNames,
     staleTime: 5 * 60_000,
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: 'LOT_STATUS', includeInactive: true, size: 100 } },
-          signal,
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: 'LOT_STATUS',
+        includeInactive: true,
+      });
 
       return data.items.map((value) => ({
         code: value.code,

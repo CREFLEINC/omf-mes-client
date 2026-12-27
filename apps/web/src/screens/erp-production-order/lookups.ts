@@ -3,7 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { fetchAllPages } from '../../patterns/fetch-all-pages';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { masterName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
 import { fetchUomList } from '../../patterns/uom-list';
@@ -60,15 +60,11 @@ const useCodeLookup = (groupCode: string): CodeLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.codes(groupCode),
-    queryFn: async ({ signal }) => {
-      const data = await fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/mdm/code-values', {
-            params: { query: { codeGroupCode: groupCode, includeInactive: true, page, size } },
-            signal,
-          }),
-        ),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: groupCode,
+        includeInactive: true,
+      });
       return data.items.map((value) => ({
         value: value.code,
         label: masterName(value, value.codeName),

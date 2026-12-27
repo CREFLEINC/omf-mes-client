@@ -3,6 +3,7 @@ import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query
 
 import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest } from '../../patterns/request';
 import { toListQuery, type StatusFilters } from './filters';
@@ -307,21 +308,13 @@ export const useReasonNames = (): UseQueryResult<Map<string, string>> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: ['material-issue-status', 'reasons'] as const,
-    queryFn: async ({ signal }) =>
+    queryFn: async (context) =>
       new Map(
         (
-          await runRequest(() =>
-            client.GET('/mdm/code-values', {
-              params: {
-                query: {
-                  codeGroupCode: 'MATERIAL_ISSUE_REQUEST_REASON',
-                  includeInactive: true,
-                  size: 100,
-                },
-              },
-              signal,
-            }),
-          )
+          await fetchCodeValueList(context, client, {
+            codeGroupCode: 'MATERIAL_ISSUE_REQUEST_REASON',
+            includeInactive: true,
+          })
         ).items.map((item) => [item.code, item.codeName]),
       ),
   });

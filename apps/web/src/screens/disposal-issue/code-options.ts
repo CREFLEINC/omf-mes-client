@@ -3,8 +3,8 @@ import { messages } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { codeValueName } from '../../patterns/master-name';
-import { runRequest } from '../../patterns/request';
 
 import type { DisposalCodeKey, SelectOption, WarehouseEntry } from './types';
 
@@ -91,13 +91,11 @@ const useCodeGroup = (groupCode: string) => {
 
   return useQuery({
     queryKey: ['disposal-issue-lookups', 'code-values', groupCode],
-    queryFn: async ({ signal }): Promise<CodeGroupList> => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: groupCode, includeInactive: true, size: 100 } },
-          signal,
-        }),
-      );
+    queryFn: async (context): Promise<CodeGroupList> => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: groupCode,
+        includeInactive: true,
+      });
 
       return {
         values: data.items.filter((item) => item.isActive).map((item) => item.code),

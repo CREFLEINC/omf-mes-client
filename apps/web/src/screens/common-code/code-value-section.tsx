@@ -4,6 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useEffect, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { CODE_VALUE_LIST_KEY } from '../../patterns/code-value-list';
 import { SaveErrorBanner, codeLockMessage, useMasterWrite } from '../../patterns/master';
 import { CodeValueFormPane } from './code-value-form-pane';
 import { CodeValueListPane } from './code-value-list-pane';
@@ -39,6 +40,7 @@ const TRACE_CODE_NAMES_KEY = [...traceTreeKeys.all, 'codes'] as const;
 
 const CODE_VALUE_WRITE_KEYS = [
   codeValueKeys.all,
+  CODE_VALUE_LIST_KEY,
   OA_PLANTS_AND_CODES_KEY,
   REINSPECTION_REASONS_KEY,
   STOCK_CODE_NAMES_KEY,

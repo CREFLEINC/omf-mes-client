@@ -2,6 +2,7 @@ import type { components, paths } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { fetchAllPages, type AllPagesResult } from '../../patterns/fetch-all-pages';
 import { codeValueName } from '../../patterns/master-name';
 import { requireIfMatch, useMasterWrite, type MasterWriteResult } from '../../patterns/master';
@@ -196,13 +197,8 @@ export const useQualityStatusNames = (): ((code: string) => string) => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: layoutKeys.qualityStatuses,
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: 'LOT_STATUS', includeInactive: true, size: 100 } },
-          signal,
-        }),
-      ),
+    queryFn: (context) =>
+      fetchCodeValueList(context, client, { codeGroupCode: 'LOT_STATUS', includeInactive: true }),
   });
   const names = new Map(
     (query.data?.items ?? []).map((value) => [value.code, codeValueName('LOT_STATUS', value)]),

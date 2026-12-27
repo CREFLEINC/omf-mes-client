@@ -2,8 +2,8 @@ import { messages } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { masterName } from '../../patterns/master-name';
-import { runRequest } from '../../patterns/request';
 import type { SelectOption, StocktakingCodeKey } from './types';
 
 export type CodeValueLists = Record<StocktakingCodeKey, readonly string[]>;
@@ -45,19 +45,11 @@ const useCodeGroup = (key: StocktakingCodeKey) => {
 
   return useQuery({
     queryKey: ['stocktaking-lookups', 'code-values', STOCKTAKING_CODE_GROUPS[key]],
-    queryFn: async ({ signal }): Promise<CodeGroupList> => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: {
-            query: {
-              codeGroupCode: STOCKTAKING_CODE_GROUPS[key],
-              includeInactive: true,
-              size: 100,
-            },
-          },
-          signal,
-        }),
-      );
+    queryFn: async (context): Promise<CodeGroupList> => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: STOCKTAKING_CODE_GROUPS[key],
+        includeInactive: true,
+      });
 
       return {
         values: data.items.filter((item) => item.isActive).map((item) => item.code),

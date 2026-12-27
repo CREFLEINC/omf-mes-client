@@ -3,11 +3,11 @@ import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { masterName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
 import type { SelectOption } from './types';
 import { useAllPartners, type AllPartners } from '../../patterns/all-partners';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { fetchPlantList } from '../../patterns/plant-list';
 import { fetchUomList } from '../../patterns/uom-list';
 
@@ -107,15 +107,11 @@ export const useCodeLookup = (codeGroupCode: string, enabled = true): CodeLookup
   const query = useQuery({
     queryKey: lookupKeys.code(codeGroupCode),
     enabled,
-    queryFn: async ({ signal }) => {
-      const data = await fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/mdm/code-values', {
-            params: { query: { codeGroupCode, includeInactive: true, page, size } },
-            signal,
-          }),
-        ),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode,
+        includeInactive: true,
+      });
       return data.items.map((value) => ({
         value: value.code,
         label: masterName(value, value.codeName),

@@ -3,6 +3,7 @@ import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query
 import { useCallback } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { terminalPrinters } from '../../patterns/pop-terminal-printers';
 import { runRequest } from '../../patterns/request';
@@ -139,27 +140,16 @@ export const usePrinters = (): UseQueryResult<Printer[]> => {
   });
 };
 
-const REISSUE_REASON_PAGE_SIZE = 100;
-
 export const useReissueReasons = (enabled: boolean): UseQueryResult<CodeValue[]> => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: popLocationLabelKeys.reissueReasons,
     enabled,
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: {
-            query: {
-              codeGroupCode: REISSUE_REASON_GROUP_CODE,
-              page: 1,
-              size: REISSUE_REASON_PAGE_SIZE,
-            },
-          },
-          signal,
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: REISSUE_REASON_GROUP_CODE,
+      });
 
       return withoutSystemReissueReasons(data.items);
     },

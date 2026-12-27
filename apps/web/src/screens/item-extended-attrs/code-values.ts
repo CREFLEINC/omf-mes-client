@@ -1,9 +1,9 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { runRequest } from '../../patterns/request';
 import type { CodeValueOption } from './options';
 import { localName } from '../../patterns/master-name';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 
 export const CODE_GROUPS = {
   itemType: 'ITEM_TYPE',
@@ -19,8 +19,6 @@ export const codeValueKeys = {
     ['item-extended-attrs-code-values', codeGroupCode, includeInactive] as const,
 };
 
-const CODE_VALUE_SIZE = 100;
-
 export interface CodeValueQueryOptions {
   enabled?: boolean;
   includeInactive?: boolean;
@@ -35,19 +33,8 @@ export const useCodeValueOptions = (
   return useQuery({
     queryKey: codeValueKeys.group(codeGroupCode, includeInactive),
     enabled,
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: {
-            query: {
-              codeGroupCode,
-              size: CODE_VALUE_SIZE,
-              ...(includeInactive ? { includeInactive: true } : {}),
-            },
-          },
-          signal,
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, { codeGroupCode, includeInactive });
 
       return data.items.map((item) => ({
         code: item.code,

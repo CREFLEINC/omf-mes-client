@@ -2,6 +2,7 @@ import type { ApiClient } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { masterName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
@@ -135,25 +136,10 @@ export const useLookups = (): UseQueryResult<Lookups> => {
       const [warehouses, releaseReasons, reinstatementReasons, uoms, holdReasons] =
         await Promise.all([
           fetchWarehouseList(context, client, { includeInactive: false }),
-          runRequest(() =>
-            client.GET('/mdm/code-values', {
-              params: { query: { codeGroupCode: 'LOT_HOLD_RELEASE_REASON' } },
-              signal,
-            }),
-          ),
-          runRequest(() =>
-            client.GET('/mdm/code-values', {
-              params: { query: { codeGroupCode: 'STOCK_REINSTATEMENT_REASON' } },
-              signal,
-            }),
-          ),
+          fetchCodeValueList(context, client, { codeGroupCode: 'LOT_HOLD_RELEASE_REASON' }),
+          fetchCodeValueList(context, client, { codeGroupCode: 'STOCK_REINSTATEMENT_REASON' }),
           fetchUomList(context, client),
-          runRequest(() =>
-            client.GET('/mdm/code-values', {
-              params: { query: { codeGroupCode: 'LOT_HOLD_REASON' } },
-              signal,
-            }),
-          ),
+          fetchCodeValueList(context, client, { codeGroupCode: 'LOT_HOLD_REASON' }),
         ]);
       const codeOptions = (items: typeof releaseReasons.items): SelectOption[] =>
         items

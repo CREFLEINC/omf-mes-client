@@ -23,6 +23,8 @@ import {
   type InspectionRequestDetail,
   type InspectionResultRound,
 } from './types';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
+import type { SharedMasterReader } from '../../patterns/shared-master-list';
 
 type InspectionDefectInput = components['schemas']['InspectionDefectInput'];
 type InspectionMeasurementInput = components['schemas']['InspectionMeasurementInput'];
@@ -30,8 +32,6 @@ type InspectionMeasurementInput = components['schemas']['InspectionMeasurementIn
 type Client = ApiClient['client'];
 
 const MEASUREMENTS_PAGE_SIZE = 500;
-
-const CODE_VALUES_PAGE_SIZE = 200;
 
 const ALL_KEY = ['iqc-inspection'] as const;
 
@@ -286,19 +286,19 @@ export const useMeasurements = (
   });
 };
 
-const fetchCodeValues = (client: Client, codeGroupCode: string): Promise<CodeValueResponse[]> =>
-  runRequest(() =>
-    client.GET('/mdm/code-values', {
-      params: { query: { codeGroupCode, page: 1, size: CODE_VALUES_PAGE_SIZE } },
-    }),
-  ).then((response) => response.items);
+const fetchCodeValues = (
+  reader: SharedMasterReader,
+  client: Client,
+  codeGroupCode: string,
+): Promise<CodeValueResponse[]> =>
+  fetchCodeValueList(reader, client, { codeGroupCode }).then((response) => response.items);
 
 export const useCodeValues = (codeGroupCode: string): UseQueryResult<CodeValueResponse[]> => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: iqcInspectionKeys.codeValues(codeGroupCode),
-    queryFn: () => fetchCodeValues(client, codeGroupCode),
+    queryFn: (context) => fetchCodeValues(context, client, codeGroupCode),
   });
 };
 

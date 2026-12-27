@@ -12,6 +12,7 @@ import {
 } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import {
   fetchMaterialLotPairs,
   fetchMaterialLotPurchaseOrders,
@@ -65,13 +66,10 @@ export const useReissueReasons = (enabled: boolean): UseQueryResult<ReissueReaso
   return useQuery({
     queryKey: ['pop-material-lot-label', 'reissue-reasons'],
     enabled,
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: REISSUE_REASON_CODE_GROUP } },
-          signal,
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: REISSUE_REASON_CODE_GROUP,
+      });
 
       return withoutSystemReissueReasons(
         data.items.map((item) => ({ code: item.code, name: masterName(item, item.codeName) })),

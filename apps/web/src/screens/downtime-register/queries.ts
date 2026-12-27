@@ -2,6 +2,7 @@ import type { ApiClient } from '@omf-mes/api-client';
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { masterName } from '../../patterns/master-name';
 import { plantToday } from '../../patterns/plant-time';
 import { runRequest } from '../../patterns/request';
@@ -27,8 +28,6 @@ export const downtimeRegisterKeys = {
 };
 
 const DOWNTIME_REASON_GROUP_CODE = 'DOWNTIME_REASON';
-
-const REASON_OPTION_SIZE = 100;
 
 export const toLocalDay = (at: Date): string => plantToday(at);
 
@@ -173,18 +172,10 @@ export const useReasonOptions = (): ReasonOptionsResult => {
 
   const query = useQuery({
     queryKey: downtimeRegisterKeys.reasonOptions,
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: {
-            query: {
-              codeGroupCode: DOWNTIME_REASON_GROUP_CODE,
-              size: REASON_OPTION_SIZE,
-            },
-          },
-          signal,
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: DOWNTIME_REASON_GROUP_CODE,
+      });
 
       return data.items.map((item) => ({
         code: item.code,

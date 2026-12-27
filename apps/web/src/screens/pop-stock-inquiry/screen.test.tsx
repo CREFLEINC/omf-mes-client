@@ -506,6 +506,7 @@ const routes = (options: Options): StubRoute[] => [
             isActive: true,
           },
         ],
+        page: { page: 1, size: 200, total: 2 },
       }),
   },
   {

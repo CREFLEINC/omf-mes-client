@@ -7,6 +7,7 @@ import {
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { requireIfMatch, useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest, toApiError } from '../../patterns/request';
 import type { ReceiptFilterQuery } from './filters';
@@ -56,13 +57,8 @@ export const useSupplierReturnCodeValues = (
 
   return useQuery({
     queryKey: receiptKeys.codeValues(codeGroupCode),
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode, page: 1, size: 200 } },
-          signal,
-        }),
-      ).then((response) => response.items),
+    queryFn: (context) =>
+      fetchCodeValueList(context, client, { codeGroupCode }).then((response) => response.items),
   });
 };
 
