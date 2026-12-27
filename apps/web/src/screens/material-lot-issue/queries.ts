@@ -3,6 +3,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
+import { fetchPlantList } from '../../patterns/plant-list';
 import { runRequest } from '../../patterns/request';
 import type { Group } from './types';
 
@@ -70,14 +71,8 @@ export const usePlants = (scopes: readonly SessionScope[]): UseQueryResult<Plant
   const { client } = useApiClient();
   return useQuery({
     queryKey: materialLotIssueKeys.plants,
-    queryFn: async ({ signal }) =>
-      (
-        await fetchAllPages((page, size) =>
-          runRequest(() =>
-            client.GET('/mdm/plants', { params: { query: { page, size } }, signal }),
-          ),
-        )
-      ).items,
+    queryFn: async (context) =>
+      (await fetchPlantList(context, client, { includeInactive: false })).items,
     select: (plants) =>
       plants
         .filter((plant) => plant.isActive && inDataScope(plant, scopes))

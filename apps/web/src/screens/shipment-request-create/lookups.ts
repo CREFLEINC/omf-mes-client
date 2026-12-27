@@ -8,6 +8,7 @@ import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { runRequest } from '../../patterns/request';
 import type { LookupEntry, PageMeta } from './types';
 import { useAllPartners } from '../../patterns/all-partners';
+import { fetchBusinessUnitList } from '../../patterns/business-unit-list';
 import { fetchUomList } from '../../patterns/uom-list';
 
 const t = messages.shipmentRequestCreate;
@@ -150,12 +151,7 @@ export const useBusinessUnitOptions = (scopes: readonly DataScope[]): LookupResu
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.businessUnits,
-    queryFn: ({ signal }) =>
-      fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/mdm/business-units', { params: { query: { page, size } }, signal }),
-        ),
-      ),
+    queryFn: (context) => fetchBusinessUnitList(context, client, { includeInactive: false }),
   });
   const data = query.data;
 

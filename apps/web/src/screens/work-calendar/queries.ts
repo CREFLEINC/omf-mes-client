@@ -3,6 +3,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
+import { fetchPlantList } from '../../patterns/plant-list';
 import { runRequest } from '../../patterns/request';
 import { nextCalendarCode } from './calendar-code';
 import type { CalendarFilters, WorkCalendar } from './types';
@@ -237,10 +238,7 @@ export const usePlantTargets = (): TargetOption[] => {
 
   const plants = useQuery({
     queryKey: ['lookups', 'plants'] as const,
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/plants', { params: { query: { includeInactive: true } }, signal }),
-      ),
+    queryFn: (context) => fetchPlantList(context, client, { includeInactive: true }),
   });
 
   return (

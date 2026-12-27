@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
 
 import { useApiClient } from './api-context';
+import { fetchPlantList } from './plant-list';
 import { runRequest } from './request';
 import { useSession } from './session';
 
@@ -67,7 +68,8 @@ export const usePlantsAndOaCodes = () => {
     queryKey: PLANTS_AND_OA_CODES_KEY,
     enabled: session !== null && session !== undefined,
     staleTime: Infinity,
-    queryFn: async ({ signal }) => {
+    queryFn: async (context) => {
+      const { signal } = context;
       const [codes, plants] = await Promise.all([
         runRequest(() =>
           client.GET('/mdm/code-values', {
@@ -75,7 +77,7 @@ export const usePlantsAndOaCodes = () => {
             signal,
           }),
         ),
-        runRequest(() => client.GET('/mdm/plants', { params: { query: { size: 100 } }, signal })),
+        fetchPlantList(context, client, { includeInactive: false }),
       ]);
       return { codes: new Set(codes.items.map((item) => item.code)), plants: plants.items };
     },

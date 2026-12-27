@@ -9,6 +9,7 @@ import { type MasterDataPlant, plantSelectOf } from './master-data-plant';
 import { runRequest } from './request';
 import { Select } from './select';
 import { localName } from './master-name';
+import { fetchPlantList } from './plant-list';
 
 export interface WarehouseFilters {
   q: string;
@@ -55,10 +56,7 @@ export const useWarehouseFilterOptions = (
   const { client } = useApiClient();
   const plants = useQuery({
     queryKey: ['warehouse-filter', 'plants'],
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/plants', { params: { query: { includeInactive: true } }, signal }),
-      ),
+    queryFn: (context) => fetchPlantList(context, client, { includeInactive: true }),
   });
   const types = useQuery({
     queryKey: ['warehouse-filter', 'warehouse-types'],

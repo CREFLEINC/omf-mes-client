@@ -8,6 +8,7 @@ import { masterName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
 import type { SelectOption } from './types';
 import { useAllPartners, type AllPartners } from '../../patterns/all-partners';
+import { fetchPlantList } from '../../patterns/plant-list';
 import { fetchUomList } from '../../patterns/uom-list';
 
 const t = messages.erpPurchaseOrder;
@@ -72,10 +73,8 @@ export const usePlantLookup = (): NameLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.plants,
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/plants', { params: { query: { includeInactive: true } }, signal }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchPlantList(context, client, { includeInactive: true });
       return data.items.map((item) => ({
         value: String(item.plantId),
         label: `${item.plantCode} · ${item.plantName}`,

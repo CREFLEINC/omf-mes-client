@@ -3,6 +3,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
+import { fetchPlantList } from '../../patterns/plant-list';
 import { runRequest } from '../../patterns/request';
 
 export type Worker = components['schemas']['Worker'];
@@ -50,15 +51,8 @@ export const usePlantOptions = (): SelectOption[] => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: workerKeys.plants,
-    queryFn: async ({ signal }) => {
-      const data = await fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/mdm/plants', {
-            params: { query: { includeInactive: true, page, size } },
-            signal,
-          }),
-        ),
-      );
+    queryFn: async (context) => {
+      const data = await fetchPlantList(context, client, { includeInactive: true });
       return data.items.map((item) => ({
         value: String(item.plantId),
         label: `${item.plantCode} · ${item.plantName}`,

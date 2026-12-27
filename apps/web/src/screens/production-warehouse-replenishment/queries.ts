@@ -30,6 +30,7 @@ import {
   type ReplenishmentRequestView,
 } from './types';
 import { localName } from '../../patterns/master-name';
+import { fetchPlantList } from '../../patterns/plant-list';
 
 type Plant = components['schemas']['Plant'];
 type PageMeta = components['schemas']['PageMeta'];
@@ -73,14 +74,8 @@ export const usePlants = (): UseQueryResult<Plant[]> => {
   const inCurrentPlant = useCurrentPlantFilter();
   return useQuery({
     queryKey: replenishmentKeys.plants,
-    queryFn: async ({ signal }) =>
-      (
-        await fetchAllPages((page, size) =>
-          runRequest(() =>
-            client.GET('/mdm/plants', { params: { query: { page, size } }, signal }),
-          ),
-        )
-      ).items,
+    queryFn: async (context) =>
+      (await fetchPlantList(context, client, { includeInactive: false })).items,
     select: (plants) =>
       plants
         .filter((plant) => plant.isActive && inCurrentPlant(plant.plantId))

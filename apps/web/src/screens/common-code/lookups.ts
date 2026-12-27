@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchBusinessUnitList } from '../../patterns/business-unit-list';
+import { fetchPlantList } from '../../patterns/plant-list';
 import { runRequest } from '../../patterns/request';
 import { departmentKeys } from './department-queries';
 import type { LookupEntry, PageMeta } from './types';
@@ -29,10 +31,7 @@ export const useBusinessUnitOptions = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.businessUnits,
     enabled,
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/business-units', { params: { query: { includeInactive: true } }, signal }),
-      ),
+    queryFn: (context) => fetchBusinessUnitList(context, client, { includeInactive: true }),
   });
 
   const data = query.data;
@@ -83,10 +82,7 @@ export const usePlantOptions = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.plants,
     enabled,
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/plants', { params: { query: { includeInactive: true } }, signal }),
-      ),
+    queryFn: (context) => fetchPlantList(context, client, { includeInactive: true }),
   });
 
   const data = query.data;
