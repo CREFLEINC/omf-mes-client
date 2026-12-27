@@ -99,6 +99,7 @@ export const useExcessLots = (enabled = true): UseQueryResult<ExcessLot[]> => {
                         plantId,
                         statusCode: ['RECEIVED'],
                         erpSendModeCode: 'ON_FINALIZE',
+                        hasUnallocated: true,
                         page,
                         size,
                       },

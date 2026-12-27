@@ -95,7 +95,6 @@ export const warehouseLayout = {
     empty: '재고 없음',
     loadFailed: '재고를 불러오지 못했습니다.',
     retry: '다시 시도',
-    truncated: '재고 일부만 표시됩니다.',
   },
 
   locations: {

@@ -29,6 +29,7 @@ export const useCancellableTransfers = (
               dispatchCancelableOnly: true,
               fromWarehouseId: warehouseId,
               size: RECENT_SIZE,
+              withLines: true,
             },
           },
           signal,

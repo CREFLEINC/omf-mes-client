@@ -33,6 +33,8 @@ export const splitLotKeys = {
   all: ['split-material-lots'] as const,
   list: (plantId: number | null, state: LabelState, period: LabelRange) =>
     ['split-material-lots', plantId, state, state === 'PRINTED' ? period : null] as const,
+  unprintedOfLots: (plantId: number | null, lotIds: readonly number[]) =>
+    ['split-material-lots', plantId, 'UNPRINTED', 'lots', lotIds] as const,
 };
 
 const daysBefore = (date: string, days: number): string => {
@@ -88,6 +90,49 @@ export const useSplitMaterialLots = (
       });
 
       return { items: all.items, unprintedCount };
+    },
+  });
+};
+
+const LOTS_PER_REQUEST = 200;
+
+export const useUnprintedSplitLotsOf = (
+  plantId: number | null,
+  lotIds: readonly number[],
+): UseQueryResult<SplitMaterialLot[]> => {
+  const { client } = useApiClient();
+  const wanted = [...new Set(lotIds)].sort((left, right) => left - right);
+
+  return useQuery({
+    queryKey: splitLotKeys.unprintedOfLots(plantId, wanted),
+    enabled: plantId !== null,
+    queryFn: async ({ signal }) => {
+      const groups = Array.from(
+        { length: Math.ceil(wanted.length / LOTS_PER_REQUEST) },
+        (_, index) => wanted.slice(index * LOTS_PER_REQUEST, (index + 1) * LOTS_PER_REQUEST),
+      );
+      const found = await Promise.all(
+        groups.map((group) =>
+          fetchAllPages((page, size) =>
+            runRequest(() =>
+              client.GET('/logistics/split-material-lots', {
+                params: {
+                  query: {
+                    plantId: plantId ?? 0,
+                    labelState: 'UNPRINTED',
+                    lotIds: group,
+                    page,
+                    size,
+                  },
+                },
+                signal,
+              }),
+            ),
+          ),
+        ),
+      );
+
+      return found.flatMap((each) => each.items);
     },
   });
 };

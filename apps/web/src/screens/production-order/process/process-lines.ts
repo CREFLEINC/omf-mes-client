@@ -55,7 +55,7 @@ export const orderLines = (
 /** W/O 의 품목·공정에 맞춰 순서를 정한 라인. 이력을 못 받아도 라인은 모두 보인다. */
 export const useOrderedLines = (
   plantId: number | null,
-  { itemId, itemCode }: { itemId: number; itemCode: string | undefined },
+  itemId: number,
   processIds: readonly number[],
   lines: readonly PlanLine[],
 ) => {
@@ -90,18 +90,17 @@ export const useOrderedLines = (
     },
   });
   const history = useQuery({
-    queryKey: ['production-order-line-history', plantId, itemCode, plannedStartFrom],
-    enabled: plantId !== null && itemCode !== undefined,
+    queryKey: ['production-order-line-history', plantId, itemId, plannedStartFrom],
+    enabled: plantId !== null,
     staleTime: Infinity,
     queryFn: async ({ signal }): Promise<LineHistory[]> => {
-      // itemQ 는 코드·이름 부분 일치라 orderLines 가 itemId 로 다시 거른다
       const { items } = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/production/work-orders', {
             params: {
               query: {
                 plantId: plantId ?? 0,
-                itemQ: itemCode ?? '',
+                itemId,
                 plannedStartFrom,
                 plannedStartTo,
                 sort: 'plannedStartAt,desc',

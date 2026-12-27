@@ -69,7 +69,7 @@ const mount = (options: Options = {}) => {
   const cancels: Request[] = [];
   const sentQueries: Record<string, string>[] = [];
   const answers = [...(options.answers ?? [])];
-  const server = { statusCode: 'REGISTERED', received: false, versionNo: 1 };
+  const server = { statusCode: 'REGISTERED', received: false, versionNo: 1, lineRequests: 0 };
   const saved = new Map<string, unknown>();
   const queryClient = createTestQueryClient();
   const pageOf = (items: unknown[]) => ({
@@ -151,13 +151,17 @@ const mount = (options: Options = {}) => {
     const lastId = Number(pathname.split('/').at(-1));
 
     if (pathname === '/logistics/stock-transfers/700:cancel') return cancel(request);
-    if (pathname === '/logistics/stock-transfers/700/lines') return jsonResponse(pageOf(lines));
+    if (pathname === '/logistics/stock-transfers/700/lines') {
+      server.lineRequests += 1;
+      return jsonResponse(pageOf(lines));
+    }
     if (pathname === '/logistics/stock-transfers') {
       if (!searchParams.has('dispatchCancelableOnly')) return jsonResponse(pageOf([]));
       sentQueries.push(Object.fromEntries(searchParams));
       if (options.listFails === true) return jsonResponse({}, { status: 500 });
       const open = !server.received && server.statusCode === 'REGISTERED';
-      return jsonResponse(pageOf(open ? [transfer()] : []));
+      const withLines = searchParams.get('withLines') === 'true';
+      return jsonResponse(pageOf(open ? [{ ...transfer(), ...(withLines ? { lines } : {}) }] : []));
     }
     if (pathname === '/trace/lots') {
       return jsonResponse(
@@ -336,9 +340,9 @@ describe('재고 이동 반출 취소', () => {
     expect(screen.queryByRole('button', { name: t.open })).toBeNull();
   });
 
-  it('보낸 LOT 과 위치, 수량을 보인다', async () => {
+  it('보낸 LOT 과 위치, 수량을 목록 조회 한 번으로 받아 보인다', async () => {
     const user = userEvent.setup();
-    mount({ lotCount: 2 });
+    const { sentQueries, server } = mount({ lotCount: 2 });
     await openTransfer(user);
 
     const table = await screen.findByRole('table');
@@ -349,6 +353,8 @@ describe('재고 이동 반출 취소', () => {
       .map((row) => row.textContent);
     expect(cells).toEqual(['ABC-123커버', '1LOT-5A1.150EA', '2LOT-4A1.2200EA']);
     expect(screen.getByText(t.facts.to).parentElement).toHaveTextContent(/WH.B 자재창고 B/);
+    expect(sentQueries.every((query) => query.withLines === 'true')).toBe(true);
+    expect(server.lineRequests).toBe(0);
   });
 
   it('사유를 고르고 확인해야 사번과 버전을 실어 보내고, 끝나면 재고 이동으로 돌아간다', async () => {

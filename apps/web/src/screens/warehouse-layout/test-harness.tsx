@@ -28,6 +28,7 @@ export const WAREHOUSES_PATH = '/mdm/warehouses';
 export const LOCATIONS_PATH = '/mdm/locations';
 export const UPLOAD_PATH = '/app/attachments';
 const BALANCES_PATH = '/inventory/balances';
+const STOCKED_LOCATIONS_PATH = '/inventory/stocked-locations';
 const UOMS_PATH = '/mdm/uoms';
 const CODE_VALUES_PATH = '/mdm/code-values';
 export const UOM_ID = 70;
@@ -214,6 +215,14 @@ const renderSubject = (subject: Subject, script: Script, options: RenderOptions 
           ? jsonResponse(listBody(script.balances ?? []))
           : at(script.stock, index)();
       },
+    },
+    {
+      match: (request) => request.method === 'GET' && pathOf(request) === STOCKED_LOCATIONS_PATH,
+      respond: () =>
+        jsonResponse({
+          locationIds: [...new Set((script.balances ?? []).flatMap((row) => row.locationId ?? []))],
+          inTransitLocationIds: [],
+        }),
     },
     {
       match: (request) => request.method === 'GET' && pathOf(request) === UOMS_PATH,

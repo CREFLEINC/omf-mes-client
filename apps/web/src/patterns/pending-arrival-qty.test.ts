@@ -1,79 +1,41 @@
-import { createApiClient, type components } from '@omf-mes/api-client';
+import { createApiClient } from '@omf-mes/api-client';
 import { describe, expect, it } from 'vitest';
 
 import { createStubFetch, jsonResponse } from '../test/api-harness';
 import { fetchPendingArrivalQty } from './pending-arrival-qty';
 
-type MaterialRequest = components['schemas']['MaterialIssueRequest'];
+const INCOMING = '/logistics/replenishment-requests/incoming';
 
-const LIST = '/logistics/material-issue-requests';
-const ARRIVALS = '/logistics/replenishment-requests/arrivals';
+const clientAnswering = (incomingOf: (itemId: number) => number) => {
+  const queries: URLSearchParams[] = [];
+  const { client } = createApiClient({
+    baseUrl: 'http://api.test',
+    fetch: createStubFetch([
+      {
+        match: (req) => new URL(req.url).pathname === INCOMING,
+        respond: (req) => {
+          const { searchParams } = new URL(req.url);
+          queries.push(searchParams);
 
-const request = (
-  id: number,
-  qty: { requestedQty: number; issuedQty: number } | null,
-  lineCount = 1,
-): MaterialRequest => ({
-  materialIssueRequestId: id,
-  issueRequestNo: `MIR-${String(id)}`,
-  workOrderId: null,
-  destinationLocationId: 501,
-  statusCode: 'REGISTERED',
-  replenishmentStatus: 'DISPATCHED',
-  lineCount,
-  qtySummary: qty === null ? null : { ...qty, closedQty: 0, uomCode: 'EA' },
-});
+          return jsonResponse({
+            items: (searchParams.get('itemIds') ?? '').split(',').map((id) => ({
+              itemId: Number(id),
+              notIssuedQty: incomingOf(Number(id)),
+              onTheWayQty: 0,
+              incomingQty: incomingOf(Number(id)),
+            })),
+          });
+        },
+      },
+    ]),
+  });
 
-const page = (items: unknown[]) =>
-  jsonResponse({ items, page: { page: 1, size: 200, total: items.length } });
+  return { client, queries };
+};
 
 describe('fetchPendingArrivalQty', () => {
-  it('미출고 수량과 아직 받지 않은 출고 수량을 품목별로 더한다', async () => {
-    const queries: URL[] = [];
-    const { client } = createApiClient({
-      baseUrl: 'http://api.test',
-      fetch: createStubFetch([
-        {
-          match: (req) => new URL(req.url).pathname === LIST,
-          respond: (req) => {
-            const url = new URL(req.url);
-            queries.push(url);
-            return page(
-              url.searchParams.get('itemId') === '601'
-                ? [
-                    request(1, { requestedQty: 120, issuedQty: 0 }),
-                    request(2, { requestedQty: 160, issuedQty: 100 }),
-                    request(3, null, 2),
-                  ]
-                : [],
-            );
-          },
-        },
-        {
-          match: (req) => new URL(req.url).pathname === `${LIST}/3`,
-          respond: () =>
-            jsonResponse({
-              materialIssueRequest: request(3, null, 2),
-              lines: [
-                { itemId: 601, requestedQty: 40, issuedQty: 10 },
-                { itemId: 999, requestedQty: 7000, issuedQty: 0 },
-              ],
-            }),
-        },
-        {
-          match: (req) => new URL(req.url).pathname === ARRIVALS,
-          respond: (req) => {
-            const url = new URL(req.url);
-            queries.push(url);
-            return page([
-              url.searchParams.get('receiptState') === 'PARTIAL'
-                ? { lines: [{ itemId: 601, issueQty: 50, receivedQty: 45, remainingQty: 5 }] }
-                : { lines: [{ itemId: 602, issueQty: 9 }] },
-            ]);
-          },
-        },
-      ]),
-    });
+  it('품목을 한 번에 물어 들어올 수량이 있는 품목만 돌려준다', async () => {
+    const { client, queries } = clientAnswering((itemId) => (itemId === 603 ? 0 : itemId - 600));
 
     const pending = await fetchPendingArrivalQty(
       client,
@@ -82,14 +44,34 @@ describe('fetchPendingArrivalQty', () => {
     );
 
     expect([...pending]).toEqual([
-      [601, 120 + 60 + 30 + 5],
-      [602, 9],
+      [601, 1],
+      [602, 2],
     ]);
-    const lists = queries.filter((url) => url.pathname === LIST);
-    expect(lists).toHaveLength(3);
-    expect(lists.every((url) => url.searchParams.get('destinationWarehouseId') === '7001')).toBe(
-      true,
+    expect(queries.map((query) => query.toString())).toEqual([
+      'plantId=11&productionWarehouseId=7001&itemIds=601%2C602%2C603',
+    ]);
+  });
+
+  it('품목이 200개를 넘으면 200개씩 나눠 묻는다', async () => {
+    const { client, queries } = clientAnswering(() => 1);
+    const itemIds = Array.from({ length: 450 }, (_, index) => index + 1);
+
+    const pending = await fetchPendingArrivalQty(
+      client,
+      { plantId: 11, warehouseId: 7001 },
+      itemIds,
     );
-    expect(lists[0]?.search).toContain('DISPATCHED');
+
+    expect(pending.size).toBe(450);
+    expect(queries.map((query) => query.get('itemIds')?.split(',').length)).toEqual([200, 200, 50]);
+  });
+
+  it('품목이 없으면 묻지 않는다', async () => {
+    const { client, queries } = clientAnswering(() => 1);
+
+    const pending = await fetchPendingArrivalQty(client, { plantId: 11, warehouseId: 7001 }, []);
+
+    expect(pending.size).toBe(0);
+    expect(queries).toHaveLength(0);
   });
 });

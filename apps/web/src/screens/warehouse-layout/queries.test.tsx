@@ -7,7 +7,12 @@ import {
   renderHookWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
-import { layoutKeys, useDrawingContent, useLocationStock } from './queries';
+import {
+  layoutKeys,
+  useDrawingContent,
+  useLocationStockPage,
+  useStockedLocationIds,
+} from './queries';
 
 const CONTENT_PATH = `/app/attachments/${String(5001)}/content`;
 const PNG_BYTES = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
@@ -76,38 +81,17 @@ describe('useDrawingContent', () => {
   });
 });
 
-describe('useLocationStock', () => {
-  const BALANCES_PATH = '/inventory/balances';
-
-  const balanceRow = (locationId: number) => ({
-    groupBy: 'LOCATION',
-    locationId,
-    itemId: 1,
-    ownershipTypeCode: 'OWNED',
-    onHandQty: 1,
-    reservedQty: 0,
-    pickedQty: 0,
-    blockedQty: 0,
-    availableQty: 1,
-    uomId: 7,
-  });
-
-  it('US2-4 ⭐ 창고 · 위치 묶음 · 200줄 쪽으로 끝 쪽까지 받는다 — 0 재고 줄은 달라고 하지 않는다', async () => {
+describe('창고 배치도의 재고 조회', () => {
+  it('재고가 있는 위치는 창고마다 한 번만 묻고 도착한 재고가 있는 위치만 쓴다', async () => {
     const calls: URL[] = [];
-    const { result } = renderHookWithProviders(() => useLocationStock(12), {
+    const { result } = renderHookWithProviders(() => useStockedLocationIds(12), {
       fetch: createStubFetch([
         {
-          match: (request) => new URL(request.url).pathname === BALANCES_PATH,
+          match: (request) => new URL(request.url).pathname === '/inventory/stocked-locations',
           respond: (request) => {
-            const url = new URL(request.url);
-            const page = Number(url.searchParams.get('page'));
+            calls.push(new URL(request.url));
 
-            calls.push(url);
-
-            return jsonResponse({
-              items: page === 1 ? [balanceRow(4), balanceRow(5)] : [balanceRow(6)],
-              page: { page, size: 200, total: 3 },
-            });
+            return jsonResponse({ locationIds: [4, 5], inTransitLocationIds: [5, 6] });
           },
         },
       ]),
@@ -117,25 +101,31 @@ describe('useLocationStock', () => {
       expect(result.current.isSuccess).toBe(true);
     });
 
-    expect(result.current.data?.items.map((row) => row.locationId)).toEqual([4, 5, 6]);
-    expect(result.current.data?.truncated).toBe(false);
-    expect(calls.map((url) => url.searchParams.get('page'))).toEqual(['1', '2']);
-    for (const url of calls) {
-      expect(url.searchParams.get('warehouseId')).toBe('12');
-      expect(url.searchParams.get('groupBy')).toBe('LOCATION');
-      expect(url.searchParams.get('size')).toBe('200');
-      expect(url.searchParams.has('includeZero')).toBe(false);
-    }
+    expect(result.current.data).toEqual([4, 5]);
+    expect(calls.map((url) => url.search)).toEqual(['?warehouseId=12']);
   });
 
-  it('⛔ 창고를 고르기 전에는 부르지 않는다', async () => {
-    const { result } = renderHookWithProviders(() => useLocationStock(null), {
-      fetch: createStubFetch([]),
+  it('고른 위치의 재고는 그 위치와 하위 위치만 위치 코드 순으로 한 쪽씩 묻는다', async () => {
+    const calls: URL[] = [];
+    const { result } = renderHookWithProviders(() => useLocationStockPage(12, 3, 2), {
+      fetch: createStubFetch([
+        {
+          match: (request) => new URL(request.url).pathname === '/inventory/balances',
+          respond: (request) => {
+            calls.push(new URL(request.url));
+
+            return jsonResponse({ items: [], page: { page: 2, size: 100, total: 130 } });
+          },
+        },
+      ]),
     });
 
     await waitFor(() => {
-      expect(result.current.fetchStatus).toBe('idle');
+      expect(result.current.isSuccess).toBe(true);
     });
-    expect(result.current.isPending).toBe(true);
+
+    expect(calls.map((url) => url.search)).toEqual([
+      '?scopeLocationId=3&groupBy=LOCATION&sort=locationCode&page=2&size=100',
+    ]);
   });
 });

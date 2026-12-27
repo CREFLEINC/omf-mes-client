@@ -1,4 +1,4 @@
-import { EmptyState, Table, type Column } from '@crefle/web-ui';
+import { AlertBanner, Button, EmptyState, Table, type Column } from '@crefle/web-ui';
 import { useState } from 'react';
 
 import { itemSpecColumn } from '../../patterns/item-spec';
@@ -6,28 +6,61 @@ import { PageNav } from '../../patterns/page-nav';
 import { messages } from '@omf-mes/i18n';
 
 import { describeReference, toReference, type ReferenceSource } from '../stock-status/lookups';
-import type { LocationStockRow } from './location-stock';
+import { toLocationStockRows, type LocationStockRow } from './location-stock';
+import { LOCATION_STOCK_PAGE_SIZE, useLocationStockPage } from './queries';
+import type { LocationView } from './types';
 
 const t = messages.warehouseLayout;
 
-export interface StockTableProps {
+export interface LocationStockPanelProps {
+  warehouseId: number;
+  locationId: number;
+  locations: readonly LocationView[];
   label: string;
-  rows: LocationStockRow[];
   uomLookup: ReferenceSource;
   qualityStatusName: (code: string) => string;
 }
 
-const STOCK_PAGE_SIZE = 100;
+export const LocationStockPanel = ({
+  warehouseId,
+  locationId,
+  locations,
+  label,
+  uomLookup,
+  qualityStatusName,
+}: LocationStockPanelProps) => {
+  const [page, setPage] = useState(1);
+  const stock = useLocationStockPage(warehouseId, locationId, page);
 
-export const StockTable = ({ label, rows, uomLookup, qualityStatusName }: StockTableProps) => {
-  const [paging, setPaging] = useState({ rows, page: 1 });
-  if (paging.rows !== rows) setPaging({ rows, page: 1 });
-  const totalPages = Math.max(1, Math.ceil(rows.length / STOCK_PAGE_SIZE));
-  const page = Math.min(paging.rows === rows ? paging.page : 1, totalPages);
-  const pageRows =
-    rows.length <= STOCK_PAGE_SIZE
-      ? rows
-      : rows.slice((page - 1) * STOCK_PAGE_SIZE, page * STOCK_PAGE_SIZE);
+  if (stock.isError) {
+    return (
+      <div className="banner-slot">
+        <AlertBanner
+          variant="error"
+          action={
+            <Button
+              variant="outlined"
+              size="sm"
+              onClick={() => {
+                void stock.refetch();
+              }}
+            >
+              {t.stock.retry}
+            </Button>
+          }
+        >
+          {t.stock.loadFailed}
+        </AlertBanner>
+      </div>
+    );
+  }
+
+  if (stock.data === undefined) return null;
+
+  const rows = toLocationStockRows(stock.data.items, locations);
+  const total = stock.data.page.total;
+
+  if (total === 0) return <EmptyState size="sm" title={t.stock.empty} />;
 
   const columns: Column<LocationStockRow>[] = [
     {
@@ -80,15 +113,15 @@ export const StockTable = ({ label, rows, uomLookup, qualityStatusName }: StockT
           className="layout-stock-table"
           density="compact"
           columns={columns}
-          rows={pageRows}
+          rows={rows}
           getRowId={(row) => row.key}
           empty={<EmptyState size="sm" title={t.stock.empty} />}
         />
       </div>
-      {rows.length > STOCK_PAGE_SIZE && (
+      {total > LOCATION_STOCK_PAGE_SIZE && (
         <PageNav
-          meta={{ page, size: STOCK_PAGE_SIZE, total: rows.length }}
-          onChangePage={(next) => setPaging({ rows, page: next })}
+          meta={{ page: stock.data.page.page, size: LOCATION_STOCK_PAGE_SIZE, total }}
+          onChangePage={setPage}
         />
       )}
     </>

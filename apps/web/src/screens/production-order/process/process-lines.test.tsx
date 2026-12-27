@@ -21,12 +21,7 @@ describe('useOrderedLines', () => {
   afterEach(() => vi.useRealTimers());
 
   const Probe = () => {
-    const { lines: ordered } = useOrderedLines(
-      7,
-      { itemId: 100, itemCode: 'ITEM-100' },
-      [21, 22, 21],
-      lines,
-    );
+    const { lines: ordered } = useOrderedLines(7, 100, [21, 22, 21], lines);
     return <p>{idsOf(ordered).join(',')}</p>;
   };
   const page = (items: unknown[]) =>
@@ -50,7 +45,8 @@ describe('useOrderedLines', () => {
 
     expect(await screen.findByText('2,3,4,1')).toBeVisible();
     const works = asked.filter((url) => url.pathname === '/production/work-orders');
-    expect(works.map((url) => url.searchParams.get('itemQ'))).toEqual(['ITEM-100']);
+    expect(works.map((url) => url.searchParams.get('itemId'))).toEqual(['100']);
+    expect(works.every((url) => !url.searchParams.has('itemQ'))).toBe(true);
     expect(works.every((url) => url.searchParams.get('plantId') === '7')).toBe(true);
     expect(works.every((url) => url.searchParams.get('sort') === 'plannedStartAt,desc')).toBe(true);
     // 베트남 시각으로는 이미 1월 1일이다

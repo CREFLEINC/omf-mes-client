@@ -1,19 +1,25 @@
 import type { components, paths } from '@omf-mes/api-client';
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchCodeValueList } from '../../patterns/code-value-list';
-import { fetchAllPages, type AllPagesResult } from '../../patterns/fetch-all-pages';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { codeValueName } from '../../patterns/master-name';
 import { requireIfMatch, useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest } from '../../patterns/request';
-import type { StockBalance } from './location-stock';
 import type { LayoutView, LocationView } from './types';
 import { toLayoutView } from './types';
 
 type WarehouseLayout = components['schemas']['WarehouseLayout'];
 type WarehouseLayoutReplace = components['schemas']['WarehouseLayoutReplace'];
 type Attachment = components['schemas']['Attachment'];
+type StockBalancePage =
+  paths['/inventory/balances']['get']['responses'][200]['content']['application/json'];
 type AttachmentUpload =
   paths['/app/attachments']['post']['requestBody']['content']['multipart/form-data'];
 
@@ -24,6 +30,8 @@ export const layoutKeys = {
     ['warehouse-layout', 'locations', warehouseId ?? 0, includeInactive] as const,
   drawing: (attachmentId: number | null) => ['warehouse-layout', 'drawing', attachmentId] as const,
   stock: (warehouseId: number | null) => ['warehouse-layout', 'stock', warehouseId ?? 0] as const,
+  stockRows: (warehouseId: number, locationId: number, page: number) =>
+    ['warehouse-layout', 'stock', warehouseId, 'rows', locationId, page] as const,
   qualityStatuses: ['warehouse-layout', 'quality-statuses'] as const,
 };
 
@@ -166,30 +174,62 @@ export const useLayoutReplace = (
   });
 };
 
-const STOCK_PAGE_SIZE = 200;
+export const LOCATION_STOCK_PAGE_SIZE = 100;
 
-export const useLocationStock = (
-  warehouseId: number | null,
-): UseQueryResult<AllPagesResult<StockBalance>> => {
+export const useStockedLocationIds = (warehouseId: number | null): UseQueryResult<number[]> => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: layoutKeys.stock(warehouseId),
     enabled: warehouseId !== null,
-    queryFn: ({ signal }) => {
+    queryFn: async ({ signal }) => {
       if (warehouseId === null) throw new Error('창고를 고르기 전에는 재고를 조회하지 않습니다.');
 
-      return fetchAllPages(
-        (page, size) =>
-          runRequest(() =>
-            client.GET('/inventory/balances', {
-              params: { query: { warehouseId, groupBy: 'LOCATION', page, size } },
-              signal,
-            }),
-          ),
-        { size: STOCK_PAGE_SIZE },
+      const { locationIds } = await runRequest(() =>
+        client.GET('/inventory/stocked-locations', {
+          params: { query: { warehouseId } },
+          signal,
+        }),
       );
+
+      return locationIds;
     },
+  });
+};
+
+export const useRefreshLocationStock = (warehouseId: number | null): (() => void) => {
+  const queryClient = useQueryClient();
+
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: layoutKeys.stock(warehouseId) });
+  };
+};
+
+export const useLocationStockPage = (
+  warehouseId: number,
+  locationId: number,
+  page: number,
+): UseQueryResult<StockBalancePage> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: layoutKeys.stockRows(warehouseId, locationId, page),
+    placeholderData: keepPreviousData,
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/inventory/balances', {
+          params: {
+            query: {
+              scopeLocationId: locationId,
+              groupBy: 'LOCATION',
+              sort: 'locationCode',
+              page,
+              size: LOCATION_STOCK_PAGE_SIZE,
+            },
+          },
+          signal,
+        }),
+      ),
   });
 };
 

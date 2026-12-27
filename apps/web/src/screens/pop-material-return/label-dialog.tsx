@@ -4,7 +4,7 @@ import { formatBaseQty } from '../../patterns/package-qty';
 import { PuButton, PuDialog, PuNote } from '../../patterns/pop-uniform';
 import {
   needsReissueReason,
-  useSplitMaterialLots,
+  useUnprintedSplitLotsOf,
   type SplitMaterialLot,
 } from '../goods-issue-qr/split-lots';
 import { useSplitLabelPrint, type SplitPrintResult } from '../goods-issue-qr/split-print';
@@ -52,11 +52,14 @@ export const ReturnLabelDialog = ({
   onDone: (outcome: LabelOutcome) => void;
 }) => {
   const t = words();
-  const list = useSplitMaterialLots(plantId, 'UNPRINTED', 'week');
+  const list = useUnprintedSplitLotsOf(
+    plantId,
+    lots.map((lot) => lot.lotId),
+  );
   const printing = useSplitLabelPrint(workerNo);
 
   const returned = new Map(lots.map((lot) => [lot.lotId, lot.qty]));
-  const found: SplitMaterialLot[] = (list.data?.items ?? [])
+  const found: SplitMaterialLot[] = (list.data ?? [])
     .filter((lot) => returned.has(lot.lotId))
     .map((lot) => withReturnedQty(lot, returned));
   const printable = found.filter((lot) => !needsReissueReason(lot));

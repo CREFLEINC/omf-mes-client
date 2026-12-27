@@ -522,6 +522,8 @@ const routes = (options: Options): StubRoute[] => [
           expiryUnknownCount: 0,
         });
 
+      const blockedOnly = search.get('blockedOnly') === 'true';
+
       if (search.get('groupBy') === 'ITEM') {
         const itemId = search.get('itemId');
         const q = search.get('q') ?? '';
@@ -529,7 +531,8 @@ const routes = (options: Options): StubRoute[] => [
           ITEM_ROWS.filter(
             (row) =>
               (itemId === null || String(row.itemId) === itemId) &&
-              `${row.itemCode} ${row.itemName}`.includes(q),
+              `${row.itemCode} ${row.itemName}`.includes(q) &&
+              (!blockedOnly || Number(row.blockedQty) > 0),
           ),
           SUMMARY,
           options.itemTotal,
@@ -542,6 +545,10 @@ const routes = (options: Options): StubRoute[] => [
         return page([ITEM_A_LOTS[1]], { ...SUMMARY, lotCount: 1, itemCount: 1 });
       }
       if (search.get('itemId') === '702') return page([ITEM_B_ARRIVING_LOT]);
+      if (blockedOnly && search.get('itemId') === '701') {
+        const blocked = ITEM_A_LOTS.filter((row) => Number(row.blockedQty) > 0);
+        return page(blocked, { ...SUMMARY, lotCount: blocked.length });
+      }
       return page(search.get('itemId') === '701' ? ITEM_A_LOTS : [], SUMMARY, options.lotTotal);
     },
   },
@@ -1143,10 +1150,11 @@ describe('P-06-02 재고 조회', () => {
     expect(balanceCalls.every((search) => search.get('q') === null)).toBe(true);
   });
 
-  it('POP 모드에서 보류만 보기를 켜면 보류 재고가 있는 품목과 보류 LOT 만 남는다', async () => {
+  it('POP 모드에서 보류만 보기를 켜면 보류 재고가 있는 품목과 보류 LOT 만 서버에 묻는다', async () => {
     const user = userEvent.setup();
+    const balanceCalls: URLSearchParams[] = [];
     rememberPopViewMode('pop');
-    renderScreen();
+    renderScreen({ balanceCalls });
 
     await screen.findByRole('button', { name: 'SYN-ITEM-B' });
     await user.click(screen.getByRole('checkbox', { name: t.blockedOnly }));
@@ -1159,6 +1167,18 @@ describe('P-06-02 재고 조회', () => {
     expect(within(grid).getByText('검사 대기')).toBeInTheDocument();
     expect(within(grid).queryByText('정상')).not.toBeInTheDocument();
     expect(screen.getByText(t.summary.lots(1))).toBeInTheDocument();
+
+    const blockedCalls = balanceCalls.filter((search) => search.get('blockedOnly') === 'true');
+    expect(blockedCalls.map((search) => [search.get('groupBy'), search.get('page')])).toEqual([
+      ['ITEM', '1'],
+      ['LOCATION', '1'],
+    ]);
+    expect(blockedCalls.every((search) => search.get('includeZero') !== 'true')).toBe(true);
+    expect(
+      balanceCalls.filter(
+        (search) => search.get('groupBy') === 'LOCATION' && search.get('blockedOnly') === null,
+      ),
+    ).toHaveLength(1);
   });
 
   it('보류만 보기를 켠 채 LOT 을 스캔하면 보류가 아니어도 그 LOT 을 보인다', async () => {
