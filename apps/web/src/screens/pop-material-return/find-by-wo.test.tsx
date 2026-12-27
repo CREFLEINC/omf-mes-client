@@ -175,6 +175,11 @@ describe('P-01-03 W/O 로 찾기', () => {
     await within(label).findByText(B_S1);
     expect(within(label).getByText('40 EA')).toBeTruthy();
     expect(within(label).queryByText('300 EA')).toBeNull();
+    expect(
+      sent
+        .filter((each) => each.path === '/logistics/split-material-lots')
+        .map((each) => [each.search.get('lotIds'), each.search.get('labelState')]),
+    ).toEqual([['541', 'UNPRINTED']]);
     await user.click(within(label).getByRole('button', { name: t.label.print }));
     await screen.findByText(t.label.printed(1));
 
