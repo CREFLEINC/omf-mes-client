@@ -118,13 +118,16 @@ export const useWorkOrderList = (
   return useQuery({
     queryKey: workOrderKeys.list(productionPlanId, page),
     enabled: productionPlanId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (productionPlanId === null) {
         throw new Error('A production plan is required to list work orders.');
       }
 
       const data = await runRequest(() =>
-        client.GET('/production/work-orders', { params: { query: { productionPlanId, page } } }),
+        client.GET('/production/work-orders', {
+          params: { query: { productionPlanId, page } },
+          signal,
+        }),
       );
       return { items: data.items.map(toWorkOrderFact), page: data.page };
     },
@@ -137,7 +140,7 @@ export const useWorkOrderDetail = (workOrderId: number | null): UseQueryResult<W
   return useQuery({
     queryKey: workOrderKeys.detail(workOrderId),
     enabled: workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) {
         throw new Error('A work order is required to load its detail.');
       }
@@ -146,6 +149,7 @@ export const useWorkOrderDetail = (workOrderId: number | null): UseQueryResult<W
         await runRequest(() =>
           client.GET('/production/work-orders/{workOrderId}', {
             params: { path: { workOrderId } },
+            signal,
           }),
         ),
       );
@@ -161,7 +165,7 @@ export const useWorkOrderValidation = (
   return useQuery({
     queryKey: workOrderKeys.validation(workOrderId),
     enabled: workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) {
         throw new Error('A work order is required to load validation.');
       }
@@ -170,6 +174,7 @@ export const useWorkOrderValidation = (
         await runRequest(() =>
           client.GET('/production/work-orders/{workOrderId}/validation', {
             params: { path: { workOrderId } },
+            signal,
           }),
         ),
       );
@@ -185,7 +190,7 @@ export const useWorkOrderResourceRecommendations = (
   return useQuery({
     queryKey: workOrderKeys.recommendations(workOrderId),
     enabled: workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) {
         throw new Error('A work order is required to load recommendations.');
       }
@@ -193,6 +198,7 @@ export const useWorkOrderResourceRecommendations = (
       return runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}/resource-recommendations', {
           params: { path: { workOrderId } },
+          signal,
         }),
       );
     },

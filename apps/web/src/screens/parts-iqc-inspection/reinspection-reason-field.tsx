@@ -31,10 +31,11 @@ export const useReinspectionReasons = (enabled: boolean) => {
     queryKey: REINSPECTION_REASONS_KEY,
     enabled,
     staleTime: 5 * 60_000,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/code-values', {
           params: { query: { codeGroupCode: REINSPECTION_REASON_GROUP, size: 100 } },
+          signal,
         }),
       );
 

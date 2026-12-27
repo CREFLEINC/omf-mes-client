@@ -58,10 +58,11 @@ export const useCloseUninputItems = (
     queryKey: closeKeys.issuedLots(workOrderId),
     enabled,
     staleTime: 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}/issued-lots', {
           params: { path: { workOrderId } },
+          signal,
         }),
       );
 
@@ -85,13 +86,14 @@ export const useCloseTarget = (
     queryKey: closeKeys.target(workOrderId),
     enabled,
     staleTime: 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const { data, response } = await runRequestWithResponse(() =>
         client.GET('/production/work-orders/{workOrderId}', {
           params: {
             path: { workOrderId },
             query: { withProgress: true, withPreIssuedLots: true, withWipReconcile: true },
           },
+          signal,
         }),
       );
 
@@ -117,12 +119,13 @@ export const useCloseOpenLots = (
   return useQuery({
     queryKey: closeKeys.openLots(workOrderId),
     enabled,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/trace/lots', {
           params: {
             query: { workOrderId, completed: false, page: 1, size: OPEN_LOT_PAGE_SIZE },
           },
+          signal,
         }),
       );
 
@@ -198,12 +201,13 @@ export const useCloseSessions = (
     queryKey: closeKeys.sessions(workOrderId),
     enabled,
     staleTime: 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/production/work-sessions', {
           params: {
             query: { open: true, workOrderId, page: 1, size: OPEN_SESSION_PAGE_SIZE },
           },
+          signal,
         }),
       );
 

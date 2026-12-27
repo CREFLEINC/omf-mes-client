@@ -94,9 +94,9 @@ export const useTerminals = (
   return useQuery({
     queryKey: terminalKeys.list(filters, plantId),
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/mdm/terminals', { params: { query: toListQuery(filters, plantId) } }),
+        client.GET('/mdm/terminals', { params: { query: toListQuery(filters, plantId) }, signal }),
       ).then((data) => ({
         items: data.items.map(toTerminalView),
         page: data.page,
@@ -139,12 +139,13 @@ export const useNextTerminalCode = (typeCode: string, digits = 3): string | null
   const query = useQuery({
     queryKey: [...terminalKeys.all, 'next-code', typeCode] as const,
     enabled: typeCode !== '',
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/terminals', {
           params: {
             query: { q: `${typeCode}-`, includeInactive: true, page: 1, size: CODE_SCAN_SIZE },
           },
+          signal,
         }),
       ),
   });
@@ -165,11 +166,11 @@ export const useTerminalDetail = (terminalId: number | null): UseQueryResult<Ter
   return useQuery({
     queryKey: terminalKeys.terminal(terminalId),
     enabled: terminalId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (terminalId === null) throw new Error('단말을 고르기 전에는 상세를 조회하지 않습니다.');
 
       return runRequest(() =>
-        client.GET('/mdm/terminals/{terminalId}', { params: { path: { terminalId } } }),
+        client.GET('/mdm/terminals/{terminalId}', { params: { path: { terminalId } }, signal }),
       ).then(toTerminalView);
     },
   });
@@ -183,11 +184,14 @@ export const useTerminalProcesses = (
   return useQuery({
     queryKey: terminalKeys.processes(terminalId),
     enabled: terminalId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (terminalId === null) throw new Error('단말을 고르기 전에는 구성을 조회하지 않습니다.');
 
       return runRequest(() =>
-        client.GET('/mdm/terminals/{terminalId}/processes', { params: { path: { terminalId } } }),
+        client.GET('/mdm/terminals/{terminalId}/processes', {
+          params: { path: { terminalId } },
+          signal,
+        }),
       ).then((data) => data.items.map(toProcessRowView));
     },
   });
@@ -339,10 +343,11 @@ const useWarehouseOne = (warehouseId: string) => {
     queryKey: ['terminal-process-map', 'warehouse-one', warehouseId],
     enabled: warehouseId !== '',
     staleTime: 300_000,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/warehouses/{warehouseId}', {
           params: { path: { warehouseId: Number(warehouseId) } },
+          signal,
         }),
       ).then(({ warehouse }) => warehouse),
   });
@@ -363,10 +368,11 @@ export const useEquipmentLabel = (equipmentId: string): string => {
     queryKey: ['terminal-process-map', 'equipment-label', equipmentId],
     enabled: equipmentId !== '',
     staleTime: 300_000,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/equipments/{equipmentId}', {
           params: { path: { equipmentId: Number(equipmentId) } },
+          signal,
         }),
       ).then(({ equipment }) => `${equipment.equipmentCode} · ${equipment.equipmentName}`),
   });

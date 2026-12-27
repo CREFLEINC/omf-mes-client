@@ -52,7 +52,7 @@ export const useFailureDetail = (
   return useQuery({
     queryKey: failureKeys.detail(breakdownId ?? 0),
     enabled: breakdownId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (breakdownId === null) {
         throw new Error('고장을 고르기 전에는 상세를 조회하지 않습니다.');
       }
@@ -60,6 +60,7 @@ export const useFailureDetail = (
       return runRequest(() =>
         client.GET('/maintenance/breakdowns/{breakdownId}', {
           params: { path: { breakdownId } },
+          signal,
         }),
       ).then(toDetailView);
     },

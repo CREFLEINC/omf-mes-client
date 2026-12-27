@@ -37,7 +37,8 @@ export const useEquipmentOptions = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.equipments,
-    queryFn: () => runRequest(() => client.GET('/mdm/equipments', { params: { query: {} } })),
+    queryFn: ({ signal }) =>
+      runRequest(() => client.GET('/mdm/equipments', { params: { query: {} }, signal })),
   });
 
   const data = query.data;
@@ -63,7 +64,8 @@ export const useUserOptions = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.users,
-    queryFn: () => runRequest(() => client.GET('/app/users', { params: { query: {} } })),
+    queryFn: ({ signal }) =>
+      runRequest(() => client.GET('/app/users', { params: { query: {} }, signal })),
   });
 
   const data = query.data;
@@ -89,8 +91,10 @@ export const useInspectionItemOptions = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.inspectionItems,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/equipment-inspection-items', { params: { query: {} } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/mdm/equipment-inspection-items', { params: { query: {} }, signal }),
+      ),
   });
 
   const data = query.data;

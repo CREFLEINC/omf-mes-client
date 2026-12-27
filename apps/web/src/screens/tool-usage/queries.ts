@@ -24,9 +24,12 @@ export const useToolByCode = (code: string): UseQueryResult<ToolLookup> => {
   return useQuery({
     queryKey: toolUsageKeys.toolByCode(trimmed),
     enabled: trimmed !== '',
-    queryFn: async (): Promise<ToolLookup> => {
+    queryFn: async ({ signal }): Promise<ToolLookup> => {
       const response = await runRequest(() =>
-        client.GET('/mdm/molds', { params: { query: { q: trimmed, size: TOOL_SEARCH_SIZE } } }),
+        client.GET('/mdm/molds', {
+          params: { query: { q: trimmed, size: TOOL_SEARCH_SIZE } },
+          signal,
+        }),
       );
 
       const exact = response.items.filter((item) => item.moldCode === trimmed);
@@ -43,9 +46,12 @@ export const useOperationPolicy = (
 
   return useQuery({
     queryKey: toolUsageKeys.policy(policyCode),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/app/operation-policies/effective', { params: { query: { policyCode } } }),
+        client.GET('/app/operation-policies/effective', {
+          params: { query: { policyCode } },
+          signal,
+        }),
       ),
   });
 };

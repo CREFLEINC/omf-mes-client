@@ -54,9 +54,9 @@ const useTransitions = (lotId: number, enabled: boolean) => {
   return useQuery({
     queryKey: ['lot-status-transition', 'transitions', lotId],
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/quality/lot-status-transitions', { params: { query: { lotId } } }),
+        client.GET('/quality/lot-status-transitions', { params: { query: { lotId } }, signal }),
       ),
   });
 };
@@ -105,10 +105,10 @@ const useHoldDetail = (lotHoldId: number | null, enabled: boolean) => {
   return useQuery({
     queryKey: ['lot-status-transition', 'hold-detail', lotHoldId],
     enabled: enabled && lotHoldId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (lotHoldId === null) throw new Error('보류를 고르기 전에는 상세를 조회하지 않습니다.');
       return runRequest(() =>
-        client.GET('/quality/lot-holds/{lotHoldId}', { params: { path: { lotHoldId } } }),
+        client.GET('/quality/lot-holds/{lotHoldId}', { params: { path: { lotHoldId } }, signal }),
       );
     },
   });

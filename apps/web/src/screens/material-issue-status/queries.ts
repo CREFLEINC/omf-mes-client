@@ -48,10 +48,11 @@ export const useReleaseSetting = (plantId: number | null): UseQueryResult<Releas
     queryKey: statusKeys.releaseSetting(plantId ?? 0),
     enabled: plantId !== null,
     retry: false,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/logistics/material-issue-release-settings', {
           params: { query: { plantId: plantId ?? 0 } },
+          signal,
         }),
       ),
   });
@@ -115,10 +116,11 @@ export const useRequestList = (
   return useQuery({
     queryKey: statusKeys.list(filters, page, size),
     enabled,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/logistics/material-issue-requests', {
           params: { query: toListQuery(filters, page, size) },
+          signal,
         }),
       );
       return { items: data.items.map(toRequestView), page: data.page };
@@ -133,11 +135,12 @@ export const useRequestDetail = (
   return useQuery({
     queryKey: statusKeys.detail(id ?? 0),
     enabled: id !== null,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       toDetailView(
         await runRequest(() =>
           client.GET('/logistics/material-issue-requests/{materialIssueRequestId}', {
             params: { path: { materialIssueRequestId: id ?? 0 } },
+            signal,
           }),
         ),
       ),
@@ -151,11 +154,12 @@ export const useRequestHistory = (
   return useQuery({
     queryKey: statusKeys.history(id ?? 0),
     enabled: id !== null,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await runRequest(() =>
           client.GET('/logistics/material-issue-requests/{materialIssueRequestId}/history', {
             params: { path: { materialIssueRequestId: id ?? 0 } },
+            signal,
           }),
         )
       ).items,
@@ -198,12 +202,13 @@ export const useWorkOrderWarehouseOptions = (
   return useQuery({
     queryKey: ['material-issue-status', 'work-order-warehouses', workOrderId ?? 0] as const,
     enabled: workOrderId !== null,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         (
           await runRequest(() =>
             client.GET('/production/work-orders/{workOrderId}', {
               params: { path: { workOrderId: workOrderId ?? 0 } },
+              signal,
             }),
           )
         ).productionWarehouses ?? []
@@ -219,15 +224,17 @@ export const useDestinationOptions = (locationId: number | null): UseQueryResult
   return useQuery({
     queryKey: statusKeys.locations(locationId ?? 0),
     enabled: locationId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const { location } = await runRequest(() =>
         client.GET('/mdm/locations/{locationId}', {
           params: { path: { locationId: locationId ?? 0 } },
+          signal,
         }),
       );
       const list = await runRequest(() =>
         client.GET('/mdm/locations', {
           params: { query: { warehouseId: location.warehouseId, includeInactive: false } },
+          signal,
         }),
       );
       return list.items.map((item) => ({
@@ -247,10 +254,11 @@ export const useLocationAliases = (
     queries: unique.map((code) => ({
       queryKey: statusKeys.locationByCode(code),
       staleTime: 5 * 60_000,
-      queryFn: async () => {
+      queryFn: async ({ signal }) => {
         const list = await runRequest(() =>
           client.GET('/mdm/locations', {
             params: { query: { locationCode: code, includeInactive: true } },
+            signal,
           }),
         );
         return list.items.find((item) => item.locationCode === code)?.aliasName?.trim() ?? '';
@@ -311,7 +319,7 @@ export const useReasonNames = (): UseQueryResult<Map<string, string>> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: ['material-issue-status', 'reasons'] as const,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       new Map(
         (
           await runRequest(() =>
@@ -323,6 +331,7 @@ export const useReasonNames = (): UseQueryResult<Map<string, string>> => {
                   size: 100,
                 },
               },
+              signal,
             }),
           )
         ).items.map((item) => [item.code, item.codeName]),

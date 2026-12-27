@@ -190,7 +190,7 @@ export const useApprovalRequest = (
   return useQuery({
     queryKey: approvalKeys.detail(approvalRequestId),
     enabled: enabled && approvalRequestId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (approvalRequestId === null) {
         throw new Error('상신되지 않은 품의의 결재 진행은 조회하지 않습니다.');
       }
@@ -198,6 +198,7 @@ export const useApprovalRequest = (
       return runRequest(() =>
         client.GET('/app/approval-requests/{approvalRequestId}', {
           params: { path: { approvalRequestId } },
+          signal,
         }),
       );
     },
@@ -222,7 +223,7 @@ export const useOnHandBalances = (
     queries: uniqueItemIds.map((itemId) => ({
       queryKey: balanceKeys.onHand(warehouseId ?? 0, itemId),
       enabled: warehouseId !== null,
-      queryFn: () => {
+      queryFn: ({ signal }) => {
         if (warehouseId === null) {
           throw new Error('입고 전표를 고르기 전에는 재고 잔액을 조회하지 않습니다.');
         }
@@ -238,6 +239,7 @@ export const useOnHandBalances = (
                 size: BALANCE_PAGE_SIZE,
               },
             },
+            signal,
           }),
         );
       },

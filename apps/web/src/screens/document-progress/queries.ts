@@ -38,10 +38,11 @@ const useCodeValues = (group: string | null): UseQueryResult<CodeValueRow[]> => 
   return useQuery({
     queryKey: ['document-progress', 'code-values', group],
     enabled: group !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/code-values', {
           params: { query: { codeGroupCode: group ?? '', includeInactive: true, size: 100 } },
+          signal,
         }),
       );
 
@@ -360,7 +361,7 @@ export const useCancelApprovalRequest = (
   return useQuery({
     queryKey: approvalKeys.detail(approvalRequestId ?? NO_APPROVAL_REQUEST_ID),
     enabled: approvalRequestId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (approvalRequestId === null) {
         throw new Error('조회할 수 있는 승인 요청이 없으면 승인 진행을 조회하지 않습니다.');
       }
@@ -368,6 +369,7 @@ export const useCancelApprovalRequest = (
       return runRequest(() =>
         client.GET('/app/approval-requests/{approvalRequestId}', {
           params: { path: { approvalRequestId } },
+          signal,
         }),
       );
     },

@@ -35,7 +35,8 @@ export const usePlantOptions = (): LookupResult => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.plants,
-    queryFn: () => runRequest(() => client.GET('/mdm/plants', { params: { query: {} } })),
+    queryFn: ({ signal }) =>
+      runRequest(() => client.GET('/mdm/plants', { params: { query: {} }, signal })),
   });
   const data = query.data;
 
@@ -59,7 +60,8 @@ export const useUserOptions = (): LookupResult => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.users,
-    queryFn: () => runRequest(() => client.GET('/app/users', { params: { query: {} } })),
+    queryFn: ({ signal }) =>
+      runRequest(() => client.GET('/app/users', { params: { query: {} }, signal })),
   });
   const data = query.data;
 

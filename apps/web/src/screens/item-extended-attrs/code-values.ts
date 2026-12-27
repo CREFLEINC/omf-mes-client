@@ -35,7 +35,7 @@ export const useCodeValueOptions = (
   return useQuery({
     queryKey: codeValueKeys.group(codeGroupCode, includeInactive),
     enabled,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/code-values', {
           params: {
@@ -45,6 +45,7 @@ export const useCodeValueOptions = (
               ...(includeInactive ? { includeInactive: true } : {}),
             },
           },
+          signal,
         }),
       );
 

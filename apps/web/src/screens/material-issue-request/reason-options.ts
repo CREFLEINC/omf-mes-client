@@ -18,7 +18,7 @@ export const useReasonOptions = (): LookupResult => {
 
   const query = useQuery({
     queryKey: reasonLookupKeys.reasons,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/code-values', {
           params: {
@@ -28,6 +28,7 @@ export const useReasonOptions = (): LookupResult => {
               size: REASON_OPTION_SIZE,
             },
           },
+          signal,
         }),
       );
 

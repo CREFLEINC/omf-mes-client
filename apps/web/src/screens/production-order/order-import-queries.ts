@@ -20,9 +20,9 @@ export const useImportWarehouses = (
   return useQuery({
     queryKey: ['production-order-import', 'warehouses', plantId],
     enabled: plantId !== undefined,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { plantId, size: 100 } } }),
+        client.GET('/mdm/warehouses', { params: { query: { plantId, size: 100 } }, signal }),
       ),
     select: (data) =>
       data.items

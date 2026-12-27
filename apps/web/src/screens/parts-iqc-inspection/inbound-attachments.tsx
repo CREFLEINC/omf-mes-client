@@ -104,10 +104,11 @@ export const useLotAttachments = (
   const queries = useQueries({
     queries: targets.map((target) => ({
       queryKey: attachmentKeys.list(target.type, target.id),
-      queryFn: () =>
+      queryFn: ({ signal }) =>
         runRequest(() =>
           client.GET('/app/attachments', {
             params: { query: { targetTypeCode: target.type, targetId: target.id } },
+            signal,
           }),
         ).then((response) => response.items),
     })),

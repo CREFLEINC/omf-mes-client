@@ -39,8 +39,8 @@ export const usePlants = (scopes: readonly DataScope[]): UseQueryResult<Plant[]>
   const { client } = useApiClient();
   return useQuery({
     queryKey: handoverSettingKeys.plants,
-    queryFn: async () =>
-      (await runRequest(() => client.GET('/mdm/plants', { params: { query: {} } }))).items,
+    queryFn: async ({ signal }) =>
+      (await runRequest(() => client.GET('/mdm/plants', { params: { query: {} }, signal }))).items,
     select: (plants) => plants.filter((plant) => plant.isActive && inDataScope(plant, scopes)),
   });
 };
@@ -50,10 +50,11 @@ export const useSettingSummary = (plantId: number | null): UseQueryResult<Settin
   return useQuery({
     queryKey: handoverSettingKeys.summary(plantId),
     enabled: plantId !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/app/handover-alert-settings', {
           params: { query: { plantId: plantId ?? 0 } },
+          signal,
         }),
       ),
   });
@@ -67,10 +68,11 @@ export const useSettingDetail = (
   return useQuery({
     queryKey: handoverSettingKeys.detail(plantId, alertTypeCode),
     enabled: plantId !== null && alertTypeCode !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/app/handover-alert-settings/{plantId}/{alertTypeCode}', {
           params: { path: { plantId: plantId ?? 0, alertTypeCode: alertTypeCode ?? '' } },
+          signal,
         }),
       ),
   });

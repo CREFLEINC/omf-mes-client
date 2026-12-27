@@ -18,9 +18,9 @@ export const usePopWarehouses = (enabled = true): UseQueryResult<PopWarehouse[]>
     queryKey: popTerminalWarehouseKeys.list,
     enabled,
     staleTime: 5 * 60_000,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { includeInactive: false } } }),
+        client.GET('/mdm/warehouses', { params: { query: { includeInactive: false } }, signal }),
       );
 
       return data.items;

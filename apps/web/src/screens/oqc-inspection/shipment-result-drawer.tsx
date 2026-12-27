@@ -121,10 +121,11 @@ const useStoredResult = (resultId: number | null) => {
     queryKey: ['oqc-shipment', 'result', resultId ?? 0] as const,
     enabled: resultId !== null,
     staleTime: 0,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/inspection-results/{inspectionResultId}', {
           params: { path: { inspectionResultId: resultId ?? 0 } },
+          signal,
         }),
       ),
   });

@@ -62,10 +62,11 @@ export const useTemplate = (id: number | null) => {
   return useQuery({
     queryKey: templateKeys.detail(id ?? 0),
     enabled: id !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/inspection-sheet-templates/{inspectionSheetTemplateId}', {
           params: { path: { inspectionSheetTemplateId: id ?? 0 } },
+          signal,
         }),
       ),
   });
@@ -77,9 +78,9 @@ export const useBusinessUnitNames = () => {
   return useQuery({
     queryKey: templateKeys.businessUnits,
     staleTime: Infinity,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const page = await runRequest(() =>
-        client.GET('/mdm/business-units', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/business-units', { params: { query: { includeInactive: true } }, signal }),
       );
       return new Map(
         page.items.map((unit) => [
@@ -100,9 +101,9 @@ export const useUserNames = (
   const results = useQueries({
     queries: ids.map((appUserId) => ({
       queryKey: ['inspection-sheet-template', 'user-name', appUserId] as const,
-      queryFn: async () => {
+      queryFn: async ({ signal }) => {
         const data = await runRequest(() =>
-          client.GET('/app/users/{appUserId}', { params: { path: { appUserId } } }),
+          client.GET('/app/users/{appUserId}', { params: { path: { appUserId } }, signal }),
         );
         return data.appUser.userName;
       },
@@ -125,7 +126,7 @@ export const useTemplateHistory = (
     queryKey: [...templateKeys.all, 'history', inspectionSheetTemplateId ?? 0] as const,
     enabled: inspectionSheetTemplateId !== null,
     staleTime: 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const now = Date.now();
       const data = await runRequest(() =>
         client.GET('/audit/events', {
@@ -138,6 +139,7 @@ export const useTemplateHistory = (
               size: 100,
             },
           },
+          signal,
         }),
       );
       return {

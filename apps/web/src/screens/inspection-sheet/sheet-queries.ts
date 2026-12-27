@@ -24,10 +24,11 @@ export const useSheet = (id: number | null) => {
   return useQuery({
     queryKey: sheetKeys.detail(id ?? 0),
     enabled: id !== null,
-    queryFn: (): Promise<InspectionSheet> =>
+    queryFn: ({ signal }): Promise<InspectionSheet> =>
       runRequest(() =>
         client.GET('/quality/inspection-sheets/{inspectionSheetId}', {
           params: { path: { inspectionSheetId: id ?? 0 } },
+          signal,
         }),
       ),
   });

@@ -37,7 +37,8 @@ export const usePlantOptions = (): LookupResult => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.plants,
-    queryFn: () => runRequest(() => client.GET('/mdm/plants', { params: { query: {} } })),
+    queryFn: ({ signal }) =>
+      runRequest(() => client.GET('/mdm/plants', { params: { query: {} }, signal })),
   });
   const data = query.data;
 
@@ -80,7 +81,8 @@ export const useProcessOptions = (): ProcessLookupResult => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.processes,
-    queryFn: () => runRequest(() => client.GET('/mdm/processes', { params: { query: {} } })),
+    queryFn: ({ signal }) =>
+      runRequest(() => client.GET('/mdm/processes', { params: { query: {} }, signal })),
   });
   const data = query.data;
 
@@ -126,12 +128,13 @@ const useCodeLookup = (
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: ['terminal-process-map', 'code-names', groupCode] as const,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/code-values', {
           params: {
             query: { codeGroupCode: groupCode, includeInactive: true, size: CODE_PAGE_SIZE },
           },
+          signal,
         }),
       );
 

@@ -440,7 +440,7 @@ export const useApprovalRequest = (
   return useQuery({
     queryKey: stockAdjustKeys.approvalRequest(approvalRequestId),
     enabled: approvalRequestId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (approvalRequestId === null) {
         throw new Error('상신되지 않은 조정의 결재 진행은 조회하지 않습니다.');
       }
@@ -448,6 +448,7 @@ export const useApprovalRequest = (
       return runRequest(() =>
         client.GET('/app/approval-requests/{approvalRequestId}', {
           params: { path: { approvalRequestId } },
+          signal,
         }),
       );
     },

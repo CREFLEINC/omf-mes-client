@@ -60,9 +60,9 @@ export const ItemSelect = forwardRef<HTMLButtonElement, ItemSelectProps>(functio
   const byId = useQuery({
     queryKey: ['item-select', 'by-id', itemId],
     enabled: itemId !== null && !known,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/items/{itemId}', { params: { path: { itemId: itemId ?? 0 } } }),
+        client.GET('/mdm/items/{itemId}', { params: { path: { itemId: itemId ?? 0 } }, signal }),
       );
       return { value: String(data.item.itemId), label: optionLabel(data.item) };
     },

@@ -41,10 +41,10 @@ export const useShipmentList = (
   return useQuery({
     queryKey: returnReceiptKeys.list(query),
     enabled: query !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (query === null) throw new Error('기간 없이는 출하를 조회하지 않습니다.');
       const data = await runRequest(() =>
-        client.GET('/logistics/shipments', { params: { query } }),
+        client.GET('/logistics/shipments', { params: { query }, signal }),
       );
 
       return { items: data.items.map(toShipmentRow), page: data.page };
@@ -58,11 +58,14 @@ export const useShipmentDetail = (shipmentId: number | null): UseQueryResult<Shi
   return useQuery({
     queryKey: returnReceiptKeys.detail(shipmentId),
     enabled: shipmentId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (shipmentId === null) throw new Error('출하를 고르기 전에는 상세를 조회하지 않습니다.');
 
       return runRequest(() =>
-        client.GET('/logistics/shipments/{shipmentId}', { params: { path: { shipmentId } } }),
+        client.GET('/logistics/shipments/{shipmentId}', {
+          params: { path: { shipmentId } },
+          signal,
+        }),
       );
     },
   });

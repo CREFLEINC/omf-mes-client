@@ -38,7 +38,7 @@ export const usePolicyList = (
 
   return useQuery({
     queryKey: policyKeys.list(policyCode, filters.effectiveOn),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/app/operation-policies', {
           params: {
@@ -48,6 +48,7 @@ export const usePolicyList = (
               size: POLICY_PAGE_SIZE,
             },
           },
+          signal,
         }),
       ),
   });
@@ -78,8 +79,8 @@ const useLookup = (
 
   const query = useQuery({
     queryKey: ['lookups', key] as const,
-    queryFn: () =>
-      runRequest(() => client.GET(path, { params: { query: { includeInactive: true } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() => client.GET(path, { params: { query: { includeInactive: true } }, signal })),
   });
 
   const data = query.data;
@@ -136,8 +137,10 @@ export const usePlantBusinessUnitId = (plantId: number | null): number | null =>
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: ['lookups', 'plants'] as const,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/plants', { params: { query: { includeInactive: true } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/mdm/plants', { params: { query: { includeInactive: true } }, signal }),
+      ),
   });
 
   if (plantId === null) return null;
@@ -176,10 +179,11 @@ export const useEffectivePolicy = (
   return useQuery({
     queryKey: policyKeys.effective(POLICY_CODES.ratio, query, ''),
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/app/operation-policies/effective', {
           params: { query: { policyCode: POLICY_CODES.ratio, ...query } },
+          signal,
         }),
       ),
   });
@@ -192,8 +196,10 @@ export const useToolLookup = (): UseQueryResult<{ items: Mold[]; page: PageMeta 
 
   return useQuery({
     queryKey: MOLD_LOOKUP_KEY,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/molds', { params: { query: { includeInactive: true } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/mdm/molds', { params: { query: { includeInactive: true } }, signal }),
+      ),
   });
 };
 
@@ -205,7 +211,7 @@ export const useOperationPolicy = (
   return useQuery({
     queryKey: policyKeys.detail(operationPolicyId ?? 0),
     enabled: operationPolicyId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (operationPolicyId === null) {
         throw new Error('정책을 고르기 전에는 상세를 조회하지 않습니다.');
       }
@@ -213,6 +219,7 @@ export const useOperationPolicy = (
       return runRequest(() =>
         client.GET('/app/operation-policies/{operationPolicyId}', {
           params: { path: { operationPolicyId } },
+          signal,
         }),
       );
     },

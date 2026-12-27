@@ -26,13 +26,13 @@ export const useToolDetail = (moldId: number | null): UseQueryResult<Mold> => {
   return useQuery({
     queryKey: toolResultKeys.tool(moldId),
     enabled: moldId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (moldId === null) {
         throw new Error('툴을 고르기 전에는 상세를 조회하지 않습니다.');
       }
 
       return runRequest(() =>
-        client.GET('/mdm/molds/{moldId}', { params: { path: { moldId } } }),
+        client.GET('/mdm/molds/{moldId}', { params: { path: { moldId } }, signal }),
       ).then((data) => data.mold);
     },
   });
@@ -50,7 +50,7 @@ export const useToolResults = (
   return useQuery({
     queryKey: toolResultKeys.results(moldId, page, size),
     enabled: moldId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (moldId === null) {
         throw new Error('툴을 고르기 전에는 실적을 조회하지 않습니다.');
       }
@@ -60,6 +60,7 @@ export const useToolResults = (
           params: {
             query: { targetTypeCode: 'MOLD', targetId: moldId, page, size },
           },
+          signal,
         }),
       ).then((data) => ({
         items: data.items.map(toToolResultView),

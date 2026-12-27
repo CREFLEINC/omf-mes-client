@@ -46,7 +46,7 @@ export const useReturnWorkOrders = (
     queryKey: [...listKey, page, size],
     enabled,
     placeholderData: keepWhilePaging(listKey),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/production/material-returns/work-orders', {
           params: {
@@ -59,6 +59,7 @@ export const useReturnWorkOrders = (
               size,
             },
           },
+          signal,
         }),
       );
 
@@ -73,10 +74,11 @@ export const useReturnWorkOrderLots = (workOrderId: number | null) => {
   return useQuery({
     queryKey: materialReturnKeys.workOrderLots(workOrderId ?? 0),
     enabled: workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/production/material-returns/work-orders/{workOrderId}/lots', {
           params: { path: { workOrderId: workOrderId ?? 0 } },
+          signal,
         }),
       );
 

@@ -63,10 +63,11 @@ export const useInspectionHistory = (inspectionRequestId: number | null, revisio
   return useQuery({
     queryKey: [...inspectionHistoryKeys.one(inspectionRequestId ?? 0), revision],
     enabled: inspectionRequestId !== null,
-    queryFn: (): Promise<InspectionHistory> =>
+    queryFn: ({ signal }): Promise<InspectionHistory> =>
       runRequest(() =>
         client.GET('/quality/inspection-requests/{inspectionRequestId}/history', {
           params: { path: { inspectionRequestId: inspectionRequestId ?? 0 } },
+          signal,
         }),
       ),
   });

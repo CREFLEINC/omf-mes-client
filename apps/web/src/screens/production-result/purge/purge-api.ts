@@ -24,10 +24,11 @@ export const usePurgeLots = (workOrderId: number) => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: purgeKeys.lots(workOrderId),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}/issued-lots', {
           params: { path: { workOrderId } },
+          signal,
         }),
       );
       return data.items;
@@ -44,10 +45,11 @@ export const usePurgeReasons = () => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: purgeKeys.reasons,
-    queryFn: async (): Promise<PurgeReason[]> => {
+    queryFn: async ({ signal }): Promise<PurgeReason[]> => {
       const data = await runRequest(() =>
         client.GET('/mdm/code-values', {
           params: { query: { codeGroupCode: PURGE_REASON_GROUP_CODE, size: REASON_SIZE } },
+          signal,
         }),
       );
       return data.items.map((item) => ({ code: item.code, name: masterName(item, item.codeName) }));

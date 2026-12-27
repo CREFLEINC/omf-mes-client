@@ -32,9 +32,12 @@ export const usePartnerList = (
   return useQuery({
     queryKey: partnerKeys.list(filters, page, size),
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/mdm/partners', { params: { query: toPartnerListQuery(filters, page, size) } }),
+        client.GET('/mdm/partners', {
+          params: { query: toPartnerListQuery(filters, page, size) },
+          signal,
+        }),
       ),
   });
 };
@@ -48,13 +51,13 @@ export const usePartnerDetail = (
   return useQuery({
     queryKey: partnerKeys.detail(partnerId ?? 0),
     enabled: enabled && partnerId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (partnerId === null) {
         throw new Error('거래처를 고르기 전에는 기본 정보를 조회하지 않습니다.');
       }
 
       return runRequest(() =>
-        client.GET('/mdm/partners/{partnerId}', { params: { path: { partnerId } } }),
+        client.GET('/mdm/partners/{partnerId}', { params: { path: { partnerId } }, signal }),
       );
     },
   });
@@ -72,13 +75,13 @@ export const usePartnerRoles = (partnerId: number | null): UseQueryResult<Partne
   return useQuery({
     queryKey: partnerKeys.roles(partnerId ?? 0),
     enabled: partnerId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (partnerId === null) {
         throw new Error('거래처를 고르기 전에는 역할을 조회하지 않습니다.');
       }
 
       return runRequest(() =>
-        client.GET('/mdm/partners/{partnerId}/roles', { params: { path: { partnerId } } }),
+        client.GET('/mdm/partners/{partnerId}/roles', { params: { path: { partnerId } }, signal }),
       );
     },
   });

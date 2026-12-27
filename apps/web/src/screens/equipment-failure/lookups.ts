@@ -35,7 +35,8 @@ export const useEquipmentOptions = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.equipments,
-    queryFn: () => runRequest(() => client.GET('/mdm/equipments', { params: { query: {} } })),
+    queryFn: ({ signal }) =>
+      runRequest(() => client.GET('/mdm/equipments', { params: { query: {} }, signal })),
   });
 
   const data = query.data;

@@ -128,10 +128,11 @@ export const useWorkRecordDetail = (
     queryKey: workRecordKeys.detail(inboundLotId ?? 0),
     enabled: inboundLotId !== null,
     staleTime: 0,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/logistics/inbound-lots/{inboundLotId}', {
           params: { path: { inboundLotId: inboundLotId as number } },
+          signal,
         }),
       ),
   });
@@ -146,11 +147,12 @@ export const useAllocationCandidates = (
     queryKey: workRecordKeys.candidates(inboundLotId ?? 0),
     enabled: inboundLotId !== null && enabled,
     staleTime: 0,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await runRequest(() =>
           client.GET('/logistics/inbound-lots/{inboundLotId}/allocation-candidates', {
             params: { path: { inboundLotId: inboundLotId as number } },
+            signal,
           }),
         )
       ).items,
@@ -166,11 +168,12 @@ export const useReplacementCandidates = (
     queryKey: workRecordKeys.replacementCandidates(inboundLotId),
     enabled,
     staleTime: 0,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await runRequest(() =>
           client.GET('/logistics/inbound-lots/{inboundLotId}/replacement-candidates', {
             params: { path: { inboundLotId } },
+            signal,
           }),
         )
       ).items,

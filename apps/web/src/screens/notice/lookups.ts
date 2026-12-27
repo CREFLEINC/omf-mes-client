@@ -34,9 +34,9 @@ export const useWorkOrderOptions = (): LookupResult => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.workOrders,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/production/work-orders', { params: { query: { open: true } } }),
+        client.GET('/production/work-orders', { params: { query: { open: true } }, signal }),
       ),
   });
   const data = query.data;

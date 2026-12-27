@@ -20,8 +20,10 @@ export const useReworkDefectCodes = () => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: reworkResultKeys.defectCodes,
-    queryFn: () =>
-      runRequest(() => client.GET('/quality/defect-codes', { params: { query: { size: 100 } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/quality/defect-codes', { params: { query: { size: 100 } }, signal }),
+      ),
   });
 };
 
@@ -37,7 +39,7 @@ export const useReworkWorkOrders = (order: ListOrder = 'newest') => {
     queryKey: [...reworkResultKeys.list, 'open', order],
     placeholderData: keepPreviousData,
     initialPageParam: 1,
-    queryFn: ({ pageParam }) =>
+    queryFn: ({ pageParam, signal }) =>
       runRequest(() =>
         client.GET('/production/work-orders', {
           params: {
@@ -49,6 +51,7 @@ export const useReworkWorkOrders = (order: ListOrder = 'newest') => {
               size: LIST_SIZE,
             },
           },
+          signal,
         }),
       ),
     getNextPageParam: (last, pages) =>
@@ -66,7 +69,7 @@ export const useReworkWorkOrders = (order: ListOrder = 'newest') => {
   });
   const planned = useQuery({
     queryKey: [...reworkResultKeys.list, 'planned', order],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/production/work-orders', {
           params: {
@@ -78,6 +81,7 @@ export const useReworkWorkOrders = (order: ListOrder = 'newest') => {
               size: 20,
             },
           },
+          signal,
         }),
       ),
   });
@@ -90,11 +94,12 @@ export const useReworkSource = (nonconformanceId: number | null) => {
   return useQuery({
     queryKey: reworkResultKeys.source(nonconformanceId ?? 0),
     enabled: nonconformanceId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (nonconformanceId === null) throw new Error('원천 부적합이 없습니다.');
       return runRequest(() =>
         client.GET('/quality/nonconformances/{nonconformanceId}', {
           params: { path: { nonconformanceId } },
+          signal,
         }),
       );
     },
@@ -106,9 +111,11 @@ export const useReworkSourceLot = (lotId: number | null) => {
   return useQuery({
     queryKey: reworkResultKeys.sourceLot(lotId ?? 0),
     enabled: lotId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (lotId === null) throw new Error('원 LOT 이 없습니다.');
-      return runRequest(() => client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } }));
+      return runRequest(() =>
+        client.GET('/trace/lots/{lotId}', { params: { path: { lotId } }, signal }),
+      );
     },
   });
 };
@@ -135,11 +142,12 @@ export const useDispositionDecisions = (nonconformanceId: number | null) => {
   return useQuery({
     queryKey: reworkResultKeys.dispositions(nonconformanceId ?? 0),
     enabled: nonconformanceId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (nonconformanceId === null) throw new Error('원천 부적합이 없습니다.');
       return runRequest(() =>
         client.GET('/quality/nonconformances/{nonconformanceId}/disposition-decisions', {
           params: { path: { nonconformanceId } },
+          signal,
         }),
       );
     },

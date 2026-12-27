@@ -74,12 +74,13 @@ export const useLocationPage = (
     queryKey: [...listKey, page.page, page.size],
     enabled: query !== null,
     placeholderData: keepWhilePaging(listKey),
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (query === null) throw new Error('창고를 고르기 전에는 위치를 조회하지 않습니다.');
 
       return runRequest(() =>
         client.GET('/app/location-label-targets', {
           params: { query: { ...query, page: page.page, size: page.size } },
+          signal,
         }),
       );
     },
@@ -87,11 +88,11 @@ export const useLocationPage = (
   const zones = useQuery({
     queryKey: popLocationLabelKeys.zones(zoneQuery),
     enabled: zoneQuery !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (zoneQuery === null) throw new Error('창고를 고르기 전에는 위치를 조회하지 않습니다.');
 
       return runRequest(() =>
-        client.GET('/app/location-label-zones', { params: { query: zoneQuery } }),
+        client.GET('/app/location-label-zones', { params: { query: zoneQuery }, signal }),
       );
     },
   });

@@ -45,7 +45,7 @@ export const useSplitQueue = (
     queryKey: [...listKey, page, size],
     enabled,
     placeholderData: keepWhilePaging(listKey),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/logistics/product-lot-splits', {
           params: {
@@ -56,6 +56,7 @@ export const useSplitQueue = (
               size,
             },
           },
+          signal,
         }),
       ),
   });

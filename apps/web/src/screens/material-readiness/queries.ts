@@ -28,10 +28,11 @@ export const useReadinessOrders = (
     queryKey: readinessKeys.orders(query),
     enabled: query !== null,
     placeholderData: keepPreviousData,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/logistics/material-readiness/work-orders', {
           params: { query: query as MaterialReadinessQuery },
+          signal,
         }),
       ),
   });
@@ -45,10 +46,11 @@ export const useReadinessItems = (
     queryKey: readinessKeys.items(query),
     enabled: query !== null,
     placeholderData: keepPreviousData,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/logistics/material-readiness/items', {
           params: { query: query as MaterialReadinessQuery },
+          signal,
         }),
       ),
   });

@@ -55,7 +55,7 @@ export const useWorklist = (filters: WorklistFilters, enabled = true) => {
     enabled,
     refetchInterval: (query) =>
       query.state.data?.items.some(isAutoReleasing) === true ? AUTO_RELEASE_POLL_MS : false,
-    queryFn: async (): Promise<ProductionOrderListResponse> => {
+    queryFn: async ({ signal }: { signal: AbortSignal }): Promise<ProductionOrderListResponse> => {
       const data = await runRequest(() =>
         client.GET('/planning/production-orders', {
           params: {
@@ -71,6 +71,7 @@ export const useWorklist = (filters: WorklistFilters, enabled = true) => {
               size: filters.size,
             },
           },
+          signal,
         }),
       );
       return { items: data.items.map(toProductionOrderFact), page: data.page };
@@ -82,9 +83,12 @@ export const useProductionOrderByNumber = (orderNo: string) => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: worklistKeys.byNumber(orderNo),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/planning/production-orders', { params: { query: { q: orderNo, size: 20 } } }),
+        client.GET('/planning/production-orders', {
+          params: { query: { q: orderNo, size: 20 } },
+          signal,
+        }),
       );
       const found = data.items.find((item) => item.productionOrderNo === orderNo);
       return found === undefined ? null : toProductionOrderFact(found);

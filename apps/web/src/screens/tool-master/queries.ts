@@ -45,7 +45,7 @@ export const useToolList = (
     queryKey: toolKeys.list(filters, paging),
     enabled,
     placeholderData: keepPreviousData,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/molds', {
           params: {
@@ -61,6 +61,7 @@ export const useToolList = (
               size: paging.size,
             },
           },
+          signal,
         }),
       ),
   });
@@ -80,12 +81,13 @@ export const useCodeValues = (codeGroupCode: string): UseQueryResult<CodeValue[]
 
   return useQuery({
     queryKey: codeValueKeys.group(codeGroupCode),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/code-values', {
           params: {
             query: { codeGroupCode, includeInactive: true, page: 1, size: CODE_VALUES_PAGE_SIZE },
           },
+          signal,
         }),
       ).then((response) => response.items),
   });
@@ -97,12 +99,14 @@ export const useToolDetail = (moldId: number | null): UseQueryResult<MoldDetailR
   return useQuery({
     queryKey: toolKeys.detail(moldId ?? 0),
     enabled: moldId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (moldId === null) {
         throw new Error('툴을 고르기 전에는 상세를 조회하지 않습니다.');
       }
 
-      return runRequest(() => client.GET('/mdm/molds/{moldId}', { params: { path: { moldId } } }));
+      return runRequest(() =>
+        client.GET('/mdm/molds/{moldId}', { params: { path: { moldId } }, signal }),
+      );
     },
   });
 };
@@ -127,8 +131,10 @@ export const usePlantLookup = (): PlantLookupResult => {
 
   const plants = useQuery({
     queryKey: ['lookups', 'plants'] as const,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/plants', { params: { query: { includeInactive: true } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/mdm/plants', { params: { query: { includeInactive: true } }, signal }),
+      ),
   });
 
   return {

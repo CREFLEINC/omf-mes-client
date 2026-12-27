@@ -14,7 +14,7 @@ export const LotDispositions = ({ inspectionRequestId }: { inspectionRequestId: 
   const { client } = useApiClient();
   const nonconformances = useQuery({
     queryKey: oqcInspectionKeys.nonconformances(inspectionRequestId),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/nonconformances', {
           params: {
@@ -26,6 +26,7 @@ export const LotDispositions = ({ inspectionRequestId }: { inspectionRequestId: 
               size: PAGE_SIZE,
             },
           },
+          signal,
         }),
       ),
   });

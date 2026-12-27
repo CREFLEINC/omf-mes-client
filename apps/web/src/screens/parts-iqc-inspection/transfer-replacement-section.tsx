@@ -30,10 +30,11 @@ const useCandidates = (stockTransferId: number) => {
   return useQuery({
     queryKey: keyOf(stockTransferId),
     staleTime: 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/logistics/stock-transfers/{stockTransferId}/replacement-candidates', {
           params: { path: { stockTransferId } },
+          signal,
         }),
       );
       return data.items;
@@ -48,10 +49,11 @@ const useAutoIds = (stockTransferId: number, enabled: boolean): ReadonlySet<numb
     enabled,
     retry: false,
     staleTime: 0,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/logistics/stock-transfers/{stockTransferId}', {
           params: { path: { stockTransferId } },
+          signal,
         }),
       ),
   });

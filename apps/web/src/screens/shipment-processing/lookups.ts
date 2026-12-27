@@ -50,10 +50,11 @@ export const useWorkerLookup = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.workers,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/workers', {
           params: { query: { includeInactive: true, page: 1, size: LOOKUP_PAGE_SIZE } },
+          signal,
         }),
       ),
   });

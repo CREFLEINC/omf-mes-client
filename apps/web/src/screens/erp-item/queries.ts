@@ -25,8 +25,8 @@ export const useErpItemList = (query: ErpItemListQuery): UseQueryResult<ErpItemL
 
   return useQuery({
     queryKey: erpItemKeys.list(query),
-    queryFn: async () => {
-      const data = await runRequest(() => client.GET('/mdm/items', { params: { query } }));
+    queryFn: async ({ signal }) => {
+      const data = await runRequest(() => client.GET('/mdm/items', { params: { query }, signal }));
       return { items: data.items, page: data.page };
     },
   });
@@ -49,10 +49,11 @@ export const useItemTypeLookup = (): CodeLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: erpItemKeys.itemTypes,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/code-values', {
           params: { query: { codeGroupCode: 'ITEM_TYPE', includeInactive: true, size: 100 } },
+          signal,
         }),
       );
       return data.items.map((value) => ({
@@ -68,9 +69,9 @@ export const useUomLookup = (): CodeLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: erpItemKeys.uoms,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
       );
       return data.items.map((item) => ({ value: String(item.uomId), label: item.uomCode }));
     },

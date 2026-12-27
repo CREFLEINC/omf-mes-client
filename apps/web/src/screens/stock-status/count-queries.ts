@@ -52,11 +52,11 @@ export const useWarehouseCounts = (
   return useQuery({
     queryKey: countKeys.list(scoped ?? { warehouseId: 0 }),
     enabled: scoped !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (scoped === null) throw new Error('창고를 고르기 전에는 실사 목록을 조회하지 않습니다.');
 
       const data = await runRequest(() =>
-        client.GET('/inventory/counts', { params: { query: scoped } }),
+        client.GET('/inventory/counts', { params: { query: scoped }, signal }),
       );
 
       return { items: data.items.map(toCountView), page: data.page };
@@ -223,12 +223,13 @@ export const useCountStatusNames = (): ReadonlyMap<string, string> => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: ['stocktaking-lookups', 'code-values', COUNT_STATUS_GROUP],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/code-values', {
           params: {
             query: { codeGroupCode: COUNT_STATUS_GROUP, includeInactive: true, size: 100 },
           },
+          signal,
         }),
       );
 
@@ -458,8 +459,10 @@ export const useUomScales = (): UomScaleOf => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.uoms,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
+      ),
   });
 
   return (uomId) => {

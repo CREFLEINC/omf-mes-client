@@ -24,12 +24,13 @@ const useCodeNameOf = (groupCode: string): CodeNameOf => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: ['production-order-code-names', groupCode] as const,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/code-values', {
           params: {
             query: { codeGroupCode: groupCode, includeInactive: true, size: CODE_PAGE_SIZE },
           },
+          signal,
         }),
       );
 

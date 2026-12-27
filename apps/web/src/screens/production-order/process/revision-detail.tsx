@@ -129,14 +129,19 @@ export const BomContents = ({
   const { client } = useApiClient();
   const header = useQuery({
     queryKey: ['plan-revision-detail', 'bom', id],
-    queryFn: () =>
-      runRequest(() => client.GET('/planning/boms/{bomId}', { params: { path: { bomId: id } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/planning/boms/{bomId}', { params: { path: { bomId: id } }, signal }),
+      ),
   });
   const rows = useQuery({
     queryKey: ['plan-revision-detail', 'components', id],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/planning/boms/{bomId}/components', { params: { path: { bomId: id } } }),
+        client.GET('/planning/boms/{bomId}/components', {
+          params: { path: { bomId: id } },
+          signal,
+        }),
       ),
   });
   const itemIds = [

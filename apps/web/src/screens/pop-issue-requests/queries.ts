@@ -37,7 +37,7 @@ export const useRequestList = (
     enabled: warehouseId !== null,
     refetchInterval: REFRESH_MS,
     placeholderData: keepWhilePaging(listKey),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (warehouseId === null) throw new Error('단말 창고를 알기 전에는 조회하지 않습니다.');
 
       const data = await runRequest(() =>
@@ -54,6 +54,7 @@ export const useRequestList = (
               size,
             },
           },
+          signal,
         }),
       );
 
@@ -69,12 +70,13 @@ export const useRequestDetail = (pickingOrderId: number | null) => {
     queryKey: issueRequestKeys.detail(pickingOrderId),
     enabled: pickingOrderId !== null,
     refetchInterval: REFRESH_MS,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (pickingOrderId === null) throw new Error('요청을 고르기 전에는 조회하지 않습니다.');
 
       return runRequest(() =>
         client.GET('/logistics/picking-orders/{pickingOrderId}', {
           params: { path: { pickingOrderId } },
+          signal,
         }),
       );
     },

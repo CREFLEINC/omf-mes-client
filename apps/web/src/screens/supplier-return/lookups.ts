@@ -100,9 +100,9 @@ export const useWarehouseOptions = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.warehouses,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/warehouses', { params: { query: { includeInactive: true } }, signal }),
       ),
   });
 
@@ -186,8 +186,10 @@ export const useUomOptions = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.uoms,
     enabled,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
+      ),
   });
 
   const data = query.data;
@@ -217,9 +219,9 @@ export const useLotOptions = (itemIds: readonly number[], enabled: boolean): Lot
     queries: uniqueItemIds.map((itemId) => ({
       queryKey: lookupKeys.lots(itemId),
       enabled,
-      queryFn: () =>
+      queryFn: ({ signal }) =>
         runRequest(() =>
-          client.GET('/trace/lots', { params: { query: { itemId, size: LOT_PAGE_SIZE } } }),
+          client.GET('/trace/lots', { params: { query: { itemId, size: LOT_PAGE_SIZE } }, signal }),
         ),
     })),
   });
@@ -250,7 +252,7 @@ export const useLocationOptions = (warehouseId: number | null): LookupResult => 
   const query = useQuery({
     queryKey: lookupKeys.locations(warehouseId ?? 0),
     enabled: warehouseId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (warehouseId === null) {
         throw new Error('입고 전표를 고르기 전에는 적치 위치를 조회하지 않습니다.');
       }
@@ -258,6 +260,7 @@ export const useLocationOptions = (warehouseId: number | null): LookupResult => 
       return runRequest(() =>
         client.GET('/mdm/locations', {
           params: { query: { warehouseId, includeInactive: true } },
+          signal,
         }),
       );
     },
@@ -319,10 +322,11 @@ export const useInboundReceiptSupplier = (inboundReceiptId: number | null): numb
   const query = useQuery({
     queryKey: lookupKeys.inboundSupplier(inboundReceiptId ?? 0),
     enabled: inboundReceiptId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/logistics/inbound-receipts/{inboundReceiptId}', {
           params: { path: { inboundReceiptId: inboundReceiptId ?? 0 } },
+          signal,
         }),
       );
 

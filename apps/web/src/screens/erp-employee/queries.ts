@@ -41,7 +41,8 @@ export const useWorkerList = (query: WorkerListQuery): UseQueryResult<WorkerList
 
   return useQuery({
     queryKey: workerKeys.list(query),
-    queryFn: () => runRequest(() => client.GET('/mdm/workers', { params: { query } })),
+    queryFn: ({ signal }) =>
+      runRequest(() => client.GET('/mdm/workers', { params: { query }, signal })),
   });
 };
 

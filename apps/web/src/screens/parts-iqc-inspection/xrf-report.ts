@@ -28,12 +28,13 @@ export const useXrfReports = (inspectionResultId: number | null) => {
   const files = useQuery({
     queryKey: xrfReportKeys.list(inspectionResultId ?? 0),
     enabled: inspectionResultId !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/app/attachments', {
           params: {
             query: { targetTypeCode: RESULT_TARGET, targetId: inspectionResultId as number },
           },
+          signal,
         }),
       ).then((response) => response.items),
   });

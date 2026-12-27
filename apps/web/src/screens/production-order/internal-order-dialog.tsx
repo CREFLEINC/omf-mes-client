@@ -58,10 +58,11 @@ export function CreateInternalOrderDialog({
   const warehouses = useQuery({
     queryKey: ['internal-order-warehouses', plantId],
     enabled: plantId !== undefined,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/warehouses', {
           params: { query: { plantId, size: 100 } },
+          signal,
         }),
       ),
     select: (data) =>
@@ -299,17 +300,18 @@ export function InternalOrderLinkDialog({
     queryKey,
     refetchInterval: (query) =>
       query.state.data?.receipts.some((row) => row.status === 'QUEUED') ? 5000 : false,
-    queryFn: () =>
+    queryFn: ({ signal }: { signal: AbortSignal }) =>
       runRequest(() =>
         client.GET('/planning/production-orders/{productionOrderId}/erp-link', {
           params: { path },
+          signal,
         }),
       ),
   });
   const candidates = useQuery({
     queryKey: ['mes-erp-link-candidates', id, term, page, ERP_CANDIDATES_PER_PAGE],
     enabled: review.isSuccess && !review.data?.erpOrderNo,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/planning/production-orders', {
           params: {
@@ -320,6 +322,7 @@ export function InternalOrderLinkDialog({
               size: ERP_CANDIDATES_PER_PAGE,
             },
           },
+          signal,
         }),
       ),
   });

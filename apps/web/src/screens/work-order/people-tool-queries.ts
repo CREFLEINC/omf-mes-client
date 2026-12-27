@@ -88,7 +88,7 @@ export const useWorkOrderMolds = (
   return useQuery({
     queryKey: workOrderPeopleToolKeys.molds(plantId, page),
     enabled: plantId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (plantId === null) {
         throw new Error('A plant is required to load molds.');
       }
@@ -97,6 +97,7 @@ export const useWorkOrderMolds = (
         await runRequest(() =>
           client.GET('/mdm/molds', {
             params: { query: { plantId, toolTypeCode: 'MOLD', includeInactive: true, page } },
+            signal,
           }),
         ),
         toWorkOrderMoldFact,
@@ -116,7 +117,7 @@ export const useWorkOrderWorkers = (
   return useQuery({
     queryKey: workOrderPeopleToolKeys.workers(plantId, page, term, size),
     enabled: plantId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (plantId === null) {
         throw new Error('A plant is required to load workers.');
       }
@@ -133,6 +134,7 @@ export const useWorkOrderWorkers = (
                 size,
               },
             },
+            signal,
           }),
         ),
         toWorkOrderWorkerFact,
@@ -149,13 +151,13 @@ export const useWorkOrderWorker = (
   return useQuery({
     queryKey: workOrderPeopleToolKeys.worker(workerId),
     enabled: workerId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workerId === null) {
         throw new Error('A worker is required to load the worker.');
       }
 
       const detail = await runRequest(() =>
-        client.GET('/mdm/workers/{workerId}', { params: { path: { workerId } } }),
+        client.GET('/mdm/workers/{workerId}', { params: { path: { workerId } }, signal }),
       );
 
       return toWorkOrderWorkerFact(detail.worker);
@@ -169,13 +171,13 @@ export const useWorkOrderMold = (moldId: number | null): UseQueryResult<WorkOrde
   return useQuery({
     queryKey: workOrderPeopleToolKeys.mold(moldId),
     enabled: moldId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (moldId === null) {
         throw new Error('A mold id is required to load the mold.');
       }
 
       const detail = await runRequest(() =>
-        client.GET('/mdm/molds/{moldId}', { params: { path: { moldId } } }),
+        client.GET('/mdm/molds/{moldId}', { params: { path: { moldId } }, signal }),
       );
 
       return toWorkOrderMoldFact(detail.mold);

@@ -234,10 +234,11 @@ export const useSamplingRule = (
 
   return useQuery({
     queryKey: iqcInspectionKeys.sampling(inspectionPlanVersionId ?? 0),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/inspection-plan-versions/{inspectionPlanVersionId}', {
           params: { path: { inspectionPlanVersionId: inspectionPlanVersionId as number } },
+          signal,
         }),
       ).then(({ inspectionPlanVersion }) => ({
         samplingMethodCode: inspectionPlanVersion.samplingMethodCode,
@@ -353,10 +354,11 @@ export const useDefectCodes = (enabled: boolean) => {
 
   return useQuery({
     queryKey: iqcInspectionKeys.defectCodes,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/defect-codes', {
           params: { query: { page: 1, size: DEFECT_CODE_PAGE_SIZE } },
+          signal,
         }),
       ).then((response) => response.items),
     enabled,
@@ -369,12 +371,13 @@ export const useDraftRejectionRecords = (inspectionResultId: number | null) => {
   return useQuery({
     queryKey: [...ALL_KEY, 'draft-rejection', inspectionResultId ?? 0] as const,
     enabled: inspectionResultId !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/defect-records', {
           params: {
             query: { inspectionResultId: inspectionResultId as number, page: 1, size: 20 },
           },
+          signal,
         }),
       ).then((response) => response.items),
   });

@@ -54,10 +54,11 @@ export const useItemInspectionLevel = (itemId: number | null) => {
   return useQuery({
     queryKey: [...inspectionLevelKeys.all, 'item', itemId] as const,
     enabled: itemId !== null,
-    queryFn: (): Promise<ItemInspectionLevel | null> =>
+    queryFn: ({ signal }): Promise<ItemInspectionLevel | null> =>
       runRequest(() =>
         client.GET('/quality/item-inspection-levels', {
           params: { query: { itemId: itemId ?? 0, page: 1, size: 1 } },
+          signal,
         }),
       ).then((paged: Paged<ItemInspectionLevel>) => paged.items[0] ?? null),
   });

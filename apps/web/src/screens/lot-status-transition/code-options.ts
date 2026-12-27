@@ -36,10 +36,11 @@ export const useLotHoldReasonOptions = (group: LotHoldReasonGroup): ReasonOption
   const t = messages.lotStatusTransition.reason;
   const query = useQuery({
     queryKey: ['lot-status-transition-lookups', 'code-values', group] as const,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/code-values', {
           params: { query: { codeGroupCode: group, size: REASON_OPTION_SIZE } },
+          signal,
         }),
       );
 

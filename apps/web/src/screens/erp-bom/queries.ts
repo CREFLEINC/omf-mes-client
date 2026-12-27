@@ -72,9 +72,9 @@ export const useUomNames = (): NameOf => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: erpBomKeys.uoms,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
       );
       return data.items.map((item) => ({ value: String(item.uomId), label: item.uomCode }));
     },
@@ -131,10 +131,11 @@ const useCodeNames = (codeGroupCode: string): NameOf => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: erpBomKeys.codes(codeGroupCode),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/code-values', {
           params: { query: { codeGroupCode, includeInactive: true, size: 100 } },
+          signal,
         }),
       );
       return data.items.map((value) => ({
@@ -163,7 +164,7 @@ export const useParentItems = (query: ParentItemQuery) => {
 
   return useQuery({
     queryKey: erpBomKeys.parents(query),
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       const { itemTypeCode, ...rest } = query;
       const params = {
         ...rest,
@@ -171,7 +172,7 @@ export const useParentItems = (query: ParentItemQuery) => {
         includeInactive: true,
         size: query.size ?? PARENT_PAGE_SIZE,
       };
-      return runRequest(() => client.GET('/mdm/items', { params: { query: params } }));
+      return runRequest(() => client.GET('/mdm/items', { params: { query: params }, signal }));
     },
   });
 };

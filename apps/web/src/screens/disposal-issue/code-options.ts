@@ -91,10 +91,11 @@ const useCodeGroup = (groupCode: string) => {
 
   return useQuery({
     queryKey: ['disposal-issue-lookups', 'code-values', groupCode],
-    queryFn: async (): Promise<CodeGroupList> => {
+    queryFn: async ({ signal }): Promise<CodeGroupList> => {
       const data = await runRequest(() =>
         client.GET('/mdm/code-values', {
           params: { query: { codeGroupCode: groupCode, includeInactive: true, size: 100 } },
+          signal,
         }),
       );
 

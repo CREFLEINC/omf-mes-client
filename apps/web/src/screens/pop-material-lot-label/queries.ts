@@ -36,12 +36,12 @@ export const usePrinters = (): UseQueryResult<PrinterView[]> => {
 
   return useQuery({
     queryKey: ['pop-material-lot-label', 'printers'],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const local = await terminalPrinters();
 
       if (local !== null) return local.map(toPrinterView);
 
-      const data = await runRequest(() => client.GET('/app/printers', {}));
+      const data = await runRequest(() => client.GET('/app/printers', { signal }));
 
       return data.items.map(toPrinterView);
     },
@@ -65,10 +65,11 @@ export const useReissueReasons = (enabled: boolean): UseQueryResult<ReissueReaso
   return useQuery({
     queryKey: ['pop-material-lot-label', 'reissue-reasons'],
     enabled,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/code-values', {
           params: { query: { codeGroupCode: REISSUE_REASON_CODE_GROUP } },
+          signal,
         }),
       );
 

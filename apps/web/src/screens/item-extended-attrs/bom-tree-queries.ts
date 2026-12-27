@@ -63,7 +63,7 @@ export const useParentItems = (query: ParentItemQuery, enabled = true) => {
   return useQuery({
     queryKey: [...itemKeys.all, 'parents', query] as const,
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/items', {
           params: {
@@ -74,6 +74,7 @@ export const useParentItems = (query: ParentItemQuery, enabled = true) => {
               size: query.size ?? PARENT_PAGE_SIZE,
             },
           },
+          signal,
         }),
       ),
   });

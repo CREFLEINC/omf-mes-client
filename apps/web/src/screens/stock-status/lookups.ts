@@ -79,9 +79,9 @@ export const useWarehouseOptions = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.warehouses,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/warehouses', { params: { query: { includeInactive: true } }, signal }),
       ),
   });
 
@@ -111,13 +111,16 @@ export const useLocationOptions = (warehouseId: number | null): LookupResult => 
   const query = useQuery({
     queryKey: lookupKeys.locations(warehouseId),
     enabled: warehouseId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (warehouseId === null) {
         throw new Error('창고를 고르기 전에는 위치 목록을 조회하지 않습니다.');
       }
 
       return runRequest(() =>
-        client.GET('/mdm/locations', { params: { query: { warehouseId, includeInactive: true } } }),
+        client.GET('/mdm/locations', {
+          params: { query: { warehouseId, includeInactive: true } },
+          signal,
+        }),
       );
     },
   });
@@ -145,8 +148,10 @@ export const useItemOptions = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.items,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/items', { params: { query: { includeInactive: true } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/mdm/items', { params: { query: { includeInactive: true } }, signal }),
+      ),
   });
 
   const data = query.data;
@@ -226,12 +231,12 @@ export const useLotOptions = (itemId: number | null, enabled: boolean): LookupRe
   const query = useQuery({
     queryKey: lookupKeys.lots(itemId),
     enabled: active,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (itemId === null) {
         throw new Error('품목을 고르기 전에는 LOT 목록을 조회하지 않습니다.');
       }
 
-      return runRequest(() => client.GET('/trace/lots', { params: { query: { itemId } } }));
+      return runRequest(() => client.GET('/trace/lots', { params: { query: { itemId } }, signal }));
     },
   });
 
@@ -258,8 +263,10 @@ export const useUomOptions = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.uoms,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
+      ),
   });
 
   const data = query.data;

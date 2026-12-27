@@ -91,10 +91,11 @@ export const useShipmentDetail = (shipmentId: number | null): UseQueryResult<Shi
   return useQuery({
     queryKey: shipmentHistoryKeys.detail(shipmentId ?? 0),
     enabled: shipmentId !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/logistics/shipments/{shipmentId}', {
           params: { path: { shipmentId: shipmentId ?? 0 } },
+          signal,
         }),
       ),
   });

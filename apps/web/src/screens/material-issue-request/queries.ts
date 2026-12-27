@@ -37,10 +37,11 @@ export const useWorkOrderDetail = (workOrderId: number | null): UseQueryResult<W
     queryKey: materialIssueRequestKeys.workOrder(workOrderId ?? 0),
     enabled: workOrderId !== null,
     retry: false,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       await runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}', {
           params: { path: { workOrderId: workOrderId ?? 0 } },
+          signal,
         }),
       ),
   });
@@ -56,10 +57,11 @@ export const useFreeStock = (
     queryKey: ['material-issue-request', 'free-stock', [...warehouseIds], [...itemIds]] as const,
     enabled: warehouseIds.length > 0 && itemIds.length > 0,
     retry: false,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const stock = await runRequest(() =>
         client.GET('/logistics/material-issue-requests/free-stock', {
           params: { query: { warehouseIds: [...warehouseIds], itemIds: [...itemIds] } },
+          signal,
         }),
       );
       return new Map(
@@ -76,9 +78,9 @@ export const useItemBaseUom = (itemId: number | null): UseQueryResult<number | n
     queryKey: materialIssueRequestKeys.item(itemId ?? 0),
     enabled: itemId !== null,
     retry: false,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/items/{itemId}', { params: { path: { itemId: itemId ?? 0 } } }),
+        client.GET('/mdm/items/{itemId}', { params: { path: { itemId: itemId ?? 0 } }, signal }),
       );
       return data.item.baseUomId ?? null;
     },
@@ -122,7 +124,7 @@ export const useShortage = (
   return useQuery({
     queryKey: materialIssueRequestKeys.shortage(workOrderId ?? 0),
     enabled: enabled && workOrderId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (workOrderId === null) {
         throw new Error('W/O 를 고르기 전에는 소요량을 조회하지 않습니다.');
       }
@@ -130,6 +132,7 @@ export const useShortage = (
       return runRequest(() =>
         client.GET('/logistics/material-issue-requests/shortage', {
           params: { query: { workOrderId } },
+          signal,
         }),
       ).then((data) => data.items.map(toShortageLineView));
     },
@@ -144,7 +147,7 @@ export const useExistingRequests = (
   return useQuery({
     queryKey: materialIssueRequestKeys.existing(workOrderId ?? 0),
     enabled: workOrderId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (workOrderId === null) {
         throw new Error('W/O 를 고르기 전에는 기존 요청을 조회하지 않습니다.');
       }
@@ -152,6 +155,7 @@ export const useExistingRequests = (
       return runRequest(() =>
         client.GET('/logistics/material-issue-requests', {
           params: { query: { workOrderId } },
+          signal,
         }),
       ).then((data) => ({
         items: data.items.map(toExistingRequestView),

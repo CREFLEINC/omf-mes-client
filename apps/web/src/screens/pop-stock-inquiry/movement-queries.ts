@@ -19,12 +19,13 @@ export const useMovementItems = (
     queryKey: [...listKey, page, size],
     enabled: query !== null,
     placeholderData: keepWhilePaging(listKey),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (query === null) throw new Error('창고를 고르기 전에는 조회하지 않습니다.');
 
       const data = await runRequest(() =>
         client.GET('/logistics/warehouse-movements', {
           params: { query: { ...query, page, size } },
+          signal,
         }),
       );
 
@@ -44,12 +45,13 @@ export const useMovementDocumentRows = (
     queryKey: [...listKey, page, size],
     enabled: query !== null,
     placeholderData: keepWhilePaging(listKey),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (query === null) throw new Error('창고를 고르기 전에는 조회하지 않습니다.');
 
       const data = await runRequest(() =>
         client.GET('/logistics/warehouse-movement-documents', {
           params: { query: { ...query, page, size } },
+          signal,
         }),
       );
 

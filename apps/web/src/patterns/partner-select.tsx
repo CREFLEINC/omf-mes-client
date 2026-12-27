@@ -42,10 +42,11 @@ export const PartnerSelect = forwardRef<HTMLButtonElement, PartnerSelectProps>(
     const byId = useQuery({
       queryKey: ['partner-select', 'by-id', partnerId],
       enabled: partnerId !== null && !known,
-      queryFn: async () => {
+      queryFn: async ({ signal }) => {
         const data = await runRequest(() =>
           client.GET('/mdm/partners/{partnerId}', {
             params: { path: { partnerId: partnerId ?? 0 } },
+            signal,
           }),
         );
         return { value: String(data.partnerId), label: optionLabel(data) };

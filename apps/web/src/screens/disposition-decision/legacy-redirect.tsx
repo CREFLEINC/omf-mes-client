@@ -52,10 +52,11 @@ const ToNonconformance = ({
   const request = useQuery({
     queryKey: ['disposition-decision', 'legacy-request', requestId],
     enabled: requestId !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/inspection-requests/{inspectionRequestId}', {
           params: { path: { inspectionRequestId: requestId as number } },
+          signal,
         }),
       ),
   });
@@ -87,7 +88,7 @@ const ByItem = ({ itemId }: { itemId: number }) => {
   const { client } = useApiClient();
   const latest = useQuery({
     queryKey: ['disposition-decision', 'legacy-item', itemId],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/nonconformances', {
           params: {
@@ -99,6 +100,7 @@ const ByItem = ({ itemId }: { itemId: number }) => {
               size: 1,
             },
           },
+          signal,
         }),
       ),
   });

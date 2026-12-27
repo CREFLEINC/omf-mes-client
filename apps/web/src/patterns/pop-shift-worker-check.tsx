@@ -45,9 +45,12 @@ const useShiftStartTimes = (enabled: boolean): readonly string[] | null => {
     staleTime: SHIFT_STALE_MS,
     refetchInterval: SHIFT_STALE_MS,
     retry: false,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/shifts', { params: { query: { page: 1, size: SHIFT_PAGE_SIZE } } }),
+        client.GET('/mdm/shifts', {
+          params: { query: { page: 1, size: SHIFT_PAGE_SIZE } },
+          signal,
+        }),
       );
 
       return data.items.filter((shift) => shift.isActive).map((shift) => shift.startTime);

@@ -57,7 +57,7 @@ export const useEquipmentList = (
   return useQuery({
     queryKey: equipmentKeys.list(filters),
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/equipments', {
           params: {
@@ -67,6 +67,7 @@ export const useEquipmentList = (
               size: EQUIPMENT_PAGE_SIZE,
             },
           },
+          signal,
         }),
       ),
   });
@@ -81,7 +82,7 @@ export const useChannelList = (
   return useQuery({
     queryKey: channelKeys.list(equipmentId ?? 0, includeInactive),
     enabled: equipmentId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (equipmentId === null) {
         throw new Error('설비를 고르기 전에는 채널을 조회하지 않습니다.');
       }
@@ -95,6 +96,7 @@ export const useChannelList = (
               size: CHANNEL_PAGE_SIZE,
             },
           },
+          signal,
         }),
       );
     },
@@ -119,8 +121,10 @@ export const usePlantLookup = (): PlantLookupResult => {
 
   const plants = useQuery({
     queryKey: ['lookups', 'plants'] as const,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/plants', { params: { query: { includeInactive: true } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/mdm/plants', { params: { query: { includeInactive: true } }, signal }),
+      ),
   });
 
   const data = plants.data;
@@ -145,7 +149,7 @@ export const useChannelDetail = (
   return useQuery({
     queryKey: channelKeys.detail(collectionChannelId ?? 0),
     enabled: collectionChannelId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (collectionChannelId === null) {
         throw new Error('채널을 고르기 전에는 상세를 조회하지 않습니다.');
       }
@@ -153,6 +157,7 @@ export const useChannelDetail = (
       return runRequest(() =>
         client.GET('/maintenance/collection-channels/{collectionChannelId}', {
           params: { path: { collectionChannelId } },
+          signal,
         }),
       );
     },
@@ -172,8 +177,10 @@ export const useUomLookup = (): UomLookupResult => {
 
   const uoms = useQuery({
     queryKey: ['lookups', 'uoms'] as const,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
+      ),
   });
 
   const data = uoms.data;
@@ -216,9 +223,12 @@ export const useInspectionPlans = (enabled: boolean): InspectionLookupResult<Ins
   const plans = useQuery({
     queryKey: inspectionKeys.plans,
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/quality/inspection-plans', { params: { query: { size: PLAN_PAGE_SIZE } } }),
+        client.GET('/quality/inspection-plans', {
+          params: { query: { size: PLAN_PAGE_SIZE } },
+          signal,
+        }),
       ),
   });
 
@@ -240,7 +250,7 @@ export const useInspectionPlanVersions = (
   const versions = useQuery({
     queryKey: inspectionKeys.versions(inspectionPlanId ?? 0),
     enabled: inspectionPlanId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (inspectionPlanId === null) {
         throw new Error('검사기준을 고르기 전에는 버전을 조회하지 않습니다.');
       }
@@ -248,6 +258,7 @@ export const useInspectionPlanVersions = (
       return runRequest(() =>
         client.GET('/quality/inspection-plan-versions', {
           params: { query: { inspectionPlanId } },
+          signal,
         }),
       );
     },
@@ -269,7 +280,7 @@ export const useInspectionItemSpecs = (
   const specs = useQuery({
     queryKey: inspectionKeys.items(inspectionPlanVersionId ?? 0),
     enabled: inspectionPlanVersionId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (inspectionPlanVersionId === null) {
         throw new Error('버전을 고르기 전에는 검사 항목을 조회하지 않습니다.');
       }
@@ -277,6 +288,7 @@ export const useInspectionItemSpecs = (
       return runRequest(() =>
         client.GET('/quality/inspection-plan-versions/{inspectionPlanVersionId}/items', {
           params: { path: { inspectionPlanVersionId } },
+          signal,
         }),
       );
     },
@@ -295,8 +307,10 @@ export const useUomCodeById = (): Map<number, string> => {
 
   const uoms = useQuery({
     queryKey: ['lookups', 'uoms'] as const,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
+      ),
   });
 
   return new Map((uoms.data?.items ?? []).map((uom) => [uom.uomId, uom.uomCode]));
@@ -322,7 +336,7 @@ export const useObservations = (
   return useQuery({
     queryKey: observationKeys.list(equipmentId ?? 0, unmappedOnly),
     enabled: equipmentId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (equipmentId === null) {
         throw new Error('설비를 고르기 전에는 수신 신호를 조회하지 않습니다.');
       }
@@ -332,6 +346,7 @@ export const useObservations = (
           params: {
             query: { equipmentId, ...(unmappedOnly ? { unmappedOnly: true } : {}) },
           },
+          signal,
         }),
       );
     },
@@ -349,8 +364,8 @@ const useScopeLookup = (
 
   const query = useQuery({
     queryKey: ['lookups', key] as const,
-    queryFn: () =>
-      runRequest(() => client.GET(path, { params: { query: { includeInactive: true } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() => client.GET(path, { params: { query: { includeInactive: true } }, signal })),
   });
 
   const data = query.data;

@@ -56,9 +56,9 @@ export const useWarehouseOptions = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.warehouses,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/warehouses', { params: { query: { includeInactive: true } }, signal }),
       ),
   });
 
@@ -87,7 +87,7 @@ export const useLocationOptions = (warehouseId: number | null): LookupResult => 
   const query = useQuery({
     queryKey: lookupKeys.locations(warehouseId ?? 0),
     enabled: warehouseId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (warehouseId === null) {
         throw new Error('창고를 고르기 전에는 위치를 조회하지 않습니다.');
       }
@@ -95,6 +95,7 @@ export const useLocationOptions = (warehouseId: number | null): LookupResult => 
       return runRequest(() =>
         client.GET('/mdm/locations', {
           params: { query: { warehouseId, includeInactive: true } },
+          signal,
         }),
       );
     },
@@ -123,8 +124,10 @@ export const useItemOptions = (): ItemLookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.items,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/items', { params: { query: { includeInactive: true } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/mdm/items', { params: { query: { includeInactive: true } }, signal }),
+      ),
   });
 
   const data = query.data;
@@ -196,8 +199,10 @@ export const useUomOptions = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.uoms,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
+      ),
   });
 
   const data = query.data;

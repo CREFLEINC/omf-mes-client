@@ -79,9 +79,9 @@ export const useInspectionItemLookup = (): InspectionLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: ['inspection-result-insights', 'lookups', 'items'],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/items', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/items', { params: { query: { includeInactive: true } }, signal }),
       );
       return {
         entries: data.items.map((item) => ({
@@ -100,9 +100,9 @@ export const useInspectionProcessLookup = (): InspectionLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: ['inspection-result-insights', 'lookups', 'processes'],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/processes', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/processes', { params: { query: { includeInactive: true } }, signal }),
       );
       return {
         entries: data.items.map((process) => ({

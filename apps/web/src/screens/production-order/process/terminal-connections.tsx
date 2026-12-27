@@ -38,10 +38,11 @@ export const useTerminalDirectory = (plantId: number | null | undefined) => {
   const configs = useQueries({
     queries: processTerminals.map((terminal) => ({
       queryKey: ['release-terminal-processes', terminal.terminalId],
-      queryFn: () =>
+      queryFn: ({ signal }) =>
         runRequest(() =>
           client.GET('/mdm/terminals/{terminalId}/processes', {
             params: { path: { terminalId: terminal.terminalId } },
+            signal,
           }),
         ),
     })),

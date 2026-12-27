@@ -40,9 +40,9 @@ export const useUomLookup = (): NameLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.uoms,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
       );
       return data.items.map((item) => ({ value: String(item.uomId), label: item.uomCode }));
     },

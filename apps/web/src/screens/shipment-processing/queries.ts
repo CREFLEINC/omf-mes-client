@@ -47,7 +47,7 @@ export const useShipmentRequestCandidates = (
   return useQuery({
     queryKey: shipmentProcessingKeys.candidates(filters),
     enabled: shipDateFrom !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (shipDateFrom === null) {
         throw new Error('출하일 시작 없이는 후보 목록을 조회하지 않습니다.');
       }
@@ -64,6 +64,7 @@ export const useShipmentRequestCandidates = (
               size: filters.size ?? SHIPMENT_PROCESSING_PAGE_SIZE,
             },
           },
+          signal,
         }),
       );
 
@@ -80,7 +81,7 @@ export const useShipmentRequestDetail = (
   return useQuery({
     queryKey: shipmentProcessingKeys.detail(shipmentRequestId),
     enabled: shipmentRequestId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (shipmentRequestId === null) {
         throw new Error('출하작업지시를 고르기 전에는 상세를 조회하지 않습니다.');
       }
@@ -89,6 +90,7 @@ export const useShipmentRequestDetail = (
         await runRequest(() =>
           client.GET('/logistics/shipment-requests/{shipmentRequestId}', {
             params: { path: { shipmentRequestId } },
+            signal,
           }),
         ),
       );

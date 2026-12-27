@@ -93,10 +93,11 @@ export const useSettings = (plantId: number | null): UseQueryResult<Replenishmen
   return useQuery({
     queryKey: replenishmentKeys.settings(plantId ?? 0),
     enabled: plantId !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/logistics/replenishment-settings', {
           params: { query: { plantId: plantId ?? 0 } },
+          signal,
         }),
       ),
   });
@@ -176,7 +177,7 @@ export const usePlannedStock = (
     queries: ids.map((warehouseId) => ({
       queryKey: replenishmentKeys.plannedStock(plantId ?? 0, warehouseId),
       enabled: plantId !== null,
-      queryFn: async () =>
+      queryFn: async ({ signal }) =>
         (
           await runRequest(() =>
             client.GET('/logistics/material-issue-requests/planned-stock', {
@@ -187,6 +188,7 @@ export const usePlannedStock = (
                   includeUnplanned: true,
                 },
               },
+              signal,
             }),
           )
         ).items,
@@ -283,10 +285,11 @@ export const useItemList = (
   return useQuery({
     queryKey: replenishmentKeys.items(plantId ?? 0, filters, page, size),
     enabled: enabled && plantId !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/logistics/replenishment-items', {
           params: { query: toItemQuery(plantId ?? 0, filters, page, size) },
+          signal,
         }),
       ),
   });
@@ -303,10 +306,11 @@ export const useRequestList = (
   return useQuery({
     queryKey: replenishmentKeys.requests(plantId ?? 0, filters, page, size),
     enabled: enabled && plantId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/logistics/material-issue-requests', {
           params: { query: toRequestQuery(plantId ?? 0, filters, page, size) },
+          signal,
         }),
       );
       return {
@@ -324,11 +328,12 @@ export const useDetail = (id: number | null): UseQueryResult<ReplenishmentDetail
     enabled: id !== null,
     staleTime: 0,
     refetchOnMount: 'always',
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       toDetailView(
         await runRequest(() =>
           client.GET('/logistics/material-issue-requests/{materialIssueRequestId}', {
             params: { path: { materialIssueRequestId: id ?? 0 } },
+            signal,
           }),
         ),
       ),
@@ -342,11 +347,12 @@ export const useHistory = (id: number | null): UseQueryResult<HistoryItem[]> => 
     enabled: id !== null,
     staleTime: 0,
     refetchOnMount: 'always',
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await runRequest(() =>
           client.GET('/logistics/material-issue-requests/{materialIssueRequestId}/history', {
             params: { path: { materialIssueRequestId: id ?? 0 } },
+            signal,
           }),
         )
       ).items,
@@ -364,13 +370,14 @@ export const useCloseReasons = (): UseQueryResult<CloseReasons> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: replenishmentKeys.closeReasons,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const items = (
         await runRequest(() =>
           client.GET('/mdm/code-values', {
             params: {
               query: { codeGroupCode: CLOSE_REASON_GROUP, includeInactive: true, size: 100 },
             },
+            signal,
           }),
         )
       ).items;
@@ -398,10 +405,11 @@ export const useArrivalList = (
     enabled: enabled && plantId !== null,
     staleTime: 0,
     refetchOnMount: 'always',
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/logistics/replenishment-requests/arrivals', {
           params: { query: toArrivalQuery(plantId ?? 0, filters, page, size) },
+          signal,
         }),
       ),
   });
@@ -413,11 +421,12 @@ export const useVarianceReasons = (): UseQueryResult<Option[]> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: replenishmentKeys.varianceReasons,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await runRequest(() =>
           client.GET('/mdm/code-values', {
             params: { query: { codeGroupCode: VARIANCE_REASON_GROUP, size: 100 } },
+            signal,
           }),
         )
       ).items
@@ -469,7 +478,7 @@ export const useWarehouseHistory = (
   return useQuery({
     queryKey: replenishmentKeys.warehouseHistory(warehouseId ?? 0),
     enabled: warehouseId !== null,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await runRequest(() =>
           client.GET('/logistics/replenishment-settings/warehouses/{warehouseId}/history', {
@@ -477,6 +486,7 @@ export const useWarehouseHistory = (
               path: { warehouseId: warehouseId ?? 0 },
               query: { page: 1, size: WAREHOUSE_HISTORY_SIZE },
             },
+            signal,
           }),
         )
       ).items,

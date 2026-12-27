@@ -39,7 +39,7 @@ export const useUserStatusOptions = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.userStatuses,
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/code-values', {
           params: {
@@ -49,6 +49,7 @@ export const useUserStatusOptions = (enabled: boolean): LookupResult => {
               size: 200,
             },
           },
+          signal,
         }),
       ),
   });
@@ -81,9 +82,9 @@ export const useDepartmentOptions = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.departments,
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/mdm/departments', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/departments', { params: { query: { includeInactive: true } }, signal }),
       ),
   });
 
@@ -112,8 +113,10 @@ export const useRoleOptions = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.roles,
     enabled,
-    queryFn: () =>
-      runRequest(() => client.GET('/app/roles', { params: { query: { includeInactive: true } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/app/roles', { params: { query: { includeInactive: true } }, signal }),
+      ),
   });
 
   const data = query.data;
@@ -142,9 +145,9 @@ export const useBusinessUnitOptions = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.businessUnits,
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/mdm/business-units', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/business-units', { params: { query: { includeInactive: true } }, signal }),
       ),
   });
 
@@ -173,8 +176,10 @@ export const usePlantOptions = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.plants,
     enabled,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/plants', { params: { query: { includeInactive: true } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/mdm/plants', { params: { query: { includeInactive: true } }, signal }),
+      ),
   });
 
   const data = query.data;

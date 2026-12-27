@@ -97,10 +97,11 @@ export const useDefectChoices = (planVersionId: number | null, enabled = true): 
   const planList = useQuery({
     queryKey: ['defect-codes', 'plan-version', planVersionId ?? 0] as const,
     enabled: enabled && planVersionId !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/inspection-plan-versions/{inspectionPlanVersionId}', {
           params: { path: { inspectionPlanVersionId: planVersionId ?? 0 } },
+          signal,
         }),
       ).then((response) => groupPlanDefectCodes(response.defectCodes ?? [], true)),
   });

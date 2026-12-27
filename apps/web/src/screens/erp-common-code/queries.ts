@@ -36,7 +36,7 @@ export const useErpCodeGroups = (): UseQueryResult<CodeGroup[]> => {
 
   return useQuery({
     queryKey: erpCodeKeys.groups,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const collected: CodeGroup[] = [];
 
       for (let page = 1; page <= MAX_GROUP_PAGES; page += 1) {
@@ -49,6 +49,7 @@ export const useErpCodeGroups = (): UseQueryResult<CodeGroup[]> => {
                 ...(page > 1 ? { page } : {}),
               },
             },
+            signal,
           }),
         );
         collected.push(...data.items);
@@ -70,12 +71,12 @@ export const useCodeValues = (
   return useQuery({
     queryKey: erpCodeKeys.values(query ?? { codeGroupCode: '' }),
     enabled: query !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (query === null) {
         throw new Error('그룹을 고르기 전에는 코드값을 조회하지 않습니다.');
       }
 
-      return runRequest(() => client.GET('/mdm/code-values', { params: { query } }));
+      return runRequest(() => client.GET('/mdm/code-values', { params: { query }, signal }));
     },
   });
 };

@@ -47,10 +47,11 @@ export const useOpenedShipmentRequest = (code: string | null, staleTime = Infini
     enabled: code !== null,
     staleTime,
     retry: false,
-    queryFn: (): Promise<Completion> =>
+    queryFn: ({ signal }): Promise<Completion> =>
       runRequest(() =>
         client.GET('/logistics/shipment-requests:lookup', {
           params: { query: { code: code ?? '' } },
+          signal,
         }),
       ),
   });
@@ -130,10 +131,11 @@ export const useShipmentRequestSearch = ({ q, readyOnly }: Omit<SearchCriteria, 
     queryKey: [...shipmentRequestSearchKey, q, readyOnly],
     placeholderData: keepPreviousData,
     initialPageParam: 1,
-    queryFn: ({ pageParam }) =>
+    queryFn: ({ pageParam, signal }) =>
       runRequest(() =>
         client.GET('/logistics/shipment-requests', {
           params: { query: searchQueryOf({ q, readyOnly, page: pageParam }, plantToday()) },
+          signal,
         }),
       ),
     getNextPageParam: (last) =>
@@ -162,10 +164,11 @@ export const useShipmentRequestSearchPage = (
   return useQuery({
     queryKey: [...shipmentRequestSearchKey, q, readyOnly, page, size],
     placeholderData: keepPreviousData,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/logistics/shipment-requests', {
           params: { query: searchQueryOf({ q, readyOnly, page, size }, plantToday()) },
+          signal,
         }),
       ),
     select: (data): ShipmentRequestList => ({

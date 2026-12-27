@@ -36,7 +36,8 @@ export const useToolOptions = (): LookupResult => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.tools,
-    queryFn: () => runRequest(() => client.GET('/mdm/molds', { params: { query: {} } })),
+    queryFn: ({ signal }) =>
+      runRequest(() => client.GET('/mdm/molds', { params: { query: {} }, signal })),
   });
   const data = query.data;
 
@@ -60,7 +61,8 @@ export const useUserOptions = (): LookupResult => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.users,
-    queryFn: () => runRequest(() => client.GET('/app/users', { params: { query: {} } })),
+    queryFn: ({ signal }) =>
+      runRequest(() => client.GET('/app/users', { params: { query: {} }, signal })),
   });
   const data = query.data;
 
@@ -85,7 +87,7 @@ export const useOrderOptions = (moldId: number | null): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.orders(moldId),
     enabled: moldId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (moldId === null) {
         throw new Error('툴을 고르기 전에는 오더를 조회하지 않습니다.');
       }
@@ -93,6 +95,7 @@ export const useOrderOptions = (moldId: number | null): LookupResult => {
       return runRequest(() =>
         client.GET('/maintenance/orders', {
           params: { query: { targetTypeCode: 'MOLD', targetId: moldId, statusCode: 'ISSUED' } },
+          signal,
         }),
       );
     },

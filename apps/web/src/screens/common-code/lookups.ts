@@ -29,9 +29,9 @@ export const useBusinessUnitOptions = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.businessUnits,
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/mdm/business-units', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/business-units', { params: { query: { includeInactive: true } }, signal }),
       ),
   });
 
@@ -56,9 +56,9 @@ export const useDepartmentOptions = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: departmentKeys.options,
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/mdm/departments', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/departments', { params: { query: { includeInactive: true } }, signal }),
       ),
   });
 
@@ -83,8 +83,10 @@ export const usePlantOptions = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.plants,
     enabled,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/plants', { params: { query: { includeInactive: true } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/mdm/plants', { params: { query: { includeInactive: true } }, signal }),
+      ),
   });
 
   const data = query.data;
@@ -108,9 +110,9 @@ export const useProcessOptions = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.processes,
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/mdm/processes', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/processes', { params: { query: { includeInactive: true } }, signal }),
       ),
   });
 
@@ -136,10 +138,11 @@ export const useActiveUserOptions = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.activeUsers,
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/app/users', {
           params: { query: { includeInactive: false, size: 200 } },
+          signal,
         }),
       ),
   });

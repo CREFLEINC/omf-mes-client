@@ -87,10 +87,11 @@ export const useActiveWarehouses = (): UseQueryResult<{ items: Warehouse[] }> =>
 
   return useQuery({
     queryKey: warehouseKeys.activeWarehouses,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/warehouses', {
           params: { query: { includeInactive: false, page: 1, size: 200 } },
+          signal,
         }),
       ),
   });

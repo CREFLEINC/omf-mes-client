@@ -125,10 +125,11 @@ export const SuspiciousMaterialCandidatePane = ({
     queryKey: ['suspicious-material-hold', 'candidates', filters, page, pageSize],
     placeholderData: keepPreviousData,
     enabled: !isLocked,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/lot-statuses', {
           params: { query: toSuspiciousMaterialQuery(filters, page, pageSize) },
+          signal,
         }),
       ),
   });

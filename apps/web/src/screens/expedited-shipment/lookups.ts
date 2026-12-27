@@ -79,9 +79,9 @@ export const useUomLookup = (): ExpeditedLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: ['expedited-shipment-lookups', 'uoms'],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
       );
 
       return {
@@ -126,9 +126,9 @@ export const useActiveWarehouses = () => {
 
   return useQuery({
     queryKey: ['expedited-shipment-lookups', 'warehouses'],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { includeInactive: false } } }),
+        client.GET('/mdm/warehouses', { params: { query: { includeInactive: false } }, signal }),
       ),
   });
 };
@@ -138,10 +138,11 @@ export const useDividedWarehouses = () => {
 
   return useQuery({
     queryKey: ['expedited-shipment-lookups', 'warehouses', 'divided'],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/warehouses', {
           params: { query: { includeInactive: false, dividedOnly: true } },
+          signal,
         }),
       ),
   });

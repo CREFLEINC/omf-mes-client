@@ -11,10 +11,11 @@ export const useFourMChangeTypeLabel = (): ((code: string) => string) => {
   const { client } = useApiClient();
   const changeTypes = useQuery({
     queryKey: changeTypesKey,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/code-values', {
           params: { query: { codeGroupCode: FOUR_M_CHANGE_TYPE, includeInactive: true } },
+          signal,
         }),
       ).then((page) => new Map(page.items.map((item) => [item.code, item.codeName]))),
   });

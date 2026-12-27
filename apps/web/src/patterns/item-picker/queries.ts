@@ -49,10 +49,11 @@ export const useItemTypeOptions = (enabled: boolean): UseQueryResult<ItemTypeOpt
   return useQuery({
     queryKey: itemPickerKeys.types,
     enabled,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/code-values', {
           params: { query: { codeGroupCode: ITEM_TYPE_CODE_GROUP, size: 100 } },
+          signal,
         }),
       );
 
@@ -100,7 +101,7 @@ export const useItemSearch = (
       size,
       productionPlantId,
     ),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/items', {
           params: {
@@ -114,6 +115,7 @@ export const useItemSearch = (
               size,
             },
           },
+          signal,
         }),
       );
 

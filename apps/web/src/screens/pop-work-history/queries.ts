@@ -54,7 +54,7 @@ export const useHistoryWorkOrders = (
     queryKey: workHistoryKeys.list(period, q),
     placeholderData: keepPreviousData,
     initialPageParam: 1,
-    queryFn: ({ pageParam }) =>
+    queryFn: ({ pageParam, signal }) =>
       runRequest(() =>
         client.GET('/production/work-orders', {
           params: {
@@ -68,6 +68,7 @@ export const useHistoryWorkOrders = (
               size: LIST_SIZE,
             },
           },
+          signal,
         }),
       ),
     getNextPageParam: (last, pages) =>
@@ -204,13 +205,14 @@ export const useHistoryReturns = (
   return useQuery({
     queryKey: workHistoryKeys.returns(workOrderId ?? 0),
     enabled: enabled && workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}/close-adjustments', {
           params: {
             path: { workOrderId: workOrderId ?? 0 },
             query: { workHistory: true, kind: 'FIELD_RETURN' },
           },
+          signal,
         }),
       );
 
@@ -229,12 +231,13 @@ export const useHistoryEvents = (
   return useQuery({
     queryKey: workHistoryKeys.events(workOrderId ?? 0),
     enabled: enabled && workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) throw new Error('작업지시가 없으면 조회하지 않습니다.');
 
       const data = await runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}/work-log', {
           params: { path: { workOrderId } },
+          signal,
         }),
       );
 
@@ -253,7 +256,7 @@ export const useLotIssueSummary = (
   return useQuery({
     queryKey: workHistoryKeys.issueSummary(sorted),
     enabled: sorted.length > 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const responses = await Promise.all(
         chunkTargets(sorted).map((targetIds) =>
           runRequest(() =>
@@ -265,6 +268,7 @@ export const useLotIssueSummary = (
                   documentTypeCode: 'PRODUCTION_LOT_LABEL',
                 },
               },
+              signal,
             }),
           ),
         ),

@@ -36,9 +36,9 @@ export const useUomLookup = (): RequestLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: [ROOT, 'uoms'],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
       );
 
       return {
@@ -71,10 +71,11 @@ export const useSeverityOptions = (): CodeOptionSource => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: [ROOT, 'code-values', SEVERITY_CODE_GROUP],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/code-values', {
           params: { query: { codeGroupCode: SEVERITY_CODE_GROUP } },
+          signal,
         }),
       );
 
@@ -92,9 +93,9 @@ export const useDefectWarehouseOptions = (): CodeOptionSource => {
   const inCurrentPlant = useCurrentPlantFilter();
   const query = useQuery({
     queryKey: [ROOT, 'defect-warehouses'],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { isDefect: true } } }),
+        client.GET('/mdm/warehouses', { params: { query: { isDefect: true } }, signal }),
       );
 
       return data.items.map((warehouse) => ({
@@ -118,8 +119,8 @@ export const useDepartmentOptions = (): CodeOptionSource => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: [ROOT, 'departments'],
-    queryFn: async () => {
-      const data = await runRequest(() => client.GET('/mdm/departments'));
+    queryFn: async ({ signal }) => {
+      const data = await runRequest(() => client.GET('/mdm/departments', { signal }));
 
       return data.items
         .filter((department) => department.isActive)

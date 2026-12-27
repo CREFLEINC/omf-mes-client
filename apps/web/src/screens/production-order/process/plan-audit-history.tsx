@@ -23,11 +23,11 @@ export const ProposalAuditHistory = ({ id, number }: { id: string; number: strin
     queryKey: ['production-order-proposal-audit', id, page, size],
     enabled: open,
     retry: false,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         createProposalReadClient(baseUrl).GET(
           '/planning/production-orders/{productionOrderId}/audit-events',
-          { params: { path: { productionOrderId: Number(id) }, query: { page, size } } },
+          { params: { path: { productionOrderId: Number(id) }, query: { page, size } }, signal },
         ),
       ),
   });

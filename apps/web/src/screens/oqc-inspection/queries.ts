@@ -306,10 +306,11 @@ export const useAcceptanceNumber = (
 
   return useQuery({
     queryKey: oqcInspectionKeys.acceptance(inspectionPlanVersionId ?? 0),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/inspection-plan-versions/{inspectionPlanVersionId}', {
           params: { path: { inspectionPlanVersionId: inspectionPlanVersionId as number } },
+          signal,
         }),
       ).then(({ inspectionPlanVersion }) => inspectionPlanVersion.acceptanceNumber ?? null),
     enabled: inspectionPlanVersionId !== null,
@@ -408,10 +409,11 @@ export const useOqcSerialRecords = (
 
   return useQuery({
     queryKey: oqcInspectionKeys.serialRecords(inspectionRequestId ?? 0),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/inspection-requests/{inspectionRequestId}/oqc-serials', {
           params: { path: { inspectionRequestId: inspectionRequestId as number } },
+          signal,
         }),
       ).then((response) => response.items),
     enabled: inspectionRequestId !== null && enabled,
@@ -426,10 +428,11 @@ export const usePickedLotNumbers = (
 
   return useQuery({
     queryKey: oqcInspectionKeys.pickedLots(shipmentRequestId ?? 0, itemId),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/logistics/shipment-requests/{shipmentRequestId}', {
           params: { path: { shipmentRequestId: shipmentRequestId as number } },
+          signal,
         }),
       ).then((request) => [
         ...new Set(

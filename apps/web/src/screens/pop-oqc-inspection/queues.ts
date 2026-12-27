@@ -79,10 +79,11 @@ const useQueuePage = (view: QueueView, { page, size }: PcPageAt) => {
       size,
     ],
     placeholderData: keepPreviousData,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/quality/inspection-requests', {
           params: { query: { inspectionTypeCode, oqcWorkState, page, size } },
+          signal,
         }),
       );
 

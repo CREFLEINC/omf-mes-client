@@ -173,7 +173,7 @@ export const useReasonOptions = (): ReasonOptionsResult => {
 
   const query = useQuery({
     queryKey: downtimeRegisterKeys.reasonOptions,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/code-values', {
           params: {
@@ -182,6 +182,7 @@ export const useReasonOptions = (): ReasonOptionsResult => {
               size: REASON_OPTION_SIZE,
             },
           },
+          signal,
         }),
       );
 

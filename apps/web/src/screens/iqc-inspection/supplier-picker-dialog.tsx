@@ -41,7 +41,7 @@ export const SupplierPickerDialog = ({ onClose, onConfirm }: SupplierPickerDialo
 
   const search = useQuery({
     queryKey: ['iqc-inspection', 'supplier-picker', submitted, page, size] as const,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/partners', {
           params: {
@@ -52,6 +52,7 @@ export const SupplierPickerDialog = ({ onClose, onConfirm }: SupplierPickerDialo
               size,
             },
           },
+          signal,
         }),
       ),
   });

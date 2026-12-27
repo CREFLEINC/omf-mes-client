@@ -77,9 +77,9 @@ export const useWarehouses = (): UseQueryResult<Warehouse[]> => {
 
   return useQuery({
     queryKey: popStockKeys.warehouses,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { includeInactive: false } } }),
+        client.GET('/mdm/warehouses', { params: { query: { includeInactive: false } }, signal }),
       );
 
       return data.items;
@@ -92,9 +92,9 @@ export const useUomCodes = (): ((uomId: number) => string) => {
   const query = useQuery({
     queryKey: popStockKeys.uoms,
     staleTime: 5 * 60_000,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
       );
 
       return new Map(data.items.map((uom) => [uom.uomId, uom.uomCode]));
@@ -114,10 +114,11 @@ export const useQualityOptions = (): readonly QualityOption[] => {
   const query = useQuery({
     queryKey: popStockKeys.qualityNames,
     staleTime: 5 * 60_000,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/code-values', {
           params: { query: { codeGroupCode: 'LOT_STATUS', includeInactive: true, size: 100 } },
+          signal,
         }),
       );
 
@@ -274,7 +275,7 @@ export const useLocations = (query: LocationQuery | null) => {
       query === null ? [...popStockKeys.all, 'locations', 'idle'] : popStockKeys.locations(query),
     enabled: query !== null,
     placeholderData: keepPreviousData,
-    queryFn: async ({ pageParam }): Promise<Page<Location>> => {
+    queryFn: async ({ pageParam, signal }): Promise<Page<Location>> => {
       if (query === null) throw new Error('창고를 고르기 전에는 위치를 조회하지 않습니다.');
 
       const data = await runRequest(() =>
@@ -288,6 +289,7 @@ export const useLocations = (query: LocationQuery | null) => {
               size: LIST_SIZE,
             },
           },
+          signal,
         }),
       );
 
@@ -428,10 +430,11 @@ export const useLotOnHand = (lotId: number, warehouseId: number): UseQueryResult
 
   return useQuery({
     queryKey: popStockKeys.lotOnHand(lotId, warehouseId),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/inventory/balances', {
           params: { query: { groupBy: 'LOCATION', lotId, warehouseId, size: 1 } },
+          signal,
         }),
       );
 
@@ -470,7 +473,7 @@ export const useMaterialStocks = (
         : [...popStockKeys.materials(query, sort), page, size],
     enabled: query !== null,
     placeholderData: keepWhileSorting(query),
-    queryFn: async (): Promise<MaterialPage> => {
+    queryFn: async ({ signal }): Promise<MaterialPage> => {
       if (query === null) throw new Error('완제품을 고르기 전에는 조회하지 않습니다.');
 
       const { q, status, ...rest } = query;
@@ -486,6 +489,7 @@ export const useMaterialStocks = (
               size,
             },
           },
+          signal,
         }),
       );
 
@@ -522,7 +526,7 @@ export const useItemOptions = (
     queryKey: popStockKeys.itemOptions(kind, q, plantId),
     enabled,
     placeholderData: keepPreviousData,
-    queryFn: async (): Promise<ItemOption[]> => {
+    queryFn: async ({ signal }): Promise<ItemOption[]> => {
       const data = await runRequest(() =>
         client.GET('/mdm/items', {
           params: {
@@ -534,6 +538,7 @@ export const useItemOptions = (
               size: ITEM_OPTION_LIMIT,
             },
           },
+          signal,
         }),
       );
 

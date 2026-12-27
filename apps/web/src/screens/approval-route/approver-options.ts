@@ -57,7 +57,7 @@ export const useApproverLookup = (enabled: boolean): ApproverLookup => {
   const query = useQuery({
     queryKey: approverKeys.users,
     enabled,
-    queryFn: () => runRequest(() => client.GET('/app/users', {})),
+    queryFn: ({ signal }) => runRequest(() => client.GET('/app/users', { signal })),
   });
 
   const data = query.data;

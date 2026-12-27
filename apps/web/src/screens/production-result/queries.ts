@@ -64,7 +64,7 @@ export const useWorkOrder = (workOrderId: number | null): UseQueryResult<WorkOrd
     enabled: workOrderId !== null,
     staleTime: 0,
     refetchOnWindowFocus: true,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (workOrderId === null) {
         throw new Error('작업지시를 모르면 상세를 조회하지 않습니다.');
       }
@@ -72,6 +72,7 @@ export const useWorkOrder = (workOrderId: number | null): UseQueryResult<WorkOrd
       return runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}', {
           params: { path: { workOrderId }, query: { withProgress: true } },
+          signal,
         }),
       );
     },
@@ -103,13 +104,13 @@ export const useTargetLots = (workOrderId: number | null): UseQueryResult<Lot[]>
   return useQuery({
     queryKey: productionResultKeys.lots(workOrderId ?? 0),
     enabled: workOrderId !== null,
-    queryFn: async (): Promise<Lot[]> => {
+    queryFn: async ({ signal }): Promise<Lot[]> => {
       if (workOrderId === null) {
         throw new Error('작업지시를 모르면 대상 LOT 을 조회하지 않습니다.');
       }
 
       const data = await runRequest(() =>
-        client.GET('/trace/lots', { params: { query: { workOrderId } } }),
+        client.GET('/trace/lots', { params: { query: { workOrderId } }, signal }),
       );
 
       return data.items;

@@ -42,13 +42,14 @@ export const usePurchaseOrderDetail = (
   return useQuery({
     queryKey: purchaseOrderKeys.detail(purchaseOrderId),
     enabled: purchaseOrderId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (purchaseOrderId === null) {
         throw new Error('P/O 를 고르기 전에는 상세를 조회하지 않습니다.');
       }
       return runRequest(() =>
         client.GET('/logistics/purchase-orders/{purchaseOrderId}', {
           params: { path: { purchaseOrderId } },
+          signal,
         }),
       );
     },

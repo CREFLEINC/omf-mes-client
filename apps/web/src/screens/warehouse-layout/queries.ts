@@ -39,12 +39,13 @@ export const useLayout = (
     queryKey: layoutKeys.layout(warehouseId),
     enabled: warehouseId !== null,
     refetchOnMount,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (warehouseId === null) throw new Error('창고를 고르기 전에는 배치도를 조회하지 않습니다.');
 
       return runRequest(() =>
         client.GET('/mdm/warehouses/{warehouseId}/layout', {
           params: { path: { warehouseId } },
+          signal,
         }),
       ).then(toLayoutView);
     },
@@ -91,13 +92,14 @@ export const useDrawingContent = (attachmentId: number | null): UseQueryResult<B
     queryKey: layoutKeys.drawing(attachmentId),
     enabled: attachmentId !== null,
     staleTime: Infinity,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (attachmentId === null) throw new Error('도면이 없으면 그림을 받지 않습니다.');
 
       return runRequest(() =>
         client.GET('/app/attachments/{attachmentId}/content', {
           params: { path: { attachmentId } },
           parseAs: 'blob',
+          signal,
         }),
       );
     },
@@ -194,10 +196,11 @@ export const useQualityStatusNames = (): ((code: string) => string) => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: layoutKeys.qualityStatuses,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/code-values', {
           params: { query: { codeGroupCode: 'LOT_STATUS', includeInactive: true, size: 100 } },
+          signal,
         }),
       ),
   });

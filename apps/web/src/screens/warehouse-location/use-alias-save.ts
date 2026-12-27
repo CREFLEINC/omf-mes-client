@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchQueryPastCancel } from '../../patterns/fetch-query-past-cancel';
 import { runRequest, toApiError } from '../../patterns/request';
 import { locationToFormValues, toLocationUpdate } from './mappers';
 import { locationDetailPath, invalidateLayoutAfterLocationWrite, locationKeys } from './queries';
@@ -44,7 +45,7 @@ export const useAliasSave = () => {
 
   const load = useCallback(
     (locationId: number): Promise<LocationDetailResponse> =>
-      queryClient.fetchQuery({
+      fetchQueryPastCancel(queryClient, {
         queryKey: locationKeys.detail(locationId),
         staleTime: 0,
         queryFn: () =>

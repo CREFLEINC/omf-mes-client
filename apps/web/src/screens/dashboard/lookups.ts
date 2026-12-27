@@ -44,7 +44,8 @@ export const usePlantOptions = (
 
   const query = useQuery({
     queryKey: lookupKeys.plants,
-    queryFn: () => runRequest(() => client.GET('/mdm/plants', { params: { query: {} } })),
+    queryFn: ({ signal }) =>
+      runRequest(() => client.GET('/mdm/plants', { params: { query: {} }, signal })),
   });
 
   const data = query.data;
