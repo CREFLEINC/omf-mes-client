@@ -1,15 +1,21 @@
 import { ThemeProvider, ToastProvider, type ThemeProviderProps } from '@crefle/web-ui';
+import { readRetryDelayMs, shouldRetryRead } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { QueryClient, QueryClientProvider, type DefaultOptions } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
 import { ApiClientProvider } from '../patterns/api-context';
+import { ApiRequestError } from '../patterns/request';
 import { SessionProvider } from '../patterns/session';
 import { apiClient } from './api';
 
+const retryRead = (failureCount: number, error: unknown): boolean =>
+  error instanceof ApiRequestError && shouldRetryRead(failureCount, error.apiError, error.cause);
+
 export const appQueryDefaults: DefaultOptions = {
   queries: {
-    retry: 0,
+    retry: retryRead,
+    retryDelay: readRetryDelayMs,
     refetchOnWindowFocus: false,
     staleTime: 30_000,
     networkMode: 'always',

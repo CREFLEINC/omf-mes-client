@@ -1,7 +1,7 @@
 import { ThemeProvider, ToastProvider } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { QueryClient, QueryClientProvider, type DefaultOptions } from '@tanstack/react-query';
-import type { ApiClient } from '@omf-mes/api-client';
+import { readRetryDelayMs, shouldRetryRead, type ApiClient } from '@omf-mes/api-client';
 import { useMemo, type ReactNode } from 'react';
 
 import { ApiClientProvider } from '../patterns/api-context';
@@ -11,13 +11,18 @@ import { DeviceRegistrationProvider } from '../patterns/device-registration';
 import { LocalNetworkProvider } from '../patterns/local-network';
 import { OutboxProvider } from '../patterns/outbox';
 import { useRefetchOnRegain } from '../patterns/refetch-on-regain';
+import { ApiRequestError } from '../patterns/request';
 import { TaskDraftProvider } from '../patterns/task-draft';
 import { WorkerSessionProvider } from '../patterns/worker-session';
 import { createOutboxTransport } from './outbox-transport';
 
+const retryRead = (failureCount: number, error: unknown): boolean =>
+  error instanceof ApiRequestError && shouldRetryRead(failureCount, error.apiError, error.cause);
+
 export const appQueryDefaults: DefaultOptions = {
   queries: {
-    retry: 0,
+    retry: retryRead,
+    retryDelay: readRetryDelayMs,
     refetchOnWindowFocus: false,
     staleTime: 30_000,
     networkMode: 'always',

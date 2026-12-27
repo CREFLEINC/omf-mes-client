@@ -75,7 +75,12 @@ export const itemTextsRoute = (itemOf: (itemId: number) => object | undefined): 
 });
 
 export const createTestQueryClient = (): QueryClient =>
-  new QueryClient({ defaultOptions: appQueryDefaults });
+  new QueryClient({
+    defaultOptions: {
+      ...appQueryDefaults,
+      queries: { ...appQueryDefaults.queries, retry: false },
+    },
+  });
 
 export type ProvidedRenderHookResult<TResult> = RenderHookResult<TResult, unknown> & {
   apiClient: ApiClient;
