@@ -1,0 +1,9 @@
+.screen-error {
+  display: grid;
+  place-items: center;
+  min-height: 60vh;
+}
+
+.screen-error--full {
+  min-height: 100vh;
+}

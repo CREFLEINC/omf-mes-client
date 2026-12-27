@@ -1,6 +1,13 @@
-import { Navigate, Outlet, createBrowserRouter, useSearchParams } from 'react-router';
+import {
+  Navigate,
+  Outlet,
+  createBrowserRouter,
+  useSearchParams,
+  type RouteObject,
+} from 'react-router';
 
 import { AppLayout } from '../app/layout';
+import { AppCrash, ScreenError } from '../app/screen-error';
 import { navMenuPath } from '../app/nav-tree';
 import { GuestOnly, RequireSession } from '../patterns/session';
 import { STOCK_SCOPE_PATHS, type StockScope } from '../patterns/stock-scope';
@@ -137,6 +144,9 @@ const MaterialIssueStatusRedirect = () => {
   );
 };
 
+const keepingMenuOnError = (screens: RouteObject[]): RouteObject[] =>
+  screens.map((screen) => ({ ...screen, errorElement: <ScreenError /> }));
+
 export const appRouter = createBrowserRouter([
   {
     path: '/',
@@ -147,7 +157,8 @@ export const appRouter = createBrowserRouter([
         </AppLayout>
       </RequireSession>
     ),
-    children: [
+    errorElement: <AppCrash />,
+    children: keepingMenuOnError([
       { index: true, element: <Navigate to="/dashboard" replace /> },
       { path: 'dashboard', element: <DashboardScreen /> },
       { path: 'master-data/warehouse-location', element: <WarehouseLocationScreen /> },
@@ -312,7 +323,7 @@ export const appRouter = createBrowserRouter([
       { path: 'shipment/oqc-inspection', element: <OqcInspectionScreen /> },
       { path: 'shipment/disposition-requests', element: <DispositionRequestScreen /> },
       { path: 'shipment/return-receipts', element: <ReturnReceiptScreen /> },
-    ],
+    ]),
   },
   {
     path: '/login',
@@ -321,6 +332,7 @@ export const appRouter = createBrowserRouter([
         <LoginScreen />
       </GuestOnly>
     ),
+    errorElement: <AppCrash />,
   },
   { path: '*', element: <Navigate to="/" replace /> },
 ]);

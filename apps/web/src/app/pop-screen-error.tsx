@@ -6,6 +6,7 @@ import { usePopIdentity } from '../patterns/pop-identity';
 import { POP_HOME_PATH } from '../patterns/pop-screen-catalog';
 import { PuButton, PuEmpty } from '../patterns/pop-uniform';
 import { usePopViewMode } from '../patterns/pop-view-mode';
+import { useRetryScreen } from './screen-retry';
 
 const t = messages.popChrome.screenError;
 
@@ -18,20 +19,16 @@ const useLogRouteError = (): void => {
 
 export const PopScreenError = () => {
   useLogRouteError();
+  const retry = useRetryScreen();
   const navigate = useNavigate();
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
   const isPc = usePopViewMode(usePopIdentity().warehouseId) === 'pc';
 
   return (
     <div className="pop-screen-error">
       <PuEmpty icon="warn" title={t.title} hint={t.hint}>
         <div className="pop-screen-error__actions">
-          <PuButton
-            variant="primary"
-            onClick={() => {
-              void navigate(`${pathname}${search}`, { replace: true });
-            }}
-          >
+          <PuButton variant="primary" onClick={retry}>
             {t.retry}
           </PuButton>
           {!isPc && pathname !== POP_HOME_PATH && (

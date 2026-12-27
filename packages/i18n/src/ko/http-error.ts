@@ -9,4 +9,8 @@ export const httpError = {
     '이 기기에서는 이 정보를 조회할 수 없습니다. 관리자에게 기기 설정을 확인하세요.',
   deviceRejected: '이 기기의 요청이 받아들여지지 않았습니다. 관리자에게 기기 등록을 확인하세요.',
   loadServer: '정보를 불러오지 못했습니다. 잠시 뒤 다시 시도하세요.',
+  screenTitle: '화면을 표시하지 못했습니다.',
+  screenHint: '다시 시도해도 같으면 관리자에게 알려 주세요.',
+  screenRestart: '다시 시작',
+  screenHome: '홈으로',
 } as const;
