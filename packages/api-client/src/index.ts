@@ -17,7 +17,7 @@ export { getItem, type BatchedItem, type ItemKey } from './item-batch';
 export * from './list-batches';
 export type * from './list-extras';
 export type { PendingCounts, WorkOrderWatch, WorkOrderWatchSession } from './light-reads';
-export { EVERY_PAGE_LIMIT, readEveryPage, type EveryPage } from './every-page';
+export { EVERY_PAGE_LIMIT, isTotalCapped, readEveryPage, type EveryPage } from './every-page';
 export { createIdempotencyKey } from './idempotency';
 export {
   WAREHOUSE_HEADER,

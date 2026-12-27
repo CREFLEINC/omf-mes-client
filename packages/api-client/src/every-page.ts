@@ -6,6 +6,8 @@ interface PageOf<Row> {
   page: { total: number; totalCapped?: boolean };
 }
 
+export const isTotalCapped = (page: PageOf<unknown>['page']): boolean => page.totalCapped === true;
+
 export interface EveryPage<Row> {
   rows: Row[];
   total: number;
@@ -25,7 +27,7 @@ export const readEveryPage = async <Row>(
 
     rows.push(...data.items);
     total = data.page.total;
-    isCapped = data.page.totalCapped === true;
+    isCapped = isTotalCapped(data.page);
 
     if (data.items.length === 0 || rows.length >= total) break;
   }
