@@ -162,36 +162,6 @@ describe('useItemNames · useUomOptions', () => {
         .map((url) => url.searchParams.get('itemIds')),
     ).toEqual(['9301,9302']);
   });
-
-  it('위치는 쪽 크기를 싣지 않고, 창고와 단위는 공용 목록의 쪽 크기를 싣는다', async () => {
-    const { fetch, urls } = recording([
-      route(WAREHOUSES_PATH, () => jsonResponse(listBody(warehouseFixtures))),
-      route(UOMS_PATH, () => jsonResponse(listBody(uomFixtures))),
-      route(LOCATIONS_PATH, () => jsonResponse(listBody(locationFixtures))),
-    ]);
-    const { result } = renderHookWithProviders(
-      () => ({
-        warehouses: useWarehouseOptions(),
-        uoms: useUomOptions(true),
-        locations: useLocationOptions(9701),
-      }),
-      { fetch },
-    );
-
-    await waitFor(() => {
-      expect(result.current.warehouses.entries.length).toBeGreaterThan(0);
-      expect(result.current.uoms.entries.length).toBeGreaterThan(0);
-      expect(result.current.locations.entries.length).toBeGreaterThan(0);
-    });
-
-    expect(urls).toHaveLength(3);
-    expect(
-      urls
-        .filter((url) => url.searchParams.has('size'))
-        .map((url) => url.pathname)
-        .sort(),
-    ).toEqual([UOMS_PATH, WAREHOUSES_PATH].sort());
-  });
 });
 
 describe('useLotOptions', () => {
@@ -264,8 +234,34 @@ describe('useLocationOptions', () => {
     expect(Object.fromEntries(urls[0]?.searchParams ?? [])).toEqual({
       warehouseId: '9701',
       includeInactive: 'true',
+      page: '1',
+      size: '200',
     });
     expect(result.current.entries[0]?.label).toBe('합성 적치 가 (SAMPLE-LOC-01)');
+  });
+
+  it('위치가 한 쪽을 넘는 창고는 다음 쪽까지 읽어 뒤쪽 위치도 고를 수 있다', async () => {
+    const PER_PAGE = 1;
+    const { fetch, urls } = recording([
+      route(LOCATIONS_PATH, (request) => {
+        const page = Number(new URL(request.url).searchParams.get('page') ?? '1');
+
+        return jsonResponse({
+          items: locationFixtures.slice((page - 1) * PER_PAGE, page * PER_PAGE),
+          page: { page, size: PER_PAGE, total: locationFixtures.length },
+        });
+      }),
+    ]);
+    const { result } = renderHookWithProviders(() => useLocationOptions(9701), { fetch });
+
+    await waitFor(() => {
+      expect(result.current.entries).toHaveLength(locationFixtures.length);
+    });
+
+    expect(urls.map((url) => url.searchParams.get('page'))).toEqual(
+      locationFixtures.map((_, index) => String(index + 1)),
+    );
+    expect(result.current.truncated).toBe(false);
   });
 });
 

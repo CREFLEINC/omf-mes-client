@@ -13,6 +13,7 @@ import { runRequest, toApiError } from '../../patterns/request';
 import type { SharedMasterReader } from '../../patterns/shared-master-list';
 import { fetchWarehouseList } from '../../patterns/warehouse-list';
 import { locationOptionLabel } from '../../patterns/location-label';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 export interface ReferenceOption {
   value: string;
@@ -183,11 +184,13 @@ const fetchLocationOptions = async (
   warehouseId: number,
   signal?: AbortSignal,
 ): Promise<ReferenceOptionsResult> => {
-  const data = await runRequest(() =>
-    client.GET('/mdm/locations', {
-      params: { query: { warehouseId, includeInactive: true } },
-      signal,
-    }),
+  const data = await fetchAllPages((page, size) =>
+    runRequest(() =>
+      client.GET('/mdm/locations', {
+        params: { query: { warehouseId, includeInactive: true, page, size } },
+        signal,
+      }),
+    ),
   );
 
   return toResult(data.items, data.page, (value) => ({

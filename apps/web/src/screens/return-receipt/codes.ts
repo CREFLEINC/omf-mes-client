@@ -24,8 +24,6 @@ export const RETURN_REASON_CODES: readonly string[] = ['CUSTOMER_RETURN', 'CLAIM
 
 export const SHIPMENT_STATUS_CANCELLED = 'CANCELLED';
 
-export const LOOKUP_PAGE_SIZE = 200;
-
 export interface CodeOption {
   value: string;
   label: string;

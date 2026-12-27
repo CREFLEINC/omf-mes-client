@@ -329,11 +329,13 @@ export const useLocationOptions = (warehouseId: number | null): LookupResult => 
         throw new Error('입고 전표를 고르기 전에는 적치 위치를 조회하지 않습니다.');
       }
 
-      return runRequest(() =>
-        client.GET('/mdm/locations', {
-          params: { query: { warehouseId, includeInactive: true } },
-          signal,
-        }),
+      return fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/locations', {
+            params: { query: { warehouseId, includeInactive: true, page, size } },
+            signal,
+          }),
+        ),
       );
     },
   });

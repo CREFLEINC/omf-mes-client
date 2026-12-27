@@ -4,6 +4,7 @@ import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
 import { fetchWarehouseList } from '../../patterns/warehouse-list';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 type ProductionLine = components['schemas']['ProductionLine'];
 type Equipment = components['schemas']['Equipment'];
@@ -308,11 +309,13 @@ export const useWorkOrderLocations = (plantId: number | null): WorkOrderLocation
     queries: activeWarehouseIds.map((warehouseId) => ({
       queryKey: workOrderResourceKeys.locations(warehouseId),
       queryFn: ({ signal }) =>
-        runRequest(() =>
-          client.GET('/mdm/locations', {
-            params: { query: { warehouseId, includeInactive: true, size: 200 } },
-            signal,
-          }),
+        fetchAllPages((page, size) =>
+          runRequest(() =>
+            client.GET('/mdm/locations', {
+              params: { query: { warehouseId, includeInactive: true, page, size } },
+              signal,
+            }),
+          ),
         ),
     })),
   });
