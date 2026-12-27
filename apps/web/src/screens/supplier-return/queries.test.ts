@@ -70,8 +70,8 @@ const balancesRoute = (
   match: (request: Request): boolean =>
     request.method === 'GET' && new URL(request.url).pathname === BALANCES_PATH,
   respond: (request: Request): Response => {
-    const itemId = new URL(request.url).searchParams.get('itemId');
-    const items = balanceFixtures.filter((balance) => String(balance.itemId) === itemId);
+    const lotId = new URL(request.url).searchParams.get('lotId');
+    const items = balanceFixtures.filter((balance) => String(balance.lotId) === lotId);
 
     return jsonResponse({ items, page: { page: 1, size: 50, total: items.length, ...page } });
   },
@@ -94,7 +94,7 @@ const recordingBalanceFetch = (routes: StubRoute[]): { fetch: StubFetch; urls: U
 describe('useOnHandBalances', () => {
   it('창고를 모르면 조회가 서지 않는다', async () => {
     const { fetch, urls } = recordingBalanceFetch([balancesRoute()]);
-    const { result } = renderHookWithProviders(() => useOnHandBalances(null, [9301]), { fetch });
+    const { result } = renderHookWithProviders(() => useOnHandBalances(null, [9601]), { fetch });
 
     await settle();
 
@@ -105,7 +105,7 @@ describe('useOnHandBalances', () => {
 
   it('창고를 모르는 채 다시 불러도 요청이 나가지 않는다', async () => {
     const { fetch, urls } = recordingBalanceFetch([balancesRoute()]);
-    const { result } = renderHookWithProviders(() => useOnHandBalances(null, [9301]), { fetch });
+    const { result } = renderHookWithProviders(() => useOnHandBalances(null, [9601]), { fetch });
 
     await settle();
     act(() => {
@@ -116,7 +116,7 @@ describe('useOnHandBalances', () => {
     expect(urls).toEqual([]);
   });
 
-  it('품목이 하나도 없으면 요청이 없다', async () => {
+  it('LOT이 하나도 없으면 요청이 없다', async () => {
     const { fetch, urls } = recordingBalanceFetch([balancesRoute()]);
     const { result } = renderHookWithProviders(() => useOnHandBalances(9701, []), { fetch });
 
@@ -126,9 +126,9 @@ describe('useOnHandBalances', () => {
     expect(result.current.items).toEqual([]);
   });
 
-  it('창고·품목·묶는 축·0 포함·쪽 크기를 함께 싣는다', async () => {
+  it('창고·LOT·묶는 축·0 포함·쪽 크기를 함께 싣는다', async () => {
     const { fetch, urls } = recordingBalanceFetch([balancesRoute()]);
-    const { result } = renderHookWithProviders(() => useOnHandBalances(9701, [9301]), { fetch });
+    const { result } = renderHookWithProviders(() => useOnHandBalances(9701, [9601]), { fetch });
 
     await waitFor(() => {
       expect(result.current.items[0]?.isLoading).toBe(false);
@@ -137,16 +137,16 @@ describe('useOnHandBalances', () => {
     expect(urls).toHaveLength(1);
     expect(Object.fromEntries(urls[0]?.searchParams ?? [])).toEqual({
       warehouseId: '9701',
-      itemId: '9301',
+      lotId: '9601',
       groupBy: 'LOCATION',
       includeZero: 'true',
       size: String(BALANCE_PAGE_SIZE),
     });
   });
 
-  it('품목마다 한 번씩 나가고 같은 품목은 한 번만 나간다', async () => {
+  it('LOT마다 한 번씩 나가고 같은 LOT은 한 번만 나간다', async () => {
     const { fetch, urls } = recordingBalanceFetch([balancesRoute()]);
-    const { result } = renderHookWithProviders(() => useOnHandBalances(9701, [9301, 9302, 9301]), {
+    const { result } = renderHookWithProviders(() => useOnHandBalances(9701, [9601, 9602, 9601]), {
       fetch,
     });
 
@@ -154,8 +154,8 @@ describe('useOnHandBalances', () => {
       expect(result.current.items.every((item) => !item.isLoading)).toBe(true);
     });
 
-    expect(urls.map((url) => url.searchParams.get('itemId')).sort()).toEqual(['9301', '9302']);
-    expect(result.current.items.map((item) => item.itemId)).toEqual([9301, 9302]);
+    expect(urls.map((url) => url.searchParams.get('lotId')).sort()).toEqual(['9601', '9602']);
+    expect(result.current.items.map((item) => item.lotId)).toEqual([9601, 9602]);
   });
 });
 

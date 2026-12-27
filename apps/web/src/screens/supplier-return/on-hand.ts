@@ -4,8 +4,8 @@ import type { BalanceView, ReceiptLineView } from './types';
 
 const t = messages.supplierReturn;
 
-export interface ItemBalance {
-  itemId: number;
+export interface LotBalance {
+  lotId: number;
   entries: readonly BalanceView[];
   isLoading: boolean;
   isError: boolean;
@@ -13,7 +13,7 @@ export interface ItemBalance {
 }
 
 export interface BalanceSource {
-  items: readonly ItemBalance[];
+  items: readonly LotBalance[];
   isError: boolean;
   truncated: boolean;
 }
@@ -26,7 +26,7 @@ export type OnHand =
   | { kind: 'unknown'; reason: OnHandUnknownReason };
 
 export const toOnHand = (source: BalanceSource, line: ReceiptLineView): OnHand => {
-  const item = source.items.find((candidate) => candidate.itemId === line.itemId);
+  const item = source.items.find((candidate) => candidate.lotId === line.lotId);
 
   if (item === undefined) return { kind: 'loading' };
   if (item.isError) return { kind: 'unknown', reason: 'failed' };
@@ -91,7 +91,7 @@ export const toSourceLocations = (
   line: ReceiptLineView,
 ): SourceLocation[] => {
   if (toOnHand(source, line).kind !== 'known') return [];
-  const item = source.items.find((candidate) => candidate.itemId === line.itemId);
+  const item = source.items.find((candidate) => candidate.lotId === line.lotId);
   const byLocation = new Map<number, number>();
   for (const entry of item?.entries ?? []) {
     if (entry.lotId !== line.lotId || entry.locationId === null) continue;

@@ -64,7 +64,7 @@ const BALANCE_KEY = ['disposal-issue-balances'] as const;
 
 export const balanceKeys = {
   all: BALANCE_KEY,
-  onHand: (warehouseId: number, itemId: number) => [...BALANCE_KEY, warehouseId, itemId] as const,
+  onHand: (warehouseId: number, lotId: number) => [...BALANCE_KEY, warehouseId, lotId] as const,
 };
 
 const fetchGoodsReceipts = async (
@@ -215,19 +215,19 @@ export interface BalanceLookupResult extends BalanceSource {
   refetch: () => void;
 }
 
-const EMPTY_ITEM_BALANCES: BalanceSource['items'] = [];
+const EMPTY_BALANCES: BalanceSource['items'] = [];
 
 export const useOnHandBalances = (
   warehouseId: number | null,
-  itemIds: readonly number[],
+  lotIds: readonly number[],
 ): BalanceLookupResult => {
   const { client } = useApiClient();
 
-  const uniqueItemIds = [...new Set(itemIds)].sort((left, right) => left - right);
+  const uniqueLotIds = [...new Set(lotIds)].sort((left, right) => left - right);
 
   const results = useQueries({
-    queries: uniqueItemIds.map((itemId) => ({
-      queryKey: balanceKeys.onHand(warehouseId ?? 0, itemId),
+    queries: uniqueLotIds.map((lotId) => ({
+      queryKey: balanceKeys.onHand(warehouseId ?? 0, lotId),
       enabled: warehouseId !== null,
       queryFn: ({ signal }) => {
         if (warehouseId === null) {
@@ -239,7 +239,7 @@ export const useOnHandBalances = (
             params: {
               query: {
                 warehouseId,
-                itemId,
+                lotId,
                 groupBy: 'LOT',
                 includeZero: true,
                 size: BALANCE_PAGE_SIZE,
@@ -254,13 +254,13 @@ export const useOnHandBalances = (
 
   const items: BalanceSource['items'] =
     warehouseId === null
-      ? EMPTY_ITEM_BALANCES
-      : uniqueItemIds.map((itemId, index) => {
+      ? EMPTY_BALANCES
+      : uniqueLotIds.map((lotId, index) => {
           const result = results[index];
           const data = result?.data;
 
           return {
-            itemId,
+            lotId,
             entries: data?.items.map(toBalanceView) ?? [],
             isLoading: result?.isPending ?? true,
             isError: result?.isError ?? false,

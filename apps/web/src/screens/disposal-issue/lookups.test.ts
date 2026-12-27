@@ -13,7 +13,7 @@ import {
 import {
   itemFixtures,
   locationFixtures,
-  lotFixturesByItem,
+  lotFixtures,
   PARTNER_LABEL,
   partnerFixtures,
   SAMPLE_PARTNER_ROLE,
@@ -21,7 +21,6 @@ import {
   warehouseFixtures,
 } from './fixtures';
 import {
-  LOT_PAGE_SIZE,
   useDisposalPartnerOptions,
   useItemNames,
   useLocationOptions,
@@ -167,14 +166,16 @@ describe('useItemNames · useUomOptions', () => {
 describe('useLotOptions', () => {
   const lotsRoute = (): StubRoute =>
     route(LOTS_PATH, (request) => {
-      const itemId = Number(new URL(request.url).searchParams.get('itemId'));
+      const lotIds = (new URL(request.url).searchParams.get('lotIds') ?? '').split(',');
 
-      return jsonResponse(listBody(lotFixturesByItem[itemId] ?? []));
+      return jsonResponse(
+        listBody(lotFixtures.filter((lot) => lotIds.includes(String(lot.lotId)))),
+      );
     });
 
   it('고르기 전에는 요청이 나가지 않는다', async () => {
     const { fetch, urls } = recording([lotsRoute()]);
-    const { result } = renderHookWithProviders(() => useLotOptions([9301], false), { fetch });
+    const { result } = renderHookWithProviders(() => useLotOptions([9601], false), { fetch });
 
     await waitFor(() => {
       expect(result.current.isLoading).toBe(false);
@@ -183,28 +184,33 @@ describe('useLotOptions', () => {
     expect(urls).toEqual([]);
   });
 
-  it('품목마다 한 번 부르고 중복 품목은 한 번만 부른다', async () => {
+  it('전표에 있는 LOT만 한 번에 묻는다', async () => {
     const { fetch, urls } = recording([lotsRoute()]);
-    const { result } = renderHookWithProviders(() => useLotOptions([9301, 9301, 9302], true), {
+    const { result } = renderHookWithProviders(() => useLotOptions([9602, 9603, 9602], true), {
       fetch,
     });
-
-    await waitFor(() => {
-      expect(result.current.entries).toHaveLength(3);
-    });
-
-    expect(urls.map((url) => url.searchParams.get('itemId')).sort()).toEqual(['9301', '9302']);
-  });
-
-  it('쪽 크기를 싣는다', async () => {
-    const { fetch, urls } = recording([lotsRoute()]);
-    const { result } = renderHookWithProviders(() => useLotOptions([9301], true), { fetch });
 
     await waitFor(() => {
       expect(result.current.entries).toHaveLength(2);
     });
 
-    expect(urls[0]?.searchParams.get('size')).toBe(String(LOT_PAGE_SIZE));
+    const batches = urls.filter((url) => url.pathname === LOTS_PATH);
+
+    expect(batches.map((url) => url.searchParams.get('lotIds'))).toEqual(['9602,9603']);
+    expect(batches[0]?.searchParams.has('itemId')).toBe(false);
+    expect(result.current.entries.map((entry) => entry.held)).toEqual([true, false]);
+  });
+
+  it('찾지 못한 LOT 하나가 다른 LOT 이름을 막지 않는다', async () => {
+    const { fetch } = recording([lotsRoute()]);
+    const { result } = renderHookWithProviders(() => useLotOptions([9601, 9699], true), { fetch });
+
+    await waitFor(() => {
+      expect(result.current.isLoading).toBe(false);
+    });
+
+    expect(result.current.entries.map((entry) => entry.value)).toEqual(['9601']);
+    expect(result.current.isError).toBe(false);
   });
 });
 

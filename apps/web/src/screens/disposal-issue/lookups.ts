@@ -1,4 +1,4 @@
-import { getItem } from '@omf-mes/api-client';
+import { getItem, getLot } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
@@ -97,13 +97,11 @@ export const lookupNote = (lookup: {
   return undefined;
 };
 
-export const LOT_PAGE_SIZE = 200;
-
 export const lookupKeys = {
   warehouses: ['disposal-issue-lookups', 'warehouses'] as const,
   itemName: (itemId: number) => ['disposal-issue-lookups', 'item-name', itemId] as const,
   uoms: ['disposal-issue-lookups', 'uoms'] as const,
-  lots: (itemId: number) => ['disposal-issue-lookups', 'lots', itemId] as const,
+  lot: (lotId: number) => ['disposal-issue-lookups', 'lot', lotId] as const,
   locations: (warehouseId: number) => ['disposal-issue-lookups', 'locations', warehouseId] as const,
   disposalPartners: (roleTypeCode: DisposalPartnerRoleCode) =>
     ['disposal-issue-lookups', 'disposal-partners', roleTypeCode] as const,
@@ -219,40 +217,34 @@ export const useUomOptions = (enabled: boolean): LookupResult => {
   };
 };
 
-const EMPTY_LOT_ENTRIES: LotEntry[] = [];
-
-export const useLotOptions = (itemIds: readonly number[], enabled: boolean): LotLookupResult => {
+export const useLotOptions = (lotIds: readonly number[], enabled: boolean): LotLookupResult => {
   const { client } = useApiClient();
 
-  const uniqueItemIds = [...new Set(itemIds)].sort((left, right) => left - right);
+  const uniqueLotIds = [...new Set(lotIds)].sort((left, right) => left - right);
 
   const results = useQueries({
-    queries: uniqueItemIds.map((itemId) => ({
-      queryKey: lookupKeys.lots(itemId),
+    queries: uniqueLotIds.map((lotId) => ({
+      queryKey: lookupKeys.lot(lotId),
       enabled,
-      queryFn: ({ signal }) =>
-        runRequest(() =>
-          client.GET('/trace/lots', { params: { query: { itemId, size: LOT_PAGE_SIZE } }, signal }),
-        ),
+      queryFn: () => runRequest(() => getLot(client, lotId)),
     })),
   });
 
-  const loaded = results.flatMap((result) => (result.data === undefined ? [] : [result.data]));
-
   return {
-    entries:
-      loaded.length === 0
-        ? EMPTY_LOT_ENTRIES
-        : loaded.flatMap((data) =>
-            data.items.map((item) => ({
-              value: String(item.lotId),
-              label: item.lotNo,
+    entries: results.flatMap(({ data }) =>
+      data === undefined
+        ? []
+        : [
+            {
+              value: String(data.lot.lotId),
+              label: data.lot.lotNo,
               isActive: true,
-              held: item.held ?? false,
-            })),
-          ),
-    truncated: loaded.some((data) => isTruncated(data.page, data.items.length)),
-    isError: results.some((result) => result.isError),
+              held: data.lot.held ?? false,
+            },
+          ],
+    ),
+    truncated: false,
+    isError: results.some((result) => result.isError && !isNotFound(result.error)),
     isLoading: enabled && results.some((result) => result.isPending),
     refetch: () => {
       for (const result of results) void result.refetch();
