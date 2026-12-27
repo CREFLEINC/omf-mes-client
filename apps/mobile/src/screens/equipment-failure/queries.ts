@@ -18,7 +18,7 @@ export const useOpenBreakdownCount = (equipmentId: number | null): UseQueryResul
   return useQuery({
     queryKey: equipmentFailureKeys.openBreakdowns(equipmentId),
     enabled: equipmentId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (equipmentId === null) {
         throw new Error('설비를 고르기 전에는 조회하지 않습니다.');
       }
@@ -26,6 +26,7 @@ export const useOpenBreakdownCount = (equipmentId: number | null): UseQueryResul
       const data = await runRequest(() =>
         client.GET('/maintenance/breakdowns', {
           params: { query: { equipmentId, openOnly: true, page: 0, size: 1 } },
+          signal,
         }),
       );
 
@@ -40,7 +41,7 @@ export const useRecentSymptoms = (equipmentId: number | null): UseQueryResult<st
   return useQuery({
     queryKey: ['equipment-failure-recent-symptoms', equipmentId] as const,
     enabled: equipmentId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (equipmentId === null) {
         throw new Error('설비를 고르기 전에는 조회하지 않습니다.');
       }
@@ -48,6 +49,7 @@ export const useRecentSymptoms = (equipmentId: number | null): UseQueryResult<st
       const data = await runRequest(() =>
         client.GET('/maintenance/breakdowns', {
           params: { query: { equipmentId, page: 1, size: RECENT_SIZE } },
+          signal,
         }),
       );
 

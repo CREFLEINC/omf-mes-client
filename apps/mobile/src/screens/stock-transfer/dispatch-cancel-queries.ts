@@ -21,7 +21,7 @@ export const useCancellableTransfers = (
     queryKey: cancellableKeys.sentFrom(warehouseId),
     staleTime: 0,
     refetchOnMount: 'always',
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const found = await runRequest(() =>
         client.GET('/logistics/stock-transfers', {
           params: {
@@ -31,6 +31,7 @@ export const useCancellableTransfers = (
               size: RECENT_SIZE,
             },
           },
+          signal,
         }),
       );
 

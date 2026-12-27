@@ -18,11 +18,12 @@ export const useInboundReceipts = (query: string): UseQueryResult<InboundReceipt
 
   return useQuery({
     queryKey: varianceKeys.receipts(query),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const trimmed = query.trim();
       const data = await runRequest(() =>
         client.GET('/logistics/inbound-receipts', {
           params: { query: trimmed === '' ? { size: 50 } : { q: trimmed, size: 50 } },
+          signal,
         }),
       );
 
@@ -39,7 +40,7 @@ export const useReceiptLines = (
   return useQuery({
     queryKey: varianceKeys.lines(inboundReceiptId),
     enabled: inboundReceiptId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (inboundReceiptId === null) {
         throw new Error('입하를 고르기 전에는 라인을 조회하지 않습니다.');
       }
@@ -47,6 +48,7 @@ export const useReceiptLines = (
       const data = await runRequest(() =>
         client.GET('/logistics/inbound-receipts/{inboundReceiptId}/lines', {
           params: { path: { inboundReceiptId } },
+          signal,
         }),
       );
 
@@ -61,7 +63,7 @@ export const useKnownVariances = (lineId: number | null): UseQueryResult<Inbound
   return useQuery({
     queryKey: varianceKeys.known(lineId),
     enabled: lineId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (lineId === null) {
         throw new Error('줄을 고르기 전에는 적힌 오류를 조회하지 않습니다.');
       }
@@ -69,6 +71,7 @@ export const useKnownVariances = (lineId: number | null): UseQueryResult<Inbound
       const data = await runRequest(() =>
         client.GET('/logistics/inbound-receipt-lines/{inboundReceiptLineId}/variances', {
           params: { path: { inboundReceiptLineId: lineId } },
+          signal,
         }),
       );
 

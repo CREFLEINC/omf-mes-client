@@ -27,7 +27,7 @@ export const useWorkCounts = (): TerminalWorkCounts | undefined => {
     staleTime: 0,
     refetchOnMount: 'always',
     refetchInterval: WORK_COUNT_INTERVAL_MS,
-    queryFn: () => runRequest(() => client.GET('/app/terminal-work-counts')),
+    queryFn: ({ signal }) => runRequest(() => client.GET('/app/terminal-work-counts', { signal })),
   });
 
   return query.isError ? undefined : query.data;

@@ -40,9 +40,10 @@ export const findLot = async (
   client: Client,
   code: string,
   unique = false,
+  signal?: AbortSignal,
 ): Promise<ScannedLot> => {
   const data = await runRequest(() =>
-    client.GET('/trace/lots', { params: { query: { lotNo: code } } }),
+    client.GET('/trace/lots', { params: { query: { lotNo: code } }, signal }),
   );
 
   if (
@@ -64,12 +65,12 @@ export const useScannedLot = (
     queryKey: [...lotKeys.scanned(code), ...(options.unique ? ['unique'] : [])],
     enabled: code !== null,
     ...(options.alwaysFresh === true ? { staleTime: 0 } : {}),
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (code === null) {
         throw new Error('스캔하기 전에는 LOT을 조회하지 않습니다.');
       }
 
-      return findLot(client, code, options.unique);
+      return findLot(client, code, options.unique, signal);
     },
   });
 };

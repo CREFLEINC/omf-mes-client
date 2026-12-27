@@ -77,7 +77,7 @@ export const useWaitingReturns = (warehouse: number | 'plant' | null | undefined
     enabled: warehouse !== null && warehouse !== undefined,
     refetchOnMount: 'always',
     refetchOnWindowFocus: 'always',
-    queryFn: async (): Promise<WaitingReturn[]> => {
+    queryFn: async ({ signal }): Promise<WaitingReturn[]> => {
       const waiting: WaitingReturn[] = [];
 
       for (let page = 1, read = 0; ; page += 1) {
@@ -92,6 +92,7 @@ export const useWaitingReturns = (warehouse: number | 'plant' | null | undefined
                 size: WAITING_PAGE_SIZE,
               },
             },
+            signal,
           }),
         );
         for (const { lots, ...workOrder } of data.items) {
@@ -111,10 +112,11 @@ export const useReturnWorkOrders = (query: string) => {
 
   return useQuery({
     queryKey: ['material-return', 'work-orders', q],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/production/material-returns/work-orders', {
           params: { query: { ...(q === '' ? {} : { q }), page: 1, size: 50 } },
+          signal,
         }),
       ),
   });
@@ -126,10 +128,11 @@ export const useReturnWorkOrderLots = (workOrderId: number | null) => {
   return useQuery({
     queryKey: ['material-return', 'work-orders', workOrderId, 'lots'],
     enabled: workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/production/material-returns/work-orders/{workOrderId}/lots', {
           params: { path: { workOrderId: workOrderId ?? 0 } },
+          signal,
         }),
       );
 

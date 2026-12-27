@@ -20,6 +20,11 @@ export class ApiRequestError extends Error {
   }
 }
 
+export const isAbortedRequest = (cause: unknown): boolean =>
+  typeof cause === 'object' &&
+  cause !== null &&
+  (cause as { name?: unknown }).name === 'AbortError';
+
 export const runRequest = async <TData>(
   call: () => Promise<ApiCallResult<TData>>,
 ): Promise<TData> => {
@@ -28,7 +33,7 @@ export const runRequest = async <TData>(
   try {
     result = await call();
   } catch (cause) {
-    noteServerSilent();
+    if (!isAbortedRequest(cause)) noteServerSilent();
     throw new ApiRequestError(NETWORK_ERROR, { cause });
   }
 

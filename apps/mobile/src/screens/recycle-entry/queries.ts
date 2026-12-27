@@ -20,13 +20,13 @@ export const useItemsByCode = (code: string | null): UseQueryResult<ItemRow[]> =
   return useQuery({
     queryKey: recycleKeys.items(code),
     enabled: code !== null && code !== '',
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (code === null || code === '') {
         throw new Error('품목코드를 적기 전에는 품목을 조회하지 않습니다.');
       }
 
       const data = await runRequest(() =>
-        client.GET('/mdm/items', { params: { query: { q: code, size: 50 } } }),
+        client.GET('/mdm/items', { params: { query: { q: code, size: 50 } }, signal }),
       );
 
       return data.items.map((item) => ({
@@ -44,9 +44,9 @@ export const useWarehouses = (): UseQueryResult<WarehouseRow[]> => {
 
   return useQuery({
     queryKey: recycleKeys.warehouses(),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { size: 200 } } }),
+        client.GET('/mdm/warehouses', { params: { query: { size: 200 } }, signal }),
       );
 
       return data.items.map((warehouse) => ({

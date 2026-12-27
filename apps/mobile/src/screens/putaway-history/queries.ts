@@ -51,7 +51,7 @@ export const usePutawayRecords = (
     staleTime: 0,
     refetchOnMount: 'always',
     initialPageParam: 1,
-    queryFn: async ({ pageParam }): Promise<PutawayRecordPage> => {
+    queryFn: async ({ pageParam, signal }): Promise<PutawayRecordPage> => {
       if (scope === 'WORKER' && workerNo === null) {
         throw new Error('사번을 확인하기 전에는 내 기록을 조회하지 않습니다.');
       }
@@ -64,6 +64,7 @@ export const usePutawayRecords = (
               ? { header: { 'X-Worker-No': workerNo } }
               : {}),
           },
+          signal,
         }),
       );
 

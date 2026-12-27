@@ -27,9 +27,9 @@ export const useWarehouses = (enabled = true): UseQueryResult<Warehouse[]> => {
     queryKey: terminalWarehousesKey,
     enabled,
     staleTime: 10 * 60_000,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { size: 200 } } }),
+        client.GET('/mdm/warehouses', { params: { query: { size: 200 } }, signal }),
       );
 
       return data.items;

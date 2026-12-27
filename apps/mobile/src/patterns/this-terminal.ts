@@ -21,10 +21,11 @@ const useTerminalRow = <T>(enabled: boolean, select: (terminal: Terminal) => T) 
     queryKey: thisTerminalKey(terminalId),
     select,
     enabled: enabled && terminalId !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/terminals/{terminalId}', {
           params: { path: { terminalId: terminalId ?? 0 } },
+          signal,
         }),
       ),
   });

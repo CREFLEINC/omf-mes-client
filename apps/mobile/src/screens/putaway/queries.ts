@@ -41,9 +41,9 @@ export const useWarehouseFacts = (): ((warehouseId: number) => WarehouseFacts | 
   const { client } = useApiClient();
   const warehouses = useQuery({
     queryKey: ['putaway-warehouses'] as const,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { size: 200 } } }),
+        client.GET('/mdm/warehouses', { params: { query: { size: 200 } }, signal }),
       );
 
       return new Map(
@@ -85,7 +85,7 @@ export const usePutawayTasks = (workerId: number | null): UseQueryResult<Putaway
     refetchInterval: PUTAWAY_REFRESH_MS,
     refetchOnWindowFocus: 'always',
     enabled: workerId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workerId === null) {
         throw new Error('작업자를 확인하기 전에는 요청을 조회하지 않습니다.');
       }
@@ -93,6 +93,7 @@ export const usePutawayTasks = (workerId: number | null): UseQueryResult<Putaway
       const data = await runRequest(() =>
         client.GET('/logistics/putaway-tasks', {
           params: { query: { statusCode: PENDING, size: 100 } },
+          signal,
         }),
       );
 
@@ -107,7 +108,7 @@ export const usePutawayTask = (putawayTaskId: number | null): UseQueryResult<Put
   return useQuery({
     queryKey: putawayKeys.task(putawayTaskId),
     enabled: putawayTaskId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (putawayTaskId === null) {
         throw new Error('요청을 고르기 전에는 상세를 조회하지 않습니다.');
       }
@@ -115,6 +116,7 @@ export const usePutawayTask = (putawayTaskId: number | null): UseQueryResult<Put
       return runRequest(() =>
         client.GET('/logistics/putaway-tasks/{putawayTaskId}', {
           params: { path: { putawayTaskId } },
+          signal,
         }),
       );
     },
@@ -185,7 +187,7 @@ export const usePendingLots = (workerId: number | null): UseQueryResult<PendingL
         : PUTAWAY_REFRESH_MS,
     refetchOnWindowFocus: 'always',
     enabled: workerId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
       if (workerId === null) {
         throw new Error('작업자를 확인하기 전에는 적치 대기 LOT 을 조회하지 않습니다.');
       }
@@ -194,6 +196,7 @@ export const usePendingLots = (workerId: number | null): UseQueryResult<PendingL
         runRequest(() =>
           client.GET('/logistics/putaway-pending-lots', {
             params: { query: { page, size: PENDING_PAGE_SIZE } },
+            signal,
           }),
         ),
       );

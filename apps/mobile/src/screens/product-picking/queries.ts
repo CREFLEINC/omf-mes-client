@@ -41,10 +41,11 @@ export const useTodayRequests = (today: Date): UseQueryResult<ShipmentRequest[]>
     queryKey: pickingKeys.requests(day.from),
     staleTime: 0,
     refetchOnMount: 'always',
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/logistics/shipment-requests', {
           params: { query: { shipDateFrom: day.from, shipDateTo: day.to } },
+          signal,
         }),
       );
 
