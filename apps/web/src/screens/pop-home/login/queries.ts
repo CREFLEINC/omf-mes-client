@@ -4,6 +4,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useApiClient } from '../../../patterns/api-context';
 import { runRequest } from '../../../patterns/request';
 import type { WorkerResponse } from './verify';
+import { fetchAllPages } from '../../../patterns/fetch-all-pages';
 
 type Client = ApiClient['client'];
 
@@ -45,11 +46,15 @@ const fetchDirectory = (
   plantId: number,
   signal?: AbortSignal,
 ): Promise<WorkerResponse[]> =>
-  runRequest(() =>
-    client.GET('/mdm/workers', {
-      params: { query: { plantId, includeInactive: false, page: 1, size: DIRECTORY_PAGE_SIZE } },
-      signal,
-    }),
+  fetchAllPages(
+    (page, size) =>
+      runRequest(() =>
+        client.GET('/mdm/workers', {
+          params: { query: { plantId, includeInactive: false, page, size } },
+          signal,
+        }),
+      ),
+    { size: DIRECTORY_PAGE_SIZE },
   ).then((response) => response.items);
 
 export const useWorkerDirectory = (

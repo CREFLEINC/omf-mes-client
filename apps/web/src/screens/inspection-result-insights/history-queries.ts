@@ -4,6 +4,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
 import { toLotHistoryBounds } from '../lot-status-history/request-queries';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 type DefectRecord = components['schemas']['DefectRecord'];
 type Nonconformance = components['schemas']['Nonconformance'];
@@ -12,8 +13,6 @@ export type InspectionPlanVersion = components['schemas']['InspectionPlanVersion
 
 const KEY = ['inspection-result-insights', 'history'] as const;
 
-const CODE_PAGE_SIZE = 500;
-const DEFECT_PAGE_SIZE = 50;
 const NONCONFORMANCE_PAGE_SIZE = 50;
 
 export const useLotIdByNo = (lotNo: string): UseQueryResult<number | null> => {
@@ -87,17 +86,21 @@ export const useResultDefectReasons = (
     queryKey: [...KEY, 'defects', inspectionResultId],
     queryFn: async ({ signal }) => {
       const [records, defectCodes] = await Promise.all([
-        runRequest(() =>
-          client.GET('/quality/defect-records', {
-            params: { query: { inspectionResultId, page: 1, size: DEFECT_PAGE_SIZE } },
-            signal,
-          }),
+        fetchAllPages((page, size) =>
+          runRequest(() =>
+            client.GET('/quality/defect-records', {
+              params: { query: { inspectionResultId, page, size } },
+              signal,
+            }),
+          ),
         ),
-        runRequest(() =>
-          client.GET('/quality/defect-codes', {
-            params: { query: { includeInactive: true, page: 1, size: CODE_PAGE_SIZE } },
-            signal,
-          }),
+        fetchAllPages((page, size) =>
+          runRequest(() =>
+            client.GET('/quality/defect-codes', {
+              params: { query: { includeInactive: true, page, size } },
+              signal,
+            }),
+          ),
         ),
       ]);
       const defectName = new Map(

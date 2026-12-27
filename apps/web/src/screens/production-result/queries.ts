@@ -13,8 +13,6 @@ export const productionResultKeys = {
   defectCodes: (processId: number) => ['production-result', 'defect-codes', processId] as const,
 };
 
-const DEFECT_CODE_PAGE_SIZE = 200;
-
 export interface ProcessDefectCodes {
   items: ProcessDefectCode[];
   fallback: 'noProcess' | 'unlinked' | null;
@@ -40,11 +38,13 @@ export const useProcessDefectCodes = (
       if (processId === null || processId === undefined) {
         return { items: await all(), fallback: 'noProcess' as const };
       }
-      const data = await runRequest(() =>
-        client.GET('/quality/defect-codes', {
-          params: { query: { processId, page: 1, size: DEFECT_CODE_PAGE_SIZE } },
-          signal,
-        }),
+      const data = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/quality/defect-codes', {
+            params: { query: { processId, page, size } },
+            signal,
+          }),
+        ),
       );
       const hasDetail = data.items.some((code) => code.parentDefectCodeId != null && code.isActive);
       return hasDetail
@@ -109,8 +109,10 @@ export const useTargetLots = (workOrderId: number | null): UseQueryResult<Lot[]>
         throw new Error('작업지시를 모르면 대상 LOT 을 조회하지 않습니다.');
       }
 
-      const data = await runRequest(() =>
-        client.GET('/trace/lots', { params: { query: { workOrderId } }, signal }),
+      const data = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/trace/lots', { params: { query: { workOrderId, page, size } }, signal }),
+        ),
       );
 
       return data.items;

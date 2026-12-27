@@ -21,8 +21,10 @@ export const useReworkDefectCodes = () => {
   return useQuery({
     queryKey: reworkResultKeys.defectCodes,
     queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/quality/defect-codes', { params: { query: { size: 100 } }, signal }),
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/quality/defect-codes', { params: { query: { page, size } }, signal }),
+        ),
       ),
   });
 };

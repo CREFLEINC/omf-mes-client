@@ -25,13 +25,12 @@ import {
 } from './types';
 import { fetchCodeValueList } from '../../patterns/code-value-list';
 import type { SharedMasterReader } from '../../patterns/shared-master-list';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 type InspectionDefectInput = components['schemas']['InspectionDefectInput'];
 type InspectionMeasurementInput = components['schemas']['InspectionMeasurementInput'];
 
 type Client = ApiClient['client'];
-
-const MEASUREMENTS_PAGE_SIZE = 500;
 
 const ALL_KEY = ['iqc-inspection'] as const;
 
@@ -282,11 +281,13 @@ const fetchMeasurements = (
   inspectionResultId: number,
   signal?: AbortSignal,
 ): Promise<InspectionMeasurementResponse[]> =>
-  runRequest(() =>
-    client.GET('/quality/inspection-results/{inspectionResultId}/measurements', {
-      params: { path: { inspectionResultId }, query: { page: 1, size: MEASUREMENTS_PAGE_SIZE } },
-      signal,
-    }),
+  fetchAllPages((page, size) =>
+    runRequest(() =>
+      client.GET('/quality/inspection-results/{inspectionResultId}/measurements', {
+        params: { path: { inspectionResultId }, query: { page, size } },
+        signal,
+      }),
+    ),
   ).then((response) => response.items);
 
 export const useMeasurements = (
@@ -362,19 +363,19 @@ export const useConfirmResult = (
 
 export const CONFIRM_FIELDS = ['overallJudgmentCode'] as const;
 
-const DEFECT_CODE_PAGE_SIZE = 500;
-
 export const useDefectCodes = (enabled: boolean) => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: iqcInspectionKeys.defectCodes,
     queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/quality/defect-codes', {
-          params: { query: { page: 1, size: DEFECT_CODE_PAGE_SIZE } },
-          signal,
-        }),
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/quality/defect-codes', {
+            params: { query: { page, size } },
+            signal,
+          }),
+        ),
       ).then((response) => response.items),
     enabled,
   });
@@ -387,13 +388,15 @@ export const useDraftRejectionRecords = (inspectionResultId: number | null) => {
     queryKey: [...ALL_KEY, 'draft-rejection', inspectionResultId ?? 0] as const,
     enabled: inspectionResultId !== null,
     queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/quality/defect-records', {
-          params: {
-            query: { inspectionResultId: inspectionResultId as number, page: 1, size: 20 },
-          },
-          signal,
-        }),
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/quality/defect-records', {
+            params: {
+              query: { inspectionResultId: inspectionResultId as number, page, size },
+            },
+            signal,
+          }),
+        ),
       ).then((response) => response.items),
   });
 };
