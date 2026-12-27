@@ -690,6 +690,38 @@ describe('Lot Status 화면 shell', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('LOT 변경 이력의 처리 사유는 이름이 없는 전이도 코드로 보이고, 이름과 같은 사유는 한 번만 보인다', async () => {
+    const event = (id: number, transitionCode: string, reason?: string) => ({
+      lotStatusHistoryId: id,
+      lotId: 401,
+      lotNo: 'SAMPLE-LOT-001',
+      fromStatusCode: 'SAMPLE_PENDING',
+      toStatusCode: 'SAMPLE_DEFECTIVE',
+      transitionCode,
+      reason,
+      changedBy: 601,
+      changedAt: `2026-08-21T1${String(id)}:00:00+09:00`,
+    });
+    const items = [event(3, 'C33', 'OQC 판정 취소'), event(2, 'C37', '잘못 등록'), event(1, 'C99')];
+    renderScreen('/quality/lot-status?lot=401', 'ready', [
+      ...detailRoutes(),
+      ...holdRoutes(),
+      route('/trace/lot-status-events', () =>
+        jsonResponse({ items, page: { page: 1, size: 200, total: 3 } }),
+      ),
+      ...eventRoutes(),
+    ]);
+    const detail = await screen.findByRole('region', { name: 'LOT 상세' });
+    await openHistoryTab(detail, 'LOT 변경 이력');
+    const timeline = await within(detail).findByRole('table', { name: 'LOT 변경 이력' });
+
+    const reasons = within(timeline)
+      .getAllByRole('row')
+      .filter((row) => (row.textContent ?? '').includes('상태 변경'))
+      .map((row) => within(row).getAllByRole('cell').at(-1)?.textContent);
+    expect(reasons).toEqual(['OQC 판정 취소', '보류 등록 취소 · 잘못 등록', 'C99 (목록에 없음)']);
+  });
+
   it('열린·해제 보류 문서를 5열 서버 페이지로 이동한다', async () => {
     const { urls } = renderScreen('/quality/lot-status?lot=401', 'ready', [
       ...detailRoutes(),
