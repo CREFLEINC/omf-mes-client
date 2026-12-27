@@ -1,8 +1,10 @@
 import type { ApiClient, ApiError, components } from '@omf-mes/api-client';
 import { useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
+import { usePopWorkOrderWatch } from '../../patterns/pop-work-order-watch';
 import { pickShownSession } from '../../patterns/pop-work-state';
 import { runRequest } from '../../patterns/request';
 import { RUNNING_STATUS_CODE } from '../work-hold-register/types';
@@ -104,8 +106,6 @@ export const fetchOpenSession = async (
   };
 };
 
-export const OPEN_SESSION_REFRESH_MS = 10_000;
-
 export interface OpenWorkSession {
   session: WorkSession | null;
   endTarget: WorkSession | null;
@@ -135,9 +135,16 @@ export const useOpenWorkSession = (
 
       return fetchOpenSession(client, workOrderId, terminalId);
     },
-    refetchInterval: (polled) =>
-      polled.state.data?.isAbsent === true ? OPEN_SESSION_REFRESH_MS : false,
   });
+
+  const { refetch } = query;
+  const watch = usePopWorkOrderWatch(isEnabled ? workOrderId : null);
+  const isStartedElsewhere =
+    query.data?.isAbsent === true && (watch.data?.openSessions.length ?? 0) > 0;
+  const watchedAt = watch.dataUpdatedAt;
+  useEffect(() => {
+    if (isStartedElsewhere) void refetch({ cancelRefetch: false });
+  }, [isStartedElsewhere, watchedAt, refetch]);
 
   return {
     session: query.data?.session ?? null,
@@ -148,7 +155,7 @@ export const useOpenWorkSession = (
     hasNoOpenSession: query.data?.isAbsent === true,
     isPending: isEnabled && (query.isPending || query.isFetching),
     refetch: () => {
-      void query.refetch();
+      void refetch();
     },
   };
 };
