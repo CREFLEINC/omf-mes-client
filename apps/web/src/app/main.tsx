@@ -3,7 +3,7 @@ import '@crefle/web-ui/css';
 import './app.css';
 
 import { startClientEvents } from '@omf-mes/api-client';
-import { activeLocale, setLocale } from '@omf-mes/i18n';
+import { activeLocale, loadLocale, setLocale } from '@omf-mes/i18n';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
@@ -15,7 +15,7 @@ import { localizedLabel } from '../patterns/localized-label';
 import { TableCutHint } from '../patterns/table-cut-hint';
 import { apiClient } from './api';
 import { AppProviders } from './providers';
-import { prefetchScreens } from './screen-loader';
+import { importAgain, prefetchScreens } from './screen-loader';
 import { SHELL_BRAND } from './shell-label';
 
 const container = document.getElementById('root');
@@ -23,7 +23,10 @@ if (!container) {
   throw new Error('root 요소가 index.html에 없습니다');
 }
 
-setLocale(startingLocale());
+const locale = startingLocale();
+
+await importAgain(() => loadLocale(locale));
+setLocale(locale);
 document.documentElement.lang = activeLocale();
 document.title = localizedLabel(SHELL_BRAND);
 

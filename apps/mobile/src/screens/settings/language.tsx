@@ -1,5 +1,5 @@
 import { Radio } from '@crefle/web-ui';
-import { LOCALE_NAMES, LOCALE_WORD, LOCALES, messages, type Locale } from '@omf-mes/i18n';
+import { LOCALE_CODES, LOCALE_NAMES, LOCALE_WORD, messages, type Locale } from '@omf-mes/i18n';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
@@ -17,7 +17,7 @@ const restartApp = () => {
 export const LANGUAGE_LABEL = Object.values(LOCALE_WORD).join(' · ');
 
 const DEVICE = 'device';
-const CODES = Object.keys(LOCALES) as Locale[];
+const CODES = LOCALE_CODES;
 
 export interface LanguageSettingProps {
   trigger: (open: () => void, current: string) => ReactNode;

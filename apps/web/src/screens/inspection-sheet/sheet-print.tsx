@@ -1,5 +1,5 @@
 import type { InspectionSheet } from '@omf-mes/api-client';
-import { ko, vi } from '@omf-mes/i18n';
+import { ko, vi } from '@omf-mes/i18n/locales';
 
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import {

@@ -1,4 +1,4 @@
-import { LOCALES, activeLocale, messages, named, type Locale } from '@omf-mes/i18n';
+import { LOCALE_CODES, activeLocale, messages, named, type Locale } from '@omf-mes/i18n';
 import { useState } from 'react';
 
 import { quitPopScreen } from '../../patterns/pop-screen-nav';
@@ -121,7 +121,7 @@ export const TerminalSettings = ({
           <PuSeg<Locale>
             label={localizedLabel(LOCALE_CHOICE)}
             value={activeLocale()}
-            options={(Object.keys(LOCALES) as Locale[]).map((locale) => ({
+            options={LOCALE_CODES.map((locale) => ({
               value: locale,
               label: LOCALE_NAMES[locale],
             }))}

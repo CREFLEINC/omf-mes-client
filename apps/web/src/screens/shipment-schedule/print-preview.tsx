@@ -1,5 +1,6 @@
 import { Button, Dialog, Radio, RadioGroup } from '@crefle/web-ui';
-import { ko, messages, vi } from '@omf-mes/i18n';
+import { messages } from '@omf-mes/i18n';
+import { ko, vi } from '@omf-mes/i18n/locales';
 import { QrCode } from '@omf-mes/ui';
 import { Fragment, useId, useState } from 'react';
 import { createPortal } from 'react-dom';

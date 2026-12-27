@@ -1,19 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
-  LOCALES,
   activeLocale,
-  ko,
   messages,
+  registerLocale,
   resolveLocale,
   setLocale,
   type Messages,
 } from '@omf-mes/i18n';
+import { ko, vi } from '@omf-mes/i18n/locales';
 
 describe('언어 고르기', () => {
-  const registry = LOCALES as unknown as Record<string, Messages>;
-  const real = registry.vi;
-
   const marked = (label: string): Messages =>
     ({ ...ko, shellHome: { ...ko.shellHome, label } }) as unknown as Messages;
 
@@ -22,12 +19,12 @@ describe('언어 고르기', () => {
   });
 
   afterEach(() => {
-    registry.vi = real as Messages;
+    registerLocale('vi', vi);
     setLocale('ko');
   });
 
   it('고른 언어의 묶음이 화면이 읽는 자리로 나온다', () => {
-    registry.vi = marked('VI-표식');
+    registerLocale('vi', marked('VI-표식'));
 
     setLocale('vi');
 
@@ -36,7 +33,7 @@ describe('언어 고르기', () => {
   });
 
   it('고르지 않은 채로 두면 한국어를 낸다', () => {
-    registry.vi = marked('VI-표식');
+    registerLocale('vi', marked('VI-표식'));
 
     expect(activeLocale()).toBe('ko');
     expect(messages.shellHome.label).toBe(ko.shellHome.label);
@@ -44,7 +41,7 @@ describe('언어 고르기', () => {
   });
 
   it('고른 언어를 바꾸면 그때마다 따라간다', () => {
-    registry.vi = marked('VI-표식');
+    registerLocale('vi', marked('VI-표식'));
 
     setLocale('vi');
     expect(messages.shellHome.label).toBe('VI-표식');

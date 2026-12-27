@@ -6,7 +6,8 @@ import type {
   InspectionSheetTemplate,
   InspectionSheetTemplateUpdate,
 } from '@omf-mes/api-client';
-import { ko, messages, vi } from '@omf-mes/i18n';
+import { messages } from '@omf-mes/i18n';
+import { ko, vi } from '@omf-mes/i18n/locales';
 
 const t = messages.inspectionSheetTemplate;
 

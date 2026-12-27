@@ -1,4 +1,5 @@
-import { messages, vi } from '@omf-mes/i18n';
+import { messages } from '@omf-mes/i18n';
+import { vi } from '@omf-mes/i18n/locales';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';

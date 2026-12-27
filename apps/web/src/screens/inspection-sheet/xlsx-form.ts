@@ -1,5 +1,5 @@
 import type { InspectionSheet, InspectionSheetNg } from '@omf-mes/api-client';
-import { ko } from '@omf-mes/i18n';
+import { ko } from '@omf-mes/i18n/locales';
 import type { Workbook, Worksheet } from 'exceljs';
 
 import { formatPlantDateTime } from '../../patterns/plant-time';

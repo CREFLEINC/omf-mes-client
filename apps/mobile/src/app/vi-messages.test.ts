@@ -3,7 +3,8 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { ko, vi, type Messages } from '@omf-mes/i18n';
+import type { Messages } from '@omf-mes/i18n';
+import { ko, vi } from '@omf-mes/i18n/locales';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = join(HERE, '..');

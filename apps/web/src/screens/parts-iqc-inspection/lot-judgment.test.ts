@@ -3,7 +3,8 @@ import type {
   InspectionRequestEventForward,
   InspectionResultSummaryForward,
 } from '@omf-mes/api-client';
-import { messages, vi as viMessages } from '@omf-mes/i18n';
+import { messages } from '@omf-mes/i18n';
+import { vi as viMessages } from '@omf-mes/i18n/locales';
 import { describe, expect, it } from 'vitest';
 
 import { eventEssentialOf } from './inbound-history';
