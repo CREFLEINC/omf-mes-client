@@ -143,19 +143,13 @@ export const useZoneStockLocations = (warehouseId: number, enabled: boolean): St
     staleTime: 0,
     retry: false,
     queryFn: async ({ signal }) => {
-      const result = await fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/inventory/balances', {
-            params: { query: { warehouseId, groupBy: 'LOCATION', page, size } },
-            signal,
-          }),
-        ),
+      const { locationIds, inTransitLocationIds } = await runRequest(() =>
+        client.GET('/inventory/stocked-locations', {
+          params: { query: { warehouseId } },
+          signal,
+        }),
       );
-      return new Set(
-        result.items.flatMap((row) =>
-          row.locationId === null || row.locationId === undefined ? [] : [row.locationId],
-        ),
-      );
+      return new Set([...locationIds, ...inTransitLocationIds]);
     },
   });
 

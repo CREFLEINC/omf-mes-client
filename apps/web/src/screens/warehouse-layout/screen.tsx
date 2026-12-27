@@ -23,16 +23,17 @@ import { LoadErrorBanner } from './load-error-banner';
 import { LocationList } from './location-list';
 import { useUomOptions } from '../stock-status/lookups';
 import { lookupNote, useWarehouseOptions } from './lookups';
-import { buildLocationStock } from './location-stock';
+import { withStockedAncestors } from './location-stock';
 import { highlightTarget, splitPlaceable, useKnownLocations } from './placeable';
 import {
   useDrawingContent,
   useLayout,
   useLocations,
-  useLocationStock,
+  useRefreshLocationStock,
+  useStockedLocationIds,
   useQualityStatusNames,
 } from './queries';
-import { StockTable } from './stock-table';
+import { LocationStockPanel } from './stock-table';
 import type { LocationView, SelectOption } from './types';
 import { useObjectUrl } from './use-object-url';
 
@@ -84,25 +85,16 @@ export const WarehouseLayoutScreen = () => {
   const placedIds = useMemo(() => new Set(markers.map((marker) => marker.locationId)), [markers]);
   const highlighted = highlightTarget(selectedLocation, markers, knownLocations);
 
-  const stock = useLocationStock(warehouseId);
+  const stock = useStockedLocationIds(warehouseId);
+  const refreshStock = useRefreshLocationStock(warehouseId);
   const uomLookup = useUomOptions();
   const qualityStatusName = useQualityStatusNames();
-  const stockData = stock.data;
-  const locationStock = useMemo(
-    () =>
-      stockData === undefined
-        ? null
-        : buildLocationStock(stockData.items, rows, stockData.truncated),
-    [stockData, rows],
+  const stockedIds = stock.data;
+  const stockedLocationIds = useMemo(
+    () => (stockedIds === undefined ? null : withStockedAncestors(stockedIds, rows)),
+    [stockedIds, rows],
   );
-  const shownStock = stock.isError ? null : locationStock;
-  const selectedStockRows = useMemo(
-    () =>
-      shownStock === null || selectedLocation === null
-        ? null
-        : shownStock.rowsFor(selectedLocation),
-    [shownStock, selectedLocation],
-  );
+  const shownStock = stock.isError ? null : stockedLocationIds;
 
   const [expansion, setExpansion] = useState<{
     warehouseId: number;
@@ -183,9 +175,7 @@ export const WarehouseLayoutScreen = () => {
     ...(shownStock === null
       ? {}
       : {
-          tone: shownStock.stockedLocationIds.has(marker.locationId)
-            ? ('default' as const)
-            : ('muted' as const),
+          tone: shownStock.has(marker.locationId) ? ('default' as const) : ('muted' as const),
         }),
   }));
 
@@ -384,7 +374,7 @@ export const WarehouseLayoutScreen = () => {
                           variant="outlined"
                           size="sm"
                           onClick={() => {
-                            void stock.refetch();
+                            refreshStock();
                           }}
                         >
                           {t.stock.retry}
@@ -403,9 +393,6 @@ export const WarehouseLayoutScreen = () => {
                     </p>
                   )
                 )}
-                {shownStock?.truncated === true && (
-                  <p className="field-note">{t.stock.truncated}</p>
-                )}
 
                 {selectedLocation === null ? (
                   shownStock !== null && <p className="field-note">{t.stock.pickHint}</p>
@@ -421,17 +408,17 @@ export const WarehouseLayoutScreen = () => {
                         </Chip>
                       )}
                     </h3>
-                    {selectedStockRows !== null &&
-                      (selectedStockRows.length === 0 ? (
-                        <EmptyState size="sm" title={t.stock.empty} />
-                      ) : (
-                        <StockTable
-                          label={t.stock.title(nameOf(selectedLocation))}
-                          rows={selectedStockRows}
-                          uomLookup={uomLookup}
-                          qualityStatusName={qualityStatusName}
-                        />
-                      ))}
+                    {shownStock !== null && warehouseId !== null && (
+                      <LocationStockPanel
+                        key={selectedLocation}
+                        warehouseId={warehouseId}
+                        locationId={selectedLocation}
+                        locations={rows}
+                        label={t.stock.title(nameOf(selectedLocation))}
+                        uomLookup={uomLookup}
+                        qualityStatusName={qualityStatusName}
+                      />
+                    )}
                   </>
                 )}
               </>
@@ -451,7 +438,7 @@ export const WarehouseLayoutScreen = () => {
           onSaved={() => {
             setEditing(false);
             setFlash(t.map.saved);
-            void stock.refetch();
+            refreshStock();
           }}
         />
       )}
