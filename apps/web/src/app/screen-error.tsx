@@ -1,4 +1,5 @@
 import { Button, EmptyState, Icon } from '@crefle/web-ui';
+import { recordScreenError } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useEffect } from 'react';
 import { useRouteError } from 'react-router';
@@ -13,6 +14,7 @@ const useLogRouteError = (): void => {
   const error = useRouteError();
   useEffect(() => {
     console.error(error);
+    recordScreenError(error);
   }, [error]);
 };
 

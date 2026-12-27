@@ -1,6 +1,7 @@
 import {
   applyWarehouseHeader,
   createApiClient,
+  observeRequests,
   wasWarehouseRefused,
   type ApiClient,
 } from '@omf-mes/api-client';
@@ -21,7 +22,7 @@ const resolveBaseUrl = (): string => {
 };
 
 /** 느린·실패 요청은 POP flow.log 에 남는다(#2673) — POP 셸이 아니면 아무것도 쓰지 않는다. */
-const fetchTimed = timedFetch(fetchNotingServerReach);
+const fetchTimed = timedFetch(observeRequests(fetchNotingServerReach));
 
 export const fetchInChosenLanguage = async (request: Request): Promise<Response> => {
   request.headers.set('Accept-Language', activeLocale());

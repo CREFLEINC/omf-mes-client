@@ -1,4 +1,5 @@
-import type { Json, Op } from './forward-contract';
+import type { ClientEventBatch } from './client-events';
+import type { Json, NoParameters, Op } from './forward-contract';
 import type { components, paths } from './generated/api';
 import type { Read } from './material-stock';
 
@@ -32,6 +33,21 @@ type DetailResponses = paths['/production/work-orders/{workOrderId}']['get']['re
 type StatusEventsPath = paths['/trace/lot-status-events'];
 
 export interface LightReadPaths {
+  '/app/client-events': {
+    parameters: NoParameters;
+    get?: never;
+    put?: never;
+    post: Op<
+      NoParameters,
+      { content: { 'application/json': ClientEventBatch } },
+      { 202: { headers: { [name: string]: unknown }; content?: never } }
+    >;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/trace/lot-status-events': Read<
     NonNullable<StatusEventsPath['get']['parameters']['query']> & { page?: number; size?: number },
     {

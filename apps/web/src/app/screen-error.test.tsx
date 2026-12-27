@@ -1,3 +1,4 @@
+import { createApiClient, startClientEvents } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
@@ -6,7 +7,7 @@ import { Outlet, RouterProvider, createMemoryRouter, type RouteObject } from 're
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { appRouter } from '../routes';
-import { PopScreenError } from './pop-screen-error';
+import { PopCrash, PopScreenError } from './pop-screen-error';
 import { AppCrash, ScreenError } from './screen-error';
 
 const t = messages.httpError;
@@ -125,5 +126,45 @@ describe('POP 오류 화면', () => {
 
     expect(await screen.findByText('교대 A')).toBeInTheDocument();
     expect(load).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('오류 화면이 뜨면 서버에 알린다', () => {
+  it.each([
+    ['관리웹 화면', ScreenError],
+    ['관리웹 전체', AppCrash],
+    ['POP 화면', PopScreenError],
+    ['POP 전체', PopCrash],
+  ])('%s', async (_, ErrorScreen) => {
+    const sent: Request[] = [];
+    const { client } = createApiClient({
+      baseUrl: 'http://mock.test',
+      fetch: (request) => {
+        sent.push(request);
+        return Promise.resolve(new Response(null, { status: 202 }));
+      },
+    });
+    const stop = startClientEvents({
+      client,
+      appCode: 'WEB',
+      appVersion: () => Promise.resolve(null),
+    });
+    const Broken = (): never => {
+      throw new Error('boom');
+    };
+    renderRoutes([{ path: '/', element: <Broken />, errorElement: <ErrorScreen /> }], '/');
+
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    visibility.mockRestore();
+    stop();
+
+    expect(await sent[0]?.json()).toMatchObject({
+      appVersion: 'dev',
+      events: [{ kindCode: 'SCREEN_ERROR', message: 'boom' }],
+    });
   });
 });

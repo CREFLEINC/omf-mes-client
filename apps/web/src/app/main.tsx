@@ -2,15 +2,18 @@ import '@crefle/web-ui/styles/index.css';
 import '@crefle/web-ui/css';
 import './app.css';
 
+import { startClientEvents } from '@omf-mes/api-client';
 import { activeLocale, setLocale } from '@omf-mes/i18n';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 
+import { readAppVersion } from '../patterns/app-version';
 import { startingLocale } from '../patterns/locale-preference';
 import { AutoDialogWidthGrips } from '../patterns/auto-dialog-width-grips';
 import { localizedLabel } from '../patterns/localized-label';
 import { TableCutHint } from '../patterns/table-cut-hint';
+import { apiClient } from './api';
 import { AppProviders } from './providers';
 import { SHELL_BRAND } from './shell-label';
 
@@ -22,6 +25,15 @@ if (!container) {
 setLocale(startingLocale());
 document.documentElement.lang = activeLocale();
 document.title = localizedLabel(SHELL_BRAND);
+
+startClientEvents({
+  client: apiClient.client,
+  appCode: 'WEB',
+  appVersion: () => {
+    const version = readAppVersion();
+    return Promise.resolve(version.kind === 'release' ? version.version : null);
+  },
+});
 
 const { appRouter } = await import('../routes');
 

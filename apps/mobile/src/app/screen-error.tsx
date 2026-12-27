@@ -1,4 +1,5 @@
 import { EmptyState, Icon } from '@crefle/web-ui';
+import { recordScreenError } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
@@ -17,6 +18,7 @@ const useLogRouteError = (): void => {
   const error = useRouteError();
   useEffect(() => {
     console.error(error);
+    recordScreenError(error);
   }, [error]);
 };
 
