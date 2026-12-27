@@ -2,6 +2,7 @@ import type { components } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { requireIfMatch, useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest } from '../../patterns/request';
 import type { NoticeFilters } from './filters';
@@ -17,7 +18,6 @@ type Notice = components['schemas']['Notice'];
 type NoticeCreate = components['schemas']['NoticeCreate'];
 
 export const PAGE_SIZE = 100;
-export const ACK_PAGE_SIZE = 50;
 
 export const noticeKeys = {
   all: ['notice'] as const,
@@ -110,14 +110,16 @@ export const useAcknowledgements = (
     queryFn: ({ signal }) => {
       if (noticeId === null) throw new Error('공지를 고르기 전에는 확인 현황을 조회하지 않습니다.');
 
-      return runRequest(() =>
-        client.GET('/app/notices/{noticeId}/acknowledgements', {
-          params: {
-            path: { noticeId },
-            query: { ...(pendingOnly ? { pendingOnly: true } : {}), page: 1, size: ACK_PAGE_SIZE },
-          },
-          signal,
-        }),
+      return fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/app/notices/{noticeId}/acknowledgements', {
+            params: {
+              path: { noticeId },
+              query: { ...(pendingOnly ? { pendingOnly: true } : {}), page, size },
+            },
+            signal,
+          }),
+        ),
       ).then((data) => ({
         items: data.items.map(toAckView),
         page: data.page,
