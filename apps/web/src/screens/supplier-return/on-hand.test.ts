@@ -7,7 +7,7 @@ import {
   describeOnHand,
   toOnHand,
   type BalanceSource,
-  type ItemBalance,
+  type LotBalance,
 } from './on-hand';
 import type { BalanceView } from './types';
 
@@ -15,8 +15,8 @@ const t = messages.supplierReturn;
 
 const UOM_LABEL = 'SAMPLE-EA · 합성 단위 개';
 
-const itemBalance = (overrides: Partial<ItemBalance> = {}): ItemBalance => ({
-  itemId: 9301,
+const lotBalance = (overrides: Partial<LotBalance> = {}): LotBalance => ({
+  lotId: 9601,
   entries: [],
   isLoading: false,
   isError: false,
@@ -24,7 +24,7 @@ const itemBalance = (overrides: Partial<ItemBalance> = {}): ItemBalance => ({
   ...overrides,
 });
 
-const balanceSource = (items: ItemBalance[]): BalanceSource => ({
+const balanceSource = (items: LotBalance[]): BalanceSource => ({
   items,
   isError: items.some((item) => item.isError),
   truncated: items.some((item) => item.truncated),
@@ -42,7 +42,7 @@ const line = goodsReceiptLine();
 
 describe('toOnHand — 창고+LOT 합계를 상한으로 만든다', () => {
   it('그 LOT의 줄 하나를 찾으면 그 수량이 상한이다', () => {
-    expect(toOnHand(balanceSource([itemBalance({ entries: [entry()] })]), line)).toEqual({
+    expect(toOnHand(balanceSource([lotBalance({ entries: [entry()] })]), line)).toEqual({
       kind: 'known',
       qty: 80,
       uomId: 9501,
@@ -51,7 +51,7 @@ describe('toOnHand — 창고+LOT 합계를 상한으로 만든다', () => {
 
   it('같은 LOT의 여러 줄을 더한다', () => {
     const source = balanceSource([
-      itemBalance({ entries: [entry({ onHandQty: 80 }), entry({ onHandQty: 40 })] }),
+      lotBalance({ entries: [entry({ onHandQty: 80 }), entry({ onHandQty: 40 })] }),
     ]);
 
     expect(toOnHand(source, line)).toEqual({ kind: 'known', qty: 120, uomId: 9501 });
@@ -59,59 +59,59 @@ describe('toOnHand — 창고+LOT 합계를 상한으로 만든다', () => {
 
   it('다른 LOT의 줄은 더하지 않는다', () => {
     const source = balanceSource([
-      itemBalance({ entries: [entry({ onHandQty: 80 }), entry({ lotId: 9602, onHandQty: 40 })] }),
+      lotBalance({ entries: [entry({ onHandQty: 80 }), entry({ lotId: 9602, onHandQty: 40 })] }),
     ]);
 
     expect(toOnHand(source, line)).toEqual({ kind: 'known', qty: 80, uomId: 9501 });
   });
 
   it('보유가 0인 줄도 확인한 값으로 읽는다', () => {
-    const source = balanceSource([itemBalance({ entries: [entry({ onHandQty: 0 })] })]);
+    const source = balanceSource([lotBalance({ entries: [entry({ onHandQty: 0 })] })]);
 
     expect(toOnHand(source, line)).toEqual({ kind: 'known', qty: 0, uomId: 9501 });
   });
 
   it('보유가 음수여도 그대로 읽는다', () => {
-    const source = balanceSource([itemBalance({ entries: [entry({ onHandQty: -5 })] })]);
+    const source = balanceSource([lotBalance({ entries: [entry({ onHandQty: -5 })] })]);
 
     expect(toOnHand(source, line)).toEqual({ kind: 'known', qty: -5, uomId: 9501 });
   });
 
   it('그 LOT의 줄이 없으면 확인하지 못함으로 낸다', () => {
-    const source = balanceSource([itemBalance({ entries: [entry({ lotId: 9602 })] })]);
+    const source = balanceSource([lotBalance({ entries: [entry({ lotId: 9602 })] })]);
 
     expect(toOnHand(source, line)).toEqual({ kind: 'unknown', reason: 'notFound' });
   });
 
   it('그 품목의 잔액이 한 줄도 없으면 확인하지 못함으로 낸다', () => {
-    expect(toOnHand(balanceSource([itemBalance()]), line)).toEqual({
+    expect(toOnHand(balanceSource([lotBalance()]), line)).toEqual({
       kind: 'unknown',
       reason: 'notFound',
     });
   });
 
   it('목록이 잘렸으면 그 LOT을 찾았어도 확인하지 못함으로 낸다', () => {
-    const source = balanceSource([itemBalance({ entries: [entry()], truncated: true })]);
+    const source = balanceSource([lotBalance({ entries: [entry()], truncated: true })]);
 
     expect(toOnHand(source, line)).toEqual({ kind: 'unknown', reason: 'truncated' });
   });
 
   it('잘렸고 받은 목록에 그 LOT이 없어도 잘림으로 낸다', () => {
     const source = balanceSource([
-      itemBalance({ entries: [entry({ lotId: 9602 })], truncated: true }),
+      lotBalance({ entries: [entry({ lotId: 9602 })], truncated: true }),
     ]);
 
     expect(toOnHand(source, line)).toEqual({ kind: 'unknown', reason: 'truncated' });
   });
 
   it('조회에 실패했으면 그 사유로 낸다', () => {
-    const source = balanceSource([itemBalance({ isError: true })]);
+    const source = balanceSource([lotBalance({ isError: true })]);
 
     expect(toOnHand(source, line)).toEqual({ kind: 'unknown', reason: 'failed' });
   });
 
   it('아직 오지 않았으면 불러오는 중으로 낸다', () => {
-    const source = balanceSource([itemBalance({ isLoading: true })]);
+    const source = balanceSource([lotBalance({ isLoading: true })]);
 
     expect(toOnHand(source, line)).toEqual({ kind: 'loading' });
   });
@@ -121,38 +121,38 @@ describe('toOnHand — 창고+LOT 합계를 상한으로 만든다', () => {
   });
 
   it('실패가 목록에 없음보다 앞선다', () => {
-    const source = balanceSource([itemBalance({ isError: true, entries: [] })]);
+    const source = balanceSource([lotBalance({ isError: true, entries: [] })]);
 
     expect(toOnHand(source, line)).toEqual({ kind: 'unknown', reason: 'failed' });
   });
 
   it('단위가 라인과 다르면 확인하지 못함으로 낸다', () => {
-    const source = balanceSource([itemBalance({ entries: [entry({ uomId: 9599 })] })]);
+    const source = balanceSource([lotBalance({ entries: [entry({ uomId: 9599 })] })]);
 
     expect(toOnHand(source, line)).toEqual({ kind: 'unknown', reason: 'uomMismatch' });
   });
 
   it('여러 줄 중 하나만 단위가 달라도 확인하지 못함으로 낸다', () => {
     const source = balanceSource([
-      itemBalance({ entries: [entry(), entry({ uomId: 9599, onHandQty: 40 })] }),
+      lotBalance({ entries: [entry(), entry({ uomId: 9599, onHandQty: 40 })] }),
     ]);
 
     expect(toOnHand(source, line)).toEqual({ kind: 'unknown', reason: 'uomMismatch' });
   });
 
-  it('다른 품목의 잔액을 쓰지 않는다', () => {
+  it('다른 LOT의 잔액을 쓰지 않는다', () => {
     const source = balanceSource([
-      itemBalance({ itemId: 9302, entries: [entry({ onHandQty: 999 })] }),
-      itemBalance({ itemId: 9301, entries: [entry({ onHandQty: 80 })] }),
+      lotBalance({ lotId: 9602, entries: [entry({ onHandQty: 999 })] }),
+      lotBalance({ lotId: 9601, entries: [entry({ onHandQty: 80 })] }),
     ]);
 
     expect(toOnHand(source, line)).toEqual({ kind: 'known', qty: 80, uomId: 9501 });
   });
 
-  it('다른 품목의 실패가 이 줄의 상한을 지우지 않는다', () => {
+  it('다른 LOT의 실패가 이 줄의 상한을 지우지 않는다', () => {
     const source = balanceSource([
-      itemBalance({ itemId: 9302, isError: true }),
-      itemBalance({ itemId: 9301, entries: [entry()] }),
+      lotBalance({ lotId: 9602, isError: true }),
+      lotBalance({ lotId: 9601, entries: [entry()] }),
     ]);
 
     expect(toOnHand(source, line)).toEqual({ kind: 'known', qty: 80, uomId: 9501 });

@@ -351,7 +351,7 @@ describe('toReturnLines — 출발 위치는 LOT 이 지금 놓인 위치다(omf
   const balancesAt = (entries: { locationId: number; onHandQty: number }[]): BalanceSource => ({
     items: [
       {
-        itemId: 9301,
+        lotId: 9601,
         entries: entries.map((entry) => ({ lotId: 9601, uomId: 9501, ...entry })),
         isLoading: false,
         isError: false,

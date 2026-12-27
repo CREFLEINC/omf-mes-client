@@ -174,7 +174,7 @@ const EMPTY_ROWS: ReceiptView[] = [];
 const EMPTY_LINES: ReceiptLineView[] = [];
 const EMPTY_ISSUE_ROWS: IssueView[] = [];
 const EMPTY_ISSUE_LINES: IssueLineView[] = [];
-const NO_ITEM_IDS: number[] = [];
+const NO_LOT_IDS: number[] = [];
 const NO_FIELD_ERRORS: Record<string, string> = {};
 
 const DISPOSAL_ISSUE_TYPE_CODE = 'OTHER';
@@ -265,12 +265,13 @@ export const DisposalIssueScreen = () => {
   const lineWarehouseId = isHistoryTab
     ? (issueDetailData?.issue.sourceWarehouseId ?? null)
     : (detailData?.receipt.warehouseId ?? null);
+  const lineLotIds = (isHistoryTab ? issueLineRows : lineRows).map((line) => line.lotId);
   const hasLineSelection = isHistoryTab ? selectedIssueId !== null : selectedReceiptId !== null;
 
   const items = useItemNames(lineItemIds, hasLineSelection);
   const uoms = useUomOptions(hasLineSelection);
 
-  const lots = useLotOptions(lineItemIds, hasLineSelection);
+  const lots = useLotOptions(lineLotIds, hasLineSelection);
 
   const locations = useLocationOptions(lineWarehouseId);
 
@@ -285,7 +286,7 @@ export const DisposalIssueScreen = () => {
 
   const balances = useOnHandBalances(
     isDisposalTab ? (detailData?.receipt.warehouseId ?? null) : null,
-    isDisposalTab ? lineRows.map((line) => line.itemId) : NO_ITEM_IDS,
+    isDisposalTab ? lineRows.map((line) => line.lotId) : NO_LOT_IDS,
   );
 
   const requestedLots = useRequestedLots(

@@ -9,10 +9,10 @@ import {
   type DisposalLineRow,
 } from './disposal-selection';
 import {
-  balanceResponseFixturesByItem,
+  balancesOfLot,
   itemFixtures,
   locationFixtures,
-  lotFixturesByItem,
+  lotFixtures,
   receiptLineFixtures,
   uomFixtures,
 } from './fixtures';
@@ -24,7 +24,7 @@ import type {
   ReferenceSource,
   ReferenceState,
 } from './lookups';
-import type { BalanceSource, ItemBalance } from './on-hand';
+import type { BalanceSource, LotBalance } from './on-hand';
 import { toBalanceView } from './types';
 
 vi.mock('../../patterns/item-text');
@@ -82,33 +82,39 @@ const locationSource = (overrides: Partial<ReferenceSource> = {}): ReferenceSour
   );
 
 const lotSource = (overrides: Partial<LotReferenceSource> = {}): LotReferenceSource => ({
-  entries: Object.values(lotFixturesByItem)
-    .flat()
-    .map((lot) => ({
-      value: String(lot.lotId),
-      label: lot.lotNo,
-      isActive: true,
-      held: lot.held ?? false,
-    })),
+  entries: lotFixtures.map((lot) => ({
+    value: String(lot.lotId),
+    label: lot.lotNo,
+    isActive: true,
+    held: lot.held ?? false,
+  })),
   isError: false,
   isLoading: false,
   truncated: false,
   ...overrides,
 });
 
-const balanceSource = (overrides: Partial<ItemBalance> = {}): BalanceSource => {
-  const items: ItemBalance[] = [
+const balanceSource = (overrides: Partial<LotBalance> = {}): BalanceSource => {
+  const items: LotBalance[] = [
     {
-      itemId: 9301,
-      entries: (balanceResponseFixturesByItem[9301] ?? []).map(toBalanceView),
+      lotId: 9601,
+      entries: balancesOfLot(9601).map(toBalanceView),
       isLoading: false,
       isError: false,
       truncated: false,
       ...overrides,
     },
     {
-      itemId: 9302,
-      entries: (balanceResponseFixturesByItem[9302] ?? []).map(toBalanceView),
+      lotId: 9602,
+      entries: balancesOfLot(9602).map(toBalanceView),
+      isLoading: false,
+      isError: false,
+      truncated: false,
+      ...overrides,
+    },
+    {
+      lotId: 9603,
+      entries: balancesOfLot(9603).map(toBalanceView),
       isLoading: false,
       isError: false,
       truncated: false,

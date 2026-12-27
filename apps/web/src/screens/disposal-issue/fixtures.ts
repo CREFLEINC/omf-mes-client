@@ -133,14 +133,15 @@ export const uomFixtures = [
   { uomId: 9802, uomCode: 'SAMPLE-UOM-BX', uomName: '합성 상자', isActive: true },
 ];
 
-export const lotFixturesByItem: Record<number, { lotId: number; lotNo: string; held?: boolean }[]> =
-  {
-    9301: [
-      { lotId: 9601, lotNo: 'SAMPLE-LOT-0001' },
-      { lotId: 9602, lotNo: 'SAMPLE-LOT-0002', held: true },
-    ],
-    9302: [{ lotId: 9603, lotNo: 'SAMPLE-LOT-0003' }],
-  };
+const lotFixturesByItem: Record<number, { lotId: number; lotNo: string; held?: boolean }[]> = {
+  9301: [
+    { lotId: 9601, lotNo: 'SAMPLE-LOT-0001' },
+    { lotId: 9602, lotNo: 'SAMPLE-LOT-0002', held: true },
+  ],
+  9302: [{ lotId: 9603, lotNo: 'SAMPLE-LOT-0003' }],
+};
+
+export const lotFixtures = Object.values(lotFixturesByItem).flat();
 
 export const locationFixtures = [
   { locationId: 9901, locationCode: 'SAMPLE-LOC-01', locationName: '합성 적치 가', isActive: true },
@@ -161,7 +162,7 @@ export const PARTNER_LABEL = 'SAMPLE-PT-01 · 합성 폐기업체 가';
 
 export const SAMPLE_PARTNER_ROLE = 'OTHER';
 
-export const balanceResponseFixturesByItem: Record<number, BalanceResponse[]> = {
+const balanceResponseFixturesByItem: Record<number, BalanceResponse[]> = {
   9301: [
     {
       groupBy: 'LOT',
@@ -206,6 +207,11 @@ export const balanceResponseFixturesByItem: Record<number, BalanceResponse[]> = 
     },
   ] as BalanceResponse[],
 };
+
+export const balancesOfLot = (lotId: number): BalanceResponse[] =>
+  Object.values(balanceResponseFixturesByItem)
+    .flat()
+    .filter((balance) => balance.lotId === lotId);
 
 export const goodsIssueFixtures: IssueView[] = [
   {

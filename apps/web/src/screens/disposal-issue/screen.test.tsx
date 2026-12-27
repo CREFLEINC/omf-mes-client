@@ -16,7 +16,7 @@ import {
 import { pickDate, pickDateRange } from '../../test/date-picker';
 import {
   approvalRequestDetailFixture,
-  balanceResponseFixturesByItem,
+  balancesOfLot,
   createdIssueLineResponseFixtures,
   createdIssueResponseFixture,
   goodsIssueLineResponseFixtures,
@@ -24,7 +24,7 @@ import {
   goodsReceiptResponseFixtures,
   itemFixtures,
   locationFixtures,
-  lotFixturesByItem,
+  lotFixtures,
   PARTNER_LABEL,
   partnerFixtures,
   receiptLineResponseFixtures,
@@ -269,9 +269,9 @@ const changingDetailRoute = (): StubRoute => {
 const balancesRoute = (): StubRoute => ({
   match: (request) => isGet(request, BALANCES_PATH),
   respond: (request) => {
-    const itemId = Number(new URL(request.url).searchParams.get('itemId'));
+    const lotId = Number(new URL(request.url).searchParams.get('lotId'));
 
-    return jsonResponse(listBody(balanceResponseFixturesByItem[itemId] ?? []));
+    return jsonResponse(listBody(balancesOfLot(lotId)));
   },
 });
 
@@ -293,9 +293,11 @@ const lineReferenceRoutes = (): StubRoute[] => [
   {
     match: (request) => isGet(request, LOTS_PATH),
     respond: (request) => {
-      const itemId = Number(new URL(request.url).searchParams.get('itemId'));
+      const lotIds = (new URL(request.url).searchParams.get('lotIds') ?? '').split(',');
 
-      return jsonResponse(listBody(lotFixturesByItem[itemId] ?? []));
+      return jsonResponse(
+        listBody(lotFixtures.filter((lot) => lotIds.includes(String(lot.lotId)))),
+      );
     },
   },
   {
@@ -544,6 +546,8 @@ const renderScreen = (
 const requestsTo = (requests: RecordedRequest[], pathname: string): RecordedRequest[] =>
   requests.filter((request) => request.url.pathname === pathname);
 
+const HARNESS_LOT_PROBE = /^\/trace\/lots\/\d+$/;
+
 const KNOWN_PATHS = [
   ITEM_TEXTS_PATH,
   '/mdm/items',
@@ -570,6 +574,7 @@ const expectNoUnknownPath = (requests: RecordedRequest[]): void => {
   expect(
     requests
       .filter((request) => !KNOWN_PATHS.includes(request.url.pathname))
+      .filter((request) => !HARNESS_LOT_PROBE.test(request.url.pathname))
       .map((request) => `${request.method} ${request.url.pathname}`),
   ).toEqual([]);
 };
@@ -963,20 +968,20 @@ describe('DisposalIssueScreen — 고른 전표의 상세 조회', () => {
     expect(requestsTo(requests, DETAIL_PATH)).toHaveLength(1);
   });
 
-  it('잔액을 품목마다 한 번만 부르고 조건 넷을 싣는다', async () => {
+  it('잔액을 LOT마다 한 번만 부르고 조건 넷을 싣는다', async () => {
     const { requests } = renderScreen(allRoutes(), '?gr=9001');
 
     await waitForLines();
 
     await waitFor(() => {
-      expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(2);
+      expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(3);
     });
 
-    const itemIds = requestsTo(requests, BALANCES_PATH)
-      .map((request) => request.url.searchParams.get('itemId'))
+    const lotIds = requestsTo(requests, BALANCES_PATH)
+      .map((request) => request.url.searchParams.get('lotId'))
       .sort();
 
-    expect(itemIds).toEqual(['9301', '9302']);
+    expect(lotIds).toEqual(['9601', '9602', '9603']);
 
     for (const request of requestsTo(requests, BALANCES_PATH)) {
       expect(request.url.searchParams.get('groupBy')).toBe('LOT');
@@ -1013,7 +1018,7 @@ describe('DisposalIssueScreen — 고른 전표의 상세 조회', () => {
     await waitForLines();
 
     await waitFor(() => {
-      expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(2);
+      expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(3);
     });
 
     await refresh(user);
@@ -1021,7 +1026,7 @@ describe('DisposalIssueScreen — 고른 전표의 상세 조회', () => {
     await waitFor(() => {
       expect(requestsTo(requests, LIST_PATH)).toHaveLength(2);
       expect(requestsTo(requests, DETAIL_PATH)).toHaveLength(2);
-      expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(4);
+      expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(6);
     });
 
     expect(requestsTo(requests, ITEM_TEXTS_PATH)).toHaveLength(1);
@@ -1040,9 +1045,9 @@ describe('DisposalIssueScreen — 라인 표와 폐기 수량', () => {
           respond: (request) => {
             if (failing) return jsonResponse({ message: '' }, { status: 500 });
 
-            const itemId = Number(new URL(request.url).searchParams.get('itemId'));
+            const lotId = Number(new URL(request.url).searchParams.get('lotId'));
 
-            return jsonResponse(listBody(balanceResponseFixturesByItem[itemId] ?? []));
+            return jsonResponse(listBody(balancesOfLot(lotId)));
           },
         },
       ]),

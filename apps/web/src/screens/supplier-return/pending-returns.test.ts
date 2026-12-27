@@ -15,7 +15,7 @@ const balances = (byLocation: Record<number, number>): BalanceSource => ({
   truncated: false,
   items: [
     {
-      itemId: LINE.itemId,
+      lotId: LINE.lotId,
       isLoading: false,
       isError: false,
       truncated: false,

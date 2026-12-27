@@ -172,7 +172,7 @@ export const SupplierReturnScreen = () => {
   const uoms = useUomOptions(hasSelection);
 
   const lots = useLotOptions(
-    lineRows.map((line) => line.itemId),
+    lineRows.map((line) => line.lotId),
     hasSelection,
   );
 
@@ -180,7 +180,7 @@ export const SupplierReturnScreen = () => {
 
   const balances = useOnHandBalances(
     detailData?.receipt.warehouseId ?? null,
-    lineRows.map((line) => line.itemId),
+    lineRows.map((line) => line.lotId),
   );
 
   const partners = usePartnerOptions(hasSelection || isHistory);

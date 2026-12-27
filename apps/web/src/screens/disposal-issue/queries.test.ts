@@ -11,7 +11,7 @@ import {
 } from '../../test/api-harness';
 import {
   approvalRequestDetailFixture,
-  balanceResponseFixturesByItem,
+  balancesOfLot,
   goodsIssueLineResponseFixtures,
   goodsIssueResponseFixtures,
   goodsReceiptFixtures,
@@ -156,8 +156,7 @@ describe('useOnHandBalances', () => {
   const balancesRoute = (): StubRoute => ({
     match: (request) => new URL(request.url).pathname === BALANCES_PATH,
     respond: (request) => {
-      const itemId = Number(new URL(request.url).searchParams.get('itemId'));
-      const items = balanceResponseFixturesByItem[itemId] ?? [];
+      const items = balancesOfLot(Number(new URL(request.url).searchParams.get('lotId')));
 
       return jsonResponse({ items, page: { page: 1, size: 50, total: items.length } });
     },
@@ -165,7 +164,7 @@ describe('useOnHandBalances', () => {
 
   it('창고가 없으면 요청이 나가지 않고 실패로도 앉지 않는다', async () => {
     const { fetch, urls } = recording([balancesRoute()]);
-    const { result } = renderHookWithProviders(() => useOnHandBalances(null, [9301]), { fetch });
+    const { result } = renderHookWithProviders(() => useOnHandBalances(null, [9601]), { fetch });
 
     await waitFor(() => {
       expect(result.current.items).toEqual([]);
@@ -175,9 +174,9 @@ describe('useOnHandBalances', () => {
     expect(result.current.isError).toBe(false);
   });
 
-  it('품목마다 한 번 부르고 조건 넷을 싣는다', async () => {
+  it('LOT마다 한 번 부르고 조건 넷을 싣는다', async () => {
     const { fetch, urls } = recording([balancesRoute()]);
-    const { result } = renderHookWithProviders(() => useOnHandBalances(9701, [9301, 9301, 9302]), {
+    const { result } = renderHookWithProviders(() => useOnHandBalances(9701, [9601, 9601, 9602]), {
       fetch,
     });
 
@@ -188,7 +187,7 @@ describe('useOnHandBalances', () => {
     expect(urls).toHaveLength(2);
     expect(Object.fromEntries(urls[0]?.searchParams ?? [])).toEqual({
       warehouseId: '9701',
-      itemId: '9301',
+      lotId: '9601',
       groupBy: 'LOT',
       includeZero: 'true',
       size: String(BALANCE_PAGE_SIZE),

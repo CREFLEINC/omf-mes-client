@@ -7,7 +7,7 @@ import {
   goodsIssueLineFixtures,
   itemFixtures,
   locationFixtures,
-  lotFixturesByItem,
+  lotFixtures,
   uomFixtures,
 } from './fixtures';
 import { IssueLineTable, type IssueLineTableProps } from './issue-line-table';
@@ -62,14 +62,12 @@ const locationSource = (overrides: Partial<ReferenceSource> = {}): ReferenceSour
   );
 
 const lotSource = (overrides: Partial<LotReferenceSource> = {}): LotReferenceSource => ({
-  entries: Object.values(lotFixturesByItem)
-    .flat()
-    .map((lot) => ({
-      value: String(lot.lotId),
-      label: lot.lotNo,
-      isActive: true,
-      held: lot.lotId === 9603,
-    })),
+  entries: lotFixtures.map((lot) => ({
+    value: String(lot.lotId),
+    label: lot.lotNo,
+    isActive: true,
+    held: lot.lotId === 9603,
+  })),
   isError: false,
   isLoading: false,
   truncated: false,
