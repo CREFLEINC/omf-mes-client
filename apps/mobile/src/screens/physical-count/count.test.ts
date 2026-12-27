@@ -154,12 +154,12 @@ describe('완료 가능 여부', () => {
 });
 
 describe('실사 차이 사유', () => {
-  it('비블라인드 차이와 블라인드 기존 계수 변경은 사유가 필요하다', () => {
+  it('비블라인드 차이만 사유가 필요하고 블라인드는 기존 계수를 바꿔도 필요 없다', () => {
     expect(needsReason(count(), line({ qty: '118' }))).toBe(true);
     expect(needsReason({ blindCount: true }, line({ qty: '118' }))).toBe(false);
     expect(
       needsReason({ blindCount: true }, line({ counted: true, previousQty: 120, qty: '118' })),
-    ).toBe(true);
+    ).toBe(false);
   });
 
   it('사유가 지워진 줄은 차이가 다시 생기면 사유를 묻는다', () => {

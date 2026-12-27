@@ -52,6 +52,7 @@ import {
   diffOf,
   needsReason,
   qtyProblemOf,
+  showsReason,
   queuedForLocationOf,
   hasUnsentEntry,
   isSameStock,
@@ -836,7 +837,7 @@ export const PhysicalCountScreen = () => {
                     const problem = qtyProblemOf(line);
                     const diff = diffOf(line);
                     const unit = uomOf(line.uomId);
-                    const asksReason = needsReason(count, line) || line.reasonCode !== '';
+                    const asksReason = showsReason(count, line);
 
                     return (
                       <LineRows

@@ -990,6 +990,25 @@ describe('재고실사 화면', () => {
     expect(body.lines[0]).not.toHaveProperty('varianceReasonCode');
   });
 
+  it('블라인드 기존 계수를 고쳐도 사유를 묻지 않고 앞서 저장된 사유도 보내지 않는다', async () => {
+    const user = userEvent.setup();
+    const seen: Request[] = [];
+    mount({ blind: true, firstCounted: true, firstReason: 'COUNT_ERROR', seen });
+    await openLocation(user);
+    const field = await screen.findByLabelText(QTY_LABEL);
+    expect(screen.queryByRole('combobox', { name: QTY_REASON })).toBeNull();
+
+    await user.clear(field);
+    await user.type(field, '120');
+    expect(screen.queryByRole('combobox', { name: QTY_REASON })).toBeNull();
+    await user.click(screen.getByRole('button', { name: '이 위치 완료' }));
+    await waitFor(() => expect(seen).toHaveLength(1));
+
+    const body = (await seen[0]?.json()) as { lines: Record<string, unknown>[] };
+    expect(body.lines[0]).toMatchObject({ countedQty: 120 });
+    expect(body.lines[0]).not.toHaveProperty('varianceReasonCode');
+  });
+
   it('적은 값을 지우면 센 줄 수가 다시 줄어든다', async () => {
     const user = userEvent.setup();
     mount();
