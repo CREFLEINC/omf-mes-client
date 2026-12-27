@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { jsonResponse, renderWithProviders, type StubFetch } from '../test/api-harness';
 import { useApiClient } from './api-context';
+import { ApiRequestError } from './request';
 import { fetchUomList } from './uom-list';
 
 const UOM_LIST = {
@@ -12,26 +13,36 @@ const UOM_LIST = {
   page: { page: 1, size: 200, total: 1 },
 };
 
-const uomServer = (): { fetch: StubFetch; seen: Request[]; failNext: () => void } => {
+const uomServer = (): {
+  fetch: StubFetch;
+  seen: Request[];
+  failNext: () => void;
+  failAlways: () => void;
+} => {
   const seen: Request[] = [];
-  let shouldFail = false;
+  let failuresLeft = 0;
 
   return {
     seen,
     failNext: () => {
-      shouldFail = true;
+      failuresLeft = 1;
+    },
+    failAlways: () => {
+      failuresLeft = Number.POSITIVE_INFINITY;
     },
     fetch: (request) => {
       seen.push(request);
-      const isFailing = shouldFail;
-      shouldFail = false;
+      const isFailing = failuresLeft > 0;
+      failuresLeft -= 1;
 
       return Promise.resolve(
-        isFailing ? jsonResponse({ code: 'INTERNAL' }, { status: 500 }) : jsonResponse(UOM_LIST),
+        isFailing ? jsonResponse({ code: 'UNAVAILABLE' }, { status: 503 }) : jsonResponse(UOM_LIST),
       );
     },
   };
 };
+
+const SCREEN_RETRIES = 2;
 
 const UomCode = ({ screenName }: { screenName: string }): ReactNode => {
   const { client } = useApiClient();
@@ -108,5 +119,22 @@ describe('fetchUomList — 화면마다 따로 묻던 단위 목록을 한 번�
       expect(screen.getByLabelText('second')).toHaveTextContent('EA');
     });
     expect(server.seen).toHaveLength(2);
+  });
+
+  it('일시 오류는 화면 조회가 다시 묻는 횟수만큼만 서버에 간다', async () => {
+    const server = uomServer();
+    server.failAlways();
+    const { queryClient, apiClient } = renderWithProviders(null, { fetch: server.fetch });
+    queryClient.setDefaultOptions({
+      queries: { retry: SCREEN_RETRIES, retryDelay: 0, networkMode: 'always' },
+    });
+
+    await expect(
+      queryClient.fetchQuery({
+        queryKey: ['screen', 'uoms'],
+        queryFn: () => fetchUomList(queryClient, apiClient.client),
+      }),
+    ).rejects.toBeInstanceOf(ApiRequestError);
+    expect(server.seen).toHaveLength(1 + SCREEN_RETRIES);
   });
 });

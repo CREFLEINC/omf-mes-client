@@ -12,6 +12,7 @@ export const fetchUomList = (queryClient: QueryClient, client: ApiClient['client
   queryClient.fetchQuery({
     queryKey: UOM_LIST_KEY,
     staleTime: UOM_LIST_FRESH_MS,
+    retry: false,
     queryFn: () =>
       runRequest(() =>
         client.GET('/mdm/uoms', {
