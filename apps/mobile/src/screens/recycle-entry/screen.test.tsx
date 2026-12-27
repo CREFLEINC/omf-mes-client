@@ -32,7 +32,7 @@ vi.mock('../../patterns/local-store', () => ({
   },
 }));
 
-const page = { page: 0, size: 20, totalElements: 0, totalPages: 1 };
+const page = { page: 0, size: 20, total: 0, totalElements: 0, totalPages: 1 };
 
 const CODE = 'ABC-123';
 

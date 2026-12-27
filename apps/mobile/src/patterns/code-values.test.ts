@@ -11,7 +11,7 @@ import {
 } from '../test/api-harness';
 import { useCodeValues } from './code-values';
 
-const page = { page: 0, size: 20, totalElements: 0, totalPages: 1 };
+const page = { page: 0, size: 20, total: 0, totalElements: 0, totalPages: 1 };
 
 const capturing = (pathname: string, body: unknown, seen: URL[]): StubRoute => ({
   match: (request) => new URL(request.url).pathname === pathname,

@@ -1,4 +1,9 @@
-import { getLocation, getLocationLineage, type components } from '@omf-mes/api-client';
+import {
+  getLocation,
+  getLocationLineage,
+  readEveryPage,
+  type components,
+} from '@omf-mes/api-client';
 import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from './api-context';
@@ -10,6 +15,8 @@ export type Location = components['schemas']['Location'];
 export const PUTAWAY_STAGING = 'PUTAWAY_STAGING';
 export const WAREHOUSE_WHOLE = 'WAREHOUSE_WHOLE';
 export const LOCATION_PATH_SEPARATOR = ' › ';
+
+const LOCATION_PAGE_SIZE = 200;
 
 export const isDividingLocation = (location: Location): boolean =>
   location.isActive && location.systemRoleCode === null;
@@ -40,11 +47,16 @@ export const useLocations = (warehouseId: number | null): UseQueryResult<Locatio
         throw new Error('요청을 고르기 전에는 위치를 조회하지 않습니다.');
       }
 
-      const data = await runRequest(() =>
-        client.GET('/mdm/locations', { params: { query: { warehouseId, size: 200 } }, signal }),
+      const { rows } = await readEveryPage((page) =>
+        runRequest(() =>
+          client.GET('/mdm/locations', {
+            params: { query: { warehouseId, page, size: LOCATION_PAGE_SIZE } },
+            signal,
+          }),
+        ),
       );
 
-      return data.items;
+      return rows;
     },
   });
 };
