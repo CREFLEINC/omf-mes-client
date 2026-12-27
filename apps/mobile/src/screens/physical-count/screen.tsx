@@ -36,6 +36,7 @@ import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import {
+  useBookQtyAtEntry,
   useCountLines,
   useCountSummary,
   useFindCode,
@@ -109,6 +110,7 @@ export const PhysicalCountScreen = () => {
   const planned = useCountLines(countId, at?.locationId ?? null);
   const reload = useReloadCountLines();
   const findCode = useFindCode();
+  const findBookQtyAtEntry = useBookQtyAtEntry();
   const lines = useMemo(
     () => mergeLines(planned.data ?? [], edits, added),
     [planned.data, edits, added],
@@ -242,12 +244,14 @@ export const PhysicalCountScreen = () => {
         inventoryCountLineId: null,
         locationId: place.locationId,
         systemQty: count?.blindCount === true ? null : 0,
+        recountBookQty: count?.blindCount === true ? null : 0,
         counted: false,
         previousQty: null,
         previousCountedAt: null,
         previousReasonCode: null,
         qty: '',
         reasonCode: '',
+        enteredAt: null,
       },
     ]);
     openLine(key, lines.length);
@@ -385,11 +389,44 @@ export const PhysicalCountScreen = () => {
   const showSystem = count?.blindCount !== true;
 
   const setQty = (line: DraftLine, qty: string) => {
-    const keepsReason = count === null || needsReason(count, { ...line, qty });
+    const enteredAt = new Date().toISOString();
+    const keepsReason =
+      count === null || needsReason(count, { ...line, qty, systemQty: line.recountBookQty });
 
     setEdits((current) => ({
       ...current,
-      [line.key]: { qty, reasonCode: keepsReason ? line.reasonCode : '' },
+      [line.key]: {
+        qty,
+        reasonCode: keepsReason ? line.reasonCode : '',
+        enteredAt,
+        bookQtyAtEntry: null,
+      },
+    }));
+
+    if (count === null || count.blindCount || line.inventoryCountLineId === null || !online) {
+      return;
+    }
+
+    findBookQtyAtEntry(count.inventoryCountId, line, (bookQtyAtEntry) => {
+      setEdits((current) => {
+        const edit = current[line.key];
+
+        return edit?.enteredAt === enteredAt
+          ? { ...current, [line.key]: { ...edit, bookQtyAtEntry } }
+          : current;
+      });
+    });
+  };
+
+  const setReason = (line: DraftLine, reasonCode: string) => {
+    setEdits((current) => ({
+      ...current,
+      [line.key]: {
+        qty: line.qty,
+        enteredAt: line.enteredAt,
+        bookQtyAtEntry: current[line.key]?.bookQtyAtEntry ?? null,
+        reasonCode,
+      },
     }));
   };
 
@@ -849,10 +886,7 @@ export const PhysicalCountScreen = () => {
                               size="md"
                               value={line.reasonCode === '' ? null : line.reasonCode}
                               onChange={(value) => {
-                                setEdits((current) => ({
-                                  ...current,
-                                  [line.key]: { qty: line.qty, reasonCode: String(value) },
-                                }));
+                                setReason(line, String(value));
                               }}
                               options={(reasons.data ?? []).map((reason) => ({
                                 value: reason.code,

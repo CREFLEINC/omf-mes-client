@@ -36,7 +36,11 @@ export interface CountLine extends CountLineView {
   item?: { code: string; name: string; nameKo: string | null; nameVi: string | null };
 }
 
-export type CountLineFilter = { locationId: number } | { itemId: number } | { wholeCount: true };
+export type CountLineFilter =
+  | { locationId: number }
+  | { itemId: number }
+  | { locationId: number; itemId: number }
+  | { wholeCount: true };
 
 export interface CountLineSet {
   items: CountLine[];
@@ -108,6 +112,7 @@ export const patchLineDraft = (
   drafts: LineDrafts,
   line: CountLine,
   patch: { countedQty?: string; varianceReason?: string },
+  now: Date = new Date(),
 ): LineDrafts => {
   const id = line.inventoryCountLineId;
   const base = drafts[id] ?? {
@@ -115,7 +120,29 @@ export const patchLineDraft = (
     varianceReason: line.varianceReasonCode ?? '',
   };
 
-  return { ...drafts, [id]: { ...base, ...patch } };
+  return {
+    ...drafts,
+    [id]: {
+      ...base,
+      ...patch,
+      ...(patch.countedQty === undefined
+        ? {}
+        : { enteredAt: toOccurredAt(now), bookAtEntry: undefined }),
+    },
+  };
+};
+
+export const withBookAtEntry = (
+  drafts: LineDrafts,
+  lineId: number,
+  enteredAt: string,
+  bookAtEntry: number,
+): LineDrafts => {
+  const entry = drafts[lineId];
+
+  return entry?.enteredAt === enteredAt
+    ? { ...drafts, [lineId]: { ...entry, bookAtEntry } }
+    : drafts;
 };
 
 export const reasonCodeOf = (drafts: LineDrafts, line: CountLine): string =>
@@ -208,6 +235,18 @@ export const judgedBookOf = (
     ? line.systemQty
     : (currentBooks.get(line.inventoryCountLineId) ?? null);
 
+const bookToJudge = (
+  line: CountLine,
+  drafts: LineDrafts,
+  currentBooks: CurrentBooks | undefined,
+): number | null => {
+  const entry = drafts[line.inventoryCountLineId];
+
+  if (line.counted && entry?.enteredAt === undefined) return line.systemQty;
+
+  return entry?.bookAtEntry ?? judgedBookOf(line, currentBooks);
+};
+
 export interface InputRowsInput {
   lines: readonly CountLine[];
   drafts: LineDrafts;
@@ -297,7 +336,7 @@ export const toInputRows = ({
     const uom = uomOf?.(line.uomId);
     const qty = limitCountedQty(parseCountedQty(qtyText), qtyText, uom);
     const isEdited = isPrefilled || isLineToSave(drafts, line);
-    const book = isEdited ? judgedBookOf(line, currentBooks) : line.systemQty;
+    const book = isEdited ? bookToJudge(line, drafts, currentBooks) : line.systemQty;
 
     const isReasonNotNeeded = isZeroVariance({ isBlind, systemQty: book, qty });
 
@@ -411,7 +450,7 @@ export const planLocationSave = ({
       return { kind: 'blocked', reason: t.actionReasons.saveInvalidQty(1) };
     }
 
-    const book = judgedBookOf(line, currentBooks);
+    const book = bookToJudge(line, drafts, currentBooks);
     const reason = isZeroVariance({ isBlind, systemQty: book, qty })
       ? parseVarianceReason('')
       : parseVarianceReason(reasonCodeOf(drafts, line));
@@ -429,7 +468,7 @@ export const planLocationSave = ({
       lotId: line.lotId,
       countedQty: qty.value,
       uomId: line.uomId,
-      countedAt,
+      countedAt: drafts[line.inventoryCountLineId]?.enteredAt ?? line.countedAt ?? countedAt,
       ...(reason.kind === 'code' ? { varianceReasonCode: reason.value } : {}),
     });
   }

@@ -15,7 +15,8 @@ export const COUNT_LABEL = messages.physicalCount.record.counted;
 export const hasUnsentEntry = (line: DraftLine): boolean =>
   line.inventoryCountLineId === null ||
   line.qty.trim() !== (line.previousQty === null ? '' : String(line.previousQty)) ||
-  line.reasonCode !== (line.previousReasonCode ?? '');
+  line.reasonCode !== (line.previousReasonCode ?? '') ||
+  (line.enteredAt !== null && line.qty.trim() !== '');
 
 export interface DraftLine {
   key: string;
@@ -27,17 +28,21 @@ export interface DraftLine {
   itemCode: string;
   lotNo: string | null;
   systemQty: number | null;
+  recountBookQty: number | null;
   counted: boolean;
   previousQty: number | null;
   previousCountedAt: string | null;
   previousReasonCode: string | null;
   qty: string;
   reasonCode: string;
+  enteredAt: string | null;
 }
 
 export interface LineEdit {
   qty: string;
   reasonCode: string;
+  enteredAt: string | null;
+  bookQtyAtEntry: number | null;
 }
 
 export type LineEdits = Readonly<Record<string, LineEdit>>;
@@ -49,6 +54,11 @@ export const isSameStock = (left: StockKey, right: StockKey): boolean =>
   left.uomId === right.uomId &&
   (left.lotId ?? null) === (right.lotId ?? null);
 
+export const recountBookQtyOf = (
+  row: Pick<InventoryCountLine, 'systemQty' | 'currentQty' | 'adjustmentLockCode'>,
+): number | null =>
+  (row.adjustmentLockCode ? row.systemQty : (row.currentQty ?? row.systemQty)) ?? null;
+
 const toDraftLine = (row: InventoryCountLine): DraftLine => ({
   key: `line-${String(row.inventoryCountLineId)}`,
   inventoryCountLineId: row.inventoryCountLineId,
@@ -59,18 +69,25 @@ const toDraftLine = (row: InventoryCountLine): DraftLine => ({
   itemCode: row.itemCode ?? '',
   lotNo: row.lotNo ?? null,
   systemQty: row.systemQty ?? null,
+  recountBookQty: recountBookQtyOf(row),
   counted: row.counted,
   previousQty: row.counted ? row.countedQty : null,
   previousCountedAt: row.counted ? row.countedAt : null,
   previousReasonCode: row.varianceReasonCode ?? null,
   qty: row.counted ? String(row.countedQty) : '',
   reasonCode: row.varianceReasonCode ?? '',
+  enteredAt: null,
 });
 
 const applyEdit = (line: DraftLine, edit: LineEdit | undefined): DraftLine => {
   if (edit === undefined) return line;
 
-  const typed = { ...line, ...edit };
+  const { bookQtyAtEntry, ...entry } = edit;
+  const typed = {
+    ...line,
+    ...entry,
+    systemQty: entry.enteredAt === null ? line.systemQty : (bookQtyAtEntry ?? line.recountBookQty),
+  };
   const matchesSystem = typed.qty.trim() !== '' && Number(typed.qty.trim()) === typed.systemQty;
 
   return matchesSystem ? { ...typed, reasonCode: '' } : typed;
@@ -199,13 +216,7 @@ export const toCountDraft = (
       lotId: line.lotId,
       countedQty: Number(line.qty.trim()),
       uomId: line.uomId,
-      countedAt:
-        line.counted &&
-        line.previousQty === Number(line.qty.trim()) &&
-        line.reasonCode === (line.previousReasonCode ?? '') &&
-        line.previousCountedAt !== null
-          ? line.previousCountedAt
-          : occurredAt,
+      countedAt: line.enteredAt ?? line.previousCountedAt ?? occurredAt,
       ...(line.reasonCode === '' ? {} : { varianceReasonCode: line.reasonCode }),
     })),
   };

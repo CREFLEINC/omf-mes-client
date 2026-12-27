@@ -13,6 +13,7 @@ import {
   type DraftLine,
   type InventoryCount,
   type InventoryCountLine,
+  type LineEdit,
 } from './count';
 
 const line = (overrides: Partial<DraftLine> = {}): DraftLine => ({
@@ -25,12 +26,22 @@ const line = (overrides: Partial<DraftLine> = {}): DraftLine => ({
   itemCode: 'ABC-123',
   lotNo: '0001234500000012002607310001230007',
   systemQty: 120,
+  recountBookQty: 120,
   counted: false,
   previousQty: null,
   previousCountedAt: null,
   previousReasonCode: null,
   qty: '',
   reasonCode: '',
+  enteredAt: null,
+  ...overrides,
+});
+
+const edit = (overrides: Partial<LineEdit> = {}): LineEdit => ({
+  qty: '',
+  reasonCode: '',
+  enteredAt: null,
+  bookQtyAtEntry: null,
   ...overrides,
 });
 
@@ -45,6 +56,8 @@ const count = (): InventoryCount => ({
 });
 
 const location = { locationId: 3001 };
+const ENTERED_AT = '2026-09-07T00:05:00.000Z';
+const COUNTED_AT = '2026-09-07T00:00:00.000Z';
 
 describe('실물 수량 검사', () => {
   it('숫자가 아니면 막는다', () => {
@@ -200,8 +213,7 @@ describe('실사 차이 사유', () => {
     expect(body.lines[0]?.countedAt).toBe('2026-09-07T00:00:00.000Z');
   });
 
-  it('수정 계수는 선택한 사유와 새 계수 시각을 오프라인 본문에 담는다', () => {
-    const now = new Date('2026-09-07T09:12:00+09:00');
+  it('수정 계수는 선택한 사유와 수량을 입력한 시각을 오프라인 본문에 담는다', () => {
     const draft = toCountDraft(
       count(),
       3001,
@@ -212,15 +224,50 @@ describe('실사 차이 사유', () => {
           previousCountedAt: '2026-09-07T00:00:00.000Z',
           qty: '118',
           reasonCode: 'COUNT_ERROR',
+          enteredAt: ENTERED_AT,
         }),
       ],
-      now,
+      new Date('2026-09-07T09:12:00+09:00'),
       '100028',
     );
     const body = draft.body as { lines: { countedAt: string; varianceReasonCode?: string }[] };
     expect(body.lines[0]).toMatchObject({
-      countedAt: now.toISOString(),
+      countedAt: ENTERED_AT,
       varianceReasonCode: 'COUNT_ERROR',
+    });
+  });
+
+  it('앞서 센 수량과 같은 숫자를 다시 입력해도 다시 입력한 시각을 보낸다', () => {
+    const recounted = line({
+      counted: true,
+      previousQty: 118,
+      previousCountedAt: COUNTED_AT,
+      qty: '118',
+      enteredAt: ENTERED_AT,
+    });
+    const body = toCountDraft(count(), 3001, [recounted], new Date(), '100028').body as {
+      lines: { countedAt: string }[];
+    };
+
+    expect(body.lines[0]?.countedAt).toBe(ENTERED_AT);
+  });
+
+  it('사유만 바꾼 줄은 앞서 센 시각을 그대로 보낸다', () => {
+    const reasoned = line({
+      counted: true,
+      previousQty: 118,
+      previousCountedAt: COUNTED_AT,
+      previousReasonCode: 'COUNT_ERROR',
+      qty: '118',
+      reasonCode: 'MISPLACED',
+    });
+    const body = toCountDraft(count(), 3001, [reasoned], new Date(), '100028').body as {
+      lines: { countedAt: string; varianceReasonCode: string }[];
+    };
+
+    expect(body.lines[0]).toMatchObject({
+      countedAt: COUNTED_AT,
+      varianceReasonCode: 'MISPLACED',
     });
   });
 });
@@ -264,11 +311,13 @@ describe('보낼 것', () => {
     expect(body.businessDate).toBe('2026-09-07');
   });
 
-  it('센 시각을 줄마다 싣는다', () => {
-    const draft = toCountDraft(count(), 3001, [line({ qty: '118' })], now, '100028');
-    const body = draft.body as { lines: { countedAt: string }[] };
+  it('늦게 저장해도 수량을 입력한 시각을 줄마다 싣는다', () => {
+    const entered = line({ qty: '118', enteredAt: ENTERED_AT });
+    const draft = toCountDraft(count(), 3001, [entered], now, '100028');
+    const body = draft.body as { occurredAt: string; lines: { countedAt: string }[] };
 
-    expect(body.lines[0]?.countedAt).toBe(now.toISOString());
+    expect(body.occurredAt).toBe(now.toISOString());
+    expect(body.lines[0]?.countedAt).toBe(ENTERED_AT);
   });
 
   it('LOT 이 없는 줄도 그대로 싣는다', () => {
@@ -332,17 +381,49 @@ describe('불러온 항목과 입력한 값을 합친다', () => {
   });
 
   it('추가한 항목이 그사이 목록에 생겼으면 그 항목에 입력값을 옮기고 중복해 보내지 않는다', () => {
-    const merged = mergeLines([row()], { 'added-1': { qty: '7', reasonCode: 'C' } }, [extra]);
+    const merged = mergeLines([row()], { 'added-1': edit({ qty: '7', reasonCode: 'C' }) }, [extra]);
 
     expect(merged).toHaveLength(1);
     expect(merged[0]).toMatchObject({ inventoryCountLineId: 5101, qty: '7', reasonCode: 'C' });
   });
 
   it('입력한 수량이 새 전산 수량과 같아지면 차이 사유를 비운다', () => {
-    const edits = { 'line-5101': { qty: '118', reasonCode: 'C' } };
+    const edits = { 'line-5101': edit({ qty: '118', reasonCode: 'C', enteredAt: ENTERED_AT }) };
 
     expect(mergeLines([row({ systemQty: 118 })], edits, [])[0]?.reasonCode).toBe('');
     expect(mergeLines([row()], edits, [])[0]?.reasonCode).toBe('C');
+  });
+
+  it('이미 센 줄에 숫자를 다시 입력하면 지금 재고와, 사유만 바꾸면 저장된 전산 수량과 비교한다', () => {
+    const counted = row({ counted: true, countedQty: 118, systemQty: 120, currentQty: 118 });
+    const systemQtyWith = (typed: LineEdit) =>
+      mergeLines([counted], { 'line-5101': typed }, [])[0]?.systemQty;
+
+    expect(systemQtyWith(edit({ qty: '118', enteredAt: ENTERED_AT }))).toBe(118);
+    expect(systemQtyWith(edit({ qty: '118', reasonCode: 'C' }))).toBe(120);
+  });
+
+  it('입력한 순간의 재고를 알면 그 뒤 재고가 움직여도 그 수량과 비교한다', () => {
+    const typed = edit({ qty: '120', enteredAt: ENTERED_AT, bookQtyAtEntry: 120 });
+    const [merged] = mergeLines(
+      [row({ systemQty: 117, currentQty: 117 })],
+      { 'line-5101': typed },
+      [],
+    );
+
+    expect(merged && needsReason(count(), merged)).toBe(false);
+  });
+
+  it('결재 중인 조정이 잡은 줄은 다시 입력해도 저장된 전산 수량과 비교한다', () => {
+    const locked = row({
+      counted: true,
+      countedQty: 118,
+      currentQty: 118,
+      adjustmentLockCode: 'APPROVAL_PENDING',
+    });
+    const typed = edit({ qty: '118', enteredAt: ENTERED_AT });
+
+    expect(mergeLines([locked], { 'line-5101': typed }, [])[0]?.systemQty).toBe(120);
   });
 
   it('남은 항목 수에 추가만 하고 수량을 비운 항목은 넣지 않는다', () => {

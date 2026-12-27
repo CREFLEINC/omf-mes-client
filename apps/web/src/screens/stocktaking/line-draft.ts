@@ -8,6 +8,8 @@ const t = messages.stocktaking;
 export interface LineDraftEntry {
   countedQty: string;
   varianceReason: string;
+  enteredAt?: string;
+  bookAtEntry?: number;
 }
 
 const EMPTY_ENTRY: LineDraftEntry = { countedQty: '', varianceReason: '' };

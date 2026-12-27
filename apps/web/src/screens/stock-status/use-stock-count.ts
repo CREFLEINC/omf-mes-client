@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 
 import { EMPTY_LINE_DRAFTS, type LineDrafts } from '../stocktaking/line-draft';
+import { toOccurredAt } from '../stocktaking/line-replace-request';
 import { useInventoryCountDetail } from '../stocktaking/queries';
 import type { CountDetailView } from '../stocktaking/types';
-import { useWarehouseCounts } from './count-queries';
+import { useBookAtEntry, useWarehouseCounts } from './count-queries';
 import {
   lineStartOf,
   patchLineDraft,
+  withBookAtEntry,
   type CountLine,
   type LineStart,
   type LineStarts,
@@ -59,6 +61,7 @@ export const useStockCount = ({
   const [closedCountId, setClosedCountId] = useState<number | null>(null);
   const [drafts, setDrafts] = useState<LineDrafts>(EMPTY_LINE_DRAFTS);
   const [starts, setStarts] = useState<LineStarts>(NO_STARTS);
+  const findBookAtEntry = useBookAtEntry();
   const rememberStart = (line: CountLine) => {
     setStarts((prev) =>
       line.inventoryCountLineId in prev
@@ -94,8 +97,18 @@ export const useStockCount = ({
     drafts,
     starts,
     changeQty: (line, text) => {
+      const now = new Date();
+
       rememberStart(line);
-      setDrafts((prev) => patchLineDraft(prev, line, { countedQty: text }));
+      setDrafts((prev) => patchLineDraft(prev, line, { countedQty: text }, now));
+
+      if (columnCountId === null || columnDetail?.count.blindCount !== false) return;
+
+      findBookAtEntry(columnCountId, line, (book) => {
+        setDrafts((prev) =>
+          withBookAtEntry(prev, line.inventoryCountLineId, toOccurredAt(now), book),
+        );
+      });
     },
     changeReason: (line, code) => {
       rememberStart(line);
