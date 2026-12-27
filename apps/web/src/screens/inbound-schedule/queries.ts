@@ -1,14 +1,13 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { runRequest } from '../../patterns/request';
 import type {
   InboundScheduleListResult,
   PurchaseOrderSummaryListResult,
   PurchaseOrderSummaryQuery,
 } from './types';
-
-export const LINES_PAGE_SIZE = 200;
 
 export const scheduleKeys = {
   all: ['inbound-schedule'] as const,
@@ -52,11 +51,13 @@ export const usePurchaseOrderLines = (
       }
 
       /* 서버 기본이 미완료만이라 `openOnly=false` 를 늘 싣는다 — 고른 발주의 라인은 다 들어온 것까지 다 보여야 한다. */
-      return runRequest(() =>
-        client.GET('/logistics/purchase-order-lines', {
-          params: { query: { purchaseOrderId, openOnly: false, size: LINES_PAGE_SIZE } },
-          signal,
-        }),
+      return fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/logistics/purchase-order-lines', {
+            params: { query: { purchaseOrderId, openOnly: false, page, size } },
+            signal,
+          }),
+        ),
       );
     },
   });

@@ -447,6 +447,7 @@ describe('InboundScheduleScreen — 두 표', () => {
     expect(Object.fromEntries(lineRequest?.url.searchParams ?? [])).toEqual({
       purchaseOrderId: '7102',
       openOnly: 'false',
+      page: '1',
       size: '200',
     });
 

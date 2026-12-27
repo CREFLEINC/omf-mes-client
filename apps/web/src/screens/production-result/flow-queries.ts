@@ -2,6 +2,7 @@ import type { components } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { preferPrinter } from '../../patterns/pop-printer-choice';
 import { terminalPrinters } from '../../patterns/pop-terminal-printers';
@@ -126,8 +127,6 @@ export const useCompletedLots = (
   });
 };
 
-export const WORK_ORDER_LOT_PAGE_SIZE = 200;
-
 export const useWorkOrderLots = (
   workOrderId: number | null,
 ): UseQueryResult<{ items: Lot[]; truncated: boolean }> => {
@@ -139,14 +138,13 @@ export const useWorkOrderLots = (
     queryFn: async ({ signal }) => {
       if (workOrderId === null) throw new Error('작업지시가 없으면 LOT 을 조회하지 않습니다.');
 
-      const data = await runRequest(() =>
-        client.GET('/trace/lots', {
-          params: { query: { workOrderId, page: 1, size: WORK_ORDER_LOT_PAGE_SIZE } },
-          signal,
-        }),
+      const data = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/trace/lots', { params: { query: { workOrderId, page, size } }, signal }),
+        ),
       );
 
-      return { items: data.items, truncated: data.page.total > data.items.length };
+      return { items: data.items, truncated: data.truncated };
     },
   });
 };

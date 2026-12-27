@@ -2,7 +2,7 @@ import { waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderHookWithProviders } from '../../test/api-harness';
-import { useCurrentLot } from './flow-queries';
+import { useCurrentLot, useWorkOrderLots } from './flow-queries';
 
 const pathOf = (request: Request): string => new URL(request.url).pathname;
 
@@ -35,5 +35,37 @@ describe('useCurrentLot', () => {
     items = [];
     await result.current.refetch();
     await waitFor(() => expect(result.current.data).toBeNull());
+  });
+});
+
+describe('useWorkOrderLots — LOT 이 한 쪽을 넘는 작업지시', () => {
+  it('다음 쪽까지 읽어 뒤쪽 LOT 도 회차 요약에 넘긴다', async () => {
+    const lots = Array.from({ length: 230 }, (_, index) => ({
+      lotId: 5000 + index,
+      lotNo: `SYN-LOT-${String(index).padStart(3, '0')}`,
+    }));
+    const fetch = createStubFetch([
+      {
+        match: (request) => pathOf(request) === '/trace/lots',
+        respond: (request) => {
+          const params = new URL(request.url).searchParams;
+          const page = Number(params.get('page') ?? '1');
+          const size = Number(params.get('size') ?? '50');
+          const start = (page - 1) * size;
+
+          return jsonResponse({
+            items: lots.slice(start, start + size),
+            page: { page, size, total: lots.length },
+          });
+        },
+      },
+    ]);
+
+    const { result } = renderHookWithProviders(() => useWorkOrderLots(701), { fetch });
+
+    await waitFor(() => expect(result.current.data).toBeDefined());
+    expect(result.current.data?.items).toHaveLength(230);
+    expect(result.current.data?.items.at(-1)?.lotId).toBe(5229);
+    expect(result.current.data?.truncated).toBe(false);
   });
 });
