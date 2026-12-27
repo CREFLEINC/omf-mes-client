@@ -195,19 +195,14 @@ const renderScreen = (
     },
     {
       match: (request) =>
-        request.method === 'GET' && new URL(request.url).pathname === '/production/work-sessions',
+        request.method === 'GET' && new URL(request.url).pathname.endsWith('/watch'),
       respond: () =>
         jsonResponse({
-          items: [
-            {
-              workSessionId: 7601,
-              workOrderId: 1,
-              sessionNo: 1,
-              terminalId: 1,
-              startedAt: '2026-09-01T08:00:00+09:00',
-            },
-          ],
-          page: { page: 1, size: 50, total: 1 },
+          workOrderId: 1,
+          workOrderNo: 'SAMPLE-WO-0001',
+          statusCode: 'IN_PROGRESS',
+          versionNo: 1,
+          openSessions: [{ workSessionId: 7601, terminalId: 1 }],
         }),
     },
     {

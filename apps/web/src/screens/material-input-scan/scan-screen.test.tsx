@@ -119,6 +119,7 @@ const moldsRoute = (items: unknown[]): StubRoute => ({
 });
 
 const SESSIONS_PATH = '/production/work-sessions';
+const WATCH_PATH = `/production/work-orders/${String(WORK_ORDER_ID)}/watch`;
 const WORK_SESSION_ID = 7950;
 const CONFIRM_MOLD_PATH = `${SESSIONS_PATH}/${String(WORK_SESSION_ID)}:confirm-mold`;
 
@@ -143,8 +144,15 @@ const sessionRoutes = ({ plannedMoldId }: { plannedMoldId: number }): StubRoute[
       }),
   },
   {
-    match: (request) => isGet(request, SESSIONS_PATH),
-    respond: () => jsonResponse(listBody([openSession])),
+    match: (request) => isGet(request, WATCH_PATH),
+    respond: () =>
+      jsonResponse({
+        workOrderId: WORK_ORDER_ID,
+        workOrderNo: 'SAMPLE-WO-0001',
+        statusCode: 'IN_PROGRESS',
+        versionNo: 1,
+        openSessions: [{ workSessionId: WORK_SESSION_ID, terminalId: TERMINAL_ID }],
+      }),
   },
   {
     match: (request) =>
@@ -263,7 +271,7 @@ describe('MaterialInputScanScreen — 스캔', () => {
       ...sessionRoutes({ plannedMoldId: 7601 }),
     ]);
     await waitFor(() => {
-      expect(requests.some((request) => request.url.pathname === SESSIONS_PATH)).toBe(true);
+      expect(requests.some((request) => request.url.pathname === WATCH_PATH)).toBe(true);
     });
 
     await scanCode(user, 'SAMPLE-MLD-01');
@@ -283,7 +291,7 @@ describe('MaterialInputScanScreen — 스캔', () => {
       ...sessionRoutes({ plannedMoldId: 7699 }),
     ]);
     await waitFor(() => {
-      expect(requests.some((request) => request.url.pathname === SESSIONS_PATH)).toBe(true);
+      expect(requests.some((request) => request.url.pathname === WATCH_PATH)).toBe(true);
     });
 
     await scanCode(user, 'SAMPLE-MLD-01');
