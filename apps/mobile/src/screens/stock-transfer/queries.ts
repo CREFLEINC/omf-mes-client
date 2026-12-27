@@ -91,6 +91,8 @@ export const withLines = (
 ): Promise<UnfinishedTransfer[]> =>
   Promise.all(
     transfers.map(async (transfer) => {
+      if (transfer.lines !== undefined) return { transfer, lines: transfer.lines };
+
       const lines = await runRequest(() =>
         client.GET('/logistics/stock-transfers/{stockTransferId}/lines', {
           params: { path: { stockTransferId: transfer.stockTransferId } },
@@ -121,6 +123,7 @@ export const useUnfinishedTransfers = (
               inTransitOnly: true,
               ...(typeof toWarehouseId === 'number' ? { toWarehouseId } : {}),
               size: 20,
+              withLines: true,
             },
           },
           signal,
