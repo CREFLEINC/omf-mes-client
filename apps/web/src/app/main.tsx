@@ -15,6 +15,7 @@ import { localizedLabel } from '../patterns/localized-label';
 import { TableCutHint } from '../patterns/table-cut-hint';
 import { apiClient } from './api';
 import { AppProviders } from './providers';
+import { prefetchScreens } from './screen-loader';
 import { SHELL_BRAND } from './shell-label';
 
 const container = document.getElementById('root');
@@ -35,10 +36,7 @@ startClientEvents({
   },
 });
 
-const [{ appRouter }, { prefetchScreens }] = await Promise.all([
-  import('../routes'),
-  import('./screen-loader'),
-]);
+const { appRouter } = await import('../routes');
 
 createRoot(container).render(
   <StrictMode>
