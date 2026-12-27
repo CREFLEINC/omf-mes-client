@@ -4,10 +4,11 @@ export interface RequestDeadlines {
   longMs: number;
 }
 
+// 서버는 문장 하나를 30초, 긴 작업을 120초에 끊는다. 그보다 짧게 잡으면 서버가 답할 요청을 먼저 끊는다.
 export const DEFAULT_REQUEST_DEADLINES: RequestDeadlines = {
-  readMs: 15_000,
-  writeMs: 30_000,
-  longMs: 120_000,
+  readMs: 35_000,
+  writeMs: 35_000,
+  longMs: 130_000,
 };
 
 const TIMEOUT_ERROR_NAME = 'TimeoutError';
@@ -23,6 +24,9 @@ const LONG_RUNNING_PATHS: readonly RegExp[] = [
   /:fetch$/,
   /\/erp-link(?:\/receipts)?$/,
   /\/work-orders\/[^/]+:close$/,
+  /\/approval-requests\/[^/]+:(?:approve|reject)$/,
+  /\/material-issue-release-settings\/plants\/[^/]+$/,
+  /\/picking-orders\/[^/]+:complete$/,
 ];
 
 const READ_METHODS: readonly string[] = ['GET', 'HEAD'];

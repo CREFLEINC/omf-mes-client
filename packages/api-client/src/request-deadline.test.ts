@@ -25,11 +25,11 @@ const neverAnswers = (seen: Request[] = []) =>
   );
 
 describe('deadlineOf — 요청 종류별 시간 제한', () => {
-  it('조회는 15초, 변경은 30초다', () => {
-    expect(deadlineOf(request('GET', '/mdm/warehouses'))).toBe(15_000);
-    expect(deadlineOf(request('POST', '/logistics/picking-orders/7:pick-lot'))).toBe(30_000);
-    expect(deadlineOf(request('PUT', '/mdm/items/3'))).toBe(30_000);
-    expect(deadlineOf(request('DELETE', '/mdm/items/3'))).toBe(30_000);
+  it('조회와 변경은 서버의 30초 제한보다 긴 35초다', () => {
+    expect(deadlineOf(request('GET', '/mdm/warehouses'))).toBe(35_000);
+    expect(deadlineOf(request('POST', '/logistics/picking-orders/7:pick-lot'))).toBe(35_000);
+    expect(deadlineOf(request('PUT', '/mdm/items/3'))).toBe(35_000);
+    expect(deadlineOf(request('DELETE', '/mdm/items/3'))).toBe(35_000);
   });
 
   it.each([
@@ -49,24 +49,32 @@ describe('deadlineOf — 요청 종류별 시간 제한', () => {
     ['POST', '/planning/production-orders/5/erp-link'],
     ['POST', '/planning/production-orders/5/erp-link/receipts'],
     ['POST', '/integration/erp-sync/purchase-orders/4/customs-clearances:fetch'],
-  ])('일괄 · 가져오기 · ERP 연결은 120초다: %s %s', (method, path) => {
-    expect(deadlineOf(request(method, path))).toBe(120_000);
+    ['POST', '/app/approval-requests/8:approve'],
+    ['POST', '/app/approval-requests/8:reject'],
+    ['PUT', '/logistics/material-issue-release-settings/plants/2'],
+    ['POST', '/logistics/picking-orders/7:complete'],
+  ])('서버가 30초 넘게 허용하는 변경은 130초다: %s %s', (method, path) => {
+    expect(deadlineOf(request(method, path))).toBe(130_000);
   });
 
-  it('파일을 올리는 요청은 본문 전송 시간이 들어가므로 120초다', () => {
+  it('파일을 올리는 요청은 본문 전송 시간이 들어가므로 130초다', () => {
     const body = new FormData();
     body.set('file', new Blob(['x']), 'drawing.pdf');
 
-    expect(deadlineOf(request('POST', '/app/attachments', { body }))).toBe(120_000);
+    expect(deadlineOf(request('POST', '/app/attachments', { body }))).toBe(130_000);
   });
 
-  it('동작 이름이 비슷해도 목록에 없는 변경은 30초다', () => {
-    expect(deadlineOf(request('POST', '/maintenance/downtimes/3:close'))).toBe(30_000);
-    expect(deadlineOf(request('POST', '/inventory/counts/3:close'))).toBe(30_000);
+  it('동작 이름이 비슷해도 목록에 없는 변경은 35초다', () => {
+    expect(deadlineOf(request('POST', '/maintenance/downtimes/3:close'))).toBe(35_000);
+    expect(deadlineOf(request('POST', '/inventory/counts/3:close'))).toBe(35_000);
+    expect(deadlineOf(request('POST', '/app/approval-requests/8:withdraw'))).toBe(35_000);
   });
 
   it('조회는 경로가 무엇이든 조회 제한을 따른다', () => {
-    expect(deadlineOf(request('GET', '/planning/production-order-imports'))).toBe(15_000);
+    expect(deadlineOf(request('GET', '/planning/production-order-imports'))).toBe(35_000);
+    expect(deadlineOf(request('GET', '/logistics/material-issue-release-settings/plants/2'))).toBe(
+      35_000,
+    );
   });
 });
 
@@ -92,16 +100,41 @@ describe('withDeadline — 응답이 없는 요청을 끊는다', () => {
     expect(isRequestTimeout(cause)).toBe(true);
   });
 
-  it('변경 요청은 조회보다 오래 기다린다', async () => {
+  it('서버가 30초에 끊고 답하는 요청은 그 답을 받는다', async () => {
+    const serverLimitMs = 30_000;
+    const answer = new Response('{}', { status: 504 });
+    const guarded = withDeadline(
+      (incoming) =>
+        new Promise<Response>((resolve, reject) => {
+          incoming.signal.addEventListener('abort', () => {
+            reject(incoming.signal.reason as Error);
+          });
+          setTimeout(() => {
+            resolve(answer);
+          }, serverLimitMs);
+        }),
+    );
+    const outcome = guarded(request('GET', '/production/material-returns/work-orders')).catch(
+      (cause: unknown) => cause,
+    );
+
+    await vi.advanceTimersByTimeAsync(serverLimitMs);
+
+    expect(await outcome).toBe(answer);
+  });
+
+  it('긴 작업은 기본 제한을 넘겨도 기다린다', async () => {
     const seen: Request[] = [];
     const guarded = withDeadline(neverAnswers(seen));
-    const outcome = guarded(request('POST', '/mdm/items')).catch((cause: unknown) => cause);
+    const outcome = guarded(request('POST', '/app/approval-requests/8:approve')).catch(
+      (cause: unknown) => cause,
+    );
 
-    await vi.advanceTimersByTimeAsync(DEFAULT_REQUEST_DEADLINES.readMs);
+    await vi.advanceTimersByTimeAsync(DEFAULT_REQUEST_DEADLINES.writeMs);
     expect(seen[0]?.signal.aborted).toBe(false);
 
     await vi.advanceTimersByTimeAsync(
-      DEFAULT_REQUEST_DEADLINES.writeMs - DEFAULT_REQUEST_DEADLINES.readMs,
+      DEFAULT_REQUEST_DEADLINES.longMs - DEFAULT_REQUEST_DEADLINES.writeMs,
     );
 
     expect(isRequestTimeout(await outcome)).toBe(true);
