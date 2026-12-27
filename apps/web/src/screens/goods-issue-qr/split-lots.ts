@@ -3,7 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { fetchAllPages } from '../../patterns/fetch-all-pages';
+import { fetchAllPages, fetchNewestPages } from '../../patterns/fetch-all-pages';
 import {
   isSmallLabelPaper,
   type IssueSheetFields,
@@ -75,7 +75,7 @@ export const useSplitMaterialLots = (
     queryFn: async ({ signal }) => {
       let unprintedCount = 0;
       const range = state === 'PRINTED' ? issuedRangeOf(period) : {};
-      const all = await fetchAllPages(async (page, size) => {
+      const fetchPage = async (page: number, size: number) => {
         const data = await runRequest(() =>
           client.GET('/logistics/split-material-lots', {
             params: {
@@ -88,7 +88,11 @@ export const useSplitMaterialLots = (
         if (page === 1) unprintedCount = data.unprintedCount;
 
         return data;
-      });
+      };
+      const all =
+        state === 'UNPRINTED'
+          ? await fetchNewestPages(fetchPage, listRowKey)
+          : await fetchAllPages(fetchPage);
 
       return { items: all.items, unprintedCount, truncated: all.truncated };
     },
@@ -175,6 +179,9 @@ const sourceLineOf = (lot: SplitMaterialLot): number =>
 
 export const familyKey = (lot: SplitMaterialLot): string =>
   `${sourceKeyOf(lot)}:${String(isRemainingParent(lot) ? lot.lotId : (lot.parentLot?.lotId ?? lot.lotId))}`;
+
+const listRowKey = (lot: SplitMaterialLot): string =>
+  `${sourceKeyOf(lot)}:${String(sourceLineOf(lot))}:${lot.rowKind}:${String(lot.lotId)}`;
 
 export interface SplitLotGroup {
   key: string;

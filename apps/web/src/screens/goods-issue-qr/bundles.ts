@@ -2,7 +2,7 @@ import { demandLineCodes, type components } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { fetchAllPages } from '../../patterns/fetch-all-pages';
+import { fetchAllPages, fetchNewestPages } from '../../patterns/fetch-all-pages';
 import type { BundleSheetFields } from '../../patterns/label/bundle-sheet';
 import { toPlantDateTimeParts } from '../../patterns/plant-time';
 import { runRequest } from '../../patterns/request';
@@ -35,7 +35,7 @@ export const useGoodsIssueBundles = (
     queryFn: async ({ signal }) => {
       let unprintedCount = 0;
       const range = state === 'PRINTED' ? issuedRangeOf(period) : {};
-      const all = await fetchAllPages(async (page, size) => {
+      const fetchPage = async (page: number, size: number) => {
         const data = await runRequest(() =>
           client.GET('/logistics/goods-issue-bundles', {
             params: {
@@ -48,7 +48,11 @@ export const useGoodsIssueBundles = (
         if (page === 1) unprintedCount = data.unprintedCount;
 
         return data;
-      });
+      };
+      const all =
+        state === 'UNPRINTED'
+          ? await fetchNewestPages(fetchPage, (bundle) => bundle.labelLineId)
+          : await fetchAllPages(fetchPage);
 
       return { items: all.items, unprintedCount, truncated: all.truncated };
     },
