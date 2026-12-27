@@ -3,15 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { jsonResponse } from '../../test/api-harness';
-import {
-  arrival,
-  MANAGED,
-  managedItem,
-  request,
-  SETTINGS,
-  setupScreen,
-  writesTo,
-} from './test-fixtures';
+import { MANAGED, managedItem, request, SETTINGS, setupScreen, writesTo } from './test-fixtures';
 
 const t = messages.productionWarehouseReplenishment;
 const tr = t.request;
@@ -382,8 +374,7 @@ describe('W-02-12 생산 창고 보충 — 보충 요청 작성(팝업)', () => 
   it('같은 창고로 이미 요청한 품목이면 수량을 보이고, 추가 요청을 눌러야 보낸다', async () => {
     const { user, writes } = setupScreen({
       route: NEW,
-      openRequests: [request(1)],
-      onTheWay: [arrival(91)],
+      incomingQty: { 601: 150 },
     });
     const sent = () => writesTo(writes, 'POST', '/logistics/replenishment-requests');
 
@@ -408,7 +399,7 @@ describe('W-02-12 생산 창고 보충 — 보충 요청 작성(팝업)', () => 
   it('이미 요청한 수량을 확인하지 못하면 보내지 않는다', async () => {
     const { user, writes } = setupScreen({
       route: NEW,
-      openRequests: jsonResponse({ errors: [] }, { status: 500 }),
+      incomingQty: jsonResponse({ errors: [] }, { status: 500 }),
     });
 
     await pickItem(user, 1, 'SYN-IT-1 · 합성 동선');
