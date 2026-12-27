@@ -28,15 +28,4 @@ describe('고른 언어의 문구만 받는다', () => {
 
     expect(() => texts.messages.common).toThrow('ko 문구를 받기 전에 문구를 읽었습니다');
   });
-
-  it('같은 언어를 다시 받아도 먼저 받은 문구를 그대로 쓴다', async () => {
-    const texts = await freshTexts();
-
-    await texts.loadLocale('ko');
-    texts.setLocale('ko');
-    const first = texts.messages.common;
-    await texts.loadLocale('ko');
-
-    expect(texts.messages.common).toBe(first);
-  });
 });

@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./locales": "./src/locales.ts"
+    "./locales": "./src/locales.ts",
+    "./full": "./src/full.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"
