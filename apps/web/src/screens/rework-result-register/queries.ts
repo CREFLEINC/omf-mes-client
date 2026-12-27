@@ -72,19 +72,21 @@ export const useReworkWorkOrders = (order: ListOrder = 'newest') => {
   const planned = useQuery({
     queryKey: [...reworkResultKeys.list, 'planned', order],
     queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/production/work-orders', {
-          params: {
-            query: {
-              workOrderTypeCode: REWORK_WORK_ORDER_TYPE_CODE,
-              statusCode: PLANNED_STATUS_CODE,
-              sort,
-              page: 1,
-              size: 20,
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/production/work-orders', {
+            params: {
+              query: {
+                workOrderTypeCode: REWORK_WORK_ORDER_TYPE_CODE,
+                statusCode: PLANNED_STATUS_CODE,
+                sort,
+                page,
+                size,
+              },
             },
-          },
-          signal,
-        }),
+            signal,
+          }),
+        ),
       ),
   });
 
