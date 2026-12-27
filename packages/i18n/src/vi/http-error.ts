@@ -13,4 +13,8 @@ export const httpError: Translated<typeof ko.httpError> = {
   deviceRejected:
     'Yêu cầu của máy này không được chấp nhận. Hãy nhờ quản trị viên kiểm tra đăng ký máy.',
   loadServer: 'Không tải được thông tin. Hãy thử lại sau.',
+  screenTitle: 'Không thể hiển thị màn hình.',
+  screenHint: 'Nếu thử lại vẫn không được, hãy báo cho quản trị viên.',
+  screenRestart: 'Khởi động lại',
+  screenHome: 'Về trang chủ',
 };

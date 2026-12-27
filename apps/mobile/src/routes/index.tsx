@@ -1,6 +1,7 @@
 import { Navigate, Outlet, createBrowserRouter, type RouteObject } from 'react-router';
 
 import { AppLayout } from '../app/layout';
+import { AppCrash, ScreenError } from '../app/screen-error';
 import { ShellGate } from '../app/shell-gate';
 import { ShellHome } from '../app/shell-home';
 import { WorkWarehouseWatch } from '../patterns/warehouse-choice';
@@ -30,6 +31,9 @@ import { TemporaryPutawayScreen } from '../screens/temporary-putaway/screen';
 import { RepairRoundtripScreen } from '../screens/repair-roundtrip/screen';
 import { SettingsScreen } from '../screens/settings/screen';
 
+const keepingShellOnError = (screens: RouteObject[]): RouteObject[] =>
+  screens.map((screen) => ({ ...screen, errorElement: <ScreenError /> }));
+
 export const appRoutes: RouteObject[] = [
   {
     path: '/',
@@ -41,7 +45,8 @@ export const appRoutes: RouteObject[] = [
         </ShellGate>
       </AppLayout>
     ),
-    children: [
+    errorElement: <AppCrash />,
+    children: keepingShellOnError([
       { index: true, element: <WorkerSignInScreen /> },
       { path: 'screens', element: <ShellHome /> },
       { path: 'inbound-receipt', element: <InboundReceiptScreen /> },
@@ -69,7 +74,7 @@ export const appRoutes: RouteObject[] = [
       { path: 'outbox', element: <OutboxPendingScreen /> },
       { path: 'rejections', element: <OutboxRejectionsScreen /> },
       { path: 'settings', element: <SettingsScreen /> },
-    ],
+    ]),
   },
 ];
 
