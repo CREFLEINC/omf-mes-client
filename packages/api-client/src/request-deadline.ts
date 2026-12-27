@@ -4,10 +4,11 @@ export interface RequestDeadlines {
   longMs: number;
 }
 
+// 서버는 문장 하나를 30초, 긴 작업을 120초에 끊는다. 그보다 짧게 잡으면 서버가 답할 요청을 먼저 끊는다.
 export const DEFAULT_REQUEST_DEADLINES: RequestDeadlines = {
-  readMs: 15_000,
-  writeMs: 30_000,
-  longMs: 120_000,
+  readMs: 35_000,
+  writeMs: 35_000,
+  longMs: 130_000,
 };
 
 const TIMEOUT_ERROR_NAME = 'TimeoutError';
@@ -23,6 +24,9 @@ const LONG_RUNNING_PATHS: readonly RegExp[] = [
   /:fetch$/,
   /\/erp-link(?:\/receipts)?$/,
   /\/work-orders\/[^/]+:close$/,
+  /\/approval-requests\/[^/]+:(?:approve|reject)$/,
+  /\/material-issue-release-settings\/plants\/[^/]+$/,
+  /\/picking-orders\/[^/]+:complete$/,
 ];
 
 const READ_METHODS: readonly string[] = ['GET', 'HEAD'];
@@ -57,6 +61,11 @@ export const isRequestTimeout = (cause: unknown): boolean =>
   cause !== null &&
   (cause as { name?: unknown }).name === TIMEOUT_ERROR_NAME;
 
+const abortReasonOf = (signal: AbortSignal): Error =>
+  signal.reason instanceof Error
+    ? signal.reason
+    : new DOMException('The operation was aborted.', 'AbortError');
+
 const timeoutError = (limitMs: number): Error => {
   const message = `No response within ${String(limitMs)}ms`;
 
@@ -73,27 +82,32 @@ export const withDeadline =
     deadlines: RequestDeadlines = DEFAULT_REQUEST_DEADLINES,
   ) =>
   async (input: Request): Promise<Response> => {
-    const limitMs = deadlineOf(input, deadlines);
-    const expired = timeoutError(limitMs);
-    const controller = new AbortController();
     const caller = input.signal;
-    const relayCallerAbort = (): void => {
-      controller.abort(caller.reason);
+    if (caller.aborted) throw abortReasonOf(caller);
+
+    const limitMs = deadlineOf(input, deadlines);
+    const controller = new AbortController();
+    let giveUp: (reason: unknown) => void = () => undefined;
+    const gaveUp = new Promise<never>((_, reject) => {
+      giveUp = reject;
+    });
+    const stop = (reason: unknown): void => {
+      giveUp(reason);
+      controller.abort(reason);
     };
-
-    if (caller.aborted) relayCallerAbort();
-    else caller.addEventListener('abort', relayCallerAbort, { once: true });
-
-    let timedOut = false;
     const timer = setTimeout(() => {
-      timedOut = true;
-      controller.abort(expired);
+      stop(timeoutError(limitMs));
     }, limitMs);
+    caller.addEventListener(
+      'abort',
+      () => {
+        stop(abortReasonOf(caller));
+      },
+      { once: true },
+    );
 
     try {
-      return await inner(new Request(input, { signal: controller.signal }));
-    } catch (cause) {
-      throw timedOut ? expired : cause;
+      return await Promise.race([inner(new Request(input, { signal: controller.signal })), gaveUp]);
     } finally {
       clearTimeout(timer);
     }
