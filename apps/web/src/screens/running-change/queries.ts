@@ -29,10 +29,12 @@ const PAGE_SIZE = 200;
 const fetchCurrentInputs = async (
   client: Client,
   workOrderId: number,
+  signal?: AbortSignal,
 ): Promise<CurrentInputView[]> => {
   const data = await runRequest(() =>
     client.GET('/production/material-consumptions', {
       params: { query: { workOrderId, size: PAGE_SIZE } },
+      signal,
     }),
   );
 
@@ -53,12 +55,12 @@ export const useCurrentInputs = (workOrderId: number | null): CurrentInputsResul
   const query = useQuery({
     queryKey: runningChangeKeys.currentInputs(workOrderId ?? 0),
     enabled: workOrderId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (workOrderId === null) {
         throw new Error('작업지시 없이는 현재 투입을 조회하지 않습니다.');
       }
 
-      return fetchCurrentInputs(client, workOrderId);
+      return fetchCurrentInputs(client, workOrderId, signal);
     },
   });
 

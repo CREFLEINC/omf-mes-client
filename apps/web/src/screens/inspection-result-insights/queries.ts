@@ -46,8 +46,9 @@ export interface InspectionMeasurementList {
 const fetchInspectionResults = async (
   client: Client,
   query: NonNullable<ReturnType<typeof toInspectionListQuery>>,
+  signal?: AbortSignal,
 ): Promise<InspectionResultList> =>
-  runRequest(() => client.GET('/quality/inspection-results', { params: { query } }));
+  runRequest(() => client.GET('/quality/inspection-results', { params: { query }, signal }));
 
 export const useInspectionResults = (
   filters: InspectionInsightFilters,
@@ -63,9 +64,9 @@ export const useInspectionResults = (
     queryKey: ['inspection-result-insights', 'list', filters, sort, page, lotId, size],
     enabled: isEnabled && query !== null,
     placeholderData: keepPreviousData,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (query === null) throw new Error('기간(또는 LOT) 전에는 목록을 조회하지 않습니다.');
-      return fetchInspectionResults(client, query);
+      return fetchInspectionResults(client, query, signal);
     },
   });
 };
@@ -84,9 +85,9 @@ export const useJudgmentCounts = (
       return {
         queryKey: ['inspection-result-insights', 'judgment-count', scoped, lotId],
         enabled: isEnabled && query !== null,
-        queryFn: () => {
+        queryFn: ({ signal }) => {
           if (query === null) throw new Error('조회할 수 없는 조건입니다.');
-          return fetchInspectionResults(client, { ...query, size: 1 }).then(
+          return fetchInspectionResults(client, { ...query, size: 1 }, signal).then(
             (list) => list.page.total,
           );
         },

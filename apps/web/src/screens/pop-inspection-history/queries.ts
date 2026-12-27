@@ -36,6 +36,7 @@ const fetchHistory = async (
   period: Period,
   q: string,
   at: { page: number; size: number },
+  signal?: AbortSignal,
 ): Promise<InspectionPage> => {
   const range = periodRange(period);
   const data = await runRequest(() =>
@@ -51,6 +52,7 @@ const fetchHistory = async (
           size: at.size,
         },
       },
+      signal,
     }),
   );
 
@@ -68,7 +70,7 @@ export const useInspectionHistoryPage = (
   return useQuery({
     queryKey: [...listKey, page, size],
     placeholderData: keepWhilePaging(listKey),
-    queryFn: () => fetchHistory(client, period, q, { page, size }),
+    queryFn: ({ signal }) => fetchHistory(client, period, q, { page, size }, signal),
   });
 };
 

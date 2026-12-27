@@ -104,6 +104,7 @@ const toProductionLineFact = (productionLine: ProductionLine): ProductionLineFac
 const fetchAllProductionLines = async (
   client: Client,
   plantId: number,
+  signal?: AbortSignal,
 ): Promise<ProductionLineReferenceResponse> => {
   const requestPage = (page: number) =>
     runRequest(() =>
@@ -116,6 +117,7 @@ const fetchAllProductionLines = async (
             ...(page > 1 ? { page } : {}),
           },
         },
+        signal,
       }),
     );
   const first = await requestPage(1);
@@ -206,12 +208,12 @@ export const useProductionLineReferenceQuery = (
   return useQuery({
     queryKey: productionPlanReferenceKeys.productionLines(plantId),
     enabled: plantId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (plantId === null) {
         throw new Error('공장을 고르기 전에는 생산 라인을 조회하지 않습니다.');
       }
 
-      return fetchAllProductionLines(client, plantId);
+      return fetchAllProductionLines(client, plantId, signal);
     },
   });
 };

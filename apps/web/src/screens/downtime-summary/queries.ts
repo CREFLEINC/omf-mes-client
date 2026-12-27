@@ -33,9 +33,10 @@ const fetchSummary = async (
   client: Client,
   query: DowntimeSummaryQuery,
   groupBy: GroupBy,
+  signal?: AbortSignal,
 ): Promise<DowntimeSummaryView> => {
   const data = await runRequest(() =>
-    client.GET('/maintenance/downtimes/summary', { params: { query } }),
+    client.GET('/maintenance/downtimes/summary', { params: { query }, signal }),
   );
 
   return toSummaryView(data, groupBy);
@@ -49,12 +50,12 @@ export const useDowntimeSummary = (
   return useQuery({
     queryKey: downtimeSummaryKeys.summary(query),
     enabled: query !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (query === null) {
         throw new Error('기간 없이는 집계를 조회하지 않습니다.');
       }
 
-      return fetchSummary(client, query, query.groupBy);
+      return fetchSummary(client, query, query.groupBy, signal);
     },
   });
 };
@@ -69,6 +70,7 @@ const fetchIntervals = async (
   kind: IntervalKind,
   period: PeriodQuery,
   filters: DowntimeFilterQuery,
+  signal?: AbortSignal,
 ): Promise<IntervalListResult> => {
   const data = await runRequest(() =>
     client.GET('/maintenance/downtimes', {
@@ -86,6 +88,7 @@ const fetchIntervals = async (
                 ...(filters.equipmentId === undefined ? {} : { equipmentId: filters.equipmentId }),
               },
       },
+      signal,
     }),
   );
 
@@ -106,12 +109,12 @@ export const useDowntimeIntervals = (
   return useQuery({
     queryKey: downtimeSummaryKeys.intervals(kind ?? 'open', { period, filters }),
     enabled,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (kind === null || period === null) {
         throw new Error('구간 목록은 창을 연 뒤에만 조회합니다.');
       }
 
-      return fetchIntervals(client, kind, period, filters);
+      return fetchIntervals(client, kind, period, filters, signal);
     },
   });
 };

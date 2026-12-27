@@ -176,7 +176,8 @@ const fetchBlocked = async (
 };
 
 const requestItemBalances =
-  (client: Client, query: ItemQuery, sort: BalanceSort | null) => (page: number, size: number) =>
+  (client: Client, query: ItemQuery, sort: BalanceSort | null, signal?: AbortSignal) =>
+  (page: number, size: number) =>
     runRequest(() =>
       client.GET('/inventory/balances', {
         params: {
@@ -200,6 +201,7 @@ const requestItemBalances =
             size,
           },
         },
+        signal,
       }),
     );
 
@@ -246,10 +248,10 @@ export const useItemBalancePage = (
         : [...popStockKeys.all, 'item-page', query, sort, page, size],
     enabled: query !== null,
     placeholderData: keepPreviousData,
-    queryFn: async (): Promise<Page<Balance>> => {
+    queryFn: async ({ signal }): Promise<Page<Balance>> => {
       if (query === null) throw new Error('창고를 고르기 전에는 재고를 조회하지 않습니다.');
 
-      const data = await requestItemBalances(client, query, sort)(page, size);
+      const data = await requestItemBalances(client, query, sort, signal)(page, size);
 
       return { items: data.items, total: data.page.total };
     },
@@ -304,7 +306,8 @@ interface DetailPage extends Page<Balance> {
 }
 
 const requestDetailBalances =
-  (client: Client, query: DetailQuery, sort: BalanceSort | null) => (page: number, size: number) =>
+  (client: Client, query: DetailQuery, sort: BalanceSort | null, signal?: AbortSignal) =>
+  (page: number, size: number) =>
     runRequest(() =>
       client.GET('/inventory/balances', {
         params: {
@@ -326,6 +329,7 @@ const requestDetailBalances =
             size,
           },
         },
+        signal,
       }),
     );
 
@@ -340,10 +344,10 @@ export const useDetailBalancePage = (
     queryKey: [...popStockKeys.all, 'detail-page', query, sort, page, size],
     enabled: query !== null,
     placeholderData: keepWhileSorting(query),
-    queryFn: async (): Promise<DetailPage> => {
+    queryFn: async ({ signal }): Promise<DetailPage> => {
       if (query === null) throw new Error('고르기 전에는 조회하지 않습니다.');
 
-      const data = await requestDetailBalances(client, query, sort)(page, size);
+      const data = await requestDetailBalances(client, query, sort, signal)(page, size);
 
       return { items: data.items, total: data.page.total, summary: data.summary };
     },
@@ -389,10 +393,12 @@ const requestLotHistory = async (
   lotId: number,
   warehouseId: number,
   { page, size }: { page: number; size: number },
+  signal?: AbortSignal,
 ): Promise<Page<HistoryLineView>> => {
   const data = await runRequest(() =>
     client.GET('/inventory/transaction-lines', {
       params: { query: { ...ALL_BUSINESS_DATES, lotId, warehouseId, page, size } },
+      signal,
     }),
   );
 
@@ -418,7 +424,7 @@ export const useLotHistoryPage = (lotId: number, warehouseId: number, { page, si
   return useQuery({
     queryKey: [...popStockKeys.lotHistory(lotId, warehouseId), 'page', page, size],
     placeholderData: keepPreviousData,
-    queryFn: () => requestLotHistory(client, lotId, warehouseId, { page, size }),
+    queryFn: ({ signal }) => requestLotHistory(client, lotId, warehouseId, { page, size }, signal),
   });
 };
 

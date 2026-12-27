@@ -80,10 +80,12 @@ export const findManualPlan = async (
   inspectionTypeCode: string,
   itemId: number,
   processId: number | null,
+  signal?: AbortSignal,
 ): Promise<ManualPlan | null> => {
   const plans = await runRequest(() =>
     client.GET('/quality/inspection-plans', {
       params: { query: { inspectionTypeCode, itemId, page: 1, size: PLAN_PAGE_SIZE } },
+      signal,
     }),
   );
   const usable = plans.items.filter(
@@ -98,6 +100,7 @@ export const findManualPlan = async (
   const versions = await runRequest(() =>
     client.GET('/quality/inspection-plan-versions', {
       params: { query: { inspectionPlanId: plan.inspectionPlanId } },
+      signal,
     }),
   );
   const today = plantToday();
@@ -126,7 +129,8 @@ export const useManualPlan = (
   return useQuery({
     queryKey: manualInspectionKeys.plan(inspectionTypeCode, itemId ?? 0, processId),
     enabled: ready,
-    queryFn: () => findManualPlan(client, inspectionTypeCode, itemId ?? 0, processId),
+    queryFn: ({ signal }) =>
+      findManualPlan(client, inspectionTypeCode, itemId ?? 0, processId, signal),
   });
 };
 

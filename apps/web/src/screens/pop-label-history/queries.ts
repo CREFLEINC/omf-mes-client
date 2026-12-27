@@ -63,6 +63,7 @@ const fetchPage = async (
   filter: LabelHistoryFilter,
   page: number,
   size: number,
+  signal?: AbortSignal,
 ): Promise<LabelHistoryPage> => {
   const range = periodRange(filter.period);
   const data = await runRequest(() =>
@@ -78,6 +79,7 @@ const fetchPage = async (
           size,
         },
       },
+      signal,
     }),
   );
 
@@ -111,7 +113,7 @@ export const useLabelHistoryPage = (filter: LabelHistoryFilter, { page, size }: 
   return useQuery({
     queryKey: [...labelHistoryKeys.list(filter), page, size],
     placeholderData: keepPreviousData,
-    queryFn: () => fetchPage(client, filter, page, size),
+    queryFn: ({ signal }) => fetchPage(client, filter, page, size, signal),
   });
 };
 
@@ -122,7 +124,7 @@ export const useFailedLabelCount = (
   const query = useQuery({
     queryKey: labelHistoryKeys.failedCount(filter),
     placeholderData: keepPreviousData,
-    queryFn: () => fetchPage(client, { ...filter, failedOnly: true }, 1, 1),
+    queryFn: ({ signal }) => fetchPage(client, { ...filter, failedOnly: true }, 1, 1, signal),
   });
 
   return query.data?.total ?? null;

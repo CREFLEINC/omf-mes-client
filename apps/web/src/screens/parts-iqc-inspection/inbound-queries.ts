@@ -39,10 +39,12 @@ export const INBOUND_INVALIDATE: readonly (readonly unknown[])[] = [
 export const fetchInboundInspection = (
   client: Client,
   inspectionRequestId: number,
+  signal?: AbortSignal,
 ): Promise<InboundInspection> =>
   runRequest(() =>
     client.GET('/quality/inspection-requests/{inspectionRequestId}', {
       params: { path: { inspectionRequestId } },
+      signal,
     }),
   );
 
@@ -53,7 +55,7 @@ export const useInboundInspection = (
 
   return useQuery({
     queryKey: iqcInboundKeys.detail(inspectionRequestId ?? 0),
-    queryFn: () => fetchInboundInspection(client, inspectionRequestId as number),
+    queryFn: ({ signal }) => fetchInboundInspection(client, inspectionRequestId as number, signal),
     enabled: inspectionRequestId !== null,
     staleTime: 0,
   });

@@ -34,9 +34,9 @@ interface UomView {
   decimalScale: number;
 }
 
-const fetchUoms = async (client: Client): Promise<Map<number, UomView>> => {
+const fetchUoms = async (client: Client, signal?: AbortSignal): Promise<Map<number, UomView>> => {
   const data = await runRequest(() =>
-    client.GET('/mdm/uoms', { params: { query: { size: 200 } } }),
+    client.GET('/mdm/uoms', { params: { query: { size: 200 } }, signal }),
   );
 
   return new Map(
@@ -77,7 +77,7 @@ export const useReferenceLabels = (
 
   const uoms = useQuery({
     queryKey: referenceLabelKeys.uoms,
-    queryFn: () => fetchUoms(client),
+    queryFn: ({ signal }) => fetchUoms(client, signal),
   });
 
   const items = new Map(

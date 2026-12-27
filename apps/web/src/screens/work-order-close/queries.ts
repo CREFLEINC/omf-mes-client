@@ -327,10 +327,12 @@ export const useWorkOrderCloseDetail = (
 export const fetchWorkOrderCloseOpenSession = async (
   client: ReturnType<typeof useApiClient>['client'],
   workOrderId: number,
+  signal?: AbortSignal,
 ): Promise<WorkOrderCloseOpenSessionState> => {
   const data = await runRequest(() =>
     client.GET('/production/work-sessions', {
       params: { query: { open: true, workOrderId, page: 1, size: OPEN_SESSION_PAGE_SIZE } },
+      signal,
     }),
   );
   const items = data.items as WorkSession[];
@@ -356,12 +358,12 @@ export const useWorkOrderCloseOpenSession = (
   return useQuery({
     queryKey: workOrderCloseKeys.openSession(workOrderId),
     enabled: workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) {
         throw new Error('A work order is required to load its open session state.');
       }
 
-      return fetchWorkOrderCloseOpenSession(client, workOrderId);
+      return fetchWorkOrderCloseOpenSession(client, workOrderId, signal);
     },
   });
 };

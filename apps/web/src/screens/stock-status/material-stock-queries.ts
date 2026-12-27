@@ -31,8 +31,9 @@ type Client = ReturnType<typeof useApiClient>['client'];
 const fetchMaterialStocks = (
   client: Client,
   query: MaterialStockQuery,
+  signal?: AbortSignal,
 ): Promise<MaterialStockPage> =>
-  runRequest(() => client.GET('/inventory/material-stocks', { params: { query } }));
+  runRequest(() => client.GET('/inventory/material-stocks', { params: { query }, signal }));
 
 export const useMaterialStocks = (
   query: MaterialStockQuery | null,
@@ -42,7 +43,7 @@ export const useMaterialStocks = (
   return useQuery({
     queryKey: materialStockKeys.list(query),
     enabled: query !== null,
-    queryFn: () => fetchMaterialStocks(client, query as MaterialStockQuery),
+    queryFn: ({ signal }) => fetchMaterialStocks(client, query as MaterialStockQuery, signal),
   });
 };
 

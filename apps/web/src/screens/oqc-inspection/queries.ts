@@ -58,8 +58,12 @@ export const oqcInspectionKeys = {
     [...ALL_KEY, 'picked-lots', shipmentRequestId, itemId] as const,
 };
 
-const fetchQueue = (client: Client, query: QueueListQuery): Promise<InspectionQueueResult> =>
-  runRequest(() => client.GET('/quality/inspection-requests', { params: { query } })).then(
+const fetchQueue = (
+  client: Client,
+  query: QueueListQuery,
+  signal?: AbortSignal,
+): Promise<InspectionQueueResult> =>
+  runRequest(() => client.GET('/quality/inspection-requests', { params: { query }, signal })).then(
     toInspectionQueueResult,
   );
 
@@ -70,17 +74,19 @@ export const useInspectionQueue = (
 
   return useQuery({
     queryKey: oqcInspectionKeys.queue(query),
-    queryFn: () => fetchQueue(client, query),
+    queryFn: ({ signal }) => fetchQueue(client, query, signal),
   });
 };
 
 const fetchDetail = (
   client: Client,
   inspectionRequestId: number,
+  signal?: AbortSignal,
 ): Promise<InspectionRequestDetail> =>
   runRequest(() =>
     client.GET('/quality/inspection-requests/{inspectionRequestId}', {
       params: { path: { inspectionRequestId } },
+      signal,
     }),
   ).then(toInspectionRequestDetail);
 
@@ -91,7 +97,7 @@ export const useInspectionRequestDetail = (
 
   return useQuery({
     queryKey: oqcInspectionKeys.detail(inspectionRequestId ?? 0),
-    queryFn: () => fetchDetail(client, inspectionRequestId as number),
+    queryFn: ({ signal }) => fetchDetail(client, inspectionRequestId as number, signal),
     enabled: inspectionRequestId !== null,
     staleTime: 0,
   });
@@ -100,10 +106,12 @@ export const useInspectionRequestDetail = (
 const fetchRounds = (
   client: Client,
   inspectionRequestId: number,
+  signal?: AbortSignal,
 ): Promise<InspectionResultRound[]> =>
   runRequest(() =>
     client.GET('/quality/inspection-results', {
       params: { query: { inspectionRequestId, page: 1, size: ROUNDS_PAGE_SIZE } },
+      signal,
     }),
   ).then((response) => response.items.map(toInspectionResultRound));
 
@@ -114,7 +122,7 @@ export const useInspectionRounds = (
 
   return useQuery({
     queryKey: oqcInspectionKeys.rounds(inspectionRequestId ?? 0),
-    queryFn: () => fetchRounds(client, inspectionRequestId as number),
+    queryFn: ({ signal }) => fetchRounds(client, inspectionRequestId as number, signal),
     enabled: inspectionRequestId !== null,
   });
 };

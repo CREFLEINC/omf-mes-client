@@ -311,10 +311,12 @@ const fetchAvailableQty = async (
   client: Client,
   itemId: number,
   warehouseId: number,
+  signal?: AbortSignal,
 ): Promise<number> => {
   const data = await runRequest(() =>
     client.GET('/inventory/balances', {
       params: { query: { itemId, warehouseId, groupBy: 'ITEM' } },
+      signal,
     }),
   );
 
@@ -351,7 +353,7 @@ export const useAvailableQty = (pairs: readonly ItemWarehouse[]): AvailableQtyLo
   const results = useQueries({
     queries: [...unique.values()].map(({ itemId, warehouseId }) => ({
       queryKey: ['shipment-request-create-lookups', 'available-qty', itemId, warehouseId] as const,
-      queryFn: () => fetchAvailableQty(client, itemId, warehouseId),
+      queryFn: ({ signal }) => fetchAvailableQty(client, itemId, warehouseId, signal),
     })),
   });
 

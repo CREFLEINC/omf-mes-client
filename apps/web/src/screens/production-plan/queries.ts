@@ -69,6 +69,7 @@ const toListResponse = (response: {
 const fetchAllProductionPlans = async (
   client: Client,
   productionOrderId: number,
+  signal?: AbortSignal,
 ): Promise<ProductionPlanAllResponse> => {
   const requestPage = (page: number): Promise<ProductionPlanListResponse> =>
     runRequest(() =>
@@ -80,6 +81,7 @@ const fetchAllProductionPlans = async (
             ...(page > 1 ? { page } : {}),
           },
         },
+        signal,
       }),
     ).then(toListResponse);
 
@@ -168,12 +170,12 @@ export const useAllProductionPlans = (
     queryKey: productionPlanKeys.allForOrder(productionOrderId),
     enabled: productionOrderId !== null,
     select: withoutCancelledPlans,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (productionOrderId === null) {
         throw new Error('생산 P/O를 고르기 전에는 전체 계획 목록을 조회하지 않습니다.');
       }
 
-      return fetchAllProductionPlans(client, productionOrderId);
+      return fetchAllProductionPlans(client, productionOrderId, signal);
     },
   });
 };

@@ -26,8 +26,12 @@ export const erpBomKeys = {
   item: (itemId: number) => ['erp-bom', 'lookup', 'item', itemId] as const,
 };
 
-export const fetchBomList = async ({ client }: ApiClient, query: BomListQuery): Promise<Bom[]> => {
-  const data = await runRequest(() => client.GET('/planning/boms', { params: { query } }));
+export const fetchBomList = async (
+  { client }: ApiClient,
+  query: BomListQuery,
+  signal?: AbortSignal,
+): Promise<Bom[]> => {
+  const data = await runRequest(() => client.GET('/planning/boms', { params: { query }, signal }));
   return data.items;
 };
 
@@ -54,11 +58,11 @@ export const useBomList = (query: BomListQuery | null): UseQueryResult<Bom[]> =>
   return useQuery({
     queryKey: erpBomKeys.list(query),
     enabled: query !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (query === null) {
         throw new Error('모품목을 고르기 전에는 BOM 을 조회하지 않습니다.');
       }
-      return fetchBomList(api, query);
+      return fetchBomList(api, query, signal);
     },
   });
 };

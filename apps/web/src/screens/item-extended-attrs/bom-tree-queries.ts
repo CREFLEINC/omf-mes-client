@@ -19,20 +19,21 @@ export const bomTreeKeys = {
   components: (bomId: number) => [...bomKeys.all, 'tree-components', bomId] as const,
 };
 
-export const itemBomTree = (plantId: string): BomTreeSource => ({
+export const itemBomTree = (plantId: string, signal?: AbortSignal): BomTreeSource => ({
   listKey: (itemId) => bomTreeKeys.list(itemId, plantId),
   componentsKey: bomTreeKeys.components,
   fetchList: async ({ client }, parentItemId) => {
     const data = await runRequest(() =>
       client.GET('/planning/boms', {
         params: { query: { parentItemId, ...plantIdQuery(plantId) } },
+        signal,
       }),
     );
     return data.items;
   },
   fetchComponents: async ({ client }, bomId) => {
     const data = await runRequest(() =>
-      client.GET('/planning/boms/{bomId}/components', { params: { path: { bomId } } }),
+      client.GET('/planning/boms/{bomId}/components', { params: { path: { bomId } }, signal }),
     );
     return data.items;
   },
@@ -42,7 +43,7 @@ export const useBomTreeList = (parentItemId: number, plantId: string) => {
   const api = useApiClient();
   return useQuery({
     queryKey: bomTreeKeys.list(parentItemId, plantId),
-    queryFn: () => itemBomTree(plantId).fetchList(api, parentItemId),
+    queryFn: ({ signal }) => itemBomTree(plantId, signal).fetchList(api, parentItemId),
   });
 };
 

@@ -32,8 +32,11 @@ export const DASHBOARD_REFRESH_INTERVAL_MS = 60_000;
 const fetchSummary = async (
   client: Client,
   query: DashboardFilterQuery,
+  signal?: AbortSignal,
 ): Promise<DashboardView> => {
-  const data = await runRequest(() => client.GET('/app/dashboard-summary', { params: { query } }));
+  const data = await runRequest(() =>
+    client.GET('/app/dashboard-summary', { params: { query }, signal }),
+  );
 
   return toDashboardView(data);
 };
@@ -46,7 +49,7 @@ export const useDashboardSummary = (
 
   return useQuery({
     queryKey: dashboardKeys.summary(query),
-    queryFn: () => fetchSummary(client, query),
+    queryFn: ({ signal }) => fetchSummary(client, query, signal),
     refetchInterval: live ? DASHBOARD_REFRESH_INTERVAL_MS : false,
     staleTime: 0,
   });

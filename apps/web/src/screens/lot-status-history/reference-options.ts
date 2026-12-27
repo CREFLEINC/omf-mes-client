@@ -72,9 +72,12 @@ export const useWarehouseReferenceOptions = (): UseQueryResult<ReferenceOptionsR
   });
 };
 
-const fetchItemOptions = async (client: Client): Promise<ReferenceOptionsResult> => {
+const fetchItemOptions = async (
+  client: Client,
+  signal?: AbortSignal,
+): Promise<ReferenceOptionsResult> => {
   const data = await runRequest(() =>
-    client.GET('/mdm/items', { params: { query: { includeInactive: true } } }),
+    client.GET('/mdm/items', { params: { query: { includeInactive: true } }, signal }),
   );
 
   return toResult(data.items, data.page, (value) => ({
@@ -89,7 +92,7 @@ export const useItemReferenceOptions = (): UseQueryResult<ReferenceOptionsResult
 
   return useQuery({
     queryKey: referenceOptionKeys.items,
-    queryFn: () => fetchItemOptions(client),
+    queryFn: ({ signal }) => fetchItemOptions(client, signal),
   });
 };
 
@@ -178,10 +181,12 @@ export const systemLocationLabel = (value: {
 const fetchLocationOptions = async (
   client: Client,
   warehouseId: number,
+  signal?: AbortSignal,
 ): Promise<ReferenceOptionsResult> => {
   const data = await runRequest(() =>
     client.GET('/mdm/locations', {
       params: { query: { warehouseId, includeInactive: true } },
+      signal,
     }),
   );
 
@@ -201,11 +206,11 @@ export const useLocationReferenceOptions = (
   return useQuery({
     queryKey: referenceOptionKeys.locations(warehouseId),
     enabled,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (!validIdentifier(warehouseId)) {
         throw new Error('창고를 고르기 전에는 위치 목록을 조회하지 않습니다.');
       }
-      return fetchLocationOptions(client, warehouseId);
+      return fetchLocationOptions(client, warehouseId, signal);
     },
   });
 };
@@ -219,7 +224,7 @@ export const useLocationNameSources = (
   const results = useQueries({
     queries: uniqueIds.map((warehouseId) => ({
       queryKey: referenceOptionKeys.locations(warehouseId),
-      queryFn: () => fetchLocationOptions(client, warehouseId),
+      queryFn: ({ signal }) => fetchLocationOptions(client, warehouseId, signal),
     })),
   });
 

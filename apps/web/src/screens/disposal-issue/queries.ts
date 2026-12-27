@@ -70,9 +70,10 @@ export const balanceKeys = {
 const fetchGoodsReceipts = async (
   client: Client,
   query: ReceiptListQuery,
+  signal?: AbortSignal,
 ): Promise<ReceiptListResult> => {
   const data = await runRequest(() =>
-    client.GET('/logistics/goods-receipts', { params: { query } }),
+    client.GET('/logistics/goods-receipts', { params: { query }, signal }),
   );
 
   return { items: data.items.map(toReceiptView), page: data.page };
@@ -87,17 +88,19 @@ export const useGoodsReceipts = (
   return useQuery({
     queryKey: receiptKeys.list(query),
     enabled,
-    queryFn: () => fetchGoodsReceipts(client, query),
+    queryFn: ({ signal }) => fetchGoodsReceipts(client, query, signal),
   });
 };
 
 const fetchGoodsReceiptDetail = async (
   client: Client,
   goodsReceiptId: number,
+  signal?: AbortSignal,
 ): Promise<ReceiptDetailResult> => {
   const data = await runRequest(() =>
     client.GET('/logistics/goods-receipts/{goodsReceiptId}', {
       params: { path: { goodsReceiptId } },
+      signal,
     }),
   );
 
@@ -116,12 +119,12 @@ export const useGoodsReceiptDetail = (
   return useQuery({
     queryKey: receiptKeys.detail(goodsReceiptId),
     enabled: enabled && goodsReceiptId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (goodsReceiptId === null) {
         throw new Error('입고 전표를 고르기 전에는 상세를 조회하지 않습니다.');
       }
 
-      return fetchGoodsReceiptDetail(client, goodsReceiptId);
+      return fetchGoodsReceiptDetail(client, goodsReceiptId, signal);
     },
   });
 };
@@ -129,8 +132,11 @@ export const useGoodsReceiptDetail = (
 const fetchGoodsIssues = async (
   client: Client,
   query: IssueListQuery,
+  signal?: AbortSignal,
 ): Promise<IssueListResult> => {
-  const data = await runRequest(() => client.GET('/logistics/goods-issues', { params: { query } }));
+  const data = await runRequest(() =>
+    client.GET('/logistics/goods-issues', { params: { query }, signal }),
+  );
 
   return { items: data.items.map(toIssueView), page: data.page };
 };
@@ -144,7 +150,7 @@ export const useGoodsIssues = (
   return useQuery({
     queryKey: issueKeys.list(query),
     enabled,
-    queryFn: () => fetchGoodsIssues(client, query),
+    queryFn: ({ signal }) => fetchGoodsIssues(client, query, signal),
   });
 };
 

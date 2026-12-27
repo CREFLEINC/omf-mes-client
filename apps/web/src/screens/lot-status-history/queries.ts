@@ -57,9 +57,12 @@ export const useLotActorOptions = (enabled: boolean): UseQueryResult<LotActorLis
   return useQuery({
     queryKey: lotStatusKeys.actors,
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/app/users', { params: { query: { includeInactive: true, size: 200 } } }),
+        client.GET('/app/users', {
+          params: { query: { includeInactive: true, size: 200 } },
+          signal,
+        }),
       ),
   });
 };
@@ -70,10 +73,10 @@ export const useLotDetail = (lotId: number | null): UseQueryResult<LotDetailView
   return useQuery({
     queryKey: lotStatusKeys.detail(lotId),
     enabled: lotId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (lotId === null) throw new Error('LOT을 고르기 전에는 상세를 조회하지 않습니다.');
       const data = await runRequest(() =>
-        client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } }),
+        client.GET('/trace/lots/{lotId}', { params: { path: { lotId } }, signal }),
       );
       return toLotDetailView(data);
     },
@@ -86,11 +89,12 @@ export const useWorkOrderNo = (workOrderId: number | null): UseQueryResult<strin
   return useQuery({
     queryKey: lotStatusKeys.workOrder(workOrderId),
     enabled: workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) throw new Error('W/O 를 모르면 조회하지 않습니다.');
       const data = await runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}', {
           params: { path: { workOrderId } },
+          signal,
         }),
       );
       return data.workOrderNo;
@@ -101,8 +105,11 @@ export const useWorkOrderNo = (workOrderId: number | null): UseQueryResult<strin
 const fetchLotStatuses = async (
   client: Client,
   query: NonNullable<ReturnType<typeof toLotStatusListQuery>>,
+  signal?: AbortSignal,
 ): Promise<LotStatusListResult> => {
-  const data = await runRequest(() => client.GET('/quality/lot-statuses', { params: { query } }));
+  const data = await runRequest(() =>
+    client.GET('/quality/lot-statuses', { params: { query }, signal }),
+  );
 
   return { rows: data.items.map(toLotStatusRow), page: data.page };
 };
@@ -119,9 +126,9 @@ export const useLotStatusList = (
     queryKey: lotStatusKeys.list(filters, page, size),
     enabled: query !== null,
     placeholderData: keepPreviousData,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (query === null) throw new Error('LOT 유형을 고르기 전에는 목록을 조회하지 않습니다.');
-      return fetchLotStatuses(client, query);
+      return fetchLotStatuses(client, query, signal);
     },
   });
 };
@@ -129,9 +136,10 @@ export const useLotStatusList = (
 const fetchLotStatusSummary = async (
   client: Client,
   query: NonNullable<ReturnType<typeof toLotStatusSummaryQuery>>,
+  signal?: AbortSignal,
 ): Promise<LotStatusSummaryView> => {
   const data = await runRequest(() =>
-    client.GET('/quality/lot-status-summary', { params: { query } }),
+    client.GET('/quality/lot-status-summary', { params: { query }, signal }),
   );
 
   return toLotStatusSummaryView(data);
@@ -144,9 +152,9 @@ export const useLotStatusSummary = (filters: LotFilters): UseQueryResult<LotStat
   return useQuery({
     queryKey: lotStatusKeys.summary(filters),
     enabled: query !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (query === null) throw new Error('LOT 유형을 고르기 전에는 요약을 조회하지 않습니다.');
-      return fetchLotStatusSummary(client, query);
+      return fetchLotStatusSummary(client, query, signal);
     },
   });
 };
@@ -154,8 +162,11 @@ export const useLotStatusSummary = (filters: LotFilters): UseQueryResult<LotStat
 const fetchLotHolds = async (
   client: Client,
   query: NonNullable<ReturnType<typeof toLotHoldListQuery>>,
+  signal?: AbortSignal,
 ): Promise<LotHoldListResult> => {
-  const data = await runRequest(() => client.GET('/quality/lot-holds', { params: { query } }));
+  const data = await runRequest(() =>
+    client.GET('/quality/lot-holds', { params: { query }, signal }),
+  );
 
   return { rows: data.items.map(toLotHoldView), page: data.page };
 };
@@ -172,9 +183,9 @@ export const useLotHolds = (
     queryKey: [...lotStatusKeys.holds(lotId, page), size ?? null],
     enabled: query !== null,
     placeholderData: keepPreviousData,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (query === null) throw new Error('LOT을 고르기 전에는 보류 문서를 조회하지 않습니다.');
-      return fetchLotHolds(client, query);
+      return fetchLotHolds(client, query, signal);
     },
   });
 };
@@ -182,23 +193,25 @@ export const useLotHolds = (
 const EVENT_PAGE_SIZE = 200;
 const EVENT_MAX_PAGES = 10;
 
-const fetchHoldEvents = (client: Client, query: LotHoldEventQuery) =>
+const fetchHoldEvents = (client: Client, query: LotHoldEventQuery, signal?: AbortSignal) =>
   readEveryPage(
     (page) =>
       runRequest(() =>
         client.GET('/quality/lot-hold-events', {
           params: { query: { ...query, page, size: EVENT_PAGE_SIZE } },
+          signal,
         }),
       ),
     EVENT_MAX_PAGES,
   );
 
-const fetchStatusEvents = (client: Client, query: LotStatusEventQuery) =>
+const fetchStatusEvents = (client: Client, query: LotStatusEventQuery, signal?: AbortSignal) =>
   readEveryPage(
     (page) =>
       runRequest(() =>
         client.GET('/trace/lot-status-events', {
           params: { query: { ...query, page, size: EVENT_PAGE_SIZE } },
+          signal,
         }),
       ),
     EVENT_MAX_PAGES,
@@ -209,11 +222,11 @@ export const useLotTimeline = (lotId: number): UseQueryResult<LotTimelineResult>
 
   return useQuery({
     queryKey: lotStatusKeys.lotTimeline(lotId),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const bounds = toLotHistoryBounds(new Date());
       const [holds, statuses] = await Promise.all([
-        fetchHoldEvents(client, { ...bounds, lotId, sort: 'occurredDesc' }),
-        fetchStatusEvents(client, { ...bounds, lotId }),
+        fetchHoldEvents(client, { ...bounds, lotId, sort: 'occurredDesc' }, signal),
+        fetchStatusEvents(client, { ...bounds, lotId }, signal),
       ]);
       return {
         entries: mergeTimeline(
@@ -239,10 +252,11 @@ export const useWipHistory = (
   return useQuery({
     queryKey: [...lotStatusKeys.wipHistory(lotId, page), size],
     placeholderData: keepPreviousData,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/trace/lots/{lotId}/wip-history', {
           params: { path: { lotId }, query: { page, size } },
+          signal,
         }),
       ),
   });

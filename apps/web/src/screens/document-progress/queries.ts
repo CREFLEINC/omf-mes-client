@@ -94,9 +94,10 @@ export const documentProgressKeys = {
 const fetchDocumentProgressList = async (
   client: Client,
   query: DocumentProgressListQuery,
+  signal?: AbortSignal,
 ): Promise<DocumentProgressListResult> => {
   const data = await runRequest(() =>
-    client.GET('/logistics/document-progress', { params: { query } }),
+    client.GET('/logistics/document-progress', { params: { query }, signal }),
   );
 
   return { items: data.items.map(toDocumentProgressView), page: data.page };
@@ -112,12 +113,12 @@ export const useDocumentProgressList = (
   return useQuery({
     queryKey: documentProgressKeys.list(query ?? EMPTY_QUERY),
     enabled: query !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (query === null) {
         throw new Error('문서 유형을 고르기 전에는 진행현황을 조회하지 않습니다.');
       }
 
-      return fetchDocumentProgressList(client, query);
+      return fetchDocumentProgressList(client, query, signal);
     },
   });
 };
@@ -125,6 +126,7 @@ export const useDocumentProgressList = (
 const fetchDocumentProgressDetail = async (
   client: Client,
   selection: DetailSelection,
+  signal?: AbortSignal,
 ): Promise<DocumentProgressDetailView> => {
   const data = await runRequest(() =>
     client.GET('/logistics/document-progress/{documentTypeCode}/{documentId}', {
@@ -134,6 +136,7 @@ const fetchDocumentProgressDetail = async (
           documentId: selection.documentId,
         },
       },
+      signal,
     }),
   );
 
@@ -151,12 +154,12 @@ export const useDocumentProgressDetail = (
       selection?.documentId ?? 0,
     ),
     enabled: selection !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (selection === null) {
         throw new Error('고른 문서가 없으면 진행현황 상세를 조회하지 않습니다.');
       }
 
-      return fetchDocumentProgressDetail(client, selection);
+      return fetchDocumentProgressDetail(client, selection, signal);
     },
   });
 };
@@ -204,6 +207,7 @@ const cancelResourceApiOf = (
   client: Client,
   resource: CancelResource,
   documentId: number,
+  signal?: AbortSignal,
 ): CancelResourceApi => {
   switch (resource) {
     case 'goods-receipts':
@@ -211,6 +215,7 @@ const cancelResourceApiOf = (
         fetchDetail: () =>
           client.GET('/logistics/goods-receipts/{goodsReceiptId}', {
             params: { path: { goodsReceiptId: documentId } },
+            signal,
           }),
       };
     case 'inbound-receipts':
@@ -218,6 +223,7 @@ const cancelResourceApiOf = (
         fetchDetail: () =>
           client.GET('/logistics/inbound-receipts/{inboundReceiptId}', {
             params: { path: { inboundReceiptId: documentId } },
+            signal,
           }),
       };
     case 'goods-issues':
@@ -225,6 +231,7 @@ const cancelResourceApiOf = (
         fetchDetail: () =>
           client.GET('/logistics/goods-issues/{goodsIssueId}', {
             params: { path: { goodsIssueId: documentId } },
+            signal,
           }),
       };
   }
@@ -301,9 +308,10 @@ const supplierReturnOf = (detail: unknown): SupplierReturnSummary | undefined =>
 const fetchCancelResourceLock = async (
   client: Client,
   target: CancelTarget,
+  signal?: AbortSignal,
 ): Promise<CancelResourceLock> => {
   const detail = await runRequest(() =>
-    cancelResourceApiOf(client, target.resource, target.documentId).fetchDetail(),
+    cancelResourceApiOf(client, target.resource, target.documentId, signal).fetchDetail(),
   );
   const supplierReturn = supplierReturnOf(detail);
 
@@ -321,12 +329,12 @@ export const useCancelResourceLock = (
       (target ?? NO_CANCEL_TARGET).documentId,
     ),
     enabled: target !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (target === null) {
         throw new Error('취소 대상이 없으면 잠금 토큰을 조회하지 않습니다.');
       }
 
-      return fetchCancelResourceLock(client, target);
+      return fetchCancelResourceLock(client, target, signal);
     },
   });
 };

@@ -91,10 +91,12 @@ export const fetchOpenSession = async (
   client: Client,
   workOrderId: number,
   terminalId: number,
+  signal?: AbortSignal,
 ): Promise<OpenSessionAnswer> => {
   const data = await runRequest(() =>
     client.GET('/production/work-sessions', {
       params: { query: { workOrderId, open: true, size: 100 } },
+      signal,
     }),
   );
 
@@ -128,12 +130,12 @@ export const useOpenWorkSession = (
   const query = useQuery({
     queryKey: workSessionKeys.open(workOrderId ?? 0, terminalId ?? 0),
     enabled: isEnabled,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (workOrderId === null || terminalId === null) {
         throw new Error('작업지시와 단말을 모르면 세션을 조회하지 않습니다.');
       }
 
-      return fetchOpenSession(client, workOrderId, terminalId);
+      return fetchOpenSession(client, workOrderId, terminalId, signal);
     },
   });
 

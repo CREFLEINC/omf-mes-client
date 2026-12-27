@@ -27,8 +27,11 @@ export const notificationKeys = {
 const fetchNotifications = async (
   client: Client,
   query: NotificationListQuery,
+  signal?: AbortSignal,
 ): Promise<NotificationListResult> => {
-  const data = await runRequest(() => client.GET('/app/notifications', { params: { query } }));
+  const data = await runRequest(() =>
+    client.GET('/app/notifications', { params: { query }, signal }),
+  );
 
   return { items: data.items.map(toNotificationView), page: data.page };
 };
@@ -41,12 +44,12 @@ export const useNotificationList = (
   return useQuery({
     queryKey: notificationKeys.list(query),
     enabled: query !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (query === null) {
         throw new Error('보낼 수 없는 기간에서는 알림 목록을 조회하지 않습니다.');
       }
 
-      return fetchNotifications(client, query);
+      return fetchNotifications(client, query, signal);
     },
   });
 };

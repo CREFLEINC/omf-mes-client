@@ -32,9 +32,10 @@ const shipmentRequestDetailPath = (
 const fetchShipmentSchedule = async (
   client: Client,
   query: ShipmentScheduleListQuery,
+  signal?: AbortSignal,
 ): Promise<ShipmentScheduleListResult> => {
   const data = await runRequest(() =>
-    client.GET('/logistics/shipment-requests', { params: { query } }),
+    client.GET('/logistics/shipment-requests', { params: { query }, signal }),
   );
 
   return {
@@ -52,12 +53,12 @@ export const useShipmentScheduleList = (
   return useQuery({
     queryKey: shipmentScheduleKeys.list(query),
     enabled: query !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (query === null) {
         throw new Error('출하일 시작 없이는 목록을 조회하지 않습니다.');
       }
 
-      return fetchShipmentSchedule(client, query);
+      return fetchShipmentSchedule(client, query, signal);
     },
   });
 };

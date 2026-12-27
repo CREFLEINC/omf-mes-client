@@ -24,8 +24,9 @@ export const auditEventKeys = {
 const fetchAuditEvents = async (
   client: Client,
   query: AuditEventListQuery,
+  signal?: AbortSignal,
 ): Promise<AuditEventListResult> => {
-  const data = await runRequest(() => client.GET('/audit/events', { params: { query } }));
+  const data = await runRequest(() => client.GET('/audit/events', { params: { query }, signal }));
 
   return { items: data.items.map(toAuditEventView), page: data.page };
 };
@@ -38,12 +39,12 @@ export const useAuditEventList = (
   return useQuery({
     queryKey: auditEventKeys.list(query),
     enabled: query !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (query === null) {
         throw new Error('기간을 정하기 전에는 목록을 조회하지 않습니다.');
       }
 
-      return fetchAuditEvents(client, query);
+      return fetchAuditEvents(client, query, signal);
     },
   });
 };
@@ -61,12 +62,12 @@ export const useFilterOptions = (period: PeriodQuery | null): FilterOptionsResul
   const options = useQuery({
     queryKey: auditEventKeys.options(period),
     enabled: period !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (period === null) {
         throw new Error('기간을 정하기 전에는 선택지를 조회하지 않습니다.');
       }
 
-      return fetchAuditEvents(client, period);
+      return fetchAuditEvents(client, period, signal);
     },
   });
 

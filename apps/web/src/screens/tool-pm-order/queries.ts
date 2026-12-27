@@ -25,8 +25,12 @@ export const toolPmKeys = {
   molds: (query: MoldListQuery) => ['tool-pm-order', 'molds', query] as const,
 };
 
-const fetchMolds = async (client: Client, query: MoldListQuery): Promise<MoldListResult> => {
-  const data = await runRequest(() => client.GET('/mdm/molds', { params: { query } }));
+const fetchMolds = async (
+  client: Client,
+  query: MoldListQuery,
+  signal?: AbortSignal,
+): Promise<MoldListResult> => {
+  const data = await runRequest(() => client.GET('/mdm/molds', { params: { query }, signal }));
 
   return {
     items: data.items.map(toMoldView),
@@ -39,7 +43,7 @@ export const useMoldList = (query: MoldListQuery): UseQueryResult<MoldListResult
 
   return useQuery({
     queryKey: toolPmKeys.molds(query),
-    queryFn: () => fetchMolds(client, query),
+    queryFn: ({ signal }) => fetchMolds(client, query, signal),
   });
 };
 
