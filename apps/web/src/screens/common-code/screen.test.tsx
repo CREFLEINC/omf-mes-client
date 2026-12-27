@@ -12,6 +12,7 @@ import {
   type StubFetch,
   type StubRoute,
 } from '../../test/api-harness';
+import { DEPARTMENT_LIST_KEY } from '../../patterns/department-list';
 import { CODE_VALUE_LIST_KEY } from '../../patterns/code-value-list';
 import { pickDate } from '../../test/date-picker';
 import {
@@ -2037,6 +2038,30 @@ describe('CommonCodeScreen — 부서 사용 중지 (C56)', () => {
     expect(sent?.url.pathname).toBe(`${DEPARTMENTS_PATH}/3001:deactivate`);
     expect(sent?.headers.get('Idempotency-Key')).toMatch(UUID);
     expect(sent?.headers.get('If-Match')).toBe('W/"5"');
+  });
+
+  it('사용 중지하면 다른 화면이 받아 둔 부서 목록을 낡은 것으로 돌려 다음에 다시 받게 한다', async () => {
+    const { requests, user, queryClient } = renderScreen(
+      [...orgDetailRoutes(), deactivateRoute(() => jsonResponse(departmentFixtures[0]))],
+      '?tab=org&dep=3001',
+    );
+    const listOfOtherScreen = [...DEPARTMENT_LIST_KEY, 'valid-only'];
+    queryClient.setQueryData(listOfOtherScreen, {
+      items: [],
+      page: { page: 1, size: 200, total: 0 },
+      truncated: false,
+    });
+    await screen.findByDisplayValue('SYN-DEPT-01');
+
+    await user.click(within(departmentFormPane()).getByRole('button', { name: '사용 중지' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: '사용 중지' }));
+
+    await waitFor(() => {
+      expect(requests.filter((request) => request.method === 'POST')).toHaveLength(1);
+    });
+    await waitFor(() => {
+      expect(queryClient.getQueryState(listOfOtherScreen)?.isInvalidated).toBe(true);
+    });
   });
 
   it('사용 중지에 성공하면 상세와 목록이 다시 조회된다', async () => {

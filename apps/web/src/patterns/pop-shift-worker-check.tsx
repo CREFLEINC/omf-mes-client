@@ -3,11 +3,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 
 import { useApiClient } from './api-context';
+import { fetchShiftList } from './shift-list';
 import { usePopIdentity } from './pop-identity';
 import { PuButton, PuDialog } from './pop-uniform';
-import { runRequest } from './request';
 import { confirmWorkerSession, useWorkerSession } from './worker-session';
-import { fetchAllPages } from './fetch-all-pages';
 
 const t = messages.popChrome.shiftCheck;
 
@@ -45,15 +44,8 @@ const useShiftStartTimes = (enabled: boolean): readonly string[] | null => {
     staleTime: SHIFT_STALE_MS,
     refetchInterval: SHIFT_STALE_MS,
     retry: false,
-    queryFn: async ({ signal }) => {
-      const data = await fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/mdm/shifts', {
-            params: { query: { page, size } },
-            signal,
-          }),
-        ),
-      );
+    queryFn: async (context) => {
+      const data = await fetchShiftList(context, client, {});
 
       return data.items.filter((shift) => shift.isActive).map((shift) => shift.startTime);
     },

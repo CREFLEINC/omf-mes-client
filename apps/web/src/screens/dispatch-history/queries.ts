@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchDepartmentList } from '../../patterns/department-list';
 import { runRequest } from '../../patterns/request';
 import type {
   DeliveryPage,
@@ -9,7 +10,6 @@ import type {
   DispatchQuery,
   NotificationEvent,
 } from './types';
-import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 export const PAGE_SIZE = 100;
 const DELIVERY_SIZE = 200;
@@ -79,16 +79,7 @@ export const useDepartments = (): UseQueryResult<Department[]> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: dispatchHistoryKeys.departments,
-    queryFn: async ({ signal }) =>
-      (
-        await fetchAllPages((page, size) =>
-          runRequest(() =>
-            client.GET('/mdm/departments', {
-              params: { query: { includeInactive: true, page, size } },
-              signal,
-            }),
-          ),
-        )
-      ).items,
+    queryFn: async (context) =>
+      (await fetchDepartmentList(context, client, { includeInactive: true })).items,
   });
 };

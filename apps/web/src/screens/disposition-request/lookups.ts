@@ -2,11 +2,11 @@ import { messages } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchDepartmentList } from '../../patterns/department-list';
 import { fetchCodeValueList } from '../../patterns/code-value-list';
 import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
 import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { masterName } from '../../patterns/master-name';
-import { runRequest } from '../../patterns/request';
 import { fetchUomList } from '../../patterns/uom-list';
 import { fetchWarehouseList } from '../../patterns/warehouse-list';
 import { SEVERITY_CODE_GROUP, type CodeOption } from './codes';
@@ -115,8 +115,8 @@ export const useDepartmentOptions = (): CodeOptionSource => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: [ROOT, 'departments'],
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() => client.GET('/mdm/departments', { signal }));
+    queryFn: async (context) => {
+      const data = await fetchDepartmentList(context, client, { includeInactive: false });
 
       return data.items
         .filter((department) => department.isActive)
