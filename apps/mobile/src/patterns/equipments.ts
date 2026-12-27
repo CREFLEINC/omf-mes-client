@@ -17,13 +17,14 @@ const IN_SERVICE = 'IN_SERVICE';
 
 const PAGE_SIZE = 200;
 
-const fetchEquipments = async (client: Client): Promise<Equipment[]> => {
+const fetchEquipments = async (client: Client, signal?: AbortSignal): Promise<Equipment[]> => {
   const { rows } = await readEveryPage((page) =>
     runRequest(() =>
       client.GET('/mdm/equipments', {
         params: {
           query: { statusCode: IN_SERVICE, includeInactive: false, page, size: PAGE_SIZE },
         },
+        signal,
       }),
     ),
   );
@@ -36,6 +37,6 @@ export const useEquipments = (): UseQueryResult<Equipment[]> => {
 
   return useQuery({
     queryKey: equipmentKeys.list(),
-    queryFn: () => fetchEquipments(client),
+    queryFn: ({ signal }) => fetchEquipments(client, signal),
   });
 };

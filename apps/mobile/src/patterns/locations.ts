@@ -35,13 +35,13 @@ export const useLocations = (warehouseId: number | null): UseQueryResult<Locatio
   return useQuery({
     queryKey: locationKeys.inWarehouse(warehouseId),
     enabled: warehouseId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (warehouseId === null) {
         throw new Error('요청을 고르기 전에는 위치를 조회하지 않습니다.');
       }
 
       const data = await runRequest(() =>
-        client.GET('/mdm/locations', { params: { query: { warehouseId, size: 200 } } }),
+        client.GET('/mdm/locations', { params: { query: { warehouseId, size: 200 } }, signal }),
       );
 
       return data.items;
@@ -55,7 +55,7 @@ export const useZones = (warehouseId: number | null): UseQueryResult<Location[]>
   return useQuery({
     queryKey: locationKeys.zones(warehouseId),
     enabled: warehouseId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (warehouseId === null) {
         throw new Error('창고를 고르기 전에는 구역을 조회하지 않습니다.');
       }
@@ -63,6 +63,7 @@ export const useZones = (warehouseId: number | null): UseQueryResult<Location[]>
       const data = await runRequest(() =>
         client.GET('/mdm/locations', {
           params: { query: { warehouseId, locationLevelCode: 'ZONE', size: 200 } },
+          signal,
         }),
       );
 
@@ -87,7 +88,7 @@ export const useLocationByCode = (
   return useQuery({
     queryKey: locationKeys.byCode(warehouseId, code),
     enabled: warehouseId !== null && code !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (warehouseId === null || code === null) {
         throw new Error('요청을 고르고 스캔하기 전에는 위치를 조회하지 않습니다.');
       }
@@ -95,6 +96,7 @@ export const useLocationByCode = (
       const data = await runRequest(() =>
         client.GET('/mdm/locations', {
           params: { query: { warehouseId, locationCode: code } },
+          signal,
         }),
       );
 
@@ -109,13 +111,13 @@ export const useLocationByCodeAnywhere = (code: string | null): UseQueryResult<L
   return useQuery({
     queryKey: locationKeys.byCode(null, code),
     enabled: code !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (code === null) {
         throw new Error('스캔하기 전에는 위치를 조회하지 않습니다.');
       }
 
       const data = await runRequest(() =>
-        client.GET('/mdm/locations', { params: { query: { locationCode: code } } }),
+        client.GET('/mdm/locations', { params: { query: { locationCode: code } }, signal }),
       );
 
       return data.items.find((location) => location.locationCode === code) ?? null;

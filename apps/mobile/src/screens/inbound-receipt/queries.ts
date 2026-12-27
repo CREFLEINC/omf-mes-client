@@ -38,11 +38,13 @@ const listOf = async (
   client: Client,
   plantId: number,
   condition: { closable: true } | { reopenable: true },
+  signal?: AbortSignal,
 ): Promise<InboundLot[]> => {
   const { rows } = await readEveryPage((page) =>
     runRequest(() =>
       client.GET('/logistics/inbound-lots', {
         params: { query: { plantId, ...condition, page, size: PAGE_SIZE } },
+        signal,
       }),
     ),
   );
@@ -57,7 +59,7 @@ export const useClosableLots = (plantId: number | null): UseQueryResult<InboundL
     queryKey: inboundLotKeys.closable(plantId),
     enabled: plantId !== null,
     refetchOnMount: 'always',
-    queryFn: () => listOf(client, plantId ?? 0, { closable: true }),
+    queryFn: ({ signal }) => listOf(client, plantId ?? 0, { closable: true }, signal),
   });
 };
 
@@ -68,7 +70,7 @@ export const useReopenableLots = (plantId: number | null): UseQueryResult<Inboun
     queryKey: inboundLotKeys.reopenable(plantId),
     enabled: plantId !== null,
     refetchOnMount: 'always',
-    queryFn: () => listOf(client, plantId ?? 0, { reopenable: true }),
+    queryFn: ({ signal }) => listOf(client, plantId ?? 0, { reopenable: true }, signal),
   });
 };
 
@@ -114,6 +116,7 @@ const expectedOrdersOf = async (
   plantId: number,
   due: ExpectedDue,
   today: string,
+  signal?: AbortSignal,
 ): Promise<ExpectedOrder[]> => {
   const { rows } = await readEveryPage((page) =>
     runRequest(() =>
@@ -127,6 +130,7 @@ const expectedOrdersOf = async (
             size: PAGE_SIZE,
           },
         },
+        signal,
       }),
     ),
   );
@@ -144,7 +148,7 @@ export const useExpectedSuppliers = (
   return useQuery({
     queryKey: expectedOrderKeys.list(plantId, due, today),
     refetchOnMount: 'always',
-    queryFn: () => expectedOrdersOf(client, plantId, due, today),
+    queryFn: ({ signal }) => expectedOrdersOf(client, plantId, due, today, signal),
     select: expectedSuppliersOf,
   });
 };
@@ -155,6 +159,7 @@ const expectedLinesOf = async (
   supplierId: number,
   due: ExpectedDue,
   today: string,
+  signal?: AbortSignal,
 ): Promise<ExpectedLine[]> => {
   const { rows } = await readEveryPage((page) =>
     runRequest(() =>
@@ -168,6 +173,7 @@ const expectedLinesOf = async (
             size: EXPECTED_LINE_PAGE_SIZE,
           },
         },
+        signal,
       }),
     ),
   );
@@ -186,7 +192,7 @@ export const useExpectedLines = (
   return useQuery({
     queryKey: expectedOrderKeys.lines(plantId, supplierId, due, today),
     refetchOnMount: 'always',
-    queryFn: () => expectedLinesOf(client, plantId, supplierId, due, today),
+    queryFn: ({ signal }) => expectedLinesOf(client, plantId, supplierId, due, today, signal),
   });
 };
 

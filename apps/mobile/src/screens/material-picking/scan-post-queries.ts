@@ -22,13 +22,14 @@ export const useScanPostIssues = (warehouseId: number | null): UseQueryResult<Go
     enabled: warehouseId !== null,
     staleTime: 0,
     refetchOnMount: 'always',
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await runRequest(() =>
           client.GET('/logistics/goods-issues', {
             params: {
               query: { awaitingScanPostOnly: true, sort: 'issuedAt,asc', size: LIST_SIZE },
             },
+            signal,
           }),
         )
       ).items,

@@ -16,9 +16,9 @@ export const useWarehouses = (): UseQueryResult<Warehouse[]> => {
 
   return useQuery({
     queryKey: ['stock-transfer-warehouses'] as const,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { size: WAREHOUSE_SIZE } } }),
+        client.GET('/mdm/warehouses', { params: { query: { size: WAREHOUSE_SIZE } }, signal }),
       );
 
       return data.items.filter((warehouse) => warehouse.isActive);
@@ -36,7 +36,7 @@ export const useLotBalances = (lotId: number | null): UseQueryResult<InventoryBa
     enabled: lotId !== null,
     staleTime: 0,
     gcTime: 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (lotId === null) {
         throw new Error('LOT 을 스캔하기 전에는 재고를 조회하지 않습니다.');
       }
@@ -44,6 +44,7 @@ export const useLotBalances = (lotId: number | null): UseQueryResult<InventoryBa
       const data = await runRequest(() =>
         client.GET('/inventory/balances', {
           params: { query: { lotId, groupBy: 'LOCATION', includeZero: false } },
+          signal,
         }),
       );
 
@@ -112,7 +113,7 @@ export const useUnfinishedTransfers = (
     enabled: toWarehouseId !== undefined,
     staleTime: 0,
     gcTime: 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const found = await runRequest(() =>
         client.GET('/logistics/stock-transfers', {
           params: {
@@ -122,6 +123,7 @@ export const useUnfinishedTransfers = (
               size: 20,
             },
           },
+          signal,
         }),
       );
 

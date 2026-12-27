@@ -22,9 +22,13 @@ export type FoundCode =
 
 const codeKey = ['stock-inquiry-code'] as const;
 
-const findItem = async (client: Client, code: string): Promise<OpenedItem | null> => {
+const findItem = async (
+  client: Client,
+  code: string,
+  signal?: AbortSignal,
+): Promise<OpenedItem | null> => {
   const data = await runRequest(() =>
-    client.GET('/mdm/items', { params: { query: { q: code, size: 200 } } }),
+    client.GET('/mdm/items', { params: { query: { q: code, size: 200 } }, signal }),
   );
   const item = data.items.find((each) => each.itemCode.toUpperCase() === code.toUpperCase());
 
@@ -39,15 +43,20 @@ const findItem = async (client: Client, code: string): Promise<OpenedItem | null
       };
 };
 
-const findCode = async (client: Client, code: string, typed: boolean): Promise<FoundCode> => {
+const findCode = async (
+  client: Client,
+  code: string,
+  typed: boolean,
+  signal?: AbortSignal,
+): Promise<FoundCode> => {
   const locations = await runRequest(() =>
-    client.GET('/mdm/locations', { params: { query: { locationCode: code } } }),
+    client.GET('/mdm/locations', { params: { query: { locationCode: code } }, signal }),
   );
   const location = locations.items.find((each) => each.locationCode === code);
 
   if (location !== undefined) return { kind: 'location', location };
 
-  const item = typed ? await findItem(client, code) : null;
+  const item = typed ? await findItem(client, code, signal) : null;
 
   return item === null ? { kind: 'other' } : { kind: 'item', item };
 };
@@ -66,12 +75,12 @@ export const useCodeLookup = (query: CodeQuery | null): UseQueryResult<FoundCode
   const result = useQuery({
     queryKey: [...codeKey, code, typed],
     enabled: code !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (code === null) {
         throw new Error('스캔하기 전에는 조회하지 않습니다.');
       }
 
-      return findCode(client, code, typed);
+      return findCode(client, code, typed, signal);
     },
   });
 

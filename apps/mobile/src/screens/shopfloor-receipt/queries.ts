@@ -35,31 +35,34 @@ const NOT_TARGET = {
 
 const SEARCH_SIZE = 200;
 
-const findByLineId = async (client: Client, goodsIssueLineId: number) => {
+const findByLineId = async (client: Client, goodsIssueLineId: number, signal?: AbortSignal) => {
   const found = await runRequest(() =>
     client.GET('/logistics/goods-issues', {
       params: { query: { goodsIssueLineId, size: SEARCH_SIZE } },
+      signal,
     }),
   );
 
   return found.items[0];
 };
 
-const findByIssueNo = async (client: Client, goodsIssueNo: string) => {
+const findByIssueNo = async (client: Client, goodsIssueNo: string, signal?: AbortSignal) => {
   const found = await runRequest(() =>
     client.GET('/logistics/goods-issues', {
       params: { query: { q: goodsIssueNo, size: SEARCH_SIZE } },
+      signal,
     }),
   );
 
   return found.items.find((each) => each.goodsIssueNo === goodsIssueNo);
 };
 
-const linesOf = async (client: Client, goodsIssueId: number) =>
+const linesOf = async (client: Client, goodsIssueId: number, signal?: AbortSignal) =>
   (
     await runRequest(() =>
       client.GET('/logistics/goods-issues/{goodsIssueId}/lines', {
         params: { path: { goodsIssueId } },
+        signal,
       }),
     )
   ).items;
@@ -80,16 +83,19 @@ export type IssueLookup =
 const findByLot = async (
   client: Client,
   lotId: number,
+  signal?: AbortSignal,
 ): Promise<{ issue: GoodsIssue; lines: GoodsIssueLine[] }[]> => {
   const [waiting, partial] = await Promise.all([
     runRequest(() =>
       client.GET('/logistics/goods-issues', {
         params: { query: { lotId, awaitingShopfloorReceiptOnly: true, size: SEARCH_SIZE } },
+        signal,
       }),
     ),
     runRequest(() =>
       client.GET('/logistics/goods-issues', {
         params: { query: { lotId, partiallyReceivedOnly: true, size: SEARCH_SIZE } },
+        signal,
       }),
     ),
   ]);
@@ -97,7 +103,7 @@ const findByLot = async (
   const opened = await Promise.all(
     mergeIssues(waiting.items, partial.items).map(async (issue) => ({
       issue,
-      lines: await linesOf(client, issue.goodsIssueId),
+      lines: await linesOf(client, issue.goodsIssueId, signal),
     })),
   );
 
@@ -112,6 +118,7 @@ const lookupIssue = async (
   client: Client,
   code: string,
   chosenIssueId: number | null,
+  signal?: AbortSignal,
 ): Promise<IssueLookup> => {
   const scanned = parseScannedCode(code);
 
@@ -119,7 +126,7 @@ const lookupIssue = async (
     const lot = await findLot(client, scanned.goodsIssueNo);
 
     if (lot !== null) {
-      const candidates = await findByLot(client, lot.lotId);
+      const candidates = await findByLot(client, lot.lotId, signal);
       const chosen =
         chosenIssueId === null
           ? candidates.length === 1
@@ -130,7 +137,7 @@ const lookupIssue = async (
       if (chosen !== undefined) {
         return {
           kind: 'issue',
-          found: await openIssue(client, chosen.issue, chosen.lines),
+          found: await openIssue(client, chosen.issue, chosen.lines, signal),
           scannedLotId: lot.lotId,
         };
       }
@@ -158,13 +165,13 @@ const lookupIssue = async (
 
   const issue =
     scanned.kind !== 'issueNo'
-      ? ((await findByLineId(client, scanned.goodsIssueLineId)) ??
+      ? ((await findByLineId(client, scanned.goodsIssueLineId, signal)) ??
         (scanned.goodsIssueNo === ''
           ? undefined
-          : await findByIssueNo(client, scanned.goodsIssueNo)))
+          : await findByIssueNo(client, scanned.goodsIssueNo, signal)))
       : scanned.goodsIssueNo === ''
         ? undefined
-        : await findByIssueNo(client, scanned.goodsIssueNo);
+        : await findByIssueNo(client, scanned.goodsIssueNo, signal);
 
   if (issue === undefined) {
     return { kind: 'notFound' };
@@ -172,7 +179,12 @@ const lookupIssue = async (
 
   return {
     kind: 'issue',
-    found: await openIssue(client, issue, await linesOf(client, issue.goodsIssueId)),
+    found: await openIssue(
+      client,
+      issue,
+      await linesOf(client, issue.goodsIssueId, signal),
+      signal,
+    ),
     scannedLotId: null,
   };
 };
@@ -181,6 +193,7 @@ const openIssue = async (
   client: Client,
   issue: GoodsIssue,
   lineItems: GoodsIssueLine[],
+  signal?: AbortSignal,
 ): Promise<ScannedIssue> => {
   if (issue.sourceDocumentTypeCode !== 'PICKING_ORDER') {
     return { issue, lines: lineItems, ...NOT_TARGET };
@@ -189,6 +202,7 @@ const openIssue = async (
   const picking = await runRequest(() =>
     client.GET('/logistics/picking-orders/{pickingOrderId}', {
       params: { path: { pickingOrderId: issue.sourceDocumentId } },
+      signal,
     }),
   );
 
@@ -199,6 +213,7 @@ const openIssue = async (
   const request = await runRequest(() =>
     client.GET('/logistics/material-issue-requests/{materialIssueRequestId}', {
       params: { path: { materialIssueRequestId: picking.pickingOrder.sourceDocumentId } },
+      signal,
     }),
   );
 
@@ -237,12 +252,12 @@ export const useScannedGoodsIssue = (
   return useQuery({
     queryKey: [...scannedIssueKey, code, chosenIssueId] as const,
     enabled: code !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (code === null) {
         throw new Error('스캔하기 전에는 출고 전표를 조회하지 않습니다.');
       }
 
-      return lookupIssue(client, code, chosenIssueId);
+      return lookupIssue(client, code, chosenIssueId, signal);
     },
   });
 };
@@ -279,7 +294,7 @@ export const useWaitingIssues = (scope: number | 'plant' | null): UseQueryResult
     enabled: scope !== null,
     staleTime: 0,
     refetchOnMount: 'always',
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (scope === null) {
         throw new Error('단말 창고를 알기 전에는 받을 출고를 조회하지 않습니다.');
       }
@@ -295,11 +310,14 @@ export const useWaitingIssues = (scope: number | 'plant' | null): UseQueryResult
                 size: WAITING_SIZE,
               },
             },
+            signal,
           }),
         );
       const [waiting, counts] = await Promise.all([
         listOf('awaitingShopfloorReceiptOnly'),
-        runRequest(() => client.GET('/app/terminal-work-counts')).catch(() => undefined),
+        runRequest(() => client.GET('/app/terminal-work-counts', { signal })).catch(
+          () => undefined,
+        ),
       ]);
       const partial =
         (counts?.shopfloorReceiptPartial ?? 0) > 0
@@ -329,7 +347,7 @@ export const useAlreadyReceived = (goodsIssueId: number | null): ReceivedCheck =
     enabled: goodsIssueId !== null,
     staleTime: 0,
     gcTime: 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (goodsIssueId === null) {
         throw new Error('출고 전표를 찾기 전에는 수령 여부를 묻지 않습니다.');
       }
@@ -337,6 +355,7 @@ export const useAlreadyReceived = (goodsIssueId: number | null): ReceivedCheck =
       const found = await runRequest(() =>
         client.GET('/logistics/shopfloor-receipts', {
           params: { query: { goodsIssueId, size: 1 } },
+          signal,
         }),
       );
 

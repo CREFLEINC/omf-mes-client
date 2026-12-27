@@ -20,9 +20,9 @@ export const useCodeValues = (group: string): UseQueryResult<CodeValue[]> => {
 
   return useQuery({
     queryKey: codeValueKeys.group(group),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/code-values', { params: { query: { codeGroupCode: group } } }),
+        client.GET('/mdm/code-values', { params: { query: { codeGroupCode: group } }, signal }),
       );
 
       return data.items

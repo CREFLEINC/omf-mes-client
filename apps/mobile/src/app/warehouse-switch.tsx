@@ -27,10 +27,11 @@ const WarehouseSheet = ({ onClose }: { onClose: () => void }) => {
     queries: managed.map((each: ManagedWarehouse) => ({
       queryKey: ['warehouse-switch-counts', each.warehouseId],
       staleTime: 0,
-      queryFn: () =>
+      queryFn: ({ signal }) =>
         runRequest(() =>
           client.GET('/app/terminal-work-counts', {
             headers: { [WAREHOUSE_HEADER]: String(each.warehouseId) },
+            signal,
           }),
         ) as Promise<Counts>,
     })),

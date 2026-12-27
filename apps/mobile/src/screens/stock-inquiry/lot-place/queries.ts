@@ -15,10 +15,15 @@ export const lotPlaceKeys = {
   holds: (lotId: number | null) => ['lot-place', 'holds', lotId] as const,
 };
 
-const fetchBalances = async (client: Client, lotId: number): Promise<InventoryBalance[]> => {
+const fetchBalances = async (
+  client: Client,
+  lotId: number,
+  signal?: AbortSignal,
+): Promise<InventoryBalance[]> => {
   const data = await runRequest(() =>
     client.GET('/inventory/balances', {
       params: { query: { lotId, groupBy: 'LOCATION', includeZero: true } },
+      signal,
     }),
   );
 
@@ -31,20 +36,25 @@ export const useLotPlaces = (lotId: number | null): UseQueryResult<InventoryBala
   return useQuery({
     queryKey: lotPlaceKeys.balances(lotId),
     enabled: lotId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (lotId === null) {
         throw new Error('LOT을 찾기 전에는 잔액을 조회하지 않습니다.');
       }
 
-      return fetchBalances(client, lotId);
+      return fetchBalances(client, lotId, signal);
     },
   });
 };
 
-const fetchHolds = async (client: Client, lotId: number): Promise<LotHold[]> => {
+const fetchHolds = async (
+  client: Client,
+  lotId: number,
+  signal?: AbortSignal,
+): Promise<LotHold[]> => {
   const data = await runRequest(() =>
     client.GET('/trace/lots/{lotId}/holds', {
       params: { path: { lotId }, query: { activeOnly: true } },
+      signal,
     }),
   );
 
@@ -57,12 +67,12 @@ export const useLotHolds = (lotId: number | null): UseQueryResult<LotHold[]> => 
   return useQuery({
     queryKey: lotPlaceKeys.holds(lotId),
     enabled: lotId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (lotId === null) {
         throw new Error('LOT을 찾기 전에는 보류를 조회하지 않습니다.');
       }
 
-      return fetchHolds(client, lotId);
+      return fetchHolds(client, lotId, signal);
     },
   });
 };

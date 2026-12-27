@@ -66,9 +66,9 @@ export const useUomCodes = (enabled: boolean): UseQueryResult<Map<number, string
   return useQuery({
     queryKey: masterKeys.uoms(),
     enabled,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
       );
 
       return new Map(data.items.map((uom) => [uom.uomId, uom.uomCode]));
@@ -177,12 +177,13 @@ export const useItemSearch = (term: string): UseInfiniteQueryResult<ItemSearchRe
     queryKey: masterKeys.itemSearch(q),
     initialPageParam: 1,
     gcTime: 0,
-    queryFn: async ({ pageParam }): Promise<ItemSearchPage> => {
+    queryFn: async ({ pageParam, signal }): Promise<ItemSearchPage> => {
       const data = await runRequest(() =>
         client.GET('/mdm/items', {
           params: {
             query: { ...(q === '' ? {} : { q }), page: pageParam, size: ITEM_SEARCH_LIMIT },
           },
+          signal,
         }),
       );
 
@@ -218,11 +219,13 @@ const PARTNER_PAGE_SIZE = 200;
 const fetchPartners = async (
   client: ItemClient,
   roleTypeCode: 'SUPPLIER' | 'CUSTOMER',
+  signal?: AbortSignal,
 ): Promise<SupplierSummary[]> => {
   const { rows } = await readEveryPage((page) =>
     runRequest(() =>
       client.GET('/mdm/partners', {
         params: { query: { roleTypeCode, page, size: PARTNER_PAGE_SIZE } },
+        signal,
       }),
     ),
   );
@@ -239,7 +242,7 @@ export const useSuppliers = (enabled: boolean): UseQueryResult<SupplierSummary[]
   return useQuery({
     queryKey: masterKeys.suppliers(),
     enabled,
-    queryFn: () => fetchPartners(client, 'SUPPLIER'),
+    queryFn: ({ signal }) => fetchPartners(client, 'SUPPLIER', signal),
   });
 };
 
@@ -249,8 +252,8 @@ export const useCustomerNames = (enabled: boolean): UseQueryResult<Map<number, s
   return useQuery({
     queryKey: masterKeys.customers(),
     enabled,
-    queryFn: async () => {
-      const customers = await fetchPartners(client, 'CUSTOMER');
+    queryFn: async ({ signal }) => {
+      const customers = await fetchPartners(client, 'CUSTOMER', signal);
 
       return new Map(customers.map((partner) => [partner.partnerId, partner.partnerName]));
     },
@@ -268,10 +271,11 @@ export const useDefectCodes = (enabled: boolean): UseQueryResult<Map<number, Def
   return useQuery({
     queryKey: masterKeys.defectCodes(),
     enabled,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/quality/defect-codes', {
           params: { query: { includeInactive: true, size: 200 } },
+          signal,
         }),
       );
 

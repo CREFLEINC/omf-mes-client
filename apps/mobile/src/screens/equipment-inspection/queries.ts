@@ -24,7 +24,7 @@ export const useInspectionItems = (equipmentId: number | null): UseQueryResult<I
   return useQuery({
     queryKey: inspectionKeys.items(equipmentId),
     enabled: equipmentId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (equipmentId === null) {
         throw new Error('설비를 고르기 전에는 점검 항목을 조회하지 않습니다.');
       }
@@ -32,6 +32,7 @@ export const useInspectionItems = (equipmentId: number | null): UseQueryResult<I
       const data = await runRequest(() =>
         client.GET('/mdm/equipments/{equipmentId}/inspection-items', {
           params: { path: { equipmentId } },
+          signal,
         }),
       );
 
@@ -58,7 +59,7 @@ export const useTodaysInspection = (
   return useQuery({
     queryKey: ['equipment-inspection-today', equipmentId, inspectionTypeCode] as const,
     enabled: equipmentId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (equipmentId === null) {
         throw new Error('설비를 고르기 전에는 오늘 기록을 조회하지 않습니다.');
       }
@@ -75,6 +76,7 @@ export const useTodaysInspection = (
               size: 1,
             },
           },
+          signal,
         }),
       );
 

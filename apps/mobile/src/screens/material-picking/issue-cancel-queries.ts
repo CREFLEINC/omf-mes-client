@@ -23,7 +23,7 @@ export const useCancellableIssues = (warehouseId: number): UseQueryResult<GoodsI
     queryKey: issueCancelKeys.ofWarehouse(warehouseId),
     staleTime: 0,
     refetchOnMount: 'always',
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await runRequest(() =>
           client.GET('/logistics/goods-issues', {
@@ -36,6 +36,7 @@ export const useCancellableIssues = (warehouseId: number): UseQueryResult<GoodsI
                 size: LIST_SIZE,
               },
             },
+            signal,
           }),
         )
       ).items,
@@ -47,11 +48,12 @@ export const useIssueLines = (goodsIssueId: number): UseQueryResult<GoodsIssueLi
 
   return useQuery({
     queryKey: issueLinesKey(goodsIssueId),
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await runRequest(() =>
           client.GET('/logistics/goods-issues/{goodsIssueId}/lines', {
             params: { path: { goodsIssueId } },
+            signal,
           }),
         )
       ).items,

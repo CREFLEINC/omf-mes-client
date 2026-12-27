@@ -18,7 +18,7 @@ export const useCancellableReceipts = (warehouseId: number): UseQueryResult<Shop
     queryKey: cancellableReceiptsKey(warehouseId),
     staleTime: 0,
     refetchOnMount: 'always',
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await runRequest(() =>
           client.GET('/logistics/shopfloor-receipts', {
@@ -29,6 +29,7 @@ export const useCancellableReceipts = (warehouseId: number): UseQueryResult<Shop
                 size: RECENT_SIZE,
               },
             },
+            signal,
           }),
         )
       ).items,

@@ -30,11 +30,12 @@ export const materialInputKeys = {
   itemSpec: (itemId: number | null) => [...ALL_KEY, 'item-spec', itemId] as const,
 };
 
-const fetchOrders = async (client: Client): Promise<WorkOrder[]> => {
+const fetchOrders = async (client: Client, signal?: AbortSignal): Promise<WorkOrder[]> => {
   const { rows } = await readEveryPage((page) =>
     runRequest(() =>
       client.GET('/production/work-orders', {
         params: { query: { open: true, sort: 'plannedStartAt,asc', page, size: PAGE_SIZE } },
+        signal,
       }),
     ),
   );
@@ -49,7 +50,7 @@ export const useOpenOrders = (enabled: boolean): UseQueryResult<WorkOrder[]> => 
     queryKey: materialInputKeys.orders(),
     enabled,
     staleTime: 0,
-    queryFn: () => fetchOrders(client),
+    queryFn: ({ signal }) => fetchOrders(client, signal),
   });
 };
 
@@ -60,10 +61,11 @@ export const useOpenSessions = (workOrderId: number | null): UseQueryResult<Work
     queryKey: materialInputKeys.sessions(workOrderId),
     enabled: workOrderId !== null,
     staleTime: 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/production/work-sessions', {
           params: { query: { workOrderId: workOrderId ?? 0, open: true } },
+          signal,
         }),
       );
 
@@ -79,10 +81,11 @@ export const useOrderDetail = (workOrderId: number | null): UseQueryResult<WorkO
     queryKey: materialInputKeys.order(workOrderId),
     enabled: workOrderId !== null,
     retry: false,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}', {
           params: { path: { workOrderId: workOrderId ?? 0 } },
+          signal,
         }),
       ),
   });
@@ -96,9 +99,9 @@ export const usePlannedMold = (moldId: number | null): UseQueryResult<Mold> => {
     enabled: moldId !== null,
     staleTime: 60_000,
     retry: false,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/molds/{moldId}', { params: { path: { moldId: moldId ?? 0 } } }),
+        client.GET('/mdm/molds/{moldId}', { params: { path: { moldId: moldId ?? 0 } }, signal }),
       );
 
       return data.mold;

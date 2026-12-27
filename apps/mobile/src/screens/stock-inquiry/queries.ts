@@ -61,20 +61,26 @@ interface BalanceQuery {
   locationId?: number;
 }
 
-const fetchAll = (client: Client, query: BalanceQuery): Promise<Balance[]> =>
+const fetchAll = (client: Client, query: BalanceQuery, signal?: AbortSignal): Promise<Balance[]> =>
   fetchPages((page) =>
     runRequest(() =>
       client.GET('/inventory/balances', {
         params: { query: { ...query, page, size: PAGE_SIZE } },
+        signal,
       }),
     ),
   );
 
-const fetchLocations = (client: Client, warehouseId: number): Promise<Location[]> =>
+const fetchLocations = (
+  client: Client,
+  warehouseId: number,
+  signal?: AbortSignal,
+): Promise<Location[]> =>
   fetchPages((page) =>
     runRequest(() =>
       client.GET('/mdm/locations', {
         params: { query: { warehouseId, includeInactive: true, page, size: PAGE_SIZE } },
+        signal,
       }),
     ),
   );
@@ -86,12 +92,12 @@ export const useItemBalances = (warehouseId: number | null): UseQueryResult<Bala
     queryKey: stockInquiryKeys.items(warehouseId),
     enabled: warehouseId !== null,
     staleTime: 0,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (warehouseId === null) {
         throw new Error('창고를 알기 전에는 재고를 조회하지 않습니다.');
       }
 
-      return fetchAll(client, { groupBy: 'ITEM', warehouseId });
+      return fetchAll(client, { groupBy: 'ITEM', warehouseId }, signal);
     },
   });
 };
@@ -103,12 +109,12 @@ export const usePlaceBalances = (warehouseId: number | null): UseQueryResult<Bal
     queryKey: stockInquiryKeys.places(warehouseId),
     enabled: warehouseId !== null,
     staleTime: 0,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (warehouseId === null) {
         throw new Error('창고를 알기 전에는 재고를 조회하지 않습니다.');
       }
 
-      return fetchAll(client, { groupBy: 'LOCATION', warehouseId });
+      return fetchAll(client, { groupBy: 'LOCATION', warehouseId }, signal);
     },
   });
 };
@@ -123,12 +129,12 @@ export const useLotBalances = (
     queryKey: stockInquiryKeys.lots(warehouseId, itemId),
     enabled: warehouseId !== null && itemId !== null,
     staleTime: 0,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (warehouseId === null || itemId === null) {
         throw new Error('품목을 고르기 전에는 LOT 을 조회하지 않습니다.');
       }
 
-      return fetchAll(client, { groupBy: 'LOCATION', warehouseId, itemId });
+      return fetchAll(client, { groupBy: 'LOCATION', warehouseId, itemId }, signal);
     },
   });
 };
@@ -142,7 +148,7 @@ export const useOtherWarehouseStocks = (
   return useQuery({
     queryKey: stockInquiryKeys.elsewhere(itemId),
     staleTime: 0,
-    queryFn: () => fetchAll(client, { groupBy: 'LOCATION', itemId }),
+    queryFn: ({ signal }) => fetchAll(client, { groupBy: 'LOCATION', itemId }, signal),
     select: (rows) => warehouseStocksOf(rows.filter((row) => row.warehouseId !== warehouseId)),
   });
 };
@@ -157,12 +163,12 @@ export const useLocationBalances = ({
   return useQuery({
     queryKey: stockInquiryKeys.location(locationId),
     staleTime: 0,
-    queryFn: async () => {
-      if (isLeaf) return fetchAll(client, { groupBy: 'LOCATION', locationId });
+    queryFn: async ({ signal }) => {
+      if (isLeaf) return fetchAll(client, { groupBy: 'LOCATION', locationId }, signal);
 
       const [rows, locations] = await Promise.all([
-        fetchAll(client, { groupBy: 'LOCATION', warehouseId }),
-        fetchLocations(client, warehouseId),
+        fetchAll(client, { groupBy: 'LOCATION', warehouseId }, signal),
+        fetchLocations(client, warehouseId, signal),
       ]);
       const inside = locationIdsUnder(locationId, locations);
 

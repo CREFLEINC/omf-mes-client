@@ -22,9 +22,9 @@ export const useWarehouses = (): UseQueryResult<Warehouse[]> => {
 
   return useQuery({
     queryKey: ['product-receipt-warehouses'] as const,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { size: PAGE_SIZE } } }),
+        client.GET('/mdm/warehouses', { params: { query: { size: PAGE_SIZE } }, signal }),
       );
 
       return data.items.filter((warehouse) => warehouse.isActive);
@@ -40,7 +40,7 @@ export const useProductLotByNo = (lotNo: string | null): UseQueryResult<Lot | nu
     enabled: lotNo !== null && lotNo !== '',
     staleTime: 0,
     gcTime: 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (lotNo === null || lotNo === '') {
         throw new Error('LOT 라벨을 스캔하기 전에는 조회하지 않습니다.');
       }
@@ -54,6 +54,7 @@ export const useProductLotByNo = (lotNo: string | null): UseQueryResult<Lot | nu
       const detail = await runRequest(() =>
         client.GET('/trace/lots/{lotId}', {
           params: { path: { lotId: found.lotId }, query: { withProgress: true } },
+          signal,
         }),
       );
 
@@ -97,13 +98,16 @@ export const useLocationItemIds = (locationId: number | null): UseQueryResult<nu
   return useQuery({
     queryKey: ['product-receipt-location-items', locationId] as const,
     enabled: locationId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (locationId === null) {
         throw new Error('위치를 스캔하기 전에는 보관 품목을 조회하지 않습니다.');
       }
 
       const data = await runRequest(() =>
-        client.GET('/mdm/locations/{locationId}/items', { params: { path: { locationId } } }),
+        client.GET('/mdm/locations/{locationId}/items', {
+          params: { path: { locationId } },
+          signal,
+        }),
       );
 
       return data.items.map((each) => each.itemId);
@@ -149,9 +153,12 @@ export const useStockedLots = (lotIds: number[]): Map<number, StockedCheck> => {
       queryKey: ['product-receipt-stocked', lotId] as const,
       staleTime: 0,
       gcTime: 0,
-      queryFn: async () => {
+      queryFn: async ({ signal }) => {
         const data = await runRequest(() =>
-          client.GET('/inventory/balances', { params: { query: { lotId, size: PROBE_SIZE } } }),
+          client.GET('/inventory/balances', {
+            params: { query: { lotId, size: PROBE_SIZE } },
+            signal,
+          }),
         );
 
         return data.items;

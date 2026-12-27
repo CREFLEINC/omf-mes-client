@@ -32,13 +32,14 @@ export const usePickingOrders = (): UseQueryResult<PickingOrder[]> => {
 
   return useQuery({
     queryKey: pickingKeys.orders(),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const { rows } = await readEveryPage((page) =>
         runRequest(() =>
           client.GET('/logistics/picking-orders', {
             params: {
               query: { statusCode: OPEN_ORDER_STATUS, wholeLot: false, page, size: PAGE_SIZE },
             },
+            signal,
           }),
         ),
       );
@@ -64,7 +65,7 @@ export const usePickingOrder = (
     enabled: pickingOrderId !== null,
     staleTime: 0,
     refetchOnMount: 'always',
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (pickingOrderId === null) {
         throw new Error('요청을 고르기 전에는 라인을 조회하지 않습니다.');
       }
@@ -72,6 +73,7 @@ export const usePickingOrder = (
       const data = await runRequest(() =>
         client.GET('/logistics/picking-orders/{pickingOrderId}', {
           params: { path: { pickingOrderId } },
+          signal,
         }),
       );
 
@@ -91,7 +93,7 @@ export const useLotStock = (
     enabled: lotId !== null,
     staleTime: 0,
     retry: false,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (lotId === null) {
         throw new Error('LOT 을 확인하기 전에는 재고를 조회하지 않습니다.');
       }
@@ -109,6 +111,7 @@ export const useLotStock = (
                     size: PAGE_SIZE,
                   },
           },
+          signal,
         }),
       );
 
@@ -143,7 +146,7 @@ export const useLotPlaces = (
     enabled: lotId !== null && warehouseId !== null,
     staleTime: 0,
     retry: false,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (lotId === null || warehouseId === null) {
         throw new Error('LOT 을 확인하기 전에는 재고를 조회하지 않습니다.');
       }
@@ -151,6 +154,7 @@ export const useLotPlaces = (
       const data = await runRequest(() =>
         client.GET('/inventory/balances', {
           params: { query: { lotId, warehouseId, groupBy: 'LOCATION', size: PAGE_SIZE } },
+          signal,
         }),
       );
 

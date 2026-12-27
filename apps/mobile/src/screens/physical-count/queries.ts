@@ -19,11 +19,13 @@ const fetchAllLines = async (
   client: Client,
   inventoryCountId: number,
   filter: { locationId: number } | { uncountedOnly: true },
+  signal?: AbortSignal,
 ): Promise<InventoryCountLine[]> => {
   const pageOf = (page: number) =>
     runRequest(() =>
       client.GET('/inventory/counts/{inventoryCountId}/lines', {
         params: { path: { inventoryCountId }, query: { ...filter, page, size: PAGE_SIZE } },
+        signal,
       }),
     );
   const first = await pageOf(1);
@@ -49,10 +51,11 @@ export const useOpenCounts = (): UseQueryResult<InventoryCount[]> => {
     queryKey: ['physical-count-open'] as const,
     staleTime: 0,
     gcTime: 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/inventory/counts', {
           params: { query: { inProgressOnly: true, size: PAGE_SIZE } },
+          signal,
         }),
       );
 
@@ -66,9 +69,9 @@ export const useWarehouseNames = (): UseQueryResult<Map<number, string>> => {
 
   return useQuery({
     queryKey: ['physical-count-warehouses'] as const,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { size: PAGE_SIZE } } }),
+        client.GET('/mdm/warehouses', { params: { query: { size: PAGE_SIZE } }, signal }),
       );
 
       return new Map(data.items.map((each) => [each.warehouseId, each.warehouseName]));
@@ -155,12 +158,12 @@ export const useUncountedLocations = (
     enabled: inventoryCountId !== null,
     staleTime: 0,
     gcTime: 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (inventoryCountId === null) {
         throw new Error('실사를 고르기 전에는 남은 위치를 조회하지 않습니다.');
       }
 
-      const rows = await fetchAllLines(client, inventoryCountId, { uncountedOnly: true });
+      const rows = await fetchAllLines(client, inventoryCountId, { uncountedOnly: true }, signal);
       const byCode = new Map<string, UncountedLocation>();
 
       for (const { locationId, locationCode } of rows) {
@@ -186,7 +189,7 @@ export const useCountSummary = (
     enabled: inventoryCountId !== null,
     staleTime: 0,
     gcTime: 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (inventoryCountId === null) {
         throw new Error('실사를 고르기 전에는 진행을 조회하지 않습니다.');
       }
@@ -194,6 +197,7 @@ export const useCountSummary = (
       const data = await runRequest(() =>
         client.GET('/inventory/counts/{inventoryCountId}', {
           params: { path: { inventoryCountId } },
+          signal,
         }),
       );
 

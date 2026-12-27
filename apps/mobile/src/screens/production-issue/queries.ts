@@ -5,7 +5,12 @@ import { useApiClient } from '../../patterns/api-context';
 import { currentDeviceToken } from '../../patterns/device-token';
 import { noteServerAnswered, noteServerSilent } from '../../patterns/online-status';
 import { plantToday } from '../../patterns/plant-time';
-import { ApiRequestError, runRequest, type ApiCallResult } from '../../patterns/request';
+import {
+  ApiRequestError,
+  isAbortedRequest,
+  runRequest,
+  type ApiCallResult,
+} from '../../patterns/request';
 import { useThisTerminal } from '../../patterns/this-terminal';
 import {
   MATERIAL_ISSUE_REQUEST,
@@ -37,7 +42,7 @@ const runWholeLot = async <TData>(call: () => Promise<ApiCallResult<TData>>): Pr
   try {
     result = await call();
   } catch (cause) {
-    noteServerSilent();
+    if (!isAbortedRequest(cause)) noteServerSilent();
     throw new ApiRequestError(NETWORK_ERROR, { cause });
   }
 
@@ -69,9 +74,9 @@ export const useWarehouseFacts = (): ((warehouseId: number) => WarehouseFacts | 
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: productionIssueKeys.warehouses,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { size: 200 } } }),
+        client.GET('/mdm/warehouses', { params: { query: { size: 200 } }, signal }),
       );
 
       return new Map(
@@ -97,7 +102,7 @@ export const useWholeLotOrders = (
     enabled,
     staleTime: 0,
     refetchOnMount: 'always',
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const { rows } = await readEveryPage((page) =>
         runRequest(() =>
           client.GET('/logistics/picking-orders', {
@@ -110,6 +115,7 @@ export const useWholeLotOrders = (
                 size: PAGE_SIZE,
               },
             },
+            signal,
           }),
         ),
       );
@@ -127,10 +133,11 @@ export const useWholeLotOrder = (pickingOrderId: number | null): UseQueryResult<
     enabled: pickingOrderId !== null,
     staleTime: 0,
     refetchOnMount: 'always',
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/logistics/picking-orders/{pickingOrderId}', {
           params: { path: { pickingOrderId: pickingOrderId ?? 0 } },
+          signal,
         }),
       ),
   });
