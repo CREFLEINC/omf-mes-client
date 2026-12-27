@@ -193,10 +193,10 @@ export interface Lookups {
 
 export const useLookups = (plantId: number | null): UseQueryResult<Lookups> => {
   const { client } = useApiClient();
-  const queryClient = useQueryClient();
   return useQuery({
     queryKey: registrationKeys.lookups(plantId),
-    queryFn: async ({ signal }) => {
+    queryFn: async (context) => {
+      const { signal } = context;
       const [warehouses, reasons, uoms] = await Promise.all([
         runRequest(() =>
           client.GET('/mdm/warehouses', {
@@ -223,7 +223,7 @@ export const useLookups = (plantId: number | null): UseQueryResult<Lookups> => {
             signal,
           }),
         ),
-        fetchUomList(queryClient, client),
+        fetchUomList(context, client),
       ]);
       const labelOf = (item: (typeof reasons.items)[number]): string =>
         masterName(item, item.codeName.trim() === '' ? item.code : item.codeName);

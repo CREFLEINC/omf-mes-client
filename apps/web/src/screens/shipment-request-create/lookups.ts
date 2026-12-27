@@ -1,6 +1,6 @@
 import { getItem, type ApiClient } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { useApiClient } from '../../patterns/api-context';
@@ -276,11 +276,10 @@ export const useItemNames = (itemIds: readonly (number | null)[]): ItemNameLooku
 
 export const useUomOptions = (): LookupResult => {
   const { client } = useApiClient();
-  const queryClient = useQueryClient();
 
   const query = useQuery({
     queryKey: lookupKeys.uoms,
-    queryFn: () => fetchUomList(queryClient, client),
+    queryFn: (context) => fetchUomList(context, client),
   });
 
   const data = query.data;

@@ -1,5 +1,5 @@
 import type { ApiClient } from '@omf-mes/api-client';
-import { useQuery, type UseQueryResult, useQueryClient } from '@tanstack/react-query';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
@@ -127,10 +127,10 @@ const nameOf = (value: string | null | undefined, fallback: string): string =>
 
 export const useLookups = (): UseQueryResult<Lookups> => {
   const { client } = useApiClient();
-  const queryClient = useQueryClient();
   return useQuery({
     queryKey: [ROOT, 'lookups'],
-    queryFn: async ({ signal }) => {
+    queryFn: async (context) => {
+      const { signal } = context;
       const [warehouses, releaseReasons, reinstatementReasons, uoms, holdReasons] =
         await Promise.all([
           runRequest(() =>
@@ -151,7 +151,7 @@ export const useLookups = (): UseQueryResult<Lookups> => {
               signal,
             }),
           ),
-          fetchUomList(queryClient, client),
+          fetchUomList(context, client),
           runRequest(() =>
             client.GET('/mdm/code-values', {
               params: { query: { codeGroupCode: 'LOT_HOLD_REASON' } },

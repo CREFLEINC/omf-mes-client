@@ -1,4 +1,4 @@
-import { useQuery, type UseQueryResult, useQueryClient } from '@tanstack/react-query';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { masterName } from '../../patterns/master-name';
@@ -68,11 +68,10 @@ export const useItemTypeLookup = (): CodeLookup => {
 
 export const useUomLookup = (): CodeLookup => {
   const { client } = useApiClient();
-  const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: erpItemKeys.uoms,
-    queryFn: async () => {
-      const data = await fetchUomList(queryClient, client);
+    queryFn: async (context) => {
+      const data = await fetchUomList(context, client);
       return data.items.map((item) => ({ value: String(item.uomId), label: item.uomCode }));
     },
   });

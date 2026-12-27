@@ -1,5 +1,5 @@
 import type { components } from '@omf-mes/api-client';
-import { useQuery, type UseQueryResult, useQueryClient } from '@tanstack/react-query';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
@@ -185,11 +185,10 @@ const NO_UOMS: UomLookup[] = [];
 
 export const useUomLookup = (): UomLookupResult => {
   const { client } = useApiClient();
-  const queryClient = useQueryClient();
 
   const uoms = useQuery({
     queryKey: ['lookups', 'uoms'] as const,
-    queryFn: () => fetchUomList(queryClient, client),
+    queryFn: (context) => fetchUomList(context, client),
   });
 
   return {

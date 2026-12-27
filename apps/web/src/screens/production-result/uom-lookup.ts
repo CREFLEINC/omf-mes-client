@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchUomList } from '../../patterns/uom-list';
@@ -10,12 +10,11 @@ export interface UomLookup {
 
 export const useUomLookup = (): UomLookup => {
   const { client } = useApiClient();
-  const queryClient = useQueryClient();
 
   const query = useQuery({
     queryKey: ['production-result', 'uoms'] as const,
-    queryFn: async () => {
-      const data = await fetchUomList(queryClient, client);
+    queryFn: async (context) => {
+      const data = await fetchUomList(context, client);
 
       return new Map(
         data.items.map((uom) => [uom.uomId, { code: uom.uomCode, decimalScale: uom.decimalScale }]),

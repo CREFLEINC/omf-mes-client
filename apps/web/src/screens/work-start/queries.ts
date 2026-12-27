@@ -6,7 +6,6 @@ import {
   type InfiniteData,
   type UseInfiniteQueryResult,
   type UseQueryResult,
-  useQueryClient,
 } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -250,12 +249,11 @@ export const useSessionWorkers = (
 
 export const useUomCodes = (): UseQueryResult<Map<number, string>> => {
   const { client } = useApiClient();
-  const queryClient = useQueryClient();
 
   return useQuery({
     queryKey: workStartKeys.uoms(),
-    queryFn: async (): Promise<Map<number, string>> => {
-      const data = await fetchUomList(queryClient, client);
+    queryFn: async (context): Promise<Map<number, string>> => {
+      const data = await fetchUomList(context, client);
 
       return new Map(data.items.map((uom) => [uom.uomId, uom.uomCode]));
     },

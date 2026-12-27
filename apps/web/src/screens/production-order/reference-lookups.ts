@@ -1,5 +1,5 @@
 import { messages, named } from '@omf-mes/i18n';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
@@ -102,10 +102,9 @@ export const useUomReferenceLookup = (): ReferenceLookupResult & {
   decimalScaleOf: (id: number) => number | undefined;
 } => {
   const { client } = useApiClient();
-  const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: productionOrderReferenceKeys.uoms,
-    queryFn: () => fetchUomList(queryClient, client),
+    queryFn: (context) => fetchUomList(context, client),
   });
 
   return {

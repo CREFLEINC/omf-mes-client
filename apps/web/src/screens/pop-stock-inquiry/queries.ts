@@ -13,7 +13,6 @@ import {
   useQuery,
   type InfiniteData,
   type UseQueryResult,
-  useQueryClient,
 } from '@tanstack/react-query';
 
 import { locationMarkerLabel } from '../../patterns/location-label';
@@ -91,12 +90,11 @@ export const useWarehouses = (): UseQueryResult<Warehouse[]> => {
 
 export const useUomCodes = (): ((uomId: number) => string) => {
   const { client } = useApiClient();
-  const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: popStockKeys.uoms,
     staleTime: 5 * 60_000,
-    queryFn: async () => {
-      const data = await fetchUomList(queryClient, client);
+    queryFn: async (context) => {
+      const data = await fetchUomList(context, client);
 
       return new Map(data.items.map((uom) => [uom.uomId, uom.uomCode]));
     },

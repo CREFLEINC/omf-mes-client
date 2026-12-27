@@ -284,11 +284,10 @@ export const lookupKeys = {
 
 export const useUomOptions = (excludeCodes?: ReadonlySet<string>): LookupResult => {
   const { client } = useApiClient();
-  const queryClient = useQueryClient();
 
   const uoms = useQuery({
     queryKey: lookupKeys.uoms,
-    queryFn: () => fetchUomList(queryClient, client),
+    queryFn: (context) => fetchUomList(context, client),
   });
 
   const data = uoms.data;

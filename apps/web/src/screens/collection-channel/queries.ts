@@ -1,4 +1,4 @@
-import { useQuery, type UseQueryResult, useQueryClient } from '@tanstack/react-query';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
@@ -175,11 +175,10 @@ const NO_UOMS: CodeOption[] = [];
 
 export const useUomLookup = (): UomLookupResult => {
   const { client } = useApiClient();
-  const queryClient = useQueryClient();
 
   const uoms = useQuery({
     queryKey: ['lookups', 'uoms'] as const,
-    queryFn: () => fetchUomList(queryClient, client),
+    queryFn: (context) => fetchUomList(context, client),
   });
 
   const data = uoms.data;
@@ -303,11 +302,10 @@ export const useInspectionItemSpecs = (
 
 export const useUomCodeById = (): Map<number, string> => {
   const { client } = useApiClient();
-  const queryClient = useQueryClient();
 
   const uoms = useQuery({
     queryKey: ['lookups', 'uoms'] as const,
-    queryFn: () => fetchUomList(queryClient, client),
+    queryFn: (context) => fetchUomList(context, client),
   });
 
   return new Map((uoms.data?.items ?? []).map((uom) => [uom.uomId, uom.uomCode]));

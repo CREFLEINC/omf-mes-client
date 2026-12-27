@@ -1,5 +1,5 @@
 import type { ApiClient, components } from '@omf-mes/api-client';
-import { useQuery, type UseQueryResult, useQueryClient } from '@tanstack/react-query';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
@@ -157,12 +157,11 @@ const toCreateBody = (v: SaveResultVariables): InspectionResultCreate => ({
 
 export const useUoms = (): UseQueryResult<Uom[]> => {
   const { client } = useApiClient();
-  const queryClient = useQueryClient();
 
   return useQuery({
     queryKey: ['pqc-inspection', 'uoms'] as const,
-    queryFn: async (): Promise<Uom[]> => {
-      const data = await fetchUomList(queryClient, client);
+    queryFn: async (context): Promise<Uom[]> => {
+      const data = await fetchUomList(context, client);
 
       return data.items;
     },

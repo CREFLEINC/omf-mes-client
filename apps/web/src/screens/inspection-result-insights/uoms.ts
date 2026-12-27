@@ -1,5 +1,5 @@
 import { getItem } from '@omf-mes/api-client';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 
 import type { InspectionInsightFilters } from './filters';
 import { useInspectionResults } from './queries';
@@ -25,12 +25,11 @@ export const useItemUomCode = (itemId: string): string | null => {
 
 export const useUomCodeOf = (isEnabled = true): ((uomId: number | undefined) => string | null) => {
   const { client } = useApiClient();
-  const queryClient = useQueryClient();
   const uoms = useQuery({
     queryKey: ['inspection-result-insights', 'uoms'],
     enabled: isEnabled,
-    queryFn: async () => {
-      const data = await fetchUomList(queryClient, client);
+    queryFn: async (context) => {
+      const data = await fetchUomList(context, client);
       return new Map(data.items.map((uom) => [uom.uomId, uom.uomCode]));
     },
   });

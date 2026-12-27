@@ -458,10 +458,9 @@ export const useLotNumbers = (
 
 export const useUomScales = (): UomScaleOf => {
   const { client } = useApiClient();
-  const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: lookupKeys.uoms,
-    queryFn: () => fetchUomList(queryClient, client),
+    queryFn: (context) => fetchUomList(context, client),
   });
 
   return (uomId) => {

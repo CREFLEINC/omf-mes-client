@@ -1,10 +1,5 @@
 import type { components } from '@omf-mes/api-client';
-import {
-  useQuery,
-  type QueryClient,
-  type UseQueryResult,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { useQuery, type QueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
@@ -317,7 +312,6 @@ export const usePlantRows = (): UseQueryResult<components['schemas']['Plant'][]>
 
 export const useLookupOptions = (): LookupResult => {
   const { client } = useApiClient();
-  const queryClient = useQueryClient();
 
   const plants = useQuery({
     queryKey: lookupKeys.list('plants'),
@@ -337,7 +331,7 @@ export const useLookupOptions = (): LookupResult => {
 
   const uoms = useQuery({
     queryKey: lookupKeys.list('uoms'),
-    queryFn: () => fetchUomList(queryClient, client),
+    queryFn: (context) => fetchUomList(context, client),
   });
 
   const useCodeGroup = (codeGroupCode: string) =>

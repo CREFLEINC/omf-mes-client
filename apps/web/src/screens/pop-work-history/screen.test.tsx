@@ -332,7 +332,10 @@ const routes = (sent: Sent[]): StubRoute[] => [
   {
     match: (request) => pathOf(request) === '/mdm/uoms',
     respond: () =>
-      jsonResponse({ items: [{ uomId: 5, uomCode: 'EA', uomName: '개', decimalScale: 0 }] }),
+      jsonResponse({
+        items: [{ uomId: 5, uomCode: 'EA', uomName: '개', decimalScale: 0 }],
+        page: { page: 1, size: 200, total: 1 },
+      }),
   },
   {
     match: (request) => pathOf(request) === '/mdm/code-values',
