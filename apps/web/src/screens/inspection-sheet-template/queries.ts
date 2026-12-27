@@ -32,7 +32,7 @@ export const useTemplates = (
     queryKey: templateKeys.list(status, itemId),
     enabled,
     placeholderData: keepPreviousData,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const { rows } = await readEveryPage((page) =>
         runRequest(() =>
           client.GET('/quality/inspection-sheet-templates', {
@@ -44,6 +44,7 @@ export const useTemplates = (
                 size: FETCH_SIZE,
               },
             },
+            signal,
           }),
         ),
       );

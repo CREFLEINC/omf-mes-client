@@ -90,10 +90,12 @@ export const usePlants = (): UseQueryResult<Plant[]> => {
   const inCurrentPlant = useCurrentPlantFilter();
   return useQuery({
     queryKey: statusKeys.plants,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await fetchAllPages((page, size) =>
-          runRequest(() => client.GET('/mdm/plants', { params: { query: { page, size } } })),
+          runRequest(() =>
+            client.GET('/mdm/plants', { params: { query: { page, size } }, signal }),
+          ),
         )
       ).items,
     select: (plants) =>
@@ -170,12 +172,13 @@ export const useWarehouseOptions = (plantId: number | null): UseQueryResult<Opti
   return useQuery({
     queryKey: statusKeys.warehouses(plantId ?? 0),
     enabled: plantId !== null,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await fetchAllPages((page, size) =>
           runRequest(() =>
             client.GET('/mdm/warehouses', {
               params: { query: { plantId: plantId ?? 0, includeInactive: false, page, size } },
+              signal,
             }),
           ),
         )

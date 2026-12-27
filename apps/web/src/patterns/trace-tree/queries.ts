@@ -206,11 +206,12 @@ export const usePartnerLabel = (id: number | null, role: PartnerRole): string =>
     queryKey: traceTreeKeys.partners(role),
     enabled: id !== null,
     staleTime: 5 * 60_000,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const all = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/mdm/partners', {
             params: { query: { roleTypeCode: role, includeInactive: true, page, size } },
+            signal,
           }),
         ),
       );

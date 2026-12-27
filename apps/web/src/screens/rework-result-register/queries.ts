@@ -118,11 +118,11 @@ export const useReworkProductionLots = (workOrderId: number | null) => {
   return useQuery({
     queryKey: reworkResultKeys.productionLots(workOrderId ?? 0),
     enabled: workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) throw new Error('작업지시가 없습니다.');
       const { items } = await fetchAllPages((page, size) =>
         runRequest(() =>
-          client.GET('/trace/lots', { params: { query: { workOrderId, page, size } } }),
+          client.GET('/trace/lots', { params: { query: { workOrderId, page, size } }, signal }),
         ),
       );
       return productionLotsOf(workOrderId, items);

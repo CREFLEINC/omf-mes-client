@@ -33,11 +33,12 @@ export const useItemInspectionLevelHistories = (itemId: number) => {
 
   return useQuery({
     queryKey: inspectionLevelKeys.itemHistory(itemId),
-    queryFn: async (): Promise<ItemInspectionLevelHistory[]> => {
+    queryFn: async ({ signal }): Promise<ItemInspectionLevelHistory[]> => {
       const { rows } = await readEveryPage((page): Promise<Paged<ItemInspectionLevelHistory>> =>
         runRequest(() =>
           client.GET('/quality/item-inspection-level-histories', {
             params: { query: { itemId, page, size: ALL_PAGE_SIZE } },
+            signal,
           }),
         ),
       );

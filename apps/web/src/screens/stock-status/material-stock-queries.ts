@@ -78,7 +78,8 @@ export const useMaterialBalances = (
   return useQuery({
     queryKey: [...balanceKeys.all, 'material-locations', query] as const,
     enabled: query !== null,
-    queryFn: async () => (await fetchWholeBalances(client, query as BalanceListQuery)).items,
+    queryFn: async ({ signal }) =>
+      (await fetchWholeBalances(client, query as BalanceListQuery, { signal })).items,
   });
 };
 
@@ -92,11 +93,12 @@ export const useOpenPurchases = (
   return useQuery({
     queryKey: materialStockKeys.openPurchases(plantId, itemId),
     enabled,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const all = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/logistics/purchase-order-lines', {
             params: { query: { plantId, itemId, openOnly: true, page, size } },
+            signal,
           }),
         ),
       );
@@ -131,11 +133,12 @@ export const useLocationNames = (warehouseIds: readonly number[]): ReferenceSour
   const results = useQueries({
     queries: [...new Set(warehouseIds)].map((warehouseId) => ({
       queryKey: ['stock-status-lookups', 'all-locations', warehouseId] as const,
-      queryFn: () =>
+      queryFn: ({ signal }) =>
         fetchAllPages((page, size) =>
           runRequest(() =>
             client.GET('/mdm/locations', {
               params: { query: { warehouseId, includeInactive: true, page, size } },
+              signal,
             }),
           ),
         ),

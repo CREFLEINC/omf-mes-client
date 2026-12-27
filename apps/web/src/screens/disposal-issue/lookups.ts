@@ -274,14 +274,14 @@ export const useDisposalPartnerOptions = (
   const query = useQuery({
     queryKey: lookupKeys.disposalPartners(roleTypeCode),
     enabled: isFetching,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (isDisposalPartnerRolePending(roleTypeCode)) {
         throw new Error('폐기처리 역할 코드가 확정되기 전에는 거래처 선택지를 조회하지 않습니다.');
       }
 
       return fetchAllPages((page, size) =>
         runRequest(() =>
-          client.GET('/mdm/partners', { params: { query: { roleTypeCode, page, size } } }),
+          client.GET('/mdm/partners', { params: { query: { roleTypeCode, page, size } }, signal }),
         ),
       );
     },

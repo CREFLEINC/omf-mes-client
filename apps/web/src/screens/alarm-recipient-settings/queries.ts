@@ -90,11 +90,12 @@ export const useRecipientCandidates = (
     queryKey: alarmRecipientKeys.candidates(keyword),
     enabled,
     placeholderData: keepPreviousData,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/app/notification-settings/recipient-candidates', {
             params: { query: { ...(keyword === '' ? {} : { keyword }), page, size } },
+            signal,
           }),
         ),
       ),

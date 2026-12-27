@@ -100,11 +100,12 @@ const useInputStatus = (workOrderId: number): { text: string; isShort: boolean }
     queryKey: popWorkStepKeys.inputs(workOrderId),
     enabled: isScanManaged && requirements.length > 0,
     staleTime: STALE_MS,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/production/material-consumptions', {
             params: { query: { workOrderId, page, size } },
+            signal,
           }),
         ),
       );

@@ -122,11 +122,12 @@ export const useGroupOptions = (plantId: string): GroupOptionsResult => {
   const result = useQuery({
     queryKey: ['equipment-groups', 'options', plantId] as const,
     enabled: 'plantId' in query,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/mdm/equipment-groups', {
             params: { query: { ...query, includeInactive: true, page, size } },
+            signal,
           }),
         ),
       ),

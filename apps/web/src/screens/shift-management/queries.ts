@@ -35,10 +35,12 @@ export const usePlants = (scopes: readonly SessionScope[]): UseQueryResult<Plant
   const { client } = useApiClient();
   return useQuery({
     queryKey: shiftKeys.plants,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await fetchAllPages((page, size) =>
-          runRequest(() => client.GET('/mdm/plants', { params: { query: { page, size } } })),
+          runRequest(() =>
+            client.GET('/mdm/plants', { params: { query: { page, size } }, signal }),
+          ),
         )
       ).items,
     select: (plants) =>
@@ -53,7 +55,7 @@ export const useShifts = (plantId: number | 'all' | null): UseQueryResult<Shift[
   return useQuery({
     queryKey: shiftKeys.list(plantId === 'all' ? 0 : (plantId ?? -1)),
     enabled: plantId !== null,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await fetchAllPages((page, size) =>
           runRequest(() =>
@@ -66,6 +68,7 @@ export const useShifts = (plantId: number | 'all' | null): UseQueryResult<Shift[
                   size,
                 },
               },
+              signal,
             }),
           ),
         )

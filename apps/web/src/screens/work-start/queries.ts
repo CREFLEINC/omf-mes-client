@@ -180,11 +180,12 @@ export const useEquipmentChoices = (
     queryKey: workStartKeys.equipments(plantId ?? 0),
     enabled: enabled && plantId !== null,
     retry: false,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/mdm/equipments', {
             params: { query: { plantId: plantId ?? 0, statusCode: 'IN_SERVICE', page, size } },
+            signal,
           }),
         ),
       );

@@ -116,9 +116,11 @@ export const useProcessLabels = (): ((processId: number | null | undefined) => s
 
   const processes = useQuery({
     queryKey: ['defect-cause-code', 'process-labels'],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       fetchAllPages((page, size) =>
-        runRequest(() => client.GET('/mdm/processes', { params: { query: { page, size } } })),
+        runRequest(() =>
+          client.GET('/mdm/processes', { params: { query: { page, size } }, signal }),
+        ),
       ),
   });
 
@@ -145,11 +147,12 @@ export const useDefectCodesWithUsage = () => {
 
   return useQuery({
     queryKey: mappingKeys.defects,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/quality/defect-codes', {
             params: { query: { includeInactive: true, withUsage: true, page, size } },
+            signal,
           }),
         ),
       ),
@@ -161,9 +164,11 @@ export const useAllProcesses = () => {
 
   return useQuery({
     queryKey: mappingKeys.processes,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       fetchAllPages((page, size) =>
-        runRequest(() => client.GET('/mdm/processes', { params: { query: { page, size } } })),
+        runRequest(() =>
+          client.GET('/mdm/processes', { params: { query: { page, size } }, signal }),
+        ),
       ),
   });
 };

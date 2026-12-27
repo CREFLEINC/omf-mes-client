@@ -249,7 +249,7 @@ export const useEquipmentGroupTargets = (
   const lines = useQuery({
     queryKey: ['lookups', 'production-lines', plantId] as const,
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/mdm/production-lines', {
@@ -261,6 +261,7 @@ export const useEquipmentGroupTargets = (
                 size,
               },
             },
+            signal,
           }),
         ),
       ),

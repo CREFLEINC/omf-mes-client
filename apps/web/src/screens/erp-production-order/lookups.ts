@@ -61,11 +61,12 @@ const useCodeLookup = (groupCode: string): CodeLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.codes(groupCode),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/mdm/code-values', {
             params: { query: { codeGroupCode: groupCode, includeInactive: true, page, size } },
+            signal,
           }),
         ),
       );

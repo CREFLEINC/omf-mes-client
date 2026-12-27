@@ -172,11 +172,12 @@ export const useStorageLocationNames = (): ((code: string | null) => string) => 
 
   const query = useQuery({
     queryKey: lookupKeys.storageLocations,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/mdm/code-values', {
             params: { query: { codeGroupCode: 'SL_TYPE', includeInactive: true, page, size } },
+            signal,
           }),
         ),
       );

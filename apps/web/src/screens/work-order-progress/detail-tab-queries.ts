@@ -22,12 +22,13 @@ export const useWorkOrderIssueRequests = (
 
   return useQuery({
     queryKey: workOrderDetailTabKeys.issueRequests(workOrderId),
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await fetchAllPages((page, size) =>
           runRequest(() =>
             client.GET('/logistics/material-issue-requests', {
               params: { query: { workOrderId, page, size } },
+              signal,
             }),
           ),
         )
@@ -42,12 +43,13 @@ export const useWorkOrderInspections = (
 
   return useQuery({
     queryKey: workOrderDetailTabKeys.inspections(workOrderId),
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await fetchAllPages((page, size) =>
           runRequest(() =>
             client.GET('/quality/inspection-requests', {
               params: { query: { workOrderId, page, size } },
+              signal,
             }),
           ),
         )
@@ -69,12 +71,13 @@ export const useWorkOrderConsumptions = (
 
   return useQuery({
     queryKey: ['work-order-progress', 'detail-tab', 'consumptions', workOrderId] as const,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await fetchAllPages((page, size) =>
           runRequest(() =>
             client.GET('/production/material-consumptions', {
               params: { query: { workOrderId, page, size } },
+              signal,
             }),
           ),
         )

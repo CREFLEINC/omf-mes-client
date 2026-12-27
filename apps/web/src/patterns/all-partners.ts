@@ -27,11 +27,12 @@ export const useAllPartners = <T = AllPartners>(
     staleTime: ALL_PARTNERS_STALE_MS,
     ...(options.retry === undefined ? {} : { retry: options.retry }),
     ...(options.select === undefined ? {} : { select: options.select }),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/mdm/partners', {
             params: { query: { includeInactive: true, page, size } },
+            signal,
           }),
         ),
       ),

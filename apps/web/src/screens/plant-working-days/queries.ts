@@ -44,10 +44,12 @@ export const usePlants = (scopes: readonly DataScope[]): UseQueryResult<Plant[]>
   const { client } = useApiClient();
   return useQuery({
     queryKey: plantWorkingDaysKeys.plants,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await fetchAllPages((page, size) =>
-          runRequest(() => client.GET('/mdm/plants', { params: { query: { page, size } } })),
+          runRequest(() =>
+            client.GET('/mdm/plants', { params: { query: { page, size } }, signal }),
+          ),
         )
       ).items,
     select: (plants) =>
@@ -69,12 +71,13 @@ export const useWorkingDayPolicies = (): UseQueryResult<WorkingDayPolicies> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: plantWorkingDaysKeys.policies,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const items = (
         await fetchAllPages((page, size) =>
           runRequest(() =>
             client.GET('/app/operation-policies', {
               params: { query: { policyCode: WORKING_DAYS_POLICY_CODE, page, size } },
+              signal,
             }),
           ),
         )
@@ -85,6 +88,7 @@ export const useWorkingDayPolicies = (): UseQueryResult<WorkingDayPolicies> => {
         const { response } = await runRequestWithResponse(() =>
           client.GET('/app/operation-policies/{operationPolicyId}', {
             params: { path: { operationPolicyId: policy.operationPolicyId } },
+            signal,
           }),
         );
         const etag = response.headers.get('ETag');

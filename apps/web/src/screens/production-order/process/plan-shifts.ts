@@ -55,11 +55,12 @@ const useProcessTypeById = () => {
   return useQuery({
     queryKey: ['plan-shifts', 'process-types'],
     staleTime: 5 * 60_000,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const { items } = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/mdm/processes', {
             params: { query: { includeInactive: true, page, size } },
+            signal,
           }),
         ),
       );

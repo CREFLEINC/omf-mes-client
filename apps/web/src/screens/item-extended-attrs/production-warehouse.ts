@@ -76,11 +76,12 @@ export const useProductionWarehouses = (
   return useQuery({
     queryKey: ['item-extended-attrs-production-warehouses', plantId],
     enabled: plantId !== '',
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const { items } = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/mdm/warehouses', {
             params: { query: { plantId: Number(plantId), includeInactive: false, page, size } },
+            signal,
           }),
         ),
       );

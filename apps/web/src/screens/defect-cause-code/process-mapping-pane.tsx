@@ -129,11 +129,11 @@ export const ProcessMappingPane = () => {
   const defectsQuery = useDefectCodesWithUsage();
   const processesQuery = useQuery({
     queryKey: mappingKeys.processes,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       fetchAllPages(
         (page, size) =>
           runRequest(() =>
-            client.GET('/mdm/processes', { params: { query: { page, size } } }),
+            client.GET('/mdm/processes', { params: { query: { page, size } }, signal }),
           ) as Promise<ListResponse<Process>>,
       ),
   });

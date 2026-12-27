@@ -49,10 +49,13 @@ export const usePlantOptions = (): SelectOption[] => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: workerKeys.plants,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await fetchAllPages((page, size) =>
         runRequest(() =>
-          client.GET('/mdm/plants', { params: { query: { includeInactive: true, page, size } } }),
+          client.GET('/mdm/plants', {
+            params: { query: { includeInactive: true, page, size } },
+            signal,
+          }),
         ),
       );
       return data.items.map((item) => ({
@@ -68,11 +71,12 @@ export const useDepartmentOptions = (): SelectOption[] => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: workerKeys.departments,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/mdm/departments', {
             params: { query: { includeInactive: true, page, size } },
+            signal,
           }),
         ),
       );
