@@ -1,4 +1,4 @@
-import { getInboundLot, getLot, type InboundLotDetail } from '@omf-mes/api-client';
+import { getInboundLot, getLot, type InboundLotDetail, readEveryPage } from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
@@ -190,21 +190,15 @@ export const usePendingLots = (workerId: number | null): UseQueryResult<PendingL
         throw new Error('작업자를 확인하기 전에는 적치 대기 LOT 을 조회하지 않습니다.');
       }
 
-      const items: PendingLot[] = [];
-
-      for (let page = 1; ; page += 1) {
-        const data = await runRequest(() =>
+      const { rows, total } = await readEveryPage((page) =>
+        runRequest(() =>
           client.GET('/logistics/putaway-pending-lots', {
             params: { query: { page, size: PENDING_PAGE_SIZE } },
           }),
-        );
+        ),
+      );
 
-        items.push(...data.items);
-
-        if (data.items.length === 0 || items.length >= data.page.total) {
-          return { items, total: data.page.total };
-        }
-      }
+      return { items: rows, total };
     },
   });
 };

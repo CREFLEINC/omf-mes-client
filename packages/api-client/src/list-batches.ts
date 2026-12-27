@@ -1,3 +1,4 @@
+import { EVERY_PAGE_LIMIT } from './every-page';
 import type { components } from './generated/api';
 import type { GoodsIssueListed, WorkOrderListed } from './list-extras';
 import { createBatchedRead, type BatchAnswer, type Client } from './read-batch';
@@ -18,12 +19,16 @@ const allRows = async <Row>(
   read: (page: number) => Promise<Paged<Row>>,
 ): Promise<{ rows?: Row[]; error?: unknown; response: Response }> => {
   const rows: Row[] = [];
+  let page = 1;
 
-  for (let page = 1; ; page += 1) {
+  for (;;) {
     const { data, error, response } = await read(page);
     if (data === undefined) return { error, response };
     rows.push(...data.items);
-    if (data.items.length === 0 || rows.length >= data.page.total) return { rows, response };
+
+    const isLast = data.items.length === 0 || rows.length >= data.page.total;
+    if (isLast || page >= EVERY_PAGE_LIMIT) return { rows, response };
+    page += 1;
   }
 };
 

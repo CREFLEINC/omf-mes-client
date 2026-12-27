@@ -1,4 +1,5 @@
 import type { ApiClient, components, MaterialStockPage, paths } from '@omf-mes/api-client';
+import { readEveryPage } from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -276,23 +277,17 @@ export const useIssueRequests = (warehouseId: number): UseQueryResult<PickingOrd
     queryKey: ['pop-home', 'issue-requests', warehouseId],
     refetchInterval: HOME_STATUS_INTERVAL_MS,
     queryFn: async () => {
-      const orders: PickingOrder[] = [];
-      let received = 0;
-
-      for (let page = 1; ; page += 1) {
-        const data = await runRequest(() =>
+      const { rows } = await readEveryPage((page) =>
+        runRequest(() =>
           client.GET('/logistics/picking-orders', {
             params: {
               query: { statusCode: 'REGISTERED', warehouseId, page, size: ISSUE_REQUEST_PAGE_SIZE },
             },
           }),
-        );
-        received += data.items.length;
-        orders.push(
-          ...data.items.filter((each) => each.sourceDocumentTypeCode === 'MATERIAL_ISSUE_REQUEST'),
-        );
-        if (data.items.length === 0 || received >= data.page.total) return orders;
-      }
+        ),
+      );
+
+      return rows.filter((each) => each.sourceDocumentTypeCode === 'MATERIAL_ISSUE_REQUEST');
     },
   });
 };

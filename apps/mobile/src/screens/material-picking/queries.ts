@@ -1,4 +1,4 @@
-import { getLocation } from '@omf-mes/api-client';
+import { getLocation, readEveryPage } from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -33,27 +33,17 @@ export const usePickingOrders = (): UseQueryResult<PickingOrder[]> => {
   return useQuery({
     queryKey: pickingKeys.orders(),
     queryFn: async () => {
-      const orders: PickingOrder[] = [];
-      let received = 0;
-
-      for (let page = 1; ; page += 1) {
-        const data = await runRequest(() =>
+      const { rows } = await readEveryPage((page) =>
+        runRequest(() =>
           client.GET('/logistics/picking-orders', {
             params: {
               query: { statusCode: OPEN_ORDER_STATUS, wholeLot: false, page, size: PAGE_SIZE },
             },
           }),
-        );
+        ),
+      );
 
-        received += data.items.length;
-        orders.push(
-          ...data.items.filter((each) => each.sourceDocumentTypeCode === MATERIAL_ISSUE_REQUEST),
-        );
-
-        if (data.items.length === 0 || received >= data.page.total) {
-          return orders;
-        }
-      }
+      return rows.filter((each) => each.sourceDocumentTypeCode === MATERIAL_ISSUE_REQUEST);
     },
   });
 };

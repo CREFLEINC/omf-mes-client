@@ -1,4 +1,4 @@
-import { getItem } from '@omf-mes/api-client';
+import { getItem, readEveryPage } from '@omf-mes/api-client';
 import {
   type InfiniteData,
   useInfiniteQuery,
@@ -219,23 +219,18 @@ const fetchPartners = async (
   client: ItemClient,
   roleTypeCode: 'SUPPLIER' | 'CUSTOMER',
 ): Promise<SupplierSummary[]> => {
-  const partners: SupplierSummary[] = [];
-
-  for (let page = 1; ; page += 1) {
-    const data = await runRequest(() =>
+  const { rows } = await readEveryPage((page) =>
+    runRequest(() =>
       client.GET('/mdm/partners', {
         params: { query: { roleTypeCode, page, size: PARTNER_PAGE_SIZE } },
       }),
-    );
+    ),
+  );
 
-    for (const partner of data.items) {
-      partners.push({ partnerId: partner.partnerId, partnerName: partner.partnerName });
-    }
-
-    if (data.items.length < PARTNER_PAGE_SIZE || partners.length >= data.page.total) {
-      return partners;
-    }
-  }
+  return rows.map((partner) => ({
+    partnerId: partner.partnerId,
+    partnerName: partner.partnerName,
+  }));
 };
 
 export const useSuppliers = (enabled: boolean): UseQueryResult<SupplierSummary[]> => {

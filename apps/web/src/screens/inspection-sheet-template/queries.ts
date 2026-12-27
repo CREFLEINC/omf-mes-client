@@ -1,4 +1,5 @@
 import type { InspectionSheetTemplate } from '@omf-mes/api-client';
+import { readEveryPage } from '@omf-mes/api-client';
 import { keepPreviousData, useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -32,9 +33,8 @@ export const useTemplates = (
     enabled,
     placeholderData: keepPreviousData,
     queryFn: async () => {
-      const items: InspectionSheetTemplate[] = [];
-      for (let page = 1; ; page += 1) {
-        const response = await runRequest(() =>
+      const { rows } = await readEveryPage((page) =>
+        runRequest(() =>
           client.GET('/quality/inspection-sheet-templates', {
             params: {
               query: {
@@ -45,10 +45,10 @@ export const useTemplates = (
               },
             },
           }),
-        );
-        items.push(...response.items);
-        if (items.length >= response.page.total || response.items.length === 0) return items;
-      }
+        ),
+      );
+
+      return rows;
     },
   });
 };

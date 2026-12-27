@@ -1,4 +1,4 @@
-import { getItem, type MaterialInputCheck } from '@omf-mes/api-client';
+import { getItem, type MaterialInputCheck, readEveryPage } from '@omf-mes/api-client';
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -31,18 +31,15 @@ export const materialInputKeys = {
 };
 
 const fetchOrders = async (client: Client): Promise<WorkOrder[]> => {
-  const items: WorkOrder[] = [];
-
-  for (let page = 1; ; page += 1) {
-    const data = await runRequest(() =>
+  const { rows } = await readEveryPage((page) =>
+    runRequest(() =>
       client.GET('/production/work-orders', {
         params: { query: { open: true, sort: 'plannedStartAt,asc', page, size: PAGE_SIZE } },
       }),
-    );
-    items.push(...data.items);
+    ),
+  );
 
-    if (data.items.length === 0 || items.length >= data.page.total) return items;
-  }
+  return rows;
 };
 
 export const useOpenOrders = (enabled: boolean): UseQueryResult<WorkOrder[]> => {
@@ -147,18 +144,15 @@ export interface InputBoard {
 }
 
 const fetchConsumptions = async (client: Client, workOrderId: number): Promise<Consumption[]> => {
-  const items: Consumption[] = [];
-
-  for (let page = 1; ; page += 1) {
-    const data = await runRequest(() =>
+  const { rows } = await readEveryPage((page) =>
+    runRequest(() =>
       client.GET('/production/material-consumptions', {
         params: { query: { workOrderId, page, size: PAGE_SIZE } },
       }),
-    );
-    items.push(...data.items);
+    ),
+  );
 
-    if (data.items.length === 0 || items.length >= data.page.total) return items;
-  }
+  return rows;
 };
 
 const fetchBoard = async (client: Client, workOrderId: number): Promise<InputBoard> => {

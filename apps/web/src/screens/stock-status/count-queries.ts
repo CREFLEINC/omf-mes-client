@@ -1,4 +1,4 @@
-import { createIdempotencyKey, getLot, type ApiError } from '@omf-mes/api-client';
+import { createIdempotencyKey, getLot, type ApiError, readEveryPage } from '@omf-mes/api-client';
 import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
@@ -82,10 +82,8 @@ export const useInProgressWarehouseIds = (
     queryFn: async () => {
       const all = new Set<number>();
       const blind = new Set<number>();
-      let seen = 0;
-
-      for (let page = 1; ; page += 1) {
-        const data = await runRequest(() =>
+      const { rows } = await readEveryPage((page) =>
+        runRequest(() =>
           client.GET('/inventory/counts', {
             params: {
               query: {
@@ -96,15 +94,12 @@ export const useInProgressWarehouseIds = (
               },
             },
           }),
-        );
+        ),
+      );
 
-        for (const count of data.items) {
-          all.add(count.warehouseId);
-          if (count.blindCount) blind.add(count.warehouseId);
-        }
-        seen += data.items.length;
-
-        if (seen >= data.page.total || data.items.length === 0) break;
+      for (const count of rows) {
+        all.add(count.warehouseId);
+        if (count.blindCount) blind.add(count.warehouseId);
       }
 
       return { all, blind };
@@ -191,9 +186,8 @@ export const usePostedCountLines = (
         throw new Error('실사를 고르기 전에는 조정을 조회하지 않습니다.');
 
       const posted = new Set<number>();
-
-      for (let page = 1; ; page += 1) {
-        const data = await runRequest(() =>
+      const { rows } = await readEveryPage((page) =>
+        runRequest(() =>
           client.GET('/inventory/adjustments', {
             params: {
               query: {
@@ -205,20 +199,17 @@ export const usePostedCountLines = (
               },
             },
           }),
-        );
+        ),
+      );
 
-        for (const adjustment of data.items) {
-          if (adjustment.statusCode !== POSTED) continue;
-          for (const line of adjustment.lines ?? []) {
-            if (typeof line.inventoryCountLineId === 'number')
-              posted.add(line.inventoryCountLineId);
-          }
-        }
-
-        if (data.items.length === 0 || page * ADJUSTMENT_PAGE_SIZE >= data.page.total) {
-          return posted;
+      for (const adjustment of rows) {
+        if (adjustment.statusCode !== POSTED) continue;
+        for (const line of adjustment.lines ?? []) {
+          if (typeof line.inventoryCountLineId === 'number') posted.add(line.inventoryCountLineId);
         }
       }
+
+      return posted;
     },
   });
 };

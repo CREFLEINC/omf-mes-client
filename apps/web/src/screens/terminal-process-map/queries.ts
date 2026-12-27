@@ -3,6 +3,7 @@ import type {
   TerminalUpdateWithWarehouses,
   components,
 } from '@omf-mes/api-client';
+import { EVERY_PAGE_LIMIT } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { plantIdQuery, useMasterDataPlant } from '../../patterns/master-data-plant';
@@ -113,7 +114,7 @@ export const useLocateTerminal = (): ((
   const { client } = useApiClient();
 
   return async (filters, plantId, terminalId) => {
-    for (let page = 1; ; page += 1) {
+    for (let page = 1; page <= EVERY_PAGE_LIMIT; page += 1) {
       const data = await runRequest(() =>
         client.GET('/mdm/terminals', {
           params: { query: { ...toListQuery(filters, plantId), page, size: LOCATE_PAGE_SIZE } },
@@ -126,6 +127,8 @@ export const useLocateTerminal = (): ((
       }
       if (page * LOCATE_PAGE_SIZE >= data.page.total || data.items.length === 0) return null;
     }
+
+    return null;
   };
 };
 
