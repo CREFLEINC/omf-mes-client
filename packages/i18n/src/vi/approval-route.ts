@@ -105,9 +105,6 @@ export const approvalRoute: Translated<typeof ko.approvalRoute> = {
     stepAdded: 'Đã thêm.',
     approverInactiveWarning: 'Người phê duyệt này đang ngừng sử dụng — phê duyệt sẽ dừng lại.',
     approverDuplicateWarning: 'Cùng người phê duyệt này còn ở bước khác nữa. Vẫn lưu như vậy được.',
-    approverListTruncated:
-      'Lựa chọn người phê duyệt chỉ hiện một phần ở đầu. Không thấy người cần tìm thì hãy báo người phụ trách.',
-    approverListFailed: 'Không tải được lựa chọn người phê duyệt.',
     approvalTypeFixed: 'Để dùng loại phê duyệt khác, hãy đăng ký luồng phê duyệt mới.',
     valueRangeEmpty: 'Để trống cả cận dưới và cận trên thì áp dụng cho toàn bộ khoảng.',
     duplicateUnknown:

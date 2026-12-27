@@ -9,7 +9,7 @@ import { SaveErrorBanner, useMasterWrite } from '../../patterns/master';
 import { toApiError } from '../../patterns/request';
 import { DiscardDialog, LeaveGuard } from '../routing/leave-guard';
 import { ActivationDialog, type ActivationIntent } from './activation-dialog';
-import { approverNote, useApproverLookup, type ApproverOption } from './approver-options';
+import { useApproverSource, type ApproverOption } from './approver-options';
 import { PLACEHOLDER_APPROVAL_TYPE_CODES, toApprovalTypeOptions } from './code-options';
 import { DiscardConfirmDialog } from './discard-confirm-dialog';
 import { judgeDuplicate, takenApprovalTypeCodes, type DuplicateProbe } from './duplicate-check';
@@ -118,7 +118,7 @@ export const ApprovalRouteScreen = () => {
   const detail = useRouteDetail(selectedRouteId);
   const steps = useRouteSteps(selectedRouteId);
   const businessUnits = useBusinessUnitLookup();
-  const approvers = useApproverLookup(selectedRouteId !== null);
+  const approvers = useApproverSource();
 
   const listContextKey = toSearchParams(filters, page, size).toString();
   const [missingContextKey, setMissingContextKey] = useState<string | null>(null);
@@ -249,7 +249,6 @@ export const ApprovalRouteScreen = () => {
     if (selectedRouteId !== null) {
       void detail.refetch();
       void steps.refetch();
-      approvers.refetch();
     }
   };
 
@@ -807,8 +806,7 @@ export const ApprovalRouteScreen = () => {
             ) : null
           }
           banner={writeFailureSlot(stepsWrite, reloadDetail)}
-          approverOptions={approvers.options}
-          approverNote={approverNote(approvers)}
+          approverSource={approvers}
           isLocked={isLocked}
           saveDisabledReason={stepSaveDisabledReason}
           onAdd={handleAddStep}

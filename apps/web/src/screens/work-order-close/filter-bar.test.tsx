@@ -1,10 +1,11 @@
 import { messages } from '@omf-mes/i18n';
-import type { SelectItems } from '@crefle/web-ui';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { pickDateRange } from '../../test/date-picker';
+import type { PagedSource } from '../../patterns/select';
 import { WorkOrderCloseFilterBar, type WorkOrderCloseFilterValues } from './filter-bar';
 
 const t = messages.workOrderClose.filter;
@@ -17,10 +18,10 @@ const applied: WorkOrderCloseFilterValues = {
   judgmentCode: '',
   autoSettle: '',
 };
-const productionOrderOptions: SelectItems = [
-  { value: 'plan-b', label: 'Synthetic plan B' },
-  { value: 'plan-a', label: 'Synthetic plan A' },
-];
+const productionOrderSource: PagedSource = {
+  queryKey: ['production-orders'],
+  fetchPage: () => Promise.resolve({ options: [], total: 0 }),
+};
 const statusOptions: readonly { value: string; label: string }[] = [
   { value: 'READY', label: 'Ready' },
   { value: 'HOLD', label: 'Hold' },
@@ -30,9 +31,8 @@ const propsOf = (
 ) => ({
   appliedFilters: applied,
   initialFilters: applied,
-  productionOrderOptions,
+  productionOrderSource,
   statusOptions,
-  productionOrderDisabled: false,
   statusDisabled: false,
   onSearch: vi.fn(),
   onReset: vi.fn(),
@@ -43,7 +43,14 @@ const renderBar = (
   overrides: Partial<React.ComponentProps<typeof WorkOrderCloseFilterBar>> = {},
 ) => {
   const props = propsOf(overrides);
-  return { ...props, ...render(<WorkOrderCloseFilterBar {...props} />) };
+  return {
+    ...props,
+    ...render(<WorkOrderCloseFilterBar {...props} />, {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
+      ),
+    }),
+  };
 };
 
 describe('WorkOrderCloseFilterBar', () => {

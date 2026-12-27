@@ -17,7 +17,6 @@ const WAREHOUSES = [
   { value: '9101', label: 'SAMPLE-WH-01 · 합성 자재창고 가' },
   { value: '9102', label: 'SAMPLE-WH-02 · 합성 자재창고 나' },
 ];
-const LOTS = [{ value: '9401', label: 'SAMPLE-LOT-0001' }];
 const LOCATIONS = [{ value: '9201', label: 'SAMPLE-LOC-01 · 합성 위치 가' }];
 
 const filters = (overrides: Partial<BalanceFilters> = {}): BalanceFilters => ({
@@ -28,7 +27,7 @@ const filters = (overrides: Partial<BalanceFilters> = {}): BalanceFilters => ({
 const baseProps = (overrides: Partial<BalanceFilterBarProps> = {}): BalanceFilterBarProps => ({
   appliedFilters: EMPTY_FILTERS,
   warehouseOptions: WAREHOUSES,
-  lotOptions: LOTS,
+  selectedLot: null,
   locationOptions: LOCATIONS,
   qualityStatusOptions: [],
   inventoryStatusOptions: [],
@@ -47,10 +46,16 @@ const baseProps = (overrides: Partial<BalanceFilterBarProps> = {}): BalanceFilte
   ...overrides,
 });
 
-const renderBar = (overrides: Partial<BalanceFilterBarProps> = {}) => {
+const renderBar = (
+  overrides: Partial<BalanceFilterBarProps> = {},
+  fetch?: typeof globalThis.fetch,
+) => {
   const props = baseProps(overrides);
   const queryClient = new QueryClient();
-  const apiClient = createApiClient({ baseUrl: 'http://test.invalid' });
+  const apiClient = createApiClient({
+    baseUrl: 'http://test.invalid',
+    ...(fetch === undefined ? {} : { fetch }),
+  });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>
       <ApiClientProvider client={apiClient}>{children}</ApiClientProvider>
@@ -66,6 +71,35 @@ const openMore = async (user: ReturnType<typeof userEvent.setup>): Promise<void>
     screen.getByRole('button', { name: new RegExp(`^${messages.common.filterMore.open}`) }),
   );
 };
+
+describe('BalanceFilterBar — LOT 번호를 서버에서 찾는다', () => {
+  it('친 번호와 고른 품목을 서버에 보내고 찾은 LOT으로 조회한다', async () => {
+    const lotUrls: URL[] = [];
+    const { onSearch, user } = renderBar(
+      { appliedFilters: filters({ item: '9301' }) },
+      async (input) => {
+        const url = new URL(input instanceof Request ? input.url : String(input));
+        if (url.pathname === '/trace/lots') lotUrls.push(url);
+        const isFound = url.searchParams.get('q') === '1214';
+        return new Response(
+          JSON.stringify({
+            items: isFound ? [{ lotId: 9477, lotNo: 'SAMPLE-1214' }] : [],
+            page: { page: 1, size: 50, total: isFound ? 1 : 0 },
+          }),
+          { headers: { 'content-type': 'application/json' } },
+        );
+      },
+    );
+    await openMore(user);
+    await user.click(screen.getByLabelText(t.filterLabels.lot));
+    await user.keyboard('1214');
+    await user.click(await screen.findByRole('option', { name: 'SAMPLE-1214' }));
+    await user.click(screen.getByRole('button', { name: messages.common.search }));
+
+    expect(lotUrls.at(-1)?.searchParams.get('itemId')).toBe('9301');
+    expect(onSearch).toHaveBeenCalledWith(expect.objectContaining({ lot: '9477' }));
+  });
+});
 
 describe('BalanceFilterBar — 창고가 조회를 연다', () => {
   it('창고를 고르고 조회하면 그 조건을 상위에 넘긴다', async () => {

@@ -4,6 +4,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest, toApiError } from '../../patterns/request';
+import { PAGED_SELECT_SIZE, type PagedSource } from '../../patterns/select';
 import type { LookupEntry, PageMeta } from './types';
 import { locationLabelWithRole } from '../../patterns/system-location';
 import { warehouseLocalName } from '../../patterns/warehouse-name';
@@ -256,6 +257,43 @@ export const useLotOptions = (itemId: number | null, enabled: boolean): LookupRe
     isLoading: active && query.isPending,
     refetch: () => {
       void query.refetch();
+    },
+  };
+};
+
+export const useSelectedLot = (lots: LookupResult, lotId: number | null): LookupEntry | null => {
+  const { client } = useApiClient();
+  const listed = lots.entries.find((entry) => entry.value === String(lotId)) ?? null;
+  const query = useQuery({
+    queryKey: ['stock-status-lookups', 'lot', lotId],
+    enabled: lotId !== null && listed === null && !lots.isLoading,
+    queryFn: async ({ signal }) => {
+      const data = await runRequest(() =>
+        client.GET('/trace/lots/{lotId}', { params: { path: { lotId: lotId ?? 0 } }, signal }),
+      );
+      return { value: String(data.lot.lotId), label: data.lot.lotNo, isActive: true };
+    },
+  });
+
+  return listed ?? query.data ?? null;
+};
+
+export const useLotSource = (itemId: number | null): PagedSource => {
+  const { client } = useApiClient();
+
+  return {
+    queryKey: ['stock-status-lookups', 'lot-select', itemId],
+    fetchPage: async (q, page) => {
+      if (itemId === null) return { options: [], total: 0 };
+      const data = await runRequest(() =>
+        client.GET('/trace/lots', {
+          params: { query: { itemId, ...(q === '' ? {} : { q }), page, size: PAGED_SELECT_SIZE } },
+        }),
+      );
+      return {
+        options: data.items.map((lot) => ({ value: String(lot.lotId), label: lot.lotNo })),
+        total: data.page.total,
+      };
     },
   };
 };

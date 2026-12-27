@@ -1,4 +1,4 @@
-import { Button, Checkbox, SearchInput, type SelectItems } from '@crefle/web-ui';
+import { Button, Checkbox, SearchInput } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { type JSX, useEffect, useId, useState } from 'react';
 
@@ -9,7 +9,7 @@ import {
   hasChangedFilters,
   useFilterMore,
 } from '../../patterns/filter-more';
-import { Select } from '../../patterns/select';
+import { PagedSelect, Select, type PagedSource } from '../../patterns/select';
 import { autoSettleFilterOptions, canFilterByAutoSettle } from './auto-settle-model';
 import {
   CONSUMPTION_MISMATCH_STATUS_FILTER,
@@ -37,9 +37,8 @@ export interface WorkOrderCloseFilterValues {
 export interface WorkOrderCloseFilterBarProps {
   appliedFilters: WorkOrderCloseFilterValues;
   initialFilters: WorkOrderCloseFilterValues;
-  productionOrderOptions: SelectItems;
+  productionOrderSource: PagedSource;
   statusOptions: readonly { value: string; label: string }[];
-  productionOrderDisabled: boolean;
   statusDisabled: boolean;
   onSearch: (filters: WorkOrderCloseFilterValues) => void;
   onReset: () => void;
@@ -51,9 +50,8 @@ const isJudgmentKey = (code: string): code is keyof typeof judgmentLabels =>
 export const WorkOrderCloseFilterBar = ({
   appliedFilters,
   initialFilters,
-  productionOrderOptions,
+  productionOrderSource,
   statusOptions,
-  productionOrderDisabled,
   statusDisabled,
   onSearch,
   onReset,
@@ -183,10 +181,10 @@ export const WorkOrderCloseFilterBar = ({
           <label className="field-label" htmlFor={productionOrderId}>
             {t.productionOrder}
           </label>
-          <Select
-            disabled={productionOrderDisabled}
+          <PagedSelect
+            {...productionOrderSource}
             id={productionOrderId}
-            options={[{ value: '', label: t.all }, ...productionOrderOptions]}
+            leadingOptions={[{ value: '', label: t.all }]}
             value={draft.productionOrderId}
             onChange={(productionOrderId) =>
               setDraft((current) => ({ ...current, productionOrderId }))

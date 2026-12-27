@@ -101,9 +101,6 @@ export const approvalRoute = {
     stepAdded: '추가되었습니다.',
     approverInactiveWarning: '사용 중지된 결재자입니다. 이 단계에서 결재가 진행되지 않습니다.',
     approverDuplicateWarning: '같은 결재자가 다른 단계에도 있습니다. 그대로 저장할 수 있습니다.',
-    approverListTruncated:
-      '결재자 목록이 일부만 표시됩니다. 찾는 사람이 없으면 담당자에게 알려 주세요.',
-    approverListFailed: '결재자 목록을 불러오지 못했습니다.',
     approvalTypeFixed: '다른 결재 유형을 사용하려면 새 결재선을 등록해 주세요.',
     valueRangeEmpty: '하한과 상한을 모두 비우면 전체 범위에 적용됩니다.',
     duplicateUnknown:

@@ -21,6 +21,7 @@ import {
 } from './filters';
 import type { StockCodeNames } from './code-names';
 import { FieldLabel } from './field-label';
+import { useLotSource } from './lookups';
 import { ItemSelectField, SelectField } from './select-field';
 import type { SelectOption } from './types';
 
@@ -34,7 +35,7 @@ const FINISHED_ITEM_TYPES = ['FINISHED', 'MERCHANDISE'] as const;
 export interface BalanceFilterBarProps {
   appliedFilters: BalanceFilters;
   warehouseOptions: SelectOption[];
-  lotOptions: SelectOption[];
+  selectedLot: SelectOption | null;
   locationOptions: SelectOption[];
   qualityStatusOptions: readonly string[];
   inventoryStatusOptions: readonly string[];
@@ -58,7 +59,7 @@ export interface BalanceFilterBarProps {
 export const BalanceFilterBar = ({
   appliedFilters,
   warehouseOptions,
-  lotOptions,
+  selectedLot,
   locationOptions,
   qualityStatusOptions,
   inventoryStatusOptions,
@@ -83,6 +84,7 @@ export const BalanceFilterBar = ({
   const finishedItemId = useId();
 
   const [filters, setFilters] = useState<BalanceFilters>(appliedFilters);
+  const lotSource = useLotSource(filters.item === '' ? null : Number(filters.item));
 
   const {
     warehouse: appliedWarehouse,
@@ -327,7 +329,11 @@ export const BalanceFilterBar = ({
               leadingOptions={withAll([])}
               value={filters.item}
               onChange={(value) => {
-                setFilters((prev) => ({ ...prev, item: value }));
+                setFilters((prev) => ({
+                  ...prev,
+                  item: value,
+                  lot: value === prev.item ? prev.lot : '',
+                }));
               }}
             />
             {numberField('lotNo', t.fields.lotNoPlaceholder)}
@@ -376,7 +382,8 @@ export const BalanceFilterBar = ({
             <SelectField
               optionWidth="codeName"
               label={t.filterLabels.lot}
-              options={withAll(lotOptions)}
+              options={withAll([])}
+              paged={{ ...lotSource, selectedOption: selectedLot }}
               value={filters.lot}
               onChange={(value) => {
                 setFilters((prev) => ({ ...prev, lot: value }));
