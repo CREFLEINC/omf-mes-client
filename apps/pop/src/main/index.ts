@@ -80,6 +80,7 @@ import {
   printScriptArgs,
 } from './windows-print';
 import { resolveRendererPath } from './renderer-path';
+import { createRendererRecovery } from './renderer-recovery';
 import {
   DEFAULT_PRINT_TIMEOUT_MS,
   type PrintPage,
@@ -886,7 +887,56 @@ async function main(): Promise<void> {
 
   await window.loadURL(DEV_SERVER_URL ?? RENDERER_ORIGIN);
 
+  watchRenderer(window, (text) => {
+    try {
+      mkdirSync(logDir, { recursive: true });
+      appendPrintLog(join(logDir, 'flow.log'), `${new Date().toISOString()} ${text}\n`);
+    } catch {}
+  });
+
   lockKiosk(window);
+}
+
+function watchRenderer(window: BrowserWindow, log: (text: string) => void): void {
+  const contents = window.webContents;
+  const recovery = createRendererRecovery({
+    reload: () => {
+      contents.reload();
+    },
+    loadHome: () => {
+      void contents.loadURL(DEV_SERVER_URL ?? RENDERER_ORIGIN).catch(() => undefined);
+    },
+    killRenderer: () => {
+      contents.forcefullyCrashRenderer();
+    },
+    isLeaving: () => leavingOnPurpose || window.isDestroyed(),
+    log,
+    killsHungRenderer: !IS_DEV,
+  });
+
+  contents.on('render-process-gone', (_event, details) => {
+    recovery.processGone(details);
+  });
+  contents.on('unresponsive', recovery.hung);
+  contents.on('responsive', recovery.responsive);
+  contents.on('did-fail-load', (_event, errorCode, errorDescription, _url, isMainFrame) => {
+    recovery.loadFailed({ errorCode, errorDescription, isMainFrame });
+  });
+  window.on('closed', recovery.stop);
+
+  app.on('child-process-gone', (_event, details) => {
+    log(
+      `pop-shell event=child-process-gone type=${details.type} reason=${details.reason} exitCode=${String(details.exitCode)}`,
+    );
+  });
+  process.on('uncaughtException', (error) => {
+    console.error(error);
+    log(`pop-shell event=main-uncaught-exception reason=${reasonOf(error)}`);
+  });
+  process.on('unhandledRejection', (cause) => {
+    console.error(cause);
+    log(`pop-shell event=main-unhandled-rejection reason=${reasonOf(cause)}`);
+  });
 }
 
 let leavingOnPurpose = false;
