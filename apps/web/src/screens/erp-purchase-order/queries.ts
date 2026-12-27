@@ -18,9 +18,10 @@ export const purchaseOrderKeys = {
 const fetchList = async (
   client: Client,
   query: PurchaseOrderListQuery,
+  signal?: AbortSignal,
 ): Promise<PurchaseOrderListResult> => {
   const data = await runRequest(() =>
-    client.GET('/logistics/purchase-orders', { params: { query } }),
+    client.GET('/logistics/purchase-orders', { params: { query }, signal }),
   );
   return { items: data.items, page: data.page };
 };
@@ -31,7 +32,7 @@ export const usePurchaseOrderList = (
   const { client } = useApiClient();
   return useQuery({
     queryKey: purchaseOrderKeys.list(query),
-    queryFn: () => fetchList(client, query),
+    queryFn: ({ signal }) => fetchList(client, query, signal),
   });
 };
 

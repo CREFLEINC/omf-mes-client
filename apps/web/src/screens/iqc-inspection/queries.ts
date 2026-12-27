@@ -54,8 +54,12 @@ export const iqcInspectionKeys = {
 export const roundPath = (inspectionResultId: number): string =>
   `/quality/inspection-results/${inspectionResultId}`;
 
-const fetchQueue = (client: Client, query: QueueListQuery): Promise<InspectionQueueResult> =>
-  runRequest(() => client.GET('/quality/inspection-requests', { params: { query } })).then(
+const fetchQueue = (
+  client: Client,
+  query: QueueListQuery,
+  signal?: AbortSignal,
+): Promise<InspectionQueueResult> =>
+  runRequest(() => client.GET('/quality/inspection-requests', { params: { query }, signal })).then(
     toInspectionQueueResult,
   );
 
@@ -66,17 +70,19 @@ export const useInspectionQueue = (
 
   return useQuery({
     queryKey: iqcInspectionKeys.queue(query),
-    queryFn: () => fetchQueue(client, query),
+    queryFn: ({ signal }) => fetchQueue(client, query, signal),
   });
 };
 
 const fetchDetail = (
   client: Client,
   inspectionRequestId: number,
+  signal?: AbortSignal,
 ): Promise<InspectionRequestDetail> =>
   runRequest(() =>
     client.GET('/quality/inspection-requests/{inspectionRequestId}', {
       params: { path: { inspectionRequestId } },
+      signal,
     }),
   ).then(toInspectionRequestDetail);
 
@@ -87,16 +93,21 @@ export const useInspectionRequestDetail = (
 
   return useQuery({
     queryKey: iqcInspectionKeys.detail(inspectionRequestId ?? 0),
-    queryFn: () => fetchDetail(client, inspectionRequestId as number),
+    queryFn: ({ signal }) => fetchDetail(client, inspectionRequestId as number, signal),
     enabled: inspectionRequestId !== null,
     staleTime: 0,
   });
 };
 
-const fetchRound = (client: Client, inspectionResultId: number): Promise<InspectionResultRound> =>
+const fetchRound = (
+  client: Client,
+  inspectionResultId: number,
+  signal?: AbortSignal,
+): Promise<InspectionResultRound> =>
   runRequest(() =>
     client.GET('/quality/inspection-results/{inspectionResultId}', {
       params: { path: { inspectionResultId } },
+      signal,
     }),
   ).then(toInspectionResultRound);
 
@@ -107,7 +118,7 @@ export const useInspectionRoundLock = (
 
   return useQuery({
     queryKey: iqcInspectionKeys.round(inspectionResultId ?? 0),
-    queryFn: () => fetchRound(client, inspectionResultId as number),
+    queryFn: ({ signal }) => fetchRound(client, inspectionResultId as number, signal),
     enabled: inspectionResultId !== null,
   });
 };
@@ -220,10 +231,12 @@ const toUpdateBody = (v: SaveDraftVariables): InspectionResultUpdateForward => (
 const fetchItemSpecs = (
   client: Client,
   inspectionPlanVersionId: number,
+  signal?: AbortSignal,
 ): Promise<InspectionItemSpecResponse[]> =>
   runRequest(() =>
     client.GET('/quality/inspection-plan-versions/{inspectionPlanVersionId}/items', {
       params: { path: { inspectionPlanVersionId } },
+      signal,
     }),
   ).then((response) => response.items);
 
@@ -259,7 +272,7 @@ export const useInspectionItemSpecs = (
 
   return useQuery({
     queryKey: iqcInspectionKeys.itemSpecs(inspectionPlanVersionId ?? 0),
-    queryFn: () => fetchItemSpecs(client, inspectionPlanVersionId as number),
+    queryFn: ({ signal }) => fetchItemSpecs(client, inspectionPlanVersionId as number, signal),
     enabled: inspectionPlanVersionId !== null,
   });
 };
@@ -267,10 +280,12 @@ export const useInspectionItemSpecs = (
 const fetchMeasurements = (
   client: Client,
   inspectionResultId: number,
+  signal?: AbortSignal,
 ): Promise<InspectionMeasurementResponse[]> =>
   runRequest(() =>
     client.GET('/quality/inspection-results/{inspectionResultId}/measurements', {
       params: { path: { inspectionResultId }, query: { page: 1, size: MEASUREMENTS_PAGE_SIZE } },
+      signal,
     }),
   ).then((response) => response.items);
 
@@ -281,7 +296,7 @@ export const useMeasurements = (
 
   return useQuery({
     queryKey: iqcInspectionKeys.measurements(inspectionResultId ?? 0),
-    queryFn: () => fetchMeasurements(client, inspectionResultId as number),
+    queryFn: ({ signal }) => fetchMeasurements(client, inspectionResultId as number, signal),
     enabled: inspectionResultId !== null,
   });
 };

@@ -87,9 +87,12 @@ export type ReleaseLookup =
 
 const NOT_FOUND = 404;
 
-const lookupRelease = async (client: ApiClient['client']): Promise<ReleaseLookup> => {
+const lookupRelease = async (
+  client: ApiClient['client'],
+  signal?: AbortSignal,
+): Promise<ReleaseLookup> => {
   try {
-    const { data, response } = await client.GET('/app/pop-releases/latest');
+    const { data, response } = await client.GET('/app/pop-releases/latest', { signal });
 
     if (response.status === NOT_FOUND) return { kind: 'none' };
 
@@ -144,7 +147,7 @@ export const usePopReleaseCheck = (enabled: boolean) => {
   const current = usePopBuildId();
   const latest = useQuery({
     queryKey: popReleaseKey,
-    queryFn: () => lookupRelease(client),
+    queryFn: ({ signal }) => lookupRelease(client, signal),
     enabled: enabled && current !== '',
     refetchInterval: POP_UPDATE_CHECK_MS,
     refetchOnWindowFocus: false,

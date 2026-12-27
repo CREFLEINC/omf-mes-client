@@ -123,12 +123,12 @@ export const useCountLineSet = (
   return useQuery({
     queryKey: lineSetKey(inventoryCountId, filter),
     enabled: inventoryCountId !== null && filter !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (inventoryCountId === null || filter === null) {
         throw new Error('실사와 대상을 고르기 전에는 줄을 조회하지 않습니다.');
       }
 
-      return fetchAllCountLines(client, inventoryCountId, filter);
+      return fetchAllCountLines(client, inventoryCountId, filter, signal);
     },
   });
 };
@@ -476,11 +476,11 @@ export const useAdjustableVariance = (
   const query = useQuery({
     queryKey: stockAdjustKeys.varianceLines(inventoryCountId),
     enabled: enabled && inventoryCountId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (inventoryCountId === null)
         throw new Error('실사가 없으면 실사 차이를 조회하지 않습니다.');
 
-      return fetchVarianceLines(client, inventoryCountId);
+      return fetchVarianceLines(client, inventoryCountId, signal);
     },
   });
   if (!enabled) return false;

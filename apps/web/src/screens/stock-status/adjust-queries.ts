@@ -52,10 +52,12 @@ export interface AdjustBalances {
 const fetchAdjustBalances = async (
   client: Client,
   query: AdjustBalanceQuery,
+  signal?: AbortSignal,
 ): Promise<AdjustBalances> => {
   const data = await runRequest(() =>
     client.GET('/inventory/balances', {
       params: { query: { ...query, groupBy: 'LOCATION', size: ADJUST_BALANCE_LIMIT } },
+      signal,
     }),
   );
 
@@ -72,10 +74,10 @@ export const useAdjustBalances = (query: AdjustBalanceQuery | null) => {
     queryKey: adjustKeys.balances(query ?? {}),
     enabled: query !== null,
     staleTime: 0,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (query === null) throw new Error('조정할 대상이 없으면 잔액을 조회하지 않습니다.');
 
-      return fetchAdjustBalances(client, query);
+      return fetchAdjustBalances(client, query, signal);
     },
   });
 };

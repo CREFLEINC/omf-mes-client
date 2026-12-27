@@ -26,8 +26,14 @@ export const failureKeys = {
 export const breakdownDetailPath = (breakdownId: number): string =>
   `/maintenance/breakdowns/${String(breakdownId)}`;
 
-const fetchList = async (client: Client, query: FailureListQuery): Promise<BreakdownListResult> => {
-  const data = await runRequest(() => client.GET('/maintenance/breakdowns', { params: { query } }));
+const fetchList = async (
+  client: Client,
+  query: FailureListQuery,
+  signal?: AbortSignal,
+): Promise<BreakdownListResult> => {
+  const data = await runRequest(() =>
+    client.GET('/maintenance/breakdowns', { params: { query }, signal }),
+  );
 
   return {
     items: data.items.map(toReportView),
@@ -40,7 +46,7 @@ export const useFailureList = (query: FailureListQuery): UseQueryResult<Breakdow
 
   return useQuery({
     queryKey: failureKeys.list(query),
-    queryFn: () => fetchList(client, query),
+    queryFn: ({ signal }) => fetchList(client, query, signal),
   });
 };
 

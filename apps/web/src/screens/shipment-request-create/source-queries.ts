@@ -26,8 +26,11 @@ export type SalesOrderListQuery = SourceFilterQuery & { page?: number; size?: nu
 const fetchSalesOrderList = async (
   client: Client,
   query: SalesOrderListQuery,
+  signal?: AbortSignal,
 ): Promise<SalesOrderListResult> => {
-  const data = await runRequest(() => client.GET('/logistics/sales-orders', { params: { query } }));
+  const data = await runRequest(() =>
+    client.GET('/logistics/sales-orders', { params: { query }, signal }),
+  );
 
   return { items: data.items.map(toSalesOrderView), page: data.page };
 };
@@ -39,16 +42,20 @@ export const useSalesOrderList = (
 
   return useQuery({
     queryKey: sourceQueryKeys.list(query),
-    queryFn: () => fetchSalesOrderList(client, query),
+    queryFn: ({ signal }) => fetchSalesOrderList(client, query, signal),
   });
 };
 
 const fetchSalesOrderDetail = async (
   client: Client,
   salesOrderId: number,
+  signal?: AbortSignal,
 ): Promise<SalesOrderDetailView> => {
   const data = await runRequest(() =>
-    client.GET('/logistics/sales-orders/{salesOrderId}', { params: { path: { salesOrderId } } }),
+    client.GET('/logistics/sales-orders/{salesOrderId}', {
+      params: { path: { salesOrderId } },
+      signal,
+    }),
   );
 
   return toSalesOrderDetailView(data);
@@ -62,12 +69,12 @@ export const useSalesOrderDetail = (
   return useQuery({
     queryKey: sourceQueryKeys.detail(salesOrderId),
     enabled: salesOrderId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (salesOrderId === null) {
         throw new Error('지시서를 고르기 전에는 상세를 조회하지 않습니다.');
       }
 
-      return fetchSalesOrderDetail(client, salesOrderId);
+      return fetchSalesOrderDetail(client, salesOrderId, signal);
     },
   });
 };

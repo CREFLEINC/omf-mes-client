@@ -135,9 +135,13 @@ export const useItemSearch = (
 export type AvailabilityState =
   { kind: 'loading' } | { kind: 'failed' } | { kind: 'qty'; value: number };
 
-const fetchAvailability = async (client: Client, itemId: number): Promise<number> => {
+const fetchAvailability = async (
+  client: Client,
+  itemId: number,
+  signal?: AbortSignal,
+): Promise<number> => {
   const data = await runRequest(() =>
-    client.GET('/inventory/balances', { params: { query: { itemId, groupBy: 'ITEM' } } }),
+    client.GET('/inventory/balances', { params: { query: { itemId, groupBy: 'ITEM' } }, signal }),
   );
 
   return data.items.reduce((sum, item) => sum + item.availableQty, 0);
@@ -152,7 +156,7 @@ export const useItemAvailability = (
   const results = useQueries({
     queries: uniqueIds.map((itemId) => ({
       queryKey: itemPickerKeys.availability(itemId),
-      queryFn: () => fetchAvailability(client, itemId),
+      queryFn: ({ signal }) => fetchAvailability(client, itemId, signal),
     })),
   });
 

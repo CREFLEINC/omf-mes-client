@@ -22,10 +22,12 @@ export const erpProductionOrderKeys = {
 const fetchList = async (
   client: Client,
   query: ErpProductionOrderListQuery,
+  signal?: AbortSignal,
 ): Promise<ErpProductionOrderListResult> => {
   const data = await runRequest(() =>
     client.GET('/planning/production-orders', {
       params: { query: query as ContractListQuery },
+      signal,
     }),
   );
   return { items: data.items as ErpProductionOrder[], page: data.page };
@@ -37,6 +39,6 @@ export const useErpProductionOrderList = (
   const { client } = useApiClient();
   return useQuery({
     queryKey: erpProductionOrderKeys.list(query),
-    queryFn: () => fetchList(client, query),
+    queryFn: ({ signal }) => fetchList(client, query, signal),
   });
 };

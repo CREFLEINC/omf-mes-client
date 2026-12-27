@@ -61,7 +61,11 @@ const useTransitions = (lotId: number, enabled: boolean) => {
   });
 };
 
-const fetchOpenHolds = async (client: Client, lotId: number): Promise<{ items: LotHold[] }> => {
+const fetchOpenHolds = async (
+  client: Client,
+  lotId: number,
+  signal?: AbortSignal,
+): Promise<{ items: LotHold[] }> => {
   const requestPage = (page: number) =>
     runRequest(() =>
       client.GET('/quality/lot-holds', {
@@ -73,6 +77,7 @@ const fetchOpenHolds = async (client: Client, lotId: number): Promise<{ items: L
             ...(page > 1 ? { page } : {}),
           },
         },
+        signal,
       }),
     );
   const first = await requestPage(1);
@@ -96,7 +101,7 @@ const useOpenHolds = (lotId: number, enabled: boolean) => {
   return useQuery({
     queryKey: ['lot-status-transition', 'open-holds', lotId],
     enabled,
-    queryFn: () => fetchOpenHolds(client, lotId),
+    queryFn: ({ signal }) => fetchOpenHolds(client, lotId, signal),
   });
 };
 

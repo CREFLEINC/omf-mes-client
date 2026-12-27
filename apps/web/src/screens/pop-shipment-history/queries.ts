@@ -34,6 +34,7 @@ const fetchShipments = async (
   period: Period,
   q: string,
   { page, size }: { page: number; size: number },
+  signal?: AbortSignal,
 ): Promise<ShipmentPage> => {
   const data = await runRequest(() =>
     client.GET('/logistics/shipments', {
@@ -47,6 +48,7 @@ const fetchShipments = async (
           size,
         },
       },
+      signal,
     }),
   );
 
@@ -59,7 +61,7 @@ export const useShipmentHistoryPage = (period: Period, q: string, { page, size }
   return useQuery({
     queryKey: [...shipmentHistoryKeys.list(period, q), page, size],
     placeholderData: keepPreviousData,
-    queryFn: () => fetchShipments(client, period, q, { page, size }),
+    queryFn: ({ signal }) => fetchShipments(client, period, q, { page, size }, signal),
   });
 };
 

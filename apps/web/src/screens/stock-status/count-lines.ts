@@ -49,6 +49,7 @@ export const fetchAllCountLines = async (
   client: Client,
   inventoryCountId: number,
   filter: CountLineFilter,
+  signal?: AbortSignal,
 ): Promise<CountLineSet> => {
   const items: CountLine[] = [];
   let total = 0;
@@ -61,6 +62,7 @@ export const fetchAllCountLines = async (
           path: { inventoryCountId },
           query: { ...('wholeCount' in filter ? {} : filter), page, size: LOCATION_LINE_PAGE_SIZE },
         },
+        signal,
       }),
     );
 

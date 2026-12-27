@@ -69,6 +69,7 @@ const clampSize = (size: number): number =>
 export const fetchMaterialLotPairs = async (
   client: Client,
   query: PairsQuery,
+  signal?: AbortSignal,
 ): Promise<PairsPage> => {
   const q = query.q.trim();
   const data = await runRequest(() =>
@@ -84,6 +85,7 @@ export const fetchMaterialLotPairs = async (
           size: clampSize(query.size),
         },
       },
+      signal,
     }),
   );
 
@@ -110,10 +112,10 @@ export const useMaterialLotPairs = (query: PairsQuery | null) => {
           ),
     enabled: query !== null,
     placeholderData: (previous) => previous,
-    queryFn: () => {
+    queryFn: ({ signal }: { signal: AbortSignal }) => {
       if (query === null) throw new Error('공장 없음');
 
-      return fetchMaterialLotPairs(client, query);
+      return fetchMaterialLotPairs(client, query, signal);
     },
   });
 };
@@ -170,6 +172,7 @@ export const fetchMaterialLots = async (
   tab: MaterialLotTab,
   page: number,
   size: number,
+  signal?: AbortSignal,
 ): Promise<LotsPage> => {
   const data = await runRequest(() =>
     client.GET('/logistics/material-lots', {
@@ -186,6 +189,7 @@ export const fetchMaterialLots = async (
           size: clampSize(size),
         },
       },
+      signal,
     }),
   );
 
@@ -215,10 +219,10 @@ export const useMaterialLots = (
           ),
     enabled: target !== null,
     retry: false,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (target === null) throw new Error('대상 없음');
 
-      return fetchMaterialLots(client, target, tab, page, size);
+      return fetchMaterialLots(client, target, tab, page, size, signal);
     },
   });
 };

@@ -28,10 +28,12 @@ export const pqcInspectionKeys = {
 const fetchDetail = (
   client: Client,
   inspectionRequestId: number,
+  signal?: AbortSignal,
 ): Promise<InspectionRequestDetail> =>
   runRequest(() =>
     client.GET('/quality/inspection-requests/{inspectionRequestId}', {
       params: { path: { inspectionRequestId } },
+      signal,
     }),
   ).then(toInspectionRequestDetail);
 
@@ -52,7 +54,7 @@ export const useInspectionRequestDetail = (
 
   return useQuery({
     queryKey: pqcInspectionKeys.detail(inspectionRequestId ?? 0),
-    queryFn: () => fetchDetail(client, inspectionRequestId as number),
+    queryFn: ({ signal }) => fetchDetail(client, inspectionRequestId as number, signal),
     enabled: inspectionRequestId !== null,
   });
 };
@@ -60,10 +62,12 @@ export const useInspectionRequestDetail = (
 const fetchItemSpecs = (
   client: Client,
   inspectionPlanVersionId: number,
+  signal?: AbortSignal,
 ): Promise<InspectionItemSpecResponse[]> =>
   runRequest(() =>
     client.GET('/quality/inspection-plan-versions/{inspectionPlanVersionId}/items', {
       params: { path: { inspectionPlanVersionId } },
+      signal,
     }),
   ).then((response) => response.items);
 
@@ -74,7 +78,7 @@ export const useInspectionItemSpecs = (
 
   return useQuery({
     queryKey: pqcInspectionKeys.itemSpecs(inspectionPlanVersionId ?? 0),
-    queryFn: () => fetchItemSpecs(client, inspectionPlanVersionId as number),
+    queryFn: ({ signal }) => fetchItemSpecs(client, inspectionPlanVersionId as number, signal),
     enabled: inspectionPlanVersionId !== null,
   });
 };

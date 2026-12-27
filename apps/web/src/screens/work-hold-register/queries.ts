@@ -23,10 +23,12 @@ export const workHoldKeys = {
 const fetchOpenSession = async (
   client: Client,
   workOrderId: number,
+  signal?: AbortSignal,
 ): Promise<WorkSessionView[]> => {
   const data = await runRequest(() =>
     client.GET('/production/work-sessions', {
       params: { query: { workOrderId, open: true } },
+      signal,
     }),
   );
 
@@ -36,10 +38,12 @@ const fetchOpenSession = async (
 const fetchEvents = async (
   client: Client,
   workSessionId: number,
+  signal?: AbortSignal,
 ): Promise<WorkSessionEventView[]> => {
   const data = await runRequest(() =>
     client.GET('/production/work-sessions/{workSessionId}/events', {
       params: { path: { workSessionId } },
+      signal,
     }),
   );
 
@@ -62,12 +66,12 @@ export const useOpenSession = (workOrderId: number | null): OpenSessionResult =>
   const query = useQuery({
     queryKey: workHoldKeys.openSession(workOrderId ?? 0),
     enabled: workOrderId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (workOrderId === null) {
         throw new Error('작업지시를 모르면 세션을 조회하지 않습니다.');
       }
 
-      return fetchOpenSession(client, workOrderId);
+      return fetchOpenSession(client, workOrderId, signal);
     },
   });
 
@@ -102,12 +106,12 @@ export const useSessionEvents = (workSessionId: number | null): SessionEventsRes
   const query = useQuery({
     queryKey: workHoldKeys.events(workSessionId ?? 0),
     enabled: workSessionId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (workSessionId === null) {
         throw new Error('세션을 모르면 이벤트 이력을 조회하지 않습니다.');
       }
 
-      return fetchEvents(client, workSessionId);
+      return fetchEvents(client, workSessionId, signal);
     },
   });
 

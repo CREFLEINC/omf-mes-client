@@ -17,8 +17,11 @@ export const salesOrderKeys = {
 const fetchList = async (
   client: Client,
   query: SalesOrderListQuery,
+  signal?: AbortSignal,
 ): Promise<SalesOrderListResult> => {
-  const data = await runRequest(() => client.GET('/logistics/sales-orders', { params: { query } }));
+  const data = await runRequest(() =>
+    client.GET('/logistics/sales-orders', { params: { query }, signal }),
+  );
   return { items: data.items, page: data.page };
 };
 
@@ -28,7 +31,7 @@ export const useSalesOrderList = (
   const { client } = useApiClient();
   return useQuery({
     queryKey: salesOrderKeys.list(query),
-    queryFn: () => fetchList(client, query),
+    queryFn: ({ signal }) => fetchList(client, query, signal),
   });
 };
 

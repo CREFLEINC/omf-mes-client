@@ -35,10 +35,12 @@ const fetchToday = async (
   client: Client,
   equipmentId: number,
   day: string,
+  signal?: AbortSignal,
 ): Promise<DowntimeView[]> => {
   const data = await runRequest(() =>
     client.GET('/maintenance/downtimes', {
       params: { query: { equipmentId, startedFrom: day, startedTo: day } },
+      signal,
     }),
   );
 
@@ -49,10 +51,12 @@ const fetchTodayMinutes = async (
   client: Client,
   equipmentId: number,
   day: string,
+  signal?: AbortSignal,
 ): Promise<number> => {
   const data = await runRequest(() =>
     client.GET('/maintenance/downtimes/summary', {
       params: { query: { equipmentId, startedFrom: day, startedTo: day } },
+      signal,
     }),
   );
 
@@ -62,10 +66,12 @@ const fetchTodayMinutes = async (
 const fetchOpenBreakdowns = async (
   client: Client,
   equipmentId: number,
+  signal?: AbortSignal,
 ): Promise<BreakdownView[]> => {
   const data = await runRequest(() =>
     client.GET('/maintenance/breakdowns', {
       params: { query: { equipmentId, openOnly: true } },
+      signal,
     }),
   );
 
@@ -94,24 +100,24 @@ export const useTodayDowntimes = (
   const list = useQuery({
     queryKey: downtimeRegisterKeys.today(equipmentId ?? 0, day),
     enabled,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (equipmentId === null) {
         throw new Error('설비를 모르면 오늘 비가동을 조회하지 않습니다.');
       }
 
-      return fetchToday(client, equipmentId, day);
+      return fetchToday(client, equipmentId, day, signal);
     },
   });
 
   const summary = useQuery({
     queryKey: downtimeRegisterKeys.todaySummary(equipmentId ?? 0, day),
     enabled,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (equipmentId === null) {
         throw new Error('설비를 모르면 오늘 집계를 조회하지 않습니다.');
       }
 
-      return fetchTodayMinutes(client, equipmentId, day);
+      return fetchTodayMinutes(client, equipmentId, day, signal);
     },
   });
 
@@ -143,12 +149,12 @@ export const useOpenBreakdowns = (
   const query = useQuery({
     queryKey: downtimeRegisterKeys.openBreakdowns(equipmentId ?? 0),
     enabled: equipmentId !== null && isOnline,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (equipmentId === null) {
         throw new Error('설비를 모르면 열린 고장을 조회하지 않습니다.');
       }
 
-      return fetchOpenBreakdowns(client, equipmentId);
+      return fetchOpenBreakdowns(client, equipmentId, signal);
     },
   });
 

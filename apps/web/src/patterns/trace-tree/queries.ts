@@ -74,11 +74,12 @@ const fetchLots = (
     page?: number;
     size?: number;
   },
+  signal?: AbortSignal,
 ): Promise<TraceLotPage> =>
   runRequest(() =>
     direction === 'FORWARD'
-      ? client.GET('/trace/material-trace-lots', { params: { query } })
-      : client.GET('/trace/product-trace-lots', { params: { query } }),
+      ? client.GET('/trace/material-trace-lots', { params: { query }, signal })
+      : client.GET('/trace/product-trace-lots', { params: { query }, signal }),
   );
 
 export const useRecentLots = (
@@ -90,7 +91,7 @@ export const useRecentLots = (
   return useQuery({
     queryKey: traceTreeKeys.recent(direction, plantId ?? 0),
     enabled: enabled && plantId !== null,
-    queryFn: () => fetchLots(client, direction, { plantId: plantId ?? 0 }),
+    queryFn: ({ signal }) => fetchLots(client, direction, { plantId: plantId ?? 0 }, signal),
   });
 };
 
