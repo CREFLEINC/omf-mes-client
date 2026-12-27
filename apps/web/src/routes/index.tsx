@@ -14,7 +14,7 @@ import { AppCrash, ScreenError } from '../app/screen-error';
 import { navMenuPath } from '../app/nav-tree';
 import { GuestOnly, RequireSession } from '../patterns/session';
 import { STOCK_SCOPE_PATHS, type StockScope } from '../patterns/stock-scope';
-import { followNavigationOf, screen } from '../app/screen-loader';
+import { screen } from '../app/screen-loader';
 import { LoginScreen } from '../screens/login/screen';
 
 const StockAdjustRedirect = ({ scope }: { scope: StockScope }) => {
@@ -804,5 +804,3 @@ export const appRouter = createBrowserRouter([
   },
   { path: '*', element: <Navigate to="/" replace /> },
 ]);
-
-followNavigationOf(appRouter);

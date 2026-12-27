@@ -1,6 +1,6 @@
 import { messages } from '@omf-mes/i18n';
 import { screen, within } from '@testing-library/react';
-import { useLocation, useRoutes } from 'react-router';
+import { useLocation, useRoutes, type RouteObject } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
 import { AppLayout } from '../app/layout';
@@ -37,11 +37,22 @@ const sidebarHrefs = (): string[] => {
     .map((link) => link.getAttribute('href') ?? '');
 };
 
-const AppRoutes = () => useRoutes(appRouter.routes);
+const routesWithScreenAt = async (path: string): Promise<RouteObject[]> => {
+  const [root] = appRouter.routes;
+  const target = (root?.children ?? []).find((entry) => entry.path === path.slice(1));
 
-const RoutedApp = () => (
+  if (root === undefined || target === undefined) return [];
+
+  const loaded = typeof target.lazy === 'function' ? await target.lazy() : {};
+
+  return [{ ...root, children: [{ ...target, ...loaded, lazy: undefined }] } as RouteObject];
+};
+
+const AppRoutes = ({ routes }: { routes: RouteObject[] }) => useRoutes(routes);
+
+const RoutedApp = ({ routes }: { routes: RouteObject[] }) => (
   <SessionProvider>
-    <AppRoutes />
+    <AppRoutes routes={routes} />
   </SessionProvider>
 );
 
@@ -105,7 +116,9 @@ describe('appRouter — 물류 전표 조회·취소의 진입 경로', () => {
   it('그 주소로 들어가도 요청이 하나도 나가지 않는다', async () => {
     const requests: Request[] = [];
 
-    renderWithProviders(<RoutedApp />, {
+    const routes = await routesWithScreenAt('/logistics/document-progress');
+
+    renderWithProviders(<RoutedApp routes={routes} />, {
       session: SYNTHETIC_SESSION,
       route: '/logistics/document-progress',
       fetch: (request) => {

@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { appRouter } from '../routes';
 import { PopCrash, PopScreenError } from './pop-screen-error';
 import { AppCrash, ScreenError } from './screen-error';
+import { screen as lazyScreen } from './screen-loader';
 
 const t = messages.httpError;
 
@@ -49,6 +50,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe('관리웹 오류 화면', () => {
@@ -80,6 +82,53 @@ describe('관리웹 오류 화면', () => {
     expect(await screen.findByText('교대 A')).toBeInTheDocument();
     expect(load).toHaveBeenCalledTimes(2);
     expect(router.state.location.search).toBe('?tab=2');
+  });
+
+  it('화면 코드를 못 받으면 메뉴는 남고 오류 화면이 뜨며, 다시 시도하면 다시 받아 화면이 나온다', async () => {
+    const Late = () => <p>늦게 온 화면</p>;
+    const load = vi
+      .fn<() => Promise<{ Late: typeof Late }>>()
+      .mockRejectedValueOnce(new Error('끊김'))
+      .mockRejectedValueOnce(new Error('끊김'))
+      .mockRejectedValueOnce(new Error('끊김'))
+      .mockResolvedValue({ Late });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))),
+    );
+
+    renderRoutes(
+      [
+        {
+          path: '/',
+          element: (
+            <div>
+              <nav>메뉴</nav>
+              <Outlet />
+            </div>
+          ),
+          errorElement: <AppCrash />,
+          children: [
+            {
+              path: 'screen',
+              lazy: lazyScreen(load, (loaded) => <loaded.Late />),
+              errorElement: <ScreenError />,
+            },
+          ],
+        },
+      ],
+      '/screen',
+    );
+
+    expect(await screen.findByRole('alert', undefined, { timeout: 4_000 })).toHaveTextContent(
+      t.screenTitle,
+    );
+    expect(screen.getByText('메뉴')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: messages.common.retry }));
+
+    expect(await screen.findByText('늦게 온 화면')).toBeInTheDocument();
+    expect(load).toHaveBeenCalledTimes(4);
   });
 
   it('화면 틀이 예외를 내면 전체 오류 화면에서 다시 시작할 수 있다', async () => {

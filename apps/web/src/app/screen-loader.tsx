@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 
 const RETRY_DELAY_MS = 800;
 const RELOAD_QUIET_MS = 60_000;
@@ -9,10 +9,6 @@ const PREFETCH_ROUNDS = 5;
 
 type ScreenImport = () => Promise<unknown>;
 
-interface NavigationSource {
-  state: { navigation: { location?: { pathname: string; search: string; hash: string } } };
-}
-
 export class ScreenLoadError extends Error {
   constructor(cause: unknown) {
     super('화면 코드를 불러오지 못했습니다', { cause });
@@ -22,22 +18,10 @@ export class ScreenLoadError extends Error {
 
 const screenImports = new Set<ScreenImport>();
 
-let navigationSource: NavigationSource | null = null;
-
-export const followNavigationOf = (source: NavigationSource): void => {
-  navigationSource = source;
-};
-
 const wait = (ms: number): Promise<void> =>
   new Promise((resolve) => {
     window.setTimeout(resolve, ms);
   });
-
-const destinationHref = (): string => {
-  const next = navigationSource?.state.navigation.location;
-
-  return next === undefined ? window.location.href : `${next.pathname}${next.search}${next.hash}`;
-};
 
 const isServerReachable = async (): Promise<boolean> => {
   try {
@@ -67,13 +51,13 @@ const markReloaded = (): boolean => {
   }
 };
 
-const reloadAtDestination = (): Promise<never> => {
-  window.location.assign(destinationHref());
+const reloadPage = (): Promise<never> => {
+  window.location.reload();
 
   return new Promise<never>(() => undefined);
 };
 
-const importScreen = async <Module,>(load: () => Promise<Module>): Promise<Module> => {
+const importAgain = async <Module,>(load: () => Promise<Module>): Promise<Module> => {
   try {
     return await load();
   } catch {
@@ -83,12 +67,45 @@ const importScreen = async <Module,>(load: () => Promise<Module>): Promise<Modul
   try {
     return await load();
   } catch (cause) {
-    if (!hasReloadedLately() && (await isServerReachable()) && markReloaded()) {
-      return reloadAtDestination();
-    }
+    if (!hasReloadedLately() && (await isServerReachable()) && markReloaded()) return reloadPage();
 
     throw new ScreenLoadError(cause);
   }
+};
+
+interface LateScreenProps<Module> {
+  load: () => Promise<Module>;
+  render: (loaded: Module) => ReactElement;
+}
+
+type LateScreenState<Module> =
+  | { status: 'loading' }
+  | { status: 'ready'; loaded: Module }
+  | { status: 'failed'; error: unknown };
+
+const LateScreen = <Module,>({ load, render }: LateScreenProps<Module>) => {
+  const [state, setState] = useState<LateScreenState<Module>>({ status: 'loading' });
+
+  useEffect(() => {
+    let isMounted = true;
+
+    importAgain(load).then(
+      (loaded) => {
+        if (isMounted) setState({ status: 'ready', loaded });
+      },
+      (error: unknown) => {
+        if (isMounted) setState({ status: 'failed', error });
+      },
+    );
+
+    return () => {
+      isMounted = false;
+    };
+  }, [load]);
+
+  if (state.status === 'failed') throw state.error;
+
+  return state.status === 'ready' ? render(state.loaded) : null;
 };
 
 export const screen = <Module,>(
@@ -97,7 +114,13 @@ export const screen = <Module,>(
 ): (() => Promise<{ element: ReactElement }>) => {
   screenImports.add(load);
 
-  return async () => ({ element: render(await importScreen(load)) });
+  return async () => {
+    try {
+      return { element: render(await load()) };
+    } catch {
+      return { element: <LateScreen load={load} render={render} /> };
+    }
+  };
 };
 
 const whenIdle = (run: () => void): void => {
