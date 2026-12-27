@@ -1,9 +1,25 @@
+# nginx 는 응답을 압축할 때 따옴표 없는 ETag 를 지운다. API 는 판 번호를 따옴표 없이(`ETag: 5`) 주고
+# 화면은 그 값을 If-Match 로 돌려보내므로, 지워지면 큰 응답을 읽은 화면이 저장하지 못한다.
+# 따옴표를 씌우면 압축한 응답에도 `W/"5"` 로 남고, API 는 `5` · `"5"` · `W/"5"` 를 모두 받는다.
+map $upstream_http_etag $api_etag {
+    default     $upstream_http_etag;
+    "~^[^\"]+$"  "\"$upstream_http_etag\"";
+}
+
 server {
     listen 8080;
     server_name _;
 
     root /usr/share/nginx/html;
     index index.html;
+
+    # 화면 파일은 압축하면 약 1/4 로 준다. HTML 은 gzip_types 에 없어도 늘 압축된다.
+    # 이미 압축된 형식(woff2 · xlsx · png · apk)은 넣지 않는다.
+    gzip on;
+    gzip_vary on;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types application/javascript text/css application/json image/svg+xml text/plain;
 
     location = /healthz {
         access_log off;
@@ -29,6 +45,8 @@ server {
         proxy_connect_timeout 5s;
         proxy_read_timeout 60s;
         proxy_redirect off;
+        proxy_hide_header ETag;
+        add_header ETag $api_etag always;
     }
 
     location /assets/ {
