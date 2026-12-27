@@ -1,4 +1,5 @@
 export { createApiClient, type ApiClient, type ApiClientOptions } from './client';
+export { observeRequests, recordScreenError, startClientEvents } from './client-events';
 export { createEtagStore, type EtagStore } from './etag-store';
 export {
   READ_RETRY_LIMIT,

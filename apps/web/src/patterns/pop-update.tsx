@@ -114,11 +114,14 @@ export const usePopBuildId = (): string => {
   return buildId.data ?? '';
 };
 
+export const readPopVersionName = async (): Promise<string> =>
+  (await updateBridge()?.app.versionName?.()) ?? '';
+
 export const usePopVersionName = (): string => {
   const bridge = updateBridge();
   const versionName = useQuery({
     queryKey: versionNameKey,
-    queryFn: async () => (await bridge?.app.versionName?.()) ?? '',
+    queryFn: readPopVersionName,
     enabled: bridge !== null,
     staleTime: Infinity,
     retry: false,
