@@ -37,8 +37,13 @@ const fetchReceipts = async (
   workOrderId: number,
   signal?: AbortSignal,
 ): Promise<ReceiptView[]> => {
-  const data = await runRequest(() =>
-    client.GET('/logistics/shopfloor-receipts', { params: { query: { workOrderId } }, signal }),
+  const data = await fetchAllPages((page, size) =>
+    runRequest(() =>
+      client.GET('/logistics/shopfloor-receipts', {
+        params: { query: { workOrderId, page, size } },
+        signal,
+      }),
+    ),
   );
 
   return data.items.map(toReceiptView);

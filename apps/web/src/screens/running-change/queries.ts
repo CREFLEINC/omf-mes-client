@@ -8,6 +8,7 @@ import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
 import { masterName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
 import { toCurrentInputView, type CurrentInputView } from './types';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 type Client = ApiClient['client'];
 
@@ -24,18 +25,18 @@ const CHANGE_REASON_GROUP_CODE = 'MATERIAL_CHANGE_REASON';
 
 const LOT_STATUS_GROUP_CODE = 'LOT_STATUS';
 
-const PAGE_SIZE = 200;
-
 const fetchCurrentInputs = async (
   client: Client,
   workOrderId: number,
   signal?: AbortSignal,
 ): Promise<CurrentInputView[]> => {
-  const data = await runRequest(() =>
-    client.GET('/production/material-consumptions', {
-      params: { query: { workOrderId, size: PAGE_SIZE } },
-      signal,
-    }),
+  const data = await fetchAllPages((page, size) =>
+    runRequest(() =>
+      client.GET('/production/material-consumptions', {
+        params: { query: { workOrderId, page, size } },
+        signal,
+      }),
+    ),
   );
 
   return data.items.map(toCurrentInputView);

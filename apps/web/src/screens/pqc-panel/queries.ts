@@ -4,11 +4,11 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
 import type { InspectionMeasurementResponse } from '../pqc-inspection/measurement-rows';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 export type InspectionResultResponse = components['schemas']['InspectionResult'];
 
 const ROUNDS_PAGE_SIZE = 100;
-const MEASUREMENTS_PAGE_SIZE = 500;
 
 export const pqcPanelKeys = {
   rounds: (inspectionRequestId: number) => ['pqc-panel', 'rounds', inspectionRequestId] as const,
@@ -59,14 +59,16 @@ export const useRoundMeasurements = (
     queryKey: pqcPanelKeys.measurements(inspectionResultId ?? 0),
     enabled: inspectionResultId !== null,
     queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/quality/inspection-results/{inspectionResultId}/measurements', {
-          params: {
-            path: { inspectionResultId: inspectionResultId as number },
-            query: { page: 1, size: MEASUREMENTS_PAGE_SIZE },
-          },
-          signal,
-        }),
+      const data = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/quality/inspection-results/{inspectionResultId}/measurements', {
+            params: {
+              path: { inspectionResultId: inspectionResultId as number },
+              query: { page, size },
+            },
+            signal,
+          }),
+        ),
       );
       return data.items;
     },
