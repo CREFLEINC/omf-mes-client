@@ -1,5 +1,11 @@
 export { createApiClient, type ApiClient, type ApiClientOptions } from './client';
 export { createEtagStore, type EtagStore } from './etag-store';
+export {
+  DEFAULT_REQUEST_DEADLINES,
+  deadlineOf,
+  isRequestTimeout,
+  type RequestDeadlines,
+} from './request-deadline';
 export { getItem, type BatchedItem, type ItemKey } from './item-batch';
 export * from './list-batches';
 export type * from './list-extras';
