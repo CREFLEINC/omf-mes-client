@@ -1,11 +1,12 @@
 import { messages } from '@omf-mes/i18n';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
 import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { masterName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
 import { SEVERITY_CODE_GROUP, type CodeOption } from './codes';
 import type { PageMeta } from './types';
 
@@ -34,12 +35,11 @@ const nameOr = (value: string): string =>
 
 export const useUomLookup = (): RequestLookup => {
   const { client } = useApiClient();
+  const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: [ROOT, 'uoms'],
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-      );
+    queryFn: async () => {
+      const data = await fetchUomList(queryClient, client);
 
       return {
         entries: data.items.map((uom) => ({

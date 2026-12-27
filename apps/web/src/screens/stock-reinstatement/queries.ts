@@ -1,10 +1,11 @@
 import type { ApiClient } from '@omf-mes/api-client';
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery, type UseQueryResult, useQueryClient } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { masterName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
 import type {
   DecisionResponse,
   DecisionView,
@@ -126,6 +127,7 @@ const nameOf = (value: string | null | undefined, fallback: string): string =>
 
 export const useLookups = (): UseQueryResult<Lookups> => {
   const { client } = useApiClient();
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: [ROOT, 'lookups'],
     queryFn: async ({ signal }) => {
@@ -149,9 +151,7 @@ export const useLookups = (): UseQueryResult<Lookups> => {
               signal,
             }),
           ),
-          runRequest(() =>
-            client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-          ),
+          fetchUomList(queryClient, client),
           runRequest(() =>
             client.GET('/mdm/code-values', {
               params: { query: { codeGroupCode: 'LOT_HOLD_REASON' } },

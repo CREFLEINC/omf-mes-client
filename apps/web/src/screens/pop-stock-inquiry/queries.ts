@@ -13,6 +13,7 @@ import {
   useQuery,
   type InfiniteData,
   type UseQueryResult,
+  useQueryClient,
 } from '@tanstack/react-query';
 
 import { locationMarkerLabel } from '../../patterns/location-label';
@@ -22,6 +23,7 @@ import { codeValueName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
 import { fetchAllPages, type PagedResponse } from '../../patterns/fetch-all-pages';
 import type { PcPageAt } from '../../patterns/pop-pc';
+import { fetchUomList } from '../../patterns/uom-list';
 import type { Period } from '../pop-work-history/period';
 import { toHistoryLineView, type HistoryLineView } from '../stock-status/types';
 
@@ -89,13 +91,12 @@ export const useWarehouses = (): UseQueryResult<Warehouse[]> => {
 
 export const useUomCodes = (): ((uomId: number) => string) => {
   const { client } = useApiClient();
+  const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: popStockKeys.uoms,
     staleTime: 5 * 60_000,
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-      );
+    queryFn: async () => {
+      const data = await fetchUomList(queryClient, client);
 
       return new Map(data.items.map((uom) => [uom.uomId, uom.uomCode]));
     },

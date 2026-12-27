@@ -1,9 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { runRequest } from '../../patterns/request';
-
-export const UOM_PAGE_SIZE = 200;
+import { fetchUomList } from '../../patterns/uom-list';
 
 export interface UomLookup {
   codeOf: (uomId: number | undefined) => string | null;
@@ -11,16 +9,12 @@ export interface UomLookup {
 
 export const useUomLookup = (): UomLookup => {
   const { client } = useApiClient();
+  const queryClient = useQueryClient();
 
   const query = useQuery({
     queryKey: ['iqc-inspection', 'uoms'] as const,
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', {
-          params: { query: { includeInactive: true, size: UOM_PAGE_SIZE } },
-          signal,
-        }),
-      );
+    queryFn: async () => {
+      const data = await fetchUomList(queryClient, client);
 
       return new Map(data.items.map((uom) => [uom.uomId, uom.uomCode]));
     },

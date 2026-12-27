@@ -6,6 +6,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { codeValueName, masterName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
 import { plantIdQuery } from '../../patterns/master-data-plant';
+import { fetchUomList } from '../../patterns/uom-list';
 import { useXrfMaterialList, type XrfMaterialFilters } from '../xrf-material/queries';
 import { DEFAULT_PAGE_SIZE, type PlanListQuery, toListQuery } from './filters';
 import { resolveVersionStatus } from './plan-version-status';
@@ -283,13 +284,11 @@ export const lookupKeys = {
 
 export const useUomOptions = (excludeCodes?: ReadonlySet<string>): LookupResult => {
   const { client } = useApiClient();
+  const queryClient = useQueryClient();
 
   const uoms = useQuery({
     queryKey: lookupKeys.uoms,
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-      ),
+    queryFn: () => fetchUomList(queryClient, client),
   });
 
   const data = uoms.data;

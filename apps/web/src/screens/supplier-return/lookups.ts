@@ -1,6 +1,6 @@
 import { getItem } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
@@ -8,6 +8,7 @@ import { masterName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
 import type { LookupEntry, LotEntry, PageMeta } from './types';
 import { locationOptionLabel } from '../../patterns/location-label';
+import { fetchUomList } from '../../patterns/uom-list';
 
 const t = messages.supplierReturn;
 
@@ -182,14 +183,12 @@ export const useItemNames = (itemIds: readonly number[], enabled: boolean): Item
 
 export const useUomOptions = (enabled: boolean): LookupResult => {
   const { client } = useApiClient();
+  const queryClient = useQueryClient();
 
   const query = useQuery({
     queryKey: lookupKeys.uoms,
     enabled,
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-      ),
+    queryFn: () => fetchUomList(queryClient, client),
   });
 
   const data = query.data;

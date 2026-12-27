@@ -9,6 +9,7 @@ import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { masterName } from '../../patterns/master-name';
 import { formatQty } from '../../patterns/package-qty';
 import { runRequest } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
 import type {
   LinkKind,
   Location,
@@ -192,6 +193,7 @@ export interface Lookups {
 
 export const useLookups = (plantId: number | null): UseQueryResult<Lookups> => {
   const { client } = useApiClient();
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: registrationKeys.lookups(plantId),
     queryFn: async ({ signal }) => {
@@ -221,9 +223,7 @@ export const useLookups = (plantId: number | null): UseQueryResult<Lookups> => {
             signal,
           }),
         ),
-        runRequest(() =>
-          client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-        ),
+        fetchUomList(queryClient, client),
       ]);
       const labelOf = (item: (typeof reasons.items)[number]): string =>
         masterName(item, item.codeName.trim() === '' ? item.code : item.codeName);

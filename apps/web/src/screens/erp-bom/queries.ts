@@ -1,12 +1,13 @@
 import { getItem, type BatchedItem, type ApiClient, type components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQueries, useQuery, type UseQueryResult, useQueryClient } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import type { BomTreeSource } from '../../patterns/bom-tree';
 import { runRequest, toApiError } from '../../patterns/request';
 import type { Bom, ErpBomComponent } from './types';
 import { localName } from '../../patterns/master-name';
+import { fetchUomList } from '../../patterns/uom-list';
 
 const t = messages.erpBom;
 
@@ -70,12 +71,11 @@ const toNameOf = (entries: { value: string; label: string }[] | undefined): Name
 
 export const useUomNames = (): NameOf => {
   const { client } = useApiClient();
+  const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: erpBomKeys.uoms,
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-      );
+    queryFn: async () => {
+      const data = await fetchUomList(queryClient, client);
       return data.items.map((item) => ({ value: String(item.uomId), label: item.uomCode }));
     },
   });

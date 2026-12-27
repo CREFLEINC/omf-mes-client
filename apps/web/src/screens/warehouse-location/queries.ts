@@ -1,5 +1,10 @@
 import type { components } from '@omf-mes/api-client';
-import { useQuery, type QueryClient, type UseQueryResult } from '@tanstack/react-query';
+import {
+  useQuery,
+  type QueryClient,
+  type UseQueryResult,
+  useQueryClient,
+} from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
@@ -10,6 +15,7 @@ import { CODE_GROUPS } from './code-options';
 import type { Location, LocationItem, LookupEntry, LookupSources, WarehouseFilters } from './types';
 import { SYSTEM_REISSUE_REASON_CODES } from '../../patterns/reissue-reasons';
 import { localName } from '../../patterns/master-name';
+import { fetchUomList } from '../../patterns/uom-list';
 
 type PageMeta = components['schemas']['PageMeta'];
 type Warehouse = components['schemas']['Warehouse'];
@@ -311,6 +317,7 @@ export const usePlantRows = (): UseQueryResult<components['schemas']['Plant'][]>
 
 export const useLookupOptions = (): LookupResult => {
   const { client } = useApiClient();
+  const queryClient = useQueryClient();
 
   const plants = useQuery({
     queryKey: lookupKeys.list('plants'),
@@ -330,10 +337,7 @@ export const useLookupOptions = (): LookupResult => {
 
   const uoms = useQuery({
     queryKey: lookupKeys.list('uoms'),
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-      ),
+    queryFn: () => fetchUomList(queryClient, client),
   });
 
   const useCodeGroup = (codeGroupCode: string) =>

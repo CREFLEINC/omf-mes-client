@@ -125,8 +125,10 @@ describe('production-order reference lookups', () => {
     for (const url of urls) {
       expect(url.searchParams.get('includeInactive')).toBe('true');
       expect(url.searchParams.has('page')).toBe(false);
-      expect(url.searchParams.has('size')).toBe(false);
     }
+    expect(urls.filter((url) => url.searchParams.has('size')).map((url) => url.pathname)).toEqual([
+      UOMS_PATH,
+    ]);
     expect(productionOrderReferenceKeys.plants).not.toEqual(productionOrderReferenceKeys.uoms);
     expect(productionOrderReferenceKeys.businessUnits).not.toEqual(
       productionOrderReferenceKeys.plants,

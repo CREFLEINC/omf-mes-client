@@ -1,11 +1,12 @@
 import { getItem } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
 import { masterName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
 
 const EMPTY_ENTRIES: LookupEntry[] = [];
 
@@ -82,11 +83,10 @@ export const useItemNames = (itemIds: readonly (number | null)[]): ItemNameLooku
 
 export const useUomLookup = (): LookupSource => {
   const { client } = useApiClient();
+  const queryClient = useQueryClient();
 
   return useLookup('uoms', async () => {
-    const data = await runRequest(() =>
-      client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
-    );
+    const data = await fetchUomList(queryClient, client);
 
     return data.items.map((uom) => ({
       value: String(uom.uomId),

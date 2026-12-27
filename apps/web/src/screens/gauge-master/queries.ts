@@ -1,8 +1,9 @@
 import type { components } from '@omf-mes/api-client';
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery, type UseQueryResult, useQueryClient } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
 import { DISPOSED_STATUS_CODE, IN_SERVICE_STATUS_CODE } from './code-options';
 import type { Equipment, GaugeFilters } from './types';
 
@@ -184,13 +185,11 @@ const NO_UOMS: UomLookup[] = [];
 
 export const useUomLookup = (): UomLookupResult => {
   const { client } = useApiClient();
+  const queryClient = useQueryClient();
 
   const uoms = useQuery({
     queryKey: ['lookups', 'uoms'] as const,
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-      ),
+    queryFn: () => fetchUomList(queryClient, client),
   });
 
   return {

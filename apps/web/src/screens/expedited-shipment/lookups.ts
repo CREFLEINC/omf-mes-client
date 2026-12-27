@@ -1,11 +1,12 @@
 import { messages } from '@omf-mes/i18n';
 import { getItem, type components } from '@omf-mes/api-client';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
 import { masterName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
 
 type Warehouse = components['schemas']['Warehouse'];
 
@@ -77,12 +78,11 @@ export const useItemNames = (itemIds: readonly number[]): ItemNameLookup => {
 
 export const useUomLookup = (): ExpeditedLookup => {
   const { client } = useApiClient();
+  const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: ['expedited-shipment-lookups', 'uoms'],
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-      );
+    queryFn: async () => {
+      const data = await fetchUomList(queryClient, client);
 
       return {
         entries: data.items.map((uom) => ({

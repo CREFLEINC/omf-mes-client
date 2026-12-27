@@ -1,7 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { runRequest } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
 
 export interface UomLookup {
   labelOf: (uomId: number | undefined) => string | null;
@@ -10,13 +10,12 @@ export interface UomLookup {
 
 export const useUomLookup = (): UomLookup => {
   const { client } = useApiClient();
+  const queryClient = useQueryClient();
 
   const query = useQuery({
     queryKey: ['production-result', 'uoms'] as const,
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-      );
+    queryFn: async () => {
+      const data = await fetchUomList(queryClient, client);
 
       return new Map(
         data.items.map((uom) => [uom.uomId, { code: uom.uomCode, decimalScale: uom.decimalScale }]),

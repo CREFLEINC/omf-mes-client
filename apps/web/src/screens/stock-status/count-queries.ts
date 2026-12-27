@@ -8,6 +8,7 @@ import { codeValueName } from '../../patterns/master-name';
 import { fetchQueryPastCancel } from '../../patterns/fetch-query-past-cancel';
 import { runRequest, toApiError } from '../../patterns/request';
 import { useStockScopeItemTypes } from '../../patterns/stock-scope';
+import { fetchUomList } from '../../patterns/uom-list';
 import { fetchVarianceLines, stockAdjustKeys } from '../stock-adjust/queries';
 import type { LineDrafts } from '../stocktaking/line-draft';
 import { countKeys } from '../stocktaking/queries';
@@ -457,12 +458,10 @@ export const useLotNumbers = (
 
 export const useUomScales = (): UomScaleOf => {
   const { client } = useApiClient();
+  const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: lookupKeys.uoms,
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-      ),
+    queryFn: () => fetchUomList(queryClient, client),
   });
 
   return (uomId) => {

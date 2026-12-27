@@ -1,7 +1,8 @@
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
 import {
   toRoutingOperationOptions,
   type RoutingRevisionOperations,
@@ -41,14 +42,12 @@ const useUomLookup = (
   labelOf: (uom: { uomCode: string; uomName: string }) => string,
 ): LookupResult => {
   const { client } = useApiClient();
+  const queryClient = useQueryClient();
 
   const query = useQuery({
     queryKey: lookupKeys.uoms,
     enabled,
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-      ),
+    queryFn: () => fetchUomList(queryClient, client),
   });
 
   const data = query.data;

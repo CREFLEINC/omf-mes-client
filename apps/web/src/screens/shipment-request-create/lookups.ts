@@ -1,6 +1,6 @@
 import { getItem, type ApiClient } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { useApiClient } from '../../patterns/api-context';
@@ -8,6 +8,7 @@ import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { runRequest } from '../../patterns/request';
 import type { LookupEntry, PageMeta } from './types';
 import { useAllPartners } from '../../patterns/all-partners';
+import { fetchUomList } from '../../patterns/uom-list';
 
 const t = messages.shipmentRequestCreate;
 
@@ -275,13 +276,11 @@ export const useItemNames = (itemIds: readonly (number | null)[]): ItemNameLooku
 
 export const useUomOptions = (): LookupResult => {
   const { client } = useApiClient();
+  const queryClient = useQueryClient();
 
   const query = useQuery({
     queryKey: lookupKeys.uoms,
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-      ),
+    queryFn: () => fetchUomList(queryClient, client),
   });
 
   const data = query.data;

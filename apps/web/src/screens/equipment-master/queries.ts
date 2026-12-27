@@ -1,11 +1,12 @@
 import type { components } from '@omf-mes/api-client';
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery, type UseQueryResult, useQueryClient } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { IN_SERVICE_STATUS_CODE, type CodeValue } from './code-options';
 import { runRequest } from '../../patterns/request';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import type { LookupSource } from '../../patterns/lookup-display';
+import { fetchUomList } from '../../patterns/uom-list';
 import type {
   EquipmentFilters,
   InspectionItemDetail,
@@ -483,13 +484,11 @@ export const useInspectionItemDetail = (
 
 export const useUomOptions = (): UseQueryResult<{ uomId: number; uomName: string }[]> => {
   const { client } = useApiClient();
+  const queryClient = useQueryClient();
 
   return useQuery({
     queryKey: ['lookups', 'uoms'] as const,
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-      ),
+    queryFn: () => fetchUomList(queryClient, client),
     select: (response) =>
       response.items.map((item) => ({ uomId: item.uomId, uomName: item.uomName })),
   });
