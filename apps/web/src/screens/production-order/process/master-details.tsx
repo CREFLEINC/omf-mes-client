@@ -40,6 +40,7 @@ export const MasterDetails = ({
   disabled = false,
   plantId,
   quantity,
+  released = false,
 }: {
   bomId: string;
   manualBom?: boolean;
@@ -52,6 +53,7 @@ export const MasterDetails = ({
   disabled?: boolean;
   plantId?: number | null;
   quantity?: number | null;
+  released?: boolean;
 }) => {
   const initial = routingId || (options.find((option) => option.isDefault)?.value ?? '');
   const [preview, setPreview] = useState(initial);
@@ -89,6 +91,7 @@ export const MasterDetails = ({
             id={Number(bomId)}
             plantId={plantId}
             quantity={quantity}
+            released={released}
             heading={bomTitle}
             headingAside={bomNote}
           />

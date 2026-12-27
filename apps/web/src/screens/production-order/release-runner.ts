@@ -300,10 +300,12 @@ export const forecastRelease = async (
   return forecast;
 };
 
-export const invalidateFlow = (queryClient: QueryClient) =>
-  Promise.all([
+export const invalidateFlow = async (queryClient: QueryClient) => {
+  await Promise.all([
     queryClient.invalidateQueries({ queryKey: ['production-orders'] }),
     queryClient.invalidateQueries({ queryKey: ['production-plans'] }),
     queryClient.invalidateQueries({ queryKey: ['work-orders'] }),
     queryClient.invalidateQueries({ queryKey: ['work-order-release'] }),
   ]);
+  void queryClient.invalidateQueries({ queryKey: ['planning', 'material-availability'] });
+};

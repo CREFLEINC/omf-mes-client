@@ -182,12 +182,14 @@ export const BomTable = ({
   id,
   plantId,
   quantity,
+  released = false,
   heading,
   headingAside,
 }: {
   id: number;
   plantId?: number | null;
   quantity?: number | null;
+  released?: boolean;
   heading?: ReactNode;
   headingAside?: ReactNode;
 }) => {
@@ -381,7 +383,11 @@ export const BomTable = ({
                       <PlannedIssueCell availability={availability} request={request} />
                     </td>
                     <td>
-                      <AvailabilityStatusCell availability={availability} request={request} />
+                      <AvailabilityStatusCell
+                        availability={availability}
+                        request={request}
+                        released={released}
+                      />
                     </td>
                   </>
                 )}
