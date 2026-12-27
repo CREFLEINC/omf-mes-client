@@ -80,14 +80,17 @@ export interface WholeBalances {
 export const fetchWholeBalances = async (
   client: Client,
   query: BalanceListQuery,
-  options: { maxPages?: number } = {},
+  { maxPages, signal }: { maxPages?: number; signal?: AbortSignal } = {},
 ): Promise<WholeBalances> => {
   const all = await fetchAllPages(
     (page, size) =>
       runRequest(() =>
-        client.GET('/inventory/balances', { params: { query: { ...query, page, size } } }),
+        client.GET('/inventory/balances', {
+          params: { query: { ...query, page, size } },
+          ...(signal === undefined ? {} : { signal }),
+        }),
       ),
-    options,
+    maxPages === undefined ? {} : { maxPages },
   );
 
   return { items: all.items.map(toBalanceView), truncated: all.truncated };
@@ -103,7 +106,7 @@ const useWholeBalances = <T>(
   return useQuery({
     queryKey: balanceKeys.whole(query),
     enabled,
-    queryFn: () => fetchWholeBalances(client, query),
+    queryFn: ({ signal }) => fetchWholeBalances(client, query, { signal }),
     select,
   });
 };

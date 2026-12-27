@@ -134,13 +134,14 @@ export const useRecordedConsumptions = (workOrderId: number | null): RecordedCon
   const query = useQuery({
     queryKey: materialInputScanKeys.consumptions(workOrderId ?? 0),
     enabled: workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) throw new Error('작업지시 없이는 투입 기록을 조회하지 않습니다.');
 
       const data = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/production/material-consumptions', {
             params: { query: { workOrderId, page, size } },
+            signal,
           }),
         ),
       );

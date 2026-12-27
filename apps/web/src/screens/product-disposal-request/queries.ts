@@ -100,11 +100,12 @@ export const useDisposalPartners = (): UseQueryResult<DisposalPartner[]> => {
 
   return useQuery({
     queryKey: disposalRequestKeys.partners(),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/mdm/partners', {
             params: { query: { roleTypeCode: DISPOSAL_PARTNER_ROLE, page, size } },
+            signal,
           }),
         ),
       );
@@ -387,7 +388,7 @@ export const useScrapDecisionLots = (
       itemTypeCodes,
     ),
     enabled: target !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/quality/disposition-decisions', {
@@ -401,6 +402,7 @@ export const useScrapDecisionLots = (
                 size,
               },
             },
+            signal,
           }),
         ),
       );
@@ -424,7 +426,7 @@ export const useOpenDisposalIssues = (
     queryKey: disposalRequestKeys.openIssues(target, itemTypeCodes),
     staleTime: APPROVAL_STALE_TIME,
     enabled: target !== null,
-    queryFn: async (): Promise<IssueRow[]> => {
+    queryFn: async ({ signal }): Promise<IssueRow[]> => {
       if (target === null) return [];
       const issueQuery = {
         issueTypeCode: ISSUE_TYPE_OTHER,
@@ -439,6 +441,7 @@ export const useOpenDisposalIssues = (
         runRequest(() =>
           client.GET('/logistics/goods-issues', {
             params: { query: { ...issueQuery, withLines: true, page, size } },
+            signal,
           }),
         ),
       );
@@ -457,6 +460,7 @@ export const useOpenDisposalIssues = (
                 size,
               },
             },
+            signal,
           }),
         ),
       );

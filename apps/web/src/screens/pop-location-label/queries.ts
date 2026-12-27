@@ -83,7 +83,7 @@ export const useLocations = (
   return useQuery({
     queryKey: popLocationLabelKeys.locations(warehouseId ?? 0, usage),
     enabled: warehouseId !== null,
-    queryFn: async (): Promise<LocationList> => {
+    queryFn: async ({ signal }): Promise<LocationList> => {
       if (warehouseId === null) {
         throw new Error('창고를 고르기 전에는 위치를 조회하지 않습니다.');
       }
@@ -94,6 +94,7 @@ export const useLocations = (
             params: {
               query: { warehouseId, includeInactive: usage !== 'active', page: pageNo, size },
             },
+            signal,
           }),
         ).then((data) => ({
           items: data.items,

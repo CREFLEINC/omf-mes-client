@@ -63,11 +63,12 @@ const useOrderWorkOrders = (
   return useQuery({
     queryKey: key,
     enabled: productionOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const result = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/production/work-orders', {
             params: { query: { productionOrderId: productionOrderId ?? 0, ...extra, page, size } },
+            signal,
           }),
         ),
       );

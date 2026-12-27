@@ -73,10 +73,12 @@ export const usePlants = (): UseQueryResult<Plant[]> => {
   const inCurrentPlant = useCurrentPlantFilter();
   return useQuery({
     queryKey: replenishmentKeys.plants,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await fetchAllPages((page, size) =>
-          runRequest(() => client.GET('/mdm/plants', { params: { query: { page, size } } })),
+          runRequest(() =>
+            client.GET('/mdm/plants', { params: { query: { page, size } }, signal }),
+          ),
         )
       ).items,
     select: (plants) =>
@@ -116,12 +118,13 @@ export const useWarehouses = (plantId: number | null): UseQueryResult<WarehouseO
   return useQuery({
     queryKey: replenishmentKeys.warehouses(plantId ?? 0),
     enabled: plantId !== null,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await fetchAllPages((page, size) =>
           runRequest(() =>
             client.GET('/mdm/warehouses', {
               params: { query: { plantId: plantId ?? 0, includeInactive: false, page, size } },
+              signal,
             }),
           ),
         )
@@ -226,7 +229,7 @@ export const useManagedItems = (
   return useQuery({
     queryKey: replenishmentKeys.managed(plantId ?? 0, warehouseId ?? 0),
     enabled: plantId !== null && warehouseId !== null,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await fetchAllPages((page, size) =>
           runRequest(() =>
@@ -239,6 +242,7 @@ export const useManagedItems = (
                   size,
                 },
               },
+              signal,
             }),
           ),
         )
@@ -254,12 +258,13 @@ export const usePlantManagedItems = (
   return useQuery({
     queryKey: replenishmentKeys.plantManaged(plantId ?? 0),
     enabled: plantId !== null && enabled,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await fetchAllPages((page, size) =>
           runRequest(() =>
             client.GET('/logistics/replenishment-items', {
               params: { query: { plantId: plantId ?? 0, page, size } },
+              signal,
             }),
           ),
         )
@@ -439,7 +444,7 @@ export const useRuns = (
   return useQuery({
     queryKey: replenishmentKeys.runs(plantId ?? 0, from),
     enabled: plantId !== null,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await fetchAllPages((page, size) =>
           runRequest(() =>
@@ -447,6 +452,7 @@ export const useRuns = (
               params: {
                 query: { plantId: plantId ?? 0, runDateFrom: from, runDateTo: today, page, size },
               },
+              signal,
             }),
           ),
         )

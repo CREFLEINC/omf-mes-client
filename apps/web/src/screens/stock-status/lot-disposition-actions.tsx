@@ -40,7 +40,7 @@ export const usePendingDecisions = (target: DispositionTarget, scope: StockScope
   return useQuery({
     queryKey: lotPendingKeys.of(target, scope),
     enabled: target !== null,
-    queryFn: async (): Promise<PendingDecision[]> => {
+    queryFn: async ({ signal }): Promise<PendingDecision[]> => {
       const data = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/quality/disposition-decisions', {
@@ -53,6 +53,7 @@ export const usePendingDecisions = (target: DispositionTarget, scope: StockScope
                 size,
               },
             },
+            signal,
           }),
         ),
       );
@@ -86,11 +87,12 @@ const useLotsWithDefectStock = (
   const warehouses = useQuery({
     queryKey: lookupKeys.defectWarehouses,
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/mdm/warehouses', {
             params: { query: { isDefect: true, includeInactive: true, page, size } },
+            signal,
           }),
         ),
       ),
@@ -98,12 +100,13 @@ const useLotsWithDefectStock = (
   const balances = useQuery({
     queryKey: [...balanceKeys.all, 'defect-stock', balanceScope] as const,
     enabled: enabled && balanceScope !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (balanceScope === null) throw new Error('범위가 없으면 잔액을 묻지 않습니다.');
       return fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/inventory/balances', {
             params: { query: { ...balanceScope, groupBy: 'LOCATION', page, size } },
+            signal,
           }),
         ),
       );

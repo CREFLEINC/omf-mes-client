@@ -199,7 +199,7 @@ export const useReleaseIssueDates = (
     queryKey: ['work-orders', 'release-working-days', plantId ?? 0] as const,
     enabled: usesProductionWarehouses && plantId !== null,
     retry: false,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await fetchAllPages((page, size) =>
           runRequest(() =>
@@ -207,6 +207,7 @@ export const useReleaseIssueDates = (
               params: {
                 query: { policyCode: WORKING_DAYS_POLICY_CODE, plantId: plantId ?? 0, page, size },
               },
+              signal,
             }),
           ),
         )

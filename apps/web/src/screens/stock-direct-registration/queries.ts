@@ -413,12 +413,13 @@ export const useLinkCandidates = (
       itemId,
       kind === 'productionOrder' ? stockDirectRegistrationId : null,
     ),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (kind === 'purchaseOrder') {
         const lines = await fetchAllPages((page, size) =>
           runRequest(() =>
             client.GET('/logistics/purchase-order-lines', {
               params: { query: { itemId, plantId, openOnly: true, page, size } },
+              signal,
             }),
           ),
         );
@@ -442,6 +443,7 @@ export const useLinkCandidates = (
                 size,
               },
             },
+            signal,
           }),
         ),
       );

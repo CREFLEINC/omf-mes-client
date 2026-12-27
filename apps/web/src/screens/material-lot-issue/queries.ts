@@ -41,7 +41,7 @@ export const useOpenPoLines = (
   const { client } = useApiClient();
   return useQuery({
     queryKey: materialLotIssueKeys.poLines(plantId, group.supplierId, group.itemId),
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await fetchAllPages((page, size) =>
           runRequest(() =>
@@ -56,6 +56,7 @@ export const useOpenPoLines = (
                   size,
                 },
               },
+              signal,
             }),
           ),
         )
@@ -69,10 +70,12 @@ export const usePlants = (scopes: readonly SessionScope[]): UseQueryResult<Plant
   const { client } = useApiClient();
   return useQuery({
     queryKey: materialLotIssueKeys.plants,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await fetchAllPages((page, size) =>
-          runRequest(() => client.GET('/mdm/plants', { params: { query: { page, size } } })),
+          runRequest(() =>
+            client.GET('/mdm/plants', { params: { query: { page, size } }, signal }),
+          ),
         )
       ).items,
     select: (plants) =>

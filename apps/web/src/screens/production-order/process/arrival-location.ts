@@ -22,13 +22,14 @@ export const useWarehouseArrival = (warehouseId: number | undefined) => {
   return useQuery({
     queryKey: ['production-order', 'warehouse-arrival', warehouseId],
     enabled: warehouseId !== undefined,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const { rows, complete } = await readEveryPage((page) =>
         runRequest(() =>
           client.GET('/mdm/locations', {
             params: {
               query: { warehouseId: warehouseId!, includeInactive: true, page, size: 200 },
             },
+            signal,
           }),
         ),
       );

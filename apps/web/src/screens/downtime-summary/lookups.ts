@@ -66,11 +66,12 @@ export const useEquipmentGroupOptions = (plantId: number | undefined): LookupRes
 
   const query = useQuery({
     queryKey: lookupKeys.equipmentGroups(plantId),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/mdm/equipment-groups', {
             params: { query: { ...(plantId === undefined ? {} : { plantId }), page, size } },
+            signal,
           }),
         ),
       ),

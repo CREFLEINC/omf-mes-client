@@ -130,11 +130,12 @@ export const useZoneStockLocations = (warehouseId: number, enabled: boolean): St
     enabled,
     staleTime: 0,
     retry: false,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const result = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/inventory/balances', {
             params: { query: { warehouseId, groupBy: 'LOCATION', page, size } },
+            signal,
           }),
         ),
       );

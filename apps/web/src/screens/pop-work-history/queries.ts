@@ -96,13 +96,14 @@ export const useHistoryLots = (workOrderId: number | null): UseQueryResult<AllRo
   return useQuery({
     queryKey: workHistoryKeys.lots(workOrderId ?? 0),
     enabled: workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) throw new Error('작업지시가 없으면 조회하지 않습니다.');
 
       const all = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/trace/lots', {
             params: { query: { workOrderId, workHistory: true, page, size } },
+            signal,
           }),
         ),
       );
@@ -120,13 +121,14 @@ export const useHistoryResults = (
   return useQuery({
     queryKey: workHistoryKeys.results(workOrderId ?? 0),
     enabled: workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) throw new Error('작업지시가 없으면 조회하지 않습니다.');
 
       const all = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/production/production-results', {
             params: { query: { workOrderId, latestOnly: false, page, size } },
+            signal,
           }),
         ),
       );
@@ -145,13 +147,14 @@ export const useHistoryInputs = (
   return useQuery({
     queryKey: workHistoryKeys.inputs(workOrderId ?? 0),
     enabled: enabled && workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) throw new Error('작업지시가 없으면 조회하지 않습니다.');
 
       const all = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/production/material-consumptions', {
             params: { query: { workOrderId, workHistory: true, page, size } },
+            signal,
           }),
         ),
       );
@@ -170,13 +173,14 @@ export const useHistoryToolUsages = (
   return useQuery({
     queryKey: workHistoryKeys.tools(workOrderId ?? 0),
     enabled: enabled && workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) throw new Error('작업지시가 없으면 조회하지 않습니다.');
 
       const all = await fetchAllPages(async (page, size) => {
         const data = await runRequest(() =>
           client.GET('/maintenance/tool-usages', {
             params: { query: { workOrderId, workHistory: true, page, size } },
+            signal,
           }),
         );
 

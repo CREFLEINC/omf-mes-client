@@ -28,12 +28,12 @@ export const useProcessDefectCodes = (
   return useQuery({
     queryKey: productionResultKeys.defectCodes(processId ?? 0),
     enabled: processId !== undefined,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const all = async () =>
         (
           await fetchAllPages((page, size) =>
             runRequest(() =>
-              client.GET('/quality/defect-codes', { params: { query: { page, size } } }),
+              client.GET('/quality/defect-codes', { params: { query: { page, size } }, signal }),
             ),
           )
         ).items;
@@ -43,6 +43,7 @@ export const useProcessDefectCodes = (
       const data = await runRequest(() =>
         client.GET('/quality/defect-codes', {
           params: { query: { processId, page: 1, size: DEFECT_CODE_PAGE_SIZE } },
+          signal,
         }),
       );
       const hasDetail = data.items.some((code) => code.parentDefectCodeId != null && code.isActive);

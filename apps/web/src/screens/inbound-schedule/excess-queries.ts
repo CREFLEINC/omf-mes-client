@@ -86,7 +86,7 @@ export const useExcessLots = (enabled = true): UseQueryResult<ExcessLot[]> => {
     queryKey: excessKeys.lots(plantIds),
     enabled: enabled && !isPending,
     retry: (count, error) => !isExcessUnavailable(error) && count < 2,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const perPlant = await Promise.all(
         plantIds.map(
           async (plantId) =>
@@ -103,6 +103,7 @@ export const useExcessLots = (enabled = true): UseQueryResult<ExcessLot[]> => {
                         size,
                       },
                     },
+                    signal,
                   }),
                 ),
               )

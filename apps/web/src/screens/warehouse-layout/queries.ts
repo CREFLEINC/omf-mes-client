@@ -60,7 +60,7 @@ export const useLocations = (
   return useQuery({
     queryKey: layoutKeys.locations(warehouseId, includeInactive),
     enabled: warehouseId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (warehouseId === null) throw new Error('창고를 고르기 전에는 위치를 조회하지 않습니다.');
 
       const all = await fetchAllPages((page, size) =>
@@ -74,6 +74,7 @@ export const useLocations = (
                 size,
               },
             },
+            signal,
           }),
         ),
       );
@@ -172,7 +173,7 @@ export const useLocationStock = (
   return useQuery({
     queryKey: layoutKeys.stock(warehouseId),
     enabled: warehouseId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (warehouseId === null) throw new Error('창고를 고르기 전에는 재고를 조회하지 않습니다.');
 
       return fetchAllPages(
@@ -180,6 +181,7 @@ export const useLocationStock = (
           runRequest(() =>
             client.GET('/inventory/balances', {
               params: { query: { warehouseId, groupBy: 'LOCATION', page, size } },
+              signal,
             }),
           ),
         { size: STOCK_PAGE_SIZE },

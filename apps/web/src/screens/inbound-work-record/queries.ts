@@ -47,10 +47,12 @@ export const usePlants = (enabled = true): UseQueryResult<Plant[]> => {
   return useQuery({
     queryKey: workRecordKeys.plants,
     enabled,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await fetchAllPages((page, size) =>
-          runRequest(() => client.GET('/mdm/plants', { params: { query: { page, size } } })),
+          runRequest(() =>
+            client.GET('/mdm/plants', { params: { query: { page, size } }, signal }),
+          ),
         )
       ).items,
     select: (plants) =>
@@ -96,7 +98,7 @@ export const useWorkRecordList = (
   return useQuery({
     queryKey: workRecordKeys.list(view, plantId ?? 0, from, to),
     enabled: plantId !== null,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await fetchAllPages((page, size) =>
           runRequest(() =>
@@ -111,6 +113,7 @@ export const useWorkRecordList = (
                   size,
                 },
               },
+              signal,
             }),
           ),
         )

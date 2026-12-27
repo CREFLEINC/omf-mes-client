@@ -91,11 +91,12 @@ export const useCodeLookup = (codeGroupCode: string, enabled = true): CodeLookup
   const query = useQuery({
     queryKey: lookupKeys.code(codeGroupCode),
     enabled,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/mdm/code-values', {
             params: { query: { codeGroupCode, includeInactive: true, page, size } },
+            signal,
           }),
         ),
       );

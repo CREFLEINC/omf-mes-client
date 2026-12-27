@@ -5,6 +5,7 @@ import { useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { codeValueName } from '../../patterns/master-name';
+import { fetchQueryPastCancel } from '../../patterns/fetch-query-past-cancel';
 import { runRequest, toApiError } from '../../patterns/request';
 import { useStockScopeItemTypes } from '../../patterns/stock-scope';
 import { fetchVarianceLines, stockAdjustKeys } from '../stock-adjust/queries';
@@ -79,7 +80,7 @@ export const useInProgressWarehouseIds = (
   return useQuery({
     queryKey: [...countKeys.lists, 'in-progress-warehouses', itemTypeCode ?? null] as const,
     enabled,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const all = new Set<number>();
       const blind = new Set<number>();
       const { rows } = await readEveryPage((page) =>
@@ -93,6 +94,7 @@ export const useInProgressWarehouseIds = (
                 ...(itemTypeCode === undefined ? {} : { itemTypeCode }),
               },
             },
+            signal,
           }),
         ),
       );
@@ -181,7 +183,7 @@ export const usePostedCountLines = (
   return useQuery({
     queryKey: postedCountLineKeys.of(inventoryCountId),
     enabled: inventoryCountId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (inventoryCountId === null)
         throw new Error('실사를 고르기 전에는 조정을 조회하지 않습니다.');
 
@@ -198,6 +200,7 @@ export const usePostedCountLines = (
                 size: ADJUSTMENT_PAGE_SIZE,
               },
             },
+            signal,
           }),
         ),
       );
@@ -286,7 +289,7 @@ export const useCountLocationSave = (inventoryCountId: number | null): CountLoca
     if (cachedBooks === undefined || warehouseId === undefined) return cachedBooks;
 
     const query = { warehouseId, locationId, groupBy: 'LOCATION' } as const;
-    const balances = await queryClient.fetchQuery({
+    const balances = await fetchQueryPastCancel(queryClient, {
       queryKey: balanceKeys.whole(query),
       queryFn: () => fetchWholeBalances(client, query),
       staleTime: 0,

@@ -71,11 +71,12 @@ export const useOrderedLines = (
     queryKey: ['production-order-process-lines', plantId, ids.join(',')],
     enabled: plantId !== null && ids.length > 0,
     staleTime: Infinity,
-    queryFn: async (): Promise<ProcessLineIds> => {
+    queryFn: async ({ signal }): Promise<ProcessLineIds> => {
       const { items } = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/mdm/equipments', {
             params: { query: { plantId: plantId ?? 0, page, size } },
+            signal,
           }),
         ),
       );
@@ -92,7 +93,7 @@ export const useOrderedLines = (
     queryKey: ['production-order-line-history', plantId, itemCode, plannedStartFrom],
     enabled: plantId !== null && itemCode !== undefined,
     staleTime: Infinity,
-    queryFn: async (): Promise<LineHistory[]> => {
+    queryFn: async ({ signal }): Promise<LineHistory[]> => {
       // itemQ 는 코드·이름 부분 일치라 orderLines 가 itemId 로 다시 거른다
       const { items } = await fetchAllPages((page, size) =>
         runRequest(() =>
@@ -108,6 +109,7 @@ export const useOrderedLines = (
                 size,
               },
             },
+            signal,
           }),
         ),
       );

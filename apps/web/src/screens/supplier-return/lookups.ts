@@ -287,9 +287,11 @@ export const usePartnerOptions = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.partners,
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       fetchAllPages((page, size) =>
-        runRequest(() => client.GET('/mdm/partners', { params: { query: { page, size } } })),
+        runRequest(() =>
+          client.GET('/mdm/partners', { params: { query: { page, size } }, signal }),
+        ),
       ),
   });
 

@@ -149,9 +149,11 @@ export const useBusinessUnitOptions = (scopes: readonly DataScope[]): LookupResu
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.businessUnits,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       fetchAllPages((page, size) =>
-        runRequest(() => client.GET('/mdm/business-units', { params: { query: { page, size } } })),
+        runRequest(() =>
+          client.GET('/mdm/business-units', { params: { query: { page, size } }, signal }),
+        ),
       ),
   });
   const data = query.data;
@@ -196,9 +198,11 @@ export const useWarehouseOptions = (scopes: readonly DataScope[]): WarehouseLook
   const inCurrentPlant = useCurrentPlantFilter();
   const warehouses = useQuery({
     queryKey: lookupKeys.warehouses,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       fetchAllPages((page, size) =>
-        runRequest(() => client.GET('/mdm/warehouses', { params: { query: { page, size } } })),
+        runRequest(() =>
+          client.GET('/mdm/warehouses', { params: { query: { page, size } }, signal }),
+        ),
       ),
   });
   const items = warehouses.data?.items ?? [];

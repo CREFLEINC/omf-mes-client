@@ -276,13 +276,14 @@ export const useIssueRequests = (warehouseId: number): UseQueryResult<PickingOrd
   return useQuery({
     queryKey: ['pop-home', 'issue-requests', warehouseId],
     refetchInterval: HOME_STATUS_INTERVAL_MS,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const { rows } = await readEveryPage((page) =>
         runRequest(() =>
           client.GET('/logistics/picking-orders', {
             params: {
               query: { statusCode: 'REGISTERED', warehouseId, page, size: ISSUE_REQUEST_PAGE_SIZE },
             },
+            signal,
           }),
         ),
       );

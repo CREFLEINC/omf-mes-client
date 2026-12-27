@@ -166,11 +166,12 @@ export const useCustomerOptions = (): CodeOptionSource => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: [ROOT, 'customers'],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/mdm/partners', {
             params: { query: { roleTypeCode: CUSTOMER_ROLE, page, size } },
+            signal,
           }),
         ),
       );

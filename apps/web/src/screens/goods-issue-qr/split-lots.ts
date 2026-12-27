@@ -69,7 +69,7 @@ export const useSplitMaterialLots = (
   return useQuery({
     queryKey: splitLotKeys.list(plantId, state, period),
     enabled: plantId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       let unprintedCount = 0;
       const range = state === 'PRINTED' ? issuedRangeOf(period) : {};
       const all = await fetchAllPages(async (page, size) => {
@@ -78,6 +78,7 @@ export const useSplitMaterialLots = (
             params: {
               query: { plantId: plantId ?? 0, labelState: state, page, size, ...range },
             },
+            signal,
           }),
         );
 
