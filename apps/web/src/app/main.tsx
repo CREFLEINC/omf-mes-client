@@ -15,6 +15,7 @@ import { localizedLabel } from '../patterns/localized-label';
 import { TableCutHint } from '../patterns/table-cut-hint';
 import { apiClient } from './api';
 import { AppProviders } from './providers';
+import { prefetchScreens } from './screen-loader';
 import { SHELL_BRAND } from './shell-label';
 
 const container = document.getElementById('root');
@@ -46,3 +47,5 @@ createRoot(container).render(
     </AppProviders>
   </StrictMode>,
 );
+
+prefetchScreens();
