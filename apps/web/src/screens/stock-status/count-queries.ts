@@ -1,7 +1,7 @@
 import { createIdempotencyKey, getLot, type ApiError, readEveryPage } from '@omf-mes/api-client';
 import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { messages } from '@omf-mes/i18n';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchCodeValueList } from '../../patterns/code-value-list';
@@ -240,6 +240,47 @@ export const useCountStatusNames = (): ReadonlyMap<string, string> => {
 };
 
 const NO_NAMES: ReadonlyMap<string, string> = new Map();
+
+const ENTRY_SETTLE_MS = 300;
+
+export const useBookAtEntry = () => {
+  const { client } = useApiClient();
+  const timers = useRef(new Map<number, number>());
+
+  useEffect(() => {
+    const running = timers.current;
+
+    return () => {
+      running.forEach((timer) => {
+        window.clearTimeout(timer);
+      });
+    };
+  }, []);
+
+  return (inventoryCountId: number, line: CountLine, onFound: (book: number) => void): void => {
+    const lineId = line.inventoryCountLineId;
+
+    window.clearTimeout(timers.current.get(lineId));
+    timers.current.set(
+      lineId,
+      window.setTimeout(() => {
+        timers.current.delete(lineId);
+        fetchAllCountLines(client, inventoryCountId, {
+          locationId: line.locationId,
+          itemId: line.itemId,
+        })
+          .then(({ items }) => {
+            const book = toCurrentBooks(
+              items.filter((each) => each.adjustmentLockCode === null),
+            ).get(lineId);
+
+            if (book !== undefined) onFound(book);
+          })
+          .catch(() => undefined);
+      }, ENTRY_SETTLE_MS),
+    );
+  };
+};
 
 export interface LocationSaveResult {
   locationId: number;

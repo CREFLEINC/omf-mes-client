@@ -231,6 +231,11 @@ export const CountInputTable = ({
               }
               disabled={isLocked || row.isLocked}
               error={row.qty.kind === 'invalid' ? row.qty.message : undefined}
+              onInput={(event) => {
+                if (event.currentTarget.value === row.qtyText) {
+                  onChangeQty(row.line.inventoryCountLineId, row.qtyText);
+                }
+              }}
               onChange={(event) => {
                 onChangeQty(row.line.inventoryCountLineId, nonNegativeQtyText(event.target.value));
               }}

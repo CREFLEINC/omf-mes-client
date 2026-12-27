@@ -2,6 +2,7 @@ import { messages } from '@omf-mes/i18n';
 import { describe, expect, it } from 'vitest';
 
 import { setDraftReason } from '../stocktaking/line-draft';
+import { toOccurredAt } from '../stocktaking/line-replace-request';
 
 import {
   countCellStatus,
@@ -14,6 +15,7 @@ import {
   toInputRows,
   visibleOtherLines,
   liveVarianceOf,
+  withBookAtEntry,
   type CountLine,
   type CountLineSet,
   type UomScaleOf,
@@ -486,6 +488,64 @@ describe('장부와 같은 수량도 저장한다(사용자 보고 · omf-all-ar
     );
   });
 
+  it('늦게 저장해도 수량을 입력한 시각을 계수 시각으로 보낸다', () => {
+    const uncounted = line({ systemQty: 500 });
+    const enteredAt = new Date(2026, 11, 3, 9, 30, 0);
+    const plan = planLocationSave({
+      locationId: 70,
+      set: setOf([uncounted]),
+      drafts: patchLineDraft({}, uncounted, { countedQty: '500' }, enteredAt),
+      isBlind: false,
+      now: NOW,
+    });
+
+    expect(plan.kind === 'ready' && plan.body.occurredAt).toBe(toOccurredAt(NOW));
+    expect(plan.kind === 'ready' && plan.body.lines[0]?.countedAt).toBe(toOccurredAt(enteredAt));
+  });
+
+  it('사유만 바꾼 줄은 앞서 센 시각을 보내고 저장된 장부로 가른다', () => {
+    const counted = line({
+      systemQty: 10,
+      counted: true,
+      countedQty: 9,
+      varianceQty: -1,
+      varianceReasonCode: 'COUNT_ERROR',
+      countedAt: '2026-12-03T09:00:00.000Z',
+    });
+    const plan = planLocationSave({
+      locationId: 70,
+      set: setOf([counted]),
+      drafts: patchLineDraft({}, counted, { varianceReason: 'MISPLACED' }),
+      isBlind: false,
+      now: NOW,
+      currentBooks: new Map([[1, 9]]),
+    });
+
+    expect(plan.kind === 'ready' && plan.body.lines[0]).toMatchObject({
+      countedAt: '2026-12-03T09:00:00.000Z',
+      varianceReasonCode: 'MISPLACED',
+    });
+  });
+
+  it('입력한 순간의 재고를 알면 저장 전에 재고가 움직여도 사유를 요구하지 않는다', () => {
+    const uncounted = line({ systemQty: 7 });
+    const enteredAt = new Date(2026, 11, 3, 9, 30, 0);
+    const typed = patchLineDraft({}, uncounted, { countedQty: '10' }, enteredAt);
+    const save = (drafts: typeof typed) =>
+      planLocationSave({
+        locationId: 70,
+        set: setOf([uncounted]),
+        drafts,
+        isBlind: false,
+        now: NOW,
+        currentBooks: new Map([[1, 7]]),
+      });
+
+    expect(save(typed).kind).toBe('blocked');
+    expect(save(withBookAtEntry(typed, 1, toOccurredAt(enteredAt), 10)).kind).toBe('ready');
+    expect(withBookAtEntry(typed, 1, toOccurredAt(NOW), 10)).toBe(typed);
+  });
+
   it('손대지 않은 줄은 저장할 것이 아니다 · 같은 값은 버리기 확인을 띄우지 않는다', () => {
     const counted = line({ systemQty: 500, counted: true, countedQty: 500, varianceQty: 0 });
 
@@ -505,7 +565,7 @@ describe('고쳐 보내는 줄은 서버처럼 지금 재고를 장부로 가른
     countedAt: '2026-12-01T01:00:00.000Z',
   });
   const recount = (qty: string, reason = 'COUNT_ERROR') => ({
-    1: { countedQty: qty, varianceReason: reason },
+    1: { countedQty: qty, varianceReason: reason, enteredAt: '2026-12-03T09:30:00+09:00' },
   });
 
   it('지금 재고와 같으면 사유를 요구하지 않고 보내지도 않는다', () => {

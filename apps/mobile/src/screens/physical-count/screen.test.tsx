@@ -65,6 +65,7 @@ interface Options {
   zones?: Record<string, unknown>[];
   manyLines?: number;
   serverSystemQty?: { value: number };
+  serverCurrentQty?: { value: number };
 }
 
 const LOT_ELSEWHERE = 'ZZZ-999|50|260801|SUP-001|0001';
@@ -269,6 +270,9 @@ const routes = (options: Options = {}): StubRoute[] => [
             ...(options.serverSystemQty === undefined
               ? {}
               : { systemQty: options.serverSystemQty.value }),
+            ...(options.serverCurrentQty === undefined
+              ? {}
+              : { currentQty: options.serverCurrentQty.value }),
             counted: options.firstCounted === true,
             countedQty: options.firstCounted === true ? 118 : 0,
             ...(options.firstReason === undefined
@@ -1290,6 +1294,91 @@ describe('재고실사 저장', () => {
     expect(await screen.findByText(messages.physicalCount.lines.recheck)).toBeTruthy();
     expect(await screen.findByRole('combobox', { name: QTY_REASON })).toBeTruthy();
     expect(seen).toHaveLength(0);
+  });
+
+  it('입력한 뒤 재고가 움직여도 입력한 순간의 재고와 비교하고 입력한 시각을 보낸다', async () => {
+    const user = userEvent.setup();
+    const seen: Request[] = [];
+    const serverSystemQty = { value: 120 };
+    mount({ seen, serverSystemQty });
+    await openLocation(user);
+    const field = await screen.findByLabelText(QTY_LABEL);
+
+    serverSystemQty.value = 117;
+    const before = Date.now();
+    await user.type(field, '117');
+    const after = Date.now();
+    expect(screen.getByRole('combobox', { name: QTY_REASON })).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.queryByRole('combobox', { name: QTY_REASON })).toBeNull();
+    });
+
+    serverSystemQty.value = 110;
+    await user.click(screen.getByRole('button', complete));
+    await waitFor(() => expect(seen).toHaveLength(1));
+
+    const body = (await seen[0]?.json()) as {
+      occurredAt: string;
+      lines: { countedAt: string; countedQty: number; varianceReasonCode?: string }[];
+    };
+    const countedAt = Date.parse(body.lines[0]?.countedAt ?? '');
+
+    expect(body.lines[0]).toMatchObject({ countedQty: 117 });
+    expect(body.lines[0]).not.toHaveProperty('varianceReasonCode');
+    expect(countedAt).toBeGreaterThanOrEqual(before);
+    expect(countedAt).toBeLessThanOrEqual(after);
+    expect(Date.parse(body.occurredAt)).toBeGreaterThan(after);
+  });
+
+  it('다시 세어 같은 숫자를 넣으면 지금 재고와 비교하고 새 시각을 보낸다', async () => {
+    const user = userEvent.setup();
+    const seen: Request[] = [];
+    mount({
+      seen,
+      firstCounted: true,
+      firstReason: 'COUNT_ERROR',
+      serverCurrentQty: { value: 118 },
+    });
+    await openLocation(user);
+    const field = await screen.findByLabelText(QTY_LABEL);
+
+    const before = Date.now();
+    await user.type(field, '{Backspace}8');
+    expect(field).toHaveValue('118');
+    await user.click(screen.getByRole('button', complete));
+    await waitFor(() => expect(seen).toHaveLength(1));
+
+    const body = (await seen[0]?.json()) as {
+      lines: { countedAt: string; countedQty: number; varianceReasonCode?: string }[];
+    };
+
+    expect(body.lines[0]).toMatchObject({ countedQty: 118 });
+    expect(body.lines[0]).not.toHaveProperty('varianceReasonCode');
+    expect(Date.parse(body.lines[0]?.countedAt ?? '')).toBeGreaterThanOrEqual(before);
+  });
+
+  it('사유만 바꾸면 앞서 센 시각을 그대로 보낸다', async () => {
+    const user = userEvent.setup();
+    const seen: Request[] = [];
+    mount({
+      seen,
+      firstCounted: true,
+      firstReason: 'MISPLACED',
+      serverCurrentQty: { value: 118 },
+    });
+    await openLocation(user);
+    await user.click(await screen.findByRole('combobox', { name: QTY_REASON }));
+    await user.click(await screen.findByRole('option', { name: '계수 오류' }));
+    await user.click(screen.getByRole('button', complete));
+    await waitFor(() => expect(seen).toHaveLength(1));
+
+    const body = (await seen[0]?.json()) as { lines: Record<string, unknown>[] };
+
+    expect(body.lines[0]).toMatchObject({
+      countedQty: 118,
+      countedAt: '2026-09-07T09:00:00+09:00',
+      varianceReasonCode: 'COUNT_ERROR',
+    });
   });
 
   it('세지 않은 항목이 남으면 같은 위치를 이어서 셀 수 있다', async () => {
