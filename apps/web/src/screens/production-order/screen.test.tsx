@@ -262,8 +262,6 @@ const listQueries = (requests: Request[], size: string) =>
     .filter((query) => query.get('size') === size);
 const listPlantIds = (requests: Request[]) =>
   listQueries(requests, '100').map((query) => query.get('plantId'));
-const countPlantIds = (requests: Request[]) =>
-  listQueries(requests, '1').map((query) => query.get('plantId'));
 
 describe('작업지시 목록 작업함', () => {
   it('단위는 품목 유형 뒤 자기 열에 두고 생산 오더 수량은 값만 보인다 · 필요한 조치 열은 없다', async () => {
@@ -330,20 +328,13 @@ describe('작업지시 목록 작업함', () => {
     const list = queries.find((query) => query.get('size') === '100');
     expect(list?.get('worklistState')).toBeNull();
     expect(list?.has('autoPlanStatus')).toBe(false);
-    const counts = queries.filter((query) => query.get('size') === '1');
-    expect(counts.map((query) => query.get('worklistState')).sort()).toEqual([
-      'ACTION_REQUIRED',
-      'BEFORE_PLAN',
-      'CANCELLED',
-      'RELEASED',
-      'RELEASE_PENDING',
-      null,
-    ]);
+    // 처리 상태마다의 건수는 화면에 없다 — 목록 말고는 묻지 않는다.
+    expect(queries.every((query) => query.get('size') === '100')).toBe(true);
     expect(requests.some((request) => path(request) === '/production/work-orders')).toBe(false);
   });
 
   it.each(['BEFORE_PLAN', 'RELEASED', 'CANCELLED'] as const)(
-    '새 상태 %s로 전환하고 검색 조건을 건수 조회에도 유지한다',
+    '새 상태 %s로 전환해도 검색 조건을 유지한다',
     async (state) => {
       const user = userEvent.setup();
       const { requests } = render(
@@ -365,24 +356,13 @@ describe('작업지시 목록 작업함', () => {
               path(request) === '/planning/production-orders' &&
               query.get('size') === '100' &&
               query.get('worklistState') === state &&
-              query.get('q') === 'SYN'
+              query.get('q') === 'SYN' &&
+              query.get('plannedStartDateFrom') === '2026-10-01' &&
+              query.get('plannedStartDateTo') === '2026-10-31'
             );
           }),
         ).toBe(true),
       );
-      const counts = requests.filter(
-        (request) =>
-          path(request) === '/planning/production-orders' &&
-          new URL(request.url).searchParams.get('size') === '1',
-      );
-      expect(counts.length).toBeGreaterThanOrEqual(6);
-      for (const request of counts) {
-        const query = new URL(request.url).searchParams;
-        expect(query.get('q')).toBe('SYN');
-        expect(query.get('plannedStartDateFrom')).toBe('2026-10-01');
-        expect(query.get('plannedStartDateTo')).toBe('2026-10-31');
-      }
-
       await waitFor(() => expect(select).toHaveTextContent(new RegExp(`^${t.status[state]}`)));
       await user.click(screen.getByRole('button', { name: messages.common.reset }));
       await waitFor(() =>
@@ -425,7 +405,6 @@ describe('작업지시 목록 작업함', () => {
     await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
     expect(listPlantIds(requests)).toEqual(expect.arrayContaining(['8401']));
     expect(listPlantIds(requests).every((id) => id === '8401')).toBe(true);
-    expect(countPlantIds(requests).every((id) => id === '8401')).toBe(true);
     expect(screen.getByTestId('location')).not.toHaveTextContent('plant=');
   });
 
@@ -447,7 +426,6 @@ describe('작업지시 목록 작업함', () => {
       }),
     ).toBeNull();
     await waitFor(() => expect(listPlantIds(requests).at(-1)).toBe('8401'));
-    expect(countPlantIds(requests).slice(-3)).toEqual(['8401', '8401', '8401']);
   });
 
   it('일괄 배포 중에 다른 화면으로 갔다 돌아와도 결과가 남는다', async () => {
