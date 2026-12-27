@@ -31,6 +31,7 @@ import {
 } from './types';
 import { localName } from '../../patterns/master-name';
 import { fetchPlantList } from '../../patterns/plant-list';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 
 type Plant = components['schemas']['Plant'];
 type PageMeta = components['schemas']['PageMeta'];
@@ -114,16 +115,9 @@ export const useWarehouses = (plantId: number | null): UseQueryResult<WarehouseO
   return useQuery({
     queryKey: replenishmentKeys.warehouses(plantId ?? 0),
     enabled: plantId !== null,
-    queryFn: async ({ signal }) =>
+    queryFn: async (context) =>
       (
-        await fetchAllPages((page, size) =>
-          runRequest(() =>
-            client.GET('/mdm/warehouses', {
-              params: { query: { plantId: plantId ?? 0, includeInactive: false, page, size } },
-              signal,
-            }),
-          ),
-        )
+        await fetchWarehouseList(context, client, { plantId: plantId ?? 0, includeInactive: false })
       ).items
         .filter((warehouse) => warehouse.plantId === plantId && warehouse.isActive)
         .map((warehouse) => ({

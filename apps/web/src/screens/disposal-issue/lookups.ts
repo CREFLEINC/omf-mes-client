@@ -11,6 +11,7 @@ import type { LookupEntry, LotEntry, PageMeta, WarehouseEntry } from './types';
 import { locationOptionLabel } from '../../patterns/location-label';
 import { useAllPartners } from '../../patterns/all-partners';
 import { fetchUomList } from '../../patterns/uom-list';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 
 const t = messages.disposalIssue;
 
@@ -113,10 +114,7 @@ export const useWarehouseOptions = (): WarehouseLookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.warehouses,
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { includeInactive: true } }, signal }),
-      ),
+    queryFn: (context) => fetchWarehouseList(context, client, { includeInactive: true }),
   });
 
   const data = query.data;

@@ -11,6 +11,7 @@ import { LoadErrorAlert } from '../../patterns/load-error-banner';
 import { SaveErrorBanner, useMasterWrite } from '../../patterns/master';
 import { runRequest } from '../../patterns/request';
 import { Select } from '../../patterns/select';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 import {
   arrivalLocationOf,
   collectReturnLots,
@@ -30,7 +31,8 @@ const useReturnPlan = (nonconformanceId: number) => {
     queryKey: ['interplant-return', nonconformanceId] as const,
     staleTime: 0,
     gcTime: 0,
-    queryFn: async ({ signal }) => {
+    queryFn: async (context) => {
+      const { signal } = context;
       const nonconformance = await runRequest(() =>
         client.GET('/quality/nonconformances/{nonconformanceId}', {
           params: { path: { nonconformanceId } },
@@ -54,14 +56,7 @@ const useReturnPlan = (nonconformanceId: number) => {
             signal,
           }),
         ),
-        fetchAllPages((page, size) =>
-          runRequest(() =>
-            client.GET('/mdm/warehouses', {
-              params: { query: { includeInactive: true, page, size } },
-              signal,
-            }),
-          ),
-        ),
+        fetchWarehouseList(context, client, { includeInactive: true }),
         ...nonconformance.lots.map((lot) =>
           fetchAllPages((page, size) =>
             runRequest(() =>

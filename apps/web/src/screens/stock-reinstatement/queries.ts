@@ -6,6 +6,7 @@ import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { masterName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
 import { fetchUomList } from '../../patterns/uom-list';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 import type {
   DecisionResponse,
   DecisionView,
@@ -133,12 +134,7 @@ export const useLookups = (): UseQueryResult<Lookups> => {
       const { signal } = context;
       const [warehouses, releaseReasons, reinstatementReasons, uoms, holdReasons] =
         await Promise.all([
-          runRequest(() =>
-            client.GET('/mdm/warehouses', {
-              params: { query: { includeInactive: false, size: 200 } },
-              signal,
-            }),
-          ),
+          fetchWarehouseList(context, client, { includeInactive: false }),
           runRequest(() =>
             client.GET('/mdm/code-values', {
               params: { query: { codeGroupCode: 'LOT_HOLD_RELEASE_REASON' } },

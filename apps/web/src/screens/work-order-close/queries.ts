@@ -4,6 +4,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
 import { type Session, sessionKeys } from '../../patterns/session';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 import { toWorkOrderFact, type WorkOrderFact } from '../work-order/queries';
 
 type WorkSession = components['schemas']['WorkSession'];
@@ -702,13 +703,8 @@ export const useWorkOrderCloseWarehouses = (
   return useQuery({
     queryKey: workOrderCloseKeys.warehouses(),
     enabled,
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/warehouses', {
-          params: { query: { includeInactive: true, page: 1, size: LOOKUP_PAGE_SIZE } },
-          signal,
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchWarehouseList(context, client, { includeInactive: true });
       return new Map(
         data.items.map((warehouse) => [warehouse.warehouseId, warehouse.warehouseName]),
       );

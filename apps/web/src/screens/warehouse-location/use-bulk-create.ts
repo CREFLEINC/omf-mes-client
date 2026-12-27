@@ -6,7 +6,11 @@ import { useCallback, useRef, useState } from 'react';
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest, toApiError } from '../../patterns/request';
 import type { BulkStep } from './bulk-create-plan';
-import { locationDetailPath, invalidateLayoutAfterLocationWrite, locationKeys } from './queries';
+import {
+  locationDetailPath,
+  invalidateOtherScreensAfterLocationWrite,
+  locationKeys,
+} from './queries';
 import type { Location } from './types';
 
 export interface BulkFailure {
@@ -174,7 +178,7 @@ export const useBulkCreate = (warehouseId: number) => {
       }
 
       await queryClient.invalidateQueries({ queryKey: locationKeys.all });
-      invalidateLayoutAfterLocationWrite(queryClient);
+      invalidateOtherScreensAfterLocationWrite(queryClient);
       if (failures.length === 0) {
         setState({ status: 'done' });
         return;

@@ -4,8 +4,8 @@ import type { components } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { runRequest } from '../../patterns/request';
 import { Select } from '../../patterns/select';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 import type { LookupResult } from './lookups';
 
 type Warehouse = components['schemas']['Warehouse'];
@@ -87,13 +87,7 @@ export const useActiveWarehouses = (): UseQueryResult<{ items: Warehouse[] }> =>
 
   return useQuery({
     queryKey: warehouseKeys.activeWarehouses,
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/warehouses', {
-          params: { query: { includeInactive: false, page: 1, size: 200 } },
-          signal,
-        }),
-      ),
+    queryFn: (context) => fetchWarehouseList(context, client, { includeInactive: false }),
   });
 };
 

@@ -4,12 +4,12 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { useApiClient } from '../../patterns/api-context';
-import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { runRequest } from '../../patterns/request';
 import type { LookupEntry, PageMeta } from './types';
 import { useAllPartners } from '../../patterns/all-partners';
 import { fetchBusinessUnitList } from '../../patterns/business-unit-list';
 import { fetchUomList } from '../../patterns/uom-list';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 
 const t = messages.shipmentRequestCreate;
 
@@ -195,12 +195,7 @@ export const useWarehouseOptions = (scopes: readonly DataScope[]): WarehouseLook
   const inCurrentPlant = useCurrentPlantFilter();
   const warehouses = useQuery({
     queryKey: lookupKeys.warehouses,
-    queryFn: ({ signal }) =>
-      fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/mdm/warehouses', { params: { query: { page, size } }, signal }),
-        ),
-      ),
+    queryFn: (context) => fetchWarehouseList(context, client, {}),
   });
   const items = warehouses.data?.items ?? [];
   const toEntry = (warehouse: (typeof items)[number]): WarehouseEntry => ({

@@ -7,6 +7,7 @@ import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { masterName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
 import { fetchUomList } from '../../patterns/uom-list';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 import { SEVERITY_CODE_GROUP, type CodeOption } from './codes';
 import type { PageMeta } from './types';
 
@@ -92,10 +93,8 @@ export const useDefectWarehouseOptions = (): CodeOptionSource => {
   const inCurrentPlant = useCurrentPlantFilter();
   const query = useQuery({
     queryKey: [ROOT, 'defect-warehouses'],
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { isDefect: true } }, signal }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchWarehouseList(context, client, { isDefect: true });
 
       return data.items.map((warehouse) => ({
         value: String(warehouse.warehouseId),
