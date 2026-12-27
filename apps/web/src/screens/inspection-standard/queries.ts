@@ -1,4 +1,4 @@
-import { getItem, type BatchedItem, type components } from '@omf-mes/api-client';
+import { getItem, type BatchedItem, type components, readEveryPage } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
@@ -121,13 +121,9 @@ const fetchAllPlans = async (
   request: (query: PlanListQuery & { size?: number }) => Promise<InspectionPlanListResponse>,
   base: PlanListQuery & { size?: number },
 ): Promise<InspectionPlanListResponse['items']> => {
-  const items: InspectionPlanListResponse['items'] = [];
+  const { rows } = await readEveryPage((page) => request({ ...base, page, size: ALL_PAGE_SIZE }));
 
-  for (let page = 1; ; page += 1) {
-    const response = await request({ ...base, page, size: ALL_PAGE_SIZE });
-    items.push(...response.items);
-    if (items.length >= response.page.total || response.items.length === 0) return items;
-  }
+  return rows;
 };
 
 export const isTruncated = (page: PageMeta, shown: number): boolean => page.total > shown;

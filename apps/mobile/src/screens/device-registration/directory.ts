@@ -1,3 +1,4 @@
+import { readEveryPage } from '@omf-mes/api-client';
 import { readLocal, writeLocal } from '../../patterns/local-store';
 import type { useApiClient } from '../../patterns/api-context';
 import { masterName } from '../../patterns/master-name';
@@ -18,26 +19,18 @@ export const fetchWorkerDirectory = async (
   client: Client,
   plantId: number,
 ): Promise<WorkerEntry[]> => {
-  const entries: WorkerEntry[] = [];
-
-  for (let page = 1; ; page += 1) {
-    const data = await runRequest(() =>
+  const { rows } = await readEveryPage((page) =>
+    runRequest(() =>
       client.GET('/mdm/workers', {
         params: { query: { plantId, includeInactive: false, page, size: PAGE_SIZE } },
       }),
-    );
+    ),
+  );
 
-    for (const worker of data.items) {
-      entries.push({
-        workerNo: worker.workerNo,
-        workerName: masterName(worker, worker.workerName),
-      });
-    }
-
-    if (data.items.length === 0 || entries.length >= data.page.total) {
-      return entries;
-    }
-  }
+  return rows.map((worker) => ({
+    workerNo: worker.workerNo,
+    workerName: masterName(worker, worker.workerName),
+  }));
 };
 
 export const saveWorkerDirectory = async (entries: WorkerEntry[]): Promise<void> => {

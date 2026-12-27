@@ -5,6 +5,7 @@ import {
   type InboundLotClosed,
   type InboundLotDetail,
   type InboundLotReceiveResult,
+  readEveryPage,
 } from '@omf-mes/api-client';
 import { createIdempotencyKey } from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
@@ -38,21 +39,15 @@ const listOf = async (
   plantId: number,
   condition: { closable: true } | { reopenable: true },
 ): Promise<InboundLot[]> => {
-  const items: InboundLot[] = [];
-
-  for (let page = 1; ; page += 1) {
-    const data = await runRequest(() =>
+  const { rows } = await readEveryPage((page) =>
+    runRequest(() =>
       client.GET('/logistics/inbound-lots', {
         params: { query: { plantId, ...condition, page, size: PAGE_SIZE } },
       }),
-    );
+    ),
+  );
 
-    items.push(...data.items);
-
-    if (data.items.length === 0 || items.length >= data.page.total) {
-      return items;
-    }
-  }
+  return rows;
 };
 
 export const useClosableLots = (plantId: number | null): UseQueryResult<InboundLot[]> => {
@@ -120,10 +115,8 @@ const expectedOrdersOf = async (
   due: ExpectedDue,
   today: string,
 ): Promise<ExpectedOrder[]> => {
-  const orders: ExpectedOrder[] = [];
-
-  for (let page = 1; ; page += 1) {
-    const data = await runRequest(() =>
+  const { rows } = await readEveryPage((page) =>
+    runRequest(() =>
       client.GET('/logistics/purchase-orders', {
         params: {
           query: {
@@ -135,14 +128,10 @@ const expectedOrdersOf = async (
           },
         },
       }),
-    );
+    ),
+  );
 
-    orders.push(...data.items);
-
-    if (data.items.length === 0 || orders.length >= data.page.total) {
-      return orders;
-    }
-  }
+  return rows;
 };
 
 export const useExpectedSuppliers = (
@@ -167,10 +156,8 @@ const expectedLinesOf = async (
   due: ExpectedDue,
   today: string,
 ): Promise<ExpectedLine[]> => {
-  const lines: ExpectedLine[] = [];
-
-  for (let page = 1; ; page += 1) {
-    const data = await runRequest(() =>
+  const { rows } = await readEveryPage((page) =>
+    runRequest(() =>
       client.GET('/logistics/purchase-order-lines', {
         params: {
           query: {
@@ -182,14 +169,10 @@ const expectedLinesOf = async (
           },
         },
       }),
-    );
+    ),
+  );
 
-    lines.push(...data.items);
-
-    if (data.items.length === 0 || lines.length >= data.page.total) {
-      return lines;
-    }
-  }
+  return rows;
 };
 
 export const useExpectedLines = (
