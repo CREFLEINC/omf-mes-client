@@ -2,6 +2,7 @@ import type { components } from '@omf-mes/api-client';
 import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { runRequest } from '../../patterns/request';
 import type { XrfMaterial } from './material-form';
 
@@ -84,14 +85,10 @@ export const useXrfElements = (): UseQueryResult<CodeValue[]> => {
 
   return useQuery({
     queryKey: ['code-values', XRF_ELEMENT_GROUP] as const,
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: {
-            query: { codeGroupCode: XRF_ELEMENT_GROUP, includeInactive: true, page: 1, size: 200 },
-          },
-          signal,
-        }),
-      ).then((response) => response.items),
+    queryFn: (context) =>
+      fetchCodeValueList(context, client, {
+        codeGroupCode: XRF_ELEMENT_GROUP,
+        includeInactive: true,
+      }).then((response) => response.items),
   });
 };

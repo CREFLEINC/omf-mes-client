@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { runRequest } from '../../patterns/request';
 import {
   INSPECTION_TYPE_CODE_GROUP,
@@ -222,13 +223,11 @@ export const useInspectionTypeNames = (enabled: boolean): Map<string, string> =>
   const query = useQuery({
     queryKey: precheckKeys.typeNames(),
     enabled,
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: INSPECTION_TYPE_CODE_GROUP, includeInactive: true } },
-          signal,
-        }),
-      ),
+    queryFn: (context) =>
+      fetchCodeValueList(context, client, {
+        codeGroupCode: INSPECTION_TYPE_CODE_GROUP,
+        includeInactive: true,
+      }),
   });
 
   return useMemo(() => {

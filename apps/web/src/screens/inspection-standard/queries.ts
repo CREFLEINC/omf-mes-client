@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { codeValueName, masterName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
 import { plantIdQuery } from '../../patterns/master-data-plant';
@@ -310,13 +311,8 @@ export const useCodeValueOptions = (codeGroupCode: string): LookupResult => {
 
   const codeValues = useQuery({
     queryKey: lookupKeys.codeValues(codeGroupCode),
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode, includeInactive: true, size: 100 } },
-          signal,
-        }),
-      ),
+    queryFn: (context) =>
+      fetchCodeValueList(context, client, { codeGroupCode, includeInactive: true }),
   });
 
   const data = codeValues.data;

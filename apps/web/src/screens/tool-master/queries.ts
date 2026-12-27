@@ -2,6 +2,7 @@ import type { components } from '@omf-mes/api-client';
 import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { fetchPlantList } from '../../patterns/plant-list';
 import { runRequest } from '../../patterns/request';
 import type { Mold, ToolFilters } from './types';
@@ -71,8 +72,6 @@ export const useToolList = (
 const isListTruncated = (data: { items: unknown[]; page: PageMeta } | undefined): boolean =>
   data !== undefined && data.page.total > data.items.length;
 
-const CODE_VALUES_PAGE_SIZE = 200;
-
 export const codeValueKeys = {
   group: (codeGroupCode: string) => ['code-values', codeGroupCode] as const,
 };
@@ -82,15 +81,10 @@ export const useCodeValues = (codeGroupCode: string): UseQueryResult<CodeValue[]
 
   return useQuery({
     queryKey: codeValueKeys.group(codeGroupCode),
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: {
-            query: { codeGroupCode, includeInactive: true, page: 1, size: CODE_VALUES_PAGE_SIZE },
-          },
-          signal,
-        }),
-      ).then((response) => response.items),
+    queryFn: (context) =>
+      fetchCodeValueList(context, client, { codeGroupCode, includeInactive: true }).then(
+        (response) => response.items,
+      ),
   });
 };
 

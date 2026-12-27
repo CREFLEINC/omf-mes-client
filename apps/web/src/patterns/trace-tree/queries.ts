@@ -3,6 +3,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { useApiClient } from '../api-context';
+import { fetchCodeValueList } from '../code-value-list';
 import { fetchAllPages } from '../fetch-all-pages';
 import { codeValueName } from '../master-name';
 import { plantsInScope } from '../oa-access';
@@ -178,13 +179,11 @@ export const useCodeNames = (group: string): ((code: string) => string) => {
   const query = useQuery({
     queryKey: traceTreeKeys.codes(group),
     staleTime: 5 * 60_000,
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: group, includeInactive: true, size: 100 } },
-          signal,
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: group,
+        includeInactive: true,
+      });
       return new Map(data.items.map((value) => [value.code, codeValueName(group, value)]));
     },
   });

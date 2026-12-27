@@ -2,6 +2,7 @@ import { messages } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { masterName } from '../../patterns/master-name';
 import { fetchPlantList } from '../../patterns/plant-list';
 import { runRequest } from '../../patterns/request';
@@ -106,8 +107,6 @@ export const useProcessOptions = (): ProcessLookupResult => {
   };
 };
 
-const CODE_PAGE_SIZE = 100;
-
 interface CodeEntry {
   value: string;
   label: string;
@@ -128,15 +127,11 @@ const useCodeLookup = (
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: ['terminal-process-map', 'code-names', groupCode] as const,
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: {
-            query: { codeGroupCode: groupCode, includeInactive: true, size: CODE_PAGE_SIZE },
-          },
-          signal,
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: groupCode,
+        includeInactive: true,
+      });
 
       return [...data.items]
         .sort((left, right) => left.displayOrder - right.displayOrder)

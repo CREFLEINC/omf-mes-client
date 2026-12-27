@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchBusinessUnitList } from '../../patterns/business-unit-list';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { masterName } from '../../patterns/master-name';
 import { fetchPlantList } from '../../patterns/plant-list';
 import { runRequest } from '../../patterns/request';
@@ -41,19 +42,11 @@ export const useUserStatusOptions = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.userStatuses,
     enabled,
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: {
-            query: {
-              codeGroupCode: 'APP_USER_STATUS',
-              includeInactive: true,
-              size: 200,
-            },
-          },
-          signal,
-        }),
-      ),
+    queryFn: (context) =>
+      fetchCodeValueList(context, client, {
+        codeGroupCode: 'APP_USER_STATUS',
+        includeInactive: true,
+      }),
   });
 
   const data = query.data;

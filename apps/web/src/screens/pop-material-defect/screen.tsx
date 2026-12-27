@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { SaveErrorBanner } from '../../patterns/master';
 import { masterName } from '../../patterns/master-name';
 import { usePopIdentity } from '../../patterns/pop-identity';
@@ -134,13 +135,10 @@ export const PopMaterialDefectScreen = () => {
   const codes = useDefectCodes();
   const reasons = useQuery({
     queryKey: ['material-defect', 'hold-reasons'],
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: HOLD_REASON_GROUP, page: 1, size: 100 } },
-          signal,
-        }),
-      ).then((response) => response.items),
+    queryFn: (context) =>
+      fetchCodeValueList(context, client, { codeGroupCode: HOLD_REASON_GROUP }).then(
+        (response) => response.items,
+      ),
   });
 
   const holdLot = async (target: FoundLot, worker: string): Promise<void> => {

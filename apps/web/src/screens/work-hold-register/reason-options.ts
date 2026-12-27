@@ -1,8 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { masterName } from '../../patterns/master-name';
-import { runRequest } from '../../patterns/request';
 import { HOLD_REASON_GROUP_CODE } from './codes';
 import { readHoldReasons, writeHoldReasons, type HoldReason as CachedReason } from './reason-cache';
 
@@ -16,8 +16,6 @@ export const holdReasonKeys = {
 };
 
 const EMPTY_REASONS: HoldReason[] = [];
-
-const PAGE_SIZE = 200;
 
 export interface HoldReasonsResult {
   reasons: HoldReason[];
@@ -39,14 +37,11 @@ export const useHoldReasons = (): HoldReasonsResult => {
 
   const query = useQuery<ReasonPage>({
     queryKey: holdReasonKeys.values,
-    queryFn: async ({ signal }): Promise<ReasonPage> => {
+    queryFn: async (context): Promise<ReasonPage> => {
       try {
-        const data = await runRequest(() =>
-          client.GET('/mdm/code-values', {
-            params: { query: { codeGroupCode: HOLD_REASON_GROUP_CODE, size: PAGE_SIZE } },
-            signal,
-          }),
-        );
+        const data = await fetchCodeValueList(context, client, {
+          codeGroupCode: HOLD_REASON_GROUP_CODE,
+        });
 
         const reasons = data.items.map((item) => ({
           code: item.code,

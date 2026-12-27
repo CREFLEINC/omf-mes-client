@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
 import { codeValueName, masterName } from '../../patterns/master-name';
@@ -129,13 +130,11 @@ export const useShipmentStatusLookup = (): ReceiptLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: [ROOT, 'code-values', SHIPMENT_STATUS_CODE_GROUP],
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: SHIPMENT_STATUS_CODE_GROUP, includeInactive: true } },
-          signal,
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: SHIPMENT_STATUS_CODE_GROUP,
+        includeInactive: true,
+      });
 
       return {
         entries: data.items.map((item) => ({
@@ -193,13 +192,8 @@ export const useReasonOptions = (): CodeOptionSource => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: [ROOT, 'code-values', REASON_CODE_GROUP],
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: REASON_CODE_GROUP } },
-          signal,
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, { codeGroupCode: REASON_CODE_GROUP });
 
       const options = data.items
         .filter((item) => item.isActive)

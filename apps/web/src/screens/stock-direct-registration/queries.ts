@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { fetchQueryPastCancel } from '../../patterns/fetch-query-past-cancel';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
@@ -204,18 +205,10 @@ export const useLookups = (plantId: number | null): UseQueryResult<Lookups> => {
           isDefect: false,
           includeInactive: false,
         }),
-        runRequest(() =>
-          client.GET('/mdm/code-values', {
-            params: {
-              query: {
-                codeGroupCode: 'STOCK_DIRECT_REGISTRATION_REASON',
-                includeInactive: true,
-                size: 100,
-              },
-            },
-            signal,
-          }),
-        ),
+        fetchCodeValueList(context, client, {
+          codeGroupCode: 'STOCK_DIRECT_REGISTRATION_REASON',
+          includeInactive: true,
+        }),
         fetchUomList(context, client),
       ]);
       const labelOf = (item: (typeof reasons.items)[number]): string =>

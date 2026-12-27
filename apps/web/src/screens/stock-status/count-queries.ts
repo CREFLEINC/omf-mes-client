@@ -4,6 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { codeValueName } from '../../patterns/master-name';
 import { fetchQueryPastCancel } from '../../patterns/fetch-query-past-cancel';
 import { runRequest, toApiError } from '../../patterns/request';
@@ -224,15 +225,11 @@ export const useCountStatusNames = (): ReadonlyMap<string, string> => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: ['stocktaking-lookups', 'code-values', COUNT_STATUS_GROUP],
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: {
-            query: { codeGroupCode: COUNT_STATUS_GROUP, includeInactive: true, size: 100 },
-          },
-          signal,
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: COUNT_STATUS_GROUP,
+        includeInactive: true,
+      });
 
       return new Map(
         data.items.map((item) => [item.code, codeValueName(COUNT_STATUS_GROUP, item)]),

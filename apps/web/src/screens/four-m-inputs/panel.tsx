@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { runRequest } from '../../patterns/request';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 
 const FOUR_M_CHANGE_TYPE = 'FOUR_M_CHANGE_TYPE';
 
@@ -11,13 +11,11 @@ export const useFourMChangeTypeLabel = (): ((code: string) => string) => {
   const { client } = useApiClient();
   const changeTypes = useQuery({
     queryKey: changeTypesKey,
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: FOUR_M_CHANGE_TYPE, includeInactive: true } },
-          signal,
-        }),
-      ).then((page) => new Map(page.items.map((item) => [item.code, item.codeName]))),
+    queryFn: (context) =>
+      fetchCodeValueList(context, client, {
+        codeGroupCode: FOUR_M_CHANGE_TYPE,
+        includeInactive: true,
+      }).then((page) => new Map(page.items.map((item) => [item.code, item.codeName]))),
   });
   return (code) => changeTypes.data?.get(code) ?? code;
 };

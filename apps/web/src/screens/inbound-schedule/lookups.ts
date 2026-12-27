@@ -3,7 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { fetchAllPages } from '../../patterns/fetch-all-pages';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { masterName } from '../../patterns/master-name';
 import { fetchPlantList } from '../../patterns/plant-list';
 import { runRequest, toApiError } from '../../patterns/request';
@@ -172,15 +172,11 @@ export const useStorageLocationNames = (): ((code: string | null) => string) => 
 
   const query = useQuery({
     queryKey: lookupKeys.storageLocations,
-    queryFn: async ({ signal }) => {
-      const data = await fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/mdm/code-values', {
-            params: { query: { codeGroupCode: 'SL_TYPE', includeInactive: true, page, size } },
-            signal,
-          }),
-        ),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: 'SL_TYPE',
+        includeInactive: true,
+      });
 
       return new Map(data.items.map((value) => [value.code, masterName(value, value.codeName)]));
     },

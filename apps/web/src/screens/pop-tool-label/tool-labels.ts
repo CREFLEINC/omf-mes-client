@@ -7,6 +7,8 @@ import { masterName } from '../../patterns/master-name';
 import { keepWhilePaging, type PcPageAt } from '../../patterns/pop-pc';
 import { runRequest } from '../../patterns/request';
 import { DISPOSED_STATUS_CODE } from '../tool-usage/types';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
+import type { SharedMasterReader } from '../../patterns/shared-master-list';
 
 export type Mold = components['schemas']['Mold'];
 export type Equipment = components['schemas']['Equipment'];
@@ -172,14 +174,14 @@ const fetchSummaries = async (
 };
 
 const fetchTypeNames = async (
+  reader: SharedMasterReader,
   client: Client,
   target: LabelTarget,
 ): Promise<Map<string, string>> => {
-  const data = await runRequest(() =>
-    client.GET('/mdm/code-values', {
-      params: { query: { codeGroupCode: TYPE_GROUP_OF[target], includeInactive: true } },
-    }),
-  );
+  const data = await fetchCodeValueList(reader, client, {
+    codeGroupCode: TYPE_GROUP_OF[target],
+    includeInactive: true,
+  });
 
   return new Map(data.items.map((item) => [item.code, masterName(item, item.codeName)]));
 };
@@ -220,10 +222,10 @@ export const useToolLabelList = (target: LabelTarget): UseQueryResult<ToolLabelL
 
   return useQuery({
     queryKey: toolLabelKeys.list(target),
-    queryFn: async () => {
+    queryFn: async (context) => {
       const [sources, typeNames] = await Promise.all([
         target === 'MOLD' ? fetchMolds(client) : fetchEquipments(client),
-        fetchTypeNames(client, target).catch(noTypeNames),
+        fetchTypeNames(context, client, target).catch(noTypeNames),
       ]);
       const summaries = await fetchSummaries(
         client,
@@ -276,7 +278,7 @@ const useFetchTargets = () => {
       queryClient
         .fetchQuery({
           queryKey: toolLabelKeys.types(target),
-          queryFn: () => fetchTypeNames(client, target),
+          queryFn: (context) => fetchTypeNames(context, client, target),
           staleTime: TYPE_NAMES_FRESH_MS,
         })
         .catch(noTypeNames),

@@ -1,12 +1,9 @@
 import { waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { PAGE_SIZE } from '../../patterns/fetch-all-pages';
 import { jsonResponse, renderHookWithProviders, type StubFetch } from '../../test/api-harness';
-import {
-  STATUS_OPTION_SIZE,
-  useWorkOrderStatusOptions,
-  WORK_ORDER_STATUS_GROUP_CODE,
-} from './status-options';
+import { useWorkOrderStatusOptions, WORK_ORDER_STATUS_GROUP_CODE } from './status-options';
 
 const codeValue = (
   code: string,
@@ -73,13 +70,13 @@ describe('useWorkOrderStatusOptions', () => {
       expect(urls[0]).toContain('includeInactive=true');
     });
 
-    it(`한 번에 ${String(STATUS_OPTION_SIZE)}건을 받는다`, async () => {
+    it('서버 기본 쪽 크기에서 끊기지 않게 공용 목록의 쪽 크기를 싣는다', async () => {
       const { urls } = renderOptions();
 
       await waitFor(() => {
         expect(urls).toHaveLength(1);
       });
-      expect(urls[0]).toContain(`size=${String(STATUS_OPTION_SIZE)}`);
+      expect(urls[0]).toContain(`size=${String(PAGE_SIZE)}`);
     });
   });
 });

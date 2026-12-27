@@ -6,6 +6,7 @@ import { type ReactNode, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { useApiClient } from '../../patterns/api-context';
+import { CODE_VALUE_LIST_KEY } from '../../patterns/code-value-list';
 import { HUB_ACTIONS_ID } from '../../patterns/hub-actions';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { inPlant } from '../../patterns/master-data-plant';
@@ -344,7 +345,7 @@ export const CommonCodeScreen = () => {
         },
       }),
     etagPath: selectedCodeGroupId === null ? null : codeGroupDetailPath(selectedCodeGroupId),
-    invalidateKeys: [codeGroupKeys.all],
+    invalidateKeys: [codeGroupKeys.all, CODE_VALUE_LIST_KEY],
     knownFields: [],
     onSuccess: () => {
       setIsDeactivateOpen(false);

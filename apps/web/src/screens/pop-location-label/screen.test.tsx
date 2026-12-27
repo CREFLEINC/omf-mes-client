@@ -188,6 +188,7 @@ const routes = (options: Options): StubRoute[] => [
           },
           { codeValueId: 2, code: 'LOST', codeName: '라벨 분실', displayOrder: 2, isActive: true },
         ],
+        page: { page: 1, size: 200, total: 2 },
       }),
   },
   {

@@ -4,9 +4,9 @@ import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { useApiClient } from './api-context';
+import { fetchCodeValueList } from './code-value-list';
 import { type LookupEntry, type LookupSource, selectableLookupOptions } from './lookup-display';
 import { type MasterDataPlant, plantSelectOf } from './master-data-plant';
-import { runRequest } from './request';
 import { Select } from './select';
 import { localName } from './master-name';
 import { fetchPlantList } from './plant-list';
@@ -60,20 +60,11 @@ export const useWarehouseFilterOptions = (
   });
   const types = useQuery({
     queryKey: ['warehouse-filter', 'warehouse-types'],
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: {
-            query: {
-              codeGroupCode: WAREHOUSE_TYPE_GROUP,
-              includeInactive: true,
-              page: 1,
-              size: 200,
-            },
-          },
-          signal,
-        }),
-      ),
+    queryFn: (context) =>
+      fetchCodeValueList(context, client, {
+        codeGroupCode: WAREHOUSE_TYPE_GROUP,
+        includeInactive: true,
+      }),
   });
 
   const plantSource: LookupSource<LookupEntry> = {

@@ -2,6 +2,7 @@ import { messages } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
 import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { masterName } from '../../patterns/master-name';
@@ -71,13 +72,10 @@ export const useSeverityOptions = (): CodeOptionSource => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: [ROOT, 'code-values', SEVERITY_CODE_GROUP],
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: SEVERITY_CODE_GROUP } },
-          signal,
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: SEVERITY_CODE_GROUP,
+      });
 
       return data.items
         .filter((item) => item.isActive)

@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
 import { codeValueName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
@@ -45,13 +46,11 @@ const useCodeValueLookup = (group: string): DispositionLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: ['disposition-lookups', 'code-values', group],
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: group, includeInactive: true } },
-          signal,
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: group,
+        includeInactive: true,
+      });
 
       return {
         entries: [...data.items]

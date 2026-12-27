@@ -3,6 +3,7 @@ import { useQuery, type QueryClient, type UseQueryResult } from '@tanstack/react
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchBusinessUnitList } from '../../patterns/business-unit-list';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { type Session, sessionKeys } from '../../patterns/session';
 import { warehouseListQuery } from '../../patterns/warehouse-filter-bar';
@@ -336,13 +337,8 @@ export const useLookupOptions = (): LookupResult => {
   const useCodeGroup = (codeGroupCode: string) =>
     useQuery({
       queryKey: lookupKeys.list(`code-values:${codeGroupCode}`),
-      queryFn: ({ signal }) =>
-        runRequest(() =>
-          client.GET('/mdm/code-values', {
-            params: { query: { codeGroupCode, includeInactive: true, page: 1, size: 200 } },
-            signal,
-          }),
-        ),
+      queryFn: (context) =>
+        fetchCodeValueList(context, client, { codeGroupCode, includeInactive: true }),
     });
 
   const warehouseTypes = useCodeGroup(CODE_GROUPS.warehouseType);

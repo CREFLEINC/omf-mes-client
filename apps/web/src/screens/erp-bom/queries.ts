@@ -4,6 +4,7 @@ import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query
 
 import { useApiClient } from '../../patterns/api-context';
 import type { BomTreeSource } from '../../patterns/bom-tree';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { runRequest, toApiError } from '../../patterns/request';
 import type { Bom, ErpBomComponent } from './types';
 import { localName } from '../../patterns/master-name';
@@ -130,13 +131,11 @@ const useCodeNames = (codeGroupCode: string): NameOf => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: erpBomKeys.codes(codeGroupCode),
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode, includeInactive: true, size: 100 } },
-          signal,
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode,
+        includeInactive: true,
+      });
       return data.items.map((value) => ({
         value: value.code,
         label: localName(value.codeName, value.nameVi),

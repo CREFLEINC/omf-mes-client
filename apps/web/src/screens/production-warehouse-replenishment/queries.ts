@@ -4,6 +4,7 @@ import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query
 
 import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { locationOptionLabel } from '../../patterns/location-label';
 import { runRequest } from '../../patterns/request';
@@ -359,16 +360,12 @@ export const useCloseReasons = (): UseQueryResult<CloseReasons> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: replenishmentKeys.closeReasons,
-    queryFn: async ({ signal }) => {
+    queryFn: async (context) => {
       const items = (
-        await runRequest(() =>
-          client.GET('/mdm/code-values', {
-            params: {
-              query: { codeGroupCode: CLOSE_REASON_GROUP, includeInactive: true, size: 100 },
-            },
-            signal,
-          }),
-        )
+        await fetchCodeValueList(context, client, {
+          codeGroupCode: CLOSE_REASON_GROUP,
+          includeInactive: true,
+        })
       ).items;
       return {
         options: items
@@ -410,15 +407,8 @@ export const useVarianceReasons = (): UseQueryResult<Option[]> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: replenishmentKeys.varianceReasons,
-    queryFn: async ({ signal }) =>
-      (
-        await runRequest(() =>
-          client.GET('/mdm/code-values', {
-            params: { query: { codeGroupCode: VARIANCE_REASON_GROUP, size: 100 } },
-            signal,
-          }),
-        )
-      ).items
+    queryFn: async (context) =>
+      (await fetchCodeValueList(context, client, { codeGroupCode: VARIANCE_REASON_GROUP })).items
         .filter((item) => item.isActive)
         .sort((left, right) => left.displayOrder - right.displayOrder)
         .map((item) => ({ value: item.code, label: localName(item.codeName, item.nameVi) })),

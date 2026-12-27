@@ -8,6 +8,7 @@ import { masterName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
 import type { SharedMasterReader } from '../../patterns/shared-master-list';
 import { fetchUomList } from '../../patterns/uom-list';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 
 const EMPTY_ENTRIES: LookupEntry[] = [];
 
@@ -102,10 +103,8 @@ export const useUomLookup = (): LookupSource => {
 const useCodeValues = (codeGroupCode: string): LookupSource => {
   const { client } = useApiClient();
 
-  return useLookup(`code-values:${codeGroupCode}`, async () => {
-    const data = await runRequest(() =>
-      client.GET('/mdm/code-values', { params: { query: { codeGroupCode } } }),
-    );
+  return useLookup(`code-values:${codeGroupCode}`, async (reader) => {
+    const data = await fetchCodeValueList(reader, client, { codeGroupCode });
 
     return data.items.map((value) => ({
       value: value.code,

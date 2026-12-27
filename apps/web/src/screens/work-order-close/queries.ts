@@ -2,6 +2,7 @@ import type { components } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { runRequest } from '../../patterns/request';
 import { type Session, sessionKeys } from '../../patterns/session';
 import { fetchWarehouseList } from '../../patterns/warehouse-list';
@@ -439,13 +440,8 @@ export const useWorkOrderCloseCodeValues = (
 
   return useQuery({
     queryKey: workOrderCloseKeys.codeValues(codeGroupCode),
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode, page: 1, size: LOOKUP_PAGE_SIZE } },
-          signal,
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, { codeGroupCode });
 
       return {
         items: data.items.map((value: CodeValue) => ({

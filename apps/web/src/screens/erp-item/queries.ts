@@ -1,6 +1,7 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { masterName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
 import { fetchUomList } from '../../patterns/uom-list';
@@ -50,13 +51,11 @@ export const useItemTypeLookup = (): CodeLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: erpItemKeys.itemTypes,
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: 'ITEM_TYPE', includeInactive: true, size: 100 } },
-          signal,
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: 'ITEM_TYPE',
+        includeInactive: true,
+      });
       return data.items.map((value) => ({
         value: value.code,
         label: masterName(value, value.codeName),

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
 import { masterName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
@@ -22,8 +23,6 @@ export const runningChangeKeys = {
 const CHANGE_REASON_GROUP_CODE = 'MATERIAL_CHANGE_REASON';
 
 const LOT_STATUS_GROUP_CODE = 'LOT_STATUS';
-
-const REASON_PAGE_SIZE = 100;
 
 const PAGE_SIZE = 200;
 
@@ -93,19 +92,10 @@ export const useChangeReasons = (): ChangeReasonsResult => {
 
   const query = useQuery({
     queryKey: runningChangeKeys.changeReasons,
-    queryFn: async ({ signal }): Promise<ChangeReason[]> => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: {
-            query: {
-              codeGroupCode: CHANGE_REASON_GROUP_CODE,
-              page: 1,
-              size: REASON_PAGE_SIZE,
-            },
-          },
-          signal,
-        }),
-      );
+    queryFn: async (context): Promise<ChangeReason[]> => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: CHANGE_REASON_GROUP_CODE,
+      });
 
       return data.items.map((item) => ({
         code: item.code,
@@ -126,20 +116,11 @@ export const useLotStatusNames = (): LookupSource => {
 
   const query = useQuery({
     queryKey: runningChangeKeys.lotStatuses,
-    queryFn: async ({ signal }): Promise<LookupEntry[]> => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: {
-            query: {
-              codeGroupCode: LOT_STATUS_GROUP_CODE,
-              includeInactive: true,
-              page: 1,
-              size: REASON_PAGE_SIZE,
-            },
-          },
-          signal,
-        }),
-      );
+    queryFn: async (context): Promise<LookupEntry[]> => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: LOT_STATUS_GROUP_CODE,
+        includeInactive: true,
+      });
 
       return data.items.map((item) => ({
         value: item.code,
