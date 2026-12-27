@@ -1,3 +1,4 @@
+import { readEveryPage } from '@omf-mes/api-client';
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -5,7 +6,7 @@ import { runRequest } from '../../patterns/request';
 import { pickingKeys } from '../material-picking/queries';
 import { withLines, type UnfinishedTransfer } from './queries';
 
-const RECENT_SIZE = 100;
+const LIST_SIZE = 100;
 
 const cancellableKeys = {
   all: ['stock-transfer-cancellable'] as const,
@@ -22,21 +23,24 @@ export const useCancellableTransfers = (
     staleTime: 0,
     refetchOnMount: 'always',
     queryFn: async ({ signal }) => {
-      const found = await runRequest(() =>
-        client.GET('/logistics/stock-transfers', {
-          params: {
-            query: {
-              dispatchCancelableOnly: true,
-              fromWarehouseId: warehouseId,
-              size: RECENT_SIZE,
-              withLines: true,
+      const { rows } = await readEveryPage((page) =>
+        runRequest(() =>
+          client.GET('/logistics/stock-transfers', {
+            params: {
+              query: {
+                dispatchCancelableOnly: true,
+                fromWarehouseId: warehouseId,
+                page,
+                size: LIST_SIZE,
+                withLines: true,
+              },
             },
-          },
-          signal,
-        }),
+            signal,
+          }),
+        ),
       );
 
-      return withLines(client, found.items);
+      return withLines(client, rows);
     },
   });
 };
