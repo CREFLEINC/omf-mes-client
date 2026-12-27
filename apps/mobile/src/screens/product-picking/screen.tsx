@@ -629,7 +629,7 @@ export const ProductPickingScreen = () => {
             </div>
           )}
           {cutOffReadCount === null ? null : (
-            <p className="picking__cut-off">{t.requests.cutOff(cutOffReadCount)}</p>
+            <p className="list-cut-off">{t.requests.cutOff(cutOffReadCount)}</p>
           )}
         </section>
       </div>

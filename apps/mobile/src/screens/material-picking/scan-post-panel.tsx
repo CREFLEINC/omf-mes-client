@@ -36,7 +36,12 @@ import {
   scanPostKindOf,
   type ScanPostFailure,
 } from './scan-post';
-import { useScanPost, useScanPostIssues, type ScanPostVariables } from './scan-post-queries';
+import {
+  useScanPost,
+  useScanPostCutOffCount,
+  useScanPostIssues,
+  type ScanPostVariables,
+} from './scan-post-queries';
 import './screen.css';
 import '../../patterns/list-box.css';
 
@@ -48,6 +53,12 @@ const useMyScanPostIssues = (): UseQueryResult<GoodsIssue[]> => {
   const scope = useTerminalWarehouseScope();
 
   return useScanPostIssues(typeof scope === 'number' ? scope : null);
+};
+
+const useMyScanPostCutOffCount = (): number | null => {
+  const scope = useTerminalWarehouseScope();
+
+  return useScanPostCutOffCount(typeof scope === 'number' ? scope : null);
 };
 
 const partnerOf = (issue: GoodsIssue): string => issue.destinationPartnerName ?? t.selfDisposal;
@@ -93,6 +104,7 @@ const IssueList = ({
   onChoose: (issue: GoodsIssue) => void;
 }) => {
   const failureText = useLoadFailure();
+  const cutOffCount = useMyScanPostCutOffCount();
   const list = issues.data ?? [];
 
   return (
@@ -168,6 +180,7 @@ const IssueList = ({
           </table>
         </div>
       )}
+      {cutOffCount === null ? null : <p className="list-cut-off">{t.cutOff(cutOffCount)}</p>}
     </section>
   );
 };

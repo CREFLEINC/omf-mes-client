@@ -266,6 +266,8 @@ export const materialPicking = {
     legend: '출고할 반품, 폐기',
     loading: '출고 목록을 불러오는 중입니다',
     loadFailed: '출고 목록을 확인할 수 없습니다. 연결을 확인해 주세요.',
+    cutOff: (count: number) =>
+      `반품, 폐기가 많아 ${count.toLocaleString('ko-KR')}건만 조회되었습니다`,
     none: '출고할 반품, 폐기가 없습니다',
     noneWhy: '폐기는 관리웹에서 승인이 끝나야 목록에 나옵니다.',
     columns: {
@@ -321,6 +323,7 @@ export const materialPicking = {
     legend: '취소할 출고',
     loading: '출고 목록을 불러오는 중입니다',
     loadFailed: '출고 목록을 확인할 수 없습니다. 연결을 확인해 주세요.',
+    cutOff: (count: number) => `출고가 많아 ${count.toLocaleString('ko-KR')}건만 조회되었습니다`,
     none: '취소할 수 있는 출고가 없습니다',
     noneWhy: '이미 수령한 출고는 생산창고 입고를 먼저 취소해야 합니다.',
     noWarehouse: '이 기기에 지정된 창고가 없습니다',
