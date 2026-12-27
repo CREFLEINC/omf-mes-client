@@ -1,3 +1,6 @@
+// 화면 CSS 순서를 지키려면 이 줄을 맨 앞에서 읽어야 한다
+import './screen-styles';
+
 import {
   Navigate,
   Outlet,
