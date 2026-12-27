@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchDepartmentList } from '../../patterns/department-list';
 import { fetchBusinessUnitList } from '../../patterns/business-unit-list';
 import { fetchPlantList } from '../../patterns/plant-list';
 import { runRequest } from '../../patterns/request';
@@ -56,15 +57,7 @@ export const useDepartmentOptions = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: departmentKeys.options,
     enabled,
-    queryFn: ({ signal }) =>
-      fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/mdm/departments', {
-            params: { query: { includeInactive: true, page, size } },
-            signal,
-          }),
-        ),
-      ),
+    queryFn: (context) => fetchDepartmentList(context, client, { includeInactive: true }),
   });
 
   const data = query.data;

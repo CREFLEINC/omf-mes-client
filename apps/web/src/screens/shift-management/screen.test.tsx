@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { SessionProvider } from '../../patterns/session';
+import { SHIFT_LIST_KEY } from '../../patterns/shift-list';
 import {
   createStubFetch,
   jsonResponse,
@@ -130,7 +131,7 @@ const setup = (
     },
   ];
 
-  renderWithProviders(
+  const { queryClient } = renderWithProviders(
     <SessionProvider>
       <ShiftManagementScreen />
     </SessionProvider>,
@@ -146,7 +147,7 @@ const setup = (
     },
   );
 
-  return { user: userEvent.setup(), writes, listQueries, detailGets };
+  return { user: userEvent.setup(), writes, listQueries, detailGets, queryClient };
 };
 
 const table = async () => within(await screen.findByRole('table', { name: t.tableLabel }));
@@ -370,6 +371,28 @@ describe('ShiftManagementScreen — 교대 관리 W-06-26 (#318)', () => {
     expect(writes[0]?.headers.get('If-Match')).toBe('5');
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: t.deactivateDialog.title })).toBeNull(),
+    );
+  });
+
+  it('사용 중지하면 다른 화면이 받아 둔 교대 목록을 낡은 것으로 돌려 다음에 다시 받게 한다', async () => {
+    const { user, writes, queryClient } = setup();
+    const listOfOtherScreen = [...SHIFT_LIST_KEY, { includeInactive: true }];
+    queryClient.setQueryData(listOfOtherScreen, {
+      items: [],
+      page: { page: 1, size: 200, total: 0 },
+      truncated: false,
+    });
+
+    await user.click((await table()).getByRole('button', { name: t.deactivateRow('합성 야간') }));
+    const confirm = within(await screen.findByRole('dialog', { name: t.deactivateDialog.title }));
+    await waitFor(() =>
+      expect(confirm.getByRole('button', { name: t.deactivateDialog.confirm })).toBeEnabled(),
+    );
+    await user.click(confirm.getByRole('button', { name: t.deactivateDialog.confirm }));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    await waitFor(() =>
+      expect(queryClient.getQueryState(listOfOtherScreen)?.isInvalidated).toBe(true),
     );
   });
 

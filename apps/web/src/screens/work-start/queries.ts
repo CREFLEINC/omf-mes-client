@@ -9,6 +9,7 @@ import {
 } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchShiftList } from '../../patterns/shift-list';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { runRequest } from '../../patterns/request';
 import { workerLookupKey } from '../../patterns/worker-lookup';
@@ -293,15 +294,8 @@ export const useShifts = (): UseQueryResult<ReadonlyMap<number, Shift>> => {
     queryKey: workStartKeys.shifts(),
     staleTime: 10 * 60 * 1000,
     retry: false,
-    queryFn: async ({ signal }) => {
-      const data = await fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/mdm/shifts', {
-            params: { query: { page, size } },
-            signal,
-          }),
-        ),
-      );
+    queryFn: async (context) => {
+      const data = await fetchShiftList(context, client, {});
 
       return new Map(data.items.map((shift) => [shift.shiftId, shift]));
     },

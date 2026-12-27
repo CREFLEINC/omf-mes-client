@@ -6,6 +6,7 @@ import { type ReactNode, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { useApiClient } from '../../patterns/api-context';
+import { DEPARTMENT_LIST_KEY } from '../../patterns/department-list';
 import { CODE_VALUE_LIST_KEY } from '../../patterns/code-value-list';
 import { HUB_ACTIONS_ID } from '../../patterns/hub-actions';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
@@ -610,7 +611,7 @@ export const CommonCodeScreen = () => {
         body: toDepartmentUpdate(values),
       }),
     etagPath: selectedDepartmentId === null ? null : departmentDetailPath(selectedDepartmentId),
-    invalidateKeys: [departmentKeys.all],
+    invalidateKeys: [departmentKeys.all, DEPARTMENT_LIST_KEY],
     knownFields: DEPARTMENT_FORM_FIELDS,
     onSuccess: (saved) => {
       toast.show({ variant: 'success', description: messages.common.saved });
@@ -632,7 +633,7 @@ export const CommonCodeScreen = () => {
         body: toDepartmentCreate(values),
       }),
     etagPath: null,
-    invalidateKeys: [departmentKeys.all],
+    invalidateKeys: [departmentKeys.all, DEPARTMENT_LIST_KEY],
     knownFields: DEPARTMENT_FORM_FIELDS,
     onSuccess: (saved) => {
       toast.show({ variant: 'success', description: messages.common.created });
@@ -660,7 +661,7 @@ export const CommonCodeScreen = () => {
         },
       }),
     etagPath: selectedDepartmentId === null ? null : departmentDetailPath(selectedDepartmentId),
-    invalidateKeys: [departmentKeys.all],
+    invalidateKeys: [departmentKeys.all, DEPARTMENT_LIST_KEY],
     knownFields: [],
     onSuccess: () => {
       setIsDepartmentDeactivateOpen(false);

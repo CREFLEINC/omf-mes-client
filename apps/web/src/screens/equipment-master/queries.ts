@@ -2,6 +2,7 @@ import type { components } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchDepartmentList } from '../../patterns/department-list';
 import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { IN_SERVICE_STATUS_CODE, type CodeValue } from './code-options';
 import { runRequest } from '../../patterns/request';
@@ -324,15 +325,7 @@ export const useDepartmentOptions = (): DepartmentOptionsResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.list('departments'),
-    queryFn: ({ signal }) =>
-      fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/mdm/departments', {
-            params: { query: { includeInactive: true, page, size } },
-            signal,
-          }),
-        ),
-      ),
+    queryFn: (context) => fetchDepartmentList(context, client, { includeInactive: true }),
   });
 
   return {

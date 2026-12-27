@@ -2,7 +2,7 @@ import type { components } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { fetchAllPages } from '../../patterns/fetch-all-pages';
+import { SHIFT_LIST_KEY, fetchShiftList } from '../../patterns/shift-list';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { fetchPlantList } from '../../patterns/plant-list';
 import { runRequest } from '../../patterns/request';
@@ -50,23 +50,12 @@ export const useShifts = (plantId: number | 'all' | null): UseQueryResult<Shift[
   return useQuery({
     queryKey: shiftKeys.list(plantId === 'all' ? 0 : (plantId ?? -1)),
     enabled: plantId !== null,
-    queryFn: async ({ signal }) =>
+    queryFn: async (context) =>
       (
-        await fetchAllPages((page, size) =>
-          runRequest(() =>
-            client.GET('/mdm/shifts', {
-              params: {
-                query: {
-                  ...(typeof plantId === 'number' ? { plantId } : {}),
-                  includeInactive: true,
-                  page,
-                  size,
-                },
-              },
-              signal,
-            }),
-          ),
-        )
+        await fetchShiftList(context, client, {
+          ...(typeof plantId === 'number' ? { plantId } : {}),
+          includeInactive: true,
+        })
       ).items,
     select: (shifts) =>
       [...shifts].sort(
@@ -130,7 +119,7 @@ export const useSaveShift = (
             body: save.body,
           }),
     etagPath: editingId === null ? null : shiftDetailPath(editingId),
-    invalidateKeys: [shiftKeys.all],
+    invalidateKeys: [shiftKeys.all, SHIFT_LIST_KEY],
     knownFields: SHIFT_FORM_FIELDS,
     onSuccess,
   });
@@ -156,7 +145,7 @@ export const useToggleShift = (
         : client.POST('/mdm/shifts/{shiftId}:activate', { params });
     },
     etagPath: shiftId === null ? null : shiftDetailPath(shiftId),
-    invalidateKeys: [shiftKeys.all],
+    invalidateKeys: [shiftKeys.all, SHIFT_LIST_KEY],
     knownFields: [],
     onSuccess,
   });

@@ -4,6 +4,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchShiftList } from '../../patterns/shift-list';
 import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { masterName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
@@ -159,15 +160,8 @@ export const useShiftLookup = (): NameLookup => {
 
   const query = useQuery({
     queryKey: ['work-order-progress', 'shifts'] as const,
-    queryFn: async ({ signal }) => {
-      const data = await fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/mdm/shifts', {
-            params: { query: { includeInactive: true, page, size } },
-            signal,
-          }),
-        ),
-      );
+    queryFn: async (context) => {
+      const data = await fetchShiftList(context, client, { includeInactive: true });
 
       return {
         entries: data.items.map((shift) => ({
