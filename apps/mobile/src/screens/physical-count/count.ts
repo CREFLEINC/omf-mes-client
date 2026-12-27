@@ -147,14 +147,16 @@ export const needsReason = (
   count: Pick<InventoryCount, 'blindCount'>,
   line: DraftLine,
 ): boolean => {
-  if (line.qty.trim() === '' || qtyProblemOf(line) !== null) return false;
+  if (count.blindCount || line.qty.trim() === '' || qtyProblemOf(line) !== null) return false;
   const qty = Number(line.qty.trim());
-  if (count.blindCount) return line.counted && line.previousQty !== qty;
   if (line.systemQty === null) return true;
   if (qty === line.systemQty) return false;
 
   return !line.counted || line.previousQty !== qty || line.reasonCode === '';
 };
+
+export const showsReason = (count: Pick<InventoryCount, 'blindCount'>, line: DraftLine): boolean =>
+  needsReason(count, line) || (!count.blindCount && line.reasonCode !== '');
 
 export const canSubmit = (
   location: { locationId: number } | null,
