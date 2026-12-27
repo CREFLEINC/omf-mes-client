@@ -55,6 +55,7 @@ import {
   usePickLot,
   useReplaceLot,
   useSaveManagementCode,
+  useCutOffReadCount,
   useTodayRequests,
   useUnpickLot,
 } from './queries';
@@ -135,6 +136,7 @@ export const ProductPickingScreen = () => {
   const keys = useKeyRing();
 
   const requests = useTodayRequests(today);
+  const cutOffReadCount = useCutOffReadCount(today);
   const pick = usePickLot();
   const replace = useReplaceLot();
   const unpick = useUnpickLot();
@@ -625,6 +627,9 @@ export const ProductPickingScreen = () => {
                 </tbody>
               </table>
             </div>
+          )}
+          {cutOffReadCount === null ? null : (
+            <p className="picking__cut-off">{t.requests.cutOff(cutOffReadCount)}</p>
           )}
         </section>
       </div>

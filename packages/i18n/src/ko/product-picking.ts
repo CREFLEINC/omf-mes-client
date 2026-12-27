@@ -13,6 +13,7 @@ export const productPicking = {
     none: '오늘 이 기기에서 피킹할 출하 요청서가 없습니다',
     scopeHidden:
       '출하 완료된 요청서, OQC 합격 전이라 피킹할 LOT 이 없는 요청서, 이 기기 공장 창고 라인이 없는 요청서는 표시되지 않습니다',
+    cutOff: (count: number) => `요청서가 많아 ${count.toLocaleString('ko-KR')}건만 조회되었습니다`,
     otherPlantLines: (count: number) => `다른 공장 창고 라인 ${String(count)}`,
     otherWarehouseLines: (count: number) => `다른 창고 라인 ${String(count)}`,
     columns: {

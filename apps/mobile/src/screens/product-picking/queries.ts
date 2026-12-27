@@ -1,3 +1,4 @@
+import { readEveryPage } from '@omf-mes/api-client';
 import {
   useMutation,
   useQuery,
@@ -33,7 +34,21 @@ export const shipDay = (today: Date): { from: string; to: string } => {
   return { from: day, to: day };
 };
 
-export const useTodayRequests = (today: Date): UseQueryResult<ShipmentRequest[]> => {
+interface TodayRequests {
+  requests: ShipmentRequest[];
+  readCount: number;
+  isComplete: boolean;
+}
+
+const requestsOf = (today: TodayRequests): ShipmentRequest[] => today.requests;
+
+const cutOffReadCountOf = (today: TodayRequests): number | null =>
+  today.isComplete ? null : today.readCount;
+
+const useTodayRequestsQuery = <Selected>(
+  today: Date,
+  select: (data: TodayRequests) => Selected,
+): UseQueryResult<Selected> => {
   const { client } = useApiClient();
   const day = shipDay(today);
 
@@ -41,17 +56,39 @@ export const useTodayRequests = (today: Date): UseQueryResult<ShipmentRequest[]>
     queryKey: pickingKeys.requests(day.from),
     staleTime: 0,
     refetchOnMount: 'always',
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/logistics/shipment-requests', {
-          params: { query: { shipDateFrom: day.from, shipDateTo: day.to } },
-          signal,
-        }),
+    queryFn: async ({ signal }): Promise<TodayRequests> => {
+      const { rows, complete } = await readEveryPage((page) =>
+        runRequest(() =>
+          client.GET('/logistics/shipment-requests', {
+            params: { query: { shipDateFrom: day.from, shipDateTo: day.to, page } },
+            signal,
+          }),
+        ),
       );
 
-      return data.items.filter((request) => request.completedShipment === null);
+      return {
+        requests: rows.filter((request) => request.completedShipment === null),
+        readCount: rows.length,
+        isComplete: complete,
+      };
     },
+    select,
   });
+};
+
+export const useTodayRequests = (today: Date): UseQueryResult<ShipmentRequest[]> =>
+  useTodayRequestsQuery(today, requestsOf);
+
+export const useCutOffReadCount = (today: Date): number | null =>
+  useTodayRequestsQuery(today, cutOffReadCountOf).data ?? null;
+
+const mapCachedRequests = (
+  queries: QueryClient,
+  change: (request: ShipmentRequest) => ShipmentRequest,
+): void => {
+  queries.setQueriesData<TodayRequests>({ queryKey: ['picking-requests'] }, (current) =>
+    current === undefined ? current : { ...current, requests: current.requests.map(change) },
+  );
 };
 
 const writeLine = (
@@ -59,17 +96,15 @@ const writeLine = (
   shipmentRequestId: number,
   next: ShipmentRequestLine,
 ): void => {
-  queries.setQueriesData<ShipmentRequest[]>({ queryKey: ['picking-requests'] }, (current) =>
-    current?.map((request) =>
-      request.shipmentRequestId === shipmentRequestId
-        ? {
-            ...request,
-            lines: request.lines?.map((line) =>
-              line.shipmentRequestLineId === next.shipmentRequestLineId ? next : line,
-            ),
-          }
-        : request,
-    ),
+  mapCachedRequests(queries, (request) =>
+    request.shipmentRequestId === shipmentRequestId
+      ? {
+          ...request,
+          lines: request.lines?.map((line) =>
+            line.shipmentRequestLineId === next.shipmentRequestLineId ? next : line,
+          ),
+        }
+      : request,
   );
   void queries.invalidateQueries({ queryKey: ['picking-requests'] });
 };
@@ -253,17 +288,15 @@ export const useSaveManagementCode = (): UseMutationResult<
       );
     },
     onSuccess: (saved) => {
-      queries.setQueriesData<ShipmentRequest[]>({ queryKey: ['picking-requests'] }, (current) =>
-        current?.map((request) => ({
-          ...request,
-          lines: request.lines?.map((line) => ({
-            ...line,
-            lots: line.lots.map((each) =>
-              each.shipmentRequestLotId === saved.shipmentRequestLotId ? saved : each,
-            ),
-          })),
+      mapCachedRequests(queries, (request) => ({
+        ...request,
+        lines: request.lines?.map((line) => ({
+          ...line,
+          lots: line.lots.map((each) =>
+            each.shipmentRequestLotId === saved.shipmentRequestLotId ? saved : each,
+          ),
         })),
-      );
+      }));
     },
   });
 };

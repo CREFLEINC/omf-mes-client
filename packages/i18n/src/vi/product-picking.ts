@@ -16,6 +16,8 @@ export const productPicking: Translated<typeof ko.productPicking> = {
     none: 'Hôm nay không có phiếu xuất hàng nào cần lấy hàng trên thiết bị này',
     scopeHidden:
       'Không hiện phiếu đã hoàn tất xuất hàng, phiếu chưa có LOT Đạt OQC để lấy hàng và phiếu không có dòng thuộc kho của nhà máy của thiết bị này',
+    cutOff: (count: number) =>
+      `Có quá nhiều phiếu nên chỉ tra cứu được ${count.toLocaleString('ko-KR')} phiếu`,
     otherPlantLines: (count: number) => `${String(count)} dòng ở kho của nhà máy khác`,
     otherWarehouseLines: (count: number) => `${String(count)} dòng ngoài kho của thiết bị này`,
     columns: {
