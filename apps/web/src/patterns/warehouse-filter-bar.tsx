@@ -55,12 +55,14 @@ export const useWarehouseFilterOptions = (
   const { client } = useApiClient();
   const plants = useQuery({
     queryKey: ['warehouse-filter', 'plants'],
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/plants', { params: { query: { includeInactive: true } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/mdm/plants', { params: { query: { includeInactive: true } }, signal }),
+      ),
   });
   const types = useQuery({
     queryKey: ['warehouse-filter', 'warehouse-types'],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/code-values', {
           params: {
@@ -71,6 +73,7 @@ export const useWarehouseFilterOptions = (
               size: 200,
             },
           },
+          signal,
         }),
       ),
   });

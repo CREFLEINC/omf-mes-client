@@ -67,11 +67,12 @@ export const useShipmentRequestDetail = (shipmentRequestId: number | null) => {
   return useQuery({
     queryKey: shipmentScheduleKeys.detail(shipmentRequestId),
     enabled: shipmentRequestId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (shipmentRequestId === null) throw new Error('선택한 출하작업지시가 없습니다.');
       const { data, response } = await runRequestWithResponse(() =>
         client.GET('/logistics/shipment-requests/{shipmentRequestId}', {
           params: { path: { shipmentRequestId } },
+          signal,
         }),
       );
       const etag = response.headers.get('ETag');

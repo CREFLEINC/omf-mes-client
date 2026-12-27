@@ -45,7 +45,7 @@ const useCodeGroup = (key: StocktakingCodeKey) => {
 
   return useQuery({
     queryKey: ['stocktaking-lookups', 'code-values', STOCKTAKING_CODE_GROUPS[key]],
-    queryFn: async (): Promise<CodeGroupList> => {
+    queryFn: async ({ signal }): Promise<CodeGroupList> => {
       const data = await runRequest(() =>
         client.GET('/mdm/code-values', {
           params: {
@@ -55,6 +55,7 @@ const useCodeGroup = (key: StocktakingCodeKey) => {
               size: 100,
             },
           },
+          signal,
         }),
       );
 

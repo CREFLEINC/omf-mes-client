@@ -54,7 +54,7 @@ export const useNotices = (
 
   return useQuery({
     queryKey: noticeKeys.list(filters, size),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/app/notices', {
           params: {
@@ -72,6 +72,7 @@ export const useNotices = (
               size: size ?? PAGE_SIZE,
             },
           },
+          signal,
         }),
       ).then((data) => ({
         items: data.items.map(toNoticeView),
@@ -86,11 +87,11 @@ export const useNoticeDetail = (noticeId: number | null): UseQueryResult<NoticeV
   return useQuery({
     queryKey: noticeKeys.detail(noticeId),
     enabled: noticeId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (noticeId === null) throw new Error('공지를 고르기 전에는 상세를 조회하지 않습니다.');
 
       return runRequest(() =>
-        client.GET('/app/notices/{noticeId}', { params: { path: { noticeId } } }),
+        client.GET('/app/notices/{noticeId}', { params: { path: { noticeId } }, signal }),
       ).then(toNoticeView);
     },
   });
@@ -106,7 +107,7 @@ export const useAcknowledgements = (
   return useQuery({
     queryKey: noticeKeys.acks(noticeId, pendingOnly),
     enabled: enabled && noticeId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (noticeId === null) throw new Error('공지를 고르기 전에는 확인 현황을 조회하지 않습니다.');
 
       return runRequest(() =>
@@ -115,6 +116,7 @@ export const useAcknowledgements = (
             path: { noticeId },
             query: { ...(pendingOnly ? { pendingOnly: true } : {}), page: 1, size: ACK_PAGE_SIZE },
           },
+          signal,
         }),
       ).then((data) => ({
         items: data.items.map(toAckView),
@@ -133,7 +135,7 @@ export const useUnacknowledgedByMe = (notice: NoticeView | null): UseQueryResult
   return useQuery({
     queryKey: noticeKeys.unacknowledged(noticeId),
     enabled: notice !== null && notice.statusCode === 'PUBLISHED',
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (notice === null) throw new Error('공지를 고르기 전에는 확인 여부를 조회하지 않습니다.');
 
       return runRequest(() =>
@@ -146,6 +148,7 @@ export const useUnacknowledgedByMe = (notice: NoticeView | null): UseQueryResult
               size: UNACKNOWLEDGED_PROBE_SIZE,
             },
           },
+          signal,
         }),
       ).then((data) => data.items.some((item) => item.noticeId === notice.noticeId));
     },

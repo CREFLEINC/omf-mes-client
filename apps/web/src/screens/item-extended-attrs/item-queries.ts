@@ -44,7 +44,7 @@ export const useItemList = (
   return useQuery({
     queryKey: itemKeys.list(filters, page, plantId, size),
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/items', {
           params: {
@@ -54,6 +54,7 @@ export const useItemList = (
               size,
             },
           },
+          signal,
         }),
       ),
   });
@@ -67,12 +68,14 @@ export const useItemDetail = (itemId: number | null): UseQueryResult<ItemDetailR
   return useQuery({
     queryKey: itemKeys.detail(itemId ?? 0),
     enabled: itemId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (itemId === null) {
         throw new Error('품목을 고르기 전에는 상세를 조회하지 않습니다.');
       }
 
-      return runRequest(() => client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } }));
+      return runRequest(() =>
+        client.GET('/mdm/items/{itemId}', { params: { path: { itemId } }, signal }),
+      );
     },
   });
 };

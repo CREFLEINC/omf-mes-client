@@ -117,10 +117,11 @@ export const useWhereUsed = (
   return useQuery({
     queryKey: materialStockKeys.whereUsed(plantId, itemId),
     enabled,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/planning/boms:where-used', {
           params: { query: { plantId, componentItemId: itemId } },
+          signal,
         }),
       );
       return sortWhereUsed(data.items);

@@ -105,12 +105,13 @@ export const useHasOpenCount = (warehouseId: number | null): boolean => {
   const query = useQuery({
     queryKey: adjustKeys.openCount(warehouseId ?? 0),
     enabled: warehouseId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (warehouseId === null) throw new Error('창고를 모르면 실사를 조회하지 않습니다.');
 
       return runRequest(() =>
         client.GET('/inventory/counts', {
           params: { query: { warehouseId, statusCode: 'IN_PROGRESS', size: 1 } },
+          signal,
         }),
       );
     },
@@ -238,11 +239,11 @@ export const useAdjustHistoryList = (query: AdjustHistoryQuery | null) => {
   return useQuery({
     queryKey: historyListKey(query ?? {}),
     enabled: query !== null,
-    queryFn: async (): Promise<AdjustHistoryList> => {
+    queryFn: async ({ signal }): Promise<AdjustHistoryList> => {
       if (query === null) throw new Error('고른 재고가 없으면 조정 이력을 조회하지 않습니다.');
 
       const data = await runRequest(() =>
-        client.GET('/inventory/adjustments', { params: { query } }),
+        client.GET('/inventory/adjustments', { params: { query }, signal }),
       );
 
       return { items: data.items, page: data.page };
@@ -256,12 +257,13 @@ export const useAdjustHistoryDetail = (inventoryAdjustmentId: number | null) => 
   return useQuery({
     queryKey: historyDetailKey(inventoryAdjustmentId),
     enabled: inventoryAdjustmentId !== null,
-    queryFn: (): Promise<InventoryAdjustmentDetail> => {
+    queryFn: ({ signal }): Promise<InventoryAdjustmentDetail> => {
       if (inventoryAdjustmentId === null) throw new Error('고른 전표가 없습니다.');
 
       return runRequest(() =>
         client.GET('/inventory/adjustments/{inventoryAdjustmentId}', {
           params: { path: { inventoryAdjustmentId } },
+          signal,
         }),
       );
     },
@@ -293,10 +295,11 @@ export const useApprovalState = (approvalRequestId: number | null | undefined): 
   const approval = useQuery({
     queryKey: [...stockAdjustKeys.history, 'approval', id] as const,
     enabled: id !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/app/approval-requests/{approvalRequestId}', {
           params: { path: { approvalRequestId: id ?? 0 } },
+          signal,
         }),
       ),
   });

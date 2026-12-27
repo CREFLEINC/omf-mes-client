@@ -41,10 +41,11 @@ export const useMovements = (
     queryKey: movementKeys.list(query),
     enabled: query !== null,
     placeholderData: keepPreviousData,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/logistics/warehouse-movements', {
           params: { query: query as WarehouseMovementQuery },
+          signal,
         }),
       ),
   });
@@ -58,10 +59,11 @@ export const useMovementDocuments = (
     queryKey: movementKeys.documents(query),
     enabled: query !== null,
     placeholderData: keepPreviousData,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/logistics/warehouse-movement-documents', {
           params: { query: query as WarehouseMovementDocumentQuery },
+          signal,
         }),
       ),
   });
@@ -74,10 +76,11 @@ export const useMovementDetail = (
   const { client } = useApiClient();
   return useQuery({
     queryKey: movementKeys.detail(itemId, range),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/logistics/warehouse-movements/{itemId}', {
           params: { path: { itemId }, query: range },
+          signal,
         }),
       ),
   });

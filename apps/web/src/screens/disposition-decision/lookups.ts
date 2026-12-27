@@ -44,10 +44,11 @@ const useCodeValueLookup = (group: string): DispositionLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: ['disposition-lookups', 'code-values', group],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/code-values', {
           params: { query: { codeGroupCode: group, includeInactive: true } },
+          signal,
         }),
       );
 
@@ -76,9 +77,9 @@ export const useItemLookup = (): DispositionLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: ['disposition-lookups', 'items'],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/items', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/items', { params: { query: { includeInactive: true } }, signal }),
       );
 
       return {
@@ -133,9 +134,9 @@ export const useUomLookup = (): DispositionLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: ['disposition-lookups', 'uoms'],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
       );
 
       return {

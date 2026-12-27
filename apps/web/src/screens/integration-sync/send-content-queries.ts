@@ -18,7 +18,7 @@ export const useSendContent = (
   return useQuery({
     queryKey: sendContentKeys.detail(integrationMessageId),
     enabled: integrationMessageId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (integrationMessageId === null) {
         throw new Error('송신 건을 고르기 전에는 보내는 내용을 조회하지 않습니다.');
       }
@@ -26,6 +26,7 @@ export const useSendContent = (
       return runRequest(() =>
         client.GET('/integration/messages/{integrationMessageId}/send-content', {
           params: { path: { integrationMessageId } },
+          signal,
         }),
       );
     },
@@ -41,10 +42,11 @@ export const useMoveReceipts = (
   return useQuery({
     queryKey: sendContentKeys.moveReceipts(integrationMessageId),
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/integration/messages/{integrationMessageId}/move-receipts', {
           params: { path: { integrationMessageId } },
+          signal,
         }),
       ),
   });
@@ -55,10 +57,11 @@ export const useDaySources = (integrationMessageId: number): UseQueryResult<DayS
 
   return useQuery({
     queryKey: sendContentKeys.daySources(integrationMessageId),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/integration/messages/{integrationMessageId}/day-sources', {
           params: { path: { integrationMessageId } },
+          signal,
         }),
       ),
   });

@@ -37,13 +37,14 @@ export const useSalesOrderDetail = (salesOrderId: number | null): UseQueryResult
   return useQuery({
     queryKey: salesOrderKeys.detail(salesOrderId),
     enabled: salesOrderId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (salesOrderId === null) {
         throw new Error('수주를 고르기 전에는 상세를 조회하지 않습니다.');
       }
       return runRequest(() =>
         client.GET('/logistics/sales-orders/{salesOrderId}', {
           params: { path: { salesOrderId } },
+          signal,
         }),
       );
     },

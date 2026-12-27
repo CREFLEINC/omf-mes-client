@@ -110,9 +110,9 @@ export const WorkerLinkField = ({ appUserId, departmentLabel }: WorkerLinkFieldP
 
   const link = useQuery({
     queryKey: workerLinkKey(appUserId),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/app/users/{appUserId}/worker', { params: { path: { appUserId } } }),
+        client.GET('/app/users/{appUserId}/worker', { params: { path: { appUserId } }, signal }),
       ),
   });
 
@@ -122,9 +122,12 @@ export const WorkerLinkField = ({ appUserId, departmentLabel }: WorkerLinkFieldP
   const detail = useQuery({
     queryKey: workerDetailKey(linkedId ?? 0),
     enabled: linkedId !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/mdm/workers/{workerId}', { params: { path: { workerId: linkedId ?? 0 } } }),
+        client.GET('/mdm/workers/{workerId}', {
+          params: { path: { workerId: linkedId ?? 0 } },
+          signal,
+        }),
       ),
   });
 

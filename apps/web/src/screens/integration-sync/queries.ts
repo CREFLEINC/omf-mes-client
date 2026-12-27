@@ -99,7 +99,7 @@ export const useMessageDetail = (id: number | null): UseQueryResult<MessageDetai
   return useQuery({
     queryKey: messageKeys.detail(id),
     enabled: id !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (id === null) {
         throw new Error('메시지를 고르기 전에는 상세를 조회하지 않습니다.');
       }
@@ -107,6 +107,7 @@ export const useMessageDetail = (id: number | null): UseQueryResult<MessageDetai
       const data = await runRequest(() =>
         client.GET('/integration/messages/{integrationMessageId}', {
           params: { path: { integrationMessageId: id } },
+          signal,
         }),
       );
 

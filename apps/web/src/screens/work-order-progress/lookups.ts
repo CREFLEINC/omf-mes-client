@@ -105,10 +105,11 @@ const useProductionLinePage = () => {
 
   return useQuery({
     queryKey: ['work-order-progress', 'production-lines'] as const,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/production-lines', {
           params: { query: { includeInactive: true, size: LOOKUP_SIZE } },
+          signal,
         }),
       );
 
@@ -157,10 +158,11 @@ export const useShiftLookup = (): NameLookup => {
 
   const query = useQuery({
     queryKey: ['work-order-progress', 'shifts'] as const,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/shifts', {
           params: { query: { includeInactive: true, page: 1, size: LOOKUP_SIZE } },
+          signal,
         }),
       );
 
@@ -183,10 +185,11 @@ export const useProcessLookup = (): NameLookup => {
 
   const query = useQuery({
     queryKey: ['work-order-progress', 'processes'] as const,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/processes', {
           params: { query: { includeInactive: true, size: LOOKUP_SIZE } },
+          signal,
         }),
       );
 

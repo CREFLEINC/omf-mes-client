@@ -16,9 +16,9 @@ export const useUomLookup = (): UomLookup => {
 
   const query = useQuery({
     queryKey: ['emergency-work-order', 'uoms'] as const,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
       );
 
       return new Map(data.items.map((uom) => [uom.uomId, uom.uomCode]));

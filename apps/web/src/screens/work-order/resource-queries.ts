@@ -170,7 +170,7 @@ export const useWorkOrderProductionLines = (
   return useQuery({
     queryKey: workOrderResourceKeys.productionLines(plantId, page),
     enabled: plantId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (plantId === null) {
         throw new Error('A plant is required to load production lines.');
       }
@@ -179,6 +179,7 @@ export const useWorkOrderProductionLines = (
         await runRequest(() =>
           client.GET('/mdm/production-lines', {
             params: { query: { plantId, includeInactive: true, page, size: 200 } },
+            signal,
           }),
         ),
         toWorkOrderProductionLineFact,
@@ -195,13 +196,13 @@ export const useWorkOrderEquipment = (
   return useQuery({
     queryKey: workOrderResourceKeys.equipment(equipmentId),
     enabled: equipmentId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (equipmentId === null) {
         throw new Error('An equipment id is required to load the equipment.');
       }
 
       const detail = await runRequest(() =>
-        client.GET('/mdm/equipments/{equipmentId}', { params: { path: { equipmentId } } }),
+        client.GET('/mdm/equipments/{equipmentId}', { params: { path: { equipmentId } }, signal }),
       );
 
       return toWorkOrderEquipmentFact(detail.equipment);
@@ -219,7 +220,7 @@ export const useWorkOrderEquipments = (
   return useQuery({
     queryKey: workOrderResourceKeys.equipments(plantId, productionLineId, page),
     enabled: plantId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (plantId === null) {
         throw new Error('A plant is required to load equipment.');
       }
@@ -236,6 +237,7 @@ export const useWorkOrderEquipments = (
                 page,
               },
             },
+            signal,
           }),
         ),
         toWorkOrderEquipmentFact,
@@ -253,7 +255,7 @@ export const useWorkOrderShifts = (
   return useQuery({
     queryKey: workOrderResourceKeys.shifts(plantId, page),
     enabled: plantId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (plantId === null) {
         throw new Error('A plant is required to load shifts.');
       }
@@ -262,6 +264,7 @@ export const useWorkOrderShifts = (
         await runRequest(() =>
           client.GET('/mdm/shifts', {
             params: { query: { plantId, includeInactive: true, page } },
+            signal,
           }),
         ),
         toWorkOrderShiftFact,
@@ -278,7 +281,7 @@ export const useWorkOrderWarehouses = (
   return useQuery({
     queryKey: workOrderResourceKeys.warehouses(plantId),
     enabled: plantId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (plantId === null) {
         throw new Error('A plant is required to load warehouses.');
       }
@@ -286,6 +289,7 @@ export const useWorkOrderWarehouses = (
       return runRequest(() =>
         client.GET('/mdm/warehouses', {
           params: { query: { plantId, includeInactive: true, size: 200 } },
+          signal,
         }),
       );
     },
@@ -307,10 +311,11 @@ export const useWorkOrderLocations = (plantId: number | null): WorkOrderLocation
   const locations = useQueries({
     queries: activeWarehouseIds.map((warehouseId) => ({
       queryKey: workOrderResourceKeys.locations(warehouseId),
-      queryFn: () =>
+      queryFn: ({ signal }) =>
         runRequest(() =>
           client.GET('/mdm/locations', {
             params: { query: { warehouseId, includeInactive: true, size: 200 } },
+            signal,
           }),
         ),
     })),

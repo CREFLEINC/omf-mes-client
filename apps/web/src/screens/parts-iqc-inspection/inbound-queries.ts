@@ -67,10 +67,11 @@ export const useInboundFourM = (
 
   return useQuery({
     queryKey: iqcInboundKeys.fourM(lotNo, itemId),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const page = await runRequest(() =>
         client.GET('/trace/lots', {
           params: { query: { lotNo: lotNo as string, itemId: itemId as number, page: 1, size: 1 } },
+          signal,
         }),
       );
       return page.items[0]?.fourMChange ?? null;
@@ -118,10 +119,11 @@ export const useInspectionEvents = (
     queryKey: iqcInboundKeys.events(inspectionRequestId ?? 0),
     enabled: inspectionRequestId !== null,
     staleTime: 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/quality/inspection-requests/{inspectionRequestId}/history', {
           params: { path: { inspectionRequestId: inspectionRequestId as number } },
+          signal,
         }),
       );
 
@@ -189,13 +191,14 @@ export const useSplitPreview = (
   return useQuery({
     queryKey: iqcInboundKeys.splitPreview(inboundLotId ?? 0, lotIds),
     enabled: inboundLotId !== null && lotIds.length > 0,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/logistics/inbound-lots/{inboundLotId}/split-preview', {
           params: {
             path: { inboundLotId: inboundLotId as number },
             query: { lotIds: [...lotIds] },
           },
+          signal,
         }),
       ),
   });

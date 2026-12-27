@@ -20,14 +20,18 @@ export const useShipmentDetail = (shipmentId: number | null): UseQueryResult<Shi
   return useQuery({
     queryKey: ['shipment-schedule', 'shipment', shipmentId] as const,
     enabled: shipmentId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (shipmentId === null) throw new Error('출하를 고르기 전에는 상세를 조회하지 않습니다.');
 
       const data = await runRequest(() =>
-        client.GET('/logistics/shipments/{shipmentId}', { params: { path: { shipmentId } } }),
+        client.GET('/logistics/shipments/{shipmentId}', {
+          params: { path: { shipmentId } },
+          signal,
+        }),
       );
       const request = await client.GET('/logistics/shipment-requests/{shipmentRequestId}', {
         params: { path: { shipmentRequestId: data.shipmentRequestId } },
+        signal,
       });
 
       return toShipmentDetail(
@@ -50,7 +54,7 @@ export const useCancelApproval = (
   return useQuery({
     queryKey: ['shipment-schedule', 'cancel-approval', shipmentId] as const,
     enabled: shipmentId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (shipmentId === null) throw new Error('출하를 고르기 전에는 결재를 조회하지 않습니다.');
       const data = await runRequest(() =>
         client.GET('/app/approval-requests', {
@@ -63,6 +67,7 @@ export const useCancelApproval = (
               size: 20,
             },
           },
+          signal,
         }),
       );
       const latest = [...data.items].sort((a, b) => b.approvalRequestId - a.approvalRequestId)[0];
@@ -85,13 +90,14 @@ export const useLinkedRequest = (link: {
   return useQuery({
     queryKey: ['shipment-schedule', 'linked', link.approvalRequestId, link.shipmentId] as const,
     enabled: link.approvalRequestId !== null || link.shipmentId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       let shipmentId = link.shipmentId;
 
       if (link.approvalRequestId !== null) {
         const approval = await runRequest(() =>
           client.GET('/app/approval-requests/{approvalRequestId}', {
             params: { path: { approvalRequestId: link.approvalRequestId as number } },
+            signal,
           }),
         );
         if (approval.request.target.targetTypeCode === 'SHIPMENT') {
@@ -104,6 +110,7 @@ export const useLinkedRequest = (link: {
       const shipment = await runRequest(() =>
         client.GET('/logistics/shipments/{shipmentId}', {
           params: { path: { shipmentId: shipmentId as number } },
+          signal,
         }),
       );
 

@@ -40,11 +40,12 @@ export const useDecision = (id: number | null): UseQueryResult<DecisionView> => 
   return useQuery({
     queryKey: reinstatementKeys.decision(id),
     enabled: id !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (id === null) throw new Error('판정을 고르기 전에는 상세를 조회하지 않습니다.');
       const data = await runRequest(() =>
         client.GET('/quality/disposition-decisions/{dispositionDecisionId}', {
           params: { path: { dispositionDecisionId: id } },
+          signal,
         }),
       );
       return toDecisionView(data);
@@ -127,30 +128,34 @@ export const useLookups = (): UseQueryResult<Lookups> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: [ROOT, 'lookups'],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const [warehouses, releaseReasons, reinstatementReasons, uoms, holdReasons] =
         await Promise.all([
           runRequest(() =>
             client.GET('/mdm/warehouses', {
               params: { query: { includeInactive: false, size: 200 } },
+              signal,
             }),
           ),
           runRequest(() =>
             client.GET('/mdm/code-values', {
               params: { query: { codeGroupCode: 'LOT_HOLD_RELEASE_REASON' } },
+              signal,
             }),
           ),
           runRequest(() =>
             client.GET('/mdm/code-values', {
               params: { query: { codeGroupCode: 'STOCK_REINSTATEMENT_REASON' } },
+              signal,
             }),
           ),
           runRequest(() =>
-            client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
+            client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
           ),
           runRequest(() =>
             client.GET('/mdm/code-values', {
               params: { query: { codeGroupCode: 'LOT_HOLD_REASON' } },
+              signal,
             }),
           ),
         ]);

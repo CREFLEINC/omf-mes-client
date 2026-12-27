@@ -13,8 +13,8 @@ export const MoldSection = ({ moldId, isMounted }: { moldId: number; isMounted: 
   const mold = useQuery({
     queryKey: ['material-input-scan', 'mold', moldId],
     staleTime: 60_000,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/molds/{moldId}', { params: { path: { moldId } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() => client.GET('/mdm/molds/{moldId}', { params: { path: { moldId } }, signal })),
   }).data?.mold;
 
   return (

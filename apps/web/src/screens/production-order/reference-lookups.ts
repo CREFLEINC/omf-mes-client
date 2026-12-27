@@ -69,9 +69,9 @@ export const useBusinessUnitReferenceLookup = (): ReferenceLookupResult => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: productionOrderReferenceKeys.businessUnits,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/mdm/business-units', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/business-units', { params: { query: { includeInactive: true } }, signal }),
       ),
   });
 
@@ -85,8 +85,10 @@ export const usePlantReferenceLookup = (): ReferenceLookupResult => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: productionOrderReferenceKeys.plants,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/plants', { params: { query: { includeInactive: true } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/mdm/plants', { params: { query: { includeInactive: true } }, signal }),
+      ),
   });
 
   return toLookupResult(query, (plant) => ({
@@ -101,8 +103,10 @@ export const useUomReferenceLookup = (): ReferenceLookupResult & {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: productionOrderReferenceKeys.uoms,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
+      ),
   });
 
   return {

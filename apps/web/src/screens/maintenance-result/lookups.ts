@@ -38,7 +38,8 @@ export const useEquipmentOptions = (): LookupResult => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.equipments,
-    queryFn: () => runRequest(() => client.GET('/mdm/equipments', { params: { query: {} } })),
+    queryFn: ({ signal }) =>
+      runRequest(() => client.GET('/mdm/equipments', { params: { query: {} }, signal })),
   });
   const data = query.data;
 
@@ -62,7 +63,8 @@ export const useUserOptions = (): LookupResult => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.users,
-    queryFn: () => runRequest(() => client.GET('/app/users', { params: { query: {} } })),
+    queryFn: ({ signal }) =>
+      runRequest(() => client.GET('/app/users', { params: { query: {} }, signal })),
   });
   const data = query.data;
 
@@ -86,7 +88,8 @@ export const useSparePartOptions = (): LookupResult => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.spareParts,
-    queryFn: () => runRequest(() => client.GET('/mdm/spare-parts', { params: { query: {} } })),
+    queryFn: ({ signal }) =>
+      runRequest(() => client.GET('/mdm/spare-parts', { params: { query: {} }, signal })),
   });
   const data = query.data;
 
@@ -110,8 +113,8 @@ export const useGoodsIssueOptions = (): LookupResult => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.goodsIssues,
-    queryFn: () =>
-      runRequest(() => client.GET('/logistics/goods-issues', { params: { query: {} } })),
+    queryFn: ({ signal }) =>
+      runRequest(() => client.GET('/logistics/goods-issues', { params: { query: {} }, signal })),
   });
   const data = query.data;
 
@@ -135,7 +138,8 @@ export const useOrderOptions = (): LookupResult => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.orders,
-    queryFn: () => runRequest(() => client.GET('/maintenance/orders', { params: { query: {} } })),
+    queryFn: ({ signal }) =>
+      runRequest(() => client.GET('/maintenance/orders', { params: { query: {} }, signal })),
   });
   const data = query.data;
 

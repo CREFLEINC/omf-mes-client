@@ -51,10 +51,11 @@ export const useManualInspection = (
   return useQuery({
     queryKey: manualInspectionKeys.detail(inspectionRequestId ?? 0),
     enabled: inspectionRequestId !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/inspection-requests/{inspectionRequestId}', {
           params: { path: { inspectionRequestId: inspectionRequestId ?? 0 } },
+          signal,
         }),
       ) as Promise<ManualInspectionRequest>,
   });
@@ -139,8 +140,10 @@ export const useProcessOptions = (): UseQueryResult<PickOption[]> => {
   const inCurrentPlant = useCurrentPlantFilter();
   return useQuery({
     queryKey: manualInspectionKeys.processes,
-    queryFn: async () => {
-      const data = await runRequest(() => client.GET('/mdm/processes', { params: { query: {} } }));
+    queryFn: async ({ signal }) => {
+      const data = await runRequest(() =>
+        client.GET('/mdm/processes', { params: { query: {} }, signal }),
+      );
       return data.items
         .filter((process) => process.isActive)
         .map((process) => ({
@@ -162,10 +165,11 @@ export const useProductionLineOptions = (): UseQueryResult<PickOption[]> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: manualInspectionKeys.lines,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/production-lines', {
           params: { query: { page: 1, size: LINE_PAGE_SIZE } },
+          signal,
         }),
       );
       return data.items.map((line) => ({

@@ -11,10 +11,11 @@ const useLotStatusCandidate = (lotId: number, lotNo: string) => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: ['lot-status-transition', 'candidate', lotId, lotNo],
-    queryFn: async (): Promise<LotStatusCandidate | null> => {
+    queryFn: async ({ signal }): Promise<LotStatusCandidate | null> => {
       const data = await runRequest(() =>
         client.GET('/quality/lot-statuses', {
           params: { query: { q: lotNo, size: CANDIDATE_PAGE_SIZE } },
+          signal,
         }),
       );
       return data.items.find((item) => item.lotId === lotId) ?? null;

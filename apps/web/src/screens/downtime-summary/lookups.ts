@@ -40,7 +40,8 @@ export const usePlantOptions = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.plants,
-    queryFn: () => runRequest(() => client.GET('/mdm/plants', { params: { query: {} } })),
+    queryFn: ({ signal }) =>
+      runRequest(() => client.GET('/mdm/plants', { params: { query: {} }, signal })),
   });
 
   const data = query.data;
@@ -100,10 +101,11 @@ export const useEquipmentOptions = (plantId: number | undefined): LookupResult =
 
   const query = useQuery({
     queryKey: lookupKeys.equipments(plantId),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/equipments', {
           params: { query: plantId === undefined ? {} : { plantId } },
+          signal,
         }),
       ),
   });

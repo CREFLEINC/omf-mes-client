@@ -24,10 +24,11 @@ export const useSheetList = (query: InspectionSheetListQuery, enabled = true) =>
     queryKey: listKey(query),
     enabled,
     placeholderData: keepPreviousData,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/inspection-sheets', {
           params: { query: { size: PAGE_SIZE, ...query } },
+          signal,
         }),
       ),
   });
@@ -41,10 +42,11 @@ export const useScanFilter = (
   const byLot = useQuery({
     queryKey: [...sheetKeys.all, 'scan-kind', value] as const,
     enabled: value !== '',
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/inspection-sheets', {
           params: { query: { lotNo: value, page: 1, size: 1 } },
+          signal,
         }),
       ),
   });
@@ -61,9 +63,12 @@ export const useWorkOrderFilter = (
   const found = useQuery({
     queryKey: [...sheetKeys.all, 'work-order-no', value] as const,
     enabled: value !== '',
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/production/work-orders', { params: { query: { q: value, size: 200 } } }),
+        client.GET('/production/work-orders', {
+          params: { query: { q: value, size: 200 } },
+          signal,
+        }),
       ),
   });
   if (value === '') return {};

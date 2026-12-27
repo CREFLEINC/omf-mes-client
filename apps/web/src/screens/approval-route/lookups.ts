@@ -93,9 +93,9 @@ export const useBusinessUnitLookup = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.businessUnits,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/mdm/business-units', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/business-units', { params: { query: { includeInactive: true } }, signal }),
       ),
   });
 

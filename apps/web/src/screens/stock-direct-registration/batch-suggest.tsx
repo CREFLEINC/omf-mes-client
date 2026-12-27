@@ -89,7 +89,7 @@ export const useSuggestions = (
     enabled: field === 'itemCode',
     staleTime: 60_000,
     placeholderData: keepPreviousData,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/items', {
           params: {
@@ -100,6 +100,7 @@ export const useSuggestions = (
               size: SEARCH_LIMIT,
             },
           },
+          signal,
         }),
       );
       return data.items.map((item) => ({ code: item.itemCode, name: item.itemName }));
@@ -115,7 +116,7 @@ export const useSuggestions = (
     enabled: warehouseId !== null,
     staleTime: 60_000,
     placeholderData: keepPreviousData,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/locations', {
           params: {
@@ -126,6 +127,7 @@ export const useSuggestions = (
               size: SEARCH_LIMIT,
             },
           },
+          signal,
         }),
       );
       return data.items

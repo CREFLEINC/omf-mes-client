@@ -23,10 +23,11 @@ const useCodeValueQueries = () => {
   const results = useQueries({
     queries: kinds.map((kind) => ({
       queryKey: [...STOCK_CODE_NAMES_KEY, GROUPS[kind]] as const,
-      queryFn: () =>
+      queryFn: ({ signal }) =>
         runRequest(() =>
           client.GET('/mdm/code-values', {
             params: { query: { codeGroupCode: GROUPS[kind], includeInactive: true, size: 100 } },
+            signal,
           }),
         ),
       staleTime: 5 * 60_000,

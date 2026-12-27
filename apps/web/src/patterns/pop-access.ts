@@ -33,15 +33,16 @@ export const useAccessiblePopScreens = (): PopAccess => {
   const query = useQuery({
     queryKey: terminalId === null ? popAccessKeys.session : popAccessKeys.terminal(terminalId),
     staleTime: SESSION_STALE_MS,
-    queryFn: async (): Promise<AccessCodes> => {
+    queryFn: async ({ signal }): Promise<AccessCodes> => {
       if (terminalId === null) {
-        const session = await runRequest(() => client.GET('/app/sessions/current'));
+        const session = await runRequest(() => client.GET('/app/sessions/current', { signal }));
         return { codes: session.permissions };
       }
 
       const policy = await runRequest(() =>
         client.GET('/mdm/terminals/{terminalId}/accessible-screens', {
           params: { path: { terminalId } },
+          signal,
         }),
       );
       return { codes: policy.screenCodes };

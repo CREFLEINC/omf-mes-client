@@ -64,11 +64,12 @@ export const useInspectionPlanList = (
   return useQuery({
     queryKey: planKeys.list(filters, page, size, plant.plantId),
     enabled: !plant.isChecking,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (!needsClientFilter(filters)) {
         return runRequest(() =>
           client.GET('/quality/inspection-plans', {
             params: { query: { ...toListQuery(filters, page, size), ...plantQuery } },
+            signal,
           }),
         );
       }
@@ -139,7 +140,7 @@ export const useInspectionPlanDetail = (
   return useQuery({
     queryKey: planKeys.detail(inspectionPlanId ?? 0),
     enabled: inspectionPlanId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (inspectionPlanId === null) {
         throw new Error('기준을 고르기 전에는 상세를 조회하지 않습니다.');
       }
@@ -147,6 +148,7 @@ export const useInspectionPlanDetail = (
       return runRequest(() =>
         client.GET('/quality/inspection-plans/{inspectionPlanId}', {
           params: { path: { inspectionPlanId } },
+          signal,
         }),
       );
     },
@@ -175,7 +177,7 @@ export const useInspectionPlanVersionList = (
   return useQuery({
     queryKey: versionKeys.list(inspectionPlanId ?? 0),
     enabled: inspectionPlanId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (inspectionPlanId === null) {
         throw new Error('기준을 고르기 전에는 버전 목록을 조회하지 않습니다.');
       }
@@ -183,6 +185,7 @@ export const useInspectionPlanVersionList = (
       return runRequest(() =>
         client.GET('/quality/inspection-plan-versions', {
           params: { query: { inspectionPlanId } },
+          signal,
         }),
       );
     },
@@ -200,7 +203,7 @@ export const useInspectionPlanVersionDetail = (
   return useQuery({
     queryKey: versionKeys.detail(inspectionPlanVersionId ?? 0),
     enabled: inspectionPlanVersionId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (inspectionPlanVersionId === null) {
         throw new Error('버전을 고르기 전에는 상세를 조회하지 않습니다.');
       }
@@ -208,6 +211,7 @@ export const useInspectionPlanVersionDetail = (
       return runRequest(() =>
         client.GET('/quality/inspection-plan-versions/{inspectionPlanVersionId}', {
           params: { path: { inspectionPlanVersionId } },
+          signal,
         }),
       );
     },
@@ -226,7 +230,7 @@ export const useInspectionItemSpecs = (
   return useQuery({
     queryKey: versionKeys.items(inspectionPlanVersionId ?? 0),
     enabled: inspectionPlanVersionId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (inspectionPlanVersionId === null) {
         throw new Error('버전을 고르기 전에는 검사 항목을 조회하지 않습니다.');
       }
@@ -234,6 +238,7 @@ export const useInspectionItemSpecs = (
       return runRequest(() =>
         client.GET('/quality/inspection-plan-versions/{inspectionPlanVersionId}/items', {
           params: { path: { inspectionPlanVersionId } },
+          signal,
         }),
       );
     },
@@ -281,8 +286,10 @@ export const useUomOptions = (excludeCodes?: ReadonlySet<string>): LookupResult 
 
   const uoms = useQuery({
     queryKey: lookupKeys.uoms,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
+      ),
   });
 
   const data = uoms.data;
@@ -305,10 +312,11 @@ export const useCodeValueOptions = (codeGroupCode: string): LookupResult => {
 
   const codeValues = useQuery({
     queryKey: lookupKeys.codeValues(codeGroupCode),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/code-values', {
           params: { query: { codeGroupCode, includeInactive: true, size: 100 } },
+          signal,
         }),
       ),
   });
@@ -349,9 +357,12 @@ export const useEquipmentNames = (equipmentIds: readonly number[]): LookupResult
     queries: ids.map((equipmentId) => ({
       queryKey: lookupKeys.equipment(equipmentId),
       staleTime: 5 * 60_000,
-      queryFn: () =>
+      queryFn: ({ signal }) =>
         runRequest(() =>
-          client.GET('/mdm/equipments/{equipmentId}', { params: { path: { equipmentId } } }),
+          client.GET('/mdm/equipments/{equipmentId}', {
+            params: { path: { equipmentId } },
+            signal,
+          }),
         ),
     })),
   });
@@ -379,8 +390,10 @@ export const useItemOptions = (selectedItemId: number | null): LookupResult => {
 
   const items = useQuery({
     queryKey: lookupKeys.items,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/items', { params: { query: { includeInactive: true } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/mdm/items', { params: { query: { includeInactive: true } }, signal }),
+      ),
   });
 
   const data = items.data;
@@ -454,12 +467,14 @@ export const useRoutingOptions = (
   const routings = useQuery({
     queryKey: lookupKeys.routings(itemId ?? 0),
     enabled: itemId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (itemId === null) {
         throw new Error('품목을 고르기 전에는 라우팅을 조회하지 않습니다.');
       }
 
-      return runRequest(() => client.GET('/planning/routings', { params: { query: { itemId } } }));
+      return runRequest(() =>
+        client.GET('/planning/routings', { params: { query: { itemId } }, signal }),
+      );
     },
   });
 
@@ -549,7 +564,7 @@ export const useVersionHistory = (
     queryKey: [...versionKeys.all, 'history', inspectionPlanVersionId ?? 0] as const,
     enabled: inspectionPlanVersionId !== null,
     staleTime: 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (inspectionPlanVersionId === null) {
         throw new Error('버전을 고르기 전에는 변경 이력을 조회하지 않습니다.');
       }
@@ -565,6 +580,7 @@ export const useVersionHistory = (
               size: 100,
             },
           },
+          signal,
         }),
       );
       return {
@@ -590,9 +606,9 @@ export const useUserNames = (
   const results = useQueries({
     queries: ids.map((appUserId) => ({
       queryKey: ['inspection-standard', 'user-name', appUserId] as const,
-      queryFn: async () => {
+      queryFn: async ({ signal }) => {
         const data = await runRequest(() =>
-          client.GET('/app/users/{appUserId}', { params: { path: { appUserId } } }),
+          client.GET('/app/users/{appUserId}', { params: { path: { appUserId } }, signal }),
         );
         return data.appUser.userName;
       },

@@ -21,12 +21,13 @@ export const useItemBoms = (itemId: number | null): UseQueryResult<BomListRespon
   return useQuery({
     queryKey: emergencyWorkOrderKeys.boms(itemId),
     enabled: itemId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (itemId === null) throw new Error('품목을 고르기 전에는 BOM 을 조회하지 않습니다.');
 
       return runRequest(() =>
         client.GET('/planning/boms', {
           params: { query: { parentItemId: itemId, usableOnly: USABLE_ONLY } },
+          signal,
         }),
       );
     },
@@ -39,12 +40,13 @@ export const useItemRoutings = (itemId: number | null): UseQueryResult<RoutingLi
   return useQuery({
     queryKey: emergencyWorkOrderKeys.routings(itemId),
     enabled: itemId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (itemId === null) throw new Error('품목을 고르기 전에는 Routing 을 조회하지 않습니다.');
 
       return runRequest(() =>
         client.GET('/planning/routings', {
           params: { query: { itemId, usableOnly: USABLE_ONLY } },
+          signal,
         }),
       );
     },
@@ -59,7 +61,7 @@ export const useRoutingOperations = (
   return useQuery({
     queryKey: emergencyWorkOrderKeys.routingOperations(routingId),
     enabled: routingId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (routingId === null) {
         throw new Error('Routing 개정을 고르기 전에는 공정을 조회하지 않습니다.');
       }
@@ -67,6 +69,7 @@ export const useRoutingOperations = (
       return runRequest(() =>
         client.GET('/planning/routings/{routingId}/operations', {
           params: { path: { routingId } },
+          signal,
         }),
       );
     },

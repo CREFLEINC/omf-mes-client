@@ -33,10 +33,11 @@ export const useShipmentOqcRequest = (
   return useQuery({
     queryKey: shipmentOqcKeys.detail(inspectionRequestId ?? 0),
     enabled: inspectionRequestId !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/inspection-requests/{inspectionRequestId}', {
           params: { path: { inspectionRequestId: inspectionRequestId as number } },
+          signal,
         }),
       ),
   });
@@ -107,10 +108,11 @@ export const useShipmentRequestRef = (
   const request = useQuery({
     queryKey: shipmentOqcKeys.shipmentRequest(shipmentRequestId ?? 0),
     enabled: shipmentRequestId !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/logistics/shipment-requests/{shipmentRequestId}', {
           params: { path: { shipmentRequestId: shipmentRequestId as number } },
+          signal,
         }),
       ),
   });

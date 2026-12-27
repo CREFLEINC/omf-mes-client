@@ -32,6 +32,7 @@ export const usePartnerList = (query: PartnerListQuery): UseQueryResult<PartnerL
 
   return useQuery({
     queryKey: partnerKeys.list(query),
-    queryFn: () => runRequest(() => client.GET('/mdm/partners', { params: { query } })),
+    queryFn: ({ signal }) =>
+      runRequest(() => client.GET('/mdm/partners', { params: { query }, signal })),
   });
 };

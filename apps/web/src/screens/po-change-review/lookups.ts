@@ -12,9 +12,9 @@ export const useUomLookup = (): LookupSource => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: ['po-change-review-lookups', 'uoms'],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
       );
 
       return data.items.map((uom) => ({
@@ -38,12 +38,13 @@ export const useWorkOrderStatusName = (): ((code: string) => string) => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: ['po-change-review-lookups', 'work-order-status'],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/code-values', {
           params: {
             query: { codeGroupCode: 'WORK_ORDER_STATUS', includeInactive: true, size: 100 },
           },
+          signal,
         }),
       );
 

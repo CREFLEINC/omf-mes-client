@@ -41,7 +41,7 @@ export const useXrfMaterialList = (
     queryKey: xrfMaterialKeys.list(filters),
     enabled,
     placeholderData: keepPreviousData,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/xrf-materials', {
           params: {
@@ -52,6 +52,7 @@ export const useXrfMaterialList = (
               size: LIST_SIZE,
             },
           },
+          signal,
         }),
       ),
   });
@@ -63,12 +64,13 @@ export const useXrfMaterialDetail = (xrfMaterialId: number | null): UseQueryResu
   return useQuery({
     queryKey: xrfMaterialKeys.detail(xrfMaterialId ?? 0),
     enabled: xrfMaterialId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (xrfMaterialId === null) throw new Error('재질을 고르기 전에는 상세를 조회하지 않습니다.');
 
       return runRequest(() =>
         client.GET('/quality/xrf-materials/{xrfMaterialId}', {
           params: { path: { xrfMaterialId } },
+          signal,
         }),
       );
     },
@@ -82,12 +84,13 @@ export const useXrfElements = (): UseQueryResult<CodeValue[]> => {
 
   return useQuery({
     queryKey: ['code-values', XRF_ELEMENT_GROUP] as const,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/code-values', {
           params: {
             query: { codeGroupCode: XRF_ELEMENT_GROUP, includeInactive: true, page: 1, size: 200 },
           },
+          signal,
         }),
       ).then((response) => response.items),
   });

@@ -44,7 +44,7 @@ const useRegisteredDisposals = (page: number, itemTypeCodes: readonly string[]) 
   return useQuery({
     queryKey: [...disposalRequestKeys.all, 'rejected-scan', page, itemTypeCodes] as const,
     staleTime: APPROVAL_STALE_TIME,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/logistics/goods-issues', {
           params: {
@@ -58,6 +58,7 @@ const useRegisteredDisposals = (page: number, itemTypeCodes: readonly string[]) 
               size: SCAN_SIZE,
             },
           },
+          signal,
         }),
       );
       return { items: data.items.map(toIssueRow), page: data.page };

@@ -24,10 +24,11 @@ export const PlanUpdateNotice = ({
   const check = useQuery({
     queryKey: ['inspection-plan-update', requestId],
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/inspection-requests/{inspectionRequestId}/plan-update', {
           params: { path: { inspectionRequestId: requestId } },
+          signal,
         }),
       ),
     staleTime: 0,

@@ -7,9 +7,12 @@ export const useUomCodeOf = (): ((uomId: number | null) => string | null) => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: ['lot-status-history', 'uoms'] as const,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true, size: 200 } } }),
+        client.GET('/mdm/uoms', {
+          params: { query: { includeInactive: true, size: 200 } },
+          signal,
+        }),
       );
       return new Map(data.items.map((uom) => [uom.uomId, uom.uomCode]));
     },

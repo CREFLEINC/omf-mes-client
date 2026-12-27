@@ -39,9 +39,9 @@ export const useWarehouseOptions = (filters: WarehouseFilters, enabled = true): 
   const query = useQuery({
     queryKey: lookupKeys.warehouses(filters),
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: warehouseListQuery(filters) } }),
+        client.GET('/mdm/warehouses', { params: { query: warehouseListQuery(filters) }, signal }),
       ),
   });
   const data = query.data;

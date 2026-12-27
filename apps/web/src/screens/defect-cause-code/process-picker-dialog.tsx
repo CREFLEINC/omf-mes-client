@@ -37,10 +37,11 @@ export const ProcessPickerDialog = ({ onClose, onConfirm }: ProcessPickerDialogP
 
   const search = useQuery({
     queryKey: ['defect-cause-code', 'process-picker', submitted, page, size],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/processes', {
           params: { query: { ...(submitted === '' ? {} : { q: submitted }), page, size } },
+          signal,
         }),
       ),
   });

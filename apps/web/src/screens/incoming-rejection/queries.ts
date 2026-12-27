@@ -28,8 +28,8 @@ export const useIncomingRejections = (
     enabled,
     staleTime: 0,
     placeholderData: keepPreviousData,
-    queryFn: () =>
-      runRequest(() => client.GET('/quality/incoming-rejections', { params: { query } })),
+    queryFn: ({ signal }) =>
+      runRequest(() => client.GET('/quality/incoming-rejections', { params: { query }, signal })),
   });
 };
 
@@ -39,10 +39,11 @@ export const useIncomingRejection = (nonconformanceId: number): UseQueryResult<D
   return useQuery({
     queryKey: incomingRejectionKeys.detail(nonconformanceId),
     staleTime: 0,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/incoming-rejections/{nonconformanceId}', {
           params: { path: { nonconformanceId } },
+          signal,
         }),
       ),
   });

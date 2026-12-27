@@ -29,10 +29,11 @@ export const useDispatches = (query: DispatchQuery | null): UseQueryResult<Dispa
     queryKey: dispatchHistoryKeys.dispatches(query),
     enabled: query !== null,
     placeholderData: keepPreviousData,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/app/notification-dispatches', {
           params: { query: query ?? { from: '', to: '' } },
+          signal,
         }),
       ),
   });
@@ -48,7 +49,7 @@ export const useDeliveries = (
   return useQuery({
     queryKey: dispatchHistoryKeys.deliveries(notificationEventId, period),
     enabled: notificationEventId !== null && period !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/app/zalo-deliveries', {
           params: {
@@ -58,6 +59,7 @@ export const useDeliveries = (
               size: DELIVERY_SIZE,
             },
           },
+          signal,
         }),
       ),
   });
@@ -67,7 +69,8 @@ export const useEvents = (): UseQueryResult<NotificationEvent[]> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: dispatchHistoryKeys.events,
-    queryFn: async () => (await runRequest(() => client.GET('/app/notification-events'))).items,
+    queryFn: async ({ signal }) =>
+      (await runRequest(() => client.GET('/app/notification-events', { signal }))).items,
   });
 };
 
@@ -75,11 +78,12 @@ export const useDepartments = (): UseQueryResult<Department[]> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: dispatchHistoryKeys.departments,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await runRequest(() =>
           client.GET('/mdm/departments', {
             params: { query: { includeInactive: true, size: 100 } },
+            signal,
           }),
         )
       ).items,

@@ -71,9 +71,9 @@ export const usePlantLookup = (): NameLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.plants,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/plants', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/plants', { params: { query: { includeInactive: true } }, signal }),
       );
       return data.items.map((item) => ({
         value: String(item.plantId),
@@ -89,9 +89,9 @@ export const useUomLookup = (enabled: boolean): NameLookup => {
   const query = useQuery({
     queryKey: lookupKeys.uoms,
     enabled,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
       );
       return data.items.map((item) => ({ value: String(item.uomId), label: item.uomCode }));
     },

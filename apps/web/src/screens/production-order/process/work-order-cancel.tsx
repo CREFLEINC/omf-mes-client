@@ -97,22 +97,24 @@ const WorkOrderCancelDialog = ({
   const detail = useQuery({
     queryKey: ['work-orders', 'cancel-detail', workOrder.workOrderId],
     gcTime: 0,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}', {
           params: {
             path: { workOrderId: workOrder.workOrderId },
             query: { withPreIssuedLots: true },
           },
+          signal,
         }),
       ),
   });
   const reasons = useQuery({
     queryKey: ['code-values', CANCEL_REASON_GROUP],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/code-values', {
           params: { query: { codeGroupCode: CANCEL_REASON_GROUP, size: 100 } },
+          signal,
         }),
       ),
   });

@@ -56,8 +56,10 @@ export const useUnreadCount = (): UseQueryResult<number> => {
 
   return useQuery({
     queryKey: notificationKeys.unreadCount,
-    queryFn: async () => {
-      const data = await runRequest(() => client.GET('/app/notifications/unread-count'));
+    queryFn: async ({ signal }) => {
+      const data = await runRequest(() =>
+        client.GET('/app/notifications/unread-count', { signal }),
+      );
 
       return data.unreadCount;
     },

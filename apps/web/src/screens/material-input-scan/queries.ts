@@ -226,11 +226,12 @@ const useIssuedLotsView = <T>(
     queryKey: materialInputScanKeys.issuedLots(workOrderId ?? 0),
     enabled: enabled && workOrderId !== null,
     select,
-    queryFn: async (): Promise<IssuedLotsView> => {
+    queryFn: async ({ signal }): Promise<IssuedLotsView> => {
       if (workOrderId === null) throw new Error('작업지시 없이는 출고 LOT 을 조회하지 않습니다.');
       const data = await runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}/issued-lots', {
           params: { path: { workOrderId } },
+          signal,
         }),
       );
       return {

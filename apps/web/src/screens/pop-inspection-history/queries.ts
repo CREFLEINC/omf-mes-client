@@ -102,10 +102,11 @@ export const useInspectionDetail = (
   return useQuery({
     queryKey: inspectionHistoryKeys.detail(inspectionRequestId ?? 0),
     enabled: inspectionRequestId !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/inspection-requests/{inspectionRequestId}', {
           params: { path: { inspectionRequestId: inspectionRequestId ?? 0 } },
+          signal,
         }),
       ),
   });
@@ -113,10 +114,11 @@ export const useInspectionDetail = (
 
 const roundsQuery = (client: ApiClient['client'], inspectionRequestId: number) => ({
   queryKey: inspectionHistoryKeys.rounds(inspectionRequestId),
-  queryFn: async (): Promise<InspectionResult[]> => {
+  queryFn: async ({ signal }: { signal: AbortSignal }): Promise<InspectionResult[]> => {
     const data = await runRequest(() =>
       client.GET('/quality/inspection-results', {
         params: { query: { inspectionRequestId, page: 1, size: ROUNDS_SIZE } },
+        signal,
       }),
     );
 

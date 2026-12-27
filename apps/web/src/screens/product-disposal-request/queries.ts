@@ -74,7 +74,7 @@ export const useDisposalTargets = (
   return useQuery({
     queryKey: disposalRequestKeys.targets(page, itemTypeCodes, lotId),
     enabled,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/quality/disposition-decisions', {
           params: {
@@ -87,6 +87,7 @@ export const useDisposalTargets = (
               size: PAGE_SIZE,
             },
           },
+          signal,
         }),
       );
 
@@ -121,10 +122,11 @@ export const useLotPlacements = (lotIds: readonly number[]): PlacementLookup => 
   const results = useQueries({
     queries: lotIds.map((lotId) => ({
       queryKey: disposalRequestKeys.placement(lotId),
-      queryFn: async (): Promise<readonly PlacementEntry[]> => {
+      queryFn: async ({ signal }): Promise<readonly PlacementEntry[]> => {
         const data = await runRequest(() =>
           client.GET('/inventory/balances', {
             params: { query: { lotId, groupBy: 'LOCATION' as const, page: 1, size: PAGE_SIZE } },
+            signal,
           }),
         );
 
@@ -184,10 +186,11 @@ export const useIssueDetail = (
   return useQuery({
     queryKey: disposalRequestKeys.detail(goodsIssueId ?? 0),
     enabled: goodsIssueId !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/logistics/goods-issues/{goodsIssueId}', {
           params: { path: { goodsIssueId: goodsIssueId ?? 0 } },
+          signal,
         }),
       ),
   });
@@ -222,10 +225,11 @@ export const useDecisionsRequested = (
   const results = useQueries({
     queries: ids.map((id) => ({
       queryKey: ['product-disposal-request', 'decision', id] as const,
-      queryFn: () =>
+      queryFn: ({ signal }) =>
         runRequest(() =>
           client.GET('/quality/disposition-decisions/{dispositionDecisionId}', {
             params: { path: { dispositionDecisionId: id } },
+            signal,
           }),
         ),
     })),
@@ -257,7 +261,7 @@ export const useIssueHistory = (
   return useQuery({
     queryKey: disposalRequestKeys.history(page, itemTypeCodes, search, view),
     staleTime: APPROVAL_STALE_TIME,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/logistics/goods-issues', {
           params: {
@@ -274,6 +278,7 @@ export const useIssueHistory = (
               size: view.size,
             },
           },
+          signal,
         }),
       );
 
@@ -291,10 +296,11 @@ export const useApprovalDetail = (
     queryKey: disposalRequestKeys.approval(approvalRequestId ?? 0),
     enabled: approvalRequestId !== null,
     staleTime: APPROVAL_STALE_TIME,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/app/approval-requests/{approvalRequestId}', {
           params: { path: { approvalRequestId: approvalRequestId ?? 0 } },
+          signal,
         }),
       ),
   });
@@ -308,10 +314,11 @@ export const useApprovalRoute = (): RouteState => {
 
   const query = useQuery({
     queryKey: disposalRequestKeys.route(),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/app/approval-routes', {
           params: { query: { approvalTypeCode: ROUTE_LOOKUP_APPROVAL_TYPE } },
+          signal,
         }),
       ),
   });

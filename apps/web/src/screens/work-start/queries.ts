@@ -58,11 +58,11 @@ export const useTerminal = (terminalId: number | null): UseQueryResult<Terminal>
   return useQuery({
     queryKey: workStartKeys.terminal(terminalId ?? 0),
     enabled: terminalId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (terminalId === null) throw new Error('단말을 모르면 조회하지 않습니다.');
 
       return runRequest(() =>
-        client.GET('/mdm/terminals/{terminalId}', { params: { path: { terminalId } } }),
+        client.GET('/mdm/terminals/{terminalId}', { params: { path: { terminalId } }, signal }),
       );
     },
   });
@@ -145,7 +145,7 @@ export const useEmergencyWorkOrders = (order: ListOrder): UseInfiniteQueryResult
     initialPageParam: 1,
     getNextPageParam: nextPageOf,
     select: toRows,
-    queryFn: ({ pageParam }) =>
+    queryFn: ({ pageParam, signal }) =>
       runRequest(() =>
         client.GET('/production/work-orders', {
           params: {
@@ -158,6 +158,7 @@ export const useEmergencyWorkOrders = (order: ListOrder): UseInfiniteQueryResult
               size: LIST_SIZE,
             },
           },
+          signal,
         }),
       ),
   });
@@ -209,12 +210,13 @@ export const useOpenSession = (
   return useQuery({
     queryKey: workStartKeys.openSession(workOrderId ?? 0),
     enabled: enabled && workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) throw new Error('작업지시를 모르면 세션을 조회하지 않습니다.');
 
       const data = await runRequest(() =>
         client.GET('/production/work-sessions', {
           params: { query: { workOrderId, open: true, page: 1, size: 2 } },
+          signal,
         }),
       );
 
@@ -231,12 +233,13 @@ export const useSessionWorkers = (
   return useQuery({
     queryKey: workStartKeys.sessionWorkers(workSessionId ?? 0),
     enabled: workSessionId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (workSessionId === null) throw new Error('세션을 모르면 참여자를 조회하지 않습니다.');
 
       return runRequest(() =>
         client.GET('/production/work-sessions/{workSessionId}/workers', {
           params: { path: { workSessionId }, query: { active: true } },
+          signal,
         }),
       );
     },
@@ -248,9 +251,9 @@ export const useUomCodes = (): UseQueryResult<Map<number, string>> => {
 
   return useQuery({
     queryKey: workStartKeys.uoms(),
-    queryFn: async (): Promise<Map<number, string>> => {
+    queryFn: async ({ signal }): Promise<Map<number, string>> => {
       const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
       );
 
       return new Map(data.items.map((uom) => [uom.uomId, uom.uomCode]));
@@ -267,7 +270,7 @@ export const usePendingPqcRequests = (
   return useQuery({
     queryKey: workStartKeys.pendingPqc(workOrderId ?? 0),
     enabled: enabled && workOrderId !== null,
-    queryFn: async (): Promise<InspectionRequest[]> => {
+    queryFn: async ({ signal }): Promise<InspectionRequest[]> => {
       if (workOrderId === null) {
         throw new Error('작업지시를 모르면 검사 의뢰를 조회하지 않습니다.');
       }
@@ -275,6 +278,7 @@ export const usePendingPqcRequests = (
       const data = await runRequest(() =>
         client.GET('/quality/inspection-requests', {
           params: { query: { workOrderId, inspectionTypeCode: PQC_TYPE_CODE, pendingOnly: true } },
+          signal,
         }),
       );
 
@@ -292,10 +296,11 @@ export const useShifts = (): UseQueryResult<ReadonlyMap<number, Shift>> => {
     queryKey: workStartKeys.shifts(),
     staleTime: 10 * 60 * 1000,
     retry: false,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/shifts', {
           params: { query: { page: 1, size: SHIFT_PAGE_SIZE } },
+          signal,
         }),
       );
 

@@ -90,9 +90,12 @@ export const useShiftDetail = (shiftId: number | null): UseQueryResult<ShiftDeta
     enabled: shiftId !== null,
     staleTime: 0,
     gcTime: 0,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/mdm/shifts/{shiftId}', { params: { path: { shiftId: shiftId ?? 0 } } }),
+        client.GET('/mdm/shifts/{shiftId}', {
+          params: { path: { shiftId: shiftId ?? 0 } },
+          signal,
+        }),
       ),
   });
 };

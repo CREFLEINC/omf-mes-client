@@ -42,10 +42,11 @@ export const useLotOqcLookup = (lotNo: string | null) => {
     enabled: lotNo !== null,
     retry: false,
     staleTime: 0,
-    queryFn: (): Promise<LotOqcLookup | null> =>
+    queryFn: ({ signal }): Promise<LotOqcLookup | null> =>
       runRequest(() =>
         client.GET('/quality/lot-oqc-inspections:lookup', {
           params: { query: { lotNo: lotNo ?? '' } },
+          signal,
         }),
       ).catch((error: unknown) => {
         if (isNotFound(error)) return null;
@@ -62,10 +63,11 @@ export const useRefillCandidates = (source: RefillSource | null) => {
     enabled: source !== null,
     staleTime: 0,
     gcTime: 0,
-    queryFn: async (): Promise<LotOqcRefillCandidate[]> => {
+    queryFn: async ({ signal }): Promise<LotOqcRefillCandidate[]> => {
       const { items } = await runRequest(() =>
         client.GET('/quality/lot-oqc-inspections:refill-candidates', {
           params: { query: refillQueryOf(source ?? { lotId: 0, removalLocationId: null }) },
+          signal,
         }),
       );
       return items;

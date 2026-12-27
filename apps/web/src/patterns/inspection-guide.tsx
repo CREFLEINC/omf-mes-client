@@ -24,10 +24,11 @@ export const useInspectionGuide = (inspectionRequestId: number | null) => {
   return useQuery({
     queryKey: ['inspection-guide', 'request', inspectionRequestId] as const,
     enabled: inspectionRequestId !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/inspection-requests/{inspectionRequestId}', {
           params: { path: { inspectionRequestId: inspectionRequestId as number } },
+          signal,
         }),
       ).then((detail): GuideBlock[] =>
         (detail.inspectionGuides ?? []).flatMap((guide) => {

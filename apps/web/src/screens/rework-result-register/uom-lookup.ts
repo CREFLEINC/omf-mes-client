@@ -15,10 +15,11 @@ export const useUomLookup = (): UomLookup => {
 
   const query = useQuery({
     queryKey: ['rework-result-register', 'uoms'] as const,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/uoms', {
           params: { query: { includeInactive: true, size: UOM_OPTION_SIZE } },
+          signal,
         }),
       );
 

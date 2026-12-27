@@ -271,12 +271,13 @@ export const useMaterialLotPurchaseOrderLines = (
         ? [...materialLotKeys.all, 'purchase-order-lines', 'none']
         : materialLotKeys.purchaseOrderLines(target.plantId, target.purchaseOrderId),
     enabled: target !== null,
-    queryFn: async (): Promise<MaterialLotPurchaseOrderLine[]> => {
+    queryFn: async ({ signal }): Promise<MaterialLotPurchaseOrderLine[]> => {
       if (target === null) throw new Error('P/O 없음');
 
       const data = await runRequest(() =>
         client.GET('/logistics/material-lot-purchase-order-lines', {
           params: { query: { plantId: target.plantId, purchaseOrderId: target.purchaseOrderId } },
+          signal,
         }),
       );
 

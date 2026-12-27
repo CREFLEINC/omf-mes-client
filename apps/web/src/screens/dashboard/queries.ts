@@ -61,7 +61,7 @@ export const useDashboardQualityLots = (
 
   return useQuery({
     queryKey: dashboardKeys.qualityLots(status ?? 'INSPECTION_HELD', query, inspectionType),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/app/dashboard-quality-lots', {
           params: {
@@ -71,6 +71,7 @@ export const useDashboardQualityLots = (
               ...(inspectionType === null ? {} : { inspectionType }),
             },
           },
+          signal,
         }),
       ),
     enabled: status !== null,
@@ -86,8 +87,10 @@ export const useDashboardItemGroupDefects = (
 
   return useQuery({
     queryKey: dashboardKeys.itemGroupDefects(query),
-    queryFn: () =>
-      runRequest(() => client.GET('/app/dashboard-item-group-defects', { params: { query } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/app/dashboard-item-group-defects', { params: { query }, signal }),
+      ),
     enabled: open,
     staleTime: 0,
   });
@@ -100,10 +103,11 @@ export const useDashboardEquipmentDetail = (
 
   return useQuery({
     queryKey: dashboardKeys.equipmentDetail(equipmentId ?? 0),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/app/dashboard-equipment-detail', {
           params: { query: { equipmentId: equipmentId ?? 0 } },
+          signal,
         }),
       ),
     enabled: equipmentId !== null,

@@ -51,9 +51,9 @@ export const useWarehouses = (): UseQueryResult<Warehouse[]> => {
 
   return useQuery({
     queryKey: popLocationLabelKeys.warehouses,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { includeInactive: false } } }),
+        client.GET('/mdm/warehouses', { params: { query: { includeInactive: false } }, signal }),
       );
 
       return orderWarehouses(data.items);
@@ -123,7 +123,7 @@ export const usePrinters = (): UseQueryResult<Printer[]> => {
 
   return useQuery({
     queryKey: popLocationLabelKeys.printers,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const local = await terminalPrinters();
 
       if (local !== null) return local;
@@ -131,6 +131,7 @@ export const usePrinters = (): UseQueryResult<Printer[]> => {
       const data = await runRequest(() =>
         client.GET('/app/printers', {
           params: { query: { documentTypeCode: DOCUMENT_TYPE_CODE } },
+          signal,
         }),
       );
 
@@ -147,7 +148,7 @@ export const useReissueReasons = (enabled: boolean): UseQueryResult<CodeValue[]>
   return useQuery({
     queryKey: popLocationLabelKeys.reissueReasons,
     enabled,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/code-values', {
           params: {
@@ -157,6 +158,7 @@ export const useReissueReasons = (enabled: boolean): UseQueryResult<CodeValue[]>
               size: REISSUE_REASON_PAGE_SIZE,
             },
           },
+          signal,
         }),
       );
 
@@ -183,7 +185,7 @@ export const useIssueCounts = (targetIds: readonly number[]): IssueCounts => {
   const results = useQueries({
     queries: batches.map((ids) => ({
       queryKey: popLocationLabelKeys.summary(ids),
-      queryFn: async (): Promise<DocumentIssueSummary[]> => {
+      queryFn: async ({ signal }): Promise<DocumentIssueSummary[]> => {
         const data = await runRequest(() =>
           client.GET('/app/document-issues/summary', {
             params: {
@@ -193,6 +195,7 @@ export const useIssueCounts = (targetIds: readonly number[]): IssueCounts => {
                 documentTypeCode: DOCUMENT_TYPE_CODE,
               },
             },
+            signal,
           }),
         );
 

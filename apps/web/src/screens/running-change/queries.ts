@@ -93,7 +93,7 @@ export const useChangeReasons = (): ChangeReasonsResult => {
 
   const query = useQuery({
     queryKey: runningChangeKeys.changeReasons,
-    queryFn: async (): Promise<ChangeReason[]> => {
+    queryFn: async ({ signal }): Promise<ChangeReason[]> => {
       const data = await runRequest(() =>
         client.GET('/mdm/code-values', {
           params: {
@@ -103,6 +103,7 @@ export const useChangeReasons = (): ChangeReasonsResult => {
               size: REASON_PAGE_SIZE,
             },
           },
+          signal,
         }),
       );
 
@@ -125,7 +126,7 @@ export const useLotStatusNames = (): LookupSource => {
 
   const query = useQuery({
     queryKey: runningChangeKeys.lotStatuses,
-    queryFn: async (): Promise<LookupEntry[]> => {
+    queryFn: async ({ signal }): Promise<LookupEntry[]> => {
       const data = await runRequest(() =>
         client.GET('/mdm/code-values', {
           params: {
@@ -136,6 +137,7 @@ export const useLotStatusNames = (): LookupSource => {
               size: REASON_PAGE_SIZE,
             },
           },
+          signal,
         }),
       );
 
@@ -173,7 +175,7 @@ export const useCurrentLot = (lotId: number | null): CurrentLotResult => {
   const query = useQuery({
     queryKey: runningChangeKeys.currentLot(lotId ?? 0),
     enabled: lotId !== null,
-    queryFn: async (): Promise<CurrentLotView> => {
+    queryFn: async ({ signal }): Promise<CurrentLotView> => {
       if (lotId === null) {
         throw new Error('생산LOT 없이는 진척을 조회하지 않습니다.');
       }
@@ -181,6 +183,7 @@ export const useCurrentLot = (lotId: number | null): CurrentLotResult => {
       const data = await runRequest(() =>
         client.GET('/trace/lots/{lotId}', {
           params: { path: { lotId }, query: { withProgress: true } },
+          signal,
         }),
       );
 

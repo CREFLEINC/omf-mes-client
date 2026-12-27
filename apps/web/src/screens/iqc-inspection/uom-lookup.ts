@@ -14,10 +14,11 @@ export const useUomLookup = (): UomLookup => {
 
   const query = useQuery({
     queryKey: ['iqc-inspection', 'uoms'] as const,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/uoms', {
           params: { query: { includeInactive: true, size: UOM_PAGE_SIZE } },
+          signal,
         }),
       );
 

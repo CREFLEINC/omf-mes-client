@@ -160,10 +160,11 @@ export const ResultValues = ({
   const defects = useDraftRejectionRecords(inspectionResultId);
   const full = useQuery({
     queryKey: ['iqc-inbound-lot', 'result', inspectionResultId] as const,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/inspection-results/{inspectionResultId}', {
           params: { path: { inspectionResultId } },
+          signal,
         }),
       ),
   });

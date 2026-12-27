@@ -56,10 +56,11 @@ export const useSupplierReturnCodeValues = (
 
   return useQuery({
     queryKey: receiptKeys.codeValues(codeGroupCode),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/code-values', {
           params: { query: { codeGroupCode, page: 1, size: 200 } },
+          signal,
         }),
       ).then((response) => response.items),
   });
@@ -153,7 +154,7 @@ export const useOnHandBalances = (
     queries: uniqueItemIds.map((itemId) => ({
       queryKey: balanceKeys.onHand(warehouseId ?? 0, itemId),
       enabled: warehouseId !== null,
-      queryFn: () => {
+      queryFn: ({ signal }) => {
         if (warehouseId === null) {
           throw new Error('입고 전표를 고르기 전에는 재고 잔액을 조회하지 않습니다.');
         }
@@ -169,6 +170,7 @@ export const useOnHandBalances = (
                 size: BALANCE_PAGE_SIZE,
               },
             },
+            signal,
           }),
         );
       },
@@ -233,9 +235,9 @@ export const useReturnIssues = (query: HistoryQuery): UseQueryResult<ReturnIssue
   return useQuery({
     queryKey: returnIssueKeys.list(query),
     staleTime: 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/logistics/goods-issues', { params: { query } }),
+        client.GET('/logistics/goods-issues', { params: { query }, signal }),
       );
 
       return { items: data.items.map(toReturnIssueView), page: data.page };

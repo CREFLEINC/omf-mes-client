@@ -223,10 +223,10 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
     queryKey: traceTreeKeys.lot(lotId ?? 0),
     enabled: needsLotPlant,
     retry: false,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await runRequest(() =>
-          client.GET('/trace/lots/{lotId}', { params: { path: { lotId: lotId ?? 0 } } }),
+          client.GET('/trace/lots/{lotId}', { params: { path: { lotId: lotId ?? 0 } }, signal }),
         )
       ).lot,
   });

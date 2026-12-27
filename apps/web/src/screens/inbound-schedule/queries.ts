@@ -26,13 +26,13 @@ export const usePurchaseOrderSummaries = (
   return useQuery({
     queryKey: scheduleKeys.orders(query),
     enabled: query !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (query === null) {
         throw new Error('보낼 수 없는 기간에서는 목록을 조회하지 않습니다.');
       }
 
       return runRequest<PurchaseOrderSummaryListResult>(() =>
-        client.GET('/logistics/purchase-orders', { params: { query } }),
+        client.GET('/logistics/purchase-orders', { params: { query }, signal }),
       );
     },
   });
@@ -46,7 +46,7 @@ export const usePurchaseOrderLines = (
   return useQuery({
     queryKey: scheduleKeys.lines(purchaseOrderId),
     enabled: purchaseOrderId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (purchaseOrderId === null) {
         throw new Error('발주를 고르기 전에는 라인을 조회하지 않습니다.');
       }
@@ -55,6 +55,7 @@ export const usePurchaseOrderLines = (
       return runRequest(() =>
         client.GET('/logistics/purchase-order-lines', {
           params: { query: { purchaseOrderId, openOnly: false, size: LINES_PAGE_SIZE } },
+          signal,
         }),
       );
     },

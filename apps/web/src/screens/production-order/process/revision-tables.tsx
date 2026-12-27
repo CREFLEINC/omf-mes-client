@@ -194,14 +194,19 @@ export const BomTable = ({
   const { client } = useApiClient();
   const header = useQuery({
     queryKey: ['plan-revision-detail', 'bom', id],
-    queryFn: () =>
-      runRequest(() => client.GET('/planning/boms/{bomId}', { params: { path: { bomId: id } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/planning/boms/{bomId}', { params: { path: { bomId: id } }, signal }),
+      ),
   });
   const components = useQuery({
     queryKey: ['plan-revision-detail', 'components', id],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/planning/boms/{bomId}/components', { params: { path: { bomId: id } } }),
+        client.GET('/planning/boms/{bomId}/components', {
+          params: { path: { bomId: id } },
+          signal,
+        }),
       ),
   });
   const rows = [...(components.data?.items ?? [])].sort((a, b) => a.sequenceNo - b.sequenceNo);
@@ -418,9 +423,9 @@ export const RoutingTable = ({
   const lookups = useQueries({
     queries: ids.map((processId) => ({
       queryKey: ['plan-process-code', processId],
-      queryFn: () =>
+      queryFn: ({ signal }) =>
         runRequest(() =>
-          client.GET('/mdm/processes/{processId}', { params: { path: { processId } } }),
+          client.GET('/mdm/processes/{processId}', { params: { path: { processId } }, signal }),
         ),
     })),
   });

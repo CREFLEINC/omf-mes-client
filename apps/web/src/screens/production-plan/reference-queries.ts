@@ -162,13 +162,13 @@ export const useBomReferenceQuery = (
   return useQuery({
     queryKey: productionPlanReferenceKeys.boms(itemId),
     enabled: itemId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (itemId === null) {
         throw new Error('품목을 고르기 전에는 BOM 개정을 조회하지 않습니다.');
       }
 
       return runRequest(() =>
-        client.GET('/planning/boms', { params: { query: { parentItemId: itemId } } }),
+        client.GET('/planning/boms', { params: { query: { parentItemId: itemId } }, signal }),
       ).then((response) => ({ items: response.items.map(toBomRevisionFact) }));
     },
   });
@@ -183,7 +183,7 @@ export const useRoutingReferenceQuery = (
   return useQuery({
     queryKey: productionPlanReferenceKeys.routings(itemId, usableOnly),
     enabled: itemId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (itemId === null) {
         throw new Error('품목을 고르기 전에는 Routing 개정을 조회하지 않습니다.');
       }
@@ -191,6 +191,7 @@ export const useRoutingReferenceQuery = (
       return runRequest(() =>
         client.GET('/planning/routings', {
           params: { query: usableOnly ? { itemId, usableOnly } : { itemId } },
+          signal,
         }),
       ).then((response) => ({ items: response.items.map(toRoutingRevisionFact) }));
     },

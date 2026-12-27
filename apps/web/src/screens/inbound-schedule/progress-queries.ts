@@ -28,7 +28,7 @@ export const useInboundProgress = (
     queryKey: progressKeys.lots(purchaseOrderId),
     enabled: purchaseOrderId !== null,
     retry: false,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (purchaseOrderId === null) {
         throw new Error('발주를 고르기 전에는 입고 진행을 조회하지 않습니다.');
       }
@@ -36,6 +36,7 @@ export const useInboundProgress = (
       return runRequest<InboundProgressResult>(() =>
         client.GET('/logistics/purchase-orders/{purchaseOrderId}/inbound-progress', {
           params: { path: { purchaseOrderId } },
+          signal,
         }),
       );
     },
@@ -51,7 +52,7 @@ export const useInboundLotFirstLot = (
     queryKey: ['inbound-progress', 'inbound-lot', inboundLotId] as const,
     enabled: inboundLotId !== null,
     retry: false,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (inboundLotId === null) {
         throw new Error('입하 LOT 이 없으면 묻지 않습니다.');
       }
@@ -59,6 +60,7 @@ export const useInboundLotFirstLot = (
       const detail = await runRequest(() =>
         client.GET('/logistics/inbound-lots/{inboundLotId}', {
           params: { path: { inboundLotId } },
+          signal,
         }),
       );
 

@@ -180,7 +180,7 @@ export const useWarehouseStockSummary = (
     queryKey: ['pop-home', 'warehouse-stock', warehouseId],
     enabled: warehouseId !== null,
     refetchInterval: HOME_STATUS_INTERVAL_MS,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/inventory/balances', {
           params: {
@@ -192,6 +192,7 @@ export const useWarehouseStockSummary = (
               size: 1,
             },
           },
+          signal,
         }),
       );
       return data.summary;
@@ -205,10 +206,11 @@ export const useHeldItemCount = (warehouseId: number): UseQueryResult<number> =>
   return useQuery({
     queryKey: ['pop-home', 'held-items', warehouseId],
     refetchInterval: HOME_STATUS_INTERVAL_MS,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/inventory/balances', {
           params: { query: { groupBy: 'ITEM', warehouseId, heldOnly: true, page: 1, size: 1 } },
+          signal,
         }),
       );
       return data.page.total;
@@ -226,7 +228,7 @@ export const useInTransitItemCount = (
     queryKey: ['pop-home', 'in-transit-items', warehouseId],
     enabled,
     refetchInterval: HOME_STATUS_INTERVAL_MS,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/inventory/balances', {
           params: {
@@ -238,6 +240,7 @@ export const useInTransitItemCount = (
               size: 1,
             },
           },
+          signal,
         }),
       );
       return data.page.total;
@@ -255,12 +258,13 @@ export const useMaterialStockCounts = (
     queryKey: ['pop-home', 'material-counts', plantId, warehouseId],
     enabled: plantId !== null,
     refetchInterval: HOME_STATUS_INTERVAL_MS,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (plantId === null) throw new Error('단말 공장을 알기 전에는 조회하지 않습니다.');
 
       const data = await runRequest(() =>
         client.GET('/inventory/material-stocks', {
           params: { query: { plantId, warehouseId, page: 1, size: 1 } },
+          signal,
         }),
       );
       return data.counts;

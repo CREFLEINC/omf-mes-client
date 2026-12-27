@@ -67,14 +67,15 @@ export const usePlantsAndOaCodes = () => {
     queryKey: PLANTS_AND_OA_CODES_KEY,
     enabled: session !== null && session !== undefined,
     staleTime: Infinity,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const [codes, plants] = await Promise.all([
         runRequest(() =>
           client.GET('/mdm/code-values', {
             params: { query: { codeGroupCode: OA_PLANT_GROUP, size: 100 } },
+            signal,
           }),
         ),
-        runRequest(() => client.GET('/mdm/plants', { params: { query: { size: 100 } } })),
+        runRequest(() => client.GET('/mdm/plants', { params: { query: { size: 100 } }, signal })),
       ]);
       return { codes: new Set(codes.items.map((item) => item.code)), plants: plants.items };
     },

@@ -16,10 +16,11 @@ export const usePurgeList = (workOrderId: number) => {
   return useQuery({
     queryKey: purgeListKey(workOrderId),
     retry: false,
-    queryFn: async (): Promise<PurgeRow[]> => {
+    queryFn: async ({ signal }): Promise<PurgeRow[]> => {
       const data = await runRequest(() =>
         client.GET('/production/purges', {
           params: { query: { workOrderId, size: LIST_SIZE } },
+          signal,
         }),
       );
       return data.items;

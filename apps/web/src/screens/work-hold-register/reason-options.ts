@@ -39,11 +39,12 @@ export const useHoldReasons = (): HoldReasonsResult => {
 
   const query = useQuery<ReasonPage>({
     queryKey: holdReasonKeys.values,
-    queryFn: async (): Promise<ReasonPage> => {
+    queryFn: async ({ signal }): Promise<ReasonPage> => {
       try {
         const data = await runRequest(() =>
           client.GET('/mdm/code-values', {
             params: { query: { codeGroupCode: HOLD_REASON_GROUP_CODE, size: PAGE_SIZE } },
+            signal,
           }),
         );
 

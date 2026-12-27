@@ -55,7 +55,7 @@ export const useItemLineList = (
   return useQuery({
     queryKey: itemLineKeys.list(plantId, filters, paging),
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/item-production-lines', {
           params: {
@@ -68,6 +68,7 @@ export const useItemLineList = (
               size: paging.size,
             }),
           },
+          signal,
         }),
       ),
   });
@@ -84,10 +85,11 @@ export const useLineItems = (
   return useQuery({
     queryKey: itemLineKeys.ofLine(productionLineId ?? 0),
     enabled: enabled && productionLineId !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/item-production-lines', {
           params: { query: { productionLineId: productionLineId ?? 0, size: LINE_ITEMS_SIZE } },
+          signal,
         }),
       ),
   });

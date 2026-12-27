@@ -21,7 +21,7 @@ export const useWorkOrderStatusOptions = (): StatusOptions => {
 
   const query = useQuery({
     queryKey: ['work-order-progress', 'status-options'] as const,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/code-values', {
           params: {
@@ -31,6 +31,7 @@ export const useWorkOrderStatusOptions = (): StatusOptions => {
               size: STATUS_OPTION_SIZE,
             },
           },
+          signal,
         }),
       );
 

@@ -38,13 +38,14 @@ export const PopWarehouseSwitch = ({
       queryKey: [...popWarehouseSwitchKeys.all, each.warehouseId],
       enabled: open,
       staleTime: 0,
-      queryFn: () =>
+      queryFn: ({ signal }) =>
         runRequest(() =>
           client.GET('/logistics/picking-orders', {
             params: {
               query: { statusCode: 'REGISTERED', warehouseId: each.warehouseId, page: 1, size: 1 },
             },
             headers: { [WAREHOUSE_HEADER]: String(each.warehouseId) },
+            signal,
           }),
         ),
     })),

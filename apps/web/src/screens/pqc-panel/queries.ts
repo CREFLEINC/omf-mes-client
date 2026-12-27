@@ -25,10 +25,11 @@ const useRoundsQuery = <T>(
 
   return useQuery({
     queryKey: pqcPanelKeys.rounds(inspectionRequestId),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/quality/inspection-results', {
           params: { query: { inspectionRequestId, page: 1, size: ROUNDS_PAGE_SIZE } },
+          signal,
         }),
       );
       return [...data.items].sort((a, b) => b.inspectionRound - a.inspectionRound);
@@ -57,13 +58,14 @@ export const useRoundMeasurements = (
   return useQuery({
     queryKey: pqcPanelKeys.measurements(inspectionResultId ?? 0),
     enabled: inspectionResultId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/quality/inspection-results/{inspectionResultId}/measurements', {
           params: {
             path: { inspectionResultId: inspectionResultId as number },
             query: { page: 1, size: MEASUREMENTS_PAGE_SIZE },
           },
+          signal,
         }),
       );
       return data.items;

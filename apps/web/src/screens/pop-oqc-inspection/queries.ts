@@ -13,7 +13,7 @@ export const useDoneQueue = (inspectionTypeCode: string) => {
   return useInfiniteQuery({
     queryKey: [...oqcInspectionKeys.queues(), 'pop-done', inspectionTypeCode] as const,
     initialPageParam: 1,
-    queryFn: ({ pageParam }): Promise<InspectionQueueResult> =>
+    queryFn: ({ pageParam, signal }): Promise<InspectionQueueResult> =>
       runRequest(() =>
         client.GET('/quality/inspection-requests', {
           params: {
@@ -25,6 +25,7 @@ export const useDoneQueue = (inspectionTypeCode: string) => {
               size: DONE_SIZE,
             },
           },
+          signal,
         }),
       ).then(toInspectionQueueResult),
     getNextPageParam: (last, pages) =>

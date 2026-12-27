@@ -86,8 +86,10 @@ export const useWorkOrderCloseUomLookup = (): WorkOrderCloseUomLookupResult => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: candidateReferenceKeys.uoms,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
+      ),
   });
   const data = query.data;
 

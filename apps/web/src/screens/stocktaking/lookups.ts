@@ -77,9 +77,9 @@ export const useWarehouseLookup = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.warehouses,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/warehouses', { params: { query: { includeInactive: true } }, signal }),
       ),
   });
 
@@ -107,7 +107,7 @@ export const useLocationLookup = (warehouseId: number | null): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.locations(warehouseId ?? 0),
     enabled: warehouseId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (warehouseId === null) {
         throw new Error('창고를 알기 전에는 위치를 조회하지 않습니다.');
       }
@@ -115,6 +115,7 @@ export const useLocationLookup = (warehouseId: number | null): LookupResult => {
       return runRequest(() =>
         client.GET('/mdm/locations', {
           params: { query: { warehouseId, includeInactive: true } },
+          signal,
         }),
       );
     },
@@ -199,8 +200,10 @@ export const useUomLookup = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.uoms,
     enabled,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
+      ),
   });
 
   const data = query.data;
@@ -230,9 +233,9 @@ export const useLotLookup = (itemIds: readonly number[], enabled: boolean): Look
     queries: uniqueItemIds.map((itemId) => ({
       queryKey: lookupKeys.lots(itemId),
       enabled,
-      queryFn: () =>
+      queryFn: ({ signal }) =>
         runRequest(() =>
-          client.GET('/trace/lots', { params: { query: { itemId, size: LOT_PAGE_SIZE } } }),
+          client.GET('/trace/lots', { params: { query: { itemId, size: LOT_PAGE_SIZE } }, signal }),
         ),
     })),
   });

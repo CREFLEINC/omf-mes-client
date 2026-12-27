@@ -21,7 +21,7 @@ export const usePopWorkCounts = (enabled: boolean): PopWorkCounts => {
     queryKey: popWorkCountKeys.all,
     enabled,
     refetchInterval: POP_WORK_COUNT_INTERVAL_MS,
-    queryFn: () => runRequest(() => client.GET('/app/terminal-work-counts')),
+    queryFn: ({ signal }) => runRequest(() => client.GET('/app/terminal-work-counts', { signal })),
   });
 
   return {
@@ -57,10 +57,11 @@ export const usePopTabCounts = (
     ...common,
     queryKey: [...popTabCountKeys.all, 'material-lot-label', plantId],
     enabled: can(POP_TAB_COUNT_PATHS.materialLotLabel) && plantId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/logistics/material-lot-pairs', {
           params: { query: { plantId: plantId ?? 0, page: 1, size: 1 } },
+          signal,
         }),
       );
       return data.summary.unprintedCount;
@@ -70,12 +71,13 @@ export const usePopTabCounts = (
     ...common,
     queryKey: [...popTabCountKeys.all, 'split-lot-label', plantId],
     enabled: can(POP_TAB_COUNT_PATHS.splitLotLabel) && plantId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/logistics/split-material-lots', {
           params: {
             query: { plantId: plantId ?? 0, labelState: 'UNPRINTED', page: 1, size: 1 },
           },
+          signal,
         }),
       );
       return data.unprintedCount;
@@ -85,12 +87,13 @@ export const usePopTabCounts = (
     ...common,
     queryKey: [...popTabCountKeys.all, 'bundle-label', plantId],
     enabled: can(POP_TAB_COUNT_PATHS.splitLotLabel) && plantId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/logistics/goods-issue-bundles', {
           params: {
             query: { plantId: plantId ?? 0, labelState: 'UNPRINTED', page: 1, size: 1 },
           },
+          signal,
         }),
       );
       return data.unprintedCount;
@@ -100,7 +103,7 @@ export const usePopTabCounts = (
     ...common,
     queryKey: [...popTabCountKeys.all, 'direct-lot-label', plantId, direct.warehouseId],
     enabled: direct.isOn && can(POP_TAB_COUNT_PATHS.directLotLabel) && plantId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/inventory/stock-direct-registration-lots', {
           params: {
@@ -112,6 +115,7 @@ export const usePopTabCounts = (
               ...(direct.warehouseId === null ? {} : { warehouseId: direct.warehouseId }),
             },
           },
+          signal,
         }),
       );
       return data.unprintedCount;

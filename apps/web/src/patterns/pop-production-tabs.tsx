@@ -63,10 +63,11 @@ export const useStepWorkOrderQuery = (workOrderId: number | null) => {
     queryKey: popWorkStepKeys.workOrder(workOrderId),
     enabled: workOrderId !== null,
     staleTime: 60_000,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}', {
           params: { path: { workOrderId: workOrderId ?? 0 }, query: { withProgress: true } },
+          signal,
         }),
       ),
   });
@@ -86,10 +87,11 @@ const useInputStatus = (workOrderId: number): { text: string; isShort: boolean }
   const query = useQuery({
     queryKey: popWorkStepKeys.issuedLots(workOrderId),
     staleTime: STALE_MS,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}/issued-lots', {
           params: { path: { workOrderId } },
+          signal,
         }),
       ),
   });

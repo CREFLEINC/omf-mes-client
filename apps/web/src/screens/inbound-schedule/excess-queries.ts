@@ -54,9 +54,9 @@ export const useUnallocatedLines = (
     queryKey: excessKeys.list(fullQuery),
     enabled,
     retry: (count, error) => !isExcessUnavailable(error) && count < 2,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/logistics/inbound-unallocated', { params: { query: fullQuery } }),
+        client.GET('/logistics/inbound-unallocated', { params: { query: fullQuery }, signal }),
       ),
   });
 };
@@ -171,12 +171,13 @@ export const useExcessCandidates = (
     ),
     enabled: row !== null,
     staleTime: 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (row === null) throw new Error('초과분을 고르기 전에는 후보를 조회하지 않습니다.');
       if (row.source === 'lot') {
         const result = await runRequest(() =>
           client.GET('/logistics/inbound-lots/{inboundLotId}/allocation-candidates', {
             params: { path: { inboundLotId: row.id } },
+            signal,
           }),
         );
 
@@ -189,6 +190,7 @@ export const useExcessCandidates = (
           '/logistics/inbound-receipt-lines/{inboundReceiptLineId}/allocation-candidates',
           {
             params: { path: { inboundReceiptLineId: row.id } },
+            signal,
           },
         ),
       );

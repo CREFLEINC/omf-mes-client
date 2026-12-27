@@ -159,9 +159,9 @@ export const useUoms = (): UseQueryResult<Uom[]> => {
 
   return useQuery({
     queryKey: ['pqc-inspection', 'uoms'] as const,
-    queryFn: async (): Promise<Uom[]> => {
+    queryFn: async ({ signal }): Promise<Uom[]> => {
       const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
       );
 
       return data.items;
@@ -177,18 +177,20 @@ export const useInspectionPlanVersion = (
   return useQuery({
     queryKey: ['pqc-inspection', 'plan-version', inspectionPlanVersionId] as const,
     enabled: inspectionPlanVersionId !== null,
-    queryFn: async (): Promise<PlanVersionView> => {
+    queryFn: async ({ signal }): Promise<PlanVersionView> => {
       if (inspectionPlanVersionId === null) throw new Error('기준 버전 없이 조회하지 않습니다.');
 
       const version = await runRequest(() =>
         client.GET('/quality/inspection-plan-versions/{inspectionPlanVersionId}', {
           params: { path: { inspectionPlanVersionId } },
+          signal,
         }),
       );
 
       const plan = await runRequest(() =>
         client.GET('/quality/inspection-plans/{inspectionPlanId}', {
           params: { path: { inspectionPlanId: version.inspectionPlanVersion.inspectionPlanId } },
+          signal,
         }),
       );
 
