@@ -18041,6 +18041,75 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/inventory/stocked-locations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 재고가 있는 위치
+     * @description 창고 하나에서 재고가 있는 위치의 번호만 준다 — 위치마다 재고가 있는지만 보는 화면(위치 일괄 생성 · 창고 배치도)이 재고 잔액을 끝까지 받지 않게 한다. 도착한 재고와 이동 중 재고를 나눠 준다. 하위 위치의 재고를 상위 위치에 올려 세지 않는다. 번호 오름차순이고 쪽을 나누지 않는다. 근거: 웹 · PDA 목록을 끝까지 받지 않게(사용자 승인 2026-12-27)
+     */
+    get: {
+      parameters: {
+        query: {
+          /** @description 창고 */
+          warehouseId: number;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 조회 결과 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['StockedLocations'];
+          };
+        };
+        /** @description 검증 실패 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — W-06-07 · W-CO-08 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/inventory/balances': {
     parameters: {
       query?: never;
@@ -18124,6 +18193,10 @@ export interface paths {
             | 'lastTransactionAt,desc';
           page?: number;
           size?: number;
+          /** @description true 면 응답의 blockedQty 가 0 보다 큰 줄만. groupBy 로 묶은 뒤의 값으로 거른다. 목록 · page.total · 요약이 같은 조건이고 재고 없는 줄(includeUnstocked)은 싣지 않는다. 보내지 않으면 거르지 않는다. 근거: 웹 · PDA 목록을 끝까지 받지 않게(사용자 승인 2026-12-27) */
+          blockedOnly?: boolean;
+          /** @description 이 위치와 그 아래 모든 위치의 재고만 — 구역 · 랙을 고르면 그 안의 셀까지 나온다. locationId 는 그 위치만이다. 이 조건만으로도 범위를 좁힌 것으로 본다. 단말은 자기 공장의 위치만. 재고 없는 줄(includeUnstocked)은 싣지 않는다. 근거: 웹 · PDA 목록을 끝까지 받지 않게(사용자 승인 2026-12-27) */
+          scopeLocationId?: number;
         };
         header?: never;
         path?: never;
@@ -18393,6 +18466,8 @@ export interface paths {
           varianceOnly?: boolean;
           page?: number;
           size?: number;
+          /** @description true 면 줄마다 지금 재고(currentQty)를 함께 준다. 블라인드 실사에는 싣지 않는다. 보내지 않으면 채우지 않는다. 근거: 웹 · PDA 목록을 끝까지 받지 않게(사용자 승인 2026-12-27) */
+          withCurrentQty?: boolean;
         };
         header?: never;
         path: {
@@ -23973,6 +24048,8 @@ export interface paths {
           requestedAtTo?: string;
           page?: number;
           size?: number;
+          /** @description true 면 줄마다 라인(lines)을 함께 준다 — GET /logistics/stock-transfers/{stockTransferId}/lines 와 같은 값. 보내지 않으면 채우지 않는다. 근거: 웹 · PDA 목록을 끝까지 받지 않게(사용자 승인 2026-12-27) */
+          withLines?: boolean;
         };
         header?: never;
         path?: never;
@@ -27217,6 +27294,79 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/logistics/replenishment-requests/incoming': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 창고 보충으로 들어올 수량
+     * @description 생산 창고 하나에 품목마다 창고 보충 요청으로 아직 들어올 수량을 준다 — 보충 요청을 새로 만들 때 이미 오고 있는 양을 보여 준다. 두 수량의 합이다. ① 아직 출고하지 않은 양(notIssuedQty): 끝나지 않은 보충 요청(replenishmentStatus 가 DISPATCHED · IN_PROGRESS) 줄마다 요청 − 출고, 음수면 0. ② 오는 중(onTheWayQty): GET /logistics/replenishment-requests/arrivals 의 WAITING 과 PARTIAL 출고 줄의 remainingQty 합 — 요청이 닫혔어도 센다. ⚠ W/O 출고로 오는 자재는 세지 않는다. 물은 품목마다 한 줄을 보낸 순서로 주고, 들어올 것이 없으면 0 이다. 근거: 웹 · PDA 목록을 끝까지 받지 않게(사용자 승인 2026-12-27)
+     */
+    get: {
+      parameters: {
+        query: {
+          /** @description 생산 창고의 공장 */
+          plantId: number;
+          /** @description 보충받는 생산 창고 */
+          productionWarehouseId: number;
+          /** @description 품목들 — 쉼표로 이어 보낸다 */
+          itemIds: number[];
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 조회 결과 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ReplenishmentIncomingList'];
+          };
+        };
+        /** @description 검증 실패 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — W-02-12(생산 창고 보충) */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/logistics/replenishment-requests/arrivals': {
     parameters: {
       query?: never;
@@ -28873,12 +29023,14 @@ export interface paths {
           receivingDateFrom?: string;
           /** @description 입하 날짜 이하 */
           receivingDateTo?: string;
-          /** @description 입하 LOT 번호·품목 코드(부분 일치) */
+          /** @description 입하 LOT 번호 · 품목 코드 · 품목명(부분 일치, 대소문자 무시) */
           q?: string;
           /** @description 쪽 */
           page?: number;
           /** @description 쪽 크기 */
           size?: number;
+          /** @description true 면 응답의 unallocatedQty 가 0 보다 큰 입하 LOT 만, false 면 나머지만 — 반품 · 교환으로 배정할 수 없는 수량은 이미 빠진 값이다. 보내지 않으면 거르지 않는다. 근거: 웹 · PDA 목록을 끝까지 받지 않게(사용자 승인 2026-12-27) */
+          hasUnallocated?: boolean;
         };
         header?: never;
         path?: never;
@@ -30494,6 +30646,8 @@ trace?: never;
           issuedTo?: string;
           page?: number;
           size?: number;
+          /** @description 이 LOT 의 줄만 — 쉼표로 이어 보낸다. 다른 조건(labelState · 기간)과 함께 걸리고 unprintedCount 도 이 LOT 안에서 센다. 근거: 웹 · PDA 목록을 끝까지 받지 않게(사용자 승인 2026-12-27) */
+          lotIds?: number[];
         };
         header?: never;
         path?: never;
@@ -41581,6 +41735,8 @@ trace?: never;
           plannedShiftId?: number;
           /** @description 품목 코드·이름 부분 일치(대소문자 무시). 앞뒤 공백은 떼고, 비면 걸지 않는다. W/O 진행현황 조회의 품목 검색 칸(omf-mes-server#1232) */
           itemQ?: string;
+          /** @description 이 품목의 W/O 만. itemQ 와 달리 코드가 비슷한 다른 품목은 나오지 않는다. 근거: 웹 · PDA 목록을 끝까지 받지 않게(사용자 승인 2026-12-27) */
+          itemId?: number;
           /** @description itemQ 와 함께 쓴다 — 참이면 itemQ 에 맞는 품목에 더해 그 품목 BOM 의 하위 품목(자식 · 손자 … 모든 단계) W/O 도 낸다. itemQ 가 없거나 비면 무시한다. 펼치는 BOM 은 지금 쓸 수 있는 개정(BOM 목록 usableOnly 와 같은 판정)이고 공장은 가리지 않는다. 다른 조건과 AND 로 걸리고 쪽 수 · 요약(withSummary)도 같은 조건으로 센다. 순환 BOM 은 이미 본 품목을 다시 펼치지 않는다. W/O 진행현황 조회의 「BOM 하위 품목 포함」(omf-mes-server#1252) */
           includeBomChildren?: boolean;
           /** @description 작업지시 유형으로 거른다 — NORMAL(양산) · EMERGENCY(긴급) · REWORK(재작업). ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=WORK_ORDER_TYPE 로 받는다(공유계약 G-32 · 2026-09-02 등재). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. ⛔ 시스템 소유다 — 고객이 W-06-06 공통코드 마스터에서 이 값을 편집하면 안 된다. 계약 자신이 「이 값으로 갈리는 것이 셋」이라 적어 두었다. */
@@ -63264,6 +63420,12 @@ export interface components {
       /** @description inboundLotId 의 입하 LOT 번호 — 없으면 null. groupBy=LOT 줄에만 싣는다 */
       inboundLotNo?: string | null;
     };
+    StockedLocations: {
+      /** @description 도착한 재고가 있는 위치 — 보유 수량이 0 이 아닌 재고 줄이 있다(하위 위치를 못 다는 기준과 같다). 이동 중만 있는 위치는 들지 않는다 */
+      locationIds: number[];
+      /** @description 이동 중 재고가 있는 위치. 도착한 재고도 있으면 두 목록에 다 든다 */
+      inTransitLocationIds: number[];
+    };
     /** @description 필터 조건 전체의 집계다 — 목록 한 쪽의 합이 아니다. 근거: W-01-07 §3·§5-1 · 공유계약 L-1 */
     InventoryBalanceSummary: {
       /**
@@ -63410,6 +63572,8 @@ export interface components {
        * @example 100
        */
       systemQty?: number;
+      /** @description 그 위치 · 품목 · LOT · 단위의 지금 재고 — 이동 중은 뺀다. withCurrentQty=true 일 때만 싣고, 블라인드 실사에는 싣지 않는다 */
+      readonly currentQty?: number;
       /**
        * @description 실물 수량. counted 가 참일 때만 뜻이 있다
        * @example 98
@@ -66260,6 +66424,8 @@ export interface components {
       receivedAt?: string | null;
       /** @description 전표의 진행 상태 — 등록(REGISTERED) · 전기완료(POSTED) · 취소요청(CANCEL_REQUESTED) · 취소완료(CANCELLED). ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=LOGISTICS_DOCUMENT_STATUS 로 받는다(공유계약 G-32 · 2026-09-02 등재). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. ⛔ 시스템 소유다 — 고객이 W-06-06 공통코드 마스터에서 이 값을 편집하면 안 된다. 취소 가부 판정이 이 값에 걸린다(W-01-13 §5-1 관문 ② 「전기됐는가」 — 전기 전은 상태 전이만, 전기 후는 원장 역트랜잭션이다). 근거: W-01-13 §5-3 이 문서 9종을 동형으로 두고 같은 화면 §3 목업이 네 값을 그린다(사용자 결정 2026-09-02). */
       statusCode: string;
+      /** @description 이동 라인(lineNo 순) — withLines=true 인 목록에만 싣는다 */
+      lines?: components['schemas']['StockTransferLine'][];
       /** @description 재고 이동의 버전 — 상세의 ETag 와 같은 값이다. 반출 취소(:cancel) 본문에 보낸다 */
       versionNo: number;
       /** @description 재고 이동 사유 — 불량 반출·분실 사유를 코드로 받는다. ⭐ 「불량 반출이 몇 건인가」를 세려면 자유 텍스트가 아니라 코드 축이어야 한다(공유계약 §I-41 · omf-mes#84). ⭐ 고객이 늘릴 수 있다 — 아래는 초기값(기본값)이지 닫힌 목록이 아니다. 사유 코드 17자리가 이미 같은 형태다(스키마별 전용 그룹 + 고객이 늘림). 값 목록은 GET /mdm/code-values?codeGroupCode=STOCK_TRANSFER_REASON 로 받는다(공유계약 G-32 · 2026-09-02 등재). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. */
@@ -67206,6 +67372,18 @@ export interface components {
       /** @description 잔량 마감 사유(공통코드 REPLENISHMENT_CLOSE_REASON 의 사용 중인 값 — 아니면 400 INVALID) */
       reasonCode: string;
       remark?: string | null;
+    };
+    ReplenishmentIncomingList: {
+      items: {
+        /** Format: int64 */
+        itemId: number;
+        /** @description 아직 출고하지 않은 양 */
+        notIssuedQty: number;
+        /** @description 출고했고 아직 받지 않은 양 */
+        onTheWayQty: number;
+        /** @description notIssuedQty + onTheWayQty */
+        incomingQty: number;
+      }[];
     };
     /** @description 수령 기록이 없는 창고 보충 출고 전표(도착 대기). 근거: 피처 004 생산 창고 보충 · omf-all-around#230 */
     ReplenishmentArrival: {
