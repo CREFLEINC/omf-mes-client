@@ -41,15 +41,8 @@ import {
 } from './worklist-filters';
 import { useFitToViewport } from '../../patterns/po-board';
 import { WorklistFilterBar } from './worklist-filter-bar';
-import { deriveWorklistState, type WorklistDerived } from './worklist-model';
-import {
-  isAutoReleasing,
-  useRecountWhenAutoReleaseEnds,
-  useWorklist,
-  useWorklistCount,
-  worklistKeys,
-  type WorklistFilters,
-} from './worklist-queries';
+import { deriveWorklistState, WORKLIST_FILTERS, type WorklistDerived } from './worklist-model';
+import { useWorklist, worklistKeys, type WorklistFilters } from './worklist-queries';
 import { AutoReleaseMark, ProcessStateChip } from './worklist-chips';
 import { sortRowsByItemCode, sortStateOf, worklistOrderOf } from './worklist-sort';
 
@@ -97,28 +90,10 @@ export const ProductionOrderScreen = ({
   const plant = lockedPlant ?? (unitPlant.plantIds === null ? filters.plant : unitPlant.plantId);
   const ready = !unitPlant.isChecking;
   const list = useWorklist({ ...filters, plant }, ready);
-  const actionRequiredCount = useWorklistCount('ACTION_REQUIRED', plant, filters, ready);
-  const releasePendingCount = useWorklistCount('RELEASE_PENDING', plant, filters, ready);
-  const allCount = useWorklistCount('ALL', plant, filters, ready);
-  const beforePlanCount = useWorklistCount('BEFORE_PLAN', plant, filters, ready);
-  const releasedCount = useWorklistCount('RELEASED', plant, filters, ready);
-  const cancelledCount = useWorklistCount('CANCELLED', plant, filters, ready);
-  const stateFilters = [
-    { state: 'ALL' as const, name: t.counts.allName, count: allCount.data },
-    { state: 'BEFORE_PLAN' as const, name: t.status.BEFORE_PLAN, count: beforePlanCount.data },
-    {
-      state: 'ACTION_REQUIRED' as const,
-      name: t.status.ACTION_REQUIRED,
-      count: actionRequiredCount.data,
-    },
-    {
-      state: 'RELEASE_PENDING' as const,
-      name: t.status.RELEASE_PENDING,
-      count: releasePendingCount.data,
-    },
-    { state: 'RELEASED' as const, name: t.status.RELEASED, count: releasedCount.data },
-    { state: 'CANCELLED' as const, name: t.status.CANCELLED, count: cancelledCount.data },
-  ];
+  const stateOptions = WORKLIST_FILTERS.map((state) => ({
+    value: state,
+    label: state === 'ALL' ? t.counts.allName : t.status[state],
+  }));
   const uoms = useUomReferenceLookup();
   const bulk = useWorklistBulk();
   const [checked, setChecked] = useState<string[]>([]);
@@ -130,7 +105,6 @@ export const ProductionOrderScreen = ({
   const bulkReasonId = useId();
 
   const facts = list.data?.items ?? [];
-  useRecountWhenAutoReleaseEnds(facts.some(isAutoReleasing));
   const itemTypeNameOf = useItemTypeNameOf();
   const itemNames = useItemCodeNames(facts.map((fact) => fact.itemId));
   const outcomes = new Map((bulk.run?.outcomes ?? []).map((item) => [item.id, item]));
@@ -439,7 +413,7 @@ export const ProductionOrderScreen = ({
       >
         <WorklistFilterBar
           applied={{ ...filters, plant }}
-          stateOptions={stateFilters.map((entry) => ({ value: entry.state, label: entry.name }))}
+          stateOptions={stateOptions}
           plantLocked={lockedPlant !== undefined}
           itemPlantId={unitPlant.plantIds === null ? '' : unitPlant.plantId}
           onCreateInternal={() => setCreateInternalOpen(true)}

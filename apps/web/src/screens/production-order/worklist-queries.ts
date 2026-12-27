@@ -1,5 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef } from 'react';
+import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
@@ -37,8 +36,6 @@ export interface WorklistFilters {
 export const worklistKeys = {
   all: ['production-orders'] as const,
   list: (filters: WorklistFilters) => ['production-orders', 'worklist', filters] as const,
-  count: (state: WorklistFilter, plant: string) =>
-    ['production-orders', 'worklist-count', state, plant] as const,
   byNumber: (orderNo: string) => ['production-orders', 'by-number', orderNo] as const,
 };
 
@@ -46,17 +43,6 @@ export const AUTO_RELEASE_POLL_MS = 3000;
 
 export const isAutoReleasing = (fact: Pick<ProductionOrderFact, 'autoWorkOrderStateCode'>) =>
   fact.autoWorkOrderStateCode === 'RUNNING';
-
-export const useRecountWhenAutoReleaseEnds = (releasing: boolean) => {
-  const queryClient = useQueryClient();
-  const wasReleasing = useRef(releasing);
-  useEffect(() => {
-    if (wasReleasing.current && !releasing) {
-      void queryClient.invalidateQueries({ queryKey: [...worklistKeys.all, 'worklist-count'] });
-    }
-    wasReleasing.current = releasing;
-  }, [releasing, queryClient]);
-};
 
 const stateQuery = (state: WorklistFilter) => (state === 'ALL' ? {} : { worklistState: state });
 
@@ -88,43 +74,6 @@ export const useWorklist = (filters: WorklistFilters, enabled = true) => {
         }),
       );
       return { items: data.items.map(toProductionOrderFact), page: data.page };
-    },
-  });
-};
-
-export const useWorklistCount = (
-  state: WorklistFilter,
-  plant: string,
-  filters?: WorklistFilters,
-  enabled = true,
-) => {
-  const { client } = useApiClient();
-  return useQuery({
-    enabled,
-    queryKey: [
-      ...worklistKeys.count(state, plant),
-      filters?.q,
-      filters?.plannedFrom,
-      filters?.plannedTo,
-      filters?.item,
-    ],
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/planning/production-orders', {
-          params: {
-            query: {
-              ...stateQuery(state),
-              ...plantQuery(plant),
-              ...(filters?.q ? { q: filters.q } : {}),
-              ...(filters?.plannedFrom ? { plannedStartDateFrom: filters.plannedFrom } : {}),
-              ...(filters?.plannedTo ? { plannedStartDateTo: filters.plannedTo } : {}),
-              ...(filters?.item ? { itemId: Number(filters.item) } : {}),
-              size: 1,
-            },
-          },
-        }),
-      );
-      return data.page.total;
     },
   });
 };
