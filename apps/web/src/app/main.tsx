@@ -35,7 +35,10 @@ startClientEvents({
   },
 });
 
-const { appRouter } = await import('../routes');
+const [{ appRouter }, { prefetchScreens }] = await Promise.all([
+  import('../routes'),
+  import('./screen-loader'),
+]);
 
 createRoot(container).render(
   <StrictMode>
@@ -46,3 +49,5 @@ createRoot(container).render(
     </AppProviders>
   </StrictMode>,
 );
+
+prefetchScreens();

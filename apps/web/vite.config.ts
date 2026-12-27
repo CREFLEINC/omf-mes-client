@@ -6,6 +6,9 @@ import { apiProxy } from './vite.api-proxy';
 
 export default defineConfig(({ mode }) => ({
   plugins: [react()],
+  build: {
+    cssCodeSplit: false,
+  },
   server: {
     fs: {
       allow: [
