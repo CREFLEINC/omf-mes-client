@@ -133,7 +133,9 @@ describe('usePopWorkOrderCancelWatch', () => {
     });
 
     expect(await screen.findByText(CANCELLED_TEXT)).toBeTruthy();
-    expect(screen.getByLabelText('where').textContent).toBe(POP_WORK_ENTRY_PATH);
+    await waitFor(() => {
+      expect(screen.getByLabelText('where').textContent).toBe(POP_WORK_ENTRY_PATH);
+    });
     expect(watchRequests(requests)).toBe(2);
   });
 
@@ -156,7 +158,9 @@ describe('usePopWorkOrderCancelWatch', () => {
     await user.click(screen.getByRole('button', { name: 'start' }));
 
     expect(await screen.findByText(CANCELLED_TEXT)).toBeTruthy();
-    expect(screen.getByLabelText('where').textContent).toBe(POP_WORK_ENTRY_PATH);
+    await waitFor(() => {
+      expect(screen.getByLabelText('where').textContent).toBe(POP_WORK_ENTRY_PATH);
+    });
   });
 
   it('401 거절 뒤 다시 읽은 작업지시가 취소가 아니면 그대로 둔다', async () => {
