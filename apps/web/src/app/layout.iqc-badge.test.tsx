@@ -1,5 +1,7 @@
 import { messages } from '@omf-mes/i18n';
-import { screen, waitFor, within } from '@testing-library/react';
+import type { PendingCounts } from '@omf-mes/api-client';
+import { useMutation } from '@tanstack/react-query';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useNavigate } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -7,32 +9,42 @@ import { SessionProvider } from '../patterns/session';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../test/api-harness';
 import { SYNTHETIC_SESSION } from '../test/session-harness';
 import { AppLayout } from './layout';
+import { PENDING_COUNTS_AFTER_SAVE_MS, PENDING_COUNTS_FRESH_MS } from './pending-counts';
 
 const t = messages.shellNav;
 const INSPECTION_ROW = '검사 조회·판정';
 const QUALITY_GROUP = '품질 관리';
 
-const Go = ({ to }: { to: string }) => {
+const Go = ({ to, label }: { to: string; label: string }) => {
   const navigate = useNavigate();
   return (
     <button type="button" onClick={() => void navigate(to)}>
-      옮기기
+      {label}
     </button>
   );
 };
 
+const COUNTS_PATH = '/app/pending-counts';
+
 interface Setup {
-  total?: number | 'fail';
-  totalsByType?: Record<string, number>;
+  counts?: Partial<PendingCounts>;
   permissions?: string[];
   route?: string;
 }
 
 const setup = (options: Setup = {}) => {
   const counted: URL[] = [];
-  const { queryClient } = renderWithProviders(
+  const save = { run: async (): Promise<void> => undefined };
+  const Save = () => {
+    const { mutateAsync } = useMutation({ mutationFn: async () => undefined });
+    save.run = mutateAsync;
+    return null;
+  };
+  renderWithProviders(
     <SessionProvider>
-      <Go to="/logistics/iqc-inspection" />
+      <Go to="/logistics/iqc-inspection" label="옮기기" />
+      <Go to="/approval/inbox" label="메뉴로" />
+      <Save />
       <AppLayout>본문</AppLayout>
     </SessionProvider>,
     {
@@ -43,30 +55,16 @@ const setup = (options: Setup = {}) => {
       route: options.route ?? '/approval/inbox',
       fetch: createStubFetch([
         {
-          match: (request) => new URL(request.url).pathname === '/quality/inspection-requests',
+          match: (request) => new URL(request.url).pathname === COUNTS_PATH,
           respond: (request) => {
             counted.push(new URL(request.url));
-            return options.total === 'fail'
-              ? jsonResponse({ message: '' }, { status: 503 })
-              : jsonResponse({
-                  items: [],
-                  page: {
-                    page: 1,
-                    size: 1,
-                    total:
-                      options.totalsByType?.[
-                        new URL(request.url).searchParams.get('inspectionTypeCode') ?? ''
-                      ] ??
-                      options.total ??
-                      4,
-                  },
-                });
+            return jsonResponse({ iqc: 4, unreadNotifications: 0, ...options.counts });
           },
         },
       ]),
     },
   );
-  return { counted, queryClient };
+  return { counted, save: () => save.run() };
 };
 
 const sidebar = () => screen.getByRole('navigation', { name: '주 메뉴' });
@@ -83,15 +81,9 @@ afterEach(() => {
 });
 
 describe('관리웹 IQC 대기 배지(피처 002)', () => {
-  it('US4-1 수 = IQC 목록과 같은 조건(IQC·대기만·size 1)의 page.total, 「검사 조회·판정」 줄에 보인다', async () => {
+  it('IQC 대기 수가 「검사 조회·판정」 줄에 보인다', async () => {
     const user = userEvent.setup();
-    const { counted } = setup();
-
-    await waitFor(() => expect(counted.length).toBeGreaterThan(0));
-    const query = counted[0] as URL;
-    expect(query.searchParams.get('inspectionTypeCode')).toBe('IQC');
-    expect(query.searchParams.get('pendingOnly')).toBe('true');
-    expect(query.searchParams.get('size')).toBe('1');
+    setup();
 
     await user.click(groupToggle(QUALITY_GROUP));
     const row = within(sidebar()).getByRole('link', { name: new RegExp(`^${INSPECTION_ROW}`) });
@@ -102,7 +94,7 @@ describe('관리웹 IQC 대기 배지(피처 002)', () => {
     const { counted } = setup({
       route: '/logistics/iqc-inspection',
       permissions: ['W-01-01', 'W-03-11', 'W-04-03'],
-      totalsByType: { IQC: 4, PQC: 12, OQC: 0 },
+      counts: { iqc: 4, pqc: 12, oqc: 0 },
     });
 
     const tabs = await screen.findByRole('navigation', { name: INSPECTION_ROW });
@@ -113,19 +105,46 @@ describe('관리웹 IQC 대기 배지(피처 002)', () => {
     expect(await within(sidebar()).findByLabelText(t.inspectionPending(16))).toHaveTextContent(
       '9+',
     );
-    await waitFor(() =>
-      expect(new Set(counted.map((url) => url.searchParams.get('inspectionTypeCode')))).toEqual(
-        new Set(['IQC', 'PQC', 'OQC']),
-      ),
-    );
-    expect(counted.every((url) => url.searchParams.get('pendingOnly') === 'true')).toBe(true);
+    expect(counted).toHaveLength(1);
   });
 
-  it('PQC · OQC 화면 권한이 없으면 그 수를 묻지 않는다', async () => {
-    const { counted } = setup({ permissions: ['W-01-01', 'W-CO-09'] });
+  it('화면 권한이 없는 검사는 서버가 건수를 줘도 더하지 않는다', async () => {
+    const user = userEvent.setup();
+    setup({ counts: { iqc: 4, pqc: 3, oqc: 2 } });
 
-    await waitFor(() => expect(counted.length).toBeGreaterThan(0));
-    expect(counted.every((url) => url.searchParams.get('inspectionTypeCode') === 'IQC')).toBe(true);
+    await user.click(groupToggle(QUALITY_GROUP));
+    expect(await within(sidebar()).findByLabelText(t.inspectionPending(4))).toBeInTheDocument();
+  });
+
+  it('메뉴를 옮겨도 30초 안이면 다시 묻지 않고, 지났으면 한 번 묻는다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { counted } = setup();
+    await waitFor(() => expect(counted).toHaveLength(1));
+    await act(async () => vi.advanceTimersByTimeAsync(0));
+
+    await user.click(screen.getByRole('button', { name: '옮기기' }));
+    expect(counted).toHaveLength(1);
+
+    await act(async () => vi.advanceTimersByTimeAsync(PENDING_COUNTS_FRESH_MS));
+    expect(counted).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: '메뉴로' }));
+    await waitFor(() => expect(counted).toHaveLength(2));
+  });
+
+  it('저장 여러 건이 잇달아 끝나면 배지를 한 번만 다시 센다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const { counted, save } = setup();
+    await waitFor(() => expect(counted).toHaveLength(1));
+
+    await act(async () => {
+      await save();
+      await save();
+      await vi.advanceTimersByTimeAsync(PENDING_COUNTS_AFTER_SAVE_MS);
+    });
+    await waitFor(() => expect(counted).toHaveLength(2));
+    await act(async () => vi.advanceTimersByTimeAsync(PENDING_COUNTS_AFTER_SAVE_MS));
+    expect(counted).toHaveLength(2);
   });
 
   it('부품 공장만 범위인 계정은 IQC 탭이 여는 부품 화면처럼 그 공장 의뢰만 센다(#225)', async () => {
@@ -159,12 +178,10 @@ describe('관리웹 IQC 대기 배지(피처 002)', () => {
               }),
           },
           {
-            match: (request) => new URL(request.url).pathname === '/quality/inspection-requests',
+            match: (request) => new URL(request.url).pathname === COUNTS_PATH,
             respond: (request) => {
-              const url = new URL(request.url);
-              if (url.searchParams.get('inspectionTypeCode') === 'IQC') counted.push(url);
-              const total = url.searchParams.get('plantId') === '11' ? 0 : 7;
-              return jsonResponse({ items: [], page: { page: 1, size: 1, total } });
+              counted.push(new URL(request.url));
+              return jsonResponse({ iqc: 0, pqc: 7, oqc: 7, unreadNotifications: 0 });
             },
           },
         ]),
@@ -172,7 +189,7 @@ describe('관리웹 IQC 대기 배지(피처 002)', () => {
     );
 
     await waitFor(() => expect(counted.length).toBeGreaterThan(0));
-    expect(counted.every((url) => url.searchParams.get('plantId') === '11')).toBe(true);
+    expect(counted.every((url) => url.searchParams.get('iqcPlantIds') === '11')).toBe(true);
     const tabs = await screen.findByRole('navigation', { name: INSPECTION_ROW });
     const iqcTab = within(tabs).getByRole('link', { name: /^IQC/ });
     expect(within(iqcTab).queryByLabelText(/IQC/)).not.toBeInTheDocument();

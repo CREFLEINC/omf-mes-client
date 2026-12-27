@@ -3,7 +3,7 @@
 import { act, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { INSPECTION_HUB_COUNTS_KEY } from '../../patterns/inspection-hub-counts';
+import { PENDING_COUNTS_KEY } from '../../patterns/pending-counts-key';
 import { jsonResponse, renderHookWithProviders } from '../../test/api-harness';
 import { useDirectSubmitter } from './direct-submitter';
 
@@ -21,7 +21,7 @@ const BODY = {
 
 describe('useDirectSubmitter', () => {
   it.each(['DRAFT', 'CONFIRMED'] as const)(
-    '%s 저장이 서버에 닿으면 탭 줄 상태 칩 건수를 곧바로 다시 센다(#356)',
+    '%s 저장이 서버에 닿으면 메뉴 배지 건수를 곧바로 다시 센다(#356)',
     async (statusCode) => {
       const { result, queryClient } = renderHookWithProviders(() => useDirectSubmitter(), {
         fetch: async () => jsonResponse({ inspectionResultId: 1 }, { status: 201 }),
@@ -31,7 +31,7 @@ describe('useDirectSubmitter', () => {
       act(() => result.current.enqueue('', { ...BODY, statusCode }));
 
       await waitFor(() => expect(result.current.sentCount).toBe(1));
-      expect(invalidate).toHaveBeenCalledWith({ queryKey: INSPECTION_HUB_COUNTS_KEY });
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: PENDING_COUNTS_KEY });
     },
   );
 
@@ -44,6 +44,6 @@ describe('useDirectSubmitter', () => {
     act(() => result.current.enqueue('', BODY));
 
     await waitFor(() => expect(result.current.rejection).not.toBeNull());
-    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: INSPECTION_HUB_COUNTS_KEY });
+    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: PENDING_COUNTS_KEY });
   });
 });

@@ -9,7 +9,6 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useRef } from 'react';
 
 import { CONFIRMED_STATUS } from './inspection-status';
-import { INSPECTION_HUB_COUNTS_KEY } from '../../patterns/inspection-hub-counts';
 import { useApiClient } from '../../patterns/api-context';
 import { useMasterWrite, type MasterWriteResult, type WriteHeaders } from '../../patterns/master';
 import { runRequest, toApiError, type ApiCallResult } from '../../patterns/request';
@@ -292,7 +291,6 @@ export const useSaveInspectionResult = (
       oqcInspectionKeys.detail(inspectionRequestId ?? 0),
       oqcInspectionKeys.queues(),
       oqcInspectionKeys.serialRecords(inspectionRequestId ?? 0),
-      INSPECTION_HUB_COUNTS_KEY,
       ['pqc-panel', 'measurements'],
     ],
     knownFields: SAVE_FIELDS,

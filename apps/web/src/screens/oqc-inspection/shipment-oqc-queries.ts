@@ -2,7 +2,6 @@ import type { components } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { INSPECTION_HUB_COUNTS_KEY } from '../../patterns/inspection-hub-counts';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest, type ApiCallResult } from '../../patterns/request';
 import { iqcInspectionKeys } from '../iqc-inspection/queries';
@@ -173,7 +172,6 @@ export const useSaveShipmentResult = (
       oqcInspectionKeys.queues(),
       oqcInspectionKeys.serialRecords(id),
       [...iqcInspectionKeys.all, 'measurements'],
-      INSPECTION_HUB_COUNTS_KEY,
       ['inspection-history', id],
     ],
     knownFields: [],

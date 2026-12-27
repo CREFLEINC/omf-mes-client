@@ -46,15 +46,10 @@ const setup = (options: { total?: number; permissions?: string[] } = {}) => {
             }),
         },
         {
-          match: (request) =>
-            new URL(request.url).pathname === '/logistics/inbound-lots' &&
-            new URL(request.url).searchParams.get('size') === '1',
+          match: (request) => new URL(request.url).pathname === '/app/pending-counts',
           respond: (request) => {
             counted.push(new URL(request.url));
-            return jsonResponse({
-              items: [],
-              page: { page: 1, size: 1, total: options.total ?? 5 },
-            });
+            return jsonResponse({ inboundFinalize: options.total ?? 5, unreadNotifications: 0 });
           },
         },
       ]),
@@ -69,16 +64,13 @@ const finalizeTab = async (): Promise<HTMLElement> => {
 };
 
 describe('입고 마감 탭 최종 마감 대기 배지', () => {
-  it('화면의 「최종 마감 대기」와 같은 조건으로 세어 탭 이름 옆에 보인다', async () => {
+  it('화면과 같은 공장으로 세어 탭 이름 옆에 보인다', async () => {
     const { counted } = setup();
 
     expect(
       await within(await finalizeTab()).findByLabelText(t.inboundFinalizePending(5)),
     ).toHaveTextContent('5');
     const query = counted[0] as URL;
-    expect(query.searchParams.get('plantId')).toBe('11');
-    expect(query.searchParams.get('erpSendModeCode')).toBe('ON_FINALIZE');
-    expect(query.searchParams.get('finalizable')).toBe('true');
-    expect(query.searchParams.has('receivingDateFrom')).toBe(false);
+    expect(query.searchParams.get('inboundFinalizePlantId')).toBe('11');
   });
 });

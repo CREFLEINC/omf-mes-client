@@ -5,6 +5,7 @@ import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } f
 import { useSearchParams } from 'react-router';
 
 import { BoardFrame } from '../../patterns/board-frame';
+import { PENDING_COUNTS_KEY } from '../../patterns/pending-counts-key';
 import { DateRangeFields } from '../../patterns/date-range-fields';
 import { useMasterDataPlant } from '../../patterns/master-data-plant';
 import { LoadErrorAlert } from '../../patterns/load-error-banner';
@@ -320,6 +321,7 @@ export const InboundWorkRecordScreen = () => {
           onFinalized={(finalized) => {
             setFinalizing(null);
             void queryClient.invalidateQueries({ queryKey: workRecordKeys.all });
+            void queryClient.invalidateQueries({ queryKey: PENDING_COUNTS_KEY });
             invalidateInboundSiblings(queryClient);
             toast.show({
               variant: 'success',

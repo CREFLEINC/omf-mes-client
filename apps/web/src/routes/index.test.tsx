@@ -125,14 +125,6 @@ describe('appRouter — 물류 전표 조회·취소의 진입 경로', () => {
           url.searchParams.get('codeGroupCode') === 'INSPECTION_SHEET_PLANT')
       );
     };
-    const isIqcBadge = (request: Request) => {
-      const url = new URL(request.url);
-      return (
-        url.pathname.endsWith('/quality/inspection-requests') &&
-        ['IQC', 'PQC', 'OQC'].includes(url.searchParams.get('inspectionTypeCode') ?? '') &&
-        url.searchParams.get('size') === '1'
-      );
-    };
     const isStatusOptions = (request: Request) => {
       const url = new URL(request.url);
       return (
@@ -140,23 +132,11 @@ describe('appRouter — 물류 전표 조회·취소의 진입 경로', () => {
         url.searchParams.get('codeGroupCode') === 'LOGISTICS_DOCUMENT_STATUS'
       );
     };
-    const isInboxBadge = (request: Request) => {
-      const url = new URL(request.url);
-      return (
-        (url.pathname.endsWith('/app/approval-requests') &&
-          (url.searchParams.get('myTurnOnly') === 'true' ||
-            url.searchParams.get('requestedByMe') === 'true') &&
-          url.searchParams.get('size') === '1') ||
-        url.pathname.endsWith('/app/notifications/unread-count')
-      );
-    };
+    const isBadge = (request: Request) =>
+      new URL(request.url).pathname.endsWith('/app/pending-counts');
     expect(
       requests.filter(
-        (request) =>
-          !isOaLookup(request) &&
-          !isIqcBadge(request) &&
-          !isStatusOptions(request) &&
-          !isInboxBadge(request),
+        (request) => !isOaLookup(request) && !isStatusOptions(request) && !isBadge(request),
       ),
     ).toHaveLength(0);
   });

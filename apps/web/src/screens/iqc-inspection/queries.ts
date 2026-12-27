@@ -8,7 +8,6 @@ import type {
 } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
-import { INSPECTION_HUB_COUNTS_KEY } from '../../patterns/inspection-hub-counts';
 import { useApiClient } from '../../patterns/api-context';
 import { useMasterWrite, type MasterWriteResult, type WriteHeaders } from '../../patterns/master';
 import { runRequest, type ApiCallResult } from '../../patterns/request';
@@ -163,12 +162,11 @@ export const useSaveDraft = (
     etagPath: editingResultId === null ? null : roundPath(editingResultId),
     invalidateKeys:
       editingResultId === null
-        ? [iqcInspectionKeys.rounds(inspectionRequestId ?? 0), ALL_KEY, INSPECTION_HUB_COUNTS_KEY]
+        ? [iqcInspectionKeys.rounds(inspectionRequestId ?? 0), ALL_KEY]
         : [
             iqcInspectionKeys.rounds(inspectionRequestId ?? 0),
             iqcInspectionKeys.round(editingResultId),
             ALL_KEY,
-            INSPECTION_HUB_COUNTS_KEY,
           ],
     knownFields: SAVE_FIELDS,
     onSuccess: onSaved,
@@ -339,11 +337,7 @@ export const useConfirmResult = (
         } satisfies InspectionResultConfirmForward,
       }),
     etagPath: inspectionResultId === null ? null : roundPath(inspectionResultId),
-    invalidateKeys: [
-      iqcInspectionKeys.rounds(inspectionRequestId ?? 0),
-      ALL_KEY,
-      INSPECTION_HUB_COUNTS_KEY,
-    ],
+    invalidateKeys: [iqcInspectionKeys.rounds(inspectionRequestId ?? 0), ALL_KEY],
     knownFields: CONFIRM_FIELDS,
     keyLifetime: 'until-applied',
     onSuccess: onConfirmed,
