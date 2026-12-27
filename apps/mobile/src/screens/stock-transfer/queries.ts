@@ -1,4 +1,4 @@
-import { getLot, type ApiClient, type components } from '@omf-mes/api-client';
+import { getLot, readEveryPage, type ApiClient, type components } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -105,6 +105,8 @@ export const withLines = (
 
 export const unfinishedTransfersKey = ['stock-transfer-unfinished'] as const;
 
+const UNFINISHED_PAGE_SIZE = 100;
+
 export const useUnfinishedTransfers = (
   toWarehouseId: number | null | undefined,
 ): UseQueryResult<UnfinishedTransfer[]> => {
@@ -116,21 +118,24 @@ export const useUnfinishedTransfers = (
     staleTime: 0,
     gcTime: 0,
     queryFn: async ({ signal }) => {
-      const found = await runRequest(() =>
-        client.GET('/logistics/stock-transfers', {
-          params: {
-            query: {
-              inTransitOnly: true,
-              ...(typeof toWarehouseId === 'number' ? { toWarehouseId } : {}),
-              size: 20,
-              withLines: true,
+      const { rows } = await readEveryPage((page) =>
+        runRequest(() =>
+          client.GET('/logistics/stock-transfers', {
+            params: {
+              query: {
+                inTransitOnly: true,
+                ...(typeof toWarehouseId === 'number' ? { toWarehouseId } : {}),
+                page,
+                size: UNFINISHED_PAGE_SIZE,
+                withLines: true,
+              },
             },
-          },
-          signal,
-        }),
+            signal,
+          }),
+        ),
       );
 
-      return withLines(client, found.items);
+      return withLines(client, rows);
     },
   });
 };
