@@ -12,7 +12,6 @@ import { fetchUomList } from '../../patterns/uom-list';
 import { fetchWarehouseList } from '../../patterns/warehouse-list';
 import {
   CUSTOMER_ROLE,
-  LOOKUP_PAGE_SIZE,
   REASON_CODE_GROUP,
   RETURN_REASON_CODES,
   SHIPMENT_STATUS_CODE_GROUP,
@@ -248,11 +247,13 @@ export const useLocations = (warehouseId: number | null): OptionListResult<Locat
     enabled: warehouseId !== null,
     queryFn: async ({ signal }) => {
       if (warehouseId === null) throw new Error('창고를 고르기 전에는 위치를 조회하지 않습니다.');
-      const data = await runRequest(() =>
-        client.GET('/mdm/locations', {
-          params: { query: { warehouseId, size: LOOKUP_PAGE_SIZE } },
-          signal,
-        }),
+      const data = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/locations', {
+            params: { query: { warehouseId, page, size } },
+            signal,
+          }),
+        ),
       );
 
       return {

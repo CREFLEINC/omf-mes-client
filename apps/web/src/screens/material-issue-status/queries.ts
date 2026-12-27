@@ -18,6 +18,7 @@ import { toDetailView, toRequestView } from './api-types';
 import { locationOptionLabel } from '../../patterns/location-label';
 import { fetchPlantList } from '../../patterns/plant-list';
 import { fetchWarehouseList } from '../../patterns/warehouse-list';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 type Plant = components['schemas']['Plant'];
 type PageMeta = components['schemas']['PageMeta'];
@@ -220,11 +221,15 @@ export const useDestinationOptions = (locationId: number | null): UseQueryResult
           signal,
         }),
       );
-      const list = await runRequest(() =>
-        client.GET('/mdm/locations', {
-          params: { query: { warehouseId: location.warehouseId, includeInactive: false } },
-          signal,
-        }),
+      const list = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/locations', {
+            params: {
+              query: { warehouseId: location.warehouseId, includeInactive: false, page, size },
+            },
+            signal,
+          }),
+        ),
       );
       return list.items.map((item) => ({
         value: String(item.locationId),

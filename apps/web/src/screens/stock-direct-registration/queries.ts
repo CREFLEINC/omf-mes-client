@@ -238,11 +238,13 @@ export const useLocations = (warehouseId: number | null): UseQueryResult<Locatio
     enabled: warehouseId !== null,
     queryFn: async ({ signal }) => {
       if (warehouseId === null) throw new Error('창고를 고르기 전에는 위치를 조회하지 않습니다.');
-      const data = await runRequest(() =>
-        client.GET('/mdm/locations', {
-          params: { query: { warehouseId, includeInactive: false, size: 200 } },
-          signal,
-        }),
+      const data = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/locations', {
+            params: { query: { warehouseId, includeInactive: false, page, size } },
+            signal,
+          }),
+        ),
       );
       return data.items.filter(
         (location) => location.isActive && location.warehouseId === warehouseId,
@@ -337,13 +339,15 @@ export const usePlaceOptions = (
     queryFn: async ({ signal }) =>
       Promise.all(
         (warehouses ?? []).map(async (warehouse) => {
-          const data = await runRequest(() =>
-            client.GET('/mdm/locations', {
-              params: {
-                query: { warehouseId: warehouse.warehouseId, includeInactive: true, size: 200 },
-              },
-              signal,
-            }),
+          const data = await fetchAllPages((page, size) =>
+            runRequest(() =>
+              client.GET('/mdm/locations', {
+                params: {
+                  query: { warehouseId: warehouse.warehouseId, includeInactive: true, page, size },
+                },
+                signal,
+              }),
+            ),
           );
           const name = warehouse.warehouseName;
           return {

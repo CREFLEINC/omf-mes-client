@@ -23,6 +23,7 @@ import type {
   WarehouseResponse,
 } from './types';
 import { toDecisionView } from './types';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 type Client = ApiClient['client'];
 
@@ -168,10 +169,12 @@ export const useLocations = (warehouseId: number | null): UseQueryResult<Locatio
     warehouseId !== null,
     async (client) => {
       if (warehouseId === null) throw new Error('창고를 고르기 전에는 위치를 조회하지 않습니다.');
-      const data = await runRequest(() =>
-        client.GET('/mdm/locations', {
-          params: { query: { warehouseId, includeInactive: false, size: 200 } },
-        }),
+      const data = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/locations', {
+            params: { query: { warehouseId, includeInactive: false, page, size } },
+          }),
+        ),
       );
       return data.items;
     },

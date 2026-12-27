@@ -10,6 +10,7 @@ import { warehouseLocalName } from '../../patterns/warehouse-name';
 import { useAllPartners } from '../../patterns/all-partners';
 import { fetchUomList } from '../../patterns/uom-list';
 import { fetchWarehouseList } from '../../patterns/warehouse-list';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 const t = messages.stockStatus;
 
@@ -115,11 +116,13 @@ export const useLocationOptions = (warehouseId: number | null): LookupResult => 
         throw new Error('창고를 고르기 전에는 위치 목록을 조회하지 않습니다.');
       }
 
-      return runRequest(() =>
-        client.GET('/mdm/locations', {
-          params: { query: { warehouseId, includeInactive: true } },
-          signal,
-        }),
+      return fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/locations', {
+            params: { query: { warehouseId, includeInactive: true, page, size } },
+            signal,
+          }),
+        ),
       );
     },
   });
