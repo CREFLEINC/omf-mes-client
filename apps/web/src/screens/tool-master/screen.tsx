@@ -414,7 +414,10 @@ export const ToolMasterScreen = () => {
             meta: tool.moldCode,
           }}
           question={retiring === 'dispose' ? t.retire.disposeQuestion : t.retire.deactivateQuestion}
-          referenceNote={referenceNote(detail.data?.editability.referenceCount)}
+          referenceNote={referenceNote(
+            detail.data?.editability.referenceCount,
+            detail.data?.editability.referenceCountCapped === true,
+          )}
           outsideNote={labelNote(detail.data?.labelIssueCount ?? null)}
           impactNote={retiring === 'dispose' ? t.retire.disposeImpact : t.retire.deactivateImpact}
           reversibilityNote={

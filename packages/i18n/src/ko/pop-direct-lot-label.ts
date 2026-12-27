@@ -18,6 +18,7 @@ export const popDirectLotLabel = {
     lookupFailed: 'LOT을 찾지 못했습니다. 연결을 확인한 뒤 다시 스캔해 주세요.',
     recentOnly: (count: number) =>
       `최근 발행 ${String(count)}건만 표시됩니다. 이전 LOT은 라벨을 스캔해 주세요.`,
+    cutOff: (count: number) => `LOT이 많아 ${count.toLocaleString('ko-KR')}건만 표시됩니다.`,
   },
   warehouse: {
     label: '창고',

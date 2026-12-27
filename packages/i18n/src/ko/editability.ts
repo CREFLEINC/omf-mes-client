@@ -1,8 +1,10 @@
 export const editability = {
-  referenced: (count: number | null): string =>
+  referenced: (count: number | null, capped = false): string =>
     count === null
       ? '이미 다른 자료에서 사용 중이라 코드를 바꿀 수 없습니다.'
-      : `이미 ${count}건에서 사용 중이라 코드를 바꿀 수 없습니다.`,
+      : capped
+        ? `이미 ${count.toLocaleString('ko-KR')}건 넘게 사용 중이라 코드를 바꿀 수 없습니다.`
+        : `이미 ${count}건에서 사용 중이라 코드를 바꿀 수 없습니다.`,
   notCountable: (_count: number | null): string =>
     '이 코드를 참조하는 자료의 수를 확인할 수 없어 코드를 잠급니다. 변경이 필요하면 담당자에게 문의하세요.',
   receivedFromErp: (_count: number | null): string =>

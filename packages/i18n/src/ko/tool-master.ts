@@ -142,7 +142,10 @@ export const toolMaster = {
       '사용 중지는 선택 목록에서만 숨기는 처리이고, 폐기는 자산을 완전히 종료하는 처리입니다.',
     disposeNotReversible: '폐기는 되돌릴 수 없으며, 폐기한 뒤에는 수정할 수 없습니다.',
     disposeConfirm: '폐기 처리',
-    referenceCount: (count: number): string => `이 툴을 참조하는 자료가 ${count}건 있습니다.`,
+    referenceCount: (count: number, capped = false): string =>
+      capped
+        ? `이 툴을 참조하는 자료가 ${count.toLocaleString('ko-KR')}건 넘게 있습니다.`
+        : `이 툴을 참조하는 자료가 ${count}건 있습니다.`,
     referenceNone: '이 툴을 참조하는 자료는 없습니다.',
     referenceUnknown: '이 툴을 참조하는 자료 건수를 확인할 수 없습니다.',
     labelIssued: (count: number): string =>

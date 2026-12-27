@@ -82,36 +82,42 @@ export const viewQuery = (
   }
 };
 
+export interface WorkRecordList {
+  items: WorkRecordLot[];
+  truncated: boolean;
+}
+
 export const useWorkRecordList = (
   view: View,
   plantId: number | null,
   from: string,
   to: string,
-): UseQueryResult<WorkRecordLot[]> => {
+): UseQueryResult<WorkRecordList> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: workRecordKeys.list(view, plantId ?? 0, from, to),
     enabled: plantId !== null,
-    queryFn: async ({ signal }) =>
-      (
-        await fetchAllPages((page, size) =>
-          runRequest(() =>
-            client.GET('/logistics/inbound-lots', {
-              params: {
-                query: {
-                  plantId: plantId ?? 0,
-                  receivingDateFrom: from,
-                  receivingDateTo: to,
-                  ...viewQuery(view),
-                  page,
-                  size,
-                },
+    queryFn: async ({ signal }) => {
+      const all = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/logistics/inbound-lots', {
+            params: {
+              query: {
+                plantId: plantId ?? 0,
+                receivingDateFrom: from,
+                receivingDateTo: to,
+                ...viewQuery(view),
+                page,
+                size,
               },
-              signal,
-            }),
-          ),
-        )
-      ).items,
+            },
+            signal,
+          }),
+        ),
+      );
+
+      return { items: all.items, truncated: all.truncated };
+    },
   });
 };
 

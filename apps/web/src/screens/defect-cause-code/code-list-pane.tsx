@@ -24,6 +24,7 @@ export interface CodeListPaneProps {
   onChangePageSize: (size: PageSize) => void;
   loadError: ReactNode;
   referenceCountOf: (id: number) => number | null;
+  referenceCappedOf?: (id: number) => boolean;
   linkedProcessCountOf: (id: number) => number | null;
   selectedId: number | null;
   onPick: (id: number) => void;
@@ -98,6 +99,7 @@ export const CodeListPane = ({
   onChangePageSize,
   loadError,
   referenceCountOf,
+  referenceCappedOf,
   linkedProcessCountOf,
   selectedId,
   onPick,
@@ -216,7 +218,9 @@ export const CodeListPane = ({
       width: '96px',
       render: cell((row) => {
         const count = referenceCountOf(row.id);
-        return count === null ? t.values.empty : t.values.referenceCount(count);
+        return count === null
+          ? t.values.empty
+          : t.values.referenceCount(count, referenceCappedOf?.(row.id) === true);
       }),
     },
   ];

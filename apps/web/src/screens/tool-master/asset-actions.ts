@@ -39,10 +39,13 @@ export const disposeAvailability = (
     : ALLOWED;
 };
 
-export const referenceNote = (referenceCount: number | null | undefined): string => {
+export const referenceNote = (
+  referenceCount: number | null | undefined,
+  isCapped = false,
+): string => {
   if (referenceCount === null || referenceCount === undefined) return r.referenceUnknown;
 
-  return referenceCount === 0 ? r.referenceNone : r.referenceCount(referenceCount);
+  return referenceCount === 0 ? r.referenceNone : r.referenceCount(referenceCount, isCapped);
 };
 
 export const labelNote = (labelIssueCount: number | null): string | null =>

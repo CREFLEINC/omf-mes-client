@@ -19,6 +19,7 @@ export const bundleKeys = {
 export interface BundleList {
   items: GoodsIssueBundle[];
   unprintedCount: number;
+  truncated: boolean;
 }
 
 export const useGoodsIssueBundles = (
@@ -49,7 +50,7 @@ export const useGoodsIssueBundles = (
         return data;
       });
 
-      return { items: all.items, unprintedCount };
+      return { items: all.items, unprintedCount, truncated: all.truncated };
     },
   });
 };

@@ -28,6 +28,8 @@ export const warehouseMovement = {
     empty: '조회 조건에 맞는 자료가 없습니다.',
     pick: (name: string): string => `${name} 수불 상세 보기`,
     download: '엑셀 다운로드',
+    downloadTooMany: (limit: number): string =>
+      `${limit.toLocaleString('ko-KR')}건을 넘어 다운로드할 수 없습니다. 기간을 좁혀 조회해 주세요.`,
     fileName: (from: string, to: string): string => `창고간수불_${from}_${to}.csv`,
     columns: {
       code: '품목코드',

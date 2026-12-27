@@ -265,7 +265,14 @@ export const EditDialog = ({
             placeholder={td.codePlaceholder}
             maxLength={50}
             value={draft.shiftCode}
-            lockReason={codeLocked ? td.codeLocked(editability?.referenceCount ?? 0) : null}
+            lockReason={
+              codeLocked
+                ? td.codeLocked(
+                    editability?.referenceCount ?? 0,
+                    editability?.referenceCountCapped === true,
+                  )
+                : null
+            }
             error={save.fieldErrors.shiftCode ?? (codeTaken ? td.codeTaken : undefined)}
             onChange={(event) => update({ shiftCode: event.target.value })}
           />

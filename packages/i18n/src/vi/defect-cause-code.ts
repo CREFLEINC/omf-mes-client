@@ -180,7 +180,8 @@ export const defectCauseCode: Translated<typeof ko.defectCauseCode> = {
     inactive: 'Ngừng dùng',
     noParent: 'Không có (cấp lớn)',
     inactiveSuffix: ' (ngừng dùng)',
-    referenceCount: (count: number): string => `${String(count)} bản ghi`,
+    referenceCount: (count: number, capped = false): string =>
+      capped ? `Hơn ${count.toLocaleString('ko-KR')} bản ghi` : `${String(count)} bản ghi`,
     processCount: (count: number): string => `${String(count)} công đoạn`,
     empty: '—',
     groupHeader: (code: string, name: string): string => `${code} · ${name}`,

@@ -298,6 +298,8 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
     [usage.data],
   );
   const referenceCountOf = (id: number): number | null => usageById.get(id)?.referenceCount ?? null;
+  const referenceCappedOf = (id: number): boolean =>
+    usageById.get(id)?.referenceCountCapped === true;
 
   const openCode = openId === null ? null : (byId.get(openId) ?? detail.data?.code ?? null);
   const openChildren = useMemo(
@@ -366,6 +368,7 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
         updateParams({ page: null, size: size === 100 ? null : String(size) })
       }
       referenceCountOf={referenceCountOf}
+      referenceCappedOf={referenceCappedOf}
       linkedProcessCountOf={linkedCountOf}
       selectedId={openId}
       onPick={(id) => pickCode(id)}
@@ -402,6 +405,7 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
           parent={openCode.parentId === null ? null : (byId.get(openCode.parentId) ?? null)}
           children={openChildren}
           referenceCountOf={referenceCountOf}
+          referenceCappedOf={referenceCappedOf}
           linkedProcessCountOf={linkedCountOf}
           linkedProcesses={openLinkedProcesses}
           actionsReady={actionsReady}

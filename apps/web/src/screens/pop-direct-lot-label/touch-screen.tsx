@@ -283,6 +283,9 @@ export const TouchDirectLotLabel = () => {
             {isPrintedTab && current.data?.truncated === true ? (
               <PuNote>{t.search.recentOnly(PRINTED_RECENT)}</PuNote>
             ) : null}
+            {!isPrintedTab && current.data?.truncated === true ? (
+              <PuNote tone="warn">{t.search.cutOff(current.data.items.length)}</PuNote>
+            ) : null}
             {list}
           </PuSection>
         </PuStack>

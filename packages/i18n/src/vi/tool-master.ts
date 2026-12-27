@@ -148,7 +148,10 @@ export const toolMaster: Translated<typeof ko.toolMaster> = {
       'Đây là xử lý khác với ngừng sử dụng. Ngừng sử dụng là ẩn khỏi danh sách, còn thanh lý là tài sản đã kết thúc.',
     disposeNotReversible: 'Không thể hoàn tác. Sau khi thanh lý sẽ không thể chỉnh sửa.',
     disposeConfirm: 'Xử lý thanh lý',
-    referenceCount: (count: number): string => `Có ${count} dữ liệu tham chiếu đến công cụ này.`,
+    referenceCount: (count: number, capped = false): string =>
+      capped
+        ? `Có hơn ${count.toLocaleString('ko-KR')} dữ liệu tham chiếu đến công cụ này.`
+        : `Có ${count} dữ liệu tham chiếu đến công cụ này.`,
     referenceNone: 'Không có dữ liệu nào tham chiếu đến công cụ này.',
     referenceUnknown: 'Không đếm được số dữ liệu tham chiếu đến công cụ này.',
     labelIssued: (count: number): string =>
