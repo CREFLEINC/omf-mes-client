@@ -270,8 +270,13 @@ export const useLookupOptions = (): LookupResult => {
   const processes = useQuery({
     queryKey: lookupKeys.list('processes'),
     queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/processes', { params: { query: { includeInactive: true } }, signal }),
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/processes', {
+            params: { query: { includeInactive: true, page, size } },
+            signal,
+          }),
+        ),
       ),
   });
 
@@ -320,8 +325,13 @@ export const useDepartmentOptions = (): DepartmentOptionsResult => {
   const query = useQuery({
     queryKey: lookupKeys.list('departments'),
     queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/departments', { params: { query: { includeInactive: true } }, signal }),
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/departments', {
+            params: { query: { includeInactive: true, page, size } },
+            signal,
+          }),
+        ),
       ),
   });
 
@@ -363,8 +373,13 @@ export const useInspectionItemMaster = (
     queryKey: inspectionKeys.master(''),
     enabled,
     queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/equipment-inspection-items', { params: { query: {} }, signal }),
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/equipment-inspection-items', {
+            params: { query: { page, size } },
+            signal,
+          }),
+        ),
       ).then((response) => response.items),
   });
 };

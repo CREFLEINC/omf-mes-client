@@ -5,6 +5,7 @@ import { useApiClient } from './api-context';
 import { matchesPackage, packageProduct, parseQtyInput } from './package-qty';
 import { plantToday } from './plant-time';
 import { runRequest } from './request';
+import { fetchAllPages } from './fetch-all-pages';
 
 export type BatchSource = 'item' | 'itemStorage' | 'none';
 
@@ -358,8 +359,8 @@ export const useUomOptions = () => {
     queryKey: ['material-lot-batch', 'uoms'],
     staleTime: 5 * 60_000,
     queryFn: async ({ signal }): Promise<UomOption[]> => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: {} }, signal }),
+      const data = await fetchAllPages((page, size) =>
+        runRequest(() => client.GET('/mdm/uoms', { params: { query: { page, size } }, signal })),
       );
 
       return data.items.map((row) => ({

@@ -7,6 +7,7 @@ import { masterName } from '../../patterns/master-name';
 import { fetchPlantList } from '../../patterns/plant-list';
 import { runRequest } from '../../patterns/request';
 import type { LookupEntry, PageMeta, SelectOption } from './types';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 const t = messages.terminalProcessMap;
 
@@ -83,7 +84,11 @@ export const useProcessOptions = (): ProcessLookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.processes,
     queryFn: ({ signal }) =>
-      runRequest(() => client.GET('/mdm/processes', { params: { query: {} }, signal })),
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/processes', { params: { query: { page, size } }, signal }),
+        ),
+      ),
   });
   const data = query.data;
 

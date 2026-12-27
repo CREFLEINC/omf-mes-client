@@ -9,6 +9,7 @@ import {
   type RoutingRevisionOperations,
 } from './routing-operation-options';
 import type { LookupEntry, PageMeta } from './types';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 export interface LookupResult {
   entries: LookupEntry[];
@@ -72,8 +73,13 @@ export const useProcessOptions = (enabled: boolean): LookupResult => {
     queryKey: lookupKeys.processes,
     enabled,
     queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/processes', { params: { query: { includeInactive: true } }, signal }),
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/processes', {
+            params: { query: { includeInactive: true, page, size } },
+            signal,
+          }),
+        ),
       ),
   });
 

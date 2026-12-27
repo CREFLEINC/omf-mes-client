@@ -7,6 +7,7 @@ import { masterName } from '../../patterns/master-name';
 import { fetchPlantList } from '../../patterns/plant-list';
 import { runRequest } from '../../patterns/request';
 import type { LookupEntry, PageMeta } from './types';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 export interface LookupResult {
   entries: LookupEntry[];
@@ -78,8 +79,13 @@ export const useDepartmentOptions = (enabled: boolean): LookupResult => {
     queryKey: lookupKeys.departments,
     enabled,
     queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/departments', { params: { query: { includeInactive: true } }, signal }),
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/departments', {
+            params: { query: { includeInactive: true, page, size } },
+            signal,
+          }),
+        ),
       ),
   });
 
@@ -109,8 +115,13 @@ export const useRoleOptions = (enabled: boolean): LookupResult => {
     queryKey: lookupKeys.roles,
     enabled,
     queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/app/roles', { params: { query: { includeInactive: true } }, signal }),
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/app/roles', {
+            params: { query: { includeInactive: true, page, size } },
+            signal,
+          }),
+        ),
       ),
   });
 

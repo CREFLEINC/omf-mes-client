@@ -27,6 +27,7 @@ import { PageNav } from '../../patterns/page-nav';
 import { runRequest } from '../../patterns/request';
 
 import { uniqueNames, zipStore } from './zip-store';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 type Attachment = components['schemas']['Attachment'];
 type AttachmentTargetType = NonNullable<
@@ -313,7 +314,9 @@ export const AttachmentPanel = ({
   const users = useQuery({
     queryKey: ['inspection-documents', 'users'],
     queryFn: ({ signal }) =>
-      runRequest(() => client.GET('/app/users', { params: { query: {} }, signal })),
+      fetchAllPages((page, size) =>
+        runRequest(() => client.GET('/app/users', { params: { query: { page, size } }, signal })),
+      ),
     enabled: hasUploader,
     retry: false,
     staleTime: 5 * 60_000,

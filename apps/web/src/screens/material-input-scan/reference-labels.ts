@@ -3,6 +3,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 type Client = ApiClient['client'];
 
@@ -28,8 +29,8 @@ interface UomFacts {
 }
 
 const fetchUoms = async (client: Client, signal?: AbortSignal): Promise<Map<number, UomFacts>> => {
-  const data = await runRequest(() =>
-    client.GET('/mdm/uoms', { params: { query: { size: 200 } }, signal }),
+  const data = await fetchAllPages((page, size) =>
+    runRequest(() => client.GET('/mdm/uoms', { params: { query: { page, size } }, signal })),
   );
 
   return new Map(

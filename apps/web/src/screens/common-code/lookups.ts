@@ -6,6 +6,7 @@ import { fetchPlantList } from '../../patterns/plant-list';
 import { runRequest } from '../../patterns/request';
 import { departmentKeys } from './department-queries';
 import type { LookupEntry, PageMeta } from './types';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 export interface LookupResult {
   entries: LookupEntry[];
@@ -56,8 +57,13 @@ export const useDepartmentOptions = (enabled: boolean): LookupResult => {
     queryKey: departmentKeys.options,
     enabled,
     queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/departments', { params: { query: { includeInactive: true } }, signal }),
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/departments', {
+            params: { query: { includeInactive: true, page, size } },
+            signal,
+          }),
+        ),
       ),
   });
 
@@ -107,8 +113,13 @@ export const useProcessOptions = (enabled: boolean): LookupResult => {
     queryKey: lookupKeys.processes,
     enabled,
     queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/processes', { params: { query: { includeInactive: true } }, signal }),
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/processes', {
+            params: { query: { includeInactive: true, page, size } },
+            signal,
+          }),
+        ),
       ),
   });
 
@@ -135,11 +146,13 @@ export const useActiveUserOptions = (enabled: boolean): LookupResult => {
     queryKey: lookupKeys.activeUsers,
     enabled,
     queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/app/users', {
-          params: { query: { includeInactive: false, size: 200 } },
-          signal,
-        }),
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/app/users', {
+            params: { query: { includeInactive: false, page, size } },
+            signal,
+          }),
+        ),
       ),
   });
 

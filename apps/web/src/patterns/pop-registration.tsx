@@ -34,6 +34,7 @@ import { usePopWarehouseReturn } from './pop-warehouse-return';
 import { usePopWorkWarehouseId } from './pop-work-warehouse';
 import { useWorkerSession } from './worker-session';
 import { localName } from './master-name';
+import { fetchAllPages } from './fetch-all-pages';
 
 type Client = ApiClient['client'];
 
@@ -190,11 +191,13 @@ const fetchTerminal = (client: Client, terminalId: number): Promise<VerifiedTerm
 const fetchWarehouse = (client: Client, warehouseId: number | null): Promise<VerifiedWarehouse> =>
   warehouseId === null
     ? Promise.resolve({ kind: 'unset' })
-    : runRequest(() =>
-        client.GET('/mdm/warehouses', {
-          params: { query: { includeInactive: false } },
-          headers: { [WAREHOUSE_HEADER]: warehouseHeaderOf(null) },
-        }),
+    : fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/warehouses', {
+            params: { query: { includeInactive: false, page, size } },
+            headers: { [WAREHOUSE_HEADER]: warehouseHeaderOf(null) },
+          }),
+        ),
       )
         .then((data): VerifiedWarehouse => {
           const found = data.items.find((item) => item.warehouseId === warehouseId);

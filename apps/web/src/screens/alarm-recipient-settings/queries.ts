@@ -41,11 +41,13 @@ export const useDepartments = (): UseQueryResult<{ items: Department[]; truncate
   return useQuery({
     queryKey: alarmRecipientKeys.departments,
     queryFn: async ({ signal }) => {
-      const response = await runRequest(() =>
-        client.GET('/mdm/departments', {
-          params: { query: { includeInactive: false, size: 100 } },
-          signal,
-        }),
+      const response = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/departments', {
+            params: { query: { includeInactive: false, page, size } },
+            signal,
+          }),
+        ),
       );
       return { items: response.items, truncated: response.page.total > response.items.length };
     },

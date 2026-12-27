@@ -14,6 +14,7 @@ import {
   type PolicyCode,
   type PolicyFilters,
 } from './types';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 export interface PolicyListResponse {
   items: OperationPolicy[];
@@ -211,8 +212,13 @@ export const useToolLookup = (): UseQueryResult<{ items: Mold[]; page: PageMeta 
   return useQuery({
     queryKey: MOLD_LOOKUP_KEY,
     queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/molds', { params: { query: { includeInactive: true } }, signal }),
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/molds', {
+            params: { query: { includeInactive: true, page, size } },
+            signal,
+          }),
+        ),
       ),
   });
 };
