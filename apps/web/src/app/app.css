@@ -18970,7 +18970,7 @@ main > .page-crumb + * {
 }
 
 .work-order-close-workspace > .page-crumb,
-main:has(> .notification-center-pane) > .page-crumb-bar {
+main > .page-crumb-bar:has(~ .notification-center-pane) {
   margin-bottom: calc(var(--space-2) - var(--app-block-gap));
 }
 
@@ -20557,7 +20557,7 @@ main:has(> .notification-center-pane) > .page-crumb-bar {
 }
 
 html:has(.oqc-inspection-panes),
-html:has(.oqc-inspection-panes) body,
+body:has(.oqc-inspection-panes),
 main:has(> .oqc-inspection-panes) {
   overscroll-behavior-y: none;
 }
@@ -22617,8 +22617,11 @@ body:has(.page-nav-size [aria-expanded='true']) [role='listbox'] > [role='option
   gap: var(--space-2);
   flex-shrink: 0;
 }
-:root:has(.action-bar) [data-position^='bottom'][class*='_region_'] {
-  bottom: calc(var(--control-height-md) + var(--space-3) * 2 + 1px);
+:root:has(.action-bar) {
+  --toast-region-bottom: calc(var(--control-height-md) + var(--space-3) * 2 + 1px);
+}
+:root [data-position^='bottom'][class*='_region_'] {
+  bottom: var(--toast-region-bottom, 0);
 }
 
 .effect-list ul {
@@ -42432,7 +42435,12 @@ main:has(> .notification-center-pane) {
   gap: var(--app-block-gap);
 }
 
-main:has(> .notification-center-pane) > * {
+main
+  > :is(
+    :has(~ .notification-center-pane),
+    .notification-center-pane,
+    .notification-center-pane ~ *
+  ) {
   flex: none;
   margin-top: 0;
   margin-bottom: 0;
