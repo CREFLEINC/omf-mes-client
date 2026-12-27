@@ -1,4 +1,5 @@
-import { ko, setLocale, vi as viMessages } from '@omf-mes/i18n';
+import { setLocale } from '@omf-mes/i18n';
+import { ko, vi as viMessages } from '@omf-mes/i18n/locales';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {

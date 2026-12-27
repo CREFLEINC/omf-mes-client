@@ -2,50 +2,16 @@ import '@crefle/web-ui/styles/index.css';
 import '@crefle/web-ui/css';
 import './app.css';
 
-import { startClientEvents } from '@omf-mes/api-client';
-import { activeLocale, setLocale } from '@omf-mes/i18n';
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
-import { RouterProvider } from 'react-router';
+// 문구를 읽는 모듈은 여기서 가져오지 않는다. 문구를 받은 뒤에 읽히도록 start-app 에 둔다
+import { loadLocale, setLocale } from '@omf-mes/i18n';
 
-import { readAppVersion } from '../patterns/app-version';
 import { startingLocale } from '../patterns/locale-preference';
-import { AutoDialogWidthGrips } from '../patterns/auto-dialog-width-grips';
-import { localizedLabel } from '../patterns/localized-label';
-import { TableCutHint } from '../patterns/table-cut-hint';
-import { apiClient } from './api';
-import { AppProviders } from './providers';
-import { prefetchScreens } from './screen-loader';
-import { SHELL_BRAND } from './shell-label';
+import { importAgain } from './screen-loader';
 
-const container = document.getElementById('root');
-if (!container) {
-  throw new Error('root 요소가 index.html에 없습니다');
-}
+const locale = startingLocale();
 
-setLocale(startingLocale());
-document.documentElement.lang = activeLocale();
-document.title = localizedLabel(SHELL_BRAND);
+await importAgain(() => loadLocale(locale));
+setLocale(locale);
+document.documentElement.lang = locale;
 
-startClientEvents({
-  client: apiClient.client,
-  appCode: 'WEB',
-  appVersion: () => {
-    const version = readAppVersion();
-    return Promise.resolve(version.kind === 'release' ? version.version : null);
-  },
-});
-
-const { appRouter } = await import('../routes');
-
-createRoot(container).render(
-  <StrictMode>
-    <AppProviders>
-      <RouterProvider router={appRouter} />
-      <TableCutHint />
-      <AutoDialogWidthGrips />
-    </AppProviders>
-  </StrictMode>,
-);
-
-prefetchScreens();
+await importAgain(() => import('./start-app'));

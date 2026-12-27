@@ -1,5 +1,5 @@
 import { Button } from '@crefle/web-ui';
-import { LOCALES, activeLocale, type Locale } from '@omf-mes/i18n';
+import { LOCALE_CODES, activeLocale, type Locale } from '@omf-mes/i18n';
 
 import { LOCALE_CHOICE, LOCALE_NAMES, rememberLocale } from './locale-preference';
 import { localizedLabel } from './localized-label';
@@ -13,7 +13,7 @@ export const PopLocaleSwitch = ({ reload = reloadPage }: { reload?: () => void }
 
   return (
     <div className="pop-nav-top__locale" role="group" aria-label={localizedLabel(LOCALE_CHOICE)}>
-      {(Object.keys(LOCALES) as Locale[]).map((locale) => (
+      {LOCALE_CODES.map((locale) => (
         <Button
           key={locale}
           className="pop-logout pop-nav-top__locale-option"

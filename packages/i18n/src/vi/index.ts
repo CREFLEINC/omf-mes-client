@@ -1,4 +1,4 @@
-import { ko, type Messages } from '../ko';
+import type { Messages } from '../ko';
 
 import type { Translated } from './translated';
 
@@ -193,7 +193,6 @@ import { erpWoDistribution } from './erp-wo-distribution';
 import { erpWoAssign } from './erp-wo-assign';
 
 export const vi: Translated<Messages> = {
-  ...ko,
   codeValueNames,
   alarmRecipientSettings,
   handoverAlertSettings,

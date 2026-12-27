@@ -57,7 +57,7 @@ const reloadPage = (): Promise<never> => {
   return new Promise<never>(() => undefined);
 };
 
-const importAgain = async <Module,>(load: () => Promise<Module>): Promise<Module> => {
+export const importAgain = async <Module,>(load: () => Promise<Module>): Promise<Module> => {
   try {
     return await load();
   } catch {

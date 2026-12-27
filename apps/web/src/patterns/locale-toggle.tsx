@@ -1,4 +1,4 @@
-import { LOCALES, activeLocale, type Locale } from '@omf-mes/i18n';
+import { LOCALE_CODES, activeLocale, type Locale } from '@omf-mes/i18n';
 
 import { LOCALE_CHOICE, LOCALE_NAMES, rememberLocale } from './locale-preference';
 import { localizedLabel } from './localized-label';
@@ -16,7 +16,7 @@ export const LocaleToggle = ({ reload = reloadPage }: { reload?: () => void }) =
       role="group"
       aria-label={localizedLabel(LOCALE_CHOICE)}
     >
-      {(Object.keys(LOCALES) as Locale[]).map((locale) => (
+      {LOCALE_CODES.map((locale) => (
         <button
           key={locale}
           type="button"

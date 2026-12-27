@@ -1,4 +1,5 @@
-import { ko, vi, type Messages } from '@omf-mes/i18n';
+import type { Messages } from '@omf-mes/i18n';
+import { ko, vi } from '@omf-mes/i18n/locales';
 import { describe, expect, it } from 'vitest';
 
 import { NAV_ENTRIES, NAV_GROUPS } from './nav-tree';

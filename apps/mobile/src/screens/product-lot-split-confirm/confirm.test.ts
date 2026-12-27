@@ -1,4 +1,4 @@
-import { ko, vi as viMessages } from '@omf-mes/i18n';
+import { ko, vi as viMessages } from '@omf-mes/i18n/locales';
 import { describe, expect, it } from 'vitest';
 
 import { confirmFailureOf, roleOf } from './confirm';

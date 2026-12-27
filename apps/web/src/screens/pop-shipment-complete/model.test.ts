@@ -1,5 +1,6 @@
 import type { ApiError } from '@omf-mes/api-client';
-import { ko, setLocale, vi } from '@omf-mes/i18n';
+import { setLocale } from '@omf-mes/i18n';
+import { ko, vi } from '@omf-mes/i18n/locales';
 import { describe, expect, it } from 'vitest';
 
 import { POP_SCREENS } from '../../patterns/pop-screen-catalog';
