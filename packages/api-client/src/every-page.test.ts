@@ -32,6 +32,14 @@ describe('readEveryPage — 목록을 끝까지 읽되 끝없이 읽지는 않�
     expect(read).toHaveBeenCalledTimes(1);
   });
 
+  it('서버가 세다 멈춘 건수만큼 읽었으면 다 읽은 것으로 보지 않는다', async () => {
+    const result = await readEveryPage(() =>
+      Promise.resolve({ items: [1, 2], page: { total: 2, totalCapped: true } }),
+    );
+
+    expect(result).toEqual({ rows: [1, 2], total: 2, complete: false });
+  });
+
   it('빈 목록은 한 번 묻고 다 읽은 것으로 본다', async () => {
     const result = await readEveryPage(pagesOf(0, 200));
 
