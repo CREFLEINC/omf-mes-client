@@ -125,7 +125,7 @@ describe('POP 연결 표시', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(POP_SERVER_PROBE_INTERVAL_MS);
     });
-    expect(probe).toHaveBeenCalledWith(HEALTH, { cache: 'no-store' });
+    expect(probe).toHaveBeenCalledWith(HEALTH, expect.objectContaining({ cache: 'no-store' }));
     expect(result.current).toBe('server-down');
 
     probe.mockImplementation(async () => new Response(null, { status: 200 }));
@@ -139,5 +139,33 @@ describe('POP 연결 표시', () => {
       await vi.advanceTimersByTimeAsync(POP_SERVER_PROBE_INTERVAL_MS * 3);
     });
     expect(probe.mock.calls.length).toBe(sent);
+  });
+
+  it('상태 확인이 답 없이 멈추면 끊고 다음 확인을 이어서 보낸다', async () => {
+    vi.useFakeTimers();
+    const probe = vi.fn(
+      (_url: string, init?: RequestInit): Promise<Response> =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(new DOMException('aborted', 'AbortError'));
+          });
+        }),
+    );
+    vi.stubGlobal('fetch', probe);
+    const { result } = renderHook(() => usePopConnection(HEALTH));
+
+    act(() => {
+      noteServerSilent();
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(POP_SERVER_PROBE_INTERVAL_MS);
+    });
+    expect(probe).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(POP_SERVER_PROBE_INTERVAL_MS);
+    });
+    expect(probe).toHaveBeenCalledTimes(2);
+    expect(result.current).toBe('server-down');
   });
 });

@@ -78,6 +78,7 @@ const subscribe = (onChange: () => void): (() => void) => {
 };
 
 export const POP_SERVER_PROBE_INTERVAL_MS = 5_000;
+export const POP_SERVER_PROBE_TIMEOUT_MS = 4_000;
 
 export const usePopConnection = (healthUrl: string | null): PopConnection => {
   const connection = useSyncExternalStore(subscribe, connectionNow, () => 'online' as const);
@@ -88,12 +89,17 @@ export const usePopConnection = (healthUrl: string | null): PopConnection => {
     const timer = setInterval(() => {
       if (busy) return;
       busy = true;
-      fetch(healthUrl, { cache: 'no-store' })
+      const probe = new AbortController();
+      const giveUp = setTimeout(() => {
+        probe.abort();
+      }, POP_SERVER_PROBE_TIMEOUT_MS);
+      fetch(healthUrl, { cache: 'no-store', signal: probe.signal })
         .then((response) => {
           if (!GATEWAY_DOWN.has(response.status)) noteServerAnswered();
         })
         .catch(() => {})
         .finally(() => {
+          clearTimeout(giveUp);
           busy = false;
         });
     }, POP_SERVER_PROBE_INTERVAL_MS);
