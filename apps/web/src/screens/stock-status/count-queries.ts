@@ -6,7 +6,6 @@ import { useState } from 'react';
 import { useApiClient } from '../../patterns/api-context';
 import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { codeValueName } from '../../patterns/master-name';
-import { fetchQueryPastCancel } from '../../patterns/fetch-query-past-cancel';
 import { runRequest, toApiError } from '../../patterns/request';
 import { useStockScopeItemTypes } from '../../patterns/stock-scope';
 import { fetchUomList } from '../../patterns/uom-list';
@@ -28,7 +27,7 @@ import {
 } from './count-lines';
 import { adjustKeys } from './adjust-queries';
 import { lookupKeys, type ReferenceState } from './lookups';
-import { balanceKeys, fetchWholeBalances } from './queries';
+import { balanceKeys } from './queries';
 
 export interface WarehouseCountQuery {
   warehouseId: number;
@@ -255,7 +254,6 @@ export interface CountSaveInput {
   isBlind: boolean;
   starts: LineStarts;
   currentBooks?: CurrentBooks;
-  warehouseId?: number;
 }
 
 export interface CountSaveOutcome {
@@ -279,39 +277,12 @@ export const useCountLocationSave = (inventoryCountId: number | null): CountLoca
   const queryClient = useQueryClient();
   const [isSaving, setSaving] = useState(false);
 
-  const freshBooksAt = async (
-    locationId: number,
-    lines: readonly CountLine[],
-    cachedBooks: CurrentBooks | undefined,
-    warehouseId: number | undefined,
-  ): Promise<CurrentBooks | undefined> => {
-    if (cachedBooks === undefined || warehouseId === undefined) return cachedBooks;
-
-    const query = { warehouseId, locationId, groupBy: 'LOCATION' } as const;
-    const balances = await fetchQueryPastCancel(queryClient, {
-      queryKey: balanceKeys.whole(query),
-      queryFn: () => fetchWholeBalances(client, query),
-      staleTime: 0,
-    });
-    const books = new Map(cachedBooks);
-
-    for (const [lineId, qty] of toCurrentBooks(
-      lines.filter((line) => line.adjustmentLockCode === null),
-      balances,
-    )) {
-      books.set(lineId, qty);
-    }
-
-    return books;
-  };
-
   const save = async ({
     locationIds,
     drafts,
     isBlind,
     starts,
     currentBooks: cachedBooks,
-    warehouseId,
   }: CountSaveInput): Promise<CountSaveOutcome> => {
     if (inventoryCountId === null) return { results: [], savedLineIds: [] };
 
@@ -325,7 +296,13 @@ export const useCountLocationSave = (inventoryCountId: number | null): CountLoca
       for (const [index, locationId] of locationIds.entries()) {
         try {
           const set = await fetchAllCountLines(client, inventoryCountId, { locationId });
-          const currentBooks = await freshBooksAt(locationId, set.items, cachedBooks, warehouseId);
+          const currentBooks =
+            cachedBooks === undefined
+              ? undefined
+              : new Map([
+                  ...cachedBooks,
+                  ...toCurrentBooks(set.items.filter((line) => line.adjustmentLockCode === null)),
+                ]);
           const plan = planLocationSave({
             locationId,
             set,

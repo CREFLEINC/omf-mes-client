@@ -115,15 +115,9 @@ const useWholeBalances = <T>(
 };
 
 const itemsOf = (whole: WholeBalances): BalanceView[] => whole.items;
-const wholeOf = (whole: WholeBalances): WholeBalances => whole;
 
 export const useAllBalances = (query: BalanceListQuery): UseQueryResult<BalanceView[]> =>
   useWholeBalances(query, itemsOf);
-
-export const useAllBalancesWithTruncation = (
-  query: BalanceListQuery,
-  options: { enabled?: boolean } = {},
-): UseQueryResult<WholeBalances> => useWholeBalances(query, wholeOf, options.enabled ?? true);
 
 export const lotKeys = {
   detail: (lotId: number | null) => ['stock-status-lot-detail', lotId] as const,

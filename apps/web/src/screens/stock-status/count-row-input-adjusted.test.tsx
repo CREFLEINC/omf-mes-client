@@ -60,8 +60,7 @@ const pathOf = (request: Request): string => new URL(request.url).pathname;
 interface Server {
   remaining: number[];
   puts: { lines: { inventoryCountLineId: number; countedQty: number }[] }[];
-  balancesTruncated?: boolean;
-  balancePages?: number[];
+  lineCalls?: URLSearchParams[];
   postedStock?: number;
   postedLine?: Partial<(typeof lines)[number]>;
   rejected?: { field: string; code: string }[];
@@ -87,13 +86,15 @@ const lines = Object.values(LINE).map((inventoryCountLineId, index) =>
   }),
 );
 
-const linesOf = (server: Server) =>
-  lines.map((line) =>
-    line.inventoryCountLineId === LINE.posted ? { ...line, ...server.postedLine } : line,
-  );
-
 const stockOf = (server: Server, lotId: number | null | undefined): number =>
   lotId === 9602 ? (server.postedStock ?? 9) : 0;
+
+const linesOf = (server: Server) =>
+  lines.map((line) => ({
+    ...line,
+    ...(line.inventoryCountLineId === LINE.posted ? server.postedLine : {}),
+    currentQty: stockOf(server, line.lotId),
+  }));
 
 type SentLine = {
   inventoryCountLineId: number;
@@ -131,14 +132,23 @@ const routesOf = (server: Server): StubRoute[] => [
   },
   {
     match: (request) => request.method === 'GET' && pathOf(request) === LINES_PATH,
-    respond: (request) =>
-      jsonResponse(
+    respond: (request) => {
+      const search = new URL(request.url).searchParams;
+      const found =
+        search.get('varianceOnly') === 'true'
+          ? linesOf(server).filter((line) => server.remaining.includes(line.inventoryCountLineId))
+          : linesOf(server);
+
+      server.lineCalls?.push(search);
+
+      return jsonResponse(
         listBody(
-          new URL(request.url).searchParams.get('varianceOnly') === 'true'
-            ? linesOf(server).filter((line) => server.remaining.includes(line.inventoryCountLineId))
-            : linesOf(server),
+          search.get('withCurrentQty') === 'true'
+            ? found
+            : found.map(({ currentQty: _currentQty, ...line }) => line),
         ),
-      ),
+      );
+    },
   },
   {
     match: (request) => request.method === 'PUT' && pathOf(request) === LINES_PATH,
@@ -198,60 +208,6 @@ const routesOf = (server: Server): StubRoute[] => [
       jsonResponse(
         listBody([{ uomId: 9501, uomCode: 'EA', uomName: '개', decimalScale: 0, isActive: true }]),
       ),
-  },
-  {
-    match: (request) => request.method === 'GET' && pathOf(request) === '/inventory/balances',
-    respond: (request) => {
-      server.balancePages?.push(Number(new URL(request.url).searchParams.get('page')));
-
-      return server.balancesTruncated === true
-        ? jsonResponse({
-            items:
-              new URL(request.url).searchParams.get('page') === '1'
-                ? [
-                    {
-                      groupBy: 'LOCATION',
-                      warehouseId: 9101,
-                      locationId: LOC,
-                      itemId: ITEM,
-                      lotId: 9999,
-                      ownershipTypeCode: 'OWN',
-                      onHandQty: 1,
-                      reservedQty: 0,
-                      pickedQty: 0,
-                      blockedQty: 0,
-                      availableQty: 1,
-                      uomId: 9501,
-                    },
-                  ]
-                : [],
-            page: {
-              page: Number(new URL(request.url).searchParams.get('page')),
-              size: 200,
-              total: 6000,
-            },
-          })
-        : jsonResponse(
-            listBody(
-              (server.postedStock === undefined ? [6, 3] : [server.postedStock]).map(
-                (onHandQty) => ({
-                  groupBy: 'LOCATION',
-                  warehouseId: 9101,
-                  locationId: LOC,
-                  itemId: ITEM,
-                  lotId: 9602,
-                  ownershipTypeCode: 'OWN',
-                  onHandQty,
-                  reservedQty: 0,
-                  pickedQty: 0,
-                  blockedQty: 0,
-                  availableQty: onHandQty,
-                  uomId: 9501,
-                }),
-              ),
-            ),
-          );
-    },
   },
   { match: (request) => request.method === 'GET', respond: () => jsonResponse(listBody([])) },
 ];
@@ -433,8 +389,8 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
     expect(server.puts).toHaveLength(0);
   });
 
-  it('재고 목록 캐시가 낡았으면 저장 직전 그 위치 재고를 새로 읽어 가른다 — 사유를 빼서 보내 서버가 거절하지 않게', async () => {
-    const server: Server = { remaining: [], puts: [], postedStock: 7, balancePages: [] };
+  it('화면이 받은 재고가 낡았으면 저장 직전 그 위치의 실사 줄을 새로 읽어 지금 재고로 가른다', async () => {
+    const server: Server = { remaining: [], puts: [], postedStock: 7, lineCalls: [] };
     const { user } = renderInput(server);
 
     await waitForHolds();
@@ -442,13 +398,17 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
     const fields = await qtyFields();
     await user.clear(fields[0] as HTMLInputElement);
     await user.type(fields[0] as HTMLInputElement, '7');
-    const loads = server.balancePages?.length ?? 0;
+    const loads = server.lineCalls?.length ?? 0;
     server.postedStock = 6;
     await user.click(screen.getByRole('button', { name: ts.saveCounted }));
 
     expect(await screen.findByText(ts.savedToast)).toBeInTheDocument();
     expect(server.rejected).toBeUndefined();
-    expect(server.balancePages?.length ?? 0).toBeGreaterThan(loads);
+    expect(
+      (server.lineCalls ?? [])
+        .slice(loads)
+        .map((search) => [search.get('locationId'), search.get('withCurrentQty')]),
+    ).toContainEqual([String(LOC), 'true']);
     const sent = server.puts[0]?.lines.find((line) => line.inventoryCountLineId === LINE.posted) as
       SentLine | undefined;
     expect(sent).toMatchObject({ countedQty: 7, varianceReasonCode: expect.any(String) });
