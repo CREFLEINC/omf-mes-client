@@ -4,6 +4,7 @@ import type {
   MaterialStock,
   MaterialStockQuery,
   MaterialStockStatusCode,
+  components,
 } from '@omf-mes/api-client';
 
 import type { BalanceFilters } from './filters';
@@ -123,6 +124,49 @@ export const balanceToDetailStock = (row: BalanceView, uomCode: string): DetailS
 const PRECISION = 1e6;
 
 const roundQty = (value: number): number => Math.round(value * PRECISION) / PRECISION;
+
+export const afterRequestQty = (
+  stock: Pick<MaterialStock, 'availableQty' | 'unpickedRequestQty'>,
+): number | null =>
+  stock.unpickedRequestQty === undefined
+    ? null
+    : roundQty(stock.availableQty - stock.unpickedRequestQty);
+
+type PlannedStockRow = components['schemas']['PlannedStockRow'];
+
+export interface IssueRequestShare {
+  key: string;
+  requestTypeCode: PlannedStockRow['requests'][number]['requestTypeCode'];
+  requestNo: string;
+  workOrderNo: string | null;
+  warehouseId: number;
+  warehouseName: string | null;
+  issueWorkDate: string | null;
+  qty: number;
+}
+
+export const toIssueRequestShares = (rows: readonly PlannedStockRow[]): IssueRequestShare[] =>
+  rows
+    .flatMap((row) =>
+      row.requests
+        .filter((request) => request.plannedQty > 0)
+        .map((request) => ({
+          key: `${String(row.sourceWarehouseId)}:${String(request.materialIssueRequestId)}`,
+          requestTypeCode: request.requestTypeCode,
+          requestNo: request.issueRequestNo,
+          workOrderNo: request.workOrderNo,
+          warehouseId: row.sourceWarehouseId,
+          warehouseName: row.sourceWarehouseName ?? null,
+          issueWorkDate: request.issueWorkDate,
+          qty: request.plannedQty,
+        })),
+    )
+    .sort(
+      (a, b) =>
+        Number(a.issueWorkDate === null) - Number(b.issueWorkDate === null) ||
+        (a.issueWorkDate ?? '').localeCompare(b.issueWorkDate ?? '') ||
+        a.requestNo.localeCompare(b.requestNo),
+    );
 
 export interface WarehouseStock {
   warehouseId: number;

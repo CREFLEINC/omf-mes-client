@@ -60,6 +60,7 @@ const MATERIAL_SORT_COLUMNS: readonly MaterialStockSortColumn[] = [
   'itemCode',
   'onHandQty',
   'availableQty',
+  'afterRequestQty',
   'openPurchaseQty',
   'lastTransactionAt',
   'shortageQty',

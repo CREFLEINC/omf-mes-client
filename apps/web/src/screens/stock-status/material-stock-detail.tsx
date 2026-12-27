@@ -12,13 +12,15 @@ import { LotNoCell } from './cut-cells';
 import { usePendingDecisions, type PendingDecision } from './lot-disposition-actions';
 import {
   LOT_STOCK_TONES,
+  afterRequestQty,
   lotStockState,
   toWarehouseStocks,
   type DetailStock,
+  type IssueRequestShare,
   type MaterialStockScope,
   type WarehouseStock,
 } from './material-stock';
-import { useOpenPurchases, useWhereUsed } from './material-stock-queries';
+import { useIssueRequestShares, useOpenPurchases, useWhereUsed } from './material-stock-queries';
 import type { ReferenceSource } from './lookups';
 import { StockFigures, type Figure } from './stock-figures';
 import type { BalanceView } from './types';
@@ -106,6 +108,23 @@ export interface MaterialStockDetailProps {
   countInput?: ReactNode;
 }
 
+const requestFiguresOf = (stock: DetailStock): Figure[] => {
+  const left = afterRequestQty(stock);
+  return [
+    {
+      key: 'unpickedRequest',
+      label: tm.table.unpickedRequestQty,
+      value: stock.unpickedRequestQty ?? null,
+    },
+    {
+      key: 'afterRequest',
+      label: tm.table.afterRequestQty,
+      value: left,
+      tone: left !== null && left < 0 ? 'short' : 'main',
+    },
+  ];
+};
+
 const figuresOf = (
   stock: DetailStock,
   productionQty: number | null,
@@ -130,6 +149,7 @@ const figuresOf = (
         },
       ]),
   { key: 'available', label: t.table.availableQty, value: stock.availableQty, tone: 'main' },
+  ...(isProduct ? [] : requestFiguresOf(stock)),
   ...(stock.regrindQty !== null && stock.regrindQty > 0
     ? [{ key: 'regrind', label: tm.figures.regrind, value: stock.regrindQty }]
     : []),
@@ -187,6 +207,8 @@ export const MaterialStockDetail = ({
   const isProduct = scope === 'product';
   const purchases = useOpenPurchases(stockScope.plantId, itemId, !isProduct);
   const whereUsed = useWhereUsed(stockScope.plantId, itemId, !isProduct);
+  const hasRequests = !isProduct && !hideQuantities && (stock?.unpickedRequestQty ?? 0) > 0;
+  const issueRequests = useIssueRequestShares(stockScope, itemId, hasRequests);
   const pending = usePendingDecisions(
     soleWarehouseId === null ? null : { warehouseId: soleWarehouseId, itemId },
     scope,
@@ -212,6 +234,34 @@ export const MaterialStockDetail = ({
     quantity('onHand', t.table.onHandQty, (row) => formatQty(row.onHandQty)),
     quantity('available', t.table.availableQty, (row) => formatQty(row.availableQty)),
     quantity('inTransit', t.table.inTransitQty, (row) => formatQty(row.inTransitQty)),
+  ];
+
+  const requestColumns: Column<IssueRequestShare>[] = [
+    {
+      key: 'workOrder',
+      header: tm.requests.workOrder,
+      width: '152px',
+      render: (row) =>
+        cut(
+          row.requestTypeCode === 'REPLENISHMENT'
+            ? tm.requests.replenishment
+            : (row.workOrderNo ?? row.requestNo),
+        ),
+    },
+    {
+      key: 'warehouse',
+      header: tm.requests.warehouse,
+      width: '168px',
+      render: (row) => cut(row.warehouseName ?? warehouseLabel(row.warehouseId)),
+    },
+    {
+      key: 'issueWorkDate',
+      header: tm.requests.issueWorkDate,
+      width: '96px',
+      align: 'center',
+      render: (row) => row.issueWorkDate ?? t.values.empty,
+    },
+    quantity('qty', tm.requests.qty, (row) => formatQty(row.qty)),
   ];
 
   const lotColumns: Column<BalanceView>[] = [
@@ -392,6 +442,16 @@ export const MaterialStockDetail = ({
               empty={tm.warehouses.empty}
               queries={[balances]}
             />
+            {hasRequests && (
+              <SubTable
+                title={tm.requests.title}
+                columns={requestColumns}
+                rows={issueRequests.data ?? []}
+                getRowId={(row) => row.key}
+                empty={tm.requests.empty}
+                queries={[issueRequests]}
+              />
+            )}
             <SubTable
               title={tm.lots.title}
               columns={lotColumns}

@@ -32,6 +32,7 @@ export type MaterialStockSortColumn =
   | 'itemCode'
   | 'onHandQty'
   | 'availableQty'
+  | 'afterRequestQty'
   | 'openPurchaseQty'
   | 'lastTransactionAt'
   | 'shortageQty'
