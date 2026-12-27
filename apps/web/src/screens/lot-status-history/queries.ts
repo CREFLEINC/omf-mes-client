@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@omf-mes/api-client';
+import { readEveryPage, type ApiClient, type components } from '@omf-mes/api-client';
 import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -21,8 +21,6 @@ import {
   toLotDetailView,
   toLotStatusRow,
   toLotStatusSummaryView,
-  type LotHoldEventView,
-  type LotStatusEventView,
   type LotHoldView,
   type LotDetailView,
   type LotStatusRow,
@@ -181,39 +179,30 @@ export const useLotHolds = (
   });
 };
 
-const HOLD_EVENT_PAGE_SIZE = 200;
-const HOLD_EVENT_MAX_PAGES = 10;
+const EVENT_PAGE_SIZE = 200;
+const EVENT_MAX_PAGES = 10;
 
-const fetchAllHoldEvents = async (
-  client: Client,
-  query: LotHoldEventQuery,
-): Promise<{ rows: LotHoldEventView[]; isTruncated: boolean }> => {
-  const rows: LotHoldEventView[] = [];
-
-  for (let page = 1; page <= HOLD_EVENT_MAX_PAGES; page += 1) {
-    const data = await runRequest(() =>
-      client.GET('/quality/lot-hold-events', {
-        params: { query: { ...query, page, size: HOLD_EVENT_PAGE_SIZE } },
-      }),
-    );
-    rows.push(...data.items.map(toLotHoldEventView));
-    if (data.items.length === 0 || rows.length >= data.page.total) {
-      return { rows, isTruncated: false };
-    }
-  }
-
-  return { rows, isTruncated: true };
-};
-
-const fetchStatusEvents = async (
-  client: Client,
-  query: LotStatusEventQuery,
-): Promise<LotStatusEventView[]> => {
-  const data = await runRequest(() =>
-    client.GET('/trace/lot-status-events', { params: { query } }),
+const fetchHoldEvents = (client: Client, query: LotHoldEventQuery) =>
+  readEveryPage(
+    (page) =>
+      runRequest(() =>
+        client.GET('/quality/lot-hold-events', {
+          params: { query: { ...query, page, size: EVENT_PAGE_SIZE } },
+        }),
+      ),
+    EVENT_MAX_PAGES,
   );
-  return data.items.map(toLotStatusEventView);
-};
+
+const fetchStatusEvents = (client: Client, query: LotStatusEventQuery) =>
+  readEveryPage(
+    (page) =>
+      runRequest(() =>
+        client.GET('/trace/lot-status-events', {
+          params: { query: { ...query, page, size: EVENT_PAGE_SIZE } },
+        }),
+      ),
+    EVENT_MAX_PAGES,
+  );
 
 export const useLotTimeline = (lotId: number): UseQueryResult<LotTimelineResult> => {
   const { client } = useApiClient();
@@ -223,10 +212,16 @@ export const useLotTimeline = (lotId: number): UseQueryResult<LotTimelineResult>
     queryFn: async () => {
       const bounds = toLotHistoryBounds(new Date());
       const [holds, statuses] = await Promise.all([
-        fetchAllHoldEvents(client, { ...bounds, lotId, sort: 'occurredDesc' }),
+        fetchHoldEvents(client, { ...bounds, lotId, sort: 'occurredDesc' }),
         fetchStatusEvents(client, { ...bounds, lotId }),
       ]);
-      return { entries: mergeTimeline(holds.rows, statuses), isTruncated: holds.isTruncated };
+      return {
+        entries: mergeTimeline(
+          holds.rows.map(toLotHoldEventView),
+          statuses.rows.map(toLotStatusEventView),
+        ),
+        isTruncated: !holds.complete || !statuses.complete,
+      };
     },
   });
 };

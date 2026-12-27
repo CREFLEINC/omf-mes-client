@@ -2,7 +2,8 @@ export const EVERY_PAGE_LIMIT = 50;
 
 interface PageOf<Row> {
   items: readonly Row[];
-  page: { total: number };
+  /** `totalCapped` — 서버가 세기를 멈췄다. 실제 건수는 `total` 보다 많다. */
+  page: { total: number; totalCapped?: boolean };
 }
 
 export interface EveryPage<Row> {
@@ -17,15 +18,17 @@ export const readEveryPage = async <Row>(
 ): Promise<EveryPage<Row>> => {
   const rows: Row[] = [];
   let total = 0;
+  let isCapped = false;
 
   for (let page = 1; page <= limit; page += 1) {
     const data = await read(page);
 
     rows.push(...data.items);
     total = data.page.total;
+    isCapped = data.page.totalCapped === true;
 
     if (data.items.length === 0 || rows.length >= total) break;
   }
 
-  return { rows, total, complete: rows.length >= total };
+  return { rows, total, complete: !isCapped && rows.length >= total };
 };

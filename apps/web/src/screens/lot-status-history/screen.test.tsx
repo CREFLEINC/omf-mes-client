@@ -313,6 +313,7 @@ const eventRoutes = (status = 200, empty = false): StubRoute[] => [
                 changedAt: '2026-08-21T11:00:00+09:00',
               },
             ],
+        page: { page: 1, size: 200, total: empty ? 0 : 1 },
       },
       { status },
     ),

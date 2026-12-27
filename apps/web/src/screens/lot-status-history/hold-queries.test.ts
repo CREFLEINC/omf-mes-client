@@ -108,7 +108,8 @@ describe('LOT 이력 hook — 보류 사건과 상태 변경을 합친다', () =
       fetch: async (request) => {
         const url = new URL(request.url);
         urls.push(url);
-        if (url.pathname === STATUS_EVENTS_PATH) return jsonResponse({ items: [] });
+        if (url.pathname === STATUS_EVENTS_PATH)
+          return jsonResponse({ items: [], page: { page: 1, size: 200, total: 0 } });
         const pageNo = Number(url.searchParams.get('page'));
         return jsonResponse({
           items: [holdEvent({ lotHoldId: 700 + pageNo })],
@@ -126,11 +127,35 @@ describe('LOT 이력 hook — 보류 사건과 상태 변경을 합친다', () =
     expect(result.current.data?.entries).toHaveLength(2);
   });
 
+  it('상태 변경도 끝까지 넘겨 읽고, 열 쪽을 넘으면 잘렸다고 알린다', async () => {
+    const pages: string[] = [];
+    const { result } = renderHookWithProviders(() => useLotTimeline(404), {
+      fetch: async (request) => {
+        const url = new URL(request.url);
+        if (url.pathname === EVENTS_PATH) {
+          return jsonResponse({ items: [], page: { page: 1, size: 200, total: 0 } });
+        }
+        const pageNo = Number(url.searchParams.get('page'));
+        pages.push(`${String(pageNo)}/${url.searchParams.get('size') ?? ''}`);
+        return jsonResponse({
+          items: [statusEvent({ lotStatusHistoryId: 900 + pageNo })],
+          page: { page: pageNo, size: 200, total: 11 },
+        });
+      },
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(pages).toHaveLength(10);
+    expect(pages[9]).toBe('10/200');
+    expect(result.current.data?.entries).toHaveLength(10);
+    expect(result.current.data?.isTruncated).toBe(true);
+  });
+
   it('LOT 상세는 그 LOT 의 두 이력을 LOT id 로 부른다', async () => {
     const urls: URL[] = [];
     const stub = createStubFetch([
       route(EVENTS_PATH, { items: [holdEvent()], page: { page: 1, size: 200, total: 1 } }),
-      route(STATUS_EVENTS_PATH, { items: [statusEvent()] }),
+      route(STATUS_EVENTS_PATH, { items: [statusEvent()], page: { page: 1, size: 200, total: 1 } }),
     ]);
     const { result } = renderHookWithProviders(() => useLotTimeline(404), {
       fetch: async (request) => {

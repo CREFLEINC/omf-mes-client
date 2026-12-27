@@ -29,7 +29,16 @@ export interface PendingCounts {
 
 type DetailResponses = paths['/production/work-orders/{workOrderId}']['get']['responses'];
 
+type StatusEventsPath = paths['/trace/lot-status-events'];
+
 export interface LightReadPaths {
+  '/trace/lot-status-events': Read<
+    NonNullable<StatusEventsPath['get']['parameters']['query']> & { page?: number; size?: number },
+    {
+      items: components['schemas']['LotStatusHistoryEvent'][];
+      page: components['schemas']['PageMeta'];
+    }
+  >;
   '/app/pending-counts': Read<
     { iqcPlantIds?: number[]; inboundFinalizePlantId?: number },
     PendingCounts
