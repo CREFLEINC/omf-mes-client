@@ -124,9 +124,9 @@ describe('production-order reference lookups', () => {
     for (const url of urls) {
       expect(url.searchParams.get('includeInactive')).toBe('true');
     }
-    const paged = urls.filter((url) => url.searchParams.has('size'));
-    expect(urls.length - paged.length).toBe(2);
-    expect(paged.map((url) => `${url.pathname} ${url.searchParams.get('page')}`)).toEqual([
+    expect(urls.map((url) => `${url.pathname} ${url.searchParams.get('page')}`).sort()).toEqual([
+      `${BUSINESS_UNITS_PATH} 1`,
+      `${PLANTS_PATH} 1`,
       `${UOMS_PATH} 1`,
       `${UOMS_PATH} 2`,
     ]);

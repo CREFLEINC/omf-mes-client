@@ -4,6 +4,7 @@ import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-q
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { useMasterWrite, type MasterWriteResult, type WriteHeaders } from '../../patterns/master';
+import { fetchPlantList } from '../../patterns/plant-list';
 import {
   ApiRequestError,
   runRequest,
@@ -44,14 +45,8 @@ export const usePlants = (scopes: readonly DataScope[]): UseQueryResult<Plant[]>
   const { client } = useApiClient();
   return useQuery({
     queryKey: plantWorkingDaysKeys.plants,
-    queryFn: async ({ signal }) =>
-      (
-        await fetchAllPages((page, size) =>
-          runRequest(() =>
-            client.GET('/mdm/plants', { params: { query: { page, size } }, signal }),
-          ),
-        )
-      ).items,
+    queryFn: async (context) =>
+      (await fetchPlantList(context, client, { includeInactive: false })).items,
     select: (plants) =>
       plants
         .filter((plant) => plant.isActive && inDataScope(plant, scopes))

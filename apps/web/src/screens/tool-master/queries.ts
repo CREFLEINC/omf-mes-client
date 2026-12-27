@@ -2,6 +2,7 @@ import type { components } from '@omf-mes/api-client';
 import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchPlantList } from '../../patterns/plant-list';
 import { runRequest } from '../../patterns/request';
 import type { Mold, ToolFilters } from './types';
 
@@ -131,10 +132,7 @@ export const usePlantLookup = (): PlantLookupResult => {
 
   const plants = useQuery({
     queryKey: ['lookups', 'plants'] as const,
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/plants', { params: { query: { includeInactive: true } }, signal }),
-      ),
+    queryFn: (context) => fetchPlantList(context, client, { includeInactive: true }),
   });
 
   return {

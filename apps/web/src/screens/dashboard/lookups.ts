@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { runRequest } from '../../patterns/request';
+import { fetchPlantList } from '../../patterns/plant-list';
 import type { LookupEntry, PageMeta } from './types';
 
 export interface PlantLookupResult {
@@ -44,8 +44,7 @@ export const usePlantOptions = (
 
   const query = useQuery({
     queryKey: lookupKeys.plants,
-    queryFn: ({ signal }) =>
-      runRequest(() => client.GET('/mdm/plants', { params: { query: {} }, signal })),
+    queryFn: (context) => fetchPlantList(context, client, { includeInactive: false }),
   });
 
   const data = query.data;

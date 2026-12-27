@@ -6,6 +6,7 @@ import { useApiClient } from '../api-context';
 import { fetchAllPages } from '../fetch-all-pages';
 import { codeValueName } from '../master-name';
 import { plantsInScope } from '../oa-access';
+import { fetchPlantList } from '../plant-list';
 import { runRequest } from '../request';
 import { useSession } from '../session';
 import type { ListCondition } from './lot-list-state';
@@ -48,8 +49,7 @@ export const useTracePlants = () => {
     queryKey: traceTreeKeys.plants,
     enabled: session !== null && session !== undefined,
     staleTime: Infinity,
-    queryFn: ({ signal }) =>
-      runRequest(() => client.GET('/mdm/plants', { params: { query: { size: 100 } }, signal })),
+    queryFn: (context) => fetchPlantList(context, client, { includeInactive: false }),
     select: (data): TracePlant[] =>
       plantsInScope(session?.scopes ?? [], data.items)
         .filter((plant) => plant.isActive)

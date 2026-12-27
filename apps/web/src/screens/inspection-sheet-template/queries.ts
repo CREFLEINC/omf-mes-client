@@ -3,6 +3,7 @@ import { readEveryPage } from '@omf-mes/api-client';
 import { keepPreviousData, useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchBusinessUnitList } from '../../patterns/business-unit-list';
 import { runRequest } from '../../patterns/request';
 import type { VersionAuditEvent } from '../inspection-standard/version-history';
 
@@ -78,10 +79,8 @@ export const useBusinessUnitNames = () => {
   return useQuery({
     queryKey: templateKeys.businessUnits,
     staleTime: Infinity,
-    queryFn: async ({ signal }) => {
-      const page = await runRequest(() =>
-        client.GET('/mdm/business-units', { params: { query: { includeInactive: true } }, signal }),
-      );
+    queryFn: async (context) => {
+      const page = await fetchBusinessUnitList(context, client, { includeInactive: true });
       return new Map(
         page.items.map((unit) => [
           unit.businessUnitId,

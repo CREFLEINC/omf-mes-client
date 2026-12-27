@@ -4,6 +4,7 @@ import { useQuery, type QueryClient, type UseQueryResult } from '@tanstack/react
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import type { MasterDataPlant } from '../../patterns/master-data-plant';
+import { fetchPlantList } from '../../patterns/plant-list';
 import { runRequest } from '../../patterns/request';
 import type {
   Candidate,
@@ -46,14 +47,8 @@ export const usePlants = (enabled = true): UseQueryResult<Plant[]> => {
   return useQuery({
     queryKey: workRecordKeys.plants,
     enabled,
-    queryFn: async ({ signal }) =>
-      (
-        await fetchAllPages((page, size) =>
-          runRequest(() =>
-            client.GET('/mdm/plants', { params: { query: { page, size } }, signal }),
-          ),
-        )
-      ).items,
+    queryFn: async (context) =>
+      (await fetchPlantList(context, client, { includeInactive: false })).items,
     select: (plants) =>
       plants
         .filter((plant) => plant.isActive)

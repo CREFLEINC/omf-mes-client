@@ -2,6 +2,7 @@ import type { components } from '@omf-mes/api-client';
 import { useQuery, type QueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchBusinessUnitList } from '../../patterns/business-unit-list';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { type Session, sessionKeys } from '../../patterns/session';
 import { warehouseListQuery } from '../../patterns/warehouse-filter-bar';
@@ -10,6 +11,7 @@ import { CODE_GROUPS } from './code-options';
 import type { Location, LocationItem, LookupEntry, LookupSources, WarehouseFilters } from './types';
 import { SYSTEM_REISSUE_REASON_CODES } from '../../patterns/reissue-reasons';
 import { localName } from '../../patterns/master-name';
+import { fetchPlantList } from '../../patterns/plant-list';
 import { fetchUomList } from '../../patterns/uom-list';
 
 type PageMeta = components['schemas']['PageMeta'];
@@ -302,10 +304,7 @@ export const usePlantRows = (): UseQueryResult<components['schemas']['Plant'][]>
 
   return useQuery({
     queryKey: lookupKeys.list('plants'),
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/plants', { params: { query: { includeInactive: true } }, signal }),
-      ),
+    queryFn: (context) => fetchPlantList(context, client, { includeInactive: true }),
     select: (data) => data.items,
   });
 };
@@ -315,18 +314,12 @@ export const useLookupOptions = (): LookupResult => {
 
   const plants = useQuery({
     queryKey: lookupKeys.list('plants'),
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/plants', { params: { query: { includeInactive: true } }, signal }),
-      ),
+    queryFn: (context) => fetchPlantList(context, client, { includeInactive: true }),
   });
 
   const businessUnits = useQuery({
     queryKey: lookupKeys.list('business-units'),
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/business-units', { params: { query: { includeInactive: true } }, signal }),
-      ),
+    queryFn: (context) => fetchBusinessUnitList(context, client, { includeInactive: true }),
   });
 
   const uoms = useQuery({

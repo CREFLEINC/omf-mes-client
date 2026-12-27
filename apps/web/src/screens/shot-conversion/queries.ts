@@ -1,7 +1,9 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchBusinessUnitList } from '../../patterns/business-unit-list';
 import type { LookupEntry as SharedLookupEntry, LookupSource } from '../../patterns/lookup-display';
+import { fetchPlantList } from '../../patterns/plant-list';
 import { runRequest } from '../../patterns/request';
 import {
   POLICY_CODES,
@@ -70,6 +72,11 @@ export interface LookupResult extends LookupSource<LookupEntry> {
 
 const NO_ENTRIES: LookupEntry[] = [];
 
+interface LookupPage {
+  items: readonly unknown[];
+  page: PageMeta;
+}
+
 const useLookup = (
   key: string,
   path: '/mdm/items' | '/mdm/processes' | '/mdm/plants' | '/mdm/business-units',
@@ -79,8 +86,18 @@ const useLookup = (
 
   const query = useQuery({
     queryKey: ['lookups', key] as const,
-    queryFn: ({ signal }) =>
-      runRequest(() => client.GET(path, { params: { query: { includeInactive: true } }, signal })),
+    queryFn: async (context): Promise<LookupPage> => {
+      if (path === '/mdm/plants') {
+        return fetchPlantList(context, client, { includeInactive: true });
+      }
+      if (path === '/mdm/business-units') {
+        return fetchBusinessUnitList(context, client, { includeInactive: true });
+      }
+
+      return runRequest(() =>
+        client.GET(path, { params: { query: { includeInactive: true } }, signal: context.signal }),
+      );
+    },
   });
 
   const data = query.data;
@@ -137,10 +154,7 @@ export const usePlantBusinessUnitId = (plantId: number | null): number | null =>
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: ['lookups', 'plants'] as const,
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/plants', { params: { query: { includeInactive: true } }, signal }),
-      ),
+    queryFn: (context) => fetchPlantList(context, client, { includeInactive: true }),
   });
 
   if (plantId === null) return null;

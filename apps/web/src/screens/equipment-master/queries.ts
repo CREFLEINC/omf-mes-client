@@ -6,6 +6,7 @@ import { IN_SERVICE_STATUS_CODE, type CodeValue } from './code-options';
 import { runRequest } from '../../patterns/request';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import type { LookupSource } from '../../patterns/lookup-display';
+import { fetchPlantList } from '../../patterns/plant-list';
 import { fetchUomList } from '../../patterns/uom-list';
 import type {
   EquipmentFilters,
@@ -280,10 +281,7 @@ export const useLookupOptions = (): LookupResult => {
 
   const plants = useQuery({
     queryKey: lookupKeys.list('plants'),
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/plants', { params: { query: { includeInactive: true } }, signal }),
-      ),
+    queryFn: (context) => fetchPlantList(context, client, { includeInactive: true }),
   });
 
   return {
