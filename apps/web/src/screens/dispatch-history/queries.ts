@@ -9,6 +9,7 @@ import type {
   DispatchQuery,
   NotificationEvent,
 } from './types';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 export const PAGE_SIZE = 100;
 const DELIVERY_SIZE = 200;
@@ -80,11 +81,13 @@ export const useDepartments = (): UseQueryResult<Department[]> => {
     queryKey: dispatchHistoryKeys.departments,
     queryFn: async ({ signal }) =>
       (
-        await runRequest(() =>
-          client.GET('/mdm/departments', {
-            params: { query: { includeInactive: true, size: 100 } },
-            signal,
-          }),
+        await fetchAllPages((page, size) =>
+          runRequest(() =>
+            client.GET('/mdm/departments', {
+              params: { query: { includeInactive: true, page, size } },
+              signal,
+            }),
+          ),
         )
       ).items,
   });

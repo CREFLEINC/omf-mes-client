@@ -7,6 +7,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { masterName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 export interface NameLookup {
   labelOf: (id: number | string | undefined) => string;
@@ -17,8 +18,6 @@ export interface NameLookup {
 }
 
 export const NAME_UNKNOWN = messages.workOrderProgress.nameUnknown;
-
-export const LOOKUP_SIZE = 200;
 
 interface LookupPage {
   entries: { value: string; label: string; optionLabel?: string; plantId?: number }[];
@@ -106,11 +105,13 @@ const useProductionLinePage = () => {
   return useQuery({
     queryKey: ['work-order-progress', 'production-lines'] as const,
     queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/production-lines', {
-          params: { query: { includeInactive: true, size: LOOKUP_SIZE } },
-          signal,
-        }),
+      const data = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/production-lines', {
+            params: { query: { includeInactive: true, page, size } },
+            signal,
+          }),
+        ),
       );
 
       return {
@@ -159,11 +160,13 @@ export const useShiftLookup = (): NameLookup => {
   const query = useQuery({
     queryKey: ['work-order-progress', 'shifts'] as const,
     queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/shifts', {
-          params: { query: { includeInactive: true, page: 1, size: LOOKUP_SIZE } },
-          signal,
-        }),
+      const data = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/shifts', {
+            params: { query: { includeInactive: true, page, size } },
+            signal,
+          }),
+        ),
       );
 
       return {
@@ -186,11 +189,13 @@ export const useProcessLookup = (): NameLookup => {
   const query = useQuery({
     queryKey: ['work-order-progress', 'processes'] as const,
     queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/processes', {
-          params: { query: { includeInactive: true, size: LOOKUP_SIZE } },
-          signal,
-        }),
+      const data = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/processes', {
+            params: { query: { includeInactive: true, page, size } },
+            signal,
+          }),
+        ),
       );
 
       return {

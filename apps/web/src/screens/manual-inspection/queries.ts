@@ -11,6 +11,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { plantToday } from '../../patterns/plant-time';
 import { runRequest } from '../../patterns/request';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 type Client = ApiClient['client'];
 
@@ -145,8 +146,10 @@ export const useProcessOptions = (): UseQueryResult<PickOption[]> => {
   return useQuery({
     queryKey: manualInspectionKeys.processes,
     queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/processes', { params: { query: {} }, signal }),
+      const data = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/processes', { params: { query: { page, size } }, signal }),
+        ),
       );
       return data.items
         .filter((process) => process.isActive)
@@ -163,18 +166,18 @@ export const useProcessOptions = (): UseQueryResult<PickOption[]> => {
   });
 };
 
-const LINE_PAGE_SIZE = 200;
-
 export const useProductionLineOptions = (): UseQueryResult<PickOption[]> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: manualInspectionKeys.lines,
     queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/production-lines', {
-          params: { query: { page: 1, size: LINE_PAGE_SIZE } },
-          signal,
-        }),
+      const data = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/production-lines', {
+            params: { query: { page, size } },
+            signal,
+          }),
+        ),
       );
       return data.items.map((line) => ({
         value: String(line.productionLineId),

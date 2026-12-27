@@ -7,11 +7,11 @@ import { usePopIdentity } from './pop-identity';
 import { PuButton, PuDialog } from './pop-uniform';
 import { runRequest } from './request';
 import { confirmWorkerSession, useWorkerSession } from './worker-session';
+import { fetchAllPages } from './fetch-all-pages';
 
 const t = messages.popChrome.shiftCheck;
 
 const SHIFT_STALE_MS = 10 * 60 * 1000;
-const SHIFT_PAGE_SIZE = 50;
 const TICK_MS = 20_000;
 
 const pad = (value: number): string => String(value).padStart(2, '0');
@@ -46,11 +46,13 @@ const useShiftStartTimes = (enabled: boolean): readonly string[] | null => {
     refetchInterval: SHIFT_STALE_MS,
     retry: false,
     queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/shifts', {
-          params: { query: { page: 1, size: SHIFT_PAGE_SIZE } },
-          signal,
-        }),
+      const data = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/shifts', {
+            params: { query: { page, size } },
+            signal,
+          }),
+        ),
       );
 
       return data.items.filter((shift) => shift.isActive).map((shift) => shift.startTime);

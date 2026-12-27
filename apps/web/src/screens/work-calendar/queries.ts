@@ -155,11 +155,13 @@ export const useCalendarApplications = (
         throw new Error('캘린더를 고르기 전에는 적용 대상을 조회하지 않습니다.');
       }
 
-      return runRequest(() =>
-        client.GET('/mdm/work-calendar-applications', {
-          params: { query: { workCalendarId } },
-          signal,
-        }),
+      return fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/work-calendar-applications', {
+            params: { query: { workCalendarId, page, size } },
+            signal,
+          }),
+        ),
       );
     },
   });
@@ -171,11 +173,13 @@ export const usePlantApplications = (): UseQueryResult<ApplicationListResponse> 
   return useQuery({
     queryKey: applicationKeys.ofType('PLANT'),
     queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/work-calendar-applications', {
-          params: { query: { targetTypeCode: 'PLANT' } },
-          signal,
-        }),
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/work-calendar-applications', {
+            params: { query: { targetTypeCode: 'PLANT', page, size } },
+            signal,
+          }),
+        ),
       ),
   });
 };

@@ -286,8 +286,6 @@ export const usePendingPqcRequests = (
   });
 };
 
-const SHIFT_PAGE_SIZE = 50;
-
 export const useShifts = (): UseQueryResult<ReadonlyMap<number, Shift>> => {
   const { client } = useApiClient();
 
@@ -296,11 +294,13 @@ export const useShifts = (): UseQueryResult<ReadonlyMap<number, Shift>> => {
     staleTime: 10 * 60 * 1000,
     retry: false,
     queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/shifts', {
-          params: { query: { page: 1, size: SHIFT_PAGE_SIZE } },
-          signal,
-        }),
+      const data = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/shifts', {
+            params: { query: { page, size } },
+            signal,
+          }),
+        ),
       );
 
       return new Map(data.items.map((shift) => [shift.shiftId, shift]));

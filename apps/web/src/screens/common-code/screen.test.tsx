@@ -232,7 +232,7 @@ const isDepartmentOptionsRequest = (request: Request): boolean => {
     url.searchParams.get('includeInactive') === 'true' &&
     !url.searchParams.has('q') &&
     !url.searchParams.has('businessUnitId') &&
-    !url.searchParams.has('page')
+    url.searchParams.get('size') === '200'
   );
 };
 

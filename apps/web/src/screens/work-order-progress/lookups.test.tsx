@@ -7,7 +7,7 @@ import {
   type StubFetch,
   itemTextsResponse,
 } from '../../test/api-harness';
-import { LOOKUP_SIZE, useItemNames, useProcessLookup, useProductionLineLookup } from './lookups';
+import { useItemNames, useProcessLookup, useProductionLineLookup } from './lookups';
 
 const ITEM = {
   itemId: 5001,
@@ -110,6 +110,38 @@ describe('useProcessLookup', () => {
       expect(stubbed.urls).toHaveLength(1);
     });
     expect(stubbed.urls[0]).toContain('includeInactive=true');
+  });
+
+  it('공정이 한 쪽을 넘으면 다음 쪽까지 읽어 뒤쪽 공정의 이름도 찾는다', async () => {
+    const processes = Array.from({ length: 230 }, (_, index) => ({
+      ...PROCESS,
+      processId: 100 + index,
+      processCode: `SYN-PR-${String(index)}`,
+      processName: `합성 공정 ${String(index)}`,
+    }));
+    const paged: StubFetch = async (request) => {
+      const params = new URL(request.url).searchParams;
+      const page = Number(params.get('page') ?? '1');
+      const size = Number(params.get('size') ?? '50');
+      const start = (page - 1) * size;
+
+      return jsonResponse({
+        items: processes.slice(start, start + size),
+        page: { page, size, total: processes.length },
+      });
+    };
+
+    const { result } = renderHookWithProviders(() => useProcessLookup(), {
+      ...WITH_SESSION,
+      fetch: paged,
+    });
+
+    await waitFor(() => {
+      expect(result.current.isPending).toBe(false);
+    });
+
+    expect(result.current.labelOf(329)).toBe('합성 공정 229');
+    expect(result.current.isTruncated).toBe(false);
   });
 });
 

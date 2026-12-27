@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
 import type { LookupEntry, PageMeta } from './types';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 const t = messages.toolPmResult;
 
@@ -37,7 +38,9 @@ export const useToolOptions = (): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.tools,
     queryFn: ({ signal }) =>
-      runRequest(() => client.GET('/mdm/molds', { params: { query: {} }, signal })),
+      fetchAllPages((page, size) =>
+        runRequest(() => client.GET('/mdm/molds', { params: { query: { page, size } }, signal })),
+      ),
   });
   const data = query.data;
 
@@ -62,7 +65,9 @@ export const useUserOptions = (): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.users,
     queryFn: ({ signal }) =>
-      runRequest(() => client.GET('/app/users', { params: { query: {} }, signal })),
+      fetchAllPages((page, size) =>
+        runRequest(() => client.GET('/app/users', { params: { query: { page, size } }, signal })),
+      ),
   });
   const data = query.data;
 

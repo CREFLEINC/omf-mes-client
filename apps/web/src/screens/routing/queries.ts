@@ -19,6 +19,7 @@ import type {
   LatestRoutingStatus,
 } from './types';
 import { localName } from '../../patterns/master-name';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 type PageMeta = components['schemas']['PageMeta'];
 type Item = components['schemas']['Item'];
@@ -395,8 +396,13 @@ export const useProcessOptions = (): ProcessLookupResult => {
   const processes = useQuery({
     queryKey: processKeys.options,
     queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/processes', { params: { query: { includeInactive: true } }, signal }),
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/processes', {
+            params: { query: { includeInactive: true, page, size } },
+            signal,
+          }),
+        ),
       ),
   });
 

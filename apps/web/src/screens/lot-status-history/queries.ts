@@ -26,6 +26,7 @@ import {
   type LotStatusRow,
   type LotStatusSummaryView,
 } from './types';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 type Client = ApiClient['client'];
 type PageMeta = components['schemas']['PageMeta'];
@@ -58,11 +59,13 @@ export const useLotActorOptions = (enabled: boolean): UseQueryResult<LotActorLis
     queryKey: lotStatusKeys.actors,
     enabled,
     queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/app/users', {
-          params: { query: { includeInactive: true, size: 200 } },
-          signal,
-        }),
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/app/users', {
+            params: { query: { includeInactive: true, page, size } },
+            signal,
+          }),
+        ),
       ),
   });
 };

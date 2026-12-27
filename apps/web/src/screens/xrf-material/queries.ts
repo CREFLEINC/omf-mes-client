@@ -5,6 +5,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { runRequest } from '../../patterns/request';
 import type { XrfMaterial } from './material-form';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 type PageMeta = components['schemas']['PageMeta'];
 type CodeValue = components['schemas']['CodeValue'];
@@ -30,8 +31,6 @@ export const xrfMaterialKeys = {
 export const xrfMaterialDetailPath = (xrfMaterialId: number): string =>
   `/quality/xrf-materials/${String(xrfMaterialId)}`;
 
-const LIST_SIZE = 200;
-
 export const useXrfMaterialList = (
   filters: XrfMaterialFilters,
   enabled = true,
@@ -43,18 +42,20 @@ export const useXrfMaterialList = (
     enabled,
     placeholderData: keepPreviousData,
     queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/quality/xrf-materials', {
-          params: {
-            query: {
-              ...(filters.q.trim() === '' ? {} : { q: filters.q.trim() }),
-              includeInactive: filters.includeInactive,
-              page: 1,
-              size: LIST_SIZE,
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/quality/xrf-materials', {
+            params: {
+              query: {
+                ...(filters.q.trim() === '' ? {} : { q: filters.q.trim() }),
+                includeInactive: filters.includeInactive,
+                page,
+                size,
+              },
             },
-          },
-          signal,
-        }),
+            signal,
+          }),
+        ),
       ),
   });
 };
