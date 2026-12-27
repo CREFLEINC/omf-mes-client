@@ -1,6 +1,12 @@
 export { createApiClient, type ApiClient, type ApiClientOptions } from './client';
 export { createEtagStore, type EtagStore } from './etag-store';
 export {
+  READ_RETRY_LIMIT,
+  isRetryableReadFailure,
+  readRetryDelayMs,
+  shouldRetryRead,
+} from './read-retry';
+export {
   DEFAULT_REQUEST_DEADLINES,
   deadlineOf,
   isRequestTimeout,
