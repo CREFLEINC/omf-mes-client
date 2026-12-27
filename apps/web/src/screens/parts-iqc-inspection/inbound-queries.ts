@@ -10,7 +10,7 @@ import {
 import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { INSPECTION_HUB_COUNTS_KEY } from '../../patterns/inspection-hub-counts';
+import { PENDING_COUNTS_KEY } from '../../patterns/pending-counts-key';
 import { runRequest } from '../../patterns/request';
 
 type Client = ReturnType<typeof useApiClient>['client'];
@@ -33,7 +33,7 @@ export const INBOUND_INVALIDATE: readonly (readonly unknown[])[] = [
   ROOT,
   ['iqc-inspection'],
   ['parts-iqc-inspection'],
-  INSPECTION_HUB_COUNTS_KEY,
+  PENDING_COUNTS_KEY,
 ];
 
 export const fetchInboundInspection = (

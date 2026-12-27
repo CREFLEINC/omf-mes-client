@@ -28,24 +28,7 @@ import {
   isNavEntryAllowed,
   matchesNavEntry,
 } from './nav-filter';
-import {
-  APPROVAL_INBOX_PATH,
-  NOTIFICATION_CENTER_PATH,
-  useApprovalPendingCount,
-  useNotificationUnreadCount,
-} from './inbox-pending';
 import { HubTabs } from './hub-tabs';
-import {
-  INBOUND_WORK_RECORD_PATH,
-  useInboundFinalizePendingCount,
-} from './inbound-finalize-pending';
-import {
-  IQC_PATH,
-  OQC_PATH,
-  PQC_PATH,
-  useInspectionPendingCount,
-  useIqcPendingCount,
-} from './iqc-pending';
 import { NavGroup } from './nav-group';
 import { OpenScreenTabs, useOpenScreens } from './open-screen-tabs';
 import {
@@ -56,6 +39,15 @@ import {
   type NavEntry,
   type NavTab,
 } from './nav-tree';
+import {
+  APPROVAL_INBOX_PATH,
+  INBOUND_WORK_RECORD_PATH,
+  IQC_PATH,
+  NOTIFICATION_CENTER_PATH,
+  OQC_PATH,
+  PQC_PATH,
+  usePendingCounts,
+} from './pending-counts';
 import { SHELL_BRAND } from './shell-label';
 
 const t = messages.shellNav;
@@ -276,35 +268,34 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   };
   const allowedGroups = filterNavGroupsByAccess(NAV_GROUPS, access);
 
-  const iqcCount = useIqcPendingCount(access.allows(IQC_PATH));
-  const iqcBadge: ReactNode =
-    iqcCount !== undefined && iqcCount > 0 ? (
-      <Badge count={iqcCount} max={9} aria-label={t.iqcPending(iqcCount)} />
-    ) : null;
-  const pqcCount = useInspectionPendingCount('PQC', access.allows(PQC_PATH));
-  const oqcCount = useInspectionPendingCount('OQC', access.allows(OQC_PATH));
-  const pendingBadge = (count: number | undefined, label: (count: number) => string): ReactNode =>
-    count !== undefined && count > 0 ? (
-      <Badge count={count} max={9} aria-label={label(count)} />
-    ) : null;
-  const finalizePendingCount = useInboundFinalizePendingCount(
-    access.allows(INBOUND_WORK_RECORD_PATH),
+  const counts = usePendingCounts(access.allows);
+  const countOn = (path: string, count: number | undefined): number =>
+    access.allows(path) ? (count ?? 0) : 0;
+  const pendingBadge = (count: number, label: (count: number) => string): ReactNode =>
+    count > 0 ? <Badge count={count} max={9} aria-label={label(count)} /> : null;
+
+  const iqcCount = countOn(IQC_PATH, counts.iqc);
+  const pqcCount = countOn(PQC_PATH, counts.pqc);
+  const oqcCount = countOn(OQC_PATH, counts.oqc);
+  const finalizeCount = countOn(INBOUND_WORK_RECORD_PATH, counts.inboundFinalize);
+  const approvalCount = countOn(
+    APPROVAL_INBOX_PATH,
+    (counts.approvalMyTurn ?? 0) + (counts.approvalRequested ?? 0),
   );
+  const unreadCount = countOn(NOTIFICATION_CENTER_PATH, counts.unreadNotifications);
+
   const tabBadgeOf = (path: string): ReactNode =>
     path === IQC_PATH
-      ? iqcBadge
+      ? pendingBadge(iqcCount, t.iqcPending)
       : path === PQC_PATH
         ? pendingBadge(pqcCount, t.pqcPending)
         : path === OQC_PATH
           ? pendingBadge(oqcCount, t.oqcPending)
           : path === INBOUND_WORK_RECORD_PATH
-            ? pendingBadge(finalizePendingCount, t.inboundFinalizePending)
+            ? pendingBadge(finalizeCount, t.inboundFinalizePending)
             : null;
-  const hubCount = (iqcCount ?? 0) + (pqcCount ?? 0) + (oqcCount ?? 0);
-  const hubBadge = pendingBadge(hubCount, t.inspectionPending);
-  const approvalCount = useApprovalPendingCount(access.allows(APPROVAL_INBOX_PATH));
+  const hubBadge = pendingBadge(iqcCount + pqcCount + oqcCount, t.inspectionPending);
   const approvalBadge = pendingBadge(approvalCount, t.approvalPending);
-  const unreadCount = useNotificationUnreadCount(access.allows(NOTIFICATION_CENTER_PATH));
   const unreadBadge = pendingBadge(unreadCount, t.notificationUnread);
   const badgeOf = (paths: readonly string[]): ReactNode =>
     paths.includes(IQC_PATH) || paths.includes(PQC_PATH) || paths.includes(OQC_PATH)

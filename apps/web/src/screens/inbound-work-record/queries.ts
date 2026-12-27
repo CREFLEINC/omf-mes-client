@@ -23,7 +23,6 @@ export const workRecordKeys = {
   lists: [...ROOT, 'list'] as const,
   list: (view: View, plantId: number, from: string, to: string) =>
     [...ROOT, 'list', view, plantId, from, to] as const,
-  finalizePending: (plantId: number) => [...ROOT, 'finalize-pending', plantId] as const,
   detail: (inboundLotId: number) => [...ROOT, 'detail', inboundLotId] as const,
   candidates: (inboundLotId: number) => [...ROOT, 'candidates', inboundLotId] as const,
   replacementCandidates: (inboundLotId: number) =>
