@@ -13,6 +13,8 @@ import { masterName } from './master-name';
 import type { ReferenceResolver } from './reference';
 import { runRequest } from './request';
 
+const MASTER_PAGE_SIZE = 200;
+
 export const masterKeys = {
   item: (itemId: number | null) => ['master-item', itemId] as const,
   itemSearch: (term: string) => ['master-item-search', term] as const,
@@ -67,11 +69,16 @@ export const useUomCodes = (enabled: boolean): UseQueryResult<Map<number, string
     queryKey: masterKeys.uoms(),
     enabled,
     queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
+      const { rows } = await readEveryPage((page) =>
+        runRequest(() =>
+          client.GET('/mdm/uoms', {
+            params: { query: { includeInactive: true, page, size: MASTER_PAGE_SIZE } },
+            signal,
+          }),
+        ),
       );
 
-      return new Map(data.items.map((uom) => [uom.uomId, uom.uomCode]));
+      return new Map(rows.map((uom) => [uom.uomId, uom.uomCode]));
     },
   });
 };
@@ -272,15 +279,17 @@ export const useDefectCodes = (enabled: boolean): UseQueryResult<Map<number, Def
     queryKey: masterKeys.defectCodes(),
     enabled,
     queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/quality/defect-codes', {
-          params: { query: { includeInactive: true, size: 200 } },
-          signal,
-        }),
+      const { rows } = await readEveryPage((page) =>
+        runRequest(() =>
+          client.GET('/quality/defect-codes', {
+            params: { query: { includeInactive: true, page, size: MASTER_PAGE_SIZE } },
+            signal,
+          }),
+        ),
       );
 
       return new Map(
-        data.items.map((code) => [
+        rows.map((code) => [
           code.defectCodeId,
           { defectCode: code.defectCode, defectName: masterName(code, code.defectName) },
         ]),
