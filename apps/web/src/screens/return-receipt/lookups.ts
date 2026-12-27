@@ -7,6 +7,7 @@ import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
 import { codeValueName, masterName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
 import {
   CUSTOMER_ROLE,
   LOOKUP_PAGE_SIZE,
@@ -50,10 +51,8 @@ export const useUomLookup = (): ReceiptLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: [ROOT, 'uoms'],
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchUomList(context, client);
 
       return {
         entries: data.items.map((uom) => ({

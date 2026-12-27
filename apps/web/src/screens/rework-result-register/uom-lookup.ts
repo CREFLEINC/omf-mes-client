@@ -1,27 +1,20 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { runRequest } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
 
 export interface UomLookup {
   labelOf: (uomId: number | undefined) => string | null;
   decimalScaleOf: (uomId: number | undefined) => number;
 }
 
-const UOM_OPTION_SIZE = 100;
-
 export const useUomLookup = (): UomLookup => {
   const { client } = useApiClient();
 
   const query = useQuery({
     queryKey: ['rework-result-register', 'uoms'] as const,
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', {
-          params: { query: { includeInactive: true, size: UOM_OPTION_SIZE } },
-          signal,
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchUomList(context, client);
 
       return new Map(
         data.items.map((uom) => [

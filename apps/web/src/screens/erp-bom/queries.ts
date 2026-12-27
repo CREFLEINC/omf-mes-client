@@ -7,6 +7,7 @@ import type { BomTreeSource } from '../../patterns/bom-tree';
 import { runRequest, toApiError } from '../../patterns/request';
 import type { Bom, ErpBomComponent } from './types';
 import { localName } from '../../patterns/master-name';
+import { fetchUomList } from '../../patterns/uom-list';
 
 const t = messages.erpBom;
 
@@ -72,10 +73,8 @@ export const useUomNames = (): NameOf => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: erpBomKeys.uoms,
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchUomList(context, client);
       return data.items.map((item) => ({ value: String(item.uomId), label: item.uomCode }));
     },
   });

@@ -6,6 +6,7 @@ import { useApiClient } from '../../patterns/api-context';
 import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
 import { masterName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
 
 type Warehouse = components['schemas']['Warehouse'];
 
@@ -79,10 +80,8 @@ export const useUomLookup = (): ExpeditedLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: ['expedited-shipment-lookups', 'uoms'],
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchUomList(context, client);
 
       return {
         entries: data.items.map((uom) => ({

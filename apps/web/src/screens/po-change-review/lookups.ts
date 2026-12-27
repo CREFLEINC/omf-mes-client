@@ -5,6 +5,7 @@ import { useApiClient } from '../../patterns/api-context';
 import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
 import { codeValueName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
 
 const EMPTY_ENTRIES: LookupEntry[] = [];
 
@@ -12,10 +13,8 @@ export const useUomLookup = (): LookupSource => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: ['po-change-review-lookups', 'uoms'],
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchUomList(context, client);
 
       return data.items.map((uom) => ({
         value: String(uom.uomId),

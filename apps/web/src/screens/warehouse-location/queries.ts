@@ -10,6 +10,7 @@ import { CODE_GROUPS } from './code-options';
 import type { Location, LocationItem, LookupEntry, LookupSources, WarehouseFilters } from './types';
 import { SYSTEM_REISSUE_REASON_CODES } from '../../patterns/reissue-reasons';
 import { localName } from '../../patterns/master-name';
+import { fetchUomList } from '../../patterns/uom-list';
 
 type PageMeta = components['schemas']['PageMeta'];
 type Warehouse = components['schemas']['Warehouse'];
@@ -330,10 +331,7 @@ export const useLookupOptions = (): LookupResult => {
 
   const uoms = useQuery({
     queryKey: lookupKeys.list('uoms'),
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-      ),
+    queryFn: (context) => fetchUomList(context, client),
   });
 
   const useCodeGroup = (codeGroupCode: string) =>

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
 import type { PageMeta, SelectOption } from './types';
 
 const t = messages.productionOrder;
@@ -103,10 +104,7 @@ export const useUomReferenceLookup = (): ReferenceLookupResult & {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: productionOrderReferenceKeys.uoms,
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-      ),
+    queryFn: (context) => fetchUomList(context, client),
   });
 
   return {

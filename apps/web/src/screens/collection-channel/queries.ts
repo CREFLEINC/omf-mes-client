@@ -2,6 +2,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
 import type { CodeOption } from './options';
 import type {
   CollectionChannel,
@@ -177,10 +178,7 @@ export const useUomLookup = (): UomLookupResult => {
 
   const uoms = useQuery({
     queryKey: ['lookups', 'uoms'] as const,
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-      ),
+    queryFn: (context) => fetchUomList(context, client),
   });
 
   const data = uoms.data;
@@ -307,10 +305,7 @@ export const useUomCodeById = (): Map<number, string> => {
 
   const uoms = useQuery({
     queryKey: ['lookups', 'uoms'] as const,
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-      ),
+    queryFn: (context) => fetchUomList(context, client),
   });
 
   return new Map((uoms.data?.items ?? []).map((uom) => [uom.uomId, uom.uomCode]));

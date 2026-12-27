@@ -8,6 +8,7 @@ import type { LookupEntry, PageMeta } from './types';
 import { locationLabelWithRole } from '../../patterns/system-location';
 import { warehouseLocalName } from '../../patterns/warehouse-name';
 import { useAllPartners } from '../../patterns/all-partners';
+import { fetchUomList } from '../../patterns/uom-list';
 
 const t = messages.stockStatus;
 
@@ -263,10 +264,7 @@ export const useUomOptions = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.uoms,
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-      ),
+    queryFn: (context) => fetchUomList(context, client),
   });
 
   const data = query.data;

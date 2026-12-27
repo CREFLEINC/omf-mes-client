@@ -6,6 +6,7 @@ import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
 import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { masterName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
 import { SEVERITY_CODE_GROUP, type CodeOption } from './codes';
 import type { PageMeta } from './types';
 
@@ -36,10 +37,8 @@ export const useUomLookup = (): RequestLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: [ROOT, 'uoms'],
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchUomList(context, client);
 
       return {
         entries: data.items.map((uom) => ({

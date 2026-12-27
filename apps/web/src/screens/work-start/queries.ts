@@ -24,6 +24,7 @@ import type { Shift } from './shift';
 import { EMERGENCY_WORK_ORDER_TYPE_CODE } from './work-order-type';
 import type { ListOrder } from '../../patterns/pop-list-order';
 import { localName } from '../../patterns/master-name';
+import { fetchUomList } from '../../patterns/uom-list';
 
 type Client = ApiClient['client'];
 
@@ -251,10 +252,8 @@ export const useUomCodes = (): UseQueryResult<Map<number, string>> => {
 
   return useQuery({
     queryKey: workStartKeys.uoms(),
-    queryFn: async ({ signal }): Promise<Map<number, string>> => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-      );
+    queryFn: async (context): Promise<Map<number, string>> => {
+      const data = await fetchUomList(context, client);
 
       return new Map(data.items.map((uom) => [uom.uomId, uom.uomCode]));
     },

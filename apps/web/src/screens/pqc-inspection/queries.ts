@@ -3,6 +3,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
 import type { CodeValueResponse } from './code-options';
 import type { CoverageDraft } from './coverage';
 import type { InspectionMeasurementInput } from './measurement-draft';
@@ -159,10 +160,8 @@ export const useUoms = (): UseQueryResult<Uom[]> => {
 
   return useQuery({
     queryKey: ['pqc-inspection', 'uoms'] as const,
-    queryFn: async ({ signal }): Promise<Uom[]> => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-      );
+    queryFn: async (context): Promise<Uom[]> => {
+      const data = await fetchUomList(context, client);
 
       return data.items;
     },

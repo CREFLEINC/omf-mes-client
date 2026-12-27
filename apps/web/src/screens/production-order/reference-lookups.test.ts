@@ -121,12 +121,15 @@ describe('production-order reference lookups', () => {
     });
     expect(typeof result.current.plants.refetch).toBe('function');
     expect(typeof result.current.uoms.refetch).toBe('function');
-    expect(urls).toHaveLength(3);
     for (const url of urls) {
       expect(url.searchParams.get('includeInactive')).toBe('true');
-      expect(url.searchParams.has('page')).toBe(false);
-      expect(url.searchParams.has('size')).toBe(false);
     }
+    const paged = urls.filter((url) => url.searchParams.has('size'));
+    expect(urls.length - paged.length).toBe(2);
+    expect(paged.map((url) => `${url.pathname} ${url.searchParams.get('page')}`)).toEqual([
+      `${UOMS_PATH} 1`,
+      `${UOMS_PATH} 2`,
+    ]);
     expect(productionOrderReferenceKeys.plants).not.toEqual(productionOrderReferenceKeys.uoms);
     expect(productionOrderReferenceKeys.businessUnits).not.toEqual(
       productionOrderReferenceKeys.plants,

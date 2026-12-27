@@ -10,6 +10,7 @@ import { isDisposalPartnerRolePending, type DisposalPartnerRoleCode } from './co
 import type { LookupEntry, LotEntry, PageMeta, WarehouseEntry } from './types';
 import { locationOptionLabel } from '../../patterns/location-label';
 import { useAllPartners } from '../../patterns/all-partners';
+import { fetchUomList } from '../../patterns/uom-list';
 
 const t = messages.disposalIssue;
 
@@ -199,10 +200,7 @@ export const useUomOptions = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.uoms,
     enabled,
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-      ),
+    queryFn: (context) => fetchUomList(context, client),
   });
 
   const data = query.data;

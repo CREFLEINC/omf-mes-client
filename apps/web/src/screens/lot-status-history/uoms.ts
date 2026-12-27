@@ -1,19 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { runRequest } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
 
 export const useUomCodeOf = (): ((uomId: number | null) => string | null) => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: ['lot-status-history', 'uoms'] as const,
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', {
-          params: { query: { includeInactive: true, size: 200 } },
-          signal,
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchUomList(context, client);
       return new Map(data.items.map((uom) => [uom.uomId, uom.uomCode]));
     },
   });

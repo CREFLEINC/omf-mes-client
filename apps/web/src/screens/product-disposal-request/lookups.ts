@@ -6,13 +6,18 @@ import { useApiClient } from '../../patterns/api-context';
 import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
 import { masterName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
+import type { SharedMasterReader } from '../../patterns/shared-master-list';
+import { fetchUomList } from '../../patterns/uom-list';
 
 const EMPTY_ENTRIES: LookupEntry[] = [];
 
 const nameOr = (value: string): string =>
   value.trim() === '' ? messages.common.reference.unknown : value;
 
-const useLookup = (key: string, load: () => Promise<LookupEntry[]>): LookupSource => {
+const useLookup = (
+  key: string,
+  load: (reader: SharedMasterReader) => Promise<LookupEntry[]>,
+): LookupSource => {
   const query = useQuery({ queryKey: ['product-disposal-lookups', key], queryFn: load });
 
   return {
@@ -83,10 +88,8 @@ export const useItemNames = (itemIds: readonly (number | null)[]): ItemNameLooku
 export const useUomLookup = (): LookupSource => {
   const { client } = useApiClient();
 
-  return useLookup('uoms', async () => {
-    const data = await runRequest(() =>
-      client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
-    );
+  return useLookup('uoms', async (reader) => {
+    const data = await fetchUomList(reader, client);
 
     return data.items.map((uom) => ({
       value: String(uom.uomId),

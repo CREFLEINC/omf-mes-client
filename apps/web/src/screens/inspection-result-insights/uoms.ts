@@ -6,6 +6,7 @@ import { useInspectionResults } from './queries';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
 
 export const useItemUomCode = (itemId: string): string | null => {
   const { client } = useApiClient();
@@ -27,13 +28,8 @@ export const useUomCodeOf = (isEnabled = true): ((uomId: number | undefined) => 
   const uoms = useQuery({
     queryKey: ['inspection-result-insights', 'uoms'],
     enabled: isEnabled,
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', {
-          params: { query: { includeInactive: true, size: 200 } },
-          signal,
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchUomList(context, client);
       return new Map(data.items.map((uom) => [uom.uomId, uom.uomCode]));
     },
   });

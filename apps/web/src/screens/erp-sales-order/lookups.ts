@@ -8,6 +8,7 @@ import { masterName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
 import type { SelectOption } from './types';
 import { useAllPartners, type AllPartners } from '../../patterns/all-partners';
+import { fetchUomList } from '../../patterns/uom-list';
 
 const t = messages.erpSalesOrder;
 
@@ -71,10 +72,8 @@ export const useUomLookup = (enabled: boolean): NameLookup => {
   const query = useQuery({
     queryKey: lookupKeys.uoms,
     enabled,
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchUomList(context, client);
       return data.items.map((item) => ({ value: String(item.uomId), label: item.uomCode }));
     },
   });

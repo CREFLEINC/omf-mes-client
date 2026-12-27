@@ -5,6 +5,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { masterName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
 import type {
   DecisionResponse,
   DecisionView,
@@ -128,7 +129,8 @@ export const useLookups = (): UseQueryResult<Lookups> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: [ROOT, 'lookups'],
-    queryFn: async ({ signal }) => {
+    queryFn: async (context) => {
+      const { signal } = context;
       const [warehouses, releaseReasons, reinstatementReasons, uoms, holdReasons] =
         await Promise.all([
           runRequest(() =>
@@ -149,9 +151,7 @@ export const useLookups = (): UseQueryResult<Lookups> => {
               signal,
             }),
           ),
-          runRequest(() =>
-            client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-          ),
+          fetchUomList(context, client),
           runRequest(() =>
             client.GET('/mdm/code-values', {
               params: { query: { codeGroupCode: 'LOT_HOLD_REASON' } },

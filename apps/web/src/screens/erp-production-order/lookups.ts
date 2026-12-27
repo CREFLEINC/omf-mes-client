@@ -6,6 +6,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { masterName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
 import type { SelectOption } from './types';
 
 const t = messages.erpProductionOrder;
@@ -40,10 +41,8 @@ export const useUomLookup = (): NameLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.uoms,
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchUomList(context, client);
       return data.items.map((item) => ({ value: String(item.uomId), label: item.uomCode }));
     },
   });

@@ -7,6 +7,7 @@ import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
 import { runRequest, toApiError } from '../../patterns/request';
 import type { PageMeta } from './types';
 import { locationOptionLabel } from '../../patterns/location-label';
+import { fetchUomList } from '../../patterns/uom-list';
 
 const t = messages.materialIssueRequest;
 
@@ -199,10 +200,7 @@ export const useUomOptions = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.uoms,
-    queryFn: ({ signal }) =>
-      runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } }, signal }),
-      ),
+    queryFn: (context) => fetchUomList(context, client),
   });
 
   const data = query.data;
