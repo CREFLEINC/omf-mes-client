@@ -45,7 +45,7 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
   },
 
   cutOff: (count: number) =>
-    `Có quá nhiều nhãn nên chỉ hiển thị ${count.toLocaleString('ko-KR')} nhãn.`,
+    `Có quá nhiều nhãn nên chỉ hiển thị ${count.toLocaleString('ko-KR')} nhãn gần nhất.`,
   tabs: {
     label: 'Chế độ xem',
     unprinted: 'Chờ phát hành',

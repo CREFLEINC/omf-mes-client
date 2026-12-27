@@ -43,7 +43,7 @@ export const goodsIssueQr = {
     ],
   },
 
-  cutOff: (count: number) => `라벨이 많아 ${count.toLocaleString('ko-KR')}건만 표시됩니다.`,
+  cutOff: (count: number) => `라벨이 많아 최근 ${count.toLocaleString('ko-KR')}건만 표시됩니다.`,
   tabs: {
     label: '보기',
     unprinted: '발행 대기',

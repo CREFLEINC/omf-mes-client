@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { fetchAllPages, MAX_PAGES, PAGE_SIZE, type PagedResponse } from './fetch-all-pages';
+import {
+  fetchAllPages,
+  fetchNewestPages,
+  MAX_PAGES,
+  PAGE_SIZE,
+  type PagedResponse,
+} from './fetch-all-pages';
 
 const server = (total: number, serverSize?: number) => {
   const calls: { page: number; size: number }[] = [];
@@ -110,6 +116,90 @@ describe('fetchAllPages', () => {
 
     expect(calls.map((call) => call.size)).toEqual([50, 50, 50]);
     expect(result.items).toHaveLength(150);
+    expect(result.truncated).toBe(true);
+  });
+});
+
+describe('fetchNewestPages', () => {
+  const LIMIT = PAGE_SIZE * MAX_PAGES;
+  const self = (item: number): number => item;
+
+  it('상한 안이면 앞쪽부터 끝까지 받는다', async () => {
+    const { calls, fetchPage } = server(936);
+
+    const result = await fetchNewestPages(fetchPage, self);
+
+    expect(result.items).toHaveLength(936);
+    expect(calls.map((call) => call.page)).toEqual([1, 2, 3, 4, 5]);
+    expect(result.truncated).toBe(false);
+  });
+
+  it('상한과 같으면 앞쪽부터 받고 잘렸다고 하지 않는다', async () => {
+    const { calls, fetchPage } = server(LIMIT);
+
+    const result = await fetchNewestPages(fetchPage, self);
+
+    expect(result.items).toHaveLength(LIMIT);
+    expect(calls.map((call) => call.page)).toEqual(
+      Array.from({ length: MAX_PAGES }, (_, index) => index + 1),
+    );
+    expect(result.truncated).toBe(false);
+  });
+
+  it('상한을 넘으면 마지막 쪽부터 거꾸로 받아 가장 뒤의 것만 남긴다', async () => {
+    const { calls, fetchPage } = server(LIMIT + 100);
+
+    const result = await fetchNewestPages(fetchPage, self);
+
+    expect(calls.map((call) => call.page)).toEqual([
+      1,
+      ...Array.from({ length: MAX_PAGES }, (_, index) => MAX_PAGES + 1 - index),
+    ]);
+    expect(result.items).toHaveLength(LIMIT);
+    expect(result.items[0]).toBe(100);
+    expect(result.items.at(-1)).toBe(LIMIT + 99);
+    expect(result.items).toEqual([...result.items].sort((left, right) => left - right));
+    expect(result.truncated).toBe(true);
+  });
+
+  it('마지막 쪽이 덜 찼으면 한 쪽을 더 받아 상한을 채운다', async () => {
+    const { calls, fetchPage } = server(LIMIT + 300);
+
+    const result = await fetchNewestPages(fetchPage, self);
+
+    expect(calls.map((call) => call.page)).toEqual([
+      1,
+      ...Array.from({ length: MAX_PAGES + 1 }, (_, index) => MAX_PAGES + 2 - index),
+    ]);
+    expect(result.items).toHaveLength(LIMIT);
+    expect(result.items[0]).toBe(300);
+    expect(result.items.at(-1)).toBe(LIMIT + 299);
+  });
+
+  it('받는 사이 줄이 밀려 같은 것이 두 번 와도 한 번만 남긴다', async () => {
+    const shifted: Record<number, number[]> = { 1: [0, 1], 4: [6], 3: [5, 6], 2: [3, 4] };
+    const asked: number[] = [];
+    const fetchPage = (page: number): Promise<PagedResponse<number>> => {
+      asked.push(page);
+
+      return Promise.resolve({ items: shifted[page] ?? [], page: { page, size: 2, total: 7 } });
+    };
+
+    const result = await fetchNewestPages(fetchPage, self, { size: 2, maxPages: 2 });
+
+    expect(asked).toEqual([1, 4, 3, 2]);
+    expect(result.items).toEqual([3, 4, 5, 6]);
+    expect(result.truncated).toBe(true);
+  });
+
+  it('서버가 쪽 크기를 낮춰 적용하면 그 크기로 마지막 쪽을 센다', async () => {
+    const { calls, fetchPage } = server(3000, 100);
+
+    const result = await fetchNewestPages(fetchPage, self);
+
+    expect(calls[1]?.page).toBe(30);
+    expect(result.items).toHaveLength(100 * MAX_PAGES);
+    expect(result.items.at(-1)).toBe(2999);
     expect(result.truncated).toBe(true);
   });
 });
