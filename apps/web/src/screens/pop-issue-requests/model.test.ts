@@ -1,4 +1,3 @@
-import { messages } from '@omf-mes/i18n';
 import { describe, expect, it } from 'vitest';
 
 import { findItems, packTextOf, requestItemsOf, type PickingOrderDetail } from './model';
@@ -118,19 +117,19 @@ describe('출고 요청 품목과 위치', () => {
   });
 
   it.each([
-    [{ boxCount: 2, remnantBoxCount: 0, packageCount: 3, looseQty: 0 }, '2 BOX + 3 BAG'],
-    [{ boxCount: 0, remnantBoxCount: 0, packageCount: 2, looseQty: 15 }, '2 BAG + 15 EA'],
-    [{ boxCount: 0, remnantBoxCount: 0, packageCount: 0, looseQty: 0 }, null],
-    [null, null],
-  ])('박스째 나갈 수와 열어서 꺼낼 봉지 수를 이어 쓴다 %#', (pickPacks, expected) => {
-    expect(packTextOf({ pickPacks, packageUomCode: 'BAG' }, 'EA')).toBe(expected);
-  });
-
-  it('박스째 나갈 박스 가운데 잔량 박스가 있으면 그 수를 함께 쓴다', () => {
-    const pickPacks = { boxCount: 3, remnantBoxCount: 1, packageCount: 0, looseQty: 0 };
-
-    expect(packTextOf({ pickPacks, packageUomCode: 'BAG' }, 'EA')).toBe(
-      messages.popIssueRequests.items.remnantBoxes('3 BOX', 1),
+    [8400, 400, 3600, '2 BOX + 3 BAG'],
+    [1200, 200, 3200, '6 BAG'],
+    [210, 10, 10, '21 BOX'],
+    [1015, 500, 1500, '2 BAG + 15 EA'],
+    [7.5, 2.5, 25, '3 BAG'],
+    [0.3, 0.1, 1, '3 BAG'],
+    [300, 100, 250, '3 BAG'],
+    [250, null, 100, '2 BOX + 50 EA'],
+    [0, 100, 200, null],
+    [300, null, null, null],
+  ])('남은 %s 을 봉지 %s, 박스 %s 로 나눈다', (qty, packageQty, boxQty, expected) => {
+    expect(packTextOf(qty, { packageQty, packageUomCode: 'BAG', boxQty, uomCode: 'EA' })).toBe(
+      expected,
     );
   });
 

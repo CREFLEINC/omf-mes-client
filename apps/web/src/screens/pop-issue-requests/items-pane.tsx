@@ -67,7 +67,8 @@ export const RequestItemsPane = ({
   const uomTextOf = ({ uom }: RequestItem): string => (typeof uom === 'number' ? uomOf(uom) : uom);
 
   const packagesTextOf = (item: RequestItem): string =>
-    (isDone ? null : packTextOf(item, uomTextOf(item))) ?? stock.none;
+    (isDone ? null : packTextOf(item.remainingQty, { ...item, uomCode: uomTextOf(item) })) ??
+    stock.none;
 
   const sizeTextOf = (size: number | null): string =>
     size === null ? stock.none : formatQty(size);
