@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { findItems, requestItemsOf, type PickingOrderDetail } from './model';
+import { findItems, packTextOf, requestItemsOf, type PickingOrderDetail } from './model';
 
 const line = (overrides: Record<string, unknown>) => ({
   pickingLineId: 1,
@@ -114,6 +114,39 @@ describe('출고 요청 품목과 위치', () => {
         ['SYN-R1', 30, true],
       ],
     ]);
+  });
+
+  it.each([
+    [8400, 400, 3600, '2 BOX + 3 BAG'],
+    [1200, 200, 3200, '6 BAG'],
+    [210, 10, 10, '21 BOX'],
+    [1015, 500, 1500, '2 BAG + 15 EA'],
+    [7.5, 2.5, 25, '3 BAG'],
+    [0.3, 0.1, 1, '3 BAG'],
+    [300, 100, 250, '3 BAG'],
+    [250, null, 100, '2 BOX + 50 EA'],
+    [0, 100, 200, null],
+    [300, null, null, null],
+  ])('남은 %s 을 봉지 %s, 박스 %s 로 나눈다', (qty, packageQty, boxQty, expected) => {
+    expect(packTextOf(qty, { packageQty, packageUomCode: 'BAG', boxQty, uomCode: 'EA' })).toBe(
+      expected,
+    );
+  });
+
+  it('포장 수량이 없거나 0 이면 비운다', () => {
+    const [none, zero, filled] = requestItemsOf(
+      detail({
+        items: [
+          item(701),
+          item(702, { packageQty: 0, boxQty: 0 }),
+          item(703, { packageQty: 50, packageUomCode: 'ROLL', boxQty: 200 }),
+        ],
+      }),
+    );
+
+    expect([none?.packageQty, none?.boxQty]).toEqual([null, null]);
+    expect([zero?.packageQty, zero?.boxQty]).toEqual([null, null]);
+    expect(filled).toMatchObject({ packageQty: 50, packageUomCode: 'ROLL', boxQty: 200 });
   });
 
   it('품목코드, 품목명, 규격으로 찾고 대소문자를 가리지 않는다', () => {

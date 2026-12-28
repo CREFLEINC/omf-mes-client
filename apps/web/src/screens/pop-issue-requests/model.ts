@@ -1,6 +1,10 @@
-import type { components, PickingOrderProgress } from '@omf-mes/api-client';
+import type { components, PickingItemForward, PickingOrderProgress } from '@omf-mes/api-client';
+import { formatQty, roundQty } from '@omf-mes/domain';
 
-export type PickingOrderDetail = components['schemas']['PickingOrderDetailResponse'];
+export type PickingOrderDetail = Omit<
+  components['schemas']['PickingOrderDetailResponse'],
+  'items'
+> & { items?: PickingItemForward[] };
 
 type PickingLine = PickingOrderDetail['lines'][number];
 
@@ -31,7 +35,46 @@ export interface RequestItem {
   remainingQty: number;
   hasNoStock: boolean;
   places: RequestPlace[];
+  packageQty: number | null;
+  packageUomCode: string;
+  boxQty: number | null;
 }
+
+const DEFAULT_PACKAGE_UOM = 'BAG';
+const BOX_UOM = 'BOX';
+
+const packSizeOf = (qty: number | null | undefined): number | null =>
+  typeof qty === 'number' && qty > 0 ? qty : null;
+
+const isWholeMultiple = (qty: number, size: number): boolean =>
+  Number.isInteger(roundQty(qty / size));
+
+export const packTextOf = (
+  qty: number,
+  {
+    packageQty,
+    packageUomCode,
+    boxQty,
+    uomCode,
+  }: Pick<RequestItem, 'packageQty' | 'packageUomCode' | 'boxQty'> & { uomCode: string },
+): string | null => {
+  const usesBox = boxQty !== null && (packageQty === null || isWholeMultiple(boxQty, packageQty));
+  if (qty <= 0 || (!usesBox && packageQty === null)) return null;
+
+  const boxes = usesBox ? Math.floor(roundQty(qty / boxQty)) : 0;
+  const afterBoxes = usesBox ? roundQty(qty - boxes * boxQty) : qty;
+  const packs = packageQty === null ? 0 : Math.floor(roundQty(afterBoxes / packageQty));
+  const loose = packageQty === null ? afterBoxes : roundQty(afterBoxes - packs * packageQty);
+
+  return [
+    { count: boxes, unit: BOX_UOM },
+    { count: packs, unit: packageUomCode },
+    { count: loose, unit: uomCode },
+  ]
+    .filter(({ count }) => count > 0)
+    .map(({ count, unit }) => `${formatQty(count)} ${unit}`)
+    .join(' + ');
+};
 
 const linesByItem = (lines: readonly PickingLine[]): Map<number, PickingLine[]> => {
   const byItem = new Map<number, PickingLine[]>();
@@ -88,6 +131,9 @@ export const requestItemsOf = ({ items, lines }: PickingOrderDetail): RequestIte
         remainingQty: Math.max(0, requestedQty - pickedQty),
         hasNoStock: false,
         places: assignedPlacesOf(own),
+        packageQty: null,
+        packageUomCode: DEFAULT_PACKAGE_UOM,
+        boxQty: null,
       };
     });
   }
@@ -108,6 +154,9 @@ export const requestItemsOf = ({ items, lines }: PickingOrderDetail): RequestIte
       remainingQty,
       hasNoStock: item.noLotLeft,
       places: remainingQty === 0 ? [] : places,
+      packageQty: packSizeOf(item.packageQty),
+      packageUomCode: item.packageUomCode ?? DEFAULT_PACKAGE_UOM,
+      boxQty: packSizeOf(item.boxQty),
     };
   });
 };

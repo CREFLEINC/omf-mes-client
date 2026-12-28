@@ -189,6 +189,7 @@ export type {
   SendContentLine,
   SendContentStateCode,
   SendContentSummary,
+  PickingItemForward,
 } from './forward-contract';
 export {
   createProposalReadClient,

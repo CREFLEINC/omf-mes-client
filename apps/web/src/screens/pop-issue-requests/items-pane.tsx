@@ -15,7 +15,7 @@ import {
 } from '../../patterns/pop-pc';
 import type { IssueRequestRow } from '../pop-home/issue-requests';
 import { useUomCodes } from '../pop-stock-inquiry/queries';
-import { findItems, requestItemsOf, type RequestItem } from './model';
+import { findItems, packTextOf, requestItemsOf, type RequestItem } from './model';
 import type { useRequestDetail } from './queries';
 
 const t = messages.popIssueRequests;
@@ -64,6 +64,15 @@ export const RequestItemsPane = ({
       .join(', ');
   };
 
+  const uomTextOf = ({ uom }: RequestItem): string => (typeof uom === 'number' ? uomOf(uom) : uom);
+
+  const packagesTextOf = (item: RequestItem): string =>
+    (isDone ? null : packTextOf(item.remainingQty, { ...item, uomCode: uomTextOf(item) })) ??
+    stock.none;
+
+  const sizeTextOf = (size: number | null): string =>
+    size === null ? stock.none : formatQty(size);
+
   const columns: PcColumn<RequestItem>[] = [
     pcMidColumn('no', stock.columns.no, 44, (_row, index) => index + 1),
     pcMidColumn('state', t.state, 90, (row) => {
@@ -82,10 +91,11 @@ export const RequestItemsPane = ({
     pcQtyColumn('requested', t.items.requested, 84, (row) => formatQty(row.requestedQty)),
     pcQtyColumn('picked', t.items.picked, 84, (row) => formatQty(row.pickedQty)),
     pcQtyColumn('remaining', t.items.remaining, 84, (row) => <b>{formatQty(row.remainingQty)}</b>),
-    pcMidColumn('uom', stock.columns.uom, 54, (row) =>
-      typeof row.uom === 'number' ? uomOf(row.uom) : row.uom,
-    ),
+    pcMidColumn('uom', stock.columns.uom, 54, uomTextOf),
+    pcTextColumn('packages', t.items.packages, 170, packagesTextOf),
     pcTextColumn('places', t.items.places, 420, placesTextOf),
+    pcQtyColumn('packageQty', t.items.packageQty, 84, (row) => sizeTextOf(row.packageQty)),
+    pcQtyColumn('boxQty', t.items.boxQty, 84, (row) => sizeTextOf(row.boxQty)),
   ];
 
   const emptyText = (): string => {
