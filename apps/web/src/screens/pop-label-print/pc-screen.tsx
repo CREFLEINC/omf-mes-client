@@ -74,11 +74,18 @@ const DOCUMENT_HEADERS: Record<LabelKindChoice, string> = {
   direct: direct.pc.registrationNo,
 };
 
-const PLACE_HEADERS: Record<LabelKindChoice, string> = {
-  all: t.place,
+const WAREHOUSE_HEADERS: Record<LabelKindChoice, string> = {
+  all: t.warehouse,
   split: issue.pc.destination,
   bundle: issue.pc.destination,
-  direct: direct.pc.placeName,
+  direct: t.warehouse,
+};
+
+const LOCATION_HEADERS: Record<LabelKindChoice, string> = {
+  all: t.location,
+  split: issue.pc.destinationLocation,
+  bundle: issue.pc.destinationLocation,
+  direct: t.location,
 };
 
 export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindChoice }) => {
@@ -113,6 +120,10 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
       {`${text}${mark}`}
     </button>
   );
+  const placeHeader = (text: string) =>
+    sortHeader(text, order === 'place' ? ' ▲' : '', () => {
+      work.changeOrder('place');
+    });
   const atText = isPrinted
     ? issue.pc.lastIssuedAt
     : kind === 'split'
@@ -149,7 +160,6 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
       width: 110,
       render: (label) => <PcItemSpec spec={label.item.itemSpec} />,
     },
-    pcTextColumn('number', t.number, kind === 'bundle' ? 90 : 340, numberOf),
     {
       ...pcQtyColumn<PrintLabel>('qty', issue.pc.qty, 72, (label) => (
         <span className={label.isQtyChanged ? 'psi-warn' : undefined}>{formatQty(label.qty)}</span>
@@ -161,12 +171,16 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
       ? [pcTextColumn<PrintLabel>('line', issue.pc.line, 84, (label) => orNone(label.lines))]
       : []),
     pcTextColumn(
-      'place',
-      sortHeader(PLACE_HEADERS[kind], order === 'place' ? ' ▲' : '', () => {
-        work.changeOrder('place');
-      }),
-      96,
-      (label) => orNone(label.place),
+      'warehouse',
+      kind === 'direct' ? WAREHOUSE_HEADERS[kind] : placeHeader(WAREHOUSE_HEADERS[kind]),
+      84,
+      (label) => orNone(label.warehouse),
+    ),
+    pcTextColumn(
+      'location',
+      kind === 'direct' ? placeHeader(LOCATION_HEADERS[kind]) : LOCATION_HEADERS[kind],
+      110,
+      (label) => orNone(label.location),
     ),
     pcMidColumn(
       'at',
@@ -176,6 +190,7 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
       104,
       (label) => shortAt(labelTimeOf(label, isPrinted)),
     ),
+    pcTextColumn('number', t.number, kind === 'bundle' ? 90 : 340, numberOf),
     pcTextColumn('documentNo', DOCUMENT_HEADERS[kind], 150, (label) => orNone(label.documentNo)),
   ];
 

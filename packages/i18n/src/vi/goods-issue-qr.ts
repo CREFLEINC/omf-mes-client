@@ -196,6 +196,7 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     issueNo: 'Số xuất kho',
     line: 'Chuyền',
     destination: 'Kho đến',
+    destinationLocation: 'Vị trí đến',
     remaining: 'Còn lại',
     lotNo: 'Số LOT',
     qty: 'Số lượng',
