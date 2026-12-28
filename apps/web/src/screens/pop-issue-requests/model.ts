@@ -1,5 +1,11 @@
-import type { components, PickingItemForward, PickingOrderProgress } from '@omf-mes/api-client';
-import { formatQty, roundQty } from '@omf-mes/domain';
+import type {
+  components,
+  PickingItemForward,
+  PickingItemPacks,
+  PickingOrderProgress,
+} from '@omf-mes/api-client';
+import { formatQty } from '@omf-mes/domain';
+import { messages } from '@omf-mes/i18n';
 
 export type PickingOrderDetail = Omit<
   components['schemas']['PickingOrderDetailResponse'],
@@ -38,7 +44,10 @@ export interface RequestItem {
   packageQty: number | null;
   packageUomCode: string;
   boxQty: number | null;
+  pickPacks: PickingItemPacks | null;
 }
+
+const t = messages.popIssueRequests.items;
 
 const DEFAULT_PACKAGE_UOM = 'BAG';
 const BOX_UOM = 'BOX';
@@ -46,34 +55,21 @@ const BOX_UOM = 'BOX';
 const packSizeOf = (qty: number | null | undefined): number | null =>
   typeof qty === 'number' && qty > 0 ? qty : null;
 
-const isWholeMultiple = (qty: number, size: number): boolean =>
-  Number.isInteger(roundQty(qty / size));
-
 export const packTextOf = (
-  qty: number,
-  {
-    packageQty,
-    packageUomCode,
-    boxQty,
-    uomCode,
-  }: Pick<RequestItem, 'packageQty' | 'packageUomCode' | 'boxQty'> & { uomCode: string },
+  { pickPacks, packageUomCode }: Pick<RequestItem, 'pickPacks' | 'packageUomCode'>,
+  uomCode: string,
 ): string | null => {
-  const usesBox = boxQty !== null && (packageQty === null || isWholeMultiple(boxQty, packageQty));
-  if (qty <= 0 || (!usesBox && packageQty === null)) return null;
+  if (pickPacks === null) return null;
 
-  const boxes = usesBox ? Math.floor(roundQty(qty / boxQty)) : 0;
-  const afterBoxes = usesBox ? roundQty(qty - boxes * boxQty) : qty;
-  const packs = packageQty === null ? 0 : Math.floor(roundQty(afterBoxes / packageQty));
-  const loose = packageQty === null ? afterBoxes : roundQty(afterBoxes - packs * packageQty);
+  const { boxCount, remnantBoxCount, packageCount, looseQty } = pickPacks;
+  const boxText = `${formatQty(boxCount)} ${BOX_UOM}`;
+  const parts = [
+    boxCount > 0 && (remnantBoxCount > 0 ? t.remnantBoxes(boxText, remnantBoxCount) : boxText),
+    packageCount > 0 && `${formatQty(packageCount)} ${packageUomCode}`,
+    looseQty > 0 && `${formatQty(looseQty)} ${uomCode}`,
+  ].filter((part) => part !== false);
 
-  return [
-    { count: boxes, unit: BOX_UOM },
-    { count: packs, unit: packageUomCode },
-    { count: loose, unit: uomCode },
-  ]
-    .filter(({ count }) => count > 0)
-    .map(({ count, unit }) => `${formatQty(count)} ${unit}`)
-    .join(' + ');
+  return parts.length === 0 ? null : parts.join(' + ');
 };
 
 const linesByItem = (lines: readonly PickingLine[]): Map<number, PickingLine[]> => {
@@ -134,6 +130,7 @@ export const requestItemsOf = ({ items, lines }: PickingOrderDetail): RequestIte
         packageQty: null,
         packageUomCode: DEFAULT_PACKAGE_UOM,
         boxQty: null,
+        pickPacks: null,
       };
     });
   }
@@ -157,6 +154,7 @@ export const requestItemsOf = ({ items, lines }: PickingOrderDetail): RequestIte
       packageQty: packSizeOf(item.packageQty),
       packageUomCode: item.packageUomCode ?? DEFAULT_PACKAGE_UOM,
       boxQty: packSizeOf(item.boxQty),
+      pickPacks: remainingQty === 0 ? null : (item.pickPacks ?? null),
     };
   });
 };

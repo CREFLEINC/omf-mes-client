@@ -24,6 +24,7 @@ export const popIssueRequests = {
     picking: 'Đang lấy',
     waiting: 'Chờ',
     packages: 'Đóng gói',
+    remnantBoxes: (boxes: string, count: number) => `${boxes} (thùng lẻ ${String(count)})`,
     places: 'Vị trí cần lấy',
     packageQty: 'SL/BAG',
     boxQty: 'SL/BOX',

@@ -731,10 +731,18 @@ export interface PopRelease {
   publishedAt: string;
 }
 
+export interface PickingItemPacks {
+  boxCount: number;
+  remnantBoxCount: number;
+  packageCount: number;
+  looseQty: number;
+}
+
 export type PickingItemForward = components['schemas']['PickingItem'] & {
   packageQty?: number | null;
   packageUomCode?: string | null;
   boxQty?: number | null;
+  pickPacks?: PickingItemPacks | null;
 };
 
 export interface ForwardPaths {

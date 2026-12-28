@@ -24,6 +24,7 @@ export const popIssueRequests = {
     picking: '피킹 중',
     waiting: '대기',
     packages: '포장',
+    remnantBoxes: (boxes: string, count: number) => `${boxes} (잔량 ${String(count)})`,
     places: '피킹할 위치',
     packageQty: '수량/BAG',
     boxQty: '수량/BOX',
