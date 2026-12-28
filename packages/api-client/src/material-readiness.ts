@@ -18,6 +18,7 @@ export interface MaterialReadinessLine {
   itemName: string;
   uomCode: string;
   requiredQty: number;
+  lineLeftoverQty: number;
   stockQty: number;
   inTransitQty: number;
   pendingIssueQty: number;

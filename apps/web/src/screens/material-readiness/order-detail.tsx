@@ -73,6 +73,7 @@ export const OrderDetail = ({ order, isSaving, onRequest }: OrderDetailProps) =>
     },
     qty('shortage', tc.shortage, '68px', (line) => line.shortageQty),
     qty('required', tc.required, '76px', (line) => line.requiredQty),
+    qty('lineLeftover', tc.lineLeftover, '112px', (line) => line.lineLeftoverQty),
     qty('stock', tc.stock, '104px', (line) => line.stockQty),
     qty('inTransit', tc.inTransit, '68px', (line) => line.inTransitQty),
     qty('pending', tc.pending, '76px', (line) => line.pendingIssueQty),

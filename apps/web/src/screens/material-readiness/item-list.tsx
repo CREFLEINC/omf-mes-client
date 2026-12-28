@@ -102,6 +102,7 @@ export const ItemList = ({ rows, busy, selectedId, excluded, onToggle, onPick }:
       render: (row) => formatDay(row.arrivalDueDate),
     },
     qty('required', tl.columns.required, (row) => row.requiredQty),
+    qty('lineLeftover', tl.columns.lineLeftover, (row) => row.lineLeftoverQty, '112px'),
     qty('stock', tl.columns.stock, (row) => row.stockQty, '104px'),
     qty('inTransit', tl.columns.inTransit, (row) => row.inTransitQty, '68px'),
     qty('pending', tl.columns.pending, (row) => row.pendingIssueQty, '80px'),

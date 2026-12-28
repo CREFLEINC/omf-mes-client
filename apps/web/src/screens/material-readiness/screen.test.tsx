@@ -23,6 +23,7 @@ const line = (overrides: Partial<MaterialReadinessLine>): MaterialReadinessLine 
   itemName: '합성 커버',
   uomCode: 'EA',
   requiredQty: 80,
+  lineLeftoverQty: 0,
   stockQty: 0,
   inTransitQty: 0,
   pendingIssueQty: 16,
