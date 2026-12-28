@@ -135,6 +135,22 @@ export const materialPicking = {
     issue: '그대로 출고',
     keepPicking: '계속 피킹',
   },
+  cart: {
+    legend: '이번 대차',
+    load: (loaded: string, capacity: string, uom: string) =>
+      `이번 대차 ${loaded} / ${capacity} ${uom}`,
+    order: (number: number, total: number) => `${String(total)}대 중 ${String(number)}번째`,
+    full: '대차 한 대분을 모두 피킹했습니다. 묶음으로 출고한 뒤 다음 대차를 피킹해 주세요.',
+    left: '남은 대차',
+    leftCount: (count: number, qty: string) => `${String(count)}대 (${qty})`,
+    next: '다음 대차 피킹',
+    overTitle: '대차 한 대보다 많이 피킹했습니다',
+    overSize: (cart: string) => `(대차 ${cart})`,
+    overEffect:
+      '묶음 라벨이 1장만 나옵니다. 대차마다 붙이려면 피킹을 취소하고 한 대분씩 다시 피킹해 주세요.',
+    overIssue: '그대로 출고',
+    overBack: '돌아가기',
+  },
   outOfSequence: '선출 순서가 앞선 LOT 이 있습니다. 그대로 피킹할 수 있습니다.',
   bag: {
     duplicate: (lotNo: string): string => `이미 찍은 봉지입니다: ${lotNo}`,

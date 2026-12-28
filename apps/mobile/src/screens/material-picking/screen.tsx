@@ -52,6 +52,8 @@ import {
   splitLinesOf,
 } from './issued-record';
 import { BagCheck } from './bag-check';
+import { cartLoadsOf, cartSizeOf, overloadedCartsOf, type CartLoad } from './cart';
+import { CartOverDialog } from './cart-over-dialog';
 import {
   itemAmountsOf,
   itemKeyOf,
@@ -218,6 +220,8 @@ export const MaterialPickingScreen = () => {
   const [fixConfirmOpen, setFixConfirmOpen] = useState(false);
   const [chosenPlace, setChosenPlace] = useState<{ seq: number; locationId: number } | null>(null);
   const [restBundled, setRestBundled] = useState<boolean | null>(null);
+  const [cartOverOpen, setCartOverOpen] = useState(false);
+  const [cartsIssued, setCartsIssued] = useState<{ itemCode: string; qty: string }[]>([]);
   const [bagsIssued, setBagsIssued] = useState<{ sent: number; left: number } | null>(null);
 
   useEffect(() => {
@@ -236,7 +240,7 @@ export const MaterialPickingScreen = () => {
 
   const issueState = useRef({ pendingOf, issuedRecords, rejected });
   issueState.current = { pendingOf, issuedRecords, rejected };
-  useEffect(() => {
+  const clearOrderWork = () => {
     setReview(null);
     setChecking(false);
     setScannedBags(new Set());
@@ -249,7 +253,9 @@ export const MaterialPickingScreen = () => {
     setUnpickItemKey(null);
     setChosenPlace(null);
     setRestBundled(null);
-  }, [orderId]);
+    setCartOverOpen(false);
+  };
+  useEffect(clearOrderWork, [orderId]);
 
   const qtySection = useRef<HTMLElement | null>(null);
 
@@ -343,6 +349,13 @@ export const MaterialPickingScreen = () => {
   );
   const unpickedLines = unpickedLineCount(targets, queued);
   const pickableRest = itemLevel ? pickableRestOf(itemRows) : [];
+  const restToAsk = pickableRest.filter(({ row }) => cartSizeOf(row.target) === null);
+  const carts = cartLoadsOf(itemRows, lines, alreadyIssued);
+  const loadedCarts = carts.filter((each) => each.loaded > 0);
+  const cartLoaded = loadedCarts.length > 0;
+  const cart = line === null ? null : (carts.find((each) => each.key === itemKeyOf(line)) ?? null);
+  const cartFull = cart !== null && cart.room <= 0;
+  const overloadedCarts = overloadedCartsOf(carts, checking ? scannedOpen : null);
 
   const lotMatched =
     line !== null &&
@@ -503,7 +516,7 @@ export const MaterialPickingScreen = () => {
   const scanField = useScanField({
     onScan: (value) => {
       const code = value.trim();
-      if (unpickItemKey !== null || choosingPlace || restBundled !== null) {
+      if (unpickItemKey !== null || choosingPlace || restBundled !== null || cartOverOpen) {
         playErrorTone();
         return;
       }
@@ -593,9 +606,10 @@ export const MaterialPickingScreen = () => {
   useEffect(() => {
     if (lotAccepted && signaledSeq.current !== scanSeq) {
       signaledSeq.current = scanSeq;
-      signal('confirm');
+      if (cartFull) playErrorTone();
+      else signal('confirm');
     }
-  }, [lotAccepted, scanSeq]);
+  }, [cartFull, lotAccepted, scanSeq]);
 
   useEffect(() => {
     if (lotMatched && packageUnit !== null && qty === '') {
@@ -619,7 +633,12 @@ export const MaterialPickingScreen = () => {
     setFilledSeq(scanSeq);
     // 이번에 저장한 봉지를 다시 찍었으면 남은 재고를 다시 채우지 않는다 — 다음 스캔에 두 번 더해진다(#2594).
     if (foundLot !== null && isBagAlreadyPicked(foundLot.lotNo, sessionBags)) return;
-    const fill = autoFillOf(stockNow, remainingQtyOf(line, queued), packageUnit);
+    const left = remainingQtyOf(line, queued);
+    const fill = autoFillOf(
+      stockNow,
+      cart === null ? left : Math.min(left, cart.room),
+      packageUnit,
+    );
     if (fill === null) return;
     setEntryUnit(fill.entryUnit);
     setQty(fill.qty);
@@ -796,8 +815,7 @@ export const MaterialPickingScreen = () => {
     scanField.focus({ preventScroll: true });
   };
 
-  const restart = () => {
-    setOrderId(null);
+  const resetWork = () => {
     setLineId(null);
     setScanned(null);
     setQty('');
@@ -818,7 +836,18 @@ export const MaterialPickingScreen = () => {
     setBagNotice(null);
     setCheckNotice(null);
     setBagsIssued(null);
+    setCartsIssued([]);
     scanField.focus();
+  };
+
+  const restart = () => {
+    setOrderId(null);
+    resetWork();
+  };
+
+  const startNextCart = () => {
+    clearOrderWork();
+    resetWork();
   };
 
   const startCheck = () => {
@@ -844,6 +873,12 @@ export const MaterialPickingScreen = () => {
       qty: t.pack.qty(formatPackQty(each.issueQty), uomLabelOf(uoms.data, each.uomId)),
     }));
 
+  const cartQtyText = (target: PickTarget, qty: number): string =>
+    t.pack.qty(formatPackQty(qty), uomTextOf(target));
+
+  const cartLoadText = ({ target, loaded, capacity }: CartLoad): string =>
+    t.cart.load(formatPackQty(loaded), formatPackQty(capacity), uomTextOf(target));
+
   const finishIssue = (
     settled: 'sent' | 'queued',
     issued: ReturnType<typeof issuedLinesOf>,
@@ -851,6 +886,23 @@ export const MaterialPickingScreen = () => {
     facts: { issueNo: string | null; lotsToHandle: boolean; entered: string | null },
   ) => {
     if (facts.lotsToHandle) {
+      setCartsIssued(
+        carts.flatMap(({ target }) => {
+          const sent = issued.filter((each) => matchesScannedItem(target, each));
+
+          return sent.length === 0
+            ? []
+            : [
+                {
+                  itemCode: target.itemCode ?? '',
+                  qty: cartQtyText(
+                    target,
+                    sent.reduce((sum, each) => sum + each.issueQty, 0),
+                  ),
+                },
+              ];
+        }),
+      );
       setOutcome(settled);
       return;
     }
@@ -1499,15 +1551,39 @@ export const MaterialPickingScreen = () => {
     else void confirm(bundled);
   };
 
-  const requestIssue = (bundled: boolean) => {
-    if (pickableRest.length > 0) setRestBundled(bundled);
+  const askRestOrIssue = (bundled: boolean) => {
+    if (restToAsk.length > 0) setRestBundled(bundled);
     else issueNow(bundled);
   };
+
+  const requestIssue = (bundled: boolean) => {
+    if (bundled && overloadedCarts.length > 0) setCartOverOpen(true);
+    else askRestOrIssue(bundled);
+  };
+
+  const cartOverDialog = !cartOverOpen ? null : (
+    <CartOverDialog
+      items={overloadedCarts.map(({ cart: over, qty: picked }) => ({
+        key: over.key,
+        itemCode: over.target.itemCode ?? '',
+        qty: cartQtyText(over.target, picked),
+        cart: cartQtyText(over.target, over.size),
+      }))}
+      onBack={() => {
+        setCartOverOpen(false);
+        scanField.focus({ preventScroll: true });
+      }}
+      onIssue={() => {
+        setCartOverOpen(false);
+        askRestOrIssue(true);
+      }}
+    />
+  );
 
   const restDialog = (
     <RestDialog
       open={restBundled !== null}
-      items={pickableRest.map(({ row, qty: left }) => ({
+      items={restToAsk.map(({ row, qty: left }) => ({
         key: row.key,
         itemCode: row.target.itemCode ?? '',
         qty: t.pack.qty(formatPackQty(left), uomTextOf(row.target)),
@@ -1527,6 +1603,11 @@ export const MaterialPickingScreen = () => {
   );
 
   if (outcome !== null) {
+    const nextCarts =
+      outcome === 'sent' && bundling && !detail.isError && order !== null && isOpenOrder(order)
+        ? carts.filter((each) => each.pickable > 0)
+        : [];
+
     return (
       <div className="picking-out">
         {outcome === 'sent' ? (
@@ -1611,9 +1692,50 @@ export const MaterialPickingScreen = () => {
             ))}
           </section>
         )}
-        <Button variant="filled" size="2xl" className="picking-out__wide" onClick={restart}>
-          {t.another}
-        </Button>
+        {outcome === 'rejected' ||
+        issuedSummary.length > 0 ||
+        (cartsIssued.length === 0 && nextCarts.length === 0) ? null : (
+          <section className="picking-out__issued" aria-label={t.pack.issuedLabel}>
+            <span className="picking-out__line-note">{t.pack.issuedLabel}</span>
+            {cartsIssued.map((each) => (
+              <p key={each.itemCode} className="picking-out__issued-row">
+                <span>{each.itemCode}</span>
+                <strong>{each.qty}</strong>
+              </p>
+            ))}
+            {nextCarts.map((each) => (
+              <p key={each.key} className="picking-out__issued-row">
+                <span>
+                  {nextCarts.length === 1
+                    ? t.cart.left
+                    : `${each.target.itemCode ?? ''} ${t.cart.left}`}
+                </span>
+                <strong>
+                  {t.cart.leftCount(each.remainingCarts, cartQtyText(each.target, each.remaining))}
+                </strong>
+              </p>
+            ))}
+          </section>
+        )}
+        {nextCarts.length === 0 ? (
+          <Button variant="filled" size="2xl" className="picking-out__wide" onClick={restart}>
+            {t.another}
+          </Button>
+        ) : (
+          <div className="picking-out__done-actions">
+            <Button
+              variant="filled"
+              size="2xl"
+              className="picking-out__wide"
+              onClick={startNextCart}
+            >
+              {t.cart.next}
+            </Button>
+            <Button variant="outlined" size="xl" className="picking-out__wide" onClick={restart}>
+              {t.another}
+            </Button>
+          </div>
+        )}
       </div>
     );
   }
@@ -1709,6 +1831,9 @@ export const MaterialPickingScreen = () => {
   );
 
   if (checking) {
+    const bagIssueLabel =
+      scannedOpen.length === 0 ? t.bags.issueNone : t.bags.issue(scannedOpen.length);
+
     return (
       <div className="picking-out with-bottom-action-bar">
         <ScanZone
@@ -1781,20 +1906,20 @@ export const MaterialPickingScreen = () => {
           <BottomActionBar
             prompt={scannedOpen.length === 0 ? undefined : t.bags.issueHint}
             primary={{
-              label: scannedOpen.length === 0 ? t.bags.issueNone : t.bags.issue(scannedOpen.length),
-              busy: busy && !bundling,
+              label: cartLoaded ? t.submitBundle : bagIssueLabel,
+              busy: busy && bundling === cartLoaded,
               disabled: bagIssueLocked,
               onClick: () => {
-                requestIssue(false);
+                requestIssue(cartLoaded);
               },
             }}
             alternatives={[
               {
-                label: t.submitBundle,
-                busy: busy && bundling,
+                label: cartLoaded ? t.submit : t.submitBundle,
+                busy: busy && bundling !== cartLoaded,
                 disabled: bagIssueLocked,
                 onClick: () => {
-                  requestIssue(true);
+                  requestIssue(!cartLoaded);
                 },
               },
               {
@@ -1809,6 +1934,7 @@ export const MaterialPickingScreen = () => {
           />
         )}
         {restDialog}
+        {cartOverDialog}
         <ConfirmDialog
           open={partialOpen}
           title={t.bags.partialTitle(unscannedCount)}
@@ -1906,7 +2032,7 @@ export const MaterialPickingScreen = () => {
       : t.qty.problem[trouble];
   };
 
-  const picking = line !== null && problem === null && matched;
+  const picking = line !== null && problem === null && matched && !(cartFull && qty.trim() === '');
   const unitText = byPackage && packageUnit !== null ? packageUnit.unitName : baseUom;
   const stepLimit =
     line === null
@@ -2030,6 +2156,8 @@ export const MaterialPickingScreen = () => {
       ) : null}
       {bagNotice !== null ? (
         <AlertBanner variant="warning" title={bagNotice} />
+      ) : cartFull && matched ? (
+        <AlertBanner variant="warning" title={t.cart.full} />
       ) : sessionDuplicate ? (
         <AlertBanner variant="warning" title={t.bag.duplicate(foundLot.lotNo)} />
       ) : null}
@@ -2044,6 +2172,23 @@ export const MaterialPickingScreen = () => {
         />
       )}
       {pendingAlternative ? <AlertBanner variant="warning" title={t.scan.pending} /> : null}
+      {line !== null || loadedCarts.length === 0 ? null : (
+        <ul className="list-box list-box--rows pick-carts" aria-label={t.cart.legend}>
+          {loadedCarts.map((each) => (
+            <li key={each.key}>
+              <span className="pick-carts__item">
+                <span className="pick-table__code">{each.target.itemCode ?? ''}</span>
+                <strong>{cartLoadText(each)}</strong>
+              </span>
+              {each.order === null ? null : (
+                <span className="pick-carts__order">
+                  {t.cart.order(each.order.number, each.order.total)}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
       {line === null || problem !== null ? null : (
         <section className="pick-card" aria-label={t.card.label} ref={qtySection}>
           <p className="pick-card__head">
@@ -2123,12 +2268,23 @@ export const MaterialPickingScreen = () => {
           {lotMatched && lotStock.isError ? (
             <AlertBanner variant="error" title={t.scan.stockFailed} />
           ) : null}
-          {packageNotesOf(line, packageUnit?.qtyPerPackage ?? null, baseUom, formatPackQty).map(
-            (note) => (
-              <p key={note} className="pick-card__note">
-                {note}
-              </p>
-            ),
+          {packageNotesOf(
+            cart !== null && line.requiredQty == null ? { ...line, cartLoadQty: null } : line,
+            packageUnit?.qtyPerPackage ?? null,
+            baseUom,
+            formatPackQty,
+          ).map((note) => (
+            <p key={note} className="pick-card__note">
+              {note}
+            </p>
+          ))}
+          {cart === null ? null : (
+            <p className="pick-card__cart">
+              <strong>{cartLoadText(cart)}</strong>
+              {cart.order === null ? null : (
+                <span>{t.cart.order(cart.order.number, cart.order.total)}</span>
+              )}
+            </p>
           )}
           {!matched ? null : (
             <>
@@ -2347,30 +2503,31 @@ export const MaterialPickingScreen = () => {
       ) : (
         <BottomActionBar
           primary={{
-            label: t.submit,
+            label: cartLoaded ? t.submitBundle : t.submit,
             lockReason: pendingUnpick
               ? t.bags.lockedUnpick
               : picksUnsettled
                 ? t.bags.lockedPicks
                 : undefined,
-            busy: busy && !bundling,
+            busy: busy && bundling === cartLoaded,
             disabled: issueLocked,
             onClick: () => {
-              requestIssue(false);
+              requestIssue(cartLoaded);
             },
           }}
           secondary={{
-            label: t.submitBundle,
-            busy: busy && bundling,
+            label: cartLoaded ? t.submit : t.submitBundle,
+            busy: busy && bundling !== cartLoaded,
             disabled: issueLocked,
             onClick: () => {
-              requestIssue(true);
+              requestIssue(!cartLoaded);
             },
           }}
         />
       )}
 
       {restDialog}
+      {cartOverDialog}
       <PlaceDialog
         open={choosingPlace}
         itemCode={line?.itemCode ?? ''}
