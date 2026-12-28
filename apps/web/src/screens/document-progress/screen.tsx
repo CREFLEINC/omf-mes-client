@@ -34,6 +34,7 @@ import {
   subTypeGroupOf,
   toDocumentTypeOptions,
 } from './document-types';
+import { fetchDocumentLines, LINE_LIMIT, toLineQuery, TooManyLinesError } from './document-lines';
 import { ExecuteCancelDialog } from './execute-cancel-dialog';
 import { ExecuteCancelPane } from './execute-cancel-pane';
 import {
@@ -44,6 +45,7 @@ import {
   toSearchParams,
   type ProgressFilters,
 } from './filters';
+import { fillLineExport, lineExportFileName } from './line-export';
 import { LoadErrorBanner } from './load-error-banner';
 import { PageNav } from './page-nav';
 import { PAGE_SIZES } from '../../patterns/page-nav';
@@ -62,6 +64,7 @@ import {
   useDocumentProgressList,
   useExecuteDocumentCancel,
   useRequestDocumentCancel,
+  useWarehouseOptions,
   useWithdrawDocumentCancel,
   type CancelTarget,
 } from './queries';
@@ -69,6 +72,10 @@ import { RequestCancelDialog } from './request-cancel-dialog';
 import { SCREEN_ROUTES } from './screen-routes';
 import type { CancelExecutionView } from './types';
 import { WithdrawCancelDialog } from './withdraw-cancel-dialog';
+import { useApiClient } from '../../patterns/api-context';
+import { newWorkbook } from '../../patterns/xlsx-cell';
+import { ExportButton } from '../stock-status/export-button';
+import { dateStamp, saveWorkbook } from '../stock-status/xlsx-download';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { SaveErrorBanner } from '../../patterns/master';
 
@@ -111,6 +118,7 @@ export const DocumentProgressScreen = () => {
           ...baseListQuery,
           size: pageSize,
         };
+  const warehouseOptions = useWarehouseOptions(filters.warehouseId);
   const list = useDocumentProgressList(listQuery);
   const statusName = useCodeNames(listQuery === null ? null : 'LOGISTICS_DOCUMENT_STATUS');
   const subTypeName = useCodeNames(
@@ -119,6 +127,27 @@ export const DocumentProgressScreen = () => {
 
   const rows = list.data?.items ?? [];
   const pageView = toPageView(list.data?.page ?? { page, size: 0, total: 0 }, rows.length);
+
+  const { client } = useApiClient();
+  const lineQuery = toLineQuery(listQuery);
+  const exportWarehouse = warehouseOptions.find((option) => option.value === filters.warehouseId);
+
+  const exportLines = async (): Promise<void> => {
+    if (lineQuery === null || exportWarehouse === undefined) return;
+
+    const documentType = lineQuery.documentTypeCode;
+    const lines = await fetchDocumentLines(client, lineQuery);
+    const workbook = fillLineExport(await newWorkbook(), documentType, lines, {
+      statusName,
+      subTypeName,
+    });
+    const period = { from: lineQuery.documentDateFrom, to: lineQuery.documentDateTo };
+
+    await saveWorkbook(
+      workbook,
+      lineExportFileName(documentType, exportWarehouse.code, period, dateStamp(new Date())),
+    );
+  };
 
   const selection = toDetailSelection(filters, documentTypes, searchParams);
   const detail = useDocumentProgressDetail(selection);
@@ -551,6 +580,7 @@ export const DocumentProgressScreen = () => {
               <ProgressFilterBar
                 appliedFilters={filters}
                 documentTypeOptions={documentTypeOptions}
+                warehouseOptions={warehouseOptions}
                 statusOptions={statusOptions}
                 onSearch={(nextFilters) => {
                   applyQuery(nextFilters);
@@ -570,6 +600,19 @@ export const DocumentProgressScreen = () => {
           title: t.panes.list,
           className: 'po-board-pane',
           count: list.data?.page.total,
+          actions: (
+            <span title={lineQuery === null ? t.excel.chooseFirst : undefined}>
+              <ExportButton
+                disabled={exportWarehouse === undefined || lineQuery === null || rows.length === 0}
+                onExport={exportLines}
+                describeError={(error) =>
+                  error instanceof TooManyLinesError
+                    ? t.excel.tooMany(LINE_LIMIT.toLocaleString('en-US'))
+                    : null
+                }
+              />
+            </span>
+          ),
           content: list.isError ? null : (
             <>
               <ProgressTable

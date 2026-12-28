@@ -2,6 +2,7 @@ import { findSelectableDocumentType, type DocumentTypeEntry } from './document-t
 
 export interface ProgressFilters {
   documentType: string;
+  warehouseId: string;
   status: string;
   from: string;
   to: string;
@@ -11,6 +12,7 @@ export interface ProgressFilters {
 
 export const DEFAULT_PROGRESS_FILTERS: ProgressFilters = {
   documentType: '',
+  warehouseId: '',
   status: '',
   from: '',
   to: '',
@@ -18,8 +20,14 @@ export const DEFAULT_PROGRESS_FILTERS: ProgressFilters = {
   q: '',
 };
 
+const TYPES_WITHOUT_WAREHOUSE: readonly string[] = ['PURCHASE_ORDER', 'INBOUND_RECEIPT'];
+
+export const hasWarehouse = (documentType: string): boolean =>
+  !TYPES_WITHOUT_WAREHOUSE.includes(documentType);
+
 const URL_KEYS = {
   documentType: 'ty',
+  warehouseId: 'wh',
   status: 'st',
   from: 'from',
   to: 'to',
@@ -54,6 +62,7 @@ export const readFlagFilter = (raw: string): boolean => raw === '1';
 
 export const readFilters = (params: URLSearchParams): ProgressFilters => ({
   documentType: normalizeText(params.get(URL_KEYS.documentType) ?? ''),
+  warehouseId: readNumberFilter(params.get(URL_KEYS.warehouseId) ?? ''),
   status: normalizeText(params.get(URL_KEYS.status) ?? ''),
   from: readDateFilter(params.get(URL_KEYS.from) ?? ''),
   to: readDateFilter(params.get(URL_KEYS.to) ?? ''),
@@ -72,6 +81,7 @@ export const toSearchParams = (filters: ProgressFilters, page: number): URLSearc
 
   const entries: [string, string][] = [
     [URL_KEYS.documentType, normalizeText(filters.documentType)],
+    [URL_KEYS.warehouseId, readNumberFilter(filters.warehouseId)],
     [URL_KEYS.status, normalizeText(filters.status)],
     [URL_KEYS.from, readDateFilter(filters.from)],
     [URL_KEYS.to, readDateFilter(filters.to)],
@@ -90,6 +100,7 @@ export const toSearchParams = (filters: ProgressFilters, page: number): URLSearc
 
 export interface DocumentProgressListQuery {
   documentTypeCode: DocumentTypeEntry['code'];
+  warehouseId?: number;
   statusCode?: string;
   documentDateFrom?: string;
   documentDateTo?: string;
@@ -108,6 +119,7 @@ export const toListQuery = (
 
   if (selected === null) return null;
 
+  const warehouseId = hasWarehouse(selected.code) ? readNumberFilter(filters.warehouseId) : '';
   const status = normalizeText(filters.status);
   const from = readDateFilter(filters.from);
   const to = readDateFilter(filters.to);
@@ -115,6 +127,7 @@ export const toListQuery = (
 
   return {
     documentTypeCode: selected.code,
+    ...(warehouseId === '' ? {} : { warehouseId: Number(warehouseId) }),
     ...(status === '' ? {} : { statusCode: status }),
     ...(from === '' ? {} : { documentDateFrom: from }),
     ...(to === '' ? {} : { documentDateTo: to }),

@@ -18,6 +18,7 @@ export const documentProgress = {
   },
   fields: {
     documentType: '전표 유형',
+    warehouse: '창고',
     status: '상태',
     periodFrom: '전표 시작일',
     periodTo: '전표 종료일',
@@ -56,6 +57,28 @@ export const documentProgress = {
     remainingQty: '잔여 수량',
     successorCount: '후속 전표',
     cancelAvailability: '취소 가능',
+  },
+  excel: {
+    chooseFirst: '전표 유형을 입고나 출고로 고르고 창고를 선택해 조회하세요',
+    tooMany: (limit: string): string =>
+      `한 번에 ${limit}줄까지 다운로드할 수 있습니다. 전표 기간을 줄여 주세요.`,
+    more: (first: string, rest: number): string => `${first} 외 ${String(rest)}`,
+    sheets: { summary: '품목별 요약', lots: '전체 LOT' },
+    fileName: { GOODS_RECEIPT: '입고전표', GOODS_ISSUE: '출고전표' },
+    headers: {
+      itemSpec: '품목 규격',
+      supplier: '거래처',
+      customer: '고객사',
+      productionLine: '생산 라인',
+      toWarehouse: '받는 창고',
+      lotNo: 'LOT 번호',
+      location: '위치',
+      receiptWarehouse: '입고 창고',
+      fromWarehouse: '보낸 창고',
+      processedQtyTotal: '처리 수량 합계',
+      documentCount: '전표 수',
+      lotCount: 'LOT 수',
+    },
   },
   cancel: {
     available: '취소 요청 가능',

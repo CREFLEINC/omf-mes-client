@@ -11,7 +11,7 @@ import {
   type HiddenFilterChip,
 } from '../../patterns/filter-more';
 
-import { DEFAULT_PROGRESS_FILTERS, type ProgressFilters } from './filters';
+import { DEFAULT_PROGRESS_FILTERS, hasWarehouse, type ProgressFilters } from './filters';
 import { SelectField } from './select-field';
 import type { SelectOption } from './types';
 
@@ -20,6 +20,7 @@ const t = messages.documentProgress;
 export interface ProgressFilterBarProps {
   appliedFilters: ProgressFilters;
   documentTypeOptions: SelectOption[];
+  warehouseOptions: SelectOption[];
   statusOptions: SelectOption[];
   onSearch: (filters: ProgressFilters) => void;
   onRemoveFilter: (key: HiddenFilterKey) => void;
@@ -31,6 +32,7 @@ export type HiddenFilterKey = 'status' | 'cancellableOnly';
 export const ProgressFilterBar = ({
   appliedFilters,
   documentTypeOptions,
+  warehouseOptions,
   statusOptions,
   onSearch,
   onRemoveFilter,
@@ -41,6 +43,7 @@ export const ProgressFilterBar = ({
 
   const {
     documentType: appliedDocumentType,
+    warehouseId: appliedWarehouseId,
     status: appliedStatus,
     from: appliedFrom,
     to: appliedTo,
@@ -51,6 +54,7 @@ export const ProgressFilterBar = ({
   useEffect(() => {
     setFilters({
       documentType: appliedDocumentType,
+      warehouseId: appliedWarehouseId,
       status: appliedStatus,
       from: appliedFrom,
       to: appliedTo,
@@ -59,6 +63,7 @@ export const ProgressFilterBar = ({
     });
   }, [
     appliedDocumentType,
+    appliedWarehouseId,
     appliedStatus,
     appliedFrom,
     appliedTo,
@@ -109,7 +114,22 @@ export const ProgressFilterBar = ({
           value={filters.documentType}
           placeholder={messages.screenPatterns.referencePicker.select(t.fields.documentType)}
           onChange={(value) => {
-            setFilters((prev) => ({ ...prev, documentType: value }));
+            setFilters((prev) => ({
+              ...prev,
+              documentType: value,
+              warehouseId: hasWarehouse(value) ? prev.warehouseId : '',
+            }));
+          }}
+        />
+
+        <SelectField
+          label={t.fields.warehouse}
+          options={[{ value: '', label: t.filters.all }, ...warehouseOptions]}
+          value={filters.warehouseId}
+          placeholder={t.filters.all}
+          disabled={!hasWarehouse(filters.documentType)}
+          onChange={(value) => {
+            setFilters((prev) => ({ ...prev, warehouseId: value }));
           }}
         />
 

@@ -24,6 +24,7 @@ describe('DEFAULT_PROGRESS_FILTERS', () => {
   it('아무 조건도 걸려 있지 않다', () => {
     expect(DEFAULT_PROGRESS_FILTERS).toEqual({
       documentType: '',
+      warehouseId: '',
       status: '',
       from: '',
       to: '',
@@ -82,13 +83,14 @@ describe('readFlagFilter', () => {
 });
 
 describe('readFilters', () => {
-  it('주소의 다섯 조건을 그대로 읽는다', () => {
+  it('주소의 조건을 그대로 읽는다', () => {
     const params = new URLSearchParams(
-      'ty=GOODS_RECEIPT&st=SYN_STATUS_A&from=2026-08-01&to=2026-08-31&conly=1&q=SYN-GR',
+      'ty=GOODS_RECEIPT&wh=12&st=SYN_STATUS_A&from=2026-08-01&to=2026-08-31&conly=1&q=SYN-GR',
     );
 
     expect(readFilters(params)).toEqual({
       documentType: 'GOODS_RECEIPT',
+      warehouseId: '12',
       status: 'SYN_STATUS_A',
       from: '2026-08-01',
       to: '2026-08-31',
@@ -188,6 +190,7 @@ describe('toListQuery — 조건 옮기기', () => {
   it('채운 조건만 질의에 싣는다', () => {
     const query = toListQuery(
       filters({
+        warehouseId: '12',
         status: 'SYN_STATUS_A',
         from: '2026-08-01',
         to: '2026-08-31',
@@ -199,6 +202,7 @@ describe('toListQuery — 조건 옮기기', () => {
 
     expect(query).toEqual({
       documentTypeCode: 'GOODS_RECEIPT',
+      warehouseId: 12,
       statusCode: 'SYN_STATUS_A',
       documentDateFrom: '2026-08-01',
       documentDateTo: '2026-08-31',
@@ -206,6 +210,16 @@ describe('toListQuery — 조건 옮기기', () => {
       q: 'SYN-GR',
       page: 2,
     });
+  });
+
+  it('창고가 없는 전표 유형에는 창고 조건을 싣지 않는다', () => {
+    const query = toListQuery(
+      filters({ documentType: 'PURCHASE_ORDER', warehouseId: '12' }),
+      DOCUMENT_TYPES,
+      1,
+    );
+
+    expect(query).toEqual({ documentTypeCode: 'PURCHASE_ORDER', cancellableOnly: false });
   });
 
   it('취소 가능 조건을 끄면 거짓을 싣는다 — 빼지 않는다', () => {
@@ -232,7 +246,7 @@ describe('toListQuery — 조건 옮기기', () => {
   });
 
   it('옛 주소의 번호 조건은 싣지 않는다', () => {
-    const params = new URLSearchParams('ty=GOODS_RECEIPT&item=9301&lot=9601&wh=9701');
+    const params = new URLSearchParams('ty=GOODS_RECEIPT&item=9301&lot=9601');
 
     expect(toListQuery(readFilters(params), documentTypeFixtures, 1)).toEqual({
       documentTypeCode: 'GOODS_RECEIPT',
