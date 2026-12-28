@@ -215,6 +215,7 @@ const detailOf = (id: number): MaterialIssueRequestDetailView =>
         ...(id === 3 ? { incomingQty: 12 } : {}),
         ...(id === 2 ? { transferredInQty: 7 } : {}),
         ...(id === 4 ? { requiredQty: 75, packageQty: 25 } : {}),
+        ...(id === 60 ? { requestedQty: 336, requiredQty: 321, cartLoadQty: 24 } : {}),
       },
     ],
   };
@@ -645,6 +646,27 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
 });
 
 describe('W-02-11 출고 요청 현황 — 상세', () => {
+  it('대차로 나르는 품목이 있으면 요청 오른쪽에 대차 대수를 보이고, 수량을 고치면 따라 바뀐다', async () => {
+    const { user } = setup({ route: '/production/material-issue-requests?id=60' });
+    const detail = await panel();
+
+    expect(await detail.findByRole('columnheader', { name: '대차' })).toBeInTheDocument();
+    expect(detail.getByText('24 EA씩 14대')).toBeInTheDocument();
+
+    const field = detail.getByRole('textbox', { name: t.detail.lines.qtyLabel('SYN-IT-1') });
+    await user.clear(field);
+    await user.type(field, '330');
+    expect(detail.getByText('24 EA씩 13대 + 18 EA')).toBeInTheDocument();
+  });
+
+  it('대차로 나르는 품목이 없으면 대차 열이 없다', async () => {
+    setup({ route: '/production/material-issue-requests?id=1' });
+    const detail = await panel();
+
+    await detail.findByRole('textbox', { name: t.detail.lines.qtyLabel('SYN-IT-1') });
+    expect(detail.queryByRole('columnheader', { name: '대차' })).not.toBeInTheDocument();
+  });
+
   it('US5-2 대기 요청의 수량을 고쳐 저장하면 바뀐 줄만 versionNo 와 함께 보낸다', async () => {
     const { user, writes } = setup({ route: '/production/material-issue-requests?id=1' });
     const detail = await panel();

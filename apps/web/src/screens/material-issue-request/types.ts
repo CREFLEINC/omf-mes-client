@@ -1,7 +1,7 @@
 import type { MaterialComponents, components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
-import { formatQty } from '../../patterns/package-qty';
+import { roundedRequestOf } from '../../patterns/cart-load';
 import type { PackageFitNote } from '../../patterns/package-fit-tip';
 
 type WorkOrderResponse = components['schemas']['WorkOrder'];
@@ -119,22 +119,11 @@ export const toCreatedRequestView = (
     lineCount: request.lineCount ?? null,
   })),
   overridden: body.acceptPlannedOverride === true,
-  packageNotes: (data.lines ?? []).flatMap((line) =>
-    line.requiredQty == null || line.packageQty == null
-      ? []
-      : [
-          {
-            item: line.itemName ?? line.itemCode ?? '',
-            note: messages.packageFit.requested(
-              line.itemName ?? line.itemCode ?? '',
-              formatQty(line.requestedQty),
-              formatQty(line.requiredQty),
-              formatQty(line.packageQty),
-              line.uomCode ?? '',
-            ),
-          },
-        ],
-  ),
+  packageNotes: (data.lines ?? []).flatMap((line) => {
+    const item = line.itemName ?? line.itemCode ?? '';
+    const note = roundedRequestOf(item, { ...line, uom: line.uomCode ?? '' });
+    return note === null ? [] : [{ item, note }];
+  }),
 });
 
 export interface MaterialIssueLineDraft {

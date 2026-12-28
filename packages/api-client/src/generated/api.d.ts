@@ -56212,6 +56212,11 @@ export interface components {
        */
       defaultPackageCount?: number | null;
       /**
+       * @description MES 확장 — 대차 한 대에 싣는 수량(재고 단위). 값이 있으면 자재 요청 수량을 이 수량의 배수로 올린다. 원자재·부자재만 쓴다.
+       * @example 24
+       */
+      cartLoadQty?: number | null;
+      /**
        * @description ERP 규격(SPEC) — 받은 그대로다. ERP 가 비워 보냈거나 ERP 에서 받지 않은 품목은 null
        * @example PC, LD7700, V-2, NATURAL
        */
@@ -56312,6 +56317,11 @@ export interface components {
        * @example 10
        */
       defaultPackageCount?: number | null;
+      /**
+       * @description MES 확장 — 대차 한 대에 싣는 수량(재고 단위, 0 보다 큼). 칸을 보내지 않으면 지금 값을 둔다. 반제품·제품에 값을 넣으면 400 INVALID.
+       * @example 24
+       */
+      cartLoadQty?: number | null;
       /**
        * @description 품목 한국어 명칭 — QA #33 「다국어(한/베) 전범위(UI·마스터 명칭·출력물)」·QA #34 「다국어 명칭 = MES 확장 속성」을 되살렸다(2026-08-30). ERP 원본 필드의 편집 가능 여부와 무관하게 항상 편집 가능하다. 저장 컬럼은 데이터 모델 담당에게 통지 — 기다리지 않는다.
        * @example 표시명
@@ -65030,6 +65040,11 @@ export interface components {
        */
       packageQty?: number | null;
       /**
+       * @description 요청을 만들 때의 대차 적재 수량(재고 단위). 올림이 없던 줄에도 있고, 대차를 쓰지 않으면 null. 대차로 올린 줄은 requiredQty 만 있고 packageQty 는 null.
+       * @example 24
+       */
+      cartLoadQty?: number | null;
+      /**
        * @description 누적 출고 수량. 요청 수량을 넘지 않는다 — 통째 줄(피처 021)은 LOT 통째라 넘을 수 있다
        * @example 0
        */
@@ -65173,6 +65188,11 @@ export interface components {
        * @example 100
        */
       packageQty?: number | null;
+      /**
+       * @description 이 줄이 나온 출고 요청 줄의 cartLoadQty — 요청을 만들 때의 대차 적재 수량. 대차를 쓰지 않으면 null.
+       * @example 24
+       */
+      cartLoadQty?: number | null;
       /** @example 0 */
       pickedQty: number;
       /** 전기된 미취소 출고 수량 합계. */
@@ -69384,6 +69404,11 @@ export interface components {
        * @example 150
        */
       requestedQty: number;
+      /**
+       * @description 이 품목 요청 줄의 cartLoadQty — 요청을 만들 때의 대차 적재 수량. 대차를 쓰지 않으면 null.
+       * @example 24
+       */
+      cartLoadQty?: number | null;
       /**
        * @description 품목 집은 합 — 피킹 줄 pickedQty 합
        * @example 100

@@ -15,6 +15,7 @@ export const ITEM_ATTRS_FORM_FIELDS: readonly string[] = [
   'defaultProductionLotSize',
   'defaultPackageUomId',
   'defaultPackageCount',
+  'cartLoadQty',
   'shelfLifeDays',
   'inspectionRequired',
   'fifoPolicyCode',
@@ -86,6 +87,12 @@ export const validateItemAttrsForm = (values: ItemAttrsFormValues): Record<strin
     ) {
       errors.defaultPackageCount = t.packageNotDivisible;
     }
+  }
+
+  const cartLoadQty = values.cartLoadQty.trim();
+
+  if (cartLoadQty !== '' && !(Number.isFinite(Number(cartLoadQty)) && Number(cartLoadQty) > 0)) {
+    errors.cartLoadQty = t.cartLoadQtyInvalid;
   }
 
   if (values.shelfLifeManaged) {

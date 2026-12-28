@@ -14,6 +14,7 @@ import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { Fragment, useId, useRef, useState } from 'react';
 
+import { cartLoadText, roundedDetailOf } from '../../patterns/cart-load';
 import { DatePicker } from '../../patterns/date-picker';
 import { DetailHead } from '../../patterns/detail-head';
 import { InfoTip } from '../../patterns/info-tip';
@@ -363,6 +364,11 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
     const wholeLot = request.wholeLot === true;
     const issued = isIssued(request);
     const showIncoming = lines.some((line) => (line.incomingQty ?? 0) > 0);
+    const showCart = !wholeLot && lines.some((line) => line.cartLoadQty != null);
+    const requestedQtyShown = (line: MaterialIssueRequestLineView): number => {
+      if (scope === 'none' || qtyLocked) return line.requestedQty;
+      return Number(qty.get(line.materialIssueRequestLineId) ?? line.requestedQty);
+    };
     const showTransferredIn = lines.some((line) => (line.transferredInQty ?? 0) > 0);
     const showLocation = lines.some((line) => (line.lots ?? []).length > 0);
 
@@ -523,6 +529,7 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
                                 </span>
                               )}
                             </th>
+                            {showCart ? <th scope="col">{t.detail.lines.cart}</th> : null}
                             <th scope="col">{t.detail.lines.picked}</th>
                             {wholeLot ? (
                               <>
@@ -566,16 +573,7 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
                                     <QtyWithPackageFit
                                       iconFirst
                                       qty={formatQty(line.requestedQty)}
-                                      note={
-                                        line.requiredQty != null && line.packageQty != null
-                                          ? messages.packageFit.detail(
-                                              formatQty(line.requiredQty),
-                                              formatQty(line.requestedQty),
-                                              formatQty(line.packageQty),
-                                              line.uomCode ?? '',
-                                            )
-                                          : null
-                                      }
+                                      note={roundedDetailOf({ ...line, uom: line.uomCode })}
                                     />
                                   ) : (
                                     <TextField
@@ -596,6 +594,15 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
                                     />
                                   )}
                                 </td>
+                                {showCart ? (
+                                  <td data-align="end">
+                                    {cartLoadText(
+                                      requestedQtyShown(line),
+                                      line.cartLoadQty,
+                                      line.uomCode,
+                                    ) ?? ''}
+                                  </td>
+                                ) : null}
                                 <td data-align="end">{formatQty(line.pickedQty ?? 0)}</td>
                                 {wholeLot ? (
                                   <>

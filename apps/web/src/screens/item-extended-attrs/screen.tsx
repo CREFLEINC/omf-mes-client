@@ -52,7 +52,7 @@ import {
 } from './item-queries';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import { useUomCodes, useUomOptions, type LookupResult } from './lookups';
-import { codeValueName, selectableOptions } from './options';
+import { codeValueName, lookupLabel, selectableOptions } from './options';
 import { CODE_GROUPS, useCodeValueOptions } from './code-values';
 import { toPageView } from './pagination';
 import {
@@ -491,6 +491,11 @@ export const ItemExtendedAttrsScreen = () => {
                 },
               }
             : undefined
+        }
+        cartLoadUom={
+          item.cartLoadQty === undefined
+            ? undefined
+            : lookupLabel(uomCodes.entries, item.baseUomId, uomCodes.isLoading, uomCodes.isError)
         }
         onSave={handleSaveAttrs}
         onCancel={() => {

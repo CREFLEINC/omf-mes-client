@@ -84,7 +84,6 @@ export const BatchDialog = ({
       key: 'place',
       header: t.columns.place,
       width: '200px',
-      align: 'center',
       render: (row) => placeOf(row),
     },
     {

@@ -42,6 +42,7 @@ export const itemTargetsOf = (items: readonly PickingItem[]): PickTarget[] =>
       itemCode: item.itemCode,
       itemName: item.itemName,
       plannedQty: item.requestedQty,
+      cartLoadQty: item.cartLoadQty ?? null,
       pickedQty: item.pickedQty,
       lotId: null,
       locationId: null,

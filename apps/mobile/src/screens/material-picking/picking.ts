@@ -1,5 +1,6 @@
 import type { LotForward } from '@omf-mes/api-client';
 import type { components } from '@omf-mes/api-client';
+import { splitByUnit } from '@omf-mes/domain';
 import { messages } from '@omf-mes/i18n';
 
 import { createIdempotencyKey, joinSummary, type OutboxDraft } from '../../patterns/outbox';
@@ -36,6 +37,7 @@ export interface PickTarget extends Pick<
   | 'pickSequenceRank'
   | 'requiredQty'
   | 'packageQty'
+  | 'cartLoadQty'
 > {
   lotId: number | null;
   locationId: number | null;
@@ -471,26 +473,29 @@ export const toIssueDraft = (
   };
 };
 
-const PIECE_PRECISION = 1e6;
-
-export const bagSplitOf = (
-  qty: number,
-  bag: number,
-): { count: number; rest: number | null } | null => {
-  if (!(bag > 0) || !(qty > 0)) return null;
-  const count = Math.floor(Math.round((qty / bag) * PIECE_PRECISION) / PIECE_PRECISION);
-  const rest = Math.round((qty - count * bag) * PIECE_PRECISION) / PIECE_PRECISION;
-  return { count, rest: rest > 0 ? rest : null };
-};
+export const bagSplitOf = splitByUnit;
 
 export const packageNotesOf = (
-  line: Pick<PickTarget, 'plannedQty' | 'requiredQty' | 'packageQty'>,
+  line: Pick<PickTarget, 'plannedQty' | 'requiredQty' | 'packageQty' | 'cartLoadQty'>,
   lotBag: number | null,
   uom: string,
   format: (qty: number) => string,
 ): string[] => {
   const notes: string[] = [];
-  if (line.requiredQty != null && line.packageQty != null) {
+  const carts = line.cartLoadQty == null ? null : splitByUnit(line.plannedQty, line.cartLoadQty);
+  if (line.cartLoadQty != null && carts !== null && carts.count > 0) {
+    const load = messages.packageFit.cartLoad(
+      format(line.cartLoadQty),
+      carts.count,
+      carts.rest === null ? null : format(carts.rest),
+      uom,
+    );
+    notes.push(
+      line.requiredQty == null
+        ? messages.packageFit.cartPicking(load)
+        : messages.packageFit.cartPickingNeed(load, format(line.requiredQty), uom),
+    );
+  } else if (line.requiredQty != null && line.packageQty != null) {
     notes.push(messages.packageFit.picking(format(line.packageQty), format(line.requiredQty), uom));
   }
   const split = lotBag === null ? null : bagSplitOf(line.plannedQty, lotBag);
