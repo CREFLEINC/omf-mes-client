@@ -147,6 +147,14 @@ export const releasePresence = (status: string, releasedAt?: string | null): Pre
         : ['RELEASED', 'IN_PROGRESS', 'COMPLETED', 'CLOSED', 'SUSPENDED'].includes(status)
           ? 'released'
           : 'unknown';
+
+export const isReleasedWorkOrder = (work: {
+  statusCode: string;
+  releasedAt?: string | null;
+}): boolean =>
+  work.statusCode !== 'CANCELLED' &&
+  releasePresence(work.statusCode, work.releasedAt) === 'released';
+
 const dateTime = (value?: string | null) => {
   if (!value) return tx.noRecord;
   const parts = toPlantDateTimeParts(value);

@@ -137,11 +137,13 @@ export const PlannedIssueCell = ({
 export const AvailabilityStatusCell = ({
   availability,
   request,
+  released = false,
 }: {
   availability: MaterialAvailability;
   request: AvailabilityRequest | null;
+  released?: boolean;
 }) => {
-  if (request === null) return <>—</>;
+  if (released || request === null) return <>—</>;
   const line = availability.lineOf(request);
   if (!line) return <>{availability.failedOf(request) ? w.common.loadFailed : '—'}</>;
   return (

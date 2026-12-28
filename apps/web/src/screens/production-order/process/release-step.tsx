@@ -537,7 +537,11 @@ const PlanCheckRow = ({
                   kind="BOM"
                   value={String(plan.bomId)}
                   content={plan.revisionContent?.bom}
-                  availabilityContext={{ plantId, quantity: plan.plannedQty }}
+                  availabilityContext={{
+                    plantId,
+                    quantity: plan.plannedQty,
+                    released: plan.released,
+                  }}
                 />
               </span>
             ),

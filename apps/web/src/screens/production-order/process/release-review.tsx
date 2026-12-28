@@ -38,6 +38,7 @@ export const ReleaseInformationTable = ({
 
 export interface ReleaseReviewPlan extends ProductionPlanFact {
   revisionContent?: { bom?: ReactNode; routing?: ReactNode };
+  released?: boolean;
   bomLabel: string;
   routingLabel: string;
 }
@@ -207,7 +208,11 @@ const ReviewPlan = ({
                         kind="BOM"
                         value={String(plan.bomId)}
                         content={plan.revisionContent?.bom}
-                        availabilityContext={{ plantId, quantity: plan.plannedQty }}
+                        availabilityContext={{
+                          plantId,
+                          quantity: plan.plannedQty,
+                          released: plan.released,
+                        }}
                       />
                     )}{' '}
                     {label === 'Routing' && (

@@ -38,6 +38,7 @@ import {
 export interface BomAvailabilityContext {
   plantId?: number | null;
   quantity?: number | null;
+  released?: boolean;
 }
 
 const inputScanLabel = messages.routing.operationFlags.materialInputManaged;
@@ -443,7 +444,11 @@ export const BomContents = ({
                           <PlannedIssueCell availability={availability} request={request} />
                         </td>
                         <td>
-                          <AvailabilityStatusCell availability={availability} request={request} />
+                          <AvailabilityStatusCell
+                            availability={availability}
+                            request={request}
+                            released={availabilityContext?.released}
+                          />
                         </td>
                       </>
                     )}

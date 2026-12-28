@@ -55,7 +55,7 @@ import {
   validatePlanningDraft,
 } from './planning-date-policy';
 import { ReleaseMaterials, materialCheckOf, useReleaseMaterials } from './release-materials';
-import { ReleaseResult } from './release-result';
+import { ReleaseResult, isReleasedWorkOrder } from './release-result';
 import { bottleneckCycle, cycleOperationsOf } from './segmented-distribution-model';
 import {
   canEnter,
@@ -136,6 +136,7 @@ export const ProcessWorkspace = ({
   const liveWorkOrders = (allWorkOrders.data ?? []).filter(
     (work) => work.statusCode !== 'CANCELLED',
   );
+  const releasedWorkOrders = liveWorkOrders.filter(isReleasedWorkOrder);
   const [releaseListOrder, setReleaseListOrder] = useState<readonly number[]>([]);
   const releaseListRank = new Map(releaseListOrder.map((id, index) => [id, index]));
   const inReleaseListOrder = <T extends { workOrderId: number }>(rows: readonly T[]): T[] =>
@@ -807,6 +808,9 @@ export const ProcessWorkspace = ({
       readOnly={readOnly}
       reviewPlans={planFacts.map((plan) => ({
         ...plan,
+        released: releasedWorkOrders.some(
+          (work) => work.productionPlanId === plan.productionPlanId,
+        ),
         bomLabel: (() => {
           const bom = bomItems.find((value) => value.bomId === plan.bomId);
           return bom
@@ -888,6 +892,7 @@ export const ProcessWorkspace = ({
             onBomChange={setBomChoice}
             plantId={order.plantId}
             quantity={order.orderQty}
+            released={releasedWorkOrders.length > 0}
           />
         );
       case 'plan':

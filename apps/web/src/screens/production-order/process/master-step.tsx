@@ -34,6 +34,7 @@ export interface MasterStepProps {
   onRoutingChange: (value: string) => void;
   plantId?: number | null;
   quantity?: number | null;
+  released?: boolean;
   itemId?: number;
 }
 
@@ -49,6 +50,7 @@ export const MasterStep = ({
   onRoutingChange,
   plantId,
   quantity,
+  released,
   itemId,
 }: MasterStepProps) => {
   const bomSelectId = useId();
@@ -113,6 +115,7 @@ export const MasterStep = ({
         onRoutingChange={onRoutingChange}
         plantId={plantId}
         quantity={quantity}
+        released={released}
       />
     </section>
   );

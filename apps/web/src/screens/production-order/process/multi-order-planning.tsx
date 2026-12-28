@@ -66,6 +66,7 @@ import {
 } from './planning-date-policy';
 import { judgeAssign } from './process-model';
 import { formatQty } from './process-model';
+import { isReleasedWorkOrder } from './release-result';
 import { useAllOrderWorkOrders, useUnreleasedWorkOrders, useWorkOrderReadiness } from './queries';
 import {
   bottleneckCycle,
@@ -103,6 +104,7 @@ interface Controller {
   bomId: string;
   routingId: string;
   locked: boolean;
+  released: boolean;
   bomOptions: { value: string; label: string }[];
   routingOptions: { value: string; label: string; isDefault?: boolean; period?: string }[];
   onRoutingChange: (value: string) => void;
@@ -349,6 +351,7 @@ const ReadyOrderSession = ({
   const itemLabel = item ? `${item.itemName} (${item.itemCode})` : displayErpOrderNo(order);
   const locked = editor.rows.some((row) => row.confirmed);
   const rows = editor.rows;
+  const released = (allWorkOrders.data ?? []).some(isReleasedWorkOrder);
   const unreleased = useUnreleasedWorkOrders(order.productionOrderId);
   const readiness = useWorkOrderReadiness(unreleased.data);
   const releaseReady = judgeAssign(
@@ -427,6 +430,7 @@ const ReadyOrderSession = ({
       bomId,
       routingId,
       locked,
+      released,
       bomOptions: (boms.data?.items ?? []).map((item) => ({
         value: String(item.bomId),
         label: messages.erpWorkOrderFlow.process.master.revision(
@@ -931,6 +935,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                       disabled={busy}
                       plantId={entry.order.plantId}
                       quantity={entry.order.orderQty}
+                      released={entry.released}
                     />
                   </div>
                 ) : null;
