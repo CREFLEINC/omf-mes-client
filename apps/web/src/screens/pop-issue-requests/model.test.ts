@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { requestItemsOf, requestPlacesOf, type PickingOrderDetail } from './model';
+import { findItems, requestItemsOf, type PickingOrderDetail } from './model';
 
 const line = (overrides: Record<string, unknown>) => ({
   pickingLineId: 1,
@@ -8,6 +8,7 @@ const line = (overrides: Record<string, unknown>) => ({
   itemCode: 'SYN-A',
   itemName: '합성 품목 A',
   itemSpec: 'M4×10',
+  locationId: 1,
   locationCode: 'SYN-R1',
   lotNo: 'SYN-LOT-1',
   plannedQty: 100,
@@ -64,30 +65,72 @@ describe('출고 요청 품목과 위치', () => {
     ]);
   });
 
-  it('집을 수 없는 추천 LOT 은 빼고, LOT 줄이 없는 품목은 위치 안내로 채운다', () => {
-    const places = requestPlacesOf(
+  const placesOf = (value: PickingOrderDetail) =>
+    requestItemsOf(value).map((item) =>
+      item.places.map((place) => [place.locationCode, place.qty, place.isHeld]),
+    );
+  const item = (itemId: number, overrides: object = {}) => ({
+    itemId,
+    itemCode: `SYN-${String(itemId)}`,
+    itemName: '합성 품목',
+    itemSpec: null,
+    uomCode: 'EA',
+    requestedQty: 10,
+    pickedQty: 0,
+    remainingQty: 10,
+    noLotLeft: false,
+    locations: [],
+    ...overrides,
+  });
+
+  it('이미 피킹한 LOT 이 있어도 남은 수량의 위치 안내를 보이고, 다 피킹하면 비운다', () => {
+    const locations = [{ locationId: 2, locationCode: 'SYN-R2', qty: 125 }];
+    const lines = [line({ plannedQty: 100, pickedQty: 100 })];
+
+    expect(placesOf(detail({ lines, items: [item(701, { locations })] }))).toEqual([
+      [['SYN-R2', 125, false]],
+    ]);
+    expect(placesOf(detail({ lines, items: [item(701, { locations, remainingQty: 0 })] }))).toEqual(
+      [[]],
+    );
+  });
+
+  it('위치 안내가 없으면 LOT 이 배정된 줄의 남은 수량을 위치별로 더한다', () => {
+    const value = detail({
+      lines: [
+        line({ pickedQty: 40 }),
+        line({ pickingLineId: 2, plannedQty: 50 }),
+        line({ pickingLineId: 3, plannedQty: 30, held: true }),
+        line({ pickingLineId: 4, pickable: false }),
+        line({ pickingLineId: 5, locationId: 2, locationCode: 'SYN-R2', pickedQty: 100 }),
+        line({ pickingLineId: 6, itemId: 702 }),
+      ],
+      items: [item(701)],
+    });
+
+    expect(placesOf(value)).toEqual([
+      [
+        ['SYN-R1', 110, false],
+        ['SYN-R1', 30, true],
+      ],
+    ]);
+  });
+
+  it('품목코드, 품목명, 규격으로 찾고 대소문자를 가리지 않는다', () => {
+    const items = requestItemsOf(
       detail({
-        lines: [
-          line({}),
-          line({ pickingLineId: 2, pickable: false }),
-          line({ pickingLineId: 3, pickable: false, pickedQty: 5 }),
-        ],
         items: [
-          {
-            itemId: 701,
-            itemCode: 'SYN-A',
-            locations: [{ locationId: 1, locationCode: 'X', qty: 1 }],
-          },
-          {
-            itemId: 702,
-            itemCode: 'SYN-B',
-            locations: [{ locationId: 9, locationCode: 'SYN-R9', qty: 30 }],
-          },
+          item(701, { itemName: 'Resin PC' }),
+          item(702, { itemSpec: 'HF380-9001' }),
+          item(703),
         ],
       }),
     );
+    const found = (query: string) => findItems(items, query).map((each) => each.itemId);
 
-    expect(places.map((place) => place.key)).toEqual(['line-1', 'line-3', 'guide-702-9']);
-    expect(places[2]).toMatchObject({ locationCode: 'SYN-R9', plannedQty: 30, lotNo: null });
+    expect(found(' resin ')).toEqual([701]);
+    expect(found('hf380')).toEqual([702]);
+    expect(found('syn-703')).toEqual([703]);
+    expect(found('')).toEqual([701, 702, 703]);
   });
 });

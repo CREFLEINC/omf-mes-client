@@ -63,3 +63,26 @@ export const useLotHoldReasonOptions = (group: LotHoldReasonGroup): ReasonOption
 
 export const isKnownReason = (options: readonly ReasonOption[], code: string): boolean =>
   options.some((option) => option.value === code);
+
+const NOT_ACCEPTED_REASONS = [
+  'LOT_UNREGISTERED',
+  'DISPOSITION_RETURN',
+  'DISPOSITION_SCRAP',
+  'REGISTRATION_CANCELLED',
+];
+const RELEASE_REASONS_BY_TARGET: Readonly<Record<string, readonly string[]>> = {
+  NORMAL: ['RETEST_PASS', 'DISPOSITION_NORMAL', 'CONCESSION_APPROVED'],
+  DEFECTIVE: ['RETEST_FAIL', ...NOT_ACCEPTED_REASONS],
+  INSPECTION_PENDING: NOT_ACCEPTED_REASONS,
+};
+const STATUS_BOUND_REASONS = new Set(Object.values(RELEASE_REASONS_BY_TARGET).flat());
+
+export const releaseReasonsFor = (
+  options: readonly ReasonOption[],
+  targetLotStatusCode: string,
+): ReasonOption[] =>
+  options.filter(
+    ({ value }) =>
+      !STATUS_BOUND_REASONS.has(value) ||
+      (RELEASE_REASONS_BY_TARGET[targetLotStatusCode]?.includes(value) ?? false),
+  );

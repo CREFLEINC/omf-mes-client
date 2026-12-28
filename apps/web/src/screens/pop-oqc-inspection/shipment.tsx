@@ -48,6 +48,7 @@ import { judgmentText } from '../parts-iqc-inspection/result-list';
 import { PopItemTable } from './item-table';
 import { judgmentFromItems } from './judgment';
 import {
+  changeReasonPadTarget,
   hasPadRows,
   measurementPadTarget,
   nextPadKey,
@@ -59,7 +60,7 @@ import { shipmentStateChip } from './queue-list';
 import { PopPlanDialog, usePlanView } from './request-summary';
 import { PopSerialDialog } from './serial-step';
 import { PopLotTable, PopPlanItems, PopResultList } from './shipment-tables';
-import { PopJudgmentPanel, PopWorkHead, type PopFact } from './work-parts';
+import { CHANGE_REASON_KEY, PopJudgmentPanel, PopWorkHead, type PopFact } from './work-parts';
 import { hasMeasurementEntry } from './measurement-entry';
 
 const pop = messages.popOqcInspection;
@@ -82,6 +83,7 @@ export const usePopShipmentForm = (
   const [matched, setMatched] = useState<number[]>([]);
   const [judgment, setJudgment] = useState<string | null>(null);
   const [reason, setReason] = useState<string | null>(null);
+  const [changeReason, setChangeReason] = useState('');
   const [serialRows, setSerialRows] = useState<SerialRow[]>([]);
   const [serialOpen, setSerialOpen] = useState(false);
   const [savedSeq, setSavedSeq] = useState<number | null>(null);
@@ -103,6 +105,7 @@ export const usePopShipmentForm = (
     autoJudgmentRef.current = false;
     setJudgment(null);
     setReason(null);
+    setChangeReason('');
     setSerialRows([]);
     setPadKey(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -167,6 +170,9 @@ export const usePopShipmentForm = (
     judgmentCode: judgment,
   });
   const needsReason = overridden.length > 0;
+  const needsChangeReason =
+    judgment === 'ACCEPTED' &&
+    judgmentFromItems(measurements.rows, measurements.drafts) === 'REJECTED';
 
   const blockedReason: string | null = (() => {
     if (request === undefined || views === null) return pop.bar.blocked.loading;
@@ -177,6 +183,7 @@ export const usePopShipmentForm = (
     if (matched.length === 0) return ps.bar.blocked.match;
     if (judgment === null) return ps.bar.blocked.judgment;
     if (needsReason && reason === null) return ps.bar.blocked.reason;
+    if (needsChangeReason && changeReason.trim() === '') return ps.bar.blocked.changeReason;
     if (measurements.hasError) return ps.bar.blocked.measurement;
     return null;
   })();
@@ -203,6 +210,7 @@ export const usePopShipmentForm = (
       inspectedAt,
       measurements: measurements.inputs(inspectedAt),
       serials: toSerialInputs(serialRows),
+      ...(needsChangeReason ? { judgmentChangeReason: changeReason.trim() } : {}),
       editing: null,
     });
   };
@@ -223,6 +231,7 @@ export const usePopShipmentForm = (
     },
     reason,
     setReason,
+    changeReason: needsChangeReason ? { value: changeReason, onChange: setChangeReason } : null,
     serialRows,
     setSerialRows,
     serialOpen,
@@ -239,9 +248,15 @@ export const usePopShipmentForm = (
       setDraftGen((gen) => gen + 1);
     },
     measurements: popMeasurements,
-    padOpen: entryOpen && hasPadRows(popMeasurements),
+    padOpen: entryOpen && (hasPadRows(popMeasurements) || needsChangeReason),
     padKey,
-    padTarget: entryOpen ? measurementPadTarget(popMeasurements, padKey) : null,
+    padTarget: !entryOpen
+      ? null
+      : padKey === CHANGE_REASON_KEY
+        ? needsChangeReason
+          ? changeReasonPadTarget(changeReason, setChangeReason)
+          : null
+        : measurementPadTarget(popMeasurements, padKey),
     pickPad: setPadKey,
     focusRequest,
     goNextPad: (from: string | null) => {
@@ -561,6 +576,11 @@ export const PopShipmentDetail = ({
             value={SHIPMENT_JUDGMENTS.find((code) => code === form.judgment) ?? null}
             disabled={locked}
             onChange={form.setJudgment}
+            changeReason={form.changeReason}
+            isChangeTarget={form.padKey === CHANGE_REASON_KEY}
+            onChangeFocus={() => {
+              form.pickPad(CHANGE_REASON_KEY);
+            }}
             reason={
               firstOverridden === undefined || form.judgment === null
                 ? null

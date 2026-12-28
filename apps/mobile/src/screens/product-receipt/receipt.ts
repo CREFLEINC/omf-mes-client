@@ -1,6 +1,7 @@
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
+import { locationNameOrCode } from '../../patterns/location-label';
 import { isDividingLocation, isWarehouseWhole } from '../../patterns/locations';
 import {
   createIdempotencyKey,
@@ -320,7 +321,7 @@ export const toPutawayDraft = (
 
   return {
     label: PUTAWAY_LABEL,
-    summary: joinSummary(summaryOfNames(lotNos), '→', destination.locationCode),
+    summary: joinSummary(summaryOfNames(lotNos), '→', locationNameOrCode(destination)),
     workerNo,
     idempotencyKey: createIdempotencyKey(),
     method: 'POST',

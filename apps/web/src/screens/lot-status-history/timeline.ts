@@ -8,6 +8,8 @@ const MANUAL_RELEASE_REASONS: readonly string[] = [
   'INVESTIGATION_CLEARED',
   'MANAGER_OVERRIDE',
 ];
+const INSPECTION_WAIT_HOLD = 'INCOMING_INSPECTION_WAIT';
+const STOCK_ADJUSTED_RELEASE = 'STOCK_ADJUSTED';
 
 export type LotTimelineEntry =
   | { kind: 'hold'; key: string; occurredAt: string; lotNo: string; event: LotHoldEventView }
@@ -94,7 +96,10 @@ export const mergeTimeline = (
 };
 
 export const isManualRelease = (
-  hold: Pick<LotHoldView, 'lotHoldId' | 'releasedAt' | 'releaseReasonCode'>,
+  hold: Pick<
+    LotHoldView,
+    'lotHoldId' | 'reasonCode' | 'releasedAt' | 'releasedBy' | 'releaseReasonCode'
+  >,
   entries: readonly LotTimelineEntry[],
 ): boolean => {
   if (hold.releasedAt === null) return false;
@@ -107,5 +112,11 @@ export const isManualRelease = (
     )
       return HOLD_RELEASE_TRANSITIONS.includes(entry.event.transitionCode);
   }
-  return hold.releaseReasonCode !== null && MANUAL_RELEASE_REASONS.includes(hold.releaseReasonCode);
+  if (hold.releaseReasonCode === null) return false;
+  if (MANUAL_RELEASE_REASONS.includes(hold.releaseReasonCode)) return true;
+  return (
+    hold.releasedBy !== null &&
+    hold.reasonCode !== INSPECTION_WAIT_HOLD &&
+    hold.releaseReasonCode !== STOCK_ADJUSTED_RELEASE
+  );
 };

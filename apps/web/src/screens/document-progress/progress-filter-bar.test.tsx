@@ -15,6 +15,7 @@ const baseProps = (overrides: Partial<ProgressFilterBarProps> = {}): ProgressFil
   appliedFilters: DEFAULT_PROGRESS_FILTERS,
   documentTypeOptions: [],
   statusOptions: [],
+  warehouseOptions: [],
   onSearch: vi.fn(),
   onRemoveFilter: vi.fn(),
   onReset: vi.fn(),

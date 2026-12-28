@@ -21,6 +21,7 @@ export const documentProgress: Translated<typeof ko.documentProgress> = {
   },
   fields: {
     documentType: 'Loại chứng từ',
+    warehouse: 'Kho',
     status: 'Trạng thái',
     periodFrom: 'Từ ngày chứng từ',
     periodTo: 'Đến ngày chứng từ',
@@ -59,6 +60,28 @@ export const documentProgress: Translated<typeof ko.documentProgress> = {
     remainingQty: 'Số lượng còn lại',
     successorCount: 'Kế tiếp',
     cancelAvailability: 'Hủy được',
+  },
+  excel: {
+    chooseFirst: 'Chọn loại chứng từ Nhập kho hoặc Xuất kho, chọn kho rồi tra cứu',
+    tooMany: (limit: string): string =>
+      `Mỗi lần tải được tối đa ${limit} dòng. Vui lòng rút ngắn khoảng ngày chứng từ.`,
+    more: (first: string, rest: number): string => `${first} và ${String(rest)} chuyền khác`,
+    sheets: { summary: 'Tổng hợp theo mã hàng', lots: 'Tất cả LOT' },
+    fileName: { GOODS_RECEIPT: 'PhieuNhapKho', GOODS_ISSUE: 'PhieuXuatKho' },
+    headers: {
+      itemSpec: 'Quy cách',
+      supplier: 'Nhà cung cấp',
+      customer: 'Khách hàng',
+      productionLine: 'Chuyền sản xuất',
+      toWarehouse: 'Kho nhận',
+      lotNo: 'Số LOT',
+      location: 'Vị trí',
+      receiptWarehouse: 'Kho nhập',
+      fromWarehouse: 'Kho xuất',
+      processedQtyTotal: 'Tổng số lượng đã xử lý',
+      documentCount: 'Số lượng chứng từ',
+      lotCount: 'Số lượng LOT',
+    },
   },
   cancel: {
     available: 'Yêu cầu hủy được',

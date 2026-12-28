@@ -1,6 +1,6 @@
 import { type Column, EmptyState, Icon, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { CutHint, HintBubble } from '../../patterns/cut-hint';
 import { ItemSpecSuffix } from '../../patterns/item-spec';
@@ -44,6 +44,11 @@ const sumOf = (values: readonly number[]): number => values.reduce((sum, value) 
 const LockHint = ({ reason }: { reason: string }) => {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const close = (): void => setAnchor(null);
+  useEffect(() => {
+    if (anchor === null) return;
+    window.addEventListener('scroll', close, true);
+    return () => window.removeEventListener('scroll', close, true);
+  }, [anchor]);
 
   return (
     <button
@@ -54,6 +59,9 @@ const LockHint = ({ reason }: { reason: string }) => {
       onMouseLeave={close}
       onFocus={(event) => setAnchor(event.currentTarget)}
       onBlur={close}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape') close();
+      }}
     >
       <Icon name="lock" size={14} aria-hidden="true" />
       {anchor !== null && <HintBubble anchor={anchor} text={reason} />}

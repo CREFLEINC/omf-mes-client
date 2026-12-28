@@ -29,7 +29,6 @@ export const temporaryPutaway = {
     loadFailed: '위치를 확인할 수 없습니다. 연결을 확인해 주세요.',
     none: '이 창고에 등록된 위치가 없습니다',
     notFound: (code: string) => `${code} 위치를 이 창고에서 찾지 못했습니다`,
-    chosen: (code: string, name: string) => `${code} ${name}`,
     pickAction: '목록에서 선택',
     standby: '다른 위치면 다시 스캔',
     locked: '임시 위치를 스캔하거나 목록에서 선택하면 진행합니다',

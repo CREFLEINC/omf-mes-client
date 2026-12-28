@@ -7,7 +7,7 @@ import {
 import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from './api-context';
-import { locationShownName } from './location-label';
+import { locationNameOrCode, type LocationLabelSource } from './location-label';
 import { runRequest } from './request';
 
 export type Location = components['schemas']['Location'];
@@ -153,6 +153,32 @@ export const useLocation = (locationId: number | null): UseQueryResult<Location>
   });
 };
 
+export const useLocationNames = (ids: readonly number[]): ReadonlyMap<number, string> => {
+  const { client } = useApiClient();
+  const locationIds = [...new Set(ids)];
+
+  return useQueries({
+    queries: locationIds.map((locationId) => ({
+      queryKey: locationKeys.byId(locationId),
+      queryFn: async () => (await runRequest(() => getLocation(client, locationId))).location,
+    })),
+    combine: (results) =>
+      new Map(
+        results.flatMap(({ data }) =>
+          data === undefined ? [] : [[data.locationId, locationNameOrCode(data)] as const],
+        ),
+      ),
+  });
+};
+
+export type LocationNameOf = (location: LocationLabelSource & { locationId: number }) => string;
+
+export const useLocationNameOf = (ids: readonly number[]): LocationNameOf => {
+  const names = useLocationNames(ids);
+
+  return (location) => names.get(location.locationId) ?? locationNameOrCode(location);
+};
+
 export const aliasedPathOf = (path: string, lineage: readonly string[] | undefined): string => {
   const [warehouseName, ...steps] = path.split(LOCATION_PATH_SEPARATOR);
 
@@ -179,7 +205,7 @@ export const useLocationLineages = (
           queryClient.setQueryData(locationKeys.byId(location.locationId), location);
         }
 
-        return lineage.map((location) => locationShownName(location) || location.locationCode);
+        return lineage.map(locationNameOrCode);
       },
     })),
   });

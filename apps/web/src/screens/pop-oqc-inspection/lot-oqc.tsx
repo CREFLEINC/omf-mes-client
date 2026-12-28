@@ -61,13 +61,14 @@ import {
 import { lotOqcKeys, useLotOqcLookup, useSaveLotOqc } from './lot-queries';
 import { removalErrorOf, removalSummaryOf, savedDefectBoxTextOf } from './lot-removal';
 import {
+  changeReasonPadTarget,
   measurementPadTarget,
   padKeysOf,
   usePadFocus,
   type PadFocusRequest,
   type PadTarget,
 } from './pad';
-import { PopJudgmentPanel, PopWorkHead } from './work-parts';
+import { CHANGE_REASON_KEY, PopJudgmentPanel, PopWorkHead } from './work-parts';
 import { hasMeasurementEntry } from './measurement-entry';
 
 const t = messages.popLotOqc;
@@ -152,12 +153,12 @@ const LotHead = ({ form, lookup }: { form: PopLotOqcForm; lookup: LotOqcLookup }
   );
 };
 
-type PadPick = { kind: 'item' | 'defect'; key: string };
+type PadPick = { kind: 'item' | 'defect' | 'changeReason'; key: string };
 
 const DEFECT_PAD_PREFIX = 'defect:';
 
 const domKeyOf = (pick: PadPick): string =>
-  pick.kind === 'item' ? pick.key : `${DEFECT_PAD_PREFIX}${pick.key}`;
+  pick.kind !== 'defect' ? pick.key : `${DEFECT_PAD_PREFIX}${pick.key}`;
 
 const defectPadLabel = (rows: readonly DefectRowDraft[], key: string): string => {
   const index = rows.findIndex((row) => row.key === key);
@@ -283,6 +284,7 @@ export const usePopLotOqc = ({
   const [scanGen, setScanGen] = useState(0);
   const [judgment, setJudgment] = useState<LotOqcJudgmentCode | null>(null);
   const [reason, setReason] = useState<string | null>(null);
+  const [changeReason, setChangeReason] = useState('');
   const [defectRows, setDefectRows] = useState<DefectRowDraft[]>([]);
   const [confirming, setConfirming] = useState(false);
   const [isRemovalOpen, setRemovalOpen] = useState(false);
@@ -343,6 +345,7 @@ export const usePopLotOqc = ({
     autoJudgmentRef.current = false;
     setJudgment(null);
     setReason(null);
+    setChangeReason('');
     setDefectRows([]);
     setConfirming(false);
     setRemovalOpen(false);
@@ -459,6 +462,14 @@ export const usePopLotOqc = ({
   }, [pickedLotNo, scanGen]);
 
   const showsDefects = open && takesDefects(lookup, judgment);
+  const needsChangeReason =
+    open &&
+    judgment === 'ACCEPTED' &&
+    judgmentFromItems(measurements.rows, measurements.drafts) === 'REJECTED';
+  const changeReasonMissing = needsChangeReason && changeReason.trim() === '';
+  // 불량을 빼고 합격하면 뺀 수량이 이유라 사유를 묻지 않는다 — 빼지 않고 저장할 때만 필요하다.
+  const opensRemoval =
+    judgment === 'ACCEPTED' && canRemoveDefects(lookup) && toDefectInputs(defectRows).length > 0;
   const defectPadTarget = (key: string): PadTarget | null => {
     const row = defectRows.find((each) => each.key === key);
     if (row === undefined || !showsDefects) return null;
@@ -502,7 +513,11 @@ export const usePopLotOqc = ({
       ? null
       : padPick.kind === 'defect'
         ? defectPadTarget(padPick.key)
-        : measurementPadTarget(itemForm, padPick.key);
+        : padPick.kind === 'changeReason'
+          ? needsChangeReason
+            ? changeReasonPadTarget(changeReason, setChangeReason)
+            : null
+          : measurementPadTarget(itemForm, padPick.key);
 
   const missing = missingRequiredCount(measurements.rows, measurements.drafts);
   const defectIncomplete = showsDefects && hasIncompleteDefectRow(defectRows);
@@ -518,6 +533,7 @@ export const usePopLotOqc = ({
     if (measurements.hasError) return t.bar.measurement;
     if (judgment === null) return t.bar.judgment;
     if (needsReason && reason === null) return t.bar.reason;
+    if (changeReasonMissing && !opensRemoval) return t.bar.changeReason;
     if (defectIncomplete) return t.bar.defects;
     return null;
   })();
@@ -525,7 +541,7 @@ export const usePopLotOqc = ({
   const canSave = blockedReason === null && !busy && lookup !== null && judgment !== null;
 
   const send = (removal: RemovalInput | null): void => {
-    if (!canSave || workerNo === null) return;
+    if (!canSave || workerNo === null || (removal === null && changeReasonMissing)) return;
     setConfirming(false);
     setSaved(null);
     const inspectedAt = new Date().toISOString();
@@ -537,6 +553,7 @@ export const usePopLotOqc = ({
         measurements: measurements.inputs(inspectedAt),
         inspectedAt,
         removal,
+        ...(needsChangeReason && removal === null ? { changeReason: changeReason.trim() } : {}),
       }),
       workerNo,
     );
@@ -545,8 +562,7 @@ export const usePopLotOqc = ({
   const submit = (): void => {
     if (!canSave) return;
     if (needsConfirm(judgment)) setConfirming(true);
-    else if (canRemoveDefects(lookup) && toDefectInputs(defectRows).length > 0)
-      setRemovalOpen(true);
+    else if (opensRemoval) setRemovalOpen(true);
     else send(null);
   };
 
@@ -587,6 +603,12 @@ export const usePopLotOqc = ({
     reasons,
     reason,
     setReason,
+    changeReason: needsChangeReason ? { value: changeReason, onChange: setChangeReason } : null,
+    changeReasonMissing,
+    isChangePad: padPick?.kind === 'changeReason',
+    pickChangePad: () => {
+      setPadPick({ kind: 'changeReason', key: CHANGE_REASON_KEY });
+    },
     defectRows,
     setDefectRows,
     padTarget,
@@ -739,6 +761,9 @@ export const PopLotOqcDetail = ({ form }: { form: PopLotOqcForm }) => {
           value={form.judgment}
           disabled={form.busy}
           onChange={form.pickJudgment}
+          changeReason={form.changeReason}
+          isChangeTarget={form.isChangePad}
+          onChangeFocus={form.pickChangePad}
           reason={
             form.needsReason && lastJudgmentCode !== null
               ? {

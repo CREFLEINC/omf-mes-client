@@ -1,4 +1,4 @@
-import { demandLineCodes, type components } from '@omf-mes/api-client';
+import { demandLineCodes, demandLines, type components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
@@ -10,6 +10,7 @@ import {
   type RemainingSheetFields,
 } from '../../patterns/label/split-sheet';
 import type { LabelPaperSize } from '../../patterns/label/sheet';
+import { localName } from '../../patterns/master-name';
 import type { MaterialLotLabelLot } from '../../patterns/material-lot-label-print';
 import { formatPlantDateTime, plantToday, toPlantDateTimeParts } from '../../patterns/plant-time';
 import { runRequest } from '../../patterns/request';
@@ -337,8 +338,8 @@ export const toLabelLot = (lot: SplitMaterialLot): MaterialLotLabelLot => ({
   lotNo: lot.lotNo,
   lotQty: lot.qty,
   uomCode: lot.uomCode,
-  supplierCode: lot.supplier?.supplierCode ?? null,
-  supplierName: lot.supplier?.supplierName ?? null,
+  supplierCode: isRemainingParent(lot) ? (lot.supplier?.supplierCode ?? null) : null,
+  supplierName: isRemainingParent(lot) ? (lot.supplier?.supplierName ?? null) : null,
   package: null,
-  lineCodes: demandLineCodes(lot.demandWorkOrders),
+  lineCodes: demandLines(lot.demandWorkOrders).map((line) => localName(line.lineName, line.nameVi)),
 });

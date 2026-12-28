@@ -50,36 +50,37 @@ describe('분할 LOT 판정 (008 P-01-02)', () => {
     expect(matchesSplitLot(lot, 'OTHER')).toBe(false);
   });
 
-  it('US2-2 라벨 면 값 — 수량은 분할 수량, 공급사는 원조 입하의 것, 패키징 줄은 없다', () => {
+  it('US2-2 라벨 면 값 — 수량은 분할 수량이고, 공급사는 창고에 남는 LOT 에만 싣는다', () => {
     expect(toLabelLot(splitLot())).toEqual({
       itemCode: 'SYN-ITEM-A',
       itemName: '합성 커넥터 하우징',
       lotNo: 'SYN-ITEM-A|300|261117|100330|0001-S1',
       lotQty: 300,
       uomCode: 'EA',
-      supplierCode: '100330',
-      supplierName: '합성 공급사',
+      supplierCode: null,
+      supplierName: null,
       package: null,
       lineCodes: [],
     });
-    expect(toLabelLot(splitLot({ supplier: null }))).toMatchObject({
-      supplierCode: null,
-      supplierName: null,
+    expect(toLabelLot(splitLot({ rowKind: 'REMAINING_PARENT' }))).toMatchObject({
+      supplierCode: '100330',
+      supplierName: '합성 공급사',
     });
   });
 
   it('라벨에 찍을 생산라인은 자재를 쓸 W/O 의 생산라인을 거듭 없이 받은 순서로 싣는다', () => {
+    const first = demandWorkOrder(1, 'WC910');
     const lot = splitLot({
       demandWorkOrders: [
-        demandWorkOrder(1, 'WC910'),
-        demandWorkOrder(2, 'WC910'),
+        first,
+        { ...demandWorkOrder(2, 'WC910'), productionLine: first.productionLine },
         demandWorkOrder(3, null),
         demandWorkOrder(4, 'INJ-03'),
       ],
     });
 
     expect(toIssueFields(lot, 1).lineCodes).toEqual(['WC910', 'INJ-03']);
-    expect(toLabelLot(lot).lineCodes).toEqual(['WC910', 'INJ-03']);
+    expect(toLabelLot(lot).lineCodes).toEqual(['합성 WC910', '합성 INJ-03']);
     expect(toIssueFields(splitLot(), 1).lineCodes).toEqual([]);
   });
 

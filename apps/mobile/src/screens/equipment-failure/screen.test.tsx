@@ -639,7 +639,7 @@ describe('설비 고장 보고 화면', () => {
 
     scan('PRS-01');
 
-    expect(await screen.findByText('위치 A-01 프레스라인A 1구역')).toBeInTheDocument();
+    expect(await screen.findByText('위치 프레스라인A 1구역')).toBeInTheDocument();
   });
 
   it('같은 설비의 지난 증상을 눌러 넣을 수 있다', async () => {

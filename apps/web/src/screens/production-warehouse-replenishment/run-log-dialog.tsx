@@ -158,8 +158,8 @@ export const RunLogDialog = ({ warehouseId, warehouseName, runs, onClose }: RunL
                     </tr>
                   </thead>
                   <tbody>
-                    {run.lines.map((line) => (
-                      <tr key={line.itemId}>
+                    {run.lines.map((line, index) => (
+                      <tr key={`${String(line.itemId)}-${String(index)}`}>
                         <td data-align="start" className="replenishment-code">
                           {line.itemCode}
                         </td>

@@ -76,6 +76,7 @@ interface Options {
   withItems?: boolean;
   withXrf?: boolean;
   savedMeasurements?: Record<number, unknown[]>;
+  savedRemarks?: string;
   save?: (request: Request) => Response | undefined;
 }
 
@@ -134,7 +135,7 @@ const renderShipmentOqc = (options: Options = {}) => {
       return jsonResponse({ inspectionPlan });
     }
     if (/^\/quality\/inspection-results\/\d+$/u.test(path) && req.method === 'GET') {
-      return jsonResponse({ defects: [] });
+      return jsonResponse({ defects: [], remarks: options.savedRemarks });
     }
     const measured = /^\/quality\/inspection-results\/(\d+)\/measurements$/u.exec(path);
     if (measured !== null) {
@@ -337,6 +338,46 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
         judgmentCode: 'ACCEPTED',
       }),
     ]);
+  });
+
+  it('#533 NG 항목이 있는데 합격으로 바꾸면 판정 변경 사유를 넣어야 저장되고 사유를 함께 보낸다', async () => {
+    const user = userEvent.setup();
+    const { writes } = renderShipmentOqc({ withItems: true });
+    const change = messages.oqcInspection.result.judgmentChange;
+
+    const drawer = await openAddDrawer(user);
+    await user.click(
+      within(await drawer.findByRole('group', { name: '외관' })).getByRole('button', {
+        name: iq.ng,
+      }),
+    );
+    expect(drawer.queryByRole('textbox', { name: new RegExp(change.reason, 'u') })).toBeNull();
+    await pickOverall(user, drawer, 'ACCEPTED');
+    expect(drawer.getByRole('button', { name: s.drawer.save })).toBeDisabled();
+    await user.type(
+      drawer.getByRole('textbox', { name: new RegExp(change.reason, 'u') }),
+      '한도 견본 확인',
+    );
+    await user.click(drawer.getByRole('button', { name: s.drawer.save }));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(await writes[0]?.json()).toMatchObject({
+      overallJudgmentCode: 'ACCEPTED',
+      judgmentChangeReason: '한도 견본 확인',
+    });
+  });
+
+  it('#533 저장된 판정 변경 사유를 상세에 보인다', async () => {
+    renderShipmentOqc({
+      request: shipmentOqcRequest({ results: [shipmentResult(1, 'ACCEPTED', [7001])] }),
+      savedRemarks: '[판정 변경 사유] 고객 승인\n현장 비고',
+    });
+
+    expect(
+      await screen.findByText(
+        messages.oqcInspection.result.judgmentChange.recordedOf(1, '고객 승인'),
+      ),
+    ).toBeInTheDocument();
   });
 
   it('XRF 항목이 있으면 XRF 구역이 서고, 원소 함량 · ND 를 부위 측정값 한 줄로 싣는다', async () => {

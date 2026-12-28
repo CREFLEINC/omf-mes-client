@@ -216,6 +216,29 @@ describe('P-04-06 출하 OQC 새 흐름', () => {
     ]);
   });
 
+  it('#533 불합격 항목이 있는데 합격을 고르면 판정 변경 사유를 넣어야 저장되고 사유를 함께 보낸다', async () => {
+    const user = userEvent.setup();
+    const { saves } = renderPop('900028', shipmentOqcRequest(), { withItems: true });
+    const change = messages.oqcInspection.result.judgmentChange;
+
+    await openRequest(user);
+    await user.click(await screen.findByRole('tab', { name: new RegExp(pr.heading, 'u') }));
+    await user.type(await screen.findByRole('textbox', { name: pr.valueLabel('길이', 1) }), '12');
+    expect(screen.queryByRole('textbox', { name: change.reason })).toBeNull();
+    await user.click(screen.getByRole('radio', { name: s.judgments.ACCEPTED }));
+
+    expect(screen.getByRole('button', { name: ps.bar.save })).toBeDisabled();
+    expect(screen.getByText(ps.bar.blocked.changeReason)).toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: change.reason }), '고객 승인');
+    await user.click(screen.getByRole('button', { name: ps.bar.save }));
+
+    await waitFor(() => expect(saves).toHaveLength(1));
+    expect(await saves[0]?.json()).toMatchObject({
+      overallJudgmentCode: 'ACCEPTED',
+      judgmentChangeReason: '고객 승인',
+    });
+  });
+
   it('XRF 항목은 POP 에서 받지 않고 관리웹에서 입력하라고 알린다 — 판정만 작성중으로 저장된다', async () => {
     const user = userEvent.setup();
     const { saves } = renderPop('900028', shipmentOqcRequest(), { xrfOnly: true });

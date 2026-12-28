@@ -7,6 +7,7 @@ import type { paths as InternalOrderPaths } from './generated/mes-internal-order
 import type { components, paths } from './generated/api';
 import type { paths as MaterialPaths } from './generated/release-materials';
 import type { MaterialReadinessPaths } from './material-readiness';
+import type { DocumentLinePaths } from './document-lines';
 import type { LightReadPaths } from './light-reads';
 import type { ListExtraPaths } from './list-extras';
 import type { MaterialStockPaths } from './material-stock';
@@ -740,6 +741,7 @@ export interface ForwardPaths {
           dueFrom?: string;
           dueTo?: string;
           q?: string;
+          lineQ?: string;
           sort?: 'due';
         };
       };
@@ -1944,6 +1946,7 @@ export type ApiPaths = Omit<
   MaterialStockPaths &
   ListExtraPaths &
   LightReadPaths &
+  DocumentLinePaths &
   ManualInspectionPaths &
   InspectionPlanUpdatePaths;
 

@@ -989,7 +989,7 @@ describe('재고 이동 화면', () => {
     expect(document.activeElement).toBe(lotInput);
     expect(screen.getByText('도착 위치 QR을 스캔해 주세요')).toBeTruthy();
     scanInto('도착 위치 스캔', TO_CODE);
-    expect(await screen.findByText(`도착 위치 ${TO_CODE}`)).toBeTruthy();
+    expect(await screen.findByText('도착 위치 반품 구역 02')).toBeTruthy();
     expect(screen.queryByText('도착 위치 QR을 스캔해 주세요')).toBeNull();
     await user.click(screen.getByRole('button', { name: '이동 완료' }));
 

@@ -92,6 +92,7 @@ export const popLotOqc = {
     measurement: 'Hãy kiểm tra giá trị hạng mục kiểm tra',
     judgment: 'Hãy chọn đánh giá',
     reason: 'Hãy chọn lý do kiểm tra lại',
+    changeReason: 'Có hạng mục không đạt. Hãy nhập lý do thay đổi đánh giá',
     defects: 'Hãy nhập cả mã lỗi và số lượng lỗi',
     ready: 'Có thể lưu đánh giá',
     readyWithMissing: (count: number): string =>

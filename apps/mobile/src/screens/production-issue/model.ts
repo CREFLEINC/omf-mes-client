@@ -1,6 +1,8 @@
 import type { ApiError, components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
+import { locationNameOrCode } from '../../patterns/location-label';
+import type { LocationNameOf } from '../../patterns/locations';
 import { toPlantParts } from '../../patterns/plant-time';
 import { ApiRequestError } from '../../patterns/request';
 
@@ -84,12 +86,16 @@ export interface LotRow {
 const joinByLot = (
   lines: readonly PickingLine[],
   qtyOf: (line: PickingLine) => number,
+  nameOf: LocationNameOf,
 ): LotRow[] => {
   const rows = new Map<number, LotRow>();
 
   for (const each of lines) {
     const found = rows.get(each.lotId);
-    const location = each.locationCode ?? String(each.locationId);
+    const location = nameOf({
+      locationId: each.locationId,
+      locationCode: each.locationCode ?? String(each.locationId),
+    });
 
     if (found === undefined) {
       rows.set(each.lotId, {
@@ -111,10 +117,14 @@ const joinByLot = (
   return [...rows.values()];
 };
 
-export const pickedLotsOf = (lines: readonly PickingLine[]): LotRow[] =>
+export const pickedLotsOf = (
+  lines: readonly PickingLine[],
+  nameOf: LocationNameOf = locationNameOrCode,
+): LotRow[] =>
   joinByLot(
     [...lines].filter((each) => each.pickedQty > 0).sort((a, b) => a.lineNo - b.lineNo),
     (each) => each.pickedQty,
+    nameOf,
   );
 
 export const pickedItemCountOf = (items: readonly WholeLotItem[]): number =>

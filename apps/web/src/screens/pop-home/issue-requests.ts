@@ -1,8 +1,12 @@
-import { demandLineCodes, type components } from '@omf-mes/api-client';
+import { demandLines, type components } from '@omf-mes/api-client';
+import { messages } from '@omf-mes/i18n';
 
+import { localName } from '../../patterns/master-name';
 import { toPlantDateTimeParts } from '../../patterns/plant-time';
 
 export type PickingOrder = components['schemas']['PickingOrder'];
+
+type ProductionLine = NonNullable<PickingOrder['productionLine']>;
 
 export type IssueRequestState = 'NO_STOCK' | 'PICKING' | 'WAITING';
 
@@ -11,7 +15,7 @@ export interface IssueRequestRow {
   dueDay: string | null;
   daysLeft: number | null;
   isUrgent: boolean;
-  lineCodes: string[];
+  lines: ProductionLine[];
   warehouseCode: string | null;
   itemCode: string | null;
   itemName: string | null;
@@ -52,6 +56,21 @@ const nullsLast = (a: string | null | undefined, b: string | null | undefined): 
   return left < right ? -1 : 1;
 };
 
+const linesOf = ({ productionLine, demandWorkOrders }: PickingOrder): ProductionLine[] => {
+  if (productionLine) return [productionLine];
+
+  return demandLines(demandWorkOrders);
+};
+
+export const firstAndMore = (values: readonly string[]): string => {
+  const [first = '', ...rest] = values;
+
+  return rest.length === 0 ? first : messages.popChrome.home.issueMore(first, rest.length);
+};
+
+export const lineTextOf = ({ lines }: Pick<IssueRequestRow, 'lines'>): string =>
+  firstAndMore(lines.map((line) => localName(line.lineName, line.nameVi)));
+
 const isDone = (order: PickingOrder): boolean => order.statusCode === 'POSTED';
 
 const isUrgent = (order: PickingOrder): boolean => order.urgent === true && !isDone(order);
@@ -66,7 +85,6 @@ const byUrgentThenDue = (a: PickingOrder, b: PickingOrder): number =>
 
 export const issueRequestRowOf = (order: PickingOrder, today: string): IssueRequestRow => {
   const dueDay = dueDayOf(order);
-  const demandLines = demandLineCodes(order.demandWorkOrders);
   const demandNos = (order.demandWorkOrders ?? []).map((each) => each.workOrderNo);
 
   return {
@@ -74,7 +92,7 @@ export const issueRequestRowOf = (order: PickingOrder, today: string): IssueRequ
     dueDay,
     daysLeft: dueDay === null ? null : dayNumberOf(dueDay) - dayNumberOf(today),
     isUrgent: isUrgent(order),
-    lineCodes: order.productionLine ? [order.productionLine.lineCode] : demandLines,
+    lines: linesOf(order),
     warehouseCode: order.toWarehouse?.warehouseCode ?? null,
     itemCode: order.leadItem?.itemCode ?? null,
     itemName: order.leadItem?.itemName ?? null,

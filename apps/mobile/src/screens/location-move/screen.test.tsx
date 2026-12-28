@@ -48,6 +48,8 @@ const OTHER_LOT_NO = 'MLOT-2026-0002';
 const TO_CODE = 'R-01-02';
 const UNKNOWN_CODE = 'NOPE-0001';
 const FROM_CODE = 'R-01-01';
+const TO_NAME = '반품 구역 02';
+const FROM_NAME = '반품 구역 01';
 const SCAN = '자재 LOT 또는 위치 라벨 스캔';
 const MY_WAREHOUSE = 1003;
 const MANAGED = [
@@ -141,7 +143,7 @@ const routes = (options: Options = {}): StubRoute[] => {
               locationId: options.sameSpot === true ? 3001 : 3005,
               warehouseId: options.placeElsewhere === true ? 1001 : 1003,
               locationCode: TO_CODE,
-              locationName: '반품 구역 02',
+              locationName: TO_NAME,
               systemRoleCode: null,
               isLeaf: options.upperPlace !== true,
               isActive: true,
@@ -161,7 +163,7 @@ const routes = (options: Options = {}): StubRoute[] => {
             locationId,
             warehouseId: 1003,
             locationCode: locationId === 3001 ? FROM_CODE : TO_CODE,
-            locationName: '반품 구역',
+            locationName: locationId === 3001 ? FROM_NAME : TO_NAME,
             systemRoleCode: null,
             isLeaf: true,
             isActive: true,
@@ -310,8 +312,8 @@ describe('위치 이동 화면', () => {
 
     scanInto(SCAN, TO_CODE);
 
-    expect(await screen.findByText(`${TO_CODE} 위치가 도착 위치로 선택되었습니다`)).toBeTruthy();
-    expect(screen.getByRole('region', { name: '도착 위치' })).toHaveTextContent(TO_CODE);
+    expect(await screen.findByText(`${TO_NAME} 위치가 도착 위치로 선택되었습니다`)).toBeTruthy();
+    expect(screen.getByRole('region', { name: '도착 위치' })).toHaveTextContent(TO_NAME);
     await user.click(screen.getByRole('button', { name: '위치 이동 (1건)' }));
 
     expect(await screen.findByText(resultTitle('ABC-123 120 EA 이동 완료'))).toBeTruthy();
@@ -334,7 +336,7 @@ describe('위치 이동 화면', () => {
     await screen.findByLabelText(SCAN);
 
     scanInto(SCAN, TO_CODE);
-    await screen.findByText(`${TO_CODE} 위치가 도착 위치로 선택되었습니다`);
+    await screen.findByText(`${TO_NAME} 위치가 도착 위치로 선택되었습니다`);
     scanInto(SCAN, LOT_NO);
 
     expect(await screen.findByRole('button', { name: '위치 이동 (1건)' })).toBeEnabled();
@@ -349,7 +351,7 @@ describe('위치 이동 화면', () => {
     const tally = await screen.findByRole('region', { name: '이동 목록' });
     expect(screen.getByRole('columnheader', { name: '현재 위치' })).toBeTruthy();
     await waitFor(() => {
-      expect(tally).toHaveTextContent(FROM_CODE);
+      expect(tally).toHaveTextContent(FROM_NAME);
     });
     expect(screen.getByLabelText(/이동 수량/)).toHaveValue('120');
     expect(screen.queryByText(/반출/)).toBeNull();
@@ -424,7 +426,7 @@ describe('위치 이동 화면', () => {
     expect(await screen.findByText(ASK)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: '변경' }));
 
-    expect(await screen.findByText(`${TO_CODE} 위치가 도착 위치로 선택되었습니다`)).toBeTruthy();
+    expect(await screen.findByText(`${TO_NAME} 위치가 도착 위치로 선택되었습니다`)).toBeTruthy();
     expect(workWarehouse.current()).toBe(1001);
   });
 
@@ -447,7 +449,7 @@ describe('위치 이동 화면', () => {
     scanInto(SCAN, LOT_NO);
     await screen.findByLabelText(/이동 수량/);
     scanInto(SCAN, TO_CODE);
-    await screen.findByText(`${TO_CODE} 위치가 도착 위치로 선택되었습니다`);
+    await screen.findByText(`${TO_NAME} 위치가 도착 위치로 선택되었습니다`);
 
     scanInto(SCAN, OTHER_LOT_NO);
 

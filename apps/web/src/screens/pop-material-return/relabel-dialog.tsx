@@ -2,7 +2,7 @@ import { messages } from '@omf-mes/i18n';
 
 import { formatBaseQty } from '../../patterns/package-qty';
 import { PuButton, PuDialog, PuNote } from '../../patterns/pop-uniform';
-import type { ReturnLabelLot, ReturnLabelResult } from '../../patterns/return-label-print';
+import type { ReturnLabelLot, ReturnLabelResult } from './return-label-print';
 
 const words = () => messages.materialReturn.relabel;
 

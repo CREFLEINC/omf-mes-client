@@ -1,6 +1,7 @@
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
+import { locationNameOrCode } from '../../patterns/location-label';
 import { isWarehouseWhole, type Location } from '../../patterns/locations';
 import { createIdempotencyKey, type OutboxDraft } from '../../patterns/outbox';
 
@@ -35,15 +36,20 @@ export const scansLocation = (task: PutawayTask, locations: Location[] | undefin
   return found === undefined || !isWarehouseWhole(found);
 };
 
-export const allowedSummaryOf = (task: PutawayTask): string | null => {
+export type AllowedNameOf = (location: PutawayTask['allowedLocations'][number]) => string;
+
+export const allowedSummaryOf = (
+  task: PutawayTask,
+  nameOf: AllowedNameOf = locationNameOrCode,
+): string | null => {
   const [first, ...rest] = task.allowedLocations;
   if (first === undefined) {
     return null;
   }
 
   return rest.length === 0
-    ? first.locationCode
-    : messages.putaway.tasks.allowedMore(first.locationCode, String(rest.length));
+    ? nameOf(first)
+    : messages.putaway.tasks.allowedMore(nameOf(first), String(rest.length));
 };
 
 export const lotMatches = (lotNo: string | null, scanned: string): boolean =>

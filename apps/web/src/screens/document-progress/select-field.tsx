@@ -12,6 +12,7 @@ export interface SelectFieldProps {
   note?: string;
   placeholder?: string;
   required?: boolean;
+  disabled?: boolean;
 }
 
 export const SelectField = ({
@@ -22,6 +23,7 @@ export const SelectField = ({
   note,
   placeholder,
   required = false,
+  disabled = false,
 }: SelectFieldProps) => {
   const id = useId();
   const noteId = `${id}-note`;
@@ -37,6 +39,7 @@ export const SelectField = ({
         value={value === '' && !hasEmptyOption ? null : value}
         onChange={onChange}
         placeholder={placeholder}
+        disabled={disabled}
         aria-required={required || undefined}
         aria-describedby={note === undefined ? undefined : noteId}
       />

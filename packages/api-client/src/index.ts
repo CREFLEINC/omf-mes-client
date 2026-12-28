@@ -16,6 +16,7 @@ export {
 export { getItem, type BatchedItem, type ItemKey } from './item-batch';
 export * from './list-batches';
 export type * from './list-extras';
+export type { DocumentProgressLine } from './document-lines';
 export type { PendingCounts, WorkOrderWatch, WorkOrderWatchSession } from './light-reads';
 export { EVERY_PAGE_LIMIT, isTotalCapped, readEveryPage, type EveryPage } from './every-page';
 export { createIdempotencyKey } from './idempotency';
@@ -60,7 +61,12 @@ export {
 export type * from './schemas-005';
 export type * from './material-readiness';
 export type * from './material-stock';
-export { demandLineCodes, mergeDemandWorkOrders, type DemandWorkOrder } from './demand-work-orders';
+export {
+  demandLineCodes,
+  demandLines,
+  mergeDemandWorkOrders,
+  type DemandWorkOrder,
+} from './demand-work-orders';
 export {
   materialShortageOf,
   shortageDay,

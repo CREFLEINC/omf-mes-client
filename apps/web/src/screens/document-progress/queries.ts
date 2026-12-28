@@ -3,8 +3,11 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { codeValueName } from '../../patterns/master-name';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
+import { warehouseLocalName } from '../../patterns/warehouse-name';
 import { useMasterWrite, type MasterWriteResult, type WriteHeaders } from '../../patterns/master';
 import { runRequest, toApiError, type ApiCallResult } from '../../patterns/request';
 import type { Submission } from './approval-progress';
@@ -70,6 +73,34 @@ export const useCodeOptions = (group: string): SelectOption[] => {
         .filter((row) => row.isActive)
         .map((row) => ({ value: row.code, label: row.name })),
     [rows],
+  );
+};
+
+export interface WarehouseOption extends SelectOption {
+  code: string;
+}
+
+export const useWarehouseOptions = (selected: string): WarehouseOption[] => {
+  const { client } = useApiClient();
+  const inCurrentPlant = useCurrentPlantFilter();
+  const rows = useQuery({
+    queryKey: ['document-progress', 'warehouses'],
+    queryFn: (context) => fetchWarehouseList(context, client, { includeInactive: true }),
+  }).data?.items;
+
+  return useMemo(
+    () =>
+      (rows ?? [])
+        .filter(
+          (row) =>
+            String(row.warehouseId) === selected || (row.isActive && inCurrentPlant(row.plantId)),
+        )
+        .map((row) => ({
+          value: String(row.warehouseId),
+          code: row.warehouseCode,
+          label: `${row.warehouseCode} ${warehouseLocalName(row.warehouseName)}`,
+        })),
+    [rows, selected, inCurrentPlant],
   );
 };
 

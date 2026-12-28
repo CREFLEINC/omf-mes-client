@@ -35814,8 +35814,8 @@ body:has(
 }
 
 .lot-status-search .filter-bar > .lot-status-filter-lot-no:nth-child(n) {
-  flex: 0 1 19rem;
-  width: 19rem;
+  flex: 0 1 19.875rem;
+  width: 19.875rem;
 }
 
 .lot-status-search .filter-bar > .lot-status-filter-actions {

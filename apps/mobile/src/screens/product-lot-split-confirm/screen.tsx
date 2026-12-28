@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useRef, useState } from 'react';
 
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
+import { useLocationNameOf } from '../../patterns/locations';
 import { createIdempotencyKey } from '../../patterns/outbox';
 import { plantShortDateTime } from '../../patterns/plant-time';
 import { toApiError } from '../../patterns/request';
@@ -41,6 +42,7 @@ export const ProductLotSplitConfirmScreen = () => {
   const [split, setSplit] = useState<ProductLotSplit | null>(null);
   const [scanned, setScanned] = useState<SplitRole | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const placeNameOf = useLocationNameOf(split === null ? [] : [split.location.locationId]);
   const inFlight = useRef(false);
   const confirmKey = useRef<{ splitId: number; key: string } | null>(null);
 
@@ -179,7 +181,7 @@ export const ProductLotSplitConfirmScreen = () => {
               { label: t.head.itemName, value: split.item.itemName, caption: true },
               {
                 label: t.head.split,
-                value: `${plantShortDateTime(split.splitAt)} · ${split.location.locationCode}`,
+                value: `${plantShortDateTime(split.splitAt)} · ${placeNameOf(split.location)}`,
               },
             ]}
             progress={{ done: confirmed ? 2 : scanned === null ? 0 : 1, total: 2 }}

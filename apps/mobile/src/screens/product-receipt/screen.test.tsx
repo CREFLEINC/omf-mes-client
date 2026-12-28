@@ -64,6 +64,7 @@ const page = { page: 1, size: 200, total: 1, totalElements: 1, totalPages: 1 };
 const LOT_NO = 'FG-2026-000311';
 const LOT_NO_2 = 'FG-2026-000312';
 const LOC_CODE = 'FG-A-02-01';
+const LOC_NAME = 'A구역 02열 01단';
 
 interface Options {
   managesBoth?: boolean;
@@ -248,7 +249,7 @@ const routes = (options: Options = {}): StubRoute[] => [
                   locationId: 3101,
                   warehouseId: 1002,
                   locationCode: LOC_CODE,
-                  locationName: 'A구역 02열 01단',
+                  locationName: LOC_NAME,
                   locationLevelCode: 'CELL',
                   systemRoleCode: null,
                   isLeaf: true,
@@ -440,7 +441,7 @@ const placeRow = () => screen.getByRole('region', { name: '적치 위치' });
 const pickLocation = async (_user?: ReturnType<typeof userEvent.setup>) => {
   scanUnit(LOC_CODE);
   await waitFor(() => {
-    expect(placeRow()).toHaveTextContent(LOC_CODE);
+    expect(placeRow()).toHaveTextContent(LOC_NAME);
   });
 };
 
@@ -479,7 +480,7 @@ describe('제품 입고 화면', () => {
     await pickWarehouse(user);
     scanUnit(LOC_CODE);
     await waitFor(() => {
-      expect(placeRow()).toHaveTextContent(LOC_CODE);
+      expect(placeRow()).toHaveTextContent(LOC_NAME);
     });
     expect(screen.queryByText(/찾을 수 없습니다/)).toBeNull();
     expect(screen.queryByRole('button', { name: '입고 및 적치 완료' })).toBeNull();
@@ -488,7 +489,7 @@ describe('제품 입고 화면', () => {
     await screen.findByLabelText(/FG-1001 · FG-2026-000311 실물 수량/);
 
     await waitFor(() => {
-      expect(placeRow()).toHaveTextContent(LOC_CODE);
+      expect(placeRow()).toHaveTextContent(LOC_NAME);
     });
     await readyToSubmit();
   });

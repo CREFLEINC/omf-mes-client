@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,6 +11,7 @@ import {
   type StubFetch,
   type StubRoute,
 } from '../../test/api-harness';
+import { SessionProvider } from '../../patterns/session';
 import { pickDateRange } from '../../test/date-picker';
 import type { DocumentTypeEntry } from './document-types';
 import {
@@ -281,13 +282,13 @@ const renderScreen = (
   const { fetch, requests, release } = createRecordingFetch(routes, hold);
 
   renderWithProviders(
-    <>
+    <SessionProvider>
       <DocumentProgressScreen />
       <LocationProbe />
       <SearchProbe to={navigateTo} />
       <BackProbe />
-    </>,
-    { fetch, route: `${ROUTE}${search}` },
+    </SessionProvider>,
+    { fetch, session: null, route: `${ROUTE}${search}` },
   );
 
   return { requests, release, user: userEvent.setup() };
@@ -296,6 +297,7 @@ const renderScreen = (
 const withoutStatusOptions = (requests: RecordedRequest[]): RecordedRequest[] =>
   requests.filter(
     (request) =>
+      request.url.pathname !== '/mdm/warehouses' &&
       !(
         request.url.pathname === '/mdm/code-values' &&
         request.url.searchParams.get('codeGroupCode') === 'LOGISTICS_DOCUMENT_STATUS'
@@ -540,7 +542,7 @@ describe('조회 조건이 질의로 나간다', () => {
     });
   });
 
-  it('검색어가 실리고 옛 번호 조건은 실리지 않는다', async () => {
+  it('검색어와 창고가 실리고 옛 번호 조건은 실리지 않는다', async () => {
     fillDocumentTypes();
     const { requests } = renderScreen(
       [listRoute()],
@@ -555,8 +557,61 @@ describe('조회 조건이 질의로 나간다', () => {
 
     expect(query.has('itemId')).toBe(false);
     expect(query.has('lotId')).toBe(false);
-    expect(query.has('warehouseId')).toBe(false);
+    expect(query.get('warehouseId')).toBe('9701');
     expect(query.get('q')).toBe('SYN-GR');
+  });
+
+  it('엑셀 다운로드는 창고를 골라 조회한 뒤에만 누를 수 있고 조회에 쓴 조건으로 줄을 묻는다', async () => {
+    fillDocumentTypes();
+    const linesPath = `${LIST_PATH}/lines`;
+    const warehouses: StubRoute = {
+      match: (request) => isGet(request, '/mdm/warehouses'),
+      respond: () =>
+        jsonResponse(
+          listBody([
+            {
+              warehouseId: 9701,
+              warehouseCode: 'WH-A',
+              warehouseName: '자재 창고',
+              isActive: true,
+              plantId: 1,
+            },
+          ]),
+        ),
+    };
+    const lines: StubRoute = {
+      match: (request) => isGet(request, linesPath),
+      respond: () => jsonResponse({ message: '' }, { status: 500 }),
+    };
+    const exportButton = { name: messages.stockStatus.material.export };
+
+    const without = renderScreen([listRoute(), warehouses], `?ty=${SELECTABLE_TYPE}`);
+    await screen.findByRole('button', { name: t.actions.selectRow('SYN-GR-2026-0001') });
+    expect(screen.getByRole('button', exportButton)).toBeDisabled();
+    expect(without.requests.some((request) => request.url.pathname === linesPath)).toBe(false);
+    cleanup();
+
+    const { requests, user } = renderScreen(
+      [listRoute(), warehouses, lines],
+      `?ty=${SELECTABLE_TYPE}&wh=9701&from=2026-12-01&page=2`,
+    );
+    await waitFor(() => {
+      expect(screen.getByRole('button', exportButton)).toBeEnabled();
+    });
+    await user.click(screen.getByRole('button', exportButton));
+
+    await waitFor(() => {
+      expect(requests.some((request) => request.url.pathname === linesPath)).toBe(true);
+    });
+    const asked = requests.find((request) => request.url.pathname === linesPath);
+    expect(Object.fromEntries(asked?.url.searchParams ?? [])).toEqual({
+      documentTypeCode: SELECTABLE_TYPE,
+      warehouseId: '9701',
+      documentDateFrom: '2026-12-01',
+      cancellableOnly: 'false',
+      page: '1',
+      size: '200',
+    });
   });
 
   it('상태 자리표시가 비어 있어도 목록이 나온다', async () => {

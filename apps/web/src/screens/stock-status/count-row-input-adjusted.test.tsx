@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
@@ -297,6 +297,15 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
     expect(tip.closest('table')).toBeNull();
 
     await user.unhover(screen.getByLabelText(ts.lockedPendingTip));
+    expect(screen.queryByRole('tooltip')).toBeNull();
+
+    await user.hover(screen.getByLabelText(ts.lockedPendingTip));
+    fireEvent.scroll(document);
+    expect(screen.queryByRole('tooltip')).toBeNull();
+
+    await user.click(screen.getByLabelText(ts.lockedApprovedTip));
+    expect(screen.getByRole('tooltip')).toHaveTextContent(ts.lockedApprovedTip);
+    await user.keyboard('{Escape}');
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 

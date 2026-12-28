@@ -75,6 +75,18 @@ const routes = (
     },
   },
   {
+    match: (req) => new URL(req.url).pathname === '/mdm/locations/45',
+    respond: () =>
+      jsonResponse({
+        location: {
+          locationId: 45,
+          locationCode: 'FG-A-01',
+          locationName: 'FG-A-01',
+          aliasName: 'A1.1',
+        },
+      }),
+  },
+  {
     match: (req) => new URL(req.url).pathname.endsWith(':confirm'),
     respond: async (req) => {
       sent.push({ path: new URL(req.url).pathname, headers: req.headers, body: await req.json() });
@@ -156,6 +168,7 @@ describe('M-04-05 LOT 분리 확인', () => {
     expect(await screen.findByText(t.notice.needParentTitle)).toBeTruthy();
     expect(screen.getByText(`${t.pair.child} ${t.pair.scanned}`)).toBeTruthy();
     expect(within(await slot(t.pair.parent)).getByText('70 EA')).toBeTruthy();
+    expect(await screen.findByText(/ · A1\.1$/)).toBeTruthy();
     expect(screen.getByText(messages.taskFlow.header.progress(1, 2))).toBeTruthy();
     expect((await slot(t.pair.child)).getAttribute('aria-label')).toBe(
       `${t.pair.child} ${t.pair.scanned}`,

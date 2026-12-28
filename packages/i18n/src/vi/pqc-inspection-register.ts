@@ -127,6 +127,7 @@ export const pqcInspectionRegister = {
       count: (count: number): string => `(${String(count)})`,
       heading: (count: number): string => `${String(count)} kết quả kiểm tra`,
       add: 'Thêm kết quả kiểm tra',
+      reinspect: 'Thêm lượt kiểm tra lại',
       columns: {
         round: 'Lần kiểm tra',
         judgment: 'Đánh giá',
@@ -136,6 +137,7 @@ export const pqcInspectionRegister = {
         held: 'Tạm giữ',
         inspectedAt: 'Thời gian kiểm tra',
         inspector: 'Người kiểm tra',
+        remarks: 'Ghi chú',
       },
       round: (round: number): string => `Lần ${String(round)}`,
       empty: 'Chưa có kết quả kiểm tra.',
