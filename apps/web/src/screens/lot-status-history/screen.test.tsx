@@ -82,7 +82,7 @@ const referenceRoutes = (itemStatus = 200): StubRoute[] => [
             warehouseId: 101,
             warehouseCode: 'SAMPLE-WH-01',
             warehouseName: '합성 창고',
-            isActive: false,
+            isActive: true,
           },
         ],
         2,

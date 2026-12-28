@@ -18,6 +18,7 @@ import { SaveErrorBanner } from '../../patterns/master';
 import { plantNowLocal } from '../../patterns/plant-time';
 import { ScreenHeader } from '../../patterns/screen-header';
 import { Segmented } from '../../patterns/segmented';
+import { isWarehouseChoice } from '../../patterns/warehouse-choice';
 import {
   applyReturnAutoFill,
   NO_RETURN_AUTO_VALUES,
@@ -374,7 +375,10 @@ export const SupplierReturnScreen = () => {
   const receiptTypeName = (code: string): string => codeNameOf(codeNames.receiptType, code);
   const statusName = (code: string): string => codeNameOf(codeNames.status, code);
   const reasonName = (code: string): string => codeNameOf(codeNames.reason, code);
-  const warehouseOptions = toSelectOptions(warehouses, (entry) => inCurrentPlant(entry.plantId));
+  const warehouseOptions = toSelectOptions(
+    warehouses,
+    (entry) => inCurrentPlant(entry.plantId) && isWarehouseChoice(entry, filters.warehouse),
+  );
 
   const inboundSupplierId = useInboundReceiptSupplier(detailData?.inboundReceiptId ?? null);
   const supplierOptions = toSelectOptions(partners);

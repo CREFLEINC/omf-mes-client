@@ -414,6 +414,21 @@ describe('StockStatusScreen — 완제품의 자재 재고', () => {
     return { requests, user: userEvent.setup() };
   };
 
+  it('사용 중지한 창고는 창고 선택 목록에 넣지 않는다', async () => {
+    const [active, stopped] = warehouseFixtures;
+    renderScreen([
+      lookupRoute(WAREHOUSES_PATH, [active, { ...stopped, isActive: false }]),
+      balanceRoute(),
+      ...lookupRoutes(),
+    ]);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('combobox', { name: t.filterLabels.warehouse }));
+
+    expect(await screen.findByRole('option', { name: /SAMPLE-WH-01/ })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /SAMPLE-WH-02/ })).not.toBeInTheDocument();
+  });
+
   it('품목별 목록은 품목과 단위 뒤에 수량, 상태, 최근 수불 순서로 열을 둔다', async () => {
     render('?wh=all');
     const table = await screen.findByRole('table', { name: t.panes.list });

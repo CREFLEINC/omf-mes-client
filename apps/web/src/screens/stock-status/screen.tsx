@@ -38,6 +38,7 @@ import {
 } from '../../patterns/po-board';
 import { Segmented } from '../../patterns/segmented';
 import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-orientation';
+import { isWarehouseChoice } from '../../patterns/warehouse-choice';
 import { AdjustDialog, type AdjustDoneNotice, type AdjustTarget } from './adjust-dialog';
 import { AdjustHistoryPane, type AdjustHistoryScope } from './adjust-history-pane';
 import type { AdjustBalanceQuery } from './adjust-queries';
@@ -1258,8 +1259,9 @@ const StockStatusBody = ({
   );
   const warehouseLabel =
     warehouseId === null ? '' : describeReference(toReference(warehouses, warehouseId));
-  const plantWarehouseOptions = toSelectOptions(warehouses, (entry) =>
-    inCurrentPlant(entry.plantId),
+  const plantWarehouseOptions = toSelectOptions(
+    warehouses,
+    (entry) => inCurrentPlant(entry.plantId) && isWarehouseChoice(entry, filters.warehouse),
   );
   const openWarehouseOptions = plantWarehouseOptions.filter(
     (option) => !(inProgressWarehouses.data?.all.has(Number(option.value)) ?? false),
