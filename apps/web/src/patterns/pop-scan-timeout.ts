@@ -1,3 +1,5 @@
+import { messages } from '@omf-mes/i18n';
+
 import { appendPopDiag } from './pop-request-diag';
 
 export const SCAN_TIMEOUT_MS = 10_000;
@@ -8,6 +10,9 @@ export class ScanTimeoutError extends Error {
     this.name = 'ScanTimeoutError';
   }
 }
+
+export const scanFailureText = (cause: unknown, fallback: string): string =>
+  cause instanceof ScanTimeoutError ? messages.popUniform.scan.timedOut : fallback;
 
 export const withinScanTimeout = async <T>(
   look: (signal: AbortSignal) => Promise<T>,

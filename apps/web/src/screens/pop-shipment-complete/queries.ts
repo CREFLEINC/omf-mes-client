@@ -12,6 +12,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { plantToday } from '../../patterns/plant-time';
 import type { PcPageAt } from '../../patterns/pop-pc';
 import { popWorkCountKeys } from '../../patterns/pop-work-counts';
+import { withinScanTimeout } from '../../patterns/pop-scan-timeout';
 import { runRequest } from '../../patterns/request';
 import {
   orderSearchRows,
@@ -28,8 +29,13 @@ export const useLookupShipmentRequest = () => {
 
   return useMutation({
     mutationFn: (code: string): Promise<Completion> =>
-      runRequest(() =>
-        client.GET('/logistics/shipment-requests:lookup', { params: { query: { code } } }),
+      withinScanTimeout((signal) =>
+        runRequest(() =>
+          client.GET('/logistics/shipment-requests:lookup', {
+            params: { query: { code } },
+            signal,
+          }),
+        ),
       ),
   });
 };

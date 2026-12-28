@@ -559,19 +559,23 @@ export const resolveScan = async (
   client: Client,
   value: string,
   warehouseId: number | null,
+  signal?: AbortSignal,
 ): Promise<ScanMatch> => {
   const [lots, locations, items] = await Promise.all([
     runRequest(() =>
-      client.GET('/trace/lots', { params: { query: { lotNo: value, page: 1, size: 2 } } }),
+      client.GET('/trace/lots', { params: { query: { lotNo: value, page: 1, size: 2 } }, signal }),
     ),
     warehouseId === null
       ? Promise.resolve({ items: [] as Location[] })
       : runRequest(() =>
           client.GET('/mdm/locations', {
             params: { query: { warehouseId, locationCode: value } },
+            signal,
           }),
         ),
-    runRequest(() => client.GET('/mdm/items', { params: { query: { q: value, size: 20 } } })),
+    runRequest(() =>
+      client.GET('/mdm/items', { params: { query: { q: value, size: 20 } }, signal }),
+    ),
   ]);
 
   const lot = lots.items.find((row) => same(row.lotNo, value));

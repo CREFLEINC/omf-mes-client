@@ -1,6 +1,10 @@
 import { messages } from '@omf-mes/i18n';
+import { useMutation } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
+import { PopMissedScans } from '../../patterns/pop-missed-scans';
+import { popScanPendingText, usePopScanQueue } from '../../patterns/pop-scan-queue';
+import { scanFailureText, withinScanTimeout } from '../../patterns/pop-scan-timeout';
 import {
   PuButton,
   PuDialog,
@@ -10,7 +14,7 @@ import {
   PuScrollList,
   puCx,
 } from '../../patterns/pop-uniform';
-import { useSerialLookup } from '../oqc-inspection/queries';
+import { useSerialLookup, type SerialLookup } from '../oqc-inspection/queries';
 import {
   checkScannedSerial,
   isNgLocked,
@@ -65,35 +69,53 @@ export const PopSerialDialog = ({
   disabled,
   onClose,
 }: PopSerialDialogProps) => {
-  const lookup = useSerialLookup();
+  const lookUp = useSerialLookup();
+  const lookup = useMutation<SerialLookup, Error, string>({
+    mutationFn: (serialNo) =>
+      withinScanTimeout(async (signal) => {
+        const found = await lookUp(serialNo, signal);
+        if (found.kind === 'failed') throw new Error(shared.lookupFailed);
+        return found;
+      }),
+  });
   const inputRef = useRef<HTMLInputElement>(null);
   const [kept] = useState(rows);
   const [value, setValue] = useState('');
-  const [isScanning, setIsScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
   const [lastOk, setLastOk] = useState(false);
 
+  const scans = usePopScanQueue({
+    lookup,
+    isTyping: value !== '',
+    onStart: () => {
+      setScanError(null);
+      setLastOk(false);
+    },
+    onFound: (found, serialNo) => {
+      if (found.kind !== 'found') {
+        setScanError(shared.notFound(serialNo));
+        return false;
+      }
+      const blocked = checkScannedSerial(found.scan, { inspectionRequestId, itemId, rows });
+      setScanError(blocked);
+      if (blocked !== null)
+        return rows.some((row) => row.serialNumberId === found.scan.serialNumberId);
+      onChange([...rows, toSerialRow(found.scan)]);
+      setLastOk(true);
+      return true;
+    },
+    onFailed: (cause) => {
+      setScanError(scanFailureText(cause, shared.lookupFailed));
+    },
+    stopsQueue: () => true,
+  });
+
   const send = (raw: string): void => {
     const serialNo = raw.trim();
-    if (serialNo === '' || isScanning) return;
+    if (serialNo === '') return;
     setValue('');
-    setIsScanning(true);
-    void lookup(serialNo)
-      .then((found) => {
-        setLastOk(false);
-        if (found.kind === 'notFound') return setScanError(shared.notFound(serialNo));
-        if (found.kind === 'failed') return setScanError(shared.lookupFailed);
-        const blocked = checkScannedSerial(found.scan, { inspectionRequestId, itemId, rows });
-        setScanError(blocked);
-        if (blocked === null) {
-          onChange([...rows, toSerialRow(found.scan)]);
-          setLastOk(true);
-        }
-      })
-      .finally(() => {
-        setIsScanning(false);
-        inputRef.current?.focus();
-      });
+    scans.enqueue(serialNo);
+    inputRef.current?.focus();
   };
 
   const setJudgment = (serialNumberId: number, judgment: SerialJudgment): void => {
@@ -120,7 +142,7 @@ export const PopSerialDialog = ({
           >
             {dialog.cancel}
           </PuButton>
-          <PuButton variant="primary" onClick={onClose}>
+          <PuButton variant="primary" disabled={scans.isWorking} onClick={onClose}>
             {dialog.confirm}
           </PuButton>
         </>
@@ -142,12 +164,14 @@ export const PopSerialDialog = ({
           }}
           onSubmit={send}
           done={lastOk}
-          error={isScanning ? null : (scanError ?? serverError ?? null)}
+          pendingText={popScanPendingText(scans)}
+          error={scans.isWorking ? null : (scanError ?? serverError ?? null)}
           manual={{ label: t.manualLabel }}
           disabled={disabled}
           inputRef={inputRef}
           autoFocus
         />
+        <PopMissedScans codes={scans.missedCodes} onDismiss={scans.dismissMissed} />
         {rows.length === 0 ? (
           <PuEmpty icon="scan" title={t.emptyTitle} hint={t.emptyHint} />
         ) : (

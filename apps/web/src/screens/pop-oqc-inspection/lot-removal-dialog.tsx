@@ -4,6 +4,9 @@ import { useState } from 'react';
 import { SaveErrorBanner } from '../../patterns/master';
 import { formatBaseQty, isCountUom } from '../../patterns/package-qty';
 import { plantToday } from '../../patterns/plant-time';
+import { PopMissedScans } from '../../patterns/pop-missed-scans';
+import { popScanPendingText, usePopScanQueue } from '../../patterns/pop-scan-queue';
+import { scanFailureText } from '../../patterns/pop-scan-timeout';
 import { PopSelect } from '../../patterns/pop-select';
 import {
   PuButton,
@@ -146,7 +149,6 @@ const RemovalForm = ({
   const [target, setTarget] = useState<string>(REMOVED);
   const [scanText, setScanText] = useState('');
   const [scanError, setScanError] = useState<string | null>(null);
-  const findLot = useFindRefillLot();
 
   const { refills } = draft;
   const isLocked = form.busy;
@@ -161,6 +163,7 @@ const RemovalForm = ({
     removedQty === null
       ? null
       : { lotId, removalLocationId: locations.length > 1 ? draft.locationId : null };
+  const findLot = useFindRefillLot(source);
   const candidates = useRefillCandidates(source);
   const unscanned = (candidates.data ?? []).filter(
     (candidate) => !refills.some((row) => row.lot.lotId === candidate.lotId),
@@ -205,33 +208,52 @@ const RemovalForm = ({
     },
   });
 
+  const scans = usePopScanQueue({
+    lookup: findLot,
+    isTyping: scanText !== '',
+    onStart: () => {
+      setScanError(null);
+    },
+    canStart: (lotNo) => {
+      const refusal =
+        source === null || removedQty === null
+          ? problem
+          : refills.some((row) => row.lot.lotNo === lotNo)
+            ? t.already(lotNo)
+            : shortQty <= 0
+              ? t.full
+              : null;
+      setScanError(refusal);
+
+      return source !== null && refusal === null;
+    },
+    onFound: (found, lotNo) => {
+      if (found === null || removedQty === null) {
+        setScanError(t.notFound(lotNo));
+        return false;
+      }
+      if (found.blockedCode !== null) {
+        setScanError(t.refillFailed(lotNo, refillBlockedTextOf(found.blockedCode)));
+        return false;
+      }
+      edit((current) => ({
+        ...current,
+        refills: [...current.refills, refillRowOf(found, removedQty, current.refills)],
+      }));
+      setTarget(String(found.lotId));
+      return true;
+    },
+    onFailed: (cause) => {
+      setScanError(scanFailureText(cause, t.findFailed));
+    },
+    stopsQueue: () => true,
+  });
+
   const scan = (raw: string): void => {
     const lotNo = raw.trim();
-    if (lotNo === '' || findLot.isPending) return;
+    if (lotNo === '') return;
     setScanText('');
-    setScanError(null);
-    if (source === null || removedQty === null) return setScanError(problem);
-    if (refills.some((row) => row.lot.lotNo === lotNo)) return setScanError(t.already(lotNo));
-    if (shortQty <= 0) return setScanError(t.full);
-    findLot.mutate(
-      { ...source, lotNo },
-      {
-        onSuccess: (found) => {
-          if (found === null) return setScanError(t.notFound(lotNo));
-          if (found.blockedCode !== null) {
-            return setScanError(t.refillFailed(lotNo, refillBlockedTextOf(found.blockedCode)));
-          }
-          edit((current) => ({
-            ...current,
-            refills: [...current.refills, refillRowOf(found, removedQty, current.refills)],
-          }));
-          setTarget(String(found.lotId));
-        },
-        onError: () => {
-          setScanError(t.findFailed);
-        },
-      },
-    );
+    scans.enqueue(lotNo);
   };
 
   const targetRow = refills.find((row) => String(row.lot.lotId) === target);
@@ -268,7 +290,7 @@ const RemovalForm = ({
           </PuButton>
           <PuButton
             variant="primary"
-            disabled={isLocked || problem !== null || findLot.isPending || !form.canSave}
+            disabled={isLocked || problem !== null || scans.isWorking || !form.canSave}
             aria-busy={isLocked || undefined}
             onClick={() => {
               form.send(toRemovalInput(draft, limits, plantToday()));
@@ -306,7 +328,7 @@ const RemovalForm = ({
               locations={locations}
               uomCode={uomCode}
               value={draft.locationId}
-              isLocked={isLocked}
+              isLocked={isLocked || scans.isWorking}
               onChange={(locationId) => {
                 edit((current) => ({ ...current, locationId, refills: [] }));
               }}
@@ -330,15 +352,17 @@ const RemovalForm = ({
             label={t.scan}
             ariaLabel={t.scan}
             value={scanText}
+            pendingText={popScanPendingText(scans)}
             disabled={isLocked}
             error={scanError ?? undefined}
             manual={{ label: t.scan }}
             onChange={(next) => {
               setScanText(next);
-              setScanError(null);
+              if (!scans.isWorking) setScanError(null);
             }}
             onSubmit={scan}
           />
+          <PopMissedScans codes={scans.missedCodes} onDismiss={scans.dismissMissed} />
           {removedQty === null ? null : (
             <>
               {candidates.isError ? <PuNote tone="warn">{t.loadFailed}</PuNote> : null}

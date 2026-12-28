@@ -93,8 +93,10 @@ export const PcLotSplit = () => {
   const isWorkDone = lot === null && !isBusy && !isDialogOpen;
 
   useEffect(() => {
+    if (split.scanText !== '') return;
     if (isQtyNext) qtyRef.current?.focus();
     else if (isWorkDone) searchRef.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 스캔을 입력하는 중에는 포커스를 옮기지 않는다
   }, [isQtyNext, isWorkDone]);
 
   const submit = (): void => {
@@ -151,7 +153,7 @@ export const PcLotSplit = () => {
             placeholder={t.pc.scanPlaceholder}
             value={split.scanText}
             inputRef={searchRef}
-            isLocked={isBusy}
+            isLocked={split.isWriting}
             onChange={split.changeScan}
             onSubmit={submit}
           />

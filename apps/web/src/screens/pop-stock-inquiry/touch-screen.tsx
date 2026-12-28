@@ -6,6 +6,8 @@ import { locationMarkerLabel } from '../../patterns/location-label';
 import { useApiClient } from '../../patterns/api-context';
 import { shortLotNoOf } from '../../patterns/lot-short-no';
 import { usePopIdentity } from '../../patterns/pop-identity';
+import { useLatestScan } from '../../patterns/pop-latest-scan';
+import { scanFailureText } from '../../patterns/pop-scan-timeout';
 import { PopSelect } from '../../patterns/pop-select';
 import { PopTopPrinter } from '../../patterns/pop-top-status';
 import {
@@ -147,7 +149,7 @@ export const TouchStockInquiry = () => {
   const [selectedLocationId, setSelectedLocationId] = useState<number | null>(null);
   const [scanValue, setScanValue] = useState('');
   const [scanError, setScanError] = useState<string | null>(null);
-  const [isScanning, setIsScanning] = useState(false);
+  const scanning = useLatestScan();
 
   const itemFilterId = filter?.kind === 'item' || filter?.kind === 'lot' ? filter.itemId : null;
   const textFilter = filter?.kind === 'text' ? filter.q : null;
@@ -267,49 +269,48 @@ export const TouchStockInquiry = () => {
   const submitScan = async (raw: string) => {
     const value = raw.trim();
     if (value === '') return;
-    setIsScanning(true);
     setScanError(null);
-    try {
-      const found = await resolveScan(client, value, warehouseId);
-      setScanValue('');
-      resetPick();
-      if (found.kind === 'none') {
-        if (warehouseId === null || !found.hasSimilarItem) {
-          setScanError(warehouseId === null ? t.scan.needsWarehouse : t.scan.notFound(value));
-          return;
-        }
-        setView('item');
-        setFilter({ kind: 'text', q: value, label: t.filter.text(value) });
-        return;
-      }
-      if (found.kind === 'location') {
-        setView('location');
-        setFilter({
-          kind: 'location',
-          locationCode: found.locationCode,
-          label: t.filter.location(found.name),
-        });
-        setSelectedLocationId(found.locationId);
+    const result = await scanning.look((signal) => resolveScan(client, value, warehouseId, signal));
+    if (result.kind === 'stale') return;
+    if (result.kind === 'failed') {
+      setScanError(scanFailureText(result.cause, t.scan.failed));
+      return;
+    }
+    const found = result.value;
+    setScanValue((typed) => (typed.trim() === value ? '' : typed));
+    resetPick();
+    if (found.kind === 'none') {
+      if (warehouseId === null || !found.hasSimilarItem) {
+        setScanError(warehouseId === null ? t.scan.needsWarehouse : t.scan.notFound(value));
         return;
       }
       setView('item');
-      setBlockedOnly(false);
-      setFilter(
-        found.kind === 'lot'
-          ? {
-              kind: 'lot',
-              itemId: found.itemId,
-              lotId: found.lotId,
-              label: t.filter.lot(found.lotNo),
-            }
-          : { kind: 'item', itemId: found.itemId, label: t.filter.item(found.itemCode) },
-      );
-      setSelectedItemId(found.itemId);
-    } catch {
-      setScanError(t.scan.failed);
-    } finally {
-      setIsScanning(false);
+      setFilter({ kind: 'text', q: value, label: t.filter.text(value) });
+      return;
     }
+    if (found.kind === 'location') {
+      setView('location');
+      setFilter({
+        kind: 'location',
+        locationCode: found.locationCode,
+        label: t.filter.location(found.name),
+      });
+      setSelectedLocationId(found.locationId);
+      return;
+    }
+    setView('item');
+    setBlockedOnly(false);
+    setFilter(
+      found.kind === 'lot'
+        ? {
+            kind: 'lot',
+            itemId: found.itemId,
+            lotId: found.lotId,
+            label: t.filter.lot(found.lotNo),
+          }
+        : { kind: 'item', itemId: found.itemId, label: t.filter.item(found.itemCode) },
+    );
+    setSelectedItemId(found.itemId);
   };
 
   const findBar = (
@@ -341,7 +342,7 @@ export const TouchStockInquiry = () => {
         onChange={setScanValue}
         onSubmit={(value) => void submitScan(value)}
         manual={{ label: t.scan.manualLabel }}
-        disabled={isScanning}
+        pendingText={scanning.isLooking ? messages.popUniform.scan.checking : undefined}
         error={scanError ?? undefined}
       />
     </div>

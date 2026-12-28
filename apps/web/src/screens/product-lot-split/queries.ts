@@ -5,6 +5,7 @@ import { useRef } from 'react';
 import { useApiClient } from '../../patterns/api-context';
 import { plantToday } from '../../patterns/plant-time';
 import { keepWhilePaging, type PcPageAt } from '../../patterns/pop-pc';
+import { withinScanTimeout } from '../../patterns/pop-scan-timeout';
 import { runRequest } from '../../patterns/request';
 import type { Period } from '../pop-work-history/period';
 
@@ -27,8 +28,13 @@ export const useSplitLookup = () => {
 
   return useMutation({
     mutationFn: (lotNo: string): Promise<SplitLookup> =>
-      runRequest(() =>
-        client.GET('/logistics/product-lot-splits:lookup', { params: { query: { lotNo } } }),
+      withinScanTimeout((signal) =>
+        runRequest(() =>
+          client.GET('/logistics/product-lot-splits:lookup', {
+            params: { query: { lotNo } },
+            signal,
+          }),
+        ),
       ),
   });
 };

@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { PopIdentityProvider, UNKNOWN_POP_IDENTITY } from '../../patterns/pop-identity';
 import { jsonResponse, renderWithProviders, type StubFetch } from '../../test/api-harness';
+import { deferred } from '../../test/deferred';
 import {
   blockedCompletion,
   completedShipment,
@@ -20,7 +21,7 @@ const u = messages.popUniform;
 const CODE = 'SHPREQ:SR-261118-001';
 
 interface Stub {
-  lookups?: (Response | (() => Response))[];
+  lookups?: (Response | (() => Response | Promise<Response>))[];
   complete?: Response[];
   list?: Response[];
 }
@@ -35,7 +36,7 @@ const renderScreen = (
 ) => {
   const requests: Request[] = [];
   const lookups = [...(stub.lookups ?? [])];
-  let lastLookup: Response | (() => Response) = jsonResponse(completion());
+  let lastLookup: Response | (() => Response | Promise<Response>) = jsonResponse(completion());
 
   const stubFetch: StubFetch = async (request) => {
     const url = new URL(request.url);
@@ -199,6 +200,30 @@ describe('PopShipmentCompleteScreen (P-04-07)', () => {
     expect(within(lot3).getByText(t.lots.none)).toBeInTheDocument();
 
     expect(completeButton()).toBeEnabled();
+  });
+
+  it('앞 요청서를 조회하는 사이 스캔한 요청서도 조회하고 마지막 요청서를 연다', async () => {
+    const user = userEvent.setup();
+    const first = deferred<Response>();
+    const { lookupCalls } = renderScreen({
+      lookups: [() => first.promise, jsonResponse(completion())],
+    });
+
+    await user.type(
+      screen.getByRole('textbox', { name: t.scan.label }),
+      `SHPREQ:SR-FIRST{Enter}${CODE}{Enter}`,
+    );
+    await waitFor(() => {
+      expect(completeButton()).toBeEnabled();
+    });
+    first.resolve(jsonResponse(completion({ shipmentRequestNo: 'SR-FIRST' })));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(lookupCalls().map((call) => new URL(call.url).searchParams.get('code'))).toEqual([
+      'SHPREQ:SR-FIRST',
+      CODE,
+    ]);
+    expect(screen.queryByText('SR-FIRST')).not.toBeInTheDocument();
   });
 
   it('US1-3·SC-002·Q9 — [출하 완료] 한 번으로 완료를 보내고(확인 창 없음) 결과가 다음 스캔까지 남는다', async () => {

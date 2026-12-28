@@ -313,11 +313,13 @@ export const lookupMaterialLot = async (
   client: Client,
   plantId: number,
   lotNo: string,
+  signal?: AbortSignal,
 ): Promise<LookupResult | null> => {
   try {
     return await runRequest(() =>
       client.GET('/logistics/material-lots/lookup', {
         params: { query: { plantId, lotNo } },
+        signal,
       }),
     );
   } catch (cause) {

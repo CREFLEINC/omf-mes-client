@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
+import { scanFailureText } from '../../patterns/pop-scan-timeout';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import {
   PuActionBar,
@@ -113,7 +114,7 @@ export const TouchShipmentComplete = () => {
     onOpened?: (completion: Completion) => void,
     typed?: string,
   ): void => {
-    if (lookup.isPending || complete.isPending) return;
+    if (complete.isPending || (keepFailure && lookup.isPending)) return;
     setNotice(null);
     if (!keepFailure) complete.clearFailure();
     lookup.mutate(code, {
@@ -142,7 +143,7 @@ export const TouchShipmentComplete = () => {
               ? t.scan.notCode(code)
               : reason === 'notFound'
                 ? t.scan.notFound(code)
-                : t.scan.failed;
+                : scanFailureText(error, t.scan.failed);
         setNotice({
           tone: 'error',
           text,
@@ -251,6 +252,8 @@ export const TouchShipmentComplete = () => {
               inputRef={inputRef}
               value={draft}
               done={isOpened}
+              pendingText={lookup.isPending ? messages.popUniform.scan.checking : undefined}
+              disabled={complete.isPending}
               error={
                 notice === null ? undefined : (
                   <>

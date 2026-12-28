@@ -7,6 +7,7 @@ import { PopIdentityProvider, type PopIdentity } from '../../patterns/pop-identi
 import { PuToastHost } from '../../patterns/pop-uniform';
 import { rememberPopViewMode } from '../../patterns/pop-view-mode';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
+import { deferred } from '../../test/deferred';
 import { calendarWeek } from '../pop-work-history/period';
 import type { ProductLotSplit, SplitLookup, SplitResult } from './queries';
 import { ProductLotSplitScreen } from './screen';
@@ -17,6 +18,7 @@ const LOT_NO = 'SYN-PL-261118-0412';
 
 afterEach(() => {
   delete window.pop;
+  window.localStorage.removeItem('omf-mes.pop.view-mode');
 });
 
 const lookupOf = (overrides: Partial<SplitLookup> = {}): SplitLookup => ({
@@ -77,7 +79,7 @@ interface Sent {
 }
 
 interface Options {
-  lookup?: SplitLookup | ((lotNo: string) => Response);
+  lookup?: SplitLookup | ((lotNo: string) => Response | Promise<Response>);
   queue?: ProductLotSplit[] | (() => ProductLotSplit[]);
   split?: () => Response;
   reasons?: { code: string; codeName: string }[];
@@ -326,6 +328,35 @@ describe('P-04-08 생산 LOT 분리', () => {
       ).toEqual(['SYN-BLOCKED', LOT_NO]);
     });
   });
+
+  it.each(['pop', 'pc'] as const)(
+    '%s 모드에서 앞 LOT 을 조회하는 사이 스캔한 LOT 도 조회하고 마지막 LOT 을 연다',
+    async (mode) => {
+      rememberPopViewMode(mode);
+      const user = userEvent.setup();
+      const first = deferred<Response>();
+      const { sent } = render({
+        lookup: (lotNo) => (lotNo === 'SYN-FIRST' ? first.promise : jsonResponse(lookupOf())),
+      });
+      const field = screen.getByRole('textbox', {
+        name: mode === 'pc' ? t.pc.lotNo : t.work.scanLabel,
+      });
+
+      await user.type(field, `SYN-FIRST{Enter}${LOT_NO}{Enter}`);
+      await waitFor(() => {
+        expect(
+          sent
+            .filter((each) => each.path.endsWith(':lookup'))
+            .map((each) => each.search.get('lotNo')),
+        ).toEqual(['SYN-FIRST', LOT_NO]);
+      });
+      expect((await screen.findAllByText(LOT_NO)).length).toBeGreaterThan(0);
+
+      first.resolve(jsonResponse(lookupOf({ lot: { ...lookupOf().lot, lotNo: 'SYN-FIRST' } })));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(screen.queryByText('SYN-FIRST')).not.toBeInTheDocument();
+    },
+  );
 
   it('US1-3 분리 직후 인쇄는 사유를 묻지 않는다 — 다시 발행 요청이 없다', async () => {
     const user = userEvent.setup();

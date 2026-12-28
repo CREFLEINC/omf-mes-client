@@ -3,6 +3,8 @@ import { useMemo, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { usePopIdentity } from '../../patterns/pop-identity';
+import { useLatestScan } from '../../patterns/pop-latest-scan';
+import { scanFailureText } from '../../patterns/pop-scan-timeout';
 import { sortByTime, type ListOrder } from '../../patterns/pop-list-order';
 import { puToast, type PuToastTone } from '../../patterns/pop-uniform';
 import { useLabelPrinter } from '../pop-material-lot-label/label-printer';
@@ -71,6 +73,7 @@ export const useDirectLotLabel = () => {
   const { client } = useApiClient();
   const { workerNo, plantId = null, warehouseId: terminalWarehouseId = null } = usePopIdentity();
   const printing = useDirectLabelPrint(workerNo);
+  const scanning = useLatestScan();
 
   const [tab, setTab] = useState<LabelState>('UNPRINTED');
   const [order, setOrder] = useState<DirectOrder>('location');
@@ -175,16 +178,20 @@ export const useDirectLotLabel = () => {
 
     if (code === '' || plantId === null) return;
 
+    const settleQuery = (next: string): void => {
+      setQuery((typed) => (typed.trim() === code ? next : typed));
+    };
     const inView = all.find((lot) => lot.lotNo === code);
     const applyScanFilter = (next: ScanFilter): void => {
       setScanFilter(next);
       setScannedLot(null);
       setSelected(new Set());
-      setQuery('');
+      settleQuery('');
       setScanError(null);
     };
 
     if (inView !== undefined) {
+      scanning.supersede();
       if (!isInPeriod(inView.postedAt, dates)) setDates(null);
       setSelected((previous) =>
         isPrintedTab ? new Set([inView.lotId]) : new Set([...previous, inView.lotId]),
@@ -195,23 +202,30 @@ export const useDirectLotLabel = () => {
       return;
     }
 
-    let found;
-    let location;
-    let isBatch = false;
-
-    try {
-      [found, location] = await Promise.all([
-        findDirectLot(client, plantId, code),
-        findLocation(client, code, warehouseId),
+    const result = await scanning.look(async (signal) => {
+      const [lot, place] = await Promise.all([
+        findDirectLot(client, plantId, code, signal),
+        findLocation(client, code, warehouseId, signal),
       ]);
-      if (found === null && location === null) {
-        isBatch = await hasBatch(client, plantId, code, warehouseId);
-      }
-    } catch {
-      setQuery('');
-      setScanError(t.search.lookupFailed);
+
+      return {
+        found: lot,
+        location: place,
+        isBatch:
+          lot === null &&
+          place === null &&
+          (await hasBatch(client, plantId, code, warehouseId, signal)),
+      };
+    });
+
+    if (result.kind === 'stale') return;
+    if (result.kind === 'failed') {
+      settleQuery('');
+      setScanError(scanFailureText(result.cause, t.search.lookupFailed));
       return;
     }
+
+    const { found, location, isBatch } = result.value;
 
     if (found === null && location !== null) {
       applyScanFilter({ kind: 'location', ...location });
@@ -225,7 +239,7 @@ export const useDirectLotLabel = () => {
 
     if (found === null) {
       if (keepsMatches && all.some((lot) => matchesDirectLot(lot, code))) return;
-      setQuery('');
+      settleQuery('');
       setScanError(t.search.notDirect);
       return;
     }
@@ -237,7 +251,7 @@ export const useDirectLotLabel = () => {
     setOrder((previous) => (previous === 'location' ? previous : defaultOrderOf(found.state)));
     setSelected(new Set([found.lot.lotId]));
     setScanError(null);
-    setQuery(found.lot.lotNo);
+    settleQuery(found.lot.lotNo);
   };
 
   const startPrint = async (reasonCode: string | null): Promise<void> => {
@@ -297,6 +311,7 @@ export const useDirectLotLabel = () => {
     query,
     changeQuery,
     submitScan,
+    isLooking: scanning.isLooking,
     scanError,
     scanFilter,
     clearScanFilter,
