@@ -120,6 +120,7 @@ export const CountInputTable = ({
     key: 'target',
     header: firstColumnHeader(),
     width: '160px',
+    align: 'center',
     render: (entry) => (
       <CutHint always className="cut-hint-text" text={targetTitleOf(entry.row)}>
         {isSingleLot || isFlat ? '' : '└ '}
@@ -132,7 +133,7 @@ export const CountInputTable = ({
     key: 'systemQty',
     header: ts.columns.systemQty,
     width: '96px',
-    align: 'end',
+    align: 'center',
     render: lineCell((row) => {
       const book = bookOf(row);
 
@@ -144,7 +145,7 @@ export const CountInputTable = ({
     key: 'variance',
     header: ts.columns.variance,
     width: '120px',
-    align: 'end',
+    align: 'center',
     render: lineCell((row) => {
       const variance = varianceOf(row);
 
@@ -258,6 +259,7 @@ export const CountInputTable = ({
         </>
       ),
       width: '224px',
+      align: 'center',
       render: lineCell((row) => {
         if (isReadOnly || isTextRow(row)) {
           return row.line.varianceReasonCode === null

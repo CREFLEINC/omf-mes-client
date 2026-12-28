@@ -46000,7 +46000,8 @@ dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
 
 .stock-status-view-switch {
   display: flex;
-  margin-left: auto;
+  flex: 1 0 auto;
+  justify-content: flex-end;
 }
 
 .outbound-detail .wide-table th {
