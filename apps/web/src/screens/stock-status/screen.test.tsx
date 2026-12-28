@@ -446,6 +446,7 @@ describe('StockStatusScreen — 완제품의 자재 재고', () => {
       t.table.availableQty,
       t.material.table.unpickedRequestQty,
       t.material.table.afterRequestQty,
+      t.material.table.shortageQty,
       t.table.onHandQty,
       t.table.inTransitQty,
       t.material.table.openPurchaseQty,
@@ -477,14 +478,15 @@ describe('StockStatusScreen — 완제품의 자재 재고', () => {
     expect(lastQuery(requests, PLANNED_PATH)).toBeUndefined();
   });
 
-  it('완제품과 생산 수량을 실어 자재 재고를 부르고 재고 없는 자재의 상세를 연다', async () => {
-    const { requests } = render('?wh=all&fg=9001&qty=500');
+  it('완제품을 실어 자재 재고를 부르고 재고 없는 자재의 상세를 연다', async () => {
+    const { requests } = render('?wh=all&fg=9001');
 
     await screen.findByLabelText(t.material.figures.label);
     const query = lastQuery(requests, MATERIAL_PATH);
     expect(query?.get('plantId')).toBe('7');
     expect(query?.get('finishedItemId')).toBe('9001');
-    expect(query?.get('productionQty')).toBe('500');
+    expect(query?.has('productionQty')).toBe(false);
+    expect(screen.queryByText('생산 수량')).not.toBeInTheDocument();
     expect(query?.has('warehouseId')).toBe(false);
     expect(screen.getByText(t.material.producible(0))).toBeInTheDocument();
   });
@@ -498,17 +500,23 @@ describe('StockStatusScreen — 완제품의 자재 재고', () => {
     expect(lastQuery(requests, MATERIAL_PATH)?.get('sort')).toBe('availableQty,desc');
   });
 
-  it('상태 칩을 누르면 그 상태만 다시 부른다', async () => {
-    const { requests, user } = render('?wh=all&fg=9001&qty=500');
+  it('완제품의 재고 있음은 1대 기준의 부족과 충분을 함께 부른다', async () => {
+    const { requests, user } = render('?wh=all&fg=9001');
 
     await user.click(
-      await screen.findByRole('button', {
-        name: t.material.statusCount(t.material.status.short, 0),
-      }),
+      await screen.findByRole('button', { name: new RegExp(`^${t.material.status.inStock}`) }),
     );
     await waitFor(() => {
-      expect(lastQuery(requests, MATERIAL_PATH)?.get('status')).toBe('SHORT');
+      expect(lastQuery(requests, MATERIAL_PATH)?.get('status')).toBe('SHORT,ENOUGH');
     });
+  });
+
+  it('출고 요청이 가용보다 많으면 모자란 양을 부족으로 보인다', async () => {
+    render('?wh=all', 'material', { availableQty: 20, unpickedRequestQty: 70 });
+
+    const table = await screen.findByRole('table', { name: t.panes.list });
+    expect(await within(table).findByText('-50')).toBeInTheDocument();
+    expect(within(table).getByText('50')).toBeInTheDocument();
   });
 
   it('품목 유형을 골라도 자재 재고 조회로 부르고 재고 상태를 함께 거른다', async () => {
@@ -533,7 +541,7 @@ describe('StockStatusScreen — 완제품의 자재 재고', () => {
   });
 
   it('LOT별 보기는 완제품의 자재 가운데 재고가 있는 줄만 부른다', async () => {
-    const { requests } = render('?wh=all&view=lot&fg=9001&qty=500&q=CASE');
+    const { requests } = render('?wh=all&view=lot&fg=9001&q=CASE');
 
     await waitFor(() => {
       expect(lastQuery(requests, BALANCES_PATH)?.get('finishedItemId')).toBe('9001');

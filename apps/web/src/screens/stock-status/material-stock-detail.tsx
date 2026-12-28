@@ -14,6 +14,7 @@ import {
   LOT_STOCK_TONES,
   afterRequestQty,
   lotStockState,
+  requestShortageQty,
   toWarehouseStocks,
   type DetailStock,
   type IssueRequestShare,
@@ -98,7 +99,7 @@ export interface MaterialStockDetailProps {
   scope: StockScope;
   stockScope: MaterialStockScope;
   stock: DetailStock | null;
-  productionQty: number | null;
+  hasFinishedItem: boolean;
   balances: UseQueryResult<BalanceView[]>;
   soleWarehouseId: number | null;
   warehouses: ReferenceSource;
@@ -120,39 +121,20 @@ const requestFiguresOf = (stock: DetailStock): Figure[] => {
       key: 'afterRequest',
       label: tm.table.afterRequestQty,
       value: left,
+      tone: 'main',
+    },
+    {
+      key: 'shortage',
+      label: tm.table.shortageQty,
+      value: requestShortageQty(stock),
       tone: left !== null && left < 0 ? 'short' : 'main',
     },
   ];
 };
 
-const figuresOf = (
-  stock: DetailStock,
-  productionQty: number | null,
-  isProduct: boolean,
-): Figure[] => [
-  ...(productionQty === null
-    ? []
-    : [
-        {
-          key: 'shortage',
-          label: tm.table.shortageQty,
-          value: stock.shortageQty,
-          tone:
-            stock.shortageQty !== null && stock.shortageQty > 0
-              ? ('short' as const)
-              : ('main' as const),
-        },
-        {
-          key: 'required',
-          label: tm.figures.required(productionQty),
-          value: stock.requiredQty,
-        },
-      ]),
+const figuresOf = (stock: DetailStock, hasFinishedItem: boolean, isProduct: boolean): Figure[] => [
   { key: 'available', label: t.table.availableQty, value: stock.availableQty, tone: 'main' },
   ...(isProduct ? [] : requestFiguresOf(stock)),
-  ...(stock.regrindQty !== null && stock.regrindQty > 0
-    ? [{ key: 'regrind', label: tm.figures.regrind, value: stock.regrindQty }]
-    : []),
   { key: 'onHand', label: t.table.onHandQty, value: stock.onHandQty },
   ...(isProduct
     ? [
@@ -176,7 +158,7 @@ const figuresOf = (
   ...(stock.openPurchaseQty === undefined
     ? []
     : [{ key: 'openPurchase', label: tm.table.openPurchaseQty, value: stock.openPurchaseQty }]),
-  ...(productionQty === null
+  ...(!hasFinishedItem
     ? []
     : [
         {
@@ -195,7 +177,7 @@ export const MaterialStockDetail = ({
   scope,
   stockScope,
   stock,
-  productionQty,
+  hasFinishedItem,
   balances,
   soleWarehouseId,
   warehouses,
@@ -419,7 +401,10 @@ export const MaterialStockDetail = ({
         </Chip>
       ) : (
         stock !== null && (
-          <StockFigures figures={figuresOf(stock, productionQty, isProduct)} uom={stock.uomCode} />
+          <StockFigures
+            figures={figuresOf(stock, hasFinishedItem, isProduct)}
+            uom={stock.uomCode}
+          />
         )
       )}
 

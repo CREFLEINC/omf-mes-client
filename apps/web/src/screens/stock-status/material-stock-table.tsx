@@ -14,7 +14,12 @@ import { ListTable } from '../../patterns/list-table';
 import { formatQty } from '../../patterns/package-qty';
 import { formatTransactionAt } from './as-of';
 import { CutCell } from './cut-cells';
-import { MATERIAL_STOCK_TONES, afterRequestQty, materialStockState } from './material-stock';
+import {
+  MATERIAL_STOCK_TONES,
+  afterRequestQty,
+  materialStockState,
+  requestShortageQty,
+} from './material-stock';
 import { rowNoColumn } from './row-no-column';
 import { materialSortColumns, toSortState, type MaterialSortKey } from './sort';
 
@@ -130,13 +135,6 @@ export const MaterialStockTable = ({
             align: 'end' as const,
             render: (row: MaterialStock) => qtyOrEmpty(row.unitRequiredQty),
           },
-          {
-            key: 'requiredQty',
-            header: tm.table.requiredQty,
-            width: '88px',
-            align: 'end' as const,
-            render: (row: MaterialStock) => qtyOrEmpty(row.requiredQty),
-          },
         ]
       : []),
     qty('availableQty', t.table.availableQty, '96px', (row) => formatQty(row.availableQty)),
@@ -145,24 +143,18 @@ export const MaterialStockTable = ({
     ),
     qty('afterRequestQty', tm.table.afterRequestQty, '128px', (row) => {
       const left = afterRequestQty(row);
-      return left !== null && left < 0 ? (
-        <strong className="material-stock-short">{formatQty(left)}</strong>
+      return qtyOrEmpty(left);
+    }),
+    qty('shortageQty', tm.table.shortageQty, '88px', (row) => {
+      const shortage = requestShortageQty(row);
+      return shortage !== null && shortage > 0 ? (
+        <strong className="material-stock-short">{formatQty(shortage)}</strong>
       ) : (
-        qtyOrEmpty(left)
+        qtyOrEmpty(shortage)
       );
     }),
     qty('onHandQty', t.table.onHandQty, '96px', (row) => formatQty(row.onHandQty)),
-    ...(hasFinishedItem
-      ? [
-          qty('shortageQty', tm.table.shortageQty, '88px', (row) =>
-            row.shortageQty !== null && row.shortageQty > 0 ? (
-              <strong className="material-stock-short">{formatQty(row.shortageQty)}</strong>
-            ) : (
-              qtyOrEmpty(row.shortageQty)
-            ),
-          ),
-        ]
-      : [qty('inTransitQty', t.table.inTransitQty, '96px', (row) => formatQty(row.inTransitQty))]),
+    qty('inTransitQty', t.table.inTransitQty, '96px', (row) => formatQty(row.inTransitQty)),
     {
       key: 'openPurchaseQty',
       header: tm.table.openPurchaseQty,

@@ -7,6 +7,7 @@ import {
   afterRequestQty,
   lotStockState,
   materialStockState,
+  requestShortageQty,
   toIssueRequestShares,
   toMaterialStockQuery,
   toWarehouseStocks,
@@ -39,11 +40,12 @@ const stock: MaterialStock = {
 };
 
 describe('materialStockState', () => {
-  it('완제품이 있을 때 소요량을 계산하지 못한 자재를 충분으로 보이지 않는다', () => {
+  it('1대 기준의 부족과 충분을 모두 재고 있음으로 보이고 계산하지 못한 자재는 따로 보인다', () => {
+    expect(materialStockState(stock, true)).toBe('inStock');
+    expect(materialStockState({ status: 'ENOUGH', requiredQty: 1 }, true)).toBe('inStock');
     expect(materialStockState({ status: 'ENOUGH', requiredQty: null }, true)).toBe('unknown');
     expect(materialStockState({ status: 'ENOUGH', requiredQty: null }, false)).toBe('inStock');
     expect(materialStockState({ status: 'NONE', requiredQty: null }, true)).toBe('none');
-    expect(materialStockState(stock, true)).toBe('short');
     expect(materialStockState({ status: 'NOT_REQUIRED', requiredQty: 0 }, true)).toBe(
       'notRequired',
     );
@@ -51,14 +53,42 @@ describe('materialStockState', () => {
 });
 
 describe('toMaterialStockQuery', () => {
-  it('완제품이 없으면 생산 수량을 싣지 않는다', () => {
-    expect(
-      toMaterialStockQuery(
-        { plantId: 7, warehouseId: null },
-        { ...EMPTY_FILTERS, productionQty: '500' },
-        null,
-      ),
-    ).toEqual({ plantId: 7 });
+  const scope = { plantId: 7, warehouseId: null };
+
+  it('완제품만 싣고 생산 수량은 싣지 않는다', () => {
+    expect(toMaterialStockQuery(scope, { ...EMPTY_FILTERS, finishedItem: '9301' }, null)).toEqual({
+      plantId: 7,
+      finishedItemId: 9301,
+    });
+  });
+
+  it('완제품의 재고 있음은 1대 기준의 부족까지 함께 거른다', () => {
+    const inStock = { ...EMPTY_FILTERS, stockStatus: 'ENOUGH' as const };
+
+    expect(toMaterialStockQuery(scope, { ...inStock, finishedItem: '9301' }, null).status).toEqual([
+      'SHORT',
+      'ENOUGH',
+    ]);
+    expect(toMaterialStockQuery(scope, inStock, null).status).toEqual(['ENOUGH']);
+  });
+
+  it('부족이 많은 순서는 요청 후 잔량이 적은 순서로 부른다', () => {
+    expect(toMaterialStockQuery(scope, EMPTY_FILTERS, 'shortageQty,desc').sort).toBe(
+      'afterRequestQty,asc',
+    );
+    expect(toMaterialStockQuery(scope, EMPTY_FILTERS, 'shortageQty,asc').sort).toBe(
+      'afterRequestQty,desc',
+    );
+    expect(toMaterialStockQuery(scope, EMPTY_FILTERS, 'itemCode,asc').sort).toBe('itemCode,asc');
+  });
+});
+
+describe('requestShortageQty', () => {
+  it('출고 요청이 가용보다 많은 만큼만 부족으로 센다', () => {
+    expect(requestShortageQty({ availableQty: 100, unpickedRequestQty: 130 })).toBe(30);
+    expect(requestShortageQty({ availableQty: 100, unpickedRequestQty: 40 })).toBe(0);
+    expect(requestShortageQty({ availableQty: 0.1, unpickedRequestQty: 0.3 })).toBe(0.2);
+    expect(requestShortageQty({ availableQty: 100 })).toBeNull();
   });
 });
 
@@ -194,10 +224,11 @@ describe('fillMaterialStockExport', () => {
     const withItem = fillMaterialStockExport(new Workbook(), [stock], true).worksheets[0];
     const without = fillMaterialStockExport(new Workbook(), [stock], false).worksheets[0];
 
-    expect(withItem?.columnCount).toBe(17);
-    expect(without?.columnCount).toBe(12);
+    expect(withItem?.columnCount).toBe(15);
+    expect(without?.columnCount).toBe(13);
     expect(without?.getCell('E2').value).toBe(120);
     expect(without?.getCell('G2').value).toBe(130);
     expect(without?.getCell('H2').value).toBe(-30);
+    expect(without?.getCell('I2').value).toBe(30);
   });
 });
