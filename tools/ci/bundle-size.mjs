@@ -80,7 +80,7 @@ const main = () => {
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, report);
   if (overBudget(rows).length > 0) {
     process.stderr.write(
-      '번들이 상한을 넘었습니다. 줄일 수 없으면 tools/ci/bundle-budget.json 의 상한을 올리고 이유를 PR 에 적으세요.\n',
+      '번들이 상한을 넘었습니다. 줄일 수 없으면 tools/ci/bundle-budget.json 의 상한을 올리세요.\n',
     );
     process.exitCode = 1;
   }

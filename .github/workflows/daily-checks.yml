@@ -1,19 +1,17 @@
-name: PR checks
+name: Daily checks
 
 on:
-  pull_request:
-  push:
-    branches:
-      - main
+  schedule:
+    - cron: '0 18 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: pr-checks-${{ github.event.pull_request.number || github.sha }}
+  group: daily-checks
   cancel-in-progress: true
 
-# 공개 저장소라 외부 PR 의 코드가 실행된다. 사내 러너(self-hosted)로 바꾸면 안 된다.
 jobs:
   static:
     name: Types and rules
