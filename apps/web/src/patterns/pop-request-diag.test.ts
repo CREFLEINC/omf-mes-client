@@ -207,9 +207,12 @@ describe('#3125 POP 멈춤 기록에 메모리 · 요소 수 · 창 가림을 �
     );
     expect(MEMORY_LOG_MS).toBe(10 * 60_000);
 
+    vi.advanceTimersByTime(MEMORY_LOG_MS);
+    expect(log).toHaveBeenCalledTimes(2);
+
     stop();
     vi.advanceTimersByTime(MEMORY_LOG_MS * 3);
-    expect(log).toHaveBeenCalledTimes(1);
+    expect(log).toHaveBeenCalledTimes(2);
   });
 
   it('메모리 측정이 예외를 던져도 멈춤 기록은 남긴다', () => {
@@ -226,9 +229,27 @@ describe('#3125 POP 멈춤 기록에 메모리 · 요소 수 · 창 가림을 �
 
     vi.advanceTimersByTime(1_000);
     expect(log).toHaveBeenCalledWith(
-      expect.stringMatching(/^pop-stall gapMs=9000/),
+      `pop-stall gapMs=9000 hidden=false domNodes=${String(document.getElementsByTagName('*').length)}`,
       new Date(T0 + 9_000),
     );
+    stop();
+  });
+});
+
+describe('#3125 POP 셸이 아니면 화면을 재지 않는다', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('기록 통로(POP 셸)가 없으면 10분 기록 · 멈춤 때 화면 요소를 세지 않는다', () => {
+    vi.useFakeTimers();
+    const count = vi.spyOn(document, 'getElementsByTagName');
+    const times = [T0, T0 + 9_000];
+    const stop = startPopDiagWatch({ now: () => times.shift() ?? T0 });
+
+    vi.advanceTimersByTime(MEMORY_LOG_MS);
+    expect(count).not.toHaveBeenCalled();
     stop();
   });
 });

@@ -49,9 +49,14 @@ interface DiagCarrier {
   pop?: { diag?: { append?: (line: string) => Promise<void> } };
 }
 
-export const appendPopDiag: DiagLog = (text, at) => {
+const popDiagAppend = (): ((line: string) => Promise<void>) | undefined => {
   const append = (globalThis as unknown as DiagCarrier).pop?.diag?.append;
-  if (typeof append !== 'function') return;
+  return typeof append === 'function' ? append : undefined;
+};
+
+export const appendPopDiag: DiagLog = (text, at) => {
+  const append = popDiagAppend();
+  if (append === undefined) return;
   // 기록은 진단일 뿐 — 통로가 끊겨도 요청 · 화면 흐름에 끼어들지 않는다.
   try {
     void append(`${at.toISOString()} ${text}`).catch(() => undefined);
@@ -117,15 +122,18 @@ export const startPopDiagWatch = ({
   now = Date.now,
 }: DiagDeps = {}): (() => void) => {
   let last = now();
+  // 기록 통로(POP 셸)가 없으면 화면을 재도 버리게 되니 재지 않는다(#3125 검토).
+  const measured = (head: string): string =>
+    log === appendPopDiag && popDiagAppend() === undefined ? head : withSnapshot(head);
   const timer = globalThis.setInterval(() => {
     const current = now();
     const gap = current - last;
     last = current;
     if (gap - STALL_TICK_MS > STALL_GAP_MS)
-      log(withSnapshot(`pop-stall gapMs=${String(gap)}`), new Date(current));
+      log(measured(`pop-stall gapMs=${String(gap)}`), new Date(current));
   }, STALL_TICK_MS);
   const memoryTimer = globalThis.setInterval(() => {
-    log(withSnapshot('pop-memory'), new Date(now()));
+    log(measured('pop-memory'), new Date(now()));
   }, MEMORY_LOG_MS);
 
   const onOnline = (): void => {
