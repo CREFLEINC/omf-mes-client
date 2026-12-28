@@ -331,6 +331,8 @@ export const buildBalanceColumns = ({
     render: (row) => describeReference(toReference(uomLookup, row.uomId)),
   };
 
+  const inTransitColumn = quantityColumn('inTransitQty', t.table.inTransitQty);
+
   const placeColumns = {
     item: [],
     lot: [lotColumn, warehouseColumn, locationColumn],
@@ -341,6 +343,7 @@ export const buildBalanceColumns = ({
     ...(view === 'location' ? [warehouseColumn, locationColumn] : []),
     itemColumn,
     itemNameColumn,
+    ...(view === 'item' ? [specColumn, uomColumn] : []),
     ...placeColumns,
     ...countColumn,
     quantityColumn('availableQty', t.table.availableQty),
@@ -348,14 +351,14 @@ export const buildBalanceColumns = ({
     ...(view === 'item' ? [reservedColumn] : []),
     ...(view === 'item' ? [] : [uomColumn]),
     quantityColumn('blockedQty', t.table.blockedQty),
-    ...(view === 'item' ? [uomColumn] : []),
+    ...(view === 'item' ? [inTransitColumn] : []),
     {
       key: 'qualityStatusCode',
       header: t.table.qualityStatus,
       width: WIDTH.quality,
       render: (row) => qualityCell(row, codeNames),
     },
-    specColumn,
+    ...(view === 'item' ? [] : [specColumn]),
     ...(view === 'lot' ? [inboundLotColumn] : []),
     {
       key: 'lastTransactionAt',
@@ -364,7 +367,7 @@ export const buildBalanceColumns = ({
       align: 'center',
       render: (row) => orEmptyMark(formatTransactionAt(row.lastTransactionAt)),
     },
-    quantityColumn('inTransitQty', t.table.inTransitQty),
+    ...(view === 'item' ? [] : [inTransitColumn]),
     {
       key: 'inventoryStatusCode',
       header: t.table.inventoryStatus,

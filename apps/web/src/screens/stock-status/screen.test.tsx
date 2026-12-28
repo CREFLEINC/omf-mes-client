@@ -414,6 +414,30 @@ describe('StockStatusScreen — 완제품의 자재 재고', () => {
     return { requests, user: userEvent.setup() };
   };
 
+  it('품목별 목록은 품목과 단위 뒤에 수량, 상태, 최근 수불 순서로 열을 둔다', async () => {
+    render('?wh=all');
+    const table = await screen.findByRole('table', { name: t.panes.list });
+
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((cell) => (cell.textContent ?? '').replace('drag_indicator', '')),
+    ).toEqual([
+      t.table.itemCode,
+      t.table.itemName,
+      messages.common.itemSpec,
+      t.table.uom,
+      t.table.availableQty,
+      t.material.table.unpickedRequestQty,
+      t.material.table.afterRequestQty,
+      t.table.onHandQty,
+      t.table.inTransitQty,
+      t.material.table.openPurchaseQty,
+      t.material.table.status,
+      t.table.lastTransactionAt,
+    ]);
+  });
+
   it('창고를 고르지 않으면 작업지시 요청만, 고르면 그 창고의 요청을 모두 부른다', async () => {
     const all = render('?wh=all', 'material', { unpickedRequestQty: 30 });
     await waitFor(() => {

@@ -100,6 +100,13 @@ export const MaterialStockTable = ({
       width: '144px',
       render: (row) => text(row.itemName, NAME_CAP),
     },
+    {
+      key: 'itemSpec',
+      header: messages.common.itemSpec,
+      width: '140px',
+      render: (row) => text(row.itemSpec, SPEC_CAP),
+    },
+    { key: 'uomCode', header: t.table.uom, width: '80px', render: (row) => row.uomCode },
     ...(countCell === undefined
       ? []
       : [
@@ -167,7 +174,6 @@ export const MaterialStockTable = ({
           ),
         ]
       : []),
-    { key: 'uomCode', header: t.table.uom, width: '80px', render: (row) => row.uomCode },
     {
       key: 'status',
       header: tm.table.status,
@@ -180,12 +186,6 @@ export const MaterialStockTable = ({
           </Chip>,
         );
       },
-    },
-    {
-      key: 'itemSpec',
-      header: messages.common.itemSpec,
-      width: '140px',
-      render: (row) => text(row.itemSpec, SPEC_CAP),
     },
     {
       key: 'lastTransactionAt',

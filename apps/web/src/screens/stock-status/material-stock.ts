@@ -126,9 +126,9 @@ const PRECISION = 1e6;
 const roundQty = (value: number): number => Math.round(value * PRECISION) / PRECISION;
 
 export const afterRequestQty = (
-  stock: Pick<MaterialStock, 'availableQty' | 'unpickedRequestQty'>,
+  stock: Pick<MaterialStock, 'availableQty'> & { unpickedRequestQty?: number | null },
 ): number | null =>
-  stock.unpickedRequestQty === undefined
+  stock.unpickedRequestQty === undefined || stock.unpickedRequestQty === null
     ? null
     : roundQty(stock.availableQty - stock.unpickedRequestQty);
 
