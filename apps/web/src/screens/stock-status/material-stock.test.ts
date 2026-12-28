@@ -4,8 +4,10 @@ import { describe, expect, it } from 'vitest';
 
 import { EMPTY_FILTERS, hasBalanceOnlyFilter } from './filters';
 import {
+  afterRequestQty,
   lotStockState,
   materialStockState,
+  toIssueRequestShares,
   toMaterialStockQuery,
   toWarehouseStocks,
 } from './material-stock';
@@ -26,6 +28,7 @@ const stock: MaterialStock = {
   blockedQty: 0,
   inTransitQty: 0,
   openPurchaseQty: 50,
+  unpickedRequestQty: 130,
   lastTransactionAt: null,
   status: 'SHORT',
   unitRequiredQty: 2,
@@ -56,6 +59,69 @@ describe('toMaterialStockQuery', () => {
         null,
       ),
     ).toEqual({ plantId: 7 });
+  });
+});
+
+describe('afterRequestQty', () => {
+  it('가용에서 출고 요청을 빼고 소수 오차를 남기지 않는다', () => {
+    expect(afterRequestQty({ availableQty: 100, unpickedRequestQty: 130 })).toBe(-30);
+    expect(afterRequestQty({ availableQty: 0.3, unpickedRequestQty: 0.1 })).toBe(0.2);
+  });
+
+  it('요청 수량을 모르면 잔량을 지어내지 않는다', () => {
+    expect(afterRequestQty({ availableQty: 100 })).toBeNull();
+  });
+});
+
+describe('toIssueRequestShares', () => {
+  const request = {
+    materialIssueRequestId: 1,
+    issueRequestNo: 'MIR-1',
+    requestTypeCode: 'WORK_ORDER' as const,
+    workOrderId: 11,
+    workOrderNo: 'WO-1',
+    issueWorkDate: '2026-12-20',
+    plannedQty: 40,
+    shortageQty: 0,
+  };
+  const row = {
+    sourceWarehouseId: 3,
+    sourceWarehouseName: '합성 창고',
+    itemId: 1,
+    itemCode: 'SAMPLE-01',
+    itemName: '합성 자재',
+    availableQty: 0,
+    plannedQty: 40,
+    freeQty: 0,
+    shortageQty: 0,
+  };
+
+  it('창고마다 나뉜 요청을 출고 작업일이 이른 순서로 펴고 모두 피킹한 요청은 뺀다', () => {
+    const shares = toIssueRequestShares([
+      {
+        ...row,
+        requests: [
+          { ...request, materialIssueRequestId: 2, issueRequestNo: 'MIR-2', issueWorkDate: null },
+          { ...request, materialIssueRequestId: 3, issueRequestNo: 'MIR-3', plannedQty: 0 },
+          request,
+        ],
+      },
+      {
+        ...row,
+        sourceWarehouseId: 4,
+        requests: [
+          {
+            ...request,
+            materialIssueRequestId: 4,
+            issueRequestNo: 'MIR-4',
+            issueWorkDate: '2026-12-18',
+          },
+        ],
+      },
+    ]);
+
+    expect(shares.map((share) => share.requestNo)).toEqual(['MIR-4', 'MIR-1', 'MIR-2']);
+    expect(shares.map((share) => share.warehouseId)).toEqual([4, 3, 3]);
   });
 });
 
@@ -128,8 +194,10 @@ describe('fillMaterialStockExport', () => {
     const withItem = fillMaterialStockExport(new Workbook(), [stock], true).worksheets[0];
     const without = fillMaterialStockExport(new Workbook(), [stock], false).worksheets[0];
 
-    expect(withItem?.columnCount).toBe(15);
-    expect(without?.columnCount).toBe(10);
+    expect(withItem?.columnCount).toBe(17);
+    expect(without?.columnCount).toBe(12);
     expect(without?.getCell('E2').value).toBe(120);
+    expect(without?.getCell('G2').value).toBe(130);
+    expect(without?.getCell('H2').value).toBe(-30);
   });
 });

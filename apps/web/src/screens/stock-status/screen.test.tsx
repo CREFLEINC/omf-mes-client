@@ -373,19 +373,25 @@ describe('StockStatusScreen — 완제품의 자재 재고', () => {
     shortageQty: 1000,
     producibleQty: 0,
   };
-  const render = (route: string, scope: 'material' | 'product' = 'material') => {
+  const PLANNED_PATH = '/logistics/material-issue-requests/planned-stock';
+  const render = (
+    route: string,
+    scope: 'material' | 'product' = 'material',
+    part: Partial<typeof PART & { unpickedRequestQty: number }> = {},
+  ) => {
     const { fetch, requests } = createRecordingFetch([
       {
         match: (request) => isGet(request, MATERIAL_PATH),
         respond: () =>
           jsonResponse({
-            ...listBody([PART]),
+            ...listBody([{ ...PART, ...part }]),
             counts: { all: 1, none: 1, short: 0, enough: 0, notRequired: 0 },
             producibleQty: 0,
           }),
       },
       lookupRoute('/inventory/counts', []),
       lookupRoute('/planning/boms:where-used', []),
+      lookupRoute(PLANNED_PATH, []),
       lookupRoute('/logistics/purchase-order-lines', []),
       lookupRoute('/mdm/code-values', []),
       lookupRoute('/mdm/plants', [
@@ -407,6 +413,29 @@ describe('StockStatusScreen — 완제품의 자재 재고', () => {
     );
     return { requests, user: userEvent.setup() };
   };
+
+  it('창고를 고르지 않으면 작업지시 요청만, 고르면 그 창고의 요청을 모두 부른다', async () => {
+    const all = render('?wh=all', 'material', { unpickedRequestQty: 30 });
+    await waitFor(() => {
+      expect(lastQuery(all.requests, PLANNED_PATH)?.get('requestTypeCode')).toBe('WORK_ORDER');
+    });
+    expect(lastQuery(all.requests, PLANNED_PATH)?.has('sourceWarehouseId')).toBe(false);
+    expect(lastQuery(all.requests, PLANNED_PATH)?.get('itemId')).toBe('9301');
+    cleanup();
+
+    const one = render(WITH_WAREHOUSE, 'material', { unpickedRequestQty: 30 });
+    await waitFor(() => {
+      expect(lastQuery(one.requests, PLANNED_PATH)?.get('sourceWarehouseId')).toBe('9101');
+    });
+    expect(lastQuery(one.requests, PLANNED_PATH)?.has('requestTypeCode')).toBe(false);
+  });
+
+  it('출고 요청이 없는 자재는 요청 목록을 부르지 않는다', async () => {
+    const { requests } = render('?wh=all', 'material', { unpickedRequestQty: 0 });
+
+    await screen.findByLabelText(t.material.figures.label);
+    expect(lastQuery(requests, PLANNED_PATH)).toBeUndefined();
+  });
 
   it('완제품과 생산 수량을 실어 자재 재고를 부르고 재고 없는 자재의 상세를 연다', async () => {
     const { requests } = render('?wh=all&fg=9001&qty=500');

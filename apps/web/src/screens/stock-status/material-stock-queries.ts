@@ -12,7 +12,12 @@ import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { runRequest } from '../../patterns/request';
 import { locationLabelWithRole } from '../../patterns/system-location';
 import type { ReferenceSource } from './lookups';
-import { sortWhereUsed, type MaterialStockScope } from './material-stock';
+import {
+  sortWhereUsed,
+  toIssueRequestShares,
+  type IssueRequestShare,
+  type MaterialStockScope,
+} from './material-stock';
 import { balanceKeys, fetchWholeBalances, type BalanceListQuery } from './queries';
 import type { BalanceView } from './types';
 
@@ -24,6 +29,8 @@ export const materialStockKeys = {
   whereUsed: (plantId: number, itemId: number) => ['bom-where-used', plantId, itemId] as const,
   openPurchases: (plantId: number, itemId: number) =>
     [...balanceKeys.all, 'open-purchases', plantId, itemId] as const,
+  issueRequests: (scope: MaterialStockScope, itemId: number) =>
+    [...balanceKeys.all, 'issue-requests', scope.plantId, scope.warehouseId, itemId] as const,
 };
 
 type Client = ReturnType<typeof useApiClient>['client'];
@@ -104,6 +111,36 @@ export const useOpenPurchases = (
         ),
       );
       return all.items;
+    },
+  });
+};
+
+export const useIssueRequestShares = (
+  scope: MaterialStockScope,
+  itemId: number,
+  enabled: boolean,
+): UseQueryResult<IssueRequestShare[]> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: materialStockKeys.issueRequests(scope, itemId),
+    enabled,
+    queryFn: async ({ signal }) => {
+      const data = await runRequest(() =>
+        client.GET('/logistics/material-issue-requests/planned-stock', {
+          params: {
+            query: {
+              plantId: scope.plantId,
+              itemId,
+              ...(scope.warehouseId === null
+                ? { requestTypeCode: 'WORK_ORDER' as const }
+                : { sourceWarehouseId: scope.warehouseId }),
+            },
+          },
+          signal,
+        }),
+      );
+      return toIssueRequestShares(data.items);
     },
   });
 };

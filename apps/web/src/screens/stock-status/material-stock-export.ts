@@ -4,7 +4,7 @@ import type { Workbook } from 'exceljs';
 
 import { newWorkbook } from '../../patterns/xlsx-cell';
 import { formatTransactionAt } from './as-of';
-import { materialStockState } from './material-stock';
+import { afterRequestQty, materialStockState } from './material-stock';
 import { dateStamp, fillExportSheet, saveWorkbook, type ExportColumn } from './xlsx-download';
 
 const t = messages.stockStatus;
@@ -27,6 +27,12 @@ const exportColumns = (hasFinishedItem: boolean): ExportColumn<MaterialStock>[] 
     : []),
   { header: t.table.onHandQty, width: 12, value: (row) => row.onHandQty },
   { header: t.table.availableQty, width: 12, value: (row) => row.availableQty },
+  {
+    header: tm.table.unpickedRequestQty,
+    width: 12,
+    value: (row) => row.unpickedRequestQty ?? null,
+  },
+  { header: tm.table.afterRequestQty, width: 14, value: (row) => afterRequestQty(row) },
   ...(hasFinishedItem
     ? [
         {

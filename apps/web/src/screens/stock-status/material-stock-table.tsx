@@ -14,7 +14,7 @@ import { ListTable } from '../../patterns/list-table';
 import { formatQty } from '../../patterns/package-qty';
 import { formatTransactionAt } from './as-of';
 import { CutCell } from './cut-cells';
-import { MATERIAL_STOCK_TONES, materialStockState } from './material-stock';
+import { MATERIAL_STOCK_TONES, afterRequestQty, materialStockState } from './material-stock';
 import { materialSortColumns, toSortState, type MaterialSortKey } from './sort';
 
 const t = messages.stockStatus;
@@ -130,6 +130,17 @@ export const MaterialStockTable = ({
         ]
       : []),
     qty('availableQty', t.table.availableQty, '96px', (row) => formatQty(row.availableQty)),
+    qty('unpickedRequestQty', tm.table.unpickedRequestQty, '96px', (row) =>
+      qtyOrEmpty(row.unpickedRequestQty ?? null),
+    ),
+    qty('afterRequestQty', tm.table.afterRequestQty, '128px', (row) => {
+      const left = afterRequestQty(row);
+      return left !== null && left < 0 ? (
+        <strong className="material-stock-short">{formatQty(left)}</strong>
+      ) : (
+        qtyOrEmpty(left)
+      );
+    }),
     qty('onHandQty', t.table.onHandQty, '96px', (row) => formatQty(row.onHandQty)),
     ...(hasFinishedItem
       ? [
