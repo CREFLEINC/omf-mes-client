@@ -282,7 +282,6 @@ export const NoticeScreen = () => {
       key: 'status',
       header: t.list.status,
       width: '110px',
-      align: 'center',
       render: (row) => (
         <Chip variant="status" size="sm" status={statusTone(row.statusCode)}>
           {statusLabel(row.statusCode)}
@@ -315,7 +314,7 @@ export const NoticeScreen = () => {
     {
       key: 'ack',
       header: t.list.ack,
-      align: 'center',
+      align: 'end',
       width: '120px',
       render: ackSummary,
     },

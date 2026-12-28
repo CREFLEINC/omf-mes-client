@@ -136,14 +136,14 @@ export const PlantSettingsDialog = ({ onClose }: { onClose: () => void }) => {
   });
 
   const columns: Column<ErpPlantSetting>[] = [
-    { key: 'plant', header: t.table.plant, align: 'center', render: plantLabel },
+    { key: 'plant', header: t.table.plant, render: plantLabel },
     switchColumn('receive'),
     switchColumn('send'),
     {
       key: 'heldMessageCount',
       header: t.table.held,
       width: '96px',
-      align: 'center',
+      align: 'end',
       render: (plant) => t.held(plant.heldMessageCount),
     },
   ];

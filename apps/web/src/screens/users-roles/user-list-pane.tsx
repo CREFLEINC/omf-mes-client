@@ -63,7 +63,6 @@ export const UserListPane = ({
       key: 'loginId',
       header: t.user.fields.loginId,
       width: '160px',
-      align: 'center',
       render: (row) => (
         <CutHint className="cut-hint-text" text={row.loginId}>
           {row.loginId}
@@ -73,14 +72,12 @@ export const UserListPane = ({
     {
       key: 'userName',
       header: t.user.fields.userName,
-      align: 'center',
       render: (row) => <UsageName isActive={row.isActive}>{row.userName}</UsageName>,
     },
     {
       key: 'departmentId',
       header: t.user.fields.department,
       width: '140px',
-      align: 'center',
       render: (row) => {
         const department = departmentNameOf(row.departmentId);
         return (
@@ -94,7 +91,6 @@ export const UserListPane = ({
       key: 'statusCode',
       header: t.user.fields.status,
       width: '112px',
-      align: 'center',
       render: (row) =>
         row.statusCode === '' ? (
           orEmptyMark('')

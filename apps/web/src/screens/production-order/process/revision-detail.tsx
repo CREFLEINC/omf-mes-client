@@ -240,13 +240,13 @@ export const BomContents = ({
                   .sort((a, b) => a.sequenceNo - b.sequenceNo)
                   .map((row) => (
                     <tr key={row.bomComponentId}>
-                      <td data-align="start" data-label={t.itemCode}>
+                      <td data-label={t.itemCode}>
                         {items.get(row.componentItemId)?.itemCode ?? t.materialChecking}
                       </td>
-                      <td data-align="start" data-label={t.itemName}>
+                      <td data-label={t.itemName}>
                         {items.get(row.componentItemId)?.itemName ?? '—'}
                       </td>
-                      <td data-align="start" data-label={messages.common.itemSpec}>
+                      <td data-label={messages.common.itemSpec}>
                         <ItemSpec of={{ itemId: row.componentItemId }} />
                       </td>
                       <td data-label={t.neededQty} data-align="end">
@@ -415,7 +415,7 @@ export const BomContents = ({
               return (
                 <Fragment key={row.bomComponentId}>
                   <tr>
-                    <td data-align="start" className="bom-detail-item">
+                    <td className="bom-detail-item">
                       {item ? (
                         <>
                           <strong>{item.itemName}</strong>
@@ -721,7 +721,7 @@ export const RoutingContents = ({
                   return (
                     <tr key={row.routingOperationId}>
                       <td data-align="end">{row.operationSeq}</td>
-                      <td data-align="start" className="is-start erp-wo-routing-operation">
+                      <td className="is-start erp-wo-routing-operation">
                         <strong>{row.operationName}</strong>
                         {[processName, row.nameKo, row.nameVi]
                           .filter((part): part is string => part != null && part !== '')

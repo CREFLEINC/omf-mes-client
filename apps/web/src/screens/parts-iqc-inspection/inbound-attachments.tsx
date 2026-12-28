@@ -333,7 +333,7 @@ export const InboundAttachmentTable = ({
       key: 'size',
       header: t.columns.size,
       width: '96px',
-      align: 'center',
+      align: 'end',
       render: (row) => sizeText('file' in row ? row.file.size : row.first.byteSize),
     },
   ];

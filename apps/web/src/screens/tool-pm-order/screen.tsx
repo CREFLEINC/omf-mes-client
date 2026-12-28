@@ -172,7 +172,6 @@ export const ToolPmOrderScreen = () => {
     {
       key: 'mold',
       header: t.table.mold,
-      align: 'center',
       render: (row) => {
         const mold = `${row.moldCode} ${row.moldName}`;
         return (
@@ -186,7 +185,7 @@ export const ToolPmOrderScreen = () => {
       key: 'shotUsage',
       header: t.table.shotUsage,
       width: '168px',
-      align: 'center',
+      align: 'end',
       render: (row) => (
         <span className="tool-pm-order-usage">
           <span className={isOverLimit(row.shotUsageRatio) ? 'figure-alert' : undefined}>
@@ -210,21 +209,21 @@ export const ToolPmOrderScreen = () => {
       key: 'currentShot',
       header: t.table.currentShot,
       width: '104px',
-      align: 'center',
+      align: 'end',
       render: (row) => formatCount(row.currentShotCount),
     },
     {
       key: 'guaranteed',
       header: t.table.guaranteed,
       width: '96px',
-      align: 'center',
+      align: 'end',
       render: (row) => notComputable(row.guaranteedShotCount, formatCount),
     },
     {
       key: 'available',
       header: t.table.available,
       width: '96px',
-      align: 'center',
+      align: 'end',
       render: (row) => notComputable(row.availableShotCount, formatCount),
     },
     {

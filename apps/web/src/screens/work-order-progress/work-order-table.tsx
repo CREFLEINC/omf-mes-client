@@ -92,14 +92,12 @@ export const WorkOrderTable = ({
       key: 'shift',
       header: t.columns.shift,
       width: '96px',
-      align: 'center',
       render: (row) => (row.shiftIdText == null ? t.blank : shiftLabel(row.shiftIdText)),
     },
     {
       key: 'workOrderNo',
       header: t.columns.workOrderNo,
       width: '152px',
-      align: 'center',
       sortable: sortable('workOrderNo'),
       render: (row) => row.workOrderNo,
     },
@@ -107,7 +105,6 @@ export const WorkOrderTable = ({
       key: 'productionLine',
       header: t.columns.productionLine,
       width: '112px',
-      align: 'center',
       render: (row) => {
         if (row.productionLineIdText === null) return t.blank;
 
@@ -144,28 +141,28 @@ export const WorkOrderTable = ({
       key: 'orderQty',
       header: t.columns.orderQty,
       width: '56px',
-      align: 'center',
+      align: 'end',
       render: (row) => row.orderQtyText,
     },
     {
       key: 'goodQty',
       header: t.columns.goodQty,
       width: '56px',
-      align: 'center',
+      align: 'end',
       render: (row) => qtyCell(row.goodQtyText),
     },
     {
       key: 'defectQty',
       header: t.columns.defectQty,
       width: '56px',
-      align: 'center',
+      align: 'end',
       render: (row) => qtyCell(row.defectQtyText),
     },
     {
       key: 'defectRate',
       header: t.columns.defectRate,
       width: '72px',
-      align: 'center',
+      align: 'end',
       render: (row) => row.defectRateText,
     },
     ...(rows.some((row) => row.hasHoldQty)
@@ -174,7 +171,7 @@ export const WorkOrderTable = ({
             key: 'holdQty',
             header: t.columns.holdQty,
             width: '56px',
-            align: 'center',
+            align: 'end',
             render: (row) => qtyCell(row.holdQtyText),
           } satisfies Column<WorkOrderRow>,
         ]
@@ -185,7 +182,7 @@ export const WorkOrderTable = ({
             key: 'scrapQty',
             header: t.columns.scrapQty,
             width: '72px',
-            align: 'center',
+            align: 'end',
             render: (row) => qtyCell(row.scrapQtyText),
           } satisfies Column<WorkOrderRow>,
         ]
@@ -196,7 +193,7 @@ export const WorkOrderTable = ({
             key: 'reworkQty',
             header: t.columns.reworkQty,
             width: '72px',
-            align: 'center',
+            align: 'end',
             render: (row) => qtyCell(row.reworkQtyText),
           } satisfies Column<WorkOrderRow>,
         ]
@@ -205,7 +202,7 @@ export const WorkOrderTable = ({
       key: 'achievementRate',
       header: t.columns.achievementRate,
       width: '80px',
-      align: 'center',
+      align: 'end',
       sortable: sortable('achievementRate'),
       render: (row) => row.achievementRateText,
     },
@@ -213,7 +210,6 @@ export const WorkOrderTable = ({
       key: 'statusCode',
       header: t.columns.statusCode,
       width: compact ? '176px' : '136px',
-      align: 'center',
       sortable: sortable('statusCode'),
       render: (row) => (
         <span className="work-order-progress-status-chips">

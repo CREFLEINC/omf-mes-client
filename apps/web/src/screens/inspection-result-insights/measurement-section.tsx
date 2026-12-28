@@ -64,11 +64,11 @@ export const MeasurementSection = ({
         );
       },
     },
-    { key: 'sampleNo', header: t.columns.sampleNo, align: 'center', width: '72px' },
+    { key: 'sampleNo', header: t.columns.sampleNo, align: 'end', width: '72px' },
     {
       key: 'value',
       header: t.columns.value,
-      align: 'center',
+      align: 'end',
       width: '96px',
       render: (row) => {
         const value = measuredValue(row);
@@ -83,7 +83,6 @@ export const MeasurementSection = ({
       key: 'judgmentCode',
       header: t.columns.judgment,
       width: '88px',
-      align: 'center',
       render: (row) => (
         <Chip
           variant="status"

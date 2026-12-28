@@ -193,7 +193,7 @@ export const LineTable = ({
           {t.lineTable.inspection}
         </span>
       ),
-      align: 'center',
+      align: 'start',
       width: ORDER_WIDTH.inspection,
       render: inspectionCell,
     },
@@ -240,14 +240,14 @@ export const LineTable = ({
     {
       key: 'requestedQty',
       header: t.lineTable.requestedQtyShort,
-      align: 'center',
+      align: 'end',
       width: ORDER_WIDTH.requestedQty,
       render: (row) => (row.splitOf !== null ? t.values.empty : row.requestedQty),
     },
     {
       key: 'allocatedQty',
       header: t.lineTable.allocatedQtyShort,
-      align: 'center',
+      align: 'end',
       width: ORDER_WIDTH.allocatedQty,
       render: (row, rowIndex) => (
         <TextField
@@ -274,7 +274,7 @@ export const LineTable = ({
     {
       key: 'availableQty',
       header: t.lineTable.availableQtyShort,
-      align: 'center',
+      align: 'end',
       width: ORDER_WIDTH.availableQty,
       render: (row) => {
         const text = describeAvailableQty(
@@ -376,7 +376,7 @@ export const LineTable = ({
     {
       key: 'requestedQty',
       header: requiredHeader(t.lineTable.requestedQty),
-      align: 'center',
+      align: 'end',
       width: WIDTH.requestedQty,
       render: (row, rowIndex) =>
         row.splitOf !== null ? (
@@ -401,7 +401,6 @@ export const LineTable = ({
       key: 'uom',
       header: requiredHeader(t.lineTable.uom),
       width: WIDTH.uom,
-      align: 'center',
       render: (row, rowIndex) => (
         <Select
           size="sm"
@@ -434,7 +433,7 @@ export const LineTable = ({
     {
       key: 'allocatedQty',
       header: t.lineTable.allocatedQty,
-      align: 'center',
+      align: 'end',
       width: WIDTH.allocatedQty,
       render: (row, rowIndex) => (
         <div className="field-cell">

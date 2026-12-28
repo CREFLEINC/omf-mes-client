@@ -117,7 +117,7 @@ export const ErpInboundScreen = () => {
   ): Column<SyncTableStatus> => ({
     key,
     header,
-    align: 'center',
+    align: 'end',
     width: '72px',
     render: (item) => orEmptyMark(item[key]),
   });
@@ -143,7 +143,6 @@ export const ErpInboundScreen = () => {
       key: 'state',
       header: t.table.state,
       width: '96px',
-      align: 'center',
       render: (item) => <StateChip item={item} />,
     },
     {

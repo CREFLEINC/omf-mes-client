@@ -117,17 +117,16 @@ export const OperationsPane = ({
     {
       key: 'displayNo',
       header: t.fields.operationNo,
-      align: 'center',
+      align: 'end',
       width: '64px',
       render: (_row, rowIndex) => String(rowIndex + 1),
     },
     {
       key: 'processId',
       header: t.fields.process,
-      align: 'center',
       render: (row) => processLabel(row.processId),
     },
-    { key: 'operationName', header: t.fields.operationName, align: 'center' },
+    { key: 'operationName', header: t.fields.operationName },
     {
       key: 'managedItems',
       header: t.fields.managedItems,
@@ -146,14 +145,14 @@ export const OperationsPane = ({
     {
       key: 'standardCycleTimeSec',
       header: t.fields.standardCycleTimeSec,
-      align: 'center',
+      align: 'end',
       width: '112px',
       render: (row) => orEmptyMark(row.standardCycleTimeSec),
     },
     {
       key: 'standardYieldRate',
       header: t.fields.standardYieldRate,
-      align: 'center',
+      align: 'end',
       width: '120px',
       render: (row) =>
         row.standardYieldRate === '' ? t.values.empty : t.values.percent(row.standardYieldRate),

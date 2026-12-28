@@ -122,14 +122,12 @@ export const WorkOrderCloseCandidateListPane = ({
       key: 'workOrderNo',
       header: t.fields.workOrderNo,
       width: '144px',
-      align: 'center',
       render: (row) => row.workOrderNo,
     },
     {
       key: 'statusLabel',
       header: t.fields.status,
       width: rows.some((row) => row.finalizeChip !== undefined) ? '160px' : '136px',
-      align: 'center',
       render: (row) =>
         row.finalizeChip === undefined || row.autoSettle !== undefined ? (
           row.statusLabel
@@ -164,7 +162,6 @@ export const WorkOrderCloseCandidateListPane = ({
             key: 'autoSettle',
             header: t.fields.autoSettle,
             width: '168px',
-            align: 'center' as const,
             render: (row: WorkOrderCloseCandidateRow) =>
               row.autoSettle === undefined ? null : (
                 <CutHint
@@ -198,10 +195,10 @@ export const WorkOrderCloseCandidateListPane = ({
       },
     },
     itemSpecColumn((row) => ({ itemId: row.itemId })),
-    { key: 'quantityLabel', header: t.fields.quantity, width: '104px', align: 'center' },
-    { key: 'goodQtyLabel', header: t.fields.goodQty, width: '96px', align: 'center' },
-    { key: 'achievementLabel', header: t.fields.achievementRate, width: '72px', align: 'center' },
-    { key: 'judgmentLabel', header: t.fields.judgment, width: '72px', align: 'center' },
+    { key: 'quantityLabel', header: t.fields.quantity, width: '104px', align: 'end' },
+    { key: 'goodQtyLabel', header: t.fields.goodQty, width: '96px', align: 'end' },
+    { key: 'achievementLabel', header: t.fields.achievementRate, width: '72px', align: 'end' },
+    { key: 'judgmentLabel', header: t.fields.judgment, width: '72px' },
   ];
 
   if (loadError !== null && loadError !== undefined) {

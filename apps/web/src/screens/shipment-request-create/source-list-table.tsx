@@ -40,7 +40,6 @@ export const SourceListTable = ({
       key: 'salesOrderNo',
       header: t.table.salesOrderNo,
       width: WIDTH.salesOrderNo,
-      align: 'center',
       render: (row) => row.salesOrderNo,
     },
     {
@@ -66,7 +65,6 @@ export const SourceListTable = ({
       key: 'statusCode',
       header: t.table.status,
       width: WIDTH.status,
-      align: 'center',
       render: (row) => (
         <ShipStatusChip shipStatusCode={row.shipStatusCode} statusCode={row.statusCode} />
       ),

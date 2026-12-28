@@ -132,7 +132,7 @@ export const ErpPurchaseOrderDetailPane = ({
 
   const withUom = (qty: number, uomId: number): string => `${formatQty(qty)} ${uomNameOf(uomId)}`;
   const columns: Column<PurchaseOrderLine>[] = [
-    { key: 'lineNo', header: t.fields.lineNo, width: '72px', align: 'center' },
+    { key: 'lineNo', header: t.fields.lineNo, width: '72px', align: 'end' },
     {
       key: 'itemId',
       header: t.fields.itemCode,
@@ -150,28 +150,28 @@ export const ErpPurchaseOrderDetailPane = ({
       key: 'orderedQty',
       header: t.fields.orderedQty,
       width: '104px',
-      align: 'center',
+      align: 'end',
       render: (row) => withUom(row.orderedQty, row.uomId),
     },
     {
       key: 'receivedQty',
       header: t.fields.receivedQty,
       width: '104px',
-      align: 'center',
+      align: 'end',
       render: (row) => withUom(row.receivedQty, row.uomId),
     },
     {
       key: 'remainingQty',
       header: t.fields.remainingQty,
       width: '104px',
-      align: 'center',
+      align: 'end',
       render: (row) => withUom(Math.max(0, row.orderedQty - row.receivedQty), row.uomId),
     },
     {
       key: 'tolerance',
       header: t.fields.tolerance,
       width: '144px',
-      align: 'center',
+      align: 'end',
       render: (row) =>
         `${formatQty(row.toleranceOverQty)} / ${withUom(row.toleranceUnderQty, row.uomId)}`,
     },
@@ -181,7 +181,6 @@ export const ErpPurchaseOrderDetailPane = ({
             key: 'erpCustomsClearanceNo',
             header: t.fields.customsClearance,
             width: '152px',
-            align: 'center' as const,
             render: (row: PurchaseOrderLine) =>
               oneLine(
                 formatCustomsClearance(row.erpCustomsClearanceNo, row.erpCustomsClearanceSeq) ??

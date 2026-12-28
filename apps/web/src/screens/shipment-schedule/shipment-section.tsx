@@ -248,7 +248,6 @@ const ShipmentCard = ({
       key: 'no',
       header: t.goodsIssueColumns.no,
       width: '180px',
-      align: 'center',
       render: (warehouse) => (
         <OneLine
           text={
@@ -268,14 +267,13 @@ const ShipmentCard = ({
       key: 'plant',
       header: t.goodsIssueColumns.plant,
       width: '160px',
-      align: 'center',
       render: (warehouse) => <OneLine text={plantOf(warehouse.warehouseId) ?? tc.detail.noValue} />,
     },
     {
       key: 'qty',
       header: t.goodsIssueColumns.qty,
       width: '104px',
-      align: 'center',
+      align: 'end',
       render: (warehouse) =>
         warehouse.qty === null ? tc.detail.noValue : formatQty(warehouse.qty),
     },

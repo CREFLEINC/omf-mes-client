@@ -136,7 +136,7 @@ export const LinkedDocsRow = ({
                         {doc.no}
                       </Link>
                     </td>
-                    <td data-align="start">{doc.warehouse ?? '—'}</td>
+                    <td>{doc.warehouse ?? '—'}</td>
                     <td>{issueStatus(doc.status)}</td>
                     <td data-align="center">{doc.issueWorkDate ?? tl.unassigned}</td>
                   </tr>

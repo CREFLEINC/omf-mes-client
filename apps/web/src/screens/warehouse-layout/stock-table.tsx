@@ -67,7 +67,6 @@ export const LocationStockPanel = ({
       key: 'location',
       header: t.stock.location,
       width: '9.5rem',
-      align: 'center',
       render: (row) => row.locationLabel,
     },
     {
@@ -85,13 +84,12 @@ export const LocationStockPanel = ({
       key: 'lot',
       header: t.stock.lot,
       width: '10rem',
-      align: 'center',
       render: (row) => row.lotNo ?? messages.common.reference.empty,
     },
     {
       key: 'onHand',
       header: t.stock.onHand,
-      align: 'center',
+      align: 'end',
       width: '7rem',
       render: (row) =>
         `${String(row.onHandQty)} ${describeReference(toReference(uomLookup, row.uomId))}`,
@@ -100,7 +98,6 @@ export const LocationStockPanel = ({
       key: 'quality',
       header: t.stock.qualityStatus,
       width: '7rem',
-      align: 'center',
       render: (row) =>
         row.qualityStatusCode === null
           ? messages.common.reference.empty

@@ -83,7 +83,6 @@ export const TriggerPicker = ({
     {
       key: 'breakdown',
       header: t.triggers.breakdownNo,
-      align: 'center',
       render: (row) => (
         <span className="stacked-cell">
           <span>{optional(row.breakdownNo)}</span>
@@ -134,7 +133,6 @@ export const TriggerPicker = ({
     {
       key: 'inspection',
       header: t.triggers.inspectionNo,
-      align: 'center',
       render: (row) => (
         <span className="stacked-cell">
           <span>{optional(row.inspectionNo)}</span>
@@ -148,12 +146,7 @@ export const TriggerPicker = ({
       align: 'center',
       render: (row) => formatMoment(row.inspectedAt),
     },
-    {
-      key: 'inspector',
-      header: t.triggers.inspector,
-      align: 'center',
-      render: (row) => row.inspectorWorkerNo,
-    },
+    { key: 'inspector', header: t.triggers.inspector, render: (row) => row.inspectorWorkerNo },
   ];
 
   if (isLoading) return <Skeleton variant="rect" height="14rem" />;

@@ -52,14 +52,12 @@ export const ErpSalesOrderListPane = ({
       key: 'salesOrderNo',
       header: t.fields.salesOrderNo,
       width: '152px',
-      align: 'center',
       render: (row) => oneLine(row.salesOrderNo),
     },
     {
       key: 'customerId',
       header: t.fields.customerCode,
       width: '104px',
-      align: 'center',
       render: (row) => oneLine(partnerCodeOf(row.customerId)),
     },
     {
@@ -79,7 +77,6 @@ export const ErpSalesOrderListPane = ({
       key: 'erpSalesGroupCode',
       header: t.fields.salesGroup,
       width: '96px',
-      align: 'center',
       render: (row) => oneLine(salesGroupNameOf(row.erpSalesGroupCode)),
     },
     { key: 'orderDate', align: 'center', header: t.fields.orderDate, width: '104px' },
@@ -87,14 +84,12 @@ export const ErpSalesOrderListPane = ({
       key: 'shipStatusCode',
       header: t.fields.progress,
       width: '96px',
-      align: 'center',
       render: (row) => <ProgressChip code={row.shipStatusCode} />,
     },
     {
       key: 'statusCode',
       header: t.fields.status,
       width: '88px',
-      align: 'center',
       render: (row) => (
         <Chip variant="status" size="sm">
           {statusNameOf(row.statusCode)}

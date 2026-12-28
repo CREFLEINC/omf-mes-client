@@ -85,7 +85,7 @@ export const ProposalAuditHistory = ({ id, number }: { id: string; number: strin
                           {eventLabels[String(after.eventCode)] ?? t.fallbackEvent}
                         </td>
                         <td>{typeof detail.planNo === 'string' ? detail.planNo : '—'}</td>
-                        <td data-align="start">{event.reason ?? '—'}</td>
+                        <td>{event.reason ?? '—'}</td>
                         <td>{event.performedBy ?? t.system}</td>
                       </tr>
                     );

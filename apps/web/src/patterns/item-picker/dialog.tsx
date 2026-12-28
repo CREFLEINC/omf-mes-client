@@ -178,7 +178,7 @@ export const ItemPickerDialog = ({
           {
             key: 'availableQty',
             header: t.columns.availableQty,
-            align: 'center' as const,
+            align: 'end' as const,
             width: '112px',
             render: (row: ItemRow) => describeAvailability(availabilityOf(row.itemId)),
           },

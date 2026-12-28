@@ -68,7 +68,6 @@ export const InspectionItemsPane = ({
       key: 'isActive',
       header: t.fields.activation,
       width: '84px',
-      align: 'center',
       render: (row) => <UsageChip isActive={row.isActive} />,
     },
   ];

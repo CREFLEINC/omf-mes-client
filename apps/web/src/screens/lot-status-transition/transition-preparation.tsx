@@ -253,7 +253,7 @@ export const LotStatusTransitionPreparation = ({
     {
       key: 'quantity',
       header: t.holds.quantity,
-      align: 'center',
+      align: 'end',
       width: '130px',
       render: (item) => <span className="lot-status-transition-nowrap">{holdQtyText(item)}</span>,
     },

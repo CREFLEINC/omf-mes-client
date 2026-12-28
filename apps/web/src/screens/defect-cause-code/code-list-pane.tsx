@@ -196,7 +196,7 @@ export const CodeListPane = ({
     },
     {
       key: 'linkedProcesses',
-      align: 'center',
+      align: 'end',
       header: t.listColumns.linkedProcesses,
       width: '88px',
       render: cell((row) => {
@@ -209,12 +209,11 @@ export const CodeListPane = ({
       key: 'isActive',
       header: t.listColumns.isActive,
       width: '80px',
-      align: 'center',
       render: cell((row) => (row.isActive ? t.values.yes : t.values.no)),
     },
     {
       key: 'referenceCount',
-      align: 'center',
+      align: 'end',
       header: t.fields.referenceCount,
       width: '96px',
       render: cell((row) => {

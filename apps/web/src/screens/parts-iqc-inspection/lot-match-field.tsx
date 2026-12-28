@@ -104,16 +104,11 @@ const LotMatchTable = ({
         />
       ),
     },
-    {
-      key: 'lotNo',
-      header: tc.lotNo,
-      align: 'center',
-      render: (lot) => <LotNo lotNo={lot.lotNo} />,
-    },
+    { key: 'lotNo', header: tc.lotNo, render: (lot) => <LotNo lotNo={lot.lotNo} /> },
     {
       key: 'qty',
       header: tc.qty,
-      align: 'center',
+      align: 'end',
       width: '220px',
       render: (lot) => (
         <>
@@ -126,15 +121,7 @@ const LotMatchTable = ({
     },
     ...(renderExtra === undefined
       ? []
-      : [
-          {
-            key: 'extra',
-            header: '',
-            width: '120px',
-            align: 'center' as const,
-            render: renderExtra,
-          },
-        ]),
+      : [{ key: 'extra', header: '', width: '120px', render: renderExtra }]),
   ];
   return (
     <section

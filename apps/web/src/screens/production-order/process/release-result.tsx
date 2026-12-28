@@ -108,9 +108,9 @@ export const ReadinessBanner = ({
                 <tr key={row.key}>
                   <td>{row.workOrderNo}</td>
                   <td data-align="center">{tr.kinds[row.kind]}</td>
-                  <td data-align="start">{row.itemCode}</td>
-                  <td data-align="start">{row.itemName}</td>
-                  <td data-align="start">
+                  <td>{row.itemCode}</td>
+                  <td>{row.itemName}</td>
+                  <td>
                     <ItemSpec of={{ itemCode: row.itemCode }} />
                   </td>
                   <td data-align="end">{`${formatQty(row.qty)} ${row.uomCode}`}</td>

@@ -72,14 +72,12 @@ export const DataScopePane = ({
       key: 'businessUnitId',
       header: t.scope.fields.businessUnit,
       width: '40%',
-      align: 'center',
       render: (row) => axisLabel(businessUnitEntries, row.businessUnitId),
     },
     {
       key: 'plantId',
       header: t.scope.fields.plant,
       width: '40%',
-      align: 'center',
       render: (row) => axisLabel(plantEntries, row.plantId),
     },
     {

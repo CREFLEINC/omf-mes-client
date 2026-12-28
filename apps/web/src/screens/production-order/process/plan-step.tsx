@@ -605,7 +605,6 @@ export const PlanStep = ({
             key: 'order',
             header: p.orderItem,
             width: '192px',
-            align: 'center' as const,
             render: (row: ProductionPlanEditorStateRow) => (
               <CutHint className="cut-hint-text" text={orderNameOf(row)}>
                 {orderNameOf(row)}
@@ -624,7 +623,6 @@ export const PlanStep = ({
     {
       key: 'line',
       header: t.columns.line,
-      align: 'center',
       render: (row) => (
         <CutHint className="cut-hint-text" text={lineName(row.draft.plannedLineId, false)}>
           {lineName(row.draft.plannedLineId, false)}
@@ -635,7 +633,6 @@ export const PlanStep = ({
       key: 'shift',
       header: t.columns.shift,
       width: '88px',
-      align: 'center',
       render: (row) => (
         <span className="nowrap-cell">{planShifts.shiftName(row.draft.plannedShiftId)}</span>
       ),
@@ -644,7 +641,7 @@ export const PlanStep = ({
       key: 'plannedQty',
       header: t.columns.plannedQty,
       width: '96px',
-      align: 'center',
+      align: 'end',
       render: (row) => `${formatQty(Number(row.draft.plannedQty) || 0)} ${unitOf(row)}`,
     },
     ...(cycleTimeFor
@@ -652,7 +649,7 @@ export const PlanStep = ({
           {
             key: 'cycleTime',
             header: p.expectedDuration,
-            align: 'center' as const,
+            align: 'end' as const,
             width: '112px',
             render: (row: ProductionPlanEditorStateRow) => {
               const cycle = savedCycleOf(row) ?? cycleTimeFor(row);
@@ -668,7 +665,7 @@ export const PlanStep = ({
           {
             key: 'standardCycleTime',
             header: p.standardCycle,
-            align: 'center' as const,
+            align: 'end' as const,
             width: '88px',
             render: (row: ProductionPlanEditorStateRow) => {
               const cycle = savedCycleOf(row) ?? cycleTimeFor(row);
@@ -682,7 +679,7 @@ export const PlanStep = ({
           {
             key: 'cycleQty',
             header: p.cycleQty,
-            align: 'center' as const,
+            align: 'end' as const,
             width: '96px',
             render: (row: ProductionPlanEditorStateRow) => {
               const cycle = savedCycleOf(row) ?? cycleTimeFor(row);
@@ -695,7 +692,6 @@ export const PlanStep = ({
       key: 'status',
       header: t.columns.status,
       width: '96px',
-      align: 'center',
       render: (row) => (
         <Chip variant="status" size="sm" status={row.confirmed ? 'success' : 'idle'}>
           {row.confirmed ? stateNameOf(row.statusCode) : unconfirmedLabel}

@@ -32,21 +32,13 @@ export const DeliveryTable = ({ rows }: { rows: Delivery[] }) => {
       key: 'recipient',
       header: t.columns.recipient,
       width: '144px',
-      align: 'center',
       render: (row) => oneLine(row.recipientName),
     },
-    {
-      key: 'phone',
-      header: t.columns.phone,
-      width: '120px',
-      align: 'center',
-      render: (row) => row.phoneMasked,
-    },
+    { key: 'phone', header: t.columns.phone, width: '120px', render: (row) => row.phoneMasked },
     {
       key: 'status',
       header: t.columns.status,
       width: '88px',
-      align: 'center',
       render: (row) => {
         const view = toDeliveryView(row.status);
         return (
@@ -59,7 +51,7 @@ export const DeliveryTable = ({ rows }: { rows: Delivery[] }) => {
     {
       key: 'attempts',
       header: t.columns.attempts,
-      align: 'center',
+      align: 'end',
       width: '72px',
       render: (row) => String(row.attemptCount),
     },
@@ -83,7 +75,6 @@ export const DeliveryTable = ({ rows }: { rows: Delivery[] }) => {
       key: 'trackingId',
       header: t.columns.trackingId,
       width: '160px',
-      align: 'center',
       render: (row) => oneLine(row.trackingId),
     },
   ];

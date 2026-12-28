@@ -106,7 +106,6 @@ export const RecipientPicker = ({
     {
       key: 'userName',
       header: t.columns.userName,
-      align: 'center',
       render: (row) =>
         existingIds.has(row.appUserId) ? (
           <span>
@@ -116,11 +115,10 @@ export const RecipientPicker = ({
           row.userName
         ),
     },
-    { key: 'loginId', header: t.columns.loginId, align: 'center', render: (row) => row.loginId },
+    { key: 'loginId', header: t.columns.loginId, render: (row) => row.loginId },
     {
       key: 'department',
       header: t.columns.department,
-      align: 'center',
       render: (row) => row.departmentName ?? t.values.noDepartment,
     },
     {

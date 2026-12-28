@@ -20,7 +20,7 @@ const followUpTone = (code: DecisionRow['followUpStatusCode']): 'success' | 'inf
 export const DecisionTable = ({ rows, uoms }: { rows: DecisionRow[]; uoms: RequestLookup }) => {
   const numbered: NumberedRow[] = rows.map((row, index) => ({ ...row, no: index + 1 }));
   const columns: Column<NumberedRow>[] = [
-    { key: 'no', align: 'center', header: t.fields.no, width: '44px' },
+    { key: 'no', align: 'end', header: t.fields.no, width: '44px' },
     {
       key: 'type',
       align: 'center',
@@ -30,7 +30,7 @@ export const DecisionTable = ({ rows, uoms }: { rows: DecisionRow[]; uoms: Reque
     },
     {
       key: 'qty',
-      align: 'center',
+      align: 'end',
       header: t.fields.decisionQty,
       width: '92px',
       render: (row) => `${row.qtyText} ${lookupDisplayLabel(uoms, row.uomId)}`.trim(),
@@ -40,7 +40,6 @@ export const DecisionTable = ({ rows, uoms }: { rows: DecisionRow[]; uoms: Reque
       key: 'decidedBy',
       header: t.fields.decidedBy,
       width: '132px',
-      align: 'center',
       render: (row) => <OneLine text={row.decidedByName ?? t.values.notAvailable} />,
     },
     {
@@ -62,7 +61,6 @@ export const DecisionTable = ({ rows, uoms }: { rows: DecisionRow[]; uoms: Reque
       key: 'followUp',
       header: t.fields.followUp,
       width: '96px',
-      align: 'center',
       render: (row) => (
         <Chip variant="status" status={followUpTone(row.followUpStatusCode)} size="sm">
           {followUpLabel(row.followUpStatusCode)}

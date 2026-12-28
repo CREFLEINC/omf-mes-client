@@ -118,7 +118,6 @@ export const PlantWorkingDaysScreen = () => {
     {
       key: 'plant',
       width: '180px',
-      align: 'center',
       header: t.columns.plant,
       render: (row) => {
         const dirty = isChanged(row);

@@ -55,7 +55,6 @@ export const ImportDialog = ({
       key: 'pick',
       header: '',
       width: '52px',
-      align: 'center',
       render: (row) => (
         <Checkbox
           checked={selected.includes(row.channelKey)}
@@ -68,7 +67,6 @@ export const ImportDialog = ({
     {
       key: 'channelKey',
       header: t.fields.channelKey,
-      align: 'center',
       render: (row) =>
         isAlreadyMapped(row) ? `${row.channelKey} (${t.alreadyMapped})` : row.channelKey,
     },
@@ -76,7 +74,7 @@ export const ImportDialog = ({
       key: 'lastValue',
       header: t.fields.lastValue,
       width: '120px',
-      align: 'center',
+      align: 'end',
       render: (row) => orNotRecorded(row.lastValue),
     },
     {

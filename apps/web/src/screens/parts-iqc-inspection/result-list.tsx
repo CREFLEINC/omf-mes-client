@@ -93,7 +93,7 @@ export const ResultList = ({
   const baseColumns: Column<InspectionResultSummaryForward>[] = [
     {
       key: 'seq',
-      align: 'center',
+      align: 'end',
       header: text.columns.seq,
       width: '110px',
       render: (row) => text.seq(row.seqNo),
@@ -102,7 +102,6 @@ export const ResultList = ({
       key: 'judgment',
       header: text.columns.judgment,
       width: '160px',
-      align: 'center',
       render: (row) => {
         const reason = row.reinspectionReasonName ?? row.reinspectionReasonCode ?? null;
 
@@ -124,7 +123,7 @@ export const ResultList = ({
       key: 'inspectedQty',
       header: text.columns.inspectedQty ?? '',
       width: '110px',
-      align: 'center',
+      align: 'end',
       render: (row) => `${formatQty(row.inspectedQty)} ${uomCode}`,
     },
     {
@@ -148,7 +147,6 @@ export const ResultList = ({
       key: 'matched',
       header: text.columns.matched,
       width: '300px',
-      align: 'center',
       render: (row) =>
         row.matchedLotIds.length === 0 ? (
           <span className="parts-iqc-muted">{text.noMatch}</span>
@@ -173,7 +171,6 @@ export const ResultList = ({
       key: 'inspector',
       header: text.columns.inspector,
       width: '110px',
-      align: 'center',
       render: (row) => row.inspectorName ?? '—',
     },
     {

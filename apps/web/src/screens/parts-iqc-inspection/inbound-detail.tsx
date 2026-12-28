@@ -251,12 +251,11 @@ export const InboundDetail = ({
     {
       key: 'lotNo',
       header: t.columns.lotNo,
-      align: 'center',
       render: (row) => <LotNo lotNo={row.lotNo} />,
     },
     {
       key: 'qty',
-      align: 'center',
+      align: 'end',
       header: t.columns.qty,
       render: (row) => {
         const pack = formatPackage(row.package);
@@ -271,7 +270,6 @@ export const InboundDetail = ({
     {
       key: 'status',
       header: t.columns.status,
-      align: 'center',
       render: (row) => (
         <span className="iqc-inbound-chips">
           <Chip size="sm" status={lotStatusTone(row.statusCode)}>
@@ -283,7 +281,6 @@ export const InboundDetail = ({
     {
       key: 'judgment',
       header: t.columns.judgment,
-      align: 'center',
       render: (row) => {
         const judgment = lotJudgmentOf(row.lotId);
 

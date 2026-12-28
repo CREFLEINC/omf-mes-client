@@ -67,13 +67,7 @@ export const ResourcePickerDialog = ({
         />
       ),
     },
-    {
-      key: 'code',
-      header: t.columns.code,
-      width: '35%',
-      align: 'center',
-      render: (row) => row.code,
-    },
+    { key: 'code', header: t.columns.code, width: '35%', render: (row) => row.code },
     {
       key: 'name',
       header: t.columns.name,

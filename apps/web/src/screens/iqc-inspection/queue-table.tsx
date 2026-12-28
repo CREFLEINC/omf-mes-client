@@ -117,7 +117,6 @@ const columnsOf = (
     key: 'statusCode',
     header: t.columns.statusCode,
     width: '96px',
-    align: 'center',
     render: (row) => {
       const inboundStatus = row.inbound === null ? null : inboundStatusOf(row, row.inbound);
       if (inboundStatus !== null) {
@@ -155,7 +154,6 @@ const columnsOf = (
           key: 'lotId',
           header: t.columns.lotId,
           width: '260px',
-          align: 'center',
           render: (row) => {
             const lotNo = lotNumbers.labelOf(row.lotId);
             const cut = lotNo.lastIndexOf('|') + 1;
@@ -234,7 +232,7 @@ const columnsOf = (
     ? [
         {
           key: 'lotCount',
-          align: 'center',
+          align: 'end',
           header: ti.columns.lotCount,
           width: '140px',
           render: (row) =>
@@ -252,7 +250,6 @@ const columnsOf = (
           key: 'overallJudgment',
           header: ti.columns.overallJudgment,
           width: '96px',
-          align: 'center',
           render: (row) =>
             row.inbound === null ? (
               <span className="iqc-inbound-queue-none">—</span>

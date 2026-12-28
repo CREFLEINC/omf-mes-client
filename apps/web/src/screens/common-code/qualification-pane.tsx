@@ -72,13 +72,11 @@ export const QualificationPane = ({
     {
       key: 'processId',
       header: t.fields.process,
-      align: 'center',
       render: (row) => processLabel(row.processId),
     },
     {
       key: 'certificateNo',
       header: t.fields.certificateNo,
-      align: 'center',
       render: (row) => orEmptyMark(row.certificateNo),
     },
     {
@@ -90,7 +88,6 @@ export const QualificationPane = ({
     {
       key: 'certifiedBy',
       header: t.fields.certifiedBy,
-      align: 'center',
       render: (row) => lookupDisplayLabel(certifiers, row.certifiedBy),
     },
     {

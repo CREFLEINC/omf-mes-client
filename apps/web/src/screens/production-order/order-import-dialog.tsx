@@ -295,12 +295,11 @@ export const OrderImportDialog = ({
     ),
   };
   const columns: Column<ImportRow>[] = [
-    { key: 'rowNo', header: t.columns.rowNo, width: '48px', align: 'center' },
+    { key: 'rowNo', header: t.columns.rowNo, width: '48px', align: 'end' },
     {
       key: 'productionOrderNo',
       header: t.columns.productionOrderNo,
       width: '136px',
-      align: 'center',
       render: (row) => row.values.productionOrderNo,
     },
     {
@@ -320,7 +319,7 @@ export const OrderImportDialog = ({
       key: 'orderQty',
       header: t.columns.orderQty,
       width: '80px',
-      align: 'center',
+      align: 'end',
       render: (row) => quantity(row.values.orderQty),
     },
     {
@@ -355,20 +354,18 @@ export const OrderImportDialog = ({
       key: 'orderStatus',
       header: t.columns.orderStatus,
       width: '80px',
-      align: 'center',
       render: (row) => row.values.orderStatus,
     },
     {
       key: 'producedQty',
       header: t.columns.producedQty,
       width: '80px',
-      align: 'center',
+      align: 'end',
       render: (row) => quantity(row.values.producedQty),
     },
     {
       key: 'result',
       header: t.columns.result,
-      align: 'center',
       render: (row) => {
         const result = resultOf(row, outcomes.get(row.rowNo));
         return (

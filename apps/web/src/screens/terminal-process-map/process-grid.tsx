@@ -45,7 +45,6 @@ export const ProcessGrid = ({
     {
       key: 'process',
       header: t.grid.process,
-      align: 'center',
       render: (row) => {
         const error = rowErrors.get(row.processId);
         const label = labelOf(row);

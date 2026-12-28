@@ -65,7 +65,6 @@ export const NonconformanceList = ({
     {
       key: 'nonconformanceNo',
       width: '180px',
-      align: 'center',
       header: t.fields.nonconformanceNo,
       render: (row) => (
         <CutHint className="cut-hint-text" text={row.nonconformanceNo}>
@@ -79,7 +78,6 @@ export const NonconformanceList = ({
           {
             key: 'source',
             width: '150px',
-            align: 'center',
             header: t.inboundLot.sourceColumn,
             render: (row: NonconformanceRow) => {
               const source = sourceTexts.get(row.nonconformanceId) ?? '—';
@@ -122,7 +120,7 @@ export const NonconformanceList = ({
       key: 'qty',
       width: '110px',
       header: t.detail.affectedQty,
-      align: 'center',
+      align: 'end',
       render: (row) => {
         const uom = toLookupDisplayState(uoms, row.uomId);
         return row.affectedQtyText === t.values.unknownQty || uom.kind !== 'named'
@@ -149,7 +147,6 @@ export const NonconformanceList = ({
     {
       key: 'status',
       width: '120px',
-      align: 'center',
       header: t.fields.statusCode,
       render: (row) => (
         <Chip size="sm" status={row.statusCode === 'DECIDED' ? 'success' : 'warning'}>

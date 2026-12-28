@@ -23,17 +23,16 @@ export const ExpansionPane = ({
   const t = messages.emergencyWorkOrder.expansion;
 
   const columns: Column<RoutingOperation>[] = [
-    { key: 'seq', header: t.columns.seq, align: 'center', render: (row) => row.operationSeq },
+    { key: 'seq', header: t.columns.seq, align: 'end', render: (row) => row.operationSeq },
     {
       key: 'operation',
       header: t.columns.operation,
-      align: 'center',
       render: (row) => row.operationName,
     },
     {
       key: 'qty',
       header: t.columns.qty,
-      align: 'center',
+      align: 'end',
       render: () => (uomLabel === '' ? orderQtyText : `${orderQtyText} ${uomLabel}`),
     },
   ];

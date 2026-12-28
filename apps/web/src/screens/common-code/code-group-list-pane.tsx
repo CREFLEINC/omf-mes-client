@@ -74,7 +74,6 @@ export const CodeGroupListPane = ({
       key: 'groupCode',
       header: t.codeGroup.fields.groupCode,
       width: '160px',
-      align: 'center',
       render: (row) => (
         <CutHint className="cut-hint-text" text={row.groupCode}>
           {row.groupCode}

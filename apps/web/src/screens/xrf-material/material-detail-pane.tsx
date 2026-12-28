@@ -20,11 +20,11 @@ export interface MaterialDetailPaneProps {
 }
 
 const LIMIT_COLUMNS: Column<Limit>[] = [
-  { key: 'elementCode', header: t.fields.element, width: '120px', align: 'center' },
+  { key: 'elementCode', header: t.fields.element, width: '120px' },
   {
     key: 'upperLimitPpm',
     header: t.fields.upperLimit,
-    align: 'center',
+    align: 'end',
     width: '160px',
     render: (row) => formatQty(row.upperLimitPpm),
   },

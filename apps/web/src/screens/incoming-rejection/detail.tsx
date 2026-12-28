@@ -94,7 +94,6 @@ const eventColumns = (
   {
     key: 'event',
     header: t.history.event,
-    align: 'center',
     render: (event) => {
       const text = eventText(event, row.originCode);
       return (
@@ -107,7 +106,7 @@ const eventColumns = (
   {
     key: 'qty',
     header: t.history.qty,
-    align: 'center',
+    align: 'end',
     width: '96px',
     render: (event) => formatBaseQty(event.qty, uomCode),
   },
@@ -115,7 +114,6 @@ const eventColumns = (
     key: 'documentNo',
     header: t.history.documentNo,
     width: '160px',
-    align: 'center',
     render: (event) =>
       event.documentNo === null ? (
         EMPTY
@@ -131,7 +129,6 @@ const eventColumns = (
     key: 'byName',
     header: t.history.byName,
     width: '104px',
-    align: 'center',
     render: (event) => event.byName ?? EMPTY,
   },
 ];
@@ -164,13 +161,11 @@ export const RejectionDetail = ({
     {
       key: 'relation',
       header: t.linked.relation,
-      align: 'center',
       render: (link) => t.linked.relations[link.relationCode] ?? link.relationCode,
     },
     {
       key: 'nonconformanceNo',
       header: t.columns.nonconformanceNo,
-      align: 'center',
       render: (link) => <Link to={linkTo(link.nonconformanceId)}>{link.nonconformanceNo}</Link>,
     },
   ];

@@ -46,7 +46,6 @@ export const DefectReasonSection = ({
     {
       key: 'defectCode',
       header: t.defects.columns.defectCode,
-      align: 'center',
       render: (row) =>
         row.defectName === null ? (
           oneLine(row.defectCodeLabel)
@@ -60,7 +59,7 @@ export const DefectReasonSection = ({
     {
       key: 'qty',
       header: t.defects.columns.qty,
-      align: 'center',
+      align: 'end',
       width: '96px',
       render: (row) => (uomCode === null ? number(row.qty) : `${number(row.qty)} ${uomCode}`),
     },
@@ -129,7 +128,7 @@ const DecisionTable = ({
     {
       key: 'qty',
       header: t.rejections.columns.qty,
-      align: 'center',
+      align: 'end',
       width: '96px',
       render: (row) =>
         uomCode === null ? number(row.decisionQty) : `${number(row.decisionQty)} ${uomCode}`,

@@ -132,7 +132,6 @@ export const useGaugeListPane = ({
       key: 'equipmentCode',
       header: t.fields.gaugeCode,
       width: '100px',
-      align: 'center',
       render: (row) => (
         <CutHint className="cut-hint-text" text={row.equipmentCode}>
           {row.equipmentCode}
@@ -160,14 +159,12 @@ export const useGaugeListPane = ({
       key: 'calibration',
       header: t.fields.calibration,
       width: '130px',
-      align: 'center',
       render: (row) => <CalibrationBadge judgment={judgeCalibration(row, today)} />,
     },
     {
       key: 'statusCode',
       header: t.fields.status,
       width: '90px',
-      align: 'center',
       render: (row) => <StateChip gauge={row} />,
     },
   ];

@@ -89,7 +89,6 @@ export const NotificationList = ({
       key: 'productionOrderNo',
       header: t.list.fields.productionOrderNo,
       width: '160px',
-      align: 'center',
       render: (row) => (
         <CutHint className="cut-hint-text" text={row.productionOrderNo}>
           {row.productionOrderNo}
@@ -112,7 +111,6 @@ export const NotificationList = ({
       key: 'acknowledged',
       header: t.list.fields.acknowledged,
       width: '96px',
-      align: 'center',
       render: (row) =>
         row.acknowledgedAt === null ? (
           <Chip status="warning">{t.list.unacknowledgedChip}</Chip>
@@ -180,7 +178,7 @@ export const DiffPane = ({ selected, uoms }: DiffPaneProps) => {
   const withUom = (field: ChangedField, text: string): string =>
     field.field === 'ORDER_QTY' && uomLabel !== '' ? `${text} ${uomLabel}` : text;
   const columns: Column<ChangedField>[] = [
-    { key: 'field', header: t.diff.columns.field, align: 'center', render: (row) => row.label },
+    { key: 'field', header: t.diff.columns.field, render: (row) => row.label },
     {
       key: 'before',
       header: t.diff.columns.before,
@@ -256,19 +254,17 @@ export const WorkOrderPane = ({
     {
       key: 'workOrderNo',
       header: t.workOrders.fields.workOrderNo,
-      align: 'center',
       render: (row) => <span className="nowrap-cell">{row.workOrderNo}</span>,
     },
     {
       key: 'qty',
       header: t.workOrders.fields.qty,
-      align: 'center',
+      align: 'end',
       render: (row) => String(row.orderQty),
     },
     {
       key: 'status',
       header: t.workOrders.fields.status,
-      align: 'center',
       render: (row) => (
         <Chip size="sm" status={STATUS_TONE[row.statusCode] ?? 'idle'}>
           {statusNameOf(row.statusCode)}
@@ -278,14 +274,13 @@ export const WorkOrderPane = ({
     {
       key: 'produced',
       header: t.workOrders.fields.produced,
-      align: 'center',
+      align: 'end',
       render: (row) =>
         row.producedQty === null ? messages.common.reference.unknown : String(row.producedQty),
     },
     {
       key: 'mismatch',
       header: t.workOrders.fields.mismatch,
-      align: 'center',
       render: (row) =>
         row.poMismatch ? <Chip status="error">{t.workOrders.mismatchChip}</Chip> : '—',
     },
@@ -294,7 +289,6 @@ export const WorkOrderPane = ({
           {
             key: 'adjust',
             header: t.workOrders.fields.adjustQty,
-            align: 'center',
             render: (row: AffectedWorkOrder) => (
               <TextField
                 aria-label={t.workOrders.adjustLabel(row.workOrderNo)}

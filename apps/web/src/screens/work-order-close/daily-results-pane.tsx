@@ -174,12 +174,13 @@ export const WorkOrderCloseDailyResultsPane = ({
   ): Column<WorkOrderCloseDailyRow> => ({
     key,
     header: t.fields[key],
-    align: 'center',
+    align: 'end',
     render: (row) => String(row[key]),
   });
   const columns: Column<WorkOrderCloseDailyRow>[] = [
     {
       key: 'workDate',
+      align: 'center',
       header: (
         <span className="work-order-close-daily-cell">
           {t.fields.workDate}
@@ -222,7 +223,6 @@ export const WorkOrderCloseDailyResultsPane = ({
     {
       key: 'shift',
       header: t.fields.shift,
-      align: 'center',
       render: (row) =>
         row.kind === 'shift'
           ? row.shiftName
@@ -245,7 +245,7 @@ export const WorkOrderCloseDailyResultsPane = ({
   const total = (key: keyof Omit<DailyQuantities, 'correctedCount'>): SummaryCell => ({
     key,
     content: String(totals[key]),
-    align: 'center',
+    align: 'end',
     emphasis: true,
   });
   const summaryRows: SummaryCell[][] =

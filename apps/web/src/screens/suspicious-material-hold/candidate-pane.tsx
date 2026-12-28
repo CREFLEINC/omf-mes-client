@@ -307,7 +307,6 @@ export const SuspiciousMaterialCandidatePane = ({
       key: 'lot',
       header: t.fields.lotNo,
       width: '260px',
-      align: 'center',
       render: (row) => {
         const text = row.fullyHeld ? t.values.fullyHeld(row.lotNo) : row.lotNo;
 
@@ -340,13 +339,12 @@ export const SuspiciousMaterialCandidatePane = ({
       key: 'location',
       header: t.fields.location,
       width: '280px',
-      align: 'center',
       render: (row) => <OneLine text={locationLabel(row)} />,
     },
     {
       key: 'quantity',
       header: t.fields.quantity,
-      align: 'center',
+      align: 'end',
       width: '120px',
       render: (row) => (
         <OneLine
@@ -362,7 +360,6 @@ export const SuspiciousMaterialCandidatePane = ({
       key: 'status',
       header: t.fields.status,
       width: '120px',
-      align: 'center',
       render: (row) => (
         <Chip variant="status" status={lotStatusTone(row.lotStatusCode)} size="sm">
           {statusLabel(row.lotStatusCode)}

@@ -284,7 +284,7 @@ describe('작업지시 목록 작업함', () => {
     expect(within(row).getByText('EA', { exact: true })).toBeVisible();
     expect(within(row).getByText('500', { exact: true }).closest('td')).toHaveAttribute(
       'data-align',
-      'center',
+      'end',
     );
     expect(within(row).queryByText('500 EA')).toBeNull();
     expect(within(row).queryByText(t.reasons.BOM_MISSING)).toBeNull();

@@ -25,7 +25,6 @@ const columnsOf = (
     key: 'serialNo',
     header: t.serialColumn,
     width: '140px',
-    align: 'center',
     render: (row) =>
       serialOf(row) ?? (
         <span className="oqc-inspection-queue-unregistered">{t.serialUnregistered}</span>
@@ -64,7 +63,6 @@ const columnsOf = (
     key: 'inspectionRequestNo',
     header: t.columns.inspectionRequestNo,
     width: '220px',
-    align: 'center',
     render: (row) => (
       <span className="stacked-cell">
         <span className="oqc-inspection-queue-no">{row.inspectionRequestNo}</span>
@@ -80,7 +78,7 @@ const columnsOf = (
   },
   {
     key: 'targetQty',
-    align: 'center',
+    align: 'end',
     header: shipmentT.pickedLotsColumn,
     width: '100px',
     render: (row) => {
@@ -104,7 +102,6 @@ const columnsOf = (
     key: 'lotJudgment',
     header: shipmentT.judgmentColumn,
     width: '120px',
-    align: 'center',
     render: (row) => {
       const judgment = toLotJudgment(row.lotOqcJudgmentCode ?? '');
       if (judgment !== null) return <LotJudgmentChip code={judgment} />;
@@ -116,7 +113,6 @@ const columnsOf = (
     key: 'statusCode',
     header: t.columns.statusCode,
     width: '96px',
-    align: 'center',
     render: (row) => {
       const badge = toStatusBadge(row.statusCode, row.skipBasisCode);
 

@@ -102,7 +102,6 @@ const columns = (iqcName: (code: string) => string): Column<BackwardEndRow>[] =>
       key: 'lotNo',
       header: c.lotNo,
       width: '300px',
-      align: 'center',
       render: (row) => <TraceText text={row.lot.lotNo} mono />,
     },
     {
@@ -128,7 +127,6 @@ const columns = (iqcName: (code: string) => string): Column<BackwardEndRow>[] =>
       key: 'supplierLot',
       header: c.supplierLot,
       width: '150px',
-      align: 'center',
       render: (row) => <TraceText text={row.supplierLotNo ?? ''} mono />,
     },
     {
@@ -143,7 +141,6 @@ const columns = (iqcName: (code: string) => string): Column<BackwardEndRow>[] =>
       key: 'iqc',
       header: c.iqc,
       width: '76px',
-      align: 'center',
       render: (row) => {
         const code = row.inboundLot?.iqcJudgmentCode ?? null;
         return code === null ? (
@@ -159,14 +156,13 @@ const columns = (iqcName: (code: string) => string): Column<BackwardEndRow>[] =>
       key: 'workOrder',
       header: c.workOrder,
       width: '170px',
-      align: 'center',
       render: (row) => <TraceText text={row.workOrder.workOrderNo} mono />,
     },
     {
       key: 'qty',
       header: c.qty,
       width: '120px',
-      align: 'center',
+      align: 'end',
       render: (row) =>
         row.consumedQty === null ? (
           ''

@@ -18,7 +18,6 @@ const issueRequestColumns = (workOrderNo: string): Column<WorkOrderIssueRequest>
     key: 'requestNo',
     header: columns.requestNo,
     width: '160px',
-    align: 'center',
     render: (request) => (
       <Link
         aria-label={t.open(request.issueRequestNo)}
@@ -45,7 +44,6 @@ const issueRequestColumns = (workOrderNo: string): Column<WorkOrderIssueRequest>
     key: 'status',
     header: columns.status,
     width: '120px',
-    align: 'center',
     render: (request) => {
       const displayStatus = request.displayStatus ?? 'WAITING';
 
@@ -59,14 +57,14 @@ const issueRequestColumns = (workOrderNo: string): Column<WorkOrderIssueRequest>
   {
     key: 'lineCount',
     header: columns.lineCount,
-    align: 'center',
+    align: 'end',
     width: '80px',
     render: (request) => String(request.lineCount ?? 0),
   },
   {
     key: 'shortage',
     header: columns.shortage,
-    align: 'center',
+    align: 'end',
     width: '96px',
     render: (request) => {
       const shortage = request.dynamicShortageQtyTotal ?? request.shortageQtyTotal ?? 0;

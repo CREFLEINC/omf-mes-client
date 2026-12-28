@@ -206,7 +206,6 @@ export const LocationList = ({
       key: 'placed',
       header: t.locations.placed,
       width: widths.placed,
-      align: 'center',
       render: (row) =>
         !isPlaceable(row.location) ? null : isPlaced(row.location.locationId) ? (
           <Chip size="sm" status="success">

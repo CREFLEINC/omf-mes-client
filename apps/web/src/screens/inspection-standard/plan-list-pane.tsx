@@ -92,7 +92,6 @@ export const PlanListPane = ({
       key: 'versionStatus',
       header: t.listColumns.versionStatus,
       width: '120px',
-      align: 'center',
       render: (row) => {
         const code = row.latestVersionStatusCode;
         if (code === undefined) return '';
@@ -109,7 +108,6 @@ export const PlanListPane = ({
       key: 'isActive',
       header: t.listColumns.active,
       width: '96px',
-      align: 'center',
       render: (row) => (
         <Chip variant="status" size="sm" status={row.isActive ? 'success' : 'idle'}>
           {row.isActive ? t.detail.chipActive : t.detail.chipInactive}

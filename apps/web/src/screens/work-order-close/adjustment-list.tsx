@@ -139,7 +139,7 @@ export const AdjustmentList = ({ workOrderId, canWrite }: AdjustmentListProps): 
                     <td className="is-number" data-align="end">
                       {qtyText(record)}
                     </td>
-                    <td data-align="start">
+                    <td>
                       <DetailCell record={record} workOrderId={workOrderId} />
                     </td>
                     <td data-align="center">{createdText(record)}</td>

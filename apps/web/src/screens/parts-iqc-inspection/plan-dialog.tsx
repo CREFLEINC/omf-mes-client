@@ -144,7 +144,7 @@ export const PlanDialog = ({
                     return (
                       <tr key={spec.inspectionItemSpecId}>
                         <td data-align="end">{index + 1}</td>
-                        <td data-align="start">{spec.inspectionItemName}</td>
+                        <td>{spec.inspectionItemName}</td>
                         <td data-align="center">
                           <Chip
                             variant="status"

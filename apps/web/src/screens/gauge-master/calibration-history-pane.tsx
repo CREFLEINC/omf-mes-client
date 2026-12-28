@@ -50,7 +50,6 @@ export const CalibrationHistoryPane = ({
     {
       key: 'resultCode',
       header: t.fields.result,
-      align: 'center',
       render: (row) => codeLabel(row.resultCode, resultOptions),
     },
     {
@@ -67,7 +66,6 @@ export const CalibrationHistoryPane = ({
     {
       key: 'certificateNo',
       header: t.fields.certificateNo,
-      align: 'center',
       render: (row) => orNotRecorded(row.certificateNo),
     },
   ];

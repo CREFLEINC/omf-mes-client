@@ -147,12 +147,15 @@ describe('StepPane — 저장', () => {
 });
 
 describe('StepPane — 표의 경계', () => {
-  it('모든 열을 가운데 정렬한다(omf-all-around#535)', () => {
+  it('열 정렬이 값의 종류를 따른다', () => {
     renderPane();
 
     const headers = screen.getAllByRole('columnheader');
 
     expect(headers).toHaveLength(4);
-    for (const header of headers) expect(header).toHaveAttribute('data-align', 'center');
+    expect(headers[0]).toHaveAttribute('data-align', 'end');
+    expect(headers[1]).not.toHaveAttribute('data-align');
+    expect(headers[2]).not.toHaveAttribute('data-align');
+    expect(headers[3]).toHaveAttribute('data-align', 'center');
   });
 });

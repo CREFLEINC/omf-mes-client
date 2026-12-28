@@ -55,7 +55,6 @@ export const ResultTable = ({
       key: 'overallJudgmentCode',
       header: t.columns.judgment,
       width: '110px',
-      align: 'center',
       render: (row) =>
         lookupDisplayLabelWithInactive(labels.judgment, row.result.overallJudgmentCode),
     },
@@ -69,6 +68,7 @@ export const ResultTable = ({
     {
       key: 'inspectionRequestNo',
       header: t.columns.inspectionRequestNo,
+      align: 'start',
       width: '180px',
       sortable: true,
       render: (row) => (
@@ -100,7 +100,7 @@ export const ResultTable = ({
     {
       key: 'rejectedQty',
       header: t.columns.quantities,
-      align: 'center',
+      align: 'end',
       width: '200px',
       sortable: true,
       render: (row) => {
@@ -112,7 +112,7 @@ export const ResultTable = ({
     {
       key: 'lotNo',
       header: t.columns.lotNo,
-      align: 'center',
+      align: 'start',
       width: '280px',
       render: (row) => lotCellOf(row.result),
     },
@@ -121,7 +121,6 @@ export const ResultTable = ({
       header: t.columns.inspector,
 
       width: '150px',
-      align: 'center',
       render: (row) => row.result.inspectorName ?? EMPTY,
     },
     {

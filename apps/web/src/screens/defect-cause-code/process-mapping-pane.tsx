@@ -272,11 +272,11 @@ export const ProcessMappingPane = () => {
   );
 
   const processColumns: Column<Process>[] = [
-    { key: 'processName', align: 'center', header: t.mappingView.processName, width: '160px' },
-    { key: 'processCode', align: 'center', header: t.mappingView.processCode, width: '140px' },
+    { key: 'processName', align: 'start', header: t.mappingView.processName, width: '160px' },
+    { key: 'processCode', align: 'start', header: t.mappingView.processCode, width: '140px' },
     {
       key: 'linked',
-      align: 'center',
+      align: 'end',
       header: t.mappingView.linkedColumn,
       width: '120px',
       render: (process) => t.mappingView.linkedOf(linkedCount(process.processId), defects.length),
@@ -476,6 +476,7 @@ export const ProcessMappingPane = () => {
       },
       {
         key: 'code',
+        align: 'start',
         header: (
           <FoldAllHeader
             anyOpen={anyOpen}

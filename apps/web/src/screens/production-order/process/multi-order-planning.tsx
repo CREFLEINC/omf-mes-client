@@ -145,7 +145,6 @@ const ErpWorkOrderList = ({
       key: 'number',
       header: m.orderNo,
       width: '168px',
-      align: 'center',
       render: (entry) => displayErpOrderNo(entry.order),
     },
     ...(entries.some(
@@ -159,7 +158,6 @@ const ErpWorkOrderList = ({
             key: 'erpNo',
             header: m.erpNo,
             width: '168px',
-            align: 'center' as const,
             render: (entry: Controller) =>
               (!entry.order.isMesInternal && entry.order.erpOrderNo) || '—',
           },
@@ -179,7 +177,6 @@ const ErpWorkOrderList = ({
             key: 'itemGroup',
             header: m.itemGroup,
             width: '112px',
-            align: 'center' as const,
             render: (entry: Controller) => entry.itemGroupCode || '—',
           },
         ]
@@ -187,7 +184,7 @@ const ErpWorkOrderList = ({
     {
       key: 'quantity',
       header: m.orderQty,
-      align: 'center',
+      align: 'end',
       width: '112px',
       render: (entry) => `${entry.order.orderQty} ${entry.unit}`,
     },
@@ -214,7 +211,6 @@ const ErpWorkOrderList = ({
             key: 'readiness',
             header: m.readiness,
             width: '120px',
-            align: 'center' as const,
             render: (entry: Controller) => (entry.ready ? ui.readinessDone : ui.readinessRequired),
           },
         ]
@@ -749,7 +745,6 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
       key: 'number',
       header: 'ERP W/O',
       width: '168px',
-      align: 'center',
       render: (entry) => displayErpOrderNo(entry.order),
     },
     { key: 'itemCode', header: c.itemCode, width: '136px', render: (entry) => entry.itemCode },
@@ -763,35 +758,35 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
     {
       key: 'orderQty',
       header: m.orderQty,
-      align: 'center',
+      align: 'end',
       width: '128px',
       render: (entry) => `${formatQty(entry.order.orderQty)} ${entry.unit}`,
     },
     {
       key: 'confirmedQty',
       header: qtyNames.confirmedPlanQty,
-      align: 'center',
+      align: 'end',
       width: '128px',
       render: (entry) => `${formatQty(confirmedOf(entry))} ${entry.unit}`,
     },
     {
       key: 'draftQty',
       header: qtyNames.draftPlanQty,
-      align: 'center',
+      align: 'end',
       width: '128px',
       render: (entry) => `${formatQty(draftOf(entry))} ${entry.unit}`,
     },
     {
       key: 'remainingQty',
       header: m.remainingQty,
-      align: 'center',
+      align: 'end',
       width: '128px',
       render: (entry) => `${formatQty(getRemaining(entry))} ${entry.unit}`,
     },
     {
       key: 'requestedQty',
       header: m.requestedQty,
-      align: 'center',
+      align: 'end',
       width: '144px',
       render: (entry) => (
         <input

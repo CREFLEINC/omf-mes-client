@@ -145,7 +145,6 @@ export const useEquipmentListPane = ({
       key: 'equipmentCode',
       header: t.fields.equipmentCode,
       width: '128px',
-      align: 'center',
       render: (row) => (
         <CutHint className="cut-hint-text" text={row.equipmentCode}>
           <span className="bom-tree-code">{row.equipmentCode}</span>
@@ -172,7 +171,6 @@ export const useEquipmentListPane = ({
       key: 'productionLineId',
       header: t.fields.line,
       width: '128px',
-      align: 'center',
       render: (row) => {
         const lineName = lineLabelOf(row.productionLineId);
         return (
@@ -186,14 +184,12 @@ export const useEquipmentListPane = ({
       key: 'statusCode',
       header: t.fields.status,
       width: '80px',
-      align: 'center',
       render: (row) => statusLabel(row.statusCode, statusOptions),
     },
     {
       key: 'isActive',
       header: t.fields.isActive,
       width: '72px',
-      align: 'center',
       render: (row) => <UsageChip isActive={row.isActive} />,
     },
   ];

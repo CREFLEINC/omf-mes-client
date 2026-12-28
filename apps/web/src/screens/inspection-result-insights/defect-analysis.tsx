@@ -52,7 +52,7 @@ export const DefectDistributionList = ({
     {
       key: 'group',
       header: group === 'defectCode' ? a.columns.category : t.groups[group],
-      align: 'center',
+      align: 'start',
       width: '150px',
       render: (row) => (row.group === '' ? EMPTY : row.group),
     },
@@ -66,21 +66,21 @@ export const DefectDistributionList = ({
     {
       key: 'recordCount',
       header: a.columns.recordCount,
-      align: 'center',
+      align: 'end',
       width: '80px',
       render: (row) => number(row.recordCount),
     },
     {
       key: 'defectQty',
       header: a.columns.defectQty,
-      align: 'center',
+      align: 'end',
       width: '100px',
       render: (row) => number(row.defectQty),
     },
     {
       key: 'share',
       header: a.columns.share,
-      align: 'center',
+      align: 'end',
       width: '180px',
       render: (row) => (
         <span className="defect-share">

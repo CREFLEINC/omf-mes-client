@@ -45,7 +45,6 @@ export const ShipmentLinesPane = ({
           </span>
         </>
       ),
-      align: 'center',
       render: (row) => {
         if (row.isPlaceholder) return t.values.noAllocations;
 
@@ -81,7 +80,7 @@ export const ShipmentLinesPane = ({
           </span>
         </>
       ),
-      align: 'center',
+      align: 'end',
       render: (row) =>
         row.isPlaceholder ? null : (
           <TextField

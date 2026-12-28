@@ -74,14 +74,14 @@ export const ItemResourceMapPane = ({
           ''
         ),
     },
-    { key: 'process', header: t.fields.process, align: 'center', render: processLabel },
-    { key: 'equipment', header: t.fields.equipment, align: 'center', render: equipmentLabel },
-    { key: 'mold', header: t.fields.mold, align: 'center', render: moldLabel },
+    { key: 'process', header: t.fields.process, render: processLabel },
+    { key: 'equipment', header: t.fields.equipment, render: equipmentLabel },
+    { key: 'mold', header: t.fields.mold, render: moldLabel },
     {
       key: 'cavity',
       header: t.fields.cavity,
       width: '72px',
-      align: 'center',
+      align: 'end',
       render: (row) =>
         row.moldCavityCount == null
           ? shared.values.empty
@@ -93,7 +93,7 @@ export const ItemResourceMapPane = ({
       key: 'moldChangeMinutes',
       header: t.fields.moldChange,
       width: '88px',
-      align: 'center',
+      align: 'end',
       render: (row) =>
         row.moldChangeMinutes == null
           ? shared.values.empty
@@ -103,7 +103,7 @@ export const ItemResourceMapPane = ({
       key: 'purgeMinutes',
       header: t.fields.purge,
       width: '72px',
-      align: 'center',
+      align: 'end',
       render: (row) =>
         row.purgeMinutes == null ? shared.values.empty : t.values.minutes(row.purgeMinutes),
     },
@@ -111,14 +111,13 @@ export const ItemResourceMapPane = ({
       key: 'priorityNo',
       header: t.fields.priorityNo,
       width: '88px',
-      align: 'center',
+      align: 'end',
       render: (row) => String(row.priorityNo),
     },
     {
       key: 'isActive',
       header: t.fields.isActive,
       width: '88px',
-      align: 'center',
       render: (row) => <UsageChip isActive={row.isActive} />,
     },
     {

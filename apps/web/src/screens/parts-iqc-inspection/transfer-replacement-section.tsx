@@ -141,7 +141,6 @@ export const TransferReplacementSection = ({
       key: 'returnTransferNo',
       header: t.columns.returnTransferNo,
       width: '176px',
-      align: 'center',
       render: (row) =>
         editing ? (
           row.returnStockTransferNo
@@ -162,27 +161,25 @@ export const TransferReplacementSection = ({
       key: 'returnPlan',
       header: t.columns.returnPlan,
       width: '80px',
-      align: 'center',
       render: (row) => returnPlanLabel(row.returnPlanCode) ?? EMPTY,
     },
     editing
       ? {
           key: 'maxQty',
           header: t.columns.maxQty,
-          align: 'center',
+          align: 'end',
           render: (row) => formatBaseQty(row.maxQty, uomCode),
         }
       : {
           key: 'nonconformanceNo',
           header: t.columns.nonconformanceNo,
           width: '144px',
-          align: 'center',
           render: (row) => <RejectionLink id={row.nonconformanceId} no={row.nonconformanceNo} />,
         },
     {
       key: 'qty',
       header: t.columns.qty,
-      align: 'center',
+      align: 'end',
       width: editing ? '128px' : '88px',
       render: (row) =>
         draft === null ? (

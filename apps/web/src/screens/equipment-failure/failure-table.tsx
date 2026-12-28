@@ -46,7 +46,6 @@ export const FailureTable = ({
       key: 'breakdown',
       header: t.table.breakdownNo,
       width: '224px',
-      align: 'center',
       render: (row) => (
         <span className="stacked-cell">
           <span>{optional(row.breakdownNo)}</span>

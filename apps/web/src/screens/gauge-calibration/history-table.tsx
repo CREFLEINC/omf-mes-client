@@ -33,7 +33,6 @@ const columns: Column<CalibrationView>[] = [
     key: 'equipmentCode',
     header: t.table.equipment,
     width: '144px',
-    align: 'center',
     render: (row) => oneLine(row.equipmentCode),
   },
   {
@@ -47,7 +46,6 @@ const columns: Column<CalibrationView>[] = [
     key: 'resultCode',
     header: t.table.result,
     width: '88px',
-    align: 'center',
     render: (row) => codeLabel(row.resultCode, PLACEHOLDER_RESULT_CODES),
   },
   {
@@ -61,7 +59,6 @@ const columns: Column<CalibrationView>[] = [
     key: 'certificateNo',
     header: t.table.certificateNo,
     width: '144px',
-    align: 'center',
     render: (row) => oneLine(row.certificateNo),
   },
   {

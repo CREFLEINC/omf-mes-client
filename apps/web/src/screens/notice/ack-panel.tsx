@@ -51,7 +51,6 @@ export const AckPanel = ({
     {
       key: 'who',
       header: t.ack.who,
-      align: 'center',
       render: (row) => (
         <CutHint className="cut-hint-text" text={row.who}>
           {row.who}
@@ -62,7 +61,6 @@ export const AckPanel = ({
       key: 'state',
       header: t.ack.state,
       width: '104px',
-      align: 'center',
       render: (row) => (
         <Chip size="sm" status={STATE_TONE[row.state]}>
           {STATE_LABEL[row.state]}

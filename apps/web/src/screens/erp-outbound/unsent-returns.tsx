@@ -191,7 +191,6 @@ export const UnsentReturns = ({ size }: { size: number }) => {
       key: 'kindCode',
       header: tu.kind,
       width: '144px',
-      align: 'center',
       render: (row) => cut(tu.kinds[row.kindCode]),
     },
     {
@@ -205,7 +204,6 @@ export const UnsentReturns = ({ size }: { size: number }) => {
       key: 'documentNo',
       header: tu.columns.documentNo,
       width: '152px',
-      align: 'center',
       render: (row) => (
         <DocumentLink
           typeCode={row.documentTypeCode}
@@ -218,14 +216,12 @@ export const UnsentReturns = ({ size }: { size: number }) => {
       key: 'plantName',
       header: tu.columns.plant,
       width: '104px',
-      align: 'center',
       render: (row) => cut(row.plantName),
     },
     {
       key: 'toPlantName',
       header: tu.columns.toPlant,
       width: '104px',
-      align: 'center',
       render: (row) => cut(row.toPlantName ?? t.values.empty),
     },
     {
@@ -238,7 +234,7 @@ export const UnsentReturns = ({ size }: { size: number }) => {
     {
       key: 'qty',
       header: tu.columns.qty,
-      align: 'center',
+      align: 'end',
       width: '104px',
       render: (row) => formatBaseQty(row.qty, uoms.codeOf(row.uomId)),
     },
@@ -246,7 +242,6 @@ export const UnsentReturns = ({ size }: { size: number }) => {
       key: 'nonconformanceNo',
       header: tu.columns.nonconformanceNo,
       width: '152px',
-      align: 'center',
       render: (row) =>
         row.nonconformanceId === null || row.nonconformanceNo === null ? (
           t.values.empty

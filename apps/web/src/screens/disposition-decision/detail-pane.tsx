@@ -59,7 +59,6 @@ export const DetailPane = ({
     {
       key: 'lotNo',
       width: '260px',
-      align: 'center',
       header: t.fields.lotNo,
       render: (row) => (
         <CutHint className="cut-hint-text" text={row.lotNoText}>
@@ -69,7 +68,7 @@ export const DetailPane = ({
     },
     {
       key: 'qty',
-      align: 'center',
+      align: 'end',
       width: '110px',
       header: t.fields.qty,
       render: (row) => `${row.affectedQtyText}${unitOf(row.uomId)}`,
@@ -77,7 +76,6 @@ export const DetailPane = ({
     {
       key: 'qualityStatus',
       width: '110px',
-      align: 'center',
       header: t.fields.qualityStatus,
       render: (row) => {
         const code = lotStatuses[row.lotId] ?? row.qualityStatusCode;
@@ -133,7 +131,6 @@ export const DetailPane = ({
     {
       key: 'lotNo',
       width: '260px',
-      align: 'center',
       header: t.fields.lotNo,
       render: (row) => (
         <CutHint className="cut-hint-text" text={row.lotNo}>
@@ -143,7 +140,7 @@ export const DetailPane = ({
     },
     {
       key: 'qty',
-      align: 'center',
+      align: 'end',
       width: '110px',
       header: t.removedFrom.qty,
       render: (row) => `${row.qtyText}${unit}`,
@@ -161,7 +158,6 @@ export const DetailPane = ({
     {
       key: 'inspectedAt',
       width: '150px',
-      align: 'center',
       header: t.removedFrom.inspectedAt,
       render: (row) => row.inspectedAtText,
     },

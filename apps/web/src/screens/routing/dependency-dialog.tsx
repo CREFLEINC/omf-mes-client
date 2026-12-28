@@ -176,15 +176,9 @@ export const DependencyDialog = ({
     {
       key: 'predecessor',
       header: td.predecessor,
-      align: 'center',
       render: (row) => operationLabel(row.predecessorId),
     },
-    {
-      key: 'successor',
-      header: td.successor,
-      align: 'center',
-      render: (row) => operationLabel(row.successorId),
-    },
+    { key: 'successor', header: td.successor, render: (row) => operationLabel(row.successorId) },
     {
       key: 'type',
       header: td.type,
@@ -227,7 +221,6 @@ export const DependencyDialog = ({
     {
       key: 'predecessor',
       header: requiredHeader(td.predecessor),
-      align: 'center',
       render: (row, rowIndex) => (
         <div className="routing-dependency-cell">
           <Select
@@ -246,7 +239,6 @@ export const DependencyDialog = ({
     {
       key: 'successor',
       header: requiredHeader(td.successor),
-      align: 'center',
       render: (row, rowIndex) => (
         <div className="routing-dependency-cell">
           <Select

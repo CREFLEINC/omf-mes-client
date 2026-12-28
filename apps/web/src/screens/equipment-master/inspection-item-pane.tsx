@@ -109,7 +109,7 @@ export const useInspectionItemPane = ({
     {
       key: 'sequenceNo',
       header: t.fields.sequenceNo,
-      align: 'center',
+      align: 'end',
       width: '92px',
       render: (row) => String(row.sequenceNo),
     },
@@ -117,7 +117,6 @@ export const useInspectionItemPane = ({
       key: 'isActive',
       header: t.fields.isActive,
       width: '84px',
-      align: 'center',
       render: (row) => <UsageChip isActive={row.isActive} />,
     },
   ];

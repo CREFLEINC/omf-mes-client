@@ -200,7 +200,6 @@ export const ProductionOrderScreen = ({
       key: 'orderNo',
       header: t.list.columns.orderNo,
       width: '144px',
-      align: 'center',
       render: (row) => (
         <span className="mes-order-number">
           <span className="nowrap-cell mono-cell">{displayErpOrderNo(row.fact)}</span>
@@ -229,21 +228,20 @@ export const ProductionOrderScreen = ({
       key: 'uom',
       header: t.list.columns.uom,
       width: '56px',
-      align: 'center',
       render: (row) => <span className="nowrap-cell">{row.uom}</span>,
     },
     {
       key: 'orderQty',
       header: t.internalOrder.orderQtyColumn,
       width: '112px',
-      align: 'center',
+      align: 'end',
       render: (row) => <span className="nowrap-cell">{quantity(row.fact.orderQty)}</span>,
     },
     {
       key: 'planQty',
       header: t.list.columns.planQty,
       width: '80px',
-      align: 'center',
+      align: 'end',
       render: (row) => {
         const parts = [row.fact.confirmedPlanQty, row.fact.draftPlanQty].filter(
           (value): value is number => typeof value === 'number',
@@ -259,7 +257,7 @@ export const ProductionOrderScreen = ({
       key,
       header: t.list.columns[key],
       width: '80px',
-      align: 'center',
+      align: 'end',
       render: ({ fact }) => (
         <span className="nowrap-cell">{fact[key] === undefined ? '—' : quantity(fact[key])}</span>
       ),
@@ -268,7 +266,7 @@ export const ProductionOrderScreen = ({
       key: 'remainingQty',
       header: t.list.columns.remainingQty,
       width: '128px',
-      align: 'center',
+      align: 'end',
       render: ({ fact: { remainingQty } }) =>
         typeof remainingQty === 'number' && remainingQty < 0 ? (
           <span className="nowrap-cell erp-wo-excess">
@@ -298,7 +296,7 @@ export const ProductionOrderScreen = ({
       key: 'pending',
       header: t.list.columns.pendingWorkOrders,
       width: '96px',
-      align: 'center',
+      align: 'end',
       render: (row) =>
         row.fact.releasePendingWorkOrderCount === null || row.fact.liveWorkOrderCount === null ? (
           ''
@@ -315,7 +313,6 @@ export const ProductionOrderScreen = ({
       key: 'status',
       header: t.list.columns.status,
       width: '152px',
-      align: 'center',
       render: (row) =>
         row.fact.autoWorkOrderStateCode === undefined ? (
           <ProcessStateChip state={row.derived.state} />
@@ -330,7 +327,7 @@ export const ProductionOrderScreen = ({
       key: 'open',
       header: <span className="visually-hidden">{t.list.columns.open}</span>,
       width: '32px',
-      align: 'center',
+      align: 'end',
       render: () => (
         <span className="row-chevron" aria-hidden="true">
           ›

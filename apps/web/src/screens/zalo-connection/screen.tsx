@@ -454,7 +454,6 @@ export const ZaloConnectionScreen = () => {
       key: 'templateId',
       header: w.templateId,
       width: '360px',
-      align: 'center',
       render: (row) => {
         const section = sectionOf(row);
         if (editingRows.has(row.key)) {

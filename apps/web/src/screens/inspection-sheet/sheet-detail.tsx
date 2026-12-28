@@ -166,7 +166,6 @@ export const SheetDetail = ({
     {
       key: 'step',
       header: d.stepColumns.step,
-      align: 'center',
       render: (step) => oneLine(masterName(step, step.nameKo)),
     },
     {
@@ -184,7 +183,6 @@ export const SheetDetail = ({
       key: 'judgment',
       header: d.stepColumns.judgment,
       width: '110px',
-      align: 'center',
       render: (step) => (
         <Chip variant="status" size="sm" status={judgmentStatus(step.result?.finalJudgmentCode)}>
           {`${judgmentOf(step)}${step.result?.sourceCode === 'OQC' ? ` ${d.oqc}` : ''}`}
@@ -195,7 +193,6 @@ export const SheetDetail = ({
       key: 'inspector',
       header: d.stepColumns.inspector,
       width: '104px',
-      align: 'center',
       render: (step) => oneLine(step.result?.inspectedWorkerName ?? d.none),
     },
     {
@@ -209,7 +206,6 @@ export const SheetDetail = ({
       key: 'sign',
       header: d.stepColumns.sign,
       width: '200px',
-      align: 'center',
       render: (step) =>
         oneLine(
           step.result?.signedAt
@@ -278,7 +274,6 @@ export const SheetDetail = ({
       key: 'lot',
       header: d.fourMColumns.lot,
       width: '160px',
-      align: 'center',
       render: (change) => oneLine(change.lotNo),
     },
     {
@@ -293,7 +288,7 @@ export const SheetDetail = ({
     {
       key: 'no',
       header: d.ngColumns.no,
-      align: 'center',
+      align: 'end',
       width: '56px',
       render: (ng) => ng.sequenceNo,
     },
@@ -301,7 +296,6 @@ export const SheetDetail = ({
       key: 'found',
       header: d.ngColumns.found,
       width: '200px',
-      align: 'center',
       render: (ng) =>
         oneLine(
           [
@@ -354,7 +348,6 @@ export const SheetDetail = ({
       key: 'recheck',
       header: d.ngColumns.recheck,
       width: '220px',
-      align: 'center',
       render: (ng) =>
         oneLine(
           [ng.recheckResultCode, ng.recheckWorkerName, ng.recheckedAt && when(ng.recheckedAt)]
@@ -490,7 +483,7 @@ export const SheetDetail = ({
     {
       key: 'sequenceNo',
       header: d.itemColumns.sequenceNo,
-      align: 'center',
+      align: 'end',
       width: '64px',
       render: (item) => item.sequenceNo,
     },
@@ -498,7 +491,6 @@ export const SheetDetail = ({
       key: 'code',
       header: d.itemColumns.code,
       width: '100px',
-      align: 'center',
       render: (item) => oneLine(item.checkItemCode),
     },
     {
@@ -517,7 +509,6 @@ export const SheetDetail = ({
       key: 'judgment',
       header: d.itemColumns.judgment,
       width: '80px',
-      align: 'center',
       render: (item) =>
         item.judgmentCode === null || item.judgmentCode === undefined ? (
           d.none
@@ -549,7 +540,6 @@ export const SheetDetail = ({
       key: 'step',
       header: d.eventColumns.step,
       width: '120px',
-      align: 'center',
       render: (event) =>
         oneLine(
           event.stepCode
@@ -561,7 +551,6 @@ export const SheetDetail = ({
       key: 'actor',
       header: d.eventColumns.actor,
       width: '104px',
-      align: 'center',
       render: (event) => oneLine(event.actedByName ?? d.none),
     },
     {
@@ -715,7 +704,15 @@ export const SheetDetail = ({
           <InfoTable
             title={d.items(masterName(openedStep, openedStep.nameKo))}
             storageKey="omf-mes:inspection-sheet:columns:items"
-            columns={itemColumns}
+            columns={itemColumns.map((column) => ({
+              ...column,
+              align:
+                column.key === 'judgment' || column.key === 'method'
+                  ? 'center'
+                  : column.key === 'sequenceNo'
+                    ? 'end'
+                    : undefined,
+            }))}
             rows={byOrder(openedStep.items)}
             getRowId={(item) => String(item.inspectionSheetTemplateItemId)}
             emptyTitle={d.itemsEmpty}

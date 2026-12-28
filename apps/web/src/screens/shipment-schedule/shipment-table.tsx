@@ -132,7 +132,6 @@ export const ShipmentTable = ({
       key: 'shipmentRequestNo',
       header: t.table.shipmentRequestNo,
       width: '160px',
-      align: 'center',
       sortable: SORTABLE_KEYS.has('shipmentRequestNo'),
     },
     {
@@ -153,7 +152,6 @@ export const ShipmentTable = ({
       key: 'progress',
       header: t.table.progress,
       width: '128px',
-      align: 'center',
       render: (row) => (
         <Chip variant="status" status={progressTone(row.shipmentProgressCode)} size="sm">
           {progressLabel(row.shipmentProgressCode)}
@@ -164,21 +162,19 @@ export const ShipmentTable = ({
       key: 'qty',
       header: t.board.pickedTarget,
       width: '148px',
-      align: 'center',
+      align: 'end',
       render: renderQty,
     },
     {
       key: 'readiness',
       header: t.board.readiness,
       width: '88px',
-      align: 'center',
       render: (row) => renderReadiness(row, today),
     },
     {
       key: 'erpSendStatus',
       header: t.bu012.erpSend,
       width: '96px',
-      align: 'center',
       render: (row) => renderErp(row.erpSendStatus),
     },
   ];

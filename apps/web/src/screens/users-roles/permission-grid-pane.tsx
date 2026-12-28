@@ -75,11 +75,7 @@ export const PermissionGridPane = ({
         />
       ),
     },
-    {
-      key: 'label',
-      header: t.permission.columns.name,
-      render: (row) => row.label,
-    },
+    { key: 'label', header: t.permission.columns.name, render: (row) => row.label },
     {
       key: 'code',
       header: <span className="visually-hidden">{t.permission.columns.code}</span>,

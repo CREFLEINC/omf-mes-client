@@ -49,7 +49,6 @@ const columnsOf = (statusLabel: (code: string) => string): Column<AffectedRow>[]
     key: 'lotNo',
     header: messages.suspiciousMaterialHold.defect.columns.lotNo,
     width: '300px',
-    align: 'center',
     render: (row) => (
       <CutHint className="cut-hint-text" text={row.lotNo}>
         {row.lotNo}
@@ -60,7 +59,6 @@ const columnsOf = (statusLabel: (code: string) => string): Column<AffectedRow>[]
     key: 'workOrderNo',
     header: messages.suspiciousMaterialHold.defect.columns.workOrderNo,
     width: '180px',
-    align: 'center',
     render: (row) => (
       <CutHint className="cut-hint-text" text={row.workOrderNo}>
         {row.workOrderNo}
@@ -71,7 +69,6 @@ const columnsOf = (statusLabel: (code: string) => string): Column<AffectedRow>[]
     key: 'statusCode',
     header: messages.suspiciousMaterialHold.defect.columns.statusCode,
     width: '120px',
-    align: 'center',
     render: (row) => (
       <Chip variant="status" status={lotStatusTone(row.statusCode)} size="sm">
         {statusLabel(row.statusCode)}
@@ -265,7 +262,6 @@ export const MaterialDefectPane = ({
       key: 'lotNo',
       header: tHere.rowColumns.lot,
       width: '220px',
-      align: 'center',
       render: ({ lot }) => (
         <CutHint className="lot-status-one-line" text={lot.lotNo}>
           {lot.lotNo}
@@ -276,7 +272,6 @@ export const MaterialDefectPane = ({
       key: 'code',
       header: tHere.major,
       width: '288px',
-      align: 'center',
       render: ({ lot }) => {
         const input = inputOf(lot.lotId);
         const minors = minorsOf(all, input.code.majorId);
@@ -317,7 +312,6 @@ export const MaterialDefectPane = ({
       key: 'qty',
       header: t.qty.label,
       width: '104px',
-      align: 'center',
       render: ({ lot }) => {
         const input = inputOf(lot.lotId);
         const uomId = uomOf(lot);
@@ -359,7 +353,6 @@ export const MaterialDefectPane = ({
       key: 'state',
       header: tHere.rowColumns.state,
       width: '96px',
-      align: 'center',
       render: ({ lot }) => {
         const count = recorded.get(lot.lotId) ?? 0;
         if (saving.has(lot.lotId)) return tHere.saving;

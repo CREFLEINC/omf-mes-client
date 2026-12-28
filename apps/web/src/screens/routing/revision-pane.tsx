@@ -94,13 +94,11 @@ export const RevisionPane = ({
       key: 'routingVersion',
       header: t.fields.revision,
       width: '96px',
-      align: 'center',
       render: (row) => t.values.revision(row.routingVersion),
     },
     {
       key: 'routingCode',
       header: t.fields.routingCode,
-      align: 'center',
       render: (row) => (
         <CutHint className="cut-hint-text" text={row.routingCode}>
           {row.routingCode}
@@ -111,7 +109,6 @@ export const RevisionPane = ({
       key: 'statusCode',
       header: t.fields.status,
       width: '96px',
-      align: 'center',
       render: (row) => {
         const status = resolveRoutingStatus(row.statusCode);
 

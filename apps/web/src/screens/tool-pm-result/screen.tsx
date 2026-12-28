@@ -162,7 +162,7 @@ export const ToolPmResultScreen = () => {
       key: 'shots',
       header: t.table.shotBefore,
       width: '128px',
-      align: 'center',
+      align: 'end',
       render: (row) =>
         row.shotCountBeforeReset === null
           ? t.table.notAvailable
@@ -172,7 +172,7 @@ export const ToolPmResultScreen = () => {
       key: 'shotAfter',
       header: t.table.shotAfter,
       width: '96px',
-      align: 'center',
+      align: 'end',
       render: (row) =>
         row.shotCountAfterReset === null
           ? t.table.notAvailable
@@ -182,7 +182,6 @@ export const ToolPmResultScreen = () => {
       key: 'closed',
       header: t.table.closed,
       width: '88px',
-      align: 'center',
       render: (row) =>
         row.closed ? <Chip size="sm">{t.table.closed}</Chip> : t.table.notAvailable,
     },

@@ -56,7 +56,6 @@ export const ProcessPickerDialog = ({ entries, onClose, onConfirm }: ProcessPick
       key: 'code',
       header: t.grid.processCode,
       width: '160px',
-      align: 'center',
       render: (entry) => entry.code,
     },
     {

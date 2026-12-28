@@ -56,7 +56,6 @@ const COLUMNS: Column<XrfMaterial>[] = [
     key: 'materialCode',
     header: t.fields.materialCode,
     width: '180px',
-    align: 'center',
     render: (row) => (
       <CutHint className="cut-hint-text" text={row.materialCode}>
         {row.materialCode}
@@ -78,7 +77,7 @@ const COLUMNS: Column<XrfMaterial>[] = [
   {
     key: 'elementCount',
     header: t.fields.elementCount,
-    align: 'center',
+    align: 'end',
     width: '100px',
     render: (row) => String(row.limits.length),
   },

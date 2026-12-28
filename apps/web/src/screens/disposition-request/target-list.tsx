@@ -86,7 +86,6 @@ export const TargetList = ({
       key: 'lotNo',
       header: t.fields.lotNo,
       width: '158px',
-      align: 'center',
       render: (row) => (
         <CutHint text={row.lotNo}>
           <span data-cut-text className="cut-hint-text disposition-request-lot-no">
@@ -95,18 +94,11 @@ export const TargetList = ({
         </CutHint>
       ),
     },
-    {
-      key: 'qty',
-      align: 'center',
-      header: t.fields.qty,
-      width: '64px',
-      render: (row) => row.qtyText,
-    },
+    { key: 'qty', align: 'end', header: t.fields.qty, width: '64px', render: (row) => row.qtyText },
     {
       key: 'stage',
       header: t.fields.stage,
       width: '100px',
-      align: 'center',
       render: (row) => <StageChip row={row} />,
     },
   ];

@@ -122,12 +122,11 @@ export const RevisionCompareDialog = ({
       );
 
     const headerColumns: Column<HeaderRow>[] = [
-      { key: 'label', header: t.compare.fieldColumn, width: '30%', align: 'center' },
-      { key: 'base', header: labelOf(baseId), align: 'center', render: (row) => cell(row.base) },
+      { key: 'label', header: t.compare.fieldColumn, width: '30%' },
+      { key: 'base', header: labelOf(baseId), render: (row) => cell(row.base) },
       {
         key: 'target',
         header: labelOf(targetId),
-        align: 'center',
         render: (row) => cell(row.target, row.changed ? 'changed' : undefined),
       },
     ];
@@ -138,27 +137,23 @@ export const RevisionCompareDialog = ({
         key: 'process',
         header: t.compare.processColumn,
         width: '34%',
-        align: 'center',
         render: (row) => processLabel(String(row.processId)),
       },
       {
         key: 'base',
         header: labelOf(baseId),
         width: '22%',
-        align: 'center',
         render: (row) => operationName(row.base),
       },
       {
         key: 'target',
         header: labelOf(targetId),
         width: '22%',
-        align: 'center',
         render: (row) => operationName(row.target),
       },
       {
         key: 'status',
         header: t.compare.changesColumn,
-        align: 'center',
         render: (row) => (
           <span
             title={row.changes.length === 0 ? undefined : row.changes.map(changeText).join('\n')}

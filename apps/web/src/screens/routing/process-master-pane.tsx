@@ -299,7 +299,6 @@ export const ProcessMasterPane = () => {
       key: 'processCode',
       header: t.fields.processCode,
       width: '136px',
-      align: 'center',
       render: (process) => (
         <CutHint className="cut-hint-text" text={process.processCode}>
           {process.processCode}
@@ -309,7 +308,6 @@ export const ProcessMasterPane = () => {
     {
       key: 'processName',
       header: t.fields.processName,
-      align: 'center',
       render: (process) => (
         <CutHint className="cut-hint-text" text={registeredNameOf(process, process.processName)}>
           {registeredNameOf(process, process.processName)}
@@ -339,7 +337,6 @@ export const ProcessMasterPane = () => {
       key: 'isActive',
       header: t.fields.isActive,
       width: '96px',
-      align: 'center',
       render: (process) => (
         <Chip variant="status" size="sm" status={process.isActive ? 'success' : 'idle'}>
           {process.isActive ? t.values.active : t.values.inactive}

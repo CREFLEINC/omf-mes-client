@@ -54,7 +54,6 @@ const columnsOf = (uoms: UomLookup): Column<IncomingRejection>[] => {
       key: 'stageCode',
       header: t.columns.stage,
       width: '88px',
-      align: 'center',
       render: (row) => (
         <Chip variant="status" size="sm" status={STAGE_TONE[row.stageCode]}>
           {t.stage[row.stageCode]}
@@ -72,7 +71,6 @@ const columnsOf = (uoms: UomLookup): Column<IncomingRejection>[] => {
       key: 'nonconformanceNo',
       header: t.columns.nonconformanceNo,
       width: '152px',
-      align: 'center',
       render: (row) => cut(row.nonconformanceNo),
     },
     {
@@ -85,21 +83,21 @@ const columnsOf = (uoms: UomLookup): Column<IncomingRejection>[] => {
     {
       key: 'rejectedQty',
       header: t.columns.rejectedQty,
-      align: 'center',
+      align: 'end',
       width: '96px',
       render: (row) => qty(row.rejectedQty, row),
     },
     {
       key: 'sentOutQty',
       header: t.columns.sentOutQty,
-      align: 'center',
+      align: 'end',
       width: '104px',
       render: (row) => qty(row.sentOutQty, row),
     },
     {
       key: 'replacedQty',
       header: t.columns.replacedQty,
-      align: 'center',
+      align: 'end',
       width: '96px',
       render: (row) => qty(row.replacedQty, row),
     },
@@ -107,14 +105,12 @@ const columnsOf = (uoms: UomLookup): Column<IncomingRejection>[] => {
       key: 'originCode',
       header: t.columns.origin,
       width: '104px',
-      align: 'center',
       render: (row) => cut(t.origin[row.originCode]),
     },
     {
       key: 'source',
       header: t.columns.source,
       width: '168px',
-      align: 'center',
       render: (row) =>
         cut((row.originCode === 'SUPPLIER' ? row.supplierName : row.fromPlantName) ?? EMPTY),
     },

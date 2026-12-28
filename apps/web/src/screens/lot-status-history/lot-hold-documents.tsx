@@ -84,7 +84,6 @@ export const LotHoldDocuments = ({ lotId }: { lotId: number }) => {
       key: 'holdStatusCode',
       header: t.holdDocuments.columns.holdStatus,
       width: '88px',
-      align: 'center',
       render: (row) => (
         <Chip variant="status" size="sm">
           {row.releasedAt === null
@@ -96,7 +95,7 @@ export const LotHoldDocuments = ({ lotId }: { lotId: number }) => {
     {
       key: 'holdQty',
       header: t.holdDocuments.columns.holdQty,
-      align: 'center',
+      align: 'end',
       width: '104px',
       render: (row) =>
         row.holdQty === null

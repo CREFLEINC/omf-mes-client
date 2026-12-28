@@ -35,14 +35,12 @@ const STEP_COLUMNS: Column<StepProgressView>[] = [
   {
     key: 'approver',
     header: t.progress.columns.approver,
-    align: 'center',
     render: (step) => step.approverLabel,
   },
   {
     key: 'status',
     header: t.progress.columns.status,
     width: '120px',
-    align: 'center',
     render: (step) => (
       <Chip size="sm" status={STEP_TONE[step.status]}>
         {step.decisionCode === null ? step.waitingText : requestStatusLabelOf(step.decisionCode)}
