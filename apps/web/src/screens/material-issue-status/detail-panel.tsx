@@ -551,13 +551,13 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
                           {lines.map((line) => (
                             <Fragment key={line.materialIssueRequestLineId}>
                               <tr className="material-issue-status-line-row">
-                                <td>
+                                <td data-align="start">
                                   <span className="material-issue-status-code">
                                     {itemText(line)}
                                   </span>
                                 </td>
-                                <td>{line.itemName}</td>
-                                <td>
+                                <td data-align="start">{line.itemName}</td>
+                                <td data-align="start">
                                   <ItemSpec of={{ itemCode: line.itemCode }} />
                                 </td>
                                 {showLocation ? <td /> : null}
@@ -718,7 +718,7 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
                                       {historyKind(entry)}
                                     </Chip>
                                   </td>
-                                  <td>{content === '' ? '—' : content}</td>
+                                  <td data-align="start">{content === '' ? '—' : content}</td>
                                 </tr>
                               );
                             })}

@@ -21,7 +21,7 @@ const qty = (
   key,
   header,
   width,
-  align: 'end',
+  align: 'center',
   render: (row) =>
     tone !== undefined && value(row) !== 0 ? (
       <strong className={tone}>{formatQty(value(row))}</strong>
@@ -64,6 +64,7 @@ const COLUMNS: Column<WarehouseMovementItem>[] = [
     key: 'result',
     header: tl.columns.result,
     width: '116px',
+    align: 'center',
     render: (row) => (
       <Chip size="sm" status={RESULT_TONE[row.resultCode]}>
         {t.result[row.resultCode]}

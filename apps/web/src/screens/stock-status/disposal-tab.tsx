@@ -90,6 +90,7 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
       key: 'no',
       header: t.tab.fields.no,
       width: '170px',
+      align: 'center',
       render: (row) => row.goodsIssueNo,
     },
     ...(target.kind === 'row'
@@ -98,6 +99,7 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
             key: 'lot',
             header: t.tab.fields.lot,
             width: '160px',
+            align: 'center' as const,
             render: (row: IssueRow) => oneLine(joined(row, (line) => line.lotNo)),
           },
         ]
@@ -108,6 +110,7 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
             key: 'location',
             header: t.tab.fields.location,
             width: '140px',
+            align: 'center' as const,
             render: (row: IssueRow) =>
               oneLine(joined(row, (line) => locationNameOf(line.sourceLocationId))),
           },
@@ -117,7 +120,7 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
       key: 'qty',
       header: t.tab.fields.qty,
       width: '96px',
-      align: 'end',
+      align: 'center',
       render: (row) =>
         oneLine(
           lineQtysOf(row.lines.filter((line) => lotSet.has(line.lotId)))
@@ -131,6 +134,7 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
       key: 'approval',
       header: t.tab.fields.approval,
       width: '96px',
+      align: 'center',
       render: (row) => {
         const state = issueStateOf(row, approvalStatusOf(row));
         return (
@@ -144,6 +148,7 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
       key: 'issue',
       header: t.tab.fields.issue,
       width: '96px',
+      align: 'center',
       render: issueLabelOf,
     },
     {

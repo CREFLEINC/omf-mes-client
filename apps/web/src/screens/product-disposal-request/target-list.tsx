@@ -55,6 +55,7 @@ export const TargetList = ({
           onChange={onToggleAll}
         />
       ),
+      align: 'center',
       render: (row) => (
         <Checkbox
           aria-label={t.targets.selectRow(row.lotNo ?? String(row.dispositionDecisionId))}
@@ -66,6 +67,7 @@ export const TargetList = ({
     {
       key: 'lotNo',
       header: t.targets.fields.lotNo,
+      align: 'center',
       render: (row) => row.lotNo ?? messages.common.reference.unknown,
     },
     {
@@ -82,12 +84,13 @@ export const TargetList = ({
     {
       key: 'qty',
       header: t.targets.fields.qty,
-      align: 'end',
+      align: 'center',
       render: (row) => `${String(row.decisionQty)} ${lookupDisplayLabel(uoms, row.uomId)}`,
     },
     {
       key: 'nonconformanceNo',
       header: t.targets.fields.nonconformanceNo,
+      align: 'center',
       render: (row) => row.nonconformanceNo ?? messages.common.reference.unknown,
     },
     {
@@ -105,6 +108,7 @@ export const TargetList = ({
     {
       key: 'decidedBy',
       header: t.targets.fields.decidedBy,
+      align: 'center',
       render: (row) => row.decidedByName ?? messages.common.reference.unknown,
     },
   ];

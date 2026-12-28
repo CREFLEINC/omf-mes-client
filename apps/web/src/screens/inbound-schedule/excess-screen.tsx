@@ -264,7 +264,7 @@ export const InboundExcessScreen = () => {
       key: 'excessQty',
       header: t.table.excessQty,
       width: '104px',
-      align: 'end',
+      align: 'center',
       render: (row) => <strong>{qtyWithUom(row.unallocatedQty, row.uomCode)}</strong>,
     },
   ];
@@ -273,6 +273,7 @@ export const InboundExcessScreen = () => {
     {
       key: 'purchaseOrderNo',
       header: t.candidates.purchaseOrderNo,
+      align: 'center',
       render: (row) => (
         <span className="excess-receipt-cell">
           {row.purchaseOrderNo}
@@ -308,28 +309,28 @@ export const InboundExcessScreen = () => {
       key: 'ordered',
       header: t.candidates.ordered,
       width: '96px',
-      align: 'end',
+      align: 'center',
       render: (row) => formatQty(row.orderedQty),
     },
     {
       key: 'received',
       header: t.candidates.received,
       width: '96px',
-      align: 'end',
+      align: 'center',
       render: (row) => formatQty(row.receivedQty),
     },
     {
       key: 'room',
       header: t.candidates.room,
       width: '96px',
-      align: 'end',
+      align: 'center',
       render: (row) => formatQty(row.roomQty),
     },
     {
       key: 'linkQty',
       header: t.candidates.linkQty,
       width: '96px',
-      align: 'end',
+      align: 'center',
       render: (row) =>
         selectedExcess === null ? orEmpty(null) : formatQty(linkQtyOf(selectedExcess, row)),
     },

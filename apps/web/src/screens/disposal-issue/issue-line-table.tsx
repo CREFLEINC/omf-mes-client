@@ -53,6 +53,7 @@ export const buildIssueLineColumns = ({
     key: 'lot',
     header: t.issueLineTable.lot,
     width: '168px',
+    align: 'center',
     render: (row) => (
       <span className="disposal-issue-lot">
         {describeReference(toReference(lotLookup, row.lotId))}
@@ -68,11 +69,12 @@ export const buildIssueLineColumns = ({
     key: 'location',
     header: t.issueLineTable.location,
     width: '136px',
+    align: 'center',
     render: (row) => describeReference(toReference(locationLookup, row.sourceLocationId)),
   },
   {
     key: 'issueQty',
-    align: 'end',
+    align: 'center',
     header: t.issueLineTable.issueQty,
     width: '120px',
     render: (row) =>
@@ -85,6 +87,7 @@ export const buildIssueLineColumns = ({
     key: 'posted',
     header: t.issueLineTable.posted,
     width: '112px',
+    align: 'center',
     render: (row) => (isLinePosted(row) ? t.values.posted : t.values.notPosted),
   },
 ];

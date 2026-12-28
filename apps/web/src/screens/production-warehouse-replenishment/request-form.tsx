@@ -499,6 +499,7 @@ export const RequestForm = ({
                     <tbody key={line.key} className="replenishment-line">
                       <tr>
                         <td
+                          data-align="start"
                           className={`replenishment-item-cell${line.itemId === '' ? ' replenishment-required-empty' : ''}`}
                         >
                           <ItemSelect
@@ -510,12 +511,12 @@ export const RequestForm = ({
                             onItemChange={(item) => pickItem(line.key, item)}
                           />
                         </td>
-                        <td className="replenishment-spec-cell">
+                        <td data-align="start" className="replenishment-spec-cell">
                           {line.itemId === '' ? null : (
                             <ItemSpec of={{ itemId: Number(line.itemId) }} />
                           )}
                         </td>
-                        <td className="replenishment-source-cell">
+                        <td data-align="start" className="replenishment-source-cell">
                           <Select
                             aria-label={tr.sourceLabel(row)}
                             placeholder={tr.sourceAuto}

@@ -68,11 +68,11 @@ export const ReturnIssueDetail = ({
   const itemRef = (row: ReturnIssueLineView) => ({ itemId: row.itemId });
 
   const columns: Column<ReturnIssueLineView>[] = [
-    { key: 'lotNo', header: messages.supplierReturn.lineTable.lot },
+    { key: 'lotNo', header: messages.supplierReturn.lineTable.lot, align: 'center' },
     {
       key: 'issueQty',
       header: t.lines.qty,
-      align: 'end',
+      align: 'center',
       width: '104px',
       render: (row) =>
         messages.supplierReturn.lineTable.returnQtyPair(
@@ -84,6 +84,7 @@ export const ReturnIssueDetail = ({
       key: 'location',
       header: messages.supplierReturn.lineTable.location,
       width: '136px',
+      align: 'center',
       render: (row) => describeReference(toReference(locations, row.sourceLocationId)),
     },
     {

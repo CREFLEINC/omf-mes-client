@@ -12,7 +12,13 @@ const t = messages.materialReadiness;
 const td = t.itemDetail;
 
 const COLUMNS: Column<MaterialReadinessUsage>[] = [
-  { key: 'no', header: td.columns.no, width: '140px', render: (row) => row.workOrderNo },
+  {
+    key: 'no',
+    header: td.columns.no,
+    width: '140px',
+    align: 'center',
+    render: (row) => row.workOrderNo,
+  },
   {
     key: 'date',
     header: td.columns.date,
@@ -33,14 +39,14 @@ const COLUMNS: Column<MaterialReadinessUsage>[] = [
     key: 'required',
     header: td.columns.required,
     width: '84px',
-    align: 'end',
+    align: 'center',
     render: (row) => formatQty(row.requiredQty),
   },
   {
     key: 'remaining',
     header: td.columns.remaining,
     width: '100px',
-    align: 'end',
+    align: 'center',
     render: (row) => (
       <span className={row.remainingQty > 0 ? 'readiness-short' : undefined}>
         {formatQty(row.remainingQty)}

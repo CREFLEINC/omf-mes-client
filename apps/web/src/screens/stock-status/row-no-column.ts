@@ -13,7 +13,7 @@ export const rowNoColumn = <T>(rows: readonly T[], before: number): Column<T> =>
     key: 'rowNo',
     header: messages.stockStatus.rowDetail.rowNo,
     width: '56px',
-    align: 'end',
+    align: 'center',
     render: (row) => String(numbers.get(row) ?? ''),
   };
 };

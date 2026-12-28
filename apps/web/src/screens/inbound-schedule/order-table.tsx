@@ -92,6 +92,7 @@ export const OrderTable = ({
       sortable: true,
       header: t.table.dueState,
       width: '100px',
+      align: 'center',
       render: (row) => (
         <OrderStateCell code={row.receiptStatusCode} overdue={isOrderOverdue(row, today)} />
       ),
@@ -116,6 +117,7 @@ export const OrderTable = ({
       sortable: true,
       header: t.table.purchaseOrderNo,
       width: '104px',
+      align: 'center',
       render: (row) => row.purchaseOrderNo,
     },
     {
@@ -130,13 +132,14 @@ export const OrderTable = ({
       sortable: true,
       header: t.table.progress,
       width: '160px',
+      align: 'center',
       render: (row) => <ProgressCell row={row} />,
     },
     {
       key: 'receivedLineCount',
       header: t.table.receiptLines,
       width: '80px',
-      align: 'end',
+      align: 'center',
       render: (row) => receiptLinesOf(row),
     },
     {

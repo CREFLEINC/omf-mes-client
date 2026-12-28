@@ -29,7 +29,7 @@ export const buildGrColumns = ({
   GrColumnsInput,
   'warehouseLookup' | 'receiptTypeName' | 'statusName'
 >): Column<ReceiptView>[] => [
-  { key: 'goodsReceiptNo', header: t.table.goodsReceiptNo, width: '168px' },
+  { key: 'goodsReceiptNo', header: t.table.goodsReceiptNo, width: '168px', align: 'center' },
   {
     key: 'warehouse',
     header: t.table.warehouse,
@@ -53,6 +53,7 @@ export const buildGrColumns = ({
     key: 'statusCode',
     header: t.table.status,
     width: '128px',
+    align: 'center',
     render: (row) => statusName(row.statusCode),
   },
 ];

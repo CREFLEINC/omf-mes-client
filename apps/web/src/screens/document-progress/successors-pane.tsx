@@ -28,6 +28,7 @@ export const buildSuccessorColumns = (
     {
       key: 'successorNo',
       header: t.successors.documentNo,
+      align: 'center',
       render: (successor) => (
         <CutHint className="cut-hint-text" text={successor.successorNo}>
           {successor.successorNo}
@@ -38,7 +39,7 @@ export const buildSuccessorColumns = (
       key: 'qty',
       header: t.successors.qty,
       width: '120px',
-      align: 'end',
+      align: 'center',
       render: (successor) => String(successor.qty),
     },
   ];

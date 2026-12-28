@@ -20,7 +20,7 @@ export interface GrColumnsInput {
 export const buildGrColumns = ({
   warehouseLookup,
 }: Pick<GrColumnsInput, 'warehouseLookup'>): Column<ReceiptView>[] => [
-  { key: 'goodsReceiptNo', header: t.table.goodsReceiptNo, width: '168px' },
+  { key: 'goodsReceiptNo', header: t.table.goodsReceiptNo, width: '168px', align: 'center' },
   {
     key: 'warehouse',
     header: t.table.warehouse,
@@ -39,7 +39,7 @@ export const buildGrColumns = ({
     width: '168px',
     render: (row) => formatDateTime(row.receiptDatetime),
   },
-  { key: 'statusCode', header: t.table.status, width: '128px' },
+  { key: 'statusCode', header: t.table.status, width: '128px', align: 'center' },
 ];
 
 export interface GrTableProps extends GrColumnsInput {

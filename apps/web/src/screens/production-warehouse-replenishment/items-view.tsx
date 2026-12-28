@@ -235,19 +235,21 @@ export const ManagedItemsSection = ({
               {list.data.items.map((row, index) => (
                 <tr key={row.replenishmentItemId}>
                   <td data-align="end">{(page - 1) * pageSize + index + 1}</td>
-                  <td className="replenishment-code">{row.itemCode}</td>
-                  <td>
+                  <td data-align="start" className="replenishment-code">
+                    {row.itemCode}
+                  </td>
+                  <td data-align="start">
                     <CutHint className="cut-hint-text" text={row.itemName}>
                       {row.itemName}
                     </CutHint>
                   </td>
-                  <td>
+                  <td data-align="start">
                     <ItemSpec of={{ itemId: row.itemId }} />
                   </td>
                   <td data-align="center">{formatQty(row.reorderPointQty)}</td>
                   <td data-align="center">{formatQty(row.targetQty)}</td>
                   <td data-align="center">{row.uomCode}</td>
-                  <td>
+                  <td data-align="start">
                     <CutHint
                       className="cut-hint-text"
                       text={`${row.sourceWarehouseCode} ${row.sourceWarehouseName}`}

@@ -204,7 +204,7 @@ export const MaterialStockDetail = ({
     key: string,
     header: string,
     valueOf: (row: T) => ReactNode,
-  ): Column<T> => ({ key, header, width: '72px', align: 'end', render: valueOf });
+  ): Column<T> => ({ key, header, width: '72px', align: 'center', render: valueOf });
 
   const warehouseColumns: Column<WarehouseStock>[] = [
     {
@@ -223,6 +223,7 @@ export const MaterialStockDetail = ({
       key: 'workOrder',
       header: tm.requests.workOrder,
       width: '152px',
+      align: 'center',
       render: (row) =>
         cut(
           row.requestTypeCode === 'REPLENISHMENT'
@@ -251,6 +252,7 @@ export const MaterialStockDetail = ({
       key: 'lot',
       header: t.table.shortLot,
       width: '104px',
+      align: 'center',
       render: (row) =>
         row.lotId === null ? t.values.noLot : <LotNoCell lotNo={row.lotNo ?? t.values.unknown} />,
     },
@@ -264,6 +266,7 @@ export const MaterialStockDetail = ({
       key: 'location',
       header: t.table.location,
       width: '88px',
+      align: 'center',
       render: (row) => cut(locationLabelOf(row)),
     },
     quantity('onHand', t.table.onHandQty, (row) =>
@@ -274,6 +277,7 @@ export const MaterialStockDetail = ({
       key: 'status',
       header: tm.lots.status,
       width: '72px',
+      align: 'center',
       render: (row) => {
         const state = lotStockState(row);
         return (
@@ -292,6 +296,7 @@ export const MaterialStockDetail = ({
       key: 'orderNo',
       header: tm.purchases.orderNo,
       width: '120px',
+      align: 'center',
       render: (line) => cut(line.erpPurchaseOrderNo ?? line.purchaseOrderNo),
     },
     {
@@ -311,6 +316,7 @@ export const MaterialStockDetail = ({
       key: 'status',
       header: tm.purchases.status,
       width: '64px',
+      align: 'center',
       render: (line) => (
         <Chip variant="status" size="sm" status={isLate(line) ? 'error' : 'info'}>
           {isLate(line) ? tm.purchases.late : tm.purchases.planned}
@@ -360,6 +366,7 @@ export const MaterialStockDetail = ({
       key: 'lot',
       header: t.rowDetail.lotNo,
       width: '200px',
+      align: 'center',
       render: (decision) =>
         decision.lotNo == null ? t.values.noLot : <LotNoCell lotNo={decision.lotNo} />,
     },

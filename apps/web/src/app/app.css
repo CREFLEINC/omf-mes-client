@@ -45946,6 +45946,22 @@ nav[class*='_sidebar_'] > [class*='_list_']::-webkit-scrollbar-thumb:hover {
   text-align: center !important;
 }
 
+/* 구매 · 자재 관리 화면이 직접 그린 표의 본문은 가운데, 품목코드 · 품목명 · 창고 · 비고처럼 긴 문구 칸만 data-align='start' 로 왼쪽 (omf-all-around#535) */
+:is(main, dialog)
+  table:is(
+    .replenishment-table,
+    .material-issue-status-lines,
+    .material-issue-request-conflict,
+    .mlot-issue-table,
+    .iwr-table,
+    .sdr-batch-grid
+  ):not(#_):not(.pop-ui *, [role='dialog'][aria-modal='true'] *)
+  > :is(tbody, tfoot)
+  > tr
+  > :is(td, th):not([data-align='start'], [scope='rowgroup']) {
+  text-align: center !important;
+}
+
 .segmented.is-icon-only > .segmented-option {
   justify-content: center;
   min-width: 30px;
@@ -46000,7 +46016,8 @@ dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
 
 .stock-status-view-switch {
   display: flex;
-  margin-left: auto;
+  flex: 1 0 auto;
+  justify-content: flex-end;
 }
 
 .outbound-detail .wide-table th {

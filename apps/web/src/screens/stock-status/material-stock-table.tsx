@@ -91,7 +91,7 @@ export const MaterialStockTable = ({
     key,
     header,
     width,
-    align: 'end',
+    align: 'center',
     render: (row) => blind(value(row)),
   });
 
@@ -114,7 +114,13 @@ export const MaterialStockTable = ({
       width: '140px',
       render: (row) => text(row.itemSpec, SPEC_CAP),
     },
-    { key: 'uomCode', header: t.table.uom, width: '80px', render: (row) => row.uomCode },
+    {
+      key: 'uomCode',
+      header: t.table.uom,
+      width: '80px',
+      align: 'center',
+      render: (row) => row.uomCode,
+    },
     ...(countCell === undefined
       ? []
       : [
@@ -132,7 +138,7 @@ export const MaterialStockTable = ({
             key: 'unitRequiredQty',
             header: tm.table.unitRequiredQty,
             width: '96px',
-            align: 'end' as const,
+            align: 'center' as const,
             render: (row: MaterialStock) => qtyOrEmpty(row.unitRequiredQty),
           },
         ]
@@ -159,7 +165,7 @@ export const MaterialStockTable = ({
       key: 'openPurchaseQty',
       header: tm.table.openPurchaseQty,
       width: '136px',
-      align: 'end',
+      align: 'center',
       render: (row) => qtyOrEmpty(row.openPurchaseQty),
     },
     ...(hasFinishedItem
@@ -173,6 +179,7 @@ export const MaterialStockTable = ({
       key: 'status',
       header: tm.table.status,
       width: '88px',
+      align: 'center',
       render: (row) => {
         const state = materialStockState(row, hasFinishedItem);
         return blind(

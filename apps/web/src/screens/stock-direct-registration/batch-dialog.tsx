@@ -68,7 +68,7 @@ export const BatchDialog = ({
           .join(' › ');
 
   const columns: Column<Registration>[] = [
-    { key: 'registrationNo', header: t.columns.registrationNo, width: '150px' },
+    { key: 'registrationNo', header: t.columns.registrationNo, width: '150px', align: 'center' },
     { key: 'itemCode', header: t.columns.itemCode, width: '130px' },
     { key: 'itemName', header: t.columns.itemName, width: '180px' },
     itemSpecColumn((row) => ({ itemCode: row.itemCode })),
@@ -76,15 +76,22 @@ export const BatchDialog = ({
       key: 'quantity',
       header: t.columns.quantity,
       width: '90px',
-      align: 'end',
+      align: 'center',
       render: (row) => formatQty(row.quantity),
     },
-    { key: 'uomCode', header: t.columns.uom, width: '64px' },
-    { key: 'place', header: t.columns.place, width: '200px', render: (row) => placeOf(row) },
+    { key: 'uomCode', header: t.columns.uom, width: '64px', align: 'center' },
+    {
+      key: 'place',
+      header: t.columns.place,
+      width: '200px',
+      align: 'center',
+      render: (row) => placeOf(row),
+    },
     {
       key: 'lotNo',
       header: t.columns.lotNo,
       width: '170px',
+      align: 'center',
       render: (row) => lotNoText(row) ?? '—',
     },
   ];

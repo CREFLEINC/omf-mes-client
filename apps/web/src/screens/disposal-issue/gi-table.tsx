@@ -25,6 +25,7 @@ export const buildGiColumns = ({
     key: 'goodsIssueNo',
     header: t.historyTable.goodsIssueNo,
     width: '168px',
+    align: 'center',
     render: (row) => (
       <>
         {row.goodsIssueNo}
@@ -53,7 +54,7 @@ export const buildGiColumns = ({
     width: '168px',
     render: (row) => formatDateTime(row.issuedAt),
   },
-  { key: 'statusCode', header: t.historyTable.status, width: '128px' },
+  { key: 'statusCode', header: t.historyTable.status, width: '128px', align: 'center' },
 ];
 
 export interface GiTableProps extends GiColumnsInput {

@@ -37,19 +37,21 @@ export const buildHoldColumns = (uomLookup: ReferenceSource): Column<LotHoldView
     key: 'statusCode',
     header: t.detail.holds.status,
     width: WIDTH.status,
+    align: 'center',
     render: (hold) => codeChip(hold.statusCode),
   },
   {
     key: 'holdQty',
     header: t.detail.holds.holdQty,
     width: WIDTH.holdQty,
-    align: 'end',
+    align: 'center',
     render: (hold) => (hold.holdQty === null ? t.detail.holds.wholeLot : formatQty(hold.holdQty)),
   },
   {
     key: 'uom',
     header: t.detail.holds.uom,
     width: WIDTH.uom,
+    align: 'center',
     render: (hold) =>
       hold.uomId === null ? t.values.empty : describeReference(toReference(uomLookup, hold.uomId)),
   },

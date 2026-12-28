@@ -104,28 +104,28 @@ export const LineTable = ({
     {
       key: 'requiredQty',
       header: t.lineTable.requiredQty,
-      align: 'end',
+      align: 'center',
       width: WIDTH.requiredQty,
       render: (row) => readOnlyQty(row.requiredQty),
     },
     {
       key: 'issuedQty',
       header: t.lineTable.issuedQty,
-      align: 'end',
+      align: 'center',
       width: WIDTH.issuedQty,
       render: (row) => readOnlyQty(row.issuedQty),
     },
     {
       key: 'shortageQty',
       header: t.lineTable.shortageQty,
-      align: 'end',
+      align: 'center',
       width: WIDTH.shortageQty,
       render: (row) => readOnlyQty(row.shortageQty),
     },
     {
       key: 'requestedQty',
       header: t.lineTable.requestedQty,
-      align: 'end',
+      align: 'center',
       width: WIDTH.requestedQty,
       render: (row, rowIndex) => (
         <TextField
@@ -161,7 +161,7 @@ export const LineTable = ({
           {
             key: 'remainingQty',
             header: t.lineTable.remainingQty,
-            align: 'end',
+            align: 'center',
             render: (row) => {
               const source = sourceOf(row);
               if (source === null || source.remaining === null) return t.values.empty;
@@ -195,6 +195,7 @@ export const LineTable = ({
         </>
       ),
       width: WIDTH.uom,
+      align: 'center',
       render: (row, rowIndex) =>
         row.origin === 'shortage' ? (
           <span>{lookupDisplayLabel(uomLookup, row.uomId)}</span>
