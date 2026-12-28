@@ -13,6 +13,11 @@ import { ItemSpecEntry } from '../../patterns/item-spec';
 import { runRequest, toApiError } from '../../patterns/request';
 import { fetchWarehouseList } from '../../patterns/warehouse-list';
 import { productionOrderKeys, toProductionOrderFact } from './queries';
+import {
+  defaultReceiptWarehouse,
+  goesToInProcessWarehouse,
+  isInProcessWarehouse,
+} from './receipt-warehouse';
 import { receiptWarehouseLabel } from './process/work-order-overview';
 import type { ProductionOrderFact } from './types';
 import { useUomReferenceLookup } from './reference-lookups';
@@ -32,6 +37,11 @@ function OrderError({ error }: { error: unknown }) {
   return <AlertBanner variant="error">{message || ti.requestFailed}</AlertBanner>;
 }
 
+const warehouseOption = (row: { warehouseCode: string; warehouseName: string }) => ({
+  value: row.warehouseCode,
+  label: `${row.warehouseName} (${row.warehouseCode})`,
+});
+
 export function CreateInternalOrderDialog({
   plants,
   plantUnavailableMessage,
@@ -47,7 +57,12 @@ export function CreateInternalOrderDialog({
   const queryClient = useQueryClient();
   const [picking, setPicking] = useState(false);
   const units = useUomReferenceLookup();
-  const [item, setItem] = useState<{ id: number; label: string; uomId: number } | null>(null);
+  const [item, setItem] = useState<{
+    id: number;
+    label: string;
+    uomId: number;
+    itemTypeCode: string;
+  } | null>(null);
   const unit = units.entries.find((entry) => entry.value === String(item?.uomId))?.label;
   const [qty, setQty] = useState('');
   const [chosenPlant, setChosenPlant] = useState('');
@@ -55,26 +70,30 @@ export function CreateInternalOrderDialog({
     plants.length === 1 ? plants[0] : plants.find((entry) => entry.value === chosenPlant);
   const plantId = plant ? Number(plant.value) : undefined;
   const [plannedStartDate, setPlannedStartDate] = useState('');
-  const [storageLocationCode, setStorageLocationCode] = useState('');
+  const [chosenWarehouse, setChosenWarehouse] = useState('');
   const warehouses = useQuery({
     queryKey: ['internal-order-warehouses', plantId],
     enabled: plantId !== undefined,
     queryFn: (context) => fetchWarehouseList(context, client, { plantId }),
-    select: (data) =>
-      data.items
-        .filter(
-          (row) =>
-            row.isActive &&
-            !row.isDefect &&
-            !row.isExternal &&
-            row.warehouseTypeCode !== 'MATERIAL' &&
-            row.warehouseCode.length <= 7,
-        )
-        .map((row) => ({
-          value: row.warehouseCode,
-          label: `${row.warehouseName} (${row.warehouseCode})`,
-        })),
   });
+  const receiptOptions = (warehouses.data?.items ?? [])
+    .filter(
+      (row) =>
+        row.isActive &&
+        !row.isDefect &&
+        !row.isExternal &&
+        row.warehouseTypeCode !== 'MATERIAL' &&
+        !isInProcessWarehouse(row) &&
+        row.warehouseCode.length <= 7,
+    )
+    .map(warehouseOption);
+  const semiFinished = goesToInProcessWarehouse(item?.itemTypeCode);
+  const inProcess = semiFinished ? warehouses.data?.items.find(isInProcessWarehouse) : undefined;
+  const storageLocationCode =
+    chosenWarehouse ||
+    (item === null || semiFinished
+      ? ''
+      : (defaultReceiptWarehouse(receiptOptions, (option) => option.value)?.value ?? ''));
   const [requestKey, setRequestKey] = useState(() => createIdempotencyKey());
   const create = useMutation({
     mutationFn: () =>
@@ -86,7 +105,7 @@ export function CreateInternalOrderDialog({
             itemId: item!.id,
             orderQty: Number(qty),
             ...(plannedStartDate ? { plannedStartDate } : {}),
-            ...(storageLocationCode ? { storageLocationCode } : {}),
+            ...(inProcess === undefined ? { storageLocationCode } : {}),
           },
         }),
       ),
@@ -96,7 +115,11 @@ export function CreateInternalOrderDialog({
     },
   });
   const valid = Boolean(
-    plantId !== undefined && item && Number.isFinite(Number(qty)) && Number(qty) > 0,
+    plantId !== undefined &&
+    item &&
+    Number.isFinite(Number(qty)) &&
+    Number(qty) > 0 &&
+    (storageLocationCode || inProcess),
   );
   if (plants.length === 0) {
     return (
@@ -131,8 +154,10 @@ export function CreateInternalOrderDialog({
             setItem({
               id: row.itemId,
               uomId: row.baseUomId,
+              itemTypeCode: row.itemTypeCode,
               label: `${row.itemName} (${row.itemCode})`,
             });
+            setChosenWarehouse('');
             setRequestKey(createIdempotencyKey());
           }
           setPicking(false);
@@ -178,7 +203,7 @@ export function CreateInternalOrderDialog({
                 onChange={(value) => {
                   setChosenPlant(value);
                   setItem(null);
-                  setStorageLocationCode('');
+                  setChosenWarehouse('');
                   setRequestKey(createIdempotencyKey());
                   create.reset();
                 }}
@@ -233,14 +258,33 @@ export function CreateInternalOrderDialog({
               />
             </div>
             <div className="field-cell">
-              <span className="field-label">{ti.fgWarehouse}</span>
+              <span className="field-label">
+                {ti.fgWarehouse}
+                <span className="required-mark" aria-hidden="true">
+                  {' *'}
+                </span>
+              </span>
               <Select
                 aria-label={ti.fgWarehouse}
-                value={storageLocationCode}
-                options={[{ value: '', label: ti.noWarehouse }, ...(warehouses.data ?? [])]}
-                disabled={plantId === undefined || warehouses.isPending || create.isPending}
+                value={inProcess?.warehouseCode ?? storageLocationCode}
+                options={
+                  inProcess
+                    ? [warehouseOption(inProcess)]
+                    : [
+                        ...(storageLocationCode === ''
+                          ? [{ value: '', label: ti.chooseWarehouse }]
+                          : []),
+                        ...receiptOptions,
+                      ]
+                }
+                disabled={
+                  plantId === undefined ||
+                  warehouses.isPending ||
+                  inProcess !== undefined ||
+                  create.isPending
+                }
                 onChange={(value) => {
-                  setStorageLocationCode(value);
+                  setChosenWarehouse(value);
                   setRequestKey(createIdempotencyKey());
                 }}
               />

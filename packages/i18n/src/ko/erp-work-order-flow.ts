@@ -221,7 +221,7 @@ export const erpWorkOrderFlow = {
     plannedStartDate: '계획 시작일',
     chooseDate: '날짜 선택',
     fgWarehouse: '생산품 입고 창고',
-    noWarehouse: '지정 안 함',
+    chooseWarehouse: '창고 선택',
     unassigned: '미지정',
     notLinked: '미연결',
     warehouseUnlinked: (code: string): string => `${code} (창고 연결 확인 필요)`,

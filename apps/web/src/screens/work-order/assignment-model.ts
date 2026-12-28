@@ -128,8 +128,16 @@ export const workOrderAssignmentDraftFrom = (fact: WorkOrderFact): WorkOrderAssi
 /** 저장 전에 반드시 골라야 하는 칸 — 화면의 필수 표시와 같은 목록이다. */
 export const REQUIRED_ASSIGNMENT_FIELDS = ['productionLineId', 'defaultFgLocationId'] as const;
 
+export type RequiredAssignmentField = (typeof REQUIRED_ASSIGNMENT_FIELDS)[number];
+
+export const requiredAssignmentFields = (workOrder: {
+  inProcessWarehouse?: unknown;
+}): readonly RequiredAssignmentField[] =>
+  workOrder.inProcessWarehouse === undefined ? REQUIRED_ASSIGNMENT_FIELDS : ['productionLineId'];
+
 export const validateWorkOrderAssignmentDraft = (
   draft: WorkOrderAssignmentDraft,
+  requiredFields: readonly RequiredAssignmentField[] = REQUIRED_ASSIGNMENT_FIELDS,
 ): WorkOrderAssignmentDraftValidation => {
   const fieldErrors: WorkOrderAssignmentFieldErrors = {};
 
@@ -146,7 +154,7 @@ export const validateWorkOrderAssignmentDraft = (
     }
   }
 
-  for (const field of REQUIRED_ASSIGNMENT_FIELDS) {
+  for (const field of requiredFields) {
     if (draft[field].trim() === '') fieldErrors[field] = 'REQUIRED';
   }
 
@@ -182,15 +190,19 @@ export const validateWorkOrderAssignmentDraft = (
   };
 };
 
-export const isWorkOrderAssignmentSaveEnabled = (draft: WorkOrderAssignmentDraft): boolean => {
-  const { fieldErrors, formError } = validateWorkOrderAssignmentDraft(draft);
+export const isWorkOrderAssignmentSaveEnabled = (
+  draft: WorkOrderAssignmentDraft,
+  requiredFields: readonly RequiredAssignmentField[] = REQUIRED_ASSIGNMENT_FIELDS,
+): boolean => {
+  const { fieldErrors, formError } = validateWorkOrderAssignmentDraft(draft, requiredFields);
   return formError === null && Object.keys(fieldErrors).length === 0;
 };
 
 export const toWorkOrderAssignmentUpdate = (
   draft: WorkOrderAssignmentDraft,
+  requiredFields: readonly RequiredAssignmentField[] = REQUIRED_ASSIGNMENT_FIELDS,
 ): WorkOrderUpdate | null => {
-  if (!isWorkOrderAssignmentSaveEnabled(draft)) return null;
+  if (!isWorkOrderAssignmentSaveEnabled(draft, requiredFields)) return null;
 
   return {
     productionLineId: toNullableId(draft.productionLineId),

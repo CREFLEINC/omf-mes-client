@@ -19,11 +19,15 @@ import {
   useWorkOrderLocations,
   useWorkOrderProductionLines,
   useWorkOrderShifts,
+  useWorkOrderWarehouses,
 } from '../../work-order/resource-queries';
+import { warehouseText } from '../../work-order/in-process-warehouse';
+import { useItemCodeNames } from '../item-lookups';
+import { defaultReceiptWarehouse, goesToInProcessWarehouse } from '../receipt-warehouse';
 import { useWorkOrderMold, useWorkOrderWorker } from '../../work-order/people-tool-queries';
 import {
   plannedWindowLocal,
-  REQUIRED_ASSIGNMENT_FIELDS,
+  requiredAssignmentFields,
   toWorkOrderAssignmentUpdate,
   validateWorkOrderAssignmentDraft,
   workOrderAssignmentDraftFrom,
@@ -296,11 +300,14 @@ const EditorSession = ({
   title,
   workOrder,
   plantId,
-  erpStorage,
+  erpStorage: orderStorage,
   planDate,
   onDirtyChange,
   onSaved,
 }: EditorSessionProps) => {
+  const inProcess = workOrder.inProcessWarehouse;
+  const erpStorage = inProcess ? undefined : orderStorage;
+  const requiredFields = requiredAssignmentFields(workOrder);
   const [actionTarget, setActionTarget] = useState<HTMLElement | null>(null);
   useEffect(() => {
     setActionTarget(actionTargetId === undefined ? null : document.getElementById(actionTargetId));
@@ -344,26 +351,38 @@ const EditorSession = ({
       ? appliedLocation?.warehouseId
       : erpStorage?.erpStorageWarehouse?.id,
   });
+  const plantWarehouses = useWorkOrderWarehouses(plantId);
+  const itemType = useItemCodeNames([workOrder.itemId]).get(workOrder.itemId)?.itemTypeCode;
+  const lineHasReceiptLocation =
+    lines.data?.items.find((item) => String(item.productionLineId) === draft.productionLineId)
+      ?.defaultFgLocationId != null;
+  const defaultWarehouse =
+    inProcess !== undefined ||
+    erpStorage?.erpStorageLocationCode ||
+    lines.data === undefined ||
+    lineHasReceiptLocation ||
+    itemType === undefined ||
+    goesToInProcessWarehouse(itemType)
+      ? undefined
+      : defaultReceiptWarehouse(
+          (plantWarehouses.data?.items ?? []).filter((item) => item.isActive),
+          (item) => item.warehouseCode,
+        );
   const arrival = useWarehouseArrival(
-    erpStorage?.erpStorageLocationCode ? erpStorage.erpStorageWarehouse?.id : undefined,
+    erpStorage?.erpStorageLocationCode
+      ? erpStorage.erpStorageWarehouse?.id
+      : defaultWarehouse?.warehouseId,
   );
   useEffect(() => {
     if (readOnly) return;
     const location = arrival.data?.location;
-    if (!location || !erpStorage?.erpStorageLocationCode || baseline.defaultFgLocationId !== '')
-      return;
+    if (!location || baseline.defaultFgLocationId !== '') return;
     setDraft((current) =>
       current.defaultFgLocationId === ''
         ? { ...current, defaultFgLocationId: String(location.locationId) }
         : current,
     );
-  }, [
-    readOnly,
-    arrival.data,
-    erpStorage?.erpStorageLocationCode,
-    baseline.defaultFgLocationId,
-    draft.defaultFgLocationId,
-  ]);
+  }, [readOnly, arrival.data, baseline.defaultFgLocationId, draft.defaultFgLocationId]);
   const dirty = !readOnly && !workOrderDraftEquals(baseline, draft);
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
 
@@ -380,7 +399,7 @@ const EditorSession = ({
       void validation.refetch().then((result) => {
         const report = result.data;
         onSaved(
-          REQUIRED_ASSIGNMENT_FIELDS.every((field) => saved[field] !== null) &&
+          requiredFields.every((field) => saved[field] !== null) &&
             report !== undefined &&
             report.passed &&
             !report.findings.some((finding) => finding.severity === 'BLOCK'),
@@ -403,7 +422,7 @@ const EditorSession = ({
     );
     if (line === undefined) return;
     const filled: Partial<WorkOrderAssignmentDraft> = {
-      ...(!erpStorage?.erpStorageLocationCode
+      ...(!inProcess && !erpStorage?.erpStorageLocationCode
         ? {
             defaultFgLocationId:
               line.defaultFgLocationId == null ? '' : String(line.defaultFgLocationId),
@@ -467,7 +486,7 @@ const EditorSession = ({
     patch({ ...extra, [field]: String(picked.id) });
   };
 
-  const validationResult = validateWorkOrderAssignmentDraft(draft);
+  const validationResult = validateWorkOrderAssignmentDraft(draft, requiredFields);
   const errorOf = (field: keyof WorkOrderAssignmentDraft): string | undefined => {
     const error = validationResult.fieldErrors[field] ?? undefined;
     const server = update.fieldErrors[field];
@@ -562,7 +581,7 @@ const EditorSession = ({
   ]);
   const saving = update.isSaving || checkingOccupancy;
   const required = (field: string) =>
-    (REQUIRED_ASSIGNMENT_FIELDS as readonly string[]).includes(field) ||
+    (requiredFields as readonly string[]).includes(field) ||
     ((field === 'plannedEquipmentId' || field === 'plannedMoldId') && resourceRequired(field));
   const errorLine = (field: keyof WorkOrderAssignmentDraft): ReactNode => {
     const error = errorOf(field);
@@ -724,6 +743,7 @@ const EditorSession = ({
     .filter((item) => item.severity === 'BLOCK')
     .map((item) => item.field ?? '');
   const locationNeedsInput =
+    !inProcess &&
     (draft.productionLineId !== '' || LOCATION_FIELDS.some((field) => draft[field] !== '')) &&
     draft.defaultFgLocationId === '';
   const planNeedsInput =
@@ -752,19 +772,21 @@ const EditorSession = ({
     draft.productionLineId === '' && LOCATION_FIELDS.every((field) => draft[field] === '')
       ? [{ label: '', value: t.fold.afterLine }]
       : (['defaultFgLocationId'] as const).map((field) =>
-          draft[field] === ''
-            ? { label: locationNames[field], value: t.fold.unset, unset: true }
-            : {
-                label: locationNames[field],
-                value:
-                  field === 'defaultFgLocationId'
-                    ? erpStorage?.erpStorageWarehouse
-                      ? `${erpStorage.erpStorageWarehouse.name} (${erpStorage.erpStorageWarehouse.code})`
-                      : (locations.items.find(
-                          (item) => String(item.locationId) === draft.defaultFgLocationId,
-                        )?.warehouseName ?? t.fold.unset)
-                    : labelOf(field),
-              },
+          inProcess
+            ? { label: locationNames[field], value: warehouseText(inProcess) }
+            : draft[field] === ''
+              ? { label: locationNames[field], value: t.fold.unset, unset: true }
+              : {
+                  label: locationNames[field],
+                  value:
+                    field === 'defaultFgLocationId'
+                      ? erpStorage?.erpStorageWarehouse
+                        ? `${erpStorage.erpStorageWarehouse.name} (${erpStorage.erpStorageWarehouse.code})`
+                        : (locations.items.find(
+                            (item) => String(item.locationId) === draft.defaultFgLocationId,
+                          )?.warehouseName ?? t.fold.unset)
+                      : labelOf(field),
+                },
         );
   const shiftWindow =
     draft.plannedShiftId === '' || planDate === null
@@ -787,7 +809,7 @@ const EditorSession = ({
   const save = async (): Promise<void> => {
     setRevealErrors(true);
     setOccupancyError('');
-    const body = toWorkOrderAssignmentUpdate(draft);
+    const body = toWorkOrderAssignmentUpdate(draft, requiredFields);
     if (readOnly || body === null) return;
     if (draft.plannedEquipmentId !== '') {
       setCheckingOccupancy(true);
@@ -874,14 +896,16 @@ const EditorSession = ({
   );
 
   if (row !== undefined) {
-    const warehouseText = workOrder.fgWarehouseDiffersFromErp
-      ? `${appliedLocation?.warehouseName ?? workOrder.fgWarehouseCode} (${workOrder.fgWarehouseCode})`
-      : erpStorage?.erpStorageLocationCode
-        ? erpStorage.erpStorageWarehouse
-          ? `${erpStorage.erpStorageWarehouse.name} (${erpStorage.erpStorageWarehouse.code})`
-          : te.warehouseUnlinked(erpStorage.erpStorageLocationCode)
-        : (locations.items.find((item) => String(item.locationId) === draft.defaultFgLocationId)
-            ?.warehouseName ?? t.fold.unset);
+    const receiptText = inProcess
+      ? warehouseText(inProcess)
+      : workOrder.fgWarehouseDiffersFromErp
+        ? `${appliedLocation?.warehouseName ?? workOrder.fgWarehouseCode} (${workOrder.fgWarehouseCode})`
+        : erpStorage?.erpStorageLocationCode
+          ? erpStorage.erpStorageWarehouse
+            ? `${erpStorage.erpStorageWarehouse.name} (${erpStorage.erpStorageWarehouse.code})`
+            : te.warehouseUnlinked(erpStorage.erpStorageLocationCode)
+          : (locations.items.find((item) => String(item.locationId) === draft.defaultFgLocationId)
+              ?.warehouseName ?? t.fold.unset);
     const arrivalMissing =
       erpStorage?.erpStorageWarehouse !== undefined &&
       erpStorage.erpStorageWarehouse !== null &&
@@ -967,10 +991,14 @@ const EditorSession = ({
           </td>
           <td
             className="nowrap-cell"
-            title={draft.defaultFgLocationId === '' ? undefined : labelOf('defaultFgLocationId')}
+            title={
+              inProcess || draft.defaultFgLocationId === ''
+                ? undefined
+                : labelOf('defaultFgLocationId')
+            }
           >
-            {draft.defaultFgLocationId !== '' || workOrder.fgWarehouseDiffersFromErp
-              ? warehouseText
+            {inProcess || draft.defaultFgLocationId !== '' || workOrder.fgWarehouseDiffersFromErp
+              ? receiptText
               : selectCell('defaultFgLocationId', te.arrivalLocation, fgSource)}
             {errorLine('defaultFgLocationId')}
           </td>
@@ -1122,15 +1150,17 @@ const EditorSession = ({
             <div className="field-cell">
               <span className="field-label">{te.fgWarehouse}</span>
               <span>
-                {workOrder.fgWarehouseDiffersFromErp
-                  ? `${appliedLocation?.warehouseName ?? workOrder.fgWarehouseCode} (${workOrder.fgWarehouseCode})`
-                  : erpStorage?.erpStorageLocationCode
-                    ? erpStorage.erpStorageWarehouse
-                      ? `${erpStorage.erpStorageWarehouse.name} (${erpStorage.erpStorageWarehouse.code})`
-                      : te.warehouseUnlinked(erpStorage.erpStorageLocationCode)
-                    : (locations.items.find(
-                        (item) => String(item.locationId) === draft.defaultFgLocationId,
-                      )?.warehouseName ?? w.common.unset)}
+                {inProcess
+                  ? warehouseText(inProcess)
+                  : workOrder.fgWarehouseDiffersFromErp
+                    ? `${appliedLocation?.warehouseName ?? workOrder.fgWarehouseCode} (${workOrder.fgWarehouseCode})`
+                    : erpStorage?.erpStorageLocationCode
+                      ? erpStorage.erpStorageWarehouse
+                        ? `${erpStorage.erpStorageWarehouse.name} (${erpStorage.erpStorageWarehouse.code})`
+                        : te.warehouseUnlinked(erpStorage.erpStorageLocationCode)
+                      : (locations.items.find(
+                          (item) => String(item.locationId) === draft.defaultFgLocationId,
+                        )?.warehouseName ?? w.common.unset)}
               </span>
               {workOrder.fgWarehouseDiffersFromErp && (
                 <span>
@@ -1145,10 +1175,14 @@ const EditorSession = ({
                 <span role="alert">{te.arrivalMissing}</span>
               ) : null}
             </div>
-            {reference(
-              'defaultFgLocationId',
-              te.arrivalLocation,
-              workOrder.fgWarehouseDiffersFromErp ? null : fgSource,
+            {inProcess ? (
+              <span className="assign-empty" aria-hidden="true" />
+            ) : (
+              reference(
+                'defaultFgLocationId',
+                te.arrivalLocation,
+                workOrder.fgWarehouseDiffersFromErp ? null : fgSource,
+              )
             )}
             <span className="assign-empty" aria-hidden="true" />
           </>

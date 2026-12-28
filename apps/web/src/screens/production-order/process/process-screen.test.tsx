@@ -53,6 +53,9 @@ interface World {
   rejectRelease: number[];
   rejectAssign?: number[];
   rejectConfirm?: boolean;
+  receiptWarehouse?: boolean;
+  itemTypeCode?: string;
+  inProcessWarehouse?: { id: number; code: string; name: string };
   bumpPlanVersion?: boolean;
   worklistState?: string;
   worklistReasons?: { code: string; workOrderCount: number }[];
@@ -162,6 +165,7 @@ const workOrderBody = (workOrder: WorkOrder, state: World) => ({
   ...(workOrder.productionLineId === undefined
     ? {}
     : { productionLineId: workOrder.productionLineId }),
+  ...(state.inProcessWarehouse ? { inProcessWarehouse: state.inProcessWarehouse } : {}),
   ...(workOrder.located ? { defaultFgLocationId: 42, defaultScrapLocationId: 43 } : {}),
   ...(workOrder.equipment === undefined
     ? {}
@@ -280,7 +284,41 @@ const serve = (state: World) => {
         ]),
       );
     }
-    if (at === '/mdm/production-lines') return jsonResponse(page([LINE]));
+    if (at === '/mdm/production-lines') {
+      return jsonResponse(
+        page([state.receiptWarehouse ? { ...LINE, defaultFgLocationId: null } : LINE]),
+      );
+    }
+    if (at === '/mdm/warehouses' && state.receiptWarehouse) {
+      return jsonResponse(
+        page([
+          {
+            warehouseId: 60,
+            plantId: 1,
+            warehouseCode: 'WH20',
+            warehouseName: '합성 생산 창고',
+            warehouseTypeCode: 'PRODUCT',
+            isActive: true,
+            isDefect: false,
+            isExternal: false,
+          },
+        ]),
+      );
+    }
+    if (at === '/mdm/locations' && state.receiptWarehouse) {
+      return jsonResponse(
+        page([
+          {
+            locationId: 77,
+            warehouseId: 60,
+            locationCode: 'WH20',
+            locationName: '창고 전체',
+            systemRoleCode: 'WAREHOUSE_WHOLE',
+            isActive: true,
+          },
+        ]),
+      );
+    }
     if (at === '/mdm/equipments' && state.equipments)
       return jsonResponse(
         page(
@@ -354,7 +392,10 @@ const serve = (state: World) => {
       );
       if (workOrder === undefined) return jsonResponse({}, { status: 404 });
       if (workOrderMatch[2] === '/validation') {
-        return jsonResponse({ passed: workOrder.located, findings: [] });
+        return jsonResponse({
+          passed: workOrder.located || state.inProcessWarehouse !== undefined,
+          findings: [],
+        });
       }
       if (workOrderMatch[2] === ':release') {
         if (state.rejectRelease.includes(workOrder.workOrderId)) {
@@ -394,6 +435,7 @@ const serve = (state: World) => {
       return itemTextsResponse(request, () => ({
         itemCode: 'SYN-ITEM',
         itemName: '합성 품목 【 SYN-001 】',
+        itemTypeCode: state.itemTypeCode ?? 'FINISHED',
         baseUomId: 8101,
         defaultProductionLotSize: 100,
         ...(state.itemGroupCode === undefined ? {} : { erpItemGroupCode: state.itemGroupCode }),
@@ -740,6 +782,72 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
         server.writes.filter((write) => /\/work-orders\/900[12]$/.test(write.path)).length,
       ).toBe(2),
     );
+  });
+
+  it('입고 창고 없이 등록한 오더도 4M 배정에서 공장의 생산 완제품 창고로 채워 저장한다', async () => {
+    const user = userEvent.setup();
+    const server = renderAt(
+      `${WORKLIST}/${ORDER_NO}`,
+      world({
+        receiptWarehouse: true,
+        autoPlan: { status: 'DONE', reasons: [] },
+        plans: [{ ...CONFIRMED_PLAN }],
+        workOrders: [{ workOrderId: 9001, productionLineId: 31, located: false }],
+      }),
+    );
+    await currentStep(tp.steps.assign);
+    expect(await screen.findByText('합성 생산 창고')).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: tp.assign.actions.save }));
+    await waitFor(() => expect(server.workOrderPuts).toHaveLength(1));
+    expect(server.workOrderPuts[0]?.body).toMatchObject({ defaultFgLocationId: 77 });
+  });
+
+  it('재공창고로 가는 반제품은 ERP 입고 창고가 있어도 재공창고를 보이고, 입고 위치 없이 배포 확인으로 넘어간다', async () => {
+    renderAt(
+      `${WORKLIST}/${ORDER_NO}`,
+      world({
+        receiptWarehouse: true,
+        itemTypeCode: 'SEMI_FINISHED',
+        inProcessWarehouse: { id: 70, code: 'SYN-WIP', name: '합성 재공창고' },
+        autoPlan: { status: 'DONE', reasons: [] },
+        plans: [{ ...CONFIRMED_PLAN }],
+        workOrders: [{ workOrderId: 9001, productionLineId: 31, located: false }],
+      }),
+    );
+    await currentStep(tp.steps.release);
+    expect(await screen.findAllByText('합성 재공창고 (SYN-WIP)')).not.toHaveLength(0);
+    expect(screen.queryByText(/합성 생산 창고/)).toBeNull();
+  });
+
+  it('재공창고로 가는 반제품은 입고 위치 없이 4M 배정을 저장한다', async () => {
+    const user = userEvent.setup();
+    const server = renderAt(
+      `${WORKLIST}/${ORDER_NO}`,
+      world({
+        inProcessWarehouse: { id: 70, code: 'SYN-WIP', name: '합성 재공창고' },
+        autoPlan: { status: 'DONE', reasons: [] },
+        plans: [{ ...CONFIRMED_PLAN }],
+        workOrders: [{ workOrderId: 9001, productionLineId: 31, located: false }],
+        moldRequired: true,
+        molds: [{ moldId: 81, moldCode: 'MD-1', moldName: '금형1' }],
+      }),
+    );
+    await currentStep(tp.steps.release);
+    await user.click(screen.getByRole('tab', { name: tp.steps.assign }));
+    await screen.findByRole('row', { name: /^SYN-WO-9001 / });
+    await user.click(screen.getByRole('button', { name: '금형 일괄 적용' }));
+    const dialog = await screen.findByRole('dialog', { name: '금형 라인 일괄 적용' });
+    await user.click(within(dialog).getByRole('combobox', { name: '적용할 금형' }));
+    await user.click(await screen.findByRole('option', { name: '금형1 (MD-1)' }));
+    await user.click(within(dialog).getByRole('button', { name: '적용' }));
+    await user.click(screen.getByRole('button', { name: tp.assign.actions.save }));
+
+    await waitFor(() => expect(server.workOrderPuts).toHaveLength(1));
+    expect(server.workOrderPuts[0]?.body).toMatchObject({
+      plannedMoldId: 81,
+      defaultFgLocationId: null,
+    });
   });
 
   it('준비 상태를 방금 읽어 캐시가 새것이어도 4M 배정은 버전 값을 받아 저장한다', async () => {
