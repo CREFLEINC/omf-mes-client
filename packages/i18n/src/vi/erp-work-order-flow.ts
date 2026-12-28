@@ -441,10 +441,6 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
       enter: (plan: string, fieldWithJosa: string): string =>
         `Hãy nhập ${fieldWithJosa} của ${plan}`,
       chooseLine: (plan: string): string => `Hãy chọn dòng của ${plan}`,
-      slotTaken: (plan: string, where: string, holder: string): string =>
-        `${plan}: ${where} đã có ${holder}. Hãy đổi ngày, dòng sản xuất hoặc ca`,
-      slotChecking: 'Đang kiểm tra kế hoạch khác cùng dòng và ca',
-      slotCheckFailed: 'Không kiểm tra được kế hoạch khác cùng dòng và ca. Hãy tải lại',
       planBomMissing: (plan: string): string =>
         `Chưa xác định được một BOM mặc định ERP dùng cho ${plan} nên không lưu được. Hãy đề nghị người phụ trách ERP kiểm tra`,
       planRoutingMissing: (plan: string): string =>
@@ -557,6 +553,7 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
         INVALID_DATE: 'Hãy chọn ngày hợp lệ.',
         INVALID_QUANTITY: 'Hãy nhập số lượng lớn hơn 0.',
         INVALID_SELECTION: 'Hãy chọn lại trong danh sách.',
+        INVALID_SETUP_MINUTES: 'Hãy nhập số nguyên từ 0 đến 1440.',
       },
       remove: (rowName: string): string => `Xóa ${rowName}`,
       removeShort: 'Xóa',

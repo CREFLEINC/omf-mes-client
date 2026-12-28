@@ -1,12 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import {
-  WHOLE_DAY,
-  lineDayKey,
-  lineShiftTakenBy,
-  takeLineShift,
-  takenLineShifts,
-  type TakenLineShifts,
-} from './line-day-plans';
+import { WHOLE_DAY, inLineOrder, lineDayKey, sameSlot, type LinePlan } from './line-day-plans';
 import { shiftSeconds, type PlanShift } from './plan-shifts';
 import { shiftPlanDate } from './plan-view-model';
 import type { PlanLine } from './plan-step';
@@ -72,12 +65,10 @@ export interface DistributionSegment {
 export interface OwnedDraft extends ScheduledDraft {
   owner: string;
 }
-export interface SkippedLineDay {
-  owner: string;
-  date: string;
-  lineId: string;
-  shiftId: string;
-  by: string;
+export interface ExistingPlan extends OwnedDraft {
+  productionPlanId?: number | null;
+  lineSequenceNo?: number | null;
+  setupMinutes?: number | null;
 }
 export interface CapacityShortage {
   owner: string;
@@ -92,17 +83,17 @@ export interface CellChangeover {
   seconds: number;
 }
 export interface DistributionCell {
+  owner: string;
   date: string;
   lineId: string;
   shiftId: string;
   capacity?: number;
   changeover?: CellChangeover;
-  takenBy?: string;
+  others: readonly LinePlan[];
   holiday: boolean;
 }
 export interface SegmentPreview {
   drafts: OwnedDraft[];
-  skipped: SkippedLineDay[];
   shortages: CapacityShortage[];
   orders: { id: string; label: string; unit: string; added: number; pending: number }[];
   cells: DistributionCell[];
@@ -119,8 +110,6 @@ export const isRestDay = (date: string, day: CalendarDay | undefined) =>
   day?.statusCode === 'HOLIDAY' ||
   (day?.statusCode === 'UNDETERMINED' && new Date(`${date}T00:00:00Z`).getUTCDay() === 0);
 
-export const DEFAULT_CHANGEOVER_SECONDS = 3600;
-
 export interface LineChangeover {
   moldId: number | null;
   cavityCount: number | null;
@@ -136,11 +125,17 @@ export interface LineContext {
     itemId: number;
     moldId: number | null;
   } | null;
+  expectedStopPct?: number;
 }
-export type LineShiftItems = ReadonlyMap<string, ReadonlyMap<string, number>>;
+export interface ExpectedEnds {
+  byPlan: ReadonlyMap<number, number>;
+  bySlot: ReadonlyMap<string, number>;
+}
+export const expectedEndKey = (date: string, lineId: string, shiftId: string) =>
+  `${date}|${lineId}|${shiftId}`;
 export interface PreviewContext {
   lines?: ReadonlyMap<string, LineContext>;
-  takenItems?: LineShiftItems;
+  expectedEnds?: ExpectedEnds;
 }
 
 export interface StandardCycle {
@@ -374,14 +369,24 @@ export const segmentLineContext = (
     moldChangeSeconds: overrideSeconds(segment.moldChangeMinutes, own?.moldChangeSeconds ?? null),
     purgeSeconds: overrideSeconds(segment.purgeMinutes, own?.purgeSeconds ?? null),
   });
-  return { changeovers, lastPlanBefore: context?.lastPlanBefore ?? null };
+  return {
+    changeovers,
+    lastPlanBefore: context?.lastPlanBefore ?? null,
+    ...(context?.expectedStopPct === undefined ? {} : { expectedStopPct: context.expectedStopPct }),
+  };
 };
 
 interface Occupant {
+  date: string;
+  shiftId: string;
   startAt: number;
   endAt: number;
+  expectedEndAt?: number;
   itemId: number | undefined;
   moldId?: number | null;
+  productionSeconds: number | null;
+  setupSeconds?: number;
+  generatedFor?: string;
 }
 
 const DAY_SECONDS = 86_400;
@@ -413,14 +418,16 @@ class LineTimeline {
     let best: Occupant | undefined;
     for (const occupant of this.lines.get(lineId) ?? []) {
       if (occupant.startAt >= startAt) continue;
-      if (
-        best === undefined ||
-        occupant.startAt > best.startAt ||
-        (occupant.startAt === best.startAt && occupant.endAt > best.endAt)
-      )
-        best = occupant;
+      if (best === undefined || occupant.startAt >= best.startAt) best = occupant;
     }
     return best;
+  }
+  within(lineId: string, slot: { date: string; shiftId: string }, exceptOwner?: string) {
+    return (this.lines.get(lineId) ?? []).filter(
+      (occupant) =>
+        sameSlot(occupant, slot) &&
+        (exceptOwner === undefined || occupant.generatedFor !== exceptOwner),
+    );
   }
 }
 
@@ -430,22 +437,29 @@ const previousOf = (
   slot: { startAt: number },
   context: LineContext | undefined,
   spanOf: ReturnType<typeof shiftSpanOf>,
+  expectedEnds: ExpectedEnds | undefined,
 ): Occupant | undefined => {
   const last = context?.lastPlanBefore ?? null;
-  return (
-    timeline.before(lineId, slot.startAt) ??
-    (last === null
-      ? undefined
-      : {
-          ...spanOf(last.planDate, last.shiftId),
-          itemId: last.itemId,
-          moldId: last.moldId,
-        })
+  const near = timeline.before(lineId, slot.startAt);
+  if (last === null) return near;
+  const span = spanOf(last.planDate, last.shiftId);
+  if (near !== undefined && near.startAt >= span.startAt) return near;
+  const expectedEndAt = expectedEnds?.bySlot.get(
+    expectedEndKey(last.planDate, lineId, last.shiftId),
   );
+  return {
+    ...span,
+    date: last.planDate,
+    shiftId: last.shiftId,
+    itemId: last.itemId,
+    moldId: last.moldId,
+    productionSeconds: null,
+    ...(expectedEndAt === undefined ? {} : { expectedEndAt }),
+  };
 };
 
 const lineStoppedBefore = (slot: { startAt: number }, prev: Occupant | undefined) =>
-  prev === undefined || prev.endAt < slot.startAt;
+  prev === undefined || Math.max(prev.endAt, prev.expectedEndAt ?? 0) < slot.startAt;
 
 const changeoverAt = (
   itemId: number | undefined,
@@ -462,7 +476,7 @@ const changeoverAt = (
       : occupant.itemId === undefined
         ? undefined
         : context.changeovers.get(occupant.itemId)?.moldId;
-  const itemChanged = prev !== undefined && prev.itemId !== itemId;
+  const itemChanged = prev === undefined || prev.itemId !== itemId;
   const prevMold = prev === undefined ? undefined : moldOf(prev);
   const purge = (own.purgeSeconds ?? 0) > 0 && (lineStopped || itemChanged);
   const moldChange =
@@ -475,13 +489,50 @@ const changeoverAt = (
   return { change: { purge, moldChange, seconds }, seconds };
 };
 
+interface SlotUse {
+  seconds: number;
+  unknown: boolean;
+  prev: Occupant | undefined;
+  stopped: boolean;
+}
+
+const slotUse = (
+  occupants: readonly Occupant[],
+  slot: { startAt: number; shiftId: string },
+  before: Occupant | undefined,
+  context: LineContext | undefined,
+): SlotUse => {
+  const use: SlotUse = {
+    seconds: Math.max(0, (before?.expectedEndAt ?? slot.startAt) - slot.startAt),
+    unknown: false,
+    prev: before,
+    stopped: lineStoppedBefore(slot, before),
+  };
+  for (const occupant of occupants) {
+    use.seconds +=
+      occupant.setupSeconds ??
+      changeoverAt(occupant.itemId, context, use.prev, use.stopped)?.seconds ??
+      0;
+    if (occupant.productionSeconds === null || occupant.shiftId !== slot.shiftId)
+      use.unknown = true;
+    else use.seconds += wallSeconds(occupant.productionSeconds, context);
+    use.prev = occupant;
+    use.stopped = false;
+  }
+  return use;
+};
+
+const runningPct = (context: LineContext | undefined) => 100 - (context?.expectedStopPct ?? 0);
+
+const wallSeconds = (seconds: number, context: LineContext | undefined) =>
+  (seconds * 100) / runningPct(context);
+
 interface Slot {
   date: string;
   shift: PlanShift | undefined;
   shiftId: string;
   startAt: number;
   endAt: number;
-  takenBy: string | undefined;
   holiday: boolean;
   availableSeconds: number | undefined;
   dayCapacity: number | undefined;
@@ -490,7 +541,6 @@ interface Slot {
 const slotsOf = (
   target: DistributionTarget,
   segment: DistributionSegment,
-  occupied: TakenLineShifts,
   days: readonly CalendarDay[] | undefined,
 ): Slot[] => {
   const byDate = new Map((days ?? []).map((day) => [day.date, day]));
@@ -507,7 +557,6 @@ const slotsOf = (
         shift,
         shiftId,
         ...spanOf(date, shiftId),
-        takenBy: lineShiftTakenBy(occupied, date, segment.lineId, shiftId),
         holiday: !segment.includeHolidays && isRestDay(date, day),
         availableSeconds:
           day === undefined
@@ -527,17 +576,33 @@ const slotCapacity = (
   target: DistributionTarget,
   slot: Slot,
   cycle: StandardCycle | null,
+  use: SlotUse,
   changeoverSeconds: number,
+  context: LineContext | undefined,
 ): number | undefined => {
   if (cycle === null) return undefined;
+  if (use.unknown) return 0;
   const scale = 10 ** (target.decimalScale ?? 6);
   if (slot.availableSeconds === undefined) {
     if (slot.dayCapacity === undefined) return undefined;
+    if (use.seconds > 0) return 0;
     return Math.floor(slot.dayCapacity * cycle.qty * scale + 1e-9) / scale;
   }
-  const seconds = Math.max(0, slot.availableSeconds - changeoverSeconds);
-  return Math.floor((seconds * cycle.qty * scale) / cycle.seconds + 1e-9) / scale;
+  const seconds = Math.max(0, slot.availableSeconds - use.seconds - changeoverSeconds);
+  return (
+    Math.floor((seconds * runningPct(context) * cycle.qty * scale) / (100 * cycle.seconds) + 1e-9) /
+    scale
+  );
 };
+
+const occupantOf = (slot: Slot, target: DistributionTarget) => ({
+  date: slot.date,
+  shiftId: slot.shiftId,
+  startAt: slot.startAt,
+  endAt: slot.endAt,
+  itemId: target.itemId,
+  generatedFor: target.id,
+});
 
 const ownerNameOf = (targets: readonly DistributionTarget[]) => {
   const lookup = new Map(targets.map((target) => [target.id, target]));
@@ -559,36 +624,75 @@ export const segmentReady = (
   segmentShifts(target, segment.shiftId).length > 0 &&
   (segment.mode === 'daily' || segment.quantity.trim() !== '');
 
+const linePlansOf = (
+  targets: readonly DistributionTarget[],
+  segments: readonly DistributionSegment[],
+  existing: readonly ExistingPlan[],
+  plans: readonly LinePlan[],
+  context: PreviewContext | undefined,
+): LinePlan[] => {
+  const lookup = new Map(targets.map((target) => [target.id, target]));
+  const ownerName = ownerNameOf(targets);
+  const lineContextOf = (lineId: string) => {
+    const segment = segments.find(
+      (item) => item.lineId === lineId && context?.lines?.has(item.id) === true,
+    );
+    return segment === undefined ? undefined : context?.lines?.get(segment.id);
+  };
+  const own = existing.flatMap((row): LinePlan[] => {
+    if (!row.planDate || !row.plannedLineId) return [];
+    const target = lookup.get(row.owner);
+    const cavity =
+      target?.itemId === undefined
+        ? undefined
+        : lineContextOf(row.plannedLineId)?.changeovers.get(target.itemId)?.activeCavityCount;
+    const cycle = target === undefined ? null : baseCycle(target, cavity);
+    const quantity = Number(row.plannedQty) || 0;
+    return [
+      {
+        date: row.planDate,
+        lineId: row.plannedLineId,
+        shiftId: row.plannedShiftId,
+        by: ownerName(row.owner),
+        itemId: target?.itemId,
+        itemCode: target?.itemCode,
+        quantity,
+        planId: row.productionPlanId ?? null,
+        sequenceNo: row.lineSequenceNo ?? null,
+        setupMinutes: row.setupMinutes ?? null,
+        productionSeconds: cycle === null ? null : (quantity * cycle.seconds) / cycle.qty,
+      },
+    ];
+  });
+  return [...plans, ...own].sort(inLineOrder);
+};
+
 const baseTimeline = (
   targets: readonly DistributionTarget[],
-  existing: readonly OwnedDraft[],
-  taken: TakenLineShifts,
-  takenItems: LineShiftItems | undefined,
+  plans: readonly LinePlan[],
+  expectedEnds: ExpectedEnds | undefined,
 ) => {
   const timeline = new LineTimeline();
-  const lookup = new Map(targets.map((target) => [target.id, target]));
   const spanOf = shiftSpanOf(targets.find((target) => target.shifts)?.shifts);
-  for (const [key, day] of taken) {
-    const [date, lineId] = key.split('|') as [string, string];
-    for (const shiftId of day.keys())
-      timeline.add(lineId, {
-        ...spanOf(date, shiftId),
-        itemId: takenItems?.get(key)?.get(shiftId),
-      });
+  for (const plan of plans) {
+    const expectedEndAt = plan.planId === null ? undefined : expectedEnds?.byPlan.get(plan.planId);
+    timeline.add(plan.lineId, {
+      date: plan.date,
+      shiftId: plan.shiftId,
+      ...spanOf(plan.date, plan.shiftId),
+      itemId: plan.itemId,
+      productionSeconds: plan.productionSeconds,
+      ...(plan.setupMinutes === null ? {} : { setupSeconds: plan.setupMinutes * 60 }),
+      ...(expectedEndAt === undefined ? {} : { expectedEndAt }),
+    });
   }
-  for (const row of existing)
-    if (row.planDate && row.plannedLineId)
-      timeline.add(row.plannedLineId, {
-        ...spanOf(row.planDate, row.plannedShiftId),
-        itemId: lookup.get(row.owner)?.itemId,
-      });
   return timeline;
 };
 
 const cellsOf = (
   targets: readonly DistributionTarget[],
   segments: readonly DistributionSegment[],
-  occupied: TakenLineShifts,
+  plans: readonly LinePlan[],
   calendarBySegment: CalendarDays | undefined,
   timeline: LineTimeline,
   context: PreviewContext | undefined,
@@ -607,39 +711,54 @@ const cellsOf = (
     if (target === undefined || !segmentReady(target, segment)) continue;
     let slots: Slot[];
     try {
-      slots = slotsOf(target, segment, occupied, calendarBySegment?.get(segment.id));
+      slots = slotsOf(target, segment, calendarBySegment?.get(segment.id));
     } catch {
       continue;
     }
     planned.push({ segment, target, slots });
     for (const slot of slots) {
-      if (slot.takenBy !== undefined || slot.holiday) continue;
+      if (slot.holiday) continue;
       const key = lineDayKey(slot.date, segment.lineId);
       openSlots.set(key, [...(openSlots.get(key) ?? []), slot]);
     }
   }
   const cells = new Map<string, DistributionCell>();
   for (const { segment, target, slots } of planned) {
-    const lineContext = segmentLineContext(target, segment, context?.lines?.get(segment.id));
+    const sharedContext = context?.lines?.get(segment.id);
+    const lineContext = segmentLineContext(target, segment, sharedContext);
     const cycle = segmentCycle(target, segment, lineContext);
     const spanOf = shiftSpanOf(target.shifts);
     for (const slot of slots) {
-      const key = JSON.stringify([slot.date, segment.lineId, slot.shiftId]);
+      const key = JSON.stringify([target.id, slot.date, segment.lineId, slot.shiftId]);
       if (cells.has(key)) continue;
-      const prev = previousOf(timeline, segment.lineId, slot, lineContext, spanOf);
-      const stopped = lineStoppedBefore(slot, prev);
+      const before = previousOf(
+        timeline,
+        segment.lineId,
+        slot,
+        lineContext,
+        spanOf,
+        context?.expectedEnds,
+      );
+      const use = slotUse(
+        timeline.within(segment.lineId, slot, target.id),
+        slot,
+        before,
+        sharedContext,
+      );
       const change =
-        slot.availableSeconds === undefined || (stopped && reachedByOpenSlot(segment.lineId, slot))
+        slot.availableSeconds === undefined ||
+        (use.stopped && reachedByOpenSlot(segment.lineId, slot))
           ? undefined
-          : changeoverAt(target.itemId, lineContext, prev, stopped);
-      const capacity = slotCapacity(target, slot, cycle, change?.seconds ?? 0);
+          : changeoverAt(target.itemId, lineContext, use.prev, use.stopped);
+      const capacity = slotCapacity(target, slot, cycle, use, change?.seconds ?? 0, lineContext);
       cells.set(key, {
+        owner: target.id,
         date: slot.date,
         lineId: segment.lineId,
         shiftId: slot.shiftId,
         ...(capacity === undefined ? {} : { capacity }),
         ...(change === undefined || cycle === null ? {} : { changeover: change.change }),
-        ...(slot.takenBy === undefined ? {} : { takenBy: slot.takenBy }),
+        others: plans.filter((plan) => plan.lineId === segment.lineId && sameSlot(plan, slot)),
         holiday: slot.holiday,
       });
     }
@@ -650,22 +769,18 @@ const cellsOf = (
 export const distributionCells = (
   targets: readonly DistributionTarget[],
   segments: readonly DistributionSegment[],
-  existing: readonly OwnedDraft[],
+  existing: readonly ExistingPlan[],
   calendarBySegment: CalendarDays | undefined,
-  taken: TakenLineShifts = new Map(),
+  others: readonly LinePlan[] = [],
   context?: PreviewContext,
 ): DistributionCell[] => {
-  const ownerName = ownerNameOf(targets);
-  const occupied = takenLineShifts(
-    existing.map((row) => ({ ...row, by: ownerName(row.owner) })),
-    taken,
-  );
+  const plans = linePlansOf(targets, segments, existing, others, context);
   return cellsOf(
     targets,
     segments,
-    occupied,
+    plans,
     calendarBySegment,
-    baseTimeline(targets, existing, taken, context?.takenItems),
+    baseTimeline(targets, plans, context?.expectedEnds),
     context,
   );
 };
@@ -673,26 +788,21 @@ export const distributionCells = (
 export const previewSegments = (
   targets: readonly DistributionTarget[],
   segments: readonly DistributionSegment[],
-  existing: readonly OwnedDraft[],
+  existing: readonly ExistingPlan[],
   calendarBySegment?: CalendarDays,
   minDate?: string,
-  taken: TakenLineShifts = new Map(),
+  others: readonly LinePlan[] = [],
   context?: PreviewContext,
 ): SegmentPreview => {
   const result: SegmentPreview = {
     drafts: [],
-    skipped: [],
     shortages: [],
     orders: [],
     cells: [],
   };
   const lookup = new Map(targets.map((target) => [target.id, target]));
-  const ownerName = ownerNameOf(targets);
-  const occupied = takenLineShifts(
-    existing.map((row) => ({ ...row, by: ownerName(row.owner) })),
-    taken,
-  );
-  const timeline = baseTimeline(targets, existing, taken, context?.takenItems);
+  const plans = linePlansOf(targets, segments, existing, others, context);
+  const timeline = baseTimeline(targets, plans, context?.expectedEnds);
   const active = segments.filter((segment) => !segment.applied);
   if (!active.length) throw new Error(t.noActive);
   const generated = new Map<
@@ -725,7 +835,8 @@ export const previewSegments = (
     const calendar = calendarBySegment?.get(segment.id);
     if (segment.mode === 'equal' && target.cycleTimeUnavailable)
       throw new Error(t.cycleUnavailable(target.label));
-    const lineContext = segmentLineContext(target, segment, context?.lines?.get(segment.id));
+    const sharedContext = context?.lines?.get(segment.id);
+    const lineContext = segmentLineContext(target, segment, sharedContext);
     const cycle = segmentCycle(target, segment, lineContext);
     const limited = segment.mode === 'equal' && cycle !== null;
     if (limited) {
@@ -745,29 +856,16 @@ export const previewSegments = (
     const multiShift = shifts.length > 1;
     const pieces: { slot: Slot; quantity: number }[] = [];
     try {
-      const slots = slotsOf(target, segment, occupied, calendar);
+      const slots = slotsOf(target, segment, calendar);
       if (segment.mode === 'daily') {
         for (const slot of slots) {
           const quantity = amount(
             segment.daily[dailyKey(slot.date, slot.shiftId, multiShift)] || '0',
           );
-          if (slot.takenBy !== undefined && quantity > 0)
-            throw new Error(
-              t.takenSlot(slot.date, slot.shift ? ` ${slot.shift.name}` : '', slot.takenBy),
-            );
           pieces.push({ slot, quantity });
         }
       } else {
-        for (const slot of slots)
-          if (slot.takenBy !== undefined)
-            result.skipped.push({
-              owner: target.id,
-              date: slot.date,
-              lineId: segment.lineId,
-              shiftId: slot.shiftId,
-              by: slot.takenBy,
-            });
-        const open = slots.filter((slot) => slot.takenBy === undefined && !slot.holiday);
+        const open = slots.filter((slot) => !slot.holiday);
         if (open.length === 0) throw new Error(t.noDates);
         if (limited) {
           let remaining = amount(segment.quantity);
@@ -777,12 +875,27 @@ export const previewSegments = (
           const spares: { piece: { slot: Slot; quantity: number }; spare: number }[] = [];
           const spanOf = shiftSpanOf(target.shifts);
           for (const slot of open) {
-            const prev = previousOf(timeline, segment.lineId, slot, lineContext, spanOf);
+            const before = previousOf(
+              timeline,
+              segment.lineId,
+              slot,
+              lineContext,
+              spanOf,
+              context?.expectedEnds,
+            );
+            const use = slotUse(timeline.within(segment.lineId, slot), slot, before, sharedContext);
             const change =
               slot.availableSeconds === undefined
                 ? undefined
-                : changeoverAt(target.itemId, lineContext, prev, lineStoppedBefore(slot, prev));
-            const capacity = slotCapacity(target, slot, cycle, change?.seconds ?? 0);
+                : changeoverAt(target.itemId, lineContext, use.prev, use.stopped);
+            const capacity = slotCapacity(
+              target,
+              slot,
+              cycle,
+              use,
+              change?.seconds ?? 0,
+              lineContext,
+            );
             if (capacity === undefined) throw new Error(t.capacityUnknown(slot.date));
             const headroom = Math.max(
               0,
@@ -796,9 +909,9 @@ export const previewSegments = (
             spares.push({ piece, spare: headroom - quantity });
             if (quantity > 0)
               timeline.add(segment.lineId, {
-                startAt: slot.startAt,
-                endAt: slot.endAt,
-                itemId: target.itemId,
+                ...occupantOf(slot, target),
+                productionSeconds: ((quantity / SCALE) * cycle.seconds) / cycle.qty,
+                ...(change === undefined ? {} : { setupSeconds: change.seconds }),
               });
           }
           const roomy = [...spares]
@@ -817,13 +930,15 @@ export const previewSegments = (
               ...(lot > 0 ? { byLot: true } : {}),
             });
         } else {
+          const empty = open.filter((slot) => timeline.within(segment.lineId, slot).length === 0);
+          const places = empty.length > 0 ? empty : open;
           const split = splitEqually(
             segment.quantity,
-            open.length,
+            places.length,
             target.decimalScale,
             target.lotSize,
           );
-          open.forEach((slot, slotIndex) => pieces.push({ slot, quantity: split[slotIndex]! }));
+          places.forEach((slot, slotIndex) => pieces.push({ slot, quantity: split[slotIndex]! }));
         }
       }
     } catch (error) {
@@ -847,17 +962,11 @@ export const previewSegments = (
     for (const { slot, quantity } of pieces) {
       if (!quantity) continue;
       const key = JSON.stringify([target.id, slot.date, segment.lineId, slot.shiftId]);
-      takeLineShift(occupied, {
-        planDate: slot.date,
-        plannedLineId: segment.lineId,
-        plannedShiftId: slot.shiftId,
-        by: ownerName(target.id),
-      });
       if (!limited)
         timeline.add(segment.lineId, {
-          startAt: slot.startAt,
-          endAt: slot.endAt,
-          itemId: target.itemId,
+          ...occupantOf(slot, target),
+          productionSeconds:
+            cycle === null ? null : ((quantity / SCALE) * cycle.seconds) / cycle.qty,
         });
       const holidayIncluded =
         segment.includeHolidays &&
@@ -870,7 +979,7 @@ export const previewSegments = (
         date: slot.date,
         lineId: segment.lineId,
         shiftId: slot.shiftId,
-        quantity,
+        quantity: add(generated.get(key)?.quantity ?? 0, quantity),
         ...(calendarBySegment
           ? {
               source:
@@ -905,28 +1014,6 @@ export const previewSegments = (
       a.plannedLineId.localeCompare(b.plannedLineId) ||
       a.plannedShiftId.localeCompare(b.plannedShiftId),
   );
-  const baseOccupied = takenLineShifts(
-    existing.map((row) => ({ ...row, by: ownerName(row.owner) })),
-    taken,
-  );
-  result.cells = cellsOf(targets, segments, baseOccupied, calendarBySegment, timeline, context);
+  result.cells = cellsOf(targets, segments, plans, calendarBySegment, timeline, context);
   return result;
-};
-
-export const lineShiftItems = (
-  plans: readonly {
-    planDate: string;
-    plannedLineId: string;
-    plannedShiftId: string;
-    itemId: number;
-  }[],
-): LineShiftItems => {
-  const items = new Map<string, Map<string, number>>();
-  for (const plan of plans) {
-    const key = lineDayKey(plan.planDate, plan.plannedLineId);
-    const day = items.get(key) ?? new Map<string, number>();
-    day.set(plan.plannedShiftId, plan.itemId);
-    items.set(key, day);
-  }
-  return items;
 };

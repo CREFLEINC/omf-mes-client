@@ -33,6 +33,7 @@ export interface ProductionPlanEditorStateRow extends ProductionPlanEditorRow {
   baseline: ProductionPlanUpdateBaseline | null;
   versionNo: number | null;
   isDirty: boolean;
+  lineSequenceNo?: number | null;
   savedCycle?: { seconds: number; qty: number } | null;
 }
 
@@ -63,6 +64,7 @@ export const draftFromProductionPlan = (plan: ProductionPlanFact): ProductionPla
   routingId: String(plan.routingId),
   plannedLineId: plan.plannedLineId === null ? '' : String(plan.plannedLineId),
   plannedShiftId: plan.plannedShiftId === null ? '' : String(plan.plannedShiftId),
+  ...(plan.setupMinutes == null ? {} : { setupMinutes: String(plan.setupMinutes) }),
   remarks: plan.remarks ?? '',
 });
 
@@ -73,6 +75,7 @@ const baselineFromProductionPlan = (plan: ProductionPlanFact): ProductionPlanUpd
   routingId: plan.routingId,
   plannedLineId: plan.plannedLineId,
   plannedShiftId: plan.plannedShiftId,
+  ...(plan.setupMinutes == null ? {} : { setupMinutes: plan.setupMinutes }),
   remarks: plan.remarks,
 });
 
@@ -91,6 +94,7 @@ const rowFromProductionPlan = (
   draft: draftFromProductionPlan(plan),
   baseline: baselineFromProductionPlan(plan),
   versionNo: plan.versionNo,
+  ...(plan.lineSequenceNo == null ? {} : { lineSequenceNo: plan.lineSequenceNo }),
   errors: {},
   ...(plan.standardCycle !== undefined ? { savedCycle: plan.standardCycle } : {}),
 });

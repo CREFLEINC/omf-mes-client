@@ -18,6 +18,9 @@ export interface ProductionPlanFact {
   routingId: number;
   plannedLineId: number | null;
   plannedShiftId: number | null;
+  lineSequenceNo?: number | null;
+  setupMinutes?: number | null;
+  expectedDurationSec?: number | null;
   statusCode: string;
   confirmedAt: string | null;
   remarks: string | null;

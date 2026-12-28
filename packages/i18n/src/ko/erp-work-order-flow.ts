@@ -439,10 +439,6 @@ export const erpWorkOrderFlow = {
       enter: (plan: string, fieldWithJosa: string): string =>
         `${plan}의 ${fieldWithJosa} 입력해 주세요`,
       chooseLine: (plan: string): string => `${plan}의 생산 라인을 선택해 주세요`,
-      slotTaken: (plan: string, where: string, holder: string): string =>
-        `${plan}: ${where}에는 이미 다른 계획(${holder})이 있습니다. 날짜, 생산 라인 또는 교대를 변경해 주세요`,
-      slotChecking: '같은 라인과 교대의 다른 계획을 확인하는 중입니다',
-      slotCheckFailed: '같은 라인과 교대의 다른 계획을 확인하지 못했습니다. 다시 불러와 주세요',
       planBomMissing: (plan: string): string =>
         `${plan}에 사용할 ERP 기본 BOM이 하나로 지정되지 않아 저장할 수 없습니다. ERP 담당자에게 확인을 요청해 주세요`,
       planRoutingMissing: (plan: string): string =>
@@ -553,6 +549,7 @@ export const erpWorkOrderFlow = {
         INVALID_DATE: '올바른 날짜를 선택해 주세요.',
         INVALID_QUANTITY: '0보다 큰 수량을 입력해 주세요.',
         INVALID_SELECTION: '목록에서 다시 선택해 주세요.',
+        INVALID_SETUP_MINUTES: '0 ~ 1440 사이의 정수를 입력해 주세요.',
       },
       remove: (rowName: string): string => `${rowName} 삭제`,
       removeShort: '삭제',

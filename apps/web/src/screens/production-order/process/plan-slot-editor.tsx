@@ -5,11 +5,21 @@ import { createPortal } from 'react-dom';
 
 import { dotDate } from './board-period';
 import { useDistributionCalendar } from './distribution-calendar-query';
-import { lineShiftTakenBy, useTakenLineShifts } from './line-day-plans';
+import { changeoverTag } from './distribution-summary';
+import { useLinePlans } from './line-day-plans';
+import { expectedEndsOf, useLineSchedules } from './line-schedules';
+import type { PlanShift } from './plan-shifts';
+import { shiftPlanDate } from './plan-view-model';
 import { isPastPlanningDate, pastPlanningDateMessage } from './planning-date-policy';
 import { planningDayKey, planningDayMessage, usePlanningDays } from './planning-working-days';
 import { formatQty } from './process-model';
-import type { StandardCycle } from './segmented-distribution-model';
+import {
+  distributionCells,
+  type CycleOperation,
+  type DistributionTarget,
+  type ExistingPlan,
+  type StandardCycle,
+} from './segmented-distribution-model';
 import { fillableQty, lotNotice } from './lot-multiple';
 
 export interface PlanSlot {
@@ -27,6 +37,8 @@ const t = messages.erpWoPlanning.slotEditor;
 const MIN_WIDTH = 132;
 const MIN_HEIGHT = 30;
 const GAP = 8;
+const SCHEDULE_LOOKBACK_DAYS = 7;
+const SLOT = 'slot';
 
 export const PlanSlotEditor = ({
   anchor,
@@ -39,6 +51,11 @@ export const PlanSlotEditor = ({
   cycle,
   blockedReason,
   orderIds,
+  itemId,
+  cycleOperations,
+  processIds,
+  shifts,
+  existing,
   onAdd,
   onClose,
 }: {
@@ -52,6 +69,11 @@ export const PlanSlotEditor = ({
   cycle?: StandardCycle | null;
   blockedReason?: string;
   orderIds: readonly number[];
+  itemId?: number;
+  cycleOperations?: readonly CycleOperation[];
+  processIds?: readonly number[];
+  shifts?: readonly PlanShift[];
+  existing: readonly Omit<ExistingPlan, 'owner'>[];
   onAdd: (qty: string) => void;
   onClose: () => void;
 }) => {
@@ -87,16 +109,25 @@ export const PlanSlotEditor = ({
   }, [anchor, onClose]);
 
   const lineId = Number(slot.lineId);
-  const taken = useTakenLineShifts(
-    plantId ? [plantId] : [],
+  const plants = plantId ? [plantId] : [];
+  const others = useLinePlans(plants, slot.planDate, slot.planDate, orderIds, plantId !== null);
+  const schedules = useLineSchedules(
+    plants,
+    shiftPlanDate(slot.planDate, -SCHEDULE_LOOKBACK_DAYS),
     slot.planDate,
-    slot.planDate,
-    orderIds,
-    plantId !== null,
+    plantId !== null && Boolean(cycle),
   );
-  const otherBy = taken.data
-    ? lineShiftTakenBy(taken.data, slot.planDate, slot.lineId, slot.shiftId)
-    : undefined;
+  const lineItemIds =
+    itemId === undefined
+      ? []
+      : [
+          ...new Set([
+            itemId,
+            ...(others.data ?? [])
+              .filter((plan) => plan.lineId === slot.lineId)
+              .flatMap((plan) => (plan.itemId === undefined ? [] : [plan.itemId])),
+          ]),
+        ].slice(0, 20);
   const calendar = usePlanningDays(
     plantId ? [{ plantId, productionLineId: lineId, from: slot.planDate, to: slot.planDate }] : [],
   );
@@ -104,28 +135,63 @@ export const PlanSlotEditor = ({
     ? calendar.data?.get(planningDayKey(plantId, lineId, slot.planDate))
     : undefined;
   const capacity = useDistributionCalendar(
-    plantId && cycle
+    plantId && cycle && !others.isPending
       ? [
           {
-            key: 'slot',
+            key: SLOT,
             plantId,
             productionLineId: lineId,
             from: slot.planDate,
             to: slot.planDate,
             capacity: { cycleTimeSec: cycle.seconds, decimalScale: decimalScale ?? 0 },
+            ...(processIds?.[0] === undefined ? {} : { processId: processIds[0] }),
+            ...(lineItemIds.length > 0 ? { itemIds: lineItemIds } : {}),
           },
         ]
       : [],
   );
-  const seconds = capacity.data
-    ?.get('slot')
-    ?.days.find((item) => item.date === slot.planDate)
-    ?.shifts?.find((shift) => String(shift.shiftId) === slot.shiftId)?.availableSeconds;
   const scale = 10 ** (decimalScale ?? 6);
-  const max =
-    cycle && seconds !== undefined
-      ? Math.floor((seconds * cycle.qty * scale) / cycle.seconds + 1e-9) / scale
+  const resolved = capacity.data?.get(SLOT);
+  const target: DistributionTarget = {
+    id: SLOT,
+    label: slot.lineName,
+    unit,
+    pending: remaining,
+    lines: [{ id: lineId, code: '', name: slot.lineName }],
+    ...(itemId === undefined ? {} : { itemId }),
+    ...(decimalScale === undefined ? {} : { decimalScale }),
+    ...(cycleOperations === undefined ? {} : { cycleOperations }),
+    ...(cycle ? { bottleneckCycleTimeSec: cycle.seconds, cycleQty: cycle.qty } : {}),
+    ...(shifts === undefined ? {} : { shifts }),
+  };
+  const cell =
+    cycle && resolved !== undefined && others.data !== undefined
+      ? distributionCells(
+          [target],
+          [
+            {
+              id: SLOT,
+              owner: SLOT,
+              start: slot.planDate,
+              end: slot.planDate,
+              lineId: slot.lineId,
+              shiftId: slot.shiftId,
+              mode: 'equal',
+              quantity: String(remaining),
+              daily: {},
+              includeHolidays: true,
+            },
+          ],
+          existing.map((row) => ({ ...row, owner: SLOT })),
+          new Map([[SLOT, resolved.days]]),
+          others.data,
+          {
+            lines: new Map(resolved.line === undefined ? [] : [[SLOT, resolved.line]]),
+            expectedEnds: expectedEndsOf(schedules.data),
+          },
+        )[0]
       : undefined;
+  const max = cell?.capacity;
 
   const [qty, setQty] = useState(String(remaining));
   const [touched, setTouched] = useState(false);
@@ -141,39 +207,38 @@ export const PlanSlotEditor = ({
   const value = Number(text);
   const facts = [
     max === undefined ? null : t.max(formatQty(max)),
+    cell?.changeover === undefined ? null : changeoverTag(cell.changeover),
     t.remaining(formatQty(remaining)),
   ]
     .filter(Boolean)
     .join(', ');
   const offLot = value < remaining ? lotNotice(value, lotSize, remaining) : null;
-  const takenUnknown = plantId !== null && !taken.isSuccess && !taken.isError;
+  const checking =
+    plantId !== null &&
+    (others.isLoading || capacity.isLoading || (Boolean(cycle) && schedules.isPending));
   const [tone, message]: [Tone, string] =
     blockedReason !== undefined
       ? ['error', blockedReason]
       : isPastPlanningDate(slot.planDate)
         ? ['error', pastPlanningDateMessage()]
-        : otherBy !== undefined
-          ? ['error', t.takenBy(otherBy)]
-          : taken.isError
-            ? ['error', t.takenCheckFailed]
-            : remaining <= 0
-              ? ['error', t.noRemaining]
-              : text === '' || !Number.isFinite(value) || value <= 0
-                ? ['error', t.enterQty(facts)]
-                : value > remaining
-                  ? ['error', t.overRemaining(formatQty(remaining))]
-                  : Math.abs(value * scale - Math.round(value * scale)) >= 0.00001
-                    ? [
-                        'error',
-                        (decimalScale ?? 0) === 0 ? t.integerOnly : t.decimals(decimalScale ?? 0),
-                      ]
-                    : max !== undefined && value > max
-                      ? ['warn', t.overMax(facts, formatQty(Number((value - max).toFixed(6))))]
-                      : offLot !== null
-                        ? ['warn', offLot]
-                        : ['info', takenUnknown ? t.checking(facts) : facts];
+        : remaining <= 0
+          ? ['error', t.noRemaining]
+          : text === '' || !Number.isFinite(value) || value <= 0
+            ? ['error', t.enterQty(facts)]
+            : value > remaining
+              ? ['error', t.overRemaining(formatQty(remaining))]
+              : Math.abs(value * scale - Math.round(value * scale)) >= 0.00001
+                ? [
+                    'error',
+                    (decimalScale ?? 0) === 0 ? t.integerOnly : t.decimals(decimalScale ?? 0),
+                  ]
+                : max !== undefined && value > max
+                  ? ['warn', t.overMax(facts, formatQty(Number((value - max).toFixed(6))))]
+                  : offLot !== null
+                    ? ['warn', offLot]
+                    : ['info', checking ? t.checking(facts) : facts];
   const dayNote = tone === 'error' ? null : planningDayMessage(day);
-  const valid = tone !== 'error' && !takenUnknown;
+  const valid = tone !== 'error' && !checking;
 
   const width = Math.max(rect.width, MIN_WIDTH);
   const height = Math.max(rect.height, MIN_HEIGHT);

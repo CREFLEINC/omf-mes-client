@@ -60,8 +60,6 @@ export interface PlanFacts {
   invalid: { plan: string; field: string; master?: 'bom' | 'routing' } | null;
   saveFailed?: boolean;
   missingLine: string | null;
-  slotTaken?: { plan: string; where: string; holder: string } | null;
-  slotCheck?: 'checking' | 'failed' | null;
   totalQty: number;
   confirmedQty: number;
   orderQty: number;
@@ -89,14 +87,6 @@ export const judgePlan = (facts: PlanFacts, next: string): PlanJudgment => {
       ),
     };
   }
-  if (facts.slotTaken) {
-    const { plan, where, holder } = facts.slotTaken;
-    return { complete: false, canConfirm: false, guidance: say(t.slotTaken(plan, where, holder)) };
-  }
-  if (facts.slotCheck === 'failed')
-    return { complete: false, canConfirm: false, guidance: say(t.slotCheckFailed) };
-  if (facts.slotCheck === 'checking')
-    return { complete: false, canConfirm: false, guidance: say(t.slotChecking) };
   if (facts.saveFailed === true) {
     return { complete: false, canConfirm: false, guidance: say(t.saveFailed) };
   }

@@ -1,6 +1,12 @@
 import { messages } from '@omf-mes/i18n';
 
+import { CutHint } from '../../../patterns/cut-hint';
 import { FitLine } from '../../../patterns/fit-line';
+
+const TAIL_LENGTH = 5;
+
+export const codeTail = (code: string): string =>
+  code.length <= TAIL_LENGTH + 2 ? code : `…${code.slice(-TAIL_LENGTH)}`;
 
 export const WeeklyPlanCard = ({
   itemCode,
@@ -13,6 +19,8 @@ export const WeeklyPlanCard = ({
   selected,
   label,
   controls,
+  sequence,
+  over = false,
   onSelect,
 }: {
   planNo: string;
@@ -27,6 +35,8 @@ export const WeeklyPlanCard = ({
   selected: boolean;
   label: string;
   controls: string;
+  sequence?: number;
+  over?: boolean;
   onSelect: () => void;
 }) => (
   <button
@@ -35,6 +45,7 @@ export const WeeklyPlanCard = ({
     aria-label={label}
     aria-pressed={selected}
     data-confirmed={confirmed}
+    data-over={over || undefined}
     aria-controls={controls}
     onClick={onSelect}
   >
@@ -49,6 +60,12 @@ export const WeeklyPlanCard = ({
     )}
     <span className="erp-wo-week-card-bottom">
       {!showItem && <span className="erp-wo-week-card-dot" aria-hidden="true" />}
+      {sequence !== undefined && <span className="erp-wo-week-seq">{sequence}</span>}
+      {!showItem && other && itemCode && (
+        <CutHint className="erp-wo-week-card-tail" text={itemCode} always>
+          {codeTail(itemCode)}
+        </CutHint>
+      )}
       <span className="erp-wo-week-card-quantity">
         {unit === undefined ? (
           quantity

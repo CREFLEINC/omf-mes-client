@@ -107,6 +107,7 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     namePlaceholder: 'Hãy nhập tên dây chuyền',
     nameViPlaceholder: 'Hãy nhập tên tiếng Việt',
     typePlaceholder: 'Hãy chọn',
+    expectedStopPctHelp: '0 ~ 99.99, để trống là 0',
     departmentHelp:
       'Thông báo phát sinh từ W/O và thiết bị của dây chuyền này sẽ đi theo thiết lập thông báo của phòng ban này. Không kế thừa phòng ban của dây chuyền cấp trên.',
   },
@@ -123,6 +124,7 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
   },
   validation: {
     required: 'Đây là mục bắt buộc nhập.',
+    stopPct: 'Hãy nhập từ 0 đến 99.99, tối đa 2 chữ số thập phân.',
     codeBlank: 'Không đặt được mã chỉ gồm khoảng trắng.',
     parentCycle:
       'Chọn dây chuyền này làm dây chuyền cấp trên sẽ sinh ra vòng lặp. Hãy chọn dây chuyền khác.',
@@ -179,6 +181,7 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     defaultFgLocation: 'Vị trí thành phẩm mặc định',
     defaultScrapLocation: 'Vị trí phế liệu mặc định',
     department: 'Phòng ban phụ trách',
+    expectedStopPct: 'Tỷ lệ dừng dự kiến (%)',
     isActive: 'Sử dụng',
     memberCount: 'Thiết bị trực thuộc',
     itemCount: 'Số sản phẩm',

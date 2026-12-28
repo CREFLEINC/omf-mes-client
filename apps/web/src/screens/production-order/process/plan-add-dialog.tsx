@@ -13,13 +13,7 @@ import {
 import { isPastPlanningDate } from './planning-date-policy';
 import { usePlanningDays, planningDayKey, PlanningDayNotice } from './planning-working-days';
 import { formatQty } from './process-model';
-import {
-  lineShiftTakenBy,
-  lineShiftTakenMessage,
-  takenLineShifts,
-  useTakenLineShifts,
-  type SlotHolder,
-} from './line-day-plans';
+import { sameSlot } from './line-day-plans';
 import { firstShiftId, shiftOptions, usePlanShifts } from './plan-shifts';
 import { shiftPlanDate } from './plan-view-model';
 import type { PlanLine } from './plan-step';
@@ -44,24 +38,18 @@ export interface PlanAddExisting {
   planDate: string;
   plannedLineId: string;
   plannedShiftId: string;
-  orderNo: string;
-  targetId?: string;
-  label?: string;
 }
 const NO_EXISTING: readonly PlanAddExisting[] = [];
-const NO_ORDER_IDS: readonly number[] = [];
 export const PlanAddDialog = ({
   targets,
   initialOrder,
   existing = NO_EXISTING,
-  orderIds = NO_ORDER_IDS,
   onClose,
   onAdd,
 }: {
   targets: readonly PlanAddTarget[];
   initialOrder?: string;
   existing?: readonly PlanAddExisting[];
-  orderIds?: readonly number[];
   onClose: () => void;
   onAdd: (id: string, draft: ProductionPlanDraft) => void;
 }) => {
@@ -73,15 +61,16 @@ export const PlanAddDialog = ({
     targets.find((target) => target.id === initialOrder) ??
     (targets.length === 1 ? targets[0] : undefined);
   const [id, setId] = useState(initial?.id ?? '');
-  const here = takenLineShifts(existing.map((row) => ({ ...row, by: row.orderNo })));
-  const freeDate = (planDate: string, lineId: string, shift: string) => {
+  const freeDate = (planDate: string, lineId: string, shiftId: string) => {
+    const planned = (date: string) =>
+      lineId !== '' &&
+      existing.some(
+        (row) =>
+          row.plannedLineId === lineId &&
+          sameSlot({ date: row.planDate, shiftId: row.plannedShiftId }, { date, shiftId }),
+      );
     let date = planDate;
-    for (
-      let day = 0;
-      day < 366 && date && lineShiftTakenBy(here, date, lineId, shift) !== undefined;
-      day++
-    )
-      date = shiftPlanDate(date, 1);
+    for (let day = 0; day < 366 && date && planned(date); day++) date = shiftPlanDate(date, 1);
     return date;
   };
   const defaultShift = (target: PlanAddTarget | undefined, lineValue: string) =>
@@ -151,47 +140,12 @@ export const PlanAddDialog = ({
         ),
       )
     : undefined;
-  const slotReady = draft.planDate !== '' && draft.plannedLineId !== '';
-  const taken = useTakenLineShifts(
-    target?.plantId ? [target.plantId] : [],
-    draft.planDate,
-    draft.planDate,
-    orderIds,
-    slotReady,
-  );
-  const hereRow = slotReady
-    ? existing.find(
-        (row) =>
-          lineShiftTakenBy(
-            takenLineShifts([{ ...row, by: row.orderNo }]),
-            draft.planDate,
-            draft.plannedLineId,
-            draft.plannedShiftId,
-          ) !== undefined,
-      )
-    : undefined;
-  const otherBy =
-    slotReady && hereRow === undefined && taken.data !== undefined
-      ? lineShiftTakenBy(taken.data, draft.planDate, draft.plannedLineId, draft.plannedShiftId)
-      : undefined;
-  const takenBy: SlotHolder | undefined =
-    hereRow !== undefined
-      ? hereRow.targetId === id && hereRow.label !== undefined
-        ? { by: hereRow.orderNo, plan: hereRow.label }
-        : { by: hereRow.orderNo }
-      : otherBy === undefined
-        ? undefined
-        : { by: otherBy };
-  const slotUnknown = slotReady && takenBy === undefined && !!target?.plantId && !taken.isSuccess;
-  const lineName = target?.lines.find((line) => String(line.id) === draft.plannedLineId)?.name;
   const qty = Number(draft.plannedQty);
   const scale = 10 ** (target?.decimalScale ?? 6);
   const offLot =
     target && qty < target.remaining ? lotNotice(qty, target.lotSize, target.remaining) : null;
   const valid =
     !!target &&
-    takenBy === undefined &&
-    !slotUnknown &&
     target.remaining > 0 &&
     !isPastPlanningDate(draft.planDate) &&
     Number.isFinite(qty) &&
@@ -346,22 +300,7 @@ export const PlanAddDialog = ({
             {offLot}
           </p>
         )}
-        {takenBy !== undefined ? (
-          <p className="erp-wo-planning-day-notice is-taken" role="alert">
-            {messages.erpWoPlanning.slots.pickOtherHint(
-              lineShiftTakenMessage(
-                draft.planDate,
-                lineName ?? t.thisLine,
-                planShifts.shiftName(draft.plannedShiftId),
-                takenBy,
-              ),
-            )}
-          </p>
-        ) : taken.isError ? (
-          <p className="erp-wo-planning-day-notice is-taken" role="alert">
-            {t.takenCheckFailed}
-          </p>
-        ) : shifts?.length === 0 && draft.plannedLineId !== '' ? (
+        {shifts?.length === 0 && draft.plannedLineId !== '' ? (
           <p className="erp-wo-planning-day-notice is-taken" role="alert">
             {t.noShiftsRegistered}
           </p>

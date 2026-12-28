@@ -58943,6 +58943,7 @@ export interface components {
        * @example 3001
        */
       defaultFgLocationId?: number | null;
+      expectedStopPct?: number | null;
       /**
        * Format: int64
        * @deprecated
@@ -58999,6 +59000,7 @@ export interface components {
        * @example 3001
        */
       defaultFgLocationId?: number | null;
+      expectedStopPct?: number | null;
       /**
        * Format: int64
        * @deprecated
@@ -59041,6 +59043,7 @@ export interface components {
        * @example 3001
        */
       defaultFgLocationId?: number | null;
+      expectedStopPct?: number | null;
       /**
        * Format: int64
        * @deprecated
@@ -74939,6 +74942,8 @@ export interface components {
        * @example 1001
        */
       plannedShiftId?: number;
+      lineSequenceNo?: number;
+      setupMinutes?: number;
       /**
        * @description 생산계획의 상태 — 작성중(DRAFT) · 확정(CONFIRMED). ⛔ 확정 뒤에는 수정·삭제가 막힌다(400 STATE_LOCKED) — :confirm 이 그 전이를 만든다. ⛔ 시스템 소유다 — 고객이 W-06-06 에서 이 값을 편집하면 안 된다. ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=PRODUCTION_PLAN_STATUS 로 받는다(공유계약 G-32 · 2026-09-02 등재). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다.
        * @example DRAFT
@@ -75032,6 +75037,7 @@ export interface components {
        * @example 1001
        */
       plannedShiftId?: number;
+      setupMinutes?: number | null;
       splitOfPlanId?: components['schemas']['ProductionPlanSplitRef'];
       /** @example 값 */
       remarks?: string;
@@ -75086,6 +75092,7 @@ export interface components {
        * @example 1001
        */
       plannedShiftId?: number | null;
+      setupMinutes?: number | null;
       /**
        * @description 명시적 null = 해제(비움으로 되돌림) · 필드 생략 = 기존 값 유지. 근거: omf-mes#200·#201
        * @example 값

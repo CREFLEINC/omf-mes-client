@@ -11,7 +11,10 @@ import type { DocumentLinePaths } from './document-lines';
 import type { LightReadPaths } from './light-reads';
 import type { ListExtraPaths } from './list-extras';
 import type { MaterialStockPaths } from './material-stock';
-import type { paths as PlanningPaths } from './generated/planning-calendar';
+import type {
+  components as PlanningComponents,
+  paths as PlanningPaths,
+} from './generated/planning-calendar';
 import type {
   components as StockDirectRegistrationComponents,
   paths as StockDirectRegistrationPaths,
@@ -1953,6 +1956,80 @@ export interface PlanPostponePaths {
   };
 }
 
+export interface ProductionPlanReorder {
+  plannedLineId: number;
+  planDate: string;
+  plannedShiftId: number;
+  productionPlanIds: number[];
+}
+
+export interface LineSchedulePlan {
+  productionPlanId: number;
+  planNo: string;
+  itemId: number;
+  planDate: string;
+  plannedShiftId: number;
+  lineSequenceNo: number | null;
+  progressCode: 'NOT_STARTED' | 'IN_PROGRESS' | 'FINISHED';
+  isStale: boolean;
+  remainingQty: number;
+  plannedStartAt: string | null;
+  plannedEndAt: string | null;
+  setupMinutes: number | null;
+  expectedSetupStartAt: string | null;
+  expectedStartAt: string | null;
+  expectedEndAt: string | null;
+  delayMinutes: number | null;
+  exceedsShift: boolean | null;
+}
+
+export interface LineSchedule {
+  productionLineId: number;
+  expectedStopPct: number;
+  plans: LineSchedulePlan[];
+}
+
+export interface LineScheduleResponse {
+  calculatedAt: string;
+  items: LineSchedule[];
+}
+
+export interface LineSchedulePaths {
+  '/planning/production-plans:reorder': Unused & {
+    parameters: NoParameters;
+    get?: never;
+    put?: never;
+    post: Op<
+      { query?: never; header: IdemHeader; path?: never; cookie?: never },
+      { content: { 'application/json': ProductionPlanReorder } },
+      Omit<PlanPostponeErrors, 404> & {
+        200: Json<{ items: PlanningComponents['schemas']['ProductionPlan'][] }>;
+        409: Json<components['schemas']['ErrorResponse']>;
+      }
+    >;
+  };
+  '/planning/line-schedules': Unused & {
+    parameters: NoParameters;
+    put?: never;
+    post?: never;
+    get: Op<
+      {
+        query: {
+          plantId: number;
+          planDateFrom: string;
+          planDateTo: string;
+          plannedLineId?: number;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      },
+      never,
+      Omit<PlanPostponeErrors, 404> & { 200: Json<LineScheduleResponse> }
+    >;
+  };
+}
+
 export type ApiPaths = Omit<
   paths,
   | keyof ForwardPaths
@@ -1975,6 +2052,7 @@ export type ApiPaths = Omit<
   SendContentPaths &
   ErpPlantSettingPaths &
   PlanPostponePaths &
+  LineSchedulePaths &
   MaterialReadinessPaths &
   MaterialStockPaths &
   ListExtraPaths &

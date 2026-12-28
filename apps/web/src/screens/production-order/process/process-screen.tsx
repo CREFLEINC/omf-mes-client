@@ -45,7 +45,6 @@ import { PlanAddDialog } from './plan-add-dialog';
 import { planQuantities } from './plan-quantities';
 import { deletePlan, runPlanStep } from './plan-runner';
 import { PlanStep } from './plan-step';
-import { lineShiftTakenMessage, slotHolderText, usePlanSlotConflicts } from './line-day-plans';
 import { planProcessIdsOf, usePlanShifts } from './plan-shifts';
 import {
   isPastPlanningDate,
@@ -92,6 +91,7 @@ const PLAN_FIELD_NAMES: Partial<Record<ProductionPlanDraftField, string>> = {
   plannedQty: tp.plan.columns.plannedQty,
   plannedLineId: tp.plan.columns.line,
   plannedShiftId: tp.plan.columns.shift,
+  setupMinutes: messages.erpWoPlanning.sequence.setup,
   bomId: tp.master.bom,
   routingId: tp.master.routing,
 };
@@ -247,30 +247,6 @@ export const ProcessWorkspace = ({
     })
     .find((entry) => entry !== null);
   const planShifts = usePlanShifts();
-  const slots = usePlanSlotConflicts(
-    editor.rows.map((row) => ({
-      key: row.key,
-      planDate: row.draft.planDate,
-      plannedLineId: row.draft.plannedLineId,
-      plannedShiftId: row.draft.plannedShiftId,
-      by: displayErpOrderNo(order),
-      label: rowName(row),
-      editable: !row.confirmed,
-    })),
-    order.plantId == null ? [] : [order.plantId],
-    [order.productionOrderId],
-  );
-  const slotLineName = (lineId: string) =>
-    lines.data?.items.find((line) => String(line.productionLineId) === lineId)?.lineName ?? '';
-  const slotWhere = (row: (typeof editor.rows)[number]) =>
-    [
-      row.draft.planDate,
-      slotLineName(row.draft.plannedLineId),
-      planShifts.shiftName(row.draft.plannedShiftId),
-    ]
-      .filter(Boolean)
-      .join(' ');
-  const slotTakenRow = unconfirmedRows.find((row) => slots.conflicts.has(row.key));
   const [planFailures, setPlanFailures] = useState<string[]>([]);
   const [planConflict, setPlanConflict] = useState<ApiError | null>(null);
   const plannedTotal = Number(
@@ -291,15 +267,6 @@ export const ProcessWorkspace = ({
         const row = unconfirmedRows.find((entry) => entry.draft.plannedLineId === '');
         return row === undefined ? null : rowName(row);
       })(),
-      slotTaken:
-        slotTakenRow === undefined
-          ? null
-          : {
-              plan: rowName(slotTakenRow),
-              where: slotWhere(slotTakenRow),
-              holder: slotHolderText(slots.conflicts.get(slotTakenRow.key)!),
-            },
-      slotCheck: slots.failed ? 'failed' : slots.checking ? 'checking' : null,
       totalQty: plannedTotal,
       confirmedQty,
       orderQty: order.orderQty,
@@ -939,19 +906,6 @@ export const ProcessWorkspace = ({
               confirmedActionBeside={
                 editor.rows.some((row) => !row.confirmed) || remainingToPlan > 0
               }
-              slotConflictOf={(row) => {
-                const by = slots.conflicts.get(row.key);
-                return by === undefined
-                  ? undefined
-                  : ts.changeSlot(
-                      lineShiftTakenMessage(
-                        row.draft.planDate,
-                        slotLineName(row.draft.plannedLineId),
-                        planShifts.shiftName(row.draft.plannedShiftId),
-                        by,
-                      ),
-                    );
-              }}
               distributionCycle={cycleTime}
               distributionCycleOperations={
                 operations.data ? cycleOperationsOf(operations.data.items) : undefined
@@ -1334,8 +1288,8 @@ export const ProcessWorkspace = ({
             ) : dirtyPlans ? (
               <Button
                 variant="outlined"
-                disabled={planBusy || planOver || slots.conflicts.size > 0}
-                aria-describedby={planOver || slots.conflicts.size > 0 ? remainingId : undefined}
+                disabled={planBusy || planOver}
+                aria-describedby={planOver ? remainingId : undefined}
                 onClick={() => void savePlans(false)}
               >
                 {tp.plan.saveDraft}
@@ -1389,11 +1343,7 @@ export const ProcessWorkspace = ({
             planDate: row.draft.planDate,
             plannedLineId: row.draft.plannedLineId,
             plannedShiftId: row.draft.plannedShiftId,
-            orderNo: displayErpOrderNo(order),
-            targetId: order.productionOrderNo,
-            label: rowName(row),
           }))}
-          orderIds={[order.productionOrderId]}
           onClose={() => setAddOpen(false)}
           onAdd={(_, draft) => {
             setPlanFailures([]);

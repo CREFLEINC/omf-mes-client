@@ -1,0 +1,272 @@
+.erp-wo-sequence {
+  margin-top: var(--space-4);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--outline-variant);
+}
+.erp-wo-sequence-head,
+.erp-wo-timetable-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-height: 32px;
+  font-size: 13px;
+}
+.erp-wo-sequence-head > span {
+  color: var(--on-surface-variant);
+}
+.erp-wo-sequence > ol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.erp-wo-sequence li {
+  display: flex;
+  gap: var(--space-2);
+  padding: 6px var(--space-2);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  line-height: 20px;
+}
+.erp-wo-sequence li[aria-current] {
+  border-color: var(--planning-accent, var(--semantic-info));
+}
+.erp-wo-sequence-no {
+  flex: 0 0 auto;
+  min-width: 12px;
+  font-weight: 700;
+}
+.erp-wo-sequence-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.erp-wo-sequence-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+.erp-wo-sequence-line > strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 500;
+}
+.erp-wo-sequence-line.is-sub {
+  color: var(--on-surface-variant);
+  font-size: 12px;
+}
+.erp-wo-sequence-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.erp-wo-sequence-chip {
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+.erp-wo-sequence-chip.is-late {
+  background: #fdeebf;
+  color: #5b4300;
+}
+.erp-wo-sequence-chip.is-over {
+  background: #ffdcc7;
+  color: #7a2c00;
+}
+.erp-wo-sequence-note {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font-size: 12px;
+  line-height: 20px;
+}
+.erp-wo-sequence-note.is-error {
+  color: var(--semantic-error-text);
+}
+.erp-wo-sequence-moves {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 2px;
+}
+.erp-wo-sequence-moves > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--on-surface);
+  cursor: pointer;
+}
+.erp-wo-sequence-moves > button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+.erp-wo-sequence-moves > button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.erp-wo-timetable {
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--outline-variant);
+}
+.erp-wo-timetable-head > button {
+  margin-left: auto;
+}
+.erp-wo-timetable-body {
+  position: relative;
+  padding-bottom: 22px;
+  font-size: 12px;
+}
+.erp-wo-timetable-scale {
+  position: relative;
+  height: 20px;
+  margin-left: 56px;
+}
+.erp-wo-timetable-scale > span {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  padding-left: 3px;
+  border-left: 1px solid var(--outline-variant);
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+.erp-wo-timetable-lane {
+  display: flex;
+  align-items: center;
+  height: 34px;
+  border-top: 1px solid var(--outline-variant);
+}
+.erp-wo-timetable-lane > span {
+  flex: 0 0 56px;
+}
+.erp-wo-timetable-lane > div {
+  position: relative;
+  flex: 1 1 auto;
+  height: 26px;
+}
+.erp-wo-timetable-bar {
+  position: absolute;
+  top: 0;
+  box-sizing: border-box;
+  height: 26px;
+  overflow: hidden;
+  line-height: 26px;
+  text-align: center;
+  white-space: nowrap;
+}
+.erp-wo-timetable-bar > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.erp-wo-timetable-bar.is-setup {
+  background: var(--surface-container-highest);
+}
+.erp-wo-timetable-bar.is-other {
+  background: #c9d3e6;
+  color: #1a1c1e;
+}
+.erp-wo-timetable-bar.is-current {
+  background: #1f5fc4;
+  color: #fff;
+}
+.erp-wo-timetable-bar.is-over {
+  border: 1px solid #b34700;
+  background: #ffdcc7;
+  color: #7a2c00;
+  line-height: 24px;
+}
+.erp-wo-timetable-end {
+  position: absolute;
+  inset: 20px 0 0 56px;
+  pointer-events: none;
+}
+.erp-wo-timetable-end > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 2px solid var(--semantic-error);
+}
+.erp-wo-timetable-end em {
+  position: absolute;
+  right: 4px;
+  bottom: 0;
+  color: var(--semantic-error-text);
+  font-style: normal;
+  white-space: nowrap;
+}
+
+.erp-wo-plan-workspace
+  .erp-wo-week-table.is-sheet.is-sheet.is-sheet.is-sheet
+  > tbody
+  > tr
+  > td.has-plans {
+  padding: 0;
+  vertical-align: top;
+}
+.erp-wo-week-table .erp-wo-slot-add.is-labelled {
+  gap: 2px;
+  font-size: 12px;
+}
+.erp-wo-week-seq {
+  flex: 0 0 auto;
+  min-width: 10px;
+  color: var(--on-surface-variant);
+  font-size: 11px;
+  font-weight: 400;
+}
+.erp-wo-plan-workspace
+  .erp-wo-week-table.is-sheet.is-sheet.is-sheet
+  .erp-wo-week-plan.is-quantity-only[data-confirmed]
+  .erp-wo-week-card-bottom {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  min-width: 0;
+}
+.erp-wo-plan-workspace
+  .erp-wo-week-table.is-sheet.is-sheet.is-sheet
+  .erp-wo-week-plan.is-quantity-only[data-confirmed]
+  .erp-wo-week-card-quantity {
+  margin-left: auto;
+}
+.erp-wo-week-card-tail {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--on-surface-variant);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.erp-wo-plan-workspace
+  .erp-wo-week-table.is-sheet.is-sheet.is-sheet
+  .erp-wo-week-plan-other.is-quantity-only[data-confirmed] {
+  background: var(--surface-container);
+}
+.erp-wo-plan-workspace
+  .erp-wo-week-table.erp-wo-week-table.erp-wo-week-table.erp-wo-week-table
+  .erp-wo-week-plan[data-over][data-confirmed],
+.erp-wo-plan-workspace .erp-wo-slot-taken.is-over {
+  background: #ffdcc7;
+  color: #7a2c00;
+}
+.erp-wo-plan-workspace
+  .erp-wo-week-table.erp-wo-week-table.erp-wo-week-table
+  .erp-wo-week-plan[data-over]
+  :is(.erp-wo-week-card-quantity > *, .erp-wo-week-card-tail, .erp-wo-week-seq) {
+  color: #7a2c00;
+}

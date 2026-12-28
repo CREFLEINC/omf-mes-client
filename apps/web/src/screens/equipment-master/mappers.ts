@@ -22,6 +22,9 @@ const optionalIdToText = (id: number | null | undefined): string =>
 
 const textToOptionalId = (value: string): number | null => (value === '' ? null : Number(value));
 
+const textToOptionalNumber = (value: string): number | null =>
+  value.trim() === '' ? null : Number(value);
+
 export const NAME_VI_MAX = 200;
 
 const nameViOrNull = (value: string): string | null => {
@@ -38,6 +41,7 @@ export const groupToFormValues = (group: EquipmentGroup): GroupFormValues => ({
   parentGroupId: optionalIdToText(group.parentGroupId),
   defaultFgLocationId: optionalIdToText(group.defaultFgLocationId),
   departmentId: optionalIdToText(group.departmentId),
+  expectedStopPct: group.expectedStopPct == null ? '' : String(group.expectedStopPct),
 });
 
 export const emptyGroupFormValues = (): GroupFormValues => ({
@@ -49,6 +53,7 @@ export const emptyGroupFormValues = (): GroupFormValues => ({
   parentGroupId: '',
   defaultFgLocationId: '',
   departmentId: '',
+  expectedStopPct: '',
 });
 
 export const toGroupUpdate = (
@@ -62,6 +67,7 @@ export const toGroupUpdate = (
   parentGroupId: textToOptionalId(values.parentGroupId),
   defaultFgLocationId: textToOptionalId(values.defaultFgLocationId),
   departmentId: textToOptionalId(values.departmentId),
+  expectedStopPct: textToOptionalNumber(values.expectedStopPct),
 });
 
 export const toGroupCreate = (values: GroupFormValues): EquipmentGroupCreate => ({
@@ -78,7 +84,8 @@ export const isSameGroupValues = (a: GroupFormValues, b: GroupFormValues): boole
   a.groupTypeCode === b.groupTypeCode &&
   a.parentGroupId === b.parentGroupId &&
   a.defaultFgLocationId === b.defaultFgLocationId &&
-  a.departmentId === b.departmentId;
+  a.departmentId === b.departmentId &&
+  a.expectedStopPct.trim() === b.expectedStopPct.trim();
 
 export const equipmentToFormValues = (equipment: Equipment): EquipmentFormValues => ({
   equipmentCode: equipment.equipmentCode,
@@ -150,9 +157,6 @@ export const isSameEquipmentValues = (a: EquipmentFormValues, b: EquipmentFormVa
   a.productionLineId === b.productionLineId &&
   a.processId === b.processId &&
   a.calibrationRequired === b.calibrationRequired;
-
-const textToOptionalNumber = (value: string): number | null =>
-  value.trim() === '' ? null : Number(value);
 
 export const emptyInspectionItemValues = (plantId = ''): InspectionItemFormValues => ({
   plantId,
