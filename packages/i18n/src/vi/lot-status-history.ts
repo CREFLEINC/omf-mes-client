@@ -339,6 +339,7 @@ export const lotStatusHistory: Translated<typeof ko.lotStatusHistory> = {
       holdStatus: 'Trạng thái',
       holdQty: 'Số lượng',
       releaseCondition: 'Điều kiện gỡ',
+      remarks: 'Ghi chú',
     },
     times: {
       held: 'Đăng ký',

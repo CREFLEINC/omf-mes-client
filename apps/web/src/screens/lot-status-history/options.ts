@@ -9,11 +9,13 @@ import type { SharedMasterReader } from '../../patterns/shared-master-list';
 export const LOT_TYPE_GROUP_CODE = 'LOT_TYPE';
 export const LOT_STATUS_GROUP_CODE = 'LOT_STATUS';
 export const LOT_HOLD_REASON_GROUP_CODE = 'LOT_HOLD_REASON';
+export const LOT_HOLD_RELEASE_REASON_GROUP_CODE = 'LOT_HOLD_RELEASE_REASON';
 export const WIP_ADJUST_REASON_GROUP_CODE = 'WIP_ADJUST_REASON';
 export type LotCodeGroupCode =
   | typeof LOT_TYPE_GROUP_CODE
   | typeof LOT_STATUS_GROUP_CODE
   | typeof LOT_HOLD_REASON_GROUP_CODE
+  | typeof LOT_HOLD_RELEASE_REASON_GROUP_CODE
   | typeof WIP_ADJUST_REASON_GROUP_CODE;
 
 export interface LotCodeOption {
@@ -45,6 +47,7 @@ const fetchLotCodeOptions = async (
     codeGroupCode,
     includeInactive:
       codeGroupCode === LOT_HOLD_REASON_GROUP_CODE ||
+      codeGroupCode === LOT_HOLD_RELEASE_REASON_GROUP_CODE ||
       codeGroupCode === WIP_ADJUST_REASON_GROUP_CODE,
   });
 
@@ -79,6 +82,9 @@ export const useLotStatusOptions = (): UseQueryResult<LotCodeOptionsResult> =>
 
 export const useLotHoldReasonOptions = (): UseQueryResult<LotCodeOptionsResult> =>
   useLotCodeOptions(LOT_HOLD_REASON_GROUP_CODE);
+
+export const useLotHoldReleaseReasonOptions = (): UseQueryResult<LotCodeOptionsResult> =>
+  useLotCodeOptions(LOT_HOLD_RELEASE_REASON_GROUP_CODE);
 
 export const useWipAdjustReasonOptions = (): UseQueryResult<LotCodeOptionsResult> =>
   useLotCodeOptions(WIP_ADJUST_REASON_GROUP_CODE);

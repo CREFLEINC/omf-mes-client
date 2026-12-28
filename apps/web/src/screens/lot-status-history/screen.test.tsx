@@ -38,6 +38,11 @@ type LotTypeState = 'ready' | 'empty' | 'error';
 const codeRoute = (typeState: LotTypeState = 'ready'): StubRoute =>
   route('/mdm/code-values', (request) => {
     const group = new URL(request.url).searchParams.get('codeGroupCode');
+    if (group === 'LOT_HOLD_RELEASE_REASON') {
+      return jsonResponse(
+        list([{ code: 'RETEST_FAIL', codeName: '재검사 불합격', displayOrder: 1, isActive: true }]),
+      );
+    }
     if (group === 'LOT_TYPE' && typeState === 'error') {
       return jsonResponse({ message: '합성 오류' }, { status: 500 });
     }
@@ -203,6 +208,7 @@ const holdRoutes = (holdStatus = 200, userStatus = 200, actorTotal = 2): StubRou
               heldAt: '2026-08-21T09:00:00+09:00',
               holdQty: null,
               releaseCondition: '합성 해제 조건',
+              remarks: '합성 등록 비고',
             },
             {
               lotHoldId: 702,
@@ -214,6 +220,19 @@ const holdRoutes = (holdStatus = 200, userStatus = 200, actorTotal = 2): StubRou
               releasedBy: 602,
               releasedAt: '2026-08-20T10:00:00+09:00',
               holdQty: 0,
+              releaseReasonCode: 'RETEST_FAIL',
+              remarks: '합성 해제 비고',
+            },
+            {
+              lotHoldId: 704,
+              lotId: 401,
+              reasonCode: 'SAMPLE_REASON_DISPOSED',
+              statusCode: 'SAMPLE_RELEASED',
+              heldAt: '2026-08-17T09:00:00+09:00',
+              releasedAt: '2026-08-18T10:00:00+09:00',
+              releaseReasonCode: 'DISPOSITION_SCRAP',
+              holdQty: 3,
+              remarks: '처분 전 등록 비고',
             },
           ]
         : [
@@ -722,7 +741,62 @@ describe('Lot Status 화면 shell', () => {
     expect(reasons).toEqual(['OQC 판정 취소', '보류 등록 취소 · 잘못 등록', 'C99 (목록에 없음)']);
   });
 
-  it('열린·해제 보류 문서를 5열 서버 페이지로 이동한다', async () => {
+  it('LOT 변경 이력의 처리 사유는 보류를 해제할 때 고른 사유이고, 다른 판정은 판정 이름 그대로다', async () => {
+    const status = (id: number, transitionCode: string) => ({
+      lotStatusHistoryId: id,
+      lotId: 401,
+      lotNo: 'SAMPLE-LOT-001',
+      fromStatusCode: 'SAMPLE_PENDING',
+      toStatusCode: 'SAMPLE_NORMAL',
+      transitionCode,
+      changedBy: 601,
+      changedAt: `2026-08-21T1${String(id)}:00:00+09:00`,
+    });
+    const released = (id: number, releaseReasonCode: string) => ({
+      lotHoldId: 800 + id,
+      eventTypeCode: 'RELEASED',
+      occurredAt: `2026-08-21T1${String(id)}:00:00+09:00`,
+      lotId: 401,
+      lotNo: 'SAMPLE-LOT-001',
+      actorId: 601,
+      reasonCode: 'SAMPLE_REASON_HELD',
+      releaseReasonCode,
+    });
+    renderScreen('/quality/lot-status?lot=401', 'ready', [
+      ...detailRoutes(),
+      ...holdRoutes(),
+      route('/trace/lot-status-events', () =>
+        jsonResponse({
+          items: [status(5, 'C7'), status(4, 'C4')],
+          page: { page: 1, size: 200, total: 2 },
+        }),
+      ),
+      route('/quality/lot-hold-events', () =>
+        jsonResponse({
+          items: [
+            released(5, 'RETEST_FAIL'),
+            released(4, 'RETEST_FAIL'),
+            released(3, 'RETEST_FAIL'),
+          ],
+          page: { page: 1, size: 200, total: 3 },
+        }),
+      ),
+    ]);
+    const detail = await screen.findByRole('region', { name: 'LOT 상세' });
+    await openHistoryTab(detail, 'LOT 변경 이력');
+    const timeline = await within(detail).findByRole('table', { name: 'LOT 변경 이력' });
+
+    await waitFor(() =>
+      expect(
+        within(timeline)
+          .getAllByRole('row')
+          .slice(1)
+          .map((row) => within(row).getAllByRole('cell').at(-1)?.textContent),
+      ).toEqual(['재검사 불합격', '합격', '재검사 불합격']),
+    );
+  });
+
+  it('열린·해제 보류 문서를 비고까지 6열 서버 페이지로 이동한다', async () => {
     const { urls } = renderScreen('/quality/lot-status?lot=401', 'ready', [
       ...detailRoutes(),
       ...holdRoutes(),
@@ -732,15 +806,25 @@ describe('Lot Status 화면 shell', () => {
     await openHistoryTab(detail, '보류 이력');
     const holds = await within(detail).findByRole('table', { name: '보류 이력' });
 
-    expect(within(holds).getAllByRole('columnheader')).toHaveLength(5);
+    expect(within(holds).getAllByRole('columnheader')).toHaveLength(6);
+    expect(within(holds).getByText('비고')).toBeVisible();
+    expect(
+      [...holds.querySelectorAll('.lot-hold-remarks')].map((cell) =>
+        [...cell.children].map((line) => line.textContent),
+      ),
+    ).toEqual([
+      ['합성 등록 비고', '—'],
+      ['—', '합성 해제 비고'],
+      ['처분 전 등록 비고', '—'],
+    ]);
     expect(within(holds).getByText('상태')).toBeVisible();
     expect(within(holds).getByText('보류 중')).toBeVisible();
-    expect(within(holds).getAllByText('해제')).toHaveLength(3);
+    expect(within(holds).getAllByText('해제')).toHaveLength(5);
     expect(within(holds).getByText('전량')).toBeVisible();
     expect(within(holds).getByText('0')).toBeVisible();
     expect(within(holds).getAllByText(/· 합성 등록자$/)).toHaveLength(2);
     expect(within(holds).getByText(/· 합성 해제자$/)).toBeVisible();
-    expect(within(holds).getAllByText('등록')).toHaveLength(2);
+    expect(within(holds).getAllByText('등록')).toHaveLength(3);
     expect(within(detail).getByText('총 51건')).toBeVisible();
     expect(within(detail).getByText('1 / 2')).toBeVisible();
     expect(lastRequest(urls, '/quality/lot-holds')?.searchParams.get('open')).toBe('false');

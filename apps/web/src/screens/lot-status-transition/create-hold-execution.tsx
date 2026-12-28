@@ -32,11 +32,14 @@ const t = messages.lotStatusTransition.create;
 const tReason = messages.lotStatusTransition.reason;
 const ROOT_KEY = ['lot-status-transition'] as const;
 const HISTORY_KEY = ['lot-status-history'] as const;
+const CONDITION_TARGET = 'INSPECTION_PENDING';
+const DEFAULT_CONDITION = messages.materialDefect.hold.releaseConditionDefault;
 
 interface Draft {
   mode: 'FULL' | 'PARTIAL';
   holdQty: string;
   reasonCode: string;
+  releaseCondition: string;
   remarks: string;
 }
 
@@ -44,6 +47,7 @@ interface Validation {
   body: LotHoldCreate | null;
   quantityError?: string;
   reasonError?: string;
+  conditionError?: string;
 }
 
 const validate = (
@@ -58,7 +62,9 @@ const validate = (
       ? undefined
       : text === '' || !Number.isFinite(quantity) || quantity <= 0
         ? t.quantityPositive
-        : props.maxHoldQty === undefined || !Number.isFinite(props.maxHoldQty)
+        : props.maxHoldQty === undefined ||
+            !Number.isFinite(props.maxHoldQty) ||
+            props.uomId === undefined
           ? t.quantityUnknown
           : quantity > props.maxHoldQty
             ? t.quantityMax(String(props.maxHoldQty))
@@ -71,17 +77,23 @@ const validate = (
       : isKnownReason(reasons.options, reasonCode)
         ? undefined
         : tReason.unknown);
+  const needsCondition = props.targetLotStatusCode === CONDITION_TARGET;
+  const releaseCondition = draft.releaseCondition.trim();
+  const conditionError =
+    needsCondition && releaseCondition === '' ? t.releaseConditionRequired : undefined;
   const remarks = draft.remarks.trim();
   return {
     quantityError,
     reasonError,
+    conditionError,
     body:
-      quantityError === undefined && reasonError === undefined
+      quantityError === undefined && reasonError === undefined && conditionError === undefined
         ? {
             lots: [{ lotId: props.lotId, versionNo: props.versionNo }],
-            ...(draft.mode === 'PARTIAL' ? { holdQty: quantity } : {}),
+            ...(draft.mode === 'PARTIAL' ? { holdQty: quantity, uomId: props.uomId } : {}),
             reasonCode,
             targetLotStatusCode: props.targetLotStatusCode,
+            ...(needsCondition ? { releaseCondition } : {}),
             ...(remarks === '' ? {} : { remarks }),
           }
         : null,
@@ -93,6 +105,7 @@ export interface CreateHoldExecutionProps {
   lotNo: string;
   versionNo: number;
   maxHoldQty: number | undefined;
+  uomId: number | undefined;
   warehouseId: number | undefined;
   locationId: number | undefined;
   targetLotStatusCode: string;
@@ -112,6 +125,7 @@ export const CreateHoldExecution = (props: CreateHoldExecutionProps) => {
     mode: 'FULL',
     holdQty: '',
     reasonCode: '',
+    releaseCondition: DEFAULT_CONDITION,
     remarks: '',
   });
   const [confirmation, setConfirmation] = useState<LotHoldCreate | null>(null);
@@ -168,6 +182,7 @@ export const CreateHoldExecution = (props: CreateHoldExecutionProps) => {
             mode: value === 'PARTIAL' ? 'PARTIAL' : 'FULL',
             holdQty: '',
             reasonCode: '',
+            releaseCondition: DEFAULT_CONDITION,
             remarks: '',
           });
           setConfirmation(null);
@@ -214,6 +229,18 @@ export const CreateHoldExecution = (props: CreateHoldExecutionProps) => {
             </p>
           )}
         </div>
+        {props.targetLotStatusCode === CONDITION_TARGET && (
+          <TextField
+            label={t.releaseCondition}
+            required
+            value={draft.releaseCondition}
+            error={validation.conditionError}
+            disabled={write.isSaving}
+            onChange={(event) =>
+              setDraft((current) => ({ ...current, releaseCondition: event.target.value }))
+            }
+          />
+        )}
         <TextArea
           label={t.remarks}
           fullWidth

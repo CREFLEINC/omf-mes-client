@@ -383,6 +383,7 @@ export const LotStatusTransitionPreparation = ({
             lotNo={lot.lotNo}
             versionNo={lot.versionNo}
             maxHoldQty={lot.availableQty}
+            uomId={lot.uomId}
             warehouseId={lot.warehouseId}
             locationId={lot.locationId}
             targetLotStatusCode={selectedTransition.targetLotStatusCode}

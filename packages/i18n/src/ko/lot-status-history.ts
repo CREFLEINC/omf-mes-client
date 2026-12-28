@@ -337,6 +337,7 @@ export const lotStatusHistory = {
       holdStatus: '상태',
       holdQty: '수량',
       releaseCondition: '해제 조건',
+      remarks: '비고',
     },
     times: {
       held: '등록',

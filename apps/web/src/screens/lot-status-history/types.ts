@@ -201,6 +201,7 @@ export interface LotHoldView {
   heldAt: string;
   releasedBy: number | null;
   releasedAt: string | null;
+  releaseReasonCode: string | null;
   remarks: string | null;
   lotStatusCode: string | null;
 }
@@ -219,6 +220,7 @@ export const toLotHoldView = (value: LotHoldResponse): LotHoldView => ({
   heldAt: value.heldAt,
   releasedBy: value.releasedBy ?? null,
   releasedAt: value.releasedAt ?? null,
+  releaseReasonCode: value.releaseReasonCode ?? null,
   remarks: value.remarks ?? null,
   lotStatusCode: value.lotStatusCode ?? null,
 });
@@ -236,6 +238,7 @@ export interface LotHoldEventView {
   holdQty: number | null;
   uomId: number | null;
   releaseCondition: string | null;
+  releaseReasonCode: string | null;
   targetLotStatusCode: string | null;
 }
 
@@ -252,6 +255,7 @@ export const toLotHoldEventView = (value: LotHoldEventResponse): LotHoldEventVie
   holdQty: value.holdQty ?? null,
   uomId: value.uomId ?? null,
   releaseCondition: value.releaseCondition ?? null,
+  releaseReasonCode: value.releaseReasonCode ?? null,
   targetLotStatusCode: value.targetLotStatusCode ?? null,
 });
 

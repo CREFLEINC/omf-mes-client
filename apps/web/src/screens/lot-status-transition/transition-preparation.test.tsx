@@ -21,6 +21,7 @@ const lot = (overrides: Partial<LotStatusCandidate> = {}): LotStatusCandidate =>
   inboundLotId: null,
   inboundLotNo: null,
   itemId: 801,
+  uomId: 51,
   lotStatusCode: 'NORMAL',
   versionNo: 7,
   warehouseId: 31,
@@ -403,6 +404,39 @@ describe('Lot Status 전이 준비', () => {
     });
   });
 
+  it('검사 대기 보류는 해제 조건을 채워 두고, 비우면 막고, 고친 값을 보낸다', async () => {
+    const { requests, user } = renderPreparation(
+      [transitionRoute([transition('CREATE_HOLD', 'INSPECTION_PENDING')]), createRoute()],
+      lot({ availableQty: 20 }),
+    );
+    await chooseTransition(user, '검사 대기');
+    const condition = await screen.findByRole('textbox', { name: /해제 조건/ });
+    expect(condition).toHaveValue('품질 판정 후 해제');
+    await fillFullCreate(user);
+    await user.clear(condition);
+    expect(screen.getByText('해제 조건을 입력하세요')).toBeVisible();
+    expect(screen.getByRole('button', { name: '등록 확인' })).toBeDisabled();
+
+    await user.type(condition, '재검 완료');
+    await user.click(screen.getByRole('button', { name: '등록 확인' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: '보류 등록' }));
+    await waitFor(() =>
+      expect(requests.filter((request) => request.method === 'POST')).toHaveLength(1),
+    );
+    expect(await requests.find((request) => request.method === 'POST')!.json()).toEqual({
+      lots: [{ lotId: 701, versionNo: 7 }],
+      reasonCode: 'SYN_REASON',
+      targetLotStatusCode: 'INSPECTION_PENDING',
+      releaseCondition: '재검 완료',
+    });
+  });
+
+  it('불량 보류에는 해제 조건 칸이 없다', async () => {
+    await prepareCreate();
+    expect(screen.queryByRole('textbox', { name: /해제 조건/ })).toBeNull();
+  });
+
   it('CREATE_HOLD만 영향 확인 뒤 계약 body·새 멱등 키로 등록하고 조회를 갱신한다', async () => {
     const { queryClient, requests, urls, user } = await prepareCreate();
     const related = [
@@ -439,6 +473,7 @@ describe('Lot Status 전이 준비', () => {
     expect(await sent.json()).toEqual({
       lots: [{ lotId: 701, versionNo: 7 }],
       holdQty: 5,
+      uomId: 51,
       reasonCode: 'SYN_REASON',
       targetLotStatusCode: 'DEFECTIVE',
       remarks: '외관 이상으로 보류',
