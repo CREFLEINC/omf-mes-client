@@ -253,7 +253,9 @@ export const ReleaseHoldExecution = (props: ReleaseHoldExecutionProps) => {
               }}
             >
               <Radio value="FULL">{t.full}</Radio>
-              <Radio value="PARTIAL">{t.partial}</Radio>
+              <Radio value="PARTIAL" disabled={props.maxReleaseQty === undefined}>
+                {t.partial}
+              </Radio>
             </RadioGroup>
           </div>
           <div className="lot-status-transition-execution-form">

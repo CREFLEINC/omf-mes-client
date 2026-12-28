@@ -754,6 +754,14 @@ describe('Lot Status 전이 준비', () => {
     });
   });
 
+  it('전량 보류는 일부 해제를 고를 수 없다', async () => {
+    const fullHold = { ...hold(501, 'QUALITY_A'), holdQty: null };
+    await prepareRelease(releaseRoute(), holdRoutes([fullHold], 'W/"11"'), lot({ heldQty: 20 }));
+
+    expect(screen.getByRole('radio', { name: '전량 해제' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: '일부 해제' })).toBeDisabled();
+  });
+
   it('영향을 확인한 요청만 정확한 body·ETag·새 멱등 키로 보내고 관련 조회를 갱신한다', async () => {
     const { queryClient, requests, urls, user } = await prepareRelease(releaseRoute());
     const related = [
