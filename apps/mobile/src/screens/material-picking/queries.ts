@@ -1,9 +1,7 @@
-import { getLocation, readEveryPage } from '@omf-mes/api-client';
-import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { readEveryPage } from '@omf-mes/api-client';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { locationShownName } from '../../patterns/location-label';
-import { locationKeys } from '../../patterns/locations';
 import { runRequest } from '../../patterns/request';
 import type { LotPlace } from './item-level';
 import {
@@ -172,32 +170,6 @@ export const useLotPlaces = (
       }
 
       return [...places.values()].filter((place) => place.qty > 0);
-    },
-  });
-};
-
-export const useLocationNames = (ids: readonly number[]): ReadonlyMap<number, string> => {
-  const { client } = useApiClient();
-  const locationIds = [...new Set(ids)];
-
-  return useQueries({
-    queries: locationIds.map((locationId) => ({
-      queryKey: locationKeys.byId(locationId),
-      queryFn: async () => (await runRequest(() => getLocation(client, locationId))).location,
-    })),
-    combine: (results) => {
-      const names = new Map<number, string>();
-
-      results.forEach((result, index) => {
-        const locationId = locationIds[index];
-        const shown = result.data === undefined ? '' : locationShownName(result.data);
-
-        if (locationId !== undefined && shown !== '') {
-          names.set(locationId, shown);
-        }
-      });
-
-      return names;
     },
   });
 };

@@ -13,6 +13,7 @@ import { useCodeValues } from '../../patterns/code-values';
 import { useLotNos } from '../../patterns/lot-nos';
 import { lotTail } from '../../patterns/lot-short-no';
 import { playErrorTone } from '../../patterns/error-tone';
+import { locationNameOrCode, type LocationLabelSource } from '../../patterns/location-label';
 import { PUTAWAY_STAGING, WAREHOUSE_WHOLE, useLocation } from '../../patterns/locations';
 import { uomLabelOf, useItemCodes, useItemLabels, useUomCodes } from '../../patterns/masters';
 import { plantShortDateTime } from '../../patterns/plant-time';
@@ -105,12 +106,12 @@ type GoodsIssueDestination = NonNullable<ScannedIssue['issue']['destinationWareh
 const receivedFieldId = (goodsIssueLineId: number): string =>
   `shopfloor-received-${goodsIssueLineId}`;
 
-const destinationName = (location: { systemRoleCode?: string | null; locationCode: string }) =>
+const destinationName = (location: LocationLabelSource & { systemRoleCode?: string | null }) =>
   location.systemRoleCode === PUTAWAY_STAGING
     ? t.issue.destinationStaging
     : location.systemRoleCode === WAREHOUSE_WHOLE
       ? t.issue.destinationWhole
-      : location.locationCode;
+      : locationNameOrCode(location);
 
 const CANCELLED = 'CANCELLED';
 
@@ -765,7 +766,7 @@ export const ShopfloorReceiptScreen = () => {
                 {t.issue.destination(
                   issue.kind === 'REPLENISHMENT'
                     ? destinationName(destination.data)
-                    : destination.data.locationCode,
+                    : locationNameOrCode(destination.data),
                 )}
               </span>
             )}
@@ -1191,7 +1192,7 @@ const CandidateCard = ({
       <span>
         {destination.data === undefined
           ? t.issue.pick.lines(candidate.lineCount)
-          : `${t.issue.destination(destination.data.locationCode)} · ${t.issue.pick.lines(candidate.lineCount)}`}
+          : `${t.issue.destination(locationNameOrCode(destination.data))} · ${t.issue.pick.lines(candidate.lineCount)}`}
       </span>
     </ChoiceCard>
   );

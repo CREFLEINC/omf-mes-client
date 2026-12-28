@@ -45,7 +45,6 @@ export const putaway: Translated<typeof ko.putaway> = {
     manual: 'Nhập tay',
     manualSubmit: 'Dùng vị trí đã nhập',
     rescan: 'Quét lại vị trí',
-    scanned: (code: string, name: string) => `${code} · ${name}`,
   },
   lot: {
     legend: 'Quét LOT vật tư',

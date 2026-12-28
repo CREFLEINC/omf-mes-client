@@ -1,6 +1,7 @@
 import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
+import { locationNameOrCode } from '../../patterns/location-label';
 import { LOCATION_PATH_SEPARATOR, useLocationLineages } from '../../patterns/locations';
 import type { PendingLotLookup } from './direct';
 import type { TerminalWarehouse } from './queries';
@@ -90,8 +91,8 @@ const treeOf = (
 
       parent.children.push({
         key: `l${String(location.locationId)}`,
-        code: location.locationCode,
-        name: location.aliasName ?? (leafName === location.locationCode ? '' : leafName),
+        code: null,
+        name: locationNameOrCode({ ...location, locationName: leafName }),
         leaf: true,
         children: [],
       });

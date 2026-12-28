@@ -32,7 +32,6 @@ export const temporaryPutaway: Translated<typeof ko.temporaryPutaway> = {
     loadFailed: 'Không xác nhận được vị trí. Hãy kiểm tra kết nối.',
     none: 'Kho này chưa đăng ký vị trí nào',
     notFound: (code: string) => `Không tìm thấy vị trí ${code} trong kho này`,
-    chosen: (code: string, name: string) => `${code} ${name}`,
     pickAction: 'Chọn từ danh sách',
     standby: 'Vị trí khác: quét lại',
     locked: 'Quét hoặc chọn vị trí tạm trong danh sách để tiếp tục',

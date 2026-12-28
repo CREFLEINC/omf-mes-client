@@ -1090,7 +1090,7 @@ describe('생산창고 입고 화면', () => {
 
     scan(ISSUE_NO);
 
-    expect(await screen.findByText(/L1-STG/)).toBeTruthy();
+    expect(await screen.findByText(/사출 1호 라인사이드/)).toBeTruthy();
   });
 
   it('오프라인이면 출고분도 이 기기에서 한다고 알린다', async () => {
@@ -1693,7 +1693,7 @@ describe('생산창고 입고 화면 — 창고 보충 도착 위치 이름(004)
 
     scan(ISSUE_NO);
 
-    expect(await screen.findByText('도착 L1-STG')).toBeTruthy();
+    expect(await screen.findByText('도착 사출 1호 라인사이드')).toBeTruthy();
   });
 });
 

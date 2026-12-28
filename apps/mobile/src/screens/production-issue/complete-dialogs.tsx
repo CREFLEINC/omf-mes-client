@@ -14,6 +14,7 @@ import {
   type WholeLotItem,
 } from './model';
 import '../../patterns/item-sheet.css';
+import type { LocationNameOf } from '../../patterns/locations';
 import '../../patterns/list-box.css';
 
 const t = messages.productionIssue.complete;
@@ -74,6 +75,7 @@ const OneButton = ({ label, onClick }: { label: string; onClick: () => void }) =
 export const UnpickedSheet = ({
   preview,
   items,
+  placeNameOf,
   changed,
   dropped,
   busy,
@@ -82,6 +84,7 @@ export const UnpickedSheet = ({
 }: {
   preview: Preview;
   items: readonly WholeLotItem[];
+  placeNameOf: LocationNameOf;
   changed: boolean;
   dropped: string[];
   busy: boolean;
@@ -158,7 +161,7 @@ export const UnpickedSheet = ({
                       <span data-full-lot={lot.lotNo} className="pissue__lotno">
                         {lot.lotNo}
                       </span>
-                      <span className="pissue__muted">{lot.locationCode}</span>
+                      <span className="pissue__muted">{placeNameOf(lot)}</span>
                     </span>
                     <span className="pissue__qty">{qtyText(lot.qty, lot.uomCode)}</span>
                   </li>
@@ -230,11 +233,13 @@ export const IncompleteSheet = ({
   blockers,
   itemOf,
   nextLocationOf,
+  placeNameOf,
   onClose,
 }: {
   blockers: Blocker[];
   itemOf: (itemId: number) => { label: string; uomCode: string } | undefined;
   nextLocationOf: (itemId: number) => ItemLocation | undefined;
+  placeNameOf: LocationNameOf;
   onClose: () => void;
 }) => {
   const rows = blockers.filter(
@@ -276,7 +281,7 @@ export const IncompleteSheet = ({
         const item = itemOf(each.itemId ?? 0);
         return next === undefined ? null : (
           <p key={`next-${String(each.itemId)}`} className="pissue__muted">
-            {t.nextLocation(next.locationCode, qtyText(next.qty, item?.uomCode))}
+            {t.nextLocation(placeNameOf(next), qtyText(next.qty, item?.uomCode))}
           </p>
         );
       })}

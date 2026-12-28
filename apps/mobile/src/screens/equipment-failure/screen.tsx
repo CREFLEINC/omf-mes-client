@@ -16,6 +16,7 @@ import { useOnlineStatus } from '../../patterns/online-status';
 import { useAdvanceTo } from '../../patterns/advance-to';
 import { useBackStep } from '../../patterns/back-step';
 import { playErrorTone } from '../../patterns/error-tone';
+import { locationNameOrCode } from '../../patterns/location-label';
 import { useLocation } from '../../patterns/locations';
 import { capturePhoto, readCapturedPhoto, type CapturedPhoto } from '../../patterns/photo-capture';
 import { useOutbox } from '../../patterns/outbox';
@@ -282,7 +283,7 @@ export const EquipmentFailureScreen = () => {
           <p className="equipment-failure__note">{t.equipment.locationUnknown}</p>
         ) : location.data === undefined ? null : (
           <p className="equipment-failure__note">
-            {t.equipment.location(`${location.data.locationCode} ${location.data.locationName}`)}
+            {t.equipment.location(locationNameOrCode(location.data))}
           </p>
         )}
 

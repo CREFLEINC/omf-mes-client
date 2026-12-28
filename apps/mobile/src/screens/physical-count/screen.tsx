@@ -15,9 +15,11 @@ import { useScanQueue } from '../../patterns/scan-queue';
 import { ScanZone } from '../../patterns/scan-zone';
 import { useCodeValues } from '../../patterns/code-values';
 import { formatPackQty } from '../../patterns/package-qty';
+import { locationNameOrCode, type LocationLabelSource } from '../../patterns/location-label';
 import {
   WAREHOUSE_WHOLE,
   isDividingLocation,
+  useLocationNameOf,
   useZones,
   wholeOf,
   type Location,
@@ -143,12 +145,16 @@ export const PhysicalCountScreen = () => {
   const reasons = useCodeValues(VARIANCE_REASON);
   const summary = useCountSummary(countId);
   const remaining = useUncountedLocations(countId);
+  const shownRemaining = (remaining.data ?? []).slice(0, SHOWN_LOCATIONS);
+  const locationNameOf = useLocationNameOf(
+    at === null ? shownRemaining.map((each) => each.locationId) : [],
+  );
 
   const zones = useZones(count?.warehouseId ?? null);
   const divided = (zones.data ?? []).some(isDividingLocation);
   const whole = divided ? null : wholeOf(zones.data ?? []);
-  const placeNameOf = (place: Pick<Location, 'locationCode' | 'systemRoleCode'>): string => {
-    if (!place.systemRoleCode) return place.locationCode;
+  const placeNameOf = (place: LocationLabelSource & Pick<Location, 'systemRoleCode'>): string => {
+    if (!place.systemRoleCode) return locationNameOrCode(place);
 
     return divided && place.systemRoleCode === WAREHOUSE_WHOLE
       ? t.location.unassigned
@@ -666,14 +672,14 @@ export const PhysicalCountScreen = () => {
 
   const countedHere = countedLines(lines).length;
   const columnCount = showSystem ? 5 : 4;
-  const leftNames = (remaining.data ?? []).map((each) =>
-    placeNameOf(
-      (zones.data ?? []).find((zone) => zone.locationId === each.locationId) ?? {
-        locationCode: each.locationCode,
-        systemRoleCode: null,
-      },
-    ),
-  );
+  const leftCount = remaining.data?.length ?? 0;
+  const leftNames = shownRemaining
+    .map((each) => {
+      const zone = (zones.data ?? []).find((one) => one.locationId === each.locationId);
+
+      return zone === undefined ? locationNameOf(each) : placeNameOf(zone);
+    })
+    .join(', ');
   const pager = (place: string) =>
     pageCount === 1 ? null : (
       <div className={`physical-count__pager ${place}`}>
@@ -749,14 +755,11 @@ export const PhysicalCountScreen = () => {
       </div>
 
       {count.blindCount ? <AlertBanner variant="info" title={t.plan.blind} /> : null}
-      {at !== null || leftNames.length === 0 ? null : (
+      {at !== null || leftCount === 0 ? null : (
         <p className="physical-count__remaining">
-          {leftNames.length <= SHOWN_LOCATIONS
-            ? t.plan.remaining(leftNames.join(', '))
-            : t.plan.remainingMore(
-                leftNames.slice(0, SHOWN_LOCATIONS).join(', '),
-                String(leftNames.length - SHOWN_LOCATIONS),
-              )}
+          {leftCount <= SHOWN_LOCATIONS
+            ? t.plan.remaining(leftNames)
+            : t.plan.remainingMore(leftNames, String(leftCount - SHOWN_LOCATIONS))}
         </p>
       )}
       {at !== null || onlyPlace !== null

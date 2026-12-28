@@ -9,6 +9,7 @@ import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { playErrorTone } from '../../patterns/error-tone';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
+import { locationNameOrCode } from '../../patterns/location-label';
 import {
   isDividingLocation,
   useLocationByCodeAnywhere,
@@ -320,7 +321,7 @@ export const TransferArrival = ({
         </span>
         {arriveLocation === null ? null : (
           <span className="stock-transfer__dest-location">
-            {t.to.picked(divided ? arriveLocation.locationCode : arriveLocation.locationName)}
+            {t.to.picked(locationNameOrCode(arriveLocation))}
           </span>
         )}
       </section>

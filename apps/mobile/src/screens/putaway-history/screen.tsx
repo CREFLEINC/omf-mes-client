@@ -15,6 +15,7 @@ import { toApiError } from '../../patterns/request';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useWorkerSession } from '../../patterns/worker-session';
+import { locationShownName } from '../../patterns/location-label';
 import { aliasedPathOf, useLocationLineages, type Location } from '../../patterns/locations';
 import {
   putawayRecordKeys,
@@ -65,13 +66,17 @@ const qtyText = (qty: string): string => {
   return Number.isFinite(value) ? value.toLocaleString('en-US') : qty;
 };
 
-const placeOf = (record: PutawayRecord, master: Location | undefined): string => {
-  const alias = master?.aliasName?.trim();
-  if (alias) return alias;
-  if (master?.systemRoleCode) return t.systemPlace[master.systemRoleCode];
+const placeNameOf = (master: Location | undefined): string => {
+  if (master === undefined) return '';
+  if (master.systemRoleCode && !master.aliasName?.trim()) {
+    return t.systemPlace[master.systemRoleCode];
+  }
 
-  return record.location.locationCode.split('-').at(-1) || record.location.locationCode;
+  return locationShownName(master);
 };
+
+const shortCodeOf = ({ location }: PutawayRecord): string =>
+  location.locationCode.split('-').at(-1) || location.locationCode;
 
 const RecordRow = ({
   no,
@@ -91,7 +96,7 @@ const RecordRow = ({
       <button
         type="button"
         className="putaway-history__open"
-        aria-label={t.open(record.item.itemCode, record.location.locationCode)}
+        aria-label={t.open(record.item.itemCode, place)}
         onClick={(event) => {
           event.stopPropagation();
           onOpen();
@@ -110,7 +115,15 @@ const RecordRow = ({
   </tr>
 );
 
-const RecordSheet = ({ record, onClose }: { record: PutawayRecord; onClose: () => void }) => {
+const RecordSheet = ({
+  record,
+  place,
+  onClose,
+}: {
+  record: PutawayRecord;
+  place: string;
+  onClose: () => void;
+}) => {
   const s = t.sheet;
   const { locationId, path } = record.location;
   const lineageOf = useLocationLineages([locationId]);
@@ -129,7 +142,7 @@ const RecordSheet = ({ record, onClose }: { record: PutawayRecord; onClose: () =
         <dd data-full-lot={record.lot.lotNo} className="putaway-history__lot">{record.lot.lotNo}</dd>
         <dt>{s.location}</dt>
         <dd>
-          <span className="sheet-facts__code">{record.location.locationCode}</span>
+          <span className="sheet-facts__code">{place}</span>
           <span className="putaway-history__path">{aliasedPathOf(path, lineageOf(locationId))}</span>
         </dd>
         <dt>{s.qty}</dt>
@@ -280,7 +293,9 @@ export const PutawayHistoryScreen = () => {
                     key={`${record.recordType}-${String(record.recordId)}`}
                     no={index + 1}
                     record={record}
-                    place={placeOf(record, masters.get(record.location.locationId))}
+                    place={
+                      placeNameOf(masters.get(record.location.locationId)) || shortCodeOf(record)
+                    }
                     onOpen={() => {
                       setOpened(record);
                     }}
@@ -327,6 +342,9 @@ export const PutawayHistoryScreen = () => {
       {opened === null ? null : (
         <RecordSheet
           record={opened}
+          place={
+            placeNameOf(masters.get(opened.location.locationId)) || opened.location.locationCode
+          }
           onClose={() => {
             setOpened(null);
           }}

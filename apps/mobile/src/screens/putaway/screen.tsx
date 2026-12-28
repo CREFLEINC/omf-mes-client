@@ -23,7 +23,13 @@ import { TaskHeader } from '../../patterns/task-header';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { useWorkerId } from '../../patterns/workers';
-import { useLocationByCode, useLocations, type Location } from '../../patterns/locations';
+import { locationNameOrCode } from '../../patterns/location-label';
+import {
+  useLocationByCode,
+  useLocationNameOf,
+  useLocations,
+  type Location,
+} from '../../patterns/locations';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import {
@@ -47,6 +53,7 @@ import {
 import { PendingLotPanel, type DirectRecorded, type DirectSummary } from './pending-lot-panel';
 import { PendingLotPick } from './pending-lot-pick';
 import { PendingLotTable } from './pending-lot-table';
+import { PutAwayPlace } from './put-away-place';
 import {
   ANYWHERE,
   MATCHED,
@@ -57,6 +64,7 @@ import {
   scansLocation,
   toOutboxDraft,
   verdictOf,
+  type AllowedNameOf,
   type PutawayTask,
   movedNoteOf,
   originOf,
@@ -75,7 +83,7 @@ interface Registered {
   key: string;
   lotNo: string;
   itemCode: string;
-  locationCode: string;
+  placeName: string;
   qty: string;
   outcome: Outcome;
   note: string | null;
@@ -161,8 +169,16 @@ export const PutawayScreen = () => {
   );
   const lotNo = useTaskLotNo(task?.lotId ?? null);
 
-  const codeOf = (locationId: number | null | undefined): string =>
-    locations.data?.find((each) => each.locationId === locationId)?.locationCode ?? '';
+  const listedNameOf = useLocationNameOf(
+    shownTasks.flatMap((each) => each.allowedLocations.slice(0, 1).map((one) => one.locationId)),
+  );
+  const placeOf = (locationId: number | null | undefined): string => {
+    const found = locations.data?.find((each) => each.locationId === locationId);
+
+    return found === undefined ? '' : locationNameOrCode(found);
+  };
+  const allowedNameOf: AllowedNameOf = (allowed) =>
+    placeOf(allowed.locationId) || listedNameOf(allowed);
 
   const location: Location | null =
     pickedId === null
@@ -418,7 +434,7 @@ export const PutawayScreen = () => {
       key: entry.idempotencyKey,
       lotNo: lotNo.data ?? '',
       itemCode: itemLabels.get(task.itemId)?.itemCode ?? '',
-      locationCode: location.locationCode,
+      placeName: locationNameOrCode(location),
       qty: `${String(task.taskQty)} ${uomOf(task.uomId)}`,
     };
 
@@ -504,7 +520,7 @@ export const PutawayScreen = () => {
   const allowedField = (each: PutawayTask) => (
     <div>
       <dt>{t.tasks.allowedLabel}</dt>
-      <dd>{allowedSummaryOf(each) ?? t.tasks.anywhere}</dd>
+      <dd>{allowedSummaryOf(each, allowedNameOf) ?? t.tasks.anywhere}</dd>
     </div>
   );
 
@@ -526,7 +542,7 @@ export const PutawayScreen = () => {
         className="putaway__done-icon"
       />
       <span data-full-lot={each.lotNo} className="putaway__scanned">
-        {t.done.row(each.lotNo, each.locationCode, each.qty)}
+        {t.done.row(each.lotNo, each.placeName, each.qty)}
         {each.note === null || each.mode !== undefined ? null : (
           <span className="putaway__moved-note">{each.note}</span>
         )}
@@ -597,14 +613,14 @@ export const PutawayScreen = () => {
                 lastRecorded.outcome === 'rejected'
                   ? lastRecorded.count !== undefined && lastRecorded.count.done > 0
                     ? d.partial(
-                        lastRecorded.locationCode,
+                        lastRecorded.placeName,
                         lastRecorded.count.done,
                         lastRecorded.count.total,
                       )
-                    : t.result.rejected(lastRecorded.locationCode)
+                    : t.result.rejected(lastRecorded.placeName)
                   : lastRecorded.outcome === 'queued'
-                    ? t.result.queued(lastRecorded.locationCode)
-                    : t.result.sent(lastRecorded.locationCode)
+                    ? t.result.queued(lastRecorded.placeName)
+                    : t.result.sent(lastRecorded.placeName)
               }
               onDismiss={() => {
                 setLastRecorded(null);
@@ -640,11 +656,7 @@ export const PutawayScreen = () => {
               title={reasonTextOf(lookup.reasonCode) ?? lookup.reasonCode}
               {...dismissLookup}
             >
-              {lookup.putAway === undefined ? null : (
-                <span className="putaway__verdict-line">
-                  {d.putAwayAt(lookup.putAway.locationCode, lookup.putAway.warehouseName)}
-                </span>
-              )}
+              {lookup.putAway === undefined ? null : <PutAwayPlace putAway={lookup.putAway} />}
             </AlertBanner>
           ) : null}
           {lookup?.kind === 'notLot' ? (
@@ -804,9 +816,7 @@ export const PutawayScreen = () => {
                 <p className="putaway__note">{`${t.tasks.taskNoLabel} ${task.putawayTaskNo}`}</p>
                 {task.allowedLocations.length < 2 ? null : (
                   <p className="putaway__note">
-                    {t.tasks.allowedAll(
-                      task.allowedLocations.map((each) => each.locationCode).join(', '),
-                    )}
+                    {t.tasks.allowedAll(task.allowedLocations.map(allowedNameOf).join(', '))}
                   </p>
                 )}
               </>
@@ -814,14 +824,14 @@ export const PutawayScreen = () => {
           >
             <TaskRoute
               from={
-                codeOf(task.fromLocationId) === ''
+                placeOf(task.fromLocationId) === ''
                   ? undefined
-                  : t.tasks.from(codeOf(task.fromLocationId))
+                  : t.tasks.from(placeOf(task.fromLocationId))
               }
               to={
-                allowedSummaryOf(task) === null
+                allowedSummaryOf(task, allowedNameOf) === null
                   ? undefined
-                  : t.tasks.allowed(allowedSummaryOf(task) ?? '')
+                  : t.tasks.allowed(allowedSummaryOf(task, allowedNameOf) ?? '')
               }
               missing={t.tasks.anywhere}
             />
@@ -905,7 +915,7 @@ export const PutawayScreen = () => {
                     )
                     .map((each) => ({
                       value: String(each.locationId),
-                      label: `${each.locationCode} ${each.locationName}`,
+                      label: locationNameOrCode(each),
                     }))}
                 />
               </div>
@@ -917,7 +927,7 @@ export const PutawayScreen = () => {
                   <AlertBanner
                     className={verdictClass(scanResolved)}
                     variant="success"
-                    title={t.location.scanned(location.locationCode, location.locationName)}
+                    title={locationNameOrCode(location)}
                     action={scanResolved ? rescanButton : undefined}
                   >
                     {t.verdict.matched}
@@ -928,7 +938,7 @@ export const PutawayScreen = () => {
                   <AlertBanner
                     className="putaway__verdict putaway__verdict--action"
                     variant={confirmedOutside ? 'info' : 'warning'}
-                    title={t.location.scanned(location.locationCode, location.locationName)}
+                    title={locationNameOrCode(location)}
                     action={
                       confirmedOutside ? (
                         rescanButton
@@ -947,7 +957,7 @@ export const PutawayScreen = () => {
                           {messages.putaway.direct.verdict.UNDESIGNATED}
                         </span>
                         <span className="putaway__verdict-line">
-                          {t.verdict.notAllowed(allowedSummaryOf(task) ?? '')}
+                          {t.verdict.notAllowed(allowedSummaryOf(task, allowedNameOf) ?? '')}
                         </span>
                         <span className="putaway__verdict-line">
                           {messages.putaway.direct.notYetRecorded}
@@ -961,7 +971,7 @@ export const PutawayScreen = () => {
                   <AlertBanner
                     className={verdictClass(scanResolved)}
                     variant="info"
-                    title={t.location.scanned(location.locationCode, location.locationName)}
+                    title={locationNameOrCode(location)}
                     action={scanResolved ? rescanButton : undefined}
                   >
                     {t.verdict.anywhere}

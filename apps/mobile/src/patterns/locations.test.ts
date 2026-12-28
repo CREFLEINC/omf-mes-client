@@ -7,7 +7,7 @@ import {
   renderHookWithProviders,
   type StubRoute,
 } from '../test/api-harness';
-import { useLocationByCode, useLocations } from './locations';
+import { useLocationByCode, useLocationNameOf, useLocations } from './locations';
 
 const page = { page: 0, size: 20, totalElements: 0, totalPages: 1 };
 
@@ -118,5 +118,25 @@ describe('위치 조회', () => {
     const { result } = renderHookWithProviders(() => useLocationByCode(null, 'A-01-03'), { fetch });
 
     expect(result.current.fetchStatus).toBe('idle');
+  });
+
+  it('위치명을 별칭으로 돌려주고, 조회하지 못한 위치는 받은 코드를 그대로 돌려준다', async () => {
+    const fetch = createStubFetch([
+      {
+        match: (request) => new URL(request.url).pathname === '/mdm/locations/7',
+        respond: () => jsonResponse({ location: { ...location(7, 'WH-L01'), aliasName: 'A1.2' } }),
+      },
+      {
+        match: (request) => new URL(request.url).pathname === '/mdm/locations/8',
+        respond: () => jsonResponse({}, { status: 404 }),
+      },
+    ]);
+
+    const { result } = renderHookWithProviders(() => useLocationNameOf([7, 8]), { fetch });
+
+    await waitFor(() => {
+      expect(result.current({ locationId: 7, locationCode: 'WH-L01' })).toBe('A1.2');
+    });
+    expect(result.current({ locationId: 8, locationCode: 'WH-L02' })).toBe('WH-L02');
   });
 });

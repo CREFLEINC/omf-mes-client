@@ -130,7 +130,7 @@ const fill = async (user: ReturnType<typeof userEvent.setup>, qty: string) => {
   await user.click(await screen.findByRole('combobox', { name: '창고' }));
   await user.click(await screen.findByRole('option', { name: /합성 자재창고/ }));
   await user.click(await screen.findByRole('combobox', { name: '위치' }));
-  await user.click(await screen.findByRole('option', { name: /A-01-03/ }));
+  await user.click(await screen.findByRole('option', { name: '자재 A열' }));
   await user.type(await screen.findByLabelText('수량'), qty);
 };
 

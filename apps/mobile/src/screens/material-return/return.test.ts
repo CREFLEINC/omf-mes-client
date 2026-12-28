@@ -56,6 +56,7 @@ describe('M-01-15 반납 입고 판정', () => {
     const target = {
       locationId: 812,
       locationCode: 'G-S-01-03',
+      placeName: '01-3',
       warehouseName: 'G 생산창고',
       confirmUndesignated: false,
     };
@@ -70,7 +71,7 @@ describe('M-01-15 반납 입고 판정', () => {
       kind: 'located',
       lot: LOT,
       qty: 20,
-      locationCode: 'G-S-01-03',
+      placeName: '01-3',
       warehouseName: 'G 생산창고',
     });
   });
@@ -96,6 +97,7 @@ describe('M-01-15 반납 입고 판정', () => {
       {
         locationId: 813,
         locationCode: 'G-S-05-02',
+        placeName: '05-2',
         warehouseName: 'G 생산창고',
         confirmUndesignated: true,
       },

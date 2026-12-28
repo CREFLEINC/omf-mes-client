@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 
 import { Button } from '../../patterns/button';
 import { Card } from '../../patterns/card';
+import { locationNameOrCode } from '../../patterns/location-label';
 import { useLocations } from '../../patterns/locations';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { useUomCodes } from '../../patterns/masters';
@@ -262,7 +263,7 @@ export const RecycleEntryScreen = () => {
                       }}
                       options={locations.data.map((each) => ({
                         value: String(each.locationId),
-                        label: `${each.locationCode} ${each.locationName}`,
+                        label: locationNameOrCode(each),
                       }))}
                     />
                   </div>

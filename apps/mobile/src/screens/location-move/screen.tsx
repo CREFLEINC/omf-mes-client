@@ -1,27 +1,24 @@
 import { AlertBanner } from '@crefle/web-ui';
-import { getLocation, type ManagedWarehouse } from '@omf-mes/api-client';
+import type { ManagedWarehouse } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useQueries } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 
-import { useApiClient } from '../../patterns/api-context';
 import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { playErrorTone } from '../../patterns/error-tone';
 import {
   isStockableLocation,
-  locationKeys,
   useLocationByCodeAnywhere,
+  useLocationNames,
   type Location,
 } from '../../patterns/locations';
 import { useLoadFailure } from '../../patterns/load-failure';
-import { locationLabel } from '../../patterns/location-label';
+import { locationNameOrCode } from '../../patterns/location-label';
 import { lifecycleNoticeOf, useScannedLot } from '../../patterns/lots';
 import { uomLabelOf, useItemLabels, useUomCodes } from '../../patterns/masters';
 import { useOutbox } from '../../patterns/outbox';
 import { RejectedNotice } from '../../patterns/rejected-notice';
-import { runRequest } from '../../patterns/request';
 import { signal } from '../../patterns/scan-feedback';
 import { ScanZone } from '../../patterns/scan-zone';
 import { useScanField } from '../../patterns/use-scan-field';
@@ -80,27 +77,6 @@ const blockText = (why: MoveBlock): { title: string; body: string } => {
   }
 };
 
-const useLocationCodes = (locationIds: readonly number[]): Map<number, string> => {
-  const { client } = useApiClient();
-  const unique = [...new Set(locationIds)];
-  const found = useQueries({
-    queries: unique.map((locationId) => ({
-      queryKey: locationKeys.byId(locationId),
-      queryFn: async () => {
-        const data = await runRequest(() => getLocation(client, locationId));
-
-        return data.location;
-      },
-    })),
-  });
-
-  return new Map(
-    found.flatMap((each) =>
-      each.data === undefined ? [] : [[each.data.locationId, each.data.locationCode] as const],
-    ),
-  );
-};
-
 export const LocationMoveScreen = () => {
   useScreenTitle(t.title);
   const failureText = useLoadFailure();
@@ -142,7 +118,7 @@ export const LocationMoveScreen = () => {
   const lotMissing = scanned !== null && foundLot.data === null;
   const scannedPlace = useLocationByCodeAnywhere(lotMissing ? scanned : null);
   const itemLabels = useItemLabels(lines.map((line) => line.itemId));
-  const placeCodes = useLocationCodes(lines.map((line) => line.fromLocationId));
+  const placeNames = useLocationNames(lines.map((line) => line.fromLocationId));
   const uoms = useUomCodes(true);
   const uomOf = (uomId: number | null | undefined) => uomLabelOf(uoms.data, uomId);
 
@@ -406,7 +382,7 @@ export const LocationMoveScreen = () => {
       workResult.show(
         result === null || result.remaining.some(mine)
           ? waitingNotice(what)
-          : { tone: 'done', title: wr.moved(what), body: wr.at(place.locationCode) },
+          : { tone: 'done', title: wr.moved(what), body: wr.at(locationNameOrCode(place)) },
       );
       field.focus({ preventScroll: true });
     } finally {
@@ -523,7 +499,7 @@ export const LocationMoveScreen = () => {
     ) : placedNotice && place !== null && moveProblem === null ? (
       <AlertBanner
         variant="success"
-        title={t.place.picked(place.locationCode)}
+        title={t.place.picked(locationNameOrCode(place))}
         onDismiss={() => setPlacedNotice(false)}
         dismissLabel={t.scan.close}
       />
@@ -569,7 +545,7 @@ export const LocationMoveScreen = () => {
           {place === null ? (
             <span className="place-row__value place-row__value--empty">{t.place.empty}</span>
           ) : (
-            <strong className="place-row__value">{locationLabel(place)}</strong>
+            <strong className="place-row__value">{locationNameOrCode(place)}</strong>
           )}
         </p>
       </section>
@@ -596,7 +572,7 @@ export const LocationMoveScreen = () => {
         onOpen={setViewLotId}
         title={t.tally.title}
         qtyLabel={t.tally.qtyLabel}
-        place={{ label: t.tally.from, of: (line) => placeCodes.get(line.fromLocationId) ?? '' }}
+        place={{ label: t.tally.from, of: (line) => placeNames.get(line.fromLocationId) ?? '' }}
         empty={t.tally.empty}
       />
 

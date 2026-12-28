@@ -64,7 +64,7 @@ type Step = 'lot' | 'qty' | 'location';
 type LocationState =
   | { kind: 'checking'; code: string }
   | { kind: 'confirm'; target: ReturnTarget }
-  | { kind: 'blocked'; code: string; message: string };
+  | { kind: 'blocked'; place: string; message: string };
 
 type LocationError =
   | { kind: 'notFound'; code: string }
@@ -83,7 +83,7 @@ const doneNoticeOf = (done: Done): WorkResultNotice => {
       return {
         tone: 'done',
         title: wr.stored(what),
-        body: wr.atWarehouse(done.locationCode, done.warehouseName),
+        body: wr.atWarehouse(done.placeName, done.warehouseName),
       };
     case 'staged':
       return { tone: 'done', title: wr.staged(what) };
@@ -245,7 +245,7 @@ export const MaterialReturnScreen = () => {
       if (target !== null) {
         setLocation({
           kind: 'blocked',
-          code: target.locationCode,
+          place: target.placeName,
           message: failure.kind === 'rejected' ? (failure.message ?? t.pop.submitFailed) : '',
         });
         return;
@@ -267,6 +267,7 @@ export const MaterialReturnScreen = () => {
         void submit({
           locationId: found.locationId,
           locationCode: found.locationCode,
+          placeName: found.placeName,
           warehouseName: found.warehouse.warehouseName,
           confirmUndesignated: false,
         });
@@ -425,7 +426,7 @@ export const MaterialReturnScreen = () => {
             <AlertBanner
               variant="warning"
               title={t.pda.undesignatedTitle(
-                t.pda.locationAt(location.target.locationCode, location.target.warehouseName),
+                t.pda.locationAt(location.target.placeName, location.target.warehouseName),
                 lot.itemCode,
               )}
             >
@@ -434,7 +435,7 @@ export const MaterialReturnScreen = () => {
           ) : (
             <>
               {location?.kind === 'blocked' ? (
-                <AlertBanner variant="error" title={t.pda.blockedTitle(location.code)}>
+                <AlertBanner variant="error" title={t.pda.blockedTitle(location.place)}>
                   {location.message}
                 </AlertBanner>
               ) : null}

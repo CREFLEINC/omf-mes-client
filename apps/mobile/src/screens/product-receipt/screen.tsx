@@ -9,7 +9,7 @@ import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { playErrorTone } from '../../patterns/error-tone';
-import { locationLabel } from '../../patterns/location-label';
+import { locationNameOrCode } from '../../patterns/location-label';
 import { useLocationByCode, useLocations } from '../../patterns/locations';
 import { useItemCodes, useItemLabels } from '../../patterns/masters';
 import { readLocal, writeLocal } from '../../patterns/local-store';
@@ -481,7 +481,7 @@ export const ProductReceiptScreen = () => {
           : {
               tone: 'done',
               title: wr.stored(what),
-              body: managed ? wr.at(destination.locationCode) : null,
+              body: managed ? wr.at(locationNameOrCode(destination)) : null,
             },
       );
     } finally {
@@ -581,7 +581,7 @@ export const ProductReceiptScreen = () => {
             </span>
           ) : (
             <strong className="place-row__value">
-              {managed ? locationLabel(destination) : t.location.whole}
+              {managed ? locationNameOrCode(destination) : t.location.whole}
             </strong>
           )}
         </p>
