@@ -15,6 +15,7 @@ import { workWarehouse } from '../work-warehouse';
 import {
   OUTBOX_BROKEN_KEY,
   appendEntry,
+  dropUnusedBodies,
   readQueue,
   writeQueue,
   type OutboxDraft,
@@ -90,6 +91,10 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
       if (!cancelled && stored !== null) {
         queuedNow.current = stored.length;
         setEntries(stored);
+      }
+
+      if (stored !== null) {
+        await dropUnusedBodies(stored).catch(() => undefined);
       }
     });
 
