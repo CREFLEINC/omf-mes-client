@@ -70,7 +70,6 @@ const NOT_ACCEPTED_REASONS = [
   'DISPOSITION_SCRAP',
   'REGISTRATION_CANCELLED',
 ];
-/** 바꿀 상태마다 고를 수 있는 해제 사유(omf-all-around#534). 여기 없는 사유는 공통이라 모든 상태에 보인다. */
 const RELEASE_REASONS_BY_TARGET: Readonly<Record<string, readonly string[]>> = {
   NORMAL: ['RETEST_PASS', 'DISPOSITION_NORMAL', 'CONCESSION_APPROVED'],
   DEFECTIVE: ['RETEST_FAIL', ...NOT_ACCEPTED_REASONS],
