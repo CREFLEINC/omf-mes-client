@@ -141,6 +141,7 @@ export interface AdjustHistoryPaneProps {
   itemTypeCode: string[];
   focus: { inventoryAdjustmentId: number; inventoryAdjustmentNo: string } | null;
   onClearFocus: () => void;
+  hideQuantities: boolean;
 }
 
 export const AdjustHistoryPane = ({
@@ -148,6 +149,7 @@ export const AdjustHistoryPane = ({
   itemTypeCode,
   focus,
   onClearFocus,
+  hideQuantities,
 }: AdjustHistoryPaneProps) => {
   const [pendingOnly, setPendingOnly] = useState(false);
   const [page, setPage] = useState(1);
@@ -333,6 +335,7 @@ export const AdjustHistoryPane = ({
           approval={approval}
           reasonName={adjustReasonName(reasons, detail.data.inventoryAdjustment.reasonCode)}
           isMatched={(line) => focus === null && matchesScope(scope, line)}
+          hideQuantities={hideQuantities}
           onRefresh={() => {
             void detail.refetch();
           }}
@@ -348,6 +351,7 @@ interface AdjustmentDetailProps {
   approval: ApprovalState;
   reasonName: string;
   isMatched: (line: InventoryAdjustmentLine) => boolean;
+  hideQuantities?: boolean;
   onRefresh: () => void;
 }
 
@@ -357,6 +361,7 @@ export const AdjustmentDetail = ({
   approval,
   reasonName,
   isMatched,
+  hideQuantities = false,
   onRefresh,
 }: AdjustmentDetailProps) => {
   const queryClient = useQueryClient();
@@ -485,6 +490,14 @@ export const AdjustmentDetail = ({
       width: '110px',
       align: 'center',
       render: (line) => {
+        if (hideQuantities) {
+          return (
+            <Chip variant="status" size="sm" status="idle">
+              {messages.stocktaking.inStatus.blindBadge}
+            </Chip>
+          );
+        }
+
         const qty =
           line.adjustmentQty > 0
             ? `+${formatQty(line.adjustmentQty)}`

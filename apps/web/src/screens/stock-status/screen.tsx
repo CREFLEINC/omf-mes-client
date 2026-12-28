@@ -904,6 +904,7 @@ const StockStatusBody = ({
         scope={adjustHistoryScope}
         itemTypeCode={[...STOCK_SCOPE_ITEM_TYPES[scope]]}
         focus={adjustFocus}
+        hideQuantities={hideQuantities}
         onClearFocus={() => {
           setAdjustFocus(null);
         }}
@@ -1377,7 +1378,7 @@ const StockStatusBody = ({
           },
         ]
       : []),
-    ...(canAdjust && !hideQuantities
+    ...(canAdjust
       ? [
           {
             value: 'adjust',
