@@ -43,7 +43,13 @@ import {
 import { WHOLE_WAREHOUSE, ZoneTree } from '../pop-location-label/zone-tree';
 import { ReprintReasonDialog } from '../pop-work-history/reprint-dialog';
 import { formatTransactionAt } from '../stock-status/as-of';
-import { afterRequestQty, materialStockState } from '../stock-status/material-stock';
+import type { StockStatusChoice } from '../stock-status/filters';
+import {
+  afterRequestQty,
+  inStockCount,
+  materialStockState,
+  requestShortageQty,
+} from '../stock-status/material-stock';
 import { ItemField } from './item-field';
 import { LotHistoryDialog, LotHistoryLink, type LotBalance } from './lot-history';
 import { PcStockMovement } from './movement-screen';
@@ -63,7 +69,6 @@ import {
   type DetailQuery,
   type ItemOption,
   type MaterialSortField,
-  type MaterialStatus,
 } from './queries';
 import { canReprintBalance, useStockReprint, type StockLabelLot } from './reprint';
 import type { UnitPeriod } from '../pop-work-history/period';
@@ -82,7 +87,6 @@ const balanceKeyOf = (row: Balance): string =>
 
 const NO_PICKS: ReadonlyMap<number, StockLabelLot> = new Map();
 const ROW_PAUSE_MS = 120;
-const QTY_PATTERN = /^[1-9]\d{0,8}$/;
 
 type Filter =
   | { kind: 'item'; itemId: number; label: string }
@@ -90,11 +94,10 @@ type Filter =
   | { kind: 'location'; locationCode: string; label: string }
   | { kind: 'text'; q: string; label: string };
 
-const MATERIAL_STATUSES: readonly (MaterialStatus | null)[] = [
+const MATERIAL_STATUSES: readonly (StockStatusChoice | null)[] = [
   null,
-  'NONE',
-  'SHORT',
   'ENOUGH',
+  'NONE',
   'NOT_REQUIRED',
 ];
 
@@ -122,24 +125,27 @@ const sortParam = <Field extends string>(sort: PcSort<Field> | null) =>
 const requestQtyColumn = <
   Row extends { unpickedRequestQty?: number | null; availableQty: number },
 >(): PcColumn<Row> =>
-  qtyColumn('unpickedRequest', t.columns.unpickedRequest, (row) => {
-    const requested = row.unpickedRequestQty ?? null;
-
-    return (
-      <span className={requested !== null && requested > row.availableQty ? 'psi-bad' : undefined}>
-        {qtyOrNone(requested)}
-      </span>
-    );
-  });
+  qtyColumn('unpickedRequest', t.columns.unpickedRequest, (row) =>
+    qtyOrNone(row.unpickedRequestQty ?? null),
+  );
 
 const afterRequestColumn = <
   Row extends { unpickedRequestQty?: number | null; availableQty: number },
 >(): PcColumn<Row> =>
-  qtyColumn('afterRequest', material.table.afterRequestQty, (row) => {
-    const left = afterRequestQty(row);
+  qtyColumn('afterRequest', material.table.afterRequestQty, (row) =>
+    qtyOrNone(afterRequestQty(row)),
+  );
+
+const requestShortageColumn = <
+  Row extends { unpickedRequestQty?: number | null; availableQty: number },
+>(): PcColumn<Row> =>
+  qtyColumn('requestShortage', material.table.shortageQty, (row) => {
+    const shortage = requestShortageQty(row);
 
     return (
-      <span className={left !== null && left < 0 ? 'psi-bad' : undefined}>{qtyOrNone(left)}</span>
+      <span className={shortage !== null && shortage > 0 ? 'psi-bad' : undefined}>
+        {qtyOrNone(shortage)}
+      </span>
     );
   });
 
@@ -215,9 +221,7 @@ const PcStockBalances = ({
     identity.plantId ??
     null;
   const [finished, setFinished] = useState<ItemOption | null>(null);
-  const [qtyText, setQtyText] = useState('1');
-  const [productionQty, setProductionQty] = useState(1);
-  const [materialStatus, setMaterialStatus] = useState<MaterialStatus | null>(null);
+  const [materialStatus, setMaterialStatus] = useState<StockStatusChoice | null>(null);
   const [quality, setQuality] = useState<string | null>(null);
   const [includeZero, setIncludeZero] = useState(false);
   const [dates, setDates] = useState<UnitPeriod | null>(null);
@@ -258,7 +262,6 @@ const PcStockBalances = ({
           plantId,
           warehouseId,
           finishedItemId: finished.itemId,
-          productionQty,
           q,
           status: materialStatus,
         }
@@ -404,11 +407,6 @@ const PcStockBalances = ({
     clearFilter();
   };
 
-  const applyQty = (): void => {
-    if (QTY_PATTERN.test(qtyText)) setProductionQty(Number(qtyText));
-    else setQtyText(String(productionQty));
-  };
-
   const search = async (raw: string): Promise<void> => {
     const value = raw.trim();
     if (value === '') {
@@ -468,14 +466,11 @@ const PcStockBalances = ({
   };
 
   const submit = (): void => {
-    applyQty();
     if (!isSearching) void search(searchText);
   };
 
   const reset = (): void => {
     onWarehouse(null);
-    setQtyText('1');
-    setProductionQty(1);
     setQuality(null);
     setIncludeZero(false);
     setDates(null);
@@ -535,24 +530,7 @@ const PcStockBalances = ({
           <ItemField kind="finished" value={finished} plantId={plantId} onChange={changeFinished} />
         </div>
       )}
-      {isMaterialMode ? (
-        <label className="psi-cell">
-          {t.finished.productionQty}
-          <input
-            type="text"
-            inputMode="numeric"
-            className="psi-input psi-qty"
-            value={qtyText}
-            onChange={(event) => {
-              setQtyText(event.target.value.replace(/\D/g, ''));
-            }}
-            onBlur={applyQty}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') applyQty();
-            }}
-          />
-        </label>
-      ) : (
+      {isMaterialMode ? null : (
         <>
           <label className="psi-cell">
             {t.lotStatus.label}
@@ -698,6 +676,7 @@ const PcStockBalances = ({
     ),
     requestQtyColumn(),
     afterRequestColumn(),
+    requestShortageColumn(),
     sortable(
       qtyColumn('onHand', t.itemTable.onHand, (row) => formatQty(row.onHandQty)),
       'onHandQty',
@@ -769,24 +748,16 @@ const PcStockBalances = ({
       (row) => qtyOrNone(row.unitRequiredQty),
       150,
     ),
-    qtyColumn('required', material.table.requiredQty, (row) => qtyOrNone(row.requiredQty)),
     sortable(
       qtyColumn('available', t.itemTable.available, (row) => formatQty(row.availableQty)),
       'availableQty',
     ),
     requestQtyColumn(),
     afterRequestColumn(),
+    sortable(requestShortageColumn(), 'shortageQty'),
     sortable(
       qtyColumn('onHand', t.itemTable.onHand, (row) => formatQty(row.onHandQty)),
       'onHandQty',
-    ),
-    sortable(
-      qtyColumn('shortage', material.table.shortageQty, (row) => (
-        <span className={(row.shortageQty ?? 0) > 0 ? 'psi-bad' : undefined}>
-          {qtyOrNone(row.shortageQty)}
-        </span>
-      )),
-      'shortageQty',
     ),
     qtyColumn('inTransit', t.itemTable.inTransit, (row) => formatQty(row.inTransitQty)),
     sortable(
@@ -803,11 +774,7 @@ const PcStockBalances = ({
         const state = materialStockState(row, true);
 
         return (
-          <span
-            className={state === 'none' ? 'psi-bad' : state === 'short' ? 'psi-warn' : undefined}
-          >
-            {material.status[state]}
-          </span>
+          <span className={state === 'none' ? 'psi-bad' : undefined}>{material.status[state]}</span>
         );
       },
     },
@@ -880,16 +847,17 @@ const PcStockBalances = ({
     />
   );
 
-  const statusChoice = (status: MaterialStatus | null) => {
+  const statusChoice = (status: StockStatusChoice | null) => {
     const counts = materials.data?.counts;
 
     switch (status) {
       case 'NONE':
         return { label: material.status.none, count: counts?.none ?? 0 };
-      case 'SHORT':
-        return { label: material.status.short, count: counts?.short ?? 0 };
       case 'ENOUGH':
-        return { label: material.status.enough, count: counts?.enough ?? 0 };
+        return {
+          label: material.status.inStock,
+          count: inStockCount(counts),
+        };
       case 'NOT_REQUIRED':
         return { label: material.status.notRequired, count: counts?.notRequired ?? 0 };
       default:

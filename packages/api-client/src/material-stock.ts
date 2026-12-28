@@ -43,9 +43,8 @@ export interface MaterialStockQuery {
   warehouseId?: number;
   itemTypeCode?: string[];
   finishedItemId?: number;
-  productionQty?: number;
   q?: string;
-  status?: MaterialStockStatusCode;
+  status?: MaterialStockStatusCode[];
   sort?: `${MaterialStockSortColumn},${'asc' | 'desc'}`;
   page?: number;
   size?: number;

@@ -22,9 +22,8 @@ export interface BalanceFilters {
   inboundLotNo: string;
   plantWide: boolean;
   finishedItem: string;
-  productionQty: string;
   keyword: string;
-  stockStatus: MaterialStockStatusCode | '';
+  stockStatus: StockStatusChoice | '';
   itemType: string;
 }
 
@@ -42,7 +41,6 @@ export const EMPTY_FILTERS: BalanceFilters = {
   inboundLotNo: '',
   plantWide: true,
   finishedItem: '',
-  productionQty: '',
   keyword: '',
   stockStatus: '',
   itemType: '',
@@ -61,7 +59,6 @@ const URL_KEYS = {
   lotNo: 'lno',
   inboundLotNo: 'ilno',
   finishedItem: 'fg',
-  productionQty: 'qty',
   keyword: 'q',
   stockStatus: 'st',
   itemType: 'type',
@@ -86,13 +83,9 @@ const TRANSACTION_SEPARATOR = ':';
 
 const POSITIVE_INTEGER = /^[1-9]\d*$/;
 
-const STOCK_STATUSES: readonly MaterialStockStatusCode[] = [
-  'NONE',
-  'SHORT',
-  'ENOUGH',
-  'NOT_REQUIRED',
-];
-const FINISHED_ITEM_STATUSES: ReadonlySet<string> = new Set(['SHORT', 'NOT_REQUIRED']);
+export type StockStatusChoice = Exclude<MaterialStockStatusCode, 'SHORT'>;
+
+const STOCK_STATUSES: readonly StockStatusChoice[] = ['NONE', 'ENOUGH', 'NOT_REQUIRED'];
 
 const readNumberFilter = (raw: string): string => (POSITIVE_INTEGER.test(raw) ? raw : '');
 
@@ -113,7 +106,6 @@ export const readFilters = (params: URLSearchParams): BalanceFilters => {
     inboundLotNo: (params.get(URL_KEYS.inboundLotNo) ?? '').trim(),
     plantWide: warehouse === '',
     finishedItem: readNumberFilter(params.get(URL_KEYS.finishedItem) ?? ''),
-    productionQty: readNumberFilter(params.get(URL_KEYS.productionQty) ?? ''),
     keyword: (params.get(URL_KEYS.keyword) ?? '').trim(),
     stockStatus: STOCK_STATUSES.find((status) => status === params.get(URL_KEYS.stockStatus)) ?? '',
     itemType:
@@ -124,8 +116,6 @@ export const readFilters = (params: URLSearchParams): BalanceFilters => {
 export const toSearchedFilters = (filters: BalanceFilters): BalanceFilters => ({
   ...filters,
   plantWide: readNumberFilter(filters.warehouse) === '',
-  productionQty:
-    filters.finishedItem === '' ? '' : readNumberFilter(filters.productionQty.trim()) || '1',
   keyword: filters.keyword.trim(),
 });
 
@@ -133,9 +123,8 @@ export const resolveFilters = (filters: BalanceFilters): BalanceFilters => ({
   ...filters,
   location: filters.warehouse === '' ? '' : filters.location,
   lot: filters.item === '' ? '' : filters.lot,
-  productionQty: filters.finishedItem === '' ? '' : filters.productionQty,
   stockStatus:
-    filters.finishedItem === '' && FINISHED_ITEM_STATUSES.has(filters.stockStatus)
+    filters.finishedItem === '' && filters.stockStatus === 'NOT_REQUIRED'
       ? ''
       : filters.stockStatus,
   itemType: filters.finishedItem === '' ? filters.itemType : '',
@@ -228,7 +217,6 @@ export const toSearchParams = (
     [URL_KEYS.lotNo, filters.lotNo.trim()],
     [URL_KEYS.inboundLotNo, filters.inboundLotNo.trim()],
     [URL_KEYS.finishedItem, readNumberFilter(filters.finishedItem)],
-    [URL_KEYS.productionQty, readNumberFilter(filters.productionQty)],
     [URL_KEYS.keyword, filters.keyword.trim()],
     [URL_KEYS.stockStatus, filters.stockStatus],
     [URL_KEYS.itemType, filters.itemType],

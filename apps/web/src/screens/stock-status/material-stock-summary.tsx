@@ -5,7 +5,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { CountChip } from '../../patterns/count-chip';
 import { ExportButton } from './export-button';
 import type { BalanceFilters } from './filters';
-import { MATERIAL_STOCK_TONES, materialStatusChoices } from './material-stock';
+import { MATERIAL_STOCK_TONES, inStockCount, materialStatusChoices } from './material-stock';
 import { downloadMaterialStocks } from './material-stock-export';
 import { fetchAllMaterialStocks } from './material-stock-queries';
 
@@ -49,17 +49,11 @@ export const MaterialStockSummary = ({
         return { label: t.status.all, count: counts?.all ?? 0, tone: 'idle' as const };
       case 'NONE':
         return { label: t.status.none, count: counts?.none ?? 0, tone: MATERIAL_STOCK_TONES.none };
-      case 'SHORT':
-        return {
-          label: t.status.short,
-          count: counts?.short ?? 0,
-          tone: MATERIAL_STOCK_TONES.short,
-        };
       case 'ENOUGH':
         return {
-          label: hasFinishedItem ? t.status.enough : t.status.inStock,
-          count: counts?.enough ?? 0,
-          tone: MATERIAL_STOCK_TONES.enough,
+          label: t.status.inStock,
+          count: inStockCount(counts),
+          tone: MATERIAL_STOCK_TONES.inStock,
         };
       case 'NOT_REQUIRED':
         return {

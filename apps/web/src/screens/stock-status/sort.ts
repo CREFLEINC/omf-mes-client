@@ -67,14 +67,12 @@ const MATERIAL_SORT_COLUMNS: readonly MaterialStockSortColumn[] = [
   'producibleQty',
 ];
 
-const REQUIRED_SORT_COLUMNS: readonly MaterialStockSortColumn[] = ['shortageQty', 'producibleQty'];
-
 export const materialSortColumns = (
   hasFinishedItem: boolean,
 ): readonly MaterialStockSortColumn[] =>
   hasFinishedItem
     ? MATERIAL_SORT_COLUMNS
-    : MATERIAL_SORT_COLUMNS.filter((column) => !REQUIRED_SORT_COLUMNS.includes(column));
+    : MATERIAL_SORT_COLUMNS.filter((column) => column !== 'producibleQty');
 
 export const readMaterialSortKey = (
   raw: string | null,
