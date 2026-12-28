@@ -3,6 +3,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
+import { readInProcessWarehouse, type NamedWarehouse } from './in-process-warehouse';
 
 type ResourceRecommendations = components['schemas']['ResourceRecommendations'];
 
@@ -15,6 +16,7 @@ export interface WorkOrderFact {
   erpStorageLocationCode?: string;
   fgWarehouseCode?: string;
   fgWarehouseDiffersFromErp?: boolean;
+  inProcessWarehouse?: NamedWarehouse;
   workOrderNo: string;
   productionPlanId: number;
   routingOperationId: number;
@@ -74,6 +76,7 @@ export const toWorkOrderFact = (workOrder: WorkOrder): WorkOrderFact => ({
   erpStorageLocationCode: workOrder.erpStorageLocationCode,
   fgWarehouseCode: workOrder.fgWarehouseCode,
   fgWarehouseDiffersFromErp: workOrder.fgWarehouseDiffersFromErp,
+  ...readInProcessWarehouse(workOrder),
   workOrderNo: workOrder.workOrderNo,
   productionPlanId: workOrder.productionPlanId,
   routingOperationId: workOrder.routingOperationId,

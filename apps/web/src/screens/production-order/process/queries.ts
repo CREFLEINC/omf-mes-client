@@ -4,7 +4,10 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../../patterns/api-context';
 import { fetchAllPages } from '../../../patterns/fetch-all-pages';
 import { runRequest } from '../../../patterns/request';
-import { REQUIRED_ASSIGNMENT_FIELDS } from '../../work-order/assignment-model';
+import {
+  requiredAssignmentFields,
+  type RequiredAssignmentField,
+} from '../../work-order/assignment-model';
 import { toValidationReport, toWorkOrderFact, workOrderKeys } from '../../work-order/queries';
 
 type WorkOrder = components['schemas']['WorkOrder'] & {
@@ -87,7 +90,7 @@ export const useUnreleasedWorkOrders = (productionOrderId: number | null) =>
 export interface WorkOrderReadiness {
   workOrderId: number;
   ready: boolean;
-  missingField: (typeof REQUIRED_ASSIGNMENT_FIELDS)[number] | null;
+  missingField: RequiredAssignmentField | null;
   finding: string | null;
 }
 
@@ -133,7 +136,7 @@ export const useWorkOrderReadiness = (workOrders: readonly OrderWorkOrder[] | un
     const missingField =
       detail === undefined
         ? null
-        : (REQUIRED_ASSIGNMENT_FIELDS.find((field) => detail[field] === null) ?? null);
+        : (requiredAssignmentFields(detail).find((field) => detail[field] === null) ?? null);
     const blockedByCheck =
       report === undefined ||
       !report.passed ||

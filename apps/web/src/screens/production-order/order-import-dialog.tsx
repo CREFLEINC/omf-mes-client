@@ -18,6 +18,7 @@ import { SaveErrorBanner } from '../../patterns/master';
 import { toApiError } from '../../patterns/request';
 import { Select } from '../../patterns/select';
 import { useImportWarehouses, useRegisterImport, useValidateImport } from './order-import-queries';
+import { defaultReceiptWarehouse } from './receipt-warehouse';
 import {
   MAX_IMPORT_LINES,
   matchesImportSearch,
@@ -85,7 +86,10 @@ export const OrderImportDialog = ({
     plants.length === 1 ? plants[0] : plants.find((entry) => entry.value === chosenPlant);
   const plantId = plant === undefined ? undefined : Number(plant.value);
   const warehouses = useImportWarehouses(plantId);
-  const [storageLocationCode, setStorageLocationCode] = useState('');
+  const [chosenWarehouse, setChosenWarehouse] = useState('');
+  const storageLocationCode =
+    chosenWarehouse ||
+    (defaultReceiptWarehouse(warehouses.data ?? [], (option) => option.value)?.value ?? '');
   const [sheet, setSheet] = useState<ImportSheet | null>(null);
   const [fileName, setFileName] = useState('');
   const [reading, setReading] = useState(false);
@@ -456,7 +460,7 @@ export const OrderImportDialog = ({
                 disabled={busy}
                 onChange={(value) => {
                   setChosenPlant(value);
-                  setStorageLocationCode('');
+                  setChosenWarehouse('');
                   clearChecks();
                 }}
               />
@@ -472,10 +476,13 @@ export const OrderImportDialog = ({
             <Select
               id={`${fieldId}-warehouse`}
               value={storageLocationCode}
-              options={[{ value: '', label: t.chooseWarehouse }, ...(warehouses.data ?? [])]}
+              options={[
+                ...(storageLocationCode === '' ? [{ value: '', label: t.chooseWarehouse }] : []),
+                ...(warehouses.data ?? []),
+              ]}
               disabled={plantId === undefined || warehouses.isPending || busy}
               onChange={(value) => {
-                setStorageLocationCode(value);
+                setChosenWarehouse(value);
                 clearChecks();
               }}
             />

@@ -3,6 +3,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
+import { readInProcessWarehouse, readNamedWarehouse } from '../work-order/in-process-warehouse';
 import type { AutoWorkOrderStateCode, ProductionOrderFact, UnconfirmPlansBlock } from './types';
 
 type ProductionOrder = components['schemas']['ProductionOrder'] & {
@@ -18,19 +19,8 @@ type ProductionOrder = components['schemas']['ProductionOrder'] & {
 };
 
 const readErpWarehouse = (order: object): Pick<ProductionOrderFact, 'erpStorageWarehouse'> => {
-  const value = 'erpStorageWarehouse' in order ? order.erpStorageWarehouse : undefined;
-  if (
-    value &&
-    typeof value === 'object' &&
-    'id' in value &&
-    typeof value.id === 'number' &&
-    'code' in value &&
-    typeof value.code === 'string' &&
-    'name' in value &&
-    typeof value.name === 'string'
-  )
-    return { erpStorageWarehouse: { id: value.id, code: value.code, name: value.name } };
-  return {};
+  const erpStorageWarehouse = readNamedWarehouse(order, 'erpStorageWarehouse');
+  return erpStorageWarehouse === undefined ? {} : { erpStorageWarehouse };
 };
 
 const AUTO_WORK_ORDER_STATES: readonly AutoWorkOrderStateCode[] = ['RUNNING', 'FAILED'];
@@ -110,6 +100,7 @@ export const toProductionOrderFact = (order: ProductionOrder): ProductionOrderFa
     ? { erpStorageLocationCode: order.erpStorageLocationCode }
     : {}),
   ...readErpWarehouse(order),
+  ...readInProcessWarehouse(order),
   statusCode: order.statusCode,
   remarks: order.remarks ?? null,
   expandedWorkOrderCount: order.expandedWorkOrderCount ?? null,

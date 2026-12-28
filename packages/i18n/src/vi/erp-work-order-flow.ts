@@ -216,7 +216,7 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
     plannedStartDate: 'Ngày bắt đầu kế hoạch',
     chooseDate: 'Chọn ngày',
     fgWarehouse: 'Kho nhập thành phẩm',
-    noWarehouse: 'Không chỉ định',
+    chooseWarehouse: 'Chọn kho',
     unassigned: 'Chưa chỉ định',
     notLinked: 'Chưa kết nối',
     warehouseUnlinked: (code: string): string => `${code} · Cần kiểm tra liên kết kho`,

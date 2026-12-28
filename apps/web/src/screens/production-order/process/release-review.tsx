@@ -8,6 +8,7 @@ import { runRequest } from '../../../patterns/request';
 import { toPlantDateTimeParts } from '../../../patterns/plant-time';
 import type { ProductionPlanFact } from '../../production-plan/types';
 import { useRoutingOperations } from '../../routing/queries';
+import { warehouseText } from '../../work-order/in-process-warehouse';
 import { toWorkOrderFact, workOrderKeys, type WorkOrderFact } from '../../work-order/queries';
 import { useWorkOrderEquipment, useWorkOrderLocations } from '../../work-order/resource-queries';
 import { useWorkOrderMold } from '../../work-order/people-tool-queries';
@@ -130,19 +131,21 @@ export const useAssignmentValues = ({
       : []),
     [
       tv.fgWarehouse,
-      name(
-        fact.defaultFgLocationId,
-        (() => {
-          const location = locations.items.find(
-            (row) => row.locationId === fact.defaultFgLocationId,
-          );
-          return location?.warehouseName
-            ? `${location.warehouseName}${location.warehouseCode ? ` (${location.warehouseCode})` : ''}`
-            : undefined;
-        })(),
-        locations.isPending,
-        locations.isError,
-      ),
+      fact.inProcessWarehouse
+        ? warehouseText(fact.inProcessWarehouse)
+        : name(
+            fact.defaultFgLocationId,
+            (() => {
+              const location = locations.items.find(
+                (row) => row.locationId === fact.defaultFgLocationId,
+              );
+              return location?.warehouseName
+                ? `${location.warehouseName}${location.warehouseCode ? ` (${location.warehouseCode})` : ''}`
+                : undefined;
+            })(),
+            locations.isPending,
+            locations.isError,
+          ),
     ],
   ];
   return values;

@@ -16,6 +16,7 @@ import {
   toApiError,
 } from '../../patterns/request';
 import { toWorkOrderReleaseFact, type WorkOrderReleaseFact } from '../work-order-release/queries';
+import { requiredAssignmentFields } from '../work-order/assignment-model';
 import { productionOrderItemKeys } from './item-lookups';
 import { isPastPlanningDate, pastPlanningDateMessage } from './process/planning-date-policy';
 import type { MaterialConfirmation } from './process/release-materials';
@@ -77,7 +78,7 @@ export const judgeRelease = (
   item: { baseUomId: number; defaultProductionLotSize?: number | null },
   lotSize: number | null,
 ): ReleaseVerdict => {
-  if (fact.productionLineId === null || fact.defaultFgLocationId === null) {
+  if (requiredAssignmentFields(fact).some((field) => fact[field] === null)) {
     return { ready: false, reason: t.setupMissing };
   }
   if (lotSize !== null) return { ready: true, lotSize };

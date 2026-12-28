@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { messages } from '@omf-mes/i18n';
 import { ItemSpecEntry } from '../../../patterns/item-spec';
+import { warehouseText } from '../../work-order/in-process-warehouse';
 import type { ProductionOrderFact } from '../types';
 import { displayErpOrderNo } from '../types';
 import { formatQty } from './process-model';
@@ -16,11 +17,13 @@ interface WorkOrderOverviewProps {
 }
 
 export const receiptWarehouseLabel = (order: ProductionOrderFact): string =>
-  order.erpStorageLocationCode
-    ? order.erpStorageWarehouse
-      ? `${order.erpStorageWarehouse.name} (${order.erpStorageWarehouse.code})`
-      : t.internalOrder.warehouseUnlinked(order.erpStorageLocationCode)
-    : t.internalOrder.unassigned;
+  order.inProcessWarehouse
+    ? warehouseText(order.inProcessWarehouse)
+    : order.erpStorageLocationCode
+      ? order.erpStorageWarehouse
+        ? warehouseText(order.erpStorageWarehouse)
+        : t.internalOrder.warehouseUnlinked(order.erpStorageLocationCode)
+      : t.internalOrder.unassigned;
 
 export const WorkOrderOverview = ({
   order,

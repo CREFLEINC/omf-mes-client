@@ -1,6 +1,8 @@
 import { messages } from '@omf-mes/i18n';
 import type { components } from '@omf-mes/api-client';
 
+import type { NamedWarehouse } from '../work-order/in-process-warehouse';
+
 type ProductionOrderAutoPlan = NonNullable<components['schemas']['ProductionOrderAutoPlan']>;
 
 type ProductionOrder = components['schemas']['ProductionOrder'];
@@ -46,7 +48,8 @@ export interface ProductionOrderFact {
   dueDate: string | null;
   plannedStartDate?: string | null;
   erpStorageLocationCode?: string;
-  erpStorageWarehouse?: { id: number; code: string; name: string };
+  erpStorageWarehouse?: NamedWarehouse;
+  inProcessWarehouse?: NamedWarehouse;
   statusCode: string;
   remarks: string | null;
   expandedWorkOrderCount: number | null;

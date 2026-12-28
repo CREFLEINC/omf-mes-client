@@ -58,6 +58,7 @@ const mount = (
     errorLineCount: 0,
     lines: [],
   }),
+  productWarehouseCode = 'WH40',
 ) => {
   const posts: { path: string; body: SentBody; key: string | null }[] = [];
   const view = renderWithProviders(
@@ -79,7 +80,7 @@ const mount = (
             items: [
               {
                 warehouseId: 1,
-                warehouseCode: 'WH40',
+                warehouseCode: productWarehouseCode,
                 warehouseName: '제품 창고',
                 warehouseTypeCode: 'FINISHED',
                 isActive: true,
@@ -114,6 +115,13 @@ const chooseWarehouse = async (user: ReturnType<typeof userEvent.setup>): Promis
   await user.click(screen.getByRole('combobox', { name: '입고 창고' }));
   await user.click(await screen.findByRole('option', { name: 'WH40 제품 창고' }));
 };
+
+it('공장의 생산 완제품 창고를 입고 창고로 미리 채운다', async () => {
+  mount(undefined, 'S510');
+  await waitFor(() =>
+    expect(screen.getByRole('combobox', { name: '입고 창고' })).toHaveTextContent('S510 제품 창고'),
+  );
+});
 
 it('엑셀을 읽어 줄을 보여 주고, 고른 줄만 입고 창고와 함께 검사한다', async () => {
   const { posts } = mount((_path, body) => ({
