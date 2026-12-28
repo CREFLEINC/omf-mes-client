@@ -1,8 +1,8 @@
-import { type Column, EmptyState, Icon, TextField, Tooltip } from '@crefle/web-ui';
+import { type Column, EmptyState, Icon, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
-import { CutHint } from '../../patterns/cut-hint';
+import { CutHint, HintBubble } from '../../patterns/cut-hint';
 import { ItemSpecSuffix } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { Select } from '../../patterns/select';
@@ -40,6 +40,26 @@ const groupKeyOf = (row: CountInputRow, axis: InputGroupAxis): string =>
   axis === 'item' ? `item:${String(row.line.itemId)}` : `loc:${String(row.line.locationId)}`;
 
 const sumOf = (values: readonly number[]): number => values.reduce((sum, value) => sum + value, 0);
+
+const LockHint = ({ reason }: { reason: string }) => {
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const close = (): void => setAnchor(null);
+
+  return (
+    <button
+      type="button"
+      className="locked-field-icon"
+      aria-label={reason}
+      onMouseEnter={(event) => setAnchor(event.currentTarget)}
+      onMouseLeave={close}
+      onFocus={(event) => setAnchor(event.currentTarget)}
+      onBlur={close}
+    >
+      <Icon name="lock" size={14} aria-hidden="true" />
+      {anchor !== null && <HintBubble anchor={anchor} text={reason} />}
+    </button>
+  );
+};
 
 export const CountInputTable = ({
   rows,
@@ -203,11 +223,7 @@ export const CountInputTable = ({
               <span className="stock-status-count-saved">
                 {row.line.counted ? withUom(row.line.countedQty, row) : t.values.empty}
               </span>
-              <Tooltip content={lockReason}>
-                <button type="button" className="locked-field-icon" aria-label={lockReason}>
-                  <Icon name="lock" size={14} aria-hidden="true" />
-                </button>
-              </Tooltip>
+              <LockHint reason={lockReason} />
             </span>
           );
         }

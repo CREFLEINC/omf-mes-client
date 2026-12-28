@@ -286,6 +286,20 @@ const waitForHolds = async (): Promise<void> => {
 };
 
 describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#451)', () => {
+  it('자물쇠 안내 문구를 표 밖에 띄운다 — 표 안에 띄우면 열 너비가 늘어난다(omf-all-around#535)', async () => {
+    const { user } = renderInput({ remaining: [LINE.posted], puts: [] });
+
+    await waitForHolds();
+    await user.hover(screen.getByLabelText(ts.lockedPendingTip));
+
+    const tip = await screen.findByRole('tooltip');
+    expect(tip).toHaveTextContent(ts.lockedPendingTip);
+    expect(tip.closest('table')).toBeNull();
+
+    await user.unhover(screen.getByLabelText(ts.lockedPendingTip));
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
   it('반영된 조정의 줄을 다시 세어 저장하면 차이가 남아도 저장만 한다 — 조정은 실사 정보 [재고 조정]으로(omf-all-around#454)', async () => {
     const server: Server = { remaining: [LINE.posted], puts: [] };
     const { user } = renderInput(server);
