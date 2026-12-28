@@ -1,10 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
 
+import { useApiClient } from '../../patterns/api-context';
+import { stockAdjustKeys } from '../stock-adjust/queries';
 import { EMPTY_LINE_DRAFTS, type LineDrafts } from '../stocktaking/line-draft';
 import { toOccurredAt } from '../stocktaking/line-replace-request';
-import { useInventoryCountDetail } from '../stocktaking/queries';
+import { countKeys, useInventoryCountDetail } from '../stocktaking/queries';
 import type { CountDetailView } from '../stocktaking/types';
-import { useBookAtEntry, useWarehouseCounts } from './count-queries';
+import { postedCountLineKeys, useBookAtEntry, useWarehouseCounts } from './count-queries';
 import {
   lineStartOf,
   patchLineDraft,
@@ -37,6 +40,32 @@ const IN_PROGRESS_CHOICES = 20;
 const NO_STARTS: LineStarts = {};
 const NO_COUNTS: readonly { inventoryCountId: number; inventoryCountNo: string }[] = [];
 
+const useRefreshOnCountChange = (
+  countId: number | null,
+  detail: CountDetailView | undefined,
+  readAt: number,
+): void => {
+  const { etags } = useApiClient();
+  const queryClient = useQueryClient();
+  const seen = useRef<{ countId: number; mark: string } | null>(null);
+
+  useEffect(() => {
+    if (countId === null || detail === undefined) return;
+
+    const version = etags.ifMatch(`/inventory/counts/${String(countId)}`) ?? '';
+    const mark = JSON.stringify([version, detail.summary]);
+    const last = seen.current;
+
+    seen.current = { countId, mark };
+    if (last === null || last.countId !== countId || last.mark === mark) return;
+
+    void queryClient.invalidateQueries({ queryKey: countKeys.linesOf(countId) });
+    void queryClient.invalidateQueries({ queryKey: countKeys.lists });
+    void queryClient.invalidateQueries({ queryKey: postedCountLineKeys.of(countId) });
+    void queryClient.invalidateQueries({ queryKey: stockAdjustKeys.varianceLines(countId) });
+  }, [countId, detail, readAt, etags, queryClient]);
+};
+
 export const useStockCount = ({
   enabled,
   warehouseId,
@@ -56,10 +85,13 @@ export const useStockCount = ({
     inProgress[0]?.inventoryCountId ??
     null;
 
-  const columnDetailQuery = useInventoryCountDetail(columnCountId);
-  const columnDetail = columnDetailQuery.data;
-  const [closedCountId, setClosedCountId] = useState<number | null>(null);
   const [drafts, setDrafts] = useState<LineDrafts>(EMPTY_LINE_DRAFTS);
+  const columnDetailQuery = useInventoryCountDetail(columnCountId, {
+    isWatching: Object.keys(drafts).length === 0,
+  });
+  const columnDetail = columnDetailQuery.data;
+  useRefreshOnCountChange(columnCountId, columnDetail, columnDetailQuery.dataUpdatedAt);
+  const [closedCountId, setClosedCountId] = useState<number | null>(null);
   const [starts, setStarts] = useState<LineStarts>(NO_STARTS);
   const findBookAtEntry = useBookAtEntry();
   const rememberStart = (line: CountLine) => {

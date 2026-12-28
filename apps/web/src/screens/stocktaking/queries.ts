@@ -73,8 +73,11 @@ const fetchInventoryCountDetail = async (
   return toCountDetailView(data);
 };
 
+export const COUNT_WATCH_INTERVAL_MS = 10_000;
+
 export const useInventoryCountDetail = (
   inventoryCountId: number | null,
+  { isWatching = false }: { isWatching?: boolean } = {},
 ): UseQueryResult<CountDetailView> => {
   const { client } = useApiClient();
 
@@ -88,6 +91,9 @@ export const useInventoryCountDetail = (
 
       return fetchInventoryCountDetail(client, inventoryCountId, signal);
     },
+    ...(isWatching
+      ? { refetchInterval: COUNT_WATCH_INTERVAL_MS, refetchOnWindowFocus: 'always' as const }
+      : {}),
   });
 };
 
