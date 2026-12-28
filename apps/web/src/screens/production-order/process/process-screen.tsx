@@ -25,7 +25,6 @@ import {
   useProductionLineReferenceQuery,
   useRoutingReferenceQuery,
 } from '../../production-plan/reference-queries';
-import { useSettings as useReplenishmentSettings } from '../../production-warehouse-replenishment/queries';
 import { useRoutingOperations } from '../../routing/queries';
 import { useProductionOrderCodeNames } from '../code-names';
 import { useItemCodeNames, useItemDefaultLotSize } from '../item-lookups';
@@ -274,6 +273,13 @@ export const ProcessWorkspace = ({
   const slotTakenRow = unconfirmedRows.find((row) => slots.conflicts.has(row.key));
   const [planFailures, setPlanFailures] = useState<string[]>([]);
   const [planConflict, setPlanConflict] = useState<ApiError | null>(null);
+  const plannedTotal = Number(
+    (
+      confirmedQty +
+      unconfirmedRows.reduce((sum, row) => sum + (Number(row.draft.plannedQty) || 0), 0)
+    ).toFixed(6),
+  );
+  const planOver = unconfirmedRows.length > 0 && plannedTotal > order.orderQty;
   const plan = judgePlan(
     {
       loading: !editor.isHydrated,
@@ -294,9 +300,7 @@ export const ProcessWorkspace = ({
               holder: slotHolderText(slots.conflicts.get(slotTakenRow.key)!),
             },
       slotCheck: slots.failed ? 'failed' : slots.checking ? 'checking' : null,
-      totalQty:
-        confirmedQty +
-        unconfirmedRows.reduce((sum, row) => sum + (Number(row.draft.plannedQty) || 0), 0),
+      totalQty: plannedTotal,
       confirmedQty,
       orderQty: order.orderQty,
       saveFailed: planFailures.length > 0 || planConflict !== null,
@@ -382,11 +386,6 @@ export const ProcessWorkspace = ({
   const [lotSizeTexts, setLotSizeTexts] = useState<Record<number, string>>({});
   const [failures, setFailures] = useState<ReleaseFailure[]>([]);
   const [materialReadiness, setMaterialReadiness] = useState<ReadinessNotice | null>(null);
-  const replenishment = useReplenishmentSettings(order.plantId ?? null);
-  const autoReplenishOff =
-    replenishment.data !== undefined &&
-    (!replenishment.data.serverEnabled ||
-      !replenishment.data.warehouses.some((warehouse) => warehouse.autoEnabled));
   const [releasing, setReleasing] = useState(false);
   const releaseKeys = useRef(new Map<string, string>());
   const releaseLines =
@@ -917,7 +916,8 @@ export const ProcessWorkspace = ({
               postponeDisabled={
                 planBusy || planDirty || distributionDirty || assignDirty || lotDirty
               }
-              onAddAt={(slot) =>
+              onAddAt={(slot) => {
+                setPlanFailures([]);
                 editor.add({
                   ...manualPlanDefaults(
                     order,
@@ -931,8 +931,8 @@ export const ProcessWorkspace = ({
                   plannedShiftId: slot.shiftId,
                   plannedQty: slot.qty,
                   planDateSourceCode: 'USER',
-                })
-              }
+                });
+              }}
               addBlockedReason={
                 !draftBomId ? ts.bomCheck : !routingId ? ts.routingCheck : undefined
               }
@@ -994,20 +994,20 @@ export const ProcessWorkspace = ({
               }}
               distributionOrderLabel={`${displayErpOrderNo(order)} / ${item === undefined ? '' : named(item.itemName, item.itemCode)}`}
               onDistributionDirtyChange={setDistributionDirty}
-              onAppend={(drafts) =>
-                editor.addMany(drafts.map((draft) => ({ ...draft, bomId: draftBomId, routingId })))
-              }
-              onSplit={(row, qty) =>
-                editor.splitMany(row.key, qty, uoms.decimalScaleOf?.(order.uomId))
-              }
+              onAppend={(drafts) => {
+                setPlanFailures([]);
+                editor.addMany(drafts.map((draft) => ({ ...draft, bomId: draftBomId, routingId })));
+              }}
+              onSplit={(row, qty) => {
+                setPlanFailures([]);
+                editor.splitMany(row.key, qty, uoms.decimalScaleOf?.(order.uomId));
+              }}
               onChange={(key, field, value) => {
+                setPlanFailures([]);
                 editor.change(key, field, value);
-                if (field === 'planDate')
-                  setPlanFailures((items) =>
-                    items.filter((item) => item !== pastPlanningDateMessage()),
-                  );
               }}
               onRemove={(row) => {
+                setPlanFailures([]);
                 if (row.productionPlanId === null) {
                   editor.remove(row.key);
                   return;
@@ -1081,7 +1081,7 @@ export const ProcessWorkspace = ({
               failed={allWorkOrders.isError}
               attempts={releaseAttempts}
               readiness={materialReadiness}
-              autoReplenishOff={autoReplenishOff}
+              plantId={order.plantId ?? null}
               uomLabelOf={uomLabelOf}
               lineNameOf={(id) =>
                 id === null ? tp.release.unassigned : (lineName(id) ?? `ID ${id}`)
@@ -1334,8 +1334,8 @@ export const ProcessWorkspace = ({
             ) : dirtyPlans ? (
               <Button
                 variant="outlined"
-                disabled={planBusy || slots.conflicts.size > 0}
-                aria-describedby={slots.conflicts.size > 0 ? remainingId : undefined}
+                disabled={planBusy || planOver || slots.conflicts.size > 0}
+                aria-describedby={planOver || slots.conflicts.size > 0 ? remainingId : undefined}
                 onClick={() => void savePlans(false)}
               >
                 {tp.plan.saveDraft}
@@ -1396,6 +1396,7 @@ export const ProcessWorkspace = ({
           orderIds={[order.productionOrderId]}
           onClose={() => setAddOpen(false)}
           onAdd={(_, draft) => {
+            setPlanFailures([]);
             editor.add(draft);
             setAddOpen(false);
           }}

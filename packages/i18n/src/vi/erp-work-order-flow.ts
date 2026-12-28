@@ -939,16 +939,23 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
           title: 'Đã phát hành / Tình trạng chuẩn bị vật tư',
           summary: {
             toReplenish: (count: number): string =>
-              `${String(count)} loại vật tư cần bổ sung vào kho sản xuất. Bổ sung tự động sẽ yêu cầu kho vật tư từ 3 ngày làm việc trước ngày sản xuất.`,
-            toReplenishAutoOff: (count: number): string =>
-              `${String(count)} loại vật tư cần bổ sung vào kho sản xuất. Bổ sung tự động đang tắt nên sẽ không tự yêu cầu. Hãy bật trong Cài đặt bổ sung tự động hoặc bấm Chạy ngay.`,
+              `${String(count)} loại vật tư cần bổ sung vào kho sản xuất.`,
             unavailable: (count: number): string =>
               `${String(count)} loại vật tư kho vật tư cũng không có. Cần nhập kho.`,
             semiFinishedPending: (count: number): string =>
               `${String(count)} loại bán thành phẩm chưa sản xuất. Khi công đoạn trước làm xong sẽ nhận bằng quét đầu vào.`,
           },
           passed: (count: number): string =>
-            `${String(count)} W/O đã quá hạn chuẩn bị vật tư (2 ngày làm việc trước ngày sản xuất). Hãy bấm [Chạy ngay] ở Cài đặt bổ sung tự động.`,
+            `${String(count)} W/O đã quá hạn chuẩn bị vật tư (2 ngày làm việc trước ngày sản xuất).`,
+          requests: {
+            checking: 'Đang kiểm tra yêu cầu xuất kho đã gửi đến kho vật tư.',
+            failed:
+              'Không kiểm tra được yêu cầu xuất kho đã gửi đến kho vật tư. Hãy kiểm tra ở Tình trạng chuẩn bị vật tư.',
+            sent: (count: number): string =>
+              `Đã gửi ${String(count)} yêu cầu xuất kho đến kho vật tư.`,
+            missing: (count: number): string =>
+              `${String(count)} W/O chưa có yêu cầu xuất kho gửi đến kho vật tư. Hãy kiểm tra vật tư thiếu ở Tình trạng chuẩn bị vật tư rồi yêu cầu.`,
+          },
           showDetail: 'Chi tiết',
           hideDetail: 'Thu gọn',
           tableLabel: 'Chi tiết tình trạng chuẩn bị vật tư',
@@ -967,7 +974,8 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
           },
           passedChip: (day: string): string => `Quá hạn ${day}`,
           openShortage: 'Xem yêu cầu xuất kho bị thiếu',
-          openAutoSettings: 'Mở cài đặt bổ sung tự động',
+          openRequests: 'Xem yêu cầu xuất kho vật tư',
+          openReadiness: 'Mở tình trạng chuẩn bị vật tư',
         },
       },
     },

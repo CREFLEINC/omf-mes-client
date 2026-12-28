@@ -11,11 +11,15 @@ import { AdjustableNativeTable } from './adjustable-table';
 import { formatQty } from './process-model';
 import { useLinkedDocTotal } from './release-docs';
 import {
-  AUTO_REPLENISHMENT_SETTINGS_PATH,
   MATERIAL_ISSUE_SHORTAGE_PATH,
   READINESS_KINDS,
   type ReadinessNotice,
 } from './release-step';
+import {
+  materialReadinessPath,
+  materialRequestPath,
+  useReleaseMaterialRequests,
+} from './release-material-requests';
 import './release-result.css';
 
 interface Props {
@@ -27,7 +31,7 @@ interface Props {
   failed: boolean;
   attempts: ReleaseAttempt[];
   readiness: ReadinessNotice | null;
-  autoReplenishOff?: boolean;
+  plantId: number | null;
   uomLabelOf: (id: number) => string;
   lineNameOf: (id: number | null) => string;
   statusName: (code: string) => string;
@@ -42,53 +46,68 @@ const tcount = messages.erpWorkOrderFlow.process.release.count;
 
 export const ReadinessBanner = ({
   notice,
-  autoOff = false,
+  plantId,
 }: {
   notice: ReadinessNotice;
-  autoOff?: boolean;
+  plantId: number | null;
 }) => {
   const [open, setOpen] = useState(false);
   const tableId = useId();
-  const notRequested = autoOff && notice.counts.toReplenish > 0;
-  const warn = notice.counts.unavailable > 0 || notice.passedWorkOrders > 0 || notRequested;
+  const { state, requests, missingCount } = useReleaseMaterialRequests(
+    plantId,
+    notice.releasedWorkOrderIds,
+    notice.shortWorkOrderIds,
+  );
+  const short = notice.counts.unavailable > 0 || notice.passedWorkOrders > 0;
+  const unsure = state === 'failed' || missingCount > 0;
+  if (notice.rows.length === 0 && requests.length === 0) return null;
   return (
     <AlertBanner
-      variant={warn ? 'warning' : 'info'}
+      variant={short || unsure ? 'warning' : 'info'}
       title={tr.title}
       action={
-        warn ? (
+        short || unsure || requests.length > 0 ? (
           <>
-            {(notice.passedWorkOrders > 0 || notRequested) && (
-              <Link className="action-link-button" to={AUTO_REPLENISHMENT_SETTINGS_PATH}>
-                {tr.openAutoSettings}
+            {requests.length > 0 && (
+              <Link className="action-link-button" to={materialRequestPath(plantId, requests)}>
+                {tr.openRequests}
               </Link>
             )}
-            <Link className="action-link-button" to={MATERIAL_ISSUE_SHORTAGE_PATH}>
-              {tr.openShortage}
-            </Link>
+            {unsure && (
+              <Link className="action-link-button" to={materialReadinessPath(plantId)}>
+                {tr.openReadiness}
+              </Link>
+            )}
+            {short && (
+              <Link className="action-link-button" to={MATERIAL_ISSUE_SHORTAGE_PATH}>
+                {tr.openShortage}
+              </Link>
+            )}
           </>
         ) : undefined
       }
     >
       <ul className="erp-wo-release-readiness-summary">
         {READINESS_KINDS.filter((kind) => notice.counts[kind] > 0).map((kind) => (
-          <li key={kind}>
-            {kind === 'toReplenish' && notRequested
-              ? tr.summary.toReplenishAutoOff(notice.counts[kind])
-              : tr.summary[kind](notice.counts[kind])}
-          </li>
+          <li key={kind}>{tr.summary[kind](notice.counts[kind])}</li>
         ))}
+        {state === 'pending' && <li>{tr.requests.checking}</li>}
+        {state === 'failed' && <li>{tr.requests.failed}</li>}
+        {requests.length > 0 && <li>{tr.requests.sent(requests.length)}</li>}
+        {missingCount > 0 && <li>{tr.requests.missing(missingCount)}</li>}
         {notice.passedWorkOrders > 0 && <li>{tr.passed(notice.passedWorkOrders)}</li>}
       </ul>
-      <Button
-        variant="text"
-        size="sm"
-        aria-expanded={open}
-        aria-controls={tableId}
-        onClick={() => setOpen((prev) => !prev)}
-      >
-        {open ? tr.hideDetail : tr.showDetail}
-      </Button>
+      {notice.rows.length > 0 && (
+        <Button
+          variant="text"
+          size="sm"
+          aria-expanded={open}
+          aria-controls={tableId}
+          onClick={() => setOpen((prev) => !prev)}
+        >
+          {open ? tr.hideDetail : tr.showDetail}
+        </Button>
+      )}
       {open && (
         <div className="erp-wo-release-readiness-box" id={tableId}>
           <table className="erp-wo-release-readiness-table" aria-label={tr.tableLabel}>
@@ -332,7 +351,7 @@ export const ReleaseResult = (props: Props) => {
         ))
       )}
       {props.readiness !== null && (
-        <ReadinessBanner notice={props.readiness} autoOff={props.autoReplenishOff === true} />
+        <ReadinessBanner notice={props.readiness} plantId={props.plantId} />
       )}
       {row && (
         <SelectedNotes
