@@ -142,7 +142,7 @@ describe('PcIssueRequests', () => {
     await screen.findByText('SYN-REQ-1');
     expect(find()).toBeDisabled();
     await user.click(screen.getByText('SYN-REQ-1'));
-    expect((await cellsOf('SYN-PART')).at(-1)).toBe('SYN-A (125), SYN-B (75)');
+    expect(await cellsOf('SYN-PART')).toContain('SYN-A (125), SYN-B (75)');
     expect(await cellsOf('SYN-NONE')).toContain(t.items.noStock);
     expect(details).toEqual(['/logistics/picking-orders/1']);
 

@@ -731,6 +731,12 @@ export interface PopRelease {
   publishedAt: string;
 }
 
+export type PickingItemForward = components['schemas']['PickingItem'] & {
+  packageQty?: number | null;
+  packageUomCode?: string | null;
+  boxQty?: number | null;
+};
+
 export interface ForwardPaths {
   '/logistics/picking-orders': Omit<PickingOrdersPath, 'get'> & {
     get: Omit<PickingOrdersPath['get'], 'parameters'> & {
