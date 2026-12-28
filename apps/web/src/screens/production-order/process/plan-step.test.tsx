@@ -139,7 +139,7 @@ describe('생산계획 보기와 선택 편집', () => {
     await waitFor(() =>
       expect(table.querySelector('.erp-wo-slot-taken')).toHaveTextContent('ITEM-1120'),
     );
-    expect(screen.queryByRole('button', { name: '11.03 라인 A DAY 계획 추가' })).toBeNull();
+    expect(screen.getByRole('button', { name: '11.03 라인 A DAY 계획 추가' })).toBeVisible();
     await user.click(screen.getByRole('button', { name: '11.03 라인 A NIGHT 계획 추가' }));
     const input = screen.getByRole('textbox', { name: '11.03 라인 A NIGHT 생산량 (EA)' });
     expect(input).toHaveFocus();

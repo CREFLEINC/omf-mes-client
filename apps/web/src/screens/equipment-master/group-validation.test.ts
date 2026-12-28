@@ -15,6 +15,7 @@ const valid: GroupFormValues = {
   parentGroupId: '',
   defaultFgLocationId: '',
   departmentId: '',
+  expectedStopPct: '',
 };
 
 const NONE: ReadonlySet<number> = new Set();
@@ -33,6 +34,7 @@ describe('GROUP_FORM_FIELDS', () => {
         'parentGroupId',
         'plantId',
         'defaultFgLocationId',
+        'expectedStopPct',
       ].sort(),
     );
   });
@@ -98,5 +100,18 @@ describe('validateGroup', () => {
     );
 
     expect(ok.parentGroupId).toBeUndefined();
+  });
+});
+
+describe('예상 중단 비율', () => {
+  const errorOf = (expectedStopPct: string) =>
+    validateGroup({ ...valid, expectedStopPct }, { mode: 'create', cycleBlockedIds: new Set() })
+      .expectedStopPct;
+
+  it.each(['', '0', '10', '12.5', '99.99'])('「%s」은 받는다', (value) => {
+    expect(errorOf(value)).toBeUndefined();
+  });
+  it.each(['100', '-1', '1.234', 'abc'])('「%s」은 거부한다', (value) => {
+    expect(errorOf(value)).toBeDefined();
   });
 });

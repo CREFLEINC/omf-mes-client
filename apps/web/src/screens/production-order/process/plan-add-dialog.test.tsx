@@ -95,23 +95,17 @@ const open = (
 ) => {
   const onAdd = vi.fn();
   renderWithProviders(
-    <PlanAddDialog
-      targets={[target]}
-      existing={existing}
-      orderIds={[101]}
-      onClose={() => {}}
-      onAdd={onAdd}
-    />,
+    <PlanAddDialog targets={[target]} existing={existing} onClose={() => {}} onAdd={onAdd} />,
     { fetch: server(plans) },
   );
   return { onAdd, dialog: screen.getByRole('dialog', { name: '수동 분배' }) };
 };
 
-describe('수동 분배 — 한 라인 · 한 날 · 한 교대에는 계획 하나(사용자 지시 2026-12-02)', () => {
-  it('다른 라인 · 다른 교대의 계획은 막지 않고, 교대는 첫 교대(주간)로 채운다', async () => {
+describe('수동 분배 — 같은 라인 · 교대에 다른 계획이 있어도 추가할 수 있다', () => {
+  it('같은 교대의 다른 계획도 막지 않고, 교대는 첫 교대(주간)로 채운다', async () => {
     const user = userEvent.setup();
     const { dialog, onAdd } = open([
-      { planDate: '2099-01-05', plannedLineId: 32, plannedShiftId: 41 },
+      { planDate: '2099-01-05', plannedLineId: 31, plannedShiftId: 41 },
       { planDate: '2099-01-05', plannedLineId: 31, plannedShiftId: 42 },
     ]);
     const add = within(dialog).getByRole('button', { name: '추가' });
@@ -129,8 +123,8 @@ describe('수동 분배 — 한 라인 · 한 날 · 한 교대에는 계획 하
     const { dialog, onAdd } = open(
       [],
       [
-        { planDate: '2099-01-05', plannedLineId: '31', plannedShiftId: '41', orderNo: 'PD-101' },
-        { planDate: '2099-01-06', plannedLineId: '31', plannedShiftId: '', orderNo: 'PD-101' },
+        { planDate: '2099-01-05', plannedLineId: '31', plannedShiftId: '41' },
+        { planDate: '2099-01-06', plannedLineId: '31', plannedShiftId: '' },
       ],
     );
     const add = within(dialog).getByRole('button', { name: '추가' });
@@ -181,7 +175,6 @@ describe('수동 분배 — 교대는 계획 공정의 유형에 쓰는 것만(#
       <PlanAddDialog
         targets={[{ ...target, processIds: [13] }]}
         existing={[]}
-        orderIds={[101]}
         onClose={() => {}}
         onAdd={onAdd}
       />,

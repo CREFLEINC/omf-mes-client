@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
 import { renderWithProviders, jsonResponse, itemTextsResponse } from '../../../test/api-harness';
-import { useTakenLineSlots } from './line-day-plans';
+import { useLinePlans } from './line-day-plans';
 import { useWeeklyPlanContext } from './weekly-plan-context';
 const plan = (id: number, owner: number) => ({
   productionPlanId: id,
@@ -76,7 +76,7 @@ describe('주간 전체 편성 조회', () => {
     const requests: string[] = [];
     const Both = () => {
       const context = useWeeklyPlanContext(1, '2099-01-05', '2099-01-11', true, [101]);
-      const taken = useTakenLineSlots([1], '2099-01-05', '2099-01-11', [101]);
+      const taken = useLinePlans([1], '2099-01-05', '2099-01-11', [101]);
       return (
         <p>{context.data !== undefined && taken.data !== undefined ? '다 받음' : '받는 중'}</p>
       );

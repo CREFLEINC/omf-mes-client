@@ -280,3 +280,56 @@ it('자동 날짜 출처를 생성·날짜 수정 본문에 싣고 날짜 외 �
   );
   expect(quantity).toEqual({ ok: true, body: { plannedQty: 13 } });
 });
+
+describe('준비 시간', () => {
+  const base = {
+    planDate: '2026-12-29',
+    plannedQty: '10',
+    bomId: '1',
+    routingId: '1',
+    plannedLineId: '31',
+    plannedShiftId: '41',
+    remarks: '',
+  };
+  const baseline = {
+    planDate: '2026-12-29',
+    plannedQty: 10,
+    bomId: 1,
+    routingId: 1,
+    plannedLineId: 31,
+    plannedShiftId: 41,
+    remarks: null,
+  };
+
+  it('등록할 때 비우면 보내지 않고, 0은 그대로 보낸다', () => {
+    const body = (setupMinutes: string) => {
+      const built = buildProductionPlanCreate(
+        { ...base, setupMinutes },
+        { productionOrderId: 1, uomId: 1 },
+      );
+      return built.ok ? built.body : null;
+    };
+    expect(body('')).not.toHaveProperty('setupMinutes');
+    expect(body('0')).toMatchObject({ setupMinutes: 0 });
+  });
+
+  it('수정할 때 바뀐 값만 보내고, 비우면 자동으로 되돌린다', () => {
+    const body = (setupMinutes: string, saved?: number) => {
+      const built = buildProductionPlanUpdate(
+        { ...base, setupMinutes },
+        saved === undefined ? baseline : { ...baseline, setupMinutes: saved },
+      );
+      return built.ok ? built.body : null;
+    };
+    expect(body('')).toEqual({});
+    expect(body('60', 60)).toEqual({});
+    expect(body('30', 60)).toEqual({ setupMinutes: 30 });
+    expect(body('', 60)).toEqual({ setupMinutes: null });
+  });
+
+  it.each(['-1', '1441', '1.5', 'abc'])('「%s」은 거부한다', (setupMinutes) => {
+    expect(validateProductionPlanDraft({ ...base, setupMinutes })).toEqual({
+      setupMinutes: 'INVALID_SETUP_MINUTES',
+    });
+  });
+});

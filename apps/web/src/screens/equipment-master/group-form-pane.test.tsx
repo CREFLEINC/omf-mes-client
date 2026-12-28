@@ -17,6 +17,7 @@ const values: GroupFormValues = {
   parentGroupId: '',
   defaultFgLocationId: '',
   departmentId: '',
+  expectedStopPct: '',
 };
 
 const renderPane = (overrides: Partial<GroupFormPaneProps> = {}) => {
