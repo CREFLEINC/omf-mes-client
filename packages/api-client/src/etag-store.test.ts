@@ -35,4 +35,24 @@ describe('EtagStore', () => {
     store.clear('/mdm/warehouses/3');
     expect(store.ifMatch('/mdm/warehouses/3')).toBeUndefined();
   });
+
+  it('상한을 넘으면 가장 오래 쓰지 않은 경로부터 지운다', () => {
+    const store = createEtagStore(2);
+    store.capture('/a', '"1"');
+    store.capture('/b', '"1"');
+    store.ifMatch('/a');
+    store.capture('/c', '"1"');
+    expect(store.ifMatch('/b')).toBeUndefined();
+    expect(store.ifMatch('/a')).toBe('"1"');
+    expect(store.ifMatch('/c')).toBe('"1"');
+  });
+
+  it('같은 경로를 다시 받아도 다른 경로를 지우지 않는다', () => {
+    const store = createEtagStore(2);
+    store.capture('/a', '"1"');
+    store.capture('/b', '"1"');
+    store.capture('/b', '"2"');
+    expect(store.ifMatch('/a')).toBe('"1"');
+    expect(store.ifMatch('/b')).toBe('"2"');
+  });
 });
