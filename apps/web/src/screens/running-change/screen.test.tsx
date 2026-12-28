@@ -228,13 +228,17 @@ const routes = (options: Options): StubRoute[] => [
   },
 ];
 
-const renderScreen = (options: Options = {}, identity: PopIdentity = IDENTIFIED) =>
+const renderScreen = (
+  options: Options = {},
+  identity: PopIdentity = IDENTIFIED,
+  first: StubRoute[] = [],
+) =>
   renderWithProviders(
     <PopIdentityProvider value={identity}>
       <RunningChangeScreen />
       <PuToastHost />
     </PopIdentityProvider>,
-    { fetch: createStubFetch(routes(options)), route: ENTRY_ROUTE },
+    { fetch: createStubFetch([...first, ...routes(options)]), route: ENTRY_ROUTE },
   );
 
 const submitButton = (): HTMLElement => screen.getByRole('button', { name: t.replace.submit });
@@ -295,6 +299,56 @@ describe('러닝체인지 화면 — 교체 등록', () => {
     });
 
     expect(screen.queryByText(t.replace.partLabel)).not.toBeInTheDocument();
+    expect(submitButton()).toBeDisabled();
+  });
+
+  it('앞 LOT 을 조회하는 동안 새 LOT 을 스캔하면 새 LOT 으로만 등록한다', async () => {
+    const user = userEvent.setup();
+    const writes: Request[] = [];
+    const late = makeLot({ lotId: 90999, lotNo: 'LOT-SAMPLE-LATE' });
+    let release = (): void => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    renderScreen({ writes }, IDENTIFIED, [
+      {
+        match: (request) => new URL(request.url).searchParams.get('lotNo') === late.lotNo,
+        respond: async () => {
+          await held;
+
+          return jsonResponse({ items: [late], page: { page: 1, size: 20, total: 1 } });
+        },
+      },
+    ]);
+    const field = screen.getByLabelText(t.scan.label);
+
+    await user.type(field, `${late.lotNo}{Enter}`);
+    await user.clear(field);
+    await fillReplacement(user);
+    release();
+    await user.click(submitButton());
+
+    await waitFor(() => {
+      expect(writes).toHaveLength(1);
+    });
+    expect(await writes[0]?.json()).toMatchObject({ lotId: makeLot().lotId });
+  });
+
+  it('등록 전에 다른 LOT 을 스캔하면 조회가 끝날 때까지 앞 LOT 으로 등록할 수 없다', async () => {
+    const user = userEvent.setup();
+    renderScreen({}, IDENTIFIED, [
+      {
+        match: (request) => new URL(request.url).searchParams.get('lotNo') === 'LOT-SAMPLE-LATE',
+        respond: () => new Promise(() => undefined),
+      },
+    ]);
+
+    await fillReplacement(user);
+    expect(submitButton()).toBeEnabled();
+    const field = screen.getByLabelText(t.scan.label);
+    await user.clear(field);
+    await user.type(field, 'LOT-SAMPLE-LATE{Enter}');
+
     expect(submitButton()).toBeDisabled();
   });
 });

@@ -7,6 +7,10 @@ export const popUniform: Translated<typeof ko.popUniform> = {
     done: 'Đã quét',
     checking: 'Đang kiểm tra',
     checkingMore: (count: number): string => `Đang kiểm tra, chờ ${String(count)}`,
+    timedOut: 'Máy chủ không phản hồi nên đã dừng tra cứu. Vui lòng quét lại.',
+    missed: (count: number, codes: string): string =>
+      `${String(count)} lượt quét chưa xử lý được: ${codes}`,
+    dismissMissed: 'Xác nhận',
     manual: 'Nhập tay',
     search: 'Tìm',
     clear: 'Xóa giá trị quét',

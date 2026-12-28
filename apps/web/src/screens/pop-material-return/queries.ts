@@ -3,6 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { keepWhilePaging, type PcPageAt } from '../../patterns/pop-pc';
+import { withinScanTimeout } from '../../patterns/pop-scan-timeout';
 import { runRequest } from '../../patterns/request';
 import type { MaterialReturnLotLookup } from './lines';
 import type { Period } from '../pop-work-history/period';
@@ -36,8 +37,13 @@ export const useReturnLookup = () => {
 
   return useMutation({
     mutationFn: (lotNo: string): Promise<MaterialReturnLotLookup> =>
-      runRequest(() =>
-        client.GET('/production/material-returns/lot-lookup', { params: { query: { lotNo } } }),
+      withinScanTimeout((signal) =>
+        runRequest(() =>
+          client.GET('/production/material-returns/lot-lookup', {
+            params: { query: { lotNo } },
+            signal,
+          }),
+        ),
       ),
   });
 };

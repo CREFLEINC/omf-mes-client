@@ -15,8 +15,8 @@ import {
   UNKNOWN_POP_IDENTITY,
   type PopIdentity,
 } from '../../patterns/pop-identity';
+import { SCAN_TIMEOUT_MS } from '../../patterns/pop-scan-timeout';
 import { lot, mold, receipt, receiptLineFixtures, WORK_ORDER_ID } from './fixtures';
-import { SCAN_TIMEOUT_MS } from './scan-queries';
 import { MaterialInputScanScreen } from './screen';
 import { SUBMIT, isPendingLot } from './test-helpers';
 import { PuToastHost } from '../../patterns/pop-uniform';
@@ -418,7 +418,7 @@ describe('MaterialInputScanScreen — 스캔', () => {
     });
     expect(asked).toEqual(['SAMPLE-LOT-0001', 'SAMPLE-LOT-0002', 'NO-SUCH-LOT', 'SAMPLE-LOT-0004']);
     expect(scannedHas('SAMPLE-LOT-0002')).toBe(true);
-    expect(screen.getByText(t.scan.outcomes.missed(1, 'NO-SUCH-LOT'))).toBeTruthy();
+    expect(screen.getByText(messages.popUniform.scan.missed(1, 'NO-SUCH-LOT'))).toBeTruthy();
   });
 
   it('응답이 없으면 조회를 끊고 처리하지 못한 번호를 알린 뒤 다시 스캔을 받는다', async () => {
@@ -433,9 +433,11 @@ describe('MaterialInputScanScreen — 스캔', () => {
       await act(() => vi.advanceTimersByTimeAsync(SCAN_TIMEOUT_MS));
 
       expect(
-        await screen.findByText(t.scan.outcomes.missed(2, 'SAMPLE-LOT-0001, SAMPLE-LOT-0002')),
+        await screen.findByText(
+          messages.popUniform.scan.missed(2, 'SAMPLE-LOT-0001, SAMPLE-LOT-0002'),
+        ),
       ).toBeTruthy();
-      expect(screen.getByText(t.scan.outcomes.timedOut)).toBeTruthy();
+      expect(screen.getByText(messages.popUniform.scan.timedOut)).toBeTruthy();
 
       isSilent = false;
       await scanCode(user, 'SAMPLE-LOT-0002');
@@ -444,7 +446,7 @@ describe('MaterialInputScanScreen — 스캔', () => {
         expect(scannedHas('SAMPLE-LOT-0002')).toBe(true);
       });
       expect(asked).toEqual(['SAMPLE-LOT-0001', 'SAMPLE-LOT-0002']);
-      expect(screen.getByText(t.scan.outcomes.missed(1, 'SAMPLE-LOT-0001'))).toBeTruthy();
+      expect(screen.getByText(messages.popUniform.scan.missed(1, 'SAMPLE-LOT-0001'))).toBeTruthy();
     } finally {
       vi.useRealTimers();
     }

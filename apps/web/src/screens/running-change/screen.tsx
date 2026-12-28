@@ -11,6 +11,7 @@ import {
   usePopProcessGate,
   usePopWorkOrderProcess,
 } from '../../patterns/pop-process-gate';
+import { ScanTimeoutError } from '../../patterns/pop-scan-timeout';
 import {
   PuActionBar,
   PuButton,
@@ -98,15 +99,18 @@ export const RunningChangeScreen = () => {
 
   const handleScan = (code: string): void => {
     outbox.clearResults();
+    setPart(null);
+    const clearCode = (): void => {
+      setScanValue((current) => (current === code ? '' : current));
+    };
 
     scan.mutate(code, {
       onSuccess: (outcome) => {
         setPart(outcome.kind === 'part' ? outcome.part : null);
-        if (outcome.kind !== 'part') setScanValue('');
+        if (outcome.kind !== 'part') clearCode();
       },
       onError: () => {
-        setPart(null);
-        setScanValue('');
+        clearCode();
       },
     });
   };
@@ -153,7 +157,11 @@ export const RunningChangeScreen = () => {
   const outcomeView: ScanOutcomeView | null = scan.isError
     ? {
         tone: 'error',
-        text: outbox.isOnline ? t.scan.outcomes.failed : t.scan.outcomes.offline,
+        text: !outbox.isOnline
+          ? t.scan.outcomes.offline
+          : scan.error instanceof ScanTimeoutError
+            ? messages.popUniform.scan.timedOut
+            : t.scan.outcomes.failed,
       }
     : outcome === undefined || outcomeText === null
       ? null

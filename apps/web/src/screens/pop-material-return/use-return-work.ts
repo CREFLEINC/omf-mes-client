@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { usePopIdentity } from '../../patterns/pop-identity';
+import { usePopScanQueue } from '../../patterns/pop-scan-queue';
+import { ScanTimeoutError } from '../../patterns/pop-scan-timeout';
 import { toApiError } from '../../patterns/request';
 import { useHoldWarehouse } from '../../patterns/pop-warehouse-hold';
 import { useReturnLabelPrint, type ReturnLabelLot } from './return-label-print';
@@ -33,8 +35,36 @@ interface Notice {
   text: string;
 }
 
-const lookupErrorOf = (error: ApiError, lotNo: string): string => {
+interface Board {
+  lines: ReturnLine[];
+  selected: number | null;
+  freshLotId: number | null;
+}
+
+const EMPTY_BOARD: Board = { lines: [], selected: null, freshLotId: null };
+
+const addLines = (board: Board, added: readonly ReturnLine[]): Board =>
+  added.reduce<Board>((next, line) => ({ ...next, ...addLine(next.lines, line) }), board);
+
+const addScanned = (board: Board, line: ReturnLine): Board => ({
+  ...addLines(board, [line]),
+  freshLotId:
+    line.qtyText !== '' && !board.lines.some((each) => each.lotId === line.lotId)
+      ? line.lotId
+      : board.freshLotId,
+});
+
+const isLotRefusal = (cause: Error): boolean => {
+  const error = toApiError(cause);
+  if (isForbidden(error)) return false;
+
+  return (error.kind !== 'network' && error.status === 404) || returnReasonOf(error) !== null;
+};
+
+const lookupErrorOf = (cause: Error, lotNo: string): string => {
   const t = words().pop;
+  if (cause instanceof ScanTimeoutError) return messages.popUniform.scan.timedOut;
+  const error = toApiError(cause);
   if (isForbidden(error)) return t.forbidden;
   if (error.kind !== 'network' && error.status === 404) return t.notFound(lotNo);
 
@@ -58,9 +88,11 @@ export const useReturnWork = () => {
   const receive = useReceiveMaterialReturn();
 
   const [scanText, setScanText] = useState('');
-  const [lines, setLines] = useState<ReturnLine[]>([]);
-  const [selected, setSelected] = useState<number | null>(null);
-  const [freshLotId, setFreshLotId] = useState<number | null>(null);
+  const [board, setBoard] = useState<Board>(EMPTY_BOARD);
+  const { lines, selected, freshLotId } = board;
+  const select = (index: number): void => {
+    setBoard((prev) => ({ ...prev, selected: index }));
+  };
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [labelLots, setLabelLots] = useState<{ lotId: number; qty: number }[] | null>(null);
@@ -72,7 +104,23 @@ export const useReturnWork = () => {
   } | null>(null);
   const relabelPrint = useReturnLabelPrint(workerNo, plantId);
 
-  const isBusy = lookup.isPending || receive.isPending;
+  const scans = usePopScanQueue({
+    lookup,
+    isTyping: scanText !== '',
+    onStart: () => {
+      setError(null);
+      setNotice(null);
+    },
+    onFound: (found) => {
+      setBoard((prev) => addScanned(prev, lineOf(found)));
+    },
+    onFailed: (cause, lotNo) => {
+      setError(lookupErrorOf(cause, lotNo));
+    },
+    stopsQueue: (cause) => !isLotRefusal(cause),
+  });
+
+  const isBusy = scans.isWorking || receive.isPending;
   useHoldWarehouse('running', isBusy);
   useHoldWarehouse('unsaved', lines.length > 0);
   const current = selected === null ? null : (lines[selected] ?? null);
@@ -105,43 +153,24 @@ export const useReturnWork = () => {
     };
   }, [drain]);
 
-  const putLines = (added: readonly ReturnLine[]): void => {
-    let next = { lines, selected };
-
-    for (const line of added) next = addLine(next.lines, line);
-    setLines(next.lines);
-    setSelected(next.selected);
-  };
-
   const submitScan = (value: string): void => {
     const lotNo = value.trim();
-    if (lotNo === '' || isBusy) return;
+    if (lotNo === '' || receive.isPending) return;
 
     setScanText('');
-    setError(null);
-    setNotice(null);
-    lookup.mutate(lotNo, {
-      onSuccess: (found) => {
-        const line = lineOf(found);
-        if (line.qtyText !== '' && !lines.some((each) => each.lotId === line.lotId)) {
-          setFreshLotId(line.lotId);
-        }
-        putLines([line]);
-      },
-      onError: (cause) => {
-        setError(lookupErrorOf(toApiError(cause), lotNo));
-      },
-    });
+    scans.enqueue(lotNo);
   };
 
   const changeQtyAt = (index: number, text: string): void => {
-    setLines((all) => all.map((line, at) => (at === index ? { ...line, qtyText: text } : line)));
+    setBoard((prev) => ({
+      ...prev,
+      lines: prev.lines.map((line, at) => (at === index ? { ...line, qtyText: text } : line)),
+    }));
     setError(null);
   };
 
   const clearAll = (): void => {
-    setLines([]);
-    setSelected(null);
+    setBoard(EMPTY_BOARD);
     setError(null);
   };
 
@@ -188,7 +217,7 @@ export const useReturnWork = () => {
             return;
           }
           const index = rejectedLineOf(apiError);
-          if (index !== null && index < lines.length) setSelected(index);
+          if (index !== null && index < lines.length) select(index);
           setError(
             returnReasonOf(apiError, (at) => (at === null ? '' : (sent[at]?.uomCode ?? ''))) ??
               t.submitFailed,
@@ -230,32 +259,35 @@ export const useReturnWork = () => {
     printer,
     terminalWarehouseId,
     isBusy,
-    isLooking: lookup.isPending,
+    isLooking: scans.isWorking,
+    waitingCount: scans.waitingCount,
+    missedCodes: scans.missedCodes,
+    dismissMissed: scans.dismissMissed,
     isSubmitting: receive.isPending,
     isSubmittable,
     scanText,
     changeScan: (value: string): void => {
       setScanText(value);
-      setError(null);
+      if (!scans.isWorking) setError(null);
     },
     submitScan,
     lines,
     selected,
-    select: setSelected,
+    select,
     current,
     currentProblem,
     freshLotId,
-    setFreshLotId,
+    setFreshLotId: (lotId: number | null): void => {
+      setBoard((prev) => ({ ...prev, freshLotId: lotId }));
+    },
     changeQtyAt,
     putLines: (added: readonly ReturnLine[]): void => {
       setError(null);
       setNotice(null);
-      putLines(added);
+      setBoard((prev) => addLines(prev, added));
     },
     remove: (index: number): void => {
-      const next = removeLine(lines, index, selected);
-      setLines(next.lines);
-      setSelected(next.selected);
+      setBoard((prev) => ({ ...prev, ...removeLine(prev.lines, index, prev.selected) }));
     },
     clearAll,
     submit,

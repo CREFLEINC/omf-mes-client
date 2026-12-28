@@ -16,6 +16,8 @@ import {
   popWorkOrderKeys,
   usePopWorkOrderProcess,
 } from '../../patterns/pop-process-gate';
+import { PopMissedScans } from '../../patterns/pop-missed-scans';
+import { ScanTimeoutError } from '../../patterns/pop-scan-timeout';
 import { shouldRecheckWorkOrder } from '../../patterns/pop-work-order-cancel-watch';
 import {
   PuActionBar,
@@ -79,7 +81,7 @@ import {
   type StockLeft,
 } from './scan';
 import { ScanField, type ScanOutcomeView } from './scan-field';
-import { ScanTimeoutError, useScanLookup } from './scan-queries';
+import { useScanLookup } from './scan-queries';
 import {
   dropQty,
   EMPTY_QTY_DRAFTS,
@@ -712,7 +714,7 @@ export const MaterialInputScanScreen = () => {
         text: !outbox.isOnline
           ? t.scan.outcomes.offline
           : scan.error instanceof ScanTimeoutError
-            ? t.scan.outcomes.timedOut
+            ? messages.popUniform.scan.timedOut
             : t.scan.outcomes.failed,
       }
     : outcome === undefined
@@ -1311,24 +1313,12 @@ export const MaterialInputScanScreen = () => {
                 ) : undefined
               }
             >
-              {missedCodes.length > 0 && (
-                <PuNote
-                  tone="bad"
-                  live
-                  action={
-                    <PuButton
-                      size="sm"
-                      onClick={() => {
-                        setMissedCodes([]);
-                      }}
-                    >
-                      {t.scan.outcomes.dismissMissed}
-                    </PuButton>
-                  }
-                >
-                  {t.scan.outcomes.missed(missedCodes.length, missedCodes.join(', '))}
-                </PuNote>
-              )}
+              <PopMissedScans
+                codes={missedCodes}
+                onDismiss={() => {
+                  setMissedCodes([]);
+                }}
+              />
               {isInputOnlyDone && (
                 <div className="mi-role-done">
                   <PuNote tone="ok">

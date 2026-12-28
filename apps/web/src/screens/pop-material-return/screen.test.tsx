@@ -1,8 +1,9 @@
 import { messages } from '@omf-mes/i18n';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { SCAN_TIMEOUT_MS } from '../../patterns/pop-scan-timeout';
 import { popWorkWarehouse } from '../../patterns/pop-work-warehouse';
 import { rememberPopViewMode } from '../../patterns/pop-view-mode';
 import type { ReturnLabelLot, ReturnLabelResult } from './return-label-print';
@@ -309,5 +310,68 @@ describe('P-01-03 반납 입고 — 생산 POP 반납 라벨(#2772)', () => {
     await screen.findByText(t.pop.doneIn(1, 'G 생산창고'));
     expect(screen.queryByRole('dialog', { name: t.relabel.title })).toBeNull();
     expect(printLabels).not.toHaveBeenCalled();
+  });
+});
+
+describe('P-01-03 반납 입고 — 연속 스캔', () => {
+  const scanWords = messages.popUniform.scan;
+  const typeScan = (user: ReturnType<typeof userEvent.setup>, lotNo: string): Promise<void> =>
+    user.type(screen.getByRole('textbox', { name: t.pop.scanLabel }), `${lotNo}{Enter}`);
+
+  it('조회 중에 들어온 스캔도 순서대로 담고, 없는 LOT 은 번호로 알린다', async () => {
+    const user = userEvent.setup();
+    let release = (): void => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const { sent } = renderReturn({
+      lookup: async (lotNo) => {
+        if (lotNo === LOT_A) await held;
+
+        return lotNo === LOT_B
+          ? jsonResponse({ code: 'NOT_FOUND', message: '없음' }, { status: 404 })
+          : jsonResponse(lookupOf({ lotId: lotNo === LOT_A ? 501 : 503, lotNo }));
+      },
+    });
+
+    for (const lotNo of [LOT_A, LOT_B, LOT_B, LOT_C]) await typeScan(user, lotNo);
+    release();
+
+    await waitFor(() => {
+      expect(submitButton(2)).toHaveProperty('disabled', false);
+    });
+    expect(sent.map((each) => each.search.get('lotNo'))).toEqual([LOT_A, LOT_B, LOT_C]);
+    expect(screen.getByText(scanWords.missed(1, LOT_B))).toBeTruthy();
+
+    await user.click(submitButton(2));
+    await waitFor(() => {
+      expect(sent.at(-1)?.body).toMatchObject({ lines: [{ lotId: 501 }, { lotId: 503 }] });
+    });
+  });
+
+  it('응답이 없으면 조회를 끊고 남은 번호를 모두 알린 뒤 다시 스캔을 받는다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      let isSilent = true;
+      renderReturn({
+        lookup: (lotNo) =>
+          isSilent ? new Promise(() => undefined) : jsonResponse(lookupOf({ lotId: 502, lotNo })),
+      });
+
+      await typeScan(user, LOT_A);
+      await typeScan(user, LOT_B);
+      await act(() => vi.advanceTimersByTimeAsync(SCAN_TIMEOUT_MS));
+      expect(await screen.findByText(scanWords.missed(2, `${LOT_A}, ${LOT_B}`))).toBeTruthy();
+
+      isSilent = false;
+      await typeScan(user, LOT_B);
+      await waitFor(() => {
+        expect(submitButton(1)).toHaveProperty('disabled', false);
+      });
+      expect(screen.getByText(scanWords.missed(1, LOT_A))).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

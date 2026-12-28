@@ -2,6 +2,7 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef, useState } from 'react';
 
 import { formatBaseQty, isCountUom } from '../../patterns/package-qty';
+import { PopMissedScans } from '../../patterns/pop-missed-scans';
 import { PopTopPrinter } from '../../patterns/pop-top-status';
 import {
   PuActionBar,
@@ -92,6 +93,13 @@ export const TouchMaterialReturn = () => {
     setFreshLotId(null);
   };
 
+  const scanWords = messages.popUniform.scan;
+  const lookingText = !work.isLooking
+    ? undefined
+    : work.waitingCount > 0
+      ? scanWords.checkingMore(work.waitingCount)
+      : scanWords.checking;
+
   const actionBar = (
     <PuActionBar
       label={t.barLabel}
@@ -130,7 +138,8 @@ export const TouchMaterialReturn = () => {
                 value={work.scanText}
                 done={lines.length > 0}
                 error={error}
-                disabled={isBusy}
+                pendingText={lookingText}
+                disabled={work.isSubmitting}
                 manual={{ label: t.manualLabel }}
                 inputRef={scanRef}
                 onChange={work.changeScan}
@@ -147,6 +156,7 @@ export const TouchMaterialReturn = () => {
                 {t.byWorkOrder}
               </PuButton>
             </div>
+            <PopMissedScans codes={work.missedCodes} onDismiss={work.dismissMissed} />
             {work.isLooking ? <PuNote live>{t.looking}</PuNote> : null}
             {notice === null ? null : (
               <PuNote tone={notice.tone} live>

@@ -146,6 +146,7 @@ export interface PuScanFieldProps {
   onManualSubmit?: (value: string) => void;
   done?: boolean;
   doneText?: string;
+  pendingText?: string;
   error?: ReactNode;
   manual?: false | { label?: string; keypad?: boolean; search?: boolean };
   disabled?: boolean;
@@ -167,6 +168,7 @@ export const PuScanField = ({
   onManualSubmit,
   done = false,
   doneText,
+  pendingText,
   error,
   manual,
   disabled = false,
@@ -216,7 +218,13 @@ export const PuScanField = ({
         )}
       </label>
       <div className="pu-row">
-        <div className={puCx('pu-scan', done && 'is-done', disabled && 'is-off')}>
+        <div
+          className={puCx(
+            'pu-scan',
+            done && pendingText === undefined && 'is-done',
+            disabled && 'is-off',
+          )}
+        >
           <PuIcon name="scan" />
           <input
             ref={setInput}
@@ -250,7 +258,9 @@ export const PuScanField = ({
               }}
             />
           )}
-          <span className="ready">{done ? (doneText ?? t.scan.done) : t.scan.ready}</span>
+          <span className="ready">
+            {pendingText ?? (done ? (doneText ?? t.scan.done) : t.scan.ready)}
+          </span>
         </div>
         {manual !== false && (
           <PuButton
