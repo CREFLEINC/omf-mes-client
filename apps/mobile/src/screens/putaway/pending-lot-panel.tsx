@@ -36,6 +36,7 @@ import {
 } from './direct';
 import { DesignatedTree } from './designated-tree';
 import { LotMenu } from './lot-menu';
+import { PutAwayPlace } from './put-away-place';
 import {
   useCheckLocation,
   useLookupPendingLot,
@@ -55,7 +56,7 @@ export interface DirectRecorded {
   key: string;
   lotNo: string;
   itemCode: string;
-  locationCode: string;
+  placeName: string;
   qty: string;
   outcome: DirectOutcome;
   note: string | null;
@@ -73,7 +74,14 @@ type Check =
   | { code: string; kind: 'failed'; error: unknown }
   | { code: string; kind: 'verdict'; check: LocationCheck }
   | { code: string; kind: 'reason'; reasonCode: string }
-  | { code: string; kind: 'notice'; variant: 'warning' | 'error'; title: string; detail?: string };
+  | {
+      code: string;
+      kind: 'notice';
+      variant: 'warning' | 'error';
+      title: string;
+      detail?: string;
+      putAway?: PutAway;
+    };
 
 const reasonCodeOf = (error: unknown): string | null => {
   if (!(error instanceof ApiRequestError)) return null;
@@ -95,6 +103,8 @@ const wrongWarehouseText = (expectedType: string | null): string =>
     : expectedType === 'PRODUCT'
       ? d.wrongWarehouse.PRODUCT
       : d.wrongWarehouse.other;
+
+type PutAway = NonNullable<PendingLotLookup['putAway']>;
 
 export interface PendingLotPanelProps {
   found: PendingLotLookup & { lot: PendingLot };
@@ -188,7 +198,7 @@ export const PendingLotPanel = ({
       for (const each of targets) {
         const entry = toDirectDraft(
           each,
-          { locationId, locationCode: target.locationCode },
+          { locationId, name: placeNameOf(target) },
           confirmUndesignated,
           now,
           workerNo,
@@ -225,7 +235,7 @@ export const PendingLotPanel = ({
           key: entry.idempotencyKey,
           lotNo: each.lotNo,
           itemCode: each.itemCode,
-          locationCode: target.locationCode,
+          placeName: placeNameOf(target),
           qty: qtyOf(each),
           outcome,
           note:
@@ -309,9 +319,7 @@ export const PendingLotPanel = ({
         kind: 'notice',
         variant: 'error',
         title: reasonTextOf(reasonCode) ?? reasonCode,
-        ...(answer.putAway === undefined
-          ? {}
-          : { detail: d.putAwayAt(answer.putAway.locationCode, answer.putAway.warehouseName) }),
+        ...(answer.putAway === undefined ? {} : { putAway: answer.putAway }),
       });
       playErrorTone();
       return;
@@ -396,9 +404,17 @@ export const PendingLotPanel = ({
 
   const verdictLocationId = verdict?.locationId;
   const lineageOf = useLocationLineages(verdictLocationId === undefined ? [] : [verdictLocationId]);
+  const placeNameOf = (target: LocationCheck): string => {
+    const lineage = target.locationId === undefined ? undefined : lineageOf(target.locationId);
+    const alias = found.designated
+      ?.flatMap((warehouse) => warehouse.locations)
+      .find((location) => location.locationId === target.locationId)?.aliasName;
+
+    return lineage?.at(-1) ?? alias ?? target.locationCode;
+  };
   const where = (target: LocationCheck) => (
     <>
-      <span className="putaway__verdict-line putaway__scanned">{target.locationCode}</span>
+      <span className="putaway__verdict-line putaway__scanned">{placeNameOf(target)}</span>
       {target.locationPath === undefined ? null : (
         <span className="putaway__verdict-line putaway__path">
           {aliasedPathOf(
@@ -501,6 +517,7 @@ export const PendingLotPanel = ({
             {check.detail === undefined ? null : (
               <span className="putaway__verdict-line">{check.detail}</span>
             )}
+            {check.putAway === undefined ? null : <PutAwayPlace putAway={check.putAway} />}
           </AlertBanner>
         ) : null}
 

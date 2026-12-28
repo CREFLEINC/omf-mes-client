@@ -3,8 +3,9 @@ import { messages } from '@omf-mes/i18n';
 
 import { Button } from '../../patterns/button';
 import { FitName } from '../../patterns/fit-name';
+import type { LocationNameOf } from '../../patterns/locations';
 import { lotLabelOf, shortLotNos } from '../../patterns/lot-short-no';
-import { qtyText, type ItemLocation, type ItemRow, type LotRow } from './model';
+import { qtyText, type ItemRow, type LotRow } from './model';
 import '../../patterns/list-box.css';
 
 const t = messages.productionIssue.order;
@@ -13,10 +14,11 @@ export interface ItemTableProps {
   className?: string;
   rows: ItemRow[];
   picked: LotRow[];
+  placeNameOf: LocationNameOf;
   onOpenLot: (lot: LotRow) => void;
 }
 
-export const ItemTable = ({ className, rows, picked, onOpenLot }: ItemTableProps) => {
+export const ItemTable = ({ className, rows, picked, placeNameOf, onOpenLot }: ItemTableProps) => {
   const short = shortLotNos(picked.map((lot) => lot.lotNo));
   const s = t.summary;
 
@@ -55,6 +57,7 @@ export const ItemTable = ({ className, rows, picked, onOpenLot }: ItemTableProps
               row={row}
               picked={picked.filter((lot) => lot.itemId === row.itemId)}
               shortOf={(lotNo) => lotLabelOf(lotNo, short)}
+              placeNameOf={placeNameOf}
               onOpenLot={onOpenLot}
             />
           ))}
@@ -69,12 +72,14 @@ const ItemRows = ({
   row,
   picked,
   shortOf,
+  placeNameOf,
   onOpenLot,
 }: {
   no: number;
   row: ItemRow;
   picked: LotRow[];
   shortOf: (lotNo: string) => string;
+  placeNameOf: LocationNameOf;
   onOpenLot: (lot: LotRow) => void;
 }) => {
   const s = t.summary;
@@ -107,26 +112,23 @@ const ItemRows = ({
         <LotLine key={lot.lotId} lot={lot} label={shortOf(lot.lotNo)} picked onOpen={onOpenLot} />
       ))}
       {row.locations.map((location) => (
-        <LocationLine key={location.locationId} location={location} />
+        <LocationLine key={location.locationId} place={placeNameOf(location)} qty={location.qty} />
       ))}
     </>
   );
 };
 
-const LocationLine = ({ location }: { location: ItemLocation }) => (
-  <tr
-    className="pissue-table__lot pissue-table__guide"
-    aria-label={t.guide.label(location.locationCode)}
-  >
+const LocationLine = ({ place, qty }: { place: string; qty: number }) => (
+  <tr className="pissue-table__lot pissue-table__guide" aria-label={t.guide.label(place)}>
     <td className="pissue-table__mark">
       <span role="img" aria-label={t.guide.mark}>
         <Icon name="location_on" size={18} />
       </span>
     </td>
     <td className="pissue-table__place" colSpan={3}>
-      {location.locationCode}
+      {place}
     </td>
-    <td className="pissue-table__num">{qtyText(location.qty)}</td>
+    <td className="pissue-table__num">{qtyText(qty)}</td>
   </tr>
 );
 

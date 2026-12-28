@@ -50,6 +50,8 @@ const page = { page: 1, size: 200, total: 1, totalElements: 1, totalPages: 1 };
 const COUNT_NO = 'IC-2026-000031';
 const LOC_CODE = 'A-01-03';
 const OTHER_LOC = 'A-01-04';
+const LOC_NAME = 'A1.3';
+const OTHER_NAME = 'A1.4';
 
 interface Options {
   blind?: boolean;
@@ -155,7 +157,8 @@ const routes = (options: Options = {}): StubRoute[] => [
                   locationId,
                   warehouseId: 1001,
                   locationCode: query.get('locationCode'),
-                  locationName: 'A구역 01열 03단',
+                  locationName: query.get('locationCode'),
+                  aliasName: locationId === 3001 ? LOC_NAME : OTHER_NAME,
                   systemRoleCode: null,
                   isActive: true,
                 },
@@ -163,6 +166,21 @@ const routes = (options: Options = {}): StubRoute[] => [
         page,
       });
     },
+  },
+  {
+    match: (req) => new URL(req.url).pathname === '/mdm/locations/3001',
+    respond: () =>
+      jsonResponse({
+        location: {
+          locationId: 3001,
+          warehouseId: 1001,
+          locationCode: LOC_CODE,
+          locationName: LOC_CODE,
+          aliasName: LOC_NAME,
+          systemRoleCode: null,
+          isActive: true,
+        },
+      }),
   },
   {
     match: (req) => new URL(req.url).pathname === '/trace/lots',
@@ -252,7 +270,12 @@ const routes = (options: Options = {}): StubRoute[] => [
 
           return jsonResponse({
             items: codes.map((locationCode, at) =>
-              line({ inventoryCountLineId: 6000 + at, counted: false, locationCode }),
+              line({
+                inventoryCountLineId: 6000 + at,
+                locationId: 4000 + at,
+                counted: false,
+                locationCode,
+              }),
             ),
             page,
           });
@@ -426,14 +449,14 @@ const backUntilAsked = async (title: string) => {
   });
 };
 
-const atLocation = (code: string) => screen.findByText(code, { selector: 'dd' });
+const atLocation = (name: string) => screen.findByText(name, { selector: 'dd' });
 
 const rowOf = (field: HTMLElement): HTMLElement => field.closest('tr') as HTMLElement;
 
 const openLocation = async (user: ReturnType<typeof userEvent.setup>) => {
   await pickCount(user);
   scanLocation(LOC_CODE);
-  await atLocation(LOC_CODE);
+  await atLocation(LOC_NAME);
 };
 
 beforeEach(() => {
@@ -489,7 +512,7 @@ describe('재고실사 화면', () => {
     await user.type(second as HTMLElement, '40');
     await user.click(screen.getByRole('button', { name: '이 위치 완료' }));
 
-    expect(await screen.findByText(resultTitle(`${LOC_CODE} 실사 완료`))).toBeTruthy();
+    expect(await screen.findByText(resultTitle(`${LOC_NAME} 실사 완료`))).toBeTruthy();
     expect(screen.getByLabelText('위치 스캔')).toBeTruthy();
     expect(screen.queryByRole('button', { name: '다음 위치' })).toBeNull();
   });
@@ -554,7 +577,7 @@ describe('재고실사 화면', () => {
 
     await pickCount(user);
 
-    expect(await screen.findByText(new RegExp(`실사 위치.*${LOC_CODE}`))).toBeTruthy();
+    expect(await screen.findByText(`실사 위치 ${LOC_NAME}`)).toBeTruthy();
   });
 
   it('위치가 많으면 앞의 몇 곳과 남은 수를 말한다', async () => {
@@ -689,7 +712,7 @@ describe('재고실사 화면', () => {
     await user.click(
       await screen.findByRole('button', { name: messages.taskFlow.discard.proceed }),
     );
-    await atLocation(OTHER_LOC);
+    await atLocation(OTHER_NAME);
 
     await waitFor(() => {
       expect(screen.queryByLabelText(/ZZZ-999 실물 수량 입력/)).toBeNull();
@@ -1237,7 +1260,7 @@ describe('재고실사 LOT 스캔', () => {
     scanLocation(OTHER_LOC);
     await user.click(await screen.findByRole('button', { name: messages.taskFlow.discard.cancel }));
 
-    expect(await atLocation(LOC_CODE)).toBeTruthy();
+    expect(await atLocation(LOC_NAME)).toBeTruthy();
     expect((screen.getByLabelText(QTY_LABEL) as HTMLInputElement).value).toBe('120');
   });
 });
@@ -1410,7 +1433,7 @@ describe('재고실사 저장', () => {
     expect(await screen.findByText(messages.physicalCount.sent.left('1'))).toBeTruthy();
     await user.click(screen.getByRole('button', { name: '이어서 세기' }));
 
-    expect(await atLocation(LOC_CODE)).toBeTruthy();
+    expect(await atLocation(LOC_NAME)).toBeTruthy();
     expect(await screen.findByLabelText(QTY_LABEL)).toBeTruthy();
   });
 });

@@ -34,6 +34,9 @@ const lot = (overrides: Partial<LotRow>): LotRow => ({
   ...overrides,
 });
 
+const placeNameOf = ({ locationId, locationCode }: { locationId: number; locationCode: string }) =>
+  ({ 7: 'B-01', 8: 'A-07' })[locationId] ?? locationCode;
+
 const statusOf = (code: string) =>
   within(screen.getByRole('row', { name: code }))
     .queryByRole('img')
@@ -49,6 +52,7 @@ describe('M-01-16 자재 · LOT 표', () => {
           row({ itemId: 3, itemCode: 'OPEN' }),
         ]}
         picked={[]}
+        placeNameOf={placeNameOf}
         onOpenLot={() => undefined}
       />,
     );
@@ -74,6 +78,7 @@ describe('M-01-16 자재 · LOT 표', () => {
           }),
         ]}
         picked={[lot({ lotId: 1, lotNo: 'ML-A', itemId: 10 })]}
+        placeNameOf={placeNameOf}
         onOpenLot={() => undefined}
       />,
     );
@@ -82,11 +87,11 @@ describe('M-01-16 자재 · LOT 표', () => {
       .getAllByRole('row')
       .slice(1)
       .map((each) => each.getAttribute('aria-label') ?? each.querySelector('button')?.textContent);
-    expect(order).toEqual(['A', 'ML-A', t.guide.label('L2-01'), 'B', t.guide.label('L1-07')]);
+    expect(order).toEqual(['A', 'ML-A', t.guide.label('B-01'), 'B', t.guide.label('A-07')]);
     const picked = screen.getByRole('button', { name: t.lotSheet.open('ML-A') }).closest('tr');
     expect(picked).toHaveAttribute('data-picked', 'true');
     expect(picked).toHaveTextContent('L1-03');
-    expect(screen.getByRole('row', { name: t.guide.label('L2-01') })).toHaveTextContent('60');
+    expect(screen.getByRole('row', { name: t.guide.label('B-01') })).toHaveTextContent('60');
     expect(screen.queryByRole('button', { name: t.lotSheet.open('L2-01') })).toBeNull();
   });
 });

@@ -453,7 +453,7 @@ describe('적치 화면', () => {
     mount();
     await chooseTask(user);
 
-    expect(await screen.findByText('보관 위치 A-01-03')).toBeTruthy();
+    expect(await screen.findByText('보관 위치 자재 A열')).toBeTruthy();
   });
 
   it('위치가 통과해야 LOT 을 묻는다', async () => {
@@ -513,7 +513,7 @@ describe('적치 화면', () => {
 
     scan('B-02-01');
 
-    expect(await screen.findByText('이 품목의 보관 위치(A-01-03)가 아닙니다')).toBeTruthy();
+    expect(await screen.findByText('이 품목의 보관 위치(자재 A열)가 아닙니다')).toBeTruthy();
     expect(screen.queryByLabelText(/LOT 라벨 스캔/)).toBeNull();
   });
 
@@ -523,7 +523,7 @@ describe('적치 화면', () => {
     await chooseTask(user);
 
     scan('B-02-01');
-    await screen.findByText('이 품목의 보관 위치(A-01-03)가 아닙니다');
+    await screen.findByText('이 품목의 보관 위치(자재 A열)가 아닙니다');
 
     await user.click(screen.getByRole('button', { name: '임시 위치 적재로 이동' }));
 
@@ -536,7 +536,7 @@ describe('적치 화면', () => {
     await chooseTask(user);
 
     scan('B-02-01');
-    await screen.findByText('이 품목의 보관 위치(A-01-03)가 아닙니다');
+    await screen.findByText('이 품목의 보관 위치(자재 A열)가 아닙니다');
 
     expect(tone.played).toBeGreaterThan(0);
   });
@@ -606,7 +606,7 @@ describe('적치 화면', () => {
     });
     await chooseTask(user);
 
-    expect(await screen.findByText('보관 위치 A-01-03 외 1곳')).toBeTruthy();
+    expect(await screen.findByText('보관 위치 자재 A열 외 1곳')).toBeTruthy();
 
     scan('B-02-01');
 
@@ -624,7 +624,7 @@ describe('적치 화면', () => {
     await waitFor(() => {
       expect(screen.queryByLabelText(/위치 코드 스캔/)).toBeNull();
     });
-    expect(screen.getAllByText('A-01-03 · 자재 A열')).toHaveLength(1);
+    expect(screen.getAllByText('자재 A열')).toHaveLength(1);
 
     await user.click(screen.getByRole('button', { name: '위치 재스캔' }));
 
@@ -645,7 +645,7 @@ describe('적치 화면', () => {
 
     scan('B-02-01');
 
-    expect(await screen.findByText('이 품목의 보관 위치(A-01-03)가 아닙니다')).toBeTruthy();
+    expect(await screen.findByText('이 품목의 보관 위치(자재 A열)가 아닙니다')).toBeTruthy();
     expect(screen.getByLabelText(/위치 코드 스캔/)).toBeTruthy();
     expect(screen.queryByRole('button', { name: '위치 재스캔' })).toBeNull();
     expect(screen.getByText(messages.putaway.direct.verdict.UNDESIGNATED)).toBeTruthy();
@@ -734,7 +734,7 @@ describe('적치 화면', () => {
     expect(body.actualLocationId).toBe(5);
     expect(body).not.toHaveProperty('confirmedNoRule');
     expect(body.businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    expect(await screen.findAllByText('A-01-03에 적치했습니다')).toHaveLength(1);
+    expect(await screen.findAllByText('자재 A열에 적치했습니다')).toHaveLength(1);
   });
 
   it('한 건을 적치하면 목록에 쌓고 다음 지시를 고르게 한다', async () => {
@@ -993,7 +993,7 @@ describe('목록 LOT 스캔으로 연 적치 지시', () => {
     });
     const body = (await seen[0]!.json()) as { actualLocationId: number };
     expect(body.actualLocationId).toBe(5);
-    expect(await screen.findAllByText('A-01-03에 적치했습니다')).toHaveLength(1);
+    expect(await screen.findAllByText('자재 A열에 적치했습니다')).toHaveLength(1);
     expect(await screen.findByLabelText(/자재 LOT 스캔/)).toBeTruthy();
     expect(tone.played).toBe(0);
     expect(signals()).toEqual(['confirm', 'confirm']);
@@ -1674,7 +1674,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
       '/logistics/putaway-pending-lots/41:putaway',
       '/logistics/putaway-pending-lots/42:putaway',
     ]);
-    const banner = (await screen.findByText('WH01-A01-03에 적치했습니다')).closest(
+    const banner = (await screen.findByText('자재 A열에 적치했습니다')).closest(
       '[role="status"]',
     ) as HTMLElement;
     expect(banner).toHaveTextContent(messages.putaway.direct.lotsQty(2, '1,500 EA'));
@@ -1743,7 +1743,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     await putAt('WH01-A01-03', messages.putaway.direct.confirmCount(2));
 
     const banner = (
-      await screen.findByText(messages.putaway.direct.partial('WH01-A01-03', 1, 2))
+      await screen.findByText(messages.putaway.direct.partial('자재 A열', 1, 2))
     ).closest('[role="alert"], [role="status"]') as HTMLElement;
     expect(banner).toHaveTextContent(messages.putaway.direct.reason.ALREADY_PUT_AWAY);
   });
@@ -1779,9 +1779,9 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
         '1 원자재창고WH01',
         '2 A구역',
         '3 랙 01',
-        '4 3단WH01-A01-03',
+        '4 3단',
         '1 외부창고WH05',
-        '2 창고 전체WH05-SYS-WHOLE',
+        '2 창고 전체',
       ]),
     );
     expect(screen.queryByText(/공장 안 모든 창고/u)).toBeNull();
@@ -1846,12 +1846,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
 
     const tree = screen.getByRole('tree', { name: messages.putaway.direct.designatedLabel });
     await waitFor(() =>
-      expect(treeLines(tree)).toEqual([
-        '1 원자재창고WH01',
-        '2 WH01-Z01',
-        '3 A1',
-        '4 A1.3WH01-A01-03',
-      ]),
+      expect(treeLines(tree)).toEqual(['1 원자재창고WH01', '2 WH01-Z01', '3 A1', '4 A1.3']),
     );
 
     scan('WH01-A01-03');
@@ -1995,7 +1990,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     expect(body.locationId).toBe(5);
     expect(body).not.toHaveProperty('confirmUndesignated');
     expect(seen[0]!.headers.get('X-Worker-No')).toBe('900028');
-    expect(await screen.findAllByText('WH01-A01-03에 적치했습니다')).toHaveLength(1);
+    expect(await screen.findAllByText('자재 A열에 적치했습니다')).toHaveLength(1);
     expect(screen.queryByText('입고 GR-20261118-0003, 원자재창고')).toBeNull();
     await waitFor(() => {
       expect(listed).toBeGreaterThan(1);
@@ -2227,7 +2222,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
 
     expect(container.querySelector('.putaway__done')).toBeNull();
     expect(screen.queryByText(/적치됨/)).toBeNull();
-    expect(screen.queryByText('WH01-A01-03에 적치했습니다')).toBeNull();
+    expect(screen.queryByText('자재 A열에 적치했습니다')).toBeNull();
   });
 
   it('US2-2 지시 적치 화면에 지시 없는 적치 기록이 섞이지 않는다', async () => {
@@ -2244,7 +2239,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     await screen.findByLabelText(/위치 코드 스캔/);
 
     expect(container.querySelector('.putaway__done')).toBeNull();
-    expect(screen.queryByText('WH01-A01-03에 적치했습니다')).toBeNull();
+    expect(screen.queryByText('자재 A열에 적치했습니다')).toBeNull();
   });
 
   it('US2-3 기록 직후 결과 알림은 「위치에 적치했습니다」와 품목코드 · 수량만 — LOT 번호 · 입고 전표는 없고 ✕ 로 닫는다', async () => {
@@ -2254,7 +2249,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     await openPending();
     await putAt('WH01-A01-03');
 
-    const banner = (await screen.findByText('WH01-A01-03에 적치했습니다')).closest(
+    const banner = (await screen.findByText('자재 A열에 적치했습니다')).closest(
       '[role="status"]',
     ) as HTMLElement;
     expect(banner).toHaveTextContent('RM-1001 1000 EA');
@@ -2264,7 +2259,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     ).toBeNull();
 
     await user.click(within(banner).getByRole('button', { name: messages.putaway.result.close }));
-    expect(screen.queryByText('WH01-A01-03에 적치했습니다')).toBeNull();
+    expect(screen.queryByText('자재 A열에 적치했습니다')).toBeNull();
   });
 
   it('FR-003 조회 실패·연결 끊김에도 적치 기록 입구가 보인다', async () => {
@@ -2335,6 +2330,14 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
   it('US5-4·Q13 이미 적치된 LOT 은 그 자리를 문장으로 말하고 ✕ 로 닫는다', async () => {
     const user = userEvent.setup();
     mount([
+      {
+        match: (req) => new URL(req.url).searchParams.get('locationCode') === 'WH01-A01-03',
+        respond: () =>
+          jsonResponse({
+            items: [location({ locationCode: 'WH01-A01-03', aliasName: 'A1.3' })],
+            page,
+          }),
+      },
       lookupRoute((lotNo) => ({
         lotId: 51,
         lotNo,
@@ -2354,7 +2357,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     await scanListLot('RM-LOT-0001');
 
     expect(await screen.findByText(messages.putaway.direct.reason.ALREADY_PUT_AWAY)).toBeTruthy();
-    expect(screen.getByText('원자재창고 WH01-A01-03에 있습니다')).toBeTruthy();
+    expect(await screen.findByText('원자재창고 A1.3에 있습니다')).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: messages.putaway.result.close }));
     expect(screen.queryByText(messages.putaway.direct.reason.ALREADY_PUT_AWAY)).toBeNull();

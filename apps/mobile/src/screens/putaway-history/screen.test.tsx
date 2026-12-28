@@ -293,7 +293,7 @@ describe('적치 기록 화면', () => {
     expect(row).not.toHaveTextContent('V9-X|10|261118|V9-S1|0002');
     expect(row).not.toHaveTextContent('GR-20261118-0002');
 
-    const sheet = within(await openSheet(user, 'V9-X', 'V9-R2'));
+    const sheet = within(await openSheet(user, 'V9-X', 'R2'));
     expect(sheet.getByText('V9 적치자재 X')).toBeInTheDocument();
     expect(sheet.getByText('V9-X|10|261118|V9-S1|0002')).toBeInTheDocument();
     expect(sheet.getByText('V9 창고 A › Z01 구역 › R2 랙')).toBeInTheDocument();
@@ -318,8 +318,10 @@ describe('적치 기록 화면', () => {
     render(fetch);
 
     await screen.findByRole('table', { name: t.listLabel });
-    const sheet = within(await openSheet(user, 'V9-X', 'V9-R2'));
+    const sheet = within(await openSheet(user, 'V9-X', '자재 랙 2'));
 
+    expect(sheet.getByText('자재 랙 2')).toBeInTheDocument();
+    expect(sheet.queryByText('V9-R2')).toBeNull();
     expect(await sheet.findByText('V9 창고 A › 원자재 구역 › 자재 랙 2')).toBeInTheDocument();
   });
 

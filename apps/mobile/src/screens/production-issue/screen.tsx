@@ -9,6 +9,7 @@ import { playErrorTone } from '../../patterns/error-tone';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
 import { useLoadFailure } from '../../patterns/load-failure';
+import { useLocationNameOf } from '../../patterns/locations';
 import { readLocal, writeLocal } from '../../patterns/local-store';
 import { useOnlineStatus } from '../../patterns/online-status';
 import { createIdempotencyKey } from '../../patterns/outbox';
@@ -114,6 +115,11 @@ export const ProductionIssueScreen = () => {
 
   const [banner, setBanner] = useState<Banner | null>(null);
   const [sheet, setSheet] = useState<Sheet | null>(null);
+  const placeNameOf = useLocationNameOf([
+    ...(detail.data?.lines ?? []).map((each) => each.locationId),
+    ...(detail.data?.items ?? []).flatMap((each) => each.locations.map((one) => one.locationId)),
+    ...(sheet?.kind === 'confirm' ? sheet.preview.lots.map((each) => each.locationId) : []),
+  ]);
   const [openedLot, setOpenedLot] = useState<{ lot: LotRow; picked: boolean } | null>(null);
   const [done, setDone] = useState<Done | null>(null);
   const workResult = useWorkResult();
@@ -461,7 +467,7 @@ export const ProductionIssueScreen = () => {
   const lines = data?.lines ?? [];
   const uomOf = (itemId: number) => items.find((each) => each.itemId === itemId)?.uomCode ?? '';
   const state = completeStateOf(lines, items);
-  const picked = pickedLotsOf(lines);
+  const picked = pickedLotsOf(lines, placeNameOf);
   const warehouseName =
     data === undefined ? undefined : factsOf(data.pickingOrder.warehouseId)?.name;
 
@@ -537,6 +543,7 @@ export const ProductionIssueScreen = () => {
             className="pissue__table-end"
             rows={itemRowsOf(items)}
             picked={picked}
+            placeNameOf={placeNameOf}
             onOpenLot={(lot) => {
               setOpenedLot({ lot, picked: picked.some((each) => each.lotId === lot.lotId) });
             }}
@@ -576,6 +583,7 @@ export const ProductionIssueScreen = () => {
         <UnpickedSheet
           preview={sheet.preview}
           items={items}
+          placeNameOf={placeNameOf}
           changed={sheet.changed}
           dropped={sheet.dropped}
           busy={complete.isPending}
@@ -612,6 +620,7 @@ export const ProductionIssueScreen = () => {
               : { label: `${item.itemCode} ${item.itemName}`, uomCode: item.uomCode };
           }}
           nextLocationOf={(itemId) => nextLocationOf(items, itemId)}
+          placeNameOf={placeNameOf}
           onClose={() => {
             setSheet(null);
           }}

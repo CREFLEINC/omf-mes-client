@@ -10,6 +10,7 @@ import { ChoiceRow } from '../../patterns/choice-row';
 import { useCodeValues } from '../../patterns/code-values';
 import { playErrorTone } from '../../patterns/error-tone';
 import { signal } from '../../patterns/scan-feedback';
+import { locationNameOrCode } from '../../patterns/location-label';
 import { useLocationByCode, useLocations, type Location } from '../../patterns/locations';
 import { uomLabelOf, useItemCodes, useUomCodes } from '../../patterns/masters';
 import { referenceLabel } from '../../patterns/reference';
@@ -24,7 +25,7 @@ import { useScreenTitle } from '../../patterns/screen-title';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
-import { allowedSummaryOf, type PutawayTask } from '../putaway/putaway';
+import { allowedSummaryOf, type AllowedNameOf, type PutawayTask } from '../putaway/putaway';
 import type { PendingLot, PendingLotLookup } from '../putaway/direct';
 import { putawayKeys, usePutawayTask } from '../putaway/queries';
 import { TemporaryLotMode } from './lot-mode';
@@ -154,8 +155,13 @@ const TemporaryTaskMode = () => {
     setListOpen(false);
   });
 
-  const codeOf = (locationId: number | null | undefined): string =>
-    locations.data?.find((each) => each.locationId === locationId)?.locationCode ?? '';
+  const placeOf = (locationId: number | null | undefined): string => {
+    const found = locations.data?.find((each) => each.locationId === locationId);
+
+    return found === undefined ? '' : locationNameOrCode(found);
+  };
+  const allowedNameOf: AllowedNameOf = (allowed) =>
+    placeOf(allowed.locationId) || locationNameOrCode(allowed);
 
   const submit = async () => {
     if (task === null || location === null || worker === null || inFlight.current) {
@@ -267,8 +273,8 @@ const TemporaryTaskMode = () => {
           <div className="temporary__route">
             <span className="temporary__tag">{t.record}</span>
             <TaskRoute
-              from={t.task.origin(codeOf(task.fromLocationId))}
-              to={allowedSummaryOf(task) ?? undefined}
+              from={t.task.origin(placeOf(task.fromLocationId))}
+              to={allowedSummaryOf(task, allowedNameOf) ?? undefined}
               missing={t.task.anywhere}
             />
           </div>
@@ -277,9 +283,9 @@ const TemporaryTaskMode = () => {
 
       {known !== null && isAlreadyPutAway(known) ? (
         <AlertBanner variant="error" title={t.task.already}>
-          {codeOf(known.actualLocationId) === ''
+          {placeOf(known.actualLocationId) === ''
             ? null
-            : t.task.alreadyAt(codeOf(known.actualLocationId))}
+            : t.task.alreadyAt(placeOf(known.actualLocationId))}
         </AlertBanner>
       ) : null}
       {queuedCount > 0 ? (
@@ -323,7 +329,7 @@ const TemporaryTaskMode = () => {
               }}
               options={pickable.map((each) => ({
                 value: String(each.locationId),
-                label: `${each.locationCode} ${each.locationName}`,
+                label: locationNameOrCode(each),
               }))}
             />
           </div>
@@ -332,7 +338,7 @@ const TemporaryTaskMode = () => {
         {location === null ? null : (
           <p className="temporary__chosen">
             <Icon name="check_circle" size={20} />
-            <span>{t.location.chosen(location.locationCode, location.locationName)}</span>
+            <span>{locationNameOrCode(location)}</span>
           </p>
         )}
       </section>

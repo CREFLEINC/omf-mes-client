@@ -144,6 +144,16 @@ const mount = (
   const divided = options.dividedWarehouseIds ?? [G.warehouseId, H.warehouseId];
   const fetch = createStubFetch([
     {
+      match: (request) =>
+        pathIs('/mdm/locations')(request) &&
+        new URL(request.url).searchParams.get('locationCode') === 'G-S-01-03',
+      respond: () =>
+        jsonResponse({
+          items: [{ locationId: 812, locationCode: 'G-S-01-03', aliasName: 'S1.3' }],
+          page: { page: 1, size: 20, total: 1 },
+        }),
+    },
+    {
       match: pathIs('/mdm/locations'),
       respond: (request) => {
         const warehouseId = Number(new URL(request.url).searchParams.get('warehouseId'));
@@ -351,7 +361,7 @@ describe('M-01-15 반납 입고', () => {
     await scanLocation(user, 'G-S-01-03');
 
     expect(await screen.findByText(resultTitle(wr.stored('SYN-A100 20 EA')))).toBeTruthy();
-    expect(screen.getByText(wr.atWarehouse('G-S-01-03', 'G 생산창고'))).toBeTruthy();
+    expect(screen.getByText(wr.atWarehouse('S1.3', 'G 생산창고'))).toBeTruthy();
     expect(locationQueries.map((query) => Object.fromEntries(query))).toEqual([
       { locationCode: 'G-S-01-03' },
     ]);

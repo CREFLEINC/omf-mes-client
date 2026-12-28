@@ -202,7 +202,7 @@ export const toCountDraft = (
   lines: DraftLine[],
   now: Date,
   workerNo: string,
-  locationCode?: string,
+  placeName?: string,
 ): OutboxDraft => {
   const occurredAt = now.toISOString();
   const body: InventoryCountLineReplace = {
@@ -225,7 +225,7 @@ export const toCountDraft = (
 
   return {
     label: COUNT_LABEL,
-    summary: joinSummary(count.inventoryCountNo, locationCode),
+    summary: joinSummary(count.inventoryCountNo, placeName),
     workerNo,
     idempotencyKey: createIdempotencyKey(),
     method: 'PUT',

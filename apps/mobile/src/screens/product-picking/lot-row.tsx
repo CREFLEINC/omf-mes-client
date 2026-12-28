@@ -2,6 +2,7 @@ import { AlertBanner, Chip, IconButton, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
 import { Button } from '../../patterns/button';
+import { locationNameOrCode } from '../../patterns/location-label';
 import { plantClock } from '../../patterns/plant-time';
 import {
   canReplace,
@@ -22,6 +23,14 @@ export interface CodeFieldState {
   saving: boolean;
   failed: boolean;
 }
+
+const portionPlaceOf = (portion: ShipmentRequestLot['portions'][number]): string | null =>
+  portion.locationSystemRoleCode === STAGING || portion.locationCode === null
+    ? null
+    : locationNameOrCode({
+        locationCode: portion.locationCode,
+        aliasName: portion.locationAliasName,
+      });
 
 interface LotRowProps {
   lot: ShipmentRequestLot;
@@ -66,12 +75,7 @@ export const LotRow = ({
         <ul className="picking-lot__portions">
           {lot.portions.map((portion) => (
             <li key={`${String(portion.warehouseId)}-${String(portion.locationId)}`}>
-              <span>
-                {t.lot.portion(
-                  portion.warehouseName,
-                  portion.locationSystemRoleCode === STAGING ? null : portion.locationCode,
-                )}
-              </span>
+              <span>{t.lot.portion(portion.warehouseName, portionPlaceOf(portion))}</span>
               {portion.locationSystemRoleCode === STAGING ? (
                 <Chip status="warning">{t.lot.staging}</Chip>
               ) : null}

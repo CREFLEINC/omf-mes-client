@@ -97,7 +97,7 @@ const pickFromList = async (user: ReturnType<typeof userEvent.setup>) => {
   await screen.findByLabelText('임시 위치 코드 스캔');
   await openList(user);
   await user.click(await screen.findByRole('combobox', { name: '목록에서 선택' }));
-  await user.click(await screen.findByRole('option', { name: /TMP-01/ }));
+  await user.click(await screen.findByRole('option', { name: '여유 자리' }));
 };
 
 const codeValue = (code: string, name: string) => ({
@@ -183,7 +183,7 @@ const scan = (code: string) => {
 const pickSpare = async () => {
   await screen.findByLabelText('임시 위치 코드 스캔');
   scan('TMP-01');
-  await screen.findByText('TMP-01 여유 자리');
+  await screen.findByText('여유 자리');
 };
 
 beforeEach(() => {
@@ -248,8 +248,8 @@ describe('임시 위치 적재 화면', () => {
     await openList(user);
     await user.click(await screen.findByRole('combobox', { name: '목록에서 선택' }));
 
-    expect(await screen.findByRole('option', { name: /TMP-01/ })).toBeTruthy();
-    expect(screen.getByRole('option', { name: /A-01-03/ })).toBeTruthy();
+    expect(await screen.findByRole('option', { name: '여유 자리' })).toBeTruthy();
+    expect(screen.getByRole('option', { name: '자재 A열' })).toBeTruthy();
     expect(screen.queryByRole('option', { name: /STG-01/ })).toBeNull();
   });
 
@@ -258,7 +258,7 @@ describe('임시 위치 적재 화면', () => {
 
     expect(await screen.findByText('이미 임시 적치되었습니다')).toBeTruthy();
     await waitFor(() => {
-      expect(screen.getByText('현재 위치 A-01-03')).toBeTruthy();
+      expect(screen.getByText('현재 위치 자재 A열')).toBeTruthy();
     });
   });
 
@@ -317,7 +317,7 @@ describe('임시 위치 적재 화면', () => {
     await openList(user);
     scan('TMP-01');
 
-    expect(await screen.findAllByText('TMP-01 여유 자리')).toHaveLength(2);
+    expect(await screen.findAllByText('여유 자리')).toHaveLength(2);
     expect(signals()).toEqual(['confirm']);
   });
 
@@ -326,12 +326,14 @@ describe('임시 위치 적재 화면', () => {
     mount({ task: task() });
 
     await pickFromList(user);
-    expect(await screen.findAllByText('TMP-01 여유 자리')).toHaveLength(2);
+    expect(await screen.findAllByText('여유 자리')).toHaveLength(2);
 
     scan('A-01-03');
 
-    expect((await screen.findAllByText('A-01-03 자재 A열')).length).toBeGreaterThan(1);
-    expect(screen.queryByText('TMP-01 여유 자리')).toBeNull();
+    await waitFor(() => {
+      expect(screen.getAllByText('자재 A열')).toHaveLength(3);
+    });
+    expect(screen.queryByText('여유 자리')).toBeNull();
   });
 
   it('목록에서 선택한 뒤 스캔이 빗나가면 선택한 자리를 가리키지 않는다', async () => {
@@ -342,7 +344,7 @@ describe('임시 위치 적재 화면', () => {
     scan('Z-99');
 
     await screen.findByText('Z-99 위치를 이 창고에서 찾지 못했습니다');
-    expect(screen.queryByText('TMP-01 여유 자리')).toBeNull();
+    expect(screen.queryByText('여유 자리')).toBeNull();
   });
 
   it('이 창고에 없는 코드를 스캔하면 찾지 못했다고 말한다', async () => {
@@ -410,7 +412,7 @@ describe('임시 위치 적재 화면', () => {
 
     await openList(user);
     await user.click(await screen.findByRole('combobox', { name: '목록에서 선택' }));
-    await user.click(await screen.findByRole('option', { name: /TMP-01/ }));
+    await user.click(await screen.findByRole('option', { name: '여유 자리' }));
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: '임시 적치 등록' }).hasAttribute('disabled')).toBe(

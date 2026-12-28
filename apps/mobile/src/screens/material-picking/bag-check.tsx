@@ -1,6 +1,6 @@
 import { messages } from '@omf-mes/i18n';
 
-import { locationLabel } from '../../patterns/location-label';
+import { locationNameOrCode } from '../../patterns/location-label';
 import { lotTail } from '../../patterns/lot-short-no';
 import { formatPackQty } from '../../patterns/package-qty';
 import type { BagGroup, PickedLot } from './bags';
@@ -48,7 +48,7 @@ export const BagCheck = ({ groups, scanned, fixing, chosen, uomOf, onChoose }: B
               <strong>
                 {first === undefined
                   ? ''
-                  : locationLabel({
+                  : locationNameOrCode({
                       locationCode: first.lot.locationCode,
                       aliasName: first.lot.locationAliasName,
                     })}

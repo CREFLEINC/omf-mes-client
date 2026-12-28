@@ -82,6 +82,7 @@ export const qtyReady = (text: string, lot: ReturnLot): boolean =>
 export interface ReturnTarget {
   locationId: number;
   locationCode: string;
+  placeName: string;
   warehouseName: string;
   confirmUndesignated: boolean;
 }
@@ -243,7 +244,7 @@ export type Done =
       kind: 'located';
       lot: ReturnLot;
       qty: number;
-      locationCode: string;
+      placeName: string;
       warehouseName: string;
     }
   | { kind: 'staged'; lot: ReturnLot; qty: number }
@@ -262,6 +263,7 @@ export const doneOf = (
       : { kind: 'staged', lot, qty };
   }
   const code = response?.lines?.[0]?.destinationLocationCode ?? target.locationCode;
+  const placeName = code === target.locationCode ? target.placeName : code;
 
-  return { kind: 'located', lot, qty, locationCode: code, warehouseName: target.warehouseName };
+  return { kind: 'located', lot, qty, placeName, warehouseName: target.warehouseName };
 };

@@ -199,14 +199,14 @@ export const DIRECT_PUTAWAY_PATH = /^\/logistics\/putaway-pending-lots\/\d+:puta
 
 export const toDirectDraft = (
   lot: Pick<PendingLot, 'lotId' | 'lotNo'>,
-  check: Pick<LocationCheck, 'locationCode'> & { locationId: number },
+  place: { locationId: number; name: string },
   confirmUndesignated: boolean,
   now: Date,
   workerNo: string,
 ): OutboxDraft => {
   const occurredAt = now.toISOString();
   const body: PutawayDirect = {
-    locationId: check.locationId,
+    locationId: place.locationId,
     ...(confirmUndesignated ? { confirmUndesignated: true } : {}),
     businessDate: businessDateOf(now),
     occurredAt,
@@ -214,7 +214,7 @@ export const toDirectDraft = (
 
   return {
     label: messages.putaway.record,
-    summary: `${lot.lotNo} → ${check.locationCode}`,
+    summary: `${lot.lotNo} → ${place.name}`,
     workerNo,
     idempotencyKey: createIdempotencyKey(),
     method: 'POST',

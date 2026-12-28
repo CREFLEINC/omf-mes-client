@@ -15,7 +15,7 @@ import { LOT_HOLD_REASON, useCodeValues } from '../../patterns/code-values';
 import { playErrorTone } from '../../patterns/error-tone';
 import { signal } from '../../patterns/scan-feedback';
 import { locationShownName } from '../../patterns/location-label';
-import { useLocation } from '../../patterns/locations';
+import { useLocation, useLocationNames } from '../../patterns/locations';
 import { lifecycleNoticeOf, useScannedLot } from '../../patterns/lots';
 import { uomLabelOf, useUomCodes } from '../../patterns/masters';
 import {
@@ -130,7 +130,6 @@ import {
 } from './picking';
 import {
   pickingKeys,
-  useLocationNames,
   useLotPlaces,
   usePickingOrders,
   usePickingOrder,

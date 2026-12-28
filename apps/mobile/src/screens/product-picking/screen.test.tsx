@@ -374,6 +374,7 @@ describe('M-04-01 제품 피킹 — LOT 통째 피킹', () => {
                       warehouseName: '창고 A',
                       locationId: 1,
                       locationCode: 'A-01-02',
+                      locationAliasName: 'A1.2',
                       locationSystemRoleCode: null,
                       qty: 20,
                     },
@@ -397,7 +398,7 @@ describe('M-04-01 제품 피킹 — LOT 통째 피킹', () => {
     await openRequest(user);
     await openLine(user);
 
-    expect(await screen.findByText('창고 A, A-01-02')).toBeTruthy();
+    expect(await screen.findByText('창고 A, A1.2')).toBeTruthy();
     expect(screen.getByText('창고 B, B-02-01')).toBeTruthy();
     expect(screen.queryByText('적치 대기')).toBeNull();
   });

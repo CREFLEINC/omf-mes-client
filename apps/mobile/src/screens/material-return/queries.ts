@@ -2,6 +2,7 @@ import type { components } from '@omf-mes/api-client';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { locationNameOrCode } from '../../patterns/location-label';
 import { isDividingLocation, useZones } from '../../patterns/locations';
 import { runRequest } from '../../patterns/request';
 import { useTerminalWarehouseScope } from '../../patterns/this-terminal';
@@ -11,7 +12,9 @@ export type MaterialReturnReceive = components['schemas']['MaterialReturnReceive
 export type MaterialReturn = components['schemas']['MaterialReturn'];
 export type ReturnWorkOrder = components['schemas']['MaterialReturnWorkOrder'];
 export type ReturnWorkOrderLot = components['schemas']['MaterialReturnWorkOrderLot'];
-export type ScannedLocation = components['schemas']['MaterialReturnLocationLookup'];
+export type ScannedLocation = components['schemas']['MaterialReturnLocationLookup'] & {
+  placeName: string;
+};
 
 export const RETURN_PATH = '/production/material-returns';
 
@@ -30,12 +33,21 @@ export const useLocationLookup = () => {
   const { client } = useApiClient();
 
   return useMutation({
-    mutationFn: (locationCode: string): Promise<ScannedLocation> =>
-      runRequest(() =>
-        client.GET('/production/material-returns/location-lookup', {
-          params: { query: { locationCode } },
-        }),
-      ),
+    mutationFn: async (locationCode: string): Promise<ScannedLocation> => {
+      const [found, masters] = await Promise.all([
+        runRequest(() =>
+          client.GET('/production/material-returns/location-lookup', {
+            params: { query: { locationCode } },
+          }),
+        ),
+        runRequest(() =>
+          client.GET('/mdm/locations', { params: { query: { locationCode } } }),
+        ).catch(() => null),
+      ]);
+      const master = masters?.items.find((each) => each.locationId === found.locationId);
+
+      return { ...found, placeName: locationNameOrCode(master ?? found) };
+    },
   });
 };
 

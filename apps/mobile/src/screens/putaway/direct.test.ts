@@ -162,19 +162,13 @@ describe('적치 기록 대기열 건(피처 009)', () => {
   const now = new Date(2026, 10, 18, 9, 42);
 
   it('US1-4 지정 위치는 확인 표시 없이 위치 · 업무 기준일을 실어 `:putaway` 로', () => {
-    const draft = toDirectDraft(
-      lot(),
-      { locationId: 5, locationCode: 'WH01-A01-03' },
-      false,
-      now,
-      '900028',
-    );
+    const draft = toDirectDraft(lot(), { locationId: 5, name: 'A-01-3' }, false, now, '900028');
 
     expect(draft.path).toBe('/logistics/putaway-pending-lots/41:putaway');
     expect(draft.method).toBe('POST');
     expect(draft.confirmation).toBe('pending');
     expect(draft.workerNo).toBe('900028');
-    expect(draft.summary).toBe('RM-LOT-0101 → WH01-A01-03');
+    expect(draft.summary).toBe('RM-LOT-0101 → A-01-3');
     expect(draft.body).toEqual({
       locationId: 5,
       businessDate: '2026-11-18',
@@ -183,13 +177,7 @@ describe('적치 기록 대기열 건(피처 009)', () => {
   });
 
   it('US2-2 [미지정 위치 적치]는 confirmUndesignated=true 를 싣는다', () => {
-    const draft = toDirectDraft(
-      lot(),
-      { locationId: 9, locationCode: 'WH01-B02-01' },
-      true,
-      now,
-      '900028',
-    );
+    const draft = toDirectDraft(lot(), { locationId: 9, name: 'B-02-1' }, true, now, '900028');
 
     expect(draft.body).toMatchObject({ locationId: 9, confirmUndesignated: true });
   });

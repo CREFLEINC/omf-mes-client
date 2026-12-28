@@ -1,6 +1,7 @@
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
+import { locationNameOrCode, type LocationLabelSource } from '../../patterns/location-label';
 import {
   createIdempotencyKey,
   joinSummary,
@@ -251,7 +252,7 @@ export const toShipDraft = (
 
 export const toMoveDraft = (
   warehouseId: number,
-  to: { locationId: number; locationCode: string },
+  to: LocationLabelSource & { locationId: number },
   lines: DraftLine[],
   now: Date,
   workerNo: string,
@@ -273,7 +274,7 @@ export const toMoveDraft = (
     summary: joinSummary(
       summaryOfNames(filled(lines).map((line) => line.lotNo)),
       '→',
-      to.locationCode,
+      locationNameOrCode(to),
     ),
     workerNo,
     idempotencyKey: createIdempotencyKey(),

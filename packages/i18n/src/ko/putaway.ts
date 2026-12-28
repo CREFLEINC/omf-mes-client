@@ -56,7 +56,6 @@ export const putaway = {
     manual: '직접 입력',
     manualSubmit: '입력한 위치로',
     rescan: '위치 재스캔',
-    scanned: (code: string, name: string) => `${code} · ${name}`,
   },
   lot: {
     legend: '자재 LOT 스캔',
