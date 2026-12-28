@@ -469,13 +469,6 @@
   font-weight: 500;
 }
 
-.plm-result-hint {
-  margin: 0;
-  padding: 0 4px;
-  color: var(--pu-text-2);
-  font-size: 15px;
-}
-
 .plm-result-list {
   margin: 0;
   padding: 0;

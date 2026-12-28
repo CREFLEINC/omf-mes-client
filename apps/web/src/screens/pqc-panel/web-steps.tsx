@@ -52,6 +52,16 @@ export const autoJudgmentOf = (
     : null;
 };
 
+/** 자동 판정이 불합격·보류인데 «합격»으로 확정하려면 사유가 필요하다 — 서버와 같은 기준. */
+export const needsAcceptReason = (
+  draft: QuantityDraft,
+  hasRejectedItem: boolean,
+  acceptanceNumber: number | null,
+): boolean =>
+  hasRejectedItem ||
+  (toMicro(draft.held) ?? 0n) > 0n ||
+  (toMicro(draft.rejected) ?? 0n) > (toMicro(String(acceptanceNumber ?? 0)) ?? 0n);
+
 export const remainingAcceptedOf = (draft: QuantityDraft, inspectedQty: number): string | null => {
   const rejected = draft.rejected.trim() === '' ? 0n : toMicro(draft.rejected);
   const held = draft.held.trim() === '' ? 0n : toMicro(draft.held);

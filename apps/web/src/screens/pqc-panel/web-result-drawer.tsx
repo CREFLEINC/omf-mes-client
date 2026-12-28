@@ -19,6 +19,7 @@ import {
 import { useSession } from '../../patterns/session';
 import { TimeField, type TimeFieldLabels } from '../../patterns/time-field';
 import { PlanViewLauncher } from '../iqc-inspection/plan-view-launcher';
+import { JudgmentChange } from '../oqc-inspection/judgment-change';
 import { historyReducer, startHistory, type FormHistory } from '../parts-iqc-inspection/form-state';
 import {
   DirectAttachButton,
@@ -26,6 +27,7 @@ import {
   useLotAttachments,
   useStagedAttachments,
 } from '../parts-iqc-inspection/inbound-attachments';
+import { splitJudgmentReason, withJudgmentReason } from '../parts-iqc-inspection/judgment-reason';
 import type { CodeOption } from '../pqc-inspection/code-options';
 import { toConfirmBlockedReason } from '../pqc-inspection/confirm-gate';
 import { EMPTY_COVERAGE_DRAFT } from '../pqc-inspection/coverage';
@@ -53,9 +55,10 @@ import type { InspectionRequestDetail } from '../pqc-inspection/types';
 import { useItem } from '../production-result/flow-queries';
 import { useWorkOrder } from '../production-result/queries';
 import type { InspectionResultResponse } from './queries';
-import { PqcWebSteps } from './web-steps';
+import { needsAcceptReason, PqcWebSteps } from './web-steps';
 import {
   hasInvalidXrf,
+  xrfJudgmentOf,
   xrfMeasurementsOf,
   xrfSummaryOf,
   type XrfForm,
@@ -88,6 +91,7 @@ interface DrawerForm {
   drafts: MeasurementDrafts;
   xrf: XrfForm;
   judgment: string;
+  changeReason: string;
   remarks: string;
 }
 
@@ -107,6 +111,8 @@ export interface PqcWebResultDrawerProps {
   target: InspectionRequestDetail;
   planVersion: PlanVersionView | null;
   editing: InspectionResultResponse | null;
+  /** 재검사면 앞 차수 결과. */
+  previousResultId?: number;
   round: number;
   rows: MeasurementRow[];
   xrfParts: readonly XrfPart[];
@@ -132,6 +138,7 @@ export const PqcWebResultDrawer = ({
   target,
   planVersion,
   editing,
+  previousResultId,
   round,
   rows,
   xrfParts,
@@ -163,18 +170,21 @@ export const PqcWebResultDrawer = ({
         drafts: toMeasurementDrafts(rows),
         xrf: savedXrf,
         judgment: '',
+        changeReason: '',
         remarks: '',
       };
     }
     const saved = toPlantDateTimeParts(editing.inspectedAt);
     const rejected = String(editing.rejectedQty);
+    const stored = splitJudgmentReason(editing.remarks);
     return {
       inspectedAt: saved === null ? plantNowLocal() : `${saved.date}T${saved.time}`,
       draft: { accepted: String(editing.acceptedQty), rejected, held: String(editing.heldQty) },
       drafts: toMeasurementDrafts(rows),
       xrf: savedXrf,
       judgment: editing.overallJudgmentCode ?? '',
-      remarks: editing.remarks ?? '',
+      changeReason: stored.reason,
+      remarks: stored.remarks,
     };
   });
   const inspectedQty = editing === null ? target.targetQty : editing.inspectedQty;
@@ -259,6 +269,7 @@ export const PqcWebResultDrawer = ({
       drafts: toMeasurementDrafts(blankRowsOf(rows)),
       xrf: {},
       judgment: '',
+      changeReason: '',
       remarks: '',
     }));
 
@@ -282,7 +293,19 @@ export const PqcWebResultDrawer = ({
     hasQuantityError(validateQuantities(form.draft)) ||
     hasValueError(rows, form.drafts) ||
     hasInvalidXrf(form.xrf);
-  const submitBlocked = draftBlocked || blockedReason !== null;
+  const needsChangeReason =
+    form.judgment === 'ACCEPTED' &&
+    needsAcceptReason(
+      form.draft,
+      rows.some((row) => form.drafts[row.key]?.judgment === 'REJECTED') ||
+        xrfJudgmentOf(xrfSummaryOf(xrfParts, form.xrf)) === 'REJECTED',
+      planVersion?.acceptanceNumber ?? null,
+    );
+  const reasonMissing = needsChangeReason && form.changeReason.trim() === '';
+  const submitBlocked = draftBlocked || blockedReason !== null || reasonMissing;
+  const submitTitle =
+    blockedReason ??
+    (reasonMissing ? messages.oqcInspection.result.judgmentChange.reasonMissing : undefined);
   const [intent, setIntent] = useState<SaveIntent>('submit');
 
   const submit = async (next: SaveIntent): Promise<void> => {
@@ -300,13 +323,17 @@ export const PqcWebResultDrawer = ({
         uomId: target.uomId,
         overallJudgmentCode: form.judgment,
         inspectedAt,
-        remarks: form.remarks,
+        // 작성중 결과는 사유 칸을 받지 않아 비고 맨 앞 줄에 싣는다 — IQC 와 같다(#533).
+        remarks: needsChangeReason
+          ? withJudgmentReason(form.changeReason, form.remarks)
+          : form.remarks,
         statusCode: RESULT_STATUS.draft,
         coverage: EMPTY_COVERAGE_DRAFT,
         measurements: [
           ...toMeasurementInputs(rows, form.drafts, inspectedAt),
           ...xrfMeasurementsOf(xrfParts, form.xrf, inspectedAt),
         ],
+        previousResultId,
       }),
       next,
     );
@@ -475,33 +502,44 @@ export const PqcWebResultDrawer = ({
                 </>
               }
               judgmentBelow={
-                planVersionId === null ? (
-                  <div className="field-cell pqc-web-remarks-field">
-                    <span className="field-label">
-                      <label htmlFor={remarksId}>{tPqc.noStandard.remarks}</label>
-                      <InfoTip text={t.noStandardNote} />
-                    </span>
-                    <TextField
-                      id={remarksId}
-                      fullWidth
-                      placeholder={t.remarksPlaceholder}
-                      value={form.remarks}
-                      onChange={(event) => {
-                        const remarks = event.target.value;
-                        change((current) => ({ ...current, remarks }));
-                      }}
-                    />
-                  </div>
-                ) : !allJudged ? (
-                  <p
-                    className="iqc-inspection-action-note attach-confirm-note"
-                    data-tone={hasFile ? 'info' : 'warning'}
-                    role="status"
-                  >
-                    <Icon name={hasFile ? 'info' : 'warning'} size={16} aria-hidden />
-                    {hasFile ? t.fileUnlocked : t.fileRequired}
-                  </p>
-                ) : undefined
+                <>
+                  <JudgmentChange
+                    needsReason={needsChangeReason}
+                    reason={form.changeReason}
+                    onReasonChange={(changeReason) =>
+                      change((current) => ({ ...current, changeReason }))
+                    }
+                    disabled={isSending}
+                    className="parts-iqc-stretch"
+                  />
+                  {planVersionId === null ? (
+                    <div className="field-cell pqc-web-remarks-field">
+                      <span className="field-label">
+                        <label htmlFor={remarksId}>{tPqc.noStandard.remarks}</label>
+                        <InfoTip text={t.noStandardNote} />
+                      </span>
+                      <TextField
+                        id={remarksId}
+                        fullWidth
+                        placeholder={t.remarksPlaceholder}
+                        value={form.remarks}
+                        onChange={(event) => {
+                          const remarks = event.target.value;
+                          change((current) => ({ ...current, remarks }));
+                        }}
+                      />
+                    </div>
+                  ) : !allJudged ? (
+                    <p
+                      className="iqc-inspection-action-note attach-confirm-note"
+                      data-tone={hasFile ? 'info' : 'warning'}
+                      role="status"
+                    >
+                      <Icon name={hasFile ? 'info' : 'warning'} size={16} aria-hidden />
+                      {hasFile ? t.fileUnlocked : t.fileRequired}
+                    </p>
+                  ) : null}
+                </>
               }
             />
 
@@ -562,7 +600,7 @@ export const PqcWebResultDrawer = ({
               className="parts-iqc-submit"
               loading={(isSending || staged.uploading) && intent === 'submit'}
               disabled={submitBlocked}
-              title={blockedReason ?? undefined}
+              title={submitTitle}
               onClick={() => void submit('submit')}
             >
               {td.save}
@@ -573,7 +611,7 @@ export const PqcWebResultDrawer = ({
                 className="iqc-result-confirm"
                 loading={(isSending || staged.uploading) && intent === 'confirm'}
                 disabled={submitBlocked}
-                title={blockedReason ?? undefined}
+                title={submitTitle}
                 onClick={() => void submit('confirm')}
               >
                 {messages.iqcInboundLot.confirm.open}

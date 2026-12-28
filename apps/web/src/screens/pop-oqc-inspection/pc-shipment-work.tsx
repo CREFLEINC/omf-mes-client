@@ -26,7 +26,14 @@ import { withUom } from '../oqc-inspection/uom-lookup';
 import { useReinspectionReasons } from '../parts-iqc-inspection/reinspection-reason-field';
 import { judgmentText } from '../parts-iqc-inspection/result-list';
 import { PcItemSection } from './pc-items';
-import { JUDGMENT_CLASS, PcFacts, PcJudgment, PcPlanButton, type PcFact } from './pc-parts';
+import {
+  JUDGMENT_CLASS,
+  PcChangeReason,
+  PcFacts,
+  PcJudgment,
+  PcPlanButton,
+  type PcFact,
+} from './pc-parts';
 import {
   ruleErrorTextOf,
   shipmentCompletePathOf,
@@ -414,6 +421,9 @@ export const PcShipmentWork = ({
           ) : null}
           {ruleError === null ? (
             <SaveErrorBanner error={save.error} onReload={() => void form.query.refetch()} />
+          ) : null}
+          {form.entryOpen ? (
+            <PcChangeReason reason={form.changeReason} isLocked={isLocked} />
           ) : null}
           <PcFacts label={ps.bandLabel} facts={factsOf(form, uom)} />
           <PcSplit axis="x" name="oqc-inspection:shipment" className="is-oqc-shipment">

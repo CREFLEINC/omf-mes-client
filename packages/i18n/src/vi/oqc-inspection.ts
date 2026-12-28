@@ -148,6 +148,9 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
       required:
         'Lưu đánh giá — đánh giá khác với đánh giá tự động phải nhập lý do thay đổi thì mới lưu được.',
       reasonMissing: 'Hãy nhập lý do thay đổi đánh giá.',
+      recorded: (reason: string): string => `Lý do thay đổi đánh giá: ${reason}`,
+      recordedOf: (seqNo: number, reason: string): string =>
+        `Lý do thay đổi đánh giá của kết quả ${String(seqNo)}: ${reason}`,
     },
 
     reinspect: 'Thêm lượt kiểm tra lại',

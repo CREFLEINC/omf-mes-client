@@ -165,7 +165,9 @@ const RemovalForm = ({
   const unscanned = (candidates.data ?? []).filter(
     (candidate) => !refills.some((row) => row.lot.lotId === candidate.lotId),
   );
-  const problem = removalProblemOf(draft, limits);
+  const problem =
+    removalProblemOf(draft, limits) ??
+    (removedQty === null && form.changeReasonMissing ? messages.popLotOqc.bar.changeReason : null);
   const refilledQty = refillTotalOf(refills);
   const shortQty = removedQty === null ? 0 : subtractQty(removedQty, refilledQty);
   const takesRefill = draft.qty === '' || Number(draft.qty) !== 0;
@@ -471,7 +473,7 @@ const RemovalBlocked = ({
         </PuButton>
         <PuButton
           variant="primary"
-          disabled={!form.canSave}
+          disabled={!form.canSave || form.changeReasonMissing}
           onClick={() => {
             form.send(null);
           }}
@@ -485,6 +487,9 @@ const RemovalBlocked = ({
     <PuNote tone="warn">
       <b>{t.blockedTitle}</b> {removalBlockedTextOf(code)}
     </PuNote>
+    {form.changeReasonMissing ? (
+      <PuNote tone="warn">{messages.popLotOqc.bar.changeReason}</PuNote>
+    ) : null}
   </PuDialog>
 );
 

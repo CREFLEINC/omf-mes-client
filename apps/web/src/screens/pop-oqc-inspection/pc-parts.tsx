@@ -2,13 +2,15 @@ import { messages } from '@omf-mes/i18n';
 import { useState, type ReactNode } from 'react';
 
 import { PcButton, PcChoices, PcSelect } from '../../patterns/pop-pc';
+import { JUDGMENT_CHANGE_REASON_MAX } from '../oqc-inspection/judgment-change';
 import type { ShipmentMeasurements } from '../oqc-inspection/shipment-measurements';
 import type { MeasurementDrafts } from '../pqc-inspection/measurement-draft';
 import { PopPlanDialog, usePlanView } from './request-summary';
 import { PopPlanItems } from './shipment-tables';
-import type { PopReasonPick } from './work-parts';
+import type { PopChangeReason, PopReasonPick } from './work-parts';
 
 const t = messages.popOqcInspection;
+const tChange = messages.oqcInspection.result.judgmentChange;
 
 export const JUDGMENT_CLASS: Readonly<Record<string, string>> = {
   REJECTED: 'psi-bad',
@@ -86,6 +88,37 @@ export const PcPlanButton = ({
     </>
   );
 };
+
+export const PcChangeReason = ({
+  reason,
+  isLocked,
+}: {
+  reason: PopChangeReason | null;
+  isLocked: boolean;
+}) =>
+  reason === null ? null : (
+    <label className="psi-cell">
+      <span>
+        {tChange.reason}
+        <span className="psi-bad" aria-hidden>
+          {' *'}
+        </span>
+      </span>
+      <input
+        className="psi-input"
+        aria-label={tChange.reason}
+        aria-required
+        autoComplete="off"
+        placeholder={tChange.reasonPlaceholder}
+        maxLength={JUDGMENT_CHANGE_REASON_MAX}
+        value={reason.value}
+        disabled={isLocked}
+        onChange={(event) => {
+          reason.onChange(event.target.value);
+        }}
+      />
+    </label>
+  );
 
 export const PcJudgment = <Code extends string>({
   label,

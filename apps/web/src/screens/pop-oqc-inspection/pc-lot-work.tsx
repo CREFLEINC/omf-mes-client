@@ -28,7 +28,7 @@ import {
   type PopLotOqcForm,
 } from './lot-oqc';
 import { PcItemSection, missingItemCountOf } from './pc-items';
-import { JUDGMENT_CLASS, PcJudgment, PcPanelFacts, type PcFact } from './pc-parts';
+import { JUDGMENT_CLASS, PcChangeReason, PcJudgment, PcPanelFacts, type PcFact } from './pc-parts';
 
 const t = messages.popLotOqc;
 const stock = messages.popStockInquiry;
@@ -268,6 +268,7 @@ export const PcLotWork = ({ form }: { form: PopLotOqcForm }) => {
           </p>
         ) : null}
         <SaveErrorBanner error={form.saveError === null ? null : toApiError(form.saveError)} />
+        <PcChangeReason reason={form.changeReason} isLocked={form.busy} />
         <LotBody form={form} />
       </div>
     </PcSection>
