@@ -9,6 +9,8 @@ import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
 import { playErrorTone } from '../../patterns/error-tone';
+import { ItemFilterButton, ItemSearch } from '../../patterns/item-filter';
+import { matchingItemsOf } from '../../patterns/matching-items';
 import { signal } from '../../patterns/scan-feedback';
 import { uomLabelOf, useItemCodes, useItemLabels, useUomCodes } from '../../patterns/masters';
 import { referenceLabel } from '../../patterns/reference';
@@ -61,6 +63,7 @@ import {
 } from './putaway';
 import './screen.css';
 import '../../patterns/list-box.css';
+import '../../patterns/list-title.css';
 
 const t = messages.putaway;
 const d = messages.putaway.direct;
@@ -109,6 +112,7 @@ export const PutawayScreen = () => {
   const [lookup, setLookup] = useState<LotLookup | null>(null);
   const [pendingLot, setPendingLot] = useState<OpenedLot | null>(null);
   const [pickGroup, setPickGroup] = useState<PendingLotGroup | null>(null);
+  const [itemTerm, setItemTerm] = useState<string | null>(null);
   const lookupPendingLot = useLookupPendingLot();
   const [lastRecorded, setLastRecorded] = useState<Registered | null>(null);
   const lookupSeq = useRef(0);
@@ -123,6 +127,7 @@ export const PutawayScreen = () => {
   const pendingLots = usePendingLots(workerId.data ?? null);
   const pendingGroups =
     pendingLots.data === undefined ? [] : groupPendingLots(pendingLots.data.items);
+  const shownGroups = matchingItemsOf(pendingGroups, itemTerm ?? '');
   const inboundLotOf = useInboundLotDetails(
     pendingGroups.flatMap((group) =>
       group.inboundLotId === undefined ? [] : [group.inboundLotId],
@@ -687,17 +692,35 @@ export const PutawayScreen = () => {
               ) : null}
               {pendingLots.data === undefined || pendingLots.data.items.length === 0 ? null : (
                 <>
-                  <h2 className="putaway__list-title">
-                    {d.lotsLegend}
-                    <span className="putaway__list-count">
-                      {d.count(String(pendingLots.data.total))}
-                    </span>
-                  </h2>
-                  <PendingLotTable
-                    groups={pendingGroups}
-                    detailOf={inboundLotOf}
-                    onOpen={openGroup}
-                  />
+                  <div className="item-filter__title">
+                    <h2 className="list-title">
+                      {d.lotsLegend}
+                      <span className="list-title__count">
+                        {d.count(
+                          String(shownGroups.reduce((sum, group) => sum + group.lots.length, 0)),
+                        )}
+                      </span>
+                    </h2>
+                    <ItemFilterButton term={itemTerm} onTerm={setItemTerm} />
+                  </div>
+                  {itemTerm === null ? null : (
+                    <ItemSearch
+                      term={itemTerm}
+                      onTerm={setItemTerm}
+                      onScan={(lotNo) => {
+                        void lookUpLot(lotNo);
+                      }}
+                    />
+                  )}
+                  {shownGroups.length === 0 ? (
+                    <p className="putaway__note">{messages.common.itemFilter.noMatch}</p>
+                  ) : (
+                    <PendingLotTable
+                      groups={shownGroups}
+                      detailOf={inboundLotOf}
+                      onOpen={openGroup}
+                    />
+                  )}
                   {pickGroup === null ? null : (
                     <PendingLotPick
                       group={pickGroup}

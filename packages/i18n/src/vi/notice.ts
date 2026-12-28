@@ -86,9 +86,6 @@ export const notice: Translated<typeof ko.notice> = {
     unsupportedScope: 'Đợt 1 chỉ dùng được toàn công ty và lệnh sản xuất.',
     invalidDate: 'Ngày này không có trên lịch. Hãy chọn lại ngày.',
     invalidEndDate: 'Ngày kết thúc đứng trước ngày bắt đầu. Hãy chọn lại hai ngày.',
-    workOrderLookupFailed: 'Không tải được danh sách lệnh sản xuất nên hiện chưa chọn được.',
-    lookupTruncated:
-      'Chỉ hiển thị một phần danh sách. Không thấy cái cần tìm thì hãy hỏi người phụ trách.',
     selectPlaceholder: 'Hãy chọn',
     titlePlaceholder: 'Hãy nhập tiêu đề thông cáo',
     bodyPlaceholder: 'Hãy nhập nội dung',

@@ -2,6 +2,8 @@ import type { components } from '@omf-mes/api-client';
 import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
+import { fetchPlantList } from '../../patterns/plant-list';
 import { runRequest } from '../../patterns/request';
 import type { Mold, ToolFilters } from './types';
 
@@ -45,7 +47,7 @@ export const useToolList = (
     queryKey: toolKeys.list(filters, paging),
     enabled,
     placeholderData: keepPreviousData,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/molds', {
           params: {
@@ -61,6 +63,7 @@ export const useToolList = (
               size: paging.size,
             },
           },
+          signal,
         }),
       ),
   });
@@ -68,8 +71,6 @@ export const useToolList = (
 
 const isListTruncated = (data: { items: unknown[]; page: PageMeta } | undefined): boolean =>
   data !== undefined && data.page.total > data.items.length;
-
-const CODE_VALUES_PAGE_SIZE = 200;
 
 export const codeValueKeys = {
   group: (codeGroupCode: string) => ['code-values', codeGroupCode] as const,
@@ -80,14 +81,10 @@ export const useCodeValues = (codeGroupCode: string): UseQueryResult<CodeValue[]
 
   return useQuery({
     queryKey: codeValueKeys.group(codeGroupCode),
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: {
-            query: { codeGroupCode, includeInactive: true, page: 1, size: CODE_VALUES_PAGE_SIZE },
-          },
-        }),
-      ).then((response) => response.items),
+    queryFn: (context) =>
+      fetchCodeValueList(context, client, { codeGroupCode, includeInactive: true }).then(
+        (response) => response.items,
+      ),
   });
 };
 
@@ -97,12 +94,14 @@ export const useToolDetail = (moldId: number | null): UseQueryResult<MoldDetailR
   return useQuery({
     queryKey: toolKeys.detail(moldId ?? 0),
     enabled: moldId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (moldId === null) {
         throw new Error('툴을 고르기 전에는 상세를 조회하지 않습니다.');
       }
 
-      return runRequest(() => client.GET('/mdm/molds/{moldId}', { params: { path: { moldId } } }));
+      return runRequest(() =>
+        client.GET('/mdm/molds/{moldId}', { params: { path: { moldId } }, signal }),
+      );
     },
   });
 };
@@ -127,8 +126,7 @@ export const usePlantLookup = (): PlantLookupResult => {
 
   const plants = useQuery({
     queryKey: ['lookups', 'plants'] as const,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/plants', { params: { query: { includeInactive: true } } })),
+    queryFn: (context) => fetchPlantList(context, client, { includeInactive: true }),
   });
 
   return {

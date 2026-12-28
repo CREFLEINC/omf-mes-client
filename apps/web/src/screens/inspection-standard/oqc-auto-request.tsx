@@ -50,11 +50,11 @@ const useItemOqcSettings = (plantId: number | null) => {
   return useQuery({
     queryKey: itemOqcSettingKeys.plant(plantId ?? 0),
     enabled: plantId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (plantId === null)
         throw new Error('공장을 정하기 전에는 자동 의뢰 지정을 조회하지 않습니다.');
       return runRequest(() =>
-        client.GET('/quality/item-oqc-settings', { params: { query: { plantId } } }),
+        client.GET('/quality/item-oqc-settings', { params: { query: { plantId } }, signal }),
       );
     },
     select: enabledItemIds,

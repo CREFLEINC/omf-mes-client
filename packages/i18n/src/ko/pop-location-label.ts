@@ -99,7 +99,7 @@ export const popLocationLabel = {
   pc: {
     usage: '사용',
     output: '출력',
-    outputs: { all: '전체', unprinted: '미출력', printed: '출력' },
+    outputs: { all: '전체', unprinted: '미출력', printed: '출력 완료' },
     rows: (count: number): string => `${count.toLocaleString('ko-KR')}곳`,
     picked: (count: number): string => `${count.toLocaleString('ko-KR')}곳 선택`,
     pickAll: '전체 선택',

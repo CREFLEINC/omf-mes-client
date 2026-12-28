@@ -43,7 +43,7 @@ export const useResourceSearch = (
   return useQuery({
     queryKey: resourcePickerKeys.search(kind, plantId, lineId, term, page),
     enabled: plantId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (plantId === null) throw new Error('A plant is required to search resources.');
       const q = term === '' ? {} : { q: term };
 
@@ -59,6 +59,7 @@ export const useResourceSearch = (
                 size: RESOURCE_PAGE_SIZE,
               },
             },
+            signal,
           }),
         );
         return {
@@ -85,6 +86,7 @@ export const useResourceSearch = (
               size: RESOURCE_PAGE_SIZE,
             },
           },
+          signal,
         }),
       );
       return {

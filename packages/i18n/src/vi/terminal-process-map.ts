@@ -26,6 +26,7 @@ export const terminalProcessMap: Translated<typeof ko.terminalProcessMap> = {
   },
 
   list: {
+    warehouseMore: (name: string, count: number): string => `${name} và ${String(count)} kho khác`,
     code: 'Mã máy quét',
     type: 'Loại',
     status: 'Trạng thái vận hành',
@@ -104,6 +105,9 @@ export const terminalProcessMap: Translated<typeof ko.terminalProcessMap> = {
     moreTypes: 'Xem thêm',
     autoMark: 'Tự động',
     warehouseNeedsPlant: 'Chọn nhà máy trước',
+    warehouseAdd: 'Thêm kho',
+    warehouseMain: 'Mặc định',
+    warehouseRemove: 'Bỏ',
     equipmentPopOnly: 'Chỉ máy quét POP',
     equipmentWarehouseSet: 'Không chọn khi đã chỉ định kho',
     codeNeedsType: 'Tự điền khi chọn loại',

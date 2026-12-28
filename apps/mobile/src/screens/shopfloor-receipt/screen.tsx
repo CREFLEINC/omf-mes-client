@@ -21,6 +21,7 @@ import { useOnlineStatus } from '../../patterns/online-status';
 import { useOutbox } from '../../patterns/outbox';
 import { RejectedNotice } from '../../patterns/rejected-notice';
 import { rowNumberStyle } from '../../patterns/row-number';
+import { useResetAfterSend } from '../../patterns/reset-after-send';
 import { signal } from '../../patterns/scan-feedback';
 import { ScanReplaceDialog } from '../../patterns/scan-replace-dialog';
 import { ScanZone } from '../../patterns/scan-zone';
@@ -31,6 +32,12 @@ import { useTerminalWarehouse } from '../../patterns/terminal-warehouse';
 import { useTerminalWarehouseScope } from '../../patterns/this-terminal';
 import { useUnsavedGuard } from '../../patterns/unsaved-guard';
 import { receivesTransfersWithIssues } from '../../patterns/warehouse-types';
+import {
+  waitingNotice,
+  WorkResult,
+  useWorkResult,
+  workedItemsText,
+} from '../../patterns/work-result';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure, useQueryErrorOf } from '../../patterns/load-failure';
@@ -39,13 +46,16 @@ import { useWarehouseFacts } from '../putaway/queries';
 import { TransferArrival } from '../stock-transfer/arrival';
 import {
   transferWithLot,
+  unfinishedTransfersKey,
   useUnfinishedTransfers,
   type UnfinishedTransfer,
 } from '../stock-transfer/queries';
+import { ARRIVE_LABEL, notYetArrived } from '../stock-transfer/transfer';
 import {
   scannedIssueKey,
   useAlreadyReceived,
   useScannedGoodsIssue,
+  waitingIssueKeys,
   type IssueCandidate,
   type ScannedIssue,
 } from './queries';
@@ -55,6 +65,7 @@ import {
   blankLineNumbers,
   bundleLinesOf,
   canConfirm,
+  hasReceived,
   isBlank,
   isPartlyReceived,
   isShort,
@@ -74,15 +85,18 @@ import {
   varianceOf,
   type DraftLine,
 } from './receipt';
+import { ReceiptCancelPanel } from './receipt-cancel-panel';
+import { PlaceBandView, PlaceMark, UndesignatedDialog, UnplacedDialog } from './place-parts';
+import { placeRefusalOf } from './placing';
+import { usePlacing } from './use-placing';
 import { WaitingIssueList } from './waiting-list';
 import './screen.css';
 import '../../patterns/list-box.css';
 import '../../patterns/pda-table.css';
 
 const t = messages.shopfloorReceipt;
+const wr = messages.workResult;
 const required = messages.common.required;
-
-type Outcome = 'held' | 'sent' | 'rejected';
 
 const VARIANCE_REASON = 'VARIANCE_REASON';
 
@@ -113,14 +127,14 @@ export const ShopfloorReceiptScreen = () => {
   const failureText = useLoadFailure();
   const receivedError = useQueryErrorOf('shopfloor-receipt-existing');
 
-  const { enqueue, flush, isRejected, loaded, pendingOf } = useOutbox();
+  const { dismissRejected, enqueue, flush, isRejected, loaded, pendingOf } = useOutbox();
   const { worker } = useWorkerSession();
   const queryClient = useQueryClient();
 
   const [scanned, setScanned] = useState<string | null>(null);
   const [lines, setLines] = useState<DraftLine[]>([]);
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const [putawayCount, setPutawayCount] = useState(0);
+  const [rejected, setRejected] = useState(false);
+  const workResult = useWorkResult();
   const [saveFailed, setSaveFailed] = useState(false);
   const inFlight = useRef(false);
   const [confirmedIds, setConfirmedIds] = useState<ReadonlySet<number>>(new Set());
@@ -143,15 +157,21 @@ export const ShopfloorReceiptScreen = () => {
     receivesTransfersWithIssues(useTerminalWarehouse()?.typeCode) &&
     typeof terminalWarehouseId === 'number';
   const arrivals = useUnfinishedTransfers(takesTransfers ? terminalWarehouseId : undefined);
+  const [arrivedIds, setArrivedIds] = useState<ReadonlySet<number>>(new Set());
+  const queuedArrivals = pendingOf(ARRIVE_LABEL);
+  const waitingArrivals = notYetArrived(arrivals.data ?? [], queuedArrivals, arrivedIds);
+  useResetAfterSend(queuedArrivals.length, unfinishedTransfersKey);
+  useResetAfterSend(pendingOf(RECEIPT_LABEL).length, waitingIssueKeys.all);
   const [arriving, setArriving] = useState<{
     found: UnfinishedTransfer;
     firstLotId: number | null;
   } | null>(null);
+  const [cancellingReceipt, setCancellingReceipt] = useState(false);
   const found = useScannedGoodsIssue(scanned, chosenIssueId);
   const lookup = found.data ?? null;
   const lotWithoutIssue = lookup?.kind === 'noneForLot' ? lookup.lotId : null;
   const matchedTransfer =
-    lotWithoutIssue === null ? undefined : transferWithLot(arrivals.data ?? [], lotWithoutIssue);
+    lotWithoutIssue === null ? undefined : transferWithLot(waitingArrivals, lotWithoutIssue);
   const seekingTransfer = lotWithoutIssue !== null && takesTransfers && arrivals.isPending;
   const transfersUnknown = lotWithoutIssue !== null && takesTransfers && arrivals.isError;
   const issue = lookup?.kind === 'issue' ? lookup.found : null;
@@ -179,6 +199,25 @@ export const ShopfloorReceiptScreen = () => {
         ? queuedReceiptsFor(pendingOf(RECEIPT_LABEL), issue.issue.goodsIssueId)
         : 1;
 
+  const destination = useLocation(issue?.destinationLocationId ?? null);
+  const placeWarehouseId =
+    issue?.kind === 'REPLENISHMENT' &&
+    issue.issue.inTransit === true &&
+    destination.data?.systemRoleCode === PUTAWAY_STAGING
+      ? destination.data.warehouseId
+      : null;
+  const placeable = placeWarehouseId !== null;
+  const askReplace = (value: string) => {
+    setReplaceWith(value);
+    signal('warn');
+  };
+  const placing = usePlacing({
+    warehouseId: placeWarehouseId,
+    lines,
+    onUnknownCode: askReplace,
+  });
+  const resetPlacing = placing.reset;
+
   const ready =
     canConfirm(
       issue?.issue ?? null,
@@ -191,6 +230,7 @@ export const ShopfloorReceiptScreen = () => {
     ) &&
     issue !== null &&
     receivable(issue) &&
+    !placing.checking &&
     lines.every((line) => resolved(line));
 
   useEffect(() => {
@@ -219,6 +259,7 @@ export const ShopfloorReceiptScreen = () => {
     setCurrentId(openedIds[0] ?? null);
     setSelectedId(null);
     setNotice(openedIds.length === 0 ? null : { kind: 'ok', lineIds: openedIds, bundle });
+    resetPlacing(openedIds);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 전표가 바뀔 때만 다시 만든다
   }, [issue]);
 
@@ -226,11 +267,11 @@ export const ShopfloorReceiptScreen = () => {
   const itemLabels = useItemLabels((issue?.lines ?? []).map((line) => line.itemId));
 
   const online = useOnlineStatus();
-  const destination = useLocation(issue?.destinationLocationId ?? null);
 
   const [scanSeq, setScanSeq] = useState(0);
   const [keypadFor, setKeypadFor] = useState<number | null>(null);
   const [shortOpen, setShortOpen] = useState(false);
+  const [unplacedOpen, setUnplacedOpen] = useState(false);
   const warehouseFacts = useWarehouseFacts();
 
   const open = (value: string) => {
@@ -240,6 +281,7 @@ export const ShopfloorReceiptScreen = () => {
     setSaveFailed(false);
     setNotice(null);
     setKeypadFor(null);
+    workResult.clear();
   };
 
   const linesOfCode = (value: string): { matched: DraftLine[]; bundle: boolean } => {
@@ -260,7 +302,8 @@ export const ShopfloorReceiptScreen = () => {
 
   const confirmLines = (matched: DraftLine[], bundle: boolean) => {
     const lineIds = matched.map((line) => line.goodsIssueLineId);
-    const again = lineIds.every((id) => confirmedIds.has(id));
+    const waitingAgain = placing.addLots(lineIds);
+    const again = placeable ? waitingAgain : lineIds.every((id) => confirmedIds.has(id));
 
     setConfirmedIds((current) => new Set([...current, ...lineIds]));
     setCurrentId(lineIds[0] ?? null);
@@ -272,6 +315,11 @@ export const ShopfloorReceiptScreen = () => {
     onScan: (raw) => {
       const value = raw.trim();
 
+      if (placing.checking || placing.asked !== null) {
+        signal('reject');
+        return;
+      }
+
       if (issue !== null && !closed) {
         const { matched, bundle } = linesOfCode(value);
 
@@ -280,10 +328,14 @@ export const ShopfloorReceiptScreen = () => {
           return;
         }
 
-        if (value !== issue.issue.goodsIssueNo) {
-          setReplaceWith(value);
-          signal('warn');
+        if (value === issue.issue.goodsIssueNo) return;
+
+        if (placeable && parseScannedCode(value).kind === 'issueNo') {
+          void placing.scanPlace(value);
+          return;
         }
+
+        askReplace(value);
         return;
       }
 
@@ -344,11 +396,15 @@ export const ShopfloorReceiptScreen = () => {
     setLines([]);
     setKeypadFor(null);
     setNotice(null);
+    resetPlacing();
   };
   // 이미 입고된 전표는 받을 수 없어 지울 작업이 없다 — 나갈 때 확인 창을 띄우지 않는다(omf-all-around#500).
-  const unsaved = outcome === null && !closed && lines.some(touched);
+  const unsaved = !rejected && !closed && lines.some(touched);
   useBackStep((issue !== null || lookup?.kind === 'pick') && !unsaved, dropIssue);
   const unsavedGuard = useUnsavedGuard(unsaved, dropIssue);
+  useBackStep(cancellingReceipt, () => {
+    setCancellingReceipt(false);
+  });
 
   const setReceived = (goodsIssueLineId: number, value: string) => {
     setLines((current) =>
@@ -373,6 +429,9 @@ export const ShopfloorReceiptScreen = () => {
   const lineAt = lines.findIndex((line) => line.goodsIssueLineId === keypadFor);
   const linePad = lineAt === -1 ? null : { line: lines[lineAt] as DraftLine };
   const shortLines = shortLinesOf(lines);
+  const putLines = placeable ? lines.filter(hasReceived) : [];
+  const placedLines = putLines.filter((line) => placing.places.has(line.goodsIssueLineId));
+  const unplacedLines = putLines.filter((line) => !placing.places.has(line.goodsIssueLineId));
   const sourceWarehouse =
     issue === null ? undefined : warehouseFacts(issue.issue.sourceWarehouseId);
   const destinationWarehouseId = (
@@ -389,17 +448,20 @@ export const ShopfloorReceiptScreen = () => {
 
   const restart = () => {
     setShortOpen(false);
+    setUnplacedOpen(false);
+    resetPlacing();
     setScanned(null);
     setChosenIssueId(null);
     setLines([]);
     setNotice(null);
     setKeypadFor(null);
-    setOutcome(null);
-    setPutawayCount(0);
+    setRejected(false);
     setSaveFailed(false);
     queryClient.removeQueries({ queryKey: scannedIssueKey });
     scanField.focus();
   };
+
+  const uomOf = (uomId: number): string => uomLabelOf(uoms.data, uomId);
 
   const submit = async () => {
     if (issue === null || worker === null || inFlight.current) {
@@ -421,6 +483,7 @@ export const ShopfloorReceiptScreen = () => {
         lines,
         new Date(),
         worker.workerNo,
+        placing.places,
       );
 
       try {
@@ -436,20 +499,48 @@ export const ShopfloorReceiptScreen = () => {
       const mine = (each: { idempotencyKey: string }) =>
         each.idempotencyKey === draft.idempotencyKey;
 
-      if (
-        (result !== null && result.rejected.some((each) => mine(each.entry))) ||
-        isRejected(draft.idempotencyKey)
-      ) {
-        setOutcome('rejected');
+      const rejection = result?.rejected.find((each) => mine(each.entry));
+      const refusal =
+        rejection === undefined ? null : placeRefusalOf(rejection.error, lines, placing.places);
+
+      if (rejection !== undefined && refusal !== null) {
+        await dismissRejected(rejection.entry.id).catch(() => undefined);
+        placing.takeRefusal(refusal);
+        return;
+      }
+
+      if (rejection !== undefined || isRejected(draft.idempotencyKey)) {
+        setRejected(true);
         playErrorTone();
         return;
       }
 
       const waiting = result === null || result.remaining.some(mine);
 
-      setPutawayCount(putawayCountOf(result?.responses.get(draft.idempotencyKey)));
-      setOutcome(waiting ? 'held' : 'sent');
-      signal(waiting ? 'warn' : 'confirm');
+      const what = workedItemsText(
+        lines
+          .filter((line) => Number(line.receivedQty) > 0)
+          .map((line) => ({
+            itemId: line.itemId,
+            itemCode: itemLabels.get(line.itemId)?.itemCode ?? '',
+            qty: Number(line.receivedQty),
+            uom: uomOf(line.uomId),
+          })),
+      );
+      const hasPutaway = putawayCountOf(result?.responses.get(draft.idempotencyKey)) > 0;
+      const done =
+        placedLines.length === 0
+          ? { title: hasPutaway ? wr.staged(what) : wr.received(what) }
+          : unplacedLines.length === 0
+            ? { title: wr.stored(what) }
+            : {
+                title: wr.received(what),
+                body: t.place.split(placedLines.length, unplacedLines.length),
+              };
+
+      queryClient.removeQueries({ queryKey: waitingIssueKeys.all });
+      restart();
+      workResult.show(waiting ? waitingNotice(what) : { tone: 'done', ...done });
     } finally {
       inFlight.current = false;
     }
@@ -467,30 +558,47 @@ export const ShopfloorReceiptScreen = () => {
           restart();
           void arrivals.refetch();
         }}
+        onDone={(stockTransferId, notice) => {
+          setArrivedIds((current) => new Set(current).add(stockTransferId));
+          setArriving(null);
+          restart();
+          void arrivals.refetch();
+          workResult.show(notice);
+        }}
       />
     );
   }
 
-  if (outcome !== null) {
+  if (cancellingReceipt && terminalWarehouseId !== null && terminalWarehouseId !== undefined) {
+    return (
+      <ReceiptCancelPanel
+        warehouseId={terminalWarehouseId}
+        takesTransfers={takesTransfers}
+        onReceiveAgain={(goodsIssueNo) => {
+          setCancellingReceipt(false);
+          open(goodsIssueNo);
+        }}
+      />
+    );
+  }
+
+  if (rejected) {
     return (
       <div className="shopfloor-receipt with-bottom-action-bar">
-        {outcome === 'sent' ? (
-          <AlertBanner variant="success" title={t.sent.title}>
-            {putawayCount > 0 ? t.sent.putaway(putawayCount) : null}
-          </AlertBanner>
-        ) : null}
-        {outcome === 'held' ? (
-          <AlertBanner variant="warning" title={t.held.title}>
-            {t.held.description}
-          </AlertBanner>
-        ) : null}
-        {outcome === 'rejected' ? <RejectedNotice title={t.rejected.title} /> : null}
+        <RejectedNotice title={t.rejected.title} />
         <BottomActionBar primary={{ label: t.another, onClick: restart }} />
       </div>
     );
   }
 
-  const uomOf = (uomId: number): string => uomLabelOf(uoms.data, uomId);
+  const submitUnlessShort = () => {
+    if (shortLines.length > 0) {
+      setShortOpen(true);
+      return;
+    }
+    void submit();
+  };
+
   const doneCount = lines.filter((line) => resolved(line)).length;
   const noticeLines =
     notice === null ? [] : lines.filter((line) => notice.lineIds.includes(line.goodsIssueLineId));
@@ -532,22 +640,45 @@ export const ShopfloorReceiptScreen = () => {
       <ScanZone
         field={scanField}
         label={required(t.issue.scanLabel)}
-        prompt={t.issue.scanPlaceholder}
+        prompt={placeable && !closed ? t.place.prompt : t.issue.scanPlaceholder}
       />
+
+      <WorkResult result={workResult} />
 
       {scanned === null && terminalWarehouseId !== null && terminalWarehouseId !== undefined ? (
         <WaitingIssueList
           warehouseId={terminalWarehouseId}
+          isQueued={(goodsIssueId) => queuedReceiptsFor(pendingOf(RECEIPT_LABEL), goodsIssueId) > 0}
           arrivals={takesTransfers ? arrivals : null}
+          transfers={takesTransfers ? waitingArrivals : []}
           warehouseCodeOf={(warehouseId) => warehouseFacts(warehouseId)?.code}
           onOpen={(entry) => {
             if (entry.kind === 'issue') open(entry.issue.goodsIssueNo);
-            else setArriving({ found: entry.found, firstLotId: null });
+            else {
+              workResult.clear();
+              setArriving({ found: entry.found, firstLotId: null });
+            }
+          }}
+          onCancelReceipt={() => {
+            workResult.clear();
+            setCancellingReceipt(true);
           }}
         />
       ) : null}
 
-      {notice === null || noticeLine === undefined || noticeLines.some(isBlank) || closed ? null : (
+      {placeable && checking ? (
+        <PlaceBandView
+          placing={placing}
+          lines={lines}
+          itemCodeOf={(itemId) => referenceLabel(itemCode(itemId))}
+          uomOf={uomOf}
+        />
+      ) : null}
+      {placeable ||
+      notice === null ||
+      noticeLine === undefined ||
+      noticeLines.some(isBlank) ||
+      closed ? null : (
         <AlertBanner
           variant={notice.kind === 'ok' ? 'success' : 'info'}
           title={noticeTitle(noticeLine)}
@@ -629,7 +760,7 @@ export const ShopfloorReceiptScreen = () => {
             {sourceWarehouse === undefined ? null : (
               <span>{t.issue.from(sourceWarehouse.code)}</span>
             )}
-            {destination.data === undefined ? null : (
+            {destination.data === undefined || placeable ? null : (
               <span>
                 {t.issue.destination(
                   issue.kind === 'REPLENISHMENT'
@@ -682,7 +813,14 @@ export const ShopfloorReceiptScreen = () => {
               {t.check.progress(doneCount, lines.length)}
             </h2>
             <div className="list-box">
-              <table className="shopfloor-receipt__table" style={rowNumberStyle(lines.length)}>
+              <table
+                className={
+                  placeable
+                    ? 'shopfloor-receipt__table shopfloor-receipt__table--place'
+                    : 'shopfloor-receipt__table'
+                }
+                style={rowNumberStyle(lines.length)}
+              >
                 <colgroup>
                   <col className="shopfloor-receipt__col-no" />
                   <col />
@@ -703,7 +841,7 @@ export const ShopfloorReceiptScreen = () => {
                       {t.check.columns.received}
                     </th>
                     <th scope="col" className="shopfloor-receipt__mark">
-                      {t.check.columns.check}
+                      {placeable ? t.place.column : t.check.columns.check}
                     </th>
                   </tr>
                 </thead>
@@ -721,7 +859,11 @@ export const ShopfloorReceiptScreen = () => {
                     return (
                       <Fragment key={line.goodsIssueLineId}>
                         <tr
-                          data-current={line.goodsIssueLineId === currentId}
+                          data-current={
+                            placeable
+                              ? placing.waitingIds.includes(line.goodsIssueLineId)
+                              : line.goodsIssueLineId === currentId
+                          }
                           data-selected={line.goodsIssueLineId === selectedId}
                           data-done={done}
                         >
@@ -783,7 +925,9 @@ export const ShopfloorReceiptScreen = () => {
                             </label>
                           </td>
                           <td className="shopfloor-receipt__mark">
-                            {done ? (
+                            {done && placeable && hasReceived(line) ? (
+                              <PlaceMark place={placing.places.get(line.goodsIssueLineId)} />
+                            ) : done ? (
                               <Icon name="check_circle" size={22} label={t.check.done} />
                             ) : (
                               <span aria-label={t.check.pending}>-</span>
@@ -879,17 +1023,37 @@ export const ShopfloorReceiptScreen = () => {
               label: t.submit,
               disabled: !ready,
               onClick: () => {
-                if (shortLines.length > 0) {
-                  setKeypadFor(null);
-                  setShortOpen(true);
+                setKeypadFor(null);
+                if (placedLines.length > 0 && unplacedLines.length > 0) {
+                  setUnplacedOpen(true);
                   return;
                 }
-                void submit();
+                submitUnlessShort();
               },
             }}
           />
         </>
       )}
+
+      <UndesignatedDialog
+        placing={placing}
+        itemCodeOf={(itemId) => referenceLabel(itemCode(itemId))}
+      />
+      <UnplacedDialog
+        open={unplacedOpen}
+        rows={unplacedLines.map((line) => ({
+          id: line.goodsIssueLineId,
+          name: padHeadOf(line),
+          qty: `${receivedQtyText(line)} ${uomOf(line.uomId)}`,
+        }))}
+        onBack={() => {
+          setUnplacedOpen(false);
+        }}
+        onProceed={() => {
+          setUnplacedOpen(false);
+          submitUnlessShort();
+        }}
+      />
 
       <ConfirmDialog
         open={shortOpen}

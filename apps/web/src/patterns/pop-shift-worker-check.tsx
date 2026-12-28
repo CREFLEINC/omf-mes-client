@@ -3,15 +3,14 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 
 import { useApiClient } from './api-context';
+import { fetchShiftList } from './shift-list';
 import { usePopIdentity } from './pop-identity';
 import { PuButton, PuDialog } from './pop-uniform';
-import { runRequest } from './request';
 import { confirmWorkerSession, useWorkerSession } from './worker-session';
 
 const t = messages.popChrome.shiftCheck;
 
 const SHIFT_STALE_MS = 10 * 60 * 1000;
-const SHIFT_PAGE_SIZE = 50;
 const TICK_MS = 20_000;
 
 const pad = (value: number): string => String(value).padStart(2, '0');
@@ -45,10 +44,8 @@ const useShiftStartTimes = (enabled: boolean): readonly string[] | null => {
     staleTime: SHIFT_STALE_MS,
     refetchInterval: SHIFT_STALE_MS,
     retry: false,
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/shifts', { params: { query: { page: 1, size: SHIFT_PAGE_SIZE } } }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchShiftList(context, client, {});
 
       return data.items.filter((shift) => shift.isActive).map((shift) => shift.startTime);
     },
@@ -130,7 +127,9 @@ const CheckDialog = ({
 };
 
 export const PopShiftWorkerCheck = ({ onChangeWorker }: { onChangeWorker: () => void }) => {
-  const session = useWorkerSession();
+  const { warehouseId = null } = usePopIdentity();
+  const workerSession = useWorkerSession();
+  const session = warehouseId === null ? workerSession : null;
   const startTimes = useShiftStartTimes(session !== null);
   const now = useTick(session !== null && startTimes !== null && startTimes.length > 0);
 

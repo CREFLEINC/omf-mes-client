@@ -39,10 +39,11 @@ export const useRouteList = (
 
   return useQuery({
     queryKey: routeKeys.list(filters, page, size),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/app/approval-routes', {
           params: { query: toRouteListQuery(filters, page, size) },
+          signal,
         }),
       ),
   });
@@ -54,7 +55,7 @@ export const useRouteDetail = (approvalRouteId: number | null): UseQueryResult<A
   return useQuery({
     queryKey: routeKeys.detail(approvalRouteId ?? 0),
     enabled: approvalRouteId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (approvalRouteId === null) {
         throw new Error('결재선을 고르기 전에는 상세를 조회하지 않습니다.');
       }
@@ -62,6 +63,7 @@ export const useRouteDetail = (approvalRouteId: number | null): UseQueryResult<A
       return runRequest(() =>
         client.GET('/app/approval-routes/{approvalRouteId}', {
           params: { path: { approvalRouteId } },
+          signal,
         }),
       );
     },
@@ -74,7 +76,7 @@ export const useRouteSteps = (approvalRouteId: number | null): UseQueryResult<St
   return useQuery({
     queryKey: routeKeys.steps(approvalRouteId ?? 0),
     enabled: approvalRouteId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (approvalRouteId === null) {
         throw new Error('결재선을 고르기 전에는 결재 단계를 조회하지 않습니다.');
       }
@@ -82,6 +84,7 @@ export const useRouteSteps = (approvalRouteId: number | null): UseQueryResult<St
       return runRequest(() =>
         client.GET('/app/approval-routes/{approvalRouteId}/steps', {
           params: { path: { approvalRouteId } },
+          signal,
         }),
       );
     },
@@ -97,7 +100,7 @@ export const useDuplicateProbe = (
   return useQuery({
     queryKey: routeKeys.duplicateProbe(approvalTypeCode),
     enabled: enabled && approvalTypeCode !== '',
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/app/approval-routes', {
           params: {
@@ -107,6 +110,7 @@ export const useDuplicateProbe = (
               size: DUPLICATE_PROBE_SIZE,
             },
           },
+          signal,
         }),
       ),
   });
@@ -118,10 +122,11 @@ export const useActiveRoutesForCreate = (enabled: boolean): UseQueryResult<Route
   return useQuery({
     queryKey: routeKeys.activeForCreate,
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/app/approval-routes', {
           params: { query: { activeOnly: true, size: DUPLICATE_PROBE_SIZE } },
+          signal,
         }),
       ),
   });

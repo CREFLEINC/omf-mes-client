@@ -1,3 +1,4 @@
+import { getItem } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
@@ -5,13 +6,19 @@ import { useApiClient } from '../../patterns/api-context';
 import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
 import { masterName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
+import type { SharedMasterReader } from '../../patterns/shared-master-list';
+import { fetchUomList } from '../../patterns/uom-list';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 
 const EMPTY_ENTRIES: LookupEntry[] = [];
 
 const nameOr = (value: string): string =>
   value.trim() === '' ? messages.common.reference.unknown : value;
 
-const useLookup = (key: string, load: () => Promise<LookupEntry[]>): LookupSource => {
+const useLookup = (
+  key: string,
+  load: (reader: SharedMasterReader) => Promise<LookupEntry[]>,
+): LookupSource => {
   const query = useQuery({ queryKey: ['product-disposal-lookups', key], queryFn: load });
 
   return {
@@ -44,8 +51,7 @@ export const useItemNames = (itemIds: readonly (number | null)[]): ItemNameLooku
   const results = useQueries({
     queries: uniqueIds.map((itemId) => ({
       queryKey: ['product-disposal-lookups', 'item-name', itemId] as const,
-      queryFn: () =>
-        runRequest(() => client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } })),
+      queryFn: () => runRequest(() => getItem(client, itemId)),
     })),
   });
 
@@ -83,10 +89,8 @@ export const useItemNames = (itemIds: readonly (number | null)[]): ItemNameLooku
 export const useUomLookup = (): LookupSource => {
   const { client } = useApiClient();
 
-  return useLookup('uoms', async () => {
-    const data = await runRequest(() =>
-      client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
-    );
+  return useLookup('uoms', async (reader) => {
+    const data = await fetchUomList(reader, client);
 
     return data.items.map((uom) => ({
       value: String(uom.uomId),
@@ -99,10 +103,8 @@ export const useUomLookup = (): LookupSource => {
 const useCodeValues = (codeGroupCode: string): LookupSource => {
   const { client } = useApiClient();
 
-  return useLookup(`code-values:${codeGroupCode}`, async () => {
-    const data = await runRequest(() =>
-      client.GET('/mdm/code-values', { params: { query: { codeGroupCode } } }),
-    );
+  return useLookup(`code-values:${codeGroupCode}`, async (reader) => {
+    const data = await fetchCodeValueList(reader, client, { codeGroupCode });
 
     return data.items.map((value) => ({
       value: value.code,

@@ -102,9 +102,6 @@ export const popChrome = {
     listQty: (good: string, plan: string): string => `실적 ${good} / 계획 ${plan}`,
     listPlan: (plan: string): string => `계획 ${plan}`,
     listEmpty: '해당하는 작업지시가 없습니다.',
-    listPlannedStart: '계획 시작',
-    listGoodQty: '양품',
-    listOrderQty: '지시 수량',
     listLabel: (status: string): string => `${status} 작업지시`,
     plannedStart: (start: string): string => `계획 시작 ${start}`,
     editPicked: (name: string): string => `${name}, 바로가기에 있음`,
@@ -258,6 +255,15 @@ export const popChrome = {
     terminalLabel: (code: string): string => `단말 ${code}`,
     warehouseLabel: (code: string, name: string | null): string => `창고 ${named(name, code)}`,
     warehouseUnset: '창고 미지정',
+    warehouseSwitch: {
+      title: '창고 선택',
+      requests: '출고 요청',
+      ask: (code: string): string => `${code} 창고로 변경할까요?`,
+      loss: '스캔하거나 입력한 내용이 저장되지 않습니다.',
+      cancel: '취소',
+      proceed: '변경',
+      returned: '지정된 창고가 변경되어 기본 창고로 돌아왔습니다.',
+    },
     printerLabel: (name: string | null): string =>
       name === null ? '프린터 없음, 설정 열기' : `프린터 ${name}, 설정 열기`,
     equipmentLabel: (code: string, name: string): string =>
@@ -346,7 +352,7 @@ export const popChrome = {
       viewMode: '보기 방식',
       viewModes: { pc: 'PC 모드', pop: 'POP 모드' },
       viewModeHint:
-        '홈, 창고, 설정 화면에 적용됩니다. PC 모드는 마우스와 키보드, POP 모드는 터치에 맞춘 화면입니다.',
+        'PC 모드는 마우스와 키보드, POP 모드는 터치에 맞춘 화면입니다. 창고, 출하, 품질, 설정 화면에 적용되며, 홈은 POP 모드에만 있습니다.',
       type: '단말 유형',
       plant: '공장',
       processes: '공정',

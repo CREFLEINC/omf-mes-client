@@ -280,10 +280,12 @@ export const routing = {
     deactivateProcessCaption: '사용 중지 대상',
     deactivateProcessQuestion: '이 공정의 사용을 중지하시겠습니까?',
     deactivateProcessDescription: '사용을 중지하면 새로운 라우팅에 해당 공정을 추가할 수 없습니다.',
-    deactivateProcessImpact: (count: number | null): string =>
+    deactivateProcessImpact: (count: number | null, capped = false): string =>
       count === null
         ? '기존 확정 라우팅에는 영향이 없습니다.'
-        : `기존 확정 라우팅에는 영향이 없습니다. 현재 ${String(count)}건에서 사용 중입니다.`,
+        : capped
+          ? `기존 확정 라우팅에는 영향이 없습니다. 현재 ${count.toLocaleString('ko-KR')}건 넘게 사용 중입니다.`
+          : `기존 확정 라우팅에는 영향이 없습니다. 현재 ${String(count)}건에서 사용 중입니다.`,
     deactivateProcessRoutingWarning: (count: number): string =>
       `이 공정을 사용하는 라우팅이 ${String(count)}건 있습니다. 사용을 중지하면 새 라우팅에서 이 공정을 선택할 수 없고, 기존 라우팅에는 미사용으로 표시됩니다.`,
     deactivateProcessRoutingExample: (

@@ -96,6 +96,7 @@ export interface KitOptions {
   lookup?: (lotNo: string) => Response;
   receive?: (body: { lines: { lotId: number; returnQty: number }[] }) => Response;
   workOrders?: (query: string | null) => ReturnWorkOrder[];
+  workOrderTotal?: number;
   workOrderLots?: (workOrderId: number) => ReturnWorkOrderLot[];
   splitLots?: SplitMaterialLot[];
   terminalWarehouseId?: number | null;
@@ -193,7 +194,10 @@ export const renderReturn = (options: KitOptions = {}) => {
         await record(request);
         const query = new URL(request.url).searchParams.get('q');
         const items = options.workOrders?.(query) ?? [workOrderOf()];
-        return jsonResponse({ items, page: { page: 1, size: 50, total: items.length } });
+        return jsonResponse({
+          items,
+          page: { page: 1, size: 50, total: options.workOrderTotal ?? items.length },
+        });
       },
     },
     {
@@ -206,21 +210,6 @@ export const renderReturn = (options: KitOptions = {}) => {
         const id = Number(new URL(request.url).pathname.split('/')[4]);
         return jsonResponse({ items: options.workOrderLots?.(id) ?? [woLotOf()] });
       },
-    },
-    {
-      match: pathIs('/mdm/terminals/7'),
-      respond: () =>
-        jsonResponse({
-          terminalId: 7,
-          terminalCode: 'POP-SYN-G',
-          plantId: 7701,
-          warehouseId:
-            options.terminalWarehouseId === undefined
-              ? TERMINAL_WAREHOUSE.warehouseId
-              : options.terminalWarehouseId,
-          warehouseName:
-            options.terminalWarehouseId === null ? null : TERMINAL_WAREHOUSE.warehouseName,
-        }),
     },
     {
       match: pathIs('/logistics/split-material-lots'),
@@ -283,6 +272,10 @@ export const renderReturn = (options: KitOptions = {}) => {
     equipment: null,
     workerNo: WORKER,
     plantId: 7701,
+    warehouseId:
+      options.terminalWarehouseId === undefined
+        ? TERMINAL_WAREHOUSE.warehouseId
+        : options.terminalWarehouseId,
   };
 
   renderWithProviders(

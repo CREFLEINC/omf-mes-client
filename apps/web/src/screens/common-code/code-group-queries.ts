@@ -31,10 +31,11 @@ export const useCodeGroupList = (
   return useQuery({
     queryKey: codeGroupKeys.list(filters, page, size),
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/code-groups', {
           params: { query: toCodeGroupListQuery(filters, page, size) },
+          signal,
         }),
       ),
   });
@@ -51,13 +52,13 @@ export const useCodeGroupDetail = (
   return useQuery({
     queryKey: codeGroupKeys.detail(codeGroupId ?? 0),
     enabled: codeGroupId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (codeGroupId === null) {
         throw new Error('코드그룹을 고르기 전에는 상세를 조회하지 않습니다.');
       }
 
       return runRequest(() =>
-        client.GET('/mdm/code-groups/{codeGroupId}', { params: { path: { codeGroupId } } }),
+        client.GET('/mdm/code-groups/{codeGroupId}', { params: { path: { codeGroupId } }, signal }),
       );
     },
   });

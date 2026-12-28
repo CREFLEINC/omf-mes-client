@@ -1,14 +1,17 @@
+import { getItem } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
 import { codeValueName, masterName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 import {
   CUSTOMER_ROLE,
-  LOOKUP_PAGE_SIZE,
   REASON_CODE_GROUP,
   RETURN_REASON_CODES,
   SHIPMENT_STATUS_CODE_GROUP,
@@ -49,10 +52,8 @@ export const useUomLookup = (): ReceiptLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: [ROOT, 'uoms'],
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchUomList(context, client);
 
       return {
         entries: data.items.map((uom) => ({
@@ -89,8 +90,7 @@ export const useItemNames = (itemIds: readonly number[]): ItemNameLookup => {
   const results = useQueries({
     queries: uniqueIds.map((itemId) => ({
       queryKey: [ROOT, 'item-name', itemId] as const,
-      queryFn: () =>
-        runRequest(() => client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } })),
+      queryFn: () => runRequest(() => getItem(client, itemId)),
     })),
   });
 
@@ -129,12 +129,11 @@ export const useShipmentStatusLookup = (): ReceiptLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: [ROOT, 'code-values', SHIPMENT_STATUS_CODE_GROUP],
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: SHIPMENT_STATUS_CODE_GROUP, includeInactive: true } },
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: SHIPMENT_STATUS_CODE_GROUP,
+        includeInactive: true,
+      });
 
       return {
         entries: data.items.map((item) => ({
@@ -166,11 +165,12 @@ export const useCustomerOptions = (): CodeOptionSource => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: [ROOT, 'customers'],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/mdm/partners', {
             params: { query: { roleTypeCode: CUSTOMER_ROLE, page, size } },
+            signal,
           }),
         ),
       );
@@ -191,10 +191,8 @@ export const useReasonOptions = (): CodeOptionSource => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: [ROOT, 'code-values', REASON_CODE_GROUP],
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', { params: { query: { codeGroupCode: REASON_CODE_GROUP } } }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, { codeGroupCode: REASON_CODE_GROUP });
 
       const options = data.items
         .filter((item) => item.isActive)
@@ -222,10 +220,8 @@ export const useWarehouses = (): OptionListResult<WarehouseView> => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: [ROOT, 'warehouses'],
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { size: LOOKUP_PAGE_SIZE } } }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchWarehouseList(context, client, {});
       const items = data.items
         .map(toWarehouseView)
         .filter((warehouse) => warehouse.isActive)
@@ -249,12 +245,15 @@ export const useLocations = (warehouseId: number | null): OptionListResult<Locat
   const query = useQuery({
     queryKey: [ROOT, 'locations', warehouseId],
     enabled: warehouseId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (warehouseId === null) throw new Error('창고를 고르기 전에는 위치를 조회하지 않습니다.');
-      const data = await runRequest(() =>
-        client.GET('/mdm/locations', {
-          params: { query: { warehouseId, size: LOOKUP_PAGE_SIZE } },
-        }),
+      const data = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/locations', {
+            params: { query: { warehouseId, page, size } },
+            signal,
+          }),
+        ),
       );
 
       return {

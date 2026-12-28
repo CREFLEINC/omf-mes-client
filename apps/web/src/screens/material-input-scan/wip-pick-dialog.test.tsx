@@ -11,6 +11,7 @@ import {
   renderWithProviders,
   type StubFetch,
   type StubRoute,
+  itemTextsRoute,
 } from '../../test/api-harness';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -194,19 +195,14 @@ const renderScreen = (
     },
     {
       match: (request) =>
-        request.method === 'GET' && new URL(request.url).pathname === '/production/work-sessions',
+        request.method === 'GET' && new URL(request.url).pathname.endsWith('/watch'),
       respond: () =>
         jsonResponse({
-          items: [
-            {
-              workSessionId: 7601,
-              workOrderId: 1,
-              sessionNo: 1,
-              terminalId: 1,
-              startedAt: '2026-09-01T08:00:00+09:00',
-            },
-          ],
-          page: { page: 1, size: 50, total: 1 },
+          workOrderId: 1,
+          workOrderNo: 'SAMPLE-WO-0001',
+          statusCode: 'IN_PROGRESS',
+          versionNo: 1,
+          openSessions: [{ workSessionId: 7601, terminalId: 1 }],
         }),
     },
     {
@@ -217,18 +213,10 @@ const renderScreen = (
           page: { page: 1, size: 50, total: 1 },
         }),
     },
-    {
-      match: (request) =>
-        request.method === 'GET' && /^\/mdm\/items\/\d+$/.test(new URL(request.url).pathname),
-      respond: (request) => {
-        const itemId = Number(new URL(request.url).pathname.split('/').pop());
-
-        return jsonResponse({
-          item: { itemId, itemCode: `SAMPLE-ITEM-${String(itemId)}`, itemName: '합성 품목' },
-          editability: {},
-        });
-      },
-    },
+    itemTextsRoute((itemId) => ({
+      itemCode: `SAMPLE-ITEM-${String(itemId)}`,
+      itemName: '합성 품목',
+    })),
   ];
   const stub = createStubFetch(routes);
   const fetch: StubFetch = async (request) => {

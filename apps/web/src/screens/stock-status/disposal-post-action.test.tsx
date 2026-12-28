@@ -23,6 +23,18 @@ const issue = (id: number) => ({
   approvalRequestId: 5000 + id,
 });
 
+const lineOf = (id: number) => ({
+  goodsIssueLineId: id,
+  goodsIssueId: id,
+  lineNo: 1,
+  itemId: 501,
+  lotId: 9001,
+  lotNo: 'FG-0288',
+  issueQty: 40,
+  uomId: 3,
+  sourceLocationId: 77,
+});
+
 const renderAction = (
   ids: number[],
   approval: string,
@@ -69,19 +81,7 @@ const renderAction = (
         return jsonResponse(
           {
             goodsIssue: issue(id),
-            lines: [
-              {
-                goodsIssueLineId: id,
-                goodsIssueId: id,
-                lineNo: 1,
-                itemId: 501,
-                lotId: 9001,
-                lotNo: 'FG-0288',
-                issueQty: 40,
-                uomId: 3,
-                sourceLocationId: 77,
-              },
-            ],
+            lines: [lineOf(id)],
           },
           { headers: { ETag: 'W/"9"' } },
         );
@@ -89,7 +89,15 @@ const renderAction = (
     },
     {
       match: (r) => new URL(r.url).pathname === '/logistics/goods-issues',
-      respond: () => jsonResponse({ items: ids.map(issue), page: { ...page, total: ids.length } }),
+      respond: () =>
+        jsonResponse({
+          items: ids.map((id) => ({
+            ...issue(id),
+            approvalStatusCode: approval,
+            lines: [lineOf(id)],
+          })),
+          page: { ...page, total: ids.length },
+        }),
     },
   ]);
 

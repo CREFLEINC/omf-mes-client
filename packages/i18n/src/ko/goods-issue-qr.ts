@@ -43,6 +43,7 @@ export const goodsIssueQr = {
     ],
   },
 
+  cutOff: (count: number) => `라벨이 많아 최근 ${count.toLocaleString('ko-KR')}건만 표시됩니다.`,
   tabs: {
     label: '보기',
     unprinted: '발행 대기',
@@ -68,7 +69,7 @@ export const goodsIssueQr = {
   help: {
     title: '소포장 라벨 안내',
     intro:
-      '자재를 분할 출고하면 분할 수량만큼 새로운 LOT가 생성됩니다. 전량 출고 시에는 기존 LOT를 사용합니다.',
+      '자재를 분할 출고하면 분할 수량만큼 새로운 LOT이 생성됩니다. 전량 출고 시에는 기존 LOT을 사용합니다.',
     items: [
       { term: '라벨 출력:', text: '라벨을 출력해 소포장에 부착합니다.' },
       { term: '입고 처리:', text: '소포장 라벨은 생산창고 입고 및 자재 투입 시 사용합니다.' },

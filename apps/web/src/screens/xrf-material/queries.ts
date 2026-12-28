@@ -2,8 +2,10 @@ import type { components } from '@omf-mes/api-client';
 import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { runRequest } from '../../patterns/request';
 import type { XrfMaterial } from './material-form';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 type PageMeta = components['schemas']['PageMeta'];
 type CodeValue = components['schemas']['CodeValue'];
@@ -29,8 +31,6 @@ export const xrfMaterialKeys = {
 export const xrfMaterialDetailPath = (xrfMaterialId: number): string =>
   `/quality/xrf-materials/${String(xrfMaterialId)}`;
 
-const LIST_SIZE = 200;
-
 export const useXrfMaterialList = (
   filters: XrfMaterialFilters,
   enabled = true,
@@ -41,18 +41,21 @@ export const useXrfMaterialList = (
     queryKey: xrfMaterialKeys.list(filters),
     enabled,
     placeholderData: keepPreviousData,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/quality/xrf-materials', {
-          params: {
-            query: {
-              ...(filters.q.trim() === '' ? {} : { q: filters.q.trim() }),
-              includeInactive: filters.includeInactive,
-              page: 1,
-              size: LIST_SIZE,
+    queryFn: ({ signal }) =>
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/quality/xrf-materials', {
+            params: {
+              query: {
+                ...(filters.q.trim() === '' ? {} : { q: filters.q.trim() }),
+                includeInactive: filters.includeInactive,
+                page,
+                size,
+              },
             },
-          },
-        }),
+            signal,
+          }),
+        ),
       ),
   });
 };
@@ -63,12 +66,13 @@ export const useXrfMaterialDetail = (xrfMaterialId: number | null): UseQueryResu
   return useQuery({
     queryKey: xrfMaterialKeys.detail(xrfMaterialId ?? 0),
     enabled: xrfMaterialId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (xrfMaterialId === null) throw new Error('재질을 고르기 전에는 상세를 조회하지 않습니다.');
 
       return runRequest(() =>
         client.GET('/quality/xrf-materials/{xrfMaterialId}', {
           params: { path: { xrfMaterialId } },
+          signal,
         }),
       );
     },
@@ -82,13 +86,10 @@ export const useXrfElements = (): UseQueryResult<CodeValue[]> => {
 
   return useQuery({
     queryKey: ['code-values', XRF_ELEMENT_GROUP] as const,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: {
-            query: { codeGroupCode: XRF_ELEMENT_GROUP, includeInactive: true, page: 1, size: 200 },
-          },
-        }),
-      ).then((response) => response.items),
+    queryFn: (context) =>
+      fetchCodeValueList(context, client, {
+        codeGroupCode: XRF_ELEMENT_GROUP,
+        includeInactive: true,
+      }).then((response) => response.items),
   });
 };

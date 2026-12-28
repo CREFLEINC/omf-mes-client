@@ -2,9 +2,10 @@ import { messages } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
 import { codeValueName } from '../../patterns/master-name';
-import { runRequest } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
 
 const EMPTY_ENTRIES: LookupEntry[] = [];
 
@@ -12,10 +13,8 @@ export const useUomLookup = (): LookupSource => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: ['po-change-review-lookups', 'uoms'],
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchUomList(context, client);
 
       return data.items.map((uom) => ({
         value: String(uom.uomId),
@@ -38,14 +37,11 @@ export const useWorkOrderStatusName = (): ((code: string) => string) => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: ['po-change-review-lookups', 'work-order-status'],
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: {
-            query: { codeGroupCode: 'WORK_ORDER_STATUS', includeInactive: true, size: 100 },
-          },
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: 'WORK_ORDER_STATUS',
+        includeInactive: true,
+      });
 
       return new Map(
         data.items.map((value) => [value.code, codeValueName('WORK_ORDER_STATUS', value)]),

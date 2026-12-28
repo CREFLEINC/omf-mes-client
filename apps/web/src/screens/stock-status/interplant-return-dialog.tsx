@@ -11,6 +11,7 @@ import { LoadErrorAlert } from '../../patterns/load-error-banner';
 import { SaveErrorBanner, useMasterWrite } from '../../patterns/master';
 import { runRequest } from '../../patterns/request';
 import { Select } from '../../patterns/select';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 import {
   arrivalLocationOf,
   collectReturnLots,
@@ -30,10 +31,12 @@ const useReturnPlan = (nonconformanceId: number) => {
     queryKey: ['interplant-return', nonconformanceId] as const,
     staleTime: 0,
     gcTime: 0,
-    queryFn: async () => {
+    queryFn: async (context) => {
+      const { signal } = context;
       const nonconformance = await runRequest(() =>
         client.GET('/quality/nonconformances/{nonconformanceId}', {
           params: { path: { nonconformanceId } },
+          signal,
         }),
       );
       const inspectionRequestId = nonconformance.inspectionRequestId;
@@ -41,6 +44,7 @@ const useReturnPlan = (nonconformanceId: number) => {
       const inspection = await runRequest(() =>
         client.GET('/quality/inspection-requests/{inspectionRequestId}', {
           params: { path: { inspectionRequestId } },
+          signal,
         }),
       );
       const stockTransferId = inspection.stockTransferId;
@@ -49,20 +53,16 @@ const useReturnPlan = (nonconformanceId: number) => {
         runRequest(() =>
           client.GET('/logistics/stock-transfers/{stockTransferId}', {
             params: { path: { stockTransferId } },
+            signal,
           }),
         ),
-        fetchAllPages((page, size) =>
-          runRequest(() =>
-            client.GET('/mdm/warehouses', {
-              params: { query: { includeInactive: true, page, size } },
-            }),
-          ),
-        ),
+        fetchWarehouseList(context, client, { includeInactive: true }),
         ...nonconformance.lots.map((lot) =>
           fetchAllPages((page, size) =>
             runRequest(() =>
               client.GET('/inventory/balances', {
                 params: { query: { lotId: lot.lotId, groupBy: 'LOCATION', page, size } },
+                signal,
               }),
             ),
           ),
@@ -87,11 +87,11 @@ const useArrivalLocation = (warehouseId: number | null) => {
   return useQuery({
     queryKey: ['interplant-return', 'location', warehouseId] as const,
     enabled: warehouseId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (warehouseId === null) throw new Error('창고를 고르기 전에는 위치를 조회하지 않습니다.');
       const locations = await fetchAllPages((page, size) =>
         runRequest(() =>
-          client.GET('/mdm/locations', { params: { query: { warehouseId, page, size } } }),
+          client.GET('/mdm/locations', { params: { query: { warehouseId, page, size } }, signal }),
         ),
       );
       return arrivalLocationOf(locations.items);

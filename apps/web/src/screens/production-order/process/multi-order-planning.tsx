@@ -364,7 +364,7 @@ const ReadyOrderSession = ({
   const operations = useRoutingOperations(routingId ? Number(routingId) : null);
   const { lines: orderedLines, version: lineOrderVersion } = useOrderedLines(
     order.plantId ?? null,
-    { itemId: order.itemId, itemCode: item?.itemCode },
+    order.itemId,
     (operations.data?.items ?? []).map((operation) => operation.processId),
     (lines.data?.items ?? [])
       .filter((line) => line.isActive)

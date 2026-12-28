@@ -21,6 +21,8 @@ import { CutHint } from '../../patterns/cut-hint';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import { ListTable } from '../../patterns/list-table';
 import {
+  CodeLockLabel,
+  LockedFieldIcon,
   SaveErrorBanner,
   codeLockMessage,
   requireIfMatch,
@@ -479,6 +481,7 @@ export const ProcessMasterPane = () => {
       <ProcessActivationDialog
         intent={activationIntent}
         referenceCount={detail.data?.editability.referenceCount ?? null}
+        isReferenceCountCapped={detail.data?.editability.referenceCountCapped === true}
         routingUsage={detail.data?.routingUsage ?? null}
         process={detail.data?.process ?? null}
         isSaving={activationWrite.isSaving}
@@ -746,7 +749,9 @@ const ProcessEditDialog = ({
       <SaveErrorBanner error={writeError} onReload={onReload} />
       <div className="form-grid routing-process-create-form">
         <div className="field-cell">
-          <FieldLabel htmlFor={codeId} label={t.fields.processCode} required />
+          <CodeLockLabel reason={codeLockReason} reasonId={codeLockNoteId}>
+            <FieldLabel htmlFor={codeId} label={t.fields.processCode} required />
+          </CodeLockLabel>
           <TextField
             id={codeId}
             value={values.processCode}
@@ -757,13 +762,13 @@ const ProcessEditDialog = ({
             containerClassName={
               values.processCode.trim() === '' ? 'routing-required-empty' : undefined
             }
-            {...(codeLockReason === null ? {} : { 'aria-describedby': codeLockNoteId })}
+            {...(codeLockReason === null
+              ? {}
+              : {
+                  'aria-describedby': codeLockNoteId,
+                  trailingIcon: <LockedFieldIcon reason={codeLockReason} />,
+                })}
           />
-          {codeLockReason !== null && (
-            <span id={codeLockNoteId} className="visually-hidden">
-              {codeLockReason}
-            </span>
-          )}
         </div>
         <div className="field-cell">
           <FieldLabel htmlFor={nameId} label={t.fields.processName} required />
@@ -978,6 +983,7 @@ const ProcessCreateDialog = ({
 interface ProcessActivationDialogProps {
   intent: ActivationIntent | null;
   referenceCount: number | null;
+  isReferenceCountCapped: boolean;
   routingUsage: ProcessRoutingUsage | null;
   process: { processCode: string; processName: string } | null;
   isSaving: boolean;
@@ -989,6 +995,7 @@ interface ProcessActivationDialogProps {
 const ProcessActivationDialog = ({
   intent,
   referenceCount,
+  isReferenceCountCapped,
   routingUsage,
   process,
   isSaving,
@@ -1075,7 +1082,7 @@ const ProcessActivationDialog = ({
             </p>
             <p className="iqc-inspection-action-note users-roles-dialog-note" data-tone="info">
               <Icon name="info" size={16} aria-hidden />
-              {t.dialog.deactivateProcessImpact(referenceCount)}
+              {t.dialog.deactivateProcessImpact(referenceCount, isReferenceCountCapped)}
             </p>
           </>
         ) : (

@@ -4,11 +4,12 @@ import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { useApiClient } from './api-context';
+import { fetchCodeValueList } from './code-value-list';
 import { type LookupEntry, type LookupSource, selectableLookupOptions } from './lookup-display';
 import { type MasterDataPlant, plantSelectOf } from './master-data-plant';
-import { runRequest } from './request';
 import { Select } from './select';
 import { localName } from './master-name';
+import { fetchPlantList } from './plant-list';
 
 export interface WarehouseFilters {
   q: string;
@@ -55,24 +56,15 @@ export const useWarehouseFilterOptions = (
   const { client } = useApiClient();
   const plants = useQuery({
     queryKey: ['warehouse-filter', 'plants'],
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/plants', { params: { query: { includeInactive: true } } })),
+    queryFn: (context) => fetchPlantList(context, client, { includeInactive: true }),
   });
   const types = useQuery({
     queryKey: ['warehouse-filter', 'warehouse-types'],
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: {
-            query: {
-              codeGroupCode: WAREHOUSE_TYPE_GROUP,
-              includeInactive: true,
-              page: 1,
-              size: 200,
-            },
-          },
-        }),
-      ),
+    queryFn: (context) =>
+      fetchCodeValueList(context, client, {
+        codeGroupCode: WAREHOUSE_TYPE_GROUP,
+        includeInactive: true,
+      }),
   });
 
   const plantSource: LookupSource<LookupEntry> = {

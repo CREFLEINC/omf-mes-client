@@ -1,10 +1,8 @@
-import { LOCALES, resolveLocale, type Locale } from '@omf-mes/i18n';
+import { isLocale, resolveLocale, type Locale } from '@omf-mes/i18n';
 
 import type { LocalizedLabel } from './localized-label';
 
 export const LOCALE_STORAGE_KEY = 'omf-mes.shell.locale';
-
-const isLocale = (value: string): value is Locale => Object.hasOwn(LOCALES, value);
 
 export const LOCALE_CHOICE: LocalizedLabel = { label: '언어', labelVi: 'Ngôn ngữ' };
 

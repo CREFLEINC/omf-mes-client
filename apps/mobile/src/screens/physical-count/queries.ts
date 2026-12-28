@@ -1,13 +1,21 @@
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import type { Location } from '../../patterns/locations';
 import { findLot, type Lot } from '../../patterns/lots';
 import { fetchItem, masterKeys } from '../../patterns/masters';
 import { runRequest } from '../../patterns/request';
-import type { InventoryCount, InventoryCountLine, InventoryCountSummary } from './count';
+import {
+  recountBookQtyOf,
+  type DraftLine,
+  type InventoryCount,
+  type InventoryCountLine,
+  type InventoryCountSummary,
+} from './count';
 
 const PAGE_SIZE = 200;
+const ENTRY_SETTLE_MS = 300;
 const PARALLEL_PAGES = 4;
 
 type Client = ReturnType<typeof useApiClient>['client'];
@@ -18,12 +26,14 @@ const linesKey = (inventoryCountId: number | null, locationId: number | null) =>
 const fetchAllLines = async (
   client: Client,
   inventoryCountId: number,
-  filter: { locationId: number } | { uncountedOnly: true },
+  filter: { locationId: number; itemId?: number; withCurrentQty: true } | { uncountedOnly: true },
+  signal?: AbortSignal,
 ): Promise<InventoryCountLine[]> => {
   const pageOf = (page: number) =>
     runRequest(() =>
       client.GET('/inventory/counts/{inventoryCountId}/lines', {
         params: { path: { inventoryCountId }, query: { ...filter, page, size: PAGE_SIZE } },
+        signal,
       }),
     );
   const first = await pageOf(1);
@@ -49,10 +59,11 @@ export const useOpenCounts = (): UseQueryResult<InventoryCount[]> => {
     queryKey: ['physical-count-open'] as const,
     staleTime: 0,
     gcTime: 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/inventory/counts', {
           params: { query: { inProgressOnly: true, size: PAGE_SIZE } },
+          signal,
         }),
       );
 
@@ -66,9 +77,9 @@ export const useWarehouseNames = (): UseQueryResult<Map<number, string>> => {
 
   return useQuery({
     queryKey: ['physical-count-warehouses'] as const,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { size: PAGE_SIZE } } }),
+        client.GET('/mdm/warehouses', { params: { query: { size: PAGE_SIZE } }, signal }),
       );
 
       return new Map(data.items.map((each) => [each.warehouseId, each.warehouseName]));
@@ -92,7 +103,7 @@ export const useCountLines = (
         throw new Error('실사와 위치를 고르기 전에는 라인을 조회하지 않습니다.');
       }
 
-      return fetchAllLines(client, inventoryCountId, { locationId });
+      return fetchAllLines(client, inventoryCountId, { locationId, withCurrentQty: true });
     },
   });
 };
@@ -106,8 +117,47 @@ export const useReloadCountLines = () => {
       queryKey: linesKey(inventoryCountId, locationId),
       staleTime: 0,
       retry: false,
-      queryFn: () => fetchAllLines(client, inventoryCountId, { locationId }),
+      queryFn: () => fetchAllLines(client, inventoryCountId, { locationId, withCurrentQty: true }),
     });
+};
+
+export const useBookQtyAtEntry = () => {
+  const { client } = useApiClient();
+  const timers = useRef(new Map<string, number>());
+
+  useEffect(() => {
+    const running = timers.current;
+
+    return () => {
+      running.forEach((timer) => {
+        window.clearTimeout(timer);
+      });
+    };
+  }, []);
+
+  return (inventoryCountId: number, line: DraftLine, onFound: (bookQty: number) => void): void => {
+    window.clearTimeout(timers.current.get(line.key));
+    timers.current.set(
+      line.key,
+      window.setTimeout(() => {
+        timers.current.delete(line.key);
+        fetchAllLines(client, inventoryCountId, {
+          locationId: line.locationId,
+          itemId: line.itemId,
+          withCurrentQty: true,
+        })
+          .then((rows) => {
+            const row = rows.find(
+              (each) => each.inventoryCountLineId === line.inventoryCountLineId,
+            );
+            const bookQty = row === undefined ? null : recountBookQtyOf(row);
+
+            if (bookQty !== null) onFound(bookQty);
+          })
+          .catch(() => undefined);
+      }, ENTRY_SETTLE_MS),
+    );
+  };
 };
 
 export type FoundCode =
@@ -155,12 +205,12 @@ export const useUncountedLocations = (
     enabled: inventoryCountId !== null,
     staleTime: 0,
     gcTime: 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (inventoryCountId === null) {
         throw new Error('실사를 고르기 전에는 남은 위치를 조회하지 않습니다.');
       }
 
-      const rows = await fetchAllLines(client, inventoryCountId, { uncountedOnly: true });
+      const rows = await fetchAllLines(client, inventoryCountId, { uncountedOnly: true }, signal);
       const byCode = new Map<string, UncountedLocation>();
 
       for (const { locationId, locationCode } of rows) {
@@ -186,7 +236,7 @@ export const useCountSummary = (
     enabled: inventoryCountId !== null,
     staleTime: 0,
     gcTime: 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (inventoryCountId === null) {
         throw new Error('실사를 고르기 전에는 진행을 조회하지 않습니다.');
       }
@@ -194,6 +244,7 @@ export const useCountSummary = (
       const data = await runRequest(() =>
         client.GET('/inventory/counts/{inventoryCountId}', {
           params: { path: { inventoryCountId } },
+          signal,
         }),
       );
 

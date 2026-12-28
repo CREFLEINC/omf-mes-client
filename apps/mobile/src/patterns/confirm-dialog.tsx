@@ -1,5 +1,5 @@
 import { Dialog } from '@crefle/web-ui';
-import type { ReactNode } from 'react';
+import type { KeyboardEventHandler, ReactNode } from 'react';
 
 import { Button } from './button';
 import './confirm-dialog.css';
@@ -14,6 +14,8 @@ export interface ConfirmDialogProps {
   proceedDescribedBy?: string;
   onCancel: () => void;
   onProceed: () => void;
+  onClose?: () => void;
+  onKeyDown?: KeyboardEventHandler<HTMLDialogElement>;
 }
 
 export const ConfirmDialog = ({
@@ -26,10 +28,13 @@ export const ConfirmDialog = ({
   proceedDescribedBy,
   onCancel,
   onProceed,
+  onClose = onCancel,
+  onKeyDown,
 }: ConfirmDialogProps) => (
   <Dialog
     open={open}
-    onClose={onCancel}
+    onClose={onClose}
+    onKeyDown={onKeyDown}
     title={title}
     size="sm"
     className="confirm-dialog"

@@ -38,8 +38,17 @@ export const popShipmentHistory = {
     qty: '수량',
     inspection: '검사',
     passed: '합격',
-    empty: '출하 LOT 이 없습니다.',
+    empty: '출하 LOT이 없습니다.',
     total: (lots: number): string => `LOT ${String(lots)}건`,
+  },
+
+  pc: {
+    period: '출하일',
+    status: '상태',
+    customer: '고객',
+    worker: '작업자',
+    rows: (count: number): string => `${count.toLocaleString('ko-KR')}건`,
+    awaiting: '출하를 선택하면 LOT이 표시됩니다.',
   },
 
   none: '-',

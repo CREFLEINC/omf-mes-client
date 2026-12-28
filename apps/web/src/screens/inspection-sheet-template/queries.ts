@@ -1,7 +1,9 @@
 import type { InspectionSheetTemplate } from '@omf-mes/api-client';
+import { readEveryPage } from '@omf-mes/api-client';
 import { keepPreviousData, useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchBusinessUnitList } from '../../patterns/business-unit-list';
 import { runRequest } from '../../patterns/request';
 import type { VersionAuditEvent } from '../inspection-standard/version-history';
 
@@ -31,10 +33,9 @@ export const useTemplates = (
     queryKey: templateKeys.list(status, itemId),
     enabled,
     placeholderData: keepPreviousData,
-    queryFn: async () => {
-      const items: InspectionSheetTemplate[] = [];
-      for (let page = 1; ; page += 1) {
-        const response = await runRequest(() =>
+    queryFn: async ({ signal }) => {
+      const { rows } = await readEveryPage((page) =>
+        runRequest(() =>
           client.GET('/quality/inspection-sheet-templates', {
             params: {
               query: {
@@ -44,11 +45,12 @@ export const useTemplates = (
                 size: FETCH_SIZE,
               },
             },
+            signal,
           }),
-        );
-        items.push(...response.items);
-        if (items.length >= response.page.total || response.items.length === 0) return items;
-      }
+        ),
+      );
+
+      return rows;
     },
   });
 };
@@ -61,10 +63,11 @@ export const useTemplate = (id: number | null) => {
   return useQuery({
     queryKey: templateKeys.detail(id ?? 0),
     enabled: id !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/inspection-sheet-templates/{inspectionSheetTemplateId}', {
           params: { path: { inspectionSheetTemplateId: id ?? 0 } },
+          signal,
         }),
       ),
   });
@@ -76,10 +79,8 @@ export const useBusinessUnitNames = () => {
   return useQuery({
     queryKey: templateKeys.businessUnits,
     staleTime: Infinity,
-    queryFn: async () => {
-      const page = await runRequest(() =>
-        client.GET('/mdm/business-units', { params: { query: { includeInactive: true } } }),
-      );
+    queryFn: async (context) => {
+      const page = await fetchBusinessUnitList(context, client, { includeInactive: true });
       return new Map(
         page.items.map((unit) => [
           unit.businessUnitId,
@@ -99,9 +100,9 @@ export const useUserNames = (
   const results = useQueries({
     queries: ids.map((appUserId) => ({
       queryKey: ['inspection-sheet-template', 'user-name', appUserId] as const,
-      queryFn: async () => {
+      queryFn: async ({ signal }) => {
         const data = await runRequest(() =>
-          client.GET('/app/users/{appUserId}', { params: { path: { appUserId } } }),
+          client.GET('/app/users/{appUserId}', { params: { path: { appUserId } }, signal }),
         );
         return data.appUser.userName;
       },
@@ -124,7 +125,7 @@ export const useTemplateHistory = (
     queryKey: [...templateKeys.all, 'history', inspectionSheetTemplateId ?? 0] as const,
     enabled: inspectionSheetTemplateId !== null,
     staleTime: 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const now = Date.now();
       const data = await runRequest(() =>
         client.GET('/audit/events', {
@@ -137,6 +138,7 @@ export const useTemplateHistory = (
               size: 100,
             },
           },
+          signal,
         }),
       );
       return {

@@ -1,6 +1,6 @@
 import { messages } from '@omf-mes/i18n';
 import { screen, within } from '@testing-library/react';
-import { useLocation, useRoutes } from 'react-router';
+import { useLocation, useRoutes, type RouteObject } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
 import { AppLayout } from '../app/layout';
@@ -37,11 +37,22 @@ const sidebarHrefs = (): string[] => {
     .map((link) => link.getAttribute('href') ?? '');
 };
 
-const AppRoutes = () => useRoutes(appRouter.routes);
+const routesWithScreenAt = async (path: string): Promise<RouteObject[]> => {
+  const [root] = appRouter.routes;
+  const target = (root?.children ?? []).find((entry) => entry.path === path.slice(1));
 
-const RoutedApp = () => (
+  if (root === undefined || target === undefined) return [];
+
+  const loaded = typeof target.lazy === 'function' ? await target.lazy() : {};
+
+  return [{ ...root, children: [{ ...target, ...loaded, lazy: undefined }] } as RouteObject];
+};
+
+const AppRoutes = ({ routes }: { routes: RouteObject[] }) => useRoutes(routes);
+
+const RoutedApp = ({ routes }: { routes: RouteObject[] }) => (
   <SessionProvider>
-    <AppRoutes />
+    <AppRoutes routes={routes} />
   </SessionProvider>
 );
 
@@ -105,7 +116,9 @@ describe('appRouter — 물류 전표 조회·취소의 진입 경로', () => {
   it('그 주소로 들어가도 요청이 하나도 나가지 않는다', async () => {
     const requests: Request[] = [];
 
-    renderWithProviders(<RoutedApp />, {
+    const routes = await routesWithScreenAt('/logistics/document-progress');
+
+    renderWithProviders(<RoutedApp routes={routes} />, {
       session: SYNTHETIC_SESSION,
       route: '/logistics/document-progress',
       fetch: (request) => {
@@ -125,14 +138,6 @@ describe('appRouter — 물류 전표 조회·취소의 진입 경로', () => {
           url.searchParams.get('codeGroupCode') === 'INSPECTION_SHEET_PLANT')
       );
     };
-    const isIqcBadge = (request: Request) => {
-      const url = new URL(request.url);
-      return (
-        url.pathname.endsWith('/quality/inspection-requests') &&
-        ['IQC', 'PQC', 'OQC'].includes(url.searchParams.get('inspectionTypeCode') ?? '') &&
-        url.searchParams.get('size') === '1'
-      );
-    };
     const isStatusOptions = (request: Request) => {
       const url = new URL(request.url);
       return (
@@ -140,23 +145,11 @@ describe('appRouter — 물류 전표 조회·취소의 진입 경로', () => {
         url.searchParams.get('codeGroupCode') === 'LOGISTICS_DOCUMENT_STATUS'
       );
     };
-    const isInboxBadge = (request: Request) => {
-      const url = new URL(request.url);
-      return (
-        (url.pathname.endsWith('/app/approval-requests') &&
-          (url.searchParams.get('myTurnOnly') === 'true' ||
-            url.searchParams.get('requestedByMe') === 'true') &&
-          url.searchParams.get('size') === '1') ||
-        url.pathname.endsWith('/app/notifications/unread-count')
-      );
-    };
+    const isBadge = (request: Request) =>
+      new URL(request.url).pathname.endsWith('/app/pending-counts');
     expect(
       requests.filter(
-        (request) =>
-          !isOaLookup(request) &&
-          !isIqcBadge(request) &&
-          !isStatusOptions(request) &&
-          !isInboxBadge(request),
+        (request) => !isOaLookup(request) && !isStatusOptions(request) && !isBadge(request),
       ),
     ).toHaveLength(0);
   });

@@ -6,6 +6,7 @@ import type {
   paths,
 } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
+import { masterName } from '../../patterns/master-name';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import {
   INTERPLANT_RETURN,
@@ -164,6 +165,36 @@ export const toDecisionRow = (decision: DispositionDecision): DecisionRow => ({
       : formatQty(decision.replacedQty ?? 0),
 });
 
+export interface RemovedFromRow {
+  inspectionResultId: number;
+  lotId: number;
+  lotNo: string;
+  qtyText: string;
+  defectsText: string;
+  inspectedAtText: string;
+}
+
+const toRemovedFromRow = (
+  removed: components['schemas']['NonconformanceRemovedFrom'],
+): RemovedFromRow => ({
+  inspectionResultId: removed.inspectionResultId,
+  lotId: removed.lotId,
+  lotNo: removed.lotNo,
+  qtyText: formatQty(removed.qty),
+  defectsText:
+    removed.defects.length === 0
+      ? messages.common.reference.empty
+      : removed.defects
+          .map(
+            (defect) => `${masterName(defect, defect.defectName)} ${formatQty(defect.defectQty)}`,
+          )
+          .join(', '),
+  inspectedAtText: formatDateTime(removed.inspectedAt),
+});
+
+export const removedLotCountOf = (rows: readonly RemovedFromRow[]): number =>
+  new Set(rows.map((row) => row.lotId)).size;
+
 export interface NonconformanceDetailView {
   nonconformanceNo: string;
   itemId: number;
@@ -181,6 +212,7 @@ export interface NonconformanceDetailView {
   returnStockTransferNo?: string | null;
   returnedFromNonconformanceNo?: string | null;
   unmatchedResults?: IqcResultRef[];
+  removedFrom?: RemovedFromRow[];
 }
 
 export const toDetailView = (nonconformance: Nonconformance): NonconformanceDetailView => ({
@@ -212,6 +244,7 @@ export const toDetailView = (nonconformance: Nonconformance): NonconformanceDeta
   returnStockTransferNo: nonconformance.returnStockTransferNo ?? null,
   returnedFromNonconformanceNo: nonconformance.returnedFromNonconformanceNo ?? null,
   unmatchedResults: nonconformance.unmatchedResults ?? [],
+  removedFrom: (nonconformance.removedFrom ?? []).map(toRemovedFromRow),
 });
 
 export const decisionUomIdOf = (lots: NonconformanceLot[] | undefined): number | undefined => {

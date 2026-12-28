@@ -384,7 +384,7 @@ export const request = (
 });
 
 export const REQUESTS: MaterialIssueRequest[] = [
-  request(1, { replenishmentOriginCode: 'AUTO' }),
+  request(1, { replenishmentOriginCode: 'AUTO', urgent: true }),
   request(2, {
     displayStatus: 'IN_PROGRESS',
     replenishmentStatus: 'IN_PROGRESS',
@@ -410,7 +410,7 @@ export const REQUESTS: MaterialIssueRequest[] = [
     closedAt: '2026-11-05T10:00:00+07:00',
     receiptSummary: { issuedCount: 1, receivedCount: 1 },
   }),
-  request(5, { displayStatus: 'DONE', replenishmentStatus: 'COMPLETED' }),
+  request(5, { displayStatus: 'DONE', replenishmentStatus: 'COMPLETED', urgent: true }),
   request(6, {
     displayStatus: 'CANCELLED',
     statusCode: 'CANCELLED',
@@ -504,6 +504,7 @@ export interface SetupOptions {
   arrivals?: ReplenishmentArrival[];
   partialArrivals?: ReplenishmentArrival[];
   goodsIssues?: unknown[];
+  incomingQty?: Record<number, number> | Response;
   demand?: { request: DemandWorkOrder[]; line: DemandWorkOrder[] };
   screen?: ReactElement;
   dataRouter?: boolean;
@@ -604,14 +605,30 @@ export const setupScreen = (options: SetupOptions = {}) => {
     },
     {
       match: (req) => isGet(req, '/logistics/replenishment-requests/arrivals'),
-      respond: (req) =>
-        jsonResponse(
+      respond: (req) => {
+        const state = new URL(req.url).searchParams.get('receiptState');
+        return jsonResponse(
           page(
-            new URL(req.url).searchParams.get('receiptState') === 'PARTIAL'
-              ? (options.partialArrivals ?? [])
-              : (options.arrivals ?? ARRIVALS),
+            state === 'PARTIAL' ? (options.partialArrivals ?? []) : (options.arrivals ?? ARRIVALS),
           ),
-        ),
+        );
+      },
+    },
+    {
+      match: (req) => isGet(req, '/logistics/replenishment-requests/incoming'),
+      respond: (req) => {
+        const incoming = options.incomingQty ?? {};
+        if (incoming instanceof Response) return incoming;
+
+        return jsonResponse({
+          items: (new URL(req.url).searchParams.get('itemIds') ?? '').split(',').map((id) => ({
+            itemId: Number(id),
+            notIssuedQty: incoming[Number(id)] ?? 0,
+            onTheWayQty: 0,
+            incomingQty: incoming[Number(id)] ?? 0,
+          })),
+        });
+      },
     },
     {
       match: (req) => isGet(req, '/logistics/replenishment-items'),

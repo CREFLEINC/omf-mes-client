@@ -6,6 +6,7 @@ import { lookupMaterialLot } from '../../patterns/material-lot-precreate';
 import type { MaterialLotLabelLot } from '../../patterns/material-lot-label-print';
 import { runRequest, toApiError } from '../../patterns/request';
 import { serverReasonOf } from '../../patterns/server-reason';
+import { useHoldWarehouse } from '../../patterns/pop-warehouse-hold';
 import { reprintMaterialLotLabel, type ReprintStep } from '../pop-label-history/reprint';
 import { reprintProductionLotLabel, type ReprintOptions } from '../pop-work-history/reprint';
 
@@ -148,6 +149,7 @@ export const useStockReprint = (
   const { client } = useApiClient();
   const running = useRef(false);
   const [isRunning, setIsRunning] = useState(false);
+  useHoldWarehouse('running', isRunning);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
 
   const run = useCallback(

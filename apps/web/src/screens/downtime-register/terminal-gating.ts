@@ -22,10 +22,12 @@ const fetchCanInputResult = async (
   client: Client,
   terminalId: number,
   processId: number,
+  signal?: AbortSignal,
 ): Promise<boolean> => {
   const data = await runRequest(() =>
     client.GET('/mdm/terminals/{terminalId}/processes', {
       params: { path: { terminalId } },
+      signal,
     }),
   );
 
@@ -45,12 +47,12 @@ export const useTerminalGate = (
   const query = useQuery({
     queryKey: downtimeGatingKeys.processes(terminalId ?? 0, processId ?? 0),
     enabled: identified,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (terminalId === null || processId === null) {
         throw new Error('단말·공정을 모르면 게이팅을 조회하지 않습니다.');
       }
 
-      return fetchCanInputResult(client, terminalId, processId);
+      return fetchCanInputResult(client, terminalId, processId, signal);
     },
   });
 

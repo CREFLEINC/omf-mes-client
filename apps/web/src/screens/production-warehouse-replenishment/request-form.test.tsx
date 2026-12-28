@@ -3,7 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { jsonResponse } from '../../test/api-harness';
-import { MANAGED, SETTINGS, managedItem, request, setupScreen, writesTo } from './test-fixtures';
+import { MANAGED, managedItem, request, SETTINGS, setupScreen, writesTo } from './test-fixtures';
 
 const t = messages.productionWarehouseReplenishment;
 const tr = t.request;
@@ -12,8 +12,8 @@ const NEW = '/production/warehouse-replenishment?new=1';
 
 type User = ReturnType<typeof setupScreen>['user'];
 
-const form = () => within(screen.getByRole('region', { name: tr.title }));
-const findForm = async () => within(await screen.findByRole('region', { name: tr.title }));
+const form = () => within(screen.getByRole('dialog', { name: tr.title }));
+const findForm = async () => within(await screen.findByRole('dialog', { name: tr.title }));
 
 const table = async () => within(await screen.findByRole('table', { name: tr.title }));
 const rowOf = async (index: number) => {
@@ -56,7 +56,7 @@ const pickSource = async (user: User, row: number, label: string) => {
   await user.click(await screen.findByRole('option', { name: label }));
 };
 
-describe('W-02-12 생산 창고 보충 — 보충 요청 작성(오른쪽 칸)', () => {
+describe('W-02-12 생산 창고 보충 — 보충 요청 작성(팝업)', () => {
   it('US1-2 관리 품목을 고르면 출고 창고가 관리 품목 값으로 채워지고, 출고 창고는 불량이 아닌 자재 창고만 코드로 보인다(#472)', async () => {
     const { user } = setupScreen({ route: NEW });
 
@@ -369,5 +369,44 @@ describe('W-02-12 생산 창고 보충 — 보충 요청 작성(오른쪽 칸)',
 
     await waitFor(() => expect(screen.getByText(tr.conflict)).toBeInTheDocument());
     expect(screen.queryByRole('dialog', { name: tr.result.title })).not.toBeInTheDocument();
+  });
+
+  it('같은 창고로 이미 요청한 품목이면 수량을 보이고, 추가 요청을 눌러야 보낸다', async () => {
+    const { user, writes } = setupScreen({
+      route: NEW,
+      incomingQty: { 601: 150 },
+    });
+    const sent = () => writesTo(writes, 'POST', '/logistics/replenishment-requests');
+
+    await pickItem(user, 1, 'SYN-IT-1 · 합성 동선');
+    await user.type((await rowOf(0)).getByRole('textbox', { name: tr.qtyLabel(1) }), '10');
+    await user.click(form().getByRole('button', { name: tr.submit }));
+
+    const dialog = within(await screen.findByRole('dialog', { name: tr.already.title }));
+    expect(dialog.getByText('150 KG')).toBeInTheDocument();
+    expect(dialog.getByText('10 KG')).toBeInTheDocument();
+    await user.click(dialog.getByRole('button', { name: tr.already.cancel }));
+    expect(sent()).toHaveLength(0);
+
+    await user.click(form().getByRole('button', { name: tr.submit }));
+    const again = within(await screen.findByRole('dialog', { name: tr.already.title }));
+    await user.click(again.getByRole('button', { name: tr.already.confirm }));
+
+    await screen.findByRole('dialog', { name: tr.result.title });
+    expect(sent()).toHaveLength(1);
+  });
+
+  it('이미 요청한 수량을 확인하지 못하면 보내지 않는다', async () => {
+    const { user, writes } = setupScreen({
+      route: NEW,
+      incomingQty: jsonResponse({ errors: [] }, { status: 500 }),
+    });
+
+    await pickItem(user, 1, 'SYN-IT-1 · 합성 동선');
+    await user.type((await rowOf(0)).getByRole('textbox', { name: tr.qtyLabel(1) }), '10');
+    await user.click(form().getByRole('button', { name: tr.submit }));
+
+    expect(await screen.findByText(tr.already.failed)).toBeInTheDocument();
+    expect(writesTo(writes, 'POST', '/logistics/replenishment-requests')).toHaveLength(0);
   });
 });

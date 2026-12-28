@@ -1,23 +1,12 @@
-import { messages } from '@omf-mes/i18n';
-import { useQuery } from '@tanstack/react-query';
-
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
-import type { AppUser, PageMeta, SelectOption } from './types';
-
-const t = messages.approvalRoute;
+import { PAGED_SELECT_SIZE, type PagedSource } from '../../patterns/select';
+import type { AppUser, SelectOption } from './types';
 
 export interface ApproverOption extends SelectOption {
   appUserId: number;
   approverName: string;
   isActive: boolean;
-}
-
-export interface ApproverLookup {
-  options: ApproverOption[];
-  isError: boolean;
-  truncated: boolean;
-  refetch: () => void;
 }
 
 const toApproverName = (user: AppUser): string =>
@@ -36,38 +25,25 @@ export const toApproverOptions = (users: readonly AppUser[]): ApproverOption[] =
     };
   });
 
-export const approverNote = (lookup: ApproverLookup): string | undefined => {
-  if (lookup.isError) return t.notes.approverListFailed;
-  if (lookup.truncated) return t.notes.approverListTruncated;
-
-  return undefined;
-};
-
-const EMPTY_OPTIONS: ApproverOption[] = [];
-
-const isTruncated = (page: PageMeta, shown: number): boolean => page.total > shown;
-
-export const approverKeys = {
-  users: ['approval-route-lookups', 'approver-users'] as const,
-};
-
-export const useApproverLookup = (enabled: boolean): ApproverLookup => {
+export const useApproverSource = (): PagedSource => {
   const { client } = useApiClient();
 
-  const query = useQuery({
-    queryKey: approverKeys.users,
-    enabled,
-    queryFn: () => runRequest(() => client.GET('/app/users', {})),
-  });
-
-  const data = query.data;
-
   return {
-    options: data === undefined ? EMPTY_OPTIONS : toApproverOptions(data.items),
-    truncated: data !== undefined && isTruncated(data.page, data.items.length),
-    isError: query.isError,
-    refetch: () => {
-      void query.refetch();
+    queryKey: ['approval-route-lookups', 'approver-users'],
+    fetchPage: async (q, page) => {
+      const data = await runRequest(() =>
+        client.GET('/app/users', {
+          params: { query: { ...(q === '' ? {} : { q }), page, size: PAGED_SELECT_SIZE } },
+        }),
+      );
+      return {
+        options: toApproverOptions(data.items).map((option) => ({
+          value: option.value,
+          label: option.label,
+          data: option,
+        })),
+        total: data.page.total,
+      };
     },
   };
 };

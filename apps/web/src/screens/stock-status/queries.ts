@@ -11,12 +11,12 @@ import {
   toBalanceView,
   toLotDetailView,
   toTransactionDetailView,
-  toTransactionView,
+  toHistoryLineView,
   type BalanceListResult,
   type BalanceView,
   type LotDetailView,
   type TransactionDetailView,
-  type TransactionListResult,
+  type HistoryLineListResult,
   type TransactionRef,
 } from './types';
 import type { GroupByQuery } from './view-axis';
@@ -48,8 +48,11 @@ export const balanceKeys = {
 const fetchBalances = async (
   client: Client,
   query: BalanceListQuery,
+  signal?: AbortSignal,
 ): Promise<BalanceListResult> => {
-  const data = await runRequest(() => client.GET('/inventory/balances', { params: { query } }));
+  const data = await runRequest(() =>
+    client.GET('/inventory/balances', { params: { query }, signal }),
+  );
 
   return { items: data.items.map(toBalanceView), page: data.page };
 };
@@ -62,12 +65,12 @@ export const useBalanceList = (
   return useQuery({
     queryKey: balanceKeys.list(query),
     enabled: query !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (query === null) {
         throw new Error('창고를 고르기 전에는 잔액을 조회하지 않습니다.');
       }
 
-      return fetchBalances(client, query);
+      return fetchBalances(client, query, signal);
     },
   });
 };
@@ -80,11 +83,17 @@ export interface WholeBalances {
 export const fetchWholeBalances = async (
   client: Client,
   query: BalanceListQuery,
+  { maxPages, signal }: { maxPages?: number; signal?: AbortSignal } = {},
 ): Promise<WholeBalances> => {
-  const all = await fetchAllPages((page, size) =>
-    runRequest(() =>
-      client.GET('/inventory/balances', { params: { query: { ...query, page, size } } }),
-    ),
+  const all = await fetchAllPages(
+    (page, size) =>
+      runRequest(() =>
+        client.GET('/inventory/balances', {
+          params: { query: { ...query, page, size } },
+          ...(signal === undefined ? {} : { signal }),
+        }),
+      ),
+    maxPages === undefined ? {} : { maxPages },
   );
 
   return { items: all.items.map(toBalanceView), truncated: all.truncated };
@@ -100,29 +109,27 @@ const useWholeBalances = <T>(
   return useQuery({
     queryKey: balanceKeys.whole(query),
     enabled,
-    queryFn: () => fetchWholeBalances(client, query),
+    queryFn: ({ signal }) => fetchWholeBalances(client, query, { signal }),
     select,
   });
 };
 
 const itemsOf = (whole: WholeBalances): BalanceView[] => whole.items;
-const wholeOf = (whole: WholeBalances): WholeBalances => whole;
 
 export const useAllBalances = (query: BalanceListQuery): UseQueryResult<BalanceView[]> =>
   useWholeBalances(query, itemsOf);
-
-export const useAllBalancesWithTruncation = (
-  query: BalanceListQuery,
-  options: { enabled?: boolean } = {},
-): UseQueryResult<WholeBalances> => useWholeBalances(query, wholeOf, options.enabled ?? true);
 
 export const lotKeys = {
   detail: (lotId: number | null) => ['stock-status-lot-detail', lotId] as const,
 };
 
-const fetchLotDetail = async (client: Client, lotId: number): Promise<LotDetailView> => {
+const fetchLotDetail = async (
+  client: Client,
+  lotId: number,
+  signal?: AbortSignal,
+): Promise<LotDetailView> => {
   const data = await runRequest(() =>
-    client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } }),
+    client.GET('/trace/lots/{lotId}', { params: { path: { lotId } }, signal }),
   );
 
   return toLotDetailView(data);
@@ -134,12 +141,12 @@ export const useLotDetail = (lotId: number | null): UseQueryResult<LotDetailView
   return useQuery({
     queryKey: lotKeys.detail(lotId),
     enabled: lotId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (lotId === null) {
         throw new Error('LOT을 고르기 전에는 상세를 조회하지 않습니다.');
       }
 
-      return fetchLotDetail(client, lotId);
+      return fetchLotDetail(client, lotId, signal);
     },
   });
 };
@@ -147,7 +154,10 @@ export const useLotDetail = (lotId: number | null): UseQueryResult<LotDetailView
 export type TransactionListQuery = BusinessPeriodQuery & {
   lotId?: number;
   itemId?: number;
+  plantId?: number;
   warehouseId?: number;
+  locationId?: number;
+  excludeLotRestructure?: true;
   sort?: HistorySortKey;
   page?: number;
   size?: number;
@@ -163,26 +173,29 @@ export const transactionKeys = {
 const fetchTransactions = async (
   client: Client,
   query: TransactionListQuery,
-): Promise<TransactionListResult> => {
-  const data = await runRequest(() => client.GET('/inventory/transactions', { params: { query } }));
+  signal?: AbortSignal,
+): Promise<HistoryLineListResult> => {
+  const data = await runRequest(() =>
+    client.GET('/inventory/transaction-lines', { params: { query }, signal }),
+  );
 
-  return { items: data.items.map(toTransactionView), page: data.page };
+  return { items: data.items.map(toHistoryLineView), page: data.page };
 };
 
 export const useTransactionList = (
   query: TransactionListQuery | null,
-): UseQueryResult<TransactionListResult> => {
+): UseQueryResult<HistoryLineListResult> => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: transactionKeys.list(query),
     enabled: query !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (query === null) {
         throw new Error('영업일 범위가 없으면 수불 이력을 조회하지 않습니다.');
       }
 
-      return fetchTransactions(client, query);
+      return fetchTransactions(client, query, signal);
     },
   });
 };
@@ -190,12 +203,14 @@ export const useTransactionList = (
 const fetchTransactionDetail = async (
   client: Client,
   ref: TransactionRef,
+  signal?: AbortSignal,
 ): Promise<TransactionDetailView> => {
   const data = await runRequest(() =>
     client.GET('/inventory/transactions/{businessDate}/{inventoryTransactionId}', {
       params: {
         path: { businessDate: ref.businessDate, inventoryTransactionId: ref.transactionId },
       },
+      signal,
     }),
   );
 
@@ -210,12 +225,12 @@ export const useTransactionDetail = (
   return useQuery({
     queryKey: transactionKeys.detail(ref),
     enabled: ref !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (ref === null) {
         throw new Error('거래를 고르기 전에는 라인을 조회하지 않습니다.');
       }
 
-      return fetchTransactionDetail(client, ref);
+      return fetchTransactionDetail(client, ref, signal);
     },
   });
 };

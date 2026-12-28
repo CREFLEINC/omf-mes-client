@@ -105,7 +105,6 @@ import {
   useInspectionItemSpecs,
   useInspectionPlanDetail,
   useInspectionPlanList,
-  useLatestVersionStatuses,
   useInspectionPlanVersionDetail,
   useInspectionPlanVersionList,
   useCodeValueOptions,
@@ -286,9 +285,6 @@ export const InspectionStandardScreen = () => {
 
   const queryClient = useQueryClient();
   const plans = planList.data?.items ?? [];
-  const latestVersionStatusOf = useLatestVersionStatuses(
-    plans.map((plan) => plan.inspectionPlanId),
-  );
 
   const planDetail = useInspectionPlanDetail(selectedPlanId);
 
@@ -2249,7 +2245,6 @@ export const InspectionStandardScreen = () => {
             />
           }
           itemPartsOf={itemPartsOf}
-          versionStatusOf={latestVersionStatusOf}
           autoRequestOf={
             autoRequestPlantId !== null && showsAutoRequestColumn(filters.inspectionTypeCode)
               ? autoRequestOf

@@ -1,12 +1,17 @@
-import { NETWORK_ERROR, normalizeApiError } from '@omf-mes/api-client';
+import { NETWORK_ERROR, normalizeApiError, readEveryPage } from '@omf-mes/api-client';
 import { useMutation, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { currentDeviceToken } from '../../patterns/device-token';
 import { noteServerAnswered, noteServerSilent } from '../../patterns/online-status';
 import { plantToday } from '../../patterns/plant-time';
-import { ApiRequestError, runRequest, type ApiCallResult } from '../../patterns/request';
-import { readTerminalIdFromToken } from '../../patterns/token-claims';
+import {
+  ApiRequestError,
+  isAbortedRequest,
+  runRequest,
+  type ApiCallResult,
+} from '../../patterns/request';
+import { useThisTerminal } from '../../patterns/this-terminal';
 import {
   MATERIAL_ISSUE_REQUEST,
   OPEN_ORDER_STATUS,
@@ -24,7 +29,6 @@ export const productionIssueKeys = {
   allOrders: ['production-issue', 'orders'] as const,
   orders: (warehouseId: number | null) => ['production-issue', 'orders', warehouseId] as const,
   order: (pickingOrderId: number | null) => ['production-issue', 'order', pickingOrderId] as const,
-  device: (terminalId: number | null) => ['production-issue', 'device', terminalId] as const,
   warehouses: ['production-issue', 'warehouses'] as const,
 };
 
@@ -38,7 +42,7 @@ const runWholeLot = async <TData>(call: () => Promise<ApiCallResult<TData>>): Pr
   try {
     result = await call();
   } catch (cause) {
-    noteServerSilent();
+    if (!isAbortedRequest(cause)) noteServerSilent();
     throw new ApiRequestError(NETWORK_ERROR, { cause });
   }
 
@@ -53,21 +57,10 @@ const runWholeLot = async <TData>(call: () => Promise<ApiCallResult<TData>>): Pr
 };
 
 export const useDeviceWarehouse = (): DeviceWarehouse | null | undefined => {
-  const { client } = useApiClient();
-  const token = currentDeviceToken();
-  const terminalId = token === null ? null : readTerminalIdFromToken(token);
-  const query = useQuery({
-    queryKey: productionIssueKeys.device(terminalId),
-    enabled: terminalId !== null,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/terminals/{terminalId}', {
-          params: { path: { terminalId: terminalId ?? 0 } },
-        }),
-      ),
-  });
+  const isRegistered = currentDeviceToken() !== null;
+  const query = useThisTerminal(isRegistered);
 
-  if (terminalId === null) return null;
+  if (!isRegistered) return null;
   if (query.isError) return null;
   if (query.data === undefined) return undefined;
   const { warehouseId, warehouseName } = query.data;
@@ -81,9 +74,9 @@ export const useWarehouseFacts = (): ((warehouseId: number) => WarehouseFacts | 
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: productionIssueKeys.warehouses,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { size: 200 } } }),
+        client.GET('/mdm/warehouses', { params: { query: { size: 200 } }, signal }),
       );
 
       return new Map(
@@ -109,12 +102,9 @@ export const useWholeLotOrders = (
     enabled,
     staleTime: 0,
     refetchOnMount: 'always',
-    queryFn: async () => {
-      const orders: PickingOrder[] = [];
-      let received = 0;
-
-      for (let page = 1; ; page += 1) {
-        const data = await runRequest(() =>
+    queryFn: async ({ signal }) => {
+      const { rows } = await readEveryPage((page) =>
+        runRequest(() =>
           client.GET('/logistics/picking-orders', {
             params: {
               query: {
@@ -125,16 +115,12 @@ export const useWholeLotOrders = (
                 size: PAGE_SIZE,
               },
             },
+            signal,
           }),
-        );
+        ),
+      );
 
-        received += data.items.length;
-        orders.push(
-          ...data.items.filter((each) => each.sourceDocumentTypeCode === MATERIAL_ISSUE_REQUEST),
-        );
-
-        if (data.items.length === 0 || received >= data.page.total) return orders;
-      }
+      return rows.filter((each) => each.sourceDocumentTypeCode === MATERIAL_ISSUE_REQUEST);
     },
   });
 };
@@ -147,10 +133,11 @@ export const useWholeLotOrder = (pickingOrderId: number | null): UseQueryResult<
     enabled: pickingOrderId !== null,
     staleTime: 0,
     refetchOnMount: 'always',
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/logistics/picking-orders/{pickingOrderId}', {
           params: { path: { pickingOrderId: pickingOrderId ?? 0 } },
+          signal,
         }),
       ),
   });

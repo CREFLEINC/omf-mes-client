@@ -2,18 +2,16 @@ import type { components } from '@omf-mes/api-client';
 import { describe, expect, it } from 'vitest';
 
 import {
-  sameNumberTransactionFixtures,
+  historyLineFixtures,
   transactionDetailResponse,
-  transactionFixtures,
   transactionLineFixtures,
-  transactionResponseFixtures,
 } from './fixtures';
 import {
   toBalanceView,
   toLotDetailView,
   toRowKey,
   toTransactionDetailView,
-  toTransactionRowKey,
+  toHistoryLineKey,
   toTransactionView,
   type TransactionView,
 } from './types';
@@ -340,31 +338,16 @@ describe('toTransactionDetailView — 거래 상세를 옮기는 유일한 지�
 
   it('계약 모양 픽스처를 옮기면 화면 타입 픽스처와 같다', () => {
     expect(toTransactionDetailView(transactionDetailResponse())).toEqual(transactionLineFixtures());
-    expect(transactionResponseFixtures.map(toTransactionView)).toEqual(transactionFixtures);
   });
 });
 
-describe('toTransactionRowKey — 이력 표의 행 식별자', () => {
-  it('번호가 같아도 영업일이 다르면 키가 다르다', () => {
-    const [first, second] = sameNumberTransactionFixtures;
+describe('toHistoryLineKey — 이력 표의 행 식별자', () => {
+  it('한 거래의 두 줄은 서로 다른 행이다', () => {
+    const [first] = historyLineFixtures;
+    if (first === undefined) throw new Error('이력 줄이 없습니다.');
 
-    expect(first?.inventoryTransactionId).toBe(second?.inventoryTransactionId);
-    expect(first?.businessDate).not.toBe(second?.businessDate);
-
-    expect(toTransactionRowKey(first as TransactionView)).not.toBe(
-      toTransactionRowKey(second as TransactionView),
+    expect(toHistoryLineKey(first)).not.toBe(
+      toHistoryLineKey({ ...first, inventoryTransactionLineId: 9952, lineNo: 2 }),
     );
-  });
-
-  it('같은 줄은 같은 키다', () => {
-    const [first] = sameNumberTransactionFixtures;
-
-    expect(toTransactionRowKey(first as TransactionView)).toBe(
-      toTransactionRowKey({ ...(first as TransactionView) }),
-    );
-  });
-
-  it('영업일과 번호를 함께 잇는다', () => {
-    expect(toTransactionRowKey(transactionFixtures[0] as TransactionView)).toBe('2026-08-06:9901');
   });
 });

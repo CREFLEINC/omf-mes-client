@@ -13,8 +13,6 @@ export const productionResultKeys = {
   defectCodes: (processId: number) => ['production-result', 'defect-codes', processId] as const,
 };
 
-const DEFECT_CODE_PAGE_SIZE = 200;
-
 export interface ProcessDefectCodes {
   items: ProcessDefectCode[];
   fallback: 'noProcess' | 'unlinked' | null;
@@ -28,22 +26,25 @@ export const useProcessDefectCodes = (
   return useQuery({
     queryKey: productionResultKeys.defectCodes(processId ?? 0),
     enabled: processId !== undefined,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const all = async () =>
         (
           await fetchAllPages((page, size) =>
             runRequest(() =>
-              client.GET('/quality/defect-codes', { params: { query: { page, size } } }),
+              client.GET('/quality/defect-codes', { params: { query: { page, size } }, signal }),
             ),
           )
         ).items;
       if (processId === null || processId === undefined) {
         return { items: await all(), fallback: 'noProcess' as const };
       }
-      const data = await runRequest(() =>
-        client.GET('/quality/defect-codes', {
-          params: { query: { processId, page: 1, size: DEFECT_CODE_PAGE_SIZE } },
-        }),
+      const data = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/quality/defect-codes', {
+            params: { query: { processId, page, size } },
+            signal,
+          }),
+        ),
       );
       const hasDetail = data.items.some((code) => code.parentDefectCodeId != null && code.isActive);
       return hasDetail
@@ -63,7 +64,7 @@ export const useWorkOrder = (workOrderId: number | null): UseQueryResult<WorkOrd
     enabled: workOrderId !== null,
     staleTime: 0,
     refetchOnWindowFocus: true,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (workOrderId === null) {
         throw new Error('작업지시를 모르면 상세를 조회하지 않습니다.');
       }
@@ -71,6 +72,7 @@ export const useWorkOrder = (workOrderId: number | null): UseQueryResult<WorkOrd
       return runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}', {
           params: { path: { workOrderId }, query: { withProgress: true } },
+          signal,
         }),
       );
     },
@@ -102,13 +104,15 @@ export const useTargetLots = (workOrderId: number | null): UseQueryResult<Lot[]>
   return useQuery({
     queryKey: productionResultKeys.lots(workOrderId ?? 0),
     enabled: workOrderId !== null,
-    queryFn: async (): Promise<Lot[]> => {
+    queryFn: async ({ signal }): Promise<Lot[]> => {
       if (workOrderId === null) {
         throw new Error('작업지시를 모르면 대상 LOT 을 조회하지 않습니다.');
       }
 
-      const data = await runRequest(() =>
-        client.GET('/trace/lots', { params: { query: { workOrderId } } }),
+      const data = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/trace/lots', { params: { query: { workOrderId, page, size } }, signal }),
+        ),
       );
 
       return data.items;

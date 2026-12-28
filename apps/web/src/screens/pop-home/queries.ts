@@ -1,4 +1,5 @@
 import type { ApiClient, components, MaterialStockPage, paths } from '@omf-mes/api-client';
+import { readEveryPage } from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -179,7 +180,7 @@ export const useWarehouseStockSummary = (
     queryKey: ['pop-home', 'warehouse-stock', warehouseId],
     enabled: warehouseId !== null,
     refetchInterval: HOME_STATUS_INTERVAL_MS,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/inventory/balances', {
           params: {
@@ -191,6 +192,7 @@ export const useWarehouseStockSummary = (
               size: 1,
             },
           },
+          signal,
         }),
       );
       return data.summary;
@@ -204,10 +206,41 @@ export const useHeldItemCount = (warehouseId: number): UseQueryResult<number> =>
   return useQuery({
     queryKey: ['pop-home', 'held-items', warehouseId],
     refetchInterval: HOME_STATUS_INTERVAL_MS,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/inventory/balances', {
           params: { query: { groupBy: 'ITEM', warehouseId, heldOnly: true, page: 1, size: 1 } },
+          signal,
+        }),
+      );
+      return data.page.total;
+    },
+  });
+};
+
+export const useInTransitItemCount = (
+  warehouseId: number,
+  enabled: boolean,
+): UseQueryResult<number> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: ['pop-home', 'in-transit-items', warehouseId],
+    enabled,
+    refetchInterval: HOME_STATUS_INTERVAL_MS,
+    queryFn: async ({ signal }) => {
+      const data = await runRequest(() =>
+        client.GET('/inventory/balances', {
+          params: {
+            query: {
+              groupBy: 'ITEM',
+              warehouseId,
+              inventoryStatusCode: 'IN_TRANSIT',
+              page: 1,
+              size: 1,
+            },
+          },
+          signal,
         }),
       );
       return data.page.total;
@@ -225,12 +258,13 @@ export const useMaterialStockCounts = (
     queryKey: ['pop-home', 'material-counts', plantId, warehouseId],
     enabled: plantId !== null,
     refetchInterval: HOME_STATUS_INTERVAL_MS,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (plantId === null) throw new Error('단말 공장을 알기 전에는 조회하지 않습니다.');
 
       const data = await runRequest(() =>
         client.GET('/inventory/material-stocks', {
           params: { query: { plantId, warehouseId, page: 1, size: 1 } },
+          signal,
         }),
       );
       return data.counts;
@@ -246,24 +280,19 @@ export const useIssueRequests = (warehouseId: number): UseQueryResult<PickingOrd
   return useQuery({
     queryKey: ['pop-home', 'issue-requests', warehouseId],
     refetchInterval: HOME_STATUS_INTERVAL_MS,
-    queryFn: async () => {
-      const orders: PickingOrder[] = [];
-      let received = 0;
-
-      for (let page = 1; ; page += 1) {
-        const data = await runRequest(() =>
+    queryFn: async ({ signal }) => {
+      const { rows } = await readEveryPage((page) =>
+        runRequest(() =>
           client.GET('/logistics/picking-orders', {
             params: {
               query: { statusCode: 'REGISTERED', warehouseId, page, size: ISSUE_REQUEST_PAGE_SIZE },
             },
+            signal,
           }),
-        );
-        received += data.items.length;
-        orders.push(
-          ...data.items.filter((each) => each.sourceDocumentTypeCode === 'MATERIAL_ISSUE_REQUEST'),
-        );
-        if (data.items.length === 0 || received >= data.page.total) return orders;
-      }
+        ),
+      );
+
+      return rows.filter((each) => each.sourceDocumentTypeCode === 'MATERIAL_ISSUE_REQUEST');
     },
   });
 };

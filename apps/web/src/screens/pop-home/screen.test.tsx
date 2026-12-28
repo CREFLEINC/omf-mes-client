@@ -291,10 +291,24 @@ const setupWarehouse = (
   pickingOrders: () => Response = () =>
     jsonResponse({ items: [], page: { page: 1, size: 100, total: 0 } }),
   workerNo: string | null = '2048',
+  warehouseTypeCode = 'MATERIAL',
 ) =>
   renderWithProviders(
     <PopIdentityProvider
-      value={{ ...UNKNOWN_POP_IDENTITY, workerNo, plantId: 1001, warehouseId: 31 }}
+      value={{
+        ...UNKNOWN_POP_IDENTITY,
+        workerNo,
+        plantId: 1001,
+        warehouseId: 31,
+        warehouses: [
+          {
+            warehouseId: 31,
+            warehouseCode: 'SYN-WH31',
+            warehouseName: '합성 창고',
+            warehouseTypeCode,
+          },
+        ],
+      }}
     >
       <PopHomeScreen />
       <Here />
@@ -336,9 +350,10 @@ const setupWarehouse = (
             const url = new URL(request.url);
             calls.push(url);
             const isHeldOnly = url.searchParams.get('heldOnly') === 'true';
+            const isInTransit = url.searchParams.get('inventoryStatusCode') === 'IN_TRANSIT';
             return jsonResponse({
               items: [],
-              page: { page: 1, size: 1, total: isHeldOnly ? 2 : 12 },
+              page: { page: 1, size: 1, total: isInTransit ? 4 : isHeldOnly ? 2 : 12 },
               summary: {
                 itemCount: 12,
                 lotCount: 48,
@@ -439,6 +454,20 @@ describe('PopHomeScreen — 창고 단말 홈', () => {
         '/pop/label-history',
       ].map((path) => POP_SCREENS.find((each) => each.path === path)?.name),
     );
+  });
+
+  it('생산 창고 단말의 입고 예정은 미입고 발주가 아니라 그 창고로 이동 중인 품목 수다', async () => {
+    const calls: URL[] = [];
+    setupWarehouse(WAREHOUSE_CODES, calls, undefined, '2048', 'PRODUCTION');
+
+    expect(
+      await screen.findByRole('button', { name: `${t.stockIncoming}${t.stockItemCount(4)}` }),
+    ).toBeInTheDocument();
+    const inTransit = calls.find(
+      (url) => url.searchParams.get('inventoryStatusCode') === 'IN_TRANSIT',
+    );
+    expect(inTransit?.searchParams.get('warehouseId')).toBe('31');
+    expect(inTransit?.searchParams.get('groupBy')).toBe('ITEM');
   });
 
   it('재고 조회 화면이 없는 창고 단말은 재고 칸 없이 출고 요청과 남은 작업을 보인다', async () => {

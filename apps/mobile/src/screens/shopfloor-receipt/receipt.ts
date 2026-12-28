@@ -4,6 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { createIdempotencyKey, joinSummary, type OutboxDraft } from '../../patterns/outbox';
 import { formatPackQty } from '../../patterns/package-qty';
 import { plantToday } from '../../patterns/plant-time';
+import { NO_PLACES, type LinePlaces } from './placing';
 
 export type GoodsIssue = components['schemas']['GoodsIssue'];
 export type GoodsIssueLine = components['schemas']['GoodsIssueLine'];
@@ -147,6 +148,22 @@ export const queuedReceiptsFor = (entries: { body?: unknown }[], goodsIssueId: n
     (entry) => (entry.body as { goodsIssueId?: number } | undefined)?.goodsIssueId === goodsIssueId,
   ).length;
 
+export const hasReceived = (line: DraftLine): boolean => receivedOf(line) > 0;
+
+const placeOf = (
+  line: DraftLine,
+  places: LinePlaces,
+): Pick<ShopfloorReceiptLineCreate, 'putawayLocationId' | 'confirmUndesignated'> => {
+  const place = places.get(line.goodsIssueLineId);
+
+  if (place === undefined || !hasReceived(line)) return {};
+
+  return {
+    putawayLocationId: place.location.locationId,
+    ...(place.confirmUndesignated ? { confirmUndesignated: true } : {}),
+  };
+};
+
 export const toReceiptDraft = (
   issue: GoodsIssue,
   workOrderId: number | null,
@@ -154,6 +171,7 @@ export const toReceiptDraft = (
   lines: DraftLine[],
   now: Date,
   workerNo: string,
+  places: LinePlaces = NO_PLACES,
 ): OutboxDraft => {
   const body: ShopfloorReceiptCreate = {
     goodsIssueId: issue.goodsIssueId,
@@ -170,6 +188,7 @@ export const toReceiptDraft = (
       receivedQty: receivedOf(line),
       uomId: line.uomId,
       varianceReasonCode: line.reasonCode === '' ? null : line.reasonCode,
+      ...placeOf(line, places),
     })),
   };
 

@@ -1,11 +1,13 @@
 import { messages } from '@omf-mes/i18n';
-import type { components } from '@omf-mes/api-client';
+import { getItem, type components } from '@omf-mes/api-client';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
 import { masterName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 
 type Warehouse = components['schemas']['Warehouse'];
 
@@ -40,8 +42,7 @@ export const useItemNames = (itemIds: readonly number[]): ItemNameLookup => {
   const results = useQueries({
     queries: uniqueIds.map((itemId) => ({
       queryKey: ['expedited-shipment-lookups', 'item-name', itemId] as const,
-      queryFn: () =>
-        runRequest(() => client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } })),
+      queryFn: () => runRequest(() => getItem(client, itemId)),
     })),
   });
 
@@ -80,10 +81,8 @@ export const useUomLookup = (): ExpeditedLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: ['expedited-shipment-lookups', 'uoms'],
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchUomList(context, client);
 
       return {
         entries: data.items.map((uom) => ({
@@ -127,10 +126,7 @@ export const useActiveWarehouses = () => {
 
   return useQuery({
     queryKey: ['expedited-shipment-lookups', 'warehouses'],
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { includeInactive: false } } }),
-      ),
+    queryFn: (context) => fetchWarehouseList(context, client, { includeInactive: false }),
   });
 };
 
@@ -139,12 +135,8 @@ export const useDividedWarehouses = () => {
 
   return useQuery({
     queryKey: ['expedited-shipment-lookups', 'warehouses', 'divided'],
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/warehouses', {
-          params: { query: { includeInactive: false, dividedOnly: true } },
-        }),
-      ),
+    queryFn: (context) =>
+      fetchWarehouseList(context, client, { includeInactive: false, dividedOnly: true }),
   });
 };
 

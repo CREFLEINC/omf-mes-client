@@ -16,6 +16,19 @@
   padding-bottom: 12px;
 }
 
+.ptl-target {
+  flex: none;
+  width: 260px;
+}
+
+.ptl-target > .pu-seg {
+  height: 48px;
+}
+
+.ptl-target > .pu-seg button {
+  height: 42px;
+}
+
 .ptl-scan {
   flex: 1;
   min-width: 0;

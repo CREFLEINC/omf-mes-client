@@ -10,6 +10,7 @@ import {
   PcGrid,
   PcItemSpec,
   PcLoadFailed,
+  PcPageNav,
   PcQtyInput,
   PcSearchField,
   PcSearchTools,
@@ -18,6 +19,7 @@ import {
   pcPickColumn,
   pcQtyColumn,
   pcTextColumn,
+  rowsBefore,
   usePcRowKeys,
   usePcShortcuts,
   type PcColumn,
@@ -46,8 +48,8 @@ const shortAt = (value: string): string => (formatPlantDateTime(value) ?? value)
 const loadFailedText = (error: unknown): string =>
   isForbidden(toApiError(error)) ? t.pop.forbidden : t.findByWo.loadFailed;
 
-const workOrderColumns: PcColumn<ReturnWorkOrder>[] = [
-  pcMidColumn('no', stock.columns.no, 44, (_row, index) => index + 1),
+const workOrderColumns = (before: number): PcColumn<ReturnWorkOrder>[] => [
+  pcMidColumn('no', stock.columns.no, 44, (_row, index) => before + index + 1),
   pcTextColumn('workOrderNo', t.pc.workOrderNo, 156, (row) => row.workOrderNo),
   pcTextColumn(
     'line',
@@ -73,7 +75,7 @@ export const PcMaterialReturn = () => {
   const qtyInputs = useRef(new Map<number, HTMLInputElement>());
   const [pane, setPane] = useState<'workOrders' | 'lines'>('workOrders');
 
-  const workOrders = pick.workOrders.data?.items ?? [];
+  const workOrders = pick.workOrderRows;
   const lotRows = pick.lotRows ?? [];
   const pickableIds = lotRows.filter((lot) => !pick.isAdded(lot.lotId)).map((lot) => lot.lotId);
   const isAllOn = pickableIds.length > 0 && pickableIds.every((id) => pick.picked.has(id));
@@ -101,6 +103,7 @@ export const PcMaterialReturn = () => {
     work.changeScan('');
     pick.setQuery('');
     pick.changeDates(null);
+    pick.page.onPage(1);
     setPane('workOrders');
     searchRef.current?.focus();
   };
@@ -157,7 +160,7 @@ export const PcMaterialReturn = () => {
       key: 'itemSpec',
       header: messages.common.itemSpec,
       width: 110,
-      render: (lot) => <PcItemSpec of={{ itemCode: lot.item.itemCode }} />,
+      render: (lot) => <PcItemSpec spec={lot.item.itemSpec} />,
     },
     pcTextColumn('lotNo', t.findByWo.lotTable.lotNo, 324, (lot) => lot.lotNo),
     pcQtyColumn('returnable', t.pc.returnable, 78, (lot) => formatQty(lot.returnableQty)),
@@ -180,7 +183,7 @@ export const PcMaterialReturn = () => {
       key: 'itemSpec',
       header: messages.common.itemSpec,
       width: 140,
-      render: (line) => <PcItemSpec of={{ itemCode: line.itemCode }} />,
+      render: (line) => <PcItemSpec spec={line.itemSpec} />,
     },
     pcTextColumn('lotNo', t.pop.table.lotNo, 316, (line) => line.lotNo),
     pcMidColumn('qty', t.pc.qty, 104, (line, index) => (
@@ -323,16 +326,25 @@ export const PcMaterialReturn = () => {
               head={
                 <>
                   {pick.workOrders.data === undefined ? null : (
-                    <span className="psi-note">{t.pc.recent(workOrders.length)}</span>
+                    <span className="psi-note">
+                      {messages.screenPatterns.pageNav.total(
+                        pick.workOrders.data.total,
+                        pick.workOrders.data.isTotalCapped,
+                      )}
+                    </span>
                   )}
                   <ShowAllToggle showAll={pick.showAll} onShowAll={pick.setShowAll} />
                 </>
               }
+              pages={
+                <PcPageNav of={pick.page} total={pick.workOrders.data?.total} isLocked={isBusy} />
+              }
             >
               <PcGrid
+                key={pick.page.page}
                 label={t.pc.workOrder}
                 storageKey="omf-mes:pop-pc:columns:material-return:work-orders"
-                columns={workOrderColumns}
+                columns={workOrderColumns(rowsBefore(pick.page))}
                 rows={workOrders}
                 rowKey={(row) => String(row.workOrderId)}
                 isCurrent={(row) => row.workOrderId === pick.workOrder?.workOrderId}

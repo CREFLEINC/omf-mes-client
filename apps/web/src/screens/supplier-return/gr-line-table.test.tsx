@@ -19,7 +19,7 @@ import type {
   ReferenceSource,
   ReferenceState,
 } from './lookups';
-import type { BalanceSource, ItemBalance } from './on-hand';
+import type { BalanceSource, LotBalance } from './on-hand';
 import { describeReturnSelection, toReturnLineRows, type ReturnLineRow } from './return-selection';
 import { toBalanceView } from './types';
 
@@ -84,18 +84,26 @@ const lotSource = (overrides: Partial<LotReferenceSource> = {}): LotReferenceSou
   ...overrides,
 });
 
-const balanceSource = (overrides: Partial<ItemBalance> = {}): BalanceSource => {
-  const items: ItemBalance[] = [
+const balanceSource = (overrides: Partial<LotBalance> = {}): BalanceSource => {
+  const items: LotBalance[] = [
     {
-      itemId: 9301,
-      entries: balanceFixtures.filter((row) => row.itemId === 9301).map(toBalanceView),
+      lotId: 9601,
+      entries: balanceFixtures.filter((row) => row.lotId === 9601).map(toBalanceView),
       isLoading: false,
       isError: false,
       truncated: false,
       ...overrides,
     },
     {
-      itemId: 9302,
+      lotId: 9603,
+      entries: balanceFixtures.filter((row) => row.lotId === 9603).map(toBalanceView),
+      isLoading: false,
+      isError: false,
+      truncated: false,
+      ...overrides,
+    },
+    {
+      lotId: 9602,
       entries: [],
       isLoading: false,
       isError: false,
@@ -126,12 +134,14 @@ const baseProps = (overrides: Partial<GrLineTableProps> = {}): GrLineTableProps 
     locationLookup: locationSource(),
     hasBalanceError: false,
     hasBalanceTruncated: false,
+    hasPendingError: false,
     isLocked: false,
     selection: describeReturnSelection(rows),
     onToggleSelect: vi.fn(),
     onChangeQty: vi.fn(),
     onRetryReferences: vi.fn(),
     onRetryBalances: vi.fn(),
+    onRetryPending: vi.fn(),
     ...overrides,
   };
 };

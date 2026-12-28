@@ -1,9 +1,11 @@
+import { getItem } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { fetchAllPages } from '../../patterns/fetch-all-pages';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { masterName } from '../../patterns/master-name';
+import { fetchPlantList } from '../../patterns/plant-list';
 import { runRequest, toApiError } from '../../patterns/request';
 import type { LookupEntry, PageMeta } from './types';
 
@@ -78,8 +80,7 @@ export const usePlantOptions = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.plants,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/plants', { params: { query: { includeInactive: true } } })),
+    queryFn: (context) => fetchPlantList(context, client, { includeInactive: true }),
   });
 
   const data = query.data;
@@ -122,9 +123,7 @@ interface ItemName {
 }
 
 const fetchItemName = async (client: Client, itemId: number): Promise<ItemName> => {
-  const data = await runRequest(() =>
-    client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } }),
-  );
+  const data = await runRequest(() => getItem(client, itemId));
 
   const item = data.item;
 
@@ -173,14 +172,11 @@ export const useStorageLocationNames = (): ((code: string | null) => string) => 
 
   const query = useQuery({
     queryKey: lookupKeys.storageLocations,
-    queryFn: async () => {
-      const data = await fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/mdm/code-values', {
-            params: { query: { codeGroupCode: 'SL_TYPE', includeInactive: true, page, size } },
-          }),
-        ),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: 'SL_TYPE',
+        includeInactive: true,
+      });
 
       return new Map(data.items.map((value) => [value.code, masterName(value, value.codeName)]));
     },

@@ -1,5 +1,5 @@
 import type { components } from '@omf-mes/api-client';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from './api-context';
 import { runRequest } from './request';
@@ -18,25 +18,32 @@ export interface TerminalWarehouse {
   typeCode?: string;
 }
 
-export const useTerminalWarehouse = (enabled = true): TerminalWarehouse | null | undefined => {
+type Warehouse = components['schemas']['Warehouse'];
+
+export const useWarehouses = (enabled = true): UseQueryResult<Warehouse[]> => {
   const { client } = useApiClient();
-  const terminal = useThisTerminal(enabled);
-  const forward = terminal.isError
-    ? undefined
-    : (terminal.data as TerminalWarehouseForward | undefined);
-  const warehouseId = forward?.warehouseId ?? null;
-  const warehouses = useQuery({
+
+  return useQuery({
     queryKey: terminalWarehousesKey,
-    enabled: enabled && warehouseId !== null,
+    enabled,
     staleTime: 10 * 60_000,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { size: 200 } } }),
+        client.GET('/mdm/warehouses', { params: { query: { size: 200 } }, signal }),
       );
 
       return data.items;
     },
   });
+};
+
+export const useTerminalWarehouse = (enabled = true): TerminalWarehouse | null | undefined => {
+  const terminal = useThisTerminal(enabled);
+  const forward = terminal.isError
+    ? undefined
+    : (terminal.data as TerminalWarehouseForward | undefined);
+  const warehouseId = forward?.warehouseId ?? null;
+  const warehouses = useWarehouses(enabled && warehouseId !== null);
 
   if (forward === undefined) return undefined;
   const name = forward.warehouseName;

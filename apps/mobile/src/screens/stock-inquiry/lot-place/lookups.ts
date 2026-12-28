@@ -1,3 +1,4 @@
+import { getItem, readEveryPage } from '@omf-mes/api-client';
 import { useQueries, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../../patterns/api-context';
@@ -6,6 +7,8 @@ import { runRequest } from '../../../patterns/request';
 import type { InventoryBalance } from './queries';
 
 type Client = ReturnType<typeof useApiClient>['client'];
+
+const UOM_PAGE_SIZE = 200;
 
 export type ReferenceState =
   | { kind: 'empty' }
@@ -35,9 +38,7 @@ interface ItemLabel {
 }
 
 const fetchItem = async (client: Client, itemId: number): Promise<ItemLabel> => {
-  const data = await runRequest(() =>
-    client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } }),
-  );
+  const data = await runRequest(() => getItem(client, itemId));
 
   return { itemCode: data.item.itemCode, itemName: data.item.itemName };
 };
@@ -100,12 +101,17 @@ const useUomNames = (enabled: boolean): ReferenceResolver => {
       {
         queryKey: lookupKeys.uoms(),
         enabled,
-        queryFn: async () => {
-          const data = await runRequest(() =>
-            client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
+        queryFn: async ({ signal }) => {
+          const { rows } = await readEveryPage((page) =>
+            runRequest(() =>
+              client.GET('/mdm/uoms', {
+                params: { query: { includeInactive: true, page, size: UOM_PAGE_SIZE } },
+                signal,
+              }),
+            ),
           );
 
-          return new Map(data.items.map((uom) => [uom.uomId, uom.uomCode]));
+          return new Map(rows.map((uom) => [uom.uomId, uom.uomCode]));
         },
       },
     ],

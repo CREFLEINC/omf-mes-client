@@ -23,11 +23,12 @@ export const useTerminalDirectory = (plantId: number | null | undefined) => {
   const terminals = useQuery({
     queryKey: ['release-terminal-connections', plantId ?? 0],
     enabled: known,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       fetchAllPages(async (page, size) =>
         runRequest(() =>
           client.GET('/mdm/terminals', {
             params: { query: { plantId: plantId ?? 0, includeInactive: true, page, size } },
+            signal,
           }),
         ),
       ),
@@ -37,10 +38,11 @@ export const useTerminalDirectory = (plantId: number | null | undefined) => {
   const configs = useQueries({
     queries: processTerminals.map((terminal) => ({
       queryKey: ['release-terminal-processes', terminal.terminalId],
-      queryFn: () =>
+      queryFn: ({ signal }) =>
         runRequest(() =>
           client.GET('/mdm/terminals/{terminalId}/processes', {
             params: { path: { terminalId: terminal.terminalId } },
+            signal,
           }),
         ),
     })),

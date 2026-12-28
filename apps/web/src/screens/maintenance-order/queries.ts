@@ -40,10 +40,11 @@ export const useBreakdownCandidates = (): UseQueryResult<BreakdownCandidateView[
 
   return useQuery({
     queryKey: orderKeys.breakdowns,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/maintenance/breakdowns', {
           params: { query: { openOnly: true, withoutMaintenanceOrder: true } },
+          signal,
         }),
       ).then((data) => data.items.map(toBreakdownCandidate)),
   });
@@ -54,10 +55,11 @@ export const useInspectionCandidates = (): UseQueryResult<InspectionCandidateVie
 
   return useQuery({
     queryKey: orderKeys.inspections,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/maintenance/inspections', {
           params: { query: { overallResultCode: 'FAIL', withoutMaintenanceOrder: true } },
+          signal,
         }),
       ).then((data) => data.items.map(toInspectionCandidate)),
   });
@@ -68,15 +70,17 @@ export const useOrderList = (query: OrderListQuery): UseQueryResult<OrderListRes
 
   return useQuery({
     queryKey: orderKeys.list(query),
-    queryFn: () =>
-      runRequest(() => client.GET('/maintenance/orders', { params: { query } })).then((data) => ({
-        items: data.items.map(toOrderView),
-        page: data.page ?? {
-          page: query.page ?? 1,
-          size: data.items.length,
-          total: data.items.length,
-        },
-      })),
+    queryFn: ({ signal }) =>
+      runRequest(() => client.GET('/maintenance/orders', { params: { query }, signal })).then(
+        (data) => ({
+          items: data.items.map(toOrderView),
+          page: data.page ?? {
+            page: query.page ?? 1,
+            size: data.items.length,
+            total: data.items.length,
+          },
+        }),
+      ),
   });
 };
 
@@ -88,7 +92,7 @@ export const useOrderDetail = (
   return useQuery({
     queryKey: ['maintenance-order', 'detail', maintenanceOrderId ?? 0] as const,
     enabled: maintenanceOrderId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (maintenanceOrderId === null) {
         throw new Error('취소할 지시를 고르기 전에는 상세를 조회하지 않습니다.');
       }
@@ -96,6 +100,7 @@ export const useOrderDetail = (
       return runRequest(() =>
         client.GET('/maintenance/orders/{maintenanceOrderId}', {
           params: { path: { maintenanceOrderId } },
+          signal,
         }),
       );
     },

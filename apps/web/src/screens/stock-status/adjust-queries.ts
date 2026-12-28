@@ -1,9 +1,13 @@
 import {
+  getItem,
+  getLocation,
+  getLot,
   NETWORK_ERROR,
   normalizeApiError,
   type ApiClient,
   type ApiError,
   type components,
+  type InventoryAdjustmentListed,
 } from '@omf-mes/api-client';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
@@ -48,10 +52,12 @@ export interface AdjustBalances {
 const fetchAdjustBalances = async (
   client: Client,
   query: AdjustBalanceQuery,
+  signal?: AbortSignal,
 ): Promise<AdjustBalances> => {
   const data = await runRequest(() =>
     client.GET('/inventory/balances', {
       params: { query: { ...query, groupBy: 'LOCATION', size: ADJUST_BALANCE_LIMIT } },
+      signal,
     }),
   );
 
@@ -68,10 +74,10 @@ export const useAdjustBalances = (query: AdjustBalanceQuery | null) => {
     queryKey: adjustKeys.balances(query ?? {}),
     enabled: query !== null,
     staleTime: 0,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (query === null) throw new Error('조정할 대상이 없으면 잔액을 조회하지 않습니다.');
 
-      return fetchAdjustBalances(client, query);
+      return fetchAdjustBalances(client, query, signal);
     },
   });
 };
@@ -82,8 +88,7 @@ export const useNegativeAllowed = (itemIds: readonly number[]): ReadonlyMap<numb
   const results = useQueries({
     queries: uniqueIds.map((itemId) => ({
       queryKey: lookupKeys.itemDetail(itemId),
-      queryFn: () =>
-        runRequest(() => client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } })),
+      queryFn: () => runRequest(() => getItem(client, itemId)),
     })),
   });
   const map = new Map<number, boolean>();
@@ -102,12 +107,13 @@ export const useHasOpenCount = (warehouseId: number | null): boolean => {
   const query = useQuery({
     queryKey: adjustKeys.openCount(warehouseId ?? 0),
     enabled: warehouseId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (warehouseId === null) throw new Error('창고를 모르면 실사를 조회하지 않습니다.');
 
       return runRequest(() =>
         client.GET('/inventory/counts', {
           params: { query: { warehouseId, statusCode: 'IN_PROGRESS', size: 1 } },
+          signal,
         }),
       );
     },
@@ -225,7 +231,7 @@ const historyDetailKey = (inventoryAdjustmentId: number | null) =>
   [...stockAdjustKeys.history, 'status-detail', inventoryAdjustmentId] as const;
 
 export interface AdjustHistoryList {
-  items: InventoryAdjustment[];
+  items: InventoryAdjustmentListed[];
   page: PageMeta;
 }
 
@@ -235,11 +241,11 @@ export const useAdjustHistoryList = (query: AdjustHistoryQuery | null) => {
   return useQuery({
     queryKey: historyListKey(query ?? {}),
     enabled: query !== null,
-    queryFn: async (): Promise<AdjustHistoryList> => {
+    queryFn: async ({ signal }): Promise<AdjustHistoryList> => {
       if (query === null) throw new Error('고른 재고가 없으면 조정 이력을 조회하지 않습니다.');
 
       const data = await runRequest(() =>
-        client.GET('/inventory/adjustments', { params: { query } }),
+        client.GET('/inventory/adjustments', { params: { query }, signal }),
       );
 
       return { items: data.items, page: data.page };
@@ -253,17 +259,31 @@ export const useAdjustHistoryDetail = (inventoryAdjustmentId: number | null) => 
   return useQuery({
     queryKey: historyDetailKey(inventoryAdjustmentId),
     enabled: inventoryAdjustmentId !== null,
-    queryFn: (): Promise<InventoryAdjustmentDetail> => {
+    queryFn: ({ signal }): Promise<InventoryAdjustmentDetail> => {
       if (inventoryAdjustmentId === null) throw new Error('고른 전표가 없습니다.');
 
       return runRequest(() =>
         client.GET('/inventory/adjustments/{inventoryAdjustmentId}', {
           params: { path: { inventoryAdjustmentId } },
+          signal,
         }),
       );
     },
   });
 };
+
+/** 목록 줄에 실려 온 결재 상태. */
+export type ListedApproval =
+  { kind: 'none' } | { kind: 'failed' } | { kind: 'ready'; statusCode: string };
+
+export const listedApprovalOf = (
+  row: Pick<InventoryAdjustmentListed, 'approvalRequestId' | 'approvalStatusCode'>,
+): ListedApproval =>
+  row.approvalRequestId == null
+    ? { kind: 'none' }
+    : row.approvalStatusCode == null
+      ? { kind: 'failed' }
+      : { kind: 'ready', statusCode: row.approvalStatusCode };
 
 export type ApprovalState =
   | { kind: 'none' }
@@ -271,42 +291,28 @@ export type ApprovalState =
   | { kind: 'failed' }
   | { kind: 'ready'; detail: ApprovalRequestDetail };
 
-export const useApprovalStates = (
-  approvalRequestIds: readonly (number | null)[],
-): ReadonlyMap<number, ApprovalState> => {
+export const useApprovalState = (approvalRequestId: number | null | undefined): ApprovalState => {
   const { client } = useApiClient();
-  const ids = [...new Set(approvalRequestIds.filter((id): id is number => id !== null))];
-  const results = useQueries({
-    queries: ids.map((approvalRequestId) => ({
-      queryKey: [...stockAdjustKeys.history, 'approval', approvalRequestId] as const,
-      queryFn: () =>
-        runRequest(() =>
-          client.GET('/app/approval-requests/{approvalRequestId}', {
-            params: { path: { approvalRequestId } },
-          }),
-        ),
-    })),
+  const id = approvalRequestId ?? null;
+  const approval = useQuery({
+    queryKey: [...stockAdjustKeys.history, 'approval', id] as const,
+    enabled: id !== null,
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/app/approval-requests/{approvalRequestId}', {
+          params: { path: { approvalRequestId: id ?? 0 } },
+          signal,
+        }),
+      ),
   });
 
-  return new Map(
-    ids.map((id, index): [number, ApprovalState] => {
-      const result = results[index];
+  if (id === null) return { kind: 'none' };
+  if (approval.isPending) return { kind: 'loading' };
 
-      if (result === undefined || result.isPending) return [id, { kind: 'loading' }];
-      if (result.data === undefined) return [id, { kind: 'failed' }];
-
-      return [id, { kind: 'ready', detail: result.data }];
-    }),
-  );
+  return approval.data === undefined
+    ? { kind: 'failed' }
+    : { kind: 'ready', detail: approval.data };
 };
-
-export const approvalStateOf = (
-  states: ReadonlyMap<number, ApprovalState>,
-  approvalRequestId: number | null | undefined,
-): ApprovalState =>
-  approvalRequestId === null || approvalRequestId === undefined
-    ? { kind: 'none' }
-    : (states.get(approvalRequestId) ?? { kind: 'loading' });
 
 export const useLineNames = (
   locationIds: readonly number[],
@@ -319,18 +325,14 @@ export const useLineNames = (
     queries: uniqueLocations.map((locationId) => ({
       queryKey: adjustKeys.location(locationId),
       staleTime: Infinity,
-      queryFn: () =>
-        runRequest(() =>
-          client.GET('/mdm/locations/{locationId}', { params: { path: { locationId } } }),
-        ),
+      queryFn: () => runRequest(() => getLocation(client, locationId)),
     })),
   });
   const lotResults = useQueries({
     queries: uniqueLots.map((lotId) => ({
       queryKey: adjustKeys.lot(lotId),
       staleTime: Infinity,
-      queryFn: () =>
-        runRequest(() => client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } })),
+      queryFn: () => runRequest(() => getLot(client, lotId)),
     })),
   });
   const locations = new Map<number, string>();

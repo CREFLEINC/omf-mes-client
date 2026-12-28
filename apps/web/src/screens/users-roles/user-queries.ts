@@ -37,9 +37,12 @@ export const useUserList = (
   return useQuery({
     queryKey: userKeys.list(filters, page, size),
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/app/users', { params: { query: toUserListQuery(filters, page, size) } }),
+        client.GET('/app/users', {
+          params: { query: toUserListQuery(filters, page, size) },
+          signal,
+        }),
       ),
   });
 };
@@ -52,13 +55,13 @@ export const useUserDetail = (appUserId: number | null): UseQueryResult<AppUserD
   return useQuery({
     queryKey: userKeys.detail(appUserId ?? 0),
     enabled: appUserId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (appUserId === null) {
         throw new Error('사용자를 고르기 전에는 상세를 조회하지 않습니다.');
       }
 
       return runRequest(() =>
-        client.GET('/app/users/{appUserId}', { params: { path: { appUserId } } }),
+        client.GET('/app/users/{appUserId}', { params: { path: { appUserId } }, signal }),
       );
     },
   });
@@ -70,13 +73,13 @@ export const useUserRoles = (appUserId: number | null): UseQueryResult<UserRoleL
   return useQuery({
     queryKey: userKeys.roles(appUserId ?? 0),
     enabled: appUserId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (appUserId === null) {
         throw new Error('사용자를 고르기 전에는 부여분을 조회하지 않습니다.');
       }
 
       return runRequest(() =>
-        client.GET('/app/users/{appUserId}/roles', { params: { path: { appUserId } } }),
+        client.GET('/app/users/{appUserId}/roles', { params: { path: { appUserId } }, signal }),
       );
     },
   });
@@ -90,13 +93,16 @@ export const useUserDataScopes = (
   return useQuery({
     queryKey: userKeys.dataScopes(appUserId ?? 0),
     enabled: appUserId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (appUserId === null) {
         throw new Error('사용자를 고르기 전에는 접근범위를 조회하지 않습니다.');
       }
 
       return runRequest(() =>
-        client.GET('/app/users/{appUserId}/data-scopes', { params: { path: { appUserId } } }),
+        client.GET('/app/users/{appUserId}/data-scopes', {
+          params: { path: { appUserId } },
+          signal,
+        }),
       );
     },
   });

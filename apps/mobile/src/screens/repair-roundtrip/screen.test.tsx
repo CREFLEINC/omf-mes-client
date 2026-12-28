@@ -10,6 +10,7 @@ import {
   jsonResponse,
   renderWithProviders,
   type StubRoute,
+  itemTextsRoute,
 } from '../../test/api-harness';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { RepairRoundtripScreen } from './screen';
@@ -91,10 +92,7 @@ const routes = (options: Options = {}): StubRoute[] => [
     match: (request) => new URL(request.url).pathname === '/trace/lots',
     respond: () => jsonResponse({ items: [lot], page }),
   },
-  {
-    match: (request) => new URL(request.url).pathname === '/mdm/items/31',
-    respond: () => jsonResponse({ item: { itemCode: 'ABC-123', itemName: '하우징' } }),
-  },
+  itemTextsRoute(() => ({ itemCode: 'ABC-123', itemName: '하우징' })),
   {
     match: (request) => new URL(request.url).pathname === '/mdm/uoms',
     respond: () => jsonResponse({ items: [{ uomId: 9, uomCode: 'EA' }], page }),

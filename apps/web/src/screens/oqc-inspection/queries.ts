@@ -9,7 +9,6 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useRef } from 'react';
 
 import { CONFIRMED_STATUS } from './inspection-status';
-import { INSPECTION_HUB_COUNTS_KEY } from '../../patterns/inspection-hub-counts';
 import { useApiClient } from '../../patterns/api-context';
 import { useMasterWrite, type MasterWriteResult, type WriteHeaders } from '../../patterns/master';
 import { runRequest, toApiError, type ApiCallResult } from '../../patterns/request';
@@ -23,6 +22,8 @@ import {
   type InspectionRequestDetail,
   type InspectionResultRound,
 } from './types';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
+import type { SharedMasterReader } from '../../patterns/shared-master-list';
 
 type InspectionSerialJudgmentInput = components['schemas']['InspectionSerialJudgmentInput'];
 type InspectionMeasurementInput = components['schemas']['InspectionMeasurementInput'];
@@ -35,8 +36,6 @@ type Client = ApiClient['client'];
 const t = messages.oqcInspection;
 
 const ROUNDS_PAGE_SIZE = 100;
-
-const CODE_VALUES_PAGE_SIZE = 200;
 
 const CONFLICT = 409;
 
@@ -59,8 +58,12 @@ export const oqcInspectionKeys = {
     [...ALL_KEY, 'picked-lots', shipmentRequestId, itemId] as const,
 };
 
-const fetchQueue = (client: Client, query: QueueListQuery): Promise<InspectionQueueResult> =>
-  runRequest(() => client.GET('/quality/inspection-requests', { params: { query } })).then(
+const fetchQueue = (
+  client: Client,
+  query: QueueListQuery,
+  signal?: AbortSignal,
+): Promise<InspectionQueueResult> =>
+  runRequest(() => client.GET('/quality/inspection-requests', { params: { query }, signal })).then(
     toInspectionQueueResult,
   );
 
@@ -71,17 +74,19 @@ export const useInspectionQueue = (
 
   return useQuery({
     queryKey: oqcInspectionKeys.queue(query),
-    queryFn: () => fetchQueue(client, query),
+    queryFn: ({ signal }) => fetchQueue(client, query, signal),
   });
 };
 
 const fetchDetail = (
   client: Client,
   inspectionRequestId: number,
+  signal?: AbortSignal,
 ): Promise<InspectionRequestDetail> =>
   runRequest(() =>
     client.GET('/quality/inspection-requests/{inspectionRequestId}', {
       params: { path: { inspectionRequestId } },
+      signal,
     }),
   ).then(toInspectionRequestDetail);
 
@@ -92,7 +97,7 @@ export const useInspectionRequestDetail = (
 
   return useQuery({
     queryKey: oqcInspectionKeys.detail(inspectionRequestId ?? 0),
-    queryFn: () => fetchDetail(client, inspectionRequestId as number),
+    queryFn: ({ signal }) => fetchDetail(client, inspectionRequestId as number, signal),
     enabled: inspectionRequestId !== null,
     staleTime: 0,
   });
@@ -101,10 +106,12 @@ export const useInspectionRequestDetail = (
 const fetchRounds = (
   client: Client,
   inspectionRequestId: number,
+  signal?: AbortSignal,
 ): Promise<InspectionResultRound[]> =>
   runRequest(() =>
     client.GET('/quality/inspection-results', {
       params: { query: { inspectionRequestId, page: 1, size: ROUNDS_PAGE_SIZE } },
+      signal,
     }),
   ).then((response) => response.items.map(toInspectionResultRound));
 
@@ -115,24 +122,24 @@ export const useInspectionRounds = (
 
   return useQuery({
     queryKey: oqcInspectionKeys.rounds(inspectionRequestId ?? 0),
-    queryFn: () => fetchRounds(client, inspectionRequestId as number),
+    queryFn: ({ signal }) => fetchRounds(client, inspectionRequestId as number, signal),
     enabled: inspectionRequestId !== null,
   });
 };
 
-const fetchCodeValues = (client: Client, codeGroupCode: string): Promise<CodeValueResponse[]> =>
-  runRequest(() =>
-    client.GET('/mdm/code-values', {
-      params: { query: { codeGroupCode, page: 1, size: CODE_VALUES_PAGE_SIZE } },
-    }),
-  ).then((response) => response.items);
+const fetchCodeValues = (
+  reader: SharedMasterReader,
+  client: Client,
+  codeGroupCode: string,
+): Promise<CodeValueResponse[]> =>
+  fetchCodeValueList(reader, client, { codeGroupCode }).then((response) => response.items);
 
 export const useCodeValues = (codeGroupCode: string): UseQueryResult<CodeValueResponse[]> => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: oqcInspectionKeys.codeValues(codeGroupCode),
-    queryFn: () => fetchCodeValues(client, codeGroupCode),
+    queryFn: (context) => fetchCodeValues(context, client, codeGroupCode),
   });
 };
 
@@ -292,7 +299,6 @@ export const useSaveInspectionResult = (
       oqcInspectionKeys.detail(inspectionRequestId ?? 0),
       oqcInspectionKeys.queues(),
       oqcInspectionKeys.serialRecords(inspectionRequestId ?? 0),
-      INSPECTION_HUB_COUNTS_KEY,
       ['pqc-panel', 'measurements'],
     ],
     knownFields: SAVE_FIELDS,
@@ -308,10 +314,11 @@ export const useAcceptanceNumber = (
 
   return useQuery({
     queryKey: oqcInspectionKeys.acceptance(inspectionPlanVersionId ?? 0),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/inspection-plan-versions/{inspectionPlanVersionId}', {
           params: { path: { inspectionPlanVersionId: inspectionPlanVersionId as number } },
+          signal,
         }),
       ).then(({ inspectionPlanVersion }) => inspectionPlanVersion.acceptanceNumber ?? null),
     enabled: inspectionPlanVersionId !== null,
@@ -410,10 +417,11 @@ export const useOqcSerialRecords = (
 
   return useQuery({
     queryKey: oqcInspectionKeys.serialRecords(inspectionRequestId ?? 0),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/inspection-requests/{inspectionRequestId}/oqc-serials', {
           params: { path: { inspectionRequestId: inspectionRequestId as number } },
+          signal,
         }),
       ).then((response) => response.items),
     enabled: inspectionRequestId !== null && enabled,
@@ -428,10 +436,11 @@ export const usePickedLotNumbers = (
 
   return useQuery({
     queryKey: oqcInspectionKeys.pickedLots(shipmentRequestId ?? 0, itemId),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/logistics/shipment-requests/{shipmentRequestId}', {
           params: { path: { shipmentRequestId: shipmentRequestId as number } },
+          signal,
         }),
       ).then((request) => [
         ...new Set(

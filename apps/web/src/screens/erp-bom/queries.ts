@@ -1,12 +1,14 @@
-import type { ApiClient, components } from '@omf-mes/api-client';
+import { getItem, type BatchedItem, type ApiClient, type components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import type { BomTreeSource } from '../../patterns/bom-tree';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { runRequest, toApiError } from '../../patterns/request';
 import type { Bom, ErpBomComponent } from './types';
 import { localName } from '../../patterns/master-name';
+import { fetchUomList } from '../../patterns/uom-list';
 
 const t = messages.erpBom;
 
@@ -24,8 +26,12 @@ export const erpBomKeys = {
   item: (itemId: number) => ['erp-bom', 'lookup', 'item', itemId] as const,
 };
 
-export const fetchBomList = async ({ client }: ApiClient, query: BomListQuery): Promise<Bom[]> => {
-  const data = await runRequest(() => client.GET('/planning/boms', { params: { query } }));
+export const fetchBomList = async (
+  { client }: ApiClient,
+  query: BomListQuery,
+  signal?: AbortSignal,
+): Promise<Bom[]> => {
+  const data = await runRequest(() => client.GET('/planning/boms', { params: { query }, signal }));
   return data.items;
 };
 
@@ -52,11 +58,11 @@ export const useBomList = (query: BomListQuery | null): UseQueryResult<Bom[]> =>
   return useQuery({
     queryKey: erpBomKeys.list(query),
     enabled: query !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (query === null) {
         throw new Error('모품목을 고르기 전에는 BOM 을 조회하지 않습니다.');
       }
-      return fetchBomList(api, query);
+      return fetchBomList(api, query, signal);
     },
   });
 };
@@ -72,10 +78,8 @@ export const useUomNames = (): NameOf => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: erpBomKeys.uoms,
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchUomList(context, client);
       return data.items.map((item) => ({ value: String(item.uomId), label: item.uomCode }));
     },
   });
@@ -90,7 +94,7 @@ const isNotFound = (error: unknown): boolean => {
 export interface ItemSummary {
   code: string | null;
   name: string;
-  item: ItemDetail | null;
+  item: BatchedItem | null;
 }
 
 export type ItemDetail = components['schemas']['Item'] & {
@@ -104,8 +108,7 @@ export const useItemSummaries = (itemIds: readonly number[]): ((itemId: number) 
   const results = useQueries({
     queries: uniqueIds.map((itemId) => ({
       queryKey: erpBomKeys.item(itemId),
-      queryFn: () =>
-        runRequest(() => client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } })),
+      queryFn: () => runRequest(() => getItem(client, itemId)),
     })),
   });
   const summaries = new Map<number, ItemSummary>(
@@ -132,12 +135,11 @@ const useCodeNames = (codeGroupCode: string): NameOf => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: erpBomKeys.codes(codeGroupCode),
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode, includeInactive: true, size: 100 } },
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode,
+        includeInactive: true,
+      });
       return data.items.map((value) => ({
         value: value.code,
         label: localName(value.codeName, value.nameVi),
@@ -164,7 +166,7 @@ export const useParentItems = (query: ParentItemQuery) => {
 
   return useQuery({
     queryKey: erpBomKeys.parents(query),
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       const { itemTypeCode, ...rest } = query;
       const params = {
         ...rest,
@@ -172,7 +174,7 @@ export const useParentItems = (query: ParentItemQuery) => {
         includeInactive: true,
         size: query.size ?? PARENT_PAGE_SIZE,
       };
-      return runRequest(() => client.GET('/mdm/items', { params: { query: params } }));
+      return runRequest(() => client.GET('/mdm/items', { params: { query: params }, signal }));
     },
   });
 };

@@ -1,7 +1,7 @@
 import { Button, Icon, Radio, RadioGroup, TextArea } from '@crefle/web-ui';
 import type { ApiError } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 
 import { DatePicker } from '../../patterns/date-picker';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
@@ -50,6 +50,7 @@ export interface DecisionFormPaneProps {
   uomId: number | undefined;
   uoms: DispositionLookup;
   lots?: readonly NonconformanceLotRow[] | undefined;
+  removedLotCount?: number;
   inboundLotNo?: string | null | undefined;
   inspectionRequestNo?: string | null | undefined;
   writeError: ApiError | null;
@@ -79,6 +80,7 @@ export const DecisionFormPane = ({
   uomId,
   uoms,
   lots = [],
+  removedLotCount = 0,
   inboundLotNo,
   inspectionRequestNo,
   writeError,
@@ -101,6 +103,10 @@ export const DecisionFormPane = ({
   const planBlockId = useId();
   const validFromId = useId();
   const validToId = useId();
+  const errorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (writeError !== null) errorRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [writeError]);
   const todayText = toBusinessDate(today ?? new Date());
   const isConcession = value.dispositionTypeCode === CONCESSION;
   const pickType = (code: string): void => {
@@ -129,6 +135,9 @@ export const DecisionFormPane = ({
         ? t.form.reworkInboundEffect(inboundLotNo)
         : t.form.effect[value.dispositionTypeCode]
       : undefined;
+  const pickedTypeLabel =
+    dispositionOptions.find((option) => option.value === value.dispositionTypeCode)?.label ??
+    dispositionTypeLabel(value.dispositionTypeCode);
   const sortBlock = isSort ? sortSelectionError(value.sortLotIds, lots.length) : undefined;
   const isAllSelected = isSort && lots.length > 0 && value.sortLotIds.length >= lots.length;
   const saveDescribedBy = isLocked
@@ -151,7 +160,11 @@ export const DecisionFormPane = ({
 
   return (
     <div className="disposition-decision-form" role="group" aria-label={t.panes.decision}>
-      <SaveErrorBanner error={writeError} onReload={onReload} />
+      {writeError !== null && (
+        <div ref={errorRef} className="disposition-save-error">
+          <SaveErrorBanner error={writeError} onReload={onReload} />
+        </div>
+      )}
 
       <div className="disposition-decision-top">
         <div className="field-cell disposition-type-cell">
@@ -369,11 +382,9 @@ export const DecisionFormPane = ({
         {effect !== undefined && (
           <span id={qtyNoteId} className="iqc-inspection-action-note" data-tone="info">
             <Icon name="info" size={14} aria-hidden />
-            {t.form.wholeEffect(
-              lots.length,
-              dispositionOptions.find((option) => option.value === value.dispositionTypeCode)
-                ?.label ?? dispositionTypeLabel(value.dispositionTypeCode),
-            )}
+            {removedLotCount > 1
+              ? t.form.pooledEffect(removedLotCount, remainingText, pickedTypeLabel)
+              : t.form.wholeEffect(lots.length, pickedTypeLabel)}
           </span>
         )}
         {isSort && (

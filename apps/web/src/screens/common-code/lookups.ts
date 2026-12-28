@@ -1,9 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchDepartmentList } from '../../patterns/department-list';
+import { fetchBusinessUnitList } from '../../patterns/business-unit-list';
+import { fetchPlantList } from '../../patterns/plant-list';
 import { runRequest } from '../../patterns/request';
 import { departmentKeys } from './department-queries';
 import type { LookupEntry, PageMeta } from './types';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 export interface LookupResult {
   entries: LookupEntry[];
@@ -29,10 +33,7 @@ export const useBusinessUnitOptions = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.businessUnits,
     enabled,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/business-units', { params: { query: { includeInactive: true } } }),
-      ),
+    queryFn: (context) => fetchBusinessUnitList(context, client, { includeInactive: true }),
   });
 
   const data = query.data;
@@ -56,10 +57,7 @@ export const useDepartmentOptions = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: departmentKeys.options,
     enabled,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/departments', { params: { query: { includeInactive: true } } }),
-      ),
+    queryFn: (context) => fetchDepartmentList(context, client, { includeInactive: true }),
   });
 
   const data = query.data;
@@ -83,8 +81,7 @@ export const usePlantOptions = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.plants,
     enabled,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/plants', { params: { query: { includeInactive: true } } })),
+    queryFn: (context) => fetchPlantList(context, client, { includeInactive: true }),
   });
 
   const data = query.data;
@@ -108,9 +105,14 @@ export const useProcessOptions = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.processes,
     enabled,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/processes', { params: { query: { includeInactive: true } } }),
+    queryFn: ({ signal }) =>
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/processes', {
+            params: { query: { includeInactive: true, page, size } },
+            signal,
+          }),
+        ),
       ),
   });
 
@@ -136,11 +138,14 @@ export const useActiveUserOptions = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.activeUsers,
     enabled,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/app/users', {
-          params: { query: { includeInactive: false, size: 200 } },
-        }),
+    queryFn: ({ signal }) =>
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/app/users', {
+            params: { query: { includeInactive: false, page, size } },
+            signal,
+          }),
+        ),
       ),
   });
 

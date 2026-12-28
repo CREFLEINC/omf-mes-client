@@ -24,7 +24,7 @@ export const useNotificationEventOptions = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.events,
-    queryFn: () => runRequest(() => client.GET('/app/notification-events')),
+    queryFn: ({ signal }) => runRequest(() => client.GET('/app/notification-events', { signal })),
   });
 
   return {

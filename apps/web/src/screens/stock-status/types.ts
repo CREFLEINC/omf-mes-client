@@ -1,4 +1,8 @@
-import type { components, InventoryBalanceForward } from '@omf-mes/api-client';
+import type {
+  components,
+  InventoryBalanceForward,
+  InventoryTransactionLineEntry,
+} from '@omf-mes/api-client';
 
 type InventoryBalanceResponse = InventoryBalanceForward;
 type LotDetailResponse = components['schemas']['LotDetailResponse'];
@@ -21,6 +25,8 @@ export interface BalanceView {
   locationCode: string | null;
   locationName: string | null;
   locationAliasName?: string | null;
+  warehouseName?: string | null;
+  itemSpec?: string | null;
   lotId: number | null;
   lotNo: string | null;
   qualityStatusCode: string | null;
@@ -51,6 +57,8 @@ export const toBalanceView = (data: InventoryBalanceResponse): BalanceView => ({
   locationCode: data.locationCode ?? null,
   locationName: data.locationName ?? null,
   locationAliasName: data.locationAliasName ?? null,
+  warehouseName: data.warehouseName ?? null,
+  itemSpec: data.itemSpec ?? null,
   lotId: data.lotId ?? null,
   lotNo: data.lotNo ?? null,
   qualityStatusCode: data.qualityStatusCode ?? null,
@@ -184,11 +192,25 @@ export const toTransactionView = (data: InventoryTransactionResponse): Transacti
   isReversal: (data.reversalOfTransactionId ?? null) !== null,
 });
 
-export const toTransactionRowKey = (row: TransactionView): string =>
-  [toIdentityKey(row.businessDate), toIdentityKey(row.inventoryTransactionId)].join(':');
+export type HistoryLineView = Omit<
+  InventoryTransactionLineEntry,
+  'sourceDocumentId' | 'reversalOfTransactionId'
+> & { isReversal: boolean };
 
-export interface TransactionListResult {
-  items: TransactionView[];
+export const toHistoryLineView = ({
+  sourceDocumentId: _sourceDocumentId,
+  reversalOfTransactionId,
+  ...line
+}: InventoryTransactionLineEntry): HistoryLineView => ({
+  ...line,
+  isReversal: reversalOfTransactionId !== null,
+});
+
+export const toHistoryLineKey = (row: HistoryLineView): string =>
+  [toIdentityKey(row.businessDate), toIdentityKey(row.inventoryTransactionLineId)].join(':');
+
+export interface HistoryLineListResult {
+  items: HistoryLineView[];
   page: PageMeta;
 }
 

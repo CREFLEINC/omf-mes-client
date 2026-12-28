@@ -13,10 +13,12 @@ import {
   type StubRoute,
 } from '../../test/api-harness';
 import { PopStockInquiryScreen } from './screen';
+import { calendarWeek } from '../pop-work-history/period';
 
 const t = messages.popStockInquiry;
 const history = messages.popWorkHistory;
 const material = messages.stockStatus.material;
+const nav = messages.screenPatterns.pageNav;
 
 const IDENTITY: PopIdentity = {
   terminalId: 101,
@@ -121,6 +123,34 @@ const ITEM_A_LOTS = [
   }),
 ];
 
+const ITEM_A_LAST_LOT = balance({
+  groupBy: 'LOCATION',
+  lotId: 9004,
+  lotNo: 'SYN-ITEM-A|1000|261201|SYN-P|0003',
+  locationId: 61,
+  locationCode: 'SYN-Z01-R001',
+  onHandQty: 500,
+  availableQty: 500,
+  blockedQty: 0,
+  qualityStatusCode: 'NORMAL',
+});
+
+const ITEM_B_ARRIVING_LOT = balance({
+  groupBy: 'LOCATION',
+  itemId: 702,
+  itemCode: 'SYN-ITEM-B',
+  itemName: '합성 품목 B',
+  lotId: 9003,
+  lotNo: 'SYN-ITEM-B|120|261224|SYN-P|0001',
+  locationId: 62,
+  locationCode: 'SYN-STAGING',
+  onHandQty: 0,
+  availableQty: 0,
+  blockedQty: 0,
+  inTransitQty: 120,
+  qualityStatusCode: 'NORMAL',
+});
+
 const LOCATIONS = [
   {
     locationId: 61,
@@ -142,6 +172,32 @@ const LOCATIONS = [
   },
 ];
 
+const placeOf = (locationId: number, locationCode: string, aliasName: string | null = null) => ({
+  locationId,
+  locationCode,
+  locationName: locationCode,
+  aliasName,
+});
+
+const ZONE = placeOf(50, 'SYN-Z01', 'A');
+const RACK = placeOf(51, 'SYN-Z01-R01', 'A-01');
+
+const LOCATION_STOCKS = [
+  { location: placeOf(62, 'SYN-STAGING', '적치 대기'), zone: null, rack: null, level: null },
+  { location: placeOf(61, 'SYN-Z01-R001', '1열 1단'), zone: ZONE, rack: RACK, level: '1' },
+].map((row) => ({
+  ...row,
+  stock: ITEM_A_LOTS.find((lot) => lot['locationId'] === row.location.locationId) ?? null,
+}));
+
+const LOCATION_LAST_ROW = {
+  location: placeOf(63, 'SYN-Z01-R002', '1열 2단'),
+  zone: ZONE,
+  rack: RACK,
+  level: '2',
+  stock: { ...ITEM_A_LAST_LOT, locationId: 63 },
+};
+
 const pathOf = (request: Request): string => new URL(request.url).pathname;
 const searchOf = (request: Request): URLSearchParams => new URL(request.url).searchParams;
 
@@ -152,11 +208,16 @@ interface Sent {
 }
 
 interface Options {
+  historyCalls?: URLSearchParams[];
   balanceCalls?: URLSearchParams[];
+  locationCalls?: URLSearchParams[];
+  locationTotal?: number;
   identity?: PopIdentity;
   sent?: Sent[];
   materialCalls?: URLSearchParams[];
   hasNoBom?: boolean;
+  itemTotal?: number;
+  lotTotal?: number;
   movementCalls?: { path: string; search: URLSearchParams }[];
 }
 
@@ -254,7 +315,80 @@ const movementBody = (path: string): Record<string, unknown> => {
   };
 };
 
+const historyEnd = (warehouseId: number, inventoryStatusCode: string) => ({
+  warehouseId,
+  warehouseCode: `SYN-WH${String(warehouseId)}`,
+  warehouseName: '합성 창고',
+  locationId: 61,
+  locationCode: 'SYN-Z01-R001',
+  locationAliasName: null,
+  qualityStatusCode: 'NORMAL',
+  inventoryStatusCode,
+  qtyAfterTransaction: null,
+});
+
+const historyLine = (inventoryTransactionLineId: number, fields: Record<string, unknown>) => ({
+  inventoryTransactionLineId,
+  inventoryTransactionId: inventoryTransactionLineId,
+  businessDate: '2026-12-02',
+  lineNo: 1,
+  transactionNo: `SYN-TX-${String(inventoryTransactionLineId)}`,
+  sourceDocumentTypeCode: 'GOODS_ISSUE',
+  sourceDocumentId: 1,
+  statusCode: 'POSTED',
+  occurredAt: '2026-12-02T01:00:00Z',
+  reversalOfTransactionId: null,
+  itemId: 701,
+  itemCode: 'SYN-ITEM-A',
+  itemName: '합성 품목 A',
+  lotId: 9001,
+  lotNo: 'SYN-ITEM-A|1000|261201|SYN-P|0001',
+  uomCode: 'EA',
+  from: null,
+  to: null,
+  ...fields,
+});
+
+const HISTORY_LINES = [
+  historyLine(4, {
+    transactionTypeCode: 'GOODS_ISSUE',
+    directionCode: 'MOVE',
+    qty: 700,
+    from: historyEnd(22, 'AVAILABLE'),
+    to: historyEnd(21, 'IN_TRANSIT'),
+  }),
+  historyLine(3, {
+    transactionTypeCode: 'LOT_SPLIT',
+    directionCode: 'OUT',
+    qty: 600,
+    from: historyEnd(21, 'AVAILABLE'),
+  }),
+  historyLine(2, {
+    transactionTypeCode: 'SHOPFLOOR_RECEIPT',
+    directionCode: 'OUT',
+    qty: 500,
+    reversalOfTransactionId: 1,
+    from: historyEnd(21, 'AVAILABLE'),
+  }),
+  historyLine(1, {
+    transactionTypeCode: 'SHOPFLOOR_RECEIPT',
+    directionCode: 'IN',
+    qty: 500,
+    to: historyEnd(21, 'AVAILABLE'),
+  }),
+];
+
 const routes = (options: Options): StubRoute[] => [
+  {
+    match: (request) => pathOf(request) === '/inventory/transaction-lines',
+    respond: (request) => {
+      options.historyCalls?.push(searchOf(request));
+      return jsonResponse({
+        items: HISTORY_LINES,
+        page: { page: 1, size: 50, total: HISTORY_LINES.length },
+      });
+    },
+  },
   {
     match: (request) => pathOf(request).startsWith('/logistics/warehouse-movement'),
     respond: (request) => {
@@ -372,6 +506,7 @@ const routes = (options: Options): StubRoute[] => [
             isActive: true,
           },
         ],
+        page: { page: 1, size: 200, total: 2 },
       }),
   },
   {
@@ -379,24 +514,73 @@ const routes = (options: Options): StubRoute[] => [
     respond: (request) => {
       const search = searchOf(request);
       options.balanceCalls?.push(search);
-      const page = (items: unknown[], summary = SUMMARY) =>
+      const page = (items: unknown[], summary = SUMMARY, total = items.length) =>
         jsonResponse({
           summary,
           items,
-          page: { page: 1, size: 20, total: items.length },
+          page: { page: 1, size: 20, total },
           expiryUnknownCount: 0,
         });
 
+      const blockedOnly = search.get('blockedOnly') === 'true';
+
       if (search.get('groupBy') === 'ITEM') {
         const itemId = search.get('itemId');
+        const q = search.get('q') ?? '';
         return page(
-          itemId === null ? ITEM_ROWS : ITEM_ROWS.filter((row) => String(row.itemId) === itemId),
+          ITEM_ROWS.filter(
+            (row) =>
+              (itemId === null || String(row.itemId) === itemId) &&
+              `${row.itemCode} ${row.itemName}`.includes(q) &&
+              (!blockedOnly || Number(row.blockedQty) > 0),
+          ),
+          SUMMARY,
+          options.itemTotal,
         );
+      }
+      if (options.lotTotal !== undefined && search.get('page') === '2') {
+        return page([ITEM_A_LAST_LOT], SUMMARY, options.lotTotal);
       }
       if (search.get('locationId') === '62') {
         return page([ITEM_A_LOTS[1]], { ...SUMMARY, lotCount: 1, itemCount: 1 });
       }
-      return page(search.get('itemId') === '701' ? ITEM_A_LOTS : []);
+      if (search.get('itemId') === '702') return page([ITEM_B_ARRIVING_LOT]);
+      if (blockedOnly && search.get('itemId') === '701') {
+        const blocked = ITEM_A_LOTS.filter((row) => Number(row.blockedQty) > 0);
+        return page(blocked, { ...SUMMARY, lotCount: blocked.length });
+      }
+      return page(search.get('itemId') === '701' ? ITEM_A_LOTS : [], SUMMARY, options.lotTotal);
+    },
+  },
+  {
+    match: (request) => pathOf(request) === '/inventory/location-stocks',
+    respond: (request) => {
+      const search = searchOf(request);
+      options.locationCalls?.push(search);
+      const items =
+        search.get('page') === '2'
+          ? [LOCATION_LAST_ROW]
+          : LOCATION_STOCKS.filter(({ location }) =>
+              location.aliasName?.includes(search.get('q') ?? ''),
+            );
+      return jsonResponse({
+        items,
+        page: { page: 1, size: 100, total: options.locationTotal ?? items.length },
+        summary: { locationCount: items.length, lotCount: items.length },
+      });
+    },
+  },
+  {
+    match: (request) => pathOf(request) === '/inventory/location-stock-zones',
+    respond: (request) => {
+      const isFound = '1열 1단'.includes(searchOf(request).get('q') ?? '');
+      return jsonResponse({
+        locationCount: isFound ? 2 : 0,
+        unzonedCount: isFound ? 1 : 0,
+        items: isFound
+          ? [{ zone: ZONE, locationCount: 1, racks: [{ rack: RACK, locationCount: 1 }] }]
+          : [],
+      });
     },
   },
   {
@@ -420,6 +604,7 @@ const routes = (options: Options): StubRoute[] => [
             uomCode: 'EA',
             onHandQty: 3000,
             availableQty: 2000,
+            inTransitQty: 750,
             openPurchaseQty: 0,
             status: 'SHORT',
             unitRequiredQty: 3,
@@ -463,7 +648,9 @@ const routes = (options: Options): StubRoute[] => [
           page: { total: 1 },
         });
       }
-      const items = ITEM_ROWS.filter((row) => row.itemCode === q).map((row) => ({
+      const items = ITEM_ROWS.filter(
+        (row) => q !== null && `${row.itemCode} ${row.itemName}`.includes(q),
+      ).map((row) => ({
         itemId: row.itemId,
         itemCode: row.itemCode,
         itemName: row.itemName,
@@ -565,6 +752,7 @@ describe('P-06-02 재고 조회', () => {
     const grid = await screen.findByRole('table', { name: t.materialTable });
 
     expect(await within(grid).findByRole('cell', { name: material.status.short })).toBeVisible();
+    expect(within(grid).getByRole('cell', { name: '750' })).toBeInTheDocument();
 
     const qty = screen.getByRole('textbox', { name: t.finished.productionQty });
     await user.clear(qty);
@@ -634,6 +822,221 @@ describe('P-06-02 재고 조회', () => {
     expect(requested).toHaveClass('psi-bad');
   });
 
+  it('머리글을 누르면 그 열로 정렬하고 다시 누르면 순서를 뒤집으며 초기화하면 처음 순서로 돌아간다', async () => {
+    const user = userEvent.setup();
+    const balanceCalls: URLSearchParams[] = [];
+    renderScreen({ balanceCalls });
+    const lastSort = () => balanceCalls.at(-1)?.get('sort') ?? null;
+
+    const grid = await screen.findByRole('table', { name: t.itemTable.label });
+    const onHand = within(grid).getByRole('columnheader', { name: t.itemTable.onHand });
+    await user.click(within(onHand).getByRole('button'));
+    await waitFor(() => {
+      expect(lastSort()).toBe('onHandQty,desc');
+    });
+    await user.click(within(onHand).getByRole('button'));
+    await waitFor(() => {
+      expect(lastSort()).toBe('onHandQty,asc');
+    });
+    expect(onHand).toHaveAttribute('aria-sort', 'ascending');
+
+    await user.click(screen.getByRole('button', { name: t.search.reset }));
+    expect(onHand).toHaveAttribute('aria-sort', 'none');
+  });
+
+  it('LOT 순서를 바꿔도 라벨을 출력하려고 고른 LOT 은 그대로다', async () => {
+    const user = userEvent.setup();
+    const balanceCalls: URLSearchParams[] = [];
+    renderScreen({ balanceCalls });
+    const lot = { name: t.detail.select('SYN-ITEM-A|1000|261201|SYN-P|0002') };
+
+    await user.click(await screen.findByRole('cell', { name: 'SYN-ITEM-A' }));
+    await user.click(await screen.findByRole('checkbox', lot));
+    const grid = screen.getByRole('table', { name: t.detail.label });
+    await user.click(within(grid).getByRole('button', { name: t.detail.onHand }));
+
+    await waitFor(() => {
+      expect(balanceCalls.at(-1)?.get('sort')).toBe('onHandQty,desc');
+    });
+    expect(balanceCalls.at(-1)?.get('itemId')).toBe('701');
+    expect(await screen.findByRole('checkbox', lot)).toBeChecked();
+  });
+
+  describe('PC 모드 쪽 이동', () => {
+    const navOf = (label: string) => {
+      const section = screen.getByRole('table', { name: label }).closest('section');
+      if (section === null) throw new Error('목록 구역이 없습니다.');
+
+      return within(within(section).getByRole('navigation', { name: nav.label }));
+    };
+
+    it('100건씩 받고 다음 쪽 번호를 이어서 매기며 정렬이나 건수를 바꾸면 첫 쪽으로 돌아간다', async () => {
+      const user = userEvent.setup();
+      const balanceCalls: URLSearchParams[] = [];
+      renderScreen({ balanceCalls, itemTotal: 250 });
+      const lastPage = () => {
+        const search = balanceCalls.at(-1);
+
+        return [search?.get('page'), search?.get('size')];
+      };
+
+      await screen.findByRole('cell', { name: 'SYN-ITEM-A' });
+      const items = navOf(t.itemTable.label);
+      expect(lastPage()).toEqual(['1', '100']);
+      expect(items.getByText(nav.position(1, 3))).toBeInTheDocument();
+      expect(items.getByRole('button', { name: nav.prev })).toBeDisabled();
+
+      await user.click(items.getByRole('button', { name: nav.last }));
+      await waitFor(() => {
+        expect(lastPage()).toEqual(['3', '100']);
+      });
+      expect(await screen.findByRole('cell', { name: '201' })).toBeInTheDocument();
+      expect(navOf(t.itemTable.label).getByRole('button', { name: nav.next })).toBeDisabled();
+
+      await user.click(
+        within(screen.getByRole('table', { name: t.itemTable.label })).getByRole('button', {
+          name: t.itemTable.onHand,
+        }),
+      );
+      await waitFor(() => {
+        expect(lastPage()).toEqual(['1', '100']);
+      });
+
+      await user.click(navOf(t.itemTable.label).getByRole('button', { name: nav.next }));
+      await user.selectOptions(
+        navOf(t.itemTable.label).getByRole('combobox', { name: nav.pageSize }),
+        '200',
+      );
+      await waitFor(() => {
+        expect(lastPage()).toEqual(['1', '200']);
+      });
+    });
+
+    it('최근 입출고 기간을 서버에 보내고 보고 있는 쪽만 받는다', async () => {
+      const user = userEvent.setup();
+      const balanceCalls: URLSearchParams[] = [];
+      renderScreen({ balanceCalls, itemTotal: 250 });
+      const { from, to } = calendarWeek();
+      const calls = () =>
+        balanceCalls.map((search) => [
+          search.get('page'),
+          search.get('size'),
+          search.get('lastTransactionDateFrom'),
+          search.get('lastTransactionDateTo'),
+        ]);
+
+      await screen.findByRole('cell', { name: 'SYN-ITEM-A' });
+      await user.click(navOf(t.itemTable.label).getByRole('button', { name: nav.next }));
+      await waitFor(() => {
+        expect(calls()).toHaveLength(2);
+      });
+      const [field] = screen.getAllByRole('group', { name: history.period.by.moved });
+      await user.click(
+        within(field as HTMLElement).getByRole('button', { name: history.period.units.week }),
+      );
+      await waitFor(() => {
+        expect(calls()).toHaveLength(3);
+      });
+      await user.click(navOf(t.itemTable.label).getByRole('button', { name: nav.next }));
+      await waitFor(() => {
+        expect(calls()).toEqual([
+          ['1', '100', null, null],
+          ['2', '100', null, null],
+          ['1', '100', from, to],
+          ['2', '100', from, to],
+        ]);
+      });
+    });
+
+    it('위치별 보기는 고른 조건을 서버에 보내고 조건을 바꾸면 첫 쪽으로 돌아간다', async () => {
+      const user = userEvent.setup();
+      const locationCalls: URLSearchParams[] = [];
+      renderScreen({ locationCalls, locationTotal: 250 });
+      const expectSent = async (expected: Record<string, string>) => {
+        await waitFor(() => {
+          expect(Object.fromEntries(locationCalls.at(-1) ?? [])).toEqual({
+            warehouseId: '21',
+            size: '100',
+            ...expected,
+          });
+        });
+      };
+      const zones = messages.popLocationLabel.zone;
+
+      await user.click(await screen.findByRole('button', { name: t.views.location }));
+      await expectSent({ stock: 'ALL', page: '1' });
+
+      await screen.findByRole('cell', { name: '1열 1단' });
+      await user.click(navOf(t.locationTable.stockTitle).getByRole('button', { name: nav.next }));
+      await expectSent({ stock: 'ALL', page: '2' });
+      expect(await screen.findByRole('cell', { name: '101' })).toBeInTheDocument();
+
+      const tree = within(screen.getByRole('list', { name: zones.heading }));
+      await user.click(tree.getByRole('button', { name: new RegExp(zones.none, 'u') }));
+      await expectSent({ stock: 'ALL', unzoned: 'true', page: '1' });
+
+      await user.click(tree.getByRole('button', { name: new RegExp(zones.name('A'), 'u') }));
+      await expectSent({ stock: 'ALL', scopeLocationId: '50', page: '1' });
+      await user.click(tree.getByRole('button', { name: /A-01/u }));
+      await expectSent({ stock: 'ALL', scopeLocationId: '51', page: '1' });
+
+      await user.selectOptions(
+        screen.getByRole('combobox', { name: t.locationTable.stock }),
+        t.locationTable.stocks.stocked,
+      );
+      await user.selectOptions(
+        screen.getByRole('combobox', { name: t.lotStatus.label }),
+        await screen.findByRole('option', { name: '검사 대기' }),
+      );
+      await expectSent({
+        stock: 'STOCKED',
+        scopeLocationId: '51',
+        qualityStatusCode: 'INSPECTION_PENDING',
+        page: '1',
+      });
+    });
+
+    it('위치별 보기의 전체 선택은 보고 있는 쪽의 LOT 만 고르고 쪽을 넘겨도 유지한다', async () => {
+      const user = userEvent.setup();
+      renderScreen({ locationTotal: 101 });
+
+      await user.click(await screen.findByRole('button', { name: t.views.location }));
+      await user.click(await screen.findByRole('button', { name: /A-01|A 구역/u }));
+      await screen.findByRole('cell', { name: '1열 1단' });
+      await user.click(screen.getByRole('checkbox', { name: t.detail.selectAll }));
+      expect(screen.getByText(t.counts.picked(2))).toBeInTheDocument();
+
+      await user.click(navOf(t.locationTable.stockTitle).getByRole('button', { name: nav.next }));
+      expect(await screen.findByRole('cell', { name: '101' })).toBeInTheDocument();
+      expect(screen.getByText(t.counts.picked(2))).toBeInTheDocument();
+      expect(screen.getByRole('checkbox', { name: t.detail.selectAll })).not.toBeChecked();
+
+      await user.click(screen.getByRole('checkbox', { name: t.detail.selectAll }));
+      expect(screen.getByText(t.counts.picked(3))).toBeInTheDocument();
+    });
+
+    it('LOT 상세에서 쪽을 넘겨도 라벨을 출력하려고 고른 LOT 을 유지한다', async () => {
+      const user = userEvent.setup();
+      renderScreen({ lotTotal: 101 });
+
+      await user.click(await screen.findByRole('cell', { name: 'SYN-ITEM-A' }));
+      await screen.findByRole('cell', { name: 'SYN-ITEM-A|1000|261201|SYN-P|0002' });
+      await user.click(screen.getByRole('checkbox', { name: t.detail.selectAll }));
+      expect(screen.getByText(t.counts.picked(2))).toBeInTheDocument();
+
+      await user.click(navOf(t.detail.label).getByRole('button', { name: nav.next }));
+      expect(await screen.findByRole('cell', { name: '101' })).toBeInTheDocument();
+      expect(screen.getByText(t.counts.picked(2))).toBeInTheDocument();
+
+      await user.click(
+        screen.getByRole('checkbox', {
+          name: t.detail.select('SYN-ITEM-A|1000|261201|SYN-P|0003'),
+        }),
+      );
+      expect(screen.getByText(t.counts.picked(3))).toBeInTheDocument();
+    });
+  });
+
   it('방향키로 품목 줄을 옮기면 그 품목의 LOT 을 조회한다', async () => {
     const user = userEvent.setup();
     const balanceCalls: URLSearchParams[] = [];
@@ -665,7 +1068,8 @@ describe('P-06-02 재고 조회', () => {
   it('PC 위치별 보기는 일부만 입력한 위치 이름으로 찾는다', async () => {
     rememberPopViewMode('pc');
     const user = userEvent.setup();
-    renderScreen();
+    const locationCalls: URLSearchParams[] = [];
+    renderScreen({ locationCalls });
 
     await user.click(await screen.findByRole('button', { name: t.views.location }));
     const table = await screen.findByRole('table', { name: t.locationTable.stockTitle });
@@ -678,7 +1082,25 @@ describe('P-06-02 재고 조회', () => {
     expect(
       within(screen.getByRole('table', { name: t.locationTable.stockTitle })).getByText('1열 1단'),
     ).toBeInTheDocument();
+    expect(locationCalls.at(-1)?.get('q')).toBe('1열');
   });
+
+  it.each(['pc', 'pop'] as const)(
+    '%s 모드의 LOT별 재고에서 이동 중인 LOT 의 수량을 보인다',
+    async (mode) => {
+      rememberPopViewMode(mode);
+      const user = userEvent.setup();
+      renderScreen();
+
+      await user.click(await screen.findByText('SYN-ITEM-B'));
+      await waitFor(() => {
+        const lots = within(screen.getByRole('table', { name: t.detail.label }));
+
+        expect(lots.getByRole('columnheader', { name: t.itemTable.inTransit })).toBeInTheDocument();
+        expect(lots.getByRole('cell', { name: '120' })).toBeInTheDocument();
+      });
+    },
+  );
 
   it('창고가 없는 단말은 PC 모드에서도 완제품 조건을 보이지 않는다', async () => {
     rememberPopViewMode('pc');
@@ -699,6 +1121,124 @@ describe('P-06-02 재고 조회', () => {
     expect(balanceCalls.at(-1)?.get('itemId')).toBe('701');
     expect(balanceCalls.at(-1)?.get('sort')).toBe('lotCreatedAt');
   });
+
+  it('POP 모드에서 품목명 일부로 찾으면 그 글자로 재고를 거르고 하나뿐이면 바로 연다', async () => {
+    const user = userEvent.setup();
+    const balanceCalls: URLSearchParams[] = [];
+    rememberPopViewMode('pop');
+    renderScreen({ balanceCalls });
+
+    await user.type(await screen.findByLabelText(t.scan.label), '품목 B{Enter}');
+
+    await waitFor(() => {
+      expect(balanceCalls.some((search) => search.get('q') === '품목 B')).toBe(true);
+      expect(balanceCalls.at(-1)?.get('itemId')).toBe('702');
+    });
+    expect(screen.queryByRole('button', { name: 'SYN-ITEM-A' })).not.toBeInTheDocument();
+  });
+
+  it('POP 모드에서 맞는 품목이 하나도 없으면 목록은 두고 없다고 알린다', async () => {
+    const user = userEvent.setup();
+    const balanceCalls: URLSearchParams[] = [];
+    rememberPopViewMode('pop');
+    renderScreen({ balanceCalls });
+
+    await user.type(await screen.findByLabelText(t.scan.label), 'UNKNOWN{Enter}');
+
+    expect(await screen.findByText(t.scan.notFound('UNKNOWN'))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'SYN-ITEM-A' })).toBeInTheDocument();
+    expect(balanceCalls.every((search) => search.get('q') === null)).toBe(true);
+  });
+
+  it('POP 모드에서 보류만 보기를 켜면 보류 재고가 있는 품목과 보류 LOT 만 서버에 묻는다', async () => {
+    const user = userEvent.setup();
+    const balanceCalls: URLSearchParams[] = [];
+    rememberPopViewMode('pop');
+    renderScreen({ balanceCalls });
+
+    await screen.findByRole('button', { name: 'SYN-ITEM-B' });
+    await user.click(screen.getByRole('checkbox', { name: t.blockedOnly }));
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'SYN-ITEM-B' })).not.toBeInTheDocument();
+    });
+    await user.click(screen.getByRole('button', { name: 'SYN-ITEM-A' }));
+
+    const grid = await screen.findByRole('table', { name: t.detail.label });
+    expect(within(grid).getByText('검사 대기')).toBeInTheDocument();
+    expect(within(grid).queryByText('정상')).not.toBeInTheDocument();
+    expect(screen.getByText(t.summary.lots(1))).toBeInTheDocument();
+
+    const blockedCalls = balanceCalls.filter((search) => search.get('blockedOnly') === 'true');
+    expect(blockedCalls.map((search) => [search.get('groupBy'), search.get('page')])).toEqual([
+      ['ITEM', '1'],
+      ['LOCATION', '1'],
+    ]);
+    expect(blockedCalls.every((search) => search.get('includeZero') !== 'true')).toBe(true);
+    expect(
+      balanceCalls.filter(
+        (search) => search.get('groupBy') === 'LOCATION' && search.get('blockedOnly') === null,
+      ),
+    ).toHaveLength(1);
+  });
+
+  it('보류만 보기를 켠 채 LOT 을 스캔하면 보류가 아니어도 그 LOT 을 보인다', async () => {
+    const user = userEvent.setup();
+    rememberPopViewMode('pop');
+    renderScreen();
+
+    await user.click(await screen.findByRole('checkbox', { name: t.blockedOnly }));
+    await user.type(
+      screen.getByLabelText(t.scan.label),
+      'SYN-ITEM-A|1000|261201|SYN-P|0001{Enter}',
+    );
+
+    expect(
+      await screen.findByRole('checkbox', {
+        name: t.detail.select('SYN-ITEM-A|1000|261201|SYN-P|0001'),
+      }),
+    ).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: t.blockedOnly })).not.toBeChecked();
+  });
+
+  it.each(['pop', 'pc'] as const)(
+    '%s 모드에서 LOT 번호를 누르면 라벨 선택은 그대로 두고 선택한 창고의 입출고 내역을 연다',
+    async (mode) => {
+      const user = userEvent.setup();
+      const historyCalls: URLSearchParams[] = [];
+      const lotNo = 'SYN-ITEM-A|1000|261201|SYN-P|0001';
+      const { codeNames, reversalOf } = messages.stockStatus.history;
+      const types = codeNames.transactionType;
+      rememberPopViewMode(mode);
+      renderScreen({ historyCalls });
+
+      await user.click(
+        mode === 'pop'
+          ? await screen.findByRole('button', { name: 'SYN-ITEM-A' })
+          : await screen.findByRole('cell', { name: 'SYN-ITEM-A' }),
+      );
+      await user.click(await screen.findByRole('button', { name: lotNo }));
+
+      const dialog = await screen.findByRole('dialog', { name: t.lotHistory.title });
+      await waitFor(() => {
+        expect(within(dialog).getAllByRole('row')).toHaveLength(HISTORY_LINES.length + 1);
+      });
+      const [, moving, split, canceled, received] = within(dialog).getAllByRole('row');
+      const receipt = types.SHOPFLOOR_RECEIPT ?? '';
+      expect(moving).toHaveTextContent(`${types.GOODS_ISSUE ?? ''}${t.itemTable.inTransit}700`);
+      expect(split).toHaveTextContent(`${types.LOT_SPLIT ?? ''}−600`);
+      expect(canceled).toHaveTextContent(`${reversalOf(receipt)}−500`);
+      expect(received).toHaveTextContent(`${receipt}+500`);
+      expect(historyCalls[0]?.get('lotId')).toBe('9001');
+      expect(historyCalls[0]?.get('warehouseId')).toBe('21');
+      expect(historyCalls[0]?.has('excludeLotRestructure')).toBe(false);
+
+      await user.click(
+        within(dialog).getByRole('button', { name: messages.popUniform.dialog.close }),
+      );
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.getByRole('checkbox', { name: t.detail.select(lotNo) })).not.toBeChecked();
+    },
+  );
 
   describe('창고 간 수불', () => {
     const openMovement = async (warehouseId: number | null) => {

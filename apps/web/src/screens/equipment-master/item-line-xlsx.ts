@@ -1,4 +1,5 @@
-import { LOCALES, messages } from '@omf-mes/i18n';
+import { messages } from '@omf-mes/i18n';
+import { LOCALES } from '@omf-mes/i18n/locales';
 import type { Workbook } from 'exceljs';
 
 import { cellValueText, loadWorkbook, newWorkbook } from '../../patterns/xlsx-cell';

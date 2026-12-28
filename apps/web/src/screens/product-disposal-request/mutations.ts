@@ -1,6 +1,7 @@
 import { createIdempotencyKey, type ApiError, type components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
+import { PENDING_COUNTS_KEY } from '../../patterns/pending-counts-key';
 import { useRef, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -283,6 +284,7 @@ export const useDisposalBatchRequest = () => {
       setOutcomes(results);
       void queryClient.invalidateQueries({ queryKey: disposalRequestKeys.all });
       void queryClient.invalidateQueries({ queryKey: APPROVAL_INBOX_KEY });
+      void queryClient.invalidateQueries({ queryKey: PENDING_COUNTS_KEY });
     }
     return results;
   };

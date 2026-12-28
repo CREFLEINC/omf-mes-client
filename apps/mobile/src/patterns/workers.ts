@@ -13,13 +13,13 @@ export const useWorkerId = (workerNo: string | null): UseQueryResult<number | nu
   return useQuery({
     queryKey: workerKeys.byNo(workerNo),
     enabled: workerNo !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workerNo === null) {
         throw new Error('사번을 확인하기 전에는 작업자를 조회하지 않습니다.');
       }
 
       const data = await runRequest(() =>
-        client.GET('/mdm/workers', { params: { query: { q: workerNo } } }),
+        client.GET('/mdm/workers', { params: { query: { q: workerNo } }, signal }),
       );
 
       return data.items.find((worker) => worker.workerNo === workerNo)?.workerId ?? null;

@@ -6,38 +6,38 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { PopIdentityProvider } from '../../patterns/pop-identity';
 import { PuToastHost } from '../../patterns/pop-uniform';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
-import { splitLot } from '../goods-issue-qr/split-fixtures';
+import { PRINTED_ISSUE, splitLot } from '../goods-issue-qr/split-fixtures';
 import { directLot } from '../pop-direct-lot-label/direct-fixtures';
+import { weekPeriod } from '../pop-work-history/period';
+import { directRow, printLabelStub, splitRow } from './label-fixtures';
 import { PcLabelPrint } from './pc-screen';
 
 const t = messages.popLabelPrint;
 const issue = messages.goodsIssueQr;
+const nav = messages.screenPatterns.pageNav;
 
 const SPLIT = splitLot({ lotId: 3, splitAt: '2026-12-24T03:05:00Z' });
 const DIRECT = directLot({ lotId: 8, lotNo: 'SYN-DR-M-0008' });
+
+const LIST = 'warehouseId=51&labelState=UNPRINTED&sort=NEWEST&page=1&size=100';
 
 afterEach(() => {
   delete window.pop;
 });
 
-const setup = ({ isPrintBroken = false } = {}) => {
+const setup = ({
+  isPrintBroken = false,
+  labels = [splitRow(SPLIT), directRow(DIRECT)],
+  batches = [],
+  holdSiblings,
+}: {
+  isPrintBroken?: boolean;
+  labels?: Parameters<typeof printLabelStub>[0];
+  batches?: string[];
+  holdSiblings?: Promise<void>;
+} = {}) => {
   const issued: unknown[] = [];
-  const lists: URL[] = [];
-  const listOf = (path: string, items: unknown[]) => ({
-    match: (request: Request) => new URL(request.url).pathname === path,
-    respond: (request: Request) => {
-      const url = new URL(request.url);
-      const shown = url.searchParams.get('labelState') === 'UNPRINTED' ? items : [];
-
-      lists.push(url);
-
-      return jsonResponse({
-        items: shown,
-        page: { page: 1, size: 200, total: shown.length },
-        unprintedCount: items.length,
-      });
-    },
-  });
+  const calls: string[] = [];
 
   window.pop = {
     rendition: {
@@ -66,9 +66,24 @@ const setup = ({ isPrintBroken = false } = {}) => {
           match: (request) => new URL(request.url).pathname.endsWith('/accessible-screens'),
           respond: () => jsonResponse({ screenCodes: ['P-01-02', 'P-06-03'], items: [] }),
         },
-        listOf('/logistics/split-material-lots', [SPLIT]),
-        listOf('/logistics/goods-issue-bundles', []),
-        listOf('/inventory/stock-direct-registration-lots', [DIRECT]),
+        printLabelStub(labels, (search) => {
+          calls.push(decodeURIComponent(search.toString()));
+
+          return search.has('lotIds') ? holdSiblings : undefined;
+        }),
+        {
+          match: (request) =>
+            new URL(request.url).pathname === '/inventory/stock-direct-registration-lots',
+          respond: (request) => {
+            const batchNo = new URL(request.url).searchParams.get('batchNo') ?? '';
+
+            return jsonResponse({
+              items: [],
+              page: { page: 1, size: 1, total: batches.includes(batchNo) ? 1 : 0 },
+              unprintedCount: 0,
+            });
+          },
+        },
         {
           match: (request) => new URL(request.url).pathname === '/app/printers',
           respond: () => jsonResponse({ items: [] }),
@@ -102,7 +117,7 @@ const setup = ({ isPrintBroken = false } = {}) => {
     },
   );
 
-  return { issued, lists };
+  return { issued, calls };
 };
 
 const pickAll = async () => {
@@ -117,7 +132,7 @@ const pickAll = async () => {
 
 describe('PC 모드 라벨 출력', () => {
   it('종류가 다른 라벨을 한 목록에서 골라 한 번에 발행한다', async () => {
-    const { issued, lists } = setup();
+    const { issued, calls } = setup();
     const user = await pickAll();
 
     await user.keyboard('{F9}');
@@ -127,11 +142,9 @@ describe('PC 모드 라벨 출력', () => {
       expect.objectContaining({ targets: [expect.objectContaining({ targetId: 3 })] }),
       expect.objectContaining({ targets: [expect.objectContaining({ targetId: 8 })] }),
     ]);
-    expect(
-      lists
-        .find((url) => url.pathname === '/inventory/stock-direct-registration-lots')
-        ?.searchParams.get('warehouseId'),
-    ).toBe('51');
+    await waitFor(() => {
+      expect(calls).toEqual([LIST, LIST]);
+    });
   });
 
   it('인쇄가 실패하면 다음 종류의 라벨도 발행하지 않는다', async () => {
@@ -143,5 +156,167 @@ describe('PC 모드 라벨 출력', () => {
     await waitFor(() => {
       expect(issued).toHaveLength(1);
     });
+  });
+
+  const boxOf = (lotNo: string) =>
+    screen.findByRole('checkbox', { name: issue.table.choose(lotNo) });
+  const searchBox = () =>
+    screen.getByRole('textbox', { name: messages.popStockInquiry.search.label });
+  const targetIds = (issued: unknown[]) =>
+    (issued as { targets: { targetId: number }[] }[]).map((each) => each.targets[0]?.targetId);
+
+  it('쪽 경계에 걸친 봉지도 함께 고르고, 쪽을 넘겨도 고른 라벨을 발행한다', async () => {
+    const lotNoOf = (lotId: number) => `SYN-LOT-${String(lotId)}`;
+    const { issued, calls } = setup({
+      labels: Array.from({ length: 201 }, (_each, index) => {
+        const lotId = 1001 + index;
+
+        return splitRow(
+          splitLot({
+            lotId,
+            lotNo: lotNoOf(lotId),
+            splitAt: `2026-12-24T03:${String(59 - Math.floor(index / 4)).padStart(2, '0')}:00Z`,
+          }),
+          [1100, 1101, 1102].includes(lotId) ? [1100, 1101, 1102] : [lotId],
+        );
+      }),
+    });
+    const user = userEvent.setup();
+
+    await user.click(await boxOf(lotNoOf(1100)));
+    await screen.findByText(issue.pc.picked(3));
+    expect(calls.at(-1)).toBe('warehouseId=51&lotIds=1101,1102&size=200');
+
+    await user.click(screen.getByRole('button', { name: nav.last }));
+    await user.click(await boxOf(lotNoOf(1201)));
+    expect(screen.getByRole('cell', { name: '201' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: nav.prev }));
+    expect(await boxOf(lotNoOf(1101))).toBeChecked();
+    await user.click(await boxOf(lotNoOf(1102)));
+    await user.keyboard('{F9}');
+
+    await screen.findByText(t.printed(3));
+    expect(targetIds(issued).sort()).toEqual([1100, 1101, 1201]);
+    expect(calls).toContain('warehouseId=51&labelState=UNPRINTED&sort=NEWEST&page=3&size=100');
+  });
+
+  it('스캔한 라벨을 서버에서 찾아 골라 두고, 이어서 스캔한 라벨과 함께 발행한다', async () => {
+    const { issued, calls } = setup();
+    const user = userEvent.setup();
+
+    await boxOf(SPLIT.lotNo);
+    await user.click(screen.getByRole('button', { name: new RegExp(t.kinds.direct, 'u') }));
+    await user.click(searchBox());
+    await user.paste(SPLIT.lotNo);
+    await user.keyboard('{Enter}');
+    await screen.findByText(issue.pc.picked(1));
+    expect(calls).toContain(`warehouseId=51&code=${SPLIT.lotNo}`);
+    await waitFor(() => {
+      expect(calls.at(-1)).toContain(`q=${SPLIT.lotNo}`);
+    });
+    expect(calls.at(-1)).not.toContain('kind=');
+    await user.type(searchBox(), `${DIRECT.lotNo}{Enter}`);
+    await screen.findByText(issue.pc.picked(2));
+    await user.keyboard('{F9}');
+    await screen.findByText(t.printed(2));
+    expect(targetIds(issued)).toEqual([3, 8]);
+  });
+
+  it('화면에 보이는 라벨을 스캔하면 목록을 그대로 두고 고른 뒤 검색 칸을 비운다', async () => {
+    const { calls } = setup();
+    const user = userEvent.setup();
+
+    await boxOf(SPLIT.lotNo);
+    await user.click(searchBox());
+    await user.paste(SPLIT.lotNo);
+    await user.keyboard('{Enter}');
+
+    await screen.findByText(issue.pc.picked(1));
+    expect(await boxOf(SPLIT.lotNo)).toBeChecked();
+    expect(searchBox()).toHaveValue('');
+    expect(calls).toEqual([LIST, `warehouseId=51&code=${SPLIT.lotNo}`]);
+  });
+
+  it('기간 밖에 출력한 라벨을 스캔하면 출력한 날의 출력 완료 목록을 보인다', async () => {
+    const old = splitLot({ lotId: 5, lotNo: 'SYN-OLD-0005', labelIssue: PRINTED_ISSUE });
+    const { calls } = setup({ labels: [splitRow(SPLIT), splitRow(old)] });
+    const user = userEvent.setup();
+
+    await boxOf(SPLIT.lotNo);
+    await user.type(searchBox(), `${old.lotNo}{Enter}`);
+
+    expect(await boxOf(old.lotNo)).not.toBeChecked();
+    await waitFor(() => {
+      expect(calls.at(-1)).toBe(
+        `warehouseId=51&labelState=PRINTED&dateFrom=2026-11-17&dateTo=2026-11-17&q=${old.lotNo}&sort=NEWEST&page=1&size=100`,
+      );
+    });
+  });
+
+  it('등록 묶음 번호를 스캔하면 그 묶음의 직접 등록 라벨만 받고, 없는 번호는 알린다', async () => {
+    const { calls } = setup({ batches: ['SYN-BATCH-1'] });
+    const user = userEvent.setup();
+
+    await boxOf(SPLIT.lotNo);
+    await user.type(searchBox(), 'SYN-NONE{Enter}');
+    expect(await screen.findByText(t.notFound('SYN-NONE'))).toBeInTheDocument();
+    expect(searchBox()).toHaveValue('');
+
+    await user.type(searchBox(), 'SYN-BATCH-1{Enter}');
+    await waitFor(() => {
+      expect(calls.at(-1)).toBe(
+        'warehouseId=51&labelState=UNPRINTED&kind=DIRECT&batchNo=SYN-BATCH-1&sort=PLACE&page=1&size=100',
+      );
+    });
+  });
+
+  it('검색어에 맞는 라벨이 출력 완료 쪽에만 있으면 그 목록으로 바로 갈 수 있다', async () => {
+    const recent = splitLot({
+      lotId: 6,
+      lotNo: 'SYN-RECENT-0006',
+      labelIssue: { ...PRINTED_ISSUE, lastIssuedAt: new Date().toISOString() },
+    });
+    const { calls } = setup({ labels: [splitRow(SPLIT), splitRow(recent)] });
+    const user = userEvent.setup();
+    const { from, to } = weekPeriod();
+
+    await boxOf(SPLIT.lotNo);
+    await user.type(searchBox(), 'RECENT');
+    await user.click(
+      await screen.findByRole('button', { name: issue.pc.showIn(issue.pc.states.PRINTED) }),
+    );
+    expect(await boxOf(recent.lotNo)).toBeInTheDocument();
+    expect(calls.slice(-2)).toEqual([
+      `warehouseId=51&labelState=UNPRINTED&q=RECENT&otherDateFrom=${from}&otherDateTo=${to}&sort=NEWEST&page=1&size=100`,
+      `warehouseId=51&labelState=PRINTED&dateFrom=${from}&dateTo=${to}&q=RECENT&sort=NEWEST&page=1&size=100`,
+    ]);
+  });
+
+  it('함께 나눈 봉지를 다 찾기 전에는 발행하지 않는다', async () => {
+    let release = (): void => undefined;
+    const holdSiblings = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const second = splitLot({ lotId: 4, lotNo: 'SYN-LOT-4', splitAt: '2026-12-24T03:05:00Z' });
+    const filler = Array.from({ length: 99 }, (_each, index) =>
+      splitRow(splitLot({ lotId: 100 + index, lotNo: `SYN-LOT-${String(100 + index)}` })),
+    );
+    const { issued } = setup({
+      labels: [...filler, splitRow(SPLIT, [3, 4]), splitRow(second, [3, 4])],
+      holdSiblings,
+    });
+    const user = userEvent.setup();
+
+    await user.click(await boxOf(SPLIT.lotNo));
+    await user.keyboard('{F9}');
+    await user.click(screen.getByRole('button', { name: issue.bar.clearSelection }));
+    await user.click(await boxOf(SPLIT.lotNo));
+    release();
+    await screen.findByText(issue.pc.picked(2));
+    expect(issued).toHaveLength(0);
+
+    await user.keyboard('{F9}');
+    await screen.findByText(t.printed(2));
+    expect(targetIds(issued)).toEqual([3, 4]);
   });
 });

@@ -2,7 +2,7 @@ import { AlertBanner, Button, Chip, Dialog, EmptyState } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
 import type { ReplenishmentHistoryRow, ReplenishmentRun } from './api-types';
-import { useWarehouseHistory } from './queries';
+import { useWarehouseHistory, WAREHOUSE_HISTORY_SIZE } from './queries';
 import { DialogWidthGrip } from '../../patterns/dialog-width-grip';
 import { ItemSpec } from '../../patterns/item-spec';
 import { formatDay, formatQty, plantMinute } from './types';
@@ -27,41 +27,46 @@ const HistoryTable = ({ warehouseId }: { warehouseId: number }) => {
   const history = useWarehouseHistory(warehouseId);
   if (history.isPending) return null;
   if (history.isError) return <p className="field-note">{th.loadFailed}</p>;
-  if (history.data.length === 0) return <EmptyState size="sm" title={th.empty} />;
+  if (history.data.items.length === 0) return <EmptyState size="sm" title={th.empty} />;
   return (
-    <div className="replenishment-table-scroll">
-      <table className="replenishment-table" aria-label={th.listLabel}>
-        <thead>
-          <tr>
-            <th scope="col">{th.columns.at}</th>
-            <th scope="col">{th.columns.kind}</th>
-            <th scope="col">{th.columns.content}</th>
-            <th scope="col">{th.columns.user}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {history.data.map((row, index) => (
-            <tr
-              key={`${row.kind}-${String(row.replenishmentRunId ?? index)}-${row.at}`}
-              data-kind={row.kind}
-            >
-              <td data-align="center">{plantMinute(row.at)}</td>
-              <td data-align="center">{historyKind(row)}</td>
-              <td className="is-wrap">
-                {row.kind === 'RUN' && row.status === 'FAILED' ? (
-                  <Chip size="sm" status="error">
-                    {historyContent(row)}
-                  </Chip>
-                ) : (
-                  historyContent(row)
-                )}
-              </td>
-              <td>{row.userName ?? t.common.none}</td>
+    <>
+      <div className="replenishment-table-scroll">
+        <table className="replenishment-table" aria-label={th.listLabel}>
+          <thead>
+            <tr>
+              <th scope="col">{th.columns.at}</th>
+              <th scope="col">{th.columns.kind}</th>
+              <th scope="col">{th.columns.content}</th>
+              <th scope="col">{th.columns.user}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {history.data.items.map((row, index) => (
+              <tr
+                key={`${row.kind}-${String(row.replenishmentRunId ?? index)}-${row.at}`}
+                data-kind={row.kind}
+              >
+                <td data-align="center">{plantMinute(row.at)}</td>
+                <td data-align="center">{historyKind(row)}</td>
+                <td className="is-wrap">
+                  {row.kind === 'RUN' && row.status === 'FAILED' ? (
+                    <Chip size="sm" status="error">
+                      {historyContent(row)}
+                    </Chip>
+                  ) : (
+                    historyContent(row)
+                  )}
+                </td>
+                <td>{row.userName ?? t.common.none}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {history.data.truncated && (
+        <p className="field-note">{th.recentOnly(WAREHOUSE_HISTORY_SIZE)}</p>
+      )}
+    </>
   );
 };
 

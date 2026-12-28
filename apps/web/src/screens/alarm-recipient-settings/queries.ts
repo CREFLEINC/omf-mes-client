@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchDepartmentList } from '../../patterns/department-list';
 import { fetchAllPages, type AllPagesResult } from '../../patterns/fetch-all-pages';
 import { requireIfMatch, useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest } from '../../patterns/request';
@@ -31,7 +32,8 @@ export const useEvents = (): UseQueryResult<NotificationEvent[]> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: alarmRecipientKeys.events,
-    queryFn: async () => (await runRequest(() => client.GET('/app/notification-events'))).items,
+    queryFn: async ({ signal }) =>
+      (await runRequest(() => client.GET('/app/notification-events', { signal }))).items,
   });
 };
 
@@ -39,12 +41,8 @@ export const useDepartments = (): UseQueryResult<{ items: Department[]; truncate
   const { client } = useApiClient();
   return useQuery({
     queryKey: alarmRecipientKeys.departments,
-    queryFn: async () => {
-      const response = await runRequest(() =>
-        client.GET('/mdm/departments', {
-          params: { query: { includeInactive: false, size: 100 } },
-        }),
-      );
+    queryFn: async (context) => {
+      const response = await fetchDepartmentList(context, client, { includeInactive: false });
       return { items: response.items, truncated: response.page.total > response.items.length };
     },
   });
@@ -55,10 +53,11 @@ export const useSettingSummary = (departmentId: number | null): UseQueryResult<S
   return useQuery({
     queryKey: alarmRecipientKeys.summary(departmentId),
     enabled: departmentId !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/app/notification-settings', {
           params: { query: { departmentId: departmentId ?? 0 } },
+          signal,
         }),
       ),
   });
@@ -72,10 +71,11 @@ export const useSettingDetail = (
   return useQuery({
     queryKey: alarmRecipientKeys.detail(departmentId, eventCode),
     enabled: departmentId !== null && eventCode !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/app/notification-settings/{departmentId}/{eventCode}', {
           params: { path: { departmentId: departmentId ?? 0, eventCode: eventCode ?? '' } },
+          signal,
         }),
       ),
   });
@@ -90,11 +90,12 @@ export const useRecipientCandidates = (
     queryKey: alarmRecipientKeys.candidates(keyword),
     enabled,
     placeholderData: keepPreviousData,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/app/notification-settings/recipient-candidates', {
             params: { query: { ...(keyword === '' ? {} : { keyword }), page, size } },
+            signal,
           }),
         ),
       ),

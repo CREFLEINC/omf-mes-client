@@ -2,7 +2,7 @@ import { isForbidden } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
-import { usePaused } from '../../patterns/pop-pc';
+import { usePaused, usePcPage } from '../../patterns/pop-pc';
 import { toApiError } from '../../patterns/request';
 import { lineDefaultQtyText, lineOf, pendingQtyOf, type ReturnLine } from './lines';
 import {
@@ -38,7 +38,12 @@ export const useWorkOrderPick = ({
   /** 예외용 — 생산 POP 반납이 없는 LOT 도 본다(#2798). 화면을 열 때마다 꺼짐. */
   const [showAll, setShowAll] = useState(false);
 
-  const workOrders = useReturnWorkOrders(usePaused(query, QUERY_PAUSE_MS), true, dates, showAll);
+  const settledQuery = usePaused(query, QUERY_PAUSE_MS);
+  const page = usePcPage([settledQuery, dates, showAll], () => {
+    choose(null);
+  });
+  const workOrders = useReturnWorkOrders(settledQuery, true, dates, page, showAll);
+  const workOrderRows = workOrders.data?.items ?? [];
   const settledId = usePaused(workOrder?.workOrderId ?? null, ROW_PAUSE_MS);
   // 보기 전환 직후처럼 고른 W/O 와 잠깐 머문 값이 다르면 묻지 않는다.
   const lots = useReturnWorkOrderLots(
@@ -135,6 +140,8 @@ export const useWorkOrderPick = ({
       choose(null);
     },
     workOrders,
+    workOrderRows,
+    page,
     workOrder,
     choose,
     lots,

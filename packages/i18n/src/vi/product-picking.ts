@@ -16,6 +16,8 @@ export const productPicking: Translated<typeof ko.productPicking> = {
     none: 'Hôm nay không có phiếu xuất hàng nào cần lấy hàng trên thiết bị này',
     scopeHidden:
       'Không hiện phiếu đã hoàn tất xuất hàng, phiếu chưa có LOT Đạt OQC để lấy hàng và phiếu không có dòng thuộc kho của nhà máy của thiết bị này',
+    cutOff: (count: number) =>
+      `Có quá nhiều phiếu nên chỉ tra cứu được ${count.toLocaleString('ko-KR')} phiếu`,
     otherPlantLines: (count: number) => `${String(count)} dòng ở kho của nhà máy khác`,
     otherWarehouseLines: (count: number) => `${String(count)} dòng ngoài kho của thiết bị này`,
     columns: {
@@ -88,6 +90,7 @@ export const productPicking: Translated<typeof ko.productPicking> = {
       `Kho của nhà máy khác (${warehouse}), không lấy hàng trên thiết bị này`,
     OTHER_WAREHOUSE: (warehouse: string) =>
       `Ngoài kho của thiết bị này (${warehouse}), không lấy hàng trên thiết bị này`,
+    MANAGED_WAREHOUSE: (warehouse: string) => `Kho khác (${warehouse})`,
     terminalDone: 'Phần của thiết bị này đã xong',
     terminalDoneDetail: (businessUnit: string) =>
       `Hoàn tất xuất hàng tại màn hình «Hoàn tất xuất hàng» của POP bất kỳ thuộc ${businessUnit}`,

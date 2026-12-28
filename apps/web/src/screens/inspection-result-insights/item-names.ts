@@ -1,3 +1,4 @@
+import { getItem } from '@omf-mes/api-client';
 import { useQueries } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -15,8 +16,7 @@ export const useItemNames = (itemIds: readonly (number | undefined)[]): Map<numb
   const results = useQueries({
     queries: ids.map((itemId) => ({
       queryKey: ['inspection-result-insights', 'item', itemId],
-      queryFn: () =>
-        runRequest(() => client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } })),
+      queryFn: () => runRequest(() => getItem(client, itemId)),
       staleTime: 5 * 60_000,
     })),
   });

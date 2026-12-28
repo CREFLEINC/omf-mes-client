@@ -251,6 +251,35 @@ describe('CountRowInput — 실사 입력 저장(PR #1881 리뷰 Major 3)', () =
     expect(await screen.findByText(ts.savedToast)).toBeInTheDocument();
   });
 
+  it('센 줄에 같은 한 자리 숫자를 덮어써도 다시 센 것으로 저장한다', async () => {
+    const server = twoLocationServer();
+    server.lines[LOC_A] = [
+      countLineResponse({
+        inventoryCountLineId: LINE_A,
+        locationId: LOC_A,
+        itemId: ITEM,
+        systemQty: 9,
+        countedQty: 9,
+        currentQty: 9,
+      }),
+    ];
+    server.lines[LOC_B] = [];
+    const user = renderInput(server);
+    const save = await screen.findByRole('button', { name: ts.saveCounted });
+
+    await user.click(await screen.findByRole('button', { name: ts.editSaved }));
+    const [qty] = await qtyFields();
+    expect(save).toBeDisabled();
+    await user.type(qty as HTMLInputElement, '9', {
+      initialSelectionStart: 0,
+      initialSelectionEnd: 1,
+    });
+    expect(qty).toHaveValue('9');
+    await waitFor(() => {
+      expect(save).toBeEnabled();
+    });
+  });
+
   it('한 위치가 실패하면 위치별 결과를 내고 [못 한 위치 다시 저장]은 그 위치만 다시 보낸다', async () => {
     const server: Server = { ...twoLocationServer(), failPutAt: LOC_B };
     const user = renderInput(server);

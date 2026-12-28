@@ -23,6 +23,22 @@ const r = messages.popOqcInspection.result;
 const hub = messages.common.inspectionHub;
 const emptyValue = messages.oqcInspection.queue.emptyValue;
 
+export const usePlanView = (inspectionRequestId: number, planId: number | null) => {
+  const planVersion = usePlanVersion(planId).data;
+  const guides = useInspectionGuide(inspectionRequestId).data ?? [];
+
+  return {
+    guides,
+    label:
+      planId === null
+        ? t.noPlanVersion
+        : planVersion === undefined
+          ? t.idValue(planId)
+          : t.planVersion(planVersion.planVersion),
+    canView: planId !== null || guides.length > 0,
+  };
+};
+
 export interface PopRequestBandProps {
   detail: InspectionRequestDetail;
   itemName?: string;
@@ -39,18 +55,11 @@ export const PopRequestBand = ({
   uom,
 }: PopRequestBandProps) => {
   const [planOpen, setPlanOpen] = useState(false);
-  const guides = useInspectionGuide(detail.inspectionRequestId).data ?? [];
   const lotNo = lotNoOfRequest(detail);
   const lotFallback = detail.lotId === null ? emptyValue : t.idValue(detail.lotId);
   const typeLabel = t.targetTypes[detail.targetTypeCode] ?? detail.targetTypeCode;
   const planId = detail.inspectionPlanVersionId;
-  const planVersion = usePlanVersion(planId).data;
-  const planLabel =
-    planId === null
-      ? t.noPlanVersion
-      : planVersion === undefined
-        ? t.idValue(planId)
-        : t.planVersion(planVersion.planVersion);
+  const plan = usePlanView(detail.inspectionRequestId, planId);
   const itemCode = detail.itemCode ?? t.idValue(detail.itemId);
 
   const facts: PopFact[] = [
@@ -61,7 +70,7 @@ export const PopRequestBand = ({
       label: t.fields.target,
       value: lotNo === null ? t.target(typeLabel, detail.targetId) : typeLabel,
     },
-    { label: t.fields.plan, value: planLabel },
+    { label: t.fields.plan, value: plan.label },
   ];
 
   if (history !== undefined && history.length > 0) {
@@ -100,7 +109,7 @@ export const PopRequestBand = ({
         facts={facts}
         factsLabel={t.bandLabel}
         action={
-          (planId !== null || guides.length > 0) && (
+          plan.canView && (
             <PuButton
               size="sm"
               onClick={() => {
@@ -116,8 +125,8 @@ export const PopRequestBand = ({
         <PopPlanDialog
           inspectionTypeCode={detail.inspectionTypeCode}
           planId={planId}
-          planLabel={planLabel}
-          guides={guides}
+          planLabel={plan.label}
+          guides={plan.guides}
           onClose={() => {
             setPlanOpen(false);
           }}

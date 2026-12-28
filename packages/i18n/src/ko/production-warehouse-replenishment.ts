@@ -84,6 +84,14 @@ export const productionWarehouseReplenishment = {
     submitBlocked: '필수 항목을 입력해 주세요.',
     conflict:
       '자재 창고에 남은 수량이 없어 요청하지 못했습니다. 다른 생산 창고의 보충 요청이 먼저 잡아 둔 수량은 가져올 수 없습니다. 그 수량이 필요하면 해당 요청을 취소하거나 잔량 마감해 주세요.',
+    already: {
+      title: '이미 요청한 품목이 있습니다',
+      body: '같은 도착 창고로 요청해 아직 도착하지 않은 수량이 있습니다. 더 필요할 때만 요청해 주세요.',
+      columns: { item: '품목', pendingQty: '도착 예정 수량', requestQty: '이번 요청 수량' },
+      cancel: '취소',
+      confirm: '추가 요청',
+      failed: '이미 요청한 수량을 확인하지 못해 요청하지 않았습니다. 잠시 뒤 다시 눌러 주세요.',
+    },
     result: {
       title: '출고 요청을 보냈습니다',
       created: (count: number): string =>
@@ -296,7 +304,7 @@ export const productionWarehouseReplenishment = {
     actionLabel: (name: string): string => `${name} 자동 보충 지금 실행`,
     title: '자동 보충 지금 실행',
     lead: (name: string): string => `${name} 자동 보충을 지금 실행합니다.`,
-    note: '보충 기준 수량보다 적은 품목만 요청하고, 보충이 진행 중인 품목은 건너뜁니다. 생성된 요청은 피킹 전이면 취소할 수 있습니다.',
+    note: 'W/O에 필요한 자재와 보충 기준 수량보다 적은 관리 품목을 요청합니다. 이미 요청했거나 이동 중인 수량은 빼고 부족한 만큼만 요청합니다. 생성된 요청은 피킹 전이면 취소할 수 있습니다.',
     cancel: '취소',
     confirm: '실행',
     done: (count: number): string =>
@@ -344,6 +352,7 @@ export const productionWarehouseReplenishment = {
   history: {
     title: '기록',
     listLabel: '실행 및 설정 기록',
+    recentOnly: (count: number): string => `최근 ${String(count)}건만 표시됩니다.`,
     columns: { at: '일시', kind: '구분', content: '내용', user: '작업자' },
     kinds: { SETTING: '설정', SCHEDULED: '정해진 시각', MANUAL: '수동' },
     autoOn: {
@@ -399,7 +408,8 @@ export const productionWarehouseReplenishment = {
     below: '보충 필요',
     above: '보충 불필요',
     empty: '관리 품목이 없습니다',
-    emptyHint: '자동 보충을 사용하려면 관리 품목을 등록해 주세요.',
+    emptyHint:
+      '자동 보충을 켜면 W/O에 필요한 자재는 관리 품목 없이도 요청합니다. W/O와 관계없이 일정 수량을 유지할 품목만 등록해 주세요.',
     emptyFiltered: '조건에 맞는 관리 품목이 없습니다',
   },
   arrival: {

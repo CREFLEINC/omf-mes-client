@@ -1,6 +1,6 @@
 import { useId } from 'react';
 
-import { Select } from '../../patterns/select';
+import { PagedSelect, Select, type PagedSource } from '../../patterns/select';
 import { FieldLabel } from './field-label';
 import type { SelectOption } from './types';
 
@@ -13,6 +13,7 @@ export interface SelectFieldProps {
   info?: string;
   error?: string;
   placeholder?: string;
+  paged?: PagedSource;
   wide?: boolean;
   disabled?: boolean;
   required?: boolean;
@@ -27,6 +28,7 @@ export const SelectField = ({
   info,
   error,
   placeholder,
+  paged,
   wide = false,
   disabled = false,
   required = false,
@@ -40,21 +42,40 @@ export const SelectField = ({
   return (
     <div className={wide ? 'field-cell wide-select' : 'field-cell'}>
       <FieldLabel htmlFor={id} label={label} info={info} required={required} />
-      <Select
-        id={id}
-        options={options}
-        value={value === '' && !hasEmptyOption ? null : value}
-        onChange={onChange}
-        disabled={disabled}
-        aria-required={required || undefined}
-        placeholder={placeholder}
-        invalid={error !== undefined || (required && value === '')}
-        aria-describedby={
-          [error === undefined ? null : errorId, note === undefined ? null : noteId]
-            .filter((value) => value !== null)
-            .join(' ') || undefined
-        }
-      />
+      {paged === undefined ? (
+        <Select
+          id={id}
+          options={options}
+          value={value === '' && !hasEmptyOption ? null : value}
+          onChange={onChange}
+          disabled={disabled}
+          aria-required={required || undefined}
+          placeholder={placeholder}
+          invalid={error !== undefined || (required && value === '')}
+          aria-describedby={
+            [error === undefined ? null : errorId, note === undefined ? null : noteId]
+              .filter((value) => value !== null)
+              .join(' ') || undefined
+          }
+        />
+      ) : (
+        <PagedSelect
+          {...paged}
+          id={id}
+          leadingOptions={options}
+          value={value === '' && !hasEmptyOption ? null : value}
+          onChange={onChange}
+          disabled={disabled}
+          aria-required={required || undefined}
+          placeholder={placeholder}
+          invalid={error !== undefined || (required && value === '')}
+          aria-describedby={
+            [error === undefined ? null : errorId, note === undefined ? null : noteId]
+              .filter((value) => value !== null)
+              .join(' ') || undefined
+          }
+        />
+      )}
       {error !== undefined && (
         <span id={errorId} className="field-error">
           {error}

@@ -2,7 +2,8 @@ export const popIssueRequests = {
   title: 'Yêu cầu xuất kho',
   state: 'Trạng thái',
   states: {
-    OPEN: 'Cần xuất',
+    ALL: 'Tất cả',
+    OPEN: 'Chưa xuất',
     NO_STOCK: 'Hết tồn',
     WAITING: 'Chờ lấy',
     PICKING: 'Đang lấy',
@@ -11,8 +12,6 @@ export const popIssueRequests = {
   search: 'Mặt hàng, chuyền, W/O, số yêu cầu',
   list: 'Danh sách yêu cầu xuất kho',
   empty: 'Không có yêu cầu phù hợp.',
-  onlyRecent: (count: number): string =>
-    `Kết quả tìm trong ${count.toLocaleString('ko-KR')} yêu cầu gần nhất.`,
   requestNo: 'Số yêu cầu',
   items: {
     title: 'Mặt hàng yêu cầu',

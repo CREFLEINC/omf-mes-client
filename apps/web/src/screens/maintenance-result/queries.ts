@@ -27,8 +27,14 @@ export const resultKeys = {
   list: (query: ResultListQuery) => ['maintenance-result', 'list', query] as const,
 };
 
-const fetchList = async (client: Client, query: ResultListQuery): Promise<ResultListResult> => {
-  const data = await runRequest(() => client.GET('/maintenance/results', { params: { query } }));
+const fetchList = async (
+  client: Client,
+  query: ResultListQuery,
+  signal?: AbortSignal,
+): Promise<ResultListResult> => {
+  const data = await runRequest(() =>
+    client.GET('/maintenance/results', { params: { query }, signal }),
+  );
 
   return {
     items: data.items.map(toResultView),
@@ -41,7 +47,7 @@ export const useResultList = (query: ResultListQuery): UseQueryResult<ResultList
 
   return useQuery({
     queryKey: resultKeys.list(query),
-    queryFn: () => fetchList(client, query),
+    queryFn: ({ signal }) => fetchList(client, query, signal),
   });
 };
 

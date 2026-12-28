@@ -5,13 +5,12 @@ import { useApiClient } from '../../patterns/api-context';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest } from '../../patterns/request';
 import type { DefectCode } from './defect-code';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 type AffectedProductionLots = components['schemas']['AffectedProductionLots'];
 type DefectRecordCreate = components['schemas']['DefectRecordCreate'];
 
 export const MATERIAL_SOURCE = 'MATERIAL';
-
-const DEFECT_CODE_PAGE_SIZE = 200;
 
 const ALL_KEY = ['material-defect'] as const;
 
@@ -27,11 +26,14 @@ export const useDefectCodes = (enabled = true): UseQueryResult<DefectCode[]> => 
   return useQuery({
     queryKey: materialDefectKeys.defectCodes,
     enabled,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/quality/defect-codes', {
-          params: { query: { page: 1, size: DEFECT_CODE_PAGE_SIZE } },
-        }),
+    queryFn: ({ signal }) =>
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/quality/defect-codes', {
+            params: { query: { page, size } },
+            signal,
+          }),
+        ),
       ).then((response) => response.items),
   });
 };
@@ -44,10 +46,11 @@ export const useAffectedProductionLots = (
   return useQuery({
     queryKey: materialDefectKeys.affected(lotId ?? 0),
     enabled: lotId !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/trace/lots/{lotId}/affected-production-lots', {
           params: { path: { lotId: lotId as number } },
+          signal,
         }),
       ),
   });

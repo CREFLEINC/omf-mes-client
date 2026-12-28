@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
 import type { LookupEntry, PageMeta } from './types';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 const t = messages.maintenanceResult;
 
@@ -38,7 +39,12 @@ export const useEquipmentOptions = (): LookupResult => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.equipments,
-    queryFn: () => runRequest(() => client.GET('/mdm/equipments', { params: { query: {} } })),
+    queryFn: ({ signal }) =>
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/equipments', { params: { query: { page, size } }, signal }),
+        ),
+      ),
   });
   const data = query.data;
 
@@ -62,7 +68,10 @@ export const useUserOptions = (): LookupResult => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.users,
-    queryFn: () => runRequest(() => client.GET('/app/users', { params: { query: {} } })),
+    queryFn: ({ signal }) =>
+      fetchAllPages((page, size) =>
+        runRequest(() => client.GET('/app/users', { params: { query: { page, size } }, signal })),
+      ),
   });
   const data = query.data;
 
@@ -86,7 +95,12 @@ export const useSparePartOptions = (): LookupResult => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.spareParts,
-    queryFn: () => runRequest(() => client.GET('/mdm/spare-parts', { params: { query: {} } })),
+    queryFn: ({ signal }) =>
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/spare-parts', { params: { query: { page, size } }, signal }),
+        ),
+      ),
   });
   const data = query.data;
 
@@ -110,8 +124,8 @@ export const useGoodsIssueOptions = (): LookupResult => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.goodsIssues,
-    queryFn: () =>
-      runRequest(() => client.GET('/logistics/goods-issues', { params: { query: {} } })),
+    queryFn: ({ signal }) =>
+      runRequest(() => client.GET('/logistics/goods-issues', { params: { query: {} }, signal })),
   });
   const data = query.data;
 
@@ -135,7 +149,8 @@ export const useOrderOptions = (): LookupResult => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.orders,
-    queryFn: () => runRequest(() => client.GET('/maintenance/orders', { params: { query: {} } })),
+    queryFn: ({ signal }) =>
+      runRequest(() => client.GET('/maintenance/orders', { params: { query: {} }, signal })),
   });
   const data = query.data;
 

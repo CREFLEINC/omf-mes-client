@@ -1,4 +1,4 @@
-import type { ApiClient } from '@omf-mes/api-client';
+import { getItem, type ApiClient } from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -32,9 +32,10 @@ const shipmentRequestDetailPath = (
 const fetchShipmentSchedule = async (
   client: Client,
   query: ShipmentScheduleListQuery,
+  signal?: AbortSignal,
 ): Promise<ShipmentScheduleListResult> => {
   const data = await runRequest(() =>
-    client.GET('/logistics/shipment-requests', { params: { query } }),
+    client.GET('/logistics/shipment-requests', { params: { query }, signal }),
   );
 
   return {
@@ -52,12 +53,12 @@ export const useShipmentScheduleList = (
   return useQuery({
     queryKey: shipmentScheduleKeys.list(query),
     enabled: query !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (query === null) {
         throw new Error('출하일 시작 없이는 목록을 조회하지 않습니다.');
       }
 
-      return fetchShipmentSchedule(client, query);
+      return fetchShipmentSchedule(client, query, signal);
     },
   });
 };
@@ -67,11 +68,12 @@ export const useShipmentRequestDetail = (shipmentRequestId: number | null) => {
   return useQuery({
     queryKey: shipmentScheduleKeys.detail(shipmentRequestId),
     enabled: shipmentRequestId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (shipmentRequestId === null) throw new Error('선택한 출하작업지시가 없습니다.');
       const { data, response } = await runRequestWithResponse(() =>
         client.GET('/logistics/shipment-requests/{shipmentRequestId}', {
           params: { path: { shipmentRequestId } },
+          signal,
         }),
       );
       const etag = response.headers.get('ETag');
@@ -96,9 +98,7 @@ export const useItemLabels = (
     queries: uniqueIds.map((itemId) => ({
       queryKey: ['shipment-schedule', 'item', itemId] as const,
       queryFn: async () => {
-        const data = await runRequest(() =>
-          client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } }),
-        );
+        const data = await runRequest(() => getItem(client, itemId));
         return { code: data.item.itemCode, name: data.item.itemName };
       },
     })),

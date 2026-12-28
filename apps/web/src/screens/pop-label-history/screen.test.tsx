@@ -74,7 +74,9 @@ interface Sent {
   body: unknown;
 }
 
-const renderScreen = (identity: PopIdentity = IDENTITY) => {
+const SECOND_PAGE_ROW = { ...ROWS[0], ...issue(101) };
+
+const renderScreen = (identity: PopIdentity = IDENTITY, total?: number) => {
   const calls: URLSearchParams[] = [];
   const sent: Sent[] = [];
   const pathOf = (request: Request): string => new URL(request.url).pathname;
@@ -86,13 +88,14 @@ const renderScreen = (identity: PopIdentity = IDENTITY) => {
 
         calls.push(search);
 
-        const items = ROWS.filter(
+        const isSecondPage = search.get('page') === '2';
+        const items = (isSecondPage ? [SECOND_PAGE_ROW] : ROWS).filter(
           (row) =>
             (search.get('documentTypeCode') ?? row.documentTypeCode) === row.documentTypeCode &&
             (search.get('printOutcome') ?? row.printOutcome) === row.printOutcome,
         );
 
-        return jsonResponse({ items, page: { page: 1, size: 10, total: items.length } });
+        return jsonResponse({ items, page: { page: 1, size: 10, total: total ?? items.length } });
       },
     },
     {
@@ -275,6 +278,43 @@ describe('P-06-04 라벨 발행 이력', () => {
             printerName: 'syn-label-printer',
           },
         ]);
+      });
+    });
+
+    it('100건씩 받고, 쪽을 넘겨도 앞쪽에서 고른 라벨까지 함께 다시 발행한다', async () => {
+      const user = userEvent.setup();
+      shellPrints();
+      const { calls, sent } = renderScreen(PC_IDENTITY, 101);
+      const nav = messages.screenPatterns.pageNav;
+      const listCalls = () =>
+        calls
+          .filter((each) => each.get('size') !== '1')
+          .map((each) => [each.get('page'), each.get('size')]);
+
+      await screen.findByText('합성 선반');
+      expect(listCalls()).toEqual([['1', '100']]);
+      await user.click(within(bodyRows()[1] as HTMLElement).getByRole('checkbox'));
+      await user.click(screen.getByRole('button', { name: nav.next }));
+      await waitFor(() => {
+        expect(bodyRows()).toHaveLength(1);
+      });
+      expect(listCalls()).toEqual([
+        ['1', '100'],
+        ['2', '100'],
+      ]);
+
+      await user.click(within(bodyRows()[0] as HTMLElement).getByRole('checkbox'));
+      await user.keyboard('{F9}');
+      const dialog = await screen.findByRole('dialog');
+      await user.click(await within(dialog).findByText('훼손'));
+      await user.click(within(dialog).getByRole('button', { name: history.bar.reprint }));
+
+      await waitFor(() => {
+        expect(
+          sent
+            .filter((each) => each.path === 'issue')
+            .map((each) => (each.body as { targets: { targetId: number }[] }).targets[0]?.targetId),
+        ).toEqual([61, 101]);
       });
     });
 

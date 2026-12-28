@@ -60,8 +60,10 @@ export const shiftManagement: Translated<typeof ko.shiftManagement> = {
     code: 'Mã ca',
     codePlaceholder: 'Nhập mã ca',
     codeTaken: 'Mã ca này đã có ở nhà máy này. Hãy nhập mã khác.',
-    codeLocked: (count: number) =>
-      `Ca đã được dùng ở ${count} công việc hoặc kết quả nên không thể đổi mã.`,
+    codeLocked: (count: number, capped = false) =>
+      capped
+        ? `Ca đã được dùng ở hơn ${count.toLocaleString('ko-KR')} công việc hoặc kết quả nên không thể đổi mã.`
+        : `Ca đã được dùng ở ${count} công việc hoặc kết quả nên không thể đổi mã.`,
     name: 'Tên ca',
     namePlaceholder: 'Nhập tên ca',
     processType: 'Loại công đoạn',

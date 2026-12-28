@@ -8,7 +8,7 @@ export const popStockInquiry = {
 
   scan: {
     label: 'Quét mã mặt hàng, số LOT, vị trí',
-    manualLabel: 'mã mặt hàng, số LOT, vị trí',
+    manualLabel: 'mã hoặc tên mặt hàng, số LOT, vị trí',
     needsWarehouse: 'Hãy chọn kho trước để tìm vị trí.',
     notFound: (value: string): string => `Không có mặt hàng, LOT hay vị trí nào khớp với ${value}.`,
     failed: 'Không tìm được. Hãy kiểm tra kết nối rồi quét lại.',
@@ -71,6 +71,7 @@ export const popStockInquiry = {
   },
 
   includeZero: 'Gồm tồn 0',
+  blockedOnly: 'Chỉ xem tạm giữ',
 
   columns: {
     no: 'No.',
@@ -121,6 +122,16 @@ export const popStockInquiry = {
     selectAll: 'Chọn tất cả',
   },
 
+  lotHistory: {
+    title: 'Lịch sử xuất nhập LOT',
+    at: 'Thời điểm',
+    type: 'Loại',
+    qty: 'Số lượng',
+    transactionNo: 'Số giao dịch',
+    empty: 'Không có lịch sử xuất nhập.',
+    loadFailed: 'Không tải được lịch sử xuất nhập.',
+  },
+
   bar: {
     label: 'Thao tác tra cứu tồn kho',
     awaiting: 'Hãy chọn LOT cần in lại nhãn.',
@@ -146,6 +157,7 @@ export const popStockInquiry = {
     materials: 'Không có vật tư nào cho thành phẩm này.',
     noBom: 'Thành phẩm này chưa có BOM mặc định.',
     items: 'Không có mặt hàng nào còn tồn.',
+    blocked: 'Không có tồn kho tạm giữ.',
     locations: 'Không có vị trí.',
     awaitingItem: 'Chọn mặt hàng để xem LOT và vị trí.',
     awaitingLocation: 'Chọn vị trí để xem tồn kho tại đó.',

@@ -1,13 +1,14 @@
 import { AlertBanner, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
+import { Button } from '../../patterns/button';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { useItemLabels } from '../../patterns/masters';
 import { plantShortDateTime, plantToday } from '../../patterns/plant-time';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { planHeadOf } from '../production-issue/model';
-import type { useUnfinishedTransfers } from '../stock-transfer/queries';
+import type { UnfinishedTransfer, useUnfinishedTransfers } from '../stock-transfer/queries';
 import { useWaitingIssues } from './queries';
 import { groupWaitingByDay, waitingEntriesOf, type WaitingEntry } from './waiting';
 import '../../patterns/list-box.css';
@@ -18,20 +19,25 @@ const LATE_FROM_DAYS = 2;
 
 export const WaitingIssueList = ({
   warehouseId,
+  isQueued,
   arrivals,
+  transfers,
   warehouseCodeOf,
   onOpen,
+  onCancelReceipt,
 }: {
   warehouseId: number | 'plant';
-  arrivals: ReturnType<typeof useUnfinishedTransfers> | null;
+  isQueued: (goodsIssueId: number) => boolean;
+  arrivals: Pick<ReturnType<typeof useUnfinishedTransfers>, 'isPending' | 'error'> | null;
+  transfers: readonly UnfinishedTransfer[];
   warehouseCodeOf: (warehouseId: number) => string | undefined;
   onOpen: (entry: WaitingEntry) => void;
+  onCancelReceipt: () => void;
 }) => {
   const failureText = useLoadFailure();
   const waiting = useWaitingIssues(warehouseId);
-  const transfers = arrivals?.data ?? [];
   const list = waitingEntriesOf(
-    waiting.data?.issues ?? [],
+    (waiting.data?.issues ?? []).filter((issue) => !isQueued(issue.goodsIssueId)),
     waiting.data?.partialIds ?? new Set(),
     transfers,
   );
@@ -78,10 +84,15 @@ export const WaitingIssueList = ({
 
   return (
     <section className="shopfloor-receipt__waiting" aria-label={t.title}>
-      <h2 className="shopfloor-receipt__waiting-title">
-        {t.title}
-        {list.length === 0 ? null : <span>{list.length}</span>}
-      </h2>
+      <div className="shopfloor-receipt__waiting-head">
+        <h2 className="shopfloor-receipt__waiting-title">
+          {t.title}
+          {list.length === 0 ? null : <span>{list.length}</span>}
+        </h2>
+        <Button variant="outlined" size="md" onClick={onCancelReceipt}>
+          {messages.shopfloorReceipt.receiptCancel.open}
+        </Button>
+      </div>
       {loading ? <p role="status">{t.loading}</p> : null}
       {error === null ? null : (
         <FailureBanner variant="error" title={failureText(error, t.loadFailed)} />

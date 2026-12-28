@@ -1,15 +1,23 @@
-import type {
-  ApiClient,
-  InboundLot,
-  InboundLotClosed,
-  InboundLotDetail,
-  InboundLotReceiveResult,
+import {
+  getInboundLot,
+  type ApiClient,
+  type InboundLot,
+  type InboundLotClosed,
+  type InboundLotDetail,
+  type InboundLotReceiveResult,
+  readEveryPage,
 } from '@omf-mes/api-client';
 import { createIdempotencyKey } from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
+import {
+  expectedSuppliersOf,
+  type ExpectedLine,
+  type ExpectedOrder,
+  type ExpectedSupplier,
+} from './expected';
 import { toReceiveBody } from './receipt';
 
 type Client = ApiClient['client'];
@@ -24,27 +32,24 @@ export const inboundLotKeys = {
 };
 
 const PAGE_SIZE = 100;
+const EXPECTED_LINE_PAGE_SIZE = 200;
 
 const listOf = async (
   client: Client,
   plantId: number,
   condition: { closable: true } | { reopenable: true },
+  signal?: AbortSignal,
 ): Promise<InboundLot[]> => {
-  const items: InboundLot[] = [];
-
-  for (let page = 1; ; page += 1) {
-    const data = await runRequest(() =>
+  const { rows } = await readEveryPage((page) =>
+    runRequest(() =>
       client.GET('/logistics/inbound-lots', {
         params: { query: { plantId, ...condition, page, size: PAGE_SIZE } },
+        signal,
       }),
-    );
+    ),
+  );
 
-    items.push(...data.items);
-
-    if (data.items.length === 0 || items.length >= data.page.total) {
-      return items;
-    }
-  }
+  return rows;
 };
 
 export const useClosableLots = (plantId: number | null): UseQueryResult<InboundLot[]> => {
@@ -54,7 +59,7 @@ export const useClosableLots = (plantId: number | null): UseQueryResult<InboundL
     queryKey: inboundLotKeys.closable(plantId),
     enabled: plantId !== null,
     refetchOnMount: 'always',
-    queryFn: () => listOf(client, plantId ?? 0, { closable: true }),
+    queryFn: ({ signal }) => listOf(client, plantId ?? 0, { closable: true }, signal),
   });
 };
 
@@ -65,9 +70,12 @@ export const useReopenableLots = (plantId: number | null): UseQueryResult<Inboun
     queryKey: inboundLotKeys.reopenable(plantId),
     enabled: plantId !== null,
     refetchOnMount: 'always',
-    queryFn: () => listOf(client, plantId ?? 0, { reopenable: true }),
+    queryFn: ({ signal }) => listOf(client, plantId ?? 0, { reopenable: true }, signal),
   });
 };
+
+export const readInboundLot = (client: Client, inboundLotId: number): Promise<InboundLotDetail> =>
+  runRequest(() => getInboundLot(client, inboundLotId));
 
 export const useInboundLotDetails = (
   ids: readonly number[],
@@ -76,12 +84,7 @@ export const useInboundLotDetails = (
   const results = useQueries({
     queries: ids.map((inboundLotId) => ({
       queryKey: inboundLotKeys.detail(inboundLotId),
-      queryFn: () =>
-        runRequest(() =>
-          client.GET('/logistics/inbound-lots/{inboundLotId}', {
-            params: { path: { inboundLotId } },
-          }),
-        ),
+      queryFn: () => readInboundLot(client, inboundLotId),
     })),
   });
 
@@ -92,6 +95,105 @@ export const useInboundLotDetails = (
       return result === undefined ? [] : [[id, result] as const];
     }),
   );
+};
+
+export type ExpectedDue = 'today' | 'overdue';
+
+export const expectedOrderKeys = {
+  list: (plantId: number, due: ExpectedDue, today: string) =>
+    ['inbound-receipt', 'expected', plantId, due, today] as const,
+  lines: (plantId: number, supplierId: number, due: ExpectedDue, today: string) =>
+    ['inbound-receipt', 'expected', 'lines', plantId, supplierId, due, today] as const,
+};
+
+const dueQueryOf = (due: ExpectedDue, today: string) =>
+  due === 'today'
+    ? { openOnly: true, expectedReceiptDateFrom: today, expectedReceiptDateTo: today }
+    : { overdueOnly: true };
+
+const expectedOrdersOf = async (
+  client: Client,
+  plantId: number,
+  due: ExpectedDue,
+  today: string,
+  signal?: AbortSignal,
+): Promise<ExpectedOrder[]> => {
+  const { rows } = await readEveryPage((page) =>
+    runRequest(() =>
+      client.GET('/logistics/purchase-orders', {
+        params: {
+          query: {
+            plantId,
+            ...dueQueryOf(due, today),
+            sort: 'supplierName,asc',
+            page,
+            size: PAGE_SIZE,
+          },
+        },
+        signal,
+      }),
+    ),
+  );
+
+  return rows;
+};
+
+export const useExpectedSuppliers = (
+  plantId: number,
+  due: ExpectedDue,
+  today: string,
+): UseQueryResult<ExpectedSupplier[]> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: expectedOrderKeys.list(plantId, due, today),
+    refetchOnMount: 'always',
+    queryFn: ({ signal }) => expectedOrdersOf(client, plantId, due, today, signal),
+    select: expectedSuppliersOf,
+  });
+};
+
+const expectedLinesOf = async (
+  client: Client,
+  plantId: number,
+  supplierId: number,
+  due: ExpectedDue,
+  today: string,
+  signal?: AbortSignal,
+): Promise<ExpectedLine[]> => {
+  const { rows } = await readEveryPage((page) =>
+    runRequest(() =>
+      client.GET('/logistics/purchase-order-lines', {
+        params: {
+          query: {
+            plantId,
+            supplierId,
+            ...dueQueryOf(due, today),
+            page,
+            size: EXPECTED_LINE_PAGE_SIZE,
+          },
+        },
+        signal,
+      }),
+    ),
+  );
+
+  return rows;
+};
+
+export const useExpectedLines = (
+  plantId: number,
+  supplierId: number,
+  due: ExpectedDue,
+  today: string,
+): UseQueryResult<ExpectedLine[]> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: expectedOrderKeys.lines(plantId, supplierId, due, today),
+    refetchOnMount: 'always',
+    queryFn: ({ signal }) => expectedLinesOf(client, plantId, supplierId, due, today, signal),
+  });
 };
 
 const headers = (idempotencyKey: string, workerNo: string) => ({

@@ -2,7 +2,9 @@ import { messages, named } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { runRequest } from '../../patterns/request';
+import { fetchBusinessUnitList } from '../../patterns/business-unit-list';
+import { fetchPlantList } from '../../patterns/plant-list';
+import { fetchUomList } from '../../patterns/uom-list';
 import type { PageMeta, SelectOption } from './types';
 
 const t = messages.productionOrder;
@@ -69,10 +71,7 @@ export const useBusinessUnitReferenceLookup = (): ReferenceLookupResult => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: productionOrderReferenceKeys.businessUnits,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/business-units', { params: { query: { includeInactive: true } } }),
-      ),
+    queryFn: (context) => fetchBusinessUnitList(context, client, { includeInactive: true }),
   });
 
   return toLookupResult(query, (unit) => ({
@@ -85,8 +84,7 @@ export const usePlantReferenceLookup = (): ReferenceLookupResult => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: productionOrderReferenceKeys.plants,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/plants', { params: { query: { includeInactive: true } } })),
+    queryFn: (context) => fetchPlantList(context, client, { includeInactive: true }),
   });
 
   return toLookupResult(query, (plant) => ({
@@ -101,8 +99,7 @@ export const useUomReferenceLookup = (): ReferenceLookupResult & {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: productionOrderReferenceKeys.uoms,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } })),
+    queryFn: (context) => fetchUomList(context, client),
   });
 
   return {

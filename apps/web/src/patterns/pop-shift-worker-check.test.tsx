@@ -36,12 +36,18 @@ const session = (confirmedAtMs?: number): WorkerSession =>
     confirmedAtMs,
   }) as WorkerSession;
 
-const setup = (shifts: unknown[] | 'unauthorized', terminalId: number | null = 7) => {
+const setup = (
+  shifts: unknown[] | 'unauthorized',
+  terminalId: number | null = 7,
+  warehouseId: number | null = null,
+) => {
   const onChangeWorker = vi.fn();
   const requests: string[] = [];
 
   renderWithProviders(
-    <PopIdentityProvider value={{ ...UNKNOWN_POP_IDENTITY, terminalId, workerNo: '900028' }}>
+    <PopIdentityProvider
+      value={{ ...UNKNOWN_POP_IDENTITY, terminalId, warehouseId, workerNo: '900028' }}
+    >
       <button type="button">뒤 화면 단추</button>
       <PopShiftWorkerCheck onChangeWorker={onChangeWorker} />
     </PopIdentityProvider>,
@@ -140,6 +146,15 @@ describe('PopShiftWorkerCheck — 교대 뒤 작업자 확인', () => {
     const { requests } = setup('unauthorized');
 
     await waitFor(() => expect(requests).toHaveLength(1));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('창고 단말은 교대가 지나도 묻지 않고 교대를 읽지 않는다', async () => {
+    setWorkerSession(session(Date.now() - 2 * HOUR));
+    const { requests } = setup([shift(1, clockText(new Date(Date.now() - 5 * MINUTE)))], 7, 32);
+
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(requests).toHaveLength(0);
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 

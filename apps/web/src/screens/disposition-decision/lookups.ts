@@ -1,10 +1,13 @@
+import { getItem } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
 import { codeValueName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
 import { NONCONFORMANCE_STATUS_CODE_GROUP, SEVERITY_CODE_GROUP } from './disposition-codes';
 import type { PageMeta } from './types';
 
@@ -43,12 +46,11 @@ const useCodeValueLookup = (group: string): DispositionLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: ['disposition-lookups', 'code-values', group],
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: group, includeInactive: true } },
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: group,
+        includeInactive: true,
+      });
 
       return {
         entries: [...data.items]
@@ -75,9 +77,9 @@ export const useItemLookup = (): DispositionLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: ['disposition-lookups', 'items'],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/items', { params: { query: { includeInactive: true } } }),
+        client.GET('/mdm/items', { params: { query: { includeInactive: true } }, signal }),
       );
 
       return {
@@ -108,8 +110,7 @@ export const useItemLookupFor = (
   const singles = useQueries({
     queries: missing.map((itemId) => ({
       queryKey: ['disposition-lookups', 'item', itemId] as const,
-      queryFn: () =>
-        runRequest(() => client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } })),
+      queryFn: () => runRequest(() => getItem(client, itemId)),
       staleTime: 5 * 60_000,
     })),
   });
@@ -133,10 +134,8 @@ export const useUomLookup = (): DispositionLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: ['disposition-lookups', 'uoms'],
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchUomList(context, client);
 
       return {
         entries: data.items.map((uom) => ({

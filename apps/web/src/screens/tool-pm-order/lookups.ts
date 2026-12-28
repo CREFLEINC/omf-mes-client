@@ -2,8 +2,10 @@ import { messages } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchPlantList } from '../../patterns/plant-list';
 import { runRequest } from '../../patterns/request';
 import type { LookupEntry, PageMeta } from './types';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 const t = messages.toolPmOrder;
 
@@ -35,7 +37,7 @@ export const usePlantOptions = (): LookupResult => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.plants,
-    queryFn: () => runRequest(() => client.GET('/mdm/plants', { params: { query: {} } })),
+    queryFn: (context) => fetchPlantList(context, client, { includeInactive: false }),
   });
   const data = query.data;
 
@@ -59,7 +61,10 @@ export const useUserOptions = (): LookupResult => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.users,
-    queryFn: () => runRequest(() => client.GET('/app/users', { params: { query: {} } })),
+    queryFn: ({ signal }) =>
+      fetchAllPages((page, size) =>
+        runRequest(() => client.GET('/app/users', { params: { query: { page, size } }, signal })),
+      ),
   });
   const data = query.data;
 

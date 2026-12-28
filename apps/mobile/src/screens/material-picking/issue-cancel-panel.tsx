@@ -27,7 +27,12 @@ import {
   type CancelFailure,
   type GoodsIssue,
 } from './issue-cancel';
-import { useCancelIssue, useCancellableIssues, useIssueLines } from './issue-cancel-queries';
+import {
+  useCancelIssue,
+  useCancellableCutOffCount,
+  useCancellableIssues,
+  useIssueLines,
+} from './issue-cancel-queries';
 import { usePickingOrder } from './queries';
 import './screen.css';
 import '../../patterns/list-box.css';
@@ -88,6 +93,7 @@ const IssueList = ({
 }) => {
   const failureText = useLoadFailure();
   const issues = useCancellableIssues(warehouseId);
+  const cutOffCount = useCancellableCutOffCount(warehouseId);
   const list = issues.data ?? [];
 
   return (
@@ -176,6 +182,7 @@ const IssueList = ({
           </table>
         </div>
       )}
+      {cutOffCount === null ? null : <p className="list-cut-off">{t.cutOff(cutOffCount)}</p>}
     </section>
   );
 };

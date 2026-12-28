@@ -53,10 +53,11 @@ const order = (
 });
 
 const ORDERS = [
-  order(1, {}),
+  order(1, { urgent: true }),
   order(2, { dueCode: 'LATER', lines: [line({ shortageQty: 80, pendingIssueQty: 0 })] }),
   order(3, {
     statusCode: 'READY',
+    urgent: true,
     lines: [line({ stockQty: 80, shortageQty: 0, statusCode: 'READY' })],
   }),
 ];
@@ -146,6 +147,16 @@ describe('자재 준비 현황', () => {
     expect(within(list).getByRole('checkbox', { name: t.orders.check('SYN-WO-1') })).toBeChecked();
     expect(within(list).getByRole('checkbox', { name: t.orders.check('SYN-WO-3') })).toBeDisabled();
     expect(screen.getByRole('button', { name: t.orders.request(2) })).toBeEnabled();
+  });
+
+  it('자재가 모자란 긴급 W/O에만 긴급을 보인다', async () => {
+    setup();
+
+    const list = await screen.findByRole('table', { name: t.orders.label });
+    const marks = within(list).getAllByText(messages.common.urgent);
+
+    expect(marks).toHaveLength(1);
+    expect(marks[0]?.closest('tr')).toHaveTextContent('SYN-WO-1');
   });
 
   it('여러 W/O의 같은 자재는 부족을 합친 뒤 운반 단위로 한 번만 올림해 요청한다', async () => {

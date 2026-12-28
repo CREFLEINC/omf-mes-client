@@ -3,7 +3,12 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
+import {
+  createStubFetch,
+  jsonResponse,
+  renderWithProviders,
+  itemTextsRoute,
+} from '../../test/api-harness';
 import { EMPTY_LOT_FILTERS, type LotFilters } from './filters';
 import { LotFilterBar, type LotFilterBarProps } from './lot-filter-bar';
 
@@ -44,13 +49,7 @@ const locationFetch = createStubFetch([
       });
     },
   },
-  {
-    match: (request) => new URL(request.url).pathname === '/mdm/items/103',
-    respond: () =>
-      jsonResponse({
-        item: { itemId: 103, itemCode: 'SAMPLE-ITEM-01', itemName: '합성 품목', isActive: true },
-      }),
-  },
+  itemTextsRoute(() => ({ itemCode: 'SAMPLE-ITEM-01', itemName: '합성 품목', isActive: true })),
   {
     match: (request) => new URL(request.url).pathname === '/mdm/code-values',
     respond: () => jsonResponse({ items: [], page: { page: 1, size: 100, total: 0 } }),

@@ -2,7 +2,7 @@ import { messages } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { runRequest } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
 
 export interface UomLookup {
   labelOf: (uomId: number | undefined) => string;
@@ -16,10 +16,8 @@ export const useUomLookup = (): UomLookup => {
 
   const query = useQuery({
     queryKey: ['emergency-work-order', 'uoms'] as const,
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchUomList(context, client);
 
       return new Map(data.items.map((uom) => [uom.uomId, uom.uomCode]));
     },

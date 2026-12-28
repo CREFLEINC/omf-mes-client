@@ -1,9 +1,9 @@
-import type { components } from '@omf-mes/api-client';
+import type { components, GoodsIssueListed } from '@omf-mes/api-client';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 
 type DispositionDecisionResponse = components['schemas']['DispositionDecision'];
 type PartnerResponse = components['schemas']['Partner'];
-type GoodsIssueResponse = components['schemas']['GoodsIssue'];
+type GoodsIssueLine = components['schemas']['GoodsIssueLine'];
 
 export interface DisposalTarget {
   dispositionDecisionId: number;
@@ -36,15 +36,17 @@ export const toDisposalTarget = (data: DispositionDecisionResponse): DisposalTar
 export interface IssueRow {
   goodsIssueId: number;
   goodsIssueNo: string;
-  sourceDocumentTypeCode: GoodsIssueResponse['sourceDocumentTypeCode'];
+  sourceDocumentTypeCode: GoodsIssueListed['sourceDocumentTypeCode'];
   sourceDocumentId: number;
   issuedAt: string;
   statusCode: string;
   reasonCode: string | null;
   approvalRequestId: number | null;
+  approvalStatusCode: string | null;
+  lines: readonly GoodsIssueLine[];
 }
 
-export const toIssueRow = (data: GoodsIssueResponse): IssueRow => ({
+export const toIssueRow = (data: GoodsIssueListed): IssueRow => ({
   goodsIssueId: data.goodsIssueId,
   goodsIssueNo: data.goodsIssueNo,
   sourceDocumentTypeCode: data.sourceDocumentTypeCode,
@@ -53,6 +55,8 @@ export const toIssueRow = (data: GoodsIssueResponse): IssueRow => ({
   statusCode: data.statusCode,
   reasonCode: data.reasonCode ?? null,
   approvalRequestId: data.approvalRequestId ?? null,
+  approvalStatusCode: data.approvalStatusCode ?? null,
+  lines: data.lines ?? [],
 });
 
 export const isProductDisposal = (row: IssueRow): boolean =>

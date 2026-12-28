@@ -10,20 +10,21 @@ import {
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
 import { formatQty } from '../../patterns/package-qty';
 import { formatTransactionAt } from './as-of';
+import { CutCell } from './cut-cells';
 import { MATERIAL_STOCK_TONES, materialStockState } from './material-stock';
 import { materialSortColumns, toSortState, type MaterialSortKey } from './sort';
 
 const t = messages.stockStatus;
 const tm = t.material;
 
-const text = (value: string | null): ReactNode => (
-  <CutHint className="cut-hint-text" text={value ?? t.values.empty}>
-    {value ?? t.values.empty}
-  </CutHint>
+const NAME_CAP = 168;
+const SPEC_CAP = 320;
+
+const text = (value: string | null, maxWidth: number): ReactNode => (
+  <CutCell text={value ?? t.values.empty} maxWidth={maxWidth} />
 );
 
 const qtyOrEmpty = (value: number | null): string =>
@@ -90,22 +91,15 @@ export const MaterialStockTable = ({
     {
       key: 'itemCode',
       header: t.table.itemCode,
-      width: '136px',
+      width: '128px',
       render: (row) => <strong className="stock-status-item-code">{row.itemCode}</strong>,
     },
     {
       key: 'itemName',
       header: t.table.itemName,
-      width: '220px',
-      render: (row) => text(row.itemName),
+      width: '144px',
+      render: (row) => text(row.itemName, NAME_CAP),
     },
-    {
-      key: 'itemSpec',
-      header: messages.common.itemSpec,
-      width: '140px',
-      render: (row) => text(row.itemSpec),
-    },
-    { key: 'uomCode', header: t.table.uom, width: '56px', render: (row) => row.uomCode },
     ...(countCell === undefined
       ? []
       : [
@@ -135,8 +129,8 @@ export const MaterialStockTable = ({
           },
         ]
       : []),
-    qty('onHandQty', t.table.onHandQty, '88px', (row) => formatQty(row.onHandQty)),
-    qty('availableQty', t.table.availableQty, '88px', (row) => formatQty(row.availableQty)),
+    qty('availableQty', t.table.availableQty, '96px', (row) => formatQty(row.availableQty)),
+    qty('onHandQty', t.table.onHandQty, '96px', (row) => formatQty(row.onHandQty)),
     ...(hasFinishedItem
       ? [
           qty('shortageQty', tm.table.shortageQty, '88px', (row) =>
@@ -147,11 +141,11 @@ export const MaterialStockTable = ({
             ),
           ),
         ]
-      : [qty('inTransitQty', t.table.inTransitQty, '80px', (row) => formatQty(row.inTransitQty))]),
+      : [qty('inTransitQty', t.table.inTransitQty, '96px', (row) => formatQty(row.inTransitQty))]),
     {
       key: 'openPurchaseQty',
       header: tm.table.openPurchaseQty,
-      width: '108px',
+      width: '136px',
       align: 'end',
       render: (row) => qtyOrEmpty(row.openPurchaseQty),
     },
@@ -162,6 +156,7 @@ export const MaterialStockTable = ({
           ),
         ]
       : []),
+    { key: 'uomCode', header: t.table.uom, width: '80px', render: (row) => row.uomCode },
     {
       key: 'status',
       header: tm.table.status,
@@ -174,6 +169,12 @@ export const MaterialStockTable = ({
           </Chip>,
         );
       },
+    },
+    {
+      key: 'itemSpec',
+      header: messages.common.itemSpec,
+      width: '140px',
+      render: (row) => text(row.itemSpec, SPEC_CAP),
     },
     {
       key: 'lastTransactionAt',
@@ -189,8 +190,8 @@ export const MaterialStockTable = ({
       label={t.panes.list}
       storageKey={
         hasFinishedItem
-          ? 'omf-mes:stock-status:columns:finished-item-materials'
-          : 'omf-mes:stock-status:columns:materials'
+          ? 'omf-mes:stock-status:columns:finished-item-stocks'
+          : 'omf-mes:stock-status:columns:material-stocks'
       }
       className="stock-status-balance-table"
       freeGrow

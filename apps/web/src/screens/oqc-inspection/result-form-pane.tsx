@@ -65,11 +65,13 @@ export interface ResultFormPaneProps {
   isInputLocked?: boolean;
   isQuantityLocked?: boolean;
   judgmentExtra?: ReactNode;
+  judgmentRecord?: ReactNode;
   editsDraft?: boolean;
   itemSection?: ReactNode;
   onSaveDraft?: () => void;
   draftBlockedReason?: string | null;
   itemsBlockedReason?: string | null;
+  unjudgedItemCount?: number;
   hasInputError?: boolean;
   autoResultLabel?: string | null;
   justSavedDraft?: boolean;
@@ -114,11 +116,13 @@ export const ResultFormPane = ({
   isInputLocked = false,
   isQuantityLocked = false,
   judgmentExtra,
+  judgmentRecord,
   editsDraft = false,
   itemSection,
   onSaveDraft,
   draftBlockedReason = null,
   itemsBlockedReason = null,
+  unjudgedItemCount = 0,
   hasInputError = false,
   autoResultLabel,
   justSavedDraft = false,
@@ -271,7 +275,7 @@ export const ResultFormPane = ({
 
   const judgmentFields = (
     <>
-      {!isLocked && judgmentExtra}
+      {isLocked ? judgmentRecord : judgmentExtra}
       {(acceptanceNumber !== null || needsChangeReason) && !isLocked && (
         <JudgmentChange
           needsReason={needsChangeReason}
@@ -362,7 +366,7 @@ export const ResultFormPane = ({
             {!isLocked && saveBlockedReason === null && (
               <p className="oqc-inspection-action-note" data-tone="warning">
                 <Icon name="warning" size={18} aria-hidden />
-                {t.saveNote}
+                {unjudgedItemCount > 0 ? t.saveNoteWithUnjudged(unjudgedItemCount) : t.saveNote}
               </p>
             )}
           </div>

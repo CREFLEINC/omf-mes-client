@@ -173,7 +173,8 @@ export const defectCauseCode = {
     inactive: '미사용',
     noParent: '없음 (대분류)',
     inactiveSuffix: ' (미사용)',
-    referenceCount: (count: number): string => `${String(count)}건`,
+    referenceCount: (count: number, capped = false): string =>
+      capped ? `${count.toLocaleString('ko-KR')}건 넘게` : `${String(count)}건`,
     processCount: (count: number): string => `${String(count)}개`,
     empty: '—',
     groupHeader: (code: string, name: string): string => `${code} · ${name}`,

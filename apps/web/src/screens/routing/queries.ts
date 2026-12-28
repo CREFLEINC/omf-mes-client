@@ -1,8 +1,9 @@
-import type { components } from '@omf-mes/api-client';
+import { getItemRoutings, type components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { plantIdQuery } from '../../patterns/master-data-plant';
 import { masterName } from '../../patterns/master-name';
@@ -18,6 +19,7 @@ import type {
   LatestRoutingStatus,
 } from './types';
 import { localName } from '../../patterns/master-name';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 type PageMeta = components['schemas']['PageMeta'];
 type Item = components['schemas']['Item'];
@@ -56,7 +58,7 @@ export const useItemList = (
   return useQuery({
     queryKey: itemKeys.list(filters, paging, plantId),
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/items', {
           params: {
@@ -69,6 +71,7 @@ export const useItemList = (
               size: paging.size,
             },
           },
+          signal,
         }),
       ),
   });
@@ -112,12 +115,14 @@ export const useRoutingList = (itemId: number | null): UseQueryResult<RoutingLis
   return useQuery({
     queryKey: routingKeys.list(itemId ?? 0),
     enabled: itemId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (itemId === null) {
         throw new Error('품목을 고르기 전에는 Rev 목록을 조회하지 않습니다.');
       }
 
-      return runRequest(() => client.GET('/planning/routings', { params: { query: { itemId } } }));
+      return runRequest(() =>
+        client.GET('/planning/routings', { params: { query: { itemId } }, signal }),
+      );
     },
   });
 };
@@ -136,8 +141,7 @@ export const useItemRevisionSummaries = (
   const results = useQueries({
     queries: itemIds.map((itemId) => ({
       queryKey: routingKeys.list(itemId),
-      queryFn: () =>
-        runRequest(() => client.GET('/planning/routings', { params: { query: { itemId } } })),
+      queryFn: () => runRequest(() => getItemRoutings(client, itemId)),
     })),
   });
 
@@ -168,13 +172,13 @@ export const useRoutingDetail = (
   return useQuery({
     queryKey: routingKeys.detail(routingId ?? 0),
     enabled: routingId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (routingId === null) {
         throw new Error('Rev를 고르기 전에는 상세를 조회하지 않습니다.');
       }
 
       return runRequest(() =>
-        client.GET('/planning/routings/{routingId}', { params: { path: { routingId } } }),
+        client.GET('/planning/routings/{routingId}', { params: { path: { routingId } }, signal }),
       );
     },
   });
@@ -192,7 +196,7 @@ export const useRoutingOperations = (
   return useQuery({
     queryKey: routingKeys.operations(routingId ?? 0),
     enabled: routingId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (routingId === null) {
         throw new Error('Rev를 고르기 전에는 공정 라인을 조회하지 않습니다.');
       }
@@ -200,6 +204,7 @@ export const useRoutingOperations = (
       return runRequest(() =>
         client.GET('/planning/routings/{routingId}/operations', {
           params: { path: { routingId } },
+          signal,
         }),
       );
     },
@@ -217,7 +222,7 @@ export const useOperationDependencies = (
   return useQuery({
     queryKey: routingKeys.dependencies(routingId ?? 0),
     enabled: routingId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (routingId === null) {
         throw new Error('Rev를 고르기 전에는 선후행을 조회하지 않습니다.');
       }
@@ -225,6 +230,7 @@ export const useOperationDependencies = (
       return runRequest(() =>
         client.GET('/planning/routings/{routingId}/operation-dependencies', {
           params: { path: { routingId } },
+          signal,
         }),
       );
     },
@@ -241,12 +247,10 @@ export const useDependencyTypeOptions = (): UseQueryResult<DependencyTypeOption[
 
   return useQuery({
     queryKey: ['routing-dependency-types'] as const,
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: 'ROUTING_OPERATION_DEPENDENCY_TYPE' } },
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: 'ROUTING_OPERATION_DEPENDENCY_TYPE',
+      });
 
       return data.items
         .filter((item) => item.isActive)
@@ -284,7 +288,7 @@ export const useProcessList = (
   return useQuery({
     queryKey: processKeys.list(filters, paging, plantId),
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/processes', {
           params: {
@@ -299,6 +303,7 @@ export const useProcessList = (
               size: paging.size,
             },
           },
+          signal,
         }),
       ),
   });
@@ -320,11 +325,11 @@ export const useProcessDetail = (
   return useQuery({
     queryKey: processKeys.detail(processId ?? 0),
     enabled: processId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (processId === null) throw new Error('공정을 고르기 전에는 상세를 조회하지 않습니다.');
 
       return runRequest(() =>
-        client.GET('/mdm/processes/{processId}', { params: { path: { processId } } }),
+        client.GET('/mdm/processes/{processId}', { params: { path: { processId } }, signal }),
       );
     },
   });
@@ -340,12 +345,8 @@ export const useProcessTypeOptions = (): UseQueryResult<ProcessTypeOption[]> => 
 
   return useQuery({
     queryKey: processKeys.types,
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: 'PROCESS_TYPE' } },
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, { codeGroupCode: 'PROCESS_TYPE' });
 
       return data.items
         .filter((item) => item.isActive)
@@ -394,9 +395,14 @@ export const useProcessOptions = (): ProcessLookupResult => {
 
   const processes = useQuery({
     queryKey: processKeys.options,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/processes', { params: { query: { includeInactive: true } } }),
+    queryFn: ({ signal }) =>
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/processes', {
+            params: { query: { includeInactive: true, page, size } },
+            signal,
+          }),
+        ),
       ),
   });
 
@@ -427,7 +433,7 @@ export const useRoutingHistory = (
     queryKey: [...routingKeys.all, 'history', routingId ?? 0] as const,
     enabled: routingId !== null,
     staleTime: 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (routingId === null) throw new Error('Rev를 고르기 전에는 변경 이력을 조회하지 않습니다.');
       const now = Date.now();
       const data = await runRequest(() =>
@@ -441,6 +447,7 @@ export const useRoutingHistory = (
               size: 100,
             },
           },
+          signal,
         }),
       );
       return {
@@ -466,9 +473,9 @@ export const useUserNames = (
   const results = useQueries({
     queries: ids.map((appUserId) => ({
       queryKey: ['routing', 'user-name', appUserId] as const,
-      queryFn: async () => {
+      queryFn: async ({ signal }) => {
         const data = await runRequest(() =>
-          client.GET('/app/users/{appUserId}', { params: { path: { appUserId } } }),
+          client.GET('/app/users/{appUserId}', { params: { path: { appUserId } }, signal }),
         );
         return data.appUser.userName;
       },
@@ -491,10 +498,11 @@ export const usePqcPlanForItem = (itemId: number | null): UseQueryResult<PqcPlan
   return useQuery({
     queryKey: ['inspection-plans', 'routing-pqc', itemId ?? 0] as const,
     enabled: itemId !== null,
-    queryFn: async (): Promise<PqcPlanForItem | null> => {
+    queryFn: async ({ signal }): Promise<PqcPlanForItem | null> => {
       const { items } = await runRequest(() =>
         client.GET('/quality/inspection-plans', {
           params: { query: { inspectionTypeCode: 'PQC', itemId: itemId ?? 0 } },
+          signal,
         }),
       );
       const [plan] = items;

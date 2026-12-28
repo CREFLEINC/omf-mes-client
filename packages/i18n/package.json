@@ -4,7 +4,9 @@
   "version": "0.1.0",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./locales": "./src/locales.ts",
+    "./full": "./src/full.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"

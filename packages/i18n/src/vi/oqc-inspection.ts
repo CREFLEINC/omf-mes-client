@@ -110,9 +110,12 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
     draftSaved: 'Đã lưu tạm.',
     draftBlockedBySerials:
       'Không thể lưu tạm kết quả kiểm tra theo serial. Hãy lưu bằng xác nhận đánh giá.',
-    confirmBlockedByItems: 'Phải đánh giá tất cả hạng mục kiểm tra mới xác nhận được.',
+    confirmBlockedByXrf:
+      'Với hạng mục XRF, hãy nhập đủ giá trị các nguyên tố hoặc để trống tất cả.',
     judgmentSectionTitle: 'Đánh giá',
     saveNote: 'Sau khi xác nhận đánh giá sẽ không thể sửa.',
+    saveNoteWithUnjudged: (count: number): string =>
+      `${String(count)} hạng mục chưa đánh giá sẽ không được lưu. Sau khi xác nhận đánh giá sẽ không thể sửa.`,
     over: (over: string): string => `Nhiều hơn số lượng kiểm tra ${over}.`,
     quantityInvalid: 'Số lượng phải từ 0 trở lên và tối đa sáu chữ số thập phân.',
 
@@ -408,10 +411,8 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
       planVersionNote:
         'Tiêu chuẩn kiểm tra đã thay đổi được áp dụng từ các phiếu kiểm tra xuất hàng phát hành mới. Các phiếu đã phát hành áp dụng tiêu chuẩn tại thời điểm phát hành.',
       noPlan: 'Không có tiêu chuẩn kiểm tra được áp dụng. Chỉ nhập đánh giá tổng hợp.',
-      fileUnlocked:
-        'LOT đã lấy được ghép có tệp đính kèm nên có thể phán định dù chưa nhập hết hạng mục kiểm tra. Chỉ lưu các hạng mục đã nhập.',
-      fileRequired:
-        'Hãy nhập đủ hạng mục kiểm tra, hoặc ghép LOT đã lấy và đính kèm tệp vào LOT đó. Tệp đính kèm khi chưa ghép LOT không dùng để xác nhận được.',
+      itemsOptional:
+        'Có thể đánh giá dù chưa nhập hết hạng mục kiểm tra. Chỉ lưu các hạng mục đã nhập.',
       infoHeading: 'Thông tin kiểm tra',
       inspectedQtyHint: 'Là tổng số lượng các LOT đã lấy hàng được ghép.',
     },

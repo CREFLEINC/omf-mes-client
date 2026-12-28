@@ -1,8 +1,10 @@
+import { getItem } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest, toApiError } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
 
 const t = messages.workOrderClose.candidateReferences;
 
@@ -58,8 +60,7 @@ export const useWorkOrderCloseItemNames = (
   const results = useQueries({
     queries: uniqueIds.map((itemId) => ({
       queryKey: candidateReferenceKeys.item(itemId),
-      queryFn: () =>
-        runRequest(() => client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } })),
+      queryFn: () => runRequest(() => getItem(client, itemId)),
     })),
   });
 
@@ -86,8 +87,7 @@ export const useWorkOrderCloseUomLookup = (): WorkOrderCloseUomLookupResult => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: candidateReferenceKeys.uoms,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } })),
+    queryFn: (context) => fetchUomList(context, client),
   });
   const data = query.data;
 

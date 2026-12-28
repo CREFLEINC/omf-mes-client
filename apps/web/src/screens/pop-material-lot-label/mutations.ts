@@ -25,6 +25,7 @@ import { runRequest, toApiError } from '../../patterns/request';
 import { toIssueFailure } from './failure';
 import type { IssueUnit } from './issue-unit';
 import { lookupMaterialLot, materialLotKeys } from '../../patterns/material-lot-precreate';
+import { useHoldWarehouse } from '../../patterns/pop-warehouse-hold';
 
 import type { LabelLot } from './types';
 
@@ -251,6 +252,7 @@ export const useBatchIssue = ({ workerNo }: IssueRunOptions): BatchIssueHandle =
   const keys = useRef<IssueKeys>({ issue: new Map() });
 
   const [isRunning, setIsRunning] = useState(false);
+  useHoldWarehouse('running', isRunning);
   const [isStopping, setIsStopping] = useState(false);
   const [currentLotId, setCurrentLotId] = useState<number | null>(null);
   const [step, setStep] = useState<IssueStep | null>(null);

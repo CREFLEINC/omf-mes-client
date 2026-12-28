@@ -283,5 +283,8 @@ export const earliestDue = (dates: readonly (string | null)[]): string | null =>
     null,
   );
 
+export const isUrgentOrder = (order: MaterialReadinessWorkOrder): boolean =>
+  order.urgent === true && order.statusCode !== 'READY';
+
 export const readyCount = (order: MaterialReadinessWorkOrder): number =>
   order.lines.filter((line) => line.stockQty >= line.requiredQty).length;

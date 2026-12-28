@@ -1,4 +1,4 @@
-import { Badge, Button, Chip } from '@crefle/web-ui';
+import { Button, Chip } from '@crefle/web-ui';
 import { messages, named } from '@omf-mes/i18n';
 import { useQueryClient, type Query, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -23,8 +23,10 @@ import {
 import { isLabelHubPath, mergeLabelScreens } from './pop-label-hub';
 import { useTerminalWarehouse } from './pop-terminal-warehouse';
 import { usePopViewMode } from './pop-view-mode';
+import { PopWarehouseSwitch } from './pop-warehouse-switch';
 import { PopLocaleSwitch } from './pop-locale-switch';
 import { PopVersionTag } from './pop-update';
+import { POP_TAB_COUNT_MAX, PopWorkBadge } from './pop-work-badge';
 import { usePopTabCounts, usePopWorkCounts, type PopWorkCounts } from './pop-work-counts';
 import { PRODUCTION_TAB_PATHS, isProductionTabPath } from './pop-production-tabs';
 import { PopWorkBar, workOrderIdOf } from './pop-work-steps';
@@ -52,13 +54,6 @@ const settingsText = messages.popChrome.settingsScreen;
 
 export const countOf = (screen: PopScreen, counts: PopWorkCounts['counts']): number =>
   screen.countKey === undefined ? 0 : (counts?.[screen.countKey] ?? 0);
-
-const WorkBadge = ({ count, max = 9 }: { count: number; max?: number }) =>
-  count > 0 ? (
-    <Badge count={count} max={max} tone="neutral" className="pop-work-badge" aria-hidden="true" />
-  ) : null;
-
-const TAB_COUNT_MAX = 999;
 
 export const destinationOf = (screen: PopScreen, search: string): string => {
   const workOrderId = new URLSearchParams(search).get('workOrderId');
@@ -253,7 +248,7 @@ const TopBar = ({
 }) => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { workerNo, equipment } = usePopIdentity();
+  const { workerNo, equipment, warehouses = [] } = usePopIdentity();
   const warehouse = useTerminalWarehouse();
   const session = useWorkerSession();
   const { baseUrl } = useApiClient();
@@ -308,19 +303,16 @@ const TopBar = ({
 
   return (
     <div className="pop-nav-top" ref={topRef}>
-      <Chip
-        variant="status"
-        size="md"
-        status={
-          connection === 'online' ? 'success' : connection === 'offline' ? 'warning' : 'error'
-        }
-      >
-        {connection === 'online'
-          ? common.online
-          : connection === 'offline'
-            ? common.offline
-            : common.serverDown}
-      </Chip>
+      {connection !== 'online' && (
+        <Chip
+          className="pop-nav-top__connection"
+          variant="status"
+          size="md"
+          status={connection === 'offline' ? 'warning' : 'error'}
+        >
+          {connection === 'offline' ? common.offline : common.serverDown}
+        </Chip>
+      )}
       <span className="pop-nav-top__brand">{nav.brand}</span>
       <PopVersionTag />
       <span className="pop-nav-top__chip pop-nav-top__terminal" title={terminalText}>
@@ -338,7 +330,18 @@ const TopBar = ({
           />
         </span>
       )}
-      {warehouse.kind === 'set' && warehouse.code !== null && (
+      {warehouse.kind === 'set' && warehouse.code !== null && warehouses.length > 1 && (
+        <PopWarehouseSwitch
+          warehouses={warehouses}
+          title={headerText.warehouseLabel(warehouse.code, warehouse.name)}
+        >
+          <ChipText
+            text={headerText.warehouseLabel(warehouse.code, warehouse.name)}
+            value={named(warehouse.name, warehouse.code)}
+          />
+        </PopWarehouseSwitch>
+      )}
+      {warehouse.kind === 'set' && warehouse.code !== null && warehouses.length <= 1 && (
         <span
           className="pop-nav-top__chip pop-nav-top__warehouse"
           title={headerText.warehouseLabel(warehouse.code, warehouse.name)}
@@ -614,7 +617,11 @@ export const PopScreenNav = ({
             >
               {GROUP_ICONS[group.key]}
               {group.name}
-              <WorkBadge count={group.count} max={TAB_COUNT_MAX} />
+              <PopWorkBadge
+                count={group.count}
+                max={POP_TAB_COUNT_MAX}
+                isAlert={viewMode === 'pc'}
+              />
             </button>
           ))}
           {reason !== null && <span className="pop-nav-groups__reason">{reason}</span>}
@@ -700,7 +707,7 @@ export const PopScreenNav = ({
                             {POP_SCREEN_GROUPS.find((group) => group.key === screen.group)?.name}
                           </small>
                         </span>
-                        <WorkBadge count={count} />
+                        <PopWorkBadge count={count} />
                         <span className="pop-remaining__move">{remainingText.move}</span>
                       </button>
                     ))}
@@ -737,7 +744,7 @@ export const PopScreenNav = ({
                 }}
               >
                 {screen.name}
-                <WorkBadge count={count} max={TAB_COUNT_MAX} />
+                <PopWorkBadge count={count} max={POP_TAB_COUNT_MAX} isAlert={viewMode === 'pc'} />
               </button>
             );
           })}

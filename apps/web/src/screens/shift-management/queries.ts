@@ -2,8 +2,9 @@ import type { components } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { fetchAllPages } from '../../patterns/fetch-all-pages';
+import { SHIFT_LIST_KEY, fetchShiftList } from '../../patterns/shift-list';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
+import { fetchPlantList } from '../../patterns/plant-list';
 import { runRequest } from '../../patterns/request';
 import { BREAK_FIELDS } from './break-rows';
 
@@ -35,12 +36,8 @@ export const usePlants = (scopes: readonly SessionScope[]): UseQueryResult<Plant
   const { client } = useApiClient();
   return useQuery({
     queryKey: shiftKeys.plants,
-    queryFn: async () =>
-      (
-        await fetchAllPages((page, size) =>
-          runRequest(() => client.GET('/mdm/plants', { params: { query: { page, size } } })),
-        )
-      ).items,
+    queryFn: async (context) =>
+      (await fetchPlantList(context, client, { includeInactive: false })).items,
     select: (plants) =>
       plants
         .filter((plant) => plant.isActive && inDataScope(plant, scopes))
@@ -53,22 +50,12 @@ export const useShifts = (plantId: number | 'all' | null): UseQueryResult<Shift[
   return useQuery({
     queryKey: shiftKeys.list(plantId === 'all' ? 0 : (plantId ?? -1)),
     enabled: plantId !== null,
-    queryFn: async () =>
+    queryFn: async (context) =>
       (
-        await fetchAllPages((page, size) =>
-          runRequest(() =>
-            client.GET('/mdm/shifts', {
-              params: {
-                query: {
-                  ...(typeof plantId === 'number' ? { plantId } : {}),
-                  includeInactive: true,
-                  page,
-                  size,
-                },
-              },
-            }),
-          ),
-        )
+        await fetchShiftList(context, client, {
+          ...(typeof plantId === 'number' ? { plantId } : {}),
+          includeInactive: true,
+        })
       ).items,
     select: (shifts) =>
       [...shifts].sort(
@@ -87,9 +74,12 @@ export const useShiftDetail = (shiftId: number | null): UseQueryResult<ShiftDeta
     enabled: shiftId !== null,
     staleTime: 0,
     gcTime: 0,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/mdm/shifts/{shiftId}', { params: { path: { shiftId: shiftId ?? 0 } } }),
+        client.GET('/mdm/shifts/{shiftId}', {
+          params: { path: { shiftId: shiftId ?? 0 } },
+          signal,
+        }),
       ),
   });
 };
@@ -129,7 +119,7 @@ export const useSaveShift = (
             body: save.body,
           }),
     etagPath: editingId === null ? null : shiftDetailPath(editingId),
-    invalidateKeys: [shiftKeys.all],
+    invalidateKeys: [shiftKeys.all, SHIFT_LIST_KEY],
     knownFields: SHIFT_FORM_FIELDS,
     onSuccess,
   });
@@ -155,7 +145,7 @@ export const useToggleShift = (
         : client.POST('/mdm/shifts/{shiftId}:activate', { params });
     },
     etagPath: shiftId === null ? null : shiftDetailPath(shiftId),
-    invalidateKeys: [shiftKeys.all],
+    invalidateKeys: [shiftKeys.all, SHIFT_LIST_KEY],
     knownFields: [],
     onSuccess,
   });

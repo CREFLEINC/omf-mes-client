@@ -26,8 +26,14 @@ export const failureKeys = {
 export const breakdownDetailPath = (breakdownId: number): string =>
   `/maintenance/breakdowns/${String(breakdownId)}`;
 
-const fetchList = async (client: Client, query: FailureListQuery): Promise<BreakdownListResult> => {
-  const data = await runRequest(() => client.GET('/maintenance/breakdowns', { params: { query } }));
+const fetchList = async (
+  client: Client,
+  query: FailureListQuery,
+  signal?: AbortSignal,
+): Promise<BreakdownListResult> => {
+  const data = await runRequest(() =>
+    client.GET('/maintenance/breakdowns', { params: { query }, signal }),
+  );
 
   return {
     items: data.items.map(toReportView),
@@ -40,7 +46,7 @@ export const useFailureList = (query: FailureListQuery): UseQueryResult<Breakdow
 
   return useQuery({
     queryKey: failureKeys.list(query),
-    queryFn: () => fetchList(client, query),
+    queryFn: ({ signal }) => fetchList(client, query, signal),
   });
 };
 
@@ -52,7 +58,7 @@ export const useFailureDetail = (
   return useQuery({
     queryKey: failureKeys.detail(breakdownId ?? 0),
     enabled: breakdownId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (breakdownId === null) {
         throw new Error('고장을 고르기 전에는 상세를 조회하지 않습니다.');
       }
@@ -60,6 +66,7 @@ export const useFailureDetail = (
       return runRequest(() =>
         client.GET('/maintenance/breakdowns/{breakdownId}', {
           params: { path: { breakdownId } },
+          signal,
         }),
       ).then(toDetailView);
     },

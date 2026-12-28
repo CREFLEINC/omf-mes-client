@@ -50,10 +50,13 @@ const reasonText = (
       ? t.values.empty
       : codeName(reasons, entry.event.reasonCode);
   }
-  const transition = (t.history.transitions as Record<string, string>)[
-    entry.event.transitionCode
-  ] as string;
-  return entry.event.reason === null ? transition : `${transition} · ${entry.event.reason}`;
+  const { transitionCode } = entry.event;
+  const transition =
+    (t.history.transitions as Record<string, string | undefined>)[transitionCode] ??
+    t.values.unlisted(transitionCode);
+  return entry.event.reason === null || entry.event.reason === transition
+    ? transition
+    : `${transition} · ${entry.event.reason}`;
 };
 
 const eventTone = (entry: LotTimelineEntry): ChipStatus => {

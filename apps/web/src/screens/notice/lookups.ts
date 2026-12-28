@@ -1,59 +1,49 @@
-import { messages } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
-import type { LookupEntry, PageMeta } from './types';
+import { PAGED_SELECT_SIZE, type PagedSource } from '../../patterns/select';
 
-const t = messages.notice;
-
-export interface LookupResult {
-  entries: LookupEntry[];
-  truncated: boolean;
-  isError: boolean;
-  isLoading: boolean;
-  refetch: () => void;
-}
-
-const EMPTY_ENTRIES: LookupEntry[] = [];
-
-const isTruncated = (page: PageMeta, shown: number): boolean => page.total > shown;
-
-export const lookupNote = (lookup: LookupResult, failed: string): string | undefined => {
-  if (lookup.isError) return failed;
-  if (lookup.truncated) return t.form.lookupTruncated;
-
-  return undefined;
+const lookupKeys = {
+  openWorkOrders: ['notice-lookups', 'open-work-orders'] as const,
+  workOrder: (workOrderId: number | null) => ['notice-lookups', 'work-order', workOrderId] as const,
 };
 
-export const lookupKeys = {
-  workOrders: ['notice-lookups', 'work-orders'] as const,
-};
-
-export const useWorkOrderOptions = (): LookupResult => {
+export const useWorkOrderSource = (value: string): PagedSource => {
   const { client } = useApiClient();
-  const query = useQuery({
-    queryKey: lookupKeys.workOrders,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/production/work-orders', { params: { query: { open: true } } }),
-      ),
+  const workOrderId = /^\d+$/.test(value) ? Number(value) : null;
+  const selected = useQuery({
+    queryKey: lookupKeys.workOrder(workOrderId),
+    enabled: workOrderId !== null,
+    queryFn: async ({ signal }) => {
+      const data = await runRequest(() =>
+        client.GET('/production/work-orders/{workOrderId}', {
+          params: { path: { workOrderId: workOrderId ?? 0 } },
+          signal,
+        }),
+      );
+      return { value: String(data.workOrderId), label: data.workOrderNo };
+    },
   });
-  const data = query.data;
-  const page = data?.page;
 
   return {
-    entries:
-      data?.items?.map((item) => ({
-        value: String(item.workOrderId),
-        label: item.workOrderNo,
-        isActive: true,
-      })) ?? EMPTY_ENTRIES,
-    truncated: page !== undefined && isTruncated(page, data?.items?.length ?? 0),
-    isError: query.isError,
-    isLoading: query.isPending,
-    refetch: () => {
-      void query.refetch();
+    queryKey: lookupKeys.openWorkOrders,
+    selectedOption: selected.data ?? null,
+    fetchPage: async (q, page) => {
+      const data = await runRequest(() =>
+        client.GET('/production/work-orders', {
+          params: {
+            query: { open: true, ...(q === '' ? {} : { q }), page, size: PAGED_SELECT_SIZE },
+          },
+        }),
+      );
+      return {
+        options: data.items.map((item) => ({
+          value: String(item.workOrderId),
+          label: item.workOrderNo,
+        })),
+        total: data.page.total,
+      };
     },
   };
 };

@@ -8,7 +8,7 @@ import {
   renderWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
-import type { Partner, PartnerRole } from './queries';
+import type { Partner } from './queries';
 import { ErpPartnerScreen } from './screen';
 
 const ROUTE = '/system/erp-data/partners';
@@ -36,8 +36,8 @@ const ROWS = [
   partner({ partnerId: 7003, partnerCode: 'SAMPLE-P3', partnerName: '예시 거래처 C' }),
 ];
 
-const ROLES: Record<number, PartnerRole[]> = {
-  7001: [{ roleTypeCode: 'SUPPLIER' }, { roleTypeCode: 'CUSTOMER' }],
+const ROLES: Record<number, string[]> = {
+  7001: ['SUPPLIER', 'CUSTOMER'],
   7002: [],
 };
 
@@ -73,24 +73,16 @@ const renderScreen = (routes: StubRoute[], search = '') => {
 
 const listRoute = (items: Partner[] = ROWS, total = items.length): StubRoute => ({
   match: (request) => isGet(request, LIST_PATH),
-  respond: () => jsonResponse({ items, page: { page: 1, size: 50, total } }),
+  respond: () =>
+    jsonResponse({
+      items: items.map((item) => ({ ...item, roleTypeCodes: ROLES[item.partnerId] ?? [] })),
+      page: { page: 1, size: 50, total },
+    }),
 });
-
-const rolesRoute: StubRoute = {
-  match: (request) =>
-    request.method === 'GET' && /^\/mdm\/partners\/\d+\/roles$/.test(new URL(request.url).pathname),
-  respond: (request) => {
-    const id = Number(new URL(request.url).pathname.split('/')[3]);
-    const roles = ROLES[id];
-    return roles === undefined
-      ? jsonResponse({ message: '' }, { status: 500 })
-      : jsonResponse(roles);
-  },
-};
 
 describe('ErpPartnerScreen', () => {
   it('목록 아래 쪽 넘김 줄을 두고, 다음 쪽은 page 를 서버에 싣는다', async () => {
-    const { urls, user } = renderScreen([listRoute(ROWS, 120), rolesRoute]);
+    const { urls, user } = renderScreen([listRoute(ROWS, 120)]);
     await screen.findByText('예시 거래처 A');
 
     const nav = within(screen.getByRole('navigation', { name: '쪽 이동' }));
@@ -109,7 +101,7 @@ describe('ErpPartnerScreen', () => {
   });
 
   it('검색어·역할·미사용 포함을 조회 조건으로 싣는다', async () => {
-    const { urls, user } = renderScreen([listRoute(), rolesRoute]);
+    const { urls, user } = renderScreen([listRoute()]);
     await screen.findByText('예시 거래처 B');
     expect(screen.queryByRole('button', { name: '초기화' })).toBeNull();
 
@@ -129,7 +121,7 @@ describe('ErpPartnerScreen', () => {
   });
 
   it('주소의 모르는 역할은 조건에 싣지 않는다', async () => {
-    const { urls } = renderScreen([listRoute(), rolesRoute], '?role=UNKNOWN');
+    const { urls } = renderScreen([listRoute()], '?role=UNKNOWN');
     await screen.findByText('예시 거래처 A');
 
     const first = urls.find((url) => url.pathname === LIST_PATH);
@@ -137,7 +129,7 @@ describe('ErpPartnerScreen', () => {
   });
 
   it('상세 칸이 없다 — 줄을 눌러도 상세가 생기지 않고, 배치 · 목록 접기 조작도 없다(사용자 지시 2026-11-24)', async () => {
-    const { urls, user } = renderScreen([listRoute(), rolesRoute]);
+    const { urls, user } = renderScreen([listRoute()]);
 
     const table = await screen.findByRole('table');
     const rowA = rowOf(await within(table).findByText('예시 거래처 A'));
@@ -163,7 +155,7 @@ describe('ErpPartnerScreen', () => {
   });
 
   it('주소에 옛 선택 값이 남아 와도 화면이 깨지지 않고 조회 인자에 싣지 않는다', async () => {
-    const { urls } = renderScreen([listRoute(), rolesRoute], '?partner=7001&selected=7001');
+    const { urls } = renderScreen([listRoute()], '?partner=7001&selected=7001');
 
     expect(await screen.findByText('예시 거래처 B')).toBeInTheDocument();
     const first = urls.find((url) => url.pathname === LIST_PATH);

@@ -3,7 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { useLocation } from 'react-router';
 import { expect } from 'vitest';
 
-import { jsonResponse, renderWithProviders, type StubFetch } from '../../test/api-harness';
+import {
+  itemTextsResponse,
+  jsonResponse,
+  renderWithProviders,
+  type StubFetch,
+} from '../../test/api-harness';
 import { WORK_ORDER_PROGRESS_PATH } from './filters';
 import type { Session } from '../../patterns/session';
 import { WorkOrderProgressScreen } from './screen';
@@ -66,17 +71,12 @@ const stub = (options: StubOptions = {}): { urls: string[]; fetch: StubFetch } =
         : jsonResponse(found);
     }
 
-    if (url.pathname === '/mdm/items/5001') {
-      return jsonResponse({
-        item: {
-          itemId: 5001,
-          itemCode: 'SYN-ITEM-0001',
-          itemName: '합성 품목',
-          isActive: true,
-          erpSpec: 'SYN-MODEL EU,BLACK',
-        },
-        editability: {},
-      });
+    if (url.pathname === '/mdm/item-texts') {
+      return itemTextsResponse(request, (itemId) =>
+        itemId === 5001
+          ? { itemCode: 'SYN-ITEM-0001', itemName: '합성 품목', erpSpec: 'SYN-MODEL EU,BLACK' }
+          : undefined,
+      );
     }
 
     const named: Record<string, unknown> = {

@@ -7,6 +7,8 @@ import type { paths as InternalOrderPaths } from './generated/mes-internal-order
 import type { components, paths } from './generated/api';
 import type { paths as MaterialPaths } from './generated/release-materials';
 import type { MaterialReadinessPaths } from './material-readiness';
+import type { LightReadPaths } from './light-reads';
+import type { ListExtraPaths } from './list-extras';
 import type { MaterialStockPaths } from './material-stock';
 import type { paths as PlanningPaths } from './generated/planning-calendar';
 import type {
@@ -700,6 +702,9 @@ export type InspectionPlanVersionForward = components['schemas']['InspectionPlan
 export type InspectionGuideForward = components['schemas']['InspectionGuide'];
 
 type PlansPath = paths['/quality/inspection-plans'];
+type PickingOrdersPath = paths['/logistics/picking-orders'];
+
+export type PickingOrderProgress = 'ALL' | 'OPEN' | 'NO_STOCK' | 'WAITING' | 'PICKING' | 'DONE';
 type PlanItemsPath = paths['/quality/inspection-plan-versions/{inspectionPlanVersionId}/items'];
 
 export interface MobileRelease {
@@ -726,6 +731,20 @@ export interface PopRelease {
 }
 
 export interface ForwardPaths {
+  '/logistics/picking-orders': Omit<PickingOrdersPath, 'get'> & {
+    get: Omit<PickingOrdersPath['get'], 'parameters'> & {
+      parameters: Omit<PickingOrdersPath['get']['parameters'], 'query'> & {
+        query?: NonNullable<PickingOrdersPath['get']['parameters']['query']> & {
+          sourceDocumentTypeCode?: string;
+          progress?: PickingOrderProgress;
+          dueFrom?: string;
+          dueTo?: string;
+          q?: string;
+          sort?: 'due';
+        };
+      };
+    };
+  };
   '/quality/inspection-plans': Omit<PlansPath, 'post' | 'get'> & {
     get: Omit<PlansPath['get'], 'parameters'> & {
       parameters: Omit<PlansPath['get']['parameters'], 'query'> & {
@@ -1906,6 +1925,8 @@ export type ApiPaths = Omit<
   | keyof MaterialPaths
   | keyof ManualInspectionPaths
   | keyof MaterialStockPaths
+  | keyof ListExtraPaths
+  | keyof LightReadPaths
 > &
   Omit<ForwardPaths, keyof MaterialPaths> &
   Omit<PlanningPaths, keyof MaterialPaths> &
@@ -1921,6 +1942,8 @@ export type ApiPaths = Omit<
   PlanPostponePaths &
   MaterialReadinessPaths &
   MaterialStockPaths &
+  ListExtraPaths &
+  LightReadPaths &
   ManualInspectionPaths &
   InspectionPlanUpdatePaths;
 

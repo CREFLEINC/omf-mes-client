@@ -6,13 +6,9 @@ import { SaveErrorBanner } from '../../patterns/master';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import { PostConfirmDialog } from '../product-disposal-request/issue-panel';
 import { BatchPostPanel } from '../product-disposal-request/issue-selection-panel';
-import { issueStateOf } from '../product-disposal-request/issue-state';
+import { approvalStatusOf, issueStateOf } from '../product-disposal-request/issue-state';
 import { useDisposalPostMutation } from '../product-disposal-request/mutations';
-import {
-  useApprovalStatuses,
-  useIssueDetail,
-  useOpenDisposalIssues,
-} from '../product-disposal-request/queries';
+import { useIssueDetail, useOpenDisposalIssues } from '../product-disposal-request/queries';
 import type { IssueRow } from '../product-disposal-request/types';
 import type { DisposalTabTarget } from './disposal-tab';
 
@@ -122,7 +118,7 @@ const PickPost = ({
         ))}
       </div>
       {picked.length > 0 && (
-        <BatchPostPanel issues={picked} approvalOf={approvalOf} onChanged={onChanged} />
+        <BatchPostPanel issues={picked} approvalOf={approvalStatusOf} onChanged={onChanged} />
       )}
     </Dialog>
   );
@@ -142,12 +138,9 @@ export const DisposalPostAction = ({ target, scope, onChanged }: DisposalPostAct
       : { kind: 'row', warehouseId: target.warehouseId, itemId: target.itemId },
     itemTypeCodes,
   );
-  const approvals = useApprovalStatuses(
-    issues.rows.map((row) => row.approvalRequestId).filter((id): id is number => id !== null),
+  const postable = issues.rows.filter(
+    (row) => issueStateOf(row, approvalStatusOf(row)) === 'approved',
   );
-  const approvalOf = (row: IssueRow) =>
-    row.approvalRequestId === null ? null : approvals.statusOf(row.approvalRequestId);
-  const postable = issues.rows.filter((row) => issueStateOf(row, approvalOf(row)) === 'approved');
   const [isOpen, setOpen] = useState(false);
   const [isPosting, setPosting] = useState(false);
 
@@ -185,7 +178,7 @@ export const DisposalPostAction = ({ target, scope, onChanged }: DisposalPostAct
         ) : (
           <PickPost
             issues={postable}
-            approvalOf={approvalOf}
+            approvalOf={approvalStatusOf}
             onClose={close}
             onChanged={onChanged}
           />

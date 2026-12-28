@@ -14,6 +14,7 @@ import {
   sentTo,
   type HarnessOptions,
 } from './screen-harness';
+import { calendarWeek } from '../pop-work-history/period';
 
 const t = messages.popMaterialLotLabel;
 const tp = t.precreate;
@@ -396,5 +397,189 @@ describe('PC 모드', () => {
     expect(revise).toBeEnabled();
     await user.click(within(lots).getAllByRole('checkbox')[2] as HTMLElement);
     expect(revise).toBeDisabled();
+  });
+
+  it('납기 기간을 서버에 보내고 첫 쪽 100건만 받는다', async () => {
+    const user = userEvent.setup();
+    const words = messages.popWorkHistory.period;
+    const { from, to } = calendarWeek();
+    const { sent } = renderLabelScreen(withPos());
+
+    await screen.findByText('SYN-PO-07');
+    const [field] = screen.getAllByRole('group', { name: words.by.due });
+    await user.click(within(field as HTMLElement).getByRole('button', { name: words.units.week }));
+    await waitFor(() => {
+      expect(
+        sentTo(sent, '/logistics/material-lot-purchase-orders').map((each) => [
+          each.search.get('page'),
+          each.search.get('size'),
+          each.search.get('expectedReceiptDateFrom'),
+          each.search.get('expectedReceiptDateTo'),
+        ]),
+      ).toEqual([
+        ['1', '100', null, null],
+        ['1', '100', from, to],
+      ]);
+    });
+  });
+
+  it('출력 완료 LOT 은 100건씩 받아 쪽을 넘겨도 선택을 유지하고, 미출력 LOT 은 한 번에 15건만 만든다', async () => {
+    const user = userEvent.setup();
+    const nav = messages.screenPatterns.pageNav;
+    const printed = Array.from({ length: 101 }, (_each, index) =>
+      lot(9001 + index, {
+        lastLabelIssue: {
+          issueSeq: 1,
+          issuedAt: '2026-11-11T01:12:00Z',
+          printOutcome: 'SUCCEEDED',
+        },
+      }),
+    );
+    const { sent } = renderLabelScreen({ groups: [group(printed)], purchaseOrders: undefined });
+    const lotCalls = () =>
+      sentTo(sent, '/logistics/material-lots').map((each) => [
+        each.search.get('tab'),
+        each.search.get('page'),
+        each.search.get('size'),
+      ]);
+    const lotSection = () =>
+      within(screen.getByRole('table', { name: t.pc.lots }).closest('section') as HTMLElement);
+
+    await user.click(await screen.findByText('합성 공급사 가'));
+    await user.click(await screen.findByText('SYN-ITEM-01'));
+    await waitFor(() => {
+      expect(lotCalls()).toEqual([['UNPRINTED', '1', '15']]);
+    });
+    expect(lotSection().queryByRole('navigation', { name: nav.label })).toBeNull();
+
+    await user.click(lotSection().getByText(t.pc.tabs.PRINTED));
+    await waitFor(() => expect(lotSection().getAllByRole('checkbox')).toHaveLength(101));
+    await user.click(lotSection().getByRole('checkbox', { name: t.pc.selectAll }));
+    await user.click(lotSection().getByRole('button', { name: nav.next }));
+    await waitFor(() => expect(lotSection().getAllByRole('checkbox')).toHaveLength(2));
+    expect(lotCalls().slice(1)).toEqual([
+      ['PRINTED', '1', '100'],
+      ['PRINTED', '2', '100'],
+    ]);
+    expect(screen.getByText(t.pc.picked(100))).toBeInTheDocument();
+  });
+
+  const openLines = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
+    await user.click(await screen.findByText('SYN-PO-07'));
+    await screen.findByRole('checkbox', { name: t.pc.selectLine('SYN-ITEM-01') });
+  };
+  const qtyBox = (itemCode: string): HTMLElement =>
+    screen.getByRole('textbox', { name: t.pc.issueQtyOf(itemCode) });
+
+  it('이번 수량만큼만 발행하고, LOT 수량으로 나누어떨어지지 않으면 마지막 LOT 을 남는 수량으로 고친다', async () => {
+    const user = userEvent.setup();
+    const { sent } = renderLabelScreen(withPos());
+    const issues = () => sentTo(sent, '/app/document-issues').filter((each) => each.body !== null);
+
+    await openLines(user);
+    await user.type(qtyBox('SYN-ITEM-01'), '150');
+    expect(screen.getByRole('checkbox', { name: t.pc.selectLine('SYN-ITEM-01') })).toBeChecked();
+    expect(screen.getByText(t.bar.lead.lines(1, 2))).toBeInTheDocument();
+
+    await user.keyboard('{F9}');
+    await user.click(await screen.findByRole('button', { name: t.preview.print(2) }));
+    await waitFor(() => {
+      expect(issues()).toHaveLength(2);
+    });
+
+    const revised = sent.filter((each) => each.path.endsWith(':revise'));
+    expect(revised).toHaveLength(1);
+    expect(revised[0]?.body).toEqual({
+      qty: 50,
+      package: { uomId: ROLL.uomId, count: 5, qtyPerPackage: 10 },
+    });
+    await waitFor(() => {
+      expect(qtyBox('SYN-ITEM-01')).toHaveValue('');
+    });
+  });
+
+  it('미출력 수량보다 많으면 발행하지 않고, 수량을 지우면 선택도 풀린다', async () => {
+    const user = userEvent.setup();
+    const { sent } = renderLabelScreen(withPos());
+
+    await openLines(user);
+    const table = screen.getByRole('table', { name: t.pc.lines });
+    const headers = within(table).getAllByRole('columnheader');
+    const at = headers.findIndex((header) => header.textContent === t.pc.unprintedQty);
+    const row = within(table).getByRole('row', { name: /SYN-ITEM-01/u });
+    expect(within(row).getAllByRole('cell')[at]).toHaveTextContent('300');
+    expect(within(row).getAllByRole('cell')[at + 1]).toHaveTextContent('3');
+    await user.type(qtyBox('SYN-ITEM-01'), '301');
+    expect(qtyBox('SYN-ITEM-01')).toBeInvalid();
+    expect(screen.getByRole('alert')).toHaveTextContent(t.pc.issueQtyOver('SYN-ITEM-01', '300 EA'));
+    await user.keyboard('{F9}');
+    expect(sentTo(sent, '/logistics/material-lots')).toHaveLength(0);
+
+    await user.clear(qtyBox('SYN-ITEM-01'));
+    expect(
+      screen.getByRole('checkbox', { name: t.pc.selectLine('SYN-ITEM-01') }),
+    ).not.toBeChecked();
+    await user.type(qtyBox('SYN-ITEM-01'), '0');
+    await user.keyboard('{F9}');
+    expect(sentTo(sent, '/logistics/material-lots')).toHaveLength(0);
+  });
+
+  it('품목을 검색하면 보이는 품목만 전체 선택하고, 다른 발주를 보고 와도 입력한 수량이 남는다', async () => {
+    const user = userEvent.setup();
+    renderLabelScreen(withPos());
+
+    await openLines(user);
+    const search = screen.getByRole('textbox', { name: t.pc.itemSearch });
+    await user.type(search, 'item-03');
+    expect(screen.queryByText('SYN-ITEM-01')).toBeNull();
+    expect(screen.getByText(t.pc.lineCount(1, 2))).toBeInTheDocument();
+    const table = screen.getByRole('table', { name: t.pc.lines });
+    await user.click(within(table).getByRole('checkbox', { name: t.pc.selectAll }));
+    expect(screen.getByText(t.bar.lead.lines(1, 2))).toBeInTheDocument();
+
+    await user.type(search, '{Enter}50{Enter}');
+    expect(search).toHaveFocus();
+    expect(screen.getByText(t.bar.lead.lines(1, 1))).toBeInTheDocument();
+
+    await user.click(screen.getByText('SYN-PO-08'));
+    await waitFor(() => {
+      expect(screen.queryByText('SYN-ITEM-03')).toBeNull();
+    });
+    await user.click(screen.getByText('SYN-PO-07'));
+    expect(
+      await screen.findByRole('textbox', { name: t.pc.issueQtyOf('SYN-ITEM-03') }),
+    ).toHaveValue('50');
+  });
+
+  it('생산에 부족한 품목이 있으면 맨 위에 두고 부족한 양과 필요일을 보인다', async () => {
+    const user = userEvent.setup();
+    const options = withPos();
+    const lines = options.purchaseOrders?.[0]?.lines ?? [];
+    Object.assign(lines[1] ?? {}, { shortageQty: 1200, shortageDate: '2026-12-26' });
+    renderLabelScreen(options);
+
+    await openLines(user);
+    const table = screen.getByRole('table', { name: t.pc.lines });
+    const [header, first, second] = within(table).getAllByRole('row');
+    const at = within(header as HTMLElement)
+      .getAllByRole('columnheader')
+      .findIndex((cell) => cell.textContent === messages.common.shortage.label);
+    const cellsOf = (row: HTMLElement | undefined) =>
+      within(row as HTMLElement)
+        .getAllByRole('cell')
+        .slice(at, at + 2)
+        .map((cell) => cell.textContent);
+    expect(at).toBeGreaterThan(0);
+    expect(first).toHaveTextContent('SYN-ITEM-03');
+    expect(cellsOf(first)).toEqual(['1,200', '12-26']);
+    expect(second).toHaveTextContent('SYN-ITEM-01');
+    expect(cellsOf(second)).toEqual(['', '']);
+
+    await user.click(screen.getByText('SYN-PO-08'));
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('columnheader', { name: messages.common.shortage.label }),
+      ).toBeNull();
+    });
   });
 });

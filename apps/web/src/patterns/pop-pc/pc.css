@@ -91,6 +91,10 @@ select.psi-input.psi-wh {
   width: 230px;
 }
 
+select.psi-input.psi-wh-name {
+  width: 380px;
+}
+
 select.psi-input.psi-state {
   width: 110px;
 }
@@ -134,6 +138,11 @@ input.psi-input.psi-date {
 
 input.psi-input.psi-wo {
   width: 240px;
+}
+
+input.psi-input.psi-find {
+  width: 200px;
+  height: 26px;
 }
 
 input.psi-input.psi-qty {
@@ -222,6 +231,45 @@ input.psi-input.psi-qty {
   align-items: center;
   gap: 8px;
   margin-left: auto;
+}
+
+.psi-pages {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.psi-tools + .psi-pages {
+  margin-left: 0;
+}
+
+.psi-pages > select.psi-input.psi-input {
+  width: auto;
+  height: 26px;
+  margin-right: 6px;
+}
+
+.psi-pages > span {
+  min-width: 48px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.psi-pages > button:hover:not(:disabled) {
+  background: var(--pu-hover);
+}
+
+.psi-pages > button:disabled {
+  color: var(--pu-text-3);
+  opacity: 0.5;
+}
+
+.psi-pages svg {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.6;
 }
 
 .psi-btn.psi-btn {
@@ -347,6 +395,14 @@ input.psi-input.psi-qty {
   font-weight: 700;
 }
 
+.psi-choices .pop-work-badge {
+  min-inline-size: 18px;
+  block-size: 18px;
+  margin-inline-start: 6px;
+  padding-inline: 5px;
+  font-size: 12px;
+}
+
 .psi-filter.psi-filter {
   min-height: 0;
   display: inline-flex;
@@ -449,6 +505,58 @@ input.psi-input.psi-qty {
   font-weight: 600;
   text-align: center;
   white-space: nowrap;
+}
+
+.psi-grid th[aria-sort] {
+  padding: 0;
+}
+
+.psi-sort {
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr) 9px;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  height: 25px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.psi-sort > span {
+  grid-column: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.psi-sort > svg {
+  width: 9px;
+  height: 11px;
+  fill: var(--pu-text-3);
+  opacity: 0.55;
+}
+
+.psi-sort:hover {
+  background: var(--pu-card);
+}
+
+.psi-grid th[aria-sort='ascending'],
+.psi-grid th[aria-sort='descending'] {
+  background: var(--pu-info-bg);
+}
+
+.psi-grid th[aria-sort='ascending'] svg,
+.psi-grid th[aria-sort='descending'] svg {
+  fill: var(--pu-info);
+  opacity: 1;
+}
+
+.psi-grid th[aria-sort='ascending'] .is-down,
+.psi-grid th[aria-sort='descending'] .is-up {
+  opacity: 0.25;
 }
 
 .psi-grid td {
@@ -614,7 +722,7 @@ input.psi-input.psi-qty {
 }
 
 .psi-cols.is-material-lot {
-  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  grid-template-columns: minmax(0, 28fr) minmax(0, 72fr);
 }
 
 .psi-panel {
@@ -665,6 +773,7 @@ input.psi-input.psi-qty {
 }
 
 .psi-grid td > .psi-qty.psi-qty {
+  max-width: 100%;
   height: 21px;
   vertical-align: middle;
 }

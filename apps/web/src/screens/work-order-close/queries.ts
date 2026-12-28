@@ -2,8 +2,11 @@ import type { components } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { runRequest } from '../../patterns/request';
+import { PAGED_SELECT_SIZE, type PagedSource } from '../../patterns/select';
 import { type Session, sessionKeys } from '../../patterns/session';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 import { toWorkOrderFact, type WorkOrderFact } from '../work-order/queries';
 
 type WorkSession = components['schemas']['WorkSession'];
@@ -121,11 +124,6 @@ export interface WorkOrderCloseCodeValue {
   isActive: boolean;
 }
 
-export interface WorkOrderCloseProductionOrder {
-  productionOrderId: number;
-  productionOrderNo: string;
-}
-
 export interface WorkOrderCloseLookupList<T> {
   items: T[];
   truncated: boolean;
@@ -164,6 +162,8 @@ export const workOrderCloseKeys = {
     ['work-order-close', 'open-session', workOrderId] as const,
   openLots: (workOrderId: number | null) => ['work-order-close', 'open-lots', workOrderId] as const,
   productionOrders: () => ['work-order-close', 'lookups', 'production-orders'] as const,
+  productionOrder: (productionOrderId: number | null) =>
+    ['work-order-close', 'lookups', 'production-order', productionOrderId] as const,
   codeValues: (codeGroupCode: string) =>
     ['work-order-close', 'lookups', 'code-values', codeGroupCode] as const,
   dailyResults: (workOrderId: number | null) =>
@@ -234,7 +234,7 @@ export const useWorkOrderCloseCandidates = (
   return useQuery({
     queryKey: workOrderCloseKeys.candidates(filters),
     enabled: statusCode !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (statusCode === null) {
         throw new Error('A status code is required to load close candidates.');
       }
@@ -279,6 +279,7 @@ export const useWorkOrderCloseCandidates = (
                 : { sort: `plannedStartAt,${filters.plannedStartSort}` as const }),
             },
           },
+          signal,
         }),
       );
 
@@ -301,7 +302,7 @@ export const useWorkOrderCloseDetail = (
   return useQuery({
     queryKey: workOrderCloseKeys.detail(workOrderId),
     enabled: workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) {
         throw new Error('A work order is required to load close detail.');
       }
@@ -313,6 +314,7 @@ export const useWorkOrderCloseDetail = (
               path: { workOrderId },
               query: { withProgress: true, withPreIssuedLots: true },
             },
+            signal,
           }),
         ),
       );
@@ -323,10 +325,12 @@ export const useWorkOrderCloseDetail = (
 export const fetchWorkOrderCloseOpenSession = async (
   client: ReturnType<typeof useApiClient>['client'],
   workOrderId: number,
+  signal?: AbortSignal,
 ): Promise<WorkOrderCloseOpenSessionState> => {
   const data = await runRequest(() =>
     client.GET('/production/work-sessions', {
       params: { query: { open: true, workOrderId, page: 1, size: OPEN_SESSION_PAGE_SIZE } },
+      signal,
     }),
   );
   const items = data.items as WorkSession[];
@@ -352,12 +356,12 @@ export const useWorkOrderCloseOpenSession = (
   return useQuery({
     queryKey: workOrderCloseKeys.openSession(workOrderId),
     enabled: workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) {
         throw new Error('A work order is required to load its open session state.');
       }
 
-      return fetchWorkOrderCloseOpenSession(client, workOrderId);
+      return fetchWorkOrderCloseOpenSession(client, workOrderId, signal);
     },
   });
 };
@@ -377,7 +381,7 @@ export const useWorkOrderCloseOpenLots = (
   return useQuery({
     queryKey: workOrderCloseKeys.openLots(workOrderId),
     enabled: workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) {
         throw new Error('A work order is required to load its open LOTs.');
       }
@@ -387,6 +391,7 @@ export const useWorkOrderCloseOpenLots = (
           params: {
             query: { workOrderId, completed: false, page: 1, size: OPEN_LOT_PAGE_SIZE },
           },
+          signal,
         }),
       );
 
@@ -402,29 +407,41 @@ export const useWorkOrderCloseOpenLots = (
 
 const isTruncated = (page: PageMeta, shown: number): boolean => page.total > shown;
 
-export const useWorkOrderCloseProductionOrders = (): UseQueryResult<
-  WorkOrderCloseLookupList<WorkOrderCloseProductionOrder>
-> => {
+export const useWorkOrderCloseProductionOrderSource = (value: string): PagedSource => {
   const { client } = useApiClient();
-
-  return useQuery({
-    queryKey: workOrderCloseKeys.productionOrders(),
-    queryFn: async () => {
+  const productionOrderId = /^\d+$/.test(value) ? Number(value) : null;
+  const selected = useQuery({
+    queryKey: workOrderCloseKeys.productionOrder(productionOrderId),
+    enabled: productionOrderId !== null,
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/planning/production-orders', {
-          params: { query: { page: 1, size: LOOKUP_PAGE_SIZE } },
+        client.GET('/planning/production-orders/{productionOrderId}', {
+          params: { path: { productionOrderId: productionOrderId ?? 0 } },
+          signal,
         }),
       );
-
-      return {
-        items: data.items.map((order: ProductionOrder) => ({
-          productionOrderId: order.productionOrderId,
-          productionOrderNo: order.productionOrderNo,
-        })),
-        truncated: isTruncated(data.page, data.items.length),
-      };
+      return { value: String(data.productionOrderId), label: data.productionOrderNo };
     },
   });
+
+  return {
+    queryKey: workOrderCloseKeys.productionOrders(),
+    selectedOption: selected.data ?? null,
+    fetchPage: async (q, page) => {
+      const data = await runRequest(() =>
+        client.GET('/planning/production-orders', {
+          params: { query: { ...(q === '' ? {} : { q }), page, size: PAGED_SELECT_SIZE } },
+        }),
+      );
+      return {
+        options: data.items.map((order) => ({
+          value: String(order.productionOrderId),
+          label: order.productionOrderNo,
+        })),
+        total: data.page.total,
+      };
+    },
+  };
 };
 
 export const useWorkOrderCloseCodeValues = (
@@ -434,12 +451,8 @@ export const useWorkOrderCloseCodeValues = (
 
   return useQuery({
     queryKey: workOrderCloseKeys.codeValues(codeGroupCode),
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode, page: 1, size: LOOKUP_PAGE_SIZE } },
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, { codeGroupCode });
 
       return {
         items: data.items.map((value: CodeValue) => ({
@@ -464,12 +477,13 @@ export const useWorkOrderCloseDailyResults = (
   return useQuery({
     queryKey: workOrderCloseKeys.dailyResults(workOrderId),
     enabled: workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) throw new Error('A work order is required to load daily results.');
 
       return runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}/daily-results', {
           params: { path: { workOrderId } },
+          signal,
         }),
       );
     },
@@ -494,13 +508,14 @@ export const useWipCandidates = (
     queryKey: workOrderCloseKeys.wipCandidates(workOrderId, sort, producedOn),
     enabled,
     staleTime: 0,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}/wip-candidates', {
           params: {
             path: { workOrderId },
             query: { sort, ...(producedOn === null ? {} : { producedOn }) },
           },
+          signal,
         }),
       ),
   });
@@ -514,12 +529,13 @@ export const useWorkOrderFinalClosePreview = (
   return useQuery({
     queryKey: workOrderCloseKeys.finalClosePreview(workOrderId),
     enabled: workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) throw new Error('A work order is required to load its preview.');
 
       return runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}/final-close-preview', {
           params: { path: { workOrderId } },
+          signal,
         }),
       );
     },
@@ -542,12 +558,13 @@ export const useWorkOrderCloseAdjustments = (
   return useQuery({
     queryKey: workOrderCloseKeys.closeAdjustments(workOrderId),
     enabled: workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) throw new Error('A work order is required to load adjustments.');
 
       const data = await runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}/close-adjustments', {
           params: { path: { workOrderId } },
+          signal,
         }),
       );
       return data.items;
@@ -563,12 +580,13 @@ export const useWorkOrderCloseIssuedLots = (
   return useQuery({
     queryKey: workOrderCloseKeys.issuedLots(workOrderId),
     enabled: workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) throw new Error('A work order is required to load its lots.');
 
       const data = await runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}/issued-lots', {
           params: { path: { workOrderId } },
+          signal,
         }),
       );
       return data.items;
@@ -588,10 +606,10 @@ export const useFillLotByNo = (lotNo: string | null): UseQueryResult<FillLotFact
   return useQuery({
     queryKey: workOrderCloseKeys.lotByNo(lotNo ?? ''),
     enabled: lotNo !== null && lotNo !== '',
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (lotNo === null || lotNo === '') throw new Error('A LOT number is required.');
       const data = await runRequest(() =>
-        client.GET('/trace/lots', { params: { query: { lotNo, page: 1, size: 2 } } }),
+        client.GET('/trace/lots', { params: { query: { lotNo, page: 1, size: 2 } }, signal }),
       );
       const lot = data.items.find((item) => item.lotNo === lotNo);
       return lot === undefined ? null : { lotId: lot.lotId, lotNo: lot.lotNo, itemId: lot.itemId };
@@ -613,11 +631,12 @@ export const useFillLotBalances = (lotId: number | null): UseQueryResult<FillBal
   return useQuery({
     queryKey: workOrderCloseKeys.lotBalances(lotId),
     enabled: lotId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (lotId === null) throw new Error('A LOT is required to load balances.');
       const data = await runRequest(() =>
         client.GET('/inventory/balances', {
           params: { query: { lotId, groupBy: 'LOCATION', size: BALANCE_PAGE_SIZE } },
+          signal,
         }),
       );
       return data.items.flatMap((balance) =>
@@ -652,7 +671,7 @@ export const useFillStockLots = (itemId: number | null): UseQueryResult<FillStoc
   return useQuery({
     queryKey: workOrderCloseKeys.stockLots(itemId),
     enabled: itemId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (itemId === null) throw new Error('An item is required to load stock LOTs.');
       const data = await runRequest(() =>
         client.GET('/inventory/balances', {
@@ -665,6 +684,7 @@ export const useFillStockLots = (itemId: number | null): UseQueryResult<FillStoc
               size: STOCK_LOT_PAGE_SIZE,
             },
           },
+          signal,
         }),
       );
       return data.items.flatMap((balance) => {
@@ -690,12 +710,8 @@ export const useWorkOrderCloseWarehouses = (
   return useQuery({
     queryKey: workOrderCloseKeys.warehouses(),
     enabled,
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/warehouses', {
-          params: { query: { includeInactive: true, page: 1, size: LOOKUP_PAGE_SIZE } },
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchWarehouseList(context, client, { includeInactive: true });
       return new Map(
         data.items.map((warehouse) => [warehouse.warehouseId, warehouse.warehouseName]),
       );

@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { runRequest } from '../../patterns/request';
 import {
   INSPECTION_TYPE_CODE_GROUP,
@@ -41,7 +42,7 @@ export const usePrecheckPolicy = (
   return useQuery({
     queryKey: precheckKeys.policy(plantId, processId),
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/app/operation-policies/effective', {
           params: {
@@ -51,6 +52,7 @@ export const usePrecheckPolicy = (
               ...(processId === null ? {} : { processId }),
             },
           },
+          signal,
         }),
       ),
   });
@@ -75,12 +77,13 @@ export const useInspectionAssignments = (
   return useQuery({
     queryKey: precheckKeys.assignments(equipmentId ?? 0),
     enabled: enabled && equipmentId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (equipmentId === null) throw new Error('설비를 모르면 조회하지 않습니다.');
 
       return runRequest(() =>
         client.GET('/mdm/equipments/{equipmentId}/inspection-items', {
           params: { path: { equipmentId } },
+          signal,
         }),
       );
     },
@@ -143,7 +146,7 @@ export const useLatestInspections = (
         window.windowFrom,
       ),
       enabled: enabled && equipmentId !== null,
-      queryFn: (): Promise<InspectionListResponse> => {
+      queryFn: ({ signal }): Promise<InspectionListResponse> => {
         if (equipmentId === null) throw new Error('설비를 모르면 조회하지 않습니다.');
 
         return runRequest(() =>
@@ -158,6 +161,7 @@ export const useLatestInspections = (
                 size: 1,
               },
             },
+            signal,
           }),
         );
       },
@@ -200,12 +204,13 @@ export const useOpenBreakdownCount = (
   return useQuery({
     queryKey: precheckKeys.breakdowns(equipmentId ?? 0),
     enabled: enabled && equipmentId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (equipmentId === null) throw new Error('설비를 모르면 조회하지 않습니다.');
 
       return runRequest(() =>
         client.GET('/maintenance/breakdowns', {
           params: { query: { equipmentId, openOnly: true, page: 1, size: 1 } },
+          signal,
         }),
       );
     },
@@ -218,12 +223,11 @@ export const useInspectionTypeNames = (enabled: boolean): Map<string, string> =>
   const query = useQuery({
     queryKey: precheckKeys.typeNames(),
     enabled,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: INSPECTION_TYPE_CODE_GROUP, includeInactive: true } },
-        }),
-      ),
+    queryFn: (context) =>
+      fetchCodeValueList(context, client, {
+        codeGroupCode: INSPECTION_TYPE_CODE_GROUP,
+        includeInactive: true,
+      }),
   });
 
   return useMemo(() => {

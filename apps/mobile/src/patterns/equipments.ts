@@ -1,4 +1,5 @@
 import type { components } from '@omf-mes/api-client';
+import { readEveryPage } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from './api-context';
@@ -16,24 +17,19 @@ const IN_SERVICE = 'IN_SERVICE';
 
 const PAGE_SIZE = 200;
 
-const fetchEquipments = async (client: Client): Promise<Equipment[]> => {
-  const items: Equipment[] = [];
-
-  for (let page = 1; ; page += 1) {
-    const data = await runRequest(() =>
+const fetchEquipments = async (client: Client, signal?: AbortSignal): Promise<Equipment[]> => {
+  const { rows } = await readEveryPage((page) =>
+    runRequest(() =>
       client.GET('/mdm/equipments', {
         params: {
           query: { statusCode: IN_SERVICE, includeInactive: false, page, size: PAGE_SIZE },
         },
+        signal,
       }),
-    );
+    ),
+  );
 
-    items.push(...data.items);
-
-    if (data.items.length === 0 || items.length >= data.page.total) {
-      return items;
-    }
-  }
+  return rows;
 };
 
 export const useEquipments = (): UseQueryResult<Equipment[]> => {
@@ -41,6 +37,6 @@ export const useEquipments = (): UseQueryResult<Equipment[]> => {
 
   return useQuery({
     queryKey: equipmentKeys.list(),
-    queryFn: () => fetchEquipments(client),
+    queryFn: ({ signal }) => fetchEquipments(client, signal),
   });
 };

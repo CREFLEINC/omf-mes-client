@@ -63,7 +63,11 @@ const fetchStub: StubFetch = async (request) => {
   }
   if (url.pathname === '/inventory/adjustments') {
     return jsonResponse({
-      items: ADJUSTMENTS,
+      items: ADJUSTMENTS.map((one) => ({
+        ...one,
+        approvalStatusCode:
+          one.approvalRequestId === null ? null : APPROVAL[String(one.approvalRequestId)],
+      })),
       page: { page: 1, size: 200, total: ADJUSTMENTS.length },
     });
   }

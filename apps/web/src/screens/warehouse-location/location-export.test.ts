@@ -104,8 +104,6 @@ describe('말단 위치 엑셀', () => {
   });
 
   it('파일 이름에 창고 코드와 날짜를 붙인다', () => {
-    expect(locationExportFileName('WH32', new Date(2026, 11, 18))).toBe(
-      '위치_WH32_20261218.xlsx',
-    );
+    expect(locationExportFileName('WH32', new Date(2026, 11, 18))).toBe('위치_WH32_20261218.xlsx');
   });
 });

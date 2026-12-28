@@ -1,0 +1,89 @@
+.psi-cols.is-shipment {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+.psc-pc-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.psc-pc-detail > .psi-cols {
+  flex: 1;
+}
+
+.psc-pc-facts {
+  display: grid;
+  flex: none;
+  grid-template-columns:
+    auto minmax(0, 8fr) auto minmax(0, 8fr)
+    auto minmax(0, 4fr) auto minmax(0, 3fr);
+  margin: 0;
+  border: 1px solid var(--pu-line-2);
+  background: var(--pu-field);
+}
+
+.psc-pc-facts.psc-pc-facts > :is(dt, dd) {
+  overflow: hidden;
+  margin: 0;
+  padding: 3px 8px;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.psc-pc-facts > dt {
+  background: var(--pu-card-2);
+  font-weight: 600;
+}
+
+.psc-pc-facts > :nth-child(n + 9) {
+  border-top: 1px solid var(--pu-line-2);
+}
+
+.psc-pc-facts > dd.is-wide {
+  grid-column: 2 / -1;
+}
+
+.psc-pc-reasons {
+  display: grid;
+  flex: none;
+  gap: 2px;
+  max-height: 88px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.psc-pc-reasons.psc-pc-reasons :is(li, b, span) {
+  font-size: 13px;
+}
+
+.psc-pc-reasons > li {
+  display: flex;
+  gap: 12px;
+}
+
+.psc-pc-reasons b {
+  flex: none;
+}
+
+.psc-pc-empty {
+  align-content: start;
+  border: 1px solid var(--pu-line);
+  background: var(--pu-field);
+}
+
+.psc-pc-outcome .psc-outcome :is(.pu-kv, li) {
+  gap: 0;
+  font-size: 13px;
+}
+
+.psc-pc-outcome .psc-outcome .pu-kv dt {
+  color: var(--pu-text);
+  font-size: 13px;
+  line-height: inherit;
+}

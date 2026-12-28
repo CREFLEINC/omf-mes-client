@@ -27,6 +27,7 @@ import { PageNav } from '../../patterns/page-nav';
 import { runRequest } from '../../patterns/request';
 
 import { uniqueNames, zipStore } from './zip-store';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 type Attachment = components['schemas']['Attachment'];
 type AttachmentTargetType = NonNullable<
@@ -89,9 +90,9 @@ export const useAttachments = (
   return useQuery({
     enabled,
     queryKey: attachmentKeys.list(targetTypeCode, targetId),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/app/attachments', { params: { query: { targetTypeCode, targetId } } }),
+        client.GET('/app/attachments', { params: { query: { targetTypeCode, targetId } }, signal }),
       ).then((response) => response.items),
   });
 };
@@ -312,7 +313,10 @@ export const AttachmentPanel = ({
   const hasUploader = (list.data ?? []).some((row) => row.uploadedBy != null);
   const users = useQuery({
     queryKey: ['inspection-documents', 'users'],
-    queryFn: () => runRequest(() => client.GET('/app/users', { params: { query: {} } })),
+    queryFn: ({ signal }) =>
+      fetchAllPages((page, size) =>
+        runRequest(() => client.GET('/app/users', { params: { query: { page, size } }, signal })),
+      ),
     enabled: hasUploader,
     retry: false,
     staleTime: 5 * 60_000,

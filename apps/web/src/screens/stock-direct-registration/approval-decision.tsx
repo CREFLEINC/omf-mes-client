@@ -36,11 +36,12 @@ export const useApprovalDetail = (requestId: number | null, enabled: boolean) =>
   return useQuery({
     queryKey: approvalDetailKey(requestId ?? -1),
     enabled: enabled && requestId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (requestId === null) throw new Error('결재 요청이 없는 등록입니다.');
       return runRequest(() =>
         client.GET('/app/approval-requests/{approvalRequestId}', {
           params: { path: { approvalRequestId: requestId } },
+          signal,
         }),
       );
     },

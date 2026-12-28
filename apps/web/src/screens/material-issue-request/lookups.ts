@@ -1,3 +1,4 @@
+import { getItem } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
@@ -6,6 +7,9 @@ import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
 import { runRequest, toApiError } from '../../patterns/request';
 import type { PageMeta } from './types';
 import { locationOptionLabel } from '../../patterns/location-label';
+import { fetchUomList } from '../../patterns/uom-list';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 const t = messages.materialIssueRequest;
 
@@ -55,10 +59,7 @@ export const useWarehouseOptions = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.warehouses,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { includeInactive: true } } }),
-      ),
+    queryFn: (context) => fetchWarehouseList(context, client, { includeInactive: true }),
   });
 
   const data = query.data;
@@ -86,15 +87,18 @@ export const useLocationOptions = (warehouseId: number | null): LookupResult => 
   const query = useQuery({
     queryKey: lookupKeys.locations(warehouseId ?? 0),
     enabled: warehouseId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (warehouseId === null) {
         throw new Error('창고를 고르기 전에는 위치를 조회하지 않습니다.');
       }
 
-      return runRequest(() =>
-        client.GET('/mdm/locations', {
-          params: { query: { warehouseId, includeInactive: true } },
-        }),
+      return fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/locations', {
+            params: { query: { warehouseId, includeInactive: true, page, size } },
+            signal,
+          }),
+        ),
       );
     },
   });
@@ -122,8 +126,10 @@ export const useItemOptions = (): ItemLookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.items,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/items', { params: { query: { includeInactive: true } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/mdm/items', { params: { query: { includeInactive: true } }, signal }),
+      ),
   });
 
   const data = query.data;
@@ -160,10 +166,7 @@ export const useItemNameSources = (
   const results = useQueries({
     queries: uniqueIds.map((itemId) => ({
       queryKey: lookupKeys.itemDetail(Number(itemId)),
-      queryFn: () =>
-        runRequest(() =>
-          client.GET('/mdm/items/{itemId}', { params: { path: { itemId: Number(itemId) } } }),
-        ),
+      queryFn: () => runRequest(() => getItem(client, Number(itemId))),
     })),
   });
 
@@ -198,8 +201,7 @@ export const useUomOptions = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.uoms,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } })),
+    queryFn: (context) => fetchUomList(context, client),
   });
 
   const data = query.data;

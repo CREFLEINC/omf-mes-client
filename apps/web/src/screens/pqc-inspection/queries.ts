@@ -3,16 +3,17 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
 import type { CodeValueResponse } from './code-options';
 import type { CoverageDraft } from './coverage';
 import type { InspectionMeasurementInput } from './measurement-draft';
 import { toCoverageBody } from './coverage';
 import type { InspectionItemSpecResponse, InspectionMeasurementResponse } from './measurement-rows';
 import { toInspectionRequestDetail, type InspectionRequestDetail } from './types';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
+import type { SharedMasterReader } from '../../patterns/shared-master-list';
 
 type Client = ApiClient['client'];
-
-const CODE_VALUES_PAGE_SIZE = 200;
 
 const ALL_KEY = ['pqc-inspection'] as const;
 
@@ -27,10 +28,12 @@ export const pqcInspectionKeys = {
 const fetchDetail = (
   client: Client,
   inspectionRequestId: number,
+  signal?: AbortSignal,
 ): Promise<InspectionRequestDetail> =>
   runRequest(() =>
     client.GET('/quality/inspection-requests/{inspectionRequestId}', {
       params: { path: { inspectionRequestId } },
+      signal,
     }),
   ).then(toInspectionRequestDetail);
 
@@ -51,7 +54,7 @@ export const useInspectionRequestDetail = (
 
   return useQuery({
     queryKey: pqcInspectionKeys.detail(inspectionRequestId ?? 0),
-    queryFn: () => fetchDetail(client, inspectionRequestId as number),
+    queryFn: ({ signal }) => fetchDetail(client, inspectionRequestId as number, signal),
     enabled: inspectionRequestId !== null,
   });
 };
@@ -59,10 +62,12 @@ export const useInspectionRequestDetail = (
 const fetchItemSpecs = (
   client: Client,
   inspectionPlanVersionId: number,
+  signal?: AbortSignal,
 ): Promise<InspectionItemSpecResponse[]> =>
   runRequest(() =>
     client.GET('/quality/inspection-plan-versions/{inspectionPlanVersionId}/items', {
       params: { path: { inspectionPlanVersionId } },
+      signal,
     }),
   ).then((response) => response.items);
 
@@ -73,24 +78,24 @@ export const useInspectionItemSpecs = (
 
   return useQuery({
     queryKey: pqcInspectionKeys.itemSpecs(inspectionPlanVersionId ?? 0),
-    queryFn: () => fetchItemSpecs(client, inspectionPlanVersionId as number),
+    queryFn: ({ signal }) => fetchItemSpecs(client, inspectionPlanVersionId as number, signal),
     enabled: inspectionPlanVersionId !== null,
   });
 };
 
-const fetchCodeValues = (client: Client, codeGroupCode: string): Promise<CodeValueResponse[]> =>
-  runRequest(() =>
-    client.GET('/mdm/code-values', {
-      params: { query: { codeGroupCode, page: 1, size: CODE_VALUES_PAGE_SIZE } },
-    }),
-  ).then((response) => response.items);
+const fetchCodeValues = (
+  reader: SharedMasterReader,
+  client: Client,
+  codeGroupCode: string,
+): Promise<CodeValueResponse[]> =>
+  fetchCodeValueList(reader, client, { codeGroupCode }).then((response) => response.items);
 
 export const useCodeValues = (codeGroupCode: string): UseQueryResult<CodeValueResponse[]> => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: pqcInspectionKeys.codeValues(codeGroupCode),
-    queryFn: () => fetchCodeValues(client, codeGroupCode),
+    queryFn: (context) => fetchCodeValues(context, client, codeGroupCode),
   });
 };
 
@@ -159,10 +164,8 @@ export const useUoms = (): UseQueryResult<Uom[]> => {
 
   return useQuery({
     queryKey: ['pqc-inspection', 'uoms'] as const,
-    queryFn: async (): Promise<Uom[]> => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
-      );
+    queryFn: async (context): Promise<Uom[]> => {
+      const data = await fetchUomList(context, client);
 
       return data.items;
     },
@@ -177,18 +180,20 @@ export const useInspectionPlanVersion = (
   return useQuery({
     queryKey: ['pqc-inspection', 'plan-version', inspectionPlanVersionId] as const,
     enabled: inspectionPlanVersionId !== null,
-    queryFn: async (): Promise<PlanVersionView> => {
+    queryFn: async ({ signal }): Promise<PlanVersionView> => {
       if (inspectionPlanVersionId === null) throw new Error('기준 버전 없이 조회하지 않습니다.');
 
       const version = await runRequest(() =>
         client.GET('/quality/inspection-plan-versions/{inspectionPlanVersionId}', {
           params: { path: { inspectionPlanVersionId } },
+          signal,
         }),
       );
 
       const plan = await runRequest(() =>
         client.GET('/quality/inspection-plans/{inspectionPlanId}', {
           params: { path: { inspectionPlanId: version.inspectionPlanVersion.inspectionPlanId } },
+          signal,
         }),
       );
 

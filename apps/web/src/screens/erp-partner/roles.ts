@@ -1,6 +1,6 @@
 import { messages } from '@omf-mes/i18n';
 
-import type { PartnerRole, PartnerRoleCode } from './queries';
+import type { PartnerRoleCode } from './queries';
 
 const t = messages.erpPartner;
 
@@ -37,15 +37,8 @@ const orderOf = (code: string): number => {
   return index === -1 ? ROLE_CODES.length : index;
 };
 
-export const formatRoles = (roles: readonly PartnerRole[]): string => {
-  const seen = new Set<string>();
-  return [...roles]
-    .sort((a, b) => orderOf(a.roleTypeCode) - orderOf(b.roleTypeCode))
-    .filter((role) => {
-      if (seen.has(role.roleTypeCode)) return false;
-      seen.add(role.roleTypeCode);
-      return true;
-    })
-    .map((role) => roleLabel(role.roleTypeCode, role.roleTypeName))
+export const formatRoles = (roleTypeCodes: readonly string[]): string =>
+  [...new Set(roleTypeCodes)]
+    .sort((a, b) => orderOf(a) - orderOf(b))
+    .map((code) => roleLabel(code))
     .join(t.values.roleSeparator);
-};

@@ -2,9 +2,12 @@ import type { ApiClient } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { masterName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 import type {
   DecisionResponse,
   DecisionView,
@@ -20,6 +23,7 @@ import type {
   WarehouseResponse,
 } from './types';
 import { toDecisionView } from './types';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 type Client = ApiClient['client'];
 
@@ -40,11 +44,12 @@ export const useDecision = (id: number | null): UseQueryResult<DecisionView> => 
   return useQuery({
     queryKey: reinstatementKeys.decision(id),
     enabled: id !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (id === null) throw new Error('판정을 고르기 전에는 상세를 조회하지 않습니다.');
       const data = await runRequest(() =>
         client.GET('/quality/disposition-decisions/{dispositionDecisionId}', {
           params: { path: { dispositionDecisionId: id } },
+          signal,
         }),
       );
       return toDecisionView(data);
@@ -127,32 +132,15 @@ export const useLookups = (): UseQueryResult<Lookups> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: [ROOT, 'lookups'],
-    queryFn: async () => {
+    queryFn: async (context) => {
+      const { signal } = context;
       const [warehouses, releaseReasons, reinstatementReasons, uoms, holdReasons] =
         await Promise.all([
-          runRequest(() =>
-            client.GET('/mdm/warehouses', {
-              params: { query: { includeInactive: false, size: 200 } },
-            }),
-          ),
-          runRequest(() =>
-            client.GET('/mdm/code-values', {
-              params: { query: { codeGroupCode: 'LOT_HOLD_RELEASE_REASON' } },
-            }),
-          ),
-          runRequest(() =>
-            client.GET('/mdm/code-values', {
-              params: { query: { codeGroupCode: 'STOCK_REINSTATEMENT_REASON' } },
-            }),
-          ),
-          runRequest(() =>
-            client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
-          ),
-          runRequest(() =>
-            client.GET('/mdm/code-values', {
-              params: { query: { codeGroupCode: 'LOT_HOLD_REASON' } },
-            }),
-          ),
+          fetchWarehouseList(context, client, { includeInactive: false }),
+          fetchCodeValueList(context, client, { codeGroupCode: 'LOT_HOLD_RELEASE_REASON' }),
+          fetchCodeValueList(context, client, { codeGroupCode: 'STOCK_REINSTATEMENT_REASON' }),
+          fetchUomList(context, client),
+          fetchCodeValueList(context, client, { codeGroupCode: 'LOT_HOLD_REASON' }),
         ]);
       const codeOptions = (items: typeof releaseReasons.items): SelectOption[] =>
         items
@@ -181,10 +169,12 @@ export const useLocations = (warehouseId: number | null): UseQueryResult<Locatio
     warehouseId !== null,
     async (client) => {
       if (warehouseId === null) throw new Error('창고를 고르기 전에는 위치를 조회하지 않습니다.');
-      const data = await runRequest(() =>
-        client.GET('/mdm/locations', {
-          params: { query: { warehouseId, includeInactive: false, size: 200 } },
-        }),
+      const data = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/locations', {
+            params: { query: { warehouseId, includeInactive: false, page, size } },
+          }),
+        ),
       );
       return data.items;
     },

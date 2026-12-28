@@ -104,6 +104,7 @@ export interface CountVarianceLinesResult {
 export const fetchVarianceLines = async (
   client: Client,
   inventoryCountId: number,
+  signal?: AbortSignal,
 ): Promise<CountVarianceLinesResult> => {
   const data = await runRequest(() =>
     client.GET('/inventory/counts/{inventoryCountId}/lines', {
@@ -111,6 +112,7 @@ export const fetchVarianceLines = async (
         path: { inventoryCountId },
         query: { varianceOnly: true, size: VARIANCE_LINE_PAGE_SIZE },
       },
+      signal,
     }),
   );
 
@@ -129,12 +131,12 @@ export const useCountVarianceLines = (
   return useQuery({
     queryKey: stockAdjustKeys.varianceLines(inventoryCountId),
     enabled: inventoryCountId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (inventoryCountId === null) {
         throw new Error('대상 실사가 없으면 실사 차이를 조회하지 않습니다.');
       }
 
-      return fetchVarianceLines(client, inventoryCountId);
+      return fetchVarianceLines(client, inventoryCountId, signal);
     },
   });
 };
@@ -144,6 +146,7 @@ const fetchLocationBalance = async (
   warehouseId: number,
   locationId: number,
   itemTypeCode: string[] | undefined,
+  signal?: AbortSignal,
 ): Promise<BalanceRow[]> => {
   const data = await runRequest(() =>
     client.GET('/inventory/balances', {
@@ -156,6 +159,7 @@ const fetchLocationBalance = async (
           includeZero: true,
         },
       },
+      signal,
     }),
   );
 
@@ -183,12 +187,12 @@ export const useLocationBalances = (
     queries: uniqueLocationIds.map((locationId) => ({
       queryKey: [...stockAdjustKeys.balances(warehouseId ?? 0, locationId), itemTypeCode],
       enabled,
-      queryFn: () => {
+      queryFn: ({ signal }) => {
         if (warehouseId === null) {
           throw new Error('대상 창고를 알기 전에는 장부를 조회하지 않습니다.');
         }
 
-        return fetchLocationBalance(client, warehouseId, locationId, itemTypeCode);
+        return fetchLocationBalance(client, warehouseId, locationId, itemTypeCode, signal);
       },
     })),
   });
@@ -235,8 +239,11 @@ export interface AdjustmentListResult {
 const fetchAdjustments = async (
   client: Client,
   query: AdjustmentListQuery,
+  signal?: AbortSignal,
 ): Promise<AdjustmentListResult> => {
-  const data = await runRequest(() => client.GET('/inventory/adjustments', { params: { query } }));
+  const data = await runRequest(() =>
+    client.GET('/inventory/adjustments', { params: { query }, signal }),
+  );
 
   return { items: data.items.map(toAdjustmentSummaryView), page: data.page };
 };
@@ -252,17 +259,19 @@ export const useStockAdjustments = (
   return useQuery({
     queryKey: stockAdjustKeys.historyList(scoped),
     enabled,
-    queryFn: () => fetchAdjustments(client, scoped),
+    queryFn: ({ signal }) => fetchAdjustments(client, scoped, signal),
   });
 };
 
 const fetchAdjustmentHistoryDetail = async (
   client: Client,
   inventoryAdjustmentId: number,
+  signal?: AbortSignal,
 ): Promise<AdjustmentDetailView> => {
   const data = await runRequest(() =>
     client.GET('/inventory/adjustments/{inventoryAdjustmentId}', {
       params: { path: { inventoryAdjustmentId } },
+      signal,
     }),
   );
 
@@ -278,12 +287,12 @@ export const useAdjustmentHistoryDetail = (
   return useQuery({
     queryKey: stockAdjustKeys.historyDetail(inventoryAdjustmentId),
     enabled: enabled && inventoryAdjustmentId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (inventoryAdjustmentId === null) {
         throw new Error('고른 조정 전표가 없으면 상세를 조회하지 않습니다.');
       }
 
-      return fetchAdjustmentHistoryDetail(client, inventoryAdjustmentId);
+      return fetchAdjustmentHistoryDetail(client, inventoryAdjustmentId, signal);
     },
   });
 };
@@ -440,7 +449,7 @@ export const useApprovalRequest = (
   return useQuery({
     queryKey: stockAdjustKeys.approvalRequest(approvalRequestId),
     enabled: approvalRequestId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (approvalRequestId === null) {
         throw new Error('상신되지 않은 조정의 결재 진행은 조회하지 않습니다.');
       }
@@ -448,6 +457,7 @@ export const useApprovalRequest = (
       return runRequest(() =>
         client.GET('/app/approval-requests/{approvalRequestId}', {
           params: { path: { approvalRequestId } },
+          signal,
         }),
       );
     },

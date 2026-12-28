@@ -45,6 +45,41 @@ describe('위치 조회', () => {
     expect(seen[0]?.searchParams.get('warehouseId')).toBe('2');
   });
 
+  it('위치가 한 쪽을 넘는 창고는 다음 쪽까지 읽어 뒤쪽 위치도 찾는다', async () => {
+    const PER_PAGE = 200;
+    const TOTAL = 230;
+    const askedPages: number[] = [];
+    const fetch = createStubFetch([
+      {
+        match: (request) => new URL(request.url).pathname === '/mdm/locations',
+        respond: (request) => {
+          const asked = Number(new URL(request.url).searchParams.get('page') ?? '1');
+          const from = (asked - 1) * PER_PAGE;
+          const count = Math.max(0, Math.min(PER_PAGE, TOTAL - from));
+
+          askedPages.push(asked);
+
+          return jsonResponse({
+            items: Array.from({ length: count }, (_, index) =>
+              location(from + index + 1, `LOC-${String(from + index + 1)}`),
+            ),
+            page: { page: asked, size: PER_PAGE, total: TOTAL },
+          });
+        },
+      },
+    ]);
+
+    const { result } = renderHookWithProviders(() => useLocations(2), { fetch });
+
+    await waitFor(() => {
+      expect(result.current.data).toHaveLength(TOTAL);
+    });
+    expect(askedPages).toEqual([1, 2]);
+    expect(result.current.data?.find((each) => each.locationId === TOTAL)?.locationCode).toBe(
+      `LOC-${String(TOTAL)}`,
+    );
+  });
+
   it('스캔한 코드는 정확 일치 축으로 묻는다', async () => {
     const seen: URL[] = [];
     const fetch = createStubFetch([

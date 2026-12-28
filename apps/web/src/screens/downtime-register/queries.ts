@@ -2,6 +2,7 @@ import type { ApiClient } from '@omf-mes/api-client';
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { masterName } from '../../patterns/master-name';
 import { plantToday } from '../../patterns/plant-time';
 import { runRequest } from '../../patterns/request';
@@ -28,18 +29,18 @@ export const downtimeRegisterKeys = {
 
 const DOWNTIME_REASON_GROUP_CODE = 'DOWNTIME_REASON';
 
-const REASON_OPTION_SIZE = 100;
-
 export const toLocalDay = (at: Date): string => plantToday(at);
 
 const fetchToday = async (
   client: Client,
   equipmentId: number,
   day: string,
+  signal?: AbortSignal,
 ): Promise<DowntimeView[]> => {
   const data = await runRequest(() =>
     client.GET('/maintenance/downtimes', {
       params: { query: { equipmentId, startedFrom: day, startedTo: day } },
+      signal,
     }),
   );
 
@@ -50,10 +51,12 @@ const fetchTodayMinutes = async (
   client: Client,
   equipmentId: number,
   day: string,
+  signal?: AbortSignal,
 ): Promise<number> => {
   const data = await runRequest(() =>
     client.GET('/maintenance/downtimes/summary', {
       params: { query: { equipmentId, startedFrom: day, startedTo: day } },
+      signal,
     }),
   );
 
@@ -63,10 +66,12 @@ const fetchTodayMinutes = async (
 const fetchOpenBreakdowns = async (
   client: Client,
   equipmentId: number,
+  signal?: AbortSignal,
 ): Promise<BreakdownView[]> => {
   const data = await runRequest(() =>
     client.GET('/maintenance/breakdowns', {
       params: { query: { equipmentId, openOnly: true } },
+      signal,
     }),
   );
 
@@ -95,24 +100,24 @@ export const useTodayDowntimes = (
   const list = useQuery({
     queryKey: downtimeRegisterKeys.today(equipmentId ?? 0, day),
     enabled,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (equipmentId === null) {
         throw new Error('설비를 모르면 오늘 비가동을 조회하지 않습니다.');
       }
 
-      return fetchToday(client, equipmentId, day);
+      return fetchToday(client, equipmentId, day, signal);
     },
   });
 
   const summary = useQuery({
     queryKey: downtimeRegisterKeys.todaySummary(equipmentId ?? 0, day),
     enabled,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (equipmentId === null) {
         throw new Error('설비를 모르면 오늘 집계를 조회하지 않습니다.');
       }
 
-      return fetchTodayMinutes(client, equipmentId, day);
+      return fetchTodayMinutes(client, equipmentId, day, signal);
     },
   });
 
@@ -144,12 +149,12 @@ export const useOpenBreakdowns = (
   const query = useQuery({
     queryKey: downtimeRegisterKeys.openBreakdowns(equipmentId ?? 0),
     enabled: equipmentId !== null && isOnline,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (equipmentId === null) {
         throw new Error('설비를 모르면 열린 고장을 조회하지 않습니다.');
       }
 
-      return fetchOpenBreakdowns(client, equipmentId);
+      return fetchOpenBreakdowns(client, equipmentId, signal);
     },
   });
 
@@ -173,17 +178,10 @@ export const useReasonOptions = (): ReasonOptionsResult => {
 
   const query = useQuery({
     queryKey: downtimeRegisterKeys.reasonOptions,
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: {
-            query: {
-              codeGroupCode: DOWNTIME_REASON_GROUP_CODE,
-              size: REASON_OPTION_SIZE,
-            },
-          },
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: DOWNTIME_REASON_GROUP_CODE,
+      });
 
       return data.items.map((item) => ({
         code: item.code,

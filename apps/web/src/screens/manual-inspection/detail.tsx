@@ -60,10 +60,11 @@ export const ManualInspectionDetail = ({
   const full = useQuery({
     queryKey: ['iqc-inbound-lot', 'result', resultId ?? 0] as const,
     enabled: resultId !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/inspection-results/{inspectionResultId}', {
           params: { path: { inspectionResultId: resultId ?? 0 } },
+          signal,
         }),
       ),
   });

@@ -1,50 +1,64 @@
+import type { PickingOrderProgress } from '@omf-mes/api-client';
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { fetchAllPages, PAGE_SIZE } from '../../patterns/fetch-all-pages';
+import { keepWhilePaging, type PcPageAt } from '../../patterns/pop-pc';
 import { runRequest } from '../../patterns/request';
-import type { PickingOrder } from '../pop-home/issue-requests';
+import type { Period } from '../pop-work-history/period';
 
 const REFRESH_MS = 60_000;
-const OPEN_PAGES = 25;
-const DONE_PAGES = 5;
 
-export const DONE_LIMIT = DONE_PAGES * PAGE_SIZE;
+export const SEARCH_MAX_LENGTH = 100;
+
+export interface RequestCriteria {
+  progress: PickingOrderProgress;
+  due: Period | null;
+  q: string;
+}
 
 export const issueRequestKeys = {
   all: ['pop-issue-requests'] as const,
-  list: (warehouseId: number | null, isDone: boolean) =>
-    ['pop-issue-requests', 'list', warehouseId, isDone] as const,
+  list: (warehouseId: number | null, { progress, due, q }: RequestCriteria) =>
+    ['pop-issue-requests', 'list', warehouseId, progress, due?.from, due?.to, q] as const,
   detail: (pickingOrderId: number | null) =>
     ['pop-issue-requests', 'detail', pickingOrderId] as const,
 };
 
-export const useRequestList = (warehouseId: number | null, isDone: boolean) => {
+export const useRequestList = (
+  warehouseId: number | null,
+  { progress, due, q }: RequestCriteria,
+  { page, size }: PcPageAt,
+) => {
   const { client } = useApiClient();
+  const listKey = issueRequestKeys.list(warehouseId, { progress, due, q });
 
   return useQuery({
-    queryKey: issueRequestKeys.list(warehouseId, isDone),
+    queryKey: [...listKey, page, size],
     enabled: warehouseId !== null,
     refetchInterval: REFRESH_MS,
-    queryFn: async (): Promise<{ orders: PickingOrder[]; truncated: boolean }> => {
+    placeholderData: keepWhilePaging(listKey),
+    queryFn: async ({ signal }) => {
       if (warehouseId === null) throw new Error('단말 창고를 알기 전에는 조회하지 않습니다.');
 
-      const { items, truncated } = await fetchAllPages(
-        (page, size) =>
-          runRequest(() =>
-            client.GET('/logistics/picking-orders', {
-              params: {
-                query: { statusCode: isDone ? 'POSTED' : 'REGISTERED', warehouseId, page, size },
-              },
-            }),
-          ),
-        { maxPages: isDone ? DONE_PAGES : OPEN_PAGES },
+      const data = await runRequest(() =>
+        client.GET('/logistics/picking-orders', {
+          params: {
+            query: {
+              warehouseId,
+              sourceDocumentTypeCode: 'MATERIAL_ISSUE_REQUEST',
+              progress,
+              ...(due === null ? {} : { dueFrom: due.from, dueTo: due.to }),
+              ...(q === '' ? {} : { q }),
+              sort: 'due',
+              page,
+              size,
+            },
+          },
+          signal,
+        }),
       );
 
-      return {
-        orders: items.filter((each) => each.sourceDocumentTypeCode === 'MATERIAL_ISSUE_REQUEST'),
-        truncated,
-      };
+      return { orders: data.items, total: data.page.total };
     },
   });
 };
@@ -56,12 +70,13 @@ export const useRequestDetail = (pickingOrderId: number | null) => {
     queryKey: issueRequestKeys.detail(pickingOrderId),
     enabled: pickingOrderId !== null,
     refetchInterval: REFRESH_MS,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (pickingOrderId === null) throw new Error('요청을 고르기 전에는 조회하지 않습니다.');
 
       return runRequest(() =>
         client.GET('/logistics/picking-orders/{pickingOrderId}', {
           params: { path: { pickingOrderId } },
+          signal,
         }),
       );
     },

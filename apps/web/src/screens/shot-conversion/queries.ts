@@ -1,7 +1,9 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchBusinessUnitList } from '../../patterns/business-unit-list';
 import type { LookupEntry as SharedLookupEntry, LookupSource } from '../../patterns/lookup-display';
+import { fetchPlantList } from '../../patterns/plant-list';
 import { runRequest } from '../../patterns/request';
 import {
   POLICY_CODES,
@@ -12,6 +14,7 @@ import {
   type PolicyCode,
   type PolicyFilters,
 } from './types';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 export interface PolicyListResponse {
   items: OperationPolicy[];
@@ -38,7 +41,7 @@ export const usePolicyList = (
 
   return useQuery({
     queryKey: policyKeys.list(policyCode, filters.effectiveOn),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/app/operation-policies', {
           params: {
@@ -48,6 +51,7 @@ export const usePolicyList = (
               size: POLICY_PAGE_SIZE,
             },
           },
+          signal,
         }),
       ),
   });
@@ -69,6 +73,11 @@ export interface LookupResult extends LookupSource<LookupEntry> {
 
 const NO_ENTRIES: LookupEntry[] = [];
 
+interface LookupPage {
+  items: readonly unknown[];
+  page: PageMeta;
+}
+
 const useLookup = (
   key: string,
   path: '/mdm/items' | '/mdm/processes' | '/mdm/plants' | '/mdm/business-units',
@@ -78,8 +87,18 @@ const useLookup = (
 
   const query = useQuery({
     queryKey: ['lookups', key] as const,
-    queryFn: () =>
-      runRequest(() => client.GET(path, { params: { query: { includeInactive: true } } })),
+    queryFn: async (context): Promise<LookupPage> => {
+      if (path === '/mdm/plants') {
+        return fetchPlantList(context, client, { includeInactive: true });
+      }
+      if (path === '/mdm/business-units') {
+        return fetchBusinessUnitList(context, client, { includeInactive: true });
+      }
+
+      return runRequest(() =>
+        client.GET(path, { params: { query: { includeInactive: true } }, signal: context.signal }),
+      );
+    },
   });
 
   const data = query.data;
@@ -136,8 +155,7 @@ export const usePlantBusinessUnitId = (plantId: number | null): number | null =>
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: ['lookups', 'plants'] as const,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/plants', { params: { query: { includeInactive: true } } })),
+    queryFn: (context) => fetchPlantList(context, client, { includeInactive: true }),
   });
 
   if (plantId === null) return null;
@@ -176,10 +194,11 @@ export const useEffectivePolicy = (
   return useQuery({
     queryKey: policyKeys.effective(POLICY_CODES.ratio, query, ''),
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/app/operation-policies/effective', {
           params: { query: { policyCode: POLICY_CODES.ratio, ...query } },
+          signal,
         }),
       ),
   });
@@ -192,8 +211,15 @@ export const useToolLookup = (): UseQueryResult<{ items: Mold[]; page: PageMeta 
 
   return useQuery({
     queryKey: MOLD_LOOKUP_KEY,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/molds', { params: { query: { includeInactive: true } } })),
+    queryFn: ({ signal }) =>
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/molds', {
+            params: { query: { includeInactive: true, page, size } },
+            signal,
+          }),
+        ),
+      ),
   });
 };
 
@@ -205,7 +231,7 @@ export const useOperationPolicy = (
   return useQuery({
     queryKey: policyKeys.detail(operationPolicyId ?? 0),
     enabled: operationPolicyId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (operationPolicyId === null) {
         throw new Error('정책을 고르기 전에는 상세를 조회하지 않습니다.');
       }
@@ -213,6 +239,7 @@ export const useOperationPolicy = (
       return runRequest(() =>
         client.GET('/app/operation-policies/{operationPolicyId}', {
           params: { path: { operationPolicyId } },
+          signal,
         }),
       );
     },

@@ -64,9 +64,9 @@ const useOutboundSettings = <T>(
     enabled,
     refetchInterval: REFRESH_MS,
     retry: retryUnlessForbidden,
-    queryFn: async (): Promise<OutboundSettings> => {
+    queryFn: async ({ signal }): Promise<OutboundSettings> => {
       const data: { sendEnabled?: boolean; items: OutboundItemSettingRow[] } = await runRequest(
-        () => client.GET('/integration/outbound-item-settings'),
+        () => client.GET('/integration/outbound-item-settings', { signal }),
       );
 
       return {
@@ -130,7 +130,7 @@ export const usePendingMessages = (
     enabled: interfaceCode !== null,
     refetchInterval: withSendContent ? false : REFRESH_MS,
     retry: retryUnlessForbidden,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (interfaceCode === null) {
         throw new Error('송신 인터페이스가 없는 항목은 목록을 조회하지 않습니다.');
       }
@@ -145,7 +145,7 @@ export const usePendingMessages = (
         ...(withSendContent ? { includeSendContent: true } : {}),
       } as MessageListQuery;
 
-      return runRequest(() => client.GET('/integration/messages', { params: { query } }));
+      return runRequest(() => client.GET('/integration/messages', { params: { query }, signal }));
     },
   });
 };
@@ -158,7 +158,8 @@ export const usePlantSettings = (enabled = true): UseQueryResult<ErpPlantSetting
     enabled,
     refetchInterval: REFRESH_MS,
     retry: retryUnlessForbidden,
-    queryFn: () => runRequest(() => client.GET('/integration/erp-plant-settings')),
+    queryFn: ({ signal }) =>
+      runRequest(() => client.GET('/integration/erp-plant-settings', { signal })),
   });
 };
 

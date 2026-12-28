@@ -4,6 +4,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useApiClient } from '../../../patterns/api-context';
 import { runRequest } from '../../../patterns/request';
 import type { WorkerResponse } from './verify';
+import { fetchAllPages } from '../../../patterns/fetch-all-pages';
 
 type Client = ApiClient['client'];
 
@@ -18,10 +19,15 @@ export const workerAssignmentKeys = {
 
 const DIRECTORY_PAGE_SIZE = 500;
 
-const fetchWorkers = (client: Client, workerNo: string): Promise<WorkerResponse[]> =>
+const fetchWorkers = (
+  client: Client,
+  workerNo: string,
+  signal?: AbortSignal,
+): Promise<WorkerResponse[]> =>
   runRequest(() =>
     client.GET('/mdm/workers', {
       params: { query: { workerNo: workerNo.trim(), includeInactive: true, page: 1, size: 2 } },
+      signal,
     }),
   ).then((response) => response.items);
 
@@ -30,16 +36,25 @@ export const useWorkerLookup = (workerNo: string | null): UseQueryResult<WorkerR
 
   return useQuery({
     queryKey: workerAssignmentKeys.worker(workerNo ?? ''),
-    queryFn: () => fetchWorkers(client, workerNo as string),
+    queryFn: ({ signal }) => fetchWorkers(client, workerNo as string, signal),
     enabled: workerNo !== null,
   });
 };
 
-const fetchDirectory = (client: Client, plantId: number): Promise<WorkerResponse[]> =>
-  runRequest(() =>
-    client.GET('/mdm/workers', {
-      params: { query: { plantId, includeInactive: false, page: 1, size: DIRECTORY_PAGE_SIZE } },
-    }),
+const fetchDirectory = (
+  client: Client,
+  plantId: number,
+  signal?: AbortSignal,
+): Promise<WorkerResponse[]> =>
+  fetchAllPages(
+    (page, size) =>
+      runRequest(() =>
+        client.GET('/mdm/workers', {
+          params: { query: { plantId, includeInactive: false, page, size } },
+          signal,
+        }),
+      ),
+    { size: DIRECTORY_PAGE_SIZE },
   ).then((response) => response.items);
 
 export const useWorkerDirectory = (
@@ -50,20 +65,22 @@ export const useWorkerDirectory = (
 
   return useQuery({
     queryKey: workerAssignmentKeys.directory(plantId ?? 0),
-    queryFn: () => fetchDirectory(client, plantId as number),
+    queryFn: ({ signal }) => fetchDirectory(client, plantId as number, signal),
     enabled: plantId !== null && isOnline,
   });
 };
 
-const fetchTerminal = (client: Client, terminalId: number) =>
-  runRequest(() => client.GET('/mdm/terminals/{terminalId}', { params: { path: { terminalId } } }));
+const fetchTerminal = (client: Client, terminalId: number, signal?: AbortSignal) =>
+  runRequest(() =>
+    client.GET('/mdm/terminals/{terminalId}', { params: { path: { terminalId } }, signal }),
+  );
 
 export const useTerminal = (terminalId: number | null) => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: workerAssignmentKeys.terminal(terminalId ?? 0),
-    queryFn: () => fetchTerminal(client, terminalId as number),
+    queryFn: ({ signal }) => fetchTerminal(client, terminalId as number, signal),
     enabled: terminalId !== null,
   });
 };

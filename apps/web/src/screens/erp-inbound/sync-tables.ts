@@ -55,7 +55,8 @@ export const useSyncTables = (): UseQueryResult<SyncTablesResult> => {
 
   return useQuery({
     queryKey: syncTableKeys.all,
-    queryFn: () => runRequest(() => client.GET('/integration/erp-sync/tables')),
+    queryFn: ({ signal }) =>
+      runRequest(() => client.GET('/integration/erp-sync/tables', { signal })),
     refetchInterval: (query) => (isSyncBusy(query.state.data) ? SYNC_POLL_MS : false),
   });
 };

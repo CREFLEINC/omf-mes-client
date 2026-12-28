@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { pressAt, scanLikeDevice } from '../test/scanner-keys';
 import type { ScannerAdapter } from './scanner';
 import { useScanField } from './use-scan-field';
 
@@ -349,18 +350,6 @@ const TwoScanProbe = ({
   );
 };
 
-const pressAt = (key: string, at: number) => {
-  const target = document.activeElement;
-  if (!(target instanceof HTMLInputElement)) throw new Error('입력 칸에 포커스가 없습니다');
-
-  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
-  Object.defineProperty(event, 'timeStamp', { value: at });
-
-  if (fireEvent(target, event) && key.length === 1) {
-    fireEvent.input(target, { target: { value: target.value + key } });
-  }
-};
-
 describe('숫자판 칸에 포커스가 있을 때의 스캔', () => {
   it('수량 칸에 포커스가 있어도 스캔이 스캔 칸으로 간다', async () => {
     const user = userEvent.setup();
@@ -385,7 +374,7 @@ describe('숫자판 칸에 포커스가 있을 때의 스캔', () => {
 
     const qty = screen.getByLabelText('출고 수량');
     await user.click(qty);
-    await user.keyboard('10427|12.5|260731|SUP-001|0001{Enter}');
+    scanLikeDevice('10427|12.5|260731|SUP-001|0001');
 
     expect(onScan).toHaveBeenCalledWith('10427|12.5|260731|SUP-001|0001');
     expect(onScan).toHaveBeenCalledTimes(1);

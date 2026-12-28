@@ -33,10 +33,11 @@ export const useProductionLotCandidates = (): UseQueryResult<
 
   return useQuery({
     queryKey: expeditedShipmentKeys.lots(),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/trace/lots', {
           params: { query: { completed: true, unreceivedOnly: true, page: 1, size: PAGE_SIZE } },
+          signal,
         }),
       );
 
@@ -56,7 +57,7 @@ export const useShipmentRequestTargets = (
   return useQuery({
     queryKey: expeditedShipmentKeys.targets(period),
     enabled: isUsablePeriod(period),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (!isUsablePeriod(period)) {
         throw new Error('쓸 수 없는 기간으로는 출하작업지시를 조회하지 않습니다.');
       }
@@ -72,6 +73,7 @@ export const useShipmentRequestTargets = (
               size: PAGE_SIZE,
             },
           },
+          signal,
         }),
       );
 
@@ -100,7 +102,7 @@ export const useShipmentRequestTarget = (
   return useQuery({
     queryKey: expeditedShipmentKeys.target(shipmentRequestId),
     enabled: shipmentRequestId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (shipmentRequestId === null) {
         throw new Error('출하작업지시를 고르기 전에는 상세를 조회하지 않습니다.');
       }
@@ -109,6 +111,7 @@ export const useShipmentRequestTarget = (
         await runRequest(() =>
           client.GET('/logistics/shipment-requests/{shipmentRequestId}', {
             params: { path: { shipmentRequestId } },
+            signal,
           }),
         ),
       );

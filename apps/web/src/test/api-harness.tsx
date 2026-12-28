@@ -12,6 +12,7 @@ import { MemoryRouter, RouterProvider, createMemoryRouter, parsePath } from 'rea
 
 import { ApiClientProvider } from '../patterns/api-context';
 import { SessionProvider, sessionKeys, type Session } from '../patterns/session';
+import { answerBatches } from './batch-reads';
 
 const TEST_BASE_URL = 'http://api.test';
 
@@ -41,8 +42,29 @@ export const createStubFetch =
     return route.respond(request);
   };
 
+/** 품목 묶음 조회에 답한다. 물은 품목마다 `itemOf` 를 부르고, 없는 품목은 응답에서 뺀다. */
+export const itemTextsResponse = (
+  request: Request,
+  itemOf: (itemId: number) => object | undefined,
+): Response => {
+  const itemIds = new URL(request.url).searchParams.get('itemIds')?.split(',').map(Number) ?? [];
+
+  return jsonResponse({
+    items: itemIds.flatMap((itemId) => {
+      const item = itemOf(itemId) as { erpSpec?: string | null } | undefined;
+      return item === undefined ? [] : [{ itemId, itemSpec: item.erpSpec ?? null, ...item }];
+    }),
+  });
+};
+
+export const itemTextsRoute = (itemOf: (itemId: number) => object | undefined): StubRoute => ({
+  match: (request) =>
+    request.method === 'GET' && new URL(request.url).pathname === '/mdm/item-texts',
+  respond: (request) => itemTextsResponse(request, itemOf),
+});
+
 const unstubbedFetch: StubFetch = async (request: Request): Promise<Response> => {
-  throw new Error(`요청 스텁이 없습니다: ${request.method} ${request.url}`);
+  throw new Error(`스텁에 없는 요청입니다: ${request.method} ${request.url}`);
 };
 
 export interface ProviderOptions {
@@ -98,7 +120,7 @@ const createEnvironment = (options: ProviderOptions): TestEnvironment => {
   });
   const apiClient = createApiClient({
     baseUrl: TEST_BASE_URL,
-    fetch: options.fetch ?? unstubbedFetch,
+    fetch: answerBatches(options.fetch ?? unstubbedFetch),
   });
 
   if (options.session !== undefined) {

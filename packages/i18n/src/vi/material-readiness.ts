@@ -43,7 +43,7 @@ export const materialReadiness: Translated<typeof ko.materialReadiness> = {
       due: 'Hạn đến kho',
       status: 'Trạng thái',
     },
-    note: 'Hạn đến kho là 2 ngày làm việc trước ngày sản xuất. Vật tư đã đủ là số vật tư có đủ trong kho sản xuất.',
+    note: 'Hạn đến kho là 2 ngày làm việc trước ngày sản xuất. Khẩn là W/O được phát hành đúng hoặc sau hạn đến kho. Vật tư đã đủ là số vật tư có đủ trong kho sản xuất.',
   },
   items: {
     label: 'Danh sách vật tư',

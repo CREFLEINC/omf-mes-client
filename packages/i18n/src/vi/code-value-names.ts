@@ -397,6 +397,11 @@ export const codeValueNames: Translated<typeof ko.codeValueNames> = {
     C29: 'Hủy xác nhận IQC → Chờ kiểm tra',
     C31: 'Hủy đăng ký nhận hàng → Chờ kiểm tra',
     C32: 'Xử lý trả nhà cung cấp → Lỗi',
+    C33: 'Hủy đánh giá OQC → Bình thường',
+    C34: 'Hủy đánh giá OQC → Chờ kiểm tra',
+    C35: 'Hủy đánh giá OQC → Lỗi',
+    C36: 'Hàng chuyển nhà máy đã đến → Chờ kiểm tra',
+    C37: 'Hủy đăng ký tạm giữ → Bình thường',
   },
   CALIBRATION_HISTORY_TYPE: {
     CALIBRATION: 'Hiệu chuẩn',

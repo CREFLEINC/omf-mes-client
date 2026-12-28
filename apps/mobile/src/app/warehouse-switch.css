@@ -1,0 +1,74 @@
+.warehouse-switch {
+  position: relative;
+  min-height: 24px;
+  padding-inline: var(--space-2) var(--space-1);
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--on-surface);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.warehouse-switch::after {
+  content: '';
+  position: absolute;
+  inset: -8px -8px -12px -16px;
+}
+
+.warehouse-switch__list {
+  display: grid;
+  gap: 0;
+  margin: 0 calc(-1 * var(--space-2));
+  padding: 0;
+  list-style: none;
+}
+
+.warehouse-switch__list li + li {
+  border-top: 1px solid var(--outline-variant);
+}
+
+.warehouse-switch__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 60px;
+  padding: var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--on-surface);
+  text-align: start;
+  cursor: pointer;
+}
+
+.warehouse-switch__row[aria-current] {
+  background: var(--surface-container);
+}
+
+.warehouse-switch__text {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 2px;
+  min-width: 0;
+}
+
+.warehouse-switch__text strong {
+  font: var(--type-title-sm);
+  font-weight: 700;
+}
+
+.warehouse-switch__text span {
+  overflow: hidden;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  text-overflow: ellipsis;
+}
+
+.warehouse-switch__check {
+  visibility: hidden;
+}
+
+.warehouse-switch__check[data-on] {
+  visibility: visible;
+}

@@ -45,5 +45,12 @@ export const popInspectionHistory = {
     empty: 'Không có LOT đã đánh giá.',
   },
 
+  pc: {
+    lots: 'SL LOT',
+    period: 'Ngày kiểm tra',
+    rows: (count: number): string => `${count.toLocaleString('ko-KR')} yêu cầu`,
+    awaiting: 'Chọn một lần kiểm tra để xem đánh giá từng LOT.',
+  },
+
   none: '-',
 } as const;

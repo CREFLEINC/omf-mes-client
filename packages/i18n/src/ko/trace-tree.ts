@@ -178,6 +178,8 @@ export const traceTree = {
       SEPARATED_LOT: '분리 LOT',
       SPLIT_ORIGIN: '분할된 원래 LOT',
       SEPARATED_ORIGIN: '분리된 원래 LOT',
+      REFILLED_LOT: '제품을 받은 LOT',
+      REFILL_SOURCE: '제품을 준 LOT',
       WORK_ORDER: 'W/O',
       PRODUCTION_LOT: '생산 LOT',
       SEMI_LOT: '반제품 LOT',
@@ -204,6 +206,7 @@ export const traceTree = {
     openOther: (lotNo: string, where: string): string => `${lotNo} ${where}`,
     consumed: (qty: string): string => `투입 ${qty}`,
     produced: (qty: string): string => `실적 ${qty}`,
+    refilled: (qty: string): string => `채움 ${qty}`,
     received: (date: string): string => `${date} 입하`,
     depth: (depth: number): string => `${depth}단계`,
     splitNote: (goodsIssueNo: string, lineNo: number | null): string =>
@@ -211,6 +214,7 @@ export const traceTree = {
         ? `부분 출고 분할 ${goodsIssueNo}`
         : `부분 출고 분할 ${goodsIssueNo} ${String(lineNo)}행`,
     separatedNote: '생산 LOT 분리',
+    refillNote: 'OQC에서 뺀 불량 수량을 채움',
     materialNote: (parts: string): string => parts,
     supplierLotNote: (no: string): string => `공급사 LOT ${no}`,
     iqc: (name: string): string => `IQC ${name}`,

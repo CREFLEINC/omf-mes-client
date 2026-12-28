@@ -57,12 +57,13 @@ export const usePopProcessGate = ({
     enabled: terminalId !== null,
     staleTime: 0,
     refetchOnMount: 'always',
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (terminalId === null) throw new Error('단말을 모르면 기능 구성을 조회하지 않습니다.');
 
       const data = await runRequest(() =>
         client.GET('/mdm/terminals/{terminalId}/processes', {
           params: { path: { terminalId } },
+          signal,
         }),
       );
 
@@ -113,19 +114,19 @@ export const popWorkOrderKeys = {
   detail: (workOrderId: number) => ['pop-work-order', workOrderId] as const,
 };
 
-export const usePopWorkOrder = (workOrderId: number | null, refetchIntervalMs?: number) => {
+export const usePopWorkOrder = (workOrderId: number | null) => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: popWorkOrderKeys.detail(workOrderId ?? 0),
     enabled: workOrderId !== null,
-    ...(refetchIntervalMs === undefined ? {} : { refetchInterval: refetchIntervalMs }),
-    queryFn: async (): Promise<WorkOrder> => {
+    queryFn: async ({ signal }): Promise<WorkOrder> => {
       if (workOrderId === null) throw new Error('작업지시가 없으면 상세를 조회하지 않습니다.');
 
       return runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}', {
           params: { path: { workOrderId } },
+          signal,
         }),
       );
     },

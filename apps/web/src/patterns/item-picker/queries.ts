@@ -2,6 +2,7 @@ import type { ApiClient } from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../api-context';
+import { fetchCodeValueList } from '../code-value-list';
 import { runRequest } from '../request';
 import { localName } from '../master-name';
 
@@ -49,12 +50,10 @@ export const useItemTypeOptions = (enabled: boolean): UseQueryResult<ItemTypeOpt
   return useQuery({
     queryKey: itemPickerKeys.types,
     enabled,
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: ITEM_TYPE_CODE_GROUP, size: 100 } },
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: ITEM_TYPE_CODE_GROUP,
+      });
 
       return data.items.map((item) => ({
         code: item.code,
@@ -100,7 +99,7 @@ export const useItemSearch = (
       size,
       productionPlantId,
     ),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/mdm/items', {
           params: {
@@ -114,6 +113,7 @@ export const useItemSearch = (
               size,
             },
           },
+          signal,
         }),
       );
 
@@ -135,9 +135,13 @@ export const useItemSearch = (
 export type AvailabilityState =
   { kind: 'loading' } | { kind: 'failed' } | { kind: 'qty'; value: number };
 
-const fetchAvailability = async (client: Client, itemId: number): Promise<number> => {
+const fetchAvailability = async (
+  client: Client,
+  itemId: number,
+  signal?: AbortSignal,
+): Promise<number> => {
   const data = await runRequest(() =>
-    client.GET('/inventory/balances', { params: { query: { itemId, groupBy: 'ITEM' } } }),
+    client.GET('/inventory/balances', { params: { query: { itemId, groupBy: 'ITEM' } }, signal }),
   );
 
   return data.items.reduce((sum, item) => sum + item.availableQty, 0);
@@ -152,7 +156,7 @@ export const useItemAvailability = (
   const results = useQueries({
     queries: uniqueIds.map((itemId) => ({
       queryKey: itemPickerKeys.availability(itemId),
-      queryFn: () => fetchAvailability(client, itemId),
+      queryFn: ({ signal }) => fetchAvailability(client, itemId, signal),
     })),
   });
 

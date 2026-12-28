@@ -41,6 +41,8 @@ export const inboundWorkRecord = {
       finalized: '최종 마감',
     },
     empty: (view: string) => `${view} 상태인 입하 LOT가 없습니다.`,
+    cutOff: (count: number) =>
+      `입하 LOT가 많아 ${count.toLocaleString('ko-KR')}건만 표시됩니다. 기간을 좁혀 조회해 주세요.`,
     open: (inboundLotNo: string) => `${inboundLotNo} 열기`,
     separator: ' · ', // ui-check-ignore: C-13 설계 확정 문구(screens/W-01-16.md 「 · 」로 잇는다)
     readyChip: '최종 마감 대기',

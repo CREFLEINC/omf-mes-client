@@ -3,7 +3,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from './api-context';
 import { usePopIdentity } from './pop-identity';
-import { runRequest } from './request';
+import { fetchWarehouseList } from './warehouse-list';
 
 export type PopWarehouse = components['schemas']['Warehouse'];
 
@@ -18,10 +18,8 @@ export const usePopWarehouses = (enabled = true): UseQueryResult<PopWarehouse[]>
     queryKey: popTerminalWarehouseKeys.list,
     enabled,
     staleTime: 5 * 60_000,
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { includeInactive: false } } }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchWarehouseList(context, client, { includeInactive: false });
 
       return data.items;
     },

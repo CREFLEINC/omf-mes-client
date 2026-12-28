@@ -3,6 +3,8 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { popWorkWarehouse } from '../../patterns/pop-work-warehouse';
+import { rememberPopViewMode } from '../../patterns/pop-view-mode';
 import type { ReturnLabelLot, ReturnLabelResult } from '../../patterns/return-label-print';
 import { jsonResponse } from '../../test/api-harness';
 import { doneTextOf, returnedLotsOf } from './result-text';
@@ -30,12 +32,15 @@ const setOnline = (value: boolean): void => {
 
 beforeEach(() => {
   globalThis.localStorage.clear();
+  rememberPopViewMode('pop');
   setOnline(true);
   printLabels.mockClear();
 });
 
 afterEach(() => {
   setOnline(true);
+  popWorkWarehouse.rememberDefault(null);
+  popWorkWarehouse.clear();
   globalThis.localStorage.clear();
 });
 
@@ -195,6 +200,64 @@ describe('P-01-03 반납 입고', () => {
     await waitFor(() => {
       expect(screen.queryByText(t.pop.pending(1))).toBeNull();
     });
+  });
+
+  it('오프라인에서 저장한 반납은 창고를 변경한 뒤에도 작업한 창고로 보낸다', async () => {
+    const user = userEvent.setup();
+    popWorkWarehouse.choose(31, WORKER);
+    const { sent } = renderReturn();
+
+    await scanLot(user, LOT_A);
+    await pressKeys(user, '20');
+    setOnline(false);
+    await user.click(submitButton(1));
+    await screen.findByText(t.pop.queued);
+
+    popWorkWarehouse.choose(22, WORKER);
+    setOnline(true);
+    globalThis.dispatchEvent(new Event('online'));
+
+    await waitFor(() => {
+      expect(sent.filter((each) => each.method === 'POST')).toHaveLength(1);
+    });
+    expect(sent.find((each) => each.method === 'POST')?.headers.get('X-Warehouse-Id')).toBe('31');
+  });
+
+  it('기본 창고에서 저장한 반납도 작업한 창고로 보낸다', async () => {
+    const user = userEvent.setup();
+    popWorkWarehouse.rememberDefault(32);
+    const { sent } = renderReturn();
+
+    await scanLot(user, LOT_A);
+    await pressKeys(user, '20');
+    setOnline(false);
+    await user.click(submitButton(1));
+    await screen.findByText(t.pop.queued);
+
+    popWorkWarehouse.rememberDefault(31);
+    setOnline(true);
+    globalThis.dispatchEvent(new Event('online'));
+
+    await waitFor(() => {
+      expect(sent.filter((each) => each.method === 'POST')).toHaveLength(1);
+    });
+    expect(sent.find((each) => each.method === 'POST')?.headers.get('X-Warehouse-Id')).toBe('32');
+  });
+
+  it('창고를 선택하지 않고 한 반납은 기본 창고로 보낸다', async () => {
+    const user = userEvent.setup();
+    const { sent } = renderReturn();
+
+    await scanLot(user, LOT_A);
+    await pressKeys(user, '20');
+    await user.click(submitButton(1));
+
+    await waitFor(() => {
+      expect(sent.filter((each) => each.method === 'POST')).toHaveLength(1);
+    });
+    expect(sent.find((each) => each.method === 'POST')?.headers.get('X-Warehouse-Id')).toBe(
+      'default',
+    );
   });
 });
 

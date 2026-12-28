@@ -13,7 +13,12 @@ import { iqcResultLabel, IqcMatchChips } from './iqc-match';
 import type { DispositionLookup } from './lookups';
 import { NonconformanceLinkButton } from './nonconformance-link-button';
 import { SeverityBadge } from './severity-badge';
-import type { NonconformanceDetailView, NonconformanceLotRow } from './types';
+import {
+  removedLotCountOf,
+  type NonconformanceDetailView,
+  type NonconformanceLotRow,
+  type RemovedFromRow,
+} from './types';
 
 export interface DerivedNonconformance {
   id: number;
@@ -49,6 +54,7 @@ export const DetailPane = ({
   const inboundLotNo = view.inboundLotNo ?? null;
   const isInbound = inboundLotNo !== null;
   const unmatched = view.unmatchedResults ?? [];
+  const removedFrom = view.removedFrom ?? [];
   const columns: Column<NonconformanceLotRow>[] = [
     {
       key: 'lotNo',
@@ -121,6 +127,41 @@ export const DetailPane = ({
       : []),
   ];
   const unit = unitOf(view.lots[0]?.uomId);
+  const removedColumns: Column<RemovedFromRow>[] = [
+    {
+      key: 'lotNo',
+      width: '260px',
+      header: t.fields.lotNo,
+      render: (row) => (
+        <CutHint className="cut-hint-text" text={row.lotNo}>
+          {row.lotNo}
+        </CutHint>
+      ),
+    },
+    {
+      key: 'qty',
+      align: 'end',
+      width: '110px',
+      header: t.removedFrom.qty,
+      render: (row) => `${row.qtyText}${unit}`,
+    },
+    {
+      key: 'defects',
+      width: '180px',
+      header: t.removedFrom.defects,
+      render: (row) => (
+        <CutHint className="cut-hint-text" text={row.defectsText}>
+          {row.defectsText}
+        </CutHint>
+      ),
+    },
+    {
+      key: 'inspectedAt',
+      width: '150px',
+      header: t.removedFrom.inspectedAt,
+      render: (row) => row.inspectedAtText,
+    },
+  ];
   const inboundFacts: [string, ReactNode][] = isInbound
     ? [
         [t.inboundLot.inboundLotNo, inboundLotNo],
@@ -254,6 +295,26 @@ export const DetailPane = ({
           </p>
         )}
       </section>
+
+      {removedFrom.length > 0 && (
+        <section className="disposition-subsection" aria-label={t.removedFrom.title}>
+          <h3 className="disposition-subtitle">
+            {t.removedFrom.title}
+            <span className="disposition-count-badge">
+              {t.removedFrom.lotCount(removedLotCountOf(removedFrom))}
+            </span>
+          </h3>
+          <ListTable
+            label={t.removedFrom.title}
+            storageKey="omf-mes:dispositions:columns:removed-from"
+            className="disposition-lot-table"
+            fitContent
+            columns={removedColumns}
+            rows={removedFrom}
+            getRowId={(row) => String(row.inspectionResultId)}
+          />
+        </section>
+      )}
     </div>
   );
 };

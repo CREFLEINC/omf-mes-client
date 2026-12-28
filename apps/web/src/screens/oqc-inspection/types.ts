@@ -24,6 +24,7 @@ export interface InspectionQueueRow {
   lotJudgmentSummary?: InspectionRequestForward['lotJudgmentSummary'];
   itemCode?: string;
   itemName?: string;
+  itemSpec?: string | null;
   uomCode?: string;
   pickedQty?: number;
   lotId?: number | null;
@@ -53,6 +54,7 @@ export const toInspectionQueueRow = (item: InspectionRequestResponse): Inspectio
   ...(item.lotJudgmentSummary === undefined ? {} : { lotJudgmentSummary: item.lotJudgmentSummary }),
   ...(item.itemCode === undefined ? {} : { itemCode: item.itemCode }),
   ...(item.itemName === undefined ? {} : { itemName: item.itemName }),
+  ...(item.itemSpec === undefined ? {} : { itemSpec: item.itemSpec }),
   ...(item.uomCode === undefined ? {} : { uomCode: item.uomCode }),
   ...(item.pickedQty === undefined ? {} : { pickedQty: item.pickedQty }),
   ...(item.lotId === undefined ? {} : { lotId: item.lotId }),
@@ -88,6 +90,7 @@ export interface InspectionRequestDetail {
   skipBasisCode: SkipBasisCode | null;
   requestedAt: string;
   itemCode?: string;
+  itemSpec?: string | null;
   lotNo?: string | null;
   lotOqcBlockedCode?: string;
 }
@@ -109,9 +112,12 @@ export const toInspectionRequestDetail = (
   skipBasisCode: item.skipBasisCode ?? null,
   requestedAt: item.requestedAt,
   ...(item.itemCode === undefined ? {} : { itemCode: item.itemCode }),
+  ...(item.itemSpec === undefined ? {} : { itemSpec: item.itemSpec }),
   ...(item.lotNo === undefined ? {} : { lotNo: item.lotNo }),
   ...(item.lotOqcBlockedCode === undefined ? {} : { lotOqcBlockedCode: item.lotOqcBlockedCode }),
 });
+
+export type LotDefectRecord = Pick<InspectionResultResponse, 'defects' | 'defectLot' | 'refills'>;
 
 export interface InspectionResultRound {
   inspectionResultId: number;
@@ -126,6 +132,7 @@ export interface InspectionResultRound {
   previousResultId: number | null;
   versionNo: number;
   remarks: string;
+  lotDefects: LotDefectRecord;
 }
 
 export const toInspectionResultRound = (item: InspectionResultResponse): InspectionResultRound => ({
@@ -141,6 +148,11 @@ export const toInspectionResultRound = (item: InspectionResultResponse): Inspect
   previousResultId: item.previousResultId ?? null,
   versionNo: item.versionNo ?? 0,
   remarks: item.remarks ?? '',
+  lotDefects: {
+    defects: item.defects,
+    defectLot: item.defectLot ?? null,
+    refills: item.refills ?? [],
+  },
 });
 
 export const latestRound = (rounds: InspectionResultRound[]): InspectionResultRound | null =>

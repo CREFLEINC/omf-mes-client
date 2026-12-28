@@ -5,6 +5,7 @@ import { useApiClient } from './api-context';
 import { matchesPackage, packageProduct, parseQtyInput } from './package-qty';
 import { plantToday } from './plant-time';
 import { runRequest } from './request';
+import { fetchAllPages } from './fetch-all-pages';
 
 export type BatchSource = 'item' | 'itemStorage' | 'none';
 
@@ -274,10 +275,10 @@ const useItemLotBasis = <T>(itemId: number | null, select: (basis: ItemLotBasis 
       itemId === null ? ['material-lot-batch', 'item-lot-basis', 'none'] : batchKeys.basis(itemId),
     enabled: itemId !== null,
     select,
-    queryFn: async (): Promise<ItemLotBasis | null> => {
+    queryFn: async ({ signal }): Promise<ItemLotBasis | null> => {
       if (itemId === null) return null;
       const data = await runRequest(() =>
-        client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } }),
+        client.GET('/mdm/items/{itemId}', { params: { path: { itemId } }, signal }),
       );
       const storageUomId = data.item.defaultLotStorageUomId ?? null;
       const baseUomId = data.item.baseUomId;
@@ -294,7 +295,10 @@ const useItemLotBasis = <T>(itemId: number | null, select: (basis: ItemLotBasis 
 
       try {
         const conversions = await runRequest(() =>
-          client.GET('/mdm/items/{itemId}/uom-conversions', { params: { path: { itemId } } }),
+          client.GET('/mdm/items/{itemId}/uom-conversions', {
+            params: { path: { itemId } },
+            signal,
+          }),
         );
         const today = plantToday();
         const live = conversions.items.filter(
@@ -354,8 +358,10 @@ export const useUomOptions = () => {
   return useQuery({
     queryKey: ['material-lot-batch', 'uoms'],
     staleTime: 5 * 60_000,
-    queryFn: async (): Promise<UomOption[]> => {
-      const data = await runRequest(() => client.GET('/mdm/uoms', { params: { query: {} } }));
+    queryFn: async ({ signal }): Promise<UomOption[]> => {
+      const data = await fetchAllPages((page, size) =>
+        runRequest(() => client.GET('/mdm/uoms', { params: { query: { page, size } }, signal })),
+      );
 
       return data.items.map((row) => ({
         uomId: row.uomId,

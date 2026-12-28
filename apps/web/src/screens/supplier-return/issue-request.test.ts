@@ -151,17 +151,17 @@ describe('toBusinessDate — 영업일은 출고 일시의 날짜다', () => {
 });
 
 describe('toGoodsIssueRequest — 되돌릴 수 없는 쓰기의 본문', () => {
-  it('`postImmediately`를 늘 참으로 싣는다', () => {
-    expect(toGoodsIssueRequest(input())?.postImmediately).toBe(true);
-    expect(POST_IMMEDIATELY).toBe(true);
+  it('`postImmediately`를 늘 거짓으로 싣는다', () => {
+    expect(toGoodsIssueRequest(input())?.postImmediately).toBe(false);
+    expect(POST_IMMEDIATELY).toBe(false);
   });
 
-  it('초안이 무엇이든 `postImmediately`가 참이다', () => {
+  it('초안이 무엇이든 `postImmediately`가 거짓이다', () => {
     const body = toGoodsIssueRequest(
       input({ draft: { ...DRAFT, sendToErp: false, replacementExpected: true } }),
     );
 
-    expect(body?.postImmediately).toBe(true);
+    expect(body?.postImmediately).toBe(false);
   });
 
   it('`sendToErp`를 늘 명시해 싣는다', () => {
@@ -351,7 +351,7 @@ describe('toReturnLines — 출발 위치는 LOT 이 지금 놓인 위치다(omf
   const balancesAt = (entries: { locationId: number; onHandQty: number }[]): BalanceSource => ({
     items: [
       {
-        itemId: 9301,
+        lotId: 9601,
         entries: entries.map((entry) => ({ lotId: 9601, uomId: 9501, ...entry })),
         isLoading: false,
         isError: false,

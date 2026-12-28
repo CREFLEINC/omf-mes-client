@@ -1,4 +1,9 @@
-import type { ApiClient, components } from '@omf-mes/api-client';
+import {
+  getLocation,
+  getLocationLineage,
+  readEveryPage,
+  type components,
+} from '@omf-mes/api-client';
 import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from './api-context';
@@ -10,6 +15,8 @@ export type Location = components['schemas']['Location'];
 export const PUTAWAY_STAGING = 'PUTAWAY_STAGING';
 export const WAREHOUSE_WHOLE = 'WAREHOUSE_WHOLE';
 export const LOCATION_PATH_SEPARATOR = ' › ';
+
+const LOCATION_PAGE_SIZE = 200;
 
 export const isDividingLocation = (location: Location): boolean =>
   location.isActive && location.systemRoleCode === null;
@@ -35,16 +42,21 @@ export const useLocations = (warehouseId: number | null): UseQueryResult<Locatio
   return useQuery({
     queryKey: locationKeys.inWarehouse(warehouseId),
     enabled: warehouseId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (warehouseId === null) {
         throw new Error('요청을 고르기 전에는 위치를 조회하지 않습니다.');
       }
 
-      const data = await runRequest(() =>
-        client.GET('/mdm/locations', { params: { query: { warehouseId, size: 200 } } }),
+      const { rows } = await readEveryPage((page) =>
+        runRequest(() =>
+          client.GET('/mdm/locations', {
+            params: { query: { warehouseId, page, size: LOCATION_PAGE_SIZE } },
+            signal,
+          }),
+        ),
       );
 
-      return data.items;
+      return rows;
     },
   });
 };
@@ -55,7 +67,7 @@ export const useZones = (warehouseId: number | null): UseQueryResult<Location[]>
   return useQuery({
     queryKey: locationKeys.zones(warehouseId),
     enabled: warehouseId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (warehouseId === null) {
         throw new Error('창고를 고르기 전에는 구역을 조회하지 않습니다.');
       }
@@ -63,6 +75,7 @@ export const useZones = (warehouseId: number | null): UseQueryResult<Location[]>
       const data = await runRequest(() =>
         client.GET('/mdm/locations', {
           params: { query: { warehouseId, locationLevelCode: 'ZONE', size: 200 } },
+          signal,
         }),
       );
 
@@ -87,7 +100,7 @@ export const useLocationByCode = (
   return useQuery({
     queryKey: locationKeys.byCode(warehouseId, code),
     enabled: warehouseId !== null && code !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (warehouseId === null || code === null) {
         throw new Error('요청을 고르고 스캔하기 전에는 위치를 조회하지 않습니다.');
       }
@@ -95,6 +108,7 @@ export const useLocationByCode = (
       const data = await runRequest(() =>
         client.GET('/mdm/locations', {
           params: { query: { warehouseId, locationCode: code } },
+          signal,
         }),
       );
 
@@ -109,26 +123,19 @@ export const useLocationByCodeAnywhere = (code: string | null): UseQueryResult<L
   return useQuery({
     queryKey: locationKeys.byCode(null, code),
     enabled: code !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (code === null) {
         throw new Error('스캔하기 전에는 위치를 조회하지 않습니다.');
       }
 
       const data = await runRequest(() =>
-        client.GET('/mdm/locations', { params: { query: { locationCode: code } } }),
+        client.GET('/mdm/locations', { params: { query: { locationCode: code } }, signal }),
       );
 
       return data.items.find((location) => location.locationCode === code) ?? null;
     },
   });
 };
-
-const fetchLocation = async (client: ApiClient['client'], locationId: number): Promise<Location> =>
-  (
-    await runRequest(() =>
-      client.GET('/mdm/locations/{locationId}', { params: { path: { locationId } } }),
-    )
-  ).location;
 
 export const useLocation = (locationId: number | null): UseQueryResult<Location> => {
   const { client } = useApiClient();
@@ -141,7 +148,7 @@ export const useLocation = (locationId: number | null): UseQueryResult<Location>
         throw new Error('위치를 가리키기 전에는 조회하지 않습니다.');
       }
 
-      return fetchLocation(client, locationId);
+      return (await runRequest(() => getLocation(client, locationId))).location;
     },
   });
 };
@@ -154,7 +161,6 @@ export const aliasedPathOf = (path: string, lineage: readonly string[] | undefin
     : path;
 };
 
-const MAX_LOCATION_DEPTH = 10;
 const LINEAGE_FRESH_MS = 5 * 60_000;
 
 export const useLocationLineages = (
@@ -168,22 +174,12 @@ export const useLocationLineages = (
       queryKey: locationKeys.lineage(locationId),
       staleTime: LINEAGE_FRESH_MS,
       queryFn: async () => {
-        const names: string[] = [];
-        let nextId: number | null = locationId;
-
-        while (nextId !== null && names.length < MAX_LOCATION_DEPTH) {
-          const id: number = nextId;
-          const location: Location = await queryClient.fetchQuery({
-            queryKey: locationKeys.byId(id),
-            queryFn: () => fetchLocation(client, id),
-            staleTime: LINEAGE_FRESH_MS,
-          });
-
-          names.unshift(locationShownName(location) || location.locationCode);
-          nextId = location.parentLocationId ?? null;
+        const lineage = await runRequest(() => getLocationLineage(client, locationId));
+        for (const location of lineage) {
+          queryClient.setQueryData(locationKeys.byId(location.locationId), location);
         }
 
-        return names;
+        return lineage.map((location) => locationShownName(location) || location.locationCode);
       },
     })),
   });

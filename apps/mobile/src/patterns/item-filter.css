@@ -1,0 +1,10 @@
+.item-filter__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+}
+
+.item-filter__search.item-filter__search > div:focus-within {
+  box-shadow: inset 0 0 0 2px var(--on-surface);
+}

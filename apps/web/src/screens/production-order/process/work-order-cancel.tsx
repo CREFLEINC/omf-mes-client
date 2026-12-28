@@ -5,6 +5,7 @@ import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 
 import { useApiClient } from '../../../patterns/api-context';
+import { fetchCodeValueList } from '../../../patterns/code-value-list';
 import { codeValueName } from '../../../patterns/master-name';
 import { runRequest, toApiError } from '../../../patterns/request';
 import { Select } from '../../../patterns/select';
@@ -97,24 +98,21 @@ const WorkOrderCancelDialog = ({
   const detail = useQuery({
     queryKey: ['work-orders', 'cancel-detail', workOrder.workOrderId],
     gcTime: 0,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}', {
           params: {
             path: { workOrderId: workOrder.workOrderId },
             query: { withPreIssuedLots: true },
           },
+          signal,
         }),
       ),
   });
   const reasons = useQuery({
     queryKey: ['code-values', CANCEL_REASON_GROUP],
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: CANCEL_REASON_GROUP, size: 100 } },
-        }),
-      ),
+    queryFn: (context) =>
+      fetchCodeValueList(context, client, { codeGroupCode: CANCEL_REASON_GROUP }),
   });
   const options = (reasons.data?.items ?? [])
     .filter((value) => value.isActive)

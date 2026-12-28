@@ -77,7 +77,6 @@ interface Options {
   withXrf?: boolean;
   savedMeasurements?: Record<number, unknown[]>;
   save?: (request: Request) => Response | undefined;
-  lotFiles?: readonly number[];
 }
 
 const renderShipmentOqc = (options: Options = {}) => {
@@ -166,22 +165,7 @@ const renderShipmentOqc = (options: Options = {}) => {
       return jsonResponse({ attachmentId: 1 }, { status: 201 });
     }
     if (path === '/app/attachments' && req.method === 'GET') {
-      const lotId = Number(url.searchParams.get('targetId'));
-      const items =
-        url.searchParams.get('targetTypeCode') === 'LOT' && options.lotFiles?.includes(lotId)
-          ? [
-              {
-                attachmentId: lotId,
-                targetId: lotId,
-                fileName: `lot-${String(lotId)}.pdf`,
-                contentType: 'application/pdf',
-                byteSize: 2048,
-                uploadedAt: '2099-11-11T01:00:00Z',
-                uploadedBy: 9,
-              },
-            ]
-          : [];
-      return jsonResponse({ items });
+      return jsonResponse({ items: [] });
     }
     if (path === '/app/approval-requests') return jsonResponse({ items: [], page: pageOf(0) });
     if (req.method === 'GET') return jsonResponse({ message: '없음' }, { status: 404 });
@@ -233,22 +217,13 @@ const clearMatch = async (
 };
 
 describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
-  it('US3-1 Q4 필수 칸(필수 항목 · 매칭 · 판정)이 비면 [저장]이 잠긴다(omf-all-around#356)', async () => {
+  it('US3-1 Q4 매칭 · 판정이 비면 [저장]이 잠긴다(omf-all-around#356)', async () => {
     const user = userEvent.setup();
     const { writes } = renderShipmentOqc({ withItems: true });
 
     const drawer = await openAddDrawer(user);
     expect(drawer.getByRole('button', { name: s.drawer.save })).toBeDisabled();
-    for (const code of ['ACCEPTED', 'REJECTED', 'HELD'] as const) {
-      expect(overallButton(drawer, code)).toBeDisabled();
-    }
-    await user.type(
-      await drawer.findByRole('textbox', { name: iq.visual.checkValueLabel('외관') }),
-      '긁힘 없음',
-    );
-    await user.click(
-      within(drawer.getByRole('group', { name: '외관' })).getByRole('button', { name: iq.ok }),
-    );
+    await pickOverall(user, drawer, 'ACCEPTED');
     expect(drawer.getByRole('button', { name: s.drawer.save })).toBeEnabled();
     await clearMatch(user, drawer);
     expect(drawer.getByRole('button', { name: s.drawer.save })).toBeDisabled();
@@ -257,28 +232,17 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
     expect(writes).toHaveLength(0);
   });
 
-  it('#493 항목을 비워도 파일이 있는 피킹 LOT 을 매칭하면 판정 · 저장이 열리고, 파일 없는 LOT 만이면 막힌다', async () => {
+  it('검사 항목과 첨부 파일이 없어도 판정을 골라 저장한다(#2857)', async () => {
     const user = userEvent.setup();
-    const { writes } = renderShipmentOqc({ withItems: true, lotFiles: [7002] });
+    const { writes } = renderShipmentOqc({ withItems: true, withXrf: true });
 
     const drawer = await openAddDrawer(user);
-    await clearMatch(user, drawer);
-    expect(drawer.getByText(s.drawer.fileRequired)).toBeInTheDocument();
-    await user.click(drawer.getByRole('checkbox', { name: 'P2611-0004' }));
-    expect(overallButton(drawer, 'ACCEPTED')).toBeDisabled();
-    expect(drawer.getByText(s.drawer.fileRequired)).toBeInTheDocument();
-
-    await user.click(drawer.getByRole('checkbox', { name: 'P2611-0002' }));
-    expect(await drawer.findByText(s.drawer.fileUnlocked)).toBeInTheDocument();
+    expect(await drawer.findByText(s.drawer.itemsOptional)).toBeInTheDocument();
     await pickOverall(user, drawer, 'ACCEPTED');
     await user.click(drawer.getByRole('button', { name: s.drawer.save }));
 
     await waitFor(() => expect(writes).toHaveLength(1));
-    const body = (await writes[0]?.json()) as {
-      matchedLotIds?: number[];
-      measurements?: unknown[];
-    };
-    expect(body.matchedLotIds).toEqual(expect.arrayContaining([7002, 7004]));
+    const body = (await writes[0]?.json()) as { measurements?: unknown[] };
     expect(body.measurements ?? []).toEqual([]);
   });
 
@@ -293,7 +257,6 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
       drawer.getByTestId('direct-attach-input'),
       new File(['x'], 'picked.pdf', { type: 'application/pdf' }),
     );
-    expect(await drawer.findByText(s.drawer.fileUnlocked)).toBeInTheDocument();
     expect(uploads).toEqual([]);
 
     await pickOverall(user, drawer, 'ACCEPTED');
@@ -456,7 +419,7 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
     await user.click(drawer.getByRole('checkbox', { name: 'P2611-0001' }));
     expect(qty).toHaveValue('70');
     expect(drawer.queryByText(iq.verdict.pending)).toBeNull();
-    expect(overallButton(drawer, 'ACCEPTED')).toBeDisabled();
+    expect(overallButton(drawer, 'ACCEPTED')).toHaveAttribute('aria-pressed', 'false');
     expect(drawer.queryByLabelText(iq.verdict.reason)).toBeNull();
 
     await user.click(
@@ -467,12 +430,12 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
     expect(drawer.getByText('(불량 항목 1)')).toBeInTheDocument();
     await user.click(drawer.getByRole('button', { name: iq.footer.undo }));
     expect(drawer.queryByText(iq.verdict.pending)).toBeNull();
-    expect(overallButton(drawer, 'ACCEPTED')).toBeDisabled();
+    expect(overallButton(drawer, 'ACCEPTED')).toHaveAttribute('aria-pressed', 'false');
     await user.click(drawer.getByRole('button', { name: iq.footer.redo }));
     expect(overallButton(drawer, 'REJECTED')).toHaveAttribute('aria-pressed', 'true');
     await user.click(drawer.getByRole('button', { name: iq.footer.clear }));
     expect(drawer.queryByText(iq.verdict.pending)).toBeNull();
-    expect(overallButton(drawer, 'ACCEPTED')).toBeDisabled();
+    expect(overallButton(drawer, 'ACCEPTED')).toHaveAttribute('aria-pressed', 'false');
     expect(drawer.getByRole('checkbox', { name: 'P2611-0001' })).toBeChecked();
 
     await user.click(drawer.getByRole('button', { name: s.drawer.cancel }));

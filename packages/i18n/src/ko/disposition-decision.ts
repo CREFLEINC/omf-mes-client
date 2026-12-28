@@ -72,6 +72,13 @@ export const dispositionDecision = {
     noLots: '대상 자재 관리 LOT 이 없습니다',
     affectedQty: '부적합 수량',
   },
+  removedFrom: {
+    title: '불량이 나온 LOT',
+    qty: '뺀 수량',
+    defects: '발견한 불량',
+    inspectedAt: '검사 일시',
+    lotCount: (count: number): string => `${String(count)}개`,
+  },
   decisions: {
     count: (count: number): string => `${String(count)}건`,
     loading: '판정 이력을 불러오는 중입니다',
@@ -98,6 +105,8 @@ export const dispositionDecision = {
     reasonLabel: '판정 사유',
     wholeEffect: (count: number, typeLabel: string): string =>
       `저장하면 자재 관리 LOT ${String(count)}개에 모두 ${typeLabel} 판정이 적용됩니다.`,
+    pooledEffect: (lotCount: number, qty: string, typeLabel: string): string =>
+      `저장하면 LOT ${String(lotCount)}개에서 모은 ${qty} 전부에 ${typeLabel} 판정이 적용됩니다.`,
     effect: {
       NORMAL: '모두 정상으로 바뀝니다.',
       SCRAP: '모두 폐기로 바뀝니다.',

@@ -48,7 +48,7 @@ export const useCodeValueList = (
   return useQuery({
     queryKey: codeValueKeys.list(codeGroupId ?? 0, includeInactive, page),
     enabled: codeGroupId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (codeGroupId === null) {
         throw new Error('코드그룹을 고르기 전에는 코드값 목록을 조회하지 않습니다.');
       }
@@ -56,6 +56,7 @@ export const useCodeValueList = (
       return runRequest(() =>
         client.GET('/mdm/code-values', {
           params: { query: toCodeValueListQuery(codeGroupId, includeInactive, page) },
+          signal,
         }),
       );
     },
@@ -73,13 +74,13 @@ export const useCodeValueDetail = (
   return useQuery({
     queryKey: codeValueKeys.detail(codeValueId ?? 0),
     enabled: codeValueId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (codeValueId === null) {
         throw new Error('코드값을 고르기 전에는 상세를 조회하지 않습니다.');
       }
 
       return runRequest(() =>
-        client.GET('/mdm/code-values/{codeValueId}', { params: { path: { codeValueId } } }),
+        client.GET('/mdm/code-values/{codeValueId}', { params: { path: { codeValueId } }, signal }),
       );
     },
   });

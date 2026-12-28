@@ -1,3 +1,4 @@
+import { getItem, getReleaseWorkOrder } from '@omf-mes/api-client';
 import './release-selection.css';
 import './release-check.css';
 import {
@@ -186,9 +187,7 @@ export const useReleaseIssueDates = (
       queryFn: async () =>
         toWorkOrderFact(
           await runRequest(() =>
-            client.GET('/production/work-orders/{workOrderId}', {
-              params: { path: { workOrderId: workOrder.workOrderId } },
-            }),
+            getReleaseWorkOrder(client, workOrder.workOrderId, { withValidation: false }),
           ),
         ),
     })),
@@ -200,7 +199,7 @@ export const useReleaseIssueDates = (
     queryKey: ['work-orders', 'release-working-days', plantId ?? 0] as const,
     enabled: usesProductionWarehouses && plantId !== null,
     retry: false,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await fetchAllPages((page, size) =>
           runRequest(() =>
@@ -208,6 +207,7 @@ export const useReleaseIssueDates = (
               params: {
                 query: { policyCode: WORKING_DAYS_POLICY_CODE, plantId: plantId ?? 0, page, size },
               },
+              signal,
             }),
           ),
         )
@@ -250,8 +250,7 @@ export const useDefaultLotSizes = (workOrders: readonly OrderWorkOrder[]): Map<n
   const results = useQueries({
     queries: itemIds.map((itemId) => ({
       queryKey: productionOrderItemKeys.detail(itemId),
-      queryFn: () =>
-        runRequest(() => client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } })),
+      queryFn: () => runRequest(() => getItem(client, itemId)),
     })),
   });
   const map = new Map<number, number>();
@@ -732,9 +731,7 @@ export const ReleaseStep = ({
       queryFn: async () =>
         toWorkOrderFact(
           await runRequest(() =>
-            client.GET('/production/work-orders/{workOrderId}', {
-              params: { path: { workOrderId: line.workOrder.workOrderId } },
-            }),
+            getReleaseWorkOrder(client, line.workOrder.workOrderId, { withValidation: false }),
           ),
         ),
     })),

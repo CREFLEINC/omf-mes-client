@@ -1,4 +1,5 @@
-import { LOCALES, messages } from '@omf-mes/i18n';
+import { messages } from '@omf-mes/i18n';
+import { LOCALES } from '@omf-mes/i18n/locales';
 
 import { parseQtyInput } from '../../patterns/package-qty';
 import { divides, REMARKS_MAX } from './form';

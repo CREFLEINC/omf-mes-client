@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useId } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
-import { runRequest } from '../../patterns/request';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { Select } from '../../patterns/select';
 import { FieldLabel } from '../iqc-inspection/field-label';
 import type { OverriddenLot } from './lot-judgment';
@@ -31,12 +31,10 @@ export const useReinspectionReasons = (enabled: boolean) => {
     queryKey: REINSPECTION_REASONS_KEY,
     enabled,
     staleTime: 5 * 60_000,
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: REINSPECTION_REASON_GROUP, size: 100 } },
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: REINSPECTION_REASON_GROUP,
+      });
 
       return data.items
         .filter((value) => value.isActive)

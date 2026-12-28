@@ -149,6 +149,27 @@ describe('피킹 요청을 먼저 처리할 차례로 묶는다', () => {
       [null, 0],
     ]);
   });
+
+  it('긴급 요청은 도착 기한이 늦어도 따로 묶어 맨 앞에 놓고 나머지 순서는 그대로 둔다', () => {
+    const groups = groupOrdersByDue(
+      [
+        order({ pickingOrderId: 1, requiredAt: '2026-12-19T01:00:00Z' }),
+        order({ pickingOrderId: 2, requiredAt: '2026-12-23T03:00:00Z', urgent: true }),
+        order({ pickingOrderId: 3, requiredAt: '2026-12-23T01:00:00Z' }),
+        order({ pickingOrderId: 4, requiredAt: '2026-12-22T01:00:00Z', urgent: true }),
+      ],
+      TODAY,
+    );
+
+    expect(
+      groups.map((group) => [group.isUrgent, group.day, group.orders[0]?.pickingOrderId]),
+    ).toEqual([
+      [true, '2026-12-22', 4],
+      [true, '2026-12-23', 2],
+      [false, '2026-12-19', 1],
+      [false, '2026-12-23', 3],
+    ]);
+  });
 });
 
 describe('피킹 요청의 도착', () => {

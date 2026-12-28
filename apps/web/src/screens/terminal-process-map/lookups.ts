@@ -2,9 +2,12 @@ import { messages } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { masterName } from '../../patterns/master-name';
+import { fetchPlantList } from '../../patterns/plant-list';
 import { runRequest } from '../../patterns/request';
 import type { LookupEntry, PageMeta, SelectOption } from './types';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 const t = messages.terminalProcessMap;
 
@@ -37,7 +40,7 @@ export const usePlantOptions = (): LookupResult => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.plants,
-    queryFn: () => runRequest(() => client.GET('/mdm/plants', { params: { query: {} } })),
+    queryFn: (context) => fetchPlantList(context, client, { includeInactive: false }),
   });
   const data = query.data;
 
@@ -80,7 +83,12 @@ export const useProcessOptions = (): ProcessLookupResult => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.processes,
-    queryFn: () => runRequest(() => client.GET('/mdm/processes', { params: { query: {} } })),
+    queryFn: ({ signal }) =>
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/processes', { params: { query: { page, size } }, signal }),
+        ),
+      ),
   });
   const data = query.data;
 
@@ -104,8 +112,6 @@ export const useProcessOptions = (): ProcessLookupResult => {
   };
 };
 
-const CODE_PAGE_SIZE = 100;
-
 interface CodeEntry {
   value: string;
   label: string;
@@ -126,14 +132,11 @@ const useCodeLookup = (
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: ['terminal-process-map', 'code-names', groupCode] as const,
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: {
-            query: { codeGroupCode: groupCode, includeInactive: true, size: CODE_PAGE_SIZE },
-          },
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: groupCode,
+        includeInactive: true,
+      });
 
       return [...data.items]
         .sort((left, right) => left.displayOrder - right.displayOrder)

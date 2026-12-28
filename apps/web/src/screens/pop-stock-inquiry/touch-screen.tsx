@@ -1,8 +1,10 @@
 import { messages } from '@omf-mes/i18n';
 import { useMemo, useState, type ReactNode } from 'react';
 
+import { useFitFont } from '../../patterns/fit-line';
 import { locationMarkerLabel } from '../../patterns/location-label';
 import { useApiClient } from '../../patterns/api-context';
+import { shortLotNoOf } from '../../patterns/lot-short-no';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { PopSelect } from '../../patterns/pop-select';
 import { PopTopPrinter } from '../../patterns/pop-top-status';
@@ -12,8 +14,6 @@ import {
   PuChip,
   PuEmpty,
   PuIcon,
-  PuItemName,
-  PuPlaceName,
   PuLotNo,
   PuScanField,
   PuScreen,
@@ -40,6 +40,7 @@ import {
   useShellSelectsPrinter,
 } from '../pop-material-lot-label/queries';
 import { ReprintReasonDialog } from '../pop-work-history/reprint-dialog';
+import { LotHistoryDialog, LotHistoryLink, type LotBalance } from './lot-history';
 import {
   balancePlaceOf,
   resolveScan,
@@ -66,9 +67,45 @@ type View = 'item' | 'location';
 type Filter =
   | { kind: 'item'; itemId: number; label: string }
   | { kind: 'lot'; itemId: number; lotId: number; label: string }
-  | { kind: 'location'; locationCode: string; label: string };
+  | { kind: 'location'; locationCode: string; label: string }
+  | { kind: 'text'; q: string; label: string };
 
 const qty = (value: number): string => value.toLocaleString('ko-KR');
+
+const ItemNameLine = ({ code, name }: { code: ReactNode; name: string }) => {
+  const nameRef = useFitFont<HTMLElement>(name);
+
+  return (
+    <span className="pu-itemname pst-itemname">
+      <span className="code">{code}</span>
+      <b ref={nameRef} title={name}>
+        {name}
+      </b>
+    </span>
+  );
+};
+
+const PlaceCell = ({ name }: { name: string }) => {
+  const nameRef = useFitFont<HTMLElement>(name);
+
+  return (
+    <b ref={nameRef} className="pst-place" title={name}>
+      {name}
+    </b>
+  );
+};
+
+const LotNoText = ({ lotNo }: { lotNo: string }) => {
+  const short = shortLotNoOf(lotNo);
+
+  return short === null ? (
+    <PuLotNo lotNo={lotNo} />
+  ) : (
+    <span className="pst-short-lot" title={lotNo}>
+      {short}
+    </span>
+  );
+};
 
 const qualityTone = (code: string | null | undefined): PuChipTone =>
   code === 'DEFECTIVE' || code === 'SCRAPPED' ? 'bad' : 'warn';
@@ -86,6 +123,7 @@ export const TouchStockInquiry = () => {
     uomId === undefined ? null : uomOf(uomId) || null,
   );
   const [isReasonOpen, setReasonOpen] = useState(false);
+  const [historyLot, setHistoryLot] = useState<LotBalance | null>(null);
   const reasons = useReissueReasons(isReasonOpen);
 
   const printers = usePrinters();
@@ -103,6 +141,7 @@ export const TouchStockInquiry = () => {
   const warehouseId = chosenWarehouseId ?? identity.warehouseId ?? null;
   const [view, setView] = useState<View>('item');
   const [includeZero, setIncludeZero] = useState(false);
+  const [blockedOnly, setBlockedOnly] = useState(false);
   const [filter, setFilter] = useState<Filter | null>(null);
   const [selectedItemId, setSelectedItemId] = useState<number | null>(null);
   const [selectedLocationId, setSelectedLocationId] = useState<number | null>(null);
@@ -110,10 +149,18 @@ export const TouchStockInquiry = () => {
   const [scanError, setScanError] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState(false);
 
-  const itemFilterId = filter !== null && filter.kind !== 'location' ? filter.itemId : null;
+  const itemFilterId = filter?.kind === 'item' || filter?.kind === 'lot' ? filter.itemId : null;
+  const textFilter = filter?.kind === 'text' ? filter.q : null;
   const items = useItemBalances(
     view === 'item' && warehouseId !== null
-      ? { warehouseId, itemId: itemFilterId, q: null, qualityStatusCode: null, includeZero }
+      ? {
+          warehouseId,
+          itemId: itemFilterId,
+          q: textFilter,
+          qualityStatusCode: null,
+          includeZero: includeZero && !blockedOnly,
+          blockedOnly,
+        }
       : null,
   );
   const locations = useLocations(
@@ -126,7 +173,8 @@ export const TouchStockInquiry = () => {
   );
 
   const onlyItem =
-    itemFilterId !== null && items.data?.items.length === 1
+    (itemFilterId !== null || (textFilter !== null && !items.isPlaceholderData)) &&
+    items.data?.items.length === 1
       ? (items.data.items[0]?.itemId ?? null)
       : null;
   const onlyLocation =
@@ -142,7 +190,7 @@ export const TouchStockInquiry = () => {
       : view === 'item'
         ? openItemId === null
           ? null
-          : { kind: 'item', warehouseId, qualityStatusCode: null, itemId: openItemId }
+          : { kind: 'item', warehouseId, qualityStatusCode: null, itemId: openItemId, blockedOnly }
         : openLocationId === null
           ? null
           : { kind: 'location', warehouseId, qualityStatusCode: null, locationId: openLocationId };
@@ -226,7 +274,12 @@ export const TouchStockInquiry = () => {
       setScanValue('');
       resetPick();
       if (found.kind === 'none') {
-        setScanError(warehouseId === null ? t.scan.needsWarehouse : t.scan.notFound(value));
+        if (warehouseId === null || !found.hasSimilarItem) {
+          setScanError(warehouseId === null ? t.scan.needsWarehouse : t.scan.notFound(value));
+          return;
+        }
+        setView('item');
+        setFilter({ kind: 'text', q: value, label: t.filter.text(value) });
         return;
       }
       if (found.kind === 'location') {
@@ -240,6 +293,7 @@ export const TouchStockInquiry = () => {
         return;
       }
       setView('item');
+      setBlockedOnly(false);
       setFilter(
         found.kind === 'lot'
           ? {
@@ -327,14 +381,25 @@ export const TouchStockInquiry = () => {
       />
       {filterChip}
       {view === 'item' ? (
-        <PuTickOption
-          checked={includeZero}
-          onToggle={() => {
-            setIncludeZero((value) => !value);
-          }}
-        >
-          {t.includeZero}
-        </PuTickOption>
+        <div className="pst-ticks">
+          <PuTickOption
+            checked={blockedOnly}
+            onToggle={() => {
+              setBlockedOnly((value) => !value);
+              resetPick();
+            }}
+          >
+            {t.blockedOnly}
+          </PuTickOption>
+          <PuTickOption
+            checked={includeZero}
+            onToggle={() => {
+              setIncludeZero((value) => !value);
+            }}
+          >
+            {t.includeZero}
+          </PuTickOption>
+        </div>
       ) : null}
     </div>
   );
@@ -349,7 +414,9 @@ export const TouchStockInquiry = () => {
   const itemTable = (): ReactNode => {
     if (items.isError) return loadFailed(() => void items.refetch());
     if (items.isPending) return <div className="pst-loading" aria-busy="true" />;
-    if (items.data.items.length === 0) return <PuEmpty icon="box" title={t.empty.items} />;
+    if (items.data.items.length === 0) {
+      return <PuEmpty icon="box" title={blockedOnly ? t.empty.blocked : t.empty.items} />;
+    }
 
     return (
       <PuScrollList
@@ -362,7 +429,10 @@ export const TouchStockInquiry = () => {
           if (items.hasNextPage && !items.isFetching) void items.fetchNextPage();
         }}
       >
-        <table className="pu-table lg pick" aria-label={t.itemTable.label}>
+        <table
+          className={puCx('pu-table lg pick', showsInTransit && 'pst-items-tight')}
+          aria-label={t.itemTable.label}
+        >
           <colgroup>
             <col />
             <col className="pst-col-main" />
@@ -387,14 +457,17 @@ export const TouchStockInquiry = () => {
                 <tr
                   key={`${String(row.itemId)}-${row.ownershipTypeCode}-${String(row.ownerPartnerId)}`}
                   data-scroll-row={row.itemId}
-                  className={puCx(isOpen && 'is-open', row.onHandQty === 0 && 'pst-idle')}
+                  className={puCx(
+                    isOpen && 'is-open',
+                    row.onHandQty === 0 && !row.inTransitQty && 'pst-idle',
+                  )}
                   aria-current={isOpen ? 'true' : undefined}
                   onClick={() => {
                     setSelectedItemId(isOpen ? null : row.itemId);
                   }}
                 >
                   <td>
-                    <PuItemName
+                    <ItemNameLine
                       code={
                         <button
                           type="button"
@@ -544,6 +617,7 @@ export const TouchStockInquiry = () => {
             code: '',
             name: locationMarkerLabel(openLocationRow),
           };
+  const showsLotInTransit = detail.data?.items.some((row) => Boolean(row.inTransitQty)) === true;
   const detailTable = (): ReactNode => {
     if (detailQuery === null) {
       return (
@@ -563,7 +637,16 @@ export const TouchStockInquiry = () => {
     if (detail.isPending) return <div className="pst-loading" aria-busy="true" />;
     if (detail.data.items.length === 0) {
       return (
-        <PuEmpty icon="box" title={view === 'item' ? t.empty.itemDetail : t.empty.locationDetail} />
+        <PuEmpty
+          icon="box"
+          title={
+            view === 'location'
+              ? t.empty.locationDetail
+              : blockedOnly
+                ? t.empty.blocked
+                : t.empty.itemDetail
+          }
+        />
       );
     }
 
@@ -578,12 +661,16 @@ export const TouchStockInquiry = () => {
           if (detail.hasNextPage && !detail.isFetching) void detail.fetchNextPage();
         }}
       >
-        <table className="pu-table lg pick" aria-label={t.detail.label}>
+        <table
+          className={puCx('pu-table lg pick', showsLotInTransit && 'pst-lots-tight')}
+          aria-label={t.detail.label}
+        >
           <colgroup>
             <col className="pst-col-pick" />
             <col />
             <col className="pst-col-lot" />
             <col className="pst-col-qty" />
+            {showsLotInTransit ? <col className="pst-col-transit" /> : null}
             <col className="pst-col-state" />
           </colgroup>
           <thead>
@@ -599,6 +686,7 @@ export const TouchStockInquiry = () => {
               <th>{view === 'item' ? t.detail.location : t.detail.item}</th>
               <th>{t.detail.lotNo}</th>
               <th>{t.detail.onHand}</th>
+              {showsLotInTransit ? <th>{t.itemTable.inTransit}</th> : null}
               <th>{t.detail.quality}</th>
             </tr>
           </thead>
@@ -641,19 +729,20 @@ export const TouchStockInquiry = () => {
                   </td>
                   <td>
                     {view === 'item' ? (
-                      <PuPlaceName name={balancePlaceOf(row) ?? t.none} />
+                      <PlaceCell name={balancePlaceOf(row) ?? t.none} />
                     ) : (
-                      <PuItemName code={row.itemCode ?? ''} name={row.itemName ?? ''} />
+                      <ItemNameLine code={row.itemCode ?? ''} name={row.itemName ?? ''} />
                     )}
                   </td>
-                  <td>
-                    {row.lotNo === null || row.lotNo === undefined ? (
-                      t.detail.noLot
-                    ) : (
-                      <PuLotNo lotNo={row.lotNo} />
-                    )}
+                  <td className="pst-lot">
+                    <LotHistoryLink row={row} onOpen={setHistoryLot}>
+                      <LotNoText lotNo={row.lotNo ?? ''} />
+                    </LotHistoryLink>
                   </td>
                   <td className="num big">{qtyWithUom(row.onHandQty, row.uomId)}</td>
+                  {showsLotInTransit ? (
+                    <td className="num">{row.inTransitQty ? qty(row.inTransitQty) : null}</td>
+                  ) : null}
                   <td className="mid">
                     {quality === null ? null : quality === 'NORMAL' ? (
                       qualityOf(quality)
@@ -716,7 +805,7 @@ export const TouchStockInquiry = () => {
     <PuSection className="pst-right" label={t.detail.label}>
       {openName === null && detail.data === undefined ? null : (
         <div className="pst-open">
-          {openName === null ? null : <PuItemName code={openName.code} name={openName.name} />}
+          {openName === null ? null : <ItemNameLine code={openName.code} name={openName.name} />}
           {detail.data?.summary === undefined || detailQuery === null
             ? null
             : summaryLine(detail.data.summary, detail.data.items[0])}
@@ -750,12 +839,21 @@ export const TouchStockInquiry = () => {
 
       <PuScreen className="pst-body" actionBar={actionBar}>
         {findBar}
-        <div className="pst-cols">
+        <div className={puCx('pst-cols', view === 'location' && 'is-location')}>
           {leftSection}
           {rightSection}
         </div>
       </PuScreen>
 
+      {historyLot !== null && warehouseId !== null ? (
+        <LotHistoryDialog
+          lot={historyLot}
+          warehouseId={warehouseId}
+          onClose={() => {
+            setHistoryLot(null);
+          }}
+        />
+      ) : null}
       {isReasonOpen ? (
         <ReprintReasonDialog
           reasons={reasons}

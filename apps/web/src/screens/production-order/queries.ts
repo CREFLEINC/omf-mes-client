@@ -130,7 +130,7 @@ export const useProductionOrderDetail = (
   return useQuery({
     queryKey: productionOrderKeys.detail(productionOrderId),
     enabled: productionOrderId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (productionOrderId === null) {
         throw new Error('생산 P/O를 고르기 전에는 상세를 조회하지 않습니다.');
       }
@@ -138,6 +138,7 @@ export const useProductionOrderDetail = (
       return runRequest(() =>
         client.GET('/planning/production-orders/{productionOrderId}', {
           params: { path: { productionOrderId } },
+          signal,
         }),
       ).then(toProductionOrderFact);
     },

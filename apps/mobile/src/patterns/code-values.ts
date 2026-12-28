@@ -1,3 +1,4 @@
+import { readEveryPage } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from './api-context';
@@ -8,6 +9,8 @@ export interface CodeValue {
   code: string;
   name: string;
 }
+
+const CODE_VALUE_PAGE_SIZE = 200;
 
 export const codeValueKeys = {
   group: (group: string) => ['code-values', group] as const,
@@ -20,12 +23,17 @@ export const useCodeValues = (group: string): UseQueryResult<CodeValue[]> => {
 
   return useQuery({
     queryKey: codeValueKeys.group(group),
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', { params: { query: { codeGroupCode: group } } }),
+    queryFn: async ({ signal }) => {
+      const { rows } = await readEveryPage((page) =>
+        runRequest(() =>
+          client.GET('/mdm/code-values', {
+            params: { query: { codeGroupCode: group, page, size: CODE_VALUE_PAGE_SIZE } },
+            signal,
+          }),
+        ),
       );
 
-      return data.items
+      return rows
         .filter((value) => value.isActive)
         .sort((left, right) => left.displayOrder - right.displayOrder)
         .map((value) => ({ code: value.code, name: masterName(value, value.codeName) }));

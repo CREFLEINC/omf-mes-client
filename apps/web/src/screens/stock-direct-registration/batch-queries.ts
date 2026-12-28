@@ -10,6 +10,7 @@ import {
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchQueryPastCancel } from '../../patterns/fetch-query-past-cancel';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest, toApiError } from '../../patterns/request';
 import { BATCH_FIELDS, type BatchField } from './batch-rows';
@@ -74,13 +75,14 @@ export const useBatch = (id: number | null): UseQueryResult<Batch> => {
     queryKey: batchKeys.detail(id ?? -1),
     enabled: id !== null,
     staleTime: 0,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (id === null) throw new Error('묶음을 고르기 전에는 조회하지 않습니다.');
       return runRequest(() =>
         client.GET(
           '/inventory/stock-direct-registration-batches/{stockDirectRegistrationBatchId}',
           {
             params: { path: { stockDirectRegistrationBatchId: id } },
+            signal,
           },
         ),
       );
@@ -213,7 +215,7 @@ export const useAssignedLocationFetcher = (): ((itemId: number) => Promise<Locat
   const { client } = useApiClient();
   const queryClient = useQueryClient();
   return (itemId) =>
-    queryClient.fetchQuery({
+    fetchQueryPastCancel(queryClient, {
       queryKey: registrationKeys.assignedLocations(itemId),
       staleTime: 60_000,
       queryFn: async () => {

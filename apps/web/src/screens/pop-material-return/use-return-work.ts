@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useApiClient } from '../../patterns/api-context';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { toApiError } from '../../patterns/request';
+import { useHoldWarehouse } from '../../patterns/pop-warehouse-hold';
 import { useReturnLabelPrint, type ReturnLabelLot } from '../../patterns/return-label-print';
 import { useLabelPrinter } from '../pop-material-lot-label/label-printer';
 import type { LabelOutcome } from './label-dialog';
@@ -20,7 +21,7 @@ import {
 } from './lines';
 import { useReceiveMaterialReturn } from './mutations';
 import { drainMaterialReturns, pendingMaterialReturnCount } from './outbox';
-import { useReturnLookup, useTerminalWarehouse } from './queries';
+import { useReturnLookup } from './queries';
 import { returnReasonOf } from './reason';
 import { relabelOutcomeOf } from './relabel-dialog';
 import { doneTextOf, returnedLotsOf } from './result-text';
@@ -49,12 +50,9 @@ const rejectedLineOf = (error: ApiError): number | null =>
 export const useReturnWork = () => {
   const t = words().pop;
   const { client } = useApiClient();
-  const { workerNo, terminalId, plantId = null } = usePopIdentity();
+  const { workerNo, plantId = null, warehouseId: terminalWarehouseId = null } = usePopIdentity();
 
   const printer = useLabelPrinter();
-
-  const terminal = useTerminalWarehouse(terminalId);
-  const terminalWarehouseId = terminal.data?.warehouseId ?? null;
 
   const lookup = useReturnLookup();
   const receive = useReceiveMaterialReturn();
@@ -75,6 +73,8 @@ export const useReturnWork = () => {
   const relabelPrint = useReturnLabelPrint(workerNo, plantId);
 
   const isBusy = lookup.isPending || receive.isPending;
+  useHoldWarehouse('running', isBusy);
+  useHoldWarehouse('unsaved', lines.length > 0);
   const current = selected === null ? null : (lines[selected] ?? null);
   const currentProblem = current === null ? null : qtyProblemOf(current);
   const isSubmittable = canSubmit(lines) && workerNo !== null && !isBusy;

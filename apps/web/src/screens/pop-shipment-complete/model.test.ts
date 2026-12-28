@@ -1,5 +1,6 @@
 import type { ApiError } from '@omf-mes/api-client';
-import { ko, setLocale, vi } from '@omf-mes/i18n';
+import { setLocale } from '@omf-mes/i18n';
+import { ko, vi } from '@omf-mes/i18n/locales';
 import { describe, expect, it } from 'vitest';
 
 import { POP_SCREENS } from '../../patterns/pop-screen-catalog';
@@ -161,7 +162,13 @@ describe('P-04-07 찾기 조건', () => {
         blockerSummary: { NOT_INSPECTED: 1, PICKING_SHORT: 1 },
       }),
     );
-    const ready = toSearchRow(requestRow());
+    const row = requestRow();
+    const ready = toSearchRow({
+      ...row,
+      lines: row.lines?.map((line) => ({ ...line, itemSpec: `SPEC-${line.itemCode}` })),
+    });
+
+    expect(ready.firstItem?.spec).toBe(`SPEC-${ready.firstItem?.code ?? ''}`);
 
     expect(blocked).toMatchObject({
       ready: false,

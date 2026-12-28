@@ -138,7 +138,8 @@ describe('검사실적·검사결과 공개 페이지 셸', () => {
     expect(itemRequests).toBe(2);
 
     const lookupCalls = calls.filter(
-      (url) => url.pathname.startsWith('/mdm/') && !/^\/mdm\/items\/\d+$/.test(url.pathname),
+      (url) =>
+        url.pathname.startsWith('/mdm/') && !/^\/mdm\/(items\/\d+|item-texts)$/.test(url.pathname),
     );
     expect(lookupCalls.every((url) => url.searchParams.get('includeInactive') === 'true')).toBe(
       true,

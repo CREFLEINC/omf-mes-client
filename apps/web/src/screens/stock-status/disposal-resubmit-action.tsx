@@ -4,13 +4,9 @@ import { useState } from 'react';
 
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import { ResubmitDialog } from '../product-disposal-request/issue-panel';
-import { issueStateOf } from '../product-disposal-request/issue-state';
+import { approvalStatusOf, issueStateOf } from '../product-disposal-request/issue-state';
 import { useDisposalResubmitMutation } from '../product-disposal-request/mutations';
-import {
-  useApprovalStatuses,
-  useIssueDetail,
-  useOpenDisposalIssues,
-} from '../product-disposal-request/queries';
+import { useIssueDetail, useOpenDisposalIssues } from '../product-disposal-request/queries';
 import type { IssueRow } from '../product-disposal-request/types';
 import type { DisposalTabTarget } from './disposal-tab';
 
@@ -125,15 +121,8 @@ export const DisposalResubmitAction = ({
       : { kind: 'row', warehouseId: target.warehouseId, itemId: target.itemId },
     itemTypeCodes,
   );
-  const approvals = useApprovalStatuses(
-    issues.rows.map((row) => row.approvalRequestId).filter((id): id is number => id !== null),
-  );
   const resubmittable = issues.rows.filter(
-    (row) =>
-      issueStateOf(
-        row,
-        row.approvalRequestId === null ? null : approvals.statusOf(row.approvalRequestId),
-      ) === 'notSubmitted',
+    (row) => issueStateOf(row, approvalStatusOf(row)) === 'notSubmitted',
   );
   const [isPicking, setPicking] = useState(false);
   const [chosen, setChosen] = useState<IssueRow | null>(null);

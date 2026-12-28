@@ -14,6 +14,8 @@ import {
 import { runBackStep } from '../../patterns/back-step';
 import { itemRoutes } from '../../test/master-routes';
 import { useWorkerSession } from '../../patterns/worker-session';
+import { WorkWarehouseWatch } from '../../patterns/warehouse-choice';
+import { workWarehouse } from '../../patterns/work-warehouse';
 import { StockTransferScreen } from './screen';
 
 const token = vi.hoisted(() => ({ value: null as string | null }));
@@ -54,7 +56,14 @@ const UNKNOWN_CODE = 'NOPE-0001';
 const SCAN = '자재 LOT 라벨 스캔';
 const wholeIdOf = (warehouseId: number) => 3900 + (warehouseId % 100);
 
+const MANAGED = [
+  { warehouseId: 1001, warehouseCode: 'WH-01', warehouseName: '자재창고' },
+  { warehouseId: 1003, warehouseCode: 'WH-03', warehouseName: '불량창고' },
+];
+const ASK = 'WH-01 창고로 변경할까요?';
+
 interface Options {
+  managesBoth?: boolean;
   lotHeld?: boolean;
   noStock?: boolean;
   lifecycle?: 'WAITING' | 'VOIDED';
@@ -67,9 +76,10 @@ interface Options {
   returnedTwoLots?: boolean;
   myWarehouseType?: string;
   interPlant?: boolean;
+  lostArrival?: boolean;
   seen?: Request[];
   asked?: string[];
-  oqcBlocked?: boolean;
+  lotBlocked?: { code: string; message: string; conflictCause?: string };
 }
 
 const routes = (options: Options = {}): StubRoute[] => [
@@ -84,6 +94,7 @@ const routes = (options: Options = {}): StubRoute[] => [
         statusCode: 'RUNNING',
         isActive: true,
         versionNo: 1,
+        ...(options.managesBoth === true ? { warehouses: MANAGED } : {}),
         ...(options.myWarehouse === undefined || options.myWarehouse === null
           ? {}
           : {
@@ -274,15 +285,8 @@ const routes = (options: Options = {}): StubRoute[] => [
 
       if (req.method === 'POST') {
         options.seen?.push(req.clone());
-        if (options.oqcBlocked === true) {
-          return jsonResponse(
-            {
-              conflictCause: 'user',
-              code: 'LOT_OQC_NOT_PASSED',
-              message: `생산 창고 OQC 불합격·보류 LOT 은 불량창고·재작업창고로만 옮길 수 있습니다. (${LOT_NO})`,
-            },
-            { status: 409 },
-          );
+        if (options.lotBlocked !== undefined) {
+          return jsonResponse(options.lotBlocked, { status: 409 });
         }
         return jsonResponse({ stockTransferId: 7001 }, { status: 201 });
       }
@@ -352,6 +356,7 @@ const routes = (options: Options = {}): StubRoute[] => [
     match: (req) => /\/logistics\/stock-transfers\/\d+:arrive$/.test(new URL(req.url).pathname),
     respond: (req) => {
       options.seen?.push(req.clone());
+      if (options.lostArrival === true) throw new TypeError('Failed to fetch');
       return jsonResponse({
         stockTransferId: 7001,
         ...(options.interPlant === true
@@ -403,6 +408,7 @@ const mount = (options: Options = {}) => {
 
   return renderWithProviders(
     <MemoryRouter>
+      <WorkWarehouseWatch />
       <SignedIn>
         <StockTransferScreen />
       </SignedIn>
@@ -441,6 +447,7 @@ const findArriveLotField = async (): Promise<string> => {
 
 beforeEach(() => {
   token.value = null;
+  workWarehouse.clear();
   held.failWrite = null;
   store.clear();
   localStorage.clear();
@@ -539,6 +546,43 @@ describe('재고 이동 화면', () => {
 
     expect(await screen.findByText('ABC-123 120 EA 반출 목록에 추가했습니다')).toBeTruthy();
     expect(screen.getByRole('button', { name: '반출 (1건)' })).toBeDisabled();
+  });
+
+  it('이 기기가 관리하는 다른 창고의 자재를 스캔하면 창고 변경을 묻고 그 자재로 이어 간다', async () => {
+    const user = userEvent.setup();
+    mount({ myWarehouse: 1003, managesBoth: true });
+    await screen.findByLabelText(SCAN);
+
+    scanInto(SCAN, LOT_NO);
+    expect(await screen.findByText(ASK)).toBeTruthy();
+    expect(screen.queryByText(/반출 목록에 추가했습니다/)).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: '변경' }));
+    expect(await screen.findByText(/반출 목록에 추가했습니다/)).toBeTruthy();
+    expect(workWarehouse.current()).toBe(1001);
+  });
+
+  it('창고 변경을 취소하면 창고도 반출 목록도 그대로다', async () => {
+    const user = userEvent.setup();
+    mount({ myWarehouse: 1003, managesBoth: true });
+    await screen.findByLabelText(SCAN);
+
+    scanInto(SCAN, LOT_NO);
+    await screen.findByText(ASK);
+    await user.click(screen.getByRole('button', { name: '취소' }));
+
+    expect(screen.queryByText(ASK)).toBeNull();
+    expect(screen.queryByText(/반출 목록에 추가했습니다/)).toBeNull();
+    expect(workWarehouse.current()).toBeNull();
+  });
+
+  it('이 기기에 지정하지 않은 창고의 자재는 묻지 않고 지금처럼 담는다', async () => {
+    mount({ myWarehouse: 1003 });
+    await screen.findByLabelText(SCAN);
+
+    scanInto(SCAN, LOT_NO);
+    expect(await screen.findByText(/반출 목록에 추가했습니다/)).toBeTruthy();
+    expect(screen.queryByText(ASK)).toBeNull();
   });
 
   it('담으면 수량을 재고 전량으로 채우고 같은 LOT 을 또 찍으면 회색으로 몇 번 줄인지 알린다', async () => {
@@ -956,6 +1000,18 @@ describe('재고 이동 화면', () => {
     expect(body.lines[0]?.toLocationId).toBe(3005);
   });
 
+  it('연결이 끊긴 채 받은 이동은 전송 대기로 알리고 도착 대기 목록에서 뺀다', async () => {
+    const user = userEvent.setup();
+    mount({ unfinished: true, undividedTo: true, lostArrival: true });
+    await user.click(await screen.findByRole('button', { name: '이어서 하기' }));
+    scanInto(await findArriveLotField(), LOT_NO);
+    await screen.findByText('확인 1 / 1');
+    await user.click(screen.getByRole('button', { name: '이동 완료' }));
+
+    expect(await screen.findByText(/전송 대기$/, { selector: '.work-result span' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '이어서 하기' })).toBeNull();
+  });
+
   it('위치를 나누지 않은 창고에 도착하면 스캔 없이 「창고 전체」로 받는다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -1031,7 +1087,7 @@ describe('재고 이동 화면', () => {
     expect(await screen.findByText(/수입검사 의뢰 1건이 생성되었습니다/)).toBeTruthy();
   });
 
-  it('#345 반출이 보내지면 「반출했습니다」 띠를 띄우고 다음 스캔에서 걷는다', async () => {
+  it('#345 반출이 보내지면 반출 완료 띠를 띄우고 다음 스캔에서 걷는다', async () => {
     const user = userEvent.setup();
     mount();
     await screen.findByLabelText(SCAN);
@@ -1041,12 +1097,12 @@ describe('재고 이동 화면', () => {
     await pickDestination(user);
     await user.click(screen.getByRole('button', { name: /^반출/ }));
 
-    expect(await screen.findByText('반출했습니다')).toBeTruthy();
+    expect(await screen.findByText(/반출 완료$/)).toBeTruthy();
 
     scanInto(SCAN, LOT_NO);
 
     await waitFor(() => {
-      expect(screen.queryByText('반출했습니다')).toBeNull();
+      expect(screen.queryByText(/반출 완료$/)).toBeNull();
     });
   });
 
@@ -1091,21 +1147,39 @@ describe('재고 이동 화면', () => {
     expect(await screen.findByText('이동을 저장하지 못했습니다')).toBeTruthy();
   });
 
-  it('OQC 불합격 · 보류 LOT 이라 거절되면 서버 문구를 보이고 반출 목록을 남기며 다시 보내지 않는다', async () => {
-    const user = userEvent.setup();
-    const seen: Request[] = [];
-    mount({ seen, oqcBlocked: true });
-    await screen.findByLabelText(SCAN);
+  it.each([
+    {
+      conflictCause: 'user',
+      code: 'LOT_OQC_NOT_PASSED',
+      message: `생산 창고 OQC 불합격·보류 LOT 은 불량창고·재작업창고로만 옮길 수 있습니다. (${LOT_NO})`,
+    },
+    {
+      conflictCause: 'user',
+      code: 'LOT_DEFECTIVE',
+      message: `불량 LOT 은 불량창고·재작업창고로만 옮길 수 있습니다. (${LOT_NO})`,
+    },
+    {
+      code: 'DEFECTIVE_STOCK_STAYS',
+      message: `불량으로 입고한 재고는 불량창고 · 재작업창고로만 옮길 수 있습니다. 다시 쓰려면 재고 재등록으로 처리하세요. (${LOT_NO})`,
+    },
+  ])(
+    '$code 로 거절되면 서버 문구를 보이고 반출 목록을 남기며 다시 보내지 않는다',
+    async (refusal) => {
+      const user = userEvent.setup();
+      const seen: Request[] = [];
+      mount({ seen, lotBlocked: refusal });
+      await screen.findByLabelText(SCAN);
 
-    scanInto(SCAN, LOT_NO);
-    await screen.findByLabelText(/반출 수량/);
-    await pickDestination(user);
-    await user.click(screen.getByRole('button', { name: /^반출/ }));
+      scanInto(SCAN, LOT_NO);
+      await screen.findByLabelText(/반출 수량/);
+      await pickDestination(user);
+      await user.click(screen.getByRole('button', { name: /^반출/ }));
 
-    expect(await screen.findByText('옮길 수 없는 LOT이 있습니다')).toBeTruthy();
-    expect(screen.getByText(/불량창고·재작업창고로만 옮길 수 있습니다/)).toBeTruthy();
-    expect(screen.getByLabelText(/반출 수량/)).toBeTruthy();
-    expect(screen.queryByText('이동을 전송하지 못했습니다')).toBeNull();
-    expect(seen).toHaveLength(1);
-  });
+      expect(await screen.findByText('옮길 수 없는 LOT이 있습니다')).toBeTruthy();
+      expect(screen.getByText(refusal.message)).toBeTruthy();
+      expect(screen.getByLabelText(/반출 수량/)).toBeTruthy();
+      expect(screen.queryByText('이동을 전송하지 못했습니다')).toBeNull();
+      expect(seen).toHaveLength(1);
+    },
+  );
 });

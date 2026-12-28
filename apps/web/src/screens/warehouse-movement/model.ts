@@ -187,7 +187,7 @@ type DocumentStatusSource = Pick<
 >;
 
 export const movementRowStatusText = (row: WarehouseMovementDocumentRow): string =>
-  documentStatusText({ ...row, openDifferenceQty: row.differenceQty });
+  documentStatusText({ ...row, openDifferenceQty: row.openDifferenceQty ?? row.differenceQty });
 
 export const documentStatusText = (row: DocumentStatusSource): string => {
   switch (row.statusCode) {
@@ -198,7 +198,9 @@ export const documentStatusText = (row: DocumentStatusSource): string => {
     case 'LATE':
       return t.detail.late[row.directionCode](row.lateDays);
     case 'DIFFERENCE':
-      return t.detail.difference(formatQty(row.openDifferenceQty));
+      return row.openDifferenceQty > 0
+        ? t.detail.difference(formatQty(row.openDifferenceQty))
+        : t.detail.lost;
   }
 };
 

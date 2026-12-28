@@ -36,8 +36,10 @@ export const useHandoverAlertTypes = (): UseQueryResult<HandoverAlertType[]> => 
   const { client } = useApiClient();
   return useQuery({
     queryKey: handoverAlertTypeKeys.all,
-    queryFn: async () =>
-      sortHandoverTypes((await runRequest(() => client.GET('/app/handover-alert-types'))).items),
+    queryFn: async ({ signal }) =>
+      sortHandoverTypes(
+        (await runRequest(() => client.GET('/app/handover-alert-types', { signal }))).items,
+      ),
   });
 };
 

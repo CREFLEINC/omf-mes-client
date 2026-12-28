@@ -46,8 +46,9 @@ export interface InspectionMeasurementList {
 const fetchInspectionResults = async (
   client: Client,
   query: NonNullable<ReturnType<typeof toInspectionListQuery>>,
+  signal?: AbortSignal,
 ): Promise<InspectionResultList> =>
-  runRequest(() => client.GET('/quality/inspection-results', { params: { query } }));
+  runRequest(() => client.GET('/quality/inspection-results', { params: { query }, signal }));
 
 export const useInspectionResults = (
   filters: InspectionInsightFilters,
@@ -63,9 +64,9 @@ export const useInspectionResults = (
     queryKey: ['inspection-result-insights', 'list', filters, sort, page, lotId, size],
     enabled: isEnabled && query !== null,
     placeholderData: keepPreviousData,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (query === null) throw new Error('기간(또는 LOT) 전에는 목록을 조회하지 않습니다.');
-      return fetchInspectionResults(client, query);
+      return fetchInspectionResults(client, query, signal);
     },
   });
 };
@@ -84,9 +85,9 @@ export const useJudgmentCounts = (
       return {
         queryKey: ['inspection-result-insights', 'judgment-count', scoped, lotId],
         enabled: isEnabled && query !== null,
-        queryFn: () => {
+        queryFn: ({ signal }) => {
           if (query === null) throw new Error('조회할 수 없는 조건입니다.');
-          return fetchInspectionResults(client, { ...query, size: 1 }).then(
+          return fetchInspectionResults(client, { ...query, size: 1 }, signal).then(
             (list) => list.page.total,
           );
         },
@@ -105,10 +106,10 @@ export const useInspectionSummary = (
   return useQuery({
     queryKey: ['inspection-result-insights', 'summary', filters],
     enabled: isEnabled && query !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (query === null) throw new Error('기간과 검사유형 전에는 요약을 조회하지 않습니다.');
       return runRequest(() =>
-        client.GET('/quality/inspection-results/summary', { params: { query } }),
+        client.GET('/quality/inspection-results/summary', { params: { query }, signal }),
       );
     },
   });
@@ -123,10 +124,10 @@ export const useDefectRateTrend = (
   return useQuery({
     queryKey: ['inspection-result-insights', 'trend', filters],
     enabled: enabled && query !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (query === null) throw new Error('기간과 검사유형 전에는 추이를 조회하지 않습니다.');
       return runRequest(() =>
-        client.GET('/quality/inspection-results/defect-rate-trend', { params: { query } }),
+        client.GET('/quality/inspection-results/defect-rate-trend', { params: { query }, signal }),
       );
     },
   });
@@ -143,10 +144,10 @@ export const useDefectDistribution = (
   return useQuery({
     queryKey: ['inspection-result-insights', 'distribution', filters, groupBy, sourceAxisCode],
     enabled: enabled && query !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (query === null) throw new Error('유효한 기간 전에는 분포를 조회하지 않습니다.');
       return runRequest(() =>
-        client.GET('/quality/defect-records/distribution', { params: { query } }),
+        client.GET('/quality/defect-records/distribution', { params: { query }, signal }),
       );
     },
   });
@@ -169,9 +170,9 @@ export const useDefectRecords = (
   return useQuery({
     queryKey: ['inspection-result-insights', 'defect-records', query],
     enabled: enabled && query !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (query === null) throw new Error('불량을 고르기 전에는 기록을 조회하지 않습니다.');
-      return runRequest(() => client.GET('/quality/defect-records', { params: { query } }));
+      return runRequest(() => client.GET('/quality/defect-records', { params: { query }, signal }));
     },
   });
 };
@@ -183,11 +184,12 @@ export const useInspectionResultDetail = (
   return useQuery({
     queryKey: ['inspection-result-insights', 'detail', inspectionResultId],
     enabled: inspectionResultId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (inspectionResultId === null) throw new Error('검사 결과를 고르기 전입니다.');
       return runRequest(() =>
         client.GET('/quality/inspection-results/{inspectionResultId}', {
           params: { path: { inspectionResultId } },
+          signal,
         }),
       );
     },
@@ -201,11 +203,12 @@ export const useInspectionRequestDetail = (
   return useQuery({
     queryKey: ['inspection-result-insights', 'request-detail', inspectionRequestId],
     enabled: inspectionRequestId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (inspectionRequestId === null) throw new Error('검사 결과를 고르기 전입니다.');
       return runRequest(() =>
         client.GET('/quality/inspection-requests/{inspectionRequestId}', {
           params: { path: { inspectionRequestId } },
+          signal,
         }),
       );
     },
@@ -219,11 +222,12 @@ export const useMeasurementSummary = (
   return useQuery({
     queryKey: ['inspection-result-insights', 'measurement-summary', inspectionResultId],
     enabled: inspectionResultId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (inspectionResultId === null) throw new Error('검사 결과를 고르기 전입니다.');
       return runRequest(() =>
         client.GET('/quality/inspection-results/{inspectionResultId}/measurement-summary', {
           params: { path: { inspectionResultId } },
+          signal,
         }),
       );
     },
@@ -249,10 +253,11 @@ export const useInspectionMeasurements = (
     ],
     enabled: Number.isSafeInteger(inspectionResultId) && inspectionResultId >= 1,
     placeholderData: keepPreviousData,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/inspection-results/{inspectionResultId}/measurements', {
           params: { path: { inspectionResultId }, query },
+          signal,
         }),
       ),
   });

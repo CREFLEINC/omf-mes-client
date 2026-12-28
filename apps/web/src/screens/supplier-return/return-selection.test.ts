@@ -3,14 +3,14 @@ import { describe, expect, it } from 'vitest';
 
 import { goodsReceiptLine, goodsReceiptLineFixtures } from './fixtures';
 import { EMPTY_LINE_DRAFT, setDraftQty, toggleLineSelection, type LineDraft } from './line-draft';
-import type { BalanceSource, ItemBalance } from './on-hand';
+import type { BalanceSource, LotBalance } from './on-hand';
 import { describeReturnSelection, toReturnLineRows } from './return-selection';
 import type { BalanceView } from './types';
 
 const t = messages.supplierReturn;
 
-const itemBalance = (overrides: Partial<ItemBalance> = {}): ItemBalance => ({
-  itemId: 9301,
+const lotBalance = (overrides: Partial<LotBalance> = {}): LotBalance => ({
+  lotId: 9601,
   entries: [],
   isLoading: false,
   isError: false,
@@ -26,14 +26,14 @@ const entry = (overrides: Partial<BalanceView> = {}): BalanceView => ({
   ...overrides,
 });
 
-const balanceSource = (items: ItemBalance[] = []): BalanceSource => ({
+const balanceSource = (items: LotBalance[] = []): BalanceSource => ({
   items,
   isError: items.some((item) => item.isError),
   truncated: items.some((item) => item.truncated),
 });
 
 const withOnHand = (onHandQty = 80): BalanceSource =>
-  balanceSource([itemBalance({ entries: [entry({ onHandQty })] })]);
+  balanceSource([lotBalance({ entries: [entry({ onHandQty })] })]);
 
 const LINE = goodsReceiptLine();
 const LINES = [LINE];

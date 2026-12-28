@@ -5,6 +5,9 @@ import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
 import type { LookupEntry, LotLookupEntry, PageMeta, SelectOption } from './types';
 import { locationOptionLabel } from '../../patterns/location-label';
+import { fetchUomList } from '../../patterns/uom-list';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 const t = messages.stockAdjust;
 
@@ -94,10 +97,7 @@ export const useWarehouseLookup = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.warehouses,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { includeInactive: true } } }),
-      ),
+    queryFn: (context) => fetchWarehouseList(context, client, { includeInactive: true }),
   });
 
   const data = query.data;
@@ -124,15 +124,18 @@ export const useLocationLookup = (warehouseId: number | null): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.locations(warehouseId ?? 0),
     enabled: warehouseId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (warehouseId === null) {
         throw new Error('대상 창고를 알기 전에는 위치를 조회하지 않습니다.');
       }
 
-      return runRequest(() =>
-        client.GET('/mdm/locations', {
-          params: { query: { warehouseId, includeInactive: true } },
-        }),
+      return fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/locations', {
+            params: { query: { warehouseId, includeInactive: true, page, size } },
+            signal,
+          }),
+        ),
       );
     },
   });
@@ -161,8 +164,10 @@ export const useItemLookup = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.items,
     enabled,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/items', { params: { query: { includeInactive: true } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/mdm/items', { params: { query: { includeInactive: true } }, signal }),
+      ),
   });
 
   const data = query.data;
@@ -189,8 +194,7 @@ export const useUomLookup = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.uoms,
     enabled,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } })),
+    queryFn: (context) => fetchUomList(context, client),
   });
 
   const data = query.data;
@@ -220,9 +224,9 @@ export const useLotLookup = (itemIds: readonly number[], enabled: boolean): LotL
     queries: uniqueItemIds.map((itemId) => ({
       queryKey: lookupKeys.lots(itemId),
       enabled,
-      queryFn: () =>
+      queryFn: ({ signal }) =>
         runRequest(() =>
-          client.GET('/trace/lots', { params: { query: { itemId, size: LOT_PAGE_SIZE } } }),
+          client.GET('/trace/lots', { params: { query: { itemId, size: LOT_PAGE_SIZE } }, signal }),
         ),
     })),
   });

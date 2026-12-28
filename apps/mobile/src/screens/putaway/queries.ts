@@ -1,10 +1,9 @@
-import type { InboundLotDetail } from '@omf-mes/api-client';
+import { getInboundLot, getLot, type InboundLotDetail, readEveryPage } from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
-import { currentDeviceToken } from '../../patterns/device-token';
-import { readTerminalIdFromToken } from '../../patterns/token-claims';
+import { useThisTerminal } from '../../patterns/this-terminal';
 import { findLot } from '../../patterns/lots';
 import { runRequest } from '../../patterns/request';
 import type { LocationCheck, PendingLot, PendingLotLookup, WarehouseFacts } from './direct';
@@ -28,19 +27,7 @@ export interface TerminalWarehouse {
 }
 
 export const useTerminalWarehouse = (): TerminalWarehouse | null | undefined => {
-  const { client } = useApiClient();
-  const token = currentDeviceToken();
-  const terminalId = token === null ? null : readTerminalIdFromToken(token);
-  const query = useQuery({
-    queryKey: ['putaway-terminal', terminalId] as const,
-    enabled: terminalId !== null,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/terminals/{terminalId}', {
-          params: { path: { terminalId: terminalId ?? 0 } },
-        }),
-      ),
-  });
+  const query = useThisTerminal(true);
 
   if (query.data === undefined || query.isError) return undefined;
   const { warehouseId, warehouseName } = query.data;
@@ -54,9 +41,9 @@ export const useWarehouseFacts = (): ((warehouseId: number) => WarehouseFacts | 
   const { client } = useApiClient();
   const warehouses = useQuery({
     queryKey: ['putaway-warehouses'] as const,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { size: 200 } } }),
+        client.GET('/mdm/warehouses', { params: { query: { size: 200 } }, signal }),
       );
 
       return new Map(
@@ -83,12 +70,7 @@ export const useInboundLotDetails = (
     queries: ids.map((inboundLotId) => ({
       queryKey: putawayKeys.inboundLot(inboundLotId),
       refetchOnWindowFocus: 'always',
-      queryFn: () =>
-        runRequest(() =>
-          client.GET('/logistics/inbound-lots/{inboundLotId}', {
-            params: { path: { inboundLotId } },
-          }),
-        ),
+      queryFn: () => runRequest(() => getInboundLot(client, inboundLotId)),
     })),
   });
 
@@ -103,7 +85,7 @@ export const usePutawayTasks = (workerId: number | null): UseQueryResult<Putaway
     refetchInterval: PUTAWAY_REFRESH_MS,
     refetchOnWindowFocus: 'always',
     enabled: workerId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workerId === null) {
         throw new Error('작업자를 확인하기 전에는 요청을 조회하지 않습니다.');
       }
@@ -111,6 +93,7 @@ export const usePutawayTasks = (workerId: number | null): UseQueryResult<Putaway
       const data = await runRequest(() =>
         client.GET('/logistics/putaway-tasks', {
           params: { query: { statusCode: PENDING, size: 100 } },
+          signal,
         }),
       );
 
@@ -125,7 +108,7 @@ export const usePutawayTask = (putawayTaskId: number | null): UseQueryResult<Put
   return useQuery({
     queryKey: putawayKeys.task(putawayTaskId),
     enabled: putawayTaskId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (putawayTaskId === null) {
         throw new Error('요청을 고르기 전에는 상세를 조회하지 않습니다.');
       }
@@ -133,6 +116,7 @@ export const usePutawayTask = (putawayTaskId: number | null): UseQueryResult<Put
       return runRequest(() =>
         client.GET('/logistics/putaway-tasks/{putawayTaskId}', {
           params: { path: { putawayTaskId } },
+          signal,
         }),
       );
     },
@@ -150,9 +134,7 @@ export const useTaskLotNo = (lotId: number | null): UseQueryResult<string> => {
         throw new Error('요청을 고르기 전에는 LOT 을 조회하지 않습니다.');
       }
 
-      const data = await runRequest(() =>
-        client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } }),
-      );
+      const data = await runRequest(() => getLot(client, lotId));
 
       return data.lot.lotNo;
     },
@@ -191,36 +173,35 @@ export interface PendingLots {
   total: number;
 }
 
-const PENDING_PAGE_SIZE = 100;
+const PENDING_PAGE_SIZE = 200;
+const PENDING_LONG_REFRESH_MS = 30_000;
 
 export const usePendingLots = (workerId: number | null): UseQueryResult<PendingLots> => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: putawayKeys.pendingLots(workerId),
-    refetchInterval: PUTAWAY_REFRESH_MS,
+    refetchInterval: ({ state }) =>
+      state.data !== undefined && state.data.total > PENDING_PAGE_SIZE
+        ? PENDING_LONG_REFRESH_MS
+        : PUTAWAY_REFRESH_MS,
     refetchOnWindowFocus: 'always',
     enabled: workerId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }: { signal: AbortSignal }) => {
       if (workerId === null) {
         throw new Error('작업자를 확인하기 전에는 적치 대기 LOT 을 조회하지 않습니다.');
       }
 
-      const items: PendingLot[] = [];
-
-      for (let page = 1; ; page += 1) {
-        const data = await runRequest(() =>
+      const { rows, total } = await readEveryPage((page) =>
+        runRequest(() =>
           client.GET('/logistics/putaway-pending-lots', {
             params: { query: { page, size: PENDING_PAGE_SIZE } },
+            signal,
           }),
-        );
+        ),
+      );
 
-        items.push(...data.items);
-
-        if (data.items.length === 0 || items.length >= data.page.total) {
-          return { items, total: data.page.total };
-        }
-      }
+      return { items: rows, total };
     },
   });
 };

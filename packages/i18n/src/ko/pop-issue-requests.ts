@@ -2,7 +2,8 @@ export const popIssueRequests = {
   title: '출고 요청',
   state: '상태',
   states: {
-    OPEN: '출고할 요청',
+    ALL: '전체',
+    OPEN: '출고 전',
     NO_STOCK: '재고 없음',
     WAITING: '피킹 대기',
     PICKING: '피킹 중',
@@ -11,8 +12,6 @@ export const popIssueRequests = {
   search: '품목, 생산라인, W/O, 요청번호',
   list: '출고 요청 목록',
   empty: '조건에 맞는 출고 요청이 없습니다.',
-  onlyRecent: (count: number): string =>
-    `최근 ${count.toLocaleString('ko-KR')}건 안에서 찾은 결과입니다.`,
   requestNo: '요청번호',
   items: {
     title: '요청 품목',

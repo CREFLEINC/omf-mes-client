@@ -1,6 +1,38 @@
 export { createApiClient, type ApiClient, type ApiClientOptions } from './client';
+export { observeRequests, recordScreenError, startClientEvents } from './client-events';
 export { createEtagStore, type EtagStore } from './etag-store';
+export {
+  READ_RETRY_LIMIT,
+  isRetryableReadFailure,
+  readRetryDelayMs,
+  shouldRetryRead,
+} from './read-retry';
+export {
+  DEFAULT_REQUEST_DEADLINES,
+  deadlineOf,
+  isRequestTimeout,
+  type RequestDeadlines,
+} from './request-deadline';
+export { getItem, type BatchedItem, type ItemKey } from './item-batch';
+export * from './list-batches';
+export type * from './list-extras';
+export type { PendingCounts, WorkOrderWatch, WorkOrderWatchSession } from './light-reads';
+export { EVERY_PAGE_LIMIT, isTotalCapped, readEveryPage, type EveryPage } from './every-page';
 export { createIdempotencyKey } from './idempotency';
+export {
+  WAREHOUSE_HEADER,
+  WAREHOUSE_NOT_ASSIGNED_CODE,
+  applyWarehouseHeader,
+  createWorkWarehouseStore,
+  managedWarehousesOf,
+  warehouseHeaderOf,
+  wasWarehouseRefused,
+  type ManagedWarehouse,
+  type TerminalCreateWithWarehouses,
+  type TerminalUpdateWithWarehouses,
+  type TerminalWithWarehouses,
+  type WorkWarehouseStore,
+} from './work-warehouse';
 export {
   NETWORK_ERROR,
   isForbidden,
@@ -29,6 +61,12 @@ export type * from './schemas-005';
 export type * from './material-readiness';
 export type * from './material-stock';
 export { demandLineCodes, mergeDemandWorkOrders, type DemandWorkOrder } from './demand-work-orders';
+export {
+  materialShortageOf,
+  shortageDay,
+  shortagesFirst,
+  type MaterialShortage,
+} from './material-shortage';
 export type {
   DirectRegistrationLot,
   StockDirectRegistration,
@@ -140,6 +178,7 @@ export type {
   DaySourceList,
   MoveReceipt,
   MoveReceiptList,
+  PickingOrderProgress,
   SendContent,
   SendContentLine,
   SendContentStateCode,

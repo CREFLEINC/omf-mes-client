@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
+import { resultTitle } from '../../test/result-title';
 import { runBackStep } from '../../patterns/back-step';
 import { useWorkerSession } from '../../patterns/worker-session';
 import type { PickingLine, PickingOrder, Preview, WholeLotItem } from './model';
@@ -674,13 +675,13 @@ describe('M-01-16 생산창고 출고 — 목록 범위', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: /PK-45/ })).toBeNull());
   });
 
-  it('FR-020a 생산 창고가 아닌 기기는 지정된 창고를 말하는 안내만 — 목록을 묻지 않는다', async () => {
+  it('FR-020a 작업 창고가 생산 창고가 아니면 그 창고를 말하는 안내만 — 목록을 묻지 않는다', async () => {
     const { listQueries } = mount({ terminal: { warehouseId: 11, warehouseName: '자재창고' } });
 
-    expect(await screen.findByText('이 기기에 지정된 창고는 생산 창고가 아닙니다')).toBeTruthy();
+    expect(await screen.findByText('지금 작업 창고는 생산 창고가 아닙니다')).toBeTruthy();
     expect(
       screen.getByText(
-        '지정된 창고는 자재창고입니다. 생산창고 출고는 생산 창고가 지정된 기기에서 할 수 있습니다.',
+        '작업 창고는 자재창고입니다. 생산창고 출고는 생산 창고에서만 할 수 있습니다.',
       ),
     ).toBeTruthy();
     expect(listQueries).toHaveLength(0);
@@ -861,6 +862,32 @@ describe('M-01-16 생산창고 출고 — 출고 완료', () => {
     expect(sent.at(-1)?.headers.get('Idempotency-Key')).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: t.result.next }));
+    expect(await screen.findByRole('button', { name: /PK-45/ })).toBeTruthy();
+  });
+
+  it('초과 출고가 없으면 결과 화면 없이 목록으로 돌아가 결과를 띠로 보인다', async () => {
+    const user = userEvent.setup();
+    mount({
+      lines: [
+        baseLine({ plannedQty: 150 }),
+        baseLine({
+          pickingLineId: 3,
+          lineNo: 3,
+          ...PAD,
+          lotId: 201,
+          lotNo: 'SP-1',
+          plannedQty: 60,
+        }),
+      ],
+    });
+    await openOrder(user);
+    await user.click(screen.getByRole('button', { name: t.order.complete }));
+    const sheet = await screen.findByRole('dialog', { name: t.complete.title });
+    await user.click(within(sheet).getByRole('button', { name: t.complete.confirm }));
+
+    expect(await screen.findByText(resultTitle('RM-1020 외 1품목 출고 완료'))).toBeTruthy();
+    expect(screen.getByText(t.result.brief('GI-2612-0112', 2))).toBeTruthy();
+    expect(screen.queryByText(t.result.excess)).toBeNull();
     expect(await screen.findByRole('button', { name: /PK-45/ })).toBeTruthy();
   });
 

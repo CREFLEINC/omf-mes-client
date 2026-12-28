@@ -144,7 +144,11 @@ const routes = (writes: Request[]): StubRoute[] => [
   },
   {
     match: (request) => pathOf(request) === '/mdm/uoms',
-    respond: () => jsonResponse({ items: [{ uomId: 1, uomCode: 'EA', uomName: '개' }] }),
+    respond: () =>
+      jsonResponse({
+        items: [{ uomId: 1, uomCode: 'EA', uomName: '개' }],
+        page: { page: 1, size: 200, total: 1 },
+      }),
   },
   {
     match: (request) => pathOf(request) === '/app/printers',

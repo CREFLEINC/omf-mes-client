@@ -4,11 +4,11 @@ import type { Ref } from 'react';
 import { Icon } from '@crefle/web-ui';
 import { formatPackQty, type PackageUnit } from '../../patterns/package-qty';
 import { itemAmountsOf, itemUnitOf, type ItemRow } from './item-rows';
-import type { PickingLine } from './picking';
+import type { PickTarget } from './picking';
 import '../../patterns/list-box.css';
 
 const t = messages.materialPicking;
-const MAX_PLACE_LINES = 2;
+export const MAX_PLACE_LINES = 2;
 
 interface ItemTableProps {
   boxRef: Ref<HTMLDivElement>;
@@ -18,10 +18,10 @@ interface ItemTableProps {
   cancelLocked: boolean;
   cancellable: (row: ItemRow) => boolean;
   packages: ReadonlyMap<number, PackageUnit | null>;
-  labelOf: (line: PickingLine) => string;
-  uomOf: (uomId: number) => string;
-  placeOf: (line: PickingLine) => string;
-  onChoose: (line: PickingLine) => void;
+  labelOf: (line: PickTarget) => string;
+  uomOf: (line: PickTarget) => string;
+  placeOf: (row: ItemRow, locationId: number) => string;
+  onChoose: (line: PickTarget) => void;
   onCancel: (row: ItemRow) => void;
 }
 
@@ -74,11 +74,9 @@ export const ItemTable = ({
             const amounts = itemAmountsOf(row, unit);
             const choosable = row.state !== 'done' && !busy;
             const current = row.lines.some((line) => line.pickingLineId === currentLineId);
-            const allPlaces = row.locationIds.map((id) =>
-              placeOf(row.lines.find((line) => line.locationId === id) ?? target),
-            );
-
-            const places = allPlaces.length > MAX_PLACE_LINES ? allPlaces.slice(0, 1) : allPlaces;
+            const allPlaces = row.locationIds.map((id) => placeOf(row, id));
+            const placeLimit = row.noStock > 0 ? 1 : MAX_PLACE_LINES;
+            const places = allPlaces.length > placeLimit ? allPlaces.slice(0, 1) : allPlaces;
             const hiddenPlaces = allPlaces.length - places.length;
 
             return (
@@ -113,6 +111,11 @@ export const ItemTable = ({
                     <span key={index}>{place}</span>
                   ))}
                   {hiddenPlaces > 0 ? <small>{t.lines.morePlaces(hiddenPlaces)}</small> : null}
+                  {row.noStock > 0 ? (
+                    <small className="pick-table__no-stock">
+                      {t.lines.noStock(formatPackQty(row.noStock))}
+                    </small>
+                  ) : null}
                 </td>
                 <td className="pick-table__num">
                   <span className="pick-table__left">
@@ -121,7 +124,7 @@ export const ItemTable = ({
                     ) : (
                       <>
                         <strong>{formatPackQty(amounts.remaining)}</strong>
-                        <small>{unit === null ? uomOf(target.uomId) : unit.unitName}</small>
+                        <small>{unit === null ? uomOf(target) : unit.unitName}</small>
                       </>
                     )}
                   </span>

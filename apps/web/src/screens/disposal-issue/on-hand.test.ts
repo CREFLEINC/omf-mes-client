@@ -37,7 +37,7 @@ const balance = (overrides: Partial<BalanceView> = {}): BalanceView => ({
 
 const source = (overrides: Partial<BalanceSource['items'][number]> = {}): BalanceSource => {
   const item = {
-    itemId: ITEM,
+    lotId: LOT,
     entries: [balance()] as readonly BalanceView[],
     isLoading: false,
     isError: false,
@@ -119,18 +119,18 @@ describe('toOnHand — 세 갈래', () => {
     expect(toOnHand(itemAxis, line())).toEqual({ kind: 'unknown', reason: 'notFound' });
   });
 
-  it('다른 품목의 잔액을 섞지 않는다', () => {
-    const twoItems: BalanceSource = {
+  it('다른 LOT의 잔액을 섞지 않는다', () => {
+    const twoLots: BalanceSource = {
       items: [
         {
-          itemId: 9302,
+          lotId: 9302,
           entries: [balance({ onHandQty: 999 })],
           isLoading: false,
           isError: false,
           truncated: false,
         },
         {
-          itemId: ITEM,
+          lotId: LOT,
           entries: [balance({ onHandQty: 40 })],
           isLoading: false,
           isError: false,
@@ -141,7 +141,7 @@ describe('toOnHand — 세 갈래', () => {
       truncated: false,
     };
 
-    expect(toOnHand(twoItems, line())).toEqual({ kind: 'known', qty: 40, uomId: UOM });
+    expect(toOnHand(twoLots, line())).toEqual({ kind: 'known', qty: 40, uomId: UOM });
   });
 });
 

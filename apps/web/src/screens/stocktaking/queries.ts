@@ -38,8 +38,11 @@ export const countKeys = {
 const fetchInventoryCounts = async (
   client: Client,
   query: CountListQuery,
+  signal?: AbortSignal,
 ): Promise<CountListResult> => {
-  const data = await runRequest(() => client.GET('/inventory/counts', { params: { query } }));
+  const data = await runRequest(() =>
+    client.GET('/inventory/counts', { params: { query }, signal }),
+  );
 
   return { items: data.items.map(toCountView), page: data.page };
 };
@@ -51,17 +54,19 @@ export const useInventoryCounts = (query: CountListQuery): UseQueryResult<CountL
 
   return useQuery({
     queryKey: countKeys.list(scoped),
-    queryFn: () => fetchInventoryCounts(client, scoped),
+    queryFn: ({ signal }) => fetchInventoryCounts(client, scoped, signal),
   });
 };
 
 const fetchInventoryCountDetail = async (
   client: Client,
   inventoryCountId: number,
+  signal?: AbortSignal,
 ): Promise<CountDetailView> => {
   const data = await runRequest(() =>
     client.GET('/inventory/counts/{inventoryCountId}', {
       params: { path: { inventoryCountId } },
+      signal,
     }),
   );
 
@@ -76,12 +81,12 @@ export const useInventoryCountDetail = (
   return useQuery({
     queryKey: countKeys.detail(inventoryCountId),
     enabled: inventoryCountId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (inventoryCountId === null) {
         throw new Error('실사를 고르기 전에는 상세를 조회하지 않습니다.');
       }
 
-      return fetchInventoryCountDetail(client, inventoryCountId);
+      return fetchInventoryCountDetail(client, inventoryCountId, signal);
     },
   });
 };

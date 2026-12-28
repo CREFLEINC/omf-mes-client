@@ -324,6 +324,9 @@ export const SplitLotLabels = ({
             {split.progress === null ? null : (
               <PuNote live>{t.bar.running(split.progress.done + 1, split.progress.total)}</PuNote>
             )}
+            {current.data?.truncated === true ? (
+              <PuNote tone="warn">{t.cutOff(current.data.items.length)}</PuNote>
+            ) : null}
             {list}
           </PuSection>
         </PuStack>

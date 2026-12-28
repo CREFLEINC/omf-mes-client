@@ -9,7 +9,8 @@ import { RouterProvider, createMemoryRouter, useLocation } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ApiClientProvider } from '../../../patterns/api-context';
-import { jsonResponse } from '../../../test/api-harness';
+import { jsonResponse, itemTextsResponse } from '../../../test/api-harness';
+import { answerBatches } from '../../../test/batch-reads';
 import { LegacyAssignmentRedirect, LegacyPlanRedirect } from './legacy-redirects';
 import { ProductionOrderProcessScreen, ProcessWorkspace } from './process-screen';
 import { toProductionOrderFact } from '../queries';
@@ -364,17 +365,14 @@ const serve = (state: World) => {
       }
       return jsonResponse(workOrderBody(workOrder, state), { headers: { ETag: '1' } });
     }
-    if (at === '/mdm/items/7101') {
-      return jsonResponse({
-        item: {
-          itemId: 7101,
-          itemCode: 'SYN-ITEM',
-          itemName: '합성 품목 【 SYN-001 】',
-          baseUomId: 8101,
-          defaultProductionLotSize: 100,
-          ...(state.itemGroupCode === undefined ? {} : { erpItemGroupCode: state.itemGroupCode }),
-        },
-      });
+    if (at === '/mdm/item-texts') {
+      return itemTextsResponse(request, () => ({
+        itemCode: 'SYN-ITEM',
+        itemName: '합성 품목 【 SYN-001 】',
+        baseUomId: 8101,
+        defaultProductionLotSize: 100,
+        ...(state.itemGroupCode === undefined ? {} : { erpItemGroupCode: state.itemGroupCode }),
+      }));
     }
     if (at === '/mdm/uoms') {
       return jsonResponse(page([{ uomId: 8101, uomCode: 'EA', uomName: '개', isActive: true }]));
@@ -411,7 +409,10 @@ const renderAt = (route: string, state: World, startAtAssign = false) => {
       mutations: { retry: false, networkMode: 'always' },
     },
   });
-  const apiClient = createApiClient({ baseUrl: 'http://api.test', fetch: server.fetch });
+  const apiClient = createApiClient({
+    baseUrl: 'http://api.test',
+    fetch: answerBatches(server.fetch),
+  });
   const router = createMemoryRouter(
     [
       { path: WORKLIST, element: <LocationProbe /> },

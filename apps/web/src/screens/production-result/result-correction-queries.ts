@@ -3,6 +3,7 @@ import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tans
 import { useEffect } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest } from '../../patterns/request';
 import { productionFlowKeys } from './flow-queries';
@@ -40,11 +41,12 @@ export const useHasResultRows = (
   return useQuery({
     queryKey: resultCorrectionKeys.hasRows(workOrderId ?? 0),
     enabled: enabled && workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) throw new Error('작업지시가 없으면 실적을 세지 않습니다.');
       const data = await runRequest(() =>
         client.GET('/production/production-results', {
           params: { query: { workOrderId, page: 1, size: 1 } },
+          signal,
         }),
       );
 
@@ -63,12 +65,13 @@ export const useWorkOrderResults = (
     queryKey: resultCorrectionKeys.results(workOrderId),
     enabled,
     staleTime: 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/production/production-results', {
           params: {
             query: { workOrderId, latestOnly: true, page: 1, size: RESULT_PAGE_SIZE },
           },
+          signal,
         }),
       );
 
@@ -91,10 +94,11 @@ export const useFreshLotDetails = (lotIds: readonly number[], since: number): Fr
   const results = useQueries({
     queries: lotIds.map((lotId) => ({
       queryKey: productionFlowKeys.lotDetail(lotId),
-      queryFn: () =>
+      queryFn: ({ signal }) =>
         runRequest(() =>
           client.GET('/trace/lots/{lotId}', {
             params: { path: { lotId }, query: { withProgress: true } },
+            signal,
           }),
         ),
     })),
@@ -142,14 +146,10 @@ export const useCorrectReasons = (enabled: boolean): UseQueryResult<CodeValue[]>
   return useQuery({
     queryKey: resultCorrectionKeys.reasons,
     enabled,
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: {
-            query: { codeGroupCode: 'PRODUCTION_RESULT_CORRECT_REASON', page: 1, size: 100 },
-          },
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: 'PRODUCTION_RESULT_CORRECT_REASON',
+      });
 
       return data.items
         .filter((item) => item.isActive)

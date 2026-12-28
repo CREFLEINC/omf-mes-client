@@ -32,10 +32,10 @@ export const useWorkOrderProgressList = (
   return useQuery({
     queryKey: workOrderProgressKeys.list(query),
     enabled: query !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (query === null) throw new Error('기간이 막힌 채로는 목록을 조회하지 않습니다.');
 
-      return runRequest(() => client.GET('/production/work-orders', { params: { query } }));
+      return runRequest(() => client.GET('/production/work-orders', { params: { query }, signal }));
     },
   });
 };
@@ -48,12 +48,12 @@ export const useWorkOrderStatusCounts = (
   return useQuery({
     queryKey: workOrderProgressKeys.statusCounts(query),
     enabled: query !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (query === null)
         throw new Error('상태를 고르지 않았으면 상태별 건수를 따로 묻지 않습니다.');
 
       const data = await runRequest(() =>
-        client.GET('/production/work-orders', { params: { query } }),
+        client.GET('/production/work-orders', { params: { query }, signal }),
       );
 
       return data.summary ?? null;
@@ -71,12 +71,13 @@ export const useWorkOrderDetail = (
     queryKey: workOrderProgressKeys.detail(workOrderId),
     enabled: workOrderId !== null,
     placeholderData: seed,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (workOrderId === null) throw new Error('고르기 전에는 상세를 조회하지 않습니다.');
 
       return runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}', {
           params: { path: { workOrderId }, query: { withProgress: true } },
+          signal,
         }),
       );
     },
@@ -98,7 +99,7 @@ export const useWorkOrderCrew = (workOrderId: number | null): UseQueryResult<Wor
   return useQuery({
     queryKey: workOrderProgressKeys.crew(workOrderId),
     enabled: workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) throw new Error('고르기 전에는 세션을 조회하지 않습니다.');
 
       const sessionsOf = (query: { open: boolean } | { includeEnded: true; withWorkers: true }) =>
@@ -106,6 +107,7 @@ export const useWorkOrderCrew = (workOrderId: number | null): UseQueryResult<Wor
           runRequest(() =>
             client.GET('/production/work-sessions', {
               params: { query: { workOrderId, ...query, page, size } },
+              signal,
             }),
           ),
         );
@@ -115,6 +117,7 @@ export const useWorkOrderCrew = (workOrderId: number | null): UseQueryResult<Wor
           runRequest(() =>
             client.GET('/production/production-results', {
               params: { query: { workOrderId, page, size } },
+              signal,
             }),
           ),
         ),
@@ -127,6 +130,7 @@ export const useWorkOrderCrew = (workOrderId: number | null): UseQueryResult<Wor
         runRequest(() =>
           client.GET('/production/work-sessions/{workSessionId}/workers', {
             params: { path: { workSessionId }, query: { active } },
+            signal,
           }),
         );
       const workers = servedWorkers
@@ -153,6 +157,7 @@ export const useWorkOrderCrew = (workOrderId: number | null): UseQueryResult<Wor
             const { worker } = await runRequest(() =>
               client.GET('/mdm/workers/{workerId}', {
                 params: { path: { workerId: row.workerId } },
+                signal,
               }),
             );
             return { ...row, workerNo: worker.workerNo, workerName: worker.workerName };

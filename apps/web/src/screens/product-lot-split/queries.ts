@@ -4,8 +4,9 @@ import { useRef } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { plantToday } from '../../patterns/plant-time';
+import { keepWhilePaging, type PcPageAt } from '../../patterns/pop-pc';
 import { runRequest } from '../../patterns/request';
-import { fetchAllPages } from '../../patterns/fetch-all-pages';
+import type { Period } from '../pop-work-history/period';
 
 export type SplitLookup = components['schemas']['ProductLotSplitLookup'];
 export type SplitLookupLocation = SplitLookup['locations'][number];
@@ -19,7 +20,7 @@ export const productLotSplitKeys = {
   queue: ['product-lot-split', 'queue'] as const,
 };
 
-export const QUEUE_PAGE_SIZE = 200;
+export const FIRST_QUEUE_PAGE: PcPageAt = { page: 1, size: 200 };
 
 export const useSplitLookup = () => {
   const { client } = useApiClient();
@@ -32,33 +33,32 @@ export const useSplitLookup = () => {
   });
 };
 
-export const useSplitQueue = (enabled: boolean, isAll = false) => {
+export const useSplitQueue = (
+  enabled: boolean,
+  { page, size }: PcPageAt,
+  dates: Period | null = null,
+) => {
   const { client } = useApiClient();
+  const listKey = [...productLotSplitKeys.queue, dates?.from ?? null, dates?.to ?? null];
 
   return useQuery({
-    queryKey: [...productLotSplitKeys.queue, isAll],
+    queryKey: [...listKey, page, size],
     enabled,
-    queryFn: async () => {
-      const fetchPage = (page: number, size: number) =>
-        runRequest(() =>
-          client.GET('/logistics/product-lot-splits', {
-            params: { query: { status: 'UNCONFIRMED', page, size } },
-          }),
-        );
-
-      if (!isAll) return fetchPage(1, QUEUE_PAGE_SIZE);
-
-      let unconfirmedCount = 0;
-      const all = await fetchAllPages(async (page, size) => {
-        const data = await fetchPage(page, size);
-
-        unconfirmedCount = data.unconfirmedCount;
-
-        return data;
-      });
-
-      return { ...all, unconfirmedCount };
-    },
+    placeholderData: keepWhilePaging(listKey),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/logistics/product-lot-splits', {
+          params: {
+            query: {
+              status: 'UNCONFIRMED',
+              ...(dates === null ? {} : { splitDateFrom: dates.from, splitDateTo: dates.to }),
+              page,
+              size,
+            },
+          },
+          signal,
+        }),
+      ),
   });
 };
 

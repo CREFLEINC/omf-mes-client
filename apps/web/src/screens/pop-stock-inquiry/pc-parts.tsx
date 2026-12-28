@@ -20,7 +20,7 @@ export const WarehouseField = ({
   <label className="psi-cell">
     {t.warehouse.label}
     <select
-      className="psi-input psi-wh"
+      className="psi-input psi-wh-name"
       value={value === null ? '' : String(value)}
       disabled={warehouses.isError}
       onChange={(event) => {

@@ -1,3 +1,4 @@
+import { getItem, getLot } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries } from '@tanstack/react-query';
 
@@ -78,9 +79,7 @@ export const useItemNames = (itemIds: readonly (number | null | undefined)[]): I
 };
 
 const fetchItemParts = async (client: Client, itemId: number): Promise<ItemNameParts> => {
-  const data = await runRequest(() =>
-    client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } }),
-  );
+  const data = await runRequest(() => getItem(client, itemId));
 
   const item = data.item;
 
@@ -113,9 +112,7 @@ export const useLotNumbers = (lotIds: readonly (number | null | undefined)[]): N
 };
 
 const fetchLotNo = async (client: Client, lotId: number): Promise<string> => {
-  const data = await runRequest(() =>
-    client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } }),
-  );
+  const data = await runRequest(() => getLot(client, lotId));
 
   return data.lot.lotNo;
 };

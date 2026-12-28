@@ -66,6 +66,7 @@ const LOT_NO_2 = 'FG-2026-000312';
 const LOC_CODE = 'FG-A-02-01';
 
 interface Options {
+  managesBoth?: boolean;
   unmanaged?: boolean;
   noWholeLocation?: boolean;
   pending?: boolean;
@@ -98,7 +99,20 @@ interface Options {
 const routes = (options: Options = {}): StubRoute[] => [
   {
     match: (req) => new URL(req.url).pathname === '/mdm/terminals/55',
-    respond: () => jsonResponse({ terminalId: 55, warehouseId: 1002, warehouseName: '완제품창고' }),
+    respond: () =>
+      jsonResponse({
+        terminalId: 55,
+        warehouseId: 1002,
+        warehouseName: '완제품창고',
+        ...(options.managesBoth === true
+          ? {
+              warehouses: [
+                { warehouseId: 1002, warehouseCode: 'FG', warehouseName: '완제품창고' },
+                { warehouseId: 1051, warehouseCode: 'WIP', warehouseName: '재공창고' },
+              ],
+            }
+          : {}),
+      }),
   },
   {
     match: (req) => new URL(req.url).pathname === '/mdm/warehouses',
@@ -504,6 +518,15 @@ describe('제품 입고 화면', () => {
     expect(screen.getByText('완제품창고')).toBeTruthy();
   });
 
+  it('창고를 여러 곳 관리하는 기기는 예전에 고른 창고가 아니라 지금 작업하는 창고로 연다', async () => {
+    token.value = tokenFor(55);
+    store.set(CHOSEN_WAREHOUSE_KEY, '1051');
+    mount({ managesBoth: true });
+
+    expect(await screen.findByText('완제품창고')).toBeTruthy();
+    expect(screen.queryByText('재공창고')).toBeNull();
+  });
+
   it('[바꾸기]를 누르면 창고를 다시 고르고, 미리 넣던 창고를 도로 넣지 않는다', async () => {
     const user = userEvent.setup();
     token.value = tokenFor(55);
@@ -599,7 +622,9 @@ describe('제품 입고 화면', () => {
 
     await user.click(screen.getByRole('button', { name: '입고 및 적치 완료' }));
 
-    expect(await screen.findByText('입고 및 적치를 완료했습니다')).toBeTruthy();
+    expect(
+      await screen.findByText(/입고 및 적치 완료$/, { selector: '.work-result span' }),
+    ).toBeTruthy();
 
     const paths = seen.map((each) => new URL(each.url).pathname);
 
@@ -646,7 +671,8 @@ describe('제품 입고 화면', () => {
 
     await user.click(screen.getByRole('button', { name: '입고 및 적치 완료' }));
 
-    expect(await screen.findByText('입고했습니다. 적치가 필요합니다')).toBeTruthy();
+    expect(await screen.findByText(/적치 대기로 입고$/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: '적치하기' })).toHaveAttribute('href', '/putaway');
   });
 
   it('단말 공장을 모르면 완료할 수 없다', async () => {
@@ -729,7 +755,9 @@ describe('제품 입고 화면', () => {
     await waitFor(() => {
       expect(seen.some((each) => new URL(each.url).pathname.endsWith(':complete'))).toBe(true);
     });
-    expect(await screen.findByText('입고 및 적치를 완료했습니다')).toBeTruthy();
+    expect(
+      await screen.findByText(/입고 및 적치 완료$/, { selector: '.work-result span' }),
+    ).toBeTruthy();
   });
 
   it('FR-017b·T058 [다시 스캔]은 위치를 걷고 입고하지 않는다', async () => {
@@ -788,7 +816,9 @@ describe('제품 입고 화면', () => {
     });
 
     expect(await putaway?.clone().json()).not.toHaveProperty('confirmedNoRule');
-    expect(await screen.findByText('입고 및 적치를 완료했습니다')).toBeTruthy();
+    expect(
+      await screen.findByText(/입고 및 적치 완료$/, { selector: '.work-result span' }),
+    ).toBeTruthy();
   });
 
   it('이미 입고됐는지 확인하지 못하면 그 사실을 밝히되 막지는 않는다', async () => {
@@ -994,7 +1024,9 @@ describe('제품 입고 화면', () => {
 
       await user.click(screen.getByRole('button', { name: '입고 및 적치 완료' }));
 
-      expect(await screen.findByText('입고 및 적치를 완료했습니다')).toBeTruthy();
+      expect(
+        await screen.findByText(/입고 및 적치 완료$/, { selector: '.work-result span' }),
+      ).toBeTruthy();
 
       const receipt = seen.find(
         (each) => new URL(each.url).pathname === '/logistics/goods-receipts',
@@ -1100,7 +1132,9 @@ describe('제품 입고 화면', () => {
       await pickLocation(user);
       await readyToSubmit();
       await user.click(screen.getByRole('button', { name: '입고 및 적치 완료' }));
-      expect(await screen.findByText('입고 및 적치를 완료했습니다')).toBeTruthy();
+      expect(
+        await screen.findByText(/입고 및 적치 완료$/, { selector: '.work-result span' }),
+      ).toBeTruthy();
 
       const receipt = seen.find(
         (each) => new URL(each.url).pathname === '/logistics/goods-receipts',
@@ -1122,7 +1156,9 @@ describe('제품 입고 화면', () => {
       await pickLocation(user);
       await readyToSubmit();
       await user.click(screen.getByRole('button', { name: '입고 및 적치 완료' }));
-      expect(await screen.findByText('입고 및 적치를 완료했습니다')).toBeTruthy();
+      expect(
+        await screen.findByText(/입고 및 적치 완료$/, { selector: '.work-result span' }),
+      ).toBeTruthy();
 
       const receipt = seen.find(
         (each) => new URL(each.url).pathname === '/logistics/goods-receipts',

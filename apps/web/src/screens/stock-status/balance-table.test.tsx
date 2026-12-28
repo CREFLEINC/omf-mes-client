@@ -88,7 +88,7 @@ describe('BalanceTable — 응답 값 표기(omf-all-around#379)', () => {
 });
 
 describe('BalanceTable — 수량 표시', () => {
-  it('이동 중 수량은 보류 다음 칸에 따로 보이고 없으면 비운다', () => {
+  it('이동 중 수량은 따로 보이고 없으면 비운다', () => {
     renderTable({
       view: 'item',
       rows: [
@@ -98,13 +98,28 @@ describe('BalanceTable — 수량 표시', () => {
     });
 
     const headers = headerNames();
-    expect(headers.indexOf(t.table.inTransitQty)).toBe(headers.indexOf(t.table.blockedQty) + 1);
     const [first, second] = within(table()).getAllByRole('row').slice(1);
     const transitIndex = headers.indexOf(t.table.inTransitQty);
     expect(within(first as HTMLElement).getAllByRole('cell')[transitIndex]).toHaveTextContent('12');
     expect(within(second as HTMLElement).getAllByRole('cell')[transitIndex]).toHaveTextContent(
       t.values.empty,
     );
+  });
+});
+
+describe('BalanceTable — LOT 번호와 자리', () => {
+  it('긴 LOT 번호는 짧게 보이고 여러 창고에 나뉜 LOT 은 여러 곳으로 보인다', () => {
+    const lotNo = 'M00000320261216000105QZC4A8SQPKAJU';
+    renderTable({
+      view: 'lot',
+      rows: [balance({ groupBy: 'LOT', lotId: 9401, lotNo, warehouseId: null })],
+    });
+
+    expect(screen.getByRole('button', { name: t.actions.selectRow(lotNo) })).toHaveTextContent(
+      '1216-105',
+    );
+    expect(screen.getAllByText(t.values.severalPlaces)).toHaveLength(2);
+    expect(screen.getByText(lotNo)).toBeInTheDocument();
   });
 });
 

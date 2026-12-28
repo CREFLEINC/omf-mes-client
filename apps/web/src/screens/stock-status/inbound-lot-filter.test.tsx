@@ -153,6 +153,21 @@ describe('FR-035 W-01-07 재고 현황 — 입하 LOT 칸 · 거르기', () => {
     expect(screen.queryByText(t.filters.chipInboundLotNo(IL_NO))).toBeNull();
   });
 
+  it('LOT 번호를 넣고 Enter 를 누르면 고른 창고와 함께 그 번호로 조회한다', async () => {
+    const lotNo = 'M00000320261217000001BSMDQJCDPHGFAB';
+    const { balanceRequests, user } = renderScreen('?wh=9101');
+
+    await user.type(
+      await screen.findByRole('searchbox', { name: t.filterLabels.lotNo }),
+      `${lotNo}{Enter}`,
+    );
+
+    await waitFor(() => expect(lastRequest(balanceRequests).searchParams.get('lotNo')).toBe(lotNo));
+    const query = lastRequest(balanceRequests).searchParams;
+    expect(query.get('warehouseId')).toBe('9101');
+    expect(query.has('inboundLotNo')).toBe(false);
+  });
+
   it('행에서 고르던 입하 LOT 주소 값(il)은 더 받지 않는다 — 조건으로 실리지 않는다(omf-all-around#451)', async () => {
     const { balanceRequests } = renderScreen(`?wh=9101&view=lot&il=9901:${IL_NO}`);
 

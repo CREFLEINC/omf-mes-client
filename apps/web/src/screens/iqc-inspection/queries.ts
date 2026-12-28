@@ -8,7 +8,6 @@ import type {
 } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
-import { INSPECTION_HUB_COUNTS_KEY } from '../../patterns/inspection-hub-counts';
 import { useApiClient } from '../../patterns/api-context';
 import { useMasterWrite, type MasterWriteResult, type WriteHeaders } from '../../patterns/master';
 import { runRequest, type ApiCallResult } from '../../patterns/request';
@@ -24,15 +23,14 @@ import {
   type InspectionRequestDetail,
   type InspectionResultRound,
 } from './types';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
+import type { SharedMasterReader } from '../../patterns/shared-master-list';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 type InspectionDefectInput = components['schemas']['InspectionDefectInput'];
 type InspectionMeasurementInput = components['schemas']['InspectionMeasurementInput'];
 
 type Client = ApiClient['client'];
-
-const MEASUREMENTS_PAGE_SIZE = 500;
-
-const CODE_VALUES_PAGE_SIZE = 200;
 
 const ALL_KEY = ['iqc-inspection'] as const;
 
@@ -55,8 +53,12 @@ export const iqcInspectionKeys = {
 export const roundPath = (inspectionResultId: number): string =>
   `/quality/inspection-results/${inspectionResultId}`;
 
-const fetchQueue = (client: Client, query: QueueListQuery): Promise<InspectionQueueResult> =>
-  runRequest(() => client.GET('/quality/inspection-requests', { params: { query } })).then(
+const fetchQueue = (
+  client: Client,
+  query: QueueListQuery,
+  signal?: AbortSignal,
+): Promise<InspectionQueueResult> =>
+  runRequest(() => client.GET('/quality/inspection-requests', { params: { query }, signal })).then(
     toInspectionQueueResult,
   );
 
@@ -67,17 +69,19 @@ export const useInspectionQueue = (
 
   return useQuery({
     queryKey: iqcInspectionKeys.queue(query),
-    queryFn: () => fetchQueue(client, query),
+    queryFn: ({ signal }) => fetchQueue(client, query, signal),
   });
 };
 
 const fetchDetail = (
   client: Client,
   inspectionRequestId: number,
+  signal?: AbortSignal,
 ): Promise<InspectionRequestDetail> =>
   runRequest(() =>
     client.GET('/quality/inspection-requests/{inspectionRequestId}', {
       params: { path: { inspectionRequestId } },
+      signal,
     }),
   ).then(toInspectionRequestDetail);
 
@@ -88,16 +92,21 @@ export const useInspectionRequestDetail = (
 
   return useQuery({
     queryKey: iqcInspectionKeys.detail(inspectionRequestId ?? 0),
-    queryFn: () => fetchDetail(client, inspectionRequestId as number),
+    queryFn: ({ signal }) => fetchDetail(client, inspectionRequestId as number, signal),
     enabled: inspectionRequestId !== null,
     staleTime: 0,
   });
 };
 
-const fetchRound = (client: Client, inspectionResultId: number): Promise<InspectionResultRound> =>
+const fetchRound = (
+  client: Client,
+  inspectionResultId: number,
+  signal?: AbortSignal,
+): Promise<InspectionResultRound> =>
   runRequest(() =>
     client.GET('/quality/inspection-results/{inspectionResultId}', {
       params: { path: { inspectionResultId } },
+      signal,
     }),
   ).then(toInspectionResultRound);
 
@@ -108,7 +117,7 @@ export const useInspectionRoundLock = (
 
   return useQuery({
     queryKey: iqcInspectionKeys.round(inspectionResultId ?? 0),
-    queryFn: () => fetchRound(client, inspectionResultId as number),
+    queryFn: ({ signal }) => fetchRound(client, inspectionResultId as number, signal),
     enabled: inspectionResultId !== null,
   });
 };
@@ -163,12 +172,11 @@ export const useSaveDraft = (
     etagPath: editingResultId === null ? null : roundPath(editingResultId),
     invalidateKeys:
       editingResultId === null
-        ? [iqcInspectionKeys.rounds(inspectionRequestId ?? 0), ALL_KEY, INSPECTION_HUB_COUNTS_KEY]
+        ? [iqcInspectionKeys.rounds(inspectionRequestId ?? 0), ALL_KEY]
         : [
             iqcInspectionKeys.rounds(inspectionRequestId ?? 0),
             iqcInspectionKeys.round(editingResultId),
             ALL_KEY,
-            INSPECTION_HUB_COUNTS_KEY,
           ],
     knownFields: SAVE_FIELDS,
     onSuccess: onSaved,
@@ -222,10 +230,12 @@ const toUpdateBody = (v: SaveDraftVariables): InspectionResultUpdateForward => (
 const fetchItemSpecs = (
   client: Client,
   inspectionPlanVersionId: number,
+  signal?: AbortSignal,
 ): Promise<InspectionItemSpecResponse[]> =>
   runRequest(() =>
     client.GET('/quality/inspection-plan-versions/{inspectionPlanVersionId}/items', {
       params: { path: { inspectionPlanVersionId } },
+      signal,
     }),
   ).then((response) => response.items);
 
@@ -236,10 +246,11 @@ export const useSamplingRule = (
 
   return useQuery({
     queryKey: iqcInspectionKeys.sampling(inspectionPlanVersionId ?? 0),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/inspection-plan-versions/{inspectionPlanVersionId}', {
           params: { path: { inspectionPlanVersionId: inspectionPlanVersionId as number } },
+          signal,
         }),
       ).then(({ inspectionPlanVersion }) => ({
         samplingMethodCode: inspectionPlanVersion.samplingMethodCode,
@@ -260,7 +271,7 @@ export const useInspectionItemSpecs = (
 
   return useQuery({
     queryKey: iqcInspectionKeys.itemSpecs(inspectionPlanVersionId ?? 0),
-    queryFn: () => fetchItemSpecs(client, inspectionPlanVersionId as number),
+    queryFn: ({ signal }) => fetchItemSpecs(client, inspectionPlanVersionId as number, signal),
     enabled: inspectionPlanVersionId !== null,
   });
 };
@@ -268,11 +279,15 @@ export const useInspectionItemSpecs = (
 const fetchMeasurements = (
   client: Client,
   inspectionResultId: number,
+  signal?: AbortSignal,
 ): Promise<InspectionMeasurementResponse[]> =>
-  runRequest(() =>
-    client.GET('/quality/inspection-results/{inspectionResultId}/measurements', {
-      params: { path: { inspectionResultId }, query: { page: 1, size: MEASUREMENTS_PAGE_SIZE } },
-    }),
+  fetchAllPages((page, size) =>
+    runRequest(() =>
+      client.GET('/quality/inspection-results/{inspectionResultId}/measurements', {
+        params: { path: { inspectionResultId }, query: { page, size } },
+        signal,
+      }),
+    ),
   ).then((response) => response.items);
 
 export const useMeasurements = (
@@ -282,24 +297,24 @@ export const useMeasurements = (
 
   return useQuery({
     queryKey: iqcInspectionKeys.measurements(inspectionResultId ?? 0),
-    queryFn: () => fetchMeasurements(client, inspectionResultId as number),
+    queryFn: ({ signal }) => fetchMeasurements(client, inspectionResultId as number, signal),
     enabled: inspectionResultId !== null,
   });
 };
 
-const fetchCodeValues = (client: Client, codeGroupCode: string): Promise<CodeValueResponse[]> =>
-  runRequest(() =>
-    client.GET('/mdm/code-values', {
-      params: { query: { codeGroupCode, page: 1, size: CODE_VALUES_PAGE_SIZE } },
-    }),
-  ).then((response) => response.items);
+const fetchCodeValues = (
+  reader: SharedMasterReader,
+  client: Client,
+  codeGroupCode: string,
+): Promise<CodeValueResponse[]> =>
+  fetchCodeValueList(reader, client, { codeGroupCode }).then((response) => response.items);
 
 export const useCodeValues = (codeGroupCode: string): UseQueryResult<CodeValueResponse[]> => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: iqcInspectionKeys.codeValues(codeGroupCode),
-    queryFn: () => fetchCodeValues(client, codeGroupCode),
+    queryFn: (context) => fetchCodeValues(context, client, codeGroupCode),
   });
 };
 
@@ -339,11 +354,7 @@ export const useConfirmResult = (
         } satisfies InspectionResultConfirmForward,
       }),
     etagPath: inspectionResultId === null ? null : roundPath(inspectionResultId),
-    invalidateKeys: [
-      iqcInspectionKeys.rounds(inspectionRequestId ?? 0),
-      ALL_KEY,
-      INSPECTION_HUB_COUNTS_KEY,
-    ],
+    invalidateKeys: [iqcInspectionKeys.rounds(inspectionRequestId ?? 0), ALL_KEY],
     knownFields: CONFIRM_FIELDS,
     keyLifetime: 'until-applied',
     onSuccess: onConfirmed,
@@ -352,18 +363,19 @@ export const useConfirmResult = (
 
 export const CONFIRM_FIELDS = ['overallJudgmentCode'] as const;
 
-const DEFECT_CODE_PAGE_SIZE = 500;
-
 export const useDefectCodes = (enabled: boolean) => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: iqcInspectionKeys.defectCodes,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/quality/defect-codes', {
-          params: { query: { page: 1, size: DEFECT_CODE_PAGE_SIZE } },
-        }),
+    queryFn: ({ signal }) =>
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/quality/defect-codes', {
+            params: { query: { page, size } },
+            signal,
+          }),
+        ),
       ).then((response) => response.items),
     enabled,
   });
@@ -375,13 +387,16 @@ export const useDraftRejectionRecords = (inspectionResultId: number | null) => {
   return useQuery({
     queryKey: [...ALL_KEY, 'draft-rejection', inspectionResultId ?? 0] as const,
     enabled: inspectionResultId !== null,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/quality/defect-records', {
-          params: {
-            query: { inspectionResultId: inspectionResultId as number, page: 1, size: 20 },
-          },
-        }),
+    queryFn: ({ signal }) =>
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/quality/defect-records', {
+            params: {
+              query: { inspectionResultId: inspectionResultId as number, page, size },
+            },
+            signal,
+          }),
+        ),
       ).then((response) => response.items),
   });
 };

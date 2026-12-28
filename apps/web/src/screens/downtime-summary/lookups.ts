@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
+import { fetchPlantList } from '../../patterns/plant-list';
 import { runRequest } from '../../patterns/request';
 import type { LookupEntry, PageMeta } from './types';
 
@@ -40,7 +41,7 @@ export const usePlantOptions = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.plants,
-    queryFn: () => runRequest(() => client.GET('/mdm/plants', { params: { query: {} } })),
+    queryFn: (context) => fetchPlantList(context, client, { includeInactive: false }),
   });
 
   const data = query.data;
@@ -66,11 +67,12 @@ export const useEquipmentGroupOptions = (plantId: number | undefined): LookupRes
 
   const query = useQuery({
     queryKey: lookupKeys.equipmentGroups(plantId),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/mdm/equipment-groups', {
             params: { query: { ...(plantId === undefined ? {} : { plantId }), page, size } },
+            signal,
           }),
         ),
       ),
@@ -99,10 +101,11 @@ export const useEquipmentOptions = (plantId: number | undefined): LookupResult =
 
   const query = useQuery({
     queryKey: lookupKeys.equipments(plantId),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/equipments', {
           params: { query: plantId === undefined ? {} : { plantId } },
+          signal,
         }),
       ),
   });

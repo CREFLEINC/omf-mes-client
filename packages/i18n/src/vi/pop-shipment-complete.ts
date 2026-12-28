@@ -177,6 +177,23 @@ export const popShipmentComplete = {
     completing: 'Đang hoàn tất…',
   },
 
+  pc: {
+    search: 'Số lệnh, khách hàng, mặt hàng, quét QR',
+    status: 'Xuất hàng',
+    statuses: { ALL: 'Tất cả', READY: 'Xuất được', BLOCKED: 'Chưa xuất được' },
+    rows: (count: number): string => `${count.toLocaleString('ko-KR')} lệnh`,
+    shipDate: 'Ngày xuất',
+    itemCount: 'Mặt hàng',
+    target: 'Yêu cầu',
+    picked: 'Đã lấy',
+    over: 'Vượt',
+    lots: 'LOT',
+    reason: 'Lý do không xuất được',
+    requestNo: 'Số lệnh xuất',
+    loadFailed: 'Không tải được lệnh xuất hàng. Hãy kiểm tra kết nối.',
+    awaiting: 'Chọn lệnh xuất hàng để xem mặt hàng và LOT.',
+  },
+
   bu012: {
     businessUnit: 'Đơn vị kinh doanh',
     noBusinessUnit: 'Chưa chỉ định đơn vị kinh doanh',

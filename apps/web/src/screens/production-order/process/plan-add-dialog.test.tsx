@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { jsonResponse, renderWithProviders } from '../../../test/api-harness';
+import { jsonResponse, renderWithProviders, itemTextsResponse } from '../../../test/api-harness';
 import { planningDaysResponse } from '../../../test/planning-day-fixture';
 import { PlanAddDialog, type PlanAddExisting, type PlanAddTarget } from './plan-add-dialog';
 
@@ -83,8 +83,8 @@ const server =
         itemId: 1,
         statusCode: 'RECEIVED',
       });
-    if (url.pathname === '/mdm/items/1')
-      return jsonResponse({ item: { itemCode: 'ITEM-9', itemName: '다른 품목' } });
+    if (url.pathname === '/mdm/item-texts')
+      return itemTextsResponse(request, () => ({ itemCode: 'ITEM-9', itemName: '다른 품목' }));
     if (url.pathname === '/production/work-orders') return page([]);
     throw new Error(url.pathname);
   };

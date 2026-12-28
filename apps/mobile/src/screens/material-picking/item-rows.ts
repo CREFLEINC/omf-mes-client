@@ -1,24 +1,36 @@
-import { lineProblemOf, pickedQtyOf, type PickingLine, type QueuedPick } from './picking';
+import {
+  lineProblemOf,
+  pickedQtyOf,
+  remainingQtyOf,
+  type PickTarget,
+  type QueuedPick,
+} from './picking';
 import { wholePackagesOf, type PackageUnit } from '../../patterns/package-qty';
 
 export type ItemRowState = 'open' | 'held' | 'done';
 
 export interface ItemRow {
   key: string;
-  lines: PickingLine[];
-  target: PickingLine;
+  lines: PickTarget[];
+  target: PickTarget;
   state: ItemRowState;
   planned: number;
   picked: number;
   remaining: number;
+  noStock: number;
   locationIds: number[];
 }
 
-export const itemKeyOf = (line: PickingLine): string =>
+export const placeIdsOf = (line: PickTarget): number[] =>
+  line.locationId === null
+    ? (line.places ?? []).map((place) => place.locationId)
+    : [line.locationId];
+
+export const itemKeyOf = (line: PickTarget): string =>
   `${String(line.itemId)}:${String(line.uomId)}`;
 
-export const itemRowsOf = (lines: readonly PickingLine[], queued: QueuedPick[]): ItemRow[] => {
-  const groups = new Map<string, PickingLine[]>();
+export const itemRowsOf = (lines: readonly PickTarget[], queued: QueuedPick[]): ItemRow[] => {
+  const groups = new Map<string, PickTarget[]>();
 
   for (const line of lines) {
     const key = itemKeyOf(line);
@@ -26,11 +38,13 @@ export const itemRowsOf = (lines: readonly PickingLine[], queued: QueuedPick[]):
   }
 
   const rows = [...groups].map(([key, members]): ItemRow => {
-    const isFull = (line: PickingLine) => pickedQtyOf(line, queued) >= line.plannedQty;
+    const isFull = (line: PickTarget) => pickedQtyOf(line, queued) >= line.plannedQty;
     const unfinished = members.filter((line) => !isFull(line));
     const pickable = unfinished.filter((line) => lineProblemOf(line, queued) === null);
     const planned = members.reduce((sum, line) => sum + line.plannedQty, 0);
     const picked = members.reduce((sum, line) => sum + pickedQtyOf(line, queued), 0);
+    const remaining = unfinished.reduce((sum, line) => sum + remainingQtyOf(line, queued), 0);
+    const noStock = unfinished.reduce((sum, line) => sum + (line.noStockQty ?? 0), 0);
     const places = pickable.length > 0 ? pickable : unfinished.length > 0 ? unfinished : members;
 
     return {
@@ -40,11 +54,9 @@ export const itemRowsOf = (lines: readonly PickingLine[], queued: QueuedPick[]):
       state: unfinished.length === 0 ? 'done' : pickable.length === 0 ? 'held' : 'open',
       planned,
       picked,
-      remaining: unfinished.reduce(
-        (sum, line) => sum + line.plannedQty - pickedQtyOf(line, queued),
-        0,
-      ),
-      locationIds: [...new Set(places.map((line) => line.locationId))],
+      remaining,
+      noStock: Math.min(noStock, remaining),
+      locationIds: [...new Set(places.flatMap(placeIdsOf))],
     };
   });
 

@@ -1,27 +1,42 @@
 import { AlertBanner, Icon, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
 import { useBackStep } from '../../patterns/back-step';
 import { FitName } from '../../patterns/fit-name';
-import { ResultHead } from '../../patterns/result-head';
 import { TaskHeader } from '../../patterns/task-header';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
-import { Button } from '../../patterns/button';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { createIdempotencyKey, useOutbox } from '../../patterns/outbox';
 import { toApiError } from '../../patterns/request';
+import { useResetAfterSend } from '../../patterns/reset-after-send';
 import { signal } from '../../patterns/scan-feedback';
 import { ScanZone } from '../../patterns/scan-zone';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useScanField } from '../../patterns/use-scan-field';
+import {
+  waitingNotice,
+  WorkResult,
+  useWorkResult,
+  type WorkResultNotice,
+} from '../../patterns/work-result';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { FindByWorkOrder } from './find-by-wo';
-import { useLocationLookup, useReturnLookup, useSendReturn } from './queries';
+import {
+  useLocationLookup,
+  useLocationStep,
+  useReturnLookup,
+  useSendReturn,
+  RETURN_PATH,
+  waitingReturnsKey,
+  type ReturnWorkOrderLot,
+} from './queries';
 import {
   defaultQtyInputOf,
   doneOf,
+  isReturnQueued,
   locationLookupFailureOf,
   lookupMessageOf,
   lotOf,
@@ -36,14 +51,15 @@ import {
   type ReturnLot,
   type ReturnTarget,
 } from './return';
+import { WaitingReturnList } from './waiting-list';
 import './screen.css';
-import '../../patterns/item-sheet.css';
 
 const t = messages.materialReturn;
+const wr = messages.workResult;
 
 const QTY_FIELD_ID = 'material-return-qty';
 
-type Step = 'lot' | 'qty' | 'location' | 'done';
+type Step = 'lot' | 'qty' | 'location';
 
 type LocationState =
   | { kind: 'checking'; code: string }
@@ -56,11 +72,34 @@ type LocationError =
   | { kind: 'rejected'; message: string }
   | { kind: 'failed'; cause: unknown };
 
+const returnedText = (lot: ReturnLot, qty: number): string =>
+  `${lot.itemCode} ${qtyText(qty, lot.uomCode).replace(' ', '\u00a0')}`;
+
+const doneNoticeOf = (done: Done): WorkResultNotice => {
+  const what = returnedText(done.lot, done.qty);
+
+  switch (done.kind) {
+    case 'located':
+      return {
+        tone: 'done',
+        title: wr.stored(what),
+        body: wr.atWarehouse(done.locationCode, done.warehouseName),
+      };
+    case 'staged':
+      return { tone: 'done', title: wr.staged(what) };
+    case 'whole':
+      return { tone: 'done', title: wr.received(what), body: done.warehouseName };
+  }
+};
+
 export const MaterialReturnScreen = () => {
   useScreenTitle(t.pda.title);
 
   const { worker } = useWorkerSession();
-  const { enqueue } = useOutbox();
+  const { enqueue, pendingEntries } = useOutbox();
+  const queryClient = useQueryClient();
+  const queuedReturns = pendingEntries.filter((entry) => entry.path === RETURN_PATH);
+  useResetAfterSend(queuedReturns.length, waitingReturnsKey);
   const lookup = useReturnLookup();
   const locationLookup = useLocationLookup();
   const send = useSendReturn();
@@ -75,10 +114,11 @@ export const MaterialReturnScreen = () => {
   const [location, setLocation] = useState<LocationState | null>(null);
   const [locationError, setLocationError] = useState<LocationError | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
-  const [done, setDone] = useState<Done | null>(null);
+  const workResult = useWorkResult();
   const inFlight = useRef(false);
   const attempt = useRef<{ target: string; key: string; now: Date } | null>(null);
 
+  const locationStep = useLocationStep(lot?.issueWarehouseId ?? null);
   const qty = parseQty(qtyInput);
   const busy = lookup.isPending || locationLookup.isPending || send.isPending;
 
@@ -91,8 +131,13 @@ export const MaterialReturnScreen = () => {
     setLocation(null);
     setLocationError(null);
     setSendError(null);
-    setDone(null);
     attempt.current = null;
+  };
+
+  const finish = (notice: WorkResultNotice): void => {
+    queryClient.removeQueries({ queryKey: waitingReturnsKey });
+    startOver();
+    workResult.show(notice);
   };
 
   const toQty = (next: ReturnLot): void => {
@@ -122,14 +167,18 @@ export const MaterialReturnScreen = () => {
     backTo('lot');
   });
 
-  const scanLot = (value: string): void => {
+  const openLot = (
+    value: string,
+    picked: { workOrderId: number; lot: ReturnWorkOrderLot } | null = null,
+  ): void => {
     const lotNo = value.trim();
     if (lotNo === '' || busy) return;
     setLotError(null);
+    workResult.clear();
     lookup.mutate(lotNo, {
       onSuccess: (found) => {
         signal('confirm');
-        toQty(lotOf(found));
+        toQty(lotOf(found, picked));
       },
       onError: (cause) => {
         signal('reject');
@@ -164,9 +213,7 @@ export const MaterialReturnScreen = () => {
     try {
       if (!globalThis.navigator.onLine) {
         await enqueue(toReturnDraft(lot, body, key, worker.workerNo));
-        attempt.current = null;
-        setDone({ kind: 'queued', lot, qty });
-        setStep('done');
+        finish(waitingNotice(returnedText(lot, qty)));
         return;
       }
 
@@ -175,19 +222,14 @@ export const MaterialReturnScreen = () => {
         idempotencyKey: key,
         workerNo: worker.workerNo,
       });
-      attempt.current = null;
-      signal('confirm');
-      setDone(doneOf(lot, qty, target, response));
-      setStep('done');
+      finish(doneNoticeOf(doneOf(lot, qty, target, response)));
     } catch (cause) {
       const failure = sendFailureOf(toApiError(cause), lot.uomCode);
 
       if (failure.kind === 'queue') {
         try {
           await enqueue(toReturnDraft(lot, body, key, worker.workerNo));
-          attempt.current = null;
-          setDone({ kind: 'queued', lot, qty });
-          setStep('done');
+          finish(waitingNotice(returnedText(lot, qty)));
         } catch {
           setSendError(t.pop.submitFailed);
         }
@@ -244,7 +286,11 @@ export const MaterialReturnScreen = () => {
     });
   };
 
-  const lotField = useScanField({ onScan: scanLot });
+  const lotField = useScanField({
+    onScan: (value) => {
+      openLot(value);
+    },
+  });
   const locationField = useScanField({ onScan: scanLocation });
 
   if (finding) {
@@ -277,6 +323,13 @@ export const MaterialReturnScreen = () => {
                 caution: t.pda.locationLookupCaution,
               });
 
+  const sendErrorBanner =
+    sendError === null ? null : (
+      <AlertBanner variant="error" title={t.pda.sendFailedTitle}>
+        {sendError}
+      </AlertBanner>
+    );
+
   return (
     <div
       className={
@@ -285,18 +338,23 @@ export const MaterialReturnScreen = () => {
           : 'mreturn with-bottom-action-bar'
       }
     >
-      {lot !== null && step !== 'lot' && step !== 'done' ? (
+      {lot !== null && step !== 'lot' ? (
         <TaskHeader
           fields={[
-            { label: t.pda.doneFields.item, value: lot.itemCode, strong: true },
+            { label: t.pda.item, value: lot.itemCode, strong: true },
             { label: t.pda.itemName, value: lot.itemName, caption: true },
             step === 'location' && qty !== null
               ? { label: t.pda.qty, value: qtyText(qty, lot.uomCode) }
-              : lot.suggestedQty === null
-                ? { label: t.pda.returnable, value: qtyText(lot.returnableQty, lot.uomCode) }
-                : { label: t.pda.left, value: qtyText(lot.suggestedQty, lot.uomCode) },
+              : lot.fieldReturnQty !== null
+                ? { label: t.pda.fieldReturn, value: qtyText(lot.fieldReturnQty, lot.uomCode) }
+                : lot.suggestedQty === null
+                  ? { label: t.pda.returnable, value: qtyText(lot.returnableQty, lot.uomCode) }
+                  : { label: t.pda.left, value: qtyText(lot.suggestedQty, lot.uomCode) },
           ]}
-          step={{ index: step === 'qty' ? 2 : 3, total: 3 }}
+          step={{
+            index: step === 'qty' ? 2 : 3,
+            total: step === 'location' || locationStep.needed ? 3 : 2,
+          }}
           action={{
             icon: 'restart_alt',
             label: t.pda.stepCard(t.pda.steps.lot),
@@ -322,16 +380,13 @@ export const MaterialReturnScreen = () => {
             error={lotError ?? undefined}
           />
           {lookup.isPending ? <p role="status">{t.pop.looking}</p> : null}
-          <Button
-            variant="outlined"
-            size="xl"
-            className="mreturn__by-wo"
-            onClick={() => {
-              setFinding(true);
+          <WorkResult result={workResult} />
+          <WaitingReturnList
+            isQueued={(workOrderId, lotId) => isReturnQueued(queuedReturns, workOrderId, lotId)}
+            onPick={(workOrder, picked) => {
+              openLot(picked.lotNo, { workOrderId: workOrder.workOrderId, lot: picked });
             }}
-          >
-            {t.pda.byWorkOrder}
-          </Button>
+          />
         </section>
       ) : null}
 
@@ -360,6 +415,7 @@ export const MaterialReturnScreen = () => {
                     : t.pda.qtyMax(qtyText(lot.returnableQty, lot.uomCode))
             }
           />
+          {sendErrorBanner}
         </section>
       ) : null}
 
@@ -392,26 +448,35 @@ export const MaterialReturnScreen = () => {
               {location?.kind === 'checking' ? <p role="status">{t.pda.sending}</p> : null}
             </>
           )}
-          {sendError === null ? null : (
-            <AlertBanner variant="error" title={t.pda.sendFailedTitle}>
-              {sendError}
-            </AlertBanner>
-          )}
+          {sendErrorBanner}
         </section>
       ) : null}
 
-      {step === 'done' && done !== null ? <DoneCard done={done} /> : null}
-
-      {step === 'qty' && lot !== null ? (
+      {step === 'lot' ? (
+        <BottomActionBar
+          secondary={{
+            label: t.findByWo.title,
+            onClick: () => {
+              workResult.clear();
+              setFinding(true);
+            },
+          }}
+        />
+      ) : step === 'qty' && lot !== null ? (
         <BottomActionBar
           primary={{
-            label: t.pda.next,
-            disabled: !qtyReady(qtyInput, lot),
+            label: locationStep.needed ? t.pda.next : t.pda.submit,
+            busy: send.isPending,
+            disabled: !qtyReady(qtyInput, lot) || locationStep.deciding || busy,
             onClick: () => {
               setPadOpen(false);
               setLocation(null);
               setLocationError(null);
               setSendError(null);
+              if (!locationStep.needed) {
+                void submit(null);
+                return;
+              }
               setStep('location');
             },
           }}
@@ -443,8 +508,6 @@ export const MaterialReturnScreen = () => {
             },
           }}
         />
-      ) : step === 'done' ? (
-        <BottomActionBar primary={{ label: t.pda.nextLot, onClick: startOver }} />
       ) : null}
 
       {step === 'qty' && padOpen ? (
@@ -461,49 +524,5 @@ export const MaterialReturnScreen = () => {
         />
       ) : null}
     </div>
-  );
-};
-
-const DoneCard = ({ done }: { done: Done }) => {
-  const f = t.pda.doneFields;
-  const head =
-    done.kind === 'located'
-      ? { tone: 'success' as const, title: t.pda.doneLocated }
-      : done.kind === 'staged'
-        ? { tone: 'success' as const, title: t.pda.doneStaged, description: t.pda.doneStagedHint }
-        : done.kind === 'whole'
-          ? { tone: 'success' as const, title: t.pda.doneWhole }
-          : { tone: 'pending' as const, title: t.pda.queued, description: t.pda.queuedHint };
-  const place =
-    done.kind === 'located'
-      ? t.pda.locationAt(done.locationCode, done.warehouseName)
-      : done.kind === 'staged'
-        ? t.pda.stagingOf(done.lot.issueWarehouseName)
-        : done.kind === 'whole'
-          ? done.warehouseName
-          : null;
-
-  return (
-    <>
-      <ResultHead {...head} />
-      <dl className="sheet-facts mreturn__done">
-        <dt>{f.item}</dt>
-        <dd>
-          <span className="sheet-facts__code">{done.lot.itemCode}</span> {done.lot.itemName}
-        </dd>
-        <dt>{f.lot}</dt>
-        <dd className="mreturn__done-lot">
-          <FitName lotNo={done.lot.lotNo} text={done.lot.lotNo} min={9} lines={1} whole plain />
-        </dd>
-        <dt>{f.qty}</dt>
-        <dd>{qtyText(done.qty, done.lot.uomCode)}</dd>
-        {place === null ? null : (
-          <>
-            <dt>{f.location}</dt>
-            <dd>{place}</dd>
-          </>
-        )}
-      </dl>
-    </>
   );
 };

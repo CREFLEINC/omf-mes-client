@@ -2,15 +2,13 @@ import { messages } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { masterName } from '../../patterns/master-name';
-import { runRequest } from '../../patterns/request';
 
 export const LOT_HOLD_REASON_GROUP = 'LOT_HOLD_REASON';
 export const LOT_HOLD_RELEASE_REASON_GROUP = 'LOT_HOLD_RELEASE_REASON';
 export type LotHoldReasonGroup =
   typeof LOT_HOLD_REASON_GROUP | typeof LOT_HOLD_RELEASE_REASON_GROUP;
-
-export const REASON_OPTION_SIZE = 100;
 
 export interface ReasonOption {
   value: string;
@@ -36,12 +34,8 @@ export const useLotHoldReasonOptions = (group: LotHoldReasonGroup): ReasonOption
   const t = messages.lotStatusTransition.reason;
   const query = useQuery({
     queryKey: ['lot-status-transition-lookups', 'code-values', group] as const,
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: group, size: REASON_OPTION_SIZE } },
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, { codeGroupCode: group });
 
       return {
         options: [...data.items]

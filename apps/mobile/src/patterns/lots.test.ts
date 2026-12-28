@@ -1,13 +1,15 @@
-import { waitFor } from '@testing-library/react';
+import { renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import {
   createStubFetch,
   jsonResponse,
   renderHookWithProviders,
+  type StubFetch,
   type StubRoute,
 } from '../test/api-harness';
 import { lifecycleBlockOf, lifecycleNoticeOf, useScannedLot } from './lots';
+import { useServerReachable } from './online-status';
 
 const SCANNED = '7770001118880002229901015554447777';
 
@@ -38,6 +40,40 @@ const capturingRoute = (pathname: string, body: unknown, seen: URL[]): StubRoute
 });
 
 const page = { page: 0, size: 20, totalElements: 0, totalPages: 1 };
+
+describe('스캔값으로 LOT 찾기 — 답을 기다리다 화면을 떠날 때', () => {
+  it('묻던 요청을 끊고, 서버에 닿지 못한 것으로 적지 않는다', async () => {
+    const seen: Request[] = [];
+    const fetch: StubFetch = (request) => {
+      seen.push(request);
+
+      return new Promise<Response>((_, reject) => {
+        request.signal.addEventListener(
+          'abort',
+          () => {
+            reject(request.signal.reason as Error);
+          },
+          { once: true },
+        );
+      });
+    };
+    const lot = renderHookWithProviders(() => useScannedLot(SCANNED), { fetch });
+
+    await waitFor(() => {
+      expect(seen).toHaveLength(1);
+    });
+    expect(seen[0]?.signal.aborted).toBe(false);
+
+    lot.unmount();
+
+    await waitFor(() => {
+      expect(seen[0]?.signal.aborted).toBe(true);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(renderHook(() => useServerReachable()).result.current).toBe(true);
+  });
+});
 
 describe('스캔값으로 LOT 찾기', () => {
   it('정확 일치로 묻는다', async () => {

@@ -15,6 +15,7 @@ import { PopUpdateButton } from '../patterns/pop-update';
 import { PopTopPrinterTarget, PopTopStatusTarget } from '../patterns/pop-top-status';
 import { PuToastHost } from '../patterns/pop-uniform';
 import { usePopViewMode } from '../patterns/pop-view-mode';
+import { usePopWorkWarehouseId } from '../patterns/pop-work-warehouse';
 import { setWorkerSession } from '../patterns/worker-session';
 import { HeaderPrinter } from '../screens/pop-home/login/header-printer';
 import { PopLoginDialog } from '../screens/pop-home/login/login-panel';
@@ -26,6 +27,7 @@ export const PopChrome = () => {
   const { terminal } = usePopRegistration();
   setPrinterTerminal(terminal?.terminalCode ?? null);
   const { workerNo, warehouseId } = usePopIdentity();
+  const workWarehouseId = usePopWorkWarehouseId();
   const isPc = usePopViewMode(warehouseId) === 'pc';
   useLegacyOutboxDrain(terminal !== null);
   const { pathname } = useLocation();
@@ -66,7 +68,7 @@ export const PopChrome = () => {
       <div className="pop-frame__body">
         <PopTopStatusTarget.Provider value={statusSlot}>
           <PopTopPrinterTarget.Provider value={printerSlot}>
-            <Outlet />
+            <Outlet key={String(workWarehouseId)} />
           </PopTopPrinterTarget.Provider>
         </PopTopStatusTarget.Provider>
       </div>

@@ -1,4 +1,5 @@
 import type { components } from '@omf-mes/api-client';
+import { readEveryPage } from '@omf-mes/api-client';
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -32,17 +33,17 @@ export const useItemInspectionLevelHistories = (itemId: number) => {
 
   return useQuery({
     queryKey: inspectionLevelKeys.itemHistory(itemId),
-    queryFn: async (): Promise<ItemInspectionLevelHistory[]> => {
-      const items: ItemInspectionLevelHistory[] = [];
-      for (let page = 1; ; page += 1) {
-        const data: Paged<ItemInspectionLevelHistory> = await runRequest(() =>
+    queryFn: async ({ signal }): Promise<ItemInspectionLevelHistory[]> => {
+      const { rows } = await readEveryPage((page): Promise<Paged<ItemInspectionLevelHistory>> =>
+        runRequest(() =>
           client.GET('/quality/item-inspection-level-histories', {
             params: { query: { itemId, page, size: ALL_PAGE_SIZE } },
+            signal,
           }),
-        );
-        items.push(...data.items);
-        if (items.length >= data.page.total || data.items.length === 0) return items;
-      }
+        ),
+      );
+
+      return rows;
     },
   });
 };
@@ -53,10 +54,11 @@ export const useItemInspectionLevel = (itemId: number | null) => {
   return useQuery({
     queryKey: [...inspectionLevelKeys.all, 'item', itemId] as const,
     enabled: itemId !== null,
-    queryFn: (): Promise<ItemInspectionLevel | null> =>
+    queryFn: ({ signal }): Promise<ItemInspectionLevel | null> =>
       runRequest(() =>
         client.GET('/quality/item-inspection-levels', {
           params: { query: { itemId: itemId ?? 0, page: 1, size: 1 } },
+          signal,
         }),
       ).then((paged: Paged<ItemInspectionLevel>) => paged.items[0] ?? null),
   });

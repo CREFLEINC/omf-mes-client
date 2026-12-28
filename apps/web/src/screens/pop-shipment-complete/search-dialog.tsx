@@ -22,7 +22,7 @@ export interface SearchDialogProps {
   onPick: (code: string) => void;
 }
 
-const blockerText = (row: SearchRowView): string =>
+export const blockerText = (row: SearchRowView): string =>
   row.blockerSummary
     .map(({ code, count }) =>
       code === 'PICKING_SHORT' && row.noPickedLot ? t.noPickedLot : t.blockerCount[code](count),

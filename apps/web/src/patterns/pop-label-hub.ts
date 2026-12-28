@@ -8,6 +8,7 @@ export const LABEL_HUB_PATHS = {
   direct: '/pop/direct-lot-label',
   location: '/pop/location-label',
   history: '/pop/label-history',
+  tool: '/pop/tool-label',
 } as const;
 
 const PATHS: readonly string[] = Object.values(LABEL_HUB_PATHS);

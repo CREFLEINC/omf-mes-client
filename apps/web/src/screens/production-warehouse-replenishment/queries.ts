@@ -1,9 +1,10 @@
-import type { components } from '@omf-mes/api-client';
+import { getLocation, type components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { locationOptionLabel } from '../../patterns/location-label';
 import { runRequest } from '../../patterns/request';
@@ -30,6 +31,8 @@ import {
   type ReplenishmentRequestView,
 } from './types';
 import { localName } from '../../patterns/master-name';
+import { fetchPlantList } from '../../patterns/plant-list';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 
 type Plant = components['schemas']['Plant'];
 type PageMeta = components['schemas']['PageMeta'];
@@ -73,12 +76,8 @@ export const usePlants = (): UseQueryResult<Plant[]> => {
   const inCurrentPlant = useCurrentPlantFilter();
   return useQuery({
     queryKey: replenishmentKeys.plants,
-    queryFn: async () =>
-      (
-        await fetchAllPages((page, size) =>
-          runRequest(() => client.GET('/mdm/plants', { params: { query: { page, size } } })),
-        )
-      ).items,
+    queryFn: async (context) =>
+      (await fetchPlantList(context, client, { includeInactive: false })).items,
     select: (plants) =>
       plants
         .filter((plant) => plant.isActive && inCurrentPlant(plant.plantId))
@@ -91,10 +90,11 @@ export const useSettings = (plantId: number | null): UseQueryResult<Replenishmen
   return useQuery({
     queryKey: replenishmentKeys.settings(plantId ?? 0),
     enabled: plantId !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/logistics/replenishment-settings', {
           params: { query: { plantId: plantId ?? 0 } },
+          signal,
         }),
       ),
   });
@@ -116,15 +116,9 @@ export const useWarehouses = (plantId: number | null): UseQueryResult<WarehouseO
   return useQuery({
     queryKey: replenishmentKeys.warehouses(plantId ?? 0),
     enabled: plantId !== null,
-    queryFn: async () =>
+    queryFn: async (context) =>
       (
-        await fetchAllPages((page, size) =>
-          runRequest(() =>
-            client.GET('/mdm/warehouses', {
-              params: { query: { plantId: plantId ?? 0, includeInactive: false, page, size } },
-            }),
-          ),
-        )
+        await fetchWarehouseList(context, client, { plantId: plantId ?? 0, includeInactive: false })
       ).items
         .filter((warehouse) => warehouse.plantId === plantId && warehouse.isActive)
         .map((warehouse) => ({
@@ -173,7 +167,7 @@ export const usePlannedStock = (
     queries: ids.map((warehouseId) => ({
       queryKey: replenishmentKeys.plannedStock(plantId ?? 0, warehouseId),
       enabled: plantId !== null,
-      queryFn: async () =>
+      queryFn: async ({ signal }) =>
         (
           await runRequest(() =>
             client.GET('/logistics/material-issue-requests/planned-stock', {
@@ -184,6 +178,7 @@ export const usePlannedStock = (
                   includeUnplanned: true,
                 },
               },
+              signal,
             }),
           )
         ).items,
@@ -226,7 +221,7 @@ export const useManagedItems = (
   return useQuery({
     queryKey: replenishmentKeys.managed(plantId ?? 0, warehouseId ?? 0),
     enabled: plantId !== null && warehouseId !== null,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await fetchAllPages((page, size) =>
           runRequest(() =>
@@ -239,6 +234,7 @@ export const useManagedItems = (
                   size,
                 },
               },
+              signal,
             }),
           ),
         )
@@ -254,12 +250,13 @@ export const usePlantManagedItems = (
   return useQuery({
     queryKey: replenishmentKeys.plantManaged(plantId ?? 0),
     enabled: plantId !== null && enabled,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await fetchAllPages((page, size) =>
           runRequest(() =>
             client.GET('/logistics/replenishment-items', {
               params: { query: { plantId: plantId ?? 0, page, size } },
+              signal,
             }),
           ),
         )
@@ -278,10 +275,11 @@ export const useItemList = (
   return useQuery({
     queryKey: replenishmentKeys.items(plantId ?? 0, filters, page, size),
     enabled: enabled && plantId !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/logistics/replenishment-items', {
           params: { query: toItemQuery(plantId ?? 0, filters, page, size) },
+          signal,
         }),
       ),
   });
@@ -298,10 +296,11 @@ export const useRequestList = (
   return useQuery({
     queryKey: replenishmentKeys.requests(plantId ?? 0, filters, page, size),
     enabled: enabled && plantId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/logistics/material-issue-requests', {
           params: { query: toRequestQuery(plantId ?? 0, filters, page, size) },
+          signal,
         }),
       );
       return {
@@ -319,11 +318,12 @@ export const useDetail = (id: number | null): UseQueryResult<ReplenishmentDetail
     enabled: id !== null,
     staleTime: 0,
     refetchOnMount: 'always',
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       toDetailView(
         await runRequest(() =>
           client.GET('/logistics/material-issue-requests/{materialIssueRequestId}', {
             params: { path: { materialIssueRequestId: id ?? 0 } },
+            signal,
           }),
         ),
       ),
@@ -337,11 +337,12 @@ export const useHistory = (id: number | null): UseQueryResult<HistoryItem[]> => 
     enabled: id !== null,
     staleTime: 0,
     refetchOnMount: 'always',
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await runRequest(() =>
           client.GET('/logistics/material-issue-requests/{materialIssueRequestId}/history', {
             params: { path: { materialIssueRequestId: id ?? 0 } },
+            signal,
           }),
         )
       ).items,
@@ -359,15 +360,12 @@ export const useCloseReasons = (): UseQueryResult<CloseReasons> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: replenishmentKeys.closeReasons,
-    queryFn: async () => {
+    queryFn: async (context) => {
       const items = (
-        await runRequest(() =>
-          client.GET('/mdm/code-values', {
-            params: {
-              query: { codeGroupCode: CLOSE_REASON_GROUP, includeInactive: true, size: 100 },
-            },
-          }),
-        )
+        await fetchCodeValueList(context, client, {
+          codeGroupCode: CLOSE_REASON_GROUP,
+          includeInactive: true,
+        })
       ).items;
       return {
         options: items
@@ -393,10 +391,11 @@ export const useArrivalList = (
     enabled: enabled && plantId !== null,
     staleTime: 0,
     refetchOnMount: 'always',
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/logistics/replenishment-requests/arrivals', {
           params: { query: toArrivalQuery(plantId ?? 0, filters, page, size) },
+          signal,
         }),
       ),
   });
@@ -408,14 +407,8 @@ export const useVarianceReasons = (): UseQueryResult<Option[]> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: replenishmentKeys.varianceReasons,
-    queryFn: async () =>
-      (
-        await runRequest(() =>
-          client.GET('/mdm/code-values', {
-            params: { query: { codeGroupCode: VARIANCE_REASON_GROUP, size: 100 } },
-          }),
-        )
-      ).items
+    queryFn: async (context) =>
+      (await fetchCodeValueList(context, client, { codeGroupCode: VARIANCE_REASON_GROUP })).items
         .filter((item) => item.isActive)
         .sort((left, right) => left.displayOrder - right.displayOrder)
         .map((item) => ({ value: item.code, label: localName(item.codeName, item.nameVi) })),
@@ -439,7 +432,7 @@ export const useRuns = (
   return useQuery({
     queryKey: replenishmentKeys.runs(plantId ?? 0, from),
     enabled: plantId !== null,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await fetchAllPages((page, size) =>
           runRequest(() =>
@@ -447,6 +440,7 @@ export const useRuns = (
               params: {
                 query: { plantId: plantId ?? 0, runDateFrom: from, runDateTo: today, page, size },
               },
+              signal,
             }),
           ),
         )
@@ -456,24 +450,31 @@ export const useRuns = (
 
 export const WAREHOUSE_HISTORY_SIZE = 50;
 
+export interface WarehouseHistory {
+  items: ReplenishmentHistoryRow[];
+  truncated: boolean;
+}
+
 export const useWarehouseHistory = (
   warehouseId: number | null,
-): UseQueryResult<ReplenishmentHistoryRow[]> => {
+): UseQueryResult<WarehouseHistory> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: replenishmentKeys.warehouseHistory(warehouseId ?? 0),
     enabled: warehouseId !== null,
-    queryFn: async () =>
-      (
-        await runRequest(() =>
-          client.GET('/logistics/replenishment-settings/warehouses/{warehouseId}/history', {
-            params: {
-              path: { warehouseId: warehouseId ?? 0 },
-              query: { page: 1, size: WAREHOUSE_HISTORY_SIZE },
-            },
-          }),
-        )
-      ).items,
+    queryFn: async ({ signal }) => {
+      const data = await runRequest(() =>
+        client.GET('/logistics/replenishment-settings/warehouses/{warehouseId}/history', {
+          params: {
+            path: { warehouseId: warehouseId ?? 0 },
+            query: { page: 1, size: WAREHOUSE_HISTORY_SIZE },
+          },
+          signal,
+        }),
+      );
+
+      return { items: data.items, truncated: data.page.total > data.items.length };
+    },
   });
 };
 
@@ -489,12 +490,7 @@ export const useLocationNames = (
       queryKey: replenishmentKeys.location(locationId),
       staleTime: 5 * 60 * 1000,
       retry: false,
-      queryFn: async () =>
-        (
-          await runRequest(() =>
-            client.GET('/mdm/locations/{locationId}', { params: { path: { locationId } } }),
-          )
-        ).location,
+      queryFn: async () => (await runRequest(() => getLocation(client, locationId))).location,
     })),
   });
   const names = new Map<number, string>();

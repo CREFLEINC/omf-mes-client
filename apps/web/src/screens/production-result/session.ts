@@ -1,8 +1,10 @@
 import type { ApiClient, ApiError, components } from '@omf-mes/api-client';
 import { useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
+import { usePopWorkOrderWatch } from '../../patterns/pop-work-order-watch';
 import { pickShownSession } from '../../patterns/pop-work-state';
 import { runRequest } from '../../patterns/request';
 import { RUNNING_STATUS_CODE } from '../work-hold-register/types';
@@ -89,10 +91,12 @@ export const fetchOpenSession = async (
   client: Client,
   workOrderId: number,
   terminalId: number,
+  signal?: AbortSignal,
 ): Promise<OpenSessionAnswer> => {
   const data = await runRequest(() =>
     client.GET('/production/work-sessions', {
       params: { query: { workOrderId, open: true, size: 100 } },
+      signal,
     }),
   );
 
@@ -103,8 +107,6 @@ export const fetchOpenSession = async (
     isAbsent: !data.items.some(isOpen),
   };
 };
-
-export const OPEN_SESSION_REFRESH_MS = 10_000;
 
 export interface OpenWorkSession {
   session: WorkSession | null;
@@ -128,16 +130,23 @@ export const useOpenWorkSession = (
   const query = useQuery({
     queryKey: workSessionKeys.open(workOrderId ?? 0, terminalId ?? 0),
     enabled: isEnabled,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (workOrderId === null || terminalId === null) {
         throw new Error('작업지시와 단말을 모르면 세션을 조회하지 않습니다.');
       }
 
-      return fetchOpenSession(client, workOrderId, terminalId);
+      return fetchOpenSession(client, workOrderId, terminalId, signal);
     },
-    refetchInterval: (polled) =>
-      polled.state.data?.isAbsent === true ? OPEN_SESSION_REFRESH_MS : false,
   });
+
+  const { refetch } = query;
+  const watch = usePopWorkOrderWatch(isEnabled ? workOrderId : null);
+  const isStartedElsewhere =
+    query.data?.isAbsent === true && (watch.data?.openSessions.length ?? 0) > 0;
+  const watchedAt = watch.dataUpdatedAt;
+  useEffect(() => {
+    if (isStartedElsewhere) void refetch({ cancelRefetch: false });
+  }, [isStartedElsewhere, watchedAt, refetch]);
 
   return {
     session: query.data?.session ?? null,
@@ -148,7 +157,7 @@ export const useOpenWorkSession = (
     hasNoOpenSession: query.data?.isAbsent === true,
     isPending: isEnabled && (query.isPending || query.isFetching),
     refetch: () => {
-      void query.refetch();
+      void refetch();
     },
   };
 };

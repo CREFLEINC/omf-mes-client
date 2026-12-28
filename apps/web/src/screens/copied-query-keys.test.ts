@@ -29,8 +29,8 @@ describe('다른 화면에서 글자로 베낀 조회 키가 소유 화면의 �
     expect(STOCK_CODE_NAMES_KEY).toEqual(['stock-status', 'code-names']);
   });
 
-  it('거래처 역할 저장 → ERP 거래처 역할', () => {
-    startsWith(partnerKeys.roles(1), ['erp-partner', 'roles']);
+  it('거래처 역할 저장 → 역할이 실린 ERP 거래처 목록', () => {
+    startsWith(partnerKeys.list({}), ['erp-partner', 'list']);
   });
 
   it('툴 저장 → 타발수 환산 툴 목록', () => {

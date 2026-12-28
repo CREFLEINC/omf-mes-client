@@ -79,26 +79,18 @@ export const stockTransfer = {
   submitArrive: '이동 완료',
   noWorker: '사번을 먼저 확인해 주세요',
   noLine: '반출할 LOT을 스캔하고 수량을 입력해 주세요',
-  oqcBlocked: {
+  lotBlocked: {
     title: '옮길 수 없는 LOT이 있습니다',
     description:
-      '그 LOT을 반출 목록에서 빼 주세요. 불합격·보류 LOT은 재작업창고나 불량창고로만 옮길 수 있습니다.',
+      '그 LOT을 반출 목록에서 빼 주세요. 불량·불합격·보류 LOT은 재작업창고나 불량창고로만 옮길 수 있습니다.',
   },
   saveFailed: {
     title: '이동을 저장하지 못했습니다',
     description: '기록되지 않았습니다. 다시 시도해 주세요.',
   },
-  shipped: {
-    title: '반출했습니다',
-  },
   sent: {
-    title: '이동을 완료했습니다',
     inspections: (count: number) =>
       `수입검사 의뢰 ${String(count)}건이 생성되었습니다. 검사 합격 후 사용할 수 있습니다.`,
-  },
-  held: {
-    title: '이동을 전송 대기에 저장했습니다',
-    description: '연결되면 자동 전송됩니다. 반출과 도착은 순서대로 전송됩니다.',
   },
   rejected: {
     title: '이동을 전송하지 못했습니다',
@@ -156,5 +148,57 @@ export const stockTransfer = {
   },
   summary: {
     count: (count: number) => `${String(count)}개`,
+  },
+  dispatchCancel: {
+    open: '반출 취소',
+    legend: '취소할 이동',
+    loading: '보낸 이동을 불러오는 중입니다',
+    loadFailed: '보낸 이동을 확인할 수 없습니다. 연결을 확인해 주세요.',
+    none: '취소할 수 있는 이동이 없습니다',
+    limits: {
+      received: '받는 창고가 이미 받은 이동은 취소할 수 없습니다. 받은 창고에서 다시 보내 주세요.',
+      defect: '불량 반출은 취소할 수 없습니다.',
+    },
+    noWarehouse: '이 기기에 지정된 창고가 없습니다',
+    noWarehouseWhy: '반출을 취소하려면 관리자에게 기기의 창고 지정을 요청해 주세요.',
+    terminalFailed: '이 기기의 창고를 확인할 수 없습니다. 연결을 확인해 주세요.',
+    columns: {
+      no: 'No',
+      item: '품목',
+      to: '도착',
+      shippedAt: '반출',
+      lot: 'LOT',
+      place: '보낸 위치',
+      qty: '수량',
+    },
+    choose: (no: string) => `${no} 반출 취소 선택`,
+    facts: { no: '이동번호', to: '도착 창고', shippedAt: '반출 일시' },
+    reasonLegend: '취소 사유',
+    reasons: {
+      lot: '자재 잘못 선택',
+      qty: '수량 잘못 입력',
+      warehouse: '창고 잘못 선택',
+      other: '직접 입력',
+    },
+    reasonLabel: '사유 입력',
+    reasonPlaceholder: '취소 사유를 입력해 주세요',
+    needReason: '취소 사유를 선택해 주세요',
+    needConnection: '반출 취소는 연결된 상태에서만 할 수 있습니다',
+    submit: '반출 취소',
+    confirmTitle: '이 반출을 취소합니다',
+    back: '돌아가기',
+    effects: {
+      whole: '이 이동의 모든 자재가 함께 취소됩니다.',
+      stock: '재고는 보낸 위치로 돌아갑니다.',
+      putBack: '자재를 이미 옮겼으면 보낸 위치에 다시 놓아 주세요.',
+      notice: '받는 창고에는 알림이 가지 않으니 필요하면 직접 알려 주세요.',
+    },
+    done: '반출을 취소했습니다',
+    sendAgain: '다시 보내기',
+    toList: '이동 목록으로',
+    gone: '이미 받았거나 처리된 이동입니다',
+    failedTitle: '반출을 취소하지 못했습니다',
+    failed: '잠시 뒤 다시 시도해 주세요.',
+    unknown: '취소되었는지 확인하지 못했습니다. 연결한 뒤 다시 눌러 주세요.',
   },
 } as const;

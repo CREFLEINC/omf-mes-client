@@ -3,11 +3,15 @@ import { messages } from '@omf-mes/i18n';
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
+import { fetchQueryPastCancel } from '../../patterns/fetch-query-past-cancel';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { masterName } from '../../patterns/master-name';
 import { formatQty } from '../../patterns/package-qty';
 import { runRequest } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 import type {
   LinkKind,
   Location,
@@ -76,8 +80,10 @@ export const useRegistrations = (
   return useQuery({
     queryKey: registrationKeys.list(query),
     enabled,
-    queryFn: () =>
-      runRequest(() => client.GET('/inventory/stock-direct-registrations', { params: { query } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/inventory/stock-direct-registrations', { params: { query }, signal }),
+      ),
   });
 };
 
@@ -85,7 +91,7 @@ export const useDetailFetcher = (): ((id: number) => Promise<Registration>) => {
   const { client } = useApiClient();
   const queryClient = useQueryClient();
   return (id) =>
-    queryClient.fetchQuery({
+    fetchQueryPastCancel(queryClient, {
       queryKey: registrationKeys.detail(id),
       staleTime: 0,
       queryFn: () =>
@@ -110,10 +116,11 @@ export const useRegistrationLots = (
   return useQuery({
     queryKey: registrationKeys.detail(id),
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/inventory/stock-direct-registrations/{stockDirectRegistrationId}', {
           params: { path: { stockDirectRegistrationId: id } },
+          signal,
         }),
       ),
     select: (detail) => detail.lots,
@@ -190,32 +197,19 @@ export const useLookups = (plantId: number | null): UseQueryResult<Lookups> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: registrationKeys.lookups(plantId),
-    queryFn: async () => {
+    queryFn: async (context) => {
+      const { signal } = context;
       const [warehouses, reasons, uoms] = await Promise.all([
-        runRequest(() =>
-          client.GET('/mdm/warehouses', {
-            params: {
-              query: {
-                ...(plantId === null ? {} : { plantId }),
-                isDefect: false,
-                includeInactive: false,
-                size: 200,
-              },
-            },
-          }),
-        ),
-        runRequest(() =>
-          client.GET('/mdm/code-values', {
-            params: {
-              query: {
-                codeGroupCode: 'STOCK_DIRECT_REGISTRATION_REASON',
-                includeInactive: true,
-                size: 100,
-              },
-            },
-          }),
-        ),
-        runRequest(() => client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } })),
+        fetchWarehouseList(context, client, {
+          ...(plantId === null ? {} : { plantId }),
+          isDefect: false,
+          includeInactive: false,
+        }),
+        fetchCodeValueList(context, client, {
+          codeGroupCode: 'STOCK_DIRECT_REGISTRATION_REASON',
+          includeInactive: true,
+        }),
+        fetchUomList(context, client),
       ]);
       const labelOf = (item: (typeof reasons.items)[number]): string =>
         masterName(item, item.codeName.trim() === '' ? item.code : item.codeName);
@@ -242,12 +236,15 @@ export const useLocations = (warehouseId: number | null): UseQueryResult<Locatio
   return useQuery({
     queryKey: registrationKeys.locations(warehouseId),
     enabled: warehouseId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (warehouseId === null) throw new Error('창고를 고르기 전에는 위치를 조회하지 않습니다.');
-      const data = await runRequest(() =>
-        client.GET('/mdm/locations', {
-          params: { query: { warehouseId, includeInactive: false, size: 200 } },
-        }),
+      const data = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/locations', {
+            params: { query: { warehouseId, includeInactive: false, page, size } },
+            signal,
+          }),
+        ),
       );
       return data.items.filter(
         (location) => location.isActive && location.warehouseId === warehouseId,
@@ -264,11 +261,12 @@ export const useAssignedLocations = (
   return useQuery({
     queryKey: registrationKeys.assignedLocations(itemId),
     enabled: enabled && itemId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (itemId === null) throw new Error('품목을 고르기 전에는 지정 위치를 조회하지 않습니다.');
       const data = await runRequest(() =>
         client.GET('/mdm/locations', {
           params: { query: { itemId, includeInactive: false, size: 50 } },
+          signal,
         }),
       );
       return data.items.filter((location) => location.isActive);
@@ -287,10 +285,10 @@ export const useItem = (itemId: number | null): UseQueryResult<Item> => {
   return useQuery({
     queryKey: registrationKeys.item(itemId),
     enabled: itemId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (itemId === null) throw new Error('품목을 고르기 전에는 조회하지 않습니다.');
       const data = await runRequest(() =>
-        client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } }),
+        client.GET('/mdm/items/{itemId}', { params: { path: { itemId } }, signal }),
       );
       return data.item;
     },
@@ -305,10 +303,13 @@ export const useTargetOperations = (
   return useQuery({
     queryKey: registrationKeys.targetOperations(itemId),
     enabled: enabled && itemId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (itemId === null) throw new Error('품목을 고르기 전에는 공정을 조회하지 않습니다.');
       const routings = await runRequest(() =>
-        client.GET('/planning/routings', { params: { query: { itemId, usableOnly: true } } }),
+        client.GET('/planning/routings', {
+          params: { query: { itemId, usableOnly: true } },
+          signal,
+        }),
       );
       const routing =
         routings.items.find((candidate) => candidate.isDefault === true) ?? routings.items[0];
@@ -316,6 +317,7 @@ export const useTargetOperations = (
       const operations = await runRequest(() =>
         client.GET('/planning/routings/{routingId}/operations', {
           params: { path: { routingId: routing.routingId } },
+          signal,
         }),
       );
       return operations.items
@@ -334,15 +336,18 @@ export const usePlaceOptions = (
   return useQuery({
     queryKey: registrationKeys.placeOptions(ids),
     enabled: warehouses !== undefined,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       Promise.all(
         (warehouses ?? []).map(async (warehouse) => {
-          const data = await runRequest(() =>
-            client.GET('/mdm/locations', {
-              params: {
-                query: { warehouseId: warehouse.warehouseId, includeInactive: true, size: 200 },
-              },
-            }),
+          const data = await fetchAllPages((page, size) =>
+            runRequest(() =>
+              client.GET('/mdm/locations', {
+                params: {
+                  query: { warehouseId: warehouse.warehouseId, includeInactive: true, page, size },
+                },
+                signal,
+              }),
+            ),
           );
           const name = warehouse.warehouseName;
           return {
@@ -413,12 +418,13 @@ export const useLinkCandidates = (
       itemId,
       kind === 'productionOrder' ? stockDirectRegistrationId : null,
     ),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (kind === 'purchaseOrder') {
         const lines = await fetchAllPages((page, size) =>
           runRequest(() =>
             client.GET('/logistics/purchase-order-lines', {
               params: { query: { itemId, plantId, openOnly: true, page, size } },
+              signal,
             }),
           ),
         );
@@ -442,6 +448,7 @@ export const useLinkCandidates = (
                 size,
               },
             },
+            signal,
           }),
         ),
       );

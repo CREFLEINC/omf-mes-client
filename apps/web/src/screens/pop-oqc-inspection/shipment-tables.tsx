@@ -46,7 +46,7 @@ const JudgmentChip = ({ code }: { code: PickedLotJudgment }) => (
   <PuChip tone={JUDGMENT_TONE[code]}>{s.judgments[code]}</PuChip>
 );
 
-const popReplacedText = (lot: ShipmentRequestLot | null): string => {
+export const popReplacedText = (lot: ShipmentRequestLot | null): string => {
   const replacement = lot?.replacement ?? null;
   if (replacement === null) return replacedText(lot);
   const names: Readonly<Record<string, string>> = s.judgments;
@@ -63,7 +63,7 @@ const popReplacedText = (lot: ShipmentRequestLot | null): string => {
   );
 };
 
-const placeTextOf = (refData: ShipmentRequestRef | undefined, lotId: number): string => {
+export const placeTextOf = (refData: ShipmentRequestRef | undefined, lotId: number): string => {
   const place = refData?.lotPlaceOf(lotId) ?? null;
   if (place === null) return '';
   return place.warehouseName === null || place.plantName === null
@@ -71,12 +71,18 @@ const placeTextOf = (refData: ShipmentRequestRef | undefined, lotId: number): st
     : pop.bu012.lotPlace(place.lineNo, place.warehouseName, place.plantName);
 };
 
-const appliedText = (view: PickedLotView): string =>
-  view.acceptedByLotOqc
-    ? s.lots.appliedLotOqc
-    : view.appliedSeqNo === null
-      ? ''
-      : s.lots.applied(view.appliedSeqNo);
+export const appliedTextOf = (
+  view: PickedLotView,
+  results: readonly InspectionResultSummaryForward[],
+): string => {
+  const also = results
+    .filter((result) => result.matchedLotIds.includes(view.lot.lotId))
+    .map((result) => String(result.seqNo));
+
+  if (also.length > 1) return s.drawer.alsoMatched(also.join(', '));
+  if (view.acceptedByLotOqc) return s.lots.appliedLotOqc;
+  return view.appliedSeqNo === null ? '' : s.lots.applied(view.appliedSeqNo);
+};
 
 export interface LotPick {
   value: readonly number[];
@@ -127,11 +133,7 @@ export const PopLotTable = ({
             const { lot } = view;
             const portions = portionsText(refData?.lotOf(lot.lotId) ?? null, ps.staging, uom);
             const place = placeTextOf(refData, lot.lotId);
-            const also = (pick?.results ?? [])
-              .filter((result) => result.matchedLotIds.includes(lot.lotId))
-              .map((result) => String(result.seqNo));
-            const applied =
-              also.length > 1 ? s.drawer.alsoMatched(also.join(', ')) : appliedText(view);
+            const applied = appliedTextOf(view, pick?.results ?? []);
 
             return (
               <tr
@@ -207,7 +209,7 @@ export const PopLotTable = ({
   );
 };
 
-const resultJudgmentOf = (code: string): PickedLotJudgment =>
+export const resultJudgmentOf = (code: string): PickedLotJudgment =>
   code === 'ACCEPTED' || code === 'REJECTED' || code === 'HELD' ? code : 'NOT_INSPECTED';
 
 export const PopResultList = ({

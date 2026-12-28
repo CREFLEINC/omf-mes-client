@@ -75,13 +75,8 @@ export const physicalCount = {
     description: '기록되지 않았습니다. 다시 시도해 주세요.',
   },
   sent: {
-    title: '이 위치의 실사를 완료했습니다',
     partlyTitle: '입력한 수량을 저장했습니다',
     left: (count: string) => `세지 않은 항목이 ${count}건 남았습니다.`,
-  },
-  held: {
-    title: '실물 수량을 전송 대기에 저장했습니다',
-    description: '연결되면 자동 전송됩니다.',
   },
   rejected: {
     title: '실물 수량을 전송하지 못했습니다',

@@ -7,6 +7,7 @@ import {
   totalQtyText,
   groupPendingLots,
   modeTextOf,
+  pendingSectionsOf,
   putawayProgressOf,
   reasonTextOf,
   toDirectDraft,
@@ -30,6 +31,8 @@ const lot = (overrides: Partial<PendingLot> = {}): PendingLot => ({
   inboundLotNo: 'IL-0005',
   supplierName: '대성정밀',
   inboundClosedAt: '2026-11-17T09:00:00Z',
+  shortageQty: 0,
+  shortageDate: null,
   ...overrides,
 });
 
@@ -56,6 +59,42 @@ describe('적치 대기 LOT 묶음(피처 009)', () => {
 
     expect(group?.supplierName).toBe(d.noInboundLot);
     expect(group?.inboundLotId).toBeUndefined();
+  });
+
+  it('생산에 부족한 자재를 필요일 순으로 맨 위에 모으고 나머지는 공급사별로 묶는다', () => {
+    const sections = pendingSectionsOf(
+      groupPendingLots([
+        lot({ lotId: 1, itemId: 1, itemCode: 'A' }),
+        lot({
+          lotId: 2,
+          itemId: 2,
+          itemCode: 'B',
+          supplierName: '한빛케미칼',
+          shortageQty: 5,
+          shortageDate: '2026-12-29',
+        }),
+        lot({ lotId: 3, itemId: 3, itemCode: 'C', shortageQty: 9, shortageDate: '2026-12-26' }),
+        lot({ lotId: 4, itemId: 4, itemCode: 'D', supplierName: '한빛케미칼' }),
+      ]),
+    );
+
+    expect(
+      sections.map(({ title, groups }) => [title, groups.map((group) => group.itemCode)]),
+    ).toEqual([
+      [messages.common.shortage.label, ['C', 'B']],
+      ['대성정밀', ['A']],
+      ['한빛케미칼', ['D']],
+    ]);
+  });
+
+  it('불량 LOT 만 남은 자재는 부족해도 먼저 적치할 자재로 올리지 않는다', () => {
+    const [section] = pendingSectionsOf(
+      groupPendingLots([
+        lot({ lotStatusCode: 'DEFECTIVE', shortageQty: 5, shortageDate: '2026-12-26' }),
+      ]),
+    );
+
+    expect(section?.title).toBe('대성정밀');
   });
 });
 

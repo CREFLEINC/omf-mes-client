@@ -3,6 +3,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
+import { fetchPlantList } from '../../patterns/plant-list';
 import { runRequest } from '../../patterns/request';
 import { nextCalendarCode } from './calendar-code';
 import type { CalendarFilters, WorkCalendar } from './types';
@@ -30,7 +31,7 @@ export const useCalendarList = (filters: CalendarFilters): UseQueryResult<Calend
 
   return useQuery({
     queryKey: calendarKeys.list(filters),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/work-calendars', {
           params: {
@@ -39,6 +40,7 @@ export const useCalendarList = (filters: CalendarFilters): UseQueryResult<Calend
               includeInactive: filters.includeInactive,
             },
           },
+          signal,
         }),
       ),
   });
@@ -51,10 +53,11 @@ export const useNextCalendarCode = (base: string | null): string | null => {
   const query = useQuery({
     queryKey: [...calendarKeys.all, 'next-code', base] as const,
     enabled: base !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/work-calendars', {
           params: { query: { q: base ?? '', includeInactive: true, size: CODE_SCAN_SIZE } },
+          signal,
         }),
       ),
   });
@@ -83,7 +86,7 @@ export const useCalendarDays = (
   return useQuery({
     queryKey: calendarDayKeys.ofCalendar(workCalendarId ?? 0, range.from, range.to),
     enabled: workCalendarId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (workCalendarId === null) {
         throw new Error('캘린더를 고르기 전에는 일자를 조회하지 않습니다.');
       }
@@ -91,6 +94,7 @@ export const useCalendarDays = (
       return runRequest(() =>
         client.GET('/mdm/work-calendars/{workCalendarId}/days', {
           params: { path: { workCalendarId }, query: { from: range.from, to: range.to } },
+          signal,
         }),
       );
     },
@@ -107,7 +111,7 @@ export const useCalendarDetail = (
   return useQuery({
     queryKey: calendarKeys.detail(workCalendarId ?? 0),
     enabled: workCalendarId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (workCalendarId === null) {
         throw new Error('캘린더를 고르기 전에는 상세를 조회하지 않습니다.');
       }
@@ -115,6 +119,7 @@ export const useCalendarDetail = (
       return runRequest(() =>
         client.GET('/mdm/work-calendars/{workCalendarId}', {
           params: { path: { workCalendarId } },
+          signal,
         }),
       );
     },
@@ -145,13 +150,18 @@ export const useCalendarApplications = (
   return useQuery({
     queryKey: applicationKeys.ofCalendar(workCalendarId ?? 0),
     enabled: workCalendarId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (workCalendarId === null) {
         throw new Error('캘린더를 고르기 전에는 적용 대상을 조회하지 않습니다.');
       }
 
-      return runRequest(() =>
-        client.GET('/mdm/work-calendar-applications', { params: { query: { workCalendarId } } }),
+      return fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/work-calendar-applications', {
+            params: { query: { workCalendarId, page, size } },
+            signal,
+          }),
+        ),
       );
     },
   });
@@ -162,11 +172,14 @@ export const usePlantApplications = (): UseQueryResult<ApplicationListResponse> 
 
   return useQuery({
     queryKey: applicationKeys.ofType('PLANT'),
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/work-calendar-applications', {
-          params: { query: { targetTypeCode: 'PLANT' } },
-        }),
+    queryFn: ({ signal }) =>
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/work-calendar-applications', {
+            params: { query: { targetTypeCode: 'PLANT', page, size } },
+            signal,
+          }),
+        ),
       ),
   });
 };
@@ -182,12 +195,13 @@ const usePlantScopedApplications = (
   return useQuery({
     queryKey: applicationKeys.ofPlant(plantId),
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/work-calendar-applications', {
           params: {
             query: { ...(plantId === null ? {} : { plantId }), size: APPLICATION_PAGE_SIZE },
           },
+          signal,
         }),
       ),
   });
@@ -228,8 +242,7 @@ export const usePlantTargets = (): TargetOption[] => {
 
   const plants = useQuery({
     queryKey: ['lookups', 'plants'] as const,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/plants', { params: { query: { includeInactive: true } } })),
+    queryFn: (context) => fetchPlantList(context, client, { includeInactive: true }),
   });
 
   return (
@@ -249,7 +262,7 @@ export const useEquipmentGroupTargets = (
   const lines = useQuery({
     queryKey: ['lookups', 'production-lines', plantId] as const,
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/mdm/production-lines', {
@@ -261,6 +274,7 @@ export const useEquipmentGroupTargets = (
                 size,
               },
             },
+            signal,
           }),
         ),
       ),
@@ -286,7 +300,7 @@ export const useEffectiveCalendar = (
   return useQuery({
     queryKey: [...EFFECTIVE_CALENDAR_KEY, equipmentId ?? 0] as const,
     enabled: equipmentId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (equipmentId === null) {
         throw new Error('설비를 고르기 전에는 해석을 조회하지 않습니다.');
       }
@@ -294,6 +308,7 @@ export const useEffectiveCalendar = (
       return runRequest(() =>
         client.GET('/mdm/work-calendar-applications/effective', {
           params: { query: { equipmentId } },
+          signal,
         }),
       );
     },
@@ -309,10 +324,11 @@ export const useEquipmentTargets = (
   const equipments = useQuery({
     queryKey: ['lookups', 'equipments', plantId] as const,
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/equipments', {
           params: { query: plantId === null ? {} : { plantId } },
+          signal,
         }),
       ),
   });

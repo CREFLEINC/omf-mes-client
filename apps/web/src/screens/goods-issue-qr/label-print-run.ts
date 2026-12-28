@@ -1,5 +1,6 @@
 import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
+import { useHoldWarehouse } from '../../patterns/pop-warehouse-hold';
 
 export type LabelPrintOutcome =
   'printed' | 'printFailed' | 'issueFailed' | 'issueForbidden' | 'notSent';
@@ -36,6 +37,7 @@ export const useLabelPrintRun = <Item, Options, Result extends LabelPrintResult>
   const queryClient = useQueryClient();
   const running = useRef(false);
   const [isRunning, setIsRunning] = useState(false);
+  useHoldWarehouse('running', isRunning);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
 
   const run = async (items: readonly Item[], options: Options): Promise<Result[]> => {

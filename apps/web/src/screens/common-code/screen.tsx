@@ -6,6 +6,8 @@ import { type ReactNode, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { useApiClient } from '../../patterns/api-context';
+import { DEPARTMENT_LIST_KEY } from '../../patterns/department-list';
+import { CODE_VALUE_LIST_KEY } from '../../patterns/code-value-list';
 import { HUB_ACTIONS_ID } from '../../patterns/hub-actions';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { inPlant } from '../../patterns/master-data-plant';
@@ -139,7 +141,7 @@ const leave = messages.common.unsavedLeave;
 
 const ORIENTATION_KEY = 'omf-mes:common-code:split-orientation';
 
-const ERP_PARTNER_ROLES_KEY = ['erp-partner', 'roles'] as const;
+const ERP_PARTNER_LIST_KEY = ['erp-partner', 'list'] as const;
 
 type CodeGroupFormSource = string | CodeGroupDetailResponse;
 
@@ -344,7 +346,7 @@ export const CommonCodeScreen = () => {
         },
       }),
     etagPath: selectedCodeGroupId === null ? null : codeGroupDetailPath(selectedCodeGroupId),
-    invalidateKeys: [codeGroupKeys.all],
+    invalidateKeys: [codeGroupKeys.all, CODE_VALUE_LIST_KEY],
     knownFields: [],
     onSuccess: () => {
       setIsDeactivateOpen(false);
@@ -609,7 +611,7 @@ export const CommonCodeScreen = () => {
         body: toDepartmentUpdate(values),
       }),
     etagPath: selectedDepartmentId === null ? null : departmentDetailPath(selectedDepartmentId),
-    invalidateKeys: [departmentKeys.all],
+    invalidateKeys: [departmentKeys.all, DEPARTMENT_LIST_KEY],
     knownFields: DEPARTMENT_FORM_FIELDS,
     onSuccess: (saved) => {
       toast.show({ variant: 'success', description: messages.common.saved });
@@ -631,7 +633,7 @@ export const CommonCodeScreen = () => {
         body: toDepartmentCreate(values),
       }),
     etagPath: null,
-    invalidateKeys: [departmentKeys.all],
+    invalidateKeys: [departmentKeys.all, DEPARTMENT_LIST_KEY],
     knownFields: DEPARTMENT_FORM_FIELDS,
     onSuccess: (saved) => {
       toast.show({ variant: 'success', description: messages.common.created });
@@ -659,7 +661,7 @@ export const CommonCodeScreen = () => {
         },
       }),
     etagPath: selectedDepartmentId === null ? null : departmentDetailPath(selectedDepartmentId),
-    invalidateKeys: [departmentKeys.all],
+    invalidateKeys: [departmentKeys.all, DEPARTMENT_LIST_KEY],
     knownFields: [],
     onSuccess: () => {
       setIsDepartmentDeactivateOpen(false);
@@ -986,7 +988,7 @@ export const CommonCodeScreen = () => {
     etagPath: selectedPartnerId === null ? null : partnerRolesPath(selectedPartnerId),
     invalidateKeys: [
       partnerKeys.roles(selectedPartnerId ?? 0),
-      [...ERP_PARTNER_ROLES_KEY, selectedPartnerId ?? 0],
+      [...ERP_PARTNER_LIST_KEY, selectedPartnerId ?? 0],
     ],
     knownFields: [],
     onSuccess: (saved) => {

@@ -1,12 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { codeValueName } from '../../patterns/master-name';
-import { runRequest } from '../../patterns/request';
 
 export const WORK_ORDER_STATUS_GROUP_CODE = 'WORK_ORDER_STATUS';
-
-export const STATUS_OPTION_SIZE = 100;
 
 export interface StatusOptions {
   options: { value: string; label: string }[];
@@ -21,18 +19,11 @@ export const useWorkOrderStatusOptions = (): StatusOptions => {
 
   const query = useQuery({
     queryKey: ['work-order-progress', 'status-options'] as const,
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: {
-            query: {
-              codeGroupCode: WORK_ORDER_STATUS_GROUP_CODE,
-              includeInactive: true,
-              size: STATUS_OPTION_SIZE,
-            },
-          },
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: WORK_ORDER_STATUS_GROUP_CODE,
+        includeInactive: true,
+      });
 
       return [...data.items]
         .sort((left, right) => left.displayOrder - right.displayOrder)

@@ -1,4 +1,4 @@
-import type { components } from '@omf-mes/api-client';
+import { getLot, readEveryPage, type ApiClient, type components } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -16,9 +16,9 @@ export const useWarehouses = (): UseQueryResult<Warehouse[]> => {
 
   return useQuery({
     queryKey: ['stock-transfer-warehouses'] as const,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { size: WAREHOUSE_SIZE } } }),
+        client.GET('/mdm/warehouses', { params: { query: { size: WAREHOUSE_SIZE } }, signal }),
       );
 
       return data.items.filter((warehouse) => warehouse.isActive);
@@ -36,7 +36,7 @@ export const useLotBalances = (lotId: number | null): UseQueryResult<InventoryBa
     enabled: lotId !== null,
     staleTime: 0,
     gcTime: 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (lotId === null) {
         throw new Error('LOT 을 스캔하기 전에는 재고를 조회하지 않습니다.');
       }
@@ -44,6 +44,7 @@ export const useLotBalances = (lotId: number | null): UseQueryResult<InventoryBa
       const data = await runRequest(() =>
         client.GET('/inventory/balances', {
           params: { query: { lotId, groupBy: 'LOCATION', includeZero: false } },
+          signal,
         }),
       );
 
@@ -72,9 +73,7 @@ export const useLotsById = (lotIds: readonly number[]): UseQueryResult<Map<numbe
     enabled: lotIds.length > 0,
     queryFn: async () => {
       const details = await Promise.all(
-        lotIds.map((lotId) =>
-          runRequest(() => client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } })),
-        ),
+        lotIds.map((lotId) => runRequest(() => getLot(client, lotId))),
       );
 
       return new Map(details.map((detail) => [detail.lot.lotId, detail.lot]));
@@ -86,40 +85,57 @@ type LotSummary = components['schemas']['Lot'];
 
 export const useArrivalWarehouseId = useTerminalWarehouseId;
 
+export const withLines = (
+  client: ApiClient['client'],
+  transfers: readonly StockTransfer[],
+): Promise<UnfinishedTransfer[]> =>
+  Promise.all(
+    transfers.map(async (transfer) => {
+      if (transfer.lines !== undefined) return { transfer, lines: transfer.lines };
+
+      const lines = await runRequest(() =>
+        client.GET('/logistics/stock-transfers/{stockTransferId}/lines', {
+          params: { path: { stockTransferId: transfer.stockTransferId } },
+        }),
+      );
+
+      return { transfer, lines: lines.items };
+    }),
+  );
+
+export const unfinishedTransfersKey = ['stock-transfer-unfinished'] as const;
+
+const UNFINISHED_PAGE_SIZE = 100;
+
 export const useUnfinishedTransfers = (
   toWarehouseId: number | null | undefined,
 ): UseQueryResult<UnfinishedTransfer[]> => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: ['stock-transfer-unfinished', toWarehouseId ?? null] as const,
+    queryKey: [...unfinishedTransfersKey, toWarehouseId ?? null] as const,
     enabled: toWarehouseId !== undefined,
     staleTime: 0,
     gcTime: 0,
-    queryFn: async () => {
-      const found = await runRequest(() =>
-        client.GET('/logistics/stock-transfers', {
-          params: {
-            query: {
-              inTransitOnly: true,
-              ...(typeof toWarehouseId === 'number' ? { toWarehouseId } : {}),
-              size: 20,
+    queryFn: async ({ signal }) => {
+      const { rows } = await readEveryPage((page) =>
+        runRequest(() =>
+          client.GET('/logistics/stock-transfers', {
+            params: {
+              query: {
+                inTransitOnly: true,
+                ...(typeof toWarehouseId === 'number' ? { toWarehouseId } : {}),
+                page,
+                size: UNFINISHED_PAGE_SIZE,
+                withLines: true,
+              },
             },
-          },
-        }),
+            signal,
+          }),
+        ),
       );
 
-      return Promise.all(
-        found.items.map(async (transfer) => {
-          const lines = await runRequest(() =>
-            client.GET('/logistics/stock-transfers/{stockTransferId}/lines', {
-              params: { path: { stockTransferId: transfer.stockTransferId } },
-            }),
-          );
-
-          return { transfer, lines: lines.items };
-        }),
-      );
+      return withLines(client, rows);
     },
   });
 };

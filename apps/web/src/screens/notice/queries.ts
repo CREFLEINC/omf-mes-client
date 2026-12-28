@@ -2,6 +2,7 @@ import type { components } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { requireIfMatch, useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest } from '../../patterns/request';
 import type { NoticeFilters } from './filters';
@@ -17,7 +18,6 @@ type Notice = components['schemas']['Notice'];
 type NoticeCreate = components['schemas']['NoticeCreate'];
 
 export const PAGE_SIZE = 100;
-export const ACK_PAGE_SIZE = 50;
 
 export const noticeKeys = {
   all: ['notice'] as const,
@@ -54,7 +54,7 @@ export const useNotices = (
 
   return useQuery({
     queryKey: noticeKeys.list(filters, size),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/app/notices', {
           params: {
@@ -72,6 +72,7 @@ export const useNotices = (
               size: size ?? PAGE_SIZE,
             },
           },
+          signal,
         }),
       ).then((data) => ({
         items: data.items.map(toNoticeView),
@@ -86,11 +87,11 @@ export const useNoticeDetail = (noticeId: number | null): UseQueryResult<NoticeV
   return useQuery({
     queryKey: noticeKeys.detail(noticeId),
     enabled: noticeId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (noticeId === null) throw new Error('공지를 고르기 전에는 상세를 조회하지 않습니다.');
 
       return runRequest(() =>
-        client.GET('/app/notices/{noticeId}', { params: { path: { noticeId } } }),
+        client.GET('/app/notices/{noticeId}', { params: { path: { noticeId } }, signal }),
       ).then(toNoticeView);
     },
   });
@@ -106,16 +107,19 @@ export const useAcknowledgements = (
   return useQuery({
     queryKey: noticeKeys.acks(noticeId, pendingOnly),
     enabled: enabled && noticeId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (noticeId === null) throw new Error('공지를 고르기 전에는 확인 현황을 조회하지 않습니다.');
 
-      return runRequest(() =>
-        client.GET('/app/notices/{noticeId}/acknowledgements', {
-          params: {
-            path: { noticeId },
-            query: { ...(pendingOnly ? { pendingOnly: true } : {}), page: 1, size: ACK_PAGE_SIZE },
-          },
-        }),
+      return fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/app/notices/{noticeId}/acknowledgements', {
+            params: {
+              path: { noticeId },
+              query: { ...(pendingOnly ? { pendingOnly: true } : {}), page, size },
+            },
+            signal,
+          }),
+        ),
       ).then((data) => ({
         items: data.items.map(toAckView),
         page: data.page,
@@ -133,7 +137,7 @@ export const useUnacknowledgedByMe = (notice: NoticeView | null): UseQueryResult
   return useQuery({
     queryKey: noticeKeys.unacknowledged(noticeId),
     enabled: notice !== null && notice.statusCode === 'PUBLISHED',
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (notice === null) throw new Error('공지를 고르기 전에는 확인 여부를 조회하지 않습니다.');
 
       return runRequest(() =>
@@ -146,6 +150,7 @@ export const useUnacknowledgedByMe = (notice: NoticeView | null): UseQueryResult
               size: UNACKNOWLEDGED_PROBE_SIZE,
             },
           },
+          signal,
         }),
       ).then((data) => data.items.some((item) => item.noticeId === notice.noticeId));
     },

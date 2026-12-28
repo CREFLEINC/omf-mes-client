@@ -2,7 +2,6 @@ import type { components } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { INSPECTION_HUB_COUNTS_KEY } from '../../patterns/inspection-hub-counts';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest, type ApiCallResult } from '../../patterns/request';
 import { iqcInspectionKeys } from '../iqc-inspection/queries';
@@ -34,10 +33,11 @@ export const useShipmentOqcRequest = (
   return useQuery({
     queryKey: shipmentOqcKeys.detail(inspectionRequestId ?? 0),
     enabled: inspectionRequestId !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/inspection-requests/{inspectionRequestId}', {
           params: { path: { inspectionRequestId: inspectionRequestId as number } },
+          signal,
         }),
       ),
   });
@@ -108,10 +108,11 @@ export const useShipmentRequestRef = (
   const request = useQuery({
     queryKey: shipmentOqcKeys.shipmentRequest(shipmentRequestId ?? 0),
     enabled: shipmentRequestId !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/logistics/shipment-requests/{shipmentRequestId}', {
           params: { path: { shipmentRequestId: shipmentRequestId as number } },
+          signal,
         }),
       ),
   });
@@ -173,7 +174,6 @@ export const useSaveShipmentResult = (
       oqcInspectionKeys.queues(),
       oqcInspectionKeys.serialRecords(id),
       [...iqcInspectionKeys.all, 'measurements'],
-      INSPECTION_HUB_COUNTS_KEY,
       ['inspection-history', id],
     ],
     knownFields: [],

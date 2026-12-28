@@ -17,6 +17,7 @@ import { displayUom } from '../../patterns/uom-display';
 import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
 import { Select } from '../../patterns/select';
+import { toleranceText } from '../../patterns/tolerance-text';
 
 import { BOOLEAN_DATA_TYPE } from './code-options';
 import { NUMERIC_DATA_TYPE, XRF_DATA_TYPE } from './item-validation';
@@ -72,11 +73,7 @@ export const specLayers = (draft: ItemDraft, unit: string | null): [string, stri
           : null;
   if (target === null) return [range === null ? t.values.empty : withUnit(range), null];
   if (lower === null || upper === null) return [withUnit(fmt(target)), range];
-  const plus = Number((upper - target).toFixed(6));
-  const minus = Number((target - lower).toFixed(6));
-  const nominal =
-    plus === minus ? `${fmt(target)} ±${fmt(plus)}` : `${fmt(target)} +${fmt(plus)}/-${fmt(minus)}`;
-  return [withUnit(nominal), range];
+  return [withUnit(toleranceText(target, lower, upper)), range];
 };
 
 export const tolPlusOf = (draft: ItemDraft): string => {

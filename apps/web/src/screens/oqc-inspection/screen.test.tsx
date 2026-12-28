@@ -119,6 +119,20 @@ const renderScreen = (options: ScreenOptions = {}) => {
       });
     }
 
+    if (path === '/quality/defect-codes') {
+      const defectCode = (id: number, name: string, parentDefectCodeId: number | null) => ({
+        defectCodeId: id,
+        defectCode: `D${String(id)}`,
+        defectName: name,
+        parentDefectCodeId,
+        isActive: true,
+      });
+      return jsonResponse({
+        items: [defectCode(1, '외관', null), defectCode(11, '긁힘', 1)],
+        page: { page: 1, size: 200, totalItems: 2, totalPages: 1 },
+      });
+    }
+
     if (path === '/mdm/code-values') {
       codeValueCalls += 1;
 
@@ -417,6 +431,62 @@ const pickJudgment = async (user: ReturnType<typeof userEvent.setup>, label: str
 };
 
 describe('OqcInspectionScreen — LOT 대상 의뢰', () => {
+  it('검사 항목을 비워도 판정을 저장하고, 일부만 넣은 XRF 부위는 막는다(#2857)', async () => {
+    const user = userEvent.setup();
+    const part = 'RoHS XRF ① 몸체';
+    const { lotSaves } = renderScreen({
+      route: `/?ir=${String(lotRequest.inspectionRequestId)}`,
+      extraRequests: [lotRequest],
+      items: [
+        {
+          inspectionItemSpecId: 7701,
+          inspectionPlanVersionId: 3101,
+          sequenceNo: 10,
+          inspectionItemCode: 'XRF1',
+          inspectionItemName: part,
+          dataTypeCode: 'XRF',
+          measurementCount: 1,
+          requiredFlag: true,
+          automaticJudgment: true,
+          xrfMaterialId: 1,
+          xrfMaterialName: '수지 · PE',
+          xrfLimits: [
+            { elementCode: 'Cd', upperLimitPpm: 70 },
+            { elementCode: 'Pb', upperLimitPpm: 700 },
+          ],
+        },
+        {
+          inspectionItemSpecId: 7702,
+          inspectionPlanVersionId: 3101,
+          sequenceNo: 20,
+          inspectionItemCode: 'APPEAR',
+          inspectionItemName: '외관',
+          dataTypeCode: 'TEXT',
+          measurementCount: 1,
+          requiredFlag: true,
+          automaticJudgment: false,
+        },
+      ],
+    });
+    const cell = await screen.findByRole('textbox', {
+      name: messages.partsIqcInspection.xrf.cell(part, 'Cd'),
+    });
+
+    await pickJudgment(user, '합격');
+    expect(screen.getByText(t.result.saveNoteWithUnjudged(2))).toBeInTheDocument();
+    await user.type(cell, '10');
+    expect(screen.getByRole('button', { name: t.result.save })).toBeDisabled();
+    await user.clear(cell);
+    await user.click(screen.getByRole('button', { name: t.result.save }));
+    await pressSaveInDialog(user);
+
+    await waitFor(() => expect(lotSaves).toHaveLength(1));
+    await expect(lotSaves[0]?.clone().json()).resolves.toMatchObject({
+      overallJudgmentCode: 'ACCEPTED',
+      measurements: [],
+    });
+  });
+
   it('수량 칸은 LOT 수량으로 잠기고 판정을 LOT 판정 경로로 저장한다', async () => {
     const user = userEvent.setup();
     const { lotSaves, saves } = renderScreen({
@@ -467,5 +537,65 @@ describe('OqcInspectionScreen — LOT 대상 의뢰', () => {
     const body = (await lotSaves[0]?.clone().json()) as Record<string, unknown>;
     expect(body.overallJudgmentCode).toBe('ACCEPTED');
     expect(typeof body.reinspectionReasonCode).toBe('string');
+  });
+
+  it('합격 판정에도 불량 유형과 수량을 함께 보내고, 덜 채운 줄이 있으면 저장을 막는다', async () => {
+    const user = userEvent.setup();
+    const { lotSaves } = renderScreen({
+      route: `/?ir=${String(lotRequest.inspectionRequestId)}`,
+      extraRequests: [lotRequest],
+    });
+
+    await screen.findByLabelText(t.result.fields.accepted);
+    await pickJudgment(user, '합격');
+    const add = await screen.findByRole('button', { name: messages.defectReason.add });
+    await waitFor(() => expect(add).toBeEnabled());
+    await user.click(add);
+    await user.type(screen.getByLabelText(messages.defectReason.qty), '6');
+    expect(screen.getByRole('button', { name: t.result.save })).toBeDisabled();
+
+    await user.click(screen.getByRole('combobox', { name: messages.defectReason.code }));
+    await user.click(screen.getByRole('option', { name: /긁힘/u }));
+    await user.click(screen.getByRole('button', { name: t.result.save }));
+    await pressSaveInDialog(user);
+
+    await waitFor(() => expect(lotSaves).toHaveLength(1));
+    const body = (await lotSaves[0]?.clone().json()) as object;
+    expect(body).toMatchObject({
+      overallJudgmentCode: 'ACCEPTED',
+      defects: [{ defectCodeId: 11, defectQty: 6 }],
+    });
+    expect(body).not.toHaveProperty('removedQty');
+  });
+
+  it('POP 에서 불량을 빼고 채운 판정은 불량 실적 · 뺀 LOT · 채운 LOT 을 보인다', async () => {
+    renderScreen({
+      route: `/?ir=${String(lotRequest.inspectionRequestId)}`,
+      extraRequests: [lotRequest],
+      rounds: {
+        [lotRequest.inspectionRequestId]: [
+          {
+            ...heldLotRound,
+            overallJudgmentCode: 'ACCEPTED',
+            defects: [
+              {
+                defectRecordId: 1,
+                defectCodeId: 11,
+                defectCode: 'SCR',
+                defectName: '긁힘',
+                defectQty: 6,
+              },
+            ],
+            removedQty: 2,
+            defectLot: { lotId: 9202, lotNo: 'SYN-LOT-1', qty: 2, totalQty: 2 },
+            refills: [{ sourceLotId: 9111, sourceLotNo: 'SYN-LOT-SOURCE', qty: 2 }],
+          },
+        ],
+      },
+    });
+
+    expect(await screen.findByText(/^긁힘 6/u)).toBeInTheDocument();
+    expect(screen.getByText(/^SYN-LOT-1, 2/u)).toBeInTheDocument();
+    expect(screen.getByText(/^SYN-LOT-SOURCE, 2/u)).toBeInTheDocument();
   });
 });

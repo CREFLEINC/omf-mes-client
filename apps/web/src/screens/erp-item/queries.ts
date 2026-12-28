@@ -1,8 +1,10 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { masterName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
 import type { ErpItemListResult, SelectOption } from './types';
 
 export interface ErpItemListQuery {
@@ -25,8 +27,8 @@ export const useErpItemList = (query: ErpItemListQuery): UseQueryResult<ErpItemL
 
   return useQuery({
     queryKey: erpItemKeys.list(query),
-    queryFn: async () => {
-      const data = await runRequest(() => client.GET('/mdm/items', { params: { query } }));
+    queryFn: async ({ signal }) => {
+      const data = await runRequest(() => client.GET('/mdm/items', { params: { query }, signal }));
       return { items: data.items, page: data.page };
     },
   });
@@ -49,12 +51,11 @@ export const useItemTypeLookup = (): CodeLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: erpItemKeys.itemTypes,
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: 'ITEM_TYPE', includeInactive: true, size: 100 } },
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: 'ITEM_TYPE',
+        includeInactive: true,
+      });
       return data.items.map((value) => ({
         value: value.code,
         label: masterName(value, value.codeName),
@@ -68,10 +69,8 @@ export const useUomLookup = (): CodeLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: erpItemKeys.uoms,
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchUomList(context, client);
       return data.items.map((item) => ({ value: String(item.uomId), label: item.uomCode }));
     },
   });

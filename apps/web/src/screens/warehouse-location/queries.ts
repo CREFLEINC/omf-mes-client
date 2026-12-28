@@ -2,6 +2,8 @@ import type { components } from '@omf-mes/api-client';
 import { useQuery, type QueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchBusinessUnitList } from '../../patterns/business-unit-list';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { type Session, sessionKeys } from '../../patterns/session';
 import { warehouseListQuery } from '../../patterns/warehouse-filter-bar';
@@ -10,6 +12,9 @@ import { CODE_GROUPS } from './code-options';
 import type { Location, LocationItem, LookupEntry, LookupSources, WarehouseFilters } from './types';
 import { SYSTEM_REISSUE_REASON_CODES } from '../../patterns/reissue-reasons';
 import { localName } from '../../patterns/master-name';
+import { fetchPlantList } from '../../patterns/plant-list';
+import { fetchUomList } from '../../patterns/uom-list';
+import { WAREHOUSE_LIST_KEY, fetchWarehouseList } from '../../patterns/warehouse-list';
 
 type PageMeta = components['schemas']['PageMeta'];
 type Warehouse = components['schemas']['Warehouse'];
@@ -39,12 +44,8 @@ export const useInProcessWarehouses = (enabled: boolean): UseQueryResult<Warehou
     queryKey: [...warehouseKeys.all, 'in-process'] as const,
     enabled,
     staleTime: 0,
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/warehouses', {
-          params: { query: { warehouseTypeCode: 'IN_PROCESS', size: 200 } },
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchWarehouseList(context, client, { warehouseTypeCode: 'IN_PROCESS' });
       return data.items;
     },
   });
@@ -62,12 +63,13 @@ export const useWarehouseList = (
   return useQuery({
     queryKey: warehouseKeys.list(filters),
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/warehouses', {
           params: {
             query: warehouseListQuery(filters),
           },
+          signal,
         }),
       ),
   });
@@ -81,13 +83,13 @@ export const useWarehouseDetail = (
   return useQuery({
     queryKey: warehouseKeys.detail(warehouseId ?? 0),
     enabled: warehouseId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (warehouseId === null) {
         throw new Error('창고를 고르기 전에는 상세를 조회하지 않습니다.');
       }
 
       return runRequest(() =>
-        client.GET('/mdm/warehouses/{warehouseId}', { params: { path: { warehouseId } } }),
+        client.GET('/mdm/warehouses/{warehouseId}', { params: { path: { warehouseId } }, signal }),
       );
     },
   });
@@ -104,12 +106,22 @@ const LAYOUT_KEY = ['warehouse-layout', 'layout'] as const;
 const LAYOUT_LOCATIONS_KEY = ['warehouse-layout', 'locations'] as const;
 const LAYOUT_WAREHOUSE_LOOKUPS_KEY = ['warehouse-layout-lookups'] as const;
 
-export const LOCATION_WRITE_KEYS = [locationKeys.all, LAYOUT_KEY, LAYOUT_LOCATIONS_KEY] as const;
-export const WAREHOUSE_WRITE_KEYS = [warehouseKeys.all, LAYOUT_WAREHOUSE_LOOKUPS_KEY] as const;
+export const LOCATION_WRITE_KEYS = [
+  locationKeys.all,
+  LAYOUT_KEY,
+  LAYOUT_LOCATIONS_KEY,
+  WAREHOUSE_LIST_KEY,
+] as const;
+export const WAREHOUSE_WRITE_KEYS = [
+  warehouseKeys.all,
+  LAYOUT_WAREHOUSE_LOOKUPS_KEY,
+  WAREHOUSE_LIST_KEY,
+] as const;
 
-export const invalidateLayoutAfterLocationWrite = (queryClient: QueryClient): void => {
+export const invalidateOtherScreensAfterLocationWrite = (queryClient: QueryClient): void => {
   void queryClient.invalidateQueries({ queryKey: LAYOUT_KEY });
   void queryClient.invalidateQueries({ queryKey: LAYOUT_LOCATIONS_KEY });
+  void queryClient.invalidateQueries({ queryKey: WAREHOUSE_LIST_KEY });
 };
 
 export const warehouseStockKeys = {
@@ -130,19 +142,14 @@ export const useZoneStockLocations = (warehouseId: number, enabled: boolean): St
     enabled,
     staleTime: 0,
     retry: false,
-    queryFn: async () => {
-      const result = await fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/inventory/balances', {
-            params: { query: { warehouseId, groupBy: 'LOCATION', page, size } },
-          }),
-        ),
+    queryFn: async ({ signal }) => {
+      const { locationIds, inTransitLocationIds } = await runRequest(() =>
+        client.GET('/inventory/stocked-locations', {
+          params: { query: { warehouseId } },
+          signal,
+        }),
       );
-      return new Set(
-        result.items.flatMap((row) =>
-          row.locationId === null || row.locationId === undefined ? [] : [row.locationId],
-        ),
-      );
+      return new Set([...locationIds, ...inTransitLocationIds]);
     },
   });
 
@@ -160,12 +167,12 @@ export const useWarehouseStockSummary = (
     enabled: enabled && warehouseId !== null,
     staleTime: 0,
     retry: false,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (warehouseId === null) {
         throw new Error('창고를 고르기 전에는 재고를 조회하지 않습니다.');
       }
       const page = await runRequest(() =>
-        client.GET('/inventory/balances', { params: { query: { warehouseId, size: 1 } } }),
+        client.GET('/inventory/balances', { params: { query: { warehouseId, size: 1 } }, signal }),
       );
       return page.summary;
     },
@@ -186,7 +193,7 @@ export const useLocationList = (
   return useQuery({
     queryKey: locationKeys.list(warehouseId ?? 0, q),
     enabled: warehouseId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (warehouseId === null) {
         throw new Error('창고를 고르기 전에는 Location을 조회하지 않습니다.');
       }
@@ -209,6 +216,7 @@ export const useLocationList = (
                 size: pageSize,
               },
             },
+            signal,
           }),
         );
         items.push(...page.items);
@@ -237,13 +245,13 @@ export const useLocationDetail = (
     enabled: locationId !== null,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (locationId === null) {
         throw new Error('편집할 Location을 고르기 전에는 상세를 조회하지 않습니다.');
       }
 
       return runRequest(() =>
-        client.GET('/mdm/locations/{locationId}', { params: { path: { locationId } } }),
+        client.GET('/mdm/locations/{locationId}', { params: { path: { locationId } }, signal }),
       );
     },
   });
@@ -257,13 +265,16 @@ export const useLocationItems = (locationId: number | null): UseQueryResult<Loca
     enabled: locationId !== null,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (locationId === null) {
         throw new Error('위치를 고르기 전에는 지정 품목을 조회하지 않습니다.');
       }
 
       const result = await runRequest(() =>
-        client.GET('/mdm/locations/{locationId}/items', { params: { path: { locationId } } }),
+        client.GET('/mdm/locations/{locationId}/items', {
+          params: { path: { locationId } },
+          signal,
+        }),
       );
       return result.items;
     },
@@ -294,8 +305,7 @@ export const usePlantRows = (): UseQueryResult<components['schemas']['Plant'][]>
 
   return useQuery({
     queryKey: lookupKeys.list('plants'),
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/plants', { params: { query: { includeInactive: true } } })),
+    queryFn: (context) => fetchPlantList(context, client, { includeInactive: true }),
     select: (data) => data.items,
   });
 };
@@ -305,33 +315,24 @@ export const useLookupOptions = (): LookupResult => {
 
   const plants = useQuery({
     queryKey: lookupKeys.list('plants'),
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/plants', { params: { query: { includeInactive: true } } })),
+    queryFn: (context) => fetchPlantList(context, client, { includeInactive: true }),
   });
 
   const businessUnits = useQuery({
     queryKey: lookupKeys.list('business-units'),
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/business-units', { params: { query: { includeInactive: true } } }),
-      ),
+    queryFn: (context) => fetchBusinessUnitList(context, client, { includeInactive: true }),
   });
 
   const uoms = useQuery({
     queryKey: lookupKeys.list('uoms'),
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } })),
+    queryFn: (context) => fetchUomList(context, client),
   });
 
   const useCodeGroup = (codeGroupCode: string) =>
     useQuery({
       queryKey: lookupKeys.list(`code-values:${codeGroupCode}`),
-      queryFn: () =>
-        runRequest(() =>
-          client.GET('/mdm/code-values', {
-            params: { query: { codeGroupCode, includeInactive: true, page: 1, size: 200 } },
-          }),
-        ),
+      queryFn: (context) =>
+        fetchCodeValueList(context, client, { codeGroupCode, includeInactive: true }),
     });
 
   const warehouseTypes = useCodeGroup(CODE_GROUPS.warehouseType);
@@ -423,7 +424,7 @@ export const useLatestLocationLabel = (
 
   return useQuery({
     queryKey: locationLabelKeys.of(locationId),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const result = await runRequest(() =>
         client.GET('/app/document-issues', {
           params: {
@@ -435,6 +436,7 @@ export const useLatestLocationLabel = (
               size: 50,
             },
           },
+          signal,
         }),
       );
       return result.items.reduce<DocumentIssue | null>(

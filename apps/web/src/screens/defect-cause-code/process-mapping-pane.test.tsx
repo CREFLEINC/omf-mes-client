@@ -67,29 +67,26 @@ const createRecordingFetch = (
 const mappingPath = (defectCodeId: number): string =>
   `${DEFECT_LIST_PATH}/${String(defectCodeId)}/processes`;
 
+const linkedDefects = defectCodeFixtures.map((defect) => ({
+  ...defect,
+  referenceCount: 0,
+  processes:
+    defect.defectCodeId === 1002
+      ? [{ defectCodeId: 1002, processId: 3001, processName: '사출' }]
+      : [],
+}));
+
 const baseRoutes = (defectTotal = defectCodeFixtures.length): StubRoute[] => [
   {
     match: (request) =>
       request.method === 'GET' && new URL(request.url).pathname === DEFECT_LIST_PATH,
-    respond: () => jsonResponse(listBody(defectCodeFixtures, defectTotal)),
+    respond: () => jsonResponse(listBody(linkedDefects, defectTotal)),
   },
   {
     match: (request) =>
       request.method === 'GET' && new URL(request.url).pathname === PROCESS_LIST_PATH,
     respond: () => jsonResponse(listBody(processFixtures)),
   },
-  ...[1002, 1003, 1005, 1007].map<StubRoute>((defectCodeId) => ({
-    match: (request) =>
-      request.method === 'GET' && new URL(request.url).pathname === mappingPath(defectCodeId),
-    respond: () =>
-      jsonResponse(
-        listBody(
-          defectCodeId === 1002
-            ? [{ defectCodeId: 1002, processId: 3001, processName: '사출' }]
-            : [],
-        ),
-      ),
-  })),
 ];
 
 const renderMapping = (
@@ -170,11 +167,6 @@ describe('DefectCauseCodeScreen — 공정 연결 (2026-12-09 입고 관리 짜�
     const { requests } = renderMapping([
       paged(DEFECT_LIST_PATH, defectCodeFixtures, [lateDefect]),
       paged(PROCESS_LIST_PATH, processFixtures, [lateProcess]),
-      {
-        match: (request) =>
-          request.method === 'GET' && new URL(request.url).pathname === mappingPath(1010),
-        respond: () => jsonResponse(listBody([])),
-      },
     ]);
 
     expect(await within(await findList()).findByText('OP-PKG')).toBeInTheDocument();
@@ -223,11 +215,6 @@ describe('DefectCauseCodeScreen — 공정 연결 (2026-12-09 입고 관리 짜�
               },
             ]),
           ),
-      },
-      {
-        match: (request) =>
-          request.method === 'GET' && new URL(request.url).pathname === mappingPath(1101),
-        respond: () => jsonResponse(listBody([])),
       },
     ]);
 
@@ -314,12 +301,21 @@ describe('DefectCauseCodeScreen — 공정 연결 (2026-12-09 입고 관리 짜�
           new URL(request.url).pathname === `${mappingPath(1003)}/3001`,
         respond: () => new Response(null, { status: 204 }),
       },
-      ...[1002, 1003].map<StubRoute>((defectCodeId) => ({
+      {
         match: (request) =>
-          request.method === 'GET' && new URL(request.url).pathname === mappingPath(defectCodeId),
+          request.method === 'GET' && new URL(request.url).pathname === DEFECT_LIST_PATH,
         respond: () =>
-          jsonResponse(listBody([{ defectCodeId, processId: 3001, processName: '사출' }])),
-      })),
+          jsonResponse(
+            listBody(
+              linkedDefects.map((defect) => ({
+                ...defect,
+                processes: [
+                  { defectCodeId: defect.defectCodeId, processId: 3001, processName: '사출' },
+                ],
+              })),
+            ),
+          ),
+      },
     ]);
 
     await user.click(await screen.findByRole('button', { name: /^DF-10 · 사출 · 연결됨$/ }));

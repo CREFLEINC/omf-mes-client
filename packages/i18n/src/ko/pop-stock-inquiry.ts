@@ -8,7 +8,7 @@ export const popStockInquiry = {
 
   scan: {
     label: '품목코드, LOT 번호, 위치 스캔',
-    manualLabel: '품목코드, LOT 번호, 위치',
+    manualLabel: '품목코드, 품목명, LOT 번호, 위치',
     needsWarehouse: '위치를 조회하려면 창고를 먼저 선택해 주세요.',
     notFound: (value: string): string => `해당하는 품목, LOT, 위치가 없습니다 (${value}).`,
     failed: '조회하지 못했습니다. 연결을 확인하고 다시 스캔해 주세요.',
@@ -71,6 +71,7 @@ export const popStockInquiry = {
   },
 
   includeZero: '재고 0 포함',
+  blockedOnly: '보류만 보기',
 
   columns: {
     no: 'No.',
@@ -121,6 +122,16 @@ export const popStockInquiry = {
     selectAll: '전체 선택',
   },
 
+  lotHistory: {
+    title: 'LOT 입출고 내역',
+    at: '일시',
+    type: '구분',
+    qty: '수량',
+    transactionNo: '수불 번호',
+    empty: '입출고 내역이 없습니다.',
+    loadFailed: '입출고 내역을 불러오지 못했습니다.',
+  },
+
   bar: {
     label: '재고 조회 작업',
     awaiting: '라벨을 다시 출력할 LOT을 선택해 주세요.',
@@ -146,6 +157,7 @@ export const popStockInquiry = {
     materials: '이 완제품에 필요한 자재가 없습니다.',
     noBom: '이 완제품에 등록된 기본 BOM이 없습니다.',
     items: '재고가 있는 품목이 없습니다.',
+    blocked: '보류 재고가 없습니다.',
     locations: '위치가 없습니다.',
     awaitingItem: '품목을 선택하면 LOT과 위치가 표시됩니다.',
     awaitingLocation: '위치를 선택하면 해당 위치의 재고가 표시됩니다.',

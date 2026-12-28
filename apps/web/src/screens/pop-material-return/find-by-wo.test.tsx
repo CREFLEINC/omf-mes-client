@@ -14,12 +14,14 @@ import {
   woLotOf,
   workOrderOf,
 } from './test-kit';
+import { calendarWeek } from '../pop-work-history/period';
 
 const t = messages.materialReturn;
 const B_S1 = 'SYN-M00000220261127000041';
 
 beforeEach(() => {
   globalThis.localStorage.clear();
+  rememberPopViewMode('pop');
 });
 
 afterEach(() => {
@@ -173,6 +175,11 @@ describe('P-01-03 W/O 로 찾기', () => {
     await within(label).findByText(B_S1);
     expect(within(label).getByText('40 EA')).toBeTruthy();
     expect(within(label).queryByText('300 EA')).toBeNull();
+    expect(
+      sent
+        .filter((each) => each.path === '/logistics/split-material-lots')
+        .map((each) => [each.search.get('lotIds'), each.search.get('labelState')]),
+    ).toEqual([['541', 'UNPRINTED']]);
     await user.click(within(label).getByRole('button', { name: t.label.print }));
     await screen.findByText(t.label.printed(1));
 
@@ -307,6 +314,64 @@ describe('P-01-03 반납 입고 PC 모드', () => {
     expect(body.lines.find((line) => line.lotId === 539)?.returnQty).toBe(40);
   });
 
+  it('작업지시는 100건씩 받고, 쪽을 넘기면 고른 작업지시를 푼다', async () => {
+    const user = userEvent.setup();
+    const { sent } = renderReturn({
+      workOrders: () => WORK_ORDERS,
+      workOrderTotal: 150,
+      workOrderLots: () => LOTS,
+    });
+    const listCalls = () =>
+      sent
+        .filter((each) => each.path === '/production/material-returns/work-orders')
+        .map((each) => [each.search.get('page'), each.search.get('size')]);
+
+    await user.click(await screen.findByText('WO-SYN-0011'));
+    await screen.findByRole('checkbox', { name: t.pc.selectLot(LOTS[0]?.lotNo ?? '') });
+    await user.click(screen.getByRole('button', { name: messages.screenPatterns.pageNav.next }));
+    await waitFor(() => {
+      expect(listCalls()).toEqual([
+        ['1', '100'],
+        ['2', '100'],
+      ]);
+    });
+    expect(
+      screen.queryByRole('checkbox', { name: t.pc.selectLot(LOTS[0]?.lotNo ?? '') }),
+    ).toBeNull();
+  });
+
+  it('최근 출고 기간을 서버에 보내고 보고 있는 쪽만 받는다', async () => {
+    const user = userEvent.setup();
+    const words = messages.popWorkHistory.period;
+    const { from, to } = calendarWeek();
+    const { sent } = renderReturn({ workOrders: () => WORK_ORDERS, workOrderTotal: 150 });
+    const listCalls = () =>
+      sent
+        .filter((each) => each.path === '/production/material-returns/work-orders')
+        .map((each) => [
+          each.search.get('page'),
+          each.search.get('size'),
+          each.search.get('lastIssuedDateFrom'),
+          each.search.get('lastIssuedDateTo'),
+        ]);
+
+    await screen.findByText('WO-SYN-0011');
+    const [field] = screen.getAllByRole('group', { name: words.by.lastShipped });
+    await user.click(within(field as HTMLElement).getByRole('button', { name: words.units.week }));
+    await waitFor(() => {
+      expect(listCalls()).toHaveLength(2);
+    });
+    await user.click(
+      await screen.findByRole('button', { name: messages.screenPatterns.pageNav.next }),
+    );
+    await waitFor(() => {
+      expect(listCalls()).toEqual([
+        ['1', '100', null, null],
+        ['1', '100', from, to],
+        ['2', '100', from, to],
+      ]);
+    });
+  });
   it('#2772 작업지시로 고른 LOT 은 그 W/O 몫의 생산 POP 반납 수량으로 채운다', async () => {
     const user = userEvent.setup();
     renderReturn({

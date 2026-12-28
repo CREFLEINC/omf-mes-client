@@ -1,12 +1,14 @@
+import { getItem } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { masterName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
 import type { SelectOption } from './types';
 import { useAllPartners, type AllPartners } from '../../patterns/all-partners';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
+import { fetchUomList } from '../../patterns/uom-list';
 
 const t = messages.erpSalesOrder;
 
@@ -70,10 +72,8 @@ export const useUomLookup = (enabled: boolean): NameLookup => {
   const query = useQuery({
     queryKey: lookupKeys.uoms,
     enabled,
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchUomList(context, client);
       return data.items.map((item) => ({ value: String(item.uomId), label: item.uomCode }));
     },
   });
@@ -90,14 +90,11 @@ export const useCodeLookup = (codeGroupCode: string, enabled = true): CodeLookup
   const query = useQuery({
     queryKey: lookupKeys.code(codeGroupCode),
     enabled,
-    queryFn: async () => {
-      const data = await fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/mdm/code-values', {
-            params: { query: { codeGroupCode, includeInactive: true, page, size } },
-          }),
-        ),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode,
+        includeInactive: true,
+      });
       return data.items.map((value) => ({
         value: value.code,
         label: masterName(value, value.codeName),
@@ -128,8 +125,7 @@ export const useItemNames = (itemIds: readonly number[]): ((itemId: number) => s
   const results = useQueries({
     queries: uniqueIds.map((itemId) => ({
       queryKey: lookupKeys.item(itemId),
-      queryFn: () =>
-        runRequest(() => client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } })),
+      queryFn: () => runRequest(() => getItem(client, itemId)),
     })),
   });
   const labels = new Map(

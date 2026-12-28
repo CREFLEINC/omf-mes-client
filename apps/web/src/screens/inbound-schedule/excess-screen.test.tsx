@@ -200,7 +200,7 @@ describe('InboundExcessScreen — 초과분 발주 연결 탭', () => {
 });
 
 describe('InboundExcessScreen — 입하 LOT(새 흐름)의 P/O 없음', () => {
-  it('입하 마감한 입하 LOT 의 P/O 없음을 옛 입하 줄과 함께 보이고, 공장마다 입하 완료 · 새 흐름만 부른다', async () => {
+  it('입하 마감한 입하 LOT 의 P/O 없음을 옛 입하 줄과 함께 보이고, 공장마다 입하 완료 · 새 흐름 · P/O 없음이 남은 것만 부른다', async () => {
     const queries: URLSearchParams[] = [];
     renderTab([lotsRoute([excessLotFixture()], queries), excessListRoute([excessFixture()])]);
 
@@ -210,6 +210,7 @@ describe('InboundExcessScreen — 입하 LOT(새 흐름)의 P/O 없음', () => {
     expect(queries.map((query) => query.get('plantId')).sort()).toEqual(['8201', '8202']);
     expect(queries[0]?.get('statusCode')).toBe('RECEIVED');
     expect(queries[0]?.get('erpSendModeCode')).toBe('ON_FINALIZE');
+    expect(queries.every((query) => query.get('hasUnallocated') === 'true')).toBe(true);
   });
 
   it('입하 LOT 을 고르면 그 후보를 보이고, 연결하면 지금 배정에 새 라인을 더해 통째로 저장한다', async () => {

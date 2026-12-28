@@ -1,7 +1,9 @@
 import { AlertBanner, Select } from '@crefle/web-ui';
+import type { ManagedWarehouse } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { playErrorTone } from '../../patterns/error-tone';
+import { useResetAfterSend } from '../../patterns/reset-after-send';
 import { signal } from '../../patterns/scan-feedback';
 import { ScanZone } from '../../patterns/scan-zone';
 
@@ -20,32 +22,43 @@ import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useUnsavedGuard } from '../../patterns/unsaved-guard';
 import { useTerminalWarehouse } from '../../patterns/terminal-warehouse';
+import { SwitchWarehouseDialog, useWarehouseChoice } from '../../patterns/warehouse-choice';
 import { receivesTransfersWithIssues } from '../../patterns/warehouse-types';
+import {
+  waitingNotice,
+  WorkResult,
+  useWorkResult,
+  workedItemsText,
+} from '../../patterns/work-result';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { TransferArrival } from './arrival';
+import { DispatchCancelPanel } from './dispatch-cancel-panel';
 import {
   useArrivalWarehouseId,
   useLotBalances,
+  unfinishedTransfersKey,
   useUnfinishedTransfers,
   useWarehouses,
   transferWithLot,
   type UnfinishedTransfer,
 } from './queries';
-import { useSendTransfer, type Outcome } from './send';
+import { useSendTransfer } from './send';
 import { TransferSheet } from './transfer-sheet';
 import { qtyFieldId, TransferTally } from './transfer-tally';
 import {
   DEFECT_RETURN,
   MOVE_LABEL,
   NORMAL,
+  ARRIVE_LABEL,
   SHIP_LABEL,
   byDestinationOrder,
   canShip,
   heldLines,
   isInterPlant,
+  notYetArrived,
   isSameWarehouse,
   mixedSourceWarehouses,
   partLotLines,
@@ -61,6 +74,7 @@ import './screen.css';
 import '../../patterns/list-box.css';
 
 const t = messages.stockTransfer;
+const wr = messages.workResult;
 
 const TYPES: { value: TransferType; label: string }[] = [
   { value: NORMAL, label: t.type.normal },
@@ -91,11 +105,14 @@ export const StockTransferScreen = () => {
     found: UnfinishedTransfer;
     firstLotId: number | null;
   } | null>(null);
-  const [outcome, setOutcome] = useState<Outcome | null>(null);
-  const [shipNotice, setShipNotice] = useState(false);
+  const [rejected, setRejected] = useState(false);
+  const [arrivedIds, setArrivedIds] = useState<ReadonlySet<number>>(new Set());
+  const workResult = useWorkResult();
   const [saveFailed, setSaveFailed] = useState(false);
-  const [oqcBlocked, setOqcBlocked] = useState<string | null>(null);
+  const [lotBlocked, setLotBlocked] = useState<string | null>(null);
   const [keypadFor, setKeypadFor] = useState<number | null>(null);
+  const [elsewhere, setElsewhere] = useState<{ to: ManagedWarehouse; lotNo: string } | null>(null);
+  const [cancelling, setCancelling] = useState(false);
   const inFlight = useRef(false);
   const linesRef = useRef<DraftLine[]>([]);
   linesRef.current = lines;
@@ -103,8 +120,14 @@ export const StockTransferScreen = () => {
   const warehouses = useWarehouses();
   const sendOnly = receivesTransfersWithIssues(useTerminalWarehouse()?.typeCode);
   const arrivalWarehouseId = useArrivalWarehouseId();
+  const { managed, change: changeWarehouse } = useWarehouseChoice();
   const unfinished = useUnfinishedTransfers(sendOnly ? undefined : arrivalWarehouseId);
-  const arrivals = sendOnly ? undefined : unfinished.data;
+  const waitingArrivals = useMemo(
+    () => notYetArrived(unfinished.data ?? [], pendingOf(ARRIVE_LABEL), arrivedIds),
+    [unfinished.data, pendingOf, arrivedIds],
+  );
+  useResetAfterSend(pendingOf(ARRIVE_LABEL).length, unfinishedTransfersKey);
+  const arrivals = sendOnly || unfinished.data === undefined ? undefined : waitingArrivals;
   const arrivalsLoading = !sendOnly && unfinished.isLoading;
   const toZones = useZones(toWarehouseId);
   const foundLot = useScannedLot(scannedLot);
@@ -155,7 +178,6 @@ export const StockTransferScreen = () => {
     const receive = (found: UnfinishedTransfer) => {
       setScannedLot(null);
       setScanKey((key) => key + 1);
-      setShipNotice(false);
       signal('confirm');
       setArriving({ found, firstLotId: lot.lotId });
     };
@@ -210,6 +232,17 @@ export const StockTransferScreen = () => {
       return;
     }
 
+    const to =
+      warehouseId === arrivalWarehouseId
+        ? undefined
+        : managed.find((each) => each.warehouseId === warehouseId);
+
+    if (to !== undefined) {
+      setElsewhere({ to, lotNo: lot.lotNo });
+      playErrorTone();
+      return;
+    }
+
     setAddedLotId(lot.lotId);
     signal('confirm');
     setLines((current) =>
@@ -240,6 +273,7 @@ export const StockTransferScreen = () => {
     arrivalsLoading,
     arrivalWarehouseId,
     toWarehouseId,
+    managed,
   ]);
 
   const notFound = lotMissing;
@@ -259,7 +293,7 @@ export const StockTransferScreen = () => {
       setStockGap(false);
       setUnknownBusinessUnit(false);
       setLifecycleNotice(null);
-      setShipNotice(false);
+      workResult.clear();
       setScannedLot(value.trim());
     },
   });
@@ -275,10 +309,13 @@ export const StockTransferScreen = () => {
     setStockGap(false);
   };
   const holding = arriving === null && lines.length > 0;
-  useBackStep(holding && outcome !== null, clearLines);
-  const unsavedGuard = useUnsavedGuard(holding && outcome === null, clearLines);
+  useBackStep(holding && rejected, clearLines);
+  const unsavedGuard = useUnsavedGuard(holding && !rejected, clearLines);
   useBackStep(viewLotId !== null, () => {
     setViewLotId(null);
+  });
+  useBackStep(cancelling, () => {
+    setCancelling(false);
   });
 
   const uoms = useUomCodes(true);
@@ -291,9 +328,9 @@ export const StockTransferScreen = () => {
     setLines([]);
     setScannedLot(null);
     setArriving(null);
-    setOutcome(null);
+    setRejected(false);
     setSaveFailed(false);
-    setOqcBlocked(null);
+    setLotBlocked(null);
     setAddedLotId(null);
     setDuplicateLotId(null);
     setViewLotId(null);
@@ -310,8 +347,8 @@ export const StockTransferScreen = () => {
 
     inFlight.current = true;
     setSaveFailed(false);
-    setOqcBlocked(null);
-    setShipNotice(false);
+    setLotBlocked(null);
+    workResult.clear();
 
     try {
       if (source === null) {
@@ -335,25 +372,49 @@ export const StockTransferScreen = () => {
         setSaveFailed(true);
         return;
       }
-      if (result.kind === 'oqcBlocked') {
-        setOqcBlocked(result.message);
+      if (result.kind === 'lotBlocked') {
+        setLotBlocked(result.message);
         return;
       }
-      if (result.kind !== 'sent') {
-        setOutcome(result.kind);
+      if (result.kind === 'rejected') {
+        setRejected(true);
         return;
       }
 
+      const what = workedItemsText(
+        lines.map((line) => ({
+          itemId: line.itemId,
+          itemCode: itemLabels.get(line.itemId)?.itemCode ?? '',
+          qty: Number(line.qty),
+          uom: uomOf(line.uomId),
+        })),
+      );
+
       void unfinished.refetch();
-      setOutcome(null);
       setLines([]);
       setAddedLotId(null);
       setDuplicateLotId(null);
-      setShipNotice(true);
+      setKeypadFor(null);
+      workResult.show(
+        result.kind === 'held'
+          ? waitingNotice(what)
+          : { tone: 'done', title: wr.shipped(what), body: toWarehouse.warehouseName },
+      );
+      sendField.focus({ preventScroll: true });
     } finally {
       inFlight.current = false;
     }
   };
+
+  if (cancelling) {
+    return (
+      <DispatchCancelPanel
+        onLeave={() => {
+          setCancelling(false);
+        }}
+      />
+    );
+  }
 
   if (arriving !== null) {
     return (
@@ -363,19 +424,19 @@ export const StockTransferScreen = () => {
         firstLotId={arriving.firstLotId}
         nextLabel={t.another}
         onLeave={restart}
+        onDone={(stockTransferId, notice) => {
+          setArrivedIds((current) => new Set(current).add(stockTransferId));
+          restart();
+          workResult.show(notice);
+        }}
       />
     );
   }
 
-  if (outcome !== null) {
+  if (rejected) {
     return (
       <div className="stock-transfer with-bottom-action-bar">
-        {outcome === 'held' ? (
-          <AlertBanner variant="warning" title={t.held.title}>
-            {t.held.description}
-          </AlertBanner>
-        ) : null}
-        {outcome === 'rejected' ? <RejectedNotice title={t.rejected.title} /> : null}
+        <RejectedNotice title={t.rejected.title} />
         <BottomActionBar primary={{ label: t.another, onClick: restart }} />
       </div>
     );
@@ -462,13 +523,6 @@ export const StockTransferScreen = () => {
         onDismiss={() => setAddedLotId(null)}
         dismissLabel={t.scan.close}
       />
-    ) : shipNotice ? (
-      <AlertBanner
-        variant="success"
-        title={t.shipped.title}
-        onDismiss={() => setShipNotice(false)}
-        dismissLabel={t.scan.close}
-      />
     ) : null;
 
   const toWarehouseOptions = (warehouses.data ?? [])
@@ -529,7 +583,20 @@ export const StockTransferScreen = () => {
         </AlertBanner>
       ) : null}
 
-      {lines.length === 0 ? null : (
+      {lines.length === 0 ? (
+        <Button
+          variant="outlined"
+          size="md"
+          className="stock-transfer__cancel-open"
+          onClick={() => {
+            restart();
+            workResult.clear();
+            setCancelling(true);
+          }}
+        >
+          {t.dispatchCancel.open}
+        </Button>
+      ) : (
         <TransferTally
           lines={lines}
           itemOf={itemOf}
@@ -559,22 +626,19 @@ export const StockTransferScreen = () => {
         />
       ) : null}
       {!online ? <p className="stock-transfer__note">{t.unfinished.offline}</p> : null}
-      {unfinished.isSuccess && unfinished.data.length === 0 ? (
+      {unfinished.isSuccess && waitingArrivals.length === 0 ? (
         <p className="stock-transfer__note">{t.unfinished.none}</p>
       ) : null}
-      {(unfinished.data ?? []).length === 0 ? null : (
+      {waitingArrivals.length === 0 ? null : (
         <div className="list-box">
-          <table
-            className="transfer-tally__table"
-            style={rowNumberStyle((unfinished.data ?? []).length)}
-          >
+          <table className="transfer-tally__table" style={rowNumberStyle(waitingArrivals.length)}>
             <colgroup>
               <col className="transfer-tally__col-no" />
               <col />
               <col className="stock-transfer__col-resume" />
             </colgroup>
             <tbody>
-              {(unfinished.data ?? []).map((each, index) => (
+              {waitingArrivals.map((each, index) => (
                 <tr key={each.transfer.stockTransferId}>
                   <td className="transfer-tally__no">{index + 1}</td>
                   <td className="transfer-tally__item transfer-tally__item--static">
@@ -593,7 +657,7 @@ export const StockTransferScreen = () => {
                       variant="outlined"
                       size="sm"
                       onClick={() => {
-                        setShipNotice(false);
+                        workResult.clear();
                         setArriving({ found: each, firstLotId: null });
                       }}
                     >
@@ -619,6 +683,7 @@ export const StockTransferScreen = () => {
     >
       <ScanZone field={sendField} label={t.scan.label} prompt={t.scan.prompt} />
       <div className="stock-transfer__status">{notice}</div>
+      <WorkResult result={workResult} />
       {saveFailed ? (
         <AlertBanner
           variant="error"
@@ -629,15 +694,15 @@ export const StockTransferScreen = () => {
           {t.saveFailed.description}
         </AlertBanner>
       ) : null}
-      {oqcBlocked !== null ? (
+      {lotBlocked !== null ? (
         <AlertBanner
           variant="error"
-          title={t.oqcBlocked.title}
-          onDismiss={() => setOqcBlocked(null)}
+          title={t.lotBlocked.title}
+          onDismiss={() => setLotBlocked(null)}
           dismissLabel={t.scan.close}
         >
-          <p>{oqcBlocked}</p>
-          <p>{t.oqcBlocked.description}</p>
+          <p>{lotBlocked}</p>
+          <p>{t.lotBlocked.description}</p>
         </AlertBanner>
       ) : null}
 
@@ -682,6 +747,23 @@ export const StockTransferScreen = () => {
             setKeypadFor(null);
           }}
           allowDecimal
+        />
+      )}
+      {elsewhere === null ? null : (
+        <SwitchWarehouseDialog
+          to={elsewhere.to}
+          scanned="lot"
+          losesWork={lines.length > 0}
+          onCancel={() => {
+            setElsewhere(null);
+          }}
+          onProceed={() => {
+            setElsewhere(null);
+            changeWarehouse(elsewhere.to.warehouseId);
+            if (toWarehouseId === elsewhere.to.warehouseId) setToWarehouseId(null);
+            clearLines();
+            setScannedLot(elsewhere.lotNo);
+          }}
         />
       )}
       {unsavedGuard}

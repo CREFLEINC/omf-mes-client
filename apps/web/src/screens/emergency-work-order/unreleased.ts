@@ -15,7 +15,7 @@ export const useUnreleasedEmergencyWorkOrders = (): UseQueryResult<WorkOrderList
   return useQuery({
     queryKey: emergencyWorkOrderKeys.unreleased(),
     enabled: isKnown,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (!isKnown) throw new Error('긴급 유형 값을 모르는 채로는 조회하지 않습니다.');
 
       return runRequest(() =>
@@ -27,6 +27,7 @@ export const useUnreleasedEmergencyWorkOrders = (): UseQueryResult<WorkOrderList
               size: UNRELEASED_SIZE,
             },
           },
+          signal,
         }),
       );
     },

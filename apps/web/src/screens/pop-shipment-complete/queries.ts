@@ -10,6 +10,7 @@ import { useRef } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { plantToday } from '../../patterns/plant-time';
+import type { PcPageAt } from '../../patterns/pop-pc';
 import { popWorkCountKeys } from '../../patterns/pop-work-counts';
 import { runRequest } from '../../patterns/request';
 import {
@@ -33,23 +34,24 @@ export const useLookupShipmentRequest = () => {
   });
 };
 
-const shipmentRequestSearchKey = ['pop-shipment-complete', 'search'] as const;
+export const shipmentRequestSearchKey = ['pop-shipment-complete', 'search'] as const;
 
 export const openedShipmentRequestKey = (code: string) =>
   ['pop-shipment-complete', 'opened', code] as const;
 
-export const useOpenedShipmentRequest = (code: string | null) => {
+export const useOpenedShipmentRequest = (code: string | null, staleTime = Infinity) => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: openedShipmentRequestKey(code ?? ''),
     enabled: code !== null,
-    staleTime: Infinity,
+    staleTime,
     retry: false,
-    queryFn: (): Promise<Completion> =>
+    queryFn: ({ signal }): Promise<Completion> =>
       runRequest(() =>
         client.GET('/logistics/shipment-requests:lookup', {
           params: { query: { code: code ?? '' } },
+          signal,
         }),
       ),
   });
@@ -129,10 +131,11 @@ export const useShipmentRequestSearch = ({ q, readyOnly }: Omit<SearchCriteria, 
     queryKey: [...shipmentRequestSearchKey, q, readyOnly],
     placeholderData: keepPreviousData,
     initialPageParam: 1,
-    queryFn: ({ pageParam }) =>
+    queryFn: ({ pageParam, signal }) =>
       runRequest(() =>
         client.GET('/logistics/shipment-requests', {
           params: { query: searchQueryOf({ q, readyOnly, page: pageParam }, plantToday()) },
+          signal,
         }),
       ),
     getNextPageParam: (last) =>
@@ -148,6 +151,29 @@ export const useShipmentRequestSearch = ({ q, readyOnly }: Omit<SearchCriteria, 
         ).values(),
       ],
       total: pages.at(-1)?.page.total ?? 0,
+    }),
+  });
+};
+
+export const useShipmentRequestSearchPage = (
+  { q, readyOnly }: Omit<SearchCriteria, 'page' | 'size'>,
+  { page, size }: PcPageAt,
+) => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: [...shipmentRequestSearchKey, q, readyOnly, page, size],
+    placeholderData: keepPreviousData,
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/logistics/shipment-requests', {
+          params: { query: searchQueryOf({ q, readyOnly, page, size }, plantToday()) },
+          signal,
+        }),
+      ),
+    select: (data): ShipmentRequestList => ({
+      rows: orderSearchRows(data.items.map(toSearchRow)),
+      total: data.page.total,
     }),
   });
 };

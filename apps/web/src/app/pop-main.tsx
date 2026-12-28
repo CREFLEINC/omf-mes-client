@@ -5,6 +5,7 @@ import './pop.css';
 import './pop-uniform.css';
 import './pop-locale';
 
+import { startClientEvents } from '@omf-mes/api-client';
 import { StrictMode, useEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Navigate, RouterProvider, createBrowserRouter } from 'react-router';
@@ -13,10 +14,12 @@ import { popRoutes } from '../routes/pop';
 import { applyPopFit } from '../patterns/pop-fit';
 import { installPopScanCapture } from '../patterns/pop-scan-capture';
 import { startPopDiagWatch } from '../patterns/pop-request-diag';
+import { readPopVersionName } from '../patterns/pop-update';
 import { PopRegistrationProvider, usePopRegistration } from '../patterns/pop-registration';
 import { RegistrationPanel } from '../screens/pop-home/login/registration-panel';
 import { currentTerminalToken, readTerminalToken } from '../patterns/pop-terminal-token';
 import { clearTerminalRevocation, useTerminalRevocation } from '../patterns/pop-terminal-revoked';
+import { apiClient } from './api';
 import { AppProviders } from './providers';
 import { POP_ENTRY_PATH, PopChrome } from './pop-chrome';
 import { PopCrash, PopScreenError, PopTerminalRevoked } from './pop-screen-error';
@@ -172,6 +175,7 @@ applyPopFit();
 installPopScanCapture();
 // 와이파이 끊김 · PC 멈칫을 flow.log 에 남긴다(#2673). POP 셸이 아니면 아무것도 쓰지 않는다.
 startPopDiagWatch();
+startClientEvents({ client: apiClient.client, appCode: 'POP', appVersion: readPopVersionName });
 
 const container = document.getElementById('root');
 if (!container) {

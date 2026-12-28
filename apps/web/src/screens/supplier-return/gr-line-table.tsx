@@ -125,6 +125,9 @@ export const buildGrLineColumns = ({
                 {row.select.reason}
               </span>
             )}
+            {row.select.kind === 'selectable' && row.error === undefined && row.pendingQty > 0 && (
+              <span className="field-note">{t.pending.qty(row.pendingQty, uomNameOf(row))}</span>
+            )}
           </div>
         );
       },
@@ -160,9 +163,11 @@ export interface GrLineTableProps extends Omit<GrLineColumnsInput, 'reasonIdPref
   rows: ReturnLineRow[];
   hasBalanceError: boolean;
   hasBalanceTruncated: boolean;
+  hasPendingError: boolean;
   selection: ReturnSelectionView;
   onRetryReferences: () => void;
   onRetryBalances: () => void;
+  onRetryPending: () => void;
 }
 
 export const GrLineTable = ({
@@ -173,12 +178,14 @@ export const GrLineTable = ({
   locationLookup,
   hasBalanceError,
   hasBalanceTruncated,
+  hasPendingError,
   isLocked,
   selection,
   onToggleSelect,
   onChangeQty,
   onRetryReferences,
   onRetryBalances,
+  onRetryPending,
 }: GrLineTableProps) => {
   const reasonIdPrefix = useId();
   const columns = buildGrLineColumns({
@@ -247,6 +254,15 @@ export const GrLineTable = ({
         <div className="field-cell">
           <span className="field-note">{t.reasons.balancesFailed}</span>
           <Button variant="outlined" size="sm" disabled={isLocked} onClick={onRetryBalances}>
+            {messages.common.retry}
+          </Button>
+        </div>
+      )}
+
+      {hasPendingError && (
+        <div className="field-cell">
+          <span className="field-note">{t.pending.failed}</span>
+          <Button variant="outlined" size="sm" disabled={isLocked} onClick={onRetryPending}>
             {messages.common.retry}
           </Button>
         </div>

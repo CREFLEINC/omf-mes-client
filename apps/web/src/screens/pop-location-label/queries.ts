@@ -1,7 +1,9 @@
+import type { LocationLabelTargetQuery, LocationLabelZoneQuery } from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { terminalPrinters } from '../../patterns/pop-terminal-printers';
 import { runRequest } from '../../patterns/request';
@@ -18,12 +20,17 @@ import {
   type Warehouse,
 } from './types';
 import { withoutSystemReissueReasons } from '../../patterns/reissue-reasons';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 
 export const popLocationLabelKeys = {
   all: ['pop-location-label'] as const,
   warehouses: ['pop-location-label', 'warehouses'] as const,
   locations: (warehouseId: number, usage: LocationUsage) =>
     ['pop-location-label', 'locations', warehouseId, usage] as const,
+  allTargets: ['pop-location-label', 'targets'] as const,
+  targets: (query: LocationLabelTargetQuery | null) =>
+    ['pop-location-label', 'targets', query] as const,
+  zones: (query: LocationLabelZoneQuery | null) => ['pop-location-label', 'zones', query] as const,
   printers: ['pop-location-label', 'printers'] as const,
   reissueReasons: ['pop-location-label', 'reissue-reasons'] as const,
   summaries: ['pop-location-label', 'summary'] as const,
@@ -46,10 +53,8 @@ export const useWarehouses = (): UseQueryResult<Warehouse[]> => {
 
   return useQuery({
     queryKey: popLocationLabelKeys.warehouses,
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { includeInactive: false } } }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchWarehouseList(context, client, { includeInactive: false });
 
       return orderWarehouses(data.items);
     },
@@ -78,7 +83,7 @@ export const useLocations = (
   return useQuery({
     queryKey: popLocationLabelKeys.locations(warehouseId ?? 0, usage),
     enabled: warehouseId !== null,
-    queryFn: async (): Promise<LocationList> => {
+    queryFn: async ({ signal }): Promise<LocationList> => {
       if (warehouseId === null) {
         throw new Error('창고를 고르기 전에는 위치를 조회하지 않습니다.');
       }
@@ -89,6 +94,7 @@ export const useLocations = (
             params: {
               query: { warehouseId, includeInactive: usage !== 'active', page: pageNo, size },
             },
+            signal,
           }),
         ).then((data) => ({
           items: data.items,
@@ -117,7 +123,7 @@ export const usePrinters = (): UseQueryResult<Printer[]> => {
 
   return useQuery({
     queryKey: popLocationLabelKeys.printers,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const local = await terminalPrinters();
 
       if (local !== null) return local;
@@ -125,6 +131,7 @@ export const usePrinters = (): UseQueryResult<Printer[]> => {
       const data = await runRequest(() =>
         client.GET('/app/printers', {
           params: { query: { documentTypeCode: DOCUMENT_TYPE_CODE } },
+          signal,
         }),
       );
 
@@ -133,26 +140,16 @@ export const usePrinters = (): UseQueryResult<Printer[]> => {
   });
 };
 
-const REISSUE_REASON_PAGE_SIZE = 100;
-
 export const useReissueReasons = (enabled: boolean): UseQueryResult<CodeValue[]> => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: popLocationLabelKeys.reissueReasons,
     enabled,
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: {
-            query: {
-              codeGroupCode: REISSUE_REASON_GROUP_CODE,
-              page: 1,
-              size: REISSUE_REASON_PAGE_SIZE,
-            },
-          },
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: REISSUE_REASON_GROUP_CODE,
+      });
 
       return withoutSystemReissueReasons(data.items);
     },
@@ -177,7 +174,7 @@ export const useIssueCounts = (targetIds: readonly number[]): IssueCounts => {
   const results = useQueries({
     queries: batches.map((ids) => ({
       queryKey: popLocationLabelKeys.summary(ids),
-      queryFn: async (): Promise<DocumentIssueSummary[]> => {
+      queryFn: async ({ signal }): Promise<DocumentIssueSummary[]> => {
         const data = await runRequest(() =>
           client.GET('/app/document-issues/summary', {
             params: {
@@ -187,6 +184,7 @@ export const useIssueCounts = (targetIds: readonly number[]): IssueCounts => {
                 documentTypeCode: DOCUMENT_TYPE_CODE,
               },
             },
+            signal,
           }),
         );
 

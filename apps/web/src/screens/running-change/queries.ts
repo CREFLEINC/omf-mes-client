@@ -3,10 +3,12 @@ import { useQuery } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
 import { masterName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
 import { toCurrentInputView, type CurrentInputView } from './types';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 type Client = ApiClient['client'];
 
@@ -23,18 +25,18 @@ const CHANGE_REASON_GROUP_CODE = 'MATERIAL_CHANGE_REASON';
 
 const LOT_STATUS_GROUP_CODE = 'LOT_STATUS';
 
-const REASON_PAGE_SIZE = 100;
-
-const PAGE_SIZE = 200;
-
 const fetchCurrentInputs = async (
   client: Client,
   workOrderId: number,
+  signal?: AbortSignal,
 ): Promise<CurrentInputView[]> => {
-  const data = await runRequest(() =>
-    client.GET('/production/material-consumptions', {
-      params: { query: { workOrderId, size: PAGE_SIZE } },
-    }),
+  const data = await fetchAllPages((page, size) =>
+    runRequest(() =>
+      client.GET('/production/material-consumptions', {
+        params: { query: { workOrderId, page, size } },
+        signal,
+      }),
+    ),
   );
 
   return data.items.map(toCurrentInputView);
@@ -54,12 +56,12 @@ export const useCurrentInputs = (workOrderId: number | null): CurrentInputsResul
   const query = useQuery({
     queryKey: runningChangeKeys.currentInputs(workOrderId ?? 0),
     enabled: workOrderId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (workOrderId === null) {
         throw new Error('작업지시 없이는 현재 투입을 조회하지 않습니다.');
       }
 
-      return fetchCurrentInputs(client, workOrderId);
+      return fetchCurrentInputs(client, workOrderId, signal);
     },
   });
 
@@ -93,18 +95,10 @@ export const useChangeReasons = (): ChangeReasonsResult => {
 
   const query = useQuery({
     queryKey: runningChangeKeys.changeReasons,
-    queryFn: async (): Promise<ChangeReason[]> => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: {
-            query: {
-              codeGroupCode: CHANGE_REASON_GROUP_CODE,
-              page: 1,
-              size: REASON_PAGE_SIZE,
-            },
-          },
-        }),
-      );
+    queryFn: async (context): Promise<ChangeReason[]> => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: CHANGE_REASON_GROUP_CODE,
+      });
 
       return data.items.map((item) => ({
         code: item.code,
@@ -125,19 +119,11 @@ export const useLotStatusNames = (): LookupSource => {
 
   const query = useQuery({
     queryKey: runningChangeKeys.lotStatuses,
-    queryFn: async (): Promise<LookupEntry[]> => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: {
-            query: {
-              codeGroupCode: LOT_STATUS_GROUP_CODE,
-              includeInactive: true,
-              page: 1,
-              size: REASON_PAGE_SIZE,
-            },
-          },
-        }),
-      );
+    queryFn: async (context): Promise<LookupEntry[]> => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: LOT_STATUS_GROUP_CODE,
+        includeInactive: true,
+      });
 
       return data.items.map((item) => ({
         value: item.code,
@@ -173,7 +159,7 @@ export const useCurrentLot = (lotId: number | null): CurrentLotResult => {
   const query = useQuery({
     queryKey: runningChangeKeys.currentLot(lotId ?? 0),
     enabled: lotId !== null,
-    queryFn: async (): Promise<CurrentLotView> => {
+    queryFn: async ({ signal }): Promise<CurrentLotView> => {
       if (lotId === null) {
         throw new Error('생산LOT 없이는 진척을 조회하지 않습니다.');
       }
@@ -181,6 +167,7 @@ export const useCurrentLot = (lotId: number | null): CurrentLotResult => {
       const data = await runRequest(() =>
         client.GET('/trace/lots/{lotId}', {
           params: { path: { lotId }, query: { withProgress: true } },
+          signal,
         }),
       );
 

@@ -1,7 +1,7 @@
 import { createApiClient } from '@omf-mes/api-client';
 import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
-import { jsonResponse } from '../../test/api-harness';
+import { itemTextsResponse, jsonResponse } from '../../test/api-harness';
 import { releaseWorkOrder } from './release-runner';
 describe('배포 자재 환산 본문과 오류 연결', () => {
   const run = async (reject = false) => {
@@ -43,7 +43,7 @@ describe('배포 자재 환산 본문과 오류 연결', () => {
           );
         if (new URL(request.url).pathname === '/planning/production-plans/2')
           return jsonResponse({ planDate: '2099-01-01' });
-        return jsonResponse({ itemId: 3, baseUomId: 4, defaultProductionLotSize: 10 });
+        return itemTextsResponse(request, () => ({ baseUomId: 4, defaultProductionLotSize: 10 }));
       },
     });
     const result = await releaseWorkOrder(

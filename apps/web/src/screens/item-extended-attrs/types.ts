@@ -21,6 +21,7 @@ export interface ItemFilters {
   itemType: string;
   includeInactive: boolean;
   iqc: IqcFilter;
+  productionWarehouse: string;
 }
 
 export type IqcFilter = '' | 'Y' | 'N';

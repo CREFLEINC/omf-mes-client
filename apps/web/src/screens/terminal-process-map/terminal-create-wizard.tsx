@@ -34,6 +34,7 @@ import {
   processRequired,
   toCreateBody,
   validateTerminal,
+  warehouseErrorOf,
   type TerminalDraft,
   type TerminalErrors,
 } from './terminal-draft';
@@ -47,7 +48,7 @@ const POP_TYPE = 'POP';
 
 type Step = 'info' | 'processes' | 'connect';
 
-const INFO_FIELDS = ['terminalCode', 'plantId', 'terminalTypeCode', 'equipmentId', 'warehouseId'];
+const INFO_FIELDS = ['terminalCode', 'plantId', 'terminalTypeCode', 'equipmentId'];
 
 export interface TerminalCreateWizardProps {
   open: boolean;
@@ -58,6 +59,7 @@ export interface TerminalCreateWizardProps {
   plantFixed: boolean;
   processes: ProcessLookupResult;
   codeNames: TerminalCodeNames;
+  takesMany: boolean;
   onChange: (patch: Partial<TerminalDraft>) => void;
   validate: () => boolean;
   onClose: (createdId: number | null, finished: boolean) => void;
@@ -72,6 +74,7 @@ export const TerminalCreateWizard = ({
   plantFixed,
   processes,
   codeNames,
+  takesMany,
   onChange,
   validate,
   onClose,
@@ -105,7 +108,7 @@ export const TerminalCreateWizard = ({
     token.write({});
   });
 
-  const create = useTerminalCreate((view) => {
+  const create = useTerminalCreate(draft, (view) => {
     setCreated({ id: view.terminalId, code: view.terminalCode });
     setAwaitingLock(true);
   });
@@ -128,7 +131,9 @@ export const TerminalCreateWizard = ({
     replace.write(toReplaceBody(rowsToSave.current));
   }, [awaitingLock, createdId, lockRows.isSuccess, replace, token]);
 
-  const infoFieldError = INFO_FIELDS.some((field) => create.fieldErrors[field] !== undefined);
+  const infoFieldError =
+    INFO_FIELDS.some((field) => create.fieldErrors[field] !== undefined) ||
+    warehouseErrorOf(create.fieldErrors) !== undefined;
   useEffect(() => {
     if (infoFieldError) setStep('info');
   }, [infoFieldError]);
@@ -141,7 +146,7 @@ export const TerminalCreateWizard = ({
       rowsToSave.current = rows;
       processesSaved.current = false;
       create.write({
-        ...toCreateBody(draft),
+        ...toCreateBody(draft, takesMany),
         ...(isPop && anyProcess ? { isAnyProcess: true } : {}),
       });
       return;
@@ -323,6 +328,7 @@ export const TerminalCreateWizard = ({
             plants={plants}
             plantFixed={plantFixed}
             codeNames={codeNames}
+            takesMany={takesMany}
             onChange={onChange}
             processRequired={mustPickProcess}
           />

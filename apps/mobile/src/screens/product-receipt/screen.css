@@ -176,7 +176,7 @@
   padding: 0 var(--space-2, 8px);
   border: 1.5px solid var(--outline-variant);
   border-radius: var(--radius-md);
-  background: var(--surface);
+  background: var(--pda-field-surface);
 }
 
 .receipt-lines__field:focus-within {

@@ -93,13 +93,18 @@ const textWidth = (text: string, measure: CanvasRenderingContext2D): number => {
 };
 
 const cellNeed = (cell: Element, measure: CanvasRenderingContext2D): number => {
-  if (cell.querySelector('[data-width-skip]') !== null) return 0;
+  const rule = cell.querySelector<HTMLElement>('[data-width-skip], [data-width-cap]');
+  if (rule?.dataset.widthSkip !== undefined) return 0;
   const text = cell.textContent.trim();
   if (text === '') return 0;
   const inner = cell.getElementsByTagName('*').length;
   const gaps = Math.min(ELEMENT_GAP_MAX, Math.max(0, inner - 1)) * ELEMENT_GAP;
   const width = Math.ceil(textWidth(text, measure) + CELL_PADDING + TEXT_SLACK + gaps);
-  return Math.min(width, /\s/.test(text) ? PHRASE_MAX : CODE_MAX);
+  return Math.min(
+    width,
+    Number(rule?.dataset.widthCap ?? Infinity),
+    /\s/.test(text) ? PHRASE_MAX : CODE_MAX,
+  );
 };
 
 const measureNeeds = <T>(

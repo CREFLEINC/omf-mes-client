@@ -37,9 +37,12 @@ export const useWorkerList = (
   return useQuery({
     queryKey: workerKeys.list(filters, page, size),
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/mdm/workers', { params: { query: toWorkerListQuery(filters, page, size) } }),
+        client.GET('/mdm/workers', {
+          params: { query: toWorkerListQuery(filters, page, size) },
+          signal,
+        }),
       ),
   });
 };
@@ -50,13 +53,13 @@ export const useWorkerDetail = (workerId: number | null): UseQueryResult<WorkerD
   return useQuery({
     queryKey: workerKeys.detail(workerId ?? 0),
     enabled: workerId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (workerId === null) {
         throw new Error('작업자를 고르기 전에는 상세를 조회하지 않습니다.');
       }
 
       return runRequest(() =>
-        client.GET('/mdm/workers/{workerId}', { params: { path: { workerId } } }),
+        client.GET('/mdm/workers/{workerId}', { params: { path: { workerId } }, signal }),
       );
     },
   });
@@ -70,13 +73,16 @@ export const useWorkerQualifications = (
   return useQuery({
     queryKey: workerKeys.qualifications(workerId ?? 0),
     enabled: workerId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (workerId === null) {
         throw new Error('작업자를 고르기 전에는 자격을 조회하지 않습니다.');
       }
 
       return runRequest(() =>
-        client.GET('/mdm/workers/{workerId}/qualifications', { params: { path: { workerId } } }),
+        client.GET('/mdm/workers/{workerId}/qualifications', {
+          params: { path: { workerId } },
+          signal,
+        }),
       );
     },
   });

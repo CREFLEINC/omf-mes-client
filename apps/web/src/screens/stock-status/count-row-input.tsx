@@ -38,7 +38,6 @@ import {
 import { DetailBlock } from './detail-block';
 import { LoadErrorBanner } from './load-error-banner';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
-import { useAllBalancesWithTruncation } from './queries';
 import type { StockCountState } from './use-stock-count';
 
 const t = messages.stocktaking;
@@ -72,30 +71,6 @@ export interface CountRowInputProps {
 }
 
 const EMPTY_BOOKS: CurrentBooks = new Map();
-
-const useCurrentLineBooks = (
-  inventoryCountId: number,
-  state: StockCountState,
-  lines: readonly CountLine[],
-  isBlind: boolean,
-): CurrentBooks | undefined => {
-  const detail = state.column.countId === inventoryCountId ? state.column.detail : undefined;
-  const warehouseId = detail?.count.warehouseId ?? 0;
-  const balances = useAllBalancesWithTruncation(
-    { warehouseId, groupBy: 'LOCATION' },
-    { enabled: !isBlind && detail !== undefined && lines.length > 0 },
-  );
-
-  const books = useMemo(
-    () =>
-      balances.data === undefined || lines.length === 0
-        ? EMPTY_BOOKS
-        : toCurrentBooks(lines, balances.data),
-    [balances.data, lines],
-  );
-
-  return isBlind ? undefined : books;
-};
 
 export const CountRowInput = ({
   inventoryCountId,
@@ -153,7 +128,10 @@ export const CountRowInput = ({
   const releasedIds: ReadonlySet<number> = new Set(
     [...(posted.data ?? EMPTY_LOCKED)].filter((lineId) => !lockedIds.has(lineId)),
   );
-  const currentBooks = useCurrentLineBooks(inventoryCountId, state, unlockedLines, isBlind);
+  const currentBooks = useMemo(
+    () => (isBlind ? undefined : toCurrentBooks(unlockedLines)),
+    [isBlind, unlockedLines],
+  );
   const releasedBooks = new Map(
     [...(currentBooks ?? EMPTY_BOOKS)].filter(([lineId]) => releasedIds.has(lineId)),
   );
@@ -261,10 +239,6 @@ export const CountRowInput = ({
       isBlind,
       starts: sending.starts,
       currentBooks,
-      warehouseId:
-        state.column.countId === inventoryCountId
-          ? state.column.detail?.count.warehouseId
-          : undefined,
     });
 
     state.clearDrafts(outcome.savedLineIds);

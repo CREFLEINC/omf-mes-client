@@ -2,7 +2,9 @@ import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from './api-context';
 import { usePopIdentity } from './pop-identity';
+import { isLabelHubPath } from './pop-label-hub';
 import { POP_SCREENS, type PopScreen } from './pop-screen-catalog';
+import { usePopViewMode } from './pop-view-mode';
 import { runRequest } from './request';
 
 export type PopAccessState = 'loading' | 'unknown' | 'empty' | 'ready';
@@ -26,19 +28,21 @@ const SESSION_STALE_MS = 5 * 60 * 1000;
 export const useAccessiblePopScreens = (): PopAccess => {
   const { client } = useApiClient();
   const { terminalId, equipment, warehouseId = null } = usePopIdentity();
+  const isPc = usePopViewMode(warehouseId) === 'pc';
 
   const query = useQuery({
     queryKey: terminalId === null ? popAccessKeys.session : popAccessKeys.terminal(terminalId),
     staleTime: SESSION_STALE_MS,
-    queryFn: async (): Promise<AccessCodes> => {
+    queryFn: async ({ signal }): Promise<AccessCodes> => {
       if (terminalId === null) {
-        const session = await runRequest(() => client.GET('/app/sessions/current'));
+        const session = await runRequest(() => client.GET('/app/sessions/current', { signal }));
         return { codes: session.permissions };
       }
 
       const policy = await runRequest(() =>
         client.GET('/mdm/terminals/{terminalId}/accessible-screens', {
           params: { path: { terminalId } },
+          signal,
         }),
       );
       return { codes: policy.screenCodes };
@@ -56,7 +60,9 @@ export const useAccessiblePopScreens = (): PopAccess => {
   const screens = POP_SCREENS.filter(
     (screen) =>
       granted.has(screen.code) &&
-      (warehouseId === null || screen.group !== 'production') &&
+      (warehouseId === null ||
+        screen.group !== 'production' ||
+        (isPc && isLabelHubPath(screen.path))) &&
       (screen.needsEquipment !== true || equipment !== null),
   );
 

@@ -1,3 +1,4 @@
+import { getItem } from '@omf-mes/api-client';
 import { Button, Dialog } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueries } from '@tanstack/react-query';
@@ -40,12 +41,7 @@ export const PlannedStockDialog = ({
     queries: unknownItems.map((itemId) => ({
       queryKey: ['material-issue-request', 'conflict-item', itemId] as const,
       retry: false,
-      queryFn: async () =>
-        (
-          await runRequest(() =>
-            client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } }),
-          )
-        ).item,
+      queryFn: async () => (await runRequest(() => getItem(client, itemId))).item,
     })),
   });
   const codeNameOf = (itemId: number): { code: string; name: string } => {

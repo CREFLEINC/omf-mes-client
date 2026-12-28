@@ -17,7 +17,7 @@ export const useConnection = (): UseQueryResult<Connection> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: zaloConnectionKeys.connection,
-    queryFn: () => runRequest(() => client.GET('/app/zalo-connection')),
+    queryFn: ({ signal }) => runRequest(() => client.GET('/app/zalo-connection', { signal })),
   });
 };
 
@@ -25,7 +25,8 @@ export const useEventNames = (): UseQueryResult<components['schemas']['Notificat
   const { client } = useApiClient();
   return useQuery({
     queryKey: zaloConnectionKeys.events,
-    queryFn: async () => (await runRequest(() => client.GET('/app/notification-events'))).items,
+    queryFn: async ({ signal }) =>
+      (await runRequest(() => client.GET('/app/notification-events', { signal }))).items,
   });
 };
 

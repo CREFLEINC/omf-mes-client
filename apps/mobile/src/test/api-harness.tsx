@@ -17,6 +17,7 @@ import { createOutboxTransport } from '../app/outbox-transport';
 import { TaskDraftProvider } from '../patterns/task-draft';
 import { WorkerSessionProvider } from '../patterns/worker-session';
 import { DeviceRegistrationProvider } from '../patterns/device-registration';
+import { answerBatches } from './batch-reads';
 
 const TEST_BASE_URL = 'http://api.test';
 
@@ -52,8 +53,34 @@ export interface ProviderOptions {
   updater?: AppUpdater;
 }
 
+/** 품목 묶음 조회에 답한다. 물은 품목마다 `itemOf` 를 부르고, 없는 품목은 응답에서 뺀다. */
+export const itemTextsResponse = (
+  request: Request,
+  itemOf: (itemId: number) => object | undefined,
+): Response => {
+  const itemIds = new URL(request.url).searchParams.get('itemIds')?.split(',').map(Number) ?? [];
+
+  return jsonResponse({
+    items: itemIds.flatMap((itemId) => {
+      const item = itemOf(itemId) as { erpSpec?: string | null } | undefined;
+      return item === undefined ? [] : [{ itemId, itemSpec: item.erpSpec ?? null, ...item }];
+    }),
+  });
+};
+
+export const itemTextsRoute = (itemOf: (itemId: number) => object | undefined): StubRoute => ({
+  match: (request) =>
+    request.method === 'GET' && new URL(request.url).pathname === '/mdm/item-texts',
+  respond: (request) => itemTextsResponse(request, itemOf),
+});
+
 export const createTestQueryClient = (): QueryClient =>
-  new QueryClient({ defaultOptions: appQueryDefaults });
+  new QueryClient({
+    defaultOptions: {
+      ...appQueryDefaults,
+      queries: { ...appQueryDefaults.queries, retry: false },
+    },
+  });
 
 export type ProvidedRenderHookResult<TResult> = RenderHookResult<TResult, unknown> & {
   apiClient: ApiClient;
@@ -61,7 +88,7 @@ export type ProvidedRenderHookResult<TResult> = RenderHookResult<TResult, unknow
 
 const createProviders = (fetch: StubFetch, shared?: QueryClient, updater?: AppUpdater) => {
   const queryClient = shared ?? createTestQueryClient();
-  const apiClient = createApiClient({ baseUrl: TEST_BASE_URL, fetch });
+  const apiClient = createApiClient({ baseUrl: TEST_BASE_URL, fetch: answerBatches(fetch) });
 
   const Providers = ({ children }: { children: ReactNode }): ReactNode => (
     <QueryClientProvider client={queryClient}>

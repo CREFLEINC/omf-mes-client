@@ -38,10 +38,11 @@ export const useLotCandidatesByItem = (
   const queries = useQueries({
     queries: targets.map(({ itemId, lotNo }) => ({
       queryKey: lotCandidateKeys.forLot(itemId, lotNo),
-      queryFn: () =>
+      queryFn: ({ signal }) =>
         runRequest(() =>
           client.GET('/trace/lots', {
             params: { query: { itemId, lotNo, heldOnly: false, page: 1, size: 1 } },
+            signal,
           }),
         ),
     })),

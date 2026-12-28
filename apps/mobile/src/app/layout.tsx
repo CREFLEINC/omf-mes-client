@@ -20,7 +20,9 @@ import {
 import { useOutbox } from '../patterns/outbox';
 import { useTerminalWarehouse } from '../patterns/terminal-warehouse';
 import { useWorkerSession } from '../patterns/worker-session';
+import { useTerminalWarehouses } from '../patterns/this-terminal';
 import { parentScreenOf } from './home-menu';
+import { WarehouseSwitch } from './warehouse-switch';
 import { useProvidedAppUpdate } from '../patterns/app-update/use-app-update';
 
 interface AppLayoutProps {
@@ -175,9 +177,13 @@ const ShellTopbar = () => {
 };
 
 const WarehouseCode = ({ warehouse }: { warehouse: ReturnType<typeof useTerminalWarehouse> }) => {
+  const { managed } = useTerminalWarehouses();
+
   if (warehouse === undefined) return null;
 
   const text = warehouse === null ? basis.basisPlant : (warehouse.code ?? warehouse.name);
+
+  if (managed.length > 1) return <WarehouseSwitch current={text} />;
 
   return (
     <span className="mobile-shell__warehouse" aria-label={shell.terminalWarehouse(text)}>

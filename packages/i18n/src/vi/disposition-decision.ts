@@ -80,6 +80,13 @@ export const dispositionDecision: Translated<typeof ko.dispositionDecision> = {
     noLots: 'Không có LOT quản lý vật tư liên quan',
     affectedQty: 'Số lượng không phù hợp',
   },
+  removedFrom: {
+    title: 'LOT phát sinh lỗi',
+    qty: 'SL lấy ra',
+    defects: 'Lỗi phát hiện',
+    inspectedAt: 'Ngày kiểm tra',
+    lotCount: (count: number): string => `${String(count)} LOT`,
+  },
   decisions: {
     count: (count: number): string => `${String(count)}`,
     loading: 'Đang tải lịch sử đánh giá',
@@ -106,6 +113,8 @@ export const dispositionDecision: Translated<typeof ko.dispositionDecision> = {
     reasonLabel: 'Lý do',
     wholeEffect: (count: number, typeLabel: string): string =>
       `Khi lưu, đánh giá ‘${typeLabel}’ sẽ được áp dụng cho tất cả ${String(count)} LOT quản lý vật tư.`,
+    pooledEffect: (lotCount: number, qty: string, typeLabel: string): string =>
+      `Khi lưu, đánh giá ‘${typeLabel}’ sẽ được áp dụng cho toàn bộ ${qty} gom từ ${String(lotCount)} LOT.`,
     effect: {
       NORMAL: 'đều chuyển sang bình thường.',
       SCRAP: 'đều chuyển sang hủy.',

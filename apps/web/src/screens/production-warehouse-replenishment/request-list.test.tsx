@@ -46,6 +46,15 @@ describe('W-02-12 생산 창고 보충 — 창고 보충 요청 목록', () => {
     expect(query?.searchParams.has('hasUnreceivedIssue')).toBe(false);
   });
 
+  it('끝나지 않은 긴급 요청에만 긴급을 보인다', async () => {
+    setupScreen();
+
+    expect((await rowOf('SYN-MIR-01')).getByText(messages.common.urgent)).toBeInTheDocument();
+    for (const no of ['SYN-MIR-02', 'SYN-MIR-05']) {
+      expect((await rowOf(no)).queryByText(messages.common.urgent)).toBeNull();
+    }
+  });
+
   it('조건: 구분 라디오 · 상태 확인칸이 계약 조건으로 나간다 — 상태는 replenishmentStatus(마감 = REMAINDER_CLOSED)로 서버가 거른다', async () => {
     const { user, gets } = setupScreen();
     await listTable();
@@ -127,12 +136,12 @@ describe('W-02-12 생산 창고 보충 — 창고 보충 요청 목록', () => {
     expect(await detailRegion().findByText(td.pickTitle)).toBeInTheDocument();
   });
 
-  it('목록 제목 줄 [+ 보충 요청]은 오른쪽 칸을 작성 양식으로 바꾸고, [취소]하면 비운다', async () => {
+  it('목록 제목 줄 [+ 보충 요청]은 작성 팝업을 열고, [취소]하면 닫는다', async () => {
     const { user, router } = setupScreen({ dataRouter: true });
     await listTable();
 
     await user.click(screen.getByRole('button', { name: tp.addTarget }));
-    const form = within(await screen.findByRole('region', { name: t.request.title }));
+    const form = within(await screen.findByRole('dialog', { name: t.request.title }));
     expect(form.getByRole('heading', { name: t.request.title })).toBeInTheDocument();
     expect(new URLSearchParams(router?.state.location.search).get('new')).toBe('1');
 

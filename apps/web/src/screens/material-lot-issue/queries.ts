@@ -3,6 +3,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
+import { fetchPlantList } from '../../patterns/plant-list';
 import { runRequest } from '../../patterns/request';
 import type { Group } from './types';
 
@@ -41,7 +42,7 @@ export const useOpenPoLines = (
   const { client } = useApiClient();
   return useQuery({
     queryKey: materialLotIssueKeys.poLines(plantId, group.supplierId, group.itemId),
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await fetchAllPages((page, size) =>
           runRequest(() =>
@@ -56,6 +57,7 @@ export const useOpenPoLines = (
                   size,
                 },
               },
+              signal,
             }),
           ),
         )
@@ -69,12 +71,8 @@ export const usePlants = (scopes: readonly SessionScope[]): UseQueryResult<Plant
   const { client } = useApiClient();
   return useQuery({
     queryKey: materialLotIssueKeys.plants,
-    queryFn: async () =>
-      (
-        await fetchAllPages((page, size) =>
-          runRequest(() => client.GET('/mdm/plants', { params: { query: { page, size } } })),
-        )
-      ).items,
+    queryFn: async (context) =>
+      (await fetchPlantList(context, client, { includeInactive: false })).items,
     select: (plants) =>
       plants
         .filter((plant) => plant.isActive && inDataScope(plant, scopes))

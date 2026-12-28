@@ -6,6 +6,7 @@ import {
   usePopRegistration,
   type PopRegistration,
 } from './pop-registration';
+import { popWorkWarehouse } from './pop-work-warehouse';
 import { forgetTerminalToken } from './pop-terminal-token';
 import {
   createStubFetch,
@@ -22,6 +23,8 @@ const TOKEN_A = tokenFor(1001);
 interface TerminalRow {
   terminalId: number;
   plantId: number;
+  warehouseId?: number;
+  warehouseIds?: number[];
 }
 
 const stubFor = (
@@ -64,6 +67,13 @@ const stubFor = (
               terminalTypeCode: 'POP',
               plantId: row.plantId,
               isActive: true,
+              warehouseId: row.warehouseId ?? null,
+              warehouses: (row.warehouseIds ?? []).map((warehouseId) => ({
+                warehouseId,
+                warehouseCode: `WH${String(warehouseId)}`,
+                warehouseName: `창고 ${String(warehouseId)}`,
+                warehouseTypeCode: 'MATERIAL',
+              })),
             });
       },
     },
@@ -105,11 +115,28 @@ const register = async (registration: { current: PopRegistration }, token: strin
 };
 
 afterEach(() => {
+  popWorkWarehouse.rememberDefault(null);
   delete (globalThis as { pop?: unknown }).pop;
   forgetTerminalToken();
 });
 
 describe('POP 단말 등록 — 상태 전이', () => {
+  it.each([
+    ['여러 곳이면 기본 창고를', [31, 32], 32],
+    ['한 곳이면 아무것도', [32], null],
+  ])('지정된 창고가 %s 새 작업에 남긴다', async (_name, warehouseIds, expected) => {
+    (globalThis as { pop?: unknown }).pop = {
+      deviceToken: { get: async () => undefined, set: async () => undefined },
+      outbox: { size: async () => 0 },
+    };
+    const registration = openRegistration([
+      { terminalId: 1021, plantId: 1001, warehouseId: 32, warehouseIds },
+    ]);
+    await register(registration, tokenFor(1021));
+
+    expect(popWorkWarehouse.forNewWork()).toBe(expected);
+  });
+
   it('토큰을 저장한 뒤 현재 단말 등록을 확인하고 공정을 조회한다', async () => {
     const order: string[] = [];
     (globalThis as { pop?: unknown }).pop = {

@@ -1,13 +1,15 @@
-import type { ApiClient } from '@omf-mes/api-client';
+import { getItem, type ApiClient } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { useApiClient } from '../../patterns/api-context';
-import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { runRequest } from '../../patterns/request';
 import type { LookupEntry, PageMeta } from './types';
 import { useAllPartners } from '../../patterns/all-partners';
+import { fetchBusinessUnitList } from '../../patterns/business-unit-list';
+import { fetchUomList } from '../../patterns/uom-list';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 
 const t = messages.shipmentRequestCreate;
 
@@ -149,10 +151,7 @@ export const useBusinessUnitOptions = (scopes: readonly DataScope[]): LookupResu
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.businessUnits,
-    queryFn: () =>
-      fetchAllPages((page, size) =>
-        runRequest(() => client.GET('/mdm/business-units', { params: { query: { page, size } } })),
-      ),
+    queryFn: (context) => fetchBusinessUnitList(context, client, { includeInactive: false }),
   });
   const data = query.data;
 
@@ -196,10 +195,7 @@ export const useWarehouseOptions = (scopes: readonly DataScope[]): WarehouseLook
   const inCurrentPlant = useCurrentPlantFilter();
   const warehouses = useQuery({
     queryKey: lookupKeys.warehouses,
-    queryFn: () =>
-      fetchAllPages((page, size) =>
-        runRequest(() => client.GET('/mdm/warehouses', { params: { query: { page, size } } })),
-      ),
+    queryFn: (context) => fetchWarehouseList(context, client, {}),
   });
   const items = warehouses.data?.items ?? [];
   const toEntry = (warehouse: (typeof items)[number]): WarehouseEntry => ({
@@ -236,9 +232,7 @@ export interface ItemNameLookup {
 }
 
 const fetchItemName = async (client: Client, itemId: number): Promise<string> => {
-  const data = await runRequest(() =>
-    client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } }),
-  );
+  const data = await runRequest(() => getItem(client, itemId));
 
   return `${data.item.itemCode} · ${data.item.itemName}`;
 };
@@ -276,8 +270,7 @@ export const useUomOptions = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.uoms,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } })),
+    queryFn: (context) => fetchUomList(context, client),
   });
 
   const data = query.data;
@@ -318,10 +311,12 @@ const fetchAvailableQty = async (
   client: Client,
   itemId: number,
   warehouseId: number,
+  signal?: AbortSignal,
 ): Promise<number> => {
   const data = await runRequest(() =>
     client.GET('/inventory/balances', {
       params: { query: { itemId, warehouseId, groupBy: 'ITEM' } },
+      signal,
     }),
   );
 
@@ -358,7 +353,7 @@ export const useAvailableQty = (pairs: readonly ItemWarehouse[]): AvailableQtyLo
   const results = useQueries({
     queries: [...unique.values()].map(({ itemId, warehouseId }) => ({
       queryKey: ['shipment-request-create-lookups', 'available-qty', itemId, warehouseId] as const,
-      queryFn: () => fetchAvailableQty(client, itemId, warehouseId),
+      queryFn: ({ signal }) => fetchAvailableQty(client, itemId, warehouseId, signal),
     })),
   });
 

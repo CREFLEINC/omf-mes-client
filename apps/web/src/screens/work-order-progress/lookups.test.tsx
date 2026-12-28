@@ -1,8 +1,13 @@
 import { waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { jsonResponse, renderHookWithProviders, type StubFetch } from '../../test/api-harness';
-import { LOOKUP_SIZE, useItemNames, useProcessLookup, useProductionLineLookup } from './lookups';
+import {
+  jsonResponse,
+  renderHookWithProviders,
+  type StubFetch,
+  itemTextsResponse,
+} from '../../test/api-harness';
+import { useItemNames, useProcessLookup, useProductionLineLookup } from './lookups';
 
 const ITEM = {
   itemId: 5001,
@@ -46,9 +51,8 @@ const stub = (
 
     if (options.fail === true) return jsonResponse({ message: '실패' }, { status: 500 });
 
-    if (url.pathname === '/mdm/items/5001') return jsonResponse({ item: ITEM, editability: {} });
-    if (url.pathname.startsWith('/mdm/items/')) {
-      return jsonResponse({ message: '없다' }, { status: 404 });
+    if (url.pathname === '/mdm/item-texts') {
+      return itemTextsResponse(request, (itemId) => (itemId === 5001 ? ITEM : undefined));
     }
 
     const items = url.pathname === '/mdm/processes' ? [PROCESS] : [LINE];
@@ -60,9 +64,9 @@ const stub = (
 };
 
 describe('useItemNames', () => {
-  const ITEM_IDS = [5001];
+  const ITEM_IDS = [5001, 5002];
 
-  it('⭐ 번호마다 상세를 부르고 목록은 부르지 않는다', async () => {
+  it('⭐ 번호를 모아 한 번에 묻고 목록은 부르지 않는다', async () => {
     const stubbed = stub();
 
     renderHookWithProviders(() => useItemNames(ITEM_IDS), { fetch: stubbed.fetch });
@@ -70,7 +74,7 @@ describe('useItemNames', () => {
     await waitFor(() => {
       expect(stubbed.urls).toHaveLength(1);
     });
-    expect(stubbed.urls[0]).toBe('/mdm/items/5001');
+    expect(stubbed.urls[0]).toBe('/mdm/item-texts?itemIds=5001%2C5002');
     expect(stubbed.urls.some((url) => url.startsWith('/mdm/items?'))).toBe(false);
   });
 
@@ -107,6 +111,38 @@ describe('useProcessLookup', () => {
     });
     expect(stubbed.urls[0]).toContain('includeInactive=true');
   });
+
+  it('공정이 한 쪽을 넘으면 다음 쪽까지 읽어 뒤쪽 공정의 이름도 찾는다', async () => {
+    const processes = Array.from({ length: 230 }, (_, index) => ({
+      ...PROCESS,
+      processId: 100 + index,
+      processCode: `SYN-PR-${String(index)}`,
+      processName: `합성 공정 ${String(index)}`,
+    }));
+    const paged: StubFetch = async (request) => {
+      const params = new URL(request.url).searchParams;
+      const page = Number(params.get('page') ?? '1');
+      const size = Number(params.get('size') ?? '50');
+      const start = (page - 1) * size;
+
+      return jsonResponse({
+        items: processes.slice(start, start + size),
+        page: { page, size, total: processes.length },
+      });
+    };
+
+    const { result } = renderHookWithProviders(() => useProcessLookup(), {
+      ...WITH_SESSION,
+      fetch: paged,
+    });
+
+    await waitFor(() => {
+      expect(result.current.isPending).toBe(false);
+    });
+
+    expect(result.current.labelOf(329)).toBe('합성 공정 229');
+    expect(result.current.isTruncated).toBe(false);
+  });
 });
 
 describe('useProductionLineLookup', () => {
@@ -125,7 +161,7 @@ describe('useProductionLineLookup', () => {
     await waitFor(() => {
       expect(stubbed.urls).toHaveLength(3);
     });
-    for (const path of ['/mdm/items/', '/mdm/production-lines', '/mdm/processes']) {
+    for (const path of ['/mdm/item-texts', '/mdm/production-lines', '/mdm/processes']) {
       expect(stubbed.urls.some((url) => url.startsWith(path))).toBe(true);
     }
   });

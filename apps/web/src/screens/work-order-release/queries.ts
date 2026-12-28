@@ -63,7 +63,7 @@ export const useWorkOrderReleaseCandidates = (
   return useQuery({
     queryKey: workOrderReleaseKeys.candidates(filters),
     enabled: statusCode !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (statusCode === null) {
         throw new Error('A status code is required to load release candidates.');
       }
@@ -85,6 +85,7 @@ export const useWorkOrderReleaseCandidates = (
               page: filters.page,
             },
           },
+          signal,
         }),
       );
 
@@ -101,7 +102,7 @@ export const useWorkOrderReleaseDetail = (
   return useQuery({
     queryKey: workOrderReleaseKeys.detail(workOrderId),
     enabled: workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) {
         throw new Error('A work order is required to load release detail.');
       }
@@ -110,6 +111,7 @@ export const useWorkOrderReleaseDetail = (
         await runRequest(() =>
           client.GET('/production/work-orders/{workOrderId}', {
             params: { path: { workOrderId } },
+            signal,
           }),
         ),
       );

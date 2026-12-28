@@ -325,6 +325,8 @@ export const disposalIssue: Translated<typeof ko.disposalIssue> = {
     done: 'Đã xử lý xong xuất khác.',
   },
   notes: {
+    openReturn:
+      'Phiếu trả hàng nhà cung cấp thì xác nhận hoặc hủy trong lịch sử trả hàng của màn hình Trả hàng nhà cung cấp.',
     submitRecheck:
       'Không xác nhận được đã gửi đến nơi hay chưa. Hãy kiểm tra ở tab «Lịch sử xử lý» xem phiếu đã được tạo chưa rồi mới thử lại.',
     reloadFailed:

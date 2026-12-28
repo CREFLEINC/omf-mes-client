@@ -135,24 +135,3 @@ export const racksOf = (zones: readonly ZoneGroup[]): RackGroup[] => {
 
 export const idsOf = (racks: readonly RackGroup[]): number[] =>
   racks.flatMap((rack) => rack.rows.flatMap((row) => row.items.map((item) => item.locationId)));
-
-export interface PlacedLocation {
-  location: Location;
-  zone: ZoneGroup;
-  rack: RackGroup;
-  level: string | null;
-}
-
-export const placesOf = (zones: readonly ZoneGroup[]): PlacedLocation[] =>
-  zones.flatMap((zone) =>
-    zone.racks.flatMap((rack) =>
-      [...rack.rows].reverse().flatMap((row) =>
-        row.items.map((location) => ({
-          location,
-          zone,
-          rack,
-          level: row.level ?? /-L0*(\d+)$/u.exec(location.locationCode)?.[1] ?? null,
-        })),
-      ),
-    ),
-  );

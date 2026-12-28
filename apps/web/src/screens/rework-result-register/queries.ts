@@ -20,8 +20,12 @@ export const useReworkDefectCodes = () => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: reworkResultKeys.defectCodes,
-    queryFn: () =>
-      runRequest(() => client.GET('/quality/defect-codes', { params: { query: { size: 100 } } })),
+    queryFn: ({ signal }) =>
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/quality/defect-codes', { params: { query: { page, size } }, signal }),
+        ),
+      ),
   });
 };
 
@@ -37,7 +41,7 @@ export const useReworkWorkOrders = (order: ListOrder = 'newest') => {
     queryKey: [...reworkResultKeys.list, 'open', order],
     placeholderData: keepPreviousData,
     initialPageParam: 1,
-    queryFn: ({ pageParam }) =>
+    queryFn: ({ pageParam, signal }) =>
       runRequest(() =>
         client.GET('/production/work-orders', {
           params: {
@@ -49,6 +53,7 @@ export const useReworkWorkOrders = (order: ListOrder = 'newest') => {
               size: LIST_SIZE,
             },
           },
+          signal,
         }),
       ),
     getNextPageParam: (last, pages) =>
@@ -66,19 +71,22 @@ export const useReworkWorkOrders = (order: ListOrder = 'newest') => {
   });
   const planned = useQuery({
     queryKey: [...reworkResultKeys.list, 'planned', order],
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/production/work-orders', {
-          params: {
-            query: {
-              workOrderTypeCode: REWORK_WORK_ORDER_TYPE_CODE,
-              statusCode: PLANNED_STATUS_CODE,
-              sort,
-              page: 1,
-              size: 20,
+    queryFn: ({ signal }) =>
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/production/work-orders', {
+            params: {
+              query: {
+                workOrderTypeCode: REWORK_WORK_ORDER_TYPE_CODE,
+                statusCode: PLANNED_STATUS_CODE,
+                sort,
+                page,
+                size,
+              },
             },
-          },
-        }),
+            signal,
+          }),
+        ),
       ),
   });
 
@@ -90,11 +98,12 @@ export const useReworkSource = (nonconformanceId: number | null) => {
   return useQuery({
     queryKey: reworkResultKeys.source(nonconformanceId ?? 0),
     enabled: nonconformanceId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (nonconformanceId === null) throw new Error('원천 부적합이 없습니다.');
       return runRequest(() =>
         client.GET('/quality/nonconformances/{nonconformanceId}', {
           params: { path: { nonconformanceId } },
+          signal,
         }),
       );
     },
@@ -106,9 +115,11 @@ export const useReworkSourceLot = (lotId: number | null) => {
   return useQuery({
     queryKey: reworkResultKeys.sourceLot(lotId ?? 0),
     enabled: lotId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (lotId === null) throw new Error('원 LOT 이 없습니다.');
-      return runRequest(() => client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } }));
+      return runRequest(() =>
+        client.GET('/trace/lots/{lotId}', { params: { path: { lotId } }, signal }),
+      );
     },
   });
 };
@@ -118,11 +129,11 @@ export const useReworkProductionLots = (workOrderId: number | null) => {
   return useQuery({
     queryKey: reworkResultKeys.productionLots(workOrderId ?? 0),
     enabled: workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) throw new Error('작업지시가 없습니다.');
       const { items } = await fetchAllPages((page, size) =>
         runRequest(() =>
-          client.GET('/trace/lots', { params: { query: { workOrderId, page, size } } }),
+          client.GET('/trace/lots', { params: { query: { workOrderId, page, size } }, signal }),
         ),
       );
       return productionLotsOf(workOrderId, items);
@@ -135,11 +146,12 @@ export const useDispositionDecisions = (nonconformanceId: number | null) => {
   return useQuery({
     queryKey: reworkResultKeys.dispositions(nonconformanceId ?? 0),
     enabled: nonconformanceId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (nonconformanceId === null) throw new Error('원천 부적합이 없습니다.');
       return runRequest(() =>
         client.GET('/quality/nonconformances/{nonconformanceId}/disposition-decisions', {
           params: { path: { nonconformanceId } },
+          signal,
         }),
       );
     },

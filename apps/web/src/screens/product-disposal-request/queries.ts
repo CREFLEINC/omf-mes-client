@@ -1,4 +1,4 @@
-import type { components } from '@omf-mes/api-client';
+import { getLotGoodsIssues, type components } from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
@@ -12,7 +12,7 @@ import {
   ISSUE_TYPE_OTHER,
   ROUTE_LOOKUP_APPROVAL_TYPE,
 } from './codes';
-import { ISSUE_STATUS_REGISTERED, type ApprovalStatusQuery } from './issue-state';
+import { ISSUE_STATUS_REGISTERED } from './issue-state';
 import type { PlacementEntry } from './placement';
 import {
   toDisposalPartner,
@@ -29,6 +29,8 @@ type GoodsIssueDetailResponse = components['schemas']['GoodsIssueDetailResponse'
 export type GoodsIssueLine = components['schemas']['GoodsIssueLine'];
 
 const PAGE_SIZE = 100;
+/** 결재는 다른 사람이 다른 화면에서 끝낸다 — 결재 상태가 실린 조회는 묵은 값을 쓰지 않는다. */
+export const APPROVAL_STALE_TIME = 0;
 
 export type OpenIssueTarget =
   { kind: 'row'; warehouseId: number; itemId: number } | { kind: 'lot'; lotId: number };
@@ -72,7 +74,7 @@ export const useDisposalTargets = (
   return useQuery({
     queryKey: disposalRequestKeys.targets(page, itemTypeCodes, lotId),
     enabled,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/quality/disposition-decisions', {
           params: {
@@ -85,6 +87,7 @@ export const useDisposalTargets = (
               size: PAGE_SIZE,
             },
           },
+          signal,
         }),
       );
 
@@ -98,11 +101,12 @@ export const useDisposalPartners = (): UseQueryResult<DisposalPartner[]> => {
 
   return useQuery({
     queryKey: disposalRequestKeys.partners(),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/mdm/partners', {
             params: { query: { roleTypeCode: DISPOSAL_PARTNER_ROLE, page, size } },
+            signal,
           }),
         ),
       );
@@ -118,10 +122,11 @@ export const useLotPlacements = (lotIds: readonly number[]): PlacementLookup => 
   const results = useQueries({
     queries: lotIds.map((lotId) => ({
       queryKey: disposalRequestKeys.placement(lotId),
-      queryFn: async (): Promise<readonly PlacementEntry[]> => {
+      queryFn: async ({ signal }): Promise<readonly PlacementEntry[]> => {
         const data = await runRequest(() =>
           client.GET('/inventory/balances', {
             params: { query: { lotId, groupBy: 'LOCATION' as const, page: 1, size: PAGE_SIZE } },
+            signal,
           }),
         );
 
@@ -181,10 +186,11 @@ export const useIssueDetail = (
   return useQuery({
     queryKey: disposalRequestKeys.detail(goodsIssueId ?? 0),
     enabled: goodsIssueId !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/logistics/goods-issues/{goodsIssueId}', {
           params: { path: { goodsIssueId: goodsIssueId ?? 0 } },
+          signal,
         }),
       ),
   });
@@ -219,10 +225,11 @@ export const useDecisionsRequested = (
   const results = useQueries({
     queries: ids.map((id) => ({
       queryKey: ['product-disposal-request', 'decision', id] as const,
-      queryFn: () =>
+      queryFn: ({ signal }) =>
         runRequest(() =>
           client.GET('/quality/disposition-decisions/{dispositionDecisionId}', {
             params: { path: { dispositionDecisionId: id } },
+            signal,
           }),
         ),
     })),
@@ -253,7 +260,8 @@ export const useIssueHistory = (
 
   return useQuery({
     queryKey: disposalRequestKeys.history(page, itemTypeCodes, search, view),
-    queryFn: async () => {
+    staleTime: APPROVAL_STALE_TIME,
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/logistics/goods-issues', {
           params: {
@@ -264,11 +272,13 @@ export const useIssueHistory = (
               ...(q === '' ? {} : { q }),
               ...(search.from === '' ? {} : { issuedAtFrom: search.from }),
               ...(search.to === '' ? {} : { issuedAtTo: search.to }),
+              withLines: true,
               sort: `issuedAt,${view.issuedAtOrder}` as const,
               page,
               size: view.size,
             },
           },
+          signal,
         }),
       );
 
@@ -276,8 +286,6 @@ export const useIssueHistory = (
     },
   });
 };
-
-const APPROVAL_STALE_TIME = 0;
 
 export const useApprovalDetail = (
   approvalRequestId: number | null,
@@ -288,10 +296,11 @@ export const useApprovalDetail = (
     queryKey: disposalRequestKeys.approval(approvalRequestId ?? 0),
     enabled: approvalRequestId !== null,
     staleTime: APPROVAL_STALE_TIME,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/app/approval-requests/{approvalRequestId}', {
           params: { path: { approvalRequestId: approvalRequestId ?? 0 } },
+          signal,
         }),
       ),
   });
@@ -305,10 +314,11 @@ export const useApprovalRoute = (): RouteState => {
 
   const query = useQuery({
     queryKey: disposalRequestKeys.route(),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/app/approval-routes', {
           params: { query: { approvalTypeCode: ROUTE_LOOKUP_APPROVAL_TYPE } },
+          signal,
         }),
       ),
   });
@@ -318,74 +328,6 @@ export const useApprovalRoute = (): RouteState => {
 
   const [route] = query.data?.items ?? [];
   return route === undefined ? { kind: 'missing' } : { kind: 'found' };
-};
-
-export const useApprovalStatuses = (
-  approvalRequestIds: readonly number[],
-): { statusOf: (id: number) => ApprovalStatusQuery; refetch: () => void } => {
-  const { client } = useApiClient();
-  const ids = [...new Set(approvalRequestIds)];
-
-  const results = useQueries({
-    queries: ids.map((id) => ({
-      queryKey: disposalRequestKeys.approval(id),
-      staleTime: APPROVAL_STALE_TIME,
-      queryFn: () =>
-        runRequest(() =>
-          client.GET('/app/approval-requests/{approvalRequestId}', {
-            params: { path: { approvalRequestId: id } },
-          }),
-        ),
-    })),
-  });
-
-  const byId = new Map<number, ApprovalStatusQuery>();
-  ids.forEach((id, index) => {
-    const result = results[index];
-    byId.set(
-      id,
-      result === undefined || result.isPending
-        ? { kind: 'pending' }
-        : result.isError || result.data === undefined
-          ? { kind: 'failed' }
-          : { kind: 'loaded', statusCode: result.data.request.statusCode },
-    );
-  });
-
-  return {
-    statusOf: (id) => byId.get(id) ?? { kind: 'pending' },
-    refetch: () => {
-      for (const result of results) if (result.isError) void result.refetch();
-    },
-  };
-};
-
-export const useIssueLines = (
-  goodsIssueIds: readonly number[],
-): { linesOf: (id: number) => GoodsIssueLine[] | null; isError: boolean } => {
-  const { client } = useApiClient();
-
-  const results = useQueries({
-    queries: goodsIssueIds.map((id) => ({
-      queryKey: disposalRequestKeys.detail(id),
-      queryFn: () =>
-        runRequest(() =>
-          client.GET('/logistics/goods-issues/{goodsIssueId}', {
-            params: { path: { goodsIssueId: id } },
-          }),
-        ),
-    })),
-  });
-
-  const byId = new Map<number, GoodsIssueLine[] | null>();
-  goodsIssueIds.forEach((id, index) => {
-    byId.set(id, results[index]?.data?.lines ?? null);
-  });
-
-  return {
-    linesOf: (id) => byId.get(id) ?? null,
-    isError: results.some((result) => result.isError),
-  };
 };
 
 export const mergeIssues = (lists: readonly (readonly IssueRow[])[]): IssueRow[] => {
@@ -413,26 +355,17 @@ export const useLotIssues = (
   const results = useQueries({
     queries: lotIds.map((lotId) => ({
       queryKey: disposalRequestKeys.lotIssues(lotId, itemTypeCodes),
-      queryFn: async (): Promise<IssueRow[]> => {
-        const data = await fetchAllPages((page, size) =>
-          runRequest(() =>
-            client.GET('/logistics/goods-issues', {
-              params: {
-                query: {
-                  issueTypeCode: ISSUE_TYPE_OTHER,
-                  sourceDocumentTypeCode: SOURCE_DOCUMENT_TYPE_CODE,
-                  ...(itemTypeCodes === undefined ? {} : { itemTypeCode: [...itemTypeCodes] }),
-                  lotId,
-                  page,
-                  size,
-                },
-              },
+      staleTime: APPROVAL_STALE_TIME,
+      queryFn: async (): Promise<IssueRow[]> =>
+        (
+          await runRequest(() =>
+            getLotGoodsIssues(client, lotId, {
+              issueTypeCode: ISSUE_TYPE_OTHER,
+              sourceDocumentTypeCode: SOURCE_DOCUMENT_TYPE_CODE,
+              ...(itemTypeCodes === undefined ? {} : { itemTypeCode: [...itemTypeCodes] }),
             }),
-          ),
-        );
-
-        return data.items.map(toIssueRow);
-      },
+          )
+        ).map(toIssueRow),
     })),
   });
 
@@ -462,7 +395,7 @@ export const useScrapDecisionLots = (
       itemTypeCodes,
     ),
     enabled: target !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/quality/disposition-decisions', {
@@ -476,6 +409,7 @@ export const useScrapDecisionLots = (
                 size,
               },
             },
+            signal,
           }),
         ),
       );
@@ -497,8 +431,9 @@ export const useOpenDisposalIssues = (
 
   const query = useQuery({
     queryKey: disposalRequestKeys.openIssues(target, itemTypeCodes),
+    staleTime: APPROVAL_STALE_TIME,
     enabled: target !== null,
-    queryFn: async (): Promise<IssueRow[]> => {
+    queryFn: async ({ signal }): Promise<IssueRow[]> => {
       if (target === null) return [];
       const issueQuery = {
         issueTypeCode: ISSUE_TYPE_OTHER,
@@ -512,7 +447,8 @@ export const useOpenDisposalIssues = (
       const issues = fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/logistics/goods-issues', {
-            params: { query: { ...issueQuery, page, size } },
+            params: { query: { ...issueQuery, withLines: true, page, size } },
+            signal,
           }),
         ),
       );
@@ -531,6 +467,7 @@ export const useOpenDisposalIssues = (
                 size,
               },
             },
+            signal,
           }),
         ),
       );

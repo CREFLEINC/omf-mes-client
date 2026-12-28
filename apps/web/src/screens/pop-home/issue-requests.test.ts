@@ -62,6 +62,30 @@ describe('issueRequestRowsOf', () => {
     expect(rows.map((row) => row.pickingOrderId)).toEqual([2, 1]);
   });
 
+  it('끝나지 않은 긴급 요청만 맨 앞에 놓고 끝난 긴급 요청은 도착 기한 자리에 둔다', () => {
+    const rows = issueRequestRowsOf(
+      [
+        order({ pickingOrderId: 1, requiredAt: '2026-12-24T01:00:00Z' }),
+        order({ pickingOrderId: 2, requiredAt: '2026-12-27T01:00:00Z', urgent: true }),
+        order({
+          pickingOrderId: 3,
+          requiredAt: '2026-12-28T01:00:00Z',
+          urgent: true,
+          statusCode: 'POSTED',
+        }),
+        order({ pickingOrderId: 4, requiredAt: '2026-12-26T01:00:00Z', urgent: false }),
+      ],
+      TODAY,
+    );
+
+    expect(rows.map((row) => [row.pickingOrderId, row.isUrgent])).toEqual([
+      [2, true],
+      [1, false],
+      [4, false],
+      [3, false],
+    ]);
+  });
+
   it('도착 기한은 공장 날짜로 읽는다', () => {
     const [row] = issueRequestRowsOf([order({ requiredAt: '2026-12-24T18:00:00Z' })], TODAY);
 

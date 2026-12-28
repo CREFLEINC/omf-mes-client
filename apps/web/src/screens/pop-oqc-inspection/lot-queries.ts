@@ -10,6 +10,7 @@ import type {
   LotOqcInspectionResult,
   LotOqcLookup,
 } from './lot-model';
+import type { LotOqcRefillCandidate } from './lot-removal';
 
 const HTTP_NOT_FOUND = 404;
 
@@ -19,6 +20,16 @@ export const lotOqcKeys = {
   lookups: () => ['pop-lot-oqc', 'lookup'] as const,
   lookup: (lotNo: string) => ['pop-lot-oqc', 'lookup', lotNo] as const,
 };
+
+interface RefillSource {
+  lotId: number;
+  removalLocationId: number | null;
+}
+
+const refillQueryOf = ({ lotId, removalLocationId }: RefillSource) => ({
+  lotId,
+  ...(removalLocationId === null ? {} : { removalLocationId }),
+});
 
 export const isNotFound = (error: unknown): boolean =>
   error instanceof ApiRequestError && error.httpStatus === HTTP_NOT_FOUND;
@@ -31,15 +42,59 @@ export const useLotOqcLookup = (lotNo: string | null) => {
     enabled: lotNo !== null,
     retry: false,
     staleTime: 0,
-    queryFn: (): Promise<LotOqcLookup | null> =>
+    queryFn: ({ signal }): Promise<LotOqcLookup | null> =>
       runRequest(() =>
         client.GET('/quality/lot-oqc-inspections:lookup', {
           params: { query: { lotNo: lotNo ?? '' } },
+          signal,
         }),
       ).catch((error: unknown) => {
         if (isNotFound(error)) return null;
         throw error;
       }),
+  });
+};
+
+export const useRefillCandidates = (source: RefillSource | null) => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: ['pop-lot-oqc', 'refill-candidates', source],
+    enabled: source !== null,
+    staleTime: 0,
+    gcTime: 0,
+    queryFn: async ({ signal }): Promise<LotOqcRefillCandidate[]> => {
+      const { items } = await runRequest(() =>
+        client.GET('/quality/lot-oqc-inspections:refill-candidates', {
+          params: { query: refillQueryOf(source ?? { lotId: 0, removalLocationId: null }) },
+          signal,
+        }),
+      );
+      return items;
+    },
+  });
+};
+
+export const useFindRefillLot = () => {
+  const { client } = useApiClient();
+
+  return useMutation({
+    mutationFn: async ({
+      lotNo,
+      ...source
+    }: RefillSource & { lotNo: string }): Promise<LotOqcRefillCandidate | null> => {
+      try {
+        const { items } = await runRequest(() =>
+          client.GET('/quality/lot-oqc-inspections:refill-candidates', {
+            params: { query: { ...refillQueryOf(source), lotNo } },
+          }),
+        );
+        return items[0] ?? null;
+      } catch (error) {
+        if (isNotFound(error)) return null;
+        throw error;
+      }
+    },
   });
 };
 
@@ -83,6 +138,7 @@ export const useSaveLotOqc = (onSaved: (result: LotOqcInspectionResult) => void)
     },
     isSaving: mutation.isPending,
     error,
+    clearError: mutation.reset,
     reset: () => {
       pending.current = null;
       mutation.reset();

@@ -1,6 +1,6 @@
-import type { components } from '@omf-mes/api-client';
+import type { components, InspectionRequestListed } from '@omf-mes/api-client';
 
-export type InspectionRequest = components['schemas']['InspectionRequest'];
+export type InspectionRequest = InspectionRequestListed;
 export type InspectionResult = components['schemas']['InspectionResult'];
 
 export type JudgmentCode = 'ACCEPTED' | 'REJECTED' | 'HELD';
@@ -20,7 +20,9 @@ export const requestJudgmentOf = (
 
   const summary = request.lotJudgmentSummary;
 
-  if (summary === undefined) return judgmentOf(finalJudgments?.get(request.inspectionRequestId));
+  if (summary === undefined) {
+    return judgmentOf(finalJudgments?.get(request.inspectionRequestId) ?? request.lastJudgmentCode);
+  }
   if (summary.rejected > 0) return 'REJECTED';
   if (summary.held > 0) return 'HELD';
 

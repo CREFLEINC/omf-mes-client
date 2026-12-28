@@ -1,40 +1,21 @@
-import type { components } from '@omf-mes/api-client';
-
-import type { IssueRequestRow, IssueRequestState } from '../pop-home/issue-requests';
-import { isInPeriod, type Period } from '../pop-work-history/period';
+import type { components, PickingOrderProgress } from '@omf-mes/api-client';
 
 export type PickingOrderDetail = components['schemas']['PickingOrderDetailResponse'];
 
-export const REQUEST_STATES = ['OPEN', 'NO_STOCK', 'WAITING', 'PICKING', 'DONE'] as const;
-export type RequestStateChoice = 'OPEN' | 'DONE' | IssueRequestState;
-
-export interface RequestFilter {
-  state: RequestStateChoice;
-  due: Period | null;
-  q: string;
-}
-
-export const filterRequests = (
-  rows: readonly IssueRequestRow[],
-  { state, due, q }: RequestFilter,
-): IssueRequestRow[] => {
-  const word = q.trim().toLowerCase();
-
-  return rows.filter(
-    (row) =>
-      (state === 'OPEN' || state === 'DONE' || row.state === state) &&
-      isInPeriod(row.dueDay, due) &&
-      (word === '' ||
-        [row.itemCode, row.itemName, row.requestNo, ...row.lineCodes, ...row.workOrderNos].some(
-          (text) => text !== null && text.toLowerCase().includes(word),
-        )),
-  );
-};
+export const REQUEST_STATES: readonly PickingOrderProgress[] = [
+  'ALL',
+  'OPEN',
+  'NO_STOCK',
+  'WAITING',
+  'PICKING',
+  'DONE',
+];
 
 export interface RequestItem {
   itemId: number;
   itemCode: string;
   itemName: string;
+  itemSpec?: string | null;
   uom: string | number;
   requestedQty: number;
   pickedQty: number;
@@ -48,6 +29,7 @@ export const requestItemsOf = ({ items, lines }: PickingOrderDetail): RequestIte
       itemId: item.itemId,
       itemCode: item.itemCode,
       itemName: item.itemName,
+      itemSpec: item.itemSpec,
       uom: item.uomCode,
       requestedQty: item.requestedQty,
       pickedQty: item.pickedQty,
@@ -67,6 +49,7 @@ export const requestItemsOf = ({ items, lines }: PickingOrderDetail): RequestIte
       itemId: line.itemId,
       itemCode: line.itemCode ?? '',
       itemName: line.itemName ?? '',
+      itemSpec: line.itemSpec,
       uom: line.uomId,
       requestedQty,
       pickedQty,

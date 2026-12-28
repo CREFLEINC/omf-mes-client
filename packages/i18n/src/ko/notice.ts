@@ -83,8 +83,6 @@ export const notice = {
     unsupportedScope: '지금은 전사와 작업지시만 선택할 수 있습니다.',
     invalidDate: '올바른 날짜가 아닙니다. 다시 선택해 주세요.',
     invalidEndDate: '종료일이 시작일보다 빠릅니다. 날짜를 다시 선택해 주세요.',
-    workOrderLookupFailed: '작업지시 목록을 불러오지 못해 지금은 선택할 수 없습니다.',
-    lookupTruncated: '목록 일부만 표시됩니다. 찾는 작업지시가 없으면 담당자에게 문의해 주세요.',
     selectPlaceholder: '선택하세요',
     titlePlaceholder: '공지 제목을 입력하세요',
     bodyPlaceholder: '본문을 입력하세요',

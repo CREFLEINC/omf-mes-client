@@ -58,7 +58,13 @@ import {
 } from './queries';
 import { toRemainingQty } from './remaining-qty';
 import { lotNames, sumQty } from './sort-split-pane';
-import { decisionUomIdOf, formatQty, toDecisionRow, toDetailView } from './types';
+import {
+  decisionUomIdOf,
+  formatQty,
+  removedLotCountOf,
+  toDecisionRow,
+  toDetailView,
+} from './types';
 
 interface DecisionWriteVariables {
   nonconformanceId: number;
@@ -142,6 +148,7 @@ export const DispositionBox = ({
     [detail.data],
   );
   const lotRows = detailView?.lots ?? [];
+  const removedLotCount = removedLotCountOf(detailView?.removedFrom ?? []);
   const lotStatuses = useLotStatuses(
     useMemo(() => (detail.data?.lots ?? []).map((lot) => lot.lotId), [detail.data]),
   );
@@ -234,6 +241,11 @@ export const DispositionBox = ({
     },
   });
 
+  const writeError = useMemo(
+    () => shownWriteError(write.error) ?? concessionWrite.error,
+    [write.error, concessionWrite.error],
+  );
+
   useEffect(() => {
     setForm(EMPTY_DECISION_FORM);
     setShowErrors(false);
@@ -320,6 +332,15 @@ export const DispositionBox = ({
     } else {
       rows.push(
         { label: t.confirm.target, value: t.confirm.targetLots(lotRows.length), strong: true },
+        ...(removedLotCount > 1
+          ? [
+              {
+                label: t.removedFrom.title,
+                value: t.removedFrom.lotCount(removedLotCount),
+                strong: true,
+              },
+            ]
+          : []),
         { label: t.confirm.qty, value: qty(remaining.value), strong: true },
       );
     }
@@ -388,8 +409,10 @@ export const DispositionBox = ({
     if (target === null) return;
     void queryClient.invalidateQueries({ queryKey: dispositionKeys.detail(target) });
     void queryClient.invalidateQueries({ queryKey: dispositionKeys.decisions(target) });
+    void queryClient.invalidateQueries({ queryKey: dispositionKeys.concessions(target) });
     if (target !== selectedId) openNonconformance(target);
     write.reset();
+    concessionWrite.reset();
     setPendingTarget(null);
   };
 
@@ -456,11 +479,12 @@ export const DispositionBox = ({
             returnPlanRequired={returnPlanRequired}
             today={today}
             lots={lotRows}
+            removedLotCount={removedLotCount}
             inboundLotNo={detailView?.inboundLotNo}
             inspectionRequestNo={detailView?.inspectionRequestNo}
             uomId={uomId}
             uoms={uoms}
-            writeError={write.error ? shownWriteError(write.error) : concessionWrite.error}
+            writeError={writeError}
             isSaving={write.isSaving || concessionWrite.isSaving}
             canCancel={hasDecisionInput(form)}
             onChange={(next) => {

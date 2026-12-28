@@ -3,26 +3,37 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { SaveErrorBanner } from '../../patterns/master';
+import { formatBaseQty } from '../../patterns/package-qty';
 import { PuButton, PuChip, PuConfirm, PuKv, PuNote, puToast } from '../../patterns/pop-uniform';
 import { oqcInspectionKeys } from '../oqc-inspection/queries';
 import { judgmentTone } from './judgment';
 import {
   cancelBlockedCodeOfError,
-  type LotOqcCancelBlockedCode,
   type LotOqcCancelResult,
-  type LotOqcJudgmentCode,
+  type LotOqcCancelTarget,
 } from './lot-model';
 import { useCancelLotOqc } from './lot-queries';
+import { defectBoxNameOf } from './lot-removal';
 
 const t = messages.popLotOqc.cancel;
 const judgmentNames = messages.oqcInspection.shipment.judgments;
 
-export interface LotOqcCancelTarget {
-  inspectionResultId: number;
-  lotNo: string;
-  itemName: string;
-  judgment: LotOqcJudgmentCode;
-}
+const cancelledTextOf = (
+  { itemName, uomCode, workOrderNo }: LotOqcCancelTarget,
+  { cancelledNonconformanceNo, remainingDefectLot }: LotOqcCancelResult,
+): string => {
+  if (remainingDefectLot != null) {
+    return t.doneWithRemaining(
+      itemName,
+      defectBoxNameOf(workOrderNo),
+      formatBaseQty(remainingDefectLot.totalQty, uomCode),
+    );
+  }
+
+  return cancelledNonconformanceNo === null
+    ? t.done(itemName)
+    : t.doneWithNonconformance(itemName, cancelledNonconformanceNo);
+};
 
 export const useLotOqcCancel = ({
   workerNo,
@@ -32,7 +43,7 @@ export const useLotOqcCancel = ({
 }: {
   workerNo: string | null;
   online: boolean;
-  onCancelled: (target: LotOqcCancelTarget) => void;
+  onCancelled: (target: LotOqcCancelTarget, result: LotOqcCancelResult) => void;
   onRefused: () => void;
 }) => {
   const queryClient = useQueryClient();
@@ -47,15 +58,10 @@ export const useLotOqcCancel = ({
   const request = useCancelLotOqc({
     onCancelled: (result: LotOqcCancelResult) => {
       if (target === null) return;
-      puToast(
-        result.cancelledNonconformanceNo === null
-          ? t.done(target.itemName)
-          : t.doneWithNonconformance(target.itemName, result.cancelledNonconformanceNo),
-        'ok',
-      );
+      puToast(cancelledTextOf(target, result), 'ok');
       setTarget(null);
       refreshRequests();
-      onCancelled(target);
+      onCancelled(target, result);
     },
     onFailed: (error) => {
       if (cancelBlockedCodeOfError(error) === null) return;
@@ -107,9 +113,9 @@ export const PopLotCancelButton = ({
   </PuButton>
 );
 
-export const PopLotCancelBlocked = ({ code }: { code: LotOqcCancelBlockedCode }) => (
+export const PopLotCancelBlocked = ({ text }: { text: string }) => (
   <p className="oqc-cancel-blocked">
-    <b>{t.blockedTitle}</b> {t.blocked[code]}
+    <b>{t.blockedTitle}</b> {text}
   </p>
 );
 
@@ -143,10 +149,36 @@ export const PopLotCancelDialog = ({ form }: { form: LotOqcCancelForm }) => {
               <PuChip tone={judgmentTone(target.judgment)}>{judgmentNames[target.judgment]}</PuChip>
             ),
           },
+          ...(target.defectLotNo === null
+            ? []
+            : [
+                {
+                  label: t.removed,
+                  value: t.lotQty(
+                    target.defectLotNo,
+                    formatBaseQty(target.removedQty, target.uomCode),
+                  ),
+                },
+              ]),
+          ...target.refills.map((refill) => ({
+            label: t.refilled,
+            value: t.lotQty(refill.lotNo, formatBaseQty(refill.qty, target.uomCode)),
+          })),
         ]}
       />
       {blockedCode === null && (
-        <PuNote>{target.judgment === 'REJECTED' ? t.bodyRejected : t.body}</PuNote>
+        <PuNote>
+          {target.judgment === 'REJECTED'
+            ? t.bodyRejected
+            : target.defectLotNo === null
+              ? t.body
+              : target.isDefectPooled
+                ? `${t.bodyRemoval} ${t.bodyPooled(
+                    defectBoxNameOf(target.workOrderNo),
+                    formatBaseQty(target.removedQty, target.uomCode),
+                  )}`
+                : t.bodyRemoval}
+        </PuNote>
       )}
     </PuConfirm>
   );

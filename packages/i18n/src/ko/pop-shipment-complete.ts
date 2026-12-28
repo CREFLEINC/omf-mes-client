@@ -43,19 +43,19 @@ export const popShipmentComplete = {
       hint: 'PDA 제품 피킹에서 출하 LOT을 확인해 주세요.',
     },
     NOT_INSPECTED: {
-      title: '검사하지 않은 LOT 이 있습니다',
+      title: '검사하지 않은 LOT이 있습니다',
       hint: 'OQC 출하검사 화면에서 결과를 등록해 주세요.',
     },
     REJECTED: {
-      title: '불합격 LOT 이 있습니다',
+      title: '불합격 LOT이 있습니다',
       hint: 'PDA에서 LOT을 교체하거나 재검사 결과를 등록해 주세요.',
     },
     HELD: {
-      title: '보류 LOT 이 있습니다',
+      title: '보류 LOT이 있습니다',
       hint: 'OQC 출하검사에서 판정을 완료해 주세요.',
     },
     LOT_ON_HOLD: {
-      title: '품질 보류 LOT 이 있습니다',
+      title: '품질 보류 LOT이 있습니다',
       hint: '품질팀의 보류 해제를 기다리거나, PDA에서 피킹을 취소해 주세요.',
     },
     SALES_ORDER_LINE_CANCELLED: {
@@ -174,6 +174,23 @@ export const popShipmentComplete = {
     label: '출하 완료 작업',
     complete: '출하 완료',
     completing: '완료하는 중…',
+  },
+
+  pc: {
+    search: '요청서 번호, 고객명, 품목명, 품목코드, QR 스캔',
+    status: '출하 여부',
+    statuses: { ALL: '전체', READY: '출하 가능', BLOCKED: '출하 불가' },
+    rows: (count: number): string => `${count.toLocaleString('ko-KR')}건`,
+    shipDate: '출하일',
+    itemCount: '품목',
+    target: '요청',
+    picked: '피킹',
+    over: '초과',
+    lots: 'LOT',
+    reason: '불가 사유',
+    requestNo: '요청서 번호',
+    loadFailed: '요청서를 불러오지 못했습니다. 연결을 확인해 주세요.',
+    awaiting: '요청서를 선택하면 품목과 LOT이 표시됩니다.',
   },
 
   bu012: {

@@ -24,7 +24,7 @@ export const useDefectRecords = (lotId: number | null): UseQueryResult<DefectRec
   return useQuery({
     queryKey: repairKeys.defects(lotId),
     enabled: lotId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (lotId === null) {
         throw new Error('LOT을 찾기 전에는 불량을 조회하지 않습니다.');
       }
@@ -35,6 +35,7 @@ export const useDefectRecords = (lotId: number | null): UseQueryResult<DefectRec
           params: {
             query: { lotId, detectedFrom: window.from, detectedTo: window.to },
           },
+          signal,
         }),
       );
 
@@ -48,9 +49,9 @@ export const useOpenRepairs = (): UseQueryResult<RepairExecution[]> => {
 
   return useQuery({
     queryKey: repairKeys.open(),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
-        client.GET('/production/repair-executions', { params: { query: { open: true } } }),
+        client.GET('/production/repair-executions', { params: { query: { open: true } }, signal }),
       );
 
       return data.items;
@@ -64,7 +65,7 @@ export const useOpenRepairsForLot = (lotId: number | null): UseQueryResult<Repai
   return useQuery({
     queryKey: repairKeys.openForLot(lotId),
     enabled: lotId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (lotId === null) {
         throw new Error('LOT 을 스캔하기 전에는 열린 건을 조회하지 않습니다.');
       }
@@ -72,6 +73,7 @@ export const useOpenRepairsForLot = (lotId: number | null): UseQueryResult<Repai
       const data = await runRequest(() =>
         client.GET('/production/repair-executions', {
           params: { query: { open: true, lotId } },
+          signal,
         }),
       );
 

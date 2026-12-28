@@ -1,5 +1,5 @@
 import { EmptyState, SkeletonText, type Column } from '@crefle/web-ui';
-import type { components } from '@omf-mes/api-client';
+import type { InventoryAdjustmentListed } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
@@ -10,16 +10,14 @@ import { PageNav, type PageSize } from '../../patterns/page-nav';
 import { adjustReasonName, useAdjustReasonLookup } from '../stock-adjust/reason-options';
 import { AdjustmentDetail } from './adjust-history-pane';
 import {
-  approvalStateOf,
+  listedApprovalOf,
   useAdjustHistoryDetail,
   useAdjustHistoryList,
-  useApprovalStates,
+  useApprovalState,
 } from './adjust-queries';
 import { PickEmpty } from './detail-block';
 
 const t = messages.stockStatus.rejected.adjust;
-
-type InventoryAdjustment = components['schemas']['InventoryAdjustment'];
 
 const SCAN_SIZE = 200;
 const DEFAULT_VIEW_SIZE: PageSize = 100;
@@ -37,25 +35,19 @@ export const RejectedAdjustPanel = ({ itemTypeCode }: { itemTypeCode: string[] }
   });
   const items = list.data?.items ?? [];
   const detail = useAdjustHistoryDetail(pickedId);
-  const approvals = useApprovalStates([
-    ...items.map((item) => item.approvalRequestId ?? null),
-    detail.data?.inventoryAdjustment.approvalRequestId ?? null,
-  ]);
+  const approval = useApprovalState(detail.data?.inventoryAdjustment.approvalRequestId);
   const reasons = useAdjustReasonLookup();
 
-  const isRejected = (row: InventoryAdjustment): boolean => {
-    const state = approvalStateOf(approvals, row.approvalRequestId);
-    return state.kind === 'ready' && state.detail.request.statusCode === 'REJECTED';
+  const isRejected = (row: InventoryAdjustmentListed): boolean => {
+    const state = listedApprovalOf(row);
+    return state.kind === 'ready' && state.statusCode === 'REJECTED';
   };
-  const isReading = items.some(
-    (row) => approvalStateOf(approvals, row.approvalRequestId).kind === 'loading',
-  );
   const rejectedRows = items.filter(isRejected);
   const lastViewPage = Math.max(1, Math.ceil(rejectedRows.length / viewSize));
   const shownPage = Math.min(viewPage, lastViewPage);
   const rows = rejectedRows.slice((shownPage - 1) * viewSize, shownPage * viewSize);
 
-  const columns: Column<InventoryAdjustment>[] = [
+  const columns: Column<InventoryAdjustmentListed>[] = [
     { key: 'inventoryAdjustmentNo', header: t.no, width: '170px' },
     {
       key: 'kind',
@@ -85,7 +77,7 @@ export const RejectedAdjustPanel = ({ itemTypeCode }: { itemTypeCode: string[] }
   if (list.isError) {
     return <LoadErrorBanner error={list.error} onRetry={() => void list.refetch()} />;
   }
-  if (list.isPending || isReading) {
+  if (list.isPending) {
     return (
       <div role="status" aria-label={t.listLabel}>
         <SkeletonText lines={3} />
@@ -146,7 +138,7 @@ export const RejectedAdjustPanel = ({ itemTypeCode }: { itemTypeCode: string[] }
           key={detail.data.inventoryAdjustment.inventoryAdjustmentId}
           adjustment={detail.data.inventoryAdjustment}
           lines={detail.data.lines}
-          approval={approvalStateOf(approvals, detail.data.inventoryAdjustment.approvalRequestId)}
+          approval={approval}
           reasonName={adjustReasonName(reasons, detail.data.inventoryAdjustment.reasonCode)}
           isMatched={() => false}
           onRefresh={() => {

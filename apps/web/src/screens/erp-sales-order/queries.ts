@@ -17,8 +17,11 @@ export const salesOrderKeys = {
 const fetchList = async (
   client: Client,
   query: SalesOrderListQuery,
+  signal?: AbortSignal,
 ): Promise<SalesOrderListResult> => {
-  const data = await runRequest(() => client.GET('/logistics/sales-orders', { params: { query } }));
+  const data = await runRequest(() =>
+    client.GET('/logistics/sales-orders', { params: { query }, signal }),
+  );
   return { items: data.items, page: data.page };
 };
 
@@ -28,7 +31,7 @@ export const useSalesOrderList = (
   const { client } = useApiClient();
   return useQuery({
     queryKey: salesOrderKeys.list(query),
-    queryFn: () => fetchList(client, query),
+    queryFn: ({ signal }) => fetchList(client, query, signal),
   });
 };
 
@@ -37,13 +40,14 @@ export const useSalesOrderDetail = (salesOrderId: number | null): UseQueryResult
   return useQuery({
     queryKey: salesOrderKeys.detail(salesOrderId),
     enabled: salesOrderId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (salesOrderId === null) {
         throw new Error('수주를 고르기 전에는 상세를 조회하지 않습니다.');
       }
       return runRequest(() =>
         client.GET('/logistics/sales-orders/{salesOrderId}', {
           params: { path: { salesOrderId } },
+          signal,
         }),
       );
     },

@@ -141,10 +141,10 @@ describe('toSortQuery — 계약으로 보내는 값', () => {
 
 describe('수불 이력 정렬 — 영업일 · 발생 일시', () => {
   it('없거나 이상한 주소는 기본(영업일 내림차순)이다', () => {
-    expect(DEFAULT_HISTORY_SORT).toBe('businessDate,desc');
-    expect(readHistorySortKey(null)).toBe('businessDate,desc');
-    expect(readHistorySortKey('transactionNo,asc')).toBe('businessDate,desc');
-    expect(readHistorySortKey('occurredAt')).toBe('businessDate,desc');
+    expect(DEFAULT_HISTORY_SORT).toBe('occurredAt,desc');
+    expect(readHistorySortKey(null)).toBe('occurredAt,desc');
+    expect(readHistorySortKey('businessDate,asc')).toBe('occurredAt,desc');
+    expect(readHistorySortKey('occurredAt')).toBe('occurredAt,desc');
   });
 
   it('주소의 열과 방향을 읽는다', () => {
@@ -152,21 +152,15 @@ describe('수불 이력 정렬 — 영업일 · 발생 일시', () => {
   });
 
   it('같은 열을 누르면 내림 ↔ 오름을 오간다', () => {
-    expect(nextHistorySortKey('businessDate,desc', null)).toBe('businessDate,asc');
+    expect(nextHistorySortKey('occurredAt,desc', null)).toBe('occurredAt,asc');
     expect(
-      nextHistorySortKey('businessDate,asc', { key: 'businessDate', direction: 'descending' }),
-    ).toBe('businessDate,desc');
-  });
-
-  it('다른 열을 누르면 그 열 오름차순으로 옮긴다', () => {
-    expect(
-      nextHistorySortKey('businessDate,desc', { key: 'occurredAt', direction: 'ascending' }),
-    ).toBe('occurredAt,asc');
+      nextHistorySortKey('occurredAt,asc', { key: 'occurredAt', direction: 'descending' }),
+    ).toBe('occurredAt,desc');
   });
 
   it('정렬 열이 아니면 그대로 둔다', () => {
     expect(
-      nextHistorySortKey('businessDate,desc', { key: 'transactionNo', direction: 'ascending' }),
-    ).toBe('businessDate,desc');
+      nextHistorySortKey('occurredAt,desc', { key: 'transactionNo', direction: 'ascending' }),
+    ).toBe('occurredAt,desc');
   });
 });

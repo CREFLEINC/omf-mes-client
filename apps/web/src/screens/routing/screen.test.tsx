@@ -215,7 +215,7 @@ describe('RoutingScreen — 품목 검색·선택', () => {
 });
 
 describe('RoutingScreen — Rev 목록 조회·선택', () => {
-  it('Rev 요청은 언제나 itemId를 싣고, 품목 목록의 품목마다 한 번씩 나간다', async () => {
+  it('품목 목록의 품목마다 Rev 를 한 번만 묻는다', async () => {
     const { requests } = renderScreen([itemListRoute(), revisionListRoute()]);
     await screen.findByRole('button', { name: 'ITM-001' });
 

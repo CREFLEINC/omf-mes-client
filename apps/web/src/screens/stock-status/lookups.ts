@@ -1,11 +1,17 @@
+import { getItem } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest, toApiError } from '../../patterns/request';
+import { PAGED_SELECT_SIZE, type PagedSource } from '../../patterns/select';
 import type { LookupEntry, PageMeta } from './types';
-import { locationOptionLabel } from '../../patterns/location-label';
+import { locationLabelWithRole } from '../../patterns/system-location';
+import { warehouseLocalName } from '../../patterns/warehouse-name';
 import { useAllPartners } from '../../patterns/all-partners';
+import { fetchUomList } from '../../patterns/uom-list';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 const t = messages.stockStatus;
 
@@ -77,10 +83,7 @@ export const useWarehouseOptions = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.warehouses,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { includeInactive: true } } }),
-      ),
+    queryFn: (context) => fetchWarehouseList(context, client, { includeInactive: true }),
   });
 
   const data = query.data;
@@ -89,7 +92,7 @@ export const useWarehouseOptions = (): LookupResult => {
     entries:
       data?.items.map((item) => ({
         value: String(item.warehouseId),
-        label: `${item.warehouseCode} · ${item.warehouseName}`,
+        label: `${item.warehouseCode} · ${warehouseLocalName(item.warehouseName)}`,
         isActive: item.isActive,
         plantId: item.plantId,
         warehouseTypeCode: item.warehouseTypeCode,
@@ -109,13 +112,18 @@ export const useLocationOptions = (warehouseId: number | null): LookupResult => 
   const query = useQuery({
     queryKey: lookupKeys.locations(warehouseId),
     enabled: warehouseId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (warehouseId === null) {
         throw new Error('창고를 고르기 전에는 위치 목록을 조회하지 않습니다.');
       }
 
-      return runRequest(() =>
-        client.GET('/mdm/locations', { params: { query: { warehouseId, includeInactive: true } } }),
+      return fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/locations', {
+            params: { query: { warehouseId, includeInactive: true, page, size } },
+            signal,
+          }),
+        ),
       );
     },
   });
@@ -126,7 +134,7 @@ export const useLocationOptions = (warehouseId: number | null): LookupResult => 
     entries:
       data?.items.map((item) => ({
         value: String(item.locationId),
-        label: locationOptionLabel(item),
+        label: locationLabelWithRole(item),
         isActive: item.isActive,
       })) ?? EMPTY_ENTRIES,
     truncated: data !== undefined && isTruncated(data.page, data.items.length),
@@ -143,8 +151,10 @@ export const useItemOptions = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.items,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/items', { params: { query: { includeInactive: true } } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/mdm/items', { params: { query: { includeInactive: true } }, signal }),
+      ),
   });
 
   const data = query.data;
@@ -184,8 +194,7 @@ export const useItemNames = (itemIds: readonly number[]): ReadonlyMap<number, Re
   const results = useQueries({
     queries: uniqueIds.map((itemId) => ({
       queryKey: lookupKeys.itemDetail(itemId),
-      queryFn: () =>
-        runRequest(() => client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } })),
+      queryFn: () => runRequest(() => getItem(client, itemId)),
     })),
   });
 
@@ -225,12 +234,12 @@ export const useLotOptions = (itemId: number | null, enabled: boolean): LookupRe
   const query = useQuery({
     queryKey: lookupKeys.lots(itemId),
     enabled: active,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (itemId === null) {
         throw new Error('품목을 고르기 전에는 LOT 목록을 조회하지 않습니다.');
       }
 
-      return runRequest(() => client.GET('/trace/lots', { params: { query: { itemId } } }));
+      return runRequest(() => client.GET('/trace/lots', { params: { query: { itemId } }, signal }));
     },
   });
 
@@ -252,13 +261,49 @@ export const useLotOptions = (itemId: number | null, enabled: boolean): LookupRe
   };
 };
 
+export const useSelectedLot = (lots: LookupResult, lotId: number | null): LookupEntry | null => {
+  const { client } = useApiClient();
+  const listed = lots.entries.find((entry) => entry.value === String(lotId)) ?? null;
+  const query = useQuery({
+    queryKey: ['stock-status-lookups', 'lot', lotId],
+    enabled: lotId !== null && listed === null && !lots.isLoading,
+    queryFn: async ({ signal }) => {
+      const data = await runRequest(() =>
+        client.GET('/trace/lots/{lotId}', { params: { path: { lotId: lotId ?? 0 } }, signal }),
+      );
+      return { value: String(data.lot.lotId), label: data.lot.lotNo, isActive: true };
+    },
+  });
+
+  return listed ?? query.data ?? null;
+};
+
+export const useLotSource = (itemId: number | null): PagedSource => {
+  const { client } = useApiClient();
+
+  return {
+    queryKey: ['stock-status-lookups', 'lot-select', itemId],
+    fetchPage: async (q, page) => {
+      if (itemId === null) return { options: [], total: 0 };
+      const data = await runRequest(() =>
+        client.GET('/trace/lots', {
+          params: { query: { itemId, ...(q === '' ? {} : { q }), page, size: PAGED_SELECT_SIZE } },
+        }),
+      );
+      return {
+        options: data.items.map((lot) => ({ value: String(lot.lotId), label: lot.lotNo })),
+        total: data.page.total,
+      };
+    },
+  };
+};
+
 export const useUomOptions = (): LookupResult => {
   const { client } = useApiClient();
 
   const query = useQuery({
     queryKey: lookupKeys.uoms,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } })),
+    queryFn: (context) => fetchUomList(context, client),
   });
 
   const data = query.data;

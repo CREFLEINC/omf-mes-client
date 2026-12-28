@@ -6,6 +6,7 @@ import { useNavigationType } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
 import { SessionProvider } from '../../patterns/session';
+import { WAREHOUSE_LIST_KEY } from '../../patterns/warehouse-list';
 import {
   createStubFetch,
   jsonResponse,
@@ -536,6 +537,25 @@ describe('WarehouseLocationScreen — 창고 수정 저장', () => {
       businessUnitId: 21,
     });
   });
+
+  it('저장하면 다른 화면이 받아 둔 창고 목록을 낡은 것으로 돌려 다음에 다시 받게 한다', async () => {
+    const { user, queryClient } = renderScreen(
+      saveRoutes(putRoute(() => jsonResponse(warehouseFixtures[0]!, { headers: { ETag: '"8"' } }))),
+      '?wh=1001',
+    );
+    const listOfOtherScreen = [...WAREHOUSE_LIST_KEY, { includeInactive: true }];
+    queryClient.setQueryData(listOfOtherScreen, {
+      items: [],
+      page: { page: 1, size: 200, total: 0 },
+      truncated: false,
+    });
+
+    await editWarehouse(user);
+    await user.click(screen.getByRole('button', { name: '저장' }));
+
+    expect(await screen.findByText('저장했습니다')).toBeInTheDocument();
+    expect(queryClient.getQueryState(listOfOtherScreen)?.isInvalidated).toBe(true);
+  });
 });
 
 describe('WarehouseLocationScreen — 창고 등록 없음', () => {
@@ -1027,6 +1047,36 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
         ),
       ).toBe(true),
     );
+  });
+
+  it('Location 을 사용 중지하면 나눈 창고만 받아 둔 목록도 다음에 다시 받게 한다', async () => {
+    const { user, queryClient } = renderScreen(
+      locationWriteRoutes(locationDetailRoute(locationFixtures[0]!), {
+        match: (request) =>
+          request.method === 'POST' &&
+          new URL(request.url).pathname === '/mdm/locations/2001:deactivate',
+        respond: () => jsonResponse({ ...locationFixtures[0]!, isActive: false }),
+      }),
+      '?wh=1001',
+    );
+    const dividedWarehouses = [...WAREHOUSE_LIST_KEY, { dividedOnly: true }];
+    queryClient.setQueryData(dividedWarehouses, {
+      items: [],
+      page: { page: 1, size: 200, total: 0 },
+      truncated: false,
+    });
+
+    const panel = await openLocationTab(user);
+    await user.click(within(panel).getByRole('button', { name: 'A-01' }));
+    const editDialog = screen.getByRole('dialog');
+    await within(editDialog).findByLabelText('위치 코드');
+    await user.click(within(editDialog).getByRole('button', { name: '사용 중지' }));
+    const confirmDialog = screen.getByRole('dialog', { name: '위치 사용 중지' });
+    await user.click(within(confirmDialog).getByRole('button', { name: '사용 중지' }));
+
+    await waitFor(() => {
+      expect(queryClient.getQueryState(dividedWarehouses)?.isInvalidated).toBe(true);
+    });
   });
 
   it('위치를 누르면 창 안에 마지막 회차의 라벨 그림과 내려받기 · 재발행이 보인다', async () => {

@@ -2,6 +2,7 @@ import type { components } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { runRequest } from '../../patterns/request';
 import {
   toAffectedWorkOrder,
@@ -11,8 +12,6 @@ import {
 } from './types';
 
 type PageMeta = components['schemas']['PageMeta'];
-
-const PAGE_SIZE = 50;
 
 export const poChangeKeys = {
   all: ['po-change-review'] as const,
@@ -33,13 +32,16 @@ export const useChangeNotifications = (): UseQueryResult<NotificationListResult>
 
   return useQuery({
     queryKey: poChangeKeys.notifications(),
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/planning/production-orders', {
-          params: {
-            query: { unacknowledgedOnly: true, withLastChange: true, page: 1, size: PAGE_SIZE },
-          },
-        }),
+    queryFn: async ({ signal }) => {
+      const data = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/planning/production-orders', {
+            params: {
+              query: { unacknowledgedOnly: true, withLastChange: true, page, size },
+            },
+            signal,
+          }),
+        ),
       );
 
       return { items: data.items.map(toChangeNotification), page: data.page };
@@ -55,7 +57,7 @@ export const useProductionOrderDetail = (
   return useQuery({
     queryKey: poChangeKeys.detail(productionOrderId),
     enabled: productionOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (productionOrderId === null)
         throw new Error('P/O를 고르기 전에는 상세를 조회하지 않습니다.');
 
@@ -63,6 +65,7 @@ export const useProductionOrderDetail = (
         await runRequest(() =>
           client.GET('/planning/production-orders/{productionOrderId}', {
             params: { path: { productionOrderId }, query: { withLastChange: true } },
+            signal,
           }),
         ),
       );
@@ -81,17 +84,20 @@ export const useAffectedWorkOrders = (
   return useQuery({
     queryKey: poChangeKeys.workOrders(productionOrderId),
     enabled: productionOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (productionOrderId === null) {
         throw new Error('P/O를 고르기 전에는 영향 W/O를 조회하지 않습니다.');
       }
 
-      const data = await runRequest(() =>
-        client.GET('/production/work-orders', {
-          params: {
-            query: { productionOrderId, withProgress: true, page: 1, size: PAGE_SIZE },
-          },
-        }),
+      const data = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/production/work-orders', {
+            params: {
+              query: { productionOrderId, withProgress: true, page, size },
+            },
+            signal,
+          }),
+        ),
       );
 
       return data.items.map(toAffectedWorkOrder);

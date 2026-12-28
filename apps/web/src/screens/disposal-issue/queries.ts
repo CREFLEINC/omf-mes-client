@@ -64,15 +64,16 @@ const BALANCE_KEY = ['disposal-issue-balances'] as const;
 
 export const balanceKeys = {
   all: BALANCE_KEY,
-  onHand: (warehouseId: number, itemId: number) => [...BALANCE_KEY, warehouseId, itemId] as const,
+  onHand: (warehouseId: number, lotId: number) => [...BALANCE_KEY, warehouseId, lotId] as const,
 };
 
 const fetchGoodsReceipts = async (
   client: Client,
   query: ReceiptListQuery,
+  signal?: AbortSignal,
 ): Promise<ReceiptListResult> => {
   const data = await runRequest(() =>
-    client.GET('/logistics/goods-receipts', { params: { query } }),
+    client.GET('/logistics/goods-receipts', { params: { query }, signal }),
   );
 
   return { items: data.items.map(toReceiptView), page: data.page };
@@ -87,17 +88,19 @@ export const useGoodsReceipts = (
   return useQuery({
     queryKey: receiptKeys.list(query),
     enabled,
-    queryFn: () => fetchGoodsReceipts(client, query),
+    queryFn: ({ signal }) => fetchGoodsReceipts(client, query, signal),
   });
 };
 
 const fetchGoodsReceiptDetail = async (
   client: Client,
   goodsReceiptId: number,
+  signal?: AbortSignal,
 ): Promise<ReceiptDetailResult> => {
   const data = await runRequest(() =>
     client.GET('/logistics/goods-receipts/{goodsReceiptId}', {
       params: { path: { goodsReceiptId } },
+      signal,
     }),
   );
 
@@ -116,12 +119,12 @@ export const useGoodsReceiptDetail = (
   return useQuery({
     queryKey: receiptKeys.detail(goodsReceiptId),
     enabled: enabled && goodsReceiptId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (goodsReceiptId === null) {
         throw new Error('입고 전표를 고르기 전에는 상세를 조회하지 않습니다.');
       }
 
-      return fetchGoodsReceiptDetail(client, goodsReceiptId);
+      return fetchGoodsReceiptDetail(client, goodsReceiptId, signal);
     },
   });
 };
@@ -129,8 +132,11 @@ export const useGoodsReceiptDetail = (
 const fetchGoodsIssues = async (
   client: Client,
   query: IssueListQuery,
+  signal?: AbortSignal,
 ): Promise<IssueListResult> => {
-  const data = await runRequest(() => client.GET('/logistics/goods-issues', { params: { query } }));
+  const data = await runRequest(() =>
+    client.GET('/logistics/goods-issues', { params: { query }, signal }),
+  );
 
   return { items: data.items.map(toIssueView), page: data.page };
 };
@@ -144,7 +150,7 @@ export const useGoodsIssues = (
   return useQuery({
     queryKey: issueKeys.list(query),
     enabled,
-    queryFn: () => fetchGoodsIssues(client, query),
+    queryFn: ({ signal }) => fetchGoodsIssues(client, query, signal),
   });
 };
 
@@ -190,7 +196,7 @@ export const useApprovalRequest = (
   return useQuery({
     queryKey: approvalKeys.detail(approvalRequestId),
     enabled: enabled && approvalRequestId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (approvalRequestId === null) {
         throw new Error('상신되지 않은 품의의 결재 진행은 조회하지 않습니다.');
       }
@@ -198,6 +204,7 @@ export const useApprovalRequest = (
       return runRequest(() =>
         client.GET('/app/approval-requests/{approvalRequestId}', {
           params: { path: { approvalRequestId } },
+          signal,
         }),
       );
     },
@@ -208,21 +215,21 @@ export interface BalanceLookupResult extends BalanceSource {
   refetch: () => void;
 }
 
-const EMPTY_ITEM_BALANCES: BalanceSource['items'] = [];
+const EMPTY_BALANCES: BalanceSource['items'] = [];
 
 export const useOnHandBalances = (
   warehouseId: number | null,
-  itemIds: readonly number[],
+  lotIds: readonly number[],
 ): BalanceLookupResult => {
   const { client } = useApiClient();
 
-  const uniqueItemIds = [...new Set(itemIds)].sort((left, right) => left - right);
+  const uniqueLotIds = [...new Set(lotIds)].sort((left, right) => left - right);
 
   const results = useQueries({
-    queries: uniqueItemIds.map((itemId) => ({
-      queryKey: balanceKeys.onHand(warehouseId ?? 0, itemId),
+    queries: uniqueLotIds.map((lotId) => ({
+      queryKey: balanceKeys.onHand(warehouseId ?? 0, lotId),
       enabled: warehouseId !== null,
-      queryFn: () => {
+      queryFn: ({ signal }) => {
         if (warehouseId === null) {
           throw new Error('입고 전표를 고르기 전에는 재고 잔액을 조회하지 않습니다.');
         }
@@ -232,12 +239,13 @@ export const useOnHandBalances = (
             params: {
               query: {
                 warehouseId,
-                itemId,
+                lotId,
                 groupBy: 'LOT',
                 includeZero: true,
                 size: BALANCE_PAGE_SIZE,
               },
             },
+            signal,
           }),
         );
       },
@@ -246,13 +254,13 @@ export const useOnHandBalances = (
 
   const items: BalanceSource['items'] =
     warehouseId === null
-      ? EMPTY_ITEM_BALANCES
-      : uniqueItemIds.map((itemId, index) => {
+      ? EMPTY_BALANCES
+      : uniqueLotIds.map((lotId, index) => {
           const result = results[index];
           const data = result?.data;
 
           return {
-            itemId,
+            lotId,
             entries: data?.items.map(toBalanceView) ?? [],
             isLoading: result?.isPending ?? true,
             isError: result?.isError ?? false,

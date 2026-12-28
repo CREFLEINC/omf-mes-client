@@ -31,10 +31,12 @@ import { TaskHeader } from '../../patterns/task-header';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { leaveWith, useUnsavedGuard } from '../../patterns/unsaved-guard';
+import { waitingNotice, WorkResult, useWorkResult } from '../../patterns/work-result';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import {
+  useBookQtyAtEntry,
   useCountLines,
   useCountSummary,
   useFindCode,
@@ -50,6 +52,7 @@ import {
   diffOf,
   needsReason,
   qtyProblemOf,
+  showsReason,
   queuedForLocationOf,
   hasUnsentEntry,
   isSameStock,
@@ -65,12 +68,13 @@ import '../../patterns/list-title.css';
 import '../../patterns/pda-table.css';
 
 const t = messages.physicalCount;
+const wr = messages.workResult;
 const VARIANCE_REASON = 'VARIANCE_REASON';
 const INVENTORY_COUNT_TYPE = 'INVENTORY_COUNT_TYPE';
 const SHOWN_LOCATIONS = 4;
 const PAGE_LINES = 100;
 
-type Outcome = { kind: 'held' } | { kind: 'sent'; left: number } | { kind: 'rejected' };
+type Outcome = { kind: 'partly'; left: number } | { kind: 'rejected' };
 
 type Notice =
   { kind: 'scan-error'; text: string } | { kind: 'lot-added'; lotNo: string } | { kind: 'recheck' };
@@ -94,6 +98,7 @@ export const PhysicalCountScreen = () => {
   const addedSeq = useRef(0);
   const online = useOnlineStatus();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const workResult = useWorkResult();
   const [notice, setNotice] = useState<Notice | null>(null);
   const [looking, setLooking] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -106,6 +111,7 @@ export const PhysicalCountScreen = () => {
   const planned = useCountLines(countId, at?.locationId ?? null);
   const reload = useReloadCountLines();
   const findCode = useFindCode();
+  const findBookQtyAtEntry = useBookQtyAtEntry();
   const lines = useMemo(
     () => mergeLines(planned.data ?? [], edits, added),
     [planned.data, edits, added],
@@ -239,12 +245,14 @@ export const PhysicalCountScreen = () => {
         inventoryCountLineId: null,
         locationId: place.locationId,
         systemQty: count?.blindCount === true ? null : 0,
+        recountBookQty: count?.blindCount === true ? null : 0,
         counted: false,
         previousQty: null,
         previousCountedAt: null,
         previousReasonCode: null,
         qty: '',
         reasonCode: '',
+        enteredAt: null,
       },
     ]);
     openLine(key, lines.length);
@@ -331,6 +339,7 @@ export const PhysicalCountScreen = () => {
 
   const scanField = useScanField({
     onScan: (value) => {
+      workResult.clear();
       takeCode(value.trim());
     },
   });
@@ -381,11 +390,44 @@ export const PhysicalCountScreen = () => {
   const showSystem = count?.blindCount !== true;
 
   const setQty = (line: DraftLine, qty: string) => {
-    const keepsReason = count === null || needsReason(count, { ...line, qty });
+    const enteredAt = new Date().toISOString();
+    const keepsReason =
+      count === null || needsReason(count, { ...line, qty, systemQty: line.recountBookQty });
 
     setEdits((current) => ({
       ...current,
-      [line.key]: { qty, reasonCode: keepsReason ? line.reasonCode : '' },
+      [line.key]: {
+        qty,
+        reasonCode: keepsReason ? line.reasonCode : '',
+        enteredAt,
+        bookQtyAtEntry: null,
+      },
+    }));
+
+    if (count === null || count.blindCount || line.inventoryCountLineId === null || !online) {
+      return;
+    }
+
+    findBookQtyAtEntry(count.inventoryCountId, line, (bookQtyAtEntry) => {
+      setEdits((current) => {
+        const edit = current[line.key];
+
+        return edit?.enteredAt === enteredAt
+          ? { ...current, [line.key]: { ...edit, bookQtyAtEntry } }
+          : current;
+      });
+    });
+  };
+
+  const setReason = (line: DraftLine, reasonCode: string) => {
+    setEdits((current) => ({
+      ...current,
+      [line.key]: {
+        qty: line.qty,
+        enteredAt: line.enteredAt,
+        bookQtyAtEntry: current[line.key]?.bookQtyAtEntry ?? null,
+        reasonCode,
+      },
     }));
   };
 
@@ -476,8 +518,18 @@ export const PhysicalCountScreen = () => {
 
       const held = result === null || result.remaining.some(mine);
 
-      setOutcome(held ? { kind: 'held' } : { kind: 'sent', left: uncountedPlanned(current) });
-      signal(held ? 'warn' : 'confirm');
+      const left = uncountedPlanned(current);
+
+      if (!held && left > 0) {
+        setOutcome({ kind: 'partly', left });
+        signal('confirm');
+        return;
+      }
+
+      const place = placeNameOf(at);
+
+      leaveLocation();
+      workResult.show(held ? waitingNotice(place) : { tone: 'done', title: wr.counted(place) });
     } finally {
       inFlight.current = false;
       setSaving(false);
@@ -511,24 +563,19 @@ export const PhysicalCountScreen = () => {
   }
 
   if (outcome !== null) {
-    const left = outcome.kind === 'sent' ? outcome.left : 0;
     const next = { label: onlyPlace === null ? t.another : t.backToPlans, onClick: leaveLocation };
 
     return (
       <div className="physical-count with-bottom-action-bar">
-        {outcome.kind === 'sent' ? (
-          <AlertBanner variant="success" title={left === 0 ? t.sent.title : t.sent.partlyTitle}>
-            {left === 0 ? null : t.sent.left(formatPackQty(left))}
+        {outcome.kind === 'partly' ? (
+          <AlertBanner variant="success" title={t.sent.partlyTitle}>
+            {t.sent.left(formatPackQty(outcome.left))}
           </AlertBanner>
-        ) : null}
-        {outcome.kind === 'held' ? (
-          <AlertBanner variant="warning" title={t.held.title}>
-            {t.held.description}
-          </AlertBanner>
-        ) : null}
-        {outcome.kind === 'rejected' ? <RejectedNotice title={t.rejected.title} /> : null}
+        ) : (
+          <RejectedNotice title={t.rejected.title} />
+        )}
         {notice?.kind === 'scan-error' ? <AlertBanner variant="error" title={notice.text} /> : null}
-        {left === 0 ? (
+        {outcome.kind === 'rejected' ? (
           <BottomActionBar primary={next} />
         ) : (
           <BottomActionBar
@@ -546,6 +593,7 @@ export const PhysicalCountScreen = () => {
     return (
       <div className="physical-count">
         {unsavedGuard}
+        <WorkResult result={workResult} />
         <section className="physical-count__section">
           <h2 className="list-title">
             {t.plan.legend}
@@ -580,6 +628,7 @@ export const PhysicalCountScreen = () => {
                 <tbody>
                   {open.map((each, index) => {
                     const pick = () => {
+                      workResult.clear();
                       setCountId(each.inventoryCountId);
                     };
 
@@ -665,6 +714,7 @@ export const PhysicalCountScreen = () => {
         prompt={at === null ? t.location.scanPlaceholder : t.scan.prompt}
         error={notice?.kind === 'scan-error' ? notice.text : undefined}
       />
+      <WorkResult result={workResult} />
       <div className="task-header-wrap">
         <TaskHeader
           fields={
@@ -717,6 +767,7 @@ export const PhysicalCountScreen = () => {
               variant="outlined"
               size="xl"
               onClick={() => {
+                workResult.clear();
                 moveTo(place);
               }}
             >
@@ -786,7 +837,7 @@ export const PhysicalCountScreen = () => {
                     const problem = qtyProblemOf(line);
                     const diff = diffOf(line);
                     const unit = uomOf(line.uomId);
-                    const asksReason = needsReason(count, line) || line.reasonCode !== '';
+                    const asksReason = showsReason(count, line);
 
                     return (
                       <LineRows
@@ -836,10 +887,7 @@ export const PhysicalCountScreen = () => {
                               size="md"
                               value={line.reasonCode === '' ? null : line.reasonCode}
                               onChange={(value) => {
-                                setEdits((current) => ({
-                                  ...current,
-                                  [line.key]: { qty: line.qty, reasonCode: String(value) },
-                                }));
+                                setReason(line, String(value));
                               }}
                               options={(reasons.data ?? []).map((reason) => ({
                                 value: reason.code,

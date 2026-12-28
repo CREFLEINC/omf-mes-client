@@ -36,6 +36,19 @@ export const PopSpecText = ({ spec, unit }: { spec: SpecRange; unit: string | nu
   );
 };
 
+export const itemProgressOf = (form: ShipmentMeasurements): { judged: number; total: number } => {
+  const items = form.rows.filter((row) => row.sampleNo === 1);
+
+  return {
+    judged: items.filter((item) =>
+      form.rows
+        .filter((row) => row.inspectionItemSpecId === item.inspectionItemSpecId)
+        .every((row) => (form.drafts[row.key]?.judgment ?? '') !== ''),
+    ).length,
+    total: items.length,
+  };
+};
+
 export const PopItemTable = ({
   form,
   locked,
@@ -60,12 +73,7 @@ export const PopItemTable = ({
     return form.xrfPartCount > 0 ? null : <PuNote tone="warn">{measure.noItems}</PuNote>;
   }
 
-  const items = form.rows.filter((row) => row.sampleNo === 1);
-  const judgedCount = items.filter((item) =>
-    form.rows
-      .filter((row) => row.inspectionItemSpecId === item.inspectionItemSpecId)
-      .every((row) => (form.drafts[row.key]?.judgment ?? '') !== ''),
-  ).length;
+  const progress = itemProgressOf(form);
   const isMultiSample = form.rows.some((row) => row.sampleCount > 1);
 
   return (
@@ -73,7 +81,7 @@ export const PopItemTable = ({
       className="table"
       label={t.heading}
       revealKey={targetKey}
-      heading={<span className="oqc-total">{t.progress(judgedCount, items.length)}</span>}
+      heading={<span className="oqc-total">{t.progress(progress.judged, progress.total)}</span>}
     >
       <table
         className="pu-table lg oqc-items"

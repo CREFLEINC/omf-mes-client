@@ -309,6 +309,7 @@ export const disposalIssue = {
     done: '기타출고 처리가 완료되었습니다.',
   },
   notes: {
+    openReturn: '공급사 반품은 공급사 반품 화면의 반품 내역에서 확정하거나 취소해 주세요.',
     submitRecheck:
       '처리 결과를 확인하지 못했습니다. 처리 이력 탭에서 전표가 등록되었는지 확인한 뒤 다시 시도해 주세요.',
     reloadFailed:

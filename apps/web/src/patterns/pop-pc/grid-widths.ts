@@ -12,6 +12,7 @@ export interface ColumnNeed {
   base: number | undefined;
   content: number;
   isControl: boolean;
+  cutTo?: number;
 }
 
 export const NO_SAVED: SavedWidths = { dragged: {}, held: {} };
@@ -34,15 +35,34 @@ const share = (widths: number[], targets: readonly number[], extra: number, isEv
   });
 };
 
+const cutFromLast = (
+  widths: number[],
+  floors: readonly (number | undefined)[],
+  over: number,
+): void => {
+  let left = over;
+
+  for (let index = widths.length - 1; index >= 0 && left > 0; index -= 1) {
+    const width = widths[index] ?? 0;
+    const cut = Math.min(left, Math.max(0, width - (floors[index] ?? width)));
+    widths[index] = width - cut;
+    left -= cut;
+  }
+};
+
 export const gridWidths = (
   needs: readonly ColumnNeed[],
   { dragged, held }: SavedWidths,
   available: number,
 ): number[] => {
   const widths = needs.map(
-    ({ key, base, content }) =>
-      dragged[key] ?? Math.max(held[key] ?? base ?? FLEX_MIN, Math.ceil(content)),
+    ({ key, base, content, cutTo }) =>
+      dragged[key] ??
+      (cutTo === undefined ? undefined : held[key]) ??
+      Math.max(held[key] ?? base ?? FLEX_MIN, Math.ceil(content)),
   );
+  const isFree = ({ key }: ColumnNeed): boolean =>
+    dragged[key] === undefined && held[key] === undefined;
   const extra = available - widths.reduce((total, width) => total + width, 0);
   if (available <= 0 || extra === 0) return widths;
 
@@ -59,12 +79,15 @@ export const gridWidths = (
     const left = available - shrunk.reduce((total, width) => total + width, 0);
     const widest = spares.indexOf(Math.max(...spares));
     if (left > 0) shrunk[widest] = (shrunk[widest] ?? 0) + left;
+    cutFromLast(
+      shrunk,
+      needs.map((need) => (isFree(need) ? need.cutTo : undefined)),
+      -left,
+    );
 
     return shrunk;
   }
 
-  const isFree = ({ key }: ColumnNeed): boolean =>
-    dragged[key] === undefined && held[key] === undefined;
   const hasFlex = needs.some(({ base }) => base === undefined);
   const targets = needs.flatMap((need, index) =>
     isFree(need) && (hasFlex ? need.base === undefined : !need.isControl) ? [index] : [],

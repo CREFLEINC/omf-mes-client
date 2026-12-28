@@ -86,6 +86,11 @@ export const readMaterialSortKey = (
   return known === undefined ? null : `${known},${direction}`;
 };
 
+export const defaultMaterialSortKey = (
+  hasFinishedItem: boolean,
+  isBlind: boolean,
+): MaterialSortKey | null => (hasFinishedItem || isBlind ? null : 'availableQty,desc');
+
 export const nextMaterialSortKey = (
   next: SortState | null,
   hasFinishedItem: boolean,
@@ -112,11 +117,11 @@ export interface SortQuery {
 
 export const toSortQuery = (key: SortKey | null): SortQuery => (key === null ? {} : { sort: key });
 
-export const HISTORY_SORT_COLUMNS = ['businessDate', 'occurredAt'] as const;
+export const HISTORY_SORT_COLUMNS = ['occurredAt'] as const;
 export type HistorySortColumn = (typeof HISTORY_SORT_COLUMNS)[number];
 export type HistorySortKey = `${HistorySortColumn},${'asc' | 'desc'}`;
 
-export const DEFAULT_HISTORY_SORT: HistorySortKey = 'businessDate,desc';
+export const DEFAULT_HISTORY_SORT: HistorySortKey = 'occurredAt,desc';
 
 const isHistoryColumn = (value: string): value is HistorySortColumn =>
   (HISTORY_SORT_COLUMNS as readonly string[]).includes(value);

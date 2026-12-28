@@ -53,9 +53,9 @@ export const ProductionLotInputs = ({
   const changeTypeLabel = useFourMChangeTypeLabel();
   const inputs = useQuery({
     queryKey: lotGenealogyKeys.inputs(lotId),
-    queryFn: (): Promise<InputMaterials> =>
+    queryFn: ({ signal }): Promise<InputMaterials> =>
       runRequest(() =>
-        client.GET('/trace/lots/{lotId}/input-materials', { params: { path: { lotId } } }),
+        client.GET('/trace/lots/{lotId}/input-materials', { params: { path: { lotId } }, signal }),
       ),
   });
   const fourMText = (row: InputMaterial): string =>
@@ -156,18 +156,22 @@ export const MaterialLotUsage = ({
   const [lotPageSize, setLotPageSize] = useState<LotPageSize>(100);
   const lots = useQuery({
     queryKey: lotGenealogyKeys.lots(lotId),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/trace/lots/{lotId}/affected-production-lots', { params: { path: { lotId } } }),
+        client.GET('/trace/lots/{lotId}/affected-production-lots', {
+          params: { path: { lotId } },
+          signal,
+        }),
       ),
   });
   const serials = useQuery({
     queryKey: lotGenealogyKeys.serials(lotId, page),
     placeholderData: keepPreviousData,
-    queryFn: (): Promise<UsedSerials> =>
+    queryFn: ({ signal }): Promise<UsedSerials> =>
       runRequest(() =>
         client.GET('/trace/lots/{lotId}/used-serials', {
           params: { path: { lotId }, query: { page, size: SERIAL_PAGE } },
+          signal,
         }),
       ),
   });

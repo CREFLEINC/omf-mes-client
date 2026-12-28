@@ -1,113 +1,21 @@
-import { Navigate, Outlet, createBrowserRouter, useSearchParams } from 'react-router';
+// 화면 CSS 순서를 지키려면 이 줄을 맨 앞에서 읽어야 한다
+import './screen-styles';
+
+import {
+  Navigate,
+  Outlet,
+  createBrowserRouter,
+  useSearchParams,
+  type RouteObject,
+} from 'react-router';
 
 import { AppLayout } from '../app/layout';
+import { AppCrash, ScreenError } from '../app/screen-error';
 import { navMenuPath } from '../app/nav-tree';
 import { GuestOnly, RequireSession } from '../patterns/session';
 import { STOCK_SCOPE_PATHS, type StockScope } from '../patterns/stock-scope';
-import { ApprovalInboxScreen } from '../screens/approval-inbox/screen';
-import { ApprovalRouteScreen } from '../screens/approval-route/screen';
-import { AlarmRecipientSettingsScreen } from '../screens/alarm-recipient-settings/screen';
-import { HandoverAlertSettingsScreen } from '../screens/handover-alert-settings/screen';
-import { PlantWorkingDaysScreen } from '../screens/plant-working-days/screen';
-import { ZaloConnectionScreen } from '../screens/zalo-connection/screen';
-import { DispatchHistoryScreen } from '../screens/dispatch-history/screen';
-import { CommonCodeScreen } from '../screens/common-code/screen';
-import { DefectCauseCodeScreen } from '../screens/defect-cause-code/screen';
-import { DisposalIssueScreen } from '../screens/disposal-issue/screen';
-import { DocumentProgressScreen } from '../screens/document-progress/screen';
-import { GaugeMasterScreen } from '../screens/gauge-master/screen';
-import { ToolMasterScreen } from '../screens/tool-master/screen';
-import { WorkCalendarScreen } from '../screens/work-calendar/screen';
-import { WorkOrderCloseScreen } from '../screens/work-order-close/screen';
-import { EmergencyWorkOrderScreen } from '../screens/emergency-work-order/screen';
-import { MaterialIssueRoute } from '../screens/material-issue-status/route';
-import { MaterialReadinessScreen } from '../screens/material-readiness/screen';
-import { WarehouseMovementScreen } from '../screens/warehouse-movement/screen';
-import { ProductionWarehouseReplenishmentScreen } from '../screens/production-warehouse-replenishment/screen';
-import { AutoReplenishmentSettingsScreen } from '../screens/production-warehouse-replenishment/auto-settings-screen';
-import { WorkOrderProgressScreen } from '../screens/work-order-progress/screen';
-import { LotTraceLegacyRedirect } from '../screens/material-trace/legacy-redirect';
-import { MaterialTraceScreen } from '../screens/material-trace/screen';
-import { ProductTraceScreen } from '../screens/product-trace/screen';
-import { OverReceiptSplitRedirect } from '../screens/inbound-schedule/register-redirect';
-import { InboundExcessScreen } from '../screens/inbound-schedule/excess-screen';
-import { InboundScheduleScreen } from '../screens/inbound-schedule/screen';
-import { MaterialLotIssueScreen } from '../screens/material-lot-issue/screen';
-import { InboundWorkRecordScreen } from '../screens/inbound-work-record/screen';
-import { ShiftManagementScreen } from '../screens/shift-management/screen';
-import { XrfMaterialScreen } from '../screens/xrf-material/screen';
-import { InspectionSheetScreen } from '../screens/inspection-sheet/screen';
-import { InspectionStandardRoute } from '../screens/inspection-standard/sheet-type';
-import { ErpInboundScreen } from '../screens/erp-inbound/screen';
-import { ErpOutboundScreen } from '../screens/erp-outbound/screen';
-import { IntegrationSyncScreen } from '../screens/integration-sync/screen';
-import { ErpBomScreen } from '../screens/erp-bom/screen';
-import { ErpCommonCodeScreen } from '../screens/erp-common-code/screen';
-import { ErpEmployeeScreen } from '../screens/erp-employee/screen';
-import { ErpItemScreen } from '../screens/erp-item/screen';
-import { ErpPartnerScreen } from '../screens/erp-partner/screen';
-import { ErpProductionOrderScreen } from '../screens/erp-production-order/screen';
-import { ErpPurchaseOrderScreen } from '../screens/erp-purchase-order/screen';
-import { ErpSalesOrderScreen } from '../screens/erp-sales-order/screen';
-import {
-  DefectAnalysisPage,
-  InspectionResultInsightsPage,
-} from '../screens/inspection-result-insights/page';
-import { CollectionChannelScreen } from '../screens/collection-channel/screen';
-import { DashboardScreen } from '../screens/dashboard/screen';
-import { DowntimeSummaryScreen } from '../screens/downtime-summary/screen';
-import { EquipmentFailureScreen } from '../screens/equipment-failure/screen';
-import { GaugeCalibrationScreen } from '../screens/gauge-calibration/screen';
-import { MaintenanceOrderScreen } from '../screens/maintenance-order/screen';
-import { MaintenanceResultScreen } from '../screens/maintenance-result/screen';
-import { ToolPmOrderScreen } from '../screens/tool-pm-order/screen';
-import { TerminalProcessMapScreen } from '../screens/terminal-process-map/screen';
-import { ToolPmResultScreen } from '../screens/tool-pm-result/screen';
-import { EquipmentMasterScreen } from '../screens/equipment-master/screen';
-import { ShotConversionScreen } from '../screens/shot-conversion/screen';
-import { IqcInspectionRoute } from '../screens/parts-iqc-inspection/iqc-route';
-import { ItemBomScreen } from '../screens/item-extended-attrs/bom-screen';
-import { ItemExtendedAttrsScreen } from '../screens/item-extended-attrs/screen';
+import { screen } from '../app/screen-loader';
 import { LoginScreen } from '../screens/login/screen';
-import { LotStatusHistoryScreen } from '../screens/lot-status-history/screen';
-import { MasterChangeScreen } from '../screens/master-change/screen';
-import { NoticeScreen } from '../screens/notice/screen';
-import { NotificationCenterScreen } from '../screens/notification-center/screen';
-import { DispositionRequestScreen } from '../screens/disposition-request/screen';
-import { ReturnReceiptScreen } from '../screens/return-receipt/screen';
-import { OqcInspectionScreen } from '../screens/oqc-inspection/screen';
-import { PasswordChangeScreen } from '../screens/password-change/screen';
-import { PoChangeReviewScreen } from '../screens/po-change-review/screen';
-import { ProductionOrderScreen } from '../screens/production-order/screen';
-import {
-  LegacyAssignmentRedirect,
-  LegacyPlanRedirect,
-  LegacyReleaseRedirect,
-} from '../screens/production-order/process/legacy-redirects';
-import { ProductionOrderProcessScreen } from '../screens/production-order/process/process-screen';
-import { DispositionLegacyRedirect } from '../screens/disposition-decision/legacy-redirect';
-import { PqcInspectionRegisterScreen } from '../screens/pqc-inspection-register/screen';
-import { RoutingScreen } from '../screens/routing/screen';
-import { ExpeditedShipmentScreen } from '../screens/expedited-shipment/screen';
-import { ShipmentConfirmRedirect } from '../screens/shipment-schedule/shipment-confirm-redirect';
-import { ShipmentProcessingScreen } from '../screens/shipment-processing/screen';
-import { ShipmentRequestCreateScreen } from '../screens/shipment-request-create/screen';
-import { ShipmentScheduleScreen } from '../screens/shipment-schedule/screen';
-import { StockDirectRegistrationScreen } from '../screens/stock-direct-registration/screen';
-import { StockStatusRoute } from '../screens/stock-status/route';
-import { StocktakingRedirect } from '../screens/stock-status/stocktaking-redirect';
-import { SuspiciousMaterialHoldScreen } from '../screens/suspicious-material-hold/screen';
-import { SupplierReturnScreen } from '../screens/supplier-return/screen';
-import { UsersRolesScreen } from '../screens/users-roles/screen';
-import { WarehouseLayoutScreen } from '../screens/warehouse-layout/screen';
-import { WarehouseLocationScreen } from '../screens/warehouse-location/screen';
-
-const ProductionOrderRoute = () => (
-  <ProductionOrderScreen permissionMenuPath={navMenuPath('/system/users-roles')} />
-);
-const ProductionOrderProcessRoute = () => (
-  <ProductionOrderProcessScreen permissionMenuPath={navMenuPath('/system/users-roles')} />
-);
 
 const StockAdjustRedirect = ({ scope }: { scope: StockScope }) => {
   const [params] = useSearchParams();
@@ -137,6 +45,9 @@ const MaterialIssueStatusRedirect = () => {
   );
 };
 
+const keepingMenuOnError = (screens: RouteObject[]): RouteObject[] =>
+  screens.map((screen) => ({ ...screen, errorElement: <ScreenError /> }));
+
 export const appRouter = createBrowserRouter([
   {
     path: '/',
@@ -147,61 +58,287 @@ export const appRouter = createBrowserRouter([
         </AppLayout>
       </RequireSession>
     ),
-    children: [
+    errorElement: <AppCrash />,
+    children: keepingMenuOnError([
       { index: true, element: <Navigate to="/dashboard" replace /> },
-      { path: 'dashboard', element: <DashboardScreen /> },
-      { path: 'master-data/warehouse-location', element: <WarehouseLocationScreen /> },
-      { path: 'master-data/warehouse-layout', element: <WarehouseLayoutScreen /> },
-      { path: 'master-data/shifts', element: <ShiftManagementScreen /> },
-      { path: 'master-data/xrf-materials', element: <XrfMaterialScreen /> },
+      {
+        path: 'dashboard',
+        lazy: screen(
+          () => import('../screens/dashboard/screen'),
+          (loaded) => <loaded.DashboardScreen />,
+        ),
+      },
+      {
+        path: 'master-data/warehouse-location',
+        lazy: screen(
+          () => import('../screens/warehouse-location/screen'),
+          (loaded) => <loaded.WarehouseLocationScreen />,
+        ),
+      },
+      {
+        path: 'master-data/warehouse-layout',
+        lazy: screen(
+          () => import('../screens/warehouse-layout/screen'),
+          (loaded) => <loaded.WarehouseLayoutScreen />,
+        ),
+      },
+      {
+        path: 'master-data/shifts',
+        lazy: screen(
+          () => import('../screens/shift-management/screen'),
+          (loaded) => <loaded.ShiftManagementScreen />,
+        ),
+      },
+      {
+        path: 'master-data/xrf-materials',
+        lazy: screen(
+          () => import('../screens/xrf-material/screen'),
+          (loaded) => <loaded.XrfMaterialScreen />,
+        ),
+      },
       {
         path: 'master-data/putaway-rule',
         element: <Navigate to="/master-data/warehouse-location" replace />,
       },
-      { path: 'master-data/routing', element: <RoutingScreen /> },
-      { path: 'master-data/processes', element: <RoutingScreen tab="processes" /> },
-      { path: 'master-data/inspection-standard', element: <InspectionStandardRoute /> },
+      {
+        path: 'master-data/routing',
+        lazy: screen(
+          () => import('../screens/routing/screen'),
+          (loaded) => <loaded.RoutingScreen />,
+        ),
+      },
+      {
+        path: 'master-data/processes',
+        lazy: screen(
+          () => import('../screens/routing/screen'),
+          (loaded) => <loaded.RoutingScreen tab="processes" />,
+        ),
+      },
+      {
+        path: 'master-data/inspection-standard',
+        lazy: screen(
+          () => import('../screens/inspection-standard/sheet-type'),
+          (loaded) => <loaded.InspectionStandardRoute />,
+        ),
+      },
       {
         path: 'master-data/inspection-sheet-template',
         element: <Navigate to="/master-data/inspection-standard?type=PQC" replace />,
       },
-      { path: 'master-data/defect-cause-code', element: <DefectCauseCodeScreen /> },
+      {
+        path: 'master-data/defect-cause-code',
+        lazy: screen(
+          () => import('../screens/defect-cause-code/screen'),
+          (loaded) => <loaded.DefectCauseCodeScreen />,
+        ),
+      },
       {
         path: 'master-data/defect-process-mapping',
-        element: <DefectCauseCodeScreen tab="mapping" />,
+        lazy: screen(
+          () => import('../screens/defect-cause-code/screen'),
+          (loaded) => <loaded.DefectCauseCodeScreen tab="mapping" />,
+        ),
       },
-      { path: 'master-data/common-code', element: <CommonCodeScreen /> },
-      { path: 'master-data/integration-sync', element: <IntegrationSyncScreen /> },
-      { path: 'master-data/erp-inbound', element: <ErpInboundScreen /> },
-      { path: 'master-data/erp-outbound', element: <ErpOutboundScreen /> },
-      { path: 'system/erp-data/common-codes', element: <ErpCommonCodeScreen /> },
-      { path: 'system/erp-data/employees', element: <ErpEmployeeScreen /> },
-      { path: 'system/erp-data/items', element: <ErpItemScreen /> },
-      { path: 'system/erp-data/partners', element: <ErpPartnerScreen /> },
-      { path: 'system/erp-data/boms', element: <ErpBomScreen /> },
-      { path: 'system/erp-data/purchase-orders', element: <ErpPurchaseOrderScreen /> },
-      { path: 'system/erp-data/sales-orders', element: <ErpSalesOrderScreen /> },
-      { path: 'system/erp-data/production-orders', element: <ErpProductionOrderScreen /> },
-      { path: 'master-data/item-extended-attrs', element: <ItemExtendedAttrsScreen /> },
-      { path: 'master-data/item-boms', element: <ItemBomScreen /> },
-      { path: 'master-data/master-change', element: <MasterChangeScreen /> },
-      { path: 'system/users-roles', element: <UsersRolesScreen /> },
-      { path: 'system/approval-route', element: <ApprovalRouteScreen /> },
-      { path: 'system/plant-working-days', element: <PlantWorkingDaysScreen /> },
-      { path: 'system/terminal-process-map', element: <TerminalProcessMapScreen /> },
-      { path: 'system/password-change', element: <PasswordChangeScreen /> },
-      { path: 'logistics/inbound-schedule', element: <InboundScheduleScreen /> },
-      { path: 'logistics/inbound-excess', element: <InboundExcessScreen /> },
-      { path: 'logistics/material-lot-issue', element: <MaterialLotIssueScreen /> },
-      { path: 'logistics/inbound-work-record', element: <InboundWorkRecordScreen /> },
-      { path: 'logistics/over-receipt-split', element: <OverReceiptSplitRedirect /> },
-      { path: 'logistics/iqc-inspection', element: <IqcInspectionRoute /> },
+      {
+        path: 'master-data/common-code',
+        lazy: screen(
+          () => import('../screens/common-code/screen'),
+          (loaded) => <loaded.CommonCodeScreen />,
+        ),
+      },
+      {
+        path: 'master-data/integration-sync',
+        lazy: screen(
+          () => import('../screens/integration-sync/screen'),
+          (loaded) => <loaded.IntegrationSyncScreen />,
+        ),
+      },
+      {
+        path: 'master-data/erp-inbound',
+        lazy: screen(
+          () => import('../screens/erp-inbound/screen'),
+          (loaded) => <loaded.ErpInboundScreen />,
+        ),
+      },
+      {
+        path: 'master-data/erp-outbound',
+        lazy: screen(
+          () => import('../screens/erp-outbound/screen'),
+          (loaded) => <loaded.ErpOutboundScreen />,
+        ),
+      },
+      {
+        path: 'system/erp-data/common-codes',
+        lazy: screen(
+          () => import('../screens/erp-common-code/screen'),
+          (loaded) => <loaded.ErpCommonCodeScreen />,
+        ),
+      },
+      {
+        path: 'system/erp-data/employees',
+        lazy: screen(
+          () => import('../screens/erp-employee/screen'),
+          (loaded) => <loaded.ErpEmployeeScreen />,
+        ),
+      },
+      {
+        path: 'system/erp-data/items',
+        lazy: screen(
+          () => import('../screens/erp-item/screen'),
+          (loaded) => <loaded.ErpItemScreen />,
+        ),
+      },
+      {
+        path: 'system/erp-data/partners',
+        lazy: screen(
+          () => import('../screens/erp-partner/screen'),
+          (loaded) => <loaded.ErpPartnerScreen />,
+        ),
+      },
+      {
+        path: 'system/erp-data/boms',
+        lazy: screen(
+          () => import('../screens/erp-bom/screen'),
+          (loaded) => <loaded.ErpBomScreen />,
+        ),
+      },
+      {
+        path: 'system/erp-data/purchase-orders',
+        lazy: screen(
+          () => import('../screens/erp-purchase-order/screen'),
+          (loaded) => <loaded.ErpPurchaseOrderScreen />,
+        ),
+      },
+      {
+        path: 'system/erp-data/sales-orders',
+        lazy: screen(
+          () => import('../screens/erp-sales-order/screen'),
+          (loaded) => <loaded.ErpSalesOrderScreen />,
+        ),
+      },
+      {
+        path: 'system/erp-data/production-orders',
+        lazy: screen(
+          () => import('../screens/erp-production-order/screen'),
+          (loaded) => <loaded.ErpProductionOrderScreen />,
+        ),
+      },
+      {
+        path: 'master-data/item-extended-attrs',
+        lazy: screen(
+          () => import('../screens/item-extended-attrs/screen'),
+          (loaded) => <loaded.ItemExtendedAttrsScreen />,
+        ),
+      },
+      {
+        path: 'master-data/item-boms',
+        lazy: screen(
+          () => import('../screens/item-extended-attrs/bom-screen'),
+          (loaded) => <loaded.ItemBomScreen />,
+        ),
+      },
+      {
+        path: 'master-data/master-change',
+        lazy: screen(
+          () => import('../screens/master-change/screen'),
+          (loaded) => <loaded.MasterChangeScreen />,
+        ),
+      },
+      {
+        path: 'system/users-roles',
+        lazy: screen(
+          () => import('../screens/users-roles/screen'),
+          (loaded) => <loaded.UsersRolesScreen />,
+        ),
+      },
+      {
+        path: 'system/approval-route',
+        lazy: screen(
+          () => import('../screens/approval-route/screen'),
+          (loaded) => <loaded.ApprovalRouteScreen />,
+        ),
+      },
+      {
+        path: 'system/plant-working-days',
+        lazy: screen(
+          () => import('../screens/plant-working-days/screen'),
+          (loaded) => <loaded.PlantWorkingDaysScreen />,
+        ),
+      },
+      {
+        path: 'system/terminal-process-map',
+        lazy: screen(
+          () => import('../screens/terminal-process-map/screen'),
+          (loaded) => <loaded.TerminalProcessMapScreen />,
+        ),
+      },
+      {
+        path: 'system/password-change',
+        lazy: screen(
+          () => import('../screens/password-change/screen'),
+          (loaded) => <loaded.PasswordChangeScreen />,
+        ),
+      },
+      {
+        path: 'logistics/inbound-schedule',
+        lazy: screen(
+          () => import('../screens/inbound-schedule/screen'),
+          (loaded) => <loaded.InboundScheduleScreen />,
+        ),
+      },
+      {
+        path: 'logistics/inbound-excess',
+        lazy: screen(
+          () => import('../screens/inbound-schedule/excess-screen'),
+          (loaded) => <loaded.InboundExcessScreen />,
+        ),
+      },
+      {
+        path: 'logistics/material-lot-issue',
+        lazy: screen(
+          () => import('../screens/material-lot-issue/screen'),
+          (loaded) => <loaded.MaterialLotIssueScreen />,
+        ),
+      },
+      {
+        path: 'logistics/inbound-work-record',
+        lazy: screen(
+          () => import('../screens/inbound-work-record/screen'),
+          (loaded) => <loaded.InboundWorkRecordScreen />,
+        ),
+      },
+      {
+        path: 'logistics/over-receipt-split',
+        lazy: screen(
+          () => import('../screens/inbound-schedule/register-redirect'),
+          (loaded) => <loaded.OverReceiptSplitRedirect />,
+        ),
+      },
+      {
+        path: 'logistics/iqc-inspection',
+        lazy: screen(
+          () => import('../screens/parts-iqc-inspection/iqc-route'),
+          (loaded) => <loaded.IqcInspectionRoute />,
+        ),
+      },
       {
         path: 'logistics/goods-receipt',
         element: <Navigate to="/logistics/inbound-schedule" replace />,
       },
-      { path: 'logistics/stock-status', element: <StockStatusRoute scope="material" /> },
-      { path: 'logistics/stocktaking', element: <StocktakingRedirect scope="material" /> },
+      {
+        path: 'logistics/stock-status',
+        lazy: screen(
+          () => import('../screens/stock-status/route'),
+          (loaded) => <loaded.StockStatusRoute scope="material" />,
+        ),
+      },
+      {
+        path: 'logistics/stocktaking',
+        lazy: screen(
+          () => import('../screens/stock-status/stocktaking-redirect'),
+          (loaded) => <loaded.StocktakingRedirect scope="material" />,
+        ),
+      },
       {
         path: 'logistics/stock-adjust',
         element: <StockAdjustRedirect scope="material" />,
@@ -212,42 +349,165 @@ export const appRouter = createBrowserRouter([
       },
       {
         path: 'logistics/stock-direct-registration',
-        element: <StockDirectRegistrationScreen scope="material" />,
+        lazy: screen(
+          () => import('../screens/stock-direct-registration/screen'),
+          (loaded) => <loaded.StockDirectRegistrationScreen scope="material" />,
+        ),
       },
-      { path: 'logistics/supplier-return', element: <SupplierReturnScreen /> },
-      { path: 'logistics/disposal-issue', element: <DisposalIssueScreen /> },
-      { path: 'logistics/document-progress', element: <DocumentProgressScreen /> },
+      {
+        path: 'logistics/supplier-return',
+        lazy: screen(
+          () => import('../screens/supplier-return/screen'),
+          (loaded) => <loaded.SupplierReturnScreen />,
+        ),
+      },
+      {
+        path: 'logistics/disposal-issue',
+        lazy: screen(
+          () => import('../screens/disposal-issue/screen'),
+          (loaded) => <loaded.DisposalIssueScreen />,
+        ),
+      },
+      {
+        path: 'logistics/document-progress',
+        lazy: screen(
+          () => import('../screens/document-progress/screen'),
+          (loaded) => <loaded.DocumentProgressScreen />,
+        ),
+      },
       {
         path: 'production/production-orders',
-        element: <ProductionOrderRoute />,
+        lazy: screen(
+          () => import('../screens/production-order/screen'),
+          (loaded) => (
+            <loaded.ProductionOrderScreen permissionMenuPath={navMenuPath('/system/users-roles')} />
+          ),
+        ),
       },
       {
         path: 'production/production-orders/:productionOrderNo',
-        element: <ProductionOrderProcessRoute />,
+        lazy: screen(
+          () => import('../screens/production-order/process/process-screen'),
+          (loaded) => (
+            <loaded.ProductionOrderProcessScreen
+              permissionMenuPath={navMenuPath('/system/users-roles')}
+            />
+          ),
+        ),
       },
-      { path: 'production/po-change-review', element: <PoChangeReviewScreen /> },
-      { path: 'production/production-plans', element: <LegacyPlanRedirect /> },
-      { path: 'production/work-order-assignments', element: <LegacyAssignmentRedirect /> },
-      { path: 'production/work-order-release', element: <LegacyReleaseRedirect /> },
-      { path: 'production/work-order-close', element: <WorkOrderCloseScreen /> },
-      { path: 'production/emergency-work-orders', element: <EmergencyWorkOrderScreen /> },
-      { path: 'production/material-issue-requests', element: <MaterialIssueRoute /> },
+      {
+        path: 'production/po-change-review',
+        lazy: screen(
+          () => import('../screens/po-change-review/screen'),
+          (loaded) => <loaded.PoChangeReviewScreen />,
+        ),
+      },
+      {
+        path: 'production/production-plans',
+        lazy: screen(
+          () => import('../screens/production-order/process/legacy-redirects'),
+          (loaded) => <loaded.LegacyPlanRedirect />,
+        ),
+      },
+      {
+        path: 'production/work-order-assignments',
+        lazy: screen(
+          () => import('../screens/production-order/process/legacy-redirects'),
+          (loaded) => <loaded.LegacyAssignmentRedirect />,
+        ),
+      },
+      {
+        path: 'production/work-order-release',
+        lazy: screen(
+          () => import('../screens/production-order/process/legacy-redirects'),
+          (loaded) => <loaded.LegacyReleaseRedirect />,
+        ),
+      },
+      {
+        path: 'production/work-order-close',
+        lazy: screen(
+          () => import('../screens/work-order-close/screen'),
+          (loaded) => <loaded.WorkOrderCloseScreen />,
+        ),
+      },
+      {
+        path: 'production/emergency-work-orders',
+        lazy: screen(
+          () => import('../screens/emergency-work-order/screen'),
+          (loaded) => <loaded.EmergencyWorkOrderScreen />,
+        ),
+      },
+      {
+        path: 'production/material-issue-requests',
+        lazy: screen(
+          () => import('../screens/material-issue-status/route'),
+          (loaded) => <loaded.MaterialIssueRoute />,
+        ),
+      },
       { path: 'production/material-issue-status', element: <MaterialIssueStatusRedirect /> },
       {
         path: 'production/warehouse-replenishment',
-        element: <ProductionWarehouseReplenishmentScreen />,
+        lazy: screen(
+          () => import('../screens/production-warehouse-replenishment/screen'),
+          (loaded) => <loaded.ProductionWarehouseReplenishmentScreen />,
+        ),
       },
       {
         path: 'production/warehouse-replenishment-settings',
-        element: <AutoReplenishmentSettingsScreen />,
+        lazy: screen(
+          () => import('../screens/production-warehouse-replenishment/auto-settings-screen'),
+          (loaded) => <loaded.AutoReplenishmentSettingsScreen />,
+        ),
       },
-      { path: 'production/material-readiness', element: <MaterialReadinessScreen /> },
-      { path: 'production/warehouse-movements', element: <WarehouseMovementScreen /> },
-      { path: 'production/work-order-progress', element: <WorkOrderProgressScreen /> },
-      { path: 'production/material-trace', element: <MaterialTraceScreen /> },
-      { path: 'production/product-trace', element: <ProductTraceScreen /> },
-      { path: 'production/lot-trace', element: <LotTraceLegacyRedirect /> },
-      { path: 'quality/lot-status', element: <LotStatusHistoryScreen /> },
+      {
+        path: 'production/material-readiness',
+        lazy: screen(
+          () => import('../screens/material-readiness/screen'),
+          (loaded) => <loaded.MaterialReadinessScreen />,
+        ),
+      },
+      {
+        path: 'production/warehouse-movements',
+        lazy: screen(
+          () => import('../screens/warehouse-movement/screen'),
+          (loaded) => <loaded.WarehouseMovementScreen />,
+        ),
+      },
+      {
+        path: 'production/work-order-progress',
+        lazy: screen(
+          () => import('../screens/work-order-progress/screen'),
+          (loaded) => <loaded.WorkOrderProgressScreen />,
+        ),
+      },
+      {
+        path: 'production/material-trace',
+        lazy: screen(
+          () => import('../screens/material-trace/screen'),
+          (loaded) => <loaded.MaterialTraceScreen />,
+        ),
+      },
+      {
+        path: 'production/product-trace',
+        lazy: screen(
+          () => import('../screens/product-trace/screen'),
+          (loaded) => <loaded.ProductTraceScreen />,
+        ),
+      },
+      {
+        path: 'production/lot-trace',
+        lazy: screen(
+          () => import('../screens/material-trace/legacy-redirect'),
+          (loaded) => <loaded.LotTraceLegacyRedirect />,
+        ),
+      },
+      {
+        path: 'quality/lot-status',
+        lazy: screen(
+          () => import('../screens/lot-status-history/screen'),
+          (loaded) => <loaded.LotStatusHistoryScreen />,
+        ),
+      },
       {
         path: 'quality/lot-status-history',
         element: <Navigate to="/quality/lot-status" replace />,
@@ -256,63 +516,282 @@ export const appRouter = createBrowserRouter([
         path: 'quality/lot-status-transition',
         element: <Navigate to="/quality/lot-status" replace />,
       },
-      { path: 'quality/suspicious-material-hold', element: <SuspiciousMaterialHoldScreen /> },
-      { path: 'quality/inspection-results', element: <InspectionResultInsightsPage /> },
-      { path: 'quality/defect-analysis', element: <DefectAnalysisPage /> },
-      { path: 'quality/dispositions', element: <DispositionLegacyRedirect /> },
-      { path: 'quality/pqc-inspections', element: <PqcInspectionRegisterScreen /> },
+      {
+        path: 'quality/suspicious-material-hold',
+        lazy: screen(
+          () => import('../screens/suspicious-material-hold/screen'),
+          (loaded) => <loaded.SuspiciousMaterialHoldScreen />,
+        ),
+      },
+      {
+        path: 'quality/inspection-results',
+        lazy: screen(
+          () => import('../screens/inspection-result-insights/page'),
+          (loaded) => <loaded.InspectionResultInsightsPage />,
+        ),
+      },
+      {
+        path: 'quality/defect-analysis',
+        lazy: screen(
+          () => import('../screens/inspection-result-insights/page'),
+          (loaded) => <loaded.DefectAnalysisPage />,
+        ),
+      },
+      {
+        path: 'quality/dispositions',
+        lazy: screen(
+          () => import('../screens/disposition-decision/legacy-redirect'),
+          (loaded) => <loaded.DispositionLegacyRedirect />,
+        ),
+      },
+      {
+        path: 'quality/pqc-inspections',
+        lazy: screen(
+          () => import('../screens/pqc-inspection-register/screen'),
+          (loaded) => <loaded.PqcInspectionRegisterScreen />,
+        ),
+      },
       {
         path: 'quality/inspection-levels',
         element: <Navigate to="/master-data/inspection-standard?type=IQC" replace />,
       },
-      { path: 'quality/inspection-sheets', element: <InspectionSheetScreen /> },
+      {
+        path: 'quality/inspection-sheets',
+        lazy: screen(
+          () => import('../screens/inspection-sheet/screen'),
+          (loaded) => <loaded.InspectionSheetScreen />,
+        ),
+      },
       {
         path: 'shipment/stock-reinstatements',
         element: <Navigate to="/shipment/product-stock-status?pending=true" replace />,
       },
-      { path: 'shipment/product-stock-status', element: <StockStatusRoute scope="product" /> },
+      {
+        path: 'shipment/product-stock-status',
+        lazy: screen(
+          () => import('../screens/stock-status/route'),
+          (loaded) => <loaded.StockStatusRoute scope="product" />,
+        ),
+      },
       {
         path: 'shipment/product-stock-direct-registration',
-        element: <StockDirectRegistrationScreen scope="product" />,
+        lazy: screen(
+          () => import('../screens/stock-direct-registration/screen'),
+          (loaded) => <loaded.StockDirectRegistrationScreen scope="product" />,
+        ),
       },
-      { path: 'shipment/product-stocktaking', element: <StocktakingRedirect scope="product" /> },
+      {
+        path: 'shipment/product-stocktaking',
+        lazy: screen(
+          () => import('../screens/stock-status/stocktaking-redirect'),
+          (loaded) => <loaded.StocktakingRedirect scope="product" />,
+        ),
+      },
       {
         path: 'shipment/product-stock-adjust',
         element: <StockAdjustRedirect scope="product" />,
       },
-      { path: 'equipment/master', element: <EquipmentMasterScreen /> },
-      { path: 'equipment/gauge-master', element: <GaugeMasterScreen /> },
-      { path: 'equipment/tool-master', element: <ToolMasterScreen /> },
-      { path: 'equipment/work-calendar', element: <WorkCalendarScreen /> },
-      { path: 'equipment/collection-channels', element: <CollectionChannelScreen /> },
-      { path: 'equipment/shot-conversion', element: <ShotConversionScreen /> },
-      { path: 'equipment/downtime-summary', element: <DowntimeSummaryScreen /> },
-      { path: 'equipment/gauge-calibration', element: <GaugeCalibrationScreen /> },
-      { path: 'equipment/failures', element: <EquipmentFailureScreen /> },
-      { path: 'equipment/maintenance-orders', element: <MaintenanceOrderScreen /> },
-      { path: 'equipment/maintenance-results', element: <MaintenanceResultScreen /> },
-      { path: 'equipment/tool-pm-order', element: <ToolPmOrderScreen /> },
-      { path: 'equipment/tool-pm-result', element: <ToolPmResultScreen /> },
-      { path: 'approval/inbox', element: <ApprovalInboxScreen /> },
-      { path: 'notification/center', element: <NotificationCenterScreen /> },
-      { path: 'notification/recipient-settings', element: <AlarmRecipientSettingsScreen /> },
-      { path: 'notification/handover-settings', element: <HandoverAlertSettingsScreen /> },
-      { path: 'notification/zalo-connection', element: <ZaloConnectionScreen /> },
-      { path: 'notification/dispatch-history', element: <DispatchHistoryScreen /> },
-      { path: 'notification/notices', element: <NoticeScreen /> },
-      { path: 'shipment/shipment-request-create', element: <ShipmentRequestCreateScreen /> },
-      { path: 'shipment/shipment-schedule', element: <ShipmentScheduleScreen /> },
-      { path: 'shipment/shipment-processing', element: <ShipmentProcessingScreen /> },
-      { path: 'shipment/expedited-shipment', element: <ExpeditedShipmentScreen /> },
-      { path: 'shipment/shipment-confirm', element: <ShipmentConfirmRedirect /> },
+      {
+        path: 'equipment/master',
+        lazy: screen(
+          () => import('../screens/equipment-master/screen'),
+          (loaded) => <loaded.EquipmentMasterScreen />,
+        ),
+      },
+      {
+        path: 'equipment/gauge-master',
+        lazy: screen(
+          () => import('../screens/gauge-master/screen'),
+          (loaded) => <loaded.GaugeMasterScreen />,
+        ),
+      },
+      {
+        path: 'equipment/tool-master',
+        lazy: screen(
+          () => import('../screens/tool-master/screen'),
+          (loaded) => <loaded.ToolMasterScreen />,
+        ),
+      },
+      {
+        path: 'equipment/work-calendar',
+        lazy: screen(
+          () => import('../screens/work-calendar/screen'),
+          (loaded) => <loaded.WorkCalendarScreen />,
+        ),
+      },
+      {
+        path: 'equipment/collection-channels',
+        lazy: screen(
+          () => import('../screens/collection-channel/screen'),
+          (loaded) => <loaded.CollectionChannelScreen />,
+        ),
+      },
+      {
+        path: 'equipment/shot-conversion',
+        lazy: screen(
+          () => import('../screens/shot-conversion/screen'),
+          (loaded) => <loaded.ShotConversionScreen />,
+        ),
+      },
+      {
+        path: 'equipment/downtime-summary',
+        lazy: screen(
+          () => import('../screens/downtime-summary/screen'),
+          (loaded) => <loaded.DowntimeSummaryScreen />,
+        ),
+      },
+      {
+        path: 'equipment/gauge-calibration',
+        lazy: screen(
+          () => import('../screens/gauge-calibration/screen'),
+          (loaded) => <loaded.GaugeCalibrationScreen />,
+        ),
+      },
+      {
+        path: 'equipment/failures',
+        lazy: screen(
+          () => import('../screens/equipment-failure/screen'),
+          (loaded) => <loaded.EquipmentFailureScreen />,
+        ),
+      },
+      {
+        path: 'equipment/maintenance-orders',
+        lazy: screen(
+          () => import('../screens/maintenance-order/screen'),
+          (loaded) => <loaded.MaintenanceOrderScreen />,
+        ),
+      },
+      {
+        path: 'equipment/maintenance-results',
+        lazy: screen(
+          () => import('../screens/maintenance-result/screen'),
+          (loaded) => <loaded.MaintenanceResultScreen />,
+        ),
+      },
+      {
+        path: 'equipment/tool-pm-order',
+        lazy: screen(
+          () => import('../screens/tool-pm-order/screen'),
+          (loaded) => <loaded.ToolPmOrderScreen />,
+        ),
+      },
+      {
+        path: 'equipment/tool-pm-result',
+        lazy: screen(
+          () => import('../screens/tool-pm-result/screen'),
+          (loaded) => <loaded.ToolPmResultScreen />,
+        ),
+      },
+      {
+        path: 'approval/inbox',
+        lazy: screen(
+          () => import('../screens/approval-inbox/screen'),
+          (loaded) => <loaded.ApprovalInboxScreen />,
+        ),
+      },
+      {
+        path: 'notification/center',
+        lazy: screen(
+          () => import('../screens/notification-center/screen'),
+          (loaded) => <loaded.NotificationCenterScreen />,
+        ),
+      },
+      {
+        path: 'notification/recipient-settings',
+        lazy: screen(
+          () => import('../screens/alarm-recipient-settings/screen'),
+          (loaded) => <loaded.AlarmRecipientSettingsScreen />,
+        ),
+      },
+      {
+        path: 'notification/handover-settings',
+        lazy: screen(
+          () => import('../screens/handover-alert-settings/screen'),
+          (loaded) => <loaded.HandoverAlertSettingsScreen />,
+        ),
+      },
+      {
+        path: 'notification/zalo-connection',
+        lazy: screen(
+          () => import('../screens/zalo-connection/screen'),
+          (loaded) => <loaded.ZaloConnectionScreen />,
+        ),
+      },
+      {
+        path: 'notification/dispatch-history',
+        lazy: screen(
+          () => import('../screens/dispatch-history/screen'),
+          (loaded) => <loaded.DispatchHistoryScreen />,
+        ),
+      },
+      {
+        path: 'notification/notices',
+        lazy: screen(
+          () => import('../screens/notice/screen'),
+          (loaded) => <loaded.NoticeScreen />,
+        ),
+      },
+      {
+        path: 'shipment/shipment-request-create',
+        lazy: screen(
+          () => import('../screens/shipment-request-create/screen'),
+          (loaded) => <loaded.ShipmentRequestCreateScreen />,
+        ),
+      },
+      {
+        path: 'shipment/shipment-schedule',
+        lazy: screen(
+          () => import('../screens/shipment-schedule/screen'),
+          (loaded) => <loaded.ShipmentScheduleScreen />,
+        ),
+      },
+      {
+        path: 'shipment/shipment-processing',
+        lazy: screen(
+          () => import('../screens/shipment-processing/screen'),
+          (loaded) => <loaded.ShipmentProcessingScreen />,
+        ),
+      },
+      {
+        path: 'shipment/expedited-shipment',
+        lazy: screen(
+          () => import('../screens/expedited-shipment/screen'),
+          (loaded) => <loaded.ExpeditedShipmentScreen />,
+        ),
+      },
+      {
+        path: 'shipment/shipment-confirm',
+        lazy: screen(
+          () => import('../screens/shipment-schedule/shipment-confirm-redirect'),
+          (loaded) => <loaded.ShipmentConfirmRedirect />,
+        ),
+      },
       {
         path: 'shipment/product-disposal-request',
         element: <Navigate to="/shipment/product-stock-status?disposal=open" replace />,
       },
-      { path: 'shipment/oqc-inspection', element: <OqcInspectionScreen /> },
-      { path: 'shipment/disposition-requests', element: <DispositionRequestScreen /> },
-      { path: 'shipment/return-receipts', element: <ReturnReceiptScreen /> },
-    ],
+      {
+        path: 'shipment/oqc-inspection',
+        lazy: screen(
+          () => import('../screens/oqc-inspection/screen'),
+          (loaded) => <loaded.OqcInspectionScreen />,
+        ),
+      },
+      {
+        path: 'shipment/disposition-requests',
+        lazy: screen(
+          () => import('../screens/disposition-request/screen'),
+          (loaded) => <loaded.DispositionRequestScreen />,
+        ),
+      },
+      {
+        path: 'shipment/return-receipts',
+        lazy: screen(
+          () => import('../screens/return-receipt/screen'),
+          (loaded) => <loaded.ReturnReceiptScreen />,
+        ),
+      },
+    ]),
   },
   {
     path: '/login',
@@ -321,6 +800,7 @@ export const appRouter = createBrowserRouter([
         <LoginScreen />
       </GuestOnly>
     ),
+    errorElement: <AppCrash />,
   },
   { path: '*', element: <Navigate to="/" replace /> },
 ]);

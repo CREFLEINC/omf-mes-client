@@ -9,6 +9,7 @@ import type {
 import { useMutation, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest } from '../../patterns/request';
 import type { ListPaging } from './queries';
@@ -55,7 +56,7 @@ export const useItemLineList = (
   return useQuery({
     queryKey: itemLineKeys.list(plantId, filters, paging),
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/item-production-lines', {
           params: {
@@ -68,12 +69,11 @@ export const useItemLineList = (
               size: paging.size,
             }),
           },
+          signal,
         }),
       ),
   });
 };
-
-const LINE_ITEMS_SIZE = 200;
 
 export const useLineItems = (
   productionLineId: number | null,
@@ -84,11 +84,14 @@ export const useLineItems = (
   return useQuery({
     queryKey: itemLineKeys.ofLine(productionLineId ?? 0),
     enabled: enabled && productionLineId !== null,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/item-production-lines', {
-          params: { query: { productionLineId: productionLineId ?? 0, size: LINE_ITEMS_SIZE } },
-        }),
+    queryFn: ({ signal }) =>
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/item-production-lines', {
+            params: { query: { productionLineId: productionLineId ?? 0, page, size } },
+            signal,
+          }),
+        ),
       ),
   });
 };

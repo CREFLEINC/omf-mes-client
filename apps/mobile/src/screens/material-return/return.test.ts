@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
   defaultQtyInputOf,
   doneOf,
+  fieldReturnQtyOf,
   locationLookupFailureOf,
   lookupMessageOf,
   reasonOf,
@@ -23,6 +24,7 @@ const LOT: ReturnLot = {
   uomCode: 'EA',
   returnableQty: 100,
   suggestedQty: 100,
+  fieldReturnQty: null,
   issueWarehouseId: 31,
   issueWarehouseName: 'G 생산창고',
   pickedWorkOrderId: null,
@@ -36,6 +38,18 @@ describe('M-01-15 반납 입고 판정', () => {
     expect(defaultQtyInputOf({ ...LOT, suggestedQty: null })).toBe('');
     expect(defaultQtyInputOf({ ...LOT, suggestedQty: 0 })).toBe('');
     expect(defaultQtyInputOf({ ...LOT, suggestedQty: 120 })).toBe('');
+  });
+
+  it('생산 POP 에서 반납한 수량이 있으면 남은 양보다 먼저 채우고, 반납 가능보다 크면 빈칸이다', () => {
+    expect(defaultQtyInputOf({ ...LOT, suggestedQty: 80, fieldReturnQty: 35 })).toBe('35');
+    expect(defaultQtyInputOf({ ...LOT, suggestedQty: null, fieldReturnQty: 35 })).toBe('35');
+    expect(defaultQtyInputOf({ ...LOT, suggestedQty: 80, fieldReturnQty: 120 })).toBe('');
+  });
+
+  it('생산 POP 반납 수량이 없거나 0 이면, 또 서버가 아직 보내지 않으면 없는 것으로 본다', () => {
+    expect(fieldReturnQtyOf({ fieldReturnPendingQty: 35 })).toBe(35);
+    expect(fieldReturnQtyOf({ fieldReturnPendingQty: 0 })).toBeNull();
+    expect(fieldReturnQtyOf({})).toBeNull();
   });
 
   it('US2-1 LOT → 수량 → 위치: 본문은 줄 하나에 위치를 싣고, W/O 는 싣지 않으며 끝은 그 위치다', () => {

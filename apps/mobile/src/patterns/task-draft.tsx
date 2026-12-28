@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import { useWorkWarehouseId } from './work-warehouse';
 import { useWorkerSession } from './worker-session';
 
 export interface ResumableTask {
@@ -20,6 +21,7 @@ export interface ResumableTask {
 interface DraftEntry {
   value: unknown;
   resume: ResumableTask | null;
+  warehouseId: number | null;
 }
 
 interface TaskDrafts {
@@ -28,6 +30,7 @@ interface TaskDrafts {
   clear: (key: string) => void;
   resumable: ResumableTask[];
   workerNo: string | null;
+  warehouseId: number | null;
 }
 
 const TaskDraftContext = createContext<TaskDrafts | null>(null);
@@ -35,6 +38,7 @@ const TaskDraftContext = createContext<TaskDrafts | null>(null);
 export const TaskDraftProvider = ({ children }: { children: ReactNode }) => {
   const { worker } = useWorkerSession();
   const workerNo = worker?.workerNo ?? null;
+  const warehouseId = useWorkWarehouseId();
   const [drafts, setDrafts] = useState<Map<string, DraftEntry>>(() => new Map());
   const owner = useRef(workerNo);
 
@@ -66,14 +70,15 @@ export const TaskDraftProvider = ({ children }: { children: ReactNode }) => {
   const resumable = useMemo(
     () =>
       [...drafts.values()]
+        .filter((entry) => entry.warehouseId === warehouseId)
         .map((entry) => entry.resume)
         .filter((resume): resume is ResumableTask => resume !== null),
-    [drafts],
+    [drafts, warehouseId],
   );
 
   const value = useMemo(
-    () => ({ read, write, clear, resumable, workerNo }),
-    [clear, read, resumable, workerNo, write],
+    () => ({ read, write, clear, resumable, workerNo, warehouseId }),
+    [clear, read, resumable, warehouseId, workerNo, write],
   );
 
   return <TaskDraftContext value={value}>{children}</TaskDraftContext>;
@@ -100,8 +105,8 @@ export const useTaskDraft = <T,>(
   initial: T,
   options: TaskDraftOptions<T>,
 ): [T, (next: T | ((current: T) => T)) => void, () => void] => {
-  const { read, write, clear, workerNo } = useTaskDrafts();
-  const slot = `${workerNo ?? ''}:${key}`;
+  const { read, write, clear, workerNo, warehouseId } = useTaskDrafts();
+  const slot = `${workerNo ?? ''}:${String(warehouseId ?? '')}:${key}`;
   const stored = read(slot);
   const draft = stored === undefined ? initial : (stored.value as T);
 
@@ -122,9 +127,10 @@ export const useTaskDraft = <T,>(
       write(slot, {
         value,
         resume: summary === null ? null : { to, title, summary },
+        warehouseId,
       });
     },
-    [slot, write],
+    [slot, warehouseId, write],
   );
 
   const discard = useCallback(() => {

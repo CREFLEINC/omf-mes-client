@@ -1,21 +1,15 @@
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { locationMarkerLabel } from '../../patterns/location-label';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { terminalPrinterName } from '../../patterns/pop-printer-choice';
 import { puToast } from '../../patterns/pop-uniform';
+import { useHoldWarehouse } from '../../patterns/pop-warehouse-hold';
 import { toPrinterView } from '../pop-material-lot-label/types';
 import { usePopLocationLabelEntry } from './entry-context';
-import { buildZones } from './location-layout';
 import { useLocationLabelWrite, usePrintFlow, type PrintReport } from './mutations';
-import {
-  useIssueCounts,
-  useLocations,
-  usePrinters,
-  useReissueReasons,
-  useWarehouses,
-} from './queries';
+import { useIssueCounts, usePrinters, useReissueReasons, useWarehouses } from './queries';
 import {
   DOCUMENT_TYPE_CODE,
   MAX_TARGETS,
@@ -28,6 +22,10 @@ import {
 const t = messages.popLocationLabel;
 
 type LastRunMark = 'printed' | 'failed';
+type SeenLocation = Pick<
+  Location,
+  'locationId' | 'warehouseId' | 'locationCode' | 'locationName' | 'aliasName'
+>;
 
 const announce = (reports: readonly PrintReport[]): void => {
   if (reports.length === 0 || reports.every((each) => each.attempt.kind === 'noBridge')) return;
@@ -60,15 +58,9 @@ export const useLocationLabel = () => {
     chosenWarehouseId ??
     warehouses.data?.find((each) => each.warehouseId === terminalWarehouseId)?.warehouseId ??
     null;
-  const locations = useLocations(warehouseId, usage, search);
   const printers = usePrinters();
   const summary = useIssueCounts(selectedIds);
 
-  const leaves = useMemo(() => locations.data?.leaves ?? [], [locations.data]);
-  const zones = useMemo(
-    () => buildZones(locations.data?.all ?? [], leaves),
-    [locations.data, leaves],
-  );
   const selectedSet = new Set(selectedIds);
   const reissueCount = [...summary.countOf.values()].filter((count) => count > 0).length;
 
@@ -81,11 +73,10 @@ export const useLocationLabel = () => {
 
   const reasons = useReissueReasons(reissueAsked);
 
-  const seenLocations = useRef(new Map<number, Location>());
-
-  useEffect(() => {
-    for (const each of leaves) seenLocations.current.set(each.locationId, each);
-  }, [leaves]);
+  const seenLocations = useRef(new Map<number, SeenLocation>());
+  const see = useCallback((locations: readonly SeenLocation[]): void => {
+    for (const each of locations) seenLocations.current.set(each.locationId, each);
+  }, []);
 
   const printFlow = usePrintFlow(entry.workerNo, (record) => {
     const location = seenLocations.current.get(record.target.targetId);
@@ -202,6 +193,7 @@ export const useLocationLabel = () => {
   };
 
   const isBusy = write.isSaving || printFlow.isPending;
+  useHoldWarehouse('running', isBusy);
 
   return {
     workerNo: entry.workerNo,
@@ -220,14 +212,18 @@ export const useLocationLabel = () => {
     },
     search,
     setSearch,
-    locations,
-    leaves,
-    zones,
+    see,
     selectedIds,
     selectedSet,
     setPicked,
-    pickOnly: (ids: readonly number[]): void => {
-      setSelectedIds([...ids]);
+    clearPicked: (): void => {
+      setSelectedIds([]);
+      setReports(null);
+    },
+    pickAmong: (shown: readonly number[], picked: readonly number[]): void => {
+      const target = new Set(shown);
+
+      setSelectedIds((current) => [...current.filter((id) => !target.has(id)), ...picked]);
       setReports(null);
     },
     toggle,
@@ -269,3 +265,5 @@ export const useLocationLabel = () => {
     },
   };
 };
+
+export type LocationLabel = ReturnType<typeof useLocationLabel>;

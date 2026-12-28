@@ -2,10 +2,13 @@ import { messages } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchDepartmentList } from '../../patterns/department-list';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
 import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { masterName } from '../../patterns/master-name';
-import { runRequest } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 import { SEVERITY_CODE_GROUP, type CodeOption } from './codes';
 import type { PageMeta } from './types';
 
@@ -36,10 +39,8 @@ export const useUomLookup = (): RequestLookup => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: [ROOT, 'uoms'],
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchUomList(context, client);
 
       return {
         entries: data.items.map((uom) => ({
@@ -71,12 +72,10 @@ export const useSeverityOptions = (): CodeOptionSource => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: [ROOT, 'code-values', SEVERITY_CODE_GROUP],
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: SEVERITY_CODE_GROUP } },
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: SEVERITY_CODE_GROUP,
+      });
 
       return data.items
         .filter((item) => item.isActive)
@@ -92,10 +91,8 @@ export const useDefectWarehouseOptions = (): CodeOptionSource => {
   const inCurrentPlant = useCurrentPlantFilter();
   const query = useQuery({
     queryKey: [ROOT, 'defect-warehouses'],
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { isDefect: true } } }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchWarehouseList(context, client, { isDefect: true });
 
       return data.items.map((warehouse) => ({
         value: String(warehouse.warehouseId),
@@ -118,8 +115,8 @@ export const useDepartmentOptions = (): CodeOptionSource => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: [ROOT, 'departments'],
-    queryFn: async () => {
-      const data = await runRequest(() => client.GET('/mdm/departments'));
+    queryFn: async (context) => {
+      const data = await fetchDepartmentList(context, client, { includeInactive: false });
 
       return data.items
         .filter((department) => department.isActive)

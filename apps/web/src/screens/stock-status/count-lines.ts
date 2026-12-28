@@ -30,12 +30,17 @@ export type AdjustmentLockCode = NonNullable<
 
 export interface CountLine extends CountLineView {
   countedAt: string | null;
+  currentQty: number | null;
   adjustmentLockCode: AdjustmentLockCode | null;
   lotNo?: string | null;
   item?: { code: string; name: string; nameKo: string | null; nameVi: string | null };
 }
 
-export type CountLineFilter = { locationId: number } | { itemId: number } | { wholeCount: true };
+export type CountLineFilter =
+  | { locationId: number }
+  | { itemId: number }
+  | { locationId: number; itemId: number }
+  | { wholeCount: true };
 
 export interface CountLineSet {
   items: CountLine[];
@@ -49,6 +54,7 @@ export const fetchAllCountLines = async (
   client: Client,
   inventoryCountId: number,
   filter: CountLineFilter,
+  signal?: AbortSignal,
 ): Promise<CountLineSet> => {
   const items: CountLine[] = [];
   let total = 0;
@@ -59,8 +65,14 @@ export const fetchAllCountLines = async (
       client.GET('/inventory/counts/{inventoryCountId}/lines', {
         params: {
           path: { inventoryCountId },
-          query: { ...('wholeCount' in filter ? {} : filter), page, size: LOCATION_LINE_PAGE_SIZE },
+          query: {
+            ...('wholeCount' in filter ? {} : filter),
+            withCurrentQty: true,
+            page,
+            size: LOCATION_LINE_PAGE_SIZE,
+          },
         },
+        signal,
       }),
     );
 
@@ -69,6 +81,7 @@ export const fetchAllCountLines = async (
       ...data.items.map((line) => ({
         ...toCountLineView(line),
         countedAt: line.counted ? line.countedAt : null,
+        currentQty: line.currentQty ?? null,
         adjustmentLockCode: line.adjustmentLockCode ?? null,
         lotNo: line.lotNo ?? null,
         ...(line.itemCode === undefined || line.itemName === undefined
@@ -99,6 +112,7 @@ export const patchLineDraft = (
   drafts: LineDrafts,
   line: CountLine,
   patch: { countedQty?: string; varianceReason?: string },
+  now: Date = new Date(),
 ): LineDrafts => {
   const id = line.inventoryCountLineId;
   const base = drafts[id] ?? {
@@ -106,7 +120,29 @@ export const patchLineDraft = (
     varianceReason: line.varianceReasonCode ?? '',
   };
 
-  return { ...drafts, [id]: { ...base, ...patch } };
+  return {
+    ...drafts,
+    [id]: {
+      ...base,
+      ...patch,
+      ...(patch.countedQty === undefined
+        ? {}
+        : { enteredAt: toOccurredAt(now), bookAtEntry: undefined }),
+    },
+  };
+};
+
+export const withBookAtEntry = (
+  drafts: LineDrafts,
+  lineId: number,
+  enteredAt: string,
+  bookAtEntry: number,
+): LineDrafts => {
+  const entry = drafts[lineId];
+
+  return entry?.enteredAt === enteredAt
+    ? { ...drafts, [lineId]: { ...entry, bookAtEntry } }
+    : drafts;
 };
 
 export const reasonCodeOf = (drafts: LineDrafts, line: CountLine): string =>
@@ -180,49 +216,16 @@ export interface CountInputRow {
 
 export type CurrentBooks = ReadonlyMap<number, number>;
 
-export interface BookBalances {
-  items: readonly {
-    locationId: number | null;
-    itemId: number;
-    lotId: number | null;
-    uomId: number;
-    onHandQty: number;
-  }[];
-  truncated: boolean;
-}
-
 export const toCurrentBooks = (
-  lines: readonly Pick<
-    CountLine,
-    'inventoryCountLineId' | 'locationId' | 'itemId' | 'lotId' | 'uomId'
-  >[],
-  balances: BookBalances,
-): Map<number, number> => {
-  const keyOf = (
-    locationId: number | null,
-    itemId: number,
-    lotId: number | null,
-    uomId: number,
-  ): string => `${String(locationId)}:${String(itemId)}:${String(lotId)}:${String(uomId)}`;
-  const onHand = new Map<string, number>();
-
-  for (const row of balances.items) {
-    const key = keyOf(row.locationId, row.itemId, row.lotId, row.uomId);
-
-    onHand.set(key, (onHand.get(key) ?? 0) + row.onHandQty);
-  }
-
-  const books = new Map<number, number>();
-
-  for (const line of lines) {
-    const qty = onHand.get(keyOf(line.locationId, line.itemId, line.lotId, line.uomId));
-
-    if (qty === undefined && balances.truncated) continue;
-    books.set(line.inventoryCountLineId, Math.round((qty ?? 0) * 1e6) / 1e6);
-  }
-
-  return books;
-};
+  lines: readonly Pick<CountLine, 'inventoryCountLineId' | 'currentQty'>[],
+): Map<number, number> =>
+  new Map(
+    lines.flatMap((line) =>
+      line.currentQty === null
+        ? []
+        : [[line.inventoryCountLineId, Math.round(line.currentQty * 1e6) / 1e6] as const],
+    ),
+  );
 
 export const judgedBookOf = (
   line: CountLine,
@@ -231,6 +234,18 @@ export const judgedBookOf = (
   currentBooks === undefined
     ? line.systemQty
     : (currentBooks.get(line.inventoryCountLineId) ?? null);
+
+const bookToJudge = (
+  line: CountLine,
+  drafts: LineDrafts,
+  currentBooks: CurrentBooks | undefined,
+): number | null => {
+  const entry = drafts[line.inventoryCountLineId];
+
+  if (line.counted && entry?.enteredAt === undefined) return line.systemQty;
+
+  return entry?.bookAtEntry ?? judgedBookOf(line, currentBooks);
+};
 
 export interface InputRowsInput {
   lines: readonly CountLine[];
@@ -321,7 +336,7 @@ export const toInputRows = ({
     const uom = uomOf?.(line.uomId);
     const qty = limitCountedQty(parseCountedQty(qtyText), qtyText, uom);
     const isEdited = isPrefilled || isLineToSave(drafts, line);
-    const book = isEdited ? judgedBookOf(line, currentBooks) : line.systemQty;
+    const book = isEdited ? bookToJudge(line, drafts, currentBooks) : line.systemQty;
 
     const isReasonNotNeeded = isZeroVariance({ isBlind, systemQty: book, qty });
 
@@ -435,7 +450,7 @@ export const planLocationSave = ({
       return { kind: 'blocked', reason: t.actionReasons.saveInvalidQty(1) };
     }
 
-    const book = judgedBookOf(line, currentBooks);
+    const book = bookToJudge(line, drafts, currentBooks);
     const reason = isZeroVariance({ isBlind, systemQty: book, qty })
       ? parseVarianceReason('')
       : parseVarianceReason(reasonCodeOf(drafts, line));
@@ -453,7 +468,7 @@ export const planLocationSave = ({
       lotId: line.lotId,
       countedQty: qty.value,
       uomId: line.uomId,
-      countedAt,
+      countedAt: drafts[line.inventoryCountLineId]?.enteredAt ?? line.countedAt ?? countedAt,
       ...(reason.kind === 'code' ? { varianceReasonCode: reason.value } : {}),
     });
   }

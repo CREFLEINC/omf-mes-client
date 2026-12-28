@@ -1,3 +1,4 @@
+import { getItem, getLot } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
@@ -7,6 +8,8 @@ import { masterName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
 import type { LookupEntry, LotEntry, PageMeta } from './types';
 import { locationOptionLabel } from '../../patterns/location-label';
+import { fetchUomList } from '../../patterns/uom-list';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 
 const t = messages.supplierReturn;
 
@@ -80,13 +83,11 @@ export const lookupNote = (lookup: {
   return undefined;
 };
 
-export const LOT_PAGE_SIZE = 200;
-
 export const lookupKeys = {
   warehouses: ['supplier-return-lookups', 'warehouses'] as const,
   itemName: (itemId: number) => ['supplier-return-lookups', 'item-name', itemId] as const,
   uoms: ['supplier-return-lookups', 'uoms'] as const,
-  lots: (itemId: number) => ['supplier-return-lookups', 'lots', itemId] as const,
+  lot: (lotId: number) => ['supplier-return-lookups', 'lot', lotId] as const,
   locations: (warehouseId: number) =>
     ['supplier-return-lookups', 'locations', warehouseId] as const,
   partners: ['supplier-return-lookups', 'partners'] as const,
@@ -99,10 +100,7 @@ export const useWarehouseOptions = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.warehouses,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { includeInactive: true } } }),
-      ),
+    queryFn: (context) => fetchWarehouseList(context, client, { includeInactive: true }),
   });
 
   const data = query.data;
@@ -139,9 +137,7 @@ export interface ItemNameLookup {
 type ItemClient = ReturnType<typeof useApiClient>['client'];
 
 const fetchItemName = async (client: ItemClient, itemId: number): Promise<string> => {
-  const data = await runRequest(() =>
-    client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } }),
-  );
+  const data = await runRequest(() => getItem(client, itemId));
 
   const item = data.item;
 
@@ -187,8 +183,7 @@ export const useUomOptions = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.uoms,
     enabled,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } })),
+    queryFn: (context) => fetchUomList(context, client),
   });
 
   const data = query.data;
@@ -209,35 +204,34 @@ export const useUomOptions = (enabled: boolean): LookupResult => {
   };
 };
 
-export const useLotOptions = (itemIds: readonly number[], enabled: boolean): LotLookupResult => {
+export const useLotOptions = (lotIds: readonly number[], enabled: boolean): LotLookupResult => {
   const { client } = useApiClient();
 
-  const uniqueItemIds = [...new Set(itemIds)].sort((left, right) => left - right);
+  const uniqueLotIds = [...new Set(lotIds)].sort((left, right) => left - right);
 
   const results = useQueries({
-    queries: uniqueItemIds.map((itemId) => ({
-      queryKey: lookupKeys.lots(itemId),
+    queries: uniqueLotIds.map((lotId) => ({
+      queryKey: lookupKeys.lot(lotId),
       enabled,
-      queryFn: () =>
-        runRequest(() =>
-          client.GET('/trace/lots', { params: { query: { itemId, size: LOT_PAGE_SIZE } } }),
-        ),
+      queryFn: () => runRequest(() => getLot(client, lotId)),
     })),
   });
 
-  const loaded = results.flatMap((result) => (result.data === undefined ? [] : [result.data]));
-
   return {
-    entries: loaded.flatMap((data) =>
-      data.items.map((item) => ({
-        value: String(item.lotId),
-        label: item.lotNo,
-        isActive: true,
-        held: item.held ?? false,
-      })),
+    entries: results.flatMap(({ data }) =>
+      data === undefined
+        ? []
+        : [
+            {
+              value: String(data.lot.lotId),
+              label: data.lot.lotNo,
+              isActive: true,
+              held: data.lot.held ?? false,
+            },
+          ],
     ),
-    truncated: loaded.some((data) => isTruncated(data.page, data.items.length)),
-    isError: results.some((result) => result.isError),
+    truncated: false,
+    isError: results.some((result) => result.isError && !isNotFound(result.error)),
     isLoading: enabled && results.some((result) => result.isPending),
     refetch: () => {
       for (const result of results) void result.refetch();
@@ -251,15 +245,18 @@ export const useLocationOptions = (warehouseId: number | null): LookupResult => 
   const query = useQuery({
     queryKey: lookupKeys.locations(warehouseId ?? 0),
     enabled: warehouseId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (warehouseId === null) {
         throw new Error('입고 전표를 고르기 전에는 적치 위치를 조회하지 않습니다.');
       }
 
-      return runRequest(() =>
-        client.GET('/mdm/locations', {
-          params: { query: { warehouseId, includeInactive: true } },
-        }),
+      return fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/locations', {
+            params: { query: { warehouseId, includeInactive: true, page, size } },
+            signal,
+          }),
+        ),
       );
     },
   });
@@ -288,9 +285,11 @@ export const usePartnerOptions = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.partners,
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       fetchAllPages((page, size) =>
-        runRequest(() => client.GET('/mdm/partners', { params: { query: { page, size } } })),
+        runRequest(() =>
+          client.GET('/mdm/partners', { params: { query: { page, size } }, signal }),
+        ),
       ),
   });
 
@@ -318,10 +317,11 @@ export const useInboundReceiptSupplier = (inboundReceiptId: number | null): numb
   const query = useQuery({
     queryKey: lookupKeys.inboundSupplier(inboundReceiptId ?? 0),
     enabled: inboundReceiptId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/logistics/inbound-receipts/{inboundReceiptId}', {
           params: { path: { inboundReceiptId: inboundReceiptId ?? 0 } },
+          signal,
         }),
       );
 

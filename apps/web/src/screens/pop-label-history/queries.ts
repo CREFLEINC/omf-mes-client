@@ -2,6 +2,7 @@ import type { components } from '@omf-mes/api-client';
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import type { PcPageAt } from '../../patterns/pop-pc';
 import { runRequest } from '../../patterns/request';
 import { periodRange, type Period } from '../pop-work-history/period';
 
@@ -62,6 +63,7 @@ const fetchPage = async (
   filter: LabelHistoryFilter,
   page: number,
   size: number,
+  signal?: AbortSignal,
 ): Promise<LabelHistoryPage> => {
   const range = periodRange(filter.period);
   const data = await runRequest(() =>
@@ -77,6 +79,7 @@ const fetchPage = async (
           size,
         },
       },
+      signal,
     }),
   );
 
@@ -104,6 +107,16 @@ export const useLabelHistory = (filter: LabelHistoryFilter) => {
   });
 };
 
+export const useLabelHistoryPage = (filter: LabelHistoryFilter, { page, size }: PcPageAt) => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: [...labelHistoryKeys.list(filter), page, size],
+    placeholderData: keepPreviousData,
+    queryFn: ({ signal }) => fetchPage(client, filter, page, size, signal),
+  });
+};
+
 export const useFailedLabelCount = (
   filter: Omit<LabelHistoryFilter, 'failedOnly'>,
 ): number | null => {
@@ -111,7 +124,7 @@ export const useFailedLabelCount = (
   const query = useQuery({
     queryKey: labelHistoryKeys.failedCount(filter),
     placeholderData: keepPreviousData,
-    queryFn: () => fetchPage(client, { ...filter, failedOnly: true }, 1, 1),
+    queryFn: ({ signal }) => fetchPage(client, { ...filter, failedOnly: true }, 1, 1, signal),
   });
 
   return query.data?.total ?? null;

@@ -1,3 +1,4 @@
+import '@omf-mes/i18n/locales';
 import '@crefle/web-ui/styles/index.css';
 import '@crefle/web-ui/css';
 import './app.css';

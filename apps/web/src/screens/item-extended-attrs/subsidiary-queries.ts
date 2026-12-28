@@ -26,13 +26,13 @@ export const useUomConversions = (
   return useQuery({
     queryKey: subsidiaryKeys.uomConversions(itemId ?? 0),
     enabled: enabled && itemId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (itemId === null) {
         throw new Error('품목을 고르기 전에는 단위 환산을 조회하지 않습니다.');
       }
 
       return runRequest(() =>
-        client.GET('/mdm/items/{itemId}/uom-conversions', { params: { path: { itemId } } }),
+        client.GET('/mdm/items/{itemId}/uom-conversions', { params: { path: { itemId } }, signal }),
       );
     },
   });
@@ -48,7 +48,7 @@ export const useItemResourceMaps = (
   return useQuery({
     queryKey: subsidiaryKeys.itemResourceMaps(itemId ?? 0, plantId ?? 0),
     enabled: enabled && itemId !== null && plantId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (itemId === null || plantId === null) {
         throw new Error('품목과 공장을 고르기 전에는 설비·금형 매핑을 조회하지 않습니다.');
       }
@@ -56,6 +56,7 @@ export const useItemResourceMaps = (
       return runRequest(() =>
         client.GET('/mdm/item-resource-maps', {
           params: { query: { itemId, plantId, includeInactive: true } },
+          signal,
         }),
       );
     },

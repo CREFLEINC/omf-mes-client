@@ -1,8 +1,10 @@
 import { Navigate, Outlet, createBrowserRouter, type RouteObject } from 'react-router';
 
 import { AppLayout } from '../app/layout';
+import { AppCrash, ScreenError } from '../app/screen-error';
 import { ShellGate } from '../app/shell-gate';
 import { ShellHome } from '../app/shell-home';
+import { WorkWarehouseWatch } from '../patterns/warehouse-choice';
 import { WorkerSignInScreen } from '../screens/device-registration/sign-in';
 import { EquipmentFailureScreen } from '../screens/equipment-failure/screen';
 import { EquipmentInspectionScreen } from '../screens/equipment-inspection/screen';
@@ -12,6 +14,7 @@ import { MaterialReturnScreen } from '../screens/material-return/screen';
 import { MaterialPickingScreen } from '../screens/material-picking/screen';
 import { OutboxPendingScreen } from '../screens/outbox-pending/screen';
 import { OutboxRejectionsScreen } from '../screens/outbox-rejections/screen';
+import { MaterialInputScreen } from '../screens/material-input/screen';
 import { ProductionIssueScreen } from '../screens/production-issue/screen';
 import { PhysicalCountScreen } from '../screens/physical-count/screen';
 import { ShopfloorReceiptScreen } from '../screens/shopfloor-receipt/screen';
@@ -28,17 +31,22 @@ import { TemporaryPutawayScreen } from '../screens/temporary-putaway/screen';
 import { RepairRoundtripScreen } from '../screens/repair-roundtrip/screen';
 import { SettingsScreen } from '../screens/settings/screen';
 
+const keepingShellOnError = (screens: RouteObject[]): RouteObject[] =>
+  screens.map((screen) => ({ ...screen, errorElement: <ScreenError /> }));
+
 export const appRoutes: RouteObject[] = [
   {
     path: '/',
     element: (
       <AppLayout>
+        <WorkWarehouseWatch />
         <ShellGate>
           <Outlet />
         </ShellGate>
       </AppLayout>
     ),
-    children: [
+    errorElement: <AppCrash />,
+    children: keepingShellOnError([
       { index: true, element: <WorkerSignInScreen /> },
       { path: 'screens', element: <ShellHome /> },
       { path: 'inbound-receipt', element: <InboundReceiptScreen /> },
@@ -51,6 +59,7 @@ export const appRoutes: RouteObject[] = [
       { path: 'stock-inquiry', element: <StockInquiryScreen /> },
       { path: 'material-picking', element: <MaterialPickingScreen /> },
       { path: 'production-issue', element: <ProductionIssueScreen /> },
+      { path: 'material-input', element: <MaterialInputScreen /> },
       { path: 'shopfloor-receipt', element: <ShopfloorReceiptScreen /> },
       { path: 'stock-transfer', element: <StockTransferScreen /> },
       { path: 'location-move', element: <LocationMoveScreen /> },
@@ -65,7 +74,7 @@ export const appRoutes: RouteObject[] = [
       { path: 'outbox', element: <OutboxPendingScreen /> },
       { path: 'rejections', element: <OutboxRejectionsScreen /> },
       { path: 'settings', element: <SettingsScreen /> },
-    ],
+    ]),
   },
 ];
 

@@ -7,7 +7,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
-import { INSPECTION_HUB_COUNTS_KEY } from '../../patterns/inspection-hub-counts';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest, type ApiCallResult } from '../../patterns/request';
 import type { QueueListQuery } from '../iqc-inspection/filters';
@@ -33,10 +32,10 @@ export const usePartsQueue = (query: PartsQueueQuery) => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: partsIqcKeys.queue(query),
-    queryFn: (): Promise<InspectionQueueResult> =>
-      runRequest(() => client.GET('/quality/inspection-requests', { params: { query } })).then(
-        toInspectionQueueResult,
-      ),
+    queryFn: ({ signal }): Promise<InspectionQueueResult> =>
+      runRequest(() =>
+        client.GET('/quality/inspection-requests', { params: { query }, signal }),
+      ).then(toInspectionQueueResult),
   });
 };
 
@@ -45,10 +44,11 @@ export const usePlanVersion = (versionId: number | null) => {
   return useQuery({
     queryKey: [...ALL_KEY, 'version', versionId ?? 0] as const,
     enabled: versionId !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/inspection-plan-versions/{inspectionPlanVersionId}', {
           params: { path: { inspectionPlanVersionId: versionId as number } },
+          signal,
         }),
       ).then((response) => response.inspectionPlanVersion),
   });
@@ -60,10 +60,11 @@ export const useInspectionPlan = (planId: number | null) => {
     queryKey: partsIqcKeys.plan(planId ?? 0),
     enabled: planId !== null,
     staleTime: Infinity,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/quality/inspection-plans/{inspectionPlanId}', {
           params: { path: { inspectionPlanId: planId as number } },
+          signal,
         }),
       ).then((response) => response.inspectionPlan),
   });
@@ -75,12 +76,13 @@ export const useDrawings = (versionId: number | null) => {
     queryKey: partsIqcKeys.drawings(versionId ?? 0),
     enabled: versionId !== null,
     staleTime: Infinity,
-    queryFn: async (): Promise<{ attachmentId: number; blob: Blob }[]> => {
+    queryFn: async ({ signal }): Promise<{ attachmentId: number; blob: Blob }[]> => {
       const listed = await runRequest(() =>
         client.GET('/app/attachments', {
           params: {
             query: { targetTypeCode: 'INSPECTION_PLAN_VERSION', targetId: versionId as number },
           },
+          signal,
         }),
       );
       const rows = [...listed.items].sort((a, b) => a.attachmentId - b.attachmentId);
@@ -91,6 +93,7 @@ export const useDrawings = (versionId: number | null) => {
             client.GET('/app/attachments/{attachmentId}/content', {
               params: { path: { attachmentId: row.attachmentId } },
               parseAs: 'blob',
+              signal,
             }),
           )) as Blob,
         })),
@@ -110,10 +113,11 @@ export const useInboundInfo = (requestId: number | null) => {
   return useQuery({
     queryKey: partsIqcKeys.inbound(requestId ?? 0),
     enabled: requestId !== null,
-    queryFn: async (): Promise<InboundInfo> => {
+    queryFn: async ({ signal }): Promise<InboundInfo> => {
       const history = await runRequest(() =>
         client.GET('/quality/inspection-requests/{inspectionRequestId}/history', {
           params: { path: { inspectionRequestId: requestId as number } },
+          signal,
         }),
       );
       const receiptNo = history.source.documentNo ?? null;
@@ -121,6 +125,7 @@ export const useInboundInfo = (requestId: number | null) => {
       const receipts = await runRequest(() =>
         client.GET('/logistics/inbound-receipts', {
           params: { query: { q: receiptNo, page: 1, size: 5 } },
+          signal,
         }),
       );
       const receipt = receipts.items.find((r) => r.inboundReceiptNo === receiptNo);
@@ -128,6 +133,7 @@ export const useInboundInfo = (requestId: number | null) => {
       const partner = await runRequest(() =>
         client.GET('/mdm/partners/{partnerId}', {
           params: { path: { partnerId: receipt.supplierId } },
+          signal,
         }),
       ).catch(() => null);
       return {
@@ -308,7 +314,7 @@ export const useSubmitInspection = (
       });
     },
     etagPath: null,
-    invalidateKeys: [ALL_KEY, ['iqc-inspection'], ['iqc-inbound-lot'], INSPECTION_HUB_COUNTS_KEY],
+    invalidateKeys: [ALL_KEY, ['iqc-inspection'], ['iqc-inbound-lot']],
     knownFields: ['judgmentChangeReason', 'defectRecords', 'defects', 'X-Worker-No'],
     keyLifetime: 'until-applied',
     onSuccess: (data) => {
@@ -326,10 +332,11 @@ export const useRoundHistory = (requestId: number | null) => {
   return useQuery({
     queryKey: [...ALL_KEY, 'history', requestId ?? 0] as const,
     enabled: requestId !== null,
-    queryFn: (): Promise<InspectionResultRow[]> =>
+    queryFn: ({ signal }): Promise<InspectionResultRow[]> =>
       runRequest(() =>
         client.GET('/quality/inspection-results', {
           params: { query: { inspectionRequestId: requestId as number, page: 1, size: 50 } },
+          signal,
         }),
       ).then((response) =>
         [...response.items].sort((a, b) => b.inspectionRound - a.inspectionRound),

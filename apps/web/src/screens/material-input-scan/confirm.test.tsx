@@ -10,6 +10,7 @@ import {
   renderWithProviders,
   type StubFetch,
   type StubRoute,
+  itemTextsRoute,
 } from '../../test/api-harness';
 import { PopIdentityProvider, type PopIdentity } from '../../patterns/pop-identity';
 import { lot, receipt, receiptLineFixtures, WORK_ORDER_ID } from './fixtures';
@@ -47,7 +48,7 @@ const LOTS_PATH = '/trace/lots';
 const CODE_VALUES_PATH = '/mdm/code-values';
 const CONSUMPTIONS_PATH = '/production/material-consumptions';
 const TERMINAL_PROCESSES_PATH = `/mdm/terminals/${String(TERMINAL_ID)}/processes`;
-const WORK_SESSIONS_PATH = '/production/work-sessions';
+const WATCH_PATH = `/production/work-orders/${String(WORK_ORDER_ID)}/watch`;
 const WORK_SESSION_ID = 7601;
 
 const PENDING_KEY = 'omf-mes.material-input-scan.pending';
@@ -86,17 +87,20 @@ const isPost = (request: Request, pathname: string): boolean =>
   request.method === 'POST' && new URL(request.url).pathname === pathname;
 
 const sessionsRoute = (items: unknown[]): StubRoute => ({
-  match: (request) => isGet(request, WORK_SESSIONS_PATH),
-  respond: () => jsonResponse({ items, page: { page: 1, size: 50, total: items.length } }),
+  match: (request) => isGet(request, WATCH_PATH),
+  respond: () =>
+    jsonResponse({
+      workOrderId: WORK_ORDER_ID,
+      workOrderNo: 'SAMPLE-WO-0001',
+      statusCode: 'IN_PROGRESS',
+      versionNo: 1,
+      openSessions: items,
+    }),
 });
 
 const openSession = (workSessionId = WORK_SESSION_ID) => ({
   workSessionId,
-  workOrderId: WORK_ORDER_ID,
-  sessionNo: 2,
   terminalId: TERMINAL_ID,
-  shiftId: 1,
-  startedAt: '2026-09-01T08:00:00+09:00',
 });
 
 const backdrop = (lots: unknown[]): StubRoute[] => [
@@ -121,18 +125,10 @@ const backdrop = (lots: unknown[]): StubRoute[] => [
         page: { page: 1, size: 50, total: 1 },
       }),
   },
-  {
-    match: (request) =>
-      request.method === 'GET' && /^\/mdm\/items\/\d+$/.test(new URL(request.url).pathname),
-    respond: (request) => {
-      const itemId = Number(new URL(request.url).pathname.split('/').pop());
-
-      return jsonResponse({
-        item: { itemId, itemCode: `SAMPLE-ITEM-${String(itemId)}`, itemName: '합성 품목' },
-        editability: {},
-      });
-    },
-  },
+  itemTextsRoute((itemId) => ({
+    itemCode: `SAMPLE-ITEM-${String(itemId)}`,
+    itemName: '합성 품목',
+  })),
   {
     match: (request) => isGet(request, TERMINAL_PROCESSES_PATH),
     respond: () => jsonResponse({ items: [{ processId: PROCESS_ID, canInputMaterial: true }] }),
@@ -432,7 +428,7 @@ describe('MaterialInputScanScreen — 세션', () => {
     const user = userEvent.setup();
     const sent = renderScreen([lot()], okRoute([consumption(7301)]), [
       {
-        match: (request) => isGet(request, WORK_SESSIONS_PATH),
+        match: (request) => isGet(request, WATCH_PATH),
         respond: () => new Response(null, { status: 500 }),
       },
     ]);

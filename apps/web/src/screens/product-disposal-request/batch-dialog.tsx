@@ -4,12 +4,11 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import { HistoryPane } from './history-pane';
-import { ISSUE_STATUS_POSTED } from './issue-state';
+import { approvalStatusOf, ISSUE_STATUS_POSTED } from './issue-state';
 import { useIssueReasonCodes } from './lookups';
 import {
   DEFAULT_HISTORY_VIEW,
   EMPTY_HISTORY_SEARCH,
-  useApprovalStatuses,
   useDisposalTargets,
   useIssueHistory,
   type IssueHistorySearch,
@@ -43,9 +42,6 @@ export const DisposalBatchDialog = ({ scope, onClose, onChanged }: DisposalBatch
     void refetchTargets();
   }, [refetchTargets]);
   const rows = useMemo(() => history.data?.items ?? [], [history.data]);
-  const approvals = useApprovalStatuses(
-    rows.map((row) => row.approvalRequestId).filter((id): id is number => id !== null),
-  );
 
   useEffect(() => {
     if (history.data === undefined) return;
@@ -131,9 +127,7 @@ export const DisposalBatchDialog = ({ scope, onClose, onChanged }: DisposalBatch
           }
           reasons={issueReasons}
           onSelect={setSelectedIssueIds}
-          approvalOf={(row) =>
-            row.approvalRequestId === null ? null : approvals.statusOf(row.approvalRequestId)
-          }
+          approvalOf={approvalStatusOf}
           onChanged={changed}
         />
       </Dialog>

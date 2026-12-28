@@ -32,8 +32,6 @@ export const erpPartner: Translated<typeof ko.erpPartner> = {
   values: {
     all: 'Tất cả',
     empty: '—',
-    rolesLoading: 'Đang tải',
-    rolesFailed: 'Không tải được',
     roleSeparator: ', ',
   },
   actions: {

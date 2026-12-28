@@ -104,6 +104,7 @@ const toProductionLineFact = (productionLine: ProductionLine): ProductionLineFac
 const fetchAllProductionLines = async (
   client: Client,
   plantId: number,
+  signal?: AbortSignal,
 ): Promise<ProductionLineReferenceResponse> => {
   const requestPage = (page: number) =>
     runRequest(() =>
@@ -116,6 +117,7 @@ const fetchAllProductionLines = async (
             ...(page > 1 ? { page } : {}),
           },
         },
+        signal,
       }),
     );
   const first = await requestPage(1);
@@ -162,13 +164,13 @@ export const useBomReferenceQuery = (
   return useQuery({
     queryKey: productionPlanReferenceKeys.boms(itemId),
     enabled: itemId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (itemId === null) {
         throw new Error('품목을 고르기 전에는 BOM 개정을 조회하지 않습니다.');
       }
 
       return runRequest(() =>
-        client.GET('/planning/boms', { params: { query: { parentItemId: itemId } } }),
+        client.GET('/planning/boms', { params: { query: { parentItemId: itemId } }, signal }),
       ).then((response) => ({ items: response.items.map(toBomRevisionFact) }));
     },
   });
@@ -183,7 +185,7 @@ export const useRoutingReferenceQuery = (
   return useQuery({
     queryKey: productionPlanReferenceKeys.routings(itemId, usableOnly),
     enabled: itemId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (itemId === null) {
         throw new Error('품목을 고르기 전에는 Routing 개정을 조회하지 않습니다.');
       }
@@ -191,6 +193,7 @@ export const useRoutingReferenceQuery = (
       return runRequest(() =>
         client.GET('/planning/routings', {
           params: { query: usableOnly ? { itemId, usableOnly } : { itemId } },
+          signal,
         }),
       ).then((response) => ({ items: response.items.map(toRoutingRevisionFact) }));
     },
@@ -205,12 +208,12 @@ export const useProductionLineReferenceQuery = (
   return useQuery({
     queryKey: productionPlanReferenceKeys.productionLines(plantId),
     enabled: plantId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (plantId === null) {
         throw new Error('공장을 고르기 전에는 생산 라인을 조회하지 않습니다.');
       }
 
-      return fetchAllProductionLines(client, plantId);
+      return fetchAllProductionLines(client, plantId, signal);
     },
   });
 };

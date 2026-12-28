@@ -135,6 +135,9 @@ describe('lotRowsOf', () => {
       statusCode: 'CONFIRMED',
       lotNo: 'SYN-LOT-7',
       defects: [],
+      removedQty: 0,
+      defectLot: null,
+      refills: [],
     });
 
     const rows = lotRowsOf({ ...base, targetTypeCode: 'LOT', lotId: 7 }, [

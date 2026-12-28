@@ -8,6 +8,8 @@ import {
   type ReactNode,
 } from 'react';
 
+import { workWarehouse } from './work-warehouse';
+
 export interface Worker {
   workerNo: string;
   workerName: string;
@@ -71,6 +73,7 @@ export const WorkerSessionProvider = ({ children }: { children: ReactNode }) => 
   }, [worker]);
 
   const signIn = useCallback((next: Worker) => {
+    workWarehouse.startFor(next.workerNo);
     setWorker(next);
   }, []);
 

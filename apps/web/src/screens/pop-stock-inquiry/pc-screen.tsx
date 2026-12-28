@@ -9,14 +9,18 @@ import { formatQty } from '../../patterns/package-qty';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import {
   PcGrid,
+  PcPageNav,
   PcSection,
   PcSelect,
   pcMidColumn,
   pcTextColumn,
   usePaused,
+  rowsBefore,
+  usePcPage,
   usePcRowKeys,
   usePcShortcuts,
   type PcColumn,
+  type PcSort,
   PcSplit,
 } from '../../patterns/pop-pc';
 import { POP_SCAN_ATTR } from '../../patterns/pop-scan-capture';
@@ -41,31 +45,29 @@ import { ReprintReasonDialog } from '../pop-work-history/reprint-dialog';
 import { formatTransactionAt } from '../stock-status/as-of';
 import { materialStockState } from '../stock-status/material-stock';
 import { ItemField } from './item-field';
+import { LotHistoryDialog, LotHistoryLink, type LotBalance } from './lot-history';
 import { PcStockMovement } from './movement-screen';
 import { StockViewChoices, WarehouseField, type StockView } from './pc-parts';
 import {
   balancePlaceOf,
   popStockKeys,
   resolveScan,
-  useDetailBalances,
-  useItemBalances,
+  useDetailBalancePage,
+  useItemBalancePage,
   useMaterialStocks,
   useQualityOptions,
   useUomCodes,
   useWarehouses,
   type Balance,
+  type BalanceSortField,
   type DetailQuery,
   type ItemOption,
+  type MaterialSortField,
   type MaterialStatus,
 } from './queries';
 import { canReprintBalance, useStockReprint, type StockLabelLot } from './reprint';
 import type { UnitPeriod } from '../pop-work-history/period';
-import {
-  findLocations,
-  LOCATION_STOCKS,
-  useStockLocations,
-  type LocationStockRow,
-} from './use-stock-locations';
+import { LOCATION_STOCKS, useStockLocations, type LocationStockRow } from './use-stock-locations';
 import { PeriodField } from '../pop-work-history/period-field';
 
 const tp = messages.popWorkHistory.period;
@@ -78,7 +80,7 @@ const place = messages.popLocationLabel;
 const balanceKeyOf = (row: Balance): string =>
   `${String(row.itemId)}-${String(row.lotId)}-${String(row.locationId)}-${row.ownershipTypeCode}-${String(row.qualityStatusCode)}-${String(row.inventoryStatusCode)}`;
 
-const NO_PICKS: ReadonlySet<number> = new Set();
+const NO_PICKS: ReadonlyMap<number, StockLabelLot> = new Map();
 const ROW_PAUSE_MS = 120;
 const QTY_PATTERN = /^[1-9]\d{0,8}$/;
 
@@ -108,6 +110,15 @@ const qtyColumn = <Row,>(
   width = 110,
 ): PcColumn<Row> => ({ key, header, width, align: 'end', render });
 
+const sortable = <Row, Field extends string>(
+  column: PcColumn<Row>,
+  field: Field,
+  first: PcSort<Field>['direction'] = 'desc',
+): PcColumn<Row, Field> => ({ ...column, sort: { field, first } });
+
+const sortParam = <Field extends string>(sort: PcSort<Field> | null) =>
+  sort === null ? null : (`${sort.field},${sort.direction}` as const);
+
 const requestQtyColumn = <
   Row extends { unpickedRequestQty?: number | null; availableQty: number },
 >(): PcColumn<Row> =>
@@ -121,12 +132,12 @@ const requestQtyColumn = <
     );
   });
 
-const noColumn = <Row,>(): PcColumn<Row> => ({
+const noColumn = <Row,>(before = 0): PcColumn<Row> => ({
   key: 'no',
   header: t.columns.no,
   width: 52,
   align: 'center',
-  render: (_row, index) => index + 1,
+  render: (_row, index) => before + index + 1,
 });
 
 const isUnknownBom = (error: unknown): boolean => {
@@ -173,6 +184,7 @@ const PcStockBalances = ({
     uomId === undefined ? null : uomOf(uomId) || null,
   );
   const [isReasonOpen, setReasonOpen] = useState(false);
+  const [historyLot, setHistoryLot] = useState<LotBalance | null>(null);
   const reasons = useReissueReasons(isReasonOpen);
 
   const printers = usePrinters();
@@ -198,6 +210,9 @@ const PcStockBalances = ({
   const [quality, setQuality] = useState<string | null>(null);
   const [includeZero, setIncludeZero] = useState(false);
   const [dates, setDates] = useState<UnitPeriod | null>(null);
+  const [itemSort, setItemSort] = useState<PcSort<BalanceSortField> | null>(null);
+  const [materialSort, setMaterialSort] = useState<PcSort<MaterialSortField> | null>(null);
+  const [lotSort, setLotSort] = useState<PcSort<BalanceSortField> | null>(null);
   const [filter, setFilter] = useState<Filter | null>(null);
   const [selectedItemId, setSelectedItemId] = useState<number | null>(null);
   const [locationCursor, setLocationCursor] = useState<number | null>(null);
@@ -210,7 +225,7 @@ const PcStockBalances = ({
   const q = filter?.kind === 'text' ? filter.q : null;
   const shownQuality = isMaterialMode ? null : quality;
 
-  const items = useItemBalances(
+  const itemQuery =
     view === 'item' && !isMaterialMode && warehouseId !== null
       ? {
           warehouseId,
@@ -220,9 +235,13 @@ const PcStockBalances = ({
           includeZero,
           movedIn: dates,
         }
-      : null,
-  );
-  const materials = useMaterialStocks(
+      : null;
+  const itemPage = usePcPage([itemQuery, itemSort], () => {
+    setSelectedItemId(null);
+  });
+  const items = useItemBalancePage(itemQuery, sortParam(itemSort), itemPage);
+  const itemRows = items.data?.items ?? [];
+  const materialQuery =
     finished !== null && warehouseId !== null && plantId !== null
       ? {
           plantId,
@@ -232,28 +251,32 @@ const PcStockBalances = ({
           q,
           status: materialStatus,
         }
-      : null,
-  );
+      : null;
+  const materialPage = usePcPage([materialQuery, materialSort], () => {
+    setSelectedItemId(null);
+  });
+  const materials = useMaterialStocks(materialQuery, sortParam(materialSort), materialPage);
   const locations = useStockLocations({
     warehouseId: view === 'location' ? warehouseId : null,
     qualityStatusCode: quality,
     text: filter?.kind === 'location' ? filter.locationCode : null,
+    onPageChange: () => {
+      setLocationCursor(null);
+    },
   });
 
   const list = isMaterialMode ? materials : items;
-  const rowIds = useMemo(
-    () => [
-      ...new Set(
-        view === 'location'
-          ? locations.rows.map((_row, index) => index)
-          : ((isMaterialMode ? materials.data?.items : items.data?.items) ?? []).map(
-              (row) => row.itemId,
-            ),
-      ),
-    ],
-    [view, isMaterialMode, locations.rows, materials.data, items.data],
-  );
-  const onlyId = filter !== null && rowIds.length === 1 ? (rowIds[0] ?? null) : null;
+  const listPage = isMaterialMode ? materialPage : itemPage;
+  const materialRows = materials.data?.items ?? [];
+  const rowIds = [
+    ...new Set(
+      view === 'location'
+        ? locations.rows.map((_row, index) => index)
+        : (isMaterialMode ? materialRows : itemRows).map((row) => row.itemId),
+    ),
+  ];
+  const isOnlyRow = rowIds.length === 1 && listPage.page === 1;
+  const onlyId = filter !== null && isOnlyRow ? (rowIds[0] ?? null) : null;
   const openId = view === 'location' ? locationCursor : (selectedItemId ?? onlyId);
   const settledId = usePaused(openId, ROW_PAUSE_MS);
   const isSettling = settledId !== openId;
@@ -262,7 +285,8 @@ const PcStockBalances = ({
     view === 'location' || warehouseId === null || openId === null || isSettling
       ? null
       : { kind: 'item', warehouseId, qualityStatusCode: shownQuality, itemId: openId };
-  const detail = useDetailBalances(detailQuery);
+  const detailPage = usePcPage([detailQuery, lotSort]);
+  const detail = useDetailBalancePage(detailQuery, sortParam(lotSort), detailPage);
   const highlightLotId = filter?.kind === 'lot' ? filter.lotId : null;
 
   const detailKey =
@@ -271,7 +295,10 @@ const PcStockBalances = ({
       : detailQuery === null
         ? ''
         : JSON.stringify(detailQuery);
-  const [picks, setPicks] = useState<{ key: string; ids: ReadonlySet<number> } | null>(null);
+  const [picks, setPicks] = useState<{
+    key: string;
+    lots: ReadonlyMap<number, StockLabelLot>;
+  } | null>(null);
   const pickableLots = useMemo((): StockLabelLot[] => {
     const lots = new Map<number, StockLabelLot>();
 
@@ -292,13 +319,13 @@ const PcStockBalances = ({
 
     return [...lots.values()];
   }, [view, locations.rows, detail.data]);
-  const picked: ReadonlySet<number> =
+  const picked: ReadonlyMap<number, StockLabelLot> =
     picks !== null && picks.key === detailKey
-      ? picks.ids
-      : highlightLotId !== null && pickableLots.some((lot) => lot.lotId === highlightLotId)
-        ? new Set([highlightLotId])
-        : NO_PICKS;
-  const chosenLots = pickableLots.filter((lot) => picked.has(lot.lotId));
+      ? picks.lots
+      : new Map(
+          pickableLots.filter((lot) => lot.lotId === highlightLotId).map((lot) => [lot.lotId, lot]),
+        );
+  const chosenLots = [...picked.values()];
   const isAllOn = pickableLots.length > 0 && pickableLots.every((lot) => picked.has(lot.lotId));
   const isPickAllOff =
     pickableLots.length === 0 ||
@@ -306,16 +333,25 @@ const PcStockBalances = ({
   const isBusy = reprint.isRunning;
   const canReprint = chosenLots.length > 0 && workerNo !== null && !isBusy;
 
-  const setPicked = (ids: ReadonlySet<number>): void => {
-    setPicks({ key: detailKey, ids });
+  const setPicked = (lots: ReadonlyMap<number, StockLabelLot>): void => {
+    setPicks({ key: detailKey, lots });
+  };
+
+  const pickLots = (lots: readonly StockLabelLot[], isOn: boolean): void => {
+    const next = new Map(picked);
+
+    for (const lot of lots) {
+      if (isOn) next.set(lot.lotId, lot);
+      else next.delete(lot.lotId);
+    }
+    setPicked(next);
   };
 
   const togglePick = (lotId: number): void => {
-    const next = new Set(picked);
-
-    if (next.has(lotId)) next.delete(lotId);
-    else next.add(lotId);
-    setPicked(next);
+    pickLots(
+      pickableLots.filter((lot) => lot.lotId === lotId),
+      !picked.has(lotId),
+    );
   };
 
   const startReprint = async (reasonCode: string): Promise<void> => {
@@ -366,20 +402,17 @@ const PcStockBalances = ({
     const value = raw.trim();
     if (value === '') {
       void queryClient.invalidateQueries({ queryKey: popStockKeys.all });
-      if (view === 'location' && warehouseId !== null) void locations.query.refetch();
       return;
     }
     setIsSearching(true);
     setSearchError(null);
     try {
       const found = await resolveScan(client, value, warehouseId);
+      const isLocationText =
+        view === 'location' && found.kind === 'none' && (await locations.hasLocation(value));
       setSearchText('');
       resetPick();
-      if (
-        view === 'location' &&
-        found.kind === 'none' &&
-        findLocations(locations.leaves, value).length > 0
-      ) {
+      if (isLocationText) {
         locations.restart();
         setFilter({ kind: 'location', locationCode: value, label: t.filter.text(value) });
         return;
@@ -435,9 +468,15 @@ const PcStockBalances = ({
     setQuality(null);
     setIncludeZero(false);
     setDates(null);
+    setItemSort(null);
+    setMaterialSort(null);
+    setLotSort(null);
     locations.changeChoice('all');
     setSearchText('');
     changeFinished(null);
+    itemPage.onPage(1);
+    detailPage.onPage(1);
+    locations.page.onPage(1);
   };
 
   const openReason = (): void => {
@@ -446,23 +485,10 @@ const PcStockBalances = ({
 
   usePcShortcuts({ F8: submit, F9: openReason });
 
-  const loadMore = (query: {
-    hasNextPage: boolean;
-    isFetching: boolean;
-    fetchNextPage: () => Promise<unknown>;
-  }): void => {
-    if (query.hasNextPage && !query.isFetching) void query.fetchNextPage();
-  };
-
   usePcRowKeys({
     ids: rowIds,
     current: openId,
-    onMove: (id, index) => {
-      if (view === 'location') {
-        if (index >= locations.shownRows.length - 5) locations.loadMore();
-      } else if (index >= rowIds.length - 5) loadMore(list);
-      selectRow(id);
-    },
+    onMove: selectRow,
     ...(view === 'location'
       ? {
           onToggle: (index: number) => {
@@ -625,12 +651,13 @@ const PcStockBalances = ({
     </>
   );
 
-  const itemColumns: PcColumn<Balance>[] = [
-    noColumn(),
+  const itemColumns: PcColumn<Balance, BalanceSortField>[] = [
+    noColumn(rowsBefore(itemPage)),
     {
       key: 'itemCode',
       header: t.columns.itemCode,
       width: 190,
+      sort: { field: 'itemCode', first: 'asc' },
       title: (row) => row.itemCode,
       render: (row) => row.itemCode,
     },
@@ -647,9 +674,15 @@ const PcStockBalances = ({
       title: (row) => row.itemSpec,
       render: (row) => orNone(row.itemSpec),
     },
-    qtyColumn('available', t.itemTable.available, (row) => formatQty(row.availableQty)),
+    sortable(
+      qtyColumn('available', t.itemTable.available, (row) => formatQty(row.availableQty)),
+      'availableQty',
+    ),
     requestQtyColumn(),
-    qtyColumn('onHand', t.itemTable.onHand, (row) => formatQty(row.onHandQty)),
+    sortable(
+      qtyColumn('onHand', t.itemTable.onHand, (row) => formatQty(row.onHandQty)),
+      'onHandQty',
+    ),
     qtyColumn('blocked', t.itemTable.blocked, (row) => (
       <span className={row.blockedQty > 0 ? 'psi-warn' : undefined}>
         {formatQty(row.blockedQty)}
@@ -667,13 +700,14 @@ const PcStockBalances = ({
       key: 'lastTransactionAt',
       header: t.columns.lastTransactionAt,
       width: 150,
+      sort: { field: 'lastTransactionAt', first: 'desc' },
       align: 'center',
       render: (row) => formatTransactionAt(row.lastTransactionAt ?? null) ?? t.none,
     },
   ];
 
-  const materialColumns: PcColumn<MaterialStock>[] = [
-    noColumn(),
+  const materialColumns: PcColumn<MaterialStock, MaterialSortField>[] = [
+    noColumn(rowsBefore(materialPage)),
     {
       key: 'status',
       header: material.table.status,
@@ -694,6 +728,7 @@ const PcStockBalances = ({
       key: 'itemCode',
       header: t.columns.itemCode,
       width: 190,
+      sort: { field: 'itemCode', first: 'asc' },
       title: (row) => row.itemCode,
       render: (row) => row.itemCode,
     },
@@ -710,17 +745,30 @@ const PcStockBalances = ({
       title: (row) => row.itemSpec,
       render: (row) => orNone(row.itemSpec),
     },
-    qtyColumn('shortage', material.table.shortageQty, (row) => (
-      <span className={(row.shortageQty ?? 0) > 0 ? 'psi-bad' : undefined}>
-        {qtyOrNone(row.shortageQty)}
-      </span>
-    )),
+    sortable(
+      qtyColumn('shortage', material.table.shortageQty, (row) => (
+        <span className={(row.shortageQty ?? 0) > 0 ? 'psi-bad' : undefined}>
+          {qtyOrNone(row.shortageQty)}
+        </span>
+      )),
+      'shortageQty',
+    ),
     qtyColumn('required', material.table.requiredQty, (row) => qtyOrNone(row.requiredQty)),
-    qtyColumn('available', t.itemTable.available, (row) => formatQty(row.availableQty)),
-    qtyColumn('onHand', t.itemTable.onHand, (row) => formatQty(row.onHandQty)),
+    sortable(
+      qtyColumn('available', t.itemTable.available, (row) => formatQty(row.availableQty)),
+      'availableQty',
+    ),
+    sortable(
+      qtyColumn('onHand', t.itemTable.onHand, (row) => formatQty(row.onHandQty)),
+      'onHandQty',
+    ),
+    qtyColumn('inTransit', t.itemTable.inTransit, (row) => formatQty(row.inTransitQty)),
     requestQtyColumn(),
-    qtyColumn('openPurchase', material.table.openPurchaseQty, (row) =>
-      qtyOrNone(row.openPurchaseQty),
+    sortable(
+      qtyColumn('openPurchase', material.table.openPurchaseQty, (row) =>
+        qtyOrNone(row.openPurchaseQty),
+      ),
+      'openPurchaseQty',
     ),
     qtyColumn(
       'unitRequired',
@@ -758,20 +806,19 @@ const PcStockBalances = ({
   const listProps = {
     revealKey: openId,
     isLoading: isListLoading,
-    onNearEnd: () => {
-      loadMore(list);
-    },
     empty: listEmpty,
   };
 
   const listGrid = isMaterialMode ? (
     <PcGrid
-      key={`material-${String(warehouseId)}-${String(finished.itemId)}`}
+      key={`material-${String(warehouseId)}-${String(finished.itemId)}-${String(materialPage.page)}`}
       {...listProps}
       label={t.materialTable}
       storageKey="omf-mes:pop-pc:columns:stock:materials"
       columns={materialColumns}
-      rows={materials.data?.items ?? []}
+      sort={materialSort}
+      onSort={setMaterialSort}
+      rows={materialRows}
       rowKey={(row) => String(row.itemId)}
       isCurrent={(row) => row.itemId === openId}
       onRowClick={(row) => {
@@ -780,12 +827,14 @@ const PcStockBalances = ({
     />
   ) : (
     <PcGrid
-      key={`item-${String(warehouseId)}`}
+      key={`item-${String(warehouseId)}-${String(itemPage.page)}`}
       {...listProps}
       label={t.itemTable.label}
       storageKey="omf-mes:pop-pc:columns:stock:items"
       columns={itemColumns}
-      rows={items.data?.items ?? []}
+      sort={itemSort ?? { field: 'itemCode', direction: 'asc' }}
+      onSort={setItemSort}
+      rows={itemRows}
       rowKey={(row) =>
         `${String(row.itemId)}-${row.ownershipTypeCode}-${String(row.ownerPartnerId)}`
       }
@@ -868,9 +917,14 @@ const PcStockBalances = ({
         {isMaterialMode && materials.data?.producibleQty != null ? (
           <span className="psi-note">{material.producible(materials.data.producibleQty)}</span>
         ) : null}
+        <PcPageNav of={listPage} total={list.data?.total} />
       </div>
       {listGrid}
     </section>
+  );
+
+  const lotNoCell = (row: Balance): ReactNode => (
+    <LotHistoryLink row={row} onOpen={setHistoryLot} />
   );
 
   const pickCell = (row: Balance): ReactNode => {
@@ -904,7 +958,7 @@ const PcStockBalances = ({
         checked={isAllOn}
         disabled={isBusy || isPickAllOff}
         onChange={() => {
-          setPicked(isAllOn ? NO_PICKS : new Set(pickableLots.map((lot) => lot.lotId)));
+          pickLots(pickableLots, !isAllOn);
         }}
       />
     ),
@@ -932,9 +986,9 @@ const PcStockBalances = ({
     );
   };
 
-  const detailColumns: PcColumn<Balance>[] = [
+  const detailColumns: PcColumn<Balance, BalanceSortField>[] = [
     pickColumn,
-    noColumn(),
+    noColumn(rowsBefore(detailPage)),
     {
       key: 'locationName',
       header: t.locationTable.locationName,
@@ -945,11 +999,19 @@ const PcStockBalances = ({
       key: 'lotNo',
       header: t.detail.lotNo,
       width: 370,
+      sort: { field: 'lotNo', first: 'asc' },
       title: (row) => row.lotNo,
-      render: (row) => row.lotNo ?? t.detail.noLot,
+      render: lotNoCell,
     },
-    qtyColumn('available', t.columns.available, (row) => formatQty(row.availableQty)),
-    qtyColumn('onHand', t.detail.onHand, (row) => formatQty(row.onHandQty)),
+    sortable(
+      qtyColumn('available', t.columns.available, (row) => formatQty(row.availableQty)),
+      'availableQty',
+    ),
+    sortable(
+      qtyColumn('onHand', t.detail.onHand, (row) => formatQty(row.onHandQty)),
+      'onHandQty',
+    ),
+    qtyColumn('inTransit', t.itemTable.inTransit, (row) => formatQty(row.inTransitQty ?? 0)),
     {
       key: 'uom',
       header: t.columns.uom,
@@ -967,6 +1029,7 @@ const PcStockBalances = ({
       key: 'lotCreatedAt',
       header: t.detail.lotCreatedAt,
       width: 150,
+      sort: { field: 'lotCreatedAt', first: 'asc' },
       align: 'center',
       render: (row) => formatTransactionAt(row.lotCreatedAt ?? null) ?? t.none,
     },
@@ -974,6 +1037,7 @@ const PcStockBalances = ({
       key: 'lastTransactionAt',
       header: t.columns.lastTransactionAt,
       width: 150,
+      sort: { field: 'lastTransactionAt', first: 'desc' },
       align: 'center',
       render: (row) => formatTransactionAt(row.lastTransactionAt ?? null) ?? t.none,
     },
@@ -981,9 +1045,7 @@ const PcStockBalances = ({
 
   const openName = ((): string | null => {
     if (openId === null) return null;
-    const row = (isMaterialMode ? materials.data?.items : items.data?.items)?.find(
-      (each) => each.itemId === openId,
-    );
+    const row = (isMaterialMode ? materialRows : itemRows).find((each) => each.itemId === openId);
 
     return row === undefined ? null : `${row.itemCode ?? ''} ${row.itemName ?? ''}`.trim();
   })();
@@ -1045,12 +1107,15 @@ const PcStockBalances = ({
           <span className="psi-note">{t.counts.lots(detail.data.summary.lotCount)}</span>
         )}
         {reprintTools}
+        <PcPageNav of={detailPage} total={detail.data?.total} />
       </div>
       <PcGrid
-        key={detailKey}
+        key={`${detailKey}-${String(detailPage.page)}`}
         label={t.detail.label}
         storageKey="omf-mes:pop-pc:columns:stock:lots"
         columns={detailColumns}
+        sort={lotSort ?? { field: 'lotCreatedAt', direction: 'asc' }}
+        onSort={setLotSort}
         rows={detail.data?.items ?? []}
         rowKey={balanceKeyOf}
         isCurrent={(row) => highlightLotId !== null && row.lotId === highlightLotId}
@@ -1060,9 +1125,6 @@ const PcStockBalances = ({
         }
         isLoading={openId !== null && (isSettling || detail.isPending)}
         onRowClick={pickRow}
-        onNearEnd={() => {
-          loadMore(detail);
-        }}
         empty={detailEmpty}
       />
     </section>
@@ -1072,8 +1134,7 @@ const PcStockBalances = ({
     (render: (stock: Balance) => ReactNode) =>
     ({ stock }: LocationStockRow): ReactNode =>
       stock === null ? null : render(stock);
-  const locationNameOf = ({ place: { location } }: LocationStockRow): string =>
-    locationMarkerLabel(location);
+  const locationNameOf = ({ location }: LocationStockRow): string => locationMarkerLabel(location);
 
   const locationColumns: PcColumn<LocationStockRow>[] = [
     {
@@ -1083,9 +1144,9 @@ const PcStockBalances = ({
       align: 'center',
       render: ofStock(pickCell),
     },
-    noColumn(),
-    pcTextColumn('rack', place.pc.rack, 110, ({ place: { rack } }) =>
-      rack.kind === 'rack' ? rack.name : t.none,
+    noColumn(rowsBefore(locations.page)),
+    pcTextColumn('rack', place.pc.rack, 110, ({ rack }) =>
+      rack === null ? t.none : locationMarkerLabel(rack),
     ),
     {
       key: 'name',
@@ -1112,7 +1173,7 @@ const PcStockBalances = ({
       header: t.detail.lotNo,
       width: 300,
       title: ({ stock }) => stock?.lotNo,
-      render: ofStock((stock) => stock.lotNo ?? t.detail.noLot),
+      render: ofStock(lotNoCell),
     },
     qtyColumn(
       'available',
@@ -1139,42 +1200,50 @@ const PcStockBalances = ({
       140,
       ofStock((stock) => formatTransactionAt(stock.lotCreatedAt ?? null) ?? t.none),
     ),
-    pcMidColumn('level', place.pc.level, 50, (row) => row.place.level ?? t.none),
+    pcMidColumn('level', place.pc.level, 50, (row) => row.level ?? t.none),
   ];
   const cursorRow = locationCursor === null ? undefined : locations.rows[locationCursor];
 
   const locationSection = (
     <PcSplit axis="x" name="stock:locations" className="is-locations">
-      <PcSection title={place.zone.heading}>
-        <ZoneTree
-          zones={locations.zones}
-          scope={locations.scope}
-          onScope={(key) => {
-            locations.changeScope(key);
-            resetPick();
-          }}
-        />
+      <PcSection
+        title={place.zone.heading}
+        head={locations.isZonesError ? failed(t.loadFailed, locations.refetch) : null}
+      >
+        {locations.isZonesError ? null : (
+          <ZoneTree
+            zones={locations.zones}
+            scope={locations.scope}
+            onScope={(key) => {
+              locations.changeScope(key);
+              resetPick();
+            }}
+          />
+        )}
       </PcSection>
       <section className="psi-section">
         <div className="psi-head">
           <h2>{t.locationTable.stockTitle}</h2>
           {filterChip}
           {errorNote}
-          {searchError !== null || warehouseId === null || locations.isPending ? null : (
+          {searchError !== null || locations.summary === undefined ? null : (
             <>
-              <span className="psi-note">{t.counts.locations(locations.locationCount)}</span>
-              <span className="psi-note">{t.counts.lots(locations.lotCount)}</span>
+              <span className="psi-note">
+                {t.counts.locations(locations.summary.locationCount)}
+              </span>
+              <span className="psi-note">{t.counts.lots(locations.summary.lotCount)}</span>
             </>
           )}
           {reprintTools}
+          <PcPageNav of={locations.page} total={locations.total} />
         </div>
         <PcGrid
-          key={detailKey}
+          key={`${detailKey}-${String(locations.page.page)}`}
           label={t.locationTable.stockTitle}
           storageKey="omf-mes:pop-pc:columns:stock:rack"
           columns={locationColumns}
-          rows={locations.shownRows}
-          rowKey={({ place: { location }, stock }) =>
+          rows={locations.rows}
+          rowKey={({ location, stock }) =>
             stock === null
               ? String(location.locationId)
               : `${String(location.locationId)}-${balanceKeyOf(stock)}`
@@ -1194,7 +1263,6 @@ const PcStockBalances = ({
             setLocationCursor(locations.rows.indexOf(row));
             pickRow(row.stock);
           }}
-          onNearEnd={locations.loadMore}
           empty={
             locations.isError
               ? failed(t.loadFailed, locations.refetch)
@@ -1241,6 +1309,16 @@ const PcStockBalances = ({
         )}
       </PuScreen>
 
+      {historyLot !== null && warehouseId !== null ? (
+        <LotHistoryDialog
+          isPc
+          lot={historyLot}
+          warehouseId={warehouseId}
+          onClose={() => {
+            setHistoryLot(null);
+          }}
+        />
+      ) : null}
       {isReasonOpen ? (
         <ReprintReasonDialog
           reasons={reasons}

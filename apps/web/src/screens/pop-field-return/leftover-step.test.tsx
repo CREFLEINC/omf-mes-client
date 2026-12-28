@@ -286,6 +286,7 @@ const render = (options: Options = {}) => {
             { code: 'DEGRADED', codeName: '변질' },
             { code: 'ETC', codeName: '기타' },
           ],
+          page: { page: 1, size: 200, total: 4 },
         }),
     },
   ]);

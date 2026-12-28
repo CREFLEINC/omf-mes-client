@@ -13,9 +13,16 @@ import {
 
 const CELL_EXTRA = 19;
 const HEAD_BUTTON_EXTRA = 8;
+const HEAD_SORT_EXTRA = 26;
 const CONTENT_MAX = 480;
 const CACHE_MAX = 20_000;
 const CONTROLS = 'input, select, button';
+
+interface SizedColumn {
+  key: string;
+  width?: number;
+  cutTo?: number;
+}
 
 const textWidths = new Map<string, number>();
 const fonts = new Map<string, string>();
@@ -54,11 +61,8 @@ const cellWidth = (cell: Element): number => {
   return width === 0 ? 0 : Math.min(CONTENT_MAX, width + CELL_EXTRA);
 };
 
-const headNeeds = (
-  table: HTMLTableElement,
-  columns: readonly { key: string; width?: number }[],
-): ColumnNeed[] =>
-  columns.map(({ key, width }, index) => {
+const headNeeds = (table: HTMLTableElement, columns: readonly SizedColumn[]): ColumnNeed[] =>
+  columns.map(({ key, width, cutTo }, index) => {
     const head = table.tHead?.rows[0]?.cells[index];
     const button = head?.querySelector('button') ?? null;
 
@@ -70,8 +74,13 @@ const headNeeds = (
           ? 0
           : textWidth(head.textContent, fontOf(button ?? head)) +
             CELL_EXTRA +
-            (button === null ? 0 : HEAD_BUTTON_EXTRA),
+            (button === null
+              ? 0
+              : button.classList.contains('psi-sort')
+                ? HEAD_SORT_EXTRA
+                : HEAD_BUTTON_EXTRA),
       isControl: false,
+      cutTo,
     };
   });
 
@@ -91,14 +100,16 @@ const isRow = (node: Node): node is HTMLTableRowElement => node instanceof HTMLT
 
 export const useGridWidths = (
   storageKey: string,
-  columns: readonly { key: string; width?: number }[],
+  columns: readonly SizedColumn[],
   boxRef: RefObject<HTMLDivElement | null>,
 ) => {
   const input = useRef(columns);
   const saved = useRef<SavedWidths | null>(null);
   const needs = useRef<ColumnNeed[]>([]);
   const drawn = useRef<number[]>([]);
-  const shape = columns.map(({ key, width }) => `${key}:${String(width ?? '')}`).join('|');
+  const shape = columns
+    .map(({ key, width, cutTo }) => [key, width ?? '', cutTo ?? ''].join(':'))
+    .join('|');
 
   const readSaved = (): SavedWidths => {
     if (saved.current !== null) return saved.current;

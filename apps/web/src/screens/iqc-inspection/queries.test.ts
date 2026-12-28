@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { createStubFetch, jsonResponse, renderHookWithProviders } from '../../test/api-harness';
 import { EMPTY_FILTERS, toListQuery } from './filters';
 import { queueResponse } from './fixtures';
-import { useInspectionQueue } from './queries';
+import { useInspectionQueue, useMeasurements } from './queries';
 
 const queueRoute = (capture?: (request: Request) => void) => ({
   match: (request: Request) => new URL(request.url).pathname === '/quality/inspection-requests',
@@ -75,5 +75,42 @@ describe('useInspectionQueue', () => {
     expect(sent?.searchParams.get('supplierId')).toBe('3003');
     expect(sent?.searchParams.get('q')).toBe('IR');
     expect(sent?.searchParams.get('page')).toBe('2');
+  });
+});
+
+describe('useMeasurements — 서버가 한 번에 주는 양을 넘는 측정값', () => {
+  it('첫 쪽에서 멈추지 않고 전체 건수에 닿을 때까지 다음 쪽을 읽는다', async () => {
+    const SERVER_PAGE_LIMIT = 200;
+    const TOTAL = 260;
+    const askedPages: number[] = [];
+
+    const { result } = renderHookWithProviders(() => useMeasurements(71), {
+      fetch: createStubFetch([
+        {
+          match: (request: Request) =>
+            new URL(request.url).pathname === '/quality/inspection-results/71/measurements',
+          respond: (request: Request) => {
+            const page = Number(new URL(request.url).searchParams.get('page'));
+            const from = (page - 1) * SERVER_PAGE_LIMIT;
+            const count = Math.max(0, Math.min(SERVER_PAGE_LIMIT, TOTAL - from));
+
+            askedPages.push(page);
+
+            return jsonResponse({
+              items: Array.from({ length: count }, (_, index) => ({
+                inspectionMeasurementId: from + index + 1,
+              })),
+              page: { page, size: SERVER_PAGE_LIMIT, total: TOTAL },
+            });
+          },
+        },
+      ]),
+    });
+
+    await waitFor(() => {
+      expect(result.current.data).toHaveLength(TOTAL);
+    });
+    expect(askedPages).toEqual([1, 2]);
+    expect(result.current.data?.at(-1)).toMatchObject({ inspectionMeasurementId: TOTAL });
   });
 });

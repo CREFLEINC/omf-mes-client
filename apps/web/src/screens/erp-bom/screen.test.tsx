@@ -8,6 +8,7 @@ import {
   jsonResponse,
   renderWithProviders,
   type StubRoute,
+  itemTextsRoute,
 } from '../../test/api-harness';
 import { ErpBomScreen } from './screen';
 import type { Bom, ErpBomComponent } from './types';
@@ -89,17 +90,7 @@ const references: StubRoute[] = [
     match: (request) => isGet(request, '/mdm/uoms'),
     respond: () => jsonResponse(page([{ uomId: 8101, uomCode: 'SYN-EA', isActive: true }])),
   },
-  {
-    match: (request) =>
-      request.method === 'GET' && /^\/mdm\/items\/\d+$/.test(new URL(request.url).pathname),
-    respond: (request) => {
-      const id = new URL(request.url).pathname.split('/').at(-1) ?? '';
-      const found = ITEMS[id];
-      return found === undefined
-        ? jsonResponse({ message: 'not found' }, { status: 404 })
-        : jsonResponse({ item: { itemId: Number(id), ...found } });
-    },
-  },
+  itemTextsRoute((itemId) => ITEMS[String(itemId)]),
   {
     match: (request) => isGet(request, '/mdm/items'),
     respond: () =>

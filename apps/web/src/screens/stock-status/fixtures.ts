@@ -1,7 +1,18 @@
-import type { components } from '@omf-mes/api-client';
+import type {
+  components,
+  InventoryTransactionLineEnd,
+  InventoryTransactionLineEntry,
+} from '@omf-mes/api-client';
 
 import { EXPIRY_SOON_DAYS } from './expiry';
-import type { BalanceView, LotDetailView, TransactionDetailView, TransactionView } from './types';
+import {
+  toHistoryLineView,
+  type BalanceView,
+  type HistoryLineView,
+  type LotDetailView,
+  type TransactionDetailView,
+  type TransactionView,
+} from './types';
 
 const BASE_BALANCE: BalanceView = {
   groupBy: 'ITEM',
@@ -257,24 +268,6 @@ const RECEIPT_TRANSACTION: TransactionView = {
   isReversal: false,
 };
 
-const REVERSAL_TRANSACTION: TransactionView = {
-  inventoryTransactionId: 9902,
-  businessDate: '2026-08-07',
-  transactionNo: 'SAMPLE-IT-0002',
-  transactionTypeCode: 'SAMPLE_TX_T_B',
-  sourceDocumentTypeCode: 'GOODS_ISSUE',
-  statusCode: 'SAMPLE_TX_S_A',
-  occurredAt: '2026-08-07T14:30:00+09:00',
-  isReversal: true,
-};
-
-export const transactionFixtures: TransactionView[] = [RECEIPT_TRANSACTION, REVERSAL_TRANSACTION];
-
-export const sameNumberTransactionFixtures: TransactionView[] = [
-  RECEIPT_TRANSACTION,
-  { ...RECEIPT_TRANSACTION, businessDate: '2026-08-07' },
-];
-
 const RECEIPT_TRANSACTION_RESPONSE: components['schemas']['InventoryTransaction'] = {
   inventoryTransactionId: 9901,
   businessDate: '2026-08-06',
@@ -288,23 +281,69 @@ const RECEIPT_TRANSACTION_RESPONSE: components['schemas']['InventoryTransaction'
   statusCode: 'SAMPLE_TX_S_A',
 };
 
-export const transactionResponseFixtures: components['schemas']['InventoryTransaction'][] = [
-  RECEIPT_TRANSACTION_RESPONSE,
+const lineEnd = (warehouseCode: string, alias: string | null): InventoryTransactionLineEnd => ({
+  warehouseId: 9101,
+  warehouseCode,
+  warehouseName: '합성 창고',
+  locationId: 9201,
+  locationCode: `${warehouseCode}-${alias ?? 'SYS-WHOLE'}`,
+  locationAliasName: alias,
+  qualityStatusCode: 'NORMAL',
+  inventoryStatusCode: 'AVAILABLE',
+  qtyAfterTransaction: null,
+});
+
+export const historyLineEntryFixtures: InventoryTransactionLineEntry[] = [
   {
+    inventoryTransactionLineId: 9951,
+    inventoryTransactionId: 9901,
+    businessDate: '2026-08-06',
+    lineNo: 1,
+    transactionNo: 'SAMPLE-IT-0001',
+    transactionTypeCode: 'GOODS_RECEIPT',
+    sourceDocumentTypeCode: 'GOODS_RECEIPT',
+    sourceDocumentId: 9021,
+    statusCode: 'POSTED',
+    occurredAt: '2026-08-06T09:12:00+09:00',
+    reversalOfTransactionId: null,
+    directionCode: 'IN',
+    itemId: 9301,
+    itemCode: 'SAMPLE-ITEM-01',
+    itemName: '합성 품목 가',
+    lotId: 9401,
+    lotNo: 'M00000320260806000012QZC4A8SQPKAJU',
+    qty: 1200,
+    uomCode: 'EA',
+    from: null,
+    to: lineEnd('SAMPLE-WH1', 'A-01'),
+  },
+  {
+    inventoryTransactionLineId: 9961,
     inventoryTransactionId: 9902,
     businessDate: '2026-08-07',
+    lineNo: 1,
     transactionNo: 'SAMPLE-IT-0002',
-    transactionTypeCode: 'SAMPLE_TX_T_B',
-    plantId: 9001,
-    occurredAt: '2026-08-07T14:30:00+09:00',
-    recordedAt: '2026-08-07T14:31:00+09:00',
+    transactionTypeCode: 'GOODS_ISSUE',
     sourceDocumentTypeCode: 'GOODS_ISSUE',
     sourceDocumentId: 9022,
-    statusCode: 'SAMPLE_TX_S_A',
+    statusCode: 'POSTED',
+    occurredAt: '2026-08-07T14:30:00+09:00',
     reversalOfTransactionId: 9901,
-    reversalOfBusinessDate: '2026-08-06',
+    directionCode: 'OUT',
+    itemId: 9301,
+    itemCode: 'SAMPLE-ITEM-01',
+    itemName: '합성 품목 가',
+    lotId: 9401,
+    lotNo: 'M00000320260806000012QZC4A8SQPKAJU',
+    qty: 300,
+    uomCode: 'EA',
+    from: lineEnd('SAMPLE-WH1', 'A-01'),
+    to: lineEnd('SAMPLE-WH2', null),
   },
 ];
+
+export const historyLineFixtures: HistoryLineView[] =
+  historyLineEntryFixtures.map(toHistoryLineView);
 
 export const transactionLineFixtures = (): TransactionDetailView => ({
   transaction: RECEIPT_TRANSACTION,

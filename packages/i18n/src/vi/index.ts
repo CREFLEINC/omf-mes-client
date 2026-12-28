@@ -1,4 +1,4 @@
-import { ko, type Messages } from '../ko';
+import type { Messages } from '../ko';
 
 import type { Translated } from './translated';
 
@@ -109,6 +109,7 @@ import { productLotSplit } from './product-lot-split';
 import { productLotSplitConfirm } from './product-lot-split-confirm';
 import { materialReturn } from './material-return';
 import { productionIssue } from './production-issue';
+import { materialInput } from './material-input';
 import { fieldReturn } from './field-return';
 import { popMaterialLotLabel } from './pop-material-lot-label';
 import { popChrome } from './pop-chrome';
@@ -170,6 +171,7 @@ import { workOrderProgress } from './work-order-progress';
 import { workOrderRelease } from './work-order-release';
 import { workPrecheckGate } from './work-precheck-gate';
 import { workStart } from './work-start';
+import { workResult } from './work-result';
 import { workerAssignment } from './worker-assignment';
 import { zaloConnection } from './zalo-connection';
 import { dispatchHistory } from './dispatch-history';
@@ -191,7 +193,6 @@ import { erpWoDistribution } from './erp-wo-distribution';
 import { erpWoAssign } from './erp-wo-assign';
 
 export const vi: Translated<Messages> = {
-  ...ko,
   codeValueNames,
   alarmRecipientSettings,
   handoverAlertSettings,
@@ -314,6 +315,7 @@ export const vi: Translated<Messages> = {
   productLotSplitConfirm,
   materialReturn,
   productionIssue,
+  materialInput,
   fieldReturn,
   popMaterialLotLabel,
   popChrome,
@@ -368,6 +370,7 @@ export const vi: Translated<Messages> = {
   warehouseLayout,
   warehouseLocation,
   workCalendar,
+  workResult,
   workerAssignment,
   workHoldRegister,
   workOrder,

@@ -14,7 +14,7 @@ import {
   useWorkOrderCloseCodeValues,
   useWorkOrderCloseDetail,
   useWorkOrderCloseOpenSession,
-  useWorkOrderCloseProductionOrders,
+  useWorkOrderCloseProductionOrderSource,
   workOrderCloseDetailPath,
   type WorkOrderCloseFilters,
 } from './queries';
@@ -352,33 +352,34 @@ describe('work-order close readiness reads', () => {
 });
 
 describe('work-order close lookups', () => {
-  it('loads P/O choices in server order and exposes an incomplete page', async () => {
+  it('names the selected P/O and searches P/O numbers on the server', async () => {
     const { fetch, requests } = recordingFetch([
+      getRoute('/planning/production-orders/900', {
+        productionOrderId: 900,
+        productionOrderNo: 'SYN-PO-900',
+      }),
       getRoute('/planning/production-orders', {
-        items: [
-          { productionOrderId: 502, productionOrderNo: 'SYN-PO-502', statusCode: 'OPEN' },
-          { productionOrderId: 501, productionOrderNo: 'SYN-PO-501', statusCode: 'OPEN' },
-        ],
-        page: { page: 1, size: 200, total: 201 },
+        items: [{ productionOrderId: 502, productionOrderNo: 'SYN-PO-502', statusCode: 'OPEN' }],
+        page: { page: 2, size: 50, total: 51 },
       }),
     ]);
-    const { result } = renderHookWithProviders(() => useWorkOrderCloseProductionOrders(), {
-      fetch,
+    const { result } = renderHookWithProviders(
+      () => useWorkOrderCloseProductionOrderSource('900'),
+      { fetch },
+    );
+
+    await waitFor(() =>
+      expect(result.current.selectedOption).toEqual({ value: '900', label: 'SYN-PO-900' }),
+    );
+    await expect(result.current.fetchPage('502', 2)).resolves.toEqual({
+      options: [{ value: '502', label: 'SYN-PO-502' }],
+      total: 51,
     });
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-
-    expect(Array.from(requests[0]?.searchParams.entries() ?? [])).toEqual([
-      ['page', '1'],
-      ['size', '200'],
+    expect(Array.from(requests.at(-1)?.searchParams.entries() ?? [])).toEqual([
+      ['q', '502'],
+      ['page', '2'],
+      ['size', '50'],
     ]);
-    expect(result.current.data).toEqual({
-      items: [
-        { productionOrderId: 502, productionOrderNo: 'SYN-PO-502' },
-        { productionOrderId: 501, productionOrderNo: 'SYN-PO-501' },
-      ],
-      truncated: true,
-    });
   });
 
   it('loads one code group by stable name and exposes complete active facts', async () => {

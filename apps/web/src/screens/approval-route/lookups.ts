@@ -2,7 +2,7 @@ import { messages } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { runRequest } from '../../patterns/request';
+import { fetchBusinessUnitList } from '../../patterns/business-unit-list';
 import type { ApproverDisplay, LookupEntry, PageMeta, SelectOption } from './types';
 
 const t = messages.approvalRoute;
@@ -93,10 +93,7 @@ export const useBusinessUnitLookup = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.businessUnits,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/business-units', { params: { query: { includeInactive: true } } }),
-      ),
+    queryFn: (context) => fetchBusinessUnitList(context, client, { includeInactive: true }),
   });
 
   const data = query.data;

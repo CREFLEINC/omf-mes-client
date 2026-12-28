@@ -6,7 +6,7 @@ import { useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest, toApiError } from '../../patterns/request';
-import { invalidateLayoutAfterLocationWrite, locationKeys } from './queries';
+import { invalidateOtherScreensAfterLocationWrite, locationKeys } from './queries';
 import type { Location } from './types';
 
 const t = messages.warehouseLocation.deleteLocation;
@@ -67,7 +67,7 @@ export const LocationDeleteDialog = ({
         }),
       );
       await queryClient.invalidateQueries({ queryKey: locationKeys.all });
-      invalidateLayoutAfterLocationWrite(queryClient);
+      invalidateOtherScreensAfterLocationWrite(queryClient);
       toast.show({ variant: 'success', description: t.deleted });
       onDeleted();
       onClose();

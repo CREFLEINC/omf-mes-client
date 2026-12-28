@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { SaveErrorBanner } from '../../patterns/master';
 import { masterName } from '../../patterns/master-name';
 import { usePopIdentity } from '../../patterns/pop-identity';
@@ -105,17 +106,17 @@ export const PopMaterialDefectScreen = () => {
   const found = useQuery({
     queryKey: ['material-defect', 'pop-lot', lotNo],
     enabled: lotNo !== null,
-    queryFn: async (): Promise<FoundLot | null> => {
+    queryFn: async ({ signal }): Promise<FoundLot | null> => {
       const list = await runRequest(() =>
-        client.GET('/trace/lots', { params: { query: { lotNo: lotNo ?? '', size: 5 } } }),
+        client.GET('/trace/lots', { params: { query: { lotNo: lotNo ?? '', size: 5 } }, signal }),
       );
       const hit = list.items.find((item) => item.lotNo === lotNo);
       if (hit === undefined) return null;
       await runRequest(() =>
-        client.GET('/trace/lots/{lotId}', { params: { path: { lotId: hit.lotId } } }),
+        client.GET('/trace/lots/{lotId}', { params: { path: { lotId: hit.lotId } }, signal }),
       );
       const item = await runRequest(() =>
-        client.GET('/mdm/items/{itemId}', { params: { path: { itemId: hit.itemId } } }),
+        client.GET('/mdm/items/{itemId}', { params: { path: { itemId: hit.itemId } }, signal }),
       )
         .then((response) => response.item)
         .catch(() => null);
@@ -134,12 +135,10 @@ export const PopMaterialDefectScreen = () => {
   const codes = useDefectCodes();
   const reasons = useQuery({
     queryKey: ['material-defect', 'hold-reasons'],
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: HOLD_REASON_GROUP, page: 1, size: 100 } },
-        }),
-      ).then((response) => response.items),
+    queryFn: (context) =>
+      fetchCodeValueList(context, client, { codeGroupCode: HOLD_REASON_GROUP }).then(
+        (response) => response.items,
+      ),
   });
 
   const holdLot = async (target: FoundLot, worker: string): Promise<void> => {

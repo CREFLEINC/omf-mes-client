@@ -16,7 +16,7 @@ import {
 import { pickDate, pickDateRange } from '../../test/date-picker';
 import {
   approvalRequestDetailFixture,
-  balanceResponseFixturesByItem,
+  balancesOfLot,
   createdIssueLineResponseFixtures,
   createdIssueResponseFixture,
   goodsIssueLineResponseFixtures,
@@ -24,7 +24,7 @@ import {
   goodsReceiptResponseFixtures,
   itemFixtures,
   locationFixtures,
-  lotFixturesByItem,
+  lotFixtures,
   PARTNER_LABEL,
   partnerFixtures,
   receiptLineResponseFixtures,
@@ -115,8 +115,7 @@ const WAREHOUSES_PATH = '/mdm/warehouses';
 const DETAIL_PATH = '/logistics/goods-receipts/9001';
 const MISSING_DETAIL_PATH = '/logistics/goods-receipts/9002';
 const BALANCES_PATH = '/inventory/balances';
-const itemPath = (itemId: number): string => `/mdm/items/${String(itemId)}`;
-const ITEM_PATHS = itemFixtures.map((item) => itemPath(item.itemId));
+const ITEM_TEXTS_PATH = '/mdm/item-texts';
 const PARTNERS_PATH = '/mdm/partners';
 const UOMS_PATH = '/mdm/uoms';
 const LOTS_PATH = '/trace/lots';
@@ -270,9 +269,9 @@ const changingDetailRoute = (): StubRoute => {
 const balancesRoute = (): StubRoute => ({
   match: (request) => isGet(request, BALANCES_PATH),
   respond: (request) => {
-    const itemId = Number(new URL(request.url).searchParams.get('itemId'));
+    const lotId = Number(new URL(request.url).searchParams.get('lotId'));
 
-    return jsonResponse(listBody(balanceResponseFixturesByItem[itemId] ?? []));
+    return jsonResponse(listBody(balancesOfLot(lotId)));
   },
 });
 
@@ -282,10 +281,11 @@ const failingReferenceRoute = (pathname: string): StubRoute => ({
 });
 
 const lineReferenceRoutes = (): StubRoute[] => [
-  ...itemFixtures.map((item) => ({
-    match: (request: Request) => isGet(request, itemPath(item.itemId)),
-    respond: () => jsonResponse({ item, editability: {} }),
-  })),
+  {
+    match: (request) => isGet(request, ITEM_TEXTS_PATH),
+    respond: () =>
+      jsonResponse({ items: itemFixtures.map((item) => ({ ...item, itemSpec: null })) }),
+  },
   {
     match: (request) => isGet(request, UOMS_PATH),
     respond: () => jsonResponse(listBody(uomFixtures)),
@@ -293,9 +293,11 @@ const lineReferenceRoutes = (): StubRoute[] => [
   {
     match: (request) => isGet(request, LOTS_PATH),
     respond: (request) => {
-      const itemId = Number(new URL(request.url).searchParams.get('itemId'));
+      const lotIds = (new URL(request.url).searchParams.get('lotIds') ?? '').split(',');
 
-      return jsonResponse(listBody(lotFixturesByItem[itemId] ?? []));
+      return jsonResponse(
+        listBody(lotFixtures.filter((lot) => lotIds.includes(String(lot.lotId)))),
+      );
     },
   },
   {
@@ -544,13 +546,15 @@ const renderScreen = (
 const requestsTo = (requests: RecordedRequest[], pathname: string): RecordedRequest[] =>
   requests.filter((request) => request.url.pathname === pathname);
 
+const HARNESS_LOT_PROBE = /^\/trace\/lots\/\d+$/;
+
 const KNOWN_PATHS = [
+  ITEM_TEXTS_PATH,
   '/mdm/items',
   LIST_PATH,
   WAREHOUSES_PATH,
   DETAIL_PATH,
   BALANCES_PATH,
-  ...ITEM_PATHS,
   UOMS_PATH,
   LOTS_PATH,
   LOCATIONS_PATH,
@@ -570,6 +574,7 @@ const expectNoUnknownPath = (requests: RecordedRequest[]): void => {
   expect(
     requests
       .filter((request) => !KNOWN_PATHS.includes(request.url.pathname))
+      .filter((request) => !HARNESS_LOT_PROBE.test(request.url.pathname))
       .map((request) => `${request.method} ${request.url.pathname}`),
   ).toEqual([]);
 };
@@ -577,7 +582,7 @@ const expectNoUnknownPath = (requests: RecordedRequest[]): void => {
 const SELECTION_PATHS = [
   DETAIL_PATH,
   BALANCES_PATH,
-  ...ITEM_PATHS,
+  ITEM_TEXTS_PATH,
   UOMS_PATH,
   LOTS_PATH,
   LOCATIONS_PATH,
@@ -939,9 +944,7 @@ describe('DisposalIssueScreen — 고른 전표의 상세 조회', () => {
     await waitForLines();
 
     expect(requestsTo(requests, DETAIL_PATH)).toHaveLength(1);
-    for (const path of ITEM_PATHS) {
-      expect(requestsTo(requests, path)).toHaveLength(2);
-    }
+    expect(requestsTo(requests, ITEM_TEXTS_PATH)).toHaveLength(1);
     expect(requestsTo(requests, UOMS_PATH)).toHaveLength(1);
     expect(requestsTo(requests, LOCATIONS_PATH)).toHaveLength(1);
     expectNoUnknownPath(requests);
@@ -965,20 +968,20 @@ describe('DisposalIssueScreen — 고른 전표의 상세 조회', () => {
     expect(requestsTo(requests, DETAIL_PATH)).toHaveLength(1);
   });
 
-  it('잔액을 품목마다 한 번만 부르고 조건 넷을 싣는다', async () => {
+  it('잔액을 LOT마다 한 번만 부르고 조건 넷을 싣는다', async () => {
     const { requests } = renderScreen(allRoutes(), '?gr=9001');
 
     await waitForLines();
 
     await waitFor(() => {
-      expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(2);
+      expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(3);
     });
 
-    const itemIds = requestsTo(requests, BALANCES_PATH)
-      .map((request) => request.url.searchParams.get('itemId'))
+    const lotIds = requestsTo(requests, BALANCES_PATH)
+      .map((request) => request.url.searchParams.get('lotId'))
       .sort();
 
-    expect(itemIds).toEqual(['9301', '9302']);
+    expect(lotIds).toEqual(['9601', '9602', '9603']);
 
     for (const request of requestsTo(requests, BALANCES_PATH)) {
       expect(request.url.searchParams.get('groupBy')).toBe('LOT');
@@ -1015,7 +1018,7 @@ describe('DisposalIssueScreen — 고른 전표의 상세 조회', () => {
     await waitForLines();
 
     await waitFor(() => {
-      expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(2);
+      expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(3);
     });
 
     await refresh(user);
@@ -1023,12 +1026,10 @@ describe('DisposalIssueScreen — 고른 전표의 상세 조회', () => {
     await waitFor(() => {
       expect(requestsTo(requests, LIST_PATH)).toHaveLength(2);
       expect(requestsTo(requests, DETAIL_PATH)).toHaveLength(2);
-      expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(4);
+      expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(6);
     });
 
-    for (const path of ITEM_PATHS) {
-      expect(requestsTo(requests, path)).toHaveLength(2);
-    }
+    expect(requestsTo(requests, ITEM_TEXTS_PATH)).toHaveLength(1);
     expect(requestsTo(requests, WAREHOUSES_PATH)).toHaveLength(1);
   });
 });
@@ -1044,9 +1045,9 @@ describe('DisposalIssueScreen — 라인 표와 폐기 수량', () => {
           respond: (request) => {
             if (failing) return jsonResponse({ message: '' }, { status: 500 });
 
-            const itemId = Number(new URL(request.url).searchParams.get('itemId'));
+            const lotId = Number(new URL(request.url).searchParams.get('lotId'));
 
-            return jsonResponse(listBody(balanceResponseFixturesByItem[itemId] ?? []));
+            return jsonResponse(listBody(balancesOfLot(lotId)));
           },
         },
       ]),
@@ -1750,6 +1751,26 @@ describe('DisposalIssueScreen — 이력 탭의 재상신', () => {
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(requests.filter((request) => request.method !== 'GET')).toEqual([]);
+  });
+});
+
+describe('DisposalIssueScreen — 확정 전 공급사 반품', () => {
+  it('승인 요청과 출고 처리를 두지 않고 공급사 반품 화면을 안내한다', async () => {
+    renderScreen(
+      allRoutes([
+        issueDetailRoute(postableIssueLines, {
+          ...goodsIssueResponseFixtures[0],
+          issueTypeCode: 'SUPPLIER_RETURN',
+          statusCode: 'REGISTERED',
+          approvalRequestId: null,
+        }),
+      ]),
+      `${HISTORY_SEARCH}&gi=9501`,
+    );
+
+    expect(await screen.findByText(t.notes.openReturn)).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: t.resubmit.label })).toBeNull();
+    expect(screen.queryByRole('region', { name: t.post.label })).toBeNull();
   });
 });
 
@@ -2616,8 +2637,6 @@ describe('DisposalIssueScreen — ③ 구획이 말하는 도착지', () => {
 });
 
 describe('DisposalIssueScreen — 이미 승인 요청을 보낸 품목', () => {
-  const REQUESTED_APPROVAL_PATH = '/app/approval-requests/9599';
-
   const requestedIssue = {
     ...goodsIssueResponseFixtures[0],
     goodsIssueId: 9501,
@@ -2628,25 +2647,22 @@ describe('DisposalIssueScreen — 이미 승인 요청을 보낸 품목', () => 
     statusCode: 'REGISTERED',
     approvalRequestId: 9599,
     remarks: '확인용 비고',
+    approvalStatusCode: 'PENDING',
   };
+  const REQUESTED_LINE = goodsIssueLineResponseFixtures[0];
 
-  const requestedRoute = (lotIds: number[], issue: unknown = requestedIssue): StubRoute => ({
+  const requestedRoute = (lotIds: number[], issue: object = requestedIssue): StubRoute => ({
     match: (request) => isGet(request, ISSUES_PATH) && isRequestedLotLookup(request),
     respond: (request) =>
       jsonResponse(
         listBody(
-          lotIds.includes(Number(new URL(request.url).searchParams.get('lotId'))) ? [issue] : [],
+          (new URL(request.url).searchParams.get('lotIds') ?? '')
+            .split(',')
+            .some((lotId) => lotIds.includes(Number(lotId)))
+            ? [{ ...issue, lines: lotIds.map((lotId) => ({ ...REQUESTED_LINE, lotId })) }]
+            : [],
         ),
       ),
-  });
-
-  const requestedApprovalRoute = (statusCode: string): StubRoute => ({
-    match: (request) => isGet(request, REQUESTED_APPROVAL_PATH),
-    respond: () =>
-      jsonResponse({
-        ...approvalRequestDetailFixture,
-        request: { ...approvalRequestDetailFixture.request, approvalRequestId: 9599, statusCode },
-      }),
   });
 
   const ALL_LOTS = [9601, 9602, 9603];
@@ -2656,11 +2672,7 @@ describe('DisposalIssueScreen — 이미 승인 요청을 보낸 품목', () => 
     async (code) => {
       fillFormCodeLists();
       renderScreen(
-        allRoutes([
-          requestedRoute([9601]),
-          issueDetailRoute(undefined, requestedIssue),
-          requestedApprovalRoute(code),
-        ]),
+        allRoutes([requestedRoute([9601], { ...requestedIssue, approvalStatusCode: code })]),
         '?gr=9001',
       );
       await waitForLines();
@@ -2702,12 +2714,12 @@ describe('DisposalIssueScreen — 이미 승인 요청을 보낸 품목', () => 
 
   it('결재가 반려된 요청은 막지 않는다', async () => {
     const { requests } = renderScreen(
-      allRoutes([requestedRoute(ALL_LOTS), requestedApprovalRoute('REJECTED')]),
+      allRoutes([requestedRoute(ALL_LOTS, { ...requestedIssue, approvalStatusCode: 'REJECTED' })]),
       '?gr=9001',
     );
     await waitForLines();
     await waitFor(() => {
-      expect(requestsTo(requests, REQUESTED_APPROVAL_PATH)).toHaveLength(1);
+      expect(requestsTo(requests, ISSUES_PATH)).toHaveLength(1);
     });
 
     await waitFor(() => {
@@ -2726,7 +2738,7 @@ describe('DisposalIssueScreen — 이미 승인 요청을 보낸 품목', () => 
     );
     await waitForLines();
     await waitFor(() => {
-      expect(requestsTo(requests, ISSUES_PATH)).toHaveLength(ALL_LOTS.length);
+      expect(requestsTo(requests, ISSUES_PATH)).toHaveLength(1);
     });
 
     expect(lineCheckbox(1)).toBeEnabled();

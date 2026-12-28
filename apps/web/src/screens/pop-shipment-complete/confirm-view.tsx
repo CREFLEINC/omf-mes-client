@@ -35,7 +35,10 @@ const PU_TONE: Record<ChipTone, PuChipTone> = {
   error: 'bad',
 };
 
-const reasonOf = (completion: Completion, group: BlockerGroup): { title: string; hint: string } => {
+export const reasonOf = (
+  completion: Completion,
+  group: BlockerGroup,
+): { title: string; hint: string } => {
   if (group.code === 'PICKING_SHORT' && group.lineNos.length === 0) return t.blockers.noPickedLot;
   if (
     group.code === 'PICKING_SHORT' &&
@@ -46,7 +49,7 @@ const reasonOf = (completion: Completion, group: BlockerGroup): { title: string;
   return t.blockers[group.code];
 };
 
-const targetOf = (completion: Completion, group: BlockerGroup): string => {
+export const targetOf = (completion: Completion, group: BlockerGroup): string => {
   const lines = group.lineNos.map((lineNo) => {
     const line = completion.lines.find((candidate) => candidate.lineNo === lineNo);
     if (line === undefined) return t.blockers.lineOnly(lineNo);
@@ -85,7 +88,7 @@ const Fact = ({
   </div>
 );
 
-const judgmentText = (judgment: string | null): string | null =>
+export const judgmentText = (judgment: string | null): string | null =>
   judgment !== null && judgment in t.lots.oqc
     ? t.lots.oqc[judgment as keyof typeof t.lots.oqc]
     : judgment;

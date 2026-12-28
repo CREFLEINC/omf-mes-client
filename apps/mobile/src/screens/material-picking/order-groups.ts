@@ -9,6 +9,7 @@ export interface OrderGroup {
   key: string;
   day: string | null;
   daysLate: number;
+  isUrgent: boolean;
   shift: PlannedShift | null;
   orders: PickingOrder[];
 }
@@ -45,7 +46,9 @@ const byStart = (a: PickingOrder, b: PickingOrder): number =>
   a.pickingOrderId - b.pickingOrderId;
 
 const byGroup = (a: OrderGroup, b: OrderGroup): number =>
-  nullsLast(a.day, b.day) || nullsLast(a.shift?.startTime, b.shift?.startTime);
+  Number(b.isUrgent) - Number(a.isUrgent) ||
+  nullsLast(a.day, b.day) ||
+  nullsLast(a.shift?.startTime, b.shift?.startTime);
 
 export const groupOrdersByDue = (orders: readonly PickingOrder[], today: string): OrderGroup[] => {
   const groups = new Map<string, OrderGroup>();
@@ -53,12 +56,13 @@ export const groupOrdersByDue = (orders: readonly PickingOrder[], today: string)
   for (const order of [...orders].sort(byStart)) {
     const day = dueDayOf(order);
     const shift = order.plannedShift ?? null;
-    const key = `${day ?? ''}|${shift === null ? '' : String(shift.shiftId)}`;
+    const isUrgent = order.urgent === true;
+    const key = `${isUrgent ? 'urgent' : ''}|${day ?? ''}|${shift === null ? '' : String(shift.shiftId)}`;
     const found = groups.get(key);
 
     if (found === undefined) {
       const daysLate = day === null ? 0 : daysSince(day, today);
-      groups.set(key, { key, day, daysLate, shift, orders: [order] });
+      groups.set(key, { key, day, daysLate, isUrgent, shift, orders: [order] });
     } else {
       found.orders.push(order);
     }

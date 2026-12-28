@@ -17,6 +17,7 @@ import { renditionShell, sendToPrinter } from '../../patterns/pop-print';
 import type { PuToastTone } from '../../patterns/pop-uniform';
 import { runRequest, toApiError } from '../../patterns/request';
 import { serverReasonOf } from '../../patterns/server-reason';
+import { useHoldWarehouse } from '../../patterns/pop-warehouse-hold';
 import { buildLocationLabelBytes } from '../pop-location-label/label-tspl';
 import {
   reprintProductionLotLabel,
@@ -304,6 +305,7 @@ export const useLabelReprint = (
   const queryClient = useQueryClient();
   const running = useRef(false);
   const [isRunning, setIsRunning] = useState(false);
+  useHoldWarehouse('running', isRunning);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
 
   const run = useCallback(

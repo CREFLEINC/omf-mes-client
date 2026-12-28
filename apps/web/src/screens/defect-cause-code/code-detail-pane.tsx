@@ -23,6 +23,7 @@ export interface CodeDetailPaneProps {
   parent: HierarchyCode | null;
   children: readonly HierarchyCode[];
   referenceCountOf: (id: number) => number | null;
+  referenceCappedOf?: (id: number) => boolean;
   linkedProcessCountOf: (id: number) => number | null;
   linkedProcesses: readonly LinkedProcess[] | null;
   actionsReady: boolean;
@@ -48,6 +49,7 @@ export const CodeDetailPane = ({
   parent,
   children,
   referenceCountOf,
+  referenceCappedOf,
   linkedProcessCountOf,
   linkedProcesses,
   actionsReady,
@@ -89,7 +91,10 @@ export const CodeDetailPane = ({
     {
       key: 'referenceCount',
       label: t.fields.referenceCount,
-      value: referenceCount === null ? t.values.empty : t.values.referenceCount(referenceCount),
+      value:
+        referenceCount === null
+          ? t.values.empty
+          : t.values.referenceCount(referenceCount, referenceCappedOf?.(code.id) === true),
     },
   ];
 

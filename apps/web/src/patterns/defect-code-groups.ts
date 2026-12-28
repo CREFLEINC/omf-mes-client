@@ -83,10 +83,10 @@ export const useActiveDefectGroups = (enabled = true) => {
   return useQuery({
     queryKey: activeDefectCodesKey,
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       fetchAllPages((page, size) =>
         runRequest(() =>
-          client.GET('/quality/defect-codes', { params: { query: { page, size } } }),
+          client.GET('/quality/defect-codes', { params: { query: { page, size } }, signal }),
         ),
       ),
     select: (data) => groupDefectCodes(data.items),

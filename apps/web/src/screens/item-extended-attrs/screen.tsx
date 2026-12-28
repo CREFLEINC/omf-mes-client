@@ -1,6 +1,15 @@
-import { AlertBanner, EmptyState, Icon, SkeletonText, Tabs, useToast } from '@crefle/web-ui';
-import type { components } from '@omf-mes/api-client';
+import {
+  AlertBanner,
+  Button,
+  EmptyState,
+  Icon,
+  SkeletonText,
+  Tabs,
+  useToast,
+} from '@crefle/web-ui';
+import { createIdempotencyKey, type components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
+import { useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
@@ -11,7 +20,14 @@ import { useMasterDataPlant, useOnMasterDataPlantChange } from '../../patterns/m
 import { useSession } from '../../patterns/session';
 import { toWebAccess } from '../../patterns/web-access';
 import { planKeys } from '../inspection-standard/queries';
-import { ITEM_KEY, readItemFilters, readPage, readSelectedId, toSearchParams } from './filters';
+import {
+  ITEM_KEY,
+  PRODUCTION_WAREHOUSE_KEY,
+  readItemFilters,
+  readPage,
+  readSelectedId,
+  toSearchParams,
+} from './filters';
 import { PAGE_SIZES } from '../../patterns/page-nav';
 import { usePageSizeSearchParams } from '../../patterns/page-nav/page-size-param';
 import { ItemAttrsPane } from './item-attrs-pane';
@@ -39,6 +55,16 @@ import { useUomCodes, useUomOptions, type LookupResult } from './lookups';
 import { codeValueName, selectableOptions } from './options';
 import { CODE_GROUPS, useCodeValueOptions } from './code-values';
 import { toPageView } from './pagination';
+import {
+  assignProductionWarehouse,
+  canHaveProductionWarehouse,
+  type ProductionWarehouseAssign,
+  productionWarehouseOf,
+  productionWarehouseSelectOptions,
+  useProductionWarehouses,
+} from './production-warehouse';
+import { ProductionWarehouseDialog } from './production-warehouse-dialog';
+import './production-warehouse.css';
 import { subsidiaryKeys, uomConversionsPath, useUomConversions } from './subsidiary-queries';
 import { DEFAULT_TAB_ID, ITEM_DETAIL_TABS, TAB_KEY, resolveTab } from './tabs';
 import type { Item, ItemAttrsFormValues, ItemFilters } from './types';
@@ -63,12 +89,27 @@ interface ItemAttrsFormState {
   source: ItemDetailResponse;
   baseline: ItemAttrsFormValues;
   values: ItemAttrsFormValues;
+  plantId: string;
+  warehouse: { baseline: string; value: string };
 }
 
 interface ItemAttrsWriteVariables {
-  values: ItemAttrsFormValues;
-  source: Item;
+  attrs: { values: ItemAttrsFormValues; source: Item } | null;
+  warehouse: ProductionWarehouseAssign | null;
 }
+
+interface ItemPick {
+  scope: string;
+  itemIds: number[];
+  isAssigning: boolean;
+}
+
+const NO_PICK: ItemPick = { scope: '', itemIds: [], isAssigning: false };
+
+const seedWarehouse = (item: Item, plantId: string): ItemAttrsFormState['warehouse'] => {
+  const assigned = String(productionWarehouseOf(item, plantId)?.warehouseId ?? '');
+  return { baseline: assigned, value: assigned };
+};
 
 interface UomConversionDraftState {
   source: ItemUomConversionListResponse;
@@ -86,18 +127,33 @@ export const ItemExtendedAttrsScreen = () => {
     usePageSizeSearchParams(ITEM_LIST_PAGE_SIZE);
   const toast = useToast();
   const { client } = useApiClient();
+  const queryClient = useQueryClient();
 
   const tab = resolveTab(searchParams.get(TAB_KEY));
-  const filters = useMemo<ItemFilters>(() => readItemFilters(searchParams), [searchParams]);
   const page = readPage(searchParams);
   const selectedItemId = readSelectedId(searchParams, ITEM_KEY);
 
   const isUomTab = tab.id === 'uom';
 
   const plant = useMasterDataPlant();
+  const hasPlant = plant.plantId !== '';
+  const filters = useMemo<ItemFilters>(() => {
+    const read = readItemFilters(searchParams);
+    return hasPlant ? read : { ...read, productionWarehouse: '' };
+  }, [searchParams, hasPlant]);
   const itemList = useItemList(filters, page, plant.plantId, !plant.isChecking, pageSize);
   const items = itemList.data?.items ?? [];
   const itemTypes = useItemTypeOptions();
+  const productionWarehouses = useProductionWarehouses(plant.plantId);
+
+  const listScope = JSON.stringify([filters, page, pageSize, plant.plantId]);
+  const [lastPick, setLastPick] = useState<ItemPick>({ ...NO_PICK, scope: listScope });
+  const pick = lastPick.scope === listScope ? lastPick : NO_PICK;
+  const pickedIds = new Set(pick.itemIds);
+  const pickedItems = items.filter((item) => pickedIds.has(item.itemId));
+  const changePick = (next: Partial<ItemPick>) => {
+    setLastPick({ ...pick, ...next, scope: listScope });
+  };
 
   const pageView = toPageView(itemList.data?.page ?? { page, size: 0, total: 0 }, items.length);
 
@@ -127,17 +183,48 @@ export const ItemExtendedAttrsScreen = () => {
     if (formState !== null) setFormState(null);
   } else if (formState?.source !== formSource) {
     const seeded = itemToAttrsFormValues(formSource.item);
-    setFormState({ source: formSource, baseline: seeded, values: seeded });
+    setFormState({
+      source: formSource,
+      baseline: seeded,
+      values: seeded,
+      plantId: plant.plantId,
+      warehouse: seedWarehouse(formSource.item, plant.plantId),
+    });
+  } else if (formState.plantId !== plant.plantId) {
+    setFormState({
+      ...formState,
+      plantId: plant.plantId,
+      warehouse: seedWarehouse(formSource.item, plant.plantId),
+    });
   }
 
-  const isDirty =
+  const isAttrsDirty =
     formState !== null && !isSameItemAttrsValues(formState.values, formState.baseline);
+  const isWarehouseDirty =
+    formState !== null && formState.warehouse.value !== formState.warehouse.baseline;
+  const isDirty = isAttrsDirty || isWarehouseDirty;
 
   const [attrsFieldErrors, setAttrsFieldErrors] = useState<Record<string, string>>({});
 
-  const attrsWrite = useMasterWrite<ItemAttrsWriteVariables, Item>({
-    request: ({ values, source }, headers) =>
-      client.PUT('/mdm/items/{itemId}', {
+  const settleWarehouse = () => {
+    setFormState((prev) =>
+      prev === null
+        ? prev
+        : { ...prev, warehouse: { ...prev.warehouse, baseline: prev.warehouse.value } },
+    );
+    void queryClient.invalidateQueries({ queryKey: itemKeys.lists });
+  };
+
+  const attrsWrite = useMasterWrite<ItemAttrsWriteVariables, Item | null>({
+    request: async ({ attrs, warehouse }, headers) => {
+      if (warehouse !== null) {
+        const assigned = await assignProductionWarehouse(client, warehouse, createIdempotencyKey());
+        if (!assigned.response.ok || attrs === null) return { ...assigned, data: null };
+        settleWarehouse();
+      }
+      if (attrs === null) throw new Error('저장할 변경이 없습니다.');
+
+      return client.PUT('/mdm/items/{itemId}', {
         params: {
           path: { itemId: selectedItemId ?? 0 },
           header: {
@@ -145,16 +232,25 @@ export const ItemExtendedAttrsScreen = () => {
             'If-Match': headers['If-Match'] ?? '',
           },
         },
-        body: toItemUpdate(values, source),
-      }),
+        body: toItemUpdate(attrs.values, attrs.source),
+      });
+    },
     etagPath: selectedItemId === null ? null : itemDetailPath(selectedItemId),
     invalidateKeys: [itemKeys.all, planKeys.all],
     knownFields: ITEM_ATTRS_FORM_FIELDS,
     restateFieldError: restatePackageError,
     onSuccess: (saved) => {
       setAttrsFieldErrors({});
-      const next = itemToAttrsFormValues(saved);
-      setFormState((prev) => (prev === null ? prev : { ...prev, baseline: next, values: next }));
+      setFormState((prev) => {
+        if (prev === null) return prev;
+        const next = saved === null ? prev.values : itemToAttrsFormValues(saved);
+        return {
+          ...prev,
+          baseline: next,
+          values: next,
+          warehouse: { ...prev.warehouse, baseline: prev.warehouse.value },
+        };
+      });
       toast.show({ variant: 'success', description: messages.common.saved });
     },
   });
@@ -259,7 +355,13 @@ export const ItemExtendedAttrsScreen = () => {
   };
 
   useOnMasterDataPlantChange(plant, () => {
-    if (!isDirty && !isUomConversionDirty) setSearchParams(toSearchParams(tab.id, filters, 1));
+    if (isDirty || isUomConversionDirty) {
+      patchSearchParams((next) => {
+        next.delete(PRODUCTION_WAREHOUSE_KEY);
+      });
+      return;
+    }
+    setSearchParams(toSearchParams(tab.id, { ...filters, productionWarehouse: '' }, 1));
   });
 
   const handleSelectItem = (itemId: number) => {
@@ -311,7 +413,18 @@ export const ItemExtendedAttrsScreen = () => {
 
     if (Object.keys(errors).length > 0) return;
 
-    attrsWrite.write({ values: formState.values, source: formState.source.item });
+    const { item } = formState.source;
+    attrsWrite.write({
+      attrs: isAttrsDirty ? { values: formState.values, source: item } : null,
+      warehouse: isWarehouseDirty
+        ? {
+            plantId: Number(formState.plantId),
+            warehouseId:
+              formState.warehouse.value === '' ? null : Number(formState.warehouse.value),
+            itemIds: [item.itemId],
+          }
+        : null,
+    });
   };
 
   const reloadItemDetail = () => {
@@ -341,11 +454,12 @@ export const ItemExtendedAttrsScreen = () => {
 
   const renderAttrsPane = (): ReactNode => {
     if (formState === null || itemDetail.data === undefined) return null;
+    const { item } = formState.source;
 
     return (
       <ItemAttrsPane
         values={formState.values}
-        itemTypeCode={formState.source.item.itemTypeCode}
+        itemTypeCode={item.itemTypeCode}
         uomOptions={selectableOptions(uomOptions, formState.values.defaultLotStorageUomId)}
         packageUomOptions={selectableOptions(uomOptions, formState.values.defaultPackageUomId)}
         onChange={changeAttrsValues}
@@ -362,11 +476,35 @@ export const ItemExtendedAttrsScreen = () => {
               }
             : undefined
         }
+        productionWarehouse={
+          hasPlant && canHaveProductionWarehouse(item.itemTypeCode)
+            ? {
+                value: formState.warehouse.value,
+                options: productionWarehouseSelectOptions(
+                  productionWarehouses.data ?? [],
+                  productionWarehouseOf(item, plant.plantId),
+                ),
+                onChange: (value) => {
+                  setFormState((prev) =>
+                    prev === null ? prev : { ...prev, warehouse: { ...prev.warehouse, value } },
+                  );
+                },
+              }
+            : undefined
+        }
         onSave={handleSaveAttrs}
         onCancel={() => {
           setAttrsFieldErrors({});
           attrsWrite.reset();
-          setFormState((prev) => (prev === null ? prev : { ...prev, values: prev.baseline }));
+          setFormState((prev) =>
+            prev === null
+              ? prev
+              : {
+                  ...prev,
+                  values: prev.baseline,
+                  warehouse: { ...prev.warehouse, value: prev.warehouse.baseline },
+                },
+          );
         }}
       />
     );
@@ -493,6 +631,7 @@ export const ItemExtendedAttrsScreen = () => {
                 applied={filters}
                 onApply={applyFilters}
                 itemTypeOptions={itemTypes.data}
+                production={hasPlant ? { warehouses: productionWarehouses.data } : undefined}
               />
             </div>
           ),
@@ -500,6 +639,24 @@ export const ItemExtendedAttrsScreen = () => {
         list={{
           label: t.panes.item,
           count: itemList.data?.page.total,
+          action: hasPlant ? (
+            <>
+              {pickedItems.length > 0 && (
+                <span className="production-warehouse-picked">
+                  {t.productionWarehouse.picked(pickedItems.length)}
+                </span>
+              )}
+              <Button
+                size="sm"
+                variant="outlined"
+                disabled={pickedItems.length === 0 || isDirty}
+                title={isDirty ? t.productionWarehouse.assignSaveFirst : undefined}
+                onClick={() => changePick({ isAssigning: true })}
+              >
+                {t.productionWarehouse.assign}
+              </Button>
+            </>
+          ) : undefined,
           content: (
             <ItemListPane
               items={items}
@@ -514,6 +671,15 @@ export const ItemExtendedAttrsScreen = () => {
               onSelect={handleSelectItem}
               onClearSelection={handleClearItem}
               itemTypeOptions={itemTypes.data}
+              production={
+                hasPlant
+                  ? {
+                      plantId: plant.plantId,
+                      checkedIds: pickedIds,
+                      onCheck: (itemIds) => changePick({ itemIds }),
+                    }
+                  : undefined
+              }
               loadError={
                 itemList.isError ? (
                   <LoadErrorBanner error={itemList.error} onRetry={() => void itemList.refetch()} />
@@ -524,6 +690,18 @@ export const ItemExtendedAttrsScreen = () => {
         }}
         detail={{ label: t.panes.detail, content: renderDetail() }}
       />
+
+      {pick.isAssigning && pickedItems.length > 0 && (
+        <ProductionWarehouseDialog
+          plantId={plant.plantId}
+          items={pickedItems}
+          onClose={() => changePick({ isAssigning: false })}
+          onAssigned={() => {
+            changePick(NO_PICK);
+            toast.show({ variant: 'success', description: messages.common.saved });
+          }}
+        />
+      )}
 
       {editingUomConversion !== null && (
         <UomConversionFormDialog

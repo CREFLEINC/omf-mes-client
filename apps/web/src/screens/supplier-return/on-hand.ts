@@ -4,8 +4,8 @@ import type { BalanceView, ReceiptLineView } from './types';
 
 const t = messages.supplierReturn;
 
-export interface ItemBalance {
-  itemId: number;
+export interface LotBalance {
+  lotId: number;
   entries: readonly BalanceView[];
   isLoading: boolean;
   isError: boolean;
@@ -13,7 +13,7 @@ export interface ItemBalance {
 }
 
 export interface BalanceSource {
-  items: readonly ItemBalance[];
+  items: readonly LotBalance[];
   isError: boolean;
   truncated: boolean;
 }
@@ -26,7 +26,7 @@ export type OnHand =
   | { kind: 'unknown'; reason: OnHandUnknownReason };
 
 export const toOnHand = (source: BalanceSource, line: ReceiptLineView): OnHand => {
-  const item = source.items.find((candidate) => candidate.itemId === line.itemId);
+  const item = source.items.find((candidate) => candidate.lotId === line.lotId);
 
   if (item === undefined) return { kind: 'loading' };
   if (item.isError) return { kind: 'unknown', reason: 'failed' };
@@ -51,11 +51,23 @@ export const toOnHand = (source: BalanceSource, line: ReceiptLineView): OnHand =
 export type QtyLimit =
   { kind: 'within' } | { kind: 'over'; message: string } | { kind: 'unmeasured' };
 
-export const checkQtyLimit = (qty: number, onHand: OnHand): QtyLimit => {
-  if (onHand.kind !== 'known') return { kind: 'unmeasured' };
-  if (qty <= onHand.qty) return { kind: 'within' };
+export const availableQtyOf = (onHandQty: number, pendingQty: number): number =>
+  Math.max(0, Number((onHandQty - pendingQty).toFixed(6)));
 
-  return { kind: 'over', message: t.errors.qtyOverOnHand(onHand.qty) };
+export const checkQtyLimit = (qty: number, onHand: OnHand, pendingQty = 0): QtyLimit => {
+  if (onHand.kind !== 'known') return { kind: 'unmeasured' };
+
+  const available = availableQtyOf(onHand.qty, pendingQty);
+
+  if (qty <= available) return { kind: 'within' };
+
+  return {
+    kind: 'over',
+    message:
+      pendingQty > 0
+        ? t.pending.overAvailable(available, onHand.qty, pendingQty)
+        : t.errors.qtyOverOnHand(onHand.qty),
+  };
 };
 
 export const describeOnHand = (onHand: OnHand, uomName: string): string => {
@@ -79,7 +91,7 @@ export const toSourceLocations = (
   line: ReceiptLineView,
 ): SourceLocation[] => {
   if (toOnHand(source, line).kind !== 'known') return [];
-  const item = source.items.find((candidate) => candidate.itemId === line.itemId);
+  const item = source.items.find((candidate) => candidate.lotId === line.lotId);
   const byLocation = new Map<number, number>();
   for (const entry of item?.entries ?? []) {
     if (entry.lotId !== line.lotId || entry.locationId === null) continue;

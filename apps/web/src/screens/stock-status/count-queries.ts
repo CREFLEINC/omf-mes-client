@@ -1,12 +1,14 @@
-import { createIdempotencyKey, type ApiError } from '@omf-mes/api-client';
+import { createIdempotencyKey, getLot, type ApiError, readEveryPage } from '@omf-mes/api-client';
 import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { messages } from '@omf-mes/i18n';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { codeValueName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
 import { useStockScopeItemTypes } from '../../patterns/stock-scope';
+import { fetchUomList } from '../../patterns/uom-list';
 import { fetchVarianceLines, stockAdjustKeys } from '../stock-adjust/queries';
 import type { LineDrafts } from '../stocktaking/line-draft';
 import { countKeys } from '../stocktaking/queries';
@@ -25,7 +27,7 @@ import {
 } from './count-lines';
 import { adjustKeys } from './adjust-queries';
 import { lookupKeys, type ReferenceState } from './lookups';
-import { balanceKeys, fetchWholeBalances } from './queries';
+import { balanceKeys } from './queries';
 
 export interface WarehouseCountQuery {
   warehouseId: number;
@@ -51,11 +53,11 @@ export const useWarehouseCounts = (
   return useQuery({
     queryKey: countKeys.list(scoped ?? { warehouseId: 0 }),
     enabled: scoped !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (scoped === null) throw new Error('창고를 고르기 전에는 실사 목록을 조회하지 않습니다.');
 
       const data = await runRequest(() =>
-        client.GET('/inventory/counts', { params: { query: scoped } }),
+        client.GET('/inventory/counts', { params: { query: scoped }, signal }),
       );
 
       return { items: data.items.map(toCountView), page: data.page };
@@ -79,13 +81,11 @@ export const useInProgressWarehouseIds = (
   return useQuery({
     queryKey: [...countKeys.lists, 'in-progress-warehouses', itemTypeCode ?? null] as const,
     enabled,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const all = new Set<number>();
       const blind = new Set<number>();
-      let seen = 0;
-
-      for (let page = 1; ; page += 1) {
-        const data = await runRequest(() =>
+      const { rows } = await readEveryPage((page) =>
+        runRequest(() =>
           client.GET('/inventory/counts', {
             params: {
               query: {
@@ -95,16 +95,14 @@ export const useInProgressWarehouseIds = (
                 ...(itemTypeCode === undefined ? {} : { itemTypeCode }),
               },
             },
+            signal,
           }),
-        );
+        ),
+      );
 
-        for (const count of data.items) {
-          all.add(count.warehouseId);
-          if (count.blindCount) blind.add(count.warehouseId);
-        }
-        seen += data.items.length;
-
-        if (seen >= data.page.total || data.items.length === 0) break;
+      for (const count of rows) {
+        all.add(count.warehouseId);
+        if (count.blindCount) blind.add(count.warehouseId);
       }
 
       return { all, blind };
@@ -124,12 +122,12 @@ export const useCountLineSet = (
   return useQuery({
     queryKey: lineSetKey(inventoryCountId, filter),
     enabled: inventoryCountId !== null && filter !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (inventoryCountId === null || filter === null) {
         throw new Error('실사와 대상을 고르기 전에는 줄을 조회하지 않습니다.');
       }
 
-      return fetchAllCountLines(client, inventoryCountId, filter);
+      return fetchAllCountLines(client, inventoryCountId, filter, signal);
     },
   });
 };
@@ -186,45 +184,36 @@ export const usePostedCountLines = (
   return useQuery({
     queryKey: postedCountLineKeys.of(inventoryCountId),
     enabled: inventoryCountId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (inventoryCountId === null)
         throw new Error('실사를 고르기 전에는 조정을 조회하지 않습니다.');
 
-      const posted: number[] = [];
-
-      for (let page = 1; ; page += 1) {
-        const data = await runRequest(() =>
+      const posted = new Set<number>();
+      const { rows } = await readEveryPage((page) =>
+        runRequest(() =>
           client.GET('/inventory/adjustments', {
             params: {
-              query: { inventoryCountId, statusCode: POSTED, page, size: ADJUSTMENT_PAGE_SIZE },
+              query: {
+                inventoryCountId,
+                statusCode: POSTED,
+                withLines: true,
+                page,
+                size: ADJUSTMENT_PAGE_SIZE,
+              },
             },
+            signal,
           }),
-        );
+        ),
+      );
 
-        for (const adjustment of data.items) {
-          if (adjustment.statusCode === POSTED) posted.push(adjustment.inventoryAdjustmentId);
+      for (const adjustment of rows) {
+        if (adjustment.statusCode !== POSTED) continue;
+        for (const line of adjustment.lines ?? []) {
+          if (typeof line.inventoryCountLineId === 'number') posted.add(line.inventoryCountLineId);
         }
-
-        if (data.items.length === 0 || page * ADJUSTMENT_PAGE_SIZE >= data.page.total) break;
       }
 
-      const lineLists = await Promise.all(
-        posted.map((inventoryAdjustmentId) =>
-          runRequest(() =>
-            client.GET('/inventory/adjustments/{inventoryAdjustmentId}/lines', {
-              params: { path: { inventoryAdjustmentId } },
-            }),
-          ),
-        ),
-      );
-
-      return new Set(
-        lineLists.flatMap((list) =>
-          list.items.flatMap((line) =>
-            typeof line.inventoryCountLineId === 'number' ? [line.inventoryCountLineId] : [],
-          ),
-        ),
-      );
+      return posted;
     },
   });
 };
@@ -235,14 +224,11 @@ export const useCountStatusNames = (): ReadonlyMap<string, string> => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: ['stocktaking-lookups', 'code-values', COUNT_STATUS_GROUP],
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: {
-            query: { codeGroupCode: COUNT_STATUS_GROUP, includeInactive: true, size: 100 },
-          },
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: COUNT_STATUS_GROUP,
+        includeInactive: true,
+      });
 
       return new Map(
         data.items.map((item) => [item.code, codeValueName(COUNT_STATUS_GROUP, item)]),
@@ -254,6 +240,47 @@ export const useCountStatusNames = (): ReadonlyMap<string, string> => {
 };
 
 const NO_NAMES: ReadonlyMap<string, string> = new Map();
+
+const ENTRY_SETTLE_MS = 300;
+
+export const useBookAtEntry = () => {
+  const { client } = useApiClient();
+  const timers = useRef(new Map<number, number>());
+
+  useEffect(() => {
+    const running = timers.current;
+
+    return () => {
+      running.forEach((timer) => {
+        window.clearTimeout(timer);
+      });
+    };
+  }, []);
+
+  return (inventoryCountId: number, line: CountLine, onFound: (book: number) => void): void => {
+    const lineId = line.inventoryCountLineId;
+
+    window.clearTimeout(timers.current.get(lineId));
+    timers.current.set(
+      lineId,
+      window.setTimeout(() => {
+        timers.current.delete(lineId);
+        fetchAllCountLines(client, inventoryCountId, {
+          locationId: line.locationId,
+          itemId: line.itemId,
+        })
+          .then(({ items }) => {
+            const book = toCurrentBooks(
+              items.filter((each) => each.adjustmentLockCode === null),
+            ).get(lineId);
+
+            if (book !== undefined) onFound(book);
+          })
+          .catch(() => undefined);
+      }, ENTRY_SETTLE_MS),
+    );
+  };
+};
 
 export interface LocationSaveResult {
   locationId: number;
@@ -268,7 +295,6 @@ export interface CountSaveInput {
   isBlind: boolean;
   starts: LineStarts;
   currentBooks?: CurrentBooks;
-  warehouseId?: number;
 }
 
 export interface CountSaveOutcome {
@@ -292,39 +318,12 @@ export const useCountLocationSave = (inventoryCountId: number | null): CountLoca
   const queryClient = useQueryClient();
   const [isSaving, setSaving] = useState(false);
 
-  const freshBooksAt = async (
-    locationId: number,
-    lines: readonly CountLine[],
-    cachedBooks: CurrentBooks | undefined,
-    warehouseId: number | undefined,
-  ): Promise<CurrentBooks | undefined> => {
-    if (cachedBooks === undefined || warehouseId === undefined) return cachedBooks;
-
-    const query = { warehouseId, locationId, groupBy: 'LOCATION' } as const;
-    const balances = await queryClient.fetchQuery({
-      queryKey: balanceKeys.whole(query),
-      queryFn: () => fetchWholeBalances(client, query),
-      staleTime: 0,
-    });
-    const books = new Map(cachedBooks);
-
-    for (const [lineId, qty] of toCurrentBooks(
-      lines.filter((line) => line.adjustmentLockCode === null),
-      balances,
-    )) {
-      books.set(lineId, qty);
-    }
-
-    return books;
-  };
-
   const save = async ({
     locationIds,
     drafts,
     isBlind,
     starts,
     currentBooks: cachedBooks,
-    warehouseId,
   }: CountSaveInput): Promise<CountSaveOutcome> => {
     if (inventoryCountId === null) return { results: [], savedLineIds: [] };
 
@@ -338,7 +337,13 @@ export const useCountLocationSave = (inventoryCountId: number | null): CountLoca
       for (const [index, locationId] of locationIds.entries()) {
         try {
           const set = await fetchAllCountLines(client, inventoryCountId, { locationId });
-          const currentBooks = await freshBooksAt(locationId, set.items, cachedBooks, warehouseId);
+          const currentBooks =
+            cachedBooks === undefined
+              ? undefined
+              : new Map([
+                  ...cachedBooks,
+                  ...toCurrentBooks(set.items.filter((line) => line.adjustmentLockCode === null)),
+                ]);
           const plan = planLocationSave({
             locationId,
             set,
@@ -441,103 +446,28 @@ export const useCountLocationSave = (inventoryCountId: number | null): CountLoca
   return { save, isSaving };
 };
 
-const LOT_LIST_PAGE_SIZE = 200;
-const LOT_FALLBACK_LIMIT = 20;
-
 export const useLotNumbers = (
-  lines: readonly { itemId: number; lotId: number | null }[],
+  lines: readonly { lotId: number | null }[],
 ): ((lotId: number) => ReferenceState) => {
   const { client } = useApiClient();
-  const neededByItem = new Map<number, Set<number>>();
-
-  for (const line of lines) {
-    if (line.lotId === null) continue;
-    const set = neededByItem.get(line.itemId) ?? new Set<number>();
-    set.add(line.lotId);
-    neededByItem.set(line.itemId, set);
-  }
-
-  const items = [...neededByItem.entries()].map(([itemId, ids]) => ({
-    itemId,
-    ids: [...ids].sort((left, right) => left - right),
-  }));
-
-  const listResults = useQueries({
-    queries: items.map(({ itemId, ids }) => ({
-      queryKey: ['stock-status-count-lots', itemId, ids] as const,
-      staleTime: Infinity,
-      queryFn: async (): Promise<Map<number, string>> => {
-        const found = new Map<number, string>();
-        const wanted = new Set(ids);
-
-        for (let page = 1; ; page += 1) {
-          const data = await runRequest(() =>
-            client.GET('/trace/lots', {
-              params: { query: { itemId, page, size: LOT_LIST_PAGE_SIZE } },
-            }),
-          );
-
-          for (const lot of data.items) {
-            if (wanted.has(lot.lotId)) found.set(lot.lotId, lot.lotNo);
-          }
-
-          if (
-            found.size === wanted.size ||
-            data.items.length === 0 ||
-            page * LOT_LIST_PAGE_SIZE >= data.page.total
-          ) {
-            return found;
-          }
-        }
-      },
-    })),
-  });
-
-  const listOf = (lotId: number) => {
-    const index = items.findIndex(({ ids }) => ids.includes(lotId));
-
-    return index === -1 ? undefined : listResults[index];
-  };
-  const missing = items
-    .flatMap(({ ids }, index) => {
-      const data = listResults[index]?.data;
-
-      return data === undefined ? [] : ids.filter((id) => !data.has(id));
-    })
-    .slice(0, LOT_FALLBACK_LIMIT);
-
-  const fallbackResults = useQueries({
-    queries: missing.map((lotId) => ({
+  const lotIds = [...new Set(lines.flatMap(({ lotId }) => (lotId === null ? [] : [lotId])))];
+  const results = useQueries({
+    queries: lotIds.map((lotId) => ({
       queryKey: adjustKeys.lot(lotId),
       staleTime: Infinity,
-      queryFn: () =>
-        runRequest(() => client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } })),
+      queryFn: () => runRequest(() => getLot(client, lotId)),
     })),
   });
 
   return (lotId) => {
-    const list = listOf(lotId);
+    const result = results[lotIds.indexOf(lotId)];
 
-    if (list === undefined || list.isPending) return { kind: 'loading' };
+    if (result === undefined || result.isPending) return { kind: 'loading' };
+    if (result.data !== undefined) return { kind: 'named', label: result.data.lot.lotNo };
 
-    const named = list.data?.get(lotId);
+    const error = toApiError(result.error);
 
-    if (named !== undefined) return { kind: 'named', label: named };
-
-    const fallback = fallbackResults[missing.indexOf(lotId)];
-
-    if (fallback === undefined) return list.isError ? { kind: 'failed' } : { kind: 'unknown' };
-    if (fallback.isError) {
-      const error = toApiError(fallback.error);
-
-      return error.kind === 'http' && error.status === 404
-        ? { kind: 'unknown' }
-        : { kind: 'failed' };
-    }
-
-    return fallback.data === undefined
-      ? { kind: 'loading' }
-      : { kind: 'named', label: fallback.data.lot.lotNo };
+    return error.kind === 'http' && error.status === 404 ? { kind: 'unknown' } : { kind: 'failed' };
   };
 };
 
@@ -545,8 +475,7 @@ export const useUomScales = (): UomScaleOf => {
   const { client } = useApiClient();
   const query = useQuery({
     queryKey: lookupKeys.uoms,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } })),
+    queryFn: (context) => fetchUomList(context, client),
   });
 
   return (uomId) => {
@@ -565,11 +494,11 @@ export const useAdjustableVariance = (
   const query = useQuery({
     queryKey: stockAdjustKeys.varianceLines(inventoryCountId),
     enabled: enabled && inventoryCountId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (inventoryCountId === null)
         throw new Error('실사가 없으면 실사 차이를 조회하지 않습니다.');
 
-      return fetchVarianceLines(client, inventoryCountId);
+      return fetchVarianceLines(client, inventoryCountId, signal);
     },
   });
   if (!enabled) return false;

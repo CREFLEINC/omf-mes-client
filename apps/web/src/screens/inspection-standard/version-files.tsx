@@ -44,7 +44,7 @@ export const useVersionFiles = (versionId: number | null): UseQueryResult<Versio
   return useQuery({
     queryKey: filesKey(versionId),
     enabled: versionId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const listed = await runRequest(() =>
         client.GET('/app/attachments', {
           params: {
@@ -53,6 +53,7 @@ export const useVersionFiles = (versionId: number | null): UseQueryResult<Versio
               targetId: versionId as number,
             },
           },
+          signal,
         }),
       );
       return [...listed.items]

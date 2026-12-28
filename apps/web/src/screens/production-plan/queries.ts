@@ -69,6 +69,7 @@ const toListResponse = (response: {
 const fetchAllProductionPlans = async (
   client: Client,
   productionOrderId: number,
+  signal?: AbortSignal,
 ): Promise<ProductionPlanAllResponse> => {
   const requestPage = (page: number): Promise<ProductionPlanListResponse> =>
     runRequest(() =>
@@ -80,6 +81,7 @@ const fetchAllProductionPlans = async (
             ...(page > 1 ? { page } : {}),
           },
         },
+        signal,
       }),
     ).then(toListResponse);
 
@@ -134,7 +136,7 @@ export const useProductionPlanList = (
   return useQuery({
     queryKey: productionPlanKeys.list(productionOrderId, page),
     enabled: productionOrderId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (productionOrderId === null) {
         throw new Error('생산 P/O를 고르기 전에는 계획 목록을 조회하지 않습니다.');
       }
@@ -142,6 +144,7 @@ export const useProductionPlanList = (
       return runRequest(() =>
         client.GET('/planning/production-plans', {
           params: { query: { productionOrderId, page } },
+          signal,
         }),
       ).then(toListResponse);
     },
@@ -167,12 +170,12 @@ export const useAllProductionPlans = (
     queryKey: productionPlanKeys.allForOrder(productionOrderId),
     enabled: productionOrderId !== null,
     select: withoutCancelledPlans,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (productionOrderId === null) {
         throw new Error('생산 P/O를 고르기 전에는 전체 계획 목록을 조회하지 않습니다.');
       }
 
-      return fetchAllProductionPlans(client, productionOrderId);
+      return fetchAllProductionPlans(client, productionOrderId, signal);
     },
   });
 };
@@ -185,7 +188,7 @@ export const useProductionPlanDetail = (
   return useQuery({
     queryKey: productionPlanKeys.detail(productionPlanId),
     enabled: productionPlanId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (productionPlanId === null) {
         throw new Error('생산 계획을 고르기 전에는 상세를 조회하지 않습니다.');
       }
@@ -193,6 +196,7 @@ export const useProductionPlanDetail = (
       return runRequest(() =>
         client.GET('/planning/production-plans/{productionPlanId}', {
           params: { path: { productionPlanId } },
+          signal,
         }),
       ).then(toProductionPlanFact);
     },

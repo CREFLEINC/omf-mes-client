@@ -1,5 +1,6 @@
 import {
   createIdempotencyKey,
+  getLot,
   isUnauthenticated,
   type ApiClient,
   type components,
@@ -31,9 +32,18 @@ export const materialInputScanKeys = {
     ['material-input-scan', 'wip-candidates', workOrderId, sort, producedOn] as const,
 };
 
-const fetchReceipts = async (client: Client, workOrderId: number): Promise<ReceiptView[]> => {
-  const data = await runRequest(() =>
-    client.GET('/logistics/shopfloor-receipts', { params: { query: { workOrderId } } }),
+const fetchReceipts = async (
+  client: Client,
+  workOrderId: number,
+  signal?: AbortSignal,
+): Promise<ReceiptView[]> => {
+  const data = await fetchAllPages((page, size) =>
+    runRequest(() =>
+      client.GET('/logistics/shopfloor-receipts', {
+        params: { query: { workOrderId, page, size } },
+        signal,
+      }),
+    ),
   );
 
   return data.items.map(toReceiptView);
@@ -42,10 +52,12 @@ const fetchReceipts = async (client: Client, workOrderId: number): Promise<Recei
 const fetchReceiptLines = async (
   client: Client,
   shopfloorReceiptId: number,
+  signal?: AbortSignal,
 ): Promise<ReceiptLineView[]> => {
   const data = await runRequest(() =>
     client.GET('/logistics/shopfloor-receipts/{shopfloorReceiptId}', {
       params: { path: { shopfloorReceiptId } },
+      signal,
     }),
   );
 
@@ -66,12 +78,12 @@ export const useReceiptLines = (workOrderId: number | null): ReceiptLinesResult 
   const receipts = useQuery({
     queryKey: materialInputScanKeys.receipts(workOrderId ?? 0),
     enabled: workOrderId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (workOrderId === null) {
         throw new Error('작업지시 없이는 수령 내역을 조회하지 않습니다.');
       }
 
-      return fetchReceipts(client, workOrderId);
+      return fetchReceipts(client, workOrderId, signal);
     },
   });
 
@@ -80,7 +92,7 @@ export const useReceiptLines = (workOrderId: number | null): ReceiptLinesResult 
   const details = useQueries({
     queries: receiptIds.map((shopfloorReceiptId) => ({
       queryKey: materialInputScanKeys.receiptDetail(shopfloorReceiptId),
-      queryFn: () => fetchReceiptLines(client, shopfloorReceiptId),
+      queryFn: ({ signal }) => fetchReceiptLines(client, shopfloorReceiptId, signal),
     })),
   });
 
@@ -133,13 +145,14 @@ export const useRecordedConsumptions = (workOrderId: number | null): RecordedCon
   const query = useQuery({
     queryKey: materialInputScanKeys.consumptions(workOrderId ?? 0),
     enabled: workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) throw new Error('작업지시 없이는 투입 기록을 조회하지 않습니다.');
 
       const data = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/production/material-consumptions', {
             params: { query: { workOrderId, page, size } },
+            signal,
           }),
         ),
       );
@@ -192,9 +205,7 @@ export const useRecordedLotLabels = (lotIds: readonly number[]): RecordedLotLabe
       queryKey: materialInputScanKeys.lot(lotId),
       staleTime: Infinity,
       queryFn: async (): Promise<RecordedLotLabel> => {
-        const data = await runRequest(() =>
-          client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } }),
-        );
+        const data = await runRequest(() => getLot(client, lotId));
         return { lotId, lotNo: data.lot.lotNo, itemId: data.lot.itemId };
       },
     })),
@@ -226,11 +237,12 @@ const useIssuedLotsView = <T>(
     queryKey: materialInputScanKeys.issuedLots(workOrderId ?? 0),
     enabled: enabled && workOrderId !== null,
     select,
-    queryFn: async (): Promise<IssuedLotsView> => {
+    queryFn: async ({ signal }): Promise<IssuedLotsView> => {
       if (workOrderId === null) throw new Error('작업지시 없이는 출고 LOT 을 조회하지 않습니다.');
       const data = await runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}/issued-lots', {
           params: { path: { workOrderId } },
+          signal,
         }),
       );
       return {

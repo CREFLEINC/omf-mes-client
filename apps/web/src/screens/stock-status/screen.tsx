@@ -43,7 +43,8 @@ import { AdjustHistoryPane, type AdjustHistoryScope } from './adjust-history-pan
 import type { AdjustBalanceQuery } from './adjust-queries';
 import { RejectedResubmitDialog } from './rejected-resubmit-dialog';
 import { BalanceFilterBar } from './balance-filter-bar';
-import { BalanceTable, balanceRowKey, locationLabelOf } from './balance-table';
+import { BalanceSummary } from './balance-summary';
+import { BalanceTable, balanceRowKey, locationLabelOf, warehouseLabelOf } from './balance-table';
 import { useStockCodeList, useStockCodeNames } from './code-names';
 import { countCellStatus, type CountCellStatus, type CountLineFilter } from './count-lines';
 import { CountOpenDialog } from './count-open-dialog';
@@ -102,6 +103,7 @@ import {
   useItemOptions,
   useLocationOptions,
   useLotOptions,
+  useSelectedLot,
   usePartnerOptions,
   useUomOptions,
   useWarehouseOptions,
@@ -110,7 +112,13 @@ import {
 } from './lookups';
 import { ItemHistory } from './item-history';
 import { LotDetailPane } from './lot-detail-pane';
-import { materialStockToBalance, soleWarehouseId, toMaterialStockQuery } from './material-stock';
+import { LotPlaces } from './lot-places';
+import {
+  balanceToDetailStock,
+  materialStockToBalance,
+  soleWarehouseId,
+  toMaterialStockQuery,
+} from './material-stock';
 import { MaterialStockDetail } from './material-stock-detail';
 import { useMaterialBalances, useMaterialStocks } from './material-stock-queries';
 import { MaterialStockSummary } from './material-stock-summary';
@@ -131,6 +139,7 @@ import {
 } from './queries';
 import {
   DEFAULT_HISTORY_SORT,
+  defaultMaterialSortKey,
   defaultSortKey,
   nextHistorySortKey,
   nextMaterialSortKey,
@@ -146,7 +155,7 @@ import {
 } from './sort';
 import { TransactionLineTable } from './transaction-line-table';
 import { TransactionPane } from './transaction-pane';
-import type { BalanceView, LookupEntry, SelectOption, TransactionView } from './types';
+import type { BalanceView, HistoryLineView, LookupEntry, SelectOption } from './types';
 import { readViewAxis, toGroupByQuery, VIEW_AXES, type ViewAxis } from './view-axis';
 import { useStockCount } from './use-stock-count';
 
@@ -182,7 +191,7 @@ type DetailTab = 'info' | 'history' | 'adjust' | 'disposal';
 const EMPTY_ROWS: BalanceView[] = [];
 const EMPTY_MATERIALS: MaterialStock[] = [];
 const NOT_PICKED = '';
-const EMPTY_TRANSACTIONS: TransactionView[] = [];
+const EMPTY_TRANSACTIONS: HistoryLineView[] = [];
 
 const toSelectOptions = (
   lookup: LookupResult,
@@ -248,10 +257,32 @@ const StockStatusBody = ({
   const currentPlant = useMasterDataPlant();
   const currentPlantId = toLookupId(currentPlant.plantId);
   const isMaterial = scope === 'material' && currentPlantId !== null;
-  const isPlantPending = scope === 'material' && currentPlant.isChecking;
+  const canCount = scope !== undefined;
+  const inProgressWarehouses = useInProgressWarehouseIds(canCount);
+  const blindWarehouses = inProgressWarehouses.data?.blind;
+  const isWarehouseBlind = (rowWarehouseId: number | null): boolean =>
+    canCount &&
+    (blindWarehouses === undefined ||
+      (rowWarehouseId === null ? blindWarehouses.size > 0 : blindWarehouses.has(rowWarehouseId)));
+  const warehouses = useWarehouseOptions();
+  const plantWarehouseIds = warehouses.entries.flatMap((entry) =>
+    entry.plantId === currentPlantId ? [Number(entry.value)] : [],
+  );
+  const isScopeBlind =
+    warehouseId !== null
+      ? isWarehouseBlind(warehouseId)
+      : canCount &&
+        (blindWarehouses === undefined ||
+          warehouses.isLoading ||
+          plantWarehouseIds.some((id) => blindWarehouses.has(id)));
+  const isScopePending =
+    (currentPlant.isChecking && (scope === 'material' || warehouseId === null)) ||
+    (isMaterial && (inProgressWarehouses.isPending || warehouses.isLoading));
   const hasFinishedItem = isMaterial && filters.finishedItem !== '';
   const isMaterialList = isMaterial && view === 'item' && !hasBalanceOnlyFilter(filters);
-  const materialSortKey = readMaterialSortKey(readSortParam(searchParams), hasFinishedItem);
+  const materialSortKey =
+    readMaterialSortKey(readSortParam(searchParams), hasFinishedItem) ??
+    defaultMaterialSortKey(hasFinishedItem, isScopeBlind);
   const sortKey = readSortKey(readSortParam(searchParams), view);
   const appliedSort = isMaterialList ? materialSortKey : sortKey;
   const filterQuery = toBalanceFilterQuery(filters);
@@ -264,11 +295,11 @@ const StockStatusBody = ({
           ? { plantId: currentPlantId }
           : null;
   const materialStockQuery =
-    isMaterial && scopeQuery !== null && !isPlantPending
+    isMaterial && scopeQuery !== null && !isScopePending
       ? toMaterialStockQuery({ plantId: currentPlantId, warehouseId }, filters, materialSortKey)
       : null;
   const listQuery: BalanceListQuery | null =
-    scopeQuery === null || isPlantPending || isMaterialList
+    scopeQuery === null || isScopePending || isMaterialList
       ? null
       : {
           ...toGroupByQuery(view),
@@ -279,7 +310,10 @@ const StockStatusBody = ({
           size: pageSize,
           ...(scope === undefined || hasFinishedItem
             ? {}
-            : { itemTypeCode: [...STOCK_SCOPE_ITEM_TYPES[scope]] }),
+            : {
+                itemTypeCode:
+                  filters.itemType === '' ? [...STOCK_SCOPE_ITEM_TYPES[scope]] : [filters.itemType],
+              }),
           ...(isMaterial
             ? {
                 plantId: currentPlantId,
@@ -331,29 +365,27 @@ const StockStatusBody = ({
     void queryClient.invalidateQueries({ queryKey: lotPendingKeys.all });
     void queryClient.invalidateQueries({ queryKey: lotKeys.detail(selectedLotId) });
   };
+  const hasItemDetail = scope !== undefined && currentPlantId !== null && view === 'item';
   const explicitRow = rows.find((row) => balanceRowKey(row) === pickedRowKey) ?? null;
   const pickedRow =
     view === 'lot'
       ? null
-      : (explicitRow ?? (isMaterialList && pickedRowKey !== NOT_PICKED ? (rows[0] ?? null) : null));
-  const isMaterialDetail = isMaterialList && pickedRow !== null;
+      : (explicitRow ?? (hasItemDetail && pickedRowKey !== NOT_PICKED ? (rows[0] ?? null) : null));
+  const isItemDetail = hasItemDetail && pickedRow !== null;
   const materialScope = useMemo(
     () => (currentPlantId === null ? null : { plantId: currentPlantId, warehouseId }),
     [currentPlantId, warehouseId],
   );
   const materialBalances = useMaterialBalances(
     materialScope,
-    isMaterialDetail ? pickedRow.itemId : null,
+    isItemDetail ? pickedRow.itemId : null,
   );
-  const listedMaterial = isMaterialDetail
-    ? (materialRows.find((stock) => stock.itemId === pickedRow.itemId) ?? null)
-    : null;
   const pickedWarehouseId =
     pickedRow === null
       ? null
       : (pickedRow.warehouseId ??
         warehouseId ??
-        (isMaterialDetail ? soleWarehouseId(materialBalances.data ?? EMPTY_ROWS) : null));
+        (isItemDetail ? soleWarehouseId(materialBalances.data ?? EMPTY_ROWS) : null));
   const pickedTarget =
     pickedRow === null || pickedWarehouseId === null
       ? null
@@ -365,32 +397,17 @@ const StockStatusBody = ({
 
   const lotDetail = useLotDetail(selectedLotId);
 
-  const canCount = scope !== undefined;
   const count = useStockCount({
     enabled: canCount,
     warehouseId,
   });
   const [isOpenDialogVisible, setOpenDialogVisible] = useState(false);
   const [isHistoryDialogVisible, setHistoryDialogVisible] = useState(false);
-  const inProgressWarehouses = useInProgressWarehouseIds(canCount);
-  const blindWarehouses = inProgressWarehouses.data?.blind;
-  const isWarehouseBlind = (rowWarehouseId: number | null): boolean =>
-    canCount &&
-    (blindWarehouses === undefined ||
-      (rowWarehouseId === null ? blindWarehouses.size > 0 : blindWarehouses.has(rowWarehouseId)));
-  const plantWarehouseIds = useWarehouseOptions().entries.flatMap((entry) =>
-    entry.plantId === currentPlantId ? [Number(entry.value)] : [],
-  );
-  const isMaterialBlind =
-    warehouseId !== null
-      ? isWarehouseBlind(warehouseId)
-      : canCount &&
-        (blindWarehouses === undefined || plantWarehouseIds.some((id) => blindWarehouses.has(id)));
   const isAnyBlind = canCount && (blindWarehouses === undefined || blindWarehouses.size > 0);
   const detailWarehouseId =
     view === 'lot' ? (selectedRow?.warehouseId ?? null) : (pickedTarget?.warehouseId ?? null);
   const hideQuantities =
-    (isMaterialDetail ? isMaterialBlind : isWarehouseBlind(detailWarehouseId)) ||
+    (isItemDetail ? isScopeBlind : isWarehouseBlind(detailWarehouseId)) ||
     (canCount && detailWarehouseId === warehouseId && count.column.isBlind);
   const toast = useToast();
 
@@ -416,6 +433,8 @@ const StockStatusBody = ({
   const historySort = readHistorySortKey(searchParams.get(SELECTION_KEYS.historySort));
   const resolvedPeriod = resolveBusinessPeriod(historyPeriod);
 
+  const [includesLotSplit, setIncludesLotSplit] = useState(true);
+
   const historyScope =
     selectedLotId !== null && lotWarehouseId !== null
       ? { lotId: selectedLotId, warehouseId: lotWarehouseId }
@@ -427,6 +446,12 @@ const StockStatusBody = ({
       : {
           ...resolvedPeriod.query,
           lotId: historyScope.lotId,
+          ...(warehouseId !== null
+            ? { warehouseId }
+            : currentPlantId === null
+              ? {}
+              : { plantId: currentPlantId }),
+          ...(includesLotSplit ? {} : { excludeLotRestructure: true as const }),
           ...(historyPage > 1 ? { page: historyPage } : {}),
           size: historyPageSize,
           ...(historySort === DEFAULT_HISTORY_SORT ? {} : { sort: historySort }),
@@ -442,7 +467,6 @@ const StockStatusBody = ({
   const selectedTransaction = historyQuery === null ? null : readSelectedTransaction(searchParams);
   const transactionDetail = useTransactionDetail(selectedTransaction);
 
-  const warehouses = useWarehouseOptions();
   const inCurrentPlant = useCurrentPlantFilter();
   const locations = useLocationOptions(warehouseId);
   const locationNameOf = (locationId: number): string =>
@@ -464,6 +488,7 @@ const StockStatusBody = ({
   const itemNames = useItemNames(shownItemIds);
   const isLotNameShown = view === 'lot' || filters.lot !== '';
   const lots = useLotOptions(itemId, isLotNameShown);
+  const selectedLot = useSelectedLot(lots, toLookupId(filters.lot));
   const lineLots: ReferenceSource = {
     entries: [
       ...lots.entries,
@@ -478,6 +503,11 @@ const StockStatusBody = ({
   };
   const uoms = useUomOptions();
   const partners = usePartnerOptions();
+  const detailStock = !isItemDetail
+    ? null
+    : isMaterialList
+      ? (materialRows.find((stock) => stock.itemId === pickedRow.itemId) ?? null)
+      : balanceToDetailStock(pickedRow, describeReference(toReference(uoms, pickedRow.uomId)));
 
   const apply = (
     nextView: ViewAxis,
@@ -512,7 +542,21 @@ const StockStatusBody = ({
     apply(view, filters, nextSortKey(sortKey, next, view));
   };
 
+  const isListBlind = isScopeBlind || rows.some((row) => isWarehouseBlind(row.warehouseId));
+  const changeShowsEmpty = (showsEmpty: boolean): void => {
+    setPickedRowKey(null);
+    apply(view, { ...filters, includeZero: showsEmpty }, sortKey);
+  };
+
+  const reopenDetail = (): boolean => {
+    if (!split.detailCollapsed) return false;
+    split.toggleDetailCollapsed();
+    return true;
+  };
+
   const toggleSelectLot = (lotId: number): void => {
+    if (reopenDetail() && lotId === selectedLotId) return;
+
     const next = toSearchParams(view, filters, appliedSort, page, pageSize);
 
     if (lotId !== selectedLotId) {
@@ -531,6 +575,8 @@ const StockStatusBody = ({
   };
 
   const pickRow = (row: BalanceView | null): void => {
+    if (reopenDetail() && row === null) return;
+
     guardDrafts(() => {
       setPickedRowKey(row === null ? NOT_PICKED : balanceRowKey(row));
     });
@@ -557,7 +603,7 @@ const StockStatusBody = ({
     setSearchParams(next);
   };
 
-  const toggleSelectTransaction = (row: TransactionView): void => {
+  const toggleSelectTransaction = (row: HistoryLineView): void => {
     if (selectedLotId === null) return;
 
     const ref = { businessDate: row.businessDate, transactionId: row.inventoryTransactionId };
@@ -654,7 +700,7 @@ const StockStatusBody = ({
           hasFinishedItem={hasFinishedItem}
           isLoading={materialList.isPending}
           isBeyondLast={pageView.isBeyondLast}
-          isBlind={isMaterialBlind}
+          isBlind={isScopeBlind}
           sortKey={materialSortKey}
           pickedItemId={pickedRow?.itemId ?? null}
           onSortChange={(next) => {
@@ -680,10 +726,9 @@ const StockStatusBody = ({
           view={view}
           rows={rows}
           locationLookup={locations}
+          warehouseLookup={warehouses}
           codeNames={codeNames}
-          isLoading={
-            (list.isPending && listQuery !== null) || (isPlantPending && scopeQuery !== null)
-          }
+          isLoading={(list.isPending && listQuery !== null) || isScopePending}
           hasQuery={listQuery !== null}
           isBeyondLast={pageView.isBeyondLast}
           sortKey={sortKey}
@@ -696,9 +741,13 @@ const StockStatusBody = ({
           {...(scope === undefined
             ? {}
             : {
-                pickedRowKey: pickedRow === null ? null : pickedRowKey,
+                pickedRowKey: pickedRow === null ? null : balanceRowKey(pickedRow),
                 onPickRow: (row: BalanceView) => {
-                  pickRow(balanceRowKey(row) === pickedRowKey ? null : row);
+                  pickRow(
+                    pickedRow !== null && balanceRowKey(row) === balanceRowKey(pickedRow)
+                      ? null
+                      : row,
+                  );
                 },
               })}
           {...(showCountColumn ? { countCell } : {})}
@@ -756,7 +805,7 @@ const StockStatusBody = ({
       };
     }
     if (pickedRow === null) return null;
-    if (isMaterialDetail) {
+    if (isItemDetail) {
       return {
         kind: 'item',
         warehouseId,
@@ -875,7 +924,7 @@ const StockStatusBody = ({
           <LotDispositionActions
             target={dispositionTarget}
             scope={scope}
-            hideEmptyNote={isMaterialDetail}
+            hideEmptyNote={isItemDetail}
             {...(canDisposal && !hideQuantities ? {} : { only: 'reinstate' as const })}
           />
         )}
@@ -962,7 +1011,7 @@ const StockStatusBody = ({
     ) : null;
 
   const detailPane = (): ReactNode => {
-    if (isMaterialDetail && materialScope !== null) {
+    if (isItemDetail && materialScope !== null && scope !== undefined) {
       return (
         <MaterialStockDetail
           key={balanceRowKey(pickedRow)}
@@ -971,7 +1020,7 @@ const StockStatusBody = ({
           itemName={pickedRow.itemName ?? t.values.empty}
           scope={scope}
           stockScope={materialScope}
-          stock={listedMaterial}
+          stock={detailStock}
           productionQty={hasFinishedItem ? Number(filters.productionQty || '1') : null}
           balances={materialBalances}
           soleWarehouseId={pickedTarget?.warehouseId ?? null}
@@ -1003,6 +1052,7 @@ const StockStatusBody = ({
           locationName={
             pickedRow.locationId === null ? null : locationLabelOf(pickedRow, locations)
           }
+          warehouseName={warehouseLabelOf(pickedRow, warehouses)}
           uomLookup={uoms}
           codeNames={codeNames}
           hideQuantities={hideQuantities}
@@ -1042,7 +1092,11 @@ const StockStatusBody = ({
         row={selectedRow}
         detail={lotDetail.data}
         codeNames={codeNames}
-        isStacked={isStacked}
+        places={
+          scope !== undefined && currentPlantId !== null ? (
+            <LotPlaces plantId={currentPlantId} lotId={selectedLotId} warehouses={warehouses} />
+          ) : undefined
+        }
         today={new Date(list.dataUpdatedAt)}
         uomLookup={uoms}
         partnerLookup={partners}
@@ -1108,7 +1162,7 @@ const StockStatusBody = ({
         disabled={!hasQuery}
         onClick={() => {
           void list.refetch();
-          if (isMaterialDetail) void queryClient.invalidateQueries({ queryKey: balanceKeys.all });
+          if (isItemDetail) void queryClient.invalidateQueries({ queryKey: balanceKeys.all });
 
           if (selectedLotId !== null) void lotDetail.refetch();
           if (historyQuery !== null) void history.refetch();
@@ -1126,7 +1180,13 @@ const StockStatusBody = ({
       <section className="pane" aria-label={t.panes.history}>
         <TransactionPane
           appliedPeriod={historyPeriod}
+          target={selectedRow ?? undefined}
           rows={historyRows}
+          includesLotSplit={includesLotSplit}
+          onChangeLotSplit={(includes) => {
+            setIncludesLotSplit(includes);
+            applyHistory(historyPeriod);
+          }}
           isLoading={history.isPending && historyQuery !== null}
           hasQuery={historyQuery !== null}
           pageView={historyPageView}
@@ -1249,7 +1309,10 @@ const StockStatusBody = ({
       label: view === 'lot' ? t.detailTabs.info : t.detailTabs.stockInfo,
       content: detailTab === 'info' ? detailPane() : null,
     },
-    ...(isMaterialDetail && !hideQuantities
+    ...(scope !== undefined &&
+    pickedRow !== null &&
+    (isItemDetail || view === 'location') &&
+    !hideQuantities
       ? [
           {
             value: 'history',
@@ -1257,10 +1320,14 @@ const StockStatusBody = ({
             content:
               detailTab === 'history' ? (
                 <ItemHistory
-                  key={`${String(pickedRow.itemId)}:${String(warehouseId)}`}
+                  key={`${balanceRowKey(pickedRow)}:${String(warehouseId)}`}
+                  target={pickedRow}
                   itemId={pickedRow.itemId}
+                  plantId={currentPlantId}
                   warehouseId={warehouseId}
-                  knownLots={materialBalances.data ?? EMPTY_ROWS}
+                  lotId={pickedRow.lotId}
+                  locationId={pickedRow.locationId}
+                  knownLots={isItemDetail ? (materialBalances.data ?? EMPTY_ROWS) : [pickedRow]}
                   items={items}
                   warehouses={warehouses}
                   uoms={uoms}
@@ -1373,7 +1440,7 @@ const StockStatusBody = ({
         <BalanceFilterBar
           appliedFilters={filters}
           warehouseOptions={plantWarehouseOptions}
-          lotOptions={toSelectOptions(lots)}
+          selectedLot={selectedLot}
           locationOptions={selectableLookupOptions(
             draftLocations,
             draftWarehouse === filters.warehouse ? filters.location : '',
@@ -1401,7 +1468,14 @@ const StockStatusBody = ({
             item: describeReference(
               toReference(itemId === null ? items : (itemNames.get(itemId) ?? items), itemId),
             ),
-            lot: describeReference(toReference(lots, toLookupId(filters.lot))),
+            lot: describeReference(
+              toReference(
+                selectedLot === null
+                  ? lots
+                  : { entries: [selectedLot], isError: false, isLoading: false },
+                toLookupId(filters.lot),
+              ),
+            ),
             location: describeReference(toReference(locations, toLookupId(filters.location))),
             qualityStatus: codeNames.quality(filters.qualityStatus),
             inventoryStatus: codeNames.inventory(filters.inventoryStatus),
@@ -1412,14 +1486,17 @@ const StockStatusBody = ({
           refreshSlot={refreshSlot}
           finishedItemPlantId={isMaterial ? String(currentPlantId) : null}
           alwaysShowsZero={isMaterialList}
+          hasStockChips={scope === 'product'}
           referencesFailed={filterReferences.some((reference) => reference.isError)}
           onRetryReferences={retryFilterReferences}
           onSearch={(nextFilters) => {
+            const isSameFinishedItem = nextFilters.finishedItem === filters.finishedItem;
+
             setPickedRowKey(null);
             apply(
               view,
-              nextFilters,
-              nextFilters.finishedItem === filters.finishedItem ? appliedSort : null,
+              isSameFinishedItem ? nextFilters : { ...nextFilters, stockStatus: '' },
+              isSameFinishedItem ? appliedSort : null,
             );
           }}
           onRemoveFilter={(key) => {
@@ -1520,12 +1597,23 @@ const StockStatusBody = ({
                   data={materialList.data}
                   query={materialStockQuery}
                   hasFinishedItem={hasFinishedItem}
-                  isBlind={isMaterialBlind}
+                  isBlind={isScopeBlind}
                   status={filters.stockStatus}
                   onStatusChange={(stockStatus) => {
                     setPickedRowKey(null);
                     apply(view, { ...filters, stockStatus }, materialSortKey);
                   }}
+                />
+              )}
+              {scope !== undefined && listQuery !== null && !isListBlind && (
+                <BalanceSummary
+                  scope={scope}
+                  view={view}
+                  query={listQuery}
+                  total={list.data?.page.total ?? 0}
+                  names={{ uoms, warehouses, codeNames }}
+                  showsEmpty={filters.includeZero}
+                  {...(scope === 'product' ? { onShowsEmptyChange: changeShowsEmpty } : {})}
                 />
               )}
               {canCount && warehouseId !== null && (

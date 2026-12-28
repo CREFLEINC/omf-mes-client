@@ -24,8 +24,12 @@ export const messageKeys = {
   detail: (id: number | null) => ['integration-messages', 'detail', id] as const,
 };
 
-const fetchMessageList = (client: Client, query: MessageListQuery): Promise<MessageListResult> =>
-  runRequest(() => client.GET('/integration/messages', { params: { query } }));
+const fetchMessageList = (
+  client: Client,
+  query: MessageListQuery,
+  signal?: AbortSignal,
+): Promise<MessageListResult> =>
+  runRequest(() => client.GET('/integration/messages', { params: { query }, signal }));
 
 export const useMessageList = (
   query: MessageListQuery | null,
@@ -35,12 +39,12 @@ export const useMessageList = (
   return useQuery({
     queryKey: messageKeys.list(query),
     enabled: query !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (query === null) {
         throw new Error('기간을 정하기 전에는 목록을 조회하지 않습니다.');
       }
 
-      return fetchMessageList(client, query);
+      return fetchMessageList(client, query, signal);
     },
   });
 };
@@ -58,12 +62,12 @@ export const useFilterOptions = (period: PeriodQuery | null): FilterOptionsResul
   const options = useQuery({
     queryKey: messageKeys.options(period),
     enabled: period !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (period === null) {
         throw new Error('기간을 정하기 전에는 선택지를 조회하지 않습니다.');
       }
 
-      return fetchMessageList(client, period);
+      return fetchMessageList(client, period, signal);
     },
   });
 
@@ -99,7 +103,7 @@ export const useMessageDetail = (id: number | null): UseQueryResult<MessageDetai
   return useQuery({
     queryKey: messageKeys.detail(id),
     enabled: id !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (id === null) {
         throw new Error('메시지를 고르기 전에는 상세를 조회하지 않습니다.');
       }
@@ -107,6 +111,7 @@ export const useMessageDetail = (id: number | null): UseQueryResult<MessageDetai
       const data = await runRequest(() =>
         client.GET('/integration/messages/{integrationMessageId}', {
           params: { path: { integrationMessageId: id } },
+          signal,
         }),
       );
 

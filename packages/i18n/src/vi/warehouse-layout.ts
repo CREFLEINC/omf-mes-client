@@ -98,7 +98,6 @@ export const warehouseLayout: Translated<typeof ko.warehouseLayout> = {
     empty: 'Không có tồn kho',
     loadFailed: 'Không tải được tồn kho.',
     retry: 'Thử lại',
-    truncated: 'Chỉ hiển thị một phần tồn kho.',
   },
 
   locations: {

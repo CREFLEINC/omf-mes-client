@@ -248,7 +248,7 @@
   padding: 0 var(--space-2, 8px);
   border: 1.5px solid var(--outline-variant);
   border-radius: var(--radius-md);
-  background: var(--surface);
+  background: var(--pda-field-surface);
 }
 
 .transfer-tally__field:focus-within {
@@ -303,6 +303,16 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4, 16px);
+}
+
+.stock-transfer__cancel-open {
+  align-self: flex-end;
+}
+
+.stock-transfer__limit {
+  margin: 0;
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
 }
 
 .stock-transfer__arrivals {

@@ -21,6 +21,8 @@ export const popDirectLotLabel: Translated<typeof ko.popDirectLotLabel> = {
     lookupFailed: 'Không tìm được LOT. Hãy kiểm tra kết nối rồi quét lại.',
     recentOnly: (count: number) =>
       `Chỉ hiển thị ${String(count)} LOT in gần nhất. LOT cũ hơn, hãy quét nhãn.`,
+    cutOff: (count: number) =>
+      `Có quá nhiều LOT nên chỉ hiển thị ${count.toLocaleString('ko-KR')} LOT.`,
   },
   warehouse: {
     label: 'Kho',

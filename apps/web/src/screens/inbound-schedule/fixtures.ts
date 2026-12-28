@@ -50,6 +50,8 @@ const BASE_LINE: InboundScheduleLine = {
   erpCustomsClearanceFetchedAt: null,
   receiptStatusCode: 'NOT_STARTED',
   receivingInboundLots: [],
+  shortageQty: 0,
+  shortageDate: null,
 };
 
 export const scheduleLine = (

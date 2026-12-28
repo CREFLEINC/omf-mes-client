@@ -1,4 +1,4 @@
-import type { Ref } from 'react';
+import { useRef, type Ref } from 'react';
 
 import { POP_SCAN_ATTR } from '../pop-scan-capture';
 
@@ -18,28 +18,42 @@ export const PcSearchField = ({
   isLocked?: boolean;
   onChange: (value: string) => void;
   onSubmit: () => void;
-}) => (
-  <label className="psi-cell is-search">
-    {label}
-    <input
-      {...{ [POP_SCAN_ATTR]: '' }}
-      ref={inputRef}
-      type="text"
-      className="psi-input"
-      autoComplete="off"
-      autoFocus
-      placeholder={placeholder}
-      value={value}
-      disabled={isLocked}
-      onChange={(event) => {
-        onChange(event.target.value);
-      }}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' && !event.nativeEvent.isComposing) onSubmit();
-      }}
-    />
-  </label>
-);
+}) => {
+  const submitted = useRef<string | null>(null);
+
+  return (
+    <label className="psi-cell is-search">
+      {label}
+      <input
+        {...{ [POP_SCAN_ATTR]: '' }}
+        ref={inputRef}
+        type="text"
+        className="psi-input"
+        autoComplete="off"
+        autoFocus
+        placeholder={placeholder}
+        value={value}
+        disabled={isLocked}
+        onChange={(event) => {
+          submitted.current = null;
+          onChange(event.target.value);
+        }}
+        onMouseDown={(event) => {
+          if (submitted.current !== value || value === '') return;
+          submitted.current = null;
+          event.preventDefault();
+          event.currentTarget.focus();
+          event.currentTarget.select();
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+          submitted.current = value;
+          onSubmit();
+        }}
+      />
+    </label>
+  );
+};
 
 export const PcSearchTools = ({
   resetLabel,

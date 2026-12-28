@@ -304,12 +304,18 @@
   gap: 0 16px;
 }
 
-.home-issues .hir-due.is-late :is(b, span) {
+.home-issues .hir-due.is-late b {
   color: var(--pu-bad);
 }
 
-.home-issues .hir-due.is-today :is(b, span) {
+.home-issues .hir-due.is-today b {
   color: var(--pu-info);
+}
+
+.home-issues td span.hir-urgent {
+  display: block;
+  color: var(--pu-warn);
+  font-weight: 700;
 }
 
 .home-issues td.hir-none {

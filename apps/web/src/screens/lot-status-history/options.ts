@@ -3,7 +3,8 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { codeValueName } from '../../patterns/master-name';
-import { runRequest } from '../../patterns/request';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
+import type { SharedMasterReader } from '../../patterns/shared-master-list';
 
 export const LOT_TYPE_GROUP_CODE = 'LOT_TYPE';
 export const LOT_STATUS_GROUP_CODE = 'LOT_STATUS';
@@ -36,22 +37,16 @@ export const lotCodeKeys = {
 type Client = ApiClient['client'];
 
 const fetchLotCodeOptions = async (
+  reader: SharedMasterReader,
   client: Client,
   codeGroupCode: LotCodeGroupCode,
 ): Promise<LotCodeOptionsResult> => {
-  const data = await runRequest(() =>
-    client.GET('/mdm/code-values', {
-      params: {
-        query: {
-          codeGroupCode,
-          ...(codeGroupCode === LOT_HOLD_REASON_GROUP_CODE ||
-          codeGroupCode === WIP_ADJUST_REASON_GROUP_CODE
-            ? { includeInactive: true }
-            : {}),
-        },
-      },
-    }),
-  );
+  const data = await fetchCodeValueList(reader, client, {
+    codeGroupCode,
+    includeInactive:
+      codeGroupCode === LOT_HOLD_REASON_GROUP_CODE ||
+      codeGroupCode === WIP_ADJUST_REASON_GROUP_CODE,
+  });
 
   return {
     items: data.items.map((item) => ({
@@ -72,7 +67,7 @@ export const useLotCodeOptions = (
 
   return useQuery({
     queryKey: lotCodeKeys.values(codeGroupCode),
-    queryFn: () => fetchLotCodeOptions(client, codeGroupCode),
+    queryFn: (context) => fetchLotCodeOptions(context, client, codeGroupCode),
   });
 };
 

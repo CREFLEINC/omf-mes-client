@@ -11,6 +11,7 @@ import { messages } from '@omf-mes/i18n';
 import { useId, useState, type ReactNode } from 'react';
 
 import { UsageChip } from '../../patterns/usage-chip';
+import type { PagedSource } from '../../patterns/select';
 import type { ApproverOption } from './approver-options';
 import { DisabledAction } from './disabled-action';
 import { describeApprover } from './lookups';
@@ -35,8 +36,7 @@ export interface StepPaneProps {
   isLoading: boolean;
   loadError: ReactNode;
   banner: ReactNode;
-  approverOptions: ApproverOption[];
-  approverNote?: string;
+  approverSource: PagedSource;
   isLocked: boolean;
   saveDisabledReason: string | null;
   onAdd: (approver: ApproverOption) => void;
@@ -50,8 +50,7 @@ export const StepPane = ({
   isLoading,
   loadError,
   banner,
-  approverOptions,
-  approverNote,
+  approverSource,
   isLocked,
   saveDisabledReason,
   onAdd,
@@ -59,11 +58,10 @@ export const StepPane = ({
   onReorder,
   onSave,
 }: StepPaneProps) => {
-  const [approverValue, setApproverValue] = useState('');
+  const [selectedApprover, setSelectedApprover] = useState<ApproverOption | null>(null);
   const [isAdding, setIsAdding] = useState(false);
   const removeReasonId = useId();
 
-  const selectedApprover = approverOptions.find((option) => option.value === approverValue) ?? null;
   const addDisabledReason = stepAddBlockedReason(selectedApprover);
   const removeDisabledReason = stepRemoveBlockedReason(drafts?.length ?? 0);
   const duplicated = duplicateApproverIds(drafts ?? []);
@@ -177,12 +175,12 @@ export const StepPane = ({
     if (selectedApprover === null) return;
 
     onAdd(selectedApprover);
-    setApproverValue('');
+    setSelectedApprover(null);
     setIsAdding(false);
   };
 
   const handleCancelAdd = (): void => {
-    setApproverValue('');
+    setSelectedApprover(null);
     setIsAdding(false);
   };
 
@@ -225,11 +223,12 @@ export const StepPane = ({
             required
             label={t.fields.approverSelect}
             placeholder={t.fields.approverPlaceholder}
-            options={approverOptions}
-            value={approverValue}
-            note={approverNote}
+            options={[]}
+            paged={approverSource}
+            value={selectedApprover?.value ?? ''}
             disabled={isLocked}
-            onChange={setApproverValue}
+            onChange={() => undefined}
+            onOptionChange={(option) => setSelectedApprover(option.data as ApproverOption)}
           />
 
           <div className="field-cell field-cell-unlabeled approval-route-step-add-actions">

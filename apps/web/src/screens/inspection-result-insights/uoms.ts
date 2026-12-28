@@ -1,3 +1,4 @@
+import { getItem } from '@omf-mes/api-client';
 import { useQuery } from '@tanstack/react-query';
 
 import type { InspectionInsightFilters } from './filters';
@@ -5,6 +6,7 @@ import { useInspectionResults } from './queries';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
 
 export const useItemUomCode = (itemId: string): string | null => {
   const { client } = useApiClient();
@@ -13,8 +15,7 @@ export const useItemUomCode = (itemId: string): string | null => {
   const item = useQuery({
     queryKey: ['inspection-result-insights', 'item', id],
     enabled: hasItem,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/items/{itemId}', { params: { path: { itemId: id } } })),
+    queryFn: () => runRequest(() => getItem(client, id)),
   });
   const uomCodeOf = useUomCodeOf(hasItem);
 
@@ -27,10 +28,8 @@ export const useUomCodeOf = (isEnabled = true): ((uomId: number | undefined) => 
   const uoms = useQuery({
     queryKey: ['inspection-result-insights', 'uoms'],
     enabled: isEnabled,
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/uoms', { params: { query: { includeInactive: true, size: 200 } } }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchUomList(context, client);
       return new Map(data.items.map((uom) => [uom.uomId, uom.uomCode]));
     },
   });

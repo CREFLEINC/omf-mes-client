@@ -1,3 +1,4 @@
+import type { PickingOrderProgress } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
@@ -8,6 +9,7 @@ import {
   PcGrid,
   PcItemSpec,
   PcLoadFailed,
+  PcPageNav,
   PcSearchField,
   PcSearchTools,
   PcSection,
@@ -15,35 +17,36 @@ import {
   pcMidColumn,
   pcQtyColumn,
   pcTextColumn,
+  rowsBefore,
   usePaused,
+  usePcPage,
   usePcRowKeys,
   usePcShortcuts,
   type PcColumn,
   PcSplit,
 } from '../../patterns/pop-pc';
 import { PuScreen } from '../../patterns/pop-uniform';
-import { issueRequestRowsOf, type IssueRequestRow } from '../pop-home/issue-requests';
+import { issueRequestRowOf, type IssueRequestRow } from '../pop-home/issue-requests';
 import { useLocationNames } from '../pop-location-label/use-location-names';
 import { useUomCodes } from '../pop-stock-inquiry/queries';
 import type { UnitPeriod } from '../pop-work-history/period';
 import { PeriodField } from '../pop-work-history/period-field';
 import { issueRequestColumns } from './columns';
 import {
-  filterRequests,
   REQUEST_STATES,
   requestItemsOf,
   requestPlacesOf,
   type RequestItem,
   type RequestPlace,
-  type RequestStateChoice,
 } from './model';
-import { DONE_LIMIT, issueRequestKeys, useRequestDetail, useRequestList } from './queries';
+import { issueRequestKeys, SEARCH_MAX_LENGTH, useRequestDetail, useRequestList } from './queries';
 
 const t = messages.popIssueRequests;
 const home = messages.popChrome.home;
 const stock = messages.popStockInquiry;
 
 const ROW_PAUSE_MS = 120;
+const SEARCH_PAUSE_MS = 250;
 
 const itemState = (item: RequestItem, isDone: boolean) => {
   if (isDone || item.remainingQty === 0) return { text: t.items.done, tone: undefined };
@@ -58,20 +61,23 @@ export const PcIssueRequests = ({ warehouseId }: { warehouseId: number | null })
   const queryClient = useQueryClient();
   const uomOf = useUomCodes();
   const placeNameOf = useLocationNames(warehouseId);
-  const [state, setState] = useState<RequestStateChoice>('OPEN');
+  const [state, setState] = useState<PickingOrderProgress>('OPEN');
   const [due, setDue] = useState<UnitPeriod | null>(null);
   const [q, setQ] = useState('');
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [itemId, setItemId] = useState<number | null>(null);
 
-  const isDone = state === 'DONE';
-  const list = useRequestList(warehouseId, isDone);
-  const sorted = useMemo(() => {
-    const rows = issueRequestRowsOf(list.data?.orders ?? [], plantToday());
+  const settledQ = usePaused(q.trim().slice(0, SEARCH_MAX_LENGTH), SEARCH_PAUSE_MS);
+  const criteria = { progress: state, due, q: settledQ };
+  const page = usePcPage(criteria, () => {
+    select(null);
+  });
+  const list = useRequestList(warehouseId, criteria, page);
+  const rows = useMemo(() => {
+    const today = plantToday();
 
-    return isDone ? rows.reverse() : rows;
-  }, [list.data, isDone]);
-  const rows = useMemo(() => filterRequests(sorted, { state, due, q }), [sorted, state, due, q]);
+    return (list.data?.orders ?? []).map((order) => issueRequestRowOf(order, today));
+  }, [list.data]);
   const openId = rows.some((row) => row.pickingOrderId === selectedId) ? selectedId : null;
   const openRow = rows.find((row) => row.pickingOrderId === openId);
   const settledId = usePaused(openId, ROW_PAUSE_MS);
@@ -101,7 +107,7 @@ export const PcIssueRequests = ({ warehouseId }: { warehouseId: number | null })
     setState('OPEN');
     setDue(null);
     setQ('');
-    select(null);
+    page.onPage(1);
   };
 
   usePcShortcuts({ F8: refresh });
@@ -110,7 +116,7 @@ export const PcIssueRequests = ({ warehouseId }: { warehouseId: number | null })
   const itemColumns: PcColumn<RequestItem>[] = [
     pcMidColumn('no', stock.columns.no, 44, (_row, index) => index + 1),
     pcMidColumn('state', t.state, 90, (row) => {
-      const { text, tone } = itemState(row, isDone);
+      const { text, tone } = itemState(row, openRow?.isDone === true);
 
       return <span className={tone}>{text}</span>;
     }),
@@ -126,7 +132,7 @@ export const PcIssueRequests = ({ warehouseId }: { warehouseId: number | null })
       key: 'itemSpec',
       header: messages.common.itemSpec,
       width: 140,
-      render: (row) => <PcItemSpec of={{ itemCode: row.itemCode }} />,
+      render: (row) => <PcItemSpec spec={row.itemSpec} />,
     },
   ];
 
@@ -194,21 +200,17 @@ export const PcIssueRequests = ({ warehouseId }: { warehouseId: number | null })
             title={t.list}
             head={
               list.data === undefined ? null : (
-                <>
-                  <span className="psi-note">{home.issueCount(rows.length)}</span>
-                  {list.data.truncated ? (
-                    <span className="psi-note">{t.onlyRecent(DONE_LIMIT)}</span>
-                  ) : null}
-                </>
+                <span className="psi-note">{home.issueCount(list.data.total)}</span>
               )
             }
+            pages={<PcPageNav of={page} total={list.data?.total} />}
           >
             <PcGrid
-              key={state}
+              key={`${state}|${due?.from ?? ''}|${due?.to ?? ''}|${settledQ}|${String(page.page)}`}
               label={t.list}
               storageKey="omf-mes:pop-pc:columns:issue-requests"
               columns={[
-                ...issueRequestColumns(isDone),
+                ...issueRequestColumns(rowsBefore(page)),
                 pcTextColumn<IssueRequestRow>(
                   'requestNo',
                   t.requestNo,

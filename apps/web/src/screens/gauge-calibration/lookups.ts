@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
 import type { LookupEntry, PageMeta } from './types';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 const t = messages.gaugeCalibration;
 
@@ -35,9 +36,14 @@ export const useEquipmentOptions = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.equipments,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/equipments', { params: { query: { calibrationRequired: true } } }),
+    queryFn: ({ signal }) =>
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/equipments', {
+            params: { query: { calibrationRequired: true, page, size } },
+            signal,
+          }),
+        ),
       ),
   });
 

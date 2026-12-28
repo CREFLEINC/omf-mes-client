@@ -2,6 +2,7 @@ import type { components } from '@omf-mes/api-client';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { masterName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
 import type { CloseAdjustment, IssuedLotRow, TransferTargets } from './lines';
@@ -20,7 +21,6 @@ export const fieldReturnKeys = {
 };
 
 export const SCRAP_REASON_GROUP_CODE = 'SCRAP_REASON';
-const SCRAP_REASON_SIZE = 50;
 const SCRAP_REASON_STALE_MS = 5 * 60 * 1000;
 
 export interface ScrapReason {
@@ -35,12 +35,10 @@ export const useScrapReasons = (enabled: boolean) => {
     queryKey: fieldReturnKeys.scrapReasons,
     enabled,
     staleTime: SCRAP_REASON_STALE_MS,
-    queryFn: async (): Promise<ScrapReason[]> => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: SCRAP_REASON_GROUP_CODE, size: SCRAP_REASON_SIZE } },
-        }),
-      );
+    queryFn: async (context): Promise<ScrapReason[]> => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: SCRAP_REASON_GROUP_CODE,
+      });
       return data.items.map((item) => ({ code: item.code, name: masterName(item, item.codeName) }));
     },
   });
@@ -59,7 +57,7 @@ export const useFieldReturnWorkOrders = (q: string) => {
 
   return useQuery({
     queryKey: fieldReturnKeys.workOrders(query),
-    queryFn: async (): Promise<FieldReturnWorkOrderList> => {
+    queryFn: async ({ signal }): Promise<FieldReturnWorkOrderList> => {
       const common = {
         ...(query === '' ? {} : { q: query }),
         fieldReturn: true,
@@ -70,10 +68,14 @@ export const useFieldReturnWorkOrders = (q: string) => {
         runRequest(() =>
           client.GET('/production/work-orders', {
             params: { query: { statusCode: 'CLOSED', finalized: false, ...common } },
+            signal,
           }),
         ),
         runRequest(() =>
-          client.GET('/production/work-orders', { params: { query: { open: true, ...common } } }),
+          client.GET('/production/work-orders', {
+            params: { query: { open: true, ...common } },
+            signal,
+          }),
         ),
       ]);
       const read = settled.flatMap((result) =>
@@ -100,10 +102,11 @@ export const useFieldReturnWorkOrder = (workOrderId: number | null) => {
   return useQuery({
     queryKey: fieldReturnKeys.workOrder(workOrderId ?? 0),
     enabled: workOrderId !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}', {
           params: { path: { workOrderId: workOrderId ?? 0 } },
+          signal,
         }),
       ),
   });
@@ -115,10 +118,11 @@ export const useFieldReturnLots = (workOrderId: number | null, enabled: boolean)
   return useQuery({
     queryKey: fieldReturnKeys.lots(workOrderId ?? 0),
     enabled: enabled && workOrderId !== null,
-    queryFn: async (): Promise<IssuedLotRow[]> => {
+    queryFn: async ({ signal }): Promise<IssuedLotRow[]> => {
       const data = await runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}/issued-lots', {
           params: { path: { workOrderId: workOrderId ?? 0 } },
+          signal,
         }),
       );
       return data.items;
@@ -131,10 +135,11 @@ export const useTransferTargets = (workOrderId: number, lotId: number) => {
 
   return useQuery({
     queryKey: fieldReturnKeys.transferTargets(workOrderId, lotId),
-    queryFn: (): Promise<TransferTargets> =>
+    queryFn: ({ signal }): Promise<TransferTargets> =>
       runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}/transfer-targets', {
           params: { path: { workOrderId }, query: { lotId } },
+          signal,
         }),
       ),
   });
@@ -146,10 +151,11 @@ export const useTransferTargetsOfLots = (workOrderId: number, lotIds: readonly n
   return useQueries({
     queries: lotIds.map((lotId) => ({
       queryKey: fieldReturnKeys.transferTargets(workOrderId, lotId),
-      queryFn: (): Promise<TransferTargets> =>
+      queryFn: ({ signal }): Promise<TransferTargets> =>
         runRequest(() =>
           client.GET('/production/work-orders/{workOrderId}/transfer-targets', {
             params: { path: { workOrderId }, query: { lotId } },
+            signal,
           }),
         ),
     })),
@@ -162,10 +168,11 @@ export const useFieldReturnTransfers = (workOrderId: number) => {
   return useQuery({
     queryKey: fieldReturnKeys.transfers(workOrderId),
     retry: false,
-    queryFn: async (): Promise<CloseAdjustment[]> => {
+    queryFn: async ({ signal }): Promise<CloseAdjustment[]> => {
       const data = await runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}/close-adjustments', {
           params: { path: { workOrderId }, query: { workHistory: true, kind: 'TRANSFER' } },
+          signal,
         }),
       );
       return data.items;

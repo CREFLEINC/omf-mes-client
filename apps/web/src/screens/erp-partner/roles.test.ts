@@ -4,13 +4,7 @@ import { formatRoles, isRoleCode, roleLabel } from './roles';
 
 describe('거래처 역할 표시', () => {
   it('어휘 다섯을 먼저 세우고 같은 코드는 한 번만 낸다', () => {
-    expect(
-      formatRoles([
-        { roleTypeCode: 'SUPPLIER' },
-        { roleTypeCode: 'CUSTOMER' },
-        { roleTypeCode: 'SUPPLIER' },
-      ]),
-    ).toBe('고객사, 공급사');
+    expect(formatRoles(['SUPPLIER', 'CUSTOMER', 'SUPPLIER'])).toBe('고객사, 공급사');
   });
 
   it('어휘 밖 코드는 서버 이름, 없으면 코드값 그대로 낸다', () => {

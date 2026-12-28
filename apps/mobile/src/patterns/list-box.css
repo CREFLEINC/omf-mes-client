@@ -29,3 +29,9 @@
 .list-box--rows > li > :focus-visible {
   outline-offset: -2px;
 }
+
+.list-cut-off {
+  margin: 0;
+  color: var(--on-surface-muted, inherit);
+  text-align: center;
+}

@@ -1,8 +1,9 @@
-import type { ApiClient } from '@omf-mes/api-client';
+import { getItem, getLot, type ApiClient } from '@omf-mes/api-client';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 type Client = ApiClient['client'];
 
@@ -18,17 +19,13 @@ interface ItemLabel {
 }
 
 const fetchItemLabel = async (client: Client, itemId: number): Promise<ItemLabel> => {
-  const data = await runRequest(() =>
-    client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } }),
-  );
+  const data = await runRequest(() => getItem(client, itemId));
 
   return { code: data.item.itemCode, name: data.item.itemName };
 };
 
 const fetchLotNo = async (client: Client, lotId: number): Promise<string> => {
-  const data = await runRequest(() =>
-    client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } }),
-  );
+  const data = await runRequest(() => getLot(client, lotId));
 
   return data.lot.lotNo;
 };
@@ -38,9 +35,9 @@ interface UomView {
   decimalScale: number;
 }
 
-const fetchUoms = async (client: Client): Promise<Map<number, UomView>> => {
-  const data = await runRequest(() =>
-    client.GET('/mdm/uoms', { params: { query: { size: 200 } } }),
+const fetchUoms = async (client: Client, signal?: AbortSignal): Promise<Map<number, UomView>> => {
+  const data = await fetchAllPages((page, size) =>
+    runRequest(() => client.GET('/mdm/uoms', { params: { query: { page, size } }, signal })),
   );
 
   return new Map(
@@ -81,7 +78,7 @@ export const useReferenceLabels = (
 
   const uoms = useQuery({
     queryKey: referenceLabelKeys.uoms,
-    queryFn: () => fetchUoms(client),
+    queryFn: ({ signal }) => fetchUoms(client, signal),
   });
 
   const items = new Map(

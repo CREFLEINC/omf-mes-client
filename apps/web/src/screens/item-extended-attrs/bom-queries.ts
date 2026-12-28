@@ -25,7 +25,7 @@ export const useBomComponentDetail = (
   return useQuery({
     queryKey: bomKeys.component(bomId ?? 0, bomComponentId ?? 0),
     enabled: bomId !== null && bomComponentId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (bomId === null || bomComponentId === null) {
         throw new Error('편집 창을 열기 전에는 구성품 상세를 조회하지 않습니다.');
       }
@@ -33,6 +33,7 @@ export const useBomComponentDetail = (
       return runRequest(() =>
         client.GET('/planning/boms/{bomId}/components/{bomComponentId}', {
           params: { path: { bomId, bomComponentId } },
+          signal,
         }),
       );
     },

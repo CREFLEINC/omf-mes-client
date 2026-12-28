@@ -29,7 +29,7 @@ const DESTINATION_TYPE_IS_NARROWED: DestinationTypeIsNarrowed = true;
 const isDestinationTypeCode = (value: string): value is DestinationTypeCode =>
   Object.hasOwn(DESTINATION_TYPE_CODES, value);
 
-export const POST_IMMEDIATELY = true;
+export const POST_IMMEDIATELY = false;
 
 export interface ReturnLineInput {
   itemId: number;
@@ -160,6 +160,15 @@ export const toGoodsIssueRequest = (input: ReturnRequestInput): GoodsIssueCreate
     lines: input.lines.map(toLine),
   };
 };
+
+const contentOf = (body: GoodsIssueCreate): string =>
+  JSON.stringify({ ...body, occurredAt: undefined });
+
+export const toResendable = (
+  previous: GoodsIssueCreate | null,
+  next: GoodsIssueCreate,
+): GoodsIssueCreate =>
+  previous !== null && contentOf(previous) === contentOf(next) ? previous : next;
 
 const toLine = (line: ReturnLineInput): GoodsIssueLineUpsert => ({
   itemId: line.itemId,

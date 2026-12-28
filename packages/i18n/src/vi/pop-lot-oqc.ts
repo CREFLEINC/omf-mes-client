@@ -22,6 +22,7 @@ export const popLotOqc = {
     qtyLine: (qty: string, uom: string): string => `${qty} ${uom}`,
     lastInspected: 'Kiểm tra gần nhất',
     lastJudgment: (round: number, judgment: string): string => `Lần ${String(round)} ${judgment}`,
+    lastRemoval: 'Đánh giá trước',
   },
 
   blocked: {
@@ -67,16 +68,18 @@ export const popLotOqc = {
     section: 'Hạng mục kiểm tra',
     empty: 'Hãy quét LOT khác',
     judgment: 'Đánh giá',
+    xrfNotRecorded: (count: number): string =>
+      `${String(count)} hạng mục XRF không nhập được trên POP nên không được ghi nhận. Nếu cần lưu giá trị XRF, hãy đánh giá tại OQC trên web quản lý.`,
     reason: 'Lý do kiểm tra lại',
     reasonHelp: (judgment: string): string => `Cần vì đánh giá trước là ${judgment}`,
     reasonPlaceholder: 'Chọn lý do',
     reasonLoadFailed: 'Không tải được lý do kiểm tra lại.',
-    defects: 'Lý do không đạt',
+    defects: 'Số lượng lỗi thực tế',
     defectsOptional: 'Tùy chọn',
     defectCode: 'Mã lỗi',
     defectQty: 'Số lượng',
-    defectAdd: 'Thêm lý do',
-    defectRemove: 'Bỏ lý do',
+    defectAdd: 'Thêm lỗi',
+    defectRemove: 'Xóa dòng này',
     defectsLoadFailed: 'Không tải được mã lỗi.',
   },
 
@@ -89,8 +92,7 @@ export const popLotOqc = {
     measurement: 'Hãy kiểm tra giá trị hạng mục kiểm tra',
     judgment: 'Hãy chọn đánh giá',
     reason: 'Hãy chọn lý do kiểm tra lại',
-    defects: 'Lý do không đạt cần nhập cả mã lỗi và số lượng',
-    xrf: 'Tiêu chuẩn có kiểm tra XRF nên kiểm tra tại OQC xuất hàng trên web quản lý',
+    defects: 'Hãy nhập cả mã lỗi và số lượng lỗi',
     ready: 'Có thể lưu đánh giá',
     readyWithMissing: (count: number): string =>
       `${String(count)} hạng mục bắt buộc chưa có OK/NG sẽ không được ghi nhận. Vẫn có thể lưu`,
@@ -111,12 +113,100 @@ export const popLotOqc = {
     submit: 'Lưu',
   },
 
+  removal: {
+    title: 'Lấy hàng lỗi ra và bù hàng',
+    removedQty: 'Số lượng lấy ra khỏi LOT',
+    removedHint: (total: string): string => `Lỗi thực tế ${total}. Nếu không lấy ra thì nhập 0`,
+    location: 'Vị trí có hàng cần lấy ra',
+    locationPlaceholder: 'Chọn vị trí',
+    refill: 'LOT lấy hàng bù',
+    refillHint: 'Hãy quét nhãn LOT đã lấy hàng. Có thể lưu mà không bù hàng.',
+    scan: 'Nhãn LOT đã lấy hàng',
+    columns: {
+      lotNo: 'LOT',
+      location: 'Vị trí',
+      available: 'Còn lại',
+      qty: 'Số lượng lấy',
+    },
+    recommended: 'Gợi ý',
+    needsScan: 'Chưa quét',
+    manyLocations: (count: number): string => `${String(count)} vị trí`,
+    qtyOf: (lotNo: string): string => `Số lượng lấy từ ${lotNo}`,
+    locationOf: (lotNo: string): string => `Vị trí của ${lotNo}`,
+    remove: (lotNo: string): string => `Xóa ${lotNo} khỏi danh sách`,
+    loading: 'Đang tìm LOT có thể lấy hàng',
+    none: 'Không có LOT đạt nào để lấy hàng',
+    loadFailed: 'Không tải được danh sách LOT. Vẫn có thể thêm bằng cách quét nhãn.',
+    notFound: (lotNo: string): string =>
+      `LOT không có trong nhà máy này (${lotNo}). Hãy kiểm tra lại nhãn.`,
+    findFailed: 'Không kiểm tra được LOT. Hãy quét lại.',
+    already: (lotNo: string): string => `LOT đã được thêm (${lotNo})`,
+    full: 'Đã bù đủ số lượng lấy ra',
+    refillFailed: (lotNo: string, reason: string): string => `${lotNo}: ${reason}`,
+    result: {
+      label: 'Số lượng sau khi lưu',
+      before: 'Số lượng LOT hiện tại',
+      removed: 'Lấy ra',
+      refilled: 'Bù vào',
+      after: 'Số lượng đạt',
+    },
+    short: (qty: string, after: string): string =>
+      `Bù thiếu ${qty}. Khi lưu, số lượng LOT giảm còn ${after}`,
+    summary: (removed: string, refilled: string): string => `Lấy ra ${removed} lỗi, bù ${refilled}`,
+    box: {
+      sameWorkOrder: 'thùng lỗi của cùng W/O',
+      ofWorkOrder: (workOrderNo: string): string => `thùng lỗi W/O ${workOrderNo}`,
+      add: (box: string, now: string, after: string): string =>
+        `Hãy bỏ hàng đã lấy ra vào ${box}. Hiện có ${now}, sau khi lưu là ${after}`,
+      create: 'Hãy bỏ hàng đã lấy ra vào thùng lỗi mới',
+      write: (workOrderNo: string): string => `Số W/O cần ghi lên thùng là ${workOrderNo}`,
+      total: (box: string, qty: string): string => `Tổng trong ${box} là ${qty}`,
+    },
+    ready: (after: string): string => `Lưu là xác nhận ngay. Số lượng đạt ${after}`,
+    save: 'Lưu đánh giá',
+    saveWithoutRemoval: 'Lưu, không lấy ra',
+    blockedTitle: 'Không thể lấy hàng ra khỏi LOT này.',
+    blocked: {
+      SERIAL_LOT: 'Sản phẩm được quản lý theo số serial.',
+      NOT_IN_STOCK: 'LOT chưa được ghi nhận tồn kho.',
+      IN_TRANSIT: 'LOT đang được chuyển kho. Có thể lấy ra sau khi nhận hàng.',
+    },
+    refillBlocked: {
+      SAME_LOT: 'Đây là LOT đang đánh giá.',
+      NOT_PRODUCTION_LOT: 'Không phải LOT thành phẩm.',
+      DIFFERENT_ITEM: 'LOT khác mặt hàng.',
+      OQC_NOT_ACCEPTED: 'LOT chưa đạt OQC.',
+      LOT_NOT_NORMAL: 'LOT không ở trạng thái bình thường.',
+      LOT_ON_HOLD: 'LOT đang bị giữ lại.',
+      LOT_RESERVED: 'Toàn bộ số lượng còn lại đã được giữ cho xuất hàng hoặc xuất kho.',
+      IN_TRANSIT: 'LOT đang được chuyển kho.',
+      NO_STOCK: 'LOT không còn tồn kho.',
+      WAREHOUSE_NOT_ALLOWED: 'Không thể lấy vì khác kho với hàng cần lấy ra.',
+      REFILL_QTY_EXCEEDED: 'Số lượng còn lại vừa giảm. Hãy xóa khỏi danh sách rồi quét lại nhãn.',
+    },
+    problem: {
+      qty: 'Hãy nhập số lượng lấy ra khỏi LOT. Nếu không lấy ra thì nhập 0',
+      integer: 'Đơn vị này phải nhập số nguyên',
+      overDefects: (total: string): string =>
+        `Số lượng lấy ra không được lớn hơn số lượng lỗi ${total}`,
+      wholeLot: 'Nếu cả LOT bị lỗi, hãy đánh giá là không đạt',
+      location: 'Hãy chọn vị trí có hàng cần lấy ra',
+      overLocation: (qty: string): string => `Vị trí này chỉ có ${qty}`,
+      refillLocation: (lotNo: string): string => `Hãy chọn vị trí của ${lotNo}`,
+      refillQty: (lotNo: string): string => `Hãy nhập số lượng lấy từ ${lotNo}`,
+      overSource: (lotNo: string, qty: string): string => `${lotNo} chỉ còn ${qty}`,
+      overRemoved: (qty: string): string => `Số lượng bù không được lớn hơn số lượng lấy ra ${qty}`,
+    },
+  },
+
   saved: {
     ACCEPTED: (item: string): string => `Đã lưu ${item} là đạt`,
     REJECTED: (item: string): string => `Đã lưu ${item} là không đạt`,
     HELD: (item: string): string => `Đã lưu ${item} là giữ lại`,
     nonconformance: (no: string): string =>
-      `Số không phù hợp ${no}. Có thể phát hành W/O làm lại trên web quản lý.`,
+      `Số không phù hợp ${no}. Nếu cần sửa lại, hãy chuyển toàn bộ LOT vào kho sửa lại.`,
+    defectLot: (lotNo: string, no: string): string =>
+      `LOT lỗi ${lotNo}, số không phù hợp ${no}. Xác nhận hủy hàng trên web quản lý.`,
   },
 
   cancel: {
@@ -128,15 +218,26 @@ export const popLotOqc = {
     body: 'LOT trở về trạng thái trước khi đánh giá. Có thể đánh giá lại ngay sau khi hủy.',
     bodyRejected:
       'LOT trở về trạng thái trước khi đánh giá, phiếu không phù hợp và ghi nhận lỗi đi kèm cũng bị hủy. Có thể đánh giá lại ngay sau khi hủy.',
+    bodyRemoval:
+      'Số lượng đã lấy ra trở về LOT này, số lượng đã bù trở về LOT nguồn. Hãy trả hàng về đúng chỗ cũ.',
+    bodyPooled: (box: string, qty: string): string =>
+      `Trong ${box} còn có hàng lỗi của lần đánh giá khác. Chỉ lấy ra đúng ${qty} của lần đánh giá này.`,
+    removed: 'Đã lấy ra',
+    refilled: 'Đã bù',
+    lotQty: (lotNo: string, qty: string): string => `${lotNo}, ${qty}`,
+    givenTo: (lotNos: string): string => `LOT đã nhận hàng: ${lotNos}`,
     done: (item: string): string => `Đã hủy đánh giá ${item}`,
     doneWithNonconformance: (item: string, no: string): string =>
       `Đã hủy đánh giá ${item} và phiếu không phù hợp ${no}`,
+    doneWithRemaining: (item: string, box: string, qty: string): string =>
+      `Đã hủy đánh giá ${item}. Trong ${box} còn ${qty}`,
     blockedTitle: 'Không thể hủy đánh giá.',
     blocked: {
       ALREADY_CANCELLED: 'Đánh giá này đã được hủy.',
       NOT_POP_RESULT: 'Chỉ có thể hủy đánh giá đã lưu trên POP.',
       NOT_LAST_JUDGMENT: 'LOT đã được đánh giá lại sau đó. Chỉ có thể hủy đánh giá cuối cùng.',
       LOT_SPLIT: 'LOT đã được tách sau khi đánh giá.',
+      REFILL_GIVEN: 'Hàng của LOT này đã bù cho LOT khác. Hãy hủy đánh giá của LOT đó trước.',
       LOT_ALREADY_PICKED: 'LOT đã được lấy để xuất hàng. Hãy hủy lấy hàng trước.',
       DISPOSITION_STARTED: 'LOT đã bắt đầu xử lý lỗi.',
       LOT_STATUS_CHANGED: 'Trạng thái LOT đã thay đổi sau khi đánh giá.',

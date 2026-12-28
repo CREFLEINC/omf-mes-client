@@ -180,6 +180,20 @@ const elementValuesOf = (
     return ppm === null ? [] : [{ elementCode: element.elementCode, contentPpm: ppm }];
   });
 
+const hasXrfInput = (part: XrfPart, input: XrfPartInput | undefined): boolean =>
+  elementValuesOf(part, input).length > 0 ||
+  (input?.sampleName.trim() ?? '') !== '' ||
+  (input?.attachmentId ?? null) !== null;
+
+export const hasPartialXrf = (parts: readonly XrfPart[], form: XrfForm): boolean =>
+  parts.some(
+    (part) =>
+      hasXrfInput(part, form[part.itemId]) && judgmentsOf(part, form[part.itemId]).includes(null),
+  );
+
+export const emptyXrfPartCount = (parts: readonly XrfPart[], form: XrfForm): number =>
+  parts.filter((part) => !hasXrfInput(part, form[part.itemId])).length;
+
 const toOffset = (local: string): string => `${local}:00${PLANT_UTC_OFFSET}`;
 
 export const xrfMeasurementsOf = (
@@ -192,7 +206,7 @@ export const xrfMeasurementsOf = (
     const elements = elementValuesOf(part, input);
     const sampleName = input?.sampleName.trim() ?? '';
     const attachmentId = input?.attachmentId ?? null;
-    if (elements.length === 0 && sampleName === '' && attachmentId === null) return [];
+    if (!hasXrfInput(part, input)) return [];
     const exceeded = judgmentsOf(part, input).includes(REJECTED);
     return [
       {

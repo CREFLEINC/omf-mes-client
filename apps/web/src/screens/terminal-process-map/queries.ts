@@ -1,4 +1,9 @@
-import type { components } from '@omf-mes/api-client';
+import type {
+  TerminalCreateWithWarehouses,
+  TerminalUpdateWithWarehouses,
+  components,
+} from '@omf-mes/api-client';
+import { EVERY_PAGE_LIMIT } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { plantIdQuery, useMasterDataPlant } from '../../patterns/master-data-plant';
@@ -6,7 +11,12 @@ import { useApiClient } from '../../patterns/api-context';
 import { requireIfMatch, useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest } from '../../patterns/request';
 import type { TerminalFilters } from './filters';
-import { nextTerminalCode } from './terminal-draft';
+import {
+  nameWarehouseError,
+  nextTerminalCode,
+  warehouseFieldsOf,
+  type TerminalDraft,
+} from './terminal-draft';
 import {
   toProcessRowView,
   toTerminalView,
@@ -17,13 +27,11 @@ import {
   type TokenView,
 } from './types';
 
-type TerminalCreateForward = components['schemas']['TerminalCreate'];
 type TerminalProcessReplaceForward = components['schemas']['TerminalProcessReplace'];
-type TerminalUpdateForward = components['schemas']['TerminalUpdate'];
 
 type Terminal = components['schemas']['Terminal'];
-type TerminalCreate = TerminalCreateForward;
-type TerminalUpdate = TerminalUpdateForward;
+type TerminalCreate = TerminalCreateWithWarehouses;
+type TerminalUpdate = TerminalUpdateWithWarehouses;
 type TerminalProcessReplace = TerminalProcessReplaceForward;
 type TerminalRegistrationToken = components['schemas']['TerminalRegistrationToken'];
 
@@ -86,9 +94,9 @@ export const useTerminals = (
   return useQuery({
     queryKey: terminalKeys.list(filters, plantId),
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/mdm/terminals', { params: { query: toListQuery(filters, plantId) } }),
+        client.GET('/mdm/terminals', { params: { query: toListQuery(filters, plantId) }, signal }),
       ).then((data) => ({
         items: data.items.map(toTerminalView),
         page: data.page,
@@ -106,7 +114,7 @@ export const useLocateTerminal = (): ((
   const { client } = useApiClient();
 
   return async (filters, plantId, terminalId) => {
-    for (let page = 1; ; page += 1) {
+    for (let page = 1; page <= EVERY_PAGE_LIMIT; page += 1) {
       const data = await runRequest(() =>
         client.GET('/mdm/terminals', {
           params: { query: { ...toListQuery(filters, plantId), page, size: LOCATE_PAGE_SIZE } },
@@ -119,6 +127,8 @@ export const useLocateTerminal = (): ((
       }
       if (page * LOCATE_PAGE_SIZE >= data.page.total || data.items.length === 0) return null;
     }
+
+    return null;
   };
 };
 
@@ -129,12 +139,13 @@ export const useNextTerminalCode = (typeCode: string, digits = 3): string | null
   const query = useQuery({
     queryKey: [...terminalKeys.all, 'next-code', typeCode] as const,
     enabled: typeCode !== '',
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/terminals', {
           params: {
             query: { q: `${typeCode}-`, includeInactive: true, page: 1, size: CODE_SCAN_SIZE },
           },
+          signal,
         }),
       ),
   });
@@ -155,11 +166,11 @@ export const useTerminalDetail = (terminalId: number | null): UseQueryResult<Ter
   return useQuery({
     queryKey: terminalKeys.terminal(terminalId),
     enabled: terminalId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (terminalId === null) throw new Error('단말을 고르기 전에는 상세를 조회하지 않습니다.');
 
       return runRequest(() =>
-        client.GET('/mdm/terminals/{terminalId}', { params: { path: { terminalId } } }),
+        client.GET('/mdm/terminals/{terminalId}', { params: { path: { terminalId } }, signal }),
       ).then(toTerminalView);
     },
   });
@@ -173,11 +184,14 @@ export const useTerminalProcesses = (
   return useQuery({
     queryKey: terminalKeys.processes(terminalId),
     enabled: terminalId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (terminalId === null) throw new Error('단말을 고르기 전에는 구성을 조회하지 않습니다.');
 
       return runRequest(() =>
-        client.GET('/mdm/terminals/{terminalId}/processes', { params: { path: { terminalId } } }),
+        client.GET('/mdm/terminals/{terminalId}/processes', {
+          params: { path: { terminalId } },
+          signal,
+        }),
       ).then((data) => data.items.map(toProcessRowView));
     },
   });
@@ -193,6 +207,7 @@ const TERMINAL_FIELDS = [
 ] as const;
 
 export const useTerminalCreate = (
+  draft: TerminalDraft,
   onSuccess: (created: TerminalView) => void,
 ): MasterWriteResult<TerminalCreate> => {
   const { client } = useApiClient();
@@ -205,7 +220,8 @@ export const useTerminalCreate = (
       }),
     etagPath: null,
     invalidateKeys: [terminalKeys.all],
-    knownFields: TERMINAL_FIELDS,
+    knownFields: [...TERMINAL_FIELDS, ...warehouseFieldsOf(draft)],
+    restateFieldError: (item) => nameWarehouseError(draft, item),
     keyLifetime: 'per-attempt',
     onSuccess: (data) => {
       onSuccess(toTerminalView(data));
@@ -215,6 +231,7 @@ export const useTerminalCreate = (
 
 export const useTerminalUpdate = (
   terminalId: number | null,
+  draft: TerminalDraft,
   onSuccess: () => void,
 ): MasterWriteResult<TerminalUpdate> => {
   const { client } = useApiClient();
@@ -233,7 +250,8 @@ export const useTerminalUpdate = (
       }),
     etagPath: terminalId === null ? null : terminalDetailPath(terminalId),
     invalidateKeys: [terminalKeys.all],
-    knownFields: TERMINAL_FIELDS,
+    knownFields: [...TERMINAL_FIELDS, ...warehouseFieldsOf(draft)],
+    restateFieldError: (item) => nameWarehouseError(draft, item),
     keyLifetime: 'per-attempt',
     onSuccess,
   });
@@ -325,10 +343,11 @@ const useWarehouseOne = (warehouseId: string) => {
     queryKey: ['terminal-process-map', 'warehouse-one', warehouseId],
     enabled: warehouseId !== '',
     staleTime: 300_000,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/warehouses/{warehouseId}', {
           params: { path: { warehouseId: Number(warehouseId) } },
+          signal,
         }),
       ).then(({ warehouse }) => warehouse),
   });
@@ -349,10 +368,11 @@ export const useEquipmentLabel = (equipmentId: string): string => {
     queryKey: ['terminal-process-map', 'equipment-label', equipmentId],
     enabled: equipmentId !== '',
     staleTime: 300_000,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/equipments/{equipmentId}', {
           params: { path: { equipmentId: Number(equipmentId) } },
+          signal,
         }),
       ).then(({ equipment }) => `${equipment.equipmentCode} · ${equipment.equipmentName}`),
   });

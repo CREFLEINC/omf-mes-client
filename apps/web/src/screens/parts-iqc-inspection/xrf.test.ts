@@ -4,7 +4,9 @@ import { emptyForm, sameForm } from './form-state';
 import { kindOf } from './judgment';
 import { restoreMeasured } from './measurement-inputs';
 import {
+  emptyXrfPartCount,
   hasInvalidXrf,
+  hasPartialXrf,
   judgeXrf,
   ppmOf,
   withXrfJudgment,
@@ -314,5 +316,20 @@ describe('xrfValueSummaryOf', () => {
       kind: 'missing',
     });
     expect(xrfValueSummaryOf({ elements: [] })).toEqual({ kind: 'missing' });
+  });
+});
+
+describe('비워 둔 XRF 부위', () => {
+  it('모두 비운 부위는 세고, 일부만 넣은 부위는 따로 가린다', () => {
+    const parts = [pin, body];
+    expect(emptyXrfPartCount(parts, {})).toBe(2);
+    expect(hasPartialXrf(parts, {})).toBe(false);
+
+    const started = withXrfReading({}, pin.itemId, 'Cr', { text: '12' });
+    expect(emptyXrfPartCount(parts, started)).toBe(1);
+    expect(hasPartialXrf(parts, started)).toBe(true);
+
+    const filled = withXrfReading(started, pin.itemId, 'Cd', { nd: true });
+    expect(hasPartialXrf(parts, filled)).toBe(false);
   });
 });

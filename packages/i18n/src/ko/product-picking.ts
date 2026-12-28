@@ -13,6 +13,7 @@ export const productPicking = {
     none: '오늘 이 기기에서 피킹할 출하 요청서가 없습니다',
     scopeHidden:
       '출하 완료된 요청서, OQC 합격 전이라 피킹할 LOT 이 없는 요청서, 이 기기 공장 창고 라인이 없는 요청서는 표시되지 않습니다',
+    cutOff: (count: number) => `요청서가 많아 ${count.toLocaleString('ko-KR')}건만 조회되었습니다`,
     otherPlantLines: (count: number) => `다른 공장 창고 라인 ${String(count)}`,
     otherWarehouseLines: (count: number) => `다른 창고 라인 ${String(count)}`,
     columns: {
@@ -40,6 +41,7 @@ export const productPicking = {
       `다른 공장 창고(${warehouse}), 이 기기에서 피킹할 수 없습니다`,
     OTHER_WAREHOUSE: (warehouse: string) =>
       `다른 창고(${warehouse}), 이 기기에서 피킹할 수 없습니다`,
+    MANAGED_WAREHOUSE: (warehouse: string) => `다른 창고(${warehouse})`,
     terminalDone: '이 기기 피킹 완료',
     terminalDoneDetail: (businessUnit: string) =>
       `출하 완료는 ${businessUnit}의 POP 출하 완료 화면에서 진행해 주세요`,

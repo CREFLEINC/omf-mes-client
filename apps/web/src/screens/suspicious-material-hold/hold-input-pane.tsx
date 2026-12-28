@@ -7,11 +7,12 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useApiClient } from '../../patterns/api-context';
 import { CutHint } from '../../patterns/cut-hint';
 import { masterName } from '../../patterns/master-name';
-import { runRequest } from '../../patterns/request';
 import { Select } from '../../patterns/select';
 import { LotHistoryDialog } from '../lot-status-history/lot-detail-pane';
 import { useLotStatusOptions } from '../lot-status-history/options';
 import type { SelectedLotSnapshot } from './candidate-model';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
+import type { SharedMasterReader } from '../../patterns/shared-master-list';
 
 type LotHoldCreate = components['schemas']['LotHoldCreate'];
 type CodeValue = components['schemas']['CodeValue'];
@@ -92,12 +93,8 @@ export const buildSuspiciousMaterialHoldBody = (
   };
 };
 
-const fetchReasons = (client: ApiClient['client']) =>
-  runRequest(() =>
-    client.GET('/mdm/code-values', {
-      params: { query: { codeGroupCode: 'LOT_HOLD_REASON', page: 1, size: 100 } },
-    }),
-  );
+const fetchReasons = (reader: SharedMasterReader, client: ApiClient['client']) =>
+  fetchCodeValueList(reader, client, { codeGroupCode: 'LOT_HOLD_REASON' });
 
 export const SuspiciousMaterialHoldInputPane = ({
   selection,
@@ -115,7 +112,7 @@ export const SuspiciousMaterialHoldInputPane = ({
     .join('|');
   const reasons = useQuery({
     queryKey: ['suspicious-material-hold', 'reasons'],
-    queryFn: () => fetchReasons(client),
+    queryFn: (context) => fetchReasons(context, client),
   });
   const activeReasons = useMemo(
     () =>

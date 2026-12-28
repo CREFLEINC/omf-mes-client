@@ -76,6 +76,7 @@ export interface ReplenishmentRequestView {
   lineCount: number;
   shortage: number;
   status: ReplenishmentStatus;
+  isUrgent: boolean;
   releaseFailed: boolean;
   releaseErrorText: string | null;
   closeReasonCode: NonNullable<MaterialIssueRequest['closeReasonCode']> | null;
@@ -119,6 +120,9 @@ const statusOf = (raw: MaterialIssueRequest): ReplenishmentStatus => {
   return raw.displayStatus ?? 'WAITING';
 };
 
+const isOpenStatus = (status: ReplenishmentStatus): boolean =>
+  ['WAITING', 'RELEASED', 'IN_PROGRESS'].includes(status);
+
 export const toRequestView = (raw: MaterialIssueRequest): ReplenishmentRequestView => {
   const status = statusOf(raw);
   const releaseErrorText = raw.releaseErrorText ?? null;
@@ -134,6 +138,7 @@ export const toRequestView = (raw: MaterialIssueRequest): ReplenishmentRequestVi
     lineCount: raw.lineCount ?? 0,
     shortage: (raw.shortageQtyTotal ?? 0) + (raw.dynamicShortageQtyTotal ?? 0),
     status,
+    isUrgent: raw.urgent === true && isOpenStatus(status),
     releaseFailed: status === 'WAITING' && releaseErrorText !== null && releaseErrorText !== '',
     releaseErrorText,
     closeReasonCode: raw.closeReasonCode ?? null,
@@ -188,7 +193,7 @@ export const detailAction = (
   request: ReplenishmentRequestView,
   lines: readonly ReplenishmentLineView[],
 ): DetailAction => {
-  if (!['WAITING', 'RELEASED', 'IN_PROGRESS'].includes(request.status)) return 'none';
+  if (!isOpenStatus(request.status)) return 'none';
   return hasProgress(request, lines) ? 'close' : 'cancel';
 };
 

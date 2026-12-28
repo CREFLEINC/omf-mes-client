@@ -24,9 +24,9 @@ export const productionIssue: Translated<typeof ko.productionIssue> = {
     all: (count: number) => `Tất cả (${String(count)})`,
     warehouseChip: (warehouse: string, count: number) => `${warehouse} (${String(count)})`,
     chooseWarehouse: 'Chọn kho',
-    notProductionTitle: 'Kho gắn với thiết bị này không phải kho sản xuất',
+    notProductionTitle: 'Kho làm việc hiện tại không phải kho sản xuất',
     notProductionBody: (warehouse: string) =>
-      `Kho đang gắn là ${warehouse}. Xuất kho sản xuất chỉ thực hiện được trên thiết bị gắn với kho sản xuất.`,
+      `Kho làm việc là ${warehouse}. Xuất kho sản xuất chỉ thực hiện được tại kho sản xuất.`,
   },
 
   order: {
@@ -150,6 +150,8 @@ export const productionIssue: Translated<typeof ko.productionIssue> = {
     title: 'Đã xuất kho',
     summary: (goodsIssueNo: string, lots: number, mode: string) =>
       `${goodsIssueNo} · ${String(lots)} LOT · ${mode}`,
+    brief: (goodsIssueNo: string, lots: number) =>
+      `Số phiếu xuất kho ${goodsIssueNo}, ${String(lots)} LOT`,
     modePicked: 'Xuất có lấy hàng',
     modeUnpicked: 'Hoàn tất không lấy hàng',
     item: 'Vật tư',

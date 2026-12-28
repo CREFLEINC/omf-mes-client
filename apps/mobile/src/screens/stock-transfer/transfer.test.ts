@@ -19,6 +19,7 @@ import {
   isSameWarehouse,
   mixedSourceWarehouses,
   moveProblemOf,
+  notYetArrived,
   sourceEndOf,
   sourcePickOf,
   qtyProblemOf,
@@ -59,6 +60,7 @@ const transfer = (): StockTransfer => ({
   toWarehouseId: 1003,
   requestedAt: '2026-09-07T09:00:00+09:00',
   statusCode: 'IN_TRANSIT',
+  versionNo: 1,
 });
 
 const shippedLine = (overrides: Partial<StockTransferLine> = {}): StockTransferLine => ({
@@ -586,6 +588,18 @@ describe('공장간 이동', () => {
     expect(isInterPlant({ plantId: 11 }, { plantId: 13 })).toBe(true);
     expect(isInterPlant({ plantId: 11 }, { plantId: 11 })).toBe(false);
     expect(isInterPlant(undefined, { plantId: 13 })).toBe(false);
+  });
+
+  it('이미 받았거나 도착이 전송 대기 중인 이동은 받을 이동에서 뺀다', () => {
+    const transfers = [1, 2, 3].map((stockTransferId) => ({ transfer: { stockTransferId } }));
+    const queued = [
+      { path: '/logistics/stock-transfers/2:arrive' },
+      { path: '/logistics/stock-transfers' },
+    ];
+
+    expect(
+      notYetArrived(transfers, queued, new Set([3])).map((each) => each.transfer.stockTransferId),
+    ).toEqual([1]);
   });
 
   it('재고 전량이 아닌 반출 수량을 찾는다', () => {

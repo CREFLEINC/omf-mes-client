@@ -1,5 +1,6 @@
 import {
   createIdempotencyKey,
+  getInboundLot,
   type FourMChangeForward,
   type InboundLotSplitPreview,
   type InboundLotSplitResult,
@@ -9,7 +10,7 @@ import {
 import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { INSPECTION_HUB_COUNTS_KEY } from '../../patterns/inspection-hub-counts';
+import { PENDING_COUNTS_KEY } from '../../patterns/pending-counts-key';
 import { runRequest } from '../../patterns/request';
 
 type Client = ReturnType<typeof useApiClient>['client'];
@@ -32,16 +33,18 @@ export const INBOUND_INVALIDATE: readonly (readonly unknown[])[] = [
   ROOT,
   ['iqc-inspection'],
   ['parts-iqc-inspection'],
-  INSPECTION_HUB_COUNTS_KEY,
+  PENDING_COUNTS_KEY,
 ];
 
 export const fetchInboundInspection = (
   client: Client,
   inspectionRequestId: number,
+  signal?: AbortSignal,
 ): Promise<InboundInspection> =>
   runRequest(() =>
     client.GET('/quality/inspection-requests/{inspectionRequestId}', {
       params: { path: { inspectionRequestId } },
+      signal,
     }),
   );
 
@@ -52,7 +55,7 @@ export const useInboundInspection = (
 
   return useQuery({
     queryKey: iqcInboundKeys.detail(inspectionRequestId ?? 0),
-    queryFn: () => fetchInboundInspection(client, inspectionRequestId as number),
+    queryFn: ({ signal }) => fetchInboundInspection(client, inspectionRequestId as number, signal),
     enabled: inspectionRequestId !== null,
     staleTime: 0,
   });
@@ -66,10 +69,11 @@ export const useInboundFourM = (
 
   return useQuery({
     queryKey: iqcInboundKeys.fourM(lotNo, itemId),
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const page = await runRequest(() =>
         client.GET('/trace/lots', {
           params: { query: { lotNo: lotNo as string, itemId: itemId as number, page: 1, size: 1 } },
+          signal,
         }),
       );
       return page.items[0]?.fourMChange ?? null;
@@ -93,12 +97,7 @@ export const useInboundLotRefs = (
     queries: ids.map((inboundLotId) => ({
       queryKey: [...ROOT, 'inbound-lot-ref', inboundLotId] as const,
       staleTime: 60_000,
-      queryFn: () =>
-        runRequest(() =>
-          client.GET('/logistics/inbound-lots/{inboundLotId}', {
-            params: { path: { inboundLotId } },
-          }),
-        ),
+      queryFn: () => runRequest(() => getInboundLot(client, inboundLotId)),
     })),
   });
   const refs = new Map<number, InboundLotRef>();
@@ -122,10 +121,11 @@ export const useInspectionEvents = (
     queryKey: iqcInboundKeys.events(inspectionRequestId ?? 0),
     enabled: inspectionRequestId !== null,
     staleTime: 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/quality/inspection-requests/{inspectionRequestId}/history', {
           params: { path: { inspectionRequestId: inspectionRequestId as number } },
+          signal,
         }),
       );
 
@@ -193,13 +193,14 @@ export const useSplitPreview = (
   return useQuery({
     queryKey: iqcInboundKeys.splitPreview(inboundLotId ?? 0, lotIds),
     enabled: inboundLotId !== null && lotIds.length > 0,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/logistics/inbound-lots/{inboundLotId}/split-preview', {
           params: {
             path: { inboundLotId: inboundLotId as number },
             query: { lotIds: [...lotIds] },
           },
+          signal,
         }),
       ),
   });

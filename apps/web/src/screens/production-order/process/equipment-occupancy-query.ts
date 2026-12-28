@@ -13,7 +13,7 @@ export const useEquipmentOccupancy = (equipmentId: number | null, selfId: number
     queryKey: ['work-orders', 'equipment-occupancy', equipmentId, selfId],
     enabled: equipmentId !== null,
     staleTime: 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (equipmentId === null) throw new Error(messages.erpWoAssign.occupancy.queryNoEquipment);
       const parts = await Promise.all(
         OCCUPANCY_SPLITS.map((split) =>
@@ -21,6 +21,7 @@ export const useEquipmentOccupancy = (equipmentId: number | null, selfId: number
             runRequest(() =>
               client.GET('/production/work-orders', {
                 params: { query: { plannedEquipmentId: equipmentId, ...split, page, size } },
+                signal,
               }),
             ),
           ),

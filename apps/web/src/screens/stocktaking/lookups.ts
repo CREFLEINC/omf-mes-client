@@ -1,3 +1,4 @@
+import { getItem } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
@@ -6,6 +7,9 @@ import { masterName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
 import type { LookupEntry, PageMeta } from './types';
 import { locationOptionLabel } from '../../patterns/location-label';
+import { fetchUomList } from '../../patterns/uom-list';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 const t = messages.stocktaking;
 
@@ -76,10 +80,7 @@ export const useWarehouseLookup = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.warehouses,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { includeInactive: true } } }),
-      ),
+    queryFn: (context) => fetchWarehouseList(context, client, { includeInactive: true }),
   });
 
   const data = query.data;
@@ -106,15 +107,18 @@ export const useLocationLookup = (warehouseId: number | null): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.locations(warehouseId ?? 0),
     enabled: warehouseId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (warehouseId === null) {
         throw new Error('창고를 알기 전에는 위치를 조회하지 않습니다.');
       }
 
-      return runRequest(() =>
-        client.GET('/mdm/locations', {
-          params: { query: { warehouseId, includeInactive: true } },
-        }),
+      return fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/locations', {
+            params: { query: { warehouseId, includeInactive: true, page, size } },
+            signal,
+          }),
+        ),
       );
     },
   });
@@ -152,9 +156,7 @@ export interface ItemNameLookup {
 type ItemClient = ReturnType<typeof useApiClient>['client'];
 
 const fetchItemName = async (client: ItemClient, itemId: number): Promise<string> => {
-  const data = await runRequest(() =>
-    client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } }),
-  );
+  const data = await runRequest(() => getItem(client, itemId));
 
   const item = data.item;
 
@@ -200,8 +202,7 @@ export const useUomLookup = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.uoms,
     enabled,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } })),
+    queryFn: (context) => fetchUomList(context, client),
   });
 
   const data = query.data;
@@ -231,9 +232,9 @@ export const useLotLookup = (itemIds: readonly number[], enabled: boolean): Look
     queries: uniqueItemIds.map((itemId) => ({
       queryKey: lookupKeys.lots(itemId),
       enabled,
-      queryFn: () =>
+      queryFn: ({ signal }) =>
         runRequest(() =>
-          client.GET('/trace/lots', { params: { query: { itemId, size: LOT_PAGE_SIZE } } }),
+          client.GET('/trace/lots', { params: { query: { itemId, size: LOT_PAGE_SIZE } }, signal }),
         ),
     })),
   });

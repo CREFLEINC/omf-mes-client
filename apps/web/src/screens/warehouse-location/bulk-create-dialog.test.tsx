@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -46,6 +46,7 @@ const ZONED: Location[] = [
 interface Options {
   items?: Location[];
   stock?: number[] | number;
+  inTransit?: number[];
   rack?: (call: number) => Response | 'hang' | undefined;
   renameTo?: Record<string, string>;
   failPut?: boolean;
@@ -57,13 +58,10 @@ const setup = (options: Options = {}) => {
   let rackCalls = 0;
   const fetch = async (request: Request): Promise<Response> => {
     const path = new URL(request.url).pathname;
-    if (request.method === 'GET' && path === '/inventory/balances') {
+    if (request.method === 'GET' && path === '/inventory/stocked-locations') {
       const stock = options.stock ?? [];
       if (typeof stock === 'number') return jsonResponse({ message: '' }, { status: stock });
-      return jsonResponse({
-        items: stock.map((locationId) => ({ groupBy: 'LOCATION', locationId, itemId: 1 })),
-        page: { page: 1, size: 200, total: stock.length },
-      });
+      return jsonResponse({ locationIds: stock, inTransitLocationIds: options.inTransit ?? [] });
     }
     if (request.method === 'POST') {
       const body = await request.clone().json();
@@ -179,6 +177,19 @@ describe('BulkCreateDialog', () => {
       ['/mdm/locations:rack', 10],
       ['/mdm/locations:rack', 10],
     ]);
+  });
+
+  it('재고가 있는 구역과 이동 중 재고만 있는 구역은 고를 수 없다', async () => {
+    const { user } = setup({ items: ZONED, stock: [10], inTransit: [20] });
+
+    await user.click(within(dialog()).getByRole('radio', { name: b.modeExisting }));
+
+    await waitFor(() => {
+      expect(
+        within(dialog()).getByRole('checkbox', { name: b.zoneName('K7PM-Z01', 'A동 자재 구역') }),
+      ).toBeDisabled();
+    });
+    expect(within(dialog()).getByRole('checkbox', { name: 'K7PM-Z02' })).toBeDisabled();
   });
 
   it('US1-6 재고 조회가 403 이면 「모름」 — 막지 않고, 서버 거부를 그 구역의 실패로 보인다', async () => {

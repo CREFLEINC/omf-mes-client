@@ -24,6 +24,7 @@ import { applyDisposalAutoFill, NO_DISPOSAL_AUTO_VALUES, onlyOptionValue } from 
 import {
   hasPostedLine,
   isApprovalJudgePending,
+  isReturnWithoutApproval,
   readPostApproval,
   readSubmission,
   toRequestProgressView,
@@ -173,7 +174,7 @@ const EMPTY_ROWS: ReceiptView[] = [];
 const EMPTY_LINES: ReceiptLineView[] = [];
 const EMPTY_ISSUE_ROWS: IssueView[] = [];
 const EMPTY_ISSUE_LINES: IssueLineView[] = [];
-const NO_ITEM_IDS: number[] = [];
+const NO_LOT_IDS: number[] = [];
 const NO_FIELD_ERRORS: Record<string, string> = {};
 
 const DISPOSAL_ISSUE_TYPE_CODE = 'OTHER';
@@ -264,12 +265,13 @@ export const DisposalIssueScreen = () => {
   const lineWarehouseId = isHistoryTab
     ? (issueDetailData?.issue.sourceWarehouseId ?? null)
     : (detailData?.receipt.warehouseId ?? null);
+  const lineLotIds = (isHistoryTab ? issueLineRows : lineRows).map((line) => line.lotId);
   const hasLineSelection = isHistoryTab ? selectedIssueId !== null : selectedReceiptId !== null;
 
   const items = useItemNames(lineItemIds, hasLineSelection);
   const uoms = useUomOptions(hasLineSelection);
 
-  const lots = useLotOptions(lineItemIds, hasLineSelection);
+  const lots = useLotOptions(lineLotIds, hasLineSelection);
 
   const locations = useLocationOptions(lineWarehouseId);
 
@@ -284,7 +286,7 @@ export const DisposalIssueScreen = () => {
 
   const balances = useOnHandBalances(
     isDisposalTab ? (detailData?.receipt.warehouseId ?? null) : null,
-    isDisposalTab ? lineRows.map((line) => line.itemId) : NO_ITEM_IDS,
+    isDisposalTab ? lineRows.map((line) => line.lotId) : NO_LOT_IDS,
   );
 
   const requestedLots = useRequestedLots(
@@ -953,6 +955,11 @@ export const DisposalIssueScreen = () => {
   const isCancelRequested = issueDetailData?.issue.statusCode === 'CANCEL_REQUESTED';
   const isIssueClosed =
     isCancelled || isCancelRequested || issueDetailData?.issue.statusCode === 'POSTED';
+  const isOpenReturn =
+    issueDetailData !== undefined &&
+    isReturnWithoutApproval(issueDetailData.issue) &&
+    !isIssueClosed &&
+    !isPosted;
   const disposalApprovalStatus =
     approvalState.kind === 'ready' &&
     approvalState.view.approvalTypeCode === DISPOSAL_APPROVAL_TYPE_CODE
@@ -1593,16 +1600,20 @@ export const DisposalIssueScreen = () => {
                     onRetryReferences={retryLineReferences}
                   />
 
-                  <ApprovalProgressPane
-                    state={approvalState}
-                    isJudgePending={isApprovalJudgePending(APPROVED_APPROVAL_STATUS_CODES)}
-                    isIssueClosed={isIssueClosed || hasPostedLine(issueLineRows)}
-                    onRetry={() => {
-                      void approvalRequest.refetch();
-                    }}
-                  />
+                  {isOpenReturn ? (
+                    <p className="field-note">{t.notes.openReturn}</p>
+                  ) : (
+                    <ApprovalProgressPane
+                      state={approvalState}
+                      isJudgePending={isApprovalJudgePending(APPROVED_APPROVAL_STATUS_CODES)}
+                      isIssueClosed={isIssueClosed || hasPostedLine(issueLineRows)}
+                      onRetry={() => {
+                        void approvalRequest.refetch();
+                      }}
+                    />
+                  )}
 
-                  {!(isIssueClosed && submission.kind === 'notSubmitted') && (
+                  {!isOpenReturn && !(isIssueClosed && submission.kind === 'notSubmitted') && (
                     <ResubmitPane
                       submission={submission.kind}
                       isApproved={isDisposalApproved}
@@ -1624,13 +1635,15 @@ export const DisposalIssueScreen = () => {
                     <p className="field-error">{t.notes.submitRecheck}</p>
                   )}
 
-                  <PostPane
-                    isDone={isDisposalPosted}
-                    blockReason={postBlock}
-                    destination={describeIssueDestination(issueDetailData.issue, partnerNames)}
-                    isLocked={isLocked}
-                    onOpenConfirm={openPostConfirm}
-                  />
+                  {!isOpenReturn && (
+                    <PostPane
+                      isDone={isDisposalPosted}
+                      blockReason={postBlock}
+                      destination={describeIssueDestination(issueDetailData.issue, partnerNames)}
+                      isLocked={isLocked}
+                      onOpenConfirm={openPostConfirm}
+                    />
+                  )}
 
                   <SaveErrorBanner error={postError} onReload={refreshAll} />
 

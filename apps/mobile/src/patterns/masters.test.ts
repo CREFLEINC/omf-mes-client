@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createStubFetch,
   createTestQueryClient,
+  itemTextsResponse,
   jsonResponse,
   renderHookWithProviders,
   type StubRoute,
@@ -33,16 +34,10 @@ const masterRoutes = (size: number, seen: URL[]): StubRoute[] => {
 
   return [
     {
-      match: (request) => /^\/mdm\/items\/\d+$/.test(new URL(request.url).pathname),
+      match: (request) => new URL(request.url).pathname === '/mdm/item-texts',
       respond: (request) => {
-        const url = new URL(request.url);
-        seen.push(url);
-        const itemId = Number(url.pathname.split('/').pop());
-        const found = all.find((each) => each.itemId === itemId);
-
-        return found === undefined
-          ? jsonResponse({ message: '없음' }, { status: 404 })
-          : jsonResponse({ item: found });
+        seen.push(new URL(request.url));
+        return itemTextsResponse(request, (itemId) => all.find((each) => each.itemId === itemId));
       },
     },
     {
@@ -86,7 +81,9 @@ describe('품목 표시명', () => {
     await waitFor(() => {
       expect(result.current.size).toBe(2);
     });
-    expect(seen.map((url) => url.pathname).sort()).toEqual(['/mdm/items/31', '/mdm/items/77']);
+    expect(seen.map((url) => [url.pathname, url.searchParams.get('itemIds')])).toEqual([
+      ['/mdm/item-texts', '31,77'],
+    ]);
   });
 
   it('단건 조회와 받아 둔 것을 나눠 쓴다', async () => {

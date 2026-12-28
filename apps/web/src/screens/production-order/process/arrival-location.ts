@@ -1,4 +1,5 @@
 import type { components } from '@omf-mes/api-client';
+import { readEveryPage } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../../patterns/api-context';
@@ -21,20 +22,20 @@ export const useWarehouseArrival = (warehouseId: number | undefined) => {
   return useQuery({
     queryKey: ['production-order', 'warehouse-arrival', warehouseId],
     enabled: warehouseId !== undefined,
-    queryFn: async () => {
-      const items: Location[] = [];
-      for (let page = 1; ; page++) {
-        const data = await runRequest(() =>
+    queryFn: async ({ signal }) => {
+      const { rows, complete } = await readEveryPage((page) =>
+        runRequest(() =>
           client.GET('/mdm/locations', {
             params: {
               query: { warehouseId: warehouseId!, includeInactive: true, page, size: 200 },
             },
+            signal,
           }),
-        );
-        items.push(...data.items.filter((item) => item.warehouseId === warehouseId));
-        if (page * data.page.size >= data.page.total) break;
-        if (data.items.length === 0) throw new Error(messages.erpWoAssign.arrival.incomplete);
-      }
+        ),
+      );
+      if (!complete) throw new Error(messages.erpWoAssign.arrival.incomplete);
+
+      const items: Location[] = rows.filter((item) => item.warehouseId === warehouseId);
       return { ...warehouseArrival(items), items };
     },
   });

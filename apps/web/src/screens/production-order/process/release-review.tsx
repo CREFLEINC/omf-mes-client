@@ -1,3 +1,4 @@
+import { getReleaseWorkOrder } from '@omf-mes/api-client';
 import type { ReactNode } from 'react';
 import { AlertBanner, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
@@ -168,9 +169,7 @@ const ReviewPlan = ({
       queryFn: async () =>
         toWorkOrderFact(
           await runRequest(() =>
-            client.GET('/production/work-orders/{workOrderId}', {
-              params: { path: { workOrderId: line.workOrder.workOrderId } },
-            }),
+            getReleaseWorkOrder(client, line.workOrder.workOrderId, { withValidation: false }),
           ),
         ),
     })),

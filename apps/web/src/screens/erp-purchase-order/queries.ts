@@ -18,9 +18,10 @@ export const purchaseOrderKeys = {
 const fetchList = async (
   client: Client,
   query: PurchaseOrderListQuery,
+  signal?: AbortSignal,
 ): Promise<PurchaseOrderListResult> => {
   const data = await runRequest(() =>
-    client.GET('/logistics/purchase-orders', { params: { query } }),
+    client.GET('/logistics/purchase-orders', { params: { query }, signal }),
   );
   return { items: data.items, page: data.page };
 };
@@ -31,7 +32,7 @@ export const usePurchaseOrderList = (
   const { client } = useApiClient();
   return useQuery({
     queryKey: purchaseOrderKeys.list(query),
-    queryFn: () => fetchList(client, query),
+    queryFn: ({ signal }) => fetchList(client, query, signal),
   });
 };
 
@@ -42,13 +43,14 @@ export const usePurchaseOrderDetail = (
   return useQuery({
     queryKey: purchaseOrderKeys.detail(purchaseOrderId),
     enabled: purchaseOrderId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (purchaseOrderId === null) {
         throw new Error('P/O 를 고르기 전에는 상세를 조회하지 않습니다.');
       }
       return runRequest(() =>
         client.GET('/logistics/purchase-orders/{purchaseOrderId}', {
           params: { path: { purchaseOrderId } },
+          signal,
         }),
       );
     },

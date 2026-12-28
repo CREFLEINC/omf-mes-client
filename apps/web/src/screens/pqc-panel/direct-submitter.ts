@@ -3,8 +3,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
-import { INSPECTION_HUB_COUNTS_KEY } from '../../patterns/inspection-hub-counts';
 import { splitError, type SplitError } from '../../patterns/master';
+import { PENDING_COUNTS_KEY } from '../../patterns/pending-counts-key';
 import { runRequest, toApiError } from '../../patterns/request';
 import { oqcInspectionKeys } from '../oqc-inspection/queries';
 import { RESULT_STATUS, SAVE_FIELDS } from '../pqc-inspection/queries';
@@ -38,7 +38,7 @@ export const useDirectSubmitter = (): PqcSubmitter => {
         .then(() => {
           setSentCount((count) => count + 1);
           void queryClient.invalidateQueries({ queryKey: oqcInspectionKeys.queues() });
-          void queryClient.invalidateQueries({ queryKey: INSPECTION_HUB_COUNTS_KEY });
+          void queryClient.invalidateQueries({ queryKey: PENDING_COUNTS_KEY });
         })
         .catch((error: unknown) => {
           setRejection(splitError(toApiError(error), SAVE_FIELDS, undefined));

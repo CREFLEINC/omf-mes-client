@@ -2,7 +2,9 @@ import type { components } from '@omf-mes/api-client';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { isDividingLocation, useZones } from '../../patterns/locations';
 import { runRequest } from '../../patterns/request';
+import { useTerminalWarehouseScope } from '../../patterns/this-terminal';
 
 export type MaterialReturnLotLookup = components['schemas']['MaterialReturnLotLookup'];
 export type MaterialReturnReceive = components['schemas']['MaterialReturnReceive'];
@@ -57,16 +59,64 @@ export const useSendReturn = () => {
   });
 };
 
+export interface WaitingReturn {
+  workOrder: ReturnWorkOrder;
+  lots: ReturnWorkOrderLot[];
+}
+
+const WAITING_PAGE_SIZE = 100;
+
+export const waitingReturnsKey = ['material-return', 'waiting'] as const;
+
+export const useWaitingReturns = (warehouse: number | 'plant' | null | undefined) => {
+  const { client } = useApiClient();
+  const fromWarehouse = typeof warehouse === 'number' ? { issueWarehouseId: warehouse } : {};
+
+  return useQuery({
+    queryKey: [...waitingReturnsKey, warehouse ?? null],
+    enabled: warehouse !== null && warehouse !== undefined,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: 'always',
+    queryFn: async ({ signal }): Promise<WaitingReturn[]> => {
+      const waiting: WaitingReturn[] = [];
+
+      for (let page = 1, read = 0; ; page += 1) {
+        const data = await runRequest(() =>
+          client.GET('/production/material-returns/work-orders', {
+            params: {
+              query: {
+                scope: 'fieldReturn',
+                ...fromWarehouse,
+                withLots: true,
+                page,
+                size: WAITING_PAGE_SIZE,
+              },
+            },
+            signal,
+          }),
+        );
+        for (const { lots, ...workOrder } of data.items) {
+          const pending = (lots ?? []).filter((lot) => lot.fieldReturnPendingQty > 0);
+          if (pending.length > 0) waiting.push({ workOrder, lots: pending });
+        }
+        read += data.items.length;
+        if (data.items.length === 0 || read >= data.page.total) return waiting;
+      }
+    },
+  });
+};
+
 export const useReturnWorkOrders = (query: string) => {
   const { client } = useApiClient();
   const q = query.trim();
 
   return useQuery({
     queryKey: ['material-return', 'work-orders', q],
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/production/material-returns/work-orders', {
           params: { query: { ...(q === '' ? {} : { q }), page: 1, size: 50 } },
+          signal,
         }),
       ),
   });
@@ -78,14 +128,30 @@ export const useReturnWorkOrderLots = (workOrderId: number | null) => {
   return useQuery({
     queryKey: ['material-return', 'work-orders', workOrderId, 'lots'],
     enabled: workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/production/material-returns/work-orders/{workOrderId}/lots', {
           params: { path: { workOrderId: workOrderId ?? 0 } },
+          signal,
         }),
       );
 
       return data.items;
     },
   });
+};
+
+export const useLocationStep = (
+  issueWarehouseId: number | null,
+): { needed: boolean; deciding: boolean } => {
+  const own = useTerminalWarehouseScope();
+  const issueZones = useZones(issueWarehouseId);
+  const ownZones = useZones(issueWarehouseId !== null && typeof own === 'number' ? own : null);
+  const undivided = (zones: typeof issueZones): boolean =>
+    zones.data !== undefined && !zones.data.some(isDividingLocation);
+
+  return {
+    needed: !(undivided(issueZones) && (own === 'plant' || undivided(ownZones))),
+    deciding: issueZones.isFetching || ownZones.isFetching,
+  };
 };

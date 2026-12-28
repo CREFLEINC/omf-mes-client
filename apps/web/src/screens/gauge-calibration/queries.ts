@@ -19,9 +19,10 @@ export const calibrationKeys = {
 const fetchList = async (
   client: Client,
   query: CalibrationListQuery,
+  signal?: AbortSignal,
 ): Promise<CalibrationListResult> => {
   const data = await runRequest(() =>
-    client.GET('/maintenance/calibrations', { params: { query } }),
+    client.GET('/maintenance/calibrations', { params: { query }, signal }),
   );
 
   return {
@@ -37,7 +38,7 @@ export const useCalibrationList = (
 
   return useQuery({
     queryKey: calibrationKeys.list(query),
-    queryFn: () => fetchList(client, query),
+    queryFn: ({ signal }) => fetchList(client, query, signal),
   });
 };
 

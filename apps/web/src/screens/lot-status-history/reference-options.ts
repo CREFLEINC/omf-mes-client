@@ -1,4 +1,4 @@
-import type { ApiClient, components } from '@omf-mes/api-client';
+import { getItem, type ApiClient, type components } from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { activeLocale, messages } from '@omf-mes/i18n';
@@ -10,7 +10,10 @@ import {
   type LookupSource,
 } from '../../patterns/lookup-display';
 import { runRequest, toApiError } from '../../patterns/request';
+import type { SharedMasterReader } from '../../patterns/shared-master-list';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 import { locationOptionLabel } from '../../patterns/location-label';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 export interface ReferenceOption {
   value: string;
@@ -47,10 +50,11 @@ const toResult = <Value>(
   isTruncated: page.total > values.length,
 });
 
-const fetchWarehouseOptions = async (client: Client): Promise<ReferenceOptionsResult> => {
-  const data = await runRequest(() =>
-    client.GET('/mdm/warehouses', { params: { query: { includeInactive: true } } }),
-  );
+const fetchWarehouseOptions = async (
+  reader: SharedMasterReader,
+  client: Client,
+): Promise<ReferenceOptionsResult> => {
+  const data = await fetchWarehouseList(reader, client, { includeInactive: true });
 
   return toResult(data.items, data.page, (value) => ({
     value: String(value.warehouseId),
@@ -65,13 +69,16 @@ export const useWarehouseReferenceOptions = (): UseQueryResult<ReferenceOptionsR
 
   return useQuery({
     queryKey: referenceOptionKeys.warehouses,
-    queryFn: () => fetchWarehouseOptions(client),
+    queryFn: (context) => fetchWarehouseOptions(context, client),
   });
 };
 
-const fetchItemOptions = async (client: Client): Promise<ReferenceOptionsResult> => {
+const fetchItemOptions = async (
+  client: Client,
+  signal?: AbortSignal,
+): Promise<ReferenceOptionsResult> => {
   const data = await runRequest(() =>
-    client.GET('/mdm/items', { params: { query: { includeInactive: true } } }),
+    client.GET('/mdm/items', { params: { query: { includeInactive: true } }, signal }),
   );
 
   return toResult(data.items, data.page, (value) => ({
@@ -86,7 +93,7 @@ export const useItemReferenceOptions = (): UseQueryResult<ReferenceOptionsResult
 
   return useQuery({
     queryKey: referenceOptionKeys.items,
-    queryFn: () => fetchItemOptions(client),
+    queryFn: ({ signal }) => fetchItemOptions(client, signal),
   });
 };
 
@@ -105,8 +112,7 @@ export const useItemNameSources = (
   const results = useQueries({
     queries: uniqueIds.map((itemId) => ({
       queryKey: referenceOptionKeys.itemDetail(itemId),
-      queryFn: () =>
-        runRequest(() => client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } })),
+      queryFn: () => runRequest(() => getItem(client, itemId)),
     })),
   });
 
@@ -176,11 +182,15 @@ export const systemLocationLabel = (value: {
 const fetchLocationOptions = async (
   client: Client,
   warehouseId: number,
+  signal?: AbortSignal,
 ): Promise<ReferenceOptionsResult> => {
-  const data = await runRequest(() =>
-    client.GET('/mdm/locations', {
-      params: { query: { warehouseId, includeInactive: true } },
-    }),
+  const data = await fetchAllPages((page, size) =>
+    runRequest(() =>
+      client.GET('/mdm/locations', {
+        params: { query: { warehouseId, includeInactive: true, page, size } },
+        signal,
+      }),
+    ),
   );
 
   return toResult(data.items, data.page, (value) => ({
@@ -199,11 +209,11 @@ export const useLocationReferenceOptions = (
   return useQuery({
     queryKey: referenceOptionKeys.locations(warehouseId),
     enabled,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (!validIdentifier(warehouseId)) {
         throw new Error('창고를 고르기 전에는 위치 목록을 조회하지 않습니다.');
       }
-      return fetchLocationOptions(client, warehouseId);
+      return fetchLocationOptions(client, warehouseId, signal);
     },
   });
 };
@@ -217,7 +227,7 @@ export const useLocationNameSources = (
   const results = useQueries({
     queries: uniqueIds.map((warehouseId) => ({
       queryKey: referenceOptionKeys.locations(warehouseId),
-      queryFn: () => fetchLocationOptions(client, warehouseId),
+      queryFn: ({ signal }) => fetchLocationOptions(client, warehouseId, signal),
     })),
   });
 

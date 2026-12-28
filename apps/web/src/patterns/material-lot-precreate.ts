@@ -69,6 +69,7 @@ const clampSize = (size: number): number =>
 export const fetchMaterialLotPairs = async (
   client: Client,
   query: PairsQuery,
+  signal?: AbortSignal,
 ): Promise<PairsPage> => {
   const q = query.q.trim();
   const data = await runRequest(() =>
@@ -84,6 +85,7 @@ export const fetchMaterialLotPairs = async (
           size: clampSize(query.size),
         },
       },
+      signal,
     }),
   );
 
@@ -110,10 +112,10 @@ export const useMaterialLotPairs = (query: PairsQuery | null) => {
           ),
     enabled: query !== null,
     placeholderData: (previous) => previous,
-    queryFn: () => {
+    queryFn: ({ signal }: { signal: AbortSignal }) => {
       if (query === null) throw new Error('공장 없음');
 
-      return fetchMaterialLotPairs(client, query);
+      return fetchMaterialLotPairs(client, query, signal);
     },
   });
 };
@@ -170,6 +172,7 @@ export const fetchMaterialLots = async (
   tab: MaterialLotTab,
   page: number,
   size: number,
+  signal?: AbortSignal,
 ): Promise<LotsPage> => {
   const data = await runRequest(() =>
     client.GET('/logistics/material-lots', {
@@ -186,6 +189,7 @@ export const fetchMaterialLots = async (
           size: clampSize(size),
         },
       },
+      signal,
     }),
   );
 
@@ -215,10 +219,10 @@ export const useMaterialLots = (
           ),
     enabled: target !== null,
     retry: false,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (target === null) throw new Error('대상 없음');
 
-      return fetchMaterialLots(client, target, tab, page, size);
+      return fetchMaterialLots(client, target, tab, page, size, signal);
     },
   });
 };
@@ -226,6 +230,7 @@ export const useMaterialLots = (
 export interface PurchaseOrdersQuery {
   plantId: number;
   q: string;
+  due: { from: string; to: string } | null;
   page: number;
   size: number;
 }
@@ -246,6 +251,9 @@ export const fetchMaterialLotPurchaseOrders = async (
         query: {
           plantId: query.plantId,
           ...(q === '' ? {} : { q }),
+          ...(query.due === null
+            ? {}
+            : { expectedReceiptDateFrom: query.due.from, expectedReceiptDateTo: query.due.to }),
           page: query.page,
           size: clampSize(query.size),
         },
@@ -267,12 +275,13 @@ export const useMaterialLotPurchaseOrderLines = (
         ? [...materialLotKeys.all, 'purchase-order-lines', 'none']
         : materialLotKeys.purchaseOrderLines(target.plantId, target.purchaseOrderId),
     enabled: target !== null,
-    queryFn: async (): Promise<MaterialLotPurchaseOrderLine[]> => {
+    queryFn: async ({ signal }): Promise<MaterialLotPurchaseOrderLine[]> => {
       if (target === null) throw new Error('P/O 없음');
 
       const data = await runRequest(() =>
         client.GET('/logistics/material-lot-purchase-order-lines', {
           params: { query: { plantId: target.plantId, purchaseOrderId: target.purchaseOrderId } },
+          signal,
         }),
       );
 

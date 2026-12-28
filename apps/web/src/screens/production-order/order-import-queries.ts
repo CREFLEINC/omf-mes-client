@@ -4,6 +4,7 @@ import { useMutation, useQuery, type UseQueryResult } from '@tanstack/react-quer
 import { useApiClient } from '../../patterns/api-context';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest } from '../../patterns/request';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
 import { productionOrderKeys } from './queries';
 
 const NOT_FOR_PRODUCTS: readonly string[] = ['MATERIAL', 'PRODUCTION', 'IN_PROCESS'];
@@ -20,10 +21,7 @@ export const useImportWarehouses = (
   return useQuery({
     queryKey: ['production-order-import', 'warehouses', plantId],
     enabled: plantId !== undefined,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/warehouses', { params: { query: { plantId, size: 100 } } }),
-      ),
+    queryFn: (context) => fetchWarehouseList(context, client, { plantId }),
     select: (data) =>
       data.items
         .filter(

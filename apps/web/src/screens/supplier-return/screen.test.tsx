@@ -3,7 +3,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import type { QueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import {
   createStubFetch,
@@ -29,7 +29,6 @@ import {
   warehouseFixtures,
 } from './fixtures';
 import { SELECTION_KEYS } from './filters';
-import { LOT_PAGE_SIZE } from './lookups';
 import { BALANCE_PAGE_SIZE, balanceKeys, receiptKeys } from './queries';
 import { SupplierReturnScreen } from './screen';
 import { SessionProvider } from '../../patterns/session';
@@ -103,8 +102,7 @@ const DISPOSITIONS_PATH = '/quality/disposition-decisions';
 const PARTNERS_PATH = '/mdm/partners';
 
 const WAREHOUSES_PATH = '/mdm/warehouses';
-const itemPath = (itemId: number): string => `/mdm/items/${String(itemId)}`;
-const ITEM_PATHS = itemFixtures.map((item) => itemPath(item.itemId));
+const ITEM_TEXTS_PATH = '/mdm/item-texts';
 const UOMS_PATH = '/mdm/uoms';
 const LOTS_PATH = '/trace/lots';
 const LOCATIONS_PATH = '/mdm/locations';
@@ -144,7 +142,7 @@ const createRecordingFetch = (
       body,
     });
 
-    if (hold.includes(new URL(request.url).pathname)) await gate;
+    if (request.method !== 'GET' && hold.includes(new URL(request.url).pathname)) await gate;
 
     return stub(request);
   };
@@ -289,13 +287,71 @@ const postRoute = (): StubRoute => ({
     ),
 });
 
+interface PendingReturnStub {
+  goodsIssueId: number;
+  lotId: number;
+  issueQty: number;
+  sourceLocationId?: number;
+  sourceDocumentTypeCode?: 'GOODS_RECEIPT' | 'DISPOSITION_DECISION';
+  sourceDocumentId?: number;
+}
+
+const numbersOf = (request: Request, name: string): number[] =>
+  (new URL(request.url).searchParams.get(name) ?? '').split(',').map(Number);
+
+const pendingReturnRoutes = (pending: PendingReturnStub[] = []): StubRoute[] => {
+  const issueOf = (stub: PendingReturnStub) =>
+    goodsIssue({
+      goodsIssueId: stub.goodsIssueId,
+      goodsIssueNo: `GI-PENDING-${String(stub.goodsIssueId)}`,
+      issueTypeCode: 'SUPPLIER_RETURN',
+      statusCode: 'REGISTERED',
+      sourceDocumentTypeCode: stub.sourceDocumentTypeCode ?? 'GOODS_RECEIPT',
+      sourceDocumentId: stub.sourceDocumentId ?? 9001,
+    });
+
+  return [
+    {
+      match: (request) => isGet(request, ISSUES_PATH),
+      respond: (request) => {
+        const lotIds = numbersOf(request, 'lotIds');
+
+        return jsonResponse(
+          listBody(
+            pending
+              .filter((stub) => lotIds.includes(stub.lotId))
+              .map((stub) => ({
+                ...issueOf(stub),
+                approvalStatusCode: null,
+                lines: [
+                  {
+                    ...goodsIssueLineFixtures[0],
+                    goodsIssueId: stub.goodsIssueId,
+                    lotId: stub.lotId,
+                    issueQty: stub.issueQty,
+                    sourceLocationId: stub.sourceLocationId ?? 9801,
+                  },
+                ],
+              })),
+          ),
+        );
+      },
+    },
+  ];
+};
+
+const failingPendingReturnsRoute = (): StubRoute => ({
+  match: (request) => isGet(request, ISSUES_PATH),
+  respond: () => jsonResponse({ message: '' }, { status: 500 }),
+});
+
 const balancesRoute = (
   page?: Partial<{ page: number; size: number; total: number }>,
 ): StubRoute => ({
   match: (request) => isGet(request, BALANCES_PATH),
   respond: (request) => {
-    const itemId = new URL(request.url).searchParams.get('itemId');
-    const items = balanceFixtures.filter((balance) => String(balance.itemId) === itemId);
+    const lotId = new URL(request.url).searchParams.get('lotId');
+    const items = balanceFixtures.filter((balance) => String(balance.lotId) === lotId);
 
     return jsonResponse(listBody(items, page));
   },
@@ -310,9 +366,15 @@ interface ReturnDecisionStub {
 const returnDispositionsRoute = (byLot: Record<number, ReturnDecisionStub> = {}): StubRoute => ({
   match: (request) => isGet(request, DISPOSITIONS_PATH),
   respond: (request) => {
-    const decision = byLot[Number(new URL(request.url).searchParams.get('lotId'))];
+    return jsonResponse(
+      listBody(
+        numbersOf(request, 'lotIds').flatMap((lotId) => {
+          const decision = byLot[lotId];
 
-    return jsonResponse(listBody(decision === undefined ? [] : [decision]));
+          return decision === undefined ? [] : [{ ...decision, matchedLotIds: [lotId] }];
+        }),
+      ),
+    );
   },
 });
 
@@ -322,18 +384,18 @@ const failingBalancesRoute = (): StubRoute => ({
 });
 
 const changingBalancesRoute = (): StubRoute => {
-  const callsByItem = new Map<string, number>();
+  const callsByLot = new Map<string, number>();
 
   return {
     match: (request) => isGet(request, BALANCES_PATH),
     respond: (request) => {
-      const itemId = new URL(request.url).searchParams.get('itemId') ?? '';
-      const call = (callsByItem.get(itemId) ?? 0) + 1;
+      const lotId = new URL(request.url).searchParams.get('lotId') ?? '';
+      const call = (callsByLot.get(lotId) ?? 0) + 1;
 
-      callsByItem.set(itemId, call);
+      callsByLot.set(lotId, call);
 
       const items = balanceFixtures
-        .filter((balance) => String(balance.itemId) === itemId)
+        .filter((balance) => String(balance.lotId) === lotId)
         .map((balance) =>
           balance.lotId === 9601
             ? { ...balance, onHandQty: balance.onHandQty - (call - 1) * 5 }
@@ -357,9 +419,8 @@ const lookupRoute = (
 const lotsRoute = (page?: Partial<{ page: number; size: number; total: number }>): StubRoute => ({
   match: (request) => isGet(request, LOTS_PATH),
   respond: (request) => {
-    const itemId = new URL(request.url).searchParams.get('itemId');
-    const items =
-      itemId === null ? lotFixtures : lotFixtures.filter((lot) => String(lot.itemId) === itemId);
+    const lotIds = numbersOf(request, 'lotIds');
+    const items = lotFixtures.filter((lot) => lotIds.includes(lot.lotId));
 
     return jsonResponse(listBody(items, page));
   },
@@ -367,10 +428,11 @@ const lotsRoute = (page?: Partial<{ page: number; size: number; total: number }>
 
 const lookupRoutes = (): StubRoute[] => [
   lookupRoute(WAREHOUSES_PATH, warehouseFixtures),
-  ...itemFixtures.map((item) => ({
-    match: (request: Request) => isGet(request, itemPath(item.itemId)),
-    respond: () => jsonResponse({ item, editability: {} }),
-  })),
+  {
+    match: (request) => isGet(request, ITEM_TEXTS_PATH),
+    respond: () =>
+      jsonResponse({ items: itemFixtures.map((item) => ({ ...item, itemSpec: null })) }),
+  },
   lookupRoute(UOMS_PATH, uomFixtures),
   lotsRoute(),
   lookupRoute(LOCATIONS_PATH, locationFixtures),
@@ -387,6 +449,7 @@ const allRoutes = (extra: StubRoute[] = []): StubRoute[] => [
   returnDispositionsRoute(),
   partnersRoute(),
   postRoute(),
+  ...pendingReturnRoutes(),
   ...lookupRoutes(),
 ];
 
@@ -457,13 +520,15 @@ const renderScreen = (
 const requestsTo = (requests: RecordedRequest[], pathname: string): RecordedRequest[] =>
   requests.filter((request) => request.url.pathname === pathname);
 
+const HARNESS_LOT_PROBE = /^\/trace\/lots\/\d+$/;
+
 const KNOWN_PATHS = [
+  ITEM_TEXTS_PATH,
   LIST_PATH,
   DETAIL_PATH,
   OTHER_DETAIL_PATH,
   MISSING_DETAIL_PATH,
   WAREHOUSES_PATH,
-  ...ITEM_PATHS,
   UOMS_PATH,
   LOTS_PATH,
   LOCATIONS_PATH,
@@ -477,6 +542,7 @@ const expectNoUnknownPath = (requests: RecordedRequest[]): void => {
   expect(
     requests
       .filter((request) => !KNOWN_PATHS.includes(request.url.pathname))
+      .filter((request) => !HARNESS_LOT_PROBE.test(request.url.pathname))
       .map((request) => `${request.method} ${request.url.pathname}`),
   ).toEqual([]);
 };
@@ -639,7 +705,7 @@ describe('SupplierReturnScreen — 첫 진입 조회', () => {
 
     await screen.findByText('GR-2026-900001');
 
-    for (const path of [...ITEM_PATHS, UOMS_PATH, LOTS_PATH, LOCATIONS_PATH]) {
+    for (const path of [ITEM_TEXTS_PATH, UOMS_PATH, LOTS_PATH, LOCATIONS_PATH]) {
       expect(requestsTo(requests, path)).toHaveLength(0);
     }
 
@@ -653,7 +719,7 @@ describe('SupplierReturnScreen — 첫 진입 조회', () => {
     await selectReceipt(user, 'GR-2026-900001');
     await screen.findAllByText(ITEM_CODE);
 
-    expect(requestsTo(requests, ISSUES_PATH)).toHaveLength(0);
+    expect(issueRequests(requests)).toHaveLength(0);
     expect(requests.map((request) => request.method)).toEqual(requests.map(() => 'GET'));
     expect(requests.map((request) => request.body)).toEqual(requests.map(() => null));
     expect(requests.length).toBeGreaterThan(0);
@@ -796,7 +862,7 @@ describe('SupplierReturnScreen — 전표를 고른 뒤', () => {
     expect(locations[0]?.url.searchParams.get('warehouseId')).toBe('9701');
   });
 
-  it('자재 LOT을 품목마다 한 번씩 부른다', async () => {
+  it('전표에 있는 자재 LOT만 한 번에 묻는다', async () => {
     const { requests, user } = renderScreen(allRoutes());
 
     await screen.findByText('GR-2026-900001');
@@ -805,12 +871,9 @@ describe('SupplierReturnScreen — 전표를 고른 뒤', () => {
 
     const lots = requestsTo(requests, LOTS_PATH);
 
-    expect(lots).toHaveLength(2);
-    expect(lots.map((request) => request.url.searchParams.get('itemId')).sort()).toEqual([
-      '9301',
-      '9302',
-    ]);
-    expect(lots[0]?.url.searchParams.get('size')).toBe(String(LOT_PAGE_SIZE));
+    expect(lots).toHaveLength(1);
+    expect(lots[0]?.url.searchParams.get('lotIds')).toBe('9601,9602,9603');
+    expect(lots[0]?.url.searchParams.has('itemId')).toBe(false);
   });
 
   it('참조 조회가 미사용까지 받는다', async () => {
@@ -855,12 +918,12 @@ describe('SupplierReturnScreen — 다시 조회', () => {
     await openReceipt(user);
     await screen.findAllByText(t.lineTable.onHandQtyPair(ON_HAND_9601, UOM_LABEL));
 
-    expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(2);
+    expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(3);
 
     await refresh(user);
 
     await waitFor(() => {
-      expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(4);
+      expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(6);
     });
 
     await screen.findAllByText(t.lineTable.onHandQtyPair(ON_HAND_9601 - 10, UOM_LABEL));
@@ -960,7 +1023,7 @@ describe('SupplierReturnScreen — 조회 실패', () => {
 });
 
 describe('SupplierReturnScreen — 보유 수량 조회', () => {
-  it('창고·품목·묶는 축·0 포함·쪽 크기를 함께 싣는다', async () => {
+  it('창고·LOT·묶는 축·0 포함·쪽 크기를 함께 싣는다', async () => {
     const { requests, user } = renderScreen(allRoutes());
 
     await screen.findByText('GR-2026-900001');
@@ -971,14 +1034,14 @@ describe('SupplierReturnScreen — 보유 수량 조회', () => {
     expect(balances.length).toBeGreaterThan(0);
     expect(Object.fromEntries(balances[0]?.url.searchParams ?? [])).toEqual({
       warehouseId: '9701',
-      itemId: '9301',
+      lotId: '9601',
       groupBy: 'LOCATION',
       includeZero: 'true',
       size: String(BALANCE_PAGE_SIZE),
     });
   });
 
-  it('품목마다 한 번씩 부르고 같은 품목은 한 번만 부른다', async () => {
+  it('LOT마다 한 번씩 부르고 같은 LOT은 한 번만 부른다', async () => {
     const { requests, user } = renderScreen(allRoutes());
 
     await screen.findByText('GR-2026-900001');
@@ -992,9 +1055,9 @@ describe('SupplierReturnScreen — 보유 수량 조회', () => {
 
     expect(
       requestsTo(requests, BALANCES_PATH)
-        .map((request) => request.url.searchParams.get('itemId'))
+        .map((request) => request.url.searchParams.get('lotId'))
         .sort(),
-    ).toEqual(['9301', '9302']);
+    ).toEqual(['9601', '9602', '9603']);
   });
 
   it('잔액 조회가 실패하면 사유와 복구 경로가 붙는다', async () => {
@@ -1043,7 +1106,7 @@ describe('SupplierReturnScreen — 줄 선택과 반품 수량', () => {
     await user.click(selectBox(1));
     await user.type(qtyBox(1), '10');
 
-    expect(requestsTo(requests, ISSUES_PATH)).toHaveLength(0);
+    expect(issueRequests(requests)).toHaveLength(0);
     expect(requests.map((request) => request.method)).toEqual(requests.map(() => 'GET'));
     expect(requests.map((request) => request.body)).toEqual(requests.map(() => null));
     expect(requests.length).toBeGreaterThan(0);
@@ -1173,7 +1236,7 @@ describe('SupplierReturnScreen — 확인 창', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
 
     await act(async () => {
-      await queryClient.invalidateQueries({ queryKey: balanceKeys.onHand(9701, 9301) });
+      await queryClient.invalidateQueries({ queryKey: balanceKeys.onHand(9701, 9601) });
     });
 
     await screen.findByText(t.lineTable.onHandQtyPair(ON_HAND_9601 - 10, UOM_LABEL));
@@ -1218,7 +1281,7 @@ describe('SupplierReturnScreen — 확인 창', () => {
 });
 
 describe('SupplierReturnScreen — 실제로 보내는 것', () => {
-  it('본문에 `postImmediately: true`와 `sendToErp`가 늘 실린다', async () => {
+  it('본문에 `postImmediately: false`와 `sendToErp`가 늘 실린다', async () => {
     const { requests, user } = await setupReadyToSubmit();
 
     await openConfirm(user);
@@ -1230,7 +1293,7 @@ describe('SupplierReturnScreen — 실제로 보내는 것', () => {
 
     const body = issueRequests(requests)[0]?.body as Record<string, unknown>;
 
-    expect(body.postImmediately).toBe(true);
+    expect(body.postImmediately).toBe(false);
     expect(body.sendToErp).toBe(true);
     expect(Object.keys(body)).toEqual(expect.arrayContaining(['postImmediately', 'sendToErp']));
   });
@@ -1337,6 +1400,100 @@ describe('SupplierReturnScreen — 실제로 보내는 것', () => {
     expect(issueRequests(requests)).toHaveLength(0);
   });
 
+  it('확정 전 반품에 든 수량을 처분 잔량에서 뺀다', async () => {
+    fillCodeLists();
+
+    const { user } = renderScreen(
+      allRoutes([
+        returnDispositionsRoute({
+          9601: { dispositionDecisionId: 7001, decisionQty: 100, followUpQty: 0 },
+        }),
+        ...pendingReturnRoutes([
+          {
+            goodsIssueId: 9961,
+            lotId: 9601,
+            issueQty: 80,
+            sourceDocumentTypeCode: 'DISPOSITION_DECISION',
+            sourceDocumentId: 7001,
+          },
+        ]),
+      ]),
+    );
+
+    await screen.findByText('GR-2026-900001');
+    await openReceipt(user);
+    await pickLine(user);
+
+    expect(await screen.findByText(t.returnSource.overRemaining(20))).toBeInTheDocument();
+    expect(submitButton()).toBeDisabled();
+  });
+
+  it('확정 전 반품을 뺀 수량보다 많으면 등록할 수 없다', async () => {
+    const { requests, user } = await setupReadyToSubmit(
+      allRoutes(pendingReturnRoutes([{ goodsIssueId: 9961, lotId: 9601, issueQty: 100 }])),
+    );
+
+    expect(
+      await screen.findByText(t.pending.overAvailable(20, ON_HAND_9601, 100)),
+    ).toBeInTheDocument();
+    expect(submitButton()).toBeDisabled();
+
+    await user.clear(qtyBox(1));
+    await user.type(qtyBox(1), '20');
+
+    expect(submitButton()).toBeEnabled();
+    expect(issueRequests(requests)).toHaveLength(0);
+  });
+
+  it('확정 전 반품을 확인하지 못하면 등록할 수 없다', async () => {
+    const { requests } = await setupReadyToSubmit(allRoutes([failingPendingReturnsRoute()]));
+
+    expect((await screen.findAllByText(t.pending.failed)).length).toBeGreaterThan(0);
+    expect(submitButton()).toBeDisabled();
+    expect(issueRequests(requests)).toHaveLength(0);
+  });
+
+  it('답을 받지 못하고 그대로 다시 누르면 같은 요청을 보내고, 수량을 바꾸면 새 요청이 된다', async () => {
+    const failingPostRoute: StubRoute = {
+      match: (request) =>
+        request.method === 'POST' && new URL(request.url).pathname === ISSUES_PATH,
+      respond: () => {
+        throw new TypeError('Failed to fetch');
+      },
+    };
+    const { requests, user } = await setupReadyToSubmit(allRoutes([failingPostRoute]));
+
+    await openConfirm(user);
+    await confirmSubmit(user);
+    await screen.findByText(t.notes.submitRecheck);
+
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 60_000 });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    await openConfirm(user);
+    await confirmSubmit(user);
+    await waitFor(() => {
+      expect(issueRequests(requests)).toHaveLength(2);
+    });
+
+    await screen.findByText(t.notes.submitRecheck);
+    await user.clear(qtyBox(1));
+    await user.type(qtyBox(1), '29');
+    await openConfirm(user);
+    await confirmSubmit(user);
+    await waitFor(() => {
+      expect(issueRequests(requests)).toHaveLength(3);
+    });
+
+    const [first, second, third] = issueRequests(requests);
+    const keyOf = (request: RecordedRequest | undefined) => request?.headers.get('Idempotency-Key');
+
+    expect(keyOf(second)).toBe(keyOf(first));
+    expect(second?.body).toEqual(first?.body);
+    expect(keyOf(third)).not.toBe(keyOf(first));
+  });
+
   it('`If-Match`를 보내지 않고 멱등 키는 보낸다', async () => {
     const { requests, user } = await setupReadyToSubmit();
 
@@ -1421,6 +1578,12 @@ describe('SupplierReturnScreen — 처리 성공', () => {
     return rendered;
   };
 
+  it('등록한 반품 번호를 알림으로 바로 알린다', async () => {
+    await succeed();
+
+    expect(await screen.findByText(t.result.done('GI-2026-950001'))).toBeInTheDocument();
+  });
+
   it('목록·상세·잔액을 다시 부르고 이름 참조는 다시 부르지 않는다', async () => {
     const { requests } = await succeed(allRoutes(), '?gr=9001');
 
@@ -1429,11 +1592,9 @@ describe('SupplierReturnScreen — 처리 성공', () => {
     });
 
     expect(requestsTo(requests, DETAIL_PATH)).toHaveLength(2);
-    expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(4);
+    expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(6);
 
-    for (const path of ITEM_PATHS) {
-      expect(requestsTo(requests, path)).toHaveLength(2);
-    }
+    expect(requestsTo(requests, ITEM_TEXTS_PATH)).toHaveLength(1);
     expect(requestsTo(requests, UOMS_PATH)).toHaveLength(1);
     expect(requestsTo(requests, LOCATIONS_PATH)).toHaveLength(1);
     expect(requestsTo(requests, PARTNERS_PATH)).toHaveLength(1);
@@ -1571,6 +1732,7 @@ describe('SupplierReturnScreen — 전송 중 주소가 바뀌면', () => {
 
     expect(screen.queryByRole('status', { name: t.result.label })).not.toBeInTheDocument();
     expect(screen.queryByText('GI-2026-950001')).not.toBeInTheDocument();
+    expect(await screen.findByText(t.result.done('GI-2026-950001'))).toBeInTheDocument();
 
     expect(screen.getByRole('combobox', { name: t.fields.supplier })).toHaveTextContent(
       PARTNER_LABEL,

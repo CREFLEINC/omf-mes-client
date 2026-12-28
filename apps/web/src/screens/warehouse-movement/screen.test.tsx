@@ -5,7 +5,7 @@ import type {
   WarehouseMovementItem,
 } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -163,9 +163,21 @@ const setup = (
               statusCode: 'LATE',
               lateDays: 2,
             },
+            {
+              ...DOCUMENT_ROW,
+              documentNo: 'SYN-GI-14',
+              differenceQty: 10,
+              openDifferenceQty: 6,
+            },
+            {
+              ...DOCUMENT_ROW,
+              documentNo: 'SYN-GI-15',
+              differenceQty: 10,
+              openDifferenceQty: 0,
+            },
           ],
-          page: { page: 1, size: 50, total: 2 },
-          statusCounts: { DIFFERENCE: 1, LATE: 1, IN_TRANSIT: 0, RECEIVED: 0 },
+          page: { page: 1, size: 50, total: 4 },
+          statusCounts: { DIFFERENCE: 3, LATE: 1, IN_TRANSIT: 0, RECEIVED: 0 },
         });
       },
     },
@@ -205,7 +217,7 @@ const setup = (
 };
 
 describe('창고 간 수불 확인', () => {
-  it('수량 차이는 처리 방법을 골라야 보낸다', async () => {
+  it('미수령 수량은 처리 방법을 골라야 보낸다', async () => {
     const { posted, user } = setup('/production/warehouse-movements?id=601');
 
     const reason = await screen.findByPlaceholderText(t.resolve.reasonPlaceholder);
@@ -220,6 +232,32 @@ describe('창고 간 수불 확인', () => {
 
     await waitFor(() => expect(posted).toHaveLength(1));
     expect(posted[0]).toMatchObject({ resolutionCode: 'RETURN_TO_SENDER', qty: 4 });
+  });
+
+  it('상세 내역은 남은 수량이 있으면 미수령 수량을, 모두 파손이나 분실로 처리했으면 파손/분실을 보인다', async () => {
+    setup('/production/warehouse-movements?id=601', {
+      ...DETAIL,
+      documents: [
+        document(12, { receivedQty: 56, openDifferenceQty: 4, statusCode: 'DIFFERENCE' }),
+        document(15, { receivedQty: 50, openDifferenceQty: 0, statusCode: 'DIFFERENCE' }),
+      ],
+    });
+
+    const table = await screen.findByRole('table', { name: t.detail.documentsTitle });
+    expect(within(table).getByRole('row', { name: /SYN-GI-12/u })).toHaveTextContent(
+      t.detail.difference('4'),
+    );
+    expect(within(table).getByRole('row', { name: /SYN-GI-15/u })).toHaveTextContent(t.detail.lost);
+  });
+
+  it('전표별 목록도 처리하지 않은 수량만 미수령으로 보이고 남은 수량이 없으면 파손/분실을 보인다', async () => {
+    setup('/production/warehouse-movements?view=document');
+
+    const table = await screen.findByRole('table', { name: t.documents.label });
+    const statusOf = (no: RegExp) => within(table).getByRole('row', { name: no });
+
+    expect(statusOf(/SYN-GI-14/u)).toHaveTextContent(t.detail.difference('6'));
+    expect(statusOf(/SYN-GI-15/u)).toHaveTextContent(t.detail.lost);
   });
 
   it('전표별 보기는 구분과 상태 조건을 서버에 보낸다', async () => {

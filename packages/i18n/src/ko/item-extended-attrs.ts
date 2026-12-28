@@ -129,6 +129,25 @@ export const itemExtendedAttrs = {
         '패키징 수량이 올바르지 않습니다. 자재 LOT 기본크기를 정확히 나눌 수 있는 값을 입력해 주세요.',
     },
   },
+  productionWarehouse: {
+    label: '생산 창고',
+    unassigned: '미지정',
+    unassignedHint: '생산 창고를 재고로 정합니다.',
+    assign: '생산 창고 지정',
+    assignSaveFirst: '확장 속성을 저장하거나 취소한 뒤 지정할 수 있습니다.',
+    picked: (count: number): string => `${String(count)}건 선택`,
+    pickAll: '이 쪽 품목 모두 선택',
+    pickRow: (itemCode: string): string => `${itemCode} 생산 창고 지정 대상으로 선택`,
+    itemCount: (count: number): string => `품목 ${String(count)}건`,
+    itemCodes: (codes: string[], more: number): string =>
+      more === 0 ? codes.join(', ') : `${codes.join(', ')} 외 ${String(more)}건`,
+    materialWarehouse: (code: string): string => `자재 창고 ${code}에서 받음`,
+    noMaterialWarehouse: '연결된 자재 창고 없음',
+    option: (code: string, materialCode: string | null): string =>
+      materialCode === null ? code : `${code} (${materialCode}에서 받음)`,
+    appliesToNew: '새로 배포하는 W/O부터 적용됩니다.',
+    loading: '생산 창고를 불러오는 중',
+  },
   uomConversion: {
     paneTitle: '단위 환산',
     fields: {

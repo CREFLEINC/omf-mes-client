@@ -58,7 +58,7 @@ describe('work-order close candidate references', () => {
       isError: false,
       truncated: true,
     });
-    expect(urls).toHaveLength(1);
+    expect(urls.map((url) => url.searchParams.get('page'))).toEqual(['1', '2']);
     expect(urls[0]?.searchParams.get('includeInactive')).toBe('true');
     expect(typeof result.current.refetch).toBe('function');
   });

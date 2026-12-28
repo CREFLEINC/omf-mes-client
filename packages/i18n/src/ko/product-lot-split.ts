@@ -61,7 +61,7 @@ export const productLotSplit = {
 
   blocked: {
     SEMI_FINISHED_LOT: {
-      title: '반제품 LOT 은 분리할 수 없습니다',
+      title: '반제품 LOT은 분리할 수 없습니다',
       body: '다음 공정 POP에서 자재 투입해 주세요.',
     },
     NOT_PRODUCTION_LOT: {

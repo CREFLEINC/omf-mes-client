@@ -135,6 +135,25 @@ export const itemExtendedAttrs: Translated<typeof ko.itemExtendedAttrs> = {
         'Số kiện đóng gói không phù hợp. Hãy nhập giá trị chia hết kích thước LOT vật tư mặc định.',
     },
   },
+  productionWarehouse: {
+    label: 'Kho sản xuất',
+    unassigned: 'Chưa chỉ định',
+    unassignedHint: 'Kho sản xuất được chọn theo tồn kho.',
+    assign: 'Chỉ định kho sản xuất',
+    assignSaveFirst: 'Hãy lưu hoặc hủy thay đổi thuộc tính mở rộng rồi chỉ định.',
+    picked: (count: number): string => `Đã chọn ${String(count)}`,
+    pickAll: 'Chọn tất cả mặt hàng trong trang này',
+    pickRow: (itemCode: string): string => `Chọn ${itemCode} để chỉ định kho sản xuất`,
+    itemCount: (count: number): string => `${String(count)} mặt hàng`,
+    itemCodes: (codes: string[], more: number): string =>
+      more === 0 ? codes.join(', ') : `${codes.join(', ')} và ${String(more)} mã khác`,
+    materialWarehouse: (code: string): string => `Nhận từ kho vật tư ${code}`,
+    noMaterialWarehouse: 'Chưa liên kết kho vật tư',
+    option: (code: string, materialCode: string | null): string =>
+      materialCode === null ? code : `${code} (nhận từ ${materialCode})`,
+    appliesToNew: 'Áp dụng từ các W/O phát hành mới.',
+    loading: 'Đang tải kho sản xuất',
+  },
   uomConversion: {
     paneTitle: 'Quy đổi đơn vị',
     fields: {

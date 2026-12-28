@@ -12,7 +12,7 @@ import { DialogSection, LocationFacts, LocationIdentity } from './location-ident
 import { locationAliasOrCode, locationToFormValues, toLocationUpdate } from './mappers';
 import {
   locationDetailPath,
-  invalidateLayoutAfterLocationWrite,
+  invalidateOtherScreensAfterLocationWrite,
   locationKeys,
   useLocationDetail,
 } from './queries';
@@ -309,7 +309,7 @@ export const RackCreateDialog = ({
       setProgress(null);
     } finally {
       await queryClient.invalidateQueries({ queryKey: locationKeys.all });
-      invalidateLayoutAfterLocationWrite(queryClient);
+      invalidateOtherScreensAfterLocationWrite(queryClient);
     }
   };
 

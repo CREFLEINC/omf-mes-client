@@ -9,8 +9,8 @@ import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
-import { locationOptionLabel } from '../../patterns/location-label';
 import { runRequest } from '../../patterns/request';
+import { locationLabelWithRole } from '../../patterns/system-location';
 import type { ReferenceSource } from './lookups';
 import { sortWhereUsed, type MaterialStockScope } from './material-stock';
 import { balanceKeys, fetchWholeBalances, type BalanceListQuery } from './queries';
@@ -31,8 +31,9 @@ type Client = ReturnType<typeof useApiClient>['client'];
 const fetchMaterialStocks = (
   client: Client,
   query: MaterialStockQuery,
+  signal?: AbortSignal,
 ): Promise<MaterialStockPage> =>
-  runRequest(() => client.GET('/inventory/material-stocks', { params: { query } }));
+  runRequest(() => client.GET('/inventory/material-stocks', { params: { query }, signal }));
 
 export const useMaterialStocks = (
   query: MaterialStockQuery | null,
@@ -42,7 +43,7 @@ export const useMaterialStocks = (
   return useQuery({
     queryKey: materialStockKeys.list(query),
     enabled: query !== null,
-    queryFn: () => fetchMaterialStocks(client, query as MaterialStockQuery),
+    queryFn: ({ signal }) => fetchMaterialStocks(client, query as MaterialStockQuery, signal),
   });
 };
 
@@ -78,23 +79,27 @@ export const useMaterialBalances = (
   return useQuery({
     queryKey: [...balanceKeys.all, 'material-locations', query] as const,
     enabled: query !== null,
-    queryFn: async () => (await fetchWholeBalances(client, query as BalanceListQuery)).items,
+    queryFn: async ({ signal }) =>
+      (await fetchWholeBalances(client, query as BalanceListQuery, { signal })).items,
   });
 };
 
 export const useOpenPurchases = (
   plantId: number,
   itemId: number,
+  enabled = true,
 ): UseQueryResult<PurchaseOrderLineListItemForward[]> => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: materialStockKeys.openPurchases(plantId, itemId),
-    queryFn: async () => {
+    enabled,
+    queryFn: async ({ signal }) => {
       const all = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/logistics/purchase-order-lines', {
             params: { query: { plantId, itemId, openOnly: true, page, size } },
+            signal,
           }),
         ),
       );
@@ -106,15 +111,18 @@ export const useOpenPurchases = (
 export const useWhereUsed = (
   plantId: number,
   itemId: number,
+  enabled = true,
 ): UseQueryResult<BomWhereUsedItem[]> => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: materialStockKeys.whereUsed(plantId, itemId),
-    queryFn: async () => {
+    enabled,
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/planning/boms:where-used', {
           params: { query: { plantId, componentItemId: itemId } },
+          signal,
         }),
       );
       return sortWhereUsed(data.items);
@@ -127,11 +135,12 @@ export const useLocationNames = (warehouseIds: readonly number[]): ReferenceSour
   const results = useQueries({
     queries: [...new Set(warehouseIds)].map((warehouseId) => ({
       queryKey: ['stock-status-lookups', 'all-locations', warehouseId] as const,
-      queryFn: () =>
+      queryFn: ({ signal }) =>
         fetchAllPages((page, size) =>
           runRequest(() =>
             client.GET('/mdm/locations', {
               params: { query: { warehouseId, includeInactive: true, page, size } },
+              signal,
             }),
           ),
         ),
@@ -142,7 +151,7 @@ export const useLocationNames = (warehouseIds: readonly number[]): ReferenceSour
     entries: results.flatMap((result) =>
       (result.data?.items ?? []).map((item) => ({
         value: String(item.locationId),
-        label: locationOptionLabel(item),
+        label: locationLabelWithRole(item),
         isActive: item.isActive,
       })),
     ),

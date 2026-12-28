@@ -12,16 +12,20 @@ import {
 } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
+import { useMutation } from '@tanstack/react-query';
 import { useId, useMemo, useState } from 'react';
 
+import { useApiClient } from '../../patterns/api-context';
 import { ItemSelect, itemOptionLabel } from '../../patterns/item-select';
 import { InfoTip } from '../../patterns/info-tip';
 import { ItemSpec } from '../../patterns/item-spec';
 import { SaveErrorBanner } from '../../patterns/master';
 import { useUomOptions } from '../../patterns/material-lot-batch';
 import { PackageFitItems } from '../../patterns/package-fit-tip';
+import { fetchPendingArrivalQty } from '../../patterns/pending-arrival-qty';
 import { plantToday } from '../../patterns/plant-time';
 import { Select } from '../../patterns/select';
+import { AlreadyRequestedDialog, type AlreadyRequestedRow } from './already-requested-dialog';
 import type {
   ReplenishmentItem,
   ReplenishmentRequestCreated,
@@ -145,6 +149,12 @@ export const RequestForm = ({
   const [lines, setLines] = useState<DraftLine[]>(() => [emptyLine()]);
   const [created, setCreated] = useState<ReplenishmentRequestCreated | null>(null);
   const [sent, setSent] = useState<DraftLine[]>([]);
+  const [already, setAlready] = useState<AlreadyRequestedRow[]>([]);
+  const { client } = useApiClient();
+  const pendingArrival = useMutation({
+    mutationFn: (itemIds: number[]) =>
+      fetchPendingArrivalQty(client, { plantId, warehouseId: Number(warehouse) }, itemIds),
+  });
 
   const warehouses = useWarehouses(plantId);
   const managed = useManagedItems(plantId, warehouse === '' ? null : Number(warehouse));
@@ -172,8 +182,13 @@ export const RequestForm = ({
     setRemarks('');
   });
 
-  const update = (key: number, patch: Partial<DraftLine>): void => {
+  const forgetSubmit = (): void => {
     create.reset();
+    pendingArrival.reset();
+  };
+
+  const update = (key: number, patch: Partial<DraftLine>): void => {
+    forgetSubmit();
     setLines((prev) => prev.map((line) => (line.key === key ? { ...line, ...patch } : line)));
   };
 
@@ -226,13 +241,13 @@ export const RequestForm = ({
   };
 
   const changeWarehouse = (value: string): void => {
-    create.reset();
+    forgetSubmit();
     setWarehouse(value);
     setLines([emptyLine()]);
   };
 
   const loadBelow = (): void => {
-    create.reset();
+    forgetSubmit();
     const rows = managed.data ?? [];
     const below = rows.filter((row) => row.belowPoint);
     if (below.length === 0) {
@@ -271,7 +286,8 @@ export const RequestForm = ({
   const blocked =
     filled.length === 0 || nothingToRequest || checks.some((check) => check.error !== null);
 
-  const submit = (): void => {
+  const send = (): void => {
+    setAlready([]);
     setSent(filled);
     create.write({
       productionWarehouseId: Number(warehouse),
@@ -285,7 +301,39 @@ export const RequestForm = ({
     });
   };
 
+  const alreadyRows = (pending: ReadonlyMap<number, number>): AlreadyRequestedRow[] =>
+    [...pending].flatMap(([itemId, qty]) => {
+      const same = filled.filter((line) => Number(line.itemId) === itemId);
+      const [first] = same;
+      if (first === undefined) return [];
+      const withUom = (value: number): string => `${formatQty(value)} ${first.uomCode}`.trim();
+      return [
+        {
+          itemId,
+          itemText: first.itemText,
+          pendingQty: withUom(qty),
+          requestQty: withUom(same.reduce((sum, line) => sum + (parseQty(line.qty) ?? 0), 0)),
+        },
+      ];
+    });
+
+  const submit = (): void => {
+    create.reset();
+    pendingArrival.mutate(
+      filled.map((line) => Number(line.itemId)),
+      {
+        onSuccess: (pending) => {
+          const rows = alreadyRows(pending);
+          if (rows.length === 0) send();
+          else setAlready(rows);
+        },
+      },
+    );
+  };
+
   const errorBanner = (() => {
+    if (pendingArrival.isError)
+      return <AlertBanner variant="error">{tr.already.failed}</AlertBanner>;
     const error = create.error;
     if (error === null) return null;
     if (hasErrorCode(error, PLANNED_STOCK_CONFLICT)) {
@@ -294,6 +342,8 @@ export const RequestForm = ({
     return <SaveErrorBanner error={error} />;
   })();
 
+  const saving = pendingArrival.isPending || create.isSaving;
+
   const itemName = (itemId: number): string =>
     sent.find((line) => line.itemId === String(itemId))?.itemText ??
     managedOf(String(itemId))?.itemCode ??
@@ -301,236 +351,254 @@ export const RequestForm = ({
 
   return (
     <>
-      <div className="replenishment-request">
-        <div className="replenishment-detail-title">
-          <h2 className="pane-title">{tr.title}</h2>
-          <InfoTip text={tr.lead} />
-        </div>
-        <div className="replenishment-request-head">
-          <div className="field-cell filter-field-place">
-            <label className="field-label" htmlFor={warehouseFieldId}>
-              {tr.productionWarehouse}
-              <span className="required-mark" aria-hidden="true">
-                {' *'}
-              </span>
-            </label>
-            <Select
-              id={warehouseFieldId}
-              aria-label={tr.productionWarehouse}
-              value={warehouse === '' ? null : warehouse}
-              placeholder={tr.warehousePlaceholder}
-              options={productionWarehouses.map((row) => ({
-                value: String(row.warehouseId),
-                label: warehouseText(row.warehouseCode, row.warehouseName),
-              }))}
-              onChange={(value) => {
-                if (value === warehouse) return;
-                if (lines.some((line) => line.itemId !== '')) setPendingWarehouse(value);
-                else changeWarehouse(value);
-              }}
-            />
-          </div>
-          <div className="field-cell field-cell-unlabeled">
-            <Button
-              variant="outlined"
-              disabled={warehouse === '' || managed.isPending}
-              onClick={loadBelow}
-            >
-              {tr.loadBelow}
-            </Button>
-          </div>
-        </div>
-        <section className="iwr-section" aria-label={tr.linesTitle}>
-          <div className="iwr-section-head">
-            <h3 className="iwr-section-title">{tr.linesTitle}</h3>
-            <span className="iwr-section-count">{tr.linesCount(filled.length)}</span>
-            <span className="iwr-section-actions">
-              <Button
-                variant="outlined"
-                size="sm"
-                leadingIcon={<Icon name="add" size={18} aria-hidden />}
-                onClick={() => setLines((prev) => [...prev, emptyLine()])}
-              >
-                {tr.addLine}
+      <Dialog
+        open
+        className="replenishment-request-dialog dialog-icon-send"
+        size="lg"
+        title={tr.title}
+        closeOnBackdropClick={false}
+        onClose={() => {
+          if (!saving) onCancel();
+        }}
+        footer={
+          <div className="replenishment-actions">
+            <span className="replenishment-actions-end">
+              {hasNoFree && (
+                <p className="iqc-inspection-action-note" data-tone="info" role="status">
+                  <Icon name="info" size={14} aria-hidden />
+                  {tr.noFree}
+                </p>
+              )}
+              {blocked && (
+                <span id={noteId} className="visually-hidden">
+                  {tr.submitBlocked}
+                </span>
+              )}
+              <Button variant="outlined" disabled={saving} onClick={onCancel}>
+                {tr.cancel}
               </Button>
+              <Button
+                disabled={blocked || saving}
+                loading={saving}
+                aria-describedby={blocked ? noteId : undefined}
+                onClick={submit}
+              >
+                {tr.submit}
+              </Button>
+              <InfoTip text={tr.splitNote} />
             </span>
           </div>
-          {errorBanner}
-          <div className="replenishment-table-scroll replenishment-box">
-            <table
-              className="replenishment-table replenishment-request-lines"
-              aria-label={tr.title}
-            >
-              <thead>
-                <tr>
-                  <th scope="col">
-                    {tr.columns.item}
-                    <span className="required-mark" aria-hidden="true">
-                      {' *'}
-                    </span>
-                  </th>
-                  <th scope="col">{messages.common.itemSpec}</th>
-                  <th scope="col">{tr.columns.source}</th>
-                  <th scope="col">
-                    {tr.columns.qty}
-                    <span className="required-mark" aria-hidden="true">
-                      {' *'}
-                    </span>
-                  </th>
-                  <th scope="col">{tr.columns.uom}</th>
-                  <th scope="col" className="is-number">
-                    {tr.columns.usable}
-                  </th>
-                  <th scope="col" className="is-number">
-                    {tr.columns.free}
-                  </th>
-                  <th scope="col">
-                    <span className="visually-hidden">{tr.columns.remove}</span>
-                  </th>
-                </tr>
-              </thead>
-              {lines.map((line, index) => {
-                const row = index + 1;
-                const check = checks[index] ?? { error: null, cap: null };
-                const usable = line.itemId === '' ? null : usableOf(stock, warehouse, line.itemId);
-                const free =
-                  line.itemId === '' || line.source === ''
-                    ? undefined
-                    : stockOf(stock, line.source, line.itemId)?.free;
-                const qtyValue = parseQty(line.qty);
-                const sourceError = check.error === tr.duplicate ? tr.duplicate : null;
-                const qtyError =
-                  line.itemId === '' ||
-                  line.qty.trim() === '' ||
-                  (qtyValue !== null && qtyValue > 0)
-                    ? null
-                    : tr.qtyInvalid;
-                return (
-                  <tbody key={line.key} className="replenishment-line">
-                    <tr>
-                      <td
-                        className={`replenishment-item-cell${line.itemId === '' ? ' replenishment-required-empty' : ''}`}
-                      >
-                        <ItemSelect
-                          aria-label={tr.itemLabel(row)}
-                          placeholder={tr.itemPlaceholder}
-                          itemTypeCodes={MATERIAL_ITEM_TYPES}
-                          plantId={String(plantId)}
-                          value={line.itemId === '' ? null : line.itemId}
-                          onItemChange={(item) => pickItem(line.key, item)}
-                        />
-                      </td>
-                      <td>
-                        {line.itemId === '' ? null : (
-                          <ItemSpec of={{ itemId: Number(line.itemId) }} />
-                        )}
-                      </td>
-                      <td className="replenishment-source-cell">
-                        <Select
-                          aria-label={tr.sourceLabel(row)}
-                          placeholder={tr.sourceAuto}
-                          value={line.source === '' ? null : line.source}
-                          invalid={sourceError !== null}
-                          options={sources}
-                          onChange={(value) => update(line.key, { source: value })}
-                        />
-                        {sourceError !== null && (
-                          <span className="field-error" role="alert">
-                            {sourceError}
-                          </span>
-                        )}
-                      </td>
-                      <td
-                        className={`replenishment-qty-cell${line.qty.trim() === '' ? ' replenishment-required-empty' : ''}`}
-                      >
-                        <TextField
-                          inputMode="decimal"
-                          aria-label={tr.qtyLabel(row)}
-                          aria-required="true"
-                          value={groupDigits(line.qty)}
-                          {...(qtyError === null ? {} : { error: qtyError })}
-                          onChange={(event) =>
-                            update(line.key, { qty: event.target.value.replaceAll(',', '') })
-                          }
-                        />
-                      </td>
-                      <td data-align="center">{line.uomCode}</td>
-                      <td data-align="center">
-                        {usable === null ? t.common.none : formatQty(usable)}
-                      </td>
-                      <td data-align="center">
-                        {free === undefined ? t.common.none : formatQty(free)}
-                      </td>
-                      <td data-align="end">
-                        <IconButton
-                          icon="delete"
-                          size="sm"
-                          aria-label={tr.removeLabel(row)}
-                          onClick={() =>
-                            setLines((prev) =>
-                              prev.length === 1
-                                ? [emptyLine()]
-                                : prev.filter((other) => other.key !== line.key),
-                            )
-                          }
-                        />
-                      </td>
-                    </tr>
-                    {qtyError === null && check.cap?.tone === 'warning' && (
-                      <tr className="replenishment-cap-row">
-                        <td colSpan={3} />
-                        <td colSpan={5}>
-                          <span className={`replenishment-cap is-${check.cap.tone}`}>
-                            {check.cap.text}
-                          </span>
+        }
+      >
+        <div className="replenishment-request">
+          <div className="replenishment-request-head">
+            <div className="field-cell filter-field-place">
+              <label className="field-label" htmlFor={warehouseFieldId}>
+                {tr.productionWarehouse}
+                <span className="required-mark" aria-hidden="true">
+                  {' *'}
+                </span>
+              </label>
+              <Select
+                id={warehouseFieldId}
+                aria-label={tr.productionWarehouse}
+                value={warehouse === '' ? null : warehouse}
+                placeholder={tr.warehousePlaceholder}
+                options={productionWarehouses.map((row) => ({
+                  value: String(row.warehouseId),
+                  label: warehouseText(row.warehouseCode, row.warehouseName),
+                }))}
+                onChange={(value) => {
+                  if (value === warehouse) return;
+                  if (lines.some((line) => line.itemId !== '')) setPendingWarehouse(value);
+                  else changeWarehouse(value);
+                }}
+              />
+            </div>
+            <div className="replenishment-request-load">
+              <Button
+                variant="outlined"
+                disabled={warehouse === '' || managed.isPending}
+                onClick={loadBelow}
+              >
+                {tr.loadBelow}
+              </Button>
+              <InfoTip text={tr.lead} />
+            </div>
+          </div>
+          <section className="iwr-section" aria-label={tr.linesTitle}>
+            <div className="iwr-section-head">
+              <h3 className="iwr-section-title">{tr.linesTitle}</h3>
+              <span className="iwr-section-count">{tr.linesCount(filled.length)}</span>
+              <span className="iwr-section-actions">
+                <Button
+                  variant="outlined"
+                  size="sm"
+                  leadingIcon={<Icon name="add" size={18} aria-hidden />}
+                  onClick={() => {
+                    forgetSubmit();
+                    setLines((prev) => [...prev, emptyLine()]);
+                  }}
+                >
+                  {tr.addLine}
+                </Button>
+              </span>
+            </div>
+            {errorBanner}
+            <div className="replenishment-table-scroll replenishment-box">
+              <table
+                className="replenishment-table replenishment-request-lines"
+                aria-label={tr.title}
+              >
+                <thead>
+                  <tr>
+                    <th scope="col">
+                      {tr.columns.item}
+                      <span className="required-mark" aria-hidden="true">
+                        {' *'}
+                      </span>
+                    </th>
+                    <th scope="col">{messages.common.itemSpec}</th>
+                    <th scope="col">{tr.columns.source}</th>
+                    <th scope="col">
+                      {tr.columns.qty}
+                      <span className="required-mark" aria-hidden="true">
+                        {' *'}
+                      </span>
+                    </th>
+                    <th scope="col">{tr.columns.uom}</th>
+                    <th scope="col" className="is-number">
+                      {tr.columns.usable}
+                    </th>
+                    <th scope="col" className="is-number">
+                      {tr.columns.free}
+                    </th>
+                    <th scope="col">
+                      <span className="visually-hidden">{tr.columns.remove}</span>
+                    </th>
+                  </tr>
+                </thead>
+                {lines.map((line, index) => {
+                  const row = index + 1;
+                  const check = checks[index] ?? { error: null, cap: null };
+                  const usable =
+                    line.itemId === '' ? null : usableOf(stock, warehouse, line.itemId);
+                  const free =
+                    line.itemId === '' || line.source === ''
+                      ? undefined
+                      : stockOf(stock, line.source, line.itemId)?.free;
+                  const qtyValue = parseQty(line.qty);
+                  const sourceError = check.error === tr.duplicate ? tr.duplicate : null;
+                  const qtyError =
+                    line.itemId === '' ||
+                    line.qty.trim() === '' ||
+                    (qtyValue !== null && qtyValue > 0)
+                      ? null
+                      : tr.qtyInvalid;
+                  return (
+                    <tbody key={line.key} className="replenishment-line">
+                      <tr>
+                        <td
+                          className={`replenishment-item-cell${line.itemId === '' ? ' replenishment-required-empty' : ''}`}
+                        >
+                          <ItemSelect
+                            aria-label={tr.itemLabel(row)}
+                            placeholder={tr.itemPlaceholder}
+                            itemTypeCodes={MATERIAL_ITEM_TYPES}
+                            plantId={String(plantId)}
+                            value={line.itemId === '' ? null : line.itemId}
+                            onItemChange={(item) => pickItem(line.key, item)}
+                          />
+                        </td>
+                        <td className="replenishment-spec-cell">
+                          {line.itemId === '' ? null : (
+                            <ItemSpec of={{ itemId: Number(line.itemId) }} />
+                          )}
+                        </td>
+                        <td className="replenishment-source-cell">
+                          <Select
+                            aria-label={tr.sourceLabel(row)}
+                            placeholder={tr.sourceAuto}
+                            value={line.source === '' ? null : line.source}
+                            invalid={sourceError !== null}
+                            options={sources}
+                            onChange={(value) => update(line.key, { source: value })}
+                          />
+                          {sourceError !== null && (
+                            <span className="field-error" role="alert">
+                              {sourceError}
+                            </span>
+                          )}
+                        </td>
+                        <td
+                          className={`replenishment-qty-cell${line.qty.trim() === '' ? ' replenishment-required-empty' : ''}`}
+                        >
+                          <TextField
+                            inputMode="decimal"
+                            aria-label={tr.qtyLabel(row)}
+                            aria-required="true"
+                            value={groupDigits(line.qty)}
+                            {...(qtyError === null ? {} : { error: qtyError })}
+                            onChange={(event) =>
+                              update(line.key, { qty: event.target.value.replaceAll(',', '') })
+                            }
+                          />
+                        </td>
+                        <td data-align="center">{line.uomCode}</td>
+                        <td data-align="center">
+                          {usable === null ? t.common.none : formatQty(usable)}
+                        </td>
+                        <td data-align="center">
+                          {free === undefined ? t.common.none : formatQty(free)}
+                        </td>
+                        <td data-align="end">
+                          <IconButton
+                            icon="delete"
+                            size="sm"
+                            aria-label={tr.removeLabel(row)}
+                            onClick={() => {
+                              forgetSubmit();
+                              setLines((prev) =>
+                                prev.length === 1
+                                  ? [emptyLine()]
+                                  : prev.filter((other) => other.key !== line.key),
+                              );
+                            }}
+                          />
                         </td>
                       </tr>
-                    )}
-                  </tbody>
-                );
-              })}
-            </table>
-          </div>
-        </section>
-        <div className="replenishment-remarks">
-          <div className="field-cell">
-            <TextArea
-              label={tr.remarks}
-              rows={3}
-              fullWidth
-              value={remarks}
-              onChange={(event) => setRemarks(event.target.value)}
-            />
+                      {qtyError === null && check.cap?.tone === 'warning' && (
+                        <tr className="replenishment-cap-row">
+                          <td colSpan={3} />
+                          <td colSpan={5}>
+                            <span className={`replenishment-cap is-${check.cap.tone}`}>
+                              {check.cap.text}
+                            </span>
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  );
+                })}
+              </table>
+            </div>
+          </section>
+          <div className="replenishment-remarks">
+            <div className="field-cell">
+              <TextArea
+                label={tr.remarks}
+                rows={3}
+                fullWidth
+                value={remarks}
+                onChange={(event) => setRemarks(event.target.value)}
+              />
+            </div>
           </div>
         </div>
-        <div className="replenishment-actions">
-          <span className="replenishment-actions-end">
-            {hasNoFree && (
-              <p className="iqc-inspection-action-note" data-tone="info" role="status">
-                <Icon name="info" size={14} aria-hidden />
-                {tr.noFree}
-              </p>
-            )}
-            {blocked && (
-              <span id={noteId} className="visually-hidden">
-                {tr.submitBlocked}
-              </span>
-            )}
-            <Button variant="outlined" onClick={onCancel}>
-              {tr.cancel}
-            </Button>
-            <Button
-              disabled={blocked || create.isSaving}
-              loading={create.isSaving}
-              aria-describedby={blocked ? noteId : undefined}
-              onClick={submit}
-            >
-              {tr.submit}
-            </Button>
-            <InfoTip text={tr.splitNote} />
-          </span>
-        </div>
-      </div>
+      </Dialog>
+      {already.length === 0 ? null : (
+        <AlreadyRequestedDialog rows={already} onCancel={() => setAlready([])} onConfirm={send} />
+      )}
       <Dialog
         className="dialog-icon-warning"
         open={pendingWarehouse !== null}

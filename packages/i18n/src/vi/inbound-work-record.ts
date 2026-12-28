@@ -38,6 +38,8 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
       finalized: 'Chốt cuối cùng',
     },
     empty: (view: string) => `Không có LOT nhập hàng «${view}».`,
+    cutOff: (count: number) =>
+      `Có quá nhiều LOT nhập hàng nên chỉ hiển thị ${count.toLocaleString('ko-KR')} LOT. Hãy thu hẹp khoảng thời gian.`,
     open: (inboundLotNo: string) => `Mở ${inboundLotNo}`,
     separator: ' · ',
     readyChip: 'Chờ chốt cuối cùng',

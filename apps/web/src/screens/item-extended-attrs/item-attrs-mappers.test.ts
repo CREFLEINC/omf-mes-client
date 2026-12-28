@@ -217,6 +217,7 @@ describe('toItemUpdate — 없는 값을 지어내지 않는다', () => {
       itemTypeCode: 'SYN-TYPE-C',
       erpSpec: null,
       erpItemGroupCode: null,
+      productionWarehouses: [],
       baseUomId: 7001,
       lotControlled: true,
       serialControlTypeCode: 'NONE',

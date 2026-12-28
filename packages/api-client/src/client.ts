@@ -2,12 +2,14 @@ import createClient from 'openapi-fetch';
 
 import type { ApiPaths } from './forward-contract';
 import { createEtagStore, type EtagStore } from './etag-store';
+import { DEFAULT_REQUEST_DEADLINES, withDeadline, type RequestDeadlines } from './request-deadline';
 
 export interface ApiClientOptions {
   baseUrl: string;
   fetch?: (request: Request) => Promise<Response>;
   credentials?: RequestCredentials;
   authToken?: () => string | null;
+  deadlines?: Partial<RequestDeadlines>;
 }
 
 export interface ApiClient {
@@ -61,7 +63,10 @@ export const createApiClient = (options: ApiClientOptions): ApiClient => {
   const etags = createEtagStore();
   const client = createClient<ApiPaths>({
     baseUrl: options.baseUrl,
-    fetch: noStoreFetch(options.fetch),
+    fetch: withDeadline(noStoreFetch(options.fetch), {
+      ...DEFAULT_REQUEST_DEADLINES,
+      ...options.deadlines,
+    }),
     credentials: options.credentials,
     querySerializer: serializeQuery,
   });

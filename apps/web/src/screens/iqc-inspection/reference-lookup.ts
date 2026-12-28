@@ -1,3 +1,4 @@
+import { getInboundLot, getItem, getLot } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
@@ -82,9 +83,7 @@ export const useItemNames = (itemIds: readonly (number | null | undefined)[]): I
 };
 
 const fetchItemParts = async (client: Client, itemId: number): Promise<ItemNameParts> => {
-  const data = await runRequest(() =>
-    client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } }),
-  );
+  const data = await runRequest(() => getItem(client, itemId));
 
   const item = data.item;
 
@@ -95,7 +94,7 @@ export const useLotNumbers = (lotIds: readonly (number | null | undefined)[]): N
   const { client } = useApiClient();
   const ids = uniqueOf(lotIds);
 
-  const results = useQueries({ queries: ids.map((lotId) => lotQuery(client, lotId)) });
+  const results = useQueries({ queries: ids.map((lotId) => lotNoQuery(client, lotId)) });
 
   return {
     labelOf: (id) => {
@@ -104,16 +103,23 @@ export const useLotNumbers = (lotIds: readonly (number | null | undefined)[]): N
       const index = ids.indexOf(id);
       const result = index === -1 ? undefined : results[index];
 
-      return describe(result, result?.data?.lotNo);
+      return describe(result, result?.data);
     },
   };
 };
 
+const lotNoQuery = (client: Client, lotId: number) => ({
+  queryKey: ['iqc-inspection', 'lot-no', lotId] as const,
+  queryFn: async () => (await runRequest(() => getLot(client, lotId))).lot.lotNo,
+  retry: false,
+  staleTime: Infinity,
+});
+
 const lotQuery = (client: Client, lotId: number) => ({
   queryKey: ['iqc-inspection', 'lot', lotId] as const,
-  queryFn: async () => {
+  queryFn: async ({ signal }: { signal: AbortSignal }) => {
     const data = await runRequest(() =>
-      client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } }),
+      client.GET('/trace/lots/{lotId}', { params: { path: { lotId } }, signal }),
     );
     return data.lot;
   },
@@ -134,11 +140,7 @@ export const useLotSuppliers = (lotIds: readonly (number | null | undefined)[]):
     queries: inboundLotIds.map((inboundLotId) => ({
       queryKey: ['iqc-inspection', 'inbound-lot-supplier', inboundLotId] as const,
       queryFn: async () => {
-        const data = await runRequest(() =>
-          client.GET('/logistics/inbound-lots/{inboundLotId}', {
-            params: { path: { inboundLotId } },
-          }),
-        );
+        const data = await runRequest(() => getInboundLot(client, inboundLotId));
         return data.supplierName;
       },
       retry: false,
@@ -155,10 +157,11 @@ export const useLotSuppliers = (lotIds: readonly (number | null | undefined)[]):
   const receipts = useQueries({
     queries: receiptIds.map((inboundReceiptId) => ({
       queryKey: ['iqc-inspection', 'inbound-receipt', inboundReceiptId] as const,
-      queryFn: async () => {
+      queryFn: async ({ signal }) => {
         const data = await runRequest(() =>
           client.GET('/logistics/inbound-receipts/{inboundReceiptId}', {
             params: { path: { inboundReceiptId } },
+            signal,
           }),
         );
         return data.inboundReceipt.supplierId;
@@ -260,8 +263,10 @@ export const useQueueNames = (rows: readonly InspectionQueueRow[]): QueueNames =
 
 const partnerQuery = (client: Client, partnerId: number) => ({
   queryKey: ['iqc-inspection', 'partner', partnerId] as const,
-  queryFn: () =>
-    runRequest(() => client.GET('/mdm/partners/{partnerId}', { params: { path: { partnerId } } })),
+  queryFn: ({ signal }: { signal: AbortSignal }) =>
+    runRequest(() =>
+      client.GET('/mdm/partners/{partnerId}', { params: { path: { partnerId } }, signal }),
+    ),
   retry: false,
   staleTime: Infinity,
 });

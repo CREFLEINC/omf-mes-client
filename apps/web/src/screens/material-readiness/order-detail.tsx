@@ -21,6 +21,7 @@ import {
   unitPlan,
   unitQty,
 } from './model';
+import { UrgentChip } from './urgent-chip';
 
 const t = messages.materialReadiness;
 const td = t.orderDetail;
@@ -152,6 +153,7 @@ export const OrderDetail = ({ order, isSaving, onRequest }: OrderDetailProps) =>
     <div className="replenishment-detail">
       <div className="replenishment-detail-title">
         <h2 className="pane-title">{`${order.itemName} (${order.itemCode})`}</h2>
+        <UrgentChip order={order} />
       </div>
       <DetailHead
         label={td.label}

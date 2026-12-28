@@ -37,9 +37,12 @@ export const useRoleList = (
   return useQuery({
     queryKey: roleKeys.list(filters, page, size),
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
-        client.GET('/app/roles', { params: { query: toRoleListQuery(filters, page, size) } }),
+        client.GET('/app/roles', {
+          params: { query: toRoleListQuery(filters, page, size) },
+          signal,
+        }),
       ),
   });
 };
@@ -52,12 +55,14 @@ export const useRoleDetail = (roleId: number | null): UseQueryResult<RoleDetailR
   return useQuery({
     queryKey: roleKeys.detail(roleId ?? 0),
     enabled: roleId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (roleId === null) {
         throw new Error('역할을 고르기 전에는 상세를 조회하지 않습니다.');
       }
 
-      return runRequest(() => client.GET('/app/roles/{roleId}', { params: { path: { roleId } } }));
+      return runRequest(() =>
+        client.GET('/app/roles/{roleId}', { params: { path: { roleId } }, signal }),
+      );
     },
   });
 };
@@ -70,13 +75,13 @@ export const useRolePermissions = (
   return useQuery({
     queryKey: roleKeys.permissions(roleId ?? 0),
     enabled: roleId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (roleId === null) {
         throw new Error('역할을 고르기 전에는 기능 권한을 조회하지 않습니다.');
       }
 
       return runRequest(() =>
-        client.GET('/app/roles/{roleId}/permissions', { params: { path: { roleId } } }),
+        client.GET('/app/roles/{roleId}/permissions', { params: { path: { roleId } }, signal }),
       );
     },
   });
@@ -87,6 +92,6 @@ export const usePermissionCatalog = (): UseQueryResult<PermissionListResponse> =
 
   return useQuery({
     queryKey: roleKeys.permissionCatalog,
-    queryFn: () => runRequest(() => client.GET('/app/permissions')),
+    queryFn: ({ signal }) => runRequest(() => client.GET('/app/permissions', { signal })),
   });
 };

@@ -3,7 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { ListTable } from '../../patterns/list-table';
-import { readSubmission } from './approval-progress';
+import { isReturnWithoutApproval, readSubmission } from './approval-progress';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
 import { formatDateTime, type IssueView } from './types';
 
@@ -28,9 +28,10 @@ export const buildGiColumns = ({
     render: (row) => (
       <>
         {row.goodsIssueNo}
-        {readSubmission(row.approvalRequestId).kind === 'notSubmitted' && (
-          <span className="field-note">{t.values.notSubmitted}</span>
-        )}
+        {!isReturnWithoutApproval(row) &&
+          readSubmission(row.approvalRequestId).kind === 'notSubmitted' && (
+            <span className="field-note">{t.values.notSubmitted}</span>
+          )}
       </>
     ),
   },

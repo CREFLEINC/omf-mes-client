@@ -89,6 +89,19 @@ export const productionWarehouseReplenishment: Translated<
     submitBlocked: 'Hãy nhập các mục bắt buộc.',
     conflict:
       'Kho vật tư không còn số lượng nên không thể yêu cầu. Lượng đã được yêu cầu bổ sung của kho sản xuất khác giữ trước sẽ không bị lấy. Nếu cần chuyển lượng, hãy hủy hoặc đóng phần còn lại của yêu cầu đó.',
+    already: {
+      title: 'Có mặt hàng đã được yêu cầu',
+      body: 'Có số lượng đã yêu cầu về cùng kho đến nhưng chưa đến. Chỉ yêu cầu khi cần thêm.',
+      columns: {
+        item: 'Mặt hàng',
+        pendingQty: 'Số lượng chưa đến',
+        requestQty: 'Số lượng yêu cầu lần này',
+      },
+      cancel: 'Hủy',
+      confirm: 'Yêu cầu thêm',
+      failed:
+        'Không kiểm tra được số lượng đã yêu cầu nên chưa gửi yêu cầu. Vui lòng nhấn lại sau giây lát.',
+    },
     result: {
       title: 'Đã gửi yêu cầu xuất kho',
       created: (count: number): string =>
@@ -301,7 +314,7 @@ export const productionWarehouseReplenishment: Translated<
     actionLabel: (name: string): string => `Chạy ngay bổ sung tự động ${name}`,
     title: 'Chạy ngay bổ sung tự động',
     lead: (name: string): string => `Chạy ngay bổ sung tự động cho ${name}.`,
-    note: 'Chỉ yêu cầu mặt hàng dưới số lượng chuẩn bổ sung, bỏ qua mặt hàng đang bổ sung. Yêu cầu đã tạo có thể hủy trước khi lấy hàng.',
+    note: 'Yêu cầu vật tư cần cho W/O và mặt hàng quản lý dưới số lượng chuẩn bổ sung. Chỉ yêu cầu phần còn thiếu sau khi trừ số lượng đã yêu cầu hoặc đang di chuyển. Yêu cầu đã tạo có thể hủy trước khi lấy hàng.',
     cancel: 'Hủy',
     confirm: 'Chạy',
     done: (count: number): string =>
@@ -347,6 +360,7 @@ export const productionWarehouseReplenishment: Translated<
   history: {
     title: 'Lịch sử',
     listLabel: 'Lịch sử chạy và cài đặt',
+    recentOnly: (count: number): string => `Chỉ hiển thị ${String(count)} mục gần nhất.`,
     columns: { at: 'Thời gian', kind: 'Loại', content: 'Nội dung', user: 'Người thực hiện' },
     kinds: { SETTING: 'Cài đặt', SCHEDULED: 'Giờ đã định', MANUAL: 'Thủ công' },
     autoOn: {
@@ -404,7 +418,8 @@ export const productionWarehouseReplenishment: Translated<
     below: 'Cần bổ sung',
     above: 'Không cần bổ sung',
     empty: 'Không có mặt hàng quản lý',
-    emptyHint: 'Hãy thêm bằng [Đăng ký mặt hàng quản lý] để dùng bổ sung tự động.',
+    emptyHint:
+      'Khi bật bổ sung tự động, vật tư cần cho W/O được yêu cầu dù không có mặt hàng quản lý. Chỉ đăng ký mặt hàng cần giữ một mức tồn kho nhất định, không phụ thuộc W/O.',
     emptyFiltered: 'Không có mặt hàng quản lý phù hợp điều kiện',
   },
   arrival: {

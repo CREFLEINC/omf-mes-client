@@ -1,8 +1,8 @@
 import { useQueries } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { codeValueName } from '../../patterns/master-name';
-import { runRequest } from '../../patterns/request';
 
 const GROUPS = {
   quality: 'LOT_STATUS',
@@ -23,12 +23,8 @@ const useCodeValueQueries = () => {
   const results = useQueries({
     queries: kinds.map((kind) => ({
       queryKey: [...STOCK_CODE_NAMES_KEY, GROUPS[kind]] as const,
-      queryFn: () =>
-        runRequest(() =>
-          client.GET('/mdm/code-values', {
-            params: { query: { codeGroupCode: GROUPS[kind], includeInactive: true, size: 100 } },
-          }),
-        ),
+      queryFn: (context) =>
+        fetchCodeValueList(context, client, { codeGroupCode: GROUPS[kind], includeInactive: true }),
       staleTime: 5 * 60_000,
     })),
   });

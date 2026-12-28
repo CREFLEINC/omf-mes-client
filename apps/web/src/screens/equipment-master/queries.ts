@@ -2,10 +2,14 @@ import type { components } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchDepartmentList } from '../../patterns/department-list';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { IN_SERVICE_STATUS_CODE, type CodeValue } from './code-options';
 import { runRequest } from '../../patterns/request';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import type { LookupSource } from '../../patterns/lookup-display';
+import { fetchPlantList } from '../../patterns/plant-list';
+import { fetchUomList } from '../../patterns/uom-list';
 import type {
   EquipmentFilters,
   InspectionItemDetail,
@@ -67,7 +71,7 @@ export const useGroupList = (
   return useQuery({
     queryKey: groupKeys.list(filters, paging),
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/equipment-groups', {
           params: {
@@ -79,6 +83,7 @@ export const useGroupList = (
               size: paging.size,
             },
           },
+          signal,
         }),
       ),
   });
@@ -92,7 +97,7 @@ export const useGroupDetail = (
   return useQuery({
     queryKey: groupKeys.detail(equipmentGroupId ?? 0),
     enabled: equipmentGroupId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (equipmentGroupId === null) {
         throw new Error('설비 그룹을 고르기 전에는 상세를 조회하지 않습니다.');
       }
@@ -100,6 +105,7 @@ export const useGroupDetail = (
       return runRequest(() =>
         client.GET('/mdm/equipment-groups/{equipmentGroupId}', {
           params: { path: { equipmentGroupId } },
+          signal,
         }),
       );
     },
@@ -122,11 +128,12 @@ export const useGroupOptions = (plantId: string): GroupOptionsResult => {
   const result = useQuery({
     queryKey: ['equipment-groups', 'options', plantId] as const,
     enabled: 'plantId' in query,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/mdm/equipment-groups', {
             params: { query: { ...query, includeInactive: true, page, size } },
+            signal,
           }),
         ),
       ),
@@ -170,13 +177,13 @@ export const useEquipmentDetail = (
   return useQuery({
     queryKey: equipmentKeys.detail(equipmentId ?? 0),
     enabled: equipmentId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (equipmentId === null) {
         throw new Error('설비를 고르기 전에는 상세를 조회하지 않습니다.');
       }
 
       return runRequest(() =>
-        client.GET('/mdm/equipments/{equipmentId}', { params: { path: { equipmentId } } }),
+        client.GET('/mdm/equipments/{equipmentId}', { params: { path: { equipmentId } }, signal }),
       );
     },
   });
@@ -204,7 +211,7 @@ export const useEquipmentList = (
   return useQuery({
     queryKey: equipmentKeys.list(plantId, filters, equipmentTypeCodes, paging),
     enabled: enabled && typeCodesLoaded,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/equipments', {
           params: {
@@ -222,6 +229,7 @@ export const useEquipmentList = (
               size: paging.size,
             },
           },
+          signal,
         }),
       ),
   });
@@ -238,12 +246,8 @@ export const useCodeValues = (codeGroupCode: string): UseQueryResult<CodeValue[]
 
   return useQuery({
     queryKey: codeValueKeys.group(codeGroupCode),
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode, page: 1, size: CODE_VALUES_PAGE_SIZE } },
-        }),
-      ).then((response) => response.items),
+    queryFn: (context) =>
+      fetchCodeValueList(context, client, { codeGroupCode }).then((response) => response.items),
   });
 };
 
@@ -266,16 +270,20 @@ export const useLookupOptions = (): LookupResult => {
 
   const processes = useQuery({
     queryKey: lookupKeys.list('processes'),
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/processes', { params: { query: { includeInactive: true } } }),
+    queryFn: ({ signal }) =>
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/processes', {
+            params: { query: { includeInactive: true, page, size } },
+            signal,
+          }),
+        ),
       ),
   });
 
   const plants = useQuery({
     queryKey: lookupKeys.list('plants'),
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/plants', { params: { query: { includeInactive: true } } })),
+    queryFn: (context) => fetchPlantList(context, client, { includeInactive: true }),
   });
 
   return {
@@ -317,10 +325,7 @@ export const useDepartmentOptions = (): DepartmentOptionsResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.list('departments'),
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/departments', { params: { query: { includeInactive: true } } }),
-      ),
+    queryFn: (context) => fetchDepartmentList(context, client, { includeInactive: true }),
   });
 
   return {
@@ -360,9 +365,14 @@ export const useInspectionItemMaster = (
   return useQuery({
     queryKey: inspectionKeys.master(''),
     enabled,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/equipment-inspection-items', { params: { query: {} } }),
+    queryFn: ({ signal }) =>
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/equipment-inspection-items', {
+            params: { query: { page, size } },
+            signal,
+          }),
+        ),
       ).then((response) => response.items),
   });
 };
@@ -375,7 +385,7 @@ export const useGroupInspectionItems = (
   return useQuery({
     queryKey: inspectionKeys.groupAssignments(equipmentGroupId ?? 0),
     enabled: equipmentGroupId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (equipmentGroupId === null) {
         throw new Error('그룹을 고르기 전에는 점검 항목을 조회하지 않습니다.');
       }
@@ -383,6 +393,7 @@ export const useGroupInspectionItems = (
       return runRequest(() =>
         client.GET('/mdm/equipment-groups/{equipmentGroupId}/inspection-items', {
           params: { path: { equipmentGroupId } },
+          signal,
         }),
       ).then((response) => response.items);
     },
@@ -400,7 +411,7 @@ export const useEquipmentInspectionItems = (
   return useQuery({
     queryKey: inspectionKeys.equipmentAssignments(equipmentId ?? 0),
     enabled: equipmentId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (equipmentId === null) {
         throw new Error('설비를 고르기 전에는 점검 항목을 조회하지 않습니다.');
       }
@@ -408,6 +419,7 @@ export const useEquipmentInspectionItems = (
       return runRequest(() =>
         client.GET('/mdm/equipments/{equipmentId}/inspection-items', {
           params: { path: { equipmentId } },
+          signal,
         }),
       );
     },
@@ -428,7 +440,7 @@ export const useInspectionItemList = (
   return useQuery({
     queryKey: inspectionKeys.masterList(filters, plantId, paging),
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/equipment-inspection-items', {
           params: {
@@ -443,6 +455,7 @@ export const useInspectionItemList = (
               size: paging.size,
             },
           },
+          signal,
         }),
       ),
   });
@@ -456,7 +469,7 @@ export const useInspectionItemDetail = (
   return useQuery({
     queryKey: inspectionKeys.masterDetail(equipmentInspectionItemId ?? 0),
     enabled: equipmentInspectionItemId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (equipmentInspectionItemId === null) {
         throw new Error('점검 항목을 고르기 전에는 상세를 조회하지 않습니다.');
       }
@@ -464,6 +477,7 @@ export const useInspectionItemDetail = (
       return runRequest(() =>
         client.GET('/mdm/equipment-inspection-items/{equipmentInspectionItemId}', {
           params: { path: { equipmentInspectionItemId } },
+          signal,
         }),
       );
     },
@@ -475,8 +489,7 @@ export const useUomOptions = (): UseQueryResult<{ uomId: number; uomName: string
 
   return useQuery({
     queryKey: ['lookups', 'uoms'] as const,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } })),
+    queryFn: (context) => fetchUomList(context, client),
     select: (response) =>
       response.items.map((item) => ({ uomId: item.uomId, uomName: item.uomName })),
   });

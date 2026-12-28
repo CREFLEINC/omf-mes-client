@@ -39,14 +39,14 @@ const balanceOf = (itemId: number, lotId: number, onHandQty: number, uomId = UOM
 const BALANCES: BalanceSource = {
   items: [
     {
-      itemId: ITEM_A,
+      lotId: LOT_A,
       entries: [balanceOf(ITEM_A, LOT_A, 500)],
       isLoading: false,
       isError: false,
       truncated: false,
     },
     {
-      itemId: ITEM_B,
+      lotId: LOT_B,
       entries: [balanceOf(ITEM_B, LOT_B, 500)],
       isLoading: false,
       isError: false,
@@ -152,7 +152,7 @@ describe('describeDisposalSelection', () => {
       items: [
         BALANCES.items[0] as BalanceSource['items'][number],
         {
-          itemId: ITEM_B,
+          lotId: LOT_B,
           entries: [balanceOf(ITEM_B, LOT_B, 500, OTHER_UOM)],
           isLoading: false,
           isError: false,

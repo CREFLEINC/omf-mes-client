@@ -1,5 +1,5 @@
 import { AlertBanner, SkeletonText } from '@crefle/web-ui';
-import type { ApiClient, components } from '@omf-mes/api-client';
+import { getWorkOrderIssueRequests, type ApiClient, type components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
@@ -49,16 +49,7 @@ const fromRelease = (doc: NonNullable<ReleasedRequests>[number]): LinkedDoc => (
 const requestsQuery = (client: ApiClient['client'], workOrderId: number) => ({
   queryKey: ['work-orders', 'release-result-requests', workOrderId] as const,
   retry: false,
-  queryFn: async () =>
-    (
-      await fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/logistics/material-issue-requests', {
-            params: { query: { workOrderId, page, size } },
-          }),
-        ),
-      )
-    ).items,
+  queryFn: () => runRequest(() => getWorkOrderIssueRequests(client, workOrderId)),
 });
 
 export const useLinkedDocTotal = (

@@ -93,6 +93,7 @@ const mount = (options: Options = {}) => {
         repickable: options.repickable ?? true,
       });
     }
+    if (searchParams.has('awaitingScanPostOnly')) return jsonResponse(pageOf([]));
     if (pathname === '/logistics/goods-issues') {
       listQueries.push(searchParams);
       return jsonResponse(

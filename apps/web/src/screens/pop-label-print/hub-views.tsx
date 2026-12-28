@@ -4,18 +4,20 @@ import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router';
 
 import { useAccessiblePopScreens } from '../../patterns/pop-access';
+import { usePopIdentity } from '../../patterns/pop-identity';
 import { LABEL_HUB_PATHS } from '../../patterns/pop-label-hub';
 import { PcChoices } from '../../patterns/pop-pc';
-import { popTabCountKeys } from '../../patterns/pop-work-counts';
+import { popTabCountKeys, usePopTabCounts } from '../../patterns/pop-work-counts';
 
 const t = messages.popLabelPrint;
 
-export type LabelHubView = 'material' | 'labels' | 'location' | 'history';
+export type LabelHubView = 'material' | 'labels' | 'location' | 'tool' | 'history';
 
 const VIEW_PATHS: readonly { view: LabelHubView; paths: readonly string[] }[] = [
   { view: 'material', paths: [LABEL_HUB_PATHS.material] },
   { view: 'labels', paths: [LABEL_HUB_PATHS.issue, LABEL_HUB_PATHS.direct] },
   { view: 'location', paths: [LABEL_HUB_PATHS.location] },
+  { view: 'tool', paths: [LABEL_HUB_PATHS.tool] },
   { view: 'history', paths: [LABEL_HUB_PATHS.history] },
 ];
 
@@ -28,7 +30,15 @@ export const LabelHubViews = ({
 }) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { screens } = useAccessiblePopScreens();
+  const { state, screens } = useAccessiblePopScreens();
+  const { workerNo, plantId = null, warehouseId = null } = usePopIdentity();
+  const counts = usePopTabCounts(
+    workerNo !== null && state === 'ready',
+    plantId,
+    screens.map((screen) => screen.path),
+    { isOn: true, warehouseId },
+    false,
+  );
   const wasLocked = useRef(isLocked);
 
   useEffect(() => {
@@ -41,7 +51,11 @@ export const LabelHubViews = ({
   const options = VIEW_PATHS.flatMap(({ view, paths }) => {
     const path = paths.find((each) => screens.some((screen) => screen.path === each));
 
-    return path === undefined ? [] : [{ value: view, text: t.views[view], path }];
+    if (path === undefined) return [];
+
+    const workCount = paths.reduce((sum, each) => sum + (counts[each] ?? 0), 0);
+
+    return [{ value: view, text: t.views[view], path, workCount }];
   });
 
   if (options.length < 2) return null;

@@ -9,6 +9,7 @@ import {
   useFilterMore,
 } from '../../patterns/filter-more';
 import { ItemSelect } from '../../patterns/item-select';
+import { STOCK_SCOPE_ITEM_TYPES } from '../../patterns/stock-scope';
 
 import {
   EMPTY_FILTERS,
@@ -20,12 +21,13 @@ import {
 } from './filters';
 import type { StockCodeNames } from './code-names';
 import { FieldLabel } from './field-label';
+import { useLotSource } from './lookups';
 import { ItemSelectField, SelectField } from './select-field';
 import type { SelectOption } from './types';
 
 const t = messages.stockStatus;
 
-const VISIBLE_KEYS: readonly (keyof BalanceFilters)[] = ['warehouse', 'item', 'inboundLotNo'];
+const VISIBLE_KEYS: readonly (keyof BalanceFilters)[] = ['warehouse', 'item', 'lotNo'];
 const MATERIAL_VISIBLE_KEYS: readonly (keyof BalanceFilters)[] = ['warehouse'];
 
 const FINISHED_ITEM_TYPES = ['FINISHED', 'MERCHANDISE'] as const;
@@ -33,7 +35,7 @@ const FINISHED_ITEM_TYPES = ['FINISHED', 'MERCHANDISE'] as const;
 export interface BalanceFilterBarProps {
   appliedFilters: BalanceFilters;
   warehouseOptions: SelectOption[];
-  lotOptions: SelectOption[];
+  selectedLot: SelectOption | null;
   locationOptions: SelectOption[];
   qualityStatusOptions: readonly string[];
   inventoryStatusOptions: readonly string[];
@@ -51,12 +53,13 @@ export interface BalanceFilterBarProps {
   refreshSlot?: ReactNode;
   finishedItemPlantId?: string | null;
   alwaysShowsZero?: boolean;
+  hasStockChips?: boolean;
 }
 
 export const BalanceFilterBar = ({
   appliedFilters,
   warehouseOptions,
-  lotOptions,
+  selectedLot,
   locationOptions,
   qualityStatusOptions,
   inventoryStatusOptions,
@@ -74,12 +77,14 @@ export const BalanceFilterBar = ({
   refreshSlot,
   finishedItemPlantId = null,
   alwaysShowsZero = false,
+  hasStockChips = false,
 }: BalanceFilterBarProps) => {
   const isMaterial = finishedItemPlantId !== null;
   const more = useFilterMore();
   const finishedItemId = useId();
 
   const [filters, setFilters] = useState<BalanceFilters>(appliedFilters);
+  const lotSource = useLotSource(filters.item === '' ? null : Number(filters.item));
 
   const {
     warehouse: appliedWarehouse,
@@ -91,12 +96,14 @@ export const BalanceFilterBar = ({
     ownership: appliedOwnership,
     includeZero: appliedIncludeZero,
     pendingOnly: appliedPendingOnly,
+    lotNo: appliedLotNo,
     inboundLotNo: appliedInboundLotNo,
     plantWide: appliedPlantWide,
     finishedItem: appliedFinishedItem,
     productionQty: appliedProductionQty,
     keyword: appliedKeyword,
     stockStatus: appliedStockStatus,
+    itemType: appliedItemType,
   } = appliedFilters;
 
   useEffect(() => {
@@ -110,12 +117,14 @@ export const BalanceFilterBar = ({
       ownership: appliedOwnership,
       includeZero: appliedIncludeZero,
       pendingOnly: appliedPendingOnly,
+      lotNo: appliedLotNo,
       inboundLotNo: appliedInboundLotNo,
       plantWide: appliedPlantWide,
       finishedItem: appliedFinishedItem,
       productionQty: appliedProductionQty,
       keyword: appliedKeyword,
       stockStatus: appliedStockStatus,
+      itemType: appliedItemType,
     });
   }, [
     appliedWarehouse,
@@ -127,20 +136,22 @@ export const BalanceFilterBar = ({
     appliedOwnership,
     appliedIncludeZero,
     appliedPendingOnly,
+    appliedLotNo,
     appliedInboundLotNo,
     appliedPlantWide,
     appliedFinishedItem,
     appliedProductionQty,
     appliedKeyword,
     appliedStockStatus,
+    appliedItemType,
   ]);
 
   const search = (): void => {
     onSearch(toSearchedFilters(filters));
   };
 
-  const searchInboundLotNo = (value: string): void => {
-    const next = { ...filters, inboundLotNo: value };
+  const searchNumber = (key: 'lotNo' | 'inboundLotNo', value: string): void => {
+    const next = { ...filters, [key]: value };
 
     setFilters(next);
     onSearch(toSearchedFilters(next));
@@ -154,7 +165,9 @@ export const BalanceFilterBar = ({
 
   const hiddenChips = toFilterChips(appliedFilters, chipNames).filter(
     (chip) =>
-      !(isMaterial ? MATERIAL_VISIBLE_KEYS : VISIBLE_KEYS).includes(chip.key) && !more.isOpen,
+      !(hasStockChips && chip.key === 'includeZero') &&
+      !(isMaterial ? MATERIAL_VISIBLE_KEYS : VISIBLE_KEYS).includes(chip.key) &&
+      !more.isOpen,
   );
   const isChanged = hasChangedFilters(EMPTY_FILTERS, filters, appliedFilters);
   const moreCount =
@@ -164,9 +177,10 @@ export const BalanceFilterBar = ({
       appliedFilters.qualityStatus,
       appliedFilters.inventoryStatus,
       appliedFilters.ownership,
-      ...(isMaterial ? [appliedFilters.inboundLotNo, appliedFilters.item] : []),
+      appliedFilters.inboundLotNo,
+      ...(isMaterial ? [appliedFilters.lotNo, appliedFilters.item] : []),
     ].filter((value) => value !== '').length +
-    Number(appliedFilters.includeZero) +
+    Number(appliedFilters.includeZero && !hasStockChips) +
     Number(appliedFilters.pendingOnly);
 
   const withAll = (options: readonly SelectOption[]): SelectOption[] => [
@@ -180,20 +194,22 @@ export const BalanceFilterBar = ({
   ): SelectOption[] =>
     withAll(codes.map((code) => ({ value: code, label: nameOf?.(code) ?? code })));
 
-  const inboundLotField = (
+  const numberField = (key: 'lotNo' | 'inboundLotNo', placeholder: string) => (
     <div className="field-cell filter-field-md">
       <SearchInput
-        label={t.filterLabels.inboundLotNo}
-        placeholder={t.fields.inboundLotNoPlaceholder}
-        value={filters.inboundLotNo}
+        label={t.filterLabels[key]}
+        placeholder={placeholder}
+        value={filters[key]}
         clearLabel={messages.common.clear}
         onChange={(event) => {
-          const inboundLotNo = event.target.value;
-          setFilters((prev) => ({ ...prev, inboundLotNo }));
+          const value = event.target.value;
+          setFilters((prev) => ({ ...prev, [key]: value }));
         }}
-        onSearch={searchInboundLotNo}
+        onSearch={(value) => {
+          searchNumber(key, value);
+        }}
         onClear={() => {
-          setFilters((prev) => ({ ...prev, inboundLotNo: '' }));
+          setFilters((prev) => ({ ...prev, [key]: '' }));
         }}
       />
     </div>
@@ -218,6 +234,26 @@ export const BalanceFilterBar = ({
         />
         {isMaterial ? (
           <>
+            {filters.finishedItem === '' && (
+              <div className="stock-status-item-type">
+                <SelectField
+                  fixedWidth
+                  label={t.filterLabels.itemType}
+                  options={withAll(
+                    STOCK_SCOPE_ITEM_TYPES.material.map((type) => ({
+                      value: type,
+                      label: t.material.whereUsed.types[type] ?? type,
+                    })),
+                  )}
+                  value={filters.itemType}
+                  onChange={(itemType) => {
+                    const next = { ...filters, itemType };
+                    setFilters(next);
+                    onSearch(toSearchedFilters(next));
+                  }}
+                />
+              </div>
+            )}
             <div className="field-cell filter-field-md stock-status-finished-item">
               <FieldLabel htmlFor={finishedItemId} label={t.filterLabels.finishedItem} />
               <ItemSelect
@@ -227,12 +263,19 @@ export const BalanceFilterBar = ({
                 leadingOptions={withAll([])}
                 value={filters.finishedItem}
                 onChange={(value) => {
-                  setFilters((prev) => ({
-                    ...prev,
+                  const next = {
+                    ...filters,
                     finishedItem: value,
+                    itemType: value === '' ? filters.itemType : '',
                     productionQty:
-                      value === '' ? '' : prev.productionQty === '' ? '1' : prev.productionQty,
-                  }));
+                      value === ''
+                        ? ''
+                        : filters.productionQty === ''
+                          ? '1'
+                          : filters.productionQty,
+                  };
+                  setFilters(next);
+                  onSearch(toSearchedFilters(next));
                 }}
               />
             </div>
@@ -250,6 +293,9 @@ export const BalanceFilterBar = ({
                   }}
                   onKeyDown={(event) => {
                     if (event.key === 'Enter' && !event.nativeEvent.isComposing) search();
+                  }}
+                  onBlur={() => {
+                    if (filters.productionQty !== appliedProductionQty) search();
                   }}
                 />
               </div>
@@ -283,10 +329,14 @@ export const BalanceFilterBar = ({
               leadingOptions={withAll([])}
               value={filters.item}
               onChange={(value) => {
-                setFilters((prev) => ({ ...prev, item: value }));
+                setFilters((prev) => ({
+                  ...prev,
+                  item: value,
+                  lot: value === prev.item ? prev.lot : '',
+                }));
               }}
             />
-            {inboundLotField}
+            {numberField('lotNo', t.fields.lotNoPlaceholder)}
           </>
         )}
 
@@ -327,13 +377,13 @@ export const BalanceFilterBar = ({
               setFilters((prev) => ({ ...prev, location: value }));
             }}
           />
-          {isMaterial ? (
-            inboundLotField
-          ) : (
+          {numberField('inboundLotNo', t.fields.inboundLotNoPlaceholder)}
+          {!isMaterial && (
             <SelectField
               optionWidth="codeName"
               label={t.filterLabels.lot}
-              options={withAll(lotOptions)}
+              options={withAll([])}
+              paged={{ ...lotSource, selectedOption: selectedLot }}
               value={filters.lot}
               onChange={(value) => {
                 setFilters((prev) => ({ ...prev, lot: value }));
@@ -370,7 +420,7 @@ export const BalanceFilterBar = ({
           />
         </div>
         <div className="filter-bar stock-status-filter-checks">
-          {(!alwaysShowsZero || hasBalanceOnlyFilter(filters)) && (
+          {!hasStockChips && (!alwaysShowsZero || hasBalanceOnlyFilter(filters)) && (
             <div className="field-cell">
               <Checkbox
                 checked={filters.includeZero}

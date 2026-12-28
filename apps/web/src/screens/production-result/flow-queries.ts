@@ -2,6 +2,8 @@ import type { components } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { preferPrinter } from '../../patterns/pop-printer-choice';
 import { terminalPrinters } from '../../patterns/pop-terminal-printers';
 import { runRequest } from '../../patterns/request';
@@ -61,11 +63,14 @@ export const useCurrentLot = (workOrderId: number | null): UseQueryResult<Lot | 
   return useQuery({
     queryKey: productionFlowKeys.currentLot(workOrderId ?? 0),
     enabled: workOrderId !== null,
-    queryFn: async (): Promise<Lot | null> => {
+    queryFn: async ({ signal }): Promise<Lot | null> => {
       if (workOrderId === null) throw new Error('작업지시가 없으면 현재 LOT을 조회하지 않습니다.');
 
       const data = await runRequest(() =>
-        client.GET('/trace/lots', { params: { query: { workOrderId, currentOnly: true } } }),
+        client.GET('/trace/lots', {
+          params: { query: { workOrderId, currentOnly: true } },
+          signal,
+        }),
       );
       const [first] = data.items;
       if (data.items.length > 1 || (first?.completedAt ?? null) !== null) {
@@ -83,12 +88,13 @@ export const useLotDetail = (lotId: number | null): UseQueryResult<LotDetailResp
   return useQuery({
     queryKey: productionFlowKeys.lotDetail(lotId ?? 0),
     enabled: lotId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (lotId === null) throw new Error('LOT이 없으면 상세를 조회하지 않습니다.');
 
       return runRequest(() =>
         client.GET('/trace/lots/{lotId}', {
           params: { path: { lotId }, query: { withProgress: true } },
+          signal,
         }),
       );
     },
@@ -106,12 +112,13 @@ export const useCompletedLots = (
   return useQuery({
     queryKey: productionFlowKeys.completedLots(workOrderId ?? 0, page, size),
     enabled: enabled && workOrderId !== null,
-    queryFn: async (): Promise<CompletedLotPage> => {
+    queryFn: async ({ signal }): Promise<CompletedLotPage> => {
       if (workOrderId === null) throw new Error('작업지시가 없으면 마감 LOT을 조회하지 않습니다.');
 
       const data = await runRequest(() =>
         client.GET('/trace/lots', {
           params: { query: { workOrderId, completed: true, page, size } },
+          signal,
         }),
       );
 
@@ -119,8 +126,6 @@ export const useCompletedLots = (
     },
   });
 };
-
-export const WORK_ORDER_LOT_PAGE_SIZE = 200;
 
 export const useWorkOrderLots = (
   workOrderId: number | null,
@@ -130,16 +135,16 @@ export const useWorkOrderLots = (
   return useQuery({
     queryKey: productionFlowKeys.workOrderLots(workOrderId ?? 0),
     enabled: workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) throw new Error('작업지시가 없으면 LOT 을 조회하지 않습니다.');
 
-      const data = await runRequest(() =>
-        client.GET('/trace/lots', {
-          params: { query: { workOrderId, page: 1, size: WORK_ORDER_LOT_PAGE_SIZE } },
-        }),
+      const data = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/trace/lots', { params: { query: { workOrderId, page, size } }, signal }),
+        ),
       );
 
-      return { items: data.items, truncated: data.page.total > data.items.length };
+      return { items: data.items, truncated: data.truncated };
     },
   });
 };
@@ -150,11 +155,11 @@ export const useItem = (itemId: number | null): UseQueryResult<Item> => {
   return useQuery({
     queryKey: productionFlowKeys.item(itemId ?? 0),
     enabled: itemId !== null,
-    queryFn: async (): Promise<Item> => {
+    queryFn: async ({ signal }): Promise<Item> => {
       if (itemId === null) throw new Error('품목이 없으면 인식표 대상을 판정하지 않습니다.');
 
       const data = await runRequest(() =>
-        client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } }),
+        client.GET('/mdm/items/{itemId}', { params: { path: { itemId } }, signal }),
       );
 
       return data.item;
@@ -168,12 +173,13 @@ export const useSerials = (lotId: number | null, enabled: boolean) => {
   return useQuery({
     queryKey: productionFlowKeys.serials(lotId ?? 0),
     enabled: enabled && lotId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (lotId === null) throw new Error('LOT이 없으면 인식표 개체를 조회하지 않습니다.');
 
       const first = await runRequest(() =>
         client.GET('/trace/serial-numbers', {
           params: { query: { lotId, page: 1, size: CONTRACT_BATCH_SIZE } },
+          signal,
         }),
       );
       const totalPages = Math.ceil(first.page.total / Math.max(1, first.page.size));
@@ -183,6 +189,7 @@ export const useSerials = (lotId: number | null, enabled: boolean) => {
             runRequest(() =>
               client.GET('/trace/serial-numbers', {
                 params: { query: { lotId, page, size: CONTRACT_BATCH_SIZE } },
+                signal,
               }),
             ),
         ),
@@ -208,7 +215,7 @@ export const useTagIssueSummary = (
   return useQuery({
     queryKey: productionFlowKeys.tagIssueSummary(serialIds),
     enabled: enabled && serialIds.length > 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const chunks = chunkTargets(serialIds);
       const responses = await Promise.all(
         chunks.map(async (targetIds) =>
@@ -221,6 +228,7 @@ export const useTagIssueSummary = (
                   documentTypeCode: 'IDENTIFICATION_TAG',
                 },
               },
+              signal,
             }),
           ),
         ),
@@ -237,12 +245,8 @@ export const useReissueReasons = (enabled: boolean): UseQueryResult<CodeValue[]>
   return useQuery({
     queryKey: productionFlowKeys.reissueReasons,
     enabled,
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: 'REISSUE_REASON', page: 1, size: 100 } },
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, { codeGroupCode: 'REISSUE_REASON' });
 
       return withoutSystemReissueReasons(data.items);
     },
@@ -255,18 +259,10 @@ export const useVarianceReasons = (enabled: boolean): UseQueryResult<CodeValue[]
   return useQuery({
     queryKey: productionFlowKeys.varianceReasons,
     enabled,
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: {
-            query: {
-              codeGroupCode: 'WORK_ORDER_COMPLETION_VARIANCE_REASON',
-              page: 1,
-              size: 100,
-            },
-          },
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: 'WORK_ORDER_COMPLETION_VARIANCE_REASON',
+      });
 
       return data.items
         .filter((item) => item.isActive)
@@ -281,7 +277,7 @@ export const useLotIssues = (lotId: number | null): UseQueryResult<DocumentIssue
   return useQuery({
     queryKey: productionFlowKeys.lotIssues(lotId ?? 0),
     enabled: lotId !== null,
-    queryFn: async (): Promise<DocumentIssue[]> => {
+    queryFn: async ({ signal }): Promise<DocumentIssue[]> => {
       if (lotId === null) throw new Error('LOT이 없으면 라벨 발행 이력을 조회하지 않습니다.');
 
       const data = await runRequest(() =>
@@ -295,6 +291,7 @@ export const useLotIssues = (lotId: number | null): UseQueryResult<DocumentIssue
               size: 100,
             },
           },
+          signal,
         }),
       );
 
@@ -310,7 +307,7 @@ export const usePrinters = (documentTypeCode: DocumentTypeCode): UseQueryResult<
 
   return useQuery({
     queryKey: productionFlowKeys.printers(documentTypeCode),
-    queryFn: async (): Promise<Printer[]> => {
+    queryFn: async ({ signal }): Promise<Printer[]> => {
       const local = await terminalPrinters();
       if (local !== null) {
         const verified = local.filter((printer) =>
@@ -327,6 +324,7 @@ export const usePrinters = (documentTypeCode: DocumentTypeCode): UseQueryResult<
       const data = await runRequest(() =>
         client.GET('/app/printers', {
           params: { query: { documentTypeCode } },
+          signal,
         }),
       );
 

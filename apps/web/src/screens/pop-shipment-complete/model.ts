@@ -77,6 +77,16 @@ export const directCodeOf = (raw: string): string => {
     : `${SHIPMENT_REQUEST_CODE_PREFIX}${value}`;
 };
 
+const REQUEST_NO = /^SR-\d{6,8}-\d+$/iu;
+
+export const scannedCodeOf = (raw: string): string | null => {
+  const value = raw.trim();
+
+  return value.toUpperCase().startsWith(SHIPMENT_REQUEST_CODE_PREFIX) || REQUEST_NO.test(value)
+    ? directCodeOf(value)
+    : null;
+};
+
 export const blockersOfConflict = (error: ApiError): CompletionBlocker[] | null => {
   if (error.kind !== 'conflict' || error.blockers === undefined) return null;
   const known: readonly string[] = [...BLOCKER_ORDER, 'ALREADY_COMPLETED'];
@@ -197,7 +207,7 @@ export interface SearchRowView {
   blockedCount: number;
   noPickedLot: boolean;
   blockerSummary: { code: BlockerCode; count: number }[];
-  firstItem: { code: string; name: string } | null;
+  firstItem: { code: string; name: string; spec?: string | null } | null;
   moreItems: number;
   lineCount: number;
   lotCount: number;
@@ -220,7 +230,10 @@ export const toSearchRow = (row: ShipmentRequestRow): SearchRowView => {
     shipmentRequestId: row.shipmentRequestId,
     shipmentRequestNo: row.shipmentRequestNo,
     code: row.code,
-    firstItem: first === undefined ? null : { code: first.itemCode, name: first.itemName },
+    firstItem:
+      first === undefined
+        ? null
+        : { code: first.itemCode, name: first.itemName, spec: first.itemSpec },
     moreItems: Math.max(items.length - 1, 0),
     customerId: row.customerId,
     customerName: row.customer?.partnerName ?? '',

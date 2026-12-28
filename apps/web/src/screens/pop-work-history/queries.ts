@@ -54,7 +54,7 @@ export const useHistoryWorkOrders = (
     queryKey: workHistoryKeys.list(period, q),
     placeholderData: keepPreviousData,
     initialPageParam: 1,
-    queryFn: ({ pageParam }) =>
+    queryFn: ({ pageParam, signal }) =>
       runRequest(() =>
         client.GET('/production/work-orders', {
           params: {
@@ -68,6 +68,7 @@ export const useHistoryWorkOrders = (
               size: LIST_SIZE,
             },
           },
+          signal,
         }),
       ),
     getNextPageParam: (last, pages) =>
@@ -96,13 +97,14 @@ export const useHistoryLots = (workOrderId: number | null): UseQueryResult<AllRo
   return useQuery({
     queryKey: workHistoryKeys.lots(workOrderId ?? 0),
     enabled: workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) throw new Error('작업지시가 없으면 조회하지 않습니다.');
 
       const all = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/trace/lots', {
             params: { query: { workOrderId, workHistory: true, page, size } },
+            signal,
           }),
         ),
       );
@@ -120,13 +122,14 @@ export const useHistoryResults = (
   return useQuery({
     queryKey: workHistoryKeys.results(workOrderId ?? 0),
     enabled: workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) throw new Error('작업지시가 없으면 조회하지 않습니다.');
 
       const all = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/production/production-results', {
             params: { query: { workOrderId, latestOnly: false, page, size } },
+            signal,
           }),
         ),
       );
@@ -145,13 +148,14 @@ export const useHistoryInputs = (
   return useQuery({
     queryKey: workHistoryKeys.inputs(workOrderId ?? 0),
     enabled: enabled && workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) throw new Error('작업지시가 없으면 조회하지 않습니다.');
 
       const all = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/production/material-consumptions', {
             params: { query: { workOrderId, workHistory: true, page, size } },
+            signal,
           }),
         ),
       );
@@ -170,13 +174,14 @@ export const useHistoryToolUsages = (
   return useQuery({
     queryKey: workHistoryKeys.tools(workOrderId ?? 0),
     enabled: enabled && workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) throw new Error('작업지시가 없으면 조회하지 않습니다.');
 
       const all = await fetchAllPages(async (page, size) => {
         const data = await runRequest(() =>
           client.GET('/maintenance/tool-usages', {
             params: { query: { workOrderId, workHistory: true, page, size } },
+            signal,
           }),
         );
 
@@ -200,13 +205,14 @@ export const useHistoryReturns = (
   return useQuery({
     queryKey: workHistoryKeys.returns(workOrderId ?? 0),
     enabled: enabled && workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}/close-adjustments', {
           params: {
             path: { workOrderId: workOrderId ?? 0 },
             query: { workHistory: true, kind: 'FIELD_RETURN' },
           },
+          signal,
         }),
       );
 
@@ -225,12 +231,13 @@ export const useHistoryEvents = (
   return useQuery({
     queryKey: workHistoryKeys.events(workOrderId ?? 0),
     enabled: enabled && workOrderId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       if (workOrderId === null) throw new Error('작업지시가 없으면 조회하지 않습니다.');
 
       const data = await runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}/work-log', {
           params: { path: { workOrderId } },
+          signal,
         }),
       );
 
@@ -249,7 +256,7 @@ export const useLotIssueSummary = (
   return useQuery({
     queryKey: workHistoryKeys.issueSummary(sorted),
     enabled: sorted.length > 0,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const responses = await Promise.all(
         chunkTargets(sorted).map((targetIds) =>
           runRequest(() =>
@@ -261,6 +268,7 @@ export const useLotIssueSummary = (
                   documentTypeCode: 'PRODUCTION_LOT_LABEL',
                 },
               },
+              signal,
             }),
           ),
         ),

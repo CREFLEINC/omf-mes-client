@@ -3,9 +3,11 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
 import { useApiClient } from '../api-context';
+import { fetchCodeValueList } from '../code-value-list';
 import { fetchAllPages } from '../fetch-all-pages';
 import { codeValueName } from '../master-name';
 import { plantsInScope } from '../oa-access';
+import { fetchPlantList } from '../plant-list';
 import { runRequest } from '../request';
 import { useSession } from '../session';
 import type { ListCondition } from './lot-list-state';
@@ -48,8 +50,7 @@ export const useTracePlants = () => {
     queryKey: traceTreeKeys.plants,
     enabled: session !== null && session !== undefined,
     staleTime: Infinity,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/plants', { params: { query: { size: 100 } } })),
+    queryFn: (context) => fetchPlantList(context, client, { includeInactive: false }),
     select: (data): TracePlant[] =>
       plantsInScope(session?.scopes ?? [], data.items)
         .filter((plant) => plant.isActive)
@@ -73,11 +74,12 @@ const fetchLots = (
     page?: number;
     size?: number;
   },
+  signal?: AbortSignal,
 ): Promise<TraceLotPage> =>
   runRequest(() =>
     direction === 'FORWARD'
-      ? client.GET('/trace/material-trace-lots', { params: { query } })
-      : client.GET('/trace/product-trace-lots', { params: { query } }),
+      ? client.GET('/trace/material-trace-lots', { params: { query }, signal })
+      : client.GET('/trace/product-trace-lots', { params: { query }, signal }),
   );
 
 export const useRecentLots = (
@@ -89,7 +91,7 @@ export const useRecentLots = (
   return useQuery({
     queryKey: traceTreeKeys.recent(direction, plantId ?? 0),
     enabled: enabled && plantId !== null,
-    queryFn: () => fetchLots(client, direction, { plantId: plantId ?? 0 }),
+    queryFn: ({ signal }) => fetchLots(client, direction, { plantId: plantId ?? 0 }, signal),
   });
 };
 
@@ -150,11 +152,12 @@ export const useTraceTree = (
   return useQuery({
     queryKey: traceTreeKeys.tree(direction, plantId ?? 0, lotId ?? 0, serialNo),
     enabled: plantId !== null && lotId !== null,
-    queryFn: (): Promise<TraceTree> =>
+    queryFn: ({ signal }): Promise<TraceTree> =>
       direction === 'FORWARD'
         ? runRequest(() =>
             client.GET('/trace/forward-tree', {
               params: { query: { plantId: plantId ?? 0, lotId: lotId ?? 0 } },
+              signal,
             }),
           )
         : runRequest(() =>
@@ -166,6 +169,7 @@ export const useTraceTree = (
                   ...(serialNo === null ? {} : { serialNo }),
                 },
               },
+              signal,
             }),
           ),
   });
@@ -176,12 +180,11 @@ export const useCodeNames = (group: string): ((code: string) => string) => {
   const query = useQuery({
     queryKey: traceTreeKeys.codes(group),
     staleTime: 5 * 60_000,
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/code-values', {
-          params: { query: { codeGroupCode: group, includeInactive: true, size: 100 } },
-        }),
-      );
+    queryFn: async (context) => {
+      const data = await fetchCodeValueList(context, client, {
+        codeGroupCode: group,
+        includeInactive: true,
+      });
       return new Map(data.items.map((value) => [value.code, codeValueName(group, value)]));
     },
   });
@@ -206,11 +209,12 @@ export const usePartnerLabel = (id: number | null, role: PartnerRole): string =>
     queryKey: traceTreeKeys.partners(role),
     enabled: id !== null,
     staleTime: 5 * 60_000,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const all = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/mdm/partners', {
             params: { query: { roleTypeCode: role, includeInactive: true, page, size } },
+            signal,
           }),
         ),
       );

@@ -7,7 +7,7 @@ const bootWith = async (languages: readonly string[]) => {
   vi.resetModules();
   await import('./pop-locale');
 
-  return import('@omf-mes/i18n');
+  return { ...(await import('@omf-mes/i18n')), ...(await import('@omf-mes/i18n/locales')) };
 };
 
 describe('POP 언어 — 설정에서 고른 언어가 먼저, 없으면 운영체제 표시 언어를 따른다', () => {

@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useSyncExternalStore } from 'react';
 
 import { useApiClient } from './api-context';
-import { runRequest } from './request';
+import { fetchCodeValueList } from './code-value-list';
+import { fetchPlantList } from './plant-list';
 import { useSession } from './session';
 
 export const OA_PLANT_GROUP = 'INSPECTION_SHEET_PLANT';
@@ -67,14 +68,11 @@ export const usePlantsAndOaCodes = () => {
     queryKey: PLANTS_AND_OA_CODES_KEY,
     enabled: session !== null && session !== undefined,
     staleTime: Infinity,
-    queryFn: async () => {
+    queryFn: async (context) => {
+      const { signal } = context;
       const [codes, plants] = await Promise.all([
-        runRequest(() =>
-          client.GET('/mdm/code-values', {
-            params: { query: { codeGroupCode: OA_PLANT_GROUP, size: 100 } },
-          }),
-        ),
-        runRequest(() => client.GET('/mdm/plants', { params: { query: { size: 100 } } })),
+        fetchCodeValueList(context, client, { codeGroupCode: OA_PLANT_GROUP }),
+        fetchPlantList(context, client, { includeInactive: false }),
       ]);
       return { codes: new Set(codes.items.map((item) => item.code)), plants: plants.items };
     },

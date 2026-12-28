@@ -4,6 +4,7 @@ import { useQuery, type QueryClient, type UseQueryResult } from '@tanstack/react
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import type { MasterDataPlant } from '../../patterns/master-data-plant';
+import { fetchPlantList } from '../../patterns/plant-list';
 import { runRequest } from '../../patterns/request';
 import type {
   Candidate,
@@ -23,7 +24,6 @@ export const workRecordKeys = {
   lists: [...ROOT, 'list'] as const,
   list: (view: View, plantId: number, from: string, to: string) =>
     [...ROOT, 'list', view, plantId, from, to] as const,
-  finalizePending: (plantId: number) => [...ROOT, 'finalize-pending', plantId] as const,
   detail: (inboundLotId: number) => [...ROOT, 'detail', inboundLotId] as const,
   candidates: (inboundLotId: number) => [...ROOT, 'candidates', inboundLotId] as const,
   replacementCandidates: (inboundLotId: number) =>
@@ -47,12 +47,8 @@ export const usePlants = (enabled = true): UseQueryResult<Plant[]> => {
   return useQuery({
     queryKey: workRecordKeys.plants,
     enabled,
-    queryFn: async () =>
-      (
-        await fetchAllPages((page, size) =>
-          runRequest(() => client.GET('/mdm/plants', { params: { query: { page, size } } })),
-        )
-      ).items,
+    queryFn: async (context) =>
+      (await fetchPlantList(context, client, { includeInactive: false })).items,
     select: (plants) =>
       plants
         .filter((plant) => plant.isActive)
@@ -86,35 +82,42 @@ export const viewQuery = (
   }
 };
 
+export interface WorkRecordList {
+  items: WorkRecordLot[];
+  truncated: boolean;
+}
+
 export const useWorkRecordList = (
   view: View,
   plantId: number | null,
   from: string,
   to: string,
-): UseQueryResult<WorkRecordLot[]> => {
+): UseQueryResult<WorkRecordList> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: workRecordKeys.list(view, plantId ?? 0, from, to),
     enabled: plantId !== null,
-    queryFn: async () =>
-      (
-        await fetchAllPages((page, size) =>
-          runRequest(() =>
-            client.GET('/logistics/inbound-lots', {
-              params: {
-                query: {
-                  plantId: plantId ?? 0,
-                  receivingDateFrom: from,
-                  receivingDateTo: to,
-                  ...viewQuery(view),
-                  page,
-                  size,
-                },
+    queryFn: async ({ signal }) => {
+      const all = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/logistics/inbound-lots', {
+            params: {
+              query: {
+                plantId: plantId ?? 0,
+                receivingDateFrom: from,
+                receivingDateTo: to,
+                ...viewQuery(view),
+                page,
+                size,
               },
-            }),
-          ),
-        )
-      ).items,
+            },
+            signal,
+          }),
+        ),
+      );
+
+      return { items: all.items, truncated: all.truncated };
+    },
   });
 };
 
@@ -126,10 +129,11 @@ export const useWorkRecordDetail = (
     queryKey: workRecordKeys.detail(inboundLotId ?? 0),
     enabled: inboundLotId !== null,
     staleTime: 0,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/logistics/inbound-lots/{inboundLotId}', {
           params: { path: { inboundLotId: inboundLotId as number } },
+          signal,
         }),
       ),
   });
@@ -144,11 +148,12 @@ export const useAllocationCandidates = (
     queryKey: workRecordKeys.candidates(inboundLotId ?? 0),
     enabled: inboundLotId !== null && enabled,
     staleTime: 0,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await runRequest(() =>
           client.GET('/logistics/inbound-lots/{inboundLotId}/allocation-candidates', {
             params: { path: { inboundLotId: inboundLotId as number } },
+            signal,
           }),
         )
       ).items,
@@ -164,11 +169,12 @@ export const useReplacementCandidates = (
     queryKey: workRecordKeys.replacementCandidates(inboundLotId),
     enabled,
     staleTime: 0,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await runRequest(() =>
           client.GET('/logistics/inbound-lots/{inboundLotId}/replacement-candidates', {
             params: { path: { inboundLotId } },
+            signal,
           }),
         )
       ).items,

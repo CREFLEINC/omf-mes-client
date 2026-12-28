@@ -1,12 +1,15 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchPlantList } from '../../patterns/plant-list';
 import { runRequest } from '../../patterns/request';
+import { fetchUomList } from '../../patterns/uom-list';
 import {
   toRoutingOperationOptions,
   type RoutingRevisionOperations,
 } from './routing-operation-options';
 import type { LookupEntry, PageMeta } from './types';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 export interface LookupResult {
   entries: LookupEntry[];
@@ -45,8 +48,7 @@ const useUomLookup = (
   const query = useQuery({
     queryKey: lookupKeys.uoms,
     enabled,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/uoms', { params: { query: { includeInactive: true } } })),
+    queryFn: (context) => fetchUomList(context, client),
   });
 
   const data = query.data;
@@ -70,9 +72,14 @@ export const useProcessOptions = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.processes,
     enabled,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/processes', { params: { query: { includeInactive: true } } }),
+    queryFn: ({ signal }) =>
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/processes', {
+            params: { query: { includeInactive: true, page, size } },
+            signal,
+          }),
+        ),
       ),
   });
 
@@ -99,8 +106,7 @@ export const usePlantOptions = (enabled: boolean): LookupResult => {
   const query = useQuery({
     queryKey: lookupKeys.plants,
     enabled,
-    queryFn: () =>
-      runRequest(() => client.GET('/mdm/plants', { params: { query: { includeInactive: true } } })),
+    queryFn: (context) => fetchPlantList(context, client, { includeInactive: true }),
   });
 
   const data = query.data;
@@ -127,12 +133,14 @@ export const useRoutingOperationOptions = (
   const revisions = useQuery({
     queryKey: lookupKeys.routings(itemId ?? 0),
     enabled: enabled && itemId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (itemId === null) {
         throw new Error('품목을 고르기 전에는 Rev 목록을 조회하지 않습니다.');
       }
 
-      return runRequest(() => client.GET('/planning/routings', { params: { query: { itemId } } }));
+      return runRequest(() =>
+        client.GET('/planning/routings', { params: { query: { itemId } }, signal }),
+      );
     },
   });
 
@@ -142,10 +150,11 @@ export const useRoutingOperationOptions = (
     queries: revisionItems.map((routing) => ({
       queryKey: lookupKeys.routingOperations(routing.routingId),
       enabled,
-      queryFn: () =>
+      queryFn: ({ signal }) =>
         runRequest(() =>
           client.GET('/planning/routings/{routingId}/operations', {
             params: { path: { routingId: routing.routingId } },
+            signal,
           }),
         ),
     })),

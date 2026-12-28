@@ -12,6 +12,7 @@ import {
   renderWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
+import { resultTitle } from '../../test/result-title';
 import { runBackStep } from '../../patterns/back-step';
 import { signal } from '../../patterns/scan-feedback';
 import { itemRoutes } from '../../test/master-routes';
@@ -64,6 +65,7 @@ interface Options {
   zones?: Record<string, unknown>[];
   manyLines?: number;
   serverSystemQty?: { value: number };
+  serverCurrentQty?: { value: number };
 }
 
 const LOT_ELSEWHERE = 'ZZZ-999|50|260801|SUP-001|0001';
@@ -268,6 +270,9 @@ const routes = (options: Options = {}): StubRoute[] => [
             ...(options.serverSystemQty === undefined
               ? {}
               : { systemQty: options.serverSystemQty.value }),
+            ...(options.serverCurrentQty === undefined
+              ? {}
+              : { currentQty: options.serverCurrentQty.value }),
             counted: options.firstCounted === true,
             countedQty: options.firstCounted === true ? 118 : 0,
             ...(options.firstReason === undefined
@@ -297,7 +302,7 @@ const routes = (options: Options = {}): StubRoute[] => [
         {
           match: (req: Request) =>
             /\/trace\/lots\/\d+$/.test(new URL(req.url).pathname) ||
-            new URL(req.url).pathname.startsWith('/mdm/items'),
+            new URL(req.url).pathname.startsWith('/mdm/item'),
           respond: () => Promise.reject(new TypeError('Failed to fetch')),
         },
       ]
@@ -471,6 +476,22 @@ describe('재고실사 화면', () => {
     await waitFor(() => {
       expect(signals()).toEqual(['confirm', 'confirm']);
     });
+  });
+
+  it('이 위치를 모두 세면 완료 화면 없이 다음 위치를 스캔한다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await openLocation(user);
+    await screen.findByLabelText(QTY_LABEL);
+
+    const [first, second] = screen.getAllByLabelText(/실물 수량 입력/);
+    await user.type(first as HTMLElement, '120');
+    await user.type(second as HTMLElement, '40');
+    await user.click(screen.getByRole('button', { name: '이 위치 완료' }));
+
+    expect(await screen.findByText(resultTitle(`${LOC_CODE} 실사 완료`))).toBeTruthy();
+    expect(screen.getByLabelText('위치 스캔')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '다음 위치' })).toBeNull();
   });
 
   it('세던 위치를 다시 스캔해도 적어 둔 수량이 남는다', async () => {
@@ -969,6 +990,25 @@ describe('재고실사 화면', () => {
     expect(body.lines[0]).not.toHaveProperty('varianceReasonCode');
   });
 
+  it('블라인드 기존 계수를 고쳐도 사유를 묻지 않고 앞서 저장된 사유도 보내지 않는다', async () => {
+    const user = userEvent.setup();
+    const seen: Request[] = [];
+    mount({ blind: true, firstCounted: true, firstReason: 'COUNT_ERROR', seen });
+    await openLocation(user);
+    const field = await screen.findByLabelText(QTY_LABEL);
+    expect(screen.queryByRole('combobox', { name: QTY_REASON })).toBeNull();
+
+    await user.clear(field);
+    await user.type(field, '120');
+    expect(screen.queryByRole('combobox', { name: QTY_REASON })).toBeNull();
+    await user.click(screen.getByRole('button', { name: '이 위치 완료' }));
+    await waitFor(() => expect(seen).toHaveLength(1));
+
+    const body = (await seen[0]?.json()) as { lines: Record<string, unknown>[] };
+    expect(body.lines[0]).toMatchObject({ countedQty: 120 });
+    expect(body.lines[0]).not.toHaveProperty('varianceReasonCode');
+  });
+
   it('적은 값을 지우면 센 줄 수가 다시 줄어든다', async () => {
     const user = userEvent.setup();
     mount();
@@ -1273,6 +1313,91 @@ describe('재고실사 저장', () => {
     expect(await screen.findByText(messages.physicalCount.lines.recheck)).toBeTruthy();
     expect(await screen.findByRole('combobox', { name: QTY_REASON })).toBeTruthy();
     expect(seen).toHaveLength(0);
+  });
+
+  it('입력한 뒤 재고가 움직여도 입력한 순간의 재고와 비교하고 입력한 시각을 보낸다', async () => {
+    const user = userEvent.setup();
+    const seen: Request[] = [];
+    const serverSystemQty = { value: 120 };
+    mount({ seen, serverSystemQty });
+    await openLocation(user);
+    const field = await screen.findByLabelText(QTY_LABEL);
+
+    serverSystemQty.value = 117;
+    const before = Date.now();
+    await user.type(field, '117');
+    const after = Date.now();
+    expect(screen.getByRole('combobox', { name: QTY_REASON })).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.queryByRole('combobox', { name: QTY_REASON })).toBeNull();
+    });
+
+    serverSystemQty.value = 110;
+    await user.click(screen.getByRole('button', complete));
+    await waitFor(() => expect(seen).toHaveLength(1));
+
+    const body = (await seen[0]?.json()) as {
+      occurredAt: string;
+      lines: { countedAt: string; countedQty: number; varianceReasonCode?: string }[];
+    };
+    const countedAt = Date.parse(body.lines[0]?.countedAt ?? '');
+
+    expect(body.lines[0]).toMatchObject({ countedQty: 117 });
+    expect(body.lines[0]).not.toHaveProperty('varianceReasonCode');
+    expect(countedAt).toBeGreaterThanOrEqual(before);
+    expect(countedAt).toBeLessThanOrEqual(after);
+    expect(Date.parse(body.occurredAt)).toBeGreaterThan(after);
+  });
+
+  it('다시 세어 같은 숫자를 넣으면 지금 재고와 비교하고 새 시각을 보낸다', async () => {
+    const user = userEvent.setup();
+    const seen: Request[] = [];
+    mount({
+      seen,
+      firstCounted: true,
+      firstReason: 'COUNT_ERROR',
+      serverCurrentQty: { value: 118 },
+    });
+    await openLocation(user);
+    const field = await screen.findByLabelText(QTY_LABEL);
+
+    const before = Date.now();
+    await user.type(field, '{Backspace}8');
+    expect(field).toHaveValue('118');
+    await user.click(screen.getByRole('button', complete));
+    await waitFor(() => expect(seen).toHaveLength(1));
+
+    const body = (await seen[0]?.json()) as {
+      lines: { countedAt: string; countedQty: number; varianceReasonCode?: string }[];
+    };
+
+    expect(body.lines[0]).toMatchObject({ countedQty: 118 });
+    expect(body.lines[0]).not.toHaveProperty('varianceReasonCode');
+    expect(Date.parse(body.lines[0]?.countedAt ?? '')).toBeGreaterThanOrEqual(before);
+  });
+
+  it('사유만 바꾸면 앞서 센 시각을 그대로 보낸다', async () => {
+    const user = userEvent.setup();
+    const seen: Request[] = [];
+    mount({
+      seen,
+      firstCounted: true,
+      firstReason: 'MISPLACED',
+      serverCurrentQty: { value: 118 },
+    });
+    await openLocation(user);
+    await user.click(await screen.findByRole('combobox', { name: QTY_REASON }));
+    await user.click(await screen.findByRole('option', { name: '계수 오류' }));
+    await user.click(screen.getByRole('button', complete));
+    await waitFor(() => expect(seen).toHaveLength(1));
+
+    const body = (await seen[0]?.json()) as { lines: Record<string, unknown>[] };
+
+    expect(body.lines[0]).toMatchObject({
+      countedQty: 118,
+      countedAt: '2026-09-07T09:00:00+09:00',
+      varianceReasonCode: 'COUNT_ERROR',
+    });
   });
 
   it('세지 않은 항목이 남으면 같은 위치를 이어서 셀 수 있다', async () => {

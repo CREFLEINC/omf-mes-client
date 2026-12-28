@@ -17,7 +17,8 @@ export const screenPatterns = {
     last: '마지막',
     position: (page: number, totalPages: number): string =>
       `${String(page)} / ${String(Math.max(totalPages, 1))}`,
-    total: (total: number): string => `총 ${String(total)}건`,
+    total: (total: number, isCapped = false): string =>
+      `총 ${total.toLocaleString('ko-KR')}건${isCapped ? ' 이상' : ''}`,
     pageSize: '페이지 크기',
     pageSizeOption: (size: number): string => `${String(size)}건`,
   },

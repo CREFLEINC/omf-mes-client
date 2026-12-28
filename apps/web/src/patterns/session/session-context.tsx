@@ -90,9 +90,9 @@ export const SessionProvider = ({ children }: SessionProviderProps) => {
   const query = useQuery({
     queryKey: sessionKeys.current,
     staleTime: SESSION_STALE_MS,
-    queryFn: async (): Promise<Session | null> => {
+    queryFn: async ({ signal }): Promise<Session | null> => {
       try {
-        return await runRequest(() => client.GET('/app/sessions/current'));
+        return await runRequest(() => client.GET('/app/sessions/current', { signal }));
       } catch (cause) {
         if (isUnauthenticated(cause)) return null;
 

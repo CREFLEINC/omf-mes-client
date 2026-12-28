@@ -32,6 +32,7 @@ const item = (overrides: Partial<ErpItem> = {}): ErpItem => ({
   isActive: true,
   erpSpec: 'SYN 10x20',
   erpItemGroupCode: 'SYN-GRP',
+  productionWarehouses: [],
   ...overrides,
 });
 

@@ -1,4 +1,4 @@
-import { Breadcrumb, Button, EmptyState, Skeleton } from '@crefle/web-ui';
+import { AlertBanner, Breadcrumb, Button, EmptyState, Skeleton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
@@ -34,6 +34,8 @@ import { MovementDetail } from './movement-detail';
 import { MovementDocumentList } from './movement-document-list';
 import { MovementList } from './movement-list';
 import {
+  DOWNLOAD_LIMIT,
+  DownloadTooLargeError,
   useDownloadMovementDocuments,
   useDownloadMovements,
   useMovementDocuments,
@@ -75,6 +77,10 @@ export const WarehouseMovementScreen = () => {
   };
 
   const update = (next: Partial<MovementState>): void => {
+    if ('filters' in next || 'result' in next || 'documentStatus' in next) {
+      itemDownload.reset();
+      documentDownload.reset();
+    }
     setSearchParams(toSearchParams({ ...state, ...next }));
   };
 
@@ -85,7 +91,11 @@ export const WarehouseMovementScreen = () => {
     if (list.data === undefined) return <Skeleton variant="rect" height="16rem" />;
     return (
       <>
-        {download.isError && <LoadErrorAlert error={download.error} onRetry={startDownload} />}
+        {download.error instanceof DownloadTooLargeError ? (
+          <AlertBanner variant="warning">{t.list.downloadTooMany(DOWNLOAD_LIMIT)}</AlertBanner>
+        ) : (
+          download.isError && <LoadErrorAlert error={download.error} onRetry={startDownload} />
+        )}
         {isDocument ? (
           <MovementDocumentList
             rows={documents.data?.items ?? []}

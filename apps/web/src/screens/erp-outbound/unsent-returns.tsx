@@ -58,8 +58,10 @@ const useUnsentReturns = (filters: UnsentFilters, page: number, size: number) =>
     queryKey: ['erp-outbound', 'unsent-returns', query],
     staleTime: 0,
     placeholderData: keepPreviousData,
-    queryFn: () =>
-      runRequest(() => client.GET('/integration/erp-unsent-returns', { params: { query } })),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/integration/erp-unsent-returns', { params: { query }, signal }),
+      ),
   });
 };
 

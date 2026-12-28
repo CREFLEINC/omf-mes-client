@@ -16,12 +16,13 @@ export const useInspectionDrawings = (versionId: number | null) => {
     queryKey: ['inspection-drawings', versionId ?? 0] as const,
     enabled: versionId !== null,
     staleTime: Infinity,
-    queryFn: async (): Promise<InspectionDrawing[]> => {
+    queryFn: async ({ signal }): Promise<InspectionDrawing[]> => {
       const listed = await runRequest(() =>
         client.GET('/app/attachments', {
           params: {
             query: { targetTypeCode: 'INSPECTION_PLAN_VERSION', targetId: versionId as number },
           },
+          signal,
         }),
       );
       const rows = [...listed.items].sort((a, b) => a.attachmentId - b.attachmentId);
@@ -32,6 +33,7 @@ export const useInspectionDrawings = (versionId: number | null) => {
             client.GET('/app/attachments/{attachmentId}/content', {
               params: { path: { attachmentId: row.attachmentId } },
               parseAs: 'blob',
+              signal,
             }),
           )) as Blob,
         })),

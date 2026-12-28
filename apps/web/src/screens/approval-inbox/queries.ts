@@ -30,7 +30,8 @@ export const useRequestList = (query: RequestListQuery): UseQueryResult<RequestL
 
   return useQuery({
     queryKey: inboxKeys.list(query),
-    queryFn: () => runRequest(() => client.GET('/app/approval-requests', { params: { query } })),
+    queryFn: ({ signal }) =>
+      runRequest(() => client.GET('/app/approval-requests', { params: { query }, signal })),
   });
 };
 
@@ -39,10 +40,11 @@ export const usePendingCount = (): UseQueryResult<RequestListResponse> => {
 
   return useQuery({
     queryKey: inboxKeys.pendingCount(),
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/app/approval-requests', {
           params: { query: { myTurnOnly: true, size: PENDING_COUNT_SIZE } },
+          signal,
         }),
       ),
   });
@@ -56,10 +58,11 @@ export const useRequestDetail = (
   return useQuery({
     queryKey: inboxKeys.detail(approvalRequestId ?? 0),
     enabled: approvalRequestId !== null,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/app/approval-requests/{approvalRequestId}', {
           params: { path: { approvalRequestId: approvalRequestId ?? NO_SELECTION_PATH_ID } },
+          signal,
         }),
       ),
   });

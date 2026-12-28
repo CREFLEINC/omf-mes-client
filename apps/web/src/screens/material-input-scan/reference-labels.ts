@@ -1,8 +1,9 @@
-import type { ApiClient } from '@omf-mes/api-client';
+import { getItem, type ApiClient } from '@omf-mes/api-client';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 type Client = ApiClient['client'];
 
@@ -17,9 +18,7 @@ interface ItemFacts {
 }
 
 const fetchItem = async (client: Client, itemId: number): Promise<ItemFacts> => {
-  const data = await runRequest(() =>
-    client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } }),
-  );
+  const data = await runRequest(() => getItem(client, itemId));
 
   return { code: data.item.itemCode, name: data.item.itemName };
 };
@@ -29,9 +28,9 @@ interface UomFacts {
   decimalScale: number;
 }
 
-const fetchUoms = async (client: Client): Promise<Map<number, UomFacts>> => {
-  const data = await runRequest(() =>
-    client.GET('/mdm/uoms', { params: { query: { size: 200 } } }),
+const fetchUoms = async (client: Client, signal?: AbortSignal): Promise<Map<number, UomFacts>> => {
+  const data = await fetchAllPages((page, size) =>
+    runRequest(() => client.GET('/mdm/uoms', { params: { query: { page, size } }, signal })),
   );
 
   return new Map(
@@ -63,7 +62,7 @@ export const useReferenceLabels = (itemIds: readonly number[]): ReferenceLabels 
 
   const uoms = useQuery({
     queryKey: referenceLabelKeys.uoms,
-    queryFn: () => fetchUoms(client),
+    queryFn: ({ signal }) => fetchUoms(client, signal),
   });
 
   const items = new Map(

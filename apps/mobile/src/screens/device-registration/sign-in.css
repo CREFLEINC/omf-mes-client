@@ -53,7 +53,7 @@
   padding: 0 var(--space-4);
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-md);
-  background: var(--surface);
+  background: var(--pda-field-surface);
   color: var(--on-surface);
   font: var(--type-headline-sm);
   font-family: var(--font-mono);

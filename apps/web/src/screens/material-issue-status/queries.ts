@@ -3,7 +3,7 @@ import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query
 
 import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { useApiClient } from '../../patterns/api-context';
-import { fetchAllPages } from '../../patterns/fetch-all-pages';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest } from '../../patterns/request';
 import { toListQuery, type StatusFilters } from './filters';
@@ -16,6 +16,9 @@ import type {
 } from './api-types';
 import { toDetailView, toRequestView } from './api-types';
 import { locationOptionLabel } from '../../patterns/location-label';
+import { fetchPlantList } from '../../patterns/plant-list';
+import { fetchWarehouseList } from '../../patterns/warehouse-list';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 type Plant = components['schemas']['Plant'];
 type PageMeta = components['schemas']['PageMeta'];
@@ -48,10 +51,11 @@ export const useReleaseSetting = (plantId: number | null): UseQueryResult<Releas
     queryKey: statusKeys.releaseSetting(plantId ?? 0),
     enabled: plantId !== null,
     retry: false,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/logistics/material-issue-release-settings', {
           params: { query: { plantId: plantId ?? 0 } },
+          signal,
         }),
       ),
   });
@@ -90,12 +94,8 @@ export const usePlants = (): UseQueryResult<Plant[]> => {
   const inCurrentPlant = useCurrentPlantFilter();
   return useQuery({
     queryKey: statusKeys.plants,
-    queryFn: async () =>
-      (
-        await fetchAllPages((page, size) =>
-          runRequest(() => client.GET('/mdm/plants', { params: { query: { page, size } } })),
-        )
-      ).items,
+    queryFn: async (context) =>
+      (await fetchPlantList(context, client, { includeInactive: false })).items,
     select: (plants) =>
       plants
         .filter((plant) => plant.isActive && inCurrentPlant(plant.plantId))
@@ -113,10 +113,11 @@ export const useRequestList = (
   return useQuery({
     queryKey: statusKeys.list(filters, page, size),
     enabled,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const data = await runRequest(() =>
         client.GET('/logistics/material-issue-requests', {
           params: { query: toListQuery(filters, page, size) },
+          signal,
         }),
       );
       return { items: data.items.map(toRequestView), page: data.page };
@@ -131,11 +132,12 @@ export const useRequestDetail = (
   return useQuery({
     queryKey: statusKeys.detail(id ?? 0),
     enabled: id !== null,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       toDetailView(
         await runRequest(() =>
           client.GET('/logistics/material-issue-requests/{materialIssueRequestId}', {
             params: { path: { materialIssueRequestId: id ?? 0 } },
+            signal,
           }),
         ),
       ),
@@ -149,11 +151,12 @@ export const useRequestHistory = (
   return useQuery({
     queryKey: statusKeys.history(id ?? 0),
     enabled: id !== null,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         await runRequest(() =>
           client.GET('/logistics/material-issue-requests/{materialIssueRequestId}/history', {
             params: { path: { materialIssueRequestId: id ?? 0 } },
+            signal,
           }),
         )
       ).items,
@@ -170,15 +173,9 @@ export const useWarehouseOptions = (plantId: number | null): UseQueryResult<Opti
   return useQuery({
     queryKey: statusKeys.warehouses(plantId ?? 0),
     enabled: plantId !== null,
-    queryFn: async () =>
+    queryFn: async (context) =>
       (
-        await fetchAllPages((page, size) =>
-          runRequest(() =>
-            client.GET('/mdm/warehouses', {
-              params: { query: { plantId: plantId ?? 0, includeInactive: false, page, size } },
-            }),
-          ),
-        )
+        await fetchWarehouseList(context, client, { plantId: plantId ?? 0, includeInactive: false })
       ).items
         .filter((warehouse) => warehouse.plantId === plantId && warehouse.isActive)
         .map((warehouse) => ({
@@ -195,12 +192,13 @@ export const useWorkOrderWarehouseOptions = (
   return useQuery({
     queryKey: ['material-issue-status', 'work-order-warehouses', workOrderId ?? 0] as const,
     enabled: workOrderId !== null,
-    queryFn: async () =>
+    queryFn: async ({ signal }) =>
       (
         (
           await runRequest(() =>
             client.GET('/production/work-orders/{workOrderId}', {
               params: { path: { workOrderId: workOrderId ?? 0 } },
+              signal,
             }),
           )
         ).productionWarehouses ?? []
@@ -216,16 +214,22 @@ export const useDestinationOptions = (locationId: number | null): UseQueryResult
   return useQuery({
     queryKey: statusKeys.locations(locationId ?? 0),
     enabled: locationId !== null,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const { location } = await runRequest(() =>
         client.GET('/mdm/locations/{locationId}', {
           params: { path: { locationId: locationId ?? 0 } },
+          signal,
         }),
       );
-      const list = await runRequest(() =>
-        client.GET('/mdm/locations', {
-          params: { query: { warehouseId: location.warehouseId, includeInactive: false } },
-        }),
+      const list = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/locations', {
+            params: {
+              query: { warehouseId: location.warehouseId, includeInactive: false, page, size },
+            },
+            signal,
+          }),
+        ),
       );
       return list.items.map((item) => ({
         value: String(item.locationId),
@@ -244,10 +248,11 @@ export const useLocationAliases = (
     queries: unique.map((code) => ({
       queryKey: statusKeys.locationByCode(code),
       staleTime: 5 * 60_000,
-      queryFn: async () => {
+      queryFn: async ({ signal }) => {
         const list = await runRequest(() =>
           client.GET('/mdm/locations', {
             params: { query: { locationCode: code, includeInactive: true } },
+            signal,
           }),
         );
         return list.items.find((item) => item.locationCode === code)?.aliasName?.trim() ?? '';
@@ -308,20 +313,13 @@ export const useReasonNames = (): UseQueryResult<Map<string, string>> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: ['material-issue-status', 'reasons'] as const,
-    queryFn: async () =>
+    queryFn: async (context) =>
       new Map(
         (
-          await runRequest(() =>
-            client.GET('/mdm/code-values', {
-              params: {
-                query: {
-                  codeGroupCode: 'MATERIAL_ISSUE_REQUEST_REASON',
-                  includeInactive: true,
-                  size: 100,
-                },
-              },
-            }),
-          )
+          await fetchCodeValueList(context, client, {
+            codeGroupCode: 'MATERIAL_ISSUE_REQUEST_REASON',
+            includeInactive: true,
+          })
         ).items.map((item) => [item.code, item.codeName]),
       ),
   });

@@ -23,6 +23,11 @@ export interface ItemAttrsPaneProps {
   onCancel: () => void;
   iqcPlanReady?: boolean;
   onOpenIqcPlan?: () => void;
+  productionWarehouse?: {
+    value: string;
+    options: SelectOption[];
+    onChange: (value: string) => void;
+  };
 }
 
 export const ItemAttrsPane = ({
@@ -39,6 +44,7 @@ export const ItemAttrsPane = ({
   onCancel,
   iqcPlanReady,
   onOpenIqcPlan,
+  productionWarehouse,
 }: ItemAttrsPaneProps) => {
   const lotStorageUomId = useId();
   const productionLotSizeId = useId();
@@ -48,6 +54,7 @@ export const ItemAttrsPane = ({
   const fifoId = useId();
   const inspectionId = useId();
   const negativeStockId = useId();
+  const productionWarehouseId = useId();
   const lotSizeLabel = lotSizeLabelOf(itemTypeCode);
   const lotStorageUomOptions: SelectOption[] = [
     { value: '', label: t.attrs.values.unspecified },
@@ -231,6 +238,27 @@ export const ItemAttrsPane = ({
             />
           ),
         },
+        ...(productionWarehouse === undefined
+          ? []
+          : [
+              {
+                id: productionWarehouseId,
+                label: t.productionWarehouse.label,
+                info: t.productionWarehouse.appliesToNew,
+                control: (
+                  <Select
+                    size="sm"
+                    id={productionWarehouseId}
+                    options={[
+                      { value: '', label: t.productionWarehouse.unassigned },
+                      ...productionWarehouse.options,
+                    ]}
+                    value={productionWarehouse.value}
+                    onChange={productionWarehouse.onChange}
+                  />
+                ),
+              },
+            ]),
       ],
     },
   ];

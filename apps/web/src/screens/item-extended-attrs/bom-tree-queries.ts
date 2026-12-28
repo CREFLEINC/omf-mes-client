@@ -1,4 +1,4 @@
-import type { components } from '@omf-mes/api-client';
+import { getItem, type BatchedItem, type components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
@@ -19,20 +19,21 @@ export const bomTreeKeys = {
   components: (bomId: number) => [...bomKeys.all, 'tree-components', bomId] as const,
 };
 
-export const itemBomTree = (plantId: string): BomTreeSource => ({
+export const itemBomTree = (plantId: string, signal?: AbortSignal): BomTreeSource => ({
   listKey: (itemId) => bomTreeKeys.list(itemId, plantId),
   componentsKey: bomTreeKeys.components,
   fetchList: async ({ client }, parentItemId) => {
     const data = await runRequest(() =>
       client.GET('/planning/boms', {
         params: { query: { parentItemId, ...plantIdQuery(plantId) } },
+        signal,
       }),
     );
     return data.items;
   },
   fetchComponents: async ({ client }, bomId) => {
     const data = await runRequest(() =>
-      client.GET('/planning/boms/{bomId}/components', { params: { path: { bomId } } }),
+      client.GET('/planning/boms/{bomId}/components', { params: { path: { bomId } }, signal }),
     );
     return data.items;
   },
@@ -42,7 +43,7 @@ export const useBomTreeList = (parentItemId: number, plantId: string) => {
   const api = useApiClient();
   return useQuery({
     queryKey: bomTreeKeys.list(parentItemId, plantId),
-    queryFn: () => itemBomTree(plantId).fetchList(api, parentItemId),
+    queryFn: ({ signal }) => itemBomTree(plantId, signal).fetchList(api, parentItemId),
   });
 };
 
@@ -63,7 +64,7 @@ export const useParentItems = (query: ParentItemQuery, enabled = true) => {
   return useQuery({
     queryKey: [...itemKeys.all, 'parents', query] as const,
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/items', {
           params: {
@@ -74,6 +75,7 @@ export const useParentItems = (query: ParentItemQuery, enabled = true) => {
               size: query.size ?? PARENT_PAGE_SIZE,
             },
           },
+          signal,
         }),
       ),
   });
@@ -82,7 +84,7 @@ export const useParentItems = (query: ParentItemQuery, enabled = true) => {
 export interface ItemSummary {
   code: string | null;
   name: string;
-  item: Item | null;
+  item: BatchedItem | null;
 }
 
 const isNotFound = (error: unknown): boolean => {
@@ -95,9 +97,8 @@ export const useItemSummaries = (itemIds: readonly number[]): ((itemId: number) 
   const uniqueIds = [...new Set(itemIds)];
   const results = useQueries({
     queries: uniqueIds.map((itemId) => ({
-      queryKey: itemKeys.detail(itemId),
-      queryFn: () =>
-        runRequest(() => client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } })),
+      queryKey: itemKeys.summary(itemId),
+      queryFn: () => runRequest(() => getItem(client, itemId)),
     })),
   });
   const summaries = new Map<number, ItemSummary>(

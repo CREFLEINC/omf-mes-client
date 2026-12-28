@@ -3,8 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
 import { useAllPartners } from '../../patterns/all-partners';
-
-const LOOKUP_PAGE_SIZE = 200;
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 
 export interface LookupEntry {
   value: string;
@@ -50,11 +49,14 @@ export const useWorkerLookup = (): LookupResult => {
 
   const query = useQuery({
     queryKey: lookupKeys.workers,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/workers', {
-          params: { query: { includeInactive: true, page: 1, size: LOOKUP_PAGE_SIZE } },
-        }),
+    queryFn: ({ signal }) =>
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/workers', {
+            params: { query: { includeInactive: true, page, size } },
+            signal,
+          }),
+        ),
       ),
   });
 

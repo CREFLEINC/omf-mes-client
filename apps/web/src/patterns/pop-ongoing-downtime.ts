@@ -37,10 +37,15 @@ export const toDowntimeView = (downtime: DowntimeResponse): DowntimeView => ({
 export const ongoingDowntimeKey = (equipmentId: number) =>
   ['downtime-register', 'ongoing', equipmentId] as const;
 
-const fetchOngoing = async (client: Client, equipmentId: number): Promise<DowntimeView[]> => {
+const fetchOngoing = async (
+  client: Client,
+  equipmentId: number,
+  signal?: AbortSignal,
+): Promise<DowntimeView[]> => {
   const data = await runRequest(() =>
     client.GET('/maintenance/downtimes', {
       params: { query: { equipmentId, openOnly: true } },
+      signal,
     }),
   );
 
@@ -61,12 +66,12 @@ export const useOngoingDowntime = (equipmentId: number | null): OngoingResult =>
   const query = useQuery({
     queryKey: ongoingDowntimeKey(equipmentId ?? 0),
     enabled: equipmentId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (equipmentId === null) {
         throw new Error('설비를 모르면 진행 중 비가동을 조회하지 않습니다.');
       }
 
-      return fetchOngoing(client, equipmentId);
+      return fetchOngoing(client, equipmentId, signal);
     },
   });
 

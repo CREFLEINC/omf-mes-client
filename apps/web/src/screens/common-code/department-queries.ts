@@ -32,10 +32,11 @@ export const useDepartmentList = (
   return useQuery({
     queryKey: departmentKeys.list(filters, page, size),
     enabled,
-    queryFn: () =>
+    queryFn: ({ signal }) =>
       runRequest(() =>
         client.GET('/mdm/departments', {
           params: { query: toDepartmentListQuery(filters, page, size) },
+          signal,
         }),
       ),
   });
@@ -52,13 +53,16 @@ export const useDepartmentDetail = (
   return useQuery({
     queryKey: departmentKeys.detail(departmentId ?? 0),
     enabled: departmentId !== null,
-    queryFn: () => {
+    queryFn: ({ signal }) => {
       if (departmentId === null) {
         throw new Error('부서를 고르기 전에는 상세를 조회하지 않습니다.');
       }
 
       return runRequest(() =>
-        client.GET('/mdm/departments/{departmentId}', { params: { path: { departmentId } } }),
+        client.GET('/mdm/departments/{departmentId}', {
+          params: { path: { departmentId } },
+          signal,
+        }),
       );
     },
   });

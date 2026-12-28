@@ -1,20 +1,34 @@
-import type { components } from '@omf-mes/api-client';
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import type { components, ToolLabelTarget, ToolLabelTargetQuery } from '@omf-mes/api-client';
+import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { masterName } from '../../patterns/master-name';
+import { keepWhilePaging, type PcPageAt } from '../../patterns/pop-pc';
 import { runRequest } from '../../patterns/request';
 import { DISPOSED_STATUS_CODE } from '../tool-usage/types';
+import { fetchCodeValueList } from '../../patterns/code-value-list';
+import type { SharedMasterReader } from '../../patterns/shared-master-list';
 
 export type Mold = components['schemas']['Mold'];
+export type Equipment = components['schemas']['Equipment'];
 type DocumentIssueSummary = components['schemas']['DocumentIssueSummary'];
 
-export const DOCUMENT_TYPE_CODE = 'TOOL_LABEL';
-export const TARGET_TYPE_CODE = 'MOLD';
-const TOOL_TYPE_GROUP_CODE = 'TOOL_TYPE';
+export const LABEL_TARGETS = ['MOLD', 'EQUIPMENT'] as const;
+export type LabelTarget = (typeof LABEL_TARGETS)[number];
+
+export const DOCUMENT_TYPE_OF = {
+  MOLD: 'TOOL_LABEL',
+  EQUIPMENT: 'EQUIPMENT_LABEL',
+} as const satisfies Record<LabelTarget, string>;
+
+const TYPE_GROUP_OF: Record<LabelTarget, string> = {
+  MOLD: 'TOOL_TYPE',
+  EQUIPMENT: 'EQUIPMENT_TYPE',
+};
 
 const SUMMARY_CHUNK = 1000;
+const TYPE_NAMES_FRESH_MS = 5 * 60 * 1000;
 
 export type LabelState = 'UNPRINTED' | 'PRINTED';
 
@@ -24,13 +38,21 @@ export interface ToolLabelIssue {
   lastPrintOutcome: DocumentIssueSummary['lastPrintOutcome'];
 }
 
+export interface LabelSource {
+  id: number;
+  code: string;
+  name: string;
+  typeCode: string;
+  cavityCount: number | null;
+}
+
 export interface ToolLabelRow {
-  moldId: number;
-  toolCode: string;
-  toolName: string;
-  toolTypeCode: string;
-  toolTypeName: string;
-  cavityCount: number;
+  target: LabelTarget;
+  id: number;
+  code: string;
+  name: string;
+  typeName: string;
+  cavityCount: number | null;
   labelIssue: ToolLabelIssue | null;
   state: LabelState;
 }
@@ -42,7 +64,10 @@ export interface ToolLabelList {
 
 export const toolLabelKeys = {
   all: ['pop-tool-label'] as const,
-  list: ['pop-tool-label', 'list'] as const,
+  list: (target: LabelTarget) => ['pop-tool-label', 'list', target] as const,
+  types: (target: LabelTarget) => ['pop-tool-label', 'types', target] as const,
+  pages: (target: LabelTarget, state: LabelState | null, q: string) =>
+    ['pop-tool-label', 'pages', target, state, q] as const,
 };
 
 export const labelStateOf = (issue: ToolLabelIssue | null): LabelState =>
@@ -58,9 +83,7 @@ export const matchesTool = (row: ToolLabelRow, query: string): boolean => {
 
   if (needle === '') return true;
 
-  return [row.toolCode, row.toolName].some((value) =>
-    value.toLocaleLowerCase('en-US').includes(needle),
-  );
+  return [row.code, row.name].some((value) => value.toLocaleLowerCase('en-US').includes(needle));
 };
 
 export const findByCode = (
@@ -69,12 +92,28 @@ export const findByCode = (
 ): ToolLabelRow | undefined => {
   const needle = code.trim().toLocaleUpperCase('en-US');
 
-  return rows.find((row) => row.toolCode.toLocaleUpperCase('en-US') === needle);
+  return rows.find((row) => row.code.toLocaleUpperCase('en-US') === needle);
 };
 
 type Client = ReturnType<typeof useApiClient>['client'];
 
-const fetchTools = async (client: Client): Promise<Mold[]> => {
+export const moldSourceOf = (mold: Mold): LabelSource => ({
+  id: mold.moldId,
+  code: mold.moldCode,
+  name: mold.moldName,
+  typeCode: mold.toolTypeCode,
+  cavityCount: mold.cavityCount,
+});
+
+export const equipmentSourceOf = (equipment: Equipment): LabelSource => ({
+  id: equipment.equipmentId,
+  code: equipment.equipmentCode,
+  name: equipment.equipmentName,
+  typeCode: equipment.equipmentTypeCode,
+  cavityCount: null,
+});
+
+const fetchMolds = async (client: Client): Promise<LabelSource[]> => {
   const all = await fetchAllPages((page, size) =>
     runRequest(() =>
       client.GET('/mdm/molds', {
@@ -86,24 +125,43 @@ const fetchTools = async (client: Client): Promise<Mold[]> => {
     })),
   );
 
-  return all.items.filter((mold) => mold.statusCode !== DISPOSED_STATUS_CODE);
+  return all.items.filter((mold) => mold.statusCode !== DISPOSED_STATUS_CODE).map(moldSourceOf);
+};
+
+const fetchEquipments = async (client: Client): Promise<LabelSource[]> => {
+  const all = await fetchAllPages((page, size) =>
+    runRequest(() =>
+      client.GET('/mdm/equipments', {
+        params: { query: { includeInactive: false, page, size } },
+      }),
+    ).then((data) => ({
+      items: data.items,
+      page: data.page ?? { page, size, total: data.items.length },
+    })),
+  );
+
+  return all.items
+    .filter((equipment) => equipment.statusCode !== DISPOSED_STATUS_CODE)
+    .map(equipmentSourceOf)
+    .sort((a, b) => a.code.localeCompare(b.code, 'en-US'));
 };
 
 const fetchSummaries = async (
   client: Client,
-  moldIds: readonly number[],
+  target: LabelTarget,
+  targetIds: readonly number[],
 ): Promise<Map<number, DocumentIssueSummary>> => {
   const byId = new Map<number, DocumentIssueSummary>();
 
-  for (let start = 0; start < moldIds.length; start += SUMMARY_CHUNK) {
-    const targetIds = moldIds.slice(start, start + SUMMARY_CHUNK);
+  for (let start = 0; start < targetIds.length; start += SUMMARY_CHUNK) {
+    const chunk = targetIds.slice(start, start + SUMMARY_CHUNK);
     const data = await runRequest(() =>
       client.GET('/app/document-issues/summary', {
         params: {
           query: {
-            targetTypeCode: TARGET_TYPE_CODE,
-            targetIds: [...targetIds],
-            documentTypeCode: DOCUMENT_TYPE_CODE,
+            targetTypeCode: target,
+            targetIds: [...chunk],
+            documentTypeCode: DOCUMENT_TYPE_OF[target],
           },
         },
       }),
@@ -115,27 +173,29 @@ const fetchSummaries = async (
   return byId;
 };
 
-const fetchToolTypeNames = async (client: Client): Promise<Map<string, string>> => {
-  try {
-    const data = await runRequest(() =>
-      client.GET('/mdm/code-values', {
-        params: { query: { codeGroupCode: TOOL_TYPE_GROUP_CODE, includeInactive: true } },
-      }),
-    );
+const fetchTypeNames = async (
+  reader: SharedMasterReader,
+  client: Client,
+  target: LabelTarget,
+): Promise<Map<string, string>> => {
+  const data = await fetchCodeValueList(reader, client, {
+    codeGroupCode: TYPE_GROUP_OF[target],
+    includeInactive: true,
+  });
 
-    return new Map(data.items.map((item) => [item.code, masterName(item, item.codeName)]));
-  } catch {
-    return new Map();
-  }
+  return new Map(data.items.map((item) => [item.code, masterName(item, item.codeName)]));
 };
 
+const noTypeNames = (): Map<string, string> => new Map();
+
 export const toToolLabelRows = (
-  molds: readonly Mold[],
+  target: LabelTarget,
+  sources: readonly LabelSource[],
   summaries: ReadonlyMap<number, DocumentIssueSummary>,
   typeNames: ReadonlyMap<string, string>,
 ): ToolLabelRow[] =>
-  molds.map((mold) => {
-    const summary = summaries.get(mold.moldId);
+  sources.map((source) => {
+    const summary = summaries.get(source.id);
     const labelIssue =
       summary === undefined || summary.issueCount === 0
         ? null
@@ -146,34 +206,116 @@ export const toToolLabelRows = (
           };
 
     return {
-      moldId: mold.moldId,
-      toolCode: mold.moldCode,
-      toolName: mold.moldName,
-      toolTypeCode: mold.toolTypeCode,
-      toolTypeName: typeNames.get(mold.toolTypeCode) ?? mold.toolTypeCode,
-      cavityCount: mold.cavityCount,
+      target,
+      id: source.id,
+      code: source.code,
+      name: source.name,
+      typeName: typeNames.get(source.typeCode) ?? source.typeCode,
+      cavityCount: source.cavityCount,
       labelIssue,
       state: labelStateOf(labelIssue),
     };
   });
 
-export const useToolLabelList = (): UseQueryResult<ToolLabelList> => {
+export const useToolLabelList = (target: LabelTarget): UseQueryResult<ToolLabelList> => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: toolLabelKeys.list,
-    queryFn: async () => {
-      const [molds, typeNames] = await Promise.all([
-        fetchTools(client),
-        fetchToolTypeNames(client),
+    queryKey: toolLabelKeys.list(target),
+    queryFn: async (context) => {
+      const [sources, typeNames] = await Promise.all([
+        target === 'MOLD' ? fetchMolds(client) : fetchEquipments(client),
+        fetchTypeNames(context, client, target).catch(noTypeNames),
       ]);
       const summaries = await fetchSummaries(
         client,
-        molds.map((mold) => mold.moldId),
+        target,
+        sources.map((source) => source.id),
       );
-      const rows = toToolLabelRows(molds, summaries, typeNames);
+      const rows = toToolLabelRows(target, sources, summaries, typeNames);
 
       return { rows, unprintedCount: rows.filter((row) => row.state === 'UNPRINTED').length };
     },
   });
+};
+
+const rowOf = (
+  target: LabelTarget,
+  typeNames: ReadonlyMap<string, string>,
+  each: ToolLabelTarget,
+): ToolLabelRow => ({
+  target,
+  id: each.targetId,
+  code: each.code,
+  name: each.name,
+  typeName: typeNames.get(each.typeCode) ?? each.typeCode,
+  cavityCount: each.cavityCount,
+  labelIssue:
+    each.issueCount === 0
+      ? null
+      : {
+          issueCount: each.issueCount,
+          lastIssuedAt: each.lastIssuedAt,
+          lastPrintOutcome: each.lastPrintOutcome,
+        },
+  state: each.labelState,
+});
+
+const useFetchTargets = () => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+
+  return async (
+    target: LabelTarget,
+    query: Omit<ToolLabelTargetQuery, 'targetTypeCode'>,
+  ): Promise<{ rows: ToolLabelRow[]; total: number }> => {
+    const [data, typeNames] = await Promise.all([
+      runRequest(() =>
+        client.GET('/app/tool-label-targets', {
+          params: { query: { targetTypeCode: target, ...query } },
+        }),
+      ),
+      queryClient
+        .fetchQuery({
+          queryKey: toolLabelKeys.types(target),
+          queryFn: (context) => fetchTypeNames(context, client, target),
+          staleTime: TYPE_NAMES_FRESH_MS,
+        })
+        .catch(noTypeNames),
+    ]);
+
+    return {
+      rows: data.items.map((each) => rowOf(target, typeNames, each)),
+      total: data.page.total,
+    };
+  };
+};
+
+export const useToolLabelPage = (
+  target: LabelTarget,
+  state: LabelState | null,
+  q: string,
+  { page, size }: PcPageAt,
+) => {
+  const fetchTargets = useFetchTargets();
+  const listKey = toolLabelKeys.pages(target, state, q);
+
+  return useQuery({
+    queryKey: [...listKey, page, size],
+    placeholderData: keepWhilePaging(listKey),
+    queryFn: () =>
+      fetchTargets(target, {
+        ...(state === null ? {} : { labelState: state }),
+        ...(q === '' ? {} : { q }),
+        page,
+        size,
+      }),
+  });
+};
+
+export const useFindTool = () => {
+  const fetchTargets = useFetchTargets();
+
+  return async (target: LabelTarget, code: string): Promise<ToolLabelRow | null> =>
+    (await fetchTargets(target, { code, page: 1, size: 1 })).rows[0] ?? null;
 };
