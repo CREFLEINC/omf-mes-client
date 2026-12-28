@@ -39,6 +39,7 @@ interface Item {
   itemId: number;
   itemCode: string;
   requestedQty: number;
+  cartLoadQty?: number;
   noStockQty?: number;
   locationIds?: number[];
 }
@@ -94,7 +95,10 @@ const mount = (options: {
   const lots = options.lots ?? [];
   const lines: Line[] = [];
   const picks: PickBody[] = [];
-  const issues: { lines: { pickingLineId: number; lotId: number; issueQty: number }[] }[] = [];
+  const issues: {
+    bundled?: boolean;
+    lines: { pickingLineId: number; lotId: number; issueQty: number }[];
+  }[] = [];
 
   const detail = () => ({
     pickingOrder: order(),
@@ -137,6 +141,7 @@ const mount = (options: {
         itemName: '자재',
         uomCode: 'EA',
         requestedQty: item.requestedQty,
+        cartLoadQty: item.cartLoadQty ?? null,
         pickedQty: picked,
         remainingQty: item.requestedQty - picked,
         plannedIssueQty: picked,
@@ -198,7 +203,12 @@ const mount = (options: {
     {
       match: at('/logistics/goods-issues'),
       respond: async (request) => {
-        issues.push((await request.json()) as (typeof issues)[number]);
+        const body = (await request.json()) as (typeof issues)[number];
+        issues.push(body);
+        for (const sent of body.lines) {
+          lines.find((line) => line.pickingLineId === sent.pickingLineId)!.issuedQty +=
+            sent.issueQty;
+        }
         return jsonResponse({ goodsIssue: { goodsIssueNo: 'GI-1' }, lines: [] }, { status: 201 });
       },
     },
@@ -545,5 +555,145 @@ describe('재고 없는 요청 목록', () => {
     mount({ orders: [order({ stockAvailable: false })] });
 
     expect(await screen.findByText(t.orders.noneWorkable)).toBeInTheDocument();
+  });
+});
+
+describe('대차 한 대씩 묶음 출고', () => {
+  const DOOR: Item = {
+    itemId: 41,
+    itemCode: 'DOOR',
+    requestedQty: 72,
+    cartLoadQty: 24,
+    locationIds: [21],
+  };
+  const DOOR_LOT: Lot = { lotId: 6, lotNo: 'LOT-DOOR', itemId: 41, places: { 21: 480 } };
+  const bundleButton = () => screen.findByRole('button', { name: t.submitBundle });
+
+  it('한 대분만 채우고, 묶음으로 출고한 뒤 같은 요청에서 다음 대차를 이어서 피킹한다', async () => {
+    const { picks, issues } = mount({ items: [DOOR], lots: [DOOR_LOT] });
+    await openOrder();
+    await rowOf('DOOR');
+
+    scanLikeDevice('LOT-DOOR');
+    expect(await screen.findByDisplayValue('24')).toBeInTheDocument();
+    expect(screen.getByText(t.cart.load('0', '24', 'EA'))).toBeInTheDocument();
+    expect(screen.getByText(t.cart.order(1, 3))).toBeInTheDocument();
+    await userEvent.click(await recordButton());
+
+    expect(await screen.findByText(t.cart.load('24', '24', 'EA'))).toBeInTheDocument();
+    await waitFor(async () => expect(await bundleButton()).toBeEnabled());
+    const [first, second] = screen
+      .getAllByRole('button')
+      .filter((each) => each.textContent === t.submit || each.textContent === t.submitBundle);
+    expect(first).toHaveTextContent(t.submitBundle);
+    expect(second).toHaveTextContent(t.submit);
+    await userEvent.click(await bundleButton());
+
+    expect(await screen.findByText(t.sent.bundleTitle)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(issues).toMatchObject([{ bundled: true, lines: [{ issueQty: 24 }] }]);
+    expect(screen.getByText(t.cart.leftCount(2, '48 EA'))).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: t.cart.next }));
+    await rowOf('DOOR');
+    scanLikeDevice('LOT-DOOR');
+    expect(await screen.findByDisplayValue('24')).toBeInTheDocument();
+    expect(screen.getByText(t.cart.order(2, 3))).toBeInTheDocument();
+    expect(picks).toHaveLength(1);
+  });
+
+  it('LOT 재고가 모자라면 다음 LOT에서 모자란 만큼만 채운다', async () => {
+    const { picks } = mount({
+      items: [DOOR],
+      lots: [
+        { ...DOOR_LOT, places: { 21: 10 } },
+        { lotId: 7, lotNo: 'LOT-DOOR-2', itemId: 41, places: { 21: 480 } },
+      ],
+    });
+    await openOrder();
+    await rowOf('DOOR');
+
+    scanLikeDevice('LOT-DOOR');
+    expect(await screen.findByDisplayValue('10')).toBeInTheDocument();
+    scanLikeDevice('LOT-DOOR-2');
+    expect(await screen.findByDisplayValue('14')).toBeInTheDocument();
+    expect(picks).toMatchObject([{ lotNo: 'LOT-DOOR', qty: 10 }]);
+  });
+
+  it('한 대분이 찬 뒤 또 스캔하면 채우지 않고 알리며, 바로 묶음으로 출고할 수 있다', async () => {
+    const { picks, issues } = mount({
+      items: [DOOR],
+      lots: [DOOR_LOT, { lotId: 7, lotNo: 'LOT-DOOR-2', itemId: 41, places: { 21: 480 } }],
+    });
+    await openOrder();
+    await rowOf('DOOR');
+
+    scanLikeDevice('LOT-DOOR');
+    await screen.findByDisplayValue('24');
+    scanLikeDevice('LOT-DOOR-2');
+
+    expect(await screen.findByText(t.cart.full)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.pick })).not.toBeInTheDocument();
+    await waitFor(async () => expect(await bundleButton()).toBeEnabled());
+    await userEvent.click(await bundleButton());
+    await waitFor(() => expect(issues).toHaveLength(1));
+    expect(picks).toHaveLength(1);
+  });
+
+  it('한 대분을 넘겨 피킹하면 묶음으로 출고하기 전에 알리고, 그대로 출고할 수도 있다', async () => {
+    const { issues } = mount({ items: [DOOR], lots: [DOOR_LOT] });
+    await openOrder();
+    await rowOf('DOOR');
+
+    scanLikeDevice('LOT-DOOR');
+    const field = await screen.findByDisplayValue('24');
+    fireEvent.change(field, { target: { value: '48' } });
+    await userEvent.click(await recordButton());
+    await screen.findByText(t.cart.load('48', '24', 'EA'));
+    await waitFor(async () => expect(await bundleButton()).toBeEnabled());
+    await userEvent.click(await bundleButton());
+
+    const dialog = await screen.findByRole('dialog', { name: t.cart.overTitle });
+    await userEvent.click(within(dialog).getByRole('button', { name: t.cart.overBack }));
+    expect(issues).toEqual([]);
+
+    await userEvent.click(await bundleButton());
+    await userEvent.click(
+      within(await screen.findByRole('dialog', { name: t.cart.overTitle })).getByRole('button', {
+        name: t.cart.overIssue,
+      }),
+    );
+    await waitFor(() => expect(issues).toMatchObject([{ bundled: true }]));
+  });
+
+  it('피킹하지 않은 다른 자재가 있으면 그 자재만 물어본다', async () => {
+    mount({ items: [DOOR, { ...PIN, noStockQty: 0 }], lots: [DOOR_LOT] });
+    await openOrder();
+    await rowOf('DOOR');
+
+    scanLikeDevice('LOT-DOOR');
+    await screen.findByDisplayValue('24');
+    await userEvent.click(await recordButton());
+    await waitFor(async () => expect(await bundleButton()).toBeEnabled());
+    await userEvent.click(await bundleButton());
+
+    const dialog = await screen.findByRole('dialog', { name: t.rest.title });
+    expect(within(dialog).getByText('PIN')).toBeInTheDocument();
+    expect(within(dialog).queryByText('DOOR')).not.toBeInTheDocument();
+  });
+
+  it('마지막 대차를 출고하면 다음 대차 버튼을 보이지 않는다', async () => {
+    mount({ items: [{ ...DOOR, requestedQty: 24 }], lots: [DOOR_LOT] });
+    await openOrder();
+    await rowOf('DOOR');
+
+    scanLikeDevice('LOT-DOOR');
+    await screen.findByDisplayValue('24');
+    await userEvent.click(await recordButton());
+    await waitFor(async () => expect(await bundleButton()).toBeEnabled());
+    await userEvent.click(await bundleButton());
+
+    expect(await screen.findByRole('button', { name: t.another })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.cart.next })).not.toBeInTheDocument();
   });
 });

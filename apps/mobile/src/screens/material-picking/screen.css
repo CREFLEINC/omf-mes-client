@@ -588,6 +588,42 @@
   font-variant-numeric: tabular-nums;
 }
 
+.pick-card__cart,
+.pick-carts > li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+  font-size: 14px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pick-card__cart > span,
+.pick-carts__order {
+  flex: none;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pick-carts > li {
+  padding: 8px 10px;
+}
+
+.pick-carts__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+  min-width: 0;
+}
+
+.picking-out__done-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+}
+
 .pick-card__error {
   color: var(--semantic-error-text);
   font: var(--type-body-sm);

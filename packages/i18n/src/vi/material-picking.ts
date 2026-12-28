@@ -139,6 +139,22 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     issue: 'Vẫn xuất kho',
     keepPicking: 'Lấy tiếp',
   },
+  cart: {
+    legend: 'Xe đẩy này',
+    load: (loaded: string, capacity: string, uom: string) =>
+      `Xe đẩy này ${loaded} / ${capacity} ${uom}`,
+    order: (number: number, total: number) => `Xe thứ ${String(number)} / ${String(total)}`,
+    full: 'Đã lấy đủ một xe đẩy. Hãy xuất kho gộp rồi lấy hàng cho xe tiếp theo.',
+    left: 'Xe đẩy còn lại',
+    leftCount: (count: number, qty: string) => `${String(count)} xe (${qty})`,
+    next: 'Lấy hàng xe tiếp theo',
+    overTitle: 'Đã lấy nhiều hơn một xe đẩy',
+    overSize: (cart: string) => `(xe đẩy ${cart})`,
+    overEffect:
+      'Chỉ in được 1 nhãn gộp. Nếu muốn dán nhãn cho từng xe, hãy hủy lấy hàng rồi lấy lại theo từng xe.',
+    overIssue: 'Vẫn xuất kho',
+    overBack: 'Quay lại',
+  },
   outOfSequence: 'Còn LOT có thứ tự xuất trước sớm hơn. Vẫn lấy hàng được.',
   bag: {
     duplicate: (lotNo: string): string => `Túi này đã được quét: ${lotNo}`,
