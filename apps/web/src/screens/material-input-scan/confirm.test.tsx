@@ -731,6 +731,14 @@ describe('#3136 투입을 다 마치면 「작업 이어하기」로 실적 등�
         items: [{ processId: PROCESS_ID, canInputMaterial: true, canInputResult: true }],
       }),
   };
+  const issuedOk: StubRoute = {
+    match: (request) =>
+      isGet(request, `/production/work-orders/${String(WORK_ORDER_ID)}/issued-lots`),
+    respond: () => jsonResponse({ items: [], pendingIssues: [], requirements: [] }),
+  };
+  beforeEach(() => {
+    globalThis.localStorage.clear();
+  });
   const allInput = recordedRoute([
     consumption(7301, { inputQty: 100 }),
     consumption(7302, { itemId: 7202, inputQty: 180 }),
@@ -739,7 +747,7 @@ describe('#3136 투입을 다 마치면 「작업 이어하기」로 실적 등�
 
   it('실적 입력 단말에서 미완료가 0 이면 우측 하단 버튼이 「작업 이어하기」가 되고, 누르면 같은 W/O 실적 화면으로 간다', async () => {
     const user = userEvent.setup();
-    renderScreen([lot()], okRoute([consumption(7301)]), [resultCapable, allInput]);
+    renderScreen([lot()], okRoute([consumption(7301)]), [resultCapable, issuedOk, allInput]);
 
     const button = await screen.findByRole('button', { name: CONTINUE });
     expect(screen.queryByText(t.inputOnly.title)).toBeNull();
@@ -754,6 +762,7 @@ describe('#3136 투입을 다 마치면 「작업 이어하기」로 실적 등�
     const user = userEvent.setup();
     renderScreen([lot({ lotId: 7399, lotNo: 'SAMPLE-LOT-EXTRA' })], okRoute([consumption(7399)]), [
       resultCapable,
+      issuedOk,
       allInput,
     ]);
 
@@ -763,11 +772,61 @@ describe('#3136 투입을 다 마치면 「작업 이어하기」로 실적 등�
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: CONTINUE })).toBeNull();
     });
+    expect(screen.getByRole('button', { name: SUBMIT })).toBeTruthy();
+  });
+
+  it('출고 LOT 조회에 실패하면(미완료를 모른다) 「작업 이어하기」를 보이지 않는다', async () => {
+    renderScreen([lot()], okRoute([consumption(7301)]), [
+      resultCapable,
+      {
+        match: (request) =>
+          isGet(request, `/production/work-orders/${String(WORK_ORDER_ID)}/issued-lots`),
+        respond: () => jsonResponse({ title: '오류' }, { status: 500 }),
+      },
+      allInput,
+    ]);
+
+    await waitFor(() => {
+      expect(within(enteredRow('SAMPLE-LOT-0003')).getByText('50 EA')).toBeTruthy();
+    });
+    expect(screen.queryByRole('button', { name: CONTINUE })).toBeNull();
+  });
+
+  it('아직 서버로 가지 않은 투입(미전송)이 있으면 「작업 이어하기」를 보이지 않는다 — 화면을 떠나면 전송이 멈춘다', async () => {
+    globalThis.localStorage.setItem(
+      OUTBOX_KEY,
+      JSON.stringify([
+        {
+          idempotencyKey: 'sample-unsent-1',
+          workerNo: '1001',
+          body: {
+            workOrderId: WORK_ORDER_ID,
+            itemId: 7203,
+            lotId: 7303,
+            inputQty: 1,
+            uomId: 7401,
+            occurredAt: '2026-08-28T09:00:00+09:00',
+          },
+        },
+      ]),
+    );
+    const held: StubRoute = {
+      match: (request) => isPost(request, CONSUMPTIONS_PATH),
+      respond: () => new Promise<Response>(() => undefined),
+    };
+    renderScreen([lot()], held, [resultCapable, issuedOk, allInput]);
+
+    expect(await screen.findByText(unsent(1))).toBeTruthy();
+    await waitFor(() => {
+      expect(within(enteredRow('SAMPLE-LOT-0003')).getByText('50 EA')).toBeTruthy();
+    });
+    expect(screen.queryByRole('button', { name: CONTINUE })).toBeNull();
   });
 
   it('미완료가 남아 있으면 「작업 이어하기」를 보이지 않는다', async () => {
     renderScreen([lot()], okRoute([consumption(7301)]), [
       resultCapable,
+      issuedOk,
       recordedRoute([consumption(7301, { inputQty: 100 })]),
     ]);
 
@@ -778,7 +837,7 @@ describe('#3136 투입을 다 마치면 「작업 이어하기」로 실적 등�
   });
 
   it('투입 전용 단말(실적 입력 권한 없음)은 다 마쳐도 「작업 이어하기」 없이 안내만 낸다', async () => {
-    renderScreen([lot()], okRoute([consumption(7301)]), [allInput]);
+    renderScreen([lot()], okRoute([consumption(7301)]), [issuedOk, allInput]);
 
     expect(await screen.findByText(t.inputOnly.title)).toBeTruthy();
     expect(screen.queryByRole('button', { name: CONTINUE })).toBeNull();

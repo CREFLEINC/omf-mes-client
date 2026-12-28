@@ -1001,16 +1001,20 @@ export const MaterialInputScanScreen = () => {
     hasRecorded &&
     armedLotIds.length === 0;
 
-  // 투입을 다 마친 실적 입력 단말은 우측 하단 버튼으로 실적 등록에 이어 간다(#3136). 새 LOT 을 입력하는 동안은 「투입 등록」이다.
+  // 투입을 다 마친(서버에 다 간) 실적 입력 단말은 우측 하단 버튼으로 실적 등록에 이어 간다(#3136). 새 LOT 을 입력하는 동안은 「투입 등록」이다.
   const canContinueToResult =
     workOrderId !== null &&
     gate.verdict === 'allowed' &&
     resultGate.verdict === 'allowed' &&
     scanMode === 'on' &&
     isListReady &&
+    // 출고 LOT · 출고 대기 · 소요를 못 읽었으면 미완료를 모른다(#3136 검토).
+    (!isIssuedLotsShown || issuedLots.isSuccess) &&
     isAllInput &&
     inputLot === null &&
-    armedLotIds.length === 0;
+    armedLotIds.length === 0 &&
+    // 투입 전송 대기열은 이 화면에서만 돈다 — 미전송이 남은 채 떠나면 다시 열 때까지 멈춘다(#3136 검토).
+    outbox.pendingCount === 0;
 
   const isGateBlocked =
     gate.verdict === 'denied' || gate.verdict === 'unavailable' || gate.verdict === 'unidentified';
