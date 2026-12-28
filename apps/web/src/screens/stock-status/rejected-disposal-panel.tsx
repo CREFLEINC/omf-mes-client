@@ -26,7 +26,7 @@ import {
   type GoodsIssueLine,
 } from '../product-disposal-request/queries';
 import { DisposalRequestDialog } from '../product-disposal-request/request-dialog';
-import { toIssueRow, type IssueRow } from '../product-disposal-request/types';
+import { lineQtysOf, toIssueRow, type IssueRow } from '../product-disposal-request/types';
 import { PickEmpty } from './detail-block';
 
 const t = messages.stockStatus.rejected.disposal;
@@ -118,10 +118,9 @@ export const RejectedDisposalPanel = ({
       align: 'end',
       render: (row) =>
         oneLine(
-          joined(
-            row,
-            (line) => `${String(line.issueQty)} ${lookupDisplayLabel(uoms, String(line.uomId))}`,
-          ),
+          lineQtysOf(row.lines)
+            .map((sum) => `${String(sum.issueQty)} ${lookupDisplayLabel(uoms, String(sum.uomId))}`)
+            .join(', '),
         ),
     },
     {

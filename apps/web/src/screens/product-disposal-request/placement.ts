@@ -10,6 +10,8 @@ export interface PlacementEntry {
   warehouseId: number | null;
   locationId: number | null;
   onHandQty: number;
+  /** 이 자리로 옮기는 중인 수량 — 아직 보유는 아니지만 재고가 없는 것도 아니다. */
+  inTransitQty: number;
 }
 
 const groupByLocation = (

@@ -23,7 +23,7 @@ import {
   useScrapDecisionLots,
   type GoodsIssueLine,
 } from '../product-disposal-request/queries';
-import { formatDateTime, type IssueRow } from '../product-disposal-request/types';
+import { formatDateTime, lineQtysOf, type IssueRow } from '../product-disposal-request/types';
 
 const t = messages.productDisposalRequest;
 
@@ -120,10 +120,11 @@ export const DisposalTab = ({ target, scope, locationNameOf, onChanged }: Dispos
       align: 'end',
       render: (row) =>
         oneLine(
-          joined(
-            row,
-            (line) => `${formatQty(line.issueQty)} ${lookupDisplayLabel(uoms, String(line.uomId))}`,
-          ),
+          lineQtysOf(row.lines.filter((line) => lotSet.has(line.lotId)))
+            .map(
+              (sum) => `${formatQty(sum.issueQty)} ${lookupDisplayLabel(uoms, String(sum.uomId))}`,
+            )
+            .join(', '),
         ),
     },
     {

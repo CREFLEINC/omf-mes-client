@@ -19,6 +19,7 @@ const NOW = new Date('2026-09-09T10:20:30+09:00');
 
 const TARGET: DisposalTarget = {
   dispositionDecisionId: 7001,
+  nonconformanceId: 3001,
   nonconformanceNo: 'NC-2026-0071',
   dispositionTypeCode: 'SCRAP',
   decisionQty: 40,
