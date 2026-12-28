@@ -705,7 +705,28 @@ export type InspectionGuideForward = components['schemas']['InspectionGuide'];
 type PlansPath = paths['/quality/inspection-plans'];
 type PickingOrdersPath = paths['/logistics/picking-orders'];
 
-export type PickingOrderProgress = 'ALL' | 'OPEN' | 'NO_STOCK' | 'WAITING' | 'PICKING' | 'DONE';
+export type PickingReceiptState = 'IN_TRANSIT' | 'PARTIAL' | 'RECEIVED';
+
+export type PickingOrderProgress =
+  | 'ALL'
+  | 'OPEN'
+  | 'NO_STOCK'
+  | 'WAITING'
+  | 'PICKING'
+  | 'DONE'
+  | 'NOT_RECEIVED'
+  | PickingReceiptState;
+
+export type PickingProgressCounts = Record<
+  'NOT_RECEIVED' | 'OPEN' | 'IN_TRANSIT' | 'PARTIAL',
+  number
+>;
+
+export type PickingOrderForward = components['schemas']['PickingOrder'] & {
+  receiptStateCode?: PickingReceiptState | null;
+  issuedAt?: string | null;
+  receiptLateDays?: number;
+};
 type PlanItemsPath = paths['/quality/inspection-plan-versions/{inspectionPlanVersionId}/items'];
 
 export interface MobileRelease {
@@ -735,6 +756,10 @@ export type PickingItemForward = components['schemas']['PickingItem'] & {
   packageQty?: number | null;
   packageUomCode?: string | null;
   boxQty?: number | null;
+  issuedQty?: number | null;
+  receivedQty?: number | null;
+  inTransitQty?: number | null;
+  inTransitLots?: { lotId: number; lotNo: string; qty: number }[];
 };
 
 export interface ForwardPaths {
@@ -749,6 +774,8 @@ export interface ForwardPaths {
           q?: string;
           lineQ?: string;
           sort?: 'due';
+          toWarehouseId?: number;
+          withProgressCounts?: boolean;
         };
       };
     };

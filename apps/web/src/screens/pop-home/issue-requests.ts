@@ -1,10 +1,14 @@
-import { demandLines, type components } from '@omf-mes/api-client';
+import {
+  demandLines,
+  type PickingOrderForward,
+  type PickingReceiptState,
+} from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
 import { localName } from '../../patterns/master-name';
 import { toPlantDateTimeParts } from '../../patterns/plant-time';
 
-export type PickingOrder = components['schemas']['PickingOrder'];
+export type PickingOrder = PickingOrderForward;
 
 type ProductionLine = NonNullable<PickingOrder['productionLine']>;
 
@@ -26,6 +30,11 @@ export interface IssueRequestRow {
   requestNo: string | null;
   state: IssueRequestState;
   isDone: boolean;
+  sourceWarehouseId: number;
+  sourceWarehouseName: string;
+  receiptState: PickingReceiptState | null;
+  issuedAt: string | null;
+  receiptLateDays: number;
 }
 
 const DAY_MS = 86_400_000;
@@ -103,6 +112,11 @@ export const issueRequestRowOf = (order: PickingOrder, today: string): IssueRequ
     requestNo: order.issueRequestNo ?? null,
     state: stateOf(order),
     isDone: isDone(order),
+    sourceWarehouseId: order.warehouseId,
+    sourceWarehouseName: order.warehouseName,
+    receiptState: order.receiptStateCode ?? null,
+    issuedAt: order.issuedAt ?? null,
+    receiptLateDays: order.receiptLateDays ?? 0,
   };
 };
 

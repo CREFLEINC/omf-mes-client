@@ -15,7 +15,15 @@ import {
 } from '../../patterns/pop-pc';
 import type { IssueRequestRow } from '../pop-home/issue-requests';
 import { useUomCodes } from '../pop-stock-inquiry/queries';
-import { findItems, packTextOf, requestItemsOf, type RequestItem } from './model';
+import { RECEIPT_CLASS } from './columns';
+import {
+  findItems,
+  itemReceiptStateOf,
+  packTextOf,
+  requestItemsOf,
+  type RequestDirection,
+  type RequestItem,
+} from './model';
 import type { useRequestDetail } from './queries';
 
 const t = messages.popIssueRequests;
@@ -30,12 +38,33 @@ const itemState = (item: RequestItem, isDone: boolean) => {
     : { text: t.items.waiting, tone: undefined };
 };
 
+const receiptItemState = (item: RequestItem, isDone: boolean) => {
+  const receipt = itemReceiptStateOf(item, isDone);
+  if (receipt !== null) return { text: t.states[receipt], tone: RECEIPT_CLASS[receipt] };
+
+  return isDone ? { text: t.receipt.notIssued, tone: undefined } : itemState(item, isDone);
+};
+
+const qtyTextOf = (qty: number | null): string => (qty === null ? stock.none : formatQty(qty));
+
+const SHOWN_LOTS = 4;
+
+const lotsTextOf = ({ inTransitLotNos }: RequestItem): string => {
+  if (inTransitLotNos.length === 0) return stock.none;
+  const shown = inTransitLotNos.slice(0, SHOWN_LOTS).join(', ');
+  const more = inTransitLotNos.length - SHOWN_LOTS;
+
+  return more > 0 ? messages.popChrome.home.issueMore(shown, more) : shown;
+};
+
 export const RequestItemsPane = ({
+  direction,
   request,
   detail,
   isSettling,
   placeNameOf,
 }: {
+  direction: RequestDirection;
   request: IssueRequestRow | undefined;
   detail: ReturnType<typeof useRequestDetail>;
   isSettling: boolean;
@@ -45,6 +74,8 @@ export const RequestItemsPane = ({
   const [query, setQuery] = useState('');
   const appliedQuery = useDeferredValue(query);
   const isDone = request?.isDone === true;
+  const hasReceipt = (request?.receiptState ?? null) !== null;
+  const isReceiptOnly = direction === 'INCOMING' || (isDone && hasReceipt);
   const items = useMemo(
     () => (detail.data === undefined ? [] : requestItemsOf(detail.data)),
     [detail.data],
@@ -70,13 +101,24 @@ export const RequestItemsPane = ({
     (isDone ? null : packTextOf(item.remainingQty, { ...item, uomCode: uomTextOf(item) })) ??
     stock.none;
 
-  const sizeTextOf = (size: number | null): string =>
-    size === null ? stock.none : formatQty(size);
+  const receiptColumns: PcColumn<RequestItem>[] = [
+    pcQtyColumn('issued', t.receipt.issued, 84, (row) => qtyTextOf(row.issuedQty)),
+    pcQtyColumn('received', t.receipt.received, 84, (row) => qtyTextOf(row.receivedQty)),
+    pcQtyColumn('inTransit', t.receipt.inTransit, 96, (row) => (
+      <span className={(row.inTransitQty ?? 0) > 0 ? 'psi-bad' : undefined}>
+        {qtyTextOf(row.inTransitQty)}
+      </span>
+    )),
+    {
+      ...pcTextColumn<RequestItem>('inTransitLots', t.receipt.inTransitLots, 240, lotsTextOf),
+      title: (row) => row.inTransitLotNos.join(', '),
+    },
+  ];
 
-  const columns: PcColumn<RequestItem>[] = [
+  const itemColumns: PcColumn<RequestItem>[] = [
     pcMidColumn('no', stock.columns.no, 44, (_row, index) => index + 1),
     pcMidColumn('state', t.state, 90, (row) => {
-      const { text, tone } = itemState(row, isDone);
+      const { text, tone } = isReceiptOnly ? receiptItemState(row, isDone) : itemState(row, isDone);
 
       return <span className={tone}>{text}</span>;
     }),
@@ -88,14 +130,32 @@ export const RequestItemsPane = ({
       width: 220,
       render: (row) => <PcItemSpec spec={row.itemSpec} />,
     },
+  ];
+
+  const pickingColumns: PcColumn<RequestItem>[] = [
     pcQtyColumn('requested', t.items.requested, 84, (row) => formatQty(row.requestedQty)),
     pcQtyColumn('picked', t.items.picked, 84, (row) => formatQty(row.pickedQty)),
     pcQtyColumn('remaining', t.items.remaining, 84, (row) => <b>{formatQty(row.remainingQty)}</b>),
     pcMidColumn('uom', stock.columns.uom, 54, uomTextOf),
     pcTextColumn('packages', t.items.packages, 170, packagesTextOf),
     pcTextColumn('places', t.items.places, 420, placesTextOf),
-    pcQtyColumn('packageQty', t.items.packageQty, 84, (row) => sizeTextOf(row.packageQty)),
-    pcQtyColumn('boxQty', t.items.boxQty, 84, (row) => sizeTextOf(row.boxQty)),
+    pcQtyColumn('packageQty', t.items.packageQty, 84, (row) => qtyTextOf(row.packageQty)),
+    pcQtyColumn('boxQty', t.items.boxQty, 84, (row) => qtyTextOf(row.boxQty)),
+    ...(hasReceipt ? receiptColumns : []),
+  ];
+
+  const columns = [
+    ...itemColumns,
+    ...(isReceiptOnly
+      ? [
+          pcMidColumn<RequestItem>('uom', stock.columns.uom, 54, uomTextOf),
+          pcQtyColumn<RequestItem>('requested', t.items.requested, 84, (row) =>
+            formatQty(row.requestedQty),
+          ),
+          pcQtyColumn<RequestItem>('picked', t.items.picked, 84, (row) => formatQty(row.pickedQty)),
+          ...receiptColumns,
+        ]
+      : pickingColumns),
   ];
 
   const emptyText = (): string => {
@@ -134,9 +194,9 @@ export const RequestItemsPane = ({
       }
     >
       <PcGrid
-        key={appliedQuery}
+        key={`${appliedQuery}|${String(isReceiptOnly)}`}
         label={t.items.title}
-        storageKey="omf-mes:pop-pc:columns:issue-request-item-places"
+        storageKey={`omf-mes:pop-pc:columns:issue-request-item-${isReceiptOnly ? 'receipts' : 'places'}`}
         columns={columns}
         rows={shown}
         rowKey={(row) => String(row.itemId)}

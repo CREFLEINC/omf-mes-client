@@ -1,5 +1,10 @@
-import type { components, PickingItemForward, PickingOrderProgress } from '@omf-mes/api-client';
-import { formatQty, roundQty } from '@omf-mes/domain';
+import type {
+  components,
+  PickingItemForward,
+  PickingOrderProgress,
+  PickingReceiptState,
+} from '@omf-mes/api-client';
+import { formatQty, roundQty, shortLotNoOf } from '@omf-mes/domain';
 
 export type PickingOrderDetail = Omit<
   components['schemas']['PickingOrderDetailResponse'],
@@ -16,6 +21,19 @@ export const REQUEST_STATES: readonly PickingOrderProgress[] = [
   'PICKING',
   'DONE',
 ];
+
+export const RECEIPT_STATES = [
+  'NOT_RECEIVED',
+  'OPEN',
+  'IN_TRANSIT',
+  'PARTIAL',
+  'RECEIVED',
+] as const satisfies readonly PickingOrderProgress[];
+
+export type RequestDirection = 'INCOMING' | 'OUTGOING' | 'LINE';
+
+export const firstStateOf = (direction: RequestDirection): PickingOrderProgress =>
+  direction === 'INCOMING' ? 'NOT_RECEIVED' : 'OPEN';
 
 export interface RequestPlace {
   locationId: number;
@@ -38,6 +56,10 @@ export interface RequestItem {
   packageQty: number | null;
   packageUomCode: string;
   boxQty: number | null;
+  issuedQty: number | null;
+  receivedQty: number | null;
+  inTransitQty: number | null;
+  inTransitLotNos: string[];
 }
 
 const DEFAULT_PACKAGE_UOM = 'BAG';
@@ -134,6 +156,10 @@ export const requestItemsOf = ({ items, lines }: PickingOrderDetail): RequestIte
         packageQty: null,
         packageUomCode: DEFAULT_PACKAGE_UOM,
         boxQty: null,
+        issuedQty: null,
+        receivedQty: null,
+        inTransitQty: null,
+        inTransitLotNos: [],
       };
     });
   }
@@ -157,6 +183,10 @@ export const requestItemsOf = ({ items, lines }: PickingOrderDetail): RequestIte
       packageQty: packSizeOf(item.packageQty),
       packageUomCode: item.packageUomCode ?? DEFAULT_PACKAGE_UOM,
       boxQty: packSizeOf(item.boxQty),
+      issuedQty: item.issuedQty ?? null,
+      receivedQty: item.receivedQty ?? null,
+      inTransitQty: item.inTransitQty ?? null,
+      inTransitLotNos: (item.inTransitLots ?? []).map(({ lotNo }) => shortLotNoOf(lotNo) ?? lotNo),
     };
   });
 };
@@ -170,4 +200,16 @@ export const findItems = (items: readonly RequestItem[], query: string): readonl
       value.toLocaleLowerCase().includes(needle),
     ),
   );
+};
+
+export const itemReceiptStateOf = (
+  { issuedQty, receivedQty, inTransitQty, remainingQty }: RequestItem,
+  isDone: boolean,
+): PickingReceiptState | null => {
+  if (issuedQty === null || issuedQty === 0) return null;
+
+  const hasReceived = (receivedQty ?? 0) > 0;
+  if ((inTransitQty ?? 0) > 0) return hasReceived ? 'PARTIAL' : 'IN_TRANSIT';
+
+  return isDone || remainingQty === 0 ? 'RECEIVED' : 'PARTIAL';
 };
