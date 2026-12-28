@@ -564,7 +564,6 @@ textarea.pu-input {
   height: 7px;
   border-radius: 50%;
   background: var(--pu-info);
-  animation: pu-blink 1.4s infinite;
 }
 
 .pu-scan.is-done {
@@ -578,18 +577,11 @@ textarea.pu-input {
 
 .pu-scan.is-done .ready::before {
   background: var(--pu-ok);
-  animation: none;
 }
 
 .pu-scan.is-off {
   border-color: var(--pu-line-2);
   opacity: 0.55;
-}
-
-@keyframes pu-blink {
-  50% {
-    opacity: 0.2;
-  }
 }
 
 .pu-btn {
