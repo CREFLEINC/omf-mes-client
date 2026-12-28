@@ -18,6 +18,8 @@ export interface ApiClient {
   baseUrl: string;
 }
 
+const BODY_HASH_ETAG = /^(?:W\/)?"[\da-f]+-[\w+/]{27}"$/i;
+
 const serializeQuery = (query: Record<string, unknown>): string => {
   const params = new URLSearchParams();
 
@@ -90,9 +92,11 @@ export const createApiClient = (options: ApiClientOptions): ApiClient => {
   client.use({
     onResponse({ request, response }) {
       const etag = response.headers.get('ETag');
-      if (etag !== null) {
-        etags.capture(etagPath(request.url, options.baseUrl), etag);
-      }
+      if (!response.ok || etag === null) return response;
+
+      const path = etagPath(request.url, options.baseUrl);
+      if (!BODY_HASH_ETAG.test(etag)) etags.capture(path, etag);
+      else if (request.method !== 'GET') etags.clear(path);
       return response;
     },
   });

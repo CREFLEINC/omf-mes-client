@@ -165,7 +165,7 @@ const ReviewPlan = ({
   const operations = useRoutingOperations(plan.routingId);
   const details = useQueries({
     queries: lines.map((line) => ({
-      queryKey: workOrderKeys.detail(line.workOrder.workOrderId),
+      queryKey: workOrderKeys.batched(line.workOrder.workOrderId),
       retry: false,
       queryFn: async () =>
         toWorkOrderFact(

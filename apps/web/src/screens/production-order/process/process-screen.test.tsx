@@ -51,6 +51,7 @@ interface World {
   workOrders: WorkOrder[];
   released: number[];
   rejectRelease: number[];
+  rejectAssign?: number[];
   bumpPlanVersion?: boolean;
   worklistState?: string;
   worklistReasons?: { code: string; workOrderCount: number }[];
@@ -356,6 +357,21 @@ const serve = (state: World) => {
         state.released.push(workOrder.workOrderId);
         return jsonResponse(workOrderBody(workOrder, state));
       }
+      if (method === 'PUT' && state.rejectAssign?.includes(workOrder.workOrderId)) {
+        return jsonResponse(
+          {
+            errors: [
+              {
+                scope: 'field',
+                field: 'plannedMoldId',
+                code: 'REJECTED',
+                message: '금형을 쓸 수 없습니다',
+              },
+            ],
+          },
+          { status: 400, headers: { ETag: 'W/"78-7nGd4iMhXKDfp0RF03i9UXeuJOk"' } },
+        );
+      }
       if (method === 'PUT') {
         workOrder.located = true;
         workOrderPuts.push({
@@ -401,11 +417,11 @@ const LocationProbe = () => {
   return <output data-testid="location">{`${location.pathname}${location.search}`}</output>;
 };
 
-const renderAt = (route: string, state: World, startAtAssign = false) => {
+const renderAt = (route: string, state: World, startAtAssign = false, staleTime = 0) => {
   const server = serve(state);
   const queryClient = new QueryClient({
     defaultOptions: {
-      queries: { retry: false, networkMode: 'always' },
+      queries: { retry: false, networkMode: 'always', staleTime },
       mutations: { retry: false, networkMode: 'always' },
     },
   });
@@ -670,6 +686,67 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
       expect(
         server.writes.filter((write) => /\/work-orders\/900[12]$/.test(write.path)).length,
       ).toBe(2),
+    );
+  });
+
+  it('준비 상태를 방금 읽어 캐시가 새것이어도 4M 배정은 버전 값을 받아 저장한다', async () => {
+    const user = userEvent.setup();
+    const server = renderAt(
+      `${WORKLIST}/${ORDER_NO}`,
+      world({
+        autoPlan: { status: 'DONE', reasons: [] },
+        plans: [{ ...CONFIRMED_PLAN }],
+        workOrders: [{ workOrderId: 9001, productionLineId: 31, located: false }],
+      }),
+      false,
+      30_000,
+    );
+    await currentStep(tp.steps.assign);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: tp.assign.actions.save })).toBeEnabled(),
+    );
+    await user.click(screen.getByRole('button', { name: tp.assign.actions.save }));
+
+    await waitFor(() =>
+      expect(server.writes).toEqual([
+        { method: 'PUT', path: '/production/work-orders/9001', ifMatch: '1' },
+      ]),
+    );
+  });
+
+  it('함께 저장한 줄 가운데 거절된 줄은 오류를 남기고, 다시 저장하면 원래 버전 값으로 보낸다', async () => {
+    const user = userEvent.setup();
+    const state = world({
+      autoPlan: { status: 'DONE', reasons: [] },
+      plans: [{ ...CONFIRMED_PLAN }],
+      workOrders: [
+        { workOrderId: 9001, productionLineId: 31, located: false },
+        { workOrderId: 9002, productionLineId: 31, located: false },
+      ],
+      rejectAssign: [9002],
+    });
+    const server = renderAt(`${WORKLIST}/${ORDER_NO}`, state, false, 30_000);
+    const save = () => screen.getByRole('button', { name: tp.assign.actions.save });
+    await currentStep(tp.steps.assign);
+    await screen.findByRole('row', { name: /^SYN-WO-9002 / });
+    await waitFor(() => expect(save()).toBeEnabled());
+    await user.click(save());
+
+    await waitFor(() =>
+      expect(screen.getByRole('row', { name: /^SYN-WO-9001 / })).not.toHaveAttribute('data-dirty'),
+    );
+    await screen.findByText(messages.common.saved);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(screen.getByText('금형을 쓸 수 없습니다')).toBeVisible();
+    expect(screen.getByRole('row', { name: /^SYN-WO-9002 / })).toHaveAttribute('data-dirty');
+
+    state.rejectAssign = [];
+    server.writes.length = 0;
+    await user.click(save());
+    await waitFor(() =>
+      expect(server.writes).toEqual([
+        { method: 'PUT', path: '/production/work-orders/9002', ifMatch: '1' },
+      ]),
     );
   });
 

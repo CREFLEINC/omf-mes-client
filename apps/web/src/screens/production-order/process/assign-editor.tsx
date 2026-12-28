@@ -918,8 +918,13 @@ const EditorSession = ({
         }}
       />
     );
+    const rowOnlyErrors = new Set(
+      Object.entries(update.fieldErrors)
+        .filter(([field]) => field !== 'productionLineId' && field !== 'defaultFgLocationId')
+        .map(([, message]) => message),
+    );
     const notes =
-      update.error !== null && update.error !== undefined
+      (update.error !== null && update.error !== undefined) || rowOnlyErrors.size > 0
         ? true
         : occupancyError !== '' || plan.isError || operations.isError || findingText !== null;
     return (
@@ -1010,6 +1015,9 @@ const EditorSession = ({
                 )}
                 {arrivalMissing && <p role="alert">{te.arrivalMissing}</p>}
                 <SaveErrorBanner error={update.error} />
+                {[...rowOnlyErrors].map((message) => (
+                  <AlertBanner key={message} variant="error" title={message} />
+                ))}
                 {occupancyError && <AlertBanner variant="error" title={occupancyError} />}
                 {(plan.isError || operations.isError) && (
                   <AlertBanner variant="error">{te.operationSettingsFailed}</AlertBanner>
@@ -1274,7 +1282,7 @@ export const AssignEditor = ({
       actionTargetId={actionTargetId}
       summary={summary}
       title={title}
-      key={`${String(workOrderId)}:${String(detail.dataUpdatedAt)}`}
+      key={JSON.stringify(detail.data)}
       workOrder={detail.data}
       plantId={plantId}
       erpStorage={erpStorage}
