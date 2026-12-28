@@ -62,47 +62,42 @@ export const requestItemsOf = ({ items, lines }: PickingOrderDetail): RequestIte
 };
 
 export interface RequestPlace {
-  key: string;
   locationId: number;
-  itemId: number;
-  itemCode: string;
   locationCode: string;
-  lotNo: string | null;
-  plannedQty: number;
-  pickedQty: number;
+  qty: number;
   isHeld: boolean;
 }
 
-export const requestPlacesOf = ({ items = [], lines }: PickingOrderDetail): RequestPlace[] => {
-  const fromLines = lines
-    .filter((line) => line.pickable !== false || line.pickedQty > 0)
-    .map((line) => ({
-      key: `line-${String(line.pickingLineId)}`,
-      itemId: line.itemId,
-      itemCode: line.itemCode ?? '',
+const assignedPlacesOf = (lines: PickingOrderDetail['lines'], itemId: number): RequestPlace[] => {
+  const byPlace = new Map<string, RequestPlace>();
+
+  for (const line of lines) {
+    const left = line.plannedQty - line.pickedQty;
+    if (line.itemId !== itemId || line.pickable === false || left <= 0) continue;
+
+    const isHeld = line.held === true;
+    const key = `${String(line.locationId)}|${String(isHeld)}`;
+
+    byPlace.set(key, {
       locationId: line.locationId,
       locationCode: line.locationCode ?? '',
-      lotNo: line.lotNo ?? null,
-      plannedQty: line.plannedQty,
-      pickedQty: line.pickedQty,
-      isHeld: line.held === true,
-    }));
-  const lineItems = new Set(fromLines.map((place) => place.itemId));
-  const fromGuide = items
-    .filter((item) => !lineItems.has(item.itemId))
-    .flatMap((item) =>
-      item.locations.map((location) => ({
-        key: `guide-${String(item.itemId)}-${String(location.locationId)}`,
-        itemId: item.itemId,
-        itemCode: item.itemCode,
-        locationId: location.locationId,
-        locationCode: location.locationCode,
-        lotNo: null,
-        plannedQty: location.qty,
-        pickedQty: 0,
-        isHeld: false,
-      })),
-    );
+      qty: (byPlace.get(key)?.qty ?? 0) + left,
+      isHeld,
+    });
+  }
 
-  return [...fromLines, ...fromGuide];
+  return [...byPlace.values()];
+};
+
+export const requestPlacesOf = (
+  { items = [], lines }: PickingOrderDetail,
+  { itemId, remainingQty }: Pick<RequestItem, 'itemId' | 'remainingQty'>,
+): RequestPlace[] => {
+  if (remainingQty === 0) return [];
+
+  const guided = items.find((item) => item.itemId === itemId)?.locations ?? [];
+
+  return guided.length > 0
+    ? guided.map((place) => ({ ...place, isHeld: false }))
+    : assignedPlacesOf(lines, itemId);
 };

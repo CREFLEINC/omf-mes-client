@@ -22,6 +22,7 @@ const order = (pickingOrderId: number, itemCode: string) => ({
 const setup = (
   total: number,
   first: object[] = [order(1, 'SYN-SECOND'), order(2, 'SYN-FIRST')],
+  detail: object = { pickingOrder: {}, lines: [], items: [] },
 ) => {
   const calls: Record<string, string>[] = [];
   const details: string[] = [];
@@ -44,7 +45,7 @@ const setup = (
       if (url.pathname.startsWith('/logistics/picking-orders/')) {
         details.push(url.pathname);
 
-        return Promise.resolve(jsonResponse({ pickingOrder: {}, lines: [], items: [] }));
+        return Promise.resolve(jsonResponse(detail));
       }
 
       return Promise.resolve(jsonResponse({ items: [], page: { page: 1, size: 200, total: 0 } }));
@@ -135,5 +136,50 @@ describe('PcIssueRequests', () => {
     expect(many1).toContain('합성 선반 1, 적치 대기');
     expect(await cellsOf('SYN-ONE')).toContain('12.5 KG');
     expect((await cellsOf('SYN-MIXED')).join('|')).not.toContain('700');
+  });
+
+  it('고른 요청의 품목마다 한 줄에 피킹할 위치와 수량을 나열한다', async () => {
+    const item = {
+      itemId: 7,
+      itemCode: 'SYN-PART',
+      itemName: '합성 자재',
+      itemSpec: null,
+      uomCode: 'KG',
+      requestedQty: 300,
+      pickedQty: 100,
+      remainingQty: 200,
+      noLotLeft: false,
+      locations: [
+        { locationId: 1, locationCode: 'SYN-A', qty: 125 },
+        { locationId: 2, locationCode: 'SYN-B', qty: 75 },
+      ],
+    };
+    const { user } = setup(1, [order(1, 'SYN-ONLY')], {
+      pickingOrder: {},
+      lines: [],
+      items: [
+        item,
+        {
+          ...item,
+          itemId: 8,
+          itemCode: 'SYN-NONE',
+          pickedQty: 0,
+          remainingQty: 300,
+          noLotLeft: true,
+          locations: [],
+        },
+      ],
+    });
+
+    await user.click(await screen.findByText('SYN-ONLY'));
+    const rowOf = async (code: string) =>
+      [...((await screen.findByText(code)).closest('tr')?.cells ?? [])].map(
+        (cell) => cell.textContent,
+      );
+
+    expect((await rowOf('SYN-PART')).at(-1)).toBe('SYN-A (125), SYN-B (75)');
+    const none = await rowOf('SYN-NONE');
+    expect(none).toContain(t.items.noStock);
+    expect(none.at(-1)).toBe(stock.none);
   });
 });

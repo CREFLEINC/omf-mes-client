@@ -709,10 +709,6 @@ input.psi-input.psi-qty {
   grid-template-columns: 320px minmax(0, 1fr);
 }
 
-.psi-cols.is-request {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-}
-
 .psi-cols.is-return {
   grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
 }

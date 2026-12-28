@@ -8,6 +8,7 @@ const line = (overrides: Record<string, unknown>) => ({
   itemCode: 'SYN-A',
   itemName: '합성 품목 A',
   itemSpec: 'M4×10',
+  locationId: 1,
   locationCode: 'SYN-R1',
   lotNo: 'SYN-LOT-1',
   plannedQty: 100,
@@ -64,30 +65,39 @@ describe('출고 요청 품목과 위치', () => {
     ]);
   });
 
-  it('집을 수 없는 추천 LOT 은 빼고, LOT 줄이 없는 품목은 위치 안내로 채운다', () => {
-    const places = requestPlacesOf(
-      detail({
-        lines: [
-          line({}),
-          line({ pickingLineId: 2, pickable: false }),
-          line({ pickingLineId: 3, pickable: false, pickedQty: 5 }),
-        ],
-        items: [
-          {
-            itemId: 701,
-            itemCode: 'SYN-A',
-            locations: [{ locationId: 1, locationCode: 'X', qty: 1 }],
-          },
-          {
-            itemId: 702,
-            itemCode: 'SYN-B',
-            locations: [{ locationId: 9, locationCode: 'SYN-R9', qty: 30 }],
-          },
-        ],
-      }),
-    );
+  const places = (value: PickingOrderDetail, itemId: number, remainingQty = 10) =>
+    requestPlacesOf(value, { itemId, remainingQty }).map((place) => [
+      place.locationCode,
+      place.qty,
+      place.isHeld,
+    ]);
 
-    expect(places.map((place) => place.key)).toEqual(['line-1', 'line-3', 'guide-702-9']);
-    expect(places[2]).toMatchObject({ locationCode: 'SYN-R9', plannedQty: 30, lotNo: null });
+  it('이미 피킹한 LOT 이 있어도 남은 수량의 위치 안내를 보인다', () => {
+    const value = detail({
+      lines: [line({ plannedQty: 100, pickedQty: 100 })],
+      items: [{ itemId: 701, locations: [{ locationId: 2, locationCode: 'SYN-R2', qty: 125 }] }],
+    });
+
+    expect(places(value, 701)).toEqual([['SYN-R2', 125, false]]);
+    expect(places(value, 701, 0)).toEqual([]);
+  });
+
+  it('위치 안내가 없으면 LOT 이 배정된 줄의 남은 수량을 위치별로 더한다', () => {
+    const value = detail({
+      lines: [
+        line({ pickedQty: 40 }),
+        line({ pickingLineId: 2, plannedQty: 50 }),
+        line({ pickingLineId: 3, plannedQty: 30, held: true }),
+        line({ pickingLineId: 4, pickable: false }),
+        line({ pickingLineId: 5, locationId: 2, locationCode: 'SYN-R2', pickedQty: 100 }),
+        line({ pickingLineId: 6, itemId: 702 }),
+      ],
+      items: [{ itemId: 701, locations: [] }],
+    });
+
+    expect(places(value, 701)).toEqual([
+      ['SYN-R1', 110, false],
+      ['SYN-R1', 30, true],
+    ]);
   });
 });

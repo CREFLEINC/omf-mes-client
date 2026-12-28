@@ -32,13 +32,7 @@ import { useUomCodes } from '../pop-stock-inquiry/queries';
 import type { UnitPeriod } from '../pop-work-history/period';
 import { PeriodField } from '../pop-work-history/period-field';
 import { issueRequestColumns } from './columns';
-import {
-  REQUEST_STATES,
-  requestItemsOf,
-  requestPlacesOf,
-  type RequestItem,
-  type RequestPlace,
-} from './model';
+import { REQUEST_STATES, requestItemsOf, requestPlacesOf, type RequestItem } from './model';
 import { issueRequestKeys, SEARCH_MAX_LENGTH, useRequestDetail, useRequestList } from './queries';
 
 const t = messages.popIssueRequests;
@@ -65,12 +59,11 @@ export const PcIssueRequests = ({ warehouseId }: { warehouseId: number | null })
   const [due, setDue] = useState<UnitPeriod | null>(null);
   const [q, setQ] = useState('');
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [itemId, setItemId] = useState<number | null>(null);
 
   const settledQ = usePaused(q.trim().slice(0, SEARCH_MAX_LENGTH), SEARCH_PAUSE_MS);
   const criteria = { progress: state, due, q: settledQ };
   const page = usePcPage(criteria, () => {
-    select(null);
+    setSelectedId(null);
   });
   const list = useRequestList(warehouseId, criteria, page);
   const rows = useMemo(() => {
@@ -87,17 +80,6 @@ export const PcIssueRequests = ({ warehouseId }: { warehouseId: number | null })
     () => (detail.data === undefined ? [] : requestItemsOf(detail.data)),
     [detail.data],
   );
-  const places = useMemo(
-    () => (detail.data === undefined ? [] : requestPlacesOf(detail.data)),
-    [detail.data],
-  );
-  const shownPlaces =
-    itemId === null ? places : places.filter((candidate) => candidate.itemId === itemId);
-
-  const select = (id: number | null): void => {
-    setSelectedId(id);
-    setItemId(null);
-  };
 
   const refresh = (): void => {
     void queryClient.invalidateQueries({ queryKey: issueRequestKeys.all });
@@ -111,7 +93,24 @@ export const PcIssueRequests = ({ warehouseId }: { warehouseId: number | null })
   };
 
   usePcShortcuts({ F8: refresh });
-  usePcRowKeys({ ids: rows.map((row) => row.pickingOrderId), current: openId, onMove: select });
+  usePcRowKeys({
+    ids: rows.map((row) => row.pickingOrderId),
+    current: openId,
+    onMove: setSelectedId,
+  });
+
+  const placesTextOf = (item: RequestItem): string => {
+    if (detail.data === undefined || openRow?.isDone === true) return stock.none;
+
+    const places = requestPlacesOf(detail.data, item).map((place) => {
+      const name = placeNameOf(place.locationId, place.locationCode);
+      const qty = formatQty(place.qty);
+
+      return place.isHeld ? t.items.heldPlace(name, qty) : t.items.place(name, qty);
+    });
+
+    return places.length === 0 ? stock.none : places.join(', ');
+  };
 
   const itemColumns: PcColumn<RequestItem>[] = [
     pcMidColumn('no', stock.columns.no, 44, (_row, index) => index + 1),
@@ -120,12 +119,6 @@ export const PcIssueRequests = ({ warehouseId }: { warehouseId: number | null })
 
       return <span className={tone}>{text}</span>;
     }),
-    pcQtyColumn('remaining', t.items.remaining, 84, (row) => formatQty(row.remainingQty)),
-    pcQtyColumn('requested', t.items.requested, 84, (row) => formatQty(row.requestedQty)),
-    pcQtyColumn('picked', t.items.picked, 84, (row) => formatQty(row.pickedQty)),
-    pcMidColumn('uom', stock.columns.uom, 54, (row) =>
-      typeof row.uom === 'number' ? uomOf(row.uom) : row.uom,
-    ),
     pcTextColumn('itemCode', stock.columns.itemCode, 130, (row) => row.itemCode),
     pcTextColumn('itemName', stock.columns.itemName, undefined, (row) => row.itemName),
     {
@@ -134,19 +127,13 @@ export const PcIssueRequests = ({ warehouseId }: { warehouseId: number | null })
       width: 140,
       render: (row) => <PcItemSpec spec={row.itemSpec} />,
     },
-  ];
-
-  const placeColumns: PcColumn<RequestPlace>[] = [
-    pcTextColumn('location', t.lots.location, 170, (row) =>
-      placeNameOf(row.locationId, row.locationCode),
-    ),
-    pcTextColumn('itemCode', stock.columns.itemCode, 130, (row) => row.itemCode),
-    pcTextColumn('lotNo', stock.detail.lotNo, undefined, (row) => row.lotNo ?? stock.none),
-    pcQtyColumn('planned', t.lots.planned, 96, (row) => formatQty(row.plannedQty)),
+    pcQtyColumn('requested', t.items.requested, 84, (row) => formatQty(row.requestedQty)),
     pcQtyColumn('picked', t.items.picked, 84, (row) => formatQty(row.pickedQty)),
-    pcMidColumn('state', t.state, 70, (row) =>
-      row.isHeld ? <span className="psi-warn">{t.lots.held}</span> : stock.none,
+    pcQtyColumn('remaining', t.items.remaining, 84, (row) => <b>{formatQty(row.remainingQty)}</b>),
+    pcMidColumn('uom', stock.columns.uom, 54, (row) =>
+      typeof row.uom === 'number' ? uomOf(row.uom) : row.uom,
     ),
+    pcTextColumn('places', t.items.places, 420, placesTextOf),
   ];
 
   const isDetailLoading = openId !== null && (isSettling || detail.isPending);
@@ -169,7 +156,7 @@ export const PcIssueRequests = ({ warehouseId }: { warehouseId: number | null })
             options={REQUEST_STATES.map((value) => ({ value, text: t.states[value] }))}
             onChange={(next) => {
               setState(next);
-              select(null);
+              setSelectedId(null);
             }}
           />
           <PeriodField
@@ -224,7 +211,7 @@ export const PcIssueRequests = ({ warehouseId }: { warehouseId: number | null })
               revealKey={openId}
               isLoading={warehouseId !== null && list.isPending}
               onRowClick={(row) => {
-                select(row.pickingOrderId);
+                setSelectedId(row.pickingOrderId);
               }}
               empty={
                 warehouseId === null ? (
@@ -242,49 +229,31 @@ export const PcIssueRequests = ({ warehouseId }: { warehouseId: number | null })
             />
           </PcSection>
 
-          <PcSplit axis="x" name="issue-requests:items" className="is-request">
-            <PcSection
-              title={t.items.title}
-              head={
-                openRow === undefined ? null : (
-                  <>
-                    <span className="psi-note">{openRow.requestNo}</span>
-                    {detail.data === undefined ? null : (
-                      <span className="psi-note">{stock.counts.items(items.length)}</span>
-                    )}
-                  </>
-                )
-              }
-            >
-              <PcGrid
-                key={openId}
-                label={t.items.title}
-                storageKey="omf-mes:pop-pc:columns:issue-request-items"
-                columns={itemColumns}
-                rows={items}
-                rowKey={(row) => String(row.itemId)}
-                isCurrent={(row) => row.itemId === itemId}
-                isLoading={isDetailLoading}
-                onRowClick={(row) => {
-                  setItemId(row.itemId === itemId ? null : row.itemId);
-                }}
-                empty={detailFailed ?? (openId === null ? t.awaiting : t.noItems)}
-              />
-            </PcSection>
-            <PcSection title={t.lots.title}>
-              <PcGrid
-                key={openId}
-                label={t.lots.title}
-                storageKey="omf-mes:pop-pc:columns:issue-request-places"
-                columns={placeColumns}
-                rows={shownPlaces}
-                rowKey={(row) => row.key}
-                rowClass={() => 'is-fixed'}
-                isLoading={isDetailLoading}
-                empty={openId === null || detail.isError ? null : t.lots.empty}
-              />
-            </PcSection>
-          </PcSplit>
+          <PcSection
+            title={t.items.title}
+            head={
+              openRow === undefined ? null : (
+                <>
+                  <span className="psi-note">{openRow.requestNo}</span>
+                  {detail.data === undefined ? null : (
+                    <span className="psi-note">{stock.counts.items(items.length)}</span>
+                  )}
+                </>
+              )
+            }
+          >
+            <PcGrid
+              key={openId}
+              label={t.items.title}
+              storageKey="omf-mes:pop-pc:columns:issue-request-item-places"
+              columns={itemColumns}
+              rows={items}
+              rowKey={(row) => String(row.itemId)}
+              rowClass={() => 'is-fixed'}
+              isLoading={isDetailLoading}
+              empty={detailFailed ?? (openId === null ? t.awaiting : t.noItems)}
+            />
+          </PcSection>
         </PcSplit>
       </PuScreen>
     </main>

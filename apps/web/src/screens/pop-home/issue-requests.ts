@@ -1,4 +1,4 @@
-import type { components } from '@omf-mes/api-client';
+import { demandLines, type components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
 import { localName } from '../../patterns/master-name';
@@ -75,12 +75,10 @@ const nullsLast = (a: string | null | undefined, b: string | null | undefined): 
   return left < right ? -1 : 1;
 };
 
-const linesOf = ({ productionLine, demandWorkOrders = [] }: PickingOrder): ProductionLine[] => {
+const linesOf = ({ productionLine, demandWorkOrders }: PickingOrder): ProductionLine[] => {
   if (productionLine) return [productionLine];
 
-  const lines = demandWorkOrders.flatMap((each) => each.productionLine ?? []);
-
-  return [...new Map(lines.map((line) => [line.productionLineId, line])).values()];
+  return demandLines(demandWorkOrders);
 };
 
 export const firstAndMore = (values: readonly string[]): string => {
