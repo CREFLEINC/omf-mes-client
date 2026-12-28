@@ -99,6 +99,7 @@ import {
   serverExpectedOf,
   suggestedJudgmentOf,
 } from './judgment';
+import { splitJudgmentReason, withJudgmentReason } from './judgment-reason';
 import {
   judgmentInputOf as sharedJudgmentInputOf,
   measurementsOf as sharedMeasurementsOf,
@@ -499,7 +500,7 @@ const InspectionForm = (props: FormProps) => {
     const saved = draft === null ? null : toPlantDateTimeParts(draft.inspectedAt);
     const form = emptyForm(saved === null ? plantNowLocal() : `${saved.date}T${saved.time}`);
     form.visualInspectedQty = draft === null ? defaultQty : String(draft.inspectedQty);
-    form.remarks = draft?.remarks ?? '';
+    form.remarks = splitJudgmentReason(draft?.remarks).remarks;
     return restoreMeasured(form, specs, draft?.measured ?? [], {
       aqlDefects: aqlPlan !== null,
       keepRejected: false,
@@ -567,7 +568,7 @@ const InspectionForm = (props: FormProps) => {
       ? stored
       : null;
   });
-  const [reason, setReason] = useState('');
+  const [reason, setReason] = useState(() => splitJudgmentReason(draft?.remarks).reason);
   const [connectOpen, setConnectOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
   const latestForm = useRef(form);
@@ -671,7 +672,8 @@ const InspectionForm = (props: FormProps) => {
     measurements: measurementsOf(),
     defects: judgment === 'REJECTED' ? toDefectInputs(defectRows) : [],
     ...(needsReason ? { judgmentChangeReason: reason.trim() } : {}),
-    remarks: form.remarks,
+    // 저장(draftOnly)은 사유 칸을 받지 않아 비고 맨 앞 줄에 싣는다.
+    remarks: needsReason ? withJudgmentReason(reason, form.remarks) : form.remarks,
     ...(fourMChanged ? { fourMChange: fourMBodyOf(fourM) } : {}),
   });
   const draftBlockOf = (): string | null => {

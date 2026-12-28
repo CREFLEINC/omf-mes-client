@@ -348,6 +348,35 @@ describe('OQC 검사 LOT 스캔 판정', () => {
     expect(screen.queryByRole('button', { name: t.bar.submit })).not.toBeInTheDocument();
   });
 
+  it('#533 NG 항목이 있는데 합격을 고르면 판정 변경 사유를 넣어야 저장되고 사유를 함께 보낸다', async () => {
+    const user = userEvent.setup();
+    const { writes } = renderScreen({ withItems: true });
+    const change = messages.oqcInspection.result.judgmentChange;
+
+    await scan(user);
+    await user.click(
+      within(await screen.findByRole('group', { name: items.judgmentLabel('외관', 1) })).getByRole(
+        'button',
+        { name: 'NG' },
+      ),
+    );
+    expect(screen.queryByRole('textbox', { name: change.reason })).toBeNull();
+    await user.click(judgmentTile(messages.oqcInspection.shipment.judgments.ACCEPTED));
+
+    expect(submitButton()).toBeDisabled();
+    expect(screen.getByText(t.bar.changeReason)).toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: change.reason }), '한도 견본 확인');
+    await user.click(submitButton());
+
+    await waitFor(() => {
+      expect(writes).toHaveLength(1);
+    });
+    expect(await writes[0]?.json()).toMatchObject({
+      overallJudgmentCode: 'ACCEPTED',
+      judgmentChangeReason: '한도 견본 확인',
+    });
+  });
+
   it('필수 항목이 비어 있어도 고른 판정을 저장하고 빈 항목은 측정치에 싣지 않는다', async () => {
     const user = userEvent.setup();
     const { writes } = renderScreen({ withItems: true, withNumeric: true });

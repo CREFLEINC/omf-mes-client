@@ -116,6 +116,7 @@ export interface SaveResultVariables {
   measurements: InspectionMeasurementInput[];
   statusCode: InspectionResultCreate['statusCode'];
   judgmentChangeReason?: string;
+  previousResultId?: number;
 }
 
 export const RESULT_STATUS: {
@@ -157,6 +158,7 @@ const toCreateBody = (v: SaveResultVariables): InspectionResultCreate => ({
   ...(v.judgmentChangeReason === undefined || v.judgmentChangeReason.trim() === ''
     ? {}
     : { judgmentChangeReason: v.judgmentChangeReason.trim() }),
+  ...(v.previousResultId === undefined ? {} : { previousResultId: v.previousResultId }),
 });
 
 export const useUoms = (): UseQueryResult<Uom[]> => {

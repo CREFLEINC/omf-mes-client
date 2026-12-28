@@ -91,6 +91,7 @@ export const popLotOqc = {
     measurement: '검사 항목 값을 확인해 주세요',
     judgment: '판정을 골라 주세요',
     reason: '재검사 사유를 골라 주세요',
+    changeReason: '불합격 항목이 있습니다. 판정 변경 사유를 입력해 주세요',
     defects: '불량 실적은 불량 코드와 개수를 함께 넣어 주세요',
     ready: '판정을 저장할 수 있습니다',
     readyWithMissing: (count: number): string =>

@@ -139,6 +139,9 @@ export const oqcInspection = {
       reasonPlaceholder: '판정 변경 사유를 입력하세요',
       required: '자동 판정과 다르게 판정하려면 변경 사유를 입력해 주세요.',
       reasonMissing: '판정 변경 사유를 입력해 주세요.',
+      recorded: (reason: string): string => `판정 변경 사유: ${reason}`,
+      recordedOf: (seqNo: number, reason: string): string =>
+        `${String(seqNo)}번 결과 판정 변경 사유: ${reason}`,
     },
 
     reinspect: '재검사 추가',

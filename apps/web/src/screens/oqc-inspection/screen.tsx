@@ -51,6 +51,7 @@ import { EMPTY_QUANTITY_DRAFT, toSendableNumber, type QuantityDraft } from './qu
 import {
   autoFillJudgmentOf,
   expectedJudgmentOf,
+  JudgmentReasonNote,
   remainingAcceptedOf,
   needsJudgmentChangeReason,
 } from './judgment-change';
@@ -507,7 +508,13 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
     lotTargetId !== null &&
     isReinspectingNow &&
     needsLotReinspectionReason(round?.overallJudgmentCode);
-  const needsChangeReason = needsJudgmentChangeReason(judgment, expectedJudgment);
+  const acceptsRejectedItem =
+    isEditable &&
+    lotTargetId !== null &&
+    judgment === ACCEPTED &&
+    itemRejectedIn(itemDrafts, xrfDrafts);
+  const needsChangeReason =
+    needsJudgmentChangeReason(judgment, expectedJudgment) || acceptsRejectedItem;
 
   const changeDraftAndJudge = (typed: QuantityDraft): void => {
     const lossChanged = typed.rejected !== draft.rejected || typed.held !== draft.held;
@@ -831,7 +838,10 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
             }
             judgmentRecord={
               lotTargetId === null || round === null ? undefined : (
-                <LotDefectRecordView record={round.lotDefects} uomCode={uomCode ?? ''} />
+                <>
+                  <JudgmentReasonNote remarks={round.remarks} />
+                  <LotDefectRecordView record={round.lotDefects} uomCode={uomCode ?? ''} />
+                </>
               )
             }
             draftBlockedReason={activeSerialRows.length > 0 ? t.result.draftBlockedBySerials : null}
