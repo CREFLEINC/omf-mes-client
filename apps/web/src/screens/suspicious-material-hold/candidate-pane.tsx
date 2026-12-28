@@ -67,6 +67,7 @@ import {
 } from './candidate-model';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { PaneEmptyIcon } from '../../patterns/pane-empty-icon';
+import { isWarehouseChoice } from '../../patterns/warehouse-choice';
 
 type Lot = components['schemas']['LotQualityStatus'];
 const t = messages.suspiciousMaterialHold.candidate;
@@ -533,7 +534,11 @@ export const SuspiciousMaterialCandidatePane = ({
                 options={[
                   { value: '', label: t.values.all },
                   ...(warehouses.data?.entries ?? [])
-                    .filter((entry) => inCurrentPlant(entry.plantId))
+                    .filter(
+                      (entry) =>
+                        inCurrentPlant(entry.plantId) &&
+                        isWarehouseChoice(entry, draft.warehouseId),
+                    )
                     .map(({ value, label }) => ({ value, label })),
                 ]}
                 disabled={isLocked}

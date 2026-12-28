@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { selectableLookupOptions } from '../../patterns/lookup-display';
 import { SaveErrorBanner } from '../../patterns/master';
 import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
+import { isWarehouseChoice } from '../../patterns/warehouse-choice';
 import { resolveLineOrigins } from './bom-origin';
 import { ExistingRequestBanner } from './existing-request-banner';
 import { addLineDraft, patchLineDraft, removeLineDraft, replaceShortageDrafts } from './line-draft';
@@ -471,7 +472,11 @@ export const MaterialIssueRequestForm = ({
           />
 
           <TargetPane
-            warehouseOptions={toSelectOptions(warehouses, (entry) => inCurrentPlant(entry.plantId))}
+            warehouseOptions={toSelectOptions(
+              warehouses,
+              (entry) =>
+                inCurrentPlant(entry.plantId) && isWarehouseChoice(entry, form.warehouseId),
+            )}
             warehouseNote={warehouseNote()}
             warehouseId={form.warehouseId}
             onChangeWarehouse={(value) => {

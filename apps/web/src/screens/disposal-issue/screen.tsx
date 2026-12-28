@@ -19,6 +19,7 @@ import { plantNowLocal } from '../../patterns/plant-time';
 import { ScreenHeader } from '../../patterns/screen-header';
 import { Segmented } from '../../patterns/segmented';
 import { splitCodeName } from '../../patterns/split-code-name';
+import { isWarehouseChoice } from '../../patterns/warehouse-choice';
 import { applyDisposalAutoFill, NO_DISPOSAL_AUTO_VALUES, onlyOptionValue } from './auto-fill';
 
 import {
@@ -709,8 +710,8 @@ export const DisposalIssueScreen = () => {
   );
 
   const warehouseOptions = toSelectOptions(
-    narrowToDefectWarehouses(warehouses.entries, DEFECT_WAREHOUSE_TYPE_CODES).filter((entry) =>
-      inCurrentPlant(entry.plantId),
+    narrowToDefectWarehouses(warehouses.entries, DEFECT_WAREHOUSE_TYPE_CODES).filter(
+      (entry) => inCurrentPlant(entry.plantId) && isWarehouseChoice(entry, filters.warehouse),
     ),
   );
 

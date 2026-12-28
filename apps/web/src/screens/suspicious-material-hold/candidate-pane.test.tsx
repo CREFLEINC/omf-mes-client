@@ -39,6 +39,7 @@ const references = (path: string): unknown => {
       warehouseId: 802001,
       warehouseCode: 'WH',
       warehouseName: '창고',
+      isActive: true,
     },
     '/mdm/code-values': {
       code: 'INSPECTION_PENDING',

@@ -28,6 +28,7 @@ import { LotFilterBar, type FilterOption } from './lot-filter-bar';
 import { useLotStatusOptions, useLotTypeOptions, type LotCodeOption } from './options';
 import { useWarehouseReferenceOptions, type ReferenceOption } from './reference-options';
 import { PaneEmptyIcon } from '../../patterns/pane-empty-icon';
+import { isWarehouseChoice } from '../../patterns/warehouse-choice';
 
 const t = messages.lotStatusHistory;
 const hubText = messages.common.inspectionHub;
@@ -101,7 +102,10 @@ const LotBoard = ({
           lotTypeOptions={toCodeOptions(lotTypes.data?.items)}
           statusOptions={toCodeOptions(lotStatuses.data?.items)}
           warehouseOptions={toReferenceOptions(
-            warehouses.data?.entries.filter((entry) => inCurrentPlant(entry.plantId)),
+            warehouses.data?.entries.filter(
+              (entry) =>
+                inCurrentPlant(entry.plantId) && isWarehouseChoice(entry, filters.warehouse),
+            ),
           )}
           onSearch={onSearch}
           onReset={onReset}
