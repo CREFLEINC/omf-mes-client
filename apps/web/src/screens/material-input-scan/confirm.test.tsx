@@ -718,6 +718,73 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
   });
 });
 
+describe('#3136 투입을 다 마치면 「작업 이어하기」로 실적 등록 화면에 간다', () => {
+  const CONTINUE = t.confirm.continueWork;
+  const recordedRoute = (items: unknown[]): StubRoute => ({
+    match: (request) => isGet(request, CONSUMPTIONS_PATH),
+    respond: () => jsonResponse({ items, page: { page: 1, size: 200, total: items.length } }),
+  });
+  const resultCapable: StubRoute = {
+    match: (request) => isGet(request, TERMINAL_PROCESSES_PATH),
+    respond: () =>
+      jsonResponse({
+        items: [{ processId: PROCESS_ID, canInputMaterial: true, canInputResult: true }],
+      }),
+  };
+  const allInput = recordedRoute([
+    consumption(7301, { inputQty: 100 }),
+    consumption(7302, { itemId: 7202, inputQty: 180 }),
+    consumption(7303, { itemId: 7203, inputQty: 50 }),
+  ]);
+
+  it('실적 입력 단말에서 미완료가 0 이면 우측 하단 버튼이 「작업 이어하기」가 되고, 누르면 같은 W/O 실적 화면으로 간다', async () => {
+    const user = userEvent.setup();
+    renderScreen([lot()], okRoute([consumption(7301)]), [resultCapable, allInput]);
+
+    const button = await screen.findByRole('button', { name: CONTINUE });
+    expect(screen.queryByText(t.inputOnly.title)).toBeNull();
+
+    await user.click(button);
+    expect(
+      await screen.findByText(`지금: /pop/production-result?workOrderId=${String(WORK_ORDER_ID)}`),
+    ).toBeTruthy();
+  });
+
+  it('다 마친 뒤에도 LOT 을 스캔해 수량을 입력하는 동안은 다시 「투입 등록」 버튼이다', async () => {
+    const user = userEvent.setup();
+    renderScreen([lot({ lotId: 7399, lotNo: 'SAMPLE-LOT-EXTRA' })], okRoute([consumption(7399)]), [
+      resultCapable,
+      allInput,
+    ]);
+
+    await screen.findByRole('button', { name: CONTINUE });
+    await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-EXTRA{Enter}');
+
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: CONTINUE })).toBeNull();
+    });
+  });
+
+  it('미완료가 남아 있으면 「작업 이어하기」를 보이지 않는다', async () => {
+    renderScreen([lot()], okRoute([consumption(7301)]), [
+      resultCapable,
+      recordedRoute([consumption(7301, { inputQty: 100 })]),
+    ]);
+
+    await waitFor(() => {
+      expect(within(enteredRow('SAMPLE-LOT-0001')).getByText('100 EA')).toBeTruthy();
+    });
+    expect(screen.queryByRole('button', { name: CONTINUE })).toBeNull();
+  });
+
+  it('투입 전용 단말(실적 입력 권한 없음)은 다 마쳐도 「작업 이어하기」 없이 안내만 낸다', async () => {
+    renderScreen([lot()], okRoute([consumption(7301)]), [allInput]);
+
+    expect(await screen.findByText(t.inputOnly.title)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: CONTINUE })).toBeNull();
+  });
+});
+
 describe('MaterialInputScanScreen — 미전송 큐', () => {
   it('보내는 동안 미전송 건수를 헤더가 낸다', async () => {
     const user = userEvent.setup();

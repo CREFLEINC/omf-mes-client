@@ -7,7 +7,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { josa } from '../../patterns/josa';
 import { describeLoadError } from '../../patterns/load-error-banner';
 import { PopHeader } from '../../patterns/pop-header';
-import { popWorkStepKeys } from '../../patterns/pop-production-tabs';
+import { PRODUCTION_TAB_PATHS, popWorkStepKeys } from '../../patterns/pop-production-tabs';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import {
   popGateProcessId,
@@ -1001,6 +1001,17 @@ export const MaterialInputScanScreen = () => {
     hasRecorded &&
     armedLotIds.length === 0;
 
+  // 투입을 다 마친 실적 입력 단말은 우측 하단 버튼으로 실적 등록에 이어 간다(#3136). 새 LOT 을 입력하는 동안은 「투입 등록」이다.
+  const canContinueToResult =
+    workOrderId !== null &&
+    gate.verdict === 'allowed' &&
+    resultGate.verdict === 'allowed' &&
+    scanMode === 'on' &&
+    isListReady &&
+    isAllInput &&
+    inputLot === null &&
+    armedLotIds.length === 0;
+
   const isGateBlocked =
     gate.verdict === 'denied' || gate.verdict === 'unavailable' || gate.verdict === 'unidentified';
   const blockNote =
@@ -1204,20 +1215,35 @@ export const MaterialInputScanScreen = () => {
               </>
             }
           >
-            <PuButton
-              variant="primary"
-              disabled={!canSubmit}
-              aria-describedby={canSubmit ? undefined : remainingId}
-              onClick={() => {
-                if (inputLot !== null) recordMaterial(inputLot.lotId);
-              }}
-            >
-              {canSubmit
-                ? t.scanned.submitQty(
-                    editingUomId === undefined ? editingQty : qtyWithUnit(editingQty, editingUomId),
-                  )
-                : t.scanned.keypadSubmit}
-            </PuButton>
+            {canContinueToResult && workOrderId !== null ? (
+              <PuButton
+                variant="primary"
+                onClick={() => {
+                  void navigate(
+                    `${PRODUCTION_TAB_PATHS.result}?workOrderId=${String(workOrderId)}`,
+                  );
+                }}
+              >
+                {t.confirm.continueWork}
+              </PuButton>
+            ) : (
+              <PuButton
+                variant="primary"
+                disabled={!canSubmit}
+                aria-describedby={canSubmit ? undefined : remainingId}
+                onClick={() => {
+                  if (inputLot !== null) recordMaterial(inputLot.lotId);
+                }}
+              >
+                {canSubmit
+                  ? t.scanned.submitQty(
+                      editingUomId === undefined
+                        ? editingQty
+                        : qtyWithUnit(editingQty, editingUomId),
+                    )
+                  : t.scanned.keypadSubmit}
+              </PuButton>
+            )}
           </PuActionBar>
         }
       >
