@@ -147,9 +147,7 @@ export const lineStatusText = (
       : dueStatusText(line.statusCode, due);
   }
   if (line.statusCode === 'INCOMING') {
-    return line.requiredQty > line.stockQty + line.inTransitQty
-      ? t.lineStatus.pendingIssue
-      : t.lineStatus.inTransit;
+    return line.pendingIssueQty > 0 ? t.lineStatus.pendingIssue : t.lineStatus.inTransit;
   }
   return t.status.READY;
 };
