@@ -30,6 +30,7 @@ const seat = (over: Partial<PlacementEntry> = {}): PlacementEntry => ({
   warehouseId: 11,
   locationId: 77,
   onHandQty: 40,
+  inTransitQty: 0,
   ...over,
 });
 

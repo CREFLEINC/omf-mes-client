@@ -18,11 +18,12 @@ export type ExpandedTargets =
 const QTY_TOLERANCE = 1e-6;
 
 const hasNoStock = (query: PlacementQuery): boolean =>
-  query.kind === 'loaded' && query.entries.every((entry) => entry.onHandQty <= 0);
+  query.kind === 'loaded' &&
+  query.entries.every((entry) => entry.onHandQty <= 0 && entry.inTransitQty <= 0);
 
 /**
  * LOT 이 여럿인 판정은 `lotId` 가 비어 온다 — 부적합의 LOT 마다 한 줄로 편다(omf-all-around#530).
- * 창고에 넣지 않은 LOT 은 뺄 재고가 없어 줄에서 뺀다. 모두 재고가 없으면 그대로 두어 자리를 못 찾은 것으로 막힌다.
+ * 창고에 넣지 않은 LOT 은 뺄 재고가 없어 줄에서 뺀다(이동 중인 LOT 은 빼지 않는다). 모두 재고가 없으면 그대로 두어 자리를 못 찾은 것으로 막힌다.
  * 일부 수량만 판정한 건은 어느 LOT 의 수량인지 알 수 없어 나누지 않고 막는다.
  */
 export const expandTargets = (

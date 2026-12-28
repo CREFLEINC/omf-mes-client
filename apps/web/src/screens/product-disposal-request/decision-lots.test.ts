@@ -2,6 +2,7 @@ import { messages } from '@omf-mes/i18n';
 import { describe, expect, it } from 'vitest';
 
 import { expandTargets, type DecisionLot } from './decision-lots';
+import { resolvePlacements } from './placement';
 import type { DecisionLotsQuery, PlacementQuery } from './queries';
 import type { DisposalTarget } from './types';
 
@@ -35,7 +36,7 @@ const stock =
     entries:
       qty[lotId] === undefined
         ? []
-        : [{ lotId, warehouseId: 35, locationId: 75, onHandQty: qty[lotId] }],
+        : [{ lotId, warehouseId: 35, locationId: 75, onHandQty: qty[lotId], inTransitQty: 0 }],
   });
 const linesOf = (result: ReturnType<typeof expandTargets>) =>
   result.kind === 'ready'
@@ -63,6 +64,21 @@ describe('expandTargets — 판정을 LOT 줄로 편다', () => {
     expect(linesOf(expandTargets([target()], lots, stock({ 25: 10, 26: 0 })))).toEqual([
       [25, 'A-1', 10],
     ]);
+  });
+
+  it('이동 중인 LOT 은 빼지 않는다 — 도착한 뒤에 함께 요청하게 한다', () => {
+    const moving: PlacementQuery = {
+      kind: 'loaded',
+      entries: [{ lotId: 26, warehouseId: 35, locationId: 75, onHandQty: 0, inTransitQty: 10 }],
+    };
+    const entriesOf = (id: number) => (id === 26 ? moving : stock({ 25: 10 })(id));
+    const result = expandTargets([target()], lots, entriesOf);
+
+    expect(linesOf(result)).toHaveLength(2);
+    expect(result.kind === 'ready' && resolvePlacements(result.targets, entriesOf)).toEqual({
+      kind: 'blocked',
+      reason: t.overOnHand('A-2'),
+    });
   });
 
   it('모두 재고가 없으면 빼지 않는다 — 자리를 못 찾은 것으로 막히게 한다', () => {

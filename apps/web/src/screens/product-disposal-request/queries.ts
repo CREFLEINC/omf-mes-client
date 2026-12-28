@@ -138,6 +138,7 @@ export const useLotPlacements = (lotIds: readonly number[]): PlacementLookup => 
           warehouseId: item.warehouseId ?? null,
           locationId: item.locationId ?? null,
           onHandQty: item.onHandQty,
+          inTransitQty: item.inTransitQty,
         }));
       },
     })),
