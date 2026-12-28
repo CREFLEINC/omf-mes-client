@@ -57,7 +57,6 @@ export const stockStatus = {
     ownership: '소유 구분 선택',
     itemType: '품목 유형',
     finishedItem: '완제품 선택',
-    productionQty: '생산 수량',
     keyword: '품목 검색',
   },
   fields: {
@@ -80,8 +79,6 @@ export const stockStatus = {
     status: {
       all: '전체',
       none: '재고 없음',
-      short: '부족',
-      enough: '충분',
       inStock: '재고 있음',
       notRequired: '필요 없음',
       unknown: '계산 불가',
@@ -99,7 +96,6 @@ export const stockStatus = {
     productExportFileName: (stamp: string): string => `제품재고_${stamp}.xlsx`,
     table: {
       unitRequiredQty: '1대 소요량',
-      requiredQty: '필요량',
       shortageQty: '부족',
       unpickedRequestQty: '출고 요청',
       afterRequestQty: '요청 후 잔량',
@@ -109,9 +105,7 @@ export const stockStatus = {
     },
     figures: {
       label: '수량 요약',
-      required: (count: number): string => `필요량 (${count.toLocaleString('ko-KR')}대)`,
       reservedAndBlocked: '예약, 피킹 및 보류',
-      regrind: '재생재',
     },
     failed: '불러오지 못했습니다',
     warehouses: {

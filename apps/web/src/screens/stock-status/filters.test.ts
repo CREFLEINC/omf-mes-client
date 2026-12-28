@@ -56,7 +56,6 @@ describe('readFilters — 주소가 조건의 정본이다', () => {
       inboundLotNo: '',
       plantWide: false,
       finishedItem: '',
-      productionQty: '',
       keyword: '',
       stockStatus: '',
       itemType: '',
@@ -67,25 +66,23 @@ describe('readFilters — 주소가 조건의 정본이다', () => {
     const picked = filters({
       plantWide: true,
       finishedItem: '9301',
-      productionQty: '500',
       keyword: 'CASE',
-      stockStatus: 'SHORT',
+      stockStatus: 'ENOUGH',
     });
 
     expect(readFilters(toSearchParams(DEFAULT_VIEW, picked, null, 1))).toEqual(picked);
   });
 
-  it('완제품을 고르면 생산 수량이 비어도 한 대로 조회한다', () => {
-    expect(toSearchedFilters(filters({ finishedItem: '9301' })).productionQty).toBe('1');
-    expect(toSearchedFilters(filters({ productionQty: '500' })).productionQty).toBe('');
+  it('옛 주소에 남은 생산 수량과 부족 상태는 읽지 않는다', () => {
+    const read = readFilters(params('fg=9301&qty=500&st=SHORT'));
+
+    expect(read).toEqual({ ...EMPTY_FILTERS, plantWide: true, finishedItem: '9301' });
+    expect(toSearchParams(DEFAULT_VIEW, read, null, 1).has('qty')).toBe(false);
   });
 
-  it('완제품을 풀면 생산 수량과 부족 상태도 풀린다', () => {
-    const resolved = resolveFilters(filters({ productionQty: '500', stockStatus: 'SHORT' }));
-
-    expect(resolved.productionQty).toBe('');
-    expect(resolved.stockStatus).toBe('');
+  it('완제품을 풀면 필요 없음 상태도 풀린다', () => {
     expect(resolveFilters(filters({ stockStatus: 'NOT_REQUIRED' })).stockStatus).toBe('');
+    expect(resolveFilters(filters({ stockStatus: 'ENOUGH' })).stockStatus).toBe('ENOUGH');
   });
 
   it('창고 자리의 all 은 공장 전체 조회다', () => {

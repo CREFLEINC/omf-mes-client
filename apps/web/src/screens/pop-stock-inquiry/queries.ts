@@ -25,6 +25,8 @@ import type { PcPageAt } from '../../patterns/pop-pc';
 import { fetchUomList } from '../../patterns/uom-list';
 import { fetchWarehouseList } from '../../patterns/warehouse-list';
 import type { Period } from '../pop-work-history/period';
+import type { StockStatusChoice } from '../stock-status/filters';
+import { toStatusQuery, toStockSortQuery } from '../stock-status/material-stock';
 import { toHistoryLineView, type HistoryLineView } from '../stock-status/types';
 
 type Client = ReturnType<typeof useApiClient>['client'];
@@ -430,15 +432,12 @@ export const useLotOnHand = (lotId: number, warehouseId: number): UseQueryResult
   });
 };
 
-export type MaterialStatus = MaterialStock['status'];
-
 export interface MaterialQuery {
   plantId: number;
   warehouseId: number;
   finishedItemId: number;
-  productionQty: number;
   q: string | null;
-  status: MaterialStatus | null;
+  status: StockStatusChoice | null;
 }
 
 interface MaterialPage extends Page<MaterialStock> {
@@ -470,8 +469,8 @@ export const useMaterialStocks = (
             query: {
               ...rest,
               ...(q === null ? {} : { q }),
-              ...(status === null ? {} : { status }),
-              ...(sort === null ? {} : { sort }),
+              ...(status === null ? {} : { status: toStatusQuery(status, true) }),
+              ...(sort === null ? {} : { sort: toStockSortQuery(sort) }),
               page,
               size,
             },

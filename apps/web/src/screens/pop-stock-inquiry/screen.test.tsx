@@ -741,7 +741,7 @@ describe('P-06-02 재고 조회', () => {
     });
   });
 
-  it('완제품과 생산 수량으로 그 완제품의 자재 재고를 조회하고 고른 자재의 LOT 을 보인다', async () => {
+  it('완제품으로 그 완제품의 자재 재고를 조회하고 고른 자재의 LOT 을 보인다', async () => {
     const user = userEvent.setup();
     const materialCalls: URLSearchParams[] = [];
     const balanceCalls: URLSearchParams[] = [];
@@ -751,19 +751,21 @@ describe('P-06-02 재고 조회', () => {
     await user.click(await screen.findByRole('option', { name: /SYN-FIN-1/u }));
     const grid = await screen.findByRole('table', { name: t.materialTable });
 
-    expect(await within(grid).findByRole('cell', { name: material.status.short })).toBeVisible();
+    expect(await within(grid).findByRole('cell', { name: material.status.inStock })).toBeVisible();
     expect(within(grid).getByRole('cell', { name: '750' })).toBeInTheDocument();
 
-    const qty = screen.getByRole('textbox', { name: t.finished.productionQty });
-    await user.clear(qty);
-    await user.type(qty, '20{Enter}');
+    expect(Object.fromEntries(materialCalls.at(-1) ?? [])).toMatchObject({
+      plantId: '1',
+      warehouseId: '21',
+      finishedItemId: '801',
+    });
+    expect(materialCalls.at(-1)?.has('productionQty')).toBe(false);
+
+    await user.click(
+      screen.getByRole('button', { name: new RegExp(material.status.inStock, 'u') }),
+    );
     await waitFor(() => {
-      expect(Object.fromEntries(materialCalls.at(-1) ?? [])).toMatchObject({
-        plantId: '1',
-        warehouseId: '21',
-        finishedItemId: '801',
-        productionQty: '20',
-      });
+      expect(materialCalls.at(-1)?.get('status')).toBe('SHORT,ENOUGH');
     });
 
     await user.click(await within(grid).findByRole('cell', { name: 'SYN-ITEM-A' }));
@@ -831,6 +833,7 @@ describe('P-06-02 재고 조회', () => {
       t.itemTable.available,
       t.columns.unpickedRequest,
       messages.stockStatus.material.table.afterRequestQty,
+      messages.stockStatus.material.table.shortageQty,
       t.itemTable.onHand,
       t.itemTable.blocked,
       t.itemTable.inTransit,
@@ -839,12 +842,13 @@ describe('P-06-02 재고 조회', () => {
     ]);
   });
 
-  it('품목별 재고에 규격과 아직 집지 않은 출고 요청 수량을 보인다', async () => {
+  it('품목별 재고에 규격과 출고 요청 수량, 요청보다 모자란 수량을 보인다', async () => {
     renderScreen();
 
     const row = (await screen.findByRole('cell', { name: 'SYN-SPEC-A' })).closest('tr');
-    const requested = within(row as HTMLElement).getByText('2,500');
-    expect(requested).toHaveClass('psi-bad');
+    expect(within(row as HTMLElement).getByText('2,500')).toBeInTheDocument();
+    expect(within(row as HTMLElement).getByText('-500')).toBeInTheDocument();
+    expect(within(row as HTMLElement).getByText('500')).toHaveClass('psi-bad');
   });
 
   it('머리글을 누르면 그 열로 정렬하고 다시 누르면 순서를 뒤집으며 초기화하면 처음 순서로 돌아간다', async () => {

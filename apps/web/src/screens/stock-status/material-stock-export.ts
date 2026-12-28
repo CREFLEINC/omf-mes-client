@@ -4,7 +4,7 @@ import type { Workbook } from 'exceljs';
 
 import { newWorkbook } from '../../patterns/xlsx-cell';
 import { formatTransactionAt } from './as-of';
-import { afterRequestQty, materialStockState } from './material-stock';
+import { afterRequestQty, materialStockState, requestShortageQty } from './material-stock';
 import { dateStamp, fillExportSheet, saveWorkbook, type ExportColumn } from './xlsx-download';
 
 const t = messages.stockStatus;
@@ -22,7 +22,6 @@ const exportColumns = (hasFinishedItem: boolean): ExportColumn<MaterialStock>[] 
           width: 12,
           value: (row: MaterialStock) => row.unitRequiredQty,
         },
-        { header: tm.table.requiredQty, width: 12, value: (row: MaterialStock) => row.requiredQty },
       ]
     : []),
   { header: t.table.onHandQty, width: 12, value: (row) => row.onHandQty },
@@ -33,16 +32,7 @@ const exportColumns = (hasFinishedItem: boolean): ExportColumn<MaterialStock>[] 
     value: (row) => row.unpickedRequestQty ?? null,
   },
   { header: tm.table.afterRequestQty, width: 14, value: (row) => afterRequestQty(row) },
-  ...(hasFinishedItem
-    ? [
-        {
-          header: tm.figures.regrind,
-          width: 12,
-          value: (row: MaterialStock) => row.regrindQty,
-        },
-        { header: tm.table.shortageQty, width: 12, value: (row: MaterialStock) => row.shortageQty },
-      ]
-    : []),
+  { header: tm.table.shortageQty, width: 12, value: (row) => requestShortageQty(row) },
   { header: t.table.inTransitQty, width: 12, value: (row) => row.inTransitQty },
   { header: tm.table.openPurchaseQty, width: 12, value: (row) => row.openPurchaseQty },
   ...(hasFinishedItem

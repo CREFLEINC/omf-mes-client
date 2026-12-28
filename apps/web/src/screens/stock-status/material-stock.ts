@@ -2,17 +2,16 @@ import type { ChipStatus } from '@crefle/web-ui';
 import type {
   BomWhereUsedItem,
   MaterialStock,
+  MaterialStockPage,
   MaterialStockQuery,
-  MaterialStockStatusCode,
   components,
 } from '@omf-mes/api-client';
 
-import type { BalanceFilters } from './filters';
+import type { BalanceFilters, StockStatusChoice } from './filters';
 import type { MaterialSortKey } from './sort';
 import type { BalanceView, LookupEntry } from './types';
 
-export type MaterialStockState =
-  'none' | 'short' | 'enough' | 'inStock' | 'notRequired' | 'unknown';
+export type MaterialStockState = 'none' | 'inStock' | 'notRequired' | 'unknown';
 
 export const materialStockState = (
   stock: Pick<MaterialStock, 'status' | 'requiredQty'>,
@@ -20,15 +19,12 @@ export const materialStockState = (
 ): MaterialStockState => {
   if (stock.status === 'NOT_REQUIRED') return 'notRequired';
   if (stock.status === 'NONE') return 'none';
-  if (!hasFinishedItem) return 'inStock';
-  if (stock.requiredQty === null) return 'unknown';
-  return stock.status === 'SHORT' ? 'short' : 'enough';
+  if (hasFinishedItem && stock.requiredQty === null) return 'unknown';
+  return 'inStock';
 };
 
 export const MATERIAL_STOCK_TONES: Record<MaterialStockState, ChipStatus> = {
   none: 'error',
-  short: 'warning',
-  enough: 'success',
   inStock: 'success',
   notRequired: 'idle',
   unknown: 'idle',
@@ -36,8 +32,25 @@ export const MATERIAL_STOCK_TONES: Record<MaterialStockState, ChipStatus> = {
 
 export const materialStatusChoices = (
   hasFinishedItem: boolean,
-): readonly (MaterialStockStatusCode | '')[] =>
-  hasFinishedItem ? ['', 'NONE', 'SHORT', 'ENOUGH', 'NOT_REQUIRED'] : ['', 'ENOUGH', 'NONE'];
+): readonly BalanceFilters['stockStatus'][] =>
+  hasFinishedItem ? ['', 'ENOUGH', 'NONE', 'NOT_REQUIRED'] : ['', 'ENOUGH', 'NONE'];
+
+export const toStatusQuery = (
+  status: StockStatusChoice,
+  hasFinishedItem: boolean,
+): MaterialStockQuery['status'] =>
+  status === 'ENOUGH' && hasFinishedItem ? ['SHORT', 'ENOUGH'] : [status];
+
+export const inStockCount = (
+  counts: Pick<MaterialStockPage['counts'], 'short' | 'enough'> | undefined,
+): number => (counts?.short ?? 0) + (counts?.enough ?? 0);
+
+export const toStockSortQuery = (sort: MaterialSortKey): MaterialSortKey => {
+  if (sort === 'shortageQty,desc') return 'afterRequestQty,asc';
+  if (sort === 'shortageQty,asc') return 'afterRequestQty,desc';
+
+  return sort;
+};
 
 export interface MaterialStockScope {
   plantId: number;
@@ -46,24 +59,18 @@ export interface MaterialStockScope {
 
 export const toMaterialStockQuery = (
   scope: MaterialStockScope,
-  filters: Pick<
-    BalanceFilters,
-    'finishedItem' | 'productionQty' | 'keyword' | 'stockStatus' | 'itemType'
-  >,
+  filters: Pick<BalanceFilters, 'finishedItem' | 'keyword' | 'stockStatus' | 'itemType'>,
   sort: MaterialSortKey | null,
 ): MaterialStockQuery => ({
   plantId: scope.plantId,
   ...(scope.warehouseId === null ? {} : { warehouseId: scope.warehouseId }),
-  ...(filters.finishedItem === ''
-    ? {}
-    : {
-        finishedItemId: Number(filters.finishedItem),
-        productionQty: filters.productionQty === '' ? 1 : Number(filters.productionQty),
-      }),
+  ...(filters.finishedItem === '' ? {} : { finishedItemId: Number(filters.finishedItem) }),
   ...(filters.itemType === '' ? {} : { itemTypeCode: [filters.itemType] }),
   ...(filters.keyword === '' ? {} : { q: filters.keyword }),
-  ...(filters.stockStatus === '' ? {} : { status: filters.stockStatus }),
-  ...(sort === null ? {} : { sort }),
+  ...(filters.stockStatus === ''
+    ? {}
+    : { status: toStatusQuery(filters.stockStatus, filters.finishedItem !== '') }),
+  ...(sort === null ? {} : { sort: toStockSortQuery(sort) }),
 });
 
 export const materialStockToBalance = (
@@ -131,6 +138,12 @@ export const afterRequestQty = (
   stock.unpickedRequestQty === undefined || stock.unpickedRequestQty === null
     ? null
     : roundQty(stock.availableQty - stock.unpickedRequestQty);
+
+export const requestShortageQty = (stock: Parameters<typeof afterRequestQty>[0]): number | null => {
+  const left = afterRequestQty(stock);
+
+  return left === null ? null : Math.max(0, -left);
+};
 
 type PlannedStockRow = components['schemas']['PlannedStockRow'];
 

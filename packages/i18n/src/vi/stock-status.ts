@@ -59,7 +59,6 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     inventoryStatus: 'Chọn trạng thái tồn kho',
     ownership: 'Chọn loại sở hữu',
     finishedItem: 'Chọn thành phẩm',
-    productionQty: 'Số lượng sản xuất',
     keyword: 'Tìm mặt hàng',
     itemType: 'Loại mặt hàng',
   },
@@ -83,8 +82,6 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     status: {
       all: 'Tất cả',
       none: 'Hết tồn kho',
-      short: 'Thiếu',
-      enough: 'Đủ',
       inStock: 'Còn tồn kho',
       notRequired: 'Không cần',
       unknown: 'Không tính được',
@@ -102,7 +99,6 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     productExportFileName: (stamp: string): string => `ton_kho_thanh_pham_${stamp}.xlsx`,
     table: {
       unitRequiredQty: 'Định mức/sản phẩm',
-      requiredQty: 'Nhu cầu',
       shortageQty: 'Thiếu',
       unpickedRequestQty: 'Yêu cầu xuất',
       afterRequestQty: 'Còn sau yêu cầu',
@@ -112,9 +108,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     },
     figures: {
       label: 'Tóm tắt số lượng',
-      required: (count: number): string => `Nhu cầu (${count.toLocaleString('ko-KR')} sản phẩm)`,
       reservedAndBlocked: 'Đặt trước, đã lấy và tạm giữ',
-      regrind: 'Nhựa tái sinh',
     },
     failed: 'Không tải được',
     warehouses: {
