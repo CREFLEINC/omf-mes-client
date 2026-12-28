@@ -105,6 +105,47 @@ describe('createApiClient', () => {
     expect(etags.ifMatch('/api/mdm/warehouses/3')).toBeUndefined();
   });
 
+  const versionAfter = async (method: 'GET' | 'PUT', status: number, etag: string) => {
+    const answers = [
+      jsonResponse({ workOrderId: 3 }, { ETag: '7' }),
+      new Response('{}', {
+        status,
+        headers: { 'Content-Type': 'application/json', ETag: etag },
+      }),
+    ];
+    const { client, etags } = createApiClient({
+      baseUrl: 'http://mock.test',
+      fetch: async () => answers.shift() ?? jsonResponse({}),
+    });
+    const path = { workOrderId: 3 };
+    await client.GET('/production/work-orders/{workOrderId}', { params: { path } });
+    if (method === 'GET') {
+      await client.GET('/production/work-orders/{workOrderId}', { params: { path } });
+    } else {
+      await client.PUT('/production/work-orders/{workOrderId}', {
+        params: { path, header: { 'Idempotency-Key': 'k', 'If-Match': '7' } },
+        body: {} as never,
+      });
+    }
+
+    return etags.ifMatch('/production/work-orders/3');
+  };
+
+  it('거절된 응답의 ETag는 앞서 받은 버전 값을 덮지 않는다', async () => {
+    expect(await versionAfter('PUT', 400, 'W/"78-7nGd4iMhXKDfp0RF03i9UXeuJOk"')).toBe('7');
+    expect(await versionAfter('PUT', 409, '8')).toBe('7');
+  });
+
+  it('조회 응답의 본문 기준 ETag는 버전 값으로 보관하지 않는다', async () => {
+    expect(await versionAfter('GET', 200, 'W/"6f3-qSCo9tS5zvceRT9BtDBC74bO2S4"')).toBe('7');
+    expect(await versionAfter('GET', 200, 'W/"8"')).toBe('W/"8"');
+  });
+
+  it('저장 응답에 새 버전 값이 없으면 옛 값을 비워 다시 조회하게 한다', async () => {
+    expect(await versionAfter('PUT', 200, 'W/"6f3-qSCo9tS5zvceRT9BtDBC74bO2S4"')).toBeUndefined();
+    expect(await versionAfter('PUT', 200, '8')).toBe('8');
+  });
+
   it('ETag가 없는 응답은 캡처하지 않는다', async () => {
     const { client, etags } = createApiClient({
       baseUrl: 'http://mock.test',

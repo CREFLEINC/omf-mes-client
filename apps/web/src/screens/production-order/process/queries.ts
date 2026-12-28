@@ -96,7 +96,7 @@ export const useWorkOrderReadiness = (workOrders: readonly OrderWorkOrder[] | un
   const ids = (workOrders ?? []).map((item) => item.workOrderId);
   const details = useQueries({
     queries: ids.map((workOrderId) => ({
-      queryKey: workOrderKeys.detail(workOrderId),
+      queryKey: workOrderKeys.batched(workOrderId),
       queryFn: async () =>
         toWorkOrderFact(
           await runRequest(() =>

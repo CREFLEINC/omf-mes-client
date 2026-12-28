@@ -182,7 +182,7 @@ export const useReleaseIssueDates = (
   const { client } = useApiClient();
   const details = useQueries({
     queries: workOrders.map((workOrder) => ({
-      queryKey: workOrderKeys.detail(workOrder.workOrderId),
+      queryKey: workOrderKeys.batched(workOrder.workOrderId),
       retry: false,
       queryFn: async () =>
         toWorkOrderFact(
@@ -729,7 +729,7 @@ export const ReleaseStep = ({
   const withFacts = reviewPlans !== undefined;
   const facts = useQueries({
     queries: (lines ?? []).map((line) => ({
-      queryKey: workOrderKeys.detail(line.workOrder.workOrderId),
+      queryKey: workOrderKeys.batched(line.workOrder.workOrderId),
       enabled: withFacts,
       retry: false,
       queryFn: async () =>

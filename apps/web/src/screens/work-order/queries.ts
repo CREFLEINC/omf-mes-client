@@ -59,6 +59,7 @@ export const workOrderKeys = {
   list: (productionPlanId: number | null, page: number) =>
     ['work-orders', 'list', productionPlanId, page] as const,
   detail: (workOrderId: number | null) => ['work-orders', 'detail', workOrderId] as const,
+  batched: (workOrderId: number) => ['work-orders', 'batched', workOrderId] as const,
   validation: (workOrderId: number | null) => ['work-orders', 'validation', workOrderId] as const,
   recommendations: (workOrderId: number | null) =>
     ['work-orders', 'recommendations', workOrderId] as const,

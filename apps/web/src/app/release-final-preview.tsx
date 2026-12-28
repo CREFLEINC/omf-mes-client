@@ -98,7 +98,7 @@ if (import.meta.env.DEV) {
     error: null,
     touched: false,
   };
-  queries.setQueryData(workOrderKeys.detail(11), {
+  queries.setQueryData(workOrderKeys.batched(11), {
     ...line.workOrder,
     routingOperationId: 31,
     workOrderTypeCode: 'NORMAL',
