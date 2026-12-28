@@ -162,10 +162,15 @@ export const matchesDirectLot = (lot: DirectRegistrationLot, query: string): boo
   ].some((value) => value?.toLocaleLowerCase('en-US').includes(needle) === true);
 };
 
+export const locationNameOf = (lot: DirectRegistrationLot): string | null =>
+  lot.locationCode === null
+    ? null
+    : locationMarkerLabel({ locationCode: lot.locationCode, aliasName: lot.locationAliasName });
+
 export const currentPlaceOf = (lot: DirectRegistrationLot): string | null => {
   if (lot.warehouseCode === null) return lot.place;
 
-  const location = lot.locationAliasName ?? lot.locationCode;
+  const location = locationNameOf(lot);
 
   return location === null ? lot.warehouseCode : `${lot.warehouseCode} / ${location}`;
 };
@@ -175,9 +180,9 @@ export const placeNameOf = (lot: DirectRegistrationLot): string | null => {
   if (lot.locationCode === null) return lot.warehouseCode;
   if (lot.locationAliasName !== null) return lot.locationAliasName;
 
-  return lot.locationCode.startsWith(lot.warehouseCode)
-    ? lot.locationCode
-    : `${lot.warehouseCode} ${lot.locationCode}`;
+  const location = locationNameOf(lot) ?? lot.locationCode;
+
+  return location.startsWith(lot.warehouseCode) ? location : `${lot.warehouseCode} ${location}`;
 };
 
 export const byLocation = (left: DirectRegistrationLot, right: DirectRegistrationLot): number => {

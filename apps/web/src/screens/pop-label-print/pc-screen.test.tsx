@@ -172,6 +172,19 @@ describe('PC 모드 라벨 출력', () => {
     expect(cells?.[start + 1]).toHaveTextContent(/^A-01$/u);
   });
 
+  it.each([
+    ['SYN1-SYS-WHOLE', '창고 전체'],
+    ['SYN1-SYS-STAGING', '적치 대기'],
+  ])('별칭이 없는 시스템 위치 %s는 위치 열에 「%s」로 보인다', async (locationCode, name) => {
+    const lot = directLot({ locationCode, locationAliasName: null });
+
+    setup({ labels: [directRow(lot)] });
+    await boxOf(lot.lotNo);
+
+    expect(screen.getByRole('cell', { name })).toBeInTheDocument();
+    expect(screen.queryByText(locationCode)).not.toBeInTheDocument();
+  });
+
   it.each(['MATERIAL', 'PRODUCTION', 'WIP'] as const)(
     '직접 등록 %s 라벨을 고르면 라벨 그림을 미리 보인다',
     async (lotTypeCode) => {
