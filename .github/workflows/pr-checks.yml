@@ -1,0 +1,153 @@
+name: PR checks
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+# 공개 저장소라 외부 PR 의 코드가 실행된다. 사내 러너(self-hosted)로 바꾸면 안 된다.
+jobs:
+  static:
+    name: Types and rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        run: npm install --global pnpm@11.20.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.19.0
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Check types
+        run: pnpm typecheck
+
+      - name: Check dependency direction
+        run: pnpm dep:check
+
+      - name: Check repository policy
+        run: pnpm workflow:repo-check
+
+      - name: Test workflow, deploy and CI tools
+        run: node --test tools/workflow-state.test.mjs tools/workflow/*.test.mjs tools/deploy/*.test.mjs tools/ci/*.test.mjs
+
+  test:
+    name: Test ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: web 1/6, filter: '@omf-mes/web', shard: 1/6 }
+          - { name: web 2/6, filter: '@omf-mes/web', shard: 2/6 }
+          - { name: web 3/6, filter: '@omf-mes/web', shard: 3/6 }
+          - { name: web 4/6, filter: '@omf-mes/web', shard: 4/6 }
+          - { name: web 5/6, filter: '@omf-mes/web', shard: 5/6 }
+          - { name: web 6/6, filter: '@omf-mes/web', shard: 6/6 }
+          - { name: mobile 1/2, filter: '@omf-mes/mobile', shard: 1/2 }
+          - { name: mobile 2/2, filter: '@omf-mes/mobile', shard: 2/2 }
+    env:
+      TZ: Asia/Seoul
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        run: npm install --global pnpm@11.20.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.19.0
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run tests
+        env:
+          FILTER: ${{ matrix.filter }}
+          SHARD: ${{ matrix.shard }}
+        run: pnpm --filter "$FILTER" exec vitest run --shard="$SHARD" --testTimeout=15000
+
+  test-shared:
+    name: Test packages and POP shell
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TZ: Asia/Seoul
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        run: npm install --global pnpm@11.20.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.19.0
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run tests
+        run: pnpm -r --filter '!@omf-mes/web' --filter '!@omf-mes/mobile' test
+
+  bundle:
+    name: Bundle size
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        run: npm install --global pnpm@11.20.0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.19.0
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build web
+        run: pnpm --filter @omf-mes/web exec vite build --manifest
+
+      - name: Build POP
+        run: pnpm --filter @omf-mes/web exec vite build --manifest --config vite.pop.config.ts
+
+      - name: Build PDA
+        run: pnpm --filter @omf-mes/mobile exec vite build --manifest
+
+      - name: Compare with budget
+        run: node tools/ci/bundle-size.mjs
