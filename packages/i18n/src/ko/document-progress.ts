@@ -63,7 +63,7 @@ export const documentProgress = {
     tooMany: (limit: string): string =>
       `한 번에 ${limit}줄까지 다운로드할 수 있습니다. 전표 기간을 줄여 주세요.`,
     more: (first: string, rest: number): string => `${first} 외 ${String(rest)}`,
-    sheet: { GOODS_RECEIPT: '입고 전표', GOODS_ISSUE: '출고 전표' },
+    sheets: { summary: '품목별 요약', lots: '전체 LOT' },
     fileName: { GOODS_RECEIPT: '입고전표', GOODS_ISSUE: '출고전표' },
     headers: {
       itemSpec: '품목 규격',
@@ -75,6 +75,9 @@ export const documentProgress = {
       location: '위치',
       receiptWarehouse: '입고 창고',
       fromWarehouse: '보낸 창고',
+      processedQtyTotal: '처리 수량 합계',
+      documentCount: '전표 수',
+      lotCount: 'LOT 수',
     },
   },
   cancel: {

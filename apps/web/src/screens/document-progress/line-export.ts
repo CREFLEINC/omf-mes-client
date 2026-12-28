@@ -102,15 +102,96 @@ export const lineExportColumns = (
   ];
 };
 
-export const fillLineExport = (
+export interface ItemSummary {
+  itemCode: string;
+  itemName: string;
+  spec: string | null;
+  processedQty: number;
+  unitCode: string;
+  statusCode: string;
+  documentSubTypeCode: string;
+  documentCount: number;
+  lotCount: number;
+}
+
+const QTY_SCALE = 1_000_000;
+
+export const summarizeByItem = (lines: readonly DocumentProgressLine[]): ItemSummary[] => {
+  const groups = new Map<string, DocumentProgressLine[]>();
+
+  for (const line of lines) {
+    const key = JSON.stringify([
+      line.itemCode,
+      line.unitCode,
+      line.statusCode,
+      line.documentSubTypeCode,
+    ]);
+    const group = groups.get(key);
+    if (group === undefined) groups.set(key, [line]);
+    else group.push(line);
+  }
+
+  return [...groups.values()]
+    .flatMap((group) => {
+      const [first] = group;
+      if (first === undefined) return [];
+
+      const scaledQty = group.reduce(
+        (sum, line) => sum + Math.round(line.processedQty * QTY_SCALE),
+        0,
+      );
+
+      return [
+        {
+          itemCode: first.itemCode,
+          itemName: first.itemName,
+          spec: first.spec,
+          processedQty: scaledQty / QTY_SCALE,
+          unitCode: first.unitCode,
+          statusCode: first.statusCode,
+          documentSubTypeCode: first.documentSubTypeCode,
+          documentCount: new Set(group.map((line) => line.documentId)).size,
+          lotCount: new Set(group.map((line) => line.lotNo)).size,
+        },
+      ];
+    })
+    .sort(
+      (left, right) =>
+        left.itemCode.localeCompare(right.itemCode) ||
+        left.documentSubTypeCode.localeCompare(right.documentSubTypeCode) ||
+        left.statusCode.localeCompare(right.statusCode) ||
+        left.unitCode.localeCompare(right.unitCode),
+    );
+};
+
+const summaryColumns = ({
+  statusName,
+  subTypeName,
+}: LineExportNames): ExportColumn<ItemSummary>[] => {
+  const h = t.excel.headers;
+
+  return [
+    { header: t.table.itemCode, width: 18, value: (row) => row.itemCode },
+    { header: t.items.itemName, width: 28, value: (row) => row.itemName },
+    { header: h.itemSpec, width: 22, value: (row) => row.spec },
+    { header: h.processedQtyTotal, width: 16, value: (row) => row.processedQty },
+    { header: t.items.unit, width: 8, value: (row) => row.unitCode },
+    { header: t.table.status, width: 11, value: (row) => statusName(row.statusCode) },
+    { header: t.table.subType, width: 14, value: (row) => subTypeName(row.documentSubTypeCode) },
+    { header: h.documentCount, width: 10, value: (row) => row.documentCount },
+    { header: h.lotCount, width: 10, value: (row) => row.lotCount },
+  ];
+};
+
+const addSheet = <T>(
   workbook: Workbook,
-  documentType: LineDocumentType,
-  lines: readonly DocumentProgressLine[],
-  names: LineExportNames,
-): Workbook => {
-  const columns = lineExportColumns(documentType, lines, names);
-  const sheet = workbook.addWorksheet(t.excel.sheet[documentType], {
-    views: [{ state: 'frozen', xSplit: 2, ySplit: 1 }],
+  name: string,
+  frozenColumns: number,
+  columns: readonly ExportColumn<T>[],
+  rows: readonly T[],
+): void => {
+  const sheet = workbook.addWorksheet(name, {
+    views: [{ state: 'frozen', xSplit: frozenColumns, ySplit: 1 }],
     pageSetup: {
       orientation: 'landscape',
       paperSize: 9,
@@ -127,14 +208,24 @@ export const fillLineExport = (
     cell.border = { bottom: { style: 'thin', color: { argb: 'FF9AA5B1' } } };
     cell.alignment = { horizontal: 'center', vertical: 'middle' };
   });
-  for (const line of lines) {
-    sheet.addRow(columns.map(({ value }) => value(line))).eachCell((cell) => {
+  for (const row of rows) {
+    sheet.addRow(columns.map(({ value }) => value(row))).eachCell((cell) => {
       if (typeof cell.value !== 'number') return;
       cell.numFmt = Number.isInteger(cell.value) ? '#,##0' : '#,##0.######';
       cell.alignment = { horizontal: 'right' };
     });
   }
   sheet.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: columns.length } };
+};
+
+export const fillLineExport = (
+  workbook: Workbook,
+  documentType: LineDocumentType,
+  lines: readonly DocumentProgressLine[],
+  names: LineExportNames,
+): Workbook => {
+  addSheet(workbook, t.excel.sheets.summary, 1, summaryColumns(names), summarizeByItem(lines));
+  addSheet(workbook, t.excel.sheets.lots, 2, lineExportColumns(documentType, lines, names), lines);
 
   return workbook;
 };

@@ -66,7 +66,7 @@ export const documentProgress: Translated<typeof ko.documentProgress> = {
     tooMany: (limit: string): string =>
       `Mỗi lần tải được tối đa ${limit} dòng. Vui lòng rút ngắn khoảng ngày chứng từ.`,
     more: (first: string, rest: number): string => `${first} và ${String(rest)} chuyền khác`,
-    sheet: { GOODS_RECEIPT: 'Phiếu nhập kho', GOODS_ISSUE: 'Phiếu xuất kho' },
+    sheets: { summary: 'Tổng hợp theo mã hàng', lots: 'Tất cả LOT' },
     fileName: { GOODS_RECEIPT: 'PhieuNhapKho', GOODS_ISSUE: 'PhieuXuatKho' },
     headers: {
       itemSpec: 'Quy cách',
@@ -78,6 +78,9 @@ export const documentProgress: Translated<typeof ko.documentProgress> = {
       location: 'Vị trí',
       receiptWarehouse: 'Kho nhập',
       fromWarehouse: 'Kho xuất',
+      processedQtyTotal: 'Tổng số lượng đã xử lý',
+      documentCount: 'Số lượng chứng từ',
+      lotCount: 'Số lượng LOT',
     },
   },
   cancel: {

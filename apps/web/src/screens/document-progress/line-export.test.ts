@@ -3,7 +3,12 @@ import { messages } from '@omf-mes/i18n';
 import { describe, expect, it } from 'vitest';
 
 import { cellValueText, newWorkbook } from '../../patterns/xlsx-cell';
-import { fillLineExport, lineExportFileName, type LineDocumentType } from './line-export';
+import {
+  fillLineExport,
+  lineExportFileName,
+  summarizeByItem,
+  type LineDocumentType,
+} from './line-export';
 
 const h = messages.documentProgress.excel.headers;
 
@@ -42,7 +47,7 @@ const shipment = line({
 
 const sheetOf = async (type: LineDocumentType, lines: DocumentProgressLine[]) => {
   const names = { statusName: (code: string) => code, subTypeName: (code: string) => code };
-  const sheet = fillLineExport(await newWorkbook(), type, lines, names).worksheets[0];
+  const sheet = fillLineExport(await newWorkbook(), type, lines, names).worksheets[1];
   if (sheet === undefined) throw new Error('시트가 없습니다.');
   const textsOf = (row: number): string[] =>
     Array.from({ length: sheet.columnCount }, (_, index) =>
@@ -103,6 +108,32 @@ describe('fillLineExport', () => {
 
     expect([planned.value, planned.numFmt]).toEqual([1200, '#,##0']);
     expect([processed.value, processed.numFmt]).toEqual([0.5, '#,##0.######']);
+  });
+});
+
+describe('summarizeByItem', () => {
+  it('품목코드 순으로 합치고 전표와 LOT은 서로 다른 것만 센다', () => {
+    const rows = summarizeByItem([
+      line({ itemCode: 'SYN-B' }),
+      line({ documentId: 2, lotNo: 'SYN-LOT-1', processedQty: 0.1 }),
+      line({ documentId: 2, lineNo: 2, lotNo: 'SYN-LOT-2', processedQty: 0.2 }),
+      line({ documentId: 3, lotNo: 'SYN-LOT-2', processedQty: 0 }),
+    ]);
+
+    expect(rows.map((row) => row.itemCode)).toEqual(['SYN-B', 'SYN-ITEM']);
+    expect(rows[1]).toMatchObject({ processedQty: 0.3, documentCount: 2, lotCount: 2 });
+  });
+
+  it('상태, 세부 구분, 단위가 다르면 수량을 섞지 않는다', () => {
+    const rows = summarizeByItem([
+      line(),
+      line({ statusCode: 'CANCELLED' }),
+      line({ documentSubTypeCode: 'SUPPLIER_RETURN' }),
+      line({ unitCode: 'EA' }),
+    ]);
+
+    expect(rows).toHaveLength(4);
+    expect(rows.every((row) => row.processedQty === 0.5)).toBe(true);
   });
 });
 
