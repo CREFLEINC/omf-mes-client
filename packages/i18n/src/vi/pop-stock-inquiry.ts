@@ -21,7 +21,6 @@ export const popStockInquiry = {
     loading: 'Đang tải',
     empty: 'Không có kết quả.',
     failed: 'Không tải được danh sách thành phẩm.',
-    productionQty: 'Số lượng sản xuất',
   },
 
   search: {

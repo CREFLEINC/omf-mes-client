@@ -100,7 +100,6 @@ export const BalanceFilterBar = ({
     inboundLotNo: appliedInboundLotNo,
     plantWide: appliedPlantWide,
     finishedItem: appliedFinishedItem,
-    productionQty: appliedProductionQty,
     keyword: appliedKeyword,
     stockStatus: appliedStockStatus,
     itemType: appliedItemType,
@@ -121,7 +120,6 @@ export const BalanceFilterBar = ({
       inboundLotNo: appliedInboundLotNo,
       plantWide: appliedPlantWide,
       finishedItem: appliedFinishedItem,
-      productionQty: appliedProductionQty,
       keyword: appliedKeyword,
       stockStatus: appliedStockStatus,
       itemType: appliedItemType,
@@ -140,7 +138,6 @@ export const BalanceFilterBar = ({
     appliedInboundLotNo,
     appliedPlantWide,
     appliedFinishedItem,
-    appliedProductionQty,
     appliedKeyword,
     appliedStockStatus,
     appliedItemType,
@@ -267,39 +264,12 @@ export const BalanceFilterBar = ({
                     ...filters,
                     finishedItem: value,
                     itemType: value === '' ? filters.itemType : '',
-                    productionQty:
-                      value === ''
-                        ? ''
-                        : filters.productionQty === ''
-                          ? '1'
-                          : filters.productionQty,
                   };
                   setFilters(next);
                   onSearch(toSearchedFilters(next));
                 }}
               />
             </div>
-            {filters.finishedItem !== '' && (
-              <div className="field-cell stock-status-production-qty">
-                <TextField
-                  type="number"
-                  min={1}
-                  step={1}
-                  label={t.filterLabels.productionQty}
-                  value={filters.productionQty}
-                  onChange={(event) => {
-                    const productionQty = event.target.value;
-                    setFilters((prev) => ({ ...prev, productionQty }));
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' && !event.nativeEvent.isComposing) search();
-                  }}
-                  onBlur={() => {
-                    if (filters.productionQty !== appliedProductionQty) search();
-                  }}
-                />
-              </div>
-            )}
             <div className="field-cell filter-field-md">
               <SearchInput
                 label={t.filterLabels.keyword}

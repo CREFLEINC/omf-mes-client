@@ -21,7 +21,6 @@ export const popStockInquiry = {
     loading: '불러오는 중',
     empty: '검색 결과가 없습니다.',
     failed: '완제품 목록을 불러오지 못했습니다.',
-    productionQty: '생산 수량',
   },
 
   search: {

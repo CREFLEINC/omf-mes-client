@@ -16547,10 +16547,6 @@ dialog.layout-editor-dialog {
   max-width: 100%;
 }
 
-.stock-status-production-qty {
-  width: 112px;
-}
-
 .stock-status-search
   .filter-bar
   > .stock-status-item-type
