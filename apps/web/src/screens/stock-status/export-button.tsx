@@ -7,9 +7,11 @@ const t = messages.stockStatus.material;
 export const ExportButton = ({
   disabled,
   onExport,
+  describeError,
 }: {
   disabled: boolean;
   onExport: () => Promise<void>;
+  describeError?: (error: unknown) => string | null;
 }) => {
   const toast = useToast();
   const [isExporting, setIsExporting] = useState(false);
@@ -18,8 +20,8 @@ export const ExportButton = ({
     setIsExporting(true);
     try {
       await onExport();
-    } catch {
-      toast.show({ variant: 'error', description: t.exportFailed });
+    } catch (error) {
+      toast.show({ variant: 'error', description: describeError?.(error) ?? t.exportFailed });
     } finally {
       setIsExporting(false);
     }
