@@ -139,7 +139,7 @@ export const stocktaking = {
       `다른 항목 ${String(next)}건 더 보기 (남은 ${String(remaining)}건)`,
     prefillNote:
       '미실사 항목은 장부 수량으로 채워지며, 저장하면 그 수량으로 실사한 것으로 기록됩니다',
-    adjustVariance: '재고 조정',
+    adjustVariance: '실사 차이 조정',
     qtyPlaceholder: '수량을 입력하세요',
     openedToast: (countNo: string): string => `${countNo} 실사를 개시했습니다.`,
     closedToast: '실사를 마감했습니다.',

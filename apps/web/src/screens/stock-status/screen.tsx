@@ -47,7 +47,13 @@ import { BalanceFilterBar } from './balance-filter-bar';
 import { BalanceSummary } from './balance-summary';
 import { BalanceTable, balanceRowKey, locationLabelOf, warehouseLabelOf } from './balance-table';
 import { useStockCodeList, useStockCodeNames } from './code-names';
-import { countCellStatus, type CountCellStatus, type CountLineFilter } from './count-lines';
+import {
+  countCellStatus,
+  linesOfLocationRow,
+  type CountCellStatus,
+  type CountLine,
+  type CountLineFilter,
+} from './count-lines';
 import { CountOpenDialog } from './count-open-dialog';
 import { CountHistoryDialog } from './count-history-dialog';
 import { DisposalPostAction } from './disposal-post-action';
@@ -669,23 +675,44 @@ const StockStatusBody = ({
     showCountColumn ? count.column.countId : null,
     countLineFilters,
   );
+  const locationLinesOf = (row: BalanceView): CountLine[] | undefined =>
+    row.locationId === null
+      ? []
+      : countLineSets.get(countFilterKey({ locationId: row.locationId }));
+  const movedItemIds =
+    showCountColumn && view === 'location'
+      ? new Set(
+          rows
+            .filter((row) => {
+              const lines = locationLinesOf(row);
+
+              return (
+                row.lotId !== null &&
+                lines !== undefined &&
+                linesOfLocationRow(row, lines, undefined) === undefined
+              );
+            })
+            .map((row) => row.itemId),
+        )
+      : new Set<number>();
+  const movedLineSets = useCountLineSets(
+    showCountColumn ? count.column.countId : null,
+    [...movedItemIds].map((itemId) => ({ itemId })),
+  );
+  const countLinesOf = (row: BalanceView): CountLine[] | undefined => {
+    const itemKey = countFilterKey({ itemId: row.itemId });
+
+    if (view === 'location')
+      return linesOfLocationRow(row, locationLinesOf(row), movedLineSets.get(itemKey));
+
+    return countLineSets
+      .get(itemKey)
+      ?.filter((line) => (view === 'lot' ? line.lotId === row.lotId : true));
+  };
   const countCell = (row: BalanceView): ReactNode => {
-    const lines =
-      view === 'location'
-        ? row.locationId === null
-          ? []
-          : countLineSets.get(countFilterKey({ locationId: row.locationId }))
-        : countLineSets.get(countFilterKey({ itemId: row.itemId }));
+    const rowLines = countLinesOf(row);
 
-    if (lines === undefined) return null;
-
-    const rowLines = lines.filter((line) =>
-      view === 'location'
-        ? line.itemId === row.itemId && line.lotId === row.lotId
-        : view === 'lot'
-          ? line.lotId === row.lotId
-          : true,
-    );
+    if (rowLines === undefined) return null;
 
     return (
       <div className="stock-status-count-cell">
