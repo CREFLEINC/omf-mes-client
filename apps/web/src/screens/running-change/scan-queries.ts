@@ -2,14 +2,19 @@ import type { ApiClient } from '@omf-mes/api-client';
 import { useMutation, type UseMutationResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { withinScanTimeout } from '../../patterns/pop-scan-timeout';
 import { runRequest } from '../../patterns/request';
 import { toScannedPart, type ScanOutcome } from './scan';
 
 type Client = ApiClient['client'];
 
-const lookupScan = async (client: Client, code: string): Promise<ScanOutcome> => {
+const lookupScan = async (
+  client: Client,
+  code: string,
+  signal: AbortSignal,
+): Promise<ScanOutcome> => {
   const exact = await runRequest(() =>
-    client.GET('/trace/lots', { params: { query: { lotNo: code } } }),
+    client.GET('/trace/lots', { params: { query: { lotNo: code } }, signal }),
   );
 
   if (exact.items.length > 1) return { kind: 'ambiguous', count: exact.items.length };
@@ -18,7 +23,7 @@ const lookupScan = async (client: Client, code: string): Promise<ScanOutcome> =>
   if (exactLot !== undefined) return { kind: 'part', code, part: toScannedPart(exactLot) };
 
   const lots = await runRequest(() =>
-    client.GET('/trace/lots', { params: { query: { q: code } } }),
+    client.GET('/trace/lots', { params: { query: { q: code } }, signal }),
   );
 
   if (lots.items.length > 1) return { kind: 'ambiguous', count: lots.items.length };
@@ -36,6 +41,6 @@ export const useScanLookup = (): ScanLookupResult => {
   const { client } = useApiClient();
 
   return useMutation({
-    mutationFn: (code: string) => lookupScan(client, code),
+    mutationFn: (code: string) => withinScanTimeout((signal) => lookupScan(client, code, signal)),
   });
 };

@@ -9,6 +9,10 @@ export const popUniform = {
     done: '스캔 완료',
     checking: '확인 중',
     checkingMore: (count: number): string => `확인 중, 대기 ${String(count)}건`,
+    timedOut: '서버 응답이 없어 조회를 멈췄습니다. 다시 스캔해 주세요.',
+    missed: (count: number, codes: string): string =>
+      `처리하지 못한 스캔 ${String(count)}건: ${codes}`,
+    dismissMissed: '확인',
     manual: '직접 입력',
     search: '검색',
     clear: '스캔 값 지우기',

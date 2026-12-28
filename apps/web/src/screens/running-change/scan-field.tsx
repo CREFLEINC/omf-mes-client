@@ -35,8 +35,6 @@ export const ScanField = ({
   }, [isScanning]);
 
   const submit = (raw: string): void => {
-    if (isScanning) return;
-
     const code = normalizeScanCode(raw);
     if (code === null) return;
 
@@ -54,6 +52,7 @@ export const ScanField = ({
       onChange={onChange}
       onSubmit={submit}
       done={done}
+      pendingText={isScanning ? messages.popUniform.scan.checking : undefined}
       inputRef={inputRef}
       error={outcome?.tone === 'error' ? outcome.text : undefined}
       manual={{ label: t.scan.label }}

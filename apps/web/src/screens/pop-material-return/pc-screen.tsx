@@ -71,6 +71,7 @@ export const PcMaterialReturn = () => {
   const { lines, selected, current, currentProblem, notice, workerNo } = work;
   const pick = useWorkOrderPick({ lines, onAdd: work.putLines, onError: work.setError });
   const isBusy = work.isBusy || pick.isAdding;
+  const scanWords = messages.popUniform.scan;
   const searchRef = useRef<HTMLInputElement>(null);
   const qtyInputs = useRef(new Map<number, HTMLInputElement>());
   const [pane, setPane] = useState<'workOrders' | 'lines'>('workOrders');
@@ -83,7 +84,7 @@ export const PcMaterialReturn = () => {
   const isIdle = !work.isBusy && work.labelLots === null;
   const scannedLotId = work.error === null ? (current?.lotId ?? null) : null;
   useEffect(() => {
-    if (!isIdle) return;
+    if (!isIdle || work.scanText !== '') return;
     const qtyInput = scannedLotId === null ? undefined : qtyInputs.current.get(scannedLotId);
 
     (qtyInput ?? searchRef.current)?.focus();
@@ -279,7 +280,7 @@ export const PcMaterialReturn = () => {
             placeholder={t.pc.scan}
             value={work.scanText}
             inputRef={searchRef}
-            isLocked={isBusy}
+            isLocked={work.isSubmitting || pick.isAdding}
             onChange={work.changeScan}
             onSubmit={submitSearch}
           />
@@ -308,6 +309,14 @@ export const PcMaterialReturn = () => {
           {problem === null ? null : (
             <span className="psi-note is-error" role="alert" title={problem}>
               {problem}
+            </span>
+          )}
+          {work.missedCodes.length === 0 ? null : (
+            <span className="psi-note is-error" role="alert">
+              {scanWords.missed(work.missedCodes.length, work.missedCodes.join(', '))}{' '}
+              <button type="button" className="psi-btn" onClick={work.dismissMissed}>
+                {scanWords.dismissMissed}
+              </button>
             </span>
           )}
           <PcSearchTools

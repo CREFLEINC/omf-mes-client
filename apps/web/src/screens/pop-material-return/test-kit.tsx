@@ -93,7 +93,7 @@ export interface Sent {
 }
 
 export interface KitOptions {
-  lookup?: (lotNo: string) => Response;
+  lookup?: (lotNo: string) => Response | Promise<Response>;
   receive?: (body: { lines: { lotId: number; returnQty: number }[] }) => Response;
   workOrders?: (query: string | null) => ReturnWorkOrder[];
   workOrderTotal?: number;
@@ -177,7 +177,10 @@ export const renderReturn = (options: KitOptions = {}) => {
       respond: async (request) => {
         await record(request);
         const lotNo = new URL(request.url).searchParams.get('lotNo') ?? '';
-        return options.lookup?.(lotNo) ?? jsonResponse(lookupOf({ lotId: lotIdOf(lotNo), lotNo }));
+        return (
+          (await options.lookup?.(lotNo)) ??
+          jsonResponse(lookupOf({ lotId: lotIdOf(lotNo), lotNo }))
+        );
       },
     },
     {
