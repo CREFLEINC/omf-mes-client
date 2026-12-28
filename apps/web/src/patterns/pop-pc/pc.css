@@ -55,6 +55,10 @@
   max-width: 420px;
 }
 
+.psi-cell.is-search.is-side {
+  flex: 0 1 220px;
+}
+
 .psi-cell.is-off {
   color: var(--pu-text-3);
 }

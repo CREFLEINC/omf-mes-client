@@ -1,6 +1,7 @@
 import { useRef, type Ref } from 'react';
 
 import { POP_SCAN_ATTR } from '../pop-scan-capture';
+import { puCx } from '../pop-uniform';
 
 export const PcSearchField = ({
   label,
@@ -8,29 +9,31 @@ export const PcSearchField = ({
   value,
   inputRef,
   isLocked = false,
+  isSide = false,
   onChange,
   onSubmit,
 }: {
   label: string;
-  placeholder: string;
+  placeholder?: string;
   value: string;
   inputRef?: Ref<HTMLInputElement>;
   isLocked?: boolean;
+  isSide?: boolean;
   onChange: (value: string) => void;
   onSubmit: () => void;
 }) => {
   const submitted = useRef<string | null>(null);
 
   return (
-    <label className="psi-cell is-search">
+    <label className={puCx('psi-cell is-search', isSide && 'is-side')}>
       {label}
       <input
-        {...{ [POP_SCAN_ATTR]: '' }}
+        {...(isSide ? {} : { [POP_SCAN_ATTR]: '' })}
         ref={inputRef}
         type="text"
         className="psi-input"
         autoComplete="off"
-        autoFocus
+        autoFocus={!isSide}
         placeholder={placeholder}
         value={value}
         disabled={isLocked}

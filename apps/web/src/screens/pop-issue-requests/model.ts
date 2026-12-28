@@ -1,6 +1,15 @@
 import type { components, PickingOrderProgress } from '@omf-mes/api-client';
+import { messages } from '@omf-mes/i18n';
 
-export type PickingOrderDetail = components['schemas']['PickingOrderDetailResponse'];
+import {
+  issueRequestRowOf,
+  type IssueRequestRow,
+  type PickingOrder,
+} from '../pop-home/issue-requests';
+
+type PickingItem = components['schemas']['PickingItem'];
+
+export type ListedOrder = PickingOrder & { items?: PickingItem[] };
 
 export const REQUEST_STATES: readonly PickingOrderProgress[] = [
   'ALL',
@@ -11,93 +20,78 @@ export const REQUEST_STATES: readonly PickingOrderProgress[] = [
   'DONE',
 ];
 
-export interface RequestItem {
-  itemId: number;
+export type RequestItemState = 'DONE' | 'NO_STOCK' | 'PICKING' | 'WAITING';
+
+export interface RequestItemRow {
+  key: string;
+  request: IssueRequestRow;
+  isFirst: boolean;
+  state: RequestItemState;
   itemCode: string;
   itemName: string;
-  itemSpec?: string | null;
-  uom: string | number;
-  requestedQty: number;
-  pickedQty: number;
-  remainingQty: number;
-  hasNoStock: boolean;
+  itemSpec: string | null;
+  uomCode: string | null;
+  requestedQty: number | null;
+  pickedQty: number | null;
+  remainingQty: number | null;
+  places: PickingItem['locations'];
 }
 
-export const requestItemsOf = ({ items, lines }: PickingOrderDetail): RequestItem[] => {
-  if (items !== undefined) {
-    return items.map((item) => ({
-      itemId: item.itemId,
-      itemCode: item.itemCode,
-      itemName: item.itemName,
-      itemSpec: item.itemSpec,
-      uom: item.uomCode,
-      requestedQty: item.requestedQty,
-      pickedQty: item.pickedQty,
-      remainingQty: Math.max(0, item.remainingQty),
-      hasNoStock: item.noLotLeft,
-    }));
-  }
+const itemStateOf = (item: PickingItem, isRequestDone: boolean): RequestItemState => {
+  if (isRequestDone || item.remainingQty <= 0) return 'DONE';
+  if (item.noLotLeft) return 'NO_STOCK';
 
-  const byItem = new Map<number, RequestItem>();
-
-  for (const line of lines) {
-    const found = byItem.get(line.itemId);
-    const requestedQty = (found?.requestedQty ?? 0) + line.plannedQty;
-    const pickedQty = (found?.pickedQty ?? 0) + line.pickedQty;
-
-    byItem.set(line.itemId, {
-      itemId: line.itemId,
-      itemCode: line.itemCode ?? '',
-      itemName: line.itemName ?? '',
-      itemSpec: line.itemSpec,
-      uom: line.uomId,
-      requestedQty,
-      pickedQty,
-      remainingQty: Math.max(0, requestedQty - pickedQty),
-      hasNoStock: false,
-    });
-  }
-
-  return [...byItem.values()];
+  return item.pickedQty > 0 ? 'PICKING' : 'WAITING';
 };
 
-export interface RequestPlace {
-  locationId: number;
-  locationCode: string;
-  qty: number;
-  isHeld: boolean;
-}
+const leadNameOf = ({ itemName, otherItemCount }: IssueRequestRow): string =>
+  itemName === null || otherItemCount === 0
+    ? (itemName ?? '')
+    : messages.popChrome.home.issueMore(itemName, otherItemCount);
 
-const assignedPlacesOf = (lines: PickingOrderDetail['lines'], itemId: number): RequestPlace[] => {
-  const byPlace = new Map<string, RequestPlace>();
+const leadRowOf = (order: ListedOrder, request: IssueRequestRow): RequestItemRow => ({
+  key: String(order.pickingOrderId),
+  request,
+  isFirst: true,
+  state: request.isDone ? 'DONE' : request.state,
+  itemCode: order.leadItem?.itemCode ?? '',
+  itemName: leadNameOf(request),
+  itemSpec: order.leadItem?.itemSpec ?? null,
+  uomCode: order.itemCount === 1 ? (order.uomCode ?? null) : null,
+  requestedQty: order.itemCount === 1 ? (order.requestedQty ?? null) : null,
+  pickedQty: null,
+  remainingQty: null,
+  places: [],
+});
 
-  for (const line of lines) {
-    const left = line.plannedQty - line.pickedQty;
-    if (line.itemId !== itemId || line.pickable === false || left <= 0) continue;
+const matchesItem = (item: PickingItem, itemQ: string): boolean => {
+  const needle = itemQ.toLocaleLowerCase();
 
-    const isHeld = line.held === true;
-    const key = `${String(line.locationId)}|${String(isHeld)}`;
-
-    byPlace.set(key, {
-      locationId: line.locationId,
-      locationCode: line.locationCode ?? '',
-      qty: (byPlace.get(key)?.qty ?? 0) + left,
-      isHeld,
-    });
-  }
-
-  return [...byPlace.values()];
+  return [item.itemCode, item.itemName].some((value) => value.toLocaleLowerCase().includes(needle));
 };
 
-export const requestPlacesOf = (
-  { items = [], lines }: PickingOrderDetail,
-  { itemId, remainingQty }: Pick<RequestItem, 'itemId' | 'remainingQty'>,
-): RequestPlace[] => {
-  if (remainingQty === 0) return [];
+export const requestItemRowsOf = (
+  order: ListedOrder,
+  { today, itemQ }: { today: string; itemQ: string },
+): RequestItemRow[] => {
+  const request = issueRequestRowOf(order, today);
+  const { items = [] } = order;
+  if (items.length === 0) return [leadRowOf(order, request)];
 
-  const guided = items.find((item) => item.itemId === itemId)?.locations ?? [];
+  const matched = items.filter((item) => matchesItem(item, itemQ));
 
-  return guided.length > 0
-    ? guided.map((place) => ({ ...place, isHeld: false }))
-    : assignedPlacesOf(lines, itemId);
+  return (matched.length === 0 ? items : matched).map((item, index) => ({
+    key: `${String(order.pickingOrderId)}-${String(item.itemId)}`,
+    request,
+    isFirst: index === 0,
+    state: itemStateOf(item, request.isDone),
+    itemCode: item.itemCode,
+    itemName: item.itemName,
+    itemSpec: item.itemSpec ?? null,
+    uomCode: item.uomCode,
+    requestedQty: item.requestedQty,
+    pickedQty: item.pickedQty,
+    remainingQty: Math.max(0, item.remainingQty),
+    places: request.isDone ? [] : item.locations,
+  }));
 };

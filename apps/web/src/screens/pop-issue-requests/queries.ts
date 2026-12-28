@@ -5,6 +5,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { keepWhilePaging, type PcPageAt } from '../../patterns/pop-pc';
 import { runRequest } from '../../patterns/request';
 import type { Period } from '../pop-work-history/period';
+import type { ListedOrder } from './model';
 
 const REFRESH_MS = 60_000;
 
@@ -13,24 +14,34 @@ export const SEARCH_MAX_LENGTH = 100;
 export interface RequestCriteria {
   progress: PickingOrderProgress;
   due: Period | null;
+  lineQ: string;
+  itemQ: string;
   q: string;
 }
 
 export const issueRequestKeys = {
   all: ['pop-issue-requests'] as const,
-  list: (warehouseId: number | null, { progress, due, q }: RequestCriteria) =>
-    ['pop-issue-requests', 'list', warehouseId, progress, due?.from, due?.to, q] as const,
-  detail: (pickingOrderId: number | null) =>
-    ['pop-issue-requests', 'detail', pickingOrderId] as const,
+  list: (warehouseId: number | null, { progress, due, lineQ, itemQ, q }: RequestCriteria) =>
+    [
+      'pop-issue-requests',
+      'list',
+      warehouseId,
+      progress,
+      due?.from,
+      due?.to,
+      lineQ,
+      itemQ,
+      q,
+    ] as const,
 };
 
 export const useRequestList = (
   warehouseId: number | null,
-  { progress, due, q }: RequestCriteria,
+  { progress, due, lineQ, itemQ, q }: RequestCriteria,
   { page, size }: PcPageAt,
 ) => {
   const { client } = useApiClient();
-  const listKey = issueRequestKeys.list(warehouseId, { progress, due, q });
+  const listKey = issueRequestKeys.list(warehouseId, { progress, due, lineQ, itemQ, q });
 
   return useQuery({
     queryKey: [...listKey, page, size],
@@ -48,6 +59,8 @@ export const useRequestList = (
               sourceDocumentTypeCode: 'MATERIAL_ISSUE_REQUEST',
               progress,
               ...(due === null ? {} : { dueFrom: due.from, dueTo: due.to }),
+              ...(lineQ === '' ? {} : { lineQ }),
+              ...(itemQ === '' ? {} : { itemQ }),
               ...(q === '' ? {} : { q }),
               sort: 'due',
               page,
@@ -58,27 +71,7 @@ export const useRequestList = (
         }),
       );
 
-      return { orders: data.items, total: data.page.total };
-    },
-  });
-};
-
-export const useRequestDetail = (pickingOrderId: number | null) => {
-  const { client } = useApiClient();
-
-  return useQuery({
-    queryKey: issueRequestKeys.detail(pickingOrderId),
-    enabled: pickingOrderId !== null,
-    refetchInterval: REFRESH_MS,
-    queryFn: async ({ signal }) => {
-      if (pickingOrderId === null) throw new Error('요청을 고르기 전에는 조회하지 않습니다.');
-
-      return runRequest(() =>
-        client.GET('/logistics/picking-orders/{pickingOrderId}', {
-          params: { path: { pickingOrderId } },
-          signal,
-        }),
-      );
+      return { orders: data.items as ListedOrder[], total: data.page.total };
     },
   });
 };
