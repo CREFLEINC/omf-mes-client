@@ -6,6 +6,7 @@ import { formatBaseQty } from '../../patterns/package-qty';
 import { demandLinesOf, destinationOf } from '../goods-issue-qr/label-parts';
 import { BundleLabelSheet, SplitLabelSheet } from '../goods-issue-qr/label-sheets';
 import { placeNameOf } from '../pop-direct-lot-label/direct-lots';
+import { DirectLabelSheet } from '../pop-direct-lot-label/label-sheet';
 import { isRemaining, type PrintLabel } from './labels';
 
 const t = messages.goodsIssueQr;
@@ -60,15 +61,15 @@ const factsOf = (label: PrintLabel): Fact[] => {
 
 export const LabelDetail = ({ label }: { label: PrintLabel }) => (
   <>
-    {label.kind === 'direct' ? null : (
-      <figure className="psi-label-figure">
-        {label.kind === 'split' ? (
-          <SplitLabelSheet lot={label.lot} />
-        ) : (
-          <BundleLabelSheet bundle={label.bundle} />
-        )}
-      </figure>
-    )}
+    <figure className="psi-label-figure">
+      {label.kind === 'split' ? (
+        <SplitLabelSheet lot={label.lot} />
+      ) : label.kind === 'bundle' ? (
+        <BundleLabelSheet bundle={label.bundle} />
+      ) : (
+        <DirectLabelSheet lot={label.lot} />
+      )}
+    </figure>
     <dl className="psi-facts">
       <dt>{t.pc.item}</dt>
       <dd>{`${label.item.itemCode} ${label.item.itemName}`}</dd>

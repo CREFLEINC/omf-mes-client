@@ -4,6 +4,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { locationMarkerLabel } from '../../patterns/location-label';
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
+import type { ProductionSheetFields } from '../../patterns/label/production-sheet';
 import type { MaterialLotLabelLot } from '../../patterns/material-lot-label-print';
 import { runRequest } from '../../patterns/request';
 
@@ -234,6 +235,21 @@ export const hasBatch = async (
 
   return pages.some((data) => data.page.total > 0);
 };
+
+export const toProductionFields = (
+  lot: DirectRegistrationLot,
+  issueSeq: number,
+  lotNo: string = lot.lotNo,
+): ProductionSheetFields => ({
+  itemCode: lot.item.itemCode,
+  itemName: lot.item.itemName,
+  lotNo,
+  qty: lot.qty,
+  uomCode: lot.uomCode,
+  issueSeq,
+  producedOn: null,
+  wip: lot.lotTypeCode === 'WIP' ? { operationSeq: null } : null,
+});
 
 export const toMaterialLabelLot = (lot: DirectRegistrationLot): MaterialLotLabelLot => ({
   itemCode: lot.item.itemCode,
