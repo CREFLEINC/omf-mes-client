@@ -78,7 +78,6 @@ export const RejectedRegistrationsPanel = () => {
       key: 'place',
       header: t.columns.place,
       width: '180px',
-      align: 'center',
       render: (row) => oneLine(placeOf(row)),
     },
     {
