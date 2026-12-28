@@ -27,6 +27,7 @@ const line = (overrides: Partial<MaterialReadinessLine>): MaterialReadinessLine 
   itemName: '합성 자재',
   uomCode: 'KG',
   requiredQty: 100,
+  lineLeftoverQty: 0,
   stockQty: 0,
   inTransitQty: 0,
   pendingIssueQty: 0,
@@ -89,6 +90,13 @@ describe('자재 상태', () => {
     expect(lineStatusText({ ...coming, inTransitQty: 100 }, 'LATER')).toBe(t.lineStatus.inTransit);
     expect(lineStatusText({ ...coming, inTransitQty: 40, pendingIssueQty: 60 }, 'LATER')).toBe(
       t.lineStatus.pendingIssue,
+    );
+  });
+
+  it('라인에 남을 양과 이동 중으로 채워지면 출고 대기가 아니라 이동 중이다', () => {
+    const coming = line({ shortageQty: 0, statusCode: 'INCOMING', lineLeftoverQty: 50 });
+    expect(lineStatusText({ ...coming, stockQty: 40, inTransitQty: 10 }, 'LATER')).toBe(
+      t.lineStatus.inTransit,
     );
   });
 });

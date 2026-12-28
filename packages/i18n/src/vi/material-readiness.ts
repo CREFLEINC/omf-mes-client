@@ -56,6 +56,7 @@ export const materialReadiness: Translated<typeof ko.materialReadiness> = {
       name: 'Tên hàng',
       uom: 'ĐVT',
       required: 'Cần dùng',
+      lineLeftover: 'Còn ở chuyền',
       stock: 'Tồn kho sản xuất',
       inTransit: 'Đang chuyển',
       pending: 'Chờ xuất kho',
@@ -64,7 +65,7 @@ export const materialReadiness: Translated<typeof ko.materialReadiness> = {
       due: 'Hạn đến kho',
       status: 'Trạng thái',
     },
-    note: 'Thiếu = cần dùng - tồn kho sản xuất - đang chuyển - chờ xuất kho. Vật tư đang chuyển không tính vào tồn của kho nào.',
+    note: 'Thiếu = cần dùng - còn ở chuyền - tồn kho sản xuất - đang chuyển - chờ xuất kho. Còn ở chuyền là lượng W/O trước trên cùng chuyền sẽ dùng còn dư. Vật tư đang chuyển không tính vào tồn của kho nào.',
   },
   orderDetail: {
     label: 'Vật tư của W/O',
@@ -74,7 +75,7 @@ export const materialReadiness: Translated<typeof ko.materialReadiness> = {
     date: 'Ngày sản xuất',
     due: 'Hạn đến kho',
     materials: 'Vật tư cần dùng',
-    note: 'Tồn kho, đang chuyển và chờ xuất kho là lượng có thể dùng cho lệnh này. Vật tư dùng chung luôn được phân bổ cho lệnh có ngày sản xuất sớm trước, kể cả khi yêu cầu cho lệnh này.',
+    note: 'Còn ở chuyền là lượng W/O trước trên cùng chuyền sẽ dùng còn dư. Tồn kho, đang chuyển và chờ xuất kho là lượng có thể dùng cho lệnh này. Vật tư dùng chung luôn được phân bổ cho lệnh có ngày sản xuất sớm trước, kể cả khi yêu cầu cho lệnh này.',
     requestTitle: 'Yêu cầu vật tư thiếu',
     request: 'Chỉ yêu cầu cho lệnh này',
     columns: {

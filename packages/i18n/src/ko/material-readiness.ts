@@ -53,6 +53,7 @@ export const materialReadiness = {
       name: '품목명',
       uom: '단위',
       required: '필요량',
+      lineLeftover: '라인에 남을 양',
       stock: '생산 창고 재고',
       inTransit: '이동 중',
       pending: '출고 대기',
@@ -61,7 +62,7 @@ export const materialReadiness = {
       due: '도착 기한',
       status: '상태',
     },
-    note: '부족 = 필요량 - 생산 창고 재고 - 이동 중 - 출고 대기. 이동 중인 자재는 어느 창고 재고에도 들어가지 않습니다.',
+    note: '부족 = 필요량 - 라인에 남을 양 - 생산 창고 재고 - 이동 중 - 출고 대기. 라인에 남을 양은 같은 라인의 앞 W/O가 쓰고 남길 양입니다. 이동 중인 자재는 어느 창고 재고에도 들어가지 않습니다.',
   },
   orderDetail: {
     label: 'W/O 자재',
@@ -71,7 +72,7 @@ export const materialReadiness = {
     date: '생산일',
     due: '도착 기한',
     materials: '필요 자재',
-    note: '재고, 이동 중, 출고 대기는 이 W/O에 쓸 수 있는 양입니다. 같은 자재는 이 W/O로 요청했더라도 생산일이 빠른 W/O부터 배정합니다.',
+    note: '라인에 남을 양은 같은 라인의 앞 W/O가 쓰고 남길 양입니다. 재고, 이동 중, 출고 대기는 이 W/O에 쓸 수 있는 양입니다. 같은 자재는 이 W/O로 요청했더라도 생산일이 빠른 W/O부터 배정합니다.',
     requestTitle: '부족 자재 요청',
     request: '이 W/O만 요청',
     columns: {
