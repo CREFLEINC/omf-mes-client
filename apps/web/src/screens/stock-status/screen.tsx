@@ -1336,12 +1336,7 @@ const StockStatusBody = ({
             ) : null,
         };
   const showDetailTabs = view === 'lot' ? selectedLotId !== null : pickedRow !== null;
-  const detailTabItems: TabItem[] = [
-    {
-      value: 'info',
-      label: view === 'lot' ? t.detailTabs.info : t.detailTabs.stockInfo,
-      content: detailTab === 'info' ? detailPane() : null,
-    },
+  const extraTabItems: TabItem[] = [
     ...(scope !== undefined &&
     pickedRow !== null &&
     (isItemDetail || view === 'location') &&
@@ -1389,9 +1384,17 @@ const StockStatusBody = ({
       : []),
     ...(disposalTabItem !== null && !hideQuantities ? [disposalTabItem] : []),
   ];
-  const detailTabValue = detailTabItems.some((item) => item.value === detailTab)
+  const detailTabValue = extraTabItems.some((item) => item.value === detailTab)
     ? detailTab
     : 'info';
+  const detailTabItems: TabItem[] = [
+    {
+      value: 'info',
+      label: view === 'lot' ? t.detailTabs.info : t.detailTabs.stockInfo,
+      content: detailTabValue === 'info' ? detailPane() : null,
+    },
+    ...extraTabItems,
+  ];
 
   return (
     <>
