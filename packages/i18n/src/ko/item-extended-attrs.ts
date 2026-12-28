@@ -90,6 +90,7 @@ export const itemExtendedAttrs = {
       defaultMaterialLotSize: '자재 LOT 기본크기',
       defaultPackageUom: '패키징 단위 기본값',
       defaultPackageCount: 'LOT 당 패키징 수량 기본값',
+      cartLoadQty: '대차 적재 수량',
       serialControlType: '시리얼 관리 유형',
       shelfLifeManaged: '유효기한 관리',
       shelfLifeDays: '유효기한(일)',
@@ -107,6 +108,8 @@ export const itemExtendedAttrs = {
     },
     defaultPackageCountNote:
       '자재 관리 LOT 하나에 들어가는 패키징 개수입니다. 자재 LOT 기본크기를 이 수량으로 나눈 값이 소수 첫째 자리에서 끝나야 합니다. 패키징 단위와 수량을 모두 비우면 패키징 없이 LOT을 만듭니다.',
+    cartLoadQtyNote:
+      '대차 한 대에 싣는 수량입니다. 입력하면 자재 요청 수량을 이 수량의 배수로 올립니다. 비워 두면 소포장 단위로 올립니다. LOT 크기와 라벨은 달라지지 않습니다.',
     inspectionRequiredSyncNote:
       '검사 기준의 IQC 기본 생략 설정과 함께 바뀝니다. 이 품목에 오늘 적용되는 확정 IQC 검사 기준이 없으면 입하 때 검사를 생략합니다.',
     iqcPlanMissing: '확정된 IQC 검사 기준이 없어 입하 시 검사를 생략합니다.',
@@ -124,6 +127,7 @@ export const itemExtendedAttrs = {
       defaultLotStorageUomInvalid: 'LOT 보관 단위 기본값을 다시 선택해 주세요.',
       defaultProductionLotSizeInvalid: 'LOT 기본크기는 숫자로 입력해 주세요.',
       packagePair: '패키징 단위와 LOT 당 패키징 수량은 함께 입력하거나 함께 비워 주세요.',
+      cartLoadQtyInvalid: '대차 적재 수량은 0보다 큰 숫자로 입력해 주세요.',
       packageCountInvalid: 'LOT 당 패키징 수량은 1 이상의 정수로 입력해 주세요.',
       packageNotDivisible:
         '패키징 수량이 올바르지 않습니다. 자재 LOT 기본크기를 정확히 나눌 수 있는 값을 입력해 주세요.',

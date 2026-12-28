@@ -25,6 +25,8 @@ export const itemToAttrsFormValues = (item: Item): ItemAttrsFormValues => ({
     item.defaultPackageCount === null || item.defaultPackageCount === undefined
       ? ''
       : String(item.defaultPackageCount),
+  cartLoadQty:
+    item.cartLoadQty === null || item.cartLoadQty === undefined ? '' : String(item.cartLoadQty),
   serialControlTypeCode: item.serialControlTypeCode,
   shelfLifeManaged: item.shelfLifeDays !== null && item.shelfLifeDays !== undefined,
   shelfLifeDays:
@@ -48,6 +50,7 @@ export const toItemUpdate = (values: ItemAttrsFormValues, source: Item): ItemUpd
   const defaultProductionLotSize = values.defaultProductionLotSize.trim();
   const defaultPackageUomId = values.defaultPackageUomId.trim();
   const defaultPackageCount = values.defaultPackageCount.trim();
+  const cartLoadQty = values.cartLoadQty.trim();
   const storageConditionCode = values.storageConditionCode.trim();
   const openedShelfLifeHours = values.openedShelfLifeHours.trim();
 
@@ -61,6 +64,9 @@ export const toItemUpdate = (values: ItemAttrsFormValues, source: Item): ItemUpd
       defaultProductionLotSize === '' ? null : Number(defaultProductionLotSize),
     defaultPackageUomId: defaultPackageUomId === '' ? null : Number(defaultPackageUomId),
     defaultPackageCount: defaultPackageCount === '' ? null : Number(defaultPackageCount),
+    ...(source.cartLoadQty === undefined
+      ? {}
+      : { cartLoadQty: cartLoadQty === '' ? null : Number(cartLoadQty) }),
     serialControlTypeCode: values.serialControlTypeCode.trim(),
     shelfLifeDays: values.shelfLifeManaged ? Number(values.shelfLifeDays.trim()) : null,
     inspectionRequired: values.inspectionRequired,
@@ -81,6 +87,7 @@ export const isSameItemAttrsValues = (a: ItemAttrsFormValues, b: ItemAttrsFormVa
   a.defaultProductionLotSize === b.defaultProductionLotSize &&
   a.defaultPackageUomId === b.defaultPackageUomId &&
   a.defaultPackageCount === b.defaultPackageCount &&
+  a.cartLoadQty === b.cartLoadQty &&
   a.serialControlTypeCode === b.serialControlTypeCode &&
   a.shelfLifeManaged === b.shelfLifeManaged &&
   a.shelfLifeDays === b.shelfLifeDays &&

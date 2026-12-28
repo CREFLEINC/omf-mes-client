@@ -19,6 +19,7 @@ export interface ItemAttrsPaneProps {
   banner: ReactNode;
   isDirty: boolean;
   isSaving: boolean;
+  cartLoadUom?: string | undefined;
   onSave: () => void;
   onCancel: () => void;
   iqcPlanReady?: boolean;
@@ -40,6 +41,7 @@ export const ItemAttrsPane = ({
   banner,
   isDirty,
   isSaving,
+  cartLoadUom,
   onSave,
   onCancel,
   iqcPlanReady,
@@ -55,6 +57,7 @@ export const ItemAttrsPane = ({
   const inspectionId = useId();
   const negativeStockId = useId();
   const productionWarehouseId = useId();
+  const cartLoadQtyId = useId();
   const lotSizeLabel = lotSizeLabelOf(itemTypeCode);
   const lotStorageUomOptions: SelectOption[] = [
     { value: '', label: t.attrs.values.unspecified },
@@ -256,6 +259,30 @@ export const ItemAttrsPane = ({
                     value={productionWarehouse.value}
                     onChange={productionWarehouse.onChange}
                   />
+                ),
+              },
+            ]),
+        ...(cartLoadUom === undefined || !isMaterialItem
+          ? []
+          : [
+              {
+                id: cartLoadQtyId,
+                label: t.attrs.fields.cartLoadQty,
+                info: t.attrs.cartLoadQtyNote,
+                control: (
+                  <>
+                    <TextField
+                      size="sm"
+                      id={cartLoadQtyId}
+                      type="number"
+                      step="any"
+                      min={0}
+                      value={values.cartLoadQty}
+                      onChange={(event) => onChange({ cartLoadQty: event.target.value })}
+                      error={fieldErrors.cartLoadQty}
+                    />
+                    <span className="item-attrs-unit">{cartLoadUom}</span>
+                  </>
                 ),
               },
             ]),

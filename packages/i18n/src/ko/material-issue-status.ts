@@ -115,6 +115,7 @@ export const materialIssueStatus = {
       itemName: '품목명',
       location: '위치',
       requested: '요청',
+      cart: '대차',
       picked: '피킹',
       issued: '출고',
       outstanding: '미출고',

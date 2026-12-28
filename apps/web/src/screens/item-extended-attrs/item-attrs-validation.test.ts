@@ -258,3 +258,15 @@ describe('US5 패키징 기본값 검사', () => {
     expect(ITEM_ATTRS_FORM_FIELDS).toContain('defaultPackageCount');
   });
 });
+
+describe('대차 적재 수량', () => {
+  it.each(['', '24', '0.5'])('%s 은 받는다', (cartLoadQty) => {
+    expect(validateItemAttrsForm(withValues({ cartLoadQty }))).toEqual({});
+  });
+
+  it.each(['0', '-1', 'abc'])('%s 은 막는다', (cartLoadQty) => {
+    expect(validateItemAttrsForm(withValues({ cartLoadQty }))).toEqual({
+      cartLoadQty: '대차 적재 수량은 0보다 큰 숫자로 입력해 주세요.',
+    });
+  });
+});

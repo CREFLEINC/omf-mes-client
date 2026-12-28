@@ -40,6 +40,7 @@ describe('itemToAttrsFormValues', () => {
       defaultProductionLotSize: '500',
       defaultPackageUomId: '',
       defaultPackageCount: '',
+      cartLoadQty: '',
       serialControlTypeCode: 'NONE',
       shelfLifeManaged: true,
       shelfLifeDays: '30',
@@ -259,5 +260,24 @@ describe('US5-1 패키징 기본값 두 칸', () => {
 
     expect(body.defaultPackageUomId).toBeNull();
     expect(body.defaultPackageCount).toBeNull();
+  });
+});
+
+describe('대차 적재 수량', () => {
+  const carted: Item = { ...activeItem, cartLoadQty: 24 };
+
+  it('값을 폼으로 옮기고, 비우면 널로 보낸다', () => {
+    const values = itemToAttrsFormValues(carted);
+
+    expect(values.cartLoadQty).toBe('24');
+    expect(toItemUpdate(values, carted).cartLoadQty).toBe(24);
+    expect(toItemUpdate({ ...values, cartLoadQty: ' ' }, carted).cartLoadQty).toBeNull();
+    expect(isSameItemAttrsValues(values, { ...values, cartLoadQty: '30' })).toBe(false);
+  });
+
+  it('서버가 칸을 내려주지 않으면 저장 본문에 싣지 않는다', () => {
+    expect(toItemUpdate(itemToAttrsFormValues(activeItem), activeItem)).not.toHaveProperty(
+      'cartLoadQty',
+    );
   });
 });
