@@ -107,6 +107,8 @@ export interface PqcWebResultDrawerProps {
   target: InspectionRequestDetail;
   planVersion: PlanVersionView | null;
   editing: InspectionResultResponse | null;
+  /** 재검사면 앞 차수 결과. */
+  previousResultId?: number;
   round: number;
   rows: MeasurementRow[];
   xrfParts: readonly XrfPart[];
@@ -132,6 +134,7 @@ export const PqcWebResultDrawer = ({
   target,
   planVersion,
   editing,
+  previousResultId,
   round,
   rows,
   xrfParts,
@@ -307,6 +310,7 @@ export const PqcWebResultDrawer = ({
           ...toMeasurementInputs(rows, form.drafts, inspectedAt),
           ...xrfMeasurementsOf(xrfParts, form.xrf, inspectedAt),
         ],
+        previousResultId,
       }),
       next,
     );

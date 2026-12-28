@@ -122,6 +122,7 @@ export interface LotOqcDraft {
   measurements: InspectionMeasurementInput[] | undefined;
   inspectedAt: string;
   removal: RemovalInput | null;
+  changeReason?: string;
 }
 
 export const toLotOqcBody = (lookup: LotOqcLookup, draft: LotOqcDraft): LotOqcInspectionCreate => {
@@ -138,6 +139,7 @@ export const toLotOqcBody = (lookup: LotOqcLookup, draft: LotOqcDraft): LotOqcIn
       : { measurements: draft.measurements }),
     ...(defects.length === 0 ? {} : { defects }),
     ...(draft.judgment !== 'ACCEPTED' || draft.removal === null ? {} : draft.removal),
+    ...(draft.changeReason === undefined ? {} : { judgmentChangeReason: draft.changeReason }),
   };
 };
 

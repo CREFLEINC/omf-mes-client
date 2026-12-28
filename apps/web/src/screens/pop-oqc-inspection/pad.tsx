@@ -9,8 +9,10 @@ import {
   PuTextKeyboard,
   applyKeypadKey,
 } from '../../patterns/pop-uniform';
+import { JUDGMENT_CHANGE_REASON_MAX } from '../oqc-inspection/judgment-change';
 import type { ShipmentMeasurements } from '../oqc-inspection/shipment-measurements';
 import { DATA_TYPES } from '../pqc-inspection/measurement-draft';
+import { CHANGE_REASON_KEY } from './work-parts';
 
 const t = messages.popOqcInspection;
 const tu = messages.popUniform;
@@ -71,6 +73,16 @@ export const measurementPadTarget = (
     },
   };
 };
+
+export const changeReasonPadTarget = (value: string, set: (next: string) => void): PadTarget => ({
+  key: CHANGE_REASON_KEY,
+  label: messages.oqcInspection.result.judgmentChange.reason,
+  numeric: false,
+  value,
+  set: (next) => {
+    if (next.length <= JUDGMENT_CHANGE_REASON_MAX) set(next);
+  },
+});
 
 export const isTextPad = (target: PadTarget | null): boolean => target !== null && !target.numeric;
 

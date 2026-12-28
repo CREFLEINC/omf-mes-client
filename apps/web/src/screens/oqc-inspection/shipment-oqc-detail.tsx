@@ -24,6 +24,7 @@ import {
 import { ReplacedDispositions } from './replaced-dispositions';
 import { LotJudgmentChip, OverviewChip, portionsText, replacedText } from './shipment-oqc-parts';
 import { useShipmentOqcRequest, useShipmentRequestRef } from './shipment-oqc-queries';
+import { ShipmentChangeReasons } from './shipment-change-reasons';
 import { ShipmentResultDrawer } from './shipment-result-drawer';
 import { toStatusBadge } from './status-badge';
 import { formatDateTime } from './types';
@@ -367,6 +368,7 @@ export const ShipmentOqcDetail = ({
           canDelete={false}
           inactiveLotIds={replaced.map((lot) => lot.lotId)}
         />
+        <ShipmentChangeReasons results={results} />
       </section>
 
       <ReplacedDispositions nonconformances={replacedNonconformances} />

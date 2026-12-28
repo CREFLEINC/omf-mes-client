@@ -1,8 +1,12 @@
+import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { PopSelect } from '../../patterns/pop-select';
-import { PuTiles, puCx } from '../../patterns/pop-uniform';
+import { PuInput, PuTiles, puCx } from '../../patterns/pop-uniform';
+import { JUDGMENT_CHANGE_REASON_MAX } from '../oqc-inspection/judgment-change';
 import { judgeOf } from './judgment';
+
+const tChange = messages.oqcInspection.result.judgmentChange;
 
 export interface PopFact {
   label: string;
@@ -65,6 +69,14 @@ export interface PopReasonPick {
   onChange: (code: string) => void;
 }
 
+export const CHANGE_REASON_KEY = 'judgment-change-reason';
+
+/** 불합격 항목이 있는데 합격을 골랐을 때의 사유 — 필요 없으면 null. */
+export interface PopChangeReason {
+  value: string;
+  onChange: (reason: string) => void;
+}
+
 export const PopJudgmentPanel = <V extends string>({
   label,
   codes,
@@ -73,6 +85,9 @@ export const PopJudgmentPanel = <V extends string>({
   disabled,
   onChange,
   reason,
+  changeReason,
+  isChangeTarget,
+  onChangeFocus,
 }: {
   label: string;
   codes: readonly V[];
@@ -81,6 +96,9 @@ export const PopJudgmentPanel = <V extends string>({
   disabled: boolean;
   onChange: (code: V) => void;
   reason: PopReasonPick | null;
+  changeReason: PopChangeReason | null;
+  isChangeTarget: boolean;
+  onChangeFocus: () => void;
 }) => (
   <section className="oqc-judge" aria-label={label}>
     <div className="row">
@@ -115,6 +133,32 @@ export const PopJudgmentPanel = <V extends string>({
       <p className={puCx('hint', reason.error !== null && 'is-bad')}>
         <b>{reason.label}</b> {reason.error ?? reason.hint}
       </p>
+    )}
+    {changeReason !== null && (
+      <label className="row">
+        <span className="pu-label">
+          {tChange.reason}
+          <span className="req" aria-hidden>
+            *
+          </span>
+        </span>
+        <PuInput
+          data-pad-key={CHANGE_REASON_KEY}
+          aria-label={tChange.reason}
+          aria-required
+          autoComplete="off"
+          placeholder={tChange.reasonPlaceholder}
+          maxLength={JUDGMENT_CHANGE_REASON_MAX}
+          value={changeReason.value}
+          disabled={disabled}
+          target={isChangeTarget}
+          need={changeReason.value.trim() === ''}
+          onFocus={onChangeFocus}
+          onChange={(event) => {
+            changeReason.onChange(event.target.value);
+          }}
+        />
+      </label>
     )}
   </section>
 );

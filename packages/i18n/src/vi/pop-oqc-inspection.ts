@@ -218,6 +218,8 @@ export const popOqcInspection = {
         judgment: 'Hãy chọn đánh giá.',
         reason:
           'Kết quả này thay đổi đánh giá Không đạt hoặc Giữ lại. Hãy chọn lý do kiểm tra lại.',
+        changeReason:
+          'Có hạng mục không đạt nhưng đánh giá là Đạt. Hãy nhập lý do thay đổi đánh giá.',
         noLots: 'Chưa có LOT nào được lấy nên không thể đánh giá.',
         skipped: 'Yêu cầu này đã đóng do bỏ qua OQC. Không thêm kết quả.',
         completed: 'Đánh giá đã được xác nhận khi hoàn tất xuất hàng. Không thêm kết quả.',

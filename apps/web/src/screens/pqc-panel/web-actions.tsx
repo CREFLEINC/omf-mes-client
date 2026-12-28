@@ -47,6 +47,8 @@ export const WebActions = ({
 }: WebActionsProps) => {
   const [asking, setAsking] = useState(false);
   const [changeReason, setChangeReason] = useState('');
+  // 재검사가 앞 차수의 사유를 이어 쓰지 않게 확정·의뢰가 바뀌면 비운다.
+  useEffect(() => setChangeReason(''), [isConfirmed, confirmInfo.inspectionRequestNo]);
   const reasonMissing = needsChangeReason && changeReason.trim() === '';
   const canAsk = lockedReason === null && confirmBlockedReason === null && !isSending;
   // 결과 창 [판정 확정]은 확인 창 없이 바로 확정한다 — IQC 와 같다(#493).

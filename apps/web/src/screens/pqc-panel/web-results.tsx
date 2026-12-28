@@ -15,6 +15,8 @@ export interface PqcWebResultsProps {
   confirmed: boolean;
   addBlockedReason: string | null;
   onAdd: () => void;
+  /** 확정된 의뢰의 [재검사 추가] — 앞 결과는 두고 새 차수를 만든다. */
+  onReinspect: () => void;
 }
 
 export const PqcWebResults = ({
@@ -23,6 +25,7 @@ export const PqcWebResults = ({
   confirmed,
   addBlockedReason,
   onAdd,
+  onReinspect,
 }: PqcWebResultsProps) => {
   const qty = (value: number): string =>
     uomCode === null ? formatQty(value) : `${formatQty(value)} ${uomCode}`;
@@ -86,6 +89,12 @@ export const PqcWebResults = ({
       width: '110px',
       render: (row) => row.inspectorName ?? '-',
     },
+    {
+      key: 'remarks',
+      header: t.columns.remarks,
+      width: '240px',
+      render: (row) => (row.remarks === undefined || row.remarks === '' ? '-' : row.remarks),
+    },
   ];
 
   const sorted = [...rounds].sort((a, b) => a.inspectionRound - b.inspectionRound);
@@ -95,18 +104,17 @@ export const PqcWebResults = ({
       <div className="detail-section-head">
         <h3>{t.title}</h3>
         <span className="detail-section-count">{t.count(rounds.length)}</span>
-        {confirmed ? null : (
-          <span className="detail-section-end" title={addBlockedReason ?? undefined}>
-            <Button
-              size="md"
-              disabled={addBlockedReason !== null}
-              leadingIcon={<Icon name="add" size={18} aria-hidden />}
-              onClick={onAdd}
-            >
-              {t.add}
-            </Button>
-          </span>
-        )}
+        <span className="detail-section-end" title={addBlockedReason ?? undefined}>
+          <Button
+            size="md"
+            variant={confirmed ? 'outlined' : 'filled'}
+            disabled={addBlockedReason !== null}
+            leadingIcon={<Icon name="add" size={18} aria-hidden />}
+            onClick={confirmed ? onReinspect : onAdd}
+          >
+            {confirmed ? t.reinspect : t.add}
+          </Button>
+        </span>
       </div>
       <ListTable
         label={t.heading(rounds.length)}

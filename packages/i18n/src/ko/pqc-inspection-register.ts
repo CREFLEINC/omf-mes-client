@@ -127,6 +127,7 @@ export const pqcInspectionRegister = {
       count: (count: number): string => `(${String(count)}건)`,
       heading: (count: number): string => `검사 결과 ${String(count)}건`,
       add: '검사 결과 추가',
+      reinspect: '재검사 추가',
       columns: {
         round: '차수',
         judgment: '판정',
@@ -136,6 +137,7 @@ export const pqcInspectionRegister = {
         held: '보류',
         inspectedAt: '검사일시',
         inspector: '검사자',
+        remarks: '비고',
       },
       round: (round: number): string => `${String(round)}차`,
       empty: '등록된 검사 결과가 없습니다.',

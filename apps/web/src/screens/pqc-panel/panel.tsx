@@ -70,6 +70,7 @@ import {
   xrfSummaryOf,
 } from '../parts-iqc-inspection/xrf';
 import { PqcWebResults } from './web-results';
+import { needsAcceptReason } from './web-steps';
 import { WebSummary } from './web-summary';
 
 const t = messages.pqcInspection;
@@ -151,6 +152,7 @@ export const PqcPanel = ({
   const [webDrawer, setWebDrawer] = useState<{
     editing: InspectionResultResponse | null;
     round: number;
+    previousResultId?: number;
   } | null>(null);
   const [drawerDirty, setDrawerDirty] = useState(false);
   const saveIntent = useRef<SaveIntent>('submit');
@@ -207,6 +209,8 @@ export const PqcPanel = ({
       void Promise.all([
         queryClient.refetchQueries({ queryKey: pqcPanelKeys.rounds(inspectionRequestId) }),
         queryClient.refetchQueries({ queryKey: pqcPanelKeys.allMeasurements }),
+        // 재검사는 확정된 의뢰를 다시 진행으로 연다 — 옛 «완료»를 보고 확정이 막히지 않게 함께 읽는다.
+        queryClient.refetchQueries({ queryKey: pqcInspectionKeys.detail(inspectionRequestId) }),
       ]).then(() => setConfirmPending(true));
       return;
     }
@@ -463,7 +467,12 @@ export const PqcPanel = ({
           });
     const needsChangeReason =
       savedJudgment === 'ACCEPTED' &&
-      xrfJudgmentOf(xrfSummaryOf(xrfParts, savedXrf)) === 'REJECTED';
+      needsAcceptReason(
+        savedQty,
+        rows.some((row) => savedDrafts[row.key]?.judgment === 'REJECTED') ||
+          xrfJudgmentOf(xrfSummaryOf(xrfParts, savedXrf)) === 'REJECTED',
+        planVersion.data?.acceptanceNumber ?? null,
+      );
     const confirmWeb = (changeReason: string): void => {
       if (draftRound === null || lockedReason !== null || webConfirmBlocked !== null) return;
       if (awaiting !== null) return;
@@ -487,6 +496,7 @@ export const PqcPanel = ({
             ...xrfMeasurementsOf(xrfParts, savedXrf, draftRound.inspectedAt),
           ],
           ...(needsChangeReason ? { judgmentChangeReason: changeReason } : {}),
+          previousResultId: draftRound.previousResultId,
         }),
       );
       waitFor(RESULT_STATUS.confirmed);
@@ -509,7 +519,21 @@ export const PqcPanel = ({
     const openDrawer = (editing: InspectionResultResponse | null): void => {
       clearRejection();
       setDrawerDirty(false);
-      setWebDrawer({ editing, round: editing?.inspectionRound ?? nextRound });
+      setWebDrawer({
+        editing,
+        round: editing?.inspectionRound ?? nextRound,
+        previousResultId: editing?.previousResultId,
+      });
+    };
+    const openReinspection = (): void => {
+      if (latestRound === null) return;
+      clearRejection();
+      setDrawerDirty(false);
+      setWebDrawer({
+        editing: null,
+        round: nextRound,
+        previousResultId: latestRound.inspectionResultId,
+      });
     };
     const confirmRejected =
       rejection !== null && rejectedStatusCode === RESULT_STATUS.confirmed ? rejection : null;
@@ -539,6 +563,7 @@ export const PqcPanel = ({
           confirmed={isConfirmed}
           addBlockedReason={addBlockedReason}
           onAdd={() => openDrawer(draftToResume)}
+          onReinspect={openReinspection}
         />
 
         {confirmRejected !== null && (
@@ -580,6 +605,7 @@ export const PqcPanel = ({
             target={target}
             planVersion={planVersion.data ?? null}
             editing={webDrawer.editing}
+            previousResultId={webDrawer.previousResultId}
             round={webDrawer.round}
             rows={webDrawer.editing === null ? blankRows : rows}
             xrfParts={xrfParts}
@@ -603,6 +629,7 @@ export const PqcPanel = ({
               if (awaiting !== null) return;
               saveIntent.current = intent;
               setIsSaved(false);
+              setIsJustConfirmed(false);
               submitter.enqueue('', body);
               waitFor(RESULT_STATUS.draft);
             }}

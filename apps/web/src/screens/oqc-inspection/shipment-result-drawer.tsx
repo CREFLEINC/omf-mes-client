@@ -51,12 +51,14 @@ import {
 } from '../parts-iqc-inspection/inbound-attachments';
 import { PlanNote, TIME_LABELS } from '../parts-iqc-inspection/inspection-detail';
 import {
+  acceptanceOf,
   kindOf,
   defectItemCountOf,
   suggestedJudgmentOf,
   type JudgmentInput,
 } from '../parts-iqc-inspection/judgment';
 import { overriddenLotsOf } from '../parts-iqc-inspection/lot-judgment';
+import { splitJudgmentReason, withJudgmentReason } from '../parts-iqc-inspection/judgment-reason';
 import { LotMatchField } from '../parts-iqc-inspection/lot-match-field';
 import {
   judgmentInputOf as sharedJudgmentInputOf,
@@ -79,6 +81,7 @@ import {
 } from '../parts-iqc-inspection/xrf';
 import { useXrfReports } from '../parts-iqc-inspection/xrf-report';
 import { XrfSection } from '../parts-iqc-inspection/xrf-section';
+import { JudgmentChange } from './judgment-change';
 import { SerialJudgments } from './serial-judgments';
 import { toSerialInputs, type SerialRow } from './serials';
 import { ruleCodeOf, type PickedLotView } from './shipment-oqc';
@@ -185,6 +188,7 @@ export const ShipmentResultDrawer = (props: ShipmentResultDrawerProps) => {
             drawings={drawings.data ?? []}
             measured={resultId === null ? [] : (measured.data ?? [])}
             storedDefects={storedResult.data?.defects ?? []}
+            storedRemarks={storedResult.data?.remarks ?? ''}
             save={save}
             onDirtyChange={setDirty}
             onCancel={requestClose}
@@ -230,6 +234,7 @@ interface FormProps extends ShipmentResultDrawerProps {
   drawings: { attachmentId: number; blob: Blob }[];
   measured: readonly Measured[];
   storedDefects: readonly { defectCodeId: number; defectQty: number; defectDescription?: string }[];
+  storedRemarks: string;
   save: ReturnType<typeof useSaveShipmentResult>;
   onDirtyChange: (dirty: boolean) => void;
   onCancel: () => void;
@@ -252,6 +257,7 @@ const ShipmentResultForm = ({
   drawings,
   measured,
   storedDefects,
+  storedRemarks,
   save,
   onDirtyChange,
   onCancel,
@@ -275,6 +281,8 @@ const ShipmentResultForm = ({
   );
   const initialReason = editing?.reinspectionReasonCode ?? null;
   const [reason, setReason] = useState<string | null>(initialReason);
+  const [stored] = useState(() => splitJudgmentReason(storedRemarks));
+  const [changeReason, setChangeReason] = useState(stored.reason);
   const [serialRows, setSerialRows] = useState<SerialRow[]>([]);
   const [initialDefects] = useState(() => toDefectRows(storedDefects));
   const [defectRows, setDefectRows] = useState<DefectRowDraft[]>(initialDefects);
@@ -341,6 +349,14 @@ const ShipmentResultForm = ({
   const itemsPending = !noPlan && suggested === null;
   const overall = chosen === '' ? null : (chosen ?? suggested);
   const rejected = overall === 'REJECTED';
+  // 시료를 다 재지 않아 자동 판정이 비어도, 이미 허용 수를 넘었으면 불합격 항목이다.
+  const hasRejectedItem =
+    suggested === 'REJECTED' ||
+    input.dimensions.some((each, index) => {
+      const item = dimensions[index];
+      return item !== undefined && each.outCount > acceptanceOf(item, versionAcceptance);
+    });
+  const needsChangeReason = overall === 'ACCEPTED' && hasRejectedItem;
   const defectChoices = useDefectChoices(version?.inspectionPlanVersionId ?? null, rejected);
 
   const [inspectedDate = '', inspectedTimeRaw = ''] = form.inspectedAt.split('T');
@@ -377,6 +393,7 @@ const ShipmentResultForm = ({
     matchDirty ||
     reason !== initialReason ||
     chosen !== initialChosen ||
+    changeReason !== stored.reason ||
     !sameDefectRows(defectRows, initialDefects) ||
     serialRows.length > 0 ||
     staged.files.length > 0;
@@ -397,11 +414,15 @@ const ShipmentResultForm = ({
     manualUnjudged.length > 0 ||
     xrfInvalid ||
     (rejected && hasIncompleteDefectRow(defectRows)) ||
-    (needsReason && reason === null);
+    (needsReason && reason === null) ||
+    (needsChangeReason && changeReason.trim() === '');
 
   const submit = async (): Promise<void> => {
     if (blocked || overall === null) return;
     const inspectedAt = toOffset(form.inspectedAt);
+    const remarks = needsChangeReason
+      ? withJudgmentReason(changeReason, stored.remarks)
+      : stored.remarks;
     const variables: SaveShipmentResultVariables = {
       inspectionRequestId,
       uomId,
@@ -415,6 +436,8 @@ const ShipmentResultForm = ({
         overall === 'REJECTED' && !sameDefectRows(defectRows, initialDefects)
           ? toDefectInputs(defectRows)
           : undefined,
+      ...(needsChangeReason ? { judgmentChangeReason: changeReason.trim() } : {}),
+      ...(remarks === storedRemarks ? {} : { remarks }),
       editing:
         editing === null
           ? null
@@ -427,6 +450,7 @@ const ShipmentResultForm = ({
   const clearForm = () => {
     change(emptyForm(form.inspectedAt));
     setChosen(null);
+    setChangeReason('');
     setDefectRows([]);
   };
 
@@ -686,6 +710,12 @@ const ShipmentResultForm = ({
               {d.itemsOptional}
             </p>
           ) : null}
+          <JudgmentChange
+            needsReason={needsChangeReason}
+            reason={changeReason}
+            onReasonChange={setChangeReason}
+            disabled={save.isSaving}
+          />
           {rejected && (
             <DefectReasonRows
               choices={defectChoices}

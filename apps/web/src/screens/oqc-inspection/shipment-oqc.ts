@@ -163,6 +163,9 @@ export interface ShipmentResultInput {
   reinspectionReasonCode: string | null;
   measurements?: readonly MeasurementInput[];
   defects?: readonly { defectCodeId: number; defectQty: number; defectDescription?: string }[];
+  judgmentChangeReason?: string;
+  /** 수정 본문에는 사유 칸이 없어 비고로 싣는다. */
+  remarks?: string;
 }
 
 export const toShipmentResultBody = (
@@ -193,6 +196,9 @@ export const toShipmentResultBody = (
   ...(input.defects === undefined || input.defects.length === 0
     ? {}
     : { defects: [...input.defects] }),
+  ...(input.judgmentChangeReason === undefined
+    ? {}
+    : { judgmentChangeReason: input.judgmentChangeReason }),
 });
 
 export const toShipmentResultUpdateBody = (
@@ -206,6 +212,7 @@ export const toShipmentResultUpdateBody = (
     : { reinspectionReasonCode: input.reinspectionReasonCode }),
   ...(input.measurements === undefined ? {} : { measurements: [...input.measurements] }),
   ...(input.defects === undefined ? {} : { defects: [...input.defects] }),
+  ...(input.remarks === undefined ? {} : { remarks: input.remarks }),
 });
 
 export type ShipmentRuleCode =

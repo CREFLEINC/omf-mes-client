@@ -50,6 +50,7 @@ const ROUND = {
 
 interface RenderOptions {
   skipped?: boolean;
+  completed?: boolean;
   rounds?: object[] | (() => object[]);
   roundsFail?: boolean;
   holdSave?: boolean;
@@ -82,7 +83,9 @@ const renderScreen = (options: RenderOptions = {}) => {
       return jsonResponse(
         options.skipped === true
           ? { ...REQUEST, statusCode: 'SKIPPED', skipBasisCode: 'DEFAULT' }
-          : REQUEST,
+          : options.completed === true
+            ? { ...REQUEST, statusCode: 'COMPLETED' }
+            : REQUEST,
       );
     if (path === '/trace/lots') {
       const lotNo = url.searchParams.get('lotNo');
@@ -376,6 +379,56 @@ describe('PqcInspectionRegisterScreen (W-03-11)', () => {
       overallJudgmentCode: 'ACCEPTED',
     });
     await waitFor(() => expect(queueQueries.length).toBeGreaterThan(before));
+  });
+
+  it('#533 허용 수를 넘긴 불합격 수량을 합격으로 확정하려면 판정 변경 사유를 넣어야 한다', async () => {
+    const user = userEvent.setup();
+    const { saves } = renderScreen({
+      rounds: [{ ...READY_ROUND, acceptedQty: 4, rejectedQty: 1 }],
+    });
+    const pane = await openRequest(user);
+
+    const confirm = pane.getByRole('button', { name: web.actions.confirm });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    await user.click(confirm);
+    const dialog = within(await screen.findByRole('dialog'));
+    const send = dialog.getByRole('button', { name: messages.judgmentConfirm.confirm });
+    expect(send).toBeDisabled();
+    await user.type(
+      dialog.getByRole('textbox', {
+        name: new RegExp(messages.oqcInspection.result.judgmentChange.reason, 'u'),
+      }),
+      '재측정 결과 이상 없음',
+    );
+    await user.click(send);
+
+    await waitFor(() => expect(saves).toHaveLength(1));
+    expect(await saves[0]?.json()).toMatchObject({
+      statusCode: 'CONFIRMED',
+      overallJudgmentCode: 'ACCEPTED',
+      judgmentChangeReason: '재측정 결과 이상 없음',
+    });
+  });
+
+  it('#533 확정된 의뢰는 [재검사 추가]로 앞 차수를 이은 새 결과를 만든다', async () => {
+    const user = userEvent.setup();
+    const { saves } = renderScreen({
+      completed: true,
+      rounds: [{ ...READY_ROUND, statusCode: 'CONFIRMED' }],
+    });
+    const pane = await openRequest(user);
+
+    const reinspect = await pane.findByRole('button', { name: web.results.reinspect });
+    await waitFor(() => expect(reinspect).toBeEnabled());
+    expect(pane.queryByRole('button', { name: web.results.add })).toBeNull();
+    await user.click(reinspect);
+    const drawer = within(await screen.findByRole('dialog', { name: td.addTitle(2) }));
+    await fillRequired(user, drawer);
+    await waitFor(() => expect(drawer.getByRole('button', { name: td.save })).toBeEnabled());
+    await user.click(drawer.getByRole('button', { name: td.save }));
+
+    await waitFor(() => expect(saves).toHaveLength(1));
+    expect(await saves[0]?.json()).toMatchObject({ statusCode: 'DRAFT', previousResultId: 9101 });
   });
 
   it('결과 창 [판정 확정]은 작성중으로 저장한 뒤 확인 창 없이 바로 확정한다 — IQC 와 같다(#493)', async () => {

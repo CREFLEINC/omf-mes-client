@@ -2,6 +2,7 @@ import { TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId } from 'react';
 
+import { splitJudgmentReason } from '../parts-iqc-inspection/judgment-reason';
 import { FieldLabel } from './field-label';
 import {
   formatMicro,
@@ -57,6 +58,11 @@ export const needsJudgmentChangeReason = (
   judgment: string,
   expected: ExpectedJudgment | null,
 ): boolean => expected !== null && judgment !== '' && judgment !== expected;
+
+export const JudgmentReasonNote = ({ remarks }: { remarks: string | null | undefined }) => {
+  const { reason } = splitJudgmentReason(remarks);
+  return reason === '' ? null : <p className="field-note">{t.recorded(reason)}</p>;
+};
 
 export interface JudgmentChangeProps {
   needsReason: boolean;
