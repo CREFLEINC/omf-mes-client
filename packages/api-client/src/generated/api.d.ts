@@ -70708,6 +70708,11 @@ export interface components {
        */
       shopfloorReceiptPartial?: number;
       /**
+       * @description 모바일 반납 입고 — 생산 POP 반납 자재 목록에서 미입고량(fieldReturnPendingQty)이 양수인 LOT 수. 단말 공장 전체에서 세며 단말 창고가 있으면 그 창고에서 출고된 LOT만 센다. 일부 입고한 LOT도 남은 양이 있으면 한 건이다.
+       * @example 2
+       */
+      materialReturn?: number;
+      /**
        * @description 모바일 제품 출하 피킹 — 오늘 출하일 · 이행 공장 = 단말 공장 · 피킹 미완료 출하지시.
        * @example 3
        */

@@ -84,6 +84,7 @@ export const homeScreens: HomeScreen[] = [
   {
     to: '/material-return',
     warehouseTypes: [PRODUCTION_WAREHOUSE],
+    countKeys: ['materialReturn'],
     label: messages.materialReturn.pda.title,
     icon: 'assignment_return',
     description: messages.materialReturn.pda.menuDescription,
