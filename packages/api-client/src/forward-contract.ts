@@ -742,7 +742,6 @@ export interface ForwardPaths {
           dueTo?: string;
           q?: string;
           lineQ?: string;
-          itemQ?: string;
           sort?: 'due';
         };
       };

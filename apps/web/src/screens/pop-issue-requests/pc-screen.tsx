@@ -12,22 +12,28 @@ import {
   PcSearchTools,
   PcSection,
   PcSelect,
+  PcSplit,
+  rowsBefore,
   usePaused,
   usePcPage,
+  usePcRowKeys,
   usePcShortcuts,
 } from '../../patterns/pop-pc';
 import { PuScreen } from '../../patterns/pop-uniform';
+import { issueRequestRowOf } from '../pop-home/issue-requests';
 import { useLocationNames } from '../pop-location-label/use-location-names';
 import type { UnitPeriod } from '../pop-work-history/period';
 import { PeriodField } from '../pop-work-history/period-field';
-import { requestItemColumns } from './columns';
-import { REQUEST_STATES, requestItemRowsOf } from './model';
-import { issueRequestKeys, SEARCH_MAX_LENGTH, useRequestList } from './queries';
+import { issueRequestColumns } from './columns';
+import { RequestItemsPane } from './items-pane';
+import { REQUEST_STATES } from './model';
+import { issueRequestKeys, SEARCH_MAX_LENGTH, useRequestDetail, useRequestList } from './queries';
 
 const t = messages.popIssueRequests;
 const home = messages.popChrome.home;
 const stock = messages.popStockInquiry;
 
+const ROW_PAUSE_MS = 120;
 const SEARCH_PAUSE_MS = 250;
 
 const useSettled = (value: string): string =>
@@ -39,20 +45,25 @@ export const PcIssueRequests = ({ warehouseId }: { warehouseId: number | null })
   const [state, setState] = useState<PickingOrderProgress>('OPEN');
   const [due, setDue] = useState<UnitPeriod | null>(null);
   const [line, setLine] = useState('');
-  const [item, setItem] = useState('');
   const [q, setQ] = useState('');
+  const [selectedId, setSelectedId] = useState<number | null>(null);
 
   const lineQ = useSettled(line);
-  const itemQ = useSettled(item);
   const settledQ = useSettled(q);
-  const criteria = { progress: state, due, lineQ, itemQ, q: settledQ };
-  const page = usePcPage(criteria);
+  const criteria = { progress: state, due, lineQ, q: settledQ };
+  const page = usePcPage(criteria, () => {
+    setSelectedId(null);
+  });
   const list = useRequestList(warehouseId, criteria, page);
   const rows = useMemo(() => {
     const today = plantToday();
 
-    return (list.data?.orders ?? []).flatMap((order) => requestItemRowsOf(order, { today, itemQ }));
-  }, [list.data, itemQ]);
+    return (list.data?.orders ?? []).map((order) => issueRequestRowOf(order, today));
+  }, [list.data]);
+  const openRow = rows.find((row) => row.pickingOrderId === selectedId);
+  const openId = openRow?.pickingOrderId ?? null;
+  const isSettling = usePaused(openId, ROW_PAUSE_MS) !== openId;
+  const detail = useRequestDetail(isSettling ? null : openId);
 
   const refresh = (): void => {
     void queryClient.invalidateQueries({ queryKey: issueRequestKeys.all });
@@ -62,18 +73,16 @@ export const PcIssueRequests = ({ warehouseId }: { warehouseId: number | null })
     setState('OPEN');
     setDue(null);
     setLine('');
-    setItem('');
     setQ('');
     page.onPage(1);
   };
 
   usePcShortcuts({ F8: refresh });
-
-  const countOf = ({ orders, total }: NonNullable<typeof list.data>): string => {
-    const requests = home.issueCount(total);
-
-    return orders.length === total ? t.counts(requests, rows.length) : requests;
-  };
+  usePcRowKeys({
+    ids: rows.map((row) => row.pickingOrderId),
+    current: openId,
+    onMove: setSelectedId,
+  });
 
   return (
     <main className="pop-ui pu-wh psi-screen" aria-label={t.title}>
@@ -84,7 +93,10 @@ export const PcIssueRequests = ({ warehouseId }: { warehouseId: number | null })
             label={t.state}
             value={state}
             options={REQUEST_STATES.map((value) => ({ value, text: t.states[value] }))}
-            onChange={setState}
+            onChange={(next) => {
+              setState(next);
+              setSelectedId(null);
+            }}
           />
           <PeriodField
             label={home.issueDue}
@@ -95,14 +107,6 @@ export const PcIssueRequests = ({ warehouseId }: { warehouseId: number | null })
             }}
           />
           <PcSearchField label={t.line} value={line} isSide onChange={setLine} onSubmit={refresh} />
-          <PcSearchField
-            label={t.item}
-            placeholder={t.itemSearch}
-            value={item}
-            isSide
-            onChange={setItem}
-            onSubmit={refresh}
-          />
           <PcSearchField
             label={stock.search.label}
             placeholder={t.search}
@@ -118,39 +122,52 @@ export const PcIssueRequests = ({ warehouseId }: { warehouseId: number | null })
           />
         </div>
 
-        <PcSection
-          title={t.list}
-          head={
-            list.data === undefined ? null : <span className="psi-note">{countOf(list.data)}</span>
-          }
-          pages={<PcPageNav of={page} total={list.data?.total} />}
-        >
-          <PcGrid
-            key={[state, due?.from, due?.to, lineQ, itemQ, settledQ, page.page].join('|')}
-            label={t.list}
-            storageKey="omf-mes:pop-pc:columns:issue-request-item-places"
-            columns={requestItemColumns(placeNameOf)}
-            rows={rows}
-            rowKey={(row) => row.key}
-            rowClass={(row) =>
-              row.isFirst && row !== rows[0] ? 'is-fixed is-rack-start' : 'is-fixed'
-            }
-            isLoading={warehouseId !== null && list.isPending}
-            empty={
-              warehouseId === null ? (
-                stock.empty.awaitingWarehouse
-              ) : list.isError ? (
-                <PcLoadFailed
-                  title={home.issueFailed}
-                  retryLabel={stock.retry}
-                  onRetry={() => void list.refetch()}
-                />
-              ) : (
-                t.empty
+        <PcSplit axis="y" name="issue-requests">
+          <PcSection
+            title={t.list}
+            head={
+              list.data === undefined ? null : (
+                <span className="psi-note">{home.issueCount(list.data.total)}</span>
               )
             }
+            pages={<PcPageNav of={page} total={list.data?.total} />}
+          >
+            <PcGrid
+              key={[state, due?.from, due?.to, lineQ, settledQ, page.page].join('|')}
+              label={t.list}
+              storageKey="omf-mes:pop-pc:columns:issue-request-list"
+              columns={issueRequestColumns(rowsBefore(page))}
+              rows={rows}
+              rowKey={(row) => String(row.pickingOrderId)}
+              isCurrent={(row) => row.pickingOrderId === openId}
+              revealKey={openId}
+              onRowClick={(row) => {
+                setSelectedId(row.pickingOrderId);
+              }}
+              isLoading={warehouseId !== null && list.isPending}
+              empty={
+                warehouseId === null ? (
+                  stock.empty.awaitingWarehouse
+                ) : list.isError ? (
+                  <PcLoadFailed
+                    title={home.issueFailed}
+                    retryLabel={stock.retry}
+                    onRetry={() => void list.refetch()}
+                  />
+                ) : (
+                  t.empty
+                )
+              }
+            />
+          </PcSection>
+          <RequestItemsPane
+            key={openId}
+            request={openRow}
+            detail={detail}
+            isSettling={isSettling}
+            placeNameOf={placeNameOf}
           />
-        </PcSection>
+        </PcSplit>
       </PuScreen>
     </main>
   );
