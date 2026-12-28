@@ -5,6 +5,8 @@ export const popUniform: Translated<typeof ko.popUniform> = {
   scan: {
     ready: 'Chờ quét',
     done: 'Đã quét',
+    checking: 'Đang kiểm tra',
+    checkingMore: (count: number): string => `Đang kiểm tra, chờ ${String(count)}`,
     manual: 'Nhập tay',
     search: 'Tìm',
     clear: 'Xóa giá trị quét',

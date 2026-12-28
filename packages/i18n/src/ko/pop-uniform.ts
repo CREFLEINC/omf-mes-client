@@ -7,6 +7,8 @@ export const popUniform = {
   scan: {
     ready: '스캔 대기',
     done: '스캔 완료',
+    checking: '확인 중',
+    checkingMore: (count: number): string => `확인 중, 대기 ${String(count)}건`,
     manual: '직접 입력',
     search: '검색',
     clear: '스캔 값 지우기',

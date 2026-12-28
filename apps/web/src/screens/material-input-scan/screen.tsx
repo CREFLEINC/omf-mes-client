@@ -79,7 +79,7 @@ import {
   type StockLeft,
 } from './scan';
 import { ScanField, type ScanOutcomeView } from './scan-field';
-import { useScanLookup } from './scan-queries';
+import { ScanTimeoutError, useScanLookup } from './scan-queries';
 import {
   dropQty,
   EMPTY_QTY_DRAFTS,
@@ -186,6 +186,21 @@ interface LocalRecord {
   occurredAt: string;
 }
 
+interface QueuedScan {
+  code: string;
+  inputPath?: InputPath;
+  inProcessQty?: number;
+}
+
+const MISSED_KINDS: readonly ScanOutcome['kind'][] = [
+  'blocked-status',
+  'blocked-lifecycle',
+  'material-scan-off',
+  'rejected',
+  'ambiguous',
+  'not-found',
+];
+
 export const MaterialInputScanScreen = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -209,6 +224,19 @@ export const MaterialInputScanScreen = () => {
 
   const [draft, setDraft] = useState<ScanDraft>(EMPTY_SCAN_DRAFT);
   const scan = useScanLookup();
+  const clearOutcome = (): void => {
+    if (!scan.isPending) scan.reset();
+  };
+  const [scanQueue, setScanQueue] = useState<readonly QueuedScan[]>([]);
+  const [missedCodes, setMissedCodes] = useState<readonly string[]>([]);
+  const markMissed = (codes: readonly string[]): void => {
+    setMissedCodes((prev) => [...new Set([...prev, ...codes])]);
+  };
+  const enqueueScan = (next: QueuedScan): void => {
+    setMissedCodes((prev) => prev.filter((code) => code !== next.code));
+    if (scan.isPending && scan.variables.code === next.code) return;
+    setScanQueue((prev) => (prev.some((one) => one.code === next.code) ? prev : [...prev, next]));
+  };
   const statusLabels = useLotStatusLabels();
   const describeFourMType = useFourMChangeTypeLabels();
   const workOrderProcess = usePopWorkOrderProcess(workOrderId);
@@ -265,8 +293,8 @@ export const MaterialInputScanScreen = () => {
     setQtyDrafts((prev) => writeQty(prev, lotId, left !== null && left > 0 ? qtyText(left) : ''));
   };
 
-  const handleScan = (code: string, inputPath?: InputPath, inProcessQty?: number): void => {
-    if (!flushAuto()) return;
+  const startScan = ({ code, inputPath, inProcessQty }: QueuedScan): boolean => {
+    if (!flushAuto()) return false;
     scan.mutate(
       {
         draft,
@@ -278,7 +306,13 @@ export const MaterialInputScanScreen = () => {
         ...(inProcessQty === undefined ? {} : { inProcessQty }),
       },
       {
+        onError: () => {
+          markMissed([code, ...live.current.scanQueue.map((one) => one.code)]);
+          setScanQueue([]);
+        },
         onSuccess: (outcome) => {
+          if (MISSED_KINDS.includes(outcome.kind) && live.current.scanQueue.length > 0)
+            markMissed([code]);
           if (outcome.kind === 'material' || outcome.kind === 'mold') setToastOutcome(outcome);
           setDraft((prev) => applyScan(prev, outcome));
           if (
@@ -314,6 +348,7 @@ export const MaterialInputScanScreen = () => {
         },
       },
     );
+    return true;
   };
 
   const dropMaterial = (lotId: number): void => {
@@ -426,7 +461,7 @@ export const MaterialInputScanScreen = () => {
     ]);
     setQtyDrafts((prev) => dropQty(prev, lotId));
     disarm(lotId);
-    scan.reset();
+    clearOutcome();
     return true;
   };
 
@@ -460,14 +495,26 @@ export const MaterialInputScanScreen = () => {
     return true;
   };
 
-  const live = useRef({ beginInput, armedLotIds });
-  live.current = { beginInput, armedLotIds };
+  const live = useRef({ beginInput, armedLotIds, scanQueue });
+  live.current = { beginInput, armedLotIds, scanQueue };
 
   const flushAuto = (): boolean => {
     if (pendingInput === null) return true;
 
     return sendPending({ ...pendingInput, qty: readQty(qtyDrafts, pendingInput.material.lotId) });
   };
+
+  useEffect(() => {
+    const [next] = scanQueue;
+    if (next === undefined || scan.isPending) return;
+    if (startScan(next)) {
+      setScanQueue((prev) => prev.slice(1));
+      return;
+    }
+    markMissed(scanQueue.map((one) => one.code));
+    setScanQueue([]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 대기 줄이나 조회 상태가 바뀔 때만 다음 스캔을 시작한다
+  }, [scanQueue, scan.isPending]);
 
   const undoAuto = (): void => {
     if (pendingInput === null) return;
@@ -545,7 +592,7 @@ export const MaterialInputScanScreen = () => {
     ]);
     setQtyDrafts((prev) => dropQty(prev, lotId));
     disarm(lotId);
-    scan.reset();
+    clearOutcome();
     const next = pendingMaterials.find((candidate) => candidate.lotId !== lotId);
     if (next !== undefined) setSelectedLotId(next.lotId);
     setLastInputLotId(lotId);
@@ -662,7 +709,11 @@ export const MaterialInputScanScreen = () => {
   const outcomeView: ScanOutcomeView | null = scan.isError
     ? {
         tone: 'error',
-        text: outbox.isOnline ? t.scan.outcomes.failed : t.scan.outcomes.offline,
+        text: !outbox.isOnline
+          ? t.scan.outcomes.offline
+          : scan.error instanceof ScanTimeoutError
+            ? t.scan.outcomes.timedOut
+            : t.scan.outcomes.failed,
       }
     : outcome === undefined
       ? null
@@ -1112,13 +1163,13 @@ export const MaterialInputScanScreen = () => {
         : `sent-${String(lastInputLotId)}`;
   const cancelEntry = (entry: InputEntry): void => {
     if (entry.state === 'sent') {
-      scan.reset();
+      clearOutcome();
       setCancelLotId(entry.lotId);
     } else if (entry.lotId === autoLotId) undoAuto();
     else removeMaterial(entry.lotId);
   };
   const selectEntry = (lotId: number): void => {
-    scan.reset();
+    clearOutcome();
     if (isWorkerMissing) {
       openWorkerDialog();
 
@@ -1162,7 +1213,7 @@ export const MaterialInputScanScreen = () => {
     !scanOff &&
     !isNotStarted;
   const openWipPick = (): void => {
-    scan.reset();
+    clearOutcome();
     if (isWorkerMissing) {
       openWorkerDialog();
 
@@ -1241,8 +1292,11 @@ export const MaterialInputScanScreen = () => {
             label={t.scanned.materialsLabel}
           >
             <ScanField
-              isScanning={scan.isPending}
-              onScan={handleScan}
+              isScanning={scan.isPending || scanQueue.length > 0}
+              waitingCount={Math.max(0, scanQueue.length - (scan.isPending ? 0 : 1))}
+              onScan={(code) => {
+                enqueueScan({ code });
+              }}
               outcome={outcomeView}
               focusRequest={scanFocusRequest}
               isLocked={isWorkerMissing || scanOff}
@@ -1257,6 +1311,24 @@ export const MaterialInputScanScreen = () => {
                 ) : undefined
               }
             >
+              {missedCodes.length > 0 && (
+                <PuNote
+                  tone="bad"
+                  live
+                  action={
+                    <PuButton
+                      size="sm"
+                      onClick={() => {
+                        setMissedCodes([]);
+                      }}
+                    >
+                      {t.scan.outcomes.dismissMissed}
+                    </PuButton>
+                  }
+                >
+                  {t.scan.outcomes.missed(missedCodes.length, missedCodes.join(', '))}
+                </PuNote>
+              )}
               {isInputOnlyDone && (
                 <div className="mi-role-done">
                   <PuNote tone="ok">
@@ -1469,7 +1541,13 @@ export const MaterialInputScanScreen = () => {
           }}
           onPick={(picked) => {
             setWipPickOpen(false);
-            handleScan(picked.lotNo, 'LIST', picked.inProcessQty ?? undefined);
+            enqueueScan({
+              code: picked.lotNo,
+              inputPath: 'LIST',
+              ...(picked.inProcessQty === null || picked.inProcessQty === undefined
+                ? {}
+                : { inProcessQty: picked.inProcessQty }),
+            });
           }}
         />
       )}
