@@ -427,7 +427,7 @@ export const LotDispositionActions = ({
           open
           itemTypeCodes={STOCK_SCOPE_ITEM_TYPES[scope]}
           decisionId={disposal.dispositionDecisionId}
-          lotId={disposal.lotId}
+          lotId={disposal.lotId ?? (target !== null && 'lotId' in target ? target.lotId : null)}
           onClose={() => {
             setDisposal(null);
           }}

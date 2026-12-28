@@ -7,6 +7,7 @@ type GoodsIssueLine = components['schemas']['GoodsIssueLine'];
 
 export interface DisposalTarget {
   dispositionDecisionId: number;
+  nonconformanceId: number;
   nonconformanceNo: string | null;
   dispositionTypeCode: string;
   decisionQty: number;
@@ -21,6 +22,7 @@ export interface DisposalTarget {
 
 export const toDisposalTarget = (data: DispositionDecisionResponse): DisposalTarget => ({
   dispositionDecisionId: data.dispositionDecisionId,
+  nonconformanceId: data.nonconformanceId,
   nonconformanceNo: data.nonconformanceNo ?? null,
   dispositionTypeCode: data.dispositionTypeCode,
   decisionQty: data.decisionQty,
@@ -84,6 +86,15 @@ export const totalQtyOf = (targets: readonly DisposalTarget[]): number | null =>
   if (targets.some((target) => target.uomId !== first.uomId)) return null;
 
   return targets.reduce((sum, target) => sum + target.decisionQty, 0);
+};
+
+/** 한 전표의 출고 줄 수량을 단위별로 더한다 — LOT 이 여럿이면 줄도 여럿이다. */
+export const lineQtysOf = (
+  lines: readonly GoodsIssueLine[],
+): { uomId: number; issueQty: number }[] => {
+  const byUom = new Map<number, number>();
+  for (const line of lines) byUom.set(line.uomId, (byUom.get(line.uomId) ?? 0) + line.issueQty);
+  return [...byUom].map(([uomId, issueQty]) => ({ uomId, issueQty }));
 };
 
 export const quotedReason = (targets: readonly DisposalTarget[]): string => {

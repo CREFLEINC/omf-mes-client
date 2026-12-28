@@ -9,6 +9,7 @@ const t = messages.productDisposalRequest.placement;
 
 const target = (over: Partial<DisposalTarget> = {}): DisposalTarget => ({
   dispositionDecisionId: 7001,
+  nonconformanceId: 3001,
   nonconformanceNo: 'NC-2026-0071',
   dispositionTypeCode: 'SCRAP',
   decisionQty: 40,

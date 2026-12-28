@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { InfoTip } from '../../patterns/info-tip';
 import { SaveErrorBanner } from '../../patterns/master';
+import { expandTargets } from './decision-lots';
 import { apiErrorText } from './error-text';
 import { useIssueReasonCodes, useIssueTypeCodes, useItemNames, useUomLookup } from './lookups';
 import {
@@ -13,9 +14,10 @@ import {
   type DisposalBatchItem,
   type DisposalBatchOutcome,
 } from './mutations';
-import { resolvePlacements } from './placement';
+import { resolvePlacements, type PlacementResult } from './placement';
 import {
   useApprovalRoute,
+  useDecisionLots,
   useDisposalPartners,
   useDisposalTargets,
   useLotPlacements,
@@ -31,7 +33,7 @@ import {
 import { RequestPane } from './request-pane';
 import { SubmitConfirmDialog } from './submit-confirm-dialog';
 import { TargetList } from './target-list';
-import { quotedReason } from './types';
+import { quotedReason, type DisposalTarget } from './types';
 
 const t = messages.productDisposalRequest;
 
@@ -112,12 +114,34 @@ export const DisposalRequestDialog = ({
     setSelected((current) => current.filter((id) => present.has(id)));
   }, [rows, list.data]);
 
-  const lotIds = useMemo(
-    () => targets.map((target) => target.lotId).filter((id): id is number => id !== null),
-    [targets],
-  );
+  const bundleIds = targets
+    .filter((target) => target.lotId === null)
+    .map((target) => target.nonconformanceId);
+  const decisionLots = useDecisionLots(bundleIds);
+  const lotIds = [
+    ...new Set([
+      ...targets.map((target) => target.lotId).filter((id): id is number => id !== null),
+      ...bundleIds.flatMap((id) => {
+        const query = decisionLots.lotsOf(id);
+        return query.kind === 'loaded' ? query.lots.map((lot) => lot.lotId) : [];
+      }),
+    ]),
+  ];
   const placements = useLotPlacements(lotIds);
-  const placement = resolvePlacements(targets, placements.entriesOf);
+
+  /** 판정을 LOT 줄로 펴고 그 LOT 들의 자리를 찾는다. */
+  const resolveLines = (
+    of: readonly DisposalTarget[],
+  ): { lines: readonly DisposalTarget[]; placement: PlacementResult } => {
+    const expanded = expandTargets(of, decisionLots.lotsOf, placements.entriesOf);
+    return expanded.kind === 'blocked'
+      ? { lines: of, placement: expanded }
+      : {
+          lines: expanded.targets,
+          placement: resolvePlacements(expanded.targets, placements.entriesOf),
+        };
+  };
+  const { lines, placement } = resolveLines(targets);
 
   const write = useDisposalRequestMutation({
     onSuccess: () => {
@@ -144,12 +168,12 @@ export const DisposalRequestDialog = ({
   const submitLock =
     requestLockReason(gate) ?? (placement.kind === 'blocked' ? placement.reason : undefined);
 
-  const qtyText = confirmSummary(targets);
+  const qtyText = confirmSummary(lines);
 
   const submitRequest = (): void => {
     if (placement.kind !== 'resolved') return;
 
-    const issue = toGoodsIssueCreate({ ...gate, placement });
+    const issue = toGoodsIssueCreate({ ...gate, targets: lines, placement });
     const approval = toApprovalRequestCreate(draft);
 
     if (issue === null || approval === null) return;
@@ -161,10 +185,10 @@ export const DisposalRequestDialog = ({
 
     const items: DisposalBatchItem[] = [];
     for (const target of targets) {
-      const seat = resolvePlacements([target], placements.entriesOf);
+      const { lines: own, placement: seat } = resolveLines([target]);
       const one =
         seat.kind === 'resolved'
-          ? toGoodsIssueCreate({ ...gate, isSaving: false, targets: [target], placement: seat })
+          ? toGoodsIssueCreate({ ...gate, isSaving: false, targets: own, placement: seat })
           : null;
       if (one === null) return;
       items.push({
@@ -201,6 +225,11 @@ export const DisposalRequestDialog = ({
     if (write.isSaving || batch.isRunning) return;
     write.reset();
     onClose();
+  };
+
+  const refetchPlacements = (): void => {
+    decisionLots.refetch();
+    placements.refetch();
   };
 
   const fixedTargetMissing = decisionId !== null && list.data !== undefined && targets.length === 0;
@@ -350,7 +379,7 @@ export const DisposalRequestDialog = ({
               variant={placement.isRetryable === true ? 'error' : 'info'}
               action={
                 placement.isRetryable === true ? (
-                  <Button variant="outlined" size="sm" onClick={placements.refetch}>
+                  <Button variant="outlined" size="sm" onClick={refetchPlacements}>
                     {messages.common.retry}
                   </Button>
                 ) : undefined

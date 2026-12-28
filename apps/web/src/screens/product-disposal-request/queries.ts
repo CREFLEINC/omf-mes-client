@@ -12,6 +12,7 @@ import {
   ISSUE_TYPE_OTHER,
   ROUTE_LOOKUP_APPROVAL_TYPE,
 } from './codes';
+import type { DecisionLot } from './decision-lots';
 import { ISSUE_STATUS_REGISTERED } from './issue-state';
 import type { PlacementEntry } from './placement';
 import {
@@ -42,6 +43,8 @@ export const disposalRequestKeys = {
   partners: () => ['product-disposal-request', 'partners'] as const,
   route: () => ['product-disposal-request', 'route'] as const,
   placement: (lotId: number) => ['product-disposal-request', 'placement', lotId] as const,
+  decisionLots: (nonconformanceId: number) =>
+    ['product-disposal-request', 'decision-lots', nonconformanceId] as const,
   history: (
     page: number,
     itemTypeCodes: readonly string[] | undefined,
@@ -165,6 +168,52 @@ export const useLotPlacements = (lotIds: readonly number[]): PlacementLookup => 
   };
 
   return byLot;
+};
+
+export type DecisionLotsQuery =
+  { kind: 'pending' } | { kind: 'failed' } | { kind: 'loaded'; lots: readonly DecisionLot[] };
+
+export interface DecisionLotsLookup {
+  lotsOf: (nonconformanceId: number) => DecisionLotsQuery;
+  refetch: () => void;
+}
+
+export const useDecisionLots = (nonconformanceIds: readonly number[]): DecisionLotsLookup => {
+  const { client } = useApiClient();
+  const ids = [...new Set(nonconformanceIds)];
+
+  const results = useQueries({
+    queries: ids.map((nonconformanceId) => ({
+      queryKey: disposalRequestKeys.decisionLots(nonconformanceId),
+      queryFn: async ({ signal }): Promise<readonly DecisionLot[]> => {
+        const data = await runRequest(() =>
+          client.GET('/quality/nonconformances/{nonconformanceId}', {
+            params: { path: { nonconformanceId } },
+            signal,
+          }),
+        );
+
+        return data.lots.map((lot) => ({
+          lotId: lot.lotId,
+          lotNo: lot.lotNo ?? null,
+          affectedQty: lot.affectedQty,
+        }));
+      },
+    })),
+  });
+
+  return {
+    lotsOf: (nonconformanceId) => {
+      const result = results[ids.indexOf(nonconformanceId)];
+
+      if (result === undefined || result.isPending) return { kind: 'pending' };
+      if (result.isError) return { kind: 'failed' };
+      return { kind: 'loaded', lots: result.data };
+    },
+    refetch: () => {
+      for (const result of results) void result.refetch();
+    },
+  };
 };
 
 export type PlacementQuery =
@@ -414,10 +463,26 @@ export const useScrapDecisionLots = (
         ),
       );
 
+      const bundles = await Promise.all(
+        data.items
+          .filter((item) => item.lotId == null)
+          .map((item) =>
+            runRequest(() =>
+              client.GET('/quality/nonconformances/{nonconformanceId}', {
+                params: { path: { nonconformanceId: item.nonconformanceId } },
+                signal,
+              }),
+            ),
+          ),
+      );
+
       return [
-        ...new Set(
-          data.items.map((item) => item.lotId).filter((id): id is number => typeof id === 'number'),
-        ),
+        ...new Set([
+          ...data.items
+            .map((item) => item.lotId)
+            .filter((id): id is number => typeof id === 'number'),
+          ...bundles.flatMap((bundle) => bundle.lots.map((lot) => lot.lotId)),
+        ]),
       ];
     },
   });
