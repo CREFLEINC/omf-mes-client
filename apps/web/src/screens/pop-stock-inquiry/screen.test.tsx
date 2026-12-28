@@ -967,6 +967,10 @@ describe('P-06-02 재고 조회', () => {
       await expectSent({ stock: 'ALL', page: '1' });
 
       await screen.findByRole('cell', { name: '1열 1단' });
+      const headers = within(screen.getByRole('table', { name: t.locationTable.stockTitle }))
+        .getAllByRole('columnheader')
+        .map((each) => each.textContent);
+      expect(headers[headers.indexOf(t.detail.quality) + 1]).toBe(t.detail.lotNo);
       await user.click(navOf(t.locationTable.stockTitle).getByRole('button', { name: nav.next }));
       await expectSent({ stock: 'ALL', page: '2' });
       expect(await screen.findByRole('cell', { name: '101' })).toBeInTheDocument();

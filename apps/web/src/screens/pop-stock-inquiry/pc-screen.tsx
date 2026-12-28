@@ -1168,13 +1168,6 @@ const PcStockBalances = ({
       title: ({ stock }) => stock?.itemName,
       render: ofStock((stock) => stock.itemName),
     },
-    {
-      key: 'lotNo',
-      header: t.detail.lotNo,
-      width: 300,
-      title: ({ stock }) => stock?.lotNo,
-      render: ofStock(lotNoCell),
-    },
     qtyColumn(
       'available',
       t.columns.available,
@@ -1194,6 +1187,13 @@ const PcStockBalances = ({
       ofStock((stock) => uomOf(stock.uomId)),
     ),
     { key: 'quality', header: t.detail.quality, width: 90, render: ofStock(qualityCell) },
+    {
+      key: 'lotNo',
+      header: t.detail.lotNo,
+      width: 300,
+      title: ({ stock }) => stock?.lotNo,
+      render: ofStock(lotNoCell),
+    },
     pcMidColumn(
       'lotCreatedAt',
       t.detail.lotCreatedAt,
