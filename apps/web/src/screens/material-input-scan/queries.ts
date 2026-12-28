@@ -281,6 +281,7 @@ const fetchWipCandidates = (
   workOrderId: number,
   sort: WipCandidateSort,
   producedOn: string | null,
+  signal?: AbortSignal,
 ): Promise<WipCandidateListResponse> =>
   runRequest(() =>
     client.GET('/production/work-orders/{workOrderId}/wip-candidates', {
@@ -288,6 +289,7 @@ const fetchWipCandidates = (
         path: { workOrderId },
         query: { sort, ...(producedOn === null ? {} : { producedOn }) },
       },
+      signal,
     }),
   );
 
@@ -313,17 +315,23 @@ export const useWipCandidates = (
 
 export const useInProcessLeft = (
   workOrderId: number | null,
-): ((lotId: number) => Promise<StockLeft | null>) => {
+): ((lotId: number, signal?: AbortSignal) => Promise<StockLeft | null>) => {
   const { client } = useApiClient();
   const queryClient = useQueryClient();
 
-  return async (lotId) => {
+  return async (lotId, signal) => {
     if (workOrderId === null) return null;
+    const queryKey = materialInputScanKeys.wipCandidates(workOrderId, 'desc', null);
+    const stop = (): void => {
+      void queryClient.cancelQueries({ queryKey, exact: true });
+    };
+    signal?.addEventListener('abort', stop, { once: true });
     try {
       const data = await queryClient.fetchQuery({
-        queryKey: materialInputScanKeys.wipCandidates(workOrderId, 'desc', null),
+        queryKey,
         staleTime: 0,
-        queryFn: () => fetchWipCandidates(client, workOrderId, 'desc', null),
+        queryFn: ({ signal: querySignal }) =>
+          fetchWipCandidates(client, workOrderId, 'desc', null, querySignal),
       });
       const found = data.inProcessItems.find((item) => item.lotId === lotId);
 
@@ -332,22 +340,25 @@ export const useInProcessLeft = (
         : { remainingQty: found.remainingQty, lookedUpAt: new Date().toISOString() };
     } catch {
       return null;
+    } finally {
+      signal?.removeEventListener('abort', stop);
     }
   };
 };
 
 export const useInputCheck = (
   workOrderId: number | null,
-): ((lotId: number) => Promise<InputCheckVerdict | null>) => {
+): ((lotId: number, signal?: AbortSignal) => Promise<InputCheckVerdict | null>) => {
   const { client } = useApiClient();
   const queryClient = useQueryClient();
 
-  return async (lotId) => {
+  return async (lotId, signal) => {
     if (workOrderId === null) return null;
     try {
       const data = await runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}/input-check', {
           params: { path: { workOrderId }, query: { lotId } },
+          signal,
         }),
       );
       if (data.accepted) {

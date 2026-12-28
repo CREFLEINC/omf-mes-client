@@ -24,6 +24,7 @@ const NOTE_TONE = { success: 'ok', warning: 'warn', error: 'bad' } as const;
 
 export interface ScanFieldProps {
   isScanning: boolean;
+  waitingCount?: number;
   onScan: (code: string) => void;
   outcome: ScanOutcomeView | null;
   focusRequest?: number;
@@ -37,6 +38,7 @@ export interface ScanFieldProps {
 
 export const ScanField = ({
   isScanning,
+  waitingCount = 0,
   onScan,
   outcome,
   focusRequest = 0,
@@ -57,7 +59,7 @@ export const ScanField = ({
   }, [isScanning, focusRequest, isLocked, isManualOpen]);
 
   const send = (raw: string): void => {
-    if (isScanning || isLocked) return;
+    if (isLocked) return;
 
     const code = normalizeScanCode(raw);
     if (code === null) return;
@@ -75,7 +77,12 @@ export const ScanField = ({
     scanner.submit(value);
   };
 
-  const isDone = outcome?.tone === 'success';
+  const readyText = !isScanning
+    ? u.scan.ready
+    : waitingCount > 0
+      ? u.scan.checkingMore(waitingCount)
+      : u.scan.checking;
+  const isDone = !isScanning && outcome?.tone === 'success';
   const problem = outcome !== null && outcome.tone !== 'success' ? outcome : null;
 
   return (
@@ -110,7 +117,7 @@ export const ScanField = ({
             />
           )}
           {lockedText === undefined && (
-            <span className="ready">{isDone ? u.scan.done : u.scan.ready}</span>
+            <span className="ready">{isDone ? u.scan.done : readyText}</span>
           )}
         </div>
         <PuButton

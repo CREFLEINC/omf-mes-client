@@ -72,6 +72,10 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
         `Hãy dùng trước vật tư có hạn sử dụng sớm hơn. Hạn sử dụng ${date}, tồn kho ${qty}`,
       rejected: (reason: string, lotNo: string): string => `${reason} (${lotNo})`,
       rejectedUnknown: 'LOT này không thể đưa vào lệnh sản xuất này.',
+      timedOut: 'Máy chủ không phản hồi nên đã dừng tra cứu. Vui lòng quét lại.',
+      missed: (count: number, codes: string): string =>
+        `${String(count)} lượt quét chưa xử lý được: ${codes}`,
+      dismissMissed: 'Xác nhận',
       failed: 'Không tra cứu được. Vui lòng quét lại.',
       offline: 'Mất kết nối nên không tra cứu được vật tư. Vui lòng quét lại khi có kết nối.',
       recorded: (item: string, qty: string): string => `Đưa vào ${item} ${qty}`,

@@ -1,7 +1,7 @@
 import { messages } from '@omf-mes/i18n';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   createStubFetch,
@@ -16,6 +16,7 @@ import {
   type PopIdentity,
 } from '../../patterns/pop-identity';
 import { lot, mold, receipt, receiptLineFixtures, WORK_ORDER_ID } from './fixtures';
+import { SCAN_TIMEOUT_MS } from './scan-queries';
 import { MaterialInputScanScreen } from './screen';
 import { SUBMIT, isPendingLot } from './test-helpers';
 import { PuToastHost } from '../../patterns/pop-uniform';
@@ -349,6 +350,104 @@ describe('MaterialInputScanScreen — 스캔', () => {
 
     releaseLots();
     await screen.findByText(t.scan.outcomes.material('예시 자재 A를'));
+  });
+
+  const renderHeld = (hold: (lotNo: string) => Promise<void> | undefined) => {
+    const asked: string[] = [];
+    const lots = [1, 2, 4].map((n) =>
+      lot({ lotId: 7300 + n, itemId: 7200 + n, lotNo: `SAMPLE-LOT-000${String(n)}` }),
+    );
+    const stub = createStubFetch([
+      ...receiptRoutes(),
+      {
+        match: (request) => isGet(request, LOTS_PATH),
+        respond: (request) => {
+          const params = new URL(request.url).searchParams;
+          const code = params.get('lotNo') ?? params.get('q');
+
+          return jsonResponse(listBody(lots.filter((one) => one.lotNo === code)));
+        },
+      },
+      moldsRoute([]),
+    ]);
+    const fetch: StubFetch = async (request) => {
+      if (isGet(request, LOTS_PATH)) {
+        const lotNo = new URL(request.url).searchParams.get('lotNo');
+        if (lotNo !== null) {
+          asked.push(lotNo);
+          await hold(lotNo);
+        }
+      }
+
+      return stub(request);
+    };
+    renderWithProviders(
+      <PopIdentityProvider value={{ ...UNKNOWN_POP_IDENTITY, workerNo: WORKER_NO }}>
+        <PuToastHost />
+        <MaterialInputScanScreen />
+      </PopIdentityProvider>,
+      { fetch, route: ROUTE },
+    );
+
+    return asked;
+  };
+
+  it('조회 중에 들어온 스캔은 순서대로 한 번씩 조회하고, 못 찾은 것이 있어도 다음을 처리한다', async () => {
+    const user = userEvent.setup();
+    let release = (): void => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const asked = renderHeld((lotNo) => (lotNo === 'SAMPLE-LOT-0001' ? held : undefined));
+
+    for (const code of [
+      'SAMPLE-LOT-0001',
+      'SAMPLE-LOT-0001',
+      'SAMPLE-LOT-0002',
+      'NO-SUCH-LOT',
+      'SAMPLE-LOT-0002',
+      'SAMPLE-LOT-0004',
+    ])
+      await scanCode(user, code);
+    expect(asked).toEqual(['SAMPLE-LOT-0001']);
+
+    release();
+
+    await waitFor(() => {
+      expect(scannedHas('SAMPLE-LOT-0004')).toBe(true);
+    });
+    expect(asked).toEqual(['SAMPLE-LOT-0001', 'SAMPLE-LOT-0002', 'NO-SUCH-LOT', 'SAMPLE-LOT-0004']);
+    expect(scannedHas('SAMPLE-LOT-0002')).toBe(true);
+    expect(screen.getByText(t.scan.outcomes.missed(1, 'NO-SUCH-LOT'))).toBeTruthy();
+  });
+
+  it('응답이 없으면 조회를 끊고 처리하지 못한 번호를 알린 뒤 다시 스캔을 받는다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      let isSilent = true;
+      const asked = renderHeld(() => (isSilent ? new Promise(() => undefined) : undefined));
+
+      await scanCode(user, 'SAMPLE-LOT-0001');
+      await scanCode(user, 'SAMPLE-LOT-0002');
+      await act(() => vi.advanceTimersByTimeAsync(SCAN_TIMEOUT_MS));
+
+      expect(
+        await screen.findByText(t.scan.outcomes.missed(2, 'SAMPLE-LOT-0001, SAMPLE-LOT-0002')),
+      ).toBeTruthy();
+      expect(screen.getByText(t.scan.outcomes.timedOut)).toBeTruthy();
+
+      isSilent = false;
+      await scanCode(user, 'SAMPLE-LOT-0002');
+
+      await waitFor(() => {
+        expect(scannedHas('SAMPLE-LOT-0002')).toBe(true);
+      });
+      expect(asked).toEqual(['SAMPLE-LOT-0001', 'SAMPLE-LOT-0002']);
+      expect(screen.getByText(t.scan.outcomes.missed(1, 'SAMPLE-LOT-0001'))).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('빈 값으로는 조회하지 않는다', async () => {

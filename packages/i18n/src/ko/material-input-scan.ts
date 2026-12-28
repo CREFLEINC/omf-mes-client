@@ -71,6 +71,10 @@ export const materialInputScan = {
       rejected: (reason: string, lotNo: string): string => `${reason} (${lotNo})`,
       rejectedUnknown: '이 작업지시에 투입할 수 없는 LOT입니다.',
       failed: '조회하지 못했습니다. 다시 스캔해 주세요.',
+      timedOut: '서버 응답이 없어 조회를 멈췄습니다. 다시 스캔해 주세요.',
+      missed: (count: number, codes: string): string =>
+        `처리하지 못한 스캔 ${String(count)}건: ${codes}`,
+      dismissMissed: '확인',
       offline: '연결이 끊겨 자재를 조회할 수 없습니다. 연결된 뒤 다시 스캔해 주세요.',
       recorded: (item: string, qty: string): string => `${item} ${qty} 투입`,
       overWipLeft: (left: string): string =>
