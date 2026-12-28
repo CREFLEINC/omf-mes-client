@@ -1,16 +1,18 @@
-import type { PickingOrderProgress } from '@omf-mes/api-client';
+import type { PickingOrderProgress, PickingProgressCounts } from '@omf-mes/api-client';
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { keepWhilePaging, type PcPageAt } from '../../patterns/pop-pc';
 import { runRequest } from '../../patterns/request';
 import type { Period } from '../pop-work-history/period';
+import type { RequestDirection } from './model';
 
 const REFRESH_MS = 60_000;
 
 export const SEARCH_MAX_LENGTH = 100;
 
 export interface RequestCriteria {
+  direction: RequestDirection;
   progress: PickingOrderProgress;
   due: Period | null;
   lineQ: string;
@@ -19,19 +21,30 @@ export interface RequestCriteria {
 
 export const issueRequestKeys = {
   all: ['pop-issue-requests'] as const,
-  list: (warehouseId: number | null, { progress, due, lineQ, q }: RequestCriteria) =>
-    ['pop-issue-requests', 'list', warehouseId, progress, due?.from, due?.to, lineQ, q] as const,
+  list: (warehouseId: number | null, { direction, progress, due, lineQ, q }: RequestCriteria) =>
+    [
+      'pop-issue-requests',
+      'list',
+      warehouseId,
+      direction,
+      progress,
+      due?.from,
+      due?.to,
+      lineQ,
+      q,
+    ] as const,
   detail: (pickingOrderId: number | null) =>
     ['pop-issue-requests', 'detail', pickingOrderId] as const,
 };
 
 export const useRequestList = (
   warehouseId: number | null,
-  { progress, due, lineQ, q }: RequestCriteria,
+  criteria: RequestCriteria,
   { page, size }: PcPageAt,
 ) => {
   const { client } = useApiClient();
-  const listKey = issueRequestKeys.list(warehouseId, { progress, due, lineQ, q });
+  const { direction, progress, due, lineQ, q } = criteria;
+  const listKey = issueRequestKeys.list(warehouseId, criteria);
 
   return useQuery({
     queryKey: [...listKey, page, size],
@@ -45,7 +58,8 @@ export const useRequestList = (
         client.GET('/logistics/picking-orders', {
           params: {
             query: {
-              warehouseId,
+              ...(direction === 'INCOMING' ? { toWarehouseId: warehouseId } : { warehouseId }),
+              ...(direction === 'LINE' ? {} : { withProgressCounts: true }),
               sourceDocumentTypeCode: 'MATERIAL_ISSUE_REQUEST',
               progress,
               ...(due === null ? {} : { dueFrom: due.from, dueTo: due.to }),
@@ -60,7 +74,9 @@ export const useRequestList = (
         }),
       );
 
-      return { orders: data.items, total: data.page.total };
+      const { progressCounts } = data as { progressCounts?: PickingProgressCounts };
+
+      return { orders: data.items, total: data.page.total, progressCounts };
     },
   });
 };

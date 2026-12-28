@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { findItems, packTextOf, requestItemsOf, type PickingOrderDetail } from './model';
+import {
+  findItems,
+  itemReceiptStateOf,
+  packTextOf,
+  requestItemsOf,
+  type PickingOrderDetail,
+} from './model';
 
 const line = (overrides: Record<string, unknown>) => ({
   pickingLineId: 1,
@@ -166,4 +172,23 @@ describe('출고 요청 품목과 위치', () => {
     expect(found('syn-703')).toEqual([703]);
     expect(found('')).toEqual([701, 702, 703]);
   });
+
+  it.each([
+    [null, null, null, 0, true, null],
+    [0, 0, 0, 10, false, null],
+    [10, 0, 10, 0, true, 'IN_TRANSIT'],
+    [10, 4, 6, 0, true, 'PARTIAL'],
+    [4, 4, 0, 6, false, 'PARTIAL'],
+    [4, 4, 0, 6, true, 'RECEIVED'],
+    [10, 0, 0, 0, true, 'RECEIVED'],
+  ])(
+    '보낸 %s, 받은 %s, 안 받은 %s, 남은 %s 의 수령 상태를 정한다',
+    (issuedQty, receivedQty, inTransitQty, remainingQty, isDone, expected) => {
+      const [row] = requestItemsOf(
+        detail({ items: [item(701, { issuedQty, receivedQty, inTransitQty, remainingQty })] }),
+      );
+
+      expect(row && itemReceiptStateOf(row, isDone)).toBe(expected);
+    },
+  );
 });
