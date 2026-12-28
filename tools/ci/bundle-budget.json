@@ -1,0 +1,24 @@
+[
+  {
+    "label": "관리웹",
+    "dist": "apps/web/dist",
+    "entry": "index.html",
+    "alsoLoaded": ["start-app", "i18n/src/ko/index.ts"],
+    "firstScreenJsLimit": 1700000,
+    "cssLimit": 1070000
+  },
+  {
+    "label": "POP",
+    "dist": "apps/web/dist-pop",
+    "entry": "pop.html",
+    "firstScreenJsLimit": 4100000,
+    "cssLimit": 1200000
+  },
+  {
+    "label": "PDA",
+    "dist": "apps/mobile/dist",
+    "entry": "index.html",
+    "firstScreenJsLimit": 2860000,
+    "cssLimit": 250000
+  }
+]
