@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 
 import { codeName, useLotHoldReasonOptions } from './options';
 import { useUomCodeOf, withUom } from './uoms';
-import { useLotActorOptions, useLotHolds } from './queries';
+import { useLotActorOptions, useLotHolds, useLotTimeline } from './queries';
+import { isManualRelease, type LotTimelineEntry } from './timeline';
 import type { LotHoldView } from './types';
 import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
@@ -26,15 +27,11 @@ const OneLine = ({ text }: { text: string }) => (
   </CutHint>
 );
 
-const MANUAL_RELEASE_REASONS: readonly string[] = [
-  'RETEST_PASS',
-  'RETEST_FAIL',
-  'INVESTIGATION_CLEARED',
-  'MANAGER_OVERRIDE',
-];
-
-const remarksOf = (row: LotHoldView): { held: string | null; released: string | null } =>
-  row.releaseReasonCode !== null && MANUAL_RELEASE_REASONS.includes(row.releaseReasonCode)
+const remarksOf = (
+  row: LotHoldView,
+  entries: readonly LotTimelineEntry[],
+): { held: string | null; released: string | null } =>
+  isManualRelease(row, entries)
     ? { held: null, released: row.remarks }
     : { held: row.remarks, released: null };
 
@@ -42,6 +39,7 @@ export const LotHoldDocuments = ({ lotId }: { lotId: number }) => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<LotPageSize>(100);
   const holds = useLotHolds(lotId, page, pageSize);
+  const timeline = useLotTimeline(lotId);
   const actors = useLotActorOptions(true);
   const reasons = useLotHoldReasonOptions();
   const uomCodeOf = useUomCodeOf();
@@ -113,7 +111,7 @@ export const LotHoldDocuments = ({ lotId }: { lotId: number }) => {
       key: 'remarks',
       header: t.holdDocuments.columns.remarks,
       render: (row) => {
-        const { held, released } = remarksOf(row);
+        const { held, released } = remarksOf(row, timeline.data?.entries ?? []);
         return (
           <div className="lot-hold-remarks">
             <OneLine text={held ?? EMPTY} />

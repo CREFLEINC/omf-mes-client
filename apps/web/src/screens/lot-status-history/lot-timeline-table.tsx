@@ -9,7 +9,7 @@ import {
   useLotHoldReleaseReasonOptions,
   type LotCodeOption,
 } from './options';
-import type { LotTimelineEntry } from './timeline';
+import { HOLD_RELEASE_TRANSITIONS, type LotTimelineEntry } from './timeline';
 import type { LotHoldEventView } from './types';
 import { useUomCodeOf, withUom } from './uoms';
 import { CutHint } from '../../patterns/cut-hint';
@@ -35,8 +35,6 @@ const heldOf = (entry: LotTimelineEntry): LotHoldEventView | undefined =>
     : entry.event.eventTypeCode === 'HELD'
       ? entry.event
       : undefined;
-
-const HOLD_RELEASE_TRANSITIONS: readonly string[] = ['C7', 'C8'];
 
 const releaseReasonOf = (entry: LotTimelineEntry): string | null => {
   if (entry.kind === 'hold') return entry.event.releaseReasonCode;
