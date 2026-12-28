@@ -6,6 +6,11 @@ import {
 } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
+import {
+  roundedDetailOf,
+  roundedRequestOf,
+  type RoundedRequestLine,
+} from '../../patterns/cart-load';
 import type { PackageFitNote } from '../../patterns/package-fit-tip';
 import { toPlantDateTimeParts } from '../../patterns/plant-time';
 import { destinationLocationLabel } from '../../patterns/system-location';
@@ -101,6 +106,7 @@ export interface ReplenishmentLineView {
   requested: number;
   required: number | null;
   packageQty: number | null;
+  cartLoadQty: number | null;
   picked: number;
   issued: number;
   shortage: number;
@@ -164,6 +170,7 @@ const toLineView = (raw: Line): ReplenishmentLineView => ({
   requested: raw.requestedQty,
   required: raw.requiredQty ?? null,
   packageQty: raw.packageQty ?? null,
+  cartLoadQty: raw.cartLoadQty ?? null,
   picked: raw.pickedQty ?? 0,
   issued: raw.issuedQty,
   shortage: (raw.shortageQty ?? 0) + (raw.dynamicShortageQty ?? 0),
@@ -251,30 +258,20 @@ export const parseQty = (text: string): number | null => {
   return Number.isFinite(value) ? value : null;
 };
 
+const roundedLineOf = (line: ReplenishmentLineView): RoundedRequestLine => ({
+  requestedQty: line.requested,
+  requiredQty: line.required,
+  packageQty: line.packageQty,
+  cartLoadQty: line.cartLoadQty,
+  uom: line.uomCode,
+});
+
 export const packageFitDetailOf = (line: ReplenishmentLineView): string | null =>
-  line.required === null || line.packageQty === null
-    ? null
-    : messages.packageFit.detail(
-        formatQty(line.required),
-        formatQty(line.requested),
-        formatQty(line.packageQty),
-        line.uomCode,
-      );
+  roundedDetailOf(roundedLineOf(line));
 
 export const packageFitNotesOf = (lines: readonly ReplenishmentLineView[]): PackageFitNote[] =>
   lines.flatMap((line) => {
-    if (line.required === null || line.packageQty === null) return [];
     const item = line.itemName === '' ? line.itemCode : line.itemName;
-    return [
-      {
-        item,
-        note: messages.packageFit.requested(
-          item,
-          formatQty(line.requested),
-          formatQty(line.required),
-          formatQty(line.packageQty),
-          line.uomCode,
-        ),
-      },
-    ];
+    const note = roundedRequestOf(item, roundedLineOf(line));
+    return note === null ? [] : [{ item, note }];
   });

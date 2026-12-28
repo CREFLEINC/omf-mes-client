@@ -1732,3 +1732,47 @@ describe('ItemExtendedAttrsScreen — 패키징 기본값 (US5)', () => {
     expect(savedBodies(requests)).toHaveLength(0);
   });
 });
+
+describe('ItemExtendedAttrsScreen 대차 적재 수량', () => {
+  const routesOf = (item: Item): StubRoute[] => [
+    {
+      match: (request) => isGet(request, `${ITEMS_PATH}/1001`),
+      respond: () =>
+        jsonResponse(
+          { item, editability: { codeEditable: false, reason: 'EDITABLE', referenceCount: 3 } },
+          { headers: { ETag: 'W/"7"' } },
+        ),
+    },
+    itemListRoute(),
+    uomsRoute(),
+    {
+      match: (request) => isPut(request, `${ITEMS_PATH}/1001`),
+      respond: () => jsonResponse(item, { headers: { ETag: 'W/"8"' } }),
+    },
+  ];
+
+  it('원자재에서 고쳐 저장하면 숫자로 실린다', async () => {
+    const { requests, user } = renderScreen(routesOf({ ...RAW_ITEM, cartLoadQty: null }));
+
+    await selectFirstItem(user);
+    await findAttrsPane();
+    await user.type(screen.getByLabelText('대차 적재 수량'), '24');
+    await user.click(screen.getByRole('button', { name: '저장' }));
+
+    await waitFor(() => {
+      expect(savedBodies(requests)).toHaveLength(1);
+    });
+    expect(savedBodies(requests)[0]).toMatchObject({ cartLoadQty: 24 });
+  });
+
+  it.each<[string, Item]>([
+    ['서버가 칸을 내려주지 않을 때', RAW_ITEM],
+    ['제품일 때', { ...RAW_ITEM, itemTypeCode: 'FINISHED', cartLoadQty: null }],
+  ])('%s 칸이 없다', async (_, item) => {
+    const { user } = renderScreen(routesOf(item));
+
+    await selectFirstItem(user);
+    await findAttrsPane();
+    expect(screen.queryByLabelText('대차 적재 수량')).not.toBeInTheDocument();
+  });
+});

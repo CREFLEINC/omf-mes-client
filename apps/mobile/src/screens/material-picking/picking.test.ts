@@ -587,6 +587,17 @@ describe('소포장 안내', () => {
     ).toEqual([messages.packageFit.picking('100', '250', 'EA')]);
   });
 
+  it('대차로 나르는 자재는 대차 대수를 알리고, 올린 줄이면 필요 수량도 알린다', () => {
+    const line = { plannedQty: 336, requiredQty: null, packageQty: null, cartLoadQty: 24 };
+    expect(packageNotesOf(line, null, 'EA', format)).toEqual(['대차 24 EA씩 14대']);
+    expect(packageNotesOf({ ...line, requiredQty: 321 }, null, 'EA', format)).toEqual([
+      '대차 24 EA씩 14대(필요 321 EA)',
+    ]);
+    expect(packageNotesOf({ ...line, plannedQty: 330 }, null, 'EA', format)).toEqual([
+      '대차 24 EA씩 13대 + 18 EA',
+    ]);
+  });
+
   it('스캔한 LOT 봉지가 요청 때 크기와 다르면 나뉘는 모양을 알린다', () => {
     expect(
       packageNotesOf({ plannedQty: 300, requiredQty: 250, packageQty: 100 }, 120, 'EA', format),

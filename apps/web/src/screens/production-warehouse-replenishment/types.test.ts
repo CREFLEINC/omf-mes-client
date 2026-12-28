@@ -11,6 +11,7 @@ const line = (overrides: Partial<ReplenishmentLineView>): ReplenishmentLineView 
   requested: 75,
   required: null,
   packageQty: null,
+  cartLoadQty: null,
   picked: 0,
   issued: 0,
   shortage: 0,

@@ -35,6 +35,7 @@ export interface ItemAttrsFormValues {
   defaultProductionLotSize: string;
   defaultPackageUomId: string;
   defaultPackageCount: string;
+  cartLoadQty: string;
   serialControlTypeCode: string;
   shelfLifeManaged: boolean;
   shelfLifeDays: string;
