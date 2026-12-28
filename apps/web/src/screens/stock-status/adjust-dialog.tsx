@@ -223,7 +223,7 @@ export const AdjustDialog = ({
           book?.lotNo ??
           (line.lotId === null ? null : (varianceNames.lots.get(line.lotId) ?? null)),
         uomId: line.uomId,
-        onHand: book?.onHand ?? null,
+        onHand: book?.onHand ?? (line.isFoundStock ? 0 : null),
         reserved: book?.reserved ?? 0,
         picked: book?.picked ?? 0,
         blocked: book?.blocked ?? 0,

@@ -88,6 +88,7 @@ const BASE_COUNT_LINE_VIEW: CountVarianceLineView = {
   uomId: 9601,
   systemQty: 100,
   varianceQty: -2,
+  isFoundStock: false,
   varianceReasonCode: null,
 };
 

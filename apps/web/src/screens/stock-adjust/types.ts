@@ -34,6 +34,7 @@ export interface CountVarianceLineView {
   uomId: number;
   systemQty: number | null;
   varianceQty: number;
+  isFoundStock: boolean;
   varianceReasonCode: string | null;
 }
 
@@ -47,6 +48,7 @@ export const toCountVarianceLineView = (
   uomId: data.uomId,
   systemQty: data.systemQty ?? null,
   varianceQty: data.varianceQty,
+  isFoundStock: data.countedQty > 0 && data.varianceQty === data.countedQty,
   varianceReasonCode: data.varianceReasonCode ?? null,
 });
 
