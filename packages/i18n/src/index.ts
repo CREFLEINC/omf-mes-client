@@ -63,6 +63,19 @@ export const packageUnitLabel = (unit: { uomCode: string; uomName?: string | nul
   return code === '' ? (unit.uomName?.trim() ?? '') : code;
 };
 
+export interface LocalizedName {
+  nameKo?: string | null;
+  nameVi?: string | null;
+}
+
+const NAME_FIELD: Record<Locale, keyof LocalizedName> = { ko: 'nameKo', vi: 'nameVi' };
+
+export const masterName = (names: LocalizedName, original: string): string => {
+  const localized = names[NAME_FIELD[active]]?.trim() ?? '';
+
+  return localized === '' ? original : localized;
+};
+
 export const messages: Messages = new Proxy({} as Messages, {
   get: (_target, key) => activeTexts()[key as keyof Messages],
   has: (_target, key) => key in activeTexts(),

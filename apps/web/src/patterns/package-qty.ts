@@ -1,4 +1,8 @@
+import { formatQty, roundQty } from '@omf-mes/domain';
 import { packageUnitLabel } from '@omf-mes/i18n';
+
+export { formatQty };
+
 export interface PackageQty {
   uomCode: string;
   uomName?: string | null;
@@ -6,17 +10,11 @@ export interface PackageQty {
   qtyPerPackage: number;
 }
 
-const PRECISION = 1e6;
-
-export const formatQty = (qty: number): string =>
-  qty.toLocaleString('ko-KR', { maximumFractionDigits: 6 });
-
 export const packageProduct = (count: number, qtyPerPackage: number): number =>
-  Math.round(count * qtyPerPackage * PRECISION) / PRECISION;
+  roundQty(count * qtyPerPackage);
 
 export const matchesPackage = (lotQty: number, pkg: PackageQty | null): boolean =>
-  pkg === null ||
-  Math.round(lotQty * PRECISION) / PRECISION === packageProduct(pkg.count, pkg.qtyPerPackage);
+  pkg === null || roundQty(lotQty) === packageProduct(pkg.count, pkg.qtyPerPackage);
 
 export const packageUnitName = (pkg: Pick<PackageQty, 'uomCode' | 'uomName'>): string =>
   packageUnitLabel(pkg);

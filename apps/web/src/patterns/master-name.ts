@@ -1,20 +1,6 @@
-import { activeLocale, type Locale, messages } from '@omf-mes/i18n';
+import { masterName, messages, type LocalizedName } from '@omf-mes/i18n';
 
-interface LocalizedName {
-  nameKo?: string | null;
-  nameVi?: string | null;
-}
-
-const FIELD: Record<Locale, keyof LocalizedName> = {
-  ko: 'nameKo',
-  vi: 'nameVi',
-};
-
-export const masterName = (names: LocalizedName, original: string): string => {
-  const localized = names[FIELD[activeLocale()]]?.trim() ?? '';
-
-  return localized === '' ? original : localized;
-};
+export { masterName };
 
 export const localName = <T extends string | null | undefined>(
   name: T,
