@@ -2,7 +2,13 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { appendPopDiag, startPopDiagWatch, timedFetch } from './pop-request-diag';
+import {
+  MEMORY_LOG_MS,
+  appendPopDiag,
+  popMemorySnapshot,
+  startPopDiagWatch,
+  timedFetch,
+} from './pop-request-diag';
 
 const T0 = Date.parse('2026-12-23T06:12:49.000Z');
 
@@ -104,7 +110,10 @@ describe('#2673 POP 네트워크 변화 · 화면 멈춤 기록', () => {
     vi.advanceTimersByTime(1_000);
     expect(log).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1_000);
-    expect(log).toHaveBeenCalledWith('pop-stall gapMs=4500', new Date(T0 + 5_500));
+    expect(log).toHaveBeenCalledWith(
+      expect.stringMatching(/^pop-stall gapMs=4500 hidden=/),
+      new Date(T0 + 5_500),
+    );
     stop();
   });
 
@@ -132,6 +141,95 @@ describe('#2673 POP 네트워크 변화 · 화면 멈춤 기록', () => {
       'pop-network online=false',
       'pop-network online=true',
     ]);
+  });
+});
+
+const MB = 1024 * 1024;
+
+const stubMemory = (memory: { usedJSHeapSize: number; jsHeapSizeLimit: number } | undefined) => {
+  Object.defineProperty(performance, 'memory', { configurable: true, value: memory });
+};
+
+const stubHidden = (hidden: boolean) => {
+  Object.defineProperty(document, 'visibilityState', {
+    configurable: true,
+    get: () => (hidden ? 'hidden' : 'visible'),
+  });
+};
+
+describe('#3125 POP 멈춤 기록에 메모리 · 요소 수 · 창 가림을 남긴다', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    stubMemory(undefined);
+    stubHidden(false);
+    document.body.innerHTML = '';
+  });
+
+  it('멈춤 줄에 창 가림 · 화면 메모리(MB) · 화면 요소 수를 붙인다', () => {
+    vi.useFakeTimers();
+    stubMemory({ usedJSHeapSize: 150.4 * MB, jsHeapSizeLimit: 4096 * MB });
+    stubHidden(true);
+    document.body.innerHTML = '<div><span></span><span></span></div>';
+    const nodes = document.getElementsByTagName('*').length;
+    const log = vi.fn();
+    const times = [T0, T0 + 60_000];
+    const stop = startPopDiagWatch({ log, now: () => times.shift() ?? T0 });
+
+    vi.advanceTimersByTime(1_000);
+    expect(log).toHaveBeenCalledWith(
+      `pop-stall gapMs=60000 hidden=true heapMB=150 heapLimitMB=4096 domNodes=${String(nodes)}`,
+      new Date(T0 + 60_000),
+    );
+    stop();
+  });
+
+  it('메모리 값을 못 읽는 화면이면 heap 항목만 빼고 남긴다', () => {
+    stubMemory(undefined);
+    stubHidden(false);
+
+    expect(popMemorySnapshot()).toBe(
+      `hidden=false domNodes=${String(document.getElementsByTagName('*').length)}`,
+    );
+  });
+
+  it('멈춤이 없어도 10분마다 pop-memory 를 남기고, 감시를 끄면 더 남기지 않는다', () => {
+    vi.useFakeTimers();
+    stubMemory({ usedJSHeapSize: 200 * MB, jsHeapSizeLimit: 4096 * MB });
+    const log = vi.fn();
+    const stop = startPopDiagWatch({ log, now: () => T0 });
+
+    vi.advanceTimersByTime(MEMORY_LOG_MS - 1);
+    expect(log).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls[0]?.[0]).toMatch(
+      /^pop-memory hidden=false heapMB=200 heapLimitMB=4096 domNodes=\d+$/,
+    );
+    expect(MEMORY_LOG_MS).toBe(10 * 60_000);
+
+    stop();
+    vi.advanceTimersByTime(MEMORY_LOG_MS * 3);
+    expect(log).toHaveBeenCalledTimes(1);
+  });
+
+  it('메모리 측정이 예외를 던져도 멈춤 기록은 남긴다', () => {
+    vi.useFakeTimers();
+    Object.defineProperty(performance, 'memory', {
+      configurable: true,
+      get: () => {
+        throw new Error('no memory');
+      },
+    });
+    const log = vi.fn();
+    const times = [T0, T0 + 9_000];
+    const stop = startPopDiagWatch({ log, now: () => times.shift() ?? T0 });
+
+    vi.advanceTimersByTime(1_000);
+    expect(log).toHaveBeenCalledWith(
+      expect.stringMatching(/^pop-stall gapMs=9000/),
+      new Date(T0 + 9_000),
+    );
+    stop();
   });
 });
 

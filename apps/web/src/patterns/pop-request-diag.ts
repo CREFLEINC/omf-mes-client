@@ -6,6 +6,42 @@
 export const SLOW_REQUEST_MS = 1_000;
 export const STALL_TICK_MS = 1_000;
 export const STALL_GAP_MS = 3_000;
+/** 멈춤이 없어도 화면 메모리를 남기는 간격(#3125) — 시간이 갈수록 느는지 보려는 것이라 하루 144줄이면 된다. */
+export const MEMORY_LOG_MS = 10 * 60_000;
+
+const MB = 1024 * 1024;
+
+interface ChromiumMemory {
+  usedJSHeapSize?: unknown;
+  jsHeapSizeLimit?: unknown;
+}
+
+/**
+ * 지금 화면의 상태 한 덩어리(#3125) — 창이 가려졌는지(가려지면 Chromium 이 타이머를 1분에 한 번으로 늦춰 멈춤처럼 찍힌다),
+ * JS 메모리 쓰는 양 · 한도(MB, Chromium 의 `performance.memory` — 없으면 뺀다), 화면 요소 수. 측정이 실패하면 그 항목만 뺀다.
+ */
+export const popMemorySnapshot = (): string => {
+  const parts: string[] = [];
+  try {
+    parts.push(`hidden=${String(globalThis.document.visibilityState === 'hidden')}`);
+  } catch {}
+  try {
+    const memory = (globalThis.performance as unknown as { memory?: ChromiumMemory }).memory;
+    if (typeof memory?.usedJSHeapSize === 'number' && typeof memory.jsHeapSizeLimit === 'number') {
+      parts.push(`heapMB=${String(Math.round(memory.usedJSHeapSize / MB))}`);
+      parts.push(`heapLimitMB=${String(Math.round(memory.jsHeapSizeLimit / MB))}`);
+    }
+  } catch {}
+  try {
+    parts.push(`domNodes=${String(globalThis.document.getElementsByTagName('*').length)}`);
+  } catch {}
+  return parts.join(' ');
+};
+
+const withSnapshot = (head: string): string => {
+  const snapshot = popMemorySnapshot();
+  return snapshot === '' ? head : `${head} ${snapshot}`;
+};
 
 type DiagLog = (text: string, at: Date) => void;
 
@@ -86,8 +122,11 @@ export const startPopDiagWatch = ({
     const gap = current - last;
     last = current;
     if (gap - STALL_TICK_MS > STALL_GAP_MS)
-      log(`pop-stall gapMs=${String(gap)}`, new Date(current));
+      log(withSnapshot(`pop-stall gapMs=${String(gap)}`), new Date(current));
   }, STALL_TICK_MS);
+  const memoryTimer = globalThis.setInterval(() => {
+    log(withSnapshot('pop-memory'), new Date(now()));
+  }, MEMORY_LOG_MS);
 
   const onOnline = (): void => {
     log('pop-network online=true', new Date(now()));
@@ -100,6 +139,7 @@ export const startPopDiagWatch = ({
 
   return () => {
     globalThis.clearInterval(timer);
+    globalThis.clearInterval(memoryTimer);
     globalThis.removeEventListener('online', onOnline);
     globalThis.removeEventListener('offline', onOffline);
   };
