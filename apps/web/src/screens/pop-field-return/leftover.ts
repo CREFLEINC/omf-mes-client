@@ -6,6 +6,7 @@ import {
   issuedLotsOf,
   lotReturnableOf,
   parseReturnQty,
+  returnableOf,
   type IssuedLotRow,
   type TransferTarget,
 } from './lines';
@@ -41,7 +42,15 @@ export const scrappedAll = (lot: LeftoverLot): boolean =>
   !isInProcessProductionLot(lot) && leftQtyOf(lot) <= 0;
 
 export const qtyLimitOf = (lot: LeftoverLot, choice: LeftoverChoice): number =>
-  choice === 'lotReturn' ? lotReturnableOf(lot) : lot.remainingQty;
+  choice === 'lotReturn'
+    ? lotReturnableOf(lot)
+    : choice === 'return'
+      ? returnableOf(lot)
+      : lot.remainingQty;
+
+/** 창고로 반납할 수량 기본값 = 잔량(반납 가능 양을 넘지 않게) — 반납 기록 · 반납 라벨의 수량이다(#2772). */
+export const returnQtyTextOf = (lot: LeftoverLot): string =>
+  defaultTransferQtyText(leftQtyOf(lot), returnableOf(lot));
 
 export const leftoverChoiceOf = (
   lot: LeftoverLot,
@@ -95,7 +104,7 @@ export const defaultTargetIdOf = (
 
 export type LeftoverProblem = {
   kind: 'empty' | 'over';
-  choice: Exclude<LeftoverChoice, 'return'>;
+  choice: LeftoverChoice;
   lotNo: string;
   limitQty: number;
 };
@@ -104,7 +113,6 @@ export const leftoverProblemOf = (
   rows: readonly { lot: LeftoverLot; choice: LeftoverChoice; qtyText: string }[],
 ): LeftoverProblem | null => {
   for (const row of rows) {
-    if (row.choice === 'return') continue;
     const qty = parseReturnQty(row.qtyText);
     const base = {
       choice: row.choice,
