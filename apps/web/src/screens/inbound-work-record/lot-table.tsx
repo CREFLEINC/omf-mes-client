@@ -80,6 +80,7 @@ export const LotTable = ({
       key: 'inboundLot',
       header: tl.columns.inboundLot,
       width: '168px',
+      align: 'center',
       render: (lot) => <span className="iwr-code">{lot.inboundLotNo}</span>,
     },
     {
@@ -108,14 +109,14 @@ export const LotTable = ({
       key: 'lotCount',
       header: tl.columns.lotCount,
       width: '80px',
-      align: 'end',
+      align: 'center',
       render: (lot) => String(lot.lotCount),
     },
     {
       key: 'receivedQty',
       header: tl.columns.receivedQty,
       width: '104px',
-      align: 'end',
+      align: 'center',
       render: (lot) => (
         <>
           {formatQty(lot.receivedQty)} <span className="iwr-unit">{lot.uomCode}</span>
@@ -126,7 +127,7 @@ export const LotTable = ({
       key: 'goodsReceivedQty',
       header: tl.columns.goodsReceivedQty,
       width: '104px',
-      align: 'end',
+      align: 'center',
       render: (lot) => (
         <>
           {formatQty(lot.goodsReceivedQty)} <span className="iwr-unit">{lot.uomCode}</span>

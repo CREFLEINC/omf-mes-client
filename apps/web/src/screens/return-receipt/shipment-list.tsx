@@ -79,7 +79,7 @@ export const ShipmentList = ({
       width: '108px',
       render: (row) => (row.shippedAtText === '' ? dash : row.shippedAtText),
     },
-    { key: 'shipmentNo', header: t.fields.shipmentNo, width: '162px' },
+    { key: 'shipmentNo', header: t.fields.shipmentNo, width: '162px', align: 'center' },
     {
       key: 'customer',
       header: t.fields.customer,
@@ -93,14 +93,14 @@ export const ShipmentList = ({
     },
     {
       key: 'lots',
-      align: 'end',
+      align: 'center',
       header: t.fields.lots,
       width: '54px',
       render: (row) => (row.lotCount === null ? dash : formatQty(row.lotCount)),
     },
     {
       key: 'shippedQty',
-      align: 'end',
+      align: 'center',
       header: t.fields.shippedTotal,
       width: '88px',
       render: (row) => (row.shippedQty === null ? dash : formatQty(row.shippedQty)),
@@ -109,6 +109,7 @@ export const ShipmentList = ({
       key: 'status',
       header: t.fields.status,
       width: '128px',
+      align: 'center',
       render: (row) => <StatusChip lookup={statusLookup} code={row.statusCode} />,
     },
   ];

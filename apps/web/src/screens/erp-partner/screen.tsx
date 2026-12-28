@@ -196,6 +196,7 @@ export const ErpPartnerScreen = () => {
       key: 'partnerCode',
       header: t.table.partnerCode,
       width: '120px',
+      align: 'center',
       render: (row) => <CutText text={row.partnerCode} />,
     },
     {
@@ -208,6 +209,7 @@ export const ErpPartnerScreen = () => {
       key: 'countryCode',
       header: t.table.countryCode,
       width: '72px',
+      align: 'center',
       render: (row) => orEmpty(row.countryCode),
     },
     {
@@ -221,6 +223,7 @@ export const ErpPartnerScreen = () => {
       key: 'isActive',
       header: t.table.isActive,
       width: '88px',
+      align: 'center',
       render: (row) => <UsageChip isActive={row.isActive} />,
     },
   ];

@@ -61,6 +61,7 @@ export const RouteListPane = ({
       key: 'businessUnit',
       header: t.fields.businessUnit,
       width: ROUTE_COLUMN_WIDTH.businessUnit,
+      align: 'center',
       render: (row) => {
         const businessUnit = businessUnitLabel(row.businessUnitId);
         return (
@@ -74,20 +75,21 @@ export const RouteListPane = ({
       key: 'stepCount',
       header: t.fields.stepCount,
       width: ROUTE_COLUMN_WIDTH.stepCount,
-      align: 'end',
+      align: 'center',
       render: (row) => (row.stepCount === 0 ? t.values.noSteps : String(row.stepCount)),
     },
     {
       key: 'inProgressCount',
       header: t.fields.inProgressCount,
       width: ROUTE_COLUMN_WIDTH.inProgressCount,
-      align: 'end',
+      align: 'center',
       render: (row) => String(row.inProgressCount),
     },
     {
       key: 'status',
       header: t.fields.status,
       width: ROUTE_COLUMN_WIDTH.status,
+      align: 'center',
       render: (row) => <ActiveChip isActive={row.isActive} />,
     },
   ];

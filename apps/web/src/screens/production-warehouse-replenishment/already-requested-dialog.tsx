@@ -18,14 +18,14 @@ const COLUMNS: Column<AlreadyRequestedRow>[] = [
   {
     key: 'pendingQty',
     header: t.columns.pendingQty,
-    align: 'end',
+    align: 'center',
     width: '110px',
     render: (row) => row.pendingQty,
   },
   {
     key: 'requestQty',
     header: t.columns.requestQty,
-    align: 'end',
+    align: 'center',
     width: '110px',
     render: (row) => row.requestQty,
   },

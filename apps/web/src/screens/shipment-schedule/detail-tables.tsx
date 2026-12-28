@@ -111,7 +111,7 @@ export const LinesTable = ({
 }) => {
   const lines = linesOf(detail);
   const columns: Column<RequestLine>[] = [
-    { key: 'lineNo', header: tc.lineNo, width: '60px', align: 'end' },
+    { key: 'lineNo', header: tc.lineNo, width: '60px', align: 'center' },
     {
       key: 'itemCode',
       header: t.detail.lineColumns.itemCode,
@@ -130,7 +130,7 @@ export const LinesTable = ({
             key: 'requestedQty',
             header: t.detail.lineColumns.requested,
             width: '80px',
-            align: 'end',
+            align: 'center',
             render: (line: RequestLine) => formatQty(line.requestedQty),
           } satisfies Column<RequestLine>,
         ]
@@ -139,14 +139,14 @@ export const LinesTable = ({
       key: 'allocatedQty',
       header: t.detail.lineColumns.target,
       width: '80px',
-      align: 'end',
+      align: 'center',
       render: (line) => formatQty(line.allocatedQty),
     },
     {
       key: 'pickedQty',
       header: t.detail.lineColumns.picked,
       width: '80px',
-      align: 'end',
+      align: 'center',
       render: (line) => formatQty(line.pickedQty),
     },
     ...(lines.some((line) => line.shippedQty > 0)
@@ -155,17 +155,17 @@ export const LinesTable = ({
             key: 'shippedQty',
             header: t.detail.lineColumns.shipped,
             width: '80px',
-            align: 'end',
+            align: 'center',
             render: (line: RequestLine) => formatQty(line.shippedQty),
           } satisfies Column<RequestLine>,
         ]
       : []),
-    { key: 'diff', header: tc.diff, width: '88px', align: 'end', render: diffCell },
+    { key: 'diff', header: tc.diff, width: '88px', align: 'center', render: diffCell },
     {
       key: 'salesOrderRemaining',
       header: t.detail.lineColumns.salesOrderRemaining,
       width: '96px',
-      align: 'end',
+      align: 'center',
       render: salesOrderCell,
     },
   ];
@@ -186,19 +186,25 @@ export const LinesTable = ({
 export const LotsTable = ({ detail }: { detail: ShipmentRequestDetail }) => {
   const locked = detail.completedShipment !== null;
   const columns: Column<PickedLotRow>[] = [
-    { key: 'lineNo', header: tc.lineNo, width: '60px', align: 'end' },
-    { key: 'lotNo', header: tc.lot, render: (row) => <OneLine text={row.lot.lotNo} /> },
+    { key: 'lineNo', header: tc.lineNo, width: '60px', align: 'center' },
+    {
+      key: 'lotNo',
+      header: tc.lot,
+      align: 'center',
+      render: (row) => <OneLine text={row.lot.lotNo} />,
+    },
     {
       key: 'qty',
       header: tc.qty,
       width: '88px',
-      align: 'end',
+      align: 'center',
       render: (row) => formatQty(row.lot.pickedQty),
     },
     {
       key: 'place',
       header: tc.place,
       width: '128px',
+      align: 'center',
       render: (row) => (
         <OneLine
           text={row.lot.portions
@@ -222,6 +228,7 @@ export const LotsTable = ({ detail }: { detail: ShipmentRequestDetail }) => {
       key: 'oqc',
       header: tc.oqc,
       width: '88px',
+      align: 'center',
       render: (row) =>
         row.lot.oqcLotStatus === null ? (
           t.values.empty
@@ -235,6 +242,7 @@ export const LotsTable = ({ detail }: { detail: ShipmentRequestDetail }) => {
       key: 'code',
       header: tc.code,
       width: '120px',
+      align: 'center',
       render: (row) => (
         <span className="shipment-schedule-code">
           <OneLine text={row.lot.managementCode ?? t.values.empty} />
@@ -279,6 +287,7 @@ export const ReplacementsTable = ({ detail }: { detail: ShipmentRequestDetail })
       key: 'worker',
       header: tc.worker,
       width: '140px',
+      align: 'center',
       render: (row) => (
         <OneLine
           text={
@@ -289,19 +298,25 @@ export const ReplacementsTable = ({ detail }: { detail: ShipmentRequestDetail })
         />
       ),
     },
-    { key: 'lineNo', header: tc.lineNo, width: '60px', align: 'end' },
-    { key: 'lotNo', header: tc.lot, render: (row) => <OneLine text={row.lotNo} /> },
+    { key: 'lineNo', header: tc.lineNo, width: '60px', align: 'center' },
+    {
+      key: 'lotNo',
+      header: tc.lot,
+      align: 'center',
+      render: (row) => <OneLine text={row.lotNo} />,
+    },
     {
       key: 'qty',
       header: tc.qty,
       width: '80px',
-      align: 'end',
+      align: 'center',
       render: (row) => formatQty(row.qty),
     },
     {
       key: 'result',
       header: tc.result,
       width: '136px',
+      align: 'center',
       render: (row) => (
         <CutHint text={`${row.resultNo}, ${dateTime(row.resultAt)}`} always delay={0}>
           {`${t.detail.resultRound(row.resultRound)} ${judgmentText(row.judgment)}`}
@@ -312,12 +327,14 @@ export const ReplacementsTable = ({ detail }: { detail: ShipmentRequestDetail })
       key: 'nonconformance',
       header: tc.nonconformance,
       width: '150px',
+      align: 'center',
       render: (row) => <OneLine text={row.nonconformanceNo ?? t.values.empty} />,
     },
     {
       key: 'next',
       header: tc.next,
       width: '160px',
+      align: 'center',
       render: (row) => <OneLine text={row.nextLotNo ?? t.values.empty} />,
     },
   ];
@@ -348,15 +365,21 @@ export const UnpicksTable = ({ detail }: { detail: ShipmentRequestDetail }) => {
       key: 'worker',
       header: tc.worker,
       width: '140px',
+      align: 'center',
       render: (row) => <OneLine text={workerText(row.lot.worker)} />,
     },
-    { key: 'lineNo', header: tc.lineNo, width: '60px', align: 'end' },
-    { key: 'lotNo', header: tc.lot, render: (row) => <OneLine text={row.lot.lotNo} /> },
+    { key: 'lineNo', header: tc.lineNo, width: '60px', align: 'center' },
+    {
+      key: 'lotNo',
+      header: tc.lot,
+      align: 'center',
+      render: (row) => <OneLine text={row.lot.lotNo} />,
+    },
     {
       key: 'qty',
       header: tc.qty,
       width: '80px',
-      align: 'end',
+      align: 'center',
       render: (row) => formatQty(row.lot.pickedQty),
     },
     {
@@ -377,6 +400,7 @@ export const UnpicksTable = ({ detail }: { detail: ShipmentRequestDetail }) => {
       key: 'code',
       header: tc.code,
       width: '128px',
+      align: 'center',
       render: (row) => <OneLine text={row.lot.managementCode ?? t.values.empty} />,
     },
   ];

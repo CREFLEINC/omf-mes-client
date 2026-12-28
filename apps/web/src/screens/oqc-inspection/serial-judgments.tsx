@@ -69,11 +69,12 @@ export const SerialJudgments = ({
     );
 
   const columns: Column<SerialRow>[] = [
-    { key: 'serialNo', header: j.columns.serialNo, width: '168px' },
-    { key: 'lotNo', header: j.columns.lotNo },
+    { key: 'serialNo', header: j.columns.serialNo, width: '168px', align: 'center' },
+    { key: 'lotNo', header: j.columns.lotNo, align: 'center' },
     {
       key: 'previous',
       header: j.columns.previous,
+      align: 'center',
       render: (row) =>
         row.previous === undefined ? (
           ''

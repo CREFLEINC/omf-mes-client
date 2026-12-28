@@ -11,6 +11,7 @@ const columns: Column<DowntimeIntervalView>[] = [
   {
     key: 'equipmentCode',
     header: t.intervals.equipment,
+    align: 'center',
     render: (row) => row.equipmentCode ?? t.table.notAvailable,
   },
   {
@@ -34,7 +35,7 @@ const columns: Column<DowntimeIntervalView>[] = [
   {
     key: 'durationMinutes',
     header: t.intervals.duration,
-    align: 'end',
+    align: 'center',
     render: (row) =>
       row.durationMinutes === null ? t.table.notAvailable : formatCount(row.durationMinutes),
   },

@@ -218,6 +218,7 @@ export const ItemLinesView = ({
       key: 'lineCode',
       header: t.fields.lineCode,
       width: '112px',
+      align: 'center',
       render: (row) => (
         <CutHint className="cut-hint-text" text={row.lineCode}>
           {row.lineCode}
@@ -228,6 +229,7 @@ export const ItemLinesView = ({
       key: 'lineName',
       header: t.fields.lineName,
       width: '140px',
+      align: 'center',
       render: (row) => (
         <CutHint className="cut-hint-text" text={lineNameOf(row)}>
           {lineNameOf(row)}
@@ -245,13 +247,14 @@ export const ItemLinesView = ({
       key: 'priorityNo',
       header: t.fields.priorityNo,
       width: '72px',
-      align: 'end',
+      align: 'center',
       render: (row) => String(row.priorityNo),
     },
     {
       key: 'isActive',
       header: t.fields.isActive,
       width: '64px',
+      align: 'center',
       render: (row) => <UsageChip isActive={row.isActive} />,
     },
   ];

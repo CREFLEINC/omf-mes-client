@@ -385,6 +385,7 @@ export const MaterialIssueStatusScreen = ({
       key: 'status',
       header: t.columns.status,
       width: '136px',
+      align: 'center',
       render: (request) => (
         <span className="material-issue-status-chips">
           <Chip size="sm" status={STATUS_TONE[request.displayStatus]}>
@@ -402,6 +403,7 @@ export const MaterialIssueStatusScreen = ({
       key: 'requestNo',
       header: t.columns.requestNo,
       width: '184px',
+      align: 'center',
       render: (request) => (
         <button
           type="button"
@@ -445,20 +447,21 @@ export const MaterialIssueStatusScreen = ({
       key: 'productionLine',
       header: t.columns.productionLine,
       width: '112px',
+      align: 'center',
       render: (request) => demandLineCodes(request.demandWorkOrders).join(', '),
     },
     {
       key: 'lineCount',
       header: t.columns.lineCount,
       width: '72px',
-      align: 'end',
+      align: 'center',
       render: (request) => String(request.lineCount),
     },
     {
       key: 'shortage',
       header: t.columns.shortage,
       width: '112px',
-      align: 'end',
+      align: 'center',
       render: (request) =>
         requestShortage(request) > 0 && (
           <Chip size="sm" status="warning">

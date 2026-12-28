@@ -101,7 +101,7 @@ describe('WorkOrderTable', () => {
   });
 
   describe('불량률', () => {
-    it('불량 바로 뒤 열에 오른쪽 맞춤으로 보인다', () => {
+    it('불량 바로 뒤 열에 가운데 맞춤으로 보인다', () => {
       const { region } = renderTable();
       const headers = within(region).getAllByRole('columnheader').map(headerText);
       const rateIndex = headers.findIndex((header) => header?.startsWith(t.columns.defectRate));
@@ -111,7 +111,7 @@ describe('WorkOrderTable', () => {
 
       expect(headers[rateIndex - 1]).toBe(t.columns.defectQty);
       expect(cells[rateIndex]).toHaveTextContent('0.3%');
-      expect(cells[rateIndex]).toHaveAttribute('data-align', 'end');
+      expect(cells[rateIndex]).toHaveAttribute('data-align', 'center');
     });
 
     it('좁은 목록에서도 교대는 둘째 칸에 남는다', () => {
@@ -191,7 +191,7 @@ describe('WorkOrderTable', () => {
   });
 
   describe('교대 · 정렬', () => {
-    it('교대는 계획일 바로 뒤 둘째 칸에 이름으로 왼쪽, 교대가 없으면 「—」 · 번호 머리는 「MES W/O 번호」', () => {
+    it('교대는 계획일 바로 뒤 둘째 칸에 이름으로 가운데, 교대가 없으면 「—」 · 번호 머리는 「MES W/O 번호」', () => {
       const { region } = renderTable({
         rows: [row(), row({ workOrderId: 7002, workOrderNo: 'SYN-WO-0008', shiftIdText: '36' })],
         shiftLabel: (id) => (id === '36' ? '주간' : id),
@@ -205,7 +205,7 @@ describe('WorkOrderTable', () => {
           headers.indexOf(t.columns.shift)
         ];
       expect(shiftCell(/SYN-WO-0008/)).toHaveTextContent('주간');
-      expect(shiftCell(/SYN-WO-0008/)).not.toHaveAttribute('data-align', 'center');
+      expect(shiftCell(/SYN-WO-0008/)).toHaveAttribute('data-align', 'center');
       expect(headers).toContain('MES W/O 번호');
       expect(shiftCell(/SYN-WO-0007/)).toHaveTextContent(t.blank);
     });

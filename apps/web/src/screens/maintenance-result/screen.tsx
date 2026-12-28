@@ -158,6 +158,7 @@ export const MaintenanceResultScreen = () => {
       key: 'performer',
       header: t.table.performer,
       width: '136px',
+      align: 'center',
       render: (row) => {
         const performer = performerOf(row);
 
@@ -172,13 +173,14 @@ export const MaintenanceResultScreen = () => {
       key: 'closed',
       header: t.table.closed,
       width: '72px',
+      align: 'center',
       render: (row) =>
         row.closed ? <Chip size="sm">{t.table.closed}</Chip> : t.table.notAvailable,
     },
     {
       key: 'parts',
       header: t.table.parts,
-      align: 'end',
+      align: 'center',
       width: '80px',
       render: (row) => t.table.partCount(row.parts.length),
     },

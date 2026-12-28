@@ -104,18 +104,19 @@ export const RejectedDisposalPanel = ({
     [...new Set(row.lines.map(pick))].join(', ');
 
   const columns: Column<IssueRow>[] = [
-    { key: 'goodsIssueNo', header: t.no, width: '170px' },
+    { key: 'goodsIssueNo', header: t.no, width: '170px', align: 'center' },
     {
       key: 'lot',
       header: t.lot,
       width: '200px',
+      align: 'center',
       render: (row) => oneLine(joined(row, (line) => line.lotNo)),
     },
     {
       key: 'qty',
       header: t.qty,
       width: '110px',
-      align: 'end',
+      align: 'center',
       render: (row) =>
         oneLine(
           lineQtysOf(row.lines)

@@ -52,7 +52,7 @@ export const OrderDetail = ({ order, isSaving, onRequest }: OrderDetailProps) =>
     key,
     header,
     width,
-    align: 'end',
+    align: 'center',
     render: (line) => formatQty(value(line)),
   });
 
@@ -64,6 +64,7 @@ export const OrderDetail = ({ order, isSaving, onRequest }: OrderDetailProps) =>
       key: 'status',
       header: tc.status,
       width: '112px',
+      align: 'center',
       render: (line) => (
         <Chip size="sm" status={statusTone(line.statusCode, order.dueCode)}>
           {lineStatusText(line, order.dueCode)}
@@ -83,7 +84,7 @@ export const OrderDetail = ({ order, isSaving, onRequest }: OrderDetailProps) =>
       key: 'shortage',
       header: td.columns.shortage,
       width: '100px',
-      align: 'end',
+      align: 'center',
       render: (line) => formatBaseQty(line.shortageQty, line.uomCode),
     },
     {
@@ -126,7 +127,7 @@ export const OrderDetail = ({ order, isSaving, onRequest }: OrderDetailProps) =>
       key: 'qty',
       header: td.columns.qty,
       width: '104px',
-      align: 'end',
+      align: 'center',
       render: (line) => {
         const plan = unitPlan(line, line.shortageQty);
         return formatBaseQty(unitQty(plan, counts[lineKey(line)] ?? plan.suggested), line.uomCode);
@@ -136,7 +137,7 @@ export const OrderDetail = ({ order, isSaving, onRequest }: OrderDetailProps) =>
       key: 'rest',
       header: td.columns.rest,
       width: '112px',
-      align: 'end',
+      align: 'center',
       render: (line) => {
         const plan = unitPlan(line, line.shortageQty);
         const rest = unitQty(plan, counts[lineKey(line)] ?? plan.suggested) - line.shortageQty;

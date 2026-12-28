@@ -82,7 +82,7 @@ const reconcileTableColumns = (
       ([key, header]): Column<PreviewMaterial> => ({
         key,
         header,
-        align: 'end',
+        align: 'center',
         width: '88px',
         render: (material) => {
           const qty = material[key];
@@ -94,6 +94,7 @@ const reconcileTableColumns = (
       key: 'diff',
       header: reconcileColumns.diff,
       width: '96px',
+      align: 'center',
       render: (material) => {
         const judgement = judgementOf(material);
 

@@ -48,7 +48,7 @@ export const RejectedAdjustPanel = ({ itemTypeCode }: { itemTypeCode: string[] }
   const rows = rejectedRows.slice((shownPage - 1) * viewSize, shownPage * viewSize);
 
   const columns: Column<InventoryAdjustmentListed>[] = [
-    { key: 'inventoryAdjustmentNo', header: t.no, width: '170px' },
+    { key: 'inventoryAdjustmentNo', header: t.no, width: '170px', align: 'center' },
     {
       key: 'kind',
       header: t.kind,

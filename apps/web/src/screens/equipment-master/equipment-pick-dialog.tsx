@@ -52,7 +52,7 @@ export const EquipmentPickDialog = ({
     typeOptions.find((option) => option.value === code)?.label ?? code;
 
   const columns: Column<Equipment>[] = [
-    { key: 'equipmentCode', header: t.fields.equipmentCode },
+    { key: 'equipmentCode', header: t.fields.equipmentCode, align: 'center' },
     { key: 'equipmentName', header: t.fields.equipmentName },
     {
       key: 'equipmentTypeCode',
@@ -63,6 +63,7 @@ export const EquipmentPickDialog = ({
     {
       key: 'productionLineId',
       header: t.lineEquipment.currentLine,
+      align: 'center',
       render: (row) => lineLabelOf(row.productionLineId),
     },
   ];

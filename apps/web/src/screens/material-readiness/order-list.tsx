@@ -41,6 +41,7 @@ export const OrderList = ({
       key: 'no',
       header: tl.columns.no,
       width: '132px',
+      align: 'center',
       render: (row) => (
         <span className="replenishment-chips">
           {row.workOrderNo}
@@ -69,7 +70,7 @@ export const OrderList = ({
       key: 'qty',
       header: tl.columns.qty,
       width: '72px',
-      align: 'end',
+      align: 'center',
       render: (row) => formatQty(row.orderQty),
     },
     {
@@ -90,6 +91,7 @@ export const OrderList = ({
       key: 'status',
       header: tl.columns.status,
       width: '96px',
+      align: 'center',
       render: (row) => (
         <Chip size="sm" status={statusTone(row.statusCode, row.dueCode)}>
           {dueStatusText(row.statusCode, row.dueCode)}

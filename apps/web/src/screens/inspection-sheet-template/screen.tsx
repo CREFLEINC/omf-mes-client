@@ -281,12 +281,14 @@ const InspectionSheetTemplateScreenBody = ({
       key: 'status',
       header: t.columns.status,
       width: '80px',
+      align: 'center',
       render: (row) => <TemplateStatusChip size="sm" statusCode={row.statusCode} />,
     },
     {
       key: 'usage',
       header: t.columns.usage,
       width: '88px',
+      align: 'center',
       render: (row) => (
         <Chip variant="status" size="sm" status={isInUse(row) ? 'success' : 'idle'}>
           {isInUse(row) ? t.list.usageActive : t.list.usageInactive}
@@ -307,6 +309,7 @@ const InspectionSheetTemplateScreenBody = ({
       key: 'confirmedBy',
       header: t.columns.confirmedBy,
       width: '112px',
+      align: 'center',
       render: (row) => {
         const name =
           row.confirmedBy === null ? '' : (userNameOf(row.confirmedBy) ?? String(row.confirmedBy));

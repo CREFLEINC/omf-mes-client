@@ -25,7 +25,7 @@ const COLUMNS: Column<SkippedItemRow>[] = [
   {
     key: 'allocatedQty',
     header: t.allocatedQty,
-    align: 'end',
+    align: 'center',
     width: '120px',
     render: (row) => row.allocatedQty,
   },

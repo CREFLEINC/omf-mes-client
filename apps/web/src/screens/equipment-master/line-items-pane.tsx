@@ -48,13 +48,14 @@ export const LineItemsPane = ({ productionLineId }: { productionLineId: number }
       key: 'priorityNo',
       header: t.fields.priorityNo,
       width: '72px',
-      align: 'end',
+      align: 'center',
       render: (row) => String(row.priorityNo),
     },
     {
       key: 'isActive',
       header: t.fields.isActive,
       width: '72px',
+      align: 'center',
       render: (row) => <UsageChip isActive={row.isActive} />,
     },
   ];

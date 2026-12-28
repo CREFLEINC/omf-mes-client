@@ -145,6 +145,7 @@ export const StepEditor = ({ step, readOnly, errors, onChange }: StepEditorProps
       key: 'method',
       header: t.editor.method,
       width: '124px',
+      align: 'center',
       render: (item) => (
         <Select
           aria-label={t.editor.method}

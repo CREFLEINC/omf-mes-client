@@ -25,6 +25,7 @@ export const buildStepColumns = (stepName: CodeNameOf): Column<DocumentProgressS
     key: 'stepCode',
     header: t.steps.stepCode,
     width: '136px',
+    align: 'center',
     render: (step) => stepName(step.stepCode),
   },
   {
@@ -38,11 +39,13 @@ export const buildStepColumns = (stepName: CodeNameOf): Column<DocumentProgressS
     key: 'actorName',
     header: t.steps.actor,
     width: '152px',
+    align: 'center',
     render: (step) => oneLine(step.actorName ?? t.steps.systemActor),
   },
   {
     key: 'ledger',
     header: t.steps.ledger,
+    align: 'center',
     render: (step) => oneLine(describeLedgerRef(readLedgerRef(step))),
   },
 ];

@@ -34,7 +34,7 @@ const minutesText = (minutes: number | null): string =>
   minutes === null ? blank : String(Math.round(minutes * 100) / 100);
 
 const participantColumns: Column<ParticipantRow>[] = [
-  { key: 'worker', header: t.sessions.columns.worker, render: workerText },
+  { key: 'worker', header: t.sessions.columns.worker, align: 'center', render: workerText },
   {
     key: 'role',
     header: t.sessions.columns.role,
@@ -59,7 +59,7 @@ const participantColumns: Column<ParticipantRow>[] = [
   {
     key: 'minutes',
     header: t.sessions.columns.minutes,
-    align: 'end',
+    align: 'center',
     width: '110px',
     render: (row) => minutesText(row.participatedMinutes),
   },
@@ -69,12 +69,13 @@ const defectTypeColumns: Column<DefectTypeRow>[] = [
   {
     key: 'type',
     header: t.defectTypes.columns.type,
+    align: 'center',
     render: (row) => row.label ?? t.defectTypes.untyped,
   },
   {
     key: 'qty',
     header: t.defectTypes.columns.qty,
-    align: 'end',
+    align: 'center',
     width: '96px',
     render: (row) => row.qty.toLocaleString('ko-KR'),
   },
@@ -103,7 +104,7 @@ export const CrewSections = ({ crew, isLoading, isError, show = 'all' }: CrewSec
   }
 
   const resultColumns: Column<WorkerResultRow>[] = [
-    { key: 'worker', header: t.workerResults.columns.worker, render: workerText },
+    { key: 'worker', header: t.workerResults.columns.worker, align: 'center', render: workerText },
     {
       key: 'role',
       header: t.workerResults.columns.role,
@@ -114,7 +115,7 @@ export const CrewSections = ({ crew, isLoading, isError, show = 'all' }: CrewSec
     ...shownQtyKeys(crew.workerResults).map((key): Column<WorkerResultRow> => ({
       key,
       header: t.workerResults.columns[key],
-      align: 'end',
+      align: 'center',
       width: '88px',
       render: (row) => row[key].toLocaleString('ko-KR'),
     })),

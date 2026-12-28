@@ -30,7 +30,7 @@ export const PqcWebResults = ({
   const baseColumns: Column<InspectionResultResponse>[] = [
     {
       key: 'round',
-      align: 'end',
+      align: 'center',
       header: t.columns.round,
       width: '100px',
       render: (row) => t.round(row.inspectionRound),
@@ -39,6 +39,7 @@ export const PqcWebResults = ({
       key: 'judgment',
       header: t.columns.judgment,
       width: '110px',
+      align: 'center',
       render: (row) => (
         <Chip size="sm" status={judgmentStatus(row.overallJudgmentCode ?? null)}>
           {judgmentText(row.overallJudgmentCode ?? null)}
@@ -47,28 +48,28 @@ export const PqcWebResults = ({
     },
     {
       key: 'inspectedQty',
-      align: 'end',
+      align: 'center',
       header: t.columns.inspectedQty,
       width: '100px',
       render: (row) => qty(row.inspectedQty),
     },
     {
       key: 'accepted',
-      align: 'end',
+      align: 'center',
       header: t.columns.accepted,
       width: '100px',
       render: (row) => qty(row.acceptedQty),
     },
     {
       key: 'rejected',
-      align: 'end',
+      align: 'center',
       header: t.columns.rejected,
       width: '100px',
       render: (row) => qty(row.rejectedQty),
     },
     {
       key: 'held',
-      align: 'end',
+      align: 'center',
       header: t.columns.held,
       width: '100px',
       render: (row) => qty(row.heldQty),
@@ -84,6 +85,7 @@ export const PqcWebResults = ({
       key: 'inspector',
       header: t.columns.inspector,
       width: '110px',
+      align: 'center',
       render: (row) => row.inspectorName ?? '-',
     },
   ];

@@ -67,6 +67,7 @@ export const useEquipmentPane = ({
       key: 'equipmentCode',
       header: t.fields.equipmentCode,
       width: '120px',
+      align: 'center',
       render: (row) => (
         <button
           type="button"

@@ -125,12 +125,14 @@ export const EquipmentOccupancy = ({
       key: 'erp',
       header: 'ERP W/O',
       width: '150px',
+      align: 'center',
       render: (row) => row.productionOrderNo ?? '—',
     },
     {
       key: 'plan',
       header: o.columns.planNo,
       width: '165px',
+      align: 'center',
       render: (row) => <PlanNumber id={row.productionPlanId} />,
     },
     {
@@ -151,6 +153,7 @@ export const EquipmentOccupancy = ({
       key: 'status',
       header: o.columns.status,
       width: '95px',
+      align: 'center',
       render: (row) => <Chip size="sm">{codeNames.workOrderStatus(row.statusCode)}</Chip>,
     },
     {
@@ -310,7 +313,13 @@ export const EquipmentAssignmentPicker = ({
     !occupancy.isFetching &&
     allocationStatus(occupancy.data, start, end) === allocationClearLabel();
   const columns: Column<ReferenceRow>[] = [
-    { key: 'code', header: p.equipmentCode, width: '140px', render: (row) => row.code },
+    {
+      key: 'code',
+      header: p.equipmentCode,
+      width: '140px',
+      align: 'center',
+      render: (row) => row.code,
+    },
     {
       key: 'name',
       header: p.equipmentName,
@@ -325,6 +334,7 @@ export const EquipmentAssignmentPicker = ({
       key: 'status',
       header: p.allocationStatus,
       width: '230px',
+      align: 'center',
       render: (row) => <EquipmentStatus id={row.id} selfId={selfId} start={start} end={end} />,
     },
   ];

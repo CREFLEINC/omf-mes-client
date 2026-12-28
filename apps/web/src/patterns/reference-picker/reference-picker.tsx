@@ -88,6 +88,7 @@ export const PickerDialog = ({ source, onClose, onPick }: PickerDialogProps) => 
       key: 'code',
       header: source.columns.code,
       width: '160px',
+      align: 'center',
       render: (row) => oneLine(row.code),
     },
     {
@@ -102,6 +103,7 @@ export const PickerDialog = ({ source, onClose, onPick }: PickerDialogProps) => 
             key: 'group',
             header: source.columns.group,
             width: '160px',
+            align: 'center' as const,
             render: (row: ReferenceRow) => oneLine(row.group ?? ''),
           },
         ]),

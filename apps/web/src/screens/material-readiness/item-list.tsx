@@ -43,7 +43,7 @@ export const ItemList = ({ rows, busy, selectedId, excluded, onToggle, onPick }:
     key,
     header,
     width,
-    align: 'end',
+    align: 'center',
     render: (row) => formatQty(value(row)),
   });
   const columns: Column<MaterialReadinessItem>[] = [
@@ -68,6 +68,7 @@ export const ItemList = ({ rows, busy, selectedId, excluded, onToggle, onPick }:
       key: 'status',
       header: tl.columns.status,
       width: '112px',
+      align: 'center',
       render: (row) => (
         <Chip size="sm" status={statusTone(row.statusCode, row.dueCode)}>
           {itemStatusText(row)}
@@ -78,7 +79,7 @@ export const ItemList = ({ rows, busy, selectedId, excluded, onToggle, onPick }:
       key: 'shortage',
       header: tl.columns.shortage,
       width: '72px',
-      align: 'end',
+      align: 'center',
       render: (row) =>
         row.shortageQty > 0 ? (
           <strong>{formatQty(row.shortageQty)}</strong>
@@ -90,7 +91,7 @@ export const ItemList = ({ rows, busy, selectedId, excluded, onToggle, onPick }:
       key: 'request',
       header: tl.columns.request,
       width: '80px',
-      align: 'end',
+      align: 'center',
       render: requestText,
     },
     {

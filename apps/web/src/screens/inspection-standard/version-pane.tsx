@@ -115,6 +115,7 @@ export const VersionPane = ({
     {
       key: 'planVersion',
       header: t.fields.planVersion,
+      align: 'center',
       render: (row) => (
         <button
           type="button"
@@ -129,6 +130,7 @@ export const VersionPane = ({
     {
       key: 'statusCode',
       header: t.fields.status,
+      align: 'center',
       render: (row) => {
         const status = resolveVersionStatus(row.statusCode);
 

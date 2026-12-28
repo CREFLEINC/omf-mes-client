@@ -67,7 +67,7 @@ export const WipReconcileTable = ({
           </thead>
           <tbody>
             <tr data-parity="odd">
-              <td>
+              <td data-align="start">
                 <span className="work-order-final-close-item">
                   <span>{wip.itemCode}</span>
                   <span className="field-note">

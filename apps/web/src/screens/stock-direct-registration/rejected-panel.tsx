@@ -50,7 +50,7 @@ export const RejectedRegistrationsPanel = () => {
     lookups.data?.reasonNames.get(row.reasonCode) ?? row.reasonCode;
 
   const columns: Column<Registration>[] = [
-    { key: 'registrationNo', header: t.columns.registrationNo, width: '150px' },
+    { key: 'registrationNo', header: t.columns.registrationNo, width: '150px', align: 'center' },
     {
       key: 'lotType',
       header: t.columns.lotType,
@@ -70,14 +70,15 @@ export const RejectedRegistrationsPanel = () => {
       key: 'quantity',
       header: t.columns.quantity,
       width: '90px',
-      align: 'end',
+      align: 'center',
       render: (row) => formatQty(row.quantity),
     },
-    { key: 'uomCode', header: t.columns.uom, width: '70px' },
+    { key: 'uomCode', header: t.columns.uom, width: '70px', align: 'center' },
     {
       key: 'place',
       header: t.columns.place,
       width: '180px',
+      align: 'center',
       render: (row) => oneLine(placeOf(row)),
     },
     {

@@ -837,7 +837,7 @@ export const ReleaseStep = ({
       key: 'rowNo',
       header: 'No',
       width: '40px',
-      align: 'end',
+      align: 'center',
       render: (_row, rowIndex) => rowIndex + 1,
     },
     {
@@ -854,12 +854,14 @@ export const ReleaseStep = ({
     {
       key: 'process',
       header: t.view.columns.operation,
+      align: 'center',
       render: ({ line }) => <OperationNameCell text={line.workOrder.operationName} />,
     },
     {
       key: 'shift',
       header: t.view.columns.shift,
       width: '64px',
+      align: 'center',
       render: ({ line }) => (
         <span className="nowrap-cell">
           {line.workOrder.plannedShiftId == null
@@ -872,14 +874,21 @@ export const ReleaseStep = ({
       key: 'equipment',
       header: t.view.columns.equipment,
       width: '80px',
+      align: 'center',
       render: resourceCell('equipment'),
     },
-    { key: 'mold', header: t.view.columns.mold, width: '80px', render: resourceCell('mold') },
+    {
+      key: 'mold',
+      header: t.view.columns.mold,
+      width: '80px',
+      align: 'center',
+      render: resourceCell('mold'),
+    },
     {
       key: 'quantity',
       header: t.view.columns.qty,
       width: '104px',
-      align: 'end',
+      align: 'center',
       render: ({ line }) => (
         <span className="nowrap-cell">
           {`${formatQty(line.workOrder.orderQty)} ${uomLabelOf(line.workOrder.uomId)}`}
@@ -893,6 +902,7 @@ export const ReleaseStep = ({
             key: 'progress',
             header: t.view.columns.progress,
             width: '64px',
+            align: 'center',
             render: ({ line }: ListRow) => (
               <span className="nowrap-cell">{workOrderStatusName(line.workOrder.statusCode)}</span>
             ),

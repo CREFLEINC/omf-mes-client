@@ -73,10 +73,16 @@ export const WorkOrderBatchCloseDialog = ({
     const done = outcomes.filter((outcome) => outcome.ok).length;
     const failed = outcomes.filter((outcome) => !outcome.ok);
     const resultColumns: Column<BatchCloseOutcome>[] = [
-      { key: 'workOrderNo', header: t.resultColumns.workOrderNo, render: (row) => row.workOrderNo },
+      {
+        key: 'workOrderNo',
+        header: t.resultColumns.workOrderNo,
+        align: 'center',
+        render: (row) => row.workOrderNo,
+      },
       {
         key: 'result',
         header: t.resultColumns.result,
+        align: 'center',
         render: (row) =>
           row.ok ? t.done : <span className="work-order-batch-failed">{row.message}</span>,
       },
@@ -121,21 +127,28 @@ export const WorkOrderBatchCloseDialog = ({
   }
 
   const columns: Column<CheckedTarget>[] = [
-    { key: 'workOrderNo', header: t.columns.workOrderNo, render: (row) => row.workOrderNo },
+    {
+      key: 'workOrderNo',
+      header: t.columns.workOrderNo,
+      align: 'center',
+      render: (row) => row.workOrderNo,
+    },
     {
       key: 'judgment',
       header: t.columns.judgment,
+      align: 'center',
       render: (row) => row.judgmentLabel,
     },
     {
       key: 'achievement',
       header: messages.workOrderClose.candidateList.fields.achievementRate,
-      align: 'end',
+      align: 'center',
       render: (row) => row.achievementLabel,
     },
     {
       key: 'state',
       header: t.columns.state,
+      align: 'center',
       render: (row) => (
         <span className="work-order-batch-state" data-state={row.state}>
           {t.states[row.state]}

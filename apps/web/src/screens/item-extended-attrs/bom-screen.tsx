@@ -394,7 +394,7 @@ const BomTreeTable = ({ bom, plantId, uoms, onEdit }: BomTreeTableProps) => {
       key: 'requiredQty',
       header: tb.columns.requiredQty,
       width: '104px',
-      align: 'end',
+      align: 'center',
       render: (row) =>
         row.component === null
           ? t.values.empty
@@ -407,7 +407,7 @@ const BomTreeTable = ({ bom, plantId, uoms, onEdit }: BomTreeTableProps) => {
       key: 'scrapRate',
       header: tb.columns.scrapRate,
       width: '64px',
-      align: 'end',
+      align: 'center',
       render: (row) =>
         row.component === null ? t.values.empty : formatRate(row.component.scrapRate),
     },
@@ -427,6 +427,7 @@ const BomTreeTable = ({ bom, plantId, uoms, onEdit }: BomTreeTableProps) => {
       key: 'process',
       header: t.component.fields.process,
       width: '96px',
+      align: 'center',
       render: (row) =>
         row.component === null || row.parentItemId === null ? (
           t.values.empty

@@ -45946,6 +45946,32 @@ nav[class*='_sidebar_'] > [class*='_list_']::-webkit-scrollbar-thumb:hover {
   text-align: center !important;
 }
 
+/* 가운데 칸 안에서 여러 조각을 나란히 놓은 묶음도 가운데로 — 따로 정한 배치가 있으면 그쪽이 이긴다 (omf-all-around#535) */
+:where(main, dialog) :where(td[data-align='center']:not(.pop-ui *)) > :where(span, div) {
+  justify-content: center;
+}
+
+/* 직접 그린 표의 본문은 가운데, 품목코드 · 품목명 · 비고처럼 긴 문구 칸만 data-align='start' 로 왼쪽 (omf-all-around#535) */
+:is(main, dialog)
+  table:not(#_):not([class*='_table_']):not(
+    .item-attrs-table,
+    .erp-wo-week-table,
+    .erp-wo-month-table,
+    .dist-calendar-table,
+    .sheet-print *,
+    .ship-print *,
+    .pop-ui *,
+    .dash-tab *,
+    .dash-tabs *,
+    .dash-eq-all-dialog *,
+    [role='dialog'][aria-modal='true'] *
+  ):has(> thead)
+  > :is(tbody, tfoot)
+  > tr
+  > :is(td, th):not([data-align='start'], [scope='rowgroup']) {
+  text-align: center !important;
+}
+
 .segmented.is-icon-only > .segmented-option {
   justify-content: center;
   min-width: 30px;

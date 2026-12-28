@@ -177,7 +177,6 @@ const productionWarehouseColumn = (plantId: string): Column<Item> => ({
   key: 'productionWarehouse',
   header: t.productionWarehouse.label,
   width: '88px',
-  align: 'center',
   render: (row) => {
     const assigned = productionWarehouseOf(row, plantId);
     if (assigned !== undefined) return assigned.warehouseCode;

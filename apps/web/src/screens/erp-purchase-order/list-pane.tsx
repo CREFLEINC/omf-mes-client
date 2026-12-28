@@ -61,12 +61,14 @@ export const ErpPurchaseOrderListPane = ({
       key: 'purchaseOrderNo',
       header: t.fields.purchaseOrderNo,
       width: '152px',
+      align: 'center',
       render: (row) => oneLine(row.purchaseOrderNo),
     },
     {
       key: 'supplierId',
       header: t.fields.supplierCode,
       width: '104px',
+      align: 'center',
       render: (row) => oneLine(supplierCodeOf(row.supplierId)),
     },
     {
@@ -79,6 +81,7 @@ export const ErpPurchaseOrderListPane = ({
       key: 'plantId',
       header: t.fields.plant,
       width: '112px',
+      align: 'center',
       render: (row) => oneLine(plantNameOf(row.plantId)),
     },
     {
@@ -92,6 +95,7 @@ export const ErpPurchaseOrderListPane = ({
       key: 'erpPurchaseGroupCode',
       header: t.fields.purchaseGroup,
       width: '96px',
+      align: 'center',
       render: (row) => oneLine(purchaseGroupNameOf(row.erpPurchaseGroupCode)),
     },
     {
@@ -113,12 +117,14 @@ export const ErpPurchaseOrderListPane = ({
       key: 'receiptStatusCode',
       header: t.fields.progress,
       width: '96px',
+      align: 'center',
       render: (row) => <ProgressChip code={row.receiptStatusCode} />,
     },
     {
       key: 'statusCode',
       header: t.fields.status,
       width: '88px',
+      align: 'center',
       render: (row) => (
         <Chip variant="status" size="sm">
           {statusNameOf(row.statusCode)}

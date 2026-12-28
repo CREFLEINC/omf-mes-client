@@ -88,7 +88,7 @@ export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
   );
 
   const listColumns: Column<CountView>[] = [
-    { key: 'inventoryCountNo', header: t.table.inventoryCountNo, width: '168px' },
+    { key: 'inventoryCountNo', header: t.table.inventoryCountNo, width: '168px', align: 'center' },
     {
       key: 'countTypeCode',
       header: t.table.countType,
@@ -114,6 +114,7 @@ export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
       key: 'statusCode',
       header: t.table.status,
       width: '112px',
+      align: 'center',
       render: (row) => statusBadge(row.statusCode),
     },
   ];

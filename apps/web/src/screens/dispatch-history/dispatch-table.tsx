@@ -42,23 +42,27 @@ export const DispatchTable = ({ rows, selectedId, eventName, onSelect }: Dispatc
     {
       key: 'event',
       header: t.columns.event,
+      align: 'center',
       render: (row) => oneLine(eventName(row.eventCode)),
     },
     {
       key: 'department',
       width: '160px',
+      align: 'center',
       header: t.columns.department,
       render: (row) => oneLine(row.departmentName ?? '—'),
     },
     {
       key: 'target',
       width: '340px',
+      align: 'center',
       header: t.columns.target,
       render: (row) => oneLine(row.targetLabel ?? '—'),
     },
     {
       key: 'result',
       width: '200px',
+      align: 'center',
       header: t.columns.result,
       render: (row) => (
         <span className="dispatch-result-chip" title={resultLabel(row)}>
@@ -71,13 +75,14 @@ export const DispatchTable = ({ rows, selectedId, eventName, onSelect }: Dispatc
     {
       key: 'count',
       header: t.columns.notificationCount,
-      align: 'end',
+      align: 'center',
       width: '88px',
       render: (row) => String(row.notificationCount),
     },
     {
       key: 'zalo',
       width: '300px',
+      align: 'center',
       header: t.columns.zalo,
       render: ({ zalo }) =>
         oneLine(

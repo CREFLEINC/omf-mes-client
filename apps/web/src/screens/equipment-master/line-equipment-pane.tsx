@@ -38,6 +38,7 @@ export const LineEquipmentPane = ({
       key: 'equipmentCode',
       header: t.fields.equipmentCode,
       width: '144px',
+      align: 'center',
       render: (row) => (
         <button type="button" className="link-cell" onClick={() => onEdit(row)}>
           {row.equipmentCode}
@@ -64,12 +65,14 @@ export const LineEquipmentPane = ({
       key: 'statusCode',
       header: t.fields.status,
       width: '96px',
+      align: 'center',
       render: (row) => statusLabel(row.statusCode, statusOptions),
     },
     {
       key: 'isActive',
       header: t.fields.isActive,
       width: '88px',
+      align: 'center',
       render: (row) => <UsageChip isActive={row.isActive} />,
     },
   ];

@@ -95,13 +95,16 @@ export const WebItemTable = ({
   onValueFocus,
   targetKey = null,
 }: WebItemTableProps) => {
-  const batch = useInspectionCellSelection(rows.filter((row) => row.dataTypeCode !== DATA_TYPES.boolean).map((row) => row.key), isLocked);
+  const batch = useInspectionCellSelection(
+    rows.filter((row) => row.dataTypeCode !== DATA_TYPES.boolean).map((row) => row.key),
+    isLocked,
+  );
   const multiSample = rows.some((row) => row.sampleCount > 1);
   const columns: Column<MeasurementRow>[] = [
     {
       key: 'no',
       header: t.columns.no,
-      align: 'end',
+      align: 'center',
       width: '6%',
       render: (row) => String(row.displayNo),
     },
@@ -146,6 +149,7 @@ export const WebItemTable = ({
       key: 'value',
       header: multiSample ? t.columns.value : t.columns.valueSingle,
       width: '30%',
+      align: 'center',
       render: (row) => {
         const draft = drafts[row.key] ?? EMPTY_MEASUREMENT_DRAFT;
         if (row.dataTypeCode === DATA_TYPES.boolean) return null;
@@ -167,9 +171,18 @@ export const WebItemTable = ({
               error={isValueInvalid(row, draft) ? tMeasure.valueInvalid : undefined}
               onChange={(event) => {
                 const text = event.target.value;
-                if (onPasteDrafts === undefined || batch.selected.size < 2) { onValueChange(row.key, text); return; }
+                if (onPasteDrafts === undefined || batch.selected.size < 2) {
+                  onValueChange(row.key, text);
+                  return;
+                }
                 const next = { ...drafts };
-                for (const target of rows) if (batch.selected.has(target.key)) next[target.key] = withMeasuredValue(target, next[target.key] ?? EMPTY_MEASUREMENT_DRAFT, text);
+                for (const target of rows)
+                  if (batch.selected.has(target.key))
+                    next[target.key] = withMeasuredValue(
+                      target,
+                      next[target.key] ?? EMPTY_MEASUREMENT_DRAFT,
+                      text,
+                    );
                 onPasteDrafts(next);
               }}
             />
@@ -240,15 +253,26 @@ export const WebItemTable = ({
       {...batch.bind}
       className={inStep ? 'pqc-web-step-items' : 'pqc-web-section'}
       aria-label={t.heading}
-      onPaste={onPasteDrafts === undefined ? undefined : (event) => {
-        const edits = inspectionPasteOf(event, 'input[data-inspection-cell]');
-        if (edits === null) return;
-        const next = edits.reduce((value, { input, text }) => {
-          const key = input.dataset.measurementKey!;
-          return { ...value, [key]: withMeasuredValue(rows.find((row) => row.key === key), value[key] ?? EMPTY_MEASUREMENT_DRAFT, text) };
-        }, drafts);
-        onPasteDrafts(next);
-      }}
+      onPaste={
+        onPasteDrafts === undefined
+          ? undefined
+          : (event) => {
+              const edits = inspectionPasteOf(event, 'input[data-inspection-cell]');
+              if (edits === null) return;
+              const next = edits.reduce((value, { input, text }) => {
+                const key = input.dataset.measurementKey!;
+                return {
+                  ...value,
+                  [key]: withMeasuredValue(
+                    rows.find((row) => row.key === key),
+                    value[key] ?? EMPTY_MEASUREMENT_DRAFT,
+                    text,
+                  ),
+                };
+              }, drafts);
+              onPasteDrafts(next);
+            }
+      }
       onKeyDown={(event) => {
         if (!event.defaultPrevented) navigateInspectionGrid(event);
       }}

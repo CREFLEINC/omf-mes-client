@@ -102,6 +102,7 @@ export const ShiftManagementScreen = () => {
             key: 'plant',
             header: t.columns.plant,
             width: '120px',
+            align: 'center' as const,
             render: (row: Shift) => {
               const name = plantName.get(row.plantId) ?? '';
               return (
@@ -113,10 +114,17 @@ export const ShiftManagementScreen = () => {
           },
         ]
       : []),
-    { key: 'code', header: t.columns.code, width: '136px', render: (row) => row.shiftCode },
+    {
+      key: 'code',
+      header: t.columns.code,
+      width: '136px',
+      align: 'center',
+      render: (row) => row.shiftCode,
+    },
     {
       key: 'name',
       header: t.columns.name,
+      align: 'center',
       render: (row) => (
         <CutHint className="cut-hint-text" text={row.shiftName}>
           {row.shiftName}
@@ -127,6 +135,7 @@ export const ShiftManagementScreen = () => {
       key: 'processType',
       header: t.columns.processType,
       width: '120px',
+      align: 'center',
       render: (row) =>
         row.processTypeCode === null ? (
           <span className="shift-management-muted">{t.values.commonShift}</span>
@@ -152,7 +161,7 @@ export const ShiftManagementScreen = () => {
     {
       key: 'breaks',
       header: t.columns.breaks,
-      align: 'end',
+      align: 'center',
       width: '104px',
       render: (row) => {
         const minutes = Math.round(breakSeconds(row) / 60);
@@ -167,6 +176,7 @@ export const ShiftManagementScreen = () => {
       key: 'status',
       header: t.columns.status,
       width: '96px',
+      align: 'center',
       render: (row) => (
         <Chip variant="status" size="sm" status={row.isActive ? 'success' : 'idle'}>
           {row.isActive ? t.chips.active : t.chips.inactive}

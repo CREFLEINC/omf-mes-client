@@ -204,18 +204,21 @@ export const ErpItemScreen = () => {
       key: 'erpItemGroupCode',
       header: t.table.erpItemGroupCode,
       width: '112px',
+      align: 'center',
       render: (row) => orEmpty(row.erpItemGroupCode),
     },
     {
       key: 'baseUomId',
       header: t.table.baseUom,
       width: '88px',
+      align: 'center',
       render: (row) => uoms.nameOf(row.baseUomId),
     },
     {
       key: 'isActive',
       header: t.table.isActive,
       width: '88px',
+      align: 'center',
       render: (row) => <UsageChip isActive={row.isActive} />,
     },
   ];

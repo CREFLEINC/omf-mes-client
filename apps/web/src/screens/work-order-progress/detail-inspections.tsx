@@ -23,7 +23,12 @@ export const DetailInspections = ({ workOrderId }: { workOrderId: number }) => {
   const judgmentName = useCodeNames(IQC_JUDGMENT_GROUP);
 
   const columns: Column<WorkOrderInspectionRequest>[] = [
-    { key: 'requestNo', header: t.columns.requestNo, render: (row) => row.inspectionRequestNo },
+    {
+      key: 'requestNo',
+      header: t.columns.requestNo,
+      align: 'center',
+      render: (row) => row.inspectionRequestNo,
+    },
     {
       key: 'type',
       header: t.columns.type,
@@ -35,12 +40,14 @@ export const DetailInspections = ({ workOrderId }: { workOrderId: number }) => {
       key: 'status',
       header: t.columns.status,
       width: '88px',
+      align: 'center',
       render: (row) => statusName(row.statusCode),
     },
     {
       key: 'judgment',
       header: t.columns.judgment,
       width: '88px',
+      align: 'center',
       render: (row) =>
         row.overallJudgmentCode === undefined || row.overallJudgmentCode === ''
           ? ''
@@ -49,7 +56,7 @@ export const DetailInspections = ({ workOrderId }: { workOrderId: number }) => {
     {
       key: 'targetQty',
       header: t.columns.targetQty,
-      align: 'end',
+      align: 'center',
       width: '96px',
       render: (row) => formatQtyNumber(row.targetQty),
     },

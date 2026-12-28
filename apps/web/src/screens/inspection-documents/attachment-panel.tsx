@@ -364,13 +364,14 @@ export const AttachmentPanel = ({
       key: 'size',
       header: t.columns.size,
       width: '96px',
-      align: 'end',
+      align: 'center',
       render: (row) => sizeText(row.byteSize),
     },
     {
       key: 'uploadedBy',
       header: t.columns.uploadedBy,
       width: '120px',
+      align: 'center',
       render: (row) => userNameOf(row.uploadedBy),
     },
     {

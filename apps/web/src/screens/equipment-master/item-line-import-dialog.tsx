@@ -168,11 +168,12 @@ export const ItemLineImportDialog = ({
   };
 
   const columns: Column<ImportRow>[] = [
-    { key: 'rowNo', header: t.columns.rowNo, width: '56px', align: 'end' },
+    { key: 'rowNo', header: t.columns.rowNo, width: '56px', align: 'center' },
     {
       key: 'lineCode',
       header: t.columns.lineCode,
       width: '112px',
+      align: 'center',
       render: (row) => row.values.lineCode,
     },
     {
@@ -198,7 +199,7 @@ export const ItemLineImportDialog = ({
       key: 'priorityNo',
       header: t.columns.priorityNo,
       width: '80px',
-      align: 'end',
+      align: 'center',
       render: (row) => row.values.priorityNo,
     },
     {
@@ -217,6 +218,7 @@ export const ItemLineImportDialog = ({
     {
       key: 'result',
       header: t.columns.result,
+      align: 'center',
       render: (row) => {
         const result = resultOf(row, outcomes.get(row.rowNo));
         return (

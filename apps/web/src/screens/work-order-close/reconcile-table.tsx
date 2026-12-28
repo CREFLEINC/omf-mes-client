@@ -100,13 +100,13 @@ export const ReconcileTable = ({
               return (
                 <tr key={material.itemId} data-parity={parity}>
                   {showActions && <td />}
-                  <td>{material.itemCode}</td>
-                  <td className="work-order-final-close-name">
+                  <td data-align="start">{material.itemCode}</td>
+                  <td data-align="start" className="work-order-final-close-name">
                     <CutHint className="cut-hint-text" text={material.itemName}>
                       {material.itemName}
                     </CutHint>
                   </td>
-                  <td className="work-order-final-close-name">
+                  <td data-align="start" className="work-order-final-close-name">
                     <ItemSpec of={{ itemId: material.itemId }} />
                   </td>
                   <td>{material.uomCode}</td>
@@ -141,7 +141,7 @@ export const ReconcileTable = ({
                       )}
                     </td>
                   )}
-                  <td>
+                  <td data-align="start">
                     <span className="work-order-final-close-item-row">
                       {lots.length > 0 && (
                         <IconButton
@@ -160,12 +160,12 @@ export const ReconcileTable = ({
                       {material.itemCode}
                     </span>
                   </td>
-                  <td className="work-order-final-close-name">
+                  <td data-align="start" className="work-order-final-close-name">
                     <CutHint className="cut-hint-text" text={material.itemName}>
                       {material.itemName}
                     </CutHint>
                   </td>
-                  <td className="work-order-final-close-name">
+                  <td data-align="start" className="work-order-final-close-name">
                     <ItemSpec of={{ itemId: material.itemId }} />
                   </td>
                   <td>{material.uomCode}</td>

@@ -237,9 +237,9 @@ export const ReleaseMaterials = ({
                   <tbody>
                     {rows.map(({ row, choice, rate, set }) => (
                       <tr key={row.bomComponentId}>
-                        <td>{row.itemCode}</td>
-                        <td>{row.itemName}</td>
-                        <td>
+                        <td data-align="start">{row.itemCode}</td>
+                        <td data-align="start">{row.itemName}</td>
+                        <td data-align="start">
                           <ItemSpec of={{ itemCode: row.itemCode }} />
                         </td>
                         <td data-align="end">

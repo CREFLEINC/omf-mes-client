@@ -181,6 +181,7 @@ export const AdjustHistoryPane = ({
       key: 'no',
       header: t.table.no,
       width: '170px',
+      align: 'center',
       sortable: true,
       render: (row) => row.inventoryAdjustmentNo,
     },
@@ -195,6 +196,7 @@ export const AdjustHistoryPane = ({
       key: 'approval',
       header: t.table.approval,
       width: '110px',
+      align: 'center',
       render: (row) => {
         const state = listedApprovalOf(row);
 
@@ -462,12 +464,14 @@ export const AdjustmentDetail = ({
       key: 'location',
       header: t.lines.location,
       width: '130px',
+      align: 'center',
       render: (line) => oneLine(names.locations.get(line.locationId) ?? EMPTY),
     },
     {
       key: 'lot',
       header: t.lines.lot,
       width: '160px',
+      align: 'center',
       render: (line) =>
         oneLine(
           line.lotId === null || line.lotId === undefined
@@ -479,7 +483,7 @@ export const AdjustmentDetail = ({
       key: 'qty',
       header: t.lines.qty,
       width: '110px',
-      align: 'end',
+      align: 'center',
       render: (line) => {
         const qty =
           line.adjustmentQty > 0

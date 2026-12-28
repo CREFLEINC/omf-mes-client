@@ -721,7 +721,9 @@ export const BatchEntry = ({
                             </button>
                           </td>
                           <td className="sdr-batch-ro">{fieldLabel(issue.field)}</td>
-                          <td className="sdr-batch-ro">{issue.message}</td>
+                          <td data-align="start" className="sdr-batch-ro">
+                            {issue.message}
+                          </td>
                         </tr>
                       ))}
                     </tbody>

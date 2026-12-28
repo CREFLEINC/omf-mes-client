@@ -185,6 +185,7 @@ export const LocationPane = ({
     {
       key: 'locationName',
       header: t.fields.aliasName,
+      align: 'center',
       render: (row) =>
         aliasEditingId === row.location.locationId ? (
           <AliasInlineEdit location={row.location} onClose={() => setAliasEditingId(null)} />
@@ -238,6 +239,7 @@ export const LocationPane = ({
       key: 'isActive',
       header: t.fields.isActive,
       width: '88px',
+      align: 'center',
       render: (row) => <UsageChip isActive={row.location.isActive} />,
     },
   ];

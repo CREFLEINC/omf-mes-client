@@ -180,7 +180,7 @@ export const ItemPane = ({
     {
       key: 'displayNo',
       header: t.fields.sequence,
-      align: 'end',
+      align: 'center',
       width: '64px',
       render: (_row, rowIndex) => (isEditable ? grip(rowIndex) : String(rowIndex + 1)),
     },
@@ -206,7 +206,7 @@ export const ItemPane = ({
     {
       key: 'spec',
       header: t.fields.spec,
-      align: 'end',
+      align: 'center',
       width: '170px',
       render: (row) => {
         if (row.dataTypeCode === XRF_DATA_TYPE) {
@@ -232,7 +232,7 @@ export const ItemPane = ({
     {
       key: 'measurementCount',
       header: t.fields.measurementCount,
-      align: 'end',
+      align: 'center',
       width: '96px',
     },
     {
@@ -423,6 +423,7 @@ export const ItemPane = ({
                   key: 'xrfMaterialId',
                   header: ti.xrfMaterial,
                   width: '160px',
+                  align: 'center',
                   render: (row, rowIndex) =>
                     isXrf(row)
                       ? select(
@@ -455,6 +456,7 @@ export const ItemPane = ({
               key: 'inspectionItemCode',
               header: ti.code,
               width: '104px',
+              align: 'center',
               render: (row, rowIndex) => input(row, rowIndex, 'inspectionItemCode', ti.code),
             },
             {
@@ -466,6 +468,7 @@ export const ItemPane = ({
               key: 'dataTypeCode',
               header: ti.dataType,
               width: '104px',
+              align: 'center',
               render: (row, rowIndex) =>
                 select(
                   row,
@@ -481,6 +484,7 @@ export const ItemPane = ({
               key: 'targetValue',
               header: t.fields.targetValue,
               width: '80px',
+              align: 'center',
               render: (row, rowIndex) =>
                 isNumeric(row) ? (
                   input(row, rowIndex, 'targetValue', t.fields.targetValue, true)
@@ -492,6 +496,7 @@ export const ItemPane = ({
               key: 'tolPlus',
               header: ti.tolPlus,
               width: '88px',
+              align: 'center',
               render: (row, rowIndex) =>
                 isNumeric(row) ? derived(row, rowIndex, 'tolPlus', ti.tolPlus) : null,
             },
@@ -499,20 +504,21 @@ export const ItemPane = ({
               key: 'tolMinus',
               header: ti.tolMinus,
               width: '88px',
+              align: 'center',
               render: (row, rowIndex) =>
                 isNumeric(row) ? derived(row, rowIndex, 'tolMinus', ti.tolMinus) : null,
             },
             {
               key: 'lowerLimit',
               header: ti.lower,
-              align: 'end',
+              align: 'center',
               width: '68px',
               render: (row, rowIndex) => limit(row, rowIndex, 'lowerLimit', ti.lower),
             },
             {
               key: 'upperLimit',
               header: ti.upper,
-              align: 'end',
+              align: 'center',
               width: '68px',
               render: (row, rowIndex) => limit(row, rowIndex, 'upperLimit', ti.upper),
             },
@@ -520,6 +526,7 @@ export const ItemPane = ({
               key: 'uomId',
               header: ti.uom,
               width: '96px',
+              align: 'center',
               render: (row, rowIndex) =>
                 isNumeric(row)
                   ? select(row, rowIndex, 'uomId', ti.uom, opts.uom(row.uomId), (uomId) => ({
@@ -531,6 +538,7 @@ export const ItemPane = ({
               key: 'measurementCount',
               header: ti.count,
               width: '56px',
+              align: 'center',
               render: (row, rowIndex) =>
                 isXrf(row) ? (
                   <span className="inspection-standard-limit-text">{row.measurementCount}</span>
@@ -542,6 +550,7 @@ export const ItemPane = ({
               key: 'judgment',
               header: t.fields.judgment,
               width: '88px',
+              align: 'center',
               render: (row, rowIndex) => (
                 <span
                   className={`inspection-standard-cell-switch${isChanged(row, 'automaticJudgment') ? ' is-changed' : ''}`}

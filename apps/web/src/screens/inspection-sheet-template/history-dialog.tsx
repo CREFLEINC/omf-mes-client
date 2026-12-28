@@ -105,6 +105,7 @@ export const TemplateHistoryDialog = ({ events, onClose }: TemplateHistoryDialog
       key: 'performedBy',
       header: h.performedBy,
       width: '120px',
+      align: 'center',
       render: (row) =>
         row.performedBy === null
           ? h.system

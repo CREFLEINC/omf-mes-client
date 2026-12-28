@@ -72,8 +72,10 @@ export const RequestConfirmDialog = ({
         <tbody>
           {lines.map((line) => (
             <tr key={line.key}>
-              <td className="replenishment-code">{line.itemCode}</td>
-              <td>{line.itemName}</td>
+              <td data-align="start" className="replenishment-code">
+                {line.itemCode}
+              </td>
+              <td data-align="start">{line.itemName}</td>
               <td data-align="end">{formatBaseQty(line.requestedQty, line.uomCode)}</td>
             </tr>
           ))}

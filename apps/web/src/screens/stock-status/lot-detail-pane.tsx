@@ -49,6 +49,7 @@ const buildIdentifierColumns = (
     key: 'externalIdentifier',
     header: t.detail.externalIdentifier,
     width: IDENTIFIER_WIDTH.identifier,
+    align: 'center',
     render: (identifier) => identifier.externalIdentifier,
   },
   {
@@ -64,6 +65,7 @@ const buildIdentifierColumns = (
     key: 'externalSystemCode',
     header: t.detail.externalSystem,
     width: IDENTIFIER_WIDTH.system,
+    align: 'center',
     render: (identifier) =>
       identifier.externalSystemCode === null
         ? t.values.empty

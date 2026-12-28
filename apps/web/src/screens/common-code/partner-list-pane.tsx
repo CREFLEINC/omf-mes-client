@@ -69,6 +69,7 @@ export const PartnerListPane = ({
       key: 'partnerCode',
       header: t.partner.fields.partnerCode,
       width: '160px',
+      align: 'center',
       render: (row) => (
         <CutHint className="cut-hint-text" text={row.partnerCode}>
           {row.partnerCode}

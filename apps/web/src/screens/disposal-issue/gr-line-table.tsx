@@ -79,20 +79,20 @@ export const buildGrLineColumns = ({
     {
       key: 'receiptQty',
       header: t.lineTable.receiptQty,
-      align: 'end',
+      align: 'center',
       width: '104px',
       render: (row) => t.lineTable.receiptQtyPair(row.line.receiptQty, uomNameOf(row)),
     },
     {
       key: 'onHandQty',
       header: t.lineTable.onHandQty,
-      align: 'end',
+      align: 'center',
       width: '120px',
       render: (row) => describeOnHand(row.onHand, uomNameOf(row)),
     },
     {
       key: 'disposalQty',
-      align: 'end',
+      align: 'center',
       header: (
         <>
           {t.lineTable.disposalQty}
@@ -136,6 +136,7 @@ export const buildGrLineColumns = ({
     {
       key: 'lot',
       header: t.lineTable.lot,
+      align: 'center',
       render: (row) => (
         <>
           {describeReference(toReference(lotLookup, row.line.lotId))}
@@ -154,6 +155,7 @@ export const buildGrLineColumns = ({
       key: 'location',
       header: t.lineTable.location,
       width: '136px',
+      align: 'center',
       render: (row) =>
         describeReference(toReference(locationLookup, row.line.destinationLocationId)),
     },

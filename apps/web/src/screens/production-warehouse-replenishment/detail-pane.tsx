@@ -406,9 +406,11 @@ const DetailBody = ({
                           const closedQty = lineClosedQty(request, line);
                           return (
                             <tr key={line.id}>
-                              <td className="replenishment-code">{line.itemCode}</td>
-                              <td>{line.itemName}</td>
-                              <td>
+                              <td data-align="start" className="replenishment-code">
+                                {line.itemCode}
+                              </td>
+                              <td data-align="start">{line.itemName}</td>
+                              <td data-align="start">
                                 <ItemSpec of={{ itemCode: line.itemCode }} />
                               </td>
                               <td data-align="center">
@@ -555,15 +557,15 @@ const DetailBody = ({
                                       ? t.common.none
                                       : lineText(workOrder.productionLine)}
                                   </td>
-                                  <td className="replenishment-code">
+                                  <td data-align="start" className="replenishment-code">
                                     {workOrder.item?.itemCode ?? t.common.none}
                                   </td>
-                                  <td>
+                                  <td data-align="start">
                                     {workOrder.item === null
                                       ? t.common.none
                                       : localName(workOrder.item.itemName, workOrder.item.nameVi)}
                                   </td>
-                                  <td>
+                                  <td data-align="start">
                                     {workOrder.item === null ? null : (
                                       <ItemSpec of={{ itemCode: workOrder.item.itemCode }} />
                                     )}

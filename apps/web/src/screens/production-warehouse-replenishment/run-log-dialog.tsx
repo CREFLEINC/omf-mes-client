@@ -160,9 +160,13 @@ export const RunLogDialog = ({ warehouseId, warehouseName, runs, onClose }: RunL
                   <tbody>
                     {run.lines.map((line) => (
                       <tr key={line.itemId}>
-                        <td className="replenishment-code">{line.itemCode}</td>
-                        <td className="is-wrap">{line.itemName}</td>
-                        <td className="is-wrap">
+                        <td data-align="start" className="replenishment-code">
+                          {line.itemCode}
+                        </td>
+                        <td data-align="start" className="is-wrap">
+                          {line.itemName}
+                        </td>
+                        <td data-align="start" className="is-wrap">
                           <ItemSpec of={{ itemId: line.itemId }} />
                         </td>
                         <td data-align="center">{tl.basis[line.basisCode]}</td>

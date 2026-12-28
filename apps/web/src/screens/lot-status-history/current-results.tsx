@@ -120,6 +120,7 @@ export const CurrentResults = ({
       key: 'lotNo',
       header: t.current.columns.lot,
       width: '260px',
+      align: 'center',
       sortable: true,
       render: (row) => (
         <span className="lot-no-with-type">
@@ -153,6 +154,7 @@ export const CurrentResults = ({
       key: 'lotStatusCode',
       header: t.current.columns.status,
       width: '120px',
+      align: 'center',
       render: (row) => (
         <Chip variant="status" status={lotStatusTone(row.lotStatusCode)} size="sm">
           {statusLabel(statusOptions, row.lotStatusCode)}
@@ -162,7 +164,7 @@ export const CurrentResults = ({
     {
       key: 'onHandQty',
       header: t.current.columns.onHand,
-      align: 'end',
+      align: 'center',
       width: '120px',
       render: (row) => {
         const qty = row.lotTypeCode === WIP_LOT_TYPE ? row.wipRemainingQty : row.onHandQty;
@@ -174,7 +176,7 @@ export const CurrentResults = ({
     {
       key: 'heldQty',
       header: t.current.columns.held,
-      align: 'end',
+      align: 'center',
       width: '104px',
       render: (row) => (
         <OneLine
@@ -200,6 +202,7 @@ export const CurrentResults = ({
       key: 'inboundLot',
       header: t.current.columns.inboundLot,
       width: '168px',
+      align: 'center',
       render: (row) => {
         const { inboundLotId, inboundLotNo } = row;
         if (inboundLotId === null || inboundLotNo === null) return '';

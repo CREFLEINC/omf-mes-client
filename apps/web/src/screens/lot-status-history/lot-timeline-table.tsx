@@ -177,6 +177,7 @@ export const LotTimelineTable = ({
       key: 'actor',
       header: header.actor,
       width: '96px',
+      align: 'center',
       render: (entry) => <OneLine text={actorName(entry)} />,
     },
     {

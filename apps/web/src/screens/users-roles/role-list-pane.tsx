@@ -49,6 +49,7 @@ export const RoleListPane = ({
       key: 'roleCode',
       header: t.role.fields.roleCode,
       width: '176px',
+      align: 'center',
       render: (row) => (
         <CutHint className="cut-hint-text" text={row.roleCode}>
           {row.roleCode}
@@ -68,6 +69,7 @@ export const RoleListPane = ({
       key: 'isActive',
       header: t.role.fields.status,
       width: '112px',
+      align: 'center',
       render: (row) => (
         <Chip variant="status" size="sm" status={row.isActive ? 'success' : 'idle'}>
           {row.isActive ? t.values.active : t.values.inactive}

@@ -60,6 +60,7 @@ export const RequestListPane = ({
       key: 'approvalRequestNo',
       header: t.fields.approvalRequestNo,
       width: REQUEST_COLUMN_WIDTH.approvalRequestNo,
+      align: 'center',
       render: (row) => row.approvalRequestNo,
     },
     {
@@ -73,6 +74,7 @@ export const RequestListPane = ({
       key: 'status',
       header: t.fields.status,
       width: REQUEST_COLUMN_WIDTH.status,
+      align: 'center',
       render: (row) => (
         <Chip variant="status" size="sm" status={requestStatusToneOf(row.statusCode)}>
           {requestStatusLabelOf(row.statusCode)}
@@ -83,6 +85,7 @@ export const RequestListPane = ({
       key: 'requester',
       header: t.fields.requestedByName,
       width: REQUEST_COLUMN_WIDTH.requester,
+      align: 'center',
       render: (row) => row.requesterName,
     },
     {

@@ -243,8 +243,12 @@ export const ItemDefaultsPanel = ({
                   <td className="sdr-batch-ro" data-align="end">
                     {index + 1}
                   </td>
-                  <td className="sdr-batch-ro">{item.itemCode}</td>
-                  <td className="sdr-batch-ro">{item.itemName}</td>
+                  <td data-align="start" className="sdr-batch-ro">
+                    {item.itemCode}
+                  </td>
+                  <td data-align="start" className="sdr-batch-ro">
+                    {item.itemName}
+                  </td>
                   <td className="sdr-batch-ro">{lotUomOf(item)}</td>
                   {lacksLotSize(item) ? (
                     numberCell('lotSize', d.columns.lotSize)
@@ -267,7 +271,9 @@ export const ItemDefaultsPanel = ({
                       {formatQty(item.defaultPackageCount ?? 0)}
                     </td>
                   )}
-                  <td className="sdr-batch-ro sdr-batch-result-error">{message}</td>
+                  <td data-align="start" className="sdr-batch-ro sdr-batch-result-error">
+                    {message}
+                  </td>
                 </tr>
               );
             })}

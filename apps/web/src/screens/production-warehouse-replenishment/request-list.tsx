@@ -209,7 +209,13 @@ export const RequestList = ({
   if (list.data === undefined) return <Skeleton variant="rect" height="16rem" />;
 
   const columns: Column<ReplenishmentRequestView>[] = [
-    { key: 'no', header: tp.columns.requestNo, width: '150px', render: (row) => row.no },
+    {
+      key: 'no',
+      header: tp.columns.requestNo,
+      width: '150px',
+      align: 'center',
+      render: (row) => row.no,
+    },
     {
       key: 'origin',
       header: tp.columns.origin,
@@ -237,6 +243,7 @@ export const RequestList = ({
       key: 'productionLine',
       header: tp.columns.productionLine,
       width: '112px',
+      align: 'center',
       render: (row) => {
         const text = row.lineCodes.join(', ');
         return (
@@ -250,7 +257,7 @@ export const RequestList = ({
       key: 'lines',
       header: tp.columns.lineCount,
       width: '80px',
-      align: 'end',
+      align: 'center',
       render: (row) => tp.itemCount(row.lineCount),
     },
     {
@@ -264,6 +271,7 @@ export const RequestList = ({
       key: 'status',
       header: tp.columns.status,
       width: '140px',
+      align: 'center',
       render: (row) => <StatusChips request={row} />,
     },
     {

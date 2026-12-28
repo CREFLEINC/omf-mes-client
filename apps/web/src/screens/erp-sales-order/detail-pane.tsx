@@ -118,7 +118,7 @@ export const ErpSalesOrderDetailPane = ({
 
   const withUom = (qty: number, uomId: number): string => `${formatQty(qty)} ${uomNameOf(uomId)}`;
   const columns: Column<SalesOrderLine>[] = [
-    { key: 'lineNo', header: t.fields.lineNo, width: '56px', align: 'end' },
+    { key: 'lineNo', header: t.fields.lineNo, width: '56px', align: 'center' },
     {
       key: 'itemId',
       header: t.fields.itemCode,
@@ -136,21 +136,21 @@ export const ErpSalesOrderDetailPane = ({
       key: 'orderedQty',
       header: t.fields.orderedQty,
       width: '96px',
-      align: 'end',
+      align: 'center',
       render: (row) => withUom(row.orderedQty, row.uomId),
     },
     {
       key: 'shippedQty',
       header: t.fields.shippedQty,
       width: '96px',
-      align: 'end',
+      align: 'center',
       render: (row) => withUom(row.shippedQty, row.uomId),
     },
     {
       key: 'remainingQty',
       header: t.fields.remainingQty,
       width: '104px',
-      align: 'end',
+      align: 'center',
       render: (row) => withUom(Math.max(0, row.orderedQty - row.shippedQty), row.uomId),
     },
     {

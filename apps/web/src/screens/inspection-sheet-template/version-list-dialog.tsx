@@ -27,6 +27,7 @@ export const TemplateVersionListDialog = ({
     {
       key: 'version',
       header: t.columns.version,
+      align: 'center',
       render: (row) => (
         <button
           type="button"
@@ -41,6 +42,7 @@ export const TemplateVersionListDialog = ({
     {
       key: 'status',
       header: t.columns.status,
+      align: 'center',
       render: (row) => <TemplateStatusChip size="sm" statusCode={row.statusCode} />,
     },
     {

@@ -185,6 +185,7 @@ export const MaterialLotIssueScreen = () => {
       key: 'supplierCode',
       header: tl.columns.supplierCode,
       width: '96px',
+      align: 'center',
       render: (pair) => cut(pair.supplier.code, 'mlot-issue-code'),
     },
     {
@@ -209,13 +210,14 @@ export const MaterialLotIssueScreen = () => {
       key: 'uomCode',
       header: tl.columns.baseUom,
       width: '56px',
+      align: 'center',
       render: (pair) => pair.item.baseUomCode,
     },
     {
       key: 'lotSize',
       header: tl.columns.lotSize,
       width: '80px',
-      align: 'end',
+      align: 'center',
       render: (pair) => {
         const cells = pairDefaultCells(pair);
         return cut(cells.lotSize, cells.isMissing ? 'mlot-issue-bad' : undefined);
@@ -224,7 +226,7 @@ export const MaterialLotIssueScreen = () => {
     {
       key: 'packageQty',
       header: tl.columns.packageQty,
-      align: 'end',
+      align: 'center',
       width: '100px',
       render: (pair) => cut(pairDefaultCells(pair).packageQty),
     },
@@ -232,7 +234,7 @@ export const MaterialLotIssueScreen = () => {
       key: 'unprinted',
       header: tp.columns.unprinted,
       width: '72px',
-      align: 'end',
+      align: 'center',
       render: (pair) =>
         pair.unprintedCount > 0 ? (
           <Chip size="sm" status="info">
@@ -246,7 +248,7 @@ export const MaterialLotIssueScreen = () => {
       key: 'creatable',
       header: tp.columns.creatable,
       width: '84px',
-      align: 'end',
+      align: 'center',
       render: (pair) =>
         pair.creatableCount > 0 ? (
           <Chip size="sm" status="idle">

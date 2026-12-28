@@ -70,6 +70,7 @@ export const VersionHistoryTable = ({
       key: 'performedBy',
       header: t.history.performedBy,
       width: '120px',
+      align: 'center',
       render: (row) =>
         row.performedBy === null
           ? t.history.system

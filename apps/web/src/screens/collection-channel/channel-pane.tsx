@@ -96,6 +96,7 @@ export const ChannelPane = ({
       key: 'channelKey',
       header: t.fields.channelKey,
       width: '152px',
+      align: 'center',
       render: (row) => <UsageName isActive={row.isActive}>{oneLine(row.channelKey)}</UsageName>,
     },
     {
@@ -107,18 +108,21 @@ export const ChannelPane = ({
       key: 'scope',
       header: t.scope.columnHeader,
       width: '200px',
+      align: 'center',
       render: (row) => oneLine(scopeText(row)),
     },
     {
       key: 'unitCode',
       header: t.fields.unit,
       width: '80px',
+      align: 'center',
       render: (row) => orNotRecorded(row.unitCode),
     },
     {
       key: 'inspectionItemId',
       header: t.fields.inspectionItem,
       width: '116px',
+      align: 'center',
       render: mappingCell,
     },
     {

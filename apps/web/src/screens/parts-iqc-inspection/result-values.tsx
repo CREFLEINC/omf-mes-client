@@ -298,7 +298,7 @@ export const ResultValues = ({
                     >
                       {row.no}
                     </td>
-                    <td className="is-item" data-state={state}>
+                    <td data-align="start" className="is-item" data-state={state}>
                       {row.name}
                     </td>
                     <td className="is-spec" data-align="end">

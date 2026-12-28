@@ -86,12 +86,14 @@ export const ProductionLotInputs = ({
       key: 'lot',
       header: t.inputs.columns.lot,
       width: '160px',
+      align: 'center',
       render: (row) => <OneLine text={row.lotNo} />,
     },
     {
       key: 'fourM',
       header: t.inputs.columns.fourM,
       width: '160px',
+      align: 'center',
       render: (row) => <OneLine text={fourMText(row)} />,
     },
   ];
@@ -180,12 +182,14 @@ export const MaterialLotUsage = ({
     {
       key: 'lotNo',
       header: t.usage.lotColumns.lotNo,
+      align: 'center',
       render: (row) => <OneLine text={row.lotNo} />,
     },
     {
       key: 'workOrderNo',
       header: t.usage.lotColumns.workOrderNo,
       width: '160px',
+      align: 'center',
       render: (row) => <OneLine text={row.workOrderNo} />,
     },
     ...(showSourceLots
@@ -213,12 +217,14 @@ export const MaterialLotUsage = ({
     {
       key: 'serialNo',
       header: t.usage.serialColumns.serialNo,
+      align: 'center',
       render: (row) => <OneLine text={row.serialNo} />,
     },
     {
       key: 'lotNo',
       header: t.usage.serialColumns.lotNo,
       width: '160px',
+      align: 'center',
       render: (row) => <OneLine text={row.lotNo} />,
     },
     {

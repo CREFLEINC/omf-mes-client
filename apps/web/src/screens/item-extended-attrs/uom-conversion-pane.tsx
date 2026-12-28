@@ -74,19 +74,21 @@ export const UomConversionPane = ({
       key: 'fromUomId',
       header: t.fields.fromUom,
       width: '120px',
+      align: 'center',
       render: (row) => uomLabel(row.fromUomId),
     },
     {
       key: 'toUomId',
       header: t.fields.toUom,
       width: '120px',
+      align: 'center',
       render: (row) => uomLabel(row.toUomId),
     },
     {
       key: 'conversionRate',
       header: t.fields.conversionRate,
       width: '120px',
-      align: 'end',
+      align: 'center',
       render: (row) => orEmptyMark(row.conversionRate),
     },
     {

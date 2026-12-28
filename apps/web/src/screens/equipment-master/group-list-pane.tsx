@@ -146,6 +146,7 @@ export const useGroupListPane = ({
       key: 'plantId',
       header: t.fields.plant,
       width: '128px',
+      align: 'center',
       render: (row) => {
         const plantName = lookupLabel(plants, String(row.group.plantId));
         return (
@@ -158,7 +159,7 @@ export const useGroupListPane = ({
     {
       key: 'itemCount',
       header: t.fields.itemCount,
-      align: 'end',
+      align: 'center',
       width: '80px',
       render: (row) => String(row.group.itemCount),
     },
@@ -166,6 +167,7 @@ export const useGroupListPane = ({
       key: 'isActive',
       header: t.fields.isActive,
       width: '72px',
+      align: 'center',
       render: (row) => <UsageChip isActive={row.group.isActive} />,
     },
   ];

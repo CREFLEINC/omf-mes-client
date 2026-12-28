@@ -44,7 +44,7 @@ export const DecisionHistory = ({ rows, uoms, isLoading, isError }: DecisionHist
       : []),
     {
       key: 'qty',
-      align: 'end',
+      align: 'center',
       header: t.fields.decisionQty,
       render: (row) => row.decisionQtyText,
     },
@@ -52,7 +52,7 @@ export const DecisionHistory = ({ rows, uoms, isLoading, isError }: DecisionHist
       ? [
           {
             key: 'replacedQty',
-            align: 'end',
+            align: 'center',
             header: t.returnPlan.replacedQty,
             render: (row) => row.replacedQtyText ?? messages.common.reference.empty,
           } satisfies Column<DecisionRow>,
@@ -61,6 +61,7 @@ export const DecisionHistory = ({ rows, uoms, isLoading, isError }: DecisionHist
     {
       key: 'uom',
       header: t.fields.uom,
+      align: 'center',
       render: (row) => lookupDisplayLabel(uoms, row.uomId),
     },
     { key: 'reason', header: t.fields.reason, render: (row) => row.reason },

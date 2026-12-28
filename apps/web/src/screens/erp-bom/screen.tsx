@@ -235,7 +235,7 @@ const BomTreePane = ({ root, uomNameOf }: BomTreePaneProps) => {
       key: 'requiredQty',
       header: t.componentTable.requiredQty,
       width: '160px',
-      align: 'end',
+      align: 'center',
       render: (row) =>
         row.component === null
           ? t.values.empty
@@ -245,7 +245,7 @@ const BomTreePane = ({ root, uomNameOf }: BomTreePaneProps) => {
       key: 'scrapRate',
       header: t.componentTable.scrapRate,
       width: '120px',
-      align: 'end',
+      align: 'center',
       render: (row) =>
         row.component === null ? t.values.empty : formatRate(row.component.scrapRate),
     },
@@ -401,6 +401,7 @@ export const ErpBomScreen = () => {
       key: 'baseUomId',
       header: t.parent.baseUom,
       width: '96px',
+      align: 'center',
       render: (row) => uomNameOf(row.baseUomId),
     },
   ];

@@ -251,6 +251,7 @@ export const ItemPane = ({
       key: 'latestRevision',
       header: t.fields.latestRevision,
       width: '104px',
+      align: 'center',
       render: (row) => {
         const summary = revisionSummaryOf(row.itemId);
         if (summary === undefined) return '';
@@ -262,6 +263,7 @@ export const ItemPane = ({
       key: 'progressStatus',
       header: t.fields.progressStatus,
       width: '88px',
+      align: 'center',
       render: (row) => {
         const summary = revisionSummaryOf(row.itemId);
         if (summary === undefined) return '';
@@ -284,7 +286,7 @@ export const ItemPane = ({
     {
       key: 'revisionCount',
       header: t.fields.revisionCount,
-      align: 'end',
+      align: 'center',
       width: '96px',
       render: (row) => {
         const summary = revisionSummaryOf(row.itemId);
@@ -295,6 +297,7 @@ export const ItemPane = ({
       key: 'defaultRevision',
       header: t.fields.defaultRevision,
       width: '104px',
+      align: 'center',
       render: (row) => {
         const summary = revisionSummaryOf(row.itemId);
         if (summary === undefined) return '';

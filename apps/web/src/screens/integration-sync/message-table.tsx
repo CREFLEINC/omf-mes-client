@@ -55,6 +55,7 @@ export const MessageTable = ({
       key: 'interfaceCode',
       header: t.table.interfaceCode,
       width: '112px',
+      align: 'center',
       render: (row) => {
         const name = interfaceName(row.interfaceCode);
         return (
@@ -67,6 +68,7 @@ export const MessageTable = ({
     {
       key: 'messageKey',
       header: t.table.messageKey,
+      align: 'center',
       render: (row) => {
         const documentNo = documentNoOf(row);
         return (
@@ -80,6 +82,7 @@ export const MessageTable = ({
       key: 'statusCode',
       header: t.table.status,
       width: '104px',
+      align: 'center',
       render: (row) => {
         const view = toStatusView(row, now);
 
@@ -93,7 +96,7 @@ export const MessageTable = ({
     {
       key: 'retryCount',
       header: t.table.retryCount,
-      align: 'end',
+      align: 'center',
       width: '112px',
       render: (row) => t.table.retryTimes(row.retryCount),
     },

@@ -358,13 +358,13 @@ export const BomTable = ({
             const request = requestOf(row);
             return (
               <tr key={row.bomComponentId}>
-                <td className="fixed-code">
+                <td data-align="start" className="fixed-code">
                   {item?.itemCode ?? itemFallback(row.componentItemId)}
                 </td>
-                <td className="fixed-name">
+                <td data-align="start" className="fixed-name">
                   {item?.itemName ?? itemFallback(row.componentItemId)}
                 </td>
-                <td>
+                <td data-align="start">
                   <ItemSpec of={{ itemId: row.componentItemId }} />
                 </td>
                 <td className="numeric" data-align="end">
@@ -498,8 +498,8 @@ export const RoutingTable = ({
                   : `${Number((row.standardYieldRate * 100).toFixed(6))}%`}
               </td>
               <td data-align="center">{yesNo(row.mesManaged)}</td>
-              <td>{row.nameKo ?? c.notSet}</td>
-              <td>{row.nameVi ?? c.notSet}</td>
+              <td data-align="start">{row.nameKo ?? c.notSet}</td>
+              <td data-align="start">{row.nameVi ?? c.notSet}</td>
             </tr>
           ))}
         </Grid>

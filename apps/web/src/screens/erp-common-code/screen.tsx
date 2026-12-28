@@ -193,6 +193,7 @@ const ValuesSection = ({ group, groupName, filters, page, size, onApply }: Value
       key: 'code',
       header: t.values.code,
       width: '112px',
+      align: 'center',
       render: (row) => <CutText text={row.code} />,
     },
     {
@@ -201,7 +202,7 @@ const ValuesSection = ({ group, groupName, filters, page, size, onApply }: Value
       width: '180px',
       render: (row) => <CutText text={localName(row.codeName, row.nameVi)} />,
     },
-    { key: 'displayOrder', header: t.values.displayOrder, width: '88px', align: 'end' },
+    { key: 'displayOrder', header: t.values.displayOrder, width: '88px', align: 'center' },
     {
       key: 'effectivePeriod',
       header: t.values.effectivePeriod,
@@ -216,6 +217,7 @@ const ValuesSection = ({ group, groupName, filters, page, size, onApply }: Value
       key: 'isActive',
       header: t.values.isActive,
       width: '88px',
+      align: 'center',
       render: (row) => <ActiveChip isActive={row.isActive} />,
     },
   ];
@@ -327,6 +329,7 @@ export const ErpCommonCodeScreen = () => {
       key: 'groupCode',
       header: t.groups.groupCode,
       width: '128px',
+      align: 'center',
       render: (row) => <CutText text={row.groupCode} />,
     },
     {
@@ -339,6 +342,7 @@ export const ErpCommonCodeScreen = () => {
       key: 'isActive',
       header: t.groups.isActive,
       width: '88px',
+      align: 'center',
       render: (row) => <ActiveChip isActive={row.isActive} />,
     },
   ];

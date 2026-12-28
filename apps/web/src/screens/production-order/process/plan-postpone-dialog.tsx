@@ -276,9 +276,13 @@ const PreviewSections = ({ preview }: { preview: PlanPostponePreview }) => {
                   <tr key={plan.productionPlanId}>
                     <td className="mono-cell">{plan.planNo}</td>
                     <td className="mono-cell">{plan.erpOrderNo ?? plan.productionOrderNo}</td>
-                    <td className="mono-cell">{plan.itemCode}</td>
-                    <td className="erp-wo-postpone-cut">{plan.itemName}</td>
-                    <td className="erp-wo-postpone-cut">
+                    <td data-align="start" className="mono-cell">
+                      {plan.itemCode}
+                    </td>
+                    <td data-align="start" className="erp-wo-postpone-cut">
+                      {plan.itemName}
+                    </td>
+                    <td data-align="start" className="erp-wo-postpone-cut">
                       <ItemSpec of={{ itemCode: plan.itemCode }} />
                     </td>
                     <td>
@@ -322,7 +326,7 @@ const PreviewSections = ({ preview }: { preview: PlanPostponePreview }) => {
                   <tr key={plan.productionPlanId}>
                     <td className="mono-cell">{plan.planNo}</td>
                     <td>{formatShortDate(plan.planDate)}</td>
-                    <td>{t.stayReasons[plan.reasonCode] ?? plan.reasonCode}</td>
+                    <td data-align="start">{t.stayReasons[plan.reasonCode] ?? plan.reasonCode}</td>
                   </tr>
                 ))}
               </tbody>

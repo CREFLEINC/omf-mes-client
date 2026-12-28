@@ -248,11 +248,12 @@ export const StockDirectRegistrationScreen = ({ scope }: { scope: StockScope }) 
   };
 
   const columns: Column<Registration>[] = [
-    { key: 'registrationNo', header: t.columns.registrationNo, width: '150px' },
+    { key: 'registrationNo', header: t.columns.registrationNo, width: '150px', align: 'center' },
     {
       key: 'batchNo',
       header: t.batch.batchColumn,
       width: '150px',
+      align: 'center',
       render: (row) => {
         const batchId = batchIdOf(row);
         const batchNo = row.batchNo ?? null;
@@ -284,14 +285,15 @@ export const StockDirectRegistrationScreen = ({ scope }: { scope: StockScope }) 
       key: 'quantity',
       header: t.columns.quantity,
       width: '90px',
-      align: 'end',
+      align: 'center',
       render: (row) => formatQty(row.quantity),
     },
-    { key: 'uomCode', header: t.columns.uom, width: '70px' },
+    { key: 'uomCode', header: t.columns.uom, width: '70px', align: 'center' },
     {
       key: 'place',
       header: t.columns.place,
       width: '180px',
+      align: 'center',
       render: (row) => oneLine(placeOf(row)),
     },
     {
@@ -304,6 +306,7 @@ export const StockDirectRegistrationScreen = ({ scope }: { scope: StockScope }) 
       key: 'status',
       header: t.columns.status,
       width: '110px',
+      align: 'center',
       render: (row) => {
         const status = rowStatusOf(row);
         return status === null ? (
@@ -338,12 +341,14 @@ export const StockDirectRegistrationScreen = ({ scope }: { scope: StockScope }) 
       key: 'lotNo',
       header: t.columns.lotNo,
       width: '170px',
+      align: 'center',
       render: (row) => lotNoText(row) ?? '—',
     },
     {
       key: 'createdBy',
       header: t.columns.createdBy,
       width: '100px',
+      align: 'center',
       render: (row) => row.createdByName ?? '—',
     },
     {

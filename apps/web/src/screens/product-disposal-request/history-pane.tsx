@@ -142,6 +142,7 @@ export const HistoryPane = ({
       key: 'no',
       header: t.history.fields.no,
       width: '160px',
+      align: 'center',
       render: (row) => row.goodsIssueNo,
     },
     {
@@ -171,6 +172,7 @@ export const HistoryPane = ({
       key: 'approval',
       header: t.history.fields.approval,
       width: '96px',
+      align: 'center',
       render: (row) => {
         const state = issueStateOf(row, approvalOf(row));
         return (
@@ -184,6 +186,7 @@ export const HistoryPane = ({
       key: 'status',
       header: t.tab.fields.issue,
       width: '96px',
+      align: 'center',
       render: issueLabelOf,
     },
     {

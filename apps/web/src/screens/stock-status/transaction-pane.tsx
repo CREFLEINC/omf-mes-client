@@ -69,6 +69,7 @@ export const buildTransactionColumns = ({
     key: 'occurredAt',
     header: t.history.table.occurredAt,
     width: WIDTH.occurredAt,
+    align: 'center',
     sortable: true,
     render: (row) => {
       const isSelected =
@@ -99,6 +100,7 @@ export const buildTransactionColumns = ({
     key: 'transactionTypeCode',
     header: t.history.table.transactionType,
     width: WIDTH.transactionType,
+    align: 'center',
     render: (row) => (
       <span className={row.isReversal ? 'stock-status-history-reversal' : undefined}>
         {transactionTypeLabel(row)}
@@ -109,7 +111,7 @@ export const buildTransactionColumns = ({
     key: 'qty',
     header: t.history.table.qty,
     width: WIDTH.qty,
-    align: 'end',
+    align: 'center',
     render: (row) => (
       <span className={QTY_CLASS[row.directionCode]}>
         {`${QTY_SIGN[row.directionCode]}${formatQty(row.qty)}`}
@@ -130,30 +132,35 @@ export const buildTransactionColumns = ({
     key: 'lotNo',
     header: t.history.table.lot,
     width: WIDTH.lot,
+    align: 'center',
     render: (row) => (row.lotNo === null ? t.values.empty : <LotNoCell lotNo={row.lotNo} />),
   },
   {
     key: 'location',
     header: t.history.table.location,
     width: WIDTH.location,
+    align: 'center',
     render: (row) => <CutCell text={locationPathOf(row)} maxWidth={LOCATION_CAP} />,
   },
   {
     key: 'uomCode',
     header: t.history.table.uom,
     width: WIDTH.uom,
+    align: 'center',
     render: (row) => row.uomCode,
   },
   {
     key: 'transactionNo',
     header: t.history.table.transactionNo,
     width: WIDTH.transactionNo,
+    align: 'center',
     render: (row) => row.transactionNo,
   },
   {
     key: 'sourceDocumentTypeCode',
     header: t.history.table.sourceDocumentType,
     width: WIDTH.sourceDocumentType,
+    align: 'center',
     render: (row) =>
       t.history.codeNames.sourceDocumentType[row.sourceDocumentTypeCode] ??
       row.sourceDocumentTypeCode,
@@ -162,12 +169,14 @@ export const buildTransactionColumns = ({
     key: 'businessDate',
     header: t.history.table.businessDate,
     width: WIDTH.businessDate,
+    align: 'center',
     render: (row) => row.businessDate,
   },
   {
     key: 'statusCode',
     header: t.history.table.status,
     width: WIDTH.status,
+    align: 'center',
     render: (row) => t.history.codeNames.status[row.statusCode] ?? row.statusCode,
   },
 ];

@@ -65,6 +65,7 @@ export const TraceLotList = ({
       key: 'lotNo',
       header: t.list.columns.lotNo,
       width: direction === 'BACKWARD' ? '270px' : '300px',
+      align: 'center',
       render: (entry) => <TraceText text={entry.row.lot.lotNo} mono />,
     },
     ...(hasSource
@@ -73,6 +74,7 @@ export const TraceLotList = ({
             key: 'source',
             header: t.list.columns.source,
             width: '130px',
+            align: 'center' as const,
             render: (entry: ListEntry) => {
               const source = sourceOf(entry);
               return source === null || entry.source === null ? null : (
@@ -129,6 +131,7 @@ export const TraceLotList = ({
       key: 'status',
       header: t.list.columns.status,
       width: '96px',
+      align: 'center',
       render: (entry) => (
         <Chip variant="status" size="sm" status={lotStatusTone(entry.row.lot.statusCode)}>
           {statusName(entry.row.lot.statusCode)}

@@ -30,7 +30,7 @@ const stockQty = (
   key,
   header,
   width,
-  align: 'end',
+  align: 'center',
   render: (row) =>
     tone !== undefined && value(row) !== 0 ? (
       <strong className={tone}>{formatQty(value(row))}</strong>
@@ -72,6 +72,7 @@ const documentColumns = (
   {
     key: 'no',
     header: td.columns.no,
+    align: 'center',
     render: (row) =>
       row.documentNo === currentNo ? (
         <span aria-current="true">{row.documentNo}</span>
@@ -83,20 +84,21 @@ const documentColumns = (
     key: 'sent',
     header: td.columns.sent,
     width: '76px',
-    align: 'end',
+    align: 'center',
     render: (row) => formatQty(row.sentQty),
   },
   {
     key: 'received',
     header: td.columns.received,
     width: '76px',
-    align: 'end',
+    align: 'center',
     render: (row) => (row.receivedQty === null ? t.none : formatQty(row.receivedQty)),
   },
   {
     key: 'status',
     header: td.columns.status,
     width: '96px',
+    align: 'center',
     render: (row) => (
       <Chip size="sm" status={DOCUMENT_TONE[row.statusCode]}>
         {documentStatusText(row)}

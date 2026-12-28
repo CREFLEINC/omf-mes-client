@@ -185,6 +185,7 @@ export const useToolListPane = ({
       key: 'moldCode',
       header: t.fields.toolCode,
       width: '140px',
+      align: 'center',
       render: (row) => (
         <CutHint className="cut-hint-text" text={row.moldCode}>
           {row.moldCode}
@@ -203,19 +204,20 @@ export const useToolListPane = ({
       key: 'pm',
       header: t.fields.pm,
       width: '140px',
+      align: 'center',
       render: (row) => <PmBadge judgment={judgePm(row)} />,
     },
     {
       key: 'availableShotCount',
       header: t.fields.availableShotCount,
-      align: 'end',
+      align: 'center',
       width: '150px',
       render: (row) => figureCell(availableShots(row), countText),
     },
     {
       key: 'shotUsageRatio',
       header: t.fields.shotUsageRatio,
-      align: 'end',
+      align: 'center',
       width: '130px',
       render: usageCell,
     },
@@ -223,6 +225,7 @@ export const useToolListPane = ({
       key: 'statusCode',
       header: t.fields.status,
       width: '140px',
+      align: 'center',
       render: (row) => codeLabel(row.statusCode, statusOptions),
     },
   ];

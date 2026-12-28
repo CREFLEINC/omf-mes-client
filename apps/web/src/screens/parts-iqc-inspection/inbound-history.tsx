@@ -268,6 +268,7 @@ export const InboundHistory = ({
       key: 'who',
       header: t.columns.who,
       width: '168px',
+      align: 'center',
       render: (row) => {
         const name = row.actorName ?? '—';
         return (

@@ -162,15 +162,33 @@ export const MeasurementTable = ({
   const lastColumn = useRef(0);
 
   const batchKeys = [
-    ...items.flatMap((item) => Array.from({ length: item.measurementCount }, (_, sample) => `${item.inspectionItemSpecId}/${sample}`)),
-    ...checkItems.filter((item) => item.dataTypeCode === 'TEXT' && onText !== undefined).map((item) => `${item.inspectionItemSpecId}/text`),
+    ...items.flatMap((item) =>
+      Array.from(
+        { length: item.measurementCount },
+        (_, sample) => `${item.inspectionItemSpecId}/${sample}`,
+      ),
+    ),
+    ...checkItems
+      .filter((item) => item.dataTypeCode === 'TEXT' && onText !== undefined)
+      .map((item) => `${item.inspectionItemSpecId}/text`),
   ];
   const batch = useInspectionCellSelection(batchKeys, disabled);
   const applySelection = (text: string): boolean => {
     if (disabled || onPasteValues === undefined || batch.selected.size < 2) return false;
-    const edits: MeasurementEdit[] = items.flatMap((item) => Array.from({ length: item.measurementCount }, (_, sample) => ({ itemId: item.inspectionItemSpecId, sample, text })))
+    const edits: MeasurementEdit[] = items
+      .flatMap((item) =>
+        Array.from({ length: item.measurementCount }, (_, sample) => ({
+          itemId: item.inspectionItemSpecId,
+          sample,
+          text,
+        })),
+      )
       .filter((edit) => batch.selected.has(`${edit.itemId}/${edit.sample}`));
-    edits.push(...checkItems.filter((item) => batch.selected.has(`${item.inspectionItemSpecId}/text`)).map((item) => ({ itemId: item.inspectionItemSpecId, sample: null, text })));
+    edits.push(
+      ...checkItems
+        .filter((item) => batch.selected.has(`${item.inspectionItemSpecId}/text`))
+        .map((item) => ({ itemId: item.inspectionItemSpecId, sample: null, text })),
+    );
     onPasteValues(edits);
     return true;
   };
@@ -191,8 +209,11 @@ export const MeasurementTable = ({
     const row = Number(event.currentTarget.dataset.row);
     const next = cells
       .filter((input) => Number(input.dataset.row) > row)
-      .sort((a, b) => Number(a.dataset.row) - Number(b.dataset.row) ||
-        Number(a.dataset.sample ?? 0) - Number(b.dataset.sample ?? 0))[0];
+      .sort(
+        (a, b) =>
+          Number(a.dataset.row) - Number(b.dataset.row) ||
+          Number(a.dataset.sample ?? 0) - Number(b.dataset.sample ?? 0),
+      )[0];
     next?.focus();
     next?.select();
   };
@@ -267,14 +288,27 @@ export const MeasurementTable = ({
                 </th>
               </tr>
             </thead>
-            <tbody ref={bodyRef} onPaste={onPasteValues === undefined ? undefined : (event) => {
-              const edits = inspectionPasteOf(event, 'input[data-row]');
-              if (edits !== null) onPasteValues(edits.map(({ input, text }) => ({
-                itemId: Number(input.dataset.itemId),
-                sample: input.dataset.sample === undefined ? null : Number(input.dataset.sample),
-                text,
-              })));
-            }}>
+            <tbody
+              ref={bodyRef}
+              onPaste={
+                onPasteValues === undefined
+                  ? undefined
+                  : (event) => {
+                      const edits = inspectionPasteOf(event, 'input[data-row]');
+                      if (edits !== null)
+                        onPasteValues(
+                          edits.map(({ input, text }) => ({
+                            itemId: Number(input.dataset.itemId),
+                            sample:
+                              input.dataset.sample === undefined
+                                ? null
+                                : Number(input.dataset.sample),
+                            text,
+                          })),
+                        );
+                    }
+              }
+            >
               {items.map((item, position) => {
                 const row = values[item.inspectionItemSpecId] ?? [];
                 const numbers = Array.from({ length: item.measurementCount }, (_, i) =>
@@ -311,7 +345,7 @@ export const MeasurementTable = ({
                     <th scope="row" title={t.dimension.state[state]} data-align="end">
                       {position + 1}
                     </th>
-                    <td className="parts-iqc-name">
+                    <td data-align="start" className="parts-iqc-name">
                       <ItemNameCell item={item} />
                     </td>
                     <td className="parts-iqc-spec">{nominal === '' ? '-' : withUnit(nominal)}</td>
@@ -343,7 +377,8 @@ export const MeasurementTable = ({
                             }}
                             onKeyDown={onKeyDown}
                             onChange={(event) => {
-                              if (!applySelection(event.target.value)) onChange(item.inspectionItemSpecId, i, event.target.value);
+                              if (!applySelection(event.target.value))
+                                onChange(item.inspectionItemSpecId, i, event.target.value);
                             }}
                           />
                         </td>
@@ -394,7 +429,7 @@ export const MeasurementTable = ({
                     <th scope="row" data-align="end">
                       {items.length + index + 1}
                     </th>
-                    <td className="parts-iqc-name">
+                    <td data-align="start" className="parts-iqc-name">
                       <ItemNameCell item={item} />
                     </td>
                     <td className="parts-iqc-spec">-</td>
@@ -415,7 +450,10 @@ export const MeasurementTable = ({
                             maxLength={200}
                             disabled={disabled}
                             onKeyDown={onKeyDown}
-                            onChange={(event) => { if (!applySelection(event.target.value)) onText(item, event.target.value); }}
+                            onChange={(event) => {
+                              if (!applySelection(event.target.value))
+                                onText(item, event.target.value);
+                            }}
                           />
                         )}
                         {picked === 'REJECTED' &&

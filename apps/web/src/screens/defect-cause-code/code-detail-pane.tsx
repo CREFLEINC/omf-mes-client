@@ -103,6 +103,7 @@ export const CodeDetailPane = ({
       key: 'code',
       header: adapter.labels.listCode,
       width: '112px',
+      align: 'center',
       render: (row) => oneLine(row.code),
     },
     {
@@ -119,7 +120,7 @@ export const CodeDetailPane = ({
     },
     {
       key: 'linkedProcesses',
-      align: 'end',
+      align: 'center',
       header: t.listColumns.linkedProcesses,
       width: '88px',
       render: (row) => {
@@ -131,6 +132,7 @@ export const CodeDetailPane = ({
       key: 'isActive',
       header: t.listColumns.isActive,
       width: '80px',
+      align: 'center',
       render: (row) => (row.isActive ? t.values.yes : t.values.no),
     },
   ];
@@ -139,12 +141,14 @@ export const CodeDetailPane = ({
     {
       key: 'processName',
       header: t.detail.processName,
+      align: 'center',
       render: (row) => oneLine(row.processName),
     },
     {
       key: 'processCode',
       header: t.detail.processCode,
       width: '144px',
+      align: 'center',
       render: (row) => oneLine(orEmpty(row.processCode)),
     },
   ];

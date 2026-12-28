@@ -82,6 +82,7 @@ export const buildLineColumns = ({
       key: 'lot',
       header: t.history.lines.lot,
       width: WIDTH.lot,
+      align: 'center',
       render: (line) =>
         line.lotId === null
           ? t.values.noLot
@@ -91,13 +92,14 @@ export const buildLineColumns = ({
       key: 'qty',
       header: t.history.lines.qty,
       width: WIDTH.qty,
-      align: 'end',
+      align: 'center',
       render: (line) => formatQty(line.qty),
     },
     {
       key: 'uom',
       header: t.history.lines.uom,
       width: WIDTH.uom,
+      align: 'center',
       render: (line) => describeReference(toReference(uomLookup, line.uomId)),
     },
     {
@@ -110,6 +112,7 @@ export const buildLineColumns = ({
       key: 'fromLocation',
       header: t.history.lines.fromLocation,
       width: WIDTH.place,
+      align: 'center',
       render: (line) => placeName(line.fromLocationId, line.fromWarehouseId),
     },
     {
@@ -122,6 +125,7 @@ export const buildLineColumns = ({
       key: 'toLocation',
       header: t.history.lines.toLocation,
       width: WIDTH.place,
+      align: 'center',
       render: (line) => placeName(line.toLocationId, line.toWarehouseId),
     },
   ];

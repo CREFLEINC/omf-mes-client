@@ -77,6 +77,7 @@ export const WorkerListPane = ({
       key: 'workerNo',
       header: t.worker.fields.workerNo,
       width: '140px',
+      align: 'center',
       render: (row) => (
         <CutHint className="cut-hint-text" text={row.workerNo}>
           {row.workerNo}
@@ -86,6 +87,7 @@ export const WorkerListPane = ({
     {
       key: 'workerName',
       header: t.worker.fields.workerName,
+      align: 'center',
       render: (row) => (
         <UsageName isActive={row.isActive}>
           <CutHint className="cut-hint-text" text={row.workerName}>

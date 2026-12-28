@@ -91,6 +91,7 @@ export const DepartmentListPane = ({
       key: 'departmentCode',
       header: t.department.fields.departmentCode,
       width: '160px',
+      align: 'center',
       render: (row) => (
         <CutHint className="cut-hint-text" text={row.departmentCode}>
           {row.departmentCode}
@@ -100,6 +101,7 @@ export const DepartmentListPane = ({
     {
       key: 'departmentName',
       header: t.department.fields.departmentName,
+      align: 'center',
       render: (row) => (
         <UsageName isActive={row.isActive}>
           <CutHint className="cut-hint-text" text={row.departmentName}>

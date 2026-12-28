@@ -69,6 +69,7 @@ export const CodeValueListPane = ({
       key: 'code',
       header: t.fields.code,
       width: '140px',
+      align: 'center',
       render: (row) => (
         <CutHint className="cut-hint-text" text={row.code}>
           {row.code}
@@ -90,7 +91,7 @@ export const CodeValueListPane = ({
       key: 'displayOrder',
       header: t.fields.displayOrder,
       width: '104px',
-      align: 'end',
+      align: 'center',
       render: (row) => String(row.displayOrder),
     },
     {

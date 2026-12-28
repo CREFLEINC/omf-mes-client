@@ -15,11 +15,12 @@ const itemCodeText = (row: ReturnIssueView): string =>
 const leadItemRef = (row: ReturnIssueView): ItemRef => ({ itemId: row.leadItemId });
 
 const buildColumns = (statusName: (code: string) => string): Column<ReturnIssueView>[] => [
-  { key: 'goodsIssueNo', header: t.table.goodsIssueNo, width: '168px' },
+  { key: 'goodsIssueNo', header: t.table.goodsIssueNo, width: '168px', align: 'center' },
   {
     key: 'statusCode',
     header: t.table.status,
     width: '96px',
+    align: 'center',
     render: (row) => statusName(row.statusCode),
   },
   {

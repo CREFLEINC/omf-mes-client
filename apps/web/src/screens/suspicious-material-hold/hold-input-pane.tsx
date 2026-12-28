@@ -283,6 +283,7 @@ export const SuspiciousMaterialHoldImpact = ({ selection }: { selection: HoldInp
     {
       key: 'lotNo',
       header: t.columns.lotNo,
+      align: 'center',
       render: ({ lot }) => (
         <button
           type="button"
@@ -299,7 +300,7 @@ export const SuspiciousMaterialHoldImpact = ({ selection }: { selection: HoldInp
     {
       key: 'qty',
       header: t.quantityName,
-      align: 'end',
+      align: 'center',
       width: '112px',
       render: ({ lot }) => {
         if (lot.warehouseId === undefined) return t.noStock;
@@ -319,6 +320,7 @@ export const SuspiciousMaterialHoldImpact = ({ selection }: { selection: HoldInp
       key: 'location',
       header: t.locationName,
       width: '38%',
+      align: 'center',
       render: ({ lot }) =>
         lot.warehouseId === undefined ? (
           EMPTY_CELL

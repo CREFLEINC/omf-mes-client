@@ -55,6 +55,7 @@ export const EventTable = ({
       key: 'targetId',
       header: t.table.targetId,
       width: '112px',
+      align: 'center',
       render: (row) => String(row.targetId),
     },
     {
@@ -68,6 +69,7 @@ export const EventTable = ({
       key: 'performedBy',
       header: t.table.performedBy,
       width: '96px',
+      align: 'center',
       render: (row) => orEmptyMark(row.performedBy === null ? null : String(row.performedBy)),
     },
     {

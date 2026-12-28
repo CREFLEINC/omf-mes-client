@@ -159,6 +159,7 @@ export const MaintenanceOrderScreen = () => {
     {
       key: 'order',
       header: t.list.orderNo,
+      align: 'center',
       render: (row) => (
         <span className="stacked-cell">
           <span>{optional(row.maintenanceOrderNo)}</span>
@@ -177,6 +178,7 @@ export const MaintenanceOrderScreen = () => {
       key: 'statusCode',
       header: t.list.status,
       width: '88px',
+      align: 'center',
       render: (row) => <Chip size="sm">{orderStatusLabel(row.statusCode)}</Chip>,
     },
     {

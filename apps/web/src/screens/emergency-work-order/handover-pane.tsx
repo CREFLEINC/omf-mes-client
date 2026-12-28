@@ -36,6 +36,7 @@ export const HandoverPane = ({
       key: 'no',
       header: t.columns.workOrderNo,
       width: '152px',
+      align: 'center',
       render: (row) => (
         <CutHint className="cut-hint-text" text={row.workOrderNo}>
           {row.workOrderNo}
@@ -45,7 +46,7 @@ export const HandoverPane = ({
     {
       key: 'qty',
       header: t.columns.orderQty,
-      align: 'end',
+      align: 'center',
       width: '104px',
       render: (row) => `${String(row.orderQty)} ${uomLabel(row.uomId)}`,
     },

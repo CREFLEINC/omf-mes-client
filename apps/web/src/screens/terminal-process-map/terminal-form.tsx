@@ -300,7 +300,7 @@ export const TerminalForm = ({
                     }}
                   />
                 </td>
-                <td>{each.label}</td>
+                <td data-align="start">{each.label}</td>
                 <td>
                   <button
                     type="button"

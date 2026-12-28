@@ -279,6 +279,7 @@ export const LineTable = ({
       sortable: true,
       header: t.table.receiptStatus,
       width: '88px',
+      align: 'center',
       render: (row) =>
         row.kind === 'lot' ? (
           <span className="po-board-tree-cell">
@@ -300,7 +301,7 @@ export const LineTable = ({
       sortable: true,
       header: t.table.lineNo,
       width: '64px',
-      align: 'end',
+      align: 'center',
       render: (row) => (row.kind === 'line' ? row.line.lineNo : <LotNoCell lot={row.lot} />),
     },
     {
@@ -327,7 +328,7 @@ export const LineTable = ({
       sortable: true,
       header: t.table.orderedQty,
       width: '80px',
-      align: 'end',
+      align: 'center',
       render: (row) => (row.kind === 'line' ? formatQty(row.line.orderedQty) : ''),
     },
     {
@@ -335,7 +336,7 @@ export const LineTable = ({
       sortable: true,
       header: t.table.receivedQty,
       width: '80px',
-      align: 'end',
+      align: 'center',
       render: (row) =>
         row.kind === 'lot' ? formatQty(lotRowQtyOf(row.lot)) : formatQty(row.line.receivedQty),
     },
@@ -344,7 +345,7 @@ export const LineTable = ({
       sortable: true,
       header: t.table.remainingQty,
       width: '80px',
-      align: 'end',
+      align: 'center',
       render: (row) => (row.kind === 'line' ? formatQty(row.line.remainingQty) : ''),
     },
     ...(lineExcesses.size > 0 && onOpenExcess !== undefined
@@ -370,6 +371,7 @@ export const LineTable = ({
       sortable: true,
       header: t.table.uom,
       width: '72px',
+      align: 'center',
       render: (row) => (row.kind === 'line' ? orEmpty(row.line.uomCode) : row.lot.uomCode),
     },
     ...(showCustomsClearance
@@ -379,6 +381,7 @@ export const LineTable = ({
             sortable: true,
             header: t.table.customsClearance,
             width: '152px',
+            align: 'center',
             render: (row: LineTableRow) =>
               row.kind === 'line' ? (
                 <OneLine

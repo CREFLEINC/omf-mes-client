@@ -81,12 +81,13 @@ export const DefectRecordsDetail = ({
       key: 'lotNo',
       header: t.records.columns.lotNo,
       width: '170px',
+      align: 'center',
       render: (record) => oneLine(record.lotNo ?? EMPTY),
     },
     {
       key: 'defectQty',
       header: t.records.columns.qty,
-      align: 'end',
+      align: 'center',
       width: '90px',
       render: (record) => {
         const unit = uomCodeOf(record.uomId);
@@ -97,6 +98,7 @@ export const DefectRecordsDetail = ({
       key: 'occurrenceProcessId',
       header: t.records.columns.occurrenceProcess,
       width: '120px',
+      align: 'center',
       render: (record) => oneLine(record.occurrenceProcessName ?? EMPTY),
     },
     {

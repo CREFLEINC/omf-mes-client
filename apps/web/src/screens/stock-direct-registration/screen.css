@@ -196,8 +196,8 @@
   font: inherit;
 }
 
-.sdr-batch-cell[data-kind='number'] .sdr-batch-input {
-  text-align: end;
+.sdr-batch-cell:not([data-align='start']) .sdr-batch-input {
+  text-align: center;
 }
 
 .sdr-batch-input:focus {

@@ -48,11 +48,11 @@ export const ToolImportDialog = ({
     {
       key: 'index',
       header: t.fields.row,
-      align: 'end',
+      align: 'center',
       width: '140px',
       render: (row) => t.rowLabel(dataRowNumber(row.index)),
     },
-    { key: 'key', header: t.fields.key, width: '180px', render: failureKey },
+    { key: 'key', header: t.fields.key, width: '180px', align: 'center', render: failureKey },
     { key: 'reason', header: t.fields.reason, render: failureReason },
   ];
 

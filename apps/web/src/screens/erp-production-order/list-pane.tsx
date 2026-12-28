@@ -53,6 +53,7 @@ export const ErpProductionOrderListPane = ({
       key: 'productionOrderNo',
       header: t.fields.productionOrderNo,
       width: '144px',
+      align: 'center',
       render: (row) => oneLine(row.productionOrderNo),
     },
     {
@@ -72,7 +73,7 @@ export const ErpProductionOrderListPane = ({
       key: 'orderQty',
       header: t.fields.orderQty,
       width: '104px',
-      align: 'end',
+      align: 'center',
       render: (row) => t.values.qtyWithUom(formatQty(row.orderQty), names.uomNameOf(row.uomId)),
     },
     {
@@ -97,6 +98,7 @@ export const ErpProductionOrderListPane = ({
       key: 'erpOperationNo',
       header: t.fields.operationNo,
       width: '80px',
+      align: 'center',
       render: (row) => displayOr(row.erpOperationNo),
     },
     {
@@ -116,12 +118,14 @@ export const ErpProductionOrderListPane = ({
       key: 'progressStatusCode',
       header: t.fields.progress,
       width: '88px',
+      align: 'center',
       render: (row) => <ProgressChip code={row.progressStatusCode} />,
     },
     {
       key: 'statusCode',
       header: t.fields.status,
       width: '84px',
+      align: 'center',
       render: (row) => <StatusChip label={names.statusNameOf(row.statusCode)} />,
     },
   ];

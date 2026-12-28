@@ -126,6 +126,7 @@ const ItemTable = ({ items, counts, selectedCode, onSelect, onUnselect }: ItemTa
     {
       key: 'sendTiming',
       header: t.table.sendTiming,
+      align: 'center',
       render: (item) => {
         const note = item.sendTimingNote ?? t.values.empty;
         return (
@@ -139,6 +140,7 @@ const ItemTable = ({ items, counts, selectedCode, onSelect, onUnselect }: ItemTa
       key: 'enabled',
       header: t.table.send,
       width: '80px',
+      align: 'center',
       render: (item) => (
         <Chip variant="status" size="sm" status={item.enabled ? 'success' : 'idle'}>
           {item.outboundItemCode === UNSENT_RETURNS_CODE
@@ -155,7 +157,7 @@ const ItemTable = ({ items, counts, selectedCode, onSelect, onUnselect }: ItemTa
       key: 'pending',
       header: t.table.pending,
       width: '80px',
-      align: 'end',
+      align: 'center',
       render: (item) =>
         countText(
           item.interfaceCode === null
@@ -168,7 +170,7 @@ const ItemTable = ({ items, counts, selectedCode, onSelect, onUnselect }: ItemTa
       key: 'failed',
       header: t.table.failed,
       width: '80px',
-      align: 'end',
+      align: 'center',
       render: (item) =>
         countText(
           item.interfaceCode === null
@@ -222,12 +224,14 @@ const CONTENT_COLUMNS: ContentColumn[] = [
     key: 'sendState',
     header: tc.state,
     width: '120px',
+    align: 'center',
     render: (row) => cutCell(contentText(row, sendStateText)),
   },
   {
     key: 'erpOrderNo',
     header: tc.fields.erpOrderNo,
     width: '148px',
+    align: 'center',
     render: (row) => cutCell(contentText(row, (content) => content.erpOrderNo)),
   },
 ];
@@ -262,6 +266,7 @@ const PendingTable = ({
       key: 'messageKey',
       header: t.table.messageKey,
       width: '184px',
+      align: 'center',
       render: (row) => cutCell(documentNoOf(row)),
     },
     ...(kind === null ? [] : CONTENT_COLUMNS),
@@ -289,7 +294,7 @@ const PendingTable = ({
       key: 'retryCount',
       header: t.table.retryCount,
       width: '128px',
-      align: 'end',
+      align: 'center',
       render: (row) => t.times(row.retryCount),
     },
     {

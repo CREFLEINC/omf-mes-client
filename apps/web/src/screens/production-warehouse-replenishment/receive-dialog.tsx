@@ -232,9 +232,13 @@ export const ReceiveDialog = ({
               return (
                 <tbody key={line.goodsIssueLineId} className="replenishment-line">
                   <tr>
-                    <td className="replenishment-code">{line.itemCode}</td>
-                    <td className="is-wrap">{line.itemName}</td>
-                    <td className="is-wrap">
+                    <td data-align="start" className="replenishment-code">
+                      {line.itemCode}
+                    </td>
+                    <td data-align="start" className="is-wrap">
+                      {line.itemName}
+                    </td>
+                    <td data-align="start" className="is-wrap">
                       <ItemSpec of={{ itemId: line.itemId }} />
                     </td>
                     <td className="replenishment-code">{line.lotNo}</td>
@@ -263,6 +267,7 @@ export const ReceiveDialog = ({
                       ) : null}
                     </td>
                     <td
+                      data-align="start"
                       className={`replenishment-source-cell${
                         reasonRequired && draft.reason === '' ? ' replenishment-required-empty' : ''
                       }`}

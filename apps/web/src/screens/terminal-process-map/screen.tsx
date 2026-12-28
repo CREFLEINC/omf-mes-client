@@ -406,6 +406,7 @@ export const TerminalProcessMapScreen = () => {
       key: 'code',
       header: t.list.code,
       width: '152px',
+      align: 'center',
       render: (row) => (
         <CutHint className="cut-hint-text" text={row.terminalCode}>
           {row.terminalCode}
@@ -416,6 +417,7 @@ export const TerminalProcessMapScreen = () => {
       key: 'active',
       header: t.list.activeHeader,
       width: '60px',
+      align: 'center',
       render: (row) => (
         <Chip variant="status" size="sm" status={row.isActive ? 'success' : 'error'}>
           {row.isActive ? t.list.yes : t.list.no}
@@ -426,12 +428,14 @@ export const TerminalProcessMapScreen = () => {
       key: 'registration',
       header: t.list.registration,
       width: '60px',
+      align: 'center',
       render: (row) => registrationChip(row),
     },
     {
       key: 'equipment',
       header: t.list.equipment,
       width: '216px',
+      align: 'center',
       render: (row) => {
         const label = row.equipmentLabel ?? t.list.notAvailable;
         return (

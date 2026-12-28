@@ -73,6 +73,7 @@ export const ShipmentProcessingCandidateListPane = ({
       key: 'shipmentRequestNo',
       header: t.fields.shipmentRequestNo,
       width: '160px',
+      align: 'center',
       render: (row) => (
         <CutHint className="cut-hint-text" text={row.shipmentRequestNo}>
           {row.shipmentRequestNo}
@@ -101,6 +102,7 @@ export const ShipmentProcessingCandidateListPane = ({
       key: 'status',
       header: t.fields.status,
       width: '104px',
+      align: 'center',
       render: (row) => (
         <Chip variant="status" size="sm">
           {shipmentProgressLabel(row.shipmentProgressCode)}
@@ -111,6 +113,7 @@ export const ShipmentProcessingCandidateListPane = ({
       key: 'gate',
       header: t.fields.gate,
       width: '200px',
+      align: 'center',
       render: (row) => <GateBadge blockers={row.blockers} />,
     },
   ];

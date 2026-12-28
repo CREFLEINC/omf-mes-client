@@ -125,6 +125,7 @@ const columns = (
       key: 'lotNo',
       header: c.lotNo,
       width: '230px',
+      align: 'center',
       render: (row) => <TraceText text={row.lot.lotNo} mono />,
     },
     {
@@ -145,7 +146,7 @@ const columns = (
           {
             key: 'operation',
             header: c.operation,
-            align: 'end' as const,
+            align: 'center' as const,
             width: '56px',
             render: (row: ForwardEndRow) =>
               isWip(row) && row.lot.operationSeq != null ? String(row.lot.operationSeq) : '',
@@ -156,6 +157,7 @@ const columns = (
       key: 'fate',
       header: c.fate,
       width: `${String(fateColumnWidth([...new Set(rows.map((row) => t.end.fates[row.fate]))]))}px`,
+      align: 'center',
       render: (row) => (
         <span title={t.end.fates[row.fate]}>
           <Chip variant="status" size="sm" status={FATE_TONE[row.fate]}>
@@ -176,6 +178,7 @@ const columns = (
       key: 'shipmentNo',
       header: c.shipmentNo,
       width: '130px',
+      align: 'center',
       render: (row) => (
         <TraceText
           text={firstWithMore(row.shipments.map((shipment) => shipment.shipmentNo))}
@@ -200,7 +203,7 @@ const columns = (
           {
             key: 'wipRemaining',
             header: c.wipRemaining,
-            align: 'end' as const,
+            align: 'center' as const,
             width: '96px',
             render: (row: ForwardEndRow) =>
               row.fate === 'WIP_PENDING'
@@ -220,13 +223,14 @@ const columns = (
       key: 'qty',
       header: c.qty,
       width: '96px',
-      align: 'end',
+      align: 'center',
       render: (row) => <TraceText text={`${qtyFormat.format(row.producedQty)} ${row.uomCode}`} />,
     },
     {
       key: 'status',
       header: c.status,
       width: '80px',
+      align: 'center',
       render: (row) => (
         <Chip variant="status" size="sm" status={lotStatusTone(row.lot.statusCode)}>
           {statusName(row.lot.statusCode)}

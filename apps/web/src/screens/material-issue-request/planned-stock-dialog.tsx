@@ -118,12 +118,12 @@ export const PlannedStockDialog = ({
           <tbody>
             {conflict.details.map((detail) => (
               <tr key={`${String(detail.itemId)}-${String(detail.sourceWarehouseId ?? 0)}`}>
-                <td>{codeNameOf(detail.itemId).code}</td>
-                <td>{codeNameOf(detail.itemId).name}</td>
-                <td>
+                <td data-align="start">{codeNameOf(detail.itemId).code}</td>
+                <td data-align="start">{codeNameOf(detail.itemId).name}</td>
+                <td data-align="start">
                   <ItemSpec of={{ itemId: detail.itemId }} />
                 </td>
-                <td>
+                <td data-align="start">
                   {detail.noStockedWarehouse === true
                     ? t.override.noStockedRow
                     : detail.sourceWarehouseId === null || detail.sourceWarehouseId === undefined
@@ -133,7 +133,7 @@ export const PlannedStockDialog = ({
                 <td data-align="end">{detail.requestedQty.toLocaleString('ko-KR')}</td>
                 <td data-align="end">{detail.freeQty.toLocaleString('ko-KR')}</td>
                 <td data-align="end">{detail.takeFromPlannedQty.toLocaleString('ko-KR')}</td>
-                <td>
+                <td data-align="start">
                   {(detail.affectedRequests ?? [])
                     .map((request) =>
                       t.override.affected(

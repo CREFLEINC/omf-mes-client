@@ -218,6 +218,7 @@ export const ShipmentOqcDetail = ({
     {
       key: 'lotNo',
       header: s.lots.columns.lotNo,
+      align: 'center',
       render: (row) =>
         row.kind === 'active' ? (
           <LotNo lotNo={row.view.lot.lotNo} />
@@ -227,7 +228,7 @@ export const ShipmentOqcDetail = ({
     },
     {
       key: 'qty',
-      align: 'end',
+      align: 'center',
       header: s.lots.columns.qty,
       render: (row) => qty(lotOfRow(row).lotQty),
     },
@@ -248,6 +249,7 @@ export const ShipmentOqcDetail = ({
     {
       key: 'judgment',
       header: s.lots.columns.judgment,
+      align: 'center',
       render: (row) =>
         row.kind === 'active' ? (
           <span className="iqc-inbound-chips">

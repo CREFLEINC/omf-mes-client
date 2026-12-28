@@ -212,6 +212,7 @@ export const HandoverAlertSettingsScreen = () => {
     {
       key: 'type',
       header: t.columns.type,
+      align: 'center',
       render: (type) => {
         const name = typeName(type);
         return (
@@ -225,18 +226,20 @@ export const HandoverAlertSettingsScreen = () => {
       key: 'enabled',
       header: t.columns.enabled,
       width: '88px',
+      align: 'center',
       render: (type) => onOffChip(summaryOf(type.alertTypeCode).enabled),
     },
     {
       key: 'zalo',
       header: t.columns.zalo,
       width: '88px',
+      align: 'center',
       render: (type) => onOffChip(summaryOf(type.alertTypeCode).zaloEnabled),
     },
     {
       key: 'recipients',
       header: t.columns.recipients,
-      align: 'end',
+      align: 'center',
       width: '152px',
       render: (type) => {
         const item = summaryOf(type.alertTypeCode);

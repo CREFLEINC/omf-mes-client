@@ -33,6 +33,7 @@ export const RecipientTable = ({ storageKey, rows, onRemove }: RecipientTablePro
       key: 'name',
       header: t.recipientTable.name,
       width: '160px',
+      align: 'center',
       render: (row) =>
         row.active ? (
           oneLine(row.name)
@@ -49,6 +50,7 @@ export const RecipientTable = ({ storageKey, rows, onRemove }: RecipientTablePro
       key: 'department',
       header: t.recipientTable.department,
       width: '160px',
+      align: 'center',
       render: (row) => oneLine(row.departmentName ?? t.values.noDepartment),
     },
     {

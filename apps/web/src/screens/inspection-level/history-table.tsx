@@ -81,6 +81,7 @@ const baseColumns = (reasonWidth: number): Column<ItemInspectionLevelHistory>[] 
     key: 'changedBy',
     header: t.history.itemColumns.changedBy,
     width: '110px',
+    align: 'center',
     render: (row) => (
       <CutHint className="cut-hint-text" text={row.changedByName ?? ''}>
         {row.changedByName ?? ''}

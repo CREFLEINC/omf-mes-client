@@ -122,18 +122,18 @@ export const AdjustmentPlan = ({ workOrderId, preview }: AdjustmentPlanProps): J
                     />
                   </td>
                   <td data-align="center">{p.kinds[row.kind]}</td>
-                  <td>{itemCodeOf(row.itemId)}</td>
-                  <td className="work-order-final-close-name">
+                  <td data-align="start">{itemCodeOf(row.itemId)}</td>
+                  <td data-align="start" className="work-order-final-close-name">
                     <ItemName of={{ itemId: row.itemId }} />
                   </td>
-                  <td className="work-order-final-close-name">
+                  <td data-align="start" className="work-order-final-close-name">
                     <ItemSpec of={{ itemId: row.itemId }} />
                   </td>
                   <td className="is-mono">{row.lotNo}</td>
                   <td className="is-number" data-align="end">
                     {row.qty === null ? '—' : `${formatQtyNumber(row.qty)} ${unitOf(row.itemId)}`}
                   </td>
-                  <td>
+                  <td data-align="start">
                     <DetailCell row={row} />
                   </td>
                 </tr>

@@ -18,10 +18,16 @@ export const WorkOrderBatchSelectionPane = ({
 }: WorkOrderBatchSelectionPaneProps) => {
   const counts = countBatchJudgments(targets);
   const columns: Column<BatchCloseTarget>[] = [
-    { key: 'workOrderNo', header: t.columns.workOrderNo, render: (row) => row.workOrderNo },
+    {
+      key: 'workOrderNo',
+      header: t.columns.workOrderNo,
+      align: 'center',
+      render: (row) => row.workOrderNo,
+    },
     {
       key: 'judgment',
       header: t.columns.judgment,
+      align: 'center',
       render: (row) => row.judgmentLabel,
     },
     { key: 'needs', header: t.columns.needs, render: (row) => t.needs[row.judgment] },

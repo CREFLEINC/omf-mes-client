@@ -391,6 +391,7 @@ export const TraceTreeTable = ({
       key: 'number',
       header: t.columns.number,
       width: '300px',
+      align: 'center',
       render: (row) =>
         row.type === 'node' ? (
           <NumberCell
@@ -433,7 +434,7 @@ export const TraceTreeTable = ({
       key: 'qty',
       header: t.columns.qty,
       width: '120px',
-      align: 'end',
+      align: 'center',
       render: (row) => {
         const text =
           row.type === 'node'
@@ -465,6 +466,7 @@ export const TraceTreeTable = ({
       key: 'status',
       header: t.columns.status,
       width: '96px',
+      align: 'center',
       render: (row) => (row.type === 'node' ? <StatusCell line={row.line} names={names} /> : ''),
     },
     ...(hasFinalize
@@ -473,6 +475,7 @@ export const TraceTreeTable = ({
             key: 'finalize',
             header: t.columns.finalize,
             width: '104px',
+            align: 'center' as const,
             render: (row: VisibleRow) =>
               row.type === 'node' ? <FinalizeChip line={row.line} /> : '',
           },

@@ -191,6 +191,7 @@ export const AlarmRecipientSettingsScreen = () => {
     {
       key: 'event',
       header: t.columns.event,
+      align: 'center',
       render: (event) => {
         const label = eventLabel(event, event.eventCode);
         return (
@@ -204,18 +205,20 @@ export const AlarmRecipientSettingsScreen = () => {
       key: 'enabled',
       header: t.columns.enabled,
       width: '88px',
+      align: 'center',
       render: (event) => onOffChip(summaryOf(event.eventCode).enabled),
     },
     {
       key: 'zalo',
       header: t.columns.zalo,
       width: '88px',
+      align: 'center',
       render: (event) => onOffChip(summaryOf(event.eventCode).zaloEnabled),
     },
     {
       key: 'recipients',
       header: t.columns.recipients,
-      align: 'end',
+      align: 'center',
       width: '104px',
       render: (event) => {
         if (isApproverEvent(event)) return t.values.approver;

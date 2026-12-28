@@ -335,6 +335,7 @@ const InspectionSheetScreenBody = () => {
       key: 'serial',
       header: t.columns.serialNo,
       width: '170px',
+      align: 'center',
       render: (row) => <Ellipsis text={row.serialNo} />,
     },
     {
@@ -354,32 +355,35 @@ const InspectionSheetScreenBody = () => {
       key: 'lot',
       header: t.columns.lotNo,
       width: '260px',
+      align: 'center',
       render: (row) => <Ellipsis text={row.lotNo} />,
     },
     {
       key: 'workOrder',
       header: t.columns.workOrder,
       width: '160px',
+      align: 'center',
       render: (row) => <Ellipsis text={row.workOrderNo ?? '—'} />,
     },
     {
       key: 'progress',
       header: t.columns.progress,
       width: '100px',
-      align: 'end',
+      align: 'center',
       render: (row) => `${row.recordedStepCount}/${row.stepCount}`,
     },
     {
       key: 'ng',
       header: t.columns.ng,
       width: '100px',
-      align: 'end',
+      align: 'center',
       render: (row) => row.ngStepCount,
     },
     {
       key: 'status',
       header: t.columns.status,
       width: '80px',
+      align: 'center',
       render: (row) => (
         <span
           title={`${t.columns.approval}: ${[row.approvedByName, row.checkedByName].map((name) => name ?? '—').join(', ')}`}

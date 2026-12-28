@@ -68,6 +68,7 @@ export const PolicyListPane = ({
       key: 'status',
       header: t.board.columns.status,
       width: '84px',
+      align: 'center',
       render: (row) => <PolicyStatusChip status={policyStatus(row, today)} />,
     },
     {
@@ -81,6 +82,7 @@ export const PolicyListPane = ({
       key: 'target',
       header: t.board.columns.target,
       width: '220px',
+      align: 'center',
       render: (row) => {
         const target = scopeTargetText(row, lookups);
         return (
@@ -93,7 +95,7 @@ export const PolicyListPane = ({
     {
       key: 'valueNumeric',
       header: t.board.columns.ratio,
-      align: 'end',
+      align: 'center',
       width: '72px',
       render: (row) => row.valueNumeric ?? t.fields.notRecorded,
     },

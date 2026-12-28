@@ -133,7 +133,7 @@ const LINE_COLUMNS: Column<SendContentLine>[] = [
     key: 'qty',
     header: t.lines.qty,
     width: '88px',
-    align: 'end',
+    align: 'center',
     render: (line) => quantityText(line.qty),
   },
   {
@@ -143,7 +143,7 @@ const LINE_COLUMNS: Column<SendContentLine>[] = [
     align: 'center',
     render: (line) => orEmpty(line.uomCode),
   },
-  { key: 'storageLocationCode', header: t.lines.warehouse, width: '88px', align: 'center' },
+  { key: 'storageLocationCode', header: t.lines.warehouse, width: '88px' },
 ];
 
 const MOVE_LINE_COLUMNS: Column<SendContentLine>[] = LINE_COLUMNS.filter(
@@ -162,12 +162,13 @@ const RECEIPT_COLUMNS: Column<MoveReceipt>[] = [
     key: 'type',
     header: t.receipts.type,
     width: '104px',
+    align: 'center',
     render: (row) =>
       row.isCancellation
         ? t.receipts.cancelled(t.receipts.types[row.documentTypeCode])
         : t.receipts.types[row.documentTypeCode],
   },
-  { key: 'sourceDocumentNo', header: t.receipts.sourceDocumentNo, width: '120px' },
+  { key: 'sourceDocumentNo', header: t.receipts.sourceDocumentNo, width: '120px', align: 'center' },
   {
     key: 'itemName',
     header: t.lines.itemName,
@@ -184,7 +185,7 @@ const RECEIPT_COLUMNS: Column<MoveReceipt>[] = [
     key: 'qty',
     header: t.lines.qty,
     width: '88px',
-    align: 'end',
+    align: 'center',
     render: (row) => quantityText(row.qty),
   },
   {
@@ -241,6 +242,7 @@ const DAY_SOURCE_COLUMNS: Column<DaySource>[] = [
     key: 'documentNo',
     header: messages.integrationSync.table.messageKey,
     width: '148px',
+    align: 'center',
     render: (row) => {
       const documentNo = orEmpty(row.documentNo);
       return (
@@ -268,7 +270,7 @@ const DAY_SOURCE_COLUMNS: Column<DaySource>[] = [
     key: 'qty',
     header: t.lines.qty,
     width: '88px',
-    align: 'end',
+    align: 'center',
     render: (row) => quantityText(row.qty),
   },
   {

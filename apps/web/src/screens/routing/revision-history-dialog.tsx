@@ -86,6 +86,7 @@ export const RevisionHistoryDialog = ({
         key: 'performedBy',
         header: t.history.performedBy,
         width: '120px',
+        align: 'center',
         render: (row) =>
           row.performedBy === null
             ? t.history.system
@@ -95,6 +96,7 @@ export const RevisionHistoryDialog = ({
       {
         key: 'field',
         header: t.history.changeField,
+        align: 'center',
         render: (row) => row.change?.label ?? t.values.empty,
       },
       {

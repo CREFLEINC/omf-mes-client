@@ -40,7 +40,7 @@ export const EffectivePane = ({
       width: '160px',
       render: (row) => levelLabel(row.levelCode),
     },
-    { key: 'targetName', header: t.stepTarget },
+    { key: 'targetName', header: t.stepTarget, align: 'center' },
     {
       key: 'hasApplication',
       header: '',

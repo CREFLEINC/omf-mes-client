@@ -97,7 +97,7 @@ export const PqcQueueTable = ({
   const columns: Column<InspectionQueueRow>[] = [
     {
       key: 'lot',
-      align: 'start',
+      align: 'center',
       header: t.columns.lot,
       width: '240px',
       render: (row) => <LotCell row={row} />,
@@ -121,18 +121,19 @@ export const PqcQueueTable = ({
       key: 'workOrder',
       header: t.columns.workOrder,
       width: '160px',
+      align: 'center',
       render: (row) => <WorkOrderCell row={row} />,
     },
     {
       key: 'no',
-      align: 'start',
+      align: 'center',
       header: messages.pqcInspection.detail.fields.inspectionRequestNo,
       width: '160px',
       render: (row) => row.inspectionRequestNo,
     },
     {
       key: 'qty',
-      align: 'end',
+      align: 'center',
       header: t.columns.targetQty,
       width: '96px',
       render: (row) => {
@@ -144,6 +145,7 @@ export const PqcQueueTable = ({
       key: 'status',
       header: t.columns.status,
       width: '96px',
+      align: 'center',
       render: (row) => {
         const badge = toStatusBadge(row.statusCode, row.skipBasisCode);
         return (

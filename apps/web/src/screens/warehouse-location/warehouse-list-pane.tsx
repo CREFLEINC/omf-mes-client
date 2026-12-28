@@ -55,6 +55,7 @@ export const WarehouseListPane = ({
       key: 'plantId',
       header: t.fields.plant,
       width: '140px',
+      align: 'center',
       render: (row) => {
         const plant = lookupDisplayLabel(plants, row.plantId);
         return (
@@ -75,6 +76,7 @@ export const WarehouseListPane = ({
       key: 'isActive',
       header: t.fields.isActive,
       width: '90px',
+      align: 'center',
       render: (row) =>
         row.isExternal ? (
           <Chip size="sm" status="idle">

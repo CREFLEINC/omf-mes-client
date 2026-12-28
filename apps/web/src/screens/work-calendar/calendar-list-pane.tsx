@@ -65,7 +65,7 @@ export const CalendarListPane = ({
   };
 
   const columns: Column<WorkCalendar>[] = [
-    { key: 'calendarCode', header: t.fields.calendarCode, width: '240px' },
+    { key: 'calendarCode', header: t.fields.calendarCode, width: '240px', align: 'center' },
     {
       key: 'calendarName',
       header: t.fields.calendarName,
@@ -79,6 +79,7 @@ export const CalendarListPane = ({
       key: 'isActive',
       header: t.fields.isActive,
       width: '96px',
+      align: 'center',
       render: (row) => <UsageChip isActive={row.isActive} />,
     },
   ];

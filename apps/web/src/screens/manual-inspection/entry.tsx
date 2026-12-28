@@ -64,7 +64,7 @@ export const ManualDetailSwitch = ({
 
 export const manualKindColumn = <Row extends { targetTypeCode?: string }>(): Column<Row> => ({
   key: 'kind',
-  align: 'start',
+  align: 'center',
   header: t.kindColumn,
   width: '64px',
   render: (row) =>

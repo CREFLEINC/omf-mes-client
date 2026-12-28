@@ -35,7 +35,7 @@ const rowNoColumn = <T,>(): Column<T> => ({
   key: 'rowNo',
   header: t.rowDetail.rowNo,
   width: '48px',
-  align: 'end',
+  align: 'center',
   render: (_row, index) => String(index + 1),
 });
 
@@ -82,6 +82,7 @@ export const RowDetailPane = ({
       key: 'lot',
       header: t.rowDetail.lotNo,
       width: '112px',
+      align: 'center',
       render: (lot) =>
         lot.lotId === null ? t.values.noLot : lotCell(lot.lotNo ?? t.values.unknown),
     },
@@ -89,27 +90,28 @@ export const RowDetailPane = ({
       key: 'onHand',
       header: t.table.onHandQty,
       width: '96px',
-      align: 'end',
+      align: 'center',
       render: (lot) => withUom(lot.onHandQty, lot.uomId),
     },
     {
       key: 'available',
       header: t.table.availableQty,
       width: '96px',
-      align: 'end',
+      align: 'center',
       render: (lot) => withUom(lot.availableQty, lot.uomId),
     },
     {
       key: 'blocked',
       header: t.table.blockedQty,
       width: '96px',
-      align: 'end',
+      align: 'center',
       render: (lot) => withUom(lot.blockedQty, lot.uomId),
     },
     {
       key: 'quality',
       header: t.table.qualityStatus,
       width: '120px',
+      align: 'center',
       render: (lot) =>
         lot.qualityStatusCode === null ? (
           t.values.empty
@@ -127,6 +129,7 @@ export const RowDetailPane = ({
       key: 'lot',
       header: t.rowDetail.lotNo,
       width: '112px',
+      align: 'center',
       render: (d) => lotCell(d.lotNo),
     },
     {
@@ -141,7 +144,7 @@ export const RowDetailPane = ({
       key: 'qty',
       header: t.rowDetail.decisionQty,
       width: '120px',
-      align: 'end',
+      align: 'center',
       render: (d) => withUom(d.decisionQty, row.uomId),
     },
   ];

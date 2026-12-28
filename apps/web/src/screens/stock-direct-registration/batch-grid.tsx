@@ -190,6 +190,11 @@ const GridRow = memo(function GridRow({
           .filter(Boolean)
           .join(' ')}
         data-kind={CELL_KIND[field]}
+        data-align={
+          field === 'itemCode' || field === 'warehouseCode' || field === 'remarks'
+            ? 'start'
+            : undefined
+        }
         data-searchable={searchable || undefined}
         data-cell-row={index}
         data-cell-field={column}
@@ -243,8 +248,10 @@ const GridRow = memo(function GridRow({
         {index + 1}
       </td>
       {input('itemCode')}
-      <td className="sdr-batch-ro">{blank ? '' : (itemName ?? '—')}</td>
-      <td className="sdr-batch-ro">
+      <td data-align="start" className="sdr-batch-ro">
+        {blank ? '' : (itemName ?? '—')}
+      </td>
+      <td data-align="start" className="sdr-batch-ro">
         {itemName === null ? blank ? '' : '—' : <ItemSpec of={{ itemCode: row.itemCode }} />}
       </td>
       {input('lotTypeCode')}

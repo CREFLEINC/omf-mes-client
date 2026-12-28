@@ -213,6 +213,7 @@ export const buildBalanceColumns = ({
     key: 'lotNo',
     header: t.table.shortLot,
     width: WIDTH.lot,
+    align: 'center',
     render: (row) => {
       if (row.lotId === null) return t.values.noLot;
 
@@ -240,6 +241,7 @@ export const buildBalanceColumns = ({
     key: 'fullLotNo',
     header: t.table.fullLot,
     width: WIDTH.fullLot,
+    align: 'center',
     render: (row) => (row.lotId === null ? t.values.empty : (row.lotNo ?? t.values.unknown)),
   };
 
@@ -254,6 +256,7 @@ export const buildBalanceColumns = ({
     key: 'locationCode',
     header: t.table.location,
     width: WIDTH.location,
+    align: 'center',
     render: (row) => (
       <CutCell text={placeLocationLabelOf(row, locationLookup)} maxWidth={PLACE_CAP} />
     ),
@@ -263,6 +266,7 @@ export const buildBalanceColumns = ({
     key: 'inboundLot',
     header: t.table.inboundLot,
     width: WIDTH.inboundLot,
+    align: 'center',
     render: (row) => {
       const { inboundLotNo } = row;
 
@@ -295,7 +299,7 @@ export const buildBalanceColumns = ({
     key,
     header,
     width: WIDTH.quantity,
-    align: 'end',
+    align: 'center',
     render: (row) =>
       key === 'inTransitQty' && row[key] === 0 ? t.values.empty : formatQty(row[key]),
   });
@@ -304,7 +308,7 @@ export const buildBalanceColumns = ({
     key: 'onHandQty',
     header: t.table.onHandQty,
     width: WIDTH.quantity,
-    align: 'end',
+    align: 'center',
     render: (row) => (
       <div className="stock-status-cell-inline">
         <span>{formatQty(row.onHandQty)}</span>
@@ -321,7 +325,7 @@ export const buildBalanceColumns = ({
     key: 'reservedAndPicked',
     header: t.table.reservedAndPicked,
     width: WIDTH.reserved,
-    align: 'end',
+    align: 'center',
     render: (row) => formatQty(row.reservedQty + row.pickedQty),
   };
 
@@ -329,6 +333,7 @@ export const buildBalanceColumns = ({
     key: 'uom',
     header: t.table.uom,
     width: WIDTH.uom,
+    align: 'center',
     render: (row) => describeReference(toReference(uomLookup, row.uomId)),
   };
 
@@ -357,6 +362,7 @@ export const buildBalanceColumns = ({
       key: 'qualityStatusCode',
       header: t.table.qualityStatus,
       width: WIDTH.quality,
+      align: 'center',
       render: (row) => qualityCell(row, codeNames),
     },
     ...(view === 'item' ? [] : [specColumn]),
@@ -373,6 +379,7 @@ export const buildBalanceColumns = ({
       key: 'inventoryStatusCode',
       header: t.table.inventoryStatus,
       width: WIDTH.code,
+      align: 'center',
       render: (row) => codeChip(row.inventoryStatusCode, codeNames?.inventory, inventoryTone),
     },
     {

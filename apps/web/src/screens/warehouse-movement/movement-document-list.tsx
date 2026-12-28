@@ -29,7 +29,7 @@ const qty = (
   key,
   header,
   width,
-  align: 'end',
+  align: 'center',
   render: (row) => {
     const amount = value(row);
     if (amount === null) return t.none;
@@ -56,7 +56,13 @@ const COLUMNS: Column<WarehouseMovementDocumentRow>[] = [
     align: 'center',
     render: (row) => t.detail.direction[row.directionCode],
   },
-  { key: 'no', header: td.columns.no, width: '148px', render: (row) => row.documentNo },
+  {
+    key: 'no',
+    header: td.columns.no,
+    width: '148px',
+    align: 'center',
+    render: (row) => row.documentNo,
+  },
   { key: 'code', header: td.columns.code, width: '120px', render: (row) => row.itemCode },
   { key: 'name', header: td.columns.name, render: (row) => cutText(row.itemName) },
   itemSpecColumn((row) => ({ itemId: row.itemId }), '140px'),
@@ -71,9 +77,16 @@ const COLUMNS: Column<WarehouseMovementDocumentRow>[] = [
     key: 'from',
     header: td.columns.from,
     width: '84px',
+    align: 'center',
     render: (row) => row.fromWarehouseCode,
   },
-  { key: 'to', header: td.columns.to, width: '84px', render: (row) => row.toWarehouseCode },
+  {
+    key: 'to',
+    header: td.columns.to,
+    width: '84px',
+    align: 'center',
+    render: (row) => row.toWarehouseCode,
+  },
   qty('sent', td.columns.sent, '84px', (row) => row.sentQty),
   qty('received', td.columns.received, '84px', (row) => row.receivedQty),
   qty('inTransit', td.columns.inTransit, '76px', (row) => row.inTransitQty, 'movement-transit'),
@@ -82,6 +95,7 @@ const COLUMNS: Column<WarehouseMovementDocumentRow>[] = [
     key: 'status',
     header: td.columns.status,
     width: '116px',
+    align: 'center',
     render: (row) => (
       <Chip size="sm" status={DOCUMENT_TONE[row.statusCode]}>
         {movementRowStatusText(row)}

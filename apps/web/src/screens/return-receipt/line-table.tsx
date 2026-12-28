@@ -59,7 +59,7 @@ export const LineTable = ({
   const columns: Column<LineRow>[] = [
     {
       key: 'lineNo',
-      align: 'end',
+      align: 'center',
       header: t.fields.lineNo,
       width: '48px',
       render: (_row, index) => String(index + 1),
@@ -100,6 +100,7 @@ export const LineTable = ({
       key: 'lotNo',
       header: t.fields.lotNo,
       width: canRemove ? '160px' : '170px',
+      align: 'center',
       render: (row) => (
         <CutHint text={row.source.lotNo}>
           <span data-cut-text className="cut-hint-text return-receipt-lot-no">
@@ -111,14 +112,14 @@ export const LineTable = ({
     {
       key: 'shipped',
       header: t.fields.shippedQty,
-      align: 'end',
+      align: 'center',
       width: '76px',
       render: (row) =>
         row.source.shippedQty === null ? t.values.notAvailable : formatQty(row.source.shippedQty),
     },
     {
       key: 'returnQty',
-      align: 'end',
+      align: 'center',
       header: isDone ? (
         t.fields.returnQty
       ) : (
@@ -151,6 +152,7 @@ export const LineTable = ({
       key: 'uom',
       header: t.fields.uom,
       width: canRemove ? '60px' : '52px',
+      align: 'center',
       render: (row) => lookupDisplayLabel(uoms, row.source.uomId),
     },
     ...(canRemove && !isDone

@@ -30,7 +30,7 @@ const qtyColumn = (
 ): Column<PreviewMaterial> => ({
   key,
   header,
-  align: 'end',
+  align: 'center',
   width: '96px',
   render: (material) => {
     const qty = material[key];
@@ -81,6 +81,7 @@ const MaterialStatus = ({ preview }: { preview: UseQueryResult<WorkOrderFinalClo
 const lotColumn = (lotFacts: Map<number, InputLotFact>): Column<WorkOrderConsumption> => ({
   key: 'lot',
   header: t.inputLots.columns.lot,
+  align: 'center',
   render: (row) => {
     const fact = lotFacts.get(row.lotId);
 
@@ -101,7 +102,7 @@ const lotColumn = (lotFacts: Map<number, InputLotFact>): Column<WorkOrderConsump
 const inputQtyColumn: Column<WorkOrderConsumption> = {
   key: 'inputQty',
   header: t.inputLots.columns.inputQty,
-  align: 'end',
+  align: 'center',
   width: '96px',
   render: (row) => formatQtyNumber(row.inputQty),
 };

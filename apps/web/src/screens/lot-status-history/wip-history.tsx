@@ -77,17 +77,19 @@ export const WipHistory = ({
     {
       key: 'qty',
       header: h.columns.qty,
-      align: 'end',
+      align: 'center',
       render: (row) => <b>{withUom(signedQtyText(row.qty), uomCode)}</b>,
     },
     {
       key: 'workOrderNo',
       header: h.columns.workOrder,
+      align: 'center',
       render: (row) => row.workOrderNo ?? EMPTY,
     },
     {
       key: 'actorName',
       header: h.columns.actor,
+      align: 'center',
       render: (row) => row.actorName ?? (row.kind === 'CHAIN' ? h.chainActor : EMPTY),
     },
     { key: 'memo', header: h.columns.memo, render: (row) => row.memo ?? EMPTY },

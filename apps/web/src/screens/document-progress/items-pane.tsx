@@ -21,20 +21,21 @@ export const itemColumns: Column<DocumentProgressItemView>[] = [
     key: 'plannedQty',
     header: t.items.plannedQty,
     width: '96px',
-    align: 'end',
+    align: 'center',
     render: (item) => String(item.plannedQty),
   },
   {
     key: 'processedQty',
     header: t.items.processedQty,
     width: '96px',
-    align: 'end',
+    align: 'center',
     render: (item) => String(item.processedQty),
   },
   {
     key: 'unitCode',
     header: t.items.unit,
     width: '64px',
+    align: 'center',
     render: (item) => item.unitCode,
   },
 ];
