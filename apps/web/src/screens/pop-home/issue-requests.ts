@@ -2,7 +2,23 @@ import { demandLineCodes, type components } from '@omf-mes/api-client';
 
 import { toPlantDateTimeParts } from '../../patterns/plant-time';
 
-export type PickingOrder = components['schemas']['PickingOrder'];
+export interface StockPlace {
+  locationId: number;
+  locationCode: string;
+  locationAlias: string | null;
+}
+
+interface LeadItemStock {
+  requestedQty?: number;
+  uomCode?: string;
+  stockLocations?: StockPlace[];
+}
+
+type ServedPickingOrder = components['schemas']['PickingOrder'];
+
+export type PickingOrder = Omit<ServedPickingOrder, 'leadItem'> & {
+  leadItem: (NonNullable<ServedPickingOrder['leadItem']> & LeadItemStock) | null;
+};
 
 export type IssueRequestState = 'NO_STOCK' | 'PICKING' | 'WAITING';
 
@@ -15,6 +31,9 @@ export interface IssueRequestRow {
   warehouseCode: string | null;
   itemCode: string | null;
   itemName: string | null;
+  requestedQty: number | null;
+  uomCode: string | null;
+  stockPlaces: StockPlace[] | null;
   otherItemCount: number;
   itemCount: number;
   pickedItemCount: number | null;
@@ -52,6 +71,16 @@ const nullsLast = (a: string | null | undefined, b: string | null | undefined): 
   return left < right ? -1 : 1;
 };
 
+const leadQtyOf = (order: PickingOrder): Pick<IssueRequestRow, 'requestedQty' | 'uomCode'> => {
+  if (order.leadItem?.requestedQty !== undefined) {
+    return { requestedQty: order.leadItem.requestedQty, uomCode: order.leadItem.uomCode ?? null };
+  }
+
+  return order.itemCount === 1
+    ? { requestedQty: order.requestedQty ?? null, uomCode: order.uomCode ?? null }
+    : { requestedQty: null, uomCode: null };
+};
+
 const isDone = (order: PickingOrder): boolean => order.statusCode === 'POSTED';
 
 const isUrgent = (order: PickingOrder): boolean => order.urgent === true && !isDone(order);
@@ -78,6 +107,8 @@ export const issueRequestRowOf = (order: PickingOrder, today: string): IssueRequ
     warehouseCode: order.toWarehouse?.warehouseCode ?? null,
     itemCode: order.leadItem?.itemCode ?? null,
     itemName: order.leadItem?.itemName ?? null,
+    ...leadQtyOf(order),
+    stockPlaces: order.leadItem?.stockLocations ?? null,
     otherItemCount: Math.max(0, order.itemCount - 1),
     itemCount: order.itemCount,
     pickedItemCount: order.pickedItemCount ?? null,

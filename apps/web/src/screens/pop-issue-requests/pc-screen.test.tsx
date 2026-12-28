@@ -19,7 +19,10 @@ const order = (pickingOrderId: number, itemCode: string) => ({
   statusCode: 'REGISTERED',
 });
 
-const setup = (total: number) => {
+const setup = (
+  total: number,
+  first: object[] = [order(1, 'SYN-SECOND'), order(2, 'SYN-FIRST')],
+) => {
   const calls: Record<string, string>[] = [];
   const details: string[] = [];
 
@@ -30,10 +33,7 @@ const setup = (total: number) => {
 
       if (url.pathname === '/logistics/picking-orders') {
         const query = Object.fromEntries(url.searchParams);
-        const items =
-          query.page === '1'
-            ? [order(1, 'SYN-SECOND'), order(2, 'SYN-FIRST')]
-            : [order(101, 'SYN-NEXT')];
+        const items = query.page === '1' ? first : [order(101, 'SYN-NEXT')];
 
         calls.push(query);
 
@@ -100,5 +100,40 @@ describe('PcIssueRequests', () => {
     await screen.findByText('SYN-NEXT');
     expect(screen.getByText(t.awaiting)).toBeInTheDocument();
     expect(details).toHaveLength(1);
+  });
+
+  it('목록에 첫 품목의 요청 수량과 재고 위치를 나열한다', async () => {
+    const place = (locationId: number, locationCode: string, locationAlias: string | null) => ({
+      locationId,
+      locationCode,
+      locationAlias,
+    });
+    const many = order(1, 'SYN-MANY');
+    setup(3, [
+      {
+        ...many,
+        itemCount: 3,
+        requestedQty: 9000,
+        uomCode: 'EA',
+        leadItem: {
+          ...many.leadItem,
+          requestedQty: 5000,
+          uomCode: 'EA',
+          stockLocations: [place(1, 'SYN-L1', '합성 선반 1'), place(2, 'SYN-SYS-STAGING', null)],
+        },
+      },
+      { ...order(2, 'SYN-ONE'), requestedQty: 12.5, uomCode: 'KG' },
+      { ...order(3, 'SYN-MIXED'), itemCount: 2, requestedQty: 700, uomCode: 'EA' },
+    ]);
+    const cellsOf = async (code: string) =>
+      [...((await screen.findByText(code)).closest('tr')?.cells ?? [])].map(
+        (cell) => cell.textContent,
+      );
+
+    const many1 = await cellsOf('SYN-MANY');
+    expect(many1).toContain('5,000 EA');
+    expect(many1).toContain('합성 선반 1, 적치 대기');
+    expect(await cellsOf('SYN-ONE')).toContain('12.5 KG');
+    expect((await cellsOf('SYN-MIXED')).join('|')).not.toContain('700');
   });
 });

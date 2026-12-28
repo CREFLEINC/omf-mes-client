@@ -12,6 +12,8 @@ export const popIssueRequests = {
   search: '품목, 생산라인, W/O, 요청번호',
   list: '출고 요청 목록',
   empty: '조건에 맞는 출고 요청이 없습니다.',
+  requestedQty: '요청 수량',
+  stockPlaces: '재고 위치',
   requestNo: '요청번호',
   items: {
     title: '요청 품목',

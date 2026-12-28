@@ -12,6 +12,8 @@ export const popIssueRequests = {
   search: 'Mặt hàng, chuyền, W/O, số yêu cầu',
   list: 'Danh sách yêu cầu xuất kho',
   empty: 'Không có yêu cầu phù hợp.',
+  requestedQty: 'Số lượng yêu cầu',
+  stockPlaces: 'Vị trí tồn kho',
   requestNo: 'Số yêu cầu',
   items: {
     title: 'Mặt hàng yêu cầu',
