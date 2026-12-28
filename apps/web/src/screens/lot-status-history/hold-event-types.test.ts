@@ -26,6 +26,7 @@ describe('toLotHoldEventView', () => {
         holdQty: 12.5,
         uomId: 303,
         releaseCondition: '합성 해제 조건',
+        releaseReasonCode: 'SAMPLE_RELEASE_REASON',
         targetLotStatusCode: 'SAMPLE_STATUS',
       }),
     ).toEqual({
@@ -41,6 +42,7 @@ describe('toLotHoldEventView', () => {
       holdQty: 12.5,
       uomId: 303,
       releaseCondition: '합성 해제 조건',
+      releaseReasonCode: 'SAMPLE_RELEASE_REASON',
       targetLotStatusCode: 'SAMPLE_STATUS',
     });
   });
@@ -59,6 +61,7 @@ describe('toLotHoldEventView', () => {
       holdQty: null,
       uomId: null,
       releaseCondition: null,
+      releaseReasonCode: null,
       targetLotStatusCode: null,
     });
     expect(toLotHoldEventView({ ...MINIMAL_EVENT, holdQty: 0 }).holdQty).toBe(0);

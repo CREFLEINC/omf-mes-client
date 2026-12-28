@@ -97,6 +97,11 @@ export const LotHoldDocuments = ({ lotId }: { lotId: number }) => {
       header: t.holdDocuments.columns.releaseCondition,
       render: (row) => <OneLine text={row.releaseCondition ?? EMPTY} />,
     },
+    {
+      key: 'remarks',
+      header: t.holdDocuments.columns.remarks,
+      render: (row) => <OneLine text={row.remarks ?? EMPTY} />,
+    },
   ];
   const rows = [...(holds.data?.rows ?? [])];
   const meta = holds.data?.page;

@@ -76,6 +76,8 @@ export const lotStatusTransition = {
     full: '전량 보류',
     partial: '일부 보류',
     quantity: '보류 수량',
+    releaseCondition: '해제 조건',
+    releaseConditionRequired: '해제 조건을 입력하세요',
     remarks: '보류 비고',
     confirm: '등록 확인',
     dialogTitle: (lotNo: string): string => `LOT 보류 등록 (${lotNo})`,

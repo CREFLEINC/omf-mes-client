@@ -80,6 +80,8 @@ export const lotStatusTransition: Translated<typeof ko.lotStatusTransition> = {
     full: 'Tạm giữ toàn bộ',
     partial: 'Tạm giữ một phần',
     quantity: 'Số lượng tạm giữ',
+    releaseCondition: 'Điều kiện gỡ',
+    releaseConditionRequired: 'Hãy nhập điều kiện gỡ',
     remarks: 'Ghi chú tạm giữ',
     confirm: 'Xác nhận đăng ký',
     dialogTitle: (lotNo: string): string => `Đăng ký tạm giữ LOT — ${lotNo}`,
