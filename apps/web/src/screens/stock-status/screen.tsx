@@ -125,6 +125,7 @@ import { MaterialStockSummary } from './material-stock-summary';
 import { MaterialStockTable } from './material-stock-table';
 import { LotDispositionActions, lotPendingKeys } from './lot-disposition-actions';
 import { RowDetailPane } from './row-detail-pane';
+import { rowsBeforePage } from './row-no-column';
 import { PageNav } from './page-nav';
 import { toPageView } from './pagination';
 import {
@@ -697,6 +698,7 @@ const StockStatusBody = ({
       {isMaterialList && materialStockQuery !== null ? (
         <MaterialStockTable
           rows={materialRows}
+          rowsBefore={rowsBeforePage(pageView)}
           hasFinishedItem={hasFinishedItem}
           isLoading={materialList.isPending}
           isBeyondLast={pageView.isBeyondLast}
@@ -725,6 +727,7 @@ const StockStatusBody = ({
         <BalanceTable
           view={view}
           rows={rows}
+          rowsBefore={rowsBeforePage(pageView)}
           locationLookup={locations}
           warehouseLookup={warehouses}
           codeNames={codeNames}

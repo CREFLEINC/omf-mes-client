@@ -29,6 +29,7 @@ export interface ListTableCheck {
 export interface ListTableLead<T> {
   column: Column<T>;
   toggleOnRowClick?: boolean;
+  picksRow?: boolean;
 }
 
 export interface ListTableProps<T> {
@@ -155,7 +156,7 @@ export const ListTable = <T,>({
     if (!(target instanceof Element)) return;
     const inFirstCell = target.closest('td')?.cellIndex === 0;
     if (check !== undefined && inFirstCell) return;
-    if (lead !== undefined && pick !== undefined && inFirstCell) return;
+    if (lead !== undefined && lead.picksRow !== true && pick !== undefined && inFirstCell) return;
     if (lead?.toggleOnRowClick === true && pick === undefined) {
       if (target.closest(INTERACTIVE) !== null) return;
       target

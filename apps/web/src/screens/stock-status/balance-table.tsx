@@ -23,6 +23,7 @@ import type { StockCodeNames } from './code-names';
 import { CutCell, LotNoCell } from './cut-cells';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
 import { isWholeLocation, WHOLE_LOCATION_LABEL } from './place-label';
+import { rowNoColumn } from './row-no-column';
 import { sortableKeysOf, toSortState, type SortKey } from './sort';
 import { toGroupKey, toRowKey, type BalanceView } from './types';
 import { groupAxisOf, type ViewAxis } from './view-axis';
@@ -419,6 +420,7 @@ export const buildBalanceColumns = ({
 
 export interface BalanceTableProps extends BalanceColumnDeps {
   rows: BalanceView[];
+  rowsBefore?: number;
   isLoading: boolean;
   hasQuery: boolean;
   isBeyondLast: boolean;
@@ -431,6 +433,7 @@ export interface BalanceTableProps extends BalanceColumnDeps {
 export const BalanceTable = ({
   view,
   rows,
+  rowsBefore = 0,
   isLoading,
   hasQuery,
   isBeyondLast,
@@ -521,6 +524,7 @@ export const BalanceTable = ({
         storageKey={`omf-mes:stock-status:columns:balances:${view}`}
         className="stock-status-balance-table"
         freeGrow
+        lead={{ column: rowNoColumn(rows, rowsBefore) }}
         columns={columns}
         rows={rows}
         getRowId={toRowKey}

@@ -423,6 +423,7 @@ describe('StockStatusScreen — 완제품의 자재 재고', () => {
         .getAllByRole('columnheader')
         .map((cell) => (cell.textContent ?? '').replace('drag_indicator', '')),
     ).toEqual([
+      t.rowDetail.rowNo,
       t.table.itemCode,
       t.table.itemName,
       messages.common.itemSpec,
