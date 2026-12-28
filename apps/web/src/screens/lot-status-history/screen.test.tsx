@@ -208,6 +208,7 @@ const holdRoutes = (holdStatus = 200, userStatus = 200, actorTotal = 2): StubRou
               heldAt: '2026-08-21T09:00:00+09:00',
               holdQty: null,
               releaseCondition: '합성 해제 조건',
+              remarks: '합성 등록 비고',
             },
             {
               lotHoldId: 702,
@@ -219,7 +220,19 @@ const holdRoutes = (holdStatus = 200, userStatus = 200, actorTotal = 2): StubRou
               releasedBy: 602,
               releasedAt: '2026-08-20T10:00:00+09:00',
               holdQty: 0,
-              remarks: '합성 비고',
+              releaseReasonCode: 'RETEST_FAIL',
+              remarks: '합성 해제 비고',
+            },
+            {
+              lotHoldId: 704,
+              lotId: 401,
+              reasonCode: 'SAMPLE_REASON_DISPOSED',
+              statusCode: 'SAMPLE_RELEASED',
+              heldAt: '2026-08-17T09:00:00+09:00',
+              releasedAt: '2026-08-18T10:00:00+09:00',
+              releaseReasonCode: 'DISPOSITION_SCRAP',
+              holdQty: 3,
+              remarks: '처분 전 등록 비고',
             },
           ]
         : [
@@ -795,15 +808,23 @@ describe('Lot Status 화면 shell', () => {
 
     expect(within(holds).getAllByRole('columnheader')).toHaveLength(6);
     expect(within(holds).getByText('비고')).toBeVisible();
-    expect(within(holds).getByText('합성 비고')).toBeVisible();
+    expect(
+      [...holds.querySelectorAll('.lot-hold-remarks')].map((cell) =>
+        [...cell.children].map((line) => line.textContent),
+      ),
+    ).toEqual([
+      ['합성 등록 비고', '—'],
+      ['—', '합성 해제 비고'],
+      ['처분 전 등록 비고', '—'],
+    ]);
     expect(within(holds).getByText('상태')).toBeVisible();
     expect(within(holds).getByText('보류 중')).toBeVisible();
-    expect(within(holds).getAllByText('해제')).toHaveLength(3);
+    expect(within(holds).getAllByText('해제')).toHaveLength(5);
     expect(within(holds).getByText('전량')).toBeVisible();
     expect(within(holds).getByText('0')).toBeVisible();
     expect(within(holds).getAllByText(/· 합성 등록자$/)).toHaveLength(2);
     expect(within(holds).getByText(/· 합성 해제자$/)).toBeVisible();
-    expect(within(holds).getAllByText('등록')).toHaveLength(2);
+    expect(within(holds).getAllByText('등록')).toHaveLength(3);
     expect(within(detail).getByText('총 51건')).toBeVisible();
     expect(within(detail).getByText('1 / 2')).toBeVisible();
     expect(lastRequest(urls, '/quality/lot-holds')?.searchParams.get('open')).toBe('false');

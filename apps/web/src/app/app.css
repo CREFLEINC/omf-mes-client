@@ -6437,6 +6437,12 @@ button.work-order-progress-tl-seg[aria-current='true'] {
   margin: 0;
 }
 
+.lot-hold-remarks {
+  display: grid;
+  gap: var(--space-1);
+  text-align: left;
+}
+
 .lot-detail-failure-banner > [class*='content'] {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

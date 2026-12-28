@@ -235,6 +235,7 @@ describe('toLotHoldView', () => {
       heldAt: '2026-08-03T09:10:11+09:00',
       releasedBy: null,
       releasedAt: null,
+      releaseReasonCode: null,
       remarks: null,
       lotStatusCode: null,
     });

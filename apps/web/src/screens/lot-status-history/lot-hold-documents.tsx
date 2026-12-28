@@ -26,6 +26,18 @@ const OneLine = ({ text }: { text: string }) => (
   </CutHint>
 );
 
+const MANUAL_RELEASE_REASONS: readonly string[] = [
+  'RETEST_PASS',
+  'RETEST_FAIL',
+  'INVESTIGATION_CLEARED',
+  'MANAGER_OVERRIDE',
+];
+
+const remarksOf = (row: LotHoldView): { held: string | null; released: string | null } =>
+  row.releaseReasonCode !== null && MANUAL_RELEASE_REASONS.includes(row.releaseReasonCode)
+    ? { held: null, released: row.remarks }
+    : { held: row.remarks, released: null };
+
 export const LotHoldDocuments = ({ lotId }: { lotId: number }) => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<LotPageSize>(100);
@@ -100,7 +112,15 @@ export const LotHoldDocuments = ({ lotId }: { lotId: number }) => {
     {
       key: 'remarks',
       header: t.holdDocuments.columns.remarks,
-      render: (row) => <OneLine text={row.remarks ?? EMPTY} />,
+      render: (row) => {
+        const { held, released } = remarksOf(row);
+        return (
+          <div className="lot-hold-remarks">
+            <OneLine text={held ?? EMPTY} />
+            <OneLine text={released ?? EMPTY} />
+          </div>
+        );
+      },
     },
   ];
   const rows = [...(holds.data?.rows ?? [])];
