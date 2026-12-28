@@ -1,7 +1,8 @@
 import type { LabelStateCode, PrintLabelRow } from '@omf-mes/api-client';
 
+import { locationMarkerLabel } from '../../patterns/location-label';
 import { compareBundles, type GoodsIssueBundle } from '../goods-issue-qr/bundles';
-import { demandLinesOf } from '../goods-issue-qr/label-parts';
+import { demandLinesOf, destinationLocationOf } from '../goods-issue-qr/label-parts';
 import {
   isRemainingParent,
   isServerReasoned,
@@ -10,11 +11,7 @@ import {
   sourceOf,
   type SplitMaterialLot,
 } from '../goods-issue-qr/split-lots';
-import {
-  byLocation,
-  placeNameOf,
-  type DirectRegistrationLot,
-} from '../pop-direct-lot-label/direct-lots';
+import { byLocation, type DirectRegistrationLot } from '../pop-direct-lot-label/direct-lots';
 
 export const LABEL_KINDS = ['split', 'bundle', 'direct'] as const;
 export type LabelKind = (typeof LABEL_KINDS)[number];
@@ -29,7 +26,8 @@ interface LabelCommon {
   isQtyChanged: boolean;
   documentNo: string;
   lines: string;
-  place: string;
+  warehouse: string;
+  location: string;
   at: string;
   issue: SplitMaterialLot['labelIssue'];
   needsReason: boolean;
@@ -43,6 +41,13 @@ export type PrintLabel = LabelCommon &
   );
 
 export const splitKey = (lotId: number): string => `split-${String(lotId)}`;
+
+const placeOf = (
+  destination: SplitMaterialLot['destination'],
+): Pick<LabelCommon, 'warehouse' | 'location'> => ({
+  warehouse: destination?.warehouseCode ?? '',
+  location: destination === null ? '' : destinationLocationOf(destination),
+});
 
 export const toPrintLabel = (row: PrintLabelRow): PrintLabel => {
   if (row.kind === 'SPLIT') {
@@ -61,7 +66,7 @@ export const toPrintLabel = (row: PrintLabelRow): PrintLabel => {
       isQtyChanged: lot.labelQtyChanged,
       documentNo: sourceOf(lot)?.no ?? '',
       lines: demandLinesOf([lot.demandWorkOrders]),
-      place: lot.destination?.warehouseCode ?? '',
+      ...placeOf(lot.destination),
       at: lot.splitAt,
       issue: isServerReasoned(lot) ? null : lot.labelIssue,
       needsReason: needsReissueReason(lot),
@@ -82,7 +87,7 @@ export const toPrintLabel = (row: PrintLabelRow): PrintLabel => {
       isQtyChanged: false,
       documentNo: bundle.goodsIssueNo,
       lines: demandLinesOf([bundle.demandWorkOrders]),
-      place: bundle.destination?.warehouseCode ?? '',
+      ...placeOf(bundle.destination),
       at: bundle.issuedAt,
       issue: bundle.labelIssue,
       needsReason: bundle.labelIssue !== null,
@@ -102,7 +107,14 @@ export const toPrintLabel = (row: PrintLabelRow): PrintLabel => {
     isQtyChanged: lot.labelQtyChanged,
     documentNo: lot.registrationNo,
     lines: '',
-    place: placeNameOf(lot) ?? '',
+    warehouse: lot.warehouseCode ?? '',
+    location:
+      lot.locationCode === null
+        ? ''
+        : locationMarkerLabel({
+            locationCode: lot.locationCode,
+            aliasName: lot.locationAliasName,
+          }),
     at: lot.postedAt,
     issue: lot.labelIssue,
     needsReason: lot.labelIssue !== null,
@@ -121,7 +133,7 @@ export const sortLabels = (
     if (order === 'place') {
       if (left.kind === 'direct' && right.kind === 'direct') return byLocation(left.lot, right.lot);
 
-      return left.place.localeCompare(right.place, 'en-US', { numeric: true });
+      return left.warehouse.localeCompare(right.warehouse, 'en-US', { numeric: true });
     }
     const byTime = labelTimeOf(left, isPrinted).localeCompare(labelTimeOf(right, isPrinted));
 

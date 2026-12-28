@@ -15,10 +15,17 @@ export const shortAt = (value: string): string => (formatPlantDateTime(value) ??
 
 const SYSTEM_ROLE_NAMES = messages.warehouseLocation.values.systemRoles;
 
+export const destinationLocationOf = (
+  destination: NonNullable<SplitMaterialLot['destination']>,
+): string =>
+  destination.systemRoleCode === null
+    ? destination.locationCode
+    : SYSTEM_ROLE_NAMES[destination.systemRoleCode];
+
 export const destinationOf = (destination: SplitMaterialLot['destination']): string => {
   if (destination === null) return '';
-  const { warehouseCode, locationCode, systemRoleCode } = destination;
-  return `${warehouseCode} ${systemRoleCode === null ? locationCode : SYSTEM_ROLE_NAMES[systemRoleCode]}`;
+
+  return `${destination.warehouseCode} ${destinationLocationOf(destination)}`;
 };
 
 export const demandLinesOf = (lists: readonly (readonly DemandWorkOrder[] | undefined)[]): string =>

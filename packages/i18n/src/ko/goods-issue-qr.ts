@@ -192,6 +192,7 @@ export const goodsIssueQr = {
     issueNo: '출고번호',
     line: '생산라인',
     destination: '도착 창고',
+    destinationLocation: '도착 위치',
     remaining: '잔량',
     lotNo: 'LOT 번호',
     qty: '수량',
