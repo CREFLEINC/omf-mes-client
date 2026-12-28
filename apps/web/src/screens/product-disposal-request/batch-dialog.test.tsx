@@ -87,6 +87,7 @@ interface StubOptions {
   holdPost?: boolean;
   noPartners?: boolean;
   decisions?: unknown[];
+  bundleLots?: unknown[];
   approvalStatus?: 'PENDING' | 'APPROVED' | 'REJECTED' | 'fail';
   failCreateFirst?: number;
 }
@@ -95,6 +96,10 @@ const never = (): Promise<Response> => new Promise<Response>(() => undefined);
 
 const buildFetch = (options: StubOptions = {}): StubFetch => {
   const routes = createStubFetch([
+    {
+      match: (r) => r.url.endsWith('/quality/nonconformances/3001'),
+      respond: () => jsonResponse({ nonconformanceId: 3001, lots: options.bundleLots ?? [] }),
+    },
     {
       match: (r) => r.url.includes('/quality/disposition-decisions'),
       respond: () => jsonResponse({ items: options.decisions ?? [DECISION], page }),
@@ -310,6 +315,50 @@ const submitRequest = async (user: ReturnType<typeof userEvent.setup>): Promise<
 };
 
 describe('[일괄 폐기] 팝업 — 폐기 요청', () => {
+  it('LOT 이 여럿인 판정은 재고가 있는 LOT 마다 출고 줄을 만든다', async () => {
+    const bodies: { lines: unknown[]; sourceDocumentId: number }[] = [];
+    const pending: Promise<void>[] = [];
+    const { lotId: _lotId, lotNo: _lotNo, ...bundle } = DECISION;
+    const seat = (lotId: number, onHandQty: number) => ({
+      groupBy: 'LOCATION',
+      itemId: 501,
+      lotId,
+      warehouseId: 11,
+      locationId: 77,
+      onHandQty,
+      uomId: 3,
+    });
+    const user = await openRequestDialog({
+      decisions: [bundle],
+      bundleLots: [
+        { nonconformanceLotId: 1, lotId: 9001, lotNo: 'FG-1', affectedQty: 15, uomId: 3 },
+        { nonconformanceLotId: 2, lotId: 9002, lotNo: 'FG-2', affectedQty: 15, uomId: 3 },
+        { nonconformanceLotId: 3, lotId: 9003, lotNo: 'FG-3', affectedQty: 10, uomId: 3 },
+      ],
+      balances: [seat(9001, 15), seat(9002, 15)],
+      onCreate: (request) => {
+        pending.push(request.json().then((body) => void bodies.push(body)));
+      },
+    });
+
+    await user.click(await screen.findByRole('checkbox', { name: '7001 선택' }));
+    expect(await screen.findByText(t.targets.selected(1, '30'))).toBeInTheDocument();
+    await pickReason(user);
+    await user.click(screen.getByRole('checkbox', { name: t.issue.selfDisposal }));
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: t.request.submit })).toBeEnabled(),
+    );
+    await submitRequest(user);
+
+    await waitFor(() => expect(pending).toHaveLength(1));
+    await Promise.all(pending);
+    expect(bodies[0]?.sourceDocumentId).toBe(7001);
+    expect(bodies[0]?.lines).toEqual([
+      expect.objectContaining({ lotId: 9001, issueQty: 15, sourceLocationId: 77 }),
+      expect.objectContaining({ lotId: 9002, issueQty: 15, sourceLocationId: 77 }),
+    ]);
+  });
+
   it('대상을 고르면 처분 사유가 요청 사유에 채워진다', async () => {
     const user = await openRequestDialog();
 

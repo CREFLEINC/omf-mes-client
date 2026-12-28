@@ -697,6 +697,7 @@ describe('ResultCorrectionAction — 정정 저장 전 반제품 확인', () => 
     expect(notice).toHaveTextContent(wipShortageText.lead('17 EA', '18 EA', '1 EA'));
     expect(seen[0]?.searchParams.get('defectQty')).toBe('2');
     expect(seen[0]?.searchParams.get('productionResultId')).toBe('5003');
+    expect(seen[0]?.searchParams.has('purpose')).toBe(false);
     expect(screen.queryByRole('dialog', { name: overCheck.title })).toBeNull();
 
     await user.click(within(notice).getByRole('button', { name: wipShortageText.ok }));

@@ -1,4 +1,13 @@
-import type { LotHoldEventView, LotStatusEventView } from './types';
+import type { LotHoldEventView, LotHoldView, LotStatusEventView } from './types';
+
+export const HOLD_RELEASE_TRANSITIONS: readonly string[] = ['C7', 'C8'];
+
+const MANUAL_RELEASE_REASONS: readonly string[] = [
+  'RETEST_PASS',
+  'RETEST_FAIL',
+  'INVESTIGATION_CLEARED',
+  'MANAGER_OVERRIDE',
+];
 
 export type LotTimelineEntry =
   | { kind: 'hold'; key: string; occurredAt: string; lotNo: string; event: LotHoldEventView }
@@ -82,4 +91,21 @@ export const mergeTimeline = (
     if (a.kind !== b.kind) return a.kind === 'status' ? -1 : 1;
     return sameKindOrder(a, b);
   });
+};
+
+export const isManualRelease = (
+  hold: Pick<LotHoldView, 'lotHoldId' | 'releasedAt' | 'releaseReasonCode'>,
+  entries: readonly LotTimelineEntry[],
+): boolean => {
+  if (hold.releasedAt === null) return false;
+  for (const entry of entries) {
+    if (
+      entry.kind === 'status' &&
+      entry.holds.some(
+        (event) => event.lotHoldId === hold.lotHoldId && event.eventTypeCode === 'RELEASED',
+      )
+    )
+      return HOLD_RELEASE_TRANSITIONS.includes(entry.event.transitionCode);
+  }
+  return hold.releaseReasonCode !== null && MANUAL_RELEASE_REASONS.includes(hold.releaseReasonCode);
 };

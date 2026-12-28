@@ -530,7 +530,7 @@ export const WorkStartScreen = () => {
 
     const requestedId = selected.workOrderId;
     setIsCheckingMaterial(true);
-    void checkResult({ workOrderId: requestedId, goodQty: 1 }).then((check) => {
+    void checkResult({ workOrderId: requestedId, goodQty: 1, purpose: 'START' }).then((check) => {
       setIsCheckingMaterial(false);
       // 기다리는 동안 선택이 바뀌거나 풀렸으면 그 응답으로 시작하지 않는다 — 다른 W/O 가 시작될 수 있다.
       if (selectedIdRef.current !== requestedId) return;

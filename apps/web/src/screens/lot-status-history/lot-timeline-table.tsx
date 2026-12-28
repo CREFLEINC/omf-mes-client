@@ -3,8 +3,13 @@ import { messages } from '@omf-mes/i18n';
 import { useState, type ReactNode } from 'react';
 
 import type { FilterOption } from './lot-filter-bar';
-import { codeName, useLotHoldReasonOptions, type LotCodeOption } from './options';
-import type { LotTimelineEntry } from './timeline';
+import {
+  codeName,
+  useLotHoldReasonOptions,
+  useLotHoldReleaseReasonOptions,
+  type LotCodeOption,
+} from './options';
+import { HOLD_RELEASE_TRANSITIONS, type LotTimelineEntry } from './timeline';
 import type { LotHoldEventView } from './types';
 import { useUomCodeOf, withUom } from './uoms';
 import { CutHint } from '../../patterns/cut-hint';
@@ -31,6 +36,12 @@ const heldOf = (entry: LotTimelineEntry): LotHoldEventView | undefined =>
       ? entry.event
       : undefined;
 
+const releaseReasonOf = (entry: LotTimelineEntry): string | null => {
+  if (entry.kind === 'hold') return entry.event.releaseReasonCode;
+  if (!HOLD_RELEASE_TRANSITIONS.includes(entry.event.transitionCode)) return null;
+  return entry.holds.find((hold) => hold.releaseReasonCode !== null)?.releaseReasonCode ?? null;
+};
+
 const eventLabel = (entry: LotTimelineEntry): string => {
   if (entry.kind === 'status') return t.history.events.statusChanged;
   return entry.event.eventTypeCode === 'HELD' ? t.history.events.held : t.history.events.released;
@@ -42,9 +53,12 @@ const statusLabel = (options: readonly FilterOption[], code: string): string =>
 const reasonText = (
   entry: LotTimelineEntry,
   reasons: readonly LotCodeOption[] | undefined,
+  releaseReasons: readonly LotCodeOption[] | undefined,
 ): string => {
   const held = heldOf(entry);
   if (held !== undefined && held.reasonCode !== null) return codeName(reasons, held.reasonCode);
+  const releaseReason = releaseReasonOf(entry);
+  if (releaseReason !== null) return codeName(releaseReasons, releaseReason);
   if (entry.kind === 'hold') {
     return entry.event.reasonCode === null
       ? t.values.empty
@@ -85,6 +99,7 @@ export const LotTimelineTable = ({
 }: LotTimelineTableProps) => {
   const header = { ...t.timeline.columns, ...columnLabels };
   const reasons = useLotHoldReasonOptions();
+  const releaseReasons = useLotHoldReleaseReasonOptions();
   const uomCodeOf = useUomCodeOf();
   const [sort, setSort] = useState<SortState>({ key: 'occurredAt', direction: 'descending' });
   const rows = sort.direction === 'ascending' ? [...entries].reverse() : [...entries];
@@ -167,7 +182,9 @@ export const LotTimelineTable = ({
     {
       key: 'reason',
       header: header.reason,
-      render: (entry) => <OneLine text={reasonText(entry, reasons.data?.items)} />,
+      render: (entry) => (
+        <OneLine text={reasonText(entry, reasons.data?.items, releaseReasons.data?.items)} />
+      ),
     },
   ];
 
