@@ -21,6 +21,7 @@ import {
   directLotKeys,
   needsReissueReason,
   toMaterialLabelLot,
+  toProductionFields,
   type DirectRegistrationLot,
 } from './direct-lots';
 
@@ -129,19 +130,7 @@ const drawProductionLotLabel = (
   issue: IssueView,
   paper: LabelPaperSize | null,
 ): Uint8Array =>
-  buildProductionLotLabel(
-    {
-      itemCode: lot.item.itemCode,
-      itemName: lot.item.itemName,
-      lotNo: issue.lotNo ?? lot.lotNo,
-      qty: lot.qty,
-      uomCode: lot.uomCode,
-      issueSeq: issue.issueSeq,
-      producedOn: null,
-      wip: lot.lotTypeCode === 'WIP' ? { operationSeq: null } : null,
-    },
-    paper,
-  );
+  buildProductionLotLabel(toProductionFields(lot, issue.issueSeq, issue.lotNo ?? lot.lotNo), paper);
 
 const printOne = async (
   client: Client,

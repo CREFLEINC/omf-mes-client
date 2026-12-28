@@ -172,6 +172,22 @@ describe('PC 모드 라벨 출력', () => {
     expect(cells?.[start + 1]).toHaveTextContent(/^A-01$/u);
   });
 
+  it.each(['MATERIAL', 'PRODUCTION', 'WIP'] as const)(
+    '직접 등록 %s 라벨을 고르면 라벨 그림을 미리 보인다',
+    async (lotTypeCode) => {
+      const lot = directLot({
+        lotTypeCode,
+        documentTypeCode:
+          lotTypeCode === 'MATERIAL' ? 'MATERIAL_LOT_LABEL' : 'PRODUCTION_LOT_LABEL',
+      });
+
+      setup({ labels: [directRow(lot)] });
+      await userEvent.setup().click(await boxOf(lot.lotNo));
+
+      expect(await screen.findByRole('img', { name: lot.lotNo })).toBeInTheDocument();
+    },
+  );
+
   const searchBox = () =>
     screen.getByRole('textbox', { name: messages.popStockInquiry.search.label });
   const targetIds = (issued: unknown[]) =>
