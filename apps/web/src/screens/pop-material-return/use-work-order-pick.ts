@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { usePaused, usePcPage } from '../../patterns/pop-pc';
 import { toApiError } from '../../patterns/request';
-import { lineOf, type ReturnLine } from './lines';
+import { lineDefaultQtyText, lineOf, pendingQtyOf, type ReturnLine } from './lines';
 import {
   useReturnLookup,
   useReturnWorkOrderLots,
@@ -35,15 +35,21 @@ export const useWorkOrderPick = ({
   const [picked, setPicked] = useState<ReadonlySet<number>>(new Set());
   const [seenNos, setSeenNos] = useState<ReadonlyMap<number, string>>(new Map());
   const [isAdding, setAdding] = useState(false);
+  /** 예외용 — 생산 POP 반납이 없는 LOT 도 본다(#2798). 화면을 열 때마다 꺼짐. */
+  const [showAll, setShowAll] = useState(false);
 
   const settledQuery = usePaused(query, QUERY_PAUSE_MS);
-  const page = usePcPage([settledQuery, dates], () => {
+  const page = usePcPage([settledQuery, dates, showAll], () => {
     choose(null);
   });
-  const workOrders = useReturnWorkOrders(settledQuery, true, dates, page);
+  const workOrders = useReturnWorkOrders(settledQuery, true, dates, page, showAll);
   const workOrderRows = workOrders.data?.items ?? [];
   const settledId = usePaused(workOrder?.workOrderId ?? null, ROW_PAUSE_MS);
-  const lots = useReturnWorkOrderLots(settledId);
+  // 보기 전환 직후처럼 고른 W/O 와 잠깐 머문 값이 다르면 묻지 않는다.
+  const lots = useReturnWorkOrderLots(
+    workOrder !== null && workOrder.workOrderId === settledId ? settledId : null,
+    showAll,
+  );
   const lookup = useReturnLookup();
 
   const lotRows = workOrder !== null && workOrder.workOrderId === settledId ? lots.data : undefined;
@@ -90,7 +96,21 @@ export const useWorkOrderPick = ({
     setAdding(true);
     for (const lot of chosen) {
       try {
-        added.push(lineOf(await lookup.mutateAsync(lot.lotNo), workOrderId));
+        const found = await lookup.mutateAsync(lot.lotNo);
+        /* 라벨 수량 · 기본 수량은 이 W/O 몫의 반납이다 — LOT 조회 값은 W/O 들의 합이다(#2772). */
+        const pending = pendingQtyOf(lot.fieldReturnPendingQty);
+        added.push({
+          ...lineOf(
+            found,
+            workOrderId,
+            lineDefaultQtyText(
+              pending,
+              (found.suggestedQty as number | undefined) ?? null,
+              found.returnableQty,
+            ),
+          ),
+          fieldReturnQty: pending,
+        });
       } catch (cause) {
         problem ??= errorTextOf(cause, lot);
       }
@@ -109,6 +129,11 @@ export const useWorkOrderPick = ({
   return {
     query,
     setQuery,
+    showAll,
+    setShowAll: (next: boolean): void => {
+      setShowAll(next);
+      choose(null);
+    },
     dates,
     changeDates: (next: UnitPeriod | null): void => {
       setDates(next);
