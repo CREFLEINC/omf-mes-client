@@ -30,5 +30,6 @@ describe('마스터 명칭', () => {
 
     expect(masterName({ nameKo: '생산 투입', nameVi: null }, '원본')).toBe('원본');
     expect(masterName({}, '원본')).toBe('원본');
+    expect(masterName({ nameVi: ' ' }, '원본')).toBe('원본');
   });
 });

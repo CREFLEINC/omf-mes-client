@@ -1,5 +1,8 @@
 import type { MaterialPackage } from '@omf-mes/api-client';
+import { formatQty as formatPackQty, roundQty as tidy } from '@omf-mes/domain';
 import { messages, packageUnitLabel } from '@omf-mes/i18n';
+
+export { formatPackQty, tidy };
 
 const t = messages.materialPicking.pack;
 
@@ -19,11 +22,6 @@ export const packageUnitOf = (pkg: MaterialPackage | null | undefined): PackageU
 
   return { unitName: packageUnitLabel(pkg), qtyPerPackage: pkg.qtyPerPackage };
 };
-
-export const tidy = (value: number): number => Math.round(value * 1e6) / 1e6;
-
-export const formatPackQty = (value: number): string =>
-  value.toLocaleString('ko-KR', { maximumFractionDigits: 6 });
 
 export const packagesToBase = (count: number, unit: PackageUnit): number =>
   tidy(count * unit.qtyPerPackage);

@@ -1,3 +1,5 @@
+import { shortLotNoOf } from '@omf-mes/domain';
+
 import { parseMaterialLotNo, type MaterialLotSegments } from './material-lot-no';
 
 const SHAPES: readonly ((segments: MaterialLotSegments) => string)[] = [
@@ -40,22 +42,12 @@ export const lotLabelOf = (lotNo: string, shorts: ReadonlyMap<string, string>): 
   return short === lotNo && parseMaterialLotNo(lotNo) === null ? lotTail(lotNo) : short;
 };
 
-const LABEL_LOT_NO = /^M\d{6}\d{4}(\d{4})(\d{6})[A-Z0-9]{13}(-S\d+)?$/u;
-
-export const labelLotNoOf = (lotNo: string): string | null => {
-  const match = LABEL_LOT_NO.exec(lotNo);
-
-  if (match === null) return null;
-
-  const [, monthDay = '', serial = '', split = ''] = match;
-
-  return `${monthDay}-${String(Number(serial))}${split}`;
-};
+export { shortLotNoOf as labelLotNoOf };
 
 export const listLotNos = (lotNos: readonly string[]): ReadonlyMap<string, string> => {
   const unique = [...new Set(lotNos)];
-  const others = shortLotNos(unique.filter((lotNo) => labelLotNoOf(lotNo) === null));
-  const shorts = unique.map((lotNo) => labelLotNoOf(lotNo) ?? others.get(lotNo) ?? lotNo);
+  const others = shortLotNos(unique.filter((lotNo) => shortLotNoOf(lotNo) === null));
+  const shorts = unique.map((lotNo) => shortLotNoOf(lotNo) ?? others.get(lotNo) ?? lotNo);
   const seen = new Map<string, number>();
 
   for (const short of shorts) seen.set(short, (seen.get(short) ?? 0) + 1);
