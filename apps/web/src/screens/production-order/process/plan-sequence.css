@@ -73,12 +73,12 @@
   white-space: nowrap;
 }
 .erp-wo-sequence-chip.is-late {
-  background: #fdeebf;
-  color: #5b4300;
+  background: var(--semantic-warning-container);
+  color: var(--on-semantic-warning-container);
 }
 .erp-wo-sequence-chip.is-over {
-  background: #ffdcc7;
-  color: #7a2c00;
+  background: var(--semantic-error-container);
+  color: var(--semantic-error-text);
 }
 .erp-wo-sequence-note {
   margin: 0;
@@ -118,8 +118,12 @@
 }
 
 .erp-wo-timetable {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
   margin-top: var(--space-3);
-  padding-top: var(--space-2);
+  padding: var(--space-2) 0;
+  background: var(--surface-container-low);
   border-top: 1px solid var(--outline-variant);
 }
 .erp-wo-timetable-head > button {
@@ -174,20 +178,20 @@
   text-overflow: ellipsis;
 }
 .erp-wo-timetable-bar.is-setup {
-  background: var(--surface-container-highest);
+  background: var(--surface-container-high);
 }
 .erp-wo-timetable-bar.is-other {
-  background: #c9d3e6;
-  color: #1a1c1e;
+  background: var(--semantic-info-container);
+  color: var(--on-surface);
 }
 .erp-wo-timetable-bar.is-current {
-  background: #1f5fc4;
-  color: #fff;
+  background: var(--semantic-info);
+  color: var(--surface);
 }
 .erp-wo-timetable-bar.is-over {
-  border: 1px solid #b34700;
-  background: #ffdcc7;
-  color: #7a2c00;
+  border: 1px solid var(--semantic-error);
+  background: var(--semantic-error-container);
+  color: var(--semantic-error-text);
   line-height: 24px;
 }
 .erp-wo-timetable-end {
@@ -261,12 +265,49 @@
   .erp-wo-week-table.erp-wo-week-table.erp-wo-week-table.erp-wo-week-table
   .erp-wo-week-plan[data-over][data-confirmed],
 .erp-wo-plan-workspace .erp-wo-slot-taken.is-over {
-  background: #ffdcc7;
-  color: #7a2c00;
+  background: var(--semantic-error-container);
+  color: var(--semantic-error-text);
 }
 .erp-wo-plan-workspace
   .erp-wo-week-table.erp-wo-week-table.erp-wo-week-table
   .erp-wo-week-plan[data-over]
   :is(.erp-wo-week-card-quantity > *, .erp-wo-week-card-tail, .erp-wo-week-seq) {
-  color: #7a2c00;
+  color: var(--semantic-error-text);
+}
+.erp-wo-plan-layout.is-side > .erp-wo-adjustable-second:has(.erp-wo-sequence) {
+  flex-direction: column;
+}
+.erp-wo-plan-layout.is-side
+  > .erp-wo-adjustable-second
+  > .erp-wo-plan-editor:has(.erp-wo-sequence) {
+  flex: 1 0 auto;
+}
+.erp-wo-plan-editor.erp-wo-plan-editor .erp-wo-plan-editor-actions {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+.erp-wo-slot-taken:has(> .erp-wo-week-seq) {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  height: 22px;
+  line-height: 18px;
+}
+.erp-wo-slot-taken:has(> .erp-wo-week-seq) > b {
+  align-self: auto;
+  margin-left: auto;
+}
+.erp-wo-plan-workspace
+  .erp-wo-week-table:not(.is-sheet)
+  .erp-wo-week-plan:not(.is-quantity-only)
+  .erp-wo-week-card-bottom {
+  justify-content: flex-start;
+  gap: 6px;
+}
+.erp-wo-plan-workspace
+  .erp-wo-week-table:not(.is-sheet)
+  .erp-wo-week-plan:not(.is-quantity-only)
+  .erp-wo-week-card-quantity {
+  margin-left: 0;
 }
