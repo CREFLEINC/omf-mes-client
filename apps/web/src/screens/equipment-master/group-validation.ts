@@ -12,7 +12,10 @@ export const GROUP_FORM_FIELDS: readonly string[] = [
   'groupTypeCode',
   'parentGroupId',
   'defaultFgLocationId',
+  'expectedStopPct',
 ];
+
+const STOP_PCT = /^\d{1,2}(\.\d{1,2})?$/;
 
 export interface GroupValidationContext {
   mode: 'create' | 'edit';
@@ -47,6 +50,11 @@ export const validateGroup = (
 
   if (values.parentGroupId !== '' && context.cycleBlockedIds.has(Number(values.parentGroupId))) {
     errors.parentGroupId = t.parentCycle;
+  }
+
+  const stopPct = values.expectedStopPct.trim();
+  if (stopPct !== '' && !STOP_PCT.test(stopPct)) {
+    errors.expectedStopPct = t.stopPct;
   }
 
   return errors;

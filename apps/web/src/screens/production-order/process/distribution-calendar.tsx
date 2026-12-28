@@ -4,7 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { formatQty } from './process-model';
 import { changeoverTag } from './distribution-summary';
 import { formatShortDate } from '../../../patterns/date-display';
-import type { DistributionCell } from './segmented-distribution-model';
+import type { CellChangeover, DistributionCell } from './segmented-distribution-model';
 
 const addDays = (date: string, days: number) => {
   const next = new Date(`${date}T00:00:00Z`);
@@ -33,6 +33,8 @@ export interface CalendarEntry {
   key: string;
   qty: string;
   editable: boolean;
+  capacity?: number;
+  changeover?: CellChangeover;
   ownerLabel?: string;
 }
 
@@ -48,8 +50,6 @@ export const DistributionCalendar = ({
   dates,
   lines,
   cells,
-  takenItemCodes,
-  takenItemQuantities,
   entries,
   unit,
   disabled,
@@ -58,9 +58,7 @@ export const DistributionCalendar = ({
   dates: readonly string[];
   lines: readonly CalendarLine[];
   cells: ReadonlyMap<string, DistributionCell>;
-  takenItemCodes?: ReadonlyMap<string, string>;
-  takenItemQuantities?: ReadonlyMap<string, number>;
-  entries: ReadonlyMap<string, CalendarEntry>;
+  entries: ReadonlyMap<string, readonly CalendarEntry[]>;
   unit: string;
   disabled: boolean;
   onChange: (entryKey: string, value: string) => void;
@@ -73,6 +71,11 @@ export const DistributionCalendar = ({
     .filter((shift) => shift.time)
     .map((shift) => `${shift.label} ${shift.time}`)
     .join(', ');
+  const placedAt = (date: string, lineId: string, shiftId: string) =>
+    (entries.get(cellKey(date, lineId, shiftId)) ?? []).reduce(
+      (sum, entry) => sum + number(entry.qty),
+      0,
+    );
   const pages = Math.max(1, Math.ceil(dates.length / DAYS_PER_PAGE));
   const [page, setPage] = useState(0);
   const current = Math.min(page, pages - 1);
@@ -88,9 +91,7 @@ export const DistributionCalendar = ({
   const hasValues = (range: readonly string[]) =>
     range.some((date) =>
       lines.some((line) =>
-        line.shifts.some(
-          (shift) => number(entries.get(cellKey(date, line.lineId, shift.shiftId))?.qty ?? '0') > 0,
-        ),
+        line.shifts.some((shift) => placedAt(date, line.lineId, shift.shiftId) > 0),
       ),
     );
   const moreBefore = hasValues(dates.slice(0, current * DAYS_PER_PAGE));
@@ -102,11 +103,7 @@ export const DistributionCalendar = ({
     lines.reduce(
       (sum, line) =>
         sum +
-        line.shifts.reduce(
-          (inner, shift) =>
-            inner + number(entries.get(cellKey(date, line.lineId, shift.shiftId))?.qty ?? '0'),
-          0,
-        ),
+        line.shifts.reduce((inner, shift) => inner + placedAt(date, line.lineId, shift.shiftId), 0),
       0,
     );
   return (
@@ -194,7 +191,7 @@ export const DistributionCalendar = ({
                     return (
                       cell !== undefined &&
                       cell.holiday &&
-                      cell.takenBy === undefined &&
+                      cell.others.length === 0 &&
                       entries.get(key) === undefined
                     );
                   }),
@@ -230,86 +227,107 @@ export const DistributionCalendar = ({
                         ) : null;
                       const key = cellKey(date, line.lineId, shift.shiftId);
                       const cell = cells.get(key);
-                      const entry = entries.get(key);
+                      const cellEntries = entries.get(key) ?? [];
+                      const where = `${date} ${line.lineName} ${shift.label}`;
                       if (cell === undefined) return <td key={date} className="is-outside" />;
-                      if (cell.takenBy !== undefined && entry === undefined) {
-                        const itemCode = takenItemCodes?.get(key);
-                        const takenQty = takenItemQuantities?.get(key);
-                        return (
-                          <td
-                            key={date}
-                            className="is-taken"
-                            aria-label={t.takenCell(
-                              `${date} ${line.lineName} ${shift.label}`,
-                              [
-                                itemCode,
-                                cell.takenBy,
-                                takenQty === undefined ? undefined : formatQty(takenQty),
-                              ]
-                                .filter(Boolean)
-                                .join(' '),
-                            )}
-                          >
-                            {itemCode && <span className="dist-cell-taken-item">{itemCode}</span>}
-                            {takenQty !== undefined && (
-                              <span className="dist-cell-taken-qty">{formatQty(takenQty)}</span>
-                            )}
-                          </td>
-                        );
-                      }
-                      if (cell.holiday && entry === undefined)
-                        return (
+                      const otherPlans = cell.others.map((plan, planIndex) => (
+                        <div
+                          key={plan.planId ?? `new-${planIndex}`}
+                          className="dist-cell-other"
+                          aria-label={t.takenCell(
+                            where,
+                            [plan.itemCode, plan.by, formatQty(plan.quantity)]
+                              .filter(Boolean)
+                              .join(' '),
+                          )}
+                        >
+                          <span className="dist-cell-taken-item">
+                            <span>{plan.itemCode ?? plan.by}</span>
+                          </span>
+                          <span className="dist-cell-taken-qty">{formatQty(plan.quantity)}</span>
+                        </div>
+                      ));
+                      if (cellEntries.length === 0)
+                        return cell.holiday ? (
                           <td
                             key={date}
                             className="is-holiday"
-                            aria-label={t.holidayCell(`${date} ${line.lineName} ${shift.label}`)}
+                            aria-label={cell.others.length === 0 ? t.holidayCell(where) : undefined}
                           >
+                            {otherPlans}
                             <span className="dist-cell-holiday">{t.holiday}</span>
                           </td>
+                        ) : (
+                          <td key={date} className="is-empty">
+                            {otherPlans}
+                            {cell.capacity !== undefined && (
+                              <div className="dist-cell-qty">
+                                <span className="dist-cell-capacity">
+                                  / {formatQty(cell.capacity)}
+                                </span>
+                              </div>
+                            )}
+                          </td>
                         );
-                      const value = entry?.qty ?? '';
-                      const placed = number(value);
-                      const capacity = cell.capacity;
-                      const over = capacity !== undefined && placed > capacity;
-                      const ratio =
-                        capacity === undefined || capacity <= 0
-                          ? placed > 0
-                            ? 100
-                            : 0
-                          : Math.min(100, (placed / capacity) * 100);
-                      const label = t.qtyCell(`${date} ${line.lineName} ${shift.label}`);
+                      const filled = cellEntries.some((entry) => number(entry.qty) > 0);
+                      const isOver = (entry: CalendarEntry) =>
+                        entry.capacity !== undefined && number(entry.qty) > entry.capacity;
                       return (
                         <td
                           key={date}
-                          className={`${placed > 0 ? 'is-filled' : 'is-empty'}${over ? ' is-over' : ''}`}
+                          className={`${filled ? 'is-filled' : 'is-empty'}${cellEntries.some(isOver) ? ' is-over' : ''}`}
                         >
-                          <div className="dist-cell-qty">
-                            {entry?.editable ? (
-                              <TextField
-                                size="sm"
-                                inputMode="decimal"
-                                placeholder="0"
-                                aria-label={label}
-                                value={value}
-                                disabled={disabled}
-                                onChange={(event) => onChange(entry.key, event.target.value)}
-                              />
-                            ) : (
-                              <strong aria-label={label}>{formatQty(placed)}</strong>
-                            )}
-                            {capacity !== undefined && (
-                              <span className="dist-cell-capacity">/ {formatQty(capacity)}</span>
-                            )}
-                          </div>
-                          <div className="dist-cell-bar" aria-hidden="true">
-                            <span style={{ width: `${ratio}%` }} />
-                          </div>
-                          {cell.changeover && (
-                            <span className="dist-cell-tag">{changeoverTag(cell.changeover)}</span>
-                          )}
-                          {entry?.ownerLabel && (
-                            <span className="dist-cell-owner">{entry.ownerLabel}</span>
-                          )}
+                          {otherPlans}
+                          {cellEntries.map((entry) => {
+                            const placed = number(entry.qty);
+                            const { capacity } = entry;
+                            const ratio =
+                              capacity === undefined || capacity <= 0
+                                ? placed > 0
+                                  ? 100
+                                  : 0
+                                : Math.min(100, (placed / capacity) * 100);
+                            const label = t.qtyCell(
+                              entry.ownerLabel && cellEntries.length > 1
+                                ? `${where} ${entry.ownerLabel}`
+                                : where,
+                            );
+                            return (
+                              <div key={entry.key} className="dist-cell-entry">
+                                <div className="dist-cell-qty">
+                                  {entry.editable ? (
+                                    <TextField
+                                      size="sm"
+                                      inputMode="decimal"
+                                      placeholder="0"
+                                      aria-label={label}
+                                      value={entry.qty}
+                                      disabled={disabled}
+                                      onChange={(event) => onChange(entry.key, event.target.value)}
+                                    />
+                                  ) : (
+                                    <strong aria-label={label}>{formatQty(placed)}</strong>
+                                  )}
+                                  {capacity !== undefined && (
+                                    <span className="dist-cell-capacity">
+                                      / {formatQty(capacity)}
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="dist-cell-bar" aria-hidden="true">
+                                  <span style={{ width: `${ratio}%` }} />
+                                </div>
+                                {entry.changeover && (
+                                  <span className="dist-cell-tag">
+                                    {changeoverTag(entry.changeover)}
+                                  </span>
+                                )}
+                                {entry.ownerLabel && (
+                                  <span className="dist-cell-owner">{entry.ownerLabel}</span>
+                                )}
+                              </div>
+                            );
+                          })}
                         </td>
                       );
                     })}

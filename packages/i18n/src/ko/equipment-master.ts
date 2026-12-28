@@ -99,6 +99,7 @@ export const equipmentMaster = {
     namePlaceholder: '생산라인 이름을 입력하세요',
     nameViPlaceholder: '베트남어명을 입력하세요',
     typePlaceholder: '선택하세요',
+    expectedStopPctHelp: '0 ~ 99.99, 비우면 0',
     departmentHelp:
       '이 생산라인의 W/O와 설비에서 발생하는 알림은 이 부서의 알림 설정에 따라 전달됩니다. 상위 생산라인의 담당 부서는 적용되지 않습니다.',
   },
@@ -115,6 +116,7 @@ export const equipmentMaster = {
   },
   validation: {
     required: '필수 입력 항목입니다.',
+    stopPct: '0 ~ 99.99 사이로 소수 둘째 자리까지 입력해 주세요.',
     codeBlank: '코드는 공백만으로 지정할 수 없습니다.',
     parentCycle: '이 생산라인을 상위로 지정하면 계층이 순환됩니다. 다른 생산라인을 선택해 주세요.',
     equipmentGroupRequired: '설비를 등록할 생산라인을 왼쪽 목록에서 먼저 선택해 주세요.',
@@ -170,6 +172,7 @@ export const equipmentMaster = {
     defaultFgLocation: '기본 완제품 위치',
     defaultScrapLocation: '기본 스크랩 위치',
     department: '담당 부서',
+    expectedStopPct: '예상 중단 비율(%)',
     isActive: '사용',
     memberCount: '소속 설비',
     itemCount: '품목 수',

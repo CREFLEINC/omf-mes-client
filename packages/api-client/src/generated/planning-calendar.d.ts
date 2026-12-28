@@ -494,6 +494,7 @@ export interface components {
         to: string;
         /** @description from 부터 to 까지 하루도 빠짐없이 날짜 순 */
         days: components['schemas']['PlanningCalendarDay'][];
+        expectedStopPct?: number;
         /** @description itemIds 를 보낸 묶음만 — itemIds 와 같은 순서 · 같은 수(서버 #1218) */
         changeovers?: components['schemas']['PlanningItemChangeover'][];
         /** @description capacity 와 productionLineId 를 보낸 묶음만 — from 직전 그 라인의 살아 있는 마지막 계획. 없으면 null(서버 #1218) */
@@ -710,6 +711,8 @@ export interface components {
        * @example 1001
        */
       plannedShiftId?: number;
+      lineSequenceNo?: number;
+      setupMinutes?: number;
       /**
        * @description 생산계획의 상태 — 작성중(DRAFT) · 확정(CONFIRMED). ⛔ 확정 뒤에는 수정·삭제가 막힌다(400 STATE_LOCKED) — :confirm 이 그 전이를 만든다. ⛔ 시스템 소유다 — 고객이 W-06-06 에서 이 값을 편집하면 안 된다. ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=PRODUCTION_PLAN_STATUS 로 받는다(공유계약 G-32 · 2026-09-02 등재). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다.
        * @example DRAFT
@@ -811,6 +814,7 @@ export interface components {
        * @example 1001
        */
       plannedShiftId?: number;
+      setupMinutes?: number | null;
       splitOfPlanId?: components['schemas']['ProductionPlanSplitRef'];
       /** @example 값 */
       remarks?: string;
@@ -1460,6 +1464,7 @@ export interface components {
        * @example 1001
        */
       plannedShiftId?: number | null;
+      setupMinutes?: number | null;
       /**
        * @description 명시적 null = 해제(비움으로 되돌림) · 필드 생략 = 기존 값 유지. 근거: omf-mes#200·#201
        * @example 값

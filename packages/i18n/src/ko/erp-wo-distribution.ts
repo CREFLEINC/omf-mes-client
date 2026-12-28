@@ -43,7 +43,7 @@ export const erpWoDistribution = {
     legend: [
       ['칸 수량', '품목의 LOT 크기 배수로 넣습니다. 직접 수정할 수 있습니다.'],
       ['/ 780', '그 교대의 최대 생산 가능 수량입니다.'],
-      ['회색 칸', '다른 W/O 계획이 있어 분배하지 않습니다.'],
+      ['회색 줄', '같은 교대의 다른 W/O 계획입니다. 남은 시간만큼 분배합니다.'],
       ['빗금 칸', '휴일이라 분배하지 않습니다.'],
       ['일 합계', '그 날 분배한 수량의 합입니다.'],
     ],
@@ -117,7 +117,7 @@ export const erpWoDistribution = {
     qtyScale: (precision: number): string =>
       `수량은 단위 소수 ${precision}자리 이내로 입력해 주세요.`,
     noDates:
-      '휴일과 이미 계획이 있는 날을 제외하면 기간 안에 편성 가능한 날짜가 없습니다. 분배 기간이나 생산 라인을 변경해 주세요.',
+      '기간 안에 휴일이 아니고 남은 생산 시간이 있는 날짜가 없습니다. 분배 기간이나 생산 라인을 변경해 주세요.',
     noActive: '새 분배 조건을 추가하거나 적용 전 조건을 입력해 주세요.',
     pastPeriod: '분배 기간은 오늘 이후 날짜로 지정해 주세요.',
     pickOrder: (n: number): string => `조건 ${n}: ERP W/O를 선택해 주세요.`,
@@ -133,8 +133,6 @@ export const erpWoDistribution = {
     cycleQtyPositive: (label: string): string =>
       `${label}: 기준 수량은 0보다 큰 수로 입력해 주세요.`,
     calendarNeeded: (label: string): string => `${label}: 가동 시간 조회가 필요합니다.`,
-    takenSlot: (date: string, shift: string, by: string): string =>
-      `${date}에는 이 생산 라인${shift}에 ${by} 계획이 이미 있습니다. 그날 수량을 0으로 하거나 생산 라인 또는 교대를 변경해 주세요.`,
     capacityUnknown: (date: string): string => `${date}: 최대 수량을 확인할 수 없습니다.`,
     checkPeriodQty: '기간과 수량을 확인해 주세요.',
     withLabel: (label: string, message: string): string => `${label}: ${message}`,

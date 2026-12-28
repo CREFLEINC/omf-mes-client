@@ -14,12 +14,13 @@ export interface ProductionPlanDraft {
   routingId: string;
   plannedLineId: string;
   plannedShiftId: string;
+  setupMinutes?: string;
   remarks: string;
 }
 
 export type ProductionPlanDraftField = keyof ProductionPlanDraft;
 export type ProductionPlanDraftErrorCode =
-  'REQUIRED' | 'INVALID_DATE' | 'INVALID_QUANTITY' | 'INVALID_SELECTION';
+  'REQUIRED' | 'INVALID_DATE' | 'INVALID_QUANTITY' | 'INVALID_SELECTION' | 'INVALID_SETUP_MINUTES';
 export type ProductionPlanDraftError = ProductionPlanDraftErrorCode | { message: string };
 export type ProductionPlanDraftErrors = Partial<
   Record<ProductionPlanDraftField, ProductionPlanDraftError>
@@ -40,6 +41,7 @@ export interface ProductionPlanUpdateBaseline {
   routingId: number;
   plannedLineId: number | null;
   plannedShiftId: number | null;
+  setupMinutes?: number | null;
   remarks: string | null;
 }
 
@@ -56,6 +58,13 @@ export interface ProductionPlanQuantitySummary {
 const isBlank = (value: string): boolean => value.trim() === '';
 
 const isPositiveSafeInteger = (value: number): boolean => Number.isSafeInteger(value) && value > 0;
+
+const MAX_SETUP_MINUTES = 1440;
+
+export const setupMinutesOf = (draft: ProductionPlanDraft): number | null => {
+  const text = draft.setupMinutes?.trim() ?? '';
+  return /^\d+$/.test(text) ? Number(text) : null;
+};
 
 const toPositiveSelectionId = (value: string): number | null => {
   const parsed = Number(value);
@@ -127,6 +136,11 @@ export const validateProductionPlanDraft = (
     errors.plannedShiftId = 'INVALID_SELECTION';
   }
 
+  const setupText = draft.setupMinutes?.trim() ?? '';
+  if (setupText !== '' && (!/^\d+$/.test(setupText) || Number(setupText) > MAX_SETUP_MINUTES)) {
+    errors.setupMinutes = 'INVALID_SETUP_MINUTES';
+  }
+
   return errors;
 };
 
@@ -143,6 +157,7 @@ export const buildProductionPlanCreate = (
   const plannedLineId = draft.plannedLineId.trim();
   const plannedShiftId = draft.plannedShiftId.trim();
   const remarks = draft.remarks;
+  const setupMinutes = setupMinutesOf(draft);
 
   return {
     ok: true,
@@ -158,6 +173,7 @@ export const buildProductionPlanCreate = (
       ...(plannedLineId === '' || plannedShiftId === ''
         ? {}
         : { plannedShiftId: Number(plannedShiftId) }),
+      ...(setupMinutes === null ? {} : { setupMinutes }),
       ...(isBlank(remarks) ? {} : { remarks }),
     },
   };
@@ -180,6 +196,7 @@ export const buildProductionPlanUpdate = (
       draft.plannedLineId.trim() === '' || draft.plannedShiftId.trim() === ''
         ? null
         : Number(draft.plannedShiftId.trim()),
+    setupMinutes: setupMinutesOf(draft),
     remarks: isBlank(draft.remarks) ? null : draft.remarks,
   };
   const body: ProductionPlanUpdate = {};
@@ -193,6 +210,7 @@ export const buildProductionPlanUpdate = (
   if (next.routingId !== baseline.routingId) body.routingId = next.routingId;
   if (next.plannedLineId !== baseline.plannedLineId) body.plannedLineId = next.plannedLineId;
   if (next.plannedShiftId !== baseline.plannedShiftId) body.plannedShiftId = next.plannedShiftId;
+  if (next.setupMinutes !== (baseline.setupMinutes ?? null)) body.setupMinutes = next.setupMinutes;
   if (next.remarks !== baseline.remarks) body.remarks = next.remarks;
 
   return { ok: true, body };

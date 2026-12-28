@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { takenLineShifts } from './line-day-plans';
+import type { LinePlan } from './line-day-plans';
 import type { PlanShift } from './plan-shifts';
 import {
   ALL_SHIFTS,
   baseCycle,
   bottleneckCycle,
   distributionCells,
-  lineShiftItems,
   segmentCycleQty,
   expandSegment,
   isRestDay,
@@ -35,6 +34,20 @@ const targets: DistributionTarget[] = [
     lines: [{ id: 2, code: 'L2', name: '라인 2' }],
   },
 ];
+const other = (patch: Partial<LinePlan> = {}): LinePlan => ({
+  date: '2026-12-02',
+  lineId: '1',
+  shiftId: '36',
+  by: 'PD-900',
+  itemId: 100,
+  itemCode: 'ITEM-9',
+  quantity: 100,
+  planId: 900,
+  sequenceNo: 1,
+  setupMinutes: null,
+  productionSeconds: 3600,
+  ...patch,
+});
 const segment = (patch: Partial<DistributionSegment> = {}): DistributionSegment => ({
   id: '1',
   owner: 'A',
@@ -99,8 +112,8 @@ describe('ERP W/O별 다중 구간 분배', () => {
         [],
       ),
     ).toThrow('초과'));
-  describe('한 라인의 하루에는 계획 하나(사용자 지시 2026-12-02)', () => {
-    it('이 화면의 계획이 있는 날은 균등 배분이 건너뛰고 건너뛴 날을 알린다', () => {
+  describe('표준 C/T가 없으면 빈 칸부터 채운다', () => {
+    it('이 화면의 계획이 있는 날보다 빈 날을 먼저 채운다', () => {
       const result = previewSegments(
         targets,
         [segment()],
@@ -118,18 +131,14 @@ describe('ERP W/O별 다중 구간 분배', () => {
         ['2026-11-03', '5'],
         ['2026-11-04', '5'],
       ]);
-      expect(result.skipped).toEqual([
-        { owner: 'A', date: '2026-11-02', lineId: '1', shiftId: '', by: 'ERP W/O A / 품목 A' },
-      ]);
     });
-    it('다른 ERP W/O 계획이 있는 날도 건너뛰고, 다른 라인은 막지 않는다', () => {
-      const taken = takenLineShifts([
-        { planDate: '2026-11-03', plannedLineId: '1', plannedShiftId: '', by: 'PD-OTHER' },
-        { planDate: '2026-11-02', plannedLineId: '2', plannedShiftId: '', by: 'PD-LINE2' },
-      ]);
+    it('다른 ERP W/O 계획이 있는 날도 뒤로 미루고, 다른 라인의 계획은 보지 않는다', () => {
+      const taken = [
+        other({ date: '2026-11-03', shiftId: '' }),
+        other({ date: '2026-11-02', shiftId: '', lineId: '2' }),
+      ];
       const result = previewSegments(targets, [segment()], [], undefined, undefined, taken);
       expect(result.drafts.map((row) => row.planDate)).toEqual(['2026-11-02', '2026-11-04']);
-      expect(result.skipped.map((day) => [day.date, day.by])).toEqual([['2026-11-03', 'PD-OTHER']]);
     });
     it('라인을 정하지 않은 계획은 자리를 차지하지 않는다', () => {
       const result = previewSegments(
@@ -151,7 +160,7 @@ describe('ERP W/O별 다중 구간 분배', () => {
         '2026-11-04',
       ]);
     });
-    it('분배 조건끼리 같은 라인이면 뒤 조건은 남은 날로 가고, 남은 날이 없으면 거부한다', () => {
+    it('분배 조건끼리 같은 라인이면 뒤 조건은 남은 날로 가고, 남은 날이 없으면 같은 날 계획에 더한다', () => {
       const result = previewSegments(
         targets,
         [
@@ -165,15 +174,18 @@ describe('ERP W/O별 다중 구간 분배', () => {
         ['A', '2026-11-03'],
         ['B', '2026-11-04'],
       ]);
-      expect(() =>
-        previewSegments(
-          targets,
-          [segment({ quantity: '30' }), segment({ id: '2', start: '2026-11-03', quantity: '1' })],
-          [],
-        ),
-      ).toThrow('편성 가능한 날짜가 없습니다');
+      const together = previewSegments(
+        targets,
+        [segment({ quantity: '30' }), segment({ id: '2', start: '2026-11-03', quantity: '1' })],
+        [],
+      );
+      expect(together.drafts.map((row) => [row.planDate, row.plannedQty])).toEqual([
+        ['2026-11-02', '10'],
+        ['2026-11-03', '11'],
+        ['2026-11-04', '10'],
+      ]);
     });
-    it('일별 직접 입력이 계획 있는 날에 수량을 넣으면 거부하고, 0이면 받는다', () => {
+    it('일별 직접 입력은 계획 있는 날에도 넣을 수 있고, 0이면 만들지 않는다', () => {
       const existing = [
         {
           owner: 'A',
@@ -188,15 +200,15 @@ describe('ERP W/O별 다중 구간 분배', () => {
           mode: 'daily',
           daily: { '2026-11-02': '1', '2026-11-03': qty, '2026-11-04': '2' },
         });
-      expect(() => previewSegments(targets, [daily('1')], existing)).toThrow(
-        '2026-11-03에는 이 생산 라인에 ERP W/O A / 품목 A 계획이 이미 있습니다',
-      );
+      expect(
+        previewSegments(targets, [daily('1')], existing).drafts.map((row) => row.planDate),
+      ).toEqual(['2026-11-02', '2026-11-03', '2026-11-04']);
       expect(
         previewSegments(targets, [daily('0')], existing).drafts.map((row) => row.planDate),
       ).toEqual(['2026-11-02', '2026-11-04']);
     });
   });
-  describe('교대 단위 — 한 라인 · 한 날 · 한 교대에 계획 하나(사용자 결정 2026-12-02)', () => {
+  describe('교대 단위 분배', () => {
     const shift = (id: number, name: string, startTime: string, endTime: string): PlanShift => ({
       id,
       plantId: 1,
@@ -210,7 +222,7 @@ describe('ERP W/O별 다중 구간 분배', () => {
     const day = shift(41, '주간', '08:00:00', '20:00:00');
     const night = shift(42, '야간', '20:00:00', '08:00:00');
     const shifted = targets.map((target) => ({ ...target, shifts: [day, night] }));
-    it('같은 교대가 찬 날과 교대가 빈 옛 계획의 날은 건너뛰고, 다른 교대의 계획은 막지 않는다', () => {
+    it('같은 교대에 계획이 있는 날과 교대가 빈 옛 계획의 날보다 빈 날을 먼저 채운다', () => {
       const result = previewSegments(
         shifted,
         [segment({ shiftId: '41', end: '2026-11-05', quantity: '4' })],
@@ -232,19 +244,13 @@ describe('ERP W/O별 다중 구간 분배', () => {
         ],
         undefined,
         undefined,
-        takenLineShifts([
-          { planDate: '2026-11-04', plannedLineId: '1', plannedShiftId: '', by: 'PD-OLD' },
-        ]),
+        [other({ date: '2026-11-04', shiftId: '' })],
       );
       expect(
         result.drafts.map((row) => [row.planDate, row.plannedShiftId, row.plannedQty]),
       ).toEqual([
         ['2026-11-02', '41', '2'],
         ['2026-11-05', '41', '2'],
-      ]);
-      expect(result.skipped.map((skipped) => [skipped.date, skipped.by])).toEqual([
-        ['2026-11-03', 'ERP W/O A / 품목 A'],
-        ['2026-11-04', 'PD-OLD'],
       ]);
     });
     it('같은 날 같은 라인이라도 주간 · 야간 조건은 둘 다 만든다', () => {
@@ -356,21 +362,16 @@ describe('ERP W/O별 다중 구간 분배', () => {
         ['2026-12-03', '37', '2'],
       ]);
     });
-    it('다른 계획이 찬 교대 칸만 건너뛰고 같은 날 다른 교대는 채운다', () => {
+    it('표준 C/T가 없으면 같은 날 빈 교대를 먼저 채운다', () => {
       const result = previewSegments(
         [plant],
         [segment({ shiftId: ALL_SHIFTS, start: '2026-12-02', end: '2026-12-02', quantity: '4' })],
         [],
         undefined,
         undefined,
-        takenLineShifts([
-          { planDate: '2026-12-02', plannedLineId: '1', plannedShiftId: '37', by: 'PD-900' },
-        ]),
+        [other({ shiftId: '37' })],
       );
       expect(order(result)).toEqual([['2026-12-02', '36', '4']]);
-      expect(result.skipped.map((row) => [row.date, row.shiftId, row.by])).toEqual([
-        ['2026-12-02', '37', 'PD-900'],
-      ]);
     });
     it('달력 칸은 교대마다 최대 수량, 다른 계획, 휴일을 보인다', () => {
       const cells = distributionCells(
@@ -386,17 +387,21 @@ describe('ERP W/O별 다중 구간 분배', () => {
             ],
           ],
         ]),
-        takenLineShifts([
-          { planDate: '2026-12-05', plannedLineId: '1', plannedShiftId: '37', by: 'PD-900' },
-        ]),
+        [other({ date: '2026-12-05', shiftId: '37' })],
       );
       expect(
-        cells.map((cell) => [cell.date, cell.shiftId, cell.capacity, cell.takenBy, cell.holiday]),
+        cells.map((cell) => [
+          cell.date,
+          cell.shiftId,
+          cell.capacity,
+          cell.others.map((plan) => plan.by),
+          cell.holiday,
+        ]),
       ).toEqual([
-        ['2026-12-05', '36', 780, undefined, false],
-        ['2026-12-05', '37', 660, 'PD-900', false],
-        ['2026-12-06', '36', 0, undefined, true],
-        ['2026-12-06', '37', 0, undefined, true],
+        ['2026-12-05', '36', 780, [], false],
+        ['2026-12-05', '37', 600, ['PD-900'], false],
+        ['2026-12-06', '36', 0, [], true],
+        ['2026-12-06', '37', 0, [], true],
       ]);
     });
   });
@@ -696,7 +701,7 @@ describe('교대 휴식 · 생산 전환 · 사용 캐비티(서버 #1215 ~ #122
       ['2026-12-03', '37', 1740, undefined],
     ]);
   });
-  it('라인에 앞 계획이 없으면 첫 칸에서 퍼징만 빼고 금형 교체는 빼지 않는다', () => {
+  it('라인에 앞 계획이 없으면 첫 칸에서 금형 교체와 퍼징을 모두 뺀다', () => {
     const result = previewSegments(
       [plant],
       [{ ...row, quantity: '3000' }],
@@ -709,11 +714,11 @@ describe('교대 휴식 · 생산 전환 · 사용 캐비티(서버 #1215 ~ #122
     expect(
       result.drafts.map((draft) => [draft.planDate, draft.plannedShiftId, draft.plannedQty]),
     ).toEqual([
-      ['2026-12-02', '36', '2055'],
-      ['2026-12-02', '37', '945'],
+      ['2026-12-02', '36', '1965'],
+      ['2026-12-02', '37', '1035'],
     ]);
     expect(result.cells.slice(0, 2).map((cell) => [cell.capacity, cell.changeover])).toEqual([
-      [2055, { purge: true, moldChange: false, seconds: 900 }],
+      [1965, { purge: true, moldChange: true, seconds: 2700 }],
       [1740, undefined],
     ]);
   });
@@ -738,30 +743,51 @@ describe('교대 휴식 · 생산 전환 · 사용 캐비티(서버 #1215 ~ #122
       [1740, undefined],
     ]);
   });
-  it('앞 칸에 다른 품목 계획이 있으면 그 뒤 첫 칸에서 퍼징을, 기본 금형이 다르면 금형 교체도 뺀다', () => {
-    const taken = takenLineShifts([
-      { planDate: '2026-12-02', plannedLineId: '1', plannedShiftId: '36', by: 'PD-200' },
-    ]);
-    const takenItems = lineShiftItems([
-      { planDate: '2026-12-02', plannedLineId: '1', plannedShiftId: '36', itemId: 200 },
-    ]);
-    const result = previewSegments(
-      [plant],
-      [{ ...row, quantity: '1000' }],
-      [],
-      calendar(['2026-12-02', '2026-12-03']),
-      undefined,
-      taken,
-      { ...context({ planDate: '2026-12-01', shiftId: '37', itemId: 100, moldId: 9 }), takenItems },
-    );
-    expect(
-      result.drafts.map((draft) => [draft.planDate, draft.plannedShiftId, draft.plannedQty]),
-    ).toEqual([['2026-12-02', '37', '1000']]);
-    expect(
-      result.cells.find((cell) => cell.date === '2026-12-02' && cell.shiftId === '37'),
-    ).toMatchObject({
-      capacity: 1605,
-      changeover: { purge: true, moldChange: true, seconds: 2700 },
+  describe('한 교대에 여러 계획', () => {
+    const before = { planDate: '2026-12-01', shiftId: '37', itemId: 100, moldId: 9 };
+    const daySlot = (
+      others: LinePlan[],
+      {
+        lastPlanBefore = before,
+        expectedStopPct = 0,
+        ...rest
+      }: Partial<LineContext> & {
+        expectedEnds?: PreviewContext['expectedEnds'];
+      } = {},
+    ) => {
+      const { expectedEnds } = rest;
+      return distributionCells(
+        [plant],
+        [{ ...row, end: '2026-12-02', shiftId: '36' }],
+        [],
+        calendar(['2026-12-02']),
+        others,
+        {
+          lines: new Map([['1', { changeovers, lastPlanBefore, expectedStopPct }]]),
+          ...(expectedEnds === undefined ? {} : { expectedEnds }),
+        },
+      )[0];
+    };
+
+    it('같은 품목 계획이 있으면 그 생산 시간만 뺀다', () => {
+      expect(daySlot([other()])).toMatchObject({ capacity: 1920 });
+    });
+    it('다른 품목 계획이 있으면 그 계획의 전환 · 생산 시간과 내 전환 시간을 함께 뺀다', () => {
+      expect(daySlot([other({ itemId: 200 })])).toMatchObject({
+        capacity: 1740,
+        changeover: { purge: true, moldChange: true, seconds: 2700 },
+      });
+    });
+    it('다른 계획에 사람이 정한 준비 시간이 있으면 자동 값 대신 그 값을 뺀다', () => {
+      expect(daySlot([other({ itemId: 200, setupMinutes: 30 })])).toMatchObject({ capacity: 1695 });
+      expect(daySlot([other({ itemId: 200, setupMinutes: 0 })])).toMatchObject({ capacity: 1785 });
+    });
+    it('예상 중단 비율만큼 다른 계획의 생산 시간을 늘리고 내 최대 수량을 줄인다', () => {
+      expect(daySlot([], { expectedStopPct: 10 })).toMatchObject({ capacity: 1890 });
+      expect(daySlot([other()], { expectedStopPct: 10 })).toMatchObject({ capacity: 1710 });
+    });
+    it('생산 시간을 모르는 계획이 있으면 자동으로 채우지 않는다', () => {
+      expect(daySlot([other({ productionSeconds: null })])).toMatchObject({ capacity: 0 });
     });
   });
   describe('라인이 멈췄다가 다시 도는 칸의 퍼징', () => {

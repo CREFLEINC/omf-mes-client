@@ -19,6 +19,7 @@ export interface GroupFormValues {
   parentGroupId: string;
   defaultFgLocationId: string;
   departmentId: string;
+  expectedStopPct: string;
 }
 
 export interface EquipmentFilters {

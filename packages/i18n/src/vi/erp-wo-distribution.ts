@@ -45,7 +45,7 @@ export const erpWoDistribution: Translated<typeof ko.erpWoDistribution> = {
     legend: [
       ['Số lượng ô', 'Được chia theo bội số cỡ LOT của mặt hàng. Có thể sửa trực tiếp.'],
       ['/ 780', 'Số lượng sản xuất tối đa của ca đó.'],
-      ['Ô màu xám', 'Đã có kế hoạch W/O khác nên không phân bổ.'],
+      ['Dòng màu xám', 'Kế hoạch W/O khác trong cùng ca. Phân bổ theo thời gian còn lại.'],
       ['Ô gạch chéo', 'Là ngày nghỉ nên không phân bổ.'],
       ['Tổng ngày', 'Tổng số lượng đã phân bổ trong ngày đó.'],
     ],
@@ -120,7 +120,7 @@ export const erpWoDistribution: Translated<typeof ko.erpWoDistribution> = {
     qtyScale: (precision: number): string =>
       `Hãy nhập số lượng với tối đa ${String(precision)} chữ số thập phân theo đơn vị.`,
     noDates:
-      'Không có ngày nào có thể lập trong kỳ (trừ ngày nghỉ và ngày đã có kế hoạch). Hãy đổi kỳ phân bổ hoặc dòng sản xuất.',
+      'Trong kỳ không có ngày làm việc nào còn thời gian sản xuất. Hãy đổi kỳ phân bổ hoặc dòng sản xuất.',
     noActive: 'Hãy thêm điều kiện phân bổ mới hoặc nhập điều kiện chưa áp dụng.',
     pastPeriod: 'Hãy chỉ định kỳ phân bổ từ hôm nay trở đi.',
     pickOrder: (n: number): string => `Điều kiện ${String(n)}: Hãy chọn ERP W/O.`,
@@ -136,8 +136,6 @@ export const erpWoDistribution: Translated<typeof ko.erpWoDistribution> = {
       `${label}: Hãy nhập thời gian thay khuôn và xả nhựa là số nguyên (phút) từ 0 đến 1440.`,
     cycleQtyPositive: (label: string): string => `${label}: Hãy nhập số lượng chuẩn lớn hơn 0.`,
     calendarNeeded: (label: string): string => `${label}: Cần tra cứu thời gian vận hành.`,
-    takenSlot: (date: string, shift: string, by: string): string =>
-      `Ngày ${date}, dòng sản xuất này${shift} đã có kế hoạch ${by}. Hãy để số lượng ngày đó là 0 hoặc đổi dòng sản xuất hay ca.`,
     capacityUnknown: (date: string): string => `${date}: Không thể xác định số lượng tối đa.`,
     checkPeriodQty: 'Hãy kiểm tra kỳ và số lượng.',
     withLabel: (label: string, message: string): string => `${label}: ${message}`,

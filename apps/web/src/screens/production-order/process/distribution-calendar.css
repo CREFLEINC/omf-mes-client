@@ -401,9 +401,18 @@
   font: var(--type-body-sm);
   text-align: center;
 }
-.dist-calendar-table td.is-taken {
+.dist-cell-entry + .dist-cell-entry {
+  margin-top: 4px;
+}
+.dist-cell-other {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+  margin-bottom: 2px;
+  padding: 0 4px;
   background: var(--surface-container-high);
-  vertical-align: middle;
 }
 .dist-cell-taken-item {
   display: block;
@@ -421,7 +430,6 @@
 .dist-cell-taken-qty {
   text-align: right;
   display: block;
-  margin-top: 2px;
   font: var(--type-label-sm);
   font-weight: 700;
   color: var(--on-surface-variant);

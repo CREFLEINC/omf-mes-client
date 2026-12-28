@@ -53,9 +53,9 @@ import { PlanCreationTools } from './plan-creation-tools';
 import { planQuantities } from './plan-quantities';
 import { PlanStep, type PlanLine } from './plan-step';
 import { useOrderedLines } from './process-lines';
-import { lineShiftTakenMessage, usePlanSlotConflicts } from './line-day-plans';
 import { planProcessIdsOf, usePlanShifts } from './plan-shifts';
 import { deletePlan, runPlanStep } from './plan-runner';
+import { setupMinutesOf } from '../../production-plan/editor-model';
 import { manualPlanDefaults } from './manual-plan-defaults';
 import { PlanViewSwitch } from './plan-view-switch';
 import {
@@ -537,47 +537,6 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
   const ownerOf = (key: string) => controllers[key.split('::')[0] ?? ''];
   const originalKey = (key: string) => key.slice(key.indexOf('::') + 2);
   const planShifts = usePlanShifts();
-  const slots = usePlanSlotConflicts(
-    combined.map((row) => {
-      const owner = ownerOf(row.key);
-      return {
-        key: row.key,
-        planDate: row.draft.planDate,
-        plannedLineId: row.draft.plannedLineId,
-        plannedShiftId: row.draft.plannedShiftId,
-        by: owner ? displayErpOrderNo(owner.order) : '',
-        label: row.planNo ?? `${row.draft.planDate} / ${row.draft.plannedQty}`,
-        editable: !row.confirmed,
-      };
-    }),
-    entries.flatMap((entry) => (entry.order.plantId == null ? [] : [entry.order.plantId])),
-    entries.map((entry) => entry.order.productionOrderId),
-  );
-  const slotMessage = (row: (typeof combined)[number]) => {
-    const by = slots.conflicts.get(row.key);
-    if (by === undefined) return undefined;
-    const owner = ownerOf(row.key);
-    const lineName =
-      owner?.lines.find((line) => String(line.id) === row.draft.plannedLineId)?.name ?? '';
-    return messages.erpWoPlanning.slots.changeHint(
-      lineShiftTakenMessage(
-        row.draft.planDate,
-        lineName,
-        planShifts.shiftName(row.draft.plannedShiftId),
-        by,
-      ),
-    );
-  };
-  const slotTakenRow = combined.find((row) => slots.conflicts.has(row.key));
-  const slotBlocked = slotTakenRow !== undefined || slots.checking || slots.failed;
-  const slotGuidance =
-    slotTakenRow !== undefined
-      ? `${ownerOf(slotTakenRow.key) ? `${displayErpOrderNo(ownerOf(slotTakenRow.key)!.order)} / ` : ''}${slotMessage(slotTakenRow)}`
-      : slots.failed
-        ? messages.erpWorkOrderFlow.process.remaining.slotCheckFailed
-        : slots.checking
-          ? messages.erpWorkOrderFlow.process.remaining.slotChecking
-          : null;
   const dirty = combined.some((row) => row.isDirty);
   const editable = combined.some((row) => !row.confirmed);
   const roundQty = (value: number) => Number(value.toFixed(6));
@@ -643,10 +602,6 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
     }
     if (doConfirm && !confirmInputComplete) {
       setResults([m.checkInputs]);
-      return;
-    }
-    if (slotGuidance !== null) {
-      setResults([slotGuidance]);
       return;
     }
     if (doConfirm && !fullyAllocated) {
@@ -1029,6 +984,9 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                   entry.editor.rows.map((row) => ({
                     ...row.draft,
                     owner: entry.order.productionOrderNo,
+                    productionPlanId: row.productionPlanId,
+                    lineSequenceNo: row.lineSequenceNo ?? null,
+                    setupMinutes: setupMinutesOf(row.draft),
                     ...(row.productionPlanId === null && !row.confirmed && !row.isPending
                       ? { draftKey: row.key }
                       : {}),
@@ -1104,7 +1062,6 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
             <PlanStep
               processIds={[...new Set(entries.flatMap((entry) => entry.processIds ?? []))]}
               rowProcessIdsOf={(row) => ownerOf(row.key)?.processIds}
-              slotConflictOf={slotMessage}
               cycleTimeFor={(row) => {
                 const owner = ownerOf(row.key);
                 return owner?.routingId === row.draft.routingId ? owner.bottleneckCycle : undefined;
@@ -1326,31 +1283,28 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                     ? m.remaining.master
                     : distributionDirty
                       ? m.applyOrCancelDistribution
-                      : slotGuidance !== null
-                        ? slotGuidance
-                        : !validTargets
-                          ? m.remaining.requestedQty
-                          : !fullyAllocated && editable
-                            ? m.remaining.allocate
-                            : dirty
-                              ? m.remaining.unsaved
-                              : !editable && !enough
-                                ? planView === 'grid'
-                                  ? ''
-                                  : m.remaining.distribute
-                                : !confirmInputComplete && editable
-                                  ? m.checkInputs
-                                  : enough && !editable
-                                    ? m.remaining.assign
-                                    : m.remaining.check
+                      : !validTargets
+                        ? m.remaining.requestedQty
+                        : !fullyAllocated && editable
+                          ? m.remaining.allocate
+                          : dirty
+                            ? m.remaining.unsaved
+                            : !editable && !enough
+                              ? planView === 'grid'
+                                ? ''
+                                : m.remaining.distribute
+                              : !confirmInputComplete && editable
+                                ? m.checkInputs
+                                : enough && !editable
+                                  ? m.remaining.assign
+                                  : m.remaining.check
           }
           leading={
             <>
               {stage === 'plan' && dirty ? (
                 <Button
                   variant="outlined"
-                  disabled={busy || !dirty || !allReady || slotTakenRow !== undefined}
-                  aria-describedby={slotTakenRow === undefined ? undefined : remainingId}
+                  disabled={busy || !dirty || !allReady}
                   onClick={() => void save(false)}
                 >
                   {messages.erpWorkOrderFlow.process.plan.saveDraft}
@@ -1380,8 +1334,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                     !allReady ||
                     !fullyAllocated ||
                     !confirmInputComplete ||
-                    distributionDirty ||
-                    slotBlocked
+                    distributionDirty
                   }
                   onClick={() => void save(true)}
                 >
@@ -1430,12 +1383,8 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
               planDate: row.draft.planDate,
               plannedLineId: row.draft.plannedLineId,
               plannedShiftId: row.draft.plannedShiftId,
-              orderNo: displayErpOrderNo(entry.order),
-              targetId: entry.order.productionOrderNo,
-              label: row.planNo ?? `${row.draft.planDate} / ${row.draft.plannedQty}`,
             })),
           )}
-          orderIds={entries.map((entry) => entry.order.productionOrderId)}
           onClose={() => setAddOpen(false)}
           onAdd={(number, draft) => {
             const entry = controllers[number];

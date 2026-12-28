@@ -142,6 +142,7 @@ export const productionPlan = {
     INVALID_DATE: '올바른 날짜를 선택하세요.',
     INVALID_QUANTITY: '0보다 큰 수량을 입력하세요.',
     INVALID_SELECTION: '올바른 항목을 선택하세요.',
+        INVALID_SETUP_MINUTES: '0 ~ 1440 사이의 정수를 입력해 주세요.',
   },
 
   screen: {

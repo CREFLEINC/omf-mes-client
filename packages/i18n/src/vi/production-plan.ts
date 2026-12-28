@@ -151,6 +151,7 @@ export const productionPlan: Translated<typeof ko.productionPlan> = {
     INVALID_DATE: 'Hãy chọn ngày hợp lệ.',
     INVALID_QUANTITY: 'Hãy nhập số lượng lớn hơn 0.',
     INVALID_SELECTION: 'Hãy chọn mục hợp lệ.',
+        INVALID_SETUP_MINUTES: 'Hãy nhập số nguyên từ 0 đến 1440.',
   },
 
   screen: {

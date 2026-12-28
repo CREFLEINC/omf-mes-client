@@ -36,6 +36,7 @@ describe('groupToFormValues', () => {
       parentGroupId: '99',
       defaultFgLocationId: '',
       departmentId: '',
+      expectedStopPct: '',
     });
   });
 
@@ -48,6 +49,7 @@ describe('groupToFormValues', () => {
     expect(values).toMatchObject({
       defaultFgLocationId: '',
       departmentId: '',
+      expectedStopPct: '',
     });
   });
 
@@ -79,6 +81,7 @@ describe('emptyGroupFormValues', () => {
       parentGroupId: '',
       defaultFgLocationId: '',
       departmentId: '',
+      expectedStopPct: '',
     });
   });
 });
@@ -93,6 +96,7 @@ describe('toGroupUpdate', () => {
     parentGroupId: '99',
     defaultFgLocationId: '',
     departmentId: '',
+    expectedStopPct: '',
   };
 
   it('코드와 이름의 앞뒤 공백을 떼고 보낸다', () => {
@@ -152,6 +156,7 @@ describe('베트남어명', () => {
     parentGroupId: '',
     defaultFgLocationId: '',
     departmentId: '',
+    expectedStopPct: '',
   };
 
   it('받은 값이 없으면 빈 칸으로, 있으면 그대로 폼에 싣는다', () => {
@@ -191,6 +196,7 @@ describe('toGroupCreate', () => {
     parentGroupId: '',
     defaultFgLocationId: '',
     departmentId: '',
+    expectedStopPct: '',
   };
 
   it('수정 본문에 공장을 더한 형태이고 공장은 숫자다', () => {
@@ -203,6 +209,7 @@ describe('toGroupCreate', () => {
       parentGroupId: null,
       defaultFgLocationId: null,
       departmentId: null,
+      expectedStopPct: null,
     });
   });
 
@@ -221,6 +228,7 @@ describe('isSameGroupValues', () => {
     parentGroupId: '',
     defaultFgLocationId: '',
     departmentId: '',
+    expectedStopPct: '',
   };
 
   it('모든 칸이 같으면 참이다', () => {

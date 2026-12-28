@@ -21,7 +21,8 @@ import {
   type CalendarEntry,
   type CalendarLine,
 } from './distribution-calendar';
-import { WHOLE_DAY, lineDayKey, useTakenLineSlots, type TakenLineShifts } from './line-day-plans';
+import { WHOLE_DAY, useLinePlans } from './line-day-plans';
+import { expectedEndsOf, useLineSchedules } from './line-schedules';
 import { firstShiftId, usePlanShifts, type PlanShift } from './plan-shifts';
 import { plantToday } from '../../../patterns/plant-time';
 import { shortenDatesIn } from '../../../patterns/date-display';
@@ -41,8 +42,10 @@ import {
   segmentReady,
   segmentShifts,
   type CalendarDay,
+  type DistributionCell,
   type DistributionSegment,
   type DistributionTarget,
+  type ExistingPlan,
   type LineContext,
   type OwnedDraft,
   type PreviewContext,
@@ -52,7 +55,7 @@ import './distribution-calendar.css';
 
 const t = messages.erpWoDistribution.controls;
 
-export interface ExistingDraft extends OwnedDraft {
+export interface ExistingDraft extends ExistingPlan {
   draftKey?: string;
 }
 
@@ -77,7 +80,7 @@ export interface DistributionControlsProps {
 
 const NO_REPLACE: DistributionReplace = { update: [], remove: [] };
 
-const NO_TAKEN: TakenLineShifts = new Map();
+const SCHEDULE_LOOKBACK_DAYS = 7;
 
 const resultKey = (
   row: Pick<OwnedDraft, 'owner' | 'planDate' | 'plannedLineId' | 'plannedShiftId'>,
@@ -282,28 +285,37 @@ export const DistributionControls = ({
   const allReady = active.length > 0 && ready.length === active.length;
 
   const readyDates = ready.flatMap((row) => [row.start, row.end]).sort();
-  const takenQuery = useTakenLineSlots(
-    orders.flatMap((order) => (order.plantId ? [order.plantId] : [])),
+  const readyPlants = orders.flatMap((order) => (order.plantId ? [order.plantId] : []));
+  const linePlans = useLinePlans(
+    readyPlants,
     readyDates[0] ?? '',
     readyDates.at(-1) ?? '',
     orderIds,
     open && ready.length > 0,
   );
-  const taken: TakenLineShifts = takenQuery.data?.taken ?? NO_TAKEN;
-  const takenItems = takenQuery.data?.items;
-  const takenCodes = takenQuery.data?.codes;
-  const takenQuantities = takenQuery.data?.quantities;
+  const others = linePlans.data ?? [];
+  const schedules = useLineSchedules(
+    readyPlants,
+    readyDates[0] ? shiftPlanDate(readyDates[0], -SCHEDULE_LOOKBACK_DAYS) : '',
+    readyDates.at(-1) ?? '',
+    open && ready.length > 0,
+  );
   const calendarTargets: DistributionCalendarTarget[] = ready.flatMap((row) => {
     const order = targetOf(row.owner);
     if (!order?.plantId) return [];
     const base = baseCycle(order, 1);
-    const others = new Set<number>();
-    for (const [key, day] of takenItems ?? [])
-      if (key.endsWith(`|${row.lineId}`)) for (const itemId of day.values()) others.add(itemId);
+    const lineItems = new Set(
+      [
+        ...others.filter((plan) => plan.lineId === row.lineId).map((plan) => plan.itemId),
+        ...existing
+          .filter((plan) => plan.plannedLineId === row.lineId)
+          .map((plan) => targetOf(plan.owner)?.itemId),
+      ].filter((itemId) => itemId !== undefined),
+    );
     const itemIds =
       order.itemId === undefined
         ? []
-        : [order.itemId, ...[...others].filter((id) => id !== order.itemId)].slice(0, 20);
+        : [order.itemId, ...[...lineItems].filter((id) => id !== order.itemId)].slice(0, 20);
     return [
       {
         key: row.id,
@@ -321,7 +333,7 @@ export const DistributionControls = ({
   });
   const plantsKnown = ready.every((row) => !!orders.find((item) => item.id === row.owner)?.plantId);
   const calendarQuery = useDistributionCalendar(
-    open && (!plantsKnown || takenQuery.isSuccess) ? calendarTargets : [],
+    open && (!plantsKnown || linePlans.isSuccess) ? calendarTargets : [],
   );
   const calendarBySegment = new Map<string, CalendarDay[]>();
   const lineContexts = new Map<string, LineContext>();
@@ -331,13 +343,15 @@ export const DistributionControls = ({
   }
   const context: PreviewContext = {
     lines: lineContexts,
-    ...(takenItems ? { takenItems } : {}),
+    expectedEnds: expectedEndsOf(schedules.data),
   };
   const dataPending =
     ready.length > 0 &&
     plantsKnown &&
-    (takenQuery.isPending || (calendarTargets.length > 0 && calendarQuery.isPending));
-  const dataFailed = calendarQuery.isError || takenQuery.isError;
+    (linePlans.isPending ||
+      schedules.isPending ||
+      (calendarTargets.length > 0 && calendarQuery.isPending));
+  const dataFailed = calendarQuery.isError || linePlans.isError;
 
   const overs = overLimits(orders, rows);
   let preview: SegmentPreview | undefined;
@@ -350,7 +364,7 @@ export const DistributionControls = ({
         existing,
         calendarBySegment,
         plantToday(),
-        taken,
+        others,
         context,
       );
     } catch (error) {
@@ -361,14 +375,13 @@ export const DistributionControls = ({
   const cells =
     preview?.cells ??
     (ready.length > 0 && !dataPending
-      ? distributionCells(shiftTargets, rows, existing, calendarBySegment, taken, context)
+      ? distributionCells(shiftTargets, rows, existing, calendarBySegment, others, context)
       : []);
 
   const candidates: OwnedDraft[] = preview ? [...preview.drafts] : [];
   if (preview && singleOrder) {
     const placed = new Set(candidates.map(resultKey));
     for (const cell of cells) {
-      if (cell.takenBy !== undefined) continue;
       const draft = {
         owner: singleOrder.id,
         planDate: cell.date,
@@ -432,7 +445,7 @@ export const DistributionControls = ({
           existing,
           undefined,
           plantToday(),
-          taken,
+          others,
         );
         const sources = new Map(
           preview.drafts.map((row) => [resultKey(row), row.planDateSourceCode]),
@@ -495,43 +508,33 @@ export const DistributionControls = ({
       return [];
     }
   })();
-  const cellMap = new Map(
-    cells.map((cell) => [cellKey(cell.date, cell.lineId, cell.shiftId), cell]),
-  );
-  const takenItemCodes = new Map<string, string>();
-  const takenItemQuantities = new Map<string, number>();
+  const cellMap = new Map<string, DistributionCell>();
   for (const cell of cells) {
-    if (cell.takenBy === undefined) continue;
-    const key = lineDayKey(cell.date, cell.lineId);
-    const day = takenCodes?.get(key);
-    const qtyDay = takenQuantities?.get(key);
-    const own = existing.find(
-      (row) =>
-        row.planDate === cell.date &&
-        row.plannedLineId === cell.lineId &&
-        (row.plannedShiftId === cell.shiftId || row.plannedShiftId === WHOLE_DAY),
-    );
-    const code =
-      day?.get(cell.shiftId) ??
-      day?.get(WHOLE_DAY) ??
-      (own === undefined ? undefined : targetOf(own.owner)?.itemCode);
-    const qty =
-      qtyDay?.get(cell.shiftId) ??
-      qtyDay?.get(WHOLE_DAY) ??
-      (own === undefined ? undefined : Number(own.plannedQty) || undefined);
-    const at = cellKey(cell.date, cell.lineId, cell.shiftId);
-    if (code) takenItemCodes.set(at, code);
-    if (qty !== undefined) takenItemQuantities.set(at, qty);
+    const key = cellKey(cell.date, cell.lineId, cell.shiftId);
+    if (!cellMap.has(key)) cellMap.set(key, cell);
   }
-  const entries = new Map<string, CalendarEntry>();
+  const entries = new Map<string, CalendarEntry[]>();
   for (const row of edited) {
     const order = orders.find((item) => item.id === row.owner);
-    entries.set(cellKey(row.planDate, row.plannedLineId, row.plannedShiftId), {
-      key: resultKey(row),
-      qty: row.plannedQty,
-      editable: true,
-      ...(!isSingle && order ? { ownerLabel: order.orderNo ?? order.label } : {}),
-    });
+    const cell = cells.find(
+      (item) =>
+        item.owner === row.owner &&
+        item.date === row.planDate &&
+        item.lineId === row.plannedLineId &&
+        item.shiftId === row.plannedShiftId,
+    );
+    const key = cellKey(row.planDate, row.plannedLineId, row.plannedShiftId);
+    entries.set(key, [
+      ...(entries.get(key) ?? []),
+      {
+        key: resultKey(row),
+        qty: row.plannedQty,
+        editable: true,
+        capacity: cell?.capacity,
+        changeover: cell?.changeover,
+        ...(!isSingle && order ? { ownerLabel: order.orderNo ?? order.label } : {}),
+      },
+    ]);
   }
 
   const alert: { title: string; detail?: string } | null = message
@@ -690,7 +693,11 @@ export const DistributionControls = ({
       };
     });
     const next = [...kept, ...added];
-    const board = new Map(reopened.map((row) => [resultKey(row), row.plannedQty]));
+    const board = new Map<string, string>();
+    for (const row of reopened) {
+      const key = resultKey(row);
+      board.set(key, qtyText((Number(board.get(key)) || 0) + (Number(row.plannedQty) || 0)));
+    }
     const cellsOf: Record<string, string> = {};
     for (const segment of next) {
       if (segment.applied) continue;
@@ -865,7 +872,9 @@ export const DistributionControls = ({
                   try {
                     if (finalDrafts.some((row) => row.planDate < plantToday()))
                       throw new Error(t.pastPlanDate);
-                    const slots = new Map(reopened.map((row) => [resultKey(row), row]));
+                    const slots = new Map<string, ExistingDraft>();
+                    for (const row of reopened)
+                      if (!slots.has(resultKey(row))) slots.set(resultKey(row), row);
                     const kept = new Set(finalDrafts.map(resultKey));
                     const replace: DistributionReplace = reopened.length
                       ? {
@@ -888,7 +897,10 @@ export const DistributionControls = ({
                                 ];
                           }),
                           remove: reopened
-                            .filter((row) => !kept.has(resultKey(row)))
+                            .filter(
+                              (row) =>
+                                !kept.has(resultKey(row)) || slots.get(resultKey(row)) !== row,
+                            )
                             .map((row) => ({ key: row.draftKey!, owner: row.owner })),
                         }
                       : NO_REPLACE;
@@ -1223,8 +1235,6 @@ export const DistributionControls = ({
                 dates={calendarDates}
                 lines={calendarLines}
                 cells={cellMap}
-                takenItemCodes={takenItemCodes}
-                takenItemQuantities={takenItemQuantities}
                 entries={entries}
                 unit={focusedOrder?.unit ?? ''}
                 disabled={disabled}

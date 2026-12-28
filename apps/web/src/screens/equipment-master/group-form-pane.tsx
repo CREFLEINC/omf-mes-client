@@ -145,6 +145,15 @@ export const GroupFormPane = ({
             error={fieldErrors[field]}
           />
         ))}
+
+        <TextField
+          label={t.fields.expectedStopPct}
+          inputMode="decimal"
+          helperText={t.form.expectedStopPctHelp}
+          value={values.expectedStopPct}
+          onChange={(event) => onChange({ expectedStopPct: event.target.value })}
+          error={fieldErrors.expectedStopPct}
+        />
       </div>
 
       {actions && (
