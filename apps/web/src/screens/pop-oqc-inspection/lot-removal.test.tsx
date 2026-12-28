@@ -7,6 +7,7 @@ import { plantToday } from '../../patterns/plant-time';
 import { PopIdentityProvider, UNKNOWN_POP_IDENTITY } from '../../patterns/pop-identity';
 import { PuToastHost } from '../../patterns/pop-uniform';
 import { jsonResponse, renderWithProviders, type StubFetch } from '../../test/api-harness';
+import { deferred } from '../../test/deferred';
 import {
   codeValuesResponse,
   overallJudgmentCodeValues,
@@ -66,6 +67,7 @@ const candidate = (
 });
 
 const FIRST = candidate(9101, 'P00000120261216000011');
+const SECOND = candidate(9104, 'P00000120261216000014');
 const HELD = candidate(9103, 'P00000120261216000013', {
   availableQty: 0,
   locations: [],
@@ -103,10 +105,12 @@ const setup = ({
   lookup = LOOKUP,
   saves = [],
   cancel,
+  beforeRefill,
 }: {
   lookup?: LotOqcLookup;
   saves?: (() => Response)[];
   cancel?: object;
+  beforeRefill?: Promise<unknown>;
 } = {}) => {
   const writes: Request[] = [];
   const candidateQueries: URLSearchParams[] = [];
@@ -120,7 +124,8 @@ const setup = ({
       candidateQueries.push(url.searchParams);
       const lotNo = url.searchParams.get('lotNo');
       if (lotNo === null) return jsonResponse({ items: [FIRST] });
-      const found = [FIRST, HELD].find((each) => each.lotNo === lotNo);
+      if (lotNo === FIRST.lotNo) await beforeRefill;
+      const found = [FIRST, SECOND, HELD].find((each) => each.lotNo === lotNo);
       return found === undefined
         ? jsonResponse({ errors: [] }, { status: 404 })
         : jsonResponse({ items: [found] });
@@ -264,6 +269,26 @@ describe('OQC 판정에서 불량 빼기와 채우기', () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(printed).toEqual([]);
+  });
+
+  it('조회하는 사이 스캔한 LOT 도 순서대로 넣고 앞 LOT 이 채운 뒤 모자란 수량만 가져온다', async () => {
+    const gate = deferred<undefined>();
+    const { user, candidateQueries } = setup({ beforeRefill: gate.promise });
+    const dialog = await openRemoval(user, '499');
+
+    await typeRemoved(user, dialog, '499');
+    await scanSource(user, dialog, FIRST.lotNo);
+    await scanSource(user, dialog, SECOND.lotNo);
+    expect(dialog.getByRole('button', { name: t.removal.save })).toBeDisabled();
+    gate.resolve(undefined);
+
+    expect(await dialog.findByRole('textbox', { name: t.removal.qtyOf(SECOND.lotNo) })).toHaveValue(
+      '2',
+    );
+    expect(dialog.getByRole('textbox', { name: t.removal.qtyOf(FIRST.lotNo) })).toHaveValue('497');
+    expect(
+      candidateQueries.map((query) => query.get('lotNo')).filter((lotNo) => lotNo !== null),
+    ).toEqual([FIRST.lotNo, SECOND.lotNo]);
   });
 
   describe('같은 W/O 의 불량을 한 상자에 모으기', () => {

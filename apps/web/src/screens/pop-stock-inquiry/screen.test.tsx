@@ -12,6 +12,7 @@ import {
   renderWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
+import { deferred } from '../../test/deferred';
 import { PopStockInquiryScreen } from './screen';
 import { calendarWeek } from '../pop-work-history/period';
 
@@ -218,6 +219,7 @@ interface Options {
   hasNoBom?: boolean;
   itemTotal?: number;
   lotTotal?: number;
+  beforeLotLookup?: (lotNo: string | null) => Promise<void>;
   movementCalls?: { path: string; search: URLSearchParams }[];
 }
 
@@ -629,8 +631,9 @@ const routes = (options: Options): StubRoute[] => [
   },
   {
     match: (request) => pathOf(request) === '/trace/lots',
-    respond: (request) => {
+    respond: async (request) => {
       const lotNo = searchOf(request).get('lotNo');
+      await options.beforeLotLookup?.(lotNo);
       const lot = ITEM_A_LOTS.find((row) => row.lotNo === lotNo);
       return jsonResponse({
         items: lot === undefined ? [] : [{ lotId: lot.lotId, lotNo: lot.lotNo, itemId: 701 }],
@@ -1169,6 +1172,35 @@ describe('P-06-02 재고 조회', () => {
     });
     expect(screen.queryByRole('button', { name: 'SYN-ITEM-A' })).not.toBeInTheDocument();
   });
+
+  it.each(['pop', 'pc'] as const)(
+    '%s 모드에서 늦게 온 앞 LOT 의 응답이 마지막에 스캔한 LOT 을 덮지 않는다',
+    async (mode) => {
+      const user = userEvent.setup();
+      const first = deferred<undefined>();
+      const asked: (string | null)[] = [];
+      const [firstLot, lastLot] = ITEM_A_LOTS.map((row) => String(row.lotNo));
+      rememberPopViewMode(mode);
+      renderScreen({
+        beforeLotLookup: async (lotNo) => {
+          asked.push(lotNo);
+          if (lotNo === firstLot) await first.promise;
+        },
+      });
+
+      const label = mode === 'pc' ? t.search.label : t.scan.label;
+      await user.type(
+        await screen.findByRole('textbox', { name: label }),
+        `${String(firstLot)}{Enter}${String(lastLot)}{Enter}`,
+      );
+      expect(await screen.findByText(t.filter.lot(String(lastLot)))).toBeInTheDocument();
+      first.resolve(undefined);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+
+      expect(asked).toEqual([firstLot, lastLot]);
+      expect(screen.getByText(t.filter.lot(String(lastLot)))).toBeInTheDocument();
+    },
+  );
 
   it('POP 모드에서 맞는 품목이 하나도 없으면 목록은 두고 없다고 알린다', async () => {
     const user = userEvent.setup();

@@ -91,6 +91,7 @@ export const TouchMaterialLotLabel = () => {
     chooseUnit,
     refreshLots,
     submitScan,
+    isLooking,
     summary,
     confirmResults,
     barState,
@@ -185,6 +186,7 @@ export const TouchMaterialLotLabel = () => {
         label={tp.scanLabel}
         value={scanText}
         inputRef={scanInputRef}
+        pendingText={isLooking ? messages.popUniform.scan.checking : undefined}
         disabled={isFrozen || plantId === null}
         error={scanError}
         manual={{ label: tp.scanManual, search: true }}

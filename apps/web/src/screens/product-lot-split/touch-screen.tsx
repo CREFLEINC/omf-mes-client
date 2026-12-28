@@ -159,7 +159,8 @@ export const TouchLotSplit = () => {
               value={split.scanText}
               done={found !== null}
               error={split.scanError}
-              disabled={isBusy}
+              pendingText={split.isLooking ? messages.popUniform.scan.checking : undefined}
+              disabled={split.isWriting}
               manual={{ label: t.work.manualLabel }}
               inputRef={scanRef}
               onChange={split.changeScan}

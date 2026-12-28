@@ -68,6 +68,7 @@ const fetchPage = (
   page: number,
   size: number,
   { lotNo, filter }: PageQuery = {},
+  signal?: AbortSignal,
 ) =>
   runRequest(() =>
     client.GET('/inventory/stock-direct-registration-lots', {
@@ -81,6 +82,7 @@ const fetchPage = (
           ...filterQuery(filter),
         },
       },
+      signal,
     }),
   );
 
@@ -129,10 +131,11 @@ export const findDirectLot = async (
   client: Client,
   plantId: number,
   code: string,
+  signal?: AbortSignal,
 ): Promise<FoundLot | null> => {
   const [unprinted, printed] = await Promise.all(
     (['UNPRINTED', 'PRINTED'] as const).map(async (state) => {
-      const data = await fetchPage(client, plantId, state, 1, 50, { lotNo: code });
+      const data = await fetchPage(client, plantId, state, 1, 50, { lotNo: code }, signal);
 
       return data.items.map((lot): FoundLot => ({ state, lot }));
     }),
@@ -205,12 +208,14 @@ export const findLocation = async (
   client: Client,
   code: string,
   warehouseId: number | null,
+  signal?: AbortSignal,
 ): Promise<FoundLocation | null> => {
   const data = await runRequest(() =>
     client.GET('/mdm/locations', {
       params: {
         query: { locationCode: code, ...(warehouseId === null ? {} : { warehouseId }) },
       },
+      signal,
     }),
   );
   const location = data.items.find(
@@ -230,11 +235,12 @@ export const hasBatch = async (
   plantId: number,
   batchNo: string,
   warehouseId: number | null,
+  signal?: AbortSignal,
 ): Promise<boolean> => {
   const filter = { ...NO_DIRECT_LOT_FILTER, warehouseId, batchNo };
   const pages = await Promise.all(
     (['UNPRINTED', 'PRINTED'] as const).map((state) =>
-      fetchPage(client, plantId, state, 1, 1, { filter }),
+      fetchPage(client, plantId, state, 1, 1, { filter }, signal),
     ),
   );
 

@@ -330,13 +330,16 @@ export type SerialLookup =
 
 const NOT_FOUND = 404;
 
-export const useSerialLookup = (): ((serialNo: string) => Promise<SerialLookup>) => {
+export const useSerialLookup = (): ((
+  serialNo: string,
+  signal?: AbortSignal,
+) => Promise<SerialLookup>) => {
   const { client } = useApiClient();
 
-  return async (serialNo) => {
+  return async (serialNo, signal) => {
     try {
       const scan = await runRequest(() =>
-        client.GET('/quality/oqc-serials/{serialNo}', { params: { path: { serialNo } } }),
+        client.GET('/quality/oqc-serials/{serialNo}', { params: { path: { serialNo } }, signal }),
       );
       return { kind: 'found', scan };
     } catch (error) {

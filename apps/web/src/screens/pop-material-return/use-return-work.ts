@@ -113,6 +113,8 @@ export const useReturnWork = () => {
     },
     onFound: (found) => {
       setBoard((prev) => addScanned(prev, lineOf(found)));
+
+      return true;
     },
     onFailed: (cause, lotNo) => {
       setError(lookupErrorOf(cause, lotNo));

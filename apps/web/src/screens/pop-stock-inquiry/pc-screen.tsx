@@ -23,6 +23,8 @@ import {
   type PcSort,
   PcSplit,
 } from '../../patterns/pop-pc';
+import { useLatestScan } from '../../patterns/pop-latest-scan';
+import { scanFailureText } from '../../patterns/pop-scan-timeout';
 import { POP_SCAN_ATTR } from '../../patterns/pop-scan-capture';
 import { PopTopPrinter } from '../../patterns/pop-top-status';
 import { PuIcon, PuScreen, puCx, puToast } from '../../patterns/pop-uniform';
@@ -233,7 +235,7 @@ const PcStockBalances = ({
   const [locationCursor, setLocationCursor] = useState<number | null>(null);
   const [searchText, setSearchText] = useState('');
   const [searchError, setSearchError] = useState<string | null>(null);
-  const [isSearching, setIsSearching] = useState(false);
+  const scanning = useLatestScan();
 
   const isMaterialMode = finished !== null;
   const itemFilterId = filter?.kind === 'item' || filter?.kind === 'lot' ? filter.itemId : null;
@@ -410,63 +412,70 @@ const PcStockBalances = ({
   const search = async (raw: string): Promise<void> => {
     const value = raw.trim();
     if (value === '') {
-      void queryClient.invalidateQueries({ queryKey: popStockKeys.all });
+      if (!scanning.isLooking) {
+        void queryClient.invalidateQueries({ queryKey: popStockKeys.all });
+      }
       return;
     }
-    setIsSearching(true);
+    setSearchText('');
     setSearchError(null);
-    try {
-      const found = await resolveScan(client, value, warehouseId);
-      const isLocationText =
-        view === 'location' && found.kind === 'none' && (await locations.hasLocation(value));
-      setSearchText('');
-      resetPick();
-      if (isLocationText) {
-        locations.restart();
-        setFilter({ kind: 'location', locationCode: value, label: t.filter.text(value) });
-        return;
-      }
-      if (found.kind === 'location') {
-        locations.restart();
-        locations.changeChoice('all');
-        setFinished(null);
-        setView('location');
-        setFilter({
-          kind: 'location',
-          locationCode: found.locationCode,
-          label: t.filter.location(found.name),
-        });
-        return;
-      }
-      setView('item');
-      if (found.kind !== 'none') setDates(null);
-      if (found.kind === 'lot') {
-        setFinished(null);
-        setQuality(null);
-        setFilter({
-          kind: 'lot',
-          itemId: found.itemId,
-          lotId: found.lotId,
-          label: t.filter.lot(found.lotNo),
-        });
-        setSelectedItemId(found.itemId);
-        return;
-      }
-      if (found.kind === 'item' && !isMaterialMode) {
-        setFilter({ kind: 'item', itemId: found.itemId, label: t.filter.item(found.itemCode) });
-      } else {
-        setFilter({ kind: 'text', q: value, label: t.filter.text(value) });
-      }
-      if (found.kind === 'item') setSelectedItemId(found.itemId);
-    } catch {
-      setSearchError(t.scan.failed);
-    } finally {
-      setIsSearching(false);
+    const result = await scanning.look(async (signal) => {
+      const match = await resolveScan(client, value, warehouseId, signal);
+
+      return {
+        found: match,
+        isLocationText:
+          view === 'location' && match.kind === 'none' && (await locations.hasLocation(value)),
+      };
+    });
+    if (result.kind === 'stale') return;
+    if (result.kind === 'failed') {
+      setSearchError(scanFailureText(result.cause, t.scan.failed));
+      return;
     }
+    const { found, isLocationText } = result.value;
+    resetPick();
+    if (isLocationText) {
+      locations.restart();
+      setFilter({ kind: 'location', locationCode: value, label: t.filter.text(value) });
+      return;
+    }
+    if (found.kind === 'location') {
+      locations.restart();
+      locations.changeChoice('all');
+      setFinished(null);
+      setView('location');
+      setFilter({
+        kind: 'location',
+        locationCode: found.locationCode,
+        label: t.filter.location(found.name),
+      });
+      return;
+    }
+    setView('item');
+    if (found.kind !== 'none') setDates(null);
+    if (found.kind === 'lot') {
+      setFinished(null);
+      setQuality(null);
+      setFilter({
+        kind: 'lot',
+        itemId: found.itemId,
+        lotId: found.lotId,
+        label: t.filter.lot(found.lotNo),
+      });
+      setSelectedItemId(found.itemId);
+      return;
+    }
+    if (found.kind === 'item' && !isMaterialMode) {
+      setFilter({ kind: 'item', itemId: found.itemId, label: t.filter.item(found.itemCode) });
+    } else {
+      setFilter({ kind: 'text', q: value, label: t.filter.text(value) });
+    }
+    if (found.kind === 'item') setSelectedItemId(found.itemId);
   };
 
   const submit = (): void => {
-    if (!isSearching) void search(searchText);
+    void search(searchText);
   };
 
   const reset = (): void => {
@@ -620,7 +629,7 @@ const PcStockBalances = ({
             type="button"
             className="psi-btn is-primary"
             aria-keyshortcuts="F8"
-            disabled={isSearching}
+            disabled={scanning.isLooking}
             onClick={submit}
           >
             {t.search.submit}

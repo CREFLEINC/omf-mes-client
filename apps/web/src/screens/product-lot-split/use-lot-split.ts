@@ -9,6 +9,7 @@ import { PRODUCTION_DEFAULT_PAPER } from '../../patterns/label/production-sheet'
 import { parseQtyInput } from '../../patterns/package-qty';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { usePcPage } from '../../patterns/pop-pc';
+import { scanFailureText } from '../../patterns/pop-scan-timeout';
 import { toApiError } from '../../patterns/request';
 import { useHoldWarehouse } from '../../patterns/pop-warehouse-hold';
 import { useLabelPrinter } from '../pop-material-lot-label/label-printer';
@@ -85,11 +86,8 @@ export const useLotSplit = ({ isPaged = false }: { isPaged?: boolean } = {}) => 
 
   const splits = queue.data?.items ?? [];
   const selectedSplit = splits.find((each) => each.productLotSplitId === selectedSplitId) ?? null;
-  const isBusy =
-    lookup.isPending ||
-    createSplit.isPending ||
-    reissue.isPending ||
-    runner.state.phase === 'sending';
+  const isWriting = createSplit.isPending || reissue.isPending || runner.state.phase === 'sending';
+  const isBusy = lookup.isPending || isWriting;
 
   useHoldWarehouse('running', isBusy);
   useHoldWarehouse('unsaved', found !== null);
@@ -123,7 +121,7 @@ export const useLotSplit = ({ isPaged = false }: { isPaged?: boolean } = {}) => 
 
   const submitScan = (value: string): void => {
     const lotNo = value.trim();
-    if (lotNo === '' || isBusy) return;
+    if (lotNo === '' || isWriting) return;
 
     setScanText('');
     clearWork();
@@ -143,7 +141,7 @@ export const useLotSplit = ({ isPaged = false }: { isPaged?: boolean } = {}) => 
         setScanError(
           error.kind !== 'network' && error.status === 404
             ? t.work.notFound(lotNo)
-            : t.work.lookupFailed,
+            : scanFailureText(cause, t.work.lookupFailed),
         );
       },
     });
@@ -287,6 +285,7 @@ export const useLotSplit = ({ isPaged = false }: { isPaged?: boolean } = {}) => 
     printer,
     paper,
     isBusy,
+    isWriting,
     scanText,
     changeScan: (value: string): void => {
       setScanText(value);

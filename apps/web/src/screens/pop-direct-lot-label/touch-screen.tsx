@@ -58,6 +58,7 @@ export const TouchDirectLotLabel = () => {
     query,
     changeQuery,
     submitScan,
+    isLooking,
     scanError,
     scanFilter,
     clearScanFilter,
@@ -181,6 +182,7 @@ export const TouchDirectLotLabel = () => {
                 bare
                 label={t.search.label}
                 value={query}
+                pendingText={isLooking ? messages.popUniform.scan.checking : undefined}
                 disabled={isBusy}
                 error={scanError}
                 manual={{ search: true }}

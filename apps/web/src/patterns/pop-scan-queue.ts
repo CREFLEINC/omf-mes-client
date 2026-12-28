@@ -1,3 +1,4 @@
+import { messages } from '@omf-mes/i18n';
 import type { UseMutationResult } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 
@@ -9,9 +10,21 @@ export interface PopScanQueue {
   dismissMissed: () => void;
 }
 
+const t = messages.popUniform.scan;
+
+export const popScanPendingText = ({
+  isWorking,
+  waitingCount,
+}: Pick<PopScanQueue, 'isWorking' | 'waitingCount'>): string | undefined => {
+  if (!isWorking) return undefined;
+
+  return waitingCount > 0 ? t.checkingMore(waitingCount) : t.checking;
+};
+
 export const usePopScanQueue = <T>({
   lookup,
   isTyping,
+  canStart = () => true,
   onStart,
   onFound,
   onFailed,
@@ -19,8 +32,9 @@ export const usePopScanQueue = <T>({
 }: {
   lookup: UseMutationResult<T, Error, string>;
   isTyping: boolean;
+  canStart?: (code: string) => boolean;
   onStart: () => void;
-  onFound: (found: T, code: string) => void;
+  onFound: (found: T, code: string) => boolean;
   onFailed: (cause: Error, code: string) => void;
   stopsQueue: (cause: Error) => boolean;
 }): PopScanQueue => {
@@ -33,6 +47,10 @@ export const usePopScanQueue = <T>({
     setMissedCodes((prev) => [...new Set([...prev, ...codes])]);
   };
 
+  const markMissedAlone = (code: string): void => {
+    if (live.current.queue.length > 0 || live.current.isTyping) markMissed([code]);
+  };
+
   const enqueue = (code: string): void => {
     setMissedCodes((prev) => prev.filter((one) => one !== code));
     if (lookup.isPending && lookup.variables === code) return;
@@ -41,18 +59,17 @@ export const usePopScanQueue = <T>({
 
   const start = (code: string): void => {
     onStart();
+    if (!canStart(code)) return;
     lookup.mutate(code, {
       onSuccess: (found) => {
-        live.current.onFound(found, code);
+        if (!live.current.onFound(found, code)) markMissedAlone(code);
       },
       onError: (cause) => {
-        const { queue: waiting, isTyping: isNextComing } = live.current;
-
         if (stopsQueue(cause)) {
-          markMissed([code, ...waiting]);
+          markMissed([code, ...live.current.queue]);
           setQueue([]);
-        } else if (waiting.length > 0 || isNextComing) {
-          markMissed([code]);
+        } else {
+          markMissedAlone(code);
         }
         live.current.onFailed(cause, code);
       },

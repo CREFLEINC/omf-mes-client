@@ -3,6 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRef } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { withinScanTimeout } from '../../patterns/pop-scan-timeout';
 import { ApiRequestError, runRequest, toApiError } from '../../patterns/request';
 import type {
   LotOqcCancelResult,
@@ -75,19 +76,20 @@ export const useRefillCandidates = (source: RefillSource | null) => {
   });
 };
 
-export const useFindRefillLot = () => {
+export const useFindRefillLot = (source: RefillSource | null) => {
   const { client } = useApiClient();
 
   return useMutation({
-    mutationFn: async ({
-      lotNo,
-      ...source
-    }: RefillSource & { lotNo: string }): Promise<LotOqcRefillCandidate | null> => {
+    mutationFn: async (lotNo: string): Promise<LotOqcRefillCandidate | null> => {
+      if (source === null) return null;
       try {
-        const { items } = await runRequest(() =>
-          client.GET('/quality/lot-oqc-inspections:refill-candidates', {
-            params: { query: { ...refillQueryOf(source), lotNo } },
-          }),
+        const { items } = await withinScanTimeout((signal) =>
+          runRequest(() =>
+            client.GET('/quality/lot-oqc-inspections:refill-candidates', {
+              params: { query: { ...refillQueryOf(source), lotNo } },
+              signal,
+            }),
+          ),
         );
         return items[0] ?? null;
       } catch (error) {

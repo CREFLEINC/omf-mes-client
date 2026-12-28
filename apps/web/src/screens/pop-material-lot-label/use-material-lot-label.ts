@@ -29,6 +29,8 @@ import { reviseMaterialLot } from '../../patterns/material-lot-revise';
 import { formatBaseQty } from '../../patterns/package-qty';
 import { usePcPage } from '../../patterns/pop-pc';
 import { usePopIdentity } from '../../patterns/pop-identity';
+import { useLatestScan } from '../../patterns/pop-latest-scan';
+import { scanFailureText } from '../../patterns/pop-scan-timeout';
 import { puToast } from '../../patterns/pop-uniform';
 import { toApiError } from '../../patterns/request';
 import { serverReasonOf } from '../../patterns/server-reason';
@@ -482,12 +484,15 @@ export const useMaterialLotLabel = ({ isPaged = false }: { isPaged?: boolean } =
     void queryClient.invalidateQueries({ queryKey: materialLotKeys.all });
   };
 
-  const [selectTick, setSelectTick] = useState(0);
+  const scanning = useLatestScan();
+  const [selectRequest, setSelectRequest] = useState<{ text: string } | null>(null);
   useEffect(() => {
-    if (selectTick > 0) scanInputRef.current?.select();
-  }, [selectTick]);
-  const selectScanText = (): void => {
-    setSelectTick((tick) => tick + 1);
+    const input = scanInputRef.current;
+
+    if (selectRequest !== null && input?.value.trim() === selectRequest.text) input.select();
+  }, [selectRequest]);
+  const selectScanText = (text: string): void => {
+    setSelectRequest({ text });
   };
 
   const submitScan = async (value: string): Promise<void> => {
@@ -497,84 +502,89 @@ export const useMaterialLotLabel = ({ isPaged = false }: { isPaged?: boolean } =
     setScanFound(null);
 
     if (!isMaterialLotNoText(text)) {
+      scanning.supersede();
       changeFind(text);
-      selectScanText();
+      selectScanText(text);
 
       return;
     }
 
     if (plantId === null) return;
 
-    try {
-      const found = await lookupMaterialLot(client, plantId, text);
+    setScanText(text);
+    selectScanText(text);
+    const result = await scanning.look((signal) =>
+      lookupMaterialLot(client, plantId, text, signal),
+    );
+    if (result.kind === 'stale') return;
+    if (result.kind === 'failed') {
+      setScanError(scanFailureText(result.cause, tp.lookup.failed));
 
-      setScanText(text);
-      selectScanText();
-
-      if (found === null) {
-        setScanError(tp.lookup.notFound);
-
-        return;
-      }
-
-      const ref: PairRef = {
-        supplierId: found.supplier.supplierId,
-        supplierCode: found.supplier.code,
-        supplierName: found.supplier.name,
-        itemId: found.item.itemId,
-        itemCode: found.item.code,
-        itemName: found.item.name,
-        uomCode: found.item.baseUomCode,
-      };
-      const lot = toLabelLotFromRow(found.lot, ref);
-      const row =
-        pairRows.find(
-          (each) => each.supplier.supplierId === ref.supplierId && each.item.itemId === ref.itemId,
-        ) ?? null;
-
-      if (findQ !== '') changeFind('');
-      setPickedSupplier({
-        supplierId: ref.supplierId,
-        code: ref.supplierCode,
-        name: ref.supplierName,
-      });
-      const keepPo = pickedPo?.supplier.supplierId === ref.supplierId;
-      const keepLines = keepPo && hasLineQty;
-      const lotLineId = found.lot.purchaseOrderLine?.purchaseOrderLineId ?? null;
-      if (!keepPo) setPickedPo(null);
-      setCheckedLines(new Set());
-      setOpenedLineId(
-        keepPo &&
-          lotLineId !== null &&
-          lineRows.some((line) => line.purchaseOrderLineId === lotLineId)
-          ? lotLineId
-          : null,
-      );
-      setPicked({ ref, row });
-      setTab(found.tab);
-      setReasonCode(null);
-      setScanned({ lot, tab: found.tab });
-      known.current.set(lot.lotId, lot);
-
-      if (found.tab === 'VOIDED') {
-        setChecked(new Set());
-        setScanError(tp.lookup.voided);
-
-        return;
-      }
-
-      if (keepLines) {
-        setChecked(new Set());
-        puToast(t.pc.lineQtyKept, 'warn');
-
-        return;
-      }
-
-      setChecked(new Set([lot.lotId]));
-      setScanFound(found.tab);
-    } catch {
-      setScanError(tp.lookup.failed);
+      return;
     }
+    const found = result.value;
+
+    if (found === null) {
+      setScanError(tp.lookup.notFound);
+
+      return;
+    }
+
+    const ref: PairRef = {
+      supplierId: found.supplier.supplierId,
+      supplierCode: found.supplier.code,
+      supplierName: found.supplier.name,
+      itemId: found.item.itemId,
+      itemCode: found.item.code,
+      itemName: found.item.name,
+      uomCode: found.item.baseUomCode,
+    };
+    const lot = toLabelLotFromRow(found.lot, ref);
+    const row =
+      pairRows.find(
+        (each) => each.supplier.supplierId === ref.supplierId && each.item.itemId === ref.itemId,
+      ) ?? null;
+
+    if (findQ !== '') changeFind('');
+    setPickedSupplier({
+      supplierId: ref.supplierId,
+      code: ref.supplierCode,
+      name: ref.supplierName,
+    });
+    const keepPo = pickedPo?.supplier.supplierId === ref.supplierId;
+    const keepLines = keepPo && hasLineQty;
+    const lotLineId = found.lot.purchaseOrderLine?.purchaseOrderLineId ?? null;
+    if (!keepPo) setPickedPo(null);
+    setCheckedLines(new Set());
+    setOpenedLineId(
+      keepPo &&
+        lotLineId !== null &&
+        lineRows.some((line) => line.purchaseOrderLineId === lotLineId)
+        ? lotLineId
+        : null,
+    );
+    setPicked({ ref, row });
+    setTab(found.tab);
+    setReasonCode(null);
+    setScanned({ lot, tab: found.tab });
+    known.current.set(lot.lotId, lot);
+
+    if (found.tab === 'VOIDED') {
+      setChecked(new Set());
+      setScanError(tp.lookup.voided);
+
+      return;
+    }
+
+    if (keepLines) {
+      setChecked(new Set());
+      puToast(t.pc.lineQtyKept, 'warn');
+
+      return;
+    }
+
+    setChecked(new Set([lot.lotId]));
+    setScanFound(found.tab);
   };
 
   const reasonName =
@@ -1034,6 +1044,7 @@ export const useMaterialLotLabel = ({ isPaged = false }: { isPaged?: boolean } =
     chooseUnit,
     refreshLots,
     submitScan,
+    isLooking: scanning.isLooking,
     summary,
     confirmResults,
     barState,
