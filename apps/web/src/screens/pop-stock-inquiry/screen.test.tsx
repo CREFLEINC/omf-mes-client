@@ -814,6 +814,31 @@ describe('P-06-02 재고 조회', () => {
     });
   });
 
+  it('품목별 재고의 열을 관리웹과 같은 순서로 둔다', async () => {
+    renderScreen();
+
+    const grid = await screen.findByRole('table', { name: t.itemTable.label });
+    const headers = within(grid)
+      .getAllByRole('columnheader')
+      .map((each) => each.textContent);
+
+    expect(headers).toEqual([
+      t.columns.no,
+      t.columns.itemCode,
+      t.columns.itemName,
+      messages.common.itemSpec,
+      t.columns.uom,
+      t.itemTable.available,
+      t.columns.unpickedRequest,
+      messages.stockStatus.material.table.afterRequestQty,
+      t.itemTable.onHand,
+      t.itemTable.blocked,
+      t.itemTable.inTransit,
+      messages.stockStatus.material.table.status,
+      t.columns.lastTransactionAt,
+    ]);
+  });
+
   it('품목별 재고에 규격과 아직 집지 않은 출고 요청 수량을 보인다', async () => {
     renderScreen();
 

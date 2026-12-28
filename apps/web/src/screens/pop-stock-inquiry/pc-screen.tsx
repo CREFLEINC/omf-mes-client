@@ -43,7 +43,7 @@ import {
 import { WHOLE_WAREHOUSE, ZoneTree } from '../pop-location-label/zone-tree';
 import { ReprintReasonDialog } from '../pop-work-history/reprint-dialog';
 import { formatTransactionAt } from '../stock-status/as-of';
-import { materialStockState } from '../stock-status/material-stock';
+import { afterRequestQty, materialStockState } from '../stock-status/material-stock';
 import { ItemField } from './item-field';
 import { LotHistoryDialog, LotHistoryLink, type LotBalance } from './lot-history';
 import { PcStockMovement } from './movement-screen';
@@ -129,6 +129,17 @@ const requestQtyColumn = <
       <span className={requested !== null && requested > row.availableQty ? 'psi-bad' : undefined}>
         {qtyOrNone(requested)}
       </span>
+    );
+  });
+
+const afterRequestColumn = <
+  Row extends { unpickedRequestQty?: number | null; availableQty: number },
+>(): PcColumn<Row> =>
+  qtyColumn('afterRequest', material.table.afterRequestQty, (row) => {
+    const left = afterRequestQty(row);
+
+    return (
+      <span className={left !== null && left < 0 ? 'psi-bad' : undefined}>{qtyOrNone(left)}</span>
     );
   });
 
@@ -674,11 +685,19 @@ const PcStockBalances = ({
       title: (row) => row.itemSpec,
       render: (row) => orNone(row.itemSpec),
     },
+    {
+      key: 'uom',
+      header: t.columns.uom,
+      width: 64,
+      align: 'center',
+      render: (row) => uomOf(row.uomId),
+    },
     sortable(
       qtyColumn('available', t.itemTable.available, (row) => formatQty(row.availableQty)),
       'availableQty',
     ),
     requestQtyColumn(),
+    afterRequestColumn(),
     sortable(
       qtyColumn('onHand', t.itemTable.onHand, (row) => formatQty(row.onHandQty)),
       'onHandQty',
@@ -690,11 +709,19 @@ const PcStockBalances = ({
     )),
     qtyColumn('inTransit', t.itemTable.inTransit, (row) => formatQty(row.inTransitQty ?? 0)),
     {
-      key: 'uom',
-      header: t.columns.uom,
-      width: 64,
+      key: 'status',
+      header: material.table.status,
+      width: 100,
       align: 'center',
-      render: (row) => uomOf(row.uomId),
+      render: (row) => {
+        const isEmpty = row.onHandQty === 0 && (row.inTransitQty ?? 0) === 0;
+
+        return (
+          <span className={isEmpty ? 'psi-bad' : undefined}>
+            {material.status[isEmpty ? 'none' : 'inStock']}
+          </span>
+        );
+      },
     },
     {
       key: 'lastTransactionAt',
@@ -708,22 +735,6 @@ const PcStockBalances = ({
 
   const materialColumns: PcColumn<MaterialStock, MaterialSortField>[] = [
     noColumn(rowsBefore(materialPage)),
-    {
-      key: 'status',
-      header: material.table.status,
-      width: 110,
-      render: (row) => {
-        const state = materialStockState(row, true);
-
-        return (
-          <span
-            className={state === 'none' ? 'psi-bad' : state === 'short' ? 'psi-warn' : undefined}
-          >
-            {material.status[state]}
-          </span>
-        );
-      },
-    },
     {
       key: 'itemCode',
       header: t.columns.itemCode,
@@ -745,6 +756,30 @@ const PcStockBalances = ({
       title: (row) => row.itemSpec,
       render: (row) => orNone(row.itemSpec),
     },
+    {
+      key: 'uom',
+      header: t.columns.uom,
+      width: 64,
+      align: 'center',
+      render: (row) => row.uomCode,
+    },
+    qtyColumn(
+      'unitRequired',
+      material.table.unitRequiredQty,
+      (row) => qtyOrNone(row.unitRequiredQty),
+      150,
+    ),
+    qtyColumn('required', material.table.requiredQty, (row) => qtyOrNone(row.requiredQty)),
+    sortable(
+      qtyColumn('available', t.itemTable.available, (row) => formatQty(row.availableQty)),
+      'availableQty',
+    ),
+    requestQtyColumn(),
+    afterRequestColumn(),
+    sortable(
+      qtyColumn('onHand', t.itemTable.onHand, (row) => formatQty(row.onHandQty)),
+      'onHandQty',
+    ),
     sortable(
       qtyColumn('shortage', material.table.shortageQty, (row) => (
         <span className={(row.shortageQty ?? 0) > 0 ? 'psi-bad' : undefined}>
@@ -753,35 +788,35 @@ const PcStockBalances = ({
       )),
       'shortageQty',
     ),
-    qtyColumn('required', material.table.requiredQty, (row) => qtyOrNone(row.requiredQty)),
-    sortable(
-      qtyColumn('available', t.itemTable.available, (row) => formatQty(row.availableQty)),
-      'availableQty',
-    ),
-    sortable(
-      qtyColumn('onHand', t.itemTable.onHand, (row) => formatQty(row.onHandQty)),
-      'onHandQty',
-    ),
     qtyColumn('inTransit', t.itemTable.inTransit, (row) => formatQty(row.inTransitQty)),
-    requestQtyColumn(),
     sortable(
       qtyColumn('openPurchase', material.table.openPurchaseQty, (row) =>
         qtyOrNone(row.openPurchaseQty),
       ),
       'openPurchaseQty',
     ),
-    qtyColumn(
-      'unitRequired',
-      material.table.unitRequiredQty,
-      (row) => qtyOrNone(row.unitRequiredQty),
-      150,
-    ),
     {
-      key: 'uom',
-      header: t.columns.uom,
-      width: 64,
+      key: 'status',
+      header: material.table.status,
+      width: 110,
+      render: (row) => {
+        const state = materialStockState(row, true);
+
+        return (
+          <span
+            className={state === 'none' ? 'psi-bad' : state === 'short' ? 'psi-warn' : undefined}
+          >
+            {material.status[state]}
+          </span>
+        );
+      },
+    },
+    {
+      key: 'lastTransactionAt',
+      header: t.columns.lastTransactionAt,
+      width: 150,
       align: 'center',
-      render: (row) => row.uomCode,
+      render: (row) => formatTransactionAt(row.lastTransactionAt) ?? t.none,
     },
   ];
 

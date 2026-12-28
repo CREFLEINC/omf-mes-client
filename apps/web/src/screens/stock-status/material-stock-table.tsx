@@ -15,6 +15,7 @@ import { formatQty } from '../../patterns/package-qty';
 import { formatTransactionAt } from './as-of';
 import { CutCell } from './cut-cells';
 import { MATERIAL_STOCK_TONES, afterRequestQty, materialStockState } from './material-stock';
+import { rowNoColumn } from './row-no-column';
 import { materialSortColumns, toSortState, type MaterialSortKey } from './sort';
 
 const t = messages.stockStatus;
@@ -32,6 +33,7 @@ const qtyOrEmpty = (value: number | null): string =>
 
 export interface MaterialStockTableProps {
   rows: MaterialStock[];
+  rowsBefore?: number;
   hasFinishedItem: boolean;
   isLoading: boolean;
   isBeyondLast: boolean;
@@ -46,6 +48,7 @@ export interface MaterialStockTableProps {
 
 export const MaterialStockTable = ({
   rows,
+  rowsBefore = 0,
   hasFinishedItem,
   isLoading,
   isBeyondLast,
@@ -100,6 +103,13 @@ export const MaterialStockTable = ({
       width: '144px',
       render: (row) => text(row.itemName, NAME_CAP),
     },
+    {
+      key: 'itemSpec',
+      header: messages.common.itemSpec,
+      width: '140px',
+      render: (row) => text(row.itemSpec, SPEC_CAP),
+    },
+    { key: 'uomCode', header: t.table.uom, width: '80px', render: (row) => row.uomCode },
     ...(countCell === undefined
       ? []
       : [
@@ -167,7 +177,6 @@ export const MaterialStockTable = ({
           ),
         ]
       : []),
-    { key: 'uomCode', header: t.table.uom, width: '80px', render: (row) => row.uomCode },
     {
       key: 'status',
       header: tm.table.status,
@@ -180,12 +189,6 @@ export const MaterialStockTable = ({
           </Chip>,
         );
       },
-    },
-    {
-      key: 'itemSpec',
-      header: messages.common.itemSpec,
-      width: '140px',
-      render: (row) => text(row.itemSpec, SPEC_CAP),
     },
     {
       key: 'lastTransactionAt',
@@ -206,6 +209,7 @@ export const MaterialStockTable = ({
       }
       className="stock-status-balance-table"
       freeGrow
+      lead={{ column: rowNoColumn(rows, rowsBefore), picksRow: true }}
       columns={columns.map((column) => ({ ...column, sortable: sortable.has(column.key) }))}
       rows={rows}
       getRowId={(row) => String(row.itemId)}

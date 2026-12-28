@@ -23,6 +23,7 @@ import type { StockCodeNames } from './code-names';
 import { CutCell, LotNoCell } from './cut-cells';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
 import { isWholeLocation, WHOLE_LOCATION_LABEL } from './place-label';
+import { rowNoColumn } from './row-no-column';
 import { sortableKeysOf, toSortState, type SortKey } from './sort';
 import { toGroupKey, toRowKey, type BalanceView } from './types';
 import { groupAxisOf, type ViewAxis } from './view-axis';
@@ -331,6 +332,8 @@ export const buildBalanceColumns = ({
     render: (row) => describeReference(toReference(uomLookup, row.uomId)),
   };
 
+  const inTransitColumn = quantityColumn('inTransitQty', t.table.inTransitQty);
+
   const placeColumns = {
     item: [],
     lot: [lotColumn, warehouseColumn, locationColumn],
@@ -341,6 +344,7 @@ export const buildBalanceColumns = ({
     ...(view === 'location' ? [warehouseColumn, locationColumn] : []),
     itemColumn,
     itemNameColumn,
+    ...(view === 'item' ? [specColumn, uomColumn] : []),
     ...placeColumns,
     ...countColumn,
     quantityColumn('availableQty', t.table.availableQty),
@@ -348,14 +352,14 @@ export const buildBalanceColumns = ({
     ...(view === 'item' ? [reservedColumn] : []),
     ...(view === 'item' ? [] : [uomColumn]),
     quantityColumn('blockedQty', t.table.blockedQty),
-    ...(view === 'item' ? [uomColumn] : []),
+    ...(view === 'item' ? [inTransitColumn] : []),
     {
       key: 'qualityStatusCode',
       header: t.table.qualityStatus,
       width: WIDTH.quality,
       render: (row) => qualityCell(row, codeNames),
     },
-    specColumn,
+    ...(view === 'item' ? [] : [specColumn]),
     ...(view === 'lot' ? [inboundLotColumn] : []),
     {
       key: 'lastTransactionAt',
@@ -364,7 +368,7 @@ export const buildBalanceColumns = ({
       align: 'center',
       render: (row) => orEmptyMark(formatTransactionAt(row.lastTransactionAt)),
     },
-    quantityColumn('inTransitQty', t.table.inTransitQty),
+    ...(view === 'item' ? [] : [inTransitColumn]),
     {
       key: 'inventoryStatusCode',
       header: t.table.inventoryStatus,
@@ -416,6 +420,7 @@ export const buildBalanceColumns = ({
 
 export interface BalanceTableProps extends BalanceColumnDeps {
   rows: BalanceView[];
+  rowsBefore?: number;
   isLoading: boolean;
   hasQuery: boolean;
   isBeyondLast: boolean;
@@ -428,6 +433,7 @@ export interface BalanceTableProps extends BalanceColumnDeps {
 export const BalanceTable = ({
   view,
   rows,
+  rowsBefore = 0,
   isLoading,
   hasQuery,
   isBeyondLast,
@@ -518,6 +524,7 @@ export const BalanceTable = ({
         storageKey={`omf-mes:stock-status:columns:balances:${view}`}
         className="stock-status-balance-table"
         freeGrow
+        lead={{ column: rowNoColumn(rows, rowsBefore) }}
         columns={columns}
         rows={rows}
         getRowId={toRowKey}
