@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import { createBitmap } from './bitmap';
 import {
   ISSUE_TITLE,
   REMAINING_TITLE,
@@ -58,11 +59,45 @@ describe('잔량 라벨 50×30 판', () => {
     );
   });
 
+  it('별칭이 있으면 위치코드 대신 별칭을 찍고, 별칭이 한 줄에 안 들면 위치코드를 찍는다', () => {
+    const locationOf = (locationAliasName: string | null): string | undefined => {
+      const sheet = layoutRemainingSheet({ ...AT_SHELF, locationAliasName });
+
+      expect(sheet.overflow).toEqual([]);
+
+      return sheet.texts.find((text) => text.field === 'location')?.content;
+    };
+
+    expect(locationOf('A1.1')).toBe('A1.1');
+    expect(locationOf('SUBSIDIARY-A1-RACK-04-03')).toBe('SUBSIDIARY-A1-RACK-04-03');
+    expect(locationOf(' ')).toBe('WH32-A-01-04-03');
+    expect(locationOf(null)).toBe('WH32-A-01-04-03');
+    expect(locationOf('A'.repeat(80))).toBe('WH32-A-01-04-03');
+  });
+
+  it('한글 별칭은 그림으로 찍는다', () => {
+    const rasterize = vi.fn((content: string, fontPx: number) =>
+      createBitmap(Array.from(content).length * fontPx, fontPx),
+    );
+    const commands = latin1(
+      buildRemainingLabelBytes(
+        { ...AT_SHELF, locationAliasName: 'A 구역' },
+        PAPER_50X30,
+        rasterize,
+      ),
+    );
+
+    expect(rasterize).toHaveBeenCalledWith('A 구역', expect.any(Number));
+    expect(commands).toContain('BITMAP');
+    expect(commands).not.toContain('WH32-A-01-04-03');
+  });
+
   it.each([
     ['보통 값', NORMAL],
     ['40자 LOT 번호', LONG],
     ['소수 수량', FRACTION],
     ['선반 위치', AT_SHELF],
+    ['별칭', { ...AT_SHELF, locationAliasName: 'A1.1' }],
   ])('%s 은 인쇄 영역 안에 겹치지 않고 든다', (_name, fields) => {
     const sheet = layoutRemainingSheet(fields);
     const area = safeAreaOf(PAPER_50X30);

@@ -1,4 +1,5 @@
 import { shortLotNoOf } from '../lot-short-no';
+import { canDrawHangul, rasterizeHangul, type LotLabelRasterizer } from './lot-label-tspl';
 import { layoutSmallLotSheet, lotSheetKindOf } from './production-sheet';
 import {
   PAPER_50X30,
@@ -11,6 +12,7 @@ import {
   measureAscii,
   safeAreaOf,
   sheetBytes,
+  sheetMeasure,
   type LabelPaperSize,
   type LabelSheet,
   type SheetMeasure,
@@ -25,6 +27,7 @@ export interface RemainingSheetFields {
   issuedAt: string | null;
   issueSeq: number;
   locationCode?: string | null;
+  locationAliasName?: string | null;
 }
 
 export const REMAINING_TITLE = 'REMAINING QTY';
@@ -185,18 +188,14 @@ export const layoutRemainingSheet = (
   draft.text('issueSeq', x1 - pad, y0 + 3, 8, `#${String(fields.issueSeq)}`, 'right');
   draft.hline(x0, x1, y0 + titleHeight);
 
-  const location = fields.locationCode?.trim() ?? '';
-  const locationFit =
-    location === ''
-      ? null
-      : draft.check(
-          fitId(location, 12, fullWidth - 2 * pad, measure, {
-            shrinkTo: 8,
-            maxLines: 1,
-            minPoint: 8,
-          }),
-          '위치',
-        );
+  const locationFits = [fields.locationAliasName, fields.locationCode]
+    .map((name) => name?.trim() ?? '')
+    .filter((name) => name !== '')
+    .map((name) =>
+      fitId(name, 12, fullWidth - 2 * pad, measure, { shrinkTo: 8, maxLines: 1, minPoint: 8 }),
+    );
+  const locationChoice = locationFits.find((fitted) => fitted.fits) ?? locationFits[0];
+  const locationFit = locationChoice === undefined ? null : draft.check(locationChoice, '위치');
   if (locationFit !== null)
     draft.text(
       'location',
@@ -251,4 +250,9 @@ export const layoutRemainingSheet = (
 export const buildRemainingLabelBytes = (
   fields: RemainingSheetFields,
   paper: LabelPaperSize = PAPER_50X30,
-): Uint8Array => sheetBytes(assertSheetFits(layoutRemainingSheet(fields, paper)));
+  rasterize: LotLabelRasterizer | undefined = canDrawHangul() ? rasterizeHangul : undefined,
+): Uint8Array =>
+  sheetBytes(
+    assertSheetFits(layoutRemainingSheet(fields, paper, sheetMeasure(rasterize))),
+    rasterize,
+  );

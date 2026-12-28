@@ -309,6 +309,7 @@ export const toRemainingFields = (
   issuedAt: formatPlantDateTime(now.toISOString())?.slice(5) ?? null,
   issueSeq,
   locationCode: lot.location?.locationCode ?? null,
+  locationAliasName: lot.location?.aliasName ?? null,
 });
 
 export const usesIssueSheet = (
