@@ -70,6 +70,7 @@ import {
   xrfSummaryOf,
 } from '../parts-iqc-inspection/xrf';
 import { PqcWebResults } from './web-results';
+import { splitJudgmentReason } from '../parts-iqc-inspection/judgment-reason';
 import { needsAcceptReason } from './web-steps';
 import { WebSummary } from './web-summary';
 
@@ -473,6 +474,8 @@ export const PqcPanel = ({
           xrfJudgmentOf(xrfSummaryOf(xrfParts, savedXrf)) === 'REJECTED',
         planVersion.data?.acceptanceNumber ?? null,
       );
+    // 결과 창에서 넣은 사유는 작성중 결과의 비고 맨 앞 줄에 있다 — 있으면 다시 묻지 않는다.
+    const storedNote = splitJudgmentReason(draftRound?.remarks);
     const confirmWeb = (changeReason: string): void => {
       if (draftRound === null || lockedReason !== null || webConfirmBlocked !== null) return;
       if (awaiting !== null) return;
@@ -488,14 +491,14 @@ export const PqcPanel = ({
           uomId: target.uomId,
           overallJudgmentCode: savedJudgment,
           inspectedAt: draftRound.inspectedAt,
-          remarks: draftRound.remarks ?? '',
+          remarks: storedNote.remarks,
           statusCode: RESULT_STATUS.confirmed,
           coverage: EMPTY_COVERAGE_DRAFT,
           measurements: [
             ...toMeasurementInputs(rows, savedDrafts, draftRound.inspectedAt),
             ...xrfMeasurementsOf(xrfParts, savedXrf, draftRound.inspectedAt),
           ],
-          ...(needsChangeReason ? { judgmentChangeReason: changeReason } : {}),
+          ...(needsChangeReason ? { judgmentChangeReason: storedNote.reason || changeReason } : {}),
           previousResultId: draftRound.previousResultId,
         }),
       );
@@ -596,7 +599,7 @@ export const PqcPanel = ({
           confirmBlockedReason={webConfirmBlocked}
           isSending={awaiting !== null}
           askSignal={askConfirm}
-          needsChangeReason={needsChangeReason}
+          needsChangeReason={needsChangeReason && storedNote.reason === ''}
           onConfirm={confirmWeb}
         />
 

@@ -341,6 +341,13 @@ describe('PqcInspectionRegisterScreen (W-03-11)', () => {
     const drawer = within(await screen.findByRole('dialog', { name: td.editTitle(1) }));
     await user.clear(drawer.getByRole('textbox', { name: web.quantity.held }));
     await user.type(drawer.getByRole('textbox', { name: web.quantity.held }), '1');
+    expect(drawer.getByRole('button', { name: td.save })).toBeDisabled();
+    await user.type(
+      drawer.getByRole('textbox', {
+        name: new RegExp(messages.oqcInspection.result.judgmentChange.reason, 'u'),
+      }),
+      '재측정 확인',
+    );
     await waitFor(() => expect(drawer.getByRole('button', { name: td.save })).toBeEnabled());
     await user.click(drawer.getByRole('button', { name: td.save }));
 
@@ -407,6 +414,61 @@ describe('PqcInspectionRegisterScreen (W-03-11)', () => {
       statusCode: 'CONFIRMED',
       overallJudgmentCode: 'ACCEPTED',
       judgmentChangeReason: '재측정 결과 이상 없음',
+    });
+  });
+
+  it('#533 결과 창에서 불합격을 합격으로 바꾸면 판정 아래에 사유 칸이 뜨고, 넣은 사유를 결과에 싣는다', async () => {
+    const user = userEvent.setup();
+    const { saves } = renderScreen();
+    const pane = await openRequest(user);
+    const drawer = await openAddDrawer(user, pane);
+    const name = new RegExp(messages.oqcInspection.result.judgmentChange.reason, 'u');
+
+    await fillRequired(user, drawer);
+    expect(drawer.queryByRole('textbox', { name })).toBeNull();
+    await user.clear(drawer.getByRole('textbox', { name: web.quantity.rejected }));
+    await user.type(drawer.getByRole('textbox', { name: web.quantity.rejected }), '1');
+    if (judgmentButton(drawer, '합격').getAttribute('aria-pressed') !== 'true')
+      await user.click(judgmentButton(drawer, '합격'));
+
+    expect(drawer.getByRole('button', { name: td.save })).toBeDisabled();
+    await user.type(drawer.getByRole('textbox', { name }), '한도 견본 확인');
+    await user.click(drawer.getByRole('button', { name: td.save }));
+
+    await waitFor(() => expect(saves).toHaveLength(1));
+    expect(await saves[0]?.json()).toMatchObject({
+      statusCode: 'DRAFT',
+      overallJudgmentCode: 'ACCEPTED',
+      remarks: '[판정 변경 사유] 한도 견본 확인',
+    });
+  });
+
+  it('#533 결과 창에서 사유를 넣은 결과는 확정할 때 다시 묻지 않고 그 사유로 확정한다', async () => {
+    const user = userEvent.setup();
+    const { saves } = renderScreen({
+      rounds: [
+        {
+          ...READY_ROUND,
+          acceptedQty: 4,
+          rejectedQty: 1,
+          remarks: '[판정 변경 사유] 한도 견본 확인\n현장 비고',
+        },
+      ],
+    });
+    const pane = await openRequest(user);
+
+    const confirm = pane.getByRole('button', { name: web.actions.confirm });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    await user.click(confirm);
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.queryByRole('textbox')).toBeNull();
+    await user.click(dialog.getByRole('button', { name: messages.judgmentConfirm.confirm }));
+
+    await waitFor(() => expect(saves).toHaveLength(1));
+    expect(await saves[0]?.json()).toMatchObject({
+      statusCode: 'CONFIRMED',
+      remarks: '현장 비고',
+      judgmentChangeReason: '한도 견본 확인',
     });
   });
 
