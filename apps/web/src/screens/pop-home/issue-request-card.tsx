@@ -2,7 +2,13 @@ import { messages } from '@omf-mes/i18n';
 
 import { plantToday } from '../../patterns/plant-time';
 import { PuChip, PuEmpty, PuNote, PuScrollList, PuSection, puCx } from '../../patterns/pop-uniform';
-import { issueRequestRowsOf, type IssueRequestRow, type IssueRequestState } from './issue-requests';
+import {
+  firstAndMore,
+  issueRequestRowsOf,
+  lineTextOf,
+  type IssueRequestRow,
+  type IssueRequestState,
+} from './issue-requests';
 import { useIssueRequests } from './queries';
 
 const t = messages.popChrome.home;
@@ -12,11 +18,6 @@ const STATE_TONES = {
   PICKING: 'info',
   WAITING: 'idle',
 } as const satisfies Record<IssueRequestState, string>;
-
-const firstAndMore = (values: readonly string[]): string => {
-  const [first = '', ...rest] = values;
-  return rest.length === 0 ? first : t.issueMore(first, rest.length);
-};
 
 const DueCell = ({ row }: { row: IssueRequestRow }) => {
   const urgent = row.isUrgent ? <span className="hir-urgent">{messages.common.urgent}</span> : null;
@@ -40,7 +41,7 @@ const DueCell = ({ row }: { row: IssueRequestRow }) => {
 };
 
 const DestinationCell = ({ row }: { row: IssueRequestRow }) => {
-  if (row.lineCodes.length === 0)
+  if (row.lines.length === 0)
     return (
       <td className="hir-two">
         <b>{row.warehouseCode ?? '–'}</b>
@@ -49,7 +50,7 @@ const DestinationCell = ({ row }: { row: IssueRequestRow }) => {
 
   return (
     <td className="hir-two">
-      <b>{firstAndMore(row.lineCodes)}</b>
+      <b>{lineTextOf(row)}</b>
       {row.warehouseCode !== null && <span>{t.issueArrivesAt(row.warehouseCode)}</span>}
     </td>
   );

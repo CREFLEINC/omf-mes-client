@@ -4,7 +4,11 @@ import { locationMarkerLabel } from '../../patterns/location-label';
 import { formatQty } from '../../patterns/package-qty';
 import { pcMidColumn, pcQtyColumn, pcTextColumn, type PcColumn } from '../../patterns/pop-pc';
 import { puCx } from '../../patterns/pop-uniform';
-import type { IssueRequestRow, IssueRequestState } from '../pop-home/issue-requests';
+import {
+  lineTextOf,
+  type IssueRequestRow,
+  type IssueRequestState,
+} from '../pop-home/issue-requests';
 
 const t = messages.popChrome.home;
 const stock = messages.popStockInquiry;
@@ -47,7 +51,7 @@ export const issueRequestColumns = (before: number): PcColumn<IssueRequestRow>[]
           : t.issueStates[row.state]}
     </span>
   )),
-  pcTextColumn('line', labels.line, 110, (row) => row.lineCodes.join(', ') || stock.none),
+  pcTextColumn('line', labels.line, 140, (row) => lineTextOf(row) || stock.none),
   pcTextColumn('destination', labels.destination, 90, (row) => orNone(row.warehouseCode)),
   pcTextColumn('itemCode', stock.columns.itemCode, 130, (row) => orNone(row.itemCode)),
   pcTextColumn('itemName', stock.columns.itemName, undefined, (row) => orNone(row.itemName)),
