@@ -59,8 +59,16 @@ dialog.sr-create-dialog {
   text-align: center;
   white-space: nowrap;
 }
-tr:has(.sr-shortage-note) > td {
-  padding-bottom: 1.25rem;
+tr {
+  --has-shortage-note: 0;
+}
+tr:has(.sr-shortage-note) {
+  --has-shortage-note: 1;
+}
+@container style(--has-shortage-note: 1) {
+  tr:nth-child(n) > td {
+    padding-bottom: 1.25rem;
+  }
 }
 .sr-shortage-summary {
   flex-wrap: wrap;
