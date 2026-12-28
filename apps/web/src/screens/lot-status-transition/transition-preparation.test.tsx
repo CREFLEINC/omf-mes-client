@@ -868,6 +868,51 @@ describe('Lot Status 전이 준비', () => {
     },
   );
 
+  it.each([
+    ['정상', ['재검사 합격', '조사 종결']],
+    ['불량', ['재검사 불합격', '조사 종결']],
+  ])('%s(으)로 바꿀 때는 그 상태에 맞는 해제 사유만 고를 수 있다', async (target, expected) => {
+    const reasons: StubRoute = {
+      match: (request) =>
+        new URL(request.url).searchParams.get('codeGroupCode') === 'LOT_HOLD_RELEASE_REASON',
+      respond: () =>
+        jsonResponse({
+          items: [
+            ['RETEST_PASS', '재검사 합격'],
+            ['RETEST_FAIL', '재검사 불합격'],
+            ['INVESTIGATION_CLEARED', '조사 종결'],
+          ].map(([code, codeName], index) => ({
+            codeValueId: index + 1,
+            codeGroupId: 904,
+            code,
+            codeName,
+            displayOrder: index + 1,
+            isActive: true,
+          })),
+          page: { page: 1, size: 100, total: 3 },
+        }),
+    };
+    const { user } = renderPreparation(
+      [
+        transitionRoute([
+          transition('RELEASE_HOLD', 'NORMAL'),
+          transition('RELEASE_HOLD', 'DEFECTIVE'),
+        ]),
+        ...holdRoutes([hold(501, 'QUALITY_A')], 'W/"11"'),
+      ],
+      lot(),
+      false,
+      [reasons],
+    );
+    await chooseTransition(user, target);
+    await screen.findByRole('region', { name: '보류 해제 입력' });
+    await waitFor(() => expect(screen.getByLabelText('해제 사유')).toBeEnabled());
+    await user.click(screen.getByLabelText('해제 사유'));
+
+    expect(await screen.findAllByRole('option')).toHaveLength(expected.length);
+    for (const name of expected) expect(screen.getByRole('option', { name })).toBeVisible();
+  });
+
   it('해제 사유 목록이 비어 오면 해제 사유 칸을 잠그고 해제 확인을 막는다', async () => {
     const view = renderPreparation(
       [

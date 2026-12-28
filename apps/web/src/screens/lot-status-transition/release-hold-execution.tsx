@@ -21,6 +21,7 @@ import { Select } from '../../patterns/select';
 import {
   isKnownReason,
   LOT_HOLD_RELEASE_REASON_GROUP,
+  releaseReasonsFor,
   useLotHoldReasonOptions,
   type ReasonOptions,
 } from './code-options';
@@ -121,7 +122,11 @@ export const ReleaseHoldExecution = (props: ReleaseHoldExecutionProps) => {
     releaseReasonCode: '',
     remarks: '',
   });
-  const reasons = useLotHoldReasonOptions(LOT_HOLD_RELEASE_REASON_GROUP);
+  const allReasons = useLotHoldReasonOptions(LOT_HOLD_RELEASE_REASON_GROUP);
+  const reasons = {
+    ...allReasons,
+    options: releaseReasonsFor(allReasons.options, props.targetLotStatusCode),
+  };
   const reasonId = useId();
   const reasonNoteId = `${reasonId}-note`;
   const validation = validate(draft, props.maxReleaseQty, props.targetLotStatusCode, reasons);
