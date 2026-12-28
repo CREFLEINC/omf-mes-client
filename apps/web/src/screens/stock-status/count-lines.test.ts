@@ -10,6 +10,7 @@ import {
   editedLocationIds,
   hasEditedLine,
   inputBlockReason,
+  linesOfLocationRow,
   patchLineDraft,
   planLocationSave,
   toInputRows,
@@ -205,6 +206,34 @@ describe('countCellStatus — 「실사」 칸', () => {
     expect(countCellStatus([done], {})).toEqual({ kind: 'done' });
     expect(countCellStatus([open], {})).toEqual({ kind: 'uncounted' });
     expect(countCellStatus([done, open], {})).toEqual({ kind: 'partial', counted: 1, total: 2 });
+  });
+});
+
+describe('linesOfLocationRow — 위치별 목록 한 줄의 실사 줄', () => {
+  const row = { itemId: 500, lotId: 900 };
+  const here = line({ locationId: 71 });
+  const before = line({ inventoryCountLineId: 2, locationId: 70, counted: true });
+
+  it('이 위치에서 센 줄이 있으면 그 줄만 본다', () => {
+    expect(linesOfLocationRow(row, [here], [here, before])).toEqual([here]);
+  });
+
+  it('센 뒤 옮긴 LOT 은 옮기기 전 위치의 실사 줄을 본다', () => {
+    const other = line({ inventoryCountLineId: 3, lotId: 901 });
+
+    expect(linesOfLocationRow(row, [other], [before, other])).toEqual([before]);
+  });
+
+  it('실사에 없는 LOT 은 비고, 아직 읽지 못했으면 정하지 않는다', () => {
+    expect(linesOfLocationRow(row, [], [])).toEqual([]);
+    expect(linesOfLocationRow(row, undefined, [before])).toBeUndefined();
+    expect(linesOfLocationRow(row, [], undefined)).toBeUndefined();
+  });
+
+  it('LOT 이 없는 재고는 다른 위치의 줄로 채우지 않는다', () => {
+    expect(linesOfLocationRow({ itemId: 500, lotId: null }, [], [line({ lotId: null })])).toEqual(
+      [],
+    );
   });
 });
 

@@ -30,6 +30,7 @@ import {
   warehouseFixtures,
 } from './fixtures';
 import { StockStatusScreen } from './screen';
+import { openedCountDetailBody } from '../stocktaking/fixtures';
 import type { LotDetailView } from './types';
 import { SessionProvider } from '../../patterns/session';
 import { SYNTHETIC_SESSION } from '../../test/session-harness';
@@ -378,6 +379,7 @@ describe('StockStatusScreen — 완제품의 자재 재고', () => {
     route: string,
     scope: 'material' | 'product' = 'material',
     part: Partial<typeof PART & { unpickedRequestQty: number }> = {},
+    counts: unknown[] = [],
   ) => {
     const { fetch, requests } = createRecordingFetch([
       {
@@ -389,7 +391,7 @@ describe('StockStatusScreen — 완제품의 자재 재고', () => {
             producibleQty: 0,
           }),
       },
-      lookupRoute('/inventory/counts', []),
+      lookupRoute('/inventory/counts', counts),
       lookupRoute('/planning/boms:where-used', []),
       lookupRoute(PLANNED_PATH, []),
       lookupRoute('/logistics/purchase-order-lines', []),
@@ -571,6 +573,22 @@ describe('StockStatusScreen — 완제품의 자재 재고', () => {
       expect(lastQuery(requests, TRANSACTIONS_PATH)?.get('excludeLotRestructure')).toBe('true');
     });
     expect(lastQuery(requests, TRANSACTIONS_PATH)?.get('plantId')).toBe('7');
+  });
+
+  it('주소에 수불 이력 기간이 남아 있어도 블라인드 실사 중에는 재고 상세를 비우지 않는다(omf-all-around#536)', async () => {
+    const { user } = render(
+      '?wh=9101&view=location&hfrom=2026-07-10&hto=2026-08-10',
+      'material',
+      {},
+      [openedCountDetailBody().inventoryCount],
+    );
+
+    await user.click((await screen.findAllByText(ITEM_NAME))[0] as HTMLElement);
+
+    const panel = await screen.findByRole('tabpanel');
+
+    expect(screen.queryByRole('tab', { name: t.detailTabs.history })).not.toBeInTheDocument();
+    expect(panel).not.toBeEmptyDOMElement();
   });
 });
 

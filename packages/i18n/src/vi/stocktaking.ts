@@ -147,7 +147,7 @@ export const stocktaking: Translated<typeof ko.stocktaking> = {
       'Dòng chưa kiểm được điền sẵn số lượng sổ sách; khi lưu sẽ ghi nhận đã kiểm theo số đó',
     inputNote: 'Số lượng sổ sách tính tại thời điểm mở kiểm kê',
     saveCounted: 'Lưu số lượng kiểm kê',
-    adjustVariance: 'Điều chỉnh tồn kho',
+    adjustVariance: 'Điều chỉnh chênh lệch kiểm kê',
     qtyPlaceholder: 'Hãy nhập số lượng',
     openedToast: (countNo: string): string => `Đã mở kiểm kê ${countNo}.`,
     closedToast: 'Đã chốt kiểm kê.',

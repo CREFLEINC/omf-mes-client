@@ -524,6 +524,23 @@ export type CountCellStatus =
   | { kind: 'uncounted' }
   | { kind: 'partial'; counted: number; total: number };
 
+type StockPlace = Pick<CountLine, 'itemId' | 'lotId'>;
+
+const isSameStock = (line: StockPlace, row: StockPlace): boolean =>
+  line.itemId === row.itemId && line.lotId === row.lotId;
+
+export const linesOfLocationRow = (
+  row: StockPlace,
+  locationLines: readonly CountLine[] | undefined,
+  itemLines: readonly CountLine[] | undefined,
+): CountLine[] | undefined => {
+  const here = locationLines?.filter((line) => isSameStock(line, row));
+
+  if (here === undefined || here.length > 0 || row.lotId === null) return here;
+
+  return itemLines?.filter((line) => isSameStock(line, row));
+};
+
 export const countCellStatus = (
   lines: readonly CountLine[],
   drafts: LineDrafts,

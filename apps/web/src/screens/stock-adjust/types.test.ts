@@ -56,6 +56,15 @@ describe('toCountVarianceLineView', () => {
     expect(toCountVarianceLineView(countVarianceLineResponse())).not.toHaveProperty('countedQty');
   });
 
+  it('전산에 없던 재고만 새로 발견한 재고로 본다', () => {
+    const found = (countedQty: number, varianceQty: number) =>
+      toCountVarianceLineView(countVarianceLineResponse({ countedQty, varianceQty })).isFoundStock;
+
+    expect(found(5, 5)).toBe(true);
+    expect(found(98, -2)).toBe(false);
+    expect(found(0, 0)).toBe(false);
+  });
+
   it('LOT이 없는 줄은 비운 채로 옮긴다', () => {
     expect(toCountVarianceLineView(countVarianceLineResponse({ lotId: null })).lotId).toBeNull();
   });
