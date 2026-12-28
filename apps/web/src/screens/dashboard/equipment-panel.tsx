@@ -683,7 +683,7 @@ const StoppedMoreDialog = ({
       )
     }
     size="lg"
-    className="dash-stopped-more-dialog"
+    className="dash-detail-dialog dash-stopped-more-dialog"
   >
     {statusCode !== null && (
       <div className="dash-more-list">

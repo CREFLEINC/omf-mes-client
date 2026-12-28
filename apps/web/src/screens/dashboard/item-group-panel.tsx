@@ -222,7 +222,7 @@ export const ItemGroupDefectsDialog = ({
         </span>
       }
       size="md"
-      className="dash-lots-dialog"
+      className="dash-detail-dialog dash-lots-dialog"
     >
       {open && body}
     </Dialog>

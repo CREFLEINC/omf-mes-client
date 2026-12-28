@@ -20,8 +20,16 @@
   background: var(--surface-container);
 }
 
-.movement-documents tbody tr:has([aria-current='true']) > td {
-  background: var(--semantic-info-container);
+.movement-documents tbody tr {
+  --has-movement-row-current: 0;
+}
+.movement-documents tbody tr:has([aria-current='true']) {
+  --has-movement-row-current: 1;
+}
+@container style(--has-movement-row-current: 1) {
+  .movement-documents tbody tr:nth-child(n) > td {
+    background: var(--semantic-info-container);
+  }
 }
 
 .movement-short {

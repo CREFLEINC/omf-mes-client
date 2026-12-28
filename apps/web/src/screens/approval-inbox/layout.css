@@ -4,9 +4,17 @@
   gap: var(--space-4);
 }
 
-.list-detail-filter:has(> .filter-bar.approval-inbox-filter) > * {
-  grid-column: 1 / -1;
-  min-width: 0;
+.list-detail-filter {
+  --has-approval-filter: 0;
+}
+.list-detail-filter:has(> .filter-bar.approval-inbox-filter) {
+  --has-approval-filter: 1;
+}
+@container style(--has-approval-filter: 1) {
+  .list-detail-filter:nth-child(n):nth-child(n) > * {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
 }
 
 .list-detail-filter:has(> .filter-bar.approval-inbox-filter) > .filter-bar.approval-inbox-filter {

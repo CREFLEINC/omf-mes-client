@@ -76,13 +76,23 @@
   cursor: pointer;
 }
 
-.list-table tbody tr:has(.row-pick[aria-current='true']) > td,
-.list-table tbody tr:has(.row-pick[aria-current='true']):hover > td {
-  background: var(--semantic-info-container);
+.list-table tbody tr {
+  --has-list-row-current: 0;
+}
+.list-table tbody tr:has(.row-pick[aria-current='true']) {
+  --has-list-row-current: 1;
+}
+@container style(--has-list-row-current: 1) {
+  .list-table tbody tr:nth-child(n):nth-child(n) > td,
+  .list-table tbody tr:hover:nth-child(n):nth-child(n) > td {
+    background: var(--semantic-info-container);
+  }
 }
 
-.list-table tbody tr:has(.row-pick[aria-current='true']) > td:first-child {
-  box-shadow: inset 3px 0 0 var(--semantic-info);
+@container style(--has-list-row-current: 1) {
+  .list-table tbody tr:nth-child(n):nth-child(n) > td:first-child {
+    box-shadow: inset 3px 0 0 var(--semantic-info);
+  }
 }
 
 .list-table .col-head {
