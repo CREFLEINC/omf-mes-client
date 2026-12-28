@@ -930,16 +930,23 @@ export const erpWorkOrderFlow = {
           title: '배포 완료 / 자재 준비 상태',
           summary: {
             toReplenish: (count: number): string =>
-              `생산 창고에 보충할 자재가 ${String(count)}종 있습니다. 생산일 3근무일 전부터 자동 보충이 자재 창고에 요청합니다.`,
-            toReplenishAutoOff: (count: number): string =>
-              `생산 창고에 보충할 자재가 ${String(count)}종 있습니다. 자동 보충이 꺼져 있어 자동으로 요청되지 않습니다. 자동 보충 설정에서 켜거나 지금 실행으로 요청해 주세요.`,
+              `생산 창고에 보충할 자재가 ${String(count)}종 있습니다.`,
             unavailable: (count: number): string =>
               `자재 창고에도 없는 자재가 ${String(count)}종 있습니다. 입고가 필요합니다.`,
             semiFinishedPending: (count: number): string =>
               `아직 생산되지 않은 반제품이 ${String(count)}종 있습니다. 앞 공정에서 생산한 뒤 투입 스캔으로 투입합니다.`,
           },
           passed: (count: number): string =>
-            `자재 준비 기한(생산일 2근무일 전)이 지난 W/O가 ${String(count)}건 있습니다. 자동 보충 설정에서 지금 실행 버튼으로 바로 요청해 주세요.`,
+            `자재 준비 기한(생산일 2근무일 전)이 지난 W/O가 ${String(count)}건 있습니다.`,
+          requests: {
+            checking: '자재 창고에 보낸 출고 요청을 확인하는 중입니다.',
+            failed:
+              '자재 창고에 보낸 출고 요청을 확인하지 못했습니다. 자재 준비 현황에서 확인해 주세요.',
+            sent: (count: number): string =>
+              `자재 창고에 출고 요청 ${String(count)}건을 보냈습니다.`,
+            missing: (count: number): string =>
+              `자재 창고에 보낸 출고 요청이 없는 W/O가 ${String(count)}건 있습니다. 자재 준비 현황에서 부족한 자재를 확인하고 요청해 주세요.`,
+          },
           showDetail: '자세히',
           hideDetail: '접기',
           tableLabel: '자재 준비 상태 자세히',
@@ -958,7 +965,8 @@ export const erpWorkOrderFlow = {
           },
           passedChip: (day: string): string => `${day} 지남`,
           openShortage: '부족 수량이 있는 출고 요청 보기',
-          openAutoSettings: '자동 보충 설정 열기',
+          openRequests: '자재 창고 출고 요청 보기',
+          openReadiness: '자재 준비 현황 열기',
         },
       },
     },

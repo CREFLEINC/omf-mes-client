@@ -52,6 +52,7 @@ interface World {
   released: number[];
   rejectRelease: number[];
   rejectAssign?: number[];
+  rejectConfirm?: boolean;
   bumpPlanVersion?: boolean;
   worklistState?: string;
   worklistReasons?: { code: string; workOrderCount: number }[];
@@ -315,6 +316,14 @@ const serve = (state: World) => {
       const plan = state.plans.find((entry) => entry.productionPlanId === Number(planMatch[1]));
       if (plan === undefined) return jsonResponse({}, { status: 404 });
       if (method === 'GET') return jsonResponse(planBody(plan));
+      if (state.rejectConfirm === true && planMatch[2] === ':confirm') {
+        return jsonResponse(
+          {
+            errors: [{ scope: 'screen', code: 'REJECTED', message: '계획을 확정할 수 없습니다' }],
+          },
+          { status: 400 },
+        );
+      }
       if (state.bumpPlanVersion === true) plan.versionNo += 1;
       if (request.headers.get('If-Match') !== String(plan.versionNo)) {
         return jsonResponse({ conflictCause: 'user', message: '' }, { status: 409 });
@@ -643,6 +652,50 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
       path: '/planning/production-plans/501:confirm',
       ifMatch: '2',
     });
+  });
+
+  const openQty = async (user: ReturnType<typeof userEvent.setup>) => {
+    await currentStep(tp.steps.plan);
+    await user.click(screen.getByRole('button', { name: tp.plan.workspace.grid }));
+    return screen.findByRole('textbox', {
+      name: (name) => name.includes(tp.plan.columns.plannedQty),
+    });
+  };
+
+  it('계획 합계가 오더 수량을 넘으면 저장 전에 막고, 수량을 줄이면 바로 확정할 수 있다', async () => {
+    const user = userEvent.setup();
+    const server = renderAt(`${WORKLIST}/${ORDER_NO}`, world({ plans: [{ ...DRAFT_PLAN }] }));
+    const qty = await openQty(user);
+
+    await user.clear(qty);
+    await user.type(qty, '350');
+    expect(document.body).toHaveTextContent(tp.remaining.qtyOver('50'));
+    expect(screen.getByRole('button', { name: tp.plan.confirm })).toBeDisabled();
+    expect(screen.getByRole('button', { name: tp.plan.saveDraft })).toBeDisabled();
+
+    await user.clear(qty);
+    await user.type(qty, '300');
+    expect(server.writes).toHaveLength(0);
+    await user.click(screen.getByRole('button', { name: tp.plan.confirm }));
+    await currentStep(tp.steps.assign);
+  });
+
+  it('저장이 거절된 뒤 계획을 고치면 오류를 지우고 바로 다시 확정할 수 있다', async () => {
+    const user = userEvent.setup();
+    const state = world({ plans: [{ ...DRAFT_PLAN }], rejectConfirm: true });
+    renderAt(`${WORKLIST}/${ORDER_NO}`, state);
+    const qty = await openQty(user);
+
+    await user.click(screen.getByRole('button', { name: tp.plan.confirm }));
+    expect(await screen.findByText(/계획을 확정할 수 없습니다/)).toBeVisible();
+    expect(screen.getByRole('button', { name: tp.plan.confirm })).toBeDisabled();
+
+    state.rejectConfirm = false;
+    await user.clear(qty);
+    await user.type(qty, '300');
+    expect(screen.queryByText(/계획을 확정할 수 없습니다/)).toBeNull();
+    await user.click(screen.getByRole('button', { name: tp.plan.confirm }));
+    await currentStep(tp.steps.assign);
   });
 
   it('불러온 뒤 서버 계획이 바뀌면 덮어쓰지 않고 충돌을 알려 다시 불러오게 한다', async () => {

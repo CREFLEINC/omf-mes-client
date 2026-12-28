@@ -70,7 +70,6 @@ const c = t.checks;
 const hub = messages.common.inspectionHub;
 
 export const MATERIAL_ISSUE_SHORTAGE_PATH = '/production/material-issue-requests?short=1';
-export const AUTO_REPLENISHMENT_SETTINGS_PATH = '/production/warehouse-replenishment-settings';
 
 export const RELEASE_BLOCK_LINKS: Record<string, string> = {
   PRODUCTION_WAREHOUSE_MISSING: '/master-data/warehouse-location',
@@ -126,18 +125,24 @@ export interface ReadinessRow {
 export interface ReadinessNotice {
   counts: Record<ReadinessKind, number>;
   passedWorkOrders: number;
+  releasedWorkOrderIds: number[];
+  shortWorkOrderIds: number[];
   rows: ReadinessRow[];
 }
 
 export const readinessNotice = (attempts: readonly ReleaseAttempt[]): ReadinessNotice | null => {
   const rows: ReadinessRow[] = [];
+  const releasedWorkOrderIds: number[] = [];
+  const shortWorkOrderIds: number[] = [];
   let passedWorkOrders = 0;
   for (const attempt of attempts) {
     const readiness = attempt.readiness;
     if (readiness === undefined) continue;
-    const late =
-      readiness.readyByPassed && readiness.toReplenish.length + readiness.unavailable.length > 0;
-    if (late) passedWorkOrders += 1;
+    releasedWorkOrderIds.push(attempt.workOrderId);
+    if (readiness.toReplenish.length + readiness.unavailable.length > 0) {
+      shortWorkOrderIds.push(attempt.workOrderId);
+      if (readiness.readyByPassed) passedWorkOrders += 1;
+    }
     for (const kind of READINESS_KINDS) {
       const dated = kind !== 'semiFinishedPending';
       for (const item of readiness[kind]) {
@@ -155,7 +160,7 @@ export const readinessNotice = (attempts: readonly ReleaseAttempt[]): ReadinessN
       }
     }
   }
-  if (rows.length === 0) return null;
+  if (releasedWorkOrderIds.length === 0) return null;
   const kinds = (kind: ReadinessKind): number =>
     new Set(rows.filter((row) => row.kind === kind).map((row) => row.itemCode)).size;
   return {
@@ -165,6 +170,8 @@ export const readinessNotice = (attempts: readonly ReleaseAttempt[]): ReadinessN
       semiFinishedPending: kinds('semiFinishedPending'),
     },
     passedWorkOrders,
+    releasedWorkOrderIds,
+    shortWorkOrderIds,
     rows,
   };
 };

@@ -82,6 +82,9 @@ describe('처리 화면 단계 판정(C-5)', () => {
     const ready = judgePlan({ ...plan, unconfirmed: 1, confirmedQty: 0 }, '4M 배정');
     expect(ready.canConfirm).toBe(true);
     expect(ready.complete).toBe(false);
+    const over = judgePlan({ ...plan, unconfirmed: 1, totalQty: 700 }, '4M 배정');
+    expect(over.guidance?.text).toBe(r.qtyOver('200'));
+    expect(over.canConfirm).toBe(false);
     expect(judgePlan(plan, '4M 배정').complete).toBe(true);
   });
 

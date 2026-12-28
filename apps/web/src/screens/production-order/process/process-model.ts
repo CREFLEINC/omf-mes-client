@@ -115,7 +115,7 @@ export const judgePlan = (facts: PlanFacts, next: string): PlanJudgment => {
       ? say(t.qtyOver(formatQty(facts.totalQty - facts.orderQty)))
       : null;
   if (facts.unconfirmed > 0)
-    return { complete: false, canConfirm: true, guidance: over ?? proceed(next) };
+    return { complete: false, canConfirm: over === null, guidance: over ?? proceed(next) };
   if (facts.confirmedQty < facts.orderQty) {
     return {
       complete: false,
