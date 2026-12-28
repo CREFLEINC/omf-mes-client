@@ -7,7 +7,10 @@ import { PopItemName, PopLotNo } from '../../patterns/pop-lot-no';
 import { useAccessiblePopScreens } from '../../patterns/pop-access';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { usePopOnline } from '../../patterns/pop-online';
-import { useReturnLabelPrint, type ReturnLabelLot } from '../../patterns/return-label-print';
+import {
+  useReturnLabelPrint,
+  type ReturnLabelLot,
+} from '../pop-material-return/return-label-print';
 import { POP_HOME_PATH } from '../../patterns/pop-screen-catalog';
 import {
   PuActionBar,

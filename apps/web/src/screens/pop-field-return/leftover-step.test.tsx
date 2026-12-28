@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PopIdentityProvider, type PopIdentity } from '../../patterns/pop-identity';
-import type { ReturnLabelLot, ReturnLabelResult } from '../../patterns/return-label-print';
+import type { ReturnLabelLot, ReturnLabelResult } from '../pop-material-return/return-label-print';
 import { POP_SCREENS } from '../../patterns/pop-screen-catalog';
 import { PopWorkBar, isLeftoverStep, leftoverStepUrl } from '../../patterns/pop-work-steps';
 import { PuToastHost } from '../../patterns/pop-uniform';
@@ -19,7 +19,7 @@ const printLabels = vi.hoisted(() =>
   ),
 );
 
-vi.mock('../../patterns/return-label-print', () => ({
+vi.mock('../pop-material-return/return-label-print', () => ({
   RETURN_REISSUE_REASON: 'RETURN',
   useReturnLabelPrint: () => ({ print: printLabels, isPrinting: false }),
 }));

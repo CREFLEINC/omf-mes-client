@@ -6,7 +6,10 @@ import { PopItemName, PopLotNo } from '../../patterns/pop-lot-no';
 import { localName } from '../../patterns/master-name';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { usePopIdentity } from '../../patterns/pop-identity';
-import { useReturnLabelPrint, type ReturnLabelLot } from '../../patterns/return-label-print';
+import {
+  useReturnLabelPrint,
+  type ReturnLabelLot,
+} from '../pop-material-return/return-label-print';
 import { usePopOnline } from '../../patterns/pop-online';
 import {
   PuActionBar,

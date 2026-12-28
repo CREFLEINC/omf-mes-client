@@ -8,7 +8,7 @@ import {
   jsonResponse,
   renderWithProviders,
   type StubRoute,
-} from '../test/api-harness';
+} from '../../test/api-harness';
 import {
   RETURN_REISSUE_REASON,
   useReturnLabelPrint,
