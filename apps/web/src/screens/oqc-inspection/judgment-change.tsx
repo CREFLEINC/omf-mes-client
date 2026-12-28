@@ -69,6 +69,7 @@ export interface JudgmentChangeProps {
   reason: string;
   onReasonChange: (reason: string) => void;
   disabled: boolean;
+  className?: string;
 }
 
 export const JudgmentChange = ({
@@ -76,6 +77,7 @@ export const JudgmentChange = ({
   reason,
   onReasonChange,
   disabled,
+  className,
 }: JudgmentChangeProps) => {
   const reasonId = useId();
   const missing = reason.trim() === '';
@@ -83,7 +85,7 @@ export const JudgmentChange = ({
   return (
     <>
       {needsReason && (
-        <div className="field-cell">
+        <div className={className === undefined ? 'field-cell' : `field-cell ${className}`}>
           <FieldLabel htmlFor={reasonId} label={t.reason} required />
           <TextField
             id={reasonId}

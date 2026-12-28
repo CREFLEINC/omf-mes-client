@@ -715,6 +715,7 @@ const ShipmentResultForm = ({
             reason={changeReason}
             onReasonChange={setChangeReason}
             disabled={save.isSaving}
+            className="parts-iqc-stretch"
           />
           {rejected && (
             <DefectReasonRows
