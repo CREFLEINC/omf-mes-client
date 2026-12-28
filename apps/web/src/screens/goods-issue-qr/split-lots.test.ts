@@ -313,5 +313,11 @@ describe('피킹 때 나눈 봉지', () => {
 
     expect(toRemainingFields(restB, 1).locationCode).toBe('A-01-04');
     expect(toRemainingFields(splitLot({ rowKind: 'REMAINING_PARENT' }), 1).locationCode).toBeNull();
+    expect(
+      toRemainingFields(
+        { ...restB, location: { locationId: 41, locationCode: 'A-01-04', aliasName: 'A1.1' } },
+        1,
+      ),
+    ).toMatchObject({ locationCode: 'A-01-04', locationAliasName: 'A1.1' });
   });
 });

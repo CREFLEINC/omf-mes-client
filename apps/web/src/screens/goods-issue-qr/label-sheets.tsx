@@ -1,5 +1,7 @@
 import { layoutBundleSheet } from '../../patterns/label/bundle-sheet';
 import { useLabelPaper } from '../../patterns/label/label-paper';
+import { canDrawHangul, rasterizeHangul } from '../../patterns/label/lot-label-tspl';
+import { sheetMeasure } from '../../patterns/label/sheet';
 import { SheetPreview } from '../../patterns/label/sheet-preview';
 import { layoutIssueSheet, layoutRemainingSheet } from '../../patterns/label/split-sheet';
 import { materialLotLabelFieldsOf } from '../../patterns/material-lot-label-print';
@@ -21,7 +23,11 @@ export const SplitLabelSheet = ({ lot }: { lot: SplitMaterialLot }) => {
 
   return usesRemainingSheet(lot, paper) ? (
     <SheetPreview
-      sheet={layoutRemainingSheet(toRemainingFields(lot, nextIssueSeq(lot)), paper)}
+      sheet={layoutRemainingSheet(
+        toRemainingFields(lot, nextIssueSeq(lot)),
+        paper,
+        sheetMeasure(canDrawHangul() ? rasterizeHangul : undefined),
+      )}
       label={lot.lotNo}
       className="giq-label-svg"
     />
