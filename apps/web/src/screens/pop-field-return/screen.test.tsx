@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PopIdentityProvider, type PopIdentity } from '../../patterns/pop-identity';
-import type { ReturnLabelLot, ReturnLabelResult } from '../../patterns/return-label-print';
+import type { ReturnLabelLot, ReturnLabelResult } from '../pop-material-return/return-label-print';
 import { PuToastHost } from '../../patterns/pop-uniform';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { type CloseAdjustment, type IssuedLotRow, type TransferTargets } from './lines';
@@ -16,7 +16,7 @@ const printLabels = vi.hoisted(() =>
   ),
 );
 
-vi.mock('../../patterns/return-label-print', () => ({
+vi.mock('../pop-material-return/return-label-print', () => ({
   RETURN_REISSUE_REASON: 'RETURN',
   useReturnLabelPrint: () => ({ print: printLabels, isPrinting: false }),
 }));

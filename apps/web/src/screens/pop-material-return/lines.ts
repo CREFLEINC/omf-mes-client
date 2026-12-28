@@ -4,7 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { formatBaseQty, isCountUom, parseQtyInput } from '../../patterns/package-qty';
 import { applyKeypadKey, type PuKey } from '../../patterns/pop-uniform';
 import { plantToday } from '../../patterns/plant-time';
-import type { ReturnLabelLot } from '../../patterns/return-label-print';
+import type { ReturnLabelLot } from './return-label-print';
 
 export type MaterialReturnLotLookup = components['schemas']['MaterialReturnLotLookup'];
 export type MaterialReturnReceive = components['schemas']['MaterialReturnReceive'];

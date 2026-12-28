@@ -1,14 +1,14 @@
 import { useCallback, useRef, useState } from 'react';
 
-import { choosePrinter, storedPrinterName } from '../screens/pop-material-lot-label/printer-choice';
-import { usePrinters, useShellSelectsPrinter } from '../screens/pop-material-lot-label/queries';
-import { reprintMaterialLotLabel } from '../screens/pop-label-history/reprint';
-import type { ReprintOutcome } from '../screens/pop-work-history/reprint';
-import { useUomCodes } from '../screens/pop-stock-inquiry/queries';
-import { materialLabelOf } from '../screens/pop-stock-inquiry/reprint';
-import { useApiClient } from './api-context';
-import { runRequest, toApiError } from './request';
-import { serverReasonOf } from './server-reason';
+import { choosePrinter, storedPrinterName } from '../pop-material-lot-label/printer-choice';
+import { usePrinters, useShellSelectsPrinter } from '../pop-material-lot-label/queries';
+import { reprintMaterialLotLabel } from '../pop-label-history/reprint';
+import type { ReprintOutcome } from '../pop-work-history/reprint';
+import { useUomCodes } from '../pop-stock-inquiry/queries';
+import { materialLabelOf } from '../pop-stock-inquiry/reprint';
+import { useApiClient } from '../../patterns/api-context';
+import { runRequest, toApiError } from '../../patterns/request';
+import { serverReasonOf } from '../../patterns/server-reason';
 
 /** 반납 라벨 재발행 사유 — 서버 REISSUE_REASON 의 「반납」(omf-mes-server#1855 · 사용자 결정 2026-12-25). */
 export const RETURN_REISSUE_REASON = 'RETURN';

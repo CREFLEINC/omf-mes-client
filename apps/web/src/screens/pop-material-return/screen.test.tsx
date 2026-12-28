@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { popWorkWarehouse } from '../../patterns/pop-work-warehouse';
 import { rememberPopViewMode } from '../../patterns/pop-view-mode';
-import type { ReturnLabelLot, ReturnLabelResult } from '../../patterns/return-label-print';
+import type { ReturnLabelLot, ReturnLabelResult } from './return-label-print';
 import { jsonResponse } from '../../test/api-harness';
 import { doneTextOf, returnedLotsOf } from './result-text';
 import { WORKER, lookupOf, pressKeys, renderReturn, scanLot } from './test-kit';
@@ -16,7 +16,7 @@ const printLabels = vi.hoisted(() =>
   ),
 );
 
-vi.mock('../../patterns/return-label-print', () => ({
+vi.mock('./return-label-print', () => ({
   RETURN_REISSUE_REASON: 'RETURN',
   useReturnLabelPrint: () => ({ print: printLabels, isPrinting: false }),
 }));

@@ -6,7 +6,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { toApiError } from '../../patterns/request';
 import { useHoldWarehouse } from '../../patterns/pop-warehouse-hold';
-import { useReturnLabelPrint, type ReturnLabelLot } from '../../patterns/return-label-print';
+import { useReturnLabelPrint, type ReturnLabelLot } from './return-label-print';
 import { useLabelPrinter } from '../pop-material-lot-label/label-printer';
 import type { LabelOutcome } from './label-dialog';
 import {
