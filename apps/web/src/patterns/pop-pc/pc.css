@@ -55,6 +55,10 @@
   max-width: 420px;
 }
 
+.psi-cell.is-search.is-side {
+  flex: 0 1 220px;
+}
+
 .psi-cell.is-off {
   color: var(--pu-text-3);
 }
@@ -707,10 +711,6 @@ input.psi-input.psi-qty {
 
 .psi-cols.is-locations {
   grid-template-columns: 320px minmax(0, 1fr);
-}
-
-.psi-cols.is-request {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
 .psi-cols.is-return {

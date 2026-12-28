@@ -13,24 +13,25 @@ export const SEARCH_MAX_LENGTH = 100;
 export interface RequestCriteria {
   progress: PickingOrderProgress;
   due: Period | null;
+  lineQ: string;
   q: string;
 }
 
 export const issueRequestKeys = {
   all: ['pop-issue-requests'] as const,
-  list: (warehouseId: number | null, { progress, due, q }: RequestCriteria) =>
-    ['pop-issue-requests', 'list', warehouseId, progress, due?.from, due?.to, q] as const,
+  list: (warehouseId: number | null, { progress, due, lineQ, q }: RequestCriteria) =>
+    ['pop-issue-requests', 'list', warehouseId, progress, due?.from, due?.to, lineQ, q] as const,
   detail: (pickingOrderId: number | null) =>
     ['pop-issue-requests', 'detail', pickingOrderId] as const,
 };
 
 export const useRequestList = (
   warehouseId: number | null,
-  { progress, due, q }: RequestCriteria,
+  { progress, due, lineQ, q }: RequestCriteria,
   { page, size }: PcPageAt,
 ) => {
   const { client } = useApiClient();
-  const listKey = issueRequestKeys.list(warehouseId, { progress, due, q });
+  const listKey = issueRequestKeys.list(warehouseId, { progress, due, lineQ, q });
 
   return useQuery({
     queryKey: [...listKey, page, size],
@@ -48,6 +49,7 @@ export const useRequestList = (
               sourceDocumentTypeCode: 'MATERIAL_ISSUE_REQUEST',
               progress,
               ...(due === null ? {} : { dueFrom: due.from, dueTo: due.to }),
+              ...(lineQ === '' ? {} : { lineQ }),
               ...(q === '' ? {} : { q }),
               sort: 'due',
               page,

@@ -61,7 +61,12 @@ export {
 export type * from './schemas-005';
 export type * from './material-readiness';
 export type * from './material-stock';
-export { demandLineCodes, mergeDemandWorkOrders, type DemandWorkOrder } from './demand-work-orders';
+export {
+  demandLineCodes,
+  demandLines,
+  mergeDemandWorkOrders,
+  type DemandWorkOrder,
+} from './demand-work-orders';
 export {
   materialShortageOf,
   shortageDay,

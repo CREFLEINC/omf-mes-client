@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { issueRequestRowsOf, type PickingOrder } from './issue-requests';
+import { issueRequestRowsOf, lineTextOf, type PickingOrder } from './issue-requests';
 
 const TODAY = '2026-12-25';
 
@@ -30,7 +30,7 @@ const demand = (
   workOrderNo: `SYN-WO-${String(id)}`,
   planDate: null,
   plannedStartAt: null,
-  productionLine: { productionLineId: id, lineCode, lineName: lineCode, nameVi: null },
+  productionLine: { productionLineId: id, lineCode, lineName: `합성 ${lineCode}`, nameVi: null },
   item: null,
 });
 
@@ -99,7 +99,12 @@ describe('issueRequestRowsOf', () => {
         order({
           pickingOrderId: 1,
           workOrderNo: 'SYN-WO-9',
-          productionLine: { productionLineId: 9, lineCode: 'L9', lineName: 'L9', nameVi: null },
+          productionLine: {
+            productionLineId: 9,
+            lineCode: 'L9',
+            lineName: '합성 L9',
+            nameVi: null,
+          },
           demandWorkOrders: [demand(1, 'L1')],
         }),
         order({ pickingOrderId: 2, demandWorkOrders: [demand(1, 'L1'), demand(2, 'L2')] }),
@@ -107,11 +112,10 @@ describe('issueRequestRowsOf', () => {
       TODAY,
     );
 
-    expect(own).toMatchObject({ lineCodes: ['L9'], workOrderNos: ['SYN-WO-9'] });
-    expect(borrowed).toMatchObject({
-      lineCodes: ['L1', 'L2'],
-      workOrderNos: ['SYN-WO-1', 'SYN-WO-2'],
-    });
+    expect(own?.workOrderNos).toEqual(['SYN-WO-9']);
+    expect(own && lineTextOf(own)).toBe('합성 L9');
+    expect(borrowed?.workOrderNos).toEqual(['SYN-WO-1', 'SYN-WO-2']);
+    expect(borrowed && lineTextOf(borrowed)).toBe('합성 L1 외 1');
   });
 
   it('집은 LOT 이 있으면 피킹 중, 집을 재고가 없으면 재고 없음으로 본다', () => {

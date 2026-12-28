@@ -14,6 +14,13 @@ export const mergeDemandWorkOrders = (lists: readonly DemandList[]): DemandWorkO
   return [...merged.values()];
 };
 
+export const demandLines = (
+  workOrders: DemandList,
+): NonNullable<DemandWorkOrder['productionLine']>[] => {
+  const lines = (workOrders ?? []).flatMap((workOrder) => workOrder.productionLine ?? []);
+  return [...new Map(lines.map((line) => [line.productionLineId, line])).values()];
+};
+
 export const demandLineCodes = (workOrders: DemandList): string[] => [
   ...new Set(
     (workOrders ?? []).flatMap((workOrder) =>
