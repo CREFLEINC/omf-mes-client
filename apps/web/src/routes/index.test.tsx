@@ -113,7 +113,7 @@ describe('appRouter — 물류 전표 조회·취소의 진입 경로', () => {
 
   const SYNTHETIC_DOCUMENT_NO = 'SYN-GR-2026-0001';
 
-  it('그 주소로 들어가도 요청이 하나도 나가지 않는다', async () => {
+  it('그 주소로 들어가면 선택 칸의 목록만 받고 전표는 조회하지 않는다', async () => {
     const requests: Request[] = [];
 
     const routes = await routesWithScreenAt('/logistics/document-progress');
@@ -145,11 +145,17 @@ describe('appRouter — 물류 전표 조회·취소의 진입 경로', () => {
         url.searchParams.get('codeGroupCode') === 'LOGISTICS_DOCUMENT_STATUS'
       );
     };
+    const isWarehouseOptions = (request: Request) =>
+      new URL(request.url).pathname.endsWith('/mdm/warehouses');
     const isBadge = (request: Request) =>
       new URL(request.url).pathname.endsWith('/app/pending-counts');
     expect(
       requests.filter(
-        (request) => !isOaLookup(request) && !isStatusOptions(request) && !isBadge(request),
+        (request) =>
+          !isOaLookup(request) &&
+          !isStatusOptions(request) &&
+          !isWarehouseOptions(request) &&
+          !isBadge(request),
       ),
     ).toHaveLength(0);
   });
