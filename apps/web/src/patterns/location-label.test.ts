@@ -27,6 +27,18 @@ describe('locationMarkerLabel', () => {
       'Z01',
     );
   });
+
+  it('별칭이 없는 시스템 위치는 코드 대신 역할 이름을 쓴다', () => {
+    expect(locationMarkerLabel({ locationCode: 'D28Z-SYS-WHOLE', aliasName: null })).toBe(
+      '창고 전체',
+    );
+    expect(locationMarkerLabel({ locationCode: 'G825-SYS-STAGING', aliasName: null })).toBe(
+      '적치 대기',
+    );
+    expect(locationMarkerLabel({ locationCode: 'G825-SYS-STAGING', aliasName: '앞마당' })).toBe(
+      '앞마당',
+    );
+  });
 });
 
 describe('locationOptionLabel', () => {

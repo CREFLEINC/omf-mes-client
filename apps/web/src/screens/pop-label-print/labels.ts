@@ -1,6 +1,5 @@
 import type { LabelStateCode, PrintLabelRow } from '@omf-mes/api-client';
 
-import { locationMarkerLabel } from '../../patterns/location-label';
 import { compareBundles, type GoodsIssueBundle } from '../goods-issue-qr/bundles';
 import { demandLinesOf, destinationLocationOf } from '../goods-issue-qr/label-parts';
 import {
@@ -11,7 +10,11 @@ import {
   sourceOf,
   type SplitMaterialLot,
 } from '../goods-issue-qr/split-lots';
-import { byLocation, type DirectRegistrationLot } from '../pop-direct-lot-label/direct-lots';
+import {
+  byLocation,
+  locationNameOf,
+  type DirectRegistrationLot,
+} from '../pop-direct-lot-label/direct-lots';
 
 export const LABEL_KINDS = ['split', 'bundle', 'direct'] as const;
 export type LabelKind = (typeof LABEL_KINDS)[number];
@@ -108,13 +111,7 @@ export const toPrintLabel = (row: PrintLabelRow): PrintLabel => {
     documentNo: lot.registrationNo,
     lines: '',
     warehouse: lot.warehouseCode ?? '',
-    location:
-      lot.locationCode === null
-        ? ''
-        : locationMarkerLabel({
-            locationCode: lot.locationCode,
-            aliasName: lot.locationAliasName,
-          }),
+    location: locationNameOf(lot) ?? '',
     at: lot.postedAt,
     issue: lot.labelIssue,
     needsReason: lot.labelIssue !== null,
