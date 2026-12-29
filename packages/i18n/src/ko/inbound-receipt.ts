@@ -1,8 +1,8 @@
 export const inboundReceipt = {
   title: '입하',
   scan: {
-    label: '자재 LOT 라벨',
-    prompt: '자재 LOT 라벨을 스캔해 주세요',
+    label: '박스 라벨',
+    prompt: '박스 라벨을 스캔해 주세요',
     results: '스캔 결과',
     dismiss: '알림 지우기',
   },
@@ -27,7 +27,7 @@ export const inboundReceipt = {
     alreadyReceived: '이미 입하된 라벨입니다',
     alreadyReceivedIn: (receiving: boolean): string =>
       receiving ? '다른 기기에서 입하 중입니다' : '입하 마감이 완료되었습니다',
-    notMaterialLot: '자재 LOT 라벨이 아닙니다',
+    notMaterialLot: '박스 라벨이 아닙니다',
     poFullyReceived: '이 라벨의 P/O는 이미 모두 입하되었습니다',
     poFullyReceivedIn: (purchaseOrderNo: string) => `${purchaseOrderNo} 입하 완료`,
     alreadyQueued: '이미 전송 대기 중인 라벨입니다',
@@ -59,7 +59,7 @@ export const inboundReceipt = {
     },
     closed: '입하 마감된 품목입니다',
     over: (qty: string) => `초과 ${qty}`,
-    open: (itemCode: string, itemName: string) => `${itemCode} ${itemName} LOT 보기`,
+    open: (itemCode: string, itemName: string) => `${itemCode} ${itemName} 박스 보기`,
     loadFailed: '입하 목록을 불러오지 못했습니다',
     retry: '다시 불러오기',
   },
@@ -87,7 +87,7 @@ export const inboundReceipt = {
     noneLeft: '이 공급사의 P/O는 모두 입하되었습니다',
   },
   lots: {
-    label: '자재 관리 LOT 목록',
+    label: '박스 목록',
     loading: '입하 품목을 불러오는 중입니다',
     title: '입하 품목',
     fields: { itemCode: '품목코드', itemName: '품목명', supplier: '공급사', received: '수량' },
@@ -158,9 +158,9 @@ export const inboundReceipt = {
   noPlant:
     '이 기기의 공장을 알 수 없어 다른 기기의 입하를 불러올 수 없습니다. 기기 등록을 확인해 주세요.',
   unregisterDialog: {
-    title: '자재 관리 LOT 등록을 해제할까요?',
+    title: '박스 등록을 해제할까요?',
     body: (qty: string) => `입하 수량에서 ${qty}만큼 차감됩니다.`,
-    last: '마지막 자재 관리 LOT입니다. 해제하면 입하가 취소됩니다.',
+    last: '마지막 박스입니다. 해제하면 입하가 취소됩니다.',
     cancel: '취소',
     proceed: '해제',
   },
@@ -168,9 +168,9 @@ export const inboundReceipt = {
     title: '마감을 취소할까요?',
     effect: {
       NO_IQC_RESULT: (iqcNo: string) =>
-        `IQC 요청(${iqcNo})이 취소되고 입하 LOT가 입하 중 상태로 돌아갑니다. 자재 관리 LOT는 검사 대기나 보류 상태 그대로입니다.`,
+        `IQC 요청(${iqcNo})이 취소되고 LOT가 입하 중 상태로 돌아갑니다. 박스는 검사 대기나 보류 상태 그대로입니다.`,
       INSPECTION_NOT_REQUIRED: () =>
-        'IQC 검사 생략 기록이 취소되고 입하 LOT가 입하 중 상태로 돌아갑니다. 자재 관리 LOT는 정상 그대로입니다(검사 불필요 품목).',
+        'IQC 검사 생략 기록이 취소되고 LOT가 입하 중 상태로 돌아갑니다. 박스는 정상 그대로입니다(검사 불필요 품목).',
     },
     cancel: '닫기',
     proceed: '마감 취소',
@@ -182,7 +182,7 @@ export const inboundReceipt = {
     openReceiving: '입하 중 열기',
     codes: {
       IQC_RECORDED: '그사이 IQC 결과가 기록되었습니다.',
-      GOODS_RECEIVED: '그사이 자재 관리 LOT가 입고되었습니다.',
+      GOODS_RECEIVED: '그사이 박스가 입고되었습니다.',
       INBOUND_LOT_FINALIZED: '관리자가 최종 마감했습니다.',
       LEGACY_INBOUND_LOT: '이전 데이터 입하라 마감을 취소할 수 없습니다.',
     } as Record<string, string | undefined>,
@@ -192,7 +192,7 @@ export const inboundReceipt = {
   sheet: {
     title: '공급사 LOT 번호',
     label: '공급사 LOT 번호 (선택)',
-    applyRest: (count: number) => `이 품목의 나머지 자재 관리 LOT ${count}개에도 같은 번호 적용`,
+    applyRest: (count: number) => `이 품목의 나머지 박스 ${count}개에도 같은 번호 적용`,
     applyRestNote: (count: number) => `다른 번호가 입력된 ${count}개도 함께 변경됩니다`,
     cancel: '취소',
     save: '저장',
