@@ -280,6 +280,22 @@ describe('자재 LOT 라벨', () => {
     expect(sheet.qr.content).toBe(SHORTENABLE.lotNo);
   });
 
+  it.each([PAPER_100X100, PAPER_100X50])(
+    '박스는 MATERIAL BOX 와 BOX NO 로, 소포장은 MATERIAL LOT 과 LOT NO 로 찍는다',
+    (paper) => {
+      const contentsOf = (lotNo: string) =>
+        layoutMaterialSheet({ ...SHORTENABLE, lotNo }, paper).texts.map((text) => text.content);
+      const box = contentsOf(SHORTENABLE.lotNo.replace(/-S1$/u, ''));
+      const smallPack = contentsOf(SHORTENABLE.lotNo);
+
+      expect(box).toEqual(expect.arrayContaining(['MATERIAL BOX', 'BOX NO']));
+      expect(box).not.toContain('MATERIAL LOT');
+      expect(box).not.toContain('LOT NO');
+      expect(smallPack).toEqual(expect.arrayContaining(['MATERIAL LOT', 'LOT NO']));
+      expect(smallPack).not.toContain('BOX NO');
+    },
+  );
+
   it('짧은 번호로 줄일 수 없는 LOT 번호는 전체 번호만 찍는다', () => {
     const sheet = layoutMaterialSheet(NORMAL, PAPER_100X50);
 

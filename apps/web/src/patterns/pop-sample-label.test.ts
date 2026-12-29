@@ -24,7 +24,7 @@ describe('sampleLabelBytes — 걸린 라벨지에 맞는 견본', () => {
       expect(latin1(bytes)).toContain(
         `SIZE ${String(paper.widthMm)} mm,${String(paper.heightMm)} mm`,
       );
-      expect(latin1(bytes)).toContain('"MATERIAL LOT"');
+      expect(latin1(bytes)).toContain('"MATERIAL BOX"');
     }
   });
 
