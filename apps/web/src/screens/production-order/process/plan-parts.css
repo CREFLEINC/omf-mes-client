@@ -1,0 +1,218 @@
+.erp-wo-sequence-chip.is-late {
+  background: var(--semantic-warning-container);
+  color: var(--on-semantic-warning-container);
+}
+.erp-wo-sequence-chip.is-over {
+  background: color-mix(in srgb, var(--semantic-warning) 22%, var(--semantic-error-container));
+  color: var(--semantic-error-text);
+}
+.erp-wo-timetable-body {
+  position: relative;
+  padding-bottom: 22px;
+  font-size: 12px;
+}
+.erp-wo-timetable-scale {
+  position: relative;
+  height: 20px;
+  margin-left: 56px;
+}
+.erp-wo-timetable-scale > span {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  padding-left: 3px;
+  border-left: 1px solid var(--outline-variant);
+  color: var(--on-surface-variant);
+  white-space: nowrap;
+}
+.erp-wo-timetable-lane {
+  display: flex;
+  align-items: center;
+  height: 34px;
+  border-top: 1px solid var(--outline-variant);
+}
+.erp-wo-timetable-lane > span {
+  flex: 0 0 56px;
+}
+.erp-wo-timetable-lane > div {
+  position: relative;
+  flex: 1 1 auto;
+  height: 26px;
+}
+.erp-wo-timetable-bar {
+  position: absolute;
+  top: 0;
+  box-sizing: border-box;
+  height: 26px;
+  overflow: hidden;
+  line-height: 26px;
+  text-align: center;
+  white-space: nowrap;
+}
+.erp-wo-timetable-bar > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.erp-wo-timetable-bar.is-setup {
+  background: var(--surface-container-high);
+}
+.erp-wo-timetable-bar.is-other {
+  background: color-mix(in srgb, var(--semantic-info) 18%, var(--surface-container-high));
+  color: var(--on-surface);
+}
+.erp-wo-timetable-bar.is-current {
+  background: var(--semantic-info);
+  color: var(--surface);
+}
+.erp-wo-sequence-chip.is-ready {
+  background: var(--semantic-success-container);
+  color: var(--on-semantic-success-container);
+}
+.erp-wo-sequence-chip.is-unknown {
+  background: var(--surface-container-high);
+  color: var(--on-surface);
+}
+.erp-wo-sequence-head.has-tabs {
+  gap: var(--space-4);
+  margin-bottom: var(--space-2);
+  border-bottom: 1px solid var(--outline-variant);
+}
+.erp-wo-sequence-tabs {
+  display: flex;
+  gap: var(--space-4);
+}
+.erp-wo-sequence-tabs > button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 4px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--on-surface);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.erp-wo-sequence-tabs > button[aria-selected='true'] {
+  border-bottom-color: var(--primary);
+  color: var(--primary);
+  font-weight: 700;
+}
+.erp-wo-sequence-tabs > button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.erp-wo-sequence-tabs b {
+  min-width: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-size: 11px;
+  line-height: 18px;
+}
+.erp-wo-parts-scroll {
+  max-height: 240px;
+  overflow: auto;
+}
+.erp-wo-parts-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.erp-wo-parts-table.erp-wo-parts-table th,
+.erp-wo-parts-table.erp-wo-parts-table td {
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--outline-variant);
+  white-space: nowrap;
+}
+.erp-wo-parts-table.erp-wo-parts-table th {
+  background: var(--surface-container);
+  font-weight: 500;
+  text-align: center;
+}
+.erp-wo-parts-table.erp-wo-parts-table td {
+  background: var(--surface);
+}
+.erp-wo-parts-table tbody tr {
+  height: 30px;
+}
+.erp-wo-parts-table.erp-wo-parts-table tr[aria-current] > td {
+  background: color-mix(in srgb, var(--semantic-info) 12%, var(--surface));
+}
+.erp-wo-parts-table.erp-wo-parts-table .is-narrow {
+  width: 44px;
+}
+.erp-wo-parts-table.erp-wo-parts-table [data-align='end'] {
+  font-variant-numeric: tabular-nums;
+}
+.erp-wo-parts-table.erp-wo-parts-table .is-short {
+  color: var(--semantic-error-text);
+  font-weight: 700;
+}
+.erp-wo-part-split-dialog {
+  width: min(1000px, calc(100vw - 2rem));
+  max-width: 1000px;
+}
+.erp-wo-part-split {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  font-size: 13px;
+}
+.erp-wo-part-split h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.erp-wo-part-split .erp-wo-parts-table input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  vertical-align: middle;
+  accent-color: var(--primary);
+}
+.erp-wo-part-split-head,
+.erp-wo-part-split-order {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.erp-wo-part-split-head > h3 {
+  margin: 0;
+}
+.erp-wo-part-split .erp-wo-timetable-body {
+  padding: var(--space-1) var(--space-3) 0;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-sm);
+}
+.erp-wo-part-split .erp-wo-timetable-scale {
+  margin-left: 96px;
+}
+.erp-wo-part-split .erp-wo-timetable-lane > span {
+  flex-basis: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.erp-wo-part-split .erp-wo-timetable-bar {
+  border-right: 1px solid var(--surface);
+}
+.erp-wo-timetable-bar.is-wait {
+  background: color-mix(in srgb, var(--semantic-warning) 22%, var(--semantic-error-container));
+  color: var(--semantic-error-text);
+}
+.erp-wo-sequence-part.is-ready {
+  color: var(--semantic-success-text);
+}
+.erp-wo-sequence-part:is(.is-late, .is-over) {
+  color: var(--semantic-error-text);
+  font-weight: 500;
+}

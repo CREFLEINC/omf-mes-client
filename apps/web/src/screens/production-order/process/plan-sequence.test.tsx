@@ -75,6 +75,15 @@ const show = (patch: Partial<Parameters<typeof PlanSequence>[0]> = {}) => {
       moving={false}
       unsaved={false}
       error={null}
+      parts={{
+        plans: [],
+        calculatedAt: null,
+        failed: false,
+        onRetry: () => {},
+        splitBlocked: false,
+        unsaved: false,
+        onSplit: () => {},
+      }}
       onMove={onMove}
       onRetry={() => {}}
       {...patch}

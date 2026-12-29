@@ -2037,6 +2037,117 @@ export interface LineSchedulePaths {
   };
 }
 
+export interface PartRequirement {
+  itemId: number;
+  itemCode: string;
+  itemName: string;
+  uomCode: string;
+  lotSize: number | null;
+  requiredQty: number;
+  stockQty: number;
+  shortageQty: number;
+  neededAt: string | null;
+  earliestStartAt: string | null;
+  latestStarts: { lineCount: number; startAt: string }[];
+  unknownReasonCode: 'LOT_SIZE_MISSING' | 'CYCLE_TIME_MISSING' | 'SCHEDULE_UNKNOWN' | null;
+  supplies: {
+    productionPlanId: number;
+    planNo: string;
+    productionLineId: number;
+    qty: number;
+    firstLotAt: string | null;
+    expectedEndAt: string | null;
+    latestStartAt: string | null;
+  }[];
+}
+
+export interface PartRequirementPlan {
+  productionPlanId: number;
+  planNo: string;
+  productionLineId: number;
+  itemId: number;
+  remainingQty: number;
+  expectedStartAt: string | null;
+  expectedEndAt: string | null;
+  statusCode: 'READY' | 'LATE' | 'SHORT' | 'UNKNOWN';
+  earliestStartAt: string | null;
+  waitMinutes: number;
+  swapPlanIds: number[];
+  parts: PartRequirement[];
+}
+
+export interface PartRequirementResponse {
+  calculatedAt: string;
+  items: PartRequirementPlan[];
+}
+
+export interface PartDistributeRequest {
+  productionPlanId: number;
+  itemId: number;
+  lineIds?: number[];
+}
+
+export interface PartDistributionLine {
+  productionLineId: number;
+  freeAt: string | null;
+  selected: boolean;
+  qty: number;
+  setupStartAt: string | null;
+  startAt: string | null;
+  endAt: string | null;
+  lots: { qty: number; readyAt: string }[];
+}
+
+export interface PartDistribution {
+  calculatedAt: string;
+  shortageQty: number;
+  lotSize: number | null;
+  lines: PartDistributionLine[];
+  unneededLineIds: number[];
+  unplacedQty: number;
+  assembly: {
+    expectedEndAt: string | null;
+    waitMinutes: number;
+    waits: { from: string; to: string }[];
+  };
+  orders: { productionOrderId: number; productionOrderNo: string; qty: number }[];
+  orderShortageQty: number;
+  drafts: PlanningComponents['schemas']['ProductionPlanCreate'][];
+}
+
+export interface PartRequirementPaths {
+  '/planning/part-requirements': Unused & {
+    parameters: NoParameters;
+    put?: never;
+    post?: never;
+    get: Op<
+      {
+        query: {
+          plantId: number;
+          planDateFrom: string;
+          planDateTo: string;
+          plannedLineId?: number;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      },
+      never,
+      Omit<PlanPostponeErrors, 404> & { 200: Json<PartRequirementResponse> }
+    >;
+  };
+  '/planning/part-requirements:distribute': Unused & {
+    parameters: NoParameters;
+    get?: never;
+    put?: never;
+    post: Op<
+      NoParameters,
+      { content: { 'application/json': PartDistributeRequest } },
+      Omit<PlanPostponeErrors, 404> & { 200: Json<PartDistribution> }
+    >;
+  };
+}
+
 export type ApiPaths = Omit<
   paths,
   | keyof ForwardPaths
@@ -2060,6 +2171,7 @@ export type ApiPaths = Omit<
   ErpPlantSettingPaths &
   PlanPostponePaths &
   LineSchedulePaths &
+  PartRequirementPaths &
   MaterialReadinessPaths &
   MaterialStockPaths &
   ListExtraPaths &
