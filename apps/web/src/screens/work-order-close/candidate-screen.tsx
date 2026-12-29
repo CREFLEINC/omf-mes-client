@@ -79,12 +79,7 @@ import {
   WorkOrderCloseDailyResultsPane,
 } from './daily-results-pane';
 import { WorkOrderCloseResultPane } from './close-result-pane';
-import {
-  isClosedStatusView,
-  isConsumptionMismatchView,
-  isSettledStatusView,
-  NOT_FINALIZED_STATUS_FILTER,
-} from './final-close-model';
+import { isClosedStatusView, isSettledStatusView } from './final-close-model';
 import { WorkOrderFinalClosePane } from './final-close-pane';
 import { SessionForceEndDialog } from './session-force-end-dialog';
 import {
@@ -304,8 +299,7 @@ export const WorkOrderCloseCandidateScreen = () => {
 
   const filters = toWorkOrderCloseCandidateFilters(state, -new Date().getTimezoneOffset());
   const closedView = isClosedStatusView(state.appliedFilters.statusCode);
-  const notFinalizedView = state.appliedFilters.statusCode === NOT_FINALIZED_STATUS_FILTER;
-  const mismatchView = isConsumptionMismatchView(state.appliedFilters.statusCode);
+  const checkView = filters.autoFinalizeStateCode === 'BLOCKED';
   const settledView =
     state.appliedFilters.statusCode !== '' && isSettledStatusView(state.appliedFilters.statusCode);
   const canFinalize = useCanFinalizeWorkOrder();
@@ -638,15 +632,11 @@ export const WorkOrderCloseCandidateScreen = () => {
           head={
             <PaneListHead
               title={
-                mismatchView
-                  ? messages.workOrderClose.consumptionMismatchCandidateList.pane
-                  : notFinalizedView
-                    ? messages.workOrderClose.notFinalizedCandidateList.pane
-                    : closedView
-                      ? messages.workOrderClose.closedCandidateList.pane
-                      : mixedView
-                        ? messages.workOrderClose.candidateList.mixedPane
-                        : messages.workOrderClose.candidateList.pane
+                checkView || mixedView
+                  ? messages.workOrderClose.candidateList.mixedPane
+                  : closedView
+                    ? messages.workOrderClose.closedCandidateList.pane
+                    : messages.workOrderClose.candidateList.pane
               }
               collapse={listCollapse}
             />
@@ -656,15 +646,7 @@ export const WorkOrderCloseCandidateScreen = () => {
           isLoading={initialization.kind === 'CHECKING' || candidate.isFetching}
           loadError={loadError}
           page={page}
-          variant={
-            mismatchView
-              ? 'consumptionMismatch'
-              : notFinalizedView
-                ? 'notFinalized'
-                : closedView
-                  ? 'closed'
-                  : 'close'
-          }
+          variant={checkView ? 'check' : closedView ? 'closed' : 'close'}
           onSelect={(workOrderId) => {
             if (workOrderId === state.selectedWorkOrderId) {
               deselectConfirm.request(hasDraftInput, () => dispatch({ type: 'CLEAR_SELECTION' }));

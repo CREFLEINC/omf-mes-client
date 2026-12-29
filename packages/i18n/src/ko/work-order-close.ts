@@ -21,7 +21,7 @@ export const workOrderClose = {
       title: '마감할 MES W/O를 선택해 주세요.',
       description: '목록에서 MES W/O를 선택하면 마감 내용이 표시됩니다.',
       closedTitle: 'MES W/O를 선택해 주세요.',
-      closedDescription: '목록에서 MES W/O를 선택하면 마감 결과와 자재 정산 내용이 표시됩니다.',
+      closedDescription: '목록에서 MES W/O를 선택하면 마감 결과와 자재 수량이 표시됩니다.',
     },
     fields: {
       workOrderNo: 'MES W/O 번호',
@@ -63,7 +63,7 @@ export const workOrderClose = {
       goodQty: '양품',
       achievementRate: '달성률',
       judgment: '판정',
-      autoSettle: '자동 정산',
+      materialCheck: '자재 수량',
     },
     actions: { select: (workOrderNo: string): string => `${workOrderNo} 선택` },
     finalizeChips: { finalized: '정산 완료', notFinalized: '정산 전' },
@@ -137,23 +137,13 @@ export const workOrderClose = {
       beyondDescription: '첫 쪽이나 이전 쪽으로 이동해 주세요.',
     },
   },
-  notFinalizedCandidateList: {
-    pane: '자재 정산 전 작업지시 목록',
-    loading: '자재 정산 전 작업지시 목록을 불러오는 중입니다.',
+  checkCandidateList: {
+    pane: '확인이 필요한 작업지시 목록',
+    loading: '확인이 필요한 작업지시 목록을 불러오는 중입니다.',
     empty: {
-      title: '자재 정산 전 작업지시가 없습니다.',
+      title: '확인이 필요한 작업지시가 없습니다.',
       description: '조회 조건을 바꿔 다시 조회해 주세요.',
-      beyondTitle: '현재 쪽에 자재 정산 전 작업지시가 없습니다.',
-      beyondDescription: '첫 쪽이나 이전 쪽으로 이동해 주세요.',
-    },
-  },
-  consumptionMismatchCandidateList: {
-    pane: '정산 대기 (소모 불일치) 작업지시 목록',
-    loading: '소모 불일치 작업지시 목록을 불러오는 중입니다.',
-    empty: {
-      title: '소모 불일치 작업지시가 없습니다.',
-      description: '조회 조건을 바꿔 다시 조회해 주세요.',
-      beyondTitle: '현재 쪽에 소모 불일치 작업지시가 없습니다.',
+      beyondTitle: '현재 쪽에 확인이 필요한 작업지시가 없습니다.',
       beyondDescription: '첫 쪽이나 이전 쪽으로 이동해 주세요.',
     },
   },
@@ -179,16 +169,15 @@ export const workOrderClose = {
     plannedStartTo: '계획 시작일(까지)',
     status: '마감 상태',
     judgment: '판정',
-    settlement: '자재 정산',
-    autoSettle: '자동 정산',
-    notFinalized: '자재 정산 전',
-    consumptionMismatch: '정산 대기 (소모 불일치)',
+    materialCheck: '자재 수량',
+    needsCheckOnly: '확인 필요만 보기',
+    materialUse: '자재 사용',
+    notFinalized: '확정 전',
     all: '전체',
     search: '조회',
     reset: '초기화',
     chipJudgment: (value: string): string => `판정: ${value}`,
-    chipSettlement: (value: string): string => `자재 정산: ${value}`,
-    chipAutoSettle: (value: string): string => `자동 정산: ${value}`,
+    chipNotFinalized: (value: string): string => `자재 사용: ${value}`,
     statusRequired: '마감 상태를 선택해 주세요.',
     dateRange: '계획 시작일은 종료일보다 늦을 수 없습니다.',
     statusLookupLoading: '마감 상태 목록을 불러오는 중입니다.',
@@ -381,52 +370,33 @@ export const workOrderClose = {
       web: '관리웹',
     },
   },
-  autoSettle: {
+  materialCheck: {
     reasons: {
       ISSUE_CANCEL_PENDING: '출고 취소 대기',
-      CONSUMPTION_SURPLUS: '자재 잔량',
-      CONSUMPTION_SHORTAGE: '자재 부족',
+      CONSUMPTION_SURPLUS: '잔량',
+      CONSUMPTION_SHORTAGE: '부족',
       UOM_UNCONVERTIBLE: '단위 환산 불가',
       INPUT_UNCONFIRMED: '투입 미확인',
       RETURN_NOT_RECEIVED: '반납 미수령',
       WIP_INPUT_SHORTAGE: '반제품 투입 부족',
       OPEN_SESSION: '작업 미종료',
     },
-    filterStates: {
-      BLOCKED: '정산 불가 전체',
-      ERROR: '정산 오류',
-      SCHEDULED: '정산 예정',
-      NEXT_RUN: '다음 자정 정산',
-      OFF: '자동 정산 사용 안 함',
-    },
-    filterReason: (reason: string): string => `정산 불가: ${reason}`,
     itemCount: (label: string, count: number): string => `${label} ${String(count)}품목`,
     andMore: (text: string, count: number): string => `${text} 외 ${String(count)}건`,
     lotCount: (label: string, count: number): string => `${label} LOT ${String(count)}건`,
-    dueOn: (date: string): string => `${date} 예정`,
-    nextRun: '다음 자정 예정',
-    error: '정산 오류',
-    off: '사용 안 함',
-    lastBlocked: (at: string, reasons: string): string =>
-      `최근 자동 정산(${at})에서 제외되었습니다. 사유: ${reasons}`,
-    lastLocked: (at: string): string =>
-      `최근 자동 정산(${at})에서 제외되었습니다. 사유: 다른 작업에서 처리 중`,
+    needsCheck: '확인 필요',
+    error: '처리 오류',
     lastError: (at: string, message: string): string =>
       message === ''
-        ? `최근 자동 정산(${at})에서 오류가 발생했습니다.`
-        : `최근 자동 정산(${at})에서 오류가 발생했습니다. ${message}`,
+        ? `자동 처리(${at}) 중 오류가 발생했습니다.`
+        : `자동 처리(${at}) 중 오류가 발생했습니다. ${message}`,
   },
   finalClose: {
-    pane: '자재 정산',
-    loading: '자재 정산 미리보기를 불러오는 중입니다.',
-    loadFailed: '자재 정산 미리보기를 불러오지 못했습니다. 다시 시도해 주세요.',
-    chips: {
-      notFinalized: '자재 정산 전',
-      finalized: '정산 완료',
-      notReconciled: '대조 안 함',
-      scanProcess: '자재 투입 스캔 공정',
-    },
-    lead: '자재 정산을 하면 자재 LOT 과 생산 LOT 이 연결되고, 이 작업지시는 더 이상 수정할 수 없습니다.',
+    pane: '자재 수량',
+    loading: '자재 수량을 불러오는 중입니다.',
+    loadFailed: '자재 수량을 불러오지 못했습니다. 다시 시도해 주세요.',
+    chips: { needsCheck: '확인 필요' },
+    lead: '자재 사용을 확정하면 자재 LOT 과 생산 LOT 이 연결되고, 이 작업지시는 더 이상 수정할 수 없습니다.',
     columns: {
       itemCode: '자재코드',
       itemName: '자재명',
@@ -474,11 +444,9 @@ export const workOrderClose = {
       issueCancelTitle: '취소를 기다리는 출고가 있습니다',
       issueCancelDetail: (lotNos: string): string =>
         lotNos === ''
-          ? '물류 전표 조회·취소에서 출고 취소를 실행하거나 취소 요청을 회수한 뒤 자재 정산을 해 주세요.' // ui-check-ignore: C-13 메뉴 이름 「물류 전표 조회·취소」 그대로
-          : `물류 전표 조회·취소에서 출고 취소를 실행하거나 취소 요청을 회수한 뒤 자재 정산을 해 주세요. (${lotNos})`, // ui-check-ignore: C-13 메뉴 이름 「물류 전표 조회·취소」 그대로
-      mismatchTitle: '자재 수량이 실적과 맞지 않습니다',
-      mismatchDetail:
-        '남은 자재는 창고 반납 입고, 현장 반납 또는 사용 후 폐기로, 부족한 자재는 채움으로 수량을 맞춰 주세요.',
+          ? '물류 전표 조회·취소에서 출고 취소를 실행하거나 취소 요청을 회수해 주세요.' // ui-check-ignore: C-13 메뉴 이름 「물류 전표 조회·취소」 그대로
+          : `물류 전표 조회·취소에서 출고 취소를 실행하거나 취소 요청을 회수해 주세요. (${lotNos})`, // ui-check-ignore: C-13 메뉴 이름 「물류 전표 조회·취소」 그대로
+      unconvertibleTitle: '단위를 환산할 수 없는 자재가 있습니다',
       unconvertible: (item: string): string =>
         `품목 ${item}의 BOM 단위를 재고 단위로 환산할 수 없습니다. 품목 단위 환산을 먼저 등록해 주세요.`,
       returnTitle: '창고에서 아직 받지 않은 반납이 있습니다',
@@ -493,34 +461,19 @@ export const workOrderClose = {
           : `사용하지 않은 LOT 은 반납하거나 폐기하고, 사용한 LOT 은 투입 확인해 주세요. (${lotNos})`, // ui-check-ignore: C-13 승인 시안 문구(020 mockups ②)
     },
     cancelled: {
-      nothing: '정산할 자재가 없습니다.',
-      leftoverTitle: '취소된 작업지시에 남은 자재가 있습니다',
-      leftoverDetail:
-        '출고된 자재를 창고 반납 입고, 현장 반납 또는 사용 후 폐기로 모두 처리해 주세요.',
-      lead: '자재 정산을 하면 반납과 폐기 수량이 확정되고, 이 작업지시는 더 이상 수정할 수 없습니다. 작업지시는 취소 상태로 유지됩니다.',
+      nothing: '처리할 자재가 없습니다.',
+      lead: '자재 사용을 확정하면 반납과 폐기 수량이 확정되고, 이 작업지시는 더 이상 수정할 수 없습니다. 작업지시는 취소 상태로 유지됩니다.',
     },
     notTarget: {
       legacy: '이전 방식으로 배포된 작업지시라 소모를 대조하지 않습니다.',
       tracking: '추적 시스템과 연동된 작업지시라 소모를 대조하지 않습니다.',
     },
-    auto: (days: number, date: string): string =>
-      `마감 후 ${String(days)}일이 지나 ${date}에 자동으로 정산됩니다.`,
-    autoDateOnly: (date: string): string => `${date}에 자동으로 정산됩니다.`,
-    autoBlocked: (date: string): string => `수량을 맞추지 않으면 ${date} 자동 정산에서 제외됩니다.`,
-    autoBlockedReturn: (date: string): string =>
-      `창고에서 반납을 받지 않으면 ${date} 자동 정산에서 제외됩니다.`,
-    autoBlockedIssueCancel: (date: string): string =>
-      `출고 취소가 끝나지 않으면 ${date} 자동 정산에서 제외됩니다.`,
-    autoBlockedSession: (date: string): string =>
-      `단말 작업을 종료하지 않으면 ${date} 자동 정산에서 제외됩니다.`,
-    autoBlockedWip: (date: string): string =>
-      `수량을 맞추지 않거나 반제품 투입이 부족하면 ${date} 자동 정산에서 제외됩니다.`,
     blockers: {
       openSession: (count: number): string =>
-        `종료되지 않은 작업(중단 포함)이 ${String(count)}건 있어 자재 정산을 할 수 없습니다. 해당 단말에서 작업을 종료한 뒤 다시 확인해 주세요.`,
+        `종료되지 않은 작업(중단 포함)이 ${String(count)}건 있습니다. 해당 단말에서 작업을 종료한 뒤 다시 확인해 주세요.`,
     },
-    action: '자재 정산',
-    noPermission: '자재 정산 권한이 없습니다. 관리자에게 권한을 요청해 주세요.',
+    action: '자재 사용 확정',
+    noPermission: '자재 수량을 처리할 권한이 없습니다. 관리자에게 권한을 요청해 주세요.',
     rowActions: {
       fieldReturn: '현장 반납',
       scrap: '사용 후 폐기',
@@ -550,7 +503,7 @@ export const workOrderClose = {
       leftover: (itemCode: string, qty: string, lotCount: number): string =>
         `${itemCode} 잔량 ${qty} · 반납 입고 전 LOT ${String(lotCount)}`, // ui-check-ignore: C-13 서버 조정안 문구
       leftoverNote:
-        '창고로 보낸 자재는 창고 PDA에서 반납 입고해야 정산에 반영됩니다. 창고로 보내지 않는 자재는 위 LOT 행에서 현장 반납 또는 사용 후 폐기로 처리해 주세요.',
+        '창고로 보낸 자재는 창고 PDA에서 반납 입고해야 수량에 반영됩니다. 창고로 보내지 않는 자재는 위 LOT 행에서 현장 반납 또는 사용 후 폐기로 처리해 주세요.',
       apply: '조정안 적용',
       applyCount: (count: number): string => `${String(count)}건`,
       applying: '적용 중',
@@ -694,16 +647,16 @@ export const workOrderClose = {
       cancelled: (kind: string, lot: string): string => `${lot} ${kind} 기록을 취소했습니다.`,
     },
     done: {
-      finalizedAt: '정산 일시',
-      finalizedBy: '정산자',
-      method: '정산 방식',
+      finalizedAt: '확정 일시',
+      finalizedBy: '확정자',
+      method: '확정 방식',
       linkMethod: '연결 방식',
       by: { AUTO: '자동', TRACKING: '연동', LEGACY: '이전 방식 마감' },
       byMethod: { MANUAL: '관리웹', AUTO: '자동', TRACKING: '연동', LEGACY: '이전 방식 마감' },
       unknown: '확인할 수 없음',
     },
     dialog: {
-      title: (workOrderNo: string): string => `${workOrderNo} 자재 정산을 할까요?`,
+      title: (workOrderNo: string): string => `${workOrderNo} 자재 사용을 확정할까요?`,
       summary: (method: string, lotCount: number, productionLots: string): string =>
         `${withTo(method)} 자재 LOT ${String(lotCount)}개를 생산 LOT ${productionLots}에 연결합니다.`,
       noProductionLots: '생산 LOT 이 없어 연결할 자재 LOT 이 없습니다.',
@@ -713,9 +666,9 @@ export const workOrderClose = {
         `${withTopic(item)} 앞 공정 반제품이라 투입 스캔 기록으로 연결합니다.`,
       previewUnavailable: '미리보기를 불러오지 못해 연결할 LOT 수를 표시할 수 없습니다.',
       cancel: '취소',
-      confirm: '자재 정산',
+      confirm: '확정',
     },
-    success: (workOrderNo: string): string => `${workOrderNo} 자재 정산을 완료했습니다.`,
+    success: (workOrderNo: string): string => `${workOrderNo} 자재 사용을 확정했습니다.`,
     wipReconcile: {
       title: '반제품 대조',
       lead: '앞 공정 반제품은 실적만큼 투입되어야 합니다.',
@@ -735,13 +688,13 @@ export const workOrderClose = {
       unconvertible: '단위를 환산할 수 없는 투입이 있습니다',
       notTarget: {
         legacy:
-          '이전 방식으로 배포된 작업지시라 반제품 투입을 대조하지 않습니다. 자재 정산 때 앞 공정 반제품을 생산 순서대로 연결합니다.',
+          '이전 방식으로 배포된 작업지시라 반제품 투입을 대조하지 않습니다. 자재 사용을 확정할 때 앞 공정 반제품을 생산 순서대로 연결합니다.',
         tracking:
-          '추적 시스템과 연동된 작업지시라 반제품 투입을 대조하지 않습니다. 마감 보고를 받으면 자재 정산까지 자동으로 처리됩니다.',
+          '추적 시스템과 연동된 작업지시라 반제품 투입을 대조하지 않습니다. 마감 보고를 받으면 자재 사용까지 자동으로 확정됩니다.',
       },
       blockerTitle: (qty: string): string => `반제품 투입 부족 ${qty}`,
       blockerDetail: (qty: string): string =>
-        `반제품 투입이 실적보다 ${qty} 부족합니다. 반제품 투입 확인으로 부족분을 채운 뒤 자재 정산을 해 주세요.`,
+        `반제품 투입이 실적보다 ${qty} 부족합니다. 반제품 투입 확인으로 부족분을 채워 주세요.`,
       confirmAction: '반제품 투입 확인',
       dialog: {
         title: '반제품 투입 확인',
@@ -807,11 +760,11 @@ export const workOrderClose = {
       failed: '반제품 투입을 등록하지 못했습니다. 다시 시도해 주세요.',
     },
     errors: {
-      ALREADY_FINALIZED: '이미 자재 정산을 마친 작업지시입니다.',
-      OPEN_SESSION_EXISTS: '종료되지 않은 작업이 있어 자재 정산을 할 수 없습니다.',
+      ALREADY_FINALIZED: '이미 자재 사용을 확정한 작업지시입니다.',
+      OPEN_SESSION_EXISTS: '종료되지 않은 작업이 있어 자재 사용을 확정할 수 없습니다.',
       FINAL_CLOSE_BLOCKED:
-        '자재 수량이 맞지 않거나 투입 미확인 자재 LOT 또는 창고에서 받지 않은 반납이 있어 자재 정산을 할 수 없습니다.',
-      failed: '자재 정산을 하지 못했습니다. 다시 시도해 주세요.',
+        '자재 수량이 맞지 않거나 투입 미확인 자재 LOT 또는 창고에서 받지 않은 반납이 있어 자재 사용을 확정할 수 없습니다.',
+      failed: '자재 사용을 확정하지 못했습니다. 다시 시도해 주세요.',
     },
   },
 } as const;

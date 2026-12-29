@@ -11,7 +11,7 @@ import {
   type WorkOrderCloseUomReferenceSource,
 } from './candidate-references';
 import type { WorkOrderCloseFilterValues } from './filter-bar';
-import { autoSettleCellOf, canFilterByAutoSettle, toAutoSettleQuery } from './auto-settle-model';
+import { canFilterByNeedsCheck, materialCheckCellOf } from './material-check-model';
 import { toStatusQuery } from './final-close-model';
 import {
   canFilterByJudgment,
@@ -61,7 +61,7 @@ const initialFilters = (statusCode = ''): WorkOrderCloseFilterValues => ({
   plannedStartTo: '',
   statusCode,
   judgmentCode: '',
-  autoSettle: '',
+  needsCheckOnly: false,
 });
 
 const stateForInitialization = (
@@ -194,11 +194,9 @@ export const toWorkOrderCloseCandidateFilters = (
   return {
     statusCode: canLoadCandidates ? statusQuery.statusCode : null,
     ...(statusQuery.finalized === undefined ? {} : { finalized: statusQuery.finalized }),
-    ...(statusQuery.consumptionMismatch === undefined
-      ? {}
-      : { consumptionMismatch: statusQuery.consumptionMismatch }),
-    ...(canFilterByAutoSettle(state.appliedFilters.statusCode)
-      ? toAutoSettleQuery(state.appliedFilters.autoSettle)
+    ...(state.appliedFilters.needsCheckOnly &&
+    canFilterByNeedsCheck(state.appliedFilters.statusCode)
+      ? { autoFinalizeStateCode: 'BLOCKED' as const }
       : {}),
     plannedStartSort: state.plannedStartSort ?? 'asc',
     completionJudgmentCode: canFilterByJudgment(state.appliedFilters.statusCode)
@@ -234,9 +232,6 @@ export const toWorkOrderCloseCandidateRows = (
     );
     const uom = resolveWorkOrderCloseUomReference(uomSource, candidate.uomId);
 
-    const finalized = candidate.finalizedAt !== undefined && candidate.finalizedAt !== null;
-    const blockCode = candidate.consumptionBlockCode ?? null;
-
     return {
       workOrderId: candidate.workOrderId,
       workOrderNo: candidate.workOrderNo,
@@ -244,20 +239,8 @@ export const toWorkOrderCloseCandidateRows = (
       itemId: candidate.itemId,
       itemLabel,
       statusLabel: statusLabel(candidate.statusCode),
-      ...(candidate.statusCode === 'CLOSED' ||
-      (candidate.statusCode === 'CANCELLED' &&
-        (finalized || blockCode !== null || candidate.autoFinalize !== undefined))
-        ? { finalizeChip: finalized ? ('FINALIZED' as const) : ('NOT_FINALIZED' as const) }
-        : {}),
-      ...(candidate.autoFinalize === undefined
-        ? {}
-        : { autoSettle: autoSettleCellOf(candidate.autoFinalize) }),
-      ...(candidate.autoFinalize === undefined &&
-      (candidate.statusCode === 'CLOSED' || candidate.statusCode === 'CANCELLED') &&
-      !finalized &&
-      blockCode !== null
-        ? { consumptionChip: blockCode }
-        : {}),
+      materialCheck:
+        candidate.autoFinalize === undefined ? null : materialCheckCellOf(candidate.autoFinalize),
       quantityLabel: toWorkOrderCloseQuantityLabel(candidate.orderQty, uom),
       goodQtyLabel:
         candidate.progress === null

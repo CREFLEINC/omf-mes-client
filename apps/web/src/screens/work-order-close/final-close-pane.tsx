@@ -6,24 +6,23 @@ import { createPortal } from 'react-dom';
 
 import { DetailHead } from '../../patterns/detail-head';
 import { formatPlantDateTime } from '../../patterns/plant-time';
-import { lastAttemptText } from './auto-settle-model';
 import { AdjustmentDialog, type AdjustTarget } from './adjustment-dialog';
 import { AdjustmentList } from './adjustment-list';
 import { AdjustmentPlan } from './adjustment-plan';
 import { hasPlan, planSignatureOf } from './adjustment-plan-model';
 import { WorkOrderFinalCloseDialog } from './final-close-dialog';
 import {
-  autoFinalizeBlockedByText,
-  autoFinalizeText,
   finalizeErrorText,
   finalizedByText,
   hasMaterialToSettle,
   isFinalizeConflict,
+  needsMaterialCheck,
   notTargetTextOf,
   toFinalCloseBlockers,
   toReconcileBlockerBanners,
   wipReconcileOf,
 } from './final-close-model';
+import { lastErrorText } from './material-check-model';
 import { useWorkOrderFinalizeMutation } from './mutations';
 import {
   isWorkOrderFinalized,
@@ -69,6 +68,12 @@ export const WorkOrderFinalClosePane = ({
   const cancelled = detail.statusCode === 'CANCELLED';
   const nothingToSettle =
     cancelled && !finalized && preview.data !== undefined && !hasMaterialToSettle(preview.data);
+  const needsCheck =
+    preview.data !== undefined &&
+    !finalized &&
+    !nothingToSettle &&
+    (needsMaterialCheck(preview.data) ||
+      lastErrorText(preview.data.lastAutoFinalizeAttempt) !== null);
   const failure = finalize.error;
   const { reset } = finalize;
   useEffect(() => {
@@ -82,19 +87,9 @@ export const WorkOrderFinalClosePane = ({
   const head = (
     <div className="work-order-close-title-row">
       <h2 className="pane-title">{t.pane}</h2>
-      {!nothingToSettle && (
-        <Chip variant="status" size="sm" status={finalized ? 'idle' : 'warning'}>
-          {finalized ? t.chips.finalized : t.chips.notFinalized}
-        </Chip>
-      )}
-      {preview.data !== undefined && !preview.data.reconcileTarget && !nothingToSettle && (
-        <Chip variant="status" size="sm" status="idle">
-          {t.chips.notReconciled}
-        </Chip>
-      )}
-      {preview.data !== undefined && preview.data.materialInputScan && !cancelled && (
-        <Chip variant="status" size="sm" status="idle">
-          {t.chips.scanProcess}
+      {needsCheck && (
+        <Chip variant="status" size="sm" status="error">
+          {t.chips.needsCheck}
         </Chip>
       )}
     </div>
@@ -163,32 +158,25 @@ export const WorkOrderFinalClosePane = ({
   } else {
     const data = preview.data;
     const blockers = toFinalCloseBlockers(data);
-    const reconcileBanners = toReconcileBlockerBanners(data, cancelled);
-    const blocked = blockers.length > 0 || reconcileBanners.length > 0;
-    const auto = blocked
-      ? autoFinalizeBlockedByText(data.autoFinalizeOn, reconcileBanners)
-      : autoFinalizeText(detail.closedAt, data.autoFinalizeOn);
+    const reconcileBanners = toReconcileBlockerBanners(data);
+    const blocked = needsMaterialCheck(data);
+    const isManual = data.autoFinalizeOn === null;
     const wip = cancelled ? null : wipReconcileOf(data);
     const notTarget = notTargetTextOf(data);
     const canWrite = canFinalize && data.reconcileTarget;
-    const lastAttempt = lastAttemptText(data.lastAutoFinalizeAttempt);
-    const note = canFinalize ? auto : t.noPermission;
+    const lastError = lastErrorText(data.lastAutoFinalizeAttempt);
+    const note = canFinalize || !(blocked || isManual) ? null : t.noPermission;
     const actionBar = (
       <>
         {note !== null && (
-          <span
-            id={actionNoteId}
-            className={`work-order-close-action-note${blocked && canFinalize ? '' : ' is-info'}`}
-          >
+          <span id={actionNoteId} className="work-order-close-action-note is-info">
             {note}
           </span>
         )}
-        {canFinalize && (
+        {canFinalize && isManual && (
           <Button
             aria-describedby={
-              [blocked ? blockersId : null, note === null ? null : actionNoteId]
-                .filter((id) => id !== null)
-                .join(' ') || undefined
+              blockers.length > 0 || reconcileBanners.length > 0 ? blockersId : undefined
             }
             disabled={blocked || finalize.isSaving}
             onClick={() => {
@@ -210,10 +198,10 @@ export const WorkOrderFinalClosePane = ({
       );
     body = (
       <>
-        {lastAttempt !== null && (
+        {lastError !== null && (
           <p className="work-order-close-last-attempt">
             <Icon name="history" size={18} aria-hidden />
-            {lastAttempt}
+            {lastError}
           </p>
         )}
         {notTarget !== null && <p className="field-note">{notTarget}</p>}

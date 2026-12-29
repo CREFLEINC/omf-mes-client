@@ -29,7 +29,7 @@ const emptyFilters = {
   plannedStartTo: '',
   statusCode: '',
   judgmentCode: '',
-  autoSettle: '',
+  needsCheckOnly: false,
 };
 
 describe('toWorkOrderCloseFilterInitialization', () => {

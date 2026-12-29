@@ -26,7 +26,7 @@ describe('W/O 마감 진입 주소', () => {
         plannedStartTo: '2026-08-23',
         statusCode: 'IN_PROGRESS,SUSPENDED,CLOSED',
         judgmentCode: '',
-        autoSettle: '',
+        needsCheckOnly: false,
       },
     });
   });

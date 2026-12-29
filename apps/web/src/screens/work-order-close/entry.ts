@@ -52,7 +52,7 @@ export const readWorkOrderCloseEntry = (params: URLSearchParams): WorkOrderClose
       plannedStartTo: day,
       statusCode: ENTRY_STATUS_FILTER,
       judgmentCode: '',
-      autoSettle: '',
+      needsCheckOnly: false,
     },
   };
 };

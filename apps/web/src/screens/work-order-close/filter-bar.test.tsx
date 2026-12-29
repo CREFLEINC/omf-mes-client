@@ -16,7 +16,7 @@ const applied: WorkOrderCloseFilterValues = {
   plannedStartTo: '',
   statusCode: 'READY',
   judgmentCode: '',
-  autoSettle: '',
+  needsCheckOnly: false,
 };
 const productionOrderSource: PagedSource = {
   queryKey: ['production-orders'],
@@ -144,7 +144,7 @@ describe('WorkOrderCloseFilterBar', () => {
       productionOrderId: 'plan-a',
       plannedStartFrom: '2026-08-01',
       judgmentCode: 'UNDER',
-      autoSettle: '',
+      needsCheckOnly: false,
     };
     const { onSearch } = renderBar({ appliedFilters: filters });
 

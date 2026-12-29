@@ -223,7 +223,7 @@ describe('W-02-05 반제품 대조 — 화면(피처 018)', () => {
     });
     expect(await screen.findByText(w.match)).toBeVisible();
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: f.action })).toBeEnabled();
+      expect(screen.queryByText(f.chips.needsCheck)).not.toBeInTheDocument();
     });
   });
 });
