@@ -35,7 +35,7 @@ export const productionIssue: Translated<typeof ko.productionIssue> = {
       scan: 'Quét mà không cần chọn dòng.',
       other: 'Cùng vật tư thì lấy LOT nào cũng được.',
     },
-    scan: 'Hãy quét LOT vật tư',
+    scan: 'Hãy quét nhãn vật tư',
     scanSub: 'Không cần chọn dòng. Lấy nguyên LOT',
     picking: 'Đang lấy LOT.',
     loading: 'Đang tải phiếu xuất kho.',

@@ -1,6 +1,6 @@
 export const materialInput = {
   title: '자재 투입',
-  menuDescription: '작업 중 W/O 에 자재 LOT 투입',
+  menuDescription: '작업 중 W/O 에 자재 투입',
   amount: (qty: string, uom: string) => `${qty} ${uom}`,
 
   list: {
@@ -28,8 +28,8 @@ export const materialInput = {
   },
 
   order: {
-    scan: '자재 LOT 을 스캔해 주세요',
-    scanWithMold: '자재 LOT 이나 금형을 스캔해 주세요',
+    scan: '자재 라벨을 스캔해 주세요',
+    scanWithMold: '자재 라벨이나 금형을 스캔해 주세요',
     scanSub: '스캔하면 바로 투입 등록됩니다',
     loading: '투입 현황을 불러오는 중입니다.',
     loadFailed: '투입 현황을 불러오지 못했습니다.',

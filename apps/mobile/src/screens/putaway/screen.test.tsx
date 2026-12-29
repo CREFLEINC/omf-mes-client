@@ -247,7 +247,7 @@ const scan = (code: string) => {
 };
 
 const scanLot = async (lotNo: string) => {
-  into((await screen.findByLabelText(/LOT 라벨 스캔/)) as HTMLInputElement, lotNo);
+  into((await screen.findByLabelText(/자재 라벨 스캔/)) as HTMLInputElement, lotNo);
 };
 
 const chooseTask = async (user: ReturnType<typeof userEvent.setup>) => {
@@ -461,12 +461,12 @@ describe('적치 화면', () => {
     mount();
     await chooseTask(user);
 
-    expect(screen.queryByLabelText(/LOT 라벨 스캔/)).toBeNull();
+    expect(screen.queryByLabelText(/자재 라벨 스캔/)).toBeNull();
 
     scan('A-01-03');
     await screen.findByText('이 품목의 보관 위치입니다');
 
-    expect(await screen.findByLabelText(/LOT 라벨 스캔/)).toBeTruthy();
+    expect(await screen.findByLabelText(/자재 라벨 스캔/)).toBeTruthy();
   });
 
   it('보관 위치와 지시 LOT 이 맞으면 적치를 연다', async () => {
@@ -476,7 +476,7 @@ describe('적치 화면', () => {
 
     expect(screen.getByText(LOT_NO)).toBeTruthy();
     expect(screen.getByText('요청 LOT 과 일치합니다')).toBeTruthy();
-    expect(screen.queryByLabelText(/LOT 라벨 스캔/)).toBeNull();
+    expect(screen.queryByLabelText(/자재 라벨 스캔/)).toBeNull();
   });
 
   it('LOT 재스캔으로 스캔 칸을 다시 연다', async () => {
@@ -486,7 +486,7 @@ describe('적치 화면', () => {
 
     await user.click(screen.getByRole('button', { name: 'LOT 재스캔' }));
 
-    expect(await screen.findByLabelText(/LOT 라벨 스캔/)).toBeTruthy();
+    expect(await screen.findByLabelText(/자재 라벨 스캔/)).toBeTruthy();
     expect(screen.queryByText('요청 LOT 과 일치합니다')).toBeNull();
     expect(screen.getByRole('button', { name: '적치 완료' })).toBeDisabled();
   });
@@ -502,7 +502,7 @@ describe('적치 화면', () => {
 
     expect(await screen.findByText('이 요청의 LOT 이 아닙니다')).toBeTruthy();
     expect(screen.getByText('RM-LOT-9999')).toBeTruthy();
-    expect(screen.getByLabelText(/LOT 라벨 스캔/)).toBeTruthy();
+    expect(screen.getByLabelText(/자재 라벨 스캔/)).toBeTruthy();
     expect(screen.getByRole('button', { name: '적치 완료' })).toBeDisabled();
   });
 
@@ -514,7 +514,7 @@ describe('적치 화면', () => {
     scan('B-02-01');
 
     expect(await screen.findByText('이 품목의 보관 위치(자재 A열)가 아닙니다')).toBeTruthy();
-    expect(screen.queryByLabelText(/LOT 라벨 스캔/)).toBeNull();
+    expect(screen.queryByLabelText(/자재 라벨 스캔/)).toBeNull();
   });
 
   it('임시 적치로 넘길 때 막힌 위치는 넘기지 않는다', async () => {
@@ -579,7 +579,7 @@ describe('적치 화면', () => {
       expect(screen.queryByLabelText(/위치 코드 스캔/)).toBeNull();
     });
     expect(screen.getByRole('button', { name: '위치 재스캔' })).toBeTruthy();
-    expect(await screen.findByLabelText(/LOT 라벨 스캔/)).toBeTruthy();
+    expect(await screen.findByLabelText(/자재 라벨 스캔/)).toBeTruthy();
   });
 
   it('둘 곳이 여럿이면 그 중 아무 데나 받는다', async () => {
@@ -968,7 +968,7 @@ describe('목록 LOT 스캔으로 연 적치 지시', () => {
   });
 
   const scanListLot = async (code: string) => {
-    into((await screen.findByLabelText(/자재 LOT 스캔/)) as HTMLInputElement, code);
+    into((await screen.findByLabelText(/자재 라벨 스캔/)) as HTMLInputElement, code);
   };
 
   it('LOT 을 스캔하면 지시가 열리고 맞는 위치를 스캔하면 단추 없이 기록한다', async () => {
@@ -980,7 +980,7 @@ describe('목록 LOT 스캔으로 연 적치 지시', () => {
     await scanListLot(LOT_NO);
 
     expect(await screen.findByText('목록에서 스캔한 LOT 입니다')).toBeTruthy();
-    expect(screen.queryByLabelText(/LOT 라벨 스캔/)).toBeNull();
+    expect(screen.queryByLabelText(/자재 라벨 스캔/)).toBeNull();
     expect(screen.queryByRole('button', { name: '적치 완료' })).toBeNull();
     expect(screen.getByText('맞는 위치를 스캔하면 바로 적치됩니다')).toBeTruthy();
     expect(asked[0]?.searchParams.get('lotId')).toBe('4');
@@ -994,7 +994,7 @@ describe('목록 LOT 스캔으로 연 적치 지시', () => {
     const body = (await seen[0]!.json()) as { actualLocationId: number };
     expect(body.actualLocationId).toBe(5);
     expect(await screen.findAllByText('자재 A열에 적치했습니다')).toHaveLength(1);
-    expect(await screen.findByLabelText(/자재 LOT 스캔/)).toBeTruthy();
+    expect(await screen.findByLabelText(/자재 라벨 스캔/)).toBeTruthy();
     expect(tone.played).toBe(0);
     expect(signals()).toEqual(['confirm', 'confirm']);
   });
@@ -1094,7 +1094,7 @@ describe('목록 LOT 스캔으로 연 적치 지시', () => {
     await user.click(await screen.findByRole('button', { name: '이 위치에 적치' }));
 
     expect(await screen.findByText(messages.putaway.verdict.outsideConfirmed)).toBeTruthy();
-    into((await screen.findByLabelText(/LOT 라벨 스캔/)) as HTMLInputElement, LOT_NO);
+    into((await screen.findByLabelText(/자재 라벨 스캔/)) as HTMLInputElement, LOT_NO);
     await waitFor(() => {
       expect(screen.getByRole('button', { name: '적치 완료' })).not.toBeDisabled();
     });
@@ -1182,7 +1182,7 @@ describe('목록 LOT 스캔으로 연 적치 지시', () => {
 
     await scanListLot('A-01-03');
 
-    expect(await screen.findByText('등록되지 않은 자재 LOT 라벨입니다')).toBeTruthy();
+    expect(await screen.findByText('등록되지 않은 자재 라벨입니다')).toBeTruthy();
     expect(asked).toHaveLength(0);
   });
 });
@@ -1379,7 +1379,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
   });
 
   const scanListLot = async (code: string) => {
-    into((await screen.findByLabelText(/자재 LOT 스캔/)) as HTMLInputElement, code);
+    into((await screen.findByLabelText(/자재 라벨 스캔/)) as HTMLInputElement, code);
   };
 
   const openPending = async () => {

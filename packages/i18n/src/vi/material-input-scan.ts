@@ -50,7 +50,7 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
     notQueriedHint: 'Vui lòng chọn W/O trong danh sách W/O.',
   },
   scan: {
-    label: 'Số LOT vật tư hoặc mã khuôn',
+    label: 'Số nhãn vật tư hoặc mã khuôn',
     wipLabel: 'Số LOT bán thành phẩm',
     outcomes: {
       material: (itemWithObject: string): string => `Đã thêm ${itemWithObject}.`,
@@ -65,7 +65,7 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
       ambiguous: (count: number): string =>
         `Tìm thấy cùng lúc ${String(count)} mục. Vui lòng quét toàn bộ mã trên nhãn.`,
       notFound: (code: string): string =>
-        `Không có LOT vật tư hoặc khuôn ứng với ${code}. Vui lòng kiểm tra mã.`,
+        `Không có vật tư hoặc khuôn ứng với ${code}. Vui lòng kiểm tra mã.`,
       earlierReceived: (date: string, qty: string): string =>
         `Hãy dùng trước vật tư nhập sớm hơn. Ngày nhập hàng ${date}, tồn kho ${qty}`,
       earlierExpiry: (date: string, qty: string): string =>
@@ -118,10 +118,10 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
   },
   remaining: {
     done: 'Đã đăng ký xong toàn bộ vật tư',
-    next: 'Vui lòng quét LOT vật tư tiếp theo',
+    next: 'Vui lòng quét nhãn vật tư tiếp theo',
     sending: 'Khi quét vật tư tiếp theo, vật tư này sẽ tự động được đăng ký',
     workOrderMissing: 'Chưa chỉ định W/O. Vui lòng chọn W/O ở màn hình danh sách W/O',
-    scan: 'Vui lòng quét LOT vật tư',
+    scan: 'Vui lòng quét nhãn vật tư',
     record: (item: string): string => `Vui lòng đăng ký đưa vào ${item}`,
     recordMany: (count: number): string =>
       `Vui lòng đăng ký đưa vào ${String(count)} vật tư đã quét`,
@@ -157,7 +157,7 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
     wipOnlyBody:
       'Vật tư được nối với LOT sản xuất theo thứ tự xuất kho khi chốt vật tư đã dùng. Phải đưa vào bán thành phẩm thì mới chốt vật tư đã dùng được.',
     materialRejected: (itemWithTopic: string): string =>
-      `Công đoạn này không dùng quét nạp vật tư — vật tư đã xuất kho sẽ được ghép khi chốt vật tư đã dùng. ${itemWithTopic} là LOT vật tư.`,
+      `Công đoạn này không dùng quét nạp vật tư — vật tư đã xuất kho sẽ được ghép khi chốt vật tư đã dùng. ${itemWithTopic} là vật tư.`,
   },
   wipPick: {
     open: 'Chọn từ danh sách bán thành phẩm',

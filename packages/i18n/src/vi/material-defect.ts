@@ -2,13 +2,13 @@ export const materialDefect = {
   title: 'Đăng ký lỗi vật tư',
 
   lot: {
-    label: 'Số LOT vật tư',
+    label: 'Số nhãn vật tư',
     notFound: 'Không có LOT số này. Hãy kiểm tra lại số.',
     loadFailed: 'Không tải được LOT. Hãy kiểm tra kết nối rồi thử lại.',
     itemCode: 'Mã mặt hàng',
     itemName: 'Tên mặt hàng',
     section: 'Thông tin vật tư',
-    empty: 'Quét LOT vật tư để xem thông tin',
+    empty: 'Quét nhãn vật tư để xem thông tin',
   },
 
   code: {

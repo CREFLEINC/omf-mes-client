@@ -1451,8 +1451,8 @@ describe('자재 출고·피킹 화면', () => {
 
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
 
-    expect(await screen.findByText('분할 LOT 1개, POP 에서 라벨을 인쇄해 주세요')).toBeTruthy();
-    const block = screen.getByRole('group', { name: '원래 LOT → 분할 LOT' });
+    expect(await screen.findByText('소포장 1개, POP 에서 라벨을 인쇄해 주세요')).toBeTruthy();
+    const block = screen.getByRole('group', { name: '꺼낸 박스 → 소포장' });
     expect(within(block).getByText(SPLIT_LOT_NO)).toBeTruthy();
     expect(within(block).getByText(ORIGINAL_LOT_NO)).toBeTruthy();
     expect(within(block).getByText('ABC-123')).toBeTruthy();
@@ -1472,7 +1472,7 @@ describe('자재 출고·피킹 화면', () => {
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
 
     await screen.findByText(`출고번호 ${ISSUE_NO}`);
-    expect(screen.queryByText(/분할 LOT/u)).toBeNull();
+    expect(screen.queryByText(/POP 에서 라벨을 인쇄해 주세요/u)).toBeNull();
   });
 
   it('Q1 전송 대기로 담긴 출고는 번호 없이 「전송된 뒤 POP 에서 분할 LOT 라벨」만 말한다', async () => {
@@ -1485,7 +1485,7 @@ describe('자재 출고·피킹 화면', () => {
     await screen.findByText('출고를 전송 대기에 저장했습니다');
     expect(
       screen.getByText(
-        '부분 출고한 라인은 전송 후 분할 LOT 이 생성됩니다. 전송되면 POP 에서 분할 LOT 라벨을 인쇄해 주세요.',
+        '부분 출고한 라인은 전송 후 소포장이 생성됩니다. 전송되면 POP 에서 소포장 라벨을 인쇄해 주세요.',
       ),
     ).toBeTruthy();
     expect(screen.queryByText(SPLIT_LOT_NO)).toBeNull();
@@ -1513,7 +1513,7 @@ describe('자재 출고·피킹 화면', () => {
     await user.click(screen.getByRole('button', { name: '묶음으로 출고' }));
 
     expect(await screen.findByText(BUNDLE_NOTE)).toBeTruthy();
-    expect(screen.queryByText(/분할 LOT/u)).toBeNull();
+    expect(screen.queryByText(/POP 에서 라벨을 인쇄해 주세요/u)).toBeNull();
   });
 
   it('분할 LOT 이 없는 묶음 출고도 묶음 라벨을 안내한다', async () => {
@@ -1535,7 +1535,7 @@ describe('자재 출고·피킹 화면', () => {
 
     await screen.findByText('출고를 전송 대기에 저장했습니다');
     expect(screen.getByText(`전송되면 ${BUNDLE_NOTE}.`)).toBeTruthy();
-    expect(screen.queryByText(/분할 LOT/u)).toBeNull();
+    expect(screen.queryByText(/POP 에서 라벨을 인쇄해 주세요/u)).toBeNull();
   });
 
   it('보통 출고에는 묶음 라벨을 안내하지 않는다', async () => {
@@ -1545,7 +1545,7 @@ describe('자재 출고·피킹 화면', () => {
 
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
 
-    expect(await screen.findByText('분할 LOT 1개, POP 에서 라벨을 인쇄해 주세요')).toBeTruthy();
+    expect(await screen.findByText('소포장 1개, POP 에서 라벨을 인쇄해 주세요')).toBeTruthy();
     expect(screen.queryByText(/묶음 라벨/u)).toBeNull();
   });
 
@@ -2910,7 +2910,7 @@ describe('소포장 확인', () => {
     await user.click(await screen.findByRole('button', { name: '출고 확정 소포장 1개' }));
 
     expect(await screen.findByText(/소포장 1개를 출고했습니다/)).toBeTruthy();
-    expect(screen.queryByRole('group', { name: '원래 LOT → 분할 LOT' })).toBeNull();
+    expect(screen.queryByRole('group', { name: '꺼낸 박스 → 소포장' })).toBeNull();
   });
 
   it('소포장도 묶음으로 출고할 수 있다', async () => {

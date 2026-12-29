@@ -5,8 +5,8 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
   title: 'Nhập trả vật tư',
 
   pop: {
-    scanLabel: 'Hãy quét nhãn LOT vật tư cần trả',
-    manualLabel: 'Số LOT vật tư',
+    scanLabel: 'Hãy quét nhãn vật tư cần trả',
+    manualLabel: 'Số nhãn vật tư',
     byWorkOrder: 'Không có nhãn · Tìm theo W/O',
     listTitle: 'Vật tư cần trả',
     looking: 'Đang tìm LOT.',
@@ -35,7 +35,7 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
     qtyOver: (qty: string) => `Số lượng trả phải không quá ${qty}.`,
     qtyInteger: 'Đơn vị này không nhập số lẻ.',
     noLine: 'Chọn một LOT trong danh sách để nhập số lượng.',
-    emptyTitle: 'Hãy quét nhãn LOT vật tư cần trả',
+    emptyTitle: 'Hãy quét nhãn vật tư cần trả',
     emptyHint: 'Vật tư không có nhãn thì chọn bằng «Tìm theo W/O».',
     sum: (lines: number, totals: string) =>
       totals === '' ? `${lines} LOT` : `${lines} LOT, tổng ${totals}`,
@@ -43,7 +43,7 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
     submit: (lines: number) => (lines === 0 ? 'Nhập trả vật tư' : `Nhập trả ${lines} LOT`),
     block: {
       worker: 'Hãy xác nhận mã nhân viên.',
-      empty: 'Hãy quét LOT vật tư cần trả.',
+      empty: 'Hãy quét nhãn vật tư cần trả.',
       missingQty: 'Hãy nhập số lượng trả.',
       badQty: 'Hãy kiểm tra số lượng trả.',
       ready: 'Kiểm tra số lượng rồi nhấn nhập trả.',
@@ -68,7 +68,7 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
   },
 
   reason: {
-    NOT_RETURNABLE: 'Đây không phải LOT vật tư có thể trả — LOT này chưa từng được xuất cho W/O.',
+    NOT_RETURNABLE: 'Đây không phải vật tư có thể trả — LOT này chưa từng được xuất cho W/O.',
     NOTHING_TO_RETURN:
       'Không còn số lượng để trả. LOT này đã trả hết hoặc đã dùng hết theo sản lượng.',
     overReturnable: (qty: string) => `Vượt quá số lượng có thể trả (có thể trả ${qty})`,
@@ -80,7 +80,7 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
 
   findByWo: {
     title: 'Tìm theo W/O',
-    steps: { workOrder: '1. W/O', lot: '2. LOT vật tư', qty: '3. Số lượng' },
+    steps: { workOrder: '1. W/O', lot: '2. Vật tư', qty: '3. Số lượng' },
     search: 'Một phần số W/O',
     recent: 'Xuất gần đây',
     unprinted: (count: number) => `Chưa in nhãn ${count}`,
@@ -94,7 +94,7 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
     choose: 'Chọn',
     back: '‹ Chọn lại W/O',
     lotTable: {
-      label: 'LOT vật tư đã xuất cho W/O này',
+      label: 'Vật tư đã xuất cho W/O này',
       item: 'Mặt hàng',
       lotNo: 'Số LOT',
       issued: 'Xuất',
@@ -134,7 +134,7 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
     failedNoReason: 'Không in lại được nhãn. Hãy in lại tại Tra cứu tồn kho.',
   },
   label: {
-    title: (count: number) => `${count} LOT chưa có nhãn. Hãy in nhãn LOT vật tư`,
+    title: (count: number) => `${count} vật tư chưa có nhãn. Hãy in nhãn`,
     body: 'Đã nhận nhập trả. Các LOT này chưa có nhãn. Hãy in ngay và dán lên vật tư.',
     same: 'Cùng mẫu với nhãn gói nhỏ dùng khi xuất kho.',
     later: 'In sau',
@@ -142,7 +142,7 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
     printing: 'Đang in…',
     loading: 'Đang tải thông tin nhãn.',
     notFound: 'Không tìm thấy thông tin nhãn. Hãy in trong danh sách nhãn gói nhỏ.',
-    printed: (count: number) => `Đã in ${count} nhãn LOT vật tư.`,
+    printed: (count: number) => `Đã in ${count} nhãn vật tư.`,
     failed: (reason: string) =>
       `Không in được nhãn. ${reason} Hãy in lại trong danh sách nhãn gói nhỏ.`,
     failedNoReason: 'Không in được nhãn. Hãy in lại trong danh sách nhãn gói nhỏ.',
@@ -153,8 +153,8 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
     title: 'Nhập trả vật tư',
     menuDescription: 'Nhận vật tư trả về kho và cất vào vị trí',
     steps: { lot: 'LOT', qty: 'Số lượng', location: 'Vị trí' },
-    scan: 'Quét nhãn LOT vật tư',
-    scanSub: 'Quét LOT vật tư cần trả về kho',
+    scan: 'Quét nhãn vật tư',
+    scanSub: 'Quét nhãn vật tư cần trả về kho',
     waiting: {
       title: 'Vật tư trả từ POP sản xuất',
       count: (count: number) => `${count} mục`,
@@ -162,7 +162,7 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
       open: (code: string, name: string, lotNo: string) => `Nhập trả ${code} ${name} LOT ${lotNo}`,
       empty: 'Không có vật tư nào trả từ POP sản xuất.',
       loadFailed: 'Không tải được vật tư trả từ POP sản xuất. Hãy kiểm tra kết nối.',
-      loadCaution: 'Vẫn có thể nhập bằng cách quét nhãn LOT.',
+      loadCaution: 'Vẫn có thể nhập bằng cách quét nhãn vật tư.',
     },
     lotCard: 'LOT',
     returnable: 'Có thể trả',
@@ -201,7 +201,7 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
   },
 
   pc: {
-    scan: 'Quét số LOT vật tư cần trả',
+    scan: 'Quét số nhãn vật tư cần trả',
     workOrder: 'W/O',
     workOrderSearch: 'Số W/O, mã vật tư',
     workOrderNo: 'Số W/O',
@@ -229,7 +229,7 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
     qtyOf: (lotNo: string): string => `SL trả ${lotNo}`,
     destination: 'Nơi nhập',
     remove: 'Xóa',
-    emptyLines: 'Hãy quét số LOT vật tư hoặc chọn LOT ở trên để thêm.',
+    emptyLines: 'Hãy quét số nhãn vật tư hoặc chọn vật tư ở trên để thêm.',
     retry: 'Thử lại',
   },
 };
