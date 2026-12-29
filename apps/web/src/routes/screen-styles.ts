@@ -30,7 +30,7 @@ import '../screens/production-order/process/release-review.css';
 import '../screens/production-order/process/release-materials.css';
 import '../screens/production-order/process/review-help.css';
 import '../screens/production-order/order-import.css';
-import '../screens/production-order/process/week-sheet.css';
+import '../screens/production-order/process/week-plan-board.css';
 import '../screens/production-order/process/plan-postpone-dialog.css';
 import '../screens/production-order/process/distribution-calendar.css';
 import '../screens/production-order/process/assign-grid.css';

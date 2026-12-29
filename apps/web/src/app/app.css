@@ -37522,13 +37522,6 @@ body:has(
     linear-gradient(var(--on-semantic-info-container) 0 0) left / 4px 100% no-repeat,
     color-mix(in srgb, var(--on-semantic-info-container) 14%, var(--surface-container));
 }
-.erp-wo-plan-workspace
-  .erp-wo-week-table.is-sheet.is-sheet.is-sheet.is-sheet
-  > tbody
-  > tr
-  > th:has(.erp-wo-line-recommended) {
-  box-shadow: none;
-}
 .erp-wo-line-recommended {
   display: inline-flex;
   align-items: baseline;
@@ -43100,37 +43093,6 @@ main > .pane.notification-center-pane {
   min-width: 0;
   margin-bottom: var(--space-2);
 }
-.erp-wo-week-item {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-5);
-  min-width: 0;
-  margin: 0;
-}
-.erp-wo-week-item > div {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  min-width: 0;
-}
-.erp-wo-week-item > div:first-child {
-  flex: none;
-}
-.erp-wo-week-item dt {
-  flex: none;
-  font: var(--type-body-sm);
-  color: var(--on-surface-variant);
-}
-.erp-wo-week-item dd {
-  min-width: 0;
-  margin: 0;
-  overflow: hidden;
-  font: var(--type-title-sm);
-  font-weight: 700;
-  color: var(--on-surface);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .erp-wo-week-subhead > .erp-wo-week-legend {
   flex: none;
   margin: 0;
@@ -43173,51 +43135,6 @@ main > .pane.notification-center-pane {
 }
 .erp-wo-plan-workspace .erp-wo-week-card-quantity {
   line-height: 20px;
-}
-.erp-wo-plan-workspace .erp-wo-week-plan.is-quantity-only.is-quantity-only[data-confirmed] {
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  box-shadow: var(--elevation-1);
-}
-.erp-wo-plan-workspace
-  .erp-wo-week-plan.erp-wo-week-plan-other.is-quantity-only.is-quantity-only[data-confirmed] {
-  border-style: dashed;
-  background: var(--surface-container-low);
-  box-shadow: none;
-  opacity: 0.55;
-}
-.erp-wo-plan-workspace
-  .erp-wo-week-plan.erp-wo-week-plan-other.is-quantity-only.is-quantity-only[aria-pressed='true'] {
-  opacity: 0.85;
-}
-.erp-wo-plan-workspace .erp-wo-week-plan.is-quantity-only.is-quantity-only[aria-pressed='true'] {
-  border-color: var(--on-surface);
-  box-shadow: 0 0 0 1px var(--on-surface);
-}
-.erp-wo-plan-workspace .erp-wo-week-plan.is-quantity-only .erp-wo-week-card-bottom {
-  flex-wrap: nowrap;
-  justify-content: space-between;
-  align-items: center;
-}
-.erp-wo-week-card-dot {
-  flex: none;
-  box-sizing: border-box;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-.erp-wo-week-plan[data-confirmed='true'] .erp-wo-week-card-dot {
-  background: var(--semantic-success);
-}
-.erp-wo-week-plan[data-confirmed='false'] .erp-wo-week-card-dot {
-  border: 2px solid var(--semantic-info);
-}
-.erp-wo-week-plan-other[data-confirmed='true'] .erp-wo-week-card-dot {
-  background: var(--on-surface-variant);
-}
-.erp-wo-week-plan-other[data-confirmed='false'] .erp-wo-week-card-dot {
-  border-color: var(--on-surface-variant);
 }
 .erp-wo-week-card-quantity > strong {
   font: inherit;
@@ -43459,6 +43376,21 @@ html[lang='vi'] .erp-wo-plan-facts-table th {
 .erp-wo-week-heading > .erp-wo-week-actions {
   margin-left: auto;
 }
+.erp-wo-plan-workspace .erp-wo-week-heading.is-compact {
+  gap: var(--space-1) var(--space-3);
+  margin-bottom: 6px;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.erp-wo-week-heading.is-compact > .erp-wo-week-range {
+  margin: 0;
+}
+.erp-wo-week-heading.is-compact > .erp-wo-week-actions.is-period {
+  margin-left: 0;
+}
+.erp-wo-week-heading.is-compact .erp-wo-plan-view-switch {
+  margin-block: 0;
+}
 .erp-wo-order-overview .is-order {
   order: -3;
 }
@@ -43608,6 +43540,19 @@ html[lang='vi'] .erp-wo-plan-facts-table th {
 .process-page:has(> .process-page-head.is-compact) > .erp-wo-stage-tabs {
   margin-top: 0;
 }
+.erp-wo-stage-tabs.is-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  box-shadow: inset 0 -1px 0 0 var(--outline);
+}
+.erp-wo-stage-tabs.is-row > :first-child > [role='tablist'] {
+  box-shadow: none;
+}
+.erp-wo-stage-summary {
+  flex: 1 1 auto;
+  min-width: 0;
+}
 
 .erp-wo-plan-progress-row {
   display: flex;
@@ -43636,16 +43581,18 @@ html[lang='vi'] .erp-wo-plan-facts-table th {
   display: contents;
 }
 .erp-wo-plan-toolbar.is-merged {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-flow: row wrap;
   align-items: center;
-  column-gap: var(--space-3);
-}
-.erp-wo-plan-workspace:has(.erp-wo-plan-layout.is-side) > .erp-wo-plan-toolbar.is-merged {
-  grid-template-columns: minmax(0, 1fr) 16rem;
+  justify-content: flex-end;
+  gap: var(--space-1) var(--space-6);
 }
 .erp-wo-plan-toolbar.is-merged > .erp-wo-plan-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
+  font-size: 13px;
 }
 .erp-wo-plan-toolbar.is-merged > .erp-wo-plan-create {
   display: flex;
