@@ -16,7 +16,6 @@ import {
   receivedQtyText,
   receivesNothing,
   staysInTransit,
-  steppedLineOf,
   toDraftLines,
   toReceiptDraft,
   varianceOf,
@@ -202,27 +201,6 @@ describe('덜 받은 수량이 이동 중으로 남는 출고', () => {
     expect(staysInTransit('MATERIAL', 'PRODUCTION')).toBe(true);
     expect(staysInTransit('MATERIAL', null)).toBe(false);
     expect(staysInTransit('PRODUCTION', 'PRODUCTION')).toBe(false);
-  });
-});
-
-describe('카드 단추로 고치는 수량', () => {
-  const bag = { unitName: 'BAG', qtyPerPackage: 100 };
-  const lots = [1, 2].map((id) =>
-    line({ goodsIssueLineId: id, issuedQty: 100, receivedQty: '100' }),
-  );
-
-  it('방금 스캔한 LOT부터 포장 하나씩 줄이고, 다 줄이면 다른 LOT을 줄인다', () => {
-    expect(steppedLineOf(lots, 1, bag, -1)).toEqual({ goodsIssueLineId: 1, receivedQty: '0' });
-    expect(steppedLineOf([{ ...lots[0]!, receivedQty: '0' }, lots[1]!], 1, bag, -1)).toEqual({
-      goodsIssueLineId: 2,
-      receivedQty: '0',
-    });
-  });
-
-  it('포장 단위로 나누어떨어지지 않으면 1씩 고치고 출고 수량을 넘지 않는다', () => {
-    const loose = [{ ...lots[0]!, receivedQty: '99' }];
-    expect(steppedLineOf(loose, 1, bag, 1)).toEqual({ goodsIssueLineId: 1, receivedQty: '100' });
-    expect(steppedLineOf(lots, 1, bag, 1)).toBeNull();
   });
 });
 

@@ -50,7 +50,7 @@ import {
   type PackageUnit,
   type Progress,
 } from '../../patterns/package-qty';
-import { ProgressText, QtyStepper, WorkCard, type WorkStatus } from '../../patterns/work-card';
+import { ProgressText, QtyTotal, WorkCard, type WorkStatus } from '../../patterns/work-card';
 import { useWarehouseFacts } from '../putaway/queries';
 import { TransferArrival } from '../stock-transfer/arrival';
 import {
@@ -90,7 +90,6 @@ import {
   receivesNothing,
   shortLinesOf,
   staysInTransit,
-  steppedLineOf,
   toDraftLines,
   toReceiptDraft,
   varianceOf,
@@ -658,15 +657,6 @@ export const ShopfloorReceiptScreen = () => {
       (line) => isBlank(line) || qtyProblemOf(line) !== null || (touched(line) && isShort(line)),
     ) ||
     (placeable && placesOf(group).length > 1);
-  const stepReceived = (group: ReceiptGroup, delta: number) => {
-    const next = steppedLineOf(
-      confirmedLinesOf(group),
-      selectedId ?? currentId,
-      groupUnitOf(group, lotPackages),
-      delta < 0 ? -1 : 1,
-    );
-    if (next !== null) setReceived(next.goodsIssueLineId, next.receivedQty);
-  };
   const cardStatus = (group: ReceiptGroup): WorkStatus => {
     const prompt = placeable ? t.place.prompt : t.issue.scanPlaceholder;
     if (saveFailed)
@@ -969,25 +959,9 @@ export const ShopfloorReceiptScreen = () => {
                 pack: packTextOf(groupUnitOf(focus, lotPackages), uomOf(focus.uomId)),
               }}
             >
-              <QtyStepper
+              <QtyTotal
                 progress={groupProgressOf(focus)}
-                canMinus={confirmedLinesOf(focus).some((line) => receivedOf(line) > 0)}
-                canPlus={confirmedLinesOf(focus).some((line) => receivedOf(line) < line.issuedQty)}
-                onStep={(delta) => {
-                  stepReceived(focus, delta);
-                }}
-                field={
-                  confirmedLinesOf(focus).length === 0 ? undefined : (
-                    <button
-                      type="button"
-                      className="qty-stepper__open"
-                      aria-label={t.lines.receivedLabel(codeOf(focus))}
-                      onClick={() => {
-                        openGroup(focus);
-                      }}
-                    />
-                  )
-                }
+                idle={confirmedLinesOf(focus).length === 0}
               />
             </WorkCard>
           )}

@@ -2,7 +2,7 @@ import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
 import { createIdempotencyKey, joinSummary, type OutboxDraft } from '../../patterns/outbox';
-import { countedUnitOf, formatPackQty, tidy, type PackageUnit } from '../../patterns/package-qty';
+import { formatPackQty, type PackageUnit } from '../../patterns/package-qty';
 import { plantToday } from '../../patterns/plant-time';
 import { NO_PLACES, type LinePlaces } from './placing';
 
@@ -145,35 +145,6 @@ export const groupUnitOf = (
     )
     ? first
     : null;
-};
-
-export const steppedLineOf = (
-  confirmed: readonly DraftLine[],
-  currentId: number | null,
-  unit: PackageUnit | null,
-  delta: 1 | -1,
-): { goodsIssueLineId: number; receivedQty: string } | null => {
-  const counted = countedUnitOf(
-    unit,
-    confirmed.flatMap((line) => [receivedOf(line), line.issuedQty]),
-  );
-  const step = counted === null ? 1 : counted.qtyPerPackage;
-  const ordered = [
-    ...confirmed.filter((line) => line.goodsIssueLineId === currentId),
-    ...confirmed.filter((line) => line.goodsIssueLineId !== currentId).reverse(),
-  ];
-  const target = ordered.find((line) =>
-    delta < 0 ? receivedOf(line) > 0 : receivedOf(line) < line.issuedQty,
-  );
-
-  return target === undefined
-    ? null
-    : {
-        goodsIssueLineId: target.goodsIssueLineId,
-        receivedQty: String(
-          Math.min(target.issuedQty, Math.max(0, tidy(receivedOf(target) + delta * step))),
-        ),
-      };
 };
 
 export const receivesNothing = (lines: readonly DraftLine[]): boolean =>
