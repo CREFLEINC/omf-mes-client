@@ -35,7 +35,11 @@ const entries: SequenceEntry[] = [
     quantity: 600,
     unit: 'EA',
     selected: false,
-    schedule: schedule({}),
+    schedule: schedule({ setupMinutes: 120 }),
+    setup: [
+      { kind: 'mold', seconds: 3600 },
+      { kind: 'purge', seconds: 3600 },
+    ],
   },
   {
     key: 'b',
@@ -49,6 +53,7 @@ const entries: SequenceEntry[] = [
       exceedsShift: true,
       expectedEndAt: '2026-12-30T01:00:00+07:00',
     }),
+    setup: [{ kind: 'setup', seconds: 5400 }],
   },
   {
     key: 'c',
@@ -58,6 +63,7 @@ const entries: SequenceEntry[] = [
     unit: 'EA',
     selected: false,
     schedule: undefined,
+    setup: [],
   },
 ];
 
@@ -68,6 +74,7 @@ const Panel = (patch: Partial<Parameters<typeof PlanSequence>[0]>) => (
     where="사출 28호기, 12.29 DAY 06:00~18:00"
     date="2026-12-29"
     shift={undefined}
+    breaks={[]}
     entries={entries}
     failed={false}
     moving={false}
@@ -110,6 +117,21 @@ it('저장한 계획의 예상 시각과 경고를 보이고, 순서를 앞뒤�
   expect(screen.getByRole('button', { name: '2번 AD-2 순서 뒤로' })).toBeDisabled();
   await userEvent.click(screen.getByRole('button', { name: '2번 AD-2 순서 앞으로' }));
   expect(onMove).toHaveBeenCalledWith(2, -1);
+});
+
+it('준비 시간을 금형 교체, 퍼징, 휴식으로 나누고 직접 입력한 시간은 나누지 않는다', () => {
+  const at = (time: string) => Date.parse(`2026-12-29T${time}:00Z`) / 1000;
+  show({ breaks: [{ from: at('08:00'), to: at('08:30') }] });
+  const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent);
+  expect(headers.slice(4, 7)).toEqual(['금형 교체', '퍼징', '휴식']);
+  const cellsOf = (row: HTMLElement) =>
+    within(row)
+      .getAllByRole('cell')
+      .map((cell) => cell.textContent);
+  const [, first, second, draft] = screen.getAllByRole('row');
+  expect(cellsOf(first!).slice(4, 7)).toEqual(['60분', '60분', '30분']);
+  expect(cellsOf(second!).slice(4, 6)).toEqual(['직접 입력 90분', '30분']);
+  expect(cellsOf(draft!).slice(4, 7)).toEqual(['', '', '']);
 });
 
 it('저장하지 않은 변경이 있으면 순서를 옮길 수 없다', () => {

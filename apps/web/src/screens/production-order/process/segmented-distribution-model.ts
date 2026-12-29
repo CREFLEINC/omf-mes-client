@@ -98,17 +98,21 @@ export interface SegmentPreview {
   orders: { id: string; label: string; unit: string; added: number; pending: number }[];
   cells: DistributionCell[];
 }
+export type DayOverride = 'REST' | 'WORK';
 export interface CalendarDay {
   date: string;
   statusCode: string;
+  override?: DayOverride;
   capacityQty?: number;
   shifts?: readonly { shiftId: number; availableSeconds: number; capacityQty?: number }[];
 }
 export type CalendarDays = ReadonlyMap<string, readonly CalendarDay[]>;
 
 export const isRestDay = (date: string, day: CalendarDay | undefined) =>
-  day?.statusCode === 'HOLIDAY' ||
-  (day?.statusCode === 'UNDETERMINED' && new Date(`${date}T00:00:00Z`).getUTCDay() === 0);
+  day?.override === undefined
+    ? day?.statusCode === 'HOLIDAY' ||
+      (day?.statusCode === 'UNDETERMINED' && new Date(`${date}T00:00:00Z`).getUTCDay() === 0)
+    : day.override === 'REST';
 
 export interface LineChangeover {
   moldId: number | null;
@@ -557,7 +561,7 @@ const slotsOf = (
         shift,
         shiftId,
         ...spanOf(date, shiftId),
-        holiday: !segment.includeHolidays && isRestDay(date, day),
+        holiday: day?.override === 'REST' || (!segment.includeHolidays && isRestDay(date, day)),
         availableSeconds:
           day === undefined
             ? undefined
@@ -968,12 +972,9 @@ export const previewSegments = (
           productionSeconds:
             cycle === null ? null : ((quantity / SCALE) * cycle.seconds) / cycle.qty,
         });
+      const day = calendar?.find((item) => item.date === slot.date);
       const holidayIncluded =
-        segment.includeHolidays &&
-        isRestDay(
-          slot.date,
-          calendar?.find((day) => day.date === slot.date),
-        );
+        day?.override === 'WORK' || (segment.includeHolidays && isRestDay(slot.date, day));
       generated.set(key, {
         owner: target.id,
         date: slot.date,

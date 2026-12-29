@@ -67,6 +67,7 @@ const entry = (planId: number, code: string): SequenceEntry => ({
   unit: 'EA',
   selected: planId === 1,
   schedule: undefined,
+  setup: [],
 });
 
 const show = (patch: Partial<PlanPartsData> = {}) => {
@@ -76,6 +77,7 @@ const show = (patch: Partial<PlanPartsData> = {}) => {
       where="조립 1라인"
       date="2026-12-30"
       shift={undefined}
+      breaks={[]}
       entries={[entry(1, 'FG-1'), entry(2, 'FG-2')]}
       failed={false}
       moving={false}

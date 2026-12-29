@@ -499,6 +499,36 @@ describe('표준 C/T 자동 분배 상한', () => {
     ],
   ]);
 
+  it('지정한 휴일은 휴일 포함 조건에서도 비우고, 해제한 휴일은 사용자가 고른 날짜로 채운다', () => {
+    const chosen = new Map([
+      [
+        '1',
+        calendar
+          .get('1')!
+          .map((day) =>
+            day.date === '2026-11-02'
+              ? { ...day, override: 'REST' as const }
+              : day.date === '2026-11-03'
+                ? { ...day, override: 'WORK' as const }
+                : day,
+          ),
+      ],
+    ]);
+    const draftsOf = (includeHolidays: boolean) =>
+      previewSegments(
+        capped,
+        [segment({ end: '2026-11-05', includeHolidays })],
+        [],
+        chosen,
+      ).drafts.map((row) => [row.planDate, row.plannedQty, row.planDateSourceCode]);
+    const expected = [
+      ['2026-11-03', '6', 'USER'],
+      ['2026-11-04', '4', 'SYSTEM'],
+    ];
+    expect(draftsOf(false)).toEqual(expected);
+    expect(draftsOf(true)).toEqual(expected);
+  });
+
   it('계획이 있는 날과 휴일을 건너 다음 근무일로 이월한다', () => {
     const result = previewSegments(
       capped,

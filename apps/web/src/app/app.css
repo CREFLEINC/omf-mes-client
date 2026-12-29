@@ -45107,6 +45107,12 @@ dialog.stock-adjust-dialog [class*='_listbox_'] {
 .erp-wo-month-weeks > th {
   padding: 0 var(--space-1);
 }
+.erp-wo-month-head:has(> .erp-wo-month-week-name) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  height: 1lh;
+}
 .erp-wo-month-week-name {
   color: var(--on-surface);
   font-weight: 700;

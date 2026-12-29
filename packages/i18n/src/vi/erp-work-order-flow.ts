@@ -561,6 +561,7 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
         INVALID_SETUP_MINUTES: 'Hãy nhập số nguyên từ 0 đến 1440.',
       },
       remove: (rowName: string): string => `Xóa ${rowName}`,
+      removeConfirm: (rowName: string): string => `Xác nhận xóa ${rowName}`,
       removeShort: 'Xóa',
       failedTitle: 'Không lưu được kế hoạch',
       empty: 'Chưa có kế hoạch sản xuất nào được đăng ký',

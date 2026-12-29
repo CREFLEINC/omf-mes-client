@@ -556,6 +556,7 @@ export const erpWorkOrderFlow = {
         INVALID_SETUP_MINUTES: '0 ~ 1440 사이의 정수를 입력해 주세요.',
       },
       remove: (rowName: string): string => `${rowName} 삭제`,
+      removeConfirm: (rowName: string): string => `${rowName} 삭제 확인`,
       removeShort: '삭제',
       failedTitle: '계획을 저장하지 못했습니다',
       empty: '등록된 생산계획이 없습니다',

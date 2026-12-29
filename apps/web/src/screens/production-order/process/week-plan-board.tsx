@@ -5,6 +5,8 @@ import { Fragment, type ReactNode } from 'react';
 
 import { useColumnWidths } from '../../../patterns/column-resize';
 import { CutHint } from '../../../patterns/cut-hint';
+import { PlanHint } from './plan-hint';
+import { RemovablePlan, type PlanRemoval } from './plan-remove';
 import { formatQty } from './process-model';
 
 const LINE_COL = 116;
@@ -222,19 +224,22 @@ export const WeekPlanBoard = ({
 };
 
 interface PlanTextProps {
-  code?: string | undefined;
+  code: string;
+  unit: string;
+  showCode?: boolean;
   quantity: string;
   sequence?: number | undefined;
   shift?: string | undefined;
 }
 
-const PlanText = ({ code, quantity, sequence, shift }: PlanTextProps) => (
+const PlanText = ({ code, showCode = true, quantity, unit, sequence, shift }: PlanTextProps) => (
   <>
-    {code !== undefined && <span className="erp-wo-board-code">{code}</span>}
+    {showCode && <span className="erp-wo-board-code">{code}</span>}
     <span className="erp-wo-board-quantity">
       {sequence !== undefined && <span className="erp-wo-board-order">{sequence}</span>}
       {shift !== undefined && <span className="erp-wo-board-shift">{shift}</span>}
       <b>{quantity}</b>
+      {unit !== '' && <span className="erp-wo-board-unit">{unit}</span>}
     </span>
   </>
 );
@@ -246,6 +251,8 @@ export const BoardPlan = ({
   label,
   controls,
   onSelect,
+  removal,
+  showCode = true,
   ...plan
 }: PlanTextProps & {
   confirmed: boolean;
@@ -254,34 +261,32 @@ export const BoardPlan = ({
   label: string;
   controls: string;
   onSelect: () => void;
+  removal?: PlanRemoval | undefined;
 }) => (
-  <button
-    type="button"
-    className={classes(
-      'erp-wo-board-plan',
-      plan.code !== undefined && 'is-other',
-      over && 'is-over',
-    )}
-    aria-label={label}
-    aria-pressed={selected}
-    aria-controls={controls}
-    data-confirmed={confirmed}
-    onClick={onSelect}
-  >
-    <PlanText {...plan} />
-  </button>
+  <RemovablePlan removal={removal}>
+    <button
+      type="button"
+      className={classes('erp-wo-board-plan', showCode && 'is-other', over && 'is-over')}
+      aria-label={label}
+      aria-pressed={selected}
+      aria-controls={controls}
+      data-confirmed={confirmed}
+      onClick={onSelect}
+    >
+      <PlanHint code={plan.code} quantity={plan.quantity} unit={plan.unit}>
+        <PlanText showCode={showCode} {...plan} />
+      </PlanHint>
+    </button>
+  </RemovablePlan>
 );
 
-export const BoardOtherPlan = ({
-  over,
-  hint,
-  ...plan
-}: PlanTextProps & { over: boolean; hint: string }) => (
-  <CutHint
+export const BoardOtherPlan = ({ over, ...plan }: PlanTextProps & { over: boolean }) => (
+  <PlanHint
+    code={plan.code}
+    quantity={plan.quantity}
+    unit={plan.unit}
     className={classes('erp-wo-board-plan is-other', over && 'is-over') ?? ''}
-    text={hint}
-    always
   >
     <PlanText {...plan} />
-  </CutHint>
+  </PlanHint>
 );

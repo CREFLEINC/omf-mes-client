@@ -241,6 +241,7 @@ it('한 품목의 주간 표는 라인마다 한 줄이고, 순서 번호는 한
       failures={[]}
       onAdd={() => {}}
       onAddAt={onAddAt}
+      contextUnitLabelOf={() => 'KG'}
       onChange={() => {}}
       onRemove={() => {}}
     />,
@@ -253,7 +254,7 @@ it('한 품목의 주간 표는 라인마다 한 줄이고, 순서 번호는 한
   expect(within(board).getAllByRole('rowheader', { name: /^라인/ })).toHaveLength(2);
   await waitFor(() => expect(lineA.querySelectorAll('.erp-wo-board-plan')).toHaveLength(4));
   const quantities = [...lineA.querySelectorAll('.erp-wo-board-quantity')];
-  expect(quantities.map((cell) => cell.textContent)).toEqual(['200', '120', '1120', '240']);
+  expect(quantities.map((cell) => cell.textContent)).toEqual(['200EA', '120KG', '1120KG', '240KG']);
   expect([...lineA.querySelectorAll('.erp-wo-board-order')].map((no) => no.textContent)).toEqual([
     '1',
     '2',
@@ -345,4 +346,108 @@ it('생산 라인 유형으로 표의 라인과 일 합계를 함께 거른다',
 
   await user.click(filter.getByRole('button', { name: '전체' }));
   expect(lineNames()).toEqual(['라인 A', '라인 B']);
+});
+
+it('계획 칸에 마우스를 올리면 품목코드, 규격, 수량과 단위를 세 줄로 보인다', async () => {
+  const user = userEvent.setup();
+  const server = boardServer([otherPlan({})]);
+  const specs: Record<string, string | null> = { 'ITEM-1': 'SPEC-1', 'ITEM-9': null };
+  const fetch = vi.fn(async (request: Request) => {
+    const url = new URL(request.url);
+    const codes = url.searchParams.get('itemCodes')?.split(',') ?? [];
+    return url.pathname === '/mdm/item-texts' && codes.length > 0
+      ? jsonResponse({
+          items: codes.map((itemCode, index) => ({
+            itemId: index + 1,
+            itemCode,
+            itemName: itemCode,
+            itemSpec: specs[itemCode] ?? null,
+          })),
+        })
+      : server(request);
+  });
+  renderWithProviders(
+    <PlanStep
+      rows={initialRows().map((row) => ({ ...row, draft: { ...row.draft, plannedShiftId: '41' } }))}
+      boardItem={{ code: 'ITEM-9', name: '계획 품목' }}
+      contextUnitLabelOf={() => 'KG'}
+      orderQty={300}
+      confirmedQty={0}
+      uomLabel="EA"
+      plantId={7}
+      currentOrderIds={[42]}
+      lines={[{ id: 31, code: 'LN-31', name: '라인 A' }]}
+      statusNameOf={(value) => value}
+      disabled={false}
+      failures={[]}
+      onAdd={() => {}}
+      onAddAt={() => {}}
+      onChange={() => {}}
+      onRemove={() => {}}
+    />,
+    { fetch },
+  );
+  await screen.findAllByRole('columnheader', { name: 'DAY' });
+  const board = document.querySelector('.erp-wo-week-board') as HTMLElement;
+  await waitFor(() => expect(board.querySelectorAll('.erp-wo-board-plan')).toHaveLength(2));
+  const [own, other] = [...board.querySelectorAll('.erp-wo-board-quantity')];
+
+  await user.hover(other!);
+  await waitFor(() =>
+    expect(screen.getByRole('tooltip').textContent).toBe('ITEM-1\nSPEC-1\n120 KG'),
+  );
+  await user.hover(own!);
+  await waitFor(() => expect(screen.getByRole('tooltip').textContent).toBe('ITEM-9\n—\n200 EA'));
+});
+
+it('칸의 삭제 버튼은 저장 전 계획을 바로, 저장한 계획은 한 번 더 눌러야 지우고 확정한 계획에는 없다', async () => {
+  const user = userEvent.setup();
+  const onRemove = vi.fn();
+  const base = initialRows()[0]!;
+  const rowOf = (key: string, planDate: string, patch: Partial<typeof base>) => ({
+    ...base,
+    ...patch,
+    key,
+    draft: { ...base.draft, planDate, plannedShiftId: '41' },
+  });
+  renderWithProviders(
+    <PlanStep
+      rows={[
+        rowOf('new-1', '2026-11-02', {}),
+        rowOf('saved', '2026-11-03', { productionPlanId: 11, planNo: 'PP-11' }),
+        rowOf('confirmed', '2026-11-04', {
+          productionPlanId: 12,
+          planNo: 'PP-12',
+          confirmed: true,
+        }),
+      ]}
+      boardItem={{ code: 'ITEM-9', name: '계획 품목' }}
+      orderQty={900}
+      confirmedQty={0}
+      uomLabel="EA"
+      plantId={7}
+      lines={[{ id: 31, code: 'LN-31', name: '라인 A' }]}
+      statusNameOf={(value) => value}
+      disabled={false}
+      failures={[]}
+      onAdd={() => {}}
+      onChange={() => {}}
+      onRemove={onRemove}
+    />,
+    { fetch: boardServer([]) },
+  );
+  await screen.findAllByRole('columnheader', { name: 'DAY' });
+  await user.click(screen.getByRole('button', { name: `${t.newRow(1)} 200 EA 삭제` }));
+  expect(onRemove).toHaveBeenLastCalledWith(expect.objectContaining({ key: 'new-1' }));
+
+  await user.click(screen.getByRole('button', { name: 'PP-11 200 EA 삭제' }));
+  expect(onRemove).toHaveBeenCalledTimes(1);
+  await user.keyboard('{Escape}');
+  await user.click(screen.getByRole('button', { name: 'PP-11 200 EA 삭제' }));
+  expect(onRemove).toHaveBeenCalledTimes(1);
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  await user.click(screen.getByRole('button', { name: 'PP-11 200 EA 삭제 확인' }));
+  expect(onRemove).toHaveBeenLastCalledWith(expect.objectContaining({ key: 'saved' }));
+
+  expect(screen.queryByRole('button', { name: /^PP-12 .*삭제/ })).toBeNull();
 });

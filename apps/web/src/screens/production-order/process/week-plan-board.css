@@ -144,7 +144,9 @@ button.erp-wo-board-plan {
 button.erp-wo-board-plan:hover {
   background: var(--state-hover-neutral);
 }
-.erp-wo-board-plan + .erp-wo-board-plan {
+.erp-wo-week-board
+  :is(.erp-wo-board-plan, .erp-wo-plan-removable)
+  + :is(.erp-wo-board-plan, .erp-wo-plan-removable) {
   border-top: 1px solid var(--outline-variant);
 }
 .erp-wo-board-plan.is-other,
@@ -186,9 +188,11 @@ button.erp-wo-board-plan.is-over:hover {
 }
 .erp-wo-board-quantity > b {
   margin-left: auto;
-}
-.erp-wo-board-quantity > b {
   font-weight: 700;
+}
+.erp-wo-board-quantity > .erp-wo-board-unit {
+  margin-left: 3px;
+  font-size: 11px;
 }
 .erp-wo-board-plan.is-other .erp-wo-board-quantity > b {
   font-weight: 400;
@@ -203,7 +207,7 @@ button.erp-wo-board-plan.is-over:hover {
   height: 23px;
   border-radius: 0;
 }
-.erp-wo-week-board .erp-wo-board-plan ~ .erp-wo-slot-add {
+.erp-wo-week-board :is(.erp-wo-board-plan, .erp-wo-plan-removable) ~ .erp-wo-slot-add {
   position: absolute;
   bottom: 2px;
   left: 2px;
@@ -211,8 +215,22 @@ button.erp-wo-board-plan.is-over:hover {
   height: 18px;
   border-radius: 4px;
 }
-.erp-wo-week-board .erp-wo-board-plan + .erp-wo-board-plan ~ .erp-wo-slot-add {
+.erp-wo-week-board
+  :is(.erp-wo-board-plan, .erp-wo-plan-removable)
+  + :is(.erp-wo-board-plan, .erp-wo-plan-removable)
+  ~ .erp-wo-slot-add {
   left: 18px;
+}
+.erp-wo-plan-workspace :is(.erp-wo-board-plan, .erp-wo-month-chip) {
+  position: relative;
+}
+.erp-wo-plan-hint::before {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+.erp-wo-board-plan > .erp-wo-plan-hint {
+  display: block;
 }
 @container (max-width: 1560px) {
   .erp-wo-board-plan {
