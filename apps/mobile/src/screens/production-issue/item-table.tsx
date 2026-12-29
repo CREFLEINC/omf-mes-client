@@ -37,24 +37,16 @@ export const ItemTable = ({
         <colgroup>
           <col className="pissue-table__col-mark" />
           <col />
-          <col className="pissue-table__col-qty" />
-          <col className="pissue-table__col-qty" />
-          <col className="pissue-table__col-qty" />
+          <col className="pissue-table__col-place" />
+          <col className="pissue-table__col-picked" />
         </colgroup>
         <thead>
           <tr>
-            <th scope="col">
-              <span className="pissue-table__hidden">No</span>
-            </th>
+            <th scope="col">No</th>
             <th scope="col">{s.item}</th>
-            <th scope="col" className="pissue-table__num">
-              {s.minimumMove}
-            </th>
+            <th scope="col">{t.lotSheet.location}</th>
             <th scope="col" className="pissue-table__num">
               {s.picked}
-            </th>
-            <th scope="col" className="pissue-table__num">
-              {s.remaining}
             </th>
           </tr>
         </thead>
@@ -92,6 +84,7 @@ const ItemRows = ({
   onOpenLot: (lot: LotRow) => void;
 }) => {
   const s = t.summary;
+  const first = row.locations[0];
   const status = row.noLotLeft ? s.noLotLeft : row.fullyPicked ? s.fullyPicked : null;
 
   return (
@@ -112,34 +105,27 @@ const ItemRows = ({
         </td>
         <td className="pissue-table__name">
           <FitName className="pissue-table__code" text={row.itemCode} min={10} lines={1} plain />
+          <span className="pissue-table__item-name">{row.itemName}</span>
         </td>
-        <td className="pissue-table__num">{qtyText(row.minimumMove)}</td>
-        <td className="pissue-table__num">{qtyText(row.picked)}</td>
-        <td className="pissue-table__num">{qtyText(row.moveLeft)}</td>
+        <td className="pissue-table__place">
+          {first === undefined ? null : placeNameOf(first)}
+          {row.locations.length < 2 ? null : (
+            <small className="pissue-table__more">{s.morePlaces(row.locations.length - 1)}</small>
+          )}
+        </td>
+        <td className="pissue-table__num">
+          <span className="pissue-table__done">{qtyText(row.picked)}</span>
+          <span className="pissue-table__goal">
+            /{qtyText(row.minimumMove)} {row.uomCode}
+          </span>
+        </td>
       </tr>
       {picked.map((lot) => (
         <LotLine key={lot.lotId} lot={lot} label={labelOf(lot)} picked onOpen={onOpenLot} />
       ))}
-      {row.locations.map((location) => (
-        <LocationLine key={location.locationId} place={placeNameOf(location)} qty={location.qty} />
-      ))}
     </>
   );
 };
-
-const LocationLine = ({ place, qty }: { place: string; qty: number }) => (
-  <tr className="pissue-table__lot pissue-table__guide" aria-label={t.guide.label(place)}>
-    <td className="pissue-table__mark">
-      <span role="img" aria-label={t.guide.mark}>
-        <Icon name="location_on" size={18} />
-      </span>
-    </td>
-    <td className="pissue-table__place" colSpan={3}>
-      {place}
-    </td>
-    <td className="pissue-table__num">{qtyText(qty)}</td>
-  </tr>
-);
 
 const LotLine = ({
   lot,
@@ -181,9 +167,7 @@ const LotLine = ({
         </span>
       </button>
     </td>
-    <td className="pissue-table__place" colSpan={2}>
-      {lot.locations}
-    </td>
+    <td className="pissue-table__place">{lot.locations}</td>
     <td className="pissue-table__num">{qtyText(lot.qty)}</td>
   </tr>
 );

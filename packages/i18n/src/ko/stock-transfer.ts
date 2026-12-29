@@ -97,7 +97,7 @@ export const stockTransfer = {
   },
   another: '다음 이동',
   result: {
-    added: (itemCode: string, qty: string) => `${itemCode} ${qty} 반출 목록에 추가했습니다`,
+    added: '담음',
     duplicate: (no: number) => `이미 추가된 자재입니다 (No ${String(no)})`,
   },
   tally: {
@@ -105,6 +105,7 @@ export const stockTransfer = {
     total: (count: number) => `${String(count)}건`,
     columns: { no: 'No', item: '품목', qty: '수량' },
     open: (itemCode: string, lotNo: string) => `${itemCode} ${lotNo} 열기`,
+    editQty: (name: string, qty: string) => `${name} 수량 ${qty} 고치기`,
   },
   sheet: {
     title: '반출 LOT',

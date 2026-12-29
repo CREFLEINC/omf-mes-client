@@ -101,7 +101,7 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
   },
   another: 'Lượt chuyển tiếp theo',
   result: {
-    added: (itemCode: string, qty: string) => `Đã thêm ${itemCode} ${qty} vào danh sách xuất`,
+    added: 'Đã thêm',
     duplicate: (no: number) => `Vật tư này đã được thêm (No ${String(no)})`,
   },
   tally: {
@@ -109,6 +109,7 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
     total: (count: number) => `${String(count)}`,
     columns: { no: 'No', item: 'Mặt hàng', qty: 'Số lượng' },
     open: (itemCode: string, lotNo: string) => `Mở ${itemCode} ${lotNo}`,
+    editQty: (name: string, qty: string) => `Sửa số lượng ${name} ${qty}`,
   },
   sheet: {
     title: 'LOT xuất',

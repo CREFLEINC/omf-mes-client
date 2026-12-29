@@ -1,4 +1,4 @@
-import { AlertBanner, Chip, Icon, Select } from '@crefle/web-ui';
+import { IconButton, AlertBanner, Chip, Icon, Select } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -19,7 +19,7 @@ import { RejectedNotice } from '../../patterns/rejected-notice';
 import { useScanField } from '../../patterns/use-scan-field';
 import { ScanZone } from '../../patterns/scan-zone';
 import { TASK_FACTS, TaskRoute } from '../../patterns/task-facts';
-import { TaskHeader } from '../../patterns/task-header';
+import { QtyAmount, WorkCard } from '../../patterns/work-card';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { useWorkerId } from '../../patterns/workers';
@@ -783,45 +783,25 @@ export const PutawayScreen = () => {
         </section>
       ) : (
         <>
-          <TaskHeader
-            fields={[
-              {
-                label: t.tasks.itemLabel,
-                value:
-                  itemLabels.get(task.itemId)?.itemCode ?? referenceLabel(itemCode(task.itemId)),
-                strong: true,
-              },
-              ...(itemLabels.get(task.itemId) === undefined
-                ? []
-                : [
-                    {
-                      label: t.tasks.itemNameLabel,
-                      value: itemLabels.get(task.itemId)?.itemName ?? '',
-                      caption: true,
-                    },
-                  ]),
-              { label: t.tasks.qtyLabel, value: `${String(task.taskQty)} ${uomOf(task.uomId)}` },
-              ...(lotNo.data === undefined
-                ? []
-                : [{ label: t.lot.legend, value: t.lot.expected(lotNo.data), code: true }]),
-            ]}
-            step={{ index: byLot || locationSettled ? 2 : 1, total: 2 }}
-            action={{
-              icon: 'list',
-              label: t.tasks.change,
-              onClick: closeTask,
+          <WorkCard
+            label={itemLabels.get(task.itemId)?.itemCode ?? referenceLabel(itemCode(task.itemId))}
+            status={{
+              tone: 'idle',
+              title: byLot || !locationSettled ? t.location.legend : t.lot.legend,
             }}
-            details={
-              <>
-                <p className="putaway__note">{`${t.tasks.taskNoLabel} ${task.putawayTaskNo}`}</p>
-                {task.allowedLocations.length < 2 ? null : (
-                  <p className="putaway__note">
-                    {t.tasks.allowedAll(task.allowedLocations.map(allowedNameOf).join(', '))}
-                  </p>
-                )}
-              </>
+            action={
+              <IconButton icon="list" size="md" aria-label={t.tasks.change} onClick={closeTask} />
             }
+            item={{
+              code: itemLabels.get(task.itemId)?.itemCode ?? referenceLabel(itemCode(task.itemId)),
+              name: itemLabels.get(task.itemId)?.itemName ?? '',
+              lot:
+                lotNo.data === undefined ? null : (
+                  <span data-full-lot={lotNo.data}>{t.lot.expected(lotNo.data)}</span>
+                ),
+            }}
           >
+            <QtyAmount qty={task.taskQty} unitName={uomOf(task.uomId)} />
             <TaskRoute
               from={
                 placeOf(task.fromLocationId) === ''
@@ -835,7 +815,12 @@ export const PutawayScreen = () => {
               }
               missing={t.tasks.anywhere}
             />
-          </TaskHeader>
+            {task.allowedLocations.length < 2 ? null : (
+              <p className="putaway__note">
+                {t.tasks.allowedAll(task.allowedLocations.map(allowedNameOf).join(', '))}
+              </p>
+            )}
+          </WorkCard>
 
           {!byLot || scannedLot === null ? null : (
             <section className="putaway__section">

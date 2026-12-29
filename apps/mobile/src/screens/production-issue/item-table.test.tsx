@@ -63,7 +63,7 @@ describe('M-01-16 자재 · LOT 표', () => {
     expect(statusOf('OPEN')).toBeNull();
   });
 
-  it('자재 줄 아래에 그 자재의 피킹한 LOT(✓) 다음 위치 안내가 붙는다', () => {
+  it('자재 줄 아래에 그 자재의 피킹한 LOT(✓) 을 두고, 위치는 자재 줄에 보인다', () => {
     render(
       <ItemTable
         rows={[
@@ -89,11 +89,12 @@ describe('M-01-16 자재 · LOT 표', () => {
       .getAllByRole('row')
       .slice(1)
       .map((each) => each.getAttribute('aria-label') ?? each.querySelector('button')?.textContent);
-    expect(order).toEqual(['A', 'ML-A', t.guide.label('B-01'), 'B', t.guide.label('A-07')]);
+    expect(order).toEqual(['A', 'ML-A', 'B']);
     const picked = screen.getByRole('button', { name: t.lotSheet.open('ML-A') }).closest('tr');
     expect(picked).toHaveAttribute('data-picked', 'true');
     expect(picked).toHaveTextContent('L1-03');
-    expect(screen.getByRole('row', { name: t.guide.label('B-01') })).toHaveTextContent('60');
+    expect(screen.getByRole('row', { name: 'A' })).toHaveTextContent('B-01');
+    expect(screen.getByRole('row', { name: 'B' })).toHaveTextContent('A-07');
     expect(screen.queryByRole('button', { name: t.lotSheet.open('L2-01') })).toBeNull();
   });
 

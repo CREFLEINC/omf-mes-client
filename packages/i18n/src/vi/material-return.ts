@@ -164,7 +164,7 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
       loadFailed: 'Không tải được vật tư trả từ POP sản xuất. Hãy kiểm tra kết nối.',
       loadCaution: 'Vẫn có thể nhập bằng cách quét nhãn vật tư.',
     },
-    lotCard: 'LOT',
+    lotChosen: 'LOT trả lại',
     returnable: 'Có thể trả',
     returnableOf: (qty: string) => `Có thể trả ${qty}`,
     left: 'Còn lại',

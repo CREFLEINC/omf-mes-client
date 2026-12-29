@@ -27,7 +27,6 @@ export const materialInputKeys = {
   board: (workOrderId: number | null) => [...ALL_KEY, 'board', workOrderId] as const,
   order: (workOrderId: number | null) => [...ALL_KEY, 'order', workOrderId] as const,
   mold: (moldId: number | null) => [...ALL_KEY, 'mold', moldId] as const,
-  itemSpec: (itemId: number | null) => [...ALL_KEY, 'item-spec', itemId] as const,
 };
 
 const fetchOrders = async (client: Client, signal?: AbortSignal): Promise<WorkOrder[]> => {
@@ -105,21 +104,6 @@ export const usePlannedMold = (moldId: number | null): UseQueryResult<Mold> => {
       );
 
       return data.mold;
-    },
-  });
-};
-
-export const useItemSpec = (itemId: number | null): UseQueryResult<string> => {
-  const { client } = useApiClient();
-
-  return useQuery({
-    queryKey: materialInputKeys.itemSpec(itemId),
-    enabled: itemId !== null,
-    staleTime: 300_000,
-    queryFn: async () => {
-      const data = await runRequest(() => getItem(client, itemId ?? 0));
-
-      return data.item.erpSpec?.trim() ?? '';
     },
   });
 };

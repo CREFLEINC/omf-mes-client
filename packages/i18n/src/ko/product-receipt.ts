@@ -89,7 +89,7 @@ export const productReceipt = {
   },
   another: '다음 입고',
   result: {
-    added: '추가 완료',
+    added: '담음',
     duplicate: '이미 추가된 LOT입니다',
     duplicateRow: (no: number) => `인수 대상 No ${String(no)}에 있습니다`,
     rejected: '추가 실패',
@@ -97,6 +97,7 @@ export const productReceipt = {
   tally: {
     total: (count: number) => `${String(count)}개`,
     open: (itemCode: string, lotNo: string) => `${itemCode} ${lotNo} 열기`,
+    editQty: (name: string, qty: string) => `${name} 수량 ${qty} 고치기`,
   },
   sheet: {
     title: '인수 대상',

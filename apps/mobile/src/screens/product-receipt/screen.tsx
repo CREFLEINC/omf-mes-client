@@ -11,7 +11,7 @@ import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { playErrorTone } from '../../patterns/error-tone';
 import { locationNameOrCode } from '../../patterns/location-label';
 import { useLocationByCode, useLocations } from '../../patterns/locations';
-import { useItemCodes, useItemLabels } from '../../patterns/masters';
+import { uomLabelOf, useItemCodes, useItemLabels, useUomCodes } from '../../patterns/masters';
 import { readLocal, writeLocal } from '../../patterns/local-store';
 import { signal } from '../../patterns/scan-feedback';
 import { ScanZone } from '../../patterns/scan-zone';
@@ -31,6 +31,7 @@ import {
   workedItemsText,
   type WorkResultNotice,
 } from '../../patterns/work-result';
+import { CardProblem, CardReason, QtyField, steppedQty, WorkCard } from '../../patterns/work-card';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure, useQueryErrorOf } from '../../patterns/load-failure';
@@ -65,6 +66,7 @@ import {
   verdictOf,
   withLotLine,
   type DraftLine,
+  qtyProblemOf,
 } from './receipt';
 import { qtyFieldId, ReceiptLines } from './receipt-lines';
 import { ReceiptSheet } from './receipt-sheet';
@@ -101,6 +103,7 @@ export const ProductReceiptScreen = () => {
   const [confirmedOutside, setConfirmedOutside] = useState(false);
   const [restrictedRejection, setRestrictedRejection] = useState(false);
   const [lines, setLines] = useState<DraftLine[]>([]);
+  const uoms = useUomCodes(lines.length > 0);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const workResult = useWorkResult();
   const [rejectedKey, setRejectedKey] = useState<string | null>(null);
@@ -108,6 +111,7 @@ export const ProductReceiptScreen = () => {
   const [keypadFor, setKeypadFor] = useState<string | null>(null);
   const [scanSeq, setScanSeq] = useState(0);
   const [codeSeq, setCodeSeq] = useState(0);
+  const [selection, setSelection] = useState<{ key: string; codeSeq: number } | null>(null);
   const judgedSeq = useRef(0);
   const codeSeqRef = useRef(0);
   codeSeqRef.current = codeSeq;
@@ -541,33 +545,82 @@ export const ProductReceiptScreen = () => {
       ? t.unit.semiFinishedHint(foundLot.lotNo, foundLot.producedOperation?.operationSeq ?? null)
       : null;
 
+  const selected = lines.find((line) => line.key === selection?.key) ?? null;
+  const picksLine = selection?.codeSeq === codeSeq && selected !== null;
+  const cardLine = picksLine
+    ? selected
+    : ((duplicateAt >= 0 ? lines[duplicateAt] : added) ?? lines.at(-1) ?? null);
+  const cardProblem = cardLine === null ? null : qtyProblemOf(cardLine);
+  const editQty = (key: string) => {
+    setSelection({ key, codeSeq });
+    setKeypadFor(key);
+  };
+
   const result = looking ? (
     <p role="status">{t.unit.loading}</p>
-  ) : rejectTitle !== null ? (
-    <section className="scan-note" data-kind="reject" aria-label={t.result.rejected}>
-      <Icon name="block" size={20} />
-      <div className="scan-note__body" role="alert">
-        <p className="scan-note__title">{rejectTitle}</p>
-        {rejectDetail !== null && <p className="scan-note__detail">{rejectDetail}</p>}
-      </div>
-    </section>
-  ) : duplicateAt >= 0 ? (
-    <section className="scan-note" data-kind="duplicate" aria-label={t.result.duplicate}>
-      <Icon name="info" size={20} />
-      <div className="scan-note__body">
-        <p className="scan-note__title">{t.result.duplicate}</p>
-        <p className="scan-note__detail">{t.result.duplicateRow(duplicateAt + 1)}</p>
-      </div>
-    </section>
-  ) : added === null ? null : (
-    <section className="scan-note" data-kind="ok" aria-label={t.result.added}>
-      <Icon name="check_circle" size={20} />
-      <p className="scan-note__line">
-        <span className="scan-note__title">{t.result.added}</span>
-        <span className="scan-note__code">{itemOf(added).itemCode}</span>
-        <span className="scan-note__qty">{added.qty}</span>
-      </p>
-    </section>
+  ) : rejectTitle !== null && !picksLine ? (
+    <WorkCard
+      label={t.result.rejected}
+      status={{ tone: 'error', title: t.result.rejected }}
+      item={null}
+    >
+      <CardReason reason={rejectTitle}>
+        {rejectDetail === null ? null : <p>{rejectDetail}</p>}
+      </CardReason>
+    </WorkCard>
+  ) : cardLine === null ? null : (
+    <WorkCard
+      label={
+        cardLine.key === duplicateKey
+          ? t.result.duplicate
+          : cardLine.key === addedKey
+            ? t.result.added
+            : itemOf(cardLine).itemCode
+      }
+      status={
+        cardLine.key === duplicateKey
+          ? {
+              tone: 'warning',
+              title: t.result.duplicate,
+              details: [t.result.duplicateRow(duplicateAt + 1)],
+            }
+          : cardLine.key === addedKey
+            ? { tone: 'success', title: t.result.added }
+            : null
+      }
+      item={{
+        code: itemOf(cardLine).itemCode,
+        name: itemOf(cardLine).itemName,
+        lot: <span>LOT {lotNoText(cardLine)}</span>,
+      }}
+    >
+      <QtyField
+        field={
+          <input
+            id={qtyFieldId(cardLine.key)}
+            aria-label={required(t.contents.qtyLabel(nameOf(cardLine)))}
+            aria-invalid={cardProblem === null ? undefined : true}
+            inputMode="none"
+            autoComplete="off"
+            value={cardLine.qty}
+            onFocus={() => {
+              editQty(cardLine.key);
+            }}
+            onChange={(event) => {
+              setQty(cardLine.key, event.target.value);
+            }}
+          />
+        }
+        unitName={uomLabelOf(uoms.data, cardLine.uomId)}
+        canMinus={Number(cardLine.qty) > 1}
+        canPlus
+        onStep={(delta) => {
+          setSelection({ key: cardLine.key, codeSeq });
+          setQty(cardLine.key, steppedQty(cardLine.qty, delta));
+        }}
+      />
+      {cardProblem === null ? null : <CardProblem>{t.contents.problem[cardProblem]}</CardProblem>}
+    </WorkCard>
   );
 
   const placeSection = (
@@ -720,11 +773,11 @@ export const ProductReceiptScreen = () => {
               lotNoOf={lotNoText}
               statusOf={(line) => lots.data?.get(line.lotId)?.statusCode}
               nameOf={nameOf}
-              currentKey={addedKey}
+              currentKey={cardLine?.key ?? null}
+              editingKey={rejectTitle === null || picksLine ? (cardLine?.key ?? null) : null}
               duplicateKey={duplicateKey}
               focusKey={codeSeq}
-              onQty={setQty}
-              onKeypad={setKeypadFor}
+              onSelect={editQty}
               onOpen={setViewKey}
             />
             {online ? null : <AlertBanner variant="info" title={t.releaseUnknown} />}

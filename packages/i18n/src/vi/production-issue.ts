@@ -30,11 +30,6 @@ export const productionIssue: Translated<typeof ko.productionIssue> = {
   },
 
   order: {
-    rule: {
-      title: 'Xuất nguyên LOT',
-      scan: 'Quét mà không cần chọn dòng.',
-      other: 'Cùng vật tư thì lấy LOT nào cũng được.',
-    },
     scan: 'Hãy quét nhãn vật tư',
     scanSub: 'Không cần chọn dòng. Lấy nguyên LOT',
     picking: 'Đang lấy LOT.',
@@ -42,11 +37,10 @@ export const productionIssue: Translated<typeof ko.productionIssue> = {
     loadFailed: 'Không tải được phiếu xuất kho.',
     change: 'Chọn lệnh khác',
     summary: {
-      heading: 'Vật tư · LOT',
-      item: 'Vật tư · LOT',
-      minimumMove: 'Tối thiểu',
+      heading: 'Mặt hàng lấy',
+      item: 'Mặt hàng',
+      morePlaces: (count: number) => `+${String(count)} vị trí`,
       picked: 'Đã lấy',
-      remaining: 'Còn lại',
       fullyPicked: 'Lấy đủ',
       noLotLeft: 'Hết LOT để lấy',
     },
@@ -55,7 +49,6 @@ export const productionIssue: Translated<typeof ko.productionIssue> = {
       unpick: 'Hủy lấy hàng',
       unpickLabel: (lotNo: string) => `Hủy lấy hàng ${lotNo}`,
     },
-    guide: { mark: 'Gợi ý vị trí', label: (location: string) => `Vị trí ${location}` },
     lotSheet: {
       title: 'LOT',
       open: (lotNo: string) => `Chi tiết ${lotNo}`,
@@ -69,9 +62,8 @@ export const productionIssue: Translated<typeof ko.productionIssue> = {
     allPicked: 'Đã lấy đủ tất cả vật tư',
     allPickedBody: 'Hãy bấm Hoàn tất xuất kho',
     allPickedNoLot: 'Có vật tư hết LOT để lấy',
-    pickedTitle: (lotNo: string, qty: string) => `Đã lấy ${lotNo} (${qty})`,
-    pickedFull: (itemName: string, excess: string) => `${itemName} lấy đủ (vượt ${excess})`,
-    pickedNoLot: (itemName: string) => `${itemName} hết LOT để lấy`,
+    pickedFull: (excess: string) => `lấy đủ (vượt ${excess})`,
+    pickedNoLot: 'hết LOT để lấy',
     alreadyPicked: 'LOT này đã được lấy',
     notPicked: (lotNo: string) => `${lotNo} · chưa lấy`,
     unpickedTitle: (lotNo: string) => `Đã hủy lấy hàng ${lotNo}`,

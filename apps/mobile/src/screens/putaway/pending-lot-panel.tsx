@@ -16,7 +16,7 @@ import { useItem } from '../../patterns/masters';
 import { useOutbox } from '../../patterns/outbox';
 import { ApiRequestError } from '../../patterns/request';
 import { ScanZone } from '../../patterns/scan-zone';
-import { TaskHeader } from '../../patterns/task-header';
+import { WorkCard, type WorkStatus } from '../../patterns/work-card';
 import { useScanField } from '../../patterns/use-scan-field';
 import {
   addVerdictOf,
@@ -157,7 +157,7 @@ export const PendingLotPanel = ({
   const [menuOpen, setMenuOpen] = useState(false);
   const checkSeq = useRef(0);
   const inFlight = useRef(false);
-  const qtyOf = (each: PendingLot) => `${String(each.qty)} ${each.uomCode}`;
+  const qtyOf = (each: PendingLot) => totalQtyText([each]);
   const qty = many ? totalQtyText(lots) : qtyOf(lot);
   const shortNos = listLotNos(lots.map((each) => each.lotNo));
   const shortOf = (lotNo: string) => shortNos.get(lotNo) ?? lotNo;
@@ -414,19 +414,56 @@ export const PendingLotPanel = ({
 
     return lineage?.at(-1) ?? alias ?? target.locationCode;
   };
-  const where = (target: LocationCheck) => (
-    <>
-      <span className="putaway__verdict-line putaway__scanned">{placeNameOf(target)}</span>
-      {target.locationPath === undefined ? null : (
-        <span className="putaway__verdict-line putaway__path">
-          {aliasedPathOf(
+  const placeLinesOf = (target: LocationCheck): string[] => [
+    placeNameOf(target),
+    ...(target.locationPath === undefined
+      ? []
+      : [
+          aliasedPathOf(
             target.locationPath,
             target.locationId === undefined ? undefined : lineageOf(target.locationId),
-          )}
-        </span>
-      )}
-    </>
-  );
+          ),
+        ]),
+  ];
+  const idleStatus: WorkStatus = { tone: 'idle', title: defective ? d.defective : d.normal };
+  const statusOf = (): WorkStatus => {
+    if (check?.kind === 'reason') {
+      return {
+        tone: 'error',
+        title: reasonTextOf(check.reasonCode) ?? check.reasonCode,
+        details: [d.notRecorded],
+      };
+    }
+    if (check?.kind === 'notice') {
+      return { tone: check.variant, title: check.title, details: [check.detail ?? null] };
+    }
+    if (verdict === null || kind === null) return idleStatus;
+    if (kind === 'record') {
+      return {
+        tone: 'success',
+        title: d.verdict.DESIGNATED,
+        details: placeLinesOf(verdict),
+      };
+    }
+    if (kind === 'confirm') {
+      return {
+        tone: 'warning',
+        title: d.verdict.UNDESIGNATED,
+        details: [
+          ...placeLinesOf(verdict),
+          verdict.designationAddable ? d.addsDesignation(lot.itemCode) : null,
+        ],
+      };
+    }
+    return {
+      tone: 'error',
+      title: wrongWarehouse
+        ? wrongWarehouseText(expectedType)
+        : (verdictTextOf(verdict.verdictCode) ?? verdict.message),
+      details: [...placeLinesOf(verdict), d.notRecorded],
+    };
+  };
+  const cardStatus = statusOf();
 
   return (
     <>
@@ -436,32 +473,44 @@ export const PendingLotPanel = ({
         prompt={t.location.scanPlaceholder}
       />
       <div className="putaway__task-wrap">
-        <TaskHeader
-          fields={[
-            { label: t.tasks.itemLabel, value: lot.itemCode, strong: true },
-            { label: t.tasks.itemNameLabel, value: lot.itemName, caption: true },
-            {
-              label: d.statusLabel,
-              value: lot.lotStatusCode === 'DEFECTIVE' ? d.defective : d.normal,
-            },
-            { label: d.qtyLabel, value: qty },
-            ...(many
-              ? []
-              : [
-                  ...(lot.inboundLotNo === undefined
-                    ? []
-                    : [{ label: d.inboundLotLabel, value: lot.inboundLotNo, code: true }]),
-                  { label: d.lotLabel, value: lot.lotNo, code: true },
-                ]),
-          ]}
-          action={{
-            icon: 'more_vert',
-            label: d.more,
-            onClick: () => {
-              setMenuOpen((open) => !open);
-            },
+        <WorkCard
+          label={lot.itemCode}
+          status={cardStatus}
+          action={
+            cardStatus.tone === 'idle' ? (
+              <IconButton
+                icon="more_vert"
+                size="md"
+                aria-label={d.more}
+                onClick={() => {
+                  setMenuOpen((open) => !open);
+                }}
+              />
+            ) : (
+              <IconButton icon="close" size="md" aria-label={t.result.close} onClick={rescan} />
+            )
+          }
+          item={{
+            code: lot.itemCode,
+            name: lot.itemName,
+            lot: (
+              <span data-full-lot={lot.lotNo}>
+                {many
+                  ? d.lotMore(lot.lotNo, lots.length - 1)
+                  : lot.inboundLotNo === undefined
+                    ? `LOT ${lot.lotNo}`
+                    : `LOT ${lot.lotNo} / ${d.inboundLotLabel} ${lot.inboundLotNo}`}
+              </span>
+            ),
           }}
-        />
+        >
+          <p className="work-card__total">
+            <strong>{qty}</strong>
+          </p>
+          {check?.kind === 'notice' && check.putAway !== undefined ? (
+            <PutAwayPlace putAway={check.putAway} />
+          ) : null}
+        </WorkCard>
         {menuOpen ? (
           <LotMenu
             label={d.more}
@@ -496,72 +545,6 @@ export const PendingLotPanel = ({
             title={failureText(check.error, d.checkFailed)}
             {...dismissCheck}
           />
-        ) : null}
-
-        {check?.kind === 'reason' ? (
-          <AlertBanner
-            className="putaway__verdict"
-            variant="error"
-            title={reasonTextOf(check.reasonCode) ?? check.reasonCode}
-            {...dismissCheck}
-          >
-            <span className="putaway__verdict-line">{d.notRecorded}</span>
-          </AlertBanner>
-        ) : null}
-
-        {check?.kind === 'notice' ? (
-          <AlertBanner
-            className="putaway__verdict"
-            variant={check.variant}
-            title={check.title}
-            {...dismissCheck}
-          >
-            {check.detail === undefined ? null : (
-              <span className="putaway__verdict-line">{check.detail}</span>
-            )}
-            {check.putAway === undefined ? null : <PutAwayPlace putAway={check.putAway} />}
-          </AlertBanner>
-        ) : null}
-
-        {verdict !== null && kind === 'record' ? (
-          <AlertBanner
-            className="putaway__verdict"
-            variant="success"
-            title={d.verdict.DESIGNATED}
-            {...dismissCheck}
-          >
-            {where(verdict)}
-          </AlertBanner>
-        ) : null}
-
-        {verdict !== null && kind === 'confirm' ? (
-          <AlertBanner
-            className="putaway__verdict"
-            variant="warning"
-            title={d.verdict.UNDESIGNATED}
-            {...dismissCheck}
-          >
-            {where(verdict)}
-            {verdict.designationAddable ? (
-              <span className="putaway__verdict-line">{d.addsDesignation(lot.itemCode)}</span>
-            ) : null}
-          </AlertBanner>
-        ) : null}
-
-        {verdict !== null && kind === 'blocked' ? (
-          <AlertBanner
-            className="putaway__verdict"
-            variant="error"
-            title={
-              wrongWarehouse
-                ? wrongWarehouseText(expectedType)
-                : (verdictTextOf(verdict.verdictCode) ?? verdict.message)
-            }
-            {...dismissCheck}
-          >
-            {where(verdict)}
-            <span className="putaway__verdict-line">{d.notRecorded}</span>
-          </AlertBanner>
         ) : null}
 
         {saveFailed ? (

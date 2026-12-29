@@ -45,13 +45,12 @@ export const materialInput: Translated<typeof ko.materialInput> = {
   },
 
   table: {
+    no: 'No',
+    input: 'Đã nạp',
     item: 'Vật tư cần nạp',
     progress: (done: number, total: number) => `${String(done)}/${String(total)}`,
-    short: 'Còn thiếu',
     done: 'Hoàn tất',
     waiting: 'Chờ xuất kho',
-    usedOf: (used: string, need: string) => `${used}/${need}`,
-    used: (used: string) => `Đã nạp ${used}`,
     cancelColumn: 'Hủy đưa vào',
     cancel: (item: string) => `Hủy đưa vào ${item}`,
     none: 'Không có vật tư cần nạp',

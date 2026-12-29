@@ -14,7 +14,7 @@ import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
 import { useBackStep } from '../../patterns/back-step';
 import { useLoadFailure } from '../../patterns/load-failure';
-import { LotUnit, useLotUnits } from '../../patterns/lot-unit';
+import { useLotUnits, withLotUnit } from '../../patterns/lot-unit';
 import { findLot } from '../../patterns/lots';
 import { masterName } from '../../patterns/master-name';
 import { uomLabelOf, useUomCodes } from '../../patterns/masters';
@@ -27,7 +27,8 @@ import { signal } from '../../patterns/scan-feedback';
 import { useScanQueue } from '../../patterns/scan-queue';
 import { ScanZone } from '../../patterns/scan-zone';
 import { useScreenTitle } from '../../patterns/screen-title';
-import { TaskHeader } from '../../patterns/task-header';
+import { CardProblem, QtyStepper, steppedQty, WorkCard } from '../../patterns/work-card';
+import '../../patterns/place-row.css';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { CancelDialog } from './cancel-dialog';
@@ -62,7 +63,6 @@ import {
   useInputBoard,
   useInputCheck,
   useMoldSearch,
-  useItemSpec,
   useOpenOrders,
   useOpenSessions,
   useOrderDetail,
@@ -130,7 +130,6 @@ export const MaterialInputScreen = () => {
   const checkInput = useInputCheck();
   const recordInput = useRecordInput();
   const cancelInput = useCancelInput();
-  const itemSpec = useItemSpec(order?.itemId ?? null);
 
   const plannedMoldId = order?.plannedMoldId ?? null;
   const detail = useOrderDetail(plannedMoldId === null ? null : workOrderId);
@@ -148,7 +147,7 @@ export const MaterialInputScreen = () => {
   const [lost, setLost] = useState(false);
   const attempt = useRef<{ target: string; key: string } | null>(null);
 
-  const unitOf = useLotUnits(draft === null ? [] : [draft.target]);
+  const unitOf = useLotUnits([draft?.target, last?.target].filter((each) => each !== undefined));
   const offline = !online || lost;
   const session = order === null ? null : sessionOf(sessions.data ?? []);
   const notStarted = session?.notStarted === true && sessions.isSuccess;
@@ -510,6 +509,15 @@ export const MaterialInputScreen = () => {
       : { code: plannedMold.data.moldCode, name: plannedMold.data.moldName, done: moldDone };
   const draftQty = draft === null ? null : parseQty(draft.qty);
 
+  const cardTarget =
+    draft?.target ?? (banner?.variant === 'success' ? (last?.target ?? null) : null);
+  const cardRow = rows.find((row) => row.itemId === cardTarget?.itemId);
+  const draftInvalid = draft !== null && draft.qty !== '' && draftQty === null;
+  const editDraft = (qty: string): void => {
+    if (draft !== null) setDraft({ ...draft, qty });
+    else if (last !== null) setDraft({ target: last.target, qty, replaces: last });
+  };
+
   return (
     <div
       className={[
@@ -520,26 +528,19 @@ export const MaterialInputScreen = () => {
         .filter((name) => name !== '')
         .join(' ')}
     >
-      <TaskHeader
-        fields={[]}
-        progress={{ done: rows.filter((row) => row.state === 'done').length, total: rows.length }}
-      >
-        <p className="minput__head-sub">{equipmentNameOf(order)}</p>
-        <FitName
-          className="minput__head-wo"
-          text={order.workOrderNo}
-          min={12}
-          lines={1}
-          whole
-          plain
-        />
-        <p className="minput__head-item">
-          <b>{order.itemCode ?? ''}</b> {order.itemName ?? ''}
+      <div className="list-box">
+        <p className="place-row">
+          <span className="place-row__label">{equipmentNameOf(order)}</span>
+          <FitName
+            className="place-row__value"
+            text={order.workOrderNo}
+            min={12}
+            lines={1}
+            whole
+            plain
+          />
         </p>
-        {itemSpec.data === undefined || itemSpec.data === '' ? null : (
-          <p className="minput__head-sub">{itemSpec.data}</p>
-        )}
-      </TaskHeader>
+      </div>
 
       {notStarted ? (
         <AlertBanner variant="warning" title={t.order.notStartedTitle}>
@@ -559,29 +560,40 @@ export const MaterialInputScreen = () => {
       />
       {checking ? <p role="status">{t.order.checking}</p> : null}
 
-      {banner === null || draft !== null ? null : (
-        <AlertBanner variant={banner.variant} title={banner.title}>
-          {[...new Set(banner.lines)].map((line) => (
-            <p key={line} className="minput__note">
-              {line}
-            </p>
-          ))}
-          {last === null || banner.variant !== 'success' ? null : (
-            <div className="minput__last">
+      {cardTarget === null ? (
+        banner === null ? null : (
+          <WorkCard
+            label={banner.title}
+            status={{
+              tone: banner.variant === 'info' ? 'warning' : banner.variant,
+              title: banner.title,
+              details: [...new Set(banner.lines)],
+            }}
+            item={null}
+          />
+        )
+      ) : (
+        <WorkCard
+          label={cardTarget.itemCode}
+          status={
+            draft === null
+              ? banner === null
+                ? null
+                : {
+                    tone: banner.variant === 'info' ? 'warning' : banner.variant,
+                    title: banner.title,
+                    details: banner.lines.filter((line) => !line.includes(cardTarget.lotNo)),
+                  }
+              : {
+                  tone: 'idle',
+                  title: draft.replaces === null ? t.result.qtyUnknown : t.result.edit,
+                }
+          }
+          action={
+            draft !== null || last === null ? undefined : (
               <Button
                 variant="outlined"
-                size="lg"
-                disabled={busy || offline}
-                onClick={() => {
-                  setDraft({ target: last.target, qty: String(last.qty), replaces: last });
-                  setPadOpen(true);
-                }}
-              >
-                {t.result.edit}
-              </Button>
-              <Button
-                variant="outlined"
-                size="lg"
+                size="sm"
                 disabled={busy || offline}
                 onClick={() => {
                   void undoLast();
@@ -589,32 +601,52 @@ export const MaterialInputScreen = () => {
               >
                 {t.result.undo}
               </Button>
-            </div>
-          )}
-        </AlertBanner>
-      )}
-
-      {draft === null ? null : (
-        <QtyPanel
-          id={QTY_FIELD_ID}
-          label={t.qty.label}
-          value={draft.qty}
-          unit={draft.target.uomCode}
-          status={
-            <>
-              <span className="minput__draft-lot">{draft.target.lotNo}</span>
-              <LotUnit after unit={unitOf(draft.target)} />
-            </>
+            )
           }
-          onChange={(value) => {
-            setDraft({ ...draft, qty: value });
+          item={{
+            code: cardTarget.itemCode,
+            name: cardRow?.itemName ?? '',
+            lot: (
+              <span data-full-lot={cardTarget.lotNo}>
+                LOT {withLotUnit(cardTarget.lotNo, unitOf(cardTarget))}
+              </span>
+            ),
           }}
-          onFocus={() => {
-            setPadOpen(true);
-          }}
-          {...(draft.qty !== '' && draftQty === null ? { error: t.qty.invalid } : {})}
-          {...(draft.qty === '' ? { note: t.result.qtyUnknown } : {})}
-        />
+        >
+          <QtyStepper
+            progress={{
+              done: formatPackQty(cardRow?.usedQty ?? last?.qty ?? 0),
+              total: cardRow?.needQty == null ? '-' : formatPackQty(cardRow.needQty),
+              unitName: cardTarget.uomCode,
+            }}
+            editing={draft !== null}
+            unitName={cardTarget.uomCode}
+            canMinus={!busy && !offline && Number(draft?.qty ?? last?.qty ?? 0) > 1}
+            canPlus={!busy && !offline}
+            onStep={(delta) => {
+              editDraft(steppedQty(draft?.qty ?? String(last?.qty ?? 0), delta));
+            }}
+            field={
+              <input
+                id={QTY_FIELD_ID}
+                aria-label={t.qty.label}
+                aria-invalid={draftInvalid ? true : undefined}
+                inputMode="none"
+                autoComplete="off"
+                disabled={busy || offline}
+                value={draft?.qty ?? String(last?.qty ?? '')}
+                onFocus={() => {
+                  if (draft === null) editDraft(String(last?.qty ?? ''));
+                  setPadOpen(true);
+                }}
+                onChange={(event) => {
+                  editDraft(event.target.value);
+                }}
+              />
+            }
+          />
+          {draftInvalid ? <CardProblem>{t.qty.invalid}</CardProblem> : null}
+        </WorkCard>
       )}
 
       {moldLine === null ? null : <MoldTable mold={moldLine} />}

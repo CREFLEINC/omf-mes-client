@@ -159,6 +159,7 @@ export const putaway = {
     qtyLabel: '수량',
     inboundLotLabel: '입하 LOT',
     lotLabel: '라벨 번호',
+    lotMore: (lotNo: string, more: number) => `LOT ${lotNo} 외 ${String(more)}건`,
     statusLabel: '판정',
     change: '다른 LOT 선택',
     more: '더보기',

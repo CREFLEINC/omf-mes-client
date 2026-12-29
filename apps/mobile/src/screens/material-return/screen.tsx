@@ -1,11 +1,10 @@
-import { AlertBanner, Icon, TextField } from '@crefle/web-ui';
+import { AlertBanner, IconButton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 
 import { useBackStep } from '../../patterns/back-step';
-import { FitName } from '../../patterns/fit-name';
-import { TaskHeader } from '../../patterns/task-header';
+import { CardProblem, QtyField, steppedQty, WorkCard } from '../../patterns/work-card';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { useLoadFailure } from '../../patterns/load-failure';
@@ -313,6 +312,14 @@ export const MaterialReturnScreen = () => {
   }
 
   const qtyProblem = lot === null ? null : qtyProblemOf(qtyInput, lot);
+  const qtyMessage =
+    lot === null || qtyProblem === null
+      ? null
+      : qtyProblem === 'integer'
+        ? t.pop.qtyInteger
+        : lot.suggestedQty === null
+          ? t.pop.qtyOver(qtyText(lot.returnableQty, lot.uomCode))
+          : t.pda.qtyMax(qtyText(lot.returnableQty, lot.uomCode));
   const locationErrorText =
     locationError === null
       ? null
@@ -342,43 +349,64 @@ export const MaterialReturnScreen = () => {
       }
     >
       {lot !== null && step !== 'lot' ? (
-        <TaskHeader
-          fields={[
-            { label: t.pda.item, value: lot.itemCode, strong: true },
-            { label: t.pda.itemName, value: lot.itemName, caption: true },
-            step === 'location' && qty !== null
-              ? { label: t.pda.qty, value: qtyText(qty, lot.uomCode) }
-              : lot.fieldReturnQty !== null
-                ? { label: t.pda.fieldReturn, value: qtyText(lot.fieldReturnQty, lot.uomCode) }
+        <WorkCard
+          label={lot.itemCode}
+          status={{
+            tone: 'success',
+            title: t.pda.lotChosen,
+            details: [
+              lot.fieldReturnQty !== null
+                ? t.pda.fieldReturnOf(qtyText(lot.fieldReturnQty, lot.uomCode))
                 : lot.suggestedQty === null
-                  ? { label: t.pda.returnable, value: qtyText(lot.returnableQty, lot.uomCode) }
-                  : { label: t.pda.left, value: qtyText(lot.suggestedQty, lot.uomCode) },
-          ]}
-          step={{
-            index: step === 'qty' ? 2 : 3,
-            total: step === 'location' || locationStep.needed ? 3 : 2,
+                  ? t.pda.returnableOf(qtyText(lot.returnableQty, lot.uomCode))
+                  : t.pda.leftOf(qtyText(lot.suggestedQty, lot.uomCode)),
+            ],
           }}
-          action={{
-            icon: 'restart_alt',
-            label: t.pda.stepCard(t.pda.steps.lot),
-            onClick: () => {
-              if (!busy) backTo('lot');
-            },
+          action={
+            <IconButton
+              icon="restart_alt"
+              size="md"
+              aria-label={t.pda.stepCard(t.pda.steps.lot)}
+              onClick={() => {
+                if (!busy) backTo('lot');
+              }}
+            />
+          }
+          item={{
+            code: lot.itemCode,
+            name: lot.itemName,
+            lot: <span data-full-lot={lot.lotNo}>LOT {withLotUnit(lot.lotNo, unitOf(lot))}</span>,
           }}
         >
-          <p className="mreturn__head-lot">
-            <Icon name="qr_code_2" size={16} />
-            <span className="mreturn__hidden">{t.pda.lotCard}</span>
-            <FitName
-              lotNo={lot.lotNo}
-              text={withLotUnit(lot.lotNo, unitOf(lot))}
-              min={9}
-              lines={1}
-              whole
-              plain
-            />
-          </p>
-        </TaskHeader>
+          <QtyField
+            field={
+              <input
+                id={QTY_FIELD_ID}
+                aria-label={t.pda.qty}
+                aria-invalid={qtyMessage === null ? undefined : true}
+                inputMode="none"
+                autoComplete="off"
+                disabled={busy}
+                value={qtyInput}
+                onChange={(event) => {
+                  setQtyInput(event.target.value);
+                }}
+                onFocus={() => {
+                  if (step === 'location') backTo('qty');
+                  setPadOpen(true);
+                }}
+              />
+            }
+            unitName={lot.uomCode}
+            canMinus={!busy && qtyReady(steppedQty(qtyInput, -1), lot)}
+            canPlus={!busy && qtyReady(steppedQty(qtyInput, 1), lot)}
+            onStep={(delta) => {
+              if (step === 'location') backTo('qty');
+              setQtyInput(steppedQty(qtyInput, delta));
+            }}
+          />
+          {qtyMessage === null ? null : <CardProblem>{qtyMessage}</CardProblem>}
+        </WorkCard>
       ) : null}
 
       {step === 'lot' ? (
@@ -400,34 +428,7 @@ export const MaterialReturnScreen = () => {
         </section>
       ) : null}
 
-      {step === 'qty' && lot !== null ? (
-        <section className="mreturn__section">
-          <TextField
-            id={QTY_FIELD_ID}
-            label={t.pda.qty}
-            inputMode="none"
-            size="xl"
-            fullWidth
-            value={qtyInput}
-            onChange={(event) => {
-              setQtyInput(event.target.value);
-            }}
-            onFocus={() => {
-              setPadOpen(true);
-            }}
-            error={
-              qtyProblem === null
-                ? undefined
-                : qtyProblem === 'integer'
-                  ? t.pop.qtyInteger
-                  : lot.suggestedQty === null
-                    ? t.pop.qtyOver(qtyText(lot.returnableQty, lot.uomCode))
-                    : t.pda.qtyMax(qtyText(lot.returnableQty, lot.uomCode))
-            }
-          />
-          {sendErrorBanner}
-        </section>
-      ) : null}
+      {step === 'qty' && lot !== null ? sendErrorBanner : null}
 
       {step === 'location' && lot !== null ? (
         <section className="mreturn__section">

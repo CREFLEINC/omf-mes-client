@@ -42,13 +42,12 @@ export const materialInput = {
   },
 
   table: {
+    no: 'No',
+    input: '투입',
     item: '투입할 자재',
     progress: (done: number, total: number) => `${String(done)}/${String(total)}`,
-    short: '부족분',
     done: '완료',
     waiting: '출고 대기',
-    usedOf: (used: string, need: string) => `${used}/${need}`,
-    used: (used: string) => `투입 ${used}`,
     cancelColumn: '투입 취소',
     cancel: (item: string) => `${item} 투입 취소`,
     none: '투입할 자재가 없습니다',

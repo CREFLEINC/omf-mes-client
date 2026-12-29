@@ -100,6 +100,7 @@ export const productReceipt: Translated<typeof ko.productReceipt> = {
   tally: {
     total: (count: number) => `${String(count)} dòng`,
     open: (itemCode: string, lotNo: string) => `Mở ${itemCode} ${lotNo}`,
+    editQty: (name: string, qty: string) => `Sửa số lượng ${name} ${qty}`,
   },
   sheet: {
     title: 'Hàng nhận',

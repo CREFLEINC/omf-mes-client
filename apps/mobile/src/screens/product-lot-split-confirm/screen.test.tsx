@@ -148,7 +148,8 @@ const scan = async (user: User, value: string) => {
   await user.type(field, `${value}{Enter}`);
 };
 
-const slot = (label: string) => screen.findByRole('row', { name: new RegExp(`^${label} `, 'u') });
+const slot = (label: string) =>
+  screen.findByRole('listitem', { name: new RegExp(`^${label} `, 'u') });
 
 describe('M-04-05 LOT 분리 확인', () => {
   it('① 첫 스캔 대기 — 스캔 구역만 있다(안내 글 · [나가기] 없음, PDA 최근 화면 정돈 2026-12-10)', async () => {
@@ -169,7 +170,7 @@ describe('M-04-05 LOT 분리 확인', () => {
     expect(screen.getByText(`${t.pair.child} ${t.pair.scanned}`)).toBeTruthy();
     expect(within(await slot(t.pair.parent)).getByText('70 EA')).toBeTruthy();
     expect(await screen.findByText(/ · A1\.1$/)).toBeTruthy();
-    expect(screen.getByText(messages.taskFlow.header.progress(1, 2))).toBeTruthy();
+    expect(screen.getByText('1/2')).toBeTruthy();
     expect((await slot(t.pair.child)).getAttribute('aria-label')).toBe(
       `${t.pair.child} ${t.pair.scanned}`,
     );

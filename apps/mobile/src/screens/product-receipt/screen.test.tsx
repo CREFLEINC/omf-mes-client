@@ -850,19 +850,17 @@ describe('제품 입고 화면', () => {
     scanUnit(LOT_NO_2);
 
     await waitFor(() => {
-      expect(screen.getAllByLabelText(/실물 수량/)).toHaveLength(2);
+      expect(screen.getAllByRole('button', { name: /고치기$/ })).toHaveLength(2);
     });
-    const fields = screen.getAllByLabelText(/실물 수량/);
-    await user.click(fields[0] as HTMLInputElement);
+    const [first] = screen.getAllByRole('button', { name: /고치기$/ });
+    const before = screen.getByLabelText(/실물 수량/).id;
+    await user.click(first as HTMLElement);
 
     expect(screen.queryByRole('button', { name: '다음 항목' })).toBeNull();
     expect(screen.queryByRole('button', { name: '이전 항목' })).toBeNull();
 
-    await user.click(fields[1] as HTMLInputElement);
-
-    await waitFor(() => {
-      expect(document.activeElement).toBe(fields[1]);
-    });
+    expect(screen.getAllByLabelText(/실물 수량/)).toHaveLength(1);
+    expect(screen.getByLabelText(/실물 수량/).id).not.toBe(before);
   });
 
   it('LOT 도 위치도 아닌 코드는 찾지 못했다고 말하고 소리로도 알린다', async () => {
@@ -882,7 +880,7 @@ describe('제품 입고 화면', () => {
     await openUnit(user);
     scanUnit(LOT_NO_2);
     await waitFor(() => {
-      expect(screen.getAllByLabelText(/실물 수량/)).toHaveLength(2);
+      expect(screen.getAllByRole('button', { name: /고치기$/ })).toHaveLength(2);
     });
     await pickLocation(user);
 
@@ -954,10 +952,9 @@ describe('제품 입고 화면', () => {
       const already = within(await screen.findByRole('region', { name: '이미 추가된 LOT입니다' }));
       expect(already.getByText('인수 대상 No 1에 있습니다')).toBeTruthy();
       expect(screen.getAllByLabelText(/실물 수량/)).toHaveLength(1);
-      expect(screen.getByLabelText(/실물 수량/).closest('tr')).toHaveAttribute(
-        'data-duplicate',
-        'true',
-      );
+      expect(
+        screen.getByRole('button', { name: /수량 480 고치기$/ }).closest('tr'),
+      ).toHaveAttribute('data-duplicate', 'true');
     });
 
     it('생산 LOT 은 양품 실적을 수량으로 채운다', async () => {
@@ -968,7 +965,7 @@ describe('제품 입고 화면', () => {
       const field = (await findLotField()) as HTMLInputElement;
 
       expect(field.value).toBe('480');
-      expect(await screen.findByRole('region', { name: '추가 완료' })).toBeTruthy();
+      expect(await screen.findByRole('region', { name: '담음' })).toBeTruthy();
       await user.click(await screen.findByRole('button', { name: /FG-2026-000311 열기$/ }));
       const sheet = await screen.findByRole('dialog', { name: '인수 대상' });
       expect(within(sheet).getByText('양품 실적')).toBeTruthy();
@@ -1128,6 +1125,8 @@ describe('제품 입고 화면', () => {
       });
       scanUnit(LOT_NO_2);
       expect(await screen.findByText(`이미 입고한 LOT입니다 (${LOT_NO_2})`)).toBeTruthy();
+      expect(screen.queryByLabelText(/실물 수량/)).toBeNull();
+      await user.click(screen.getByRole('button', { name: /고치기$/ }));
       expect(screen.getAllByLabelText(/실물 수량/)).toHaveLength(1);
 
       await pickLocation(user);

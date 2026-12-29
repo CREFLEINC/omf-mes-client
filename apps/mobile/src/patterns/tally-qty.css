@@ -1,0 +1,46 @@
+.tally-qty {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--space-2, 8px) 0 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.tally-qty small {
+  color: var(--on-surface-muted);
+}
+
+.tally-item {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+}
+
+.tally-item > span {
+  display: block;
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  font: var(--type-body-sm);
+  font-weight: 400;
+  line-height: 19px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tally-item > span:nth-child(3) {
+  color: var(--on-surface-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
