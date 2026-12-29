@@ -141,6 +141,7 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
     },
     retry: 'Kiểm tra lại quyền đưa vào',
     goToProductionResult: 'Sang công việc sản xuất',
+    continueWork: 'Tiếp tục công việc',
     failed: 'Không đăng ký được việc đưa vào.',
   },
   inputOnly: {

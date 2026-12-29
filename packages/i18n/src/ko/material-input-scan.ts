@@ -140,6 +140,7 @@ export const materialInputScan = {
     },
     retry: '투입 권한 다시 조회',
     goToProductionResult: '생산 작업으로',
+    continueWork: '작업 이어하기',
     failed: '투입을 등록하지 못했습니다.',
   },
 
