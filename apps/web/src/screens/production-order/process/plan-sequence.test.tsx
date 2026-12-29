@@ -66,7 +66,6 @@ const show = (patch: Partial<Parameters<typeof PlanSequence>[0]> = {}) => {
     <PlanSequence
       where="12.29 DAY"
       entries={entries}
-      pending={false}
       failed={false}
       moving={false}
       unsaved={false}
@@ -95,6 +94,8 @@ it('저장한 계획의 예상 시각과 경고를 보이고, 순서를 앞뒤�
 
 it('저장하지 않은 변경이 있으면 순서를 옮길 수 없다', () => {
   show({ unsaved: true });
-  expect(screen.getByText('계획을 저장하면 순서를 변경할 수 있습니다.')).toBeVisible();
-  for (const button of screen.getAllByRole('button')) expect(button).toBeDisabled();
+  for (const button of screen.getAllByRole('button')) {
+    expect(button).toBeDisabled();
+    expect(button).toHaveAttribute('title', '계획을 저장하면 순서를 변경할 수 있습니다.');
+  }
 });
