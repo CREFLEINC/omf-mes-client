@@ -38,6 +38,8 @@ export interface EquipmentFormValues {
   equipmentTypeCode: string;
   productionLineId: string;
   processId: string;
+  tonnage: string;
+  modelName: string;
   calibrationRequired: boolean;
 }
 

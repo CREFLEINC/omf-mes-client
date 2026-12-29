@@ -9,7 +9,7 @@ import { PlanHint } from './plan-hint';
 import { RemovablePlan, type PlanRemoval } from './plan-remove';
 import { formatQty } from './process-model';
 
-const LINE_COL = 116;
+const LINE_COL = 132;
 const TOTAL_COL = 84;
 const SLOT_MIN = 84;
 

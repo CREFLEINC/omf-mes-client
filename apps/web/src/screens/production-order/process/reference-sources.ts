@@ -1,16 +1,21 @@
+import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useMemo } from 'react';
 
 import { useApiClient } from '../../../patterns/api-context';
 import { locationShownName } from '../../../patterns/location-tree';
-import { localName } from '../../../patterns/master-name';
 import { REFERENCE_PAGE_SIZE, type ReferenceSource } from '../../../patterns/reference-picker';
 import { runRequest } from '../../../patterns/request';
 import { useWorkOrderWarehouses } from '../../work-order/resource-queries';
 
+type ProductionLine = components['schemas']['ProductionLine'];
+
 const t = messages.erpWorkOrderFlow.process.pickers;
 
-export const useLineSource = (plantId: number | null): ReferenceSource | null => {
+export const useLineSource = (
+  plantId: number | null,
+  lineNameOf: (line: ProductionLine) => string,
+): ReferenceSource | null => {
   const { client } = useApiClient();
   return useMemo(
     () =>
@@ -38,13 +43,13 @@ export const useLineSource = (plantId: number | null): ReferenceSource | null =>
                 items: data.items.map((item) => ({
                   id: item.productionLineId,
                   code: item.lineCode,
-                  name: localName(item.lineName, item.nameVi),
+                  name: lineNameOf(item),
                 })),
                 total: data.page.total,
               };
             },
           },
-    [client, plantId],
+    [client, lineNameOf, plantId],
   );
 };
 

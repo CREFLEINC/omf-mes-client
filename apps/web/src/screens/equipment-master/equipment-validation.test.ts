@@ -13,6 +13,8 @@ const valid: EquipmentFormValues = {
   equipmentTypeCode: 'PRESS',
   productionLineId: '101',
   processId: '',
+  tonnage: '',
+  modelName: '',
   calibrationRequired: false,
 };
 
@@ -24,9 +26,11 @@ describe('EQUIPMENT_FORM_FIELDS', () => {
         'equipmentCode',
         'equipmentName',
         'equipmentTypeCode',
+        'modelName',
         'nameVi',
         'processId',
         'productionLineId',
+        'tonnage',
       ].sort(),
     );
   });
@@ -35,6 +39,15 @@ describe('EQUIPMENT_FORM_FIELDS', () => {
 describe('validateEquipment', () => {
   it('제대로 채운 값에는 오류가 없다', () => {
     expect(validateEquipment(valid)).toEqual({});
+  });
+
+  it('사출기의 톤수는 비우거나 1 이상의 정수만 받는다', () => {
+    const errorOf = (tonnage: string, equipmentTypeCode = 'INJECTION_MOLDING') =>
+      validateEquipment({ ...valid, equipmentTypeCode, tonnage }).tonnage;
+
+    for (const ok of ['', '1', '1600', ' 120 ', '99999']) expect(errorOf(ok)).toBeUndefined();
+    for (const bad of ['0', '-5', '12.5', '120T', '100000']) expect(errorOf(bad)).toBe(t.tonnage);
+    expect(errorOf('120T', 'PRESS')).toBeUndefined();
   });
 
   it('수정에서 코드·이름·유형이 비면 필수 오류를 낸다', () => {

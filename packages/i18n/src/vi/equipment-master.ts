@@ -125,6 +125,7 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
   validation: {
     required: 'Đây là mục bắt buộc nhập.',
     stopPct: 'Hãy nhập từ 0 đến 99.99, tối đa 2 chữ số thập phân.',
+    tonnage: 'Hãy nhập số nguyên từ 1 đến 99999.',
     codeBlank: 'Không đặt được mã chỉ gồm khoảng trắng.',
     parentCycle:
       'Chọn dây chuyền này làm dây chuyền cấp trên sẽ sinh ra vòng lặp. Hãy chọn dây chuyền khác.',
@@ -172,6 +173,8 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     nameVi: 'Tên tiếng Việt',
     equipmentType: 'Loại thiết bị',
     line: 'Dây chuyền',
+    modelName: 'Tên model',
+    tonnage: 'Số tấn (T)',
     status: 'Trạng thái vận hành',
     calibrationRequired: 'Đối tượng hiệu chuẩn',
     groupCode: 'Mã dây chuyền',

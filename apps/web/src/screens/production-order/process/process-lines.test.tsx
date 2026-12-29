@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { jsonResponse, renderWithProviders } from '../../../test/api-harness';
-import { useOrderedLines } from './process-lines';
+import { lineTonnageTexts, useLineNameOf, useOrderedLines } from './process-lines';
 
 const lines = [
   { id: 1, code: 'I1', name: '사출 1' },
@@ -16,6 +16,46 @@ const work = (itemId: number, productionLineId: number | null, statusCode = 'CLO
   statusCode,
 });
 const idsOf = (ordered: { id: number }[]) => ordered.map((line) => line.id);
+
+describe('라인 이름 뒤 톤수', () => {
+  it('톤수가 있는 설비의 라인에만 붙인다', async () => {
+    const Names = () => {
+      const nameOf = useLineNameOf(7);
+      return (
+        <p>
+          {[
+            { productionLineId: 1, lineName: '사출 1호기' },
+            { productionLineId: 3, lineName: '조립 1' },
+          ]
+            .map(nameOf)
+            .join(', ')}
+        </p>
+      );
+    };
+    renderWithProviders(<Names />, {
+      fetch: async () =>
+        jsonResponse({
+          items: [
+            { equipmentId: 1, processId: null, productionLineId: 1, tonnage: 120 },
+            { equipmentId: 2, processId: 21, productionLineId: 3, tonnage: null },
+          ],
+          page: { page: 1, size: 200, total: 2 },
+        }),
+    });
+
+    expect(await screen.findByText('사출 1호기 120T, 조립 1')).toBeVisible();
+  });
+
+  it('한 라인에 톤수가 여럿이면 작은 것부터 한 번씩 적는다', () => {
+    expect(
+      lineTonnageTexts([
+        { lineId: 1, tonnage: 180 },
+        { lineId: 1, tonnage: 120 },
+        { lineId: 1, tonnage: 180 },
+      ]).get(1),
+    ).toBe('120T/180T');
+  });
+});
 
 describe('useOrderedLines', () => {
   afterEach(() => vi.useRealTimers());

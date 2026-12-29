@@ -117,6 +117,7 @@ export const equipmentMaster = {
   validation: {
     required: '필수 입력 항목입니다.',
     stopPct: '0 ~ 99.99 사이로 소수 둘째 자리까지 입력해 주세요.',
+    tonnage: '1 ~ 99999 사이의 정수로 입력해 주세요.',
     codeBlank: '코드는 공백만으로 지정할 수 없습니다.',
     parentCycle: '이 생산라인을 상위로 지정하면 계층이 순환됩니다. 다른 생산라인을 선택해 주세요.',
     equipmentGroupRequired: '설비를 등록할 생산라인을 왼쪽 목록에서 먼저 선택해 주세요.',
@@ -163,6 +164,8 @@ export const equipmentMaster = {
     nameVi: '베트남어명',
     equipmentType: '설비유형',
     line: '생산라인',
+    modelName: '모델명',
+    tonnage: '톤수(T)',
     status: '운용상태',
     calibrationRequired: '검교정 대상',
     groupCode: '생산라인 코드',

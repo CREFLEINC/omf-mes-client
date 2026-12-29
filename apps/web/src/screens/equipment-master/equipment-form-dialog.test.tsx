@@ -17,6 +17,8 @@ const values: EquipmentFormValues = {
   equipmentTypeCode: 'PRESS',
   productionLineId: '101',
   processId: '',
+  tonnage: '',
+  modelName: '',
   calibrationRequired: false,
 };
 

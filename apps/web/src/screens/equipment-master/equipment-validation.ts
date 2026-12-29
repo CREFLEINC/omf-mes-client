@@ -1,8 +1,11 @@
 import { messages } from '@omf-mes/i18n';
 
+import { hasTonnage } from './code-options';
 import type { EquipmentFormValues } from './types';
 
 const t = messages.equipmentMaster.validation;
+
+const TONNAGE = /^[1-9]\d{0,4}$/;
 
 export const EQUIPMENT_FORM_FIELDS: readonly string[] = [
   'equipmentCode',
@@ -11,6 +14,8 @@ export const EQUIPMENT_FORM_FIELDS: readonly string[] = [
   'equipmentTypeCode',
   'productionLineId',
   'processId',
+  'tonnage',
+  'modelName',
   'calibrationRequired',
 ];
 
@@ -34,6 +39,11 @@ export const validateEquipment = (
 
   if (values.equipmentTypeCode === '') {
     errors.equipmentTypeCode = t.required;
+  }
+
+  const tonnage = values.tonnage.trim();
+  if (hasTonnage(values.equipmentTypeCode) && tonnage !== '' && !TONNAGE.test(tonnage)) {
+    errors.tonnage = t.tonnage;
   }
 
   return errors;

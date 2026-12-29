@@ -6,7 +6,6 @@ import { createPortal } from 'react-dom';
 
 import { DateTimeField } from '../../../patterns/date-time-field';
 import { locationOptionLabel } from '../../../patterns/location-label';
-import { localName } from '../../../patterns/master-name';
 import { plantToday } from '../../../patterns/plant-time';
 import { ReferenceField, type ReferenceRow } from '../../../patterns/reference-picker';
 import { PagedSelect } from '../../../patterns/select';
@@ -56,6 +55,7 @@ import {
 import { allocationClearLabel, allocationStatus } from './equipment-occupancy-model';
 import { useEquipmentOccupancy } from './equipment-occupancy-query';
 import { readableFinding } from './finding-text';
+import { useLineNameOf } from './process-lines';
 import {
   useEquipmentSource,
   useLineSource,
@@ -337,7 +337,8 @@ const EditorSession = ({
   const worker = useWorkOrderWorker(idOrNull(draft.responsibleWorkerId));
   const recommendations = useWorkOrderResourceRecommendations(workOrder.workOrderId);
   const validation = useWorkOrderValidation(workOrder.workOrderId);
-  const lineSource = useLineSource(plantId);
+  const lineNameOf = useLineNameOf(plantId);
+  const lineSource = useLineSource(plantId, lineNameOf);
   const equipmentSource = useEquipmentSource(plantId, idOrNull(draft.productionLineId));
   const moldSource = useMoldSource(plantId);
   const appliedLocation = locations.items.find(
@@ -510,8 +511,8 @@ const EditorSession = ({
         return line === undefined
           ? ''
           : row !== undefined
-            ? localName(line.lineName, line.nameVi)
-            : named(localName(line.lineName, line.nameVi), line.lineCode);
+            ? lineNameOf(line)
+            : named(lineNameOf(line), line.lineCode);
       }
       case 'plannedEquipmentId':
         return equipment.data === undefined ? '' : equipment.data.equipmentName;

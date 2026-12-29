@@ -1,5 +1,6 @@
 import type { components } from '@omf-mes/api-client';
 
+import { hasTonnage } from './code-options';
 import { isMeasurement } from './inspection-item-validation';
 import type {
   CarriedEquipmentValues,
@@ -26,8 +27,9 @@ const textToOptionalNumber = (value: string): number | null =>
   value.trim() === '' ? null : Number(value);
 
 export const NAME_VI_MAX = 200;
+export const MODEL_NAME_MAX = 100;
 
-const nameViOrNull = (value: string): string | null => {
+const textOrNull = (value: string): string | null => {
   const trimmed = value.trim();
   return trimmed === '' ? null : trimmed;
 };
@@ -62,7 +64,7 @@ export const toGroupUpdate = (
 ): EquipmentGroupUpdate => ({
   ...(codeEditable ? { groupCode: values.groupCode.trim() } : {}),
   groupName: values.groupName.trim(),
-  nameVi: nameViOrNull(values.nameVi),
+  nameVi: textOrNull(values.nameVi),
   groupTypeCode: values.groupTypeCode as EquipmentGroupUpdate['groupTypeCode'],
   parentGroupId: textToOptionalId(values.parentGroupId),
   defaultFgLocationId: textToOptionalId(values.defaultFgLocationId),
@@ -94,6 +96,8 @@ export const equipmentToFormValues = (equipment: Equipment): EquipmentFormValues
   equipmentTypeCode: equipment.equipmentTypeCode,
   productionLineId: optionalIdToText(equipment.productionLineId),
   processId: optionalIdToText(equipment.processId),
+  tonnage: optionalIdToText(equipment.tonnage),
+  modelName: equipment.modelName ?? '',
   calibrationRequired: equipment.calibrationRequired,
 });
 
@@ -111,6 +115,8 @@ export const emptyEquipmentFormValues = (productionLineId: string): EquipmentFor
   equipmentTypeCode: '',
   productionLineId,
   processId: '',
+  tonnage: '',
+  modelName: '',
   calibrationRequired: false,
 });
 
@@ -128,10 +134,12 @@ export const toEquipmentUpdate = (
 ): EquipmentUpdate => ({
   ...(codeEditable ? { equipmentCode: values.equipmentCode.trim() } : {}),
   equipmentName: values.equipmentName.trim(),
-  nameVi: nameViOrNull(values.nameVi),
+  nameVi: textOrNull(values.nameVi),
   equipmentTypeCode: values.equipmentTypeCode,
   productionLineId: textToOptionalId(values.productionLineId),
   processId: textToOptionalId(values.processId),
+  tonnage: hasTonnage(values.equipmentTypeCode) ? textToOptionalNumber(values.tonnage) : null,
+  modelName: textOrNull(values.modelName),
   calibrationRequired: values.calibrationRequired,
   calibrationCycleTypeCode: carried.calibrationCycleTypeCode,
   calibrationCycleInterval: carried.calibrationCycleInterval,
@@ -156,6 +164,8 @@ export const isSameEquipmentValues = (a: EquipmentFormValues, b: EquipmentFormVa
   a.equipmentTypeCode === b.equipmentTypeCode &&
   a.productionLineId === b.productionLineId &&
   a.processId === b.processId &&
+  a.tonnage.trim() === b.tonnage.trim() &&
+  a.modelName === b.modelName &&
   a.calibrationRequired === b.calibrationRequired;
 
 export const emptyInspectionItemValues = (plantId = ''): InspectionItemFormValues => ({
