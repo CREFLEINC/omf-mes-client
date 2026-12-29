@@ -90,11 +90,14 @@ export const productionWarehouseReplenishment: Translated<
     conflict:
       'Kho vật tư không còn số lượng nên không thể yêu cầu. Lượng đã được yêu cầu bổ sung của kho sản xuất khác giữ trước sẽ không bị lấy. Nếu cần chuyển lượng, hãy hủy hoặc đóng phần còn lại của yêu cầu đó.',
     already: {
+      returnTitle: 'Có mặt hàng đang chờ nhập trả',
+      returnBody: 'Có số lượng hiện trường đã trả nhưng kho chưa nhập. Chỉ yêu cầu khi cần thêm.',
       title: 'Có mặt hàng đã được yêu cầu',
       body: 'Có số lượng đã yêu cầu về cùng kho đến nhưng chưa đến. Chỉ yêu cầu khi cần thêm.',
       columns: {
         item: 'Mặt hàng',
         pendingQty: 'Số lượng chưa đến',
+        returnPendingQty: 'Chờ nhập trả',
         requestQty: 'Số lượng yêu cầu lần này',
       },
       cancel: 'Hủy',

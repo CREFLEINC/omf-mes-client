@@ -44,8 +44,8 @@ describe('fetchPendingArrivalQty', () => {
     );
 
     expect([...pending]).toEqual([
-      [601, 1],
-      [602, 2],
+      [601, { incomingQty: 1, returnPendingQty: 0 }],
+      [602, { incomingQty: 2, returnPendingQty: 0 }],
     ]);
     expect(queries.map((query) => query.toString())).toEqual([
       'plantId=11&productionWarehouseId=7001&itemIds=601%2C602%2C603',

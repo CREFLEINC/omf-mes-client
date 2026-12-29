@@ -77,6 +77,7 @@ export const OrderDetail = ({ order, isSaving, onRequest }: OrderDetailProps) =>
     qty('stock', tc.stock, '104px', (line) => line.stockQty),
     qty('inTransit', tc.inTransit, '68px', (line) => line.inTransitQty),
     qty('pending', tc.pending, '76px', (line) => line.pendingIssueQty),
+    qty('returnPending', tc.returnPending, '112px', (line) => line.returnPendingQty ?? 0),
   ];
 
   const requestColumns: Column<MaterialReadinessLine>[] = [

@@ -251,6 +251,7 @@ export interface RequestPreviewLine {
   itemCode: string;
   itemName: string;
   requestedQty: number;
+  returnPendingQty: number;
   uomCode: string;
 }
 
@@ -269,6 +270,7 @@ export const requestPreview = (
       itemCode: source?.itemCode ?? '',
       itemName: source?.itemName ?? '',
       uomCode: source?.uomCode ?? '',
+      returnPendingQty: source?.returnPendingQty ?? 0,
       requestedQty: exact((seen?.requestedQty ?? 0) + line.requestedQty),
     });
   }

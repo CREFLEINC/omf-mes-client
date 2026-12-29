@@ -106,6 +106,7 @@ export const ItemList = ({ rows, busy, selectedId, excluded, onToggle, onPick }:
     qty('stock', tl.columns.stock, (row) => row.stockQty, '104px'),
     qty('inTransit', tl.columns.inTransit, (row) => row.inTransitQty, '68px'),
     qty('pending', tl.columns.pending, (row) => row.pendingIssueQty, '80px'),
+    qty('returnPending', tl.columns.returnPending, (row) => row.returnPendingQty ?? 0, '112px'),
   ];
 
   return (

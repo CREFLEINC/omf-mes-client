@@ -23,6 +23,7 @@ export interface MaterialReadinessLine {
   inTransitQty: number;
   pendingIssueQty: number;
   shortageQty: number;
+  returnPendingQty?: number;
   materialWarehouseQty: number;
   carryUnit: CarryUnit | null;
   statusCode: ReadinessStatusCode;

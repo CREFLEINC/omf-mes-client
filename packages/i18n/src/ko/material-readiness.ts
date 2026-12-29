@@ -57,6 +57,7 @@ export const materialReadiness = {
       stock: '생산 창고 재고',
       inTransit: '이동 중',
       pending: '출고 대기',
+      returnPending: '반납 입고 대기',
       shortage: '부족',
       request: '요청',
       due: '도착 기한',
@@ -105,6 +106,8 @@ export const materialReadiness = {
     },
   },
   confirm: {
+    returnPending: (items: string): string =>
+      `반납 입고 대기 중인 자재가 있습니다(${items}). 그래도 요청할까요?`,
     title: '부족 자재를 요청할까요?',
     count: '요청 자재',
     countValue: (count: number): string => `${String(count)}건`,

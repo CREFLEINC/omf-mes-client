@@ -497,7 +497,11 @@ export interface SetupOptions {
   route?: string;
   settings?: ReplenishmentSettings;
   managed?: ReplenishmentItem[];
-  respondWrite?: (method: string, path: string, body: unknown) => Response | undefined;
+  respondWrite?: (
+    method: string,
+    path: string,
+    body: unknown,
+  ) => Response | Promise<Response> | undefined;
   history?: unknown[];
   warehouseHistory?: unknown[];
   runs?: ReplenishmentRun[];
@@ -505,6 +509,7 @@ export interface SetupOptions {
   partialArrivals?: ReplenishmentArrival[];
   goodsIssues?: unknown[];
   incomingQty?: Record<number, number> | Response;
+  returnPendingQty?: Record<number, number>;
   demand?: { request: DemandWorkOrder[]; line: DemandWorkOrder[] };
   screen?: ReactElement;
   dataRouter?: boolean;
@@ -626,6 +631,7 @@ export const setupScreen = (options: SetupOptions = {}) => {
             notIssuedQty: incoming[Number(id)] ?? 0,
             onTheWayQty: 0,
             incomingQty: incoming[Number(id)] ?? 0,
+            returnPendingQty: options.returnPendingQty?.[Number(id)] ?? 0,
           })),
         });
       },

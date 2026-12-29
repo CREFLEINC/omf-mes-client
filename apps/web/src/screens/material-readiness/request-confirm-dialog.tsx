@@ -1,4 +1,4 @@
-import { Button, Dialog } from '@crefle/web-ui';
+import { AlertBanner, Button, Dialog } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
 import { DetailHead } from '../../patterns/detail-head';
@@ -47,17 +47,31 @@ export const RequestConfirmDialog = ({
     }
   >
     {error !== null && <SaveErrorBanner error={error} />}
-    <DetailHead
-      label={t.title}
-      cells={[
-        { key: 'count', label: t.count, value: t.countValue(lines.length) },
-        {
-          key: 'due',
-          label: t.due,
-          value: dueDate === null ? messages.materialReadiness.none : formatDay(dueDate),
-        },
-      ]}
-    />
+    <div className="dialog-stack">
+      {lines.some((line) => line.returnPendingQty > 0) && (
+        <AlertBanner variant="warning">
+          {t.returnPending(
+            lines
+              .filter((line) => line.returnPendingQty > 0)
+              .map(
+                (line) => `${line.itemName} ${formatBaseQty(line.returnPendingQty, line.uomCode)}`,
+              )
+              .join(', '),
+          )}
+        </AlertBanner>
+      )}
+      <DetailHead
+        label={t.title}
+        cells={[
+          { key: 'count', label: t.count, value: t.countValue(lines.length) },
+          {
+            key: 'due',
+            label: t.due,
+            value: dueDate === null ? messages.materialReadiness.none : formatDay(dueDate),
+          },
+        ]}
+      />
+    </div>
     <div className="readiness-confirm-lines">
       <table className="replenishment-table" aria-label={t.linesLabel}>
         <thead>

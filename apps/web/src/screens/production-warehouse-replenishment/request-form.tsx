@@ -22,7 +22,7 @@ import { ItemSpec } from '../../patterns/item-spec';
 import { SaveErrorBanner } from '../../patterns/master';
 import { useUomOptions } from '../../patterns/material-lot-batch';
 import { PackageFitItems } from '../../patterns/package-fit-tip';
-import { fetchPendingArrivalQty } from '../../patterns/pending-arrival-qty';
+import { fetchPendingArrivalQty, type PendingArrival } from '../../patterns/pending-arrival-qty';
 import { plantToday } from '../../patterns/plant-time';
 import { Select } from '../../patterns/select';
 import { AlreadyRequestedDialog, type AlreadyRequestedRow } from './already-requested-dialog';
@@ -178,11 +178,13 @@ export const RequestForm = ({
 
   const create = useCreateRequest((result) => {
     setCreated(result);
+    setAlready([]);
     setLines([emptyLine()]);
     setRemarks('');
   });
 
   const forgetSubmit = (): void => {
+    setAlready([]);
     create.reset();
     pendingArrival.reset();
   };
@@ -287,7 +289,6 @@ export const RequestForm = ({
     filled.length === 0 || nothingToRequest || checks.some((check) => check.error !== null);
 
   const send = (): void => {
-    setAlready([]);
     setSent(filled);
     create.write({
       productionWarehouseId: Number(warehouse),
@@ -301,7 +302,7 @@ export const RequestForm = ({
     });
   };
 
-  const alreadyRows = (pending: ReadonlyMap<number, number>): AlreadyRequestedRow[] =>
+  const alreadyRows = (pending: ReadonlyMap<number, PendingArrival>): AlreadyRequestedRow[] =>
     [...pending].flatMap(([itemId, qty]) => {
       const same = filled.filter((line) => Number(line.itemId) === itemId);
       const [first] = same;
@@ -311,13 +312,16 @@ export const RequestForm = ({
         {
           itemId,
           itemText: first.itemText,
-          pendingQty: withUom(qty),
+          pendingQty: withUom(qty.incomingQty),
+          returnPendingQty: qty.returnPendingQty > 0 ? withUom(qty.returnPendingQty) : null,
+          isRequested: qty.incomingQty > 0,
           requestQty: withUom(same.reduce((sum, line) => sum + (parseQty(line.qty) ?? 0), 0)),
         },
       ];
     });
 
   const submit = (): void => {
+    setAlready([]);
     create.reset();
     pendingArrival.mutate(
       filled.map((line) => Number(line.itemId)),
@@ -349,10 +353,14 @@ export const RequestForm = ({
     managedOf(String(itemId))?.itemCode ??
     String(itemId);
 
+  const showsAlready = already.length > 0 && create.error === null;
+  const hasPopup =
+    showsAlready || pendingWarehouse !== null || warehousePick !== null || created !== null;
+
   return (
     <>
       <Dialog
-        open
+        open={!hasPopup}
         className="replenishment-request-dialog dialog-icon-send"
         size="lg"
         title={tr.title}
@@ -597,8 +605,13 @@ export const RequestForm = ({
           </div>
         </div>
       </Dialog>
-      {already.length === 0 ? null : (
-        <AlreadyRequestedDialog rows={already} onCancel={() => setAlready([])} onConfirm={send} />
+      {showsAlready && (
+        <AlreadyRequestedDialog
+          rows={already}
+          isSaving={create.isSaving}
+          onCancel={() => setAlready([])}
+          onConfirm={send}
+        />
       )}
       <Dialog
         className="dialog-icon-warning"

@@ -83,7 +83,8 @@ const ITEMS: MaterialReadinessItem[] = [
   },
 ];
 
-const setup = (route = '/production/material-readiness') => {
+const setup = (route = '/production/material-readiness', returnPendingQty = 0) => {
+  const pend = <Row extends MaterialReadinessLine>(row: Row): Row => ({ ...row, returnPendingQty });
   const posted: unknown[] = [];
   const requested: URL[] = [];
   const page = { page: 1, size: 50, total: 3 };
@@ -103,7 +104,7 @@ const setup = (route = '/production/material-readiness') => {
       respond: (r) => {
         requested.push(new URL(r.url));
         return jsonResponse({
-          items: ORDERS,
+          items: ORDERS.map((row) => ({ ...row, lines: row.lines.map(pend) })),
           page,
           statusCounts: { SHORT: 2, INCOMING: 0, READY: 1 },
         });
@@ -112,7 +113,11 @@ const setup = (route = '/production/material-readiness') => {
     {
       match: (r) => at(r, 'GET', '/logistics/material-readiness/items'),
       respond: () =>
-        jsonResponse({ items: ITEMS, page, statusCounts: { SHORT: 1, INCOMING: 0, READY: 0 } }),
+        jsonResponse({
+          items: ITEMS.map(pend),
+          page,
+          statusCounts: { SHORT: 1, INCOMING: 0, READY: 0 },
+        }),
     },
     {
       match: (r) => at(r, 'POST', '/logistics/material-readiness/requests'),
@@ -184,6 +189,35 @@ describe('자재 준비 현황', () => {
       ],
     });
     expect(await screen.findByText(t.requested(1))).toBeInTheDocument();
+  });
+
+  it('반납 입고 대기 수량을 열에 보이고, 요청 전에 경고한다', async () => {
+    const { posted, user } = setup('/production/material-readiness?view=item', 40);
+
+    const list = await screen.findByRole('table', { name: t.items.label });
+    expect(
+      within(list).getByRole('columnheader', { name: t.items.columns.returnPending }),
+    ).toBeInTheDocument();
+    expect(within(list).getByRole('cell', { name: '40' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: t.items.request(1) }));
+    const confirm = within(await screen.findByRole('dialog', { name: t.confirm.title }));
+    expect(confirm.getByText(t.confirm.returnPending('합성 커버 40 EA'))).toBeInTheDocument();
+    await user.click(confirm.getByRole('button', { name: t.confirm.close }));
+    expect(posted).toHaveLength(0);
+
+    await user.click(screen.getByRole('button', { name: t.items.request(1) }));
+    await user.click(await screen.findByRole('button', { name: t.confirm.submit }));
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toMatchObject({ lines: [{ itemId: 601, requestedQty: 144 }] });
+  });
+
+  it('반납 입고 대기가 없으면 경고하지 않는다', async () => {
+    const { user } = setup('/production/material-readiness?view=item');
+
+    await user.click(await screen.findByRole('button', { name: t.items.request(1) }));
+    const confirm = within(await screen.findByRole('dialog', { name: t.confirm.title }));
+    expect(confirm.queryByText(new RegExp(t.items.columns.returnPending))).not.toBeInTheDocument();
   });
 
   it('상태 칩을 누르면 그 상태만 조회한다', async () => {
