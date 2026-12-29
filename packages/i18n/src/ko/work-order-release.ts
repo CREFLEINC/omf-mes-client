@@ -23,8 +23,8 @@ export const workOrderRelease = {
     productionLineLookupTruncated: '생산 라인 목록 일부만 불러와 선택할 수 없습니다.',
   },
   input: {
-    pane: '생산LOT 선발행 입력',
-    heading: '생산LOT 선발행',
+    pane: '생산 LOT 크기 입력',
+    heading: '생산 LOT 크기',
     fields: { lotSize: 'LOT 크기', handoverNote: '전달사항 (선택)' },
     lotSizeDefaulted: '품목 기본 LOT 크기로 채웠습니다. 바꿀 수 있습니다.',
     helper: {
@@ -35,14 +35,14 @@ export const workOrderRelease = {
       bySetup: 'W/O 설정을 완료하면 LOT 정보를 입력할 수 있습니다.',
     },
     preview: {
-      title: (slotCount: number): string => `${String(slotCount)} 슬롯을 선발행합니다.`,
+      title: (slotCount: number): string => `예상 LOT ${String(slotCount)}개`,
       formula: (orderQty: string, lotSize: string, slotCount: number, unit: string): string =>
-        `${orderQty} ${unit} ÷ ${lotSize} ${unit} = ${String(slotCount)} 슬롯`,
-      planNotice: '계획값입니다. 초과 생산은 추가 발번하고 미달 슬롯은 마감할 때 폐번합니다.',
+        `${orderQty} ${unit} ÷ ${lotSize} ${unit} = ${String(slotCount)}개`,
+      planNotice: 'LOT은 실적을 저장할 때 하나씩 만듭니다.',
     },
     warning: {
       title: 'LOT 크기가 지시수량 이상입니다.',
-      description: '생산LOT 1슬롯만 선발행합니다. 이 조건은 배포를 막지 않습니다.',
+      description: '예상 LOT은 1개입니다. 이 조건은 배포를 막지 않습니다.',
     },
     values: { unitUnavailable: '단위 미확인' },
     empty: {
@@ -53,7 +53,7 @@ export const workOrderRelease = {
       lotSizeRequired: 'LOT 크기를 입력하세요.',
       lotSizeNotNumber: 'LOT 크기는 숫자로 입력하세요.',
       lotSizeNotPositive: 'LOT 크기는 0보다 커야 합니다.',
-      slotCountUnsafe: '발행 슬롯 수를 안전하게 계산할 수 있는 LOT 크기를 입력하세요.',
+      slotCountUnsafe: '예상 LOT 수를 계산할 수 있는 LOT 크기를 입력하세요.',
     },
   },
   summary: {
@@ -91,7 +91,7 @@ export const workOrderRelease = {
     inputRequired: '유효한 LOT 크기를 입력하세요.',
   },
   execution: {
-    released: 'W/O를 배포하고 생산LOT을 선발행했습니다.',
+    released: 'W/O를 배포했습니다.',
     writeOwnerMismatch: '배포 응답이 선택한 W/O와 일치하지 않습니다. 다시 조회하세요.',
     retryDetail: 'W/O 상세 다시 시도',
     retryValidation: 'W/O 검증 다시 시도',
@@ -103,7 +103,7 @@ export const workOrderRelease = {
     action: (count: number): string => `선택한 ${String(count)}건 일괄 배포`,
     dialogTitle: (count: number): string => `${String(count)}건을 일괄 배포할까요?`,
     dialogBody:
-      '건마다 품목 기본 LOT 크기로 생산 LOT 을 선발행하고 출고 요청을 만듭니다. 되돌릴 수 없습니다. 4M 설정이 덜 됐거나 품목 기본 LOT 크기가 없는 건은 처리하지 않습니다.',
+      '건마다 품목 기본 LOT 크기를 지정하고 출고 요청을 만듭니다. 되돌릴 수 없습니다. 4M 설정이 덜 됐거나 품목 기본 LOT 크기가 없는 건은 처리하지 않습니다.',
     confirm: '일괄 배포',
     cancel: '취소',
     running: '일괄 배포 중입니다…',

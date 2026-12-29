@@ -187,6 +187,12 @@ export const erpWoPlanning = {
   unconfirm: {
     blockedByStarted: (count: number): string =>
       `작업을 시작한 W/O ${String(count)}건이 있어 편성을 수정할 수 없습니다.`,
+    blocked: {
+      WORK_STARTED: '시작한 W/O가 있어 수정할 수 없습니다',
+      MATERIAL_INPUT: '투입한 자재가 있어 수정할 수 없습니다',
+      MATERIAL_PURGE: '퍼지 기록이 있어 수정할 수 없습니다',
+      RESULT_RECORDED: '실적을 등록한 W/O가 있어 수정할 수 없습니다',
+    } as Readonly<Record<string, string>>,
     button: '편성 수정',
     confirm: '수정',
     body: '편성을 마친 계획을 수정할 수 있는 상태로 되돌리고 W/O를 취소합니다. 배포한 W/O도 투입 전이면 함께 취소합니다. 편성을 수정하시겠습니까?',

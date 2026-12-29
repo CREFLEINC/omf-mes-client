@@ -40,6 +40,13 @@ const GAP = 8;
 const SCHEDULE_LOOKBACK_DAYS = 7;
 const SLOT = 'slot';
 
+const slotRectOf = (anchor: HTMLElement) => {
+  const { top, height } = anchor.getBoundingClientRect();
+  const cell = anchor.closest<HTMLElement>('.erp-wo-week-board td') ?? anchor;
+  const { left, width } = cell.getBoundingClientRect();
+  return { top, height, left, width };
+};
+
 export const PlanSlotEditor = ({
   anchor,
   slot,
@@ -80,9 +87,9 @@ export const PlanSlotEditor = ({
   const tipId = useId();
   const box = useRef<HTMLFormElement>(null);
   const field = useRef<HTMLInputElement>(null);
-  const [rect, setRect] = useState(() => anchor.getBoundingClientRect());
+  const [rect, setRect] = useState(() => slotRectOf(anchor));
   useLayoutEffect(() => {
-    const place = () => setRect(anchor.getBoundingClientRect());
+    const place = () => setRect(slotRectOf(anchor));
     place();
     window.addEventListener('resize', place);
     document.addEventListener('scroll', place, true);

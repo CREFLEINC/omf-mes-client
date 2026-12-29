@@ -641,8 +641,8 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     );
     await currentStep(tp.steps.plan);
     expect(document.querySelector('.erp-wo-plan-total')).toBeNull();
-    expect(document.querySelector('.erp-wo-plan-summary')).toHaveTextContent(
-      /편성 수량\s*200 EA.*잔량\s*100 EA/,
+    expect(document.querySelector('.erp-wo-stage-summary')).toHaveTextContent(
+      /편성\s*200.*잔량\s*100.*EA/,
     );
 
     await user.click((await screen.findAllByRole('button', { name: /계획 추가$/ }))[0]!);
@@ -655,8 +655,8 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
       name: (name) => name.startsWith('신규 계획') && name.includes(tp.plan.columns.plannedQty),
     });
     expect(qty).toHaveValue('100');
-    expect(document.querySelector('.erp-wo-plan-summary')).toHaveTextContent(
-      /편성 수량\s*300 EA.*잔량\s*0 EA/,
+    expect(document.querySelector('.erp-wo-stage-summary')).toHaveTextContent(
+      /편성\s*300.*잔량\s*0.*EA/,
     );
     await user.clear(qty);
     await user.type(qty, '50');

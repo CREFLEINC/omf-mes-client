@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 
@@ -74,7 +74,7 @@ it('상세의 ETag 와 고른 사유로 그 작업지시 하나만 취소하고 
   const user = userEvent.setup();
   await user.click(screen.getByRole('button', { name: 'W/O 취소' }));
   const dialog = within(screen.getByRole('dialog', { name: 'W/O 취소' }));
-  expect(await dialog.findByText('미리 발행한 생산 LOT 3장이 폐번됩니다.')).toBeVisible();
+  expect(await dialog.findByText('생산 LOT 3장이 폐번됩니다.')).toBeVisible();
   expect(dialog.getByText(/계획 수량이 잔량으로 돌아갑니다/)).toBeVisible();
 
   const confirm = dialog.getAllByRole('button', { name: 'W/O 취소' }).at(-1);
@@ -92,4 +92,28 @@ it('상세의 ETag 와 고른 사유로 그 작업지시 하나만 취소하고 
     },
   ]);
   expect(onDone).toHaveBeenCalledWith('WO-20261216-0005');
+});
+
+it('만들어진 LOT이 없으면 폐번 안내를 보이지 않는다', async () => {
+  renderWithProviders(
+    <WorkOrderCancelButton
+      workOrder={workOrder('RELEASED')}
+      siblingCount={0}
+      onDone={async () => {}}
+    />,
+    {
+      fetch: async (request) =>
+        new URL(request.url).pathname.endsWith('/mdm/code-values')
+          ? jsonResponse({ items: [], page: { page: 1, size: 100, total: 0 } })
+          : jsonResponse({
+              workOrderId: 39,
+              statusCode: 'RELEASED',
+              preIssuedLots: { slotCount: 0, withResultCount: 0, withoutResultCount: 0 },
+            }),
+    },
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'W/O 취소' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'W/O 취소' }));
+  await waitFor(() => expect(dialog.queryByText(/폐번됩니다/)).toBeNull());
+  expect(dialog.getByText(/계획 수량이 잔량으로 돌아갑니다/)).toBeVisible();
 });
