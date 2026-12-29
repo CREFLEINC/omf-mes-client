@@ -409,7 +409,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
         PRODUCTION_RESULT: 'Kết quả sản xuất',
         MATERIAL_CONSUMPTION: 'Vật tư đưa vào',
         MATERIAL_RETURN: 'Phiếu trả vật tư',
-        WORK_ORDER_CLOSE_ADJUSTMENT: 'Quyết toán khi đóng W/O',
+        WORK_ORDER_CLOSE_ADJUSTMENT: 'Điều chỉnh khi đóng W/O',
         IN_TRANSIT_RESOLUTION: 'Xử lý chênh lệch khi chuyển',
       } as Readonly<Record<string, string>>,
       status: { POSTED: 'Đã ghi sổ', CANCELLED: 'Đã hủy' } as Readonly<Record<string, string>>,

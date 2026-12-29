@@ -85,9 +85,9 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
     recent: 'Xuất gần đây',
     unprinted: (count: number) => `Chưa in nhãn ${count}`,
     unprintedShort: (count: number) => `Chưa in ${count}`,
-    finalized: 'Đã quyết toán vật tư',
+    finalized: 'Đã chốt',
     finalizedNote:
-      'W/O này đã quyết toán vật tư. Nếu trả, tồn kho sẽ quay lại nhưng không gắn vào W/O này.',
+      'W/O này đã chốt vật tư đã dùng. Nếu trả, tồn kho sẽ quay lại nhưng không gắn vào W/O này.',
     workOrderLine: (item: string, process: string, issuedAt: string) =>
       `${item} · ${process} · Xuất ${issuedAt}`,
     withOthers: (item: string, others: number) => (others > 0 ? `${item} và ${others} khác` : item),
@@ -210,8 +210,8 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
     productName: 'Tên sản phẩm',
     lastIssuedAt: 'Xuất gần nhất',
     returnableLots: 'Số LOT',
-    finalized: 'Quyết toán',
-    finalizedDone: 'Đã quyết toán',
+    finalized: 'Vật tư đã dùng',
+    finalizedDone: 'Đã chốt',
     lots: 'LOT có thể trả',
     selectAll: 'Chọn tất cả',
     selectLot: (lotNo: string): string => `Chọn ${lotNo}`,

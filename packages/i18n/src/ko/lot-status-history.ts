@@ -267,7 +267,7 @@ export const lotStatusHistory = {
       remaining: '잔량',
       minus: (qtyWithUnit: string): string => `− ${qtyWithUnit}`,
       chainedNote:
-        '이전 자동 연결은 반제품 투입 스캔을 쓰기 전 W/O에서 자재 정산 때 생산 순서대로 연결된 수량입니다.',
+        '이전 자동 연결은 반제품 투입 스캔을 쓰기 전 W/O에서 자재 사용을 확정할 때 생산 순서대로 연결된 수량입니다.',
       producedOn: '생산일',
       adjust: '조정',
     },
@@ -284,7 +284,7 @@ export const lotStatusHistory = {
       },
       kinds: { RESULT: '실적', INPUT: '투입', CHAIN: '이전 자동 연결', ADJUST: '조정' },
       paths: { SCAN: '스캔', LIST: '목록', ADMIN_CONFIRM: '관리자 확인' },
-      chainActor: '(자재 정산)',
+      chainActor: '(자재 사용 확정)',
       loading: '수량 이력을 불러오는 중입니다.',
       failed: '수량 이력을 불러오지 못했습니다.',
       empty: '수량 이력이 없습니다.',

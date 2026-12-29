@@ -121,7 +121,7 @@ export const inspectionSheet = {
       'Vật tư thay đổi 4M đã đưa vào sản xuất số serial này (theo thời điểm đưa vào). W/O không có ghi chép đưa LOT vào thì hiển thị theo W/O.',
     fourMNone: 'Không có hàng thay đổi đã đưa vào.',
     fourMNotFinalized:
-      'Sau khi W/O quyết toán vật tư, vật tư thay đổi đã đưa vào số serial này sẽ hiển thị.',
+      'Sau khi W/O chốt vật tư đã dùng, vật tư thay đổi đã đưa vào số serial này sẽ hiển thị.',
     fourMColumns: {
       changeType: 'Loại thay đổi',
       itemCode: 'Mã vật tư',
