@@ -68,6 +68,13 @@ interface Options {
   manyLines?: number;
   serverSystemQty?: { value: number };
   serverCurrentQty?: { value: number };
+  /** 목록에 없는 LOT(ZZZ-999)의 재고 — 기본은 이 창고(1001)의 다른 위치에 50. */
+  lotStocks?: { warehouseId: number; onHandQty: number }[];
+  lotStocksDown?: boolean;
+  lotStocksCut?: boolean;
+  stockAsked?: URL[];
+  lotLifecycle?: string;
+  elsewhereItemType?: string;
 }
 
 const LOT_ELSEWHERE = 'ZZZ-999|50|260801|SUP-001|0001';
@@ -188,7 +195,15 @@ const routes = (options: Options = {}): StubRoute[] => [
       jsonResponse({
         items:
           new URL(req.url).searchParams.get('lotNo') === LOT_ELSEWHERE
-            ? [{ lotId: 8900, lotNo: LOT_ELSEWHERE, itemId: 2003, uomId: 1001 }]
+            ? [
+                {
+                  lotId: 8900,
+                  lotNo: LOT_ELSEWHERE,
+                  itemId: 2003,
+                  uomId: 1001,
+                  lifecycleStatusCode: options.lotLifecycle ?? 'ACTIVE',
+                },
+              ]
             : [],
         page,
       }),
@@ -359,15 +374,87 @@ const routes = (options: Options = {}): StubRoute[] => [
       itemName: '미등록 자재',
       fifoPolicyCode: 'FIFO',
       baseUomId: 1001,
+      itemTypeCode: options.elsewhereItemType ?? 'RAW_MATERIAL',
     },
   ]),
   {
     match: (req) => new URL(req.url).pathname === '/mdm/warehouses',
     respond: () =>
       jsonResponse({
-        items: [{ warehouseId: 1001, warehouseCode: 'WH-1', warehouseName: '1공장 자재창고' }],
-        page,
+        items: [
+          {
+            warehouseId: 1001,
+            warehouseCode: 'WH-1',
+            warehouseName: '1공장 자재창고',
+            warehouseTypeCode: 'MATERIAL',
+            handledItemTypeCodes: [],
+          },
+          {
+            warehouseId: 1002,
+            warehouseCode: 'WH-2',
+            warehouseName: '1공장 생산창고',
+            warehouseTypeCode: 'PRODUCTION',
+            handledItemTypeCodes: [],
+          },
+        ],
+        page: { ...page, total: 2, totalElements: 2 },
       }),
+  },
+  {
+    match: (req) => new URL(req.url).pathname === '/mdm/warehouses/1001',
+    respond: () =>
+      jsonResponse({
+        warehouse: {
+          warehouseId: 1001,
+          warehouseCode: 'WH-1',
+          warehouseName: '1공장 자재창고',
+          warehouseTypeCode: 'MATERIAL',
+          handledItemTypeCodes: [],
+        },
+      }),
+  },
+  {
+    match: (req) =>
+      new URL(req.url).pathname === '/inventory/balances' &&
+      new URL(req.url).searchParams.get('lotId') === '8900',
+    respond: (req) => {
+      options.stockAsked?.push(new URL(req.url));
+      if (options.lotStocksDown === true) return jsonResponse({ message: 'down' }, { status: 500 });
+      const stocks = options.lotStocks ?? [{ warehouseId: 1001, onHandQty: 50 }];
+      if (options.lotStocksCut === true) {
+        return jsonResponse({
+          items: [
+            {
+              groupBy: 'LOCATION',
+              itemId: 2003,
+              lotId: 8900,
+              warehouseId: 1001,
+              locationId: 3100,
+              ownershipTypeCode: 'OWN',
+              onHandQty: 50,
+              availableQty: 50,
+              uomId: 1001,
+            },
+          ],
+          page: { ...page, total: 2, totalElements: 2 },
+        });
+      }
+
+      return jsonResponse({
+        items: stocks.map((each, index) => ({
+          groupBy: 'LOCATION',
+          itemId: 2003,
+          lotId: 8900,
+          warehouseId: each.warehouseId,
+          locationId: 3100 + index,
+          ownershipTypeCode: 'OWN',
+          onHandQty: each.onHandQty,
+          availableQty: each.onHandQty,
+          uomId: 1001,
+        })),
+        page: { ...page, total: stocks.length, totalElements: stocks.length },
+      });
+    },
   },
   {
     match: (req) => new URL(req.url).pathname === '/mdm/uoms',
@@ -1226,6 +1313,67 @@ describe('재고실사 LOT 스캔', () => {
     expect(await sentLines(seen[0])).toEqual([
       expect.objectContaining({ itemId: 2003, lotId: 8900, countedQty: 7 }),
     ]);
+  });
+
+  describe('추가할 수 없는 LOT 은 이유를 말하고 추가하지 않는다', () => {
+    const refused = messages.physicalCount.scan.refused;
+    const scanElsewhere = async (options: Options) => {
+      const user = userEvent.setup();
+      mount(options);
+      await openLocation(user);
+      await screen.findByLabelText(QTY_LABEL);
+      scanLocation(LOT_ELSEWHERE);
+    };
+    const notAdded = () => {
+      expect(screen.queryByLabelText(/ZZZ-999 .*실물 수량 입력/)).toBeNull();
+      expect(screen.queryByText(/목록에 없는 LOT을 추가했습니다/)).toBeNull();
+    };
+
+    it('다른 창고에 재고가 있는 LOT', async () => {
+      await scanElsewhere({ lotStocks: [{ warehouseId: 1002, onHandQty: 30 }] });
+      expect(
+        await screen.findByText(refused.otherWarehouse('1공장 생산창고', LOT_ELSEWHERE)),
+      ).toBeTruthy();
+      notAdded();
+    });
+
+    it('재고가 남아 있지 않은 LOT(생산 투입 완료)', async () => {
+      await scanElsewhere({ lotStocks: [] });
+      expect(await screen.findByText(refused.noStock(LOT_ELSEWHERE))).toBeTruthy();
+      notAdded();
+    });
+
+    it('이 창고에 두는 품목 유형이 아닌 LOT', async () => {
+      await scanElsewhere({ elsewhereItemType: 'FINISHED' });
+      expect(await screen.findByText(refused.itemType('완제품', LOT_ELSEWHERE))).toBeTruthy();
+      notAdded();
+    });
+
+    it('입고 검사 대기 LOT', async () => {
+      await scanElsewhere({ lotLifecycle: 'WAITING' });
+      expect(await screen.findByText(refused.waiting(LOT_ELSEWHERE))).toBeTruthy();
+      notAdded();
+    });
+
+    it('재고 목록이 잘려 오면 확인하지 못한 것으로 보고 추가하지 않는다', async () => {
+      await scanElsewhere({ lotStocksCut: true });
+      expect(await screen.findByText(refused.stockFailed)).toBeTruthy();
+      notAdded();
+    });
+
+    it('재고는 창고를 거르지 않고 위치별로 묻는다 — 다른 창고 재고를 보기 위해', async () => {
+      const stockAsked: URL[] = [];
+      await scanElsewhere({ stockAsked });
+      await screen.findByLabelText(/ZZZ-999 .*실물 수량 입력/);
+      expect(stockAsked.at(-1)?.searchParams.get('groupBy')).toBe('LOCATION');
+      expect(stockAsked.at(-1)?.searchParams.has('warehouseId')).toBe(false);
+    });
+
+    it('LOT 재고를 확인하지 못하면 추가하지 않는다', async () => {
+      await scanElsewhere({ lotStocksDown: true });
+      expect(await screen.findByText(refused.stockFailed)).toBeTruthy();
+      notAdded();
+    });
   });
 
   it('위치보다 LOT 을 먼저 스캔하면 위치부터 스캔하라고 말한다', async () => {

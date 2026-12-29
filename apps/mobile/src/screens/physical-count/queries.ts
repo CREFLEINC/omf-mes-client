@@ -6,6 +6,7 @@ import type { Location } from '../../patterns/locations';
 import { findLot, type Lot } from '../../patterns/lots';
 import { fetchItem, masterKeys } from '../../patterns/masters';
 import { runRequest } from '../../patterns/request';
+import { lotRefusalOf, type CountWarehouse, type LotRefusal } from './lot-guard';
 import {
   recountBookQtyOf,
   type DraftLine,
@@ -162,14 +163,15 @@ export const useBookQtyAtEntry = () => {
 
 export type FoundCode =
   | { kind: 'location'; location: Location }
-  | { kind: 'lot'; lot: Lot; itemCode: string }
+  | { kind: 'lot'; lot: Lot; itemCode: string; refusal: LotRefusal | null }
   | { kind: 'none' };
 
 export const useFindCode = () => {
   const { client } = useApiClient();
   const queryClient = useQueryClient();
 
-  return async (warehouseId: number, code: string): Promise<FoundCode> => {
+  /** guard 가 참일 때만(위치를 고르고 목록이 준비됨) 목록에 없는 LOT 을 더해도 되는지 검사한다. */
+  return async (warehouseId: number, code: string, guard = true): Promise<FoundCode> => {
     const locations = await runRequest(() =>
       client.GET('/mdm/locations', { params: { query: { warehouseId, locationCode: code } } }),
     );
@@ -185,8 +187,42 @@ export const useFindCode = () => {
       queryKey: masterKeys.item(lot.itemId),
       queryFn: () => fetchItem(client, lot.itemId),
     });
+    if (!guard) return { kind: 'lot', lot, itemCode: item.itemCode, refusal: null };
 
-    return { kind: 'lot', lot, itemCode: item.itemCode };
+    // 실사 창고 설정(유형 · 다루는 품목 유형). 받지 못하면 품목 유형 검사만 건너뛴다.
+    const warehouse = await queryClient
+      .fetchQuery({
+        queryKey: ['physical-count-warehouse', warehouseId] as const,
+        staleTime: 300_000,
+        queryFn: async (): Promise<CountWarehouse> =>
+          (
+            await runRequest(() =>
+              client.GET('/mdm/warehouses/{warehouseId}', { params: { path: { warehouseId } } }),
+            )
+          ).warehouse,
+      })
+      .catch(() => null);
+    // 목록에 없는 LOT 을 더하기 전에 단말 공장의 모든 창고 재고를 본다 — 확인하지 못하면 더하지 않는다.
+    const stocks = await runRequest(() =>
+      client.GET('/inventory/balances', {
+        params: { query: { lotId: lot.lotId, groupBy: 'LOCATION', size: PAGE_SIZE } },
+      }),
+    )
+      .then((data) =>
+        data.page.total > data.items.length
+          ? null
+          : data.items.map((each) => ({
+              warehouseId: each.warehouseId ?? null,
+              onHandQty: each.onHandQty,
+            })),
+      )
+      .catch(() => null);
+    const refusal: LotRefusal | null =
+      stocks === null
+        ? { kind: 'stockFailed' }
+        : lotRefusalOf({ lot, itemTypeCode: item.itemTypeCode, warehouseId, warehouse, stocks });
+
+    return { kind: 'lot', lot, itemCode: item.itemCode, refusal };
   };
 };
 
