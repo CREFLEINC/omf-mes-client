@@ -4,7 +4,9 @@ export const lotGenealogy = {
     loading: 'Đang tải vật tư đã đưa vào.',
     loadFailed: 'Không tải được vật tư đã đưa vào.',
     none: 'Không có vật tư đưa vào nào gắn với LOT sản xuất này.',
+    pendingWorkOrders: 'W/O chưa liên kết vật tư',
     columns: {
+      workOrders: 'W/O',
       itemCode: 'Mã vật tư',
       itemName: 'Tên vật tư',
       lot: 'LOT vật tư',

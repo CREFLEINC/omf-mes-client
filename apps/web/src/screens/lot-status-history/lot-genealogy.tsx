@@ -10,6 +10,7 @@ import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
 import { LOT_PAGE_SIZES, type LotPageSize } from './filters';
+import { useCodeNames, WORK_ORDER_STATUS_GROUP } from '../../patterns/trace-tree/queries';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { runRequest } from '../../patterns/request';
 import { useFourMChangeTypeLabel } from '../four-m-inputs/panel';
@@ -51,6 +52,7 @@ export const ProductionLotInputs = ({
 }) => {
   const { client } = useApiClient();
   const changeTypeLabel = useFourMChangeTypeLabel();
+  const workOrderStatus = useCodeNames(WORK_ORDER_STATUS_GROUP);
   const inputs = useQuery({
     queryKey: lotGenealogyKeys.inputs(lotId),
     queryFn: ({ signal }): Promise<InputMaterials> =>
@@ -71,6 +73,20 @@ export const ProductionLotInputs = ({
           .join(', ');
   const inputColumns: Column<InputMaterial>[] = [
     {
+      key: 'workOrders',
+      header: t.inputs.columns.workOrders,
+      width: '152px',
+      render: (row) => (
+        <OneLine text={row.workOrders.map((workOrder) => workOrder.workOrderNo).join(', ')} />
+      ),
+    },
+    {
+      key: 'lot',
+      header: t.inputs.columns.lot,
+      width: '160px',
+      render: (row) => <OneLine text={row.lotNo} />,
+    },
+    {
       key: 'item',
       header: t.inputs.columns.itemCode,
       width: '144px',
@@ -82,12 +98,6 @@ export const ProductionLotInputs = ({
       render: (row) => <OneLine text={row.itemName} />,
     },
     itemSpecColumn((row) => ({ itemCode: row.itemCode })),
-    {
-      key: 'lot',
-      header: t.inputs.columns.lot,
-      width: '160px',
-      render: (row) => <OneLine text={row.lotNo} />,
-    },
     {
       key: 'fourM',
       header: t.inputs.columns.fourM,
@@ -116,15 +126,10 @@ export const ProductionLotInputs = ({
         <p className="field-error">{t.inputs.loadFailed}</p>
       ) : (
         <>
-          {isTraceNotFinalized(inputs.data) ? (
-            <p className="field-note lot-genealogy-not-finalized">
-              <Chip variant="status" size="sm" status="warning">
-                {trace.tree.finalizeChips.notFinalized}
-              </Chip>{' '}
-              {trace.end.notFinalizedInputs}
-            </p>
-          ) : inputs.data.items.length === 0 ? (
-            <p className="field-note">{t.inputs.none}</p>
+          {inputs.data.items.length === 0 ? (
+            inputs.data.pendingWorkOrders.length === 0 && (
+              <p className="field-note">{t.inputs.none}</p>
+            )
           ) : (
             <ListTable
               label={t.inputs.heading}
@@ -134,6 +139,18 @@ export const ProductionLotInputs = ({
               rows={inputs.data.items}
               getRowId={(row) => String(row.lotId)}
             />
+          )}
+          {inputs.data.pendingWorkOrders.length > 0 && (
+            <ul className="lot-genealogy-pending" aria-label={t.inputs.pendingWorkOrders}>
+              {inputs.data.pendingWorkOrders.map((workOrder) => (
+                <li key={workOrder.workOrderId}>
+                  <Chip variant="status" size="sm" status="info">
+                    {workOrderStatus(workOrder.statusCode)}
+                  </Chip>
+                  <span>{workOrder.workOrderNo}</span>
+                </li>
+              ))}
+            </ul>
           )}
         </>
       )}

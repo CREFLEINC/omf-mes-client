@@ -237,8 +237,6 @@ export const traceTree = {
     openRow: (lotNo: string): string => `${lotNo} 계보에서 찾기`,
     notFinalizedForward: '자재 정산 전 작업지시의 생산 LOT 은 포함하지 않습니다.',
     notFinalizedBackward: '자재 정산 전 작업지시의 자재는 포함하지 않습니다.',
-    notFinalizedInputs:
-      '자재 정산 전이라 투입 자재를 볼 수 없습니다. 이 작업지시의 자재 정산을 마치면 LOT 계보에 표시됩니다.',
     notFinalizedSerials:
       '아직 자재 정산을 하지 않은 작업지시의 시리얼은 자재 정산 후에 표시됩니다.',
     forward: {

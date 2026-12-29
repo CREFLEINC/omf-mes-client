@@ -66785,6 +66785,12 @@ export interface components {
         changeTypeCode?: string;
         remarks?: string;
       };
+      /** @description 이 자재 LOT 을 쓴 W/O — 두 W/O 가 채운 LOT 에서 같은 자재를 둘 다 썼으면 둘이다. 근거: 사용자 결정 2026-12-29 */
+      workOrders: {
+        /** Format: int64 */
+        workOrderId: number;
+        workOrderNo: string;
+      }[];
     };
     /** @description 생산 LOT·시리얼의 투입 자재(서버 선행 · 장부 P-107 · omf-all-around#166). */
     InputMaterials: {
@@ -66799,6 +66805,14 @@ export interface components {
        */
       traceBlockedCode?: 'NOT_FINALIZED';
       items: components['schemas']['InputMaterial'][];
+      /** @description 이 LOT 을 채웠지만 최종 마감 전이라 자재가 아직 안 나온 W/O. 모두 최종 마감됐거나 생산 LOT 이 아니면 빈 배열. 근거: 사용자 결정 2026-12-29 */
+      pendingWorkOrders: {
+        /** Format: int64 */
+        workOrderId: number;
+        workOrderNo: string;
+        /** @description W/O 상태. 값 목록은 GET /mdm/code-values?codeGroupCode=WORK_ORDER_STATUS */
+        statusCode: string;
+      }[];
     };
     /** @description 자재 LOT 이 들어간 시리얼(서버 선행 · 장부 P-107 · omf-all-around#166). */
     UsedSerials: {
