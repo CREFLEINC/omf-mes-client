@@ -182,6 +182,17 @@ export const workOrderProgress = {
       loading: '출고 요청을 불러오는 중입니다.',
       empty: '출고 요청이 없습니다.',
       open: (requestNo: string): string => `${requestNo} 출고 요청 열기`,
+      shortageNotice:
+        '자재가 부족합니다. 자재 준비 현황에서 자재 창고에 요청해 주세요. 이미 요청한 자재도 생산 창고에 입고될 때까지 부족으로 표시될 수 있습니다.',
+      openReadiness: '자재 준비 현황 열기',
+      lost: {
+        heading: '다시 요청할 자재',
+        notice:
+          '받은 자재를 폐기, 반납, 이관하거나 불량으로 등록해 부족합니다. 부족 수량만큼 추가 출고를 요청해 주세요.',
+        request: '요청',
+        requestLink: '추가 출고 요청',
+        requestItem: (itemCode: string): string => `${itemCode} 추가 출고 요청`,
+      },
     },
     reconcile: {
       heading: '자재 사용',

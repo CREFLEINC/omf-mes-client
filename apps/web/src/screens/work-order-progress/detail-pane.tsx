@@ -279,6 +279,8 @@ const DetailTitle = ({
   );
 };
 
+const PRODUCING_STATUSES: readonly string[] = ['RELEASED', 'IN_PROGRESS', 'SUSPENDED'];
+
 const DetailTabs = ({
   workOrder,
   itemCode,
@@ -296,10 +298,16 @@ const DetailTabs = ({
   tab: DetailTab;
   onTabChange: (tab: DetailTab) => void;
 }) => {
-  const needsPreview = tab === 'inputs' || tab === 'close' || awaitsSettlement(workOrder);
+  const needsPreview =
+    tab === 'inputs' ||
+    tab === 'close' ||
+    awaitsSettlement(workOrder) ||
+    PRODUCING_STATUSES.includes(workOrder.statusCode);
   const preview = useWorkOrderFinalClosePreview(needsPreview ? workOrder.workOrderId : null);
   const consumptions = useWorkOrderConsumptions(workOrder.workOrderId);
   const issueRequests = useWorkOrderIssueRequests(workOrder.workOrderId);
+  const lostMaterials = preview.data?.lostMaterialShortages ?? [];
+  const isShort = lostMaterials.length > 0 || hasShortage(issueRequests.data ?? []);
   const closeChecks = closeCheckCount(preview.data);
   const loadedCrew = crew.isLoading || crew.isError ? undefined : crew.data;
 
@@ -352,20 +360,24 @@ const DetailTabs = ({
         {
           value: 'issues',
           label: t.tabs.issues,
-          badge:
-            issueRequests.data !== undefined && hasShortage(issueRequests.data) ? (
-              <>
-                {tabCount(issueRequests.data.length)}
-                <Chip size="sm" status="warning" variant="status">
-                  {t.tabs.shortage}
-                </Chip>
-              </>
-            ) : (
-              tabCount(issueRequests.data?.length)
-            ),
+          badge: isShort ? (
+            <>
+              {tabCount(issueRequests.data?.length)}
+              <Chip size="sm" status="warning" variant="status">
+                {t.tabs.shortage}
+              </Chip>
+            </>
+          ) : (
+            tabCount(issueRequests.data?.length)
+          ),
           content:
             tab === 'issues' ? (
-              <DetailIssues requests={issueRequests} workOrderNo={workOrder.workOrderNo} />
+              <DetailIssues
+                lostMaterials={lostMaterials}
+                requests={issueRequests}
+                workOrderId={workOrder.workOrderId}
+                workOrderNo={workOrder.workOrderNo}
+              />
             ) : null,
         },
         {

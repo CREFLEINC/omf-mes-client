@@ -77371,6 +77371,30 @@ export interface components {
       /** @description ERROR 만 — 500자까지 */
       errorMessage?: string;
     };
+    /** @description 받은 자재를 잃어 모자란 품목 한 줄. 수량은 재고 단위 */
+    WorkOrderLostMaterialShortage: {
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      itemId: number;
+      /** @example 040101-00064 */
+      itemCode: string;
+      /** @example RESIN PC */
+      itemName: string;
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      uomId: number;
+      /** @example KG */
+      uomCode: string;
+      /**
+       * @description 모자란 양 — 추가 출고 요청 수량으로 쓴다
+       * @example 6.231
+       */
+      shortageQty: number;
+    };
     /** @description W/O 최종 마감 미리보기(피처 017 contracts §2 · 피처 020 contracts §1 — 소모 대조) */
     WorkOrderFinalClosePreview: {
       /**
@@ -77424,6 +77448,8 @@ export interface components {
       }[];
       /** @description 품목마다 대조 줄 — BOM 품목 다음 출고·채움 품목, 반제품은 끝(NOT_RECONCILED) */
       materials: components['schemas']['WorkOrderFinalClosePreviewMaterial'][];
+      /** @description 받은 자재를 폐기 · 반납 · 퍼지 · 이관 · 투입 전 불량으로 잃어 모자란 품목(omf-all-around#542). 지시 수량 소요 − 쓸 수 있는 양 − 열린 출고 요청으로 더 나올 양이고 잃은 양을 넘지 않는다. 배포 · 진행 · 보류 W/O 만이고 지시 수량을 다 만들었으면 내지 않는다. 없으면 키가 없다 */
+      lostMaterialShortages?: components['schemas']['WorkOrderLostMaterialShortage'][];
       /** @description W/O 출고 LOT(contracts §4 와 같은 줄) — 나중에 나간 LOT 이 앞 */
       lots: components['schemas']['IssuedLotRow'][];
       /** @description 막힘을 푸는 조정안 — 채움·투입 확인 제안과 남음 표시. 대조 대상 W/O 의 최종 마감 전에만 줄이 있다 */

@@ -35,6 +35,7 @@ import {
   useShiftLookup,
 } from './lookups';
 import { PageNav } from './page-nav';
+import { workOrderCloseKeys } from '../work-order-close/queries';
 import {
   plantIdQuery,
   useMasterDataPlant,
@@ -282,6 +283,9 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
             <BasisBar
               onRefresh={() => {
                 void queryClient.invalidateQueries({ queryKey: workOrderProgressKeys.all });
+                void queryClient.invalidateQueries({
+                  queryKey: workOrderCloseKeys.finalClosePreviewAll,
+                });
               }}
             />
           }

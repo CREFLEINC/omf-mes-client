@@ -153,7 +153,7 @@ export const materialIssueRequest = {
     blockedBody:
       '이 사유로는 잔량까지만 요청할 수 있습니다. 긴급 대응이나 부족 보충만 다른 요청의 예정분을 가져갈 수 있습니다.',
     noStockedBody:
-      '재고 있는 생산 창고가 없는 자재가 있어 요청할 수 없습니다. 생산 창고에 재고를 채운 뒤 요청해 주세요.',
+      '재고 있는 생산 창고가 없는 자재가 있어 요청할 수 없습니다. 자재 창고 출고에서 자재 창고에 먼저 요청해 주세요.',
     tableLabel: '잔량을 넘는 품목',
     columns: {
       itemCode: '품목코드',
@@ -168,7 +168,7 @@ export const materialIssueRequest = {
     noStockedRow: '재고 있는 생산 창고가 없어 이 품목을 삭제해야 요청할 수 있습니다',
     noStockedTitle: '재고 있는 생산 창고가 없는 품목이 있습니다',
     noStockedRemoveBody:
-      '재고 있는 생산 창고가 없는 품목은 요청할 수 없습니다. 해당 품목을 삭제한 뒤 다시 요청해 주세요. 생산 창고에 재고가 들어오면 그 품목도 요청할 수 있습니다.',
+      '재고 있는 생산 창고가 없는 품목은 요청할 수 없습니다. 해당 품목을 삭제한 뒤 다시 요청해 주세요. 삭제한 품목은 자재 창고 출고에서 자재 창고에 요청해 주세요.',
     affected: (requestNo: string, workOrderNo: string, date: string): string =>
       `${requestNo} (${workOrderNo}, ${date})`,
     fix: '수량 수정',
