@@ -460,15 +460,15 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
         lotNos === ''
           ? 'Hãy nhập trả tại kho hoặc hủy bản ghi trả tại xưởng.'
           : `Hãy nhập trả tại kho hoặc hủy bản ghi trả tại xưởng. (${lotNos})`,
-      inputTitle: 'Có LOT vật tư chưa xác nhận nạp liệu',
+      inputTitle: 'Có LOT vật tư chưa xác nhận nạp',
       inputDetail: (lotNos: string): string =>
         lotNos === ''
-          ? 'Nếu không dùng hãy trả lại/hủy, nếu đã dùng hãy xác nhận nạp liệu.'
-          : `Nếu không dùng hãy trả lại/hủy, nếu đã dùng hãy xác nhận nạp liệu. (${lotNos})`,
+          ? 'Nếu không dùng hãy trả lại hoặc hủy vật tư, nếu đã dùng hãy xác nhận nạp.'
+          : `Nếu không dùng hãy trả lại hoặc hủy vật tư, nếu đã dùng hãy xác nhận nạp. (${lotNos})`,
     },
     cancelled: {
       nothing: 'Không có vật tư cần xử lý.',
-      lead: 'Sau khi chốt vật tư đã dùng, số lượng trả lại và hủy được chốt và không thể sửa W/O này nữa. W/O vẫn ở trạng thái đã hủy.',
+      lead: 'Sau khi chốt vật tư đã dùng, số lượng trả lại và số lượng hủy vật tư được chốt và không thể sửa W/O này nữa. W/O vẫn ở trạng thái đã hủy.',
     },
     notTarget: {
       legacy: 'W/O này được triển khai theo cách cũ nên không đối chiếu tiêu hao.',
@@ -509,7 +509,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       leftover: (itemCode: string, qty: string, lotCount: number): string =>
         `${itemCode} dư ${qty} · LOT chưa nhập trả ${String(lotCount)}`,
       leftoverNote:
-        'Vật tư đã mang về kho phải được nhập trả bằng PDA tại kho thì mới tính vào số lượng. Vật tư không mang về kho thì xử lý bằng trả tại xưởng hoặc hủy sau sử dụng ở dòng LOT phía trên.',
+        'Vật tư đã mang về kho phải được nhập trả bằng PDA tại kho thì mới tính vào số lượng. Vật tư không mang về kho thì xử lý bằng trả tại xưởng hoặc hủy vật tư sau sử dụng ở dòng LOT phía trên.',
       apply: 'Áp dụng phương án',
       applyCount: (count: number): string => `${String(count)} dòng`,
       applying: 'Đang áp dụng',
@@ -568,7 +568,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       reasonRequired: 'Hãy nhập lý do',
       reasonTooLong: 'Lý do tối đa 500 ký tự.',
       over: (qty: string): string =>
-        `Không thể trả lại/hủy nhiều hơn lượng đã xuất cho lệnh này (có thể ${qty})`,
+        `Không thể trả lại hoặc hủy vật tư nhiều hơn lượng đã xuất cho lệnh này (có thể ${qty})`,
       failed: 'Không đăng ký được. Hãy thử lại.',
       availableValue: (qty: string, issued: string, returned: string, scrapped: string): string =>
         `${qty} (xuất ${issued} − trả ${returned} − hủy ${scrapped})`,
@@ -623,12 +623,12 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
         loadFailed: 'Không tải được số lượng có thể trả lại.',
       },
       inputConfirm: {
-        title: 'Đăng ký xác nhận nạp liệu',
+        title: 'Đăng ký xác nhận nạp',
         processValue: 'Quét nạp vật tư',
         remaining: 'Còn lại',
         remainingValue: (qty: string): string => `${qty} · Không có quét nạp`,
         reasonHint:
-          'Chỉ đăng ký khi LOT này thực sự đã dùng. Nếu không dùng hãy trả lại hoặc hủy sau sử dụng. Được lưu riêng với dữ liệu quét, tồn kho không thay đổi.',
+          'Chỉ đăng ký khi LOT này thực sự đã dùng. Nếu không dùng hãy trả lại hoặc hủy vật tư sau sử dụng. Được lưu riêng với dữ liệu quét, tồn kho không thay đổi.',
       },
       stockConfirm: {
         title: 'Xác nhận tồn kho',
@@ -776,7 +776,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       ALREADY_FINALIZED: 'W/O này đã được chốt vật tư đã dùng.',
       OPEN_SESSION_EXISTS: 'Còn phiên làm việc đang mở nên không thể chốt vật tư đã dùng.',
       FINAL_CLOSE_BLOCKED:
-        'Số lượng vật tư không khớp, còn LOT vật tư chưa xác nhận nạp liệu hoặc kho chưa nhận vật tư trả lại nên không thể chốt vật tư đã dùng.',
+        'Số lượng vật tư không khớp, còn LOT vật tư chưa xác nhận nạp hoặc kho chưa nhận vật tư trả lại nên không thể chốt vật tư đã dùng.',
       failed: 'Không chốt được vật tư đã dùng. Hãy thử lại.',
     },
   },
