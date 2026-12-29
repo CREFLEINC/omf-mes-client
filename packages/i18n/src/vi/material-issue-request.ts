@@ -155,7 +155,7 @@ export const materialIssueRequest: Translated<typeof ko.materialIssueRequest> = 
     blockedBody:
       'Với lý do này chỉ yêu cầu được đến số còn lại. Chỉ ứng phó khẩn cấp hoặc bổ sung thiếu mới lấy được phần dự kiến của yêu cầu khác.',
     noStockedBody:
-      'Có vật tư không có kho sản xuất còn tồn nên không yêu cầu được. Hãy bổ sung kho sản xuất rồi yêu cầu.',
+      'Có vật tư không có kho sản xuất còn tồn nên không yêu cầu được. Hãy yêu cầu kho vật tư trước tại màn hình Tình trạng chuẩn bị vật tư.',
     tableLabel: 'Mặt hàng vượt',
     columns: {
       itemCode: 'Mã mặt hàng',
@@ -170,7 +170,7 @@ export const materialIssueRequest: Translated<typeof ko.materialIssueRequest> = 
     noStockedRow: 'Không có kho sản xuất còn tồn — phải bỏ dòng này mới yêu cầu được',
     noStockedTitle: 'Có mặt hàng không có kho sản xuất còn tồn',
     noStockedRemoveBody:
-      'Mặt hàng không có kho sản xuất còn tồn không đưa vào yêu cầu này được. Hãy xóa dòng đó rồi yêu cầu lại. Sau khi bổ sung kho sản xuất thì cũng yêu cầu được mặt hàng đó.',
+      'Mặt hàng không có kho sản xuất còn tồn không đưa vào yêu cầu này được. Hãy xóa dòng đó rồi yêu cầu lại. Với mặt hàng đã xóa, hãy yêu cầu kho vật tư tại màn hình Tình trạng chuẩn bị vật tư.',
     affected: (requestNo: string, workOrderNo: string, date: string): string =>
       `${requestNo} (${workOrderNo}, ${date})`,
     fix: 'Sửa lại số lượng',

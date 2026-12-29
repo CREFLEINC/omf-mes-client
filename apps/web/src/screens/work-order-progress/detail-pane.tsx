@@ -365,7 +365,11 @@ const DetailTabs = ({
             ),
           content:
             tab === 'issues' ? (
-              <DetailIssues requests={issueRequests} workOrderNo={workOrder.workOrderNo} />
+              <DetailIssues
+                requests={issueRequests}
+                workOrderId={workOrder.workOrderId}
+                workOrderNo={workOrder.workOrderNo}
+              />
             ) : null,
         },
         {

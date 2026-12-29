@@ -1,9 +1,10 @@
-import { Chip, type Column } from '@crefle/web-ui';
+import { AlertBanner, Chip, type Column } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Link } from 'react-router';
 
-import { issueRequestHref } from './detail-links';
+import { hasShortage, requestShortageQty } from './detail-inputs-model';
+import { issueRequestHref, materialReadinessHref } from './detail-links';
 import { DetailTable } from './detail-table';
 import type { WorkOrderIssueRequest } from './detail-tab-queries';
 import { STATUS_TONE, statusLabel } from '../material-issue-status/status';
@@ -67,7 +68,7 @@ const issueRequestColumns = (workOrderNo: string): Column<WorkOrderIssueRequest>
     align: 'end',
     width: '96px',
     render: (request) => {
-      const shortage = request.dynamicShortageQtyTotal ?? request.shortageQtyTotal ?? 0;
+      const shortage = requestShortageQty(request);
 
       return shortage > 0 ? (
         <span className="work-order-progress-late">{formatQtyNumber(shortage)}</span>
@@ -79,12 +80,24 @@ const issueRequestColumns = (workOrderNo: string): Column<WorkOrderIssueRequest>
 ];
 
 export interface DetailIssuesProps {
+  workOrderId: number;
   workOrderNo: string;
   requests: UseQueryResult<WorkOrderIssueRequest[]>;
 }
 
-export const DetailIssues = ({ workOrderNo, requests }: DetailIssuesProps) => (
+export const DetailIssues = ({ workOrderId, workOrderNo, requests }: DetailIssuesProps) => (
   <div className="work-order-progress-tab-body">
+    {hasShortage(requests.data ?? []) && (
+      <AlertBanner variant="info">
+        {t.shortageNotice}{' '}
+        <Link
+          className="work-order-progress-link"
+          to={materialReadinessHref(workOrderNo, workOrderId, requests.data?.[0]?.productionDate)}
+        >
+          {t.openReadiness}
+        </Link>
+      </AlertBanner>
+    )}
     <DetailTable
       title={t.heading}
       storageKey="omf-mes:work-order-progress:columns:issue-requests"

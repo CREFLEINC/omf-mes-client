@@ -182,6 +182,9 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
       loading: 'Đang tải yêu cầu xuất kho.',
       empty: 'Không có yêu cầu xuất kho.',
       open: (requestNo: string): string => `Mở yêu cầu xuất kho ${requestNo}`,
+      shortageNotice:
+        'Vật tư đang thiếu. Hãy yêu cầu kho vật tư tại màn hình Tình trạng chuẩn bị vật tư. Vật tư đã yêu cầu vẫn có thể hiển thị là thiếu cho đến khi nhập vào kho sản xuất.',
+      openReadiness: 'Mở Tình trạng chuẩn bị vật tư',
     },
     reconcile: {
       heading: 'Quyết toán vật tư',

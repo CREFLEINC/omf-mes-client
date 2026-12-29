@@ -116,6 +116,23 @@ describe('W/O 진행현황 상세 탭', () => {
     expect(urls).not.toContain(PREVIEW_PATH);
   });
 
+  it('부족하면 부족 수량과 안내를 보이고 이 W/O의 자재 준비 현황으로 잇는다', async () => {
+    renderScreen({
+      route: '/production/work-order-progress?workOrderId=7001&tab=issues',
+      responses: {
+        [ISSUE_REQUESTS_PATH]: paged([
+          { ...ISSUE_REQUEST_SHORT, dynamicShortageQtyTotal: 0, productionDate: '2026-07-02' },
+        ]),
+      },
+    });
+
+    expect(await screen.findByText(t.issueRequests.shortageNotice)).toBeTruthy();
+    expect(screen.getByRole('cell', { name: '5' })).toBeTruthy();
+    expect(
+      screen.getByRole('link', { name: t.issueRequests.openReadiness }).getAttribute('href'),
+    ).toBe('/production/material-readiness?from=2026-07-02&to=2026-07-02&no=SYN-WO-0007&id=7001');
+  });
+
   it('탭 이름 옆에 건수를 보이고 부족한 출고 요청이 있으면 부족을 알린다', async () => {
     renderScreen({
       route: '/production/work-order-progress?workOrderId=7001',
