@@ -168,6 +168,7 @@ export const workOrderCloseKeys = {
     ['work-order-close', 'lookups', 'code-values', codeGroupCode] as const,
   dailyResults: (workOrderId: number | null) =>
     ['work-order-close', 'production-results', workOrderId, 'daily'] as const,
+  finalClosePreviewAll: ['work-order-close', 'final-close-preview'] as const,
   finalClosePreview: (workOrderId: number | null) =>
     ['work-order-close', 'final-close-preview', workOrderId] as const,
   closeAdjustments: (workOrderId: number | null) =>

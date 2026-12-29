@@ -133,6 +133,47 @@ describe('W/O 진행현황 상세 탭', () => {
     ).toBe('/production/material-readiness?from=2026-07-02&to=2026-07-02&no=SYN-WO-0007&id=7001');
   });
 
+  it('다 받은 자재를 잃어 부족하면 품목과 부족 수량을 보이고 추가 출고 요청으로 잇는다', async () => {
+    renderScreen({
+      route: '/production/work-order-progress?workOrderId=7001&tab=issues',
+      workOrders: [{ ...WORK_ORDER, statusCode: 'IN_PROGRESS' }],
+      responses: {
+        [ISSUE_REQUESTS_PATH]: paged([ISSUE_REQUEST]),
+        [PREVIEW_PATH]: {
+          body: {
+            ...PREVIEW,
+            lostMaterialShortages: [
+              {
+                itemId: 5002,
+                itemCode: 'SYN-MAT-01',
+                itemName: '합성 자재',
+                uomId: 11,
+                uomCode: 'KG',
+                shortageQty: 6.231,
+              },
+            ],
+          },
+        },
+      },
+    });
+
+    expect(await screen.findByText(t.issueRequests.lost.notice)).toBeTruthy();
+    expect(screen.getByRole('cell', { name: '6.231' })).toBeTruthy();
+    expect(
+      screen
+        .getByRole('link', { name: t.issueRequests.lost.requestItem('SYN-MAT-01') })
+        .getAttribute('href'),
+    ).toBe(
+      '/production/material-issue-requests?new=1&wo=7001&item=5002&qty=6.231&reason=SHORTAGE_SUPPLEMENT',
+    );
+    expect(screen.queryByText(t.issueRequests.shortageNotice)).toBeNull();
+    expect(
+      (await detailTabs()).getByRole('tab', {
+        name: new RegExp(`${t.tabs.issues}.*1.*${t.tabs.shortage}`),
+      }),
+    ).toBeTruthy();
+  });
+
   it('탭 이름 옆에 건수를 보이고 부족한 출고 요청이 있으면 부족을 알린다', async () => {
     renderScreen({
       route: '/production/work-order-progress?workOrderId=7001',

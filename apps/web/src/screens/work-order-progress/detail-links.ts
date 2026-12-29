@@ -7,6 +7,15 @@ export const issueRequestHref = (workOrderNo: string, materialIssueRequestId: nu
     id: String(materialIssueRequestId),
   }).toString()}`;
 
+export const extraIssueHref = (workOrderId: number, itemId: number, qty: number): string =>
+  `${MATERIAL_ISSUE_REQUESTS_PATH}?${new URLSearchParams({
+    new: '1',
+    wo: String(workOrderId),
+    item: String(itemId),
+    qty: String(qty),
+    reason: 'SHORTAGE_SUPPLEMENT',
+  }).toString()}`;
+
 export const materialReadinessHref = (
   workOrderNo: string,
   workOrderId: number,

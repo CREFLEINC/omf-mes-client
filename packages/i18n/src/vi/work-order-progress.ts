@@ -185,6 +185,14 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
       shortageNotice:
         'Vật tư đang thiếu. Hãy yêu cầu kho vật tư tại màn hình Tình trạng chuẩn bị vật tư. Vật tư đã yêu cầu vẫn có thể hiển thị là thiếu cho đến khi nhập vào kho sản xuất.',
       openReadiness: 'Mở Tình trạng chuẩn bị vật tư',
+      lost: {
+        heading: 'Vật tư cần yêu cầu lại',
+        notice:
+          'Vật tư đã nhận bị thiếu do hủy, trả lại, chuyển đi hoặc ghi nhận lỗi. Hãy yêu cầu xuất kho bổ sung đúng số lượng thiếu.',
+        request: 'Yêu cầu',
+        requestLink: 'Yêu cầu bổ sung',
+        requestItem: (itemCode: string): string => `Yêu cầu bổ sung ${itemCode}`,
+      },
     },
     reconcile: {
       heading: 'Quyết toán vật tư',

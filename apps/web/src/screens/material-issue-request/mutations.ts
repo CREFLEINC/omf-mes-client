@@ -6,6 +6,8 @@ import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { materialIssueRequestKeys } from './queries';
 import { toCreatedRequestView, type CreatedRequestView } from './types';
 import type { MaterialIssueRequestCreate, MaterialIssueRequestCreated } from './types';
+import { workOrderCloseKeys } from '../work-order-close/queries';
+import { workOrderProgressKeys } from '../work-order-progress/queries';
 
 export type PlannedStockConflictDetail =
   components['schemas']['PlannedStockConflictResponse']['plannedStockConflicts'][number];
@@ -55,7 +57,12 @@ export const useMaterialIssueRequestMutation = (options: {
       return result;
     },
     etagPath: null,
-    invalidateKeys: [materialIssueRequestKeys.existingAll, materialIssueRequestKeys.freeStockAll],
+    invalidateKeys: [
+      materialIssueRequestKeys.existingAll,
+      materialIssueRequestKeys.freeStockAll,
+      workOrderProgressKeys.all,
+      workOrderCloseKeys.finalClosePreviewAll,
+    ],
     knownFields: HEADER_FORM_FIELDS,
     keyLifetime: 'until-applied',
     onSuccess: (data) => {
