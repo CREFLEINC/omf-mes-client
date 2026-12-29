@@ -2,13 +2,13 @@ export const materialDefect = {
   title: '자재 불량 등록',
 
   lot: {
-    label: '자재 LOT 번호',
+    label: '자재 라벨 번호',
     notFound: '이 번호의 LOT이 없습니다. 번호를 다시 확인해 주세요.',
     loadFailed: 'LOT을 불러오지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.',
     itemCode: '품목코드',
     itemName: '품목명',
     section: '자재 정보',
-    empty: '자재 LOT을 스캔하면 자재 정보가 표시됩니다',
+    empty: '자재 라벨을 스캔하면 자재 정보가 표시됩니다',
   },
 
   code: {

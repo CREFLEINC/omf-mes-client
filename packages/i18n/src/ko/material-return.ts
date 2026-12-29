@@ -2,8 +2,8 @@ export const materialReturn = {
   title: '반납 입고',
 
   pop: {
-    scanLabel: '반납할 자재 LOT 라벨을 스캔해 주세요',
-    manualLabel: '자재 LOT 번호',
+    scanLabel: '반납할 자재 라벨을 스캔해 주세요',
+    manualLabel: '자재 라벨 번호',
     byWorkOrder: '라벨이 없으면 W/O로 찾기',
     listTitle: '반납할 자재',
     looking: 'LOT을 찾는 중입니다.',
@@ -32,7 +32,7 @@ export const materialReturn = {
     qtyOver: (qty: string) => `반납 수량은 반납 가능 수량(${qty}) 이하로 입력해 주세요.`,
     qtyInteger: '이 단위는 소수로 입력할 수 없습니다.',
     noLine: '목록에서 LOT을 선택하면 수량을 입력할 수 있습니다.',
-    emptyTitle: '반납할 자재 LOT 라벨을 스캔해 주세요',
+    emptyTitle: '반납할 자재 라벨을 스캔해 주세요',
     emptyHint: '라벨이 없는 자재는 W/O로 찾아 선택해 주세요.',
     sum: (lines: number, totals: string) =>
       totals === '' ? `${lines}건` : `${lines}건, 합계 ${totals}`,
@@ -40,7 +40,7 @@ export const materialReturn = {
     submit: (lines: number) => (lines === 0 ? '반납 입고' : `${lines}건 반납 입고`),
     block: {
       worker: '작업자 사번을 확인해 주세요.',
-      empty: '반납할 자재 LOT을 스캔해 주세요.',
+      empty: '반납할 자재 라벨을 스캔해 주세요.',
       missingQty: '반납 수량을 입력해 주세요.',
       badQty: '반납 수량을 확인해 주세요.',
       ready: '수량을 확인한 뒤 반납 입고를 눌러 주세요.',
@@ -76,7 +76,7 @@ export const materialReturn = {
 
   findByWo: {
     title: 'W/O로 찾기',
-    steps: { workOrder: '1. W/O', lot: '2. 자재 LOT', qty: '3. 수량' },
+    steps: { workOrder: '1. W/O', lot: '2. 자재', qty: '3. 수량' },
     search: 'W/O 번호 일부',
     recent: '최근 출고',
     unprinted: (count: number) => `라벨 미발행 ${count}`,
@@ -90,7 +90,7 @@ export const materialReturn = {
     choose: '선택',
     back: '‹ W/O 다시 선택',
     lotTable: {
-      label: '이 W/O로 출고된 자재 LOT',
+      label: '이 W/O로 출고된 자재',
       item: '품목',
       lotNo: 'LOT 번호',
       issued: '출고',
@@ -131,7 +131,7 @@ export const materialReturn = {
     failedNoReason: '라벨을 재인쇄하지 못했습니다. 재고 조회에서 재인쇄해 주세요.',
   },
   label: {
-    title: (count: number) => `라벨이 없는 LOT ${count}건, 자재 LOT 라벨을 발행해 주세요`,
+    title: (count: number) => `라벨이 없는 자재 ${count}건, 라벨을 발행해 주세요`,
     body: '반납 입고를 완료했습니다. 라벨이 없는 LOT이니 지금 발행해 자재에 부착해 주세요.',
     same: '출고할 때 붙이는 소포장 라벨과 같은 양식입니다.',
     later: '나중에 발행',
@@ -139,7 +139,7 @@ export const materialReturn = {
     printing: '발행 중…',
     loading: '라벨 정보를 불러오는 중입니다.',
     notFound: '라벨 정보를 찾지 못했습니다. 소포장 라벨 목록에서 발행해 주세요.',
-    printed: (count: number) => `자재 LOT 라벨 ${count}장을 발행했습니다.`,
+    printed: (count: number) => `자재 라벨 ${count}장을 발행했습니다.`,
     failed: (reason: string) =>
       `라벨을 발행하지 못했습니다. ${reason} 소포장 라벨 목록에서 다시 발행해 주세요.`,
     failedNoReason: '라벨을 발행하지 못했습니다. 소포장 라벨 목록에서 다시 발행해 주세요.',
@@ -150,8 +150,8 @@ export const materialReturn = {
     title: '반납 입고',
     menuDescription: '반납 자재를 입고하고 위치에 적치',
     steps: { lot: 'LOT', qty: '수량', location: '위치' },
-    scan: '자재 LOT 라벨 스캔',
-    scanSub: '창고로 돌아온 자재 LOT을 스캔해 주세요',
+    scan: '자재 라벨 스캔',
+    scanSub: '창고로 돌아온 자재 라벨을 스캔해 주세요',
     waiting: {
       title: '생산 POP 반납 자재',
       count: (count: number) => `${count}건`,
@@ -159,7 +159,7 @@ export const materialReturn = {
       open: (code: string, name: string, lotNo: string) => `${code} ${name} LOT ${lotNo} 반납 입고`,
       empty: '생산 POP에서 반납한 자재가 없습니다.',
       loadFailed: '생산 POP 반납 자재를 불러오지 못했습니다. 연결을 확인해 주세요.',
-      loadCaution: 'LOT 라벨을 스캔하면 입고할 수 있습니다.',
+      loadCaution: '자재 라벨을 스캔하면 입고할 수 있습니다.',
     },
     lotCard: 'LOT',
     returnable: '반납 가능',
@@ -198,7 +198,7 @@ export const materialReturn = {
   },
 
   pc: {
-    scan: '반납할 자재 LOT 번호 스캔',
+    scan: '반납할 자재 라벨 번호 스캔',
     workOrder: 'W/O',
     workOrderSearch: 'W/O 번호, 품목코드',
     workOrderNo: 'W/O 번호',
@@ -226,7 +226,7 @@ export const materialReturn = {
     qtyOf: (lotNo: string): string => `${lotNo} 반납 수량`,
     destination: '입고처',
     remove: '삭제',
-    emptyLines: '자재 LOT 번호를 스캔하거나 위에서 LOT을 선택해 추가해 주세요.',
+    emptyLines: '자재 라벨 번호를 스캔하거나 위에서 자재를 선택해 추가해 주세요.',
     retry: '다시 시도',
   },
 };

@@ -3,7 +3,7 @@ import type { Translated } from './translated';
 
 export const materialInput: Translated<typeof ko.materialInput> = {
   title: 'Đưa vật tư vào',
-  menuDescription: 'Đưa LOT vật tư vào W/O đang làm',
+  menuDescription: 'Đưa vật tư vào W/O đang làm',
   amount: (qty: string, uom: string) => `${qty} ${uom}`,
 
   list: {
@@ -31,8 +31,8 @@ export const materialInput: Translated<typeof ko.materialInput> = {
   },
 
   order: {
-    scan: 'Vui lòng quét LOT vật tư',
-    scanWithMold: 'Vui lòng quét LOT vật tư hoặc khuôn',
+    scan: 'Vui lòng quét nhãn vật tư',
+    scanWithMold: 'Vui lòng quét nhãn vật tư hoặc khuôn',
     scanSub: 'Quét xong sẽ đăng ký đưa vào ngay',
     loading: 'Đang tải tình hình đưa vật tư vào.',
     loadFailed: 'Không tải được tình hình đưa vật tư vào.',

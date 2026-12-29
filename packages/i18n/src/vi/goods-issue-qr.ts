@@ -71,7 +71,7 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
   help: {
     title: 'Hướng dẫn nhãn gói nhỏ',
     intro:
-      'Khi xuất kho tách vật tư, một LOT mới được tạo theo số lượng tách. Khi xuất kho toàn bộ thì dùng LOT hiện có.',
+      'Khi xuất kho tách vật tư, gói nhỏ mới được tạo theo số lượng tách. Khi xuất kho toàn bộ thì dùng nguyên thùng.',
     items: [
       { term: 'In nhãn:', text: 'In nhãn và dán lên gói nhỏ.' },
       {
@@ -84,7 +84,7 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
 
   group: {
     unit: 'nhóm',
-    parentLot: 'LOT gốc',
+    parentLot: 'Thùng gốc',
     issue: (issueNo: string, lineNo: string) => `Phiếu xuất ${issueNo} dòng ${lineNo}`,
     picking: (pickingNo: string, lineNo: string) => `Lệnh lấy hàng ${pickingNo} dòng ${lineNo}`,
     splitAt: (time: string) => `Tách ${time}`,
@@ -146,7 +146,7 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     title: 'Xem trước nhãn',
     reprintTitle: 'Xem trước in lại',
     kind: 'Nhãn gói nhỏ',
-    kindRemaining: 'LOT gốc còn lại',
+    kindRemaining: 'Thùng gốc còn lại',
     reissue: (seq: number) => `In lại lượt ${String(seq)}`,
     close: 'Đóng',
     bag: 'Gói nhỏ cần dán',
@@ -157,11 +157,11 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     },
     bagValue: (qty: string, source: string, destination: string) =>
       `${qty}${source === '' ? '' : ` · ${source}`}${destination === '' ? '' : ` · nơi đến ${destination}`}`,
-    parent: 'LOT gốc',
+    parent: 'Mã thùng gốc',
     workOrders: 'W/O',
     remainBag: 'Nơi dán',
     remainValue: (qty: string, source: string, location: string) =>
-      `LOT gốc còn lại ${location === '' ? 'trong kho' : `tại vị trí ${location}`} ${qty}${source === '' ? '' : ` (đã tách một phần theo ${source})`}`,
+      `Thùng gốc còn lại ${location === '' ? 'trong kho' : `tại vị trí ${location}`} ${qty}${source === '' ? '' : ` (đã tách một phần theo ${source})`}`,
     lotSplitReason: 'Lý do: tách LOT',
     prev: '◀ Trước',
     next: 'Sau ▶',
@@ -181,9 +181,9 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
       `Không phát hành được ${String(count)} nhãn${reason === '' ? '' : ` — ${reason}`}.`,
     showPrinted: 'Xem in lại',
     remainingHint: (count: number) =>
-      ` ${String(count)} nhãn LOT gốc còn lại: hãy bóc nhãn cũ và dán nhãn mới.`,
+      ` ${String(count)} nhãn thùng gốc còn lại: hãy bóc nhãn cũ và dán nhãn mới.`,
     remainingBesideHint: (count: number) =>
-      ` ${String(count)} nhãn LOT gốc còn lại: hãy dán bên cạnh nhãn LOT. Nếu đã có nhãn số lượng còn lại cũ thì dán đè lên.`,
+      ` ${String(count)} nhãn thùng gốc còn lại: hãy dán bên cạnh nhãn thùng. Nếu đã có nhãn số lượng còn lại cũ thì dán đè lên.`,
   },
   pc: {
     kindOf: (name: string, count: number | null): string =>
@@ -210,7 +210,7 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     preview: 'Xem trước nhãn',
     previewEmpty: 'Chọn nhãn trong danh sách để xem trước.',
     item: 'Vật tư',
-    parentLot: 'LOT cũ',
+    parentLot: 'Thùng gốc',
     location: 'Vị trí',
     workOrder: 'W/O SX',
     searchNone: 'Không có kết quả.',

@@ -28,8 +28,8 @@ export const fieldReturn: Translated<typeof ko.fieldReturn> = {
   },
   chips: { notFinalized: 'Chưa chốt', open: 'Đang tiến hành' },
   changeWorkOrder: 'Đổi lệnh',
-  scanLabel: 'Quét LOT vật tư',
-  manualLabel: 'Số LOT vật tư',
+  scanLabel: 'Quét nhãn vật tư',
+  manualLabel: 'Số nhãn vật tư',
   lotsTitle: 'LOT đã xuất cho W/O này',
   lotLine: (item: string, issued: string, returned: string): string =>
     `${item} xuất ${issued} đã trả ${returned}`,
@@ -42,15 +42,15 @@ export const fieldReturn: Translated<typeof ko.fieldReturn> = {
     SCRAPPED: 'Đã phán định hủy, không thể chuyển',
   },
   returnable: (qtyWithUnit: string): string => `Có thể trả ${qtyWithUnit}`,
-  noLots: 'Không có LOT vật tư nào xuất cho W/O này.',
-  lotsFailed: 'Không tải được LOT vật tư.',
-  lotsLoading: 'Đang tải LOT vật tư. Hãy quét lại sau giây lát.',
+  noLots: 'Không có vật tư nào xuất cho W/O này.',
+  lotsFailed: 'Không tải được vật tư.',
+  lotsLoading: 'Đang tải vật tư. Hãy quét lại sau giây lát.',
   qtyLabel: 'Số lượng trả',
   qtyHint: (qtyWithUnit: string): string => `Có thể trả ${qtyWithUnit}. Tồn kho không thay đổi.`,
-  noLot: 'Hãy quét LOT vật tư hoặc chọn trong danh sách.',
+  noLot: 'Hãy quét nhãn vật tư hoặc chọn trong danh sách.',
   over: (qty: string): string =>
     `Không thể trả lại/hủy nhiều hơn lượng đã xuất cho lệnh này (có thể ${qty})`,
-  notIssued: 'Không phải LOT vật tư đã xuất cho lệnh này.',
+  notIssued: 'Không phải vật tư đã xuất cho lệnh này.',
   notIssuedDetail: (lotNo: string, workOrderNo: string): string =>
     workOrderNo.trim() === ''
       ? `${lotNo} không được xuất cho W/O này.`
@@ -122,7 +122,7 @@ export const fieldReturn: Translated<typeof ko.fieldReturn> = {
   transfer: {
     open: 'Chuyển sang W/O kế tiếp',
     title: 'W/O nhận vật tư',
-    lotLabel: 'LOT vật tư chuyển đi',
+    lotLabel: 'Vật tư chuyển đi',
     lotItem: 'Mặt hàng',
     remaining: 'Còn lại',
     loading: 'Đang tải danh sách W/O nhận vật tư.',
@@ -160,7 +160,7 @@ export const fieldReturn: Translated<typeof ko.fieldReturn> = {
     noTarget: 'Không có W/O nào có thể nhận vật tư.',
     changeTarget: 'Đổi',
     pickTarget: 'Chọn W/O nhận vật tư',
-    lotsTitle: 'LOT vật tư còn lại',
+    lotsTitle: 'Vật tư còn lại',
     left: 'Còn lại',
     actionLabel: (lotNo: string): string => `Xử lý ${lotNo}`,
     actions: {

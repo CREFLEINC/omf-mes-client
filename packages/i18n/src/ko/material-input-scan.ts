@@ -48,7 +48,7 @@ export const materialInputScan = {
   },
 
   scan: {
-    label: '자재 LOT 번호 또는 금형 코드',
+    label: '자재 라벨 번호 또는 금형 코드',
     wipLabel: '반제품 LOT 번호',
     outcomes: {
       material: (itemWithObject: string): string => `${itemWithObject} 스캔했습니다.`,
@@ -63,7 +63,7 @@ export const materialInputScan = {
       ambiguous: (count: number): string =>
         `${String(count)}건이 함께 검색되었습니다. 라벨의 코드 전체를 스캔해 주세요.`,
       notFound: (code: string): string =>
-        `${code}에 해당하는 자재 LOT이나 금형이 없습니다. 코드를 확인해 주세요.`,
+        `${code}에 해당하는 자재 라벨이나 금형이 없습니다. 코드를 확인해 주세요.`,
       earlierReceived: (date: string, qty: string): string =>
         `먼저 입하된 자재부터 사용해 주세요. 입하일 ${date}, 재고 ${qty}`,
       earlierExpiry: (date: string, qty: string): string =>
@@ -118,10 +118,10 @@ export const materialInputScan = {
 
   remaining: {
     done: '투입할 자재를 모두 등록했습니다',
-    next: '다음 자재 LOT을 스캔해 주세요',
+    next: '다음 자재 라벨을 스캔해 주세요',
     sending: '다음 자재를 스캔하면 이 자재는 자동으로 등록됩니다',
     workOrderMissing: 'W/O가 지정되지 않았습니다. W/O 목록에서 W/O를 선택해 주세요',
-    scan: '자재 LOT을 스캔해 주세요',
+    scan: '자재 라벨을 스캔해 주세요',
     record: (item: string): string => `${item}의 투입을 등록해 주세요`,
     recordMany: (count: number): string => `스캔한 자재 ${String(count)}건의 투입을 등록해 주세요`,
     wip: '앞 공정 반제품을 투입해 주세요',
@@ -157,7 +157,7 @@ export const materialInputScan = {
     wipOnlyBody:
       '자재는 자재 사용을 확정할 때 출고 순서대로 생산 LOT에 연결됩니다. 반제품은 투입해야 자재 사용을 확정할 수 있습니다.',
     materialRejected: (itemWithTopic: string): string =>
-      `${itemWithTopic} 자재 LOT입니다. 이 공정은 자재 투입 스캔을 사용하지 않고 출고된 자재로 연결됩니다.`,
+      `${itemWithTopic} 자재입니다. 이 공정은 자재 투입 스캔을 사용하지 않고 출고된 자재로 연결됩니다.`,
   },
   wipPick: {
     open: '반제품 목록에서 선택',

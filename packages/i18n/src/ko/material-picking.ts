@@ -76,7 +76,7 @@ export const materialPicking = {
   scan: {
     legend: 'LOT 스캔',
     label: 'LOT 번호',
-    placeholder: 'LOT 라벨을 스캔해 주세요',
+    placeholder: '자재 라벨을 스캔해 주세요',
     manualLabel: '직접 입력',
     manualSubmit: '입력',
     mismatch: (item: string) => `${item} 품목과 단위가 같은 LOT을 스캔해 주세요`,
@@ -209,8 +209,8 @@ export const materialPicking = {
     bundleTitle: '묶음 출고를 확정했습니다',
     issueNo: (goodsIssueNo: string): string => `출고번호 ${goodsIssueNo}`,
     splitHead: (count: number): string =>
-      `분할 LOT ${String(count)}개, POP 에서 라벨을 인쇄해 주세요`,
-    splitLegend: '원래 LOT → 분할 LOT',
+      `소포장 ${String(count)}개, POP 에서 라벨을 인쇄해 주세요`,
+    splitLegend: '꺼낸 박스 → 소포장',
     bundleLabels: (count: number): string =>
       `POP에서 묶음 라벨 ${String(count)}장을 인쇄해 대차에 부착해 주세요`,
   },
@@ -218,7 +218,7 @@ export const materialPicking = {
     title: '출고를 전송 대기에 저장했습니다',
     description: '연결되면 자동 전송됩니다. 전송 후 등록되지 않을 수도 있습니다.',
     split:
-      '부분 출고한 라인은 전송 후 분할 LOT 이 생성됩니다. 전송되면 POP 에서 분할 LOT 라벨을 인쇄해 주세요.',
+      '부분 출고한 라인은 전송 후 소포장이 생성됩니다. 전송되면 POP 에서 소포장 라벨을 인쇄해 주세요.',
     bundleLabels: (count: number): string =>
       `전송되면 POP에서 묶음 라벨 ${String(count)}장을 인쇄해 대차에 부착해 주세요.`,
   },
@@ -250,7 +250,7 @@ export const materialPicking = {
     scanPlaceholder: '소포장 라벨을 스캔해 주세요',
     title: '소포장 라벨을 하나씩 스캔해 주세요',
     progress: (done: number, total: number) => `${String(done)} / ${String(total)}`,
-    boxLeft: (qty: string) => `원래 LOT에 남음 ${qty}`,
+    boxLeft: (qty: string) => `꺼낸 박스에 남음 ${qty}`,
     count: (count: number) => `소포장 ${String(count)}개`,
     chip: (lot: string, scanned: boolean) => `${lot} ${scanned ? '확인함' : '확인 전'}`,
     scanned: (lot: string) => `${lot} 확인`,
@@ -275,9 +275,9 @@ export const materialPicking = {
     fixCancel: '취소',
     fixTitle: (count: number) => `소포장 ${String(count)}개를 뺍니다`,
     fixEffects: [
-      '고른 소포장은 원래 LOT으로 돌아가고, 소포장 번호는 다시 쓸 수 없습니다.',
+      '고른 소포장은 꺼낸 박스로 돌아가고, 소포장 번호는 다시 쓸 수 없습니다.',
       '붙인 소포장 라벨은 떼어서 버려 주세요.',
-      '원래 LOT 잔량 라벨은 창고 POP에서 재인쇄해 주세요.',
+      '꺼낸 박스 잔량 라벨은 창고 POP에서 재인쇄해 주세요.',
     ],
     fixDone: (count: number) => `소포장 ${String(count)}개를 뺐습니다`,
     fixQueued: '소포장 빼기를 전송 대기에 저장했습니다. 전송된 뒤 소포장을 확인할 수 있습니다.',
@@ -312,7 +312,7 @@ export const materialPicking = {
     linesLoading: '출고할 LOT을 불러오는 중입니다',
     linesFailed: '출고할 LOT을 확인할 수 없습니다. 연결을 확인해 주세요.',
     scanLabel: '출고할 LOT 스캔',
-    scanPrompt: '출고할 LOT 라벨을 스캔해 주세요',
+    scanPrompt: '출고할 자재 라벨을 스캔해 주세요',
     checkLegend: 'LOT 확인',
     progress: (done: number, total: number) => `확인 ${String(done)}/${String(total)}`,
     checked: '확인됨',
@@ -380,7 +380,7 @@ export const materialPicking = {
       whole: '이 출고의 모든 품목이 함께 취소됩니다.',
       putBack: '자재는 원래 위치에 다시 놓아 주세요.',
       bundleLabel: '인쇄한 묶음 라벨은 떼어서 버려 주세요.',
-      splitLabel: '분할 LOT 라벨은 다시 피킹할 때 스캔하므로 떼지 마세요.',
+      splitLabel: '소포장 라벨은 다시 피킹할 때 스캔하므로 떼지 마세요.',
     },
     done: '출고를 취소했습니다',
     repick: '다시 피킹',

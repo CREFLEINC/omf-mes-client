@@ -411,7 +411,7 @@ const mount = (options: Options = {}) =>
   );
 
 const scan = (code: string) => {
-  const field = screen.getByLabelText(/자재 LOT 라벨 또는 출고번호/) as HTMLInputElement;
+  const field = screen.getByLabelText(/자재 라벨 또는 출고번호/) as HTMLInputElement;
   field.focus();
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, code);
   field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }));
@@ -461,7 +461,7 @@ describe('생산창고 입고 화면', () => {
         },
       ],
     });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
     scan(ISSUE_NO);
 
     expect(
@@ -483,7 +483,7 @@ describe('생산창고 입고 화면', () => {
         },
       ],
     });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
     scan(ISSUE_NO);
 
     expect(
@@ -494,7 +494,7 @@ describe('생산창고 입고 화면', () => {
   it('피킹지시 원천이 아니면 피킹지시를 부르지 않는다', async () => {
     const asked: string[] = [];
     mount({ sourceTypeCode: 'GOODS_RECEIPT', asked });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
 
@@ -506,7 +506,7 @@ describe('생산창고 입고 화면', () => {
   it('출고 QR 을 대면 라인 축으로 전표를 찾는다', async () => {
     const issueQueries: string[] = [];
     mount({ issueQueries });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(`OMF-GIL|17|${ISSUE_NO}|1`);
 
@@ -519,7 +519,7 @@ describe('생산창고 입고 화면', () => {
   it('출고번호를 직접 치면 예전처럼 번호 축으로 찾는다', async () => {
     const issueQueries: string[] = [];
     mount({ issueQueries });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
 
@@ -531,7 +531,7 @@ describe('생산창고 입고 화면', () => {
   it('출하 피킹에서 나온 출고면 자재 출고요청을 부르지 않는다', async () => {
     const asked: string[] = [];
     mount({ pickingSourceTypeCode: 'SHIPMENT_REQUEST', asked });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
 
@@ -542,7 +542,7 @@ describe('생산창고 입고 화면', () => {
 
   it('피킹지시 원천이 아니면 수령 기록을 열지 않는다', async () => {
     mount({ sourceTypeCode: 'GOODS_RECEIPT' });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
     await screen.findByText('생산창고 입고 대상이 아닌 출고 전표입니다');
@@ -741,7 +741,7 @@ describe('생산창고 입고 화면', () => {
         ],
       });
 
-      await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+      await screen.findByLabelText(/자재 라벨 또는 출고번호/);
       await act(async () => {
         await new Promise((resolve) => setTimeout(resolve, 20));
       });
@@ -1027,7 +1027,7 @@ describe('생산창고 입고 화면', () => {
 
   it('스캔한 출고 전표의 라인을 보인다', async () => {
     mount();
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
 
@@ -1038,7 +1038,7 @@ describe('생산창고 입고 화면', () => {
   it('전표를 되돌리면 숫자판도 함께 접는다', async () => {
     const user = userEvent.setup();
     mount();
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
     await user.click(await receivedField());
@@ -1057,7 +1057,7 @@ describe('생산창고 입고 화면', () => {
   it('숫자판이 서면 아래를 비울 표시를 붙인다', async () => {
     const user = userEvent.setup();
     const { container } = mount();
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
     scan(ISSUE_NO);
 
     await user.click(await receivedField());
@@ -1068,7 +1068,7 @@ describe('생산창고 입고 화면', () => {
   it('숫자판으로 출고 수량을 넘겨 적으면 까닭과 다음 걸음을 말한다', async () => {
     const user = userEvent.setup();
     mount({ issueQty: 12 });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
     scan(ISSUE_NO);
 
     const field = await receivedField();
@@ -1086,7 +1086,7 @@ describe('생산창고 입고 화면', () => {
 
   it('어디로 들어온 것인지 보인다', async () => {
     mount();
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
 
@@ -1102,14 +1102,14 @@ describe('생산창고 입고 화면', () => {
 
   it('연결돼 있으면 그 말을 하지 않는다', async () => {
     mount();
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     expect(screen.queryByText('오프라인입니다')).toBeNull();
   });
 
   it('받은 수량은 출고 수량으로 채워져 있고, 줄마다 라벨을 스캔해 확인하면 확정할 수 있다', async () => {
     mount();
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
 
@@ -1129,7 +1129,7 @@ describe('생산창고 입고 화면', () => {
   it('이미 확인한 라벨을 또 스캔하면 다시 세지 않고 알린다 — 알림은 ✕ 로 닫는다', async () => {
     const user = userEvent.setup();
     mount();
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
     scan(ISSUE_NO);
     await confirmByLabel();
 
@@ -1146,7 +1146,7 @@ describe('생산창고 입고 화면', () => {
   it('채워 둔 수량을 숫자판으로 고치면 첫 키가 덮어쓴다', async () => {
     const user = userEvent.setup();
     mount();
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
     scan(ISSUE_NO);
 
     await user.click(await receivedField());
@@ -1159,7 +1159,7 @@ describe('생산창고 입고 화면', () => {
 
   it('수령 수량 칸이 표의 줄마다 있고 수량 카드를 따로 두지 않는다', async () => {
     mount();
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
 
@@ -1174,7 +1174,7 @@ describe('생산창고 입고 화면', () => {
   it('수령 수량을 숫자판으로 넣는다', async () => {
     const user = userEvent.setup();
     mount();
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
 
@@ -1190,7 +1190,7 @@ describe('생산창고 입고 화면', () => {
   it('출고 수량보다 많이 받지 못한다', async () => {
     const user = userEvent.setup();
     mount();
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
     await typeReceived(user, '501');
@@ -1202,7 +1202,7 @@ describe('생산창고 입고 화면', () => {
   it('모자라면 사유를 선택 전에는 확정할 수 없다', async () => {
     const user = userEvent.setup();
     mount();
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
     await typeReceived(user, '480');
@@ -1221,7 +1221,7 @@ describe('생산창고 입고 화면', () => {
   it('선택할 사유가 없으면 모자라도 확정할 수 있다', async () => {
     const user = userEvent.setup();
     mount({ noReasonOptions: true });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
     await typeReceived(user, '480');
@@ -1237,7 +1237,7 @@ describe('생산창고 입고 화면', () => {
   it('사유 목록을 기다리는 동안에는 모자란 수령을 확정하지 않는다', async () => {
     const user = userEvent.setup();
     mount({ reasonsPending: true });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
     await typeReceived(user, '480');
@@ -1249,7 +1249,7 @@ describe('생산창고 입고 화면', () => {
   it('출고보다 많이 받으면 모자라다고 말하지 않는다', async () => {
     const user = userEvent.setup();
     mount();
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
     await typeReceived(user, '501');
@@ -1262,7 +1262,7 @@ describe('생산창고 입고 화면', () => {
   it('전량 받으면 사유 없이 확정한다', async () => {
     const user = userEvent.setup();
     mount();
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
     await typeReceived(user, '500');
@@ -1275,7 +1275,7 @@ describe('생산창고 입고 화면', () => {
 
   it('이미 받은 출고 전표로 들어오면 그 사실을 말하고 막는다', async () => {
     mount({ alreadyReceived: true });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
 
@@ -1285,7 +1285,7 @@ describe('생산창고 입고 화면', () => {
 
   it('이미 받은 전표의 출고 QR 을 대면 오류만 보이고, 지울 작업이 없어 나갈 때 묻지 않는다 (omf-all-around#500)', async () => {
     mount({ alreadyReceived: true });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(`OMF-GIL|1|${ISSUE_NO}|1`);
 
@@ -1296,7 +1296,7 @@ describe('생산창고 입고 화면', () => {
 
   it('취소된 출고의 묶음 라벨은 받지 못하고, 다른 라벨을 바로 스캔할 수 있다', async () => {
     mount({ issueStatusCode: 'CANCELLED' });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(`OMF-GIB|1|${ISSUE_NO}|1`);
 
@@ -1311,7 +1311,7 @@ describe('생산창고 입고 화면', () => {
   it('이미 받았는지 확인하지 못하면 그 사실을 밝히되 막지는 않는다', async () => {
     const user = userEvent.setup();
     mount({ receivedCheckUnreachable: true });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
 
@@ -1327,7 +1327,7 @@ describe('생산창고 입고 화면', () => {
   it('확인이 끝나면 확인하지 못했다고 말하지 않는다', async () => {
     const user = userEvent.setup();
     mount();
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
     await typeReceived(user, '500');
@@ -1360,7 +1360,7 @@ describe('생산창고 입고 화면', () => {
         },
       ],
     });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
     scan(ISSUE_NO);
     expect(await screen.findByText('W/O 자재 수령')).toBeInTheDocument();
     expect(screen.getByText(/WO-700/)).toBeInTheDocument();
@@ -1381,7 +1381,7 @@ describe('생산창고 입고 화면', () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
     mount({ seen });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
     await typeReceived(user, '500');
@@ -1422,7 +1422,7 @@ describe('생산창고 입고 화면', () => {
       options: Options = {},
     ): Promise<HTMLElement> => {
       mount({ linesById: { 500: twoLines }, ...options });
-      await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+      await screen.findByLabelText(/자재 라벨 또는 출고번호/);
       scan(ISSUE_NO);
       await confirmByLabel('FLOT-2026-01000');
       scan('FLOT-2026-01001');
@@ -1492,7 +1492,7 @@ describe('생산창고 입고 화면', () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
     mount({ seen });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
     await typeReceived(user, '500');
@@ -1512,7 +1512,7 @@ describe('생산창고 입고 화면', () => {
   it('단말 보관소가 거절하면 기록되지 않았다고 말한다', async () => {
     const user = userEvent.setup();
     mount();
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
     await typeReceived(user, '500');
@@ -1526,7 +1526,7 @@ describe('생산창고 입고 화면', () => {
   it('서버가 되돌리면 되돌아왔다고 말한다', async () => {
     const user = userEvent.setup();
     mount({ rejectReceipt: true });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
     await typeReceived(user, '500');
@@ -1536,7 +1536,7 @@ describe('생산창고 입고 화면', () => {
   });
   it('이미 읽은 뒤 다른 값을 읽으면 되묻는다', async () => {
     mount();
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
     scan(ISSUE_NO);
     await screen.findByRole('region', { name: ISSUE_NO });
 
@@ -1549,7 +1549,7 @@ describe('생산창고 입고 화면', () => {
   it('되물은 창에서 새 값을 받으면 그때 대상이 바뀐다', async () => {
     const user = userEvent.setup();
     mount();
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
     scan(ISSUE_NO);
     await screen.findByRole('region', { name: ISSUE_NO });
     scan(OTHER_ISSUE_NO);
@@ -1557,7 +1557,7 @@ describe('생산창고 입고 화면', () => {
     await user.click(await screen.findByRole('button', { name: '새로 읽은 값으로' }));
 
     expect(
-      await screen.findByText(`자재 LOT 또는 출고 전표를 찾을 수 없습니다 (${OTHER_ISSUE_NO})`),
+      await screen.findByText(`자재 라벨 또는 출고 전표를 찾을 수 없습니다 (${OTHER_ISSUE_NO})`),
     ).toBeTruthy();
   });
 });
@@ -1607,7 +1607,7 @@ const replenishmentRequest = (seen?: Request[], putawayTaskIds: number[] = []): 
 describe('생산창고 입고 화면 — 창고 보충 출고(004)', () => {
   it('US2-6 창고 보충 출고를 대면 W/O 없이 열리고 「창고 보충」 칩과 요청번호를 보인다', async () => {
     mount({ extra: replenishmentRequest() });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
 
@@ -1619,7 +1619,7 @@ describe('생산창고 입고 화면 — 창고 보충 출고(004)', () => {
 
   it('US2-6 W/O 출고는 지금처럼 「생산 현장」 칩이고 요청번호를 보이지 않는다', async () => {
     mount();
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
 
@@ -1631,7 +1631,7 @@ describe('생산창고 입고 화면 — 창고 보충 출고(004)', () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
     mount({ extra: replenishmentRequest(seen, [61, 62]) });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
     await typeReceived(user, '500');
@@ -1649,7 +1649,7 @@ describe('생산창고 입고 화면 — 창고 보충 출고(004)', () => {
 
   it('W/O 출고도 창고 보충도 아니면 지금처럼 막는다', async () => {
     mount({ pickingSourceTypeCode: 'SHIPMENT_ORDER' });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
 
@@ -1679,7 +1679,7 @@ describe('생산창고 입고 화면 — 창고 보충 도착 위치 이름(004)
         }),
     };
     mount({ extra: [staging, ...replenishmentRequest()] });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
 
@@ -1689,7 +1689,7 @@ describe('생산창고 입고 화면 — 창고 보충 도착 위치 이름(004)
 
   it('W/O 출고의 도착 위치는 지금처럼 코드로 보인다', async () => {
     mount();
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
 
@@ -1832,7 +1832,7 @@ describe('생산창고 입고 — LOT을 스캔한 뒤 위치를 스캔해 적�
       extra: placeRoutes(seen, options),
       linesById: { 500: [lineOf(1, 1000), lineOf(2, 1001), lineOf(3, 1002)] },
     });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
     scan(ISSUE_NO);
     await screen.findByRole('button', { name: new RegExp(`${LOT_3} 수량 수정`) });
 
@@ -1977,7 +1977,7 @@ describe('생산창고 입고 — LOT을 스캔한 뒤 위치를 스캔해 적�
 
     scan('WH-L01');
 
-    expect(await screen.findByText('자재 LOT을 먼저 스캔해 주세요')).toBeTruthy();
+    expect(await screen.findByText('자재 라벨을 먼저 스캔해 주세요')).toBeTruthy();
   });
 
   it('위치도 이 전표의 LOT도 아닌 라벨이면 지금처럼 전표를 바꿀지 묻는다', async () => {
@@ -2092,7 +2092,7 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
       byLot: [{ goodsIssueId: 500, goodsIssueNo: ISSUE_NO, issuedAt: ISSUE_AT }],
       linesById: { 500: [splitLine] },
     });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
     scan(SPLIT_LOT_NO);
 
     expect(await screen.findByRole('region', { name: ISSUE_NO })).toBeTruthy();
@@ -2108,7 +2108,7 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
     ).toBe(true);
     expect(asked.some((query) => query.has('q'))).toBe(false);
     (await screen.findByRole('button', { name: /수량 수정/ })).click();
-    expect(await screen.findByText(`원래 LOT ${ORIGINAL_LOT_NO}에서 분할`)).toBeTruthy();
+    expect(await screen.findByText(`${ORIGINAL_LOT_NO} 박스에서 꺼냄`)).toBeTruthy();
   });
 
   it('Q13 · US3-2 전량 출고한 원래 LOT 라벨도 같은 길로 열린다 — 분할 표시는 없다', async () => {
@@ -2119,20 +2119,20 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
         500: [{ ...splitLine, lotNo: ORIGINAL_LOT_NO, splitFromLotId: null, splitFromLotNo: null }],
       },
     });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
     scan(ORIGINAL_LOT_NO);
 
     expect(await screen.findByRole('region', { name: ISSUE_NO })).toBeTruthy();
     expect(await screen.findByText('확인 1/1')).toBeTruthy();
     (await screen.findByRole('button', { name: /수량 수정/ })).click();
     await screen.findByText(/^출고 수량/);
-    expect(screen.queryByText(/에서 분할$/u)).toBeNull();
+    expect(screen.queryByText(/박스에서 꺼냄$/u)).toBeNull();
   });
 
   it('LOT 은 있으나 받을 출고가 없으면 0건이라고 말하고 출고번호로 넘어가지 않는다', async () => {
     const issueQueries: string[] = [];
     mount({ issueQueries, lots: [{ lotId: 999, lotNo: ORIGINAL_LOT_NO }], byLot: [] });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
     scan(ORIGINAL_LOT_NO);
 
     expect(await screen.findByText('받을 자재 목록에 없는 LOT입니다')).toBeTruthy();
@@ -2168,7 +2168,7 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
         ],
       },
     });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
     scan(ORIGINAL_LOT_NO);
 
     expect(await screen.findByText('이 LOT으로 수령할 출고가 2건입니다')).toBeTruthy();
@@ -2191,7 +2191,7 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
   it('Q14 옛 출고 QR 은 LOT 을 묻지 않고 지금처럼 라인으로 연다', async () => {
     const issueQueries: string[] = [];
     mount({ issueQueries, lots: [{ lotId: 1000, lotNo: SPLIT_LOT_NO }] });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
     scan(`OMF-GIL|17|${ISSUE_NO}|1`);
 
     expect(await screen.findByRole('region', { name: ISSUE_NO })).toBeTruthy();
@@ -2221,7 +2221,7 @@ describe('생산창고 입고 — 묶음 라벨', () => {
 
   const start = async (lines: unknown[], code: string, options: Options = {}) => {
     mount({ linesById: { 500: lines }, ...options });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
     scan(code);
     await screen.findByRole('region', { name: ISSUE_NO });
   };
@@ -2385,7 +2385,7 @@ describe('생산창고 입고 — 덜 받은 출고의 나머지 수령', () => 
         },
       ],
     });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
 
@@ -2410,7 +2410,7 @@ describe('생산창고 입고 — 덜 받은 출고의 나머지 수령', () => 
   it('미수령 수량보다 많이 받지 못한다', async () => {
     const user = userEvent.setup();
     mount({ linesById: { 500: partlyReceived } });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
     await typeReceived(user, '101');
@@ -2423,7 +2423,7 @@ describe('생산창고 입고 — 덜 받은 출고의 나머지 수령', () => 
   it('나머지를 받을 때 하나도 받지 않으면 확정하지 못한다', async () => {
     const user = userEvent.setup();
     mount({ linesById: { 500: partlyReceived } });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
     await typeReceived(user, '0');
@@ -2446,7 +2446,7 @@ describe('생산창고 입고 — 덜 받은 출고의 나머지 수령', () => 
         })),
       },
     });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
 
@@ -2461,7 +2461,7 @@ describe('생산창고 입고 — 덜 받은 출고의 나머지 수령', () => 
         500: [{ ...partlyReceived[0], receivedQty: 0, remainingQty: 500 }],
       },
     });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
 
@@ -2478,7 +2478,7 @@ describe('생산창고 입고 — 덜 받은 출고의 나머지 수령', () => 
       linesById: { 500: partlyReceived },
       extra: [partialByLot([receivedIssue])],
     });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan('FLOT-2026-01000');
 
@@ -2493,7 +2493,7 @@ describe('생산창고 입고 — 덜 받은 출고의 나머지 수령', () => 
       byLot: [],
       extra: [partialByLot([receivedIssue])],
     });
-    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan('FLOT-2026-01000');
 

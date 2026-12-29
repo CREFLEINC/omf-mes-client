@@ -25,9 +25,9 @@ export const fieldReturn = {
   },
   chips: { notFinalized: '확정 전', open: '진행' },
   changeWorkOrder: 'W/O 변경',
-  scanLabel: '자재 LOT 스캔',
-  manualLabel: '자재 LOT 번호',
-  lotsTitle: '이 W/O로 출고된 자재 LOT',
+  scanLabel: '자재 라벨 스캔',
+  manualLabel: '자재 라벨 번호',
+  lotsTitle: '이 W/O로 출고된 자재',
   lotLine: (item: string, issued: string, returned: string): string =>
     `${item} 출고 ${issued} 반납 ${returned}`,
   lotReceived: (qty: string): string => `이관 받음 ${qty}`,
@@ -39,15 +39,15 @@ export const fieldReturn = {
     SCRAPPED: '폐기 판정이라 이관 불가',
   },
   returnable: (qtyWithUnit: string): string => `반납 가능 ${qtyWithUnit}`,
-  noLots: '이 W/O로 출고된 자재 LOT이 없습니다.',
-  lotsFailed: '자재 LOT 을 불러오지 못했습니다.',
-  lotsLoading: '자재 LOT을 불러오는 중입니다. 잠시 후 다시 스캔해 주세요.',
+  noLots: '이 W/O로 출고된 자재가 없습니다.',
+  lotsFailed: '자재를 불러오지 못했습니다.',
+  lotsLoading: '자재를 불러오는 중입니다. 잠시 후 다시 스캔해 주세요.',
   qtyLabel: '반납 수량',
   qtyHint: (qtyWithUnit: string): string => `반납 가능 ${qtyWithUnit}. 재고는 변경되지 않습니다.`,
-  noLot: '자재 LOT을 스캔하거나 목록에서 선택해 주세요.',
+  noLot: '자재 라벨을 스캔하거나 목록에서 선택해 주세요.',
   over: (qty: string): string =>
     `이 W/O로 출고된 수량보다 많이 반납하거나 폐기할 수 없습니다 (가능 ${qty})`,
-  notIssued: '이 W/O로 출고된 자재 LOT이 아닙니다.',
+  notIssued: '이 W/O로 출고된 자재가 아닙니다.',
   notIssuedDetail: (lotNo: string, workOrderNo: string): string =>
     workOrderNo.trim() === ''
       ? `${lotNo} 출고 이력이 이 W/O에 없습니다.`
@@ -120,7 +120,7 @@ export const fieldReturn = {
   transfer: {
     open: '다음 W/O로 이관',
     title: '이관 받을 W/O',
-    lotLabel: '이관할 자재 LOT',
+    lotLabel: '이관할 자재',
     lotItem: '품목',
     remaining: '잔량',
     loading: '이관 받을 W/O를 불러오는 중입니다.',
@@ -158,7 +158,7 @@ export const fieldReturn = {
     noTarget: '이관 받을 수 있는 W/O가 없습니다.',
     changeTarget: '변경',
     pickTarget: '이관 받을 W/O 선택',
-    lotsTitle: '남은 자재 LOT',
+    lotsTitle: '남은 자재',
     left: '잔량',
     actionLabel: (lotNo: string): string => `${lotNo} 처리`,
     actions: {

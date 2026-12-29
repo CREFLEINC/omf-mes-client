@@ -69,7 +69,7 @@ export const goodsIssueQr = {
   help: {
     title: '소포장 라벨 안내',
     intro:
-      '자재를 분할 출고하면 분할 수량만큼 새로운 LOT이 생성됩니다. 전량 출고 시에는 기존 LOT을 사용합니다.',
+      '자재를 분할 출고하면 분할 수량만큼 소포장이 생성됩니다. 전량 출고 시에는 박스를 그대로 사용합니다.',
     items: [
       { term: '라벨 인쇄:', text: '라벨을 인쇄해 소포장에 부착합니다.' },
       { term: '입고 처리:', text: '소포장 라벨은 생산창고 입고 및 자재 투입 시 사용합니다.' },
@@ -79,7 +79,7 @@ export const goodsIssueQr = {
 
   group: {
     unit: '묶음',
-    parentLot: '기존 LOT',
+    parentLot: '꺼낸 박스',
     issue: (issueNo: string, lineNo: string) => `출고번호 ${issueNo} 라인 ${lineNo}`,
     picking: (pickingNo: string, lineNo: string) => `피킹번호 ${pickingNo} 라인 ${lineNo}`,
     splitAt: (time: string) => `분할 ${time}`,
@@ -93,7 +93,7 @@ export const goodsIssueQr = {
     label: '소포장 라벨',
     choose: (lotNo: string) => `${lotNo} 선택`,
     kindSplit: '소포장',
-    kindRemaining: '기존 LOT 잔량',
+    kindRemaining: '꺼낸 박스 잔량',
     qtyChanged: '수량 변경',
   },
   status: {
@@ -143,7 +143,7 @@ export const goodsIssueQr = {
     title: '라벨 미리보기',
     reprintTitle: '재인쇄 미리 보기',
     kind: '소포장 라벨',
-    kindRemaining: '기존 LOT 잔량',
+    kindRemaining: '꺼낸 박스 잔량',
     reissue: (seq: number) => `재인쇄 ${String(seq)}회`,
     close: '닫기',
     bag: '부착할 소포장',
@@ -153,11 +153,11 @@ export const goodsIssueQr = {
     },
     bagValue: (qty: string, source: string, destination: string) =>
       `${qty}${source === '' ? '' : ` · ${source}`}${destination === '' ? '' : ` · 도착 창고 ${destination}`}`,
-    parent: '기존 LOT 번호',
+    parent: '꺼낸 박스 번호',
     workOrders: 'W/O',
     remainBag: '부착할 곳',
     remainValue: (qty: string, source: string, location: string) =>
-      `${location === '' ? '창고' : `${location} 위치`}에 남은 기존 LOT ${qty}${source === '' ? '' : ` (${source}에서 일부 분할)`}`,
+      `${location === '' ? '창고' : `${location} 위치`}에 남은 꺼낸 박스 잔량 ${qty}${source === '' ? '' : ` (${source}에서 일부 꺼냄)`}`,
     lotSplitReason: '사유: LOT 분할',
     prev: '◀ 이전',
     next: '다음 ▶',
@@ -177,9 +177,9 @@ export const goodsIssueQr = {
       `${String(count)}장은 발행하지 못했습니다${reason === '' ? '' : ` (${reason})`}.`,
     showPrinted: '재인쇄 보기',
     remainingHint: (count: number) =>
-      ` 기존 LOT 잔량 라벨 ${String(count)}장은 이전 라벨을 제거하고 새 라벨을 부착해 주세요.`,
+      ` 꺼낸 박스 잔량 라벨 ${String(count)}장은 이전 라벨을 제거하고 새 라벨을 부착해 주세요.`,
     remainingBesideHint: (count: number) =>
-      ` 기존 LOT 잔량 라벨 ${String(count)}장은 LOT 라벨 옆에 부착해 주세요. 이전 잔량 라벨이 있으면 그 위에 부착해 주세요.`,
+      ` 꺼낸 박스 잔량 라벨 ${String(count)}장은 박스 라벨 옆에 부착해 주세요. 이전 잔량 라벨이 있으면 그 위에 부착해 주세요.`,
   },
   pc: {
     kindOf: (name: string, count: number | null): string =>
@@ -206,7 +206,7 @@ export const goodsIssueQr = {
     preview: '라벨 미리보기',
     previewEmpty: '목록에서 라벨을 선택하면 미리보기가 표시됩니다.',
     item: '품목',
-    parentLot: '기존 LOT',
+    parentLot: '꺼낸 박스',
     location: '보관 위치',
     workOrder: 'W/O',
     searchNone: '검색 결과가 없습니다.',
