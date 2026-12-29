@@ -9,7 +9,6 @@ import { formatQty } from '../../patterns/package-qty';
 import { formatDay } from '../production-warehouse-replenishment/types';
 import { itemStatusText, lineKey, statusTone, unitPlan } from './model';
 import { requestCheckColumn } from './request-check';
-import { ReturnPendingChip } from './return-pending-chip';
 
 const t = messages.materialReadiness;
 const tl = t.items;
@@ -71,12 +70,9 @@ export const ItemList = ({ rows, busy, selectedId, excluded, onToggle, onPick }:
       width: '112px',
       align: 'center',
       render: (row) => (
-        <span className="readiness-status">
-          <Chip size="sm" status={statusTone(row.statusCode, row.dueCode)}>
-            {itemStatusText(row)}
-          </Chip>
-          <ReturnPendingChip line={row} />
-        </span>
+        <Chip size="sm" status={statusTone(row.statusCode, row.dueCode)}>
+          {itemStatusText(row)}
+        </Chip>
       ),
     },
     {
@@ -110,6 +106,7 @@ export const ItemList = ({ rows, busy, selectedId, excluded, onToggle, onPick }:
     qty('stock', tl.columns.stock, (row) => row.stockQty, '104px'),
     qty('inTransit', tl.columns.inTransit, (row) => row.inTransitQty, '68px'),
     qty('pending', tl.columns.pending, (row) => row.pendingIssueQty, '80px'),
+    qty('returnPending', tl.columns.returnPending, (row) => row.returnPendingQty ?? 0, '112px'),
   ];
 
   return (

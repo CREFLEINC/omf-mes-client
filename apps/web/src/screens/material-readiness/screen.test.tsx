@@ -191,12 +191,14 @@ describe('자재 준비 현황', () => {
     expect(await screen.findByText(t.requested(1))).toBeInTheDocument();
   });
 
-  it('반납 입고 대기가 있으면 부족한 자재에 라벨을 붙이고, 요청 전에 경고한다', async () => {
+  it('반납 입고 대기 수량을 열에 보이고, 요청 전에 경고한다', async () => {
     const { posted, user } = setup('/production/material-readiness?view=item', 40);
 
     const list = await screen.findByRole('table', { name: t.items.label });
-    expect(within(list).getByText(t.returnPending('40'))).toBeInTheDocument();
-    expect(within(list).getAllByRole('columnheader')).toHaveLength(13);
+    expect(
+      within(list).getByRole('columnheader', { name: t.items.columns.returnPending }),
+    ).toBeInTheDocument();
+    expect(within(list).getByRole('cell', { name: '40' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: t.items.request(1) }));
     const confirm = within(await screen.findByRole('dialog', { name: t.confirm.title }));
@@ -210,13 +212,12 @@ describe('자재 준비 현황', () => {
     expect(posted[0]).toMatchObject({ lines: [{ itemId: 601, requestedQty: 144 }] });
   });
 
-  it('반납 입고 대기가 없으면 라벨도 경고도 없다', async () => {
+  it('반납 입고 대기가 없으면 경고하지 않는다', async () => {
     const { user } = setup('/production/material-readiness?view=item');
 
-    const label = t.returnPending('').trim();
     await user.click(await screen.findByRole('button', { name: t.items.request(1) }));
-    await screen.findByRole('dialog', { name: t.confirm.title });
-    expect(screen.queryByText(new RegExp(label))).not.toBeInTheDocument();
+    const confirm = within(await screen.findByRole('dialog', { name: t.confirm.title }));
+    expect(confirm.queryByText(new RegExp(t.items.columns.returnPending))).not.toBeInTheDocument();
   });
 
   it('상태 칩을 누르면 그 상태만 조회한다', async () => {
