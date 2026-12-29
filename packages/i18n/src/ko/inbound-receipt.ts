@@ -23,6 +23,8 @@ export const inboundReceipt = {
   },
   reject: {
     refused: '등록할 수 없는 라벨입니다',
+    deviceUnknown: '기기 정보를 확인하지 못했습니다',
+    deviceUnknownBody: '기기 등록을 확인한 후 다시 스캔해 주세요.',
     voided: '폐기된 라벨입니다',
     alreadyReceived: '이미 입하된 라벨입니다',
     alreadyReceivedIn: (receiving: boolean): string =>
