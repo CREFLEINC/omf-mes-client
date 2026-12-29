@@ -10,7 +10,7 @@ import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { playErrorTone } from '../../patterns/error-tone';
-import { EmptyList } from '../../patterns/empty-list';
+import { EmptyList, RefreshBar } from '../../patterns/empty-list';
 import { signal } from '../../patterns/scan-feedback';
 import { useScanQueue } from '../../patterns/scan-queue';
 import { ScanZone } from '../../patterns/scan-zone';
@@ -495,8 +495,10 @@ export const ProductPickingScreen = () => {
   });
 
   if (target === null) {
+    const isEmpty = requests.isSuccess && requests.data.length === 0;
+
     return (
-      <div className="picking">
+      <div className={isEmpty ? 'picking with-bottom-action-bar' : 'picking'}>
         <section className="picking__section">
           <h2 className="list-title">
             {t.requests.legend}
@@ -517,12 +519,8 @@ export const ProductPickingScreen = () => {
           ) : null}
           {requests.isPending ? <p role="status">{t.requests.loading}</p> : null}
           {requests.isError ? <AlertBanner variant="error" title={t.requests.loadFailed} /> : null}
-          {requests.isSuccess && requests.data.length === 0 ? (
-            <EmptyList
-              text={requests.isFetching ? t.requests.loading : t.requests.none}
-              refreshing={requests.isFetching}
-              onRefresh={() => void requests.refetch()}
-            />
+          {isEmpty ? (
+            <EmptyList text={requests.isFetching ? t.requests.loading : t.requests.none} />
           ) : null}
           {(requests.data ?? []).length === 0 ? null : (
             <div className="list-box">
@@ -634,6 +632,9 @@ export const ProductPickingScreen = () => {
             <p className="list-cut-off">{t.requests.cutOff(cutOffReadCount)}</p>
           )}
         </section>
+        {isEmpty ? (
+          <RefreshBar refreshing={requests.isFetching} onRefresh={() => void requests.refetch()} />
+        ) : null}
       </div>
     );
   }

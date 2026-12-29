@@ -18,8 +18,3 @@
   line-height: 24px;
   text-align: center;
 }
-
-.empty-list > .pda-button {
-  min-width: 160px;
-  margin-block-start: var(--space-2, 8px);
-}

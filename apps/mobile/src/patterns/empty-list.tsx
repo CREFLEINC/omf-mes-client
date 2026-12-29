@@ -1,23 +1,24 @@
 import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
-import { Button } from './button';
+import { BottomActionBar } from './bottom-action-bar';
 import './empty-list.css';
 
-export const EmptyList = ({
-  text,
-  refreshing,
-  onRefresh,
-}: {
-  text: string;
-  refreshing: boolean;
-  onRefresh: () => void;
-}) => (
+export const EmptyList = ({ text }: { text: string }) => (
   <div className="empty-list">
     <Icon name="assignment" size={48} />
     <p role="status">{text}</p>
-    <Button variant="outlined" size="xl" loading={refreshing} onClick={onRefresh}>
-      {messages.common.shell.refresh}
-    </Button>
   </div>
+);
+
+export const RefreshBar = ({
+  refreshing,
+  onRefresh,
+}: {
+  refreshing: boolean;
+  onRefresh: () => void;
+}) => (
+  <BottomActionBar
+    secondary={{ label: messages.common.shell.refresh, busy: refreshing, onClick: onRefresh }}
+  />
 );

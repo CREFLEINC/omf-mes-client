@@ -144,8 +144,9 @@
   font-size: 12px;
 }
 
-.picking-tally__num wbr {
-  display: none;
+.picking-tally__table td.picking-tally__num > * {
+  display: block;
+  line-height: 16px;
 }
 
 .picking-tally__num small {

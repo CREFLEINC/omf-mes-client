@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
 
 import { fillAboveBarRef, fillHeightRef } from '../../patterns/fill-height';
 import { FitName } from '../../patterns/fit-name';
-import { ProgressText } from '../../patterns/work-card';
+import { formatPackQty } from '../../patterns/package-qty';
 import {
   activeLots,
   hasRemaining,
@@ -200,13 +200,10 @@ export const LineTally = ({
                     )}
                   </td>
                   <td className="picking-tally__num">
-                    <ProgressText
-                      progress={{
-                        done: String(tiles.picked),
-                        total: String(tiles.target),
-                        unitName: uomOf(line.uomId),
-                      }}
-                    />
+                    <span>{formatPackQty(tiles.picked)}</span>
+                    <small>
+                      /{formatPackQty(tiles.target)} {uomOf(line.uomId)}
+                    </small>
                   </td>
                   <td className="picking-tally__done">
                     {isDone ? <Icon name="check" size={20} label={t.columns.done} /> : null}

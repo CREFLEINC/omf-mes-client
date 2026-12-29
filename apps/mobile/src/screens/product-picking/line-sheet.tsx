@@ -1,6 +1,7 @@
 import { Dialog } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
+import { formatPackQty } from '../../patterns/package-qty';
 import { Words } from '../../patterns/words';
 import { LotRow, ReplacedRow, UnpickedRow, type CodeFieldState } from './lot-row';
 import type { PickPlaces } from './places';
@@ -70,9 +71,9 @@ export const LineSheet = ({
           <dd>{warehouseTagOf(line, t.warehouse)}</dd>
           <dt>{t.sheet.fields.picked}</dt>
           <dd>
-            {t.sheet.pickedOfTarget(String(tiles.picked), String(tiles.target), uom)}
+            {t.sheet.pickedOfTarget(formatPackQty(tiles.picked), formatPackQty(tiles.target), uom)}
             {tiles.kind === 'over' && tiles.value > 0
-              ? `, ${t.sheet.over(String(tiles.value))}`
+              ? `, ${t.sheet.over(formatPackQty(tiles.value))}`
               : ''}
           </dd>
           <dt>{t.sheet.fields.inspection}</dt>
@@ -107,7 +108,7 @@ export const LineSheet = ({
                     </span>
                   </span>
                   <span className="picking-stock__qty">
-                    {String(stock.qty)} <small>{uom}</small>
+                    {formatPackQty(stock.qty)} <small>{uom}</small>
                   </span>
                 </li>
               ))}

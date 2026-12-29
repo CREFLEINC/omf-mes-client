@@ -68,8 +68,6 @@ export const PickingOrderList = ({
                 ? t.orders.none
                 : t.orders.noneWorkable
           }
-          refreshing={orders.isFetching}
-          onRefresh={() => void orders.refetch()}
         />
       ) : null}
       {workable.length === 0 ? null : <OrderTable orders={workable} onChoose={onChoose} />}

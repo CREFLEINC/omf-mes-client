@@ -9,6 +9,7 @@ import { Button } from '../../patterns/button';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
+import { RefreshBar } from '../../patterns/empty-list';
 import { fillAboveBarRef } from '../../patterns/fill-height';
 import { useBackStep } from '../../patterns/back-step';
 import { LOT_HOLD_REASON, useCodeValues } from '../../patterns/code-values';
@@ -1766,8 +1767,10 @@ export const MaterialPickingScreen = () => {
   }
 
   if (orderId === null) {
+    const isEmpty = orders.isSuccess && orders.data.every((each) => each.stockAvailable === false);
+
     return (
-      <div className="picking-out">
+      <div className={isEmpty ? 'picking-out with-bottom-action-bar' : 'picking-out'}>
         <WorkResult result={workResult} />
         <PickingOrderList
           orders={orders}
@@ -1788,6 +1791,9 @@ export const MaterialPickingScreen = () => {
             />
           }
         />
+        {isEmpty ? (
+          <RefreshBar refreshing={orders.isFetching} onRefresh={() => void orders.refetch()} />
+        ) : null}
       </div>
     );
   }
