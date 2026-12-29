@@ -154,6 +154,7 @@ export const PuScrollList = ({
   heading,
   className,
   unit,
+  compact = false,
 }: {
   label: string;
   children: ReactNode;
@@ -165,6 +166,7 @@ export const PuScrollList = ({
   heading?: ReactNode;
   className?: string;
   unit?: string;
+  compact?: boolean;
 }) => {
   const boxRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<ScrollView>(EMPTY_VIEW);
@@ -242,25 +244,27 @@ export const PuScrollList = ({
       {aside}
       <button
         type="button"
-        className="pu-btn"
+        className={puCx('pu-btn', compact && 'x')}
+        aria-label={t.up}
         disabled={!view.canUp}
         onClick={() => {
           move('up');
         }}
       >
         <PuIcon name="up" />
-        {t.up}
+        {!compact && t.up}
       </button>
       <button
         type="button"
-        className="pu-btn"
+        className={puCx('pu-btn', compact && 'x')}
+        aria-label={t.down}
         disabled={!view.canDown}
         onClick={() => {
           move('down');
         }}
       >
         <PuIcon name="down" />
-        {t.down}
+        {!compact && t.down}
       </button>
     </nav>
   );

@@ -1,6 +1,6 @@
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -167,6 +167,11 @@ const routes = (writes: Request[]): StubRoute[] => [
   {
     match: (request) => request.method === 'GET' && pathOf(request) === '/app/document-issues',
     respond: () => jsonResponse({ items: [], page: { page: 1, size: 100, total: 0 } }),
+  },
+  {
+    match: (request) =>
+      request.method === 'GET' && pathOf(request) === '/production/production-results',
+    respond: () => jsonResponse({ items: [], page: { page: 1, size: 200, total: 0 } }),
   },
   {
     match: (request) =>
@@ -511,7 +516,7 @@ describe('ProductionFlowScreen', () => {
     await waitFor(() => expect(attempts).toBe(1));
   });
 
-  it('스캔으로 마감한 LOT 은 「마감 완료」로 강조하고, 다른 버튼을 누르면 강조를 거둔다', async () => {
+  it('스캔으로 마감한 LOT 은 LOT별 현황에서 바로 「마감」으로 바뀐다', async () => {
     let isCompleted = false;
     const completeRoute: StubRoute = {
       match: (request) => pathOf(request) === `/trace/lots/${String(LOT_ID)}:complete`,
@@ -590,10 +595,7 @@ describe('ProductionFlowScreen', () => {
     await user.type(scan, LOT_NO);
 
     const rounds = screen.getByRole('region', { name: t.flow.rounds.title });
-    expect(await within(rounds).findByText(t.flow.currentLot.justCompleted)).toBeInTheDocument();
-
-    fireEvent.pointerDown(screen.getAllByRole('button')[0]!);
-    expect(screen.queryByText(t.flow.currentLot.justCompleted)).not.toBeInTheDocument();
+    expect(await within(rounds).findByText(t.flow.rounds.states.done)).toBeInTheDocument();
   });
 
   it('⛔ 대기 실적이 적용되면 계획 수량이 아니라 올라간 실적 수량을 라벨에 적는다', async () => {
@@ -2484,7 +2486,20 @@ describe('ProductionFlowScreen 불량', () => {
               parentDefectCodeId: 1,
               isActive: true,
             },
-            ...['변형', '이물', '미성형', '버', '흑점', '기포'].map((defectName, index) => ({
+            ...[
+              '변형',
+              '이물',
+              '미성형',
+              '버',
+              '휨',
+              '수축',
+              '탄화',
+              '얼룩',
+              '변색',
+              '크랙',
+              '흑점',
+              '기포',
+            ].map((defectName, index) => ({
               defectCodeId: 13 + index,
               defectCode: `A${String(3 + index).padStart(2, '0')}`,
               defectName,
@@ -2492,7 +2507,7 @@ describe('ProductionFlowScreen 불량', () => {
               isActive: true,
             })),
           ],
-          page: { page: 1, size: 200, total: 9 },
+          page: { page: 1, size: 200, total: 15 },
         }),
     },
   ];
@@ -2526,7 +2541,7 @@ describe('ProductionFlowScreen 불량', () => {
     renderScreen(writes, defectRoutes);
     await openDefectStep();
 
-    expect(within(defectSection()).getAllByRole('listitem')).toHaveLength(6);
+    expect(within(defectSection()).getAllByRole('listitem')).toHaveLength(12);
     expect(defectRow('긁힘')).toHaveTextContent('긁힘');
     expect(defectRow('긁힘')).not.toHaveTextContent('외관');
     await user.click(defectRow('긁힘'));

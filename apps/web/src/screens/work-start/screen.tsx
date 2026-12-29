@@ -25,6 +25,8 @@ import {
 } from './mutations';
 import { isOtherEquipment, isOtherLine, plannedEquipmentText } from './row-view';
 import { isOrderQtyFulfilled } from './quantity-fulfilled';
+import { useFindPreviousWorkOrder, type PreviousWorkOrder } from './previous-work-order';
+import { PreviousWorkOrderDialog } from './previous-work-order-dialog';
 import { SelectionCard } from './selection-card';
 import {
   useOpenSession,
@@ -45,6 +47,7 @@ import type { ControlOverride, WorkOrder, Worker } from './types';
 import { WorkOrderList, type ListKind, type ListScope } from './work-order-list';
 import type { ListOrder } from '../../patterns/pop-list-order';
 import { isNotStartedWorkOrder, popWorkStateOf } from '../../patterns/pop-work-state';
+import { leftoverStepUrl } from '../../patterns/pop-work-steps';
 import { isRework } from './work-order-type';
 import { isHeld } from './work-order-status';
 import { WorkerPanel } from './worker-panel';
@@ -337,8 +340,13 @@ export const WorkStartScreen = () => {
 
   const navigate = useNavigate();
 
+  const closedPreviousIdRef = useRef<number | null>(null);
   const goToWorkStep = (workOrderId: number): void => {
-    void navigate(`${workStep.path}?workOrderId=${String(workOrderId)}`);
+    const nextUrl = `${workStep.path}?workOrderId=${String(workOrderId)}`;
+    const closedPreviousId = closedPreviousIdRef.current;
+    closedPreviousIdRef.current = null;
+    if (closedPreviousId === null) void navigate(nextUrl);
+    else void navigate(leftoverStepUrl(closedPreviousId), { state: { nextUrl } });
   };
 
   const startWork = useStartWork({
@@ -375,6 +383,9 @@ export const WorkStartScreen = () => {
   const [isCheckingMaterial, setIsCheckingMaterial] = useState(false);
   const [startShortage, setStartShortage] = useState<MaterialShortageItem[] | null>(null);
   const [scopeWarnOpen, setScopeWarnOpen] = useState(false);
+  const findPrevious = useFindPreviousWorkOrder();
+  const [isCheckingPrevious, setIsCheckingPrevious] = useState(false);
+  const [previous, setPrevious] = useState<PreviousWorkOrder | null>(null);
   const isOutsideScope =
     selected !== null &&
     (scope !== 'default' || isEmergencyView) &&
@@ -541,6 +552,31 @@ export const WorkStartScreen = () => {
     });
   };
 
+  const afterPreviousClosed = (next: () => void) => {
+    if (selected === null) return;
+
+    const requestedId = selected.workOrderId;
+    setIsCheckingPrevious(true);
+    void findPrevious(selected, selected.plannedEquipmentId ?? equipmentId, canCloseHere).then(
+      (found) => {
+        setIsCheckingPrevious(false);
+        if (selectedIdRef.current !== requestedId) return;
+        if (found === null) next();
+        else setPrevious(found);
+      },
+    );
+  };
+
+  const checkScopeThenSubmit = () => {
+    if (isOutsideScope) {
+      setScopeWarnOpen(true);
+
+      return;
+    }
+
+    submitAfterShiftCheck();
+  };
+
   const submitAfterShiftCheck = () => {
     if (selected !== null && isOutsideShift(selected, selectedShift)) {
       setShiftWarnOpen(true);
@@ -645,7 +681,7 @@ export const WorkStartScreen = () => {
             isSaving={
               isResume
                 ? resumeWork.isSaving
-                : startWork.isSaving || attempt !== null || isCheckingMaterial
+                : startWork.isSaving || attempt !== null || isCheckingMaterial || isCheckingPrevious
             }
             onSubmit={() => {
               if (isContinue) {
@@ -655,16 +691,15 @@ export const WorkStartScreen = () => {
               }
 
               const mode = actionMode();
-              if (mode === 'start' || mode === 'restart') {
-                afterMaterialCheck(() => {
-                  if (isOutsideScope) {
-                    setScopeWarnOpen(true);
-
-                    return;
-                  }
-
-                  submitAfterShiftCheck();
+              if (mode === 'start') {
+                afterPreviousClosed(() => {
+                  afterMaterialCheck(checkScopeThenSubmit);
                 });
+
+                return;
+              }
+              if (mode === 'restart') {
+                afterMaterialCheck(checkScopeThenSubmit);
 
                 return;
               }
@@ -876,6 +911,28 @@ export const WorkStartScreen = () => {
           onCleared={startSession}
           onCancel={() => {
             setAttempt(null);
+          }}
+        />
+      )}
+
+      {previous !== null && selected !== null && (
+        <PreviousWorkOrderDialog
+          previous={previous}
+          workerNo={confirmedNo}
+          terminalId={identity.terminalId}
+          uomLabel={uomCodeOf(previous.workOrder.uomId) ?? ''}
+          onClosed={() => {
+            closedPreviousIdRef.current = previous.workOrder.workOrderId;
+            puToast(t.previousWorkOrder.closed(previous.workOrder.workOrderNo));
+            setPrevious(null);
+            afterMaterialCheck(checkScopeThenSubmit);
+          }}
+          onStartAnyway={() => {
+            setPrevious(null);
+            afterMaterialCheck(checkScopeThenSubmit);
+          }}
+          onCancel={() => {
+            setPrevious(null);
           }}
         />
       )}

@@ -187,6 +187,8 @@ export interface CloseSessionView {
   workerName: string | null;
   workerNo: string | null;
   isRunning: boolean;
+  equipmentId?: number;
+  moldId?: number;
 }
 
 const OPEN_SESSION_PAGE_SIZE = 50;
@@ -220,6 +222,8 @@ export const useCloseSessions = (
           workerName: session.workerName ?? null,
           workerNo: session.workerNo ?? null,
           isRunning: session.statusCode === RUNNING_STATUS_CODE,
+          ...(session.equipmentId == null ? {} : { equipmentId: session.equipmentId }),
+          ...(session.moldId == null ? {} : { moldId: session.moldId }),
         }));
     },
   });
@@ -227,6 +231,7 @@ export const useCloseSessions = (
 
 export interface CloseSessionPlan {
   ownSessionId: number | null;
+  ownSession: CloseSessionView | null;
   blockers: CloseSessionView[];
 }
 
@@ -239,6 +244,7 @@ export const planCloseSessions = (
 
   return {
     ownSessionId: own?.workSessionId ?? null,
+    ownSession: own,
     blockers: sessions.filter((session) => session !== own),
   };
 };

@@ -42494,6 +42494,64 @@ trace?: never;
     patch?: never;
     trace?: never;
   };
+  '/production/work-orders/{workOrderId}/lots:resize': {
+    parameters: { query?: never; header?: never; path?: never; cookie?: never };
+    get?: never;
+    put?: never;
+    /**
+     * LOT 크기 바꾸기
+     * @description 작업 중에 포장 기준이 바뀌었을 때 W/O 의 LOT 크기(WorkOrder.lotSize)와, 이 W/O 의 완료·폐번되지 않은 생산 LOT 을 모두 lotSize 로 바꾼다. currentLotId 가 이어받아 채우는 앞 W/O 의 LOT 이면 그 LOT 도 바꾼다(앞 W/O 의 다른 LOT 은 그대로). 완료한 LOT · 품목 기준정보 · 지시수량은 바꾸지 않는다. W/O 의 versionNo 가 오르므로 마감 같은 다음 저장 전에 W/O 를 다시 읽는다. 감사 기록(audit_event · LOT_RESIZED)을 W/O 에 하나, 바뀐 LOT 마다 하나 남긴다 — 앞뒤 크기 · 사번 · 단말. 단말은 그 W/O 공정 매핑에 「실적 입력」이 켜져 있어야 한다. 근거: 사용자 결정 2026-12-29
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          'X-Worker-No': components['parameters']['WorkerNo'];
+        };
+        path: { workOrderId: number };
+        cookie?: never;
+      };
+      requestBody: { content: { 'application/json': components['schemas']['WorkOrderLotResize'] } };
+      responses: {
+        /** @description 바뀜 */
+        200: {
+          headers: { [name: string]: unknown };
+          content: { 'application/json': components['schemas']['WorkOrderLotResizeResponse'] };
+        };
+        /** @description 검증 실패 · 0 이하이거나 단위의 소수 자리를 넘으면 { field: lotSize, code: RANGE } · 바꿀 LOT 중 이미 담긴 양품보다 작으면 { field: lotSize, code: RANGE } 「이미 {0}개가 담긴 LOT 이 있어 그보다 작게 바꿀 수 없습니다.」 — 하나도 바꾸지 않는다 · currentLotId 가 바꿀 LOT 이 아니거나(그사이 완료됐거나 다른 W/O 의 LOT), 현재 LOT 이 있는데 비웠으면 { field: currentLotId, code: INVALID } 「LOT 이 바뀌었습니다. 현재 LOT 을 다시 불러와 주세요.」 · 배포 전·마감·취소된 W/O, 원래 LOT 을 쓰는 재작업 W/O, 추적 시스템 연동 W/O 는 { field: workOrderId, code: STATE_LOCKED } */
+        400: {
+          headers: { [name: string]: unknown };
+          content: { 'application/json': components['schemas']['ErrorResponse'] };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+        401: {
+          headers: { [name: string]: unknown };
+          content: { 'application/json': components['schemas']['ErrorResponse'] };
+        };
+        /** @description 단말·권한 게이팅에 막혔다 */
+        403: {
+          headers: { [name: string]: unknown };
+          content: { 'application/json': components['schemas']['ErrorResponse'] };
+        };
+        /** @description 없다 */
+        404: {
+          headers: { [name: string]: unknown };
+          content: { 'application/json': components['schemas']['ErrorResponse'] };
+        };
+        /** @description 충돌 */
+        409: {
+          headers: { [name: string]: unknown };
+          content: { 'application/json': components['schemas']['ProductionConflictResponse'] };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/production/work-orders/{workOrderId}/result-check': {
     parameters: {
       query?: never;
@@ -64096,6 +64154,25 @@ export interface components {
       bomSnapshot?: Record<string, never> | null;
       /** @description 생산 진척. withProgress=true 일 때만 채워진다 */
       progress?: components['schemas']['LotProgress'];
+      /** @description 생산 LOT 을 발행한 W/O. 지금 작업하는 W/O 와 workOrderId 가 다르면 «앞 W/O 가 채우다 만 LOT»이다. W/O 가 만든 LOT 이 아니면(자재 · 나눈 LOT · 재고 직접 등록) null. 목록(GET /trace/lots)·단건(GET /trace/lots/{lotId})이 싣는다. 근거: 사용자 결정 2026-12-29 */
+      sourceWorkOrder?: {
+        /**
+         * Format: int64
+         * @description LOT 을 발행한 W/O(= sourceId)
+         * @example 12
+         */
+        workOrderId: number;
+        /**
+         * @description LOT 을 발행한 W/O 번호
+         * @example WO2612010001
+         */
+        workOrderNo: string;
+        /**
+         * @description 그 W/O 가 마감됐는가
+         * @example true
+         */
+        closed: boolean;
+      } | null;
       /** @example 비고 문자열 */
       remarks?: string | null;
       /**
@@ -75368,6 +75445,11 @@ export interface components {
     };
     ProductionResultCorrect: {
       /**
+       * @description 양품 0 이던 실적에 양품을 넣을 때 lotId 대신 보낸다 — true 면 서버가 생산 LOT 을 하나 만들어 정정 양품을 모두 담는다. 규칙은 실적 등록의 newLot 과 같다(사용자 결정 2026-12-29)
+       * @example true
+       */
+      newLot?: boolean;
+      /**
        * @description 실적 정정 사유 — 시스템 코드 PRODUCTION_RESULT_CORRECT_REASON 5값(MISENTRY 오기입 · ACTUAL_QTY_DIFF 실수량 차이 · REJUDGE 양품·불량 재판정 · DUPLICATE_ENTRY 중복 입력 · OTHER 기타). 서버가 대조한다. OTHER 면 note 가 필수다. 값 목록은 GET /mdm/code-values?codeGroupCode=PRODUCTION_RESULT_CORRECT_REASON 로 받는다(공유계약 G-32).
        * @example 값
        */
@@ -75413,6 +75495,11 @@ export interface components {
     };
     /** @description 다섯 수량의 합이 0 이면 400 이다 — ck_production_result_qty 가 물리적으로도 막는다. */
     ProductionResultCreate: {
+      /**
+       * @description true 면 서버가 생산 LOT 을 W/O 의 LOT 크기(WorkOrder.lotSize)로 하나 만들어 양품(goodQty)을 모두 담는다. 응답 lotAllocations 에 새 LOT 이 실린다. lotAllocations 와 함께 보내지 않고, 양품이 0 이면 보내지 않는다. 현재 LOT(GET /trace/lots?currentOnly=true — 대기 LOT 과 이어 채울 앞 W/O 의 LOT 포함)이 있으면 만들지 않고 400 이다. LOT 번호의 날짜는 occurredAt 의 공장 현지 날짜다(사용자 결정 2026-12-29)
+       * @example true
+       */
+      newLot?: boolean;
       /**
        * Format: int64
        * @example 1001
@@ -75826,7 +75913,29 @@ export interface components {
         readyByPassed: boolean;
       };
     };
+    WorkOrderLotResize: {
+      /** Format: double */
+      lotSize: number;
+      /** Format: int64 */
+      currentLotId?: number;
+    };
+    WorkOrderLotResizeResponse: {
+      /** Format: double */
+      lotSize: number;
+      items: {
+        /** Format: int64 */
+        lotId: number;
+        lotNo: string;
+        /** Format: double */
+        initialQty: number;
+      }[];
+    };
     WorkOrder: {
+      /**
+       * @description LOT 하나에 담는 수량(W/O 단위) — 배포할 때 받은 lotSize 이고 POP 이 lots:resize 로 바꾼다. 배포 전이거나 원래 LOT 을 그대로 쓰는 재작업 W/O, 이 칸이 생기기 전에 마감된 W/O 에는 칸이 없다(사용자 결정 2026-12-29)
+       * @example 500.0
+       */
+      lotSize?: number;
       /** @description 상세(GET /production/work-orders/{id})에만 — 이 W/O 공장이 생산 창고 규칙(FR-009a 공장 모드 · 공장 기준)인가. W-02-10 출발 창고 칸이 쓴다. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
       productionWarehouseMode?: boolean;
       /** @description 상세에만 — 이 공장의 활성 생산창고(코드순). 지금 방식 공장이면 빈 배열. productionWarehouseMode 가 참인데 비면 추가 출고 요청은 400 PRODUCTION_WAREHOUSE_MISSING. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */

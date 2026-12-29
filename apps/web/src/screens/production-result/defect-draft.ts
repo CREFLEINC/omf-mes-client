@@ -60,7 +60,7 @@ export const withoutDefectCodes = (
     }))
     .filter((major) => major.minors.length > 0);
 
-export const PRESET_DEFECT_COUNT = 6;
+export const PRESET_DEFECT_COUNT = 12;
 
 export const presetDefectCodes = (majors: readonly DefectMajor[]): ProcessDefectCode[] =>
   majors.flatMap((major) => major.minors).slice(0, PRESET_DEFECT_COUNT);

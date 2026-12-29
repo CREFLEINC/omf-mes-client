@@ -125,6 +125,19 @@ export const workStart = {
     cancellingStart: '취소 중',
   },
 
+  previousWorkOrder: {
+    title: (workOrderNo: string): string => `앞 작업지시 마감 ${workOrderNo}`,
+    lead: '앞 작업지시를 먼저 마감하세요. 마감하면 선택한 작업이 시작됩니다.',
+    confirm: '마감하고 작업 시작',
+    startAnyway: '마감하지 않고 작업 시작',
+    closed: (workOrderNo: string): string => `${workOrderNo} 작업지시를 마감했습니다.`,
+    openTitle: '앞 작업지시 확인',
+    notAllowed: (workOrderNo: string): string =>
+      `같은 설비의 앞 작업지시 ${workOrderNo}가 아직 마감되지 않았습니다. 이 단말에서는 마감할 수 없으니 관리자에게 알려 주세요.`,
+    pendingResults: (workOrderNo: string): string =>
+      `앞 작업지시 ${workOrderNo}에 아직 전송되지 않은 실적이 있어 마감할 수 없습니다. 그 작업지시를 열어 실적을 전송한 뒤 마감해 주세요.`,
+  },
+
   shiftWarning: {
     title: '계획 시간 확인',
     question: '그래도 작업을 시작할까요?',

@@ -16,6 +16,7 @@ const WORK_ORDER_ID = 701;
 const TERMINAL_ID = 10;
 const DETAIL = `/production/work-orders/${String(WORK_ORDER_ID)}`;
 const CLOSE = `${DETAIL}:close`;
+const RESULTS = '/production/production-results';
 const END = '/production/work-sessions/55:end';
 
 type Judgment = 'UNDER' | 'NORMAL' | 'OVER' | null;
@@ -32,6 +33,14 @@ interface Reasons {
   savedReason?: string | null;
   suggestedReason?: string;
 }
+
+const FILLING_LOT = {
+  lotId: 1,
+  lotNo: 'LOT-SYN-ACTIVE',
+  lifecycleStatusCode: 'ACTIVE',
+  initialQty: 6,
+  uomId: 1,
+};
 
 const detail = (judgment: Judgment, reasons: Reasons = {}) => ({
   workOrderId: WORK_ORDER_ID,
@@ -78,6 +87,8 @@ interface Scenario extends Reasons {
   close?: (attempt: number) => Response;
   lots?: () => Response | Promise<Response>;
   issuedLots?: unknown[];
+  filling?: { lotGoodQty: number; ownQty: number };
+  result?: () => Response;
 }
 
 const stateLocked = (message: string) =>
@@ -92,6 +103,44 @@ const routes = (writes: Recorded[], scenario: Scenario): StubRoute[] => {
     {
       match: (request) => request.method === 'GET' && new URL(request.url).pathname === DETAIL,
       respond: () => jsonResponse(detail(judgment, scenario), { headers: { ETag: '"5"' } }),
+    },
+    {
+      match: (request) => new URL(request.url).searchParams.get('currentOnly') === 'true',
+      respond: () =>
+        jsonResponse({
+          items: scenario.filling === undefined ? [] : [FILLING_LOT],
+          page: { page: 1, size: 1, total: scenario.filling === undefined ? 0 : 1 },
+        }),
+    },
+    {
+      match: (request) => new URL(request.url).pathname === '/trace/lots/1',
+      respond: () =>
+        jsonResponse({
+          lot: { ...FILLING_LOT, progress: { goodQty: scenario.filling?.lotGoodQty ?? 0 } },
+        }),
+    },
+    {
+      match: (request) => request.method === 'GET' && new URL(request.url).pathname === RESULTS,
+      respond: () => {
+        const ownQty = scenario.filling?.ownQty ?? 0;
+        const items =
+          ownQty === 0 ? [] : [{ lotAllocations: [{ lotId: 1, allocatedQty: ownQty }] }];
+        return jsonResponse({ items, page: { page: 1, size: 200, total: items.length } });
+      },
+    },
+    {
+      match: (request) => new URL(request.url).pathname === `${DETAIL}/result-check`,
+      respond: (request) => {
+        const goodQty = 4 + Number(new URL(request.url).searchParams.get('goodQty'));
+        return jsonResponse({
+          orderQty: 10,
+          goodQty: 4,
+          projectedGoodQty: goodQty,
+          overQty: Math.max(0, goodQty - 10),
+          completionJudgmentCode: goodQty < 10 ? 'UNDER' : goodQty > 10 ? 'OVER' : 'NORMAL',
+          wipReconcile: null,
+        });
+      },
     },
     {
       match: (request) => new URL(request.url).pathname === '/trace/lots',
@@ -125,8 +174,9 @@ const routes = (writes: Recorded[], scenario: Scenario): StubRoute[] => {
             { code: 'MATERIAL_SHORTAGE', codeName: '자재 부족', displayOrder: 1, isActive: true },
             { code: 'EQUIPMENT_FAILURE', codeName: '설비 고장', displayOrder: 2, isActive: true },
             { code: 'OVER_PRODUCTION', codeName: '초과 생산', displayOrder: 3, isActive: true },
+            { code: 'OTHER', codeName: '기타', displayOrder: 4, isActive: true },
           ],
-          page: { page: 1, size: 100, total: 3 },
+          page: { page: 1, size: 100, total: 4 },
         }),
     },
     {
@@ -140,6 +190,7 @@ const routes = (writes: Recorded[], scenario: Scenario): StubRoute[] => {
           workerNo: request.headers.get('X-Worker-No'),
           body: await request.clone().json(),
         });
+        if (path === RESULTS) return scenario.result?.() ?? jsonResponse({}, { status: 201 });
         if (path === END) {
           endAttempts += 1;
           return scenario.end?.(endAttempts) ?? jsonResponse(session(55, TERMINAL_ID, 'ENDED'));
@@ -200,8 +251,10 @@ describe('WorkOrderCloseAction — 보내는 순서', () => {
     expect(within(open).getByText(t.lotCount(1))).toBeVisible();
     expect(within(open).getByText('LOT-SYN-ACTIVE')).toBeVisible();
     expect(within(dialog).getByText(t.judgments.UNDER)).not.toHaveAttribute('data-tone');
-    expect(within(dialog).getByText(t.needRemainder)).toBeVisible();
-    expect(confirmOf(dialog)).toBeDisabled();
+    expect(within(dialog).getByRole('button', { name: t.remainder.CARRY_OVER })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
 
     await user.click(within(dialog).getByRole('button', { name: t.remainder.WRITE_OFF }));
     await waitFor(() => expect(confirmOf(dialog)).toBeEnabled());
@@ -326,6 +379,133 @@ describe('WorkOrderCloseAction — 보내는 순서', () => {
 
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]).toMatchObject({ path: CLOSE, body: { reasonCode: 'OVER_PRODUCTION' } });
+  });
+});
+
+describe('WorkOrderCloseAction — 채우던 LOT', () => {
+  const fillInput = (dialog: HTMLElement) =>
+    within(dialog).findByRole('textbox', { name: new RegExp(t.fill.label) });
+
+  it('수량을 넣어야 마감할 수 있고, 실적을 먼저 저장한 뒤 세션을 끝내고 마감한다', async () => {
+    const writes: Recorded[] = [];
+    const user = userEvent.setup();
+    renderAction(
+      routes(writes, {
+        judgment: 'UNDER',
+        sessions: ownRunning,
+        filling: { lotGoodQty: 0, ownQty: 0 },
+      }),
+      { canInputResult: true },
+    );
+
+    const dialog = await openDialog(user);
+    const input = await fillInput(dialog);
+    await waitFor(() => expect(confirmOf(dialog)).toHaveAccessibleDescription(t.fill.needQty));
+    expect(confirmOf(dialog)).toBeDisabled();
+
+    await user.type(input, '3');
+    await waitFor(() => expect(confirmOf(dialog)).toBeEnabled());
+    await user.click(confirmOf(dialog));
+
+    await waitFor(() => expect(writes).toHaveLength(3));
+    expect(writes.map((write) => write.path)).toEqual([RESULTS, END, CLOSE]);
+    expect(writes[0]).toMatchObject({
+      workerNo: '900028',
+      body: {
+        workOrderId: WORK_ORDER_ID,
+        goodQty: 3,
+        workSessionId: 55,
+        lotAllocations: [{ lotId: 1, allocatedQty: 3 }],
+      },
+    });
+    expect(writes[2]).toMatchObject({ body: { remainderDispositionCode: 'CARRY_OVER' } });
+  });
+
+  it('앞 교대가 채운 수량을 빼고 이번 수량만 저장한다', async () => {
+    const writes: Recorded[] = [];
+    const user = userEvent.setup();
+    renderAction(routes(writes, { judgment: 'UNDER', filling: { lotGoodQty: 2, ownQty: 0 } }), {
+      canInputResult: true,
+    });
+
+    const dialog = await openDialog(user);
+    const input = await fillInput(dialog);
+    await waitFor(() => expect(input).toHaveValue('2'));
+    await user.clear(input);
+    await user.type(input, '5');
+    await waitFor(() => expect(confirmOf(dialog)).toBeEnabled());
+    await user.click(confirmOf(dialog));
+
+    await waitFor(() => expect(writes[0]).toMatchObject({ path: RESULTS }));
+    expect(writes[0]).toMatchObject({
+      body: { goodQty: 3, lotAllocations: [{ lotId: 1, allocatedQty: 3 }] },
+    });
+  });
+
+  it('0을 넣으면 실적 없이 마감하고, LOT을 다 채운 수량이면 마감을 막는다', async () => {
+    const writes: Recorded[] = [];
+    const user = userEvent.setup();
+    renderAction(routes(writes, { judgment: 'UNDER', filling: { lotGoodQty: 0, ownQty: 0 } }), {
+      canInputResult: true,
+    });
+
+    const dialog = await openDialog(user);
+    const input = await fillInput(dialog);
+    await user.type(input, '6');
+    expect(confirmOf(dialog)).toBeDisabled();
+    await user.clear(input);
+    await user.type(input, '0');
+    await waitFor(() => expect(confirmOf(dialog)).toBeEnabled());
+    await user.click(confirmOf(dialog));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]).toMatchObject({ path: CLOSE });
+  });
+
+  it('실적은 저장됐는데 마감이 거절되면 다시 눌러도 실적을 두 번 보내지 않는다', async () => {
+    const writes: Recorded[] = [];
+    const user = userEvent.setup();
+    renderAction(
+      routes(writes, {
+        judgment: 'UNDER',
+        filling: { lotGoodQty: 0, ownQty: 0 },
+        close: (attempt) => (attempt === 1 ? stateLocked('잠김') : jsonResponse(detail('UNDER'))),
+      }),
+      { canInputResult: true },
+    );
+
+    const dialog = await openDialog(user);
+    await user.type(await fillInput(dialog), '3');
+    await waitFor(() => expect(confirmOf(dialog)).toBeEnabled());
+    await user.click(confirmOf(dialog));
+    await waitFor(() => expect(writes).toHaveLength(2));
+    await waitFor(() => expect(confirmOf(dialog)).toBeEnabled());
+    await user.click(confirmOf(dialog));
+
+    await waitFor(() => expect(writes).toHaveLength(3));
+    expect(writes.map((write) => write.path)).toEqual([RESULTS, CLOSE, CLOSE]);
+  });
+
+  it('실적 저장이 거절되면 세션을 끝내거나 마감하지 않는다', async () => {
+    const writes: Recorded[] = [];
+    const user = userEvent.setup();
+    renderAction(
+      routes(writes, {
+        judgment: 'UNDER',
+        sessions: ownRunning,
+        filling: { lotGoodQty: 0, ownQty: 0 },
+        result: () => stateLocked('저장할 수 없습니다.'),
+      }),
+      { canInputResult: true },
+    );
+
+    const dialog = await openDialog(user);
+    await user.type(await fillInput(dialog), '3');
+    await waitFor(() => expect(confirmOf(dialog)).toBeEnabled());
+    await user.click(confirmOf(dialog));
+
+    expect(await within(dialog).findByText(/저장할 수 없습니다/)).toBeVisible();
+    expect(writes.map((write) => write.path)).toEqual([RESULTS]);
   });
 });
 

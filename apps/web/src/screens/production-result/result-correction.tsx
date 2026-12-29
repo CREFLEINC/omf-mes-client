@@ -55,6 +55,7 @@ import {
   correctedQuantities,
   isCancelledResult,
   isLotNeeded,
+  NEW_LOT,
   newestFirst,
   type LotRule,
   createCorrectionDraft,
@@ -66,13 +67,13 @@ import {
   type ProductionResultCorrect,
 } from './result-correction-model';
 import {
-  RESULT_PAGE_SIZE,
   useCorrectReasons,
   useFreshLotDetails,
   useResultCancel,
   useResultCorrect,
   useWorkOrderResults,
 } from './result-correction-queries';
+import { RESULT_PAGE_SIZE } from './result-page-size';
 
 const t = messages.productionResult.flow.correction;
 
@@ -96,6 +97,7 @@ export interface ResultCorrectionActionProps {
   uomLabel: string;
   decimal: boolean;
   processId: number | null;
+  canMakeLot?: boolean;
   reprint: ReprintContext;
   onCorrected?: (corrected: ProductionResult) => void;
 }
@@ -287,6 +289,7 @@ interface EditProps {
   processId: number | null;
   workOrderId: number;
   currentLotId: number | null;
+  canMakeLot: boolean;
   onBack: () => void;
   onCancel: () => void;
   onDone: (corrected: ProductionResult) => void;
@@ -306,6 +309,7 @@ const EditStep = ({
   processId,
   workOrderId,
   currentLotId,
+  canMakeLot,
   onBack,
   onCancel,
   onDone,
@@ -363,12 +367,17 @@ const EditStep = ({
           } as ApiError);
   const needsLot = isLotNeeded(result, draft.goodQty, lotRule);
   const lots = useTargetLots(needsLot ? workOrderId : null);
-  const lotOptions = (lots.data ?? [])
+  const madeLots = (lots.data ?? [])
     .filter((lot) => lot.lifecycleStatusCode !== 'VOIDED')
     .map((lot) => ({ value: String(lot.lotId), label: lot.lotNo }));
+  const lotOptions = canMakeLot ? [...madeLots, { value: NEW_LOT, label: t.newLot }] : madeLots;
   const lotId =
     draft.lotId ??
-    (lotOptions.some((option) => option.value === String(currentLotId)) ? currentLotId : null);
+    (canMakeLot && lots.data !== undefined && madeLots.length === 0
+      ? NEW_LOT
+      : madeLots.some((option) => option.value === String(currentLotId))
+        ? currentLotId
+        : null);
 
   const clearError = (field: keyof CorrectionDraftErrors): void => {
     setErrors((current) => ({ ...current, [field]: undefined }));
@@ -583,7 +592,10 @@ const EditStep = ({
               value={lotId === null ? null : String(lotId)}
               disabled={write.isSaving}
               onChange={(value) => {
-                setDraft((current) => ({ ...current, lotId: Number(value) }));
+                setDraft((current) => ({
+                  ...current,
+                  lotId: value === NEW_LOT ? NEW_LOT : Number(value),
+                }));
                 clearError('lotId');
                 write.reset();
               }}
@@ -1133,6 +1145,7 @@ export const ResultCorrectionAction = (props: ResultCorrectionActionProps) => {
           processId={props.processId}
           workOrderId={workOrderId}
           currentLotId={props.reprint.currentLotId}
+          canMakeLot={props.canMakeLot === true}
           onBack={() => setStep({ kind: 'pick', selectedId: step.result.productionResultId })}
           onCancel={close}
           onDone={(corrected) => {

@@ -27,8 +27,10 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       lotStep: (round: number, label: string): string => `LOT ${String(round)} ${label}`,
       steps: { input: 'Nhập số lượng', defect: 'Đăng ký lỗi', scan: 'Quét nhãn' },
       toGood: 'Quay lại',
-      remainingLabel: 'Còn lại',
+      goodOfPlan: 'Số lượng đạt / kế hoạch',
       noLot: 'Không có LOT có thể sản xuất nên chỉ có thể đăng ký lỗi.',
+      planReachedAddLot: 'Đã đạt số lượng kế hoạch. Nếu muốn sản xuất thêm, hãy thêm LOT.',
+      addLot: 'Thêm LOT',
       planReachedNoLot:
         'Đã đạt số lượng lệnh và không còn LOT có thể sản xuất. Chỉ có thể đóng lệnh sản xuất hoặc đăng ký lỗi.',
       finishedNoLot:
@@ -65,33 +67,51 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       tag: 'Phải in đủ thẻ nhận diện mới in được nhãn LOT. Vui lòng báo quản trị viên',
       defectDuplicate: 'Cùng một loại lỗi nằm ở hai dòng. Vui lòng xóa một dòng',
     },
+    carried: {
+      loading: 'Đang kiểm tra số lượng ca trước đã làm.',
+      loadFailed: 'Không tải được số lượng ca trước đã làm. Hãy kiểm tra kết nối rồi thử lại.',
+      belowCarried: (qty: string): string =>
+        `Ca trước đã làm ${qty}. Hãy nhập tổng số lượng có trong LOT.`,
+    },
     rounds: {
       title: 'Theo LOT',
       progress: (done: number, total: number): string =>
         `Đã đóng ${String(done)} / ${String(total)}`,
       round: 'No.',
-      planned: 'Chuẩn',
+      planned: 'Cỡ LOT',
       good: 'Đạt',
       defect: 'Lỗi',
       state: 'Trạng thái',
       enteredAt: 'Thời điểm nhập',
       states: { done: 'Đã đóng', current: 'Đang làm', waiting: 'Chờ', voided: 'Hủy số' },
       unassigned: 'Lỗi đăng ký không có LOT',
-      total: 'Tổng',
       empty: 'Không có LOT.',
       loadFailed: 'Không tải được danh sách LOT.',
       left: (count: number): string => `Còn ${String(count)} LOT`,
     },
     currentLot: {
       current: 'LOT hiện tại',
-      justCompleted: 'Đã đóng',
       unreliable: (lotNos: string): string =>
         `Không xác định được một LOT hiện tại (LOT ${lotNos}). Đã chặn nhập để kết quả không gắn vào LOT khác. Vui lòng báo cho quản trị viên.`,
       loadFailed: 'Không tải được LOT hiện tại. Vui lòng kiểm tra kết nối rồi bấm «Thử lại».',
     },
+    lotResize: {
+      open: 'Đổi',
+      title: 'Đổi cỡ LOT',
+      current: 'Cỡ LOT hiện tại',
+      next: 'Cỡ LOT mới',
+      submit: 'Đổi',
+      effect: (round: number, before: number, after: number, size: string): string =>
+        before === after
+          ? `Từ LOT ${String(round)}, ${String(after)} LOT còn lại đổi thành cỡ ${size}.`
+          : `Từ LOT ${String(round)}, cỡ LOT đổi thành ${size} và số LOT còn lại đổi từ ${String(before)} thành ${String(after)}.`,
+      belowFilled: (filled: string): string =>
+        `LOT này đã có ${filled}. Không thể đổi nhỏ hơn số đó.`,
+      failed: 'Không đổi được cỡ LOT. Vui lòng thử lại.',
+    },
     quantity: {
       actual: 'Số lượng đạt',
-      planned: (qty: string): string => `Tiêu chuẩn ${qty}`,
+      planned: (qty: string): string => `Cỡ LOT ${qty}`,
       invalid: 'Vui lòng nhập số lượng lớn hơn 0.',
     },
     defects: {
@@ -246,6 +266,7 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       },
       before: (qty: string): string => `Đã nhập ${qty}`,
       lotHint: 'Kết quả này chưa có hàng đạt nên hãy chọn LOT nhận số hàng đạt đã sửa.',
+      newLot: 'LOT mới',
       lotPlaceholder: 'Chọn LOT',
       lotsLoading: 'Đang tải LOT.',
       lotsFailed: 'Không tải được LOT. Kiểm tra kết nối rồi mở lại cửa sổ.',
@@ -333,6 +354,7 @@ export const productionResult: Translated<typeof ko.productionResult> = {
         remainder: 'Xử lý lượng còn lại',
         reason: 'Lý do đóng',
         remarks: 'Lý do xóa bỏ (ghi chú, tùy chọn)',
+        directReason: 'Nhập trực tiếp',
       },
       judgments: { UNDER: 'Thiếu', NORMAL: 'Bình thường', OVER: 'Vượt' },
       remainder: { CARRY_OVER: 'Chuyển sang kỳ sau', WRITE_OFF: 'Xóa bỏ' },
@@ -352,9 +374,26 @@ export const productionResult: Translated<typeof ko.productionResult> = {
         `Lượng bán thành phẩm đã đưa vào ít hơn kết quả ${shortage}. Hãy đưa vào trước khi quyết toán vật tư.`,
       wipShortageDetail: (produced: string, input: string, operation: string): string =>
         `Kết quả ${produced}, đã đưa vào bán thành phẩm ${input} (công đoạn trước ${operation}). Vẫn đóng được như bình thường.`,
-      needRemainder:
-        'Vì thiếu nên phải chọn xử lý lượng còn lại (chuyển sang kỳ sau hoặc xóa bỏ) mới đóng được.',
       needReason: 'Vì thiếu hoặc vượt nên phải chọn lý do mới đóng được.',
+      needDirectReason: 'Phải nhập lý do mới đóng được.',
+      directReason: 'Nhập trực tiếp',
+      fill: {
+        label: 'Số lượng có trong LOT đang làm dở',
+        help: 'Nếu không có LOT làm dở thì nhập 0.',
+        lot: (position: number | null, size: string): string =>
+          position === null ? `Cỡ LOT ${size}` : `LOT ${String(position)}, cỡ ${size}`,
+        checking: 'Đang kiểm tra LOT làm dở.',
+        checkingQty: 'Đang kiểm tra số lượng đã nhập.',
+        loadFailed: 'Không tải được LOT làm dở. Hãy kiểm tra kết nối rồi thử lại.',
+        needQty: 'Phải nhập số lượng có trong LOT đang làm dở mới đóng được.',
+        belowCarried: (qty: string): string =>
+          `Ca trước đã làm ${qty}. Hãy nhập tổng số lượng có trong LOT.`,
+        full: (size: string): string =>
+          `LOT đã đủ ${size}. Hãy in nhãn ở phần nhập kết quả trước rồi mới đóng.`,
+        shortage: 'Vật tư đã đưa vào không đủ nên không lưu được số lượng này.',
+        changed: 'Trạng thái LOT vừa thay đổi. Hãy kiểm tra số lượng rồi đóng lại.',
+        savedNotClosed: 'Đã lưu số lượng nhưng chưa đóng lệnh sản xuất. Hãy kiểm tra rồi đóng lại.',
+      },
       judgmentMissing:
         'Không tải được đánh giá nên chưa đóng được. Vui lòng kiểm tra kết nối rồi bấm «Thử lại».',
       openLotsChecking: 'Đang kiểm tra LOT đang thực hiện. Kiểm tra xong mới đóng được.',
@@ -514,7 +553,7 @@ export const productionResult: Translated<typeof ko.productionResult> = {
     noticeNoRemaining:
       'Lệnh sản xuất này không còn số lượng còn lại. Vẫn có thể đăng ký sản xuất vượt.',
     lotExcess: (over: string, planned: string) =>
-      `Nhiều hơn số lượng chuẩn của LOT này ${planned} là ${over}.`,
+      `Nhiều hơn cỡ LOT ${planned} là ${over}. Hãy sửa số lượng hoặc đổi cỡ LOT.`,
     achieved: 'Đã đạt số lượng lệnh',
     achievedOver: (over: string): string => `Vượt mức ${over}`,
   },

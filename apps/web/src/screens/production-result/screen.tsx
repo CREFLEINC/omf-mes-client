@@ -88,6 +88,13 @@ import {
 import { ResultCorrectionAction } from './result-correction';
 import { RESULT_CORRECTION_REISSUE_REASON, type ProductionResult } from './result-correction-model';
 import { useHasResultRows, useWorkOrderResults } from './result-correction-queries';
+import {
+  addedQtyOf,
+  foreignLotIds,
+  isCarriedLot,
+  ownQtyOnLot,
+  useCarriedLots,
+} from './carried-lot';
 import { blockedReason as closeBlockedReason, WorkOrderCloseAction } from './wo-close-action';
 import { CLOSABLE_STATUSES } from './wo-close';
 import { useFlowGates, type FlowGateVerdict } from './flow-gating';
@@ -143,13 +150,22 @@ import {
   resultsGoodQty,
 } from './close-guard';
 import { useOutbox, type OutboxEntry } from './outbox';
-import { buildRoundSummary } from './round-summary';
+import {
+  enteredGoodQty,
+  rejectedForInput,
+  withOriginalWorkTime,
+  withRejectedDefects,
+} from './rejected-results';
+import { LotResizeDialog } from './lot-resize-dialog';
+import { lotSizeOf } from './new-lot';
+import { isOpenRound, plannedRounds, resizeOpenRounds, type ListedRound } from './planned-rounds';
+import { buildRoundSummary, type RoundRow } from './round-summary';
 import {
   GOOD_QTY_MAX_LENGTH,
-  exceedsRemaining,
   formatQty,
   parseGoodQty,
   remainingQty,
+  quantityInput,
 } from './quantity-draft';
 import { applyResultProgress, useProcessDefectCodes, useWorkOrder } from './queries';
 import './uniform.css';
@@ -179,15 +195,6 @@ const RETRY_ARMED = -1;
 
 const NOT_STARTED_STATUS_CODE = 'RELEASED';
 
-const quantityInput = (value: string): string => {
-  const cleaned = value.replace(/[^\d.]/gu, '');
-  const [whole = '', ...fractions] = cleaned.split('.');
-  const trimmed = whole.replace(/^0+(?=\d)/u, '');
-  const normalized = fractions.length === 0 ? trimmed : `${trimmed}.${fractions.join('')}`;
-
-  return normalized.slice(0, GOOD_QTY_MAX_LENGTH);
-};
-
 const targetsOf = (
   issues: readonly { documentIssueLogId: number; target: { displayName: string } }[],
 ): PrintTarget[] =>
@@ -206,8 +213,8 @@ const rejectionText = (rejection: SplitError): string | null => {
   return text === '' ? null : text;
 };
 
-const RoundCols = () => (
-  <colgroup className="pr-round-cols">
+const RoundCols = ({ isWide }: { isWide: boolean }) => (
+  <colgroup className={isWide ? 'pr-round-cols is-wide' : 'pr-round-cols'}>
     <col />
     <col />
     <col />
@@ -217,13 +224,20 @@ const RoundCols = () => (
   </colgroup>
 );
 
+const nextUrlOf = (state: unknown): string | null => {
+  const nextUrl = (state as { nextUrl?: unknown } | null)?.nextUrl;
+
+  return typeof nextUrl === 'string' && nextUrl.startsWith('/pop/') ? nextUrl : null;
+};
+
 export const ProductionFlowScreen = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const workOrderId = workOrderIdOf(location.search);
+  const nextUrl = nextUrlOf(location.state);
   const leave = useCallback(() => {
-    void navigate('/pop/work-start');
-  }, [navigate]);
+    void navigate(nextUrl ?? '/pop/work-start', nextUrl === null ? undefined : { replace: true });
+  }, [navigate, nextUrl]);
 
   if (workOrderId !== null && isLeftoverStep(location.pathname, location.search)) {
     const title = messages.fieldReturn.leftover.title;
@@ -304,9 +318,11 @@ const ProductionWorkScreen = () => {
   const [activeQty, setActiveQty] = useState<string>('good');
   const [closedHere, setClosedHere] = useState(false);
   const [defectNotice, setDefectNotice] = useState<'saved' | 'queued' | null>(null);
-  const [justCompletedLotId, setJustCompletedLotId] = useState<number | null>(null);
   const [defectOpenWorkOrderId, setDefectOpenWorkOrderId] = useState<number | null>(null);
   const [completedHereWorkOrderId, setCompletedHereWorkOrderId] = useState<number | null>(null);
+  const [restoredRejections, setRestoredRejections] = useState<string[]>(
+    restoredDraft?.restoredRejections ?? [],
+  );
   const nextDefectKey = useRef(nextDefectKeyAfter(restoredDraft?.defectRows ?? []));
   const noProcessId = useId();
   const sentDefectRowKeys = useRef(new Map<string, string[]>());
@@ -356,7 +372,10 @@ const ProductionWorkScreen = () => {
   const [tagReissueReason, setTagReissueReason] = useState<string | null>(null);
   const [pendingSerialQuantity, setPendingSerialQuantity] = useState(0);
   const [pendingTagDocuments, setPendingTagDocuments] = useState<DocumentIssueCreate[]>([]);
-  const currentLotIdRef = useRef<number | null>(null);
+  const [isResizing, setIsResizing] = useState(false);
+  const [extraLotWorkOrderId, setExtraLotWorkOrderId] = useState<number | null>(null);
+  const inputLotKeyRef = useRef<number | null>(null);
+  const createdLotIdRef = useRef<number | null>(null);
   const endAfterRefetchRef = useRef<number | null>(null);
   const sessionEndBodyRef = useRef<ReturnType<typeof buildSessionEnd> | null>(null);
 
@@ -400,7 +419,6 @@ const ProductionWorkScreen = () => {
   const isDefectOnly = (parsedQty === null || parsedQty === 0) && defectInputs.length > 0;
   const reportedRemaining = remainingQty(workOrder.data);
   const remaining = reportedRemaining === null ? null : Math.max(0, reportedRemaining);
-  const isOverrun = exceedsRemaining(actualQty, remaining);
   const completionJudgment = workOrder.data?.progress?.completionJudgmentCode;
   const resultsGood = resultsGoodQty(workOrderResults.data);
   const isPlanAchieved = isPlanReached({
@@ -418,7 +436,68 @@ const ProductionWorkScreen = () => {
       ? null
       : missingIdentificationCount(parsedQty, serialCount);
   const lot = currentLot.isError ? null : (currentLot.data ?? null);
-  const serverAppliedQty = appliedGoodQty(lotDetail.data?.lot);
+  const isCurrentCarried = isCarriedLot(lot, entry.workOrderId);
+  const resultItems = workOrderResults.data?.items;
+  const usedForeignLotIds =
+    resultItems === undefined || workOrderLots.data === undefined
+      ? []
+      : foreignLotIds(resultItems, workOrderLots.data.items);
+  const carriedLots = useCarriedLots(entry.workOrderId, [
+    ...new Set([...(isCurrentCarried && lot !== null ? [lot.lotId] : []), ...usedForeignLotIds]),
+  ]);
+  const carriedLot = lot === null ? undefined : carriedLots.byId.get(lot.lotId);
+  const carriedQty = isCurrentCarried ? (carriedLot?.carriedQty ?? 0) : 0;
+  const isCarriedUnknown = isCurrentCarried && carriedLot === undefined;
+  const roundSummary =
+    workOrderLots.data === undefined
+      ? null
+      : buildRoundSummary(
+          workOrderLots.data.items,
+          workOrderResults.data === undefined || workOrderResults.data.truncated
+            ? null
+            : workOrderResults.data.items,
+          lot?.lotId ?? null,
+          [...carriedLots.byId.values()].map((one) => ({
+            ...one,
+            isFinished: currentLot.data !== undefined && one.lot.lotId !== lot?.lotId,
+          })),
+        );
+  const withPlannedRounds = (rows: readonly RoundRow[], lotSize: number | null): ListedRound[] => [
+    ...rows,
+    ...(workOrder.data === undefined || workOrderResults.data === undefined
+      ? []
+      : plannedRounds({
+          rows,
+          orderQty: workOrder.data.orderQty,
+          goodQty: resultsGood ?? workOrder.data.progress?.goodQty ?? 0,
+          lotSize,
+          isPlanAchieved,
+          isExtraLotOpen: extraLotWorkOrderId === workOrder.data.workOrderId,
+        })),
+  ];
+  const roundRows =
+    roundSummary === null ? [] : withPlannedRounds(roundSummary.rows, lotSizeOf(workOrder.data));
+  const currentRound = roundRows.find((row) => row.state === 'current') ?? null;
+  const nextRound =
+    currentLot.data === null && !currentLot.isError && currentRound?.lotId === null
+      ? currentRound
+      : null;
+  const inputLot =
+    lot !== null
+      ? { lotId: lot.lotId, lotSize: lot.initialQty, uomId: lot.uomId }
+      : nextRound !== null && workOrder.data !== undefined
+        ? { lotId: null, lotSize: nextRound.plannedQty, uomId: workOrder.data.uomId }
+        : null;
+  const inputLotKey = lot?.lotId ?? (nextRound === null ? null : -nextRound.round);
+  const addedQty = addedQtyOf(parsedQty, carriedQty);
+  const isBelowCarried =
+    isCurrentCarried && !isCarriedUnknown && addedQty !== null && addedQty <= 0 && parsedQty !== 0;
+  const isOverrun = addedQty !== null && remaining !== null && addedQty > remaining;
+  const lotGoodQty = appliedGoodQty(lotDetail.data?.lot);
+  const serverAppliedQty =
+    isCurrentCarried && lot !== null && ownQtyOnLot(resultItems ?? [], lot.lotId) === 0
+      ? null
+      : lotGoodQty;
   const lotJudgment = lotDetail.data?.lot.progress?.completionJudgmentCode ?? null;
   const hasAppliedResult =
     lot !== null && (serverAppliedQty !== null || confirmedResultLotId === lot.lotId);
@@ -426,7 +505,7 @@ const ProductionWorkScreen = () => {
     lot !== null &&
     serverAppliedQty === null &&
     currentIssue !== null &&
-    hasResultOnLot(workOrderResults.data?.items, lot.lotId);
+    (isCurrentCarried || hasResultOnLot(workOrderResults.data?.items, lot.lotId));
   const inputIssue = isReopenedLot ? null : currentIssue;
   const lotIssueBody = (lotId: number): DocumentIssueCreate => ({
     ...buildLotIssue(lotId, lotPrinter?.printerName ?? null),
@@ -502,17 +581,16 @@ const ProductionWorkScreen = () => {
       setOutputPhase('completed');
       puToast(t.flow.scan.completed);
       forgetSentDefects(completedLot.lotId);
-      setJustCompletedLotId(completedLot.lotId);
       setCompletedHereWorkOrderId(entry.workOrderId);
       void completedLots.refetch();
-      void workOrderLots.refetch();
-      void workOrder.refetch();
+      const refreshed = Promise.all([workOrderLots.refetch(), workOrder.refetch()]);
       setScanValue('');
       setScanMismatch(false);
       setActualQty('');
       void lotDetail.refetch();
       endAfterRefetchRef.current = currentLot.data?.lotId ?? null;
-      void currentLot.refetch();
+      if (lotSizeOf(workOrder.data) === null) void currentLot.refetch();
+      else void refreshed.then(() => currentLot.refetch());
     },
   });
 
@@ -578,18 +656,6 @@ const ProductionWorkScreen = () => {
   });
 
   useEffect(() => {
-    if (justCompletedLotId === null) return undefined;
-    const clear = (event: PointerEvent): void => {
-      if (event.target instanceof Element && event.target.closest('button') !== null) {
-        setJustCompletedLotId(null);
-      }
-    };
-    document.addEventListener('pointerdown', clear, true);
-
-    return () => document.removeEventListener('pointerdown', clear, true);
-  }, [justCompletedLotId]);
-
-  useEffect(() => {
     if (sessionEnd.error === null) return;
 
     setSessionPhase(sessionEnd.error.kind === 'stateLocked' ? 'alreadyEnded' : 'failed');
@@ -600,9 +666,10 @@ const ProductionWorkScreen = () => {
     if (
       armedLotId !== null &&
       !currentLot.isFetching &&
-      currentLot.data !== null &&
-      currentLot.data !== undefined &&
-      currentLot.data.lotId !== armedLotId
+      ((currentLot.data !== null &&
+        currentLot.data !== undefined &&
+        currentLot.data.lotId !== armedLotId) ||
+        nextRound !== null)
     ) {
       endAfterRefetchRef.current = null;
     }
@@ -610,7 +677,7 @@ const ProductionWorkScreen = () => {
     const verdict = judgeSessionEnd({
       triggered: endAfterRefetchRef.current !== null,
       isFetching: currentLot.isFetching,
-      hasLot: currentLot.data !== null,
+      hasLot: currentLot.data !== null || nextRound !== null,
       gate: gates.complete,
       hasSession: openSession.endTarget !== null,
       isSessionAbsent: openSession.isAbsent,
@@ -675,7 +742,13 @@ const ProductionWorkScreen = () => {
   };
 
   const onResultApplied = (outboxEntry: OutboxEntry, result: ProductionResult): void => {
-    void workOrderResults.refetch();
+    if (outboxEntry.body.workOrderId !== entry.workOrderId) {
+      applyResultProgress(queryClient, result);
+      return;
+    }
+    const createdLotId =
+      outboxEntry.body.newLot === true ? (result.lotAllocations?.[0]?.lotId ?? null) : null;
+    if (createdLotId === null) void workOrderResults.refetch();
     const sentKeys = sentDefectRowKeys.current.get(outboxEntry.idempotencyKey);
     if (sentKeys !== undefined) {
       sentDefectRowKeys.current.delete(outboxEntry.idempotencyKey);
@@ -684,7 +757,7 @@ const ProductionWorkScreen = () => {
       );
       setActiveQty((current) => (sentKeys.includes(current) ? 'good' : current));
     }
-    const allocation = outboxEntry.body.lotAllocations?.[0];
+    const allocation = (createdLotId === null ? outboxEntry.body : result).lotAllocations?.[0];
     const lotId = allocation?.lotId;
     if (lotId === undefined) {
       syncWorkOrderProgress(result);
@@ -693,14 +766,41 @@ const ProductionWorkScreen = () => {
 
     setAppliedLotId(lotId);
     const allocatedQty = allocation?.allocatedQty;
-    setAppliedLabelQty(allocatedQty === undefined ? null : { lotId, qty: allocatedQty });
+    setAppliedLabelQty(
+      allocatedQty === undefined
+        ? null
+        : { lotId, qty: allocatedQty + (carriedLots.byId.get(lotId)?.carriedQty ?? 0) },
+    );
     setConfirmedResultLotId(lotId);
     setOutputPhase('issuing');
-    void lotDetail.refetch();
+    if (createdLotId === null) {
+      void lotDetail.refetch();
+    } else {
+      createdLotIdRef.current = createdLotId;
+      setExtraLotWorkOrderId(null);
+      if (sentDefects !== null) rememberSentDefects(createdLotId, sentDefects);
+      void workOrderLots
+        .refetch()
+        .then(() => Promise.all([currentLot.refetch(), workOrderResults.refetch()]));
+    }
     syncWorkOrderProgress(result);
   };
 
   const outbox = useOutbox({ onApplied: onResultApplied });
+  const rejection =
+    outbox.rejection !== null && outbox.rejection.workOrderId === entry.workOrderId
+      ? outbox.rejection
+      : null;
+  const rejectedForRetry =
+    entry.workOrderId === null
+      ? []
+      : rejectedForInput(outbox.rejected, entry.workOrderId, inputLot);
+  const retriedResults = rejectedForRetry.filter((one) =>
+    restoredRejections.includes(one.idempotencyKey),
+  );
+  const unrestoredResults = rejectedForRetry.filter(
+    (one) => !restoredRejections.includes(one.idempotencyKey),
+  );
 
   useEffect(() => {
     const lot = currentLot.data;
@@ -756,29 +856,37 @@ const ProductionWorkScreen = () => {
   }, [complete.error]);
 
   useEffect(() => {
-    if (outbox.rejection === null || outputPhase !== 'queued') return;
+    if (rejection === null || outputPhase !== 'queued') return;
     setOutputPhase('idle');
+    setRestoredRejections((keys) => [...keys, rejection.idempotencyKey]);
     if (currentLot.data !== null && currentLot.data !== undefined) {
       forgetSentDefects(currentLot.data.lotId);
     }
     setSentDefects(null);
-  }, [outbox.rejection, outputPhase, currentLot.data]);
+    void workOrderLots.refetch().then(() => currentLot.refetch());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rejection, outputPhase, currentLot.data]);
 
   useEffect(() => {
-    if (outbox.rejection !== null) setDefectNotice(null);
-  }, [outbox.rejection]);
+    if (rejection !== null) setDefectNotice(null);
+  }, [rejection]);
 
   useEffect(() => {
-    const lot = currentLot.data;
+    if (inputLotKeyRef.current === inputLotKey) return;
+    if (inputLotKeyRef.current !== null) void refetchWorkOrder();
+    inputLotKeyRef.current = inputLotKey;
+    const createdLotId = createdLotIdRef.current;
+    if (createdLotId !== null && (inputLotKey === null || inputLotKey === createdLotId)) {
+      if (inputLotKey === createdLotId) createdLotIdRef.current = null;
+      return;
+    }
+    createdLotIdRef.current = null;
     const nextLotId = lot?.lotId ?? null;
-    if (currentLotIdRef.current === nextLotId) return;
-    if (currentLotIdRef.current !== null) void refetchWorkOrder();
-    currentLotIdRef.current = nextLotId;
     const restore = pendingRestoreRef.current;
-    pendingRestoreRef.current = null;
-    const isRestored = restore !== null && restore.lotId === nextLotId;
-    if (!isRestored) setActualQty(lot === null || lot === undefined ? '' : String(lot.initialQty));
-    setActualQtyIsPrefill(!isRestored && lot != null);
+    if (inputLot !== null) pendingRestoreRef.current = null;
+    const isRestored = inputLot !== null && restore !== null && restore.lotId === nextLotId;
+    if (!isRestored) setActualQty(inputLot === null ? '' : String(inputLot.lotSize));
+    setActualQtyIsPrefill(!isRestored && inputLot !== null);
     setOutputPhase('idle');
     setSentDefects(nextLotId === null ? null : storedSentDefects(nextLotId));
     setIsScanBack(false);
@@ -801,20 +909,52 @@ const ProductionWorkScreen = () => {
     setConfirmedResultLotId((confirmedLotId) =>
       confirmedLotId === nextLotId ? confirmedLotId : null,
     );
-  }, [currentLot.data, refetchWorkOrder]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inputLotKey, refetchWorkOrder]);
 
-  const draftLot = currentLot.data;
+  const unrestoredKeys = unrestoredResults.map((one) => one.idempotencyKey).join();
+  useEffect(() => {
+    if (unrestoredKeys === '' || currentLot.data === undefined || outputPhase !== 'idle') return;
+    const goodQty = enteredGoodQty(unrestoredResults);
+    if (goodQty !== null) {
+      setActualQty(goodQty);
+      setActualQtyIsPrefill(false);
+    }
+    setDefectRows((rows) => withRejectedDefects(rows, unrestoredResults));
+    setRestoredRejections((keys) => [
+      ...keys,
+      ...unrestoredResults.map((one) => one.idempotencyKey),
+    ]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unrestoredKeys, currentLot.data === undefined, outputPhase]);
+
+  const draftLotSize = currentLot.data === undefined ? undefined : (inputLot?.lotSize ?? null);
+  const draftLotId = lot?.lotId ?? null;
   useEffect(() => {
     if (entry.workerNo === null || entry.workOrderId === null) return;
-    if (draftLot === undefined || outputPhase !== 'idle') return;
-    const planned = draftLot === null ? '' : String(draftLot.initialQty);
-    const isTouched = actualQty !== planned || defectRows.some((row) => row.qty !== '');
+    if (draftLotSize === undefined || outputPhase !== 'idle') return;
+    if (inputLotKeyRef.current !== inputLotKey) return;
+    const planned = draftLotSize === null ? '' : String(draftLotSize);
+    const isTouched =
+      actualQty !== planned ||
+      defectRows.some((row) => row.qty !== '') ||
+      restoredRejections.length > 0;
     keepInputDraft(
       entry.workerNo,
       entry.workOrderId,
-      isTouched ? { lotId: draftLot?.lotId ?? null, goodQty: actualQty, defectRows } : null,
+      isTouched ? { lotId: draftLotId, goodQty: actualQty, defectRows, restoredRejections } : null,
     );
-  }, [entry.workerNo, entry.workOrderId, draftLot, outputPhase, actualQty, defectRows]);
+  }, [
+    entry.workerNo,
+    entry.workOrderId,
+    draftLotSize,
+    draftLotId,
+    inputLotKey,
+    outputPhase,
+    actualQty,
+    defectRows,
+    restoredRejections,
+  ]);
 
   useEffect(() => {
     if (lot === null || lotIssues.data === undefined || outputPhase !== 'idle') return;
@@ -916,15 +1056,21 @@ const ProductionWorkScreen = () => {
       serialItems.every((serial) => summaryBySerialId.has(serial.serialNumberId)));
   const hasTagDocuments =
     isTagTarget !== true || (hasCompleteTagSummary && printedSerials.length === serialItems.length);
+  const isResultPending =
+    inputLot !== null &&
+    (inputLot.lotId === null
+      ? entry.workOrderId !== null && outbox.isPendingForNewLot(entry.workOrderId)
+      : outbox.isPendingForLot(inputLot.lotId));
+  const lotExcess = lotExcessQty(parsedQty, inputLot?.lotSize);
   const isQuantityLocked =
-    lot === null ||
-    outputPhase !== 'idle' ||
-    hasAppliedResult ||
-    (lot !== null && outbox.isPendingForLot(lot.lotId));
+    inputLot === null || outputPhase !== 'idle' || hasAppliedResult || isResultPending;
   const canOutput =
-    lot !== null &&
+    inputLot !== null &&
     parsedQty !== null &&
     parsedQty > 0 &&
+    lotExcess === null &&
+    !isCarriedUnknown &&
+    !isBelowCarried &&
     entry.workerNo !== null &&
     gates.input === 'allowed' &&
     gates.print === 'allowed' &&
@@ -935,9 +1081,18 @@ const ProductionWorkScreen = () => {
     lotPrint.isShellAvailable &&
     areDefectsReady &&
     outputPhase === 'idle' &&
-    !outbox.isPendingForLot(lot.lotId) &&
+    !isResultPending &&
     inputIssue === null &&
     !hasAppliedResult &&
+    !isNotStarted;
+
+  const canResize =
+    !isQuantityLocked &&
+    !isCheckingOver &&
+    !isCarriedUnknown &&
+    outbox.isOnline &&
+    entry.workerNo !== null &&
+    gates.input === 'allowed' &&
     !isNotStarted;
 
   const canSaveDefectsOnly =
@@ -959,17 +1114,22 @@ const ProductionWorkScreen = () => {
 
     outbox.enqueue(
       entry.workerNo,
-      buildSaveBody({
-        workOrderId: entry.workOrderId,
-        lotId: null,
-        uomId,
-        goodQty: 0,
-        draft: { goodQty: '0', remarks: '' },
-        occurredAt: new Date().toISOString(),
-        defects: defectInputs,
-        session: openSession.session,
-      }),
+      withOriginalWorkTime(
+        buildSaveBody({
+          workOrderId: entry.workOrderId,
+          lotId: null,
+          uomId,
+          goodQty: 0,
+          draft: { goodQty: '0', remarks: '' },
+          occurredAt: new Date().toISOString(),
+          defects: defectInputs,
+          session: openSession.session,
+        }),
+        retriedResults,
+      ),
+      { replaces: retriedResults.map((one) => one.idempotencyKey) },
     );
+    setRestoredRejections([]);
     setDefectRows((rows) => rows.map((row) => ({ ...row, qty: '' })));
     setActiveQty('good');
     keepInputDraft(entry.workerNo, entry.workOrderId, null);
@@ -1027,31 +1187,40 @@ const ProductionWorkScreen = () => {
   const activeDefectRow = defectLines.find((row) => row.key === activeQty) ?? null;
 
   const queueOutput = (): void => {
-    if (!canOutput || lot === null || parsedQty === null || entry.workOrderId === null) return;
+    if (!canOutput || inputLot === null || addedQty === null || entry.workOrderId === null) return;
     if (entry.workerNo === null) return;
 
     setOutputPhase('queued');
-    setReissueLotId(isReopenedLot ? lot.lotId : null);
+    setReissueLotId(isReopenedLot ? inputLot.lotId : null);
     setIsScanBack(false);
     const sentRows = filledDefectRows.map((row) => ({
       label: defectLabelOf(defectMajors, row.defectCodeId) ?? '',
       qty: row.qty,
     }));
     setSentDefects(sentRows);
-    rememberSentDefects(lot.lotId, sentRows);
+    if (inputLot.lotId !== null) rememberSentDefects(inputLot.lotId, sentRows);
     const sentKey = outbox.enqueue(
       entry.workerNo,
-      buildSaveBody({
-        workOrderId: entry.workOrderId,
-        lotId: lot.lotId,
-        uomId: lot.uomId,
-        goodQty: parsedQty,
-        draft: { goodQty: actualQty, remarks: '' },
-        occurredAt: new Date().toISOString(),
-        defects: defectInputs,
-        session: openSession.session,
-      }),
+      withOriginalWorkTime(
+        buildSaveBody({
+          workOrderId: entry.workOrderId,
+          lotId: inputLot.lotId,
+          makesLot: inputLot.lotId === null,
+          uomId: inputLot.uomId,
+          goodQty: addedQty,
+          draft: { goodQty: actualQty, remarks: '' },
+          occurredAt: new Date().toISOString(),
+          defects: defectInputs,
+          session: openSession.session,
+        }),
+        retriedResults,
+      ),
+      {
+        enteredGoodQty: actualQty,
+        replaces: retriedResults.map((one) => one.idempotencyKey),
+      },
     );
+    setRestoredRejections([]);
     keepInputDraft(entry.workerNo, entry.workOrderId, null);
     if (filledDefectRows.length > 0) {
       sentDefectRowKeys.current.set(
@@ -1064,7 +1233,7 @@ const ProductionWorkScreen = () => {
   queueOutputRef.current = queueOutput;
 
   const requestOutput = (): void => {
-    if (!canOutput || isCheckingOver || parsedQty === null || entry.workOrderId === null) return;
+    if (!canOutput || isCheckingOver || addedQty === null || entry.workOrderId === null) return;
     if (!outbox.isOnline) {
       queueOutput();
       return;
@@ -1073,7 +1242,7 @@ const ProductionWorkScreen = () => {
     setIsCheckingOver(true);
     void checkOverOrder({
       workOrderId: entry.workOrderId,
-      goodQty: parsedQty,
+      goodQty: addedQty,
       defectQty: sumDefectQty(defectInputs),
     }).then((check) => {
       setIsCheckingOver(false);
@@ -1244,12 +1413,9 @@ const ProductionWorkScreen = () => {
   })();
 
   const step: 'input' | 'scan' | null =
-    lot === null
+    inputLot === null
       ? null
-      : outputPhase === 'idle' &&
-          inputIssue === null &&
-          !hasAppliedResult &&
-          !outbox.isPendingForLot(lot.lotId)
+      : outputPhase === 'idle' && inputIssue === null && !hasAppliedResult && !isResultPending
         ? 'input'
         : 'scan';
 
@@ -1349,7 +1515,7 @@ const ProductionWorkScreen = () => {
     workOrder.data !== undefined &&
     !currentLot.isError &&
     currentLot.data !== undefined &&
-    (lot === null || (isPlanAchieved && step === 'input'));
+    (inputLot === null || (isPlanAchieved && step === 'input'));
   const closeBlock =
     workOrder.data === undefined
       ? null
@@ -1394,7 +1560,7 @@ const ProductionWorkScreen = () => {
     if (currentLot.isError) return t.flow.currentLot.loadFailed;
     if (currentLot.data === undefined) return null;
     if (isCloseMode) {
-      const outputReason = lot !== null && !canOutput ? inputStepText(false) : null;
+      const outputReason = inputLot !== null && !canOutput ? inputStepText(false) : null;
       const reasons = [closeBlock, outputReason].filter((text): text is string => text !== null);
 
       return reasons.length === 0 ? null : reasons.join('. ');
@@ -1450,34 +1616,20 @@ const ProductionWorkScreen = () => {
     filledDefectRows.length === 0 &&
     defectNotice === null;
   const showsOverrunNote =
-    isOverrun && !isQuantityLocked && parsedQty !== null && remaining !== null;
-  const lotExcess =
-    showsOverrunNote || isQuantityLocked ? null : lotExcessQty(parsedQty, lot?.initialQty);
+    isOverrun && !isQuantityLocked && lotExcess === null && addedQty !== null && remaining !== null;
   const uomLabel = uom.labelOf(lot?.uomId ?? workOrder.data?.uomId) ?? '';
-  const roundSummary =
-    workOrderLots.data === undefined
-      ? null
-      : buildRoundSummary(
-          workOrderLots.data.items,
-          workOrderResults.data === undefined || workOrderResults.data.truncated
-            ? null
-            : workOrderResults.data.items,
-          lot?.lotId ?? null,
-        );
-  const roundRows = roundSummary?.rows ?? [];
-  const currentRound = roundRows.find((row) => row.state === 'current') ?? null;
-  const openRoundCount = roundRows.filter(
-    (row) => row.state === 'current' || row.state === 'waiting',
-  ).length;
-  const roundTotals = roundRows.reduce(
-    (sum, row) => ({
-      planned: sum.planned + row.plannedQty,
-      good: sum.good === null || row.goodQty === null ? null : sum.good + row.goodQty,
-      defect: sum.defect === null || row.defectQty === null ? null : sum.defect + row.defectQty,
-    }),
-    { planned: 0, good: 0 as number | null, defect: roundSummary?.unassignedDefectQty ?? null },
-  );
+  const openRoundCount = roundRows.filter(isOpenRound).length;
+  const openRoundCountAt = (lotSize: number): number =>
+    withPlannedRounds(resizeOpenRounds(roundSummary?.rows ?? [], lotSize), lotSize).filter(
+      isOpenRound,
+    ).length;
   const qtyOrDash = (qty: number | null): string => (qty === null ? '-' : formatQty(qty));
+  const roundGoodText = (carried: number, own: number | null): string => {
+    if (carried <= 0) return qtyOrDash(own);
+    if (own === null || own === 0) return `(${formatQty(carried)})`;
+
+    return `(${formatQty(carried)}) + ${formatQty(own)}`;
+  };
   const roundStateTone = {
     done: 'ok',
     current: 'info',
@@ -1519,6 +1671,7 @@ const ProductionWorkScreen = () => {
         statusCode={workOrder.data.statusCode}
         workerNo={entry.workerNo}
         gate={gates.close}
+        canInputResult={gates.input === 'allowed'}
         isOnline={outbox.isOnline}
         pendingCount={outbox.pendingCount}
         terminalId={identity.terminalId}
@@ -1562,7 +1715,7 @@ const ProductionWorkScreen = () => {
         setCorrectionReread({ lotId, phase: 'failed' });
         return;
       }
-      if (total === 0) {
+      if (total - (carriedLots.byId.get(lotId)?.carriedQty ?? 0) <= 0) {
         reopenLot(lotId);
         return;
       }
@@ -1614,6 +1767,7 @@ const ProductionWorkScreen = () => {
         uomLabel={uom.labelOf(workOrder.data.uomId) ?? ''}
         decimal={uom.decimalScaleOf(workOrder.data.uomId) > 0}
         processId={workOrder.data.processId ?? null}
+        canMakeLot={currentLot.data === null && lotSizeOf(workOrder.data) !== null}
         onCorrected={applyCorrection}
         reprint={{
           gate: gates.print,
@@ -1719,14 +1873,16 @@ const ProductionWorkScreen = () => {
     entry.workOrderId !== null &&
     !isWorkOrderClosed &&
     currentLot.data === null &&
+    inputLot === null &&
     !isCompletedLotsLoading &&
     !areNoLotDefectsFolded;
   const isNoLotBody =
-    lot === null &&
+    inputLot === null &&
     entry.workOrderId !== null &&
     !isWorkOrderClosed &&
     !isLotLoading &&
     !isCompletedLotsLoading;
+  const canAddLot = isNoLotBody && isPlanAchieved && lotSizeOf(workOrder.data) !== null;
   const showsDefectsWithoutLot = isNoLotBody && !areNoLotDefectsFolded;
   const showsDefectOpenButton = isNoLotBody && areNoLotDefectsFolded;
 
@@ -1780,33 +1936,32 @@ const ProductionWorkScreen = () => {
   const addableMajors = withoutDefectCodes(defectMajors, shownDefectIds);
   const defectTotal = defectInputs.reduce((sum, input) => sum + input.qty, 0);
 
+  const defectHeading = (
+    <div className="pr-sub">
+      <h3>{t.flow.defects.title}</h3>
+      {defectTotal > 0 && <b className="pr-dtotal">{withUnit(defectTotal)}</b>}
+      {workOrderDefectQty !== null && (
+        <span className="pr-dcum">{t.flow.defects.cumulative(withUnit(workOrderDefectQty))}</span>
+      )}
+      <div className="pr-dadd">
+        <DefectTypeSelect
+          label={t.flow.defects.type}
+          majors={addableMajors}
+          addLabel={t.flow.defects.add}
+          disabled={areDefectsLocked || addableMajors.length === 0}
+          describedBy={defectFallback !== null ? noProcessId : undefined}
+          onChange={addDefectType}
+        />
+      </div>
+    </div>
+  );
+
   const defectSection = (
     <section className="pr-defects" aria-label={t.flow.defects.title}>
-      <div className="pr-sub">
-        <h3>{t.flow.defects.title}</h3>
-        {defectTotal > 0 && <b className="pr-dtotal">{withUnit(defectTotal)}</b>}
-        {workOrderDefectQty !== null && (
-          <span className="pr-dcum">{t.flow.defects.cumulative(withUnit(workOrderDefectQty))}</span>
-        )}
-        <div className="pr-dadd">
-          <DefectTypeSelect
-            label={t.flow.defects.type}
-            majors={addableMajors}
-            addLabel={t.flow.defects.add}
-            disabled={areDefectsLocked || addableMajors.length === 0}
-            describedBy={defectFallback !== null ? noProcessId : undefined}
-            onChange={addDefectType}
-          />
-        </div>
-      </div>
-      {defectFallback !== null && (
-        <PuNote tone="warn" id={noProcessId}>
-          {defectFallback === 'noProcess' ? t.flow.defects.noProcess : t.flow.defects.unlinked}
-        </PuNote>
-      )}
-      {defectCodes.isError && <PuNote tone="bad">{t.flow.defects.loadFailed}</PuNote>}
       {defectLines.length > 0 ? (
         <PuScrollList
+          compact
+          heading={defectHeading}
           label={t.flow.defects.title}
           revealKey={activeQty === 'good' ? null : activeQty}
         >
@@ -1877,9 +2032,18 @@ const ProductionWorkScreen = () => {
             })}
           </ul>
         </PuScrollList>
-      ) : defectCodes.data !== undefined ? (
-        <PuEmpty icon="list" title={t.flow.defects.empty} />
-      ) : null}
+      ) : (
+        <>
+          {defectHeading}
+          {defectCodes.data !== undefined && <PuEmpty icon="list" title={t.flow.defects.empty} />}
+        </>
+      )}
+      {defectFallback !== null && (
+        <PuNote tone="warn" id={noProcessId}>
+          {defectFallback === 'noProcess' ? t.flow.defects.noProcess : t.flow.defects.unlinked}
+        </PuNote>
+      )}
+      {defectCodes.isError && <PuNote tone="bad">{t.flow.defects.loadFailed}</PuNote>}
       {defectNotice !== null && (
         <PuNote live>
           {defectNotice === 'saved' ? t.flow.defects.saved : t.flow.defects.queued}
@@ -1914,14 +2078,14 @@ const ProductionWorkScreen = () => {
     outputPhase === 'printing' ||
     lotPrint.state.phase === 'sending';
 
-  const rejectionNote = outbox.rejection !== null && (
+  const rejectionNote = rejection !== null && (
     <PuNote tone="bad">
-      <b>{t.save.failTitle}</b> {rejectionText(outbox.rejection)}
+      <b>{t.save.failTitle}</b> {rejectionText(rejection.reason)}
     </PuNote>
   );
 
   const areResultsDone =
-    currentLot.data !== undefined && (isPlanAchieved || (lot === null && isWorkFinished));
+    currentLot.data !== undefined && (isPlanAchieved || (inputLot === null && isWorkFinished));
   const resultOnlyNote =
     entry.workOrderId !== null &&
     !isWorkOrderClosed &&
@@ -1937,7 +2101,9 @@ const ProductionWorkScreen = () => {
     ) : null;
 
   const lotStep = (label: string): string =>
-    lot === null || currentRound === null ? label : t.flow.work.lotStep(currentRound.round, label);
+    inputLot === null || currentRound === null
+      ? label
+      : t.flow.work.lotStep(currentRound.round, label);
   const inputTitle = lotStep(t.flow.work.inputTitle);
   const stepTitle = workerEntry.isMissing
     ? t.flow.work.inputTitle
@@ -1947,7 +2113,7 @@ const ProductionWorkScreen = () => {
         ? t.flow.work.steps.defect
         : inputTitle;
 
-  const enteredResult = lot !== null && outputPhase !== 'idle' && parsedQty !== null && (
+  const enteredResult = inputLot !== null && outputPhase !== 'idle' && parsedQty !== null && (
     <dl className="pu-kv">
       <dt>{t.flow.work.enteredResult}</dt>
       <dd>
@@ -2044,7 +2210,7 @@ const ProductionWorkScreen = () => {
         </>
       );
     }
-    if (lot === null || isWorkOrderClosed) {
+    if (inputLot === null || isWorkOrderClosed) {
       return (
         <>
           {statusNote}
@@ -2054,7 +2220,9 @@ const ProductionWorkScreen = () => {
           ) : entry.workOrderId !== null && currentLot.data === null && !currentLot.isError ? (
             <PuNote>
               {isPlanAchieved
-                ? t.flow.work.planReachedNoLot
+                ? canAddLot
+                  ? t.flow.work.planReachedAddLot
+                  : t.flow.work.planReachedNoLot
                 : isWorkFinished
                   ? t.flow.work.finishedNoLot
                   : t.flow.work.noLot}
@@ -2062,11 +2230,18 @@ const ProductionWorkScreen = () => {
           ) : null}
           {sessionNote}
           {showsDefectsWithoutLot && defectSection}
-          {showsDefectOpenButton && (
-            <div>
-              <PuButton onClick={() => setDefectOpenWorkOrderId(entry.workOrderId)}>
-                {t.flow.defects.saveOnly}
-              </PuButton>
+          {(showsDefectOpenButton || canAddLot) && (
+            <div className="pr-no-lot-actions">
+              {canAddLot && (
+                <PuButton onClick={() => setExtraLotWorkOrderId(entry.workOrderId)}>
+                  {t.flow.work.addLot}
+                </PuButton>
+              )}
+              {showsDefectOpenButton && (
+                <PuButton onClick={() => setDefectOpenWorkOrderId(entry.workOrderId)}>
+                  {t.flow.defects.saveOnly}
+                </PuButton>
+              )}
             </div>
           )}
         </>
@@ -2077,45 +2252,80 @@ const ProductionWorkScreen = () => {
         {statusNote}
         {rejectionNote}
         {isPlanAchieved && <PuNote>{t.flow.work.planReached}</PuNote>}
-        {showsOverrunNote && remaining !== null && parsedQty !== null && (
+        {showsOverrunNote && remaining !== null && addedQty !== null && (
           <PuNote>
             {remaining > 0
-              ? t.overrun.notice(withUnit(parsedQty - remaining), withUnit(remaining))
+              ? t.overrun.notice(withUnit(addedQty - remaining), withUnit(remaining))
               : t.overrun.noticeNoRemaining}
           </PuNote>
         )}
-        {lotExcess !== null && lot !== null && (
-          <PuNote>{t.overrun.lotExcess(withUnit(lotExcess), withUnit(lot.initialQty))}</PuNote>
+        {lotExcess !== null && !isQuantityLocked && (
+          <PuNote tone="bad">
+            {t.overrun.lotExcess(withUnit(lotExcess), withUnit(inputLot.lotSize))}
+          </PuNote>
         )}
         <div className="pr-good">
           <div className="pr-sub">
             <label htmlFor={actualQtyId}>{t.flow.quantity.actual}</label>
-            {lot !== null && (
-              <span className="pr-plan">{t.flow.quantity.planned(withUnit(lot.initialQty))}</span>
+            <span className="pr-plan">
+              {t.flow.quantity.planned(withUnit(inputLot.lotSize))}
+              {!isQuantityLocked && (
+                <PuButton
+                  size="sm"
+                  disabled={!canResize}
+                  aria-label={t.flow.lotResize.title}
+                  onClick={() => setIsResizing(true)}
+                >
+                  {t.flow.lotResize.open}
+                </PuButton>
+              )}
+            </span>
+          </div>
+          <div className="pr-main-qty">
+            <PuBigQty
+              size="main"
+              id={actualQtyId}
+              value={actualQty}
+              disabled={isQuantityLocked || isCheckingOver}
+              inputMode="decimal"
+              autoComplete="off"
+              placeholder="0"
+              unit={uomLabel}
+              target={padTarget === 'good'}
+              need={actualQty === ''}
+              onFocus={(event) => {
+                setActiveQty('good');
+                if (actualQtyIsPrefill) event.currentTarget.select();
+              }}
+              onChange={(event) => {
+                setActualQty(quantityInput(event.target.value));
+                setActualQtyIsPrefill(false);
+              }}
+            />
+            {carriedQty > 0 && addedQty !== null && addedQty > 0 && (
+              <span className="pr-qty-split">{roundGoodText(carriedQty, addedQty)}</span>
             )}
           </div>
-          <PuBigQty
-            size="main"
-            id={actualQtyId}
-            value={actualQty}
-            disabled={isQuantityLocked || isCheckingOver}
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder="0"
-            unit={uomLabel}
-            target={padTarget === 'good'}
-            need={actualQty === ''}
-            onFocus={(event) => {
-              setActiveQty('good');
-              if (actualQtyIsPrefill) event.currentTarget.select();
-            }}
-            onChange={(event) => {
-              setActualQty(quantityInput(event.target.value));
-              setActualQtyIsPrefill(false);
-            }}
-          />
         </div>
         {showsQtyInvalid && <PuNote tone="bad">{t.flow.quantity.invalid}</PuNote>}
+        {isBelowCarried && !isQuantityLocked && (
+          <PuNote tone="bad">{t.flow.carried.belowCarried(withUnit(carriedQty))}</PuNote>
+        )}
+        {isCarriedUnknown &&
+          (carriedLots.isError ? (
+            <PuNote
+              tone="bad"
+              action={
+                <PuButton size="sm" onClick={carriedLots.retry}>
+                  {t.flow.retry}
+                </PuButton>
+              }
+            >
+              {t.flow.carried.loadFailed}
+            </PuNote>
+          ) : (
+            <PuNote>{t.flow.carried.loading}</PuNote>
+          ))}
         {isScanStep ? (
           <section className="pr-defects" aria-label={t.flow.defects.title}>
             <div className="pr-sub">
@@ -2203,7 +2413,7 @@ const ProductionWorkScreen = () => {
                 {correctionAction}
                 {canCloseEarly && closeAction('outlined')}
                 {isCloseMode
-                  ? (lot !== null || isDefectOnly) && stepButtons('outlined')
+                  ? (inputLot !== null || isDefectOnly) && stepButtons('outlined')
                   : stepButtons('filled')}
                 {isCloseMode && closeAction('filled')}
               </>
@@ -2246,7 +2456,7 @@ const ProductionWorkScreen = () => {
                     <div className="pr-progress-head">
                       <div className="pr-left">
                         <span className="pr-left-label">
-                          {t.flow.work.remainingLabel}
+                          {t.flow.work.goodOfPlan}
                           {workState?.kind === 'stopped' && <PopWorkStateValue state={workState} />}
                           {isPlanAchieved && (
                             <PuChip tone={overAchievedQty === null ? 'ok' : 'warn'}>
@@ -2257,18 +2467,18 @@ const ProductionWorkScreen = () => {
                           )}
                         </span>
                         <b>
-                          {formatQty(
-                            remaining ?? Math.max(0, workOrder.data.orderQty - workOrderGoodQty),
-                          )}
-                          <small>{uom.labelOf(workOrder.data.uomId) ?? ''}</small>
+                          {formatQty(workOrderGoodQty)}
+                          <small>
+                            {`/ ${formatQty(workOrder.data.orderQty)} ${uom.labelOf(workOrder.data.uomId) ?? ''}`.trim()}
+                          </small>
                         </b>
                       </div>
-                      <dl className="pr-sums">
-                        <dt>{t.flow.quantity.actual}</dt>
-                        <dd>{withUnit(workOrderGoodQty)}</dd>
-                        <dt>{t.flow.woClose.fields.orderQty}</dt>
-                        <dd>{withUnit(workOrder.data.orderQty)}</dd>
-                      </dl>
+                      {workOrderDefectQty !== null && (
+                        <dl className="pr-sums">
+                          <dt>{t.flow.defects.title}</dt>
+                          <dd>{withUnit(workOrderDefectQty)}</dd>
+                        </dl>
+                      )}
                     </div>
                     <div
                       className={
@@ -2422,9 +2632,10 @@ const ProductionWorkScreen = () => {
                   <PuEmpty icon="box" title={t.flow.rounds.empty} />
                 ) : (
                   <PuScrollList
+                    compact
                     label={t.flow.rounds.title}
                     className="table pr-rounds"
-                    revealKey={currentRound?.lotId ?? null}
+                    revealKey={currentRound?.round ?? null}
                     heading={
                       <div className="pr-rounds-head">
                         <h2>{t.flow.rounds.title}</h2>
@@ -2435,7 +2646,7 @@ const ProductionWorkScreen = () => {
                     }
                   >
                     <table className="pu-table lg pr-round-table" aria-label={t.flow.rounds.title}>
-                      <RoundCols />
+                      <RoundCols isWide={carriedLots.byId.size > 0} />
                       <thead>
                         <tr>
                           <th scope="col" data-align="center">
@@ -2461,8 +2672,8 @@ const ProductionWorkScreen = () => {
                       <tbody>
                         {roundRows.map((row) => (
                           <tr
-                            key={row.lotId}
-                            data-scroll-row={row.lotId}
+                            key={row.round}
+                            data-scroll-row={row.round}
                             className={row.state === 'current' ? 'is-current' : undefined}
                             aria-current={row.state === 'current' ? 'step' : undefined}
                           >
@@ -2473,7 +2684,9 @@ const ProductionWorkScreen = () => {
                               {formatQty(row.plannedQty)}
                             </td>
                             <td className="num" data-align="end">
-                              {row.state === 'waiting' ? '-' : qtyOrDash(row.goodQty)}
+                              {row.state === 'waiting'
+                                ? '-'
+                                : roundGoodText(row.carriedQty, row.goodQty)}
                             </td>
                             <td
                               className={
@@ -2485,9 +2698,7 @@ const ProductionWorkScreen = () => {
                             </td>
                             <td className="mid" data-align="center">
                               <PuChip tone={roundStateTone[row.state]}>
-                                {row.lotId === justCompletedLotId
-                                  ? t.flow.currentLot.justCompleted
-                                  : t.flow.rounds.states[row.state]}
+                                {t.flow.rounds.states[row.state]}
                               </PuChip>
                             </td>
                             <td className="mid pr-round-at" data-align="center">
@@ -2496,9 +2707,9 @@ const ProductionWorkScreen = () => {
                           </tr>
                         ))}
                       </tbody>
-                      <tfoot>
-                        {roundSummary.unassignedDefectQty !== null &&
-                          roundSummary.unassignedDefectQty > 0 && (
+                      {roundSummary.unassignedDefectQty !== null &&
+                        roundSummary.unassignedDefectQty > 0 && (
+                          <tfoot>
                             <tr>
                               <th colSpan={3} scope="row">
                                 {t.flow.rounds.unassigned}
@@ -2508,26 +2719,8 @@ const ProductionWorkScreen = () => {
                               </td>
                               <td colSpan={2} />
                             </tr>
-                          )}
-                        <tr className="pr-round-total">
-                          <th scope="row" data-align="center">
-                            {t.flow.rounds.total}
-                          </th>
-                          <td className="num" data-align="end">
-                            {formatQty(roundTotals.planned)}
-                          </td>
-                          <td className="num" data-align="end">
-                            {qtyOrDash(roundTotals.good)}
-                          </td>
-                          <td className="num" data-align="end">
-                            {qtyOrDash(roundTotals.defect)}
-                          </td>
-                          <td className="mid" data-align="center">
-                            {uomLabel}
-                          </td>
-                          <td />
-                        </tr>
-                      </tfoot>
+                          </tfoot>
+                        )}
                     </table>
                   </PuScrollList>
                 )}
@@ -2624,6 +2817,31 @@ const ProductionWorkScreen = () => {
           }}
         />
       )}
+
+      {isResizing &&
+        inputLot !== null &&
+        currentRound !== null &&
+        entry.workOrderId !== null &&
+        entry.workerNo !== null && (
+          <LotResizeDialog
+            workOrderId={entry.workOrderId}
+            workerNo={entry.workerNo}
+            currentLotId={inputLot.lotId}
+            lotSize={inputLot.lotSize}
+            filledQty={carriedQty}
+            suggestedQty={lotExcess === null ? null : parsedQty}
+            uomLabel={uomLabel}
+            decimal={padDecimal}
+            round={currentRound.round}
+            openCount={openRoundCount}
+            openCountAt={openRoundCountAt}
+            onResized={(lotSize) => {
+              setIsResizing(false);
+              if (actualQtyIsPrefill) setActualQty(String(lotSize));
+            }}
+            onCancel={() => setIsResizing(false)}
+          />
+        )}
 
       {isDefectConfirmOpen && (
         <PuConfirm

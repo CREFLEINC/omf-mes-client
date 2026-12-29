@@ -10,6 +10,7 @@ export interface InputDraft {
   lotId: number | null;
   goodQty: string;
   defectRows: DefectRowDraft[];
+  restoredRejections?: string[];
 }
 
 interface StoredDraft extends InputDraft {
@@ -65,6 +66,7 @@ const isStoredDraft = (value: unknown): value is StoredDraft => {
     typeof draft.goodQty === 'string' &&
     Array.isArray(draft.defectRows) &&
     draft.defectRows.every(isDefectRow) &&
+    (draft.restoredRejections === undefined || Array.isArray(draft.restoredRejections)) &&
     typeof draft.at === 'number'
   );
 };
@@ -77,7 +79,14 @@ export const readInputDraft = (
   const draft = readAll()[keyOf(workerNo, workOrderId)];
   if (!isStoredDraft(draft) || now - draft.at > MAX_AGE_MS) return null;
 
-  return { lotId: draft.lotId, goodQty: draft.goodQty, defectRows: draft.defectRows };
+  return {
+    lotId: draft.lotId,
+    goodQty: draft.goodQty,
+    defectRows: draft.defectRows,
+    ...(draft.restoredRejections === undefined
+      ? {}
+      : { restoredRejections: draft.restoredRejections }),
+  };
 };
 
 export const keepInputDraft = (

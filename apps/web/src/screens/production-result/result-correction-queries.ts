@@ -13,10 +13,9 @@ import type {
   ProductionResultCancel,
   ProductionResultCorrect,
 } from './result-correction-model';
+import { RESULT_PAGE_SIZE } from './result-page-size';
 
 type CodeValue = components['schemas']['CodeValue'];
-
-export const RESULT_PAGE_SIZE = 200;
 
 export interface WorkOrderResults {
   items: ProductionResult[];

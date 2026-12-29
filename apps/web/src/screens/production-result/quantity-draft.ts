@@ -56,3 +56,12 @@ export const exceedsRemaining = (buffer: string, remaining: number | null): bool
 };
 
 export const formatQty = (value: number): string => value.toLocaleString('ko-KR');
+
+export const quantityInput = (value: string): string => {
+  const cleaned = value.replace(/[^\d.]/gu, '');
+  const [whole = '', ...fractions] = cleaned.split('.');
+  const trimmed = whole.replace(/^0+(?=\d)/u, '');
+  const normalized = fractions.length === 0 ? trimmed : `${trimmed}.${fractions.join('')}`;
+
+  return normalized.slice(0, GOOD_QTY_MAX_LENGTH);
+};

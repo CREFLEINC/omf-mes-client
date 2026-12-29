@@ -7,6 +7,7 @@ import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { preferPrinter } from '../../patterns/pop-printer-choice';
 import { terminalPrinters } from '../../patterns/pop-terminal-printers';
 import { runRequest } from '../../patterns/request';
+import { fetchFilledCarriedLot } from './carried-lot';
 import { CONTRACT_BATCH_SIZE, chunkTargets } from './flow-state';
 import { withoutSystemReissueReasons } from '../../patterns/reissue-reasons';
 
@@ -66,12 +67,16 @@ export const useCurrentLot = (workOrderId: number | null): UseQueryResult<Lot | 
     queryFn: async ({ signal }): Promise<Lot | null> => {
       if (workOrderId === null) throw new Error('작업지시가 없으면 현재 LOT을 조회하지 않습니다.');
 
-      const data = await runRequest(() =>
-        client.GET('/trace/lots', {
-          params: { query: { workOrderId, currentOnly: true } },
-          signal,
-        }),
-      );
+      const [data, filledCarriedLot] = await Promise.all([
+        runRequest(() =>
+          client.GET('/trace/lots', {
+            params: { query: { workOrderId, currentOnly: true } },
+            signal,
+          }),
+        ),
+        fetchFilledCarriedLot(client, workOrderId, signal),
+      ]);
+      if (filledCarriedLot !== null) return filledCarriedLot;
       const [first] = data.items;
       if (data.items.length > 1 || (first?.completedAt ?? null) !== null) {
         throw new CurrentLotUnreliableError(data.items.map((lot) => lot.lotNo));

@@ -23,6 +23,10 @@ describe('useCurrentLot', () => {
           return jsonResponse({ items, page: { page: 1, size: 1, total: items.length } });
         },
       },
+      {
+        match: (request) => pathOf(request) === '/production/production-results',
+        respond: () => jsonResponse({ items: [], page: { page: 1, size: 200, total: 0 } }),
+      },
     ]);
 
     const { result } = renderHookWithProviders(() => useCurrentLot(701), { fetch });

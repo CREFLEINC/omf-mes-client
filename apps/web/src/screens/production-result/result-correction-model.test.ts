@@ -7,6 +7,7 @@ import {
   defectRowsOf,
   isLotNeeded,
   newestFirst,
+  NEW_LOT,
   type ProductionResult,
 } from './result-correction-model';
 
@@ -173,5 +174,25 @@ describe('isLotNeeded', () => {
       buildCorrectBody(base, { ...createCorrectionDraft(base), reasonCode: 'MISENTRY', lotId: 7 })
         .body,
     ).toEqual({ reasonCode: 'MISENTRY' });
+  });
+});
+
+describe('새 LOT에 담는 정정', () => {
+  const defectOnly = {
+    ...result(1, 1, '2026-12-03T08:00:00+07:00'),
+    goodQty: 0,
+    lotAllocations: [],
+  };
+
+  it('새 LOT을 고르면 LOT 번호 대신 새 LOT 표시를 보낸다', () => {
+    const { body } = buildCorrectBody(defectOnly, {
+      ...createCorrectionDraft(defectOnly),
+      goodQty: '5',
+      lotId: NEW_LOT,
+      reasonCode: 'TYPO',
+    });
+
+    expect(body).toMatchObject({ goodQty: 5, newLot: true });
+    expect(body).not.toHaveProperty('lotId');
   });
 });
