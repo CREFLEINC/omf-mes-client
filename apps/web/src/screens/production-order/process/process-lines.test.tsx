@@ -22,7 +22,12 @@ describe('useOrderedLines', () => {
 
   const Probe = () => {
     const { lines: ordered } = useOrderedLines(7, 100, [21, 22, 21], lines);
-    return <p>{idsOf(ordered).join(',')}</p>;
+    return (
+      <>
+        <p>{idsOf(ordered).join(',')}</p>
+        <p>{ordered.map((line) => `${line.name} ${line.type ?? '모름'}`).join(', ')}</p>
+      </>
+    );
   };
   const page = (items: unknown[]) =>
     jsonResponse({ items, page: { page: 1, size: 200, total: items.length } });
@@ -52,6 +57,39 @@ describe('useOrderedLines', () => {
     // 베트남 시각으로는 이미 1월 1일이다
     expect(works[0]?.searchParams.get('plannedStartFrom')).toBe('2027-01-01T00:00:00+07:00');
     expect(works[0]?.searchParams.get('plannedStartTo')).toBe('2027-02-01T00:00:00+07:00');
-    expect(asked).toHaveLength(2);
+    expect(asked.filter((url) => url.pathname === '/mdm/equipments')).toHaveLength(1);
+  });
+
+  const processes = [
+    { processId: 21, processTypeCode: 'ASSEMBLY' },
+    { processId: 30, processTypeCode: 'MACHINING' },
+  ];
+  const server = (failing?: string) => async (request: Request) => {
+    const { pathname } = new URL(request.url);
+    if (pathname === failing) return jsonResponse({}, { status: 500 });
+    if (pathname === '/mdm/processes') return page(processes);
+    if (pathname === '/mdm/equipments')
+      return page([
+        { equipmentId: 1, processId: 21, productionLineId: 3 },
+        { equipmentId: 2, processId: 30, productionLineId: 1 },
+        { equipmentId: 3, processId: 30, productionLineId: 2 },
+      ]);
+    return page([]);
+  };
+
+  it('사출 설비가 있는 라인은 사출, 그 밖의 라인은 후가공으로 나눈다', async () => {
+    renderWithProviders(<Probe />, { fetch: server() });
+    expect(
+      await screen.findByText(
+        '조립 1 assembly, 조립 2 assembly, 사출 1 injection, 사출 2 injection',
+      ),
+    ).toBeVisible();
+  });
+
+  it('공정 유형을 불러오지 못하면 라인 유형을 정하지 않는다', async () => {
+    renderWithProviders(<Probe />, { fetch: server('/mdm/processes') });
+    expect(
+      await screen.findByText('조립 1 모름, 조립 2 모름, 사출 1 모름, 사출 2 모름'),
+    ).toBeVisible();
   });
 });

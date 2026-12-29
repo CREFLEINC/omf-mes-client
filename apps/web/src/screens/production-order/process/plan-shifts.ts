@@ -50,7 +50,7 @@ export const shiftsForProcessTypes = <Shift extends { processTypeCode: string | 
   );
 };
 
-const useProcessTypeById = () => {
+export const useProcessTypeById = () => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: ['plan-shifts', 'process-types'],

@@ -12,6 +12,7 @@ import { manualPlanDefaults, recommendedPlanDate } from './manual-plan-defaults'
 import { MultiOrderPlanning } from './multi-order-planning';
 
 import { ActionBar } from '../../../patterns/action-bar';
+import { CutHint } from '../../../patterns/cut-hint';
 import { useApiClient } from '../../../patterns/api-context';
 import { SaveErrorBanner } from '../../../patterns/master';
 import { plantToday } from '../../../patterns/plant-time';
@@ -115,6 +116,7 @@ export const ProcessWorkspace = ({
   onStepChange?: (step: ProcessStepKey) => void;
 }) => {
   const assignActionTargetId = useId();
+  const planSummaryTargetId = useId();
   const navigate = useNavigate();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -411,21 +413,26 @@ export const ProcessWorkspace = ({
   const startedWorkOrderCount = liveWorkOrders.filter((work) =>
     STARTED_WORK_ORDER_STATUSES.has(work.statusCode),
   ).length;
-  const unconfirmBlockedReason =
-    cancellation.data?.unconfirmPlansBlock?.message ??
+  const { unconfirm } = messages.erpWoPlanning;
+  const unconfirmBlock =
+    cancellation.data?.unconfirmPlansBlock ??
     (startedWorkOrderCount > 0
-      ? messages.erpWoPlanning.unconfirm.blockedByStarted(startedWorkOrderCount)
+      ? { code: 'WORK_STARTED', message: unconfirm.blockedByStarted(startedWorkOrderCount) }
       : null);
   const unconfirmBlockedAction =
     !canUnconfirm &&
     confirmedPlans.length > 0 &&
     cancellation.isSuccess &&
     cancellation.data.canUnconfirmPlans === false &&
-    unconfirmBlockedReason !== null ? (
+    unconfirmBlock !== null ? (
       <span className="erp-wo-unconfirm-blocked">
-        <span role="note">{unconfirmBlockedReason}</span>
+        <span role="note">
+          <CutHint text={unconfirmBlock.message} always>
+            {unconfirm.blocked[unconfirmBlock.code] ?? unconfirmBlock.message}
+          </CutHint>
+        </span>
         <Button variant="outlined" disabled>
-          {messages.erpWoPlanning.unconfirm.button}
+          {unconfirm.button}
         </Button>
       </span>
     ) : null;
@@ -862,6 +869,7 @@ export const ProcessWorkspace = ({
               }}
             />
             <PlanStep
+              summaryTargetId={planSummaryTargetId}
               processIds={planProcessIds}
               confirmedAction={
                 confirmedPlans.length > 0
@@ -1232,28 +1240,30 @@ export const ProcessWorkspace = ({
         ) : undefined
       }
       stepNavigation={
-        <Tabs
-          className="erp-wo-stage-tabs"
-          aria-label={messages.screenPatterns.processPage.steps}
-          value={step === 'done' ? completedView : step}
-          onChange={(key) => goTo(key as ProcessStepKey)}
-          items={steps.map((entry, index) => ({
-            value: entry.key,
-            label: (
-              <>
-                <span className="erp-wo-stage-index" aria-hidden="true">
-                  {index + 1}.
-                </span>
-                {entry.label}
-              </>
-            ),
-            content: null,
-            disabled:
-              step !== 'done' &&
-              !canEnter(entry.key as ProcessStepKey, judgments) &&
-              !(entry.key === 'release' && releaseShowsResult),
-          }))}
-        />
+        <div className="erp-wo-stage-tabs is-row">
+          <Tabs
+            aria-label={messages.screenPatterns.processPage.steps}
+            value={step === 'done' ? completedView : step}
+            onChange={(key) => goTo(key as ProcessStepKey)}
+            items={steps.map((entry, index) => ({
+              value: entry.key,
+              label: (
+                <>
+                  <span className="erp-wo-stage-index" aria-hidden="true">
+                    {index + 1}.
+                  </span>
+                  {entry.label}
+                </>
+              ),
+              content: null,
+              disabled:
+                step !== 'done' &&
+                !canEnter(entry.key as ProcessStepKey, judgments) &&
+                !(entry.key === 'release' && releaseShowsResult),
+            }))}
+          />
+          <div id={planSummaryTargetId} className="erp-wo-stage-summary" />
+        </div>
       }
       steps={steps}
       onSelectStep={goTo}

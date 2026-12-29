@@ -1,5 +1,5 @@
 import type { LineSchedulePlan } from '@omf-mes/api-client';
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
 
@@ -63,32 +63,34 @@ const entries: SequenceEntry[] = [
 
 beforeEach(() => window.localStorage.clear());
 
+const Panel = (patch: Partial<Parameters<typeof PlanSequence>[0]>) => (
+  <PlanSequence
+    where="사출 28호기, 12.29 DAY 06:00~18:00"
+    date="2026-12-29"
+    shift={undefined}
+    entries={entries}
+    failed={false}
+    moving={false}
+    unsaved={false}
+    error={null}
+    parts={{
+      plans: [],
+      calculatedAt: null,
+      failed: false,
+      onRetry: () => {},
+      splitBlocked: false,
+      unsaved: false,
+      onSplit: () => {},
+    }}
+    onMove={() => {}}
+    onRetry={() => {}}
+    {...patch}
+  />
+);
+
 const show = (patch: Partial<Parameters<typeof PlanSequence>[0]> = {}) => {
   const onMove = vi.fn();
-  render(
-    <PlanSequence
-      where="사출 28호기, 12.29 DAY 06:00~18:00"
-      date="2026-12-29"
-      shift={undefined}
-      entries={entries}
-      failed={false}
-      moving={false}
-      unsaved={false}
-      error={null}
-      parts={{
-        plans: [],
-        calculatedAt: null,
-        failed: false,
-        onRetry: () => {},
-        splitBlocked: false,
-        unsaved: false,
-        onSplit: () => {},
-      }}
-      onMove={onMove}
-      onRetry={() => {}}
-      {...patch}
-    />,
-  );
+  render(<Panel onMove={onMove} {...patch} />);
   return onMove;
 };
 
@@ -129,6 +131,7 @@ it('다른 날 끝난 계획은 날짜를 한 번만 붙이고 지연으로 알�
           expectedEndAt: '2026-12-28T09:14:00+07:00',
         }),
       },
+      entries[1]!,
     ],
   });
   const [, row] = screen.getAllByRole('row');
@@ -144,4 +147,23 @@ it('접으면 표를 숨기고 경고는 품목 코드와 함께 제목 줄에 �
   expect(screen.queryByRole('table')).not.toBeInTheDocument();
   expect(screen.getByText('AD-1 50분 지연, AD-2 50분 지연, 교대 종료 초과')).toBeVisible();
   expect(screen.getByRole('button', { name: '펼치기' })).toHaveAttribute('aria-expanded', 'false');
+});
+
+it('계획이 한 건이면 표 대신 한 줄로 요약하고, 펼친 상태는 여러 건일 때와 따로 기억한다', async () => {
+  const only = [entries[1]!];
+  const { unmount } = render(<Panel entries={only} />);
+  const panel = screen.getByRole('region', { name: '생산 순서' });
+  expect(within(panel).queryByRole('table')).not.toBeInTheDocument();
+  expect(panel).toHaveTextContent('대기');
+  expect(panel).toHaveTextContent('예상 06:50 ~ 12.30 01:00');
+  expect(panel).toHaveTextContent('50분 지연, 교대 종료 초과');
+  expect(panel).not.toHaveTextContent('1건');
+  await userEvent.click(screen.getByRole('button', { name: '펼치기' }));
+  expect(within(panel).getByRole('table')).toBeVisible();
+  unmount();
+  render(<Panel entries={entries} />);
+  await userEvent.click(screen.getByRole('button', { name: '접기' }));
+  cleanup();
+  render(<Panel entries={only} />);
+  expect(screen.getByRole('table')).toBeVisible();
 });

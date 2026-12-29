@@ -66,8 +66,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
           },
           {
             to: '/logistics/material-lot-issue',
-            label: '자재 관리 LOT 발행',
-            labelVi: 'Phát hành LOT quản lý vật tư',
+            label: '박스 번호 발행',
+            labelVi: 'Phát hành mã thùng',
           },
         ],
       },

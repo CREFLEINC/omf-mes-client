@@ -45,7 +45,7 @@ export const WEB_SCREENS: readonly WebScreen[] = [
   { path: '/system/erp-data/production-orders', code: 'W-06-23', name: 'ERP W/O 조회(ERP)' },
 
   { path: '/logistics/inbound-schedule', code: 'W-01-09', name: '입하 예정 조회' },
-  { path: '/logistics/material-lot-issue', code: 'W-01-14', name: '자재 관리 LOT 발행' },
+  { path: '/logistics/material-lot-issue', code: 'W-01-14', name: '박스 번호 발행' },
   { path: '/logistics/inbound-work-record', code: 'W-01-16', name: '입고 마감' },
   { path: '/logistics/over-receipt-split', code: 'W-01-03', name: '입하 등록' },
   { path: '/logistics/iqc-inspection', code: 'W-01-01', name: 'IQC 수입검사·판정' },

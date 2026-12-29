@@ -13,7 +13,7 @@ import { plantToday } from '../../patterns/plant-time';
 
 export const RECEIVE_PATH = '/logistics/inbound-lots:receive';
 
-export const RECEIVE_LABEL = '입하 등록(자재 관리 LOT 받기)';
+export const RECEIVE_LABEL = '입하 등록(박스 받기)';
 
 export const businessDateOf = (now: Date): string => plantToday(now);
 

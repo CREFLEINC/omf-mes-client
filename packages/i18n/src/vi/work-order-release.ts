@@ -2,7 +2,7 @@ import type { ko } from '../ko';
 import type { Translated } from './translated';
 
 export const workOrderRelease: Translated<typeof ko.workOrderRelease> = {
-  title: 'Chốt · phát hành W/O · phát trước LOT sản xuất',
+  title: 'Chốt · phát hành W/O',
   breadcrumbRoot: 'Sản xuất',
   filter: {
     pane: 'Điều kiện tra cứu ứng viên phát hành',
@@ -27,8 +27,8 @@ export const workOrderRelease: Translated<typeof ko.workOrderRelease> = {
       'Chỉ tải được một phần danh sách dòng sản xuất nên chưa chọn được.',
   },
   input: {
-    pane: 'Nhập phát trước LOT sản xuất',
-    heading: 'Phát trước LOT sản xuất',
+    pane: 'Nhập cỡ LOT sản xuất',
+    heading: 'Cỡ LOT sản xuất',
     fields: { lotSize: 'Cỡ LOT', handoverNote: 'Nội dung bàn giao (tùy chọn)' },
     lotSizeDefaulted: 'Đã điền cỡ LOT mặc định của mặt hàng. Có thể thay đổi.',
     helper: {
@@ -39,15 +39,14 @@ export const workOrderRelease: Translated<typeof ko.workOrderRelease> = {
       bySetup: 'Hoàn tất thiết lập W/O để nhập thông tin LOT.',
     },
     preview: {
-      title: (slotCount: number) => `Sẽ phát trước ${String(slotCount)} suất.`,
+      title: (slotCount: number) => `Dự kiến ${String(slotCount)} LOT`,
       formula: (orderQty: string, lotSize: string, slotCount: number, unit: string) =>
-        `${orderQty} ${unit} ÷ ${lotSize} ${unit} = ${String(slotCount)} suất`,
-      planNotice:
-        'Đây là giá trị kế hoạch. Sản xuất vượt sẽ cấp số thêm, còn suất thiếu sẽ bỏ số khi đóng.',
+        `${orderQty} ${unit} ÷ ${lotSize} ${unit} = ${String(slotCount)} LOT`,
+      planNotice: 'LOT được tạo từng cái khi lưu kết quả.',
     },
     warning: {
       title: 'Cỡ LOT lớn hơn hoặc bằng số lượng lệnh.',
-      description: 'Chỉ phát trước 1 suất LOT sản xuất. Điều kiện này không chặn việc phát hành.',
+      description: 'Dự kiến 1 LOT. Điều kiện này không chặn việc phát hành.',
     },
     values: { unitUnavailable: 'Chưa rõ đơn vị' },
     empty: {
@@ -58,7 +57,7 @@ export const workOrderRelease: Translated<typeof ko.workOrderRelease> = {
       lotSizeRequired: 'Hãy nhập cỡ LOT.',
       lotSizeNotNumber: 'Hãy nhập cỡ LOT bằng số.',
       lotSizeNotPositive: 'Cỡ LOT phải lớn hơn 0.',
-      slotCountUnsafe: 'Hãy nhập cỡ LOT sao cho tính được số suất phát hành một cách an toàn.',
+      slotCountUnsafe: 'Hãy nhập cỡ LOT sao cho tính được số LOT dự kiến.',
     },
   },
   summary: {
@@ -96,7 +95,7 @@ export const workOrderRelease: Translated<typeof ko.workOrderRelease> = {
     inputRequired: 'Hãy nhập cỡ LOT hợp lệ.',
   },
   execution: {
-    released: 'Đã phát hành W/O và phát trước LOT sản xuất.',
+    released: 'Đã phát hành W/O.',
     writeOwnerMismatch: 'Phản hồi phát hành không khớp với W/O đã chọn. Hãy tra cứu lại.',
     retryDetail: 'Thử lại chi tiết W/O',
     retryValidation: 'Thử lại kiểm tra W/O',
@@ -108,7 +107,7 @@ export const workOrderRelease: Translated<typeof ko.workOrderRelease> = {
     action: (count: number): string => `Phát hành hàng loạt ${String(count)} lệnh đã chọn`,
     dialogTitle: (count: number): string => `Phát hành hàng loạt ${String(count)} lệnh?`,
     dialogBody:
-      'Mỗi lệnh sẽ phát trước LOT sản xuất theo cỡ LOT mặc định của mặt hàng và tạo yêu cầu xuất kho. Không thể hoàn tác. Lệnh chưa thiết lập 4M hoặc mặt hàng chưa có cỡ LOT mặc định sẽ bị bỏ qua.',
+      'Mỗi lệnh sẽ dùng cỡ LOT mặc định của mặt hàng và tạo yêu cầu xuất kho. Không thể hoàn tác. Lệnh chưa thiết lập 4M hoặc mặt hàng chưa có cỡ LOT mặc định sẽ bị bỏ qua.',
     confirm: 'Phát hành hàng loạt',
     cancel: 'Hủy',
     running: 'Đang phát hành hàng loạt…',

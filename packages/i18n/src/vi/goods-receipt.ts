@@ -62,11 +62,11 @@ export const goodsReceipt: Translated<typeof ko.goodsReceipt> = {
   reasons: {
     referencesFailed: 'Không tải được tên nhà cung cấp. Lý do sẽ hiện ở chỗ của tên.',
     lineReferencesFailed:
-      'Không tải được tên mặt hàng, đơn vị, LOT vật tư và nhà máy. Lý do sẽ hiện ở chỗ của tên.',
+      'Không tải được tên mặt hàng, đơn vị, thùng và nhà máy. Lý do sẽ hiện ở chỗ của tên.',
     lineReferencesTruncated:
       'Thông tin chưa xác nhận có thể hiện «Không xác định»; đó không phải lỗi của giá trị thực.',
     postOptionsFailed: 'Không tải được danh sách chọn kho nhập và vị trí cất hàng.',
-    lineNoLot: 'Chưa tạo LOT vật tư.',
+    lineNoLot: 'Chưa tạo mã thùng.',
     lineQtyNotPositive: 'Số lượng nhập phải lớn hơn 0 mới chọn được.',
   },
   postTitle: 'Thông tin nhập kho',
@@ -75,7 +75,7 @@ export const goodsReceipt: Translated<typeof ko.goodsReceipt> = {
     lineNo: 'Số dòng',
     item: 'Mặt hàng',
     receivedQty: 'Số lượng nhập hàng',
-    lot: 'LOT vật tư',
+    lot: 'Thùng',
     expiryDate: 'Hạn sử dụng',
     select: 'Chọn',
     receivedQtyPair: (receivedQty: number, uom: string): string => `${String(receivedQty)} ${uom}`,
@@ -94,7 +94,7 @@ export const goodsReceipt: Translated<typeof ko.goodsReceipt> = {
     lineNo: 'Số dòng',
     item: 'Mặt hàng',
     receivedQty: 'Số lượng nhập hàng',
-    lot: 'LOT vật tư',
+    lot: 'Thùng',
     expiryDate: 'Hạn sử dụng',
     inspectionRequired: 'Diện kiểm tra đầu vào',
     status: 'Trạng thái',
@@ -144,34 +144,34 @@ export const goodsReceipt: Translated<typeof ko.goodsReceipt> = {
     receiptMinuteLabel: 'Phút',
   },
   notes: {
-    defectWarehouseOnly: 'LOT lỗi chỉ nhập được vào kho hàng lỗi.',
+    defectWarehouseOnly: 'Thùng lỗi chỉ nhập được vào kho hàng lỗi.',
     receiptTarget: {
       label: 'Đối tượng nhập kho',
-      goodName: 'Hàng đạt (LOT gốc)',
+      goodName: 'Hàng đạt (thùng gốc)',
       splitName: 'Phần lỗi đã tách',
       splitNameWithLot: (lotNo: string) => `Phần lỗi đã tách ${lotNo}`,
       option: (name: string, qty: string) => `${name} · ${qty}`,
-      lot: (lotNo: string) => `LOT nhập kho: ${lotNo}`,
+      lot: (lotNo: string) => `Thùng nhập kho: ${lotNo}`,
       noteTitle: (good: string, split: string) =>
         `Đã phân loại: hàng đạt ${good} · hàng lỗi ${split}`,
       noteBody: 'Hãy chọn đối tượng nhập kho. Hàng lỗi được nhập vào kho hàng lỗi.',
     },
     inboundLotReceiving: {
       title: 'Chưa chốt nhập hàng nên không thể nhập kho.',
-      body: 'Chỉ nhập kho sau khi chốt nhập hàng (kể cả vật tư không cần kiểm tra). Hãy chốt LOT nhập hàng này trên PDA rồi nhập kho.',
+      body: 'Chỉ nhập kho sau khi chốt nhập hàng (kể cả vật tư không cần kiểm tra). Hãy chốt LOT này trên PDA rồi nhập kho.',
     },
     iqcGate: {
       pendingTitle: 'Chưa có kết quả kiểm tra đầu vào IQC nên không thể nhập kho.',
       pendingBody:
         'Hãy đánh giá ở màn hình kiểm tra đầu vào IQC trước. Đạt thì nhập kho được; không đạt thì xử lý xong mới tiếp tục.',
-      otherTitle: (status: string) => `LOT đang ở trạng thái «${status}» nên không thể nhập kho.`,
-      otherBody: 'Hãy đưa LOT về bình thường ở màn hình xử lý rồi nhập kho.',
+      otherTitle: (status: string) => `Thùng đang ở trạng thái «${status}» nên không thể nhập kho.`,
+      otherBody: 'Hãy đưa thùng về bình thường ở màn hình xử lý rồi nhập kho.',
       goToIqc: 'Đi tới kiểm tra đầu vào IQC',
     },
     singleLineSelect: 'Mỗi lần chỉ chọn được một dòng nhập hàng.',
     autoApplied: 'Nhà máy và ngày nghiệp vụ được tự động áp dụng.',
     qtyFromInboundLine:
-      'Nhập nguyên mặt hàng, số lượng, đơn vị, LOT vật tư của dòng đã chọn; không nhập tách số lượng.',
+      'Nhập nguyên mặt hàng, số lượng, đơn vị, thùng của dòng đã chọn; không nhập tách số lượng.',
     warehousePlant: (plant: string): string => `Nhà máy của kho đã chọn: ${plant}`,
     warehousePlantDiffers: (plant: string): string =>
       `Nhà máy của kho đã chọn khác với nhà máy của phiếu nhập hàng (${plant}).`,
@@ -186,7 +186,7 @@ export const goodsReceipt: Translated<typeof ko.goodsReceipt> = {
     submitGroupHow: 'Điều kiện nhập kho',
     submitIrreversible: 'Sau khi nhập kho sẽ không hoàn tác được trên màn hình này.',
     submitEffects:
-      'Tạo và ghi sổ phiếu nhập kho, đổi trạng thái LOT vật tư, ghi sổ xuất nhập, cập nhật tồn kho, xếp hàng đợi gửi ERP được xử lý cùng lúc.',
+      'Tạo và ghi sổ phiếu nhập kho, đổi trạng thái thùng, ghi sổ xuất nhập, cập nhật tồn kho, xếp hàng đợi gửi ERP được xử lý cùng lúc.',
     discardTitle: 'Hủy các thay đổi chứ?',
     discardLead: 'Có nội dung chưa lưu. Nếu hủy, các thay đổi sẽ mất.',
   },
@@ -197,11 +197,11 @@ export const goodsReceipt: Translated<typeof ko.goodsReceipt> = {
     sourceDocument: 'Chứng từ gốc',
     sourceDocumentPair: (typeCode: string, inboundReceiptNo: string): string =>
       `${typeCode} · ${inboundReceiptNo}`,
-    lotStatus: 'Trạng thái LOT vật tư',
-    lotStatusLoading: 'Đang tải lại trạng thái LOT vật tư',
-    lotStatusFailed: 'Không tải lại được trạng thái LOT vật tư.',
+    lotStatus: 'Trạng thái thùng',
+    lotStatusLoading: 'Đang tải lại trạng thái thùng',
+    lotStatusFailed: 'Không tải lại được trạng thái thùng.',
     lotStatusNote:
-      'Đây là giá trị nhận được khi tra cứu lại LOT vật tư sau khi xử lý nhập kho. Màn hình hiện nguyên giá trị này mà không diễn giải.',
+      'Đây là giá trị nhận được khi tra cứu lại thùng sau khi xử lý nhập kho. Màn hình hiện nguyên giá trị này mà không diễn giải.',
     ledgerAll: 'Mỗi dòng nhập kho đều đã được tạo kèm một dòng sổ cái xuất nhập.',
     ledgerSome: 'Chỉ một phần các dòng nhập kho có dòng sổ cái xuất nhập.',
     ledgerNone: 'Phản hồi không kèm dòng sổ cái xuất nhập nào.',
@@ -215,28 +215,28 @@ export const goodsReceipt: Translated<typeof ko.goodsReceipt> = {
       'Không xác định được đã đưa vào hàng đợi gửi ERP hay chưa. Phản hồi không kèm giá trị đó.',
   },
   batch: {
-    title: (count: number): string => `Xử lý nhập kho · ${String(count)} LOT`,
-    lotsLabel: 'LOT cần nhập kho',
+    title: (count: number): string => `Xử lý nhập kho · ${String(count)} thùng`,
+    lotsLabel: 'Thùng cần nhập kho',
     result: 'Kết quả',
-    sameForAll: 'Áp dụng chung cho mọi LOT',
+    sameForAll: 'Áp dụng chung cho mọi thùng',
     submit: (count: number): string => `Nhập kho ${String(count)} mục`,
     retry: 'Xử lý lại mục thất bại',
     summary: (count: number, destination: string): string =>
-      `${String(count)} LOT → ${destination}`,
-    allDone: (count: number): string => `Đã nhập kho ${String(count)} LOT.`,
+      `${String(count)} thùng → ${destination}`,
+    allDone: (count: number): string => `Đã nhập kho ${String(count)} thùng.`,
     done: (goodsReceiptNo: string): string => `Nhập kho ${goodsReceiptNo}`,
     failed: 'Thất bại',
     failedLot: (lotNo: string): string => `Nhập kho ${lotNo} thất bại`,
     loadFailed: 'Không tải được phiếu nhập hàng. Hãy đóng và mở lại.',
     blocked: {
-      gated: (lotNos: string): string => `Có LOT chưa thể nhập kho: ${lotNos}`,
+      gated: (lotNos: string): string => `Có thùng chưa thể nhập kho: ${lotNos}`,
       mixedDefect:
-        'LOT lỗi chỉ được nhập vào kho hàng lỗi. Hãy xử lý LOT lỗi riêng với các LOT khác.',
-      mixedPlant: 'Có LOT thuộc nhà máy khác. Hãy xử lý riêng theo nhà máy.',
-      missingLine: 'Có LOT không tìm thấy trong phiếu nhập hàng. Hãy đóng và mở lại.',
+        'Thùng lỗi chỉ được nhập vào kho hàng lỗi. Hãy xử lý thùng lỗi riêng với các thùng khác.',
+      mixedPlant: 'Có thùng thuộc nhà máy khác. Hãy xử lý riêng theo nhà máy.',
+      missingLine: 'Có thùng không tìm thấy trong phiếu nhập hàng. Hãy đóng và mở lại.',
     },
     confirm: {
-      title: (count: number): string => `Nhập kho ${String(count)} LOT`,
+      title: (count: number): string => `Nhập kho ${String(count)} thùng`,
       destination: (destination: string): string => `Vị trí nhập kho: ${destination}`,
       when: (datetime: string): string => `Thời gian nhập kho: ${datetime}`,
       ok: 'Xử lý nhập kho',
@@ -247,7 +247,7 @@ export const goodsReceipt: Translated<typeof ko.goodsReceipt> = {
     guide: {
       label: 'Các bước',
       steps: {
-        lot: 'Chọn LOT',
+        lot: 'Chọn thùng',
         info: 'Thông tin nhập kho',
         post: 'Xử lý nhập kho',
       },
@@ -255,12 +255,12 @@ export const goodsReceipt: Translated<typeof ko.goodsReceipt> = {
         loading: 'Đang tải phiếu nhập hàng.',
         info: 'Hãy chọn kho nhập và vị trí xếp kho.',
         ready: 'Kiểm tra nội dung rồi nhấn «Xử lý nhập kho».',
-        gated: 'LOT này hiện chưa thể nhập kho.',
-        done: 'Đã tạo phiếu nhập kho. Đóng cửa sổ để dòng LOT chuyển sang bước tiếp theo.',
+        gated: 'Thùng này hiện chưa thể nhập kho.',
+        done: 'Đã tạo phiếu nhập kho. Đóng cửa sổ để dòng thùng chuyển sang bước tiếp theo.',
       },
     },
     head: {
-      lot: 'LOT',
+      lot: 'Thùng',
       purchaseOrderNo: 'Số P/O',
       supplier: 'Nhà cung cấp',
       item: 'Mặt hàng',
@@ -271,8 +271,8 @@ export const goodsReceipt: Translated<typeof ko.goodsReceipt> = {
     summary: (lot: string, qty: string, destination: string): string =>
       `${lot} · ${qty} → ${destination}`,
     loading: 'Đang tải phiếu nhập hàng',
-    lineMissing: 'Không tìm thấy dòng nhập hàng của LOT này. Hãy đóng cửa sổ và tra cứu lại.',
+    lineMissing: 'Không tìm thấy dòng nhập hàng của thùng này. Hãy đóng cửa sổ và tra cứu lại.',
     lotTargetMissing:
-      'LOT này không nằm trong đối tượng nhập kho của dòng nhập hàng. Hãy kiểm tra đã nhập kho chưa, rồi đóng cửa sổ và tra cứu lại.',
+      'Thùng này không nằm trong đối tượng nhập kho của dòng nhập hàng. Hãy kiểm tra đã nhập kho chưa, rồi đóng cửa sổ và tra cứu lại.',
   },
 };

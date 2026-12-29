@@ -8,16 +8,16 @@ export const inboundWorkRecord = {
   title: '입고 마감',
   noPlant: '사용할 수 있는 공장이 없습니다.',
   splitter: '끌어서 목록과 상세 폭 조절',
-  listCollapse: '입하 LOT 목록 접기',
-  listExpand: '입하 LOT 목록 펼치기',
+  listCollapse: 'LOT 목록 접기',
+  listExpand: 'LOT 목록 펼치기',
   filters: {
     label: '조회 조건',
     periodFrom: '입하 시작일',
     periodTo: '입하 종료일',
     supplier: '공급사',
     supplierAll: '전체',
-    query: '품목 또는 입하 LOT',
-    queryPlaceholder: '품목코드, 품목명 또는 입하 LOT 번호를 입력하세요',
+    query: '품목 또는 LOT',
+    queryPlaceholder: '품목코드, 품목명 또는 LOT 번호를 입력하세요',
   },
   views: {
     label: '상태',
@@ -27,14 +27,14 @@ export const inboundWorkRecord = {
     final: '최종 마감',
   },
   list: {
-    label: '입하 LOT 목록',
+    label: 'LOT 목록',
     columns: {
-      inboundLot: '입하 LOT',
+      inboundLot: 'LOT',
       supplier: '공급사',
       itemCode: '품목코드',
       itemName: '품목명',
       receivingDate: '입하일',
-      lotCount: 'LOT 수',
+      lotCount: '박스 수',
       receivedQty: '입하 수량',
       goodsReceivedQty: '입고 수량',
       status: '상태',
@@ -42,9 +42,9 @@ export const inboundWorkRecord = {
       reason: '최종 마감 불가 사유',
       finalized: '최종 마감',
     },
-    empty: (view: string) => `${view} 상태인 입하 LOT가 없습니다.`,
+    empty: (view: string) => `${view} 상태인 LOT가 없습니다.`,
     cutOff: (count: number) =>
-      `입하 LOT가 많아 ${count.toLocaleString('ko-KR')}건만 표시됩니다. 기간을 좁혀 조회해 주세요.`,
+      `LOT가 많아 ${count.toLocaleString('ko-KR')}건만 표시됩니다. 기간을 좁혀 조회해 주세요.`,
     open: (inboundLotNo: string) => `${inboundLotNo} 열기`,
     separator: ' · ', // ui-check-ignore: C-13 설계 확정 문구(screens/W-01-16.md 「 · 」로 잇는다)
     readyChip: '최종 마감 대기',
@@ -71,17 +71,16 @@ export const inboundWorkRecord = {
     saveFailed: '통관번호를 저장하지 못했습니다.',
   },
   blockers: {
-    IQC_IN_PROGRESS: (count: number) => `IQC 진행 중인 자재 관리 LOT ${String(count)}개`,
-    DISPOSITION_IN_PROGRESS: (count: number) => `처분 진행 중인 자재 관리 LOT ${String(count)}개`,
+    IQC_IN_PROGRESS: (count: number) => `IQC 진행 중인 박스 ${String(count)}개`,
+    DISPOSITION_IN_PROGRESS: (count: number) => `처분 진행 중인 박스 ${String(count)}개`,
     NOT_RECEIVED: (count: number) =>
-      `입고되지 않았거나 불량창고에 재고가 남은 자재 관리 LOT ${String(count)}개`,
-    RECEIPT_CANCEL_PENDING: (count: number) =>
-      `입고 취소 요청 중인 자재 관리 LOT ${String(count)}개`,
+      `입고되지 않았거나 불량창고에 재고가 남은 박스 ${String(count)}개`,
+    RECEIPT_CANCEL_PENDING: (count: number) => `입고 취소 요청 중인 박스 ${String(count)}개`,
   },
   detail: {
-    label: '입하 LOT 상세',
-    pickTitle: '입하 LOT를 선택해 주세요',
-    inboundLot: '입하 LOT',
+    label: 'LOT 상세',
+    pickTitle: 'LOT를 선택해 주세요',
+    inboundLot: 'LOT',
     statusLabel: '상태',
     status: {
       check: '확인 필요',
@@ -120,7 +119,7 @@ export const inboundWorkRecord = {
     total: (sum: string, need: string, uom: string) => `${sum} / ${need} ${uom}`,
     excessChip: (qty: string) => `초과 ${qty}`,
     openedAfterClose: '마감 후 생성된 초과분 P/O',
-    lotsTitle: '자재 관리 LOT',
+    lotsTitle: '박스',
     lotsCount: (count: number) => `${String(count)}건`,
     check: {
       label: '마감 점검',
@@ -134,9 +133,9 @@ export const inboundWorkRecord = {
       ok: '수량 일치',
       mismatch: '수량 확인 필요',
     },
-    lotsLabel: '자재 관리 LOT 표',
+    lotsLabel: '박스 표',
     lotColumns: {
-      lotNo: 'LOT 번호',
+      lotNo: '박스 번호',
       qty: '수량',
       status: '상태',
     },
@@ -182,7 +181,7 @@ export const inboundWorkRecord = {
     save: '연결 저장',
     saved: (inboundLotNo: string) => `${inboundLotNo} P/O 연결을 수정했습니다`,
     saveFailed: 'P/O 연결을 저장하지 못했습니다.',
-    finalizedLocked: '최종 마감된 입하 LOT라 P/O 연결을 수정할 수 없습니다',
+    finalizedLocked: '최종 마감된 LOT라 P/O 연결을 수정할 수 없습니다',
   },
   replacement: {
     title: '지난번 반품의 교환품',
@@ -208,7 +207,7 @@ export const inboundWorkRecord = {
     save: '교환품 저장',
     saved: (inboundLotNo: string) => `${inboundLotNo} 교환품을 수정했습니다`,
     saveFailed: '교환품을 저장하지 못했습니다.',
-    finalizedLocked: '최종 마감된 입하 LOT라 교환품을 수정할 수 없습니다',
+    finalizedLocked: '최종 마감된 LOT라 교환품을 수정할 수 없습니다',
   },
   finalizeDialog: {
     title: '최종 마감할까요?',
@@ -234,6 +233,6 @@ export const inboundWorkRecord = {
   errors: {
     conflict: '다른 사용자가 먼저 수정했습니다',
     reload: '다시 불러오기',
-    stateLocked: '입하 중 상태로 되돌아간 입하 LOT입니다',
+    stateLocked: '입하 중 상태로 되돌아간 LOT입니다',
   },
 };

@@ -2,7 +2,7 @@ export const popLabelPrint = {
   title: '라벨 인쇄',
   view: '보기',
   views: {
-    material: '자재 LOT',
+    material: '박스',
     labels: '출고 LOT',
     location: '적재 위치',
     tool: '금형/설비',

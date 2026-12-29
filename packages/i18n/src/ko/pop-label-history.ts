@@ -11,7 +11,7 @@ export const popLabelHistory = {
   },
 
   types: {
-    MATERIAL_LOT_LABEL: '자재 LOT',
+    MATERIAL_LOT_LABEL: '박스',
     PRODUCTION_LOT_LABEL: '생산 LOT',
     LOCATION_LABEL: '위치',
   },

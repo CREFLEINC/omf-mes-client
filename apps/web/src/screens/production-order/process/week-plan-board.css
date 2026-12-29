@@ -1,0 +1,224 @@
+.erp-wo-week-scroll.is-board {
+  border: 1px solid var(--outline-variant);
+  background: var(--surface);
+  container-type: inline-size;
+}
+.erp-wo-week-board {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  color: var(--on-surface);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+}
+.erp-wo-plan-workspace .erp-wo-week-board > :is(thead, tbody, tfoot) > tr > :is(th, td) {
+  position: relative;
+  box-sizing: border-box;
+  height: 24px;
+  padding: 0;
+  border: 0 solid var(--outline-variant);
+  border-width: 0 1px 1px 0;
+  background-color: var(--surface);
+  font-size: 13px;
+  line-height: 18px;
+  vertical-align: top;
+}
+.erp-wo-plan-workspace .erp-wo-week-board > :is(thead, tbody, tfoot) > tr > :last-child {
+  border-right-width: 0;
+}
+.erp-wo-plan-workspace .erp-wo-week-board > thead > tr > th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 0 6px;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.erp-wo-plan-workspace .erp-wo-week-board > thead > tr.is-shifts > th {
+  top: 24px;
+  height: 20px;
+  font-size: 12px;
+  line-height: 16px;
+}
+.erp-wo-plan-workspace .erp-wo-week-board > thead > tr > .is-rest {
+  color: var(--semantic-error-text);
+}
+.erp-wo-plan-workspace .erp-wo-week-board > thead > tr > .is-today {
+  background-color: var(--semantic-info-container);
+}
+.erp-wo-plan-workspace .erp-wo-week-board > thead > tr > .is-today[colspan] {
+  color: var(--semantic-info);
+  font-weight: 700;
+}
+.erp-wo-plan-workspace
+  .erp-wo-week-board
+  > :is(thead, tbody)
+  > tr
+  > :is(th[scope='col'], td):not(.is-line, .is-day-end, .is-total, :last-child) {
+  border-right-style: dashed;
+}
+.erp-wo-plan-workspace .erp-wo-week-board > :is(thead, tbody, tfoot) > tr > .is-day-end {
+  border-right: 2px solid color-mix(in srgb, var(--outline) 65%, var(--surface));
+}
+.erp-wo-plan-workspace .erp-wo-week-board > :is(thead, tbody, tfoot) > tr > .is-line {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding: 0 var(--space-2);
+  border-right: 2px solid var(--outline);
+  font-weight: 500;
+  vertical-align: middle;
+}
+.erp-wo-plan-workspace .erp-wo-week-board > thead > tr > .is-line {
+  z-index: 3;
+}
+.erp-wo-plan-workspace .erp-wo-week-board > tbody > tr > .is-line.is-planned {
+  background-color: color-mix(in srgb, var(--semantic-warning) 22%, var(--surface));
+  color: var(--on-semantic-warning-container);
+  font-weight: 700;
+}
+.erp-wo-plan-workspace .erp-wo-week-board > tbody > tr > td.is-today {
+  background-color: var(--semantic-info-container);
+}
+.erp-wo-plan-workspace .erp-wo-week-board > tbody > tr > td.is-past {
+  background-color: var(--surface-container);
+}
+.erp-wo-plan-workspace .erp-wo-week-board > tbody > tr > td.is-holiday {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--outline-variant) 0 1px,
+    var(--surface-container-low) 1px 7px
+  );
+}
+.erp-wo-plan-workspace .erp-wo-week-board > :is(tbody, tfoot) > tr > .is-total {
+  padding: 0 var(--space-2);
+  background-color: var(--surface-container-low);
+  font-weight: 700;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.erp-wo-plan-workspace .erp-wo-week-board > tfoot > tr > :is(th, td) {
+  border-bottom-width: 0;
+  background-color: var(--surface-container-low);
+  font-weight: 700;
+}
+.erp-wo-plan-workspace .erp-wo-week-board > tbody > .erp-wo-line-section > th {
+  height: 20px;
+  padding: 0 var(--space-2);
+  background-color: var(--surface-container);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  text-align: left;
+  vertical-align: middle;
+}
+.erp-wo-week-board .erp-wo-line-recommended {
+  padding: 0;
+}
+.erp-wo-week-board .erp-wo-line-recommended > strong {
+  font-size: 12px;
+}
+
+.erp-wo-board-plan {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 23px;
+  margin: 0;
+  padding: 2px 6px;
+  border: 0;
+  background: transparent;
+  color: var(--on-surface);
+  font: inherit;
+  line-height: 18px;
+  text-align: right;
+}
+button.erp-wo-board-plan {
+  cursor: pointer;
+}
+button.erp-wo-board-plan:hover {
+  background: var(--state-hover-neutral);
+}
+.erp-wo-board-plan + .erp-wo-board-plan {
+  border-top: 1px solid var(--outline-variant);
+}
+.erp-wo-board-plan.is-other,
+button.erp-wo-board-plan.is-other:hover {
+  padding-block: 1px;
+  background: var(--surface-container-high);
+}
+.erp-wo-board-plan.is-over,
+button.erp-wo-board-plan.is-over:hover {
+  background: color-mix(in srgb, var(--semantic-warning) 22%, var(--semantic-error-container));
+}
+.erp-wo-board-plan[aria-pressed='true'] {
+  outline: 2px solid var(--planning-accent);
+  outline-offset: -2px;
+}
+.erp-wo-board-plan:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.erp-wo-board-code {
+  display: block;
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.erp-wo-board-quantity {
+  display: flex;
+  justify-content: flex-end;
+  line-height: 17px;
+}
+.erp-wo-board-quantity > :is(.erp-wo-board-order, .erp-wo-board-shift) {
+  margin-right: var(--space-1);
+  font-size: 12px;
+}
+.erp-wo-board-quantity > .erp-wo-board-order {
+  font-weight: 700;
+}
+.erp-wo-board-quantity > b {
+  margin-left: auto;
+}
+.erp-wo-board-quantity > b {
+  font-weight: 700;
+}
+.erp-wo-board-plan.is-other .erp-wo-board-quantity > b {
+  font-weight: 400;
+}
+.erp-wo-board-plan[data-confirmed='false']:not(.is-other) .erp-wo-board-quantity > b {
+  color: var(--semantic-info);
+}
+.erp-wo-board-plan.is-over .erp-wo-board-quantity > b {
+  color: var(--semantic-error-text);
+}
+.erp-wo-week-board .erp-wo-slot-add {
+  height: 23px;
+  border-radius: 0;
+}
+.erp-wo-week-board .erp-wo-board-plan ~ .erp-wo-slot-add {
+  position: absolute;
+  bottom: 2px;
+  left: 2px;
+  width: 20px;
+  height: 18px;
+  border-radius: 4px;
+}
+.erp-wo-week-board .erp-wo-board-plan + .erp-wo-board-plan ~ .erp-wo-slot-add {
+  left: 18px;
+}
+@container (max-width: 1560px) {
+  .erp-wo-board-plan {
+    padding-inline: 3px;
+  }
+  .erp-wo-board-code {
+    font-size: 11px;
+  }
+}

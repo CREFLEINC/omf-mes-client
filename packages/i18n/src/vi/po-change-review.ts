@@ -100,6 +100,6 @@ export const poChangeReview: Translated<typeof ko.poChangeReview> = {
   },
   withdrawn: {
     cancelFollowUp:
-      'Việc hủy W/O sau khi áp dụng dừng hoặc hủy không đặt ở màn hình này. Hủy sẽ bỏ luôn cả suất LOT sản xuất đã phát trước nên phải kiểm tra và tiến hành theo từng trường hợp.',
+      'Việc hủy W/O sau khi áp dụng dừng hoặc hủy không đặt ở màn hình này. Hủy sẽ bỏ số cả LOT chưa có kết quả nên phải kiểm tra và tiến hành theo từng trường hợp.',
   },
 };
