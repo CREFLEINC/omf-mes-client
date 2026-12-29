@@ -12,12 +12,14 @@ export interface LotLabelSource {
   wip: { operationSeq: number | null } | null;
 }
 
+export interface LabelIssue {
+  documentIssueLogId: number;
+  issueSeq: number;
+  target: { displayName: string };
+}
+
 export const lotTargetsOf = (
-  issues: readonly {
-    documentIssueLogId: number;
-    issueSeq: number;
-    target: { displayName: string };
-  }[],
+  issues: readonly LabelIssue[],
   source: LotLabelSource,
 ): PrintTarget[] =>
   issues.map((issue) => ({

@@ -39,7 +39,7 @@ const hasLotTarget = (body: ProductionResultCreate): boolean =>
 export const rejectedForInput = (
   entries: readonly RejectedResult[],
   workOrderId: number,
-  inputLot: { lotId: number | null } | null,
+  inputLot: { lotId: number | null; takesUnsavedNewLot: boolean } | null,
 ): RejectedResult[] =>
   entries.filter(({ body }) => {
     if (body.workOrderId !== workOrderId) return false;
@@ -47,9 +47,30 @@ export const rejectedForInput = (
     if (inputLot === null) return false;
 
     return body.newLot === true
-      ? inputLot.lotId === null
+      ? inputLot.takesUnsavedNewLot
       : inputLot.lotId !== null && targetLotId(body) === inputLot.lotId;
   });
+
+export const hasUnsavedLotResult = (
+  entries: readonly RejectedResult[],
+  workOrderId: number | null,
+  lotId: number,
+): boolean =>
+  entries.some(
+    ({ body }) =>
+      body.workOrderId === workOrderId && (body.newLot === true || targetLotId(body) === lotId),
+  );
+
+export const refilledGoodQty = (
+  entries: readonly RejectedResult[],
+  filledQty: number,
+): string | null => {
+  const last = entries.filter(({ body }) => hasLotTarget(body)).at(-1);
+
+  return last === undefined
+    ? null
+    : String(Number((filledQty + (last.body.goodQty ?? 0)).toFixed(6)));
+};
 
 export const enteredGoodQty = (entries: readonly RejectedResult[]): string | null => {
   const last = entries.filter(({ body }) => hasLotTarget(body)).at(-1);

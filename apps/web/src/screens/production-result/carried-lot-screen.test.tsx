@@ -48,9 +48,10 @@ const FILLED_BY_BOTH = { goodQty: 672, varianceQty: 0 };
 interface Server {
   saved: { goodQty: number }[];
   issued: { targetId: number }[];
+  totalQty?: number;
 }
 
-const routes = ({ saved, issued }: Server): StubRoute[] => [
+const routes = ({ saved, issued, totalQty }: Server): StubRoute[] => [
   get('/mdm/terminals/10/processes', () =>
     jsonResponse({
       items: [{ processId: 20, canInputResult: true, canPrintLabel: true, canCompleteWork: true }],
@@ -72,7 +73,11 @@ const routes = ({ saved, issued }: Server): StubRoute[] => [
     const query = new URL(request.url).searchParams;
     if (query.get('completed') === 'true') return page([]);
     if (query.get('currentOnly') === 'true') {
-      return page([saved.length === 0 ? lot(CARRIED_ID, 701) : lot(OWN_ID, WORK_ORDER_ID)]);
+      return page([
+        saved.length === 0 || totalQty !== undefined
+          ? lot(CARRIED_ID, 701)
+          : lot(OWN_ID, WORK_ORDER_ID),
+      ]);
     }
     return page([lot(OWN_ID, WORK_ORDER_ID)]);
   }),
@@ -80,7 +85,12 @@ const routes = ({ saved, issued }: Server): StubRoute[] => [
     jsonResponse({
       lot: {
         ...lot(CARRIED_ID, 701),
-        progress: saved.length === 0 ? FILLED_BY_PREVIOUS : FILLED_BY_BOTH,
+        progress:
+          saved.length === 0
+            ? FILLED_BY_PREVIOUS
+            : totalQty === undefined
+              ? FILLED_BY_BOTH
+              : { goodQty: totalQty, varianceQty: 672 - totalQty },
       },
       externalReferences: [],
     }),
@@ -134,8 +144,17 @@ const routes = ({ saved, issued }: Server): StubRoute[] => [
       request.method === 'POST' && new URL(request.url).pathname === '/app/document-issues',
     respond: async (request) => {
       issued.push((await request.clone().json()) as Server['issued'][number]);
-      return jsonResponse({}, { status: 500 });
+      return totalQty === undefined
+        ? jsonResponse({}, { status: 500 })
+        : jsonResponse(
+            { items: [{ documentIssueLogId: 9, issueSeq: 1, target: { displayName: 'LOT' } }] },
+            { status: 201 },
+          );
     },
+  },
+  {
+    match: (request) => new URL(request.url).pathname.endsWith(':report-print'),
+    respond: () => jsonResponse({}),
   },
 ];
 
@@ -208,6 +227,25 @@ describe('앞 교대가 덜 채운 LOT을 이어 채울 때', () => {
     await waitFor(() => expect(server.issued).toHaveLength(1));
     expect(JSON.stringify(server.issued[0])).toContain(String(CARRIED_ID));
     expect(JSON.stringify(server.issued[0])).not.toContain(String(OWN_ID));
+  });
+
+  it('다른 단말도 담은 LOT은 라벨과 재인쇄 라벨에 서버의 LOT 수량을 찍는다', async () => {
+    const save = vi.fn().mockResolvedValue('/tmp/lot.prn');
+    Object.defineProperty(window, 'pop', { configurable: true, value: { rendition: { save } } });
+    const user = userEvent.setup();
+    renderScreen({ saved: [], issued: [], totalQty: 650 });
+
+    await waitFor(async () => expect(await saveButton()).toBeEnabled());
+    const input = screen.getByLabelText(t.quantity.actual, { selector: 'input' });
+    await user.clear(input);
+    await user.type(input, '500');
+    await user.click(await saveButton());
+    await user.click(await screen.findByRole('button', { name: t.output.reprint }));
+
+    await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+    for (const [bytes] of save.mock.calls as [Uint8Array][]) {
+      expect(new TextDecoder().decode(bytes)).toContain('"650 EA"');
+    }
   });
 
   it('앞 교대가 채운 수량보다 적게 넣으면 저장을 막는다', async () => {

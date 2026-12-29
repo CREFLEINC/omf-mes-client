@@ -31,11 +31,22 @@ interface Server {
   resized: unknown[];
   issued: unknown[];
   isRejecting: boolean;
+  otherTerminalQty?: number;
+  isLotDone?: boolean;
   answerAfter?: Promise<void>;
   attempts: { key: string | null; body: Record<string, unknown> }[];
 }
 
 const LOT_NO = `LOT-SYN-${String(NEW_LOT_ID)}`;
+
+const resultOf = (body: { workOrderId: number; goodQty: number }) => ({
+  productionResultId: 1,
+  resultSequence: 1,
+  defectQty: 0,
+  defects: [],
+  ...body,
+  lotAllocations: [{ lotId: NEW_LOT_ID, allocatedQty: body.goodQty }],
+});
 
 const routes = (server: Server): StubRoute[] => {
   const goodQty = () => server.results.reduce((sum, result) => sum + result.goodQty, 0);
@@ -56,6 +67,7 @@ const routes = (server: Server): StubRoute[] => {
             statusCode: 'NORMAL',
             lifecycleStatusCode: 'ACTIVE',
             progress: { goodQty: goodQty(), varianceQty: server.lotSize - goodQty() },
+            ...(server.isLotDone === true ? { completedAt: '2026-12-29T13:00:00.000Z' } : {}),
           },
         ];
 
@@ -83,6 +95,7 @@ const routes = (server: Server): StubRoute[] => {
     get('/trace/lots', async (request) => {
       const query = new URL(request.url).searchParams;
       if (query.get('completed') === 'true') return page([]);
+      if (query.get('currentOnly') === 'true' && server.isLotDone === true) return page([]);
       if (query.get('currentOnly') === 'true' && server.results.length > 0) {
         await new Promise((resolve) => setTimeout(resolve, 50));
       }
@@ -90,7 +103,7 @@ const routes = (server: Server): StubRoute[] => {
     }),
     get(`/trace/lots/${String(NEW_LOT_ID)}`, async () => {
       await new Promise((resolve) => setTimeout(resolve, 200));
-      return jsonResponse({ lot: lots()[0], externalReferences: [] });
+      return jsonResponse({ lot: lots()[0], externalReferences: [] }, { headers: { ETag: '"1"' } });
     }),
     get('/production/work-sessions', () =>
       page([
@@ -136,20 +149,31 @@ const routes = (server: Server): StubRoute[] => {
         };
         server.attempts.push({ key: request.headers.get('Idempotency-Key'), body });
         await server.answerAfter;
+        if (server.otherTerminalQty !== undefined) {
+          const otherQty = server.otherTerminalQty;
+          delete server.otherTerminalQty;
+          server.results.push(resultOf({ workOrderId: WORK_ORDER_ID, goodQty: otherQty }));
+          return jsonResponse(
+            {
+              errors: [
+                {
+                  scope: 'field',
+                  field: 'newLot',
+                  code: 'STATE_LOCKED',
+                  message: '채우던 LOT 이 있습니다',
+                },
+              ],
+            },
+            { status: 400 },
+          );
+        }
         if (server.isRejecting) {
           return jsonResponse(
             { errors: [{ scope: 'global', code: 'INVALID', message: '자재가 모자랍니다' }] },
             { status: 400 },
           );
         }
-        const result = {
-          productionResultId: 1,
-          resultSequence: 1,
-          defectQty: 0,
-          defects: [],
-          ...body,
-          lotAllocations: [{ lotId: NEW_LOT_ID, allocatedQty: body.goodQty }],
-        };
+        const result = resultOf(body);
         if (body.workOrderId === WORK_ORDER_ID) server.results.push(result);
         return jsonResponse(result, { status: 201 });
       },
@@ -159,7 +183,23 @@ const routes = (server: Server): StubRoute[] => {
         request.method === 'POST' && new URL(request.url).pathname === '/app/document-issues',
       respond: async (request) => {
         server.issued.push(await request.clone().json());
-        return jsonResponse({ items: [] }, { status: 201 });
+        return jsonResponse(
+          {
+            items: [{ documentIssueLogId: 9, issueSeq: 1, target: { displayName: LOT_NO } }],
+          },
+          { status: 201 },
+        );
+      },
+    },
+    {
+      match: (request) => new URL(request.url).pathname.endsWith(':report-print'),
+      respond: () => jsonResponse({}),
+    },
+    {
+      match: (request) => new URL(request.url).pathname.endsWith(':complete'),
+      respond: () => {
+        server.isLotDone = true;
+        return jsonResponse({ lotId: NEW_LOT_ID });
       },
     },
     {
@@ -262,6 +302,55 @@ describe('LOT을 실적 저장 때 만드는 작업지시', () => {
     expect(second?.body).toMatchObject({ goodQty: 500, occurredAt: first?.body.occurredAt });
     expect(second?.key).not.toBe(first?.key);
     expect(globalThis.localStorage.getItem(REJECTED_STORAGE_KEY)).toBe('[]');
+  });
+
+  it('다른 단말이 먼저 만든 LOT에 자리가 있으면 입력 단계에 남아 더할 수량으로 이어 저장한다', async () => {
+    const user = userEvent.setup();
+    const { server } = renderScreen({ ...emptyServer(), otherTerminalQty: 100 });
+
+    await waitFor(async () => expect(await saveButton()).toBeEnabled());
+    await user.clear(goodInput());
+    await user.type(goodInput(), '500');
+    await user.click(await saveButton());
+
+    expect(await screen.findByText(messages.productionResult.save.failTitle)).toBeVisible();
+    expect(await screen.findByText(t.carried.refill('100 EA', '500 EA', '600 EA'))).toBeVisible();
+    expect(goodInput()).toHaveValue('600');
+    expect(server.attempts).toHaveLength(1);
+
+    await waitFor(async () => expect(await saveButton()).toBeEnabled());
+    await user.click(await saveButton());
+    await waitFor(() => expect(server.attempts).toHaveLength(2));
+    expect(server.attempts[1]?.body).toMatchObject({
+      goodQty: 500,
+      lotAllocations: [{ lotId: NEW_LOT_ID, allocatedQty: 500 }],
+    });
+    expect(server.attempts[1]?.body).not.toHaveProperty('newLot');
+    expect(globalThis.localStorage.getItem(REJECTED_STORAGE_KEY)).toBe('[]');
+  });
+
+  it('다른 단말이 먼저 만든 LOT이 다 찼으면 스캔 단계에서 알리고 다음 LOT에 수량을 남긴다', async () => {
+    const user = userEvent.setup();
+    const { server } = renderScreen({ ...emptyServer(), otherTerminalQty: 672 });
+
+    await waitFor(async () => expect(await saveButton()).toBeEnabled());
+    await user.clear(goodInput());
+    await user.type(goodInput(), '500');
+    await user.click(await saveButton());
+
+    await user.click(await screen.findByRole('button', { name: t.output.retryIssue }));
+    expect(screen.getByText(messages.productionResult.save.failTitle)).toBeVisible();
+    expect(
+      screen.getByText(messages.productionResult.save.unsavedGood('500', 'EA'), { exact: false }),
+    ).toBeVisible();
+    await waitFor(() => expect(screen.getByLabelText(t.scan.label)).toBeEnabled());
+    await user.type(screen.getByLabelText(t.scan.label), LOT_NO);
+
+    await waitFor(async () => expect(await saveButton()).toBeEnabled());
+    expect(goodInput()).toHaveValue('500');
+    await user.click(await saveButton());
+    await waitFor(() => expect(server.attempts).toHaveLength(2));
+    expect(server.attempts[1]?.body).toMatchObject({ goodQty: 500, newLot: true });
   });
 
   it('다른 작업지시에서 저장한 실적이 뒤늦게 등록돼도 이 화면의 입력은 그대로다', async () => {
