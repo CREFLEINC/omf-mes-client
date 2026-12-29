@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef, useState } from 'react';
 
+import { useLotUnits } from '../../patterns/lot-unit';
 import { formatBaseQty, isCountUom } from '../../patterns/package-qty';
 import { PopMissedScans } from '../../patterns/pop-missed-scans';
 import { popScanPendingText } from '../../patterns/pop-scan-queue';
@@ -283,6 +284,7 @@ const LineTable = ({
   onRemove: (index: number) => void;
 }) => {
   const t = words().pop;
+  const unitOf = useLotUnits(lines);
 
   return (
     <PuScrollList
@@ -330,7 +332,7 @@ const LineTable = ({
                     <PuItemName code={line.itemCode} name={line.itemName} />
                   </td>
                   <td>
-                    <PuLotNo lotNo={line.lotNo} />
+                    <PuLotNo lotNo={line.lotNo} unit={unitOf(line)} />
                     {line.pickedWorkOrderId === null ? null : (
                       <div>
                         <PuChip tone="info">{t.byWorkOrderChip}</PuChip>

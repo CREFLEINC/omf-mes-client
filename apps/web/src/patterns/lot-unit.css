@@ -1,0 +1,7 @@
+.lot-unit {
+  margin-inline-start: 6px;
+  color: var(--pu-text-2);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}

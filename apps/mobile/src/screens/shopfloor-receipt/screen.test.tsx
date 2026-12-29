@@ -340,7 +340,11 @@ const routes = (options: Options = {}): StubRoute[] => [
       const id = Number(new URL(req.url).pathname.split('/').pop());
 
       return jsonResponse({
-        lot: { lotId: id, lotNo: `FLOT-2026-0${String(id)}` },
+        lot: {
+          lotId: id,
+          lotNo:
+            options.lots?.find((each) => each.lotId === id)?.lotNo ?? `FLOT-2026-0${String(id)}`,
+        },
         externalIdentifiers: [],
         holds: [],
       });
@@ -2109,6 +2113,7 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
     expect(asked.some((query) => query.has('q'))).toBe(false);
     (await screen.findByRole('button', { name: /수량 수정/ })).click();
     expect(await screen.findByText(`${ORIGINAL_LOT_NO} 박스에서 꺼냄`)).toBeTruthy();
+    expect(screen.getByText('소포장')).toBeTruthy();
   });
 
   it('Q13 · US3-2 전량 출고한 원래 LOT 라벨도 같은 길로 열린다 — 분할 표시는 없다', async () => {

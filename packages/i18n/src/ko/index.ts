@@ -130,6 +130,7 @@ import { productReceipt } from './product-receipt';
 import { inboundReceipt } from './inbound-receipt';
 import { incomingRejection } from './incoming-rejection';
 import { iqcInboundLot } from './iqc-inbound-lot';
+import { materialUnit } from './material-unit';
 import { putaway } from './putaway';
 import { recycleEntry } from './recycle-entry';
 import { inboundVariance } from './inbound-variance';
@@ -319,6 +320,7 @@ export const ko = {
   inboundReceipt,
   incomingRejection,
   iqcInboundLot,
+  materialUnit,
   putaway,
   recycleEntry,
   inboundVariance,

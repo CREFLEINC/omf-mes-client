@@ -214,7 +214,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     bundleTitle: 'Đã xác nhận xuất kho gộp',
     issueNo: (goodsIssueNo: string): string => `Số phiếu xuất kho ${goodsIssueNo}`,
     splitHead: (count: number): string => `${String(count)} gói nhỏ — hãy in nhãn tại POP`,
-    splitLegend: 'Thùng gốc → gói nhỏ',
+    splitLegend: (source: string) => `Từ ${source} → gói nhỏ`,
     bundleLabels: (count: number): string =>
       `Hãy in ${String(count)} nhãn gộp tại POP và dán lên xe đẩy`,
   },
@@ -256,7 +256,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     scanPlaceholder: 'Hãy quét nhãn gói nhỏ',
     title: 'Hãy quét lần lượt từng nhãn gói nhỏ',
     progress: (done: number, total: number) => `${String(done)} / ${String(total)}`,
-    boxLeft: (qty: string) => `Còn trong thùng gốc ${qty}`,
+    leftIn: (source: string, qty: string) => `Còn trong ${source} ${qty}`,
     count: (count: number) => `${String(count)} gói nhỏ`,
     chip: (lot: string, scanned: boolean) => `${lot} ${scanned ? 'đã kiểm' : 'chưa kiểm'}`,
     scanned: (lot: string) => `Đã kiểm ${lot}`,

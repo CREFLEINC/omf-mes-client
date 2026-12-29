@@ -1,5 +1,7 @@
+import type { MaterialUnit } from '@omf-mes/domain';
 import type { ReactNode } from 'react';
 
+import { LotUnit } from '../lot-unit';
 import { PuIcon } from './icon';
 import { puCx } from './layout';
 
@@ -18,7 +20,7 @@ export const splitLotNo = (lotNo: string): string[] => {
   return [lotNo.slice(0, at), lotNo.slice(at)];
 };
 
-export const PuLotNo = ({ lotNo }: { lotNo: string }) => {
+export const PuLotNo = ({ lotNo, unit = null }: { lotNo: string; unit?: MaterialUnit | null }) => {
   const [head, tail] = splitLotNo(lotNo);
 
   return (
@@ -26,6 +28,7 @@ export const PuLotNo = ({ lotNo }: { lotNo: string }) => {
       {head}
       {tail === undefined ? null : <br />}
       {tail}
+      <LotUnit unit={unit} />
     </span>
   );
 };

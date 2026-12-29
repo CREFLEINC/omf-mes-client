@@ -19,6 +19,7 @@ import {
 const LOT: ReturnLot = {
   lotId: 501,
   lotNo: 'SYN-M00000220261120000031',
+  itemId: 1,
   itemCode: 'SYN-A100',
   itemName: '합성 볼트',
   uomCode: 'EA',

@@ -125,6 +125,7 @@ import { erpPartner } from './erp-partner';
 import { erpCommonCode } from './erp-common-code';
 import { productionPlan } from './production-plan';
 import { productionResult } from './production-result';
+import { materialUnit } from './material-unit';
 import { putaway } from './putaway';
 import { recycleEntry } from './recycle-entry';
 import { repairRoundtrip } from './repair-roundtrip';
@@ -333,6 +334,7 @@ export const vi: Translated<Messages> = {
   productionResult,
   productPicking,
   productReceipt,
+  materialUnit,
   putaway,
   recycleEntry,
   repairRoundtrip,

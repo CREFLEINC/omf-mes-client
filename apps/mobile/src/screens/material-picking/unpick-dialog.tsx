@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { listLotNos } from '../../patterns/lot-short-no';
+import { LotUnit, useLotUnits } from '../../patterns/lot-unit';
 import { formatPackQty } from '../../patterns/package-qty';
 import type { Bag } from './bags';
 import '../../patterns/list-box.css';
@@ -30,6 +31,9 @@ export const UnpickDialog = ({
 }: UnpickDialogProps) => {
   const picked = bags.filter((bag) => chosen.has(bag.key));
   const shorts = listLotNos(bags.map((bag) => bag.lot.lotNo));
+  const unitOf = useLotUnits(
+    bags.map((bag) => ({ lotNo: bag.lot.lotNo, itemId: bag.line.itemId })),
+  );
 
   return (
     <ConfirmDialog
@@ -60,6 +64,7 @@ export const UnpickDialog = ({
             <Icon name={chosen.has(bag.key) ? 'check_box' : 'check_box_outline_blank'} size={20} />
             <span data-full-lot={bag.lot.lotNo} className="pick-cancel__lot">
               {shorts.get(bag.lot.lotNo) ?? bag.lot.lotNo}
+              <LotUnit after unit={unitOf({ lotNo: bag.lot.lotNo, itemId: bag.line.itemId })} />
             </span>
             <strong>{t.pack.qty(formatPackQty(bag.qty), uomOf(bag.line.uomId))}</strong>
           </button>

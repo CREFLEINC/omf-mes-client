@@ -2,6 +2,7 @@ import { isForbidden } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
+import { LotUnit, useLotUnits } from '../../patterns/lot-unit';
 import { localName } from '../../patterns/master-name';
 import { formatBaseQty, isCountUom, parseQtyInput } from '../../patterns/package-qty';
 import { formatPlantDateTime } from '../../patterns/plant-time';
@@ -387,6 +388,7 @@ const LotTable = ({
   onPick: (lotId: number) => void;
 }) => {
   const t = words().findByWo;
+  const unitOf = useLotUnits(lots.map((lot) => ({ lotNo: lot.lotNo, itemId: lot.item.itemId })));
 
   return (
     <div className="pu-table-wrap" role="group" aria-label={t.lotTable.label}>
@@ -414,7 +416,10 @@ const LotTable = ({
                 <span className="pmr-sub">{lot.item.itemName}</span>
               </td>
               <td className="pmr-lotcol">
-                <span className="pu-mono pmr-lotno">{lot.lotNo}</span>
+                <span className="pu-mono pmr-lotno">
+                  {lot.lotNo}
+                  <LotUnit unit={unitOf({ lotNo: lot.lotNo, itemId: lot.item.itemId })} />
+                </span>
                 {lot.labelUnprinted ? <PuChip tone="info">{t.labelUnprinted}</PuChip> : null}
                 {lot.lotId === autoLotId ? <PuChip tone="ok">{t.autoPicked}</PuChip> : null}
               </td>

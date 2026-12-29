@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
+import { issuedLotUnitOf } from '../../patterns/lot-unit';
 import { PopItemName, PopLotNo } from '../../patterns/pop-lot-no';
 import {
   PuButton,
@@ -152,7 +153,7 @@ export const ScrapDialog = ({
         <div className="plm-scrap-lot">
           <span className="plm-name">
             <PopItemName text={lot.itemName} />
-            <PopLotNo lotNo={lot.lotNo} />
+            <PopLotNo lotNo={lot.lotNo} unit={issuedLotUnitOf(lot)} />
           </span>
           <span className="plm-left">
             <span>{left}</span>

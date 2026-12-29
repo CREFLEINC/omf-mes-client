@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router';
 
+import { issuedLotUnitOf } from '../../patterns/lot-unit';
 import { PopItemName, PopLotNo } from '../../patterns/pop-lot-no';
 import { useAccessiblePopScreens } from '../../patterns/pop-access';
 import { usePopIdentity } from '../../patterns/pop-identity';
@@ -570,7 +571,7 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
                               </span>
                             </span>
                             <span className="pu-item-sub">
-                              <PopLotNo lotNo={row.lotNo} inline />
+                              <PopLotNo lotNo={row.lotNo} inline unit={issuedLotUnitOf(row)} />
                               <span>
                                 {[
                                   isInProcessProductionLot(row)
@@ -661,7 +662,7 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
                               {line.direction === 'out' ? tt.sent : tt.received}
                             </PuChip>
                             <span className="pfr-transfer-lot">
-                              <PopLotNo lotNo={line.lotNo} inline />
+                              <PopLotNo lotNo={line.lotNo} inline unit={issuedLotUnitOf(line)} />
                             </span>
                             <span className="pfr-returnable">
                               {withUnit(line.qty, line.uomCode)}

@@ -210,7 +210,7 @@ export const materialPicking = {
     issueNo: (goodsIssueNo: string): string => `출고번호 ${goodsIssueNo}`,
     splitHead: (count: number): string =>
       `소포장 ${String(count)}개, POP 에서 라벨을 인쇄해 주세요`,
-    splitLegend: '꺼낸 박스 → 소포장',
+    splitLegend: (source: string) => `${source} → 소포장`,
     bundleLabels: (count: number): string =>
       `POP에서 묶음 라벨 ${String(count)}장을 인쇄해 대차에 부착해 주세요`,
   },
@@ -250,7 +250,7 @@ export const materialPicking = {
     scanPlaceholder: '소포장 라벨을 스캔해 주세요',
     title: '소포장 라벨을 하나씩 스캔해 주세요',
     progress: (done: number, total: number) => `${String(done)} / ${String(total)}`,
-    boxLeft: (qty: string) => `꺼낸 박스에 남음 ${qty}`,
+    leftIn: (source: string, qty: string) => `${source}에 남음 ${qty}`,
     count: (count: number) => `소포장 ${String(count)}개`,
     chip: (lot: string, scanned: boolean) => `${lot} ${scanned ? '확인함' : '확인 전'}`,
     scanned: (lot: string) => `${lot} 확인`,

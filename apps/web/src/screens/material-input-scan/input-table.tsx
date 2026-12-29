@@ -1,3 +1,4 @@
+import type { MaterialUnit } from '@omf-mes/domain';
 import { messages } from '@omf-mes/i18n';
 
 import { PopLotNo } from '../../patterns/pop-lot-no';
@@ -11,6 +12,7 @@ export interface InputEntry {
   key: string;
   lotId: number;
   lotNo: string;
+  unit: MaterialUnit | null;
   itemCode: string;
   itemName: string;
   state: 'pending' | 'sent';
@@ -105,7 +107,7 @@ export const InputTable = ({
                       </ItemCell>
                     </td>
                     <td className="mi-lot">
-                      <PopLotNo lotNo={entry.lotNo} />
+                      <PopLotNo lotNo={entry.lotNo} unit={entry.unit} />
                     </td>
                     <td className="num mi-qty-cell">{entry.qtyText ?? '-'}</td>
                     <td className="mid">

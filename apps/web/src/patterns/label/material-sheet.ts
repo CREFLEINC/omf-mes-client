@@ -1,3 +1,5 @@
+import { materialUnitOf } from '@omf-mes/domain';
+
 import { shortLotNoOf } from '../lot-short-no';
 import { canDrawHangul, rasterizeHangul, type LotLabelRasterizer } from './lot-label-tspl';
 import {
@@ -57,8 +59,6 @@ export interface MaterialSheetOptions {
 
 const present = (value: string | null): value is string => value !== null && value.trim() !== '';
 
-const SMALL_PACK_NO = /-S\d+$/u;
-
 const LOT_NAMES = {
   title: 'MATERIAL LOT',
   titleVi: 'Lô nguyên vật liệu',
@@ -73,7 +73,8 @@ const BOX_NAMES = {
   noVi: 'Mã thùng',
 };
 
-const unitNamesOf = (lotNo: string) => (SMALL_PACK_NO.test(lotNo) ? LOT_NAMES : BOX_NAMES);
+const unitNamesOf = (lotNo: string) =>
+  materialUnitOf(lotNo, true) === 'box' ? BOX_NAMES : LOT_NAMES;
 
 const captionsOf = (bilingual: boolean) => {
   const both = (en: string, vi: string): string => (bilingual ? `${en} / ${vi}` : en);

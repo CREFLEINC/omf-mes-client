@@ -74,6 +74,7 @@ describe('splitLinesOf', () => {
   const SPLIT = {
     goodsIssueLineId: 1,
     pickingLineId: 41,
+    itemId: 7,
     lotId: 12,
     lotNo: 'SYN-MAT-A|300|261117|100330|0001-S1',
     splitFromLotId: 11,
@@ -95,6 +96,7 @@ describe('splitLinesOf', () => {
     expect(splitLinesOf({ goodsIssue: {}, lines: [SPLIT, WHOLE] })).toEqual([
       {
         pickingLineId: 41,
+        itemId: SPLIT.itemId,
         lotNo: SPLIT.lotNo,
         splitFromLotNo: SPLIT.splitFromLotNo,
         issueQty: 300,
