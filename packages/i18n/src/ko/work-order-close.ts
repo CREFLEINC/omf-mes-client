@@ -42,7 +42,7 @@ export const workOrderClose = {
       shortfallQty: '미달 수량',
       overageQty: '초과 수량',
       judgment: '판정',
-      voidedLots: '폐번될 선발행 LOT',
+      voidedLots: '폐번될 LOT',
       progress: '생산 실적',
     },
     judgments: { UNDER: '미달', NORMAL: '정상', OVER: '초과' },
@@ -204,7 +204,7 @@ export const workOrderClose = {
       remarks: '소멸 사유(비고)',
     },
     voidedSlots: (count: number): string =>
-      `실적이 없는 선발행 LOT ${String(count)}건은 마감과 함께 폐번됩니다.`,
+      `실적이 없는 LOT ${String(count)}건은 마감과 함께 폐번됩니다.`,
     openLots: (count: number, lotNos: string): string =>
       `마감되지 않은 LOT ${String(count)}건(${lotNos})은 미마감 상태로 유지됩니다.`,
     openLotsHeading: (count: number): string => `미마감 LOT ${String(count)}건`,

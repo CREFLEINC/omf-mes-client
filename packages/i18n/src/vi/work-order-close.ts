@@ -35,7 +35,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       shortfallQty: 'Số lượng thiếu',
       overageQty: 'Số lượng vượt',
       judgment: 'Đánh giá',
-      voidedLots: 'LOT phát trước sẽ bị hủy số',
+      voidedLots: 'LOT sẽ bị hủy số',
       progress: 'Kết quả sản xuất',
     },
     judgments: { UNDER: 'Thiếu', NORMAL: 'Bình thường', OVER: 'Vượt' },
@@ -208,7 +208,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       remarks: 'Lý do xóa bỏ (ghi chú)',
     },
     voidedSlots: (count: number): string =>
-      `${String(count)} LOT phát trước chưa có kết quả sẽ bị hủy số cùng lúc đóng.`,
+      `${String(count)} LOT chưa có kết quả sẽ bị hủy số cùng lúc đóng.`,
     openLots: (count: number, lotNos: string): string =>
       `${String(count)} LOT chưa đóng (${lotNos}) sẽ giữ nguyên trạng thái.`,
     openLotsHeading: (count: number): string => `${String(count)} LOT chưa đóng`,

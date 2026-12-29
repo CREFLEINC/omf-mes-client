@@ -333,7 +333,7 @@ export const erpWorkOrderFlow = {
       task: '배포',
       effects: [
         'W/O 상태 변경: 배포',
-        '생산 LOT 선발행',
+        '생산 LOT 크기 지정',
         '출고 요청 발행',
         '피킹 요청(투입 자재가 있을 때)',
         '공정검사(PQC) 의뢰(검사 공정일 때)',
@@ -720,8 +720,8 @@ export const erpWorkOrderFlow = {
           button: 'W/O 취소',
           title: 'W/O 취소',
           onlyThis: '이 W/O 하나만 취소합니다. 같은 ERP W/O 의 다른 W/O는 그대로 둡니다.',
-          lots: (count: number): string => `미리 발행한 생산 LOT ${String(count)}장이 폐번됩니다.`,
-          lotsUnknown: '미리 발행한 생산 LOT 이 있으면 모두 폐번됩니다.',
+          lots: (count: number): string => `생산 LOT ${String(count)}장이 폐번됩니다.`,
+          lotsUnknown: '생산 LOT 이 있으면 모두 폐번됩니다.',
           issued:
             '피킹 전 출고 요청은 취소됩니다. 이미 출고된 자재는 돌아오지 않으니 반납 입고로 처리하세요.',
           planStays: (count: number): string =>
@@ -844,7 +844,7 @@ export const erpWorkOrderFlow = {
         operation: '공정',
         orderQty: 'W/O 수량',
         lotSize: 'LOT당 수량',
-        lotCount: '생성 예정 LOT 수',
+        lotCount: '예상 LOT 수',
       },
       lotSizeLabel: (workOrderNo: string): string => `${workOrderNo} LOT당 수량`,
       task: '배포',
@@ -852,7 +852,7 @@ export const erpWorkOrderFlow = {
         status: 'W/O 상태',
         statusValue: (count: number): string => `배포 ${String(count)}건`,
         lots: '생산 LOT',
-        lotsValue: (count: number): string => `${String(count)}개 선발행`,
+        lotsValue: (count: number): string => `예상 ${String(count)}개`,
         lotsPending: '품목 기본 LOT 크기 설정 후 확인',
         materials: '출고 요청',
         materialsValue: '발행',

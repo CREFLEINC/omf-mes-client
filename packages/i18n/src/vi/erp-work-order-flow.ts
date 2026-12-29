@@ -329,7 +329,7 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
       task: 'phát hành',
       effects: [
         'Đổi trạng thái W/O: phát hành',
-        'Phát trước LOT sản xuất',
+        'Đặt cỡ LOT sản xuất',
         'Phát hành yêu cầu xuất kho',
         'Lệnh lấy hàng (khi có vật tư đưa vào)',
         'Yêu cầu kiểm tra công đoạn (PQC) (khi là công đoạn kiểm tra)',
@@ -727,9 +727,8 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
           button: 'Hủy W/O',
           title: 'Hủy W/O',
           onlyThis: 'Chỉ hủy W/O này. Các W/O khác của cùng ERP W/O vẫn giữ nguyên.',
-          lots: (count: number): string =>
-            `${String(count)} LOT sản xuất đã phát hành trước sẽ bị hủy số.`,
-          lotsUnknown: 'Mọi LOT sản xuất đã phát hành trước sẽ bị hủy số.',
+          lots: (count: number): string => `${String(count)} LOT sản xuất sẽ bị hủy số.`,
+          lotsUnknown: 'Nếu có LOT sản xuất, tất cả sẽ bị hủy số.',
           issued:
             'Yêu cầu xuất chưa lấy hàng sẽ bị hủy. Vật tư đã xuất không tự trả lại, hãy làm nhập trả.',
           planStays: (count: number): string =>
@@ -854,7 +853,7 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
         operation: 'Công đoạn',
         orderQty: 'Số lượng W/O',
         lotSize: 'Số lượng mỗi LOT',
-        lotCount: 'Số LOT dự kiến tạo',
+        lotCount: 'Số LOT dự kiến',
       },
       lotSizeLabel: (workOrderNo: string): string => `Số lượng mỗi LOT của ${workOrderNo}`,
       task: 'phát hành',
@@ -862,7 +861,7 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
         status: 'Trạng thái W/O',
         statusValue: (count: number): string => `Phát hành ${String(count)} mục`,
         lots: 'LOT sản xuất',
-        lotsValue: (count: number): string => `Phát trước ${String(count)} LOT`,
+        lotsValue: (count: number): string => `Dự kiến ${String(count)} LOT`,
         lotsPending: 'Kiểm tra sau khi thiết lập cỡ LOT mặc định của mặt hàng',
         materials: 'Yêu cầu xuất kho',
         materialsValue: 'Phát hành',
