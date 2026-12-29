@@ -396,6 +396,24 @@ describe('W-02-12 생산 창고 보충 — 보충 요청 작성(팝업)', () => 
     expect(sent()).toHaveLength(1);
   });
 
+  it('반납 입고 대기만 있어도 경고하고, 추가 요청을 눌러야 보낸다', async () => {
+    const { user, writes } = setupScreen({ route: NEW, returnPendingQty: { 601: 40 } });
+    const sent = () => writesTo(writes, 'POST', '/logistics/replenishment-requests');
+
+    await pickItem(user, 1, 'SYN-IT-1 · 합성 동선');
+    await user.type((await rowOf(0)).getByRole('textbox', { name: tr.qtyLabel(1) }), '10');
+    await user.click(form().getByRole('button', { name: tr.submit }));
+
+    const dialog = within(await screen.findByRole('dialog', { name: tr.already.returnTitle }));
+    expect(dialog.getByText('40 KG')).toBeInTheDocument();
+    expect(dialog.queryByText(tr.already.body)).not.toBeInTheDocument();
+    expect(sent()).toHaveLength(0);
+    await user.click(dialog.getByRole('button', { name: tr.already.confirm }));
+
+    await screen.findByRole('dialog', { name: tr.result.title });
+    expect(sent()).toHaveLength(1);
+  });
+
   it('이미 요청한 수량을 확인하지 못하면 보내지 않는다', async () => {
     const { user, writes } = setupScreen({
       route: NEW,

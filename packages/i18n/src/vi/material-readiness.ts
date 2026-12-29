@@ -24,6 +24,7 @@ export const materialReadiness: Translated<typeof ko.materialReadiness> = {
     pendingIssue: 'Chờ xuất kho',
     noMaterialStock: 'Kho vật tư thiếu',
   },
+  returnPending: (qty: string): string => `Chờ nhập trả ${qty}`,
   statusFilter: 'Trạng thái',
   empty: 'Không có dữ liệu phù hợp với điều kiện tra cứu.',
   none: '—',
@@ -108,6 +109,8 @@ export const materialReadiness: Translated<typeof ko.materialReadiness> = {
     },
   },
   confirm: {
+    returnPending: (items: string): string =>
+      `Có vật tư đang chờ nhập trả (${items}). Vẫn yêu cầu?`,
     title: 'Yêu cầu vật tư còn thiếu?',
     count: 'Vật tư yêu cầu',
     countValue: (count: number): string => `${String(count)} mục`,

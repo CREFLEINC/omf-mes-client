@@ -505,6 +505,7 @@ export interface SetupOptions {
   partialArrivals?: ReplenishmentArrival[];
   goodsIssues?: unknown[];
   incomingQty?: Record<number, number> | Response;
+  returnPendingQty?: Record<number, number>;
   demand?: { request: DemandWorkOrder[]; line: DemandWorkOrder[] };
   screen?: ReactElement;
   dataRouter?: boolean;
@@ -626,6 +627,7 @@ export const setupScreen = (options: SetupOptions = {}) => {
             notIssuedQty: incoming[Number(id)] ?? 0,
             onTheWayQty: 0,
             incomingQty: incoming[Number(id)] ?? 0,
+            returnPendingQty: options.returnPendingQty?.[Number(id)] ?? 0,
           })),
         });
       },

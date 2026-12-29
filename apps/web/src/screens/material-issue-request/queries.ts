@@ -47,10 +47,15 @@ export const useWorkOrderDetail = (workOrderId: number | null): UseQueryResult<W
   });
 };
 
+export interface FreeStock {
+  free: Map<string, number>;
+  returnPending: { warehouseId: number; itemId: number; returnPendingQty: number }[];
+}
+
 export const useFreeStock = (
   warehouseIds: readonly number[],
   itemIds: readonly number[],
-): UseQueryResult<Map<string, number>> => {
+): UseQueryResult<FreeStock> => {
   const { client } = useApiClient();
 
   return useQuery({
@@ -64,9 +69,15 @@ export const useFreeStock = (
           signal,
         }),
       );
-      return new Map(
-        stock.items.map((row) => [`${String(row.warehouseId)}:${String(row.itemId)}`, row.freeQty]),
-      );
+      return {
+        free: new Map(
+          stock.items.map((row) => [
+            `${String(row.warehouseId)}:${String(row.itemId)}`,
+            row.freeQty,
+          ]),
+        ),
+        returnPending: stock.returnPending ?? [],
+      };
     },
   });
 };

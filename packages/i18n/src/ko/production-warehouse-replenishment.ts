@@ -85,9 +85,17 @@ export const productionWarehouseReplenishment = {
     conflict:
       '자재 창고에 잔량이 없어 요청하지 못했습니다. 다른 생산 창고의 보충 요청이 먼저 잡아 둔 수량은 가져올 수 없습니다. 그 수량이 필요하면 해당 요청을 취소하거나 잔량 마감해 주세요.',
     already: {
+      returnTitle: '반납 입고 대기 중인 품목이 있습니다',
+      returnBody:
+        '현장에서 반납했지만 창고에서 아직 입고하지 않은 수량이 있습니다. 더 필요할 때만 요청해 주세요.',
       title: '이미 요청한 품목이 있습니다',
       body: '같은 도착 창고로 요청해 아직 도착하지 않은 수량이 있습니다. 더 필요할 때만 요청해 주세요.',
-      columns: { item: '품목', pendingQty: '도착 예정 수량', requestQty: '이번 요청 수량' },
+      columns: {
+        item: '품목',
+        pendingQty: '도착 예정 수량',
+        returnPendingQty: '반납 입고 대기',
+        requestQty: '이번 요청 수량',
+      },
       cancel: '취소',
       confirm: '추가 요청',
       failed: '이미 요청한 수량을 확인하지 못해 요청하지 않았습니다. 잠시 뒤 다시 눌러 주세요.',

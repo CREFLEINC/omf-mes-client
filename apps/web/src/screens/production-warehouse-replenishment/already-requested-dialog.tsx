@@ -9,6 +9,8 @@ export interface AlreadyRequestedRow {
   itemId: number;
   itemText: string;
   pendingQty: string;
+  returnPendingQty: string | null;
+  isRequested: boolean;
   requestQty: string;
 }
 
@@ -31,6 +33,14 @@ const COLUMNS: Column<AlreadyRequestedRow>[] = [
   },
 ];
 
+const RETURN_COLUMN: Column<AlreadyRequestedRow> = {
+  key: 'returnPendingQty',
+  header: t.columns.returnPendingQty,
+  align: 'center',
+  width: '120px',
+  render: (row) => row.returnPendingQty ?? messages.materialReadiness.none,
+};
+
 export interface AlreadyRequestedDialogProps {
   rows: readonly AlreadyRequestedRow[];
   onCancel: () => void;
@@ -41,28 +51,33 @@ export const AlreadyRequestedDialog = ({
   rows,
   onCancel,
   onConfirm,
-}: AlreadyRequestedDialogProps) => (
-  <Dialog
-    className="dialog-icon-warning"
-    open
-    size="lg"
-    title={t.title}
-    onClose={onCancel}
-    footer={
-      <>
-        <Button variant="outlined" onClick={onCancel}>
-          {t.cancel}
-        </Button>
-        <Button onClick={onConfirm}>{t.confirm}</Button>
-      </>
-    }
-  >
-    <p>{t.body}</p>
-    <Table
-      density="compact"
-      columns={COLUMNS}
-      rows={[...rows]}
-      getRowId={(row) => String(row.itemId)}
-    />
-  </Dialog>
-);
+}: AlreadyRequestedDialogProps) => {
+  const hasRequested = rows.some((row) => row.isRequested);
+  const hasReturn = rows.some((row) => row.returnPendingQty !== null);
+  return (
+    <Dialog
+      className="dialog-icon-warning"
+      open
+      size="lg"
+      title={hasRequested ? t.title : t.returnTitle}
+      onClose={onCancel}
+      footer={
+        <>
+          <Button variant="outlined" onClick={onCancel}>
+            {t.cancel}
+          </Button>
+          <Button onClick={onConfirm}>{t.confirm}</Button>
+        </>
+      }
+    >
+      {hasRequested && <p>{t.body}</p>}
+      {hasReturn && <p>{t.returnBody}</p>}
+      <Table
+        density="compact"
+        columns={hasReturn ? [...COLUMNS, RETURN_COLUMN] : COLUMNS}
+        rows={[...rows]}
+        getRowId={(row) => String(row.itemId)}
+      />
+    </Dialog>
+  );
+};

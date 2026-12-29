@@ -21,6 +21,7 @@ import {
   unitPlan,
   unitQty,
 } from './model';
+import { ReturnPendingChip } from './return-pending-chip';
 import { UrgentChip } from './urgent-chip';
 
 const t = messages.materialReadiness;
@@ -66,9 +67,12 @@ export const OrderDetail = ({ order, isSaving, onRequest }: OrderDetailProps) =>
       width: '112px',
       align: 'center',
       render: (line) => (
-        <Chip size="sm" status={statusTone(line.statusCode, order.dueCode)}>
-          {lineStatusText(line, order.dueCode)}
-        </Chip>
+        <span className="readiness-status">
+          <Chip size="sm" status={statusTone(line.statusCode, order.dueCode)}>
+            {lineStatusText(line, order.dueCode)}
+          </Chip>
+          <ReturnPendingChip line={line} />
+        </span>
       ),
     },
     qty('shortage', tc.shortage, '68px', (line) => line.shortageQty),

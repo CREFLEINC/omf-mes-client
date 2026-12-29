@@ -21,6 +21,7 @@ export const materialReadiness = {
     pendingIssue: '출고 대기',
     noMaterialStock: '자재 창고 부족',
   },
+  returnPending: (qty: string): string => `반납 입고 대기 ${qty}`,
   statusFilter: '상태',
   empty: '조회 조건에 맞는 자료가 없습니다.',
   none: '—',
@@ -105,6 +106,8 @@ export const materialReadiness = {
     },
   },
   confirm: {
+    returnPending: (items: string): string =>
+      `반납 입고 대기 중인 자재가 있습니다(${items}). 그래도 요청할까요?`,
     title: '부족 자재를 요청할까요?',
     count: '요청 자재',
     countValue: (count: number): string => `${String(count)}건`,

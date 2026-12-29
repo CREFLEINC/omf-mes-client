@@ -67299,6 +67299,15 @@ export interface components {
     };
     FreeStockResponse: {
       items: components['schemas']['FreeStockRow'][];
+      /** @description 반납 입고 대기가 있는 창고 · 품목 — items 에 없는 쌍도 싣는다. 근거: omf-all-around#539 */
+      returnPending?: {
+        /** Format: int64 */
+        warehouseId: number;
+        /** Format: int64 */
+        itemId: number;
+        /** @description 반납 입고 대기 — 현장에서 반납했지만 이 창고가 아직 입고하지 않은 양. 보류 · 불량 · 검사 대기 LOT 은 세지 않는다. */
+        returnPendingQty: number;
+      }[];
     };
     FreeStockRow: {
       /** Format: int64 */
@@ -67603,6 +67612,8 @@ export interface components {
         onTheWayQty: number;
         /** @description notIssuedQty + onTheWayQty */
         incomingQty: number;
+        /** @description 반납 입고 대기 — 현장에서 반납했지만 이 창고가 아직 입고하지 않은 양. 보류 · 불량 · 검사 대기 LOT 은 세지 않는다. incomingQty 에 더하지 않는다. 근거: omf-all-around#539 */
+        returnPendingQty?: number;
       }[];
     };
     /** @description 수령 기록이 없는 창고 보충 출고 전표(도착 대기). 근거: 피처 004 생산 창고 보충 · omf-all-around#230 */

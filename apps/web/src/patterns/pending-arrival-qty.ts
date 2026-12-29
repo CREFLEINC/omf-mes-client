@@ -15,11 +15,16 @@ const inRequestSizedGroups = (itemIds: readonly number[]): number[][] =>
     itemIds.slice(index * ITEMS_PER_REQUEST, (index + 1) * ITEMS_PER_REQUEST),
   );
 
+export interface PendingArrival {
+  incomingQty: number;
+  returnPendingQty: number;
+}
+
 export const fetchPendingArrivalQty = async (
   client: Client,
   { plantId, warehouseId }: ArrivalWarehouse,
   itemIds: readonly number[],
-): Promise<Map<number, number>> => {
+): Promise<Map<number, PendingArrival>> => {
   const groups = inRequestSizedGroups([...new Set(itemIds)]);
   const responses = await Promise.all(
     groups.map((group) =>
@@ -34,7 +39,12 @@ export const fetchPendingArrivalQty = async (
   return new Map(
     responses
       .flatMap((response) => response.items)
-      .filter((row) => row.incomingQty > 0)
-      .map((row) => [row.itemId, row.incomingQty] as const),
+      .map(({ itemId, incomingQty, returnPendingQty = 0 }) => ({
+        itemId,
+        incomingQty,
+        returnPendingQty,
+      }))
+      .filter((row) => row.incomingQty > 0 || row.returnPendingQty > 0)
+      .map(({ itemId, ...qty }) => [itemId, qty] as const),
   );
 };

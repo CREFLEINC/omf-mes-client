@@ -177,6 +177,8 @@ export const materialIssueRequest: Translated<typeof ko.materialIssueRequest> = 
     submit: 'Vẫn yêu cầu',
   },
   confirm: {
+    returnPending: (items: string): string =>
+      `Có vật tư đang chờ nhập trả (${items}). Vẫn yêu cầu?`,
     title: 'Phát hành yêu cầu xuất kho?',
     workOrder: 'W/O đối tượng',
     warehouse: 'Kho',

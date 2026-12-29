@@ -9,6 +9,7 @@ import { formatQty } from '../../patterns/package-qty';
 import { formatDay } from '../production-warehouse-replenishment/types';
 import { itemStatusText, lineKey, statusTone, unitPlan } from './model';
 import { requestCheckColumn } from './request-check';
+import { ReturnPendingChip } from './return-pending-chip';
 
 const t = messages.materialReadiness;
 const tl = t.items;
@@ -70,9 +71,12 @@ export const ItemList = ({ rows, busy, selectedId, excluded, onToggle, onPick }:
       width: '112px',
       align: 'center',
       render: (row) => (
-        <Chip size="sm" status={statusTone(row.statusCode, row.dueCode)}>
-          {itemStatusText(row)}
-        </Chip>
+        <span className="readiness-status">
+          <Chip size="sm" status={statusTone(row.statusCode, row.dueCode)}>
+            {itemStatusText(row)}
+          </Chip>
+          <ReturnPendingChip line={row} />
+        </span>
       ),
     },
     {

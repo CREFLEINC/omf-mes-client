@@ -153,6 +153,7 @@ describe('요청 전 확인', () => {
         itemCode: 'SYN-IT-5',
         itemName: '합성 자재',
         uomCode: 'EA',
+        returnPendingQty: 0,
         requestedQty: 42,
       },
     ]);

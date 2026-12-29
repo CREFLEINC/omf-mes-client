@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { selectableLookupOptions } from '../../patterns/lookup-display';
 import { SaveErrorBanner } from '../../patterns/master';
 import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
+import { formatBaseQty } from '../../patterns/package-qty';
+import { splitCodeName } from '../../patterns/split-code-name';
 import { isWarehouseChoice } from '../../patterns/warehouse-choice';
 import { resolveLineOrigins } from './bom-origin';
 import { ExistingRequestBanner } from './existing-request-banner';
@@ -197,7 +199,7 @@ export const MaterialIssueRequestForm = ({
           );
     let best: { name: string; free: number } | null = null;
     for (const warehouse of candidates) {
-      const free = freeStock.data.get(`${String(warehouse.warehouseId)}:${String(itemId)}`);
+      const free = freeStock.data.free.get(`${String(warehouse.warehouseId)}:${String(itemId)}`);
       if (free !== undefined && (best === null || free > best.free)) {
         best = { name: warehouse.warehouseName, free };
       }
@@ -207,6 +209,18 @@ export const MaterialIssueRequestForm = ({
       ? { warehouse: null, remaining: null }
       : { warehouse: candidates[0]?.warehouseName ?? null, remaining: 0 };
   };
+  const returnPendingItems = lineItemIds.flatMap((itemId) => {
+    const qty = (freeStock.data?.returnPending ?? [])
+      .filter(
+        (row) =>
+          row.itemId === itemId &&
+          (form.sourceWarehouseId === '' || String(row.warehouseId) === form.sourceWarehouseId),
+      )
+      .reduce((sum, row) => sum + row.returnPendingQty, 0);
+    const uomId = lines.find((row) => row.itemId === String(itemId))?.uomId;
+    const uom = uoms.entries.find((entry) => entry.value === uomId)?.label ?? '';
+    return qty > 0 ? [{ itemId, qty: formatBaseQty(qty, splitCodeName(uom, '').code) }] : [];
+  });
   const prefillUom = useItemBaseUom(isPrefillApplied ? null : (prefill?.itemId ?? null));
 
   useEffect(() => {
@@ -402,6 +416,7 @@ export const MaterialIssueRequestForm = ({
 
   const openPublishConfirm = (): void => {
     if (selectedWorkOrder === null) return;
+    if (usesProductionWarehouses && lineItemIds.length > 0) void freeStock.refetch();
 
     const labelOf = (lookup: LookupResult, value: string): string | null =>
       value === ''
@@ -589,6 +604,10 @@ export const MaterialIssueRequestForm = ({
             {confirmSummary !== null && (
               <PublishConfirmDialog
                 summary={confirmSummary}
+                returnPendingItems={returnPendingItems}
+                itemLabel={(itemId) =>
+                  items.entries.find((entry) => entry.value === String(itemId))?.label
+                }
                 onClose={() => setConfirmSummary(null)}
                 onConfirm={() => {
                   setConfirmSummary(null);

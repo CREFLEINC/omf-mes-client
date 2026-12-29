@@ -175,6 +175,8 @@ export const materialIssueRequest = {
     submit: '그래도 요청',
   },
   confirm: {
+    returnPending: (items: string): string =>
+      `반납 입고 대기 중인 자재가 있습니다(${items}). 그래도 요청할까요?`,
     title: '출고 요청을 발행할까요?',
     workOrder: '대상 W/O',
     warehouse: '창고',

@@ -122,6 +122,7 @@ const setup = (
   respondToPost: (body: Record<string, unknown>) => Response,
   route = '/production/material-issue-requests',
   warehouses: readonly (typeof PRODUCTION_WAREHOUSES)[number][] = PRODUCTION_WAREHOUSES,
+  returnPending: { warehouseId: number; itemId: number; returnPendingQty: number }[] = [],
 ) => {
   const posts: Record<string, unknown>[] = [];
   const freeStockQueries: { warehouseIds: string[]; itemIds: string[] }[] = [];
@@ -177,6 +178,7 @@ const setup = (
               warehouseIds.includes(String(row.warehouseId)) &&
               itemIds.includes(String(row.itemId)),
           ),
+          returnPending,
         });
       },
     },
@@ -258,6 +260,20 @@ describe('W-02-10 생산 창고 공장', () => {
     await user.click(within(dialog).getByRole('button', { name: messages.common.cancel }));
 
     expect(screen.queryByRole('dialog', { name: t.confirm.title })).not.toBeInTheDocument();
+    expect(posts).toHaveLength(0);
+  });
+
+  it('반납 입고 대기가 있으면 확인 창에서 경고하고, 취소하면 보내지 않는다', async () => {
+    const { user, posts } = setup(() => created(1), undefined, undefined, [
+      { warehouseId: 7211, itemId: 7401, returnPendingQty: 30 },
+      { warehouseId: 7212, itemId: 7401, returnPendingQty: 10 },
+    ]);
+    await readyToPublish(user);
+
+    await user.click(screen.getByRole('button', { name: t.actions.publish }));
+    const dialog = within(await screen.findByRole('dialog', { name: t.confirm.title }));
+    expect(await dialog.findByText(/반납 입고 대기.*\(합성.* 40 [^)]+\)/)).toBeInTheDocument();
+    await user.click(dialog.getByRole('button', { name: messages.common.cancel }));
     expect(posts).toHaveLength(0);
   });
 
