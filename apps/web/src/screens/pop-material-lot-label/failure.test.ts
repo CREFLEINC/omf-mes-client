@@ -16,7 +16,7 @@ const resultOf = (over: Partial<IssueRunResult>): IssueRunResult => ({
 
 const forbiddenEnvelope = (kind: 'validation' | 'stateLocked'): ApiError => ({
   kind,
-  errors: [{ scope: 'screen', code: 'PERMISSION_DENIED', message: '출력 권한이 없습니다.' }],
+  errors: [{ scope: 'screen', code: 'PERMISSION_DENIED', message: '인쇄 권한이 없습니다.' }],
 });
 
 describe('toIssueFailure', () => {

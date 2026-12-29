@@ -20,7 +20,7 @@ export const productionResult = {
         confirm: '추가 투입',
         cancel: '취소',
       },
-      workOrderProgress: '작업지시 전체 진행',
+      workOrderProgress: 'W/O 전체 진행',
       stepsLabel: 'LOT 작업 단계',
       inputTitle: '실적 입력',
       lotStep: (round: number, label: string): string => `LOT ${String(round)} ${label}`,
@@ -31,23 +31,23 @@ export const productionResult = {
       planReachedAddLot: '계획 수량을 다 채웠습니다. 더 만들려면 LOT을 추가하세요.',
       addLot: 'LOT 추가',
       planReachedNoLot:
-        '계획 수량을 달성했고 생산 가능한 LOT이 없습니다. 작업지시 마감 또는 불량 등록만 가능합니다.',
-      finishedNoLot: '생산 가능한 LOT이 없습니다. 작업지시 마감 또는 불량 등록만 가능합니다.',
-      noWorkOrder: '작업지시가 지정되지 않았습니다.',
-      noWorkOrderHint: '작업지시 목록에서 작업지시를 선택해 주세요.',
-      planReached: '계획 수량을 달성했습니다. 작업지시를 마감할 수 있습니다.',
+        '계획 수량을 달성했고 생산 가능한 LOT이 없습니다. W/O 마감 또는 불량 등록만 가능합니다.',
+      finishedNoLot: '생산 가능한 LOT이 없습니다. W/O 마감 또는 불량 등록만 가능합니다.',
+      noWorkOrder: 'W/O가 지정되지 않았습니다.',
+      noWorkOrderHint: 'W/O 목록에서 W/O를 선택해 주세요.',
+      planReached: '계획 수량을 달성했습니다. W/O를 마감할 수 있습니다.',
       printerNone: '프린터 미연결',
       printerUnknown: '프린터 확인 불가',
-      closed: '작업지시 마감이 완료되었습니다.',
+      closed: 'W/O 마감이 완료되었습니다.',
       resultOnly: {
         title: '실적 입력 완료',
         body: '이 단말은 실적 입력만 합니다. 자재 투입 스캔은 투입 단말에서 합니다.',
       },
     },
     next: {
-      noWorkOrder: '작업지시가 지정되지 않았습니다. 작업지시 목록에서 작업지시를 선택해 주세요',
+      noWorkOrder: 'W/O가 지정되지 않았습니다. W/O 목록에서 W/O를 선택해 주세요',
       noWorker: '사번을 입력해 주세요',
-      notStarted: '작업을 시작한 작업지시에만 실적을 입력할 수 있습니다. 먼저 작업을 시작해 주세요',
+      notStarted: '작업을 시작한 W/O에만 실적을 입력할 수 있습니다. 먼저 작업을 시작해 주세요',
       queued: '실적을 단말에 저장했습니다. 연결되면 자동 전송되고 LOT 라벨이 발행됩니다',
       saving: '실적을 저장하고 있습니다',
       issuing: 'LOT 라벨을 발행하고 있습니다',
@@ -59,7 +59,7 @@ export const productionResult = {
       printerUnknown:
         'LOT 라벨 프린터를 확인하지 못했습니다. 연결을 확인한 뒤 화면을 다시 열어 주세요',
       tagUnknown: '인식표 대상인지 확인할 수 없습니다. 연결을 확인한 뒤 화면을 다시 열어 주세요',
-      tag: '인식표를 모두 출력해야 LOT 라벨을 출력할 수 있습니다. 관리자에게 알려 주세요',
+      tag: '인식표를 모두 인쇄해야 LOT 라벨을 인쇄할 수 있습니다. 관리자에게 알려 주세요',
       defectDuplicate: '같은 불량 유형이 두 행에 있습니다. 한 행을 삭제해 주세요',
     },
     carried: {
@@ -130,54 +130,54 @@ export const productionResult = {
       saveOnly: '불량 등록',
       confirmTitle: '불량 등록',
       confirmLead: '다음 불량을 등록하시겠습니까?',
-      confirmNote: '불량 등록 시 LOT 라벨은 출력되지 않습니다.',
+      confirmNote: '불량 등록 시 LOT 라벨은 인쇄되지 않습니다.',
       confirmSave: '등록',
       saved: '불량을 등록했습니다.',
       queued: '불량을 단말에 저장했습니다. 연결되면 자동 전송됩니다.',
     },
     tag: {
       title: '인식표',
-      issued: '출력한 인식표',
+      issued: '인쇄한 인식표',
       count: (count: number) => `${String(count)}개`,
-      issueMissing: (count: number) => `부족한 인식표 ${String(count)}장 출력`,
+      issueMissing: (count: number) => `부족한 인식표 ${String(count)}장 인쇄`,
       matched: '실제 생산 수량과 인식표 수가 일치합니다.',
-      tooMany: '이미 출력한 인식표 수보다 생산 수량을 적게 입력할 수 없습니다.',
-      summaryFailed: '인식표 발행 이력을 확인할 수 없어 LOT 라벨을 출력할 수 없습니다.',
+      tooMany: '이미 인쇄한 인식표 수보다 생산 수량을 적게 입력할 수 없습니다.',
+      summaryFailed: '인식표 발행 이력을 확인할 수 없어 LOT 라벨을 인쇄할 수 없습니다.',
       restoreDocuments: (count: number) => `발행 기록이 없는 인식표 ${String(count)}장 복구`,
       printIncomplete: (count: number) =>
-        `인쇄 대기 또는 실패 인식표 ${String(count)}장을 확인해 재출력해 주세요.`,
+        `인쇄 대기 또는 실패 인식표 ${String(count)}장을 확인해 재인쇄해 주세요.`,
       printOutcome: {
         PENDING: '인쇄 대기',
         SUCCEEDED: '인쇄 성공',
         FAILED: '인쇄 실패',
       },
-      reissue: '선택한 인식표 재출력',
-      reissueReason: '인식표 재출력 사유',
+      reissue: '선택한 인식표 재인쇄',
+      reissueReason: '인식표 재인쇄 사유',
       reissueReasonPlaceholder: '사유를 선택하세요',
-      reasonLoadFailed: '재출력 사유를 불러오지 못했습니다.',
-      reasonEmpty: '선택할 수 있는 재출력 사유가 없어 재출력할 수 없습니다.',
+      reasonLoadFailed: '재인쇄 사유를 불러오지 못했습니다.',
+      reasonEmpty: '선택할 수 있는 재인쇄 사유가 없어 재인쇄할 수 없습니다.',
       issuing: '인식표를 발행하고 있습니다.',
       printFailed: '인식표는 발행했지만 인쇄하지 못했습니다.',
       reportFailed:
-        '인식표는 인쇄했지만 인쇄 결과를 전송하지 못했습니다. 다시 인쇄하지 말고 결과만 다시 전송해 주세요.',
-      loadFailed: '인식표를 확인할 수 없어 LOT 라벨을 출력할 수 없습니다.',
-      targetUnknown: '인식표 대상인지 확인할 수 없어 출력할 수 없습니다.',
+        '인식표는 인쇄했지만 인쇄 결과를 전송하지 못했습니다. 재인쇄하지 말고 결과만 다시 전송해 주세요.',
+      loadFailed: '인식표를 확인할 수 없어 LOT 라벨을 인쇄할 수 없습니다.',
+      targetUnknown: '인식표 대상인지 확인할 수 없어 인쇄할 수 없습니다.',
       printerUnavailable: '인식표를 지원하는 프린터가 없습니다.',
     },
     output: {
       template: '생산 LOT 라벨',
-      issue: 'LOT 라벨 출력',
-      saveAndIssue: '저장 후 라벨 출력',
-      reprint: 'LOT 라벨 재출력',
+      issue: 'LOT 라벨 인쇄',
+      saveAndIssue: '저장 후 라벨 인쇄',
+      reprint: 'LOT 라벨 재인쇄',
       retryIssue: '라벨 발행 다시 시도',
-      retryPrint: '라벨 다시 인쇄',
+      retryPrint: '라벨 재인쇄',
       retryReport: '결과 다시 전송',
-      printed: 'LOT 라벨을 출력했습니다. 라벨을 붙인 뒤 스캔해 주세요.',
+      printed: 'LOT 라벨을 인쇄했습니다. 라벨을 붙인 뒤 스캔해 주세요.',
       issueFailed: '실적은 저장했지만 LOT 라벨을 발행하지 못했습니다.',
       renditionFailed: 'LOT 라벨을 발행했지만 인쇄 데이터를 받지 못했습니다.',
       printFailed: 'LOT 라벨을 발행했지만 인쇄하지 못했습니다.',
       reportFailed:
-        'LOT 라벨을 인쇄했지만 결과를 전송하지 못했습니다. 다시 인쇄하지 말고 결과만 다시 전송해 주세요.',
+        'LOT 라벨을 인쇄했지만 결과를 전송하지 못했습니다. 재인쇄하지 말고 결과만 다시 전송해 주세요.',
       legacyMismatch: '실적 없이 발행한 이전 라벨 이력이 있습니다.',
       shellUnavailable: 'POP 프로그램의 인쇄 기능을 확인할 수 없습니다.',
     },
@@ -185,13 +185,13 @@ export const productionResult = {
       title: '라벨 스캔',
       label: 'LOT 번호',
       mismatch: (lotNo: string): string =>
-        `방금 출력한 LOT 라벨이 아닙니다. ${lotNo} 라벨을 찾아 스캔해 주세요.`,
+        `방금 인쇄한 LOT 라벨이 아닙니다. ${lotNo} 라벨을 찾아 스캔해 주세요.`,
       completed: 'LOT을 마감했습니다.',
       failed: 'LOT을 마감하지 못했습니다. 같은 라벨을 다시 스캔해 주세요.',
       alreadyCompleted: '이미 마감된 LOT입니다. 현재 LOT 상태를 다시 불러옵니다.',
       noAllocation: '이 LOT에 저장된 실적이 없어 마감할 수 없습니다. 실적을 먼저 저장해 주세요.',
       workOrderClosed:
-        '이 작업지시는 이미 마감되어 LOT을 미달로 마감할 수 없습니다. 마감된 작업지시는 다시 열거나 수량을 정정할 수 없습니다. 관리자에게 알려 주세요.',
+        '이 W/O는 이미 마감되어 LOT을 미달로 마감할 수 없습니다. 마감된 W/O는 다시 열거나 수량을 정정할 수 없습니다. 관리자에게 알려 주세요.',
     },
     overCheck: {
       title: '지시 수량 초과',
@@ -221,7 +221,7 @@ export const productionResult = {
     correction: {
       button: '수량 정정',
       title: (workOrderNo: string): string => `수량 정정 ${workOrderNo}`,
-      lead: '원본 실적은 그대로 두고 정정 실적을 추가합니다. 입고, 포장, 출하, 제품 분리된 LOT은 해당 처리를 취소한 뒤 정정해 주세요.',
+      lead: '원본 실적은 그대로 두고 정정 실적을 추가합니다. 입고, 포장, 출하, 제품 분할된 LOT은 해당 처리를 취소한 뒤 정정해 주세요.',
       pickLabel: '정정할 실적',
       pickHint: '정정하거나 취소할 실적을 선택해 주세요.',
       truncated: (count: number): string => `최근 ${String(count)}건만 보입니다.`,
@@ -304,37 +304,37 @@ export const productionResult = {
           `전송 대기 실적 ${String(count)}건이 있습니다. 모두 전송된 뒤 정정해 주세요.`,
       },
       reprint: {
-        title: 'LOT 라벨 재출력',
-        lead: '붙어 있는 LOT 라벨의 수량이 바뀌었으면 정정한 수량으로 다시 출력해 주세요.',
+        title: 'LOT 라벨 재인쇄',
+        lead: '붙어 있는 LOT 라벨의 수량이 바뀌었으면 정정한 수량으로 재인쇄해 주세요.',
         lot: 'LOT',
         lotPlaceholder: 'LOT 을 선택하세요',
-        lotsEmpty: '라벨을 재출력할 LOT이 없습니다.',
+        lotsEmpty: '라벨을 재인쇄할 LOT이 없습니다.',
         zeroed: (lotNos: string): string =>
           `수량이 0이 된 LOT ${lotNos}의 라벨은 떼어 폐기해 주세요.`,
         qty: (qty: string): string => `라벨 수량 ${qty}`,
         qtyChecking: '정정한 LOT 수량을 확인하는 중입니다.',
-        qtyFailed: '정정한 LOT 수량을 불러오지 못해 라벨을 출력할 수 없습니다. 다시 시도해 주세요.',
-        reason: '재발행 사유',
+        qtyFailed: '정정한 LOT 수량을 불러오지 못해 라벨을 인쇄할 수 없습니다. 다시 시도해 주세요.',
+        reason: '재인쇄 사유',
         reasonPlaceholder: '사유를 선택하세요',
-        reasonsFailed: '재발행 사유를 불러오지 못했습니다. 연결을 확인하고 창을 다시 열어 주세요.',
-        button: '라벨 재출력',
-        sending: '라벨을 출력하는 중입니다.',
-        printed: 'LOT 라벨을 다시 출력했습니다.',
-        failed: (reason: string): string => `라벨을 출력하지 못했습니다. ${reason}`,
+        reasonsFailed: '재인쇄 사유를 불러오지 못했습니다. 연결을 확인하고 창을 다시 열어 주세요.',
+        button: '라벨 재인쇄',
+        sending: '라벨을 인쇄하는 중입니다.',
+        printed: 'LOT 라벨을 재인쇄했습니다.',
+        failed: (reason: string): string => `라벨을 인쇄하지 못했습니다. ${reason}`,
         reportFailed:
-          '라벨은 출력했지만 출력 결과를 전송하지 못했습니다. 결과를 다시 전송해 주세요.',
-        retry: '다시 출력',
+          '라벨은 인쇄했지만 인쇄 결과를 전송하지 못했습니다. 결과를 다시 전송해 주세요.',
+        retry: '재인쇄',
         retryReport: '다시 전송',
-        shellUnavailable: '이 단말에서는 라벨을 출력할 수 없습니다.',
-        printerNone: '연결된 프린터가 없어 라벨을 출력할 수 없습니다.',
-        gate: '이 단말은 라벨 출력이 허용되지 않았습니다. 관리자에게 라벨 출력 기능을 켜 달라고 요청해 주세요.',
+        shellUnavailable: '이 단말에서는 라벨을 인쇄할 수 없습니다.',
+        printerNone: '연결된 프린터가 없어 라벨을 인쇄할 수 없습니다.',
+        gate: '이 단말은 라벨 인쇄가 허용되지 않았습니다. 관리자에게 라벨 인쇄 기능을 켜 달라고 요청해 주세요.',
       },
     },
     woClose: {
-      button: '작업지시 마감',
-      title: (workOrderNo: string): string => `작업지시 마감 ${workOrderNo}`,
-      loading: '마감할 작업지시를 확인하는 중입니다.',
-      loadFailed: '작업지시를 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.',
+      button: 'W/O 마감',
+      title: (workOrderNo: string): string => `W/O 마감 ${workOrderNo}`,
+      loading: '마감할 W/O를 확인하는 중입니다.',
+      loadFailed: 'W/O를 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.',
       fields: {
         orderQty: '계획 수량',
         goodQty: '양품 누계',
@@ -379,11 +379,11 @@ export const productionResult = {
         belowCarried: (qty: string): string =>
           `앞 교대가 이미 ${qty}를 채웠습니다. LOT에 들어 있는 전체 수량을 입력해 주세요.`,
         full: (size: string): string =>
-          `LOT 크기 ${size}를 다 채웠습니다. 실적 입력에서 라벨을 먼저 출력한 뒤 마감하세요.`,
+          `LOT 크기 ${size}를 다 채웠습니다. 실적 입력에서 라벨을 먼저 인쇄한 뒤 마감하세요.`,
         shortage: '투입한 자재가 모자라 이 수량을 저장할 수 없습니다.',
         changed: '그사이 LOT 상태가 바뀌었습니다. 수량을 확인하고 다시 마감해 주세요.',
         savedNotClosed:
-          '수량은 저장했지만 작업지시는 마감되지 않았습니다. 내용을 확인하고 다시 마감해 주세요.',
+          '수량은 저장했지만 W/O는 마감되지 않았습니다. 내용을 확인하고 다시 마감해 주세요.',
       },
       judgmentMissing:
         '판정을 불러오지 못해 마감할 수 없습니다. 연결을 확인하고 다시 시도해 주세요.',
@@ -393,7 +393,7 @@ export const productionResult = {
       uncheckedLots: (count: number): string =>
         `확인하지 못한 미완료 LOT ${String(count)}건이 더 있습니다. 마감해도 그 LOT 은 그 상태로 남습니다.`,
       sessions: {
-        checking: '이 작업지시의 진행 중인 작업을 확인하는 중입니다.',
+        checking: '이 W/O의 진행 중인 작업을 확인하는 중입니다.',
         loadFailed: '진행 중인 작업을 확인하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.',
         blocked:
           '아래 작업이 종료되지 않아 마감할 수 없습니다. 종료 위치에서 작업을 종료한 뒤 다시 마감해 주세요.',
@@ -414,14 +414,14 @@ export const productionResult = {
       endNotFound:
         '이 단말의 진행 중인 작업을 찾지 못해 마감하지 않았습니다. 이미 종료되었을 수 있습니다. 창을 닫고 다시 열어 주세요.',
       endedButNotClosed:
-        '이 단말의 작업은 종료했지만 작업지시는 마감되지 않았습니다. 아래 사유를 확인한 뒤 다시 마감해 주세요.',
+        '이 단말의 작업은 종료했지만 W/O는 마감되지 않았습니다. 아래 사유를 확인한 뒤 다시 마감해 주세요.',
       cancel: '취소',
       confirm: '마감',
       done: (workOrderNo: string): string =>
-        `${workOrderNo} 작업지시를 마감했습니다. 작업지시 목록으로 이동합니다.`,
+        `${workOrderNo} W/O를 마감했습니다. W/O 목록으로 이동합니다.`,
       blocked: {
         denied: (webMenu: string, terminalMenu: string): string =>
-          `이 단말은 작업지시 마감이 허용되지 않았습니다. 관리웹 ${webMenu}에서 마감하거나, 관리자에게 ${terminalMenu}에서 작업지시 마감 기능을 켜 달라고 요청해 주세요.`,
+          `이 단말은 W/O 마감이 허용되지 않았습니다. 관리웹 ${webMenu}에서 마감하거나, 관리자에게 ${terminalMenu}에서 W/O 마감 기능을 켜 달라고 요청해 주세요.`,
         checking: '이 단말의 마감 권한을 확인하는 중입니다.',
         unavailable:
           '이 단말의 마감 권한을 확인하지 못했습니다. 연결을 확인하고 화면을 다시 열어 주세요.',
@@ -429,10 +429,10 @@ export const productionResult = {
         pending: (count: number): string =>
           `전송 대기 실적 ${String(count)}건이 있습니다. 모두 전송된 뒤 마감해 주세요.`,
         status:
-          '이 작업지시는 아직 작업이 시작되지 않아 마감할 수 없습니다. 작업을 시작한 작업지시만 마감할 수 있습니다.',
+          '이 W/O는 아직 작업이 시작되지 않아 마감할 수 없습니다. 작업을 시작한 W/O만 마감할 수 있습니다.',
         unidentified:
           '이 단말이나 공정을 확인하지 못해 마감할 수 없습니다. 관리자에게 단말 등록과 사용 공정을 확인해 달라고 요청해 주세요.',
-        cancelled: '취소된 작업지시는 마감할 수 없습니다.',
+        cancelled: '취소된 W/O는 마감할 수 없습니다.',
       },
       endFailed:
         '이 단말의 작업을 종료하지 못해 마감하지 않았습니다. 연결을 확인하고 다시 눌러 주세요.',
@@ -455,7 +455,7 @@ export const productionResult = {
     },
     gate: {
       input: '이 단말은 생산 실적 입력을 사용할 수 없습니다.',
-      print: '이 단말은 라벨 출력을 사용할 수 없습니다.',
+      print: '이 단말은 라벨 인쇄를 사용할 수 없습니다.',
       complete: '이 단말은 LOT 마감을 사용할 수 없습니다.',
       unknown: '단말 기능 구성을 확인할 수 없습니다.',
     },
@@ -468,8 +468,8 @@ export const productionResult = {
 
   purge: {
     lots: '수지 LOT',
-    lotsHint: '이 작업지시로 출고된 자재 LOT',
-    lotsEmpty: '이 작업지시로 출고된 자재 LOT이 없습니다',
+    lotsHint: '이 W/O로 출고된 자재 LOT',
+    lotsEmpty: '이 W/O로 출고된 자재 LOT이 없습니다',
     lotsFailed: '자재 LOT 을 불러오지 못했습니다',
     left: (qty: string, uom: string): string => `잔량 ${qty} ${uom}`,
     entry: '퍼지 입력',
@@ -481,7 +481,7 @@ export const productionResult = {
     keypadTarget: '퍼지 수량',
     submit: '퍼지 등록',
     saved: '퍼지를 등록했습니다',
-    history: '이 작업지시 퍼지 내역',
+    history: '이 W/O 퍼지 내역',
     historyEmpty: '등록한 퍼지가 없습니다',
     historyFailed: '퍼지 기록을 불러오지 못했습니다',
     total: (qty: string, uom: string): string => `합계 ${qty} ${uom}`,
@@ -496,16 +496,16 @@ export const productionResult = {
     cancelKeep: '닫기',
     errors: {
       exceeded: (qty: string): string => `잔량보다 많습니다. 퍼지할 수 있는 수량은 ${qty}입니다.`,
-      locked: '마감된 작업지시이거나 이미 취소된 퍼지라 처리할 수 없습니다.',
+      locked: '마감된 W/O이거나 이미 취소된 퍼지라 처리할 수 없습니다.',
     },
   },
   entry: {
-    workOrderLabel: '작업지시',
+    workOrderLabel: 'W/O',
     itemLabel: '품목',
     workerLabel: '사번',
     missingWorkOrder:
-      '작업지시를 받지 못해 실적을 등록할 수 없습니다. 작업지시 목록에서 작업지시를 선택해 주세요.',
-    loadFailed: '작업지시를 불러오지 못했습니다.',
+      'W/O를 받지 못해 실적을 등록할 수 없습니다. W/O 목록에서 W/O를 선택해 주세요.',
+    loadFailed: 'W/O를 불러오지 못했습니다.',
   },
 
   gate: {
@@ -526,7 +526,7 @@ export const productionResult = {
     itemLabel: '제품',
     change: '변경',
     select: '선택',
-    empty: '이 작업지시에 대상 LOT 이 없습니다.',
+    empty: '이 W/O에 대상 LOT 이 없습니다.',
     loadFailed: '대상 LOT 을 불러오지 못했습니다.',
   },
 
@@ -541,7 +541,7 @@ export const productionResult = {
   overrun: {
     notice: (over: string, remaining: string) =>
       `잔량 ${remaining}보다 ${over} 많습니다. 초과 생산도 등록할 수 있습니다.`,
-    noticeNoRemaining: '이 작업지시에 잔량이 없습니다. 초과 생산도 등록할 수 있습니다.',
+    noticeNoRemaining: '이 W/O에 잔량이 없습니다. 초과 생산도 등록할 수 있습니다.',
     lotExcess: (over: string, planned: string) =>
       `LOT 크기 ${planned}보다 ${over} 많습니다. 수량을 고치거나 LOT 크기를 변경하세요.`,
     achieved: '계획량 달성',

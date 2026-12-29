@@ -14,8 +14,8 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     hopper: 'Đo lượng còn lại trong phễu',
   },
   issue: {
-    workOrder: (no: string) => `Lệnh sản xuất ${no}`,
-    workOrderReceipt: 'Nhận vật tư theo lệnh sản xuất',
+    workOrder: (no: string) => `W/O ${no}`,
+    workOrderReceipt: 'Nhận vật tư theo W/O',
     scanLabel: 'Nhãn LOT vật tư hoặc số phiếu xuất kho',
     scanPlaceholder: 'Hãy quét nhãn LOT vật tư',
     loading: 'Đang tải phiếu xuất kho',

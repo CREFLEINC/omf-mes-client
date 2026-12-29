@@ -142,7 +142,7 @@ export const suspiciousMaterialHold = {
     submit: '불량 등록',
     affectedHeading: '연관 생산 LOT',
     affectedCount: (count: number): string => `총 ${String(count)}건`,
-    columns: { lotNo: '생산 LOT 번호', workOrderNo: '작업지시 번호', statusCode: '상태' },
-    estimateNote: '작업지시 기준으로 조회한 LOT이라 실제 자재 투입 내역과 다를 수 있습니다.',
+    columns: { lotNo: '생산 LOT 번호', workOrderNo: 'W/O 번호', statusCode: '상태' },
+    estimateNote: 'W/O 기준으로 조회한 LOT이라 실제 자재 투입 내역과 다를 수 있습니다.',
   },
 } as const;

@@ -168,7 +168,7 @@ export const terminalProcessMap: Translated<typeof ko.terminalProcessMap> = {
       custom: 'Tự chọn',
     },
     processRequired:
-      'Máy POP đã gắn thiết bị cần chọn công đoạn sử dụng. Không có công đoạn thì danh sách lệnh sản xuất sẽ không hiển thị.',
+      'Máy POP đã gắn thiết bị cần chọn công đoạn sử dụng. Không có công đoạn thì danh sách W/O sẽ không hiển thị.',
     add: 'Thêm công đoạn',
     nothingToAdd: 'Không còn công đoạn để thêm.',
     pickAll: 'Chọn tất cả',
@@ -195,7 +195,7 @@ export const terminalProcessMap: Translated<typeof ko.terminalProcessMap> = {
   flags: {
     canStartWork: 'Bắt đầu công việc',
     canCompleteWork: 'Hoàn tất công việc',
-    canCloseWorkOrder: 'Đóng lệnh sản xuất',
+    canCloseWorkOrder: 'Đóng W/O',
     canInputMaterial: 'Đưa vật tư vào',
     canInputResult: 'Nhập kết quả',
     canInputInspection: 'Nhập kiểm tra',

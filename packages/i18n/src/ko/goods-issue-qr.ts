@@ -19,7 +19,7 @@ export const goodsIssueQr = {
       `${issueNo} ${itemCode} ${uomCode} 선택`,
     lotCount: (count: number) => `LOT ${String(count)}개`,
     awaiting: '라벨을 발행할 묶음을 선택해 주세요.',
-    awaitingReprint: '라벨을 다시 인쇄할 묶음을 선택해 주세요.',
+    awaitingReprint: '라벨을 재인쇄할 묶음을 선택해 주세요.',
     needFailed: (count: number) =>
       `인쇄가 실패한 묶음 ${String(count)}건의 재인쇄 사유를 선택해 주세요`,
     printed: (count: number) =>
@@ -47,7 +47,7 @@ export const goodsIssueQr = {
   tabs: {
     label: '보기',
     unprinted: '발행 대기',
-    printed: '재발행',
+    printed: '재인쇄',
   },
   search: {
     label: 'LOT 번호, 출고번호 또는 품목코드',
@@ -71,7 +71,7 @@ export const goodsIssueQr = {
     intro:
       '자재를 분할 출고하면 분할 수량만큼 새로운 LOT이 생성됩니다. 전량 출고 시에는 기존 LOT을 사용합니다.',
     items: [
-      { term: '라벨 출력:', text: '라벨을 출력해 소포장에 부착합니다.' },
+      { term: '라벨 인쇄:', text: '라벨을 인쇄해 소포장에 부착합니다.' },
       { term: '입고 처리:', text: '소포장 라벨은 생산창고 입고 및 자재 투입 시 사용합니다.' },
       { term: '주의:', text: '기존 출고 QR코드는 생산창고 입고 시 계속 사용할 수 있습니다.' },
     ],
@@ -110,7 +110,7 @@ export const goodsIssueQr = {
     searchNone: '번호를 확인해 주세요.',
     searchInPrinted: (lotNo: string) => `이미 라벨을 인쇄한 LOT입니다(${lotNo}).`,
     searchInUnprinted: (lotNo: string) => `아직 라벨을 인쇄하지 않은 LOT입니다(${lotNo}).`,
-    showInPrinted: '재발행 탭에서 보기',
+    showInPrinted: '재인쇄 탭에서 보기',
     showInUnprinted: '발행 대기 탭에서 보기',
     loadFailedTitle: '소포장 라벨 목록을 불러오지 못했습니다.',
     loadFailedBody:
@@ -127,7 +127,7 @@ export const goodsIssueQr = {
   },
   bar: {
     awaiting: '라벨을 발행할 LOT을 선택해 주세요.',
-    awaitingReprint: '라벨을 다시 인쇄할 LOT을 선택해 주세요.',
+    awaitingReprint: '라벨을 재인쇄할 LOT을 선택해 주세요.',
     picked: (itemName: string, others: number, count: number) =>
       `${itemName}${others === 0 ? '' : ` 외 ${String(others)}품목`} ${String(count)}장 선택`,
     label: '작업',
@@ -154,11 +154,11 @@ export const goodsIssueQr = {
     bagValue: (qty: string, source: string, destination: string) =>
       `${qty}${source === '' ? '' : ` · ${source}`}${destination === '' ? '' : ` · 도착 창고 ${destination}`}`,
     parent: '기존 LOT 번호',
-    workOrders: '작업지시',
+    workOrders: 'W/O',
     remainBag: '부착할 곳',
     remainValue: (qty: string, source: string, location: string) =>
       `${location === '' ? '창고' : `${location} 위치`}에 남은 기존 LOT ${qty}${source === '' ? '' : ` (${source}에서 일부 분할)`}`,
-    lotSplitReason: '사유: LOT 분리',
+    lotSplitReason: '사유: LOT 분할',
     prev: '◀ 이전',
     next: '다음 ▶',
     page: (index: number, total: number) => `${String(index)} / ${String(total)}장`,
@@ -175,7 +175,7 @@ export const goodsIssueQr = {
     forbidden: '이 단말에는 라벨 발행 권한이 없습니다. 관리자에게 문의해 주세요.',
     issueFailed: (count: number, reason: string) =>
       `${String(count)}장은 발행하지 못했습니다${reason === '' ? '' : ` (${reason})`}.`,
-    showPrinted: '재발행 보기',
+    showPrinted: '재인쇄 보기',
     remainingHint: (count: number) =>
       ` 기존 LOT 잔량 라벨 ${String(count)}장은 이전 라벨을 제거하고 새 라벨을 부착해 주세요.`,
     remainingBesideHint: (count: number) =>
@@ -185,7 +185,7 @@ export const goodsIssueQr = {
     kindOf: (name: string, count: number | null): string =>
       count === null ? name : `${name} ${count.toLocaleString('ko-KR')}`,
     state: '상태',
-    states: { UNPRINTED: '미출력', PRINTED: '출력 완료' },
+    states: { UNPRINTED: '미인쇄', PRINTED: '인쇄 완료' },
     picked: (count: number): string => `${count.toLocaleString('ko-KR')}장 선택`,
     pickAll: '전체 선택',
     sort: (column: string): string => `${column} 순서 바꾸기`,
@@ -198,9 +198,9 @@ export const goodsIssueQr = {
     qty: '수량',
     splitAt: '분할 일시',
     issuedAt: '출고 일시',
-    lastIssuedAt: '최근 출력',
-    output: '출력',
-    unprinted: '미출력',
+    lastIssuedAt: '최근 인쇄',
+    output: '인쇄',
+    unprinted: '미인쇄',
     failed: '실패',
     printedTimes: (count: number): string => `${count.toLocaleString('ko-KR')}회`,
     preview: '라벨 미리보기',
@@ -208,11 +208,11 @@ export const goodsIssueQr = {
     item: '품목',
     parentLot: '기존 LOT',
     location: '보관 위치',
-    workOrder: '작업지시',
+    workOrder: 'W/O',
     searchNone: '검색 결과가 없습니다.',
     elsewhere: (state: string): string => `${state} 목록에 있습니다.`,
     showIn: (state: string): string => `${state} 목록 보기`,
     partial: (total: number, printed: number, failed: number): string =>
-      `${String(total)}장 중 ${String(printed)}장 인쇄, ${String(failed)}장 인쇄 실패. 프린터 연결과 용지를 확인한 뒤 미출력 목록에서 다시 발행해 주세요.`,
+      `${String(total)}장 중 ${String(printed)}장 인쇄, ${String(failed)}장 인쇄 실패. 프린터 연결과 용지를 확인한 뒤 미인쇄 목록에서 다시 발행해 주세요.`,
   },
 } as const;

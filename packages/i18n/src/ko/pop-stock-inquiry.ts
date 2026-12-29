@@ -133,10 +133,10 @@ export const popStockInquiry = {
 
   bar: {
     label: '재고 조회 작업',
-    awaiting: '라벨을 다시 출력할 LOT을 선택해 주세요.',
+    awaiting: '라벨을 재인쇄할 LOT을 선택해 주세요.',
     picked: (itemName: string, others: number, count: number): string =>
       `${itemName}${others === 0 ? '' : ` 외 ${String(others)}품목`} ${String(count)}장 선택`,
-    reprint: (count: number): string => `라벨 ${String(count)}장 재출력`,
+    reprint: (count: number): string => `라벨 ${String(count)}장 재인쇄`,
     target: (count: number): string => `LOT 라벨 ${String(count)}장`,
     worker: '작업자 사번을 확인해 주세요.',
     clear: '선택 해제',

@@ -268,16 +268,16 @@ export const warehouseLocation: Translated<typeof ko.warehouseLocation> = {
     alt: (locationCode: string, issueSeq: number): string =>
       `Nhãn ${locationCode} lượt ${String(issueSeq)}`,
     issue: 'Phát hành nhãn',
-    reissue: 'Phát hành lại',
+    reissue: 'In lại',
     download: 'Tải ảnh về',
     issued: 'Đã phát hành nhãn.',
   },
   labelIssue: {
-    title: 'Phát hành lại nhãn',
+    title: 'In lại nhãn',
     alreadyIssued: (count: number): string => `${String(count)} mục đã được phát hành.`,
-    reason: 'Lý do phát hành lại',
-    reasonPlaceholder: 'Hãy chọn lý do phát hành lại',
-    confirm: 'Phát hành lại',
+    reason: 'Lý do in lại',
+    reasonPlaceholder: 'Hãy chọn lý do in lại',
+    confirm: 'In lại',
   },
   labelPreview: {
     title: 'In nhãn',

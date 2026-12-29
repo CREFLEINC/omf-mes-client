@@ -123,16 +123,16 @@ export const erpOutbound = {
     serverReceiveOff: '이 서버는 ERP 수신이 꺼져 있어 공장 설정과 상관없이 받지 않습니다.',
     serverSendOff: '이 서버는 ERP 송신이 꺼져 있어 공장 설정과 상관없이 보내지 않습니다.',
     receiveNote:
-      '수신을 끄면 그 공장의 품목, BOM, 구매발주, 수주, ERP W/O 를 받지 않습니다. 공통코드, 거래처, 사원은 계속 받습니다.',
+      '수신을 끄면 그 공장의 품목, BOM, P/O, 수주, ERP W/O 를 받지 않습니다. 공통코드, 거래처, 사원은 계속 받습니다.',
     sendNote: '송신을 끄면 생산 실적을 포함한 그 공장의 송신이 ERP 로 나가지 않고 대기로 남습니다.',
     confirm: {
       receiveOnTitle: (plant: string): string => `${plant} 수신 켜기`,
       receiveOffTitle: (plant: string): string => `${plant} 수신 끄기`,
       sendOnTitle: (plant: string): string => `${plant} 송신 켜기`,
       sendOffTitle: (plant: string): string => `${plant} 송신 끄기`,
-      receiveOn: '켜면 받지 않고 남아 있던 품목, BOM, 구매발주, 수주, ERP W/O 를 다시 받습니다.',
+      receiveOn: '켜면 받지 않고 남아 있던 품목, BOM, P/O, 수주, ERP W/O 를 다시 받습니다.',
       receiveOff:
-        '끄면 이 공장의 품목, BOM, 구매발주, 수주, ERP W/O 를 ERP 에서 받지 않습니다. 공통코드, 거래처, 사원은 계속 받습니다.',
+        '끄면 이 공장의 품목, BOM, P/O, 수주, ERP W/O 를 ERP 에서 받지 않습니다. 공통코드, 거래처, 사원은 계속 받습니다.',
       sendOnHeld: (count: number): string =>
         `켜면 기다리던 송신 ${String(count)}건이 바로 ERP 로 나갑니다. 나간 송신은 되돌릴 수 없습니다.`,
       sendOn: '켜면 이 공장의 송신을 다시 ERP 로 보냅니다.',

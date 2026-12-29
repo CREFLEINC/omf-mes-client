@@ -26,7 +26,7 @@ export const emergencyWorkOrder = {
 
     materialRequestLink: '생산 창고 출고 화면으로 이동',
 
-    internalOrder: '긴급 W/O 는 ERP P/O 에 연결되지 않고 별도 관리번호로 발행됩니다.',
+    internalOrder: '긴급 W/O 는 ERP W/O 에 연결되지 않고 별도 관리번호로 발행됩니다.',
   },
 
   form: {
@@ -150,7 +150,7 @@ export const emergencyWorkOrder = {
     forbidden: '이 계정에는 긴급 발행 권한이 없습니다. 권한 담당자에게 요청하세요.',
 
     typeCodeUnknown:
-      '긴급 유형 값이 화면에 설정되지 않아 발행할 수 없습니다. 이대로 보내면 양산 작업지시가 만들어집니다. 담당자에게 알려 주세요.',
+      '긴급 유형 값이 화면에 설정되지 않아 발행할 수 없습니다. 이대로 보내면 양산 W/O가 만들어집니다. 담당자에게 알려 주세요.',
 
     notOpenYet:
       '긴급 발행은 아직 사용할 수 없습니다. 준비가 끝나면 안내드립니다. 급한 지시는 「W/O 전개·편성」에서 만들어 주세요.',

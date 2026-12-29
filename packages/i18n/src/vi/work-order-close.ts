@@ -6,10 +6,10 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
   breadcrumbRoot: 'Sản xuất',
   menuPath: 'Sản xuất › Đóng W/O',
   detailSummary: {
-    pane: 'Tóm tắt chi tiết đóng lệnh sản xuất',
-    closedPane: 'Chi tiết lệnh sản xuất đã đóng',
-    cancelledPane: 'Chi tiết lệnh sản xuất đã hủy',
-    loading: 'Đang tải chi tiết đóng lệnh sản xuất.',
+    pane: 'Tóm tắt chi tiết đóng W/O',
+    closedPane: 'Chi tiết W/O đã đóng',
+    cancelledPane: 'Chi tiết W/O đã hủy',
+    loading: 'Đang tải chi tiết đóng W/O.',
     selection: {
       title: 'Hãy chọn MES W/O để đóng.',
       description: 'Chọn một MES W/O trong danh sách ứng viên để xem tổng hợp chi tiết.',
@@ -43,8 +43,8 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     units: { percent: '%', count: 'mục' },
   },
   candidateList: {
-    pane: 'Danh sách lệnh sản xuất ứng viên đóng',
-    mixedPane: 'Danh sách lệnh sản xuất',
+    pane: 'Danh sách W/O ứng viên đóng',
+    mixedPane: 'Danh sách W/O',
     fields: {
       workOrderNo: 'Số MES W/O',
       plannedStart: 'Bắt đầu kế hoạch',
@@ -68,11 +68,11 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       WIP_INPUT_SHORTAGE: 'Thiếu nạp bán thành phẩm',
     },
     values: { missingItem: 'Không có tên hiển thị mặt hàng', unknown: '' },
-    loading: 'Đang tải danh sách lệnh sản xuất ứng viên đóng.',
+    loading: 'Đang tải danh sách W/O ứng viên đóng.',
     empty: {
-      title: 'Không có lệnh sản xuất ứng viên đóng.',
+      title: 'Không có W/O ứng viên đóng.',
       description: 'Hãy đổi điều kiện tra cứu rồi xem lại.',
-      beyondTitle: 'Trang hiện tại không có lệnh sản xuất ứng viên đóng.',
+      beyondTitle: 'Trang hiện tại không có W/O ứng viên đóng.',
       beyondDescription: 'Hãy về trang đầu hoặc trang trước rồi xem lại.',
     },
   },
@@ -80,7 +80,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     checkAll: 'Chọn tất cả trang này',
     check: (workOrderNo: string): string => `Chọn ${workOrderNo}`,
     checkedCount: (count: number): string => `Đã chọn ${String(count)}`,
-    pane: (count: number): string => `Lệnh sản xuất đã chọn: ${String(count)}`,
+    pane: (count: number): string => `W/O đã chọn: ${String(count)}`,
     columns: {
       workOrderNo: 'Số MES W/O',
       judgment: 'Đánh giá',
@@ -94,15 +94,15 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     },
     clear: 'Bỏ chọn',
     close: (count: number): string => `Đóng ${String(count)} lệnh`,
-    dialogTitle: (count: number): string => `Đóng ${String(count)} lệnh sản xuất`,
-    question: 'Đóng các lệnh sản xuất đã chọn?',
+    dialogTitle: (count: number): string => `Đóng ${String(count)} W/O`,
+    question: 'Đóng các W/O đã chọn?',
     commonInput: (under: number, over: number): string =>
       under > 0 && over > 0
         ? `Áp dụng chung cho ${String(under)} lệnh thiếu, ${String(over)} lệnh vượt`
         : under > 0
           ? `Áp dụng chung cho ${String(under)} lệnh thiếu`
           : `Áp dụng chung cho ${String(over)} lệnh vượt`,
-    remainderNote: 'Chỉ áp dụng cho lệnh thiếu',
+    remainderNote: 'Chỉ áp dụng cho W/O thiếu',
     states: {
       checking: 'Đang kiểm tra',
       ready: 'Có thể đóng',
@@ -111,7 +111,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     },
     excluded: (count: number): string =>
       `${String(count)} lệnh đang làm việc hoặc không kiểm tra được nên không đóng lần này.`,
-    nothing: 'Không có lệnh sản xuất nào có thể đóng.',
+    nothing: 'Không có W/O nào có thể đóng.',
     cancel: 'Hủy',
     running: (done: number, total: number): string =>
       `Đang đóng (${String(done)}/${String(total)})`,
@@ -127,26 +127,26 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       network: 'Không kết nối được máy chủ nên không đóng được.',
       other: 'Không đóng được.',
     },
-    failedNote: 'Lệnh chưa đóng được vẫn được chọn trong danh sách.',
+    failedNote: 'W/O chưa đóng được vẫn được chọn trong danh sách.',
     ok: 'Xác nhận',
   },
   closedCandidateList: {
-    pane: 'Danh sách lệnh sản xuất đã đóng',
-    loading: 'Đang tải danh sách lệnh sản xuất đã đóng.',
+    pane: 'Danh sách W/O đã đóng',
+    loading: 'Đang tải danh sách W/O đã đóng.',
     empty: {
-      title: 'Không có lệnh sản xuất nào đã đóng.',
+      title: 'Không có W/O nào đã đóng.',
       description: 'Hãy đổi điều kiện tra cứu rồi xem lại.',
-      beyondTitle: 'Trang hiện tại không có lệnh sản xuất đã đóng.',
+      beyondTitle: 'Trang hiện tại không có W/O đã đóng.',
       beyondDescription: 'Hãy về trang đầu hoặc trang trước rồi xem lại.',
     },
   },
   checkCandidateList: {
-    pane: 'Danh sách lệnh sản xuất cần kiểm tra',
-    loading: 'Đang tải danh sách lệnh sản xuất cần kiểm tra.',
+    pane: 'Danh sách W/O cần kiểm tra',
+    loading: 'Đang tải danh sách W/O cần kiểm tra.',
     empty: {
-      title: 'Không có lệnh sản xuất nào cần kiểm tra.',
+      title: 'Không có W/O nào cần kiểm tra.',
       description: 'Hãy đổi điều kiện tra cứu rồi xem lại.',
-      beyondTitle: 'Trang hiện tại không có lệnh sản xuất cần kiểm tra.',
+      beyondTitle: 'Trang hiện tại không có W/O cần kiểm tra.',
       beyondDescription: 'Hãy về trang đầu hoặc trang trước rồi xem lại.',
     },
   },
@@ -192,11 +192,11 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       'Không xác nhận được trạng thái đang thực hiện nên chưa bắt đầu tra cứu lần đầu được. Nếu tải lại trang vẫn vậy, hãy báo quản trị hệ thống.',
   },
   confirm: {
-    title: 'Đóng lệnh sản xuất',
-    question: 'Đóng lệnh sản xuất này?',
-    workOrderNo: 'Số lệnh sản xuất',
+    title: 'Đóng W/O',
+    question: 'Đóng W/O này?',
+    workOrderNo: 'Số W/O',
     irreversible:
-      'Sau khi đóng thì không hủy được việc đóng lệnh sản xuất, cũng không thêm kết quả hay sửa số lượng được. Hãy sửa số lượng trên POP «Công việc sản xuất» trước khi đóng.',
+      'Sau khi đóng thì không hủy được việc đóng W/O, cũng không thêm kết quả hay sửa số lượng được. Hãy sửa số lượng trên POP «Công việc sản xuất» trước khi đóng.',
     erp: {
       queued: 'Khi đóng, kết quả sản xuất được đăng ký ở trạng thái chờ gửi sang ERP.',
       menu: 'Tình trạng · lịch sử liên kết ERP',
@@ -212,14 +212,14 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     openLots: (count: number, lotNos: string): string =>
       `${String(count)} LOT chưa đóng (${lotNos}) sẽ giữ nguyên trạng thái.`,
     openLotsHeading: (count: number): string => `${String(count)} LOT chưa đóng`,
-    openLotsNote: 'Dù đóng lệnh sản xuất, các LOT dưới đây vẫn ở trạng thái chưa đóng.',
+    openLotsNote: 'Dù đóng W/O, các LOT dưới đây vẫn ở trạng thái chưa đóng.',
     openLotsChecking: 'Đang kiểm tra LOT đang thực hiện. Kiểm tra xong mới đóng được.',
     openLotsUnknown:
       'Chưa kiểm tra được LOT đang thực hiện. Dù đóng, LOT đang thực hiện vẫn giữ nguyên trạng thái.',
     uncheckedLots: (count: number): string =>
       `Còn ${String(count)} LOT chưa hoàn thành chưa kiểm tra được. Dù đóng, các LOT đó vẫn giữ nguyên trạng thái.`,
     cancel: 'Hủy',
-    confirm: 'Đóng lệnh sản xuất',
+    confirm: 'Đóng W/O',
   },
   closeSuccess: (workOrderNo: string, menuPath: string): string =>
     `Đã đóng ${workOrderNo}. Hãy xem kết quả gửi sang ERP ở ${menuPath}.`,
@@ -234,7 +234,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       'Chỉ tải được một phần danh sách lý do chênh lệch nên chưa chọn được. Hãy nhờ quản trị hệ thống kiểm tra danh sách lý do.',
   },
   status: {
-    pane: 'Trạng thái nhập khi đóng lệnh sản xuất',
+    pane: 'Trạng thái nhập khi đóng W/O',
     sessions: {
       label: 'Phiên làm việc đang chặn việc đóng',
       terminal: 'Máy',
@@ -254,7 +254,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     },
     loading: 'Đang kiểm tra điều kiện đóng.',
     notClosable:
-      'Không thể đóng lệnh sản xuất này ở trạng thái hiện tại. Chỉ đóng được lệnh đang thực hiện, tạm dừng hoặc đã hoàn thành, hãy kiểm tra trạng thái trong danh sách.',
+      'Không thể đóng W/O này ở trạng thái hiện tại. Chỉ đóng được W/O đang thực hiện, tạm dừng hoặc đã hoàn thành, hãy kiểm tra trạng thái trong danh sách.',
   },
   todo: {
     pane: 'Việc cần làm trước khi đóng',
@@ -397,7 +397,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     loading: 'Đang tải số lượng vật tư.',
     loadFailed: 'Không tải được số lượng vật tư. Hãy bấm thử lại.',
     chips: { needsCheck: 'Cần kiểm tra' },
-    lead: 'Sau khi chốt vật tư đã dùng, không thể sửa lệnh sản xuất này nữa và LOT vật tư sẽ được nối với LOT sản xuất. Không thể hoàn tác.',
+    lead: 'Sau khi chốt vật tư đã dùng, không thể sửa W/O này nữa và LOT vật tư sẽ được nối với LOT sản xuất. Không thể hoàn tác.',
     columns: {
       itemCode: 'Mã vật tư',
       itemName: 'Tên vật tư',
@@ -468,11 +468,11 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     },
     cancelled: {
       nothing: 'Không có vật tư cần xử lý.',
-      lead: 'Sau khi chốt vật tư đã dùng, số lượng trả lại và hủy được chốt và không thể sửa lệnh sản xuất này nữa. Lệnh sản xuất vẫn ở trạng thái đã hủy.',
+      lead: 'Sau khi chốt vật tư đã dùng, số lượng trả lại và hủy được chốt và không thể sửa W/O này nữa. W/O vẫn ở trạng thái đã hủy.',
     },
     notTarget: {
-      legacy: 'Lệnh sản xuất này được triển khai theo cách cũ nên không đối chiếu tiêu hao.',
-      tracking: 'Lệnh sản xuất liên kết hệ thống truy xuất nên không đối chiếu tiêu hao.',
+      legacy: 'W/O này được triển khai theo cách cũ nên không đối chiếu tiêu hao.',
+      tracking: 'W/O liên kết hệ thống truy xuất nên không đối chiếu tiêu hao.',
     },
     blockers: {
       openSession: (count: number): string =>
@@ -540,8 +540,8 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
         TRANSFER: 'Chuyển lệnh',
       },
       kindReceived: 'Nhận chuyển',
-      transferTo: (workOrderNo: string): string => `Lệnh nhận ${workOrderNo}`,
-      transferFrom: (workOrderNo: string): string => `Lệnh chuyển ${workOrderNo}`,
+      transferTo: (workOrderNo: string): string => `W/O nhận ${workOrderNo}`,
+      transferFrom: (workOrderNo: string): string => `W/O chuyển ${workOrderNo}`,
       empty: 'Chưa có mục điều chỉnh nào.',
       cancelled: 'Đã hủy bỏ',
       stockPosted: 'Đã trừ tồn kho',
@@ -555,7 +555,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       cancelOf: (kind: string, lot: string): string => `Hủy bỏ mục ${kind} ${lot}`,
     },
     adjust: {
-      workOrder: 'Lệnh SX',
+      workOrder: 'W/O SX',
       material: 'Vật tư',
       lot: 'LOT vật tư',
       process: 'Công đoạn',
@@ -576,7 +576,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
         title: 'Đăng ký trả tại xưởng',
         available: 'Lượng có thể trả',
         qty: (uom: string): string => `Số lượng trả (${uom})`,
-        hint: 'Tồn kho không thay đổi. Chỉ tính là trả lại trong tiêu hao của lệnh này. Nếu mang vật tư về kho, kho sẽ nhập trả.',
+        hint: 'Tồn kho không thay đổi. Chỉ tính là trả lại trong tiêu hao của W/O này. Nếu mang vật tư về kho, kho sẽ nhập trả.',
       },
       scrap: {
         title: 'Đăng ký hủy sau sử dụng',
@@ -618,7 +618,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
         inProcess: 'Kho bán thành phẩm',
         warehouse: (name: string): string => `Kho ban đầu (${name})`,
         inProcessOnly: 'Chưa xác định kho ban đầu nên chỉ có thể trả về kho bán thành phẩm.',
-        hint: 'Số lượng trả lại được trừ khỏi tiêu hao của lệnh sản xuất này và quay lại tồn kho.',
+        hint: 'Số lượng trả lại được trừ khỏi tiêu hao của W/O này và quay lại tồn kho.',
         loading: 'Đang tải số lượng có thể trả lại.',
         loadFailed: 'Không tải được số lượng có thể trả lại.',
       },
@@ -700,9 +700,9 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       unconvertible: 'Có lượng nạp không đổi được đơn vị',
       notTarget: {
         legacy:
-          'Lệnh này được phát theo cách cũ nên không đối chiếu lượng nạp bán thành phẩm. Khi chốt vật tư đã dùng, bán thành phẩm công đoạn trước được nối theo thứ tự sản xuất.',
+          'W/O này được phát theo cách cũ nên không đối chiếu lượng nạp bán thành phẩm. Khi chốt vật tư đã dùng, bán thành phẩm công đoạn trước được nối theo thứ tự sản xuất.',
         tracking:
-          'Lệnh liên kết hệ thống truy xuất không đối chiếu nạp bán thành phẩm, tự chốt vật tư đã dùng khi báo cáo đóng.',
+          'W/O liên kết hệ thống truy xuất không đối chiếu nạp bán thành phẩm, tự chốt vật tư đã dùng khi báo cáo đóng.',
       },
       blockerTitle: (qty: string): string => `Thiếu nạp bán thành phẩm ${qty}`,
       blockerDetail: (qty: string): string =>
@@ -710,7 +710,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       confirmAction: 'Xác nhận nạp bán thành phẩm',
       dialog: {
         title: 'Xác nhận nạp bán thành phẩm',
-        workOrder: 'Lệnh sản xuất',
+        workOrder: 'W/O',
         workOrderValue: (workOrderNo: string, process: string): string =>
           process === '' ? workOrderNo : `${workOrderNo}, công đoạn ${process}`,
         source: 'Bán thành phẩm',
@@ -744,7 +744,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
           `Tối đa còn lại ${remaining}, thiếu ${shortage}`,
         over: (remaining: string): string => `Vượt quá số lượng còn lại (còn ${remaining})`,
         reason: 'Lý do',
-        reasonHint: 'Chỉ đăng ký khi LOT này thực sự đã được nạp vào lệnh này. Tối đa 500 ký tự.',
+        reasonHint: 'Chỉ đăng ký khi LOT này thực sự đã được nạp vào W/O này. Tối đa 500 ký tự.',
         reasonTooLong: 'Lý do tối đa 500 ký tự.',
         reasonRequired: 'Hãy nhập lý do',
         nextNote: 'Sẽ xác nhận lại ở bước tiếp theo',
@@ -764,7 +764,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
         reason: 'Lý do',
         irreversibleTitle: 'Đã đăng ký thì không hủy được.',
         irreversible:
-          'Nếu nạp nhầm, phải điều chỉnh LOT bán thành phẩm đó ở màn hình tình trạng LOT, và phả hệ của lệnh này vẫn giữ lại.',
+          'Nếu nạp nhầm, phải điều chỉnh LOT bán thành phẩm đó ở màn hình tình trạng LOT, và phả hệ của W/O này vẫn giữ lại.',
         back: 'Quay lại',
         submit: 'Đăng ký',
       },
@@ -773,7 +773,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       failed: 'Không đăng ký được nạp bán thành phẩm. Hãy thử lại.',
     },
     errors: {
-      ALREADY_FINALIZED: 'Lệnh sản xuất này đã được chốt vật tư đã dùng.',
+      ALREADY_FINALIZED: 'W/O này đã được chốt vật tư đã dùng.',
       OPEN_SESSION_EXISTS: 'Còn phiên làm việc đang mở nên không thể chốt vật tư đã dùng.',
       FINAL_CLOSE_BLOCKED:
         'Số lượng vật tư không khớp, còn LOT vật tư chưa xác nhận nạp liệu hoặc kho chưa nhận vật tư trả lại nên không thể chốt vật tư đã dùng.',

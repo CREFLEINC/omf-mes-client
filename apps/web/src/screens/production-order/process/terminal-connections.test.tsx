@@ -187,7 +187,7 @@ describe('배포 연결 단말기 조회', () => {
     const table = await screen.findByRole('table');
     expect(table).toHaveTextContent('FT-1');
     expect(table).toHaveTextContent('연동 시스템');
-    expect(table).toHaveTextContent('공장 전체 작업지시');
+    expect(table).toHaveTextContent('공장 전체 W/O');
     expect(JSON.parse(screen.getByLabelText('켜짐').textContent ?? '')).toEqual({
       state: 'ok',
       summary: [c.terminalCount(1), 'FT-1 가동 중'],

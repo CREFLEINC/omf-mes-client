@@ -25,7 +25,7 @@ export const dispositionRequest: Translated<typeof ko.dispositionRequest> = {
     sourceCode: 'Nguồn gốc',
     stage: 'Trạng thái',
     keyword: 'Từ khóa',
-    lotNo: 'LOT No.',
+    lotNo: 'Số LOT',
     itemCode: 'Mã mặt hàng',
     itemName: 'Tên mặt hàng',
     qty: 'Số lượng',

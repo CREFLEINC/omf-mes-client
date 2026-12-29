@@ -9,7 +9,7 @@ export const documentProgress: Translated<typeof ko.documentProgress> = {
     detail: 'Chứng từ đã chọn',
   },
   documentTypes: {
-    PURCHASE_ORDER: 'Đơn mua hàng',
+    PURCHASE_ORDER: 'P/O',
     INBOUND_RECEIPT: 'Nhận hàng',
     GOODS_RECEIPT: 'Nhập kho',
     MATERIAL_ISSUE_REQUEST: 'Yêu cầu xuất kho',

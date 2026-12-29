@@ -1054,7 +1054,7 @@ describe('MaterialInputScanScreen — 공정 반제품 투입(피처 016)', () =
 
     const row = rowOf(WIP_LOT_NO);
     expect(within(row).getByText(t.wip.chip(10, '가공'))).toBeTruthy();
-    expect(screen.getByText('실적 100 · 투입 60 · 남은 수량 40 EA')).toBeTruthy();
+    expect(screen.getByText('실적 100 · 투입 60 · 잔량 40 EA')).toBeTruthy();
     expect(within(row).getByText(t.entered.pending)).toBeTruthy();
 
     await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0001{Enter}');
@@ -1090,7 +1090,7 @@ describe('MaterialInputScanScreen — 공정 반제품 투입(피처 016)', () =
     await waitFor(() => {
       expect(screen.getByLabelText(t.scanned.qtyLabel(WIP_LOT_NO))).toHaveProperty('value', '10');
     });
-    expect(screen.getByText('실적 100 · 투입 90 · 남은 수량 10 EA')).toBeTruthy();
+    expect(screen.getByText('실적 100 · 투입 90 · 잔량 10 EA')).toBeTruthy();
   });
 
   const rejectFirst = (): StubRoute => {

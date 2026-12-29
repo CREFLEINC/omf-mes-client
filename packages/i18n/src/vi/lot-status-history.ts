@@ -270,7 +270,7 @@ export const lotStatusHistory: Translated<typeof ko.lotStatusHistory> = {
       remaining: 'Số lượng còn lại',
       minus: (qtyWithUnit: string): string => `− ${qtyWithUnit}`,
       chainedNote:
-        'Nối tự động cũ là số lượng được nối theo thứ tự sản xuất khi quyết toán vật tư, ở các lệnh trước khi dùng quét đưa vào bán thành phẩm.',
+        'Nối tự động cũ là số lượng được nối theo thứ tự sản xuất khi quyết toán vật tư, ở các W/O trước khi dùng quét đưa vào bán thành phẩm.',
       producedOn: 'Ngày sản xuất',
       adjust: 'Điều chỉnh',
     },

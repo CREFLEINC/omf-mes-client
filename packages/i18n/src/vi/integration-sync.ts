@@ -30,7 +30,7 @@ export const integrationSync: Translated<typeof ko.integrationSync> = {
       'IF-ERP-ITEM-RECV': 'Mặt hàng',
       'IF-ERP-BP-RECV': 'Đối tác',
       'IF-ERP-BOM-RECV': 'BOM',
-      'IF-ERP-PO-RECV': 'Đơn mua hàng',
+      'IF-ERP-PO-RECV': 'P/O',
       'IF-ERP-SO-RECV': 'Đơn bán hàng',
       'IF-ERP-PRODORD-RECV': 'ERP W/O',
       'IF-WO-CLOSE-SEND': 'Kết quả sản xuất',

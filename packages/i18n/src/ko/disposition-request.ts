@@ -22,7 +22,7 @@ export const dispositionRequest = {
     sourceCode: '원천',
     stage: '상태',
     keyword: '검색어',
-    lotNo: 'LOT No.',
+    lotNo: 'LOT 번호',
     itemCode: '품목코드',
     itemName: '품목명',
     qty: '수량',

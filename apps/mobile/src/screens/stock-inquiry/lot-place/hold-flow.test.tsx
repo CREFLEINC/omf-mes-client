@@ -252,7 +252,7 @@ describe('PDA 자재 보류', () => {
     await user.click(screen.getByRole('button', { name: '기타' }));
     expect(submit()).toBeDisabled();
 
-    await user.type(screen.getByRole('textbox', { name: '메모' }), ' 상자가 젖어 있음 ');
+    await user.type(screen.getByRole('textbox', { name: '메모' }), ' 박스가 젖어 있음 ');
     await user.click(submit());
 
     await waitFor(() => {
@@ -260,7 +260,7 @@ describe('PDA 자재 보류', () => {
     });
     expect(server.holdRequests[0]?.body).toMatchObject({
       reasonCode: 'OTHER',
-      remarks: '상자가 젖어 있음',
+      remarks: '박스가 젖어 있음',
     });
   });
 

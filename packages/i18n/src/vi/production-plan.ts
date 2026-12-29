@@ -127,14 +127,14 @@ export const productionPlan: Translated<typeof ko.productionPlan> = {
     next: 'Sau',
   },
   result: {
-    pane: 'Lệnh sản xuất đã triển khai',
+    pane: 'W/O đã triển khai',
     heading: (planName: string) => `Kết quả triển khai ${planName}`,
     fallbackPlanName: (productionPlanId: number) => `Kế hoạch sản xuất ${String(productionPlanId)}`,
     loading: 'Đang tải kết quả triển khai',
     loadFailed: 'Không tải được kết quả triển khai.',
     ownerMismatch: 'Đã nhận về kết quả triển khai của kế hoạch khác.',
     retry: 'Thử lại',
-    empty: 'Chưa có lệnh sản xuất nào được tạo.',
+    empty: 'Chưa có W/O nào được tạo.',
     columns: {
       workOrderNo: 'Số W/O',
       operation: 'Công đoạn',
@@ -156,7 +156,7 @@ export const productionPlan: Translated<typeof ko.productionPlan> = {
 
   screen: {
     unselected: 'Hãy chọn ERP W/O trước.',
-    openProductionOrders: 'Đến danh sách lệnh sản xuất',
+    openProductionOrders: 'Đến danh sách W/O',
     loading: 'Đang tải ERP W/O',
     ownerMismatch: 'Đã nhận về chi tiết khác với ERP W/O đã yêu cầu.',
     loadFailed: 'Không tải được ERP W/O.',

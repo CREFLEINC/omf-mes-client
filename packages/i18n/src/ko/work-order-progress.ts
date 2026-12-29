@@ -145,7 +145,7 @@ export const workOrderProgress = {
     process: '공정',
     productionLine: '라인',
     equipment: '설비',
-    productionOrder: 'P/O',
+    productionOrder: 'ERP W/O',
     plannedPeriod: '계획 기간',
     period: (startAt: string, endAt: string): string => `${startAt} ~ ${endAt}`,
     remarks: '비고',

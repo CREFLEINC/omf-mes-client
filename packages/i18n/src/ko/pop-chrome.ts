@@ -28,8 +28,8 @@ export const popChrome = {
     count: (name: string, count: number): string => `${name}, 남은 작업 ${String(count)}건`,
   },
   workSteps: {
-    label: '진행 중인 작업지시',
-    toList: '작업지시 목록',
+    label: '진행 중인 W/O',
+    toList: 'W/O 목록',
     leftover: '남은 자재',
     tabs: {
       label: '생산 작업 입력',
@@ -101,8 +101,8 @@ export const popChrome = {
     editSaved: '바로가기를 저장했습니다.',
     listQty: (good: string, plan: string): string => `실적 ${good} / 계획 ${plan}`,
     listPlan: (plan: string): string => `계획 ${plan}`,
-    listEmpty: '해당하는 작업지시가 없습니다.',
-    listLabel: (status: string): string => `${status} 작업지시`,
+    listEmpty: '해당하는 W/O가 없습니다.',
+    listLabel: (status: string): string => `${status} W/O`,
     plannedStart: (start: string): string => `계획 시작 ${start}`,
     editPicked: (name: string): string => `${name}, 바로가기에 있음`,
   },
@@ -307,15 +307,15 @@ export const popChrome = {
     change: '작업자 변경',
   },
   workOrderCancelled: (workOrderNo: string): string =>
-    `${workOrderNo} 작업지시가 취소되어 작업지시 목록으로 돌아왔습니다.`,
+    `${workOrderNo} W/O가 취소되어 W/O 목록으로 돌아왔습니다.`,
   processGate: {
     denied: (process: string, feature: string, menuPath: string): string =>
       `이 단말은 ${process} 공정의 ${feature} 기능이 꺼져 있습니다. 관리자에게 관리웹 ${menuPath}에서 ${process} 공정의 ${feature} 기능을 켜 달라고 요청해 주세요.`,
     checkMapping: (menuPath: string): string =>
-      `계속 안 되면 관리자에게 관리웹 ${menuPath}에서 이 작업지시의 공정이 이 단말에 연결되어 있는지 확인을 요청해 주세요.`,
+      `계속 안 되면 관리자에게 관리웹 ${menuPath}에서 이 W/O의 공정이 이 단말에 연결되어 있는지 확인을 요청해 주세요.`,
     serverReason: (reason: string): string => `(사유: ${reason})`,
     deniedUnknownProcess: (feature: string, menuPath: string): string =>
-      `이 단말은 이 작업지시 공정의 ${feature} 기능이 꺼져 있습니다. 관리자에게 관리웹 ${menuPath}에서 해당 공정의 ${feature} 기능을 켜 달라고 요청해 주세요.`,
+      `이 단말은 이 W/O 공정의 ${feature} 기능이 꺼져 있습니다. 관리자에게 관리웹 ${menuPath}에서 해당 공정의 ${feature} 기능을 켜 달라고 요청해 주세요.`,
   },
   select: '선택',
 

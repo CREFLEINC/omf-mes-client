@@ -562,7 +562,7 @@ const typeQty = async (user: ReturnType<typeof userEvent.setup>, value: string) 
   const field = (await screen.findByLabelText(/출고 수량/)) as HTMLInputElement;
   // 자동 값이 들어오거나, 이미 찍은 LOT 이라 채우지 않는다는 알림이 뜰 때까지 기다린다(#2594).
   await waitFor(() =>
-    expect(field.value !== '' || screen.queryByText(/이미 찍은 봉지입니다/) !== null).toBe(true),
+    expect(field.value !== '' || screen.queryByText(/이미 찍은 소포장입니다/) !== null).toBe(true),
   );
   await user.clear(field);
   await user.type(field, value);
@@ -1002,7 +1002,7 @@ describe('자재 출고·피킹 화면', () => {
     const pick = await screen.findByRole('button', { name: /PK-2026-000077/ });
     const row = pick.closest('tr') as HTMLElement;
 
-    expect(row.querySelector('.pick-table__to')?.textContent).toBe('작업지시');
+    expect(row.querySelector('.pick-table__to')?.textContent).toBe('W/O');
     expect(row.querySelector('.pick-table__num')?.textContent).toBe('250EA');
   });
 
@@ -1451,7 +1451,7 @@ describe('자재 출고·피킹 화면', () => {
 
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
 
-    expect(await screen.findByText('분할 LOT 1개, POP 에서 라벨을 출력해 주세요')).toBeTruthy();
+    expect(await screen.findByText('분할 LOT 1개, POP 에서 라벨을 인쇄해 주세요')).toBeTruthy();
     const block = screen.getByRole('group', { name: '원래 LOT → 분할 LOT' });
     expect(within(block).getByText(SPLIT_LOT_NO)).toBeTruthy();
     expect(within(block).getByText(ORIGINAL_LOT_NO)).toBeTruthy();
@@ -1485,7 +1485,7 @@ describe('자재 출고·피킹 화면', () => {
     await screen.findByText('출고를 전송 대기에 저장했습니다');
     expect(
       screen.getByText(
-        '부분 출고한 라인은 전송 후 분할 LOT 이 생성됩니다. 전송되면 POP 에서 분할 LOT 라벨을 출력해 주세요.',
+        '부분 출고한 라인은 전송 후 분할 LOT 이 생성됩니다. 전송되면 POP 에서 분할 LOT 라벨을 인쇄해 주세요.',
       ),
     ).toBeTruthy();
     expect(screen.queryByText(SPLIT_LOT_NO)).toBeNull();
@@ -1503,7 +1503,7 @@ describe('자재 출고·피킹 화면', () => {
       pickedQty: 200,
     }),
   ];
-  const BUNDLE_NOTE = 'POP에서 묶음 라벨 2장을 출력해 대차에 부착해 주세요';
+  const BUNDLE_NOTE = 'POP에서 묶음 라벨 2장을 인쇄해 대차에 부착해 주세요';
 
   it('묶음 출고는 분할 LOT 안내 대신 품목 수만큼 묶음 라벨을 안내한다', async () => {
     const user = userEvent.setup();
@@ -1545,7 +1545,7 @@ describe('자재 출고·피킹 화면', () => {
 
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
 
-    expect(await screen.findByText('분할 LOT 1개, POP 에서 라벨을 출력해 주세요')).toBeTruthy();
+    expect(await screen.findByText('분할 LOT 1개, POP 에서 라벨을 인쇄해 주세요')).toBeTruthy();
     expect(screen.queryByText(/묶음 라벨/u)).toBeNull();
   });
 

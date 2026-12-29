@@ -2,13 +2,13 @@ import type { ko } from '../ko';
 import type { Translated } from './translated';
 
 export const poChangeReview: Translated<typeof ko.poChangeReview> = {
-  title: 'Quản trị xác nhận thay đổi P/O',
+  title: 'Quản trị xác nhận thay đổi ERP W/O',
   breadcrumbRoot: 'Sản xuất',
   panes: {
     list: 'Danh sách thông báo thay đổi',
     diff: 'Nội dung thay đổi',
-    workOrders: 'Lệnh sản xuất bị ảnh hưởng',
-    workOrdersCount: (count: number) => `Lệnh sản xuất bị ảnh hưởng: ${String(count)}`,
+    workOrders: 'W/O bị ảnh hưởng',
+    workOrdersCount: (count: number) => `W/O bị ảnh hưởng: ${String(count)}`,
     decision: 'Cách xử lý',
   },
   header: {
@@ -17,12 +17,12 @@ export const poChangeReview: Translated<typeof ko.poChangeReview> = {
   list: {
     loading: 'Đang tải thông báo thay đổi',
     loadFailed: 'Không tải được thông báo thay đổi',
-    empty: 'Không có thay đổi P/O nào cần xác nhận',
+    empty: 'Không có thay đổi ERP W/O nào cần xác nhận',
     emptyDescription: 'Khi ERP gửi thay đổi, chúng sẽ hiện ở đây.',
     selectRow: (productionOrderNo: string) => `Chọn ${productionOrderNo}`,
     fields: {
       receivedAt: 'Thời điểm nhận',
-      productionOrderNo: 'P/O',
+      productionOrderNo: 'ERP W/O',
       changedFields: 'Mục thay đổi',
       acknowledged: 'Xác nhận',
     },
@@ -50,7 +50,7 @@ export const poChangeReview: Translated<typeof ko.poChangeReview> = {
   workOrders: {
     loading: 'Đang tải W/O bị ảnh hưởng',
     loadFailed: 'Không tải được W/O bị ảnh hưởng',
-    empty: 'Chưa có W/O nào được triển khai từ P/O này',
+    empty: 'Chưa có W/O nào được triển khai từ ERP W/O này',
     fields: {
       workOrderNo: 'W/O',
       qty: 'Số lượng',
@@ -60,7 +60,7 @@ export const poChangeReview: Translated<typeof ko.poChangeReview> = {
       adjustQty: 'Số lượng điều chỉnh',
     },
     alreadyProduced: 'Đã sản xuất',
-    mismatchChip: 'Không khớp với P/O',
+    mismatchChip: 'Không khớp với ERP W/O',
     producedOverWarning: (produced: string, changed: string) =>
       `Đã sản xuất ${produced}. Nếu áp dụng thì kế hoạch (${changed}) sẽ nhỏ hơn kết quả.`,
     adjustHelp: 'Chỉ ghi số lượng lệnh mới cho W/O muốn áp dụng. Để trống thì W/O đó giữ nguyên.',
@@ -72,15 +72,15 @@ export const poChangeReview: Translated<typeof ko.poChangeReview> = {
   decision: {
     label: 'Cách xử lý',
     apply: 'Áp dụng thay đổi',
-    applyHint: 'Áp dụng số lượng đã thay đổi vào lệnh sản xuất.',
-    proceed: 'Giữ nguyên lệnh sản xuất',
+    applyHint: 'Áp dụng số lượng đã thay đổi vào W/O.',
+    proceed: 'Giữ nguyên W/O',
     proceedHint: 'Giữ số lượng hiện tại và ghi lại chỗ không khớp.',
     reasonLabel: 'Lý do',
     reasonRequired: 'Hãy nhập lý do tiếp tục',
     reasonTooLong: 'Lý do quá dài. Hãy nhập tối đa 500 ký tự',
-    proceedNote: 'Nếu tiếp tục, dấu không khớp với P/O sẽ lưu lại trên các W/O bị ảnh hưởng.',
+    proceedNote: 'Nếu tiếp tục, dấu không khớp với ERP W/O sẽ lưu lại trên các W/O bị ảnh hưởng.',
     applyWithoutAdjustment:
-      'Lệnh sản xuất không ghi số lượng điều chỉnh sẽ giữ nguyên, và W/O đó sẽ mang dấu không khớp với P/O. Nếu không có số lượng nào để điều chỉnh — như khi áp dụng việc dừng hoặc hủy — thì cứ tiến hành.',
+      'W/O không ghi số lượng điều chỉnh sẽ giữ nguyên, và W/O đó sẽ mang dấu không khớp với ERP W/O. Nếu không có số lượng nào để điều chỉnh — như khi áp dụng việc dừng hoặc hủy — thì cứ tiến hành.',
     submit: 'Xử lý',
     submitted: 'Đã lưu xử lý.',
   },
@@ -95,11 +95,11 @@ export const poChangeReview: Translated<typeof ko.poChangeReview> = {
   conflict: {
     title: 'ERP đã thay đổi lần nữa',
     description:
-      'Trong lúc bạn quyết định, ERP lại gửi thay đổi cho P/O này. Hãy tải lại và quyết định theo phần thay đổi mới.',
+      'Trong lúc bạn quyết định, ERP lại gửi thay đổi cho ERP W/O này. Hãy tải lại và quyết định theo phần thay đổi mới.',
     reload: 'Tải lại',
   },
   withdrawn: {
     cancelFollowUp:
-      'Việc hủy lệnh sản xuất sau khi áp dụng dừng hoặc hủy không đặt ở màn hình này. Hủy sẽ bỏ luôn cả suất LOT sản xuất đã phát trước nên phải kiểm tra và tiến hành theo từng trường hợp.',
+      'Việc hủy W/O sau khi áp dụng dừng hoặc hủy không đặt ở màn hình này. Hủy sẽ bỏ luôn cả suất LOT sản xuất đã phát trước nên phải kiểm tra và tiến hành theo từng trường hợp.',
   },
 };

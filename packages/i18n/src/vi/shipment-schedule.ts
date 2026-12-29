@@ -304,7 +304,7 @@ export const shipmentSchedule: Translated<typeof ko.shipmentSchedule> = {
     columns: {
       lineNo: 'Dòng',
       diff: 'Chênh lệch',
-      lot: 'LOT No.',
+      lot: 'Số LOT',
       qty: 'Số lượng',
       place: 'Vị trí',
       oqc: 'OQC',

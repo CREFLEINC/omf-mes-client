@@ -73,12 +73,12 @@ export const materialDefect = {
     heading: 'LOT sản xuất bị ảnh hưởng',
     caption: 'Danh sách LOT sản xuất bị ảnh hưởng',
     estimate:
-      'Ước tính theo lệnh sản xuất — toàn bộ LOT sản xuất của lệnh đã dùng vật tư này. Có thể rộng hơn các LOT thực sự sử dụng.',
+      'Ước tính theo W/O — toàn bộ LOT sản xuất của W/O đã dùng vật tư này. Có thể rộng hơn các LOT thực sự sử dụng.',
     genealogy:
-      'Ước tính theo thời điểm đưa vào — LOT sản xuất làm ra trước khi đưa LOT tiếp theo của cùng vật tư, cùng lệnh sản xuất.',
-    none: 'Không có lệnh sản xuất nào đã dùng vật tư này.',
+      'Ước tính theo thời điểm đưa vào — LOT sản xuất làm ra trước khi đưa LOT tiếp theo của cùng vật tư, cùng W/O.',
+    none: 'Không có W/O nào đã dùng vật tư này.',
     loading: 'Đang tải phạm vi ảnh hưởng.',
     loadFailed: 'Không tải được phạm vi ảnh hưởng.',
-    columns: { lotNo: 'LOT sản xuất', workOrderNo: 'Lệnh sản xuất', statusCode: 'Trạng thái' },
+    columns: { lotNo: 'LOT sản xuất', workOrderNo: 'W/O', statusCode: 'Trạng thái' },
   },
 };

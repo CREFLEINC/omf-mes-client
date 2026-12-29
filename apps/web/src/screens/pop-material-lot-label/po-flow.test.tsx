@@ -141,7 +141,7 @@ describe('P/O → 발주 품목 체크 → 출력', () => {
                 scope: 'field',
                 field: 'purchaseOrderLineId',
                 code: 'INVALID',
-                message: 'P/O 라인을 확인해 주세요',
+                message: 'P/O 품목을 확인해 주세요',
               },
             ],
           },

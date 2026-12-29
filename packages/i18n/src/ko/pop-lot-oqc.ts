@@ -125,7 +125,7 @@ export const popLotOqc = {
     columns: {
       lotNo: 'LOT',
       location: '위치',
-      available: '남은 수량',
+      available: '잔량',
       qty: '가져올 수량',
     },
     recommended: '추천',
@@ -154,12 +154,12 @@ export const popLotOqc = {
       `${qty} 덜 채웁니다. 저장 뒤 LOT 수량은 ${after}입니다`,
     summary: (removed: string, refilled: string): string => `불량 ${removed} 빼고 ${refilled} 채움`,
     box: {
-      sameWorkOrder: '같은 W/O의 불량 상자',
-      ofWorkOrder: (workOrderNo: string): string => `W/O ${workOrderNo} 불량 상자`,
+      sameWorkOrder: '같은 W/O의 불량 박스',
+      ofWorkOrder: (workOrderNo: string): string => `W/O ${workOrderNo} 불량 박스`,
       add: (box: string, now: string, after: string): string =>
         `뺀 제품을 ${box}에 담아 주세요. 지금 ${now}, 저장하면 ${after}입니다`,
-      create: '뺀 제품을 새 불량 상자에 담아 주세요',
-      write: (workOrderNo: string): string => `상자에 적을 W/O 번호는 ${workOrderNo}입니다`,
+      create: '뺀 제품을 새 불량 박스에 담아 주세요',
+      write: (workOrderNo: string): string => `박스에 적을 W/O 번호는 ${workOrderNo}입니다`,
       total: (box: string, qty: string): string => `${box}에 모두 ${qty}`,
     },
     ready: (after: string): string => `저장하면 바로 확정됩니다. 합격 수량 ${after}`,
@@ -178,12 +178,11 @@ export const popLotOqc = {
       OQC_NOT_ACCEPTED: 'OQC에 합격한 LOT이 아닙니다.',
       LOT_NOT_NORMAL: '정상 상태인 LOT이 아닙니다.',
       LOT_ON_HOLD: '보류 중인 LOT입니다.',
-      LOT_RESERVED: '남은 수량이 모두 출하나 출고에 잡혀 있습니다.',
+      LOT_RESERVED: '잔량이 모두 출하나 출고에 잡혀 있습니다.',
       IN_TRANSIT: '이동 중인 LOT입니다.',
       NO_STOCK: '남은 재고가 없는 LOT입니다.',
       WAREHOUSE_NOT_ALLOWED: '뺄 제품과 창고가 달라 가져올 수 없습니다.',
-      REFILL_QTY_EXCEEDED:
-        '그사이 남은 수량이 줄었습니다. 목록에서 지우고 라벨을 다시 스캔해 주세요.',
+      REFILL_QTY_EXCEEDED: '그사이 잔량이 줄었습니다. 목록에서 지우고 라벨을 다시 스캔해 주세요.',
     },
     problem: {
       qty: 'LOT에서 뺄 수량을 넣어 주세요. 뺄 제품이 없으면 0을 넣습니다',

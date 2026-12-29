@@ -46,8 +46,8 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
   },
   empty: {
     receiptTitle: 'Không có vật tư cấp phát.',
-    notQueriedTitle: 'Chưa chỉ định lệnh sản xuất.',
-    notQueriedHint: 'Vui lòng chọn lệnh sản xuất trong danh sách lệnh sản xuất.',
+    notQueriedTitle: 'Chưa chỉ định W/O.',
+    notQueriedHint: 'Vui lòng chọn W/O trong danh sách W/O.',
   },
   scan: {
     label: 'Số LOT vật tư hoặc mã khuôn',
@@ -71,7 +71,7 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
       earlierExpiry: (date: string, qty: string): string =>
         `Hãy dùng trước vật tư có hạn sử dụng sớm hơn. Hạn sử dụng ${date}, tồn kho ${qty}`,
       rejected: (reason: string, lotNo: string): string => `${reason} (${lotNo})`,
-      rejectedUnknown: 'LOT này không thể đưa vào lệnh sản xuất này.',
+      rejectedUnknown: 'LOT này không thể đưa vào W/O này.',
       failed: 'Không tra cứu được. Vui lòng quét lại.',
       offline: 'Mất kết nối nên không tra cứu được vật tư. Vui lòng quét lại khi có kết nối.',
       recorded: (item: string, qty: string): string => `Đưa vào ${item} ${qty}`,
@@ -120,8 +120,7 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
     done: 'Đã đăng ký xong toàn bộ vật tư',
     next: 'Vui lòng quét LOT vật tư tiếp theo',
     sending: 'Khi quét vật tư tiếp theo, vật tư này sẽ tự động được đăng ký',
-    workOrderMissing:
-      'Chưa chỉ định lệnh sản xuất. Vui lòng chọn lệnh sản xuất ở màn hình danh sách lệnh sản xuất',
+    workOrderMissing: 'Chưa chỉ định W/O. Vui lòng chọn W/O ở màn hình danh sách W/O',
     scan: 'Vui lòng quét LOT vật tư',
     record: (item: string): string => `Vui lòng đăng ký đưa vào ${item}`,
     recordMany: (count: number): string =>
@@ -132,12 +131,11 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
     reasons: {
       unavailable: 'Không xác nhận được quyền đưa vào. Vui lòng nhấn kiểm tra lại quyền đưa vào',
       unidentified:
-        'Chưa xác nhận được máy hoặc công đoạn của lệnh sản xuất. Vui lòng chọn lại lệnh sản xuất ở màn hình danh sách lệnh sản xuất rồi vào lại.',
+        'Chưa xác nhận được máy hoặc công đoạn của W/O. Vui lòng chọn lại W/O ở màn hình danh sách W/O rồi vào lại.',
       checking: 'Đang kiểm tra quyền đưa vào',
       qtyMissing: 'Còn vật tư chưa đăng ký. Vui lòng nhập lượng đưa vào rồi đăng ký, hoặc hủy quét',
       workerMissing: 'Vui lòng nhập mã nhân viên',
-      notStarted:
-        'Chỉ đưa vật tư vào lệnh sản xuất đã bắt đầu công việc. Hãy bắt đầu công việc trước',
+      notStarted: 'Chỉ đưa vật tư vào W/O đã bắt đầu công việc. Hãy bắt đầu công việc trước',
     },
     retry: 'Kiểm tra lại quyền đưa vào',
     goToProductionResult: 'Sang công việc sản xuất',

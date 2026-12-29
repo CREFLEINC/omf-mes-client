@@ -175,9 +175,9 @@ export const traceTree = {
     stages: {
       MATERIAL_LOT: '자재 LOT',
       SPLIT_LOT: '분할 LOT',
-      SEPARATED_LOT: '분리 LOT',
+      SEPARATED_LOT: '분할 생산 LOT',
       SPLIT_ORIGIN: '분할된 원래 LOT',
-      SEPARATED_ORIGIN: '분리된 원래 LOT',
+      SEPARATED_ORIGIN: '분할된 원래 생산 LOT',
       REFILLED_LOT: '제품을 받은 LOT',
       REFILL_SOURCE: '제품을 준 LOT',
       WORK_ORDER: 'W/O',
@@ -213,14 +213,14 @@ export const traceTree = {
       lineNo === null
         ? `부분 출고 분할 ${goodsIssueNo}`
         : `부분 출고 분할 ${goodsIssueNo} ${String(lineNo)}행`,
-    separatedNote: '생산 LOT 분리',
+    separatedNote: '생산 LOT 분할',
     refillNote: 'OQC에서 뺀 불량 수량을 채움',
     materialNote: (parts: string): string => parts,
     supplierLotNote: (no: string): string => `공급사 LOT ${no}`,
     iqc: (name: string): string => `IQC ${name}`,
     shipped: '출하',
     finalizeChips: { notFinalized: '정산 전', finalized: '정산 완료' },
-    blockedTitle: '아직 자재 정산을 하지 않은 작업지시가 있습니다',
+    blockedTitle: '아직 자재 정산을 하지 않은 W/O가 있습니다',
     blockedBody: (workOrders: string, forward: boolean): string =>
       forward
         ? `${workOrders} 자재 정산 후에 생산한 LOT 이 표시됩니다.`
@@ -235,10 +235,9 @@ export const traceTree = {
     caption: (title: string): string => title,
     locateHint: '행을 선택하면 LOT 계보에서 해당 LOT 까지 펼칩니다',
     openRow: (lotNo: string): string => `${lotNo} 계보에서 찾기`,
-    notFinalizedForward: '자재 정산 전 작업지시의 생산 LOT 은 포함하지 않습니다.',
-    notFinalizedBackward: '자재 정산 전 작업지시의 자재는 포함하지 않습니다.',
-    notFinalizedSerials:
-      '아직 자재 정산을 하지 않은 작업지시의 시리얼은 자재 정산 후에 표시됩니다.',
+    notFinalizedForward: '자재 정산 전 W/O의 생산 LOT 은 포함하지 않습니다.',
+    notFinalizedBackward: '자재 정산 전 W/O의 자재는 포함하지 않습니다.',
+    notFinalizedSerials: '아직 자재 정산을 하지 않은 W/O의 시리얼은 자재 정산 후에 표시됩니다.',
     forward: {
       lotNo: '제품 LOT',
       itemCode: '품목코드',

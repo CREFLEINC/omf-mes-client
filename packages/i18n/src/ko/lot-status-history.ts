@@ -225,13 +225,13 @@ export const lotStatusHistory = {
         `${goodsIssueNo}, ${String(lineNo)}행`,
     },
     productSplit: {
-      note: '생산 LOT 분리로 원래 LOT에서 분리한 LOT입니다.',
+      note: '생산 LOT 분할로 원래 LOT에서 분할한 LOT입니다.',
       unconfirmedChip: 'PDA 확인 전',
-      qty: '분리 수량',
-      at: '분리 일시',
+      qty: '분할 수량',
+      at: '분할 일시',
       atText: (at: string, terminal: string | null, worker: string | null): string =>
         [at, terminal, worker].filter((part) => part !== null && part !== '').join(', '),
-      location: '분리 위치',
+      location: '분할 위치',
       // ui-check-ignore: C-13 시안 W0301 확정 표기(창고 · 위치)
       locationText: (warehouseCode: string, locationCode: string): string =>
         `${warehouseCode} · ${locationCode}`, // ui-check-ignore: C-13 시안 W0301 확정 표기
@@ -264,10 +264,10 @@ export const lotStatusHistory = {
       byPathLegacy: (legacy: string): string => `, 이전 투입 ${legacy}`,
       chained: '이전 자동 연결',
       adjusted: '조정',
-      remaining: '남은 수량',
+      remaining: '잔량',
       minus: (qtyWithUnit: string): string => `− ${qtyWithUnit}`,
       chainedNote:
-        '이전 자동 연결은 반제품 투입 스캔을 쓰기 전 작업지시에서 자재 정산 때 생산 순서대로 연결된 수량입니다.',
+        '이전 자동 연결은 반제품 투입 스캔을 쓰기 전 W/O에서 자재 정산 때 생산 순서대로 연결된 수량입니다.',
       producedOn: '생산일',
       adjust: '조정',
     },
@@ -292,7 +292,7 @@ export const lotStatusHistory = {
     wipAdjust: {
       title: '반제품 조정',
       lot: '반제품 LOT',
-      remaining: '남은 수량',
+      remaining: '잔량',
       direction: '구분',
       decrease: '감소',
       increase: '증가',
@@ -300,11 +300,10 @@ export const lotStatusHistory = {
       reasonsLoading: '사유를 불러오는 중입니다.',
       reasonsFailed: '사유를 불러오지 못했습니다.',
       qty: (uom: string): string => (uom === '' ? '수량' : `수량 (${uom})`),
-      decreaseHint: (remaining: string): string => `남은 수량 ${remaining}까지 감소할 수 있습니다`,
+      decreaseHint: (remaining: string): string => `잔량 ${remaining}까지 감소할 수 있습니다`,
       increaseHint: (max: string): string =>
         `앞서 감소한 수량까지 증가할 수 있습니다 (최대 ${max})`,
-      overRemaining: (remaining: string): string =>
-        `남은 수량보다 많습니다 (남은 수량 ${remaining})`,
+      overRemaining: (remaining: string): string => `잔량보다 많습니다 (잔량 ${remaining})`,
       overIncrease: (max: string): string => `증가할 수 있는 수량보다 많습니다 (최대 ${max})`,
       memo: '메모',
       memoHint: '최대 500자',

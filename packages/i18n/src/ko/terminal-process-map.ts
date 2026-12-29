@@ -163,7 +163,7 @@ export const terminalProcessMap = {
       custom: '직접 고르기',
     },
     processRequired:
-      '설비를 선택한 POP 단말은 사용 공정을 선택해 주세요. 공정이 없으면 작업지시 목록이 표시되지 않습니다.',
+      '설비를 선택한 POP 단말은 사용 공정을 선택해 주세요. 공정이 없으면 W/O 목록이 표시되지 않습니다.',
     add: '공정 추가',
     nothingToAdd: '추가할 공정이 없습니다.',
     pickAll: '모두 선택',
@@ -190,7 +190,7 @@ export const terminalProcessMap = {
   flags: {
     canStartWork: '작업 시작',
     canCompleteWork: '작업 완료',
-    canCloseWorkOrder: '작업지시 마감',
+    canCloseWorkOrder: 'W/O 마감',
     canInputMaterial: '자재 투입',
     canInputResult: '실적 입력',
     canInputInspection: '검사 입력',

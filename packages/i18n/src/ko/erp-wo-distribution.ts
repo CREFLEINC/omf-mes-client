@@ -17,7 +17,7 @@ export const erpWoDistribution = {
   },
   summary: {
     planQty: '이번 계획 수량',
-    remainingQty: '남은 수량',
+    remainingQty: '잔량',
     noLine: '생산 라인 미선택',
     over: (prefix: string, limit: string, qty: string): string =>
       `${prefix}분배 수량이 ${limit}보다 ${qty} 많습니다.`,
@@ -168,7 +168,7 @@ export const erpWoDistribution = {
     apply: '분배안 적용',
     byOrder: 'ERP W/O별 분배 수량',
     count: (count: number): string => `${count}건`,
-    remainingQty: '남은 수량',
+    remainingQty: '잔량',
     undistributedQty: '미분배 수량',
     orderConditions: (label: string): string => `${label} 분배 조건`,
     planQty: '이번 계획 수량',

@@ -121,14 +121,14 @@ export const materialReturn = {
   relabel: {
     title: '받은 수량이 반납 라벨과 다릅니다',
     body: (count: number) =>
-      `생산 POP 반납 라벨과 받은 수량이 다른 LOT ${count}건입니다. 받은 수량으로 라벨을 다시 발행해 붙여 주세요.`,
-    print: '라벨 다시 발행',
-    printing: '발행 중…',
+      `생산 POP 반납 라벨과 받은 수량이 다른 LOT ${count}건입니다. 받은 수량으로 라벨을 재인쇄해 붙여 주세요.`,
+    print: '라벨 재인쇄',
+    printing: '인쇄 중…',
     later: '나중에 (재고 조회에서 재인쇄)',
-    printed: (count: number) => `받은 수량 라벨 ${count}장을 다시 발행했습니다.`,
+    printed: (count: number) => `받은 수량 라벨 ${count}장을 재인쇄했습니다.`,
     failed: (reason: string) =>
-      `라벨을 다시 발행하지 못했습니다. ${reason} 재고 조회에서 재인쇄해 주세요.`,
-    failedNoReason: '라벨을 다시 발행하지 못했습니다. 재고 조회에서 재인쇄해 주세요.',
+      `라벨을 재인쇄하지 못했습니다. ${reason} 재고 조회에서 재인쇄해 주세요.`,
+    failedNoReason: '라벨을 재인쇄하지 못했습니다. 재고 조회에서 재인쇄해 주세요.',
   },
   label: {
     title: (count: number) => `라벨이 없는 LOT ${count}건, 자재 LOT 라벨을 발행해 주세요`,
@@ -199,9 +199,9 @@ export const materialReturn = {
 
   pc: {
     scan: '반납할 자재 LOT 번호 스캔',
-    workOrder: '작업지시',
-    workOrderSearch: '작업지시 번호, 품목코드',
-    workOrderNo: '작업지시 번호',
+    workOrder: 'W/O',
+    workOrderSearch: 'W/O 번호, 품목코드',
+    workOrderNo: 'W/O 번호',
     line: '생산라인',
     productCode: '생산품목코드',
     productName: '생산품목명',
@@ -216,9 +216,9 @@ export const materialReturn = {
     issueQty: '출고 수량',
     returnable: '반납 가능',
     label: '라벨',
-    labelPrinted: '출력 완료',
-    labelUnprinted: '미출력',
-    awaitingWorkOrder: '작업지시를 선택하면 반납 가능한 LOT이 표시됩니다.',
+    labelPrinted: '인쇄 완료',
+    labelUnprinted: '미인쇄',
+    awaitingWorkOrder: 'W/O를 선택하면 반납 가능한 LOT이 표시됩니다.',
     lines: '반납할 LOT',
     lineCount: (count: number): string => `${count.toLocaleString('ko-KR')}건`,
     left: '잔량',

@@ -29,7 +29,7 @@ export const emergencyWorkOrder: Translated<typeof ko.emergencyWorkOrder> = {
 
     materialRequestLink: 'Đi tới màn hình xuất kho sản xuất',
 
-    internalOrder: 'W/O khẩn không gắn với P/O của ERP và được phát hành bằng số quản lý riêng.',
+    internalOrder: 'W/O khẩn không gắn với ERP W/O và được phát hành bằng số quản lý riêng.',
   },
 
   form: {
@@ -154,7 +154,7 @@ export const emergencyWorkOrder: Translated<typeof ko.emergencyWorkOrder> = {
     forbidden: 'Tài khoản này không có quyền phát hành khẩn. Hãy đề nghị người phụ trách quyền.',
 
     typeCodeUnknown:
-      'Giá trị loại khẩn chưa được đặt trên màn hình nên không phát hành được. Gửi như vậy sẽ tạo ra lệnh sản xuất hàng loạt. Hãy báo cho người phụ trách.',
+      'Giá trị loại khẩn chưa được đặt trên màn hình nên không phát hành được. Gửi như vậy sẽ tạo ra W/O hàng loạt. Hãy báo cho người phụ trách.',
 
     notOpenYet:
       'Phát hành khẩn hiện chưa dùng được. Khi chuẩn bị xong sẽ có thông báo. Lệnh gấp xin tạo ở màn hình «Triển khai · lập W/O».',

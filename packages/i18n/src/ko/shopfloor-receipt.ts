@@ -11,8 +11,8 @@ export const shopfloorReceipt = {
     hopper: '호퍼 잔량 실측',
   },
   issue: {
-    workOrder: (no: string) => `작업지시 ${no}`,
-    workOrderReceipt: '작업지시 자재 수령',
+    workOrder: (no: string) => `W/O ${no}`,
+    workOrderReceipt: 'W/O 자재 수령',
     scanLabel: '자재 LOT 라벨 또는 출고번호',
     scanPlaceholder: '자재 LOT 라벨을 스캔해 주세요',
     loading: '출고 전표를 불러오는 중입니다',

@@ -6,7 +6,7 @@ export const stockInquiry = {
     notFound: (code: string) => `등록되지 않은 LOT이나 위치입니다. 스캔한 번호: ${code}`,
   },
   search: {
-    label: '품목코드, 품목명, LOT No.',
+    label: '품목코드, 품목명, LOT 번호',
     notFound: (value: string) => `${value}에 맞는 품목이나 LOT이 없습니다`,
   },
   noWarehouse: '창고가 지정되지 않은 기기입니다. 관리웹 단말 관리 메뉴에서 창고를 지정해 주세요.',
@@ -62,7 +62,7 @@ export const stockInquiry = {
     head: {
       item: '품목',
       itemName: '품목명',
-      lotNo: 'LOT No.',
+      lotNo: 'LOT 번호',
     },
     lot: {
       noLot: '(LOT 없음)',
@@ -113,7 +113,7 @@ export const stockInquiry = {
     reasonsFailed: '보류 사유를 불러오지 못했습니다. 연결을 확인해 주세요.',
     remarksLabel: '메모 (선택)',
     remarksRequiredLabel: '메모',
-    remarksPlaceholder: '예: 상자가 젖어 있음',
+    remarksPlaceholder: '예: 박스가 젖어 있음',
     needReason: '보류 사유를 선택해 주세요',
     needRemarks: '기타 사유는 메모를 입력해 주세요',
     needConnection: '보류는 연결된 상태에서만 할 수 있습니다',

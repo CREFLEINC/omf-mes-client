@@ -97,7 +97,7 @@ it('미리 본 계획과 판을 그대로 실어 연기하고, 사유 없이는 
   expect(dialog.getByText('연기 제외 계획 1건')).toBeVisible();
   expect(dialog.getByText('작업 시작')).toBeVisible();
   expect(dialog.getByText('납기 초과, 자재 출고 완료')).toBeVisible();
-  expect(dialog.getByText(/해당 작업지시에 그대로 남습니다/)).toBeVisible();
+  expect(dialog.getByText(/해당 W\/O에 그대로 남습니다/)).toBeVisible();
   expect(calls[0]).toEqual({
     path: '/planning/production-plans/1:preview-postpone',
     idem: false,

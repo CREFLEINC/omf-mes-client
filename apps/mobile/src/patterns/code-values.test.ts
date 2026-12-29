@@ -25,7 +25,7 @@ const codeValue = (overrides: Record<string, unknown>) => ({
   codeValueId: 1,
   codeGroupId: 5,
   code: 'NO_PO',
-  codeName: '무발주',
+  codeName: '무P/O',
   displayOrder: 1,
   isActive: true,
   ...overrides,
@@ -99,7 +99,7 @@ describe('공통코드 조회', () => {
         match: (request) => new URL(request.url).pathname === '/mdm/code-values',
         respond: () =>
           jsonResponse({
-            items: [codeValue({ codeName: 'No PO', nameKo: '무발주 도착' })],
+            items: [codeValue({ codeName: 'No PO', nameKo: '무P/O 도착' })],
             page,
           }),
       },
@@ -108,7 +108,7 @@ describe('공통코드 조회', () => {
     const { result } = renderHookWithProviders(() => useCodeValues('G'), { fetch });
 
     await waitFor(() => {
-      expect(result.current.data?.[0]?.name).toBe('무발주 도착');
+      expect(result.current.data?.[0]?.name).toBe('무P/O 도착');
     });
   });
 
@@ -121,7 +121,7 @@ describe('공통코드 조회', () => {
         respond: () =>
           jsonResponse({
             items: [
-              codeValue({ codeName: 'No PO', nameKo: '무발주 도착', nameVi: 'Hang khong don' }),
+              codeValue({ codeName: 'No PO', nameKo: '무P/O 도착', nameVi: 'Hang khong don' }),
             ],
             page,
           }),
@@ -143,7 +143,7 @@ describe('공통코드 조회', () => {
         match: (request) => new URL(request.url).pathname === '/mdm/code-values',
         respond: () =>
           jsonResponse({
-            items: [codeValue({ codeName: 'No PO', nameKo: '무발주 도착', nameVi: null })],
+            items: [codeValue({ codeName: 'No PO', nameKo: '무P/O 도착', nameVi: null })],
             page,
           }),
       },

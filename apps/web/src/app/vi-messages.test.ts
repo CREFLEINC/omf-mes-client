@@ -202,7 +202,7 @@ describe('베트남어 이름 — 셸이 제 손으로 드는 것', () => {
     ).toEqual([]);
   });
 
-  const SAME_IN_BOTH_LANGUAGES = new Set(['BOM', 'ERP W/O']);
+  const SAME_IN_BOTH_LANGUAGES = new Set(['BOM', 'ERP W/O', 'P/O']);
 
   it('베트남어 이름이 한국어 이름을 베끼지 않았다', () => {
     expect(

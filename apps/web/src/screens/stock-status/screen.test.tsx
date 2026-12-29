@@ -154,7 +154,7 @@ const lotDetailRoute = (detail: LotDetailView): StubRoute => ({
 });
 
 const isTransactionDetailPath = (pathname: string): boolean =>
-  /^\/inventory\/transactions\/[^/]+\/[^/]+$/.test(pathname);
+  /^\/inventory\/transactions\/[^\/]+\/[^\/]+$/.test(pathname);
 
 const transactionDetailRequests = (requests: RecordedRequest[]): RecordedRequest[] =>
   requests.filter((request) => isTransactionDetailPath(request.url.pathname));

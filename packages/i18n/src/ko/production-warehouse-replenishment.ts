@@ -83,7 +83,7 @@ export const productionWarehouseReplenishment = {
     submit: '출고 요청',
     submitBlocked: '필수 항목을 입력해 주세요.',
     conflict:
-      '자재 창고에 남은 수량이 없어 요청하지 못했습니다. 다른 생산 창고의 보충 요청이 먼저 잡아 둔 수량은 가져올 수 없습니다. 그 수량이 필요하면 해당 요청을 취소하거나 잔량 마감해 주세요.',
+      '자재 창고에 잔량이 없어 요청하지 못했습니다. 다른 생산 창고의 보충 요청이 먼저 잡아 둔 수량은 가져올 수 없습니다. 그 수량이 필요하면 해당 요청을 취소하거나 잔량 마감해 주세요.',
     already: {
       title: '이미 요청한 품목이 있습니다',
       body: '같은 도착 창고로 요청해 아직 도착하지 않은 수량이 있습니다. 더 필요할 때만 요청해 주세요.',
@@ -99,10 +99,10 @@ export const productionWarehouseReplenishment = {
       request: (source: string, no: string, lines: number): string =>
         `${source} 출발 ${no} (${String(lines)}품목)`,
       shortage: (no: string, qty: string): string =>
-        `${no}: 자재 창고에 남은 수량까지만 요청했습니다(부족 ${qty}).`,
+        `${no}: 자재 창고에 잔량까지만 요청했습니다(부족 ${qty}).`,
       skippedTitle: '요청하지 않은 품목',
       skipped: (item: string, qty: string): string =>
-        `${item}: 요청 ${qty}, 자재 창고에 남은 수량이 없습니다.`,
+        `${item}: 요청 ${qty}, 자재 창고에 잔량이 없습니다.`,
       close: '닫기',
       showRequest: '요청 보기',
     },

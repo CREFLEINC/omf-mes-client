@@ -5,7 +5,7 @@ export const popDirectLotLabel = {
   tabs: {
     label: '보기',
     unprinted: '발행 대기',
-    printed: '재발행',
+    printed: '재인쇄',
   },
   search: {
     label: 'LOT 번호, 위치, 등록 번호 스캔',
@@ -48,7 +48,7 @@ export const popDirectLotLabel = {
   empty: {
     unprintedTitle: '라벨을 발행할 직접 등록 LOT이 없습니다.',
     unprintedBody: '재고 직접 등록이 반영되면 여기에 표시됩니다.',
-    printedTitle: '라벨을 출력한 직접 등록 LOT이 없습니다.',
+    printedTitle: '라벨을 인쇄한 직접 등록 LOT이 없습니다.',
     printedBody: '발행 대기에서 라벨을 발행하면 여기에 표시됩니다.',
     searchTitle: (tab: string) => `찾는 LOT이 ${tab} 탭에 없습니다.`,
     searchNone: '번호를 확인해 주세요.',
@@ -67,8 +67,8 @@ export const popDirectLotLabel = {
   },
   pc: {
     state: '상태',
-    unprinted: '미출력',
-    printed: '출력 완료',
+    unprinted: '미인쇄',
+    printed: '인쇄 완료',
     search: 'LOT 번호, 품목코드, 위치명, 등록번호',
     selectAll: '전체 선택',
     sort: (column: string): string => `${column} 순서로 정렬`,
@@ -77,17 +77,17 @@ export const popDirectLotLabel = {
     labelQty: '라벨 수량',
     registrationNo: '등록번호',
     postedAt: '등록 일시',
-    output: '출력',
+    output: '인쇄',
     failed: '실패',
-    lastIssuedAt: '최근 출력',
-    issueCount: '출력 횟수',
+    lastIssuedAt: '최근 인쇄',
+    issueCount: '인쇄 횟수',
     rows: (count: number): string => `${count.toLocaleString('ko-KR')}건`,
     picked: (count: number): string => `${count.toLocaleString('ko-KR')}장 선택`,
   },
 
   bar: {
     awaiting: '라벨을 발행할 LOT을 선택해 주세요.',
-    awaitingReprint: '라벨을 다시 인쇄할 LOT을 선택해 주세요.',
+    awaitingReprint: '라벨을 재인쇄할 LOT을 선택해 주세요.',
     picked: (itemName: string, others: number, count: number) =>
       `${itemName}${others === 0 ? '' : ` 외 ${String(others)}품목`} ${String(count)}장 선택`,
     label: '작업',

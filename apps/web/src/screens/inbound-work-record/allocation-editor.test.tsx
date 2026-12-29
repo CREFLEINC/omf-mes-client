@@ -138,7 +138,7 @@ describe('W-01-16 매칭 수정', () => {
     expect(within(dialog).getByText(te.errorsTitle)).toBeVisible();
     expect(
       within(dialog).getByText(
-        '0012/10: 한도를 초과했습니다. 입력 1,700, 한도 1,600 EA(발주 1,500 + 허용치 100 − 이전 입하 0)',
+        '0012/10: 한도를 초과했습니다. 입력 1,700, 한도 1,600 EA(P/O 1,500 + 허용치 100 − 이전 입하 0)',
       ),
     ).toBeVisible();
     const save = within(dialog).getByRole('button', { name: te.save });

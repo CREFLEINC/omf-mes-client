@@ -1,7 +1,7 @@
 export const popInspectionHistory = {
   title: 'Lịch sử kiểm tra',
 
-  search: 'Số lệnh xuất, số yêu cầu, LOT No.',
+  search: 'Số lệnh xuất, số yêu cầu, số LOT',
 
   list: {
     label: 'Danh sách kiểm tra',
@@ -36,7 +36,7 @@ export const popInspectionHistory = {
   lots: {
     label: 'Đánh giá LOT',
     no: 'No.',
-    lotNo: 'LOT No.',
+    lotNo: 'Số LOT',
     qty: 'Số lượng',
     judgment: 'Đánh giá',
     inspectedAt: 'Thời điểm kiểm tra',

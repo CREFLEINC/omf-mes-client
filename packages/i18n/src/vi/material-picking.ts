@@ -21,7 +21,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     change: 'Chọn lệnh khác',
     type: (name: string) => `Loại ${name}`,
     destination: (code: string) => `Nơi đến ${code}`,
-    directIssue: 'Xuất kho trực tiếp cho lệnh sản xuất',
+    directIssue: 'Xuất kho trực tiếp cho W/O',
     destinationLoading: 'Đang tải kho đến',
     destinationOffline: 'Không xác nhận được kho đến. Hãy kiểm tra kết nối.',
     destinationUnknown:
@@ -31,7 +31,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     noDay: 'Chưa có ngày',
     daysLate: (days: number) => `Trễ ${String(days)} ngày`,
     groupCount: (count: number) => `${String(count)} phiếu`,
-    toWorkOrder: 'Lệnh SX',
+    toWorkOrder: 'W/O SX',
     open: (no: string) => `Mở lệnh lấy hàng ${no}`,
   },
   lines: {
@@ -157,15 +157,16 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
   },
   outOfSequence: 'Còn LOT có thứ tự xuất trước sớm hơn. Vẫn lấy hàng được.',
   bag: {
-    duplicate: (lotNo: string): string => `Túi này đã được quét: ${lotNo}`,
-    heldBack: 'Chưa lưu được túi trước nên chưa chuyển sang túi mới. Vui lòng kiểm tra số lượng.',
+    duplicate: (lotNo: string): string => `Gói nhỏ này đã được quét: ${lotNo}`,
+    heldBack:
+      'Chưa lưu được gói nhỏ trước nên chưa chuyển sang gói nhỏ mới. Vui lòng kiểm tra số lượng.',
     total: (picked: string, requested: string): string =>
       `Tổng đã lấy ${picked} / Yêu cầu ${requested}`,
-    listTitle: 'Túi đã quét',
+    listTitle: 'Gói nhỏ đã quét',
     waiting: (count: number): string =>
-      `Đang xử lý túi trước. Số túi chờ xử lý tiếp: ${String(count)}`,
-    dropped: (lotNos: string): string => `Túi chưa được nhận. Vui lòng quét lại: ${lotNos}`,
-    unsaved: 'Có túi chưa lưu. Nhấn Ghi lấy hàng, hoặc quay lại thêm một lần nữa để bỏ.',
+      `Đang xử lý gói nhỏ trước. Số gói nhỏ chờ xử lý tiếp: ${String(count)}`,
+    dropped: (lotNos: string): string => `Gói nhỏ chưa được nhận. Vui lòng quét lại: ${lotNos}`,
+    unsaved: 'Có gói nhỏ chưa lưu. Nhấn Ghi lấy hàng, hoặc quay lại thêm một lần nữa để bỏ.',
     emptyFill: {
       noStock: (lotNo: string): string =>
         `LOT này không còn tồn kho nên chưa điền số lượng. Vui lòng kiểm tra đã lấy hàng chưa: ${lotNo}`,
@@ -369,7 +370,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     },
     choose: (no: string) => `Chọn hủy phiếu xuất ${no}`,
     itemKinds: (count: number) => `${String(count)} loại`,
-    facts: { no: 'Số phiếu xuất', issuedAt: 'Xuất lúc', to: 'Nơi đến', workOrder: 'Lệnh SX' },
+    facts: { no: 'Số phiếu xuất', issuedAt: 'Xuất lúc', to: 'Nơi đến', workOrder: 'W/O SX' },
     bundled: 'Xuất kho gộp',
     linesLoading: 'Đang tải mặt hàng đã xuất',
     linesFailed: 'Không xác nhận được mặt hàng đã xuất. Hãy kiểm tra kết nối.',

@@ -106,9 +106,9 @@ export const inboundWorkRecord = {
     editMatch: '연결 수정',
     matchLabel: 'P/O 연결 표',
     matchColumns: {
-      line: 'P/O 라인',
-      orderDate: '발주일',
-      ordered: '발주 수량',
+      line: 'P/O 품목',
+      orderDate: 'P/O 일자',
+      ordered: 'P/O 수량',
       previous: '이전 입하 수량',
       thisMatch: '이번 연결 수량',
       tolerance: '허용치',
@@ -119,7 +119,7 @@ export const inboundWorkRecord = {
     totalLabel: '합계',
     total: (sum: string, need: string, uom: string) => `${sum} / ${need} ${uom}`,
     excessChip: (qty: string) => `초과 ${qty}`,
-    openedAfterClose: '마감 후 생성된 초과분 발주',
+    openedAfterClose: '마감 후 생성된 초과분 P/O',
     lotsTitle: '자재 관리 LOT',
     lotsCount: (count: number) => `${String(count)}건`,
     check: {
@@ -136,7 +136,7 @@ export const inboundWorkRecord = {
     },
     lotsLabel: '자재 관리 LOT 표',
     lotColumns: {
-      lotNo: 'LOT No.',
+      lotNo: 'LOT 번호',
       qty: '수량',
       status: '상태',
     },
@@ -175,7 +175,7 @@ export const inboundWorkRecord = {
       tolerance: string,
       previous: string,
     ) =>
-      `${line}: 한도를 초과했습니다. 입력 ${qty}, 한도 ${limit} ${uom}(발주 ${ordered} + 허용치 ${tolerance} − 이전 입하 ${previous})`,
+      `${line}: 한도를 초과했습니다. 입력 ${qty}, 한도 ${limit} ${uom}(P/O ${ordered} + 허용치 ${tolerance} − 이전 입하 ${previous})`,
     overTotal: (sum: string, need: string, uom: string, diff: string) =>
       `연결 수량 합계(${sum} ${uom})가 연결할 수 있는 수량(${need} ${uom})보다 ${diff} 많습니다`,
     cancel: '취소',

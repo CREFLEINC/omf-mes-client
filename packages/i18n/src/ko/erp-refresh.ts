@@ -2,7 +2,7 @@ export const erpRefresh = {
   button: 'ERP 새로고침',
   busy: 'ERP 확인 중',
   targets: {
-    purchaseOrder: '구매발주',
+    purchaseOrder: 'P/O',
     productionOrder: 'ERP W/O',
     salesOrder: 'ERP S/O',
   },

@@ -61,7 +61,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
           },
           {
             to: '/logistics/inbound-excess',
-            label: '초과분 발주 연결',
+            label: '초과분 P/O 연결',
             labelVi: 'Liên kết phần vượt với P/O',
           },
           {
@@ -491,7 +491,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
           { to: '/system/erp-data/items', label: '품목', labelVi: 'Mặt hàng' },
           { to: '/system/erp-data/partners', label: '거래처', labelVi: 'Đối tác' },
           { to: '/system/erp-data/boms', label: 'BOM', labelVi: 'BOM' },
-          { to: '/system/erp-data/purchase-orders', label: '구매발주', labelVi: 'Đơn mua hàng' },
+          { to: '/system/erp-data/purchase-orders', label: 'P/O', labelVi: 'P/O' },
           { to: '/system/erp-data/sales-orders', label: '수주', labelVi: 'Đơn bán hàng' },
           { to: '/system/erp-data/production-orders', label: 'ERP W/O', labelVi: 'ERP W/O' },
         ],

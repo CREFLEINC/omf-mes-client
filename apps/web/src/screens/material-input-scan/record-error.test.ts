@@ -45,7 +45,7 @@ describe('describeRecordError', () => {
             scope: 'field',
             field: 'inputQty',
             code: 'WIP_QTY_EXCEEDED',
-            message: '남은 수량을 넘습니다 (남은 40)',
+            message: '잔량을 넘습니다 (남은 40)',
           },
         ],
         meta: { remainingQty: 40, producedQty: 100 },
@@ -53,10 +53,10 @@ describe('describeRecordError', () => {
     );
 
     expect(describeRecordError(error, 'EA')).toBe(
-      '남은 수량(40 EA)보다 많이 넣었습니다. 실적 100 중 60 은 이미 투입했습니다.',
+      '잔량(40 EA)보다 많이 넣었습니다. 실적 100 중 60 은 이미 투입했습니다.',
     );
     expect(describeRecordError(error)).toBe(
-      '남은 수량(40)보다 많이 넣었습니다. 실적 100 중 60 은 이미 투입했습니다.',
+      '잔량(40)보다 많이 넣었습니다. 실적 100 중 60 은 이미 투입했습니다.',
     );
   });
 
@@ -68,7 +68,7 @@ describe('describeRecordError', () => {
             scope: 'field',
             field: 'inputQty',
             code: 'WIP_QTY_EXCEEDED',
-            message: '남은 수량을 넘습니다 (남은 12)',
+            message: '잔량을 넘습니다 (남은 12)',
           },
         ],
         meta: { remainingQty: 12, producedQty: 60, chainedQty: 48, adjustedQty: 0 },
@@ -76,7 +76,7 @@ describe('describeRecordError', () => {
     );
 
     expect(describeRecordError(error, 'EA')).toBe(
-      '남은 수량(12 EA)보다 많이 넣었습니다. 실적 60 중 0 은 이미 투입했습니다.',
+      '잔량(12 EA)보다 많이 넣었습니다. 실적 60 중 0 은 이미 투입했습니다.',
     );
 
     const adjusted = new ApiRequestError(
@@ -86,14 +86,14 @@ describe('describeRecordError', () => {
       }),
     );
     expect(describeRecordError(adjusted)).toBe(
-      '남은 수량(20)보다 많이 넣었습니다. 실적 100 중 60 은 이미 투입했습니다.',
+      '잔량(20)보다 많이 넣었습니다. 실적 100 중 60 은 이미 투입했습니다.',
     );
   });
 
   it('US4-1 「자재 투입 스캔」 끔 공정 거절(400 STATE_LOCKED)은 서버 문구를 그대로 낸다', () => {
     for (const message of [
       '이 공정은 자재 투입 스캔을 쓰지 않습니다 — 출고된 자재로 매칭합니다',
-      '배포 전 작업지시라 반제품은 자재 정산 때 앞 공정에서 자동으로 잇습니다',
+      '배포 전 W/O라 반제품은 자재 정산 때 앞 공정에서 자동으로 잇습니다',
     ]) {
       const error = new ApiRequestError(
         normalizeApiError(400, {
@@ -112,13 +112,13 @@ describe('describeRecordError', () => {
             scope: 'field',
             field: 'workOrderId',
             code: 'STATE_LOCKED',
-            message: '자재 정산을 마친 작업지시라 투입할 수 없습니다',
+            message: '자재 정산을 마친 W/O라 투입할 수 없습니다',
           },
         ],
       }),
     );
 
-    expect(describeRecordError(error, 'EA')).toBe('자재 정산을 마친 작업지시라 투입할 수 없습니다');
+    expect(describeRecordError(error, 'EA')).toBe('자재 정산을 마친 W/O라 투입할 수 없습니다');
   });
 
   it('US6-4 투입 스캔 미사용 공정 투입 거절(400 STATE_LOCKED)도 서버 문구를 그대로 낸다', () => {
@@ -154,7 +154,7 @@ describe('describeRecordError', () => {
 });
 
 describe('describeRecordError — 피처 020 출고 안 된 LOT', () => {
-  const NOT_ISSUED = '투입할 수 없는 자재입니다 — 이 작업지시로 출고된 자재 LOT 이 아닙니다.';
+  const NOT_ISSUED = '투입할 수 없는 자재입니다 — 이 W/O로 출고된 자재 LOT 이 아닙니다.';
 
   it('US6-1 FR-021 출고 안 된 LOT 거절(400 lotId)은 서버 문구를 그대로 낸다', () => {
     const error = new ApiRequestError(

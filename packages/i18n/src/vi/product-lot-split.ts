@@ -180,7 +180,7 @@ export const productLotSplit = {
     notPrinted:
       'Đã tách xong nhưng chưa in nhãn. Chọn lần tách trong danh sách chờ xác nhận để in.',
     splitFailed: 'Không tách được. Hãy kiểm tra kết nối rồi nhấn lại.',
-    reprintFailed: 'Không phát hành lại được nhãn. Hãy kiểm tra kết nối rồi nhấn lại.',
+    reprintFailed: 'Không in lại được nhãn. Hãy kiểm tra kết nối rồi nhấn lại.',
     forbidden: 'Thiết bị này không có quyền in nhãn. Hãy báo quản lý.',
   },
 

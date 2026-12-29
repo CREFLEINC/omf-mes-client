@@ -242,7 +242,7 @@ describe('PopHomeScreen — 홈(#291)', () => {
         .map((tile) => tile.querySelector('.name')?.textContent);
 
     await waitFor(() => {
-      expect(tileNames()).toEqual(['작업지시 목록', '작업 이력']);
+      expect(tileNames()).toEqual(['W/O 목록', '작업 이력']);
     });
 
     await user.click(shortcuts().getByRole('button', { name: t.edit }));
@@ -250,7 +250,7 @@ describe('PopHomeScreen — 홈(#291)', () => {
     await user.click(shortcuts().getByRole('button', { name: '비가동 실적 입력' }));
     await user.click(shortcuts().getByRole('button', { name: t.editDone }));
 
-    expect(tileNames()).toEqual(['작업지시 목록', '비가동 실적 입력']);
+    expect(tileNames()).toEqual(['W/O 목록', '비가동 실적 입력']);
     expect(JSON.parse(window.localStorage.getItem('omf.pop.home.shortcuts') ?? 'null')).toEqual([
       '/pop/work-start',
       '/pop/downtime',
@@ -259,7 +259,7 @@ describe('PopHomeScreen — 홈(#291)', () => {
     await user.click(shortcuts().getByRole('button', { name: t.edit }));
     await user.click(shortcuts().getByRole('button', { name: t.editReset }));
     await user.click(shortcuts().getByRole('button', { name: t.editDone }));
-    expect(tileNames()).toEqual(['작업지시 목록', '작업 이력']);
+    expect(tileNames()).toEqual(['W/O 목록', '작업 이력']);
     expect(window.localStorage.getItem('omf.pop.home.shortcuts')).toBeNull();
   });
 });

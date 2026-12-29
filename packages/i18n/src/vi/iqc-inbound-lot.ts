@@ -52,7 +52,7 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
     },
     noJudgment: 'Chưa đánh giá',
     appliedNone: 'Không có',
-    noPackage: 'Không đóng gói',
+    noPackage: 'Không có gói nhỏ',
     lotStatus: {
       INSPECTION_PENDING: 'Chờ',
       NORMAL: 'Bình thường',

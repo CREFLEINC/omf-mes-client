@@ -62,7 +62,7 @@ export const pqcInspection = {
     confirmBlockedByTerminal:
       '이 단말은 이 공정의 검사 입력 권한이 없습니다. 단말 설정에서 권한을 부여해 주세요.',
     confirmSucceeded: '검사를 확정했습니다.',
-    noProductionResult: '이 작업지시의 생산 실적이 아직 없습니다. 실적을 먼저 등록해 주세요.',
+    noProductionResult: '이 W/O의 생산 실적이 아직 없습니다. 실적을 먼저 등록해 주세요.',
   },
 
   panel: {

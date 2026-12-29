@@ -301,9 +301,9 @@ describe('재고 조회', () => {
     mount();
     await screen.findByRole('table');
 
-    const search = screen.getByRole('searchbox', { name: '품목코드, 품목명, LOT No.' });
+    const search = screen.getByRole('searchbox', { name: '품목코드, 품목명, LOT 번호' });
 
-    expect(search).toHaveAttribute('placeholder', '품목코드, 품목명, LOT No.');
+    expect(search).toHaveAttribute('placeholder', '품목코드, 품목명, LOT 번호');
     expect(search.closest('.line-field')).not.toBeNull();
     expect(screen.queryByText('자재창고')).toBeNull();
   });

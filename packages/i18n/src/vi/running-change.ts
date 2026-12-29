@@ -5,7 +5,7 @@ export const runningChange: Translated<typeof ko.runningChange> = {
   title: 'Running change - Thay linh kiện',
 
   header: {
-    workOrderMissing: 'Không nhận được lệnh sản xuất nên không tải được vật tư đang đưa vào.',
+    workOrderMissing: 'Không nhận được W/O nên không tải được vật tư đang đưa vào.',
     unsynced: (count: number) => `Chờ gửi ${count} mục`,
   },
 
@@ -22,9 +22,9 @@ export const runningChange: Translated<typeof ko.runningChange> = {
 
   current: {
     loading: 'Đang tải vật tư đang đưa vào.',
-    empty: 'Lệnh sản xuất này chưa có vật tư đưa vào. Không có gì để thay.',
-    noWorkOrderTitle: 'Chưa nhận được lệnh sản xuất.',
-    noWorkOrder: 'Khi có lệnh sản xuất sẽ hiện vật tư đang đưa vào.',
+    empty: 'W/O này chưa có vật tư đưa vào. Không có gì để thay.',
+    noWorkOrderTitle: 'Chưa nhận được W/O.',
+    noWorkOrder: 'Khi có W/O sẽ hiện vật tư đang đưa vào.',
     occurredAt: 'Thời điểm nạp',
     fourMChangeMark: 'Hàng thay đổi 4M',
     moldSectionLabel: 'Thông tin khuôn',
@@ -94,7 +94,7 @@ export const runningChange: Translated<typeof ko.runningChange> = {
     checking: 'Đang kiểm tra quyền thay thế.',
     unavailable: 'Không kiểm tra được quyền thay thế. Lát nữa hãy thử lại.',
     unidentified:
-      'Chưa xác nhận được máy hoặc công đoạn của lệnh sản xuất này nên chưa đăng ký thay thế được. Hãy chọn lại lệnh sản xuất ở màn hình danh sách lệnh sản xuất rồi vào lại.',
+      'Chưa xác nhận được máy hoặc công đoạn của W/O này nên chưa đăng ký thay thế được. Hãy chọn lại W/O ở màn hình danh sách W/O rồi vào lại.',
   },
 
   retry: 'Thử lại',

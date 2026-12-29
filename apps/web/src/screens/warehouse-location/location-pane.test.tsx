@@ -96,7 +96,7 @@ describe('LocationPane', () => {
     });
 
     const bar = screen.getByRole('toolbar', { name: '선택한 위치' });
-    await user.click(within(bar).getByRole('button', { name: '라벨 출력' }));
+    await user.click(within(bar).getByRole('button', { name: '라벨 인쇄' }));
     expect(onPrintLabels).toHaveBeenCalledTimes(1);
     await user.click(within(bar).getByRole('button', { name: '선택 해제' }));
     expect(onSelectionChange).toHaveBeenCalledWith([]);

@@ -42,7 +42,7 @@ describe('배포 대상 상세', () => {
       await user.click(screen.getByRole('button', { name: 'WO-2 배포 상세' }));
       expect(scroll).toHaveBeenCalledWith({ block: 'start', inline: 'nearest', behavior: 'auto' });
       expect(scroll.mock.instances[0]).toBe(
-        screen.getByRole('region', { name: '선택 작업지시 배포 상세' }),
+        screen.getByRole('region', { name: '선택 W/O 배포 상세' }),
       );
     } finally {
       if (previous) Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', previous);

@@ -3,7 +3,7 @@ import { named } from '../named';
 import type { Translated } from './translated';
 
 export const workStart: Translated<typeof ko.workStart> = {
-  title: 'Danh sách lệnh sản xuất',
+  title: 'Danh sách W/O',
 
   worker: {
     title: 'Người làm',
@@ -15,7 +15,7 @@ export const workStart: Translated<typeof ko.workStart> = {
     cancel: 'Hủy',
     checking: 'Đang kiểm tra',
     empty: 'Chưa nhập mã nhân viên.',
-    emptyHint: 'Cần nhập mã nhân viên để chọn lệnh sản xuất.',
+    emptyHint: 'Cần nhập mã nhân viên để chọn W/O.',
     open: 'Nhập mã nhân viên',
     dialogTitle: 'Nhập mã nhân viên',
 
@@ -39,13 +39,13 @@ export const workStart: Translated<typeof ko.workStart> = {
     duplicate: 'Người này đã có trong danh sách.',
     otherPlant: 'Không thể thêm người của nhà máy khác.',
     failed: 'Không thay đổi được người làm. Vui lòng thử lại.',
-    loadFailed: 'Không tải được danh sách người làm. Vui lòng chọn lại lệnh sản xuất.',
+    loadFailed: 'Không tải được danh sách người làm. Vui lòng chọn lại W/O.',
     unknown: 'Chưa đăng ký tên',
     added: (workerNo: string): string => `Đã thêm người phụ ${workerNo}.`,
   },
 
   list: {
-    title: 'Lệnh sản xuất',
+    title: 'W/O',
     equipmentLabel: 'Thiết bị',
     defaultOption: (equipment: string): string => `Thiết bị mặc định: ${equipment}`,
     allOption: 'Tất cả thiết bị',
@@ -53,7 +53,7 @@ export const workStart: Translated<typeof ko.workStart> = {
     scopeEquipmentUnknown: 'Thiết bị của máy trạm',
 
     select: (workOrderNo: string): string => `Chọn ${workOrderNo}`,
-    caption: 'Lệnh sản xuất có thể thực hiện',
+    caption: 'W/O có thể thực hiện',
 
     status: {
       released: 'Chờ',
@@ -71,22 +71,20 @@ export const workStart: Translated<typeof ko.workStart> = {
     progress: (good: string, order: string, uom: string | null): string =>
       `${good} / ${order}${uom === null ? '' : ` ${uom}`}`,
 
-    empty: (equipment: string): string => `Không có lệnh sản xuất nào phát hành cho ${equipment}.`,
-    emptyHint: 'Chọn «Tất cả thiết bị» ở mục Thiết bị để xem lệnh của thiết bị khác.',
-    emptyOther: (equipment: string): string =>
-      `Không có lệnh sản xuất nào phát hành cho ${equipment}.`,
-    emptyAll: 'Không có lệnh sản xuất nào có thể thực hiện.',
-    loading: 'Đang tải lệnh sản xuất.',
-    loadError: 'Không tải được lệnh sản xuất. Vui lòng thử lại.',
+    empty: (equipment: string): string => `Không có W/O nào phát hành cho ${equipment}.`,
+    emptyHint: 'Chọn «Tất cả thiết bị» ở mục Thiết bị để xem W/O của thiết bị khác.',
+    emptyOther: (equipment: string): string => `Không có W/O nào phát hành cho ${equipment}.`,
+    emptyAll: 'Không có W/O nào có thể thực hiện.',
+    loading: 'Đang tải W/O.',
+    loadError: 'Không tải được W/O. Vui lòng thử lại.',
     retry: 'Thử lại',
 
-    kindLabel: 'Xem lệnh sản xuất',
+    kindLabel: 'Xem W/O',
     kindAll: 'Tất cả',
     kindEmergency: 'Khẩn',
-    emergencyScope: 'Lệnh khẩn của mọi thiết bị.',
-    emergencyEmpty: 'Không có lệnh sản xuất khẩn.',
-    emergencyEmptyHint:
-      'Lệnh sản xuất khẩn được phát hành tại «Phát hành lệnh khẩn» trên Web quản trị.',
+    emergencyScope: 'W/O khẩn của mọi thiết bị.',
+    emergencyEmpty: 'Không có W/O khẩn.',
+    emergencyEmptyHint: 'W/O khẩn được phát hành tại «Phát hành W/O khẩn» trên Web quản trị.',
 
     equipmentUnknown:
       'Không xác nhận được thiết bị của máy trạm này. Chọn «Tất cả thiết bị» ở mục Thiết bị để tiếp tục.',
@@ -97,23 +95,23 @@ export const workStart: Translated<typeof ko.workStart> = {
   },
 
   selection: {
-    title: 'Lệnh sản xuất đã chọn',
-    workOrder: 'Lệnh sản xuất',
+    title: 'W/O đã chọn',
+    workOrder: 'W/O',
     remaining: 'Còn lại',
     process: 'Công đoạn',
     plannedStart: 'Bắt đầu theo kế hoạch',
     equipment: 'Thiết bị',
-    emptyTitle: 'Hãy chọn lệnh sản xuất',
-    emptyHint: 'Chạm vào lệnh muốn bắt đầu ở danh sách bên trái.',
+    emptyTitle: 'Hãy chọn W/O',
+    emptyHint: 'Chạm vào W/O muốn bắt đầu ở danh sách bên trái.',
     terminalEquipment: 'Thiết bị máy trạm',
-    assignedEquipment: 'Thiết bị theo lệnh',
+    assignedEquipment: 'Thiết bị theo W/O',
     releasedAt: 'Phát hành',
     bypassTitle: 'Chưa phân bổ · Bỏ qua kiểm soát kiểm tra định kỳ',
     bypassTitleAssigned: 'Bỏ qua kiểm soát kiểm tra định kỳ',
-    bypassBody: 'Lệnh sản xuất khẩn tiến hành không cần phân bổ và kiểm tra định kỳ trước khi làm.',
+    bypassBody: 'W/O khẩn tiến hành không cần phân bổ và kiểm tra định kỳ trước khi làm.',
 
     otherEquipment: (equipment: string): string =>
-      `Thiết bị theo kế hoạch của lệnh này là ${equipment}. Vẫn có thể bắt đầu trên thiết bị này.`,
+      `Thiết bị theo kế hoạch của W/O này là ${equipment}. Vẫn có thể bắt đầu trên thiết bị này.`,
     shiftMismatch: (shift: string, range: string): string =>
       `Giờ kế hoạch không khớp với giờ ca ${shift} (${range}). Hãy kiểm tra giờ làm việc.`,
   },
@@ -131,16 +129,16 @@ export const workStart: Translated<typeof ko.workStart> = {
   },
 
   previousWorkOrder: {
-    title: (workOrderNo: string): string => `Đóng lệnh trước ${workOrderNo}`,
-    lead: 'Hãy đóng lệnh sản xuất trước. Đóng xong, công việc đã chọn sẽ bắt đầu.',
+    title: (workOrderNo: string): string => `Đóng W/O trước ${workOrderNo}`,
+    lead: 'Hãy đóng W/O trước. Đóng xong, công việc đã chọn sẽ bắt đầu.',
     confirm: 'Đóng và bắt đầu',
     startAnyway: 'Bắt đầu mà không đóng',
-    closed: (workOrderNo: string): string => `Đã đóng lệnh sản xuất ${workOrderNo}.`,
-    openTitle: 'Kiểm tra lệnh trước',
+    closed: (workOrderNo: string): string => `Đã đóng W/O ${workOrderNo}.`,
+    openTitle: 'Kiểm tra W/O trước',
     notAllowed: (workOrderNo: string): string =>
-      `Lệnh trước ${workOrderNo} của cùng thiết bị chưa được đóng. Máy này không đóng được, hãy báo cho quản lý.`,
+      `W/O trước ${workOrderNo} của cùng thiết bị chưa được đóng. Máy này không đóng được, hãy báo cho quản lý.`,
     pendingResults: (workOrderNo: string): string =>
-      `Lệnh trước ${workOrderNo} còn kết quả chưa gửi nên chưa đóng được. Hãy mở lệnh đó, gửi kết quả rồi đóng.`,
+      `W/O trước ${workOrderNo} còn kết quả chưa gửi nên chưa đóng được. Hãy mở W/O đó, gửi kết quả rồi đóng.`,
   },
 
   shiftWarning: {
@@ -153,8 +151,8 @@ export const workStart: Translated<typeof ko.workStart> = {
     titleEquipment: 'Kiểm tra thiết bị kế hoạch',
     titleLine: 'Kiểm tra dây chuyền sản xuất',
     otherEquipment: (equipment: string): string => `Thiết bị theo kế hoạch là ${equipment}.`,
-    otherEquipmentUnnamed: 'Lệnh này được lên kế hoạch cho thiết bị khác.',
-    otherLine: 'Lệnh này được lên kế hoạch cho dây chuyền sản xuất khác.',
+    otherEquipmentUnnamed: 'W/O này được lên kế hoạch cho thiết bị khác.',
+    otherLine: 'W/O này được lên kế hoạch cho dây chuyền sản xuất khác.',
     question: (equipment: string): string =>
       `Bắt đầu công việc trên thiết bị ${equipment} của máy trạm này?`,
     questionHere: 'Bắt đầu công việc trên máy trạm này?',
@@ -170,7 +168,7 @@ export const workStart: Translated<typeof ko.workStart> = {
 
   remaining: {
     worker: 'Vui lòng nhập mã nhân viên',
-    select: 'Vui lòng chọn lệnh sản xuất',
+    select: 'Vui lòng chọn W/O',
     ready: 'Có thể bắt đầu công việc',
     resume: 'Có thể tiếp tục lại công việc đã tạm dừng',
     continue: 'Có thể làm tiếp công việc đang thực hiện',
@@ -190,9 +188,9 @@ export const workStart: Translated<typeof ko.workStart> = {
     deniedProcess: (processName: string): string =>
       `Máy trạm chưa có quyền bắt đầu công việc ${processName} nên không thể tiếp tục. Vui lòng yêu cầu quản trị viên ánh xạ công đoạn cho máy trạm`,
     notStartedElsewhere:
-      'Lệnh sản xuất chưa bắt đầu. Sau khi bắt đầu ở máy trạm có quyền bắt đầu công việc, máy trạm này có thể làm tiếp',
+      'W/O chưa bắt đầu. Sau khi bắt đầu ở máy trạm có quyền bắt đầu công việc, máy trạm này có thể làm tiếp',
     heldElsewhere:
-      'Lệnh sản xuất đang tạm dừng. Sau khi tiếp tục lại ở máy trạm có quyền bắt đầu công việc, máy trạm này có thể làm tiếp',
+      'W/O đang tạm dừng. Sau khi tiếp tục lại ở máy trạm có quyền bắt đầu công việc, máy trạm này có thể làm tiếp',
     unavailable: 'Không xác nhận được quyền của máy trạm. Vui lòng bấm Kiểm tra lại',
     retry: 'Kiểm tra lại',
 
@@ -200,20 +198,19 @@ export const workStart: Translated<typeof ko.workStart> = {
   },
 
   closing: {
-    fulfilled:
-      'Lệnh sản xuất này đã hoàn tất đăng ký sản lượng. Vui lòng kết thúc lệnh trên Web quản trị.',
+    fulfilled: 'W/O này đã hoàn tất đăng ký sản lượng. Vui lòng kết thúc W/O trên Web quản trị.',
     fulfilledWithOpenSession:
-      'Đã hoàn tất đăng ký sản lượng nhưng vẫn còn công việc đang làm. Vui lòng hoàn tất công việc đang làm rồi kết thúc lệnh sản xuất trên Web quản trị.',
+      'Đã hoàn tất đăng ký sản lượng nhưng vẫn còn công việc đang làm. Vui lòng hoàn tất công việc đang làm rồi kết thúc W/O trên Web quản trị.',
     fulfilledHere: (screen: string): string =>
-      `Lệnh sản xuất này đã hoàn tất đăng ký sản lượng. Vui lòng kết thúc lệnh tại màn hình ${screen}.`,
+      `W/O này đã hoàn tất đăng ký sản lượng. Vui lòng kết thúc W/O tại màn hình ${screen}.`,
     fulfilledHereWithOpenSession: (screen: string): string =>
-      `Đã hoàn tất đăng ký sản lượng nhưng vẫn còn công việc đang làm. Vui lòng hoàn tất công việc đang làm rồi kết thúc lệnh sản xuất tại màn hình ${screen}.`,
+      `Đã hoàn tất đăng ký sản lượng nhưng vẫn còn công việc đang làm. Vui lòng hoàn tất công việc đang làm rồi kết thúc W/O tại màn hình ${screen}.`,
   },
 
   resume: {
     sessionNotFound:
       'Không tìm thấy bản ghi công việc đã tạm dừng nên không thể tiếp tục lại. Vui lòng liên hệ quản trị viên',
-    sessionLookupFailed: 'Không xác nhận được công việc đang làm. Vui lòng chọn lại lệnh sản xuất',
+    sessionLookupFailed: 'Không xác nhận được công việc đang làm. Vui lòng chọn lại W/O',
     checking: 'Đang kiểm tra công việc đang làm',
   },
 
@@ -221,7 +218,7 @@ export const workStart: Translated<typeof ko.workStart> = {
     started: (workOrderNo: string): string => `Đã bắt đầu sản xuất ${workOrderNo}.`,
     resumed: (workOrderNo: string): string => `Đã tiếp tục lại ${workOrderNo}.`,
     restarted: (workOrderNo: string): string => `Đã bắt đầu lại ${workOrderNo}.`,
-    conflict: 'Trạng thái lệnh sản xuất đã thay đổi. Đang tải lại danh sách.',
+    conflict: 'Trạng thái W/O đã thay đổi. Đang tải lại danh sách.',
     notOpened:
       'Kết quả kiểm tra đã được ghi nhận nhưng công việc chưa bắt đầu. Vui lòng bấm lại Bắt đầu sản xuất.',
     startFailed: 'Không bắt đầu được công việc. Vui lòng kiểm tra kết nối rồi bấm lại.',

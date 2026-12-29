@@ -5,7 +5,7 @@ export const erpRefresh: Translated<typeof ko.erpRefresh> = {
   button: 'Làm mới ERP',
   busy: 'Đang kiểm tra ERP',
   targets: {
-    purchaseOrder: 'Đơn mua hàng',
+    purchaseOrder: 'P/O',
     productionOrder: 'ERP W/O',
     salesOrder: 'ERP S/O',
   },
