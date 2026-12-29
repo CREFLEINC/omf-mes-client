@@ -1,8 +1,10 @@
 import { messages } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
+import { useCallback, useMemo } from 'react';
 
 import { useApiClient } from '../../../patterns/api-context';
 import { fetchAllPages } from '../../../patterns/fetch-all-pages';
+import { localName } from '../../../patterns/master-name';
 import { PLANT_UTC_OFFSET, plantToday } from '../../../patterns/plant-time';
 import { runRequest } from '../../../patterns/request';
 import { shiftPlanMonth } from './board-period';
@@ -26,7 +28,17 @@ export interface ProcessLineIds {
 
 interface LineProcess {
   lineId: number;
-  processId: number;
+  processId: number | null;
+}
+
+interface LineEquipment extends LineProcess {
+  tonnage: number | null;
+}
+
+interface NamedLine {
+  productionLineId: number;
+  lineName: string;
+  nameVi?: string | null;
 }
 
 const processLineIdsOf = (
@@ -37,7 +49,7 @@ const processLineIdsOf = (
   const own = new Set<number>();
   const other = new Set<number>();
   for (const { lineId, processId } of lineProcesses)
-    (processIds.includes(processId) ? own : other).add(lineId);
+    if (processId !== null) (processIds.includes(processId) ? own : other).add(lineId);
   return { own, other };
 };
 
@@ -49,7 +61,10 @@ const withLineType = (
   if (lineProcesses === undefined || processTypes === undefined) return lines;
   const injectionLines = new Set(
     lineProcesses
-      .filter(({ processId }) => processTypes.get(processId) === INJECTION_PROCESS_TYPE)
+      .filter(
+        ({ processId }) =>
+          processId !== null && processTypes.get(processId) === INJECTION_PROCESS_TYPE,
+      )
       .map(({ lineId }) => lineId),
   );
   return lines.map((line) => ({
@@ -88,6 +103,60 @@ export const orderLines = (
   ];
 };
 
+const useLineEquipments = (plantId: number | null) => {
+  const { client } = useApiClient();
+  return useQuery({
+    queryKey: ['equipments', 'line-equipments', plantId],
+    enabled: plantId !== null,
+    staleTime: Infinity,
+    queryFn: async ({ signal }): Promise<LineEquipment[]> => {
+      const { items } = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/equipments', {
+            params: { query: { plantId: plantId ?? 0, page, size } },
+            signal,
+          }),
+        ),
+      );
+      return items.flatMap(({ processId, productionLineId, tonnage }) =>
+        productionLineId == null
+          ? []
+          : [{ lineId: productionLineId, processId: processId ?? null, tonnage: tonnage ?? null }],
+      );
+    },
+  });
+};
+
+export const lineTonnageTexts = (
+  equipments: readonly Pick<LineEquipment, 'lineId' | 'tonnage'>[],
+): ReadonlyMap<number, string> => {
+  const byLine = new Map<number, Set<number>>();
+  for (const { lineId, tonnage } of equipments)
+    if (tonnage !== null) byLine.set(lineId, (byLine.get(lineId) ?? new Set()).add(tonnage));
+  return new Map(
+    [...byLine].map(([lineId, values]) => [
+      lineId,
+      [...values]
+        .sort((a, b) => a - b)
+        .map((value) => `${String(value)}T`)
+        .join('/'),
+    ]),
+  );
+};
+
+export const useLineNameOf = (plantId: number | null): ((line: NamedLine) => string) => {
+  const { data } = useLineEquipments(plantId);
+  const tonnages = useMemo(() => lineTonnageTexts(data ?? []), [data]);
+  return useCallback(
+    (line) => {
+      const name = localName(line.lineName, line.nameVi);
+      const tonnage = tonnages.get(line.productionLineId);
+      return tonnage === undefined ? name : `${name} ${tonnage}`;
+    },
+    [tonnages],
+  );
+};
+
 /** W/O 의 품목·공정에 맞춰 순서를 정한 라인. 이력을 못 받아도 라인은 모두 보인다. */
 export const useOrderedLines = (
   plantId: number | null,
@@ -104,26 +173,7 @@ export const useOrderedLines = (
   const plannedStartTo = monthStart(1);
 
   const processTypes = useProcessTypeById();
-  const equipments = useQuery({
-    queryKey: ['production-order-process-lines', plantId],
-    enabled: plantId !== null,
-    staleTime: Infinity,
-    queryFn: async ({ signal }): Promise<LineProcess[]> => {
-      const { items } = await fetchAllPages((page, size) =>
-        runRequest(() =>
-          client.GET('/mdm/equipments', {
-            params: { query: { plantId: plantId ?? 0, page, size } },
-            signal,
-          }),
-        ),
-      );
-      return items.flatMap(({ processId, productionLineId }) =>
-        processId == null || productionLineId == null
-          ? []
-          : [{ lineId: productionLineId, processId }],
-      );
-    },
-  });
+  const equipments = useLineEquipments(plantId);
   const history = useQuery({
     queryKey: ['production-order-line-history', plantId, itemId, plannedStartFrom],
     enabled: plantId !== null,

@@ -17,7 +17,6 @@ import { useApiClient } from '../../../patterns/api-context';
 import { CutHint } from '../../../patterns/cut-hint';
 import { ItemSpecEntry, itemSpecColumn } from '../../../patterns/item-spec';
 import { ListTable } from '../../../patterns/list-table';
-import { localName } from '../../../patterns/master-name';
 import { plantToday } from '../../../patterns/plant-time';
 import { PaneListHead } from '../../../patterns/po-board';
 import { Select } from '../../../patterns/select';
@@ -52,7 +51,7 @@ import { PlanAddDialog } from './plan-add-dialog';
 import { PlanCreationTools } from './plan-creation-tools';
 import { planQuantities } from './plan-quantities';
 import { PlanStep, type PlanLine } from './plan-step';
-import { useOrderedLines } from './process-lines';
+import { useLineNameOf, useOrderedLines } from './process-lines';
 import { planProcessIdsOf, usePlanShifts } from './plan-shifts';
 import { deletePlan, runPlanStep } from './plan-runner';
 import { setupMinutesOf } from '../../production-plan/editor-model';
@@ -375,6 +374,7 @@ const ReadyOrderSession = ({
     steps.release,
   ).complete;
   const operations = useRoutingOperations(routingId ? Number(routingId) : null);
+  const lineNameOf = useLineNameOf(order.plantId ?? null);
   const { lines: orderedLines, version: lineOrderVersion } = useOrderedLines(
     order.plantId ?? null,
     order.itemId,
@@ -384,7 +384,7 @@ const ReadyOrderSession = ({
       .map((line) => ({
         id: line.productionLineId,
         code: line.lineCode,
-        name: localName(line.lineName, line.nameVi),
+        name: lineNameOf(line),
       })),
   );
   const operationNames = (operations.data?.items ?? []).map((operation) => operation.operationName);

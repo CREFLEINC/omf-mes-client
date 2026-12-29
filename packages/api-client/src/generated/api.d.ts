@@ -58666,6 +58666,16 @@ export interface components {
        * @example 1001
        */
       precisionUomId?: number | null;
+      /**
+       * @description 사출기 형체력(톤). 사출기가 아니거나 모르면 null 이다. 사용자 결정 2026-12-29
+       * @example 120
+       */
+      tonnage?: number | null;
+      /**
+       * @description 제조사 모델명. 없으면 null 이다. 사용자 결정 2026-12-29
+       * @example VE1200III/300
+       */
+      modelName?: string | null;
     };
     /** @description 거래처 역할. ⭐ 거래처 본체는 ERP 수신 마스터이고 역할은 MES 가 관리한다 — ERP 가 주지 않는 구분을 MES 가 덧붙이는 형태다(W-06-06 「작업자」 탭과 같은 원리). */
     PartnerRole: {
@@ -59288,6 +59298,16 @@ export interface components {
        * @example 1001
        */
       precisionUomId?: number | null;
+      /**
+       * @description 사출기 형체력(톤, 선택). 사출기(equipmentTypeCode 가 INJECTION_MOLDING)에만 넣는다 — 다른 유형에 값을 보내면 400(tonnage · INVALID)이다. 사용자 결정 2026-12-29
+       * @example 120
+       */
+      tonnage?: number | null;
+      /**
+       * @description 제조사 모델명(선택 · 사용자 결정 2026-12-29). 생략하거나 null · 빈 글이면 비운다. 설비 유형을 가리지 않는다.
+       * @example VE1200III/300
+       */
+      modelName?: string | null;
     };
     /** @description equipmentCode 는 참조가 0일 때만 보낼 수 있다 — 상세 조회의 editability 가 가부와 사유를 함께 내린다. statusCode 는 여기서 바꾸지 않는다 — 폐기는 :dispose 가, 사용 중지는 :deactivate 가, 다시 사용은 :activate 가 받는다. lastCalibrationDate·calibrationDueDate 도 받지 않는다 — 검교정 이력 등록(W-05-10)이 정한다. 근거: 공유계약 B-4·B-13·B-16 */
     EquipmentUpdate: {
@@ -59342,6 +59362,16 @@ export interface components {
        * @example 1001
        */
       precisionUomId?: number | null;
+      /**
+       * @description 사출기 형체력(톤, 선택). 생략하면 그대로 두고, null 이면 지운다. 사출기(equipmentTypeCode 가 INJECTION_MOLDING)에만 넣는다 — 다른 유형에 값을 보내면 400(tonnage · INVALID)이다. 사출기를 다른 유형으로 바꾸면 서버가 지운다. 사용자 결정 2026-12-29
+       * @example 120
+       */
+      tonnage?: number | null;
+      /**
+       * @description 제조사 모델명(선택 · 사용자 결정 2026-12-29). 생략하면 그대로 두고, null · 빈 글이면 지운다. 설비 유형을 가리지 않는다.
+       * @example VE1200III/300
+       */
+      modelName?: string | null;
     };
     /** @description 계층 텍스트의 재료. 화면이 「공장 > 상위 그룹 > 하위 그룹 > 설비」로 잇는다. 근거: W-05-12 §5-3 · DR-004 */
     EquipmentHierarchy: {

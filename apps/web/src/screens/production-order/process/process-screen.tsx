@@ -4,7 +4,6 @@ import { messages, named } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
-import { localName } from '../../../patterns/master-name';
 import { InternalOrderLinkDialog } from '../internal-order-dialog';
 import type { ReleaseAttempt } from '../release-runner';
 import { displayErpOrderNo } from '../types';
@@ -68,7 +67,7 @@ import {
   type StepJudgment,
 } from './process-model';
 import { useAllOrderWorkOrders, useUnreleasedWorkOrders, useWorkOrderReadiness } from './queries';
-import { useOrderedLines } from './process-lines';
+import { useLineNameOf, useOrderedLines } from './process-lines';
 import {
   ReleaseStep,
   toReleaseFailures,
@@ -271,10 +270,11 @@ export const ProcessWorkspace = ({
   const planDirty = unconfirmedRows.some((row) => row.productionPlanId === null || row.isDirty);
   const [planBusy, setPlanBusy] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const lineNameOf = useLineNameOf(order.plantId ?? null);
   const planLines = (lines.data?.items ?? []).map((line) => ({
     id: line.productionLineId,
     code: line.lineCode,
-    name: localName(line.lineName, line.nameVi),
+    name: lineNameOf(line),
   }));
   const activePlanLines = planLines.filter(
     (line) => lines.data?.items.find((item) => item.productionLineId === line.id)?.isActive,

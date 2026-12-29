@@ -26,6 +26,11 @@ export const DISPOSED_STATUS_CODE = 'DISPOSED';
 
 export const IN_SERVICE_STATUS_CODE = 'IN_SERVICE';
 
+const INJECTION_MACHINE_TYPE_CODE = 'INJECTION_MOLDING';
+
+export const hasTonnage = (equipmentTypeCode: string): boolean =>
+  equipmentTypeCode === INJECTION_MACHINE_TYPE_CODE;
+
 export const toCodeLabels = (values: readonly CodeValue[]): CodeOption[] =>
   values.map((value) => ({
     value: value.code,

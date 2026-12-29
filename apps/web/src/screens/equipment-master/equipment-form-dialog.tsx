@@ -3,13 +3,19 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 import { useId } from 'react';
 
-import { DISPOSED_STATUS_CODE, type CodeOption, codeNote, statusLabel } from './code-options';
+import {
+  DISPOSED_STATUS_CODE,
+  type CodeOption,
+  codeNote,
+  hasTonnage,
+  statusLabel,
+} from './code-options';
 import { InfoTip } from '../../patterns/info-tip';
 import { CodeLockTextField } from '../../patterns/master';
 import { FieldLabel } from './field-label';
 import { groupAssignmentNote, hierarchyText, type EquipmentHierarchy } from './hierarchy-text';
 import { SelectField } from './select-field';
-import { NAME_VI_MAX } from './mappers';
+import { MODEL_NAME_MAX, NAME_VI_MAX } from './mappers';
 import type { EquipmentFormValues } from './types';
 
 export interface EquipmentFormDialogProps {
@@ -195,6 +201,24 @@ export const EquipmentFormDialog = ({
           onChange={(value) => onChange({ processId: value })}
           error={fieldErrors.processId}
         />
+
+        <TextField
+          label={t.fields.modelName}
+          maxLength={MODEL_NAME_MAX}
+          value={values.modelName}
+          onChange={(event) => onChange({ modelName: event.target.value })}
+          error={fieldErrors.modelName}
+        />
+
+        {hasTonnage(values.equipmentTypeCode) && (
+          <TextField
+            label={t.fields.tonnage}
+            inputMode="numeric"
+            value={values.tonnage}
+            onChange={(event) => onChange({ tonnage: event.target.value })}
+            error={fieldErrors.tonnage}
+          />
+        )}
 
         {mode === 'edit' && (
           <>

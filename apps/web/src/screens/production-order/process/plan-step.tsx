@@ -13,7 +13,6 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } f
 import { createPortal } from 'react-dom';
 
 import { DatePicker } from '../../../patterns/date-picker';
-import { localName } from '../../../patterns/master-name';
 import type { PlanSplitPart } from '../../production-plan/quantity-split';
 import { useProductionLineReferenceQuery } from '../../production-plan/reference-queries';
 import { AdjustableLayout } from './adjustable-layout';
@@ -62,7 +61,7 @@ import { CutHint } from '../../../patterns/cut-hint';
 import type { ProductionOrderFact } from '../types';
 import { apiErrorText, invalidateFlow } from '../release-runner';
 import { PlanSlotEditor, type PlanSlot } from './plan-slot-editor';
-import { lineSelectOptions } from './process-lines';
+import { lineSelectOptions, useLineNameOf } from './process-lines';
 import { inLineOrder, sameSlot, useLinePlans, type LinePlan } from './line-day-plans';
 import { movedOrder, reorderPlans, useLineSchedules } from './line-schedules';
 import { canOfferPostpone, isVersionConflict } from './plan-postpone';
@@ -372,6 +371,7 @@ export const PlanStep = ({
   const lineSelectId = useId();
   const shiftSelectId = useId();
   const displayLines = useProductionLineReferenceQuery(plantId);
+  const lineNameOf = useLineNameOf(plantId);
   const planShifts = usePlanShifts();
   function revealEditor() {
     const editor = document.getElementById(editorId);
@@ -424,8 +424,8 @@ export const PlanStep = ({
         : line.name
       : known
         ? withCode
-          ? named(localName(known.lineName, known.nameVi), known.lineCode)
-          : localName(known.lineName, known.nameVi)
+          ? named(lineNameOf(known), known.lineCode)
+          : lineNameOf(known)
         : value
           ? p.lineId(value)
           : ui.unassigned;

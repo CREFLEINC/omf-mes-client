@@ -266,6 +266,8 @@ describe('설비 매퍼', () => {
       equipmentTypeCode: 'PENDING',
       productionLineId: '101',
       processId: '21',
+      tonnage: '',
+      modelName: '',
       calibrationRequired: false,
     });
   });
@@ -321,6 +323,28 @@ describe('설비 매퍼', () => {
 
     expect(body.equipmentCode).toBe('EQ-01');
     expect(body.equipmentName).toBe('가');
+  });
+
+  it('읽은 톤수와 모델명을 수정 요청에 그대로 싣는다', () => {
+    const machine = makeEquipment(2002, 'EQ-02', {
+      equipmentTypeCode: 'INJECTION_MOLDING',
+      tonnage: 300,
+      modelName: 'VE1200III/300',
+    });
+    const body = toEquipmentUpdate(equipmentToFormValues(machine), carriedFrom(machine), false);
+
+    expect(body).toMatchObject({ tonnage: 300, modelName: 'VE1200III/300' });
+  });
+
+  it('사출기가 아니면 톤수를 비워 보낸다', () => {
+    const values = {
+      ...equipmentToFormValues(
+        makeEquipment(2002, 'EQ-02', { equipmentTypeCode: 'INJECTION_MOLDING', tonnage: 300 }),
+      ),
+      equipmentTypeCode: 'PRESS',
+    };
+
+    expect(toEquipmentUpdate(values, emptyCarriedValues(), false).tonnage).toBeNull();
   });
 
   it('등록 본문은 수정 본문에 공장을 더한 형태다', () => {

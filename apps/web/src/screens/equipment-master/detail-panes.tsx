@@ -5,6 +5,7 @@ import { messages } from '@omf-mes/i18n';
 import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
 import { itemSpecCell } from '../../patterns/item-spec';
 import { UsageChip } from '../../patterns/usage-chip';
+import { hasTonnage } from './code-options';
 import { flagText, lineNameOf } from './item-line-text';
 import type { Equipment, EquipmentGroup, EquipmentInspectionItem } from './types';
 
@@ -13,6 +14,9 @@ const EMPTY = messages.common.reference.empty;
 
 const orEmpty = (value: string | null | undefined): string =>
   value === null || value === undefined || value.trim() === '' ? EMPTY : value;
+
+const limitText = (value: number | null | undefined): string =>
+  value === null || value === undefined ? EMPTY : String(value);
 
 export const DetailNotSelected = ({ title }: { title: string }) => (
   <EmptyState
@@ -89,6 +93,10 @@ export const EquipmentDetailHead = ({
     { key: 'type', label: t.fields.equipmentType, value: typeLabel },
     { key: 'line', label: t.fields.line, value: lineLabel },
     { key: 'process', label: t.fields.process, value: processLabel },
+    { key: 'modelName', label: t.fields.modelName, value: orEmpty(equipment.modelName) },
+    ...(hasTonnage(equipment.equipmentTypeCode)
+      ? [{ key: 'tonnage', label: t.fields.tonnage, value: limitText(equipment.tonnage) }]
+      : []),
     { key: 'status', label: t.fields.status, value: statusLabel },
     { key: 'active', label: t.fields.isActive, value: <UsageChip isActive={equipment.isActive} /> },
   ];
@@ -110,9 +118,6 @@ export interface InspectionItemDetailHeadProps {
   assignmentCount: number;
   onEdit: () => void;
 }
-
-const limitText = (value: number | null | undefined): string =>
-  value === null || value === undefined ? EMPTY : String(value);
 
 export const InspectionItemDetailHead = ({
   item,
