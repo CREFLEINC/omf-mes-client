@@ -813,8 +813,16 @@ export const ProcessWorkspace = ({
         ? {
             workOrderStatusName: codeNames.workOrderStatus,
             onWorkOrderCancelled: async (workOrderNo: string) => {
-              if (liveWorkOrders.length > 1) setClearedByCancel(true);
+              const isLast = liveWorkOrders.length <= 1;
+              if (!isLast) setClearedByCancel(true);
               await invalidateFlow(queryClient);
+              // 남은 W/O 가 없으면 빈 배포 결과 대신 다시 계획할 단계로 — 편성 수정·다시 열 때와 같다(#538).
+              if (isLast) {
+                setReleaseAttempts([]);
+                setMaterialReadiness(null);
+                setCompletedView('release');
+                setStep('plan');
+              }
               toast.show({
                 variant: 'success',
                 description: tp.release.view.cancel.done(workOrderNo),

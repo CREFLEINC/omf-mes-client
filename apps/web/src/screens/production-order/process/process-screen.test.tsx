@@ -1218,6 +1218,27 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     expect(within(detail).getByText('SYN-WO-9002')).toBeVisible();
   });
 
+  it('마지막 작업지시를 취소하면 빈 배포 결과 대신 생산계획 단계로 돌아간다(#538)', async () => {
+    const user = userEvent.setup();
+    const state = world({
+      autoPlan: { status: 'DONE', reasons: [] },
+      plans: [{ ...CONFIRMED_PLAN }],
+      workOrders: [{ workOrderId: 9001, productionLineId: 31, located: true }],
+      released: [9001],
+    });
+    renderAt(`${WORKLIST}/${ORDER_NO}`, state);
+    const detail = await screen.findByRole('region', { name: '선택 W/O 배포 상세' });
+    await user.click(within(detail).getByRole('button', { name: 'W/O 취소' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'W/O 취소' }));
+    await user.click(dialog.getByRole('combobox', { name: '취소 사유' }));
+    await user.click(await screen.findByRole('option', { name: '기타' }));
+    await user.click(dialog.getByRole('button', { name: 'W/O 취소' }));
+
+    await currentStep(tp.steps.plan);
+    expect(screen.queryByRole('heading', { name: '배포 완료 내역' })).toBeNull();
+    expect(screen.queryByText('배포할 W/O가 없습니다.')).toBeNull();
+  });
+
   it('일부 배포된 건을 다시 열면 미배포 작업지시를 구분한다', async () => {
     const state = world({
       autoPlan: { status: 'DONE', reasons: [] },
