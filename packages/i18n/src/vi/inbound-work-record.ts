@@ -18,6 +18,7 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
   },
   views: {
     label: 'Trạng thái',
+    check: 'Cần kiểm tra',
     ready: 'Chờ chốt cuối cùng',
     prog: 'Đang xử lý',
     final: 'Chốt cuối cùng',
@@ -34,6 +35,7 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
       receivedQty: 'SL nhập hàng',
       goodsReceivedQty: 'SL nhập kho',
       status: 'Trạng thái',
+      check: 'Nội dung cần kiểm tra',
       reason: 'Lý do chưa thể chốt cuối cùng',
       finalized: 'Chốt cuối cùng',
     },
@@ -47,6 +49,23 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
     autoClosed: 'Tự động chốt',
     receiving: 'Chưa chốt nhập hàng',
     blockedUnknown: 'Xem lý do trong chi tiết',
+  },
+  check: {
+    manual: 'Chốt thủ công',
+    error: 'Lỗi tự động chốt',
+    unallocated: (qty: string, uom: string) => `Không có P/O ${qty} ${uom}`,
+    reasons: {
+      CUSTOMS_NOT_FOUND: 'Không có số thông quan',
+      CUSTOMS_MULTIPLE: 'Chọn số thông quan',
+      CUSTOMS_ERP_ERROR: 'Lỗi tra cứu số thông quan',
+    },
+  },
+  customs: {
+    title: 'Chọn số thông quan',
+    line: (orderNo: string, lineNo: number) => `${orderNo} dòng ${String(lineNo)}`,
+    save: 'Lưu',
+    saved: (line: string, no: string) => `Đã lưu số thông quan ${no} cho ${line}.`,
+    saveFailed: 'Không lưu được số thông quan.',
   },
   blockers: {
     IQC_IN_PROGRESS: (count: number) => `Đang IQC — ${String(count)} LOT quản lý vật tư`,
@@ -62,6 +81,7 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
     inboundLot: 'LOT nhập hàng',
     statusLabel: 'Trạng thái',
     status: {
+      check: 'Cần kiểm tra',
       ready: 'Chờ chốt cuối cùng',
       prog: 'Đang xử lý',
       final: 'Chốt cuối cùng',
@@ -105,6 +125,7 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
       matched: 'Khớp P/O',
       goods: 'Nhập kho',
       unallocated: (qty: string) => `Không P/O ${qty}`,
+      excessConfirmed: (qty: string) => `Đã xác nhận phần vượt ${qty}`,
       returned: 'Trả hàng',
       withoutPo: 'Hàng đổi không cần P/O',
       ok: 'Số lượng khớp',
@@ -128,6 +149,10 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
       waitingReceipt: 'Chờ nhập kho',
     },
     finalize: 'Chốt cuối cùng',
+    confirmExcess: 'Xác nhận là phần vượt',
+    confirmExcessFailed: 'Không xác nhận được phần vượt.',
+    excessConfirmed: (qty: string, uom: string) => `Đã xác nhận ${qty} ${uom} là phần vượt.`,
+    autoError: 'Đã xảy ra lỗi khi tự động chốt cuối cùng',
     customsTitle: 'Cần kiểm tra số thông quan',
     customsGuide:
       'Khi bấm chốt cuối cùng, hệ thống sẽ kiểm tra lại số thông quan trên ERP. Nếu vẫn chưa có thì không chốt được.',

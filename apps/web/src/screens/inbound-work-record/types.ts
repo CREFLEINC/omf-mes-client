@@ -13,15 +13,28 @@ import type {
 
 const t = messages.inboundWorkRecord;
 
-export const VIEWS = ['ready', 'prog', 'final'] as const;
+export const VIEWS = ['check', 'ready', 'prog', 'final'] as const;
 export type View = (typeof VIEWS)[number];
 
 export const parseView = (value: string | null): View =>
-  VIEWS.find((view) => view === value) ?? 'ready';
+  VIEWS.find((view) => view === value) ?? 'check';
 
-export const viewOf = (lot: Pick<WorkRecordLot, 'statusCode' | 'finalizable'>): View => {
+type AutoFinalizable = Pick<WorkRecordLot, 'autoFinalize'>;
+
+export const isManualFinalize = (lot: AutoFinalizable): boolean =>
+  (lot.autoFinalize?.stateCode ?? 'OFF') === 'OFF';
+
+const needsCheck = (lot: AutoFinalizable): boolean =>
+  isManualFinalize(lot) ||
+  lot.autoFinalize?.stateCode === 'BLOCKED' ||
+  lot.autoFinalize?.stateCode === 'ERROR';
+
+export const viewOf = (
+  lot: Pick<WorkRecordLot, 'statusCode' | 'finalizable' | 'autoFinalize'>,
+): View => {
   if (lot.statusCode === 'FINALIZED') return 'final';
-  return lot.finalizable ? 'ready' : 'prog';
+  if (!lot.finalizable) return 'prog';
+  return needsCheck(lot) ? 'check' : 'ready';
 };
 
 const qtyFormatter = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 6 });
@@ -35,6 +48,26 @@ export const formatAt = (value: string | null | undefined): string | null => {
 };
 
 export const shortDate = (value: string): string => value.slice(5, 10);
+
+export const checkTexts = (lot: AutoFinalizable): string[] => {
+  const auto = lot.autoFinalize;
+  if (auto === null || auto === undefined || auto.stateCode === 'OFF') return [t.check.manual];
+  if (auto.stateCode === 'ERROR') return [t.check.error];
+  return auto.reasons.map((reason) =>
+    reason.reasonCode === 'UNALLOCATED_REMAINS'
+      ? t.check.unallocated(formatQty(reason.qty ?? 0), reason.uomCode ?? '')
+      : t.check.reasons[reason.reasonCode],
+  );
+};
+
+export const hasReason = (
+  lot: AutoFinalizable,
+  reasonCode: 'CUSTOMS_MULTIPLE' | 'UNALLOCATED_REMAINS',
+): boolean => lot.autoFinalize?.reasons.some((reason) => reason.reasonCode === reasonCode) ?? false;
+
+export const isUnallocatedConfirmed = (
+  lot: Pick<WorkRecordLot, 'unallocatedQty' | 'unallocatedConfirmed'>,
+): boolean => lot.unallocatedQty > 0 && lot.unallocatedConfirmed?.qty === lot.unallocatedQty;
 
 export const lineLabel = (line: Pick<Allocation, 'purchaseOrderNo' | 'lineNo'>): string => {
   const tail = line.purchaseOrderNo.split('-').pop() ?? line.purchaseOrderNo;

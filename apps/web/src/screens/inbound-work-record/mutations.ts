@@ -209,6 +209,22 @@ export const finalizeInboundLot = (
     }),
   );
 
+export const confirmUnallocated = (
+  client: Client,
+  inboundLotId: number,
+  versionNo: number,
+  unallocatedQty: number,
+): Promise<WorkRecordLot> =>
+  runKeepingBody(() =>
+    client.POST('/logistics/inbound-lots/{inboundLotId}:confirm-unallocated', {
+      params: {
+        path: { inboundLotId },
+        header: { 'Idempotency-Key': createIdempotencyKey() },
+      },
+      body: { versionNo, unallocatedQty },
+    }),
+  );
+
 export type WriteFailure =
   | { kind: 'conflict' }
   | { kind: 'stateLocked' }

@@ -277,7 +277,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   const iqcCount = countOn(IQC_PATH, counts.iqc);
   const pqcCount = countOn(PQC_PATH, counts.pqc);
   const oqcCount = countOn(OQC_PATH, counts.oqc);
-  const finalizeCount = countOn(INBOUND_WORK_RECORD_PATH, counts.inboundFinalize);
+  const finalizeCount = countOn(INBOUND_WORK_RECORD_PATH, counts.inboundNeedsCheck);
   const approvalCount = countOn(
     APPROVAL_INBOX_PATH,
     (counts.approvalMyTurn ?? 0) + (counts.approvalRequested ?? 0),
@@ -292,7 +292,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         : path === OQC_PATH
           ? pendingBadge(oqcCount, t.oqcPending)
           : path === INBOUND_WORK_RECORD_PATH
-            ? pendingBadge(finalizeCount, t.inboundFinalizePending)
+            ? pendingBadge(finalizeCount, t.inboundNeedsCheck)
             : null;
   const hubBadge = pendingBadge(iqcCount + pqcCount + oqcCount, t.inspectionPending);
   const approvalBadge = pendingBadge(approvalCount, t.approvalPending);

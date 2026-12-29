@@ -5,6 +5,17 @@ import type {
   WorkRecordDetail,
   WorkRecordLot,
 } from './forward-contract';
+import { viewOf } from './types';
+
+export const autoFinalize = (
+  over: Partial<NonNullable<WorkRecordLot['autoFinalize']>> = {},
+): NonNullable<WorkRecordLot['autoFinalize']> => ({
+  stateCode: 'BLOCKED',
+  finishedAt: '2026-11-10T17:00:00Z',
+  dueOn: '2026-11-12',
+  reasons: [],
+  ...over,
+});
 
 export const PLANT = {
   plantId: 8401,
@@ -52,6 +63,9 @@ export const lotRow = (inboundLotId: number, over: Partial<WorkRecordLot> = {}):
   openPoQty: 0,
   poAllocations: [],
   finalizedByName: null,
+  autoFinalize: null,
+  unallocatedConfirmed: null,
+  finalizedAutomatically: false,
   finalizeBlockers: [],
   customsMissing: [],
   lotProgress: { received: 3, inIqc: 0, inDisposition: 0, disposed: 0, returned: 0 },
@@ -224,8 +238,10 @@ const page = <T>(items: T[]) => ({ items, page: { page: 1, size: 200, total: ite
 
 const listFor = (url: URL, rows: readonly WorkRecordLot[]): WorkRecordLot[] => {
   if (url.searchParams.get('erpSendModeCode') !== 'ON_FINALIZE') return [];
+  if (url.searchParams.get('needsCheck') === 'true')
+    return rows.filter((row) => viewOf(row) === 'check');
   if (url.searchParams.get('finalizable') === 'true')
-    return rows.filter((row) => row.finalizable && row.statusCode === 'RECEIVED');
+    return rows.filter((row) => viewOf(row) === 'ready');
   const statuses = url.searchParams.getAll('statusCode');
   if (statuses.includes('FINALIZED')) return rows.filter((row) => row.statusCode === 'FINALIZED');
   return rows.filter((row) => row.statusCode !== 'FINALIZED' && !row.finalizable);
@@ -241,6 +257,7 @@ export interface StubOptions {
   put?: (body: unknown) => Response;
   finalize?: (body: unknown) => Response;
   selectCustoms?: (body: unknown) => Response;
+  customsCandidates?: { customsClearanceNo: string; customsClearanceSeq: number }[];
 }
 
 export const workRecordStub = (options: StubOptions = {}) => {
@@ -311,6 +328,32 @@ export const workRecordStub = (options: StubOptions = {}) => {
       respond: async (r) => {
         const body = await record(r);
         return options.selectCustoms?.(body) ?? jsonResponse(body);
+      },
+    },
+    {
+      match: (r) => r.method === 'POST' && /:confirm-unallocated$/.test(pathOf(r)),
+      respond: async (r) => {
+        await record(r);
+        return jsonResponse(READY);
+      },
+    },
+    {
+      match: (r) => r.method === 'POST' && /customs-clearances:fetch$/.test(pathOf(r)),
+      respond: async (r) => {
+        await record(r);
+        return jsonResponse({
+          purchaseOrderId: 1501,
+          lines: [
+            {
+              purchaseOrderLineId: 501,
+              lineNo: 10,
+              result: 'MULTIPLE',
+              customsClearanceNo: null,
+              customsClearanceSeq: null,
+              candidates: options.customsCandidates ?? [],
+            },
+          ],
+        });
       },
     },
     {

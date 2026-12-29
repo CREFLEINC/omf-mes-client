@@ -49,7 +49,7 @@ const setup = (options: { total?: number; permissions?: string[] } = {}) => {
           match: (request) => new URL(request.url).pathname === '/app/pending-counts',
           respond: (request) => {
             counted.push(new URL(request.url));
-            return jsonResponse({ inboundFinalize: options.total ?? 5, unreadNotifications: 0 });
+            return jsonResponse({ inboundNeedsCheck: options.total ?? 5, unreadNotifications: 0 });
           },
         },
       ]),
@@ -68,7 +68,7 @@ describe('입고 마감 탭 최종 마감 대기 배지', () => {
     const { counted } = setup();
 
     expect(
-      await within(await finalizeTab()).findByLabelText(t.inboundFinalizePending(5)),
+      await within(await finalizeTab()).findByLabelText(t.inboundNeedsCheck(5)),
     ).toHaveTextContent('5');
     const query = counted[0] as URL;
     expect(query.searchParams.get('inboundFinalizePlantId')).toBe('11');
