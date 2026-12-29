@@ -29,7 +29,7 @@ export const HintBubble = ({ anchor, text }: { anchor: HTMLElement; text: string
     <span ref={bubbleRef} role="tooltip" className="cut-hint-bubble">
       {text}
     </span>,
-    document.body,
+    anchor.closest('dialog') ?? document.body,
   );
 };
 

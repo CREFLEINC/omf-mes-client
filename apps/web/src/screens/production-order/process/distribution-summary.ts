@@ -78,9 +78,10 @@ export const shortageMessage = (
   };
 };
 
-export const busyTag = (busyUntil: number): string => {
+export const availableFromTag = (busyUntil: number): { label: string; hint: string } => {
   const [date = '', time = ''] = new Date(busyUntil * 1000).toISOString().split('T');
-  return t.busyUntil(`${date.slice(5).replace('-', '.')} ${time.slice(0, 5)}`);
+  const at = `${date.slice(5).replace('-', '.')} ${time.slice(0, 5)}`;
+  return { label: t.availableFrom(at), hint: t.previousPlanEnds(at) };
 };
 
 export const changeoverTag = (change: CellChangeover): string =>

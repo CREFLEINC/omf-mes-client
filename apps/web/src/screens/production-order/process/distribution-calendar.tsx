@@ -2,7 +2,8 @@ import { useId, useState } from 'react';
 import { IconButton, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { formatQty } from './process-model';
-import { busyTag, changeoverTag } from './distribution-summary';
+import { availableFromTag, changeoverTag } from './distribution-summary';
+import { CutHint } from '../../../patterns/cut-hint';
 import { formatShortDate } from '../../../patterns/date-display';
 import { MoreMenu } from '../../../patterns/popover-button';
 import type { CellChangeover, DistributionCell } from './segmented-distribution-model';
@@ -309,6 +310,10 @@ export const DistributionCalendar = ({
                           {cellEntries.map((entry) => {
                             const placed = number(entry.qty);
                             const { capacity } = entry;
+                            const available =
+                              entry.busyUntil === undefined
+                                ? null
+                                : availableFromTag(entry.busyUntil);
                             const ratio =
                               capacity === undefined || capacity <= 0
                                 ? placed > 0
@@ -351,8 +356,10 @@ export const DistributionCalendar = ({
                                 <div className="dist-cell-bar" aria-hidden="true">
                                   <span style={{ width: `${ratio}%` }} />
                                 </div>
-                                {entry.busyUntil !== undefined && (
-                                  <span className="dist-cell-tag">{busyTag(entry.busyUntil)}</span>
+                                {available && (
+                                  <CutHint className="dist-cell-tag" text={available.hint} always>
+                                    {available.label}
+                                  </CutHint>
                                 )}
                                 {entry.changeover && (
                                   <span className="dist-cell-tag">

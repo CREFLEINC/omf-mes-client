@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { busyTag } from './distribution-summary';
+import { availableFromTag } from './distribution-summary';
 import type { LinePlan } from './line-day-plans';
 import type { PlanShift } from './plan-shifts';
 import {
@@ -841,7 +841,10 @@ describe('교대 휴식 · 생산 전환 · 사용 캐비티(서버 #1215 ~ #122
         ).toMatchObject({ busyUntil: start + 7 * 3600 });
       });
       it('끝나는 시각을 월일과 시분으로 적는다', () => {
-        expect(busyTag(Date.parse('2026-12-31T03:02:40Z') / 1000)).toBe('앞 계획 12.31 03:02까지');
+        expect(availableFromTag(Date.parse('2026-12-31T03:02:40Z') / 1000)).toEqual({
+          label: '12.31 03:02부터 생산 가능',
+          hint: '앞 계획이 12.31 03:02에 끝납니다.',
+        });
       });
       it('앞 계획이 교대 시작 전에 끝나면 알리지 않는다', () => {
         expect(daySlot([], { expectedEnds: endsAt(0) })?.busyUntil).toBeUndefined();
