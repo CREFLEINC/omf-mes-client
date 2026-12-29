@@ -141,7 +141,7 @@ const WorkOrderCancelDialog = ({
   return (
     <Dialog
       open
-      size="sm"
+      size="md"
       className="dialog-icon-edit erp-wo-cancel-dialog"
       title={t.title}
       closeOnBackdropClick={false}
