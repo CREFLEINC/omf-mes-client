@@ -2,57 +2,162 @@ import './plan-sequence.css';
 import { Button, Icon } from '@crefle/web-ui';
 import type { LineSchedulePlan } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
+import { useId, useState } from 'react';
 
+import { CutHint } from '../../../patterns/cut-hint';
 import { toPlantDateTimeParts } from '../../../patterns/plant-time';
 import { dotDate } from './board-period';
 import { durationText } from './distribution-summary';
+import { useObservedWidth } from './observed-width';
+import type { PlanShift } from './plan-shifts';
+import {
+  dateOfSeconds,
+  ticksOf,
+  timeOfSeconds,
+  timelineOf,
+  type Timeline,
+  type TimelineRow,
+} from './plan-timeline';
 import { formatQty } from './process-model';
 
 const t = messages.erpWoPlanning.sequence;
+
+const STORAGE_KEY = 'omf-mes:work-planning:timetable-open';
+
+const readOpen = () => {
+  try {
+    return window.localStorage.getItem(STORAGE_KEY) !== '0';
+  } catch {
+    return true;
+  }
+};
 
 export interface SequenceEntry {
   key: string;
   planId: number | null;
   code: string;
+  name?: string | undefined;
   quantity: number;
   unit: string;
   selected: boolean;
   schedule: LineSchedulePlan | undefined;
 }
 
-export const clockText = (value: string | null, planDate: string): string | null => {
-  const parts = toPlantDateTimeParts(value);
-  if (parts === null) return null;
-  return parts.date === planDate ? parts.time : `${dotDate(parts.date)} ${parts.time}`;
-};
-
-const expectedText = (plan: LineSchedulePlan): string => {
-  const start = clockText(plan.expectedStartAt, plan.planDate);
-  const end = clockText(plan.expectedEndAt, plan.planDate);
+const rangeText = (startAt: string | null, endAt: string | null, planDate: string): string => {
+  const start = toPlantDateTimeParts(startAt);
+  const end = toPlantDateTimeParts(endAt);
   if (start === null && end === null) return t.unknown;
-  const range = `${start ?? t.noEnd} ~ ${end ?? t.noEnd}`;
-  return plan.progressCode === 'FINISHED' ? t.actual(range) : t.expected(range);
+  const text = (parts: typeof start, near: string) =>
+    parts === null
+      ? t.unknown
+      : parts.date === near
+        ? parts.time
+        : `${dotDate(parts.date)} ${parts.time}`;
+  return `${text(start, planDate)} ~ ${text(end, start?.date ?? planDate)}`;
 };
 
-export const ScheduleChips = ({ plan, code }: { plan: LineSchedulePlan; code?: string }) => {
-  const named = (text: string) => (code === undefined ? text : `${code} ${text}`);
+const warningOf = (plan: LineSchedulePlan): string => {
+  const finished = plan.progressCode === 'FINISHED';
+  return [
+    plan.isStale && t.stale,
+    !finished &&
+      !plan.isStale &&
+      (plan.delayMinutes ?? 0) > 0 &&
+      t.delayed(durationText((plan.delayMinutes ?? 0) * 60)),
+    !finished && plan.exceedsShift === true && t.exceedsShift,
+  ]
+    .filter(Boolean)
+    .join(', ');
+};
+
+const STATE_CLASS = {
+  NOT_STARTED: 'is-waiting',
+  IN_PROGRESS: 'is-running',
+  FINISHED: 'is-done',
+} as const;
+
+const LEGEND = ['planned', 'expected', 'done', 'setup', 'over'] as const;
+
+const placeIn = ({ from, to }: Timeline) => {
+  const share = (seconds: number) => `${(seconds / (to - from)) * 100}%`;
+  return {
+    left: (seconds: number) => share(seconds - from),
+    width: (start: number, end: number) => share(end - start),
+  };
+};
+
+const TimelineScale = ({ timeline, width }: { timeline: Timeline; width: number }) => {
+  const { ticks, endLabelBefore } = ticksOf(timeline, width);
+  const { left } = placeIn(timeline);
+  const hourText = (seconds: number) => {
+    const time = timeOfSeconds(seconds);
+    return time.endsWith(':00') ? t.hour(time.slice(0, 2)) : time;
+  };
   return (
     <>
-      {plan.isStale && <span className="erp-wo-sequence-chip is-over">{named(t.stale)}</span>}
-      {plan.progressCode !== 'FINISHED' && (plan.delayMinutes ?? 0) > 0 && (
-        <span className="erp-wo-sequence-chip is-late">
-          {named(t.delayed(durationText((plan.delayMinutes ?? 0) * 60)))}
+      {ticks.map(({ seconds, newDay }) => (
+        <span key={seconds} style={{ left: left(seconds) }}>
+          {newDay ? dotDate(dateOfSeconds(seconds)) : hourText(seconds)}
+        </span>
+      ))}
+      {timeline.shiftEnd !== null && (
+        <span
+          className={endLabelBefore ? 'is-end is-before' : 'is-end'}
+          style={{ left: left(timeline.shiftEnd) }}
+        >
+          {t.shiftEnd(hourText(timeline.shiftEnd))}
         </span>
       )}
-      {plan.progressCode !== 'FINISHED' && plan.exceedsShift === true && (
-        <span className="erp-wo-sequence-chip is-over">{named(t.exceedsShift)}</span>
+    </>
+  );
+};
+
+const TimelineChart = ({
+  timeline,
+  row,
+  width,
+}: {
+  timeline: Timeline;
+  row: TimelineRow;
+  width: number;
+}) => {
+  const { left, width: widthOf } = placeIn(timeline);
+  return (
+    <>
+      {timeline.shiftEnd !== null && (
+        <i className="erp-wo-sequence-after" style={{ left: left(timeline.shiftEnd) }} />
       )}
+      {ticksOf(timeline, width).ticks.map(({ seconds }) => (
+        <i key={seconds} className="erp-wo-sequence-tick" style={{ left: left(seconds) }} />
+      ))}
+      {row.bars.map((bar) => (
+        <i
+          key={`${bar.lane}-${bar.kind}`}
+          className={`erp-wo-sequence-bar on-${bar.lane} is-${bar.kind}`}
+          style={{ left: left(bar.from), width: widthOf(bar.from, bar.to) }}
+        />
+      ))}
+      {row.outside.map(({ lane, side, date, progress }) => (
+        <span
+          key={lane}
+          className={[
+            `erp-wo-sequence-outside on-${lane} is-${side}`,
+            lane === 'expected' ? STATE_CLASS[progress] : '',
+          ].join(' ')}
+        >
+          {side === 'before' && <Icon name="chevron_left" size={16} />}
+          {`${dotDate(date)} ${lane === 'planned' ? t.planned : progress === 'NOT_STARTED' ? t.expected : t.progress[progress]}`}
+          {side === 'after' && <Icon name="chevron_right" size={16} />}
+        </span>
+      ))}
     </>
   );
 };
 
 export const PlanSequence = ({
   where,
+  date,
+  shift,
   entries,
   failed,
   moving,
@@ -62,6 +167,8 @@ export const PlanSequence = ({
   onRetry,
 }: {
   where: string;
+  date: string;
+  shift: PlanShift | undefined;
   entries: readonly SequenceEntry[];
   failed: boolean;
   moving: boolean;
@@ -70,72 +177,183 @@ export const PlanSequence = ({
   onMove: (planId: number, step: -1 | 1) => void;
   onRetry: () => void;
 }) => {
+  const bodyId = useId();
+  const [open, setOpen] = useState(readOpen);
+  const { ref: chartRef, width } = useObservedWidth<HTMLDivElement>();
+  const toggle = () => {
+    setOpen(!open);
+    try {
+      window.localStorage.setItem(STORAGE_KEY, open ? '0' : '1');
+    } catch {
+      return;
+    }
+  };
   const saved = entries.filter((entry) => entry.schedule !== undefined);
+  const timeline = timelineOf(
+    entries.map((entry) => entry.schedule),
+    date,
+    shift,
+  );
+  const units = new Set(entries.map((entry) => entry.unit));
+  const unit = units.size === 1 ? (entries[0]?.unit ?? '') : '';
+  const warned = entries.flatMap((entry) => {
+    const warning = entry.schedule === undefined ? '' : warningOf(entry.schedule);
+    return warning === '' ? [] : [`${entry.code} ${warning}`];
+  });
   return (
-    <section className="erp-wo-sequence" aria-label={t.title}>
+    <section className="pane erp-wo-sequence" aria-label={t.title}>
       <div className="erp-wo-sequence-head">
         <h3 className="section-title">{t.title}</h3>
         <span>{t.where(where, entries.length)}</span>
+        {!open && warned.length > 0 && (
+          <span className="erp-wo-sequence-warning">{warned.join(', ')}</span>
+        )}
+        {open && timeline !== null && (
+          <ul className="erp-wo-sequence-legend">
+            {LEGEND.map((kind) => (
+              <li key={kind}>
+                <i className={`is-${kind}`} />
+                {t.legend[kind]}
+              </li>
+            ))}
+          </ul>
+        )}
+        <Button
+          size="sm"
+          variant="outlined"
+          aria-expanded={open}
+          aria-controls={bodyId}
+          onClick={toggle}
+        >
+          {open ? t.collapse : t.expand}
+        </Button>
       </div>
       {error !== null && (
-        <p className="erp-wo-sequence-note is-error" role="alert">
+        <p className="erp-wo-sequence-note" role="alert">
           {error}
         </p>
       )}
       {failed && (
-        <p className="erp-wo-sequence-note is-error" role="alert">
+        <p className="erp-wo-sequence-note" role="alert">
           {t.loadFailed}{' '}
           <Button size="sm" variant="text" onClick={onRetry}>
             {messages.erpWoPlanning.common.retry}
           </Button>
         </p>
       )}
-      <ol>
-        {entries.map((entry, index) => {
-          const { schedule: plan, planId } = entry;
-          const place = saved.indexOf(entry);
-          return (
-            <li key={entry.key} aria-current={entry.selected || undefined}>
-              <b className="erp-wo-sequence-no">{index + 1}</b>
-              <div className="erp-wo-sequence-body">
-                <div className="erp-wo-sequence-line">
-                  <strong>{entry.code}</strong>
-                  <span>
-                    {formatQty(entry.quantity)} {entry.unit}
-                  </span>
+      {open && (
+        <div className="erp-wo-sequence-scroll" id={bodyId}>
+          <div className="erp-wo-sequence-table" role="table" aria-label={t.title}>
+            <div className="erp-wo-sequence-row is-head" role="row">
+              {[
+                t.columns.no,
+                t.columns.move,
+                t.columns.item,
+                unit === '' ? t.columns.quantity : `${t.columns.quantity}(${unit})`,
+                t.columns.setup,
+                t.columns.state,
+                t.columns.time,
+              ].map((name) => (
+                <div key={name} role="columnheader">
+                  {name}
                 </div>
-                <div className="erp-wo-sequence-line is-sub">
-                  <span>{plan !== undefined && expectedText(plan)}</span>
-                  {plan?.setupMinutes != null && <span>{t.setupOf(plan.setupMinutes)}</span>}
-                </div>
-                {plan !== undefined && (
-                  <div className="erp-wo-sequence-chips">
-                    <ScheduleChips plan={plan} />
-                  </div>
-                )}
+              ))}
+              <div ref={chartRef} className="erp-wo-sequence-chart" aria-hidden="true">
+                {timeline !== null && <TimelineScale timeline={timeline} width={width} />}
               </div>
-              {plan !== undefined && planId !== null && saved.length > 1 && (
-                <div className="erp-wo-sequence-moves">
-                  {([-1, 1] as const).map((step) => (
-                    <button
-                      key={step}
-                      type="button"
-                      title={unsaved ? t.saveFirst : undefined}
-                      aria-label={(step < 0 ? t.earlier : t.later)(index + 1, entry.code)}
-                      disabled={
-                        moving || unsaved || (step < 0 ? place === 0 : place === saved.length - 1)
-                      }
-                      onClick={() => onMove(planId, step)}
-                    >
-                      <Icon name={step < 0 ? 'arrow_drop_up' : 'arrow_drop_down'} size={20} />
-                    </button>
-                  ))}
+            </div>
+            {entries.map((entry, index) => {
+              const { schedule: plan, planId } = entry;
+              const place = saved.indexOf(entry);
+              const row = timeline?.rows[index];
+              const warning = plan === undefined ? '' : warningOf(plan);
+              const isOver = plan?.exceedsShift === true && plan.progressCode !== 'FINISHED';
+              return (
+                <div
+                  key={entry.key}
+                  className="erp-wo-sequence-row"
+                  role="row"
+                  aria-current={entry.selected || undefined}
+                >
+                  <div className="erp-wo-sequence-no" role="cell">
+                    {index + 1}
+                  </div>
+                  <div className="erp-wo-sequence-moves" role="cell">
+                    {plan !== undefined &&
+                      planId !== null &&
+                      ([-1, 1] as const).map((step) => (
+                        <button
+                          key={step}
+                          type="button"
+                          title={unsaved ? t.saveFirst : undefined}
+                          aria-label={(step < 0 ? t.earlier : t.later)(index + 1, entry.code)}
+                          disabled={
+                            moving ||
+                            unsaved ||
+                            (step < 0 ? place === 0 : place === saved.length - 1)
+                          }
+                          onClick={() => onMove(planId, step)}
+                        >
+                          <Icon name={step < 0 ? 'expand_less' : 'expand_more'} size={20} />
+                        </button>
+                      ))}
+                  </div>
+                  <div className="erp-wo-sequence-item" role="cell">
+                    <strong>{entry.code}</strong>
+                    {entry.name !== undefined && (
+                      <CutHint text={entry.name} className="erp-wo-sequence-cut">
+                        {entry.name}
+                      </CutHint>
+                    )}
+                  </div>
+                  <div className="erp-wo-sequence-quantity" role="cell">
+                    {unit === ''
+                      ? `${formatQty(entry.quantity)} ${entry.unit}`
+                      : formatQty(entry.quantity)}
+                  </div>
+                  <div className="erp-wo-sequence-setup" role="cell">
+                    {plan?.setupMinutes != null && t.minutes(plan.setupMinutes)}
+                  </div>
+                  <div className="erp-wo-sequence-state" role="cell">
+                    {plan !== undefined && (
+                      <span className={`erp-wo-sequence-chip ${STATE_CLASS[plan.progressCode]}`}>
+                        {t.progress[plan.progressCode]}
+                      </span>
+                    )}
+                    {warning !== '' && (
+                      <CutHint
+                        text={warning}
+                        className="erp-wo-sequence-cut erp-wo-sequence-warning"
+                      >
+                        {warning}
+                      </CutHint>
+                    )}
+                  </div>
+                  <div className="erp-wo-sequence-time" role="cell">
+                    {plan !== undefined && (
+                      <>
+                        <span>{t.planned}</span>
+                        <span>
+                          {rangeText(plan.plannedStartAt, plan.plannedEndAt, plan.planDate)}
+                        </span>
+                        <span>{plan.progressCode === 'FINISHED' ? t.actual : t.expected}</span>
+                        <strong className={isOver ? 'erp-wo-sequence-warning' : undefined}>
+                          {rangeText(plan.expectedStartAt, plan.expectedEndAt, plan.planDate)}
+                        </strong>
+                      </>
+                    )}
+                  </div>
+                  <div className="erp-wo-sequence-chart" aria-hidden="true">
+                    {timeline !== null && row !== undefined && (
+                      <TimelineChart timeline={timeline} row={row} width={width} />
+                    )}
+                  </div>
                 </div>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+              );
+            })}
+          </div>
+        </div>
+      )}
     </section>
   );
 };
