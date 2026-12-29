@@ -1,6 +1,6 @@
 import type { ManagedWarehouse } from '@omf-mes/api-client';
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertBanner, Chip, Icon } from '@crefle/web-ui';
+import { AlertBanner, Icon, IconButton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -20,7 +20,6 @@ import { rowNumberStyle } from '../../patterns/row-number';
 import { toApiError } from '../../patterns/request';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
-import { TaskHeader } from '../../patterns/task-header';
 import { SwitchWarehouseDialog, useWarehouseChoice } from '../../patterns/warehouse-choice';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { confirmFailureOf, roleOf } from '../product-lot-split-confirm/confirm';
@@ -29,17 +28,17 @@ import { CodeSheet } from './code-sheet';
 import { LineSheet } from './line-sheet';
 import { LineTally } from './line-tally';
 import type { CodeFieldState } from './lot-row';
-import { PickResult, type PickNotice, type SplitPairNotice } from './pick-result';
+import { PickCard, type PickNotice, type SplitPairNotice } from './pick-card';
 import { UnpickDialog } from './unpick-dialog';
 import {
   activeLots,
   allPicked,
+  hasRemaining,
   codeProblem,
   inTerminalScope,
   isNotRejected,
   managedWarehouseFor,
   terminalShareDone,
-  warehouseTagOf,
   partiesText,
   pickRejectionOf,
   replaceEffect,
@@ -53,6 +52,7 @@ import {
   LocalPickRejection,
   PickLineError,
   usePickLot,
+  usePickPlaces,
   useReplaceLot,
   useSaveManagementCode,
   useCutOffReadCount,
@@ -153,6 +153,7 @@ export const ProductPickingScreen = () => {
     .flatMap((request) => request.lines ?? [])
     .map((line) => line.itemId);
   const items = useItemLabels(itemIds);
+  const placesOf = usePickPlaces(lines);
   const uoms = useUomCodes(true);
   const uomOf = (uomId: number) => uomLabelOf(uoms.data, uomId);
   const customers = useCustomerNames(true);
@@ -177,7 +178,7 @@ export const ProductPickingScreen = () => {
 
   const duplicate = (lotNo: string, found: ShipmentRequestLine) => {
     signal('warn');
-    announce({ kind: 'duplicate', lotNo, lineNo: found.lineNo });
+    announce({ kind: 'duplicate', lotNo, line: found });
   };
 
   const submitCode = async (lot: ShipmentRequestLot, value: string) => {
@@ -660,84 +661,63 @@ export const ProductPickingScreen = () => {
   });
 
   const viewedLine = lines.find((each) => each.shipmentRequestLineId === viewLineId) ?? null;
-  const currentLineId = notice?.kind === 'picked' ? notice.result.line.shipmentRequestLineId : null;
-  const duplicateLineId =
-    notice?.kind === 'duplicate'
-      ? (lines.find((each) => each.lineNo === notice.lineNo)?.shipmentRequestLineId ?? null)
-      : null;
   const parties = customerName === null ? null : partiesText(customerName, shipToName);
   const finished = allPicked(lines);
+  const nextLine = lines.find((line) => inTerminalScope(line) && hasRemaining(line)) ?? null;
+  const closing = finished
+    ? {
+        title: t.done.title,
+        detail: lines.some((line) =>
+          activeLots(line).some((lot) => lot.oqcLotStatus === 'NOT_INSPECTED'),
+        )
+          ? t.done.nextWithOqc
+          : t.done.nextShip,
+      }
+    : terminalShareDone(lines, managed)
+      ? {
+          title: t.warehouse.terminalDone,
+          detail:
+            target.businessUnit === null || target.businessUnit === undefined
+              ? t.warehouse.terminalDoneDetailNoUnit
+              : t.warehouse.terminalDoneDetail(target.businessUnit.businessUnitName),
+        }
+      : null;
+  const pickedLine = notice?.kind === 'picked' ? notice.result.line : null;
+  const isOver = pickedLine !== null && closing === null && pickedLine.overQty > 0;
+  const warnedLine = notice?.kind === 'duplicate' ? notice.line : isOver ? pickedLine : null;
+  const currentLine = notice === null ? nextLine : isOver ? null : pickedLine;
+  const pendingText = pick.isPending
+    ? { title: t.scan.sending, lotNo: pick.variables.lotNo }
+    : confirmSplit.isPending
+      ? { title: splitText.scan.confirming, lotNo: null }
+      : null;
 
   return (
     <div className={finished ? 'picking with-bottom-action-bar' : 'picking'}>
-      <ScanZone field={scanField} label={t.scan.label} prompt={t.scan.hint} />
+      <ScanZone field={scanField} label={t.scan.label} prompt={t.scan.prompt} />
 
-      <section className="task-header-wrap" aria-label={target.shipmentRequestNo}>
-        <TaskHeader
-          fields={[
-            { label: t.request.no, value: target.shipmentRequestNo, strong: true },
-            ...(parties === null
-              ? []
-              : [{ label: t.request.customer, value: parties, caption: true }]),
-            { label: t.request.shipDate, value: target.requestedShipDate },
-            {
-              label: t.request.salesOrder,
-              value: target.salesOrderNo ?? t.request.none,
-            },
-          ]}
-          action={{
-            icon: 'qr_code_2',
-            label: t.request.showCode,
-            onClick: () => {
-              setQrOpen(true);
-            },
-          }}
-        >
-          <Chip status={target.businessUnit === null ? 'warning' : 'idle'}>
-            {target.businessUnit?.businessUnitName ?? t.request.noBusinessUnit}
-          </Chip>
-        </TaskHeader>
-      </section>
       {requests.isError ? <AlertBanner variant="error" title={t.requests.loadFailed} /> : null}
 
-      <div role="status" className="picking__status">
-        {pick.isPending ? (
-          <p data-full-lot={pick.variables.lotNo}>{t.scan.pending(pick.variables.lotNo)}</p>
-        ) : null}
-        {confirmSplit.isPending ? <p>{splitText.scan.confirming}</p> : null}
-        {notice === null ? null : (
-          <PickResult
-            notice={notice}
-            itemOf={(itemId) => items.get(itemId)}
-            uomOf={uomOf}
-            onRetry={queuePick}
-          />
-        )}
-      </div>
-
-      {finished ? (
-        <AlertBanner variant="success" title={t.done.title}>
-          {lines.some((line) =>
-            activeLots(line).some((lot) => lot.oqcLotStatus === 'NOT_INSPECTED'),
-          )
-            ? t.done.nextWithOqc
-            : t.done.nextShip}
-        </AlertBanner>
-      ) : terminalShareDone(lines, managed) ? (
-        <AlertBanner variant="info" title={t.warehouse.terminalDone}>
-          {target.businessUnit === null || target.businessUnit === undefined
-            ? t.warehouse.terminalDoneDetailNoUnit
-            : t.warehouse.terminalDoneDetail(target.businessUnit.businessUnitName)}
-        </AlertBanner>
-      ) : null}
+      <PickCard
+        pending={pendingText}
+        notice={notice}
+        nextLine={nextLine}
+        closing={closing}
+        itemOf={itemOf}
+        placesOf={placesOf}
+        uomOf={uomOf}
+        onRetry={queuePick}
+      />
 
       <LineTally
         lines={lines}
         managed={managed}
+        placesOf={placesOf}
+        fillAboveBar={finished}
         itemOf={itemOf}
         uomOf={uomOf}
-        currentLineId={currentLineId}
-        duplicateLineId={duplicateLineId}
+        currentLineId={currentLine?.shipmentRequestLineId ?? null}
+        warnedLineId={warnedLine?.shipmentRequestLineId ?? null}
         focusKey={notice === null ? null : noticeKey}
         onOpen={(lineId) => {
           setCodeTarget(null);
@@ -745,12 +725,37 @@ export const ProductPickingScreen = () => {
         }}
       />
 
+      <section className="picking-request" aria-label={target.shipmentRequestNo}>
+        <div className="picking-request__facts">
+          <p>{[target.shipmentRequestNo, parties].filter((part) => part !== null).join(' ')}</p>
+          <p>
+            {[
+              `${t.request.shipDate} ${target.requestedShipDate.slice(5)}`,
+              `${t.request.salesOrder} ${target.salesOrderNo ?? t.request.none}`,
+              target.businessUnit?.businessUnitName ?? t.request.noBusinessUnit,
+            ].map((fact) => (
+              <span key={fact}>{fact}</span>
+            ))}
+          </p>
+        </div>
+        <IconButton
+          icon="qr_code_2"
+          size="lg"
+          className="picking-request__code"
+          aria-label={t.request.showCode}
+          onClick={() => {
+            setQrOpen(true);
+          }}
+        />
+      </section>
+
       {finished ? <BottomActionBar primary={{ label: t.done.finish, onClick: leave }} /> : null}
 
       {viewedLine === null || replaceTarget !== null || unpickTarget !== null ? null : (
         <LineSheet
           line={viewedLine}
           item={itemOf(viewedLine)}
+          places={placesOf(viewedLine)}
           uomOf={uomOf}
           codeStateOf={codeStateOf}
           otherQtyOf={(lot) => otherQtyByLot.get(lot.shipmentRequestLotId)}

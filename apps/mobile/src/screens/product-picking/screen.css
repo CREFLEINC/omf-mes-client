@@ -45,21 +45,39 @@
   width: 84px;
 }
 
+.picking:has(> .work-card) {
+  gap: 10px;
+  padding: 10px var(--space-3, 12px);
+}
+
+.picking__retry {
+  flex: none;
+}
+
 .picking-tally {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2, 8px);
+  gap: 10px;
 }
 
 .picking-tally__title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
   margin: 0;
-  font: var(--type-title-sm);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
 }
 
-.picking-tally__total {
-  margin-inline-start: var(--space-1, 4px);
-  font-weight: 900;
+.picking-tally__progress {
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
+}
+
+.list-box.picking-tally__box {
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .picking-tally__table {
@@ -69,151 +87,236 @@
   font: var(--type-body-sm);
 }
 
-.picking-tally__col-no {
-  width: calc(var(--row-no-digits, 2) * 1ch + 8px);
-}
-
-.picking-tally__col-lots {
-  width: 32px;
+.picking-tally__col-place {
+  width: 88px;
 }
 
 .picking-tally__col-qty {
-  width: 84px;
+  width: 92px;
 }
 
-.picking-tally__table thead {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+.picking-tally__col-done {
+  width: 34px;
 }
 
 .picking-tally__table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   height: 28px;
   padding: 0 var(--space-1, 4px);
-  border-bottom: 1px solid var(--outline-variant);
+  box-shadow: inset 0 -1px 0 var(--outline-variant);
   background: var(--surface-container-low);
   color: var(--on-surface-muted);
-  font: var(--type-label-sm);
+  font-size: 12px;
+  font-weight: 500;
   text-align: start;
   white-space: nowrap;
 }
 
+.picking-tally__table tbody tr {
+  scroll-margin-block-start: 28px;
+}
+
 .picking-tally__table td {
+  height: 46px;
   padding: 0 var(--space-1, 4px);
   border-bottom: 1px solid var(--surface-container-high);
-  white-space: nowrap;
 }
 
 .picking-tally__table tbody tr:last-child td {
   border-bottom: 0;
 }
 
-.picking-tally__table .picking-tally__no {
-  padding-inline: var(--space-1, 4px);
-  color: var(--on-surface-muted);
-  text-align: center;
-  font-variant-numeric: tabular-nums;
+.picking-tally__table tr > :first-child {
+  padding-inline-start: 10px;
 }
 
 .picking-tally__table .picking-tally__num {
+  font-size: 14px;
   text-align: end;
   font-variant-numeric: tabular-nums;
 }
 
-.picking-tally__table td.picking-tally__num:last-child {
-  padding-inline-end: var(--space-3, 12px);
+.picking-tally__table thead .picking-tally__num {
+  font-size: 12px;
 }
 
 .picking-tally__num small {
-  margin-inline-start: 2px;
   color: var(--on-surface-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
-.picking-tally__table td.picking-tally__item {
-  white-space: normal;
+.picking-tally__table .picking-tally__done {
+  padding-inline: 0;
+  color: var(--semantic-success-text);
+  text-align: center;
 }
 
-.picking-tally__table .picking-tally__open {
+.picking-tally__table thead .picking-tally__done {
+  color: var(--on-surface-muted);
+}
+
+.picking-tally__at {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.picking-tally__at > :first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.picking-tally__at > small {
+  flex: none;
+  color: var(--on-surface-muted);
+  font-size: 11px;
+}
+
+.picking-tally__warehouse,
+.picking-tally__place-note,
+.picking-tally__elsewhere {
+  display: block;
+  color: var(--on-surface-muted);
+  font-size: 12px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+}
+
+.picking-tally__warehouse {
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.picking-tally__place-note[data-tone='warning'] {
+  color: var(--on-semantic-warning-container);
+}
+
+.picking-tally__open {
   display: flex;
   flex-direction: column;
+  justify-content: center;
   width: 100%;
-  min-height: 48px;
-  padding: var(--space-2, 8px) var(--space-1, 4px);
+  min-height: 45px;
+  padding: 0;
   border: 0;
   background: transparent;
   color: inherit;
   font: inherit;
-  line-height: 1.25;
   text-align: start;
-  white-space: normal;
   cursor: pointer;
-}
-
-.picking-tally__open > * {
-  min-width: 0;
 }
 
 .picking-tally__code {
   display: flex;
   align-items: center;
-  gap: var(--space-2, 8px);
-  font-family: var(--font-mono);
+  gap: 6px;
+  min-width: 0;
+  font-size: 14px;
   font-weight: 700;
+  line-height: 19px;
+}
+
+.picking-tally__code > :first-child {
+  min-width: 0;
 }
 
 .picking-tally__name {
+  display: block;
   overflow: hidden;
   color: var(--on-surface-variant);
   font-size: 12px;
-  line-height: 1.35;
+  line-height: 16px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.picking-tally__table tr[data-current='true'] > td {
-  background: var(--semantic-success-container);
-}
-
-.picking-tally__table tr[data-current='true'] > td:first-child {
-  box-shadow: inset 6px 0 0 var(--semantic-success);
-}
-
-.picking-tally__table tr[data-duplicate='true'] > td {
-  background: var(--surface-container-high);
-}
-
-.picking-tally__table tr[data-duplicate='true'] > td:first-child {
-  box-shadow: inset 6px 0 0 var(--on-surface-muted);
-}
-
-.picking-tally__lots {
-  font-size: 16px;
-  font-weight: 700;
-}
-
-.picking-tally__qty-col {
-  width: 96px;
-}
-
 .picking-tally__rejected {
-  padding: 0 6px;
-  border-radius: var(--radius-sm);
-  background: var(--semantic-error-container);
+  flex: none;
   color: var(--semantic-error-text);
-  font: var(--type-label-sm);
-  font-family: var(--font-sans);
+  font-size: 12px;
 }
 
-.picking-tally__table tr[data-reached='true'] .picking-tally__num:last-child {
-  color: var(--semantic-success-text);
+.picking-tally__table tr[data-current='true'] > td {
+  background: var(--semantic-info-container);
 }
 
-.picking__status:empty {
-  display: none;
+.picking-tally__table tr[data-warned='true'] > td {
+  background: var(--semantic-warning-container);
+}
+
+.picking-tally__table tr[data-out-of-scope='true'] > td,
+.picking-tally__table tr[data-out-of-scope='true'] .picking-tally__name {
+  color: var(--on-surface-muted);
+}
+
+.picking-request {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+  color: var(--on-surface-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.picking-request__facts {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.picking-request__facts > p:last-child {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--space-2, 8px);
+}
+
+.picking-request__code {
+  flex: none;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-sm);
+  background: var(--pda-field-surface);
+}
+
+.picking-sheet__title {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.picking-stock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 14px;
+}
+
+.picking-stock__at {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 19px;
+  overflow-wrap: anywhere;
+}
+
+.picking-stock__at > span,
+.picking-stock__qty > small {
+  color: var(--on-surface-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.picking-stock__qty {
+  flex: none;
+  font-variant-numeric: tabular-nums;
 }
 
 .picking-sheet {
@@ -347,34 +450,6 @@
 .picking--qr > div {
   align-self: stretch;
   text-align: start;
-}
-
-.picking-tally__warehouse {
-  display: block;
-  white-space: normal;
-  color: var(--semantic-info);
-  font: var(--type-label-sm);
-  overflow-wrap: anywhere;
-}
-
-.picking-tally__warehouse[data-unassigned='true'] {
-  color: var(--on-surface-muted);
-}
-
-.picking-tally__table tr[data-out-of-scope='true'] td {
-  background: var(--surface-container-low);
-  color: var(--on-surface-muted);
-  border-bottom: 1px dashed var(--outline-variant);
-}
-
-.picking-tally__table tr[data-out-of-scope='true'] .picking-tally__item {
-  white-space: normal;
-}
-
-.picking-tally__scope {
-  display: block;
-  font: var(--type-label-sm);
-  overflow-wrap: anywhere;
 }
 
 .picking-lot__split {

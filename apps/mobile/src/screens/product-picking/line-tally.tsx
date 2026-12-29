@@ -1,159 +1,206 @@
 import type { ManagedWarehouse } from '@omf-mes/api-client';
+import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef } from 'react';
 
+import { fillAboveBarRef, fillHeightRef } from '../../patterns/fill-height';
 import { FitName } from '../../patterns/fit-name';
-import { rowNumberStyle } from '../../patterns/row-number';
+import { ProgressText } from '../../patterns/work-card';
 import {
   activeLots,
+  hasRemaining,
   inTerminalScope,
   isInManagedWarehouse,
   lineTiles,
   warehouseTagOf,
   type ShipmentRequestLine,
 } from './picking';
+import { placeNamesOf, type PickPlaces } from './places';
 import '../../patterns/list-box.css';
 
 const t = messages.productPicking.tally;
+const tp = messages.productPicking.place;
 const tw = messages.productPicking.warehouse;
 
 export interface LineTallyProps {
   lines: readonly ShipmentRequestLine[];
   managed?: readonly ManagedWarehouse[];
+  placesOf: (line: ShipmentRequestLine) => PickPlaces;
+  fillAboveBar: boolean;
   itemOf: (line: ShipmentRequestLine) => { itemCode: string; itemName: string };
   uomOf: (uomId: number) => string;
   currentLineId: number | null;
-  duplicateLineId: number | null;
+  warnedLineId: number | null;
   focusKey: number | null;
   onOpen: (lineId: number) => void;
 }
 
+const PlaceText = ({ places }: { places: PickPlaces }) => {
+  switch (places.kind) {
+    case 'none':
+    case 'loading':
+      return null;
+    case 'failed':
+      return <small className="picking-tally__place-note">{tp.failed}</small>;
+    case 'ready': {
+      const [first, ...more] = placeNamesOf(places.stocks);
+
+      if (places.stocks.length === 0) {
+        return (
+          <small className="picking-tally__place-note" data-tone="warning">
+            {tp.noStock}
+          </small>
+        );
+      }
+      if (first === undefined) {
+        return <small className="picking-tally__place-note">{tp.unknown}</small>;
+      }
+
+      return (
+        <span className="picking-tally__at">
+          <FitName text={first} min={11} lines={1} />
+          {more.length === 0 ? null : <small>{tp.more(more.length)}</small>}
+        </span>
+      );
+    }
+  }
+};
+
 export const LineTally = ({
   lines,
   managed = [],
+  placesOf,
+  fillAboveBar,
   itemOf,
   uomOf,
   currentLineId,
-  duplicateLineId,
+  warnedLineId,
   focusKey,
   onOpen,
 }: LineTallyProps) => {
   const tableRef = useRef<HTMLTableElement>(null);
+  const mine = lines.filter(inTerminalScope);
+  const doneCount = mine.filter((line) => !hasRemaining(line)).length;
+  const isSeveralWarehouses =
+    new Set(mine.map((line) => line.warehouse?.warehouseId ?? null)).size > 1;
 
   useEffect(() => {
     if (focusKey === null) return;
     tableRef.current
-      ?.querySelector("tr[data-current='true'], tr[data-duplicate='true']")
+      ?.querySelector("tr[data-current='true'], tr[data-warned='true']")
       ?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
   }, [focusKey]);
+
+  const placeCell = (line: ShipmentRequestLine) => {
+    if (!inTerminalScope(line)) {
+      return (
+        <span className="picking-tally__elsewhere">
+          {isInManagedWarehouse(line, managed) || line.outOfScopeReason === 'OTHER_WAREHOUSE'
+            ? (line.warehouse?.warehouseName ?? tw.unassigned)
+            : warehouseTagOf(line, tw)}
+        </span>
+      );
+    }
+    if (line.warehouse === null || line.warehouse === undefined) {
+      return <small className="picking-tally__place-note">{tw.unassigned}</small>;
+    }
+
+    return (
+      <>
+        <PlaceText places={placesOf(line)} />
+        {isSeveralWarehouses && hasRemaining(line) ? (
+          <small className="picking-tally__warehouse">{line.warehouse.warehouseName}</small>
+        ) : null}
+      </>
+    );
+  };
 
   return (
     <section className="picking-tally" aria-label={t.title}>
       <h2 className="picking-tally__title">
-        {t.title} <span className="picking-tally__total">{t.total(lines.length)}</span>
+        <span>{t.title}</span>
+        <span className="picking-tally__progress">{t.progress(doneCount, mine.length)}</span>
       </h2>
-      <div className="list-box">
-        <table
-          ref={tableRef}
-          className="picking-tally__table"
-          style={rowNumberStyle(Math.max(0, ...lines.map((line) => line.lineNo)))}
-        >
+      <div
+        className="list-box picking-tally__box"
+        ref={fillAboveBar ? fillAboveBarRef : fillHeightRef}
+      >
+        <table ref={tableRef} className="picking-tally__table">
           <colgroup>
-            <col className="picking-tally__col-no" />
+            <col className="picking-tally__col-place" />
             <col />
-            <col className="picking-tally__col-lots" />
             <col className="picking-tally__col-qty" />
+            <col className="picking-tally__col-done" />
           </colgroup>
           <thead>
             <tr>
-              <th scope="col">{t.columns.no}</th>
+              <th scope="col">{t.columns.place}</th>
               <th scope="col">{t.columns.item}</th>
-              <th scope="col">{t.columns.lots}</th>
-              <th scope="col">{t.columns.qty}</th>
+              <th scope="col" className="picking-tally__num">
+                {t.columns.qty}
+              </th>
+              <th scope="col" className="picking-tally__done">
+                {t.columns.done}
+              </th>
             </tr>
           </thead>
           <tbody>
             {lines.map((line) => {
               const item = itemOf(line);
-              const live = activeLots(line);
-              const rejected = live.filter((lot) => lot.oqcLotStatus === 'REJECTED').length;
               const tiles = lineTiles(line);
-              const mine = inTerminalScope(line);
-              const tag = warehouseTagOf(line, tw);
-
-              if (!mine) {
-                const reason = isInManagedWarehouse(line, managed)
-                  ? 'MANAGED_WAREHOUSE'
-                  : line.outOfScopeReason === 'OTHER_WAREHOUSE'
-                    ? 'OTHER_WAREHOUSE'
-                    : 'OTHER_PLANT';
-
-                return (
-                  <tr
-                    key={line.shipmentRequestLineId}
-                    data-out-of-scope="true"
-                    data-reached={tiles.kind === 'over'}
-                  >
-                    <td className="picking-tally__no">{line.lineNo}</td>
-                    <td className="picking-tally__item">
-                      <span className="picking-tally__code">{item.itemCode}</span>
-                      <span className="picking-tally__scope">{tw[reason](tag)}</span>
-                    </td>
-                    <td className="picking-tally__num picking-tally__lots">{live.length}</td>
-                    <td className="picking-tally__num">
-                      {String(tiles.picked)}
-                      <small>
-                        /{String(tiles.target)} {uomOf(line.uomId)}
-                      </small>
-                    </td>
-                  </tr>
-                );
-              }
+              const isMine = inTerminalScope(line);
+              const isDone = !hasRemaining(line);
+              const rejected = activeLots(line).filter(
+                (lot) => lot.oqcLotStatus === 'REJECTED',
+              ).length;
+              const itemText = (
+                <>
+                  <span className="picking-tally__code">
+                    <FitName text={item.itemCode} min={11} lines={1} whole />
+                    {rejected === 0 ? null : (
+                      <span className="picking-tally__rejected">{t.rejected(rejected)}</span>
+                    )}
+                  </span>
+                  <span className="picking-tally__name">{item.itemName}</span>
+                </>
+              );
 
               return (
                 <tr
                   key={line.shipmentRequestLineId}
                   data-current={line.shipmentRequestLineId === currentLineId}
-                  data-duplicate={line.shipmentRequestLineId === duplicateLineId}
-                  data-reached={tiles.kind === 'over'}
+                  data-warned={line.shipmentRequestLineId === warnedLineId}
+                  data-reached={isDone}
+                  data-out-of-scope={!isMine}
                 >
-                  <td className="picking-tally__no">{line.lineNo}</td>
+                  <td className="picking-tally__place">{placeCell(line)}</td>
                   <td className="picking-tally__item">
-                    <button
-                      type="button"
-                      className="picking-tally__open"
-                      aria-label={t.open(item.itemCode, item.itemName)}
-                      onClick={() => {
-                        onOpen(line.shipmentRequestLineId);
-                      }}
-                    >
-                      <span className="picking-tally__code">
-                        {item.itemCode}
-                        {rejected === 0 ? null : (
-                          <span className="picking-tally__rejected">{t.rejected(rejected)}</span>
-                        )}
-                      </span>
-                      <FitName
-                        className="picking-tally__name"
-                        text={item.itemName}
-                        min={7}
-                        lines={1}
-                        whole
-                      />
-                      <span
-                        className="picking-tally__warehouse"
-                        data-unassigned={line.warehouse === null || line.warehouse === undefined}
+                    {isMine ? (
+                      <button
+                        type="button"
+                        className="picking-tally__open"
+                        aria-label={t.open(item.itemCode, item.itemName)}
+                        onClick={() => {
+                          onOpen(line.shipmentRequestLineId);
+                        }}
                       >
-                        {tag}
-                      </span>
-                    </button>
+                        {itemText}
+                      </button>
+                    ) : (
+                      itemText
+                    )}
                   </td>
-                  <td className="picking-tally__num picking-tally__lots">{live.length}</td>
                   <td className="picking-tally__num">
-                    {String(tiles.picked)}
-                    <small>
-                      /{String(tiles.target)} {uomOf(line.uomId)}
-                    </small>
+                    <ProgressText
+                      progress={{
+                        done: String(tiles.picked),
+                        total: String(tiles.target),
+                        unitName: uomOf(line.uomId),
+                      }}
+                    />
+                  </td>
+                  <td className="picking-tally__done">
+                    {isDone ? <Icon name="check" size={20} label={t.columns.done} /> : null}
                   </td>
                 </tr>
               );
