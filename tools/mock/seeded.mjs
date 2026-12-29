@@ -617,6 +617,7 @@ const APP_PERMISSIONS = [
   { code: 'W-CO-13', name: '알림 발송 이력', groupCode: 'CO' },
   { code: 'W-CO-14', name: '인계작업 알림 설정', groupCode: 'CO' },
   { code: 'W-CO-15', name: '공장 근무일 설정', groupCode: 'CO' },
+  { code: 'W-CO-16', name: '자동 마감 설정', groupCode: 'CO' },
 ];
 
 state.rolePermissions = [

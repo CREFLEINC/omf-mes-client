@@ -266,6 +266,13 @@ export const appRouter = createBrowserRouter([
         ),
       },
       {
+        path: 'system/auto-close-setting',
+        lazy: screen(
+          () => import('../screens/auto-close-setting/screen'),
+          (loaded) => <loaded.AutoCloseSettingScreen />,
+        ),
+      },
+      {
         path: 'system/terminal-process-map',
         lazy: screen(
           () => import('../screens/terminal-process-map/screen'),

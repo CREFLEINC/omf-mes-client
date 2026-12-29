@@ -176,6 +176,7 @@ import { workerAssignment } from './worker-assignment';
 import { zaloConnection } from './zalo-connection';
 import { dispatchHistory } from './dispatch-history';
 import { handoverAlertSettings } from './handover-alert-settings';
+import { autoCloseSetting } from './auto-close-setting';
 import { plantWorkingDays } from './plant-working-days';
 import { materialIssueStatus } from './material-issue-status';
 import { packageFit } from './package-fit';
@@ -196,6 +197,7 @@ export const vi: Translated<Messages> = {
   codeValueNames,
   alarmRecipientSettings,
   handoverAlertSettings,
+  autoCloseSetting,
   plantWorkingDays,
   materialIssueStatus,
   packageFit,

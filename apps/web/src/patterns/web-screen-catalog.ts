@@ -150,6 +150,7 @@ export const WEB_SCREENS: readonly WebScreen[] = [
   { path: '/system/users-roles', code: 'W-CO-02', name: '사용자 역할 권한 관리' },
   { path: '/system/approval-route', code: 'W-06-15', name: '결재선 정의' },
   { path: '/system/plant-working-days', code: 'W-CO-15', name: '공장 근무일 설정' },
+  { path: '/system/auto-close-setting', code: 'W-CO-16', name: '자동 마감 설정' },
   { path: '/system/terminal-process-map', code: 'W-CO-06', name: '단말기-공정 매핑 설정(EX-10)' },
   { path: '/system/password-change', code: 'W-CO-10', name: '비밀번호 변경' },
 ];

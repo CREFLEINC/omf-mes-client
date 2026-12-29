@@ -577,6 +577,12 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         sidebarLabelVi: 'Ngày làm việc xưởng',
       },
       {
+        to: '/system/auto-close-setting',
+        icon: 'event_repeat',
+        label: '자동 마감 설정',
+        labelVi: 'Thiết lập tự động chốt',
+      },
+      {
         to: '/system/terminal-process-map',
         icon: 'tablet_android',
         label: '단말 관리',

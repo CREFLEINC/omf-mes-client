@@ -203,6 +203,7 @@ describe('주 메뉴 트리', () => {
       '/notification/dispatch-history → history',
       '/master-data/common-code → list_alt',
       '/system/plant-working-days → event_available',
+      '/system/auto-close-setting → event_repeat',
       '/system/terminal-process-map → tablet_android',
     ]);
   });
