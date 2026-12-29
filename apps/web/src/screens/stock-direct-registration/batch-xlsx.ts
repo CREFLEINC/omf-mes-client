@@ -14,15 +14,22 @@ const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.s
 
 const normalize = (text: string): string => text.replace(/\s+/g, '').toLowerCase();
 
-const HEADER_FIELDS = new Map<string, BatchField>(
-  BATCH_FIELDS.flatMap((field) => [
+const HEADER_FIELDS = new Map<string, BatchField>([
+  ...BATCH_FIELDS.flatMap((field) => [
     [normalize(field), field] as const,
     ...Object.values(LOCALES).map(
       (locale) =>
         [normalize(locale.stockDirectRegistration.batch.templateHeaders[field]), field] as const,
     ),
   ]),
-);
+  ...Object.values(LOCALES).map(
+    (locale) =>
+      [
+        normalize(locale.stockDirectRegistration.batch.formerLocationHeader),
+        'locationCode',
+      ] as const,
+  ),
+]);
 
 const cellText = (cell: Cell, field: BatchField): string => {
   const { value } = cell;

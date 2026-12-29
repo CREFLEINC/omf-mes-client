@@ -1,3 +1,4 @@
+import { locationShownName } from '@omf-mes/domain';
 import { messages } from '@omf-mes/i18n';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useLayoutEffect, useState } from 'react';
@@ -58,13 +59,25 @@ const matches = (text: string, ...values: (string | null)[]): boolean => {
 const sameCode = (left: string, right: string): boolean =>
   left.trim().toLowerCase() === right.trim().toLowerCase();
 
-const locationName = (location: Location): string => {
-  if (isSystemLocation(location)) return locationLabelWithRole(location);
-  const alias = (location.aliasName ?? '').trim();
-  if (alias !== '') return alias;
-  const name = location.locationName.trim();
-  return name === location.locationCode ? '' : name;
-};
+const aliasOf = (location: Location): string => (location.aliasName ?? '').trim();
+
+export const locationCellText = (location: Location): string =>
+  aliasOf(location) || location.locationCode;
+
+const nameWithoutAlias = (location: Location): string =>
+  isSystemLocation(location) ? locationLabelWithRole(location) : locationShownName(location);
+
+export const locationSuggestOptions = (locations: readonly Location[]): SuggestOption[] =>
+  locations
+    .filter((location) => location.isActive && location.isLeaf)
+    .map((location) => {
+      const alias = aliasOf(location);
+      if (alias === '') return { code: location.locationCode, name: nameWithoutAlias(location) };
+      const shared = locations.filter((other) => aliasOf(other) === alias).length > 1;
+      return shared
+        ? { code: location.locationCode, name: alias }
+        : { code: alias, name: location.locationCode };
+    });
 
 const useDelayed = (value: string): string => {
   const [delayed, setDelayed] = useState(value);
@@ -130,9 +143,7 @@ export const useSuggestions = (
           signal,
         }),
       );
-      return data.items
-        .filter((location) => location.isActive && location.isLeaf)
-        .map((location) => ({ code: location.locationCode, name: locationName(location) }));
+      return locationSuggestOptions(data.items);
     },
   });
 

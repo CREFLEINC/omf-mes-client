@@ -404,6 +404,7 @@ export const directRegistrationStub = (options: StubOptions = {}): StubFetch => 
             location(601, 'SYS-STAGING', { systemRoleCode: 'PUTAWAY_STAGING' }),
             location(602, 'RM-A-01', { locationLevelCode: 'CELL' }),
             location(603, 'RM-ZONE', { isLeaf: false }),
+            location(604, 'RM-B-01', { locationLevelCode: 'CELL', aliasName: 'K-1-1-01' }),
           ]),
         );
       }

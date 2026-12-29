@@ -45,6 +45,7 @@ import {
   type BatchRow,
   type CellPoint,
 } from './batch-rows';
+import { locationCellText } from './batch-suggest';
 import { downloadTemplate, readBatchFile } from './batch-xlsx';
 import {
   clearPackageFilledWithout,
@@ -308,7 +309,7 @@ export const BatchEntry = ({
               ? {
                   ...candidate,
                   warehouseCode: only.warehouse.warehouseCode,
-                  locationCode: only.location.locationCode,
+                  locationCode: locationCellText(only.location),
                 }
               : candidate,
           ),
