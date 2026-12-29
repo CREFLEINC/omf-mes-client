@@ -1,7 +1,7 @@
 .last-scan {
   overflow: hidden;
   border: 2px solid var(--semantic-success);
-  border-radius: var(--radius-lg);
+  border-radius: var(--pda-card-radius);
   background: var(--surface);
 }
 

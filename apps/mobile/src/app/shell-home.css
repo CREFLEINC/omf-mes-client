@@ -85,7 +85,7 @@
   min-height: 72px;
   box-sizing: border-box;
   padding: var(--space-3) var(--space-2) var(--space-3) var(--space-3);
-  border-radius: var(--radius-lg);
+  border-radius: var(--pda-card-radius);
   background: var(--surface);
   box-shadow: var(--elevation-2);
   color: inherit;
@@ -166,7 +166,7 @@
   box-sizing: border-box;
   padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
   border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-lg);
+  border-radius: var(--pda-card-radius);
   background: var(--surface);
   color: inherit;
   text-decoration: none;

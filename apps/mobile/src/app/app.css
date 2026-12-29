@@ -6,6 +6,7 @@ body {
 }
 
 :root {
+  --pda-card-radius: 0;
   --pda-field-surface: #fff;
 }
 
@@ -21,6 +22,10 @@ body {
 [class*='_areaWrap_']:not([class*='_disabled_']),
 body [aria-haspopup='listbox']:not(:disabled) {
   background-color: var(--pda-field-surface);
+}
+
+.mobile-shell [class^='_card_'] {
+  border-radius: var(--pda-card-radius);
 }
 
 .mobile-shell {
