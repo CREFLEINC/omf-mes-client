@@ -9,6 +9,8 @@ import { toPlantDateTimeParts } from '../../../patterns/plant-time';
 import { dotDate } from './board-period';
 import { durationText } from './distribution-summary';
 import { useObservedWidth } from './observed-width';
+import { planChipsOf } from './part-requirements';
+import { attentionCount, partRowsOf, PlanParts, type PlanPartsData } from './plan-parts';
 import type { PlanShift } from './plan-shifts';
 import {
   dateOfSeconds,
@@ -21,6 +23,7 @@ import {
 import { formatQty } from './process-model';
 
 const t = messages.erpWoPlanning.sequence;
+const p = messages.erpWoPlanning.parts;
 
 const STORAGE_KEY = 'omf-mes:work-planning:timetable-open';
 
@@ -163,6 +166,7 @@ export const PlanSequence = ({
   moving,
   unsaved,
   error,
+  parts,
   onMove,
   onRetry,
 }: {
@@ -174,11 +178,17 @@ export const PlanSequence = ({
   moving: boolean;
   unsaved: boolean;
   error: string | null;
+  parts: PlanPartsData;
   onMove: (planId: number, step: -1 | 1) => void;
   onRetry: () => void;
 }) => {
   const bodyId = useId();
   const [open, setOpen] = useState(readOpen);
+  const [tab, setTab] = useState<'sequence' | 'parts'>('sequence');
+  const partRows = partRowsOf(entries, parts.plans);
+  const hasParts = partRows.length > 0 || parts.failed;
+  const showParts = hasParts && tab === 'parts';
+  const alerts = attentionCount(partRows);
   const { ref: chartRef, width } = useObservedWidth<HTMLDivElement>();
   const toggle = () => {
     setOpen(!open);
@@ -202,13 +212,34 @@ export const PlanSequence = ({
   });
   return (
     <section className="pane erp-wo-sequence" aria-label={t.title}>
-      <div className="erp-wo-sequence-head">
-        <h3 className="section-title">{t.title}</h3>
+      <div className={`erp-wo-sequence-head${hasParts ? ' has-tabs' : ''}`}>
+        {hasParts ? (
+          <div className="erp-wo-sequence-tabs" role="tablist" aria-label={t.title}>
+            {(['sequence', 'parts'] as const).map((key) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={(key === 'parts') === showParts}
+                aria-controls={bodyId}
+                onClick={() => {
+                  setTab(key);
+                  if (!open) toggle();
+                }}
+              >
+                {key === 'sequence' ? t.title : p.tab}
+                {key === 'parts' && alerts > 0 && <b>{alerts}</b>}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <h3 className="section-title">{t.title}</h3>
+        )}
         <span>{t.where(where, entries.length)}</span>
         {!open && warned.length > 0 && (
           <span className="erp-wo-sequence-warning">{warned.join(', ')}</span>
         )}
-        {open && timeline !== null && (
+        {open && !showParts && timeline !== null && (
           <ul className="erp-wo-sequence-legend">
             {LEGEND.map((kind) => (
               <li key={kind}>
@@ -225,7 +256,7 @@ export const PlanSequence = ({
           aria-controls={bodyId}
           onClick={toggle}
         >
-          {open ? t.collapse : t.expand}
+          {hasParts ? (open ? p.close : p.open) : open ? t.collapse : t.expand}
         </Button>
       </div>
       {error !== null && (
@@ -241,8 +272,17 @@ export const PlanSequence = ({
           </Button>
         </p>
       )}
-      {open && (
-        <div className="erp-wo-sequence-scroll" id={bodyId}>
+      {open && showParts && (
+        <div id={bodyId} role="tabpanel">
+          <PlanParts entries={entries} data={parts} />
+        </div>
+      )}
+      {open && !showParts && (
+        <div
+          className="erp-wo-sequence-scroll"
+          id={bodyId}
+          role={hasParts ? 'tabpanel' : undefined}
+        >
           <div className="erp-wo-sequence-table" role="table" aria-label={t.title}>
             <div className="erp-wo-sequence-row is-head" role="row">
               {[
@@ -266,6 +306,7 @@ export const PlanSequence = ({
               const { schedule: plan, planId } = entry;
               const place = saved.indexOf(entry);
               const row = timeline?.rows[index];
+              const partChips = planChipsOf(planId, parts.plans);
               const warning = plan === undefined ? '' : warningOf(plan);
               const isOver = plan?.exceedsShift === true && plan.progressCode !== 'FINISHED';
               return (
@@ -326,6 +367,14 @@ export const PlanSequence = ({
                         className="erp-wo-sequence-cut erp-wo-sequence-warning"
                       >
                         {warning}
+                      </CutHint>
+                    )}
+                    {partChips.length > 0 && (
+                      <CutHint
+                        text={partChips.map((chip) => chip.text).join(', ')}
+                        className={`erp-wo-sequence-cut erp-wo-sequence-part is-${partChips[0]!.tone}`}
+                      >
+                        {partChips.map((chip) => chip.text).join(', ')}
                       </CutHint>
                     )}
                   </div>

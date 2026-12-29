@@ -65,6 +65,9 @@ import { lineSelectOptions } from './process-lines';
 import { inLineOrder, sameSlot, useLinePlans, type LinePlan } from './line-day-plans';
 import { movedOrder, reorderPlans, useLineSchedules } from './line-schedules';
 import { canOfferPostpone, isVersionConflict } from './plan-postpone';
+import { PartSplitDialog } from './part-split-dialog';
+import { usePartRequirements } from './part-requirements';
+import type { PartPick } from './plan-parts';
 import { PlanSequence, type SequenceEntry } from './plan-sequence';
 import { formatShortDate } from '../../../patterns/date-display';
 import { ItemSpec, ItemSpecEntry } from '../../../patterns/item-spec';
@@ -970,6 +973,14 @@ export const PlanStep = ({
   const slotShift = slotReady
     ? planShifts.shiftsOf(plantId)?.find((shift) => String(shift.id) === slot.shiftId)
     : undefined;
+  const partRequirements = usePartRequirements(
+    plantId,
+    slot?.lineId ?? '',
+    slot?.date ?? '',
+    slotReady,
+  );
+  const partsError = partRequirements.isError ? toApiError(partRequirements.error) : null;
+  const [partPick, setPartPick] = useState<PartPick | null>(null);
   const { client } = useApiClient();
   const queryClient = useQueryClient();
   const [moving, setMoving] = useState(false);
@@ -1798,11 +1809,28 @@ export const PlanStep = ({
               moving={moving || postponeDisabled}
               unsaved={rows.some((row) => row.isDirty)}
               error={moveError?.where === moveErrorKey ? moveError.text : null}
+              parts={{
+                plans: partRequirements.data?.items ?? [],
+                calculatedAt: partRequirements.data?.calculatedAt ?? null,
+                failed:
+                  partsError !== null && !(partsError.kind === 'http' && partsError.status === 404),
+                onRetry: () => void partRequirements.refetch(),
+                splitBlocked: postponeDisabled || moving,
+                unsaved: rows.some((row) => row.isDirty),
+                onSplit: setPartPick,
+              }}
               onMove={(planId, step) => void movePlan(planId, step)}
               onRetry={() => {
                 schedulesOfSlot.refetch();
                 void othersOfSlot.refetch();
               }}
+            />
+          )}
+          {partPick !== null && (
+            <PartSplitDialog
+              pick={partPick}
+              lineNameOf={(lineId) => lineName(String(lineId), false)}
+              onClose={() => setPartPick(null)}
             />
           )}
         </>
