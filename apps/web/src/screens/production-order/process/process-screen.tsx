@@ -827,6 +827,7 @@ export const ProcessWorkspace = ({
               if (isLast) {
                 setReleaseAttempts([]);
                 setMaterialReadiness(null);
+                setFailures([]);
                 setCompletedView('release');
                 setStep('plan');
               }
