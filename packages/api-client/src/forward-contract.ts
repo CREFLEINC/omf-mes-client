@@ -296,9 +296,16 @@ export interface DashboardEquipmentDetailQuery {
   equipmentId: number;
 }
 
+export interface DashboardTrendItemGroup {
+  itemGroupCode: string | null;
+  itemGroupName: string | null;
+  totalQty: number;
+}
+
 export interface DashboardTrendPointForward {
   label: string;
   value: number | null;
+  byItemGroup?: DashboardTrendItemGroup[];
 }
 
 export interface DashboardSummarySections {

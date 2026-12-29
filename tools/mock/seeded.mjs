@@ -5406,6 +5406,12 @@ const dashboardStatusCounts = (items) =>
     IDLE: 0,
   });
 
+const DASHBOARD_ITEM_GROUPS = [
+  { code: 'GRP-A', name: '제품군 A', share: 30 },
+  { code: 'GRP-B', name: '제품군 B', share: 60 },
+  { code: null, name: null, share: 10 },
+];
+
 on('GET', '/app/dashboard-summary', (_params, query) => {
   const baseDate = dashboardBaseDate(query);
   const plantId = query.get('plantId');
@@ -5458,6 +5464,11 @@ on('GET', '/app/dashboard-summary', (_params, query) => {
       points: [6, 5, 4, 3, 2, 1, 0].map((daysAgo, index) => ({
         label: `D-${String(daysAgo)}`,
         value: 8_000 + index * 260,
+        byItemGroup: DASHBOARD_ITEM_GROUPS.map(({ code, name, share }) => ({
+          itemGroupCode: code,
+          itemGroupName: name,
+          totalQty: ((8_000 + index * 260) * share) / 100,
+        })),
       })),
       asOf,
     },
@@ -5467,6 +5478,18 @@ on('GET', '/app/dashboard-summary', (_params, query) => {
       ngQty: 61,
       holdQty: 17,
       defectRate: 0.6,
+      byItemGroup: [
+        { code: 'GRP-B', name: '제품군 B', totalQty: 5_922, goodQty: 5_880, ngQty: 32 },
+        { code: 'GRP-A', name: '제품군 A', totalQty: 2_961, goodQty: 2_935, ngQty: 19 },
+        { code: null, name: null, totalQty: 987, goodQty: 977, ngQty: 10 },
+      ].map(({ code, name, totalQty, goodQty, ngQty }) => ({
+        itemGroupCode: code,
+        itemGroupName: name,
+        totalQty,
+        goodQty,
+        ngQty,
+        defectRate: Math.round((ngQty / totalQty) * 1000) / 10,
+      })),
     },
     equipment: {
       asOf,
