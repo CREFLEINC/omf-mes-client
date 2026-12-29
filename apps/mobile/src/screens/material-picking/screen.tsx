@@ -1611,18 +1611,11 @@ export const MaterialPickingScreen = () => {
   );
 
   if (outcome !== null) {
-    const sourceUnits = splitLines.map((each) =>
-      unitOf({ lotNo: each.splitFromLotNo, itemId: each.itemId }),
+    const sourceUnits = new Set(
+      splitLines.map((each) => unitOf({ lotNo: each.splitFromLotNo, itemId: each.itemId })),
     );
-    const splitLegend = t.sent.splitLegend(
-      messages.materialUnit.source[
-        sourceUnits.includes('box')
-          ? 'box'
-          : sourceUnits.includes('smallPack')
-            ? 'smallPack'
-            : 'lot'
-      ],
-    );
+    const [onlyUnit = null] = sourceUnits.size === 1 ? sourceUnits : [];
+    const splitLegend = t.sent.splitLegend(messages.materialUnit.source[onlyUnit ?? 'lot']);
     const nextCarts =
       outcome === 'sent' && bundling && !detail.isError && order !== null && isOpenOrder(order)
         ? carts.filter((each) => each.pickable > 0)

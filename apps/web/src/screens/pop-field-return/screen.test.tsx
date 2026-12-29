@@ -573,6 +573,7 @@ describe('P-02-16 반납 처리 화면 — 다음 작업지시로 이관', () =>
     const mine = await screen.findByRole('region', { name: tt.listTitle });
     expect(within(mine).getByText(tt.toWorkOrder('SYN-WO-12'))).toBeTruthy();
     expect(within(mine).getByText(tt.fromWorkOrder('SYN-WO-09'))).toBeTruthy();
+    expect(within(mine).getAllByText(messages.materialUnit.box)).toHaveLength(2);
     expect(within(mine).queryByRole('button', { name: tt.cancelOf('SYN-A-LOT4') })).toBeNull();
     await user.click(within(mine).getByRole('button', { name: tt.cancelOf('SYN-A-LOT2') }));
     const dialog = await screen.findByRole('dialog', { name: tt.cancelTitle });

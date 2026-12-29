@@ -241,6 +241,8 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
   const [scrapLot, setScrapLot] = useState<IssuedLotRow | null>(null);
 
   const rows = issuedLotsOf(lots.data ?? []);
+  const unitOfLotNo = (lotNo: string) =>
+    issuedLotUnitOf({ lotNo, lotTypeCode: rows.find((row) => row.lotNo === lotNo)?.lotTypeCode });
   const current =
     selected === null ? null : (rows.find((row) => row.lotId === selected.lotId) ?? selected);
   const returnable = current === null ? 0 : returnableOf(current);
@@ -662,7 +664,7 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
                               {line.direction === 'out' ? tt.sent : tt.received}
                             </PuChip>
                             <span className="pfr-transfer-lot">
-                              <PopLotNo lotNo={line.lotNo} inline unit={issuedLotUnitOf(line)} />
+                              <PopLotNo lotNo={line.lotNo} inline unit={unitOfLotNo(line.lotNo)} />
                             </span>
                             <span className="pfr-returnable">
                               {withUnit(line.qty, line.uomCode)}
