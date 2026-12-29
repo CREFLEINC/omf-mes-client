@@ -527,27 +527,6 @@
   padding-inline: 2px;
 }
 
-.shopfloor-receipt__issue--compact {
-  flex-flow: row wrap;
-  gap: 0 var(--space-3, 12px);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--on-surface-muted);
-  font-size: 12px;
-  line-height: 18px;
-}
-
-.shopfloor-receipt__issue--compact > p {
-  color: inherit;
-  font: inherit;
-}
-
-.shopfloor-receipt__issue--compact .shopfloor-receipt__remainder {
-  color: var(--semantic-warning);
-  font-weight: 700;
-}
-
 .shopfloor-receipt:has(> .work-card) {
   gap: var(--space-3, 12px);
   padding: 10px var(--space-3, 12px);

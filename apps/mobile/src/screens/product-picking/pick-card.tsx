@@ -1,12 +1,11 @@
 import { messages } from '@omf-mes/i18n';
 
 import { Button } from '../../patterns/button';
-import { locationNameOrCode } from '../../patterns/location-label';
 import { CardReason, QtyTotal, WorkCard, type WorkStatus } from '../../patterns/work-card';
 import type { ConfirmFailure, SplitRole } from '../product-lot-split-confirm/confirm';
 import { PairTable } from '../product-lot-split-confirm/pair-table';
 import type { ProductLotSplit } from '../product-lot-split-confirm/queries';
-import { firstPlaceOf, type PickPlaces } from './places';
+import { firstPlaceOf, portionPlaceOf, type PickPlaces } from './places';
 import {
   lineTiles,
   type PickRejection,
@@ -76,15 +75,7 @@ const SPLIT_TROUBLE = {
 const lotPlaceOf = (lot: ShipmentRequestLot | undefined): string | null => {
   const portion = lot?.portions[0];
 
-  if (portion === undefined) return null;
-  if (portion.locationSystemRoleCode === 'PUTAWAY_STAGING') return t.lot.staging;
-
-  return portion.locationCode === null || portion.locationCode === undefined
-    ? null
-    : locationNameOrCode({
-        locationCode: portion.locationCode,
-        aliasName: portion.locationAliasName,
-      });
+  return portion === undefined ? null : portionPlaceOf(portion);
 };
 
 const rejectionDetailsOf = ({

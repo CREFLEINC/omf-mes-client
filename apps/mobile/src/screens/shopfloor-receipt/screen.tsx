@@ -720,17 +720,6 @@ export const ShopfloorReceiptScreen = () => {
     setKeypadFor(null);
   };
   const hasOpenLines = issue !== null && !closed && receivableLinesOf(issue.lines).length > 0;
-  const issueFacts =
-    issue === null ? null : (
-      <IssueFacts
-        issue={issue}
-        compact={hasOpenLines}
-        remainder={remainder && !closed}
-        sourceCode={sourceWarehouse?.code}
-        destination={destination}
-        placeable={placeable}
-      />
-    );
 
   const renderLotRows = (line: DraftLine) => {
     const done = resolved(line);
@@ -931,7 +920,22 @@ export const ShopfloorReceiptScreen = () => {
         </AlertBanner>
       ) : null}
 
-      {hasOpenLines ? null : issueFacts}
+      {issue === null || hasOpenLines ? null : (
+        <IssueFacts
+          issue={issue}
+          sourceCode={sourceWarehouse?.code}
+          destination={destination}
+          placeable={placeable}
+        />
+      )}
+      {issue !== null && destination.isError ? (
+        <AlertBanner
+          variant="warning"
+          title={failureText(destination.error, t.issue.destinationOffline, {
+            other: t.issue.destinationUnknown,
+          })}
+        />
+      ) : null}
 
       {nothingLeft && !cancelled ? (
         tracksRemaining ? (
@@ -976,7 +980,10 @@ export const ShopfloorReceiptScreen = () => {
               />
             </WorkCard>
           )}
-          <section className="shopfloor-receipt__check" aria-label={t.lines.legend}>
+          <section
+            className="shopfloor-receipt__check"
+            aria-label={issue?.issue.goodsIssueNo ?? t.lines.legend}
+          >
             <h2 className="shopfloor-receipt__check-title">
               <span>{remainder ? t.check.titleRemaining : t.check.title}</span>
               <span>{t.check.progress(doneCount, groups.length)}</span>
@@ -1062,8 +1069,6 @@ export const ShopfloorReceiptScreen = () => {
               </table>
             </div>
           </section>
-
-          {issueFacts}
 
           {blankItems.length > 0 ? (
             <p className="shopfloor-receipt__note">{t.lines.blank(blankItems.join(', '))}</p>
@@ -1194,30 +1199,17 @@ const packTextOf = (unit: PackageUnit | null, uom: string): string | null =>
 
 const IssueFacts = ({
   issue,
-  compact,
-  remainder,
   sourceCode,
   destination,
   placeable,
 }: {
   issue: ScannedIssue;
-  compact: boolean;
-  remainder: boolean;
   sourceCode: string | undefined;
   destination: ReturnType<typeof useLocation>;
   placeable: boolean;
 }) => {
-  const failureText = useLoadFailure();
-
   return (
-    <section
-      className={
-        compact
-          ? 'shopfloor-receipt__issue shopfloor-receipt__issue--compact'
-          : 'shopfloor-receipt__issue'
-      }
-      aria-label={issue.issue.goodsIssueNo}
-    >
+    <section className="shopfloor-receipt__issue" aria-label={issue.issue.goodsIssueNo}>
       <p className="shopfloor-receipt__issue-no">
         {issue.issue.goodsIssueNo}
         {issue.kind === null ? null : (
@@ -1235,7 +1227,6 @@ const IssueFacts = ({
       {issue.issueRequestNo === null ? null : (
         <p className="shopfloor-receipt__issue-main">{t.issue.requestNo(issue.issueRequestNo)}</p>
       )}
-      {remainder ? <p className="shopfloor-receipt__remainder">{t.issue.remainder}</p> : null}
       <p className="shopfloor-receipt__issue-facts">
         {sourceCode === undefined ? null : <span>{t.issue.from(sourceCode)}</span>}
         {destination.data === undefined || placeable ? null : (
@@ -1249,13 +1240,6 @@ const IssueFacts = ({
         )}
         <span>{t.issue.issuedAt(plantShortDateTime(issue.issue.issuedAt))}</span>
       </p>
-      {destination.isError ? (
-        <p className="shopfloor-receipt__note">
-          {failureText(destination.error, t.issue.destinationOffline, {
-            other: t.issue.destinationUnknown,
-          })}
-        </p>
-      ) : null}
       {issue.lines.length === 0 ? <p>{t.issue.empty}</p> : null}
     </section>
   );

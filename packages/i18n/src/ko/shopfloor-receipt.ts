@@ -45,7 +45,6 @@ export const shopfloorReceipt = {
     destinationUnknown:
       '도착 위치를 확인하지 못했습니다. 연결 문제가 아니므로 담당자에게 문의해 주세요.',
     empty: '이 출고 전표에는 품목이 없습니다',
-    remainder: '이전에 받지 못한 자재입니다',
   },
   waiting: {
     title: '받을 자재',

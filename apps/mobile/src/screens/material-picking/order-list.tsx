@@ -1,9 +1,10 @@
-import { AlertBanner, Icon } from '@crefle/web-ui';
+import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 
 import { Button } from '../../patterns/button';
+import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { formatPackQty } from '../../patterns/package-qty';
@@ -58,11 +59,18 @@ export const PickingOrderList = ({
       {orders.isError ? (
         <FailureBanner variant="error" title={failureText(orders.error, t.orders.loadFailed)} />
       ) : null}
-      {orders.isSuccess && list.length === 0 ? (
-        <AlertBanner variant="info" title={t.orders.none} />
-      ) : null}
-      {noStock.length > 0 && workable.length === 0 ? (
-        <AlertBanner variant="info" title={t.orders.noneWorkable} />
+      {orders.isSuccess && workable.length === 0 ? (
+        <EmptyList
+          text={
+            orders.isFetching
+              ? t.orders.loading
+              : noStock.length === 0
+                ? t.orders.none
+                : t.orders.noneWorkable
+          }
+          refreshing={orders.isFetching}
+          onRefresh={() => void orders.refetch()}
+        />
       ) : null}
       {workable.length === 0 ? null : <OrderTable orders={workable} onChoose={onChoose} />}
       {noStock.length === 0 ? null : (

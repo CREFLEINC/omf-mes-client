@@ -62,12 +62,21 @@
 
 .picking-tally__title {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2, 8px);
   margin: 0;
   font-size: 15px;
   font-weight: 700;
   line-height: 20px;
+}
+
+.picking-tally__title > :first-child {
+  flex: 1 1 auto;
+}
+
+.picking-tally__qr {
+  flex: none;
+  margin-block: -6px;
 }
 
 .picking-tally__progress {
@@ -252,34 +261,6 @@
 .picking-tally__table tr[data-out-of-scope='true'] > td,
 .picking-tally__table tr[data-out-of-scope='true'] .picking-tally__name {
   color: var(--on-surface-muted);
-}
-
-.picking-request {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2, 8px);
-  color: var(--on-surface-muted);
-  font-size: 13px;
-  line-height: 20px;
-}
-
-.picking-request__facts {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.picking-request__facts > p:last-child {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: var(--space-2, 8px);
-}
-
-.picking-request__code {
-  flex: none;
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-sm);
-  background: var(--pda-field-surface);
 }
 
 .picking-sheet__title {

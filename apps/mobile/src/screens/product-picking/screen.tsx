@@ -10,6 +10,7 @@ import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { playErrorTone } from '../../patterns/error-tone';
+import { EmptyList } from '../../patterns/empty-list';
 import { signal } from '../../patterns/scan-feedback';
 import { useScanQueue } from '../../patterns/scan-queue';
 import { ScanZone } from '../../patterns/scan-zone';
@@ -514,14 +515,14 @@ export const ProductPickingScreen = () => {
           {chosenId !== null && requests.isSuccess ? (
             <AlertBanner variant="warning" title={t.requests.dropped} />
           ) : null}
-          {requests.isPending || (requests.isFetching && requests.data?.length === 0) ? (
-            <p role="status">{t.requests.loading}</p>
-          ) : null}
+          {requests.isPending ? <p role="status">{t.requests.loading}</p> : null}
           {requests.isError ? <AlertBanner variant="error" title={t.requests.loadFailed} /> : null}
-          {requests.isSuccess && !requests.isFetching && requests.data.length === 0 ? (
-            <AlertBanner variant="info" title={t.requests.none}>
-              {t.requests.scopeHidden}
-            </AlertBanner>
+          {requests.isSuccess && requests.data.length === 0 ? (
+            <EmptyList
+              text={requests.isFetching ? t.requests.loading : t.requests.none}
+              refreshing={requests.isFetching}
+              onRefresh={() => void requests.refetch()}
+            />
           ) : null}
           {(requests.data ?? []).length === 0 ? null : (
             <div className="list-box">
@@ -661,7 +662,6 @@ export const ProductPickingScreen = () => {
   });
 
   const viewedLine = lines.find((each) => each.shipmentRequestLineId === viewLineId) ?? null;
-  const parties = customerName === null ? null : partiesText(customerName, shipToName);
   const finished = allPicked(lines);
   const nextLine = lines.find((line) => inTerminalScope(line) && hasRemaining(line)) ?? null;
   const closing = finished
@@ -719,35 +719,14 @@ export const ProductPickingScreen = () => {
         currentLineId={currentLine?.shipmentRequestLineId ?? null}
         warnedLineId={warnedLine?.shipmentRequestLineId ?? null}
         focusKey={notice === null ? null : noticeKey}
+        onShowCode={() => {
+          setQrOpen(true);
+        }}
         onOpen={(lineId) => {
           setCodeTarget(null);
           setViewLineId(lineId);
         }}
       />
-
-      <section className="picking-request" aria-label={target.shipmentRequestNo}>
-        <div className="picking-request__facts">
-          <p>{[target.shipmentRequestNo, parties].filter((part) => part !== null).join(' ')}</p>
-          <p>
-            {[
-              `${t.request.shipDate} ${target.requestedShipDate.slice(5)}`,
-              `${t.request.salesOrder} ${target.salesOrderNo ?? t.request.none}`,
-              target.businessUnit?.businessUnitName ?? t.request.noBusinessUnit,
-            ].map((fact) => (
-              <span key={fact}>{fact}</span>
-            ))}
-          </p>
-        </div>
-        <IconButton
-          icon="qr_code_2"
-          size="lg"
-          className="picking-request__code"
-          aria-label={t.request.showCode}
-          onClick={() => {
-            setQrOpen(true);
-          }}
-        />
-      </section>
 
       {finished ? <BottomActionBar primary={{ label: t.done.finish, onClick: leave }} /> : null}
 

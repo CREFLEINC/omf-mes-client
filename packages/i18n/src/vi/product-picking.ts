@@ -13,9 +13,7 @@ export const productPicking: Translated<typeof ko.productPicking> = {
     loading: 'Đang tải phiếu xuất hàng hôm nay',
     loadFailed: 'Không xác nhận được phiếu xuất hàng hôm nay',
     dropped: 'Phiếu đang chọn đã rời khỏi danh sách phiếu xuất hàng hôm nay',
-    none: 'Hôm nay không có phiếu xuất hàng nào cần lấy hàng trên thiết bị này',
-    scopeHidden:
-      'Không hiện phiếu đã hoàn tất xuất hàng, phiếu chưa có LOT Đạt OQC để lấy hàng và phiếu không có dòng thuộc kho của nhà máy của thiết bị này',
+    none: 'Hôm nay không có phiếu xuất hàng nào cần lấy hàng',
     cutOff: (count: number) =>
       `Có quá nhiều phiếu nên chỉ tra cứu được ${count.toLocaleString('ko-KR')} phiếu`,
     otherPlantLines: (count: number) => `${String(count)} dòng ở kho của nhà máy khác`,
@@ -32,11 +30,7 @@ export const productPicking: Translated<typeof ko.productPicking> = {
   request: {
     no: 'Số phiếu xuất hàng',
     customer: 'Khách hàng',
-    salesOrder: 'Đơn hàng',
-    shipDate: 'Dự kiến xuất',
-    none: 'Không có',
     showCode: 'Xem mã phiếu xuất hàng',
-    noBusinessUnit: 'Chưa chỉ định đơn vị kinh doanh',
   },
   done: {
     title: 'Đã soạn hàng xong',
@@ -63,6 +57,7 @@ export const productPicking: Translated<typeof ko.productPicking> = {
     portion: (warehouse: string, location: string | null) =>
       location === null ? warehouse : `${warehouse}, ${location}`,
     staging: 'Chờ xếp kệ',
+    whole: 'Toàn kho',
     oqcResult: (round: number, at: string) => `Kết quả OQC ${String(round)}, ${at}`,
     replace: 'Thay thế',
     replaced: 'Đã thay thế',

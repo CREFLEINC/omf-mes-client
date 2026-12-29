@@ -1,5 +1,5 @@
 import type { ManagedWarehouse } from '@omf-mes/api-client';
-import { Icon } from '@crefle/web-ui';
+import { Icon, IconButton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef } from 'react';
 
@@ -32,6 +32,7 @@ export interface LineTallyProps {
   currentLineId: number | null;
   warnedLineId: number | null;
   focusKey: number | null;
+  onShowCode: () => void;
   onOpen: (lineId: number) => void;
 }
 
@@ -76,6 +77,7 @@ export const LineTally = ({
   currentLineId,
   warnedLineId,
   focusKey,
+  onShowCode,
   onOpen,
 }: LineTallyProps) => {
   const tableRef = useRef<HTMLTableElement>(null);
@@ -120,6 +122,13 @@ export const LineTally = ({
       <h2 className="picking-tally__title">
         <span>{t.title}</span>
         <span className="picking-tally__progress">{t.progress(doneCount, mine.length)}</span>
+        <IconButton
+          icon="qr_code_2"
+          size="md"
+          className="picking-tally__qr"
+          aria-label={messages.productPicking.request.showCode}
+          onClick={onShowCode}
+        />
       </h2>
       <div
         className="list-box picking-tally__box"

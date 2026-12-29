@@ -2265,6 +2265,12 @@ export const MaterialPickingScreen = () => {
                 }
           }
         >
+          {!entering || cardLine === null || wrongItem !== undefined ? null : (
+            <p className="pick-card__lot">
+              <span>{foundLot.lotNo}</span>
+              <LotUnit unit={unitOf({ lotNo: foundLot.lotNo, itemId: cardLine.itemId })} />
+            </p>
+          )}
           {wrongItem !== undefined ? (
             <ScannedItem code={wrongItem.itemCode} name={wrongItem.itemName} />
           ) : cardRow === null ? null : (
@@ -2319,12 +2325,6 @@ export const MaterialPickingScreen = () => {
               ].map((fact) => (
                 <span key={fact}>{fact}</span>
               ))}
-              {entering ? (
-                <span className="pick-card__lot">
-                  <span>{foundLot.lotNo}</span>
-                  <LotUnit unit={unitOf({ lotNo: foundLot.lotNo, itemId: cardLine.itemId })} />
-                </span>
-              ) : null}
               {!entering || stockNow === null ? null : (
                 <span className="pick-card__stock">
                   <span>{t.pack.stockLabel}</span>{' '}

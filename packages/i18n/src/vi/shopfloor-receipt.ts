@@ -48,7 +48,6 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     destinationUnknown:
       'Không xác nhận được vị trí đến. Không phải do kết nối, hãy báo người phụ trách.',
     empty: 'Phiếu xuất kho này không có dòng nào',
-    remainder: 'Vật tư chưa nhận lần trước',
   },
   waiting: {
     title: 'Vật tư cần nhận',

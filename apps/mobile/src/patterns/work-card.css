@@ -72,8 +72,8 @@
 }
 
 .work-card__code {
-  flex: 1 1 auto;
-  min-width: 0;
+  flex: 1 0 auto;
+  max-width: 100%;
   overflow-wrap: anywhere;
   font-size: 20px;
   font-weight: 700;
@@ -82,12 +82,15 @@
 
 .work-card__place,
 .work-card__pack {
-  flex: none;
-  max-width: 45%;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
   color: var(--on-surface-muted);
   font-size: 13px;
   line-height: 18px;
   text-align: end;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 

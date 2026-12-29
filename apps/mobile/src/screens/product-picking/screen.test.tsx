@@ -305,25 +305,16 @@ describe('M-04-01 제품 피킹 — 지시서 목록', () => {
     expect(row).toHaveTextContent('0/100');
   });
 
-  it('US1-1 목록 줄에 출하일을, 요청서 정보에 수주 번호와 출하 예정일을 보인다', async () => {
+  it('US1-1 요청서 목록에 출하일을 보이고, 품목 목록 아래에는 요청서 정보를 붙이지 않는다', async () => {
     const user = userEvent.setup();
     mount([], { requests: [request({ salesOrderId: 70, salesOrderNo: 'SO-T1' })] });
 
     expect(await requestRow()).toHaveTextContent('11-18');
     await openRequest(user);
 
-    const head = screen.getByRole('region', { name: 'SR-261118-001' });
-
-    expect(head).toHaveTextContent('수주 SO-T1');
-    expect(head).toHaveTextContent('출하 예정 11-18');
-  });
-
-  it('수주가 없는 요청서는 요청서 정보에 수주 없음으로 보인다', async () => {
-    const user = userEvent.setup();
-    mount([], { requests: [request({ salesOrderId: null, salesOrderNo: null })] });
-    await openRequest(user);
-
-    expect(screen.getByRole('region', { name: 'SR-261118-001' })).toHaveTextContent('수주 없음');
+    expect(screen.getByRole('button', { name: '요청서 코드 보기' })).toBeTruthy();
+    expect(screen.queryByText(/SO-T1/)).toBeNull();
+    expect(screen.queryByText(/출하 예정/)).toBeNull();
   });
 
   it('스캔 칸이 맨 위에 있고 다른 요청서를 고르는 글자 단추를 두지 않는다', async () => {
@@ -332,7 +323,7 @@ describe('M-04-01 제품 피킹 — 지시서 목록', () => {
     await openRequest(user);
 
     const scan = screen.getByLabelText('제품 LOT 스캔');
-    const head = screen.getByRole('region', { name: 'SR-261118-001' });
+    const head = screen.getByRole('region', { name: messages.productPicking.tally.title });
 
     expect(scan.compareDocumentPosition(head) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByRole('button', { name: '다른 요청서 선택' })).toBeNull();
@@ -342,10 +333,8 @@ describe('M-04-01 제품 피킹 — 지시서 목록', () => {
   it('Q9 빈 목록이면 지시서가 없다고 말한다', async () => {
     mount([], { requests: [] });
 
-    expect(await screen.findByText('오늘 이 기기에서 피킹할 출하 요청서가 없습니다')).toBeTruthy();
-    expect(
-      screen.getByText(/이 기기 공장 창고 라인이 없는 요청서는 표시되지 않습니다/),
-    ).toBeTruthy();
+    expect(await screen.findByText('오늘 피킹할 출하 요청서가 없습니다')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '새로고침' })).toBeEnabled();
   });
 });
 
@@ -1237,15 +1226,6 @@ describe('M-04-01 제품 피킹 — 지시서 코드 보기', () => {
       expect(await requestRow()).toHaveTextContent('가나전자, 가나전자 2공장');
     });
 
-    it('US4-4 상세 머리에 고객·납품처를 보인다', async () => {
-      const user = userEvent.setup();
-      mount([partnersDenied], { requests: [named()] });
-      await openRequest(user);
-
-      const head = screen.getByRole('region', { name: 'SR-261118-001' });
-      expect(head).toHaveTextContent(/가나전자.*가나전자 2공장/);
-    });
-
     it('US4-1·Q9 「지시서 코드 보기」에 고객·납품처를 보인다', async () => {
       const user = userEvent.setup();
       mount([partnersDenied], { requests: [named()] });
@@ -1356,12 +1336,11 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
     expect(screen.queryByText(/라인이 있는 요청서만 보입니다/)).toBeNull();
   });
 
-  it('US2-2·Q6 지시서 머리에 사업부, 줄마다 출고 창고, 다른 공장 창고 줄은 읽기만 한다', async () => {
+  it('US2-2·Q6 줄마다 출고 창고, 다른 공장 창고 줄은 읽기만 한다', async () => {
     const user = userEvent.setup();
     mount([], { requests: [scopedRequest()] });
     await openRequest(user);
 
-    expect(screen.getByText('사업부 X')).toBeTruthy();
     const firstRow = (
       await screen.findAllByRole('button', { name: /^FG-A100 .*라인 열기$/ })
     )[0]!.closest('tr')!;
@@ -1786,12 +1765,11 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
     expect(await screen.findByText(messages.productPicking.requests.legend)).toBeTruthy();
   });
 
-  it('US6-1·빈 곳 ⑨ 옛 지시서는 「창고 미지정」 줄과 「사업부 미지정」 배지로 지금처럼 피킹한다', async () => {
+  it('US6-1·빈 곳 ⑨ 옛 지시서는 「창고 미지정」 줄로 지금처럼 피킹한다', async () => {
     const user = userEvent.setup();
     mount([], { requests: [request({ businessUnit: null })] });
     await openRequest(user);
 
-    expect(screen.getByText('사업부 미지정')).toBeTruthy();
     expect(within(await lineRow()).getByText('창고 미지정')).toBeTruthy();
   });
 });

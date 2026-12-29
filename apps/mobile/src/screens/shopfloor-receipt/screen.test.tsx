@@ -1098,15 +1098,6 @@ describe('생산창고 입고 화면', () => {
     expect(await screen.findByText(/추가 출고 요청/)).toBeTruthy();
   });
 
-  it('어디로 들어온 것인지 보인다', async () => {
-    mount();
-    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
-
-    scan(ISSUE_NO);
-
-    expect(await screen.findByText(/사출 1호 라인사이드/)).toBeTruthy();
-  });
-
   it('오프라인이면 출고분도 이 기기에서 한다고 알린다', async () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     mount();
@@ -1389,8 +1380,7 @@ describe('생산창고 입고 화면', () => {
     });
     await screen.findByLabelText(/자재 라벨 또는 출고번호/);
     scan(ISSUE_NO);
-    expect(await screen.findByText('W/O 자재 수령')).toBeInTheDocument();
-    expect(screen.getByText(/WO-700/)).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: ISSUE_NO })).toBeInTheDocument();
     await typeReceived(user, '500');
     await user.click(screen.getByRole('button', { name: '입고 확정' }));
     expect(await screen.findByText(/입고 완료$/)).toBeInTheDocument();
@@ -1631,26 +1621,16 @@ const replenishmentRequest = (seen?: Request[], putawayTaskIds: number[] = []): 
 ];
 
 describe('생산창고 입고 화면 — 창고 보충 출고(004)', () => {
-  it('US2-6 창고 보충 출고를 대면 W/O 없이 열리고 「창고 보충」 칩과 요청번호를 보인다', async () => {
+  it('US2-6 창고 보충 출고를 대면 W/O 없이 열리고 목록 아래에 전표 정보를 붙이지 않는다', async () => {
     mount({ extra: replenishmentRequest() });
     await screen.findByLabelText(/자재 라벨 또는 출고번호/);
 
     scan(ISSUE_NO);
 
-    expect(await screen.findByText('창고 보충')).toBeTruthy();
-    expect(screen.getByText('요청 MIR-2026-000777')).toBeTruthy();
-    expect(screen.queryByText('생산창고 입고 대상이 아닌 출고 전표입니다')).toBeNull();
     expect(await receivedField()).toBeTruthy();
-  });
-
-  it('US2-6 W/O 출고는 지금처럼 「생산 현장」 칩이고 요청번호를 보이지 않는다', async () => {
-    mount();
-    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
-
-    scan(ISSUE_NO);
-
-    expect(await screen.findByText('생산 현장')).toBeTruthy();
-    expect(screen.queryByText(/^요청 /)).toBeNull();
+    expect(screen.queryByText('창고 보충')).toBeNull();
+    expect(screen.queryByText('요청 MIR-2026-000777')).toBeNull();
+    expect(screen.queryByText('생산창고 입고 대상이 아닌 출고 전표입니다')).toBeNull();
   });
 
   it('US2-6 창고 보충 확정은 workOrderId 없이 도착 위치로 보내고, 적치 지시가 생기면 그 수를 알린다(US6-2)', async () => {
@@ -1680,46 +1660,6 @@ describe('생산창고 입고 화면 — 창고 보충 출고(004)', () => {
     scan(ISSUE_NO);
 
     expect(await screen.findByText('생산창고 입고 대상이 아닌 출고 전표입니다')).toBeTruthy();
-  });
-});
-
-describe('생산창고 입고 화면 — 창고 보충 도착 위치 이름(004)', () => {
-  it('US2-6 창고 보충은 서버가 둔 도착 위치를 코드 대신 「적치 대기」로 보이고, W/O 출고는 코드 그대로다', async () => {
-    const staging: StubRoute = {
-      match: (req) => new URL(req.url).pathname === '/mdm/locations/42',
-      respond: () =>
-        jsonResponse({
-          location: {
-            locationId: 42,
-            warehouseId: 12,
-            locationCode: 'SYS-STAGING',
-            locationName: 'SYS-STAGING',
-            aliasName: null,
-            locationLevelCode: null,
-            isLeaf: true,
-            systemRoleCode: 'PUTAWAY_STAGING',
-            hasItemRestriction: false,
-            isActive: true,
-          },
-          editability: {},
-        }),
-    };
-    mount({ extra: [staging, ...replenishmentRequest()] });
-    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
-
-    scan(ISSUE_NO);
-
-    expect(await screen.findByText('도착 적치 대기')).toBeTruthy();
-    expect(screen.queryByText('도착 SYS-STAGING')).toBeNull();
-  });
-
-  it('W/O 출고의 도착 위치는 지금처럼 코드로 보인다', async () => {
-    mount();
-    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
-
-    scan(ISSUE_NO);
-
-    expect(await screen.findByText('도착 사출 1호 라인사이드')).toBeTruthy();
   });
 });
 
@@ -2417,7 +2357,7 @@ describe('생산창고 입고 — 덜 받은 출고의 나머지 수령', () => 
 
     scan(ISSUE_NO);
 
-    expect(await screen.findByText('이전에 받지 못한 자재입니다')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: /미수령 품목/ })).toBeTruthy();
     await confirmByLabel('FLOT-2026-01000');
     expect(screen.getByText('확인 1/1')).toBeTruthy();
     expect(await receivedField()).toHaveValue('100');
@@ -2496,7 +2436,7 @@ describe('생산창고 입고 — 덜 받은 출고의 나머지 수령', () => 
     expect(await receivedField()).toHaveValue('500');
     expect(screen.getByRole('heading', { name: /출고 품목/ })).toBeTruthy();
     expect((await receivedField()).closest('tr')).toHaveTextContent('/500 EA');
-    expect(screen.queryByText('이전에 받지 못한 자재입니다')).toBeNull();
+    expect(screen.queryByRole('heading', { name: /미수령 품목/ })).toBeNull();
   });
 
   it('LOT 라벨을 읽으면 덜 받은 출고도 열린다', async () => {
@@ -2511,7 +2451,7 @@ describe('생산창고 입고 — 덜 받은 출고의 나머지 수령', () => 
     scan('FLOT-2026-01000');
 
     expect(await screen.findByRole('region', { name: ISSUE_NO })).toBeTruthy();
-    expect(await screen.findByText('이전에 받지 못한 자재입니다')).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: /미수령 품목/ })).toBeTruthy();
     expect(await screen.findByText('확인 1/1')).toBeTruthy();
   });
 
