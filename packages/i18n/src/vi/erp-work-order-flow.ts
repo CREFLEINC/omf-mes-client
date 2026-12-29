@@ -737,6 +737,8 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
           lotsUnknown: 'Nếu có LOT sản xuất, tất cả sẽ bị hủy số.',
           issued:
             'Yêu cầu xuất chưa lấy hàng sẽ bị hủy. Vật tư đã xuất không tự trả lại, hãy làm nhập trả.',
+          sharedRequest:
+            'Nếu yêu cầu xuất bị hủy có gồm phần của W/O sau thì phần đó cũng bị hủy. Phần còn thiếu của W/O sau sẽ được yêu cầu xuất riêng.',
           planStays: (count: number): string =>
             `Còn ${String(count)} W/O của công đoạn khác trong cùng kế hoạch nên số lượng kế hoạch giữ nguyên.`,
           planFrees:
