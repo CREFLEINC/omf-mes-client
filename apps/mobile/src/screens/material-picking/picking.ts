@@ -185,6 +185,19 @@ export const autoFillOf = (
   return { qty: String(qty), entryUnit: 'base' };
 };
 
+export type EmptyFillReason = 'noStock' | 'lineDone';
+
+/** 스캔했는데 자동 값을 채우지 못한 이유 — 재고가 없거나 남은 요청이 없다. 재고를 모르면 이유도 없다. */
+export const emptyFillReasonOf = (
+  stock: number | null,
+  remaining: number,
+): EmptyFillReason | null => {
+  if (stock === null) return null;
+  if (!(stock > 0)) return 'noStock';
+  if (!(remaining > 0)) return 'lineDone';
+  return null;
+};
+
 export interface SessionBag {
   lotNo: string;
   itemId: number;

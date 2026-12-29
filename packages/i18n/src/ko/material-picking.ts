@@ -161,6 +161,13 @@ export const materialPicking = {
       `앞 봉지를 처리하는 중입니다. 이어서 받을 봉지 ${String(count)}개`,
     dropped: (lotNos: string): string => `받지 않은 봉지입니다. 다시 찍어 주세요: ${lotNos}`,
     unsaved: '저장하지 않은 봉지가 있습니다. 피킹 기록을 누르거나, 버리려면 한 번 더 뒤로 가세요.',
+    /** 스캔했지만 수량을 자동으로 채우지 못한 이유 — 빈 칸에 「0 BAG」만 보이지 않게 알린다. */
+    emptyFill: {
+      noStock: (lotNo: string): string =>
+        `이 LOT은 남은 재고가 없어 수량을 채우지 않았습니다. 이미 피킹했는지 확인해 주세요: ${lotNo}`,
+      lineDone: (lotNo: string): string =>
+        `이 LOT의 피킹 요청량은 이미 다 집어 수량을 채우지 않았습니다: ${lotNo}`,
+    },
   },
   pick: '피킹 기록',
   reviewChanged: '출고 대상이 변경되었습니다',
