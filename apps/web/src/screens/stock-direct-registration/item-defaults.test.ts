@@ -20,7 +20,6 @@ const item = (values: Partial<ItemBrief> = {}): ItemBrief => ({
   defaultPackageUomId: null,
   defaultPackageCount: null,
   defaultLotSize: null,
-  boxNumbered: false,
   ...values,
 });
 

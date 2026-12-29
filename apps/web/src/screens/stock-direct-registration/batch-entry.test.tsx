@@ -116,7 +116,7 @@ describe('재고 직접 등록 표 입력', () => {
     expect(cell(1, b.columns.itemCode)).toHaveValue('');
   });
 
-  it('기준정보 없는 품목은 붙여 넣자마자 요약에 세고 표 아래에 모으며, 채워 반영하면 품목에 저장하고 소포장 수를 채운다', async () => {
+  it('기준정보 없는 품목은 붙여 넣자마자 요약에 세고 표 아래에 모으며, 채워 반영하면 품목에 저장하고 다시 나눈다', async () => {
     const user = renderScreen();
     await openEntry(user);
 
@@ -172,9 +172,10 @@ describe('재고 직접 등록 표 입력', () => {
       fifoPolicyCode: 'FIFO',
       shelfLifeDays: null,
     });
-    expect(cell(1, b.columns.quantity)).toHaveValue('2,500');
-    expect(cell(1, b.columns.packageCount)).toHaveValue('25');
-    expect(cell(2, b.columns.itemCode)).toHaveValue('RM-SYN-01');
+    expect(cell(1, b.columns.quantity)).toHaveValue('2000');
+    expect(cell(1, b.columns.packageCount)).toHaveValue('20');
+    expect(cell(2, b.columns.quantity)).toHaveValue('500');
+    expect(cell(3, b.columns.itemCode)).toHaveValue('RM-SYN-01');
   });
 
   it('창고는 돋보기로 목록을 열어 고르고, 위치 후보는 그 창고의 맨 아래 위치만 나온다', async () => {

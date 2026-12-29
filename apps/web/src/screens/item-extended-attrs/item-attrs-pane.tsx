@@ -5,7 +5,6 @@ import { type ReactNode, useId } from 'react';
 import { Select } from '../../patterns/select';
 import { fifoPolicyOptions } from './code-catalog';
 import { FieldLabel } from './field-label';
-import { isMaterialItemType, isReceivedAsLotItemType } from './item-attrs-mappers';
 import type { ItemAttrsFormValues, SelectOption } from './types';
 
 const t = messages.itemExtendedAttrs;
@@ -53,7 +52,6 @@ export const ItemAttrsPane = ({
   const productionLotSizeId = useId();
   const packageUomId = useId();
   const packageCountId = useId();
-  const boxNumberedId = useId();
   const shelfLifeManagedId = useId();
   const fifoId = useId();
   const inspectionId = useId();
@@ -105,22 +103,6 @@ export const ItemAttrsPane = ({
         },
       ]
     : [];
-  const boxNumberedRows: SettingRow[] = isReceivedAsLotItemType(itemTypeCode)
-    ? [
-        {
-          id: boxNumberedId,
-          label: t.attrs.fields.boxNumbered,
-          info: t.attrs.boxNumberedNote,
-          control: (
-            <Switch
-              id={boxNumberedId}
-              checked={values.boxNumbered}
-              onChange={(event) => onChange({ boxNumbered: event.target.checked })}
-            />
-          ),
-        },
-      ]
-    : [];
 
   const groups: SettingGroup[] = [
     {
@@ -161,7 +143,6 @@ export const ItemAttrsPane = ({
               },
             ]),
         ...packageRows,
-        ...boxNumberedRows,
       ],
     },
     {
@@ -386,6 +367,9 @@ export const lotSizeLabelOf = (itemTypeCode: string): string | null => {
   }
   return null;
 };
+
+const isMaterialItemType = (itemTypeCode: string): boolean =>
+  itemTypeCode === 'RAW_MATERIAL' || itemTypeCode === 'SUBSIDIARY_MATERIAL';
 
 interface SettingRow {
   id: string;
