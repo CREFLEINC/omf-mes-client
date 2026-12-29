@@ -1,123 +1,185 @@
-import { Icon, IconButton } from '@crefle/web-ui';
 import type { InboundLotDetail } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
+import type { ReactNode } from 'react';
 
 import { Button } from '../../patterns/button';
 import { parseMaterialLotNo } from '../../patterns/material-lot-no';
+import { WorkCard, type WorkStatus } from '../../patterns/work-card';
 import { qtyNumber, qtyText } from './lot-format';
 import type { ScanLine } from './receipt';
-import '../../patterns/scan-result.css';
-import { FitName } from '../../patterns/fit-name';
 
 const t = messages.inboundReceipt;
 
+export type ScanOutcome =
+  | { kind: 'failure'; text: string }
+  | { kind: 'notice'; text: string }
+  | { kind: 'line'; line: ScanLine }
+  | { kind: 'idle' };
+
 export interface LastScanProps {
-  line: ScanLine;
+  outcome: ScanOutcome;
   detail: InboundLotDetail | undefined;
   canUndo: boolean;
   onUndo: () => void;
-  onDismiss: () => void;
 }
 
-export const LastScan = ({ line, detail, canUndo, onUndo, onDismiss }: LastScanProps) => {
-  const close = (
-    <IconButton
-      className="last-scan__close"
-      icon="close"
-      size="sm"
-      aria-label={t.last.dismiss}
-      onClick={onDismiss}
-    />
-  );
+const StatusOnly = ({ status, label }: { status: WorkStatus; label: string }) => (
+  <WorkCard label={label} status={status} item={null} />
+);
 
-  if (line.kind === 'ok') {
-    const parsed = parseMaterialLotNo(line.lotNo);
-    const itemCode = detail?.itemCode ?? parsed?.itemCode ?? null;
-    const uom = detail?.uomCode ?? '';
+const ItemCard = ({
+  status,
+  label,
+  lotNo,
+  detail,
+  qty,
+  known = false,
+  action,
+}: {
+  status: WorkStatus;
+  label: string;
+  lotNo: string;
+  detail: InboundLotDetail | undefined;
+  qty: number | null;
+  known?: boolean;
+  action?: ReactNode;
+}) => (
+  <WorkCard
+    label={label}
+    status={status}
+    action={action}
+    item={{
+      code: detail?.itemCode ?? parseMaterialLotNo(lotNo)?.itemCode ?? lotNo,
+      name: detail?.itemName ?? t.last.loading,
+      place: detail?.supplierName,
+    }}
+  >
+    <p className="work-card__total" data-idle={known}>
+      {qty === null ? null : (
+        <>
+          <strong>{qtyNumber(qty)}</strong>
+          <span>{detail?.uomCode}</span>
+        </>
+      )}
+    </p>
+  </WorkCard>
+);
 
-    return (
-      <section
-        className="last-scan"
-        data-kind="ok"
-        data-over={line.overQty > 0}
-        aria-label={t.last.ok}
-      >
-        <p className="last-scan__bar">
-          <Icon name="check_circle" size={20} />
-          <span>{t.last.ok}</span>
-          {line.overQty > 0 ? (
-            <span className="last-scan__tag">{t.last.over(qtyText(line.overQty, uom))}</span>
-          ) : null}
-          <Button
-            className="last-scan__undo"
-            variant="outlined"
-            size="sm"
-            aria-label={t.last.undoLabel(line.lotNo)}
-            disabled={!canUndo}
-            onClick={onUndo}
-          >
-            {t.last.undo}
-          </Button>
-          {close}
-        </p>
-        <div className="last-scan__body">
-          {itemCode === null ? null : <p className="last-scan__code">{itemCode}</p>}
-          <p className="last-scan__name">
-            {detail === undefined ? t.last.loading : <FitName text={detail.itemName} min={13} />}
-          </p>
-          {line.qty === null ? null : (
-            <p className="last-scan__qty">
-              {qtyNumber(line.qty)}
-              <small>{uom}</small>
-            </p>
-          )}
-          <p data-full-lot={line.lotNo} className="last-scan__lot">
-            {line.lotNo}
-          </p>
-          {line.autoClosed ? <p className="last-scan__note">{t.last.autoClosed}</p> : null}
-        </div>
-      </section>
-    );
-  }
-
-  if (line.kind === 'duplicate') {
-    return (
-      <section className="last-scan" data-kind="duplicate" aria-label={t.last.duplicate}>
-        <p className="last-scan__bar">
-          <Icon name="info" size={20} />
-          <span>{t.last.duplicate}</span>
-          {close}
-        </p>
-        <div className="last-scan__body">
-          <p data-full-lot={line.lotNo} className="last-scan__why">
-            {detail === undefined ? line.lotNo : `${detail.itemCode} ${detail.itemName}`}
-          </p>
-        </div>
-      </section>
-    );
-  }
-
-  const [title, reason, body] =
-    line.kind === 'offline'
-      ? [t.last.offline, t.last.offlineBody, null]
-      : line.kind === 'closed'
-        ? [t.last.closed, t.last.closedBody, null]
-        : [t.last.rejected, line.reason, line.body];
-
-  return (
-    <section className="last-scan" data-kind={line.kind} aria-label={title}>
-      <p className="last-scan__bar">
-        <Icon name={line.kind === 'offline' ? 'cloud_off' : 'block'} size={20} />
-        <span>{title}</span>
-        {close}
+const ReasonCard = ({
+  status,
+  label,
+  lotNo,
+  reason,
+  body,
+}: {
+  status: WorkStatus;
+  label: string;
+  lotNo: string;
+  reason: string;
+  body: string | null;
+}) => (
+  <WorkCard label={label} status={status} item={null}>
+    <div className="receive-card__reason">
+      <p>
+        <strong>{reason}</strong>
       </p>
-      <div className="last-scan__body">
-        <p className="last-scan__why">{reason}</p>
-        {body === null ? null : <p className="last-scan__sub">{body}</p>}
-        <p data-full-lot={line.lotNo} className="last-scan__lot">
-          {line.lotNo}
-        </p>
-      </div>
-    </section>
-  );
+      {body === null ? null : <p>{body}</p>}
+      <p data-full-lot={lotNo} className="receive-card__lot">
+        {lotNo}
+      </p>
+    </div>
+  </WorkCard>
+);
+
+const LineCard = ({
+  line,
+  detail,
+  canUndo,
+  onUndo,
+}: Omit<LastScanProps, 'outcome'> & { line: ScanLine }) => {
+  switch (line.kind) {
+    case 'ok':
+      return (
+        <ItemCard
+          label={t.last.ok}
+          status={{
+            tone: line.overQty > 0 ? 'warning' : 'success',
+            title: t.last.ok,
+            details: [
+              line.overQty > 0 ? t.last.over(qtyText(line.overQty, detail?.uomCode ?? '')) : null,
+              line.autoClosed ? t.last.autoClosed : null,
+            ],
+          }}
+          lotNo={line.lotNo}
+          detail={detail}
+          qty={line.qty}
+          action={
+            <Button
+              className="receive-card__undo"
+              variant="outlined"
+              size="sm"
+              aria-label={t.last.undoLabel(line.lotNo)}
+              disabled={!canUndo}
+              onClick={onUndo}
+            >
+              {t.last.undo}
+            </Button>
+          }
+        />
+      );
+    case 'duplicate':
+      return (
+        <ItemCard
+          label={t.last.duplicate}
+          status={{ tone: 'warning', title: t.last.duplicate }}
+          lotNo={line.lotNo}
+          detail={detail}
+          qty={detail?.lots.find((lot) => lot.lotNo === line.lotNo)?.lotQty ?? null}
+          known
+        />
+      );
+    case 'offline':
+      return (
+        <ReasonCard
+          label={t.last.offline}
+          status={{ tone: 'warning', title: t.last.offline }}
+          lotNo={line.lotNo}
+          reason={t.last.offlineBody}
+          body={null}
+        />
+      );
+    case 'closed':
+      return (
+        <ReasonCard
+          label={t.last.closed}
+          status={{ tone: 'error', title: t.last.closed }}
+          lotNo={line.lotNo}
+          reason={t.last.closedBody}
+          body={null}
+        />
+      );
+    case 'reject':
+      return (
+        <ReasonCard
+          label={t.last.rejected}
+          status={{ tone: 'error', title: t.last.rejected }}
+          lotNo={line.lotNo}
+          reason={line.reason}
+          body={line.body}
+        />
+      );
+  }
+};
+
+export const LastScan = ({ outcome, ...rest }: LastScanProps) => {
+  switch (outcome.kind) {
+    case 'failure':
+      return <StatusOnly label={outcome.text} status={{ tone: 'error', title: outcome.text }} />;
+    case 'notice':
+      return <StatusOnly label={outcome.text} status={{ tone: 'success', title: outcome.text }} />;
+    case 'idle':
+      return <StatusOnly label={t.scan.prompt} status={{ tone: 'idle', title: t.scan.prompt }} />;
+    case 'line':
+      return <LineCard line={outcome.line} {...rest} />;
+  }
 };

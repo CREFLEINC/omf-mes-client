@@ -323,7 +323,7 @@ describe('입하 화면의 입하 예정', () => {
 
     await waitFor(() => expect(received).toHaveLength(1));
     expect(received[0]).toMatchObject({ lots: [{ lotNo: 'SYN-CAP|1000|261111|SYN01|0001' }] });
-    expect(await screen.findByRole('status', { name: t.scan.results })).toHaveTextContent(
+    expect(await screen.findByRole('group', { name: t.scan.results })).toHaveTextContent(
       t.reject.voided,
     );
   });
@@ -370,7 +370,7 @@ describe('입하 화면의 입하 예정', () => {
     await scan('SYN-CAP|1000|261111|SYN01|0001');
 
     await waitFor(() =>
-      expect(screen.getByRole('status', { name: t.scan.results })).toHaveTextContent(
+      expect(screen.getByRole('group', { name: t.scan.results })).toHaveTextContent(
         t.reject.voided,
       ),
     );

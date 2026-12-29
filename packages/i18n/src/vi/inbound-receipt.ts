@@ -7,12 +7,10 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
     label: 'Nhãn thùng',
     prompt: 'Hãy quét nhãn thùng',
     results: 'Kết quả quét',
-    dismiss: 'Xóa thông báo',
   },
   last: {
     ok: 'Đã đăng ký',
     undo: 'Hủy quét',
-    dismiss: 'Đóng',
     undoLabel: (lotNo: string) => `Hủy quét ${lotNo}`,
     loading: 'Đang tải mặt hàng',
     autoClosed: 'Lô nhập của ngày trước đã tự động chốt',

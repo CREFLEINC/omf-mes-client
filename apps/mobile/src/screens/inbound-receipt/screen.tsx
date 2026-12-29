@@ -1,4 +1,4 @@
-import { AlertBanner, Icon, IconButton } from '@crefle/web-ui';
+import { AlertBanner, Icon } from '@crefle/web-ui';
 import type {
   ApiError,
   InboundLot,
@@ -34,7 +34,7 @@ import { closeEach, retryableOf, type CloseFailure, type CloseProgress } from '.
 import { CloseProgressDialog, CloseResultDialog } from './close-all-dialogs';
 import { ExpectedOrders } from './expected-orders';
 import { ItemLots, ItemLotsPending } from './item-lots';
-import { LastScan } from './last-scan';
+import { LastScan, type ScanOutcome } from './last-scan';
 import { qtyText } from './lot-format';
 import {
   closeReceipt,
@@ -193,18 +193,6 @@ export const InboundReceiptScreen = () => {
     setNotice(null);
     setLine(null);
   };
-
-  const dismiss = (
-    <IconButton
-      className="receive__dismiss"
-      icon="close"
-      size="sm"
-      aria-label={t.scan.dismiss}
-      onClick={() => {
-        setNotice(null);
-      }}
-    />
-  );
 
   const openItem = (inboundLotId: number): void => {
     setNotice(null);
@@ -568,26 +556,26 @@ export const InboundReceiptScreen = () => {
   const working = busyId !== null;
   const lineDetail =
     line?.kind === 'ok' || line?.kind === 'duplicate' ? detailOf(line.inboundLotId) : undefined;
+  const outcome: ScanOutcome =
+    failure !== null
+      ? { kind: 'failure', text: failure }
+      : notice !== null
+        ? { kind: 'notice', text: notice }
+        : line !== null
+          ? { kind: 'line', line }
+          : { kind: 'idle' };
 
   return (
     <div className="receive">
       <ScanZone field={scanField} label={t.scan.label} prompt={t.scan.prompt} />
 
-      <div className="receive__result" role="status" aria-label={t.scan.results}>
-        {failure !== null ? (
-          <AlertBanner variant="error" title={failure} />
-        ) : notice !== null ? (
-          <p className="receive__notice">
-            <span>{notice}</span>
-            {dismiss}
-          </p>
-        ) : line === null || expectedOpen ? null : (
+      {expectedOpen && outcome.kind !== 'failure' && outcome.kind !== 'notice' ? null : (
+        <div role="group" aria-label={t.scan.results}>
           <LastScan
-            key={line.id}
-            line={line}
+            outcome={outcome}
             detail={lineDetail}
             canUndo={
-              line.kind === 'ok' &&
+              line?.kind === 'ok' &&
               line.lotId !== null &&
               lineDetail !== undefined &&
               isReceiving(lineDetail) &&
@@ -595,14 +583,11 @@ export const InboundReceiptScreen = () => {
               !working
             }
             onUndo={() => {
-              if (line.kind === 'ok' && line.lotId !== null) undo(line.inboundLotId, line.lotId);
-            }}
-            onDismiss={() => {
-              setLine(null);
+              if (line?.kind === 'ok' && line.lotId !== null) undo(line.inboundLotId, line.lotId);
             }}
           />
-        )}
-      </div>
+        </div>
+      )}
 
       {expectedOpen && plantId !== null ? (
         <ExpectedOrders plantId={plantId} onScan={submitScan} />

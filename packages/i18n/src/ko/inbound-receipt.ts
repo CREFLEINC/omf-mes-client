@@ -4,12 +4,10 @@ export const inboundReceipt = {
     label: '박스 라벨',
     prompt: '박스 라벨을 스캔해 주세요',
     results: '스캔 결과',
-    dismiss: '알림 지우기',
   },
   last: {
     ok: '등록되었습니다',
     undo: '스캔 취소',
-    dismiss: '닫기',
     undoLabel: (lotNo: string) => `${lotNo} 스캔 취소`,
     loading: '품목 정보를 불러오는 중입니다',
     autoClosed: '지난 날짜의 입하는 자동으로 마감되었습니다',
