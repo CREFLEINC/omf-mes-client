@@ -34,6 +34,7 @@ export const erpWoDistribution: Translated<typeof ko.erpWoDistribution> = {
     moldAndPurge: 'Thay khuôn, xả nhựa',
     purge: 'Xả nhựa',
     moldChange: 'Thay khuôn',
+    busyUntil: (time: string): string => `Kế hoạch trước đến ${time}`,
     hours: (hours: number): string => `${String(hours)} giờ`,
     minutes: (minutes: number): string => `${String(minutes)} phút`,
     zeroMinutes: '0 phút',

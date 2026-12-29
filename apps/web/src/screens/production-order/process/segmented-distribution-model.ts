@@ -89,6 +89,7 @@ export interface DistributionCell {
   shiftId: string;
   capacity?: number;
   changeover?: CellChangeover;
+  busyUntil?: number;
   others: readonly LinePlan[];
   holiday: boolean;
 }
@@ -576,6 +577,16 @@ const slotsOf = (
   );
 };
 
+const busyUntilOf = (
+  slot: Slot,
+  before: Occupant | undefined,
+  occupants: readonly Occupant[],
+): number | undefined => {
+  const carried = before?.expectedEndAt;
+  if (slot.holiday || carried === undefined || carried <= slot.startAt) return undefined;
+  return Math.max(carried, ...occupants.map((occupant) => occupant.expectedEndAt ?? 0));
+};
+
 const slotCapacity = (
   target: DistributionTarget,
   slot: Slot,
@@ -743,12 +754,9 @@ const cellsOf = (
         spanOf,
         context?.expectedEnds,
       );
-      const use = slotUse(
-        timeline.within(segment.lineId, slot, target.id),
-        slot,
-        before,
-        sharedContext,
-      );
+      const occupants = timeline.within(segment.lineId, slot, target.id);
+      const use = slotUse(occupants, slot, before, sharedContext);
+      const busyUntil = busyUntilOf(slot, before, occupants);
       const change =
         slot.availableSeconds === undefined ||
         (use.stopped && reachedByOpenSlot(segment.lineId, slot))
@@ -762,6 +770,7 @@ const cellsOf = (
         shiftId: slot.shiftId,
         ...(capacity === undefined ? {} : { capacity }),
         ...(change === undefined || cycle === null ? {} : { changeover: change.change }),
+        ...(busyUntil === undefined ? {} : { busyUntil }),
         others: plans.filter((plan) => plan.lineId === segment.lineId && sameSlot(plan, slot)),
         holiday: slot.holiday,
       });

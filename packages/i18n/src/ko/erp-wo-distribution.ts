@@ -32,6 +32,7 @@ export const erpWoDistribution = {
     moldAndPurge: '금형 교체, 퍼징',
     purge: '퍼징',
     moldChange: '금형 교체',
+    busyUntil: (time: string): string => `앞 계획 ${time}까지`,
     hours: (hours: number): string => `${hours}시간`,
     minutes: (minutes: number): string => `${minutes}분`,
     zeroMinutes: '0분',

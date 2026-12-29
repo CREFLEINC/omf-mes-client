@@ -571,6 +571,7 @@ export const DistributionControls = ({
         editable: true,
         capacity: cell?.capacity,
         changeover: cell?.changeover,
+        busyUntil: cell?.busyUntil,
         ...(!isSingle && order ? { ownerLabel: order.orderNo ?? order.label } : {}),
       },
     ]);

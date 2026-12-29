@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { IconButton, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { formatQty } from './process-model';
-import { changeoverTag } from './distribution-summary';
+import { busyTag, changeoverTag } from './distribution-summary';
 import { formatShortDate } from '../../../patterns/date-display';
 import { MoreMenu } from '../../../patterns/popover-button';
 import type { CellChangeover, DistributionCell } from './segmented-distribution-model';
@@ -37,6 +37,7 @@ export interface CalendarEntry {
   editable: boolean;
   capacity?: number;
   changeover?: CellChangeover;
+  busyUntil?: number;
   ownerLabel?: string;
 }
 
@@ -350,6 +351,9 @@ export const DistributionCalendar = ({
                                 <div className="dist-cell-bar" aria-hidden="true">
                                   <span style={{ width: `${ratio}%` }} />
                                 </div>
+                                {entry.busyUntil !== undefined && (
+                                  <span className="dist-cell-tag">{busyTag(entry.busyUntil)}</span>
+                                )}
                                 {entry.changeover && (
                                   <span className="dist-cell-tag">
                                     {changeoverTag(entry.changeover)}

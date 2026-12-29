@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { busyTag } from './distribution-summary';
 import type { LinePlan } from './line-day-plans';
 import type { PlanShift } from './plan-shifts';
 import {
@@ -14,6 +15,7 @@ import {
   type DistributionTarget,
   type LineContext,
   type PreviewContext,
+  expectedEndKey,
 } from './segmented-distribution-model';
 const targets: DistributionTarget[] = [
   {
@@ -815,6 +817,36 @@ describe('교대 휴식 · 생산 전환 · 사용 캐비티(서버 #1215 ~ #122
     it('예상 중단 비율만큼 다른 계획의 생산 시간을 늘리고 내 최대 수량을 줄인다', () => {
       expect(daySlot([], { expectedStopPct: 10 })).toMatchObject({ capacity: 1890 });
       expect(daySlot([other()], { expectedStopPct: 10 })).toMatchObject({ capacity: 1710 });
+    });
+    describe('앞 교대의 계획이 밀려 넘어온 칸', () => {
+      const start = Date.parse('2026-12-02T07:00:00Z') / 1000;
+      const endsAt = (hours: number, byPlan: ReadonlyMap<number, number> = new Map()) => ({
+        bySlot: new Map([[expectedEndKey('2026-12-01', '1', '37'), start + hours * 3600]]),
+        byPlan,
+      });
+      it('앞 계획이 끝나는 시각을 알리고 그만큼 최대 수량을 줄인다', () => {
+        expect(daySlot([], { expectedEnds: endsAt(6) })).toMatchObject({
+          capacity: 1020,
+          busyUntil: start + 6 * 3600,
+        });
+        expect(daySlot([], { expectedEnds: endsAt(30) })).toMatchObject({
+          capacity: 0,
+          busyUntil: start + 30 * 3600,
+        });
+      });
+      it('같은 칸의 계획까지 밀리면 그 계획이 끝나는 시각을 알린다', () => {
+        const plan = other({ planId: 77 });
+        expect(
+          daySlot([plan], { expectedEnds: endsAt(6, new Map([[77, start + 7 * 3600]])) }),
+        ).toMatchObject({ busyUntil: start + 7 * 3600 });
+      });
+      it('끝나는 시각을 월일과 시분으로 적는다', () => {
+        expect(busyTag(Date.parse('2026-12-31T03:02:40Z') / 1000)).toBe('앞 계획 12.31 03:02까지');
+      });
+      it('앞 계획이 교대 시작 전에 끝나면 알리지 않는다', () => {
+        expect(daySlot([], { expectedEnds: endsAt(0) })?.busyUntil).toBeUndefined();
+        expect(daySlot([])?.busyUntil).toBeUndefined();
+      });
     });
     it('생산 시간을 모르는 계획이 있으면 자동으로 채우지 않는다', () => {
       expect(daySlot([other({ productionSeconds: null })])).toMatchObject({ capacity: 0 });
