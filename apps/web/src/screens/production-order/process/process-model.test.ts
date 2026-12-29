@@ -44,6 +44,11 @@ describe('처리 화면 단계 판정(C-5)', () => {
     expect(judgeMaster({ ...master, bomSelected: false }, '생산계획').guidance).toEqual({
       text: r.bomMissing,
     });
+    expect(judgeMaster({ ...master, routingSelected: false }, '생산계획')).toEqual({
+      complete: false,
+      guidance: { text: r.defaultRoutingMissing },
+      blockedOutside: 'routing',
+    });
   });
 
   it('확정된 계획이 있으면 그 계획의 개정으로 통과한다(개정 목록에 없거나 쓸 수 없어도)', () => {

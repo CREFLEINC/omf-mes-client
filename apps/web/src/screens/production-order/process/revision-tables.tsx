@@ -410,13 +410,7 @@ export const BomTable = ({
   );
 };
 
-export const RoutingTable = ({
-  id,
-  hideHeading = false,
-}: {
-  id: number;
-  hideHeading?: boolean;
-}) => {
+export const RoutingTable = ({ id }: { id: number }) => {
   const { client } = useApiClient();
   const operations = useRoutingOperations(id);
   const rows = [...(operations.data?.items ?? [])].sort((a, b) => a.operationSeq - b.operationSeq);

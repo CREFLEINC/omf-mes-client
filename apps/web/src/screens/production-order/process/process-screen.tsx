@@ -37,7 +37,7 @@ import { deriveWorklistState, type ProcessStepKey } from '../worklist-model';
 import { useProductionOrderByNumber, worklistKeys } from '../worklist-queries';
 import type { ProductionOrderFact } from '../types';
 import { AssignStep } from './assign-step';
-import { automaticBomId, automaticRoutingId, MasterStep } from './master-step';
+import { automaticBomId, automaticRoutingId, MasterStep, savedOrDefaultId } from './master-step';
 import { readableFinding } from './finding-text';
 import { DiscardDialog, LeaveGuard } from './leave-guard';
 import { OrderPlanUnconfirm } from './order-plan-unconfirm';
@@ -157,10 +157,7 @@ export const ProcessWorkspace = ({
   const savedInternalBom = order.isMesInternal
     ? planFacts.find((entry) => entry.confirmedAt === null)?.bomId
     : undefined;
-  const planRouting = confirmedPlans[0]?.routingId ?? planFacts[0]?.routingId;
   const [linkOpen, setLinkOpen] = useState(false);
-  const [bomChoice, setBomChoice] = useState<string | null>(null);
-  const [routingChoice, setRoutingChoice] = useState<string | null>(null);
   const bomItems = boms.data?.items ?? [];
   const routingItems = routings.data?.items ?? [];
   const validInternalBoms = order.isMesInternal
@@ -173,19 +170,27 @@ export const ProcessWorkspace = ({
         );
       })
     : [];
-  const draftBomId =
-    bomChoice ??
-    String(
-      savedInternalBom ??
-        automaticBomId(order.isMesInternal ? validInternalBoms : bomItems) ??
-        (validInternalBoms.length === 1 ? (validInternalBoms[0]?.bomId ?? '') : ''),
-    );
+  const defaultBomId =
+    automaticBomId(order.isMesInternal ? validInternalBoms : bomItems) ??
+    (validInternalBoms.length === 1 ? (validInternalBoms[0]?.bomId ?? null) : null);
+  const draftBomId = String(
+    savedOrDefaultId(
+      savedInternalBom,
+      boms.data && validInternalBoms.map((bom) => bom.bomId),
+      defaultBomId,
+    ) ?? '',
+  );
   const fallbackBom = planBom ?? (draftBomId === '' ? null : Number(draftBomId));
-  const fallbackRouting = planRouting ?? automaticRoutingId(routingItems);
   const bomId = fallbackBom === undefined || fallbackBom === null ? '' : String(fallbackBom);
-  const routingId =
-    routingChoice ??
-    (fallbackRouting === undefined || fallbackRouting === null ? '' : String(fallbackRouting));
+  const routingId = String(
+    confirmedPlans[0]?.routingId ??
+      savedOrDefaultId(
+        planFacts[0]?.routingId,
+        routings.data?.items.map((routing) => routing.routingId),
+        automaticRoutingId(routingItems),
+      ) ??
+      '',
+  );
   const operations = useRoutingOperations(routingId === '' ? null : Number(routingId));
   const cycleTime = operations.data && bottleneckCycle(operations.data.items);
   const planProcessIds =
@@ -208,24 +213,11 @@ export const ProcessWorkspace = ({
     if (boms.isPending || boms.isError) return;
     editor.rows.forEach((row) => {
       if (row.confirmed || row.isPending) return;
-      if (
-        (!order.isMesInternal || bomChoice !== null || !row.draft.bomId) &&
-        row.draft.bomId !== draftBomId
-      )
-        change(row.key, 'bomId', draftBomId);
+      if (row.draft.bomId !== draftBomId) change(row.key, 'bomId', draftBomId);
       if (routingId !== '' && row.draft.routingId !== routingId)
         change(row.key, 'routingId', routingId);
     });
-  }, [
-    draftBomId,
-    change,
-    editor.rows,
-    routingId,
-    boms.isPending,
-    boms.isError,
-    bomChoice,
-    order.isMesInternal,
-  ]);
+  }, [draftBomId, change, editor.rows, routingId, boms.isPending, boms.isError]);
   const rowName = (row: (typeof editor.rows)[number]) =>
     row.planNo ??
     `${row.draft.planDate} / ${formatQty(Number(row.draft.plannedQty) || 0)} ${uomLabelOf(order.uomId)}`;
@@ -853,9 +845,6 @@ export const ProcessWorkspace = ({
             routingId={routingId}
             locked={step === 'done' || fixedByPlan}
             statusNameOf={codeNames.masterVersionStatus}
-            onRoutingChange={setRoutingChoice}
-            bomOptions={order.isMesInternal ? validInternalBoms : undefined}
-            onBomChange={setBomChoice}
             plantId={order.plantId}
             quantity={order.orderQty}
             released={releasedWorkOrders.length > 0}

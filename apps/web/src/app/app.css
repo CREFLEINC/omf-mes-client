@@ -34194,9 +34194,6 @@ body:has(
 .erp-wo-inline-revision p {
   margin: 0;
 }
-.erp-wo-inline-routing-options {
-  width: min(100%, 24rem);
-}
 .section-heading-row.erp-wo-routing-heading {
   justify-content: flex-start;
 }
@@ -44612,12 +44609,6 @@ dialog.replenishment-receive-dialog {
   justify-content: space-between;
 }
 
-.mes-order-bom {
-  display: grid;
-  gap: var(--space-2);
-  width: min(100%, 20rem);
-}
-
 .mes-erp-link-dialog {
   width: min(45rem, calc(100vw - 2rem));
   max-width: 45rem;
@@ -45481,10 +45472,6 @@ td:hover > .erp-wo-slot-add,
   box-shadow: inset 0 0 0 1px var(--semantic-error);
 }
 
-.erp-wo-inline-routing-options [role='combobox'],
-.erp-wo-inline-routing-options [role='combobox'] [class*='_value_'] {
-  font-size: 14px;
-}
 :is(.erp-wo-distribution-dialog, .erp-wo-plan-workspace)
   :is([role='alert'], [role='status'])
   [class*='_content_']:has(> [class*='_action_']) {
