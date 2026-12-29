@@ -4,6 +4,7 @@ import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { listLotNos, lotLabelOf } from '../../patterns/lot-short-no';
+import { useLotUnits, withLotUnit } from '../../patterns/lot-unit';
 import { masterName } from '../../patterns/master-name';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { useTerminalWarehouseScope } from '../../patterns/this-terminal';
@@ -33,6 +34,12 @@ export const WaitingReturnList = ({
   const failureText = useLoadFailure();
   const warehouse = useTerminalWarehouseScope();
   const waiting = useWaitingReturns(warehouse);
+
+  const unitOf = useLotUnits(
+    (waiting.data ?? []).flatMap((group) =>
+      group.lots.map((lot) => ({ lotNo: lot.lotNo, itemId: lot.item.itemId })),
+    ),
+  );
 
   if (warehouse !== null && waiting.isPending) return <p role="status">{t.findByWo.loading}</p>;
   if (waiting.data === undefined) {
@@ -142,7 +149,17 @@ export const WaitingReturnList = ({
                       </button>
                     </td>
                     <td className="mreturn-waiting__lot">
-                      <FitName lotNo={lot.lotNo} text={label} min={9} lines={1} whole plain />
+                      <FitName
+                        lotNo={lot.lotNo}
+                        text={withLotUnit(
+                          label,
+                          unitOf({ lotNo: lot.lotNo, itemId: lot.item.itemId }),
+                        )}
+                        min={9}
+                        lines={1}
+                        whole
+                        plain
+                      />
                     </td>
                     <td className="pda-table__num">
                       <span className="pda-table__strong">

@@ -11,6 +11,7 @@ import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { aliasedPathOf, useLocationLineages } from '../../patterns/locations';
 import { isLongLotLabel, listLotNos } from '../../patterns/lot-short-no';
+import { LotUnit, useLotUnits } from '../../patterns/lot-unit';
 import { useItem } from '../../patterns/masters';
 import { useOutbox } from '../../patterns/outbox';
 import { ApiRequestError } from '../../patterns/request';
@@ -160,6 +161,7 @@ export const PendingLotPanel = ({
   const qty = many ? totalQtyText(lots) : qtyOf(lot);
   const shortNos = listLotNos(lots.map((each) => each.lotNo));
   const shortOf = (lotNo: string) => shortNos.get(lotNo) ?? lotNo;
+  const unitOf = useLotUnits(lots);
 
   const verdict = check?.kind === 'verdict' ? check.check : null;
   const wrongWarehouse =
@@ -605,6 +607,7 @@ export const PendingLotPanel = ({
                         className="lot-table__no"
                       >
                         {shortOf(each.lotNo)}
+                        <LotUnit after unit={unitOf(each)} />
                       </td>
                       <td className="putaway-lots__qty">{totalQtyText([each])}</td>
                       <td className="lot-table__x">

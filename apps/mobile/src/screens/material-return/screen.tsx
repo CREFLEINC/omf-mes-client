@@ -9,6 +9,7 @@ import { TaskHeader } from '../../patterns/task-header';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { useLoadFailure } from '../../patterns/load-failure';
+import { useLotUnits, withLotUnit } from '../../patterns/lot-unit';
 import { createIdempotencyKey, useOutbox } from '../../patterns/outbox';
 import { toApiError } from '../../patterns/request';
 import { useResetAfterSend } from '../../patterns/reset-after-send';
@@ -108,6 +109,7 @@ export const MaterialReturnScreen = () => {
   const [step, setStep] = useState<Step>('lot');
   const [finding, setFinding] = useState(false);
   const [lot, setLot] = useState<ReturnLot | null>(null);
+  const unitOf = useLotUnits(lot === null ? [] : [lot]);
   const [lotError, setLotError] = useState<string | null>(null);
   const [qtyInput, setQtyInput] = useState('');
   const [padOpen, setPadOpen] = useState(false);
@@ -367,7 +369,14 @@ export const MaterialReturnScreen = () => {
           <p className="mreturn__head-lot">
             <Icon name="qr_code_2" size={16} />
             <span className="mreturn__hidden">{t.pda.lotCard}</span>
-            <FitName lotNo={lot.lotNo} text={lot.lotNo} min={9} lines={1} whole plain />
+            <FitName
+              lotNo={lot.lotNo}
+              text={withLotUnit(lot.lotNo, unitOf(lot))}
+              min={9}
+              lines={1}
+              whole
+              plain
+            />
           </p>
         </TaskHeader>
       ) : null}

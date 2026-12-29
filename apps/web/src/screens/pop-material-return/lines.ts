@@ -12,6 +12,7 @@ export type MaterialReturnReceive = components['schemas']['MaterialReturnReceive
 export interface ReturnLine {
   lotId: number;
   lotNo: string;
+  itemId: number;
   itemCode: string;
   itemName: string;
   itemSpec?: string | null;
@@ -57,6 +58,7 @@ export const lineOf = (
 ): ReturnLine => ({
   lotId: lookup.lotId,
   lotNo: lookup.lotNo,
+  itemId: lookup.item.itemId,
   itemCode: lookup.item.itemCode,
   itemName: lookup.item.itemName,
   itemSpec: lookup.item.itemSpec,

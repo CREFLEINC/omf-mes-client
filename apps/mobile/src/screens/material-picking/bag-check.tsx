@@ -2,6 +2,7 @@ import { messages } from '@omf-mes/i18n';
 
 import { locationNameOrCode } from '../../patterns/location-label';
 import { lotTail } from '../../patterns/lot-short-no';
+import { LotUnit, useLotUnits } from '../../patterns/lot-unit';
 import { formatPackQty } from '../../patterns/package-qty';
 import type { BagGroup, PickedLot } from './bags';
 
@@ -30,6 +31,15 @@ export const BagCheck = ({ groups, scanned, fixing, chosen, uomOf, onChoose }: B
     0,
   );
 
+  const unitOf = useLotUnits(
+    groups.flatMap((group) =>
+      group.bags.map((bag) => ({
+        lotNo: bag.lot.splitFromLot?.lotNo ?? bag.lot.lotNo,
+        itemId: group.line.itemId,
+      })),
+    ),
+  );
+
   return (
     <section className="bag-check" aria-label={t.legend}>
       <p className="bag-check__head">
@@ -40,6 +50,7 @@ export const BagCheck = ({ groups, scanned, fixing, chosen, uomOf, onChoose }: B
       {groups.map((group) => {
         const first = group.bags[0];
         const box = first?.lot.splitFromLot?.lotNo ?? first?.lot.lotNo ?? '';
+        const boxUnit = unitOf({ lotNo: box, itemId: group.line.itemId });
         const groupDone = group.bags.filter((bag) => scanned.has(bag.key)).length;
 
         return (
@@ -56,6 +67,7 @@ export const BagCheck = ({ groups, scanned, fixing, chosen, uomOf, onChoose }: B
               <span className="bag-check__box" data-full-lot={box}>
                 {lotTail(box)}
               </span>
+              <LotUnit unit={boxUnit} />
               <span
                 className="bag-check__count"
                 data-done={groupDone === group.bags.length ? 'true' : undefined}
@@ -67,7 +79,8 @@ export const BagCheck = ({ groups, scanned, fixing, chosen, uomOf, onChoose }: B
               <span>{group.line.itemCode ?? ''}</span>
               {group.line.lotRemainingQty === undefined ? null : (
                 <span>
-                  {t.boxLeft(
+                  {t.leftIn(
+                    messages.materialUnit.source[boxUnit ?? 'lot'],
                     `${formatPackQty(group.line.lotRemainingQty)} ${uomOf(group.line.uomId)}`,
                   )}
                 </span>

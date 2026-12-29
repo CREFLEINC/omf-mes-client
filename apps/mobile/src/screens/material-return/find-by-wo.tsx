@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { useBackStep } from '../../patterns/back-step';
 import { FitName } from '../../patterns/fit-name';
+import { useLotUnits, withLotUnit } from '../../patterns/lot-unit';
 import { plantShortDateTime } from '../../patterns/plant-time';
 import { toApiError } from '../../patterns/request';
 import { fieldReturnQtyOf, lookupMessageOf, lotOf, qtyText, type ReturnLot } from './return';
@@ -63,6 +64,7 @@ export const FindByWorkOrder = ({
   const lookup = useReturnLookup();
 
   const lotList = lots.data ?? [];
+  const unitOf = useLotUnits(lotList.map((lot) => ({ lotNo: lot.lotNo, itemId: lot.item.itemId })));
   const autoLotId = lots.data === undefined ? null : initialLotId(lots.data);
   const chosenId = touched ? lotId : autoLotId;
   const chosen = lotList.find((lot) => lot.lotId === chosenId) ?? null;
@@ -189,7 +191,10 @@ export const FindByWorkOrder = ({
                   <FitName
                     className="mreturn__lotno"
                     lotNo={lot.lotNo}
-                    text={lot.lotNo}
+                    text={withLotUnit(
+                      lot.lotNo,
+                      unitOf({ lotNo: lot.lotNo, itemId: lot.item.itemId }),
+                    )}
                     min={9}
                     lines={1}
                     whole

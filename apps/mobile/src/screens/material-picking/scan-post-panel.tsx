@@ -13,6 +13,7 @@ import { FitName } from '../../patterns/fit-name';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { useLocationLineages } from '../../patterns/locations';
 import { listLotNos, lotLabelOf } from '../../patterns/lot-short-no';
+import { useLotUnits, withLotUnit } from '../../patterns/lot-unit';
 import { uomLabelOf, useItemLabels, useUomCodes } from '../../patterns/masters';
 import { useOnlineStatus } from '../../patterns/online-status';
 import { createIdempotencyKey } from '../../patterns/outbox';
@@ -203,6 +204,7 @@ const ScanPostDetail = ({
   const loaded = useIssueLines(issue.goodsIssueId);
   const lines = loaded.data ?? [];
   const items = useItemLabels(lines.map((line) => line.itemId));
+  const unitOf = useLotUnits(lines);
   const uoms = useUomCodes(lines.length > 0);
   const lineageOf = useLocationLineages(lines.map((line) => line.sourceLocationId));
   const scanPost = useScanPost();
@@ -419,7 +421,7 @@ const ScanPostDetail = ({
                         </td>
                         <td className="scan-post__lot">
                           <FitName
-                            text={lotLabelOf(line.lotNo, shorts)}
+                            text={withLotUnit(lotLabelOf(line.lotNo, shorts), unitOf(line))}
                             lotNo={line.lotNo}
                             min={9}
                             lines={1}

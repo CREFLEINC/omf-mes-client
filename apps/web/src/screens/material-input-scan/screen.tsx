@@ -6,6 +6,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 
 import { josa } from '../../patterns/josa';
 import { describeLoadError } from '../../patterns/load-error-banner';
+import { issuedLotUnitOf } from '../../patterns/lot-unit';
 import { PopHeader } from '../../patterns/pop-header';
 import { PRODUCTION_TAB_PATHS, popWorkStepKeys } from '../../patterns/pop-production-tabs';
 import { usePopIdentity } from '../../patterns/pop-identity';
@@ -1134,6 +1135,10 @@ export const MaterialInputScanScreen = () => {
     return {
       lotId: row.lotId,
       lotNo: row.lotNo,
+      unit: issuedLotUnitOf({
+        lotNo: row.lotNo,
+        lotTypeCode: issuedRowOf(row.lotId)?.lotTypeCode,
+      }),
       itemCode: code,
       itemName: name,
       notes: notesOf(row),

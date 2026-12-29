@@ -1,11 +1,21 @@
 import './pop-lot-no.css';
 
+import type { MaterialUnit } from '@omf-mes/domain';
 import { Fragment } from 'react';
 
 import { useFitFont } from './fit-line';
 import { lotNoPartsOf } from './lot-short-no';
+import { LotUnit } from './lot-unit';
 
-export const PopLotNo = ({ lotNo, inline = false }: { lotNo: string; inline?: boolean }) => {
+export const PopLotNo = ({
+  lotNo,
+  inline = false,
+  unit = null,
+}: {
+  lotNo: string;
+  inline?: boolean;
+  unit?: MaterialUnit | null;
+}) => {
   const parts = lotNoPartsOf(lotNo);
 
   if (parts === null)
@@ -18,13 +28,17 @@ export const PopLotNo = ({ lotNo, inline = false }: { lotNo: string; inline?: bo
               {segment}
             </Fragment>
           ))}
+          <LotUnit unit={unit} />
         </span>
       </span>
     );
 
   return (
     <span className={inline ? 'pop-lot pop-lot--inline' : 'pop-lot'}>
-      <b>{parts.short}</b>
+      <b>
+        {parts.short}
+        <LotUnit unit={unit} />
+      </b>
       <span className="pop-lot__full">
         {parts.head}
         <wbr />

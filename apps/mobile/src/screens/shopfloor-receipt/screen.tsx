@@ -1,4 +1,5 @@
 import { AlertBanner, Icon, Select } from '@crefle/web-ui';
+import { isMaterialItemType, materialUnitOf, type MaterialUnit } from '@omf-mes/domain';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { Fragment, useEffect, useRef, useState } from 'react';
@@ -12,6 +13,7 @@ import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { useCodeValues } from '../../patterns/code-values';
 import { useLotNos } from '../../patterns/lot-nos';
 import { lotTail } from '../../patterns/lot-short-no';
+import { LotUnit, withLotUnit } from '../../patterns/lot-unit';
 import { playErrorTone } from '../../patterns/error-tone';
 import { locationNameOrCode, type LocationLabelSource } from '../../patterns/location-label';
 import { PUTAWAY_STAGING, WAREHOUSE_WHOLE, useLocation } from '../../patterns/locations';
@@ -422,6 +424,9 @@ export const ShopfloorReceiptScreen = () => {
     const state = lotNo(line.lotId);
     return state.kind === 'named' ? lotTail(state.label) : null;
   };
+
+  const unitOf = (line: DraftLine, no: string): MaterialUnit | null =>
+    materialUnitOf(no, isMaterialItemType(itemLabels.get(line.itemId)?.itemTypeCode));
 
   const nameOf = (line: DraftLine): string => t.lines.name(itemCodeOf(line), lotNoOf(line));
   const padHeadOf = (line: DraftLine): string =>
@@ -883,12 +888,15 @@ export const ShopfloorReceiptScreen = () => {
                             >
                               <span className="shopfloor-receipt__code">{itemCodeOf(line)}</span>
                               {lotTailOf(line) === null ? null : (
-                                <span
-                                  data-full-lot={lotNoOf(line)}
-                                  className="shopfloor-receipt__lot"
-                                >
-                                  {lotTailOf(line)}
-                                </span>
+                                <>
+                                  <span
+                                    data-full-lot={lotNoOf(line)}
+                                    className="shopfloor-receipt__lot"
+                                  >
+                                    {lotTailOf(line)}
+                                  </span>
+                                  <LotUnit unit={unitOf(line, lotNoOf(line))} />
+                                </>
                               )}
                               {label === undefined ? null : (
                                 <FitName
@@ -939,7 +947,7 @@ export const ShopfloorReceiptScreen = () => {
                           <tr className="pda-table__note">
                             <td />
                             <td colSpan={4} data-full-lot={splitFrom}>
-                              {t.issue.splitFrom(splitFrom)}
+                              {t.issue.splitFrom(withLotUnit(splitFrom, unitOf(line, splitFrom)))}
                             </td>
                           </tr>
                         )}

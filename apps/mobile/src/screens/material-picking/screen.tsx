@@ -17,6 +17,7 @@ import { signal } from '../../patterns/scan-feedback';
 import { locationShownName } from '../../patterns/location-label';
 import { useLocation, useLocationNames } from '../../patterns/locations';
 import { lifecycleNoticeOf, useScannedLot } from '../../patterns/lots';
+import { LotUnit, useLotUnits } from '../../patterns/lot-unit';
 import { uomLabelOf, useUomCodes } from '../../patterns/masters';
 import {
   BASE_UNIT,
@@ -187,7 +188,7 @@ export const MaterialPickingScreen = () => {
   const workResult = useWorkResult();
   const [issueNo, setIssueNo] = useState<string | null>(null);
   const [splitLines, setSplitLines] = useState<
-    { lotNo: string; splitFromLotNo: string; itemCode: string; qty: string }[]
+    { lotNo: string; splitFromLotNo: string; itemId: number; itemCode: string; qty: string }[]
   >([]);
   const [pickOutcome, setPickOutcome] = useState<Outcome | null>(null);
   const [pickReasons, setPickReasons] = useState<string[]>([]);
@@ -447,6 +448,11 @@ export const MaterialPickingScreen = () => {
           .filter((each) => each.itemId === line.itemId)
           .reduce((sum, each) => sum + each.plannedQty, 0);
   const itemBags = line === null ? [] : sessionBags.filter((bag) => bag.itemId === line.itemId);
+  const unitOf = useLotUnits([
+    ...itemBags,
+    ...(line === null || foundLot === null ? [] : [{ lotNo: foundLot.lotNo, itemId: line.itemId }]),
+    ...splitLines.map((each) => ({ lotNo: each.splitFromLotNo, itemId: each.itemId })),
+  ]);
 
   // 이번에 저장한 봉지를 다시 찍었다 — 수량을 채우지 않고 알린다. 더 집으려면 손으로 넣는다(#2594).
   const sessionDuplicate = foundLot !== null && isBagAlreadyPicked(foundLot.lotNo, sessionBags);
@@ -870,6 +876,7 @@ export const MaterialPickingScreen = () => {
     splitLinesOf(response).map((each) => ({
       lotNo: each.lotNo,
       splitFromLotNo: each.splitFromLotNo,
+      itemId: each.itemId ?? 0,
       itemCode: lines.find((one) => one.pickingLineId === each.pickingLineId)?.itemCode ?? '',
       qty: t.pack.qty(formatPackQty(each.issueQty), uomLabelOf(uoms.data, each.uomId)),
     }));
@@ -1604,6 +1611,11 @@ export const MaterialPickingScreen = () => {
   );
 
   if (outcome !== null) {
+    const sourceUnits = new Set(
+      splitLines.map((each) => unitOf({ lotNo: each.splitFromLotNo, itemId: each.itemId })),
+    );
+    const [onlyUnit = null] = sourceUnits.size === 1 ? sourceUnits : [];
+    const splitLegend = t.sent.splitLegend(messages.materialUnit.source[onlyUnit ?? 'lot']);
     const nextCarts =
       outcome === 'sent' && bundling && !detail.isError && order !== null && isOpenOrder(order)
         ? carts.filter((each) => each.pickable > 0)
@@ -1626,9 +1638,9 @@ export const MaterialPickingScreen = () => {
               </strong>
             )}
             {bundling || splitLines.length === 0 ? null : (
-              <div className="picking-out__split" role="group" aria-label={t.sent.splitLegend}>
+              <div className="picking-out__split" role="group" aria-label={splitLegend}>
                 <strong>{t.sent.splitHead(splitLines.length)}</strong>
-                <span className="picking-out__line-note">{t.sent.splitLegend}</span>
+                <span className="picking-out__line-note">{splitLegend}</span>
                 {splitLines.map((each) => (
                   <div key={each.lotNo} className="picking-out__split-line">
                     <p className="picking-out__issued-row">
@@ -2267,7 +2279,8 @@ export const MaterialPickingScreen = () => {
                   <span data-full-lot={bag.lotNo} className="pick-card__bag-lot">
                     {bag.lotNo}
                   </span>
-                  <span>{bag.qtyText}</span>
+                  <LotUnit unit={unitOf(bag)} />
+                  <span className="pick-card__bag-qty">{bag.qtyText}</span>
                 </li>
               ))}
             </ul>
@@ -2281,6 +2294,9 @@ export const MaterialPickingScreen = () => {
             <span data-full-lot={matched ? undefined : line.lotNo} className="pick-card__lot">
               {matched ? foundLot.lotNo : (line.lotNo ?? '')}
             </span>
+            {matched ? (
+              <LotUnit unit={unitOf({ lotNo: foundLot.lotNo, itemId: line.itemId })} />
+            ) : null}
           </p>
           {lotMatched && lotStock.isError ? (
             <AlertBanner variant="error" title={t.scan.stockFailed} />

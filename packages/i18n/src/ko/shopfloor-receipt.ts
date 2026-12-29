@@ -17,7 +17,7 @@ export const shopfloorReceipt = {
     scanPlaceholder: '자재 라벨을 스캔해 주세요',
     loading: '출고 전표를 불러오는 중입니다',
     notFound: (code: string) => `자재 라벨 또는 출고 전표를 찾을 수 없습니다 (${code})`,
-    splitFrom: (lotNo: string) => `${lotNo} 박스에서 꺼냄`,
+    splitFrom: (source: string) => `${source}에서 꺼냄`,
     noneTitle: '받을 자재 목록에 없는 LOT입니다',
     noneDescription: '이미 수령했거나 아직 출고되지 않은 자재입니다.',
     pick: {

@@ -1,6 +1,8 @@
+import type { MaterialUnit } from '@omf-mes/domain';
 import { messages } from '@omf-mes/i18n';
 import type { JSX } from 'react';
 
+import { issuedLotUnitOf } from '../../patterns/lot-unit';
 import { PopLotNo } from '../../patterns/pop-lot-no';
 import { PuChip, PuNote, PuScrollList, type PuChipTone } from '../../patterns/pop-uniform';
 import { ItemCell } from './item-cell';
@@ -54,6 +56,7 @@ interface WaitingRow {
   itemCode: string;
   itemName: string;
   lot: string;
+  unit?: MaterialUnit | null;
   lotCount: number | null;
   notes: { text: string; tone: PuChipTone }[];
   qtyText: string;
@@ -123,6 +126,7 @@ export const IssuedLotsBlock = ({
         itemCode: row.itemCode,
         itemName: row.itemName,
         lot: isGrouped ? '' : row.lotNo,
+        unit: issuedLotUnitOf(row),
         lotCount: 1,
         notes: [
           ...(isAdminHandled(row) ? [{ text: t.adminConfirmed, tone: 'info' as const }] : []),
@@ -230,7 +234,9 @@ export const IssuedLotsBlock = ({
                           ))}
                     </ItemCell>
                   </td>
-                  <td className="mi-lot">{isGrouped ? row.lot : <PopLotNo lotNo={row.lot} />}</td>
+                  <td className="mi-lot">
+                    {isGrouped ? row.lot : <PopLotNo lotNo={row.lot} unit={row.unit ?? null} />}
+                  </td>
                   {isGrouped && <td className="num">{row.lotCount ?? ''}</td>}
                   <td className="num">{row.qtyText}</td>
                 </tr>

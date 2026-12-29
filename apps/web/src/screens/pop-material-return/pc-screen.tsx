@@ -2,6 +2,7 @@ import { isForbidden } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef, useState } from 'react';
 
+import { useLotUnits, withLotUnit } from '../../patterns/lot-unit';
 import { localName } from '../../patterns/master-name';
 import { formatBaseQty, formatQty, isCountUom } from '../../patterns/package-qty';
 import { formatPlantDateTime } from '../../patterns/plant-time';
@@ -139,6 +140,10 @@ export const PcMaterialReturn = () => {
     }
   };
 
+  const lineUnitOf = useLotUnits(lines);
+  const lotUnitOf = useLotUnits(
+    (pick.lotRows ?? []).map((lot) => ({ lotNo: lot.lotNo, itemId: lot.item.itemId })),
+  );
   const lotColumns: PcColumn<ReturnWorkOrderLot>[] = [
     pcPickColumn({
       allLabel: t.pc.selectAll,
@@ -163,7 +168,9 @@ export const PcMaterialReturn = () => {
       width: 110,
       render: (lot) => <PcItemSpec spec={lot.item.itemSpec} />,
     },
-    pcTextColumn('lotNo', t.findByWo.lotTable.lotNo, 324, (lot) => lot.lotNo),
+    pcTextColumn('lotNo', t.findByWo.lotTable.lotNo, 324, (lot) =>
+      withLotUnit(lot.lotNo, lotUnitOf({ lotNo: lot.lotNo, itemId: lot.item.itemId })),
+    ),
     pcQtyColumn('returnable', t.pc.returnable, 78, (lot) => formatQty(lot.returnableQty)),
     pcQtyColumn('issueQty', t.pc.issueQty, 78, (lot) => formatQty(lot.issueQty)),
     pcMidColumn('uom', stock.columns.uom, 48, (lot) => lot.uom.uomCode),
@@ -186,7 +193,9 @@ export const PcMaterialReturn = () => {
       width: 140,
       render: (line) => <PcItemSpec spec={line.itemSpec} />,
     },
-    pcTextColumn('lotNo', t.pop.table.lotNo, 316, (line) => line.lotNo),
+    pcTextColumn('lotNo', t.pop.table.lotNo, 316, (line) =>
+      withLotUnit(line.lotNo, lineUnitOf(line)),
+    ),
     pcMidColumn('qty', t.pc.qty, 104, (line, index) => (
       <PcQtyInput
         label={t.pc.qtyOf(line.lotNo)}

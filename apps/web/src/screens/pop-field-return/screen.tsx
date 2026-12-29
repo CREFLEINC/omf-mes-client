@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router';
 
+import { issuedLotUnitOf } from '../../patterns/lot-unit';
 import { PopItemName, PopLotNo } from '../../patterns/pop-lot-no';
 import { useAccessiblePopScreens } from '../../patterns/pop-access';
 import { usePopIdentity } from '../../patterns/pop-identity';
@@ -240,6 +241,8 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
   const [scrapLot, setScrapLot] = useState<IssuedLotRow | null>(null);
 
   const rows = issuedLotsOf(lots.data ?? []);
+  const unitOfLotNo = (lotNo: string) =>
+    issuedLotUnitOf({ lotNo, lotTypeCode: rows.find((row) => row.lotNo === lotNo)?.lotTypeCode });
   const current =
     selected === null ? null : (rows.find((row) => row.lotId === selected.lotId) ?? selected);
   const returnable = current === null ? 0 : returnableOf(current);
@@ -570,7 +573,7 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
                               </span>
                             </span>
                             <span className="pu-item-sub">
-                              <PopLotNo lotNo={row.lotNo} inline />
+                              <PopLotNo lotNo={row.lotNo} inline unit={issuedLotUnitOf(row)} />
                               <span>
                                 {[
                                   isInProcessProductionLot(row)
@@ -661,7 +664,7 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
                               {line.direction === 'out' ? tt.sent : tt.received}
                             </PuChip>
                             <span className="pfr-transfer-lot">
-                              <PopLotNo lotNo={line.lotNo} inline />
+                              <PopLotNo lotNo={line.lotNo} inline unit={unitOfLotNo(line.lotNo)} />
                             </span>
                             <span className="pfr-returnable">
                               {withUnit(line.qty, line.uomCode)}

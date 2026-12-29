@@ -2,6 +2,7 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { shortLotNoOf } from '../../patterns/lot-short-no';
+import { issuedLotUnitOf } from '../../patterns/lot-unit';
 import { PopItemName, PopLotNo } from '../../patterns/pop-lot-no';
 import { localName } from '../../patterns/master-name';
 import { formatPlantDateTime } from '../../patterns/plant-time';
@@ -82,6 +83,7 @@ const NO_LOTS: readonly LeftoverLot[] = [];
 interface Done {
   itemName: string;
   lotNo: string;
+  lotTypeCode: string;
   qty: number;
   uomCode: string;
 }
@@ -275,6 +277,7 @@ export const LeftoverMaterialStep = ({
         doneRef.current.set(row.lot.lotId, {
           itemName: row.lot.itemName,
           lotNo: row.lot.lotNo,
+          lotTypeCode: row.lot.lotTypeCode,
           qty,
           uomCode: row.lot.uomCode,
         });
@@ -299,6 +302,7 @@ export const LeftoverMaterialStep = ({
         doneRef.current.set(row.lot.lotId, {
           itemName: row.lot.itemName,
           lotNo: row.lot.lotNo,
+          lotTypeCode: row.lot.lotTypeCode,
           qty,
           uomCode: row.lot.uomCode,
         });
@@ -529,7 +533,7 @@ export const LeftoverMaterialStep = ({
                       >
                         <div className="plm-name">
                           <PopItemName text={row.lot.itemName} />
-                          <PopLotNo lotNo={row.lot.lotNo} />
+                          <PopLotNo lotNo={row.lot.lotNo} unit={issuedLotUnitOf(row.lot)} />
                         </div>
                         <div className="plm-left">
                           <span>{t.left}</span>
@@ -769,19 +773,19 @@ const sumOf = (rows: readonly { qtyText: string; uomCode: string }[]): string | 
 
 const ResultRow = ({
   itemName,
-  lotNo,
+  lot,
   qty,
   children,
 }: {
   itemName: string;
-  lotNo: string;
+  lot: { lotNo: string; lotTypeCode?: string };
   qty: string;
   children?: ReactNode;
 }) => (
   <li className="plm-result-row">
     <span className="plm-name">
       <PopItemName text={itemName} />
-      <PopLotNo lotNo={lotNo} />
+      <PopLotNo lotNo={lot.lotNo} unit={issuedLotUnitOf(lot)} />
     </span>
     <b className="plm-result-qty">{qty}</b>
     {children}
@@ -847,7 +851,7 @@ const LeftoverResult = ({
                   <ResultRow
                     key={done.lotNo}
                     itemName={done.itemName}
-                    lotNo={done.lotNo}
+                    lot={done}
                     qty={withUnit(done.qty, done.uomCode)}
                   />
                 ))}
@@ -874,7 +878,7 @@ const LeftoverResult = ({
                   <ResultRow
                     key={item.lot.lotId}
                     itemName={item.lot.itemName}
-                    lotNo={item.lot.lotNo}
+                    lot={item.lot}
                     qty={withUnit(item.qty, item.lot.uomCode)}
                   >
                     {item.labelFailed ? (
@@ -914,7 +918,7 @@ const LeftoverResult = ({
                 <ResultRow
                   key={done.lotNo}
                   itemName={done.itemName}
-                  lotNo={done.lotNo}
+                  lot={done}
                   qty={withUnit(done.qty, done.uomCode)}
                 />
               ))}

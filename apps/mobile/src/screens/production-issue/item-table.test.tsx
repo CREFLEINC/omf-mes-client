@@ -53,6 +53,7 @@ describe('M-01-16 자재 · LOT 표', () => {
         ]}
         picked={[]}
         placeNameOf={placeNameOf}
+        unitOf={() => null}
         onOpenLot={() => undefined}
       />,
     );
@@ -79,6 +80,7 @@ describe('M-01-16 자재 · LOT 표', () => {
         ]}
         picked={[lot({ lotId: 1, lotNo: 'ML-A', itemId: 10 })]}
         placeNameOf={placeNameOf}
+        unitOf={() => null}
         onOpenLot={() => undefined}
       />,
     );
@@ -93,5 +95,27 @@ describe('M-01-16 자재 · LOT 표', () => {
     expect(picked).toHaveTextContent('L1-03');
     expect(screen.getByRole('row', { name: t.guide.label('B-01') })).toHaveTextContent('60');
     expect(screen.queryByRole('button', { name: t.lotSheet.open('L2-01') })).toBeNull();
+  });
+
+  it('피킹한 줄에 박스인지 소포장인지 적고, 가릴 수 없으면 번호만 적는다', () => {
+    const units = new Map<string, 'box' | 'smallPack'>([
+      ['ML-A', 'box'],
+      ['ML-B', 'smallPack'],
+    ]);
+    render(
+      <ItemTable
+        rows={[row({ itemId: 10, itemCode: 'A' })]}
+        picked={['ML-A', 'ML-B', 'ML-C'].map((lotNo, index) => lot({ lotId: index + 1, lotNo }))}
+        placeNameOf={placeNameOf}
+        unitOf={({ lotNo }) => units.get(lotNo) ?? null}
+        onOpenLot={() => undefined}
+      />,
+    );
+
+    const textOf = (lotNo: string) =>
+      screen.getByRole('button', { name: t.lotSheet.open(lotNo) }).textContent;
+    expect(textOf('ML-A')).toBe(`ML-A ${messages.materialUnit.box}`);
+    expect(textOf('ML-B')).toBe(`ML-B ${messages.materialUnit.smallPack}`);
+    expect(textOf('ML-C')).toBe('ML-C');
   });
 });

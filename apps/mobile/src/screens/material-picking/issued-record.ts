@@ -83,6 +83,7 @@ export const goodsIssueNoOf = (response: unknown): string | null => {
 
 export interface SplitIssuedLine {
   pickingLineId: number | null;
+  itemId: number | null;
   lotNo: string;
   splitFromLotNo: string;
   issueQty: number;
@@ -111,6 +112,7 @@ export const splitLinesOf = (response: unknown): SplitIssuedLine[] => {
     return [
       {
         pickingLineId: typeof line.pickingLineId === 'number' ? line.pickingLineId : null,
+        itemId: typeof line.itemId === 'number' ? line.itemId : null,
         lotNo: line.lotNo,
         splitFromLotNo: line.splitFromLotNo,
         issueQty: line.issueQty,

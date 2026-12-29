@@ -13,6 +13,7 @@ import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
 import { useBackStep } from '../../patterns/back-step';
 import { useLoadFailure } from '../../patterns/load-failure';
+import { LotUnit, useLotUnits } from '../../patterns/lot-unit';
 import { findLot } from '../../patterns/lots';
 import { masterName } from '../../patterns/master-name';
 import { uomLabelOf, useUomCodes } from '../../patterns/masters';
@@ -146,6 +147,7 @@ export const MaterialInputScreen = () => {
   const [lost, setLost] = useState(false);
   const attempt = useRef<{ target: string; key: string } | null>(null);
 
+  const unitOf = useLotUnits(draft === null ? [] : [draft.target]);
   const offline = !online || lost;
   const session = order === null ? null : sessionOf(sessions.data ?? []);
   const notStarted = session?.notStarted === true && sessions.isSuccess;
@@ -597,7 +599,12 @@ export const MaterialInputScreen = () => {
           label={t.qty.label}
           value={draft.qty}
           unit={draft.target.uomCode}
-          status={<span className="minput__draft-lot">{draft.target.lotNo}</span>}
+          status={
+            <>
+              <span className="minput__draft-lot">{draft.target.lotNo}</span>
+              <LotUnit after unit={unitOf(draft.target)} />
+            </>
+          }
           onChange={(value) => {
             setDraft({ ...draft, qty: value });
           }}

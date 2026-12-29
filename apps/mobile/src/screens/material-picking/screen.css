@@ -782,6 +782,10 @@
   white-space: nowrap;
 }
 
+.pick-card__bags .pick-card__bag-qty {
+  margin-inline-start: auto;
+}
+
 .pick-card__bag-lot {
   min-width: 0;
   overflow: hidden;

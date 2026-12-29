@@ -1,0 +1,10 @@
+.lot-unit {
+  flex: none;
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+  white-space: nowrap;
+}
+
+.lot-unit--after {
+  margin-inline-start: 4px;
+}

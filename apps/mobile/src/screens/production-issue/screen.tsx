@@ -11,6 +11,7 @@ import { FitName } from '../../patterns/fit-name';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { useLocationNameOf } from '../../patterns/locations';
 import { readLocal, writeLocal } from '../../patterns/local-store';
+import { useLotUnits } from '../../patterns/lot-unit';
 import { useOnlineStatus } from '../../patterns/online-status';
 import { createIdempotencyKey } from '../../patterns/outbox';
 import { signal } from '../../patterns/scan-feedback';
@@ -419,6 +420,8 @@ export const ProductionIssueScreen = () => {
 
   const lotField = useScanField({ onScan: useScanQueue(scanLot) });
 
+  const unitOf = useLotUnits(pickedLotsOf(detail.data?.lines ?? [], placeNameOf));
+
   if (cancellingIssue) {
     return (
       <div className="picking-out with-bottom-action-bar">
@@ -544,6 +547,7 @@ export const ProductionIssueScreen = () => {
             rows={itemRowsOf(items)}
             picked={picked}
             placeNameOf={placeNameOf}
+            unitOf={unitOf}
             onOpenLot={(lot) => {
               setOpenedLot({ lot, picked: picked.some((each) => each.lotId === lot.lotId) });
             }}
@@ -564,6 +568,7 @@ export const ProductionIssueScreen = () => {
       {openedLot === null ? null : (
         <LotSheet
           lot={openedLot.lot}
+          unitOf={unitOf}
           item={(() => {
             const item = items.find((each) => each.itemId === openedLot.lot.itemId);
             return item === undefined ? '' : `${item.itemCode} ${item.itemName}`;

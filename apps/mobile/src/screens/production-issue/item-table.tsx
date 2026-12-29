@@ -5,6 +5,7 @@ import { Button } from '../../patterns/button';
 import { FitName } from '../../patterns/fit-name';
 import type { LocationNameOf } from '../../patterns/locations';
 import { lotLabelOf, shortLotNos } from '../../patterns/lot-short-no';
+import { LotUnit, withLotUnit, type LotUnitOf } from '../../patterns/lot-unit';
 import { qtyText, type ItemRow, type LotRow } from './model';
 import '../../patterns/list-box.css';
 
@@ -15,10 +16,18 @@ export interface ItemTableProps {
   rows: ItemRow[];
   picked: LotRow[];
   placeNameOf: LocationNameOf;
+  unitOf: LotUnitOf;
   onOpenLot: (lot: LotRow) => void;
 }
 
-export const ItemTable = ({ className, rows, picked, placeNameOf, onOpenLot }: ItemTableProps) => {
+export const ItemTable = ({
+  className,
+  rows,
+  picked,
+  placeNameOf,
+  unitOf,
+  onOpenLot,
+}: ItemTableProps) => {
   const short = shortLotNos(picked.map((lot) => lot.lotNo));
   const s = t.summary;
 
@@ -56,7 +65,7 @@ export const ItemTable = ({ className, rows, picked, placeNameOf, onOpenLot }: I
               no={index + 1}
               row={row}
               picked={picked.filter((lot) => lot.itemId === row.itemId)}
-              shortOf={(lotNo) => lotLabelOf(lotNo, short)}
+              labelOf={(lot) => withLotUnit(lotLabelOf(lot.lotNo, short), unitOf(lot))}
               placeNameOf={placeNameOf}
               onOpenLot={onOpenLot}
             />
@@ -71,14 +80,14 @@ const ItemRows = ({
   no,
   row,
   picked,
-  shortOf,
+  labelOf,
   placeNameOf,
   onOpenLot,
 }: {
   no: number;
   row: ItemRow;
   picked: LotRow[];
-  shortOf: (lotNo: string) => string;
+  labelOf: (lot: LotRow) => string;
   placeNameOf: LocationNameOf;
   onOpenLot: (lot: LotRow) => void;
 }) => {
@@ -109,7 +118,7 @@ const ItemRows = ({
         <td className="pissue-table__num">{qtyText(row.moveLeft)}</td>
       </tr>
       {picked.map((lot) => (
-        <LotLine key={lot.lotId} lot={lot} label={shortOf(lot.lotNo)} picked onOpen={onOpenLot} />
+        <LotLine key={lot.lotId} lot={lot} label={labelOf(lot)} picked onOpen={onOpenLot} />
       ))}
       {row.locations.map((location) => (
         <LocationLine key={location.locationId} place={placeNameOf(location)} qty={location.qty} />
@@ -181,6 +190,7 @@ const LotLine = ({
 
 export const LotSheet = ({
   lot,
+  unitOf,
   item,
   uomCode,
   picked,
@@ -189,6 +199,7 @@ export const LotSheet = ({
   onClose,
 }: {
   lot: LotRow;
+  unitOf: LotUnitOf;
   item: string;
   uomCode: string;
   picked: boolean;
@@ -206,6 +217,7 @@ export const LotSheet = ({
           <dt>{s.lotNo}</dt>
           <dd data-full-lot={lot.lotNo} className="pissue-sheet__lotno">
             {lot.lotNo}
+            <LotUnit after unit={unitOf(lot)} />
           </dd>
           <dt>{s.item}</dt>
           <dd>{item}</dd>

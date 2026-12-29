@@ -15,6 +15,7 @@ import {
 export interface ReturnLot {
   lotId: number;
   lotNo: string;
+  itemId: number;
   itemCode: string;
   itemName: string;
   uomCode: string;
@@ -37,6 +38,7 @@ export const lotOf = (
 ): ReturnLot => ({
   lotId: lookup.lotId,
   lotNo: lookup.lotNo,
+  itemId: lookup.item.itemId,
   itemCode: lookup.item.itemCode,
   itemName: lookup.item.itemName,
   uomCode: lookup.uom.uomCode,

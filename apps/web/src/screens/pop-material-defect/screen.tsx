@@ -5,6 +5,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchCodeValueList } from '../../patterns/code-value-list';
+import { issuedLotUnitOf, LotUnit } from '../../patterns/lot-unit';
 import { SaveErrorBanner } from '../../patterns/master';
 import { masterName } from '../../patterns/master-name';
 import { usePopIdentity } from '../../patterns/pop-identity';
@@ -55,6 +56,7 @@ const QTY_MAX_LENGTH = 12;
 interface FoundLot {
   lotId: number;
   lotNo: string;
+  lotTypeCode: string;
   itemLabel: string | null;
   uomId: number;
   statusCode: string;
@@ -123,6 +125,7 @@ export const PopMaterialDefectScreen = () => {
       return {
         lotId: hit.lotId,
         lotNo: hit.lotNo,
+        lotTypeCode: hit.lotTypeCode,
         itemLabel: item === null ? null : `${item.itemCode} · ${masterName(item, item.itemName)}`,
         uomId: hit.uomId,
         statusCode: hit.statusCode,
@@ -330,7 +333,15 @@ export const PopMaterialDefectScreen = () => {
             ) : (
               <PuKv
                 items={[
-                  { label: t.lot.label, value: lot.lotNo },
+                  {
+                    label: t.lot.label,
+                    value: (
+                      <>
+                        {lot.lotNo}
+                        <LotUnit unit={issuedLotUnitOf(lot)} />
+                      </>
+                    ),
+                  },
                   {
                     label: t.lot.itemCode,
                     value: splitCodeName(lot.itemLabel ?? '-', '-').code,
