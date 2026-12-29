@@ -27,6 +27,7 @@ import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner } from '../../patterns/master';
 import { PageNav } from '../../patterns/page-nav';
 import { useFitToViewport } from '../../patterns/po-board';
+import { toPlantDateTimeParts } from '../../patterns/plant-time';
 import { useSession } from '../../patterns/session';
 import { LoadErrorAlert } from '../../patterns/load-error-banner';
 import { LeaveGuard } from '../routing/leave-guard';
@@ -39,7 +40,7 @@ import {
   useSaveAutoClose,
   type AutoCloseChange,
 } from './queries';
-import { INBOUND_POLICY_CODE, WORK_ORDER_POLICY_CODE } from './server-contract';
+import { changedAtOf, INBOUND_POLICY_CODE, WORK_ORDER_POLICY_CODE } from './server-contract';
 
 type Plant = components['schemas']['Plant'];
 
@@ -58,7 +59,7 @@ interface Row {
   today: string;
   saved: Setting;
   isInboundStarted: boolean;
-  since: string | null;
+  changedAt: string | null;
 }
 
 const isSame = (left: Setting, right: Setting): boolean =>
@@ -126,9 +127,9 @@ export const AutoCloseSettingScreen = () => {
           workOrder: settingOf(workOrderPolicy, true).enabled,
         },
         isInboundStarted: inbound.startDate !== null && inbound.startDate < today,
-        since:
+        changedAt:
           [inboundPolicy, workOrderPolicy]
-            .flatMap((policy) => (policy === undefined ? [] : [policy.effectiveFrom]))
+            .flatMap((policy) => changedAtOf(policy) ?? [])
             .sort()
             .at(-1) ?? null,
       };
@@ -187,7 +188,7 @@ export const AutoCloseSettingScreen = () => {
   const columns: Column<Row>[] = [
     {
       key: 'plant',
-      width: '180px',
+      width: '18%',
       header: t.columns.plant,
       render: (row) => {
         const dirty = isChanged(row);
@@ -210,7 +211,7 @@ export const AutoCloseSettingScreen = () => {
     {
       key: 'inbound',
       align: 'center',
-      width: '240px',
+      width: '22%',
       header: t.columns.inbound,
       render: (row) =>
         usage(row, 'inbound', t.columns.inbound, valueOf(row).inbound, (inbound) =>
@@ -220,7 +221,7 @@ export const AutoCloseSettingScreen = () => {
     {
       key: 'inboundStart',
       align: 'center',
-      width: '180px',
+      width: '17%',
       header: t.columns.inboundStart,
       render: (row) => {
         const value = valueOf(row);
@@ -242,12 +243,12 @@ export const AutoCloseSettingScreen = () => {
     {
       key: 'manualClose',
       align: 'center',
-      width: '140px',
+      width: '14%',
       header: t.columns.manualClose,
       render: (row) => {
         const count = manualCloseCounts.get(row.plant.plantId);
         return count === undefined || count === 0 ? null : (
-          <Link className="link" to="/logistics/inbound-work-record?view=ready">
+          <Link className="work-order-progress-link" to="/logistics/inbound-work-record?view=ready">
             {t.values.count(count)}
           </Link>
         );
@@ -256,7 +257,7 @@ export const AutoCloseSettingScreen = () => {
     {
       key: 'workOrder',
       align: 'center',
-      width: '240px',
+      width: '18%',
       header: t.columns.workOrder,
       render: (row) =>
         usage(row, 'work-order', t.columns.workOrder, valueOf(row).workOrder, (workOrder) =>
@@ -267,7 +268,7 @@ export const AutoCloseSettingScreen = () => {
       key: 'lastChanged',
       align: 'center',
       header: t.columns.lastChanged,
-      render: (row) => row.since,
+      render: (row) => toPlantDateTimeParts(row.changedAt)?.date,
     },
   ];
 

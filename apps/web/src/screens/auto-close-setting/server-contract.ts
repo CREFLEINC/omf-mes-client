@@ -26,3 +26,6 @@ export const getManualCloseLots = (
     { plantId, page: 1, size: 1, autoFinalizeStateCode: 'OFF' } as InboundLotQuery,
     signal,
   );
+
+export const changedAtOf = (policy: OperationPolicy | undefined): string | null =>
+  (policy as { updatedAt?: string | null } | undefined)?.updatedAt ?? null;
