@@ -207,6 +207,27 @@ describe('재고 직접 등록 표 입력', () => {
       .filter((url) => url.pathname === '/mdm/locations' && url.searchParams.has('warehouseId'));
     expect(searched.at(-1)?.searchParams.get('warehouseId')).toBe('501');
   });
+
+  it('별칭이 있는 위치를 고르면 칸에 별칭이 들어가고 검증에도 별칭을 보낸다', async () => {
+    const user = renderScreen();
+    const entry = await openEntry(user);
+
+    await user.click(cell(1, b.columns.itemCode));
+    await user.paste('RM-SYN-01\t자재\tWH-RM\t\t10\r\n');
+    await user.click(
+      screen.getByRole('button', { name: b.suggest.find(1, b.columns.locationCode) }),
+    );
+    await user.click(await screen.findByRole('option', { name: /RM-B-01/ }));
+    expect(cell(1, b.columns.locationCode)).toHaveValue('K-1-1-01');
+
+    await user.click(within(entry).getByRole('button', { name: b.validate }));
+    await waitFor(() => expect(summaryCount(b.summary.ok)).toBe('1'));
+    const [checked] = (await bodiesSent(
+      'POST',
+      '/inventory/stock-direct-registration-batches:validate',
+    )) as { lines: { locationCode?: string }[] }[];
+    expect(checked?.lines[0]?.locationCode).toBe('K-1-1-01');
+  });
 });
 
 describe('묶음 결재 창', () => {
