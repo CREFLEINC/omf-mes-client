@@ -40,7 +40,7 @@
 
 .shopfloor-receipt__line--hit {
   border: 2px solid var(--on-surface);
-  border-radius: 14px;
+  border-radius: var(--pda-card-radius);
   padding: 10px;
 }
 
@@ -73,7 +73,7 @@
   gap: 2px;
   padding: var(--space-3, 12px) var(--space-4, 16px);
   border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-lg);
+  border-radius: var(--pda-card-radius);
   background: var(--surface);
 }
 

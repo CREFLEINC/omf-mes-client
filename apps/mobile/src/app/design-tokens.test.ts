@@ -40,7 +40,7 @@ const PLATFORM_VARIABLES = new Set([
   '--safe-area-inset-left',
 ]);
 
-const APP_VARIABLES = new Set(['--pda-field-surface']);
+const APP_VARIABLES = new Set(['--pda-card-radius', '--pda-field-surface']);
 
 const MEASURED_VARIABLES = new Set([
   '--docked-pad-height',
