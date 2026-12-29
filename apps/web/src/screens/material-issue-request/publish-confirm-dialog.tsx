@@ -17,6 +17,7 @@ export interface PublishSummary {
   destination: string | null;
   requiredAt: string | null;
   lineCount: number;
+  itemIds: readonly number[];
 }
 
 export interface PublishConfirmDialogProps {

@@ -277,6 +277,30 @@ describe('W-02-10 생산 창고 공장', () => {
     expect(posts).toHaveLength(0);
   });
 
+  it('수량이 0 이라 요청되지 않는 품목은 반납 입고 대기를 경고하지 않는다', async () => {
+    const { user, posts } = setup(() => created(1), undefined, undefined, [
+      { warehouseId: 7211, itemId: 7401, returnPendingQty: 30 },
+      { warehouseId: 7211, itemId: 7402, returnPendingQty: 10 },
+    ]);
+    await readyToPublish(user);
+    const first = screen.getByLabelText(t.lineTable.requestedQtyLabel(1));
+    const second = screen.getByLabelText(t.lineTable.requestedQtyLabel(2));
+    await user.clear(first);
+    await user.type(first, '0');
+    await user.clear(second);
+    await user.type(second, '5');
+
+    await user.click(screen.getByRole('button', { name: t.actions.publish }));
+    const dialog = within(await screen.findByRole('dialog', { name: t.confirm.title }));
+    expect(await dialog.findByText(/반납 입고 대기/)).toHaveTextContent(/ 10 /);
+    expect(dialog.getByText(/반납 입고 대기/)).not.toHaveTextContent(/ 30 /);
+    await user.click(dialog.getByRole('button', { name: t.confirm.submit }));
+    await waitFor(() => expect(posts).toHaveLength(1));
+    const sent = (posts[0]?.lines as { itemId: number }[]).map((line) => line.itemId);
+    expect(sent).toContain(7402);
+    expect(sent).not.toContain(7401);
+  });
+
   it('특정 생산 창고를 고르면 모든 줄을 그 창고에서 낸다고 안내하고 sourceWarehouseId 를 싣는다', async () => {
     const { user, posts } = setup(() => created(1));
     await readyToPublish(user);

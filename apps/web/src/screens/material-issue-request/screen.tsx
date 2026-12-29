@@ -426,6 +426,8 @@ export const MaterialIssueRequestForm = ({
       .filter((part) => part !== '')
       .join(' ');
 
+    const requestLines = toMaterialIssueRequestBody(publishInput(false), new Date())?.lines ?? [];
+
     setConfirmSummary({
       workOrderNo: selectedWorkOrder.workOrderNo,
       warehouse: labelOf(warehouses, form.warehouseId),
@@ -438,7 +440,8 @@ export const MaterialIssueRequestForm = ({
             )?.warehouseName ?? form.sourceWarehouseId),
       destination: labelOf(locations, form.destinationLocationId),
       requiredAt: requiredAt === '' ? null : requiredAt,
-      lineCount: toMaterialIssueRequestBody(publishInput(false), new Date())?.lines.length ?? 0,
+      lineCount: requestLines.length,
+      itemIds: requestLines.map((line) => line.itemId),
     });
   };
 
@@ -604,7 +607,9 @@ export const MaterialIssueRequestForm = ({
             {confirmSummary !== null && (
               <PublishConfirmDialog
                 summary={confirmSummary}
-                returnPendingItems={returnPendingItems}
+                returnPendingItems={returnPendingItems.filter((row) =>
+                  confirmSummary.itemIds.includes(row.itemId),
+                )}
                 itemLabel={(itemId) =>
                   items.entries.find((entry) => entry.value === String(itemId))?.label
                 }
