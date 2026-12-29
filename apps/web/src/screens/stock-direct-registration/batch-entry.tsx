@@ -38,6 +38,7 @@ import {
   filledRows,
   pasteInto,
   toBatchLine,
+  lotUnitOf,
   splitByDefaultLot,
   withMasterLotType,
   withTrailingBlank,
@@ -65,8 +66,6 @@ const NO_UOMS: readonly DefaultsUom[] = [];
 const STACK_KEY = 'omf-mes:stock-direct-registration:batch-stack';
 
 const ITEM_FETCH_PARALLEL = 8;
-
-const PRODUCTION_WAREHOUSE = 'PRODUCTION';
 
 const HTTP_FORBIDDEN = 403;
 
@@ -268,7 +267,7 @@ export const BatchEntry = ({
             packageCount: item.defaultPackageCount,
             lotSize: item.defaultLotSize,
           },
-          warehouse?.warehouseTypeCode === PRODUCTION_WAREHOUSE,
+          lotUnitOf(warehouse?.warehouseTypeCode, item.boxNumbered),
         );
       });
       return split.length > MAX_BATCH_LINES ? typed : split;

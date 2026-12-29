@@ -4,6 +4,9 @@ import type { Item, ItemAttrsFormValues } from './types';
 
 type ItemUpdate = components['schemas']['ItemUpdate'];
 
+export const isMaterialItemType = (itemTypeCode: string): boolean =>
+  itemTypeCode === 'RAW_MATERIAL' || itemTypeCode === 'SUBSIDIARY_MATERIAL';
+
 export const itemToAttrsFormValues = (item: Item): ItemAttrsFormValues => ({
   nameKo: item.nameKo ?? '',
   nameVi: item.nameVi ?? '',
@@ -25,6 +28,7 @@ export const itemToAttrsFormValues = (item: Item): ItemAttrsFormValues => ({
     item.defaultPackageCount === null || item.defaultPackageCount === undefined
       ? ''
       : String(item.defaultPackageCount),
+  boxNumbered: item.boxNumbered ?? false,
   cartLoadQty:
     item.cartLoadQty === null || item.cartLoadQty === undefined ? '' : String(item.cartLoadQty),
   serialControlTypeCode: item.serialControlTypeCode,
@@ -64,6 +68,7 @@ export const toItemUpdate = (values: ItemAttrsFormValues, source: Item): ItemUpd
       defaultProductionLotSize === '' ? null : Number(defaultProductionLotSize),
     defaultPackageUomId: defaultPackageUomId === '' ? null : Number(defaultPackageUomId),
     defaultPackageCount: defaultPackageCount === '' ? null : Number(defaultPackageCount),
+    ...(isMaterialItemType(source.itemTypeCode) ? { boxNumbered: values.boxNumbered } : {}),
     ...(source.cartLoadQty === undefined
       ? {}
       : { cartLoadQty: cartLoadQty === '' ? null : Number(cartLoadQty) }),
@@ -87,6 +92,7 @@ export const isSameItemAttrsValues = (a: ItemAttrsFormValues, b: ItemAttrsFormVa
   a.defaultProductionLotSize === b.defaultProductionLotSize &&
   a.defaultPackageUomId === b.defaultPackageUomId &&
   a.defaultPackageCount === b.defaultPackageCount &&
+  a.boxNumbered === b.boxNumbered &&
   a.cartLoadQty === b.cartLoadQty &&
   a.serialControlTypeCode === b.serialControlTypeCode &&
   a.shelfLifeManaged === b.shelfLifeManaged &&

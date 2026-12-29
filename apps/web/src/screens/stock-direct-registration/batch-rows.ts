@@ -127,10 +127,23 @@ const lineSizes = (total: number, perLine: number): number[] =>
     Math.min(perLine, total - index * perLine),
   );
 
+export type LotUnit = 'LINE' | 'BOX' | 'PACKAGE';
+
+export const lotUnitOf = (warehouseTypeCode: string | undefined, boxNumbered: boolean): LotUnit => {
+  if (warehouseTypeCode === 'PRODUCTION') return 'PACKAGE';
+  return warehouseTypeCode === 'MATERIAL' && !boxNumbered ? 'LINE' : 'BOX';
+};
+
+const linePackageCount = (quantityMicro: number, perPackageMicro: number): number | null => {
+  if (quantityMicro < perPackageMicro) return 1;
+  const count = quantityMicro / perPackageMicro;
+  return Number.isInteger(count) ? count : null;
+};
+
 export const splitByDefaultLot = (
   row: BatchRow,
   pack: DefaultPackage,
-  lotPerPackage = false,
+  lotUnit: LotUnit = 'BOX',
 ): BatchRow[] => {
   if (row.packageUomCode.trim() !== '' || row.packageCount.trim() !== '') return [row];
   const { packageUomCode, packageCount, lotSize } = pack;
@@ -149,11 +162,15 @@ export const splitByDefaultLot = (
   }
   const lotMicro = toMicro(lotSize);
   const perPackageMicro = lotMicro / packageCount;
+  const fullCount = divides(lotSize, packageCount) ? packageCount : null;
+  if (lotUnit === 'LINE') {
+    const count = fullCount === null ? null : linePackageCount(quantityMicro, perPackageMicro);
+    return [packed(row, packageUomCode, count)];
+  }
   const fullLots = Math.floor(quantityMicro / lotMicro);
   const restMicro = quantityMicro - fullLots * lotMicro;
-  const fullCount = divides(lotSize, packageCount) ? packageCount : null;
   const lotsPerLine =
-    lotPerPackage && fullCount !== null
+    lotUnit === 'PACKAGE' && fullCount !== null
       ? Math.max(1, Math.floor(LINE_LOT_MAX / fullCount))
       : LINE_LOT_MAX;
   const pieces = [

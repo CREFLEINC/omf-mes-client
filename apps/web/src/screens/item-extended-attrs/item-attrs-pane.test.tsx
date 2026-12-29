@@ -44,6 +44,22 @@ describe('ItemAttrsPane — 유효기한 관리 토글', () => {
   });
 });
 
+describe('ItemAttrsPane — 박스마다 번호 매기기', () => {
+  it('원자재와 부자재에만 보이고 켜면 그 사실을 알린다', async () => {
+    const { onChange, user } = renderPane({ itemTypeCode: 'RAW_MATERIAL' });
+
+    await user.click(screen.getByRole('switch', { name: '박스마다 번호 매기기' }));
+
+    expect(onChange).toHaveBeenCalledWith({ boxNumbered: true });
+  });
+
+  it('반제품과 완제품에는 보이지 않는다', () => {
+    renderPane({ itemTypeCode: 'FINISHED' });
+
+    expect(screen.queryByRole('switch', { name: '박스마다 번호 매기기' })).toBeNull();
+  });
+});
+
 describe('ItemAttrsPane — 입력과 액션', () => {
   it('고친 것이 있으면 저장할 수 있다', async () => {
     const { onSave, user } = renderPane({ isDirty: true });
