@@ -13,6 +13,7 @@ import {
 
 import { useBackStep } from '../../patterns/back-step';
 import { Button } from '../../patterns/button';
+import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
 import { useListScroll } from '../../patterns/list-scroll';
@@ -463,11 +464,9 @@ export const StockInquiryScreen = () => {
                 }
               />
             ) : null}
-            {items.isSuccess && all.length === 0 ? (
-              <AlertBanner variant="info" title={t.items.none} />
-            ) : null}
+            {items.isSuccess && all.length === 0 ? <EmptyList compact text={t.items.none} /> : null}
             {loaded && all.length > 0 && shown.length === 0 && missed === null ? (
-              <AlertBanner variant="info" title={t.items.noMatch(query.trim())} />
+              <EmptyList compact text={t.items.noMatch(query.trim())} />
             ) : null}
             {!loaded || shown.length === 0 ? null : (
               <ItemTable rows={shown} uom={uom} onOpen={openItem} />

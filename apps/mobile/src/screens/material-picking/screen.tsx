@@ -9,7 +9,7 @@ import { Button } from '../../patterns/button';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
-import { RefreshBar } from '../../patterns/empty-list';
+import { EmptyList, RefreshBar } from '../../patterns/empty-list';
 import { fillAboveBarRef } from '../../patterns/fill-height';
 import { useBackStep } from '../../patterns/back-step';
 import { LOT_HOLD_REASON, useCodeValues } from '../../patterns/code-values';
@@ -1874,7 +1874,7 @@ export const MaterialPickingScreen = () => {
           </AlertBanner>
         )}
         {openBags.length === 0 ? (
-          <AlertBanner variant="info" title={t.bags.noneOpen} />
+          <EmptyList compact text={t.bags.noneOpen} />
         ) : (
           <BagCheck
             groups={bagGroups}

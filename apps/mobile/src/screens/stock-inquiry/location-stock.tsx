@@ -1,9 +1,9 @@
-import { AlertBanner } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useMemo, useState } from 'react';
 
 import { useBackStep } from '../../patterns/back-step';
 import { Button } from '../../patterns/button';
+import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
 import { useListScroll } from '../../patterns/list-scroll';
@@ -194,7 +194,7 @@ export const LocationStock = ({
           />
         ) : null}
         {stock.isSuccess && items.length === 0 ? (
-          <AlertBanner variant="info" title={t.location.none} />
+          <EmptyList compact text={t.location.none} />
         ) : null}
         {items.length === 0 ? null : (
           <LocationItemTable

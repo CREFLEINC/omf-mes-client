@@ -8,6 +8,7 @@ import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
+import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
 import { useIdempotencyKey } from '../../patterns/idempotency';
@@ -117,11 +118,7 @@ const ReceiptList = ({
       {receipts.isError ? (
         <FailureBanner variant="error" title={failureText(receipts.error, t.loadFailed)} />
       ) : null}
-      {receipts.isSuccess && list.length === 0 ? (
-        <AlertBanner variant="info" title={t.none}>
-          {limits}
-        </AlertBanner>
-      ) : null}
+      {receipts.isSuccess && list.length === 0 ? <EmptyList text={t.none} /> : null}
       {list.length === 0 ? null : (
         <>
           <div className="list-box">

@@ -7,6 +7,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
+import { EmptyList } from '../../patterns/empty-list';
 import { useEquipments } from '../../patterns/equipments';
 import { playErrorTone } from '../../patterns/error-tone';
 import { FailureBanner } from '../../patterns/failure-banner';
@@ -622,9 +623,7 @@ export const MaterialInputScreen = () => {
       {board.isError ? (
         <FailureBanner variant="error" title={failureText(board.error, t.order.loadFailed)} />
       ) : null}
-      {board.isSuccess && rows.length === 0 ? (
-        <AlertBanner variant="info" title={t.table.none} />
-      ) : null}
+      {board.isSuccess && rows.length === 0 ? <EmptyList compact text={t.table.none} /> : null}
       {rows.length === 0 ? null : (
         <NeedTable
           rows={rows}

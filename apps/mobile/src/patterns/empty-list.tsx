@@ -4,8 +4,8 @@ import { messages } from '@omf-mes/i18n';
 import { BottomActionBar } from './bottom-action-bar';
 import './empty-list.css';
 
-export const EmptyList = ({ text }: { text: string }) => (
-  <div className="empty-list">
+export const EmptyList = ({ text, compact = false }: { text: string; compact?: boolean }) => (
+  <div className={compact ? 'empty-list empty-list--compact' : 'empty-list'}>
     <Icon name="assignment" size={48} />
     <p role="status">{text}</p>
   </div>
