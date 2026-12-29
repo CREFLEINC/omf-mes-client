@@ -126,7 +126,34 @@ describe('적치 진척(사용자 지시 2026-11-23)', () => {
           { statusCode: 'HOLD', dispositionStatusCode: 'IN_PROGRESS' },
         ]),
       ),
-    ).toEqual({ done: 1, total: 3 });
+    ).toEqual({ done: 1, total: 3, unit: 'LOT' });
+  });
+
+  it('LOT 마다 박스 수가 있으면 적치한 박스 수로 센다', () => {
+    expect(
+      putawayProgressOf(
+        detail([
+          { goodsReceived: true, boxCount: 20, qtyPerBox: 500, goodsReceivedQty: 10000 },
+          { boxCount: 20, qtyPerBox: 500, goodsReceivedQty: 6000 },
+          { boxCount: 4, qtyPerBox: 500 },
+          { lifecycleStatusCode: 'VOIDED' },
+        ]),
+      ),
+    ).toEqual({ done: 32, total: 44, unit: 'BOX' });
+  });
+
+  it('덜 찬 박스는 다 적치하기 전에는 세지 않는다', () => {
+    expect(
+      putawayProgressOf(detail([{ boxCount: 3, qtyPerBox: 500, goodsReceivedQty: 1200 }])),
+    ).toEqual({ done: 2, total: 3, unit: 'BOX' });
+  });
+
+  it('박스 수가 없는 LOT 이 섞이면 LOT 수로 센다', () => {
+    expect(
+      putawayProgressOf(
+        detail([{ goodsReceived: true, boxCount: 20, qtyPerBox: 500 }, { boxCount: null }]),
+      ),
+    ).toEqual({ done: 1, total: 2, unit: 'LOT' });
   });
 });
 
@@ -174,6 +201,21 @@ describe('적치 기록 대기열 건(피처 009)', () => {
       businessDate: '2026-11-18',
       occurredAt: now.toISOString(),
     });
+  });
+
+  it('일부만 적치하면 수량을 싣고, 수량을 주지 않으면 싣지 않는다', () => {
+    const part = toDirectDraft(
+      lot(),
+      { locationId: 5, name: 'A-01-3' },
+      false,
+      now,
+      '900028',
+      6000,
+    );
+    const whole = toDirectDraft(lot(), { locationId: 5, name: 'A-01-3' }, false, now, '900028');
+
+    expect(part.body).toMatchObject({ locationId: 5, qty: 6000 });
+    expect(whole.body).not.toHaveProperty('qty');
   });
 
   it('US2-2 [미지정 위치 적치]는 confirmUndesignated=true 를 싣는다', () => {

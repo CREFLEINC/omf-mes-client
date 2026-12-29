@@ -597,3 +597,7 @@
 .putaway-lots tr[data-latest='true'] > td {
   background: var(--semantic-success-container);
 }
+
+.putaway-lots .putaway-lots__place {
+  font-weight: 700;
+}

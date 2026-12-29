@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, type ReactNode } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
@@ -2425,5 +2425,342 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     await scanListLot(LOT_NO);
 
     expect(await screen.findByText(messages.putaway.direct.reason.NOT_INBOUND)).toBeTruthy();
+  });
+
+  describe('넣을 수량과 일부 적치(#3200)', () => {
+    const d = messages.putaway.direct;
+    const boxedLot = (overrides: Record<string, unknown> = {}) =>
+      pendingLot({ qty: 10000, lotQty: 10000, boxCount: 20, qtyPerBox: 500, ...overrides });
+
+    const listRoute = (lots: () => unknown[]): StubRoute => ({
+      match: (req) => new URL(req.url).pathname === '/logistics/putaway-pending-lots',
+      respond: () => {
+        const items = lots();
+        return jsonResponse({ items, page: { page: 1, size: 100, total: items.length } });
+      },
+    });
+
+    const putawayAnswer = (overrides: Record<string, unknown>) => () =>
+      jsonResponse(
+        {
+          goodsReceiptId: 300,
+          goodsReceiptNo: 'GR-20261118-0003',
+          lotId: 41,
+          lotNo: PENDING_NO,
+          qty: 1000,
+          uomCode: 'EA',
+          warehouseId: 2,
+          warehouseName: '원자재창고',
+          locationId: 5,
+          locationCode: 'WH01-A01-03',
+          locationPath: '원자재창고 › A구역 › 랙 01 › 3단',
+          putawayModeCode: 'DESIGNATED',
+          itemDesignationAdded: false,
+          ...overrides,
+        },
+        { status: 201 },
+      );
+
+    const open = async (lot: Record<string, unknown>, extra: StubRoute[] = []) => {
+      mount([eligible(lot as ReturnType<typeof pendingLot>), checkRoute(), ...extra], {
+        pendingLots: [lot],
+      });
+      await openPending();
+    };
+
+    const field = (name: string): HTMLInputElement =>
+      screen.getByRole('textbox', { name }) as HTMLInputElement;
+
+    const enter = (name: string, value: string): void => {
+      fireEvent.change(field(name), { target: { value } });
+    };
+
+    const bodyOf = async (request: Request | undefined): Promise<Record<string, unknown>> =>
+      (await request!.json()) as Record<string, unknown>;
+
+    it('위치를 스캔하면 남은 박스 수를 채워 보이고 그대로 적치하면 수량을 싣지 않는다', async () => {
+      const seen: Request[] = [];
+      await open(boxedLot(), [putawayRoute(seen)]);
+
+      expect(screen.getByText('20박스 10,000 EA')).toBeTruthy();
+      expect(screen.queryByRole('textbox', { name: d.putBoxes })).toBeNull();
+
+      scan('WH01-A01-03');
+      await screen.findByText(d.verdict.DESIGNATED);
+
+      expect(field(d.putBoxes).value).toBe('20');
+      expect(screen.getByText('/ 20')).toBeTruthy();
+      expect(screen.getByText('10,000 EA')).toBeTruthy();
+      expect(screen.queryByText(d.restAfter, { exact: false })).toBeNull();
+
+      await userEvent.setup().click(screen.getByRole('button', { name: d.confirmUndesignated }));
+      await waitFor(() => {
+        expect(seen).toHaveLength(1);
+      });
+      expect(await bodyOf(seen[0])).not.toHaveProperty('qty');
+      expect(await screen.findByText('자재 A열에 적치했습니다')).toBeTruthy();
+    });
+
+    it('박스 수를 줄이면 수량과 적치 후 잔량을 보이고 그 수량만 보낸 뒤 같은 LOT 화면에 남는다', async () => {
+      const seen: Request[] = [];
+      const user = userEvent.setup();
+      await open(boxedLot(), [
+        putawayRoute(seen, putawayAnswer({ qty: 6000, remainingQty: 4000 })),
+        listRoute(() => [boxedLot({ qty: 4000, boxCount: 8 })]),
+      ]);
+
+      scan('WH01-A01-03');
+      await screen.findByText(d.verdict.DESIGNATED);
+      enter(d.putBoxes, '12');
+
+      expect(screen.getByText('6,000 EA')).toBeTruthy();
+      expect(screen.getByText('8박스 4,000 EA')).toBeTruthy();
+
+      await user.click(screen.getByRole('button', { name: d.confirmUndesignated }));
+      await waitFor(() => {
+        expect(seen).toHaveLength(1);
+      });
+      expect(await bodyOf(seen[0])).toMatchObject({ locationId: 5, qty: 6000 });
+
+      expect(await screen.findByText('자재 A열에 12박스를 적치했습니다')).toBeTruthy();
+      expect(screen.getByText(d.restLabel)).toBeTruthy();
+      expect(screen.getByText('8박스 4,000 EA')).toBeTruthy();
+      const placed = screen.getByRole('table', { name: d.placedTitle });
+      expect(within(placed).getAllByRole('row')).toHaveLength(2);
+      expect(within(placed).getByText('자재 A열')).toBeTruthy();
+      expect(within(placed).getByText('12')).toBeTruthy();
+      expect(within(placed).getByText('6,000 EA')).toBeTruthy();
+      expect(screen.getByText('남은 8박스를 둘 위치를 스캔해 주세요')).toBeTruthy();
+      expect(screen.getByRole('tree', { name: d.designatedLabel })).toBeTruthy();
+    });
+
+    it('남은 박스를 다른 위치에 모두 넣으면 수량 없이 보내고 목록으로 돌아간다', async () => {
+      const seen: Request[] = [];
+      const user = userEvent.setup();
+      let left = [boxedLot({ qty: 4000, boxCount: 8 })];
+      await open(boxedLot(), [
+        putawayRoute(seen, () =>
+          seen.length === 1
+            ? putawayAnswer({ qty: 6000, remainingQty: 4000 })()
+            : putawayAnswer({
+                qty: 4000,
+                remainingQty: 0,
+                locationId: 9,
+                locationCode: 'WH01-B02-01',
+                putawayModeCode: 'UNDESIGNATED',
+              })(),
+        ),
+        listRoute(() => left),
+      ]);
+
+      scan('WH01-A01-03');
+      await screen.findByText(d.verdict.DESIGNATED);
+      enter(d.putBoxes, '12');
+      await user.click(screen.getByRole('button', { name: d.confirmUndesignated }));
+      await screen.findByText('자재 A열에 12박스를 적치했습니다');
+
+      left = [];
+      scan('WH01-B02-01');
+      await screen.findByText(d.verdict.UNDESIGNATED);
+      expect(field(d.putBoxes).value).toBe('8');
+      expect(screen.getByText('/ 8')).toBeTruthy();
+      expect(screen.queryByText('자재 A열에 12박스를 적치했습니다')).toBeNull();
+
+      await user.click(screen.getByRole('button', { name: d.confirmUndesignated }));
+      await waitFor(() => {
+        expect(seen).toHaveLength(2);
+      });
+      const second = await bodyOf(seen[1]);
+      expect(second).toMatchObject({ locationId: 9, confirmUndesignated: true });
+      expect(second).not.toHaveProperty('qty');
+      await waitFor(() => {
+        expect(screen.queryByRole('textbox', { name: d.putBoxes })).toBeNull();
+      });
+      expect(await screen.findByLabelText(/자재 LOT 스캔/)).toBeTruthy();
+    });
+
+    it('서버가 알려 준 남은 양으로 잔량을 고친다', async () => {
+      const seen: Request[] = [];
+      await open(boxedLot(), [
+        putawayRoute(seen, putawayAnswer({ qty: 6000, remainingQty: 3800 })),
+        listRoute(() => [boxedLot({ qty: 3800, boxCount: 8 })]),
+      ]);
+
+      scan('WH01-A01-03');
+      await screen.findByText(d.verdict.DESIGNATED);
+      enter(d.putBoxes, '12');
+      await userEvent.setup().click(screen.getByRole('button', { name: d.confirmUndesignated }));
+
+      expect(await screen.findByText('8박스 3,800 EA')).toBeTruthy();
+    });
+
+    it('남은 박스 수보다 많거나 틀린 값이면 적치 단추를 막고 까닭을 보인다', async () => {
+      const seen: Request[] = [];
+      await open(boxedLot(), [putawayRoute(seen)]);
+
+      scan('WH01-A01-03');
+      await screen.findByText(d.verdict.DESIGNATED);
+
+      enter(d.putBoxes, '21');
+      expect(screen.getByText(d.tooManyBoxes)).toBeTruthy();
+      expect(
+        (screen.getByRole('button', { name: d.confirmUndesignated }) as HTMLButtonElement).disabled,
+      ).toBe(true);
+
+      enter(d.putBoxes, '0');
+      expect(screen.getByText(d.invalidBoxes)).toBeTruthy();
+
+      enter(d.putBoxes, '');
+      expect(screen.queryByText(d.invalidBoxes)).toBeNull();
+      expect(
+        (screen.getByRole('button', { name: d.confirmUndesignated }) as HTMLButtonElement).disabled,
+      ).toBe(true);
+      expect(seen).toHaveLength(0);
+    });
+
+    it('수량으로 입력으로 바꾸면 수량을 직접 적고 박스 수를 올림해 보인다', async () => {
+      const seen: Request[] = [];
+      const user = userEvent.setup();
+      await open(boxedLot(), [
+        putawayRoute(seen, putawayAnswer({ qty: 6100, remainingQty: 3900 })),
+        listRoute(() => [boxedLot({ qty: 3900, boxCount: 8 })]),
+      ]);
+
+      scan('WH01-A01-03');
+      await screen.findByText(d.verdict.DESIGNATED);
+      enter(d.putBoxes, '12');
+      await user.click(screen.getByRole('button', { name: d.byQty }));
+
+      expect(field(d.putQty).value).toBe('6000');
+      enter(d.putQty, '6100');
+      expect(screen.getByText('13박스')).toBeTruthy();
+      expect(screen.getByText('8박스 3,900 EA')).toBeTruthy();
+
+      enter(d.putQty, '10001');
+      expect(screen.getByText(d.tooMuchQty)).toBeTruthy();
+
+      enter(d.putQty, '6100');
+      await user.click(screen.getByRole('button', { name: d.confirmUndesignated }));
+      await waitFor(() => {
+        expect(seen).toHaveLength(1);
+      });
+      expect(await bodyOf(seen[0])).toMatchObject({ qty: 6100 });
+      expect(await screen.findByText('자재 A열에 6,100 EA 적치했습니다')).toBeTruthy();
+    });
+
+    it('박스당 수량이 없는 LOT 은 수량으로만 입력한다', async () => {
+      const seen: Request[] = [];
+      await open(pendingLot(), [
+        putawayRoute(seen, putawayAnswer({ qty: 400, remainingQty: 600 })),
+        listRoute(() => [pendingLot({ qty: 600 })]),
+      ]);
+
+      expect(screen.getByText('1000 EA')).toBeTruthy();
+      scan('WH01-A01-03');
+      await screen.findByText(d.verdict.DESIGNATED);
+
+      expect(field(d.putQty).value).toBe('1000');
+      expect(screen.getByText('/ 1,000')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: d.byBox })).toBeNull();
+      expect(screen.queryByRole('button', { name: d.byQty })).toBeNull();
+
+      enter(d.putQty, '400');
+      expect(screen.getByText('600 EA')).toBeTruthy();
+      await userEvent.setup().click(screen.getByRole('button', { name: d.confirmUndesignated }));
+      await waitFor(() => {
+        expect(seen).toHaveLength(1);
+      });
+      expect(await bodyOf(seen[0])).toMatchObject({ qty: 400 });
+      expect(await screen.findByText('자재 A열에 400 EA 적치했습니다')).toBeTruthy();
+      expect(screen.getByText(d.scanRest)).toBeTruthy();
+      const placed = screen.getByRole('table', { name: d.placedTitle });
+      expect(within(placed).queryByText(d.placedColumns.boxes)).toBeNull();
+    });
+
+    it('박스마다 번호를 매긴 LOT 은 수량을 묻지 않고 전부 적치한다', async () => {
+      const seen: Request[] = [];
+      await open(boxedLot({ qty: 500, lotQty: 500, boxCount: 1, lotUnitCode: 'BOX' }), [
+        putawayRoute(seen),
+      ]);
+
+      expect(screen.getByText('500 EA')).toBeTruthy();
+      scan('WH01-A01-03');
+      await screen.findByText(d.verdict.DESIGNATED);
+
+      expect(screen.queryByRole('textbox', { name: d.putBoxes })).toBeNull();
+      expect(screen.queryByRole('textbox', { name: d.putQty })).toBeNull();
+      await userEvent.setup().click(screen.getByRole('button', { name: d.confirmUndesignated }));
+      await waitFor(() => {
+        expect(seen).toHaveLength(1);
+      });
+      expect(await bodyOf(seen[0])).not.toHaveProperty('qty');
+    });
+
+    it('일부만 적치해 둔 LOT 을 열면 잔량과 적치한 위치를 보인다', async () => {
+      await open(
+        boxedLot({
+          qty: 4000,
+          boxCount: 8,
+          putAways: [
+            {
+              goodsReceiptId: 300,
+              warehouseName: '원자재창고',
+              locationCode: 'WH01-A01-03',
+              locationPath: '원자재창고 › A구역 › 랙 01 › 3단',
+              qty: 6000,
+              receiptDatetime: '2026-11-18T01:00:00Z',
+            },
+          ],
+        }),
+      );
+
+      expect(screen.getByText(d.restLabel)).toBeTruthy();
+      expect(screen.getByText('8박스 4,000 EA')).toBeTruthy();
+      const placed = screen.getByRole('table', { name: d.placedTitle });
+      expect(within(placed).getByText('12')).toBeTruthy();
+      expect(within(placed).getByText('6,000 EA')).toBeTruthy();
+      expect(screen.getByText('남은 8박스를 둘 위치를 스캔해 주세요')).toBeTruthy();
+    });
+
+    it('일부 적치가 거절되면 LOT 화면을 닫고 거절을 알린다', async () => {
+      const seen: Request[] = [];
+      await open(boxedLot(), [
+        putawayRoute(seen, () =>
+          jsonResponse(
+            { errors: [{ scope: 'field', field: 'qty', code: 'RANGE', message: '서버 문구' }] },
+            { status: 400 },
+          ),
+        ),
+      ]);
+
+      scan('WH01-A01-03');
+      await screen.findByText(d.verdict.DESIGNATED);
+      enter(d.putBoxes, '12');
+      await userEvent.setup().click(screen.getByRole('button', { name: d.confirmUndesignated }));
+
+      expect(await screen.findByText('자재 A열에 적치하지 못했습니다')).toBeTruthy();
+      expect(screen.queryByRole('table', { name: d.placedTitle })).toBeNull();
+    });
+
+    it('수량 칸을 누르면 숫자판이 열리고 적은 값이 칸에 들어간다', async () => {
+      const user = userEvent.setup();
+      await open(boxedLot());
+
+      scan('WH01-A01-03');
+      await screen.findByText(d.verdict.DESIGNATED);
+      await user.click(field(d.putBoxes));
+
+      const pad = await waitFor(() => {
+        const found = document.querySelector<HTMLElement>('.docked-pad');
+        if (found === null) throw new Error('숫자판이 열리지 않았습니다');
+
+        return found;
+      });
+      expect(within(pad).getByText(d.putBoxes)).toBeTruthy();
+      await user.click(within(pad).getByRole('button', { name: '7' }));
+
+      expect(field(d.putBoxes).value).toBe('7');
+      expect(document.querySelector('.putaway.docked-pad-open')).not.toBeNull();
+    });
   });
 });

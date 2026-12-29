@@ -123,6 +123,7 @@ export const PutawayScreen = () => {
   const [itemTerm, setItemTerm] = useState<string | null>(null);
   const lookupPendingLot = useLookupPendingLot();
   const [lastRecorded, setLastRecorded] = useState<Registered | null>(null);
+  const [padOpen, setPadOpen] = useState(false);
   const lookupSeq = useRef(0);
   const findTasksByLot = useFindTasksByLot();
   const [saveFailed, setSaveFailed] = useState(false);
@@ -381,6 +382,14 @@ export const PutawayScreen = () => {
     ]);
   };
 
+  const partRecorded = async (recorded: DirectRecorded[]) => {
+    setRegistered((prev) => [...prev, ...recorded]);
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: putawayKeys.pendingLots(workerId.data ?? null) }),
+      queryClient.invalidateQueries({ queryKey: putawayKeys.inboundLots }),
+    ]);
+  };
+
   const listLotField = useScanField({
     onScan: (value) => {
       void lookUpLot(value.trim());
@@ -568,7 +577,13 @@ export const PutawayScreen = () => {
   };
 
   return (
-    <div className="putaway with-bottom-action-bar">
+    <div
+      className={
+        padOpen
+          ? 'putaway with-bottom-action-bar docked-pad-open'
+          : 'putaway with-bottom-action-bar'
+      }
+    >
       {pendingLot !== null && worker !== null ? (
         <PendingLotPanel
           key={pendingLot.lot.lotId}
@@ -577,6 +592,8 @@ export const PutawayScreen = () => {
           workerNo={worker.workerNo}
           onClose={() => setPendingLot(null)}
           onRecorded={(recorded, summary) => void directRecorded(recorded, summary)}
+          onPartRecorded={(recorded) => void partRecorded(recorded)}
+          onPadOpen={setPadOpen}
         />
       ) : task === null ? (
         <section className="putaway__section">

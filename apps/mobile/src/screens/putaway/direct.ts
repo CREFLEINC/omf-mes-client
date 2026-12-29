@@ -143,7 +143,26 @@ export const fitsWarehouse = (
   return expectedType === null || warehouse.typeCode === expectedType;
 };
 
-export const putawayProgressOf = (detail: InboundLotDetail): { done: number; total: number } => {
+export interface PutawayProgress {
+  done: number;
+  total: number;
+  unit: 'LOT' | 'BOX';
+}
+
+type DetailLot = InboundLotDetail['lots'][number];
+
+const boxesPutAway = (lot: DetailLot): { done: number; total: number } | null => {
+  const { boxCount, qtyPerBox } = lot;
+  if (typeof boxCount !== 'number' || typeof qtyPerBox !== 'number' || qtyPerBox <= 0) return null;
+  if (lot.goodsReceived) return { done: boxCount, total: boxCount };
+
+  return {
+    done: Math.min(boxCount, Math.floor((lot.goodsReceivedQty ?? 0) / qtyPerBox)),
+    total: boxCount,
+  };
+};
+
+export const putawayProgressOf = (detail: InboundLotDetail): PutawayProgress => {
   const lots = detail.lots.filter(
     (lot) =>
       lot.lifecycleStatusCode !== 'WAITING' &&
@@ -151,8 +170,21 @@ export const putawayProgressOf = (detail: InboundLotDetail): { done: number; tot
       lot.dispositionStatusCode !== 'RETURNED' &&
       lot.dispositionStatusCode !== 'DISPOSED',
   );
+  const boxes = lots.map(boxesPutAway);
 
-  return { done: lots.filter((lot) => lot.goodsReceived).length, total: lots.length };
+  if (lots.length > 0 && boxes.every((each) => each !== null)) {
+    return {
+      done: boxes.reduce((sum, each) => sum + (each?.done ?? 0), 0),
+      total: boxes.reduce((sum, each) => sum + (each?.total ?? 0), 0),
+      unit: 'BOX',
+    };
+  }
+
+  return {
+    done: lots.filter((lot) => lot.goodsReceived).length,
+    total: lots.length,
+    unit: 'LOT',
+  };
 };
 
 export type VerdictKind = 'record' | 'confirm' | 'blocked';
@@ -203,10 +235,12 @@ export const toDirectDraft = (
   confirmUndesignated: boolean,
   now: Date,
   workerNo: string,
+  qty?: number,
 ): OutboxDraft => {
   const occurredAt = now.toISOString();
   const body: PutawayDirect = {
     locationId: place.locationId,
+    ...(qty === undefined ? {} : { qty }),
     ...(confirmUndesignated ? { confirmUndesignated: true } : {}),
     businessDate: businessDateOf(now),
     occurredAt,

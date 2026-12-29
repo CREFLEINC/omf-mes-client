@@ -1,10 +1,12 @@
 import { AlertBanner, Icon, IconButton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
+import { Button } from '../../patterns/button';
+import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { playErrorTone } from '../../patterns/error-tone';
 import { signal } from '../../patterns/scan-feedback';
 import { FailureBanner } from '../../patterns/failure-banner';
@@ -13,6 +15,7 @@ import { aliasedPathOf, useLocationLineages } from '../../patterns/locations';
 import { isLongLotLabel, listLotNos } from '../../patterns/lot-short-no';
 import { useItem } from '../../patterns/masters';
 import { useOutbox } from '../../patterns/outbox';
+import { QtyPanel } from '../../patterns/qty-panel';
 import { ApiRequestError } from '../../patterns/request';
 import { ScanZone } from '../../patterns/scan-zone';
 import { TaskHeader } from '../../patterns/task-header';
@@ -36,7 +39,22 @@ import {
 } from './direct';
 import { DesignatedTree } from './designated-tree';
 import { LotMenu } from './lot-menu';
+import { PlacedTable, type PlacedRow } from './placed-table';
 import { PutAwayPlace } from './put-away-place';
+import {
+  boxesOf,
+  countsBoxes,
+  dividesQty,
+  entryOf,
+  initialModeOf,
+  initialTextOf,
+  lotAfter,
+  partlyPutAway,
+  remainingBoxesOf,
+  switchedTextOf,
+  type EntryMode,
+  type PutawayEntry,
+} from './putaway-entry';
 import {
   useCheckLocation,
   useLookupPendingLot,
@@ -106,12 +124,19 @@ const wrongWarehouseText = (expectedType: string | null): string =>
 
 type PutAway = NonNullable<PendingLotLookup['putAway']>;
 
+const numberText = (value: number): string =>
+  value.toLocaleString('ko-KR', { maximumFractionDigits: 6 });
+
+const fieldIdOf = (mode: EntryMode): string => `putaway-qty-${mode.toLowerCase()}`;
+
 export interface PendingLotPanelProps {
   found: PendingLotLookup & { lot: PendingLot };
   more?: readonly PendingLot[];
   workerNo: string;
   onClose: () => void;
   onRecorded: (recorded: DirectRecorded[], summary: DirectSummary) => void;
+  onPartRecorded: (recorded: DirectRecorded[]) => void;
+  onPadOpen: (open: boolean) => void;
 }
 
 export const PendingLotPanel = ({
@@ -120,6 +145,8 @@ export const PendingLotPanel = ({
   workerNo,
   onClose,
   onRecorded,
+  onPartRecorded,
+  onPadOpen,
 }: PendingLotPanelProps) => {
   const failureText = useLoadFailure();
   const navigate = useNavigate();
@@ -156,8 +183,38 @@ export const PendingLotPanel = ({
   const [menuOpen, setMenuOpen] = useState(false);
   const checkSeq = useRef(0);
   const inFlight = useRef(false);
+  const [mode, setMode] = useState<EntryMode>(() => initialModeOf(found.lot));
+  const [text, setText] = useState(() => initialTextOf(found.lot, initialModeOf(found.lot)));
+  const [padOpen, setPadOpen] = useState(false);
+  const [placedHere, setPlacedHere] = useState<PlacedRow[]>([]);
+  const [placedNote, setPlacedNote] = useState<{ title: string; queued: boolean } | null>(null);
+  const sizable = !many && dividesQty(lot);
+  const entry = sizable ? entryOf(lot, mode, text) : null;
+  const byBox = mode === 'BOX';
+  const restBoxes = sizable ? remainingBoxesOf(lot) : null;
+  const partly = !many && (placedHere.length > 0 || partlyPutAway(lot));
   const qtyOf = (each: PendingLot) => `${String(each.qty)} ${each.uomCode}`;
-  const qty = many ? totalQtyText(lots) : qtyOf(lot);
+  const amountText = (amount: number, boxes: number | null): string =>
+    boxes === null
+      ? totalQtyText([{ qty: amount, uomCode: lot.uomCode }])
+      : `${d.boxCount(numberText(boxes))} ${totalQtyText([{ qty: amount, uomCode: lot.uomCode }])}`;
+  const qty = many
+    ? totalQtyText(lots)
+    : restBoxes === null
+      ? qtyOf(lot)
+      : amountText(lot.qty, restBoxes);
+  const placedRows: PlacedRow[] = many
+    ? []
+    : [
+        ...(lot.putAways ?? []).map((each): PlacedRow => ({
+          key: `receipt-${String(each.goodsReceiptId)}`,
+          locationCode: each.locationCode,
+          name: null,
+          qty: each.qty,
+          boxes: boxesOf(each.qty, lot),
+        })),
+        ...placedHere,
+      ];
   const shortNos = listLotNos(lots.map((each) => each.lotNo));
   const shortOf = (lotNo: string) => shortNos.get(lotNo) ?? lotNo;
 
@@ -168,11 +225,22 @@ export const PendingLotPanel = ({
     !fits(verdict.warehouseId);
   const kind =
     verdict === null ? null : wrongWarehouse ? 'blocked' : verdictKindOf(verdict.verdictCode);
+  const settled = kind === 'record' || kind === 'confirm';
+  const padShown = padOpen && sizable && settled;
+
+  useEffect(() => {
+    onPadOpen(padShown);
+
+    return () => {
+      onPadOpen(false);
+    };
+  }, [padShown, onPadOpen]);
 
   const rescan = () => {
     checkSeq.current += 1;
     setCheck(null);
     setSaveFailed(false);
+    setPadOpen(false);
   };
 
   useBackStep(menuOpen, () => {
@@ -180,8 +248,15 @@ export const PendingLotPanel = ({
   });
   useBackStep(!menuOpen && check !== null, rescan);
   useBackStep(!menuOpen && check === null, onClose);
+  useBackStep(padShown, () => {
+    setPadOpen(false);
+  });
 
-  const record = async (target: LocationCheck, confirmUndesignated: boolean) => {
+  const record = async (
+    target: LocationCheck,
+    confirmUndesignated: boolean,
+    part: PutawayEntry | null,
+  ) => {
     const locationId = target.locationId;
     if (locationId === undefined || inFlight.current) {
       return;
@@ -193,6 +268,9 @@ export const PendingLotPanel = ({
     const targets = lotsRef.current;
     const now = new Date();
     const entries: { lot: PendingLot; entry: ReturnType<typeof toDirectDraft> }[] = [];
+    const divided = part !== null && part.rest !== null ? part : null;
+
+    setPadOpen(false);
 
     try {
       for (const each of targets) {
@@ -202,6 +280,7 @@ export const PendingLotPanel = ({
           confirmUndesignated,
           now,
           workerNo,
+          divided?.qty,
         );
         try {
           await enqueue(entry);
@@ -236,7 +315,10 @@ export const PendingLotPanel = ({
           lotNo: each.lotNo,
           itemCode: each.itemCode,
           placeName: placeNameOf(target),
-          qty: qtyOf(each),
+          qty:
+            divided === null
+              ? qtyOf(each)
+              : totalQtyText([{ qty: divided.qty, uomCode: each.uomCode }]),
           outcome,
           note:
             outcome === 'sent' && response !== undefined
@@ -269,6 +351,45 @@ export const PendingLotPanel = ({
 
       const [first] = recorded;
       if (first === undefined) return;
+
+      const [current] = targets;
+      if (divided !== null && divided.rest !== null && current !== undefined) {
+        const response = result?.responses.get(first.key) as PutawayDirectResult | undefined;
+        const remaining = response?.remainingQty ?? divided.rest.qty;
+
+        if (first.outcome !== 'rejected' && remaining > 0) {
+          const placeName = placeNameOf(target);
+
+          setLots([lotAfter(current, remaining)]);
+          setAddedId(null);
+          setPlacedHere((prev) => [
+            ...prev,
+            {
+              key: first.key,
+              locationCode: target.locationCode,
+              name: placeName,
+              qty: divided.qty,
+              boxes: divided.boxCount,
+            },
+          ]);
+          setPlacedNote({
+            title:
+              byBox && divided.boxCount !== null
+                ? d.placedBoxes(placeName, numberText(divided.boxCount))
+                : d.placedQty(
+                    placeName,
+                    totalQtyText([{ qty: divided.qty, uomCode: current.uomCode }]),
+                  ),
+            queued: first.outcome === 'queued',
+          });
+          checkSeq.current += 1;
+          setCheck(null);
+          onPartRecorded(recorded);
+
+          return;
+        }
+      }
+
       const summary: DirectSummary =
         targets.length === 1
           ? { ...first, lines: [] }
@@ -354,6 +475,8 @@ export const PendingLotPanel = ({
     checkSeq.current += 1;
     const seq = checkSeq.current;
     setSaveFailed(false);
+    setPlacedNote(null);
+    setPadOpen(false);
 
     if (lotsRef.current.some((each) => each.lotNo === code)) {
       setCheck({ code, kind: 'notice', variant: 'warning', title: d.alreadyListed });
@@ -385,6 +508,11 @@ export const PendingLotPanel = ({
       return;
     }
 
+    const [current] = lotsRef.current;
+    if (current !== undefined) {
+      setMode(initialModeOf(current));
+      setText(initialTextOf(current, initialModeOf(current)));
+    }
     setCheck({ code, kind: 'verdict', check: answer });
 
     if (verdictKindOf(answer.verdictCode) === 'record' && fits(answer.warehouseId)) {
@@ -401,6 +529,11 @@ export const PendingLotPanel = ({
   });
 
   const dismissCheck = { onDismiss: rescan, dismissLabel: t.result.close };
+  const idle =
+    check === null ||
+    check.kind === 'checking' ||
+    check.kind === 'failed' ||
+    check.kind === 'notice';
 
   const verdictLocationId = verdict?.locationId;
   const lineageOf = useLocationLineages(verdictLocationId === undefined ? [] : [verdictLocationId]);
@@ -442,7 +575,7 @@ export const PendingLotPanel = ({
               label: d.statusLabel,
               value: lot.lotStatusCode === 'DEFECTIVE' ? d.defective : d.normal,
             },
-            { label: d.qtyLabel, value: qty },
+            { label: partly ? d.restLabel : d.qtyLabel, value: qty },
             ...(many
               ? []
               : [
@@ -487,6 +620,21 @@ export const PendingLotPanel = ({
       </div>
 
       <section className="putaway__section" aria-label={t.location.legend}>
+        {placedNote === null ? null : (
+          <AlertBanner
+            className="putaway__verdict"
+            variant={placedNote.queued ? 'warning' : 'success'}
+            title={placedNote.title}
+            onDismiss={() => {
+              setPlacedNote(null);
+            }}
+            dismissLabel={t.result.close}
+          >
+            {placedNote.queued ? (
+              <span className="putaway__verdict-line">{d.placedQueued}</span>
+            ) : null}
+          </AlertBanner>
+        )}
         {check?.kind === 'checking' ? <p role="status">{d.checking}</p> : null}
         {check?.kind === 'failed' ? (
           <FailureBanner
@@ -562,6 +710,70 @@ export const PendingLotPanel = ({
           </AlertBanner>
         ) : null}
 
+        {sizable && entry !== null && settled ? (
+          <QtyPanel
+            id={fieldIdOf(mode)}
+            label={byBox ? d.putBoxes : d.putQty}
+            value={text}
+            unit={byBox ? d.boxUnit : lot.uomCode}
+            of={`/ ${numberText(byBox ? (restBoxes ?? 0) : lot.qty)}`}
+            status={
+              countsBoxes(lot) ? (
+                <Button
+                  variant="outlined"
+                  size="sm"
+                  onClick={() => {
+                    setText(switchedTextOf(lot, mode, text));
+                    setMode(byBox ? 'QTY' : 'BOX');
+                  }}
+                >
+                  {byBox ? d.byQty : d.byBox}
+                </Button>
+              ) : undefined
+            }
+            meter={{
+              before: 0,
+              now: !entry.valid ? 0 : byBox ? (entry.boxCount ?? 0) : entry.qty,
+              total: byBox ? (restBoxes ?? 0) : lot.qty,
+            }}
+            legend={
+              entry.valid ? (
+                <>
+                  {byBox ? (
+                    <span>
+                      {d.legendQty} <b>{amountText(entry.qty, null)}</b>
+                    </span>
+                  ) : entry.boxCount === null ? null : (
+                    <span>
+                      {d.legendBoxes} <b>{d.boxCount(numberText(entry.boxCount))}</b>
+                    </span>
+                  )}
+                  {entry.rest === null ? null : (
+                    <span>
+                      {d.restAfter} <b>{amountText(entry.rest.qty, entry.rest.boxes)}</b>
+                    </span>
+                  )}
+                </>
+              ) : undefined
+            }
+            error={
+              entry.valid || text.trim() === ''
+                ? undefined
+                : entry.fault === 'tooMany'
+                  ? byBox
+                    ? d.tooManyBoxes
+                    : d.tooMuchQty
+                  : byBox
+                    ? d.invalidBoxes
+                    : d.invalidQty
+            }
+            onChange={setText}
+            onFocus={() => {
+              setPadOpen(true);
+            }}
+          />
+        ) : null}
+
         {saveFailed ? (
           <AlertBanner
             variant="error"
@@ -627,10 +839,11 @@ export const PendingLotPanel = ({
           </>
         ) : null}
 
-        {check === null ||
-        check.kind === 'checking' ||
-        check.kind === 'failed' ||
-        check.kind === 'notice' ? (
+        {idle && placedRows.length > 0 ? (
+          <PlacedTable rows={placedRows} uomCode={lot.uomCode} />
+        ) : null}
+
+        {idle ? (
           <>
             <h3 className="putaway__candidates-title">{d.designatedLabel}</h3>
             {designated.length === 0 && fallbackWarehouse === null ? (
@@ -646,12 +859,12 @@ export const PendingLotPanel = ({
         ) : null}
       </section>
 
-      {(kind === 'confirm' || kind === 'record') && verdict !== null ? (
+      {settled && verdict !== null ? (
         <BottomActionBar
           primary={{
             label: many ? d.confirmCount(lots.length) : d.confirmUndesignated,
-            disabled: busy,
-            onClick: () => void record(verdict, kind === 'confirm'),
+            disabled: busy || (entry !== null && !entry.valid),
+            onClick: () => void record(verdict, kind === 'confirm', entry),
           }}
           secondary={{ label: d.cancelUndesignated, onClick: rescan }}
         />
@@ -660,11 +873,30 @@ export const PendingLotPanel = ({
           prompt={
             <p className="putaway__auto-note">
               <Icon name="barcode_scanner" size={20} />
-              <span>{d.scanMore}</span>
+              <span>
+                {!partly
+                  ? d.scanMore
+                  : restBoxes === null
+                    ? d.scanRest
+                    : d.scanRestBoxes(numberText(restBoxes))}
+              </span>
             </p>
           }
         />
       )}
+      {padShown ? (
+        <DockedNumberPad
+          head={byBox ? d.putBoxes : d.putQty}
+          fieldId={fieldIdOf(mode)}
+          value={text}
+          onChange={setText}
+          onClose={() => {
+            setPadOpen(false);
+          }}
+          allowDecimal={!byBox}
+          replaceOnFirstKey
+        />
+      ) : null}
     </>
   );
 };

@@ -110,7 +110,12 @@ export const PendingLotTable = ({
                   <td
                     className="putaway-table__num putaway-table__progress"
                     aria-label={
-                      progress === null ? undefined : d.progressLabel(progress.done, progress.total)
+                      progress === null
+                        ? undefined
+                        : (progress.unit === 'BOX' ? d.progressBoxLabel : d.progressLabel)(
+                            progress.done,
+                            progress.total,
+                          )
                     }
                   >
                     {progress === null ? '—' : d.progress(progress.done, progress.total)}
