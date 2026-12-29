@@ -135,7 +135,7 @@ describe('US1-4 라벨 발행 — 차례로 보낸다', () => {
     expect(format).toBe('tspl');
     expect(commands.startsWith('SIZE 100 mm,50 mm')).toBe(true);
     expect(commands).toContain(',M2,"SYN-ITEM-01|1000|261111|SYN-P-01|0001"\r\n');
-    expect(commands).toContain('"MATERIAL LOT"');
+    expect(commands).toContain('"MATERIAL BOX"');
     expect(commands).toContain('"SYN-ITEM-01"');
     expect(commands).toContain('"1,000 EA"');
     expect(commands).toContain('PRINT 1,1');

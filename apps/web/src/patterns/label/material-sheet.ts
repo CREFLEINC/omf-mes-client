@@ -57,13 +57,30 @@ export interface MaterialSheetOptions {
 
 const present = (value: string | null): value is string => value !== null && value.trim() !== '';
 
+const SMALL_PACK_NO = /-S\d+$/u;
+
+const LOT_NAMES = {
+  title: 'MATERIAL LOT',
+  titleVi: 'Lô nguyên vật liệu',
+  no: 'LOT NO',
+  noVi: 'Số lô',
+};
+
+const BOX_NAMES = {
+  title: 'MATERIAL BOX',
+  titleVi: 'Thùng nguyên vật liệu',
+  no: 'BOX NO',
+  noVi: 'Mã thùng',
+};
+
+const unitNamesOf = (lotNo: string) => (SMALL_PACK_NO.test(lotNo) ? LOT_NAMES : BOX_NAMES);
+
 const captionsOf = (bilingual: boolean) => {
   const both = (en: string, vi: string): string => (bilingual ? `${en} / ${vi}` : en);
 
   return {
     itemCode: both('ITEM CODE', 'Mã hàng'),
     itemName: both('ITEM NAME', 'Tên hàng'),
-    lotNo: both('LOT NO', 'Số lô'),
     initialQty: both('INITIAL QTY', 'Số lượng ban đầu'),
     currentQty: both('QTY', 'Số lượng'),
     packing: both('PACKING', 'Đóng gói'),
@@ -73,9 +90,6 @@ const captionsOf = (bilingual: boolean) => {
     date: both('DATE', 'Ngày tạo'),
   };
 };
-
-const TITLE = 'MATERIAL LOT';
-const TITLE_VI = 'Lô nguyên vật liệu';
 
 const layoutA = (
   fields: MaterialLotLabelFields,
@@ -87,6 +101,7 @@ const layoutA = (
   const area = safeAreaOf(paper);
   const draft = createSheetDraft(measure);
   const caption = captionsOf(bilingual);
+  const names = unitNamesOf(fields.lotNo);
   draft.frame(area.left, area.top, area.right, area.bottom);
   const x0 = area.left + RULE;
   const x1 = area.right - RULE;
@@ -106,14 +121,20 @@ const layoutA = (
     height: headHeight,
     draw: (y, height) => {
       const top = y + Math.floor((height - headHeight) / 2);
-      draft.text('title', x0 + Math.floor((fullWidth - measure(TITLE, 11)) / 2), top, 11, TITLE);
+      draft.text(
+        'title',
+        x0 + Math.floor((fullWidth - measure(names.title, 11)) / 2),
+        top,
+        11,
+        names.title,
+      );
       if (bilingual)
         draft.text(
           'title',
-          x0 + Math.floor((fullWidth - measure(TITLE_VI, 8)) / 2),
+          x0 + Math.floor((fullWidth - measure(names.titleVi, 8)) / 2),
           top + lineHeight(11) + 2,
           8,
-          TITLE_VI,
+          names.titleVi,
         );
       draft.text(
         'issueSeq',
@@ -148,7 +169,7 @@ const layoutA = (
     full(caption.itemName, [
       { fitted: fitName(fields.itemName, 10, textWidth, measure, { floor: 8 }), field: 'itemName' },
     ]);
-  full(caption.lotNo, [
+  full(bilingual ? `${names.no} / ${names.noVi}` : names.no, [
     {
       fitted: draft.check(fitId(fields.lotNo, 11, textWidth, measure, { shrinkTo: 9 }), 'LOT 번호'),
       field: 'lotNo',
@@ -315,6 +336,7 @@ const layoutB = (
   const area = safeAreaOf(paper);
   const draft = createSheetDraft(measure);
   const pad = 6;
+  const names = unitNamesOf(fields.lotNo);
   draft.frame(area.left, area.top, area.right, area.bottom);
   const x0 = area.left + RULE;
   const x1 = area.right - RULE;
@@ -330,8 +352,8 @@ const layoutB = (
   const quiet = 4 * cell;
   const columnWidth = side + 2 * quiet;
   if (titleHeight + RULE + columnWidth > innerHeight) draft.overflow.push('QR 칸 부족');
-  draft.text('title', x0 + pad, y0 + 4, 8, TITLE);
-  if (bilingual) draft.text('title', x0 + pad, y0 + 4 + lineHeight(8) + 2, 7, TITLE_VI);
+  draft.text('title', x0 + pad, y0 + 4, 8, names.title);
+  if (bilingual) draft.text('title', x0 + pad, y0 + 4 + lineHeight(8) + 2, 7, names.titleVi);
   draft.text('issueSeq', x0 + columnWidth - pad, y0 + 4, 8, `#${String(fields.issueSeq)}`, 'right');
   draft.hline(x0, x0 + columnWidth, y0 + titleHeight);
   const qrTop = y0 + titleHeight + RULE;
@@ -450,7 +472,7 @@ const layoutB = (
       ],
     });
   rows.push({
-    caption: 'LOT NO',
+    caption: names.no,
     parts: [
       ...(short === null
         ? []
