@@ -247,8 +247,6 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     openRow: (lotNo: string): string => `Tìm ${lotNo} trong phả hệ`,
     notFinalizedForward: 'Không gồm LOT sản xuất của lệnh chưa quyết toán vật tư.',
     notFinalizedBackward: 'Không gồm vật tư của lệnh chưa quyết toán vật tư.',
-    notFinalizedInputs:
-      'Lệnh sản xuất chưa quyết toán vật tư nên chưa xem được vật tư đã nạp. Sau khi quyết toán vật tư sẽ hiển thị theo phả hệ LOT.',
     notFinalizedSerials:
       'Số serial của lệnh chưa quyết toán vật tư sẽ hiển thị sau khi quyết toán vật tư.',
     forward: {

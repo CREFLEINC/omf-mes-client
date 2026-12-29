@@ -22276,6 +22276,22 @@ main:has(> .oqc-inspection-panes) {
   margin: 0;
 }
 
+.lot-genealogy-pending {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+
+.lot-genealogy-pending > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .lot-genealogy-pager {
   display: flex;
   flex-wrap: wrap;
