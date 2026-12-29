@@ -48,7 +48,11 @@ export const judgeMaster = (facts: MasterFacts, next: string): StepJudgment => {
   if (!facts.bomSelected)
     return { complete: false, guidance: say(t.bomMissing), blockedOutside: 'bom' };
   if (!facts.routingSelected)
-    return { complete: false, guidance: say(t.select(josa('Routing', '을/를'))) };
+    return {
+      complete: false,
+      guidance: say(t.defaultRoutingMissing),
+      blockedOutside: 'routing',
+    };
   return { complete: true, guidance: proceed(next) };
 };
 

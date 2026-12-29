@@ -47,7 +47,7 @@ import {
   useAdjustableOrientation,
 } from './adjustable-layout';
 import { MasterDetails } from './master-details';
-import { automaticBomId, automaticRoutingId } from './master-step';
+import { automaticBomId, automaticRoutingId, savedOrDefaultId } from './master-step';
 import { PlanAddDialog } from './plan-add-dialog';
 import { PlanCreationTools } from './plan-creation-tools';
 import { planQuantities } from './plan-quantities';
@@ -106,8 +106,7 @@ interface Controller {
   locked: boolean;
   released: boolean;
   bomOptions: { value: string; label: string }[];
-  routingOptions: { value: string; label: string; isDefault?: boolean; period?: string }[];
-  onRoutingChange: (value: string) => void;
+  routingOptions: { value: string; label: string }[];
 }
 
 const ui = messages.erpWorkOrderFlow.process.plan.workspace;
@@ -333,7 +332,6 @@ const ReadyOrderSession = ({
   const unit = units.entries.find((entry) => entry.value === String(order.uomId))?.label ?? '';
   const decimalScale = units.decimalScaleOf?.(order.uomId);
   const lotSize = useItemDefaultLotSize(order.itemId, order.uomId);
-  const [routing, setRouting] = useState<string | null>(null);
   const first = editor.rows[0];
   const draftBomId = String(automaticBomId(boms.data?.items ?? []) ?? '');
   const confirmed = editor.rows.find((row) => row.confirmed);
@@ -344,10 +342,22 @@ const ReadyOrderSession = ({
       .filter((row) => !row.confirmed && !row.isPending && row.draft.bomId !== draftBomId)
       .forEach((row) => editor.change(row.key, 'bomId', draftBomId));
   }, [draftBomId, editor.rows, editor.change, boms.isPending, boms.isError]);
+  const savedRoutingId = first?.draft.routingId;
   const routingId =
-    routing ??
-    first?.draft.routingId ??
-    String(automaticRoutingId(routings.data?.items ?? []) ?? '');
+    confirmed?.draft.routingId ??
+    String(
+      savedOrDefaultId(
+        savedRoutingId ? Number(savedRoutingId) : null,
+        routings.data?.items.map((routing) => routing.routingId),
+        automaticRoutingId(routings.data?.items ?? []),
+      ) ?? '',
+    );
+  useEffect(() => {
+    if (routingId === '') return;
+    editor.rows
+      .filter((row) => !row.confirmed && !row.isPending && row.draft.routingId !== routingId)
+      .forEach((row) => editor.change(row.key, 'routingId', routingId));
+  }, [routingId, editor.rows, editor.change]);
   const itemLabel = item ? `${item.itemName} (${item.itemCode})` : displayErpOrderNo(order);
   const locked = editor.rows.some((row) => row.confirmed);
   const rows = editor.rows;
@@ -446,18 +456,7 @@ const ReadyOrderSession = ({
           item.routingVersion,
           codeNames.masterVersionStatus(item.statusCode),
         ),
-        isDefault: item.isDefault,
-        period: messages.erpWorkOrderFlow.process.master.effective(
-          item.effectiveFrom ?? '',
-          item.effectiveTo ?? messages.erpWorkOrderFlow.process.master.periodOpen,
-        ),
       })),
-      onRoutingChange: (value) => {
-        setRouting(value);
-        rows
-          .filter((row) => !row.confirmed)
-          .forEach((row) => editor.change(row.key, 'routingId', value));
-      },
     });
   }, [
     order,
@@ -886,8 +885,6 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                       locked={entry.locked}
                       itemId={entry.order.itemId}
                       options={entry.routingOptions}
-                      onRoutingChange={entry.onRoutingChange}
-                      disabled={busy}
                       plantId={entry.order.plantId}
                       quantity={entry.order.orderQty}
                       released={entry.released}

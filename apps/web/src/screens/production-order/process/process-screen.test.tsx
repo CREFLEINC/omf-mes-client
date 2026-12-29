@@ -551,7 +551,6 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
         await currentStep(tp.steps.assign);
         await user.click(screen.getByRole('tab', { name: tp.steps.master }));
         await screen.findByText(/편성 완료 계획 적용 개정/);
-        expect(screen.queryByRole('combobox', { name: 'BOM 개정' })).toBeNull();
         const bomCard = within(await screen.findByRole('region', { name: 'BOM 상세 정보' }));
         expect(await bomCard.findByText('기준 수량', { exact: false })).toBeVisible();
         expect(bomCard.queryByRole('group', { name: 'BOM 개정 요약' })).toBeNull();
@@ -567,6 +566,25 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
       }
     },
   );
+
+  it('직접 등록한 오더의 편성 중 계획은 쓸 수 없게 된 BOM 대신 기본 BOM으로 저장한다', async () => {
+    const user = userEvent.setup();
+    const confirmedBom = world().boms[0] as Record<string, unknown>;
+    const state = world({
+      isMesInternal: true,
+      erpOrderNo: null,
+      boms: [
+        { ...confirmedBom, isDefault: false, statusCode: 'OBSOLETE' },
+        { ...confirmedBom, bomId: 12, bomVersion: 2 },
+      ],
+      plans: [{ ...DRAFT_PLAN, bomId: 11 }],
+    });
+    renderAt(`${WORKLIST}/${ORDER_NO}`, state);
+    await currentStep(tp.steps.plan);
+    await user.click(screen.getByRole('button', { name: tp.plan.confirm }));
+    await currentStep(tp.steps.assign);
+    expect(state.plans[0]?.bomId).toBe(12);
+  });
 
   const partlyReleased = (overrides: Partial<World> = {}) =>
     world({

@@ -1,14 +1,11 @@
-import { useId } from 'react';
 import { AlertBanner, Button, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
 import { plantToday } from '../../../patterns/plant-time';
-import { Select } from '../../../patterns/select';
 import type { BomRevisionFact, RoutingRevisionFact } from '../../production-plan/reference-queries';
 import { MasterDetails } from './master-details';
 
 const t = messages.erpWorkOrderFlow.process.master;
-const m = messages.erpWoMaster.master;
 
 export interface MasterStepProps {
   boms: {
@@ -26,12 +23,9 @@ export interface MasterStepProps {
   orderNo?: string;
   itemLabel?: string;
   bomId: string;
-  bomOptions?: readonly BomRevisionFact[];
-  onBomChange?: (value: string) => void;
   routingId: string;
   locked: boolean;
   statusNameOf: (code: string) => string;
-  onRoutingChange: (value: string) => void;
   plantId?: number | null;
   quantity?: number | null;
   released?: boolean;
@@ -42,18 +36,14 @@ export const MasterStep = ({
   boms,
   routings,
   bomId,
-  bomOptions,
-  onBomChange,
   routingId,
   locked,
   statusNameOf,
-  onRoutingChange,
   plantId,
   quantity,
   released,
   itemId,
 }: MasterStepProps) => {
-  const bomSelectId = useId();
   if (boms.isLoading || routings.isLoading) return <SkeletonText lines={3} />;
   if (boms.isError || routings.isError) {
     return (
@@ -75,33 +65,11 @@ export const MasterStep = ({
       />
     );
   }
-  const period = (from: string | null, to: string | null) =>
-    t.effective(from ?? '', to ?? t.periodOpen);
-
   const selectedRouting = routings.items.find((item) => String(item.routingId) === routingId);
   return (
     <section className="erp-wo-master-workspace" aria-label={t.heading}>
-      {bomOptions && !locked && (
-        <div className="field-cell mes-order-bom">
-          <label className="field-label" htmlFor={bomSelectId}>
-            {m.bomRevision}
-          </label>
-          <Select
-            id={bomSelectId}
-            value={bomId || null}
-            placeholder={m.bomPlaceholder}
-            options={bomOptions.map((bom) => ({
-              value: String(bom.bomId),
-              label: m.bomOption(bom.bomCode, bom.bomVersion),
-            }))}
-            onChange={(value) => onBomChange?.(value)}
-            disabled={bomOptions.length === 0}
-          />
-        </div>
-      )}
       <MasterDetails
         bomId={bomId}
-        manualBom={bomOptions !== undefined}
         routingId={routingId}
         locked={locked}
         itemId={selectedRouting?.itemId}
@@ -109,10 +77,7 @@ export const MasterStep = ({
         options={routings.items.map((item) => ({
           value: String(item.routingId),
           label: t.revision(item.routingCode, item.routingVersion, statusNameOf(item.statusCode)),
-          period: period(item.effectiveFrom, item.effectiveTo),
-          isDefault: item.isDefault,
         }))}
-        onRoutingChange={onRoutingChange}
         plantId={plantId}
         quantity={quantity}
         released={released}
@@ -137,4 +102,13 @@ export const automaticRoutingId = (items: readonly RoutingRevisionFact[]): numbe
   if (items.length === 1) return items[0]?.routingId ?? null;
   const defaults = items.filter((item) => item.isDefault);
   return defaults.length === 1 ? (defaults[0]?.routingId ?? null) : null;
+};
+
+export const savedOrDefaultId = (
+  savedId: number | null | undefined,
+  usableIds: readonly number[] | undefined,
+  defaultId: number | null,
+): number | null => {
+  if (savedId == null) return defaultId;
+  return usableIds === undefined || usableIds.includes(savedId) ? savedId : defaultId;
 };

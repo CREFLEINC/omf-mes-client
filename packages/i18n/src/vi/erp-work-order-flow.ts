@@ -435,8 +435,9 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
       pastPlanDate: 'Ngày kế hoạch đã qua. Hãy sửa sang ngày từ hôm nay trở đi.',
       bomMissing: 'Phải xác định một BOM mặc định ERP mới tiếp tục được',
       routingMissing: 'Phải đăng ký Routing mới tiếp tục được',
+      defaultRoutingMissing:
+        'Phải chỉ định Routing mặc định trong màn hình quản lý Routing mới tiếp tục được',
       loadFailed: 'Không tải được dữ liệu gốc. Hãy thử lại',
-      select: (targetWithJosa: string): string => `Hãy chọn ${targetWithJosa}`,
       addPlan: 'Hãy thêm kế hoạch sản xuất',
       enter: (plan: string, fieldWithJosa: string): string =>
         `Hãy nhập ${fieldWithJosa} của ${plan}`,
@@ -472,7 +473,7 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
     master: {
       orderNo: 'ERP W/O',
       item: 'Mặt hàng',
-      checked: 'Đã chọn bản sửa đổi',
+      checked: 'Đã kiểm tra phiên bản',
       needsCheck: 'Cần chọn bản sửa đổi',
       heading: 'BOM · Routing',
       bom: 'BOM',
@@ -481,8 +482,6 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
       selectPrompt: 'Hãy chọn ERP W/O.',
       revision: (code: string, version: number, _status?: string): string =>
         `${code} Rev ${String(version)}`,
-      effective: (from: string, to: string): string => `Hiệu lực ${from} ~ ${to}`,
-      periodOpen: 'Không có ngày kết thúc',
       autoSelected: 'Bản sửa đổi mặc định',
     },
     plan: {

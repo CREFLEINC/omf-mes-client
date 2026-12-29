@@ -1,6 +1,5 @@
-import { screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
 import { jsonResponse, renderWithProviders } from '../../../test/api-harness';
 import { MasterDetails } from './master-details';
 
@@ -8,17 +7,9 @@ const options = [
   { value: '21', label: 'R1 Rev 1' },
   { value: '22', label: 'R2 Rev 2' },
 ];
-const mount = (locked = false) => {
-  const change = vi.fn();
+const mount = (locked: boolean) => {
   renderWithProviders(
-    <MasterDetails
-      bomId="11"
-      routingId="21"
-      itemId={1}
-      options={options}
-      locked={locked}
-      onRoutingChange={change}
-    />,
+    <MasterDetails bomId="11" routingId="21" itemId={1} options={options} locked={locked} />,
     {
       fetch: async (req) => {
         expect(req.method).toBe('GET');
@@ -49,30 +40,12 @@ const mount = (locked = false) => {
       },
     },
   );
-  return change;
 };
 describe('BOM Routing 본문 상세', () => {
-  it('팝업 없이 상세를 표시하고, Routing 개정은 고르면 공정을 확인한 뒤 바로 적용한다(사용자 지시 2026-12-03)', async () => {
-    const change = mount();
-    const bomCard = within(screen.getByRole('region', { name: 'BOM 상세 정보' }));
-    expect(await bomCard.findByText('기준 수량', { exact: false })).toBeVisible();
-    expect(bomCard.queryByText('ERP-SYN')).toBeNull();
-    expect(bomCard.queryByRole('group', { name: 'BOM 개정 요약' })).toBeNull();
-    const routing = screen.getByRole('region', { name: 'Routing 상세 정보' });
-    await within(routing).findByRole('cell', { name: '사출' });
-    expect(within(routing).queryByRole('button', { name: '이 작업 순서 적용' })).toBeNull();
-    expect(change).not.toHaveBeenCalled();
-    await userEvent.setup().click(within(routing).getByRole('combobox', { name: 'Routing 개정' }));
-    await userEvent.setup().click(await screen.findByRole('option', { name: /R2 개정 2/ }));
-    await within(routing).findByRole('cell', { name: '검사' });
-    await waitFor(() => expect(change).toHaveBeenCalledExactlyOnceWith('22'));
-    expect(screen.queryByRole('dialog')).toBeNull();
-  });
-  it('확정 계획의 상세는 표시하되 개정 변경은 제공하지 않는다', async () => {
-    const change = mount(true);
+  it.each([false, true])('편성 완료=%s 계획에서 개정을 바꿀 수 없다', async (locked) => {
+    mount(locked);
     await screen.findByRole('cell', { name: '사출' });
-    expect(screen.queryByRole('combobox', { name: 'Routing 개정' })).toBeNull();
-    expect(screen.queryByRole('button', { name: '이 작업 순서 적용' })).toBeNull();
-    expect(change).not.toHaveBeenCalled();
+    expect(screen.getByText('R1 개정 1')).toBeVisible();
+    expect(screen.queryByRole('combobox')).toBeNull();
   });
 });

@@ -433,8 +433,8 @@ export const erpWorkOrderFlow = {
       pastPlanDate: '계획일이 지났습니다. 오늘 이후 날짜로 수정해 주세요.',
       bomMissing: 'ERP 기본 BOM이 하나로 지정되어야 진행할 수 있습니다',
       routingMissing: 'Routing을 등록해야 진행할 수 있습니다',
+      defaultRoutingMissing: 'Routing 관리에서 기본 Routing을 지정해야 진행할 수 있습니다',
       loadFailed: '기준정보를 불러오지 못했습니다. 다시 시도해 주세요',
-      select: (targetWithJosa: string): string => `${targetWithJosa} 선택해 주세요`,
       addPlan: '생산계획을 추가해 주세요',
       enter: (plan: string, fieldWithJosa: string): string =>
         `${plan}의 ${fieldWithJosa} 입력해 주세요`,
@@ -468,7 +468,7 @@ export const erpWorkOrderFlow = {
     master: {
       orderNo: 'ERP W/O',
       item: '품목',
-      checked: '개정 선택 완료',
+      checked: '개정 확인 완료',
       needsCheck: '개정 선택 필요',
       // ui-check-ignore: C-13 사용자 확정 단계 이름 「BOM·Routing」을 쓴다
       heading: 'BOM·Routing',
@@ -478,8 +478,6 @@ export const erpWorkOrderFlow = {
       selectPrompt: 'ERP W/O를 선택해 주세요.',
       revision: (code: string, version: number, _status?: string): string =>
         `${code} Rev ${String(version)}`,
-      effective: (from: string, to: string): string => `유효기간 ${from} ~ ${to}`,
-      periodOpen: '종료일 없음',
       autoSelected: '기본 개정',
     },
     plan: {
