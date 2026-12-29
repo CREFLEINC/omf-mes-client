@@ -18,6 +18,7 @@ const policy = (
   value: number,
 ) => ({
   operationPolicyId,
+  updatedAt: '2026-01-01T09:00:00+07:00',
   policyCode: 'WEEKLY_WORKING_DAYS' as components['schemas']['OperationPolicy']['policyCode'],
   plantId,
   valueNumeric: value,

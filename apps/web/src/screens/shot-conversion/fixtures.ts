@@ -8,6 +8,7 @@ export const makeRatio = (
   overrides: Partial<OperationPolicy> = {},
 ): OperationPolicy => ({
   operationPolicyId,
+  updatedAt: '2026-01-01T09:00:00+07:00',
   policyCode: 'SHOT_CONVERSION_RATIO',
   valueNumeric,
   effectiveFrom: '2026-01-01',
@@ -68,6 +69,7 @@ export const makeEnabled = (
   overrides: Partial<OperationPolicy> = {},
 ): OperationPolicy => ({
   operationPolicyId,
+  updatedAt: '2026-01-01T09:00:00+07:00',
   policyCode: 'SHOT_CONVERSION_ENABLED',
   valueBoolean,
   effectiveFrom: '2026-01-01',

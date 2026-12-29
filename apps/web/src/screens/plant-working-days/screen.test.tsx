@@ -205,6 +205,7 @@ describe('W-CO-15 공장 근무일 설정', () => {
       policies: [
         {
           operationPolicyId: 41,
+          updatedAt: '2026-01-01T09:00:00+07:00',
           policyCode: WEEKLY,
           plantId: 8401,
           valueNumeric: 6,
@@ -243,6 +244,7 @@ describe('W-CO-15 공장 근무일 설정', () => {
       policies: [
         {
           operationPolicyId: 61,
+          updatedAt: '2026-01-01T09:00:00+07:00',
           policyCode: WEEKLY,
           plantId: 8401,
           valueNumeric: 5,
@@ -274,6 +276,7 @@ describe('W-CO-15 공장 근무일 설정', () => {
     const row = await rowOf('합성 1공장');
     other.add({
       operationPolicyId: 71,
+      updatedAt: '2026-01-01T09:00:00+07:00',
       policyCode: WEEKLY,
       plantId: 8401,
       valueNumeric: 6,

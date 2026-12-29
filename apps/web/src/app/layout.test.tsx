@@ -324,6 +324,7 @@ describe('AppLayout', () => {
       '/notification/dispatch-history',
       '/master-data/common-code',
       '/system/plant-working-days',
+      '/system/auto-close-setting',
       '/system/terminal-process-map',
     ]);
   });
