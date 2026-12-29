@@ -1,5 +1,5 @@
 import { issueErrorsOf, reasonsOf } from './issue-errors';
-import { AlertBanner, Icon, IconButton, Select } from '@crefle/web-ui';
+import { AlertBanner, Icon, Select } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -18,17 +18,21 @@ import { locationShownName } from '../../patterns/location-label';
 import { useLocation, useLocationNames } from '../../patterns/locations';
 import { lifecycleNoticeOf, useScannedLot } from '../../patterns/lots';
 import { LotUnit, useLotUnits } from '../../patterns/lot-unit';
-import { uomLabelOf, useUomCodes } from '../../patterns/masters';
+import { uomLabelOf, useItemLabels, useUomCodes } from '../../patterns/masters';
 import {
   BASE_UNIT,
   checkEntry,
+  defaultPackageUnitOf,
   enteredText,
   formatPackQty,
   packageUnitOf,
+  progressOf,
   qtyText,
   wholePackagesOf,
   type EntryUnit,
   type PackageQtyCheck,
+  type PackageUnit,
+  type Progress,
 } from '../../patterns/package-qty';
 import { useOutbox } from '../../patterns/outbox';
 import { referenceLabel } from '../../patterns/reference';
@@ -41,6 +45,7 @@ import {
   useWorkResult,
   workedItemsText,
 } from '../../patterns/work-result';
+import { QtyStepper, ScannedItem, WorkCard, type WorkStatus } from '../../patterns/work-card';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
@@ -55,14 +60,7 @@ import {
 import { BagCheck } from './bag-check';
 import { cartLoadsOf, cartSizeOf, overloadedCartsOf, type CartLoad } from './cart';
 import { CartOverDialog } from './cart-over-dialog';
-import {
-  itemAmountsOf,
-  itemKeyOf,
-  itemRowsOf,
-  itemUnitOf,
-  placeIdsOf,
-  type ItemRow,
-} from './item-rows';
+import { itemKeyOf, itemRowsOf, itemUnitOf, placeIdsOf, type ItemRow } from './item-rows';
 import { ItemTable, MAX_PLACE_LINES } from './item-table';
 import {
   isItemLevel,
@@ -94,6 +92,7 @@ import {
 import { IssueCancelPanel } from './issue-cancel-panel';
 import { ScanPostEntry, ScanPostPanel } from './scan-post-panel';
 import { useLinePackages } from './line-packages';
+import { destinationOf } from './order-groups';
 import { PickingOrderList } from './order-list';
 import {
   ISSUE_TYPE,
@@ -104,7 +103,6 @@ import {
   autoFillOf,
   emptyFillReasonOf,
   isBagAlreadyPicked,
-  itemPickedTotalOf,
   type SessionBag,
   isItemPickOf,
   isOutOfSequence,
@@ -368,8 +366,12 @@ export const MaterialPickingScreen = () => {
     lifecycleNotice === null;
   const packageUnit = lotMatched ? packageUnitOf(foundLot?.package) : null;
   const byPackage = packageUnit !== null && entryUnit === PACKAGE_UNIT;
-  const uoms = useUomCodes(foundLot !== null || lines.length > 0);
+  const uoms = useUomCodes(foundLot !== null || targets.length > 0);
   const linePackages = useLinePackages(itemLevel ? [] : lines);
+  const itemLabels = useItemLabels([
+    ...(itemLevel ? targets.map((each) => each.itemId) : []),
+    ...(foundLot === null || lotMatched ? [] : [foundLot.itemId]),
+  ]);
   const uomTextOf = (target: PickTarget | null): string =>
     target?.uomCode ?? uomLabelOf(uoms.data, target?.uomId);
   const baseUom = uomTextOf(line);
@@ -436,20 +438,7 @@ export const MaterialPickingScreen = () => {
     setBagNotice(null);
     return false;
   };
-  const bagItemTotal =
-    line === null
-      ? 0
-      : itemPickedTotalOf(targets, line.itemId, queued) +
-        (pendingBag && entry !== null && entry.problem === null ? entry.baseQty : 0);
-  const bagItemRequested =
-    line === null
-      ? 0
-      : targets
-          .filter((each) => each.itemId === line.itemId)
-          .reduce((sum, each) => sum + each.plannedQty, 0);
-  const itemBags = line === null ? [] : sessionBags.filter((bag) => bag.itemId === line.itemId);
   const unitOf = useLotUnits([
-    ...itemBags,
     ...(line === null || foundLot === null ? [] : [{ lotNo: foundLot.lotNo, itemId: line.itemId }]),
     ...splitLines.map((each) => ({ lotNo: each.splitFromLotNo, itemId: each.itemId })),
   ]);
@@ -572,6 +561,7 @@ export const MaterialPickingScreen = () => {
       }
     } else {
       if (lineFromScan.current) setLineId(null);
+      setPickSaveFailed(false);
       setPickOutcome(null);
       setPickedLabel(null);
       setPickLog(null);
@@ -788,6 +778,7 @@ export const MaterialPickingScreen = () => {
 
   const chooseLine = (next: PickTarget) => {
     if (next.pickingLineId !== lineId && holdUnsavedBag()) return;
+    setPickSaveFailed(false);
     setPickOutcome(null);
     setPickedLabel(null);
     setPickLog(null);
@@ -2001,10 +1992,30 @@ export const MaterialPickingScreen = () => {
           : lineProblemOf(line, queued);
   const matched = lotMatched && !lotWithoutStock;
   const unitPickable = matched && packageUnit !== null;
+  const nextRow =
+    order !== null && isOpenOrder(order)
+      ? (itemRows.find((row) => row.state === 'open' && row.noStock < row.remaining) ?? null)
+      : null;
+  const cardLine = line === null || problem === 'done' ? (nextRow?.target ?? null) : line;
   const cardRow =
-    line === null ? null : (itemRows.find((row) => row.key === itemKeyOf(line)) ?? null);
-  const cardUnit = cardRow === null ? null : itemUnitOf(cardRow, linePackages);
-  const cardAmounts = cardRow === null ? null : itemAmountsOf(cardRow, cardUnit);
+    cardLine === null ? null : (itemRows.find((row) => row.key === itemKeyOf(cardLine)) ?? null);
+  const entering = matched && problem === null;
+  const rowUnitOf = (row: ItemRow): PackageUnit | null => {
+    if (entering && row.key === cardRow?.key) return byPackage ? packageUnit : null;
+    if (!itemLevel) return itemUnitOf(row, linePackages);
+
+    return defaultPackageUnitOf(itemLabels.get(row.target.itemId)?.defaultPackage, (uomId) =>
+      uomLabelOf(uoms.data, uomId),
+    );
+  };
+  const rowProgressOf = (row: ItemRow): Progress =>
+    progressOf(
+      row.picked + (entering && row.key === cardRow?.key ? (entry?.baseQty ?? 0) : 0),
+      row.planned,
+      uomTextOf(row.target),
+      rowUnitOf(row),
+    );
+  const cardUnit = packageUnit ?? (cardRow === null ? null : rowUnitOf(cardRow));
 
   const padOpen = keypadOpen && line !== null && matched;
 
@@ -2073,17 +2084,17 @@ export const MaterialPickingScreen = () => {
     setQty(next === 0 ? '' : formatPackQty(next));
   };
   const cardFacts =
-    line === null
+    cardLine === null
       ? []
       : [
-          line.expiryDate !== null && line.expiryDate !== undefined
-            ? t.lines.expiry(line.expiryDate)
-            : line.manufacturedAt === null || line.manufacturedAt === undefined
+          cardLine.expiryDate !== null && cardLine.expiryDate !== undefined
+            ? t.lines.expiry(cardLine.expiryDate)
+            : cardLine.manufacturedAt === null || cardLine.manufacturedAt === undefined
               ? ''
-              : t.lines.manufactured(line.manufacturedAt.slice(0, 10)),
-          line.pickSequenceRank === null || line.pickSequenceRank === undefined
+              : t.lines.manufactured(cardLine.manufacturedAt.slice(0, 10)),
+          cardLine.pickSequenceRank === null || cardLine.pickSequenceRank === undefined
             ? ''
-            : t.lines.rank(line.pickSequenceRank),
+            : t.lines.rank(cardLine.pickSequenceRank),
         ].filter((fact) => fact !== '');
   const heldLines = lines.filter((each) => lineProblemOf(each, queued) === 'held');
   const queuedLines = targets.filter((each) => queuedQtyOf(each, queued) > 0);
@@ -2101,7 +2112,11 @@ export const MaterialPickingScreen = () => {
         : null;
   };
   const cardPlaceName = (): string | null => {
-    if (line === null || alternative) return null;
+    if (line === null || cardLine !== line) {
+      const [firstPlace] = cardRow?.locationIds ?? [];
+      return cardRow === null || firstPlace === undefined ? null : placeNameOf(cardRow, firstPlace);
+    }
+    if (alternative) return null;
     if (itemLevel) {
       const place = pickPlace ?? line.places?.[0];
       return place === undefined
@@ -2121,10 +2136,70 @@ export const MaterialPickingScreen = () => {
         (scannedLot.isError || foundLot === null
           ? t.scan.lookupFailed
           : line === null
-            ? t.scan.chooseLine
+            ? scannedItem === undefined
+              ? t.scan.notInOrder
+              : t.scan.chooseLine
             : !lotMatched
               ? t.scan.mismatch(line.itemCode ?? '')
               : null));
+
+  const settledStatus = (): WorkStatus | null => {
+    if (pickOutcome === null || pickedLabel === null) return null;
+    const sent = pickOutcome === 'sent';
+
+    return {
+      tone: sent ? 'success' : 'warning',
+      title: (sent ? t.pickDone.sent : t.pickDone.queued)(pickedLabel.item, pickedLabel.qty),
+      details: [
+        pickLog,
+        sent && bagMode ? t.bags.printHint : null,
+        pendingAlternative ? t.scan.pending : null,
+      ],
+    };
+  };
+  const cardStatus = (): WorkStatus => {
+    const settled = settledStatus();
+    if (scanNotice !== null) return { tone: 'error', title: scanNotice, details: [bagNotice] };
+    if (pickSaveFailed) return { tone: 'error', title: t.saveFailed, details: [bagNotice] };
+    if (lotMatched && lotStock.isError) return { tone: 'error', title: t.scan.stockFailed };
+    if (pickOutcome === 'rejected' && pickedLabel !== null) {
+      const reasons = pickReasons.length === 0 ? [t.pickOutcome.rejected.description] : pickReasons;
+      return {
+        tone: 'error',
+        title: t.pickDone.rejected(pickedLabel.item),
+        details: [reasons.join(' '), bagNotice],
+      };
+    }
+    if (bagNotice !== null) return { tone: 'warning', title: bagNotice };
+    if (cartFull && matched) return { tone: 'warning', title: t.cart.full };
+    if (sessionDuplicate) return { tone: 'warning', title: t.bag.duplicate(foundLot.lotNo) };
+    if (emptyFill !== null && foundLot !== null)
+      return { tone: 'warning', title: t.bag.emptyFill[emptyFill](foundLot.lotNo) };
+    if (checkNotice !== null) return { tone: checkNotice.variant, title: checkNotice.title };
+    if (waitingScans.length > 0) return { tone: 'idle', title: t.bag.waiting(waitingScans.length) };
+    if (pendingAlternative) {
+      return pickOutcome === 'queued' && settled !== null
+        ? settled
+        : { tone: 'warning', title: t.scan.pending };
+    }
+    if (line !== null && entering) {
+      return isOutOfSequence(line, targets, queued)
+        ? { tone: 'warning', title: t.outOfSequence }
+        : { tone: 'success', title: t.scan.done(line.itemCode ?? '') };
+    }
+    if (scanned !== null && scannedLot.isFetching) return { tone: 'idle', title: t.scan.checking };
+    if (problem === 'held') return { tone: 'warning', title: t.lines.held };
+    if (settled !== null) return settled;
+    return { tone: 'idle', title: t.scan.placeholder };
+  };
+  const status = cardStatus();
+  const cardShown = cardLine !== null || status.tone !== 'idle' || waitingScans.length > 0;
+  const wrongItem =
+    scanNotice === null || foundLot === null ? undefined : itemLabels.get(foundLot.itemId);
+  const cardPack =
+    cardUnit === null
+      ? null
+      : t.card.pack(cardUnit.unitName, formatPackQty(cardUnit.qtyPerPackage), uomTextOf(cardLine));
 
   return (
     <div
@@ -2137,70 +2212,6 @@ export const MaterialPickingScreen = () => {
     >
       <ScanZone field={scanField} label={required(t.scan.label)} prompt={t.scan.placeholder} />
 
-      {scanNotice !== null ? (
-        <AlertBanner
-          variant="error"
-          title={scanNotice}
-          onDismiss={() => {
-            setScanned(null);
-          }}
-          dismissLabel={t.pickDone.close}
-        />
-      ) : pickOutcome === null || pickedLabel === null ? null : (
-        <AlertBanner
-          variant={
-            pickOutcome === 'sent' ? 'success' : pickOutcome === 'queued' ? 'warning' : 'error'
-          }
-          title={
-            pickOutcome === 'sent'
-              ? t.pickDone.sent(pickedLabel.item, pickedLabel.qty)
-              : pickOutcome === 'queued'
-                ? t.pickDone.queued(pickedLabel.item, pickedLabel.qty)
-                : t.pickDone.rejected(pickedLabel.item)
-          }
-          onDismiss={() => {
-            setPickOutcome(null);
-            setPickedLabel(null);
-            setPickLog(null);
-          }}
-          dismissLabel={t.pickDone.close}
-        >
-          {pickOutcome !== 'rejected'
-            ? pickLog
-            : pickReasons.length === 0
-              ? t.pickOutcome.rejected.description
-              : pickReasons.join(' ')}
-          {pickOutcome === 'sent' && bagMode ? (
-            <span className="picking-out__print-hint">{t.bags.printHint}</span>
-          ) : null}
-        </AlertBanner>
-      )}
-      {line !== null && matched && isOutOfSequence(line, targets, queued) ? (
-        <AlertBanner variant="warning" title={t.outOfSequence} />
-      ) : null}
-      {waitingScans.length > 0 ? (
-        <AlertBanner variant="info" title={t.bag.waiting(waitingScans.length)} />
-      ) : null}
-      {bagNotice !== null ? (
-        <AlertBanner variant="warning" title={bagNotice} />
-      ) : cartFull && matched ? (
-        <AlertBanner variant="warning" title={t.cart.full} />
-      ) : sessionDuplicate ? (
-        <AlertBanner variant="warning" title={t.bag.duplicate(foundLot.lotNo)} />
-      ) : emptyFill !== null && foundLot !== null ? (
-        <AlertBanner variant="info" title={t.bag.emptyFill[emptyFill](foundLot.lotNo)} />
-      ) : null}
-      {checkNotice === null ? null : (
-        <AlertBanner
-          variant={checkNotice.variant}
-          title={checkNotice.title}
-          onDismiss={() => {
-            setCheckNotice(null);
-          }}
-          dismissLabel={t.pickDone.close}
-        />
-      )}
-      {pendingAlternative ? <AlertBanner variant="warning" title={t.scan.pending} /> : null}
       {line !== null || loadedCarts.length === 0 ? null : (
         <ul className="list-box list-box--rows pick-carts" aria-label={t.cart.legend}>
           {loadedCarts.map((each) => (
@@ -2218,124 +2229,56 @@ export const MaterialPickingScreen = () => {
           ))}
         </ul>
       )}
-      {line === null || problem !== null ? null : (
-        <section className="pick-card" aria-label={t.card.label} ref={qtySection}>
-          <p className="pick-card__head">
-            <strong>{line.itemCode ?? lineItemLabel(line)}</strong>
-            {cardPlaceName() === null ? null : (
-              <span className="pick-card__place">{cardPlaceName()}</span>
-            )}
-          </p>
-          <div className="pick-card__progress">
-            <p className="pick-card__amounts">
-              <strong>
-                {t.card.progress(
-                  formatPackQty(cardAmounts?.picked ?? 0),
-                  formatPackQty(cardAmounts?.planned ?? line.plannedQty),
-                  cardUnit === null ? baseUom : cardUnit.unitName,
-                )}
-              </strong>
-              {cardUnit === null ? null : (
-                <span>
-                  {t.card.requested(
-                    t.pack.qty(formatPackQty(cardRow?.planned ?? line.plannedQty), baseUom),
-                  )}
-                </span>
-              )}
-            </p>
-            {!unitPickable || packageUnit === null ? null : (
-              <button
-                type="button"
-                className="pick-card__unit-switch"
-                aria-label={
-                  entryUnit === PACKAGE_UNIT
-                    ? t.pack.enterInBase(baseUom)
-                    : t.pack.enterInPackage(packageUnit.unitName)
+      {!cardShown ? null : (
+        <WorkCard
+          label={t.card.label}
+          cardRef={qtySection}
+          status={status}
+          item={
+            cardLine === null || cardRow === null
+              ? null
+              : {
+                  code: cardLine.itemCode ?? lineItemLabel(cardLine),
+                  name: cardLine.itemName ?? '',
+                  place: cardPlaceName(),
+                  pack:
+                    entering && packageUnit !== null ? (
+                      <button
+                        type="button"
+                        className="pick-card__unit-switch"
+                        aria-label={
+                          entryUnit === PACKAGE_UNIT
+                            ? t.pack.enterInBase(baseUom)
+                            : t.pack.enterInPackage(packageUnit.unitName)
+                        }
+                        onClick={() => {
+                          setEntryUnit(entryUnit === PACKAGE_UNIT ? BASE_UNIT : PACKAGE_UNIT);
+                          setQty('');
+                        }}
+                      >
+                        <Icon name="swap_horiz" size={14} />
+                        {cardPack}
+                      </button>
+                    ) : (
+                      cardPack
+                    ),
                 }
-                onClick={() => {
-                  setEntryUnit(entryUnit === PACKAGE_UNIT ? BASE_UNIT : PACKAGE_UNIT);
-                  setQty('');
-                }}
-              >
-                <Icon name="swap_horiz" size={14} />
-                {entryUnit === PACKAGE_UNIT
-                  ? baseUom || t.pack.enterInBase('')
-                  : packageUnit.unitName}
-              </button>
-            )}
-          </div>
-          {itemBags.length === 0 && !pendingBag ? null : (
-            <p className="pick-card__bag-total">
-              {t.bag.total(
-                qtyText(bagItemTotal, baseUom, packageUnit),
-                qtyText(bagItemRequested, baseUom, packageUnit),
-              )}
-            </p>
-          )}
-          {itemBags.length === 0 ? null : (
-            <ul className="pick-card__bags" aria-label={t.bag.listTitle}>
-              {itemBags.map((bag) => (
-                <li key={bag.lotNo}>
-                  <span data-full-lot={bag.lotNo} className="pick-card__bag-lot">
-                    {bag.lotNo}
-                  </span>
-                  <LotUnit unit={unitOf(bag)} />
-                  <span className="pick-card__bag-qty">{bag.qtyText}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="pick-card__lot-row">
-            {cardFacts.map((fact) => (
-              <span key={fact} className="pick-card__fact">
-                {fact}
-              </span>
-            ))}
-            <span data-full-lot={matched ? undefined : line.lotNo} className="pick-card__lot">
-              {matched ? foundLot.lotNo : (line.lotNo ?? '')}
-            </span>
-            {matched ? (
-              <LotUnit unit={unitOf({ lotNo: foundLot.lotNo, itemId: line.itemId })} />
-            ) : null}
-          </p>
-          {lotMatched && lotStock.isError ? (
-            <AlertBanner variant="error" title={t.scan.stockFailed} />
-          ) : null}
-          {packageNotesOf(
-            cart !== null && line.requiredQty == null ? { ...line, cartLoadQty: null } : line,
-            packageUnit?.qtyPerPackage ?? null,
-            baseUom,
-            formatPackQty,
-          ).map((note) => (
-            <p key={note} className="pick-card__note">
-              {note}
-            </p>
-          ))}
-          {cart === null ? null : (
-            <p className="pick-card__cart">
-              <strong>{cartLoadText(cart)}</strong>
-              {cart.order === null ? null : (
-                <span>{t.cart.order(cart.order.number, cart.order.total)}</span>
-              )}
-            </p>
-          )}
-          {!matched ? null : (
-            <>
-              <div className="pick-card__stepper">
-                <IconButton
-                  icon="remove"
-                  size="lg"
-                  className="pick-card__step"
-                  aria-label={t.card.minus}
-                  disabled={busy || Number(qty.trim() || '0') <= 0}
-                  onClick={() => {
-                    stepQty(-1);
-                  }}
-                />
-                <label className="pick-card__value">
+          }
+        >
+          {wrongItem !== undefined ? (
+            <ScannedItem code={wrongItem.itemCode} name={wrongItem.itemName} />
+          ) : cardRow === null ? null : (
+            <QtyStepper
+              progress={rowProgressOf(cardRow)}
+              editing={padOpen}
+              unitName={unitText}
+              canMinus={entering && !busy && Number(qty.trim() || '0') > 0}
+              canPlus={entering && !busy && Number(qty.trim() || '0') < stepLimit}
+              onStep={stepQty}
+              field={
+                entering ? (
                   <input
                     id={QTY_FIELD_ID}
-                    className="pick-card__input"
                     aria-label={required(t.qty.label)}
                     aria-invalid={qtyMessage() === undefined ? undefined : true}
                     aria-describedby={
@@ -2352,56 +2295,57 @@ export const MaterialPickingScreen = () => {
                       setKeypadOpen(true);
                     }}
                   />
-                  <span className="pick-card__unit-name">{unitText}</span>
-                </label>
-                <IconButton
-                  icon="add"
-                  size="lg"
-                  className="pick-card__step"
-                  aria-label={t.card.plus}
-                  disabled={busy || Number(qty.trim() || '0') >= stepLimit}
-                  onClick={() => {
-                    stepQty(1);
-                  }}
-                />
-                {byPackage && packageUnit !== null && entry !== null && entry.problem === null ? (
-                  <p className="pick-card__conversion">
-                    {t.card.conversion(
-                      t.pack.qty(formatPackQty(entry.baseQty), baseUom),
-                      t.pack.qty(formatPackQty(packageUnit.qtyPerPackage), baseUom),
-                      formatPackQty(Number(qty.trim())),
-                    )}
-                  </p>
-                ) : packageUnit === null ? null : (
-                  <p className="pick-card__conversion">
-                    {t.pack.perPackage(
-                      packageUnit.unitName,
-                      formatPackQty(packageUnit.qtyPerPackage),
-                      baseUom,
-                    )}
-                  </p>
-                )}
-              </div>
-              {qtyMessage() === undefined ? null : (
-                <p id={`${QTY_FIELD_ID}-error`} className="pick-card__error" role="alert">
-                  {qtyMessage()}
-                </p>
-              )}
-              {stockNow === null ? null : (
-                <p className="picking-out__stock">
-                  <span>{t.pack.stockLabel}</span>
-                  <strong>{qtyText(stockNow, baseUom, packageUnit)}</strong>
-                </p>
-              )}
-              {stockNow !== null && entry !== null && entry.problem === null ? (
-                <p className="picking-out__note">
-                  {t.pack.after(qtyText(stockNow - entry.baseQty, baseUom, packageUnit))}
-                </p>
-              ) : null}
-            </>
+                ) : undefined
+              }
+            />
           )}
-          {pickSaveFailed ? <AlertBanner variant="error" title={t.saveFailed} /> : null}
-        </section>
+          {!entering || qtyMessage() === undefined ? null : (
+            <p id={`${QTY_FIELD_ID}-error`} className="pick-card__error" role="alert">
+              {qtyMessage()}
+            </p>
+          )}
+          {cardLine === null || wrongItem !== undefined ? null : (
+            <p className="pick-card__facts">
+              {[
+                ...cardFacts,
+                ...packageNotesOf(
+                  cart !== null && cardLine.requiredQty == null
+                    ? { ...cardLine, cartLoadQty: null }
+                    : cardLine,
+                  packageUnit?.qtyPerPackage ?? null,
+                  uomTextOf(cardLine),
+                  formatPackQty,
+                ),
+              ].map((fact) => (
+                <span key={fact}>{fact}</span>
+              ))}
+              {entering ? (
+                <span className="pick-card__lot">
+                  <span>{foundLot.lotNo}</span>
+                  <LotUnit unit={unitOf({ lotNo: foundLot.lotNo, itemId: cardLine.itemId })} />
+                </span>
+              ) : cardLine.lotNo ? (
+                <span className="pick-card__lot">
+                  <span data-full-lot={cardLine.lotNo}>{cardLine.lotNo}</span>
+                </span>
+              ) : null}
+              {!entering || stockNow === null ? null : (
+                <span className="pick-card__stock">
+                  <span>{t.pack.stockLabel}</span>{' '}
+                  <strong>{qtyText(stockNow, baseUom, packageUnit)}</strong>
+                </span>
+              )}
+            </p>
+          )}
+          {cart === null || !entering ? null : (
+            <p className="pick-card__cart">
+              <strong>{cartLoadText(cart)}</strong>
+              {cart.order === null ? null : (
+                <span>{t.cart.order(cart.order.number, cart.order.total)}</span>
+              )}
+            </p>
+          )}
+        </WorkCard>
       )}
 
       {order !== null && !isOpenOrder(order) ? (
@@ -2456,13 +2400,14 @@ export const MaterialPickingScreen = () => {
           <ItemTable
             boxRef={lineListRef}
             rows={itemRows}
+            destination={order === null ? null : destinationOf(order, t.orders.toWorkOrder)}
             currentLineId={lineId}
+            focusKey={cardRow?.key ?? null}
             busy={busy}
             cancelLocked={unpickLocked}
             cancellable={(row) => bagsOf(row).length > 0}
-            packages={linePackages}
+            progressOf={rowProgressOf}
             labelOf={lineItemLabel}
-            uomOf={uomTextOf}
             placeOf={placeNameOf}
             onChoose={chooseLine}
             onCancel={openUnpick}

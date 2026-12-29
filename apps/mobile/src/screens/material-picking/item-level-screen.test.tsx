@@ -342,7 +342,7 @@ describe('품목 단위 지시서 피킹', () => {
 
     const pin = await rowOf('PIN');
     expect(await within(pin).findByText('A1.1')).toBeInTheDocument();
-    expect(within(pin).getByText('1,200')).toBeInTheDocument();
+    expect(within(pin).getByText('0/1,200')).toBeInTheDocument();
     expect(within(pin).getByText(t.lines.noStock('300'))).toBeInTheDocument();
     expect(within(await rowOf('BUSH')).getByText(t.lines.noStock('30'))).toBeInTheDocument();
     expect(screen.queryByText(t.lines.none)).not.toBeInTheDocument();

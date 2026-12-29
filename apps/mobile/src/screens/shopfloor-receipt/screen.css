@@ -140,9 +140,13 @@
 }
 
 .shopfloor-receipt__check-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
   margin: 0;
-  font: var(--type-title-sm);
+  font-size: 15px;
   font-weight: 700;
+  line-height: 20px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -159,18 +163,6 @@
 
 .shopfloor-receipt__col-check {
   width: 36px;
-}
-
-.shopfloor-receipt__col-issued {
-  width: 60px;
-}
-
-.shopfloor-receipt__col-field {
-  width: 80px;
-}
-
-.shopfloor-receipt__table td.shopfloor-receipt__received {
-  padding-inline: 2px;
 }
 
 .shopfloor-receipt__col-lots {
@@ -412,18 +404,6 @@
   white-space: nowrap;
 }
 
-.shopfloor-receipt__table tr[data-current='true'] > td {
-  background: var(--semantic-success-container);
-}
-
-.shopfloor-receipt__table tr[data-current='true'] > td:first-child {
-  box-shadow: inset 6px 0 0 var(--semantic-success);
-}
-
-.shopfloor-receipt__table tr[data-selected='true'] > td {
-  background: var(--surface-container-high);
-}
-
 .shopfloor-receipt__table .shopfloor-receipt__open {
   flex-wrap: wrap;
   align-content: center;
@@ -432,14 +412,6 @@
 
 .shopfloor-receipt__table .shopfloor-receipt__name {
   flex-basis: 100%;
-}
-
-.shopfloor-receipt__table--place .shopfloor-receipt__col-issued {
-  width: 56px;
-}
-
-.shopfloor-receipt__table--place .shopfloor-receipt__col-field {
-  width: 64px;
 }
 
 .shopfloor-receipt__table--place .shopfloor-receipt__col-check {
@@ -476,4 +448,108 @@
 .shopfloor-receipt__place[data-placed='true'] .shopfloor-receipt__place-name {
   font-size: 14px;
   font-weight: 700;
+}
+
+.shopfloor-receipt__check-title > :last-child {
+  font-weight: 400;
+}
+
+.shopfloor-receipt__col-received {
+  width: 124px;
+}
+
+.shopfloor-receipt__table--items td {
+  height: 41px;
+}
+
+.shopfloor-receipt__table--items tr > :first-child {
+  padding-inline-start: 10px;
+}
+
+.shopfloor-receipt__table--items .shopfloor-receipt__open {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+}
+
+.shopfloor-receipt__table--items .shopfloor-receipt__code {
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 40px;
+}
+
+.shopfloor-receipt__table--items .shopfloor-receipt__name {
+  flex: 1 1 0;
+}
+
+.shopfloor-receipt__table--items td.shopfloor-receipt__num {
+  font-size: 14px;
+}
+
+.shopfloor-receipt__table--items .shopfloor-receipt__num small {
+  margin: 0;
+  font-size: 12px;
+}
+
+.shopfloor-receipt__table--items tr[data-current='true'] > td {
+  background: var(--semantic-info-container);
+}
+
+.shopfloor-receipt__table--items tr[data-short='true'] > td {
+  background: var(--semantic-warning-container);
+}
+
+.shopfloor-receipt__lot-row > td {
+  height: 44px;
+  background: var(--surface);
+}
+
+.shopfloor-receipt__table--items .shopfloor-receipt__lot-row > td:first-child {
+  padding-inline-start: 20px;
+}
+
+.shopfloor-receipt__lot-name {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.shopfloor-receipt__split {
+  display: block;
+  overflow: hidden;
+  color: var(--on-surface-muted);
+  font-size: 11px;
+  line-height: 14px;
+  text-overflow: ellipsis;
+}
+
+.shopfloor-receipt__table td.shopfloor-receipt__received {
+  padding-inline: 2px;
+}
+
+.shopfloor-receipt__issue--compact {
+  flex-flow: row wrap;
+  gap: 0 var(--space-3, 12px);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--on-surface-muted);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.shopfloor-receipt__issue--compact > p {
+  color: inherit;
+  font: inherit;
+}
+
+.shopfloor-receipt__issue--compact .shopfloor-receipt__remainder {
+  color: var(--semantic-warning);
+  font-weight: 700;
+}
+
+.shopfloor-receipt:has(> .work-card) {
+  gap: var(--space-3, 12px);
+  padding: 10px var(--space-3, 12px);
 }

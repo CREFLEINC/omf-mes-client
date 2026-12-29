@@ -14,7 +14,7 @@ export interface OrderGroup {
   orders: PickingOrder[];
 }
 
-const NOT_SET = '—';
+export const NOT_SET = '—';
 
 export const destinationOf = (order: PickingOrder, toWorkOrder: string): string => {
   if (order.productionLine) return order.productionLine.lineCode;

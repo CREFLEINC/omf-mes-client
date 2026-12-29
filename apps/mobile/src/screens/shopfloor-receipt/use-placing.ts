@@ -18,7 +18,6 @@ import type { DraftLine } from './receipt';
 
 export type PlaceBand =
   | { kind: 'checking' }
-  | { kind: 'closed' }
   | { kind: 'again'; lineIds: number[] }
   | { kind: 'placed'; lineIds: number[]; location: Location }
   | { kind: 'lotFirst' }
@@ -167,9 +166,6 @@ export const usePlacing = ({
     reset,
     addLots,
     scanPlace,
-    closeBand: () => {
-      setBand({ kind: 'closed' });
-    },
     acceptAsked: () => {
       if (asked !== null) place(asked.location, asked.lineIds, asked.itemIds);
     },

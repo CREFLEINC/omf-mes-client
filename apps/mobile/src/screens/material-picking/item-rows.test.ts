@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { itemAmountsOf, itemRowsOf } from './item-rows';
+import { itemRowsOf } from './item-rows';
 import type { PickingLine } from './picking';
 
 const line = (id: number, overrides: Partial<PickingLine> = {}): PickingLine => ({
@@ -60,14 +60,5 @@ describe('itemRowsOf', () => {
     expect(itemRowsOf([line(1, { held: true }), line(2, { pickedQty: 100 })], [])[0]).toMatchObject(
       { state: 'held', target: { pickingLineId: 1 } },
     );
-  });
-
-  it('소포장 단위로 바꿀 때 남은 양은 올림한다', () => {
-    const [row] = itemRowsOf([line(1, { plannedQty: 110, pickedQty: 50 })], []);
-    expect(itemAmountsOf(row!, { unitName: '봉지', qtyPerPackage: 25 })).toEqual({
-      remaining: 3,
-      picked: 2,
-      planned: 5,
-    });
   });
 });

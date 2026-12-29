@@ -5,7 +5,7 @@ import {
   type PickTarget,
   type QueuedPick,
 } from './picking';
-import { wholePackagesOf, type PackageUnit } from '../../patterns/package-qty';
+import type { PackageUnit } from '../../patterns/package-qty';
 
 export type ItemRowState = 'open' | 'held' | 'done';
 
@@ -80,18 +80,3 @@ export const itemUnitOf = (
     ? first
     : null;
 };
-
-export interface ItemAmounts {
-  remaining: number;
-  picked: number;
-  planned: number;
-}
-
-export const itemAmountsOf = (row: ItemRow, unit: PackageUnit | null): ItemAmounts =>
-  unit === null
-    ? { remaining: row.remaining, picked: row.picked, planned: row.planned }
-    : {
-        remaining: Math.ceil(row.remaining / unit.qtyPerPackage),
-        picked: wholePackagesOf(row.picked, unit),
-        planned: Math.ceil(row.planned / unit.qtyPerPackage),
-      };

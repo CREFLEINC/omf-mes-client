@@ -1,0 +1,242 @@
+.work-card {
+  flex: none;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--pda-card-radius);
+  background: var(--surface);
+  scroll-margin-block-end: 88px;
+}
+
+.work-card p {
+  margin: 0;
+}
+
+.work-card__status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: var(--space-1, 4px) var(--space-3, 12px);
+  background: var(--surface-container);
+  color: var(--on-surface);
+}
+
+.work-card__status[data-tone='success'] {
+  background: var(--semantic-success-container);
+  color: var(--on-semantic-success-container);
+}
+
+.work-card__status[data-tone='warning'] {
+  background: var(--semantic-warning-container);
+  color: var(--on-semantic-warning-container);
+}
+
+.work-card__status[data-tone='error'] {
+  background: var(--semantic-error-container);
+  color: var(--on-semantic-error-container);
+}
+
+.work-card__status > :first-child {
+  flex: none;
+}
+
+.work-card__status-text {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.work-card__status-text > strong {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.work-card__status-text > span {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.work-card__body {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-2, 8px) var(--space-3, 12px) var(--space-3, 12px);
+}
+
+.work-card__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+}
+
+.work-card__code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 28px;
+}
+
+.work-card__place,
+.work-card__pack {
+  flex: none;
+  max-width: 45%;
+  color: var(--on-surface-muted);
+  font-size: 13px;
+  line-height: 18px;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.work-card__sub {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+  min-height: 24px;
+  margin-block-end: var(--space-2, 8px);
+}
+
+.work-card__name {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.work-card__scanned {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  min-height: 50px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.work-card__scanned > :first-child {
+  flex: none;
+  color: var(--on-surface-muted);
+}
+
+.work-card__scanned > strong {
+  flex: none;
+  font-size: 18px;
+}
+
+.work-card__scanned-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.qty-stepper {
+  display: flex;
+  align-items: stretch;
+  box-sizing: border-box;
+  height: 50px;
+  overflow: hidden;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-sm);
+  background: var(--pda-field-surface);
+}
+
+.qty-stepper:focus-within {
+  border-color: var(--on-surface);
+}
+
+.qty-stepper .qty-stepper__step {
+  flex: none;
+  width: 60px;
+  height: 100%;
+  border-radius: 0;
+  background: transparent;
+  color: var(--on-surface);
+}
+
+.qty-stepper .qty-stepper__step:first-child {
+  border-inline-end: 1px solid var(--outline-variant);
+}
+
+.qty-stepper .qty-stepper__step:last-child {
+  border-inline-start: 1px solid var(--outline-variant);
+}
+
+.qty-stepper .qty-stepper__step:disabled {
+  opacity: 0.35;
+}
+
+.qty-stepper[data-idle='true'] .qty-stepper__value {
+  color: var(--on-surface-muted);
+}
+
+.qty-stepper__value {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--on-surface);
+  font-size: 15px;
+  line-height: 48px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.qty-stepper__progress {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.qty-stepper__progress[hidden] {
+  display: none;
+}
+
+.qty-stepper__progress > strong {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.qty-stepper__now {
+  color: var(--on-surface-muted);
+  font-size: 13px;
+}
+
+.qty-stepper__value > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font-size: 24px;
+  font-weight: 700;
+  text-align: center;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.qty-stepper[data-editing='true'] .qty-stepper__value > input {
+  position: static;
+  width: 5ch;
+  opacity: 1;
+}
+
+.qty-stepper__open {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}

@@ -2,7 +2,7 @@ import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
 import { createIdempotencyKey, joinSummary, type OutboxDraft } from '../../patterns/outbox';
-import { formatPackQty } from '../../patterns/package-qty';
+import { countedUnitOf, formatPackQty, tidy, type PackageUnit } from '../../patterns/package-qty';
 import { plantToday } from '../../patterns/plant-time';
 import { NO_PLACES, type LinePlaces } from './placing';
 
@@ -67,7 +67,7 @@ export const qtyProblemOf = (line: DraftLine): QtyProblem | null => {
   return value > line.issuedQty ? 'overIssued' : null;
 };
 
-const receivedOf = (line: DraftLine): number => Number(line.receivedQty.trim()) || 0;
+export const receivedOf = (line: DraftLine): number => Number(line.receivedQty.trim()) || 0;
 
 export const receivedQtyText = (line: DraftLine): string => {
   const trimmed = line.receivedQty.trim();
@@ -78,9 +78,6 @@ export const receivedQtyText = (line: DraftLine): string => {
 export const varianceOf = (line: DraftLine): number => line.issuedQty - receivedOf(line);
 
 export const isBlank = (line: DraftLine): boolean => line.receivedQty.trim() === '';
-
-export const blankLineNumbers = (lines: DraftLine[]): number[] =>
-  lines.flatMap((line, index) => (isBlank(line) ? [index + 1] : []));
 
 export const isShort = (line: DraftLine): boolean =>
   !isBlank(line) && qtyProblemOf(line) === null && varianceOf(line) > 0;
@@ -111,11 +108,76 @@ export const bundleLinesOf = <
     : lines.filter((line) => line.itemId === lead.itemId && line.uomId === lead.uomId);
 };
 
+export interface ReceiptGroup {
+  key: string;
+  itemId: number;
+  uomId: number;
+  lines: DraftLine[];
+}
+
+export const receiptGroupsOf = (lines: readonly DraftLine[]): ReceiptGroup[] => {
+  const groups = new Map<string, ReceiptGroup>();
+
+  for (const line of lines) {
+    const key = `${String(line.itemId)}:${String(line.uomId)}`;
+    const group = groups.get(key);
+
+    if (group === undefined) {
+      groups.set(key, { key, itemId: line.itemId, uomId: line.uomId, lines: [line] });
+    } else {
+      group.lines.push(line);
+    }
+  }
+
+  return [...groups.values()];
+};
+
+export const groupUnitOf = (
+  group: ReceiptGroup,
+  packages: ReadonlyMap<number, PackageUnit>,
+): PackageUnit | null => {
+  const [first, ...rest] = group.lines.map((line) => packages.get(line.lotId) ?? null);
+
+  return first !== undefined &&
+    first !== null &&
+    rest.every(
+      (unit) => unit?.unitName === first.unitName && unit.qtyPerPackage === first.qtyPerPackage,
+    )
+    ? first
+    : null;
+};
+
+export const steppedLineOf = (
+  confirmed: readonly DraftLine[],
+  currentId: number | null,
+  unit: PackageUnit | null,
+  delta: 1 | -1,
+): { goodsIssueLineId: number; receivedQty: string } | null => {
+  const counted = countedUnitOf(
+    unit,
+    confirmed.flatMap((line) => [receivedOf(line), line.issuedQty]),
+  );
+  const step = counted === null ? 1 : counted.qtyPerPackage;
+  const ordered = [
+    ...confirmed.filter((line) => line.goodsIssueLineId === currentId),
+    ...confirmed.filter((line) => line.goodsIssueLineId !== currentId).reverse(),
+  ];
+  const target = ordered.find((line) =>
+    delta < 0 ? receivedOf(line) > 0 : receivedOf(line) < line.issuedQty,
+  );
+
+  return target === undefined
+    ? null
+    : {
+        goodsIssueLineId: target.goodsIssueLineId,
+        receivedQty: String(
+          Math.min(target.issuedQty, Math.max(0, tidy(receivedOf(target) + delta * step))),
+        ),
+      };
+};
+
 export const receivesNothing = (lines: readonly DraftLine[]): boolean =>
   lines.length > 0 && lines.every((line) => !isBlank(line) && receivedOf(line) === 0);
-
-export const receivedTotalText = (lines: DraftLine[]): string =>
-  formatPackQty(lines.reduce((sum, line) => sum + receivedOf(line), 0));
 
 export const canConfirm = (
   issue: GoodsIssue | null,

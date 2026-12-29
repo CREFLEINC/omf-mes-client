@@ -11,7 +11,7 @@ import { ChoiceCard } from '../../patterns/choice-card';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { useCodeValues } from '../../patterns/code-values';
-import { useLotNos } from '../../patterns/lot-nos';
+import { useLotNos, useLotPackages } from '../../patterns/lot-nos';
 import { lotTail } from '../../patterns/lot-short-no';
 import { LotUnit, withLotUnit } from '../../patterns/lot-unit';
 import { playErrorTone } from '../../patterns/error-tone';
@@ -44,7 +44,13 @@ import {
 import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure, useQueryErrorOf } from '../../patterns/load-failure';
-import { formatPackQty } from '../../patterns/package-qty';
+import {
+  formatPackQty,
+  progressOf,
+  type PackageUnit,
+  type Progress,
+} from '../../patterns/package-qty';
+import { ProgressText, QtyStepper, WorkCard, type WorkStatus } from '../../patterns/work-card';
 import { useWarehouseFacts } from '../putaway/queries';
 import { TransferArrival } from '../stock-transfer/arrival';
 import {
@@ -65,9 +71,9 @@ import {
 import { parseScannedCode } from './qr-payload';
 import {
   RECEIPT_LABEL,
-  blankLineNumbers,
   bundleLinesOf,
   canConfirm,
+  groupUnitOf,
   hasReceived,
   isBlank,
   isPartlyReceived,
@@ -77,20 +83,23 @@ import {
   qtyProblemOf,
   putawayCountOf,
   queuedReceiptsFor,
+  receiptGroupsOf,
   receivableLinesOf,
+  receivedOf,
   receivedQtyText,
-  receivedTotalText,
   receivesNothing,
   shortLinesOf,
   staysInTransit,
+  steppedLineOf,
   toDraftLines,
   toReceiptDraft,
   varianceOf,
   type DraftLine,
+  type ReceiptGroup,
 } from './receipt';
 import { ReceiptCancelPanel } from './receipt-cancel-panel';
-import { PlaceBandView, PlaceMark, UndesignatedDialog, UnplacedDialog } from './place-parts';
-import { placeRefusalOf } from './placing';
+import { PlaceMark, placeStatusOf, UndesignatedDialog, UnplacedDialog } from './place-parts';
+import { placeRefusalOf, type LinePlace } from './placing';
 import { usePlacing } from './use-placing';
 import { WaitingIssueList } from './waiting-list';
 import './screen.css';
@@ -144,10 +153,10 @@ export const ShopfloorReceiptScreen = () => {
   const [editedIds, setEditedIds] = useState<ReadonlySet<number>>(new Set());
   const [currentId, setCurrentId] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [openedKey, setOpenedKey] = useState<string | null>(null);
   const [notice, setNotice] = useState<{
-    kind: 'ok' | 'again';
+    kind: 'ok' | 'again' | 'other';
     lineIds: number[];
-    bundle: boolean;
   } | null>(null);
   const [replaceWith, setReplaceWith] = useState<string | null>(null);
   const touched = (line: DraftLine): boolean =>
@@ -191,6 +200,7 @@ export const ShopfloorReceiptScreen = () => {
   const remainder = tracksRemaining && isPartlyReceived(issue.lines);
   const closed = nothingLeft || cancelled;
 
+  const lotPackages = useLotPackages((issue?.lines ?? []).map((line) => line.lotId));
   const lotNo = useLotNos((issue?.lines ?? []).map((line) => line.lotId));
   const reasons = useCodeValues(VARIANCE_REASON);
   const hasReasonOptions = reasons.isPending || (reasons.data ?? []).length > 0;
@@ -261,7 +271,8 @@ export const ShopfloorReceiptScreen = () => {
     setEditedIds(new Set());
     setCurrentId(openedIds[0] ?? null);
     setSelectedId(null);
-    setNotice(openedIds.length === 0 ? null : { kind: 'ok', lineIds: openedIds, bundle });
+    setOpenedKey(null);
+    setNotice(openedIds.length === 0 ? null : { kind: 'ok', lineIds: openedIds });
     resetPlacing(openedIds);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 전표가 바뀔 때만 다시 만든다
   }, [issue]);
@@ -287,11 +298,11 @@ export const ShopfloorReceiptScreen = () => {
     workResult.clear();
   };
 
-  const linesOfCode = (value: string): { matched: DraftLine[]; bundle: boolean } => {
+  const linesOfCode = (value: string): DraftLine[] => {
     const code = parseScannedCode(value);
 
     if (code.kind === 'issueBundle') {
-      return { matched: bundleLinesOf(lines, code.goodsIssueLineId), bundle: true };
+      return bundleLinesOf(lines, code.goodsIssueLineId);
     }
 
     const line = lines.find((each) => {
@@ -300,17 +311,20 @@ export const ShopfloorReceiptScreen = () => {
       return no.kind === 'named' && no.label === value;
     });
 
-    return { matched: line === undefined ? [] : [line], bundle: false };
+    return line === undefined ? [] : [line];
   };
 
-  const confirmLines = (matched: DraftLine[], bundle: boolean) => {
+  const confirmLines = (matched: DraftLine[]) => {
     const lineIds = matched.map((line) => line.goodsIssueLineId);
     const waitingAgain = placing.addLots(lineIds);
     const again = placeable ? waitingAgain : lineIds.every((id) => confirmedIds.has(id));
 
     setConfirmedIds((current) => new Set([...current, ...lineIds]));
     setCurrentId(lineIds[0] ?? null);
-    setNotice({ kind: again ? 'again' : 'ok', lineIds, bundle });
+    setSelectedId(null);
+    setOpenedKey(null);
+    setKeypadFor(null);
+    setNotice({ kind: again ? 'again' : 'ok', lineIds });
     signal(again || matched.some(isBlank) ? 'warn' : 'confirm');
   };
 
@@ -324,10 +338,10 @@ export const ShopfloorReceiptScreen = () => {
       }
 
       if (issue !== null && !closed) {
-        const { matched, bundle } = linesOfCode(value);
+        const matched = linesOfCode(value);
 
         if (matched.length > 0) {
-          confirmLines(matched, bundle);
+          confirmLines(matched);
           return;
         }
 
@@ -357,6 +371,7 @@ export const ShopfloorReceiptScreen = () => {
     },
     dismissPending: () => {
       setReplaceWith(null);
+      setNotice({ kind: 'other', lineIds: [] });
     },
   };
 
@@ -605,26 +620,227 @@ export const ShopfloorReceiptScreen = () => {
     void submit();
   };
 
-  const doneCount = lines.filter((line) => resolved(line)).length;
-  const noticeLines =
-    notice === null ? [] : lines.filter((line) => notice.lineIds.includes(line.goodsIssueLineId));
-  const noticeLine = noticeLines[0];
-  const noticeTitle = (line: DraftLine): string => {
-    if (notice?.kind === 'again') return t.check.again(itemCodeOf(line));
-
-    return notice?.bundle === true
-      ? t.check.confirmedBundle(
-          itemCodeOf(line),
-          noticeLines.length,
-          `${receivedTotalText(noticeLines)} ${uomOf(line.uomId)}`.trim(),
-        )
-      : t.check.confirmed(itemCodeOf(line), `${line.receivedQty} ${uomOf(line.uomId)}`.trim());
+  const groups = receiptGroupsOf(lines);
+  const holdsLine = (group: ReceiptGroup, id: number | null): boolean =>
+    group.lines.some((line) => line.goodsIssueLineId === id);
+  const focus =
+    groups.find((group) => holdsLine(group, selectedId ?? currentId)) ??
+    groups.find((group) => !group.lines.every(resolved)) ??
+    groups[0] ??
+    null;
+  const codeOf = (group: ReceiptGroup): string => referenceLabel(itemCode(group.itemId));
+  const confirmedLinesOf = (group: ReceiptGroup): DraftLine[] => group.lines.filter(touched);
+  const issuedSumOf = (group: ReceiptGroup): number =>
+    group.lines.reduce((sum, line) => sum + line.issuedQty, 0);
+  const receivedSumOf = (group: ReceiptGroup): number =>
+    confirmedLinesOf(group).reduce((sum, line) => sum + receivedOf(line), 0);
+  const groupProgressOf = (group: ReceiptGroup): Progress =>
+    progressOf(
+      receivedSumOf(group),
+      issuedSumOf(group),
+      uomOf(group.uomId),
+      groupUnitOf(group, lotPackages),
+    );
+  const isShortGroup = (group: ReceiptGroup): boolean =>
+    group.lines.every(resolved) && group.lines.some(isShort);
+  const placesOf = (group: ReceiptGroup): (LinePlace | undefined)[] =>
+    group.lines
+      .filter(hasReceived)
+      .map((line) => placing.places.get(line.goodsIssueLineId))
+      .filter(
+        (place, index, all) =>
+          all.findIndex((each) => each?.location.locationId === place?.location.locationId) ===
+          index,
+      );
+  const isOpened = (group: ReceiptGroup): boolean =>
+    group.key === openedKey ||
+    group.lines.some(
+      (line) => isBlank(line) || qtyProblemOf(line) !== null || (touched(line) && isShort(line)),
+    ) ||
+    (placeable && placesOf(group).length > 1);
+  const stepReceived = (group: ReceiptGroup, delta: number) => {
+    const next = steppedLineOf(
+      confirmedLinesOf(group),
+      selectedId ?? currentId,
+      groupUnitOf(group, lotPackages),
+      delta < 0 ? -1 : 1,
+    );
+    if (next !== null) setReceived(next.goodsIssueLineId, next.receivedQty);
   };
-  const blankNumbers = blankLineNumbers(lines);
+  const cardStatus = (group: ReceiptGroup): WorkStatus => {
+    const prompt = placeable ? t.place.prompt : t.issue.scanPlaceholder;
+    if (saveFailed)
+      return { tone: 'error', title: t.saveFailed.title, details: [t.saveFailed.description] };
+    if (notice?.kind === 'other') return { tone: 'error', title: t.check.other };
+    const place = placeable
+      ? placeStatusOf({
+          placing,
+          lines,
+          itemCodeOf: (itemId) => referenceLabel(itemCode(itemId)),
+          uomOf,
+          failureText,
+        })
+      : null;
+    if (place !== null) return place;
+    if (isShortGroup(group)) {
+      const missing = progressOf(
+        issuedSumOf(group) - receivedSumOf(group),
+        issuedSumOf(group),
+        uomOf(group.uomId),
+        groupUnitOf(group, lotPackages),
+      );
+      return {
+        tone: 'warning',
+        title: t.check.short(`${missing.done} ${missing.unitName}`.trim()),
+      };
+    }
+    if (placeable || notice === null || group.lines.some(isBlank))
+      return { tone: 'idle', title: prompt };
+
+    return notice.kind === 'again'
+      ? { tone: 'warning', title: t.check.again(codeOf(group)) }
+      : { tone: 'success', title: t.check.confirmed(codeOf(group)) };
+  };
+  const doneCount = groups.filter((group) => group.lines.every(resolved)).length;
+  const blankItems = groups.filter((group) => group.lines.some(isBlank)).map(codeOf);
   const checking = issue !== null && !closed && lines.length > 0;
   const editLine = (goodsIssueLineId: number) => {
     setSelectedId(goodsIssueLineId);
     setKeypadFor(goodsIssueLineId);
+  };
+  const openGroup = (group: ReceiptGroup) => {
+    const [only, ...others] = group.lines;
+    setNotice(null);
+    setOpenedKey(group.key);
+    if (only !== undefined && others.length === 0) {
+      editLine(only.goodsIssueLineId);
+      return;
+    }
+    setSelectedId(only?.goodsIssueLineId ?? null);
+    setKeypadFor(null);
+  };
+  const hasOpenLines = issue !== null && !closed && receivableLinesOf(issue.lines).length > 0;
+  const issueFacts =
+    issue === null ? null : (
+      <IssueFacts
+        issue={issue}
+        compact={hasOpenLines}
+        remainder={remainder && !closed}
+        sourceCode={sourceWarehouse?.code}
+        destination={destination}
+        placeable={placeable}
+      />
+    );
+
+  const renderLotRows = (line: DraftLine) => {
+    const done = resolved(line);
+    const problem = qtyProblemOf(line);
+    const short = isShort(line);
+    const limit = String(line.issuedQty);
+    const splitFrom =
+      issue?.lines.find((each) => each.goodsIssueLineId === line.goodsIssueLineId)
+        ?.splitFromLotNo ?? null;
+
+    return (
+      <Fragment key={line.goodsIssueLineId}>
+        <tr
+          className="shopfloor-receipt__lot-row"
+          data-selected={line.goodsIssueLineId === selectedId}
+          data-done={done}
+        >
+          <td>
+            <span className="shopfloor-receipt__lot-name">
+              <span data-full-lot={lotNoOf(line)} className="shopfloor-receipt__lot">
+                {lotTailOf(line) ?? lotNoOf(line)}
+              </span>
+              <LotUnit unit={unitOf(line, lotNoOf(line))} />
+            </span>
+            {splitFrom === null ? null : (
+              <small className="shopfloor-receipt__split" data-full-lot={splitFrom}>
+                {t.issue.splitFrom(withLotUnit(splitFrom, unitOf(line, splitFrom)))}
+              </small>
+            )}
+          </td>
+          <td className="shopfloor-receipt__received">
+            <label className="pda-table__field">
+              <input
+                id={receivedFieldId(line.goodsIssueLineId)}
+                aria-label={t.lines.receivedLabel(nameOf(line))}
+                aria-invalid={problem === null ? undefined : true}
+                inputMode="none"
+                autoComplete="off"
+                value={line.receivedQty}
+                onChange={(event) => {
+                  setReceived(line.goodsIssueLineId, event.target.value);
+                }}
+                onFocus={() => {
+                  editLine(line.goodsIssueLineId);
+                }}
+                onClick={() => {
+                  editLine(line.goodsIssueLineId);
+                }}
+              />
+              <small>
+                /{formatPackQty(line.issuedQty)} {uomOf(line.uomId)}
+              </small>
+            </label>
+          </td>
+          <td className="shopfloor-receipt__mark">
+            {!done ? (
+              <span aria-label={t.check.pending} />
+            ) : placeable && hasReceived(line) ? (
+              <PlaceMark place={placing.places.get(line.goodsIssueLineId)} />
+            ) : (
+              <Icon name="check" size={20} label={t.check.done} />
+            )}
+          </td>
+        </tr>
+        {problem === null && !short ? null : (
+          <tr className="pda-table__diff">
+            <td colSpan={3}>
+              <div className="pda-table__diff-line">
+                {problem === null ? (
+                  <span className="pda-table__diff-text">
+                    {t.lines.short(formatPackQty(varianceOf(line)))}
+                  </span>
+                ) : (
+                  <p className="pda-table__problem" role="alert">
+                    {problem === 'overIssued'
+                      ? (remainder ? t.lines.problem.overRemaining : t.lines.problem.overIssued)(
+                          limit,
+                        )
+                      : t.lines.problem[problem]}
+                  </p>
+                )}
+                {short && hasReasonOptions ? (
+                  <div className="pda-table__diff-reason">
+                    <Select
+                      aria-label={t.lines.reasonLabel(nameOf(line))}
+                      placeholder={t.lines.reasonPlaceholder}
+                      size="md"
+                      value={line.reasonCode === '' ? null : line.reasonCode}
+                      onChange={(value) => {
+                        setLines((current) =>
+                          current.map((each) =>
+                            each.goodsIssueLineId === line.goodsIssueLineId
+                              ? { ...each, reasonCode: String(value) }
+                              : each,
+                          ),
+                        );
+                      }}
+                      options={(reasons.data ?? []).map((each) => ({
+                        value: each.code,
+                        label: each.name,
+                      }))}
+                    />
+                  </div>
+                ) : null}
+              </div>
+            </td>
+          </tr>
+        )}
+      </Fragment>
+    );
   };
 
   return (
@@ -672,29 +888,6 @@ export const ShopfloorReceiptScreen = () => {
         />
       ) : null}
 
-      {placeable && checking ? (
-        <PlaceBandView
-          placing={placing}
-          lines={lines}
-          itemCodeOf={(itemId) => referenceLabel(itemCode(itemId))}
-          uomOf={uomOf}
-        />
-      ) : null}
-      {placeable ||
-      notice === null ||
-      noticeLine === undefined ||
-      noticeLines.some(isBlank) ||
-      closed ? null : (
-        <AlertBanner
-          variant={notice.kind === 'ok' ? 'success' : 'info'}
-          title={noticeTitle(noticeLine)}
-          onDismiss={() => {
-            setNotice(null);
-          }}
-          dismissLabel={t.check.close}
-        />
-      )}
-
       {scanned !== null && (found.isPending || seekingTransfer) ? (
         <p role="status">{t.issue.loading}</p>
       ) : null}
@@ -738,55 +931,7 @@ export const ShopfloorReceiptScreen = () => {
         </AlertBanner>
       ) : null}
 
-      {issue === null ? null : (
-        <section className="shopfloor-receipt__issue" aria-label={issue.issue.goodsIssueNo}>
-          <p className="shopfloor-receipt__issue-no">
-            {issue.issue.goodsIssueNo}
-            {issue.kind === null ? null : (
-              <span>
-                {issue.kind === 'REPLENISHMENT' ? t.issue.kindReplenishment : t.issue.kindWorkOrder}
-              </span>
-            )}
-          </p>
-          {issue.workOrderNo !== undefined && issue.kind === 'WORK_ORDER' ? (
-            <p className="shopfloor-receipt__issue-main">{t.issue.workOrder(issue.workOrderNo)}</p>
-          ) : null}
-          {issue.kind === 'WORK_ORDER' && issue.destinationLocationId === null ? (
-            <p>{t.issue.workOrderReceipt}</p>
-          ) : null}
-          {issue.issueRequestNo === null ? null : (
-            <p className="shopfloor-receipt__issue-main">
-              {t.issue.requestNo(issue.issueRequestNo)}
-            </p>
-          )}
-          {remainder && !closed ? (
-            <p className="shopfloor-receipt__remainder">{t.issue.remainder}</p>
-          ) : null}
-          <p className="shopfloor-receipt__issue-facts">
-            {sourceWarehouse === undefined ? null : (
-              <span>{t.issue.from(sourceWarehouse.code)}</span>
-            )}
-            {destination.data === undefined || placeable ? null : (
-              <span>
-                {t.issue.destination(
-                  issue.kind === 'REPLENISHMENT'
-                    ? destinationName(destination.data)
-                    : locationNameOrCode(destination.data),
-                )}
-              </span>
-            )}
-            <span>{t.issue.issuedAt(plantShortDateTime(issue.issue.issuedAt))}</span>
-          </p>
-          {destination.isError ? (
-            <p className="shopfloor-receipt__note">
-              {failureText(destination.error, t.issue.destinationOffline, {
-                other: t.issue.destinationUnknown,
-              })}
-            </p>
-          ) : null}
-          {issue.lines.length === 0 ? <p>{t.issue.empty}</p> : null}
-        </section>
-      )}
+      {hasOpenLines ? null : issueFacts}
 
       {nothingLeft && !cancelled ? (
         tracksRemaining ? (
@@ -814,35 +959,59 @@ export const ShopfloorReceiptScreen = () => {
 
       {!checking ? null : (
         <>
-          <section className="shopfloor-receipt__check" aria-label={t.check.legend}>
+          {focus === null ? null : (
+            <WorkCard
+              label={t.check.legend}
+              status={cardStatus(focus)}
+              item={{
+                code: codeOf(focus),
+                name: itemLabels.get(focus.itemId)?.itemName ?? '',
+                pack: packTextOf(groupUnitOf(focus, lotPackages), uomOf(focus.uomId)),
+              }}
+            >
+              <QtyStepper
+                progress={groupProgressOf(focus)}
+                canMinus={confirmedLinesOf(focus).some((line) => receivedOf(line) > 0)}
+                canPlus={confirmedLinesOf(focus).some((line) => receivedOf(line) < line.issuedQty)}
+                onStep={(delta) => {
+                  stepReceived(focus, delta);
+                }}
+                field={
+                  confirmedLinesOf(focus).length === 0 ? undefined : (
+                    <button
+                      type="button"
+                      className="qty-stepper__open"
+                      aria-label={t.lines.receivedLabel(codeOf(focus))}
+                      onClick={() => {
+                        openGroup(focus);
+                      }}
+                    />
+                  )
+                }
+              />
+            </WorkCard>
+          )}
+          <section className="shopfloor-receipt__check" aria-label={t.lines.legend}>
             <h2 className="shopfloor-receipt__check-title">
-              {t.check.progress(doneCount, lines.length)}
+              <span>{remainder ? t.check.titleRemaining : t.check.title}</span>
+              <span>{t.check.progress(doneCount, groups.length)}</span>
             </h2>
             <div className="list-box">
               <table
                 className={
                   placeable
-                    ? 'shopfloor-receipt__table shopfloor-receipt__table--place'
-                    : 'shopfloor-receipt__table'
+                    ? 'shopfloor-receipt__table shopfloor-receipt__table--items shopfloor-receipt__table--place'
+                    : 'shopfloor-receipt__table shopfloor-receipt__table--items'
                 }
-                style={rowNumberStyle(lines.length)}
               >
                 <colgroup>
-                  <col className="shopfloor-receipt__col-no" />
                   <col />
-                  <col className="shopfloor-receipt__col-issued" />
-                  <col className="shopfloor-receipt__col-field" />
+                  <col className="shopfloor-receipt__col-received" />
                   <col className="shopfloor-receipt__col-check" />
                 </colgroup>
                 <thead>
                   <tr>
-                    <th scope="col" className="shopfloor-receipt__no">
-                      {t.check.columns.no}
-                    </th>
                     <th scope="col">{t.check.columns.item}</th>
-                    <th scope="col" className="shopfloor-receipt__num">
-                      {remainder ? t.check.columns.remaining : t.check.columns.issued}
-                    </th>
                     <th scope="col" className="shopfloor-receipt__num">
                       {t.check.columns.received}
                     </th>
@@ -852,150 +1021,55 @@ export const ShopfloorReceiptScreen = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {lines.map((line, index) => {
-                    const done = resolved(line);
-                    const label = itemLabels.get(line.itemId);
-                    const problem = qtyProblemOf(line);
-                    const short = isShort(line);
-                    const limit = String(line.issuedQty);
-                    const splitFrom =
-                      issue.lines.find((each) => each.goodsIssueLineId === line.goodsIssueLineId)
-                        ?.splitFromLotNo ?? null;
+                  {groups.map((group) => {
+                    const done = group.lines.every(resolved);
+                    const opened = isOpened(group);
+                    const places = placesOf(group);
 
                     return (
-                      <Fragment key={line.goodsIssueLineId}>
+                      <Fragment key={group.key}>
                         <tr
                           data-current={
-                            placeable
-                              ? placing.waitingIds.includes(line.goodsIssueLineId)
-                              : line.goodsIssueLineId === currentId
+                            group.key === focus?.key ||
+                            (placeable &&
+                              placing.waitingIds.some((lineId) => holdsLine(group, lineId)))
                           }
-                          data-selected={line.goodsIssueLineId === selectedId}
+                          data-short={isShortGroup(group)}
                           data-done={done}
                         >
-                          <td className="shopfloor-receipt__no">{index + 1}</td>
                           <td className="shopfloor-receipt__item">
                             <button
                               type="button"
                               className="shopfloor-receipt__open"
-                              aria-label={t.check.open(nameOf(line))}
+                              aria-expanded={opened}
+                              aria-label={t.check.openItem(codeOf(group))}
                               onClick={() => {
-                                editLine(line.goodsIssueLineId);
-                                document
-                                  .getElementById(receivedFieldId(line.goodsIssueLineId))
-                                  ?.focus();
+                                if (group.key === openedKey) {
+                                  setOpenedKey(null);
+                                  setKeypadFor(null);
+                                } else openGroup(group);
                               }}
                             >
-                              <span className="shopfloor-receipt__code">{itemCodeOf(line)}</span>
-                              {lotTailOf(line) === null ? null : (
-                                <>
-                                  <span
-                                    data-full-lot={lotNoOf(line)}
-                                    className="shopfloor-receipt__lot"
-                                  >
-                                    {lotTailOf(line)}
-                                  </span>
-                                  <LotUnit unit={unitOf(line, lotNoOf(line))} />
-                                </>
-                              )}
-                              {label === undefined ? null : (
-                                <FitName
-                                  className="shopfloor-receipt__name"
-                                  text={label.itemName}
-                                  min={9}
-                                  lines={1}
-                                />
-                              )}
+                              <span className="shopfloor-receipt__code">{codeOf(group)}</span>
+                              <span className="shopfloor-receipt__name">
+                                {itemLabels.get(group.itemId)?.itemName ?? ''}
+                              </span>
                             </button>
                           </td>
                           <td className="shopfloor-receipt__num">
-                            {formatPackQty(line.issuedQty)}
-                            <small>{uomOf(line.uomId)}</small>
-                          </td>
-                          <td className="shopfloor-receipt__received">
-                            <label className="pda-table__field">
-                              <input
-                                id={receivedFieldId(line.goodsIssueLineId)}
-                                aria-label={t.lines.receivedLabel(nameOf(line))}
-                                aria-invalid={problem === null ? undefined : true}
-                                inputMode="none"
-                                autoComplete="off"
-                                value={line.receivedQty}
-                                onChange={(event) => {
-                                  setReceived(line.goodsIssueLineId, event.target.value);
-                                }}
-                                onFocus={() => {
-                                  editLine(line.goodsIssueLineId);
-                                }}
-                                onClick={() => {
-                                  editLine(line.goodsIssueLineId);
-                                }}
-                              />
-                            </label>
+                            <ProgressText progress={groupProgressOf(group)} />
                           </td>
                           <td className="shopfloor-receipt__mark">
-                            {done && placeable && hasReceived(line) ? (
-                              <PlaceMark place={placing.places.get(line.goodsIssueLineId)} />
-                            ) : done ? (
-                              <Icon name="check_circle" size={22} label={t.check.done} />
+                            {!done ? (
+                              <span aria-label={t.check.pending} />
+                            ) : placeable && places.length === 1 ? (
+                              <PlaceMark place={places[0]} />
                             ) : (
-                              <span aria-label={t.check.pending}>-</span>
+                              <Icon name="check" size={20} label={t.check.done} />
                             )}
                           </td>
                         </tr>
-                        {splitFrom === null ? null : (
-                          <tr className="pda-table__note">
-                            <td />
-                            <td colSpan={4} data-full-lot={splitFrom}>
-                              {t.issue.splitFrom(withLotUnit(splitFrom, unitOf(line, splitFrom)))}
-                            </td>
-                          </tr>
-                        )}
-                        {problem === null && !short ? null : (
-                          <tr className="pda-table__diff">
-                            <td />
-                            <td colSpan={4}>
-                              <div className="pda-table__diff-line">
-                                {problem === null ? (
-                                  <span className="pda-table__diff-text">
-                                    {t.lines.short(String(varianceOf(line)))}
-                                  </span>
-                                ) : (
-                                  <p className="pda-table__problem" role="alert">
-                                    {problem === 'overIssued'
-                                      ? (remainder
-                                          ? t.lines.problem.overRemaining
-                                          : t.lines.problem.overIssued)(limit)
-                                      : t.lines.problem[problem]}
-                                  </p>
-                                )}
-                                {short && hasReasonOptions ? (
-                                  <div className="pda-table__diff-reason">
-                                    <Select
-                                      aria-label={t.lines.reasonLabel(nameOf(line))}
-                                      placeholder={t.lines.reasonPlaceholder}
-                                      size="md"
-                                      value={line.reasonCode === '' ? null : line.reasonCode}
-                                      onChange={(value) => {
-                                        setLines((current) =>
-                                          current.map((each) =>
-                                            each.goodsIssueLineId === line.goodsIssueLineId
-                                              ? { ...each, reasonCode: String(value) }
-                                              : each,
-                                          ),
-                                        );
-                                      }}
-                                      options={(reasons.data ?? []).map((each) => ({
-                                        value: each.code,
-                                        label: each.name,
-                                      }))}
-                                    />
-                                  </div>
-                                ) : null}
-                              </div>
-                            </td>
-                          </tr>
-                        )}
+                        {opened ? group.lines.map(renderLotRows) : null}
                       </Fragment>
                     );
                   })}
@@ -1004,13 +1078,10 @@ export const ShopfloorReceiptScreen = () => {
             </div>
           </section>
 
-          {saveFailed ? (
-            <AlertBanner variant="error" title={t.saveFailed.title}>
-              {t.saveFailed.description}
-            </AlertBanner>
-          ) : null}
-          {blankNumbers.length > 0 ? (
-            <p className="shopfloor-receipt__note">{t.lines.blank(blankNumbers.join(', '))}</p>
+          {issueFacts}
+
+          {blankItems.length > 0 ? (
+            <p className="shopfloor-receipt__note">{t.lines.blank(blankItems.join(', '))}</p>
           ) : null}
           {lines.some((line) => needsReason(line, hasReasonOptions)) ? (
             <p className="shopfloor-receipt__note">{t.lines.reasonRequired}</p>
@@ -1128,6 +1199,80 @@ export const ShopfloorReceiptScreen = () => {
         />
       )}
     </div>
+  );
+};
+
+const packTextOf = (unit: PackageUnit | null, uom: string): string | null =>
+  unit === null
+    ? null
+    : messages.materialPicking.card.pack(unit.unitName, formatPackQty(unit.qtyPerPackage), uom);
+
+const IssueFacts = ({
+  issue,
+  compact,
+  remainder,
+  sourceCode,
+  destination,
+  placeable,
+}: {
+  issue: ScannedIssue;
+  compact: boolean;
+  remainder: boolean;
+  sourceCode: string | undefined;
+  destination: ReturnType<typeof useLocation>;
+  placeable: boolean;
+}) => {
+  const failureText = useLoadFailure();
+
+  return (
+    <section
+      className={
+        compact
+          ? 'shopfloor-receipt__issue shopfloor-receipt__issue--compact'
+          : 'shopfloor-receipt__issue'
+      }
+      aria-label={issue.issue.goodsIssueNo}
+    >
+      <p className="shopfloor-receipt__issue-no">
+        {issue.issue.goodsIssueNo}
+        {issue.kind === null ? null : (
+          <span>
+            {issue.kind === 'REPLENISHMENT' ? t.issue.kindReplenishment : t.issue.kindWorkOrder}
+          </span>
+        )}
+      </p>
+      {issue.workOrderNo !== undefined && issue.kind === 'WORK_ORDER' ? (
+        <p className="shopfloor-receipt__issue-main">{t.issue.workOrder(issue.workOrderNo)}</p>
+      ) : null}
+      {issue.kind === 'WORK_ORDER' && issue.destinationLocationId === null ? (
+        <p>{t.issue.workOrderReceipt}</p>
+      ) : null}
+      {issue.issueRequestNo === null ? null : (
+        <p className="shopfloor-receipt__issue-main">{t.issue.requestNo(issue.issueRequestNo)}</p>
+      )}
+      {remainder ? <p className="shopfloor-receipt__remainder">{t.issue.remainder}</p> : null}
+      <p className="shopfloor-receipt__issue-facts">
+        {sourceCode === undefined ? null : <span>{t.issue.from(sourceCode)}</span>}
+        {destination.data === undefined || placeable ? null : (
+          <span>
+            {t.issue.destination(
+              issue.kind === 'REPLENISHMENT'
+                ? destinationName(destination.data)
+                : locationNameOrCode(destination.data),
+            )}
+          </span>
+        )}
+        <span>{t.issue.issuedAt(plantShortDateTime(issue.issue.issuedAt))}</span>
+      </p>
+      {destination.isError ? (
+        <p className="shopfloor-receipt__note">
+          {failureText(destination.error, t.issue.destinationOffline, {
+            other: t.issue.destinationUnknown,
+          })}
+        </p>
+      ) : null}
+      {issue.lines.length === 0 ? <p>{t.issue.empty}</p> : null}
+    </section>
   );
 };
 
