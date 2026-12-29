@@ -315,7 +315,7 @@ export const PhysicalCountScreen = () => {
     }
 
     setLooking(true);
-    const found = await findCode(count.warehouseId, code)
+    const found = await findCode(count.warehouseId, code, at !== null && planned.data !== undefined)
       .catch(() => null)
       .finally(() => {
         setLooking(false);

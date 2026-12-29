@@ -71,6 +71,8 @@ interface Options {
   /** 목록에 없는 LOT(ZZZ-999)의 재고 — 기본은 이 창고(1001)의 다른 위치에 50. */
   lotStocks?: { warehouseId: number; onHandQty: number }[];
   lotStocksDown?: boolean;
+  lotStocksCut?: boolean;
+  stockAsked?: URL[];
   lotLifecycle?: string;
   elsewhereItemType?: string;
 }
@@ -399,12 +401,44 @@ const routes = (options: Options = {}): StubRoute[] => [
       }),
   },
   {
+    match: (req) => new URL(req.url).pathname === '/mdm/warehouses/1001',
+    respond: () =>
+      jsonResponse({
+        warehouse: {
+          warehouseId: 1001,
+          warehouseCode: 'WH-1',
+          warehouseName: '1공장 자재창고',
+          warehouseTypeCode: 'MATERIAL',
+          handledItemTypeCodes: [],
+        },
+      }),
+  },
+  {
     match: (req) =>
       new URL(req.url).pathname === '/inventory/balances' &&
       new URL(req.url).searchParams.get('lotId') === '8900',
-    respond: () => {
+    respond: (req) => {
+      options.stockAsked?.push(new URL(req.url));
       if (options.lotStocksDown === true) return jsonResponse({ message: 'down' }, { status: 500 });
       const stocks = options.lotStocks ?? [{ warehouseId: 1001, onHandQty: 50 }];
+      if (options.lotStocksCut === true) {
+        return jsonResponse({
+          items: [
+            {
+              groupBy: 'LOCATION',
+              itemId: 2003,
+              lotId: 8900,
+              warehouseId: 1001,
+              locationId: 3100,
+              ownershipTypeCode: 'OWN',
+              onHandQty: 50,
+              availableQty: 50,
+              uomId: 1001,
+            },
+          ],
+          page: { ...page, total: 2, totalElements: 2 },
+        });
+      }
 
       return jsonResponse({
         items: stocks.map((each, index) => ({
@@ -1319,6 +1353,20 @@ describe('재고실사 LOT 스캔', () => {
       await scanElsewhere({ lotLifecycle: 'WAITING' });
       expect(await screen.findByText(refused.waiting(LOT_ELSEWHERE))).toBeTruthy();
       notAdded();
+    });
+
+    it('재고 목록이 잘려 오면 확인하지 못한 것으로 보고 추가하지 않는다', async () => {
+      await scanElsewhere({ lotStocksCut: true });
+      expect(await screen.findByText(refused.stockFailed)).toBeTruthy();
+      notAdded();
+    });
+
+    it('재고는 창고를 거르지 않고 위치별로 묻는다 — 다른 창고 재고를 보기 위해', async () => {
+      const stockAsked: URL[] = [];
+      await scanElsewhere({ stockAsked });
+      await screen.findByLabelText(/ZZZ-999 .*실물 수량 입력/);
+      expect(stockAsked.at(-1)?.searchParams.get('groupBy')).toBe('LOCATION');
+      expect(stockAsked.at(-1)?.searchParams.has('warehouseId')).toBe(false);
     });
 
     it('LOT 재고를 확인하지 못하면 추가하지 않는다', async () => {

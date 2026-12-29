@@ -43,12 +43,14 @@ export type LotRefusal =
 /**
  * 실사 목록에 없는 LOT 을 이 창고 실사에 더해도 되는가. 막을 이유가 있으면 그 이유를 돌려준다.
  * 순서: LOT 상태 → 품목 유형 → 다른 창고 재고 → 재고 없음(생산 투입 · 출고 완료). 같은 창고의 다른 위치에만
- * 있으면 받는다 — 위치가 바뀐 재고를 찾은 것이다.
+ * 있으면 받는다 — 위치가 바뀐 재고를 찾은 것이다. 재고는 단말 공장 안의 창고만 보인다(재고 조회 API 범위).
  */
 export const lotRefusalOf = (input: {
   lot: Pick<Lot, 'lifecycleStatusCode'>;
   itemTypeCode: string | null | undefined;
-  warehouse: (CountWarehouse & { warehouseId: number }) | null;
+  /** 실사 창고 — 창고 설정을 받지 못해도(warehouse null) 이 번호로 같은 창고 재고를 가른다. */
+  warehouseId: number;
+  warehouse: CountWarehouse | null;
   stocks: readonly LotStock[];
 }): LotRefusal | null => {
   const block = lifecycleBlockOf(input.lot);
@@ -62,10 +64,13 @@ export const lotRefusalOf = (input: {
   }
 
   const held = input.stocks.filter((each) => each.onHandQty > 0);
-  const here = input.warehouse?.warehouseId ?? null;
+  // 창고를 알 수 없는 재고 줄이 있으면 가를 수 없다 — 받지 않는다.
+  if (held.some((each) => each.warehouseId === null)) return { kind: 'stockFailed' };
   const others = [
     ...new Set(
-      held.map((each) => each.warehouseId).filter((id): id is number => id !== null && id !== here),
+      held
+        .map((each) => each.warehouseId)
+        .filter((id): id is number => id !== null && id !== input.warehouseId),
     ),
   ];
   if (others.length > 0) return { kind: 'otherWarehouse', warehouseIds: others };

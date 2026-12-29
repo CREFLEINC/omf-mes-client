@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 
 import { allowedItemTypesOf, lotRefusalOf } from './lot-guard';
 
-const MATERIAL_WH = { warehouseId: 1, warehouseTypeCode: 'MATERIAL', handledItemTypeCodes: [] };
+const MATERIAL_WH = { warehouseTypeCode: 'MATERIAL', handledItemTypeCodes: [] as string[] };
 const base = {
   lot: { lifecycleStatusCode: 'ACTIVE' },
-  itemTypeCode: 'RAW_MATERIAL',
-  warehouse: MATERIAL_WH,
+  itemTypeCode: 'RAW_MATERIAL' as string | undefined,
+  warehouseId: 1,
+  warehouse: MATERIAL_WH as typeof MATERIAL_WH | null,
   stocks: [{ warehouseId: 1, onHandQty: 50 }],
 };
 
@@ -77,6 +78,22 @@ describe('lotRefusalOf', () => {
     expect(lotRefusalOf({ ...base, stocks: [{ warehouseId: 1, onHandQty: 0 }] })).toEqual({
       kind: 'noStock',
     });
+  });
+
+  it('창고 설정을 받지 못해도 같은 창고 재고는 받는다 — 실사 창고 번호로 가른다', () => {
+    expect(lotRefusalOf({ ...base, warehouse: null, itemTypeCode: 'FINISHED' })).toBeNull();
+  });
+
+  it('창고를 알 수 없는 재고 줄이 있으면 확인 실패로 막는다', () => {
+    expect(
+      lotRefusalOf({
+        ...base,
+        stocks: [
+          { warehouseId: 1, onHandQty: 50 },
+          { warehouseId: null, onHandQty: 30 },
+        ],
+      }),
+    ).toEqual({ kind: 'stockFailed' });
   });
 
   it('품목 유형을 모르면 유형 검사는 건너뛴다', () => {
