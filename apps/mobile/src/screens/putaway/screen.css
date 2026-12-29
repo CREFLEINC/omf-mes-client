@@ -601,3 +601,7 @@
 .putaway-lots .putaway-lots__place {
   font-weight: 700;
 }
+
+.putaway.docked-pad-open .qty-panel__input {
+  scroll-margin-block-end: calc(var(--docked-pad-height, 18rem) + 5.5rem);
+}

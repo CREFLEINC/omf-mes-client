@@ -593,6 +593,7 @@ export const PutawayScreen = () => {
           onClose={() => setPendingLot(null)}
           onRecorded={(recorded, summary) => void directRecorded(recorded, summary)}
           onPartRecorded={(recorded) => void partRecorded(recorded)}
+          padOpen={padOpen}
           onPadOpen={setPadOpen}
         />
       ) : task === null ? (

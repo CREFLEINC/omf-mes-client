@@ -136,6 +136,7 @@ export interface PendingLotPanelProps {
   onClose: () => void;
   onRecorded: (recorded: DirectRecorded[], summary: DirectSummary) => void;
   onPartRecorded: (recorded: DirectRecorded[]) => void;
+  padOpen: boolean;
   onPadOpen: (open: boolean) => void;
 }
 
@@ -146,7 +147,8 @@ export const PendingLotPanel = ({
   onClose,
   onRecorded,
   onPartRecorded,
-  onPadOpen,
+  padOpen,
+  onPadOpen: setPadOpen,
 }: PendingLotPanelProps) => {
   const failureText = useLoadFailure();
   const navigate = useNavigate();
@@ -185,7 +187,6 @@ export const PendingLotPanel = ({
   const inFlight = useRef(false);
   const [mode, setMode] = useState<EntryMode>(() => initialModeOf(found.lot));
   const [text, setText] = useState(() => initialTextOf(found.lot, initialModeOf(found.lot)));
-  const [padOpen, setPadOpen] = useState(false);
   const [placedHere, setPlacedHere] = useState<PlacedRow[]>([]);
   const [placedNote, setPlacedNote] = useState<{ title: string; queued: boolean } | null>(null);
   const sizable = !many && dividesQty(lot);
@@ -228,13 +229,12 @@ export const PendingLotPanel = ({
   const settled = kind === 'record' || kind === 'confirm';
   const padShown = padOpen && sizable && settled;
 
-  useEffect(() => {
-    onPadOpen(padShown);
-
-    return () => {
-      onPadOpen(false);
-    };
-  }, [padShown, onPadOpen]);
+  useEffect(
+    () => () => {
+      setPadOpen(false);
+    },
+    [setPadOpen],
+  );
 
   const rescan = () => {
     checkSeq.current += 1;
