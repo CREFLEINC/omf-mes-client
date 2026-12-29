@@ -178,6 +178,7 @@ export const productionResult = {
       retryReport: '결과 다시 전송',
       printed: 'LOT 라벨을 인쇄했습니다. 라벨을 붙인 뒤 스캔해 주세요.',
       issueFailed: '실적은 저장했지만 LOT 라벨을 발행하지 못했습니다.',
+      issueMissing: '이 LOT은 라벨이 발행되지 않았습니다. 라벨을 발행한 뒤 스캔해 주세요.',
       renditionFailed: 'LOT 라벨을 발행했지만 인쇄 데이터를 받지 못했습니다.',
       printFailed: 'LOT 라벨을 발행했지만 인쇄하지 못했습니다.',
       reportFailed:

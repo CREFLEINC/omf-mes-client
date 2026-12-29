@@ -17,6 +17,7 @@ import { ProductionFlowScreen } from './screen';
 const t = messages.productionResult.flow;
 const WORK_ORDER_ID = 702;
 const NEW_LOT_ID = 51;
+const NEXT_LOT_ID = 52;
 
 const page = (items: unknown[]) =>
   jsonResponse({ items, page: { page: 1, size: 200, total: items.length } });
@@ -33,19 +34,22 @@ interface Server {
   isRejecting: boolean;
   otherTerminalQty?: number;
   isLotDone?: boolean;
+  lotId: number;
+  fullByOtherTerminalAfterFirstLot?: boolean;
   answerAfter?: Promise<void>;
   attempts: { key: string | null; body: Record<string, unknown> }[];
 }
 
-const LOT_NO = `LOT-SYN-${String(NEW_LOT_ID)}`;
+const lotNoOf = (lotId: number): string => `LOT-SYN-${String(lotId)}`;
+const LOT_NO = lotNoOf(NEW_LOT_ID);
 
-const resultOf = (body: { workOrderId: number; goodQty: number }) => ({
+const resultOf = (body: { workOrderId: number; goodQty: number }, lotId = NEW_LOT_ID) => ({
   productionResultId: 1,
   resultSequence: 1,
   defectQty: 0,
   defects: [],
   ...body,
-  lotAllocations: [{ lotId: NEW_LOT_ID, allocatedQty: body.goodQty }],
+  lotAllocations: [{ lotId, allocatedQty: body.goodQty }],
 });
 
 const routes = (server: Server): StubRoute[] => {
@@ -55,8 +59,8 @@ const routes = (server: Server): StubRoute[] => {
       ? []
       : [
           {
-            lotId: NEW_LOT_ID,
-            lotNo: LOT_NO,
+            lotId: server.lotId,
+            lotNo: lotNoOf(server.lotId),
             itemId: 101,
             lotTypeCode: 'PRODUCTION',
             plantId: 1,
@@ -101,10 +105,15 @@ const routes = (server: Server): StubRoute[] => {
       }
       return page(lots());
     }),
-    get(`/trace/lots/${String(NEW_LOT_ID)}`, async () => {
-      await new Promise((resolve) => setTimeout(resolve, 200));
-      return jsonResponse({ lot: lots()[0], externalReferences: [] }, { headers: { ETag: '"1"' } });
-    }),
+    ...[NEW_LOT_ID, NEXT_LOT_ID].map((lotId) =>
+      get(`/trace/lots/${String(lotId)}`, async () => {
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        return jsonResponse(
+          { lot: lots()[0], externalReferences: [] },
+          { headers: { ETag: '"1"' } },
+        );
+      }),
+    ),
     get('/production/work-sessions', () =>
       page([
         {
@@ -152,7 +161,9 @@ const routes = (server: Server): StubRoute[] => {
         if (server.otherTerminalQty !== undefined) {
           const otherQty = server.otherTerminalQty;
           delete server.otherTerminalQty;
-          server.results.push(resultOf({ workOrderId: WORK_ORDER_ID, goodQty: otherQty }));
+          server.results.push(
+            resultOf({ workOrderId: WORK_ORDER_ID, goodQty: otherQty }, server.lotId),
+          );
           return jsonResponse(
             {
               errors: [
@@ -173,7 +184,7 @@ const routes = (server: Server): StubRoute[] => {
             { status: 400 },
           );
         }
-        const result = resultOf(body);
+        const result = resultOf(body, server.lotId);
         if (body.workOrderId === WORK_ORDER_ID) server.results.push(result);
         return jsonResponse(result, { status: 201 });
       },
@@ -185,7 +196,13 @@ const routes = (server: Server): StubRoute[] => {
         server.issued.push(await request.clone().json());
         return jsonResponse(
           {
-            items: [{ documentIssueLogId: 9, issueSeq: 1, target: { displayName: LOT_NO } }],
+            items: [
+              {
+                documentIssueLogId: 9,
+                issueSeq: 1,
+                target: { displayName: lotNoOf(server.lotId) },
+              },
+            ],
           },
           { status: 201 },
         );
@@ -198,8 +215,15 @@ const routes = (server: Server): StubRoute[] => {
     {
       match: (request) => new URL(request.url).pathname.endsWith(':complete'),
       respond: () => {
+        if (server.fullByOtherTerminalAfterFirstLot === true) {
+          delete server.fullByOtherTerminalAfterFirstLot;
+          server.lotId = NEXT_LOT_ID;
+          server.results = [];
+          server.otherTerminalQty = server.lotSize;
+          return jsonResponse({ lotId: NEW_LOT_ID });
+        }
         server.isLotDone = true;
-        return jsonResponse({ lotId: NEW_LOT_ID });
+        return jsonResponse({ lotId: server.lotId });
       },
     },
     {
@@ -216,6 +240,7 @@ const routes = (server: Server): StubRoute[] => {
 
 const emptyServer = (): Server => ({
   lotSize: 672,
+  lotId: NEW_LOT_ID,
   results: [],
   resized: [],
   issued: [],
@@ -351,6 +376,31 @@ describe('LOT을 실적 저장 때 만드는 작업지시', () => {
     await user.click(await saveButton());
     await waitFor(() => expect(server.attempts).toHaveLength(2));
     expect(server.attempts[1]?.body).toMatchObject({ goodQty: 500, newLot: true });
+  });
+
+  it('앞 LOT 라벨을 인쇄했어도 다른 단말이 채운 다음 LOT은 라벨을 인쇄했다고 알리지 않는다', async () => {
+    const user = userEvent.setup();
+    const { server } = renderScreen({ ...emptyServer(), fullByOtherTerminalAfterFirstLot: true });
+
+    await waitFor(async () => expect(await saveButton()).toBeEnabled());
+    await user.click(await saveButton());
+    expect(await screen.findByText(t.output.printed)).toBeVisible();
+    await user.type(screen.getByLabelText(t.scan.label), LOT_NO);
+
+    await waitFor(async () => expect(await saveButton()).toBeEnabled());
+    await user.clear(goodInput());
+    await user.type(goodInput(), '500');
+    await user.click(await saveButton());
+
+    expect(await screen.findByText(t.output.issueMissing)).toBeVisible();
+    expect(screen.getByText(messages.productionResult.save.failTitle)).toBeVisible();
+    expect(screen.queryByText(t.output.printed)).toBeNull();
+    expect(screen.getByText(t.work.enteredGood('672', 'EA'))).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: t.output.retryIssue }));
+    expect(await screen.findByText(t.output.printed)).toBeVisible();
+    expect(server.issued).toHaveLength(2);
+    expect(server.issued[1]).toMatchObject({ targets: [{ lotId: NEXT_LOT_ID }] });
   });
 
   it('다른 작업지시에서 저장한 실적이 뒤늦게 등록돼도 이 화면의 입력은 그대로다', async () => {

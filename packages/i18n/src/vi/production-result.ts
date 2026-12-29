@@ -181,6 +181,7 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       retryReport: 'Gửi lại kết quả',
       printed: 'Đã in nhãn LOT. Dán nhãn rồi vui lòng quét.',
       issueFailed: 'Đã lưu kết quả nhưng không phát hành được nhãn LOT.',
+      issueMissing: 'LOT này chưa được phát hành nhãn. Phát hành nhãn rồi vui lòng quét.',
       renditionFailed: 'Đã phát hành nhãn LOT nhưng không nhận được dữ liệu in.',
       printFailed: 'Đã phát hành nhãn LOT nhưng chưa in ra.',
       reportFailed: 'Đã in nhãn LOT nhưng chưa gửi được kết quả. Đừng in lại, chỉ gửi lại kết quả.',

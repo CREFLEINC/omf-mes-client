@@ -928,6 +928,7 @@ const ProductionWorkScreen = () => {
       setActualQty(inputLot === null ? '' : (rejectedQty ?? String(inputLot.lotSize)));
     }
     setActualQtyIsPrefill(!isRestored && inputLot !== null && rejectedQty === null);
+    lotPrint.reset();
     setOutputPhase('idle');
     setSentDefects(nextLotId === null ? null : storedSentDefects(nextLotId));
     setIsScanBack(false);
@@ -1502,7 +1503,13 @@ const ProductionWorkScreen = () => {
       case 'scanReady':
         return { tone: 'info', text: t.flow.output.printed };
       case 'issueFailed':
-        return { tone: 'error', text: t.flow.output.issueFailed };
+        return {
+          tone: 'error',
+          text:
+            rejection !== null && lotIssue.error === null
+              ? t.flow.output.issueMissing
+              : t.flow.output.issueFailed,
+        };
       case 'renditionFailed':
         return { tone: 'error', text: t.flow.output.renditionFailed };
       case 'printFailed':
