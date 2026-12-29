@@ -1,7 +1,7 @@
 import type { LineSchedulePlan } from '@omf-mes/api-client';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 
 import { PlanSequence, type SequenceEntry } from './plan-sequence';
 
@@ -31,6 +31,7 @@ const entries: SequenceEntry[] = [
     key: 'a',
     planId: 1,
     code: 'AD-1',
+    name: 'CASE LOWER',
     quantity: 600,
     unit: 'EA',
     selected: false,
@@ -60,11 +61,15 @@ const entries: SequenceEntry[] = [
   },
 ];
 
+beforeEach(() => window.localStorage.clear());
+
 const show = (patch: Partial<Parameters<typeof PlanSequence>[0]> = {}) => {
   const onMove = vi.fn();
   render(
     <PlanSequence
-      where="12.29 DAY"
+      where="사출 28호기, 12.29 DAY 06:00~18:00"
+      date="2026-12-29"
+      shift={undefined}
       entries={entries}
       failed={false}
       moving={false}
@@ -80,11 +85,15 @@ const show = (patch: Partial<Parameters<typeof PlanSequence>[0]> = {}) => {
 
 it('저장한 계획의 예상 시각과 경고를 보이고, 순서를 앞뒤로 옮긴다', async () => {
   const onMove = show();
-  const [first, second, draft] = screen.getAllByRole('listitem');
-  expect(first).toHaveTextContent('예상 06:50 ~ 10:10');
+  const [, first, second, draft] = screen.getAllByRole('row');
+  expect(first).toHaveTextContent('CASE LOWER');
+  expect(first).toHaveTextContent('대기');
+  expect(first).toHaveTextContent('계획06:00 ~ 09:20예상06:50 ~ 10:10');
   expect(first).toHaveTextContent('50분 지연');
-  expect(second).toHaveTextContent('예상 06:50 ~ 12.30 01:00');
-  expect(second).toHaveTextContent('교대 종료 초과');
+  expect(second).toHaveTextContent('예상06:50 ~ 12.30 01:00');
+  expect(second).toHaveTextContent('50분 지연, 교대 종료 초과');
+  expect(second).toHaveAttribute('aria-current', 'true');
+  expect(screen.getByRole('columnheader', { name: '생산량(EA)' })).toBeVisible();
   expect(within(draft!).queryAllByRole('button')).toHaveLength(0);
   expect(screen.getByRole('button', { name: '1번 AD-1 순서 앞으로' })).toBeDisabled();
   expect(screen.getByRole('button', { name: '2번 AD-2 순서 뒤로' })).toBeDisabled();
@@ -94,8 +103,36 @@ it('저장한 계획의 예상 시각과 경고를 보이고, 순서를 앞뒤�
 
 it('저장하지 않은 변경이 있으면 순서를 옮길 수 없다', () => {
   show({ unsaved: true });
-  for (const button of screen.getAllByRole('button')) {
+  for (const button of screen.getAllByRole('button', { name: /순서/ })) {
     expect(button).toBeDisabled();
     expect(button).toHaveAttribute('title', '계획을 저장하면 순서를 변경할 수 있습니다.');
   }
+});
+
+it('다른 날 끝난 계획은 날짜를 한 번만 붙이고 지연으로 알리지 않는다', () => {
+  show({
+    entries: [
+      {
+        ...entries[0]!,
+        schedule: schedule({
+          progressCode: 'FINISHED',
+          expectedStartAt: '2026-12-28T09:08:00+07:00',
+          expectedEndAt: '2026-12-28T09:14:00+07:00',
+        }),
+      },
+    ],
+  });
+  const [, row] = screen.getAllByRole('row');
+  expect(row).toHaveTextContent('완료');
+  expect(row).toHaveTextContent('실제12.28 09:08 ~ 09:14');
+  expect(row).toHaveTextContent('12.28 완료');
+  expect(row).not.toHaveTextContent('지연');
+});
+
+it('접으면 표를 숨기고 경고는 품목 코드와 함께 제목 줄에 남긴다', async () => {
+  show();
+  await userEvent.click(screen.getByRole('button', { name: '접기' }));
+  expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  expect(screen.getByText('AD-1 50분 지연, AD-2 50분 지연, 교대 종료 초과')).toBeVisible();
+  expect(screen.getByRole('button', { name: '펼치기' })).toHaveAttribute('aria-expanded', 'false');
 });

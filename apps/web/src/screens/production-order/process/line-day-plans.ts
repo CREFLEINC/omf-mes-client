@@ -19,6 +19,7 @@ export interface LinePlan {
   by: string;
   itemId: number | undefined;
   itemCode: string | undefined;
+  itemName?: string;
   quantity: number;
   uomId?: number;
   planId: number | null;
@@ -69,6 +70,7 @@ export const linePlanOf = (plan: WeeklyContextPlan): LinePlan => ({
   by: plan.orderNo,
   itemId: plan.itemId,
   itemCode: plan.itemCode,
+  itemName: plan.itemName,
   quantity: plan.plannedQty,
   uomId: plan.uomId,
   planId: plan.productionPlanId,

@@ -66,7 +66,6 @@ import { inLineOrder, sameSlot, useLinePlans, type LinePlan } from './line-day-p
 import { movedOrder, reorderPlans, useLineSchedules } from './line-schedules';
 import { canOfferPostpone, isVersionConflict } from './plan-postpone';
 import { PlanSequence, type SequenceEntry } from './plan-sequence';
-import { PlanTimetable } from './plan-timetable';
 import { formatShortDate } from '../../../patterns/date-display';
 import { ItemSpec, ItemSpecEntry } from '../../../patterns/item-spec';
 import { firstShiftId, shiftHoursText, shiftOptionsKeeping, usePlanShifts } from './plan-shifts';
@@ -943,6 +942,7 @@ export const PlanStep = ({
               key: row.key,
               planId: row.productionPlanId,
               code: codeOfRow(row),
+              name: rowIdentityOf?.(row).itemName ?? boardItem?.name,
               quantity: Number(row.draft.plannedQty) || 0,
               unit: unitOf(row),
               selected: !contextPlan && selected?.key === row.key,
@@ -957,6 +957,7 @@ export const PlanStep = ({
               key: `other-${plan.planId ?? plan.by}`,
               planId: plan.planId,
               code: plan.itemCode ?? plan.by,
+              name: plan.itemName,
               quantity: plan.quantity,
               unit: plan.uomId === undefined ? '' : (contextUnitLabelOf?.(plan.uomId) ?? ''),
               selected: contextPlan !== undefined && contextPlan.productionPlanId === plan.planId,
@@ -966,7 +967,6 @@ export const PlanStep = ({
       ]
         .sort((a, b) => inLineOrder(a.order, b.order))
         .map(({ entry }) => entry);
-  const slotWhere = slotReady ? `${dotDate(slot.date)} ${planShifts.shiftName(slot.shiftId)}` : '';
   const slotShift = slotReady
     ? planShifts.shiftsOf(plantId)?.find((shift) => String(shift.id) === slot.shiftId)
     : undefined;
@@ -999,21 +999,6 @@ export const PlanStep = ({
   const selectedSchedule = selected ? scheduleOf(selected.productionPlanId) : undefined;
   const autoSetup =
     selected?.baseline?.setupMinutes == null ? (selectedSchedule?.setupMinutes ?? null) : null;
-  const sequence = slotReady && (
-    <PlanSequence
-      where={slotWhere}
-      entries={sequenceEntries}
-      failed={schedulesOfSlot.isError || othersOfSlot.isError}
-      moving={moving || postponeDisabled}
-      unsaved={rows.some((row) => row.isDirty)}
-      error={moveError?.where === moveErrorKey ? moveError.text : null}
-      onMove={(planId, step) => void movePlan(planId, step)}
-      onRetry={() => {
-        schedulesOfSlot.refetch();
-        void othersOfSlot.refetch();
-      }}
-    />
-  );
   const editDisabled = disabled || selected?.confirmed === true;
   const postponeButtonOf = (row: ProductionPlanEditorStateRow) =>
     onPostponed !== undefined && row.productionPlanId !== null && canOfferPostpone(row) ? (
@@ -1797,11 +1782,27 @@ export const PlanStep = ({
             )}
           </section>
           {slotReady && (
-            <PlanTimetable
-              where={`${lineName(slot.lineId, false)}, ${slotWhere}`}
+            <PlanSequence
+              where={[
+                `${lineName(slot.lineId, false)},`,
+                dotDate(slot.date),
+                ui.weekdays[weekdayOf(slot.date)],
+                slotShift === undefined
+                  ? planShifts.shiftName(slot.shiftId)
+                  : shiftHoursText([slotShift]),
+              ].join(' ')}
               date={slot.date}
               shift={slotShift}
               entries={sequenceEntries}
+              failed={schedulesOfSlot.isError || othersOfSlot.isError}
+              moving={moving || postponeDisabled}
+              unsaved={rows.some((row) => row.isDirty)}
+              error={moveError?.where === moveErrorKey ? moveError.text : null}
+              onMove={(planId, step) => void movePlan(planId, step)}
+              onRetry={() => {
+                schedulesOfSlot.refetch();
+                void othersOfSlot.refetch();
+              }}
             />
           )}
         </>
@@ -1861,7 +1862,6 @@ export const PlanStep = ({
                   ],
                 ]}
               />
-              {sequence}
             </>
           ) : selected === undefined ? (
             <p className="erp-wo-pick-prompt">{ui.selectPrompt}</p>
@@ -2087,7 +2087,6 @@ export const PlanStep = ({
                   </Button>
                 </div>
               )}
-              {sequence}
               {onSplit && !selected.confirmed && (
                 <>
                   {splitOpen && (
