@@ -27,7 +27,7 @@ export const integrationSync = {
       'IF-ERP-ITEM-RECV': '품목',
       'IF-ERP-BP-RECV': '거래처',
       'IF-ERP-BOM-RECV': 'BOM',
-      'IF-ERP-PO-RECV': '구매발주',
+      'IF-ERP-PO-RECV': 'P/O',
       'IF-ERP-SO-RECV': '수주',
       'IF-ERP-PRODORD-RECV': 'ERP W/O',
       'IF-WO-CLOSE-SEND': '생산 실적',

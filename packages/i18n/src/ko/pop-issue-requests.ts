@@ -14,7 +14,7 @@ export const popIssueRequests = {
     RECEIVED: '수령 완료',
   },
   line: '생산라인',
-  search: '품목, 작업지시 번호, 요청번호',
+  search: '품목, W/O 번호, 요청번호',
   list: '출고 요청 목록',
   empty: '조건에 맞는 출고 요청이 없습니다.',
   requestNo: '요청번호',

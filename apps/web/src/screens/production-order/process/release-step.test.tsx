@@ -41,17 +41,17 @@ const renderStep = (props: Partial<Parameters<typeof ReleaseStep>[0]> = {}) =>
 describe('배포 확인 단계 — 생산 창고 공장', () => {
   it('배포 작업지시 표는 작업지시 번호 대신 행 번호 · 작업일 · 교대 · 설비 · 금형 열을 둔다(사용자 지시 2026-12-03)', () => {
     renderStep();
-    const table = within(screen.getByRole('region', { name: '배포 작업지시' }));
+    const table = within(screen.getByRole('region', { name: '배포 W/O' }));
     const headers = table
       .getAllByRole('columnheader')
       .map((cell) => cell.textContent?.replace(/drag_indicator$/, ''));
     expect(headers.slice(0, 7)).toEqual(['No', '작업일', '공정', '교대', '설비', '금형', '수량']);
     const first = table.getByRole('button', { name: 'SYN-WO-1 배포 상세' }).closest('tr')!;
     expect(within(first).getAllByRole('cell')[0]).toHaveTextContent('1');
-    expect(headers).not.toContain('작업지시 번호');
+    expect(headers).not.toContain('W/O 번호');
     expect(table.getByRole('button', { name: 'SYN-WO-1 배포 상세' })).toBeVisible();
     expect(
-      within(screen.getByRole('region', { name: '선택 작업지시 배포 상세' })).getByText('SYN-WO-1'),
+      within(screen.getByRole('region', { name: '선택 W/O 배포 상세' })).getByText('SYN-WO-1'),
     ).toBeVisible();
   });
 });

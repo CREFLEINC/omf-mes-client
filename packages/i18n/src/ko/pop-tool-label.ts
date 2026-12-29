@@ -43,7 +43,7 @@ export const popToolLabel = {
   tabs: {
     label: '보기',
     unprinted: '발행 대기',
-    printed: '재발행',
+    printed: '재인쇄',
   },
   search: {
     label: '툴코드 또는 툴명',

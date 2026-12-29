@@ -389,7 +389,7 @@ const planCreateRoute = (
 
 const CODE_VALUES: Record<string, { code: string; codeName: string }[]> = {
   INSPECTION_FREQUENCY: [
-    { code: 'WORK_ORDER', codeName: '작업지시' },
+    { code: 'WORK_ORDER', codeName: 'W/O' },
     { code: 'PRODUCTION_LOT', codeName: '생산 LOT' },
   ],
   INSPECTION_FREQUENCY_INTERVAL_UOM: [

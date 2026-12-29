@@ -12,7 +12,7 @@ const STATUS_PATH = '/integration/erp-sync/tables';
 const RUN_PATH = '/integration/erp-sync/tables/IF-ERP-PO-RECV:run';
 const LIST_KEY = ['probe-list'] as const;
 
-const BEFORE = syncTable({ interfaceCode: 'IF-ERP-PO-RECV', name: '구매발주' });
+const BEFORE = syncTable({ interfaceCode: 'IF-ERP-PO-RECV', name: 'P/O' });
 const REQUESTED = { ...BEFORE, requestedAt: '2026-10-20T08:00:00Z' };
 const finished = (overrides: Partial<SyncTableStatus> = {}): SyncTableStatus => ({
   ...BEFORE,
@@ -106,7 +106,7 @@ describe('ErpRefreshButton', () => {
 
     await pass(SYNC_POLL_MS * 2);
 
-    expect(await screen.findByText('구매발주 4건을 반영했습니다.')).toBeInTheDocument();
+    expect(await screen.findByText('P/O 4건을 반영했습니다.')).toBeInTheDocument();
     expect(listReads.count).toBe(readsBefore + 1);
     expect(screen.getByRole('button', { name: 'ERP 새로고침' })).toBeEnabled();
   });

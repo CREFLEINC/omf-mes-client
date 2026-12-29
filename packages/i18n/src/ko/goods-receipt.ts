@@ -65,7 +65,7 @@ export const goodsReceipt = {
   },
   postTitle: '입고 정보',
   lineTable: {
-    title: '입하 라인',
+    title: '입하 품목',
     lineNo: '줄번호',
     item: '품목',
     receivedQty: '입하 수량',
@@ -84,7 +84,7 @@ export const goodsReceipt = {
     status: '상태',
   },
   lineSummary: {
-    label: '선택한 입하 라인',
+    label: '선택한 입하 품목',
     lineNo: '줄번호',
     item: '품목',
     receivedQty: '입하 수량',
@@ -160,7 +160,7 @@ export const goodsReceipt = {
       otherBody: '처분 판정에서 LOT 을 정상으로 되돌린 뒤 입고하세요.',
       goToIqc: 'IQC 수입검사·판정으로 이동',
     },
-    singleLineSelect: '한 번에 하나의 입하 라인만 선택할 수 있습니다.',
+    singleLineSelect: '한 번에 하나의 입하 품목만 선택할 수 있습니다.',
     autoApplied: '공장·영업일은 자동 적용됩니다.',
     qtyFromInboundLine:
       '선택한 라인의 품목·수량·단위·자재 LOT이 그대로 입고되며, 수량을 나누어 입고할 수 없습니다.',
@@ -250,7 +250,7 @@ export const goodsReceipt = {
     },
     head: {
       lot: 'LOT',
-      purchaseOrderNo: '발주번호',
+      purchaseOrderNo: 'P/O 번호',
       supplier: '공급사',
       item: '품목',
       qty: '수량',
@@ -260,8 +260,8 @@ export const goodsReceipt = {
     summary: (lot: string, qty: string, destination: string): string =>
       `${lot} · ${qty} → ${destination}`,
     loading: '입하 전표를 불러오는 중',
-    lineMissing: '이 LOT 의 입하 라인을 찾지 못했습니다. 창을 닫고 다시 조회하세요.',
+    lineMissing: '이 LOT 의 입하 품목을 찾지 못했습니다. 창을 닫고 다시 조회하세요.',
     lotTargetMissing:
-      '이 LOT 은 입하 라인의 입고 대상에 없습니다. 이미 입고했는지 확인하고, 창을 닫고 다시 조회하세요.',
+      '이 LOT 은 입하 품목의 입고 대상에 없습니다. 이미 입고했는지 확인하고, 창을 닫고 다시 조회하세요.',
   },
 } as const;

@@ -1,5 +1,5 @@
 export const popLabelPrint = {
-  title: '라벨 출력',
+  title: '라벨 인쇄',
   view: '보기',
   views: {
     material: '자재 LOT',
@@ -22,8 +22,8 @@ export const popLabelPrint = {
   warehouse: '창고',
   location: '위치',
   at: '일시',
-  unprintedEmpty: '출력할 라벨이 없습니다.',
-  printedEmpty: '선택한 기간에 출력한 라벨이 없습니다.',
+  unprintedEmpty: '인쇄할 라벨이 없습니다.',
+  printedEmpty: '선택한 기간에 인쇄한 라벨이 없습니다.',
   loadFailed: '라벨 목록을 불러오지 못했습니다.',
   printed: (count: number): string => `라벨 ${String(count)}장을 발행했습니다.`,
   stoppedAfter: (count: number): string => `라벨 ${String(count)}장 발행 후 중단되었습니다. `,

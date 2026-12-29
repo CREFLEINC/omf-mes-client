@@ -5,7 +5,7 @@ export const toolUsage: Translated<typeof ko.toolUsage> = {
   title: 'Nhập kết quả sử dụng công cụ',
 
   band: {
-    title: 'Lệnh sản xuất (W/O)',
+    title: 'W/O (W/O)',
     process: 'Công đoạn',
     item: 'Sản phẩm',
     planQty: 'SL kế hoạch',
@@ -66,8 +66,7 @@ export const toolUsage: Translated<typeof ko.toolUsage> = {
   actionReasons: {
     saving: 'Đang lưu.',
     noShot: 'Hãy nhập số nhát dập từ 1 trở lên.',
-    noEntry:
-      'Cần có lệnh sản xuất và mã nhân viên mới lưu được. Hãy vào từ màn hình Danh sách lệnh sản xuất.',
+    noEntry: 'Cần có W/O và mã nhân viên mới lưu được. Hãy vào từ màn hình Danh sách W/O.',
     offline: 'Mất kết nối nên không lưu được. Khi có kết nối lại, hãy lưu lại.',
   },
 

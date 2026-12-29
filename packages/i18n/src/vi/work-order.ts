@@ -3,25 +3,24 @@ import type { Translated } from './translated';
 
 export const workOrder: Translated<typeof ko.workOrder> = {
   editor: {
-    loading: 'Đang tải thông tin phân bổ lệnh sản xuất.',
-    failed: 'Không tải được thông tin phân bổ lệnh sản xuất.',
-    ownerMismatch: 'Đã nhận về chi tiết khác với lệnh sản xuất đã yêu cầu.',
-    staleTitle: 'Không xác nhận được lệnh sản xuất mới nhất.',
+    loading: 'Đang tải thông tin phân bổ W/O.',
+    failed: 'Không tải được thông tin phân bổ W/O.',
+    ownerMismatch: 'Đã nhận về chi tiết khác với W/O đã yêu cầu.',
+    staleTitle: 'Không xác nhận được W/O mới nhất.',
     staleDescription: 'Phần nhập chưa lưu vẫn được giữ. Hãy tra cứu lại rồi lưu.',
-    staleBlocked: 'Chưa xác nhận được lệnh sản xuất mới nhất thì chưa sửa được.',
-    changedTitle: 'Lệnh sản xuất đã bị thay đổi từ bên ngoài.',
+    staleBlocked: 'Chưa xác nhận được W/O mới nhất thì chưa sửa được.',
+    changedTitle: 'W/O đã bị thay đổi từ bên ngoài.',
     changedDescription:
       'Phần nhập chưa lưu vẫn được giữ. Hãy áp dụng nội dung mới nhất rồi sửa tiếp.',
-    changedBlocked: 'Chưa áp dụng lệnh sản xuất mới nhất thì chưa sửa được.',
-    writeOwnerMismatch:
-      'Lệnh sản xuất trong phản hồi lưu không khớp nên kết quả chưa được áp dụng.',
-    validationFailed: 'Không tải được kết quả kiểm tra lệnh sản xuất.',
-    validationBlocked: 'Chưa xem lại được kết quả kiểm tra lệnh sản xuất thì chưa sửa được.',
+    changedBlocked: 'Chưa áp dụng W/O mới nhất thì chưa sửa được.',
+    writeOwnerMismatch: 'W/O trong phản hồi lưu không khớp nên kết quả chưa được áp dụng.',
+    validationFailed: 'Không tải được kết quả kiểm tra W/O.',
+    validationBlocked: 'Chưa xem lại được kết quả kiểm tra W/O thì chưa sửa được.',
     lookup: {
       loading: 'Đang tải danh sách lựa chọn.',
       failed: 'Không tải được danh sách lựa chọn.',
       truncated: 'Chỉ hiển thị trang đầu của danh sách lựa chọn.',
-      noPlant: 'P/O không có nhà máy nên không tải được danh sách lựa chọn.',
+      noPlant: 'ERP W/O không có nhà máy nên không tải được danh sách lựa chọn.',
       workerTruncated: 'Chỉ hiển thị một phần công nhân. Hãy tìm theo mã hoặc tên công nhân.',
     },
   },
@@ -33,16 +32,16 @@ export const workOrder: Translated<typeof ko.workOrder> = {
       selectPlanLink: 'Đến triển khai · lập W/O',
       openAssignment: 'Đến phân bổ nguồn lực 4M · kiểm tra hợp lệ',
       contextPane: 'Kế hoạch sản xuất đã chọn',
-      editorPane: 'Soạn phân bổ lệnh sản xuất',
+      editorPane: 'Soạn phân bổ W/O',
       selectedHeading: (workOrderNo: string) => `W/O đã chọn — ${workOrderNo}`,
       context: (productionOrderNo: string, total: number) =>
-        `P/O ${productionOrderNo} · ${String(total)} W/O`,
-      selectWorkOrder: 'Hãy chọn lệnh sản xuất để phân bổ.',
+        `ERP W/O ${productionOrderNo} · ${String(total)} W/O`,
+      selectWorkOrder: 'Hãy chọn W/O để phân bổ.',
       selectDescription:
         'Chọn một số W/O trong danh sách để xem phân bổ nguồn lực và kết quả kiểm tra.',
-      failed: 'Không tải được màn hình phân bổ lệnh sản xuất.',
+      failed: 'Không tải được màn hình phân bổ W/O.',
       ownerMismatch: 'Đã nhận về thông tin phân bổ khác với phạm vi đã yêu cầu.',
-      stale: 'Không xác nhận được thông tin phân bổ lệnh sản xuất mới nhất.',
+      stale: 'Không xác nhận được thông tin phân bổ W/O mới nhất.',
       staleDescription: 'Phần nhập chưa lưu vẫn được giữ. Hãy tra cứu lại rồi sửa.',
       staleBlocked: 'Chưa xác nhận được thông tin phân bổ mới nhất thì chưa sửa được.',
       retry: 'Thử lại màn hình phân bổ',
@@ -63,7 +62,7 @@ export const workOrder: Translated<typeof ko.workOrder> = {
       END_BEFORE_START: 'Kết thúc kế hoạch không được sớm hơn lúc bắt đầu.',
     },
   },
-  panes: { list: 'Danh sách lệnh sản xuất' },
+  panes: { list: 'Danh sách W/O' },
   fields: {
     workOrderNo: 'Số W/O',
     operation: 'Công đoạn',
@@ -77,11 +76,11 @@ export const workOrder: Translated<typeof ko.workOrder> = {
     priorityLabel: (workOrderNo: string) => `Độ ưu tiên ${workOrderNo}`,
   },
   values: { missingOperation: 'Không có tên hiển thị công đoạn' },
-  loading: 'Đang tải danh sách lệnh sản xuất.',
+  loading: 'Đang tải danh sách W/O.',
   empty: {
-    title: 'Không có lệnh sản xuất để hiển thị',
+    title: 'Không có W/O để hiển thị',
     description: 'Hãy chọn kế hoạch sản xuất hoặc đổi điều kiện tra cứu rồi xem lại.',
-    beyondTitle: 'Trang hiện tại không có lệnh sản xuất để hiển thị',
+    beyondTitle: 'Trang hiện tại không có W/O để hiển thị',
     beyondDescription: 'Hãy về trang đầu hoặc trang trước rồi xem lại.',
   },
   page: {
@@ -89,9 +88,9 @@ export const workOrder: Translated<typeof ko.workOrder> = {
       `${String(start)}–${String(end)} / tổng ${String(total)} mục`,
     total: (total: number) => `Tổng ${String(total)} mục`,
   },
-  assignmentPageNav: { label: 'Chuyển trang lệnh sản xuất', prev: 'Trước', next: 'Sau' },
+  assignmentPageNav: { label: 'Chuyển trang W/O', prev: 'Trước', next: 'Sau' },
   pageNav: {
-    label: 'Chuyển trang lệnh sản xuất',
+    label: 'Chuyển trang W/O',
     first: 'Trang đầu',
     previous: 'Trang trước',
     next: 'Trang sau',
@@ -116,23 +115,23 @@ export const workOrder: Translated<typeof ko.workOrder> = {
     },
     checkState: { checked: 'Không có vấn đề', skipped: 'Không áp dụng' },
 
-    panes: { validation: 'Kiểm tra lệnh sản xuất' },
+    panes: { validation: 'Kiểm tra W/O' },
     fields: { severity: 'Mức', message: 'Nội dung' },
-    loading: 'Đang tải kết quả kiểm tra lệnh sản xuất.',
-    refreshing: 'Đang làm mới kết quả kiểm tra lệnh sản xuất.',
+    loading: 'Đang tải kết quả kiểm tra W/O.',
+    refreshing: 'Đang làm mới kết quả kiểm tra W/O.',
     severity: { block: 'Chặn', warning: 'Cảnh báo' },
     summary: { blocked: 'Kiểm tra chặn', warning: 'Kiểm tra cảnh báo', passed: 'Kiểm tra đạt' },
     empty: {
-      notSelectedTitle: 'Hãy chọn lệnh sản xuất để kiểm tra.',
-      notSelectedDescription: 'Chọn một lệnh sản xuất trong danh sách để xem kết quả kiểm tra.',
+      notSelectedTitle: 'Hãy chọn W/O để kiểm tra.',
+      notSelectedDescription: 'Chọn một W/O trong danh sách để xem kết quả kiểm tra.',
       missingTitle: 'Không tải được kết quả kiểm tra.',
       missingDescription: 'Hãy chọn lại hoặc làm mới trang để xem.',
       noFindingsTitle: 'Không có mục kiểm tra nào.',
-      noFindingsDescription: 'Lệnh sản xuất hiện tại không có kết quả kiểm tra nào để xem.',
+      noFindingsDescription: 'W/O hiện tại không có kết quả kiểm tra nào để xem.',
     },
   },
   resourcePane: {
-    pane: 'Phân bổ nguồn lực lệnh sản xuất',
+    pane: 'Phân bổ nguồn lực W/O',
     heading: 'Phân bổ nguồn lực 4M',
     warning: 'Mỗi loại nguồn lực chỉ phân bổ được một. Cần thêm thì hãy tách W/O.',
     placeholder: 'Hãy chọn',
@@ -180,13 +179,12 @@ export const workOrder: Translated<typeof ko.workOrder> = {
     materialInfo:
       'Khi chọn dây chuyền, hệ thống điền vị trí mặc định của dây chuyền đó. Vị trí mặc định của dây chuyền được đặt ở Quản lý dây chuyền sản xuất.',
     empty: {
-      notSelectedTitle: 'Hãy chọn lệnh sản xuất để phân bổ nguồn lực.',
-      notSelectedDescription:
-        'Chọn một lệnh sản xuất trong danh sách để xem nội dung phân bổ nguồn lực.',
+      notSelectedTitle: 'Hãy chọn W/O để phân bổ nguồn lực.',
+      notSelectedDescription: 'Chọn một W/O trong danh sách để xem nội dung phân bổ nguồn lực.',
     },
   },
   planFieldsPane: {
-    pane: 'Trường kế hoạch của lệnh sản xuất',
+    pane: 'Trường kế hoạch của W/O',
     heading: 'Kế hoạch',
     fields: {
       plannedStartAtLocal: 'Bắt đầu theo kế hoạch',
@@ -196,8 +194,8 @@ export const workOrder: Translated<typeof ko.workOrder> = {
     warning:
       'Giờ bắt đầu và kết thúc theo kế hoạch là giờ nhà máy. Hệ thống điền theo ngày kế hoạch và ca kế hoạch (không chọn ca thì là cả ngày làm việc); công việc kéo dài nhiều ngày có thể sửa trực tiếp.',
     empty: {
-      notSelectedTitle: 'Hãy chọn lệnh sản xuất để xem kế hoạch.',
-      notSelectedDescription: 'Chọn một lệnh sản xuất trong danh sách để xem thông tin kế hoạch.',
+      notSelectedTitle: 'Hãy chọn W/O để xem kế hoạch.',
+      notSelectedDescription: 'Chọn một W/O trong danh sách để xem thông tin kế hoạch.',
     },
   },
   assignmentActions: {

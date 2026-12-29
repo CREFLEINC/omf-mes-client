@@ -6,7 +6,7 @@ export const documentProgress = {
     detail: '선택한 전표',
   },
   documentTypes: {
-    PURCHASE_ORDER: '발주',
+    PURCHASE_ORDER: 'P/O',
     INBOUND_RECEIPT: '입하',
     GOODS_RECEIPT: '입고',
     MATERIAL_ISSUE_REQUEST: '출고 요청',

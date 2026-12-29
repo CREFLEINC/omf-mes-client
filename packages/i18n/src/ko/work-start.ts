@@ -1,7 +1,7 @@
 import { named } from '../named';
 
 export const workStart = {
-  title: '작업지시 목록',
+  title: 'W/O 목록',
 
   worker: {
     title: '작업자',
@@ -13,7 +13,7 @@ export const workStart = {
     cancel: '취소',
     checking: '확인 중',
     empty: '사번이 입력되지 않았습니다.',
-    emptyHint: '사번을 입력해야 작업지시를 선택할 수 있습니다.',
+    emptyHint: '사번을 입력해야 W/O를 선택할 수 있습니다.',
     open: '사번 입력',
     dialogTitle: '사번 입력',
 
@@ -37,19 +37,19 @@ export const workStart = {
     duplicate: '이미 등록된 작업자입니다.',
     otherPlant: '다른 공장 작업자는 추가할 수 없습니다.',
     failed: '작업자를 변경하지 못했습니다. 다시 시도해 주세요.',
-    loadFailed: '작업자를 불러오지 못했습니다. 작업지시를 다시 선택해 주세요.',
+    loadFailed: '작업자를 불러오지 못했습니다. W/O를 다시 선택해 주세요.',
     unknown: '이름 미등록',
     added: (workerNo: string): string => `부 작업자를 추가했습니다 (사번 ${workerNo}).`,
   },
 
   list: {
-    title: '작업지시',
-    kindLabel: '작업지시 보기',
+    title: 'W/O',
+    kindLabel: 'W/O 보기',
     kindAll: '전체',
     kindEmergency: '긴급',
-    emergencyScope: '모든 설비의 긴급 작업지시입니다.',
-    emergencyEmpty: '긴급 작업지시가 없습니다.',
-    emergencyEmptyHint: '긴급 작업지시는 관리웹 긴급 작업지시 발행 메뉴에서 발행합니다.',
+    emergencyScope: '모든 설비의 긴급 W/O입니다.',
+    emergencyEmpty: '긴급 W/O가 없습니다.',
+    emergencyEmptyHint: '긴급 W/O는 관리웹 긴급 W/O 발행 메뉴에서 발행합니다.',
     equipmentLabel: '설비',
     defaultOption: (equipment: string): string => `기본 설비: ${equipment}`,
     allOption: '전체 설비',
@@ -57,7 +57,7 @@ export const workStart = {
     scopeEquipmentUnknown: '단말 설비',
 
     select: (workOrderNo: string): string => `${workOrderNo} 선택`,
-    caption: '진행할 수 있는 작업지시',
+    caption: '진행할 수 있는 W/O',
 
     status: {
       released: '대기',
@@ -75,12 +75,12 @@ export const workStart = {
     progress: (good: string, order: string, uom: string | null): string =>
       `${good} / ${order}${uom === null ? '' : ` ${uom}`}`,
 
-    empty: (equipment: string): string => `${equipment}에 배포된 작업지시가 없습니다.`,
-    emptyHint: '설비에서 전체 설비를 선택하면 다른 설비의 작업지시가 표시됩니다.',
-    emptyOther: (equipment: string): string => `${equipment}에 배포된 작업지시가 없습니다.`,
-    emptyAll: '진행할 수 있는 작업지시가 없습니다.',
-    loading: '작업지시를 불러오는 중입니다.',
-    loadError: '작업지시를 불러오지 못했습니다. 다시 시도해 주세요.',
+    empty: (equipment: string): string => `${equipment}에 배포된 W/O가 없습니다.`,
+    emptyHint: '설비에서 전체 설비를 선택하면 다른 설비의 W/O가 표시됩니다.',
+    emptyOther: (equipment: string): string => `${equipment}에 배포된 W/O가 없습니다.`,
+    emptyAll: '진행할 수 있는 W/O가 없습니다.',
+    loading: 'W/O를 불러오는 중입니다.',
+    loadError: 'W/O를 불러오지 못했습니다. 다시 시도해 주세요.',
     retry: '다시 시도',
 
     equipmentUnknown:
@@ -92,23 +92,23 @@ export const workStart = {
   },
 
   selection: {
-    title: '선택한 작업지시',
-    workOrder: '작업지시',
+    title: '선택한 W/O',
+    workOrder: 'W/O',
     remaining: '잔량',
     process: '공정',
     plannedStart: '계획 시작일시',
     equipment: '설비',
-    emptyTitle: '작업지시를 선택하세요',
-    emptyHint: '왼쪽 목록에서 시작할 작업지시를 선택해 주세요.',
+    emptyTitle: 'W/O를 선택하세요',
+    emptyHint: '왼쪽 목록에서 시작할 W/O를 선택해 주세요.',
     terminalEquipment: '이 단말 설비',
-    assignedEquipment: '작업지시 지정 설비',
+    assignedEquipment: 'W/O 지정 설비',
     releasedAt: '발행일시',
     bypassTitle: '배정 없음, 점검 통제 우회',
     bypassTitleAssigned: '점검 통제 우회',
-    bypassBody: '긴급 작업지시는 배정과 작업 전 점검 없이 진행합니다.',
+    bypassBody: '긴급 W/O는 배정과 작업 전 점검 없이 진행합니다.',
 
     otherEquipment: (equipment: string): string =>
-      `이 작업지시의 계획 설비는 ${equipment}입니다. 이 설비에서 시작할 수 있습니다.`,
+      `이 W/O의 계획 설비는 ${equipment}입니다. 이 설비에서 시작할 수 있습니다.`,
     shiftMismatch: (shift: string, range: string): string =>
       `계획 시간이 ${shift} 교대 시간(${range})과 맞지 않습니다. 작업 시간을 확인해 주세요.`,
   },
@@ -126,16 +126,16 @@ export const workStart = {
   },
 
   previousWorkOrder: {
-    title: (workOrderNo: string): string => `앞 작업지시 마감 ${workOrderNo}`,
-    lead: '앞 작업지시를 먼저 마감하세요. 마감하면 선택한 작업이 시작됩니다.',
+    title: (workOrderNo: string): string => `앞 W/O 마감 ${workOrderNo}`,
+    lead: '앞 W/O를 먼저 마감하세요. 마감하면 선택한 작업이 시작됩니다.',
     confirm: '마감하고 작업 시작',
     startAnyway: '마감하지 않고 작업 시작',
-    closed: (workOrderNo: string): string => `${workOrderNo} 작업지시를 마감했습니다.`,
-    openTitle: '앞 작업지시 확인',
+    closed: (workOrderNo: string): string => `${workOrderNo} W/O를 마감했습니다.`,
+    openTitle: '앞 W/O 확인',
     notAllowed: (workOrderNo: string): string =>
-      `같은 설비의 앞 작업지시 ${workOrderNo}가 아직 마감되지 않았습니다. 이 단말에서는 마감할 수 없으니 관리자에게 알려 주세요.`,
+      `같은 설비의 앞 W/O ${workOrderNo}가 아직 마감되지 않았습니다. 이 단말에서는 마감할 수 없으니 관리자에게 알려 주세요.`,
     pendingResults: (workOrderNo: string): string =>
-      `앞 작업지시 ${workOrderNo}에 아직 전송되지 않은 실적이 있어 마감할 수 없습니다. 그 작업지시를 열어 실적을 전송한 뒤 마감해 주세요.`,
+      `앞 W/O ${workOrderNo}에 아직 전송되지 않은 실적이 있어 마감할 수 없습니다. 그 W/O를 열어 실적을 전송한 뒤 마감해 주세요.`,
   },
 
   shiftWarning: {
@@ -148,8 +148,8 @@ export const workStart = {
     titleEquipment: '계획 설비 확인',
     titleLine: '생산라인 확인',
     otherEquipment: (equipment: string): string => `계획 설비는 ${equipment}입니다.`,
-    otherEquipmentUnnamed: '다른 설비에 계획된 작업지시입니다.',
-    otherLine: '다른 생산라인에 계획된 작업지시입니다.',
+    otherEquipmentUnnamed: '다른 설비에 계획된 W/O입니다.',
+    otherLine: '다른 생산라인에 계획된 W/O입니다.',
     question: (equipment: string): string => `이 단말의 설비 ${equipment}에서 작업을 시작할까요?`,
     questionHere: '이 단말에서 작업을 시작할까요?',
     confirm: '작업 시작',
@@ -164,7 +164,7 @@ export const workStart = {
 
   remaining: {
     worker: '사번을 입력해 주세요',
-    select: '작업지시를 선택해 주세요',
+    select: 'W/O를 선택해 주세요',
     ready: '작업을 시작할 수 있습니다',
     resume: '중단한 작업을 재개할 수 있습니다',
     continue: '진행 중인 작업을 이어서 할 수 있습니다',
@@ -183,9 +183,9 @@ export const workStart = {
     deniedProcess: (processName: string): string =>
       `${processName} 작업 시작 권한이 단말에 등록되지 않아 진행할 수 없습니다. 관리자에게 단말 사용 공정 등록을 요청해 주세요`,
     notStartedElsewhere:
-      '시작 전인 작업지시입니다. 작업 시작 권한이 있는 단말에서 시작하면 이 단말에서 이어서 할 수 있습니다',
+      '시작 전인 W/O입니다. 작업 시작 권한이 있는 단말에서 시작하면 이 단말에서 이어서 할 수 있습니다',
     heldElsewhere:
-      '중단된 작업지시입니다. 작업 시작 권한이 있는 단말에서 재개하면 이 단말에서 이어서 할 수 있습니다',
+      '중단된 W/O입니다. 작업 시작 권한이 있는 단말에서 재개하면 이 단말에서 이어서 할 수 있습니다',
     unavailable: '단말 권한을 확인하지 못했습니다. 다시 확인해 주세요',
     retry: '다시 확인',
 
@@ -193,18 +193,18 @@ export const workStart = {
   },
 
   closing: {
-    fulfilled: '이 작업지시는 실적 등록이 완료되었습니다. 관리웹에서 마감해 주세요.',
+    fulfilled: '이 W/O는 실적 등록이 완료되었습니다. 관리웹에서 마감해 주세요.',
     fulfilledWithOpenSession:
-      '실적 등록이 완료되었지만 진행 중인 작업이 있습니다. 진행 중인 작업을 완료한 후 관리웹에서 작업지시를 마감해 주세요.',
+      '실적 등록이 완료되었지만 진행 중인 작업이 있습니다. 진행 중인 작업을 완료한 후 관리웹에서 W/O를 마감해 주세요.',
     fulfilledHere: (screen: string): string =>
-      `이 작업지시는 실적 등록이 완료되었습니다. ${screen} 화면에서 작업지시를 마감해 주세요.`,
+      `이 W/O는 실적 등록이 완료되었습니다. ${screen} 화면에서 W/O를 마감해 주세요.`,
     fulfilledHereWithOpenSession: (screen: string): string =>
-      `실적 등록이 완료되었지만 진행 중인 작업이 있습니다. 진행 중인 작업을 완료한 후 ${screen} 화면에서 작업지시를 마감해 주세요.`,
+      `실적 등록이 완료되었지만 진행 중인 작업이 있습니다. 진행 중인 작업을 완료한 후 ${screen} 화면에서 W/O를 마감해 주세요.`,
   },
 
   resume: {
     sessionNotFound: '중단한 작업 기록을 찾지 못해 재개할 수 없습니다. 관리자에게 문의해 주세요',
-    sessionLookupFailed: '진행 중인 작업을 확인하지 못했습니다. 작업지시를 다시 선택해 주세요',
+    sessionLookupFailed: '진행 중인 작업을 확인하지 못했습니다. W/O를 다시 선택해 주세요',
     checking: '진행 중인 작업을 확인하는 중입니다',
   },
 
@@ -212,7 +212,7 @@ export const workStart = {
     started: (workOrderNo: string): string => `${workOrderNo} 작업을 시작했습니다.`,
     resumed: (workOrderNo: string): string => `${workOrderNo} 작업을 재개했습니다.`,
     restarted: (workOrderNo: string): string => `${workOrderNo} 작업을 다시 시작했습니다.`,
-    conflict: '작업지시 상태가 변경되었습니다. 목록을 다시 불러옵니다.',
+    conflict: 'W/O 상태가 변경되었습니다. 목록을 다시 불러옵니다.',
     notOpened: '점검 결과는 기록되었지만 작업이 시작되지 않았습니다. 작업 시작을 다시 눌러 주세요.',
     startFailed: '작업을 시작하지 못했습니다. 연결을 확인하고 다시 눌러 주세요.',
     resumeFailed: '작업을 재개하지 못했습니다. 연결을 확인하고 다시 눌러 주세요.',

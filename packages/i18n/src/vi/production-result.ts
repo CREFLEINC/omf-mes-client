@@ -21,7 +21,7 @@ export const productionResult: Translated<typeof ko.productionResult> = {
         confirm: 'Nạp thêm',
         cancel: 'Hủy',
       },
-      workOrderProgress: 'Tiến độ toàn lệnh',
+      workOrderProgress: 'Tiến độ toàn W/O',
       stepsLabel: 'Các bước làm LOT',
       inputTitle: 'Nhập kết quả',
       lotStep: (round: number, label: string): string => `LOT ${String(round)} ${label}`,
@@ -32,26 +32,23 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       planReachedAddLot: 'Đã đạt số lượng kế hoạch. Nếu muốn sản xuất thêm, hãy thêm LOT.',
       addLot: 'Thêm LOT',
       planReachedNoLot:
-        'Đã đạt số lượng lệnh và không còn LOT có thể sản xuất. Chỉ có thể đóng lệnh sản xuất hoặc đăng ký lỗi.',
-      finishedNoLot:
-        'Không còn LOT có thể sản xuất. Chỉ có thể đóng lệnh sản xuất hoặc đăng ký lỗi.',
-      noWorkOrder: 'Chưa chỉ định lệnh sản xuất.',
-      noWorkOrderHint: 'Vui lòng chọn lệnh ở danh sách lệnh sản xuất.',
-      planReached: 'Đã đạt số lượng lệnh. Có thể đóng lệnh sản xuất.',
+        'Đã đạt số lượng W/O và không còn LOT có thể sản xuất. Chỉ có thể đóng W/O hoặc đăng ký lỗi.',
+      finishedNoLot: 'Không còn LOT có thể sản xuất. Chỉ có thể đóng W/O hoặc đăng ký lỗi.',
+      noWorkOrder: 'Chưa chỉ định W/O.',
+      noWorkOrderHint: 'Vui lòng chọn W/O ở danh sách W/O.',
+      planReached: 'Đã đạt số lượng W/O. Có thể đóng W/O.',
       printerNone: 'Chưa kết nối máy in',
       printerUnknown: 'Không xác định máy in',
-      closed: 'Đã hoàn tất đóng lệnh sản xuất.',
+      closed: 'Đã hoàn tất đóng W/O.',
       resultOnly: {
         title: 'Đã nhập xong kết quả',
         body: 'Thiết bị này chỉ nhập kết quả. Quét nạp vật tư được thực hiện ở thiết bị nạp vật tư.',
       },
     },
     next: {
-      noWorkOrder:
-        'Chưa chỉ định lệnh sản xuất. Vui lòng chọn lệnh sản xuất ở danh sách lệnh sản xuất',
+      noWorkOrder: 'Chưa chỉ định W/O. Vui lòng chọn W/O ở danh sách W/O',
       noWorker: 'Vui lòng nhập mã nhân viên',
-      notStarted:
-        'Chỉ nhập kết quả cho lệnh sản xuất đã bắt đầu công việc. Hãy bắt đầu công việc trước',
+      notStarted: 'Chỉ nhập kết quả cho W/O đã bắt đầu công việc. Hãy bắt đầu công việc trước',
       queued: 'Đã lưu kết quả trên máy trạm. Khi có kết nối sẽ gửi và phát hành nhãn LOT',
       saving: 'Đang lưu kết quả',
       issuing: 'Đang phát hành nhãn LOT',
@@ -197,7 +194,7 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       noAllocation:
         'LOT này chưa có kết quả đã lưu nên không đóng được. Vui lòng lưu kết quả trước.',
       workOrderClosed:
-        'Lệnh sản xuất này đã đóng nên không đóng LOT thiếu được. Lệnh đã đóng không mở lại được và cũng không sửa số lượng được, vui lòng báo quản trị viên.',
+        'W/O này đã đóng nên không đóng LOT thiếu được. W/O đã đóng không mở lại được và cũng không sửa số lượng được, vui lòng báo quản trị viên.',
     },
     overCheck: {
       title: 'Vượt số lượng chỉ thị',
@@ -341,10 +338,10 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       },
     },
     woClose: {
-      button: 'Đóng lệnh sản xuất',
-      title: (workOrderNo: string): string => `Đóng lệnh sản xuất ${workOrderNo}`,
-      loading: 'Đang kiểm tra lệnh sản xuất cần đóng.',
-      loadFailed: 'Không tải được lệnh sản xuất. Vui lòng kiểm tra kết nối rồi bấm «Thử lại».',
+      button: 'Đóng W/O',
+      title: (workOrderNo: string): string => `Đóng W/O ${workOrderNo}`,
+      loading: 'Đang kiểm tra W/O cần đóng.',
+      loadFailed: 'Không tải được W/O. Vui lòng kiểm tra kết nối rồi bấm «Thử lại».',
       fields: {
         orderQty: 'Số lượng lệnh',
         goodQty: 'Lũy kế đạt',
@@ -392,7 +389,7 @@ export const productionResult: Translated<typeof ko.productionResult> = {
           `LOT đã đủ ${size}. Hãy in nhãn ở phần nhập kết quả trước rồi mới đóng.`,
         shortage: 'Vật tư đã đưa vào không đủ nên không lưu được số lượng này.',
         changed: 'Trạng thái LOT vừa thay đổi. Hãy kiểm tra số lượng rồi đóng lại.',
-        savedNotClosed: 'Đã lưu số lượng nhưng chưa đóng lệnh sản xuất. Hãy kiểm tra rồi đóng lại.',
+        savedNotClosed: 'Đã lưu số lượng nhưng chưa đóng W/O. Hãy kiểm tra rồi đóng lại.',
       },
       judgmentMissing:
         'Không tải được đánh giá nên chưa đóng được. Vui lòng kiểm tra kết nối rồi bấm «Thử lại».',
@@ -402,7 +399,7 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       uncheckedLots: (count: number): string =>
         `Còn ${String(count)} LOT chưa hoàn thành chưa kiểm tra được. Dù đóng, các LOT đó vẫn giữ nguyên trạng thái.`,
       sessions: {
-        checking: 'Đang kiểm tra phiên làm việc của lệnh sản xuất này.',
+        checking: 'Đang kiểm tra phiên làm việc của W/O này.',
         loadFailed:
           'Không kiểm tra được phiên làm việc. Vui lòng kiểm tra kết nối rồi bấm «Thử lại».',
         blocked:
@@ -425,25 +422,24 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       endNotFound:
         'Không tìm thấy phiên làm việc của máy này nên chưa đóng. Có thể đã kết thúc rồi, vui lòng đóng cửa sổ và mở lại.',
       endedButNotClosed:
-        'Phiên làm việc của máy này đã kết thúc nhưng lệnh sản xuất chưa được đóng. Vui lòng xem lý do bên dưới rồi bấm lại.',
+        'Phiên làm việc của máy này đã kết thúc nhưng W/O chưa được đóng. Vui lòng xem lý do bên dưới rồi bấm lại.',
       cancel: 'Hủy',
       confirm: 'Đóng',
       done: (workOrderNo: string): string =>
-        `Đã đóng ${workOrderNo}. Quay lại màn hình danh sách lệnh sản xuất.`,
+        `Đã đóng ${workOrderNo}. Quay lại màn hình danh sách W/O.`,
       blocked: {
         denied: (webMenu: string, terminalMenu: string): string =>
-          `Máy này không được phép đóng lệnh sản xuất. Vui lòng đóng ở ${webMenu} trên Web quản trị, hoặc nhờ quản trị viên bật «Đóng lệnh sản xuất» ở ${terminalMenu}.`,
+          `Máy này không được phép đóng W/O. Vui lòng đóng ở ${webMenu} trên Web quản trị, hoặc nhờ quản trị viên bật «Đóng W/O» ở ${terminalMenu}.`,
         checking: 'Đang kiểm tra quyền đóng của máy này.',
         unavailable:
           'Chưa kiểm tra được quyền đóng của máy này. Vui lòng kiểm tra kết nối rồi mở lại màn hình.',
         offline: 'Mất kết nối nên không đóng được. Vui lòng kiểm tra kết nối rồi bấm lại.',
         pending: (count: number): string =>
           `Còn ${String(count)} kết quả chưa gửi. Vui lòng đóng sau khi đã gửi hết kết quả.`,
-        status:
-          'Lệnh sản xuất này chưa bắt đầu làm nên chưa đóng được. Chỉ đóng được lệnh đã bắt đầu làm.',
+        status: 'W/O này chưa bắt đầu làm nên chưa đóng được. Chỉ đóng được W/O đã bắt đầu làm.',
         unidentified:
           'Chưa xác định được máy hoặc công đoạn nên chưa đóng được. Vui lòng nhờ quản trị viên kiểm tra đăng ký máy và ánh xạ công đoạn.',
-        cancelled: 'Lệnh sản xuất đã hủy thì không đóng được.',
+        cancelled: 'W/O đã hủy thì không đóng được.',
       },
       endFailed:
         'Không kết thúc được phiên làm việc của máy này nên chưa đóng. Vui lòng kiểm tra kết nối rồi bấm lại.',
@@ -481,8 +477,8 @@ export const productionResult: Translated<typeof ko.productionResult> = {
   },
   purge: {
     lots: 'LOT nhựa',
-    lotsHint: 'LOT vật tư xuất cho lệnh này',
-    lotsEmpty: 'Không có LOT vật tư xuất cho lệnh này',
+    lotsHint: 'LOT vật tư xuất cho W/O này',
+    lotsEmpty: 'Không có LOT vật tư xuất cho W/O này',
     lotsFailed: 'Không tải được LOT vật tư',
     left: (qty: string, uom: string): string => `Còn lại ${qty} ${uom}`,
     entry: 'Nhập xả nhựa',
@@ -494,7 +490,7 @@ export const productionResult: Translated<typeof ko.productionResult> = {
     keypadTarget: 'Lượng xả nhựa',
     submit: 'Đăng ký xả nhựa',
     saved: 'Đã đăng ký xả nhựa',
-    history: 'Xả nhựa của lệnh này',
+    history: 'Xả nhựa của W/O này',
     historyEmpty: 'Chưa có xả nhựa',
     historyFailed: 'Không tải được lịch sử xả nhựa',
     total: (qty: string, uom: string): string => `Tổng ${qty} ${uom}`,
@@ -509,16 +505,16 @@ export const productionResult: Translated<typeof ko.productionResult> = {
     cancelKeep: 'Đóng',
     errors: {
       exceeded: (qty: string): string => `Vượt lượng còn lại. Có thể xả nhựa tối đa ${qty}.`,
-      locked: 'Lệnh đã đóng hoặc xả nhựa đã bị hủy nên không xử lý được.',
+      locked: 'W/O đã đóng hoặc xả nhựa đã bị hủy nên không xử lý được.',
     },
   },
   entry: {
-    workOrderLabel: 'Lệnh sản xuất',
+    workOrderLabel: 'W/O',
     itemLabel: 'Mặt hàng',
     workerLabel: 'Mã nhân viên',
     missingWorkOrder:
-      'Chưa nhận được lệnh sản xuất nên không đăng ký được kết quả. Vui lòng chọn lệnh sản xuất ở màn hình danh sách lệnh sản xuất rồi vào lại.',
-    loadFailed: 'Không tải được lệnh sản xuất.',
+      'Chưa nhận được W/O nên không đăng ký được kết quả. Vui lòng chọn W/O ở màn hình danh sách W/O rồi vào lại.',
+    loadFailed: 'Không tải được W/O.',
   },
   gate: {
     checking: 'Đang kiểm tra quyền nhập kết quả.',
@@ -537,7 +533,7 @@ export const productionResult: Translated<typeof ko.productionResult> = {
     itemLabel: 'Thành phẩm',
     change: 'Đổi',
     select: 'Chọn',
-    empty: 'Lệnh sản xuất này không có LOT đối tượng.',
+    empty: 'W/O này không có LOT đối tượng.',
     loadFailed: 'Không tải được LOT đối tượng.',
   },
   quantity: {
@@ -550,8 +546,7 @@ export const productionResult: Translated<typeof ko.productionResult> = {
   overrun: {
     notice: (over: string, remaining: string) =>
       `Nhiều hơn số còn lại ${remaining} là ${over}. Vẫn có thể đăng ký sản xuất vượt.`,
-    noticeNoRemaining:
-      'Lệnh sản xuất này không còn số lượng còn lại. Vẫn có thể đăng ký sản xuất vượt.',
+    noticeNoRemaining: 'W/O này không còn số lượng còn lại. Vẫn có thể đăng ký sản xuất vượt.',
     lotExcess: (over: string, planned: string) =>
       `Nhiều hơn cỡ LOT ${planned} là ${over}. Hãy sửa số lượng hoặc đổi cỡ LOT.`,
     achieved: 'Đã đạt số lượng lệnh',

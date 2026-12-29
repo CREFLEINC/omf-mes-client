@@ -118,14 +118,14 @@ export const productionPlan = {
 
   resultPageNav: { label: '전개된 W/O 쪽 이동', first: '첫 쪽', prev: '이전', next: '다음' },
   result: {
-    pane: '전개된 작업지시',
+    pane: '전개된 W/O',
     heading: (planName: string): string => `${planName} 전개 결과`,
     fallbackPlanName: (productionPlanId: number): string => `생산계획 ${String(productionPlanId)}`,
     loading: '전개 결과를 불러오는 중',
     loadFailed: '전개 결과를 불러오지 못했습니다.',
     ownerMismatch: '다른 계획의 전개 결과가 반환되었습니다.',
     retry: '다시 시도',
-    empty: '생성된 작업지시가 없습니다.',
+    empty: '생성된 W/O가 없습니다.',
     columns: {
       workOrderNo: 'W/O 번호',
       operation: '공정',
@@ -147,7 +147,7 @@ export const productionPlan = {
 
   screen: {
     unselected: 'ERP W/O를 먼저 선택하세요.',
-    openProductionOrders: '작업지시 목록으로 이동',
+    openProductionOrders: 'W/O 목록으로 이동',
     loading: 'ERP W/O를 불러오는 중',
     ownerMismatch: '요청한 ERP W/O와 다른 상세가 반환되었습니다.',
     loadFailed: 'ERP W/O를 불러오지 못했습니다.',

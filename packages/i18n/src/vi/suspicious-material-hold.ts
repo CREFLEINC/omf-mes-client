@@ -151,10 +151,9 @@ export const suspiciousMaterialHold: Translated<typeof ko.suspiciousMaterialHold
     affectedCount: (count: number): string => `Tổng ${String(count)}`,
     columns: {
       lotNo: 'Số LOT sản xuất',
-      workOrderNo: 'Số lệnh sản xuất',
+      workOrderNo: 'Số W/O',
       statusCode: 'Trạng thái',
     },
-    estimateNote:
-      'LOT được tra cứu theo lệnh sản xuất. Có thể khác với LOT thực tế đã dùng vật tư.',
+    estimateNote: 'LOT được tra cứu theo W/O. Có thể khác với LOT thực tế đã dùng vật tư.',
   },
 };

@@ -3,18 +3,18 @@ import type { Translated } from './translated';
 
 export const reworkResultRegister: Translated<typeof ko.reworkResultRegister> = {
   title: 'Đăng ký kết quả làm lại',
-  workOrders: 'Lệnh sản xuất làm lại',
-  empty: 'Không có lệnh sản xuất làm lại cần tiến hành.',
+  workOrders: 'W/O làm lại',
+  empty: 'Không có W/O làm lại cần tiến hành.',
   loadError: 'Không tải được thông tin làm lại.',
   selectWorkOrder: 'Hãy chọn W/O làm lại.',
-  pickTitle: 'Hãy chọn lệnh sản xuất làm lại',
+  pickTitle: 'Hãy chọn W/O làm lại',
   pickHint: 'Chọn ở danh sách bên trái để nhập kết quả.',
 
   workOrderUnknown: 'W/O —',
 
   workerLabel: (workerNo: string): string => `Mã nhân viên ${workerNo}`,
   workerUnknown: 'Mã nhân viên —',
-  pageNav: 'Chuyển trang danh sách lệnh sản xuất làm lại',
+  pageNav: 'Chuyển trang danh sách W/O làm lại',
   list: {
     item: 'Mặt hàng',
     qty: 'Số lượng',
@@ -109,9 +109,9 @@ export const reworkResultRegister: Translated<typeof ko.reworkResultRegister> = 
   queueError: 'Không lưu được kết quả vào máy trạm. Hãy thử lại.',
   rejected: 'Máy chủ không nhận kết quả.',
   rejectedHint:
-    'Hãy kiểm tra số lượng đã nhập và lệnh sản xuất đã chọn rồi lưu lại. Nếu lặp lại, hãy báo quản trị viên.',
+    'Hãy kiểm tra số lượng đã nhập và W/O đã chọn rồi lưu lại. Nếu lặp lại, hãy báo quản trị viên.',
   gateUnidentified:
-    'Chưa xác nhận được máy hoặc công đoạn của lệnh sản xuất đã chọn nên không lưu được. Hãy mở lại màn hình rồi chọn lại lệnh sản xuất.',
+    'Chưa xác nhận được máy hoặc công đoạn của W/O đã chọn nên không lưu được. Hãy mở lại màn hình rồi chọn lại W/O.',
   gateChecking: 'Đang kiểm tra chức năng máy trạm.',
   gateUnavailable: 'Không kiểm tra được chức năng máy trạm nên không lưu được.',
   pending: (count: number) => `Chờ gửi ${count} mục`,

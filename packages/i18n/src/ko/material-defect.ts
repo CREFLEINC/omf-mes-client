@@ -72,12 +72,12 @@ export const materialDefect = {
     heading: '영향 생산 LOT',
     caption: '영향 생산 LOT 목록',
     estimate:
-      '작업지시 기준 추정입니다. 이 자재가 투입된 작업지시의 생산 LOT 전체라 실제 사용된 LOT보다 많을 수 있습니다.',
+      'W/O 기준 추정입니다. 이 자재가 투입된 W/O의 생산 LOT 전체라 실제 사용된 LOT보다 많을 수 있습니다.',
     genealogy:
-      '투입 시각 기준 추정입니다. 같은 작업지시에서 같은 자재의 다음 LOT을 투입하기 전까지 생산한 LOT입니다.',
-    none: '이 자재가 투입된 작업지시가 없습니다.',
+      '투입 시각 기준 추정입니다. 같은 W/O에서 같은 자재의 다음 LOT을 투입하기 전까지 생산한 LOT입니다.',
+    none: '이 자재가 투입된 W/O가 없습니다.',
     loading: '영향 범위를 불러오는 중입니다.',
     loadFailed: '영향 범위를 불러오지 못했습니다.',
-    columns: { lotNo: '생산 LOT', workOrderNo: '작업지시', statusCode: '상태' },
+    columns: { lotNo: '생산 LOT', workOrderNo: 'W/O', statusCode: '상태' },
   },
 };

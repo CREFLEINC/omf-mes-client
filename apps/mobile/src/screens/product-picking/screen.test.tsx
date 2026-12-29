@@ -627,7 +627,7 @@ describe('M-04-01 제품 피킹 — LOT 통째 피킹', () => {
       await openRequest(user);
       await scan(user, PARENT);
 
-      const banner = await screen.findByRole('alert', { name: '분리 확인 전인 LOT 입니다' });
+      const banner = await screen.findByRole('alert', { name: '분할 확인 전인 LOT 입니다' });
       expect(within(banner).getByText('새 LOT 라벨을 스캔해 주세요')).toBeTruthy();
       expect(pathsOf(seen)).toEqual(['pick-lot']);
 
@@ -689,7 +689,7 @@ describe('M-04-01 제품 피킹 — LOT 통째 피킹', () => {
       await openRequest(user);
       await scan(user, PARENT);
 
-      const banner = await screen.findByRole('alert', { name: '분리 확인 전인 LOT 입니다' });
+      const banner = await screen.findByRole('alert', { name: '분할 확인 전인 LOT 입니다' });
       expect(
         within(banner).getByText(messages.productPicking.rejected.splitUnconfirmedDetail),
       ).toBeTruthy();

@@ -118,7 +118,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     },
     requests: {
       title: 'Yêu cầu xuất',
-      workOrder: 'Lệnh sản xuất',
+      workOrder: 'W/O',
       replenishment: 'Bổ sung kho sản xuất',
       warehouse: 'Kho xuất',
       issueWorkDate: 'Ngày xuất kho',

@@ -5,12 +5,11 @@ export const workHoldRegister = {
     workOrderLabel: 'W/O',
     workerLabel: '사번',
     workerUnknown: '사번 미확인',
-    missingWorkOrder:
-      '작업지시 정보를 받지 못했습니다. 작업지시 목록에서 작업지시를 선택해 주세요.',
+    missingWorkOrder: 'W/O 정보를 받지 못했습니다. W/O 목록에서 W/O를 선택해 주세요.',
   },
 
   band: {
-    title: '작업지시 (W/O)',
+    title: 'W/O',
     process: '공정',
     item: '품목',
     planQty: '계획 수량',

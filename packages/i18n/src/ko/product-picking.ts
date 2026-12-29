@@ -125,10 +125,10 @@ export const productPicking = {
       '요청서를 취소하고 다시 생성해야 합니다. 출하 담당자에게 문의해 주세요',
     outOfScope: '이 기기에서 피킹할 이 품목 라인이 없습니다',
     outOfScopeDetail: '이 품목은 다른 공장이나 다른 창고의 라인입니다',
-    LOT_SPLIT_UNCONFIRMED: '분리 확인 전인 LOT 입니다',
+    LOT_SPLIT_UNCONFIRMED: '분할 확인 전인 LOT 입니다',
     SEMI_FINISHED_LOT: '반제품 LOT 은 출하할 수 없습니다',
     splitUnconfirmedDetail:
-      'POP 에서 분할한 뒤 PDA LOT 분리 확인을 하지 않았습니다. 두 라벨로 분리 확인 후 다시 스캔해 주세요',
+      'POP 에서 분할한 뒤 PDA LOT 분할 확인을 하지 않았습니다. 두 라벨로 분할 확인 후 다시 스캔해 주세요',
     notFound: '이 공장의 LOT 이 아닙니다',
     notFoundDetail: '번호를 확인하고 다시 스캔해 주세요',
     failed: '피킹을 기록하지 못했습니다',

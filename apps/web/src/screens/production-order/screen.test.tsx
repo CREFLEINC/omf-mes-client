@@ -311,7 +311,7 @@ describe('작업지시 목록 작업함', () => {
     render({ orders: [{ ...REVIEW, confirmedPlanQty: 200, remainingQty: 300 }] });
     await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
     const headers = screen.getAllByRole('columnheader').map(headerText);
-    expect(headers).toContain('남은 수량');
+    expect(headers).toContain('잔량');
     expect(headers).not.toContain('만든 수량');
     expect(headers).not.toContain('만들 예정');
   });

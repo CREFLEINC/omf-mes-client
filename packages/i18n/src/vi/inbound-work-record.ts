@@ -104,8 +104,8 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
     matchLabel: 'Bảng ghép P/O',
     matchColumns: {
       line: 'Dòng P/O',
-      orderDate: 'Ngày đặt',
-      ordered: 'SL đặt',
+      orderDate: 'Ngày P/O',
+      ordered: 'SL P/O',
       previous: 'Đã nhận trước',
       thisMatch: 'Ghép lần này',
       tolerance: 'Dung sai',
@@ -133,7 +133,7 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
     },
     lotsLabel: 'Bảng LOT quản lý vật tư',
     lotColumns: {
-      lotNo: 'LOT No.',
+      lotNo: 'Số LOT',
       qty: 'Số lượng',
       status: 'Trạng thái',
     },
@@ -172,7 +172,7 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
       tolerance: string,
       previous: string,
     ) =>
-      `${line}: ${qty} — vượt hạn mức ${limit} ${uom} (đặt ${ordered} + dung sai ${tolerance} − đã nhận ${previous})`,
+      `${line}: ${qty} — vượt hạn mức ${limit} ${uom} (P/O ${ordered} + dung sai ${tolerance} − đã nhận ${previous})`,
     overTotal: (sum: string, need: string, uom: string, diff: string) =>
       `Tổng ghép ${sum} ${uom} vượt số lượng có thể ghép ${need} ${uom} (+${diff})`,
     cancel: 'Hủy',

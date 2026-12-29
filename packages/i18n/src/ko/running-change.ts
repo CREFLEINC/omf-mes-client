@@ -2,7 +2,7 @@ export const runningChange = {
   title: '러닝체인지 부품 교체',
 
   header: {
-    workOrderMissing: '작업지시 정보가 없어 현재 투입을 불러올 수 없습니다.',
+    workOrderMissing: 'W/O 정보가 없어 현재 투입을 불러올 수 없습니다.',
     unsynced: (count: number) => `미전송 ${count}건`,
   },
 
@@ -19,9 +19,9 @@ export const runningChange = {
 
   current: {
     loading: '현재 투입을 불러오는 중입니다.',
-    empty: '이 작업지시에 투입된 자재가 없어 교체할 대상이 없습니다.',
-    noWorkOrderTitle: '작업지시 정보가 없습니다.',
-    noWorkOrder: '작업지시를 선택하면 현재 투입이 표시됩니다.',
+    empty: '이 W/O에 투입된 자재가 없어 교체할 대상이 없습니다.',
+    noWorkOrderTitle: 'W/O 정보가 없습니다.',
+    noWorkOrder: 'W/O를 선택하면 현재 투입이 표시됩니다.',
     occurredAt: '투입일시',
     fourMChangeMark: '4M 변경품',
     moldSectionLabel: '금형 정보',
@@ -92,7 +92,7 @@ export const runningChange = {
     checking: '교체 권한을 확인하는 중입니다.',
     unavailable: '교체 권한을 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.',
     unidentified:
-      '단말이나 이 작업지시의 공정을 확인하지 못해 교체를 등록할 수 없습니다. 작업지시 목록에서 작업지시를 다시 선택해 주세요.',
+      '단말이나 이 W/O의 공정을 확인하지 못해 교체를 등록할 수 없습니다. W/O 목록에서 W/O를 다시 선택해 주세요.',
   },
 
   retry: '다시 시도',

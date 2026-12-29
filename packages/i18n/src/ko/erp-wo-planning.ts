@@ -73,7 +73,7 @@ export const erpWoPlanning = {
     splitSourceFirst: '분할 원본 계획을 먼저 저장해 주세요.',
   },
   context: {
-    workOrdersTruncated: '작업지시 취소 상태를 모두 확인하지 못했습니다.',
+    workOrdersTruncated: 'W/O 취소 상태를 모두 확인하지 못했습니다.',
     plansTruncated: '전체 편성 목록을 모두 조회하지 못했습니다.',
   },
   card: {
@@ -121,16 +121,16 @@ export const erpWoPlanning = {
   },
   unconfirm: {
     blockedByStarted: (count: number): string =>
-      `작업을 시작한 작업지시 ${String(count)}건이 있어 편성을 수정할 수 없습니다.`,
+      `작업을 시작한 W/O ${String(count)}건이 있어 편성을 수정할 수 없습니다.`,
     button: '편성 수정',
     confirm: '수정',
-    body: '편성을 마친 계획을 수정할 수 있는 상태로 되돌리고 작업지시를 취소합니다. 배포한 작업지시도 투입 전이면 함께 취소합니다. 편성을 수정하시겠습니까?',
+    body: '편성을 마친 계획을 수정할 수 있는 상태로 되돌리고 W/O를 취소합니다. 배포한 W/O도 투입 전이면 함께 취소합니다. 편성을 수정하시겠습니까?',
   },
   postpone: {
     button: '계획 연기',
     title: (planNo: string): string => `${planNo} 계획 연기`,
     intro:
-      '이 계획과 같은 생산 라인의 이후 계획을 입력한 근무일 수만큼 함께 연기합니다. 배포한 작업지시는 취소되지 않고 날짜만 바뀝니다.',
+      '이 계획과 같은 생산 라인의 이후 계획을 입력한 근무일 수만큼 함께 연기합니다. 배포한 W/O는 취소되지 않고 날짜만 바뀝니다.',
     days: '연기할 근무일 수',
     daysPlaceholder: '1~30',
     daysInvalid: '1부터 30 사이의 숫자를 입력해 주세요.',
@@ -159,7 +159,7 @@ export const erpWoPlanning = {
     materialIssued: '자재 출고 완료',
     dueExceededNote: '납기를 넘기는 계획이 있지만 연기할 수 있습니다.',
     materialIssuedNote:
-      '자재를 이미 출고한 출고 요청은 날짜를 옮기지 않고 해당 작업지시에 그대로 남습니다.',
+      '자재를 이미 출고한 출고 요청은 날짜를 옮기지 않고 해당 W/O에 그대로 남습니다.',
     stayReasons: {
       WORK_STARTED: '작업 시작',
       MATERIAL_INPUT: '자재 투입',
@@ -179,9 +179,9 @@ export const erpWoPlanning = {
   slotEditor: {
     max: (qty: string): string => `최대 ${qty}`,
     remaining: (qty: string): string => `남은 ${qty}`,
-    noRemaining: '남은 수량이 없습니다',
+    noRemaining: '잔량이 없습니다',
     enterQty: (facts: string): string => `${facts}, 수량을 입력해 주세요`,
-    overRemaining: (qty: string): string => `남은 수량 ${qty}보다 많습니다`,
+    overRemaining: (qty: string): string => `잔량 ${qty}보다 많습니다`,
     integerOnly: '정수로 입력해 주세요',
     decimals: (scale: number): string => `소수 ${String(scale)}자리까지 입력할 수 있습니다`,
     overMax: (facts: string, qty: string): string => `${facts}, 최대 수량보다 ${qty} 많음`,

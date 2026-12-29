@@ -111,7 +111,7 @@ export const dashboard: Translated<typeof ko.dashboard> = {
     groupRun: 'Thời gian trạng thái',
     groupOutput: 'Kết quả sản xuất',
     groupWork: 'Công việc hiện tại',
-    workOrder: 'Số lệnh sản xuất',
+    workOrder: 'Số W/O',
     noWork: 'Không có công việc đang thực hiện.',
     item: 'Mặt hàng',
     empty: 'Nhà máy này không có thiết bị sản xuất để hiển thị.',
@@ -124,7 +124,7 @@ export const dashboard: Translated<typeof ko.dashboard> = {
     mold: 'Khuôn',
     moldValue: (code: string, name: string, cavity: string): string =>
       code === name ? `${code} (${cavity} cavity)` : `${code} ${name} (${cavity} cavity)`,
-    progress: 'Tiến độ lệnh sản xuất',
+    progress: 'Tiến độ W/O',
     progressValue: (produced: string, order: string, rate: string): string =>
       `${produced} / ${order} EA (${rate})`,
     goodQty: 'Số lượng đạt',

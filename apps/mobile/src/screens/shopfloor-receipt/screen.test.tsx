@@ -1362,7 +1362,7 @@ describe('생산창고 입고 화면', () => {
     });
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
     scan(ISSUE_NO);
-    expect(await screen.findByText('작업지시 자재 수령')).toBeInTheDocument();
+    expect(await screen.findByText('W/O 자재 수령')).toBeInTheDocument();
     expect(screen.getByText(/WO-700/)).toBeInTheDocument();
     await typeReceived(user, '500');
     await user.click(screen.getByRole('button', { name: '입고 확정' }));

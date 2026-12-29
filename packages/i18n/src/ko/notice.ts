@@ -32,7 +32,7 @@ export const notice = {
 
   scope: {
     COMPANY: '전사',
-    WORK_ORDER: '작업지시',
+    WORK_ORDER: 'W/O',
     BUSINESS_UNIT: '사업부',
     EQUIPMENT_GROUP: '생산라인',
     WORK_SHIFT: '교대',
@@ -69,7 +69,7 @@ export const notice = {
     endDateNote: '종료일이 지나면 게시가 자동으로 끝납니다.',
     acknowledgeRequired: '읽은 사람에게 확인 받기',
     scope: '대상 범위',
-    workOrder: '대상 작업지시',
+    workOrder: '대상 W/O',
     save: '저장',
     saving: '저장하는 중입니다.',
     saved: '공지를 저장했습니다.',
@@ -78,16 +78,16 @@ export const notice = {
     requiredBody: '본문을 입력해 주세요.',
     requiredStartDate: '시작일을 선택해 주세요.',
     requiredScope: '대상 범위를 선택해 주세요.',
-    requiredWorkOrder: '대상 작업지시를 선택해 주세요.',
-    workOrderNotAllowed: '대상 범위가 작업지시가 아니면 대상 작업지시를 비워 주세요.',
-    unsupportedScope: '지금은 전사와 작업지시만 선택할 수 있습니다.',
+    requiredWorkOrder: '대상 W/O를 선택해 주세요.',
+    workOrderNotAllowed: '대상 범위가 W/O가 아니면 대상 W/O를 비워 주세요.',
+    unsupportedScope: '지금은 전사와 W/O만 선택할 수 있습니다.',
     invalidDate: '올바른 날짜가 아닙니다. 다시 선택해 주세요.',
     invalidEndDate: '종료일이 시작일보다 빠릅니다. 날짜를 다시 선택해 주세요.',
     selectPlaceholder: '선택하세요',
     titlePlaceholder: '공지 제목을 입력하세요',
     bodyPlaceholder: '본문을 입력하세요',
     scopePlaceholder: '대상 범위를 선택하세요',
-    workOrderPlaceholder: '대상 작업지시를 선택하세요',
+    workOrderPlaceholder: '대상 W/O를 선택하세요',
   },
 
   detail: {
@@ -123,6 +123,6 @@ export const notice = {
     emptyTitle: '대상이 없습니다',
     empty: '이 공지의 확인 대상이 아직 없습니다.',
     loadFailed: '확인 현황을 불러오지 못했습니다.',
-    noDenominator: '작업지시 대상 공지는 전체 인원을 알 수 없어 확인한 인원만 표시됩니다.',
+    noDenominator: 'W/O 대상 공지는 전체 인원을 알 수 없어 확인한 인원만 표시됩니다.',
   },
 } as const;

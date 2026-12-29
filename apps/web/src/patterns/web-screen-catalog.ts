@@ -40,7 +40,7 @@ export const WEB_SCREENS: readonly WebScreen[] = [
   { path: '/system/erp-data/boms', code: 'W-06-18', name: 'BOM 조회(ERP)' },
   { path: '/system/erp-data/partners', code: 'W-06-19', name: '거래처 조회(ERP)' },
   { path: '/system/erp-data/common-codes', code: 'W-06-20', name: '공통코드 조회(ERP)' },
-  { path: '/system/erp-data/purchase-orders', code: 'W-06-21', name: '구매발주 조회(ERP)' },
+  { path: '/system/erp-data/purchase-orders', code: 'W-06-21', name: 'P/O 조회(ERP)' },
   { path: '/system/erp-data/sales-orders', code: 'W-06-22', name: '수주정보 조회(ERP)' },
   { path: '/system/erp-data/production-orders', code: 'W-06-23', name: 'ERP W/O 조회(ERP)' },
 
@@ -78,7 +78,7 @@ export const WEB_SCREENS: readonly WebScreen[] = [
   { path: '/shipment/disposition-requests', code: 'W-04-07', name: '재작업/폐기 판정 의뢰' },
   { path: '/shipment/stock-reinstatements', code: 'W-04-11', name: '재고 재등록' },
 
-  { path: '/production/production-orders', code: 'W-02-01', name: '작업지시 목록' },
+  { path: '/production/production-orders', code: 'W-02-01', name: 'W/O 목록' },
   { path: '/production/po-change-review', code: 'W-02-06', name: 'ERP W/O 변경 관리자 확인' },
   { path: '/production/production-plans', code: 'W-02-02', name: 'W/O 전개와 편성' },
   {

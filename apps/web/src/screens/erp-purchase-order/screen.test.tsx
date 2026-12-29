@@ -50,7 +50,7 @@ const line = {
 
 const CODE_VALUES: Record<string, { code: string; codeName: string; isActive?: boolean }[]> = {
   LOGISTICS_DOCUMENT_STATUS: [{ code: 'REGISTERED', codeName: '합성 등록' }],
-  ORDER_TYPE: [{ code: 'SYN-OT1', codeName: '합성 발주유형' }],
+  ORDER_TYPE: [{ code: 'SYN-OT1', codeName: '합성 P/O유형' }],
   PUR_GROUP: [{ code: 'SYN-PG1', codeName: '합성 구매그룹' }],
   SL_TYPE: [{ code: 'SYN-SL1', codeName: '합성 창고', isActive: false }],
 };
@@ -158,7 +158,7 @@ describe('ErpPurchaseOrderScreen', () => {
     expect(listUrl?.searchParams.get('statusCode')).toBe('REGISTERED');
     expect(listUrl?.searchParams.get('erpOrderTypeCode')).toBe('SYN-OT1');
     expect(
-      await screen.findByText(t.filters.chip(t.fields.orderType, '합성 발주유형')),
+      await screen.findByText(t.filters.chip(t.fields.orderType, '합성 P/O유형')),
     ).toBeVisible();
     expect(listUrl?.searchParams.get('openOnly')).toBe('true');
     expect(listUrl?.searchParams.get('progress')).toBe('OPEN');
@@ -189,7 +189,7 @@ describe('ErpPurchaseOrderScreen', () => {
     expect(await within(linesPane).findByText('합성 창고')).toBeInTheDocument();
     expect(storageAndCancelCells(linesPane)).toEqual(['합성 창고', t.values.missing]);
     const detailPane = screen.getByRole('region', { name: t.panes.detail });
-    expect(within(detailPane).getByText('합성 발주유형')).toBeInTheDocument();
+    expect(within(detailPane).getByText('합성 P/O유형')).toBeInTheDocument();
     expect(within(detailPane).getByText('합성 구매그룹')).toBeInTheDocument();
     expect(within(detailPane).getByText('SYN-IO1')).toBeInTheDocument();
     expect(within(detailPane).queryByText('SYN-EPO-901')).not.toBeInTheDocument();

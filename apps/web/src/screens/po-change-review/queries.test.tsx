@@ -10,7 +10,7 @@ const Probe = () => {
   if (notifications.data === undefined || workOrders.data === undefined) return <p>받는 중</p>;
   return (
     <p>
-      알림 {notifications.data.items.length} 작업지시 {workOrders.data.length}
+      알림 {notifications.data.items.length} W/O {workOrders.data.length}
     </p>
   );
 };
@@ -37,7 +37,7 @@ describe('ERP W/O 변경 확인 조회', () => {
       },
     });
 
-    expect(await screen.findByText('알림 202 작업지시 202')).toBeVisible();
+    expect(await screen.findByText('알림 202 W/O 202')).toBeVisible();
     const pagesOf = (pathname: string) =>
       asked.filter((url) => url.pathname === pathname).map((url) => url.searchParams.get('page'));
     expect(pagesOf('/planning/production-orders')).toEqual(['1', '2']);

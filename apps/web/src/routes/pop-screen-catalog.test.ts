@@ -66,7 +66,7 @@ describe('POP 화면 이름표', () => {
     const workStart = POP_SCREENS.find((screen) => screen.code === 'P-02-01');
 
     expect(workStart?.name).toBe(messages.workStart.title);
-    expect(workStart?.name).toBe('작업지시 목록');
+    expect(workStart?.name).toBe('W/O 목록');
   });
 
   it('출하 완료(P-04-07)는 출하 묶음이고 이름이 그 화면 머리줄 제목과 같다', () => {

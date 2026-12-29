@@ -347,7 +347,7 @@ export const shipmentSchedule = {
     columns: {
       lineNo: '라인',
       diff: '차이',
-      lot: 'LOT No.',
+      lot: 'LOT 번호',
       qty: '수량',
       place: '위치',
       oqc: 'OQC',
@@ -363,7 +363,7 @@ export const shipmentSchedule = {
   },
   printPreview: {
     title: '요청서 인쇄 미리 보기',
-    language: '출력 언어',
+    language: '인쇄 언어',
     print: '인쇄',
     close: '닫기',
   },

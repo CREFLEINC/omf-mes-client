@@ -93,8 +93,8 @@ export const itemExtendedAttrs: Translated<typeof ko.itemExtendedAttrs> = {
       defaultLotStorageUom: 'Đơn vị bảo quản LOT mặc định',
       defaultProductionLotSize: 'Kích thước LOT sản xuất mặc định',
       defaultMaterialLotSize: 'Kích thước LOT vật tư mặc định',
-      defaultPackageUom: 'Đơn vị đóng gói mặc định',
-      defaultPackageCount: 'Số kiện đóng gói mỗi LOT mặc định',
+      defaultPackageUom: 'Đơn vị gói nhỏ mặc định',
+      defaultPackageCount: 'Số gói nhỏ mỗi LOT mặc định',
       cartLoadQty: 'Số lượng mỗi xe đẩy',
       serialControlType: 'Loại quản lý serial',
       shelfLifeManaged: 'Quản lý hạn sử dụng',
@@ -112,7 +112,7 @@ export const itemExtendedAttrs: Translated<typeof ko.itemExtendedAttrs> = {
       packages: 'kiện',
     },
     defaultPackageCountNote:
-      'Số kiện đóng gói trong một LOT quản lý vật tư. Kích thước LOT vật tư mặc định ÷ số kiện đóng gói phải ra số có tối đa 1 chữ số thập phân. Để trống cả hai thì tạo không có đóng gói.',
+      'Số gói nhỏ trong một LOT quản lý vật tư. Kích thước LOT vật tư mặc định ÷ số gói nhỏ phải ra số có tối đa 1 chữ số thập phân. Để trống cả hai thì tạo không có gói nhỏ.',
     cartLoadQtyNote:
       'Số lượng xếp trên một xe đẩy. Nếu nhập, số lượng yêu cầu vật tư được làm tròn lên theo bội số của giá trị này. Nếu để trống, làm tròn theo đơn vị gói nhỏ. Kích thước LOT và nhãn không thay đổi.',
     inspectionRequiredSyncNote:
@@ -131,12 +131,11 @@ export const itemExtendedAttrs: Translated<typeof ko.itemExtendedAttrs> = {
       openedShelfLifeHoursInvalid: 'Hãy nhập thời hạn sau khi mở (giờ) là số nguyên từ 1 trở lên.',
       defaultLotStorageUomInvalid: 'Hãy chọn lại đơn vị bảo quản LOT mặc định.',
       defaultProductionLotSizeInvalid: 'Hãy nhập kích thước LOT mặc định bằng số.',
-      packagePair:
-        'Hãy nhập cùng lúc hoặc để trống cùng lúc đơn vị đóng gói và số kiện đóng gói mỗi LOT',
+      packagePair: 'Hãy nhập cùng lúc hoặc để trống cùng lúc đơn vị gói nhỏ và số gói nhỏ mỗi LOT',
       cartLoadQtyInvalid: 'Hãy nhập số lượng mỗi xe đẩy là số lớn hơn 0.',
-      packageCountInvalid: 'Hãy nhập số kiện đóng gói mỗi LOT là số nguyên từ 1 trở lên.',
+      packageCountInvalid: 'Hãy nhập số gói nhỏ mỗi LOT là số nguyên từ 1 trở lên.',
       packageNotDivisible:
-        'Số kiện đóng gói không phù hợp. Hãy nhập giá trị chia hết kích thước LOT vật tư mặc định.',
+        'Số gói nhỏ không phù hợp. Hãy nhập giá trị chia hết kích thước LOT vật tư mặc định.',
     },
   },
   productionWarehouse: {

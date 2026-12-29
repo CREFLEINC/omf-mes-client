@@ -140,7 +140,7 @@ describe('usePopWorkOrderCancelWatch', () => {
   });
 
   it.each([
-    ['작업지시 잠금(400 STATE_LOCKED · workOrderId)', LOCKED_BODY, 400],
+    ['W/O 잠금(400 STATE_LOCKED · workOrderId)', LOCKED_BODY, 400],
     ['단말 범위 밖(401 PERMISSION_DENIED)', TERMINAL_DENIED_BODY, 401],
   ])('서버가 %s 으로 거절하면 기다리지 않고 다시 읽는다', async (_label, body, status) => {
     const user = userEvent.setup();

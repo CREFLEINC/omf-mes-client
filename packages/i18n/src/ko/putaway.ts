@@ -60,7 +60,7 @@ export const putaway = {
   lot: {
     legend: '자재 LOT 스캔',
     scanLabel: 'LOT 라벨 스캔',
-    scanPlaceholder: '자재 라벨을 스캔해 주세요',
+    scanPlaceholder: 'LOT 라벨을 스캔해 주세요',
     manual: '직접 입력',
     manualSubmit: '입력한 LOT 으로',
     loading: 'LOT 번호를 불러오는 중입니다',

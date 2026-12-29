@@ -568,13 +568,13 @@ describe('PDA 자재 투입', () => {
 
   it('금형 확인이 거절되면 사유를 보이고 스캔 필요로 둔다', async () => {
     const user = userEvent.setup();
-    mount({ orders: [MOLDED], confirmRefused: '이 작업지시의 금형이 아닙니다.' });
+    mount({ orders: [MOLDED], confirmRefused: '이 W/O의 금형이 아닙니다.' });
     await openOrder(user);
     await screen.findByText(t.mold.toScan);
 
     await scan(user, t.order.scanWithMold, 'MD-02');
 
-    expect(await screen.findByText('이 작업지시의 금형이 아닙니다.')).toBeInTheDocument();
+    expect(await screen.findByText('이 W/O의 금형이 아닙니다.')).toBeInTheDocument();
     expect(screen.getByText(t.mold.toScan)).toBeInTheDocument();
     expect(tone.played).toBe(1);
   });

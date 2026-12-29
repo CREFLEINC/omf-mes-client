@@ -23,7 +23,7 @@ const BAG = packageUnitOf({
 
 const bag = (): PackageUnit => {
   if (BAG === null) {
-    throw new Error('패키징을 만들지 못했습니다');
+    throw new Error('소포장을 만들지 못했습니다');
   }
 
   return BAG;

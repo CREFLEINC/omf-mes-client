@@ -1105,7 +1105,7 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
       'download',
       'B-01.png',
     );
-    expect(within(dialog).getByRole('button', { name: '재발행' })).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: '재인쇄' })).toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: '라벨 발행' })).not.toBeInTheDocument();
 
     const list = requests.find((request) => request.url.pathname === '/app/document-issues');
@@ -1176,15 +1176,15 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
     await user.click(within(panel).getByRole('button', { name: 'B-01' }));
     const dialog = screen.getByRole('dialog');
 
-    await user.click(await within(dialog).findByRole('button', { name: '재발행' }));
-    const reason = screen.getByRole('dialog', { name: '라벨 재발행' });
-    expect(within(reason).getByRole('button', { name: '재발행' })).toBeDisabled();
-    await user.click(within(reason).getByRole('combobox', { name: '재발행 사유' }));
+    await user.click(await within(dialog).findByRole('button', { name: '재인쇄' }));
+    const reason = screen.getByRole('dialog', { name: '라벨 재인쇄' });
+    expect(within(reason).getByRole('button', { name: '재인쇄' })).toBeDisabled();
+    await user.click(within(reason).getByRole('combobox', { name: '재인쇄 사유' }));
     await user.click(screen.getByRole('option', { name: '라벨 훼손' }));
-    await user.click(within(reason).getByRole('button', { name: '재발행' }));
+    await user.click(within(reason).getByRole('button', { name: '재인쇄' }));
 
     expect(await within(dialog).findByRole('img', { name: 'B-01 라벨 2차' })).toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: '라벨 재발행' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: '라벨 재인쇄' })).not.toBeInTheDocument();
     const post = requests.find(
       (request) => request.method === 'POST' && request.url.pathname === '/app/document-issues',
     );
@@ -1381,10 +1381,10 @@ describe('WarehouseLocationScreen — 라벨 일괄 출력', () => {
     const panel = await openLocationTab(user);
     await user.click(rowCheckbox(panel, 'A-01-01'));
     await user.click(rowCheckbox(panel, 'B-01'));
-    const print = await within(panel).findByRole('button', { name: '라벨 출력' });
+    const print = await within(panel).findByRole('button', { name: '라벨 인쇄' });
     await user.click(print);
 
-    const preview = await screen.findByRole('dialog', { name: '라벨 출력' });
+    const preview = await screen.findByRole('dialog', { name: '라벨 인쇄' });
     expect(
       drawnLines(
         within(preview).getByRole('img', { name: 'A-01-01-01-01 라벨 1차' }).getAttribute('src'),
@@ -1413,17 +1413,17 @@ describe('WarehouseLocationScreen — 라벨 일괄 출력', () => {
 
     const panel = await openLocationTab(user);
     await user.click(rowCheckbox(panel, 'A-01-01'));
-    const print = await within(panel).findByRole('button', { name: '라벨 출력' });
+    const print = await within(panel).findByRole('button', { name: '라벨 인쇄' });
     await user.click(print);
 
-    const reason = await screen.findByRole('dialog', { name: '라벨 재발행' });
+    const reason = await screen.findByRole('dialog', { name: '라벨 재인쇄' });
     expect(within(reason).getByText('1건은 이미 발행했습니다.')).toBeInTheDocument();
     expect(requests.some((request) => request.method === 'POST')).toBe(false);
-    await user.click(within(reason).getByRole('combobox', { name: '재발행 사유' }));
+    await user.click(within(reason).getByRole('combobox', { name: '재인쇄 사유' }));
     await user.click(screen.getByRole('option', { name: '라벨 훼손' }));
-    await user.click(within(reason).getByRole('button', { name: '재발행' }));
+    await user.click(within(reason).getByRole('button', { name: '재인쇄' }));
 
-    expect(await screen.findByRole('dialog', { name: '라벨 출력' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: '라벨 인쇄' })).toBeInTheDocument();
     const post = requests.find((request) => request.method === 'POST');
     expect(JSON.parse(post?.body ?? '{}')).toMatchObject({ reissueReasonCode: 'DAMAGED' });
     expect(

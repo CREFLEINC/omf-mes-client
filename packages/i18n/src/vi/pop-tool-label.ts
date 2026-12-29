@@ -46,7 +46,7 @@ export const popToolLabel: Translated<typeof ko.popToolLabel> = {
   tabs: {
     label: 'Chế độ xem',
     unprinted: 'Chờ phát hành',
-    printed: 'Phát hành lại',
+    printed: 'In lại',
   },
   search: {
     label: 'Mã hoặc tên công cụ',

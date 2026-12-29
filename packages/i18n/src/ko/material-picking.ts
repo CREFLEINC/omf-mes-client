@@ -18,7 +18,7 @@ export const materialPicking = {
     change: '다른 요청 선택',
     type: (name: string) => `유형 ${name}`,
     destination: (code: string) => `도착 ${code}`,
-    directIssue: '작업지시 자재 출고',
+    directIssue: 'W/O 자재 출고',
     destinationLoading: '도착 창고를 불러오는 중입니다',
     destinationOffline: '도착 창고를 확인할 수 없습니다. 연결을 확인해 주세요.',
     destinationUnknown: '도착 창고를 찾을 수 없습니다. 담당자에게 문의해 주세요.',
@@ -27,7 +27,7 @@ export const materialPicking = {
     noDay: '날짜 없음',
     daysLate: (days: number) => `${String(days)}일 지남`,
     groupCount: (count: number) => `${String(count)}건`,
-    toWorkOrder: '작업지시',
+    toWorkOrder: 'W/O',
     open: (no: string) => `${no} 피킹 요청 열기`,
   },
   lines: {
@@ -153,14 +153,15 @@ export const materialPicking = {
   },
   outOfSequence: '선출 순서가 앞선 LOT 이 있습니다. 그대로 피킹할 수 있습니다.',
   bag: {
-    duplicate: (lotNo: string): string => `이미 찍은 봉지입니다: ${lotNo}`,
-    heldBack: '앞 봉지를 저장하지 못해 새 봉지로 넘어가지 않았습니다. 수량을 확인해 주세요.',
+    duplicate: (lotNo: string): string => `이미 찍은 소포장입니다: ${lotNo}`,
+    heldBack: '앞 소포장을 저장하지 못해 새 소포장으로 넘어가지 않았습니다. 수량을 확인해 주세요.',
     total: (picked: string, requested: string): string => `총 피킹 ${picked} / 요청 ${requested}`,
-    listTitle: '찍은 봉지',
+    listTitle: '찍은 소포장',
     waiting: (count: number): string =>
-      `앞 봉지를 처리하는 중입니다. 이어서 받을 봉지 ${String(count)}개`,
-    dropped: (lotNos: string): string => `받지 않은 봉지입니다. 다시 찍어 주세요: ${lotNos}`,
-    unsaved: '저장하지 않은 봉지가 있습니다. 피킹 기록을 누르거나, 버리려면 한 번 더 뒤로 가세요.',
+      `앞 소포장을 처리하는 중입니다. 이어서 받을 소포장 ${String(count)}개`,
+    dropped: (lotNos: string): string => `받지 않은 소포장입니다. 다시 찍어 주세요: ${lotNos}`,
+    unsaved:
+      '저장하지 않은 소포장이 있습니다. 피킹 기록을 누르거나, 버리려면 한 번 더 뒤로 가세요.',
     /** 스캔했지만 수량을 자동으로 채우지 못한 이유 — 빈 칸에 「0 BAG」만 보이지 않게 알린다. */
     emptyFill: {
       noStock: (lotNo: string): string =>
@@ -208,18 +209,18 @@ export const materialPicking = {
     bundleTitle: '묶음 출고를 확정했습니다',
     issueNo: (goodsIssueNo: string): string => `출고번호 ${goodsIssueNo}`,
     splitHead: (count: number): string =>
-      `분할 LOT ${String(count)}개, POP 에서 라벨을 출력해 주세요`,
+      `분할 LOT ${String(count)}개, POP 에서 라벨을 인쇄해 주세요`,
     splitLegend: '원래 LOT → 분할 LOT',
     bundleLabels: (count: number): string =>
-      `POP에서 묶음 라벨 ${String(count)}장을 출력해 대차에 부착해 주세요`,
+      `POP에서 묶음 라벨 ${String(count)}장을 인쇄해 대차에 부착해 주세요`,
   },
   queued: {
     title: '출고를 전송 대기에 저장했습니다',
     description: '연결되면 자동 전송됩니다. 전송 후 등록되지 않을 수도 있습니다.',
     split:
-      '부분 출고한 라인은 전송 후 분할 LOT 이 생성됩니다. 전송되면 POP 에서 분할 LOT 라벨을 출력해 주세요.',
+      '부분 출고한 라인은 전송 후 분할 LOT 이 생성됩니다. 전송되면 POP 에서 분할 LOT 라벨을 인쇄해 주세요.',
     bundleLabels: (count: number): string =>
-      `전송되면 POP에서 묶음 라벨 ${String(count)}장을 출력해 대차에 부착해 주세요.`,
+      `전송되면 POP에서 묶음 라벨 ${String(count)}장을 인쇄해 대차에 부착해 주세요.`,
   },
   rejected: {
     title: '출고를 전송하지 못했습니다',
@@ -244,7 +245,7 @@ export const materialPicking = {
     lockedPicks: '전송 대기 중인 피킹이 있습니다. 전송된 뒤 소포장을 확인할 수 있습니다.',
     lockedUnpick: '소포장 빼기가 전송 대기 중입니다. 전송된 뒤 소포장을 확인할 수 있습니다.',
     noneOpen: '출고할 소포장이 없습니다. 먼저 피킹해 주세요.',
-    printHint: '창고 POP에서 소포장 라벨을 출력해 붙여 주세요.',
+    printHint: '창고 POP에서 소포장 라벨을 인쇄해 붙여 주세요.',
     legend: '소포장 확인',
     scanPlaceholder: '소포장 라벨을 스캔해 주세요',
     title: '소포장 라벨을 하나씩 스캔해 주세요',
@@ -276,7 +277,7 @@ export const materialPicking = {
     fixEffects: [
       '고른 소포장은 원래 LOT으로 돌아가고, 소포장 번호는 다시 쓸 수 없습니다.',
       '붙인 소포장 라벨은 떼어서 버려 주세요.',
-      '원래 LOT 잔량 라벨은 창고 POP에서 다시 출력해 주세요.',
+      '원래 LOT 잔량 라벨은 창고 POP에서 재인쇄해 주세요.',
     ],
     fixDone: (count: number) => `소포장 ${String(count)}개를 뺐습니다`,
     fixQueued: '소포장 빼기를 전송 대기에 저장했습니다. 전송된 뒤 소포장을 확인할 수 있습니다.',
@@ -355,7 +356,7 @@ export const materialPicking = {
     columns: { no: 'No', item: '품목', to: '도착', issuedAt: '출고', lot: 'LOT', qty: '수량' },
     choose: (no: string) => `${no} 출고 취소 선택`,
     itemKinds: (count: number) => `${String(count)}종`,
-    facts: { no: '출고번호', issuedAt: '출고 일시', to: '도착', workOrder: '작업지시' },
+    facts: { no: '출고번호', issuedAt: '출고 일시', to: '도착', workOrder: 'W/O' },
     bundled: '묶음 출고',
     linesLoading: '출고 품목을 불러오는 중입니다',
     linesFailed: '출고 품목을 확인할 수 없습니다. 연결을 확인해 주세요.',

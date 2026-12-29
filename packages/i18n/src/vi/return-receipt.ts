@@ -35,7 +35,7 @@ export const returnReceipt: Translated<typeof ko.returnReceipt> = {
     lineNo: 'No',
     itemCode: 'Mã mặt hàng',
     itemName: 'Tên mặt hàng',
-    lotNo: 'LOT No.',
+    lotNo: 'Số LOT',
     shippedQty: 'Xuất hàng',
     returnQty: 'SL trả hàng',
     uom: 'Đơn vị',
@@ -93,7 +93,7 @@ export const returnReceipt: Translated<typeof ko.returnReceipt> = {
     cancelled: 'Lô xuất hàng đã hủy thì không đăng ký nhập kho hàng trả được.',
   },
   lot: {
-    label: 'LOT No.',
+    label: 'Số LOT',
     placeholder: 'Nhập chính xác số LOT',
     notFound: (lotNo: string): string => `Không tìm thấy LOT ${lotNo}. Hãy kiểm tra lại số.`,
     alreadyAdded: (lotNo: string): string => `LOT ${lotNo} đã có trong các dòng rồi.`,

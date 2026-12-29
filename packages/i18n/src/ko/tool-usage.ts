@@ -2,7 +2,7 @@ export const toolUsage = {
   title: '툴 사용실적 입력',
 
   band: {
-    title: '작업지시 (W/O)',
+    title: 'W/O',
     process: '공정',
     item: '품목',
     planQty: '계획 수량',
@@ -63,8 +63,7 @@ export const toolUsage = {
   actionReasons: {
     saving: '저장하는 중입니다.',
     noShot: '타발수를 1 이상 입력해 주세요.',
-    noEntry:
-      '작업지시와 사번이 있어야 저장할 수 있습니다. 작업지시 목록에서 작업지시를 선택해 주세요.',
+    noEntry: 'W/O와 사번이 있어야 저장할 수 있습니다. W/O 목록에서 W/O를 선택해 주세요.',
     offline: '연결이 끊겨 저장할 수 없습니다. 연결된 후 다시 저장해 주세요.',
   },
 

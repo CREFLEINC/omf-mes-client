@@ -1674,7 +1674,7 @@ const rawItemRoutes = (): StubRoute[] => [
 
 describe('ItemExtendedAttrsScreen — 패키징 기본값 (US5)', () => {
   const NOT_DIVISIBLE =
-    '패키징 수량이 올바르지 않습니다. 자재 LOT 기본크기를 정확히 나눌 수 있는 값을 입력해 주세요.';
+    '소포장 수가 올바르지 않습니다. 자재 LOT 기본크기를 정확히 나눌 수 있는 값을 입력해 주세요.';
 
   it('US5-1 LOT 당 패키징 수량을 고쳐 저장하면 두 칸이 숫자로 실린다', async () => {
     const { requests, user } = renderScreen([
@@ -1688,7 +1688,7 @@ describe('ItemExtendedAttrsScreen — 패키징 기본값 (US5)', () => {
 
     await selectFirstItem(user);
     await findAttrsPane();
-    const count = screen.getByLabelText('LOT 당 패키징 수량 기본값');
+    const count = screen.getByLabelText('LOT 당 소포장 수 기본값');
     await user.clear(count);
     await user.type(count, '50');
     await user.click(screen.getByRole('button', { name: '저장' }));
@@ -1707,7 +1707,7 @@ describe('ItemExtendedAttrsScreen — 패키징 기본값 (US5)', () => {
 
     await selectFirstItem(user);
     await findAttrsPane();
-    const count = screen.getByLabelText('LOT 당 패키징 수량 기본값');
+    const count = screen.getByLabelText('LOT 당 소포장 수 기본값');
     await user.clear(count);
     await user.type(count, '30');
     await user.click(screen.getByRole('button', { name: '저장' }));
@@ -1721,13 +1721,11 @@ describe('ItemExtendedAttrsScreen — 패키징 기본값 (US5)', () => {
 
     await selectFirstItem(user);
     await findAttrsPane();
-    await user.clear(screen.getByLabelText('LOT 당 패키징 수량 기본값'));
+    await user.clear(screen.getByLabelText('LOT 당 소포장 수 기본값'));
     await user.click(screen.getByRole('button', { name: '저장' }));
 
     expect(
-      await screen.findByText(
-        '패키징 단위와 LOT 당 패키징 수량은 함께 입력하거나 함께 비워 주세요.',
-      ),
+      await screen.findByText('소포장 단위와 LOT 당 소포장 수는 함께 입력하거나 함께 비워 주세요.'),
     ).toBeInTheDocument();
     expect(savedBodies(requests)).toHaveLength(0);
   });

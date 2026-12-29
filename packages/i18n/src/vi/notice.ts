@@ -35,7 +35,7 @@ export const notice: Translated<typeof ko.notice> = {
 
   scope: {
     COMPANY: 'Toàn công ty',
-    WORK_ORDER: 'Lệnh sản xuất',
+    WORK_ORDER: 'W/O',
     BUSINESS_UNIT: 'Đơn vị kinh doanh',
     EQUIPMENT_GROUP: 'Dây chuyền',
     WORK_SHIFT: 'Ca làm việc',
@@ -72,7 +72,7 @@ export const notice: Translated<typeof ko.notice> = {
     endDateNote: 'Đây là ngày bắt buộc để tính trạng thái đăng.',
     acknowledgeRequired: 'Bắt người đọc bấm xác nhận',
     scope: 'Phạm vi đối tượng',
-    workOrder: 'Lệnh sản xuất đối tượng',
+    workOrder: 'W/O đối tượng',
     save: 'Lưu',
     saving: 'Đang lưu.',
     saved: 'Đã lưu thông cáo.',
@@ -81,16 +81,16 @@ export const notice: Translated<typeof ko.notice> = {
     requiredBody: 'Hãy nhập nội dung.',
     requiredStartDate: 'Hãy chọn ngày bắt đầu.',
     requiredScope: 'Hãy chọn phạm vi đối tượng.',
-    requiredWorkOrder: 'Hãy chọn lệnh sản xuất đối tượng.',
-    workOrderNotAllowed: 'Phạm vi đối tượng không phải lệnh sản xuất thì để trống lệnh sản xuất.',
-    unsupportedScope: 'Đợt 1 chỉ dùng được toàn công ty và lệnh sản xuất.',
+    requiredWorkOrder: 'Hãy chọn W/O đối tượng.',
+    workOrderNotAllowed: 'Phạm vi đối tượng không phải W/O thì để trống W/O.',
+    unsupportedScope: 'Đợt 1 chỉ dùng được toàn công ty và W/O.',
     invalidDate: 'Ngày này không có trên lịch. Hãy chọn lại ngày.',
     invalidEndDate: 'Ngày kết thúc đứng trước ngày bắt đầu. Hãy chọn lại hai ngày.',
     selectPlaceholder: 'Hãy chọn',
     titlePlaceholder: 'Hãy nhập tiêu đề thông cáo',
     bodyPlaceholder: 'Hãy nhập nội dung',
     scopePlaceholder: 'Hãy chọn phạm vi đối tượng',
-    workOrderPlaceholder: 'Hãy chọn lệnh sản xuất đối tượng',
+    workOrderPlaceholder: 'Hãy chọn W/O đối tượng',
   },
 
   detail: {
@@ -127,7 +127,6 @@ export const notice: Translated<typeof ko.notice> = {
     emptyTitle: 'Không có đối tượng',
     empty: 'Thông cáo này chưa có đối tượng xác nhận nào.',
     loadFailed: 'Không tải được tình hình xác nhận.',
-    noDenominator:
-      'Phạm vi lệnh sản xuất không đếm được số người đối tượng nên chỉ hiện số đã xác nhận.',
+    noDenominator: 'Phạm vi W/O không đếm được số người đối tượng nên chỉ hiện số đã xác nhận.',
   },
 };

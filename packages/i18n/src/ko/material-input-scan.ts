@@ -43,8 +43,8 @@ export const materialInputScan = {
   },
   empty: {
     receiptTitle: '출고된 자재가 없습니다.',
-    notQueriedTitle: '작업지시가 지정되지 않았습니다.',
-    notQueriedHint: '작업지시 목록에서 작업지시를 선택해 주세요.',
+    notQueriedTitle: 'W/O가 지정되지 않았습니다.',
+    notQueriedHint: 'W/O 목록에서 W/O를 선택해 주세요.',
   },
 
   scan: {
@@ -69,7 +69,7 @@ export const materialInputScan = {
       earlierExpiry: (date: string, qty: string): string =>
         `유효기한이 빠른 자재부터 사용해 주세요. 유효기한 ${date}, 재고 ${qty}`,
       rejected: (reason: string, lotNo: string): string => `${reason} (${lotNo})`,
-      rejectedUnknown: '이 작업지시에 투입할 수 없는 LOT입니다.',
+      rejectedUnknown: '이 W/O에 투입할 수 없는 LOT입니다.',
       failed: '조회하지 못했습니다. 다시 스캔해 주세요.',
       offline: '연결이 끊겨 자재를 조회할 수 없습니다. 연결된 뒤 다시 스캔해 주세요.',
       recorded: (item: string, qty: string): string => `${item} ${qty} 투입`,
@@ -120,7 +120,7 @@ export const materialInputScan = {
     done: '투입할 자재를 모두 등록했습니다',
     next: '다음 자재 LOT을 스캔해 주세요',
     sending: '다음 자재를 스캔하면 이 자재는 자동으로 등록됩니다',
-    workOrderMissing: '작업지시가 지정되지 않았습니다. 작업지시 목록에서 작업지시를 선택해 주세요',
+    workOrderMissing: 'W/O가 지정되지 않았습니다. W/O 목록에서 W/O를 선택해 주세요',
     scan: '자재 LOT을 스캔해 주세요',
     record: (item: string): string => `${item}의 투입을 등록해 주세요`,
     recordMany: (count: number): string => `스캔한 자재 ${String(count)}건의 투입을 등록해 주세요`,
@@ -131,12 +131,12 @@ export const materialInputScan = {
     reasons: {
       unavailable: '투입 권한을 확인하지 못했습니다. 투입 권한을 다시 조회해 주세요',
       unidentified:
-        '단말이나 작업지시의 공정을 확인하지 못했습니다. 작업지시 목록에서 작업지시를 다시 선택해 주세요.',
+        '단말이나 W/O의 공정을 확인하지 못했습니다. W/O 목록에서 W/O를 다시 선택해 주세요.',
       checking: '투입 권한을 확인하는 중입니다',
       qtyMissing:
         '등록하지 않은 자재가 있습니다. 투입 수량을 입력해 등록하거나 스캔을 취소해 주세요',
       workerMissing: '사번을 입력해 주세요',
-      notStarted: '작업을 시작한 작업지시에만 투입할 수 있습니다. 먼저 작업을 시작해 주세요',
+      notStarted: '작업을 시작한 W/O에만 투입할 수 있습니다. 먼저 작업을 시작해 주세요',
     },
     retry: '투입 권한 다시 조회',
     goToProductionResult: '생산 작업으로',
@@ -190,11 +190,11 @@ export const materialInputScan = {
         ? '반제품'
         : `반제품 · 공정 ${String(operationSeq)}${processName === null || processName === '' ? '' : ` ${processName}`}`, // ui-check-ignore: C-13 승인 시안 2판 표기 「반제품 · 공정 10 가공」(016 screens/P-02-03)
     basis: (produced: string, consumed: string, remainingWithUnit: string): string =>
-      `실적 ${produced} · 투입 ${consumed} · 남은 수량 ${remainingWithUnit}`, // ui-check-ignore: C-13 승인 시안 2판 표기 「실적 100 · 투입 60 · 남은 수량 40 EA」(016 screens/P-02-03)
+      `실적 ${produced} · 투입 ${consumed} · 잔량 ${remainingWithUnit}`, // ui-check-ignore: C-13 승인 시안 2판 표기 「실적 100 · 투입 60 · 남은 수량 40 EA」(016 screens/P-02-03)
     exceeded: (remainingWithUnit: string, produced: string, consumed: string): string =>
-      `남은 수량(${remainingWithUnit})보다 많이 넣었습니다. 실적 ${produced} 중 ${consumed} 은 이미 투입했습니다.`,
-    allInput: (item: string): string => `${item} 반제품 남은 수량을 모두 투입했습니다.`,
-    unknown: '반제품 남은 수량을 확인하지 못했습니다. 투입 수량을 직접 입력해 주세요.',
+      `잔량(${remainingWithUnit})보다 많이 넣었습니다. 실적 ${produced} 중 ${consumed} 은 이미 투입했습니다.`,
+    allInput: (item: string): string => `${item} 반제품 잔량을 모두 투입했습니다.`,
+    unknown: '반제품 잔량을 확인하지 못했습니다. 투입 수량을 직접 입력해 주세요.',
   },
   cancelInput: {
     open: '투입 취소',

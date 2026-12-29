@@ -177,11 +177,11 @@ describe('피킹 요청의 도착', () => {
     const line = { productionLineId: 1, lineCode: 'OP2', lineName: '조립 2', nameVi: null };
     const warehouse = { warehouseId: 21, warehouseCode: 'WH21', warehouseName: '생산 창고' };
 
-    expect(destinationOf(order({ productionLine: line, toWarehouse: warehouse }), '작업지시')).toBe(
+    expect(destinationOf(order({ productionLine: line, toWarehouse: warehouse }), 'W/O')).toBe(
       'OP2',
     );
-    expect(destinationOf(order({ toWarehouse: warehouse }), '작업지시')).toBe('WH21');
-    expect(destinationOf(order({ workOrderNo: 'WO-1' }), '작업지시')).toBe('작업지시');
+    expect(destinationOf(order({ toWarehouse: warehouse }), 'W/O')).toBe('WH21');
+    expect(destinationOf(order({ workOrderNo: 'WO-1' }), 'W/O')).toBe('W/O');
   });
 
   it('창고로 가는 요청도 자재를 쓸 W/O 의 생산라인이 한 곳이면 그 생산라인을 보인다', () => {
@@ -190,7 +190,7 @@ describe('피킹 요청의 도착', () => {
     expect(
       destinationOf(
         order({ toWarehouse: warehouse, demandWorkOrders: [demand(1, 'OP2'), demand(2, 'OP2')] }),
-        '작업지시',
+        'W/O',
       ),
     ).toBe('OP2');
   });
@@ -201,17 +201,14 @@ describe('피킹 요청의 도착', () => {
     expect(
       destinationOf(
         order({ toWarehouse: warehouse, demandWorkOrders: [demand(1, 'OP2'), demand(2, 'OP4')] }),
-        '작업지시',
+        'W/O',
       ),
     ).toBe('WH21');
-    expect(destinationOf(order({ toWarehouse: warehouse, demandWorkOrders: [] }), '작업지시')).toBe(
+    expect(destinationOf(order({ toWarehouse: warehouse, demandWorkOrders: [] }), 'W/O')).toBe(
       'WH21',
     );
     expect(
-      destinationOf(
-        order({ toWarehouse: warehouse, demandWorkOrders: [demand(1, null)] }),
-        '작업지시',
-      ),
+      destinationOf(order({ toWarehouse: warehouse, demandWorkOrders: [demand(1, null)] }), 'W/O'),
     ).toBe('WH21');
   });
 });

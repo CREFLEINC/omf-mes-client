@@ -32,7 +32,7 @@ export const returnReceipt = {
     lineNo: 'No',
     itemCode: '품목코드',
     itemName: '품목명',
-    lotNo: 'LOT No.',
+    lotNo: 'LOT 번호',
     shippedQty: '출하',
     returnQty: '반품 수량',
     uom: '단위',
@@ -89,7 +89,7 @@ export const returnReceipt = {
     cancelled: '취소된 출하는 반품 입고를 등록할 수 없습니다.',
   },
   lot: {
-    label: 'LOT No.',
+    label: 'LOT 번호',
     placeholder: 'LOT 번호를 정확히 입력',
     notFound: (lotNo: string): string => `${lotNo} LOT을 찾을 수 없습니다. 번호를 확인해 주세요.`,
     alreadyAdded: (lotNo: string): string => `${lotNo} LOT은 이미 추가되어 있습니다.`,

@@ -72,12 +72,12 @@ it('상세의 ETag 와 고른 사유로 그 작업지시 하나만 취소하고 
   );
 
   const user = userEvent.setup();
-  await user.click(screen.getByRole('button', { name: '작업지시 취소' }));
-  const dialog = within(screen.getByRole('dialog', { name: '작업지시 취소' }));
+  await user.click(screen.getByRole('button', { name: 'W/O 취소' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'W/O 취소' }));
   expect(await dialog.findByText('미리 발행한 생산 LOT 3장이 폐번됩니다.')).toBeVisible();
-  expect(dialog.getByText(/계획 수량이 남은 수량으로 돌아갑니다/)).toBeVisible();
+  expect(dialog.getByText(/계획 수량이 잔량으로 돌아갑니다/)).toBeVisible();
 
-  const confirm = dialog.getAllByRole('button', { name: '작업지시 취소' }).at(-1);
+  const confirm = dialog.getAllByRole('button', { name: 'W/O 취소' }).at(-1);
   expect(confirm).toBeDisabled();
   await user.click(dialog.getByRole('combobox', { name: '취소 사유' }));
   await user.click(await screen.findByRole('option', { name: /설비 고장/ }));

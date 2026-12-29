@@ -1,7 +1,7 @@
 export const popInspectionHistory = {
   title: '검사 이력',
 
-  search: '요청서 번호, 의뢰 번호, LOT No.',
+  search: '요청서 번호, 의뢰 번호, LOT 번호',
 
   list: {
     label: '검사 목록',
@@ -36,7 +36,7 @@ export const popInspectionHistory = {
   lots: {
     label: 'LOT 판정',
     no: 'No.',
-    lotNo: 'LOT No.',
+    lotNo: 'LOT 번호',
     qty: '수량',
     judgment: '판정',
     inspectedAt: '검사 일시',

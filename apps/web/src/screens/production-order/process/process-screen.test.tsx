@@ -594,7 +594,7 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
       released: [9000],
       confirmedPlanQty: 200,
       canUnconfirmPlans: false,
-      unconfirmPlansBlock: { code: 'STARTED', message: '작업을 시작한 작업지시가 있습니다.' },
+      unconfirmPlansBlock: { code: 'STARTED', message: '작업을 시작한 W/O가 있습니다.' },
       worklistState: 'ACTION_REQUIRED',
       worklistReasons: [{ code: 'PLAN_QTY_REMAINING', workOrderCount: 0 }],
       ...overrides,
@@ -620,7 +620,7 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     await currentStep(tp.steps.plan);
     expect(document.querySelector('.erp-wo-plan-total')).toBeNull();
     expect(document.querySelector('.erp-wo-plan-summary')).toHaveTextContent(
-      /편성 수량\s*200 EA.*남은 수량\s*100 EA/,
+      /편성 수량\s*200 EA.*잔량\s*100 EA/,
     );
 
     await user.click((await screen.findAllByRole('button', { name: /계획 추가$/ }))[0]!);
@@ -634,7 +634,7 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     });
     expect(qty).toHaveValue('100');
     expect(document.querySelector('.erp-wo-plan-summary')).toHaveTextContent(
-      /편성 수량\s*300 EA.*남은 수량\s*0 EA/,
+      /편성 수량\s*300 EA.*잔량\s*0 EA/,
     );
     await user.clear(qty);
     await user.type(qty, '50');
@@ -1028,9 +1028,9 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     });
     const server = renderAt(`${WORKLIST}/${ORDER_NO}`, state);
     await currentStep(tp.steps.release);
-    expect(screen.queryByRole('button', { name: '다음 작업지시' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '다음 W/O' })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'SYN-WO-9002 배포 상세' }));
-    const detail = screen.getByRole('region', { name: '선택 작업지시 배포 상세' });
+    const detail = screen.getByRole('region', { name: '선택 W/O 배포 상세' });
     expect(detail).toHaveTextContent('SYN-WO-9002');
     expect(detail).not.toHaveTextContent('SYN-WO-9001');
     await user.click(screen.getByRole('button', { name: 'SYN-WO-9001 배포 상세' }));
@@ -1039,8 +1039,8 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     await user.click(screen.getByRole('button', { name: tp.release.release }));
     expect(await screen.findByRole('heading', { name: '배포 결과', level: 2 })).toBeVisible();
     expect(screen.queryByRole('button', { name: tp.done.nextOrder })).toBeNull();
-    await user.click(screen.getByRole('button', { name: '다음 작업지시' }));
-    const details = screen.getAllByRole('region', { name: '선택 작업지시 배포 상세' });
+    await user.click(screen.getByRole('button', { name: '다음 W/O' }));
+    const details = screen.getAllByRole('region', { name: '선택 W/O 배포 상세' });
     for (const region of details) expect(region).toHaveTextContent('SYN-WO-9002');
     expect(state.released).toEqual([9001, 9002]);
   });
@@ -1075,14 +1075,14 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     });
     const server = renderAt(`${WORKLIST}/${ORDER_NO}`, state);
     expect(await screen.findByRole('heading', { name: '배포 완료 내역' })).toBeVisible();
-    expect(screen.getByText('배포된 작업지시')).toBeVisible();
-    expect(screen.queryByRole('button', { name: '미배포 작업지시 다시 배포' })).toBeNull();
+    expect(screen.getByText('배포된 W/O')).toBeVisible();
+    expect(screen.queryByRole('button', { name: '미배포 W/O 다시 배포' })).toBeNull();
     const user = userEvent.setup();
-    expect(screen.getByRole('button', { name: '다음 작업지시' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '다음 W/O' })).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: /BOM 및 Routing/ }));
     expect(await screen.findByRole('region', { name: tp.master.heading })).toBeVisible();
-    expect(screen.queryByRole('button', { name: '다음 작업지시' })).toBeNull();
-    expect(screen.queryByRole('button', { name: '이전 작업지시' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '다음 W/O' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '이전 W/O' })).toBeNull();
     await user.click(screen.getByRole('tab', { name: /생산계획/ }));
     expect(await screen.findByRole('region', { name: tp.plan.heading })).toBeVisible();
     expect(screen.queryByRole('button', { name: tp.plan.confirm })).toBeNull();
@@ -1100,7 +1100,7 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     expect(screen.getByRole('tab', { name: /4M 배정/ })).toHaveAttribute('aria-selected', 'true');
     await user.click(screen.getByRole('tab', { name: /배포 확인/ }));
     expect(await screen.findByRole('heading', { name: '배포 완료 내역', level: 2 })).toBeVisible();
-    expect(screen.getByRole('button', { name: '다음 작업지시' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '다음 W/O' })).toBeInTheDocument();
     expect(server.writes).toEqual([]);
   });
 
@@ -1118,7 +1118,7 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     await user.click(screen.getByRole('tab', { name: /생산계획/ }));
     await user.click(await screen.findByRole('button', { name: '편성 수정' }));
     const dialog = within(await screen.findByRole('dialog', { name: '편성 수정' }));
-    expect(dialog.getByText(/배포한 작업지시도 투입 전이면 함께 취소합니다/)).toBeVisible();
+    expect(dialog.getByText(/배포한 W\/O도 투입 전이면 함께 취소합니다/)).toBeVisible();
     await user.click(dialog.getByRole('button', { name: '수정' }));
 
     await currentStep(tp.steps.plan);
@@ -1148,7 +1148,7 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
         screen.getByText('자재 출고요청', { selector: 'dt' }).nextElementSibling,
       ).toHaveTextContent('4건'),
     );
-    const detail = screen.getByRole('region', { name: '선택 작업지시 배포 상세' });
+    const detail = screen.getByRole('region', { name: '선택 W/O 배포 상세' });
     const docs = await within(detail).findByRole('table', { name: '자재 출고요청 2건' });
     const first = within(docs).getAllByRole('link');
     expect(first).toHaveLength(2);
@@ -1156,7 +1156,7 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
       'href',
       '/production/material-issue-requests?q=SYN-WO-9001&id=90010',
     );
-    const list = screen.getByRole('region', { name: '배포 작업지시' });
+    const list = screen.getByRole('region', { name: '배포 W/O' });
     await user.click(within(list).getByRole('button', { name: 'SYN-WO-9002 배포 상세' }));
     await waitFor(() =>
       expect(within(detail).getAllByRole('link')[0]).toHaveAttribute(
@@ -1179,7 +1179,7 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     const server = renderAt(`${WORKLIST}/${ORDER_NO}`, state);
     expect(await screen.findByRole('heading', { name: '배포 완료 내역' })).toBeVisible();
     expect(screen.getByText('일부 완료')).toBeVisible();
-    expect(screen.getByRole('button', { name: '미배포 작업지시 다시 배포' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: '미배포 W/O 다시 배포' })).toBeEnabled();
     expect(server.writes).toEqual([]);
   });
 });

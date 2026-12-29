@@ -145,7 +145,7 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
     process: 'Công đoạn',
     productionLine: 'Dòng',
     equipment: 'Thiết bị',
-    productionOrder: 'P/O',
+    productionOrder: 'ERP W/O',
     plannedPeriod: 'Thời gian kế hoạch',
     period: (startAt: string, endAt: string): string => `${startAt} ~ ${endAt}`,
     remarks: 'Ghi chú',

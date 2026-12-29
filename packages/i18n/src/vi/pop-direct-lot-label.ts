@@ -8,7 +8,7 @@ export const popDirectLotLabel: Translated<typeof ko.popDirectLotLabel> = {
   tabs: {
     label: 'Chế độ xem',
     unprinted: 'Chờ phát hành',
-    printed: 'Phát hành lại',
+    printed: 'In lại',
   },
   search: {
     label: 'Quét số LOT, vị trí, số đăng ký',

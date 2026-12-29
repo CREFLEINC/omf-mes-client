@@ -49,7 +49,7 @@ export const putaway: Translated<typeof ko.putaway> = {
   lot: {
     legend: 'Quét LOT vật tư',
     scanLabel: 'Quét nhãn LOT',
-    scanPlaceholder: 'Hãy quét nhãn vật tư',
+    scanPlaceholder: 'Hãy quét nhãn LOT',
     manual: 'Nhập tay',
     manualSubmit: 'Dùng LOT đã nhập',
     loading: 'Đang tải số LOT',

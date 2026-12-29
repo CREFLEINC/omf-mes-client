@@ -88,8 +88,8 @@ export const itemExtendedAttrs = {
       defaultLotStorageUom: 'LOT 보관 단위 기본값',
       defaultProductionLotSize: '생산 LOT 기본크기',
       defaultMaterialLotSize: '자재 LOT 기본크기',
-      defaultPackageUom: '패키징 단위 기본값',
-      defaultPackageCount: 'LOT 당 패키징 수량 기본값',
+      defaultPackageUom: '소포장 단위 기본값',
+      defaultPackageCount: 'LOT 당 소포장 수 기본값',
       cartLoadQty: '대차 적재 수량',
       serialControlType: '시리얼 관리 유형',
       shelfLifeManaged: '유효기한 관리',
@@ -107,7 +107,7 @@ export const itemExtendedAttrs = {
       packages: '개',
     },
     defaultPackageCountNote:
-      '자재 관리 LOT 하나에 들어가는 패키징 개수입니다. 자재 LOT 기본크기를 이 수량으로 나눈 값이 소수 첫째 자리에서 끝나야 합니다. 패키징 단위와 수량을 모두 비우면 패키징 없이 LOT을 만듭니다.',
+      '자재 관리 LOT 하나에 들어가는 소포장 개수입니다. 자재 LOT 기본크기를 이 수량으로 나눈 값이 소수 첫째 자리에서 끝나야 합니다. 소포장 단위와 수량을 모두 비우면 소포장 없이 LOT을 만듭니다.',
     cartLoadQtyNote:
       '대차 한 대에 싣는 수량입니다. 입력하면 자재 요청 수량을 이 수량의 배수로 올립니다. 비워 두면 소포장 단위로 올립니다. LOT 크기와 라벨은 달라지지 않습니다.',
     inspectionRequiredSyncNote:
@@ -126,11 +126,11 @@ export const itemExtendedAttrs = {
       openedShelfLifeHoursInvalid: '개봉 후 유효시간(시간)은 1 이상의 정수로 입력해 주세요.',
       defaultLotStorageUomInvalid: 'LOT 보관 단위 기본값을 다시 선택해 주세요.',
       defaultProductionLotSizeInvalid: 'LOT 기본크기는 숫자로 입력해 주세요.',
-      packagePair: '패키징 단위와 LOT 당 패키징 수량은 함께 입력하거나 함께 비워 주세요.',
+      packagePair: '소포장 단위와 LOT 당 소포장 수는 함께 입력하거나 함께 비워 주세요.',
       cartLoadQtyInvalid: '대차 적재 수량은 0보다 큰 숫자로 입력해 주세요.',
-      packageCountInvalid: 'LOT 당 패키징 수량은 1 이상의 정수로 입력해 주세요.',
+      packageCountInvalid: 'LOT 당 소포장 수는 1 이상의 정수로 입력해 주세요.',
       packageNotDivisible:
-        '패키징 수량이 올바르지 않습니다. 자재 LOT 기본크기를 정확히 나눌 수 있는 값을 입력해 주세요.',
+        '소포장 수가 올바르지 않습니다. 자재 LOT 기본크기를 정확히 나눌 수 있는 값을 입력해 주세요.',
     },
   },
   productionWarehouse: {

@@ -1,11 +1,11 @@
 export const poChangeReview = {
-  title: 'P/O 변경 관리자 확인',
+  title: 'ERP W/O 변경 관리자 확인',
   breadcrumbRoot: '생산 관리',
   panes: {
     list: '변경 알림 목록',
     diff: '변경 내역',
-    workOrders: '영향받는 작업지시',
-    workOrdersCount: (count: number): string => `영향받는 작업지시 ${String(count)}건`,
+    workOrders: '영향받는 W/O',
+    workOrdersCount: (count: number): string => `영향받는 W/O ${String(count)}건`,
     decision: '처리 방식',
   },
   header: {
@@ -14,12 +14,12 @@ export const poChangeReview = {
   list: {
     loading: '변경 알림 불러오는 중',
     loadFailed: '변경 알림을 불러오지 못했습니다',
-    empty: '확인할 P/O 변경이 없습니다',
+    empty: '확인할 ERP W/O 변경이 없습니다',
     emptyDescription: 'ERP가 변경을 보내면 여기에 나타납니다.',
     selectRow: (productionOrderNo: string): string => `${productionOrderNo} 선택`,
     fields: {
       receivedAt: '수신시각',
-      productionOrderNo: 'P/O',
+      productionOrderNo: 'ERP W/O',
       changedFields: '변경 항목',
       acknowledged: '확인',
     },
@@ -47,9 +47,9 @@ export const poChangeReview = {
   workOrders: {
     loading: '영향 받는 W/O 불러오는 중',
     loadFailed: '영향 받는 W/O를 불러오지 못했습니다',
-    empty: '이 P/O로 전개된 W/O가 없습니다',
+    empty: '이 ERP W/O로 전개된 W/O가 없습니다',
     fields: {
-      workOrderNo: '작업지시 번호',
+      workOrderNo: 'W/O 번호',
       qty: '지시 수량',
       status: '상태',
       produced: '생산 실적',
@@ -57,7 +57,7 @@ export const poChangeReview = {
       adjustQty: '조정 수량',
     },
     alreadyProduced: '이미 생산됨',
-    mismatchChip: 'P/O와 불일치',
+    mismatchChip: 'ERP W/O와 불일치',
     producedOverWarning: (produced: string, changed: string): string =>
       `이미 ${produced}개가 생산됐습니다. 반영하면 계획(${changed})이 실적보다 작아집니다.`,
     adjustHelp: '반영할 W/O에만 새 지시 수량을 적습니다. 비우면 그 W/O는 그대로 둡니다.',
@@ -69,15 +69,15 @@ export const poChangeReview = {
   decision: {
     label: '처리 방식',
     apply: '변경 반영',
-    applyHint: '변경된 수량을 작업지시에 반영합니다.',
-    proceed: '기존 작업지시 유지',
+    applyHint: '변경된 수량을 W/O에 반영합니다.',
+    proceed: '기존 W/O 유지',
     proceedHint: '현재 수량을 유지하고 불일치를 기록합니다.',
     reasonLabel: '사유',
     reasonRequired: '강행 사유를 입력하세요',
     reasonTooLong: '사유가 너무 깁니다. 500자까지 입력하세요',
-    proceedNote: '강행하면 영향 받는 W/O에 P/O 불일치 표식이 남습니다.',
+    proceedNote: '강행하면 영향 받는 W/O에 ERP W/O 불일치 표식이 남습니다.',
     applyWithoutAdjustment:
-      '조정 수량을 적지 않은 작업지시는 그대로 두고, 그 W/O에는 P/O 불일치 표식이 남습니다. 중단·취소 반영처럼 조정할 수량이 없으면 그대로 진행해도 됩니다.',
+      '조정 수량을 적지 않은 W/O는 그대로 두고, 그 W/O에는 ERP W/O 불일치 표식이 남습니다. 중단이나 취소 반영처럼 조정할 수량이 없으면 그대로 진행해도 됩니다.',
     submit: '처리',
     submitted: '처리를 저장했습니다.',
   },
@@ -92,11 +92,11 @@ export const poChangeReview = {
   conflict: {
     title: 'ERP가 다시 변경했습니다',
     description:
-      '판정하는 사이에 ERP가 이 P/O를 또 바꿔 보냈습니다. 다시 불러와 새 변경분으로 판정하세요.',
+      '판정하는 사이에 ERP에서 이 ERP W/O 변경이 또 들어왔습니다. 다시 불러와 새 변경분으로 판정하세요.',
     reload: '다시 불러오기',
   },
   withdrawn: {
     cancelFollowUp:
-      '중단·취소를 반영한 뒤 작업지시를 취소하는 일은 이 화면에 두지 않았습니다. 취소는 선발행 LOT 슬롯을 함께 폐번하므로 건별로 확인하고 진행합니다.',
+      '중단이나 취소를 반영한 뒤 W/O를 취소하는 일은 이 화면에 두지 않았습니다. 취소는 선발행 LOT 슬롯을 함께 폐번하므로 건별로 확인하고 진행합니다.',
   },
 } as const;

@@ -18,7 +18,7 @@ export const routing = {
     operationsTitle: '공정 구성',
     operationsCount: (count: number): string => `${count}개`,
     revisionChip: (revision: string, status: string): string => `${revision} · ${status}`,
-    draftNotice: '작성중인 Rev는 작업지시에 쓰이지 않습니다. 확정해야 적용됩니다.',
+    draftNotice: '작성중인 Rev는 W/O에 쓰이지 않습니다. 확정해야 적용됩니다.',
   },
   actions: {
     viewDetailLabel: (revision: string): string => `${revision} 상세 보기`,

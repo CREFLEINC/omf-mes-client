@@ -1,17 +1,17 @@
 export const reworkResultRegister = {
   title: '재작업 실적 등록',
-  workOrders: '재작업 작업지시',
-  empty: '진행할 재작업 작업지시가 없습니다.',
+  workOrders: '재작업 W/O',
+  empty: '진행할 재작업 W/O가 없습니다.',
   loadError: '재작업 정보를 불러오지 못했습니다.',
   selectWorkOrder: '재작업 W/O를 선택해 주세요.',
-  pickTitle: '재작업 작업지시를 선택해 주세요',
+  pickTitle: '재작업 W/O를 선택해 주세요',
   pickHint: '왼쪽 목록에서 선택하면 실적을 입력할 수 있습니다.',
 
   workOrderUnknown: 'W/O —',
 
   workerLabel: (workerNo: string): string => `사번 ${workerNo}`,
   workerUnknown: '사번 —',
-  pageNav: '재작업 작업지시 목록 페이지 이동',
+  pageNav: '재작업 W/O 목록 페이지 이동',
   list: {
     item: '품목',
     qty: '계획 수량',
@@ -73,15 +73,15 @@ export const reworkResultRegister = {
       `LOT ${lotNo}, ${uom === '' ? qty : `${qty} ${uom}`}, 부적합 ${nonconformanceNo}`,
   },
   sourceLabel: {
-    reissue: '기존 LOT 라벨 다시 발행',
+    reissue: '기존 LOT 라벨 재인쇄',
     printing: '기존 LOT 라벨을 인쇄하는 중입니다.',
-    printed: '기존 LOT 라벨을 다시 발행했습니다. 줄어든 수량으로 바꿔 붙여 주세요.',
-    printFailed: '라벨을 인쇄하지 못했습니다. 프린터를 확인한 뒤 다시 발행해 주세요.',
+    printed: '기존 LOT 라벨을 재인쇄했습니다. 줄어든 수량으로 바꿔 붙여 주세요.',
+    printFailed: '라벨을 인쇄하지 못했습니다. 프린터를 확인한 뒤 재인쇄해 주세요.',
     shellUnavailable: '이 단말에서 인쇄할 수 없습니다.',
     reportFailed: '라벨은 인쇄되었지만 인쇄 결과를 전송하지 못했습니다. 연결을 확인해 주세요.',
     retryReport: '다시 전송',
-    issueFailed: '라벨을 다시 발행하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.',
-    forbidden: '이 단말에는 라벨 출력 권한이 없습니다. 관리자에게 문의해 주세요.',
+    issueFailed: '라벨을 재인쇄하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.',
+    forbidden: '이 단말에는 라벨 인쇄 권한이 없습니다. 관리자에게 문의해 주세요.',
   },
   goodLot: {
     label: '양품을 담을 생산 LOT',
@@ -105,9 +105,9 @@ export const reworkResultRegister = {
   queueError: '실적을 단말에 저장하지 못했습니다. 다시 시도해 주세요.',
   rejected: '실적이 등록되지 않았습니다.',
   rejectedHint:
-    '입력한 수량과 선택한 작업지시를 확인한 뒤 다시 저장해 주세요. 계속 실패하면 관리자에게 문의해 주세요.',
+    '입력한 수량과 선택한 W/O를 확인한 뒤 다시 저장해 주세요. 계속 실패하면 관리자에게 문의해 주세요.',
   gateUnidentified:
-    '단말이나 선택한 작업지시의 공정을 확인하지 못해 저장할 수 없습니다. 화면을 다시 연 뒤 작업지시를 다시 선택해 주세요.',
+    '단말이나 선택한 W/O의 공정을 확인하지 못해 저장할 수 없습니다. 화면을 다시 연 뒤 W/O를 다시 선택해 주세요.',
   gateChecking: '단말 기능을 확인하는 중입니다.',
   gateUnavailable: '단말 기능을 확인할 수 없어 저장할 수 없습니다.',
   pending: (count: number) => `미전송 ${count}건`,

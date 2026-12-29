@@ -16,13 +16,13 @@ export const lotGenealogy = {
   usage: {
     heading: 'Lịch sử đưa vào sản xuất',
     dialogTitle: 'Lịch sử chi tiết LOT',
-    workOrderHistory: 'Tra cứu lịch sử lệnh sản xuất',
+    workOrderHistory: 'Tra cứu lịch sử W/O',
     loading: 'Đang tải lịch sử đưa vào sản xuất.',
     loadFailed: 'Không tải được lịch sử đưa vào sản xuất.',
     none: 'Không có lịch sử đưa vào sản xuất',
     lotsCaption: 'LOT sản xuất đã dùng',
     serialsCaption: 'Số serial đã dùng',
-    lotColumns: { lotNo: 'LOT sản xuất', workOrderNo: 'Lệnh sản xuất', sourceLots: 'LOT đầu vào' },
+    lotColumns: { lotNo: 'LOT sản xuất', workOrderNo: 'W/O', sourceLots: 'LOT đầu vào' },
     serialColumns: {
       serialNo: 'Số serial',
       lotNo: 'LOT sản xuất',

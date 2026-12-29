@@ -141,7 +141,7 @@ export const erpOutbound: Translated<typeof ko.erpOutbound> = {
     serverSendOff:
       'Máy chủ này đang tắt gửi ERP nên không gửi dữ liệu, bất kể cài đặt của nhà máy.',
     receiveNote:
-      'Khi tắt nhận, mã hàng, BOM, đơn mua, đơn bán và ERP W/O của nhà máy đó sẽ không được nhận. Mã chung, đối tác và nhân viên vẫn được nhận.',
+      'Khi tắt nhận, mã hàng, BOM, P/O, đơn bán và ERP W/O của nhà máy đó sẽ không được nhận. Mã chung, đối tác và nhân viên vẫn được nhận.',
     sendNote:
       'Khi tắt gửi, mọi dữ liệu gửi của nhà máy đó, kể cả kết quả sản xuất, sẽ không gửi sang ERP mà ở trạng thái chờ.',
     confirm: {
@@ -149,9 +149,9 @@ export const erpOutbound: Translated<typeof ko.erpOutbound> = {
       receiveOffTitle: (plant: string): string => `Tắt nhận ${plant}`,
       sendOnTitle: (plant: string): string => `Bật gửi ${plant}`,
       sendOffTitle: (plant: string): string => `Tắt gửi ${plant}`,
-      receiveOn: 'Khi bật, mã hàng, BOM, đơn mua, đơn bán và ERP W/O chưa nhận sẽ được nhận lại.',
+      receiveOn: 'Khi bật, mã hàng, BOM, P/O, đơn bán và ERP W/O chưa nhận sẽ được nhận lại.',
       receiveOff:
-        'Khi tắt, mã hàng, BOM, đơn mua, đơn bán và ERP W/O của nhà máy này sẽ không được nhận từ ERP. Mã chung, đối tác và nhân viên vẫn được nhận.',
+        'Khi tắt, mã hàng, BOM, P/O, đơn bán và ERP W/O của nhà máy này sẽ không được nhận từ ERP. Mã chung, đối tác và nhân viên vẫn được nhận.',
       sendOnHeld: (count: number): string =>
         `Khi bật, ${String(count)} dữ liệu đang chờ sẽ được gửi sang ERP ngay. Không thể hoàn tác dữ liệu đã gửi.`,
       sendOn: 'Khi bật, dữ liệu của nhà máy này sẽ lại được gửi sang ERP.',

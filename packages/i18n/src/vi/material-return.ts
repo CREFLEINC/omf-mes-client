@@ -202,9 +202,9 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
 
   pc: {
     scan: 'Quét số LOT vật tư cần trả',
-    workOrder: 'Lệnh sản xuất',
-    workOrderSearch: 'Số lệnh sản xuất, mã vật tư',
-    workOrderNo: 'Số lệnh sản xuất',
+    workOrder: 'W/O',
+    workOrderSearch: 'Số W/O, mã vật tư',
+    workOrderNo: 'Số W/O',
     line: 'Chuyền',
     productCode: 'Mã sản phẩm',
     productName: 'Tên sản phẩm',
@@ -221,7 +221,7 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
     label: 'Nhãn',
     labelPrinted: 'Đã in',
     labelUnprinted: 'Chưa in',
-    awaitingWorkOrder: 'Chọn lệnh sản xuất để hiển thị LOT có thể trả.',
+    awaitingWorkOrder: 'Chọn W/O để hiển thị LOT có thể trả.',
     lines: 'LOT cần trả',
     lineCount: (count: number): string => `${count.toLocaleString('ko-KR')} mục`,
     left: 'Còn lại',

@@ -185,9 +185,9 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     stages: {
       MATERIAL_LOT: 'LOT vật tư',
       SPLIT_LOT: 'LOT tách',
-      SEPARATED_LOT: 'LOT chia',
+      SEPARATED_LOT: 'LOT sản xuất tách',
       SPLIT_ORIGIN: 'LOT gốc đã tách',
-      SEPARATED_ORIGIN: 'LOT gốc đã chia',
+      SEPARATED_ORIGIN: 'LOT sản xuất gốc đã tách',
       REFILLED_LOT: 'LOT đã nhận hàng',
       REFILL_SOURCE: 'LOT đã cho hàng',
       WORK_ORDER: 'W/O',
@@ -223,14 +223,14 @@ export const traceTree: Translated<typeof ko.traceTree> = {
       lineNo === null
         ? `Tách khi xuất một phần ${goodsIssueNo}`
         : `Tách khi xuất một phần ${goodsIssueNo} dòng ${String(lineNo)}`,
-    separatedNote: 'Chia LOT sản xuất',
+    separatedNote: 'Tách LOT sản xuất',
     refillNote: 'Bù số lượng lỗi đã lấy ra khi OQC',
     materialNote: (parts: string): string => parts,
     supplierLotNote: (no: string): string => `LOT nhà cung cấp ${no}`,
     iqc: (name: string): string => `IQC ${name}`,
     shipped: 'Đã xuất',
     finalizeChips: { notFinalized: 'Chưa quyết toán vật tư', finalized: 'Đã quyết toán vật tư' },
-    blockedTitle: 'Có lệnh sản xuất chưa quyết toán vật tư',
+    blockedTitle: 'Có W/O chưa quyết toán vật tư',
     blockedBody: (workOrders: string, forward: boolean): string =>
       forward
         ? `Sau khi quyết toán vật tư ${workOrders}, LOT đã sản xuất sẽ hiện ra.`
@@ -245,10 +245,10 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     caption: (title: string): string => title,
     locateHint: 'Chọn dòng để mở phả hệ đến LOT đó',
     openRow: (lotNo: string): string => `Tìm ${lotNo} trong phả hệ`,
-    notFinalizedForward: 'Không gồm LOT sản xuất của lệnh chưa quyết toán vật tư.',
-    notFinalizedBackward: 'Không gồm vật tư của lệnh chưa quyết toán vật tư.',
+    notFinalizedForward: 'Không gồm LOT sản xuất của W/O chưa quyết toán vật tư.',
+    notFinalizedBackward: 'Không gồm vật tư của W/O chưa quyết toán vật tư.',
     notFinalizedSerials:
-      'Số serial của lệnh chưa quyết toán vật tư sẽ hiển thị sau khi quyết toán vật tư.',
+      'Số serial của W/O chưa quyết toán vật tư sẽ hiển thị sau khi quyết toán vật tư.',
     forward: {
       lotNo: 'LOT sản phẩm',
       itemCode: 'Mã mặt hàng',

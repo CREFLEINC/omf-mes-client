@@ -103,7 +103,7 @@ export const dashboard = {
     groupRun: '상태 시간',
     groupOutput: '생산 실적',
     groupWork: '현재 작업',
-    workOrder: '작업지시 번호',
+    workOrder: 'W/O 번호',
     noWork: '진행 중인 작업이 없습니다.',
     item: '품목',
     empty: '이 공장에 표시할 생산 설비가 없습니다.',
@@ -116,7 +116,7 @@ export const dashboard = {
     mold: '금형',
     moldValue: (code: string, name: string, cavity: string): string =>
       code === name ? `${code} (캐비티 ${cavity})` : `${code} ${name} (캐비티 ${cavity})`,
-    progress: '작업지시 진도',
+    progress: 'W/O 진도',
     progressValue: (produced: string, order: string, rate: string): string =>
       `${produced} / ${order} EA (${rate})`,
     goodQty: '양품 수량',

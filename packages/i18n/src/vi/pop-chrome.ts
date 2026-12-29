@@ -35,8 +35,8 @@ export const popChrome: Translated<typeof ko.popChrome> = {
     count: (name: string, count: number): string => `${name}, còn ${String(count)} việc`,
   },
   workSteps: {
-    label: 'Lệnh sản xuất đang làm',
-    toList: 'Danh sách lệnh',
+    label: 'W/O đang làm',
+    toList: 'Danh sách W/O',
     leftover: 'Vật tư còn lại',
     tabs: {
       label: 'Nhập liệu sản xuất',
@@ -81,8 +81,8 @@ export const popChrome: Translated<typeof ko.popChrome> = {
     editSaved: 'Đã lưu lối tắt.',
     listQty: (good: string, plan: string): string => `Đạt ${good} / KH ${plan}`,
     listPlan: (plan: string): string => `KH ${plan}`,
-    listEmpty: 'Không có lệnh sản xuất.',
-    listLabel: (status: string): string => `Lệnh sản xuất: ${status}`,
+    listEmpty: 'Không có W/O.',
+    listLabel: (status: string): string => `W/O: ${status}`,
     plannedStart: (start: string): string => `Bắt đầu ${start}`,
     editPicked: (name: string): string => `${name}, đã có trong lối tắt`,
     weekdays: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'],
@@ -315,15 +315,15 @@ export const popChrome: Translated<typeof ko.popChrome> = {
     change: 'Đổi người làm',
   },
   workOrderCancelled: (workOrderNo: string): string =>
-    `Lệnh sản xuất ${workOrderNo} đã bị hủy nên đã quay về danh sách lệnh sản xuất.`,
+    `W/O ${workOrderNo} đã bị hủy nên đã quay về danh sách W/O.`,
   processGate: {
     denied: (process: string, feature: string, menuPath: string): string =>
       `Máy này đang tắt «${feature}» của công đoạn ${process}. Vui lòng nhờ quản trị viên bật «${feature}» của công đoạn ${process} ở ${menuPath} trên Web quản trị.`,
     checkMapping: (menuPath: string): string =>
-      `Nếu vẫn vậy, vui lòng nhờ quản trị viên kiểm tra ở ${menuPath} trên Web quản trị xem công đoạn của lệnh sản xuất này đã được ánh xạ cho máy này chưa.`,
+      `Nếu vẫn vậy, vui lòng nhờ quản trị viên kiểm tra ở ${menuPath} trên Web quản trị xem công đoạn của W/O này đã được ánh xạ cho máy này chưa.`,
     serverReason: (reason: string): string => `(Máy chủ trả lời: ${reason})`,
     deniedUnknownProcess: (feature: string, menuPath: string): string =>
-      `Máy này đang tắt «${feature}» của công đoạn thuộc lệnh sản xuất này. Vui lòng nhờ quản trị viên bật «${feature}» của công đoạn đó ở ${menuPath} trên Web quản trị.`,
+      `Máy này đang tắt «${feature}» của công đoạn thuộc W/O này. Vui lòng nhờ quản trị viên bật «${feature}» của công đoạn đó ở ${menuPath} trên Web quản trị.`,
   },
   select: 'Chọn',
 

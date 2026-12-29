@@ -10,7 +10,7 @@ describe('고르는 카드', () => {
     const pick = vi.fn();
     render(
       <ChoiceCard icon="receipt_long" title="PO-2026-000123" onClick={pick}>
-        <span>발주일 2026-10-10</span>
+        <span>P/O 일자 2026-10-10</span>
       </ChoiceCard>,
     );
 

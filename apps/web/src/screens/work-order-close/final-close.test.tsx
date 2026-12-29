@@ -1046,10 +1046,10 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     const records = await within(pane).findByRole('region', { name: f.records.title });
     const sent = (await within(records).findByText('SYN-A-LOT2')).closest('tr') as HTMLElement;
     expect(within(sent).getByText(f.records.kinds.TRANSFER)).toBeVisible();
-    expect(within(sent).getByText('받은 작업지시 SYN-WO-802')).toBeVisible();
+    expect(within(sent).getByText('받은 W/O SYN-WO-802')).toBeVisible();
     const received = within(records).getByText('SYN-B-LOT7').closest('tr') as HTMLElement;
     expect(within(received).getByText(f.records.kindReceived)).toBeVisible();
-    expect(within(received).getByText('보낸 작업지시 SYN-WO-800')).toBeVisible();
+    expect(within(received).getByText('보낸 W/O SYN-WO-800')).toBeVisible();
 
     await user.click(
       within(received).getByRole('button', { name: 'SYN-B-LOT7 이관 받음 기록 취소' }),

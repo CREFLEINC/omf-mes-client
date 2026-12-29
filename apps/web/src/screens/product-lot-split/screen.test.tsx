@@ -251,7 +251,7 @@ const keypad = async (user: ReturnType<typeof userEvent.setup>, digits: string) 
   }
 };
 
-const splitButton = () => screen.getByRole('button', { name: /라벨 2장 출력$/u });
+const splitButton = () => screen.getByRole('button', { name: /라벨 2장 인쇄$/u });
 
 describe('P-04-08 생산 LOT 분리', () => {
   it('Q24 · US1-1 · Q1 스캔 → 위치 하나 자동 선택 → 키패드 30 → 「원래 70 / 새 30」 → 분리 → 두 장 미리보기 → 인쇄 → 보고', async () => {

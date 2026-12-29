@@ -57,7 +57,7 @@ export const inspectionSheetEntry = {
 
   ng: {
     heading: 'NG, 수리, 재검 기록',
-    note: '불량은 한 건씩 등록해 주세요. 출력물에는 OP 양식 3건, PP 양식 5건까지 인쇄됩니다.',
+    note: '불량은 한 건씩 등록해 주세요. 인쇄물에는 OP 양식 3건, PP 양식 5건까지 인쇄됩니다.',
     empty: '등록된 NG가 없습니다.',
     block: (n: number) => `NG ${n}`,
     add: 'NG 추가',

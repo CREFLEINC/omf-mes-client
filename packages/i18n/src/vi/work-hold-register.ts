@@ -7,11 +7,10 @@ export const workHoldRegister: Translated<typeof ko.workHoldRegister> = {
     workOrderLabel: 'W/O',
     workerLabel: 'Mã nhân viên',
     workerUnknown: 'Chưa xác nhận mã nhân viên',
-    missingWorkOrder:
-      'Chưa nhận được lệnh sản xuất. Hãy chọn lệnh sản xuất ở danh sách lệnh sản xuất rồi vào lại.',
+    missingWorkOrder: 'Chưa nhận được W/O. Hãy chọn W/O ở danh sách W/O rồi vào lại.',
   },
   band: {
-    title: 'Lệnh sản xuất (W/O)',
+    title: 'W/O (W/O)',
     process: 'Công đoạn',
     item: 'Sản phẩm',
     planQty: 'SL kế hoạch',

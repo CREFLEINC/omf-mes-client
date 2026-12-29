@@ -148,9 +148,7 @@ describe('생산계획 보기와 선택 편집', () => {
     await user.clear(input);
     await user.type(input, '150');
     expect(screen.getByRole('form', { name: '계획 추가' })).toHaveAttribute('data-tone', 'error');
-    expect(document.querySelector('.erp-wo-slot-tip')).toHaveTextContent(
-      '남은 수량 100보다 많습니다',
-    );
+    expect(document.querySelector('.erp-wo-slot-tip')).toHaveTextContent('잔량 100보다 많습니다');
     expect(screen.getByRole('button', { name: '추가' })).toBeDisabled();
     await user.clear(input);
     await user.type(input, '80{Enter}');

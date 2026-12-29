@@ -9,7 +9,7 @@ export const stockInquiry: Translated<typeof ko.stockInquiry> = {
     notFound: (code: string) => `LOT hoặc vị trí chưa được đăng ký. Số vừa đọc: ${code}`,
   },
   search: {
-    label: 'Mã hàng, tên hàng, LOT No.',
+    label: 'Mã hàng, tên hàng, số LOT',
     notFound: (value: string) => `Không có mặt hàng hoặc LOT nào khớp với ${value}`,
   },
   noWarehouse:
@@ -77,7 +77,7 @@ export const stockInquiry: Translated<typeof ko.stockInquiry> = {
     head: {
       item: 'Mặt hàng',
       itemName: 'Tên mặt hàng',
-      lotNo: 'LOT No.',
+      lotNo: 'Số LOT',
     },
     lot: {
       noLot: '(không theo LOT)',

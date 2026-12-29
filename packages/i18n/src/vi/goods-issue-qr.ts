@@ -49,7 +49,7 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
   tabs: {
     label: 'Chế độ xem',
     unprinted: 'Chờ phát hành',
-    printed: 'Phát hành lại',
+    printed: 'In lại',
   },
   search: {
     label: 'Số LOT, số phiếu xuất hoặc mã hàng',
@@ -115,7 +115,7 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     searchNone: 'Hãy kiểm tra lại số.',
     searchInPrinted: (lotNo: string) => `LOT này đã in nhãn (${lotNo}).`,
     searchInUnprinted: (lotNo: string) => `LOT này chưa in nhãn (${lotNo}).`,
-    showInPrinted: 'Xem ở «Phát hành lại»',
+    showInPrinted: 'Xem ở «In lại»',
     showInUnprinted: 'Xem ở «Chờ phát hành»',
     loadFailedTitle: 'Không tải được danh sách nhãn gói nhỏ.',
     loadFailedBody: 'Hãy kiểm tra kết nối rồi tải lại. Ở trạng thái này không phát hành nhãn được.',
@@ -158,7 +158,7 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     bagValue: (qty: string, source: string, destination: string) =>
       `${qty}${source === '' ? '' : ` · ${source}`}${destination === '' ? '' : ` · nơi đến ${destination}`}`,
     parent: 'LOT gốc',
-    workOrders: 'Lệnh sản xuất',
+    workOrders: 'W/O',
     remainBag: 'Nơi dán',
     remainValue: (qty: string, source: string, location: string) =>
       `LOT gốc còn lại ${location === '' ? 'trong kho' : `tại vị trí ${location}`} ${qty}${source === '' ? '' : ` (đã tách một phần theo ${source})`}`,
@@ -179,7 +179,7 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     forbidden: 'Máy trạm này không có quyền phát hành nhãn. Hãy báo cho quản trị viên.',
     issueFailed: (count: number, reason: string) =>
       `Không phát hành được ${String(count)} nhãn${reason === '' ? '' : ` — ${reason}`}.`,
-    showPrinted: 'Xem phát hành lại',
+    showPrinted: 'Xem in lại',
     remainingHint: (count: number) =>
       ` ${String(count)} nhãn LOT gốc còn lại: hãy bóc nhãn cũ và dán nhãn mới.`,
     remainingBesideHint: (count: number) =>
@@ -212,7 +212,7 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     item: 'Vật tư',
     parentLot: 'LOT cũ',
     location: 'Vị trí',
-    workOrder: 'Lệnh SX',
+    workOrder: 'W/O SX',
     searchNone: 'Không có kết quả.',
     elsewhere: (state: string): string => `Có trong danh sách ${state}.`,
     showIn: (state: string): string => `Xem danh sách ${state}`,

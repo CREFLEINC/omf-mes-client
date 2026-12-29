@@ -115,7 +115,7 @@ export const stockStatus = {
     },
     requests: {
       title: '출고 요청',
-      workOrder: '작업지시',
+      workOrder: 'W/O',
       replenishment: '생산창고 보충',
       warehouse: '출고 창고',
       issueWorkDate: '출고 작업일',
@@ -136,14 +136,14 @@ export const stockStatus = {
     },
     purchases: {
       title: '입고 예정',
-      orderNo: '발주번호',
+      orderNo: 'P/O 번호',
       supplier: '공급사',
       expectedDate: '예정일',
       status: '상태',
-      remainingQty: '발주 잔량',
+      remainingQty: 'P/O 잔량',
       late: '지연',
       planned: '예정',
-      empty: '입고 예정인 발주가 없습니다',
+      empty: '입고 예정인 P/O가 없습니다',
     },
     whereUsed: {
       title: '사용 완제품 및 반제품',

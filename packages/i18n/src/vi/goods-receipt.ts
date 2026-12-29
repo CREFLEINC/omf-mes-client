@@ -261,7 +261,7 @@ export const goodsReceipt: Translated<typeof ko.goodsReceipt> = {
     },
     head: {
       lot: 'LOT',
-      purchaseOrderNo: 'Số đơn đặt hàng',
+      purchaseOrderNo: 'Số P/O',
       supplier: 'Nhà cung cấp',
       item: 'Mặt hàng',
       qty: 'Số lượng',

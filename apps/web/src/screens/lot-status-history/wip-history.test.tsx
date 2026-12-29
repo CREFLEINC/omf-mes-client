@@ -227,7 +227,7 @@ describe('W-03-01 반제품 조정(피처 018)', () => {
               scope: 'field',
               field: 'adjustQty',
               code: 'WIP_QTY_EXCEEDED',
-              message: '남은 수량보다 많습니다 (남은 수량 10)',
+              message: '잔량보다 많습니다 (잔량 10)',
             },
           ],
           meta: { limitQty: 10 },
@@ -246,7 +246,7 @@ describe('W-03-01 반제품 조정(피처 018)', () => {
     );
     await user.click(within(dialog).getByRole('button', { name: a.submit }));
 
-    expect(await within(dialog).findByText('남은 수량보다 많습니다 (남은 수량 10)')).toBeVisible();
+    expect(await within(dialog).findByText('잔량보다 많습니다 (잔량 10)')).toBeVisible();
     expect(api.posts).toHaveLength(1);
   });
 });
