@@ -170,7 +170,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
       noStock: (lotNo: string): string =>
         `LOT này không còn tồn kho nên chưa điền số lượng. Vui lòng kiểm tra đã lấy hàng chưa: ${lotNo}`,
       lineDone: (lotNo: string): string =>
-        `Đã lấy đủ số lượng yêu cầu của LOT này nên chưa điền số lượng: ${lotNo}`,
+        `Không còn số lượng yêu cầu lấy hàng nên chưa điền số lượng. LOT đã quét: ${lotNo}`,
     },
   },
   pick: 'Ghi lấy hàng',

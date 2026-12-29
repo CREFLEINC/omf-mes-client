@@ -166,7 +166,7 @@ export const materialPicking = {
       noStock: (lotNo: string): string =>
         `이 LOT은 남은 재고가 없어 수량을 채우지 않았습니다. 이미 피킹했는지 확인해 주세요: ${lotNo}`,
       lineDone: (lotNo: string): string =>
-        `이 LOT의 피킹 요청량은 이미 다 집어 수량을 채우지 않았습니다: ${lotNo}`,
+        `남은 피킹 요청량이 없어 수량을 채우지 않았습니다. 스캔한 LOT: ${lotNo}`,
     },
   },
   pick: '피킹 기록',

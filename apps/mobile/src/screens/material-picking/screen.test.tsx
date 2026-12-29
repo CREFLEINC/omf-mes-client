@@ -2152,6 +2152,19 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     expect(screen.queryByText(t.bag.emptyFill.lineDone(LOT_NO))).toBeNull();
   });
 
+  it('자동 값을 사람이 지우면 이유 안내를 띄우지 않는다', async () => {
+    const user = userEvent.setup();
+    mountPackaged(scannedLot());
+    await scanLot(user);
+
+    const field = screen.getByLabelText(/출고 수량/) as HTMLInputElement;
+    await waitFor(() => expect(field.value).toBe('4'));
+    await user.clear(field);
+    expect(field.value).toBe('');
+    expect(screen.queryByText(t.bag.emptyFill.noStock(LOT_NO))).toBeNull();
+    expect(screen.queryByText(t.bag.emptyFill.lineDone(LOT_NO))).toBeNull();
+  });
+
   it('G2 M-a LOT 재고는 피킹 위치(지시의 출발 창고 · 라인의 위치)만 센다 — 모든 위치를 더하지 않는다', async () => {
     const user = userEvent.setup();
     const { stockUrls } = mountPackaged(scannedLot());
