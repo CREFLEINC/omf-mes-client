@@ -40,6 +40,7 @@ import {
   closeReceipt,
   inboundLotKeys,
   readInboundLot,
+  lookupLabel,
   receiveLot,
   saveSupplierLotNo,
   unregisterLots,
@@ -63,6 +64,13 @@ import {
   type ScanLine,
 } from './receipt';
 import { ReceiptTally } from './receipt-tally';
+import { ReceiveConfirm } from './receive-confirm';
+import {
+  candidateOfLabel,
+  type ReceiveCandidate,
+  type ReceiveEntry,
+  type ReceiveFields,
+} from './receive-entry';
 import { isStateLocked, isVersionConflict } from './reopen';
 import { ReopenDialog } from './reopen-dialog';
 import { useTodayCards } from './today-cards';
@@ -133,6 +141,11 @@ export const InboundReceiptScreen = () => {
   } | null>(null);
   const [sheetSaving, setSheetSaving] = useState(false);
   const [sheetError, setSheetError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<ReceiveCandidate | null>(null);
+  const confirmingRef = useRef<ReceiveCandidate | null>(null);
+  const [confirmWarning, setConfirmWarning] = useState<string | null>(null);
+  const [registering, setRegistering] = useState(false);
+  const [padOpen, setPadOpen] = useState(false);
 
   const cardIds = cards.map((card) => card.inboundLotId);
   const details = useInboundLotDetails(
@@ -170,6 +183,15 @@ export const InboundReceiptScreen = () => {
   useBackStep(expectedOpen, () => {
     setExpectedOpen(false);
   });
+
+  const closeConfirm = (): void => {
+    confirmingRef.current = null;
+    setConfirming(null);
+    setConfirmWarning(null);
+    setPadOpen(false);
+  };
+
+  useBackStep(confirming !== null && !registering, closeConfirm);
 
   const pairPendingOf = (detail: InboundLotDetail): number =>
     pendingCountFor(pending, { itemCode: detail.itemCode, supplierCode: detail.supplierCode });
@@ -216,7 +238,12 @@ export const InboundReceiptScreen = () => {
     void queryClient.invalidateQueries({ queryKey: inboundLotKeys.detail(inboundLotId) });
   };
 
-  const apply = (result: InboundLotReceiveResult, lotNo: string, queued = false): void => {
+  const apply = (
+    result: InboundLotReceiveResult,
+    lotNo: string,
+    queued = false,
+    entry: ReceiveEntry | null = null,
+  ): void => {
     setCards((previous) => applyReceive(previous, result));
 
     for (const lot of result.inboundLots) {
@@ -248,6 +275,9 @@ export const InboundReceiptScreen = () => {
       inboundLotId: first.inboundLotId,
       lotId: lot?.lotId ?? null,
       qty: lot?.lotQty ?? null,
+      boxCount: lot?.boxCount ?? entry?.boxCount ?? null,
+      labelShort: entry?.short ?? null,
+      labelOver: entry?.over ?? null,
       autoClosed: result.inboundLots.some((each) => each.autoClosedInboundLotNo !== null),
       overQty,
     });
@@ -311,11 +341,16 @@ export const InboundReceiptScreen = () => {
     pushLine(rejectLineOf(lotNo, error));
   };
 
-  const queue = async (lotNo: string, key: string, now: Date): Promise<void> => {
+  const queue = async (
+    lotNo: string,
+    key: string,
+    now: Date,
+    fields: ReceiveFields,
+  ): Promise<void> => {
     if (workerNo === null) return;
 
     try {
-      await outbox.enqueue(toReceiveDraft(lotNo, now, key, workerNo));
+      await outbox.enqueue(toReceiveDraft(lotNo, now, key, workerNo, fields));
       setTracked((previous) => [...previous, { key, lotNo }]);
       signal('warn');
       pushLine({ kind: 'offline', id: nextLineId(), lotNo });
@@ -331,10 +366,59 @@ export const InboundReceiptScreen = () => {
     }
   };
 
+  const register = async (lotNo: string, entry: ReceiveEntry | null): Promise<void> => {
+    if (workerNo === null) return;
+
+    const key = createIdempotencyKey();
+    const now = new Date();
+    const fields = entry?.fields ?? {};
+
+    if (!online) {
+      await queue(lotNo, key, now, fields);
+
+      return;
+    }
+
+    try {
+      apply(await receiveLot(client, lotNo, now, key, workerNo, fields), lotNo, false, entry);
+    } catch (cause) {
+      if (cause instanceof ApiRequestError && cause.apiError.kind === 'network') {
+        await queue(lotNo, key, now, fields);
+      } else {
+        reject(lotNo, cause);
+      }
+    }
+  };
+
+  const registerConfirmed = async (entry: ReceiveEntry): Promise<void> => {
+    const candidate = confirmingRef.current;
+
+    if (candidate === null || registering) return;
+
+    setRegistering(true);
+    try {
+      await register(candidate.lotNo, entry);
+    } finally {
+      setRegistering(false);
+      closeConfirm();
+    }
+  };
+
   const scan = async (raw: string): Promise<void> => {
     const lotNo = raw.trim();
 
     if (lotNo === '' || workerNo === null) return;
+
+    const open = confirmingRef.current;
+
+    if (open !== null) {
+      if (open.lotNo !== lotNo) {
+        playErrorTone();
+        setConfirmWarning(t.confirm.busy);
+      }
+
+      return;
+    }
 
     const known = registeredLotIdOf(loadedDetails, lotNo);
 
@@ -357,24 +441,29 @@ export const InboundReceiptScreen = () => {
       return;
     }
 
-    const key = createIdempotencyKey();
-    const now = new Date();
+    const looked = online && plantId !== null ? await lookupLabel(client, plantId, lotNo) : null;
 
-    if (!online) {
-      await queue(lotNo, key, now);
+    if (looked !== null && (!looked.receivable || !looked.countedByBox)) {
+      await register(lotNo, null);
 
       return;
     }
 
-    try {
-      apply(await receiveLot(client, lotNo, now, key, workerNo), lotNo);
-    } catch (cause) {
-      if (cause instanceof ApiRequestError && cause.apiError.kind === 'network') {
-        await queue(lotNo, key, now);
-      } else {
-        reject(lotNo, cause);
-      }
+    const candidate = looked?.candidate ?? candidateOfLabel(lotNo);
+
+    if (candidate === null) {
+      await register(lotNo, null);
+
+      return;
     }
+
+    confirmingRef.current = candidate;
+    setConfirming(candidate);
+    setConfirmWarning(null);
+    setViewId(null);
+    setExpectedOpen(false);
+    setNotice(null);
+    setFailure(null);
   };
 
   const submitScan = useScanQueue(scan);
@@ -570,10 +659,37 @@ export const InboundReceiptScreen = () => {
     line?.kind === 'ok' || line?.kind === 'duplicate' ? detailOf(line.inboundLotId) : undefined;
 
   return (
-    <div className="receive">
+    <div
+      className={[
+        'receive',
+        confirming === null ? '' : 'with-bottom-action-bar',
+        padOpen ? 'docked-pad-open' : '',
+      ]
+        .filter((name) => name !== '')
+        .join(' ')}
+    >
       <ScanZone field={scanField} label={t.scan.label} prompt={t.scan.prompt} />
 
-      <div className="receive__result" role="status" aria-label={t.scan.results}>
+      {confirming === null ? null : (
+        <ReceiveConfirm
+          key={confirming.lotNo}
+          candidate={confirming}
+          busy={registering}
+          warning={confirmWarning}
+          onPadOpen={setPadOpen}
+          onRegister={(entry) => {
+            void registerConfirmed(entry);
+          }}
+          onCancel={closeConfirm}
+        />
+      )}
+
+      <div
+        className="receive__result"
+        role="status"
+        aria-label={t.scan.results}
+        hidden={confirming !== null}
+      >
         {failure !== null ? (
           <AlertBanner variant="error" title={failure} />
         ) : notice !== null ? (
@@ -604,7 +720,7 @@ export const InboundReceiptScreen = () => {
         )}
       </div>
 
-      {expectedOpen && plantId !== null ? (
+      {confirming !== null ? null : expectedOpen && plantId !== null ? (
         <ExpectedOrders plantId={plantId} onScan={submitScan} />
       ) : (
         <>

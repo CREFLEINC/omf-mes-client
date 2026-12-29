@@ -19,6 +19,7 @@ import {
   type ExpectedSupplier,
 } from './expected';
 import { toReceiveBody } from './receipt';
+import type { ReceiveCandidate, ReceiveFields } from './receive-entry';
 
 type Client = ApiClient['client'];
 
@@ -207,13 +208,49 @@ export const receiveLot = (
   now: Date,
   idempotencyKey: string,
   workerNo: string,
+  fields: ReceiveFields = {},
 ): Promise<InboundLotReceiveResult> =>
   runRequest(() =>
     client.POST('/logistics/inbound-lots:receive', {
       params: { header: headers(idempotencyKey, workerNo) },
-      body: toReceiveBody(lotNo, now),
+      body: toReceiveBody(lotNo, now, fields),
     }),
   );
+
+export interface LabelLookup {
+  candidate: ReceiveCandidate;
+  receivable: boolean;
+  countedByBox: boolean;
+}
+
+export const lookupLabel = async (
+  client: Client,
+  plantId: number,
+  lotNo: string,
+): Promise<LabelLookup | null> => {
+  try {
+    const found = await runRequest(() =>
+      client.GET('/logistics/material-lots/lookup', { params: { query: { plantId, lotNo } } }),
+    );
+
+    return {
+      candidate: {
+        lotNo,
+        itemCode: found.item.code,
+        itemName: found.item.name,
+        uomCode: found.lot.uomCode,
+        labelQty: found.lot.lotQty,
+        labelBoxCount: found.lot.boxCount ?? null,
+        qtyPerBox: found.lot.qtyPerBox ?? null,
+      },
+      receivable:
+        found.receivable?.eligible ?? (found.tab !== 'RECEIVED' && found.tab !== 'VOIDED'),
+      countedByBox: (found.lot.lotUnitCode ?? 'LOT') === 'LOT',
+    };
+  } catch {
+    return null;
+  }
+};
 
 export const unregisterLots = (
   client: Client,

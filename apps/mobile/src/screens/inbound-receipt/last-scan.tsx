@@ -6,6 +6,7 @@ import { Button } from '../../patterns/button';
 import { parseMaterialLotNo } from '../../patterns/material-lot-no';
 import { qtyNumber, qtyText } from './lot-format';
 import type { ScanLine } from './receipt';
+import { gapText } from './receive-confirm';
 import '../../patterns/scan-result.css';
 import { FitName } from '../../patterns/fit-name';
 
@@ -39,7 +40,7 @@ export const LastScan = ({ line, detail, canUndo, onUndo, onDismiss }: LastScanP
       <section
         className="last-scan"
         data-kind="ok"
-        data-over={line.overQty > 0}
+        data-over={line.overQty > 0 || line.labelShort !== null || line.labelOver !== null}
         aria-label={t.last.ok}
       >
         <p className="last-scan__bar">
@@ -69,7 +70,16 @@ export const LastScan = ({ line, detail, canUndo, onUndo, onDismiss }: LastScanP
             <p className="last-scan__qty">
               {qtyNumber(line.qty)}
               <small>{uom}</small>
+              {line.boxCount === null ? null : (
+                <span className="last-scan__boxes">{t.last.boxes(qtyNumber(line.boxCount))}</span>
+              )}
             </p>
+          )}
+          {line.labelShort === null ? null : (
+            <p className="last-scan__gap">{t.last.short(gapText(line.labelShort, uom))}</p>
+          )}
+          {line.labelOver === null ? null : (
+            <p className="last-scan__gap">{t.last.more(gapText(line.labelOver, uom))}</p>
           )}
           <p data-full-lot={line.lotNo} className="last-scan__lot">
             {line.lotNo}

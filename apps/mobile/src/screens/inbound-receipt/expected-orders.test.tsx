@@ -102,6 +102,22 @@ const mount = (options: Options = {}) => {
       },
     },
     {
+      match: (request) => path(request) === '/logistics/material-lots/lookup',
+      respond: () =>
+        jsonResponse({
+          lot: {
+            lotId: 8800,
+            lotNo: 'SYN-CAP|1000|261111|SYN01|0001',
+            lotQty: 1000,
+            uomCode: 'EA',
+          },
+          supplier: { supplierId: 8201, code: 'SYN01', name: '합성 공급사 가' },
+          item: { itemId: 8601, code: 'SYN-CAP', name: '합성 품목 가', baseUomCode: 'EA' },
+          tab: 'VOIDED',
+          receivable: { eligible: false, reasonCode: 'VOIDED' },
+        }),
+    },
+    {
       match: (request) => path(request) === '/logistics/inbound-lots:receive',
       respond: async (request) => {
         received.push(await request.clone().json());

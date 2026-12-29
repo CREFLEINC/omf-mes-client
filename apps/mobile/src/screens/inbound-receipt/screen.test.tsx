@@ -4,7 +4,7 @@ import type {
   InboundLotReceive,
 } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, type ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
@@ -21,6 +21,15 @@ import { InboundReceiptScreen } from './screen';
 vi.mock('../../patterns/scan-feedback', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../patterns/scan-feedback')>()),
   signal: vi.fn(),
+}));
+
+const claims = vi.hoisted(() => ({ plantId: null as number | null }));
+
+vi.mock('../../patterns/plant', () => ({
+  currentPlantId: () => claims.plantId,
+  readPlantId: () => Promise.resolve(claims.plantId),
+  rememberPlant: () => Promise.resolve(),
+  forgetPlant: () => Promise.resolve(),
 }));
 
 const t = messages.inboundReceipt;
@@ -50,6 +59,9 @@ interface ServerOptions {
   receivedElsewhere?: Record<string, { inboundLotNo: string; statusCode: string }>;
   openPoQty?: number;
   fullyReceived?: Record<string, string>;
+  boxes?: { boxCount: number; qtyPerBox: number };
+  unit?: 'LOT' | 'BOX';
+  lookupRefused?: boolean;
 }
 
 const createServer = (options: ServerOptions = {}) => {
@@ -91,7 +103,53 @@ const createServer = (options: ServerOptions = {}) => {
       { status: 409 },
     );
 
+  const refusalOf = (lotNo: string): string | null =>
+    options.voided?.includes(lotNo) === true
+      ? 'VOIDED'
+      : options.notMaterial?.includes(lotNo) === true
+        ? 'NOT_MATERIAL_LOT'
+        : options.receivedElsewhere?.[lotNo] !== undefined || registered.has(lotNo)
+          ? 'ALREADY_RECEIVED'
+          : options.fullyReceived?.[lotNo] !== undefined
+            ? 'PURCHASE_ORDER_FULLY_RECEIVED'
+            : null;
+
   const routes = createStubFetch([
+    {
+      match: (request) => new URL(request.url).pathname === '/logistics/material-lots/lookup',
+      respond: (request) => {
+        const lotNo = new URL(request.url).searchParams.get('lotNo') ?? '';
+        const { item, supplier } = pairOf(lotNo);
+        const reasonCode = refusalOf(lotNo);
+
+        if (options.lookupRefused === true) {
+          return jsonResponse(
+            { errors: [{ scope: 'screen', code: 'UNAUTHORIZED' }] },
+            { status: 401 },
+          );
+        }
+
+        return jsonResponse({
+          lot: {
+            lotId: 8700,
+            lotNo,
+            lotQty: 1000,
+            labelQty: 1000,
+            uomCode: 'EA',
+            ...(options.boxes ?? {}),
+            ...(options.unit === undefined ? {} : { lotUnitCode: options.unit }),
+          },
+          supplier: { supplierId: 1, code: supplier, name: `합성 공급사 ${supplier}` },
+          item: { itemId: 1, code: item, name: '합성 자재', baseUomCode: 'EA' },
+          tab: 'PRINTED',
+          receivable: { eligible: reasonCode === null, reasonCode },
+        });
+      },
+    },
+    {
+      match: (request) => new URL(request.url).pathname === '/logistics/inbound-lots',
+      respond: () => jsonResponse({ items: [], page: { page: 1, size: 100, total: 0 } }),
+    },
     {
       match: (request) => new URL(request.url).pathname === '/logistics/inbound-lots:receive',
       respond: async (request) => {
@@ -99,6 +157,11 @@ const createServer = (options: ServerOptions = {}) => {
         const body = entry.body as InboundLotReceive;
         const first = body.lots[0];
         const lotNo = first !== undefined && 'lotNo' in first ? first.lotNo : '';
+        const receivedQty = first?.receivedQty ?? 1000;
+        const boxes =
+          first?.boxCount === undefined
+            ? (options.boxes ?? {})
+            : { boxCount: first.boxCount, qtyPerBox: first.qtyPerBox };
 
         if (options.voided?.includes(lotNo) === true) {
           return rejectReceive(lotNo, 'VOIDED', '폐기된 LOT 입니다.');
@@ -229,7 +292,8 @@ const createServer = (options: ServerOptions = {}) => {
         const material: InboundLotMaterialLot = {
           lotId: nextMaterial,
           lotNo,
-          lotQty: 1000,
+          lotQty: receivedQty,
+          ...boxes,
           package: {
             uomId: 2,
             uomCode: 'BAG',
@@ -247,7 +311,7 @@ const createServer = (options: ServerOptions = {}) => {
         };
         open.lots.push(material);
         open.lotCount = open.lots.length;
-        open.receivedQty += 1000;
+        open.receivedQty += receivedQty;
         open.versionNo += 1;
         registered.add(lotNo);
 
@@ -268,7 +332,8 @@ const createServer = (options: ServerOptions = {}) => {
                   {
                     lotId: material.lotId,
                     lotNo,
-                    lotQty: 1000,
+                    lotQty: receivedQty,
+                    ...boxes,
                     statusCode: 'INSPECTION_PENDING',
                     fromSupplierLabel: false,
                   },
@@ -397,12 +462,24 @@ const scanDone = async (code: string): Promise<void> => {
   await waitFor(() => expect(lastScan()).toHaveTextContent(code));
 };
 
-const scan = async (code: string): Promise<void> => {
+const scanRaw = async (code: string): Promise<void> => {
   const field = (await screen.findByLabelText(t.scan.label)) as HTMLInputElement;
 
   field.focus();
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, code);
   field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }));
+};
+
+const registerButton = (): Promise<HTMLElement> =>
+  screen.findByRole('button', { name: t.confirm.register });
+
+const scan = async (code: string): Promise<void> => {
+  await scanRaw(code);
+  fireEvent.click(await registerButton());
+};
+
+const enter = (name: string, value: string): void => {
+  fireEvent.change(screen.getByRole('textbox', { name }), { target: { value } });
 };
 
 const receives = (sent: readonly Sent[]) =>
@@ -437,6 +514,7 @@ const signals = (): string[] => vi.mocked(signal).mock.calls.map(([kind]) => kin
 
 beforeEach(() => {
   localStorage.clear();
+  claims.plantId = null;
 });
 
 afterEach(() => {
@@ -467,8 +545,8 @@ describe('M-01-01 입하 등록 — 화면에 없는 것', () => {
   });
 });
 
-describe('US2-1 스캔마다 바로 등록', () => {
-  it('US2-1 스캔마다 `:receive` 1건(원소 하나 · 멱등 키 하나 · 사번) — 방금 찍은 칸과 이번 입하 개수', async () => {
+describe('US2-1 스캔하고 확인하면 등록', () => {
+  it('US2-1 라벨마다 `:receive` 1건(원소 하나 · 멱등 키 하나 · 사번) — 방금 찍은 칸과 이번 입하 개수', async () => {
     const server = createServer();
     mount(server);
 
@@ -503,8 +581,9 @@ describe('US2-1 스캔마다 바로 등록', () => {
     expect(signals()).toEqual(['confirm', 'confirm']);
   });
 
-  it('앞 스캔을 등록하는 동안 이어서 스캔한 라벨도 빠지지 않고 차례로 등록된다', async () => {
-    const server = createServer();
+  it('박스마다 번호를 매긴 라벨은 확인 없이 등록한다 — 앞 스캔을 등록하는 동안 이어서 스캔한 라벨도 차례로 등록된다', async () => {
+    claims.plantId = 1;
+    const server = createServer({ unit: 'BOX' });
     const gates: (() => void)[] = [];
     const heldFetch = async (request: Request): Promise<Response> => {
       const response = await server.fetch(request);
@@ -523,11 +602,11 @@ describe('US2-1 스캔마다 바로 등록', () => {
         setTimeout(resolve, 250);
       });
 
-    await scan(A(1));
+    await scanRaw(A(1));
     await waitFor(() => expect(gates).toHaveLength(1));
-    await scan(A(2));
+    await scanRaw(A(2));
     await settle();
-    await scan(A(3));
+    await scanRaw(A(3));
     await settle();
     expect(gates).toHaveLength(1);
 
@@ -666,7 +745,7 @@ describe('US2-1 스캔마다 바로 등록', () => {
 
     await scan(A(1));
     await screen.findByRole('button', { name: t.tally.open('SYN-CAP', ITEM) });
-    await scan(A(1));
+    await scanRaw(A(1));
 
     const last = await screen.findByRole('region', { name: t.last.duplicate });
     expect(within(last).getByText(`SYN-CAP ${ITEM}`)).toBeInTheDocument();
@@ -729,6 +808,231 @@ describe('US2-1 스캔마다 바로 등록', () => {
     expect(
       within(tally()).getByRole('columnheader', { name: t.tally.columns.closedAt }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('#3200 입하 확인', () => {
+  const BOXES = { boxCount: 20, qtyPerBox: 50 };
+  const confirmHead = (): Promise<HTMLElement> =>
+    screen.findByRole('region', { name: t.confirm.label });
+  const lotsSent = (sent: readonly Sent[]) =>
+    receives(sent).map((entry) => (entry.body as InboundLotReceive).lots);
+
+  beforeEach(() => {
+    claims.plantId = 1;
+  });
+
+  it('스캔하면 등록하지 않고 품목 · 라벨 수량 · 박스당 수량과 라벨의 박스 수를 보인다 — [입하 등록]을 눌러야 등록한다', async () => {
+    const server = createServer({ boxes: BOXES });
+    mount(server);
+
+    await scanRaw(A(1));
+
+    const head = await confirmHead();
+    expect(head).toHaveTextContent('SYN-CAP');
+    expect(head).toHaveTextContent(ITEM);
+    expect(head).toHaveTextContent(`${t.confirm.labelQty}1,000 EA`);
+    expect(head).toHaveTextContent(`${t.confirm.qtyPerBox}50 EA`);
+    expect(screen.getByRole('textbox', { name: t.confirm.boxes })).toHaveValue('20');
+    expect(screen.queryByRole('region', { name: t.tally.label })).toBeNull();
+    expect(receives(server.sent)).toHaveLength(0);
+
+    fireEvent.click(await registerButton());
+
+    await waitFor(() => expect(lotsSent(server.sent)).toEqual([[{ lotNo: A(1) }]]));
+    const last = within(await screen.findByRole('region', { name: t.last.ok }));
+    expect(last.getByText('1,000')).toBeInTheDocument();
+    expect(last.getByText(t.last.boxes('20'))).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: t.confirm.label })).toBeNull();
+  });
+
+  it('박스 수를 줄이면 부족한 박스와 수량을 보이고, 확인 창 없이 받은 수량 · 박스 수 · 박스당 수량을 보낸다', async () => {
+    const server = createServer({ boxes: BOXES });
+    mount(server);
+
+    await scanRaw(A(1));
+    await confirmHead();
+    enter(t.confirm.boxes, '14');
+
+    expect(screen.getByText(t.confirm.short).parentElement).toHaveTextContent(
+      `${t.confirm.short} ${t.confirm.boxCount('6')} 300 EA`,
+    );
+    expect(screen.getByText(t.confirm.legendQty).parentElement).toHaveTextContent('700 EA');
+
+    fireEvent.click(await registerButton());
+
+    await waitFor(() =>
+      expect(lotsSent(server.sent)).toEqual([
+        [{ lotNo: A(1), receivedQty: 700, boxCount: 14, qtyPerBox: 50 }],
+      ]),
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const last = within(await screen.findByRole('region', { name: t.last.ok }));
+    expect(last.getByText('700')).toBeInTheDocument();
+    expect(last.getByText(t.last.boxes('14'))).toBeInTheDocument();
+    expect(last.getByText(t.last.short(`${t.confirm.boxCount('6')} 300 EA`))).toBeInTheDocument();
+    await waitFor(() => expect(rowOf('SYN-CAP')).toHaveTextContent('700EA'));
+  });
+
+  it('박스 수를 늘리면 라벨보다 많은 수량도 받는다', async () => {
+    const server = createServer({ boxes: BOXES });
+    mount(server);
+
+    await scanRaw(A(1));
+    await confirmHead();
+    enter(t.confirm.boxes, '22');
+
+    expect(screen.getByText(t.confirm.more).parentElement).toHaveTextContent(
+      `${t.confirm.more} ${t.confirm.boxCount('2')} 100 EA`,
+    );
+    fireEvent.click(await registerButton());
+
+    await waitFor(() =>
+      expect(lotsSent(server.sent)).toEqual([
+        [{ lotNo: A(1), receivedQty: 1100, boxCount: 22, qtyPerBox: 50 }],
+      ]),
+    );
+  });
+
+  it('[수량으로 입력]으로 바꾸면 받은 수량만 보내고 박스 수는 올림해 보인다', async () => {
+    const user = userEvent.setup();
+    const server = createServer({ boxes: BOXES });
+    mount(server);
+
+    await scanRaw(A(1));
+    await confirmHead();
+    await user.click(screen.getByRole('button', { name: t.confirm.byQty }));
+
+    expect(screen.getByRole('textbox', { name: t.confirm.qty })).toHaveValue('1000');
+    enter(t.confirm.qty, '730');
+    expect(screen.getByText(t.confirm.legendBoxes).parentElement).toHaveTextContent(
+      t.confirm.boxCount('15'),
+    );
+    expect(screen.getByRole('button', { name: t.confirm.byBox })).toBeInTheDocument();
+    fireEvent.click(await registerButton());
+
+    await waitFor(() =>
+      expect(lotsSent(server.sent)).toEqual([[{ lotNo: A(1), receivedQty: 730 }]]),
+    );
+  });
+
+  it('박스당 수량이 없는 라벨은 수량으로 입력하고, 입력 방식을 바꾸는 단추가 없다', async () => {
+    mount(createServer());
+
+    await scanRaw(A(1));
+    const head = await confirmHead();
+
+    expect(head).not.toHaveTextContent(t.confirm.qtyPerBox);
+    expect(screen.getByRole('textbox', { name: t.confirm.qty })).toHaveValue('1000');
+    expect(screen.queryByRole('button', { name: t.confirm.byQty })).toBeNull();
+    expect(screen.queryByRole('button', { name: t.confirm.byBox })).toBeNull();
+  });
+
+  it('틀린 박스 수는 등록 단추를 막는다', async () => {
+    mount(createServer({ boxes: BOXES }));
+
+    await scanRaw(A(1));
+    await confirmHead();
+    enter(t.confirm.boxes, '0');
+
+    expect(await registerButton()).toBeDisabled();
+    expect(screen.getByText(t.confirm.invalidBoxes)).toBeInTheDocument();
+  });
+
+  it('[취소]와 뒤로가기는 등록하지 않고 입하 표로 돌아간다', async () => {
+    const user = userEvent.setup();
+    const server = createServer({ boxes: BOXES });
+    mount(server);
+
+    await scanRaw(A(1));
+    await confirmHead();
+    await user.click(screen.getByRole('button', { name: t.confirm.cancel }));
+
+    expect(screen.queryByRole('region', { name: t.confirm.label })).toBeNull();
+    expect(screen.getByText(t.tally.empty)).toBeInTheDocument();
+
+    await scanRaw(A(1));
+    await confirmHead();
+    act(() => {
+      runBackStep();
+    });
+
+    await waitFor(() => expect(screen.queryByRole('region', { name: t.confirm.label })).toBeNull());
+    expect(receives(server.sent)).toHaveLength(0);
+  });
+
+  it('확인하는 동안 다른 라벨을 스캔하면 알리고 등록하지 않는다 — 같은 라벨은 그대로 둔다', async () => {
+    const server = createServer({ boxes: BOXES });
+    mount(server);
+
+    await scanRaw(A(1));
+    await confirmHead();
+    await scanRaw(A(1));
+    await new Promise<void>((resolve) => {
+      setTimeout(resolve, 250);
+    });
+    expect(screen.queryByText(t.confirm.busy)).toBeNull();
+    await scanRaw(B(1));
+
+    expect(await screen.findByText(t.confirm.busy)).toBeInTheDocument();
+    expect(await confirmHead()).toHaveTextContent('SYN-CAP');
+    expect(receives(server.sent)).toHaveLength(0);
+
+    fireEvent.click(await registerButton());
+
+    await waitFor(() => expect(lotsSent(server.sent)).toEqual([[{ lotNo: A(1) }]]));
+  });
+
+  it('등록할 수 없는 라벨은 확인 없이 바로 거부한다', async () => {
+    const server = createServer({ boxes: BOXES, voided: [A(9)] });
+    mount(server);
+
+    await scanRaw(A(9));
+
+    const last = within(await screen.findByRole('region', { name: t.last.rejected }));
+    expect(last.getByText(t.reject.voided)).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: t.confirm.label })).toBeNull();
+    expect(receives(server.sent)).toHaveLength(1);
+  });
+
+  it('라벨을 찾지 못하면 라벨에 적힌 품목과 수량으로 확인한다', async () => {
+    const server = createServer({ boxes: BOXES, lookupRefused: true });
+    mount(server);
+
+    await scanRaw(A(1));
+    const head = await confirmHead();
+
+    expect(head).toHaveTextContent('SYN-CAP');
+    expect(head).not.toHaveTextContent(ITEM);
+    expect(screen.getByRole('textbox', { name: t.confirm.qty })).toHaveValue('1000');
+
+    fireEvent.click(await registerButton());
+
+    await waitFor(() => expect(lotsSent(server.sent)).toEqual([[{ lotNo: A(1) }]]));
+  });
+
+  it('연결이 끊겨도 받은 박스 수를 전송 대기에 함께 싣는다', async () => {
+    const server = createServer({ boxes: BOXES });
+    mount(server);
+
+    await scanRaw(A(1));
+    await confirmHead();
+    enter(t.confirm.boxes, '14');
+    server.setOffline(true);
+    fireEvent.click(await registerButton());
+
+    expect(await screen.findByText(t.offline.title(1))).toBeInTheDocument();
+
+    server.setOffline(false);
+    await act(async () => {
+      window.dispatchEvent(new Event('online'));
+    });
+
+    await waitFor(() =>
+      expect(lotsSent(server.sent)).toEqual([
+        [{ lotNo: A(1), receivedQty: 700, boxCount: 14, qtyPerBox: 50 }],
+      ]),
+    );
   });
 });
 
@@ -924,7 +1228,7 @@ describe('US2-2 입하 마감', () => {
     await waitFor(() => expect(tallyCodes()).toEqual(['1 SYN-CAP']));
     expect(doneToggle()).toHaveAttribute('aria-expanded', 'false');
 
-    await scan(B(1));
+    await scanRaw(B(1));
     await screen.findByRole('region', { name: t.last.duplicate });
     expect(doneToggle()).toHaveAttribute('aria-expanded', 'true');
     expect(rowOf('SYN-RES')).toHaveAttribute('data-duplicate', 'true');
@@ -1027,7 +1331,7 @@ describe('US2-14 오프라인', () => {
     expect(closeAll).toBeDisabled();
     expect(closeAll).toHaveAccessibleDescription(t.close.blockedOffline);
 
-    await scan(A(2));
+    await scanRaw(A(2));
     expect(await screen.findByText(t.reject.alreadyQueued)).toBeInTheDocument();
 
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);

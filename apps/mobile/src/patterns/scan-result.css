@@ -73,6 +73,20 @@
   font-weight: 700;
 }
 
+.last-scan__boxes {
+  margin-inline-start: var(--space-2, 8px);
+  font: var(--type-title-sm);
+  font-weight: 700;
+}
+
+.last-scan__gap {
+  padding: var(--space-2, 8px) var(--space-3, 12px);
+  background: var(--semantic-warning-container);
+  color: var(--on-semantic-warning-container);
+  font: var(--type-body-sm);
+  font-weight: 700;
+}
+
 .last-scan__lot {
   font-family: var(--font-mono);
 }

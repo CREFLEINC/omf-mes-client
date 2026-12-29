@@ -10,6 +10,7 @@ import type {
 import { parseMaterialLotNo } from '../../patterns/material-lot-no';
 import type { OutboxDraft, OutboxEntry } from '../../patterns/outbox';
 import { plantToday } from '../../patterns/plant-time';
+import type { ReceiveFields, ReceiveGap } from './receive-entry';
 
 export const RECEIVE_PATH = '/logistics/inbound-lots:receive';
 
@@ -17,11 +18,15 @@ export const RECEIVE_LABEL = '입하 등록(박스 받기)';
 
 export const businessDateOf = (now: Date): string => plantToday(now);
 
-export const toReceiveBody = (lotNo: string, now: Date): InboundLotReceive => ({
+export const toReceiveBody = (
+  lotNo: string,
+  now: Date,
+  fields: ReceiveFields = {},
+): InboundLotReceive => ({
   receiptDatetime: now.toISOString(),
   businessDate: businessDateOf(now),
   occurredAt: now.toISOString(),
-  lots: [{ lotNo }],
+  lots: [{ lotNo, ...fields }],
 });
 
 export const toReceiveDraft = (
@@ -29,13 +34,14 @@ export const toReceiveDraft = (
   now: Date,
   idempotencyKey: string,
   workerNo: string,
+  fields: ReceiveFields = {},
 ): OutboxDraft => ({
   label: RECEIVE_LABEL,
   summary: lotNo,
   idempotencyKey,
   method: 'POST',
   path: RECEIVE_PATH,
-  body: toReceiveBody(lotNo, now),
+  body: toReceiveBody(lotNo, now, fields),
   occurredAt: now.toISOString(),
   confirmation: 'pending',
   workerNo,
@@ -122,6 +128,9 @@ export type ScanLine =
       inboundLotId: number;
       lotId: number | null;
       qty: number | null;
+      boxCount: number | null;
+      labelShort: ReceiveGap | null;
+      labelOver: ReceiveGap | null;
       autoClosed: boolean;
       overQty: number;
     }

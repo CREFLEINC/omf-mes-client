@@ -28671,6 +28671,17 @@ export interface paths {
               item: components['schemas']['MaterialLotPairItem'];
               /** @enum {string} */
               tab: 'UNPRINTED' | 'PRINTED' | 'RECEIVED' | 'VOIDED';
+              /** @description 이 LOT 을 지금 입하 등록할 수 있는가 — POST /logistics/inbound-lots:receive 와 같은 검사다. 그 사이 바뀔 수 있어 등록 때 다시 본다 */
+              receivable?: {
+                eligible: boolean;
+                /** @description 등록할 수 없는 이유 — InboundLotReceiveRejection 의 reasonCode 와 같다. 등록할 수 있으면 null */
+                reasonCode:
+                  | 'ALREADY_RECEIVED'
+                  | 'VOIDED'
+                  | 'NOT_MATERIAL_LOT'
+                  | 'PURCHASE_ORDER_FULLY_RECEIVED'
+                  | null;
+              };
             };
           };
         };
@@ -67783,6 +67794,11 @@ export interface components {
       }[];
     };
     /** @description 자재 관리 LOT 한 개(발행·대기 목록 화면이 그리는 값 · 피처 005 §1) */
+    /**
+     * @description 자재 LOT 번호가 가리키는 것 — LOT(입하한 품목 하나 · 박스는 개수로 센다) · BOX(박스마다 번호를 매기는 품목의 박스 하나) · PACKAGE(LOT 에서 꺼낸 소포장 하나) · SPLIT(그 밖에 나눈 LOT). 근거: 사용자 결정 2026-12-29 · omf-mes-client#3200
+     * @enum {string}
+     */
+    MaterialLotUnitCode: 'LOT' | 'BOX' | 'PACKAGE' | 'SPLIT';
     MaterialLotSummary: {
       /** Format: int64 */
       lotId: number;
@@ -67795,6 +67811,13 @@ export interface components {
       /** @description 마지막으로 제대로 찍힌(인쇄 실패 제외) 이 LOT 라벨 뒤에 반영된 재고 조정(실사 차이 조정 포함)이 있다 — 라벨 화면의 「수량 변경」 표시. 라벨을 찍은 적 없으면 조정이 있기만 하면 true. 근거: omf-all-around#458 */
       labelQtyChanged: boolean;
       package: components['schemas']['MaterialPackage'] | null;
+      /** @description 박스 수. 박스 수를 적지 않은 LOT 은 null. 근거: 사용자 결정 2026-12-29 · omf-mes-client#3200 */
+      boxCount?: number | null;
+      /** @description 박스당 수량(품목 기본 단위). 덜 찬 박스가 있을 수 있어 boxCount × qtyPerBox 가 lotQty 보다 클 수 있다 */
+      qtyPerBox?: number | null;
+      lotUnitCode?: components['schemas']['MaterialLotUnitCode'];
+      /** @description 나누기 전 LOT 번호 — lotUnitCode 가 PACKAGE · SPLIT 일 때만 찬다 */
+      parentLotNo?: string | null;
       /** @description 공급사 LOT 번호(lot_external_identifier SUPPLIER_LOT · 여러 LOT 이 같은 값일 수 있다) */
       supplierLotNo: string | null;
       /**
@@ -68282,6 +68305,17 @@ export interface components {
       lotNo: string;
       lotQty: number;
       package: components['schemas']['MaterialPackage'] | null;
+      /** @description 박스 수. 박스 수를 적지 않은 LOT 은 null. 근거: 사용자 결정 2026-12-29 · omf-mes-client#3200 */
+      boxCount?: number | null;
+      /** @description 박스당 수량(품목 기본 단위). 덜 찬 박스가 있을 수 있어 boxCount × qtyPerBox 가 lotQty 보다 클 수 있다 */
+      qtyPerBox?: number | null;
+      /** @description 라벨에 찍힌 수량 — 받은 수량(lotQty)이 라벨과 다를 때만 찬다. 같으면 null */
+      originalLabelQty?: number | null;
+      lotUnitCode?: components['schemas']['MaterialLotUnitCode'];
+      /** @description 나누기 전 LOT 번호 — lotUnitCode 가 PACKAGE · SPLIT 일 때만 찬다 */
+      parentLotNo?: string | null;
+      /** @description 이 LOT 의 살아 있는(취소 아닌 — 취소 요청 중 포함) 입고 수량 합. lotQty 보다 작으면 일부만 적치한 LOT 이고, 이 입하 LOT 은 최종 마감되지 않는다 */
+      goodsReceivedQty?: number;
       supplierLotNo: string | null;
       /** @description WAITING · ACTIVE · VOIDED — 이전 데이터 LOT(생애 NULL)은 ACTIVE */
       lifecycleStatusCode: string;
@@ -68348,12 +68382,24 @@ export interface components {
              * @description 미리 만든(대기) 자재 관리 LOT
              */
             lotId: number;
+            /** @description 실제로 받은 수량(품목 기본 단위). 안 보내면 라벨 수량 전체. LOT 수량이 이 값이 되고 LOT 번호는 그대로다. 적게 받으면 남은 양은 다음 라벨 조회 때 새 LOT 으로 나온다. 라벨보다 많아도 받는다 */
+            receivedQty?: number;
+            /** @description 받은 박스 수 — qtyPerBox 와 함께 보낸다. 둘 다 안 보내면 라벨의 박스당 수량으로 다시 센다(올림). 받은 수량이 boxCount × qtyPerBox 를 넘으면 400 */
+            boxCount?: number;
+            /** @description 박스당 수량(품목 기본 단위) — boxCount 와 함께 보낸다 */
+            qtyPerBox?: number;
           }
         | {
             /** @description 공급사 사전부착 라벨(자재 MES 형식 품목|수량|YYMMDD|공급사|NNNN). 시스템에 없으면 이 자리에서 만든다(P-3 형식·코드 검사), 있으면 그 LOT 으로 */
             lotNo: string;
             /** @description 라벨에 찍힌 공급사 LOT 번호(앞뒤 공백 제거, 100자 안). 즉석 생성 때만 쓴다 */
             supplierLotNo?: string | null;
+            /** @description 실제로 받은 수량(품목 기본 단위). 안 보내면 라벨 수량 전체. LOT 수량이 이 값이 되고 LOT 번호는 그대로다. 적게 받으면 남은 양은 다음 라벨 조회 때 새 LOT 으로 나온다. 라벨보다 많아도 받는다 */
+            receivedQty?: number;
+            /** @description 받은 박스 수 — qtyPerBox 와 함께 보낸다. 둘 다 안 보내면 라벨의 박스당 수량으로 다시 센다(올림). 받은 수량이 boxCount × qtyPerBox 를 넘으면 400 */
+            boxCount?: number;
+            /** @description 박스당 수량(품목 기본 단위) — boxCount 와 함께 보낸다 */
+            qtyPerBox?: number;
           }
       )[];
     };
@@ -68385,6 +68431,10 @@ export interface components {
           lotId: number;
           lotNo: string;
           lotQty: number;
+          /** @description 박스 수. 박스 수를 적지 않은 LOT 은 null. 근거: 사용자 결정 2026-12-29 · omf-mes-client#3200 */
+          boxCount?: number | null;
+          /** @description 박스당 수량(품목 기본 단위). 덜 찬 박스가 있을 수 있어 boxCount × qtyPerBox 가 lotQty 보다 클 수 있다 */
+          qtyPerBox?: number | null;
           /** @description 품질 상태 — 검사 필요면 INSPECTION_PENDING(+보류), 아니면 NORMAL */
           statusCode: string;
           /** @description 공급사 사전부착 라벨로 이 자리에서 만들었는가(C2 정함) */
