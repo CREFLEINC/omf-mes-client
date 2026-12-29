@@ -32,7 +32,7 @@ export const materialPicking = {
   },
   lines: {
     legend: '피킹 라인',
-    progress: (done: number, total: number) => `${String(done)} / ${String(total)}`,
+    progress: (done: number, total: number) => `완료 ${String(done)}/${String(total)}`,
     heldCount: (count: string) => `보류 ${count}`,
     loading: '라인을 불러오는 중입니다',
     loadFailed: '라인을 확인할 수 없습니다. 연결을 확인해 주세요.',
@@ -52,19 +52,16 @@ export const materialPicking = {
     heldReasonFailed: '보류 사유를 확인하지 못했습니다',
     done: '피킹 완료',
     columns: { item: '품목', place: '위치', left: '피킹 수량' },
-    doneShort: '완료',
     morePlaces: (count: number) => `외 ${String(count)}곳`,
     open: (item: string) => `${item} 피킹`,
-    progressOf: (done: string, needed: string) => `${done}/${needed}`,
   },
   card: {
     label: '지금 피킹하는 라인',
     minus: '수량 1 감소',
     plus: '수량 1 증가',
-    conversion: (base: string, per: string, count: string) => `= ${base} (${per} × ${count})`,
-    progress: (picked: string, planned: string, unit: string) =>
-      `피킹 ${picked} / ${planned} ${unit}`,
-    requested: (qty: string) => `요청 ${qty}`,
+    thisScan: '이번',
+    pack: (unit: string, per: string, uom: string) => `1 ${unit} ${per} ${uom}`.trimEnd(),
+    scannedItem: '스캔한 품목',
   },
   pickDone: {
     sent: (item: string, qty: string) => `${item} ${qty} 피킹했습니다`,
@@ -83,7 +80,8 @@ export const materialPicking = {
     notInOrder: '이 요청의 품목이 아닙니다',
     itemDone: (item: string) => `${item} 요청 수량을 모두 피킹했습니다`,
     noStock: '이 창고에 피킹할 수 있는 재고가 없는 LOT입니다',
-    matched: '동일 품목 LOT입니다',
+    done: (item: string) => `${item} 스캔했습니다`,
+    checking: '스캔한 LOT을 확인하는 중입니다',
     stockFailed: 'LOT 재고 위치를 확인할 수 없습니다. 연결과 재고 위치를 확인해 주세요.',
     lookupFailed: 'LOT을 확인할 수 없습니다. 번호와 연결을 확인해 주세요.',
     chooseLine: '동일 품목의 피킹 라인을 선택해 주세요.',
@@ -113,7 +111,6 @@ export const materialPicking = {
     enterInPackage: (unit: string) => `${unit} 단위로 입력`,
     perPackage: (unit: string, per: string, uom: string) => `1 ${unit} = ${per} ${uom}`,
     conversion: (packages: string, qty: string, uom: string) => `⇄ ${packages} = ${qty} ${uom}`,
-    after: (stock: string) => `피킹 후 재고 ${stock}`,
     log: (entered: string, stock: string) => `피킹 ${entered} → 잔여 재고 ${stock}`,
     problem: {
       notInteger: (unit: string) => `${unit} 수는 정수로 입력해 주세요`,
@@ -155,8 +152,6 @@ export const materialPicking = {
   bag: {
     duplicate: (lotNo: string): string => `이미 찍은 소포장입니다: ${lotNo}`,
     heldBack: '앞 소포장을 저장하지 못해 새 소포장으로 넘어가지 않았습니다. 수량을 확인해 주세요.',
-    total: (picked: string, requested: string): string => `총 피킹 ${picked} / 요청 ${requested}`,
-    listTitle: '찍은 소포장',
     waiting: (count: number): string =>
       `앞 소포장을 처리하는 중입니다. 이어서 받을 소포장 ${String(count)}개`,
     dropped: (lotNos: string): string => `받지 않은 소포장입니다. 다시 찍어 주세요: ${lotNos}`,

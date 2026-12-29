@@ -85,22 +85,16 @@ export const shopfloorReceipt = {
   check: {
     legend: '수령 자재 확인',
     progress: (done: number, total: number) => `확인 ${String(done)}/${String(total)}`,
-    columns: {
-      no: 'No',
-      item: '품목',
-      issued: '출고',
-      remaining: '미수령',
-      received: '수령',
-      check: '확인',
-    },
+    title: '출고 품목',
+    titleRemaining: '미수령 품목',
+    columns: { item: '품목', received: '수령 수량', check: '확인' },
     done: '확인 완료',
     pending: '확인 전',
-    open: (item: string) => `${item} 수량 수정`,
-    confirmed: (itemCode: string, qty: string) => `${itemCode} ${qty} 확인했습니다`,
-    confirmedBundle: (itemCode: string, lots: number, qty: string) =>
-      `${itemCode} LOT ${String(lots)}개, 총 ${qty} 확인했습니다`,
+    openItem: (item: string) => `${item} 수령 수량 보기`,
+    confirmed: (itemCode: string) => `${itemCode} 확인했습니다`,
+    other: '이 출고의 자재가 아닙니다',
+    short: (qty: string) => `${qty} 부족합니다`,
     again: (itemCode: string) => `${itemCode} 이미 확인했습니다`,
-    close: '알림 닫기',
   },
   place: {
     column: '위치',
@@ -138,8 +132,8 @@ export const shopfloorReceipt = {
     reasonLabel: (item: string) => `${item} 차이 사유`,
     reasonPlaceholder: '사유를 선택해 주세요',
     reasonRequired: '부족한 품목은 사유를 선택해 주세요',
-    blank: (lineNos: string) =>
-      `${lineNos}번 라인의 수령 수량을 입력해 주세요. 받지 못했으면 0을 입력해 주세요.`,
+    blank: (items: string) =>
+      `${items} 수령 수량을 입력해 주세요. 받지 못했으면 0을 입력해 주세요.`,
     overIssuedTitle: '출고 수량보다 많이 수령할 수 없습니다',
     overRemainingTitle: '미수령 수량보다 많이 수령할 수 없습니다',
     nothingReceived: '수령 수량이 모두 0입니다. 받은 품목의 수량을 입력해 주세요.',

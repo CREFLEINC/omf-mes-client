@@ -23,11 +23,52 @@ export const packageUnitOf = (pkg: MaterialPackage | null | undefined): PackageU
   return { unitName: packageUnitLabel(pkg), qtyPerPackage: pkg.qtyPerPackage };
 };
 
+export const defaultPackageUnitOf = (
+  pkg: { uomId: number; qtyPerPackage: number } | null | undefined,
+  uomCodeOf: (uomId: number) => string,
+): PackageUnit | null => {
+  if (pkg === null || pkg === undefined) return null;
+  const unitName = uomCodeOf(pkg.uomId);
+
+  return unitName === '' ? null : { unitName, qtyPerPackage: tidy(pkg.qtyPerPackage) };
+};
+
 export const packagesToBase = (count: number, unit: PackageUnit): number =>
   tidy(count * unit.qtyPerPackage);
 
 export const wholePackagesOf = (qty: number, unit: PackageUnit): number =>
   Math.floor(tidy(qty / unit.qtyPerPackage));
+
+export interface Progress {
+  done: string;
+  total: string;
+  unitName: string;
+}
+
+export const countedUnitOf = (
+  unit: PackageUnit | null,
+  qtys: readonly number[],
+): PackageUnit | null =>
+  unit !== null && qtys.every((qty) => Number.isInteger(tidy(qty / unit.qtyPerPackage)))
+    ? unit
+    : null;
+
+export const progressOf = (
+  done: number,
+  total: number,
+  uom: string,
+  unit: PackageUnit | null,
+): Progress => {
+  const counted = countedUnitOf(unit, [done, total]);
+  const countOf = (qty: number): string =>
+    formatPackQty(counted === null ? qty : wholePackagesOf(qty, counted));
+
+  return {
+    done: countOf(done),
+    total: countOf(total),
+    unitName: counted === null ? uom : counted.unitName,
+  };
+};
 
 export const packageText = (qty: number, unit: PackageUnit): string => {
   const whole = wholePackagesOf(qty, unit);

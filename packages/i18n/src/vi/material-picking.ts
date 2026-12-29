@@ -36,7 +36,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
   },
   lines: {
     legend: 'Dòng lấy hàng',
-    progress: (done: number, total: number) => `${String(done)} / ${String(total)}`,
+    progress: (done: number, total: number) => `Xong ${String(done)}/${String(total)}`,
     heldCount: (count: string) => `Tạm giữ ${count}`,
     loading: 'Đang tải các dòng',
     loadFailed: 'Không xác nhận được các dòng. Hãy kiểm tra kết nối.',
@@ -55,20 +55,17 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     heldReasonLoading: 'Đang xác nhận lý do tạm giữ',
     heldReasonFailed: 'Không xác nhận được lý do tạm giữ',
     done: 'Lấy hàng xong',
-    columns: { item: 'Hàng', place: 'Vị trí', left: 'Còn phải lấy' },
-    doneShort: 'Xong',
+    columns: { item: 'Hàng', place: 'Vị trí', left: 'Đã lấy' },
     morePlaces: (count: number) => `+${String(count)} vị trí`,
     open: (item: string) => `Lấy hàng ${item}`,
-    progressOf: (done: string, needed: string) => `${done}/${needed}`,
   },
   card: {
     label: 'Dòng đang lấy hàng',
     minus: 'Giảm một',
     plus: 'Tăng một',
-    conversion: (base: string, per: string, count: string) => `= ${base} (${per} × ${count})`,
-    progress: (picked: string, planned: string, unit: string) =>
-      `Đã lấy ${picked} / ${planned} ${unit}`,
-    requested: (qty: string) => `Yêu cầu ${qty}`,
+    thisScan: 'Lần này',
+    pack: (unit: string, per: string, uom: string) => `1 ${unit} ${per} ${uom}`.trimEnd(),
+    scannedItem: 'Hàng đã quét',
   },
   pickDone: {
     sent: (item: string, qty: string) => `Đã lấy ${item} ${qty}`,
@@ -87,7 +84,8 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     notInOrder: 'Mặt hàng không thuộc yêu cầu này',
     itemDone: (item: string) => `Đã lấy đủ số lượng yêu cầu của ${item}`,
     noStock: 'LOT này không còn tồn kho lấy được trong kho này',
-    matched: 'LOT cùng mặt hàng',
+    done: (item: string) => `Đã quét ${item}`,
+    checking: 'Đang kiểm tra LOT đã quét',
     stockFailed: 'Không thể xác minh vị trí tồn kho LOT. Kiểm tra kết nối và vị trí tồn kho.',
     lookupFailed: 'Không thể xác minh LOT. Kiểm tra mã và kết nối.',
     chooseLine: 'Chọn dòng lấy hàng cùng mặt hàng.',
@@ -117,7 +115,6 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     enterInPackage: (unit: string) => `Nhập theo ${unit}`,
     perPackage: (unit: string, per: string, uom: string) => `1 ${unit} = ${per} ${uom}`,
     conversion: (packages: string, qty: string, uom: string) => `⇄ ${packages} = ${qty} ${uom}`,
-    after: (stock: string) => `Tồn kho còn lại sau khi lấy hàng ${stock}`,
     log: (entered: string, stock: string) => `Lấy hàng ${entered} → tồn kho còn lại ${stock}`,
     problem: {
       notInteger: (unit: string) => `Số ${unit} phải nhập số nguyên`,
@@ -160,9 +157,6 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     duplicate: (lotNo: string): string => `Gói nhỏ này đã được quét: ${lotNo}`,
     heldBack:
       'Chưa lưu được gói nhỏ trước nên chưa chuyển sang gói nhỏ mới. Vui lòng kiểm tra số lượng.',
-    total: (picked: string, requested: string): string =>
-      `Tổng đã lấy ${picked} / Yêu cầu ${requested}`,
-    listTitle: 'Gói nhỏ đã quét',
     waiting: (count: number): string =>
       `Đang xử lý gói nhỏ trước. Số gói nhỏ chờ xử lý tiếp: ${String(count)}`,
     dropped: (lotNos: string): string => `Gói nhỏ chưa được nhận. Vui lòng quét lại: ${lotNos}`,

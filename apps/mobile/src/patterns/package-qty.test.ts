@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   checkEntry,
+  defaultPackageUnitOf,
+  progressOf,
   conversionText,
   enteredText,
   exceedsStock,
@@ -121,5 +123,30 @@ describe('패키징 입력 검사', () => {
 describe('포장 단위 표기', () => {
   it('이름이 있어도 단위 코드를 쓴다', () => {
     expect(bag().unitName).toBe('BAG');
+  });
+});
+
+describe('progressOf', () => {
+  const bag = { unitName: 'BAG', qtyPerPackage: 100 };
+
+  it('두 수량이 모두 나누어떨어지면 포장 단위로 센다', () => {
+    expect(progressOf(200, 300, 'EA', bag)).toEqual({ done: '2', total: '3', unitName: 'BAG' });
+  });
+
+  it('하나라도 나누어떨어지지 않거나 포장 단위가 없으면 기본 단위로 센다', () => {
+    const base = { done: '150', total: '1,200', unitName: 'EA' };
+    expect(progressOf(150, 1200, 'EA', bag)).toEqual(base);
+    expect(progressOf(150, 1200, 'EA', null)).toEqual(base);
+  });
+});
+
+describe('defaultPackageUnitOf', () => {
+  it('품목의 기본 포장이 없거나 단위 코드를 모르면 포장 단위가 없다', () => {
+    expect(defaultPackageUnitOf(null, () => 'BAG')).toBeNull();
+    expect(defaultPackageUnitOf({ uomId: 3, qtyPerPackage: 50 }, () => '')).toBeNull();
+    expect(defaultPackageUnitOf({ uomId: 3, qtyPerPackage: 50 }, () => 'BAG')).toEqual({
+      unitName: 'BAG',
+      qtyPerPackage: 50,
+    });
   });
 });
