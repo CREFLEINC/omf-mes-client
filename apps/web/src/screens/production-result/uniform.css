@@ -27,7 +27,7 @@
 .pr-uniform .pr-col-body {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 
 .pr-uniform .pr-col-body > * {
@@ -80,7 +80,7 @@
   margin-left: auto;
 }
 
-.pr-uniform .pr-defects > .pr-sub > h3 {
+.pr-uniform .pr-defects .pr-sub > h3 {
   flex: none;
   white-space: nowrap;
 }
@@ -91,7 +91,8 @@
 
 .pr-uniform .pr-dadd .pop-select__trigger {
   width: auto;
-  min-height: 44px;
+  height: 40px;
+  min-height: 40px;
   padding: 0 14px;
   gap: 6px;
   font-weight: 600;
@@ -111,7 +112,7 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  gap: 6px;
+  gap: 2px;
   min-width: 0;
   cursor: pointer;
 }
@@ -204,7 +205,20 @@
   max-width: none;
 }
 
+.pr-close-fill > .pr-qty-split {
+  font-size: 17px;
+}
+
+.pr-close-fill > .pu-big-qty.row > .pu-input {
+  font-size: 30px;
+}
+
+.pr-close-fill > .pu-big-qty.row > .unit {
+  font-size: 18px;
+}
+
 .pr-close-lots {
+  min-height: auto;
   gap: 6px;
 }
 
@@ -268,10 +282,6 @@
   .pr-uniform .pr-step .pr-col-body {
     gap: 8px;
   }
-
-  .pr-uniform .pr-dgrid {
-    gap: 10px 14px;
-  }
 }
 
 .pr-uniform .pr-defects {
@@ -279,8 +289,8 @@
 }
 
 @container (max-width: 440px) {
-  .pr-uniform .pr-defects > .pr-sub > .pr-dtotal,
-  .pr-uniform .pr-defects > .pr-sub > .pr-dcum {
+  .pr-uniform .pr-defects .pr-sub > .pr-dtotal,
+  .pr-uniform .pr-defects .pr-sub > .pr-dcum {
     font-size: 13px;
   }
 
@@ -336,7 +346,7 @@
 
 .pr-uniform .pr-progress {
   display: grid;
-  gap: 10px;
+  gap: 6px;
 }
 
 .pr-uniform .pr-progress-head {
@@ -361,16 +371,17 @@
 
 .pr-uniform .pr-left > b {
   color: var(--pu-info);
-  font-size: 41.6px;
+  font-size: 34px;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .pr-uniform .pr-left > b > small {
-  margin-left: 7px;
-  font-size: 21px;
-  font-weight: 600;
+  margin-left: 10px;
+  color: var(--pu-text-2);
+  font-size: 22px;
+  font-weight: 500;
 }
 
 .pr-uniform .pr-sums {
@@ -416,6 +427,28 @@
   color: var(--pu-text);
   font-size: 18px;
   font-weight: 700;
+}
+
+.pr-uniform .pr-round-table.pu-table.lg th {
+  height: 30px;
+}
+
+.pr-uniform .pr-round-table.pu-table.lg tbody td {
+  height: 38px;
+  padding-block: 2px;
+}
+
+.pr-uniform .pr-round-table.pu-table .pu-chip {
+  height: 24px;
+}
+
+.pr-uniform .pu-scroll-bar {
+  gap: 6px;
+}
+
+.pr-uniform .pu-scroll-bar > .pu-btn.x {
+  width: 44px;
+  min-width: 44px;
 }
 
 .pr-uniform .pr-round-table .is-current > td {
@@ -475,8 +508,8 @@
 
 .pr-uniform .pr-good {
   display: grid;
-  gap: 8px;
-  padding-bottom: 16px;
+  gap: 6px;
+  padding-bottom: 10px;
   border-bottom: 1px solid var(--pu-line);
 }
 
@@ -485,7 +518,43 @@
   font-size: 17px;
 }
 
+.pr-main-qty {
+  position: relative;
+}
+
+.pr-uniform .pr-main-qty > .pu-big-qty.main {
+  height: 70px;
+}
+
+.pr-uniform .pr-main-qty > .pu-big-qty.main > .pu-input {
+  font-size: 38px;
+}
+
+.pr-uniform .pr-dcell > .pu-big-qty.row {
+  height: 42px;
+}
+
+.pr-uniform .pr-dcell > .pu-big-qty.row > .pu-input {
+  font-size: 20px;
+}
+
+.pr-qty-split {
+  position: absolute;
+  top: 50%;
+  left: 18px;
+  color: var(--pu-text-2);
+  font-size: 24px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
 .pr-uniform .pr-sub > .pr-plan {
+  display: flex;
+  gap: 12px;
+  align-items: center;
   margin-left: auto;
   color: var(--pu-text-2);
   font-size: 15px;
@@ -520,7 +589,7 @@
 .pr-uniform .pr-dgrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px 13px;
+  gap: 8px 12px;
   align-content: start;
   margin: 0;
   padding: 0;
@@ -530,7 +599,7 @@
 .pr-uniform .pr-dname {
   min-width: 0;
   color: var(--pu-text);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1.35;
   overflow-wrap: anywhere;
@@ -538,10 +607,10 @@
 
 .pr-uniform .pr-dlabel > .pu-btn.x {
   flex: none;
-  width: 48px;
-  height: 48px;
+  width: 44px;
+  height: 36px;
   min-height: 0;
-  margin: -14px -8px -14px auto;
+  margin: -8px -8px -8px auto;
   padding: 0;
   border: 0;
   background: transparent;
@@ -570,6 +639,26 @@
 
 .pr-round-cols > col:nth-child(6) {
   width: 26%;
+}
+
+.pr-round-cols.is-wide > col:nth-child(1) {
+  width: 9%;
+}
+
+.pr-round-cols.is-wide > col:nth-child(2) {
+  width: 15%;
+}
+
+.pr-round-cols.is-wide > col:nth-child(3) {
+  width: 23%;
+}
+
+.pr-round-cols.is-wide > col:nth-child(4) {
+  width: 10%;
+}
+
+.pr-round-cols.is-wide > col:nth-child(5) {
+  width: 18%;
 }
 
 :lang(vi) .pr-round-cols > col:nth-child(4) {
@@ -640,4 +729,9 @@
 
 .pr-dpick-majors .pu-opt.is-on .tail {
   color: inherit;
+}
+
+.pr-no-lot-actions {
+  display: flex;
+  gap: 12px;
 }

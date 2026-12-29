@@ -130,6 +130,19 @@ export const workStart: Translated<typeof ko.workStart> = {
     cancellingStart: 'Đang hủy',
   },
 
+  previousWorkOrder: {
+    title: (workOrderNo: string): string => `Đóng lệnh trước ${workOrderNo}`,
+    lead: 'Hãy đóng lệnh sản xuất trước. Đóng xong, công việc đã chọn sẽ bắt đầu.',
+    confirm: 'Đóng và bắt đầu',
+    startAnyway: 'Bắt đầu mà không đóng',
+    closed: (workOrderNo: string): string => `Đã đóng lệnh sản xuất ${workOrderNo}.`,
+    openTitle: 'Kiểm tra lệnh trước',
+    notAllowed: (workOrderNo: string): string =>
+      `Lệnh trước ${workOrderNo} của cùng thiết bị chưa được đóng. Máy này không đóng được, hãy báo cho quản lý.`,
+    pendingResults: (workOrderNo: string): string =>
+      `Lệnh trước ${workOrderNo} còn kết quả chưa gửi nên chưa đóng được. Hãy mở lệnh đó, gửi kết quả rồi đóng.`,
+  },
+
   shiftWarning: {
     title: 'Kiểm tra giờ kế hoạch',
     question: 'Vẫn bắt đầu công việc?',

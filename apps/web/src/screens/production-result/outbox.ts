@@ -7,6 +7,12 @@ import { MAX_AUTO_ATTEMPTS, isRejected, retryDelayOf } from '../../patterns/outb
 import { splitError, type SplitError } from '../../patterns/master';
 import { runRequest, toApiError } from '../../patterns/request';
 import { SAVE_FIELDS } from './queries';
+import {
+  REJECTED_STORAGE_KEY,
+  rejectedResultOf,
+  withRejected,
+  type RejectedResult,
+} from './rejected-results';
 import type { ProductionResult, ProductionResultCreate } from './types';
 
 type Client = ApiClient['client'];
@@ -15,6 +21,13 @@ export interface OutboxEntry {
   idempotencyKey: string;
   workerNo: string;
   body: ProductionResultCreate;
+  enteredGoodQty?: string;
+}
+
+export interface Rejection {
+  workOrderId: number;
+  idempotencyKey: string;
+  reason: SplitError;
 }
 
 export const STORAGE_KEY = 'omf-mes.production-result.outbox';
@@ -39,9 +52,9 @@ export const isSendableEntry = (value: unknown): value is OutboxEntry => {
   );
 };
 
-const readStored = (): OutboxEntry[] => {
+const readEntries = (storageKey: string): OutboxEntry[] => {
   try {
-    const raw = globalThis.localStorage.getItem(STORAGE_KEY);
+    const raw = globalThis.localStorage.getItem(storageKey);
     if (raw === null) return [];
 
     const parsed: unknown = JSON.parse(raw);
@@ -52,9 +65,17 @@ const readStored = (): OutboxEntry[] => {
   }
 };
 
-const writeStored = (entries: readonly OutboxEntry[]): void => {
+const readStored = (): OutboxEntry[] => readEntries(STORAGE_KEY);
+
+const readRejected = (): RejectedResult[] =>
+  readEntries(REJECTED_STORAGE_KEY).map((entry) => ({ keepsWorkTime: true, ...entry }));
+
+export const pendingResultCount = (workOrderId: number): number =>
+  readStored().filter((entry) => entry.body.workOrderId === workOrderId).length;
+
+const writeStored = (entries: readonly OutboxEntry[], storageKey: string = STORAGE_KEY): void => {
   try {
-    globalThis.localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    globalThis.localStorage.setItem(storageKey, JSON.stringify(entries));
   } catch {}
 };
 
@@ -71,15 +92,22 @@ const postEntry = async (client: Client, entry: OutboxEntry): Promise<Production
     }),
   );
 
+export interface EnqueueOptions {
+  enteredGoodQty?: string;
+  replaces?: readonly string[];
+}
+
 export interface Outbox {
   pendingCount: number;
   isOnline: boolean;
-  enqueue: (workerNo: string, body: ProductionResultCreate) => string;
-  rejection: SplitError | null;
+  enqueue: (workerNo: string, body: ProductionResultCreate, options?: EnqueueOptions) => string;
+  rejection: Rejection | null;
+  rejected: readonly RejectedResult[];
   clearRejection: () => void;
   isStalled: boolean;
   retryNow: () => void;
   isPendingForLot: (lotId: number) => boolean;
+  isPendingForNewLot: (workOrderId: number) => boolean;
 }
 
 export interface OutboxOptions {
@@ -90,7 +118,8 @@ export const useOutbox = (options: OutboxOptions = {}): Outbox => {
   const { client } = useApiClient();
 
   const [entries, setEntries] = useState<OutboxEntry[]>(readStored);
-  const [rejection, setRejection] = useState<SplitError | null>(null);
+  const [rejection, setRejection] = useState<Rejection | null>(null);
+  const [rejected, setRejected] = useState<RejectedResult[]>(readRejected);
   const [isOnline, setIsOnline] = useState(() => globalThis.navigator.onLine);
   const onAppliedRef = useRef(options.onApplied);
   onAppliedRef.current = options.onApplied;
@@ -166,7 +195,18 @@ export const useOutbox = (options: OutboxOptions = {}): Outbox => {
             return;
           }
 
-          setRejection(splitError(toApiError(error), SAVE_FIELDS, undefined));
+          const apiError = toApiError(error);
+          setRejection({
+            workOrderId: entry.body.workOrderId,
+            idempotencyKey: entry.idempotencyKey,
+            reason: splitError(apiError, SAVE_FIELDS, undefined),
+          });
+          setRejected((prev) => {
+            const next = withRejected(prev, rejectedResultOf(entry, apiError));
+            writeStored(next, REJECTED_STORAGE_KEY);
+
+            return next;
+          });
         }
 
         attempts.current.delete(entry.idempotencyKey);
@@ -184,18 +224,41 @@ export const useOutbox = (options: OutboxOptions = {}): Outbox => {
     })();
   }, [client, entries, isOnline, isStalled, retryTick]);
 
-  const enqueue = useCallback((workerNo: string, body: ProductionResultCreate): string => {
-    setRejection(null);
-    const idempotencyKey = createIdempotencyKey();
-    setEntries((prev) => {
-      const next = [...prev, { idempotencyKey, workerNo, body }];
-      writeStored(next);
+  const enqueue = useCallback(
+    (
+      workerNo: string,
+      body: ProductionResultCreate,
+      { enteredGoodQty, replaces = [] }: EnqueueOptions = {},
+    ): string => {
+      setRejection(null);
+      const idempotencyKey = createIdempotencyKey();
+      setEntries((prev) => {
+        const next = [
+          ...prev,
+          {
+            idempotencyKey,
+            workerNo,
+            body,
+            ...(enteredGoodQty === undefined ? {} : { enteredGoodQty }),
+          },
+        ];
+        writeStored(next);
 
-      return next;
-    });
+        return next;
+      });
+      if (replaces.length > 0) {
+        setRejected((prev) => {
+          const next = prev.filter((one) => !replaces.includes(one.idempotencyKey));
+          writeStored(next, REJECTED_STORAGE_KEY);
 
-    return idempotencyKey;
-  }, []);
+          return next;
+        });
+      }
+
+      return idempotencyKey;
+    },
+    [],
+  );
 
   const clearRejection = useCallback((): void => {
     setRejection(null);
@@ -215,14 +278,22 @@ export const useOutbox = (options: OutboxOptions = {}): Outbox => {
     [entries],
   );
 
+  const isPendingForNewLot = useCallback(
+    (workOrderId: number): boolean =>
+      entries.some((entry) => entry.body.workOrderId === workOrderId && entry.body.newLot === true),
+    [entries],
+  );
+
   return {
     pendingCount: entries.length,
     isOnline,
     enqueue,
     rejection,
+    rejected,
     clearRejection,
     isStalled,
     retryNow,
     isPendingForLot,
+    isPendingForNewLot,
   };
 };

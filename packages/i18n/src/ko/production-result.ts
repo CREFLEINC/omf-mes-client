@@ -26,8 +26,10 @@ export const productionResult = {
       lotStep: (round: number, label: string): string => `LOT ${String(round)} ${label}`,
       steps: { input: '수량 입력', defect: '불량 등록', scan: '라벨 스캔' },
       toGood: '이전',
-      remainingLabel: '잔량',
+      goodOfPlan: '양품 수량 / 계획 수량',
       noLot: '생산 가능한 LOT이 없어 불량 등록만 가능합니다.',
+      planReachedAddLot: '계획 수량을 다 채웠습니다. 더 만들려면 LOT을 추가하세요.',
+      addLot: 'LOT 추가',
       planReachedNoLot:
         '계획 수량을 달성했고 생산 가능한 LOT이 없습니다. 작업지시 마감 또는 불량 등록만 가능합니다.',
       finishedNoLot: '생산 가능한 LOT이 없습니다. 작업지시 마감 또는 불량 등록만 가능합니다.',
@@ -60,32 +62,50 @@ export const productionResult = {
       tag: '인식표를 모두 출력해야 LOT 라벨을 출력할 수 있습니다. 관리자에게 알려 주세요',
       defectDuplicate: '같은 불량 유형이 두 행에 있습니다. 한 행을 삭제해 주세요',
     },
+    carried: {
+      loading: '앞 교대가 채운 수량을 확인하는 중입니다.',
+      loadFailed: '앞 교대가 채운 수량을 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.',
+      belowCarried: (qty: string): string =>
+        `앞 교대가 이미 ${qty}를 채웠습니다. LOT에 들어 있는 전체 수량을 입력해 주세요.`,
+    },
     rounds: {
       title: 'LOT별 현황',
       progress: (done: number, total: number): string => `마감 ${String(done)} / ${String(total)}`,
       round: 'No.',
-      planned: '기준',
+      planned: 'LOT 크기',
       good: '양품',
       defect: '불량',
       state: '상태',
       enteredAt: '입력 일시',
       states: { done: '마감', current: '진행', waiting: '대기', voided: '폐번' },
       unassigned: 'LOT 없이 등록한 불량',
-      total: '합계',
       empty: 'LOT이 없습니다.',
       loadFailed: 'LOT을 불러오지 못했습니다.',
       left: (count: number): string => `남은 LOT ${String(count)}개`,
     },
     currentLot: {
       current: '현재 LOT',
-      justCompleted: '마감 완료',
       unreliable: (lotNos: string): string =>
         `현재 LOT을 하나로 확정하지 못했습니다(LOT ${lotNos}). 다른 LOT에 실적이 등록되지 않도록 입력을 잠갔습니다. 관리자에게 알려 주세요.`,
       loadFailed: '현재 LOT을 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.',
     },
+    lotResize: {
+      open: '변경',
+      title: 'LOT 크기 변경',
+      current: '지금 LOT 크기',
+      next: '새 LOT 크기',
+      submit: '변경',
+      effect: (round: number, before: number, after: number, size: string): string =>
+        before === after
+          ? `LOT ${String(round)}부터 남은 LOT ${String(after)}개의 크기가 ${size}로 바뀝니다.`
+          : `LOT ${String(round)}부터 크기가 ${size}로 바뀌고, 남은 LOT이 ${String(before)}개에서 ${String(after)}개로 바뀝니다.`,
+      belowFilled: (filled: string): string =>
+        `이미 채운 수량이 ${filled}입니다. 그보다 작게 바꿀 수 없습니다.`,
+      failed: 'LOT 크기를 바꾸지 못했습니다. 다시 시도해 주세요.',
+    },
     quantity: {
       actual: '양품 수량',
-      planned: (qty: string): string => `기준 ${qty}`,
+      planned: (qty: string): string => `LOT 크기 ${qty}`,
       invalid: '0보다 큰 수량을 입력해 주세요.',
     },
     defects: {
@@ -234,6 +254,7 @@ export const productionResult = {
       },
       before: (qty: string): string => `입력값 ${qty}`,
       lotHint: '양품이 없던 실적입니다. 정정한 양품을 등록할 LOT을 선택해 주세요.',
+      newLot: '새 LOT',
       lotPlaceholder: 'LOT 을 선택하세요',
       lotsLoading: 'LOT 을 불러오는 중입니다.',
       lotsFailed: 'LOT 을 불러오지 못했습니다. 연결을 확인하고 창을 다시 열어 주세요.',
@@ -323,6 +344,7 @@ export const productionResult = {
         remainder: '잔량 처리',
         reason: '마감 사유',
         remarks: '소멸 사유(비고, 선택)',
+        directReason: '직접 입력',
       },
       judgments: { UNDER: '미달', NORMAL: '정상', OVER: '초과' },
       remainder: { CARRY_OVER: '이월', WRITE_OFF: '소멸' },
@@ -342,8 +364,27 @@ export const productionResult = {
         `반제품 투입이 실적보다 ${shortage} 적습니다. 자재 정산 전에 투입해 주세요.`,
       wipShortageDetail: (produced: string, input: string, operation: string): string =>
         `실적 ${produced}, 반제품 투입 ${input} (앞 공정 ${operation}). 마감은 진행할 수 있습니다.`,
-      needRemainder: '미달이므로 잔량 처리(이월 또는 소멸)를 선택해야 마감할 수 있습니다.',
       needReason: '미달 또는 초과이므로 사유를 선택해야 마감할 수 있습니다.',
+      needDirectReason: '사유를 입력해야 마감할 수 있습니다.',
+      directReason: '직접 입력',
+      fill: {
+        label: '채우던 LOT에 들어 있는 수량',
+        help: '채우던 LOT이 없으면 0을 입력하세요.',
+        lot: (position: number | null, size: string): string =>
+          position === null ? `LOT 크기 ${size}` : `LOT ${String(position)}, 크기 ${size}`,
+        checking: '채우던 LOT을 확인하는 중입니다.',
+        checkingQty: '입력한 수량을 확인하는 중입니다.',
+        loadFailed: '채우던 LOT을 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.',
+        needQty: '채우던 LOT에 들어 있는 수량을 입력해야 마감할 수 있습니다.',
+        belowCarried: (qty: string): string =>
+          `앞 교대가 이미 ${qty}를 채웠습니다. LOT에 들어 있는 전체 수량을 입력해 주세요.`,
+        full: (size: string): string =>
+          `LOT 크기 ${size}를 다 채웠습니다. 실적 입력에서 라벨을 먼저 출력한 뒤 마감하세요.`,
+        shortage: '투입한 자재가 모자라 이 수량을 저장할 수 없습니다.',
+        changed: '그사이 LOT 상태가 바뀌었습니다. 수량을 확인하고 다시 마감해 주세요.',
+        savedNotClosed:
+          '수량은 저장했지만 작업지시는 마감되지 않았습니다. 내용을 확인하고 다시 마감해 주세요.',
+      },
       judgmentMissing:
         '판정을 불러오지 못해 마감할 수 없습니다. 연결을 확인하고 다시 시도해 주세요.',
       openLotsChecking: '진행 중인 LOT을 확인하는 중입니다. 확인이 완료되면 마감할 수 있습니다.',
@@ -502,7 +543,7 @@ export const productionResult = {
       `잔량 ${remaining}보다 ${over} 많습니다. 초과 생산도 등록할 수 있습니다.`,
     noticeNoRemaining: '이 작업지시에 잔량이 없습니다. 초과 생산도 등록할 수 있습니다.',
     lotExcess: (over: string, planned: string) =>
-      `이 LOT 기준 수량 ${planned}보다 ${over} 많습니다.`,
+      `LOT 크기 ${planned}보다 ${over} 많습니다. 수량을 고치거나 LOT 크기를 변경하세요.`,
     achieved: '계획량 달성',
     achievedOver: (over: string): string => `초과 달성 ${over}`,
   },

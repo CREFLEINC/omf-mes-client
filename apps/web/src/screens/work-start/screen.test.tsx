@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setWorkerSession } from '../../patterns/worker-session';
 import {
   EQUIPMENT_ID,
+  OPEN_PROCESS,
+  PROCESS_ID,
   TERMINAL,
   WORKER,
   WORK_ORDER,
@@ -760,6 +762,87 @@ describe('P-02-01 작업 시작 — 시작 뒤에는 늘 생산 작업으로(202
         String(url).includes('/production/material-consumptions'),
       ),
     ).toHaveLength(0);
+  });
+});
+
+describe('같은 설비의 앞 작업지시가 마감되지 않았을 때', () => {
+  const tp = t.previousWorkOrder;
+  const PREVIOUS = {
+    ...WORK_ORDER,
+    workOrderId: 8099,
+    workOrderNo: 'SYN-WO-0099',
+    processId: PROCESS_ID,
+    statusCode: 'IN_PROGRESS',
+    plannedStartAt: '2026-09-01T20:00:00+09:00',
+    progress: { goodQty: 500, varianceQty: 0, completionJudgmentCode: 'NORMAL' },
+  };
+  const NEXT = { ...WORK_ORDER, processId: PROCESS_ID };
+  const CLOSER = { ...OPEN_PROCESS, canCloseWorkOrder: true, canInputResult: true };
+  const paths = (bodies: { url: string }[]) => bodies.map((body) => decodeURIComponent(body.url));
+
+  const pressStart = async (options: Parameters<typeof renderScreen>[0]) => {
+    const rendered = renderScreen({
+      workOrders: [NEXT],
+      previousWorkOrders: [PREVIOUS],
+      ...options,
+    });
+    await screen.findByRole('button', { name: selectName(NEXT.workOrderNo) });
+    await enterWorkerNo(rendered.user, WORKER.workerNo);
+    await rendered.user.click(
+      await screen.findByRole('button', { name: selectName(NEXT.workOrderNo) }),
+    );
+    await waitFor(() => expect(startButton()).toBeEnabled());
+    await rendered.user.click(startButton());
+
+    return rendered;
+  };
+
+  it('앞 작업지시를 마감하면 고른 작업이 이어서 시작되고 앞 작업지시의 남은 자재로 간다', async () => {
+    const { user, recorded } = await pressStart({ processes: [CLOSER] });
+
+    const dialog = await screen.findByRole('dialog', { name: tp.title(PREVIOUS.workOrderNo) });
+    expect(sessionBodies(recorded.bodies)).toHaveLength(0);
+    const confirm = within(dialog).getByRole('button', { name: tp.confirm });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    await user.click(confirm);
+
+    await waitFor(() => expect(sessionBodies(recorded.bodies)).toHaveLength(1));
+    const sent = paths(recorded.bodies);
+    expect(sent.indexOf('/production/work-orders/8099:close')).toBeGreaterThanOrEqual(0);
+    expect(sent.indexOf('/production/work-orders/8099:close')).toBeLessThan(
+      sent.indexOf('/production/work-sessions'),
+    );
+    expect(sessionBodies(recorded.bodies)[0]?.body).toMatchObject({
+      workOrderId: NEXT.workOrderId,
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId('location')).toHaveTextContent('workOrderId=8099&step=leftover'),
+    );
+  });
+
+  it('마감이 거절되면 시작하지 않고, 마감하지 않고 시작할 길을 준다', async () => {
+    const { user, recorded } = await pressStart({ processes: [CLOSER], closeStatus: 409 });
+
+    const dialog = await screen.findByRole('dialog', { name: tp.title(PREVIOUS.workOrderNo) });
+    expect(within(dialog).queryByRole('button', { name: tp.startAnyway })).toBeNull();
+    const confirm = within(dialog).getByRole('button', { name: tp.confirm });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    await user.click(confirm);
+    const startAnyway = await within(dialog).findByRole('button', { name: tp.startAnyway });
+    expect(sessionBodies(recorded.bodies)).toHaveLength(0);
+    await user.click(startAnyway);
+
+    await waitFor(() => expect(sessionBodies(recorded.bodies)).toHaveLength(1));
+  });
+
+  it('마감 권한이 없는 단말은 알리기만 하고 시작할 수 있다', async () => {
+    const { user, recorded } = await pressStart({});
+
+    expect(await screen.findByText(tp.notAllowed(PREVIOUS.workOrderNo))).toBeVisible();
+    await user.click(screen.getByRole('button', { name: tp.startAnyway }));
+
+    await waitFor(() => expect(sessionBodies(recorded.bodies)).toHaveLength(1));
+    expect(paths(recorded.bodies)).not.toContain('/production/work-orders/8099:close');
   });
 });
 

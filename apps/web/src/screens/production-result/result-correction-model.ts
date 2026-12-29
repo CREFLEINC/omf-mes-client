@@ -29,10 +29,12 @@ export const OTHER_CORRECT_REASON = 'OTHER';
 
 export const RESULT_CORRECTION_REISSUE_REASON = 'RESULT_CORRECTION';
 
+export const NEW_LOT = 'new';
+
 export interface CorrectionDraft {
   goodQty: string;
   defects: DefectRowDraft[];
-  lotId: number | null;
+  lotId: number | typeof NEW_LOT | null;
   reasonCode: string | null;
   note: string;
 }
@@ -144,6 +146,7 @@ export const buildCorrectBody = (
   else if (goodQty !== original.goodQty) body.goodQty = goodQty;
   if (isLotNeeded(original, draft.goodQty, lotRule)) {
     if (draft.lotId === null) errors.lotId = 'lot';
+    else if (draft.lotId === NEW_LOT) body.newLot = true;
     else body.lotId = draft.lotId;
   }
 

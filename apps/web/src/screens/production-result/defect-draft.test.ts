@@ -86,31 +86,27 @@ describe('불량 줄 검사', () => {
 describe('미리 펼친 불량 유형', () => {
   const majors = groupDefectCodes([
     code(1, '외관'),
-    ...[11, 12, 13, 14].map((id) => code(id, `외관${String(id)}`, 1)),
+    ...[11, 12, 13, 14, 15, 16, 17, 18].map((id) => code(id, `외관${String(id)}`, 1)),
     code(2, '치수'),
-    ...[21, 22, 23].map((id) => code(id, `치수${String(id)}`, 2)),
+    ...[21, 22, 23, 24, 25].map((id) => code(id, `치수${String(id)}`, 2)),
   ]);
 
-  it('대분류 차례 그대로 앞에서 여섯 상세를 고른다', () => {
-    expect(presetDefectCodes(majors).map((c) => c.defectCodeId)).toEqual([11, 12, 13, 14, 21, 22]);
+  it('대분류 차례 그대로 앞에서 열두 상세를 고른다', () => {
+    expect(presetDefectCodes(majors).map((c) => c.defectCodeId)).toEqual([
+      11, 12, 13, 14, 15, 16, 17, 18, 21, 22, 23, 24,
+    ]);
   });
 
   it('수량을 넣기 전에도 줄이 서고, 넣은 줄은 그 값을 쓰며, 더한 줄은 뒤에 붙는다', () => {
     const presets = presetDefectCodes(majors);
     const lines = withPresetLines(presets, [
-      { key: 'defect-1', defectCodeId: 23, qty: '2' },
+      { key: 'defect-1', defectCodeId: 25, qty: '2' },
       { key: presetRowKey(12), defectCodeId: 12, qty: '3' },
     ]);
 
-    expect(lines.map((line) => [line.defectCodeId, line.qty, line.preset])).toEqual([
-      [11, '', true],
-      [12, '3', true],
-      [13, '', true],
-      [14, '', true],
-      [21, '', true],
-      [22, '', true],
-      [23, '2', false],
-    ]);
+    expect(lines).toHaveLength(13);
+    expect(lines[1]).toMatchObject({ defectCodeId: 12, qty: '3', preset: true });
+    expect(lines[12]).toMatchObject({ defectCodeId: 25, qty: '2', preset: false });
     expect(lines[0]?.key).toBe(presetRowKey(11));
   });
 

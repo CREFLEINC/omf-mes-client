@@ -144,6 +144,8 @@ export interface StubOptions {
   /** 작업 시작 전 자재 확인(result-check goodQty=1) 응답의 materialShortage. */
   materialShortage?: Record<string, unknown> | null;
   materialCheckGate?: Promise<void>;
+  previousWorkOrders?: Record<string, unknown>[];
+  closeStatus?: number;
 }
 
 export interface Recorded {
@@ -221,6 +223,32 @@ const stub = (options: StubOptions = {}): { recorded: Recorded; fetch: StubFetch
       const items = options.emergencyWorkOrders ?? [];
 
       return jsonResponse({ items, page: { page: 1, size: 20, total: items.length } });
+    }
+
+    if (
+      url.pathname === '/production/work-orders' &&
+      url.searchParams.get('statusCode') === 'IN_PROGRESS'
+    ) {
+      if (url.searchParams.get('open') !== 'true') return jsonResponse({}, { status: 401 });
+      const items = options.previousWorkOrders ?? [];
+
+      return jsonResponse({ items, page: { page: 1, size: 50, total: items.length } });
+    }
+
+    const previous = options.previousWorkOrders?.find((row) =>
+      url.pathname.startsWith(`/production/work-orders/${String(row.workOrderId)}`),
+    );
+    if (previous !== undefined) {
+      if (url.pathname.endsWith('/issued-lots')) return jsonResponse({ items: [] });
+      if (options.closeStatus !== undefined && url.pathname.endsWith(':close')) {
+        return jsonResponse({ message: '실패' }, { status: options.closeStatus });
+      }
+
+      return jsonResponse(previous, { headers: { ETag: '"3"' } });
+    }
+
+    if (url.pathname === '/trace/lots') {
+      return jsonResponse({ items: [], page: { page: 1, size: 100, total: 0 } });
     }
 
     if (url.pathname === '/production/work-orders') {

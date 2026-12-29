@@ -7,6 +7,7 @@ type ProductionResultDefectInput = components['schemas']['ProductionResultDefect
 export interface SaveInput {
   workOrderId: number;
   lotId: number | null;
+  makesLot?: boolean;
   uomId: number;
   draft: ResultDraft;
   goodQty: number;
@@ -23,9 +24,13 @@ export const buildSaveBody = (input: SaveInput): ProductionResultCreate => {
     goodQty: input.goodQty,
     uomId: input.uomId,
     occurredAt: input.occurredAt,
-    ...(input.lotId === null || input.goodQty <= 0
+    ...(input.goodQty <= 0
       ? {}
-      : { lotAllocations: [{ lotId: input.lotId, allocatedQty: input.goodQty }] }),
+      : input.lotId !== null
+        ? { lotAllocations: [{ lotId: input.lotId, allocatedQty: input.goodQty }] }
+        : input.makesLot === true
+          ? { newLot: true }
+          : {}),
     ...(input.defects === undefined || input.defects.length === 0
       ? {}
       : { defects: [...input.defects] }),

@@ -10,6 +10,7 @@ export interface RoundRow {
   lotNo: string;
   round: number;
   plannedQty: number;
+  carriedQty: number;
   goodQty: number | null;
   defectQty: number | null;
   enteredAt: string | null;
@@ -33,10 +34,19 @@ export const buildRoundSummary = (
   lots: readonly Lot[],
   results: readonly ProductionResult[] | null,
   currentLotId: number | null,
+  carried: readonly { lot: Lot; carriedQty: number; isFinished?: boolean }[] = [],
 ): RoundSummary => {
-  const roundLots = lots
-    .filter((lot) => (lot.parentLotId ?? null) === null)
-    .sort((a, b) => a.lotId - b.lotId);
+  const carriedQtyById = new Map(carried.map(({ lot, carriedQty }) => [lot.lotId, carriedQty]));
+  const finishedIds = new Set(
+    carried.filter((one) => one.isFinished === true).map(({ lot }) => lot.lotId),
+  );
+  const byId = (a: Lot, b: Lot): number => a.lotId - b.lotId;
+  const roundLots = [
+    ...carried.map(({ lot }) => lot).sort(byId),
+    ...lots
+      .filter((lot) => (lot.parentLotId ?? null) === null && !carriedQtyById.has(lot.lotId))
+      .sort(byId),
+  ];
   const good = new Map<number, number>();
   const defect = new Map<number, number>();
   const enteredAt = new Map<number, string>();
@@ -66,10 +76,11 @@ export const buildRoundSummary = (
     lotNo: lot.lotNo,
     round: index + 1,
     plannedQty: lot.initialQty,
+    carriedQty: carriedQtyById.get(lot.lotId) ?? 0,
     goodQty: results === null ? null : (good.get(lot.lotId) ?? 0),
     defectQty: results === null ? null : (defect.get(lot.lotId) ?? 0),
     enteredAt: enteredAt.get(lot.lotId) ?? null,
-    state: stateOf(lot, currentLotId),
+    state: finishedIds.has(lot.lotId) ? 'done' : stateOf(lot, currentLotId),
   }));
 
   return {
