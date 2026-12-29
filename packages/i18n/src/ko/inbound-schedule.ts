@@ -29,10 +29,10 @@ export const inboundSchedule = {
     /** 고른 발주의 「입하 등록」 — 오른쪽에서 등록 창이 열린다. */
     register: '입하 등록',
     registerRow: (purchaseOrderNo: string): string => `${purchaseOrderNo} 입하 등록`,
-    expandAll: 'LOT 모두 펼치기',
-    collapseAll: 'LOT 모두 접기',
-    expandLine: (lineNo: number): string => `${String(lineNo)}번 라인 LOT 펼치기`,
-    collapseLine: (lineNo: number): string => `${String(lineNo)}번 라인 LOT 접기`,
+    expandAll: '박스 모두 펼치기',
+    collapseAll: '박스 모두 접기',
+    expandLine: (lineNo: number): string => `${String(lineNo)}번 라인 박스 펼치기`,
+    collapseLine: (lineNo: number): string => `${String(lineNo)}번 라인 박스 접기`,
   },
   reasons: {
     periodInvalid: '올바르지 않은 날짜입니다. 납기 시작일과 종료일을 다시 선택해 주세요.',
@@ -146,12 +146,12 @@ export const inboundSchedule = {
     },
     table: {
       receiptNo: '입하번호',
-      inboundLot: '입하 LOT',
+      inboundLot: 'LOT',
       receiptDate: '입하일',
       supplier: '공급사',
       itemCode: '품목코드',
       itemName: '품목명',
-      lot: 'LOT 번호',
+      lot: '박스 번호',
       excessQty: '초과 수량',
       sourceOrder: '원 P/O',
     },
@@ -187,7 +187,7 @@ export const inboundSchedule = {
     linkDialog: {
       title: 'P/O에 연결할까요?',
       receiptLine: '입하 품목',
-      inboundLot: '입하 LOT',
+      inboundLot: 'LOT',
       order: '연결할 P/O',
       qty: '연결 수량',
       cancel: '취소',
@@ -247,7 +247,7 @@ export const inboundSchedule = {
       receiptNo: (inboundReceiptNo: string): string => `입하번호 ${inboundReceiptNo}`,
       wholeQty: (qty: string, uom: string): string => `전체 ${qty} ${uom}`,
     },
-    viewLot: 'LOT 번호',
+    viewLot: '박스 번호',
     loading: '입고 진행 현황을 불러오는 중입니다',
     loadFailed: '입고 진행 현황을 불러오지 못했습니다.',
     package: (uom: string, count: string, qtyPerPackage: string): string =>

@@ -2,7 +2,7 @@ export const popLabelPrint = {
   title: 'In nhãn',
   view: 'Xem',
   views: {
-    material: 'LOT vật tư',
+    material: 'Thùng',
     labels: 'LOT xuất kho',
     location: 'Vị trí kho',
     tool: 'Khuôn/thiết bị',

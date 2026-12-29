@@ -11,7 +11,7 @@ export const popLabelHistory = {
   },
 
   types: {
-    MATERIAL_LOT_LABEL: 'LOT vật tư',
+    MATERIAL_LOT_LABEL: 'Thùng',
     PRODUCTION_LOT_LABEL: 'LOT sản xuất',
     LOCATION_LABEL: 'Vị trí',
   },

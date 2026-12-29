@@ -4,8 +4,8 @@ import type { Translated } from './translated';
 export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
   title: 'Nhập hàng',
   scan: {
-    label: 'Nhãn LOT vật tư',
-    prompt: 'Hãy quét nhãn LOT vật tư',
+    label: 'Nhãn thùng',
+    prompt: 'Hãy quét nhãn thùng',
     results: 'Kết quả quét',
     dismiss: 'Xóa thông báo',
   },
@@ -30,7 +30,7 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
     alreadyReceived: 'Nhãn đã được nhập hàng',
     alreadyReceivedIn: (receiving: boolean) =>
       receiving ? 'Đang được nhập trên thiết bị khác' : 'Nhãn đã nhập hàng xong',
-    notMaterialLot: 'Không phải nhãn LOT vật tư',
+    notMaterialLot: 'Không phải nhãn thùng',
     poFullyReceived: 'P/O của nhãn này đã nhập đủ',
     poFullyReceivedIn: (purchaseOrderNo: string) => `${purchaseOrderNo} đã nhập đủ`,
     alreadyQueued: 'Đã có trong hàng chờ gửi',
@@ -48,7 +48,7 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
     here: 'Thiết bị này',
     elsewhere: 'Thiết bị khác',
     total: (count: number) => `Scan ${count} nhãn`,
-    empty: 'Chưa đăng ký LOT quản lý vật tư nào',
+    empty: 'Chưa đăng ký thùng nào',
     label: 'Danh sách nhập hàng',
     done: 'Đã chốt nhập',
     emptyOpen: 'Không có mặt hàng nào đang nhập',
@@ -62,7 +62,7 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
     },
     closed: 'Đã chốt',
     over: (qty: string) => `Vượt ${qty}`,
-    open: (itemCode: string, itemName: string) => `Xem LOT ${itemCode} ${itemName}`,
+    open: (itemCode: string, itemName: string) => `Xem thùng ${itemCode} ${itemName}`,
     loadFailed: 'Không tải được danh sách nhập hàng',
     retry: 'Tải lại',
   },
@@ -90,7 +90,7 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
     noneLeft: 'Các P/O của nhà cung cấp này đã nhập đủ',
   },
   lots: {
-    label: 'Danh sách LOT quản lý vật tư',
+    label: 'Danh sách thùng',
     loading: 'Đang tải mặt hàng nhập',
     title: 'Vật tư nhập',
     fields: {
@@ -167,9 +167,9 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
   noPlant:
     'Không biết nhà máy của thiết bị này nên không tải được hàng nhập trên thiết bị khác. Hãy kiểm tra đăng ký thiết bị.',
   unregisterDialog: {
-    title: 'Gỡ đăng ký LOT quản lý vật tư?',
+    title: 'Gỡ đăng ký thùng?',
     body: (qty: string) => `Số lượng nhập hàng giảm ${qty}.`,
-    last: 'Đây là LOT quản lý vật tư cuối cùng. Nếu gỡ sẽ hủy nhập hàng.',
+    last: 'Đây là thùng cuối cùng. Nếu gỡ sẽ hủy nhập hàng.',
     cancel: 'Hủy',
     proceed: 'Gỡ',
   },
@@ -177,9 +177,9 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
     title: 'Hủy chốt?',
     effect: {
       NO_IQC_RESULT: (iqcNo: string) =>
-        `Yêu cầu IQC (${iqcNo}) bị hủy và LOT nhập hàng quay về «Đang nhập hàng». LOT quản lý vật tư vẫn giữ trạng thái chờ kiểm tra hoặc tạm giữ.`,
+        `Yêu cầu IQC (${iqcNo}) bị hủy và LOT quay về «Đang nhập hàng». Thùng vẫn giữ trạng thái chờ kiểm tra hoặc tạm giữ.`,
       INSPECTION_NOT_REQUIRED: () =>
-        'Bản ghi IQC «Bỏ qua kiểm tra» bị hủy và LOT nhập hàng quay về «Đang nhập hàng». LOT quản lý vật tư vẫn Bình thường (mặt hàng không cần kiểm tra).',
+        'Bản ghi IQC «Bỏ qua kiểm tra» bị hủy và LOT quay về «Đang nhập hàng». Thùng vẫn Bình thường (mặt hàng không cần kiểm tra).',
     },
     cancel: 'Đóng',
     proceed: 'Hủy chốt',
@@ -191,7 +191,7 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
     openReceiving: 'Mở mục đang nhập hàng',
     codes: {
       IQC_RECORDED: 'Trong lúc đó đã có kết quả IQC.',
-      GOODS_RECEIVED: 'Trong lúc đó LOT quản lý vật tư đã nhập kho.',
+      GOODS_RECEIVED: 'Trong lúc đó thùng đã nhập kho.',
       INBOUND_LOT_FINALIZED: 'Quản trị viên đã Chốt cuối cùng.',
       LEGACY_INBOUND_LOT: 'Đây là dữ liệu nhập hàng cũ nên không hủy chốt được.',
     } as Record<string, string | undefined>,
@@ -201,9 +201,8 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
   sheet: {
     title: 'Số LOT nhà cung cấp',
     label: 'Số LOT nhà cung cấp (tùy chọn)',
-    applyRest: (count: number) =>
-      `Áp dụng cùng số cho ${count} LOT quản lý vật tư còn lại của mặt hàng này`,
-    applyRestNote: (count: number) => `${count} LOT đang có số khác cũng sẽ bị đổi`,
+    applyRest: (count: number) => `Áp dụng cùng số cho ${count} thùng còn lại của mặt hàng này`,
+    applyRestNote: (count: number) => `${count} thùng đang có số khác cũng sẽ bị đổi`,
     cancel: 'Hủy',
     save: 'Lưu',
     tooLong: 'Số LOT nhà cung cấp tối đa 100 ký tự',
