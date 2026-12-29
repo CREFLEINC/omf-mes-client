@@ -479,7 +479,7 @@ const EditorSession = ({
       ...current,
       [`${field}:${String(picked.id)}`]: isLocationField(field)
         ? locationOptionLabel({ locationCode: picked.code, locationName: picked.name })
-        : field === 'productionLineId' && row !== undefined
+        : field === 'plannedEquipmentId' || (field === 'productionLineId' && row !== undefined)
           ? picked.name
           : named(picked.name, picked.code),
     }));
@@ -514,9 +514,7 @@ const EditorSession = ({
             : named(localName(line.lineName, line.nameVi), line.lineCode);
       }
       case 'plannedEquipmentId':
-        return equipment.data === undefined
-          ? ''
-          : named(equipment.data.equipmentName, equipment.data.equipmentCode);
+        return equipment.data === undefined ? '' : equipment.data.equipmentName;
       case 'plannedMoldId':
         return mold.data === undefined ? '' : named(mold.data.moldName, mold.data.moldCode);
       case 'responsibleWorkerId':
@@ -562,10 +560,7 @@ const EditorSession = ({
     if (first === undefined) return;
     setLabels((current) => ({
       ...current,
-      [`plannedEquipmentId:${String(first.equipmentId)}`]: named(
-        first.equipmentName,
-        first.equipmentCode,
-      ),
+      [`plannedEquipmentId:${String(first.equipmentId)}`]: first.equipmentName,
     }));
     setDraft((current) =>
       current.productionLineId === lineId && current.plannedEquipmentId === ''
@@ -657,7 +652,7 @@ const EditorSession = ({
   const optionLabel = (field: IdField, found: ReferenceRow): string =>
     isLocationField(field)
       ? locationOptionLabel({ locationCode: found.code, locationName: found.name })
-      : field === 'productionLineId'
+      : field === 'productionLineId' || field === 'plannedEquipmentId'
         ? found.name
         : named(found.name, found.code);
   const selectCell = (
@@ -730,10 +725,7 @@ const EditorSession = ({
     finding === undefined
       ? null
       : readableFinding(finding.message, {
-          equipment:
-            equipment.data === undefined
-              ? null
-              : named(equipment.data.equipmentName, equipment.data.equipmentCode),
+          equipment: equipment.data === undefined ? null : equipment.data.equipmentName,
           mold: mold.data === undefined ? null : named(mold.data.moldName, mold.data.moldCode),
           worker:
             worker.data === undefined ? null : named(worker.data.workerName, worker.data.workerNo),

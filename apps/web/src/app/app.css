@@ -44042,7 +44042,7 @@ html[lang='vi'] .erp-wo-plan-facts-table th {
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--on-surface);
-  text-align: left;
+  text-align: center;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
