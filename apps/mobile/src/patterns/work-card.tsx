@@ -82,6 +82,28 @@ export const WorkCard = ({
   </section>
 );
 
+export const CardReason = ({
+  reason,
+  lotNo,
+  children,
+}: {
+  reason: string;
+  lotNo?: string;
+  children?: ReactNode;
+}) => (
+  <div className="work-card__reason">
+    <p>
+      <strong>{reason}</strong>
+    </p>
+    {children}
+    {lotNo === undefined ? null : (
+      <p data-full-lot={lotNo} className="work-card__lot">
+        {lotNo}
+      </p>
+    )}
+  </div>
+);
+
 export const ScannedItem = ({ code, name }: { code: string; name: string }) => (
   <p className="work-card__scanned">
     <span>{t.scannedItem}</span>

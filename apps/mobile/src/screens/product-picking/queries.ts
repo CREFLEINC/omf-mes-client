@@ -1,6 +1,7 @@
 import { readEveryPage } from '@omf-mes/api-client';
 import {
   useMutation,
+  useQueries,
   useQuery,
   useQueryClient,
   type QueryClient,
@@ -11,8 +12,11 @@ import {
 import { useApiClient } from '../../patterns/api-context';
 import { findLot } from '../../patterns/lots';
 import { runRequest } from '../../patterns/request';
+import { pickStocksOf, type PickPlaces } from './places';
 import {
   chooseLine,
+  hasRemaining,
+  inTerminalScope,
   onlyOutOfScope,
   type ShipmentLotPickResult,
   type ShipmentLotReplaceResult,
@@ -25,6 +29,7 @@ import {
 
 export const pickingKeys = {
   requests: (day: string) => ['picking-requests', day] as const,
+  places: (warehouseId: number, itemId: number) => ['picking-places', warehouseId, itemId] as const,
 };
 
 export const shipDay = (today: Date): { from: string; to: string } => {
@@ -82,6 +87,59 @@ export const useTodayRequests = (today: Date): UseQueryResult<ShipmentRequest[]>
 export const useCutOffReadCount = (today: Date): number | null =>
   useTodayRequestsQuery(today, cutOffReadCountOf).data ?? null;
 
+const PLACE_PAGE_SIZE = 200;
+
+const stockKeyOf = (line: ShipmentRequestLine): string =>
+  `${String(line.warehouse?.warehouseId ?? '')}/${String(line.itemId)}`;
+
+export const usePickPlaces = (
+  lines: readonly ShipmentRequestLine[],
+): ((line: ShipmentRequestLine) => PickPlaces) => {
+  const { client } = useApiClient();
+  const wanted = new Map<string, { warehouseId: number; itemId: number }>();
+
+  for (const line of lines) {
+    const warehouseId = line.warehouse?.warehouseId;
+
+    if (warehouseId !== undefined && inTerminalScope(line) && hasRemaining(line)) {
+      wanted.set(stockKeyOf(line), { warehouseId, itemId: line.itemId });
+    }
+  }
+
+  const keys = [...wanted.keys()];
+  const results = useQueries({
+    queries: [...wanted.values()].map(({ warehouseId, itemId }) => ({
+      queryKey: pickingKeys.places(warehouseId, itemId),
+      staleTime: 0,
+      queryFn: async ({ signal }: { signal: AbortSignal }) => {
+        const { rows } = await readEveryPage((page) =>
+          runRequest(() =>
+            client.GET('/inventory/balances', {
+              params: {
+                query: { groupBy: 'LOCATION', warehouseId, itemId, page, size: PLACE_PAGE_SIZE },
+              },
+              signal,
+            }),
+          ),
+        );
+
+        return pickStocksOf(rows);
+      },
+    })),
+  });
+
+  return (line) => {
+    const result = results[keys.indexOf(stockKeyOf(line))];
+
+    if (result === undefined || !inTerminalScope(line) || !hasRemaining(line)) {
+      return { kind: 'none' };
+    }
+    if (result.data !== undefined) return { kind: 'ready', stocks: result.data };
+
+    return { kind: result.isError ? 'failed' : 'loading' };
+  };
+};
+
 const mapCachedRequests = (
   queries: QueryClient,
   change: (request: ShipmentRequest) => ShipmentRequest,
@@ -107,6 +165,7 @@ const writeLine = (
       : request,
   );
   void queries.invalidateQueries({ queryKey: ['picking-requests'] });
+  void queries.invalidateQueries({ queryKey: ['picking-places'] });
 };
 
 export class LocalPickRejection extends Error {

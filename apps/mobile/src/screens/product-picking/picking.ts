@@ -20,6 +20,8 @@ export const MANAGEMENT_CODE_MAX = 100;
 
 const remainingOf = (line: ShipmentRequestLine): number => line.allocatedQty - line.pickedQty;
 
+export const hasRemaining = (line: ShipmentRequestLine): boolean => remainingOf(line) > 0;
+
 export const inTerminalScope = (line: ShipmentRequestLine): boolean =>
   line.inTerminalScope !== false;
 

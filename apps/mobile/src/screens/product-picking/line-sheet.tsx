@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 
 import { Words } from '../../patterns/words';
 import { LotRow, ReplacedRow, UnpickedRow, type CodeFieldState } from './lot-row';
+import type { PickPlaces } from './places';
 import {
   activeLots,
   lineTiles,
@@ -20,6 +21,7 @@ const t = messages.productPicking;
 interface LineSheetProps {
   line: ShipmentRequestLine;
   item: { itemCode: string; itemName: string };
+  places: PickPlaces;
   uomOf: (uomId: number) => string;
   codeStateOf: (lot: ShipmentRequestLot) => CodeFieldState;
   onReplace: (lot: ShipmentRequestLot) => void;
@@ -35,6 +37,7 @@ interface LineSheetProps {
 export const LineSheet = ({
   line,
   item,
+  places,
   uomOf,
   codeStateOf,
   onReplace,
@@ -88,6 +91,30 @@ export const LineSheet = ({
             </>
           )}
         </dl>
+
+        {places.kind !== 'ready' || places.stocks.length === 0 ? null : (
+          <>
+            <h3 className="picking-sheet__title">{t.sheet.stocks}</h3>
+            <ul className="list-box list-box--rows" aria-label={t.sheet.stocks}>
+              {places.stocks.map((stock, index) => (
+                <li key={stock.key} className="picking-stock">
+                  <span className="picking-stock__at">
+                    <strong>{stock.place === '' ? t.place.unknown : stock.place}</strong>
+                    <span data-full-lot={stock.lotNo}>
+                      {index === 0 && places.stocks.length > 1
+                        ? t.sheet.oldest(stock.lotNo)
+                        : stock.lotNo}
+                    </span>
+                  </span>
+                  <span className="picking-stock__qty">
+                    {String(stock.qty)} <small>{uom}</small>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <h3 className="picking-sheet__title">{t.sheet.lots}</h3>
+          </>
+        )}
 
         {live.length === 0 && gone.length === 0 && unpicked.length === 0 ? (
           <p className="picking__note">{t.line.noLots}</p>

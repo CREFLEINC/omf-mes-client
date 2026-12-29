@@ -37,11 +37,6 @@ export const productPicking = {
   warehouse: {
     tag: (warehouse: string, plant: string) => `${warehouse} (${plant})`,
     unassigned: '창고 미지정',
-    OTHER_PLANT: (warehouse: string) =>
-      `다른 공장 창고(${warehouse}), 이 기기에서 피킹할 수 없습니다`,
-    OTHER_WAREHOUSE: (warehouse: string) =>
-      `다른 창고(${warehouse}), 이 기기에서 피킹할 수 없습니다`,
-    MANAGED_WAREHOUSE: (warehouse: string) => `다른 창고(${warehouse})`,
     terminalDone: '이 기기 피킹 완료',
     terminalDoneDetail: (businessUnit: string) =>
       `출하 완료는 ${businessUnit}의 POP 출하 완료 화면에서 진행해 주세요`,
@@ -51,7 +46,7 @@ export const productPicking = {
     title: '피킹 완료',
     nextWithOqc: '창고 POP 에서 OQC 검사 후 출하 완료를 진행해 주세요',
     nextShip: '창고 POP 출하 완료 화면에서 출하를 완료해 주세요',
-    finish: '피킹 완료, 요청서 목록으로',
+    finish: '요청서 목록으로',
   },
   line: {
     title: (lineNo: number, itemCode: string) => `라인 ${String(lineNo)}, ${itemCode}`,
@@ -94,25 +89,18 @@ export const productPicking = {
   },
   scan: {
     label: '제품 LOT 스캔',
-    hint: 'LOT 라벨을 스캔하면 해당 창고 라인으로 피킹됩니다',
     placeholder: '제품 LOT QR을 스캔해 주세요',
-    pending: (lotNo: string) => `${lotNo} 피킹 중입니다`,
+    prompt: '제품 라벨을 스캔해 주세요',
+    sending: '피킹 중입니다',
   },
   picked: {
-    title: (lotNo: string, qty: string, uom: string) => `${lotNo} ${qty} ${uom} 피킹했습니다`,
-    reached: (lineNo: number, target: string) => `라인 ${String(lineNo)} 목표 ${target} 달성`,
-    reachedOver: (lineNo: number, target: string, over: string) =>
-      `라인 ${String(lineNo)} 목표 ${target} 달성, 초과 ${over}`,
-    remaining: (lineNo: number, left: string) => `라인 ${String(lineNo)} 잔량 ${left}`,
-    lineWarehouseOnly: (lineNo: number, warehouse: string) =>
-      `라인 ${String(lineNo)}, ${warehouse} 재고만 피킹했습니다`,
     otherWarehouseLeft: (qty: string, uom: string) => `다른 창고 잔량 ${qty} ${uom}`,
   },
   rejected: {
     notPicked: '피킹되지 않았습니다',
     LOT_TARGET_REACHED: '목표 수량을 달성했습니다',
-    targetReachedDetail: (lineNo: number, target: string, picked: string) =>
-      `라인 ${String(lineNo)} 목표 ${target}, 피킹 ${picked}. 더 피킹할 수 없습니다`,
+    targetReachedDetail: (target: string, picked: string) =>
+      `목표 ${target}, 피킹 ${picked}. 더 피킹할 수 없습니다`,
     LOT_ALREADY_RESERVED: '다른 작업에 예약된 LOT 입니다',
     reservedDetail: '다른 출하 요청서나 출고에 예약된 수량이 있어 전량 피킹할 수 없습니다',
     LOT_ALREADY_PICKED: '이미 이 요청서에 피킹한 LOT 입니다',
@@ -147,8 +135,6 @@ export const productPicking = {
     proceed: '교체',
     done: (lotNo: string) => `${lotNo} 교체했습니다`,
     nonconformance: (no: string) => `부적합 ${no} 생성되었습니다`,
-    receiveMore: (lineNo: number, qty: string, uom: string) =>
-      `라인 ${String(lineNo)} 에 ${qty} ${uom} 더 필요합니다. 다른 LOT 을 스캔해 주세요`,
     notRejected: '교체되지 않았습니다',
     notRejectedDetail:
       '교체 전에 재검사 합격 처리되어 교체하지 않아도 됩니다. LOT 은 피킹 상태로 유지됩니다',
@@ -174,8 +160,6 @@ export const productPicking = {
     cancel: '닫기',
     proceed: '피킹 취소',
     done: (lotNo: string) => `${lotNo} 피킹을 취소했습니다`,
-    receiveMore: (lineNo: number, qty: string, uom: string) =>
-      `라인 ${String(lineNo)} 에 ${qty} ${uom} 더 필요합니다. 다른 LOT 을 스캔해 주세요`,
     refused: '피킹이 취소되지 않았습니다',
     failed: '피킹을 취소하지 못했습니다. 연결을 확인하고 다시 눌러 주세요',
   },
@@ -192,19 +176,27 @@ export const productPicking = {
   },
   result: {
     picked: '피킹됨',
-    reached: '목표 달성',
+    pickedTitle: '피킹했습니다',
+    reached: '목표 수량을 채웠습니다',
+    over: (qty: string, uom: string) => `초과 ${qty} ${uom}`,
+    now: (qty: string, uom: string) => `이번 ${qty} ${uom}`,
     duplicate: '이미 피킹한 LOT입니다',
-    duplicateRow: (lineNo: number) => `피킹 라인 No ${String(lineNo)}에 있습니다`,
     rejected: '피킹 불가',
     replaced: '교체됨',
     replaceRefused: '교체 불가',
     unpicked: '피킹 취소됨',
     unpickRefused: '피킹 취소 불가',
   },
+  place: {
+    more: (count: number) => `+${String(count)}`,
+    noStock: '재고 없음',
+    failed: '확인 불가',
+    unknown: '위치 없음',
+  },
   tally: {
-    title: '피킹 라인',
-    total: (count: number) => `${String(count)}개`,
-    columns: { no: 'No', item: '품목', lots: 'LOT', qty: '피킹 / 목표' },
+    title: '피킹 품목',
+    progress: (done: number, total: number) => `완료 ${String(done)}/${String(total)}`,
+    columns: { place: '위치', item: '품목', qty: '피킹 / 목표', done: '완료' },
     open: (itemCode: string, itemName: string) => `${itemCode} ${itemName} 라인 열기`,
     rejected: (count: number) => `불합격 ${String(count)}`,
   },
@@ -225,6 +217,8 @@ export const productPicking = {
     inspection: '대상',
     noInspection: '없음',
     shelfLife: (days: number) => `${String(days)}일 이상`,
+    stocks: '위치별 재고',
+    oldest: (lotNo: string) => `먼저 만든 LOT ${lotNo}`,
     lots: '피킹한 LOT',
   },
   qr: {

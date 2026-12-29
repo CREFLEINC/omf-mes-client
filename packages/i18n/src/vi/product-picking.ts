@@ -42,7 +42,7 @@ export const productPicking: Translated<typeof ko.productPicking> = {
     title: 'Đã soạn hàng xong',
     nextWithOqc: 'Hoàn tất kiểm tra OQC trên POP kho rồi tiến hành hoàn tất xuất hàng',
     nextShip: 'Hoàn tất xuất hàng tại 「Hoàn tất xuất hàng」 trên POP kho',
-    finish: 'Đã soạn xong, về danh sách yêu cầu',
+    finish: 'Về danh sách phiếu',
   },
   line: {
     title: (lineNo: number, itemCode: string) => `Dòng ${String(lineNo)}, ${itemCode}`,
@@ -86,11 +86,6 @@ export const productPicking: Translated<typeof ko.productPicking> = {
   warehouse: {
     tag: (warehouse: string, plant: string) => `${warehouse} (${plant})`,
     unassigned: 'Chưa chỉ định kho',
-    OTHER_PLANT: (warehouse: string) =>
-      `Kho của nhà máy khác (${warehouse}), không lấy hàng trên thiết bị này`,
-    OTHER_WAREHOUSE: (warehouse: string) =>
-      `Ngoài kho của thiết bị này (${warehouse}), không lấy hàng trên thiết bị này`,
-    MANAGED_WAREHOUSE: (warehouse: string) => `Kho khác (${warehouse})`,
     terminalDone: 'Phần của thiết bị này đã xong',
     terminalDoneDetail: (businessUnit: string) =>
       `Hoàn tất xuất hàng tại màn hình «Hoàn tất xuất hàng» của POP bất kỳ thuộc ${businessUnit}`,
@@ -98,25 +93,18 @@ export const productPicking: Translated<typeof ko.productPicking> = {
   },
   scan: {
     label: 'Quét LOT thành phẩm',
-    hint: 'Quét nhãn LOT để lấy hàng vào dòng của kho đó',
     placeholder: 'Hãy quét mã QR của LOT thành phẩm',
-    pending: (lotNo: string) => `Đang lấy ${lotNo}`,
+    prompt: 'Hãy quét nhãn thành phẩm',
+    sending: 'Đang lấy hàng',
   },
   picked: {
-    title: (lotNo: string, qty: string, uom: string) => `Đã lấy ${lotNo} ${qty} ${uom}`,
-    reached: (lineNo: number, target: string) => `Dòng ${String(lineNo)} đã đủ mục tiêu ${target}`,
-    reachedOver: (lineNo: number, target: string, over: string) =>
-      `Dòng ${String(lineNo)} đã đủ mục tiêu ${target}, vượt ${over}`,
-    remaining: (lineNo: number, left: string) => `Dòng ${String(lineNo)} còn lại ${left}`,
-    lineWarehouseOnly: (lineNo: number, warehouse: string) =>
-      `Dòng ${String(lineNo)}: chỉ lấy phần trong ${warehouse}`,
     otherWarehouseLeft: (qty: string, uom: string) => `Còn ${qty} ${uom} ở kho khác`,
   },
   rejected: {
     notPicked: 'Chưa ghi nhận lấy hàng',
     LOT_TARGET_REACHED: 'Đã đạt số lượng mục tiêu',
-    targetReachedDetail: (lineNo: number, target: string, picked: string) =>
-      `Dòng ${String(lineNo)}: mục tiêu ${target}, đã lấy ${picked}. Không nhận thêm LOT`,
+    targetReachedDetail: (target: string, picked: string) =>
+      `Mục tiêu ${target}, đã lấy ${picked}. Không lấy thêm được`,
     LOT_ALREADY_RESERVED: 'LOT đang được giữ cho công việc khác',
     reservedDetail:
       'Có phần đã được đặt trước cho phiếu xuất hàng hoặc lệnh xuất kho khác nên không lấy nguyên LOT được',
@@ -152,8 +140,6 @@ export const productPicking: Translated<typeof ko.productPicking> = {
     proceed: 'Thay thế',
     done: (lotNo: string) => `Đã thay thế ${lotNo}`,
     nonconformance: (no: string) => `Đã phát sinh phiếu không phù hợp ${no}`,
-    receiveMore: (lineNo: number, qty: string, uom: string) =>
-      `Dòng ${String(lineNo)} nhận thêm ${qty} ${uom}. Hãy quét LOT khác`,
     notRejected: 'Chưa thay thế',
     notRejectedDetail:
       'Trước khi thay thế đã có kết quả kiểm tra lại đạt cho LOT này nên không cần thay thế. LOT vẫn ở trạng thái đã lấy',
@@ -179,8 +165,6 @@ export const productPicking: Translated<typeof ko.productPicking> = {
     cancel: 'Đóng',
     proceed: 'Hủy lấy hàng',
     done: (lotNo: string) => `Đã hủy lấy hàng ${lotNo}`,
-    receiveMore: (lineNo: number, qty: string, uom: string) =>
-      `Dòng ${String(lineNo)} nhận thêm ${qty} ${uom}. Hãy quét LOT khác`,
     refused: 'Chưa hủy lấy hàng',
     failed: 'Không hủy lấy hàng được. Hãy kiểm tra kết nối rồi bấm lại',
   },
@@ -197,19 +181,27 @@ export const productPicking: Translated<typeof ko.productPicking> = {
   },
   result: {
     picked: 'Đã lấy',
-    reached: 'Đủ mục tiêu',
+    pickedTitle: 'Đã lấy hàng',
+    reached: 'Đã đủ số lượng mục tiêu',
+    over: (qty: string, uom: string) => `Vượt ${qty} ${uom}`,
+    now: (qty: string, uom: string) => `Lần này ${qty} ${uom}`,
     duplicate: 'LOT này đã được lấy',
-    duplicateRow: (lineNo: number) => `Đã có ở dòng lấy hàng No ${String(lineNo)}`,
     rejected: 'Không lấy',
     replaced: 'Đã thay thế',
     replaceRefused: 'Không thay thế',
     unpicked: 'Đã hủy lấy hàng',
     unpickRefused: 'Chưa hủy lấy hàng',
   },
+  place: {
+    more: (count: number) => `+${String(count)}`,
+    noStock: 'Hết tồn kho',
+    failed: 'Không tra được',
+    unknown: 'Không có vị trí',
+  },
   tally: {
-    title: 'Dòng lấy hàng',
-    total: (count: number) => `${String(count)} dòng`,
-    columns: { no: 'No', item: 'Vật tư', lots: 'LOT', qty: 'Đã lấy / Mục tiêu' },
+    title: 'Mặt hàng cần lấy',
+    progress: (done: number, total: number) => `Xong ${String(done)}/${String(total)}`,
+    columns: { place: 'Vị trí', item: 'Mặt hàng', qty: 'Lấy / Mục tiêu', done: 'Xong' },
     open: (itemCode: string, itemName: string) => `Mở dòng ${itemCode} ${itemName}`,
     rejected: (count: number) => `Không đạt ${String(count)}`,
   },
@@ -230,6 +222,8 @@ export const productPicking: Translated<typeof ko.productPicking> = {
     inspection: 'Có',
     noInspection: 'Không',
     shelfLife: (days: number) => `Từ ${String(days)} ngày`,
+    stocks: 'Tồn kho theo vị trí',
+    oldest: (lotNo: string) => `LOT làm trước ${lotNo}`,
     lots: 'LOT đã lấy',
   },
   qr: {

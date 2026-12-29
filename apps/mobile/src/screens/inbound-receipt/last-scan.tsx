@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 
 import { Button } from '../../patterns/button';
 import { parseMaterialLotNo } from '../../patterns/material-lot-no';
-import { WorkCard, type WorkStatus } from '../../patterns/work-card';
+import { CardReason, WorkCard, type WorkStatus } from '../../patterns/work-card';
 import { qtyNumber, qtyText } from './lot-format';
 import type { ScanLine } from './receipt';
 
@@ -79,15 +79,9 @@ const ReasonCard = ({
   body: string | null;
 }) => (
   <WorkCard label={label} status={status} item={null}>
-    <div className="receive-card__reason">
-      <p>
-        <strong>{reason}</strong>
-      </p>
+    <CardReason reason={reason} lotNo={lotNo}>
       {body === null ? null : <p>{body}</p>}
-      <p data-full-lot={lotNo} className="receive-card__lot">
-        {lotNo}
-      </p>
-    </div>
+    </CardReason>
   </WorkCard>
 );
 
