@@ -5,6 +5,7 @@ import { useContext, useState } from 'react';
 
 import { FilterQueryContext, useSingleDay } from './period';
 import { useDashboardItemGroupDefects } from './queries';
+import type { TrendGroupPalette } from './trend-groups';
 import { formatFigure } from './types';
 import { NoRecords, Panel, RankBars } from './viz';
 
@@ -29,23 +30,47 @@ const restOf = (group: { otherTypedQty?: number; untypedNgQty: number }): string
 const rateText = (rate: number | null): string =>
   rate === null ? k.none : `${formatFigure(rate)}%`;
 
-const COLUMNS: Column<ItemGroupRow>[] = [
+const columnsOf = (palette: TrendGroupPalette | null): Column<ItemGroupRow>[] => [
   {
     key: 'group',
     header: t.group,
-    render: (row) => (row.sum === true ? <strong>{t.sum}</strong> : groupNameOf(row)),
+    render: (row) => {
+      if (row.sum === true) return <strong>{t.sum}</strong>;
+      const color = palette?.colorOf(row.itemGroupCode);
+
+      return (
+        <span className="dash-group-key">
+          {color !== undefined && (
+            <span className="dash-group-swatch" style={{ background: color }} aria-hidden="true" />
+          )}
+          {groupNameOf(row)}
+        </span>
+      );
+    },
   },
-  { key: 'totalQty', header: t.totalQty, render: (row) => formatFigure(row.totalQty) },
-  { key: 'goodQty', header: t.goodQty, render: (row) => formatFigure(row.goodQty) },
-  { key: 'ngQty', header: t.ngQty, render: (row) => formatFigure(row.ngQty) },
-  { key: 'defectRate', header: t.defectRate, render: (row) => rateText(row.defectRate) },
+  {
+    key: 'totalQty',
+    header: t.totalQty,
+    align: 'end',
+    render: (row) => formatFigure(row.totalQty),
+  },
+  { key: 'goodQty', header: t.goodQty, align: 'end', render: (row) => formatFigure(row.goodQty) },
+  { key: 'ngQty', header: t.ngQty, align: 'end', render: (row) => formatFigure(row.ngQty) },
+  {
+    key: 'defectRate',
+    header: t.defectRate,
+    align: 'end',
+    render: (row) => rateText(row.defectRate),
+  },
 ];
 
 export const ItemGroupPanel = ({
   production,
+  palette,
   isLoading,
 }: {
   production: DashboardProduction | null;
+  palette: TrendGroupPalette | null;
   isLoading: boolean;
 }) => {
   const singleDay = useSingleDay();
@@ -79,7 +104,7 @@ export const ItemGroupPanel = ({
         <>
           <div className="dash-table-wrap dash-item-group-table">
             <Table
-              columns={COLUMNS}
+              columns={columnsOf(palette)}
               rows={rows}
               getRowId={(row) => row.key}
               density="compact"

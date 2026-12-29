@@ -37,6 +37,7 @@ import { useHandoverEventEntries } from '../notification-center/handover-lookups
 import { useNotificationEventOptions } from '../notification-center/lookups';
 import { toWebAccess } from '../../patterns/web-access';
 import { useDashboardSummary } from './queries';
+import { toTrendGroupPalette } from './trend-groups';
 import { TrendPanel } from './trend-panel';
 import { useFillHeight } from './use-fill-height';
 import { useTipInside } from './use-tip-inside';
@@ -121,10 +122,35 @@ export const DashboardScreen = () => {
     [filters, view?.baseDate],
   );
 
+  const palette = useMemo(() => toTrendGroupPalette(view?.trend?.points ?? []), [view?.trend]);
+
   const isFailed = summary.isError && view === undefined;
 
   const overview = (
     <div className="dash-tab">
+      <div className="dash-overview-top">
+        <Panel
+          title={t.panes.trend}
+          sub={
+            view?.trend?.unit === null || view?.trend?.unit === undefined
+              ? undefined
+              : t.trend.unitSuffix(view.trend.unit)
+          }
+          tag={isSingleDay(filters) ? t.quality.dailyRecent : t.quality.tagPeriod}
+        >
+          <TrendPanel
+            view={view?.trend ?? null}
+            palette={palette}
+            baseDate={view?.baseDate ?? null}
+            isLoading={summary.isPending}
+          />
+        </Panel>
+        <ItemGroupPanel
+          production={view?.production ?? null}
+          palette={palette}
+          isLoading={summary.isPending}
+        />
+      </div>
       <OverviewKpis
         cards={cards}
         equipment={view?.equipment ?? null}
@@ -133,7 +159,6 @@ export const DashboardScreen = () => {
         axes={axes}
         routes={CARD_ROUTES}
       />
-      <ItemGroupPanel production={view?.production ?? null} isLoading={summary.isPending} />
 
       <div
         className="dash-overview"
@@ -150,27 +175,7 @@ export const DashboardScreen = () => {
           isLoading={summary.isPending}
           isFailed={isFailed}
         />
-        <Panel
-          title={t.panes.trend}
-          className="dash-fit"
-          sub={
-            view?.trend?.unit === null || view?.trend?.unit === undefined
-              ? undefined
-              : t.trend.unitSuffix(view.trend.unit)
-          }
-          tag={
-            isSingleDay(filters)
-              ? messages.dashboard.quality.dailyRecent
-              : messages.dashboard.quality.tagPeriod
-          }
-        >
-          <TrendPanel
-            view={view?.trend ?? null}
-            baseDate={view?.baseDate ?? null}
-            isLoading={summary.isPending}
-          />
-        </Panel>
-        <div className="dash-overview-stack">
+        <div className="dash-overview-pair">
           <ShipmentPanel
             view={view?.shipment ?? null}
             baseDate={view?.baseDate ?? null}

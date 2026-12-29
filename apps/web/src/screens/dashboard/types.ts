@@ -6,6 +6,7 @@ import type {
   DashboardQuality,
   DashboardShipment,
   DashboardSummarySections,
+  DashboardTrendItemGroup,
   DashboardTrendPointForward,
 } from '@omf-mes/api-client';
 import { formatPlantDateTime } from '../../patterns/plant-time';
@@ -54,6 +55,7 @@ export interface DashboardCardView {
 export interface DashboardTrendPointView {
   label: string;
   value: number | null;
+  groups: DashboardTrendItemGroup[] | null;
 }
 
 export interface DashboardTrendView {
@@ -107,7 +109,7 @@ export const formatFigure = (value: number): string => {
 };
 
 export const toChartMax = (
-  points: readonly DashboardTrendPointView[],
+  points: readonly Pick<DashboardTrendPointView, 'value'>[],
   targetValue: number | null,
 ): number | undefined => {
   if (targetValue === null || points.length === 0) return undefined;
@@ -167,6 +169,7 @@ export const toDashboardView = (source: DashboardSummary): DashboardView => ({
           points: source.trend.points.map((point) => ({
             label: point.label,
             value: point.value,
+            groups: point.byItemGroup ?? null,
           })),
           asOfText: formatAsOf(source.trend.asOf),
         },

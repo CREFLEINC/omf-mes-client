@@ -120,6 +120,7 @@ export type {
   DashboardQualityStatusCounts,
   DashboardOpenNonconformance,
   DashboardRepeatedItem,
+  DashboardTrendItemGroup,
   DashboardTrendPointForward,
   InspectionSheet,
   InspectionSheetHeaderUpdate,
