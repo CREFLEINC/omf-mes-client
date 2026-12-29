@@ -267,7 +267,7 @@ describe('US5-1 패키징 기본값 두 칸', () => {
 describe('박스마다 번호 매기기', () => {
   const material: Item = { ...activeItem, itemTypeCode: 'RAW_MATERIAL', boxNumbered: true };
 
-  it('원자재와 부자재는 값을 폼으로 옮기고 저장할 때 싣는다', () => {
+  it('원자재는 값을 폼으로 옮기고 저장할 때 싣는다', () => {
     const values = itemToAttrsFormValues(material);
 
     expect(values.boxNumbered).toBe(true);
@@ -276,7 +276,14 @@ describe('박스마다 번호 매기기', () => {
     expect(isSameItemAttrsValues(values, { ...values, boxNumbered: false })).toBe(false);
   });
 
-  it('반제품과 완제품은 저장할 때 싣지 않는다', () => {
+  it('입고로 들어오는 반제품도 저장할 때 싣는다', () => {
+    const semiFinished: Item = { ...activeItem, itemTypeCode: 'SEMI_FINISHED' };
+    const values = { ...itemToAttrsFormValues(semiFinished), boxNumbered: true };
+
+    expect(toItemUpdate(values, semiFinished).boxNumbered).toBe(true);
+  });
+
+  it('완제품은 저장할 때 싣지 않는다', () => {
     const body = toItemUpdate(itemToAttrsFormValues(activeItem), activeItem);
 
     expect(Object.keys(body)).not.toContain('boxNumbered');

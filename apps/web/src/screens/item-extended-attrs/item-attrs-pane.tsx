@@ -5,7 +5,7 @@ import { type ReactNode, useId } from 'react';
 import { Select } from '../../patterns/select';
 import { fifoPolicyOptions } from './code-catalog';
 import { FieldLabel } from './field-label';
-import { isMaterialItemType } from './item-attrs-mappers';
+import { isMaterialItemType, isReceivedAsLotItemType } from './item-attrs-mappers';
 import type { ItemAttrsFormValues, SelectOption } from './types';
 
 const t = messages.itemExtendedAttrs;
@@ -103,6 +103,10 @@ export const ItemAttrsPane = ({
             </>
           ),
         },
+      ]
+    : [];
+  const boxNumberedRows: SettingRow[] = isReceivedAsLotItemType(itemTypeCode)
+    ? [
         {
           id: boxNumberedId,
           label: t.attrs.fields.boxNumbered,
@@ -157,6 +161,7 @@ export const ItemAttrsPane = ({
               },
             ]),
         ...packageRows,
+        ...boxNumberedRows,
       ],
     },
     {

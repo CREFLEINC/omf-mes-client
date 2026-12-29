@@ -114,7 +114,8 @@ export const itemExtendedAttrs: Translated<typeof ko.itemExtendedAttrs> = {
     },
     defaultPackageCountNote:
       'Số gói nhỏ trong một LOT quản lý vật tư. Kích thước LOT vật tư mặc định ÷ số gói nhỏ phải ra số có tối đa 1 chữ số thập phân. Để trống cả hai thì tạo không có gói nhỏ.',
-    boxNumberedNote: 'Bật thì tạo LOT cho từng thùng. Tắt thì ghi số thùng vào một LOT.',
+    boxNumberedNote:
+      'Áp dụng cho LOT nhập kho. Bật thì tạo LOT cho từng thùng, tắt thì ghi số thùng vào một LOT.',
     cartLoadQtyNote:
       'Số lượng xếp trên một xe đẩy. Nếu nhập, số lượng yêu cầu vật tư được làm tròn lên theo bội số của giá trị này. Nếu để trống, làm tròn theo đơn vị gói nhỏ. Kích thước LOT và nhãn không thay đổi.',
     inspectionRequiredSyncNote:

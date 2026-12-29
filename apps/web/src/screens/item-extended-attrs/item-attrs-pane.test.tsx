@@ -45,15 +45,24 @@ describe('ItemAttrsPane — 유효기한 관리 토글', () => {
 });
 
 describe('ItemAttrsPane — 박스마다 번호 매기기', () => {
-  it('원자재와 부자재에만 보이고 켜면 그 사실을 알린다', async () => {
-    const { onChange, user } = renderPane({ itemTypeCode: 'RAW_MATERIAL' });
+  it.each(['RAW_MATERIAL', 'SUBSIDIARY_MATERIAL', 'SEMI_FINISHED'])(
+    '입고로 들어오는 %s 품목에 보이고 켜면 그 사실을 알린다',
+    async (itemTypeCode) => {
+      const { onChange, user } = renderPane({ itemTypeCode });
 
-    await user.click(screen.getByRole('switch', { name: '박스마다 번호 매기기' }));
+      await user.click(screen.getByRole('switch', { name: '박스마다 번호 매기기' }));
 
-    expect(onChange).toHaveBeenCalledWith({ boxNumbered: true });
+      expect(onChange).toHaveBeenCalledWith({ boxNumbered: true });
+    },
+  );
+
+  it('반제품에는 소포장 칸 없이 이 칸만 더한다', () => {
+    renderPane({ itemTypeCode: 'SEMI_FINISHED' });
+
+    expect(screen.queryByLabelText('소포장 단위 기본값')).toBeNull();
   });
 
-  it('반제품과 완제품에는 보이지 않는다', () => {
+  it('완제품에는 보이지 않는다', () => {
     renderPane({ itemTypeCode: 'FINISHED' });
 
     expect(screen.queryByRole('switch', { name: '박스마다 번호 매기기' })).toBeNull();
