@@ -1,4 +1,4 @@
-import { Button, Dialog, Table, type Column } from '@crefle/web-ui';
+import { AlertBanner, Button, Dialog, Table, type Column } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
 import { itemSpecColumn } from '../../patterns/item-spec';
@@ -70,14 +70,16 @@ export const AlreadyRequestedDialog = ({
         </>
       }
     >
-      {hasRequested && <p>{t.body}</p>}
-      {hasReturn && <p>{t.returnBody}</p>}
-      <Table
-        density="compact"
-        columns={hasReturn ? [...COLUMNS, RETURN_COLUMN] : COLUMNS}
-        rows={[...rows]}
-        getRowId={(row) => String(row.itemId)}
-      />
+      <div className="dialog-stack">
+        {hasReturn && <AlertBanner variant="warning">{t.returnBody}</AlertBanner>}
+        {hasRequested && <p className="dialog-text">{t.body}</p>}
+        <Table
+          density="compact"
+          columns={hasReturn ? [...COLUMNS, RETURN_COLUMN] : COLUMNS}
+          rows={[...rows]}
+          getRowId={(row) => String(row.itemId)}
+        />
+      </div>
     </Dialog>
   );
 };
