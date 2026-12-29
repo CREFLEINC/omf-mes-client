@@ -77,7 +77,7 @@ import {
   type ScheduledDraft,
   type StandardCycle,
 } from './segmented-distribution-model';
-import { WeeklyPlanCard, codeTail } from './weekly-plan-card';
+import { WeeklyPlanCard } from './weekly-plan-card';
 import { useWeeklyPlanContext, type WeeklyContextPlan } from './weekly-plan-context';
 
 const t = messages.erpWorkOrderFlow.process.plan;
@@ -309,6 +309,11 @@ export const PlanStep = ({
     const measure = () => {
       const rect = scrollport.getBoundingClientRect();
       layout.style.setProperty('--plan-sticky-top', `${Math.max(12, 12 - rect.top)}px`);
+      const above = layout.getBoundingClientRect().top + scrollport.scrollTop;
+      layout.style.setProperty(
+        '--plan-fit-height',
+        `${Math.max(620, Math.min(rect.bottom, window.innerHeight) - Math.max(0, above) - 12)}px`,
+      );
       layout.style.setProperty(
         '--plan-sticky-height',
         `${Math.max(120, Math.min(rect.bottom, window.innerHeight) - Math.max(0, rect.top) - 24)}px`,
@@ -572,9 +577,10 @@ export const PlanStep = ({
   const otherPlans = boardOthers.data ?? [];
   const cellItemsOf = (group: string, date: string, shiftId: string): CellItem[] => {
     const own = cellRowsOf(group, date, shiftId).map((row): CellItem => ({ kind: 'own', row }));
-    const contextItems = cellContextOf(group, date, shiftId).map(
-      (plan): CellItem => ({ kind: 'context', plan }),
-    );
+    const contextItems = cellContextOf(group, date, shiftId).map((plan): CellItem => ({
+      kind: 'context',
+      plan,
+    }));
     const shown = new Set(contextRows.map((plan) => plan.productionPlanId));
     const others =
       group === '' || (own.length === 0 && isPastPlanningDate(date))
@@ -814,7 +820,13 @@ export const PlanStep = ({
   const shiftNameOf = (group: string, shiftId: string) =>
     shiftRowsOf(group).find((shiftRow) => shiftRow.id === shiftId)?.label ??
     planShifts.shiftName(shiftId);
-  const slotAddButton = (group: string, date: string, shiftId: string, shiftName: string, labelled = false) => {
+  const slotAddButton = (
+    group: string,
+    date: string,
+    shiftId: string,
+    shiftName: string,
+    labelled = false,
+  ) => {
     if (
       onAddAt === undefined ||
       group === '' ||
@@ -867,13 +879,16 @@ export const PlanStep = ({
         always
       >
         {sequence !== undefined && <span className="erp-wo-week-seq">{sequence}</span>}
-        <span className="erp-wo-week-card-tail">{codeTail(code)}</span>
+        <span className="erp-wo-week-card-tail">{code}</span>
         <b>{formatQty(plan.quantity)}</b>
       </CutHint>
     );
   };
   const codeOfRow = (row: ProductionPlanEditorStateRow) =>
-    rowIdentityOf?.(row).itemCode ?? boardItem?.code ?? distributionIdentity?.itemCode ?? nameOf(row);
+    rowIdentityOf?.(row).itemCode ??
+    boardItem?.code ??
+    distributionIdentity?.itemCode ??
+    nameOf(row);
   const slot = contextPlan
     ? {
         date: contextPlan.planDate,
@@ -988,7 +1003,6 @@ export const PlanStep = ({
     <PlanSequence
       where={slotWhere}
       entries={sequenceEntries}
-      pending={schedulesOfSlot.isPending}
       failed={schedulesOfSlot.isError || othersOfSlot.isError}
       moving={moving || postponeDisabled}
       unsaved={rows.some((row) => row.isDirty)}
@@ -1222,563 +1236,567 @@ export const PlanStep = ({
         ratio={0.75}
         className="erp-wo-plan-layout"
       >
-        <section
-          className="pane erp-wo-plan-board"
-          ref={board.ref}
-          aria-label={view === 'week' ? ui.week : ui.grid}
-        >
-          {view === 'week' ? (
-            <div className="erp-wo-week-heading">
-              <h2 className="section-title erp-wo-plan-board-title">{ui.weekHeading}</h2>
-              <span className="erp-wo-week-range">
-                <strong>
-                  {boardUnit === 'month'
-                    ? monthLabel(weekStart ?? today)
-                    : weekLabel(weekStart ?? today)}
-                </strong>
-                {weekStart && weekEnd && (
-                  <span className="erp-wo-week-dates">
-                    {dotDate(weekStart)} ~ {dotDate(weekEnd)}
-                  </span>
-                )}
-              </span>
-              <div className="erp-wo-week-actions">
-                <button
-                  type="button"
-                  className="erp-wo-week-action"
-                  aria-pressed={showAll}
-                  disabled={plantId === null}
-                  onClick={() => {
-                    setShowAll((value) => !value);
-                    setContextSelection(null);
-                  }}
-                >
-                  {p.showAll}
-                </button>
-                {addLines.length > 0 && (
-                  <SearchInput
-                    size="sm"
-                    containerClassName="erp-wo-line-search"
-                    aria-label={ui.lineSearch}
-                    placeholder={ui.lineSearch}
-                    clearLabel={messages.common.clear}
-                    value={lineQuery}
-                    onChange={(event) => setLineQuery(event.target.value)}
-                    onClear={() => setLineQuery('')}
-                  />
-                )}
-                <div className="erp-wo-board-unit">
-                  <Segmented
-                    label={ui.boardUnits}
-                    options={[
-                      { value: 'week', label: ui.unitWeek },
-                      { value: 'month', label: ui.unitMonth },
-                    ]}
-                    value={boardUnit}
-                    onChange={(unit: BoardUnit) =>
-                      showPeriod(
-                        unit === 'month'
-                          ? shiftPlanDate(weekStart ?? today, 3)
-                          : week.includes(today)
-                            ? today
-                            : (weekStart ?? today),
-                        unit,
-                      )
-                    }
-                  />
-                </div>
-                <button
-                  type="button"
-                  className="erp-wo-week-action"
-                  onClick={() => showPeriod(today)}
-                >
-                  {ui.today}
-                </button>
-                <div className="erp-wo-week-step">
+        <>
+          <section
+            className="pane erp-wo-plan-board"
+            ref={board.ref}
+            aria-label={view === 'week' ? ui.week : ui.grid}
+          >
+            {view === 'week' ? (
+              <div className="erp-wo-week-heading">
+                <h2 className="section-title erp-wo-plan-board-title">{ui.weekHeading}</h2>
+                <span className="erp-wo-week-range">
+                  <strong>
+                    {boardUnit === 'month'
+                      ? monthLabel(weekStart ?? today)
+                      : weekLabel(weekStart ?? today)}
+                  </strong>
+                  {weekStart && weekEnd && (
+                    <span className="erp-wo-week-dates">
+                      {dotDate(weekStart)} ~ {dotDate(weekEnd)}
+                    </span>
+                  )}
+                </span>
+                <div className="erp-wo-week-actions">
                   <button
                     type="button"
-                    className="erp-wo-week-action is-icon"
-                    aria-label={boardUnit === 'month' ? ui.previousMonth : ui.previousWeek}
-                    title={boardUnit === 'month' ? ui.previousMonth : ui.previousWeek}
-                    onClick={() => shiftPeriod(-1)}
+                    className="erp-wo-week-action"
+                    aria-pressed={showAll}
+                    disabled={plantId === null}
+                    onClick={() => {
+                      setShowAll((value) => !value);
+                      setContextSelection(null);
+                    }}
                   >
-                    <Icon name="chevron_left" size={18} />
+                    {p.showAll}
                   </button>
+                  {addLines.length > 0 && (
+                    <SearchInput
+                      size="sm"
+                      containerClassName="erp-wo-line-search"
+                      aria-label={ui.lineSearch}
+                      placeholder={ui.lineSearch}
+                      clearLabel={messages.common.clear}
+                      value={lineQuery}
+                      onChange={(event) => setLineQuery(event.target.value)}
+                      onClear={() => setLineQuery('')}
+                    />
+                  )}
+                  <div className="erp-wo-board-unit">
+                    <Segmented
+                      label={ui.boardUnits}
+                      options={[
+                        { value: 'week', label: ui.unitWeek },
+                        { value: 'month', label: ui.unitMonth },
+                      ]}
+                      value={boardUnit}
+                      onChange={(unit: BoardUnit) =>
+                        showPeriod(
+                          unit === 'month'
+                            ? shiftPlanDate(weekStart ?? today, 3)
+                            : week.includes(today)
+                              ? today
+                              : (weekStart ?? today),
+                          unit,
+                        )
+                      }
+                    />
+                  </div>
                   <button
                     type="button"
-                    className="erp-wo-week-action is-icon"
-                    aria-label={boardUnit === 'month' ? ui.nextMonth : ui.nextWeek}
-                    title={boardUnit === 'month' ? ui.nextMonth : ui.nextWeek}
-                    onClick={() => shiftPeriod(1)}
+                    className="erp-wo-week-action"
+                    onClick={() => showPeriod(today)}
                   >
-                    <Icon name="chevron_right" size={18} />
+                    {ui.today}
                   </button>
-                </div>
-                {viewSwitch}
-              </div>
-            </div>
-          ) : (
-            <div className="erp-wo-week-heading">
-              <h2 className="section-title erp-wo-plan-board-title">{ui.gridHeading}</h2>
-              {viewSwitch && <div className="erp-wo-week-actions">{viewSwitch}</div>}
-            </div>
-          )}
-          {view === 'week' && (boardItem || showAll || weekShiftHours) && (
-            <div className="erp-wo-week-subhead">
-              {boardItem && (
-                <dl className="erp-wo-week-item">
-                  <div>
-                    <dt>{c.itemCodeCompact}</dt>
-                    <dd>{boardItem.code}</dd>
-                  </div>
-                  <div>
-                    <dt>{c.itemName}</dt>
-                    <dd>{boardItem.name}</dd>
-                  </div>
-                  <ItemSpecEntry of={{ itemCode: boardItem.code }} />
-                </dl>
-              )}
-              {weekShiftHours && <span className="erp-wo-week-shifts">{weekShiftHours}</span>}
-              {showAll && (
-                <div
-                  className={boardItem ? 'erp-wo-week-legend is-sheet' : 'erp-wo-week-legend'}
-                  aria-label={p.legend}
-                >
-                  <span>{p.currentPlans}</span>
-                  <span className="is-other">{c.otherWo}</span>
-                </div>
-              )}
-            </div>
-          )}
-          {view === 'grid' ? (
-            planGroups ? (
-              <div className="erp-wo-grouped-plans">
-                {planGroups.map((group) => {
-                  const groupRows = rows.filter((row) => group.rowKeys.includes(row.key));
-                  const expanded = !collapsedGroups.has(group.id);
-                  return (
-                    <section
-                      key={group.id}
-                      className="erp-wo-plan-order-group"
-                      aria-label={p.groupPlans(group.orderNo)}
+                  <div className="erp-wo-week-step">
+                    <button
+                      type="button"
+                      className="erp-wo-week-action is-icon"
+                      aria-label={boardUnit === 'month' ? ui.previousMonth : ui.previousWeek}
+                      title={boardUnit === 'month' ? ui.previousMonth : ui.previousWeek}
+                      onClick={() => shiftPeriod(-1)}
                     >
-                      <div className="erp-wo-plan-group-heading">
-                        <Button
-                          size="sm"
-                          variant="text"
-                          aria-expanded={expanded}
-                          aria-label={p.groupToggle(group.orderNo, expanded)}
-                          onClick={() =>
-                            setCollapsedGroups((current) => {
-                              const next = new Set(current);
-                              if (next.has(group.id)) next.delete(group.id);
-                              else next.add(group.id);
-                              return next;
-                            })
-                          }
-                        >
-                          {expanded ? '▾' : '▸'} {group.orderNo}
-                        </Button>
-                        <span className="field-note">{p.groupCount(groupRows.length)}</span>
-                        <Button
-                          size="sm"
-                          variant="outlined"
-                          aria-label={p.groupAdd(group.orderNo)}
-                          disabled={disabled || group.addDisabled}
-                          onClick={group.onAdd}
-                        >
-                          {p.manualAdd}
-                        </Button>
-                      </div>
-                      <dl className="erp-wo-selected-item-fields">
-                        <div>
-                          <dt>{c.itemCode}</dt>
-                          <dd>{group.itemCode}</dd>
-                        </div>
-                        <div>
-                          <dt>{c.itemName}</dt>
-                          <dd>{group.itemName}</dd>
-                        </div>
-                        <ItemSpecEntry of={{ itemCode: group.itemCode }} />
-                      </dl>
-                      {group.summary}
-                      {expanded && (
-                        <ListTable
-                          label={`${group.orderNo} ${ui.gridHeading}`}
-                          storageKey="omf-mes:work-planning:group-plan-columns:v1"
-                          className="erp-wo-plan-grid"
-                          minWidth="42rem"
-                          columns={columns}
-                          rows={groupRows}
-                          getRowId={(row) => row.key}
-                          pick={planPick}
-                          empty={<MissingNotice title={t.empty} />}
-                        />
-                      )}
-                    </section>
-                  );
-                })}
+                      <Icon name="chevron_left" size={18} />
+                    </button>
+                    <button
+                      type="button"
+                      className="erp-wo-week-action is-icon"
+                      aria-label={boardUnit === 'month' ? ui.nextMonth : ui.nextWeek}
+                      title={boardUnit === 'month' ? ui.nextMonth : ui.nextWeek}
+                      onClick={() => shiftPeriod(1)}
+                    >
+                      <Icon name="chevron_right" size={18} />
+                    </button>
+                  </div>
+                  {viewSwitch}
+                </div>
               </div>
             ) : (
-              <ListTable
-                label={ui.gridHeading}
-                storageKey="omf-mes:work-planning:plan-columns"
-                className="erp-wo-plan-grid"
-                minWidth="42rem"
-                columns={columns}
-                rows={rows}
-                getRowId={(row) => row.key}
-                pick={planPick}
-                empty={<MissingNotice title={t.empty} />}
-              />
-            )
-          ) : (
-            <>
-              {showAll && context.isPending && (
-                <span role="status" className="visually-hidden">
-                  {p.contextLoading}
-                </span>
-              )}
-              {showAll && context.isError && (
-                <AlertBanner
-                  variant="error"
-                  title={p.contextFailed}
-                  action={
-                    <Button size="sm" variant="outlined" onClick={() => void context.refetch()}>
-                      {c.retry}
-                    </Button>
-                  }
-                >
-                  {p.contextFailedNote}
-                </AlertBanner>
-              )}
-              {boardUnit === 'month' ? (
-                <MonthPlanBoard
-                  dates={week}
-                  today={today}
-                  groups={shownGroups}
-                  sectionOf={sectionOf}
-                  lineName={(group) => lineName(group, false)}
-                  plannedClassOf={plannedClass}
-                  shiftRowsOf={shiftRowsOf}
-                  restDayOf={restDayOf}
-                  restHeaderOf={restHeaderOf}
-                  emptyOf={(group, date, shiftId) =>
-                    cellItemsOf(group, date, shiftId).length === 0
-                  }
-                  renderCell={(group, date, shiftId) => (
-                    <>
-                      {cellItemsOf(group, date, shiftId).map((item) =>
-                        item.kind === 'own'
-                          ? monthChip(item.row)
-                          : item.kind === 'context'
-                            ? monthContextChip(item.plan)
-                            : otherChip(item.plan),
-                      )}
-                      {cellItemsOf(group, date, shiftId).length === 0 &&
-                        slotAddButton(group, date, shiftId, shiftNameOf(group, shiftId))}
-                    </>
-                  )}
-                  totals={
-                    dayTotalUnit === undefined
-                      ? undefined
-                      : { dayOf: dayTotalOf, unit: dayTotalUnit }
-                  }
-                  lineLabel={t.columns.line}
-                  shiftLabel={t.columns.shift}
-                />
-              ) : (
-                <div ref={weekScrollRef} className="erp-wo-week-scroll">
-                  <AdjustableNativeTable
-                    storageKey="omf-mes:work-planning:week-columns:v8"
-                    className={boardItem ? 'erp-wo-week-table is-sheet' : 'erp-wo-week-table'}
-                    widths={[
-                      WEEK_LINE_COL,
-                      WEEK_SHIFT_COL,
-                      ...week.map(() => WEEK_DAY_COL),
-                      ...(dayTotalUnit === undefined ? [] : [WEEK_TOTAL_COL]),
-                    ]}
-                    labels={[
-                      t.columns.line,
-                      t.columns.shift,
-                      ...week.map((date) => (
-                        <span
-                          key={date}
-                          className={
-                            [dayClass(date), restHeaderOf(date) ? 'is-rest' : undefined]
-                              .filter(Boolean)
-                              .join(' ') || undefined
-                          }
-                        >
-                          {`${dotDate(date)} ${ui.weekdays[weekdayOf(date)] ?? ''}`}
-                        </span>
-                      )),
-                      ...(dayTotalUnit === undefined
-                        ? []
-                        : [
-                            <span key="week-total" className="erp-wo-week-total-head">
-                              {ui.weekTotal}
-                            </span>,
-                          ]),
-                    ]}
+              <div className="erp-wo-week-heading">
+                <h2 className="section-title erp-wo-plan-board-title">{ui.gridHeading}</h2>
+                {viewSwitch && <div className="erp-wo-week-actions">{viewSwitch}</div>}
+              </div>
+            )}
+            {view === 'week' && (boardItem || showAll || weekShiftHours) && (
+              <div className="erp-wo-week-subhead">
+                {boardItem && (
+                  <dl className="erp-wo-week-item">
+                    <div>
+                      <dt>{c.itemCodeCompact}</dt>
+                      <dd>{boardItem.code}</dd>
+                    </div>
+                    <div>
+                      <dt>{c.itemName}</dt>
+                      <dd>{boardItem.name}</dd>
+                    </div>
+                    <ItemSpecEntry of={{ itemCode: boardItem.code }} />
+                  </dl>
+                )}
+                {weekShiftHours && <span className="erp-wo-week-shifts">{weekShiftHours}</span>}
+                {showAll && (
+                  <div
+                    className={boardItem ? 'erp-wo-week-legend is-sheet' : 'erp-wo-week-legend'}
+                    aria-label={p.legend}
                   >
-                    {shownGroups.map((group) => {
-                      const section = sectionOf(group);
-                      const shiftRows = shiftRowsOf(group);
-                      const mergedHolidays = new Set(
-                        week.filter(
-                          (date) =>
-                            (restDayOf(group, date) || isPastPlanningDate(date, today)) &&
-                            shiftRows.every(
-                              (shiftRow) => cellItemsOf(group, date, shiftRow.id).length === 0,
-                            ),
-                        ),
-                      );
-                      return (
-                        <tbody key={group} className="erp-wo-week-line">
-                          {section !== undefined && (
-                            <tr className="erp-wo-line-section">
-                              <th
-                                scope="rowgroup"
-                                colSpan={week.length + (dayTotalUnit === undefined ? 2 : 3)}
-                              >
-                                <span>{section}</span>
-                              </th>
-                            </tr>
-                          )}
-                          {shiftRows.map((shiftRow, index) => (
-                            <tr key={shiftRow.id}>
-                              {index === 0 && (
+                    <span>{p.currentPlans}</span>
+                    <span className="is-other">{c.otherWo}</span>
+                  </div>
+                )}
+              </div>
+            )}
+            {view === 'grid' ? (
+              planGroups ? (
+                <div className="erp-wo-grouped-plans">
+                  {planGroups.map((group) => {
+                    const groupRows = rows.filter((row) => group.rowKeys.includes(row.key));
+                    const expanded = !collapsedGroups.has(group.id);
+                    return (
+                      <section
+                        key={group.id}
+                        className="erp-wo-plan-order-group"
+                        aria-label={p.groupPlans(group.orderNo)}
+                      >
+                        <div className="erp-wo-plan-group-heading">
+                          <Button
+                            size="sm"
+                            variant="text"
+                            aria-expanded={expanded}
+                            aria-label={p.groupToggle(group.orderNo, expanded)}
+                            onClick={() =>
+                              setCollapsedGroups((current) => {
+                                const next = new Set(current);
+                                if (next.has(group.id)) next.delete(group.id);
+                                else next.add(group.id);
+                                return next;
+                              })
+                            }
+                          >
+                            {expanded ? '▾' : '▸'} {group.orderNo}
+                          </Button>
+                          <span className="field-note">{p.groupCount(groupRows.length)}</span>
+                          <Button
+                            size="sm"
+                            variant="outlined"
+                            aria-label={p.groupAdd(group.orderNo)}
+                            disabled={disabled || group.addDisabled}
+                            onClick={group.onAdd}
+                          >
+                            {p.manualAdd}
+                          </Button>
+                        </div>
+                        <dl className="erp-wo-selected-item-fields">
+                          <div>
+                            <dt>{c.itemCode}</dt>
+                            <dd>{group.itemCode}</dd>
+                          </div>
+                          <div>
+                            <dt>{c.itemName}</dt>
+                            <dd>{group.itemName}</dd>
+                          </div>
+                          <ItemSpecEntry of={{ itemCode: group.itemCode }} />
+                        </dl>
+                        {group.summary}
+                        {expanded && (
+                          <ListTable
+                            label={`${group.orderNo} ${ui.gridHeading}`}
+                            storageKey="omf-mes:work-planning:group-plan-columns:v1"
+                            className="erp-wo-plan-grid"
+                            minWidth="42rem"
+                            columns={columns}
+                            rows={groupRows}
+                            getRowId={(row) => row.key}
+                            pick={planPick}
+                            empty={<MissingNotice title={t.empty} />}
+                          />
+                        )}
+                      </section>
+                    );
+                  })}
+                </div>
+              ) : (
+                <ListTable
+                  label={ui.gridHeading}
+                  storageKey="omf-mes:work-planning:plan-columns"
+                  className="erp-wo-plan-grid"
+                  minWidth="42rem"
+                  columns={columns}
+                  rows={rows}
+                  getRowId={(row) => row.key}
+                  pick={planPick}
+                  empty={<MissingNotice title={t.empty} />}
+                />
+              )
+            ) : (
+              <>
+                {showAll && context.isPending && (
+                  <span role="status" className="visually-hidden">
+                    {p.contextLoading}
+                  </span>
+                )}
+                {showAll && context.isError && (
+                  <AlertBanner
+                    variant="error"
+                    title={p.contextFailed}
+                    action={
+                      <Button size="sm" variant="outlined" onClick={() => void context.refetch()}>
+                        {c.retry}
+                      </Button>
+                    }
+                  >
+                    {p.contextFailedNote}
+                  </AlertBanner>
+                )}
+                {boardUnit === 'month' ? (
+                  <MonthPlanBoard
+                    dates={week}
+                    today={today}
+                    groups={shownGroups}
+                    sectionOf={sectionOf}
+                    lineName={(group) => lineName(group, false)}
+                    plannedClassOf={plannedClass}
+                    shiftRowsOf={shiftRowsOf}
+                    restDayOf={restDayOf}
+                    restHeaderOf={restHeaderOf}
+                    emptyOf={(group, date, shiftId) =>
+                      cellItemsOf(group, date, shiftId).length === 0
+                    }
+                    renderCell={(group, date, shiftId) => (
+                      <>
+                        {cellItemsOf(group, date, shiftId).map((item) =>
+                          item.kind === 'own'
+                            ? monthChip(item.row)
+                            : item.kind === 'context'
+                              ? monthContextChip(item.plan)
+                              : otherChip(item.plan),
+                        )}
+                        {cellItemsOf(group, date, shiftId).length === 0 &&
+                          slotAddButton(group, date, shiftId, shiftNameOf(group, shiftId))}
+                      </>
+                    )}
+                    totals={
+                      dayTotalUnit === undefined
+                        ? undefined
+                        : { dayOf: dayTotalOf, unit: dayTotalUnit }
+                    }
+                    lineLabel={t.columns.line}
+                    shiftLabel={t.columns.shift}
+                  />
+                ) : (
+                  <div ref={weekScrollRef} className="erp-wo-week-scroll">
+                    <AdjustableNativeTable
+                      storageKey="omf-mes:work-planning:week-columns:v8"
+                      className={boardItem ? 'erp-wo-week-table is-sheet' : 'erp-wo-week-table'}
+                      widths={[
+                        WEEK_LINE_COL,
+                        WEEK_SHIFT_COL,
+                        ...week.map(() => WEEK_DAY_COL),
+                        ...(dayTotalUnit === undefined ? [] : [WEEK_TOTAL_COL]),
+                      ]}
+                      labels={[
+                        t.columns.line,
+                        t.columns.shift,
+                        ...week.map((date) => (
+                          <span
+                            key={date}
+                            className={
+                              [dayClass(date), restHeaderOf(date) ? 'is-rest' : undefined]
+                                .filter(Boolean)
+                                .join(' ') || undefined
+                            }
+                          >
+                            {`${dotDate(date)} ${ui.weekdays[weekdayOf(date)] ?? ''}`}
+                          </span>
+                        )),
+                        ...(dayTotalUnit === undefined
+                          ? []
+                          : [
+                              <span key="week-total" className="erp-wo-week-total-head">
+                                {ui.weekTotal}
+                              </span>,
+                            ]),
+                      ]}
+                    >
+                      {shownGroups.map((group) => {
+                        const section = sectionOf(group);
+                        const shiftRows = shiftRowsOf(group);
+                        const mergedHolidays = new Set(
+                          week.filter(
+                            (date) =>
+                              (restDayOf(group, date) || isPastPlanningDate(date, today)) &&
+                              shiftRows.every(
+                                (shiftRow) => cellItemsOf(group, date, shiftRow.id).length === 0,
+                              ),
+                          ),
+                        );
+                        return (
+                          <tbody key={group} className="erp-wo-week-line">
+                            {section !== undefined && (
+                              <tr className="erp-wo-line-section">
                                 <th
                                   scope="rowgroup"
-                                  rowSpan={shiftRows.length}
-                                  className={['erp-wo-week-line-name', plannedClass(group)]
+                                  colSpan={week.length + (dayTotalUnit === undefined ? 2 : 3)}
+                                >
+                                  <span>{section}</span>
+                                </th>
+                              </tr>
+                            )}
+                            {shiftRows.map((shiftRow, index) => (
+                              <tr key={shiftRow.id}>
+                                {index === 0 && (
+                                  <th
+                                    scope="rowgroup"
+                                    rowSpan={shiftRows.length}
+                                    className={['erp-wo-week-line-name', plannedClass(group)]
+                                      .filter(Boolean)
+                                      .join(' ')}
+                                  >
+                                    <span title={lineName(group, false)}>
+                                      {lineName(group, false)}
+                                    </span>
+                                  </th>
+                                )}
+                                <th
+                                  scope="row"
+                                  className={['erp-wo-week-shift', plannedClass(group, shiftRow.id)]
                                     .filter(Boolean)
                                     .join(' ')}
                                 >
-                                  <span title={lineName(group, false)}>
-                                    {lineName(group, false)}
-                                  </span>
+                                  <span>{shiftRow.label}</span>
                                 </th>
-                              )}
-                              <th
-                                scope="row"
-                                className={['erp-wo-week-shift', plannedClass(group, shiftRow.id)]
-                                  .filter(Boolean)
-                                  .join(' ')}
-                              >
-                                <span>{shiftRow.label}</span>
-                              </th>
-                              {week.map((date) => {
-                                if (mergedHolidays.has(date))
-                                  return index === 0 ? (
+                                {week.map((date) => {
+                                  if (mergedHolidays.has(date))
+                                    return index === 0 ? (
+                                      <td
+                                        key={date}
+                                        rowSpan={shiftRows.length}
+                                        className={[
+                                          restDayOf(group, date)
+                                            ? 'erp-wo-holiday-day'
+                                            : 'erp-wo-past-day',
+                                          dayClass(date) ?? '',
+                                        ]
+                                          .join(' ')
+                                          .trim()}
+                                      >
+                                        {restDayOf(group, date) && (
+                                          <span className="erp-wo-holiday-day-label">
+                                            {c.holiday}
+                                          </span>
+                                        )}
+                                      </td>
+                                    ) : null;
+                                  const items = cellItemsOf(group, date, shiftRow.id);
+                                  const rest = restDayOf(group, date);
+                                  const pastEmpty =
+                                    !rest && isPastPlanningDate(date, today) && items.length === 0;
+                                  return (
                                     <td
                                       key={date}
-                                      rowSpan={shiftRows.length}
-                                      className={[
-                                        restDayOf(group, date)
-                                          ? 'erp-wo-holiday-day'
-                                          : 'erp-wo-past-day',
-                                        dayClass(date) ?? '',
-                                      ]
-                                        .join(' ')
-                                        .trim()}
+                                      className={
+                                        [
+                                          rest ? 'erp-wo-holiday-day' : '',
+                                          pastEmpty ? 'erp-wo-past-day' : '',
+                                          items.length > 0 ? 'has-plans' : '',
+                                          dayClass(date) ?? '',
+                                        ]
+                                          .filter(Boolean)
+                                          .join(' ') || undefined
+                                      }
                                     >
-                                      {restDayOf(group, date) && (
+                                      {rest && items.length === 0 && (
                                         <span className="erp-wo-holiday-day-label">
                                           {c.holiday}
                                         </span>
                                       )}
-                                    </td>
-                                  ) : null;
-                                const items = cellItemsOf(group, date, shiftRow.id);
-                                const rest = restDayOf(group, date);
-                                const pastEmpty =
-                                  !rest &&
-                                  isPastPlanningDate(date, today) &&
-                                  items.length === 0;
-                                return (
-                                  <td
-                                    key={date}
-                                    className={
-                                      [
-                                        rest ? 'erp-wo-holiday-day' : '',
-                                        pastEmpty ? 'erp-wo-past-day' : '',
-                                        items.length > 0 ? 'has-plans' : '',
-                                        dayClass(date) ?? '',
-                                      ]
-                                        .filter(Boolean)
-                                        .join(' ') || undefined
-                                    }
-                                  >
-                                    {rest && items.length === 0 && (
-                                      <span className="erp-wo-holiday-day-label">{c.holiday}</span>
-                                    )}
-                                    {items.map((item, order) =>
-                                      item.kind === 'own' ? (
-                                        <WeeklyPlanCard
-                                          key={item.row.key}
-                                          sequence={order + 1}
-                                          over={isOver(item.row.productionPlanId)}
-                                          planNo={nameOf(item.row)}
-                                          orderNo={
-                                            rowIdentityOf?.(item.row).orderNo ??
-                                            orderNameOf?.(item.row)
-                                          }
-                                          itemCode={rowIdentityOf?.(item.row).itemCode}
-                                          itemName={rowIdentityOf?.(item.row).itemName}
-                                          showItem={!boardItem}
-                                          quantity={formatQty(
-                                            Number(item.row.draft.plannedQty) || 0,
-                                          )}
-                                          unit={unitOf(item.row)}
-                                          confirmed={item.row.confirmed}
-                                          selected={!contextPlan && selected?.key === item.row.key}
-                                          label={ui.selectPlan(nameOf(item.row))}
-                                          controls={editorId}
-                                          onSelect={() => toggle(item.row)}
-                                        />
-                                      ) : item.kind === 'context' ? (
-                                        <WeeklyPlanCard
-                                          key={`context-${item.plan.productionPlanId}`}
-                                          sequence={order + 1}
-                                          over={isOver(item.plan.productionPlanId)}
-                                          planNo={item.plan.planNo}
-                                          orderNo={item.plan.orderNo}
-                                          itemCode={item.plan.itemCode}
-                                          itemName={item.plan.itemName}
-                                          showItem={!boardItem}
-                                          quantity={formatQty(item.plan.plannedQty)}
-                                          unit={contextUnit(item.plan)}
-                                          confirmed={!!item.plan.confirmedAt}
-                                          other
-                                          selected={
-                                            contextPlan?.productionPlanId ===
-                                            item.plan.productionPlanId
-                                          }
-                                          label={p.planCheck(item.plan.planNo)}
-                                          controls={editorId}
-                                          onSelect={() => pickContext(item.plan)}
-                                        />
-                                      ) : (
-                                        otherChip(item.plan, order + 1)
-                                      ),
-                                    )}
-                                    {slotAddButton(
-                                      group,
-                                      date,
-                                      shiftRow.id,
-                                      shiftRow.label,
-                                      items.length > 0,
-                                    )}
-                                  </td>
-                                );
-                              })}
-                              {dayTotalUnit !== undefined &&
-                                (() => {
-                                  const sum = Number(
-                                    week
-                                      .flatMap((date) => cellRowsOf(group, date, shiftRow.id))
-                                      .reduce(
-                                        (acc, row) => acc + (Number(row.draft.plannedQty) || 0),
-                                        0,
-                                      )
-                                      .toFixed(6),
-                                  );
-                                  return (
-                                    <td
-                                      className="erp-wo-week-row-total"
-                                      data-empty={sum === 0 || undefined}
-                                    >
-                                      <span className="erp-wo-week-total">
-                                        {sum === 0 ? '—' : formatQty(sum)}
-                                      </span>
+                                      {items.map((item, order) =>
+                                        item.kind === 'own' ? (
+                                          <WeeklyPlanCard
+                                            key={item.row.key}
+                                            sequence={order + 1}
+                                            over={isOver(item.row.productionPlanId)}
+                                            planNo={nameOf(item.row)}
+                                            orderNo={
+                                              rowIdentityOf?.(item.row).orderNo ??
+                                              orderNameOf?.(item.row)
+                                            }
+                                            itemCode={rowIdentityOf?.(item.row).itemCode}
+                                            itemName={rowIdentityOf?.(item.row).itemName}
+                                            showItem={!boardItem}
+                                            quantity={formatQty(
+                                              Number(item.row.draft.plannedQty) || 0,
+                                            )}
+                                            unit={unitOf(item.row)}
+                                            confirmed={item.row.confirmed}
+                                            selected={
+                                              !contextPlan && selected?.key === item.row.key
+                                            }
+                                            label={ui.selectPlan(nameOf(item.row))}
+                                            controls={editorId}
+                                            onSelect={() => toggle(item.row)}
+                                          />
+                                        ) : item.kind === 'context' ? (
+                                          <WeeklyPlanCard
+                                            key={`context-${item.plan.productionPlanId}`}
+                                            sequence={order + 1}
+                                            over={isOver(item.plan.productionPlanId)}
+                                            planNo={item.plan.planNo}
+                                            orderNo={item.plan.orderNo}
+                                            itemCode={item.plan.itemCode}
+                                            itemName={item.plan.itemName}
+                                            showItem={!boardItem}
+                                            quantity={formatQty(item.plan.plannedQty)}
+                                            unit={contextUnit(item.plan)}
+                                            confirmed={!!item.plan.confirmedAt}
+                                            other
+                                            selected={
+                                              contextPlan?.productionPlanId ===
+                                              item.plan.productionPlanId
+                                            }
+                                            label={p.planCheck(item.plan.planNo)}
+                                            controls={editorId}
+                                            onSelect={() => pickContext(item.plan)}
+                                          />
+                                        ) : (
+                                          otherChip(item.plan, order + 1)
+                                        ),
+                                      )}
+                                      {slotAddButton(
+                                        group,
+                                        date,
+                                        shiftRow.id,
+                                        shiftRow.label,
+                                        items.length > 0,
+                                      )}
                                     </td>
                                   );
-                                })()}
-                            </tr>
-                          ))}
-                        </tbody>
-                      );
-                    })}
-                    {dayTotalUnit !== undefined && groups.length > 0 && (
-                      <tfoot>
-                        <tr>
-                          <th scope="row" colSpan={2}>
-                            {c.dayTotal}
-                          </th>
-                          {week.map((date) => {
-                            const sum = dayTotalOf(date);
-                            return (
-                              <td
-                                key={date}
-                                className={dayClass(date)}
-                                data-empty={sum === 0 || undefined}
-                              >
-                                <span className="erp-wo-week-total">
-                                  {sum === 0
-                                    ? '—'
-                                    : `${formatQty(Number(sum.toFixed(6)))} ${dayTotalUnit}`}
-                                </span>
-                              </td>
-                            );
-                          })}
-                          {(() => {
-                            const sum = Number(
-                              week.reduce((acc, date) => acc + dayTotalOf(date), 0).toFixed(6),
-                            );
-                            return (
-                              <td
-                                className="erp-wo-week-row-total"
-                                data-empty={sum === 0 || undefined}
-                              >
-                                <span className="erp-wo-week-total">
-                                  {sum === 0 ? '—' : `${formatQty(sum)} ${dayTotalUnit}`}
-                                </span>
-                              </td>
-                            );
-                          })()}
-                        </tr>
-                      </tfoot>
-                    )}
-                  </AdjustableNativeTable>
-                </div>
-              )}
-              {groups.length > 0 && shownGroups.length === 0 && (
-                <MissingNotice title={ui.lineSearchEmpty} />
-              )}
-              {rows.length === 0 &&
-                contextRows.length === 0 &&
-                groups.length === 0 &&
-                !context.isFetching && <MissingNotice title={t.empty} />}
-              {outsideWeek.length > 0 && (
-                <div className="erp-wo-plan-outside">
-                  <span>{boardUnit === 'month' ? ui.outsideMonth : ui.outsideWeek}</span>
-                  {outsideGroups.map((group) => (
-                    <Button
-                      key={group.key}
-                      size="sm"
-                      variant="text"
-                      onClick={() => {
-                        const first = group.rows[0];
-                        if (!first) return;
-                        choose(first);
-                        setAnchor(first.draft.planDate || null);
-                      }}
-                    >
-                      {group.label}
-                    </Button>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-          {hideTotals && !hideBoardTotal && (
-            <p className="erp-wo-plan-total">
-              {t.total(formatQty(total), formatQty(orderQty), uomLabel)}
-            </p>
-          )}
-          {slotReady && sequenceEntries.length > 0 && (
+                                })}
+                                {dayTotalUnit !== undefined &&
+                                  (() => {
+                                    const sum = Number(
+                                      week
+                                        .flatMap((date) => cellRowsOf(group, date, shiftRow.id))
+                                        .reduce(
+                                          (acc, row) => acc + (Number(row.draft.plannedQty) || 0),
+                                          0,
+                                        )
+                                        .toFixed(6),
+                                    );
+                                    return (
+                                      <td
+                                        className="erp-wo-week-row-total"
+                                        data-empty={sum === 0 || undefined}
+                                      >
+                                        <span className="erp-wo-week-total">
+                                          {sum === 0 ? '—' : formatQty(sum)}
+                                        </span>
+                                      </td>
+                                    );
+                                  })()}
+                              </tr>
+                            ))}
+                          </tbody>
+                        );
+                      })}
+                      {dayTotalUnit !== undefined && groups.length > 0 && (
+                        <tfoot>
+                          <tr>
+                            <th scope="row" colSpan={2}>
+                              {c.dayTotal}
+                            </th>
+                            {week.map((date) => {
+                              const sum = dayTotalOf(date);
+                              return (
+                                <td
+                                  key={date}
+                                  className={dayClass(date)}
+                                  data-empty={sum === 0 || undefined}
+                                >
+                                  <span className="erp-wo-week-total">
+                                    {sum === 0
+                                      ? '—'
+                                      : `${formatQty(Number(sum.toFixed(6)))} ${dayTotalUnit}`}
+                                  </span>
+                                </td>
+                              );
+                            })}
+                            {(() => {
+                              const sum = Number(
+                                week.reduce((acc, date) => acc + dayTotalOf(date), 0).toFixed(6),
+                              );
+                              return (
+                                <td
+                                  className="erp-wo-week-row-total"
+                                  data-empty={sum === 0 || undefined}
+                                >
+                                  <span className="erp-wo-week-total">
+                                    {sum === 0 ? '—' : `${formatQty(sum)} ${dayTotalUnit}`}
+                                  </span>
+                                </td>
+                              );
+                            })()}
+                          </tr>
+                        </tfoot>
+                      )}
+                    </AdjustableNativeTable>
+                  </div>
+                )}
+                {groups.length > 0 && shownGroups.length === 0 && (
+                  <MissingNotice title={ui.lineSearchEmpty} />
+                )}
+                {rows.length === 0 &&
+                  contextRows.length === 0 &&
+                  groups.length === 0 &&
+                  !context.isFetching && <MissingNotice title={t.empty} />}
+                {outsideWeek.length > 0 && (
+                  <div className="erp-wo-plan-outside">
+                    <span>{boardUnit === 'month' ? ui.outsideMonth : ui.outsideWeek}</span>
+                    {outsideGroups.map((group) => (
+                      <Button
+                        key={group.key}
+                        size="sm"
+                        variant="text"
+                        onClick={() => {
+                          const first = group.rows[0];
+                          if (!first) return;
+                          choose(first);
+                          setAnchor(first.draft.planDate || null);
+                        }}
+                      >
+                        {group.label}
+                      </Button>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+            {hideTotals && !hideBoardTotal && (
+              <p className="erp-wo-plan-total">
+                {t.total(formatQty(total), formatQty(orderQty), uomLabel)}
+              </p>
+            )}
+          </section>
+          {slotReady && (
             <PlanTimetable
               where={`${lineName(slot.lineId, false)}, ${slotWhere}`}
               date={slot.date}
@@ -1786,7 +1804,7 @@ export const PlanStep = ({
               entries={sequenceEntries}
             />
           )}
-        </section>
+        </>
         <section
           className={`pane erp-wo-plan-editor${contextPlan || selected?.confirmed ? ' is-detail' : ''}`}
           id={editorId}
@@ -2030,7 +2048,6 @@ export const PlanStep = ({
                           aria-label={t.fieldLabel(nameOf(selected), s.setup)}
                           inputMode="numeric"
                           placeholder={s.autoSetup(autoSetup)}
-                          helperText={s.setupHint}
                           value={selected.draft.setupMinutes ?? ''}
                           error={errorText(selected.errors, 'setupMinutes')}
                           disabled={editDisabled}

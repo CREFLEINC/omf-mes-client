@@ -54,7 +54,6 @@ export const ScheduleChips = ({ plan, code }: { plan: LineSchedulePlan; code?: s
 export const PlanSequence = ({
   where,
   entries,
-  pending,
   failed,
   moving,
   unsaved,
@@ -64,7 +63,6 @@ export const PlanSequence = ({
 }: {
   where: string;
   entries: readonly SequenceEntry[];
-  pending: boolean;
   failed: boolean;
   moving: boolean;
   unsaved: boolean;
@@ -92,7 +90,6 @@ export const PlanSequence = ({
           </Button>
         </p>
       )}
-      {unsaved && saved.length > 1 && <p className="erp-wo-sequence-note">{t.saveFirst}</p>}
       <ol>
         {entries.map((entry, index) => {
           const { schedule: plan, planId } = entry;
@@ -108,9 +105,7 @@ export const PlanSequence = ({
                   </span>
                 </div>
                 <div className="erp-wo-sequence-line is-sub">
-                  <span>
-                    {plan !== undefined ? expectedText(plan) : pending || failed ? '' : t.notSaved}
-                  </span>
+                  <span>{plan !== undefined && expectedText(plan)}</span>
                   {plan?.setupMinutes != null && <span>{t.setupOf(plan.setupMinutes)}</span>}
                 </div>
                 {plan !== undefined && (
@@ -118,7 +113,6 @@ export const PlanSequence = ({
                     <ScheduleChips plan={plan} />
                   </div>
                 )}
-                {plan?.isStale && <p className="erp-wo-sequence-note">{t.staleHint}</p>}
               </div>
               {plan !== undefined && planId !== null && saved.length > 1 && (
                 <div className="erp-wo-sequence-moves">
@@ -126,6 +120,7 @@ export const PlanSequence = ({
                     <button
                       key={step}
                       type="button"
+                      title={unsaved ? t.saveFirst : undefined}
                       aria-label={(step < 0 ? t.earlier : t.later)(index + 1, entry.code)}
                       disabled={
                         moving || unsaved || (step < 0 ? place === 0 : place === saved.length - 1)

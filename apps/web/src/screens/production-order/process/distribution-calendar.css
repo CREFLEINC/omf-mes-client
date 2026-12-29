@@ -405,17 +405,18 @@
   margin-top: 4px;
 }
 .dist-cell-other {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
   min-width: 0;
   margin-bottom: 2px;
   padding: 0 4px;
   background: var(--surface-container-high);
 }
+.dist-cell-other > .dist-cell-taken-item,
+.dist-cell-other > .dist-cell-taken-qty {
+  line-height: 14px;
+}
 .dist-cell-taken-item {
   display: block;
+  text-align: right;
   overflow: hidden;
   font: var(--type-label-sm);
   font-weight: 600;

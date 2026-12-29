@@ -17,9 +17,9 @@ const MAX_TICKS = 9;
 
 const readOpen = () => {
   try {
-    return window.localStorage.getItem(STORAGE_KEY) === '1';
+    return window.localStorage.getItem(STORAGE_KEY) !== '0';
   } catch {
-    return false;
+    return true;
   }
 };
 
@@ -106,6 +106,7 @@ export const PlanTimetable = ({
     { key: 'expected', label: t.expected, bars: barsOf(entries, 'expected') },
   ];
   const bars = lanes.flatMap((lane) => lane.bars);
+  if (bars.length === 0) return null;
   const shiftStart = shift === undefined ? null : plantSeconds(`${date}T${shift.startTime}`);
   const shiftEnd =
     shift === undefined || shiftStart === null ? null : shiftStart + shiftSeconds(shift);
@@ -114,7 +115,7 @@ export const PlanTimetable = ({
     ...(shiftStart === null || shiftEnd === null ? [] : [shiftStart, shiftEnd]),
   ];
   const from = Math.floor(Math.min(...times) / HOUR) * HOUR;
-  const to = Math.ceil(Math.max(...times) / HOUR) * HOUR;
+  const to = Math.ceil(Math.max(...times) / HOUR + 1) * HOUR;
   const hours = (to - from) / HOUR;
   const step = Math.max(1, Math.ceil(hours / MAX_TICKS));
   const at = (seconds: number) => `${((seconds - from) / (to - from)) * 100}%`;
@@ -128,7 +129,7 @@ export const PlanTimetable = ({
     return { seconds, label: isNewDay ? `${dotDate(day)} ${hour}` : hour };
   });
   return (
-    <section className="erp-wo-timetable" aria-label={t.title}>
+    <section className="pane erp-wo-timetable" aria-label={t.title}>
       <div className="erp-wo-timetable-head">
         <h3 className="section-title">{t.title}</h3>
         <span>{where}</span>
@@ -150,47 +151,43 @@ export const PlanTimetable = ({
       </div>
       {open && (
         <div id={bodyId}>
-          {bars.length === 0 ? (
-            <p className="erp-wo-sequence-note">{t.empty}</p>
-          ) : (
-            <div className="erp-wo-timetable-body">
-              <div className="erp-wo-timetable-scale" aria-hidden="true">
-                {ticks.map((tick) => (
-                  <span key={tick.seconds} style={{ left: at(tick.seconds) }}>
-                    {tick.label}
-                  </span>
-                ))}
-              </div>
-              {lanes.map((lane) => (
-                <div key={lane.key} className="erp-wo-timetable-lane">
-                  <span>{lane.label}</span>
-                  <div>
-                    {lane.bars.map((bar) => (
-                      <div
-                        key={bar.key}
-                        className={`erp-wo-timetable-bar is-${bar.kind}`}
-                        style={{
-                          left: at(bar.from),
-                          width: `${((bar.to - bar.from) / (to - from)) * 100}%`,
-                        }}
-                      >
-                        <CutHint text={bar.hint} always>
-                          {bar.label}
-                        </CutHint>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+          <div className="erp-wo-timetable-body">
+            <div className="erp-wo-timetable-scale" aria-hidden="true">
+              {ticks.map((tick) => (
+                <span key={tick.seconds} style={{ left: at(tick.seconds) }}>
+                  {tick.label}
+                </span>
               ))}
-              {shiftEnd !== null && (
-                <div className="erp-wo-timetable-end">
-                  <span style={{ left: at(shiftEnd) }}>
-                    <em>{t.shiftEnd(shift?.endTime.slice(0, 5) ?? '')}</em>
-                  </span>
-                </div>
-              )}
             </div>
-          )}
+            {lanes.map((lane) => (
+              <div key={lane.key} className="erp-wo-timetable-lane">
+                <span>{lane.label}</span>
+                <div>
+                  {lane.bars.map((bar) => (
+                    <div
+                      key={bar.key}
+                      className={`erp-wo-timetable-bar is-${bar.kind}`}
+                      style={{
+                        left: at(bar.from),
+                        width: `${((bar.to - bar.from) / (to - from)) * 100}%`,
+                      }}
+                    >
+                      <CutHint text={bar.hint} always>
+                        {bar.label}
+                      </CutHint>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+            {shiftEnd !== null && (
+              <div className="erp-wo-timetable-end">
+                <span style={{ left: at(shiftEnd) }}>
+                  <em>{t.shiftEnd(shift?.endTime.slice(0, 5) ?? '')}</em>
+                </span>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </section>

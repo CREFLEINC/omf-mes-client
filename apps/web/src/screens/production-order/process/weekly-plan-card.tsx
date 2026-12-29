@@ -3,11 +3,6 @@ import { messages } from '@omf-mes/i18n';
 import { CutHint } from '../../../patterns/cut-hint';
 import { FitLine } from '../../../patterns/fit-line';
 
-const TAIL_LENGTH = 5;
-
-export const codeTail = (code: string): string =>
-  code.length <= TAIL_LENGTH + 2 ? code : `…${code.slice(-TAIL_LENGTH)}`;
-
 export const WeeklyPlanCard = ({
   itemCode,
   itemName,
@@ -63,7 +58,7 @@ export const WeeklyPlanCard = ({
       {sequence !== undefined && <span className="erp-wo-week-seq">{sequence}</span>}
       {!showItem && other && itemCode && (
         <CutHint className="erp-wo-week-card-tail" text={itemCode} always>
-          {codeTail(itemCode)}
+          {itemCode}
         </CutHint>
       )}
       <span className="erp-wo-week-card-quantity">
