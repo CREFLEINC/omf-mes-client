@@ -5,15 +5,15 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
   title: 'Chốt nhập kho',
   noPlant: 'Không có nhà máy đang dùng.',
   splitter: 'Kéo để chỉnh độ rộng danh sách·chi tiết',
-  listCollapse: 'Thu gọn danh sách LOT nhập hàng',
-  listExpand: 'Mở danh sách LOT nhập hàng',
+  listCollapse: 'Thu gọn danh sách LOT',
+  listExpand: 'Mở danh sách LOT',
   filters: {
     label: 'Điều kiện tra cứu',
     periodFrom: 'Từ ngày nhập hàng',
     periodTo: 'Đến ngày nhập hàng',
     supplier: 'Nhà cung cấp',
     supplierAll: 'Tất cả',
-    query: 'Mặt hàng · LOT nhập hàng',
+    query: 'Mặt hàng · LOT',
     queryPlaceholder: 'Mã · tên mặt hàng, số IL',
   },
   views: {
@@ -24,14 +24,14 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
     final: 'Chốt cuối cùng',
   },
   list: {
-    label: 'Danh sách LOT nhập hàng',
+    label: 'Danh sách LOT',
     columns: {
-      inboundLot: 'LOT nhập hàng',
+      inboundLot: 'LOT',
       supplier: 'Nhà cung cấp',
       itemCode: 'Mã mặt hàng',
       itemName: 'Tên mặt hàng',
       receivingDate: 'Ngày nhập hàng',
-      lotCount: 'Số LOT',
+      lotCount: 'Số lượng thùng',
       receivedQty: 'SL nhập hàng',
       goodsReceivedQty: 'SL nhập kho',
       status: 'Trạng thái',
@@ -39,9 +39,9 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
       reason: 'Lý do chưa thể chốt cuối cùng',
       finalized: 'Chốt cuối cùng',
     },
-    empty: (view: string) => `Không có LOT nhập hàng «${view}».`,
+    empty: (view: string) => `Không có LOT «${view}».`,
     cutOff: (count: number) =>
-      `Có quá nhiều LOT nhập hàng nên chỉ hiển thị ${count.toLocaleString('ko-KR')} LOT. Hãy thu hẹp khoảng thời gian.`,
+      `Có quá nhiều LOT nên chỉ hiển thị ${count.toLocaleString('ko-KR')} LOT. Hãy thu hẹp khoảng thời gian.`,
     open: (inboundLotNo: string) => `Mở ${inboundLotNo}`,
     separator: ' · ',
     readyChip: 'Chờ chốt cuối cùng',
@@ -68,17 +68,16 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
     saveFailed: 'Không lưu được số thông quan.',
   },
   blockers: {
-    IQC_IN_PROGRESS: (count: number) => `Đang IQC — ${String(count)} LOT quản lý vật tư`,
-    DISPOSITION_IN_PROGRESS: (count: number) => `Đang xử lý — ${String(count)} LOT quản lý vật tư`,
+    IQC_IN_PROGRESS: (count: number) => `Đang IQC — ${String(count)} thùng`,
+    DISPOSITION_IN_PROGRESS: (count: number) => `Đang xử lý — ${String(count)} thùng`,
     NOT_RECEIVED: (count: number) =>
-      `Chưa nhập kho hoặc còn tồn ở kho lỗi — ${String(count)} LOT quản lý vật tư`,
-    RECEIPT_CANCEL_PENDING: (count: number) =>
-      `Đang yêu cầu hủy nhập kho — ${String(count)} LOT quản lý vật tư`,
+      `Chưa nhập kho hoặc còn tồn ở kho lỗi — ${String(count)} thùng`,
+    RECEIPT_CANCEL_PENDING: (count: number) => `Đang yêu cầu hủy nhập kho — ${String(count)} thùng`,
   },
   detail: {
-    label: 'Chi tiết LOT nhập hàng',
-    pickTitle: 'Hãy chọn LOT nhập hàng',
-    inboundLot: 'LOT nhập hàng',
+    label: 'Chi tiết LOT',
+    pickTitle: 'Hãy chọn LOT',
+    inboundLot: 'LOT',
     statusLabel: 'Trạng thái',
     status: {
       check: 'Cần kiểm tra',
@@ -117,8 +116,8 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
     total: (sum: string, need: string, uom: string) => `${sum} / ${need} ${uom}`,
     excessChip: (qty: string) => `vượt ${qty}`,
     openedAfterClose: 'P/O phần vượt · tạo sau khi chốt',
-    lotsTitle: 'LOT quản lý vật tư',
-    lotsCount: (count: number) => `${String(count)} LOT`,
+    lotsTitle: 'Thùng',
+    lotsCount: (count: number) => `${String(count)} thùng`,
     check: {
       label: 'Kiểm tra chốt',
       received: 'Nhập hàng',
@@ -131,9 +130,9 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
       ok: 'Số lượng khớp',
       mismatch: 'Cần kiểm tra số lượng',
     },
-    lotsLabel: 'Bảng LOT quản lý vật tư',
+    lotsLabel: 'Bảng thùng',
     lotColumns: {
-      lotNo: 'Số LOT',
+      lotNo: 'Mã thùng',
       qty: 'Số lượng',
       status: 'Trạng thái',
     },
@@ -179,7 +178,7 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
     save: 'Lưu ghép P/O',
     saved: (inboundLotNo: string) => `Đã sửa ghép P/O của ${inboundLotNo}`,
     saveFailed: 'Không lưu được ghép P/O.',
-    finalizedLocked: 'LOT nhập hàng đã chốt cuối cùng — không thể sửa ghép P/O',
+    finalizedLocked: 'LOT đã chốt cuối cùng — không thể sửa ghép P/O',
   },
   replacement: {
     title: 'Hàng đổi của lần trả hàng trước',
@@ -205,7 +204,7 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
     save: 'Lưu hàng đổi',
     saved: (inboundLotNo: string) => `Đã sửa hàng đổi của ${inboundLotNo}`,
     saveFailed: 'Không lưu được hàng đổi.',
-    finalizedLocked: 'LOT nhập hàng đã chốt cuối cùng nên không thể sửa hàng đổi',
+    finalizedLocked: 'LOT đã chốt cuối cùng nên không thể sửa hàng đổi',
   },
   finalizeDialog: {
     title: 'Chốt cuối cùng?',
@@ -231,6 +230,6 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
   errors: {
     conflict: 'Người khác đã thay đổi trước',
     reload: 'Tải lại',
-    stateLocked: 'LOT nhập hàng đã quay về đang nhập hàng',
+    stateLocked: 'LOT đã quay về đang nhập hàng',
   },
 };
