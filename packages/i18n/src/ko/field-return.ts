@@ -3,7 +3,7 @@ export const fieldReturn = {
   chooseTitle: '반납할 W/O를 선택해 주세요',
   searchLabel: 'W/O 번호',
   searchPlaceholder: 'W/O 번호 스캔 또는 검색',
-  chooseNote: '진행 중이거나 마감 후 자재 정산 전인 W/O만 표시됩니다.',
+  chooseNote: '진행 중이거나 마감 후 자재 사용 확정 전인 W/O만 표시됩니다.',
   noWorkOrders: '반납할 수 있는 W/O가 없습니다.',
   noWorkOrdersHint: 'W/O 번호를 확인한 뒤 다시 검색해 주세요.',
   loadingWorkOrders: 'W/O를 불러오는 중입니다.',
@@ -20,10 +20,10 @@ export const fieldReturn = {
   },
   states: {
     open: '진행',
-    notFinalized: '마감 (정산 전)',
-    finalized: '마감 (정산 완료)',
+    notFinalized: '마감 (확정 전)',
+    finalized: '마감 (확정 완료)',
   },
-  chips: { notFinalized: '정산 전', open: '진행' },
+  chips: { notFinalized: '확정 전', open: '진행' },
   changeWorkOrder: 'W/O 변경',
   scanLabel: '자재 LOT 스캔',
   manualLabel: '자재 LOT 번호',
@@ -57,7 +57,7 @@ export const fieldReturn = {
   done: (lotNo: string, qtyWithUnit: string): string =>
     `반납 처리했습니다. ${lotNo} ${qtyWithUnit}`,
   doneDetail: '재고는 변경되지 않습니다. 자재를 창고로 가져가면 창고에서 반납 입고합니다.',
-  finalized: '자재 정산이 완료된 W/O라 반납 처리할 수 없습니다.',
+  finalized: '자재 사용이 확정된 W/O라 반납 처리할 수 없습니다.',
   finalizedDetail: '자재는 창고에서 반납 입고로 처리하며, 이 W/O 소모에는 반영되지 않습니다.',
   offline: '오프라인에서는 반납 처리를 할 수 없습니다.',
   offlineDetail:

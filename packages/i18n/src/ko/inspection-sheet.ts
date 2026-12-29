@@ -120,7 +120,7 @@ export const inspectionSheet = {
     fourMNote:
       '이 시리얼 생산에 투입된 4M 변경 자재입니다(투입 시각 기준). LOT 투입 기록이 없는 W/O는 W/O 단위로 표시됩니다.',
     fourMNone: '투입된 변경 자재가 없습니다.',
-    fourMNotFinalized: 'W/O 자재 정산이 끝나면 이 시리얼에 투입된 변경 자재가 표시됩니다.',
+    fourMNotFinalized: 'W/O 자재 사용이 확정되면 이 시리얼에 투입된 변경 자재가 표시됩니다.',
     fourMColumns: {
       changeType: '변경 유형',
       itemCode: '자재코드',

@@ -66,7 +66,7 @@ export const workOrderClose = {
       materialCheck: '자재 수량',
     },
     actions: { select: (workOrderNo: string): string => `${workOrderNo} 선택` },
-    finalizeChips: { finalized: '정산 완료', notFinalized: '정산 전' },
+    finalizeChips: { finalized: '확정 완료', notFinalized: '확정 전' },
     consumptionChips: {
       ISSUE_CANCEL_PENDING: '출고 취소 대기',
       CONSUMPTION_MISMATCH: '소모 불일치',

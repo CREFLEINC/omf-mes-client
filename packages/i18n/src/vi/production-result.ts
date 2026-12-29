@@ -373,7 +373,7 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       uninput: (count: number): string =>
         `Có ${String(count)} loại vật tư đã nhận xuất kho nhưng chưa đưa vào. Vẫn đóng được như bình thường.`,
       wipShortage: (shortage: string): string =>
-        `Lượng bán thành phẩm đã đưa vào ít hơn kết quả ${shortage}. Hãy đưa vào trước khi quyết toán vật tư.`,
+        `Lượng bán thành phẩm đã đưa vào ít hơn kết quả ${shortage}. Hãy đưa vào trước khi chốt vật tư đã dùng.`,
       wipShortageDetail: (produced: string, input: string, operation: string): string =>
         `Kết quả ${produced}, đã đưa vào bán thành phẩm ${input} (công đoạn trước ${operation}). Vẫn đóng được như bình thường.`,
       needReason: 'Vì thiếu hoặc vượt nên phải chọn lý do mới đóng được.',

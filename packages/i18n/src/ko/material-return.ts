@@ -81,9 +81,9 @@ export const materialReturn = {
     recent: '최근 출고',
     unprinted: (count: number) => `라벨 미발행 ${count}`,
     unprintedShort: (count: number) => `미발행 ${count}`,
-    finalized: '정산 완료',
+    finalized: '확정 완료',
     finalizedNote:
-      '자재 정산이 완료된 W/O입니다. 반납하면 재고는 입고되지만 이 W/O에는 반영되지 않습니다.',
+      '자재 사용이 확정된 W/O입니다. 반납하면 재고는 입고되지만 이 W/O에는 반영되지 않습니다.',
     workOrderLine: (item: string, process: string, issuedAt: string) =>
       `${item} · ${process} · 출고 ${issuedAt}`,
     withOthers: (item: string, others: number) => (others > 0 ? `${item} 외 ${others}` : item),
@@ -207,8 +207,8 @@ export const materialReturn = {
     productName: '생산품목명',
     lastIssuedAt: '최근 출고',
     returnableLots: '반납 LOT',
-    finalized: '정산',
-    finalizedDone: '정산 완료',
+    finalized: '자재 사용',
+    finalizedDone: '확정 완료',
     lots: '반납 가능 LOT',
     selectAll: '전체 선택',
     selectLot: (lotNo: string): string => `${lotNo} 선택`,
