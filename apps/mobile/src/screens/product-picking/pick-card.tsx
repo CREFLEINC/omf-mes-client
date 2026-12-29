@@ -1,12 +1,12 @@
 import { messages } from '@omf-mes/i18n';
 
 import { Button } from '../../patterns/button';
-import { locationNameOrCode } from '../../patterns/location-label';
+import { formatPackQty } from '../../patterns/package-qty';
 import { CardReason, QtyTotal, WorkCard, type WorkStatus } from '../../patterns/work-card';
 import type { ConfirmFailure, SplitRole } from '../product-lot-split-confirm/confirm';
 import { PairTable } from '../product-lot-split-confirm/pair-table';
 import type { ProductLotSplit } from '../product-lot-split-confirm/queries';
-import { firstPlaceOf, type PickPlaces } from './places';
+import { firstPlaceOf, portionPlaceOf, type PickPlaces } from './places';
 import {
   lineTiles,
   type PickRejection,
@@ -76,15 +76,7 @@ const SPLIT_TROUBLE = {
 const lotPlaceOf = (lot: ShipmentRequestLot | undefined): string | null => {
   const portion = lot?.portions[0];
 
-  if (portion === undefined) return null;
-  if (portion.locationSystemRoleCode === 'PUTAWAY_STAGING') return t.lot.staging;
-
-  return portion.locationCode === null || portion.locationCode === undefined
-    ? null
-    : locationNameOrCode({
-        locationCode: portion.locationCode,
-        aliasName: portion.locationAliasName,
-      });
+  return portion === undefined ? null : portionPlaceOf(portion);
 };
 
 const rejectionDetailsOf = ({
@@ -103,7 +95,10 @@ const rejectionDetailsOf = ({
         case 'LOT_TARGET_REACHED':
           return line === null
             ? null
-            : t.rejected.targetReachedDetail(String(line.allocatedQty), String(line.pickedQty));
+            : t.rejected.targetReachedDetail(
+                formatPackQty(line.allocatedQty),
+                formatPackQty(line.pickedQty),
+              );
         case 'LOT_ALREADY_RESERVED':
           return t.rejected.reservedDetail;
         case 'LOT_SPLIT_UNCONFIRMED':
@@ -153,8 +148,8 @@ export const PickCard = ({
       >
         <QtyTotal
           progress={{
-            done: String(tiles.picked),
-            total: String(tiles.target),
+            done: formatPackQty(tiles.picked),
+            total: formatPackQty(tiles.target),
             unitName: uomOf(line.uomId),
           }}
           idle={idle}
@@ -201,9 +196,12 @@ export const PickCard = ({
           title:
             closing?.title ?? (tiles.kind === 'over' ? t.result.reached : t.result.pickedTitle),
           details: [
-            over ? t.result.over(String(tiles.value), uom) : null,
+            over ? t.result.over(formatPackQty(tiles.value), uom) : null,
             otherWarehouseQty > 0
-              ? t.picked.otherWarehouseLeft(String(otherWarehouseQty), uomOf(pickedLot.uomId))
+              ? t.picked.otherWarehouseLeft(
+                  formatPackQty(otherWarehouseQty),
+                  uomOf(pickedLot.uomId),
+                )
               : null,
             closing?.detail ?? null,
           ],
@@ -211,7 +209,7 @@ export const PickCard = ({
         line,
         {
           place: lotPlaceOf(pickedLot),
-          now: t.result.now(String(pickedLot.pickedQty), uomOf(pickedLot.uomId)),
+          now: t.result.now(formatPackQty(pickedLot.pickedQty), uomOf(pickedLot.uomId)),
         },
       );
     }

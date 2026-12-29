@@ -45,7 +45,6 @@ export const shopfloorReceipt = {
     destinationUnknown:
       '도착 위치를 확인하지 못했습니다. 연결 문제가 아니므로 담당자에게 문의해 주세요.',
     empty: '이 출고 전표에는 품목이 없습니다',
-    remainder: '이전에 받지 못한 자재입니다',
   },
   waiting: {
     title: '받을 자재',
@@ -56,7 +55,6 @@ export const shopfloorReceipt = {
     moreItems: (count: number) => `외 ${String(count)}종`,
     lotCount: (count: number) => `${String(count)}개`,
     open: (no: string) => `${no} 수령`,
-    daysAgo: (days: number) => `${String(days)}일 지남`,
     groupCount: (count: number) => `${String(count)}건`,
     partial: '수령 부족',
     transferFrom: (code: string) => `${code} 재고 이동`.trim(),
@@ -91,6 +89,7 @@ export const shopfloorReceipt = {
     done: '확인 완료',
     pending: '확인 전',
     openItem: (item: string) => `${item} 수령 수량 보기`,
+    now: (qty: string) => `이번 ${qty}`,
     confirmed: (itemCode: string) => `${itemCode} 확인했습니다`,
     other: '이 출고의 자재가 아닙니다',
     short: (qty: string) => `${qty} 부족합니다`,

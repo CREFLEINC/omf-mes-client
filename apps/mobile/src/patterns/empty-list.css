@@ -1,0 +1,20 @@
+.empty-list {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3, 12px);
+  box-sizing: border-box;
+  min-height: 60dvh;
+  padding: var(--space-4, 16px) var(--space-6, 24px);
+  color: var(--on-surface-muted);
+}
+
+.empty-list > p {
+  margin: 0;
+  color: var(--on-surface);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 24px;
+  text-align: center;
+}

@@ -1,13 +1,13 @@
-import { AlertBanner, Icon } from '@crefle/web-ui';
+import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 
 import { Button } from '../../patterns/button';
+import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { formatPackQty } from '../../patterns/package-qty';
-import { plantToday } from '../../patterns/plant-time';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { planHeadOf } from '../production-issue/model';
 import { destinationOf, groupOrdersByDue, type OrderGroup } from './order-groups';
@@ -40,7 +40,6 @@ export const PickingOrderList = ({
   const list = orders.data ?? [];
   const workable = list.filter((order) => order.stockAvailable !== false);
   const noStock = list.filter((order) => order.stockAvailable === false);
-  const noStockUrgent = noStock.filter((order) => order.urgent === true).length;
 
   return (
     <section className="picking-out__section">
@@ -60,11 +59,16 @@ export const PickingOrderList = ({
       {orders.isError ? (
         <FailureBanner variant="error" title={failureText(orders.error, t.orders.loadFailed)} />
       ) : null}
-      {orders.isSuccess && list.length === 0 ? (
-        <AlertBanner variant="info" title={t.orders.none} />
-      ) : null}
-      {noStock.length > 0 && workable.length === 0 ? (
-        <AlertBanner variant="info" title={t.orders.noneWorkable} />
+      {orders.isSuccess && workable.length === 0 ? (
+        <EmptyList
+          text={
+            orders.isFetching
+              ? t.orders.loading
+              : noStock.length === 0
+                ? t.orders.none
+                : t.orders.noneWorkable
+          }
+        />
       ) : null}
       {workable.length === 0 ? null : <OrderTable orders={workable} onChoose={onChoose} />}
       {noStock.length === 0 ? null : (
@@ -78,11 +82,6 @@ export const PickingOrderList = ({
         >
           <Icon name={noStockOpen ? 'expand_less' : 'expand_more'} size={20} />
           {t.orders.noStockToggle(noStock.length, noStockOpen)}
-          {noStockUrgent === 0 ? null : (
-            <strong className="pick-table__group-urgent pick-table__fold-urgent">
-              {t.orders.urgentCount(noStockUrgent)}
-            </strong>
-          )}
         </button>
       )}
       {noStockOpen && noStock.length > 0 ? (
@@ -99,7 +98,7 @@ interface OrderTableProps {
 }
 
 const OrderTable = ({ orders, noStock = false, onChoose }: OrderTableProps) => {
-  const groups = groupOrdersByDue(orders, plantToday());
+  const groups = groupOrdersByDue(orders);
   const firstNoOf = new Map<string, number>();
   groups.reduce((before, group) => {
     firstNoOf.set(group.key, before);
@@ -139,20 +138,8 @@ const OrderTable = ({ orders, noStock = false, onChoose }: OrderTableProps) => {
               <tr className="pick-table__group">
                 <th scope="rowgroup" colSpan={5}>
                   <span className="pick-table__group-head">
-                    <span>
-                      {group.isUrgent ? (
-                        <strong className="pick-table__group-urgent">
-                          {messages.common.urgent}
-                        </strong>
-                      ) : null}
-                      {head.title}
-                    </span>
+                    <span>{head.title}</span>
                     <span className="pick-table__group-meta">
-                      {group.daysLate === 0 ? null : (
-                        <span className="pick-table__group-late">
-                          {t.orders.daysLate(group.daysLate)}
-                        </span>
-                      )}
                       {head.span === null ? null : <span>{head.span}</span>}
                       <span>{t.orders.groupCount(group.orders.length)}</span>
                     </span>

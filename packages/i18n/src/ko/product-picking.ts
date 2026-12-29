@@ -10,9 +10,7 @@ export const productPicking = {
     loading: '오늘 출하 요청서를 불러오는 중입니다',
     loadFailed: '오늘 출하 요청서를 확인할 수 없습니다',
     dropped: '선택한 요청서가 오늘 출하 요청서에서 제외되었습니다',
-    none: '오늘 이 기기에서 피킹할 출하 요청서가 없습니다',
-    scopeHidden:
-      '출하 완료된 요청서, OQC 합격 전이라 피킹할 LOT 이 없는 요청서, 이 기기 공장 창고 라인이 없는 요청서는 표시되지 않습니다',
+    none: '오늘 피킹할 출하 요청서가 없습니다',
     cutOff: (count: number) => `요청서가 많아 ${count.toLocaleString('ko-KR')}건만 조회되었습니다`,
     otherPlantLines: (count: number) => `다른 공장 창고 라인 ${String(count)}`,
     otherWarehouseLines: (count: number) => `다른 창고 라인 ${String(count)}`,
@@ -28,11 +26,7 @@ export const productPicking = {
   request: {
     no: '요청서 번호',
     customer: '고객',
-    salesOrder: '수주',
-    shipDate: '출하 예정',
-    none: '없음',
     showCode: '요청서 코드 보기',
-    noBusinessUnit: '사업부 미지정',
   },
   warehouse: {
     tag: (warehouse: string, plant: string) => `${warehouse} (${plant})`,
@@ -67,6 +61,7 @@ export const productPicking = {
     portion: (warehouse: string, location: string | null) =>
       location === null ? warehouse : `${warehouse}, ${location}`,
     staging: '적치 대기',
+    whole: '창고 전체',
     oqcResult: (round: number, at: string) => `OQC ${String(round)}차 결과, ${at}`,
     replace: '교체',
     replaced: '교체됨',

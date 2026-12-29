@@ -1,4 +1,4 @@
-import { daysSince, toPlantParts } from '../../patterns/plant-time';
+import { toPlantParts } from '../../patterns/plant-time';
 import type { UnfinishedTransfer } from '../stock-transfer/queries';
 import type { GoodsIssue } from './receipt';
 
@@ -9,7 +9,6 @@ export type WaitingEntry = { key: string; at: string } & (
 
 export interface WaitingGroup<Entry> {
   day: string | null;
-  daysAgo: number;
   entries: Entry[];
 }
 
@@ -37,7 +36,6 @@ const timeOf = (at: string): number => Date.parse(at);
 
 export const groupWaitingByDay = <Entry extends { at: string }>(
   entries: readonly Entry[],
-  today: string,
 ): WaitingGroup<Entry>[] => {
   const groups = new Map<string, WaitingGroup<Entry>>();
   const oldestFirst = [...entries].sort((a, b) => timeOf(a.at) - timeOf(b.at));
@@ -49,7 +47,6 @@ export const groupWaitingByDay = <Entry extends { at: string }>(
     if (found === undefined) {
       groups.set(day ?? '', {
         day,
-        daysAgo: day === null ? 0 : daysSince(day, today),
         entries: [entry],
       });
     } else {

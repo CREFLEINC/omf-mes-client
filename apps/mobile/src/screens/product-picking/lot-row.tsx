@@ -2,7 +2,7 @@ import { AlertBanner, Chip, IconButton, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
 import { Button } from '../../patterns/button';
-import { locationNameOrCode } from '../../patterns/location-label';
+import { formatPackQty } from '../../patterns/package-qty';
 import { plantClock } from '../../patterns/plant-time';
 import {
   canReplace,
@@ -12,6 +12,8 @@ import {
   type ShipmentLotUnpickRecord,
   type ShipmentRequestLot,
 } from './picking';
+
+import { portionPlaceOf } from './places';
 
 const t = messages.productPicking;
 
@@ -23,14 +25,6 @@ export interface CodeFieldState {
   saving: boolean;
   failed: boolean;
 }
-
-const portionPlaceOf = (portion: ShipmentRequestLot['portions'][number]): string | null =>
-  portion.locationSystemRoleCode === STAGING || portion.locationCode === null
-    ? null
-    : locationNameOrCode({
-        locationCode: portion.locationCode,
-        aliasName: portion.locationAliasName,
-      });
 
 interface LotRowProps {
   lot: ShipmentRequestLot;
@@ -68,18 +62,23 @@ export const LotRow = ({
           {lot.lotNo}
         </strong>
         {status === null ? null : <Chip status={oqcTone(status)}>{t.oqc[status]}</Chip>}
-        <span className="picking-lot__qty">{t.lot.qty(String(lot.pickedQty), uom)}</span>
+        <span className="picking-lot__qty">{t.lot.qty(formatPackQty(lot.pickedQty), uom)}</span>
       </div>
 
       {lot.portions.length === 0 ? null : (
         <ul className="picking-lot__portions">
           {lot.portions.map((portion) => (
             <li key={`${String(portion.warehouseId)}-${String(portion.locationId)}`}>
-              <span>{t.lot.portion(portion.warehouseName, portionPlaceOf(portion))}</span>
+              <span>
+                {t.lot.portion(
+                  portion.warehouseName,
+                  portion.locationSystemRoleCode === STAGING ? null : portionPlaceOf(portion),
+                )}
+              </span>
               {portion.locationSystemRoleCode === STAGING ? (
                 <Chip status="warning">{t.lot.staging}</Chip>
               ) : null}
-              <span>{String(portion.qty)}</span>
+              <span>{formatPackQty(portion.qty)}</span>
             </li>
           ))}
         </ul>
@@ -87,7 +86,7 @@ export const LotRow = ({
 
       {otherWarehouseQty === undefined || otherWarehouseQty <= 0 ? null : (
         <p className="picking__note picking-lot__split">
-          {t.picked.otherWarehouseLeft(String(otherWarehouseQty), uom)}
+          {t.picked.otherWarehouseLeft(formatPackQty(otherWarehouseQty), uom)}
         </p>
       )}
 
@@ -183,7 +182,7 @@ export const ReplacedRow = ({ lot, uom }: { lot: ShipmentRequestLot; uom: string
         {lot.lotNo}
       </strong>
       <Chip status="idle">{t.lot.replaced}</Chip>
-      <span className="picking-lot__qty">{t.lot.qty(String(lot.pickedQty), uom)}</span>
+      <span className="picking-lot__qty">{t.lot.qty(formatPackQty(lot.pickedQty), uom)}</span>
     </div>
     {lot.replacement === null ? null : (
       <p className="picking__note">
@@ -204,7 +203,7 @@ export const UnpickedRow = ({ lot, uom }: { lot: ShipmentLotUnpickRecord; uom: s
         {lot.lotNo}
       </strong>
       <Chip status="idle">{t.lot.unpicked}</Chip>
-      <span className="picking-lot__qty">{t.lot.qty(String(lot.pickedQty), uom)}</span>
+      <span className="picking-lot__qty">{t.lot.qty(formatPackQty(lot.pickedQty), uom)}</span>
     </div>
     <p className="picking__note">
       {t.lot.unpickedDetail(

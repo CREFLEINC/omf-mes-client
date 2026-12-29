@@ -896,7 +896,7 @@ describe('자재 출고·피킹 화면', () => {
     expect(late.closest('tr')?.querySelector('.pick-table__no')?.textContent).toBe('2');
   });
 
-  it('도착 기한이 지난 요청 묶음에는 지난 날수를 보이고, 기한이 남은 묶음에는 보이지 않는다', async () => {
+  it('도착 기한이 이른 요청부터 보이고 긴급과 지난 날수는 표시하지 않는다', async () => {
     const DAY_MS = 86_400_000;
     mount({
       orders: [
@@ -909,6 +909,7 @@ describe('자재 출고·피킹 화면', () => {
         order({
           pickingOrderId: 8,
           pickingOrderNo: 'PK-OVERDUE',
+          urgent: true,
           requiredAt: new Date(Date.now() - 2 * DAY_MS).toISOString(),
         }),
       ],
@@ -918,8 +919,7 @@ describe('자재 출고·피킹 화면', () => {
     const ahead = screen.getByRole('button', { name: /PK-AHEAD/ });
 
     expect(overdue.compareDocumentPosition(ahead) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(overdue.closest('tbody')).toHaveTextContent(t.orders.daysLate(2));
-    expect(ahead.closest('tbody')?.querySelector('.pick-table__group-late')).toBeNull();
+    expect(overdue.closest('tbody')).not.toHaveTextContent(/긴급|지남/);
   });
 
   it('같은 품목이 여러 LOT 에 나뉘어 있으면 카드 수량은 품목 합계로 보인다', async () => {
@@ -1004,7 +1004,7 @@ describe('자재 출고·피킹 화면', () => {
     expect(row.querySelector('.pick-table__num')?.textContent).toBe('250EA');
   });
 
-  it('받을 생산라인이 있으면 도착에 창고 · 작업지시 대신 라인 코드를 보인다', async () => {
+  it('받을 생산라인이 있으면 도착에 창고 · 작업지시 대신 라인 이름을 보인다', async () => {
     mount({
       orders: [
         order({
@@ -1045,8 +1045,8 @@ describe('자재 출고·피킹 화면', () => {
         .closest('tr')
         ?.querySelector('.pick-table__to')?.textContent;
 
-    expect(await toOf('PK-2026-000077')).toBe('OP3');
-    expect(await toOf('PK-2026-000078')).toBe('INJ-07');
+    expect(await toOf('PK-2026-000077')).toBe('SD-51x');
+    expect(await toOf('PK-2026-000078')).toBe('사출 7호');
   });
 
   it('수량을 숫자판으로 넣는다', async () => {
@@ -1074,7 +1074,8 @@ describe('자재 출고·피킹 화면', () => {
       lines: [line({ expiryDate: null, manufacturedAt: '2026-07-31T09:00:00+09:00' })],
     });
     await chooseOrder(user);
-    await user.click(screen.getByRole('button', { name: /ABC-123/ }));
+    await user.type(await screen.findByLabelText(/LOT 번호/), LOT_NO);
+    await user.keyboard('{Enter}');
 
     expect(await screen.findByText(/제조 2026-07-31/)).toBeTruthy();
   });
@@ -2802,6 +2803,28 @@ describe('소포장 확인', () => {
     expect(mounted.issues).toHaveLength(0);
   });
 
+  it('다 채운 품목을 누르면 피킹한 LOT 과 수량을 보이고 다시 누르면 접는다', async () => {
+    const user = userEvent.setup();
+    mount({
+      lines: [
+        bagLine([
+          bag(1, { lotNo: 'BAG-1', qty: 50, splitFromLot: null }),
+          bag(2, { lotNo: 'BAG-2', qty: 25, splitFromLot: null }),
+        ]),
+      ],
+    });
+    await user.click(await screen.findByRole('button', { name: /PK-2026-000077/ }));
+    const item = await screen.findByRole('button', { name: /ABC-123/, expanded: false });
+    expect(screen.queryByText('BAG-1')).toBeNull();
+
+    await user.click(item);
+    expect(screen.getByText('BAG-1').closest('tr')).toHaveTextContent(/50$/);
+    expect(screen.getByText('BAG-2').closest('tr')).toHaveTextContent(/25$/);
+
+    await user.click(item);
+    expect(screen.queryByText('BAG-1')).toBeNull();
+  });
+
   it('피킹 취소 창은 긴 LOT 번호를 라벨의 짧은 번호로 보이고 번호 전체를 함께 둔다', async () => {
     const user = userEvent.setup();
     const first = 'M00000120261216000105SYN0000000001';
@@ -2941,13 +2964,14 @@ describe('소포장 확인', () => {
 });
 
 describe('카드 상태 띠', () => {
-  it('스캔 전에는 다음 품목과 스캔 안내를 보이고 수량 단추를 잠근다', async () => {
+  it('스캔 전에는 다음 품목만 보이고 LOT 과 안내문은 보이지 않는다', async () => {
     const user = userEvent.setup();
     mount({ lines: [line(), secondLine()] });
     await chooseOrder(user);
 
     const card = await screen.findByRole('region', { name: '지금 피킹하는 라인' });
-    expect(within(card).getByRole('status')).toHaveTextContent('자재 라벨을 스캔해 주세요');
+    expect(within(card).queryByRole('status')).toBeNull();
+    expect(card).not.toHaveTextContent(LOT_NO);
     expect(within(card).getByText('ABC-123')).toBeTruthy();
     expect(within(card).getByRole('button', { name: '수량 1 증가' })).toBeDisabled();
     expect(within(card).queryByLabelText(/출고 수량/)).toBeNull();

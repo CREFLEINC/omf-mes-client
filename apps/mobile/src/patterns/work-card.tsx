@@ -39,43 +39,43 @@ export const WorkCard = ({
   cardRef,
 }: {
   label: string;
-  status: WorkStatus;
+  status: WorkStatus | null;
   item: WorkCardItem | null;
   action?: ReactNode;
   children?: ReactNode;
   cardRef?: Ref<HTMLElement>;
 }) => (
   <section className="work-card" aria-label={label} ref={cardRef}>
-    <div
-      className="work-card__status"
-      data-tone={status.tone}
-      role={status.tone === 'error' ? 'alert' : 'status'}
-    >
-      <Icon name={STATUS_ICON[status.tone]} size={20} />
-      <div className="work-card__status-text">
-        <strong>{status.title}</strong>
-        {status.details?.map((detail) =>
-          detail === null ? null : <span key={detail}>{detail}</span>,
-        )}
+    {status === null ? null : (
+      <div
+        className="work-card__status"
+        data-tone={status.tone}
+        role={status.tone === 'error' ? 'alert' : 'status'}
+      >
+        <Icon name={STATUS_ICON[status.tone]} size={20} />
+        <div className="work-card__status-text">
+          <strong>{status.title}</strong>
+          {status.details?.map((detail) =>
+            detail === null ? null : <span key={detail}>{detail}</span>,
+          )}
+        </div>
+        {action}
       </div>
-      {action}
-    </div>
+    )}
     {item === null ? (
       children
     ) : (
       <div className="work-card__body">
         <p className="work-card__head">
           <strong className="work-card__code">{item.code}</strong>
+          {item.pack === null || item.pack === undefined ? null : (
+            <span className="work-card__pack">{item.pack}</span>
+          )}
           {item.place === null || item.place === undefined ? null : (
             <span className="work-card__place">{item.place}</span>
           )}
         </p>
-        <div className="work-card__sub">
-          <FitName className="work-card__name" text={item.name} min={11} lines={1} />
-          {item.pack === null || item.pack === undefined ? null : (
-            <span className="work-card__pack">{item.pack}</span>
-          )}
-        </div>
+        <FitName className="work-card__name" text={item.name} min={11} lines={1} plain />
         {children}
       </div>
     )}

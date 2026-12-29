@@ -9,6 +9,7 @@ import { Button } from '../../patterns/button';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
+import { RefreshBar } from '../../patterns/empty-list';
 import { fillAboveBarRef } from '../../patterns/fill-height';
 import { useBackStep } from '../../patterns/back-step';
 import { LOT_HOLD_REASON, useCodeValues } from '../../patterns/code-values';
@@ -1766,8 +1767,10 @@ export const MaterialPickingScreen = () => {
   }
 
   if (orderId === null) {
+    const isEmpty = orders.isSuccess && orders.data.every((each) => each.stockAvailable === false);
+
     return (
-      <div className="picking-out">
+      <div className={isEmpty ? 'picking-out with-bottom-action-bar' : 'picking-out'}>
         <WorkResult result={workResult} />
         <PickingOrderList
           orders={orders}
@@ -1788,6 +1791,9 @@ export const MaterialPickingScreen = () => {
             />
           }
         />
+        {isEmpty ? (
+          <RefreshBar refreshing={orders.isFetching} onRefresh={() => void orders.refetch()} />
+        ) : null}
       </div>
     );
   }
@@ -2084,7 +2090,7 @@ export const MaterialPickingScreen = () => {
     setQty(next === 0 ? '' : formatPackQty(next));
   };
   const cardFacts =
-    cardLine === null
+    cardLine === null || !entering
       ? []
       : [
           cardLine.expiryDate !== null && cardLine.expiryDate !== undefined
@@ -2157,7 +2163,7 @@ export const MaterialPickingScreen = () => {
       ],
     };
   };
-  const cardStatus = (): WorkStatus => {
+  const cardStatus = (): WorkStatus | null => {
     const settled = settledStatus();
     if (scanNotice !== null) return { tone: 'error', title: scanNotice, details: [bagNotice] };
     if (pickSaveFailed) return { tone: 'error', title: t.saveFailed, details: [bagNotice] };
@@ -2189,11 +2195,11 @@ export const MaterialPickingScreen = () => {
     }
     if (scanned !== null && scannedLot.isFetching) return { tone: 'idle', title: t.scan.checking };
     if (problem === 'held') return { tone: 'warning', title: t.lines.held };
-    if (settled !== null) return settled;
-    return { tone: 'idle', title: t.scan.placeholder };
+    return settled;
   };
   const status = cardStatus();
-  const cardShown = cardLine !== null || status.tone !== 'idle' || waitingScans.length > 0;
+  const cardShown =
+    cardLine !== null || (status !== null && status.tone !== 'idle') || waitingScans.length > 0;
   const wrongItem =
     scanNotice === null || foundLot === null ? undefined : itemLabels.get(foundLot.itemId);
   const cardPack =
@@ -2265,6 +2271,12 @@ export const MaterialPickingScreen = () => {
                 }
           }
         >
+          {!entering || cardLine === null || wrongItem !== undefined ? null : (
+            <p className="pick-card__lot">
+              <span>{foundLot.lotNo}</span>
+              <LotUnit unit={unitOf({ lotNo: foundLot.lotNo, itemId: cardLine.itemId })} />
+            </p>
+          )}
           {wrongItem !== undefined ? (
             <ScannedItem code={wrongItem.itemCode} name={wrongItem.itemName} />
           ) : cardRow === null ? null : (
@@ -2319,16 +2331,6 @@ export const MaterialPickingScreen = () => {
               ].map((fact) => (
                 <span key={fact}>{fact}</span>
               ))}
-              {entering ? (
-                <span className="pick-card__lot">
-                  <span>{foundLot.lotNo}</span>
-                  <LotUnit unit={unitOf({ lotNo: foundLot.lotNo, itemId: cardLine.itemId })} />
-                </span>
-              ) : cardLine.lotNo ? (
-                <span className="pick-card__lot">
-                  <span data-full-lot={cardLine.lotNo}>{cardLine.lotNo}</span>
-                </span>
-              ) : null}
               {!entering || stockNow === null ? null : (
                 <span className="pick-card__stock">
                   <span>{t.pack.stockLabel}</span>{' '}
@@ -2405,7 +2407,13 @@ export const MaterialPickingScreen = () => {
             focusKey={cardRow?.key ?? null}
             busy={busy}
             cancelLocked={unpickLocked}
-            cancellable={(row) => bagsOf(row).length > 0}
+            lotsOf={(row) =>
+              bagsOf(row).map((bag) => ({
+                key: bag.key,
+                lotNo: bag.lot.lotNo,
+                qty: t.pack.qty(formatPackQty(bag.qty), uomTextOf(bag.line)),
+              }))
+            }
             progressOf={rowProgressOf}
             labelOf={lineItemLabel}
             placeOf={placeNameOf}

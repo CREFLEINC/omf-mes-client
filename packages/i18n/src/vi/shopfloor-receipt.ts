@@ -48,7 +48,6 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     destinationUnknown:
       'Không xác nhận được vị trí đến. Không phải do kết nối, hãy báo người phụ trách.',
     empty: 'Phiếu xuất kho này không có dòng nào',
-    remainder: 'Vật tư chưa nhận lần trước',
   },
   waiting: {
     title: 'Vật tư cần nhận',
@@ -59,7 +58,6 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     moreItems: (count: number) => `+${String(count)} mã`,
     lotCount: (count: number) => `${String(count)}`,
     open: (no: string) => `Nhận ${no}`,
-    daysAgo: (days: number) => `Đã ${String(days)} ngày`,
     groupCount: (count: number) => `${String(count)} phiếu`,
     partial: 'Nhận thiếu',
     transferFrom: (code: string) => `Chuyển từ ${code}`.trim(),
@@ -94,6 +92,7 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     done: 'Đã xác nhận',
     pending: 'Chưa xác nhận',
     openItem: (item: string) => `Xem số lượng nhận của ${item}`,
+    now: (qty: string) => `Lần này ${qty}`,
     confirmed: (itemCode: string) => `Đã xác nhận ${itemCode}`,
     other: 'Vật tư này không thuộc phiếu xuất này',
     short: (qty: string) => `Thiếu ${qty}`,

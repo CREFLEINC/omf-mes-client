@@ -1,4 +1,5 @@
 import type { components } from '@omf-mes/api-client';
+import { messages } from '@omf-mes/i18n';
 
 import { locationNameOrCode } from '../../patterns/location-label';
 
@@ -40,6 +41,22 @@ const placeNameOf = (row: PlaceBalance): string =>
         locationName: row.locationName,
         aliasName: row.locationAliasName,
       });
+
+type LotPortion = components['schemas']['ShipmentRequestLot']['portions'][number];
+
+export const portionPlaceOf = (portion: LotPortion): string | null => {
+  if (portion.locationSystemRoleCode === 'PUTAWAY_STAGING')
+    return messages.productPicking.lot.staging;
+  if (portion.locationSystemRoleCode === 'WAREHOUSE_WHOLE')
+    return messages.productPicking.lot.whole;
+
+  return portion.locationCode === null || portion.locationCode === undefined
+    ? null
+    : locationNameOrCode({
+        locationCode: portion.locationCode,
+        aliasName: portion.locationAliasName,
+      });
+};
 
 const oldestFirst = (left: PlaceBalance, right: PlaceBalance): number => {
   if (left.lotCreatedAt !== right.lotCreatedAt) {

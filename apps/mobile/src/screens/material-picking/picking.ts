@@ -508,8 +508,6 @@ export const packageNotesOf = (
         ? messages.packageFit.cartPicking(load)
         : messages.packageFit.cartPickingNeed(load, format(line.requiredQty), uom),
     );
-  } else if (line.requiredQty != null && line.packageQty != null) {
-    notes.push(messages.packageFit.picking(format(line.packageQty), format(line.requiredQty), uom));
   }
   const split = lotBag === null ? null : bagSplitOf(line.plannedQty, lotBag);
   if (

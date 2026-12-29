@@ -1,11 +1,11 @@
 import type { ManagedWarehouse } from '@omf-mes/api-client';
-import { Icon } from '@crefle/web-ui';
+import { Icon, IconButton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef } from 'react';
 
 import { fillAboveBarRef, fillHeightRef } from '../../patterns/fill-height';
 import { FitName } from '../../patterns/fit-name';
-import { ProgressText } from '../../patterns/work-card';
+import { formatPackQty } from '../../patterns/package-qty';
 import {
   activeLots,
   hasRemaining,
@@ -32,6 +32,7 @@ export interface LineTallyProps {
   currentLineId: number | null;
   warnedLineId: number | null;
   focusKey: number | null;
+  onShowCode: () => void;
   onOpen: (lineId: number) => void;
 }
 
@@ -76,6 +77,7 @@ export const LineTally = ({
   currentLineId,
   warnedLineId,
   focusKey,
+  onShowCode,
   onOpen,
 }: LineTallyProps) => {
   const tableRef = useRef<HTMLTableElement>(null);
@@ -120,18 +122,19 @@ export const LineTally = ({
       <h2 className="picking-tally__title">
         <span>{t.title}</span>
         <span className="picking-tally__progress">{t.progress(doneCount, mine.length)}</span>
+        <IconButton
+          icon="qr_code_2"
+          size="md"
+          className="picking-tally__qr"
+          aria-label={messages.productPicking.request.showCode}
+          onClick={onShowCode}
+        />
       </h2>
       <div
         className="list-box picking-tally__box"
         ref={fillAboveBar ? fillAboveBarRef : fillHeightRef}
       >
         <table ref={tableRef} className="picking-tally__table">
-          <colgroup>
-            <col className="picking-tally__col-place" />
-            <col />
-            <col className="picking-tally__col-qty" />
-            <col className="picking-tally__col-done" />
-          </colgroup>
           <thead>
             <tr>
               <th scope="col">{t.columns.place}</th>
@@ -156,12 +159,18 @@ export const LineTally = ({
               const itemText = (
                 <>
                   <span className="picking-tally__code">
-                    <FitName text={item.itemCode} min={11} lines={1} whole />
+                    <FitName text={item.itemCode} min={11} lines={1} />
                     {rejected === 0 ? null : (
                       <span className="picking-tally__rejected">{t.rejected(rejected)}</span>
                     )}
                   </span>
-                  <span className="picking-tally__name">{item.itemName}</span>
+                  <FitName
+                    className="picking-tally__name"
+                    text={item.itemName}
+                    min={10}
+                    lines={1}
+                    plain
+                  />
                 </>
               );
 
@@ -191,13 +200,10 @@ export const LineTally = ({
                     )}
                   </td>
                   <td className="picking-tally__num">
-                    <ProgressText
-                      progress={{
-                        done: String(tiles.picked),
-                        total: String(tiles.target),
-                        unitName: uomOf(line.uomId),
-                      }}
-                    />
+                    <span>{formatPackQty(tiles.picked)}</span>
+                    <small>
+                      /{formatPackQty(tiles.target)} {uomOf(line.uomId)}
+                    </small>
                   </td>
                   <td className="picking-tally__done">
                     {isDone ? <Icon name="check" size={20} label={t.columns.done} /> : null}

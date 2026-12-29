@@ -72,36 +72,31 @@
 }
 
 .work-card__code {
-  min-width: 0;
+  flex: 1 0 auto;
+  max-width: 100%;
   overflow-wrap: anywhere;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 28px;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 22px;
 }
 
 .work-card__place,
 .work-card__pack {
-  flex: none;
-  max-width: 45%;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
   color: var(--on-surface-muted);
   font-size: 13px;
   line-height: 18px;
   text-align: end;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
-.work-card__sub {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2, 8px);
-  min-height: 24px;
-  margin-block-end: var(--space-2, 8px);
-}
-
 .work-card__name {
-  flex: 1 1 0;
-  min-width: 0;
+  display: block;
+  margin-block-end: var(--space-2, 8px);
   overflow: hidden;
   font-size: 15px;
   line-height: 22px;
@@ -116,6 +111,10 @@
   min-height: 50px;
   font-size: 15px;
   line-height: 22px;
+}
+
+.work-card > .work-card__scanned {
+  padding-inline: var(--space-3, 12px);
 }
 
 .work-card__scanned > :first-child {
@@ -254,14 +253,11 @@
 
 .work-card__reason {
   box-sizing: border-box;
-  min-height: 114px;
-}
-
-.work-card__reason {
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: var(--space-1, 4px);
+  min-height: 114px;
   padding: var(--space-2, 8px) var(--space-3, 12px);
   font-size: 13px;
   line-height: 18px;

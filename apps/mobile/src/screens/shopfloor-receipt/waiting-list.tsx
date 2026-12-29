@@ -5,7 +5,7 @@ import { Button } from '../../patterns/button';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { useItemLabels } from '../../patterns/masters';
-import { plantShortDateTime, plantToday } from '../../patterns/plant-time';
+import { plantShortDateTime } from '../../patterns/plant-time';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { planHeadOf } from '../production-issue/model';
 import type { UnfinishedTransfer, useUnfinishedTransfers } from '../stock-transfer/queries';
@@ -14,8 +14,6 @@ import { groupWaitingByDay, waitingEntriesOf, type WaitingEntry } from './waitin
 import '../../patterns/list-box.css';
 
 const t = messages.shopfloorReceipt.waiting;
-
-const LATE_FROM_DAYS = 2;
 
 export const WaitingIssueList = ({
   warehouseId,
@@ -46,7 +44,7 @@ export const WaitingIssueList = ({
   );
   const loading = waiting.isPending || arrivals?.isPending === true;
   const error = waiting.error ?? arrivals?.error ?? null;
-  const groups = groupWaitingByDay(list, plantToday());
+  const groups = groupWaitingByDay(list);
   const firstNoOf = new Map<string | null, number>();
   groups.reduce((before, group) => {
     firstNoOf.set(group.day, before);
@@ -136,11 +134,6 @@ export const WaitingIssueList = ({
                             : planHeadOf({ day: group.day, shift: null }).title}
                         </span>
                         <span className="shopfloor-receipt__group-meta">
-                          {group.daysAgo < LATE_FROM_DAYS ? null : (
-                            <span className="shopfloor-receipt__group-late">
-                              {t.daysAgo(group.daysAgo)}
-                            </span>
-                          )}
                           <span>{t.groupCount(group.entries.length)}</span>
                         </span>
                       </span>

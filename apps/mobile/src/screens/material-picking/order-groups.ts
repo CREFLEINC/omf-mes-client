@@ -1,6 +1,7 @@
-import { demandLineCodes } from '@omf-mes/api-client';
+import { demandLines } from '@omf-mes/api-client';
+import { masterName } from '@omf-mes/i18n';
 
-import { daysSince, toPlantParts } from '../../patterns/plant-time';
+import { toPlantParts } from '../../patterns/plant-time';
 import type { PickingOrder } from './picking';
 
 export type PlannedShift = NonNullable<PickingOrder['plannedShift']>;
@@ -8,18 +9,19 @@ export type PlannedShift = NonNullable<PickingOrder['plannedShift']>;
 export interface OrderGroup {
   key: string;
   day: string | null;
-  daysLate: number;
-  isUrgent: boolean;
   shift: PlannedShift | null;
   orders: PickingOrder[];
 }
 
 export const NOT_SET = '—';
 
+const lineNameOf = (line: { lineName: string; nameVi: string | null }): string =>
+  masterName(line, line.lineName);
+
 export const destinationOf = (order: PickingOrder, toWorkOrder: string): string => {
-  if (order.productionLine) return order.productionLine.lineCode;
-  const [lineCode, ...otherLines] = demandLineCodes(order.demandWorkOrders);
-  if (lineCode !== undefined && otherLines.length === 0) return lineCode;
+  if (order.productionLine) return lineNameOf(order.productionLine);
+  const [line, ...otherLines] = demandLines(order.demandWorkOrders);
+  if (line !== undefined && otherLines.length === 0) return lineNameOf(line);
   if (order.toWarehouse) return order.toWarehouse.warehouseCode;
   if (order.toWarehouse === null && order.workOrderNo) return toWorkOrder;
   return NOT_SET;
@@ -46,23 +48,19 @@ const byStart = (a: PickingOrder, b: PickingOrder): number =>
   a.pickingOrderId - b.pickingOrderId;
 
 const byGroup = (a: OrderGroup, b: OrderGroup): number =>
-  Number(b.isUrgent) - Number(a.isUrgent) ||
-  nullsLast(a.day, b.day) ||
-  nullsLast(a.shift?.startTime, b.shift?.startTime);
+  nullsLast(a.day, b.day) || nullsLast(a.shift?.startTime, b.shift?.startTime);
 
-export const groupOrdersByDue = (orders: readonly PickingOrder[], today: string): OrderGroup[] => {
+export const groupOrdersByDue = (orders: readonly PickingOrder[]): OrderGroup[] => {
   const groups = new Map<string, OrderGroup>();
 
   for (const order of [...orders].sort(byStart)) {
     const day = dueDayOf(order);
     const shift = order.plannedShift ?? null;
-    const isUrgent = order.urgent === true;
-    const key = `${isUrgent ? 'urgent' : ''}|${day ?? ''}|${shift === null ? '' : String(shift.shiftId)}`;
+    const key = `${day ?? ''}|${shift === null ? '' : String(shift.shiftId)}`;
     const found = groups.get(key);
 
     if (found === undefined) {
-      const daysLate = day === null ? 0 : daysSince(day, today);
-      groups.set(key, { key, day, daysLate, isUrgent, shift, orders: [order] });
+      groups.set(key, { key, day, shift, orders: [order] });
     } else {
       found.orders.push(order);
     }

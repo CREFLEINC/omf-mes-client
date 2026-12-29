@@ -62,12 +62,21 @@
 
 .picking-tally__title {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2, 8px);
   margin: 0;
   font-size: 15px;
   font-weight: 700;
   line-height: 20px;
+}
+
+.picking-tally__title > :first-child {
+  flex: 1 1 auto;
+}
+
+.picking-tally__qr {
+  flex: none;
+  margin-block: -6px;
 }
 
 .picking-tally__progress {
@@ -83,20 +92,12 @@
 .picking-tally__table {
   width: 100%;
   border-collapse: collapse;
-  table-layout: fixed;
   font: var(--type-body-sm);
 }
 
-.picking-tally__col-place {
-  width: 88px;
-}
-
-.picking-tally__col-qty {
-  width: 92px;
-}
-
-.picking-tally__col-done {
-  width: 34px;
+.picking-tally__table .picking-tally__item {
+  width: 100%;
+  max-width: 0;
 }
 
 .picking-tally__table thead th {
@@ -133,6 +134,7 @@
 }
 
 .picking-tally__table .picking-tally__num {
+  white-space: nowrap;
   font-size: 14px;
   text-align: end;
   font-variant-numeric: tabular-nums;
@@ -142,13 +144,18 @@
   font-size: 12px;
 }
 
+.picking-tally__table td.picking-tally__num > * {
+  display: block;
+  line-height: 16px;
+}
+
 .picking-tally__num small {
   color: var(--on-surface-muted);
   font-size: 12px;
 }
 
-.picking-tally__table .picking-tally__done {
-  padding-inline: 0;
+.picking-tally__table tr > .picking-tally__done {
+  padding-inline: 4px 10px;
   color: var(--semantic-success-text);
   text-align: center;
 }
@@ -159,9 +166,10 @@
 
 .picking-tally__at {
   display: flex;
+  max-width: 84px;
   align-items: baseline;
   gap: 4px;
-  font-size: 14px;
+  font-size: 12px;
   line-height: 20px;
 }
 
@@ -185,6 +193,7 @@
   color: var(--on-surface-muted);
   font-size: 12px;
   line-height: 16px;
+  max-width: 84px;
   overflow-wrap: anywhere;
 }
 
@@ -217,9 +226,9 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 700;
-  line-height: 19px;
+  line-height: 16px;
 }
 
 .picking-tally__code > :first-child {
@@ -253,34 +262,6 @@
 .picking-tally__table tr[data-out-of-scope='true'] > td,
 .picking-tally__table tr[data-out-of-scope='true'] .picking-tally__name {
   color: var(--on-surface-muted);
-}
-
-.picking-request {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2, 8px);
-  color: var(--on-surface-muted);
-  font-size: 13px;
-  line-height: 20px;
-}
-
-.picking-request__facts {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.picking-request__facts > p:last-child {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: var(--space-2, 8px);
-}
-
-.picking-request__code {
-  flex: none;
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-sm);
-  background: var(--pda-field-surface);
 }
 
 .picking-sheet__title {

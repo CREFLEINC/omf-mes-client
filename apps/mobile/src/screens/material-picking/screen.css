@@ -150,7 +150,7 @@
 }
 
 .pick-table__col-to {
-  width: 64px;
+  width: 92px;
 }
 
 .pick-table__col-go {
@@ -217,20 +217,6 @@
   font-size: 12px;
 }
 
-.pick-table__group-late {
-  color: var(--semantic-error-text, var(--semantic-error));
-  font-weight: 700;
-}
-
-.pick-table__group-urgent {
-  margin-inline-end: var(--space-1, 4px);
-  padding: 1px 6px;
-  border-radius: var(--radius-sm, 4px);
-  background: var(--semantic-warning-container);
-  color: var(--on-semantic-warning-container);
-  font-weight: 700;
-}
-
 .pick-table__fold {
   display: flex;
   width: 100%;
@@ -244,11 +230,6 @@
   font: var(--type-label-lg);
   text-align: start;
   cursor: pointer;
-}
-
-.pick-table__fold-urgent {
-  margin-inline: auto 0;
-  font-size: 12px;
 }
 
 .list-box[data-no-stock='true'] .pick-table td {
@@ -330,8 +311,7 @@
 
 .pick-table__lead {
   display: flex;
-  align-items: baseline;
-  gap: 4px;
+  flex-direction: column;
   min-width: 0;
 }
 
@@ -344,7 +324,7 @@
 .pick-table td.pick-table__to {
   overflow: hidden;
   color: var(--on-surface-variant);
-  text-overflow: ellipsis;
+  white-space: normal;
 }
 
 .pick-table td.pick-table__go {
@@ -440,10 +420,14 @@
   margin-block-start: 6px;
 }
 
-.pick-card__lot {
-  display: inline-flex;
+.work-card p.pick-card__lot {
+  display: flex;
   gap: 4px;
   min-width: 0;
+  margin-block: -6px var(--space-2, 8px);
+  color: var(--on-surface-muted);
+  font-size: 12px;
+  line-height: 16px;
 }
 
 .pick-card__lot > :first-child {
@@ -620,16 +604,22 @@
   padding-inline-start: 1.2em;
 }
 
-.pick-table__col-place {
-  width: 88px;
-}
-
-.pick-table__col-left {
-  width: 78px;
-}
-
 .pick-table__col-cancel {
   width: 36px;
+}
+
+.pick-table--items {
+  table-layout: auto;
+}
+
+.pick-table--items td.pick-table__item {
+  width: 100%;
+  max-width: 0;
+}
+
+.pick-table--items[data-cancel='false'] :is(td, th):last-child:not([colspan]) {
+  width: 0;
+  padding: 0;
 }
 
 .pick-table__title {
@@ -667,8 +657,8 @@
   max-width: 100%;
   overflow: hidden;
   font-family: inherit;
-  font-size: 14px;
-  line-height: 19px;
+  font-size: 12px;
+  line-height: 16px;
   text-overflow: ellipsis;
 }
 
@@ -699,9 +689,10 @@
 
 .pick-table__at-name {
   display: flex;
+  max-width: 84px;
   align-items: baseline;
   gap: 4px;
-  font-size: 14px;
+  font-size: 12px;
   line-height: 20px;
 }
 
@@ -718,23 +709,49 @@
   font-size: 11px;
 }
 
-.pick-table--items td.pick-table__place > .pick-table__no-stock {
-  display: block;
-  color: var(--on-semantic-warning-container);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 14px;
-}
-
 .pick-table--items td.pick-table__num {
   font-size: 14px;
   line-height: 18px;
-  white-space: normal;
+  white-space: nowrap;
+}
+
+.pick-table--items .pick-table__num wbr {
+  display: none;
 }
 
 .pick-table--items td.pick-table__num small {
   margin: 0;
   font-size: 12px;
+}
+
+.pick-table__lots {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  color: var(--on-surface-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.pick-table--items .pick-table__lot-row > td {
+  height: auto;
+  padding: 6px 10px;
+  background: var(--surface);
+  color: var(--on-surface-variant);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: normal;
+}
+
+.pick-table__lot-row span {
+  overflow-wrap: anywhere;
+}
+
+.pick-table__lot-row strong {
+  float: inline-end;
+  color: var(--on-surface);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .pick-table--items td.pick-table__cancel {

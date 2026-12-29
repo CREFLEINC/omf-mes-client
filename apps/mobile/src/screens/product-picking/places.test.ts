@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { firstPlaceOf, pickStocksOf, placeNamesOf, type PlaceBalance } from './places';
+import {
+  firstPlaceOf,
+  pickStocksOf,
+  placeNamesOf,
+  type PlaceBalance,
+  portionPlaceOf,
+} from './places';
 
 const row = (overrides: Partial<PlaceBalance> = {}): PlaceBalance => ({
   lotId: 1,
@@ -55,5 +61,25 @@ describe('제품 피킹 위치', () => {
 
   it('별칭이 없으면 위치 이름이나 코드를 쓴다', () => {
     expect(placeNamesOf(pickStocksOf([row({ locationAliasName: null })]))).toEqual(['WH-A-01-01']);
+  });
+});
+
+describe('portionPlaceOf', () => {
+  const portion = {
+    warehouseId: 1,
+    warehouseCode: 'A',
+    warehouseName: '창고 A',
+    locationId: 9,
+    qty: 10,
+  };
+
+  it('위치를 나누지 않는 창고는 시스템 코드 대신 「창고 전체」로 보인다', () => {
+    expect(
+      portionPlaceOf({
+        ...portion,
+        locationCode: '89YE-SYS-WHOLE',
+        locationSystemRoleCode: 'WAREHOUSE_WHOLE',
+      }),
+    ).toBe('창고 전체');
   });
 });
