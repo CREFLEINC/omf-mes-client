@@ -407,8 +407,14 @@ describe('W-02-12 생산 창고 보충 — 보충 요청 작성(팝업)', () => 
     const dialog = within(await screen.findByRole('dialog', { name: tr.already.returnTitle }));
     expect(dialog.getByText('40 KG')).toBeInTheDocument();
     expect(dialog.queryByText(tr.already.body)).not.toBeInTheDocument();
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    await user.click(dialog.getByRole('button', { name: tr.already.cancel }));
     expect(sent()).toHaveLength(0);
-    await user.click(dialog.getByRole('button', { name: tr.already.confirm }));
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect((await rowOf(0)).getByRole('textbox', { name: tr.qtyLabel(1) })).toHaveValue('10');
+
+    await user.click(form().getByRole('button', { name: tr.submit }));
+    await user.click(await screen.findByRole('button', { name: tr.already.confirm }));
 
     await screen.findByRole('dialog', { name: tr.result.title });
     expect(sent()).toHaveLength(1);

@@ -351,10 +351,13 @@ export const RequestForm = ({
     managedOf(String(itemId))?.itemCode ??
     String(itemId);
 
+  const hasPopup =
+    already.length > 0 || pendingWarehouse !== null || warehousePick !== null || created !== null;
+
   return (
     <>
       <Dialog
-        open
+        open={!hasPopup}
         className="replenishment-request-dialog dialog-icon-send"
         size="lg"
         title={tr.title}
