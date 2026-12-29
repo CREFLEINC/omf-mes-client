@@ -56372,11 +56372,6 @@ export interface components {
        */
       defaultPackageCount?: number | null;
       /**
-       * @description MES 확장 — 참이면 이 자재의 LOT 을 박스마다 만든다(공급사가 박스마다 라벨을 붙이는 품목). 거짓이면 LOT 하나에 박스 수를 적는다. 박스당 수량은 defaultProductionLotSize. 지금은 재고 직접 등록이 따른다. 근거: 사용자 결정 2026-12-29 · client#3200
-       * @example false
-       */
-      boxNumbered?: boolean;
-      /**
        * @description MES 확장 — 대차 한 대에 싣는 수량(재고 단위). 값이 있으면 자재 요청 수량을 이 수량의 배수로 올린다. 원자재·부자재만 쓴다.
        * @example 24
        */
@@ -56482,11 +56477,6 @@ export interface components {
        * @example 10
        */
       defaultPackageCount?: number | null;
-      /**
-       * @description MES 확장 — 참이면 이 자재의 LOT 을 박스마다 만든다(공급사가 박스마다 라벨을 붙이는 품목). 거짓이면 LOT 하나에 박스 수를 적는다. 박스당 수량은 defaultProductionLotSize. 지금은 재고 직접 등록이 따른다. 근거: 사용자 결정 2026-12-29 · client#3200. 칸을 보내지 않으면 지금 값을 둔다. 반제품·완제품에 참을 넣으면 400 INVALID
-       * @example false
-       */
-      boxNumbered?: boolean;
       /**
        * @description MES 확장 — 대차 한 대에 싣는 수량(재고 단위, 0 보다 큼). 칸을 보내지 않으면 지금 값을 둔다. 반제품·제품에 값을 넣으면 400 INVALID.
        * @example 24
