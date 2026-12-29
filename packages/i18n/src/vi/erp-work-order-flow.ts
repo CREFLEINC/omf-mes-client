@@ -499,6 +499,12 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
         recommendedNote: (count: number): string =>
           `${count} dòng · Theo tần suất sử dụng của từng mã hàng trong tháng này`,
         otherLines: 'Dòng khác',
+        lineTypes: {
+          label: 'Loại dòng sản xuất',
+          all: 'Tất cả',
+          injection: 'Ép',
+          assembly: 'Gia công sau (lắp ráp)',
+        },
         lineSearch: 'Tìm dòng sản xuất',
         lineSearchEmpty: 'Không tìm thấy dòng sản xuất',
         boardUnits: 'Đơn vị xem',

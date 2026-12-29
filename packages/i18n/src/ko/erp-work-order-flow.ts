@@ -494,6 +494,12 @@ export const erpWorkOrderFlow = {
         recommendedTitle: '추천 생산 라인',
         recommendedNote: (count: number): string => `${count}개 · 이번 달 품목별 사용 빈도 기준`,
         otherLines: '그 외 라인',
+        lineTypes: {
+          label: '생산 라인 유형',
+          all: '전체',
+          injection: '사출',
+          assembly: '후가공(조립)',
+        },
         lineSearch: '생산 라인을 검색하세요',
         lineSearchEmpty: '검색한 라인이 없습니다',
         boardUnits: '보기 단위',

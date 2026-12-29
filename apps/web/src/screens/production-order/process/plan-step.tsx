@@ -89,10 +89,13 @@ const p = messages.erpWoPlanning.step;
 const c = messages.erpWoPlanning.common;
 const s = messages.erpWoPlanning.sequence;
 
+export type LineType = 'injection' | 'assembly';
+
 export interface PlanLine {
   id: number;
   code: string;
   name: string;
+  type?: LineType;
   /** 이번 달 이 품목의 W/O 가 있는 라인 */
   recommended?: boolean;
 }
@@ -469,15 +472,18 @@ export const PlanStep = ({
   ].sort((a, b) => rankOf(a) - rankOf(b));
   const [lineQuery, setLineQuery] = useState('');
   const lineNeedle = lineQuery.trim().toLowerCase();
-  const shownGroups =
-    lineNeedle === ''
-      ? groups
-      : groups.filter((group) => lineName(group).toLowerCase().includes(lineNeedle));
+  const [lineType, setLineType] = useState<LineType | 'all'>('all');
+  const lineTypes = new Map(addLines.map((line) => [String(line.id), line.type]));
+  const shownGroups = groups.filter(
+    (group) =>
+      (lineType === 'all' || lineTypes.get(group) === lineType) &&
+      (lineNeedle === '' || lineName(group).toLowerCase().includes(lineNeedle)),
+  );
   const sectionOf = (group: string): ReactNode => {
     const rank = rankOf(group);
     if (recommendedGroups.size === 0 || rank === 0) return undefined;
     if (shownGroups.find((entry) => rankOf(entry) === rank) !== group) return undefined;
-    if (rank === 2) return ui.otherLines;
+    if (rank === 2) return group === shownGroups[0] ? undefined : ui.otherLines;
     return (
       <span className="erp-wo-line-recommended">
         <strong>{ui.recommendedTitle}</strong>
@@ -753,7 +759,7 @@ export const PlanStep = ({
     groups.length ? groups.some((group) => restDayOf(group, date)) : weekdayOf(date) === 6;
   const dayTotalOf = (date: string) =>
     rows
-      .filter((row) => row.draft.planDate === date)
+      .filter((row) => row.draft.planDate === date && shownGroups.includes(row.draft.plannedLineId))
       .reduce((acc, row) => acc + (Number(row.draft.plannedQty) || 0), 0);
   const outsideWeek = rows.filter((row) => !week.includes(row.draft.planDate));
   const outsideGroups = [
@@ -1230,6 +1236,23 @@ export const PlanStep = ({
       onClear={() => setLineQuery('')}
     />
   );
+  const hasBothLineTypes = (['injection', 'assembly'] as const).every((type) =>
+    addLines.some((line) => line.type === type),
+  );
+  const lineTypeFilter = hasBothLineTypes && (
+    <div className="erp-wo-board-unit">
+      <Segmented
+        label={ui.lineTypes.label}
+        options={[
+          { value: 'all', label: ui.lineTypes.all },
+          { value: 'injection', label: ui.lineTypes.injection },
+          { value: 'assembly', label: ui.lineTypes.assembly },
+        ]}
+        value={lineType}
+        onChange={setLineType}
+      />
+    </div>
+  );
   const unitSwitch = (
     <div className="erp-wo-board-unit">
       <Segmented
@@ -1425,6 +1448,7 @@ export const PlanStep = ({
                   {unitSwitch}
                 </div>
                 <div className="erp-wo-week-actions">
+                  {lineTypeFilter}
                   {lineSearch}
                   {showAllButton}
                   {viewSwitch}
@@ -1436,6 +1460,7 @@ export const PlanStep = ({
                 <span className="erp-wo-week-range">{periodText}</span>
                 <div className="erp-wo-week-actions">
                   {showAllButton}
+                  {lineTypeFilter}
                   {lineSearch}
                   {unitSwitch}
                   {todayButton}

@@ -299,3 +299,50 @@ it('표에 없는 교대의 계획은 교대 열을 늘리지 않고 그날 칸�
   expect(plan).toHaveTextContent('교대 미지정200');
   expect(plan.closest('td')).toHaveAttribute('colspan', '2');
 });
+
+it('생산 라인 유형으로 표의 라인과 일 합계를 함께 거른다', async () => {
+  const user = userEvent.setup();
+  renderWithProviders(
+    <PlanStep
+      rows={initialRows().map((row) => ({ ...row, draft: { ...row.draft, plannedShiftId: '41' } }))}
+      boardItem={{ code: 'ITEM-9', name: '계획 품목' }}
+      orderQty={300}
+      confirmedQty={0}
+      uomLabel="EA"
+      plantId={7}
+      currentOrderIds={[42]}
+      lines={[
+        { id: 31, code: 'LN-31', name: '라인 A', type: 'injection' },
+        { id: 32, code: 'LN-32', name: '라인 B', type: 'assembly' },
+      ]}
+      statusNameOf={(value) => value}
+      disabled={false}
+      failures={[]}
+      onAdd={() => {}}
+      onAddAt={() => {}}
+      onChange={() => {}}
+      onRemove={() => {}}
+    />,
+    { fetch: boardServer([]) },
+  );
+  await screen.findAllByRole('columnheader', { name: 'DAY' });
+  const board = document.querySelector('.erp-wo-week-board') as HTMLElement;
+  const lineNames = () =>
+    within(board)
+      .getAllByRole('rowheader', { name: /^라인/ })
+      .map((header) => header.textContent);
+  const filter = within(screen.getByRole('group', { name: t.workspace.lineTypes.label }));
+  expect(lineNames()).toEqual(['라인 A', '라인 B']);
+  expect(board.querySelector('tfoot')).toHaveTextContent('200 EA');
+
+  await user.click(filter.getByRole('button', { name: '후가공(조립)' }));
+  expect(lineNames()).toEqual(['라인 B']);
+  expect(board.querySelector('tfoot')).not.toHaveTextContent('200');
+
+  await user.click(filter.getByRole('button', { name: '사출' }));
+  expect(lineNames()).toEqual(['라인 A']);
+  expect(board.querySelector('tfoot')).toHaveTextContent('200 EA');
+
+  await user.click(filter.getByRole('button', { name: '전체' }));
+  expect(lineNames()).toEqual(['라인 A', '라인 B']);
+});

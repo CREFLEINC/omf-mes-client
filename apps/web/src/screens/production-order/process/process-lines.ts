@@ -6,9 +6,11 @@ import { fetchAllPages } from '../../../patterns/fetch-all-pages';
 import { PLANT_UTC_OFFSET, plantToday } from '../../../patterns/plant-time';
 import { runRequest } from '../../../patterns/request';
 import { shiftPlanMonth } from './board-period';
+import { useProcessTypeById } from './plan-shifts';
 import type { PlanLine } from './plan-step';
 
 const t = messages.erpWorkOrderFlow.process.plan.workspace;
+const INJECTION_PROCESS_TYPE = 'MACHINING';
 
 export interface LineHistory {
   itemId: number;
@@ -21,6 +23,40 @@ export interface ProcessLineIds {
   own: ReadonlySet<number>;
   other: ReadonlySet<number>;
 }
+
+interface LineProcess {
+  lineId: number;
+  processId: number;
+}
+
+const processLineIdsOf = (
+  lineProcesses: readonly LineProcess[] | undefined,
+  processIds: readonly number[],
+): ProcessLineIds | undefined => {
+  if (lineProcesses === undefined || processIds.length === 0) return undefined;
+  const own = new Set<number>();
+  const other = new Set<number>();
+  for (const { lineId, processId } of lineProcesses)
+    (processIds.includes(processId) ? own : other).add(lineId);
+  return { own, other };
+};
+
+const withLineType = (
+  lines: readonly PlanLine[],
+  lineProcesses: readonly LineProcess[] | undefined,
+  processTypes: ReadonlyMap<number, string> | undefined,
+): readonly PlanLine[] => {
+  if (lineProcesses === undefined || processTypes === undefined) return lines;
+  const injectionLines = new Set(
+    lineProcesses
+      .filter(({ processId }) => processTypes.get(processId) === INJECTION_PROCESS_TYPE)
+      .map(({ lineId }) => lineId),
+  );
+  return lines.map((line) => ({
+    ...line,
+    type: injectionLines.has(line.id) ? 'injection' : 'assembly',
+  }));
+};
 
 /**
  * 이번 달(1일 ~ 말일) 같은 품목의 W/O 가 있는 라인을 W/O 가 많은 순으로 추천하고 나머지를 뒤에 둔다 —
@@ -67,11 +103,12 @@ export const useOrderedLines = (
   const plannedStartFrom = monthStart(0);
   const plannedStartTo = monthStart(1);
 
+  const processTypes = useProcessTypeById();
   const equipments = useQuery({
-    queryKey: ['production-order-process-lines', plantId, ids.join(',')],
-    enabled: plantId !== null && ids.length > 0,
+    queryKey: ['production-order-process-lines', plantId],
+    enabled: plantId !== null,
     staleTime: Infinity,
-    queryFn: async ({ signal }): Promise<ProcessLineIds> => {
+    queryFn: async ({ signal }): Promise<LineProcess[]> => {
       const { items } = await fetchAllPages((page, size) =>
         runRequest(() =>
           client.GET('/mdm/equipments', {
@@ -80,13 +117,11 @@ export const useOrderedLines = (
           }),
         ),
       );
-      const own = new Set<number>();
-      const other = new Set<number>();
-      for (const { processId, productionLineId } of items) {
-        if (processId == null || productionLineId == null) continue;
-        (ids.includes(processId) ? own : other).add(productionLineId);
-      }
-      return { own, other };
+      return items.flatMap(({ processId, productionLineId }) =>
+        processId == null || productionLineId == null
+          ? []
+          : [{ lineId: productionLineId, processId }],
+      );
     },
   });
   const history = useQuery({
@@ -117,9 +152,19 @@ export const useOrderedLines = (
   });
 
   return {
-    lines: orderLines(lines, itemId, history.data, equipments.data),
+    lines: orderLines(
+      withLineType(lines, equipments.data, processTypes.data),
+      itemId,
+      history.data,
+      processLineIdsOf(equipments.data, ids),
+    ),
     /** 순서가 바뀐 때를 알린다 */
-    version: `${String(history.dataUpdatedAt)}|${String(equipments.dataUpdatedAt)}`,
+    version: [
+      ids.join(','),
+      history.dataUpdatedAt,
+      equipments.dataUpdatedAt,
+      processTypes.dataUpdatedAt,
+    ].join('|'),
   };
 };
 
