@@ -93,6 +93,7 @@ const TallyTable = ({
             <tr
               key={lot.inboundLotId}
               data-current={lot.inboundLotId === currentId}
+              data-over={receivingOverQty(lot) > 0}
               data-duplicate={lot.inboundLotId === duplicateId}
             >
               <td className="receive-tally__no">{no}</td>

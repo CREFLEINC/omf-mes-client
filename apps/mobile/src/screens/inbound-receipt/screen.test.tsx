@@ -394,7 +394,12 @@ const mount = (server: ReturnType<typeof createServer>) =>
 
 const scanDone = async (code: string): Promise<void> => {
   await scan(code);
-  await waitFor(() => expect(lastScan()).toHaveTextContent(code));
+  await waitFor(() =>
+    expect(
+      within(lastScan()).queryByRole('button', { name: t.last.undoLabel(code) }) ??
+        within(lastScan()).queryByText(code),
+    ).toBeInTheDocument(),
+  );
 };
 
 const scan = async (code: string): Promise<void> => {
@@ -410,7 +415,7 @@ const receives = (sent: readonly Sent[]) =>
 
 const ITEM = '합성 자재';
 
-const lastScan = (): HTMLElement => screen.getByRole('status', { name: t.scan.results });
+const lastScan = (): HTMLElement => screen.getByRole('group', { name: t.scan.results });
 
 const tally = (): HTMLElement => screen.getByRole('region', { name: t.tally.label });
 const doneToggle = (): HTMLElement =>
@@ -489,8 +494,9 @@ describe('US2-1 스캔마다 바로 등록', () => {
     expect(last.getByText(t.last.ok)).toBeInTheDocument();
     expect(last.getByText('SYN-CAP')).toBeInTheDocument();
     expect(last.getByText('1,000')).toBeInTheDocument();
-    expect(last.queryByText('합성 공급사 SYN01')).toBeNull();
-    expect(last.getByText(A(2))).toBeInTheDocument();
+    expect(last.getByText('합성 공급사 SYN01')).toBeInTheDocument();
+    expect(last.queryByText(A(2))).toBeNull();
+    expect(last.getByRole('button', { name: t.last.undoLabel(A(2)) })).toBeEnabled();
 
     const row = rowOf('SYN-CAP');
     expect(row).toHaveAttribute('data-current', 'true');
@@ -567,32 +573,18 @@ describe('US2-1 스캔마다 바로 등록', () => {
     expect(signals()).toEqual(['confirm', 'warn', 'warn']);
   });
 
-  it('방금 찍은 칸은 ✕ 로 내리고, 표와 등록은 그대로다', async () => {
+  it('스캔 전에는 안내를, 취소한 뒤에는 취소 결과를 같은 자리에 하나만 보인다', async () => {
     const user = userEvent.setup();
-    const server = createServer();
-    mount(server);
+    mount(createServer());
+
+    expect(lastScan()).toHaveTextContent(t.scan.prompt);
 
     await scan(A(1));
-    await screen.findByRole('button', { name: t.tally.open('SYN-CAP', ITEM) });
-    await scan(B(1));
-    await screen.findByRole('button', { name: t.tally.open('SYN-RES', ITEM) });
+    await user.click(await screen.findByRole('button', { name: t.last.undoLabel(A(1)) }));
 
-    await user.click(within(lastScan()).getByRole('button', { name: t.last.dismiss }));
-
-    expect(lastScan()).toBeEmptyDOMElement();
-    expect(tallyCodes()).toEqual(['1 SYN-CAP', '2 SYN-RES']);
-    expect(receives(server.sent)).toHaveLength(2);
-  });
-
-  it('거부 칸도 ✕ 로 내린다', async () => {
-    const user = userEvent.setup();
-    mount(createServer({ voided: [A(9)] }));
-
-    await scan(A(9));
-    const rejected = await screen.findByRole('region', { name: t.last.rejected });
-    await user.click(within(rejected).getByRole('button', { name: t.last.dismiss }));
-
-    expect(screen.queryByRole('region', { name: t.last.rejected })).toBeNull();
+    await waitFor(() => expect(lastScan()).toHaveTextContent(t.unregistered.done('SYN-CAP', ITEM)));
+    expect(lastScan().querySelectorAll('.work-card')).toHaveLength(1);
+    expect(lastScan()).not.toHaveTextContent(t.scan.prompt);
   });
 
   it('이 기기에서 스캔한 수를 「N건 Scan」으로 센다', async () => {
@@ -660,7 +652,7 @@ describe('US2-1 스캔마다 바로 등록', () => {
     expect(signals()).toEqual(['reject']);
   });
 
-  it('입하 표에 이미 있는 라벨은 서버에 보내지 않고 회색으로 몇 번 줄인지 알린다', async () => {
+  it('입하 표에 이미 있는 라벨은 서버에 보내지 않고 노란 줄로 알린다', async () => {
     const server = createServer();
     mount(server);
 
@@ -669,7 +661,8 @@ describe('US2-1 스캔마다 바로 등록', () => {
     await scan(A(1));
 
     const last = await screen.findByRole('region', { name: t.last.duplicate });
-    expect(within(last).getByText(`SYN-CAP ${ITEM}`)).toBeInTheDocument();
+    expect(within(last).getByText('SYN-CAP')).toBeInTheDocument();
+    expect(last).toHaveTextContent(ITEM);
     expect(last).not.toHaveTextContent(A(1));
     expect(rowOf('SYN-CAP')).toHaveAttribute('data-duplicate', 'true');
     expect(rowOf('SYN-CAP')).toHaveAttribute('data-current', 'false');
@@ -687,7 +680,7 @@ describe('US2-1 스캔마다 바로 등록', () => {
     await scan(A(1));
     await screen.findByRole('region', { name: t.last.ok });
 
-    expect(lastScan().querySelectorAll('.last-scan')).toHaveLength(1);
+    expect(lastScan().querySelectorAll('.work-card')).toHaveLength(1);
     expect(screen.queryByText(t.reject.voided)).toBeNull();
   });
 

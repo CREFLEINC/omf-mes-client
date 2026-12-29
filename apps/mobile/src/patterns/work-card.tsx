@@ -34,12 +34,14 @@ export const WorkCard = ({
   label,
   status,
   item,
+  action,
   children,
   cardRef,
 }: {
   label: string;
   status: WorkStatus;
   item: WorkCardItem | null;
+  action?: ReactNode;
   children?: ReactNode;
   cardRef?: Ref<HTMLElement>;
 }) => (
@@ -56,8 +58,11 @@ export const WorkCard = ({
           detail === null ? null : <span key={detail}>{detail}</span>,
         )}
       </div>
+      {action}
     </div>
-    {item === null ? null : (
+    {item === null ? (
+      children
+    ) : (
       <div className="work-card__body">
         <p className="work-card__head">
           <strong className="work-card__code">{item.code}</strong>

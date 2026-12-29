@@ -1,8 +1,8 @@
 .receive {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4, 16px);
+  gap: var(--space-2, 8px);
+  padding: var(--space-3, 12px);
 }
 
 .receive > * {
@@ -13,25 +13,44 @@
   margin: 0;
 }
 
-.receive__notice {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2, 8px);
-  padding: var(--space-3, 12px);
-  border-radius: var(--radius-md);
-  background: var(--semantic-info-container);
-  color: var(--on-semantic-info-container);
+.receive .work-card__status {
+  min-height: 44px;
 }
 
-.receive__result:empty {
-  display: none;
+.receive .work-card__body,
+.receive-card__reason {
+  box-sizing: border-box;
+  min-height: 114px;
 }
 
-.receive__dismiss {
+.receive .receive-card__undo.pda-button,
+.receive .receive-tally__close.pda-button {
+  border-radius: var(--radius-sm);
+}
+
+.receive-card__undo {
   flex: none;
-  margin: calc(-1 * var(--space-1, 4px)) calc(-1 * var(--space-2, 8px))
-    calc(-1 * var(--space-1, 4px)) auto;
-  color: inherit;
+  margin-inline-end: calc(-1 * var(--space-1, 4px));
+}
+
+.receive-card__reason {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-1, 4px);
+  padding: var(--space-2, 8px) var(--space-3, 12px);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.receive-card__reason strong {
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.receive-card__lot {
+  color: var(--on-surface-muted);
+  overflow-wrap: anywhere;
 }
 
 .receive__pending {
@@ -215,8 +234,8 @@
   align-items: center;
   justify-content: space-between;
   min-height: 44px;
-  margin-inline: calc(-1 * var(--space-4, 16px));
-  padding: 0 var(--space-4, 16px);
+  margin-inline: calc(-1 * var(--space-3, 12px));
+  padding: 0 var(--space-3, 12px);
   border: 0;
   border-top: 1px solid var(--outline-variant);
   background: var(--surface);
@@ -258,7 +277,7 @@
 }
 
 .receive-tally__col-when {
-  width: 44px;
+  width: 58px;
 }
 
 .receive-tally__table td.receive-tally__when {
@@ -292,29 +311,41 @@
   width: 76px;
 }
 
+.receive-tally__table[data-actions='true'] th.receive-tally__num:not(:last-child) {
+  padding-inline: 0;
+  white-space: nowrap;
+}
+
+.receive-tally__table[data-actions='true'] .receive-tally__open {
+  padding-inline: 0;
+}
+
+.receive-tally__table[data-actions='true'] thead th:nth-child(3) {
+  padding-inline-start: var(--space-1, 4px);
+}
+
+.receive-tally__table[data-actions='true'] thead th:last-child {
+  padding-inline-end: var(--space-4, 16px);
+}
+
 .receive-tally__table td.receive-tally__action {
   padding-inline: 0 var(--space-1, 4px);
   text-align: end;
-}
-
-.receive-tally__table thead {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 .receive-tally__table thead th {
   height: 28px;
   padding: 0 var(--space-1, 4px);
   border-bottom: 1px solid var(--outline-variant);
-  background: var(--surface-container-low);
+  background: var(--surface-container);
   color: var(--on-surface-muted);
   font: var(--type-label-sm);
+  line-height: 1.2;
   text-align: start;
-  white-space: nowrap;
+}
+
+.receive-tally__table thead th:nth-child(3) {
+  padding-inline-start: var(--space-2, 8px);
 }
 
 .receive-tally__table td {
@@ -350,7 +381,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.receive-tally__table td.receive-tally__num:last-child {
+.receive-tally__table .receive-tally__num:last-child {
   padding-inline-end: var(--space-3, 12px);
 }
 
@@ -391,9 +422,9 @@
 
 .receive-tally__code {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2, 8px);
-  font-family: var(--font-mono);
+  gap: 0 var(--space-1, 4px);
   font-weight: 700;
 }
 
@@ -407,19 +438,12 @@
 }
 
 .receive-tally__table tr[data-current='true'] > td {
-  background: var(--semantic-success-container);
+  background: var(--semantic-info-container);
 }
 
-.receive-tally__table tr[data-current='true'] > td:first-child {
-  box-shadow: inset 6px 0 0 var(--semantic-success);
-}
-
+.receive-tally__table tr[data-current='true'][data-over='true'] > td,
 .receive-tally__table tr[data-duplicate='true'] > td {
-  background: var(--surface-container-high);
-}
-
-.receive-tally__table tr[data-duplicate='true'] > td:first-child {
-  box-shadow: inset 6px 0 0 var(--on-surface-muted);
+  background: var(--semantic-warning-container);
 }
 
 .item-lots {
