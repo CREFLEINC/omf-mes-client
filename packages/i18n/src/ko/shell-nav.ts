@@ -8,7 +8,7 @@ export const shellNav = {
   pqcPending: (count: number) => `PQC 대기 ${String(count)}건`,
   oqcPending: (count: number) => `OQC 대기 ${String(count)}건`,
   inspectionPending: (count: number) => `검사 대기 ${String(count)}건`,
-  inboundFinalizePending: (count: number) => `최종 마감 대기 ${String(count)}건`,
+  inboundNeedsCheck: (count: number) => `입고 마감 확인 필요 ${String(count)}건`,
   approvalPending: (count: number) => `결재 대기 ${String(count)}건`,
   notificationUnread: (count: number) => `미확인 알림 ${String(count)}건`,
   group: {

@@ -23,6 +23,7 @@ export interface PendingCounts {
   pqc?: number;
   oqc?: number;
   inboundFinalize?: number;
+  inboundNeedsCheck?: number;
   approvalMyTurn?: number;
   approvalRequested?: number;
   unreadNotifications: number;

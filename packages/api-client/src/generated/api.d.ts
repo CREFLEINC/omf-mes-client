@@ -29031,6 +29031,8 @@ export interface paths {
           size?: number;
           /** @description true 면 응답의 unallocatedQty 가 0 보다 큰 입하 LOT 만, false 면 나머지만 — 반품 · 교환으로 배정할 수 없는 수량은 이미 빠진 값이다. 보내지 않으면 거르지 않는다. 근거: 웹 · PDA 목록을 끝까지 받지 않게(사용자 승인 2026-12-27) */
           hasUnallocated?: boolean;
+          /** @description true 면 사람이 볼 입하 LOT 만 — 행 autoFinalize.stateCode 가 BLOCKED 또는 ERROR 인 것. false 면 나머지. 보내지 않으면 거르지 않는다. 근거: 사용자 결정 2026-12-29 */
+          needsCheck?: boolean;
         };
         header?: never;
         path?: never;
@@ -30516,6 +30518,102 @@ trace?: never;
       };
     };
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/logistics/inbound-lots/{inboundLotId}:confirm-unallocated': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * P/O 없는 수량 확인
+     * @description P/O 없는 수량은 ERP 로 가지 않는다는 것을 사람이 확인해 둔다. 확인한 수량이 지금 수량과 같은 동안 자동 최종 마감이 막히지 않고, 다음 회차(공장 현지 0시)에 시스템이 최종 마감한다. 수량이 바뀌면 다시 막힌다. 보낸 unallocatedQty 가 지금 수량과 다르면 409 UNALLOCATED_CHANGED. 근거: W-01-16 · 사용자 결정 2026-12-29
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+        };
+        path: {
+          /** @description 입하 LOT */
+          inboundLotId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['InboundLotUnallocatedConfirm'];
+        };
+      };
+      responses: {
+        /** @description 확인됨 — 입하 LOT 행 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['InboundLot'];
+          };
+        };
+        /** @description 검증 실패 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — W-01-16 가 필요하다 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 없는 입하 LOT */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 저장 충돌(VERSION_CONFLICT) · 거부(INBOUND_LOT_FINALIZED · LEGACY_INBOUND_LOT · STATE_LOCKED · UNALLOCATED_CHANGED) */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json':
+              | components['schemas']['ConflictResponse']
+              | components['schemas']['InboundLotWorkRecordError'];
+          };
+        };
+      };
+    };
     delete?: never;
     options?: never;
     head?: never;
@@ -67796,6 +67894,50 @@ export interface components {
       overallJudgmentCode: string | null;
     };
     /** @description 입하 LOT 한 행(피처 005 §2). 받기(PDA)가 만든다 — 사람이 만들거나 고르지 않는다. 「(C2 정함)」·「(C6 정함)」 칸은 클라이언트 화면이 먼저 정한 칸이다. P/O 배정(poAllocations)은 입하 마감이 채우고 W-01-16 이 고친다(§5) */
+    /** @description P/O 없는 수량 확인 */
+    InboundLotUnallocatedConfirm: {
+      /** @description 입하 LOT 의 versionNo */
+      versionNo: number;
+      /** @description 화면에 보인 P/O 없는 수량(행 unallocatedQty) — 지금 값과 다르면 409 UNALLOCATED_CHANGED */
+      unallocatedQty: number;
+    };
+    /** @description 사람이 확인한 P/O 없는 수량 */
+    InboundLotUnallocatedConfirmed: {
+      /** @description 확인한 수량 — 행 unallocatedQty 와 다르면 확인이 풀린 것이다 */
+      qty: number;
+      /** Format: date-time */
+      confirmedAt: string;
+      /** @description 확인한 사람 이름 */
+      confirmedByName: string | null;
+    };
+    /** @description 입하 LOT 자동 최종 마감 상태(사용자 결정 2026-12-29) — 공장 정책 INBOUND_LOT_AUTO_FINALIZE_DAYS 로 끝난 다음 날 시스템이 최종 마감한다 */
+    InboundLotAutoFinalize: {
+      /** @enum {string} */
+      stateCode: 'OFF' | 'BLOCKED' | 'ERROR' | 'SCHEDULED' | 'NEXT_RUN';
+      /** Format: date-time */
+      finishedAt: string;
+      /** Format: date */
+      dueOn?: string;
+      /** @description 사람이 볼 이유 — 통관번호 → P/O 없는 수량 순. 없으면 빈 배열 */
+      reasons: {
+        /** @enum {string} */
+        reasonCode: 'CUSTOMS_NOT_FOUND' | 'CUSTOMS_MULTIPLE' | 'CUSTOMS_ERP_ERROR' | 'UNALLOCATED_REMAINS';
+        /** @description UNALLOCATED_REMAINS 만 — P/O 없는 수량 */
+        qty?: number;
+        /** @description qty 의 단위 */
+        uomCode?: string;
+      }[];
+      /** @description 끝난 뒤 자동 처리를 시도했다가 넘긴 마지막 기록. 없으면 키가 없다 */
+      lastAttempt?: {
+        /** Format: date-time */
+        attemptedAt: string;
+        /** @enum {string} */
+        resultCode: 'BLOCKED' | 'LOCKED' | 'ERROR';
+        reasonCodes: ('CUSTOMS_NOT_FOUND' | 'CUSTOMS_MULTIPLE' | 'CUSTOMS_ERP_ERROR' | 'UNALLOCATED_REMAINS')[];
+        /** @description ERROR 일 때만 */
+        errorMessage?: string;
+      };
+    };
     InboundLot: {
       /** Format: int64 */
       inboundLotId: number;
@@ -67859,6 +68001,12 @@ export interface components {
       finalizedAt: string | null;
       /** @description 최종 마감한 사람 이름(C6 정함 — W-01-16 「최종 마감 {시각} · {사람}」). 최종 마감 전 null */
       finalizedByName: string | null;
+      /** @description 자동 최종 마감 상태 — finalizable 이 true 인 행만, 나머지는 null */
+      autoFinalize: components['schemas']['InboundLotAutoFinalize'] | null;
+      /** @description P/O 없는 수량을 확인한 기록 — 확인한 적이 없으면 null */
+      unallocatedConfirmed: components['schemas']['InboundLotUnallocatedConfirmed'] | null;
+      /** @description 시스템이 최종 마감했다 — 최종 마감한 사람이 없다. 최종 마감 전이거나 사람이 했으면 false */
+      finalizedAutomatically: boolean;
       /** @description 마감 취소 가능(data-model) — RECEIVED·ON_FINALIZE 이고 다음 단계 전(검사 필요: IQC 결과 0건·요청 확정/진행 아님 / 검사 불필요: 자재 관리 LOT 입고 0건)이며 같은 공장·공급사·품목에 입하 중(RECEIVING)이 없을 때 true */
       reopenable: boolean;
       /**

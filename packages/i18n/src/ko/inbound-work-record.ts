@@ -21,6 +21,7 @@ export const inboundWorkRecord = {
   },
   views: {
     label: '상태',
+    check: '확인 필요',
     ready: '최종 마감 대기',
     prog: '진행',
     final: '최종 마감',
@@ -37,6 +38,7 @@ export const inboundWorkRecord = {
       receivedQty: '입하 수량',
       goodsReceivedQty: '입고 수량',
       status: '상태',
+      check: '확인 내용',
       reason: '최종 마감 불가 사유',
       finalized: '최종 마감',
     },
@@ -50,6 +52,23 @@ export const inboundWorkRecord = {
     autoClosed: '자동 마감',
     receiving: '입하 마감 전',
     blockedUnknown: '상세에서 사유를 확인해 주세요',
+  },
+  check: {
+    manual: '직접 마감',
+    error: '자동 마감 오류',
+    unallocated: (qty: string, uom: string) => `P/O 없음 ${qty} ${uom}`,
+    reasons: {
+      CUSTOMS_NOT_FOUND: '통관번호 없음',
+      CUSTOMS_MULTIPLE: '통관번호 선택',
+      CUSTOMS_ERP_ERROR: '통관번호 조회 오류',
+    },
+  },
+  customs: {
+    title: '통관번호 선택',
+    line: (orderNo: string, lineNo: number) => `${orderNo} ${String(lineNo)}번 라인`,
+    save: '저장',
+    saved: (line: string, no: string) => `${line} 통관번호를 ${no}로 저장했습니다.`,
+    saveFailed: '통관번호를 저장하지 못했습니다.',
   },
   blockers: {
     IQC_IN_PROGRESS: (count: number) => `IQC 진행 중인 자재 관리 LOT ${String(count)}개`,
@@ -65,6 +84,7 @@ export const inboundWorkRecord = {
     inboundLot: '입하 LOT',
     statusLabel: '상태',
     status: {
+      check: '확인 필요',
       ready: '최종 마감 대기',
       prog: '진행',
       final: '최종 마감',
@@ -108,6 +128,7 @@ export const inboundWorkRecord = {
       matched: 'P/O 연결',
       goods: '입고',
       unallocated: (qty: string) => `P/O 없음 ${qty}`,
+      excessConfirmed: (qty: string) => `초과분 확정 ${qty}`,
       returned: '반품',
       withoutPo: 'P/O 없이 받는 교환품',
       ok: '수량 일치',
@@ -131,6 +152,10 @@ export const inboundWorkRecord = {
       waitingReceipt: '입고 대기',
     },
     finalize: '최종 마감',
+    confirmExcess: '초과분으로 확정',
+    confirmExcessFailed: '초과분을 확정하지 못했습니다.',
+    excessConfirmed: (qty: string, uom: string) => `${qty} ${uom}를 초과분으로 확정했습니다.`,
+    autoError: '자동 최종 마감 중 오류가 발생했습니다',
     customsTitle: '통관번호 확인 필요',
     customsGuide:
       '최종 마감할 때 ERP에서 통관번호를 다시 확인합니다. 통관번호가 없으면 마감되지 않습니다.',

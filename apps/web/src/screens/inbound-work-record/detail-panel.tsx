@@ -1,10 +1,12 @@
 import { AlertBanner, Button, Chip, EmptyState, Icon, Skeleton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { type ReactNode, useId, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { ItemSpecEntry } from '../../patterns/item-spec';
 import { LoadErrorAlert } from '../../patterns/load-error-banner';
 import { AllocationSection } from './allocation-editor';
+import { ConfirmUnallocatedButton } from './confirm-unallocated-button';
+import { CustomsSection } from './customs-section';
 import type { WorkRecordDetail } from './forward-contract';
 import { useWorkRecordDetail } from './queries';
 import { ReplacementSection } from './replacement-editor';
@@ -12,6 +14,9 @@ import {
   allocatedQtyOf,
   formatAt,
   formatQty,
+  hasReason,
+  isManualFinalize,
+  isUnallocatedConfirmed,
   materialLotStatus,
   reasonOf,
   viewOf,
@@ -28,6 +33,10 @@ const StatusChips = ({ detail }: { detail: WorkRecordDetail }) => {
       {view === 'final' ? (
         <Chip size="sm" status="idle" leadingIcon={<Icon name="lock" size={14} aria-hidden />}>
           {td.status.final}
+        </Chip>
+      ) : view === 'check' ? (
+        <Chip size="sm" status="warning">
+          {td.status.check}
         </Chip>
       ) : view === 'ready' ? (
         <Chip size="sm" status="success">
@@ -96,7 +105,8 @@ const CheckLine = ({ detail, action }: { detail: WorkRecordDetail; action: React
   const matched = allocatedQtyOf(detail);
   const returned = detail.returnedQty ?? 0;
   const withoutPo = withoutPoQtyOf(detail);
-  const matchedOk = detail.unallocatedQty <= 0;
+  const excessConfirmed = isUnallocatedConfirmed(detail);
+  const matchedOk = detail.unallocatedQty <= 0 || excessConfirmed;
   const goodsOk = detail.goodsReceivedQty === detail.receivedQty;
   const ok = matchedOk && goodsOk;
   return (
@@ -142,7 +152,9 @@ const CheckLine = ({ detail, action }: { detail: WorkRecordDetail; action: React
       </span>
       {detail.unallocatedQty > 0 && (
         <span className="iwr-check-note">
-          {td.check.unallocated(formatQty(detail.unallocatedQty))}
+          {(excessConfirmed ? td.check.excessConfirmed : td.check.unallocated)(
+            formatQty(detail.unallocatedQty),
+          )}
         </span>
       )}
       {action}
@@ -210,7 +222,6 @@ const DetailBody = ({
 }) => {
   const detail = useWorkRecordDetail(inboundLotId);
   const [editing, setEditing] = useState(false);
-  const blockedId = useId();
 
   if (detail.isError)
     return <LoadErrorAlert error={detail.error} onRetry={() => void detail.refetch()} />;
@@ -219,19 +230,24 @@ const DetailBody = ({
 
   const view = viewOf(data);
   const finalizedAt = formatAt(data.finalizedAt) ?? '—';
+  const isFinalizable = view === 'check' || view === 'ready';
+  const canFinalize = isFinalizable && isManualFinalize(data);
+  const canConfirmExcess = hasReason(data, 'UNALLOCATED_REMAINS') && !canFinalize;
   const action =
-    view === 'final' ? null : (
+    canFinalize || canConfirmExcess ? (
       <span className="iwr-check-action">
-        <Button
-          disabled={view !== 'ready' || editing}
-          aria-describedby={view === 'prog' ? blockedId : undefined}
-          leadingIcon={<Icon name="lock" size={16} aria-hidden />}
-          onClick={() => onFinalize(data)}
-        >
-          {td.finalize}
-        </Button>
+        {canConfirmExcess && <ConfirmUnallocatedButton detail={data} disabled={editing} />}
+        {canFinalize && (
+          <Button
+            disabled={editing}
+            leadingIcon={<Icon name="lock" size={16} aria-hidden />}
+            onClick={() => onFinalize(data)}
+          >
+            {td.finalize}
+          </Button>
+        )}
       </span>
-    );
+    ) : null;
 
   return (
     <div className="iwr-drawer-body">
@@ -245,26 +261,37 @@ const DetailBody = ({
         </AlertBanner>
       )}
       {view === 'prog' && (
-        <div id={blockedId}>
-          <AlertBanner
-            variant="warning"
-            icon="hourglass_top"
-            title={td.blocked(reasonOf(data, data.finalizeBlockers))}
-          />
-        </div>
+        <AlertBanner
+          variant="warning"
+          icon="hourglass_top"
+          title={td.blocked(reasonOf(data, data.finalizeBlockers))}
+        />
       )}
-      {view !== 'final' && data.customsMissing.length > 0 && (
-        <AlertBanner variant="warning" title={td.customsTitle}>
-          <ul className="iwr-customs-notes">
-            {data.customsMissing.map((line) => (
-              <li key={line.purchaseOrderLineId}>
-                {td.customsLine(line.erpPurchaseOrderNo, line.lineNo, line.itemCode, line.itemName)}
-              </li>
-            ))}
-          </ul>
-          <p className="iwr-customs-guide">{td.customsGuide}</p>
+      {data.autoFinalize?.stateCode === 'ERROR' && (
+        <AlertBanner variant="error" title={td.autoError}>
+          {data.autoFinalize.lastAttempt?.errorMessage}
         </AlertBanner>
       )}
+      {hasReason(data, 'CUSTOMS_MULTIPLE') && <CustomsSection detail={data} />}
+      {view !== 'final' &&
+        data.customsMissing.length > 0 &&
+        !hasReason(data, 'CUSTOMS_MULTIPLE') && (
+          <AlertBanner variant="warning" title={td.customsTitle}>
+            <ul className="iwr-customs-notes">
+              {data.customsMissing.map((line) => (
+                <li key={line.purchaseOrderLineId}>
+                  {td.customsLine(
+                    line.erpPurchaseOrderNo,
+                    line.lineNo,
+                    line.itemCode,
+                    line.itemName,
+                  )}
+                </li>
+              ))}
+            </ul>
+            {isManualFinalize(data) && <p className="iwr-customs-guide">{td.customsGuide}</p>}
+          </AlertBanner>
+        )}
       <AllocationSection
         key={data.versionNo}
         detail={data}

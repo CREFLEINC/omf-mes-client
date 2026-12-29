@@ -7,7 +7,7 @@ import { ListEmpty } from '../../patterns/list-empty';
 import { ListTable } from '../../patterns/list-table';
 import { OneLine } from '../../patterns/po-board';
 import type { WorkRecordLot } from './forward-contract';
-import { formatAt, formatQty, reasonOf, shortDate, type View } from './types';
+import { checkTexts, formatAt, formatQty, reasonOf, shortDate, type View } from './types';
 
 const t = messages.inboundWorkRecord;
 const tl = t.list;
@@ -20,6 +20,16 @@ const CustomsChip = ({ lot }: { lot: WorkRecordLot }) =>
   ) : null;
 
 const lastCell = (view: View, lot: WorkRecordLot): ReactNode => {
+  if (view === 'check')
+    return (
+      <span className="iwr-chips">
+        {checkTexts(lot).map((text) => (
+          <Chip key={text} size="sm" status="warning">
+            {text}
+          </Chip>
+        ))}
+      </span>
+    );
   if (view === 'final')
     return (
       <Chip size="sm" status="idle" leadingIcon={<Icon name="lock" size={14} aria-hidden />}>
@@ -51,7 +61,12 @@ const lastCell = (view: View, lot: WorkRecordLot): ReactNode => {
 };
 
 const lastHead = (view: View): string =>
-  view === 'final' ? tl.columns.finalized : view === 'prog' ? tl.columns.reason : tl.columns.status;
+  ({
+    check: tl.columns.check,
+    ready: tl.columns.status,
+    prog: tl.columns.reason,
+    final: tl.columns.finalized,
+  })[view];
 
 export const LotTable = ({
   view,

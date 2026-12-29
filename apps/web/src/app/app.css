@@ -36475,6 +36475,18 @@ body:has(
   font: var(--type-body-sm);
 }
 
+.iwr-customs-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  font-size: 13px;
+}
+
+.iwr-customs-line > button {
+  margin-left: auto;
+}
+
 .iwr-check-action {
   margin-inline-start: auto;
   --control-height-md: var(--control-height-sm);

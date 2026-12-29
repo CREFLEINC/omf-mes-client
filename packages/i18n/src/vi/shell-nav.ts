@@ -11,7 +11,7 @@ export const shellNav: Translated<typeof ko.shellNav> = {
   pqcPending: (count: number) => `PQC chờ ${String(count)}`,
   oqcPending: (count: number) => `OQC chờ ${String(count)}`,
   inspectionPending: (count: number) => `Chờ kiểm tra ${String(count)}`,
-  inboundFinalizePending: (count: number) => `Chờ chốt cuối cùng ${String(count)}`,
+  inboundNeedsCheck: (count: number) => `Chốt nhập kho cần kiểm tra ${String(count)}`,
   approvalPending: (count: number) => `Chờ phê duyệt ${String(count)}`,
   notificationUnread: (count: number) => `Thông báo chưa xác nhận ${String(count)}`,
   group: {

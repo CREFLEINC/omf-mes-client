@@ -12,6 +12,7 @@ import type {
   WorkRecordDetail,
   WorkRecordLot,
 } from './forward-contract';
+import type { CustomsCandidate } from '../erp-purchase-order/customs-clearance';
 import type { View } from './types';
 
 type Plant = components['schemas']['Plant'];
@@ -26,6 +27,8 @@ export const workRecordKeys = {
     [...ROOT, 'list', view, plantId, from, to] as const,
   detail: (inboundLotId: number) => [...ROOT, 'detail', inboundLotId] as const,
   candidates: (inboundLotId: number) => [...ROOT, 'candidates', inboundLotId] as const,
+  customsCandidates: (inboundLotId: number, versionNo: number) =>
+    [...ROOT, 'customs-candidates', inboundLotId, versionNo] as const,
   replacementCandidates: (inboundLotId: number) =>
     [...ROOT, 'replacement-candidates', inboundLotId] as const,
 };
@@ -67,10 +70,12 @@ export const workRecordPlantIdOf = (
 
 export const viewQuery = (
   view: View,
-): Pick<InboundLotListQuery, 'statusCode' | 'finalizable' | 'erpSendModeCode'> => {
+): Pick<InboundLotListQuery, 'statusCode' | 'finalizable' | 'needsCheck' | 'erpSendModeCode'> => {
   switch (view) {
+    case 'check':
+      return { erpSendModeCode: 'ON_FINALIZE', needsCheck: true };
     case 'ready':
-      return { erpSendModeCode: 'ON_FINALIZE', finalizable: true };
+      return { erpSendModeCode: 'ON_FINALIZE', finalizable: true, needsCheck: false };
     case 'prog':
       return {
         erpSendModeCode: 'ON_FINALIZE',
@@ -178,5 +183,41 @@ export const useReplacementCandidates = (
           }),
         )
       ).items,
+  });
+};
+
+export const useCustomsCandidates = (
+  detail: WorkRecordDetail,
+): UseQueryResult<ReadonlyMap<number, readonly CustomsCandidate[]>> => {
+  const { client } = useApiClient();
+  const orders = useAllocationCandidates(detail.inboundLotId, true);
+  const missing = new Set(detail.customsMissing.map((line) => line.purchaseOrderLineId));
+  const orderIds = [
+    ...new Set(
+      (orders.data ?? [])
+        .filter((line) => missing.has(line.purchaseOrderLineId))
+        .map((line) => line.purchaseOrderId),
+    ),
+  ];
+  return useQuery({
+    queryKey: workRecordKeys.customsCandidates(detail.inboundLotId, detail.versionNo),
+    enabled: orders.isSuccess,
+    queryFn: async ({ signal }) => {
+      const results = await Promise.all(
+        orderIds.map((purchaseOrderId) =>
+          runRequest(() =>
+            client.POST(
+              '/integration/erp-sync/purchase-orders/{purchaseOrderId}/customs-clearances:fetch',
+              { params: { path: { purchaseOrderId } }, signal },
+            ),
+          ),
+        ),
+      );
+      return new Map(
+        results.flatMap((result) =>
+          result.lines.map((line) => [line.purchaseOrderLineId, line.candidates] as const),
+        ),
+      );
+    },
   });
 };
