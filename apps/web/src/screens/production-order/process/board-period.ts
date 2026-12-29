@@ -26,13 +26,9 @@ export const shiftPlanMonth = (date: string, months: number): string => {
   return new Date(Date.UTC(year, month - 1 + months, 1)).toISOString().slice(0, 10);
 };
 
-export const weekLabel = (monday: string, shownMonth?: string): string => {
-  const thursday = shiftPlanDate(monday, 3);
-  const { month, day } = ymd(thursday);
-  const nth = Math.ceil(day / 7);
-  return shownMonth !== undefined && thursday.slice(0, 7) === shownMonth.slice(0, 7)
-    ? t.week(nth)
-    : t.monthWeek(month, nth);
+export const weekLabel = (monday: string): string => {
+  const { month, day } = ymd(shiftPlanDate(monday, 3));
+  return t.monthWeek(month, Math.ceil(day / 7));
 };
 
 export const monthLabel = (date: string): string => {

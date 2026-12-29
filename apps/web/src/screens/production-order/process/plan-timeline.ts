@@ -1,6 +1,13 @@
 import type { LineSchedulePlan } from '@omf-mes/api-client';
 
 import { plantSeconds } from './line-schedules';
+import {
+  placeSetup,
+  setupStartBefore,
+  splitByBreaks,
+  type SetupStep,
+  type TimeSpan,
+} from './plan-setup';
 import { shiftSeconds, type PlanShift } from './plan-shifts';
 
 export const HOUR = 3600;
@@ -9,15 +16,18 @@ const MIN_REACH_HOURS = 12;
 
 export type TimelineLane = 'planned' | 'expected';
 
-interface Span {
+interface Span extends TimeSpan {
   setupFrom: number | null;
-  from: number;
-  to: number;
 }
 
-export interface TimelineBar extends Omit<Span, 'setupFrom'> {
+export interface TimelineEntry {
+  schedule: LineSchedulePlan | undefined;
+  setup: readonly SetupStep[];
+}
+
+export interface TimelineBar extends TimeSpan {
   lane: TimelineLane;
-  kind: 'setup' | 'planned' | 'expected' | 'done' | 'over';
+  kind: SetupStep['kind'] | 'rest' | 'planned' | 'expected' | 'done' | 'over';
 }
 
 export interface TimelineOutside {
@@ -30,6 +40,7 @@ export interface TimelineOutside {
 export interface TimelineRow {
   bars: TimelineBar[];
   outside: TimelineOutside[];
+  restSeconds: number | null;
 }
 
 export interface Timeline {
@@ -48,30 +59,38 @@ const isoOf = (seconds: number): string => new Date(seconds * 1000).toISOString(
 export const dateOfSeconds = (seconds: number): string => isoOf(seconds).slice(0, 10);
 export const timeOfSeconds = (seconds: number): string => isoOf(seconds).slice(11, 16);
 
-const spanOf = (plan: LineSchedulePlan, lane: TimelineLane): Span | null => {
+const spanOf = (
+  plan: LineSchedulePlan,
+  lane: TimelineLane,
+  setup: readonly SetupStep[],
+  breaks: readonly TimeSpan[],
+): Span | null => {
   const planned = lane === 'planned';
   const from = plantSeconds(planned ? plan.plannedStartAt : plan.expectedStartAt);
   const to = plantSeconds(planned ? plan.plannedEndAt : plan.expectedEndAt);
   if (from === null || to === null) return null;
   const setupFrom = planned
-    ? from - (plan.setupMinutes ?? 0) * 60
+    ? setupStartBefore(from, setup, breaks)
     : plantSeconds(plan.expectedSetupStartAt);
   return { setupFrom: setupFrom !== null && setupFrom < from ? setupFrom : null, from, to };
 };
 
 const LANES: readonly TimelineLane[] = ['planned', 'expected'];
+const byLaneAndTime = (a: TimelineBar, b: TimelineBar) =>
+  LANES.indexOf(a.lane) - LANES.indexOf(b.lane) || a.from - b.from;
 
 export const timelineOf = (
-  plans: readonly (LineSchedulePlan | undefined)[],
+  entries: readonly TimelineEntry[],
   date: string,
   shift: PlanShift | undefined,
+  breaks: readonly TimeSpan[],
 ): Timeline | null => {
-  const spans = plans.map((plan) =>
+  const spans = entries.map(({ schedule: plan, setup }) =>
     plan === undefined
       ? []
       : LANES.flatMap((lane) => {
-          const span = spanOf(plan, lane);
-          return span === null ? [] : [{ plan, lane, ...span }];
+          const span = spanOf(plan, lane, setup, breaks);
+          return span === null ? [] : [{ plan, setup, lane, ...span }];
         }),
   );
   const all = spans.flat();
@@ -99,9 +118,18 @@ export const timelineOf = (
   const rows = spans.map((items): TimelineRow => {
     const bars: TimelineBar[] = [];
     const outside: TimelineOutside[] = [];
+    let restSeconds: number | null = null;
     for (const span of items) {
-      const { plan, lane } = span;
+      const { plan, setup, lane } = span;
       const done = plan.progressCode === 'FINISHED';
+      const setupParts =
+        span.setupFrom === null
+          ? []
+          : splitByBreaks({ from: span.setupFrom, to: span.from }, breaks);
+      const workParts = splitByBreaks(span, lane === 'expected' && done ? [] : breaks);
+      const rests = [...setupParts, ...workParts].filter((part) => part.rest);
+      if (lane === 'expected' && !done)
+        restSeconds = rests.reduce((sum, part) => sum + part.to - part.from, 0);
       if (!isInside(span)) {
         outside.push({
           lane,
@@ -115,17 +143,20 @@ export const timelineOf = (
         const clipped = { from: Math.max(from, barFrom), to: Math.min(to, barTo) };
         if (clipped.from < clipped.to) bars.push({ lane, kind, ...clipped });
       };
-      if (span.setupFrom !== null) add('setup', span.setupFrom, span.from);
-      if (lane === 'planned') add('planned', span.from, span.to);
-      else if (done) add('done', span.from, span.to);
-      else {
-        const overFrom =
-          plan.exceedsShift === true && shiftEnd !== null ? Math.max(span.from, shiftEnd) : span.to;
-        add('expected', span.from, Math.min(span.to, overFrom));
-        add('over', overFrom, span.to);
+      const overFrom =
+        lane === 'expected' && !done && plan.exceedsShift === true && shiftEnd !== null
+          ? Math.max(span.from, shiftEnd)
+          : span.to;
+      const workKind = lane === 'planned' ? 'planned' : done ? 'done' : 'expected';
+      for (const step of placeSetup(setupParts, setup)) add(step.kind, step.from, step.to);
+      for (const part of workParts) {
+        if (part.rest) continue;
+        add(workKind, part.from, Math.min(part.to, overFrom));
+        add('over', Math.max(part.from, overFrom), part.to);
       }
+      for (const part of rests) add('rest', part.from, part.to);
     }
-    return { bars, outside };
+    return { bars: bars.sort(byLaneAndTime), outside, restSeconds };
   });
   return { from, to, shiftEnd, rows };
 };

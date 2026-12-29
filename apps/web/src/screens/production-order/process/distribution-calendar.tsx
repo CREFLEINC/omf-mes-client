@@ -2,8 +2,10 @@ import { useId, useState } from 'react';
 import { IconButton, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { formatQty } from './process-model';
-import { changeoverTag } from './distribution-summary';
+import { availableFromTag, changeoverTag } from './distribution-summary';
+import { CutHint } from '../../../patterns/cut-hint';
 import { formatShortDate } from '../../../patterns/date-display';
+import { MoreMenu } from '../../../patterns/popover-button';
 import type { CellChangeover, DistributionCell } from './segmented-distribution-model';
 
 const addDays = (date: string, days: number) => {
@@ -32,15 +34,18 @@ export interface CalendarLine {
 export interface CalendarEntry {
   key: string;
   qty: string;
+  unit: string;
   editable: boolean;
   capacity?: number;
   changeover?: CellChangeover;
+  busyUntil?: number;
   ownerLabel?: string;
 }
 
 const dayOfWeek = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
 const weekday = (date: string) =>
   messages.erpWorkOrderFlow.process.calendar.weekdays[dayOfWeek(date)] ?? '';
+const quantityText = (quantity: number, unit: string) => `${formatQty(quantity)} ${unit}`.trim();
 const number = (value: string) => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : 0;
@@ -51,17 +56,23 @@ export const DistributionCalendar = ({
   lines,
   cells,
   entries,
+  restDates,
   unit,
+  unitLabelOf,
   disabled,
   onChange,
+  onToggleRest,
 }: {
   dates: readonly string[];
   lines: readonly CalendarLine[];
   cells: ReadonlyMap<string, DistributionCell>;
   entries: ReadonlyMap<string, readonly CalendarEntry[]>;
+  restDates: ReadonlySet<string>;
   unit: string;
+  unitLabelOf?: ((uomId: number) => string) | undefined;
   disabled: boolean;
   onChange: (entryKey: string, value: string) => void;
+  onToggleRest: (date: string) => void;
 }) => {
   const shiftHours = [
     ...new Map(
@@ -96,9 +107,6 @@ export const DistributionCalendar = ({
     );
   const moreBefore = hasValues(dates.slice(0, current * DAYS_PER_PAGE));
   const moreAfter = hasValues(dates.slice((current + 1) * DAYS_PER_PAGE));
-  const holidayDates = new Set(
-    [...cells.values()].filter((cell) => cell.holiday).map((cell) => cell.date),
-  );
   const dayTotal = (date: string) =>
     lines.reduce(
       (sum, line) =>
@@ -168,14 +176,31 @@ export const DistributionCalendar = ({
                   className={
                     fillerDates.has(date)
                       ? 'is-outside'
-                      : holidayDates.has(date) || dayOfWeek(date) === 0
+                      : restDates.has(date) || dayOfWeek(date) === 0
                         ? 'is-rest'
                         : undefined
                   }
                 >
-                  <time dateTime={date}>
-                    {formatShortDate(date)} {weekday(date)}
-                  </time>
+                  <span className="dist-calendar-day">
+                    <time dateTime={date}>
+                      {formatShortDate(date)} {weekday(date)}
+                    </time>
+                    {!fillerDates.has(date) && !disabled && (
+                      <MoreMenu className="dist-day-menu" label={t.dayMenu(date)}>
+                        {(close) => (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onToggleRest(date);
+                              close();
+                            }}
+                          >
+                            {restDates.has(date) ? t.holidayUnset : t.holidaySet}
+                          </button>
+                        )}
+                      </MoreMenu>
+                    )}
+                  </span>
                 </th>
               ))}
             </tr>
@@ -230,23 +255,27 @@ export const DistributionCalendar = ({
                       const cellEntries = entries.get(key) ?? [];
                       const where = `${date} ${line.lineName} ${shift.label}`;
                       if (cell === undefined) return <td key={date} className="is-outside" />;
-                      const otherPlans = cell.others.map((plan, planIndex) => (
-                        <div
-                          key={plan.planId ?? `new-${planIndex}`}
-                          className="dist-cell-other"
-                          aria-label={t.takenCell(
-                            where,
-                            [plan.itemCode, plan.by, formatQty(plan.quantity)]
-                              .filter(Boolean)
-                              .join(' '),
-                          )}
-                        >
-                          <span className="dist-cell-taken-item">
-                            <span>{plan.itemCode ?? plan.by}</span>
-                          </span>
-                          <span className="dist-cell-taken-qty">{formatQty(plan.quantity)}</span>
-                        </div>
-                      ));
+                      const otherPlans = cell.others.map((plan, planIndex) => {
+                        const quantity = quantityText(
+                          plan.quantity,
+                          plan.uomId === undefined ? '' : (unitLabelOf?.(plan.uomId) ?? ''),
+                        );
+                        return (
+                          <div
+                            key={plan.planId ?? `new-${planIndex}`}
+                            className="dist-cell-other"
+                            aria-label={t.takenCell(
+                              where,
+                              [plan.itemCode, plan.by, quantity].filter(Boolean).join(' '),
+                            )}
+                          >
+                            <span className="dist-cell-taken-item">
+                              <span>{plan.itemCode ?? plan.by}</span>
+                            </span>
+                            <span className="dist-cell-taken-qty">{quantity}</span>
+                          </div>
+                        );
+                      });
                       if (cellEntries.length === 0)
                         return cell.holiday ? (
                           <td
@@ -263,7 +292,7 @@ export const DistributionCalendar = ({
                             {cell.capacity !== undefined && (
                               <div className="dist-cell-qty">
                                 <span className="dist-cell-capacity">
-                                  / {formatQty(cell.capacity)}
+                                  / {quantityText(cell.capacity, unit)}
                                 </span>
                               </div>
                             )}
@@ -281,6 +310,10 @@ export const DistributionCalendar = ({
                           {cellEntries.map((entry) => {
                             const placed = number(entry.qty);
                             const { capacity } = entry;
+                            const available =
+                              entry.busyUntil === undefined
+                                ? null
+                                : availableFromTag(entry.busyUntil);
                             const ratio =
                               capacity === undefined || capacity <= 0
                                 ? placed > 0
@@ -306,17 +339,28 @@ export const DistributionCalendar = ({
                                       onChange={(event) => onChange(entry.key, event.target.value)}
                                     />
                                   ) : (
-                                    <strong aria-label={label}>{formatQty(placed)}</strong>
+                                    <strong aria-label={label}>
+                                      {capacity === undefined
+                                        ? quantityText(placed, entry.unit)
+                                        : formatQty(placed)}
+                                    </strong>
                                   )}
-                                  {capacity !== undefined && (
+                                  {(capacity !== undefined || entry.editable) && (
                                     <span className="dist-cell-capacity">
-                                      / {formatQty(capacity)}
+                                      {capacity === undefined
+                                        ? entry.unit
+                                        : `/ ${quantityText(capacity, entry.unit)}`}
                                     </span>
                                   )}
                                 </div>
                                 <div className="dist-cell-bar" aria-hidden="true">
                                   <span style={{ width: `${ratio}%` }} />
                                 </div>
+                                {available && (
+                                  <CutHint className="dist-cell-tag" text={available.hint} always>
+                                    {available.label}
+                                  </CutHint>
+                                )}
                                 {entry.changeover && (
                                   <span className="dist-cell-tag">
                                     {changeoverTag(entry.changeover)}

@@ -1,0 +1,48 @@
+.erp-wo-plan-removable {
+  position: relative;
+}
+.erp-wo-plan-removable > .erp-wo-week-plan {
+  margin-bottom: 0;
+}
+.erp-wo-plan-removable:has(> .erp-wo-week-plan):not(:last-child) {
+  margin-bottom: var(--space-1);
+}
+.erp-wo-plan-remove {
+  position: absolute;
+  top: 2px;
+  right: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--semantic-error);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--semantic-error-text);
+  opacity: 0;
+  cursor: pointer;
+}
+.erp-wo-plan-removable:hover > .erp-wo-plan-remove,
+.erp-wo-plan-remove:focus-visible {
+  opacity: 1;
+}
+.erp-wo-plan-remove:hover {
+  background: var(--semantic-error-container);
+}
+.erp-wo-plan-removable > .erp-wo-plan-remove.is-asking {
+  inset: 0;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: var(--semantic-error);
+  color: var(--surface);
+  font: var(--type-label-sm);
+  font-weight: 700;
+  opacity: 1;
+}
+td:has(.erp-wo-plan-remove.is-asking) > .erp-wo-slot-add {
+  visibility: hidden;
+}

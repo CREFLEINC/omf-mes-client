@@ -11,6 +11,7 @@ import { durationText } from './distribution-summary';
 import { useObservedWidth } from './observed-width';
 import { planChipsOf } from './part-requirements';
 import { attentionCount, partRowsOf, PlanParts, type PlanPartsData } from './plan-parts';
+import type { SetupStep, TimeSpan } from './plan-setup';
 import type { PlanShift } from './plan-shifts';
 import {
   dateOfSeconds,
@@ -49,6 +50,7 @@ export interface SequenceEntry {
   unit: string;
   selected: boolean;
   schedule: LineSchedulePlan | undefined;
+  setup: readonly SetupStep[];
 }
 
 const rangeText = (startAt: string | null, endAt: string | null, planDate: string): string => {
@@ -87,7 +89,10 @@ const STATE_CLASS = {
   FINISHED: 'is-done',
 } as const;
 
-const LEGEND = ['planned', 'expected', 'done', 'setup', 'over'] as const;
+const LEGEND = ['planned', 'expected', 'done', 'mold', 'purge', 'rest', 'setup', 'over'] as const;
+
+const minutesText = (seconds: number | null | undefined) =>
+  seconds ? t.minutes(Math.round(seconds / 60)) : '-';
 
 const placeIn = ({ from, to }: Timeline) => {
   const share = (seconds: number) => `${(seconds / (to - from)) * 100}%`;
@@ -143,7 +148,7 @@ const TimelineChart = ({
       ))}
       {row.bars.map((bar) => (
         <i
-          key={`${bar.lane}-${bar.kind}`}
+          key={`${bar.lane}-${bar.kind}-${bar.from}`}
           className={`erp-wo-sequence-bar on-${bar.lane} is-${bar.kind}`}
           style={{ left: left(bar.from), width: widthOf(bar.from, bar.to) }}
         />
@@ -209,6 +214,7 @@ export const PlanSequence = ({
   where,
   date,
   shift,
+  breaks,
   entries,
   failed,
   moving,
@@ -221,6 +227,7 @@ export const PlanSequence = ({
   where: string;
   date: string;
   shift: PlanShift | undefined;
+  breaks: readonly TimeSpan[];
   entries: readonly SequenceEntry[];
   failed: boolean;
   moving: boolean;
@@ -249,11 +256,7 @@ export const PlanSequence = ({
     }
   };
   const saved = entries.filter((entry) => entry.schedule !== undefined);
-  const timeline = timelineOf(
-    entries.map((entry) => entry.schedule),
-    date,
-    shift,
-  );
+  const timeline = timelineOf(entries, date, shift, breaks);
   const units = new Set(entries.map((entry) => entry.unit));
   const unit = units.size === 1 ? (entries[0]?.unit ?? '') : '';
   const warned = entries.flatMap((entry) => {
@@ -343,7 +346,9 @@ export const PlanSequence = ({
                 t.columns.move,
                 t.columns.item,
                 unit === '' ? t.columns.quantity : `${t.columns.quantity}(${unit})`,
-                t.columns.setup,
+                t.columns.mold,
+                t.columns.purge,
+                t.columns.rest,
                 t.columns.state,
                 t.columns.time,
               ].map((name) => (
@@ -362,6 +367,7 @@ export const PlanSequence = ({
               const partChips = planChipsOf(planId, parts.plans);
               const warning = plan === undefined ? '' : warningOf(plan);
               const isOver = plan !== undefined && isOverShift(plan);
+              const whole = entry.setup.find((step) => step.kind === 'setup');
               return (
                 <div
                   key={entry.key}
@@ -405,8 +411,20 @@ export const PlanSequence = ({
                       ? `${formatQty(entry.quantity)} ${entry.unit}`
                       : formatQty(entry.quantity)}
                   </div>
+                  {whole === undefined ? (
+                    (['mold', 'purge'] as const).map((kind) => (
+                      <div key={kind} className="erp-wo-sequence-setup" role="cell">
+                        {plan !== undefined &&
+                          minutesText(entry.setup.find((step) => step.kind === kind)?.seconds)}
+                      </div>
+                    ))
+                  ) : (
+                    <div className="erp-wo-sequence-setup is-whole" role="cell" aria-colspan={2}>
+                      {t.manualSetup(minutesText(whole.seconds))}
+                    </div>
+                  )}
                   <div className="erp-wo-sequence-setup" role="cell">
-                    {plan?.setupMinutes != null && t.minutes(plan.setupMinutes)}
+                    {plan !== undefined && minutesText(row?.restSeconds)}
                   </div>
                   <div className="erp-wo-sequence-state" role="cell">
                     {plan !== undefined && (

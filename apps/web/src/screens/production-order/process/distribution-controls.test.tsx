@@ -261,12 +261,94 @@ describe('자동 분배 — 교대 달력(C안)', () => {
     expect(
       within(calendarRegion).getByRole('textbox', { name: `${tomorrow} 라인 1 주간 분배 수량` }),
     ).toHaveValue('6');
-    expect(within(calendarRegion).getAllByText('/ 12').length).toBeGreaterThan(2);
+    expect(within(calendarRegion).getAllByText('/ 12 EA').length).toBeGreaterThan(2);
     expect(within(calendarRegion).queryByRole('list')).toBeNull();
     expect(screen.getByRole('textbox', { name: '조건 1 수량' })).toBeVisible();
     expect(screen.getByRole('textbox', { name: '조건 1 기준 수량' })).toHaveValue('1');
     await user.click(applyButton());
     expect(apply.mock.calls[0]![0]).toHaveLength(3);
+  });
+
+  const pickDayMenu = async (user: ReturnType<typeof userEvent.setup>, item: string) => {
+    await user.click(await screen.findByRole('button', { name: `${tomorrow} 더보기` }));
+    await user.click(screen.getByRole('button', { name: item }));
+  };
+
+  it('날짜 메뉴에서 휴일로 지정하면 그날을 비워 다음 날로 넘기고, 해제하면 되돌린다', async () => {
+    const apply = vi.fn();
+    renderWithProviders(
+      <DistributionControls
+        orders={[{ ...planted, pending: 30, bottleneckCycleTimeSec: 3600 }]}
+        existing={[]}
+        disabled={false}
+        onApply={apply}
+      />,
+      { fetch: server() },
+    );
+    const user = await open();
+    await chooseLine(user);
+    const nextDay = shiftPlanDate(today, 2);
+    const qtyOn = (date: string) =>
+      screen.getByRole('textbox', { name: `${date} 라인 1 주간 분배 수량` });
+    await screen.findByRole('button', { name: `${tomorrow} 더보기` });
+    expect(screen.queryByRole('button', { name: '휴일 지정' })).toBeNull();
+    await pickDayMenu(user, '휴일 지정');
+    expect(screen.queryByRole('button', { name: '휴일 해제' })).toBeNull();
+    expect(screen.getByRole('cell', { name: `${tomorrow} 라인 1 휴일` })).toBeVisible();
+    expect(qtyOn(nextDay)).toHaveValue('6');
+    await pickDayMenu(user, '휴일 해제');
+    expect(qtyOn(tomorrow)).toHaveValue('6');
+    expect(qtyOn(nextDay)).toHaveValue('');
+    await pickDayMenu(user, '휴일 지정');
+    await user.click(applyButton());
+    expect((apply.mock.calls[0]![0] as { planDate: string }[]).map((row) => row.planDate)).toEqual([
+      today,
+      today,
+      nextDay,
+    ]);
+  });
+
+  it('원래 휴일인 날짜는 해제해서 분배할 수 있다', async () => {
+    renderWithProviders(
+      <DistributionControls
+        orders={[{ ...planted, pending: 30, bottleneckCycleTimeSec: 3600 }]}
+        existing={[]}
+        disabled={false}
+        onApply={vi.fn()}
+      />,
+      {
+        fetch: server(
+          [],
+          calendar((date) => (date === tomorrow ? 'HOLIDAY' : 'WORKING')),
+        ),
+      },
+    );
+    const user = await open();
+    await chooseLine(user);
+    expect(await screen.findByRole('cell', { name: `${tomorrow} 라인 1 휴일` })).toBeVisible();
+    await pickDayMenu(user, '휴일 해제');
+    expect(screen.queryByRole('cell', { name: `${tomorrow} 라인 1 휴일` })).toBeNull();
+  });
+
+  it('미분배 수량이 남으면 주황색으로 표시하고, 모두 분배하면 표시를 거둔다', async () => {
+    renderWithProviders(
+      <DistributionControls
+        orders={[{ ...planted, pending: 30, bottleneckCycleTimeSec: 3600 }]}
+        existing={[]}
+        disabled={false}
+        onApply={vi.fn()}
+      />,
+      { fetch: server() },
+    );
+    const user = await open();
+    await chooseLine(user);
+    const quantity = await screen.findByRole('textbox', { name: '조건 1 수량' });
+    const left = () => document.querySelector('.dist-summary-left');
+    await waitFor(() => expect(left()).not.toHaveClass('has-left'));
+    await user.clear(quantity);
+    await user.type(quantity, '10');
+    await waitFor(() => expect(left()).toHaveClass('has-left'));
+    expect(left()).toHaveTextContent('20');
   });
 
   const BoardWith = ({ initial = [] }: { initial?: ExistingDraft[] }) => {

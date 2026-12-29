@@ -58,7 +58,7 @@ export const DistributionHelp = ({ onClose }: { onClose: () => void }) => (
                       <Marker n={1} />
                     </span>
                     <span className="dist-cell-capacity">
-                      / 780
+                      / 780 EA
                       <Marker n={2} />
                     </span>
                   </div>
@@ -71,7 +71,7 @@ export const DistributionHelp = ({ onClose }: { onClose: () => void }) => (
                     AD9001-00041
                     <Marker n={3} />
                   </span>
-                  <span className="dist-cell-taken-qty">390</span>
+                  <span className="dist-cell-taken-qty">390 EA</span>
                 </td>
                 <td className="is-holiday">
                   <span className="dist-cell-holiday">

@@ -13,8 +13,11 @@
   flex-wrap: wrap;
   gap: 0 var(--space-3);
   min-height: 40px;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 500;
+}
+.erp-wo-sequence-head > .section-title {
+  font: var(--type-title-sm);
 }
 .erp-wo-sequence-head > button {
   margin-left: auto;
@@ -66,14 +69,14 @@
   border: 1px solid var(--outline-variant);
 }
 .erp-wo-sequence-table {
-  min-width: 640px;
+  min-width: 828px;
   font-size: 14px;
   line-height: 20px;
   font-variant-numeric: tabular-nums;
 }
 .erp-wo-sequence-row {
   display: grid;
-  grid-template-columns: 44px 76px 236px 92px 64px 160px 196px minmax(0, 1fr);
+  grid-template-columns: 44px 76px 236px 92px 80px 64px 68px 160px 196px minmax(0, 1fr);
   background: var(--surface);
 }
 .erp-wo-sequence-row + .erp-wo-sequence-row {
@@ -154,6 +157,14 @@
 }
 .erp-wo-sequence-row > :is(.erp-wo-sequence-quantity, .erp-wo-sequence-setup) {
   justify-content: flex-end;
+}
+.erp-wo-sequence-row > .erp-wo-sequence-setup {
+  padding: 0 6px;
+  white-space: nowrap;
+}
+.erp-wo-sequence-row > .erp-wo-sequence-setup.is-whole {
+  grid-column: span 2;
+  font-size: 13px;
 }
 .erp-wo-sequence-quantity {
   font-size: 15px;
@@ -260,6 +271,16 @@
     var(--surface-container) 2px 6px
   );
 }
+.erp-wo-sequence :is(.erp-wo-sequence-bar, .erp-wo-sequence-legend i).is-mold {
+  background: color-mix(in srgb, var(--on-surface) 68%, var(--surface));
+}
+.erp-wo-sequence :is(.erp-wo-sequence-bar, .erp-wo-sequence-legend i).is-purge {
+  background: var(--semantic-warning);
+}
+.erp-wo-sequence :is(.erp-wo-sequence-bar, .erp-wo-sequence-legend i).is-rest {
+  border: 1px dashed var(--outline);
+  background: var(--surface-container-high);
+}
 .erp-wo-sequence-outside {
   position: absolute;
   display: flex;
@@ -278,12 +299,12 @@
 .erp-wo-sequence-outside.is-done {
   color: var(--semantic-success-text);
 }
-@container (max-width: 1180px) {
+@container (max-width: 1300px) {
   .erp-wo-sequence-scroll {
     max-height: 340px;
   }
   .erp-wo-sequence-row {
-    grid-template-columns: 36px 72px minmax(0, 1fr) 84px 56px 152px 188px;
+    grid-template-columns: 36px 72px minmax(0, 1fr) 84px 76px 60px 64px 152px 188px;
   }
   .erp-wo-sequence-row > .erp-wo-sequence-chart {
     grid-column: 1 / -1;

@@ -78,6 +78,12 @@ export const shortageMessage = (
   };
 };
 
+export const availableFromTag = (busyUntil: number): { label: string; hint: string } => {
+  const [date = '', time = ''] = new Date(busyUntil * 1000).toISOString().split('T');
+  const at = `${date.slice(5).replace('-', '.')} ${time.slice(0, 5)}`;
+  return { label: t.availableFrom(at), hint: t.previousPlanEnds(at) };
+};
+
 export const changeoverTag = (change: CellChangeover): string =>
   `${change.purge && change.moldChange ? t.moldAndPurge : change.purge ? t.purge : t.moldChange} ${durationText(change.seconds)}`;
 

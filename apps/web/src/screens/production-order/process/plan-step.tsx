@@ -44,6 +44,7 @@ import { isPastPlanningDate, pastPlanningDateMessage } from './planning-date-pol
 import { usePlanningDays, planningDayKey, PlanningDayNotice } from './planning-working-days';
 import { formatQty } from './process-model';
 import { planWeek, shiftPlanDate } from './plan-view-model';
+import { useDistributionCalendar } from './distribution-calendar-query';
 import { DistributionControls } from './distribution-controls';
 import { useObservedWidth } from './observed-width';
 import { Segmented } from '../../../patterns/segmented';
@@ -79,7 +80,10 @@ import {
   type ScheduledDraft,
   type StandardCycle,
 } from './segmented-distribution-model';
+import { PlanHint } from './plan-hint';
 import { BoardOtherPlan, BoardPlan, WeekPlanBoard } from './week-plan-board';
+import type { PlanRemoval } from './plan-remove';
+import { breakSpansOf, setupStepsOf } from './plan-setup';
 import { WeeklyPlanCard } from './weekly-plan-card';
 import { useWeeklyPlanContext, type WeeklyContextPlan } from './weekly-plan-context';
 
@@ -445,8 +449,8 @@ export const PlanStep = ({
         )
       : [];
   const contextPlan = contextRows.find((plan) => plan.productionPlanId === contextSelection);
-  const contextUnit = (plan: WeeklyContextPlan) =>
-    contextUnitLabelOf?.(plan.uomId) || p.unit(String(plan.uomId));
+  const contextUnit = ({ uomId }: { uomId?: number }) =>
+    uomId === undefined ? '' : contextUnitLabelOf?.(uomId) || p.unit(String(uomId));
   const addLines = onAddAt ? (distributionLines ?? lines) : [];
   const plannedGroups = new Set(rows.map((row) => row.draft.plannedLineId));
   const plannedShifts = new Set(
@@ -795,6 +799,16 @@ export const PlanStep = ({
         ? shiftPlanMonth(weekStart ?? today, delta)
         : shiftPlanDate(weekStart ?? today, delta * 7),
     );
+  const removalOf = (row: ProductionPlanEditorStateRow): PlanRemoval | undefined => {
+    if (row.confirmed || disabled || row.isPending) return undefined;
+    const name = `${nameOf(row)} ${formatQty(Number(row.draft.plannedQty) || 0)} ${unitOf(row)}`;
+    return {
+      label: t.remove(name),
+      confirmLabel: t.removeConfirm(name),
+      needsConfirm: row.productionPlanId !== null,
+      onRemove: () => onRemove(row),
+    };
+  };
   const monthChip = (row: ProductionPlanEditorStateRow) => {
     const qty = Number(row.draft.plannedQty) || 0;
     return (
@@ -808,7 +822,9 @@ export const PlanStep = ({
         aria-label={`${ui.selectPlan(nameOf(row))}, ${formatQty(qty)} ${unitOf(row)}`}
         onClick={() => toggle(row)}
       >
-        {compactQty(qty)}
+        <PlanHint code={codeOfRow(row)} quantity={formatQty(qty)} unit={unitOf(row)}>
+          {compactQty(qty)}
+        </PlanHint>
       </button>
     );
   };
@@ -823,7 +839,9 @@ export const PlanStep = ({
       aria-label={p.contextDetail(plan.planNo, formatQty(plan.plannedQty), contextUnit(plan))}
       onClick={() => pickContext(plan)}
     >
-      {compactQty(plan.plannedQty)}
+      <PlanHint code={plan.itemCode} quantity={formatQty(plan.plannedQty)} unit={contextUnit(plan)}>
+        {compactQty(plan.plannedQty)}
+      </PlanHint>
     </button>
   );
   const shiftNameOf = (group: string, shiftId: string) =>
@@ -878,19 +896,20 @@ export const PlanStep = ({
     const schedule = planId === null ? undefined : boardSchedules.data.plans.get(planId);
     return schedule?.exceedsShift === true && schedule.progressCode !== 'FINISHED';
   };
-  const otherChip = (plan: LinePlan, sequence?: number) => {
+  const otherChip = (plan: LinePlan, sequence?: number, unit = '') => {
     const code = plan.itemCode ?? plan.by;
     return (
-      <CutHint
+      <PlanHint
         key={`other-${plan.planId ?? `${plan.by}-${plan.quantity}`}`}
         className={`erp-wo-slot-taken${isOver(plan.planId) ? ' is-over' : ''}`}
-        text={`${code} ${formatQty(plan.quantity)} (${plan.by})`}
-        always
+        code={code}
+        quantity={formatQty(plan.quantity)}
+        unit={contextUnit(plan)}
       >
         {sequence !== undefined && <span className="erp-wo-week-seq">{sequence}</span>}
         <span className="erp-wo-week-card-tail">{code}</span>
-        <b>{formatQty(plan.quantity)}</b>
-      </CutHint>
+        <b>{`${formatQty(plan.quantity)} ${unit}`.trim()}</b>
+      </PlanHint>
     );
   };
   const codeOfRow = (row: ProductionPlanEditorStateRow) =>
@@ -936,7 +955,7 @@ export const PlanStep = ({
     : [];
   const scheduleOf = (planId: number | null) =>
     scheduledInSlot.find((plan) => plan.productionPlanId === planId);
-  const sequenceEntries: SequenceEntry[] = !slotReady
+  const slotEntries = !slotReady
     ? []
     : [
         ...rows
@@ -957,6 +976,7 @@ export const PlanStep = ({
               unit: unitOf(row),
               selected: !contextPlan && selected?.key === row.key,
               schedule: scheduleOf(row.productionPlanId),
+              isManualSetup: row.baseline?.setupMinutes != null,
             },
           })),
         ...(othersOfSlot.data ?? [])
@@ -972,14 +992,49 @@ export const PlanStep = ({
               unit: plan.uomId === undefined ? '' : (contextUnitLabelOf?.(plan.uomId) ?? ''),
               selected: contextPlan !== undefined && contextPlan.productionPlanId === plan.planId,
               schedule: scheduleOf(plan.planId),
+              isManualSetup: plan.setupMinutes !== null,
             },
           })),
       ]
         .sort((a, b) => inLineOrder(a.order, b.order))
         .map(({ entry }) => entry);
+  const autoSetupItems = [
+    ...new Set(
+      slotEntries.flatMap(({ schedule, isManualSetup }) =>
+        schedule?.setupMinutes && !isManualSetup ? [schedule.itemId] : [],
+      ),
+    ),
+  ];
+  const slotChangeovers = useDistributionCalendar(
+    slotReady && plantId !== null && autoSetupItems.length > 0
+      ? [
+          {
+            key: 'slot',
+            plantId,
+            productionLineId: Number(slot.lineId),
+            from: slot.date,
+            to: slot.date,
+            capacity: { cycleTimeSec: 1, decimalScale: 0 },
+            itemIds: autoSetupItems,
+          },
+        ]
+      : [],
+  ).data?.get('slot')?.line?.changeovers;
+  const sequenceEntries: SequenceEntry[] = slotEntries.map(({ isManualSetup, ...entry }) => ({
+    ...entry,
+    setup: setupStepsOf(
+      entry.schedule?.setupMinutes,
+      isManualSetup,
+      entry.schedule && slotChangeovers?.get(entry.schedule.itemId),
+    ),
+  }));
+  const plantShifts = planShifts.shiftsOf(plantId) ?? [];
   const slotShift = slotReady
-    ? planShifts.shiftsOf(plantId)?.find((shift) => String(shift.id) === slot.shiftId)
+    ? plantShifts.find((shift) => String(shift.id) === slot.shiftId)
     : undefined;
+  const slotBreaks = slotReady
+    ? breakSpansOf(slot.date, slotShift, plantShifts, (date) => restDayOf(slot.lineId, date))
+    : [];
   const partRequirements = usePartRequirements(
     plantId,
     slot?.lineId ?? '',
@@ -1139,6 +1194,7 @@ export const PlanStep = ({
           {planningTools ??
             (onAppend && (
               <DistributionControls
+                unitLabelOf={contextUnitLabelOf}
                 orders={[
                   {
                     id: 'single',
@@ -1342,10 +1398,10 @@ export const PlanStep = ({
             key={`other-${plan.planId ?? `${plan.by}-${plan.quantity}`}`}
             code={code}
             quantity={formatQty(plan.quantity)}
+            unit={contextUnit(plan)}
             sequence={sequence}
             shift={shiftText}
             over={isOver(plan.planId)}
-            hint={`${code} ${formatQty(plan.quantity)} (${plan.by})`}
           />
         );
       }
@@ -1356,6 +1412,7 @@ export const PlanStep = ({
             key={`context-${plan.productionPlanId}`}
             code={plan.itemCode}
             quantity={formatQty(plan.plannedQty)}
+            unit={contextUnit(plan)}
             sequence={sequence}
             shift={shiftText}
             confirmed={!!plan.confirmedAt}
@@ -1371,7 +1428,10 @@ export const PlanStep = ({
       return (
         <BoardPlan
           key={row.key}
+          code={codeOfRow(row)}
+          showCode={false}
           quantity={formatQty(Number(row.draft.plannedQty) || 0)}
+          unit={unitOf(row)}
           sequence={sequence}
           shift={shiftText}
           confirmed={row.confirmed}
@@ -1380,6 +1440,7 @@ export const PlanStep = ({
           label={ui.selectPlan(nameOf(row))}
           controls={editorId}
           onSelect={() => toggle(row)}
+          removal={removalOf(row)}
         />
       );
     });
@@ -1804,6 +1865,7 @@ export const PlanStep = ({
                                             label={ui.selectPlan(nameOf(item.row))}
                                             controls={editorId}
                                             onSelect={() => toggle(item.row)}
+                                            removal={removalOf(item.row)}
                                           />
                                         ) : item.kind === 'context' ? (
                                           <WeeklyPlanCard
@@ -1830,6 +1892,7 @@ export const PlanStep = ({
                                           otherChip(
                                             item.plan,
                                             items.length > 1 ? order + 1 : undefined,
+                                            contextUnit(item.plan),
                                           )
                                         ),
                                       )}
@@ -1960,6 +2023,7 @@ export const PlanStep = ({
               ].join(' ')}
               date={slot.date}
               shift={slotShift}
+              breaks={slotBreaks}
               entries={sequenceEntries}
               failed={schedulesOfSlot.isError || othersOfSlot.isError}
               moving={moving || postponeDisabled}

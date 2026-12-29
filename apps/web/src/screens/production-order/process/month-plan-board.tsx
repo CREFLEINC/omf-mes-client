@@ -53,7 +53,6 @@ export const MonthPlanBoard = ({
   shiftLabel,
 }: MonthPlanBoardProps) => {
   const weeks = weeksOf(dates);
-  const first = dates[0] ?? today;
   const dayClass = (date: string, index: number, ...more: (string | false | undefined)[]) =>
     classes(date === today && 'is-today', index > 0 && isMonday(date) && 'is-week-start', ...more);
   const weekSum = (week: { dates: string[] }) =>
@@ -90,7 +89,7 @@ export const MonthPlanBoard = ({
                   <span
                     className={week.dates.length > 2 ? 'erp-wo-month-week-name' : 'visually-hidden'}
                   >
-                    {weekLabel(week.monday, first)}
+                    {weekLabel(week.monday)}
                   </span>
                   {week.dates.length > 3 && (
                     <span className="erp-wo-month-week-range">

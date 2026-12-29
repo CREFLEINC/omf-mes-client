@@ -492,6 +492,8 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
   const { client } = useApiClient();
   const codeNames = useProductionOrderCodeNames();
   const contextUnits = useUomReferenceLookup();
+  const contextUnitLabelOf = (id: number) =>
+    contextUnits.entries.find((unit) => unit.value === String(id))?.label ?? '';
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const remainingId = useId();
@@ -950,6 +952,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
               onAdd={() => openPlanAdd()}
             >
               <DistributionControls
+                unitLabelOf={contextUnitLabelOf}
                 orders={entries.map((entry) => ({
                   id: entry.order.productionOrderNo,
                   plantId: entry.order.plantId,
@@ -1064,9 +1067,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                 return owner?.routingId === row.draft.routingId ? owner.bottleneckCycle : undefined;
               }}
               currentOrderIds={entries.map((entry) => entry.order.productionOrderId)}
-              contextUnitLabelOf={(id) =>
-                contextUnits.entries.find((unit) => unit.value === String(id))?.label ?? ''
-              }
+              contextUnitLabelOf={contextUnitLabelOf}
               rowIdentityOf={(row) => {
                 const entry = ownerOf(row.key);
                 return {

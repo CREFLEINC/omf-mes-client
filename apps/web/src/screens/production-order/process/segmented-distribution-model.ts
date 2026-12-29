@@ -89,6 +89,7 @@ export interface DistributionCell {
   shiftId: string;
   capacity?: number;
   changeover?: CellChangeover;
+  busyUntil?: number;
   others: readonly LinePlan[];
   holiday: boolean;
 }
@@ -98,17 +99,21 @@ export interface SegmentPreview {
   orders: { id: string; label: string; unit: string; added: number; pending: number }[];
   cells: DistributionCell[];
 }
+export type DayOverride = 'REST' | 'WORK';
 export interface CalendarDay {
   date: string;
   statusCode: string;
+  override?: DayOverride;
   capacityQty?: number;
   shifts?: readonly { shiftId: number; availableSeconds: number; capacityQty?: number }[];
 }
 export type CalendarDays = ReadonlyMap<string, readonly CalendarDay[]>;
 
 export const isRestDay = (date: string, day: CalendarDay | undefined) =>
-  day?.statusCode === 'HOLIDAY' ||
-  (day?.statusCode === 'UNDETERMINED' && new Date(`${date}T00:00:00Z`).getUTCDay() === 0);
+  day?.override === undefined
+    ? day?.statusCode === 'HOLIDAY' ||
+      (day?.statusCode === 'UNDETERMINED' && new Date(`${date}T00:00:00Z`).getUTCDay() === 0)
+    : day.override === 'REST';
 
 export interface LineChangeover {
   moldId: number | null;
@@ -557,7 +562,7 @@ const slotsOf = (
         shift,
         shiftId,
         ...spanOf(date, shiftId),
-        holiday: !segment.includeHolidays && isRestDay(date, day),
+        holiday: day?.override === 'REST' || (!segment.includeHolidays && isRestDay(date, day)),
         availableSeconds:
           day === undefined
             ? undefined
@@ -570,6 +575,16 @@ const slotsOf = (
       };
     }),
   );
+};
+
+const busyUntilOf = (
+  slot: Slot,
+  before: Occupant | undefined,
+  occupants: readonly Occupant[],
+): number | undefined => {
+  const carried = before?.expectedEndAt;
+  if (slot.holiday || carried === undefined || carried <= slot.startAt) return undefined;
+  return Math.max(carried, ...occupants.map((occupant) => occupant.expectedEndAt ?? 0));
 };
 
 const slotCapacity = (
@@ -739,12 +754,9 @@ const cellsOf = (
         spanOf,
         context?.expectedEnds,
       );
-      const use = slotUse(
-        timeline.within(segment.lineId, slot, target.id),
-        slot,
-        before,
-        sharedContext,
-      );
+      const occupants = timeline.within(segment.lineId, slot, target.id);
+      const use = slotUse(occupants, slot, before, sharedContext);
+      const busyUntil = busyUntilOf(slot, before, occupants);
       const change =
         slot.availableSeconds === undefined ||
         (use.stopped && reachedByOpenSlot(segment.lineId, slot))
@@ -758,6 +770,7 @@ const cellsOf = (
         shiftId: slot.shiftId,
         ...(capacity === undefined ? {} : { capacity }),
         ...(change === undefined || cycle === null ? {} : { changeover: change.change }),
+        ...(busyUntil === undefined ? {} : { busyUntil }),
         others: plans.filter((plan) => plan.lineId === segment.lineId && sameSlot(plan, slot)),
         holiday: slot.holiday,
       });
@@ -968,12 +981,9 @@ export const previewSegments = (
           productionSeconds:
             cycle === null ? null : ((quantity / SCALE) * cycle.seconds) / cycle.qty,
         });
+      const day = calendar?.find((item) => item.date === slot.date);
       const holidayIncluded =
-        segment.includeHolidays &&
-        isRestDay(
-          slot.date,
-          calendar?.find((day) => day.date === slot.date),
-        );
+        day?.override === 'WORK' || (segment.includeHolidays && isRestDay(slot.date, day));
       generated.set(key, {
         owner: target.id,
         date: slot.date,

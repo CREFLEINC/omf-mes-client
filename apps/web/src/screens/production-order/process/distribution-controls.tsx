@@ -37,11 +37,13 @@ import {
   baseCycle,
   cycleFromMold,
   distributionCells,
+  isRestDay,
   previewSegments,
   segmentDates,
   segmentReady,
   segmentShifts,
   type CalendarDay,
+  type DayOverride,
   type DistributionCell,
   type DistributionSegment,
   type DistributionTarget,
@@ -73,6 +75,7 @@ export interface DistributionControlsProps {
   orders: readonly DistributionTarget[];
   orderIds?: readonly number[];
   existing: readonly ExistingDraft[];
+  unitLabelOf?: ((uomId: number) => string) | undefined;
   disabled: boolean;
   onApply: (drafts: OwnedDraft[], replace: DistributionReplace) => void;
   onDirtyChange?: (dirty: boolean) => void;
@@ -123,6 +126,7 @@ export const DistributionControls = ({
   orders: givenOrders,
   orderIds = NO_ORDER_IDS,
   existing: givenExisting,
+  unitLabelOf,
   disabled,
   onApply,
   onDirtyChange,
@@ -169,11 +173,13 @@ export const DistributionControls = ({
   const [rows, setRows] = useState<DistributionSegment[]>([]);
   const baseline = useRef<DistributionSegment[]>([]);
   const baselineOverrides = useRef<Record<string, string>>({});
+  const baselineDays = useRef<Readonly<Record<string, DayOverride>>>({});
   const boardCells = useRef<Record<string, string>>({});
   const [selected, setSelected] = useState<string[]>([]);
   const [dirty, setDirty] = useState(false);
   const [message, setMessage] = useState('');
   const [overrides, setOverrides] = useState<Record<string, string>>({});
+  const [dayOverrides, setDayOverrides] = useState<Readonly<Record<string, DayOverride>>>({});
   const [commonStart, setCommonStart] = useState(plantToday());
   const [commonEnd, setCommonEnd] = useState(shiftPlanDate(plantToday(), 6));
   const [commonLine, setCommonLine] = useState('');
@@ -338,7 +344,13 @@ export const DistributionControls = ({
   const calendarBySegment = new Map<string, CalendarDay[]>();
   const lineContexts = new Map<string, LineContext>();
   for (const [key, value] of calendarQuery.data ?? []) {
-    calendarBySegment.set(key, value.days);
+    calendarBySegment.set(
+      key,
+      value.days.map((day) => {
+        const override = dayOverrides[day.date];
+        return override === undefined ? day : { ...day, override };
+      }),
+    );
     if (value.line) lineContexts.set(key, value.line);
   }
   const context: PreviewContext = {
@@ -508,6 +520,32 @@ export const DistributionControls = ({
       return [];
     }
   })();
+  const restIn = (days: ReadonlyMap<string, readonly CalendarDay[]>, date: string) =>
+    ready.some((row) =>
+      isRestDay(
+        date,
+        days.get(row.id)?.find((day) => day.date === date),
+      ),
+    );
+  const restDates = new Set(calendarDates.filter((date) => restIn(calendarBySegment, date)));
+  const toggleRest = (date: string) => {
+    const rest = !restDates.has(date);
+    const served = new Map(
+      [...(calendarQuery.data ?? [])].map(([key, value]) => [key, value.days] as const),
+    );
+    setDayOverrides((current) => {
+      const kept = Object.fromEntries(Object.entries(current).filter(([day]) => day !== date));
+      return rest === restIn(served, date) ? kept : { ...kept, [date]: rest ? 'REST' : 'WORK' };
+    });
+    setOverrides((current) =>
+      withoutSlotsOf(
+        current,
+        active.filter((row) => row.start <= date && date <= row.end),
+      ),
+    );
+    setDirty(true);
+    setMessage('');
+  };
   const cellMap = new Map<string, DistributionCell>();
   for (const cell of cells) {
     const key = cellKey(cell.date, cell.lineId, cell.shiftId);
@@ -529,9 +567,11 @@ export const DistributionControls = ({
       {
         key: resultKey(row),
         qty: row.plannedQty,
+        unit: order?.unit ?? '',
         editable: true,
         capacity: cell?.capacity,
         changeover: cell?.changeover,
+        busyUntil: cell?.busyUntil,
         ...(!isSingle && order ? { ownerLabel: order.orderNo ?? order.label } : {}),
       },
     ]);
@@ -802,7 +842,7 @@ export const DistributionControls = ({
                   </span>
                 </p>
               </div>
-              <p className={`dist-summary-left${over ? ' is-over' : ''}`}>
+              <p className={`dist-summary-left${over ? ' is-over' : left > 0 ? ' has-left' : ''}`}>
                 {over ? t.over : t.undistributed}{' '}
                 <strong>
                   {formatQty(Math.abs(left))} {singleOrder.unit}
@@ -857,6 +897,7 @@ export const DistributionControls = ({
                 onClick={() => {
                   setRows(baseline.current);
                   setOverrides(baselineOverrides.current);
+                  setDayOverrides(baselineDays.current);
                   setMessage('');
                   setDirty(false);
                 }}
@@ -914,6 +955,7 @@ export const DistributionControls = ({
                       ),
                     );
                     baselineOverrides.current = overrides;
+                    baselineDays.current = dayOverrides;
                     baseline.current = rows;
                     setDirty(false);
                     setMessage('');
@@ -984,7 +1026,13 @@ export const DistributionControls = ({
                             </td>
                             <td
                               data-align="end"
-                              className={left < 0 ? 'dist-owner-over' : undefined}
+                              className={
+                                left < 0
+                                  ? 'dist-owner-over'
+                                  : left > 0
+                                    ? 'dist-owner-left'
+                                    : undefined
+                              }
                             >
                               {left < 0 ? t.overPrefix : ''}
                               {formatQty(Math.abs(left))} {order.unit}
@@ -1236,8 +1284,11 @@ export const DistributionControls = ({
                 lines={calendarLines}
                 cells={cellMap}
                 entries={entries}
+                restDates={restDates}
                 unit={focusedOrder?.unit ?? ''}
+                unitLabelOf={unitLabelOf}
                 disabled={disabled}
+                onToggleRest={toggleRest}
                 onChange={(key, value) => {
                   setOverrides((current) => ({ ...current, [key]: value }));
                   setMessage('');
