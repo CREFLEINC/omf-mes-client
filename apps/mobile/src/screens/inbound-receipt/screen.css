@@ -102,6 +102,11 @@
 
 .receive-expected > .task-header {
   margin-top: calc(-1 * var(--space-3, 12px));
+  margin-inline: calc(-1 * var(--space-3, 12px));
+}
+
+.receive-expected .task-header__card {
+  margin-inline: var(--space-3, 12px);
 }
 
 .receive-expected__tail {
