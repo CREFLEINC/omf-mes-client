@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { messages } from '@omf-mes/i18n';
@@ -20,6 +20,60 @@ const initialRows = () =>
     bomId: '11',
     routingId: '21',
   });
+
+const boardShift = (shiftId: number, shiftName: string, startTime: string, endTime: string) => ({
+  shiftId,
+  plantId: 7,
+  shiftCode: shiftName,
+  shiftName,
+  startTime,
+  endTime,
+  crossesMidnight: startTime > endTime,
+  isActive: true,
+});
+
+const otherPlan = (patch: Record<string, unknown>) => ({
+  productionPlanId: 9000,
+  productionOrderId: 900,
+  planNo: 'PP-9000',
+  planDate: '2026-11-03',
+  plannedLineId: 31,
+  plannedShiftId: 41,
+  plannedQty: 120,
+  uomId: 1,
+  bomId: 1,
+  routingId: 1,
+  statusCode: 'DRAFT',
+  confirmedAt: null,
+  remarks: null,
+  ...patch,
+});
+
+const boardServer = (plans: unknown[]) => {
+  const page = (items: unknown[]) =>
+    jsonResponse({ items, page: { page: 1, size: 200, total: items.length } });
+  return vi.fn(async (request: Request) => {
+    const url = new URL(request.url);
+    if (url.pathname === '/mdm/shifts')
+      return page([
+        boardShift(41, 'DAY', '07:00:00', '20:00:00'),
+        boardShift(42, 'NIGHT', '20:00:00', '07:00:00'),
+      ]);
+    if (url.pathname === '/planning/working-days:resolve') return planningDaysResponse(request);
+    if (url.pathname === '/planning/production-plans') return page(plans);
+    if (url.pathname === '/planning/production-orders/900')
+      return jsonResponse({
+        productionOrderId: 900,
+        productionOrderNo: 'PD-900',
+        plantId: 7,
+        itemId: 1,
+        statusCode: 'RECEIVED',
+      });
+    if (url.pathname === '/mdm/item-texts')
+      return itemTextsResponse(request, () => ({ itemCode: 'ITEM-1', itemName: '다른 품목' }));
+    return page([]);
+  });
+};
 
 describe('생산계획 보기와 선택 편집', () => {
   it('보기 전환과 주 이동은 저장 요청 없이 같은 편집 수량을 유지한다', async () => {
@@ -65,56 +119,7 @@ describe('생산계획 보기와 선택 편집', () => {
   it('다른 ERP W/O 계획이 찬 칸은 [+] 대신 회색 칩, 빈 칸을 누르면 그 칸이 입력 칸이 된다(사용자 결정 2026-12-03 「수동 입력 C안」)', async () => {
     const user = userEvent.setup();
     const onAddAt = vi.fn();
-    const shift = (shiftId: number, shiftName: string, startTime: string, endTime: string) => ({
-      shiftId,
-      plantId: 7,
-      shiftCode: shiftName,
-      shiftName,
-      startTime,
-      endTime,
-      crossesMidnight: startTime > endTime,
-      isActive: true,
-    });
-    const page = (items: unknown[]) =>
-      jsonResponse({ items, page: { page: 1, size: 200, total: items.length } });
-    const fetch = vi.fn(async (request: Request) => {
-      const url = new URL(request.url);
-      if (url.pathname === '/mdm/shifts')
-        return page([
-          shift(41, 'DAY', '07:00:00', '20:00:00'),
-          shift(42, 'NIGHT', '20:00:00', '07:00:00'),
-        ]);
-      if (url.pathname === '/planning/working-days:resolve') return planningDaysResponse(request);
-      if (url.pathname === '/planning/production-plans')
-        return page([
-          {
-            productionPlanId: 9000,
-            productionOrderId: 900,
-            planNo: 'PP-9000',
-            planDate: '2026-11-03',
-            plannedLineId: 31,
-            plannedShiftId: 41,
-            plannedQty: 120,
-            uomId: 1,
-            bomId: 1,
-            routingId: 1,
-            statusCode: 'DRAFT',
-            confirmedAt: null,
-            remarks: null,
-          },
-        ]);
-      if (url.pathname === '/planning/production-orders/900')
-        return jsonResponse({
-          productionOrderId: 900,
-          productionOrderNo: 'PD-900',
-          plantId: 7,
-          itemId: 1,
-          statusCode: 'RECEIVED',
-        });
-      if (url.pathname === '/mdm/item-texts')
-        return itemTextsResponse(request, () => ({ itemCode: 'ITEM-1', itemName: '다른 품목' }));
-      return page([]);
-    });
+    const fetch = boardServer([otherPlan({})]);
     renderWithProviders(
       <PlanStep
         rows={initialRows()}
@@ -135,7 +140,6 @@ describe('생산계획 보기와 선택 편집', () => {
       { fetch },
     );
     const table = document.querySelector('.erp-wo-week-table') as HTMLElement;
-    expect(table).not.toHaveClass('is-sheet');
     await waitFor(() =>
       expect(table.querySelector('.erp-wo-slot-taken')).toHaveTextContent('ITEM-1120'),
     );
@@ -205,3 +209,93 @@ vi.mock('../../../patterns/plant-time', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../../patterns/plant-time')>()),
   plantToday: () => '2026-11-01',
 }));
+
+it('한 품목의 주간 표는 라인마다 한 줄이고, 순서 번호는 한 교대에 두 건 이상일 때만 붙인다', async () => {
+  const user = userEvent.setup();
+  const onAddAt = vi.fn();
+  const fetch = boardServer([
+    otherPlan({}),
+    otherPlan({ productionPlanId: 9001, planDate: '2026-11-04', lineSequenceNo: 1 }),
+    otherPlan({
+      productionPlanId: 9002,
+      planDate: '2026-11-04',
+      lineSequenceNo: 2,
+      plannedQty: 40,
+    }),
+  ]);
+  renderWithProviders(
+    <PlanStep
+      rows={initialRows().map((row) => ({ ...row, draft: { ...row.draft, plannedShiftId: '41' } }))}
+      boardItem={{ code: 'ITEM-9', name: '계획 품목' }}
+      orderQty={300}
+      confirmedQty={0}
+      uomLabel="EA"
+      plantId={7}
+      currentOrderIds={[42]}
+      lines={[
+        { id: 31, code: 'LN-31', name: '라인 A' },
+        { id: 32, code: 'LN-32', name: '라인 B' },
+      ]}
+      statusNameOf={(value) => value}
+      disabled={false}
+      failures={[]}
+      onAdd={() => {}}
+      onAddAt={onAddAt}
+      onChange={() => {}}
+      onRemove={() => {}}
+    />,
+    { fetch },
+  );
+  expect(await screen.findAllByRole('columnheader', { name: 'DAY' })).toHaveLength(7);
+  expect(screen.getAllByRole('columnheader', { name: 'NIGHT' })).toHaveLength(7);
+  const board = document.querySelector('.erp-wo-week-board') as HTMLElement;
+  const lineA = within(board).getByRole('rowheader', { name: '라인 A' }).closest('tr')!;
+  expect(within(board).getAllByRole('rowheader', { name: /^라인/ })).toHaveLength(2);
+  await waitFor(() => expect(lineA.querySelectorAll('.erp-wo-board-plan')).toHaveLength(4));
+  const quantities = [...lineA.querySelectorAll('.erp-wo-board-quantity')];
+  expect(quantities.map((cell) => cell.textContent)).toEqual(['200', '120', '1120', '240']);
+  expect([...lineA.querySelectorAll('.erp-wo-board-order')].map((no) => no.textContent)).toEqual([
+    '1',
+    '2',
+  ]);
+  expect(lineA.querySelector('.is-total')).toHaveTextContent(/^200$/);
+  expect(
+    within(board)
+      .getByRole('rowheader', { name: '라인 B' })
+      .closest('tr')!
+      .querySelector('.is-total'),
+  ).toBeEmptyDOMElement();
+  await user.click(screen.getByRole('button', { name: '11.03 라인 A NIGHT 계획 추가' }));
+  await user.type(screen.getByRole('textbox', { name: /11.03 라인 A NIGHT 생산량/ }), '{Enter}');
+  expect(onAddAt).toHaveBeenCalledWith({
+    planDate: '2026-11-03',
+    lineId: '31',
+    shiftId: '42',
+    qty: '100',
+  });
+});
+
+it('표에 없는 교대의 계획은 교대 열을 늘리지 않고 그날 칸에 교대 이름과 함께 보인다', async () => {
+  renderWithProviders(
+    <PlanStep
+      rows={initialRows()}
+      boardItem={{ code: 'ITEM-9', name: '계획 품목' }}
+      orderQty={300}
+      confirmedQty={0}
+      uomLabel="EA"
+      plantId={7}
+      lines={[{ id: 31, code: 'LN-31', name: '라인 A' }]}
+      statusNameOf={(value) => value}
+      disabled={false}
+      failures={[]}
+      onAdd={() => {}}
+      onChange={() => {}}
+      onRemove={() => {}}
+    />,
+    { fetch: boardServer([]) },
+  );
+  expect(await screen.findAllByRole('columnheader', { name: 'DAY' })).toHaveLength(7);
+  const plan = screen.getByRole('button', { name: t.workspace.selectPlan(t.newRow(1)) });
+  expect(plan).toHaveTextContent('교대 미지정200');
+  expect(plan.closest('td')).toHaveAttribute('colspan', '2');
+});

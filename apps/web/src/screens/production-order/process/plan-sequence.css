@@ -4,6 +4,9 @@
   padding: var(--space-2) var(--space-3) var(--space-3);
   container-type: inline-size;
 }
+.erp-wo-sequence.is-closed {
+  padding-block: 2px;
+}
 .erp-wo-sequence-head {
   display: flex;
   align-items: center;
@@ -15,6 +18,15 @@
 }
 .erp-wo-sequence-head > button {
   margin-left: auto;
+}
+.erp-wo-sequence.is-closed > .erp-wo-sequence-head > :is(span, strong) {
+  font-size: 14px;
+  font-weight: 400;
+}
+.erp-wo-sequence.is-closed > .erp-wo-sequence-head > strong,
+.erp-wo-sequence-head > span > strong {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 .erp-wo-sequence-legend {
   display: flex;
@@ -317,14 +329,6 @@
   max-height: var(--plan-fit-height);
 }
 
-.erp-wo-plan-workspace
-  .erp-wo-week-table.is-sheet.is-sheet.is-sheet.is-sheet
-  > tbody
-  > tr
-  > td.has-plans {
-  padding: 0;
-  vertical-align: top;
-}
 .erp-wo-week-table .erp-wo-slot-add.is-labelled {
   gap: 2px;
   font-size: 12px;
@@ -336,33 +340,12 @@
   font-size: 11px;
   font-weight: 400;
 }
-.erp-wo-plan-workspace
-  .erp-wo-week-table.is-sheet.is-sheet.is-sheet
-  .erp-wo-week-plan.is-quantity-only[data-confirmed]
-  .erp-wo-week-card-bottom {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  width: 100%;
-  min-width: 0;
-}
-.erp-wo-plan-workspace
-  .erp-wo-week-table.is-sheet.is-sheet.is-sheet
-  .erp-wo-week-plan.is-quantity-only[data-confirmed]
-  .erp-wo-week-card-quantity {
-  margin-left: auto;
-}
 .erp-wo-week-card-tail {
   min-width: 0;
   overflow: hidden;
   color: var(--on-surface-variant);
   font-size: 12px;
   white-space: nowrap;
-}
-.erp-wo-plan-workspace
-  .erp-wo-week-table.is-sheet.is-sheet.is-sheet
-  .erp-wo-week-plan-other.is-quantity-only[data-confirmed] {
-  background: var(--surface-container);
 }
 .erp-wo-plan-workspace
   .erp-wo-week-table.erp-wo-week-table.erp-wo-week-table.erp-wo-week-table
@@ -374,14 +357,14 @@
 .erp-wo-plan-workspace
   .erp-wo-week-table.erp-wo-week-table.erp-wo-week-table
   .erp-wo-week-plan[data-over]
-  :is(.erp-wo-week-card-quantity > *, .erp-wo-week-card-tail, .erp-wo-week-seq) {
+  :is(.erp-wo-week-card-quantity > *, .erp-wo-week-seq) {
   color: var(--semantic-error-text);
 }
 .erp-wo-plan-editor.erp-wo-plan-editor .erp-wo-plan-editor-actions {
   flex-wrap: wrap;
   justify-content: flex-start;
 }
-.erp-wo-slot-taken:has(> .erp-wo-week-seq) {
+.erp-wo-week-table .erp-wo-slot-taken {
   flex-direction: row;
   align-items: center;
   justify-content: flex-start;
@@ -391,86 +374,48 @@
   padding-block: 1px;
   line-height: 18px;
 }
-.erp-wo-slot-taken:has(> .erp-wo-week-seq) > b {
+.erp-wo-week-table .erp-wo-slot-taken > b {
   align-self: auto;
   margin-left: auto;
 }
 .erp-wo-plan-workspace
-  .erp-wo-week-table:not(.is-sheet)
-  .erp-wo-week-plan:not(.is-quantity-only)
+  .erp-wo-week-table.erp-wo-week-table
+  .erp-wo-week-plan.erp-wo-week-plan
   .erp-wo-week-card-bottom {
   justify-content: flex-start;
   gap: 6px;
 }
 .erp-wo-plan-workspace
-  .erp-wo-week-table:not(.is-sheet)
-  .erp-wo-week-plan:not(.is-quantity-only)
+  .erp-wo-week-table.erp-wo-week-table
+  .erp-wo-week-plan.erp-wo-week-plan
   .erp-wo-week-card-quantity {
   margin-left: 0;
 }
-.erp-wo-week-table.is-sheet .erp-wo-week-plan.is-quantity-only .erp-wo-week-card-unit {
-  display: none;
-}
-.erp-wo-slot-taken > .erp-wo-week-card-tail,
-.erp-wo-week-card-bottom > .erp-wo-week-card-tail {
+.erp-wo-slot-taken > .erp-wo-week-card-tail {
   flex: 1 1 0;
   text-align: right;
   text-overflow: ellipsis;
 }
-.erp-wo-slot-taken > .erp-wo-week-card-tail + b,
-.erp-wo-plan-workspace
-  .erp-wo-week-table.is-sheet.is-sheet.is-sheet
-  .erp-wo-week-plan.is-quantity-only[data-confirmed]
-  .erp-wo-week-card-tail
-  + .erp-wo-week-card-quantity {
+.erp-wo-slot-taken > .erp-wo-week-card-tail + b {
   flex: 0 0 100%;
   margin-left: 0;
   text-align: right;
 }
-.erp-wo-plan-workspace
-  .erp-wo-week-table.is-sheet.is-sheet.is-sheet
-  .erp-wo-week-plan.is-quantity-only[data-confirmed]
-  .erp-wo-week-card-bottom:has(> .erp-wo-week-card-tail) {
-  flex-wrap: wrap;
-  gap: 0 4px;
-}
-.erp-wo-plan-workspace
-  .erp-wo-week-table.is-sheet.is-sheet.is-sheet
-  .erp-wo-week-plan.is-quantity-only[data-confirmed]:has(.erp-wo-week-card-tail) {
-  height: auto;
-  min-height: 32px;
-  max-height: none;
-}
-.erp-wo-plan-workspace
-  .erp-wo-week-table.is-sheet.is-sheet.is-sheet
-  .erp-wo-slot-taken:has(> .erp-wo-week-seq) {
-  height: auto;
-}
-.erp-wo-slot-taken.erp-wo-slot-taken:has(> .erp-wo-week-seq) > *,
-.erp-wo-plan-workspace
-  .erp-wo-week-table.is-sheet.is-sheet.is-sheet
-  .erp-wo-week-card-bottom:has(> .erp-wo-week-card-tail)
-  > * {
+.erp-wo-week-table .erp-wo-slot-taken.erp-wo-slot-taken > * {
   line-height: 14px;
 }
 .erp-wo-plan-layout.is-stacked .erp-wo-week-scroll {
   max-height: 50dvh;
   overflow: auto;
 }
-.erp-wo-plan-workspace .erp-wo-week-plan:not(.is-quantity-only) {
+.erp-wo-plan-workspace .erp-wo-week-plan.erp-wo-week-plan {
   grid-template-columns: minmax(0, 1fr);
 }
-.erp-wo-plan-workspace .erp-wo-week-plan:not(.is-quantity-only) > * {
+.erp-wo-plan-workspace .erp-wo-week-plan.erp-wo-week-plan > * {
   min-width: 0;
   max-width: 100%;
   overflow: hidden;
 }
-.erp-wo-plan-workspace .erp-wo-week-plan:not(.is-quantity-only) .erp-wo-week-card-code {
+.erp-wo-plan-workspace .erp-wo-week-plan.erp-wo-week-plan .erp-wo-week-card-code {
   font-size: 12px;
-}
-.erp-wo-plan-workspace
-  .erp-wo-week-table.is-sheet.is-sheet.is-sheet
-  .erp-wo-slot-taken:has(> .erp-wo-week-seq) {
-  padding-block: 2px;
-  box-shadow: inset 0 -1px 0 var(--outline-variant);
 }

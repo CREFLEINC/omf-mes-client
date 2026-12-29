@@ -1,4 +1,3 @@
-import './week-sheet.css';
 import {
   AlertBanner,
   Button,
@@ -11,6 +10,7 @@ import {
 import { messages, named } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 import { DatePicker } from '../../../patterns/date-picker';
 import { localName } from '../../../patterns/master-name';
@@ -79,6 +79,7 @@ import {
   type ScheduledDraft,
   type StandardCycle,
 } from './segmented-distribution-model';
+import { BoardOtherPlan, BoardPlan, WeekPlanBoard } from './week-plan-board';
 import { WeeklyPlanCard } from './weekly-plan-card';
 import { useWeeklyPlanContext, type WeeklyContextPlan } from './weekly-plan-context';
 
@@ -135,6 +136,7 @@ export interface PlanStepProps {
   addDisabled?: boolean;
   viewMode?: 'grid' | 'week';
   layoutToolsTargetId?: string;
+  summaryTargetId?: string;
   hideEditorIdentity?: boolean;
   boardItem?: { code: string; name: string };
   hideTotals?: boolean;
@@ -292,6 +294,7 @@ export const PlanStep = ({
   onSelectedKeyChange,
   viewMode,
   layoutToolsTargetId,
+  summaryTargetId,
   orderNameOf,
   orderContextOf,
   rowUomLabelOf,
@@ -300,6 +303,12 @@ export const PlanStep = ({
   onRemove,
 }: PlanStepProps) => {
   const [localView, setView] = useState('week');
+  const [summaryTarget, setSummaryTarget] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    setSummaryTarget(
+      summaryTargetId === undefined ? null : document.getElementById(summaryTargetId),
+    );
+  }, [summaryTargetId]);
   const board = useObservedWidth<HTMLElement>();
   const boardRef = board.element;
 
@@ -481,6 +490,8 @@ export const PlanStep = ({
   const boardOthers = useLinePlans(boardPlants, weekStart ?? '', weekEnd ?? '', currentOrderIds);
   const boardSchedules = useLineSchedules(boardPlants, weekStart ?? '', weekEnd ?? '');
 
+  const shiftNameOrUnassigned = (id: string) =>
+    id === '' ? messages.erpWoPlanning.shifts.unassigned : planShifts.shiftName(id);
   const shiftRowsOf = (group: string) => {
     const known = planShifts.shiftsOf(plantOfGroup(group), processIdsOfGroup(group)) ?? [];
     const knownIds = known.map((shift) => String(shift.id));
@@ -494,20 +505,10 @@ export const PlanStep = ({
     ];
     const extra = [...new Set(used.filter((id) => !knownIds.includes(id)))];
     const shiftRows = [
-      ...known.map((shift) => ({
-        id: String(shift.id),
-        label: shift.name,
-        time: `${shift.startTime.slice(0, 5)}~${shift.endTime.slice(0, 5)}`,
-      })),
-      ...extra.map((id) => ({
-        id,
-        label: id === '' ? messages.erpWoPlanning.shifts.unassigned : planShifts.shiftName(id),
-        time: undefined,
-      })),
+      ...known.map((shift) => ({ id: String(shift.id), label: shift.name })),
+      ...extra.map((id) => ({ id, label: shiftNameOrUnassigned(id) })),
     ];
-    return shiftRows.length > 0
-      ? shiftRows
-      : [{ id: '', label: messages.erpWoPlanning.shifts.unassigned, time: undefined }];
+    return shiftRows.length > 0 ? shiftRows : [{ id: '', label: shiftNameOrUnassigned('') }];
   };
   const weekScrollRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -1072,133 +1073,304 @@ export const PlanStep = ({
     : !hideBoardTotal && rows[0]
       ? unitOf(rows[0])
       : undefined;
+  const toolbar = (
+    <div className={`erp-wo-plan-toolbar${viewInSummary ? ' is-merged' : ''}`}>
+      {!hideTotals && (
+        <div className="erp-wo-plan-progress-row">
+          <dl className="erp-wo-plan-progress erp-wo-plan-summary" aria-label={p.planQty}>
+            {(
+              [
+                ['order', ui.orderQty, orderQty],
+                quantities.confirmed > 0 && draftQty > 0
+                  ? (['planned', ui.plannedQty, total] as const)
+                  : quantities.confirmed > 0
+                    ? (['confirmed', ui.confirmedQty, quantities.confirmed] as const)
+                    : (['draft', ui.draftQty, draftQty] as const),
+                ...supplyTotals,
+                quantities.excess > 0
+                  ? (['excess', ui.excessQty, quantities.excess] as const)
+                  : (['remaining', ui.remainingQty, remaining] as const),
+              ] as const
+            ).map(([kind, label, qty]) => (
+              <div
+                key={kind}
+                data-kind={kind}
+                data-attention={kind === 'remaining' && (qty ?? 0) > 0 ? 'true' : undefined}
+                data-error={kind === 'excess' ? 'true' : undefined}
+              >
+                <dt>{label}</dt>
+                <dd>
+                  <strong>{qty == null ? '—' : formatQty(qty)}</strong>
+                </dd>
+              </div>
+            ))}
+          </dl>
+          {uomLabel && <span>{uomLabel}</span>}
+        </div>
+      )}
+      {!hideTools && (
+        <PlanCreationTools
+          context={
+            hideTotals &&
+            distributionCycle !== undefined && (
+              <CycleTimeSummary cycle={distributionCycle} unit={uomLabel} />
+            )
+          }
+          disabled={disabled}
+          addDisabled={addDisabled || (!hideTotals && remaining <= 0)}
+          hideAdd={onAddAt !== undefined && view === 'week'}
+          onAdd={() => {
+            beforeAdded.current = new Set(rows.map((row) => row.key));
+            onAdd();
+            setSelectAdded(true);
+          }}
+          {...(confirmedAction === undefined
+            ? {}
+            : confirmedActionBeside
+              ? { leadingActions: confirmedAction }
+              : { replaceActions: confirmedAction })}
+        >
+          {planningTools ??
+            (onAppend && (
+              <DistributionControls
+                orders={[
+                  {
+                    id: 'single',
+                    ...distributionIdentity,
+                    ...(plantId !== null ? { plantId } : {}),
+                    label: distributionOrderLabel ?? p.currentOrder,
+                    unit: uomLabel,
+                    decimalScale: distributionDecimalScale,
+                    lotSize: distributionLotSize,
+                    bottleneckCycleTimeSec:
+                      distributionCycle === undefined
+                        ? undefined
+                        : (distributionCycle?.seconds ?? null),
+                    cycleQty: distributionCycle?.qty,
+                    ...(distributionCycleOperations
+                      ? { cycleOperations: distributionCycleOperations }
+                      : {}),
+                    ...(distributionItemId === undefined ? {} : { itemId: distributionItemId }),
+                    ...(processIds === undefined ? {} : { processIds }),
+                    cycleTimeUnavailable: distributionCycleTimeUnavailable,
+                    pending: Math.max(0, remaining ?? orderQty - total),
+                    lines: distributionLines ?? lines,
+                    startDate: distributionStartDate,
+                    lineId: rows.at(-1)?.draft.plannedLineId,
+                  },
+                ]}
+                orderIds={currentOrderIds}
+                existing={rows.map((row) => ({
+                  ...row.draft,
+                  owner: 'single',
+                  productionPlanId: row.productionPlanId,
+                  lineSequenceNo: row.lineSequenceNo ?? null,
+                  setupMinutes: setupMinutesOf(row.draft),
+                  ...(!row.confirmed &&
+                  !row.isPending &&
+                  !isPastPlanningDate(row.draft.planDate, today)
+                    ? { draftKey: row.key }
+                    : {}),
+                }))}
+                disabled={disabled}
+                onDirtyChange={onDistributionDirtyChange}
+                onApply={(drafts, replace) => {
+                  for (const item of replace.remove) {
+                    const row = rows.find((candidate) => candidate.key === item.key);
+                    if (row) onRemove(row);
+                  }
+                  for (const item of replace.update) {
+                    onChange(item.key, 'plannedQty', item.plannedQty);
+                    if (item.planDateSourceCode)
+                      onChange(item.key, 'planDateSourceCode', item.planDateSourceCode);
+                  }
+                  if (drafts.length) onAppend(drafts);
+                }}
+              />
+            ))}
+        </PlanCreationTools>
+      )}
+    </div>
+  );
+  const periodText = (
+    <>
+      <strong>
+        {boardUnit === 'month' ? monthLabel(weekStart ?? today) : weekLabel(weekStart ?? today)}
+      </strong>
+      {weekStart && weekEnd && (
+        <span className="erp-wo-week-dates">
+          {dotDate(weekStart)} ~ {dotDate(weekEnd)}
+        </span>
+      )}
+    </>
+  );
+  const showAllButton = (
+    <button
+      type="button"
+      className="erp-wo-week-action"
+      aria-pressed={showAll}
+      disabled={plantId === null}
+      onClick={() => {
+        setShowAll((value) => !value);
+        setContextSelection(null);
+      }}
+    >
+      {p.showAll}
+    </button>
+  );
+  const lineSearch = addLines.length > 0 && (
+    <SearchInput
+      size="sm"
+      containerClassName="erp-wo-line-search"
+      aria-label={ui.lineSearch}
+      placeholder={ui.lineSearch}
+      clearLabel={messages.common.clear}
+      value={lineQuery}
+      onChange={(event) => setLineQuery(event.target.value)}
+      onClear={() => setLineQuery('')}
+    />
+  );
+  const unitSwitch = (
+    <div className="erp-wo-board-unit">
+      <Segmented
+        label={ui.boardUnits}
+        options={[
+          { value: 'week', label: ui.unitWeek },
+          { value: 'month', label: ui.unitMonth },
+        ]}
+        value={boardUnit}
+        onChange={(unit: BoardUnit) =>
+          showPeriod(
+            unit === 'month'
+              ? shiftPlanDate(weekStart ?? today, 3)
+              : week.includes(today)
+                ? today
+                : (weekStart ?? today),
+            unit,
+          )
+        }
+      />
+    </div>
+  );
+  const todayButton = (
+    <button type="button" className="erp-wo-week-action" onClick={() => showPeriod(today)}>
+      {ui.today}
+    </button>
+  );
+  const periodStep = (delta: -1 | 1) => {
+    const name =
+      boardUnit === 'month'
+        ? delta < 0
+          ? ui.previousMonth
+          : ui.nextMonth
+        : delta < 0
+          ? ui.previousWeek
+          : ui.nextWeek;
+    return (
+      <button
+        type="button"
+        className="erp-wo-week-action is-icon"
+        aria-label={name}
+        title={name}
+        onClick={() => shiftPeriod(delta)}
+      >
+        <Icon name={delta < 0 ? 'chevron_left' : 'chevron_right'} size={18} />
+      </button>
+    );
+  };
+  const knownShifts = planShifts.shiftsOf(plantId, processIds) ?? [];
+  const boardShifts =
+    knownShifts.length > 0
+      ? knownShifts.map((shift) => ({ id: String(shift.id), label: shift.name }))
+      : [{ id: '', label: shiftNameOrUnassigned('') }];
+  const offBoardPlans = groupByCell(
+    [
+      ...rows.map(({ draft }) => ({
+        cell: `${draft.plannedLineId}|${draft.planDate}`,
+        shiftId: draft.plannedShiftId,
+      })),
+      ...contextRows.map((plan) => ({
+        cell: `${String(plan.plannedLineId ?? '')}|${plan.planDate}`,
+        shiftId: String(plan.plannedShiftId ?? ''),
+      })),
+    ].filter(({ shiftId }) => !boardShifts.some((shift) => shift.id === shiftId)),
+    ({ cell }) => cell,
+  );
+  const offBoardOf = (group: string, date: string) =>
+    [...new Set(offBoardPlans.get(`${group}|${date}`)?.map(({ shiftId }) => shiftId))].map(
+      (id) => ({ id, label: shiftNameOrUnassigned(id) }),
+    );
+  const dayHead = (date: string) => `${dotDate(date)} ${ui.weekdays[weekdayOf(date)] ?? ''}`;
+  const boardPlans = (
+    group: string,
+    date: string,
+    shift: { id: string; label: string },
+    withShift = false,
+  ) => {
+    const shiftText = withShift ? shift.label : undefined;
+    const items = cellItemsOf(group, date, shift.id);
+    return items.map((item, index) => {
+      const sequence = items.length > 1 ? index + 1 : undefined;
+      if (item.kind === 'other') {
+        const { plan } = item;
+        const code = plan.itemCode ?? plan.by;
+        return (
+          <BoardOtherPlan
+            key={`other-${plan.planId ?? `${plan.by}-${plan.quantity}`}`}
+            code={code}
+            quantity={formatQty(plan.quantity)}
+            sequence={sequence}
+            shift={shiftText}
+            over={isOver(plan.planId)}
+            hint={`${code} ${formatQty(plan.quantity)} (${plan.by})`}
+          />
+        );
+      }
+      if (item.kind === 'context') {
+        const { plan } = item;
+        return (
+          <BoardPlan
+            key={`context-${plan.productionPlanId}`}
+            code={plan.itemCode}
+            quantity={formatQty(plan.plannedQty)}
+            sequence={sequence}
+            shift={shiftText}
+            confirmed={!!plan.confirmedAt}
+            over={isOver(plan.productionPlanId)}
+            selected={contextPlan?.productionPlanId === plan.productionPlanId}
+            label={p.planCheck(plan.planNo)}
+            controls={editorId}
+            onSelect={() => pickContext(plan)}
+          />
+        );
+      }
+      const { row } = item;
+      return (
+        <BoardPlan
+          key={row.key}
+          quantity={formatQty(Number(row.draft.plannedQty) || 0)}
+          sequence={sequence}
+          shift={shiftText}
+          confirmed={row.confirmed}
+          over={isOver(row.productionPlanId)}
+          selected={!contextPlan && selected?.key === row.key}
+          label={ui.selectPlan(nameOf(row))}
+          controls={editorId}
+          onSelect={() => toggle(row)}
+        />
+      );
+    });
+  };
+  const lineTotalOf = (group: string) =>
+    rows
+      .filter((row) => row.draft.plannedLineId === group && week.includes(row.draft.planDate))
+      .reduce((sum, row) => sum + (Number(row.draft.plannedQty) || 0), 0);
   return (
     <section className="erp-wo-plan-workspace" aria-label={t.heading}>
       {!hideTotals && progressAction && (
         <div className="erp-wo-plan-history-row">{progressAction}</div>
       )}
-      <div className={`erp-wo-plan-toolbar${viewInSummary ? ' is-merged' : ''}`}>
-        {!hideTotals && (
-          <div className="erp-wo-plan-progress-row">
-            <dl className="erp-wo-plan-progress erp-wo-plan-summary" aria-label={p.planQty}>
-              {(
-                [
-                  ['order', ui.orderQty, orderQty],
-                  quantities.confirmed > 0 && draftQty > 0
-                    ? (['planned', ui.plannedQty, total] as const)
-                    : quantities.confirmed > 0
-                      ? (['confirmed', ui.confirmedQty, quantities.confirmed] as const)
-                      : (['draft', ui.draftQty, draftQty] as const),
-                  ...supplyTotals,
-                  quantities.excess > 0
-                    ? (['excess', ui.excessQty, quantities.excess] as const)
-                    : (['remaining', ui.remainingQty, remaining] as const),
-                ] as const
-              ).map(([kind, label, qty]) => (
-                <div
-                  key={kind}
-                  data-kind={kind}
-                  data-attention={kind === 'remaining' && (qty ?? 0) > 0 ? 'true' : undefined}
-                  data-error={kind === 'excess' ? 'true' : undefined}
-                >
-                  <dt>{label}</dt>
-                  <dd>
-                    <strong>{qty == null ? '—' : formatQty(qty)}</strong>
-                    {qty != null && uomLabel && (
-                      <>
-                        {' '}
-                        <span>{uomLabel}</span>
-                      </>
-                    )}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        )}
-        {!hideTools && (
-          <PlanCreationTools
-            context={
-              hideTotals &&
-              distributionCycle !== undefined && (
-                <CycleTimeSummary cycle={distributionCycle} unit={uomLabel} />
-              )
-            }
-            disabled={disabled}
-            addDisabled={addDisabled || (!hideTotals && remaining <= 0)}
-            hideAdd={onAddAt !== undefined && view === 'week'}
-            onAdd={() => {
-              beforeAdded.current = new Set(rows.map((row) => row.key));
-              onAdd();
-              setSelectAdded(true);
-            }}
-            {...(confirmedAction === undefined
-              ? {}
-              : confirmedActionBeside
-                ? { leadingActions: confirmedAction }
-                : { replaceActions: confirmedAction })}
-          >
-            {planningTools ??
-              (onAppend && (
-                <DistributionControls
-                  orders={[
-                    {
-                      id: 'single',
-                      ...distributionIdentity,
-                      ...(plantId !== null ? { plantId } : {}),
-                      label: distributionOrderLabel ?? p.currentOrder,
-                      unit: uomLabel,
-                      decimalScale: distributionDecimalScale,
-                      lotSize: distributionLotSize,
-                      bottleneckCycleTimeSec:
-                        distributionCycle === undefined
-                          ? undefined
-                          : (distributionCycle?.seconds ?? null),
-                      cycleQty: distributionCycle?.qty,
-                      ...(distributionCycleOperations
-                        ? { cycleOperations: distributionCycleOperations }
-                        : {}),
-                      ...(distributionItemId === undefined ? {} : { itemId: distributionItemId }),
-                      ...(processIds === undefined ? {} : { processIds }),
-                      cycleTimeUnavailable: distributionCycleTimeUnavailable,
-                      pending: Math.max(0, remaining ?? orderQty - total),
-                      lines: distributionLines ?? lines,
-                      startDate: distributionStartDate,
-                      lineId: rows.at(-1)?.draft.plannedLineId,
-                    },
-                  ]}
-                  orderIds={currentOrderIds}
-                  existing={rows.map((row) => ({
-                    ...row.draft,
-                    owner: 'single',
-                    productionPlanId: row.productionPlanId,
-                    lineSequenceNo: row.lineSequenceNo ?? null,
-                    setupMinutes: setupMinutesOf(row.draft),
-                    ...(!row.confirmed &&
-                    !row.isPending &&
-                    !isPastPlanningDate(row.draft.planDate, today)
-                      ? { draftKey: row.key }
-                      : {}),
-                  }))}
-                  disabled={disabled}
-                  onDirtyChange={onDistributionDirtyChange}
-                  onApply={(drafts, replace) => {
-                    for (const item of replace.remove) {
-                      const row = rows.find((candidate) => candidate.key === item.key);
-                      if (row) onRemove(row);
-                    }
-                    for (const item of replace.update) {
-                      onChange(item.key, 'plannedQty', item.plannedQty);
-                      if (item.planDateSourceCode)
-                        onChange(item.key, 'planDateSourceCode', item.planDateSourceCode);
-                    }
-                    if (drafts.length) onAppend(drafts);
-                  }}
-                />
-              ))}
-          </PlanCreationTools>
-        )}
-      </div>
+      {summaryTarget === null ? toolbar : createPortal(toolbar, summaryTarget)}
       {pastDraft && (
         <AlertBanner
           variant="warning"
@@ -1238,123 +1410,48 @@ export const PlanStep = ({
             ref={board.ref}
             aria-label={view === 'week' ? ui.week : ui.grid}
           >
-            {view === 'week' ? (
+            {view !== 'week' ? (
               <div className="erp-wo-week-heading">
-                <h2 className="section-title erp-wo-plan-board-title">{ui.weekHeading}</h2>
-                <span className="erp-wo-week-range">
-                  <strong>
-                    {boardUnit === 'month'
-                      ? monthLabel(weekStart ?? today)
-                      : weekLabel(weekStart ?? today)}
-                  </strong>
-                  {weekStart && weekEnd && (
-                    <span className="erp-wo-week-dates">
-                      {dotDate(weekStart)} ~ {dotDate(weekEnd)}
-                    </span>
-                  )}
-                </span>
+                <h2 className="section-title erp-wo-plan-board-title">{ui.gridHeading}</h2>
+                {viewSwitch && <div className="erp-wo-week-actions">{viewSwitch}</div>}
+              </div>
+            ) : boardItem ? (
+              <div className="erp-wo-week-heading is-compact">
+                <h2 className="erp-wo-week-range">{periodText}</h2>
+                <div className="erp-wo-week-actions is-period">
+                  {periodStep(-1)}
+                  {todayButton}
+                  {periodStep(1)}
+                  {unitSwitch}
+                </div>
                 <div className="erp-wo-week-actions">
-                  <button
-                    type="button"
-                    className="erp-wo-week-action"
-                    aria-pressed={showAll}
-                    disabled={plantId === null}
-                    onClick={() => {
-                      setShowAll((value) => !value);
-                      setContextSelection(null);
-                    }}
-                  >
-                    {p.showAll}
-                  </button>
-                  {addLines.length > 0 && (
-                    <SearchInput
-                      size="sm"
-                      containerClassName="erp-wo-line-search"
-                      aria-label={ui.lineSearch}
-                      placeholder={ui.lineSearch}
-                      clearLabel={messages.common.clear}
-                      value={lineQuery}
-                      onChange={(event) => setLineQuery(event.target.value)}
-                      onClear={() => setLineQuery('')}
-                    />
-                  )}
-                  <div className="erp-wo-board-unit">
-                    <Segmented
-                      label={ui.boardUnits}
-                      options={[
-                        { value: 'week', label: ui.unitWeek },
-                        { value: 'month', label: ui.unitMonth },
-                      ]}
-                      value={boardUnit}
-                      onChange={(unit: BoardUnit) =>
-                        showPeriod(
-                          unit === 'month'
-                            ? shiftPlanDate(weekStart ?? today, 3)
-                            : week.includes(today)
-                              ? today
-                              : (weekStart ?? today),
-                          unit,
-                        )
-                      }
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    className="erp-wo-week-action"
-                    onClick={() => showPeriod(today)}
-                  >
-                    {ui.today}
-                  </button>
-                  <div className="erp-wo-week-step">
-                    <button
-                      type="button"
-                      className="erp-wo-week-action is-icon"
-                      aria-label={boardUnit === 'month' ? ui.previousMonth : ui.previousWeek}
-                      title={boardUnit === 'month' ? ui.previousMonth : ui.previousWeek}
-                      onClick={() => shiftPeriod(-1)}
-                    >
-                      <Icon name="chevron_left" size={18} />
-                    </button>
-                    <button
-                      type="button"
-                      className="erp-wo-week-action is-icon"
-                      aria-label={boardUnit === 'month' ? ui.nextMonth : ui.nextWeek}
-                      title={boardUnit === 'month' ? ui.nextMonth : ui.nextWeek}
-                      onClick={() => shiftPeriod(1)}
-                    >
-                      <Icon name="chevron_right" size={18} />
-                    </button>
-                  </div>
+                  {lineSearch}
+                  {showAllButton}
                   {viewSwitch}
                 </div>
               </div>
             ) : (
               <div className="erp-wo-week-heading">
-                <h2 className="section-title erp-wo-plan-board-title">{ui.gridHeading}</h2>
-                {viewSwitch && <div className="erp-wo-week-actions">{viewSwitch}</div>}
+                <h2 className="section-title erp-wo-plan-board-title">{ui.weekHeading}</h2>
+                <span className="erp-wo-week-range">{periodText}</span>
+                <div className="erp-wo-week-actions">
+                  {showAllButton}
+                  {lineSearch}
+                  {unitSwitch}
+                  {todayButton}
+                  <div className="erp-wo-week-step">
+                    {periodStep(-1)}
+                    {periodStep(1)}
+                  </div>
+                  {viewSwitch}
+                </div>
               </div>
             )}
-            {view === 'week' && (boardItem || showAll || weekShiftHours) && (
+            {view === 'week' && !boardItem && (showAll || weekShiftHours) && (
               <div className="erp-wo-week-subhead">
-                {boardItem && (
-                  <dl className="erp-wo-week-item">
-                    <div>
-                      <dt>{c.itemCodeCompact}</dt>
-                      <dd>{boardItem.code}</dd>
-                    </div>
-                    <div>
-                      <dt>{c.itemName}</dt>
-                      <dd>{boardItem.name}</dd>
-                    </div>
-                    <ItemSpecEntry of={{ itemCode: boardItem.code }} />
-                  </dl>
-                )}
                 {weekShiftHours && <span className="erp-wo-week-shifts">{weekShiftHours}</span>}
                 {showAll && (
-                  <div
-                    className={boardItem ? 'erp-wo-week-legend is-sheet' : 'erp-wo-week-legend'}
-                    aria-label={p.legend}
-                  >
+                  <div className="erp-wo-week-legend" aria-label={p.legend}>
                     <span>{p.currentPlans}</span>
                     <span className="is-other">{c.otherWo}</span>
                   </div>
@@ -1498,11 +1595,44 @@ export const PlanStep = ({
                     lineLabel={t.columns.line}
                     shiftLabel={t.columns.shift}
                   />
+                ) : boardItem ? (
+                  <div className="erp-wo-week-scroll is-board">
+                    <WeekPlanBoard
+                      dates={week}
+                      today={today}
+                      groups={shownGroups}
+                      shifts={boardShifts}
+                      dateLabel={dayHead}
+                      lineName={(group) => lineName(group, false)}
+                      plannedClassOf={plannedClass}
+                      sectionOf={sectionOf}
+                      restDayOf={restDayOf}
+                      restHeaderOf={restHeaderOf}
+                      emptyOf={(group, date, shiftId) =>
+                        cellItemsOf(group, date, shiftId).length === 0
+                      }
+                      renderCell={(group, date, shift) => (
+                        <>
+                          {boardPlans(group, date, shift)}
+                          {slotAddButton(group, date, shift.id, shift.label)}
+                        </>
+                      )}
+                      offBoardOf={offBoardOf}
+                      renderOffBoard={(group, date, shift) => boardPlans(group, date, shift, true)}
+                      totals={
+                        dayTotalUnit === undefined
+                          ? undefined
+                          : { lineOf: lineTotalOf, dayOf: dayTotalOf, unit: dayTotalUnit }
+                      }
+                      lineLabel={t.columns.line}
+                      totalLabel={ui.weekTotal}
+                    />
+                  </div>
                 ) : (
                   <div ref={weekScrollRef} className="erp-wo-week-scroll">
                     <AdjustableNativeTable
                       storageKey="omf-mes:work-planning:week-columns:v8"
-                      className={boardItem ? 'erp-wo-week-table is-sheet' : 'erp-wo-week-table'}
+                      className="erp-wo-week-table"
                       widths={[
                         WEEK_LINE_COL,
                         WEEK_SHIFT_COL,
@@ -1521,7 +1651,7 @@ export const PlanStep = ({
                                 .join(' ') || undefined
                             }
                           >
-                            {`${dotDate(date)} ${ui.weekdays[weekdayOf(date)] ?? ''}`}
+                            {dayHead(date)}
                           </span>
                         )),
                         ...(dayTotalUnit === undefined
@@ -1629,7 +1759,7 @@ export const PlanStep = ({
                                         item.kind === 'own' ? (
                                           <WeeklyPlanCard
                                             key={item.row.key}
-                                            sequence={order + 1}
+                                            sequence={items.length > 1 ? order + 1 : undefined}
                                             over={isOver(item.row.productionPlanId)}
                                             planNo={nameOf(item.row)}
                                             orderNo={
@@ -1638,7 +1768,6 @@ export const PlanStep = ({
                                             }
                                             itemCode={rowIdentityOf?.(item.row).itemCode}
                                             itemName={rowIdentityOf?.(item.row).itemName}
-                                            showItem={!boardItem}
                                             quantity={formatQty(
                                               Number(item.row.draft.plannedQty) || 0,
                                             )}
@@ -1654,13 +1783,12 @@ export const PlanStep = ({
                                         ) : item.kind === 'context' ? (
                                           <WeeklyPlanCard
                                             key={`context-${item.plan.productionPlanId}`}
-                                            sequence={order + 1}
+                                            sequence={items.length > 1 ? order + 1 : undefined}
                                             over={isOver(item.plan.productionPlanId)}
                                             planNo={item.plan.planNo}
                                             orderNo={item.plan.orderNo}
                                             itemCode={item.plan.itemCode}
                                             itemName={item.plan.itemName}
-                                            showItem={!boardItem}
                                             quantity={formatQty(item.plan.plannedQty)}
                                             unit={contextUnit(item.plan)}
                                             confirmed={!!item.plan.confirmedAt}
@@ -1674,7 +1802,10 @@ export const PlanStep = ({
                                             onSelect={() => pickContext(item.plan)}
                                           />
                                         ) : (
-                                          otherChip(item.plan, order + 1)
+                                          otherChip(
+                                            item.plan,
+                                            items.length > 1 ? order + 1 : undefined,
+                                          )
                                         ),
                                       )}
                                       {slotAddButton(

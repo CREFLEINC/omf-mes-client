@@ -25,13 +25,18 @@ import { formatQty } from './process-model';
 const t = messages.erpWoPlanning.sequence;
 const p = messages.erpWoPlanning.parts;
 
-const STORAGE_KEY = 'omf-mes:work-planning:timetable-open';
+const OPEN_KEYS = {
+  one: 'omf-mes:work-planning:timetable-open-one',
+  many: 'omf-mes:work-planning:timetable-open',
+} as const;
+const OPEN_DEFAULTS = { one: false, many: true } as const;
 
-const readOpen = () => {
+const readOpen = (kind: keyof typeof OPEN_KEYS) => {
   try {
-    return window.localStorage.getItem(STORAGE_KEY) !== '0';
+    const saved = window.localStorage.getItem(OPEN_KEYS[kind]);
+    return saved === null ? OPEN_DEFAULTS[kind] : saved === '1';
   } catch {
-    return true;
+    return OPEN_DEFAULTS[kind];
   }
 };
 
@@ -59,6 +64,9 @@ const rangeText = (startAt: string | null, endAt: string | null, planDate: strin
   return `${text(start, planDate)} ~ ${text(end, start?.date ?? planDate)}`;
 };
 
+const isOverShift = (plan: LineSchedulePlan): boolean =>
+  plan.exceedsShift === true && plan.progressCode !== 'FINISHED';
+
 const warningOf = (plan: LineSchedulePlan): string => {
   const finished = plan.progressCode === 'FINISHED';
   return [
@@ -67,7 +75,7 @@ const warningOf = (plan: LineSchedulePlan): string => {
       !plan.isStale &&
       (plan.delayMinutes ?? 0) > 0 &&
       t.delayed(durationText((plan.delayMinutes ?? 0) * 60)),
-    !finished && plan.exceedsShift === true && t.exceedsShift,
+    isOverShift(plan) && t.exceedsShift,
   ]
     .filter(Boolean)
     .join(', ');
@@ -157,6 +165,46 @@ const TimelineChart = ({
   );
 };
 
+const OnlyPlan = ({
+  entry: { quantity, unit, schedule },
+  chips,
+}: {
+  entry: SequenceEntry;
+  chips: ReturnType<typeof planChipsOf>;
+}) => {
+  const warning = schedule === undefined ? '' : warningOf(schedule);
+  return (
+    <>
+      <strong>{[formatQty(quantity), unit].filter(Boolean).join(' ')}</strong>
+      {schedule !== undefined && (
+        <>
+          <span className={`erp-wo-sequence-chip ${STATE_CLASS[schedule.progressCode]}`}>
+            {t.progress[schedule.progressCode]}
+          </span>
+          <span>
+            {t.planned}{' '}
+            <strong>
+              {rangeText(schedule.plannedStartAt, schedule.plannedEndAt, schedule.planDate)}
+            </strong>
+          </span>
+          <span>
+            {schedule.progressCode === 'FINISHED' ? t.actual : t.expected}{' '}
+            <strong className={isOverShift(schedule) ? 'erp-wo-sequence-warning' : undefined}>
+              {rangeText(schedule.expectedStartAt, schedule.expectedEndAt, schedule.planDate)}
+            </strong>
+          </span>
+        </>
+      )}
+      {warning !== '' && <span className="erp-wo-sequence-warning">{warning}</span>}
+      {chips.map((chip) => (
+        <span key={chip.text} className={`erp-wo-sequence-part is-${chip.tone}`}>
+          {chip.text}
+        </span>
+      ))}
+    </>
+  );
+};
+
 export const PlanSequence = ({
   where,
   date,
@@ -183,7 +231,9 @@ export const PlanSequence = ({
   onRetry: () => void;
 }) => {
   const bodyId = useId();
-  const [open, setOpen] = useState(readOpen);
+  const kind = entries.length > 1 ? 'many' : 'one';
+  const [openBy, setOpenBy] = useState(() => ({ one: readOpen('one'), many: readOpen('many') }));
+  const open = openBy[kind];
   const [tab, setTab] = useState<'sequence' | 'parts'>('sequence');
   const partRows = partRowsOf(entries, parts.plans);
   const hasParts = partRows.length > 0 || parts.failed;
@@ -191,9 +241,9 @@ export const PlanSequence = ({
   const alerts = attentionCount(partRows);
   const { ref: chartRef, width } = useObservedWidth<HTMLDivElement>();
   const toggle = () => {
-    setOpen(!open);
+    setOpenBy({ ...openBy, [kind]: !open });
     try {
-      window.localStorage.setItem(STORAGE_KEY, open ? '0' : '1');
+      window.localStorage.setItem(OPEN_KEYS[kind], open ? '0' : '1');
     } catch {
       return;
     }
@@ -211,7 +261,7 @@ export const PlanSequence = ({
     return warning === '' ? [] : [`${entry.code} ${warning}`];
   });
   return (
-    <section className="pane erp-wo-sequence" aria-label={t.title}>
+    <section className={`pane erp-wo-sequence${open ? '' : ' is-closed'}`} aria-label={t.title}>
       <div className={`erp-wo-sequence-head${hasParts ? ' has-tabs' : ''}`}>
         {hasParts ? (
           <div className="erp-wo-sequence-tabs" role="tablist" aria-label={t.title}>
@@ -235,9 +285,12 @@ export const PlanSequence = ({
         ) : (
           <h3 className="section-title">{t.title}</h3>
         )}
-        <span>{t.where(where, entries.length)}</span>
-        {!open && warned.length > 0 && (
+        <span>{kind === 'one' ? where : t.where(where, entries.length)}</span>
+        {!open && kind === 'many' && warned.length > 0 && (
           <span className="erp-wo-sequence-warning">{warned.join(', ')}</span>
+        )}
+        {!open && kind === 'one' && entries[0] !== undefined && (
+          <OnlyPlan entry={entries[0]} chips={planChipsOf(entries[0].planId, parts.plans)} />
         )}
         {open && !showParts && timeline !== null && (
           <ul className="erp-wo-sequence-legend">
@@ -308,7 +361,7 @@ export const PlanSequence = ({
               const row = timeline?.rows[index];
               const partChips = planChipsOf(planId, parts.plans);
               const warning = plan === undefined ? '' : warningOf(plan);
-              const isOver = plan?.exceedsShift === true && plan.progressCode !== 'FINISHED';
+              const isOver = plan !== undefined && isOverShift(plan);
               return (
                 <div
                   key={entry.key}

@@ -196,6 +196,12 @@ export const erpWoPlanning: Translated<typeof ko.erpWoPlanning> = {
   unconfirm: {
     blockedByStarted: (count: number): string =>
       `Có ${String(count)} W/O đã bắt đầu sản xuất nên không thể sửa lập kế hoạch.`,
+    blocked: {
+      WORK_STARTED: 'Có W/O đã bắt đầu nên không thể sửa',
+      MATERIAL_INPUT: 'Đã nạp liệu nên không thể sửa',
+      MATERIAL_PURGE: 'Đã xả nhựa nên không thể sửa',
+      RESULT_RECORDED: 'Có W/O đã nhập kết quả nên không thể sửa',
+    },
     button: 'Sửa lập kế hoạch',
     confirm: 'Sửa',
     body: 'Đưa kế hoạch đã lập xong về trạng thái có thể sửa lại và hủy các W/O. W/O đã phát hành cũng bị hủy nếu chưa nạp liệu. Bạn có muốn sửa không?',
