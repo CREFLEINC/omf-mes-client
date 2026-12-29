@@ -4,6 +4,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { Button } from '../../patterns/button';
+import { EmptyList, RefreshBar } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { masterName } from '../../patterns/master-name';
@@ -91,69 +92,82 @@ export const OrderList = ({
   const filtered = filter.equipmentId !== null || filter.itemId !== null;
 
   return (
-    <section className="minput__section" aria-label={t.heading}>
-      <ScanZone field={equipmentField} label={t.scan} prompt={t.scanSub} />
-      {notice === null ? null : (
-        <AlertBanner variant={notice.variant} title={notice.title}>
-          {filter.equipmentId === null ? null : (
-            <Button variant="outlined" size="lg" onClick={onShowAll}>
-              {t.showAll}
-            </Button>
-          )}
-        </AlertBanner>
-      )}
+    <>
+      <section className="minput__section" aria-label={t.heading}>
+        <ScanZone field={equipmentField} label={t.scan} prompt={t.scanSub} />
+        {notice === null ? null : (
+          <AlertBanner variant={notice.variant} title={notice.title}>
+            {filter.equipmentId === null ? null : (
+              <Button variant="outlined" size="lg" onClick={onShowAll}>
+                {t.showAll}
+              </Button>
+            )}
+          </AlertBanner>
+        )}
 
-      {all.length === 0 ? null : (
-        <div className="minput__filters">
-          <FilterSelect
-            label={t.filter.equipment}
-            allLabel={t.filter.allEquipments}
-            options={equipmentOptionsOf(all, equipmentNameOf)}
-            value={filter.equipmentId}
-            onChange={(equipmentId) => {
-              onFilter({ ...filter, equipmentId });
-            }}
+        {all.length === 0 ? null : (
+          <div className="minput__filters">
+            <FilterSelect
+              label={t.filter.equipment}
+              allLabel={t.filter.allEquipments}
+              options={equipmentOptionsOf(all, equipmentNameOf)}
+              value={filter.equipmentId}
+              onChange={(equipmentId) => {
+                onFilter({ ...filter, equipmentId });
+              }}
+            />
+            <FilterSelect
+              label={t.filter.item}
+              allLabel={t.filter.allItems}
+              options={itemOptionsOf(all)}
+              value={filter.itemId}
+              onChange={(itemId) => {
+                onFilter({ ...filter, itemId });
+              }}
+            />
+          </div>
+        )}
+
+        <h2 className="minput__title">
+          {t.heading}
+          {started.length === 0 ? null : <span className="minput__count">{started.length}</span>}
+        </h2>
+        {orders.isPending ? <p role="status">{t.loading}</p> : null}
+        {orders.isError ? (
+          <FailureBanner variant="error" title={failureText(orders.error, t.loadFailed)} />
+        ) : null}
+        {orders.isSuccess && started.length === 0 ? (
+          <EmptyList
+            compact={filtered}
+            text={orders.isFetching ? t.loading : filtered ? t.noMatch : t.none}
           />
-          <FilterSelect
-            label={t.filter.item}
-            allLabel={t.filter.allItems}
-            options={itemOptionsOf(all)}
-            value={filter.itemId}
-            onChange={(itemId) => {
-              onFilter({ ...filter, itemId });
+        ) : null}
+
+        {started.length === 0 ? null : <OrderTable orders={started} onOpen={onOpen} />}
+        {notStarted.length === 0 ? null : (
+          <button
+            type="button"
+            className="minput-table__fold"
+            aria-expanded={openNotStarted}
+            onClick={() => {
+              setOpenNotStarted((open) => !open);
             }}
-          />
-        </div>
-      )}
-
-      <h2 className="minput__title">
-        {t.heading}
-        {started.length === 0 ? null : <span className="minput__count">{started.length}</span>}
-      </h2>
-      {orders.isPending ? <p role="status">{t.loading}</p> : null}
-      {orders.isError ? (
-        <FailureBanner variant="error" title={failureText(orders.error, t.loadFailed)} />
-      ) : null}
-      {orders.isSuccess && started.length === 0 ? (
-        <AlertBanner variant="info" title={filtered ? t.noMatch : t.none} />
-      ) : null}
-
-      {started.length === 0 ? null : <OrderTable orders={started} onOpen={onOpen} />}
-      {notStarted.length === 0 ? null : (
-        <button
-          type="button"
-          className="minput-table__fold"
-          aria-expanded={openNotStarted}
-          onClick={() => {
-            setOpenNotStarted((open) => !open);
+          >
+            <Icon name={openNotStarted ? 'expand_less' : 'expand_more'} size={20} />
+            {t.notStarted(notStarted.length)}
+          </button>
+        )}
+        {openNotStarted && notStarted.length > 0 ? <OrderTable orders={notStarted} /> : null}
+      </section>
+      {orders.isSuccess && started.length === 0 && !filtered ? (
+        <RefreshBar
+          refreshing={orders.isFetching}
+          onRefresh={() => {
+            void orders.refetch();
           }}
-        >
-          <Icon name={openNotStarted ? 'expand_less' : 'expand_more'} size={20} />
-          {t.notStarted(notStarted.length)}
-        </button>
-      )}
-      {openNotStarted && notStarted.length > 0 ? <OrderTable orders={notStarted} /> : null}
-    </section>
+        />
+      ) : null}
+    </>
   );
 };
 

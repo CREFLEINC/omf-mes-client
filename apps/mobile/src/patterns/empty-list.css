@@ -18,3 +18,15 @@
   line-height: 24px;
   text-align: center;
 }
+
+.empty-list--compact {
+  min-height: 200px;
+}
+
+:has(> section > .empty-list):has(> .bottom-action-bar) {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 100%;
+  padding-bottom: 0;
+}

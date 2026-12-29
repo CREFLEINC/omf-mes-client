@@ -291,7 +291,6 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     cutOff: (count: number) =>
       `Có quá nhiều phiếu nên chỉ tra cứu được ${count.toLocaleString('ko-KR')} phiếu`,
     none: 'Không có phiếu trả hàng, hủy cần xuất',
-    noneWhy: 'Phiếu hủy chỉ hiện ở đây sau khi được phê duyệt trên Web quản trị.',
     columns: {
       no: 'No',
       kind: 'Loại',
@@ -348,7 +347,6 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     cutOff: (count: number) =>
       `Có quá nhiều phiếu nên chỉ tra cứu được ${count.toLocaleString('ko-KR')} phiếu`,
     none: 'Không có phiếu xuất nào hủy được',
-    noneWhy: 'Phiếu đã nhận thì phải hủy nhập kho sản xuất trước.',
     noWarehouse: 'Thiết bị này chưa được gán kho',
     noWarehouseWhy: 'Để hủy xuất kho, hãy nhờ quản trị viên gán kho cho thiết bị.',
     terminalFailed: 'Không xác nhận được kho của thiết bị này. Hãy kiểm tra kết nối.',

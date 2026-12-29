@@ -1,7 +1,8 @@
-import { AlertBanner, Icon } from '@crefle/web-ui';
+import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
 import { Button } from '../../patterns/button';
+import { EmptyList, RefreshBar } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { useItemLabels } from '../../patterns/masters';
@@ -26,7 +27,10 @@ export const WaitingIssueList = ({
 }: {
   warehouseId: number | 'plant';
   isQueued: (goodsIssueId: number) => boolean;
-  arrivals: Pick<ReturnType<typeof useUnfinishedTransfers>, 'isPending' | 'error'> | null;
+  arrivals: Pick<
+    ReturnType<typeof useUnfinishedTransfers>,
+    'isPending' | 'error' | 'isFetching' | 'refetch'
+  > | null;
   transfers: readonly UnfinishedTransfer[];
   warehouseCodeOf: (warehouseId: number) => string | undefined;
   onOpen: (entry: WaitingEntry) => void;
@@ -43,6 +47,7 @@ export const WaitingIssueList = ({
     transfers.flatMap((each) => each.lines.slice(0, 1).map((line) => line.itemId)),
   );
   const loading = waiting.isPending || arrivals?.isPending === true;
+  const refreshing = waiting.isFetching || arrivals?.isFetching === true;
   const error = waiting.error ?? arrivals?.error ?? null;
   const groups = groupWaitingByDay(list);
   const firstNoOf = new Map<string | null, number>();
@@ -81,112 +86,123 @@ export const WaitingIssueList = ({
   };
 
   return (
-    <section className="shopfloor-receipt__waiting" aria-label={t.title}>
-      <div className="shopfloor-receipt__waiting-head">
-        <h2 className="shopfloor-receipt__waiting-title">
-          {t.title}
-          {list.length === 0 ? null : <span>{list.length}</span>}
-        </h2>
-        <Button variant="outlined" size="md" onClick={onCancelReceipt}>
-          {messages.shopfloorReceipt.receiptCancel.open}
-        </Button>
-      </div>
-      {loading ? <p role="status">{t.loading}</p> : null}
-      {error === null ? null : (
-        <FailureBanner variant="error" title={failureText(error, t.loadFailed)} />
-      )}
-      {!loading && error === null && list.length === 0 ? (
-        <AlertBanner variant="info" title={t.none} />
-      ) : null}
-      {list.length === 0 ? null : (
-        <div className="list-box">
-          <table className="shopfloor-receipt__table" style={rowNumberStyle(list.length)}>
-            <colgroup>
-              <col className="shopfloor-receipt__col-no" />
-              <col />
-              <col className="shopfloor-receipt__col-lots" />
-              <col className="shopfloor-receipt__col-at" />
-              <col className="shopfloor-receipt__col-go" />
-            </colgroup>
-            <thead>
-              <tr>
-                <th scope="col" className="shopfloor-receipt__no">
-                  {t.columns.no}
-                </th>
-                <th scope="col">{t.columns.item}</th>
-                <th scope="col" className="shopfloor-receipt__num">
-                  {t.columns.lots}
-                </th>
-                <th scope="col">{t.columns.issuedAt}</th>
-                <th scope="col" aria-hidden="true" />
-              </tr>
-            </thead>
-            {groups.map((group) => {
-              const firstNo = firstNoOf.get(group.day) ?? 1;
-              return (
-                <tbody key={group.day ?? ''}>
-                  <tr className="shopfloor-receipt__group">
-                    <th scope="rowgroup" colSpan={5}>
-                      <span className="shopfloor-receipt__group-head">
-                        <span>
-                          {group.day === null
-                            ? ''
-                            : planHeadOf({ day: group.day, shift: null }).title}
-                        </span>
-                        <span className="shopfloor-receipt__group-meta">
-                          <span>{t.groupCount(group.entries.length)}</span>
-                        </span>
-                      </span>
-                    </th>
-                  </tr>
-                  {group.entries.map((entry, index) => {
-                    const { no, code, more, lots, tag } = factsOf(entry);
-                    const partial = entry.kind === 'issue' && entry.partial;
-
-                    return (
-                      <tr
-                        key={entry.key}
-                        className="shopfloor-receipt__row-open"
-                        onClick={() => {
-                          onOpen(entry);
-                        }}
-                      >
-                        <td className="shopfloor-receipt__no">{firstNo + index}</td>
-                        <td className="shopfloor-receipt__item">
-                          <button
-                            type="button"
-                            className="shopfloor-receipt__open"
-                            aria-label={t.open(no)}
-                          >
-                            <span className="shopfloor-receipt__code">{code}</span>
-                            {more > 0 || partial || tag !== null ? (
-                              <span className="shopfloor-receipt__name">
-                                {partial ? (
-                                  <span className="shopfloor-receipt__partial">{t.partial}</span>
-                                ) : null}
-                                {[tag, more > 0 ? t.moreItems(more) : null]
-                                  .filter((text) => text !== null)
-                                  .join(' ')}
-                              </span>
-                            ) : null}
-                          </button>
-                        </td>
-                        <td className="shopfloor-receipt__num">
-                          {lots === undefined ? '—' : t.lotCount(lots)}
-                        </td>
-                        <td className="shopfloor-receipt__at">{plantShortDateTime(entry.at)}</td>
-                        <td className="shopfloor-receipt__go">
-                          <Icon name="chevron_right" size={20} />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              );
-            })}
-          </table>
+    <>
+      <section className="shopfloor-receipt__waiting" aria-label={t.title}>
+        <div className="shopfloor-receipt__waiting-head">
+          <h2 className="shopfloor-receipt__waiting-title">
+            {t.title}
+            {list.length === 0 ? null : <span>{list.length}</span>}
+          </h2>
+          <Button variant="outlined" size="md" onClick={onCancelReceipt}>
+            {messages.shopfloorReceipt.receiptCancel.open}
+          </Button>
         </div>
-      )}
-    </section>
+        {loading ? <p role="status">{t.loading}</p> : null}
+        {error === null ? null : (
+          <FailureBanner variant="error" title={failureText(error, t.loadFailed)} />
+        )}
+        {!loading && error === null && list.length === 0 ? (
+          <EmptyList text={refreshing ? t.loading : t.none} />
+        ) : null}
+        {list.length === 0 ? null : (
+          <div className="list-box">
+            <table className="shopfloor-receipt__table" style={rowNumberStyle(list.length)}>
+              <colgroup>
+                <col className="shopfloor-receipt__col-no" />
+                <col />
+                <col className="shopfloor-receipt__col-lots" />
+                <col className="shopfloor-receipt__col-at" />
+                <col className="shopfloor-receipt__col-go" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th scope="col" className="shopfloor-receipt__no">
+                    {t.columns.no}
+                  </th>
+                  <th scope="col">{t.columns.item}</th>
+                  <th scope="col" className="shopfloor-receipt__num">
+                    {t.columns.lots}
+                  </th>
+                  <th scope="col">{t.columns.issuedAt}</th>
+                  <th scope="col" aria-hidden="true" />
+                </tr>
+              </thead>
+              {groups.map((group) => {
+                const firstNo = firstNoOf.get(group.day) ?? 1;
+                return (
+                  <tbody key={group.day ?? ''}>
+                    <tr className="shopfloor-receipt__group">
+                      <th scope="rowgroup" colSpan={5}>
+                        <span className="shopfloor-receipt__group-head">
+                          <span>
+                            {group.day === null
+                              ? ''
+                              : planHeadOf({ day: group.day, shift: null }).title}
+                          </span>
+                          <span className="shopfloor-receipt__group-meta">
+                            <span>{t.groupCount(group.entries.length)}</span>
+                          </span>
+                        </span>
+                      </th>
+                    </tr>
+                    {group.entries.map((entry, index) => {
+                      const { no, code, more, lots, tag } = factsOf(entry);
+                      const partial = entry.kind === 'issue' && entry.partial;
+
+                      return (
+                        <tr
+                          key={entry.key}
+                          className="shopfloor-receipt__row-open"
+                          onClick={() => {
+                            onOpen(entry);
+                          }}
+                        >
+                          <td className="shopfloor-receipt__no">{firstNo + index}</td>
+                          <td className="shopfloor-receipt__item">
+                            <button
+                              type="button"
+                              className="shopfloor-receipt__open"
+                              aria-label={t.open(no)}
+                            >
+                              <span className="shopfloor-receipt__code">{code}</span>
+                              {more > 0 || partial || tag !== null ? (
+                                <span className="shopfloor-receipt__name">
+                                  {partial ? (
+                                    <span className="shopfloor-receipt__partial">{t.partial}</span>
+                                  ) : null}
+                                  {[tag, more > 0 ? t.moreItems(more) : null]
+                                    .filter((text) => text !== null)
+                                    .join(' ')}
+                                </span>
+                              ) : null}
+                            </button>
+                          </td>
+                          <td className="shopfloor-receipt__num">
+                            {lots === undefined ? '—' : t.lotCount(lots)}
+                          </td>
+                          <td className="shopfloor-receipt__at">{plantShortDateTime(entry.at)}</td>
+                          <td className="shopfloor-receipt__go">
+                            <Icon name="chevron_right" size={20} />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                );
+              })}
+            </table>
+          </div>
+        )}
+      </section>
+      {!loading && error === null && list.length === 0 ? (
+        <RefreshBar
+          refreshing={refreshing}
+          onRefresh={() => {
+            void waiting.refetch();
+            void arrivals?.refetch();
+          }}
+        />
+      ) : null}
+    </>
   );
 };

@@ -6,6 +6,7 @@ import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
+import { EmptyList, RefreshBar } from '../../patterns/empty-list';
 import { playErrorTone } from '../../patterns/error-tone';
 import { ItemPicker } from '../../patterns/item-picker';
 import { lotLabelOf, shortLotNos } from '../../patterns/lot-short-no';
@@ -640,7 +641,7 @@ export const PhysicalCountScreen = () => {
             <FailureBanner variant="error" title={failureText(counts.error, t.plan.loadFailed)} />
           ) : null}
           {counts.isSuccess && open.length === 0 ? (
-            <AlertBanner variant="info" title={t.plan.none} />
+            <EmptyList text={counts.isFetching ? t.plan.loading : t.plan.none} />
           ) : null}
           {open.length === 0 ? null : (
             <div className="list-box">
@@ -696,6 +697,9 @@ export const PhysicalCountScreen = () => {
             </div>
           )}
         </section>
+        {counts.isSuccess && open.length === 0 ? (
+          <RefreshBar refreshing={counts.isFetching} onRefresh={() => void counts.refetch()} />
+        ) : null}
       </div>
     );
   }

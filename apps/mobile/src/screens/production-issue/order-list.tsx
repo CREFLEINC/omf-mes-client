@@ -5,6 +5,7 @@ import { useState } from 'react';
 
 import { Button } from '../../patterns/button';
 import { ChoiceRow } from '../../patterns/choice-row';
+import { EmptyList, RefreshBar } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
 import { useLoadFailure } from '../../patterns/load-failure';
@@ -65,65 +66,75 @@ export const OrderList = ({
       : groups;
 
   return (
-    <section className="pissue__section" aria-label={t.heading}>
-      <div className="pissue__title-row">
-        <h2 className="pissue__title">
-          {t.heading}
-          {workable === 0 ? null : <span className="pissue__count">{workable}</span>}
-        </h2>
-        <Button variant="outlined" size="md" onClick={onCancelIssue}>
-          {messages.materialPicking.issueCancel.open}
-        </Button>
-      </div>
-      {scope.kind === 'all' && orders.isSuccess ? (
-        <ChoiceRow
-          label={t.chooseWarehouse}
-          options={[
-            { value: ALL_WAREHOUSES, label: t.all(workable) },
-            ...groups.map((group) => ({
-              value: String(group.warehouseId),
-              label: t.warehouseChip(group.warehouseName, workableOf(group)),
-            })),
-          ]}
-          value={chosenWarehouseId === null ? ALL_WAREHOUSES : String(chosenWarehouseId)}
-          onChange={(value) => {
-            onChooseWarehouse(value === ALL_WAREHOUSES ? null : Number(value));
+    <>
+      <section className="pissue__section" aria-label={t.heading}>
+        <div className="pissue__title-row">
+          <h2 className="pissue__title">
+            {t.heading}
+            {workable === 0 ? null : <span className="pissue__count">{workable}</span>}
+          </h2>
+          <Button variant="outlined" size="md" onClick={onCancelIssue}>
+            {messages.materialPicking.issueCancel.open}
+          </Button>
+        </div>
+        {scope.kind === 'all' && orders.isSuccess ? (
+          <ChoiceRow
+            label={t.chooseWarehouse}
+            options={[
+              { value: ALL_WAREHOUSES, label: t.all(workable) },
+              ...groups.map((group) => ({
+                value: String(group.warehouseId),
+                label: t.warehouseChip(group.warehouseName, workableOf(group)),
+              })),
+            ]}
+            value={chosenWarehouseId === null ? ALL_WAREHOUSES : String(chosenWarehouseId)}
+            onChange={(value) => {
+              onChooseWarehouse(value === ALL_WAREHOUSES ? null : Number(value));
+            }}
+          />
+        ) : null}
+
+        {orders.isPending || scope.kind === 'loading' ? <p role="status">{t.loading}</p> : null}
+        {orders.isError ? (
+          <FailureBanner variant="error" title={failureText(orders.error, t.loadFailed)} />
+        ) : null}
+        {orders.isSuccess && shown.length === 0 ? (
+          <EmptyList text={orders.isFetching ? t.loading : t.none} />
+        ) : null}
+        {orders.isSuccess && shown.length > 0 && shown.every((group) => workableOf(group) === 0) ? (
+          <EmptyList text={orders.isFetching ? t.loading : t.noneWorkable} />
+        ) : null}
+
+        {shown.map((group) => (
+          <div key={group.warehouseId} className="pissue__group">
+            {scope.kind === 'all' ? (
+              <h3 className="pissue__group-name">{group.warehouseName}</h3>
+            ) : null}
+            <GroupOrders
+              orders={group.orders}
+              open={openNoStock.has(group.warehouseId)}
+              onToggle={() => {
+                setOpenNoStock((before) => {
+                  const next = new Set(before);
+                  if (next.has(group.warehouseId)) next.delete(group.warehouseId);
+                  else next.add(group.warehouseId);
+                  return next;
+                });
+              }}
+              onOpen={onOpen}
+            />
+          </div>
+        ))}
+      </section>
+      {orders.isSuccess && shown.every((group) => workableOf(group) === 0) ? (
+        <RefreshBar
+          refreshing={orders.isFetching}
+          onRefresh={() => {
+            void orders.refetch();
           }}
         />
       ) : null}
-
-      {orders.isPending || scope.kind === 'loading' ? <p role="status">{t.loading}</p> : null}
-      {orders.isError ? (
-        <FailureBanner variant="error" title={failureText(orders.error, t.loadFailed)} />
-      ) : null}
-      {orders.isSuccess && shown.length === 0 ? (
-        <AlertBanner variant="info" title={t.none} />
-      ) : null}
-      {orders.isSuccess && shown.length > 0 && shown.every((group) => workableOf(group) === 0) ? (
-        <AlertBanner variant="info" title={t.noneWorkable} />
-      ) : null}
-
-      {shown.map((group) => (
-        <div key={group.warehouseId} className="pissue__group">
-          {scope.kind === 'all' ? (
-            <h3 className="pissue__group-name">{group.warehouseName}</h3>
-          ) : null}
-          <GroupOrders
-            orders={group.orders}
-            open={openNoStock.has(group.warehouseId)}
-            onToggle={() => {
-              setOpenNoStock((before) => {
-                const next = new Set(before);
-                if (next.has(group.warehouseId)) next.delete(group.warehouseId);
-                else next.add(group.warehouseId);
-                return next;
-              });
-            }}
-            onOpen={onOpen}
-          />
-        </div>
-      ))}
-    </section>
+    </>
   );
 };
 

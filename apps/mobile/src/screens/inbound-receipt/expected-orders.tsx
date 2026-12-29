@@ -1,10 +1,10 @@
-import { AlertBanner } from '@crefle/web-ui';
 import { shortageDay } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
 import { useBackStep } from '../../patterns/back-step';
 import { Button } from '../../patterns/button';
+import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
 import { ItemFilterButton, ItemSearch } from '../../patterns/item-filter';
@@ -192,7 +192,7 @@ const SupplierItems = ({
           </FailureBanner>
         )}
         {lines.data !== undefined && all.length === 0 ? (
-          <AlertBanner variant="info" title={t.noneLeft} />
+          <EmptyList compact text={t.noneLeft} />
         ) : null}
         {all.length > 0 && items.length === 0 ? (
           <p className="receive-tally__empty">{messages.common.itemFilter.noMatch}</p>

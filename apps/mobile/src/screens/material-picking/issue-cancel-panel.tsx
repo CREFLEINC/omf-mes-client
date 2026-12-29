@@ -7,6 +7,7 @@ import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
+import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useIdempotencyKey } from '../../patterns/idempotency';
 import { useLoadFailure } from '../../patterns/load-failure';
@@ -106,11 +107,7 @@ const IssueList = ({
       {issues.isError ? (
         <FailureBanner variant="error" title={failureText(issues.error, t.loadFailed)} />
       ) : null}
-      {issues.isSuccess && list.length === 0 ? (
-        <AlertBanner variant="info" title={t.none}>
-          {wholeLot ? null : t.noneWhy}
-        </AlertBanner>
-      ) : null}
+      {issues.isSuccess && list.length === 0 ? <EmptyList text={t.none} /> : null}
       {list.length === 0 ? null : (
         <div className="list-box">
           <table className="pick-table" style={rowNumberStyle(list.length)}>
