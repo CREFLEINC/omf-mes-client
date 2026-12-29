@@ -8,7 +8,7 @@ import { preferPrinter } from '../../patterns/pop-printer-choice';
 import { terminalPrinters } from '../../patterns/pop-terminal-printers';
 import { runRequest } from '../../patterns/request';
 import { fetchFilledCarriedLot } from './carried-lot';
-import { CONTRACT_BATCH_SIZE, chunkTargets } from './flow-state';
+import { CONTRACT_BATCH_SIZE, appliedGoodQty, chunkTargets } from './flow-state';
 import { withoutSystemReissueReasons } from '../../patterns/reissue-reasons';
 
 export const COMPLETED_LOT_PAGE_SIZE = 5;
@@ -104,6 +104,24 @@ export const useLotDetail = (lotId: number | null): UseQueryResult<LotDetailResp
       );
     },
   });
+};
+
+export const useReadLotGoodQty = (): ((lotId: number) => Promise<number | null>) => {
+  const { client } = useApiClient();
+
+  return async (lotId) => {
+    try {
+      const detail = await runRequest(() =>
+        client.GET('/trace/lots/{lotId}', {
+          params: { path: { lotId }, query: { withProgress: true } },
+        }),
+      );
+
+      return appliedGoodQty(detail.lot);
+    } catch {
+      return null;
+    }
+  };
 };
 
 export const useCompletedLots = (

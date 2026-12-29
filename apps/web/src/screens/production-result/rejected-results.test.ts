@@ -35,12 +35,17 @@ const all = [newLot, onLot, defects, other];
 
 describe('거절된 실적 되살리기', () => {
   it('같은 작업지시에서 지금 입력하는 LOT의 것만 고른다', () => {
-    const keys = (lot: { lotId: number | null } | null) =>
-      rejectedForInput(all, 7, lot).map((one) => one.idempotencyKey);
+    const keys = (lot: { lotId: number | null; takesUnsavedNewLot?: boolean } | null) =>
+      rejectedForInput(
+        all,
+        7,
+        lot === null ? null : { takesUnsavedNewLot: lot.lotId === null, ...lot },
+      ).map((one) => one.idempotencyKey);
 
     expect(keys({ lotId: null })).toEqual(['new', 'defects']);
     expect(keys({ lotId: 51 })).toEqual(['lot', 'defects']);
     expect(keys({ lotId: 52 })).toEqual(['defects']);
+    expect(keys({ lotId: 52, takesUnsavedNewLot: true })).toEqual(['new', 'defects']);
     expect(keys(null)).toEqual(['defects']);
   });
 

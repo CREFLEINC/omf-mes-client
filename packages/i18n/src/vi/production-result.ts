@@ -69,6 +69,10 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       loadFailed: 'Không tải được số lượng ca trước đã làm. Hãy kiểm tra kết nối rồi thử lại.',
       belowCarried: (qty: string): string =>
         `Ca trước đã làm ${qty}. Hãy nhập tổng số lượng có trong LOT.`,
+      refill: (filled: string, added: string, total: string): string =>
+        `LOT này đã có ${filled}. Khi lưu sẽ thêm ${added}, tổng cộng là ${total}.`,
+      belowRefill: (qty: string): string =>
+        `LOT này đã có ${qty}. Hãy nhập tổng số lượng có trong LOT.`,
     },
     rounds: {
       title: 'Theo LOT',
@@ -177,6 +181,7 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       retryReport: 'Gửi lại kết quả',
       printed: 'Đã in nhãn LOT. Dán nhãn rồi vui lòng quét.',
       issueFailed: 'Đã lưu kết quả nhưng không phát hành được nhãn LOT.',
+      issueMissing: 'LOT này chưa được phát hành nhãn. Phát hành nhãn rồi vui lòng quét.',
       renditionFailed: 'Đã phát hành nhãn LOT nhưng không nhận được dữ liệu in.',
       printFailed: 'Đã phát hành nhãn LOT nhưng chưa in ra.',
       reportFailed: 'Đã in nhãn LOT nhưng chưa gửi được kết quả. Đừng in lại, chỉ gửi lại kết quả.',
@@ -560,6 +565,8 @@ export const productionResult: Translated<typeof ko.productionResult> = {
     successTitle: 'Đã lưu kết quả',
     queuedBody: 'Khi có kết nối sẽ tự động gửi.',
     failTitle: 'Không lưu được kết quả',
+    unsavedGood: (qty: string, uom: string): string =>
+      `Số lượng đạt chưa lưu: ${qty}${uom === '' ? '' : ` ${uom}`}.`,
     continueBody: 'Vẫn còn số lượng còn lại. Vui lòng nhập tiếp.',
     lotDoneTitle: 'LOT này không còn số lượng còn lại',
     lotDoneBody: 'Vui lòng chuyển sang xử lý hoàn thành LOT sản xuất.',

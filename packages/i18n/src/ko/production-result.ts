@@ -67,6 +67,10 @@ export const productionResult = {
       loadFailed: '앞 교대가 채운 수량을 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.',
       belowCarried: (qty: string): string =>
         `앞 교대가 이미 ${qty}를 채웠습니다. LOT에 들어 있는 전체 수량을 입력해 주세요.`,
+      refill: (filled: string, added: string, total: string): string =>
+        `이 LOT에는 이미 ${filled}가 담겨 있습니다. 저장하면 ${added}를 더해 모두 ${total}가 됩니다.`,
+      belowRefill: (qty: string): string =>
+        `이 LOT에는 이미 ${qty}가 담겨 있습니다. LOT에 들어 있는 전체 수량을 입력해 주세요.`,
     },
     rounds: {
       title: 'LOT별 현황',
@@ -174,6 +178,7 @@ export const productionResult = {
       retryReport: '결과 다시 전송',
       printed: 'LOT 라벨을 인쇄했습니다. 라벨을 붙인 뒤 스캔해 주세요.',
       issueFailed: '실적은 저장했지만 LOT 라벨을 발행하지 못했습니다.',
+      issueMissing: '이 LOT은 라벨이 발행되지 않았습니다. 라벨을 발행한 뒤 스캔해 주세요.',
       renditionFailed: 'LOT 라벨을 발행했지만 인쇄 데이터를 받지 못했습니다.',
       printFailed: 'LOT 라벨을 발행했지만 인쇄하지 못했습니다.',
       reportFailed:
@@ -557,6 +562,8 @@ export const productionResult = {
     successTitle: '실적을 저장했습니다',
     queuedBody: '연결되면 자동 전송됩니다.',
     failTitle: '실적을 저장하지 못했습니다',
+    unsavedGood: (qty: string, uom: string): string =>
+      `저장하지 못한 양품은 ${qty}${uom === '' ? '' : ` ${uom}`}입니다.`,
     continueBody: '잔량이 있습니다. 이어서 입력해 주세요.',
     lotDoneTitle: '이 LOT의 잔량이 없습니다',
     lotDoneBody: '생산 LOT 마감을 진행해 주세요.',

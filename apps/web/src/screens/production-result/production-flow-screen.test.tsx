@@ -214,11 +214,26 @@ const routes = (writes: Request[]): StubRoute[] => [
   },
   {
     match: (request) => pathOf(request) === `/trace/lots/${String(LOT_ID)}`,
-    respond: () =>
-      jsonResponse(
-        { lot: { lotId: LOT_ID, lotNo: LOT_NO }, externalReferences: [] },
+    respond: async () => {
+      const saved = await Promise.all(
+        writes
+          .filter((request) => pathOf(request) === '/production/production-results')
+          .map((request) => request.clone().json() as Promise<{ goodQty: number }>),
+      );
+      const goodQty = saved.reduce((sum, body) => sum + body.goodQty, 0);
+
+      return jsonResponse(
+        {
+          lot: {
+            lotId: LOT_ID,
+            lotNo: LOT_NO,
+            ...(goodQty === 0 ? {} : { progress: { goodQty, varianceQty: 0 } }),
+          },
+          externalReferences: [],
+        },
         { headers: { ETag: LOT_ETAG } },
-      ),
+      );
+    },
   },
   {
     match: (request) => pathOf(request) === `/trace/lots/${String(LOT_ID)}:complete`,
@@ -2936,12 +2951,16 @@ describe('ProductionFlowScreen 미달 LOT 마감', () => {
     completedAt?: string;
   };
   const lotDetailJudged = (
+    writes: Request[],
     state: LotState['completionJudgmentCode'] | (() => LotState),
   ): StubRoute => ({
     match: (request) => pathOf(request) === `/trace/lots/${String(LOT_ID)}`,
     respond: () => {
       const now: LotState =
         typeof state === 'function' ? state() : { completionJudgmentCode: state };
+      const isSaved = writes.some(
+        (request) => pathOf(request) === '/production/production-results',
+      );
       return jsonResponse(
         {
           lot: {
@@ -2949,7 +2968,7 @@ describe('ProductionFlowScreen 미달 LOT 마감', () => {
             lotNo: LOT_NO,
             initialQty: 12,
             progress: {
-              goodQty: now.goodQty ?? 0,
+              goodQty: now.goodQty ?? (isSaved ? 12 : 0),
               varianceQty: -12,
               completionJudgmentCode: now.completionJudgmentCode,
             },
@@ -3018,7 +3037,7 @@ describe('ProductionFlowScreen 미달 LOT 마감', () => {
   it('미달 LOT 은 스캔하면 사유를 먼저 고르고, 고른 사유로 마감한다', async () => {
     const writes: Request[] = [];
     const user = userEvent.setup();
-    renderScreen(writes, [lotDetailJudged('UNDER'), reasonCodes, completeRoute(writes)]);
+    renderScreen(writes, [lotDetailJudged(writes, 'UNDER'), reasonCodes, completeRoute(writes)]);
 
     await user.type(await reachScan(user), LOT_NO);
 
@@ -3042,7 +3061,7 @@ describe('ProductionFlowScreen 미달 LOT 마감', () => {
   it('스캐너가 붙이는 Enter 로 사유 창이 닫히지 않는다', async () => {
     const writes: Request[] = [];
     const user = userEvent.setup();
-    renderScreen(writes, [lotDetailJudged('UNDER'), reasonCodes, completeRoute(writes)]);
+    renderScreen(writes, [lotDetailJudged(writes, 'UNDER'), reasonCodes, completeRoute(writes)]);
 
     await user.type(await reachScan(user), `${LOT_NO}{Enter}`);
 
@@ -3057,7 +3076,7 @@ describe('ProductionFlowScreen 미달 LOT 마감', () => {
   it('마감하면 결과를 한 줄로 알리고 마감한 LOT 의 양품 수량 칸을 다시 열지 않는다', async () => {
     const writes: Request[] = [];
     const user = userEvent.setup();
-    renderScreen(writes, [lotDetailJudged('NORMAL'), completeRoute(writes)]);
+    renderScreen(writes, [lotDetailJudged(writes, 'NORMAL'), completeRoute(writes)]);
 
     await user.type(await reachScan(user), LOT_NO);
     await waitFor(async () => expect(await completeBodies(writes)).toHaveLength(1));
@@ -3071,7 +3090,7 @@ describe('ProductionFlowScreen 미달 LOT 마감', () => {
   it('정상 LOT 은 사유 없이 바로 마감한다', async () => {
     const writes: Request[] = [];
     const user = userEvent.setup();
-    renderScreen(writes, [lotDetailJudged('NORMAL'), reasonCodes, completeRoute(writes)]);
+    renderScreen(writes, [lotDetailJudged(writes, 'NORMAL'), reasonCodes, completeRoute(writes)]);
 
     await user.type(await reachScan(user), LOT_NO);
 
@@ -3083,7 +3102,7 @@ describe('ProductionFlowScreen 미달 LOT 마감', () => {
   it('사유 창을 취소하면 마감하지 않고 스캔을 기다린다', async () => {
     const writes: Request[] = [];
     const user = userEvent.setup();
-    renderScreen(writes, [lotDetailJudged('UNDER'), reasonCodes, completeRoute(writes)]);
+    renderScreen(writes, [lotDetailJudged(writes, 'UNDER'), reasonCodes, completeRoute(writes)]);
 
     const scan = await reachScan(user);
     await user.type(scan, LOT_NO);
@@ -3101,7 +3120,7 @@ describe('ProductionFlowScreen 미달 LOT 마감', () => {
     let attempts = 0;
     const user = userEvent.setup();
     renderScreen(writes, [
-      lotDetailJudged(() => {
+      lotDetailJudged(writes, () => {
         reads += 1;
         return { completionJudgmentCode: attempts === 0 ? 'UNDER' : 'NORMAL' };
       }),

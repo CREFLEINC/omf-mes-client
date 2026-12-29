@@ -115,6 +115,7 @@ import {
   useWorkOrderLots,
   useCurrentLot,
   useLotDetail,
+  useReadLotGoodQty,
   useItem,
   useLotIssues,
   usePrinters,
@@ -124,7 +125,7 @@ import {
   useSerials,
   useTagIssueSummary,
 } from './flow-queries';
-import { lotTargetsOf, type LotLabelSource } from './lot-label-targets';
+import { lotTargetsOf, type LabelIssue, type LotLabelSource } from './lot-label-targets';
 import { keepInputDraft, nextDefectKeyAfter, readInputDraft, type InputDraft } from './input-draft';
 import { forgetSentDefects, rememberSentDefects, storedSentDefects } from './sent-defects';
 import {
@@ -152,7 +153,10 @@ import {
 import { useOutbox, type OutboxEntry } from './outbox';
 import {
   enteredGoodQty,
+  hasUnsavedLotResult,
+  refilledGoodQty,
   rejectedForInput,
+  type RejectedResult,
   withOriginalWorkTime,
   withRejectedDefects,
 } from './rejected-results';
@@ -357,14 +361,12 @@ const ProductionWorkScreen = () => {
   const [appliedLotId, setAppliedLotId] = useState<number | null>(null);
   const [confirmedResultLotId, setConfirmedResultLotId] = useState<number | null>(null);
   const [reissueLotId, setReissueLotId] = useState<number | null>(null);
-  const [appliedLabelQty, setAppliedLabelQty] = useState<{ lotId: number; qty: number } | null>(
-    null,
-  );
+  const [scanOnlyLotId, setScanOnlyLotId] = useState<number | null>(null);
   const [correctionReread, setCorrectionReread] = useState<{
     lotId: number;
     phase: 'checking' | 'failed';
   } | null>(null);
-  const [lotPrintTargets, setLotPrintTargets] = useState<PrintTarget[]>([]);
+  const [lotPrintIssues, setLotPrintIssues] = useState<LabelIssue[]>([]);
   const [tagPrintTargets, setTagPrintTargets] = useState<PrintTarget[]>([]);
   const [pendingTagIssue, setPendingTagIssue] = useState<DocumentIssueCreate | null>(null);
   const [selectedTagIds, setSelectedTagIds] = useState<number[]>([]);
@@ -436,6 +438,11 @@ const ProductionWorkScreen = () => {
       ? null
       : missingIdentificationCount(parsedQty, serialCount);
   const lot = currentLot.isError ? null : (currentLot.data ?? null);
+  const outbox = useOutbox({
+    onApplied: (sent, result) => {
+      onResultApplied(sent, result);
+    },
+  });
   const isCurrentCarried = isCarriedLot(lot, entry.workOrderId);
   const resultItems = workOrderResults.data?.items;
   const usedForeignLotIds =
@@ -446,8 +453,18 @@ const ProductionWorkScreen = () => {
     ...new Set([...(isCurrentCarried && lot !== null ? [lot.lotId] : []), ...usedForeignLotIds]),
   ]);
   const carriedLot = lot === null ? undefined : carriedLots.byId.get(lot.lotId);
-  const carriedQty = isCurrentCarried ? (carriedLot?.carriedQty ?? 0) : 0;
-  const isCarriedUnknown = isCurrentCarried && carriedLot === undefined;
+  const lotGoodQty = appliedGoodQty(lotDetail.data?.lot);
+  const canRefillLot =
+    lot !== null &&
+    !isCurrentCarried &&
+    lot.lotId !== confirmedResultLotId &&
+    lot.lotId !== scanOnlyLotId &&
+    (lotGoodQty ?? 0) < lot.initialQty &&
+    hasUnsavedLotResult(outbox.rejected, entry.workOrderId, lot.lotId);
+  const isRefillUnknown = canRefillLot && !lotDetail.isSuccess;
+  const refillQty = canRefillLot && !isRefillUnknown ? lotGoodQty : null;
+  const carriedQty = isCurrentCarried ? (carriedLot?.carriedQty ?? 0) : (refillQty ?? 0);
+  const isCarriedUnknown = (isCurrentCarried && carriedLot === undefined) || isRefillUnknown;
   const roundSummary =
     workOrderLots.data === undefined
       ? null
@@ -484,18 +501,32 @@ const ProductionWorkScreen = () => {
       : null;
   const inputLot =
     lot !== null
-      ? { lotId: lot.lotId, lotSize: lot.initialQty, uomId: lot.uomId }
+      ? {
+          lotId: lot.lotId,
+          lotSize: lot.initialQty,
+          uomId: lot.uomId,
+          takesUnsavedNewLot: canRefillLot,
+        }
       : nextRound !== null && workOrder.data !== undefined
-        ? { lotId: null, lotSize: nextRound.plannedQty, uomId: workOrder.data.uomId }
+        ? {
+            lotId: null,
+            lotSize: nextRound.plannedQty,
+            uomId: workOrder.data.uomId,
+            takesUnsavedNewLot: true,
+          }
         : null;
   const inputLotKey = lot?.lotId ?? (nextRound === null ? null : -nextRound.round);
   const addedQty = addedQtyOf(parsedQty, carriedQty);
   const isBelowCarried =
-    isCurrentCarried && !isCarriedUnknown && addedQty !== null && addedQty <= 0 && parsedQty !== 0;
+    (isCurrentCarried || refillQty !== null) &&
+    !isCarriedUnknown &&
+    addedQty !== null &&
+    addedQty <= 0 &&
+    parsedQty !== 0;
   const isOverrun = addedQty !== null && remaining !== null && addedQty > remaining;
-  const lotGoodQty = appliedGoodQty(lotDetail.data?.lot);
   const serverAppliedQty =
-    isCurrentCarried && lot !== null && ownQtyOnLot(resultItems ?? [], lot.lotId) === 0
+    canRefillLot ||
+    (isCurrentCarried && lot !== null && ownQtyOnLot(resultItems ?? [], lot.lotId) === 0)
       ? null
       : lotGoodQty;
   const lotJudgment = lotDetail.data?.lot.progress?.completionJudgmentCode ?? null;
@@ -505,14 +536,14 @@ const ProductionWorkScreen = () => {
     lot !== null &&
     serverAppliedQty === null &&
     currentIssue !== null &&
-    (isCurrentCarried || hasResultOnLot(workOrderResults.data?.items, lot.lotId));
+    (isCurrentCarried || canRefillLot || hasResultOnLot(workOrderResults.data?.items, lot.lotId));
   const inputIssue = isReopenedLot ? null : currentIssue;
   const lotIssueBody = (lotId: number): DocumentIssueCreate => ({
     ...buildLotIssue(lotId, lotPrinter?.printerName ?? null),
     ...(reissueLotId === lotId ? { reissueReasonCode: RESULT_CORRECTION_REISSUE_REASON } : {}),
   });
 
-  const lotLabelSource: LotLabelSource | null =
+  const lotLabelSource: Omit<LotLabelSource, 'qty'> | null =
     lot === null
       ? null
       : {
@@ -520,11 +551,6 @@ const ProductionWorkScreen = () => {
           itemCode: item.data?.itemCode ?? workOrder.data?.itemCode,
           itemName: item.data?.itemName ?? workOrder.data?.itemName ?? null,
           producedAt: lot.manufacturedAt,
-          qty:
-            correctionReread?.lotId === lot.lotId
-              ? null
-              : (serverAppliedQty ??
-                (appliedLabelQty?.lotId === lot.lotId ? appliedLabelQty.qty : null)),
           uomCode: uom.labelOf(lot.uomId ?? workOrder.data?.uomId),
           wip:
             lot.lotTypeCode === 'WIP'
@@ -534,17 +560,29 @@ const ProductionWorkScreen = () => {
 
   const lotPrint = useLabelPrintRunner(entry.workerNo, shellPrinterName);
   const tagPrint = useLabelPrintRunner(entry.workerNo);
+  const readLotGoodQty = useReadLotGoodQty();
+
+  const printLotLabels = async (
+    issues: readonly LabelIssue[],
+    method: 'run' | 'reprint' = 'run',
+  ): Promise<void> => {
+    if (lot === null || lotLabelSource === null || issues.length === 0) return;
+
+    setLotPrintIssues([...issues]);
+    setOutputPhase('printing');
+    lotPrint.reset();
+    const qty = await readLotGoodQty(lot.lotId);
+    if (inputLotKeyRef.current !== lot.lotId) return;
+    if (qty === null) {
+      setOutputPhase('printFailed');
+      return;
+    }
+    await lotPrint[method](lotTargetsOf(issues, { ...lotLabelSource, qty }));
+  };
 
   const lotIssue = useDocumentIssue({
     workerNo: entry.workerNo ?? '',
-    onSuccess: (result) => {
-      if (lotLabelSource === null) return;
-
-      const targets = lotTargetsOf(result.items, lotLabelSource);
-      setLotPrintTargets(targets);
-      setOutputPhase('printing');
-      void lotPrint.run(targets);
-    },
+    onSuccess: (result) => void printLotLabels(result.items),
   });
 
   const tagDocumentIssue = useDocumentIssue({
@@ -765,12 +803,6 @@ const ProductionWorkScreen = () => {
     }
 
     setAppliedLotId(lotId);
-    const allocatedQty = allocation?.allocatedQty;
-    setAppliedLabelQty(
-      allocatedQty === undefined
-        ? null
-        : { lotId, qty: allocatedQty + (carriedLots.byId.get(lotId)?.carriedQty ?? 0) },
-    );
     setConfirmedResultLotId(lotId);
     setOutputPhase('issuing');
     if (createdLotId === null) {
@@ -786,7 +818,6 @@ const ProductionWorkScreen = () => {
     syncWorkOrderProgress(result);
   };
 
-  const outbox = useOutbox({ onApplied: onResultApplied });
   const rejection =
     outbox.rejection !== null && outbox.rejection.workOrderId === entry.workOrderId
       ? outbox.rejection
@@ -801,6 +832,8 @@ const ProductionWorkScreen = () => {
   const unrestoredResults = rejectedForRetry.filter(
     (one) => !restoredRejections.includes(one.idempotencyKey),
   );
+  const unsavedInputQty = (entries: readonly RejectedResult[]): string | null =>
+    refillQty === null ? enteredGoodQty(entries) : refilledGoodQty(entries, refillQty);
 
   useEffect(() => {
     const lot = currentLot.data;
@@ -814,11 +847,8 @@ const ProductionWorkScreen = () => {
     }
 
     setAppliedLotId(null);
-    if (currentIssue !== null && reissueLotId !== lot.lotId && lotLabelSource !== null) {
-      const targets = lotTargetsOf([currentIssue], lotLabelSource);
-      setLotPrintTargets(targets);
-      setOutputPhase('printing');
-      void lotPrint.run(targets);
+    if (currentIssue !== null && reissueLotId !== lot.lotId) {
+      void printLotLabels([currentIssue]);
       return;
     }
 
@@ -863,7 +893,15 @@ const ProductionWorkScreen = () => {
       forgetSentDefects(currentLot.data.lotId);
     }
     setSentDefects(null);
-    void workOrderLots.refetch().then(() => currentLot.refetch());
+    if (lot !== null && !isCurrentCarried) void lotDetail.refetch();
+    void workOrderLots
+      .refetch()
+      .then(() =>
+        Promise.all([
+          currentLot.refetch(),
+          ...(isCurrentCarried ? [] : [workOrderResults.refetch()]),
+        ]),
+      );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rejection, outputPhase, currentLot.data]);
 
@@ -885,8 +923,12 @@ const ProductionWorkScreen = () => {
     const restore = pendingRestoreRef.current;
     if (inputLot !== null) pendingRestoreRef.current = null;
     const isRestored = inputLot !== null && restore !== null && restore.lotId === nextLotId;
-    if (!isRestored) setActualQty(inputLot === null ? '' : String(inputLot.lotSize));
-    setActualQtyIsPrefill(!isRestored && inputLot !== null);
+    const rejectedQty = unsavedInputQty(retriedResults);
+    if (!isRestored) {
+      setActualQty(inputLot === null ? '' : (rejectedQty ?? String(inputLot.lotSize)));
+    }
+    setActualQtyIsPrefill(!isRestored && inputLot !== null && rejectedQty === null);
+    lotPrint.reset();
     setOutputPhase('idle');
     setSentDefects(nextLotId === null ? null : storedSentDefects(nextLotId));
     setIsScanBack(false);
@@ -898,7 +940,7 @@ const ProductionWorkScreen = () => {
     }
     setScanValue('');
     setScanMismatch(false);
-    setLotPrintTargets([]);
+    setLotPrintIssues([]);
     setTagPrintTargets([]);
     setPendingTagIssue(null);
     setSelectedTagIds([]);
@@ -915,7 +957,7 @@ const ProductionWorkScreen = () => {
   const unrestoredKeys = unrestoredResults.map((one) => one.idempotencyKey).join();
   useEffect(() => {
     if (unrestoredKeys === '' || currentLot.data === undefined || outputPhase !== 'idle') return;
-    const goodQty = enteredGoodQty(unrestoredResults);
+    const goodQty = unsavedInputQty(unrestoredResults);
     if (goodQty !== null) {
       setActualQty(goodQty);
       setActualQtyIsPrefill(false);
@@ -927,6 +969,15 @@ const ProductionWorkScreen = () => {
     ]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [unrestoredKeys, currentLot.data === undefined, outputPhase]);
+
+  useEffect(() => {
+    if (refillQty === null || outputPhase !== 'idle') return;
+    const goodQty = refilledGoodQty(rejectedForRetry, refillQty);
+    if (goodQty === null) return;
+    setActualQty(goodQty);
+    setActualQtyIsPrefill(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refillQty, lot?.lotId]);
 
   const draftLotSize = currentLot.data === undefined ? undefined : (inputLot?.lotSize ?? null);
   const draftLotId = lot?.lotId ?? null;
@@ -1240,11 +1291,14 @@ const ProductionWorkScreen = () => {
     }
 
     setIsCheckingOver(true);
-    void checkOverOrder({
-      workOrderId: entry.workOrderId,
-      goodQty: addedQty,
-      defectQty: sumDefectQty(defectInputs),
-    }).then((check) => {
+    void Promise.all([
+      checkOverOrder({
+        workOrderId: entry.workOrderId,
+        goodQty: addedQty,
+        defectQty: sumDefectQty(defectInputs),
+      }),
+      canRefillLot ? lotIssues.refetch() : null,
+    ]).then(([check]) => {
       setIsCheckingOver(false);
       const shortage = wipShortageOf(check);
       const material = materialShortageOf(check);
@@ -1332,20 +1386,10 @@ const ProductionWorkScreen = () => {
   };
 
   const retryLotPrint = (): void => {
-    const targets =
-      lotPrintTargets.length > 0
-        ? lotPrintTargets
-        : currentIssue === null || lotLabelSource === null
-          ? []
-          : lotTargetsOf([currentIssue], lotLabelSource);
+    const issues =
+      lotPrintIssues.length > 0 ? lotPrintIssues : currentIssue === null ? [] : [currentIssue];
 
-    if (targets.length === 0) return;
-    setOutputPhase('printing');
-    if (isLotLabelPrinted.current) {
-      void lotPrint.reprint(targets);
-      return;
-    }
-    void lotPrint.run(targets);
+    void printLotLabels(issues, isLotLabelPrinted.current ? 'reprint' : 'run');
   };
 
   const canScan =
@@ -1459,7 +1503,13 @@ const ProductionWorkScreen = () => {
       case 'scanReady':
         return { tone: 'info', text: t.flow.output.printed };
       case 'issueFailed':
-        return { tone: 'error', text: t.flow.output.issueFailed };
+        return {
+          tone: 'error',
+          text:
+            rejection !== null && lotIssue.error === null
+              ? t.flow.output.issueMissing
+              : t.flow.output.issueFailed,
+        };
       case 'renditionFailed':
         return { tone: 'error', text: t.flow.output.renditionFailed };
       case 'printFailed':
@@ -1690,7 +1740,6 @@ const ProductionWorkScreen = () => {
   const reopenLot = (lotId: number): void => {
     lotPrint.reset();
     setCorrectionReread(null);
-    setAppliedLabelQty(null);
     setConfirmedResultLotId(null);
     setReissueLotId(null);
     setSentDefects(null);
@@ -1720,7 +1769,6 @@ const ProductionWorkScreen = () => {
         return;
       }
       setActualQty(String(total));
-      setAppliedLabelQty({ lotId, qty: total });
       setCorrectionReread(null);
     });
   };
@@ -1851,7 +1899,7 @@ const ProductionWorkScreen = () => {
         outputPhase === 'completing';
       return (
         <>
-          <PuButton disabled={isOutputRunning} onClick={() => setIsScanBack(true)}>
+          <PuButton disabled={isOutputRunning} onClick={() => goBackToInput()}>
             {t.flow.work.toGood}
           </PuButton>
           {outputButton(variant)}
@@ -2052,6 +2100,15 @@ const ProductionWorkScreen = () => {
     </section>
   );
 
+  const goBackToInput = (): void => {
+    if (lot !== null && lot.lotId === scanOnlyLotId) {
+      setScanOnlyLotId(null);
+      setOutputPhase('idle');
+      return;
+    }
+    setIsScanBack(true);
+  };
+
   const flow =
     step === null || isWorkOrderClosed ? null : (
       <PuFlow
@@ -2061,9 +2118,14 @@ const ProductionWorkScreen = () => {
           {
             label: t.flow.work.steps.input,
             done: isScanStep,
-            onGo: isScanView ? () => setIsScanBack(true) : undefined,
+            onGo: isScanView ? goBackToInput : undefined,
           },
-          { label: t.flow.work.steps.scan, done: outputPhase === 'completed' },
+          {
+            label: t.flow.work.steps.scan,
+            done: outputPhase === 'completed',
+            onGo:
+              refillQty === null || lot === null ? undefined : () => setScanOnlyLotId(lot.lotId),
+          },
         ]}
       />
     );
@@ -2078,9 +2140,17 @@ const ProductionWorkScreen = () => {
     outputPhase === 'printing' ||
     lotPrint.state.phase === 'sending';
 
+  const unsavedGoodQty =
+    rejection === null
+      ? 0
+      : (outbox.rejected.find((one) => one.idempotencyKey === rejection.idempotencyKey)?.body
+          .goodQty ?? 0);
   const rejectionNote = rejection !== null && (
     <PuNote tone="bad">
       <b>{t.save.failTitle}</b> {rejectionText(rejection.reason)}
+      {isScanView && unsavedGoodQty > 0 && (
+        <> {t.save.unsavedGood(formatQty(unsavedGoodQty), uomLabel)}</>
+      )}
     </PuNote>
   );
 
@@ -2168,6 +2238,7 @@ const ProductionWorkScreen = () => {
       return (
         <>
           {statusNote}
+          {rejectionNote}
           {outputResult !== null && (
             <PuNote
               tone={
@@ -2251,6 +2322,15 @@ const ProductionWorkScreen = () => {
       <>
         {statusNote}
         {rejectionNote}
+        {refillQty !== null &&
+          lotExcess === null &&
+          addedQty !== null &&
+          addedQty > 0 &&
+          parsedQty !== null && (
+            <PuNote tone="warn">
+              {t.flow.carried.refill(withUnit(refillQty), withUnit(addedQty), withUnit(parsedQty))}
+            </PuNote>
+          )}
         {isPlanAchieved && <PuNote>{t.flow.work.planReached}</PuNote>}
         {showsOverrunNote && remaining !== null && addedQty !== null && (
           <PuNote>
@@ -2309,7 +2389,11 @@ const ProductionWorkScreen = () => {
         </div>
         {showsQtyInvalid && <PuNote tone="bad">{t.flow.quantity.invalid}</PuNote>}
         {isBelowCarried && !isQuantityLocked && (
-          <PuNote tone="bad">{t.flow.carried.belowCarried(withUnit(carriedQty))}</PuNote>
+          <PuNote tone="bad">
+            {refillQty === null
+              ? t.flow.carried.belowCarried(withUnit(carriedQty))
+              : t.flow.carried.belowRefill(withUnit(refillQty))}
+          </PuNote>
         )}
         {isCarriedUnknown &&
           (carriedLots.isError ? (
