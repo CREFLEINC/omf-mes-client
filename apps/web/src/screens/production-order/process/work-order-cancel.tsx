@@ -178,6 +178,7 @@ const WorkOrderCancelDialog = ({
           <li>{t.onlyThis}</li>
           <li>{slotCount === undefined ? t.lotsUnknown : t.lots(slotCount)}</li>
           <li>{t.issued}</li>
+          <li>{t.sharedRequest}</li>
           <li>{siblingCount > 0 ? t.planStays(siblingCount) : t.planFrees}</li>
           <li>{t.irreversible}</li>
         </ul>

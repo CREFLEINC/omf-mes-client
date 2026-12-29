@@ -724,6 +724,8 @@ export const erpWorkOrderFlow = {
           lotsUnknown: '미리 발행한 생산 LOT 이 있으면 모두 폐번됩니다.',
           issued:
             '피킹 전 출고 요청은 취소됩니다. 이미 출고된 자재는 돌아오지 않으니 반납 입고로 처리하세요.',
+          sharedRequest:
+            '취소되는 출고 요청에 후 작업지시 몫이 포함되어 있으면 함께 취소됩니다. 후 작업지시의 부족분은 출고 요청이 별도로 나갑니다.',
           planStays: (count: number): string =>
             `같은 계획의 다른 공정 W/O ${String(count)}건이 남아 있어 계획 수량은 그대로입니다.`,
           planFrees: '이 계획의 마지막 W/O라 취소하면 계획 수량이 잔량으로 돌아갑니다.',
