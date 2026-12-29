@@ -92,6 +92,15 @@ export const ProgressText = ({ progress }: { progress: Progress }) => (
   </>
 );
 
+export const QtyTotal = ({ progress, idle }: { progress: Progress; idle: boolean }) => (
+  <p className="work-card__total" data-idle={idle}>
+    <strong>
+      {progress.done}/{progress.total}
+    </strong>
+    <span>{progress.unitName}</span>
+  </p>
+);
+
 export const QtyStepper = ({
   progress,
   editing = false,

@@ -135,6 +135,26 @@
   white-space: nowrap;
 }
 
+.work-card__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  color: var(--on-surface);
+  font-size: 15px;
+  line-height: 32px;
+  font-variant-numeric: tabular-nums;
+}
+
+.work-card__total[data-idle='true'] {
+  color: var(--on-surface-muted);
+}
+
+.work-card__total > strong {
+  font-size: 24px;
+  font-weight: 700;
+}
+
 .qty-stepper {
   display: flex;
   align-items: stretch;
@@ -230,13 +250,4 @@
   position: static;
   width: 5ch;
   opacity: 1;
-}
-
-.qty-stepper__open {
-  position: absolute;
-  inset: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
 }

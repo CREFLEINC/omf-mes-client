@@ -1178,7 +1178,7 @@ describe('생산창고 입고 화면', () => {
     expect((await receivedField()).closest('td')).not.toBeNull();
   });
 
-  it('카드의 단추로 스캔한 LOT의 수량을 고치고, 부족하면 카드에 알린다', async () => {
+  it('카드에는 수량만 보이고, LOT에서 수량을 줄이면 카드에 부족을 알린다', async () => {
     const user = userEvent.setup();
     mount();
     await screen.findByLabelText(/자재 라벨 또는 출고번호/);
@@ -1186,16 +1186,14 @@ describe('생산창고 입고 화면', () => {
 
     const card = await screen.findByRole('region', { name: '수령 자재 확인' });
     expect(within(card).getByText('0/500')).toBeTruthy();
-    expect(within(card).getByRole('button', { name: '수량 1 감소' })).toBeDisabled();
+    expect(within(card).queryByRole('button')).toBeNull();
 
     await confirmByLabel();
     expect(within(card).getByText('500/500')).toBeTruthy();
-    expect(within(card).getByRole('button', { name: '수량 1 증가' })).toBeDisabled();
 
-    await user.click(within(card).getByRole('button', { name: '수량 1 감소' }));
+    await typeReceived(user, '499');
     expect(within(card).getByText('499/500')).toBeTruthy();
     expect(within(card).getByRole('status')).toHaveTextContent('1 EA 부족합니다');
-    expect(await receivedField()).toHaveValue('499');
   });
 
   it('수령 수량을 숫자판으로 넣는다', async () => {
