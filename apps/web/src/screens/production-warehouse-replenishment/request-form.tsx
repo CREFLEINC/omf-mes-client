@@ -178,11 +178,13 @@ export const RequestForm = ({
 
   const create = useCreateRequest((result) => {
     setCreated(result);
+    setAlready([]);
     setLines([emptyLine()]);
     setRemarks('');
   });
 
   const forgetSubmit = (): void => {
+    setAlready([]);
     create.reset();
     pendingArrival.reset();
   };
@@ -287,7 +289,6 @@ export const RequestForm = ({
     filled.length === 0 || nothingToRequest || checks.some((check) => check.error !== null);
 
   const send = (): void => {
-    setAlready([]);
     setSent(filled);
     create.write({
       productionWarehouseId: Number(warehouse),
@@ -320,6 +321,7 @@ export const RequestForm = ({
     });
 
   const submit = (): void => {
+    setAlready([]);
     create.reset();
     pendingArrival.mutate(
       filled.map((line) => Number(line.itemId)),
@@ -351,8 +353,9 @@ export const RequestForm = ({
     managedOf(String(itemId))?.itemCode ??
     String(itemId);
 
+  const showsAlready = already.length > 0 && create.error === null;
   const hasPopup =
-    already.length > 0 || pendingWarehouse !== null || warehousePick !== null || created !== null;
+    showsAlready || pendingWarehouse !== null || warehousePick !== null || created !== null;
 
   return (
     <>
@@ -602,8 +605,13 @@ export const RequestForm = ({
           </div>
         </div>
       </Dialog>
-      {already.length === 0 ? null : (
-        <AlreadyRequestedDialog rows={already} onCancel={() => setAlready([])} onConfirm={send} />
+      {showsAlready && (
+        <AlreadyRequestedDialog
+          rows={already}
+          isSaving={create.isSaving}
+          onCancel={() => setAlready([])}
+          onConfirm={send}
+        />
       )}
       <Dialog
         className="dialog-icon-warning"

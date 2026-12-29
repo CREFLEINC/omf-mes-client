@@ -43,12 +43,14 @@ const RETURN_COLUMN: Column<AlreadyRequestedRow> = {
 
 export interface AlreadyRequestedDialogProps {
   rows: readonly AlreadyRequestedRow[];
+  isSaving: boolean;
   onCancel: () => void;
   onConfirm: () => void;
 }
 
 export const AlreadyRequestedDialog = ({
   rows,
+  isSaving,
   onCancel,
   onConfirm,
 }: AlreadyRequestedDialogProps) => {
@@ -60,13 +62,17 @@ export const AlreadyRequestedDialog = ({
       open
       size="lg"
       title={hasRequested ? t.title : t.returnTitle}
-      onClose={onCancel}
+      onClose={() => {
+        if (!isSaving) onCancel();
+      }}
       footer={
         <>
-          <Button variant="outlined" onClick={onCancel}>
+          <Button disabled={isSaving} variant="outlined" onClick={onCancel}>
             {t.cancel}
           </Button>
-          <Button onClick={onConfirm}>{t.confirm}</Button>
+          <Button loading={isSaving} onClick={onConfirm}>
+            {t.confirm}
+          </Button>
         </>
       }
     >

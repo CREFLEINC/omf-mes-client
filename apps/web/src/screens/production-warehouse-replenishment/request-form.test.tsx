@@ -420,6 +420,35 @@ describe('W-02-12 생산 창고 보충 — 보충 요청 작성(팝업)', () => 
     expect(sent()).toHaveLength(1);
   });
 
+  it('추가 요청을 보내는 동안 작성 창을 다시 띄우지 않고, 실패하면 작성 창에서 알린다', async () => {
+    let answer: (response: Response) => void = () => undefined;
+    const { user } = setupScreen({
+      route: NEW,
+      returnPendingQty: { 601: 40 },
+      respondWrite: () => new Promise<Response>((resolve) => (answer = resolve)),
+    });
+
+    await pickItem(user, 1, 'SYN-IT-1 · 합성 동선');
+    await user.type((await rowOf(0)).getByRole('textbox', { name: tr.qtyLabel(1) }), '10');
+    await user.click(form().getByRole('button', { name: tr.submit }));
+    await user.click(await screen.findByRole('button', { name: tr.already.confirm }));
+
+    expect(screen.getAllByRole('dialog')).toEqual([
+      screen.getByRole('dialog', { name: tr.already.returnTitle }),
+    ]);
+
+    await waitFor(() => {
+      answer(jsonResponse({ errors: [] }, { status: 500 }));
+      expect(
+        screen.queryByRole('dialog', { name: tr.already.returnTitle }),
+      ).not.toBeInTheDocument();
+    });
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect((await rowOf(0)).getByRole('textbox', { name: tr.qtyLabel(1) })).toHaveValue('10');
+    await user.type((await rowOf(0)).getByRole('textbox', { name: tr.qtyLabel(1) }), '0');
+    expect(screen.queryByRole('dialog', { name: tr.already.returnTitle })).not.toBeInTheDocument();
+  });
+
   it('이미 요청한 수량을 확인하지 못하면 보내지 않는다', async () => {
     const { user, writes } = setupScreen({
       route: NEW,

@@ -497,7 +497,11 @@ export interface SetupOptions {
   route?: string;
   settings?: ReplenishmentSettings;
   managed?: ReplenishmentItem[];
-  respondWrite?: (method: string, path: string, body: unknown) => Response | undefined;
+  respondWrite?: (
+    method: string,
+    path: string,
+    body: unknown,
+  ) => Response | Promise<Response> | undefined;
   history?: unknown[];
   warehouseHistory?: unknown[];
   runs?: ReplenishmentRun[];
