@@ -142,7 +142,7 @@ export const productionPlan = {
     INVALID_DATE: '올바른 날짜를 선택하세요.',
     INVALID_QUANTITY: '0보다 큰 수량을 입력하세요.',
     INVALID_SELECTION: '올바른 항목을 선택하세요.',
-        INVALID_SETUP_MINUTES: '0 ~ 1440 사이의 정수를 입력해 주세요.',
+    INVALID_SETUP_MINUTES: '0 ~ 1440 사이의 정수를 입력해 주세요.',
   },
 
   screen: {
@@ -154,6 +154,6 @@ export const productionPlan = {
     stale: '최신 ERP W/O를 확인하지 못했습니다.',
     retry: '다시 시도',
     keepsEdits: '현재 편집 내용은 유지됩니다.',
-    lotNotice: '생산 LOT 크기와 선발행 정보는 W/O 배포 단계에서 입력합니다.',
+    lotNotice: '생산 LOT 크기는 W/O 배포 단계에서 입력합니다.',
   },
 } as const;

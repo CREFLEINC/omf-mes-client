@@ -151,7 +151,7 @@ export const productionPlan: Translated<typeof ko.productionPlan> = {
     INVALID_DATE: 'Hãy chọn ngày hợp lệ.',
     INVALID_QUANTITY: 'Hãy nhập số lượng lớn hơn 0.',
     INVALID_SELECTION: 'Hãy chọn mục hợp lệ.',
-        INVALID_SETUP_MINUTES: 'Hãy nhập số nguyên từ 0 đến 1440.',
+    INVALID_SETUP_MINUTES: 'Hãy nhập số nguyên từ 0 đến 1440.',
   },
 
   screen: {
@@ -163,6 +163,6 @@ export const productionPlan: Translated<typeof ko.productionPlan> = {
     stale: 'Không xác nhận được ERP W/O mới nhất.',
     retry: 'Thử lại',
     keepsEdits: 'Nội dung đang soạn vẫn được giữ.',
-    lotNotice: 'Cỡ LOT sản xuất và phát trước sẽ nhập ở bước chốt · phát hành W/O.',
+    lotNotice: 'Cỡ LOT sản xuất sẽ nhập ở bước chốt · phát hành W/O.',
   },
 };
