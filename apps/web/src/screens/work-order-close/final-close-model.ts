@@ -1,7 +1,6 @@
 import type { ApiError } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
-import { toPlantDateTimeParts } from '../../patterns/plant-time';
 import type {
   ConsumptionBlockCode,
   IssuedLotRow,
@@ -16,38 +15,22 @@ const t = messages.workOrderClose.finalClose;
 
 export const NOT_FINALIZED_STATUS_FILTER = 'CLOSED:NOT_FINALIZED';
 
-export const CONSUMPTION_MISMATCH_STATUS_FILTER = 'CLOSED:CONSUMPTION_MISMATCH';
-
-export const CANCELLED_CONSUMPTION_MISMATCH_STATUS_FILTER = 'CANCELLED:CONSUMPTION_MISMATCH';
-
 const SETTLED_STATUS_CODES: readonly string[] = ['CLOSED', 'CANCELLED'];
 
 export const statusCodeOf = (token: string): string => token.split(':')[0] ?? token;
-
-export const isConsumptionMismatchToken = (token: string): boolean =>
-  token === CONSUMPTION_MISMATCH_STATUS_FILTER ||
-  token === CANCELLED_CONSUMPTION_MISMATCH_STATUS_FILTER;
-
-export const isConsumptionMismatchView = (statusCode: string): boolean =>
-  statusCode.split(',').some(isConsumptionMismatchToken);
 
 export const isSettledStatusView = (statusCode: string): boolean =>
   statusCode.split(',').every((token) => SETTLED_STATUS_CODES.includes(statusCodeOf(token)));
 
 export const isClosedStatusView = (statusCode: string): boolean =>
-  statusCode === 'CLOSED' ||
-  statusCode === NOT_FINALIZED_STATUS_FILTER ||
-  statusCode === CONSUMPTION_MISMATCH_STATUS_FILTER;
+  statusCode === 'CLOSED' || statusCode === NOT_FINALIZED_STATUS_FILTER;
 
-export const toStatusQuery = (
-  statusCode: string,
-): { statusCode: string; finalized?: boolean; consumptionMismatch?: boolean } => {
+export const toStatusQuery = (statusCode: string): { statusCode: string; finalized?: boolean } => {
   const tokens = statusCode.split(',');
-  const codes = tokens.map(statusCodeOf).join(',');
-  if (tokens.some(isConsumptionMismatchToken))
-    return { statusCode: codes, finalized: false, consumptionMismatch: true };
-  if (tokens.includes(NOT_FINALIZED_STATUS_FILTER)) return { statusCode: codes, finalized: false };
-  return { statusCode };
+  return {
+    statusCode: tokens.map(statusCodeOf).join(','),
+    ...(tokens.includes(NOT_FINALIZED_STATUS_FILTER) ? { finalized: false } : {}),
+  };
 };
 
 const qtyFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 6 });
@@ -226,7 +209,6 @@ export const hasMaterialToSettle = (preview: WorkOrderFinalClosePreview): boolea
 
 export const toReconcileBlockerBanners = (
   preview: WorkOrderFinalClosePreview,
-  cancelled = false,
 ): ReconcileBlockerBanner[] => {
   const issueCancelBanner = toIssueCancelBlockerBanner(preview);
   const wipBanner = toWipBlockerBanner(preview);
@@ -234,16 +216,14 @@ export const toReconcileBlockerBanners = (
   if (!preview.reconcileTarget)
     return [issueCancelBanner, returnBanner, wipBanner].filter((banner) => banner !== null);
   const banners: ReconcileBlockerBanner[] = issueCancelBanner === null ? [] : [issueCancelBanner];
-  if (preview.blockers.includes('CONSUMPTION_MISMATCH')) {
+  const unconvertible = preview.materials.filter(
+    (material) => material.judgement === 'UOM_UNCONVERTIBLE',
+  );
+  if (preview.blockers.includes('CONSUMPTION_MISMATCH') && unconvertible.length > 0) {
     banners.push({
       code: 'CONSUMPTION_MISMATCH',
-      title: cancelled ? t.cancelled.leftoverTitle : t.reconcileBlockers.mismatchTitle,
-      lines: [
-        cancelled ? t.cancelled.leftoverDetail : t.reconcileBlockers.mismatchDetail,
-        ...preview.materials
-          .filter((material) => material.judgement === 'UOM_UNCONVERTIBLE')
-          .map((material) => t.reconcileBlockers.unconvertible(material.itemCode)),
-      ],
+      title: t.reconcileBlockers.unconvertibleTitle,
+      lines: unconvertible.map((material) => t.reconcileBlockers.unconvertible(material.itemCode)),
     });
   }
   if (preview.blockers.includes('INPUT_UNCONFIRMED')) {
@@ -263,8 +243,10 @@ export const toFinalCloseBlockers = (preview: WorkOrderFinalClosePreview): strin
   ...(preview.openSessionCount > 0 ? [t.blockers.openSession(preview.openSessionCount)] : []),
 ];
 
-export const isFinalCloseBlocked = (preview: WorkOrderFinalClosePreview): boolean =>
-  toFinalCloseBlockers(preview).length > 0 || toReconcileBlockerBanners(preview).length > 0;
+export const needsMaterialCheck = (preview: WorkOrderFinalClosePreview): boolean =>
+  toFinalCloseBlockers(preview).length > 0 ||
+  toReconcileBlockerBanners(preview).length > 0 ||
+  (preview.reconcileTarget && preview.blockers.includes('CONSUMPTION_MISMATCH'));
 
 export const notTargetTextOf = (preview: WorkOrderFinalClosePreview): string | null => {
   if (preview.reconcileTarget) return null;
@@ -291,46 +273,6 @@ export const toFinalCloseSummary = (preview: WorkOrderFinalClosePreview): string
   }
   return lines;
 };
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-const dateValue = (date: string): number => Date.parse(`${date}T00:00:00Z`);
-
-export const autoFinalizeText = (
-  closedAt: string | null,
-  autoFinalizeOn: string | null,
-): string | null => {
-  if (autoFinalizeOn === null) return null;
-  const shown = autoFinalizeOn.slice(5);
-  const closedDate = toPlantDateTimeParts(closedAt)?.date ?? null;
-  if (closedDate === null) return t.autoDateOnly(shown);
-  const days = Math.round((dateValue(autoFinalizeOn) - dateValue(closedDate)) / DAY_MS) - 1;
-  return Number.isInteger(days) && days >= 0 ? t.auto(days, shown) : t.autoDateOnly(shown);
-};
-
-export const autoFinalizeBlockedText = (
-  autoFinalizeOn: string | null,
-  withWip = false,
-): string | null =>
-  autoFinalizeOn === null
-    ? null
-    : withWip
-      ? t.autoBlockedWip(autoFinalizeOn.slice(5))
-      : t.autoBlocked(autoFinalizeOn.slice(5));
-
-export const autoFinalizeBlockedByText = (
-  autoFinalizeOn: string | null,
-  banners: readonly ReconcileBlockerBanner[],
-): string | null =>
-  autoFinalizeOn !== null && banners.length === 0
-    ? t.autoBlockedSession(autoFinalizeOn.slice(5))
-    : autoFinalizeOn !== null && banners.every((banner) => banner.code === 'RETURN_NOT_RECEIVED')
-      ? t.autoBlockedReturn(autoFinalizeOn.slice(5))
-      : autoFinalizeOn !== null && banners.every((banner) => banner.code === 'ISSUE_CANCEL_PENDING')
-        ? t.autoBlockedIssueCancel(autoFinalizeOn.slice(5))
-        : autoFinalizeBlockedText(
-            autoFinalizeOn,
-            banners.some((banner) => banner.code === 'WIP_INPUT_SHORTAGE'),
-          );
 
 export const finalizedByText = (fact: WorkOrderCloseFact): string => {
   const method = fact.finalizeMethodCode ?? null;

@@ -10,20 +10,13 @@ import {
   useFilterMore,
 } from '../../patterns/filter-more';
 import { PagedSelect, Select, type PagedSource } from '../../patterns/select';
-import { autoSettleFilterOptions, canFilterByAutoSettle } from './auto-settle-model';
-import {
-  CONSUMPTION_MISMATCH_STATUS_FILTER,
-  NOT_FINALIZED_STATUS_FILTER,
-} from './final-close-model';
 import {
   canFilterByJudgment,
-  canPickConsumptionMismatch,
   canPickNotFinalized,
-  canPickSettlement,
   joinStatusFilter,
   splitStatusFilter,
-  type WorkOrderCloseSettlementView,
 } from './filter-initialization';
+import { canFilterByNeedsCheck } from './material-check-model';
 
 export interface WorkOrderCloseFilterValues {
   productionOrderId: string;
@@ -32,7 +25,7 @@ export interface WorkOrderCloseFilterValues {
   plannedStartTo: string;
   statusCode: string;
   judgmentCode: string;
-  autoSettle: string;
+  needsCheckOnly: boolean;
 }
 export interface WorkOrderCloseFilterBarProps {
   appliedFilters: WorkOrderCloseFilterValues;
@@ -60,7 +53,7 @@ export const WorkOrderCloseFilterBar = ({
   const [draft, setDraft] = useState(appliedFilters);
   const productionOrderId = useId();
   const statusId = useId();
-  const settlementId = useId();
+  const notFinalizedId = useId();
   const {
     productionOrderId: appliedProductionOrderId,
     itemQ,
@@ -68,11 +61,10 @@ export const WorkOrderCloseFilterBar = ({
     plannedStartTo,
     statusCode,
     judgmentCode,
-    autoSettle,
+    needsCheckOnly,
   } = appliedFilters;
   const judgmentId = useId();
-  const autoSettleId = useId();
-  const autoSettleOptions = autoSettleFilterOptions();
+  const needsCheckId = useId();
   const more = useFilterMore();
 
   useEffect(() => {
@@ -83,7 +75,7 @@ export const WorkOrderCloseFilterBar = ({
       plannedStartTo,
       statusCode,
       judgmentCode,
-      autoSettle,
+      needsCheckOnly,
     });
   }, [
     appliedProductionOrderId,
@@ -92,16 +84,16 @@ export const WorkOrderCloseFilterBar = ({
     plannedStartTo,
     statusCode,
     judgmentCode,
-    autoSettle,
+    needsCheckOnly,
   ]);
   const judgmentEnabled = canFilterByJudgment(draft.statusCode);
-  const { codes: checkedCodes, settlement } = splitStatusFilter(draft.statusCode);
-  const autoSettleEnabled = canFilterByAutoSettle(draft.statusCode);
-  const settlementEnabled = canPickSettlement(checkedCodes);
+  const { codes: checkedCodes, notFinalizedOnly } = splitStatusFilter(draft.statusCode);
+  const needsCheckEnabled = canFilterByNeedsCheck(draft.statusCode);
+  const notFinalizedEnabled = canPickNotFinalized(checkedCodes);
   const updateStatus = (
-    next: (current: { codes: string[]; settlement: WorkOrderCloseSettlementView }) => {
+    next: (current: { codes: string[]; notFinalizedOnly: boolean }) => {
       codes: string[];
-      settlement: WorkOrderCloseSettlementView;
+      notFinalizedOnly: boolean;
     },
   ): void =>
     setDraft((current) => {
@@ -109,21 +101,15 @@ export const WorkOrderCloseFilterBar = ({
       const ordered = statusOptions
         .map((option) => option.value)
         .filter((code) => picked.codes.includes(code));
-      const statusCode = joinStatusFilter(ordered, picked.settlement);
+      const statusCode = joinStatusFilter(ordered, picked.notFinalizedOnly);
       return {
         ...current,
         statusCode,
         judgmentCode: canFilterByJudgment(statusCode) ? current.judgmentCode : '',
-        autoSettle: canFilterByAutoSettle(statusCode) ? current.autoSettle : '',
+        needsCheckOnly: canFilterByNeedsCheck(statusCode) && current.needsCheckOnly,
       };
     });
-  const settlementLabel = (value: string): string =>
-    value === NOT_FINALIZED_STATUS_FILTER
-      ? t.notFinalized
-      : value === CONSUMPTION_MISMATCH_STATUS_FILTER
-        ? t.consumptionMismatch
-        : value;
-  const appliedSettlement = splitStatusFilter(statusCode).settlement;
+  const appliedNotFinalizedOnly = splitStatusFilter(statusCode).notFinalizedOnly;
 
   const statusLocked = statusDisabled || statusOptions.length === 0;
   const validationReasons: string[] = [];
@@ -144,14 +130,9 @@ export const WorkOrderCloseFilterBar = ({
 
   const isChanged = hasChangedFilters(initialFilters, draft, appliedFilters);
   const hiddenChips = [
-    ...(appliedSettlement === ''
-      ? []
-      : [
-          {
-            key: 'settlement' as const,
-            label: t.chipSettlement(settlementLabel(appliedSettlement)),
-          },
-        ]),
+    ...(appliedNotFinalizedOnly
+      ? [{ key: 'notFinalizedOnly' as const, label: t.chipNotFinalized(t.notFinalized) }]
+      : []),
     ...(judgmentCode === ''
       ? []
       : [
@@ -159,16 +140,6 @@ export const WorkOrderCloseFilterBar = ({
             key: 'judgmentCode' as const,
             label: t.chipJudgment(
               isJudgmentKey(judgmentCode) ? judgmentLabels[judgmentCode] : judgmentCode,
-            ),
-          },
-        ]),
-    ...(autoSettle === ''
-      ? []
-      : [
-          {
-            key: 'autoSettle' as const,
-            label: t.chipAutoSettle(
-              autoSettleOptions.find((option) => option.value === autoSettle)?.label ?? autoSettle,
             ),
           },
         ]),
@@ -238,13 +209,30 @@ export const WorkOrderCloseFilterBar = ({
                     codes: checked
                       ? [...current.codes, option.value]
                       : current.codes.filter((code) => code !== option.value),
-                    settlement: current.settlement,
+                    notFinalizedOnly: current.notFinalizedOnly,
                   }));
                 }}
               >
                 {option.label}
               </Checkbox>
             ))}
+          </div>
+        </div>
+        <div className="field-cell" role="group" aria-labelledby={needsCheckId}>
+          <span className="field-label" id={needsCheckId}>
+            {t.materialCheck}
+          </span>
+          <div className="check-group check-group-row work-order-close-status-checks">
+            <Checkbox
+              checked={needsCheckEnabled && draft.needsCheckOnly}
+              disabled={!needsCheckEnabled}
+              onChange={(event) => {
+                const needsCheckOnly = event.target.checked;
+                setDraft((current) => ({ ...current, needsCheckOnly }));
+              }}
+            >
+              {t.needsCheckOnly}
+            </Checkbox>
           </div>
         </div>
         <div className="field-cell field-cell-unlabeled filter-actions-end">
@@ -291,44 +279,23 @@ export const WorkOrderCloseFilterBar = ({
             />
           </div>
           <div className="field-cell">
-            <label className="field-label" htmlFor={settlementId}>
-              {t.settlement}
+            <label className="field-label" htmlFor={notFinalizedId}>
+              {t.materialUse}
             </label>
             <Select
-              disabled={!settlementEnabled}
-              id={settlementId}
+              disabled={!notFinalizedEnabled}
+              id={notFinalizedId}
               options={[
                 { value: '', label: t.all },
-                ...(canPickNotFinalized(checkedCodes)
-                  ? [{ value: NOT_FINALIZED_STATUS_FILTER, label: t.notFinalized }]
-                  : []),
-                ...(canPickConsumptionMismatch(checkedCodes)
-                  ? [{ value: CONSUMPTION_MISMATCH_STATUS_FILTER, label: t.consumptionMismatch }]
-                  : []),
+                { value: 'NOT_FINALIZED', label: t.notFinalized },
               ]}
-              value={settlementEnabled ? settlement : ''}
+              value={notFinalizedEnabled && notFinalizedOnly ? 'NOT_FINALIZED' : ''}
               onChange={(value) =>
                 updateStatus((current) => ({
                   codes: current.codes,
-                  settlement:
-                    value === NOT_FINALIZED_STATUS_FILTER ||
-                    value === CONSUMPTION_MISMATCH_STATUS_FILTER
-                      ? value
-                      : '',
+                  notFinalizedOnly: value === 'NOT_FINALIZED',
                 }))
               }
-            />
-          </div>
-          <div className="field-cell">
-            <label className="field-label" htmlFor={autoSettleId}>
-              {t.autoSettle}
-            </label>
-            <Select
-              disabled={!autoSettleEnabled}
-              id={autoSettleId}
-              options={[{ value: '', label: t.all }, ...autoSettleOptions]}
-              value={autoSettleEnabled ? draft.autoSettle : ''}
-              onChange={(value) => setDraft((current) => ({ ...current, autoSettle: value }))}
             />
           </div>
         </div>
@@ -339,10 +306,10 @@ export const WorkOrderCloseFilterBar = ({
         chips={hiddenChips}
         onRemove={(key) =>
           onSearch(
-            key === 'settlement'
+            key === 'notFinalizedOnly'
               ? {
                   ...appliedFilters,
-                  statusCode: joinStatusFilter(splitStatusFilter(statusCode).codes, ''),
+                  statusCode: joinStatusFilter(splitStatusFilter(statusCode).codes, false),
                 }
               : { ...appliedFilters, [key]: '' },
           )

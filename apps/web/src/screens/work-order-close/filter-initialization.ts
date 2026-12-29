@@ -1,13 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 
 import type { WorkOrderCloseFilterValues } from './filter-bar';
-import {
-  CANCELLED_CONSUMPTION_MISMATCH_STATUS_FILTER,
-  CONSUMPTION_MISMATCH_STATUS_FILTER,
-  isConsumptionMismatchToken,
-  isSettledStatusView,
-  NOT_FINALIZED_STATUS_FILTER,
-} from './final-close-model';
+import { NOT_FINALIZED_STATUS_FILTER } from './final-close-model';
 
 export interface WorkOrderCloseStatusValueSnapshot {
   code: string;
@@ -35,55 +29,25 @@ export const STATUS_CHECK_CODES: readonly string[] = [
   'CANCELLED',
 ];
 
-export type WorkOrderCloseSettlementView =
-  '' | typeof NOT_FINALIZED_STATUS_FILTER | typeof CONSUMPTION_MISMATCH_STATUS_FILTER;
-
-const settlementOf = (token: string): WorkOrderCloseSettlementView =>
-  token === NOT_FINALIZED_STATUS_FILTER
-    ? NOT_FINALIZED_STATUS_FILTER
-    : isConsumptionMismatchToken(token)
-      ? CONSUMPTION_MISMATCH_STATUS_FILTER
-      : '';
-
 export const splitStatusFilter = (
   statusCode: string,
-): { codes: string[]; settlement: WorkOrderCloseSettlementView } => {
+): { codes: string[]; notFinalizedOnly: boolean } => {
   const tokens = statusCode
     .split(',')
     .map((code) => code.trim())
     .filter((code) => code !== '');
   return {
     codes: tokens.map((token) => token.split(':')[0] ?? token),
-    settlement: tokens.map(settlementOf).find((settlement) => settlement !== '') ?? '',
+    notFinalizedOnly: tokens.includes(NOT_FINALIZED_STATUS_FILTER),
   };
 };
 
 export const canPickNotFinalized = (codes: readonly string[]): boolean => codes.includes('CLOSED');
 
-export const canPickConsumptionMismatch = (codes: readonly string[]): boolean =>
-  codes.length > 0 && isSettledStatusView(codes.join(','));
-
-export const canPickSettlement = (codes: readonly string[]): boolean =>
-  canPickNotFinalized(codes) || canPickConsumptionMismatch(codes);
-
-export const joinStatusFilter = (
-  codes: readonly string[],
-  settlement: WorkOrderCloseSettlementView,
-): string => {
-  if (settlement === CONSUMPTION_MISMATCH_STATUS_FILTER && canPickConsumptionMismatch(codes))
-    return codes
-      .map((code) =>
-        code === 'CANCELLED'
-          ? CANCELLED_CONSUMPTION_MISMATCH_STATUS_FILTER
-          : CONSUMPTION_MISMATCH_STATUS_FILTER,
-      )
-      .join(',');
-  return codes
-    .map((code) =>
-      code === 'CLOSED' && settlement === NOT_FINALIZED_STATUS_FILTER ? settlement : code,
-    )
+export const joinStatusFilter = (codes: readonly string[], notFinalizedOnly: boolean): string =>
+  codes
+    .map((code) => (code === 'CLOSED' && notFinalizedOnly ? NOT_FINALIZED_STATUS_FILTER : code))
     .join(',');
-};
 
 export const isMixedStatusView = (statusCode: string): boolean => {
   const { codes } = splitStatusFilter(statusCode);
@@ -130,7 +94,7 @@ const emptyInitialFilters = (): WorkOrderCloseInitialFilters<''> => ({
   plannedStartTo: '',
   statusCode: '',
   judgmentCode: '',
-  autoSettle: '',
+  needsCheckOnly: false,
 });
 
 const unavailable = (statusUnavailableReason: string): WorkOrderCloseFilterInitialization => ({

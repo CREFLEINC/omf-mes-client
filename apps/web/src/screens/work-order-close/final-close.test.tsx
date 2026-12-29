@@ -278,24 +278,36 @@ const makeApi = (): Api => {
       return jsonResponse({ items: [], page: { page: 1, size: 200, total: 0 } });
     if (path === '/production/work-orders') {
       const closed = url.searchParams.get('statusCode') === settledStatus;
-      const mismatch = url.searchParams.get('consumptionMismatch') === 'true';
+      const needsCheck = url.searchParams.get('autoFinalizeStateCode') === 'BLOCKED';
       return jsonResponse({
-        items: mismatch
+        items: needsCheck
           ? [
-              { ...workOrder(801, 'CLOSED'), consumptionBlockCode: 'CONSUMPTION_MISMATCH' },
+              {
+                ...workOrder(801, 'CLOSED'),
+                autoFinalize: {
+                  stateCode: 'BLOCKED',
+                  reasons: [
+                    {
+                      reasonCode: 'CONSUMPTION_SHORTAGE',
+                      items: [
+                        { itemId: 1, itemCode: 'SYN-A', itemName: '가', qty: 2, uomCode: 'EA' },
+                        { itemId: 2, itemCode: 'SYN-B', itemName: '나', qty: 3, uomCode: 'EA' },
+                      ],
+                    },
+                  ],
+                },
+              },
               {
                 ...workOrder(802, 'CLOSED'),
                 workOrderNo: 'SYN-WO-802',
-                consumptionBlockCode: 'INPUT_UNCONFIRMED',
-              },
-              {
-                ...workOrder(803, 'CLOSED'),
-                workOrderNo: 'SYN-WO-803',
-                consumptionBlockCode: 'WIP_INPUT_SHORTAGE',
+                autoFinalize: {
+                  stateCode: 'BLOCKED',
+                  reasons: [{ reasonCode: 'INPUT_UNCONFIRMED', lotNos: ['SYN-L1'] }],
+                },
               },
             ]
           : [closed ? workOrder(801, settledStatus) : workOrder(701, 'IN_PROGRESS')],
-        page: { page: 1, size: 50, total: mismatch ? 3 : 1 },
+        page: { page: 1, size: 50, total: needsCheck ? 2 : 1 },
       });
     }
     if (path.endsWith('/issued-lots')) return jsonResponse({ items: issuedLots ?? preview.lots });
@@ -547,20 +559,17 @@ const makeApi = (): Api => {
 
 const withFinal = { ...SYNTHETIC_SESSION, permissions: ['W-02-05', 'W-02-05-FINAL'] };
 
-const pickSettlement = async (user: ReturnType<typeof userEvent.setup>, label: string) => {
+const pickClosedOnly = async (user: ReturnType<typeof userEvent.setup>) => {
   const group = screen.getByRole('group', { name: t.filter.status });
   const closed = within(group).getByRole('checkbox', { name: '마감' });
   for (const box of within(group).getAllByRole('checkbox')) {
     if ((box as HTMLInputElement).checked !== (box === closed)) await user.click(box);
   }
-  await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
-  await user.click(screen.getByRole('combobox', { name: t.filter.settlement }));
-  await user.click(await screen.findByRole('option', { name: label }));
 };
 
 const openNotFinalized = async (user: ReturnType<typeof userEvent.setup>) => {
   await screen.findByRole('button', { name: 'SYN-WO-701 선택' });
-  await pickSettlement(user, f.chips.notFinalized);
+  await pickClosedOnly(user);
   await user.click(screen.getByRole('button', { name: t.filter.search }));
   await user.click(await screen.findByRole('button', { name: 'SYN-WO-801 선택' }));
   return screen.findByRole('region', { name: f.pane });
@@ -633,7 +642,7 @@ describe('W-02-05 최종 마감 조정안', () => {
 });
 
 describe('W-02-05 최종 마감 화면 — 017 흐름', () => {
-  it('017-US4-5 처음 조건은 진행·중단·마감(자재 정산 전), 마감만 체크하면 조회는 CLOSED + finalized=false, 목록 제목·칩', async () => {
+  it('처음 조건은 진행, 중단, 자재 사용 확정 전 마감이고 걸린 조건을 칩으로 보인다', async () => {
     const user = userEvent.setup();
     const api = makeApi();
     render(api);
@@ -641,35 +650,50 @@ describe('W-02-05 최종 마감 화면 — 017 흐름', () => {
     const first = api.urls.find((url) => url.pathname === '/production/work-orders');
     expect(first?.searchParams.get('statusCode')).toBe('IN_PROGRESS,SUSPENDED,CLOSED');
     expect(first?.searchParams.get('finalized')).toBe('false');
-    expect(
+    await user.click(
       screen.getByRole('button', {
-        name: messages.common.filterMore.remove(t.filter.chipSettlement(t.filter.notFinalized)),
+        name: messages.common.filterMore.remove(t.filter.chipNotFinalized(t.filter.notFinalized)),
       }),
-    ).toBeVisible();
-    await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
-    expect(screen.getByRole('combobox', { name: t.filter.settlement })).toBeEnabled();
-    await user.click(screen.getByRole('button', { name: messages.common.filterMore.close }));
-    await pickSettlement(user, f.chips.notFinalized);
-    await user.click(screen.getByRole('button', { name: t.filter.search }));
+    );
     await waitFor(() => {
       const last = api.urls.filter((url) => url.pathname === '/production/work-orders').at(-1);
-      expect(last?.searchParams.get('statusCode')).toBe('CLOSED');
-      expect(last?.searchParams.get('finalized')).toBe('false');
-      expect(last?.searchParams.has('consumptionMismatch')).toBe(false);
-      expect(last?.searchParams.has('completionJudgmentCode')).toBe(false);
+      expect(last?.searchParams.get('statusCode')).toBe('IN_PROGRESS,SUSPENDED,CLOSED');
+      expect(last?.searchParams.has('finalized')).toBe(false);
     });
-    const list = await screen.findByRole('region', { name: t.notFinalizedCandidateList.pane });
-    expect(await within(list).findByText(t.candidateList.finalizeChips.notFinalized)).toBeVisible();
   });
 
-  it('017-US4-3 확인 대화 → :finalize(If-Match · Idempotency-Key) → 「최종 마감됨」', async () => {
+  it('자동으로 처리되는 작업지시에는 확정 단추와 정산 안내가 없다', async () => {
     const user = userEvent.setup();
     const api = makeApi();
     api.setPreview(matchedPreview());
     render(api);
     const pane = await openNotFinalized(user);
+    expect(await within(pane).findByRole('table', { name: f.pane })).toBeVisible();
+    expect(within(pane).queryByText(f.chips.needsCheck)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: f.action })).not.toBeInTheDocument();
+    expect(screen.queryByText(/정산/)).not.toBeInTheDocument();
+  });
+
+  it('자재 수량이 안 맞으면 확인 필요로 표시하고 채움 단추를 둔다', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    render(api);
+    const pane = await openNotFinalized(user);
+    expect(await within(pane).findByText(f.chips.needsCheck)).toBeVisible();
+    expect(within(pane).getByRole('button', { name: /채움/ })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: f.action })).not.toBeInTheDocument();
+  });
+
+  it('자동 처리를 끈 공장은 확인 대화를 거쳐 직접 확정한다', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    api.setPreview({ ...matchedPreview(), autoFinalizeOn: null });
+    render(api);
+    const pane = await openNotFinalized(user);
     await user.click(await screen.findByRole('button', { name: f.action }));
-    const dialog = await screen.findByRole('dialog', { name: 'SYN-WO-801 자재 정산을 할까요?' });
+    const dialog = await screen.findByRole('dialog', {
+      name: 'SYN-WO-801 자재 사용을 확정할까요?',
+    });
     expect(within(dialog).getByText(f.lead)).toBeVisible();
     expect(
       await within(dialog).findByText(
@@ -681,8 +705,7 @@ describe('W-02-05 최종 마감 화면 — 017 흐름', () => {
     expect(api.finalizeRequests[0]).toMatchObject({ etag, body: {} });
     expect(api.finalizeRequests[0]?.key).toBeTruthy();
     const done = await screen.findByRole('region', { name: f.pane });
-    expect(await within(done).findByText(f.chips.finalized)).toBeVisible();
-    expect(within(done).getByText('합성 관리자')).toBeVisible();
+    expect(await within(done).findByText('합성 관리자')).toBeVisible();
     expect(within(done).getByText(f.done.byMethod.MANUAL)).toBeVisible();
     expect(screen.queryByRole('button', { name: f.action })).not.toBeInTheDocument();
   });
@@ -918,10 +941,7 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     );
     render(api);
     const pane = await openNotFinalized(user);
-    expect(await within(pane).findByText(f.chips.scanProcess)).toBeVisible();
-    expect(f.chips.scanProcess).toBe('자재 투입 스캔 공정');
-    expect(vi.workOrderClose.finalClose.chips.scanProcess).toBe('Công đoạn quét nạp vật tư');
-    const lots = within(pane).getByRole('table', { name: f.toggle.expand('SYN-A') });
+    const lots = await within(pane).findByRole('table', { name: f.toggle.expand('SYN-A') });
     expect(within(lots).getByRole('columnheader', { name: f.lotColumns.input })).toBeVisible();
     expect(within(lots).getByText(f.inputStates.NONE)).toBeVisible();
     expect(within(lots).getByText(f.inputStates.SCANNED)).toBeVisible();
@@ -1044,32 +1064,20 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     ).toBe(true);
   });
 
-  it('US5-3·US2-6 「최종 마감 대기 · 소모 불일치」 보기 — consumptionMismatch=true 로 묻고 줄마다 까닭 칩(반제품 투입 부족 포함)', async () => {
+  it('확인 필요만 보기는 막힌 작업지시만 묻고 줄마다 까닭을 보인다', async () => {
     const user = userEvent.setup();
     const api = makeApi();
     render(api);
     await screen.findByRole('button', { name: 'SYN-WO-701 선택' });
-    await pickSettlement(user, t.filter.consumptionMismatch);
+    await user.click(screen.getByRole('checkbox', { name: t.filter.needsCheckOnly }));
     await user.click(screen.getByRole('button', { name: t.filter.search }));
     await waitFor(() => {
       const last = api.urls.filter((url) => url.pathname === '/production/work-orders').at(-1);
-      expect(last?.searchParams.get('statusCode')).toBe('CLOSED');
-      expect(last?.searchParams.get('finalized')).toBe('false');
-      expect(last?.searchParams.get('consumptionMismatch')).toBe('true');
+      expect(last?.searchParams.get('autoFinalizeStateCode')).toBe('BLOCKED');
     });
-    const list = await screen.findByRole('region', {
-      name: t.consumptionMismatchCandidateList.pane,
-    });
-    expect(
-      await within(list).findByText(t.candidateList.consumptionChips.CONSUMPTION_MISMATCH),
-    ).toBeVisible();
-    expect(
-      within(list).getByText(t.candidateList.consumptionChips.INPUT_UNCONFIRMED),
-    ).toBeVisible();
-    expect(
-      within(list).getByText(t.candidateList.consumptionChips.WIP_INPUT_SHORTAGE),
-    ).toBeVisible();
-    expect(t.candidateList.consumptionChips.WIP_INPUT_SHORTAGE).toBe('반제품 투입 부족');
+    const list = await screen.findByRole('region', { name: t.checkCandidateList.pane });
+    expect(await within(list).findByText('부족 2품목')).toBeVisible();
+    expect(within(list).getByText('투입 미확인 LOT 1건')).toBeVisible();
     await user.click(within(list).getByRole('button', { name: 'SYN-WO-801 선택' }));
     expect(await screen.findByRole('region', { name: f.pane })).toBeVisible();
   });

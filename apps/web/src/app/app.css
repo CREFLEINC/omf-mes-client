@@ -4870,13 +4870,6 @@ dialog.routing-history-dialog {
   padding-inline: var(--space-2);
 }
 
-.work-order-close-status-cell {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  white-space: nowrap;
-}
-
 .work-order-close-last-attempt {
   display: flex;
   align-items: center;
@@ -4886,27 +4879,18 @@ dialog.routing-history-dialog {
   font: var(--type-body-lg);
 }
 
-.work-order-close-auto-settle-mark {
-  display: inline-block;
-  box-sizing: border-box;
-  width: 8px;
-  height: 8px;
-  margin-right: 6px;
-  border: 1.5px solid currentcolor;
-  border-radius: 50%;
-}
-
-.work-order-close-auto-settle.is-blocked {
+.work-order-close-material-check {
   color: var(--semantic-error-text);
   font-weight: 600;
 }
 
-.is-blocked > .work-order-close-auto-settle-mark {
+.work-order-close-material-check-mark {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
   background: currentcolor;
-}
-
-.work-order-close-auto-settle.is-off {
-  color: var(--on-surface-variant);
 }
 
 .work-order-close-confirm-details {

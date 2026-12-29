@@ -25,7 +25,7 @@ const emptyFilters: WorkOrderCloseFilterValues = {
   plannedStartTo: '',
   statusCode: '',
   judgmentCode: '',
-  autoSettle: '',
+  needsCheckOnly: false,
 };
 const searchedFilters: WorkOrderCloseFilterValues = {
   productionOrderId: '501',
@@ -34,7 +34,7 @@ const searchedFilters: WorkOrderCloseFilterValues = {
   plannedStartTo: '2026-08-24',
   statusCode: 'IN_PROGRESS',
   judgmentCode: '',
-  autoSettle: '',
+  needsCheckOnly: false,
 };
 const initialization = (
   kind: WorkOrderCloseFilterInitialization['kind'],
@@ -320,6 +320,7 @@ describe('work-order close candidate projections', () => {
         goodQtyLabel: '',
         achievementLabel: '',
         judgmentCode: null,
+        materialCheck: null,
         judgmentLabel: '',
       },
       {
@@ -333,6 +334,7 @@ describe('work-order close candidate projections', () => {
         goodQtyLabel: '',
         achievementLabel: '',
         judgmentCode: null,
+        materialCheck: null,
         judgmentLabel: '',
       },
     ]);
@@ -369,6 +371,7 @@ describe('work-order close candidate projections', () => {
           goodQtyLabel: '',
           achievementLabel: '',
           judgmentCode: null,
+          materialCheck: null,
           judgmentLabel: '',
         },
       ]);
@@ -418,103 +421,51 @@ describe('work-order close candidate projections', () => {
     ).toBeNull();
   });
 
-  it('US4-5 F2 마감 줄 — finalizedAt 키가 없으면(서버가 값 없는 키를 생략) 「최종 마감 전」 칩, 값이 있으면 「최종 마감」', () => {
-    const source = { entries: [], isLoading: false, isError: false, truncated: false };
-    const closed = { ...fact(801), statusCode: 'CLOSED' };
-    const rows = toWorkOrderCloseCandidateRows(
-      [
-        closed,
-        { ...fact(802), statusCode: 'CLOSED', finalizedAt: null },
-        { ...fact(803), statusCode: 'CLOSED', finalizedAt: '2026-11-29T10:14:00+07:00' },
-        fact(804),
-      ],
-      [],
-      source,
-    );
-    expect('finalizedAt' in closed).toBe(false);
-    expect(rows.map((row) => row.finalizeChip)).toEqual([
-      'NOT_FINALIZED',
-      'NOT_FINALIZED',
-      'FINALIZED',
-      undefined,
-    ]);
-  });
-
-  it('취소된 줄은 정산을 마쳤거나 남은 자재가 있을 때만 칩을 붙인다', () => {
+  it('막힌 줄만 자재 수량 칸을 채우고 나머지는 비운다', () => {
     const source = { entries: [], isLoading: false, isError: false, truncated: false };
     const rows = toWorkOrderCloseCandidateRows(
-      [
-        { ...fact(801), statusCode: 'CANCELLED' },
-        {
-          ...fact(802),
-          statusCode: 'CANCELLED',
-          consumptionBlockCode: 'CONSUMPTION_MISMATCH' as const,
-        },
-        {
-          ...fact(803),
-          statusCode: 'CANCELLED',
-          consumptionBlockCode: 'RETURN_NOT_RECEIVED' as const,
-        },
-        { ...fact(804), statusCode: 'CANCELLED', finalizedAt: '2026-12-20T10:14:00+07:00' },
-        {
-          ...fact(805),
-          statusCode: 'CANCELLED',
-          consumptionBlockCode: 'ISSUE_CANCEL_PENDING' as const,
-        },
-      ],
-      [],
-      source,
-    );
-    expect(rows.map((row) => [row.finalizeChip, row.consumptionChip])).toEqual([
-      [undefined, undefined],
-      ['NOT_FINALIZED', 'CONSUMPTION_MISMATCH'],
-      ['NOT_FINALIZED', 'RETURN_NOT_RECEIVED'],
-      ['FINALIZED', undefined],
-      ['NOT_FINALIZED', 'ISSUE_CANCEL_PENDING'],
-    ]);
-  });
-
-  it('자동 정산 상태를 받으면 이유는 그 열에만 적고 상태 칸은 정산 전으로 둔다', () => {
-    const source = { entries: [], isLoading: false, isError: false, truncated: false };
-    const [closed] = toWorkOrderCloseCandidateRows(
       [
         {
           ...fact(801),
           statusCode: 'CLOSED',
-          consumptionBlockCode: 'INPUT_UNCONFIRMED' as const,
           autoFinalize: {
             stateCode: 'BLOCKED' as const,
             reasons: [{ reasonCode: 'INPUT_UNCONFIRMED' as const, lotNos: ['L-1'] }],
           },
         },
+        {
+          ...fact(802),
+          statusCode: 'CLOSED',
+          autoFinalize: { stateCode: 'SCHEDULED' as const, dueOn: '2026-12-25', reasons: [] },
+        },
+        fact(803),
       ],
       [],
       source,
     );
-    expect(closed?.finalizeChip).toBe('NOT_FINALIZED');
-    expect(closed?.consumptionChip).toBeUndefined();
-    expect(closed?.autoSettle?.text).toBe('투입 미확인 LOT 1건');
+    expect(rows.map((row) => row.materialCheck?.text)).toEqual([
+      '투입 미확인 LOT 1건',
+      undefined,
+      undefined,
+    ]);
   });
 
   it.each([
-    ['CLOSED', 'BLOCKED', { autoFinalizeStateCode: 'BLOCKED' }],
-    ['CLOSED', 'OPEN_SESSION', { autoFinalizeReasonCode: 'OPEN_SESSION' }],
-  ])('자동 정산 조건 %s %s 를 서버 질의로 바꾼다', (statusCode, autoSettle, expected) => {
+    ['CLOSED', true, 'BLOCKED'],
+    ['IN_PROGRESS,CLOSED:NOT_FINALIZED', true, 'BLOCKED'],
+    ['CLOSED', false, undefined],
+    ['IN_PROGRESS', true, undefined],
+  ])('상태 %s, 확인 필요만 %s 를 서버 질의로 바꾼다', (statusCode, needsCheckOnly, expected) => {
     const state = createWorkOrderCloseCandidateScreenState({
       kind: 'READY',
       initialFilters: { ...emptyFilters, statusCode: DEFAULT_STATUS_FILTER },
       canLoadCandidates: true,
       statusUnavailableReason: null,
     });
-    const applied = { ...emptyFilters, statusCode, autoSettle };
-    expect(
-      toWorkOrderCloseCandidateFilters({ ...state, appliedFilters: applied }, 420),
-    ).toMatchObject(expected);
-    const open = toWorkOrderCloseCandidateFilters(
-      { ...state, appliedFilters: { ...applied, statusCode: 'IN_PROGRESS' } },
+    const filters = toWorkOrderCloseCandidateFilters(
+      { ...state, appliedFilters: { ...emptyFilters, statusCode, needsCheckOnly } },
       420,
     );
-    expect(open.autoFinalizeStateCode).toBeUndefined();
-    expect(open.autoFinalizeReasonCode).toBeUndefined();
+    expect(filters.autoFinalizeStateCode).toBe(expected);
   });
 });
