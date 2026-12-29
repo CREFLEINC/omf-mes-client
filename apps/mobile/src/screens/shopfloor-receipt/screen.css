@@ -282,11 +282,6 @@
   font-size: 12px;
 }
 
-.shopfloor-receipt__group-late {
-  color: var(--semantic-error-text, var(--semantic-error));
-  font-weight: 700;
-}
-
 .shopfloor-receipt__partial {
   margin-right: var(--space-1, 4px);
   color: var(--semantic-warning);
@@ -455,7 +450,7 @@
 }
 
 .shopfloor-receipt__col-received {
-  width: 124px;
+  width: 104px;
 }
 
 .shopfloor-receipt__table--items td {
@@ -477,8 +472,8 @@
 .shopfloor-receipt__table--items .shopfloor-receipt__code {
   font-family: inherit;
   overflow: hidden;
-  font-size: 14px;
-  line-height: 18px;
+  font-size: 12px;
+  line-height: 16px;
   text-overflow: ellipsis;
 }
 

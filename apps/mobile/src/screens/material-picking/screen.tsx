@@ -2084,7 +2084,7 @@ export const MaterialPickingScreen = () => {
     setQty(next === 0 ? '' : formatPackQty(next));
   };
   const cardFacts =
-    cardLine === null
+    cardLine === null || !entering
       ? []
       : [
           cardLine.expiryDate !== null && cardLine.expiryDate !== undefined
@@ -2157,7 +2157,7 @@ export const MaterialPickingScreen = () => {
       ],
     };
   };
-  const cardStatus = (): WorkStatus => {
+  const cardStatus = (): WorkStatus | null => {
     const settled = settledStatus();
     if (scanNotice !== null) return { tone: 'error', title: scanNotice, details: [bagNotice] };
     if (pickSaveFailed) return { tone: 'error', title: t.saveFailed, details: [bagNotice] };
@@ -2189,11 +2189,11 @@ export const MaterialPickingScreen = () => {
     }
     if (scanned !== null && scannedLot.isFetching) return { tone: 'idle', title: t.scan.checking };
     if (problem === 'held') return { tone: 'warning', title: t.lines.held };
-    if (settled !== null) return settled;
-    return { tone: 'idle', title: t.scan.placeholder };
+    return settled;
   };
   const status = cardStatus();
-  const cardShown = cardLine !== null || status.tone !== 'idle' || waitingScans.length > 0;
+  const cardShown =
+    cardLine !== null || (status !== null && status.tone !== 'idle') || waitingScans.length > 0;
   const wrongItem =
     scanNotice === null || foundLot === null ? undefined : itemLabels.get(foundLot.itemId);
   const cardPack =
@@ -2323,10 +2323,6 @@ export const MaterialPickingScreen = () => {
                 <span className="pick-card__lot">
                   <span>{foundLot.lotNo}</span>
                   <LotUnit unit={unitOf({ lotNo: foundLot.lotNo, itemId: cardLine.itemId })} />
-                </span>
-              ) : cardLine.lotNo ? (
-                <span className="pick-card__lot">
-                  <span data-full-lot={cardLine.lotNo}>{cardLine.lotNo}</span>
                 </span>
               ) : null}
               {!entering || stockNow === null ? null : (

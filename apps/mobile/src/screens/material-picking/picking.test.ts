@@ -582,12 +582,6 @@ describe('소포장 안내', () => {
     expect(bagSplitOf(10000, 0.001)).toEqual({ count: 10000000, rest: null });
   });
 
-  it('요청 때 소포장 단위로 맞춘 줄이면 필요 수량을 알린다', () => {
-    expect(
-      packageNotesOf({ plannedQty: 300, requiredQty: 250, packageQty: 100 }, null, 'EA', format),
-    ).toEqual([messages.packageFit.picking('100', '250', 'EA')]);
-  });
-
   it('대차로 나르는 자재는 대차 대수를 알리고, 올린 줄이면 필요 수량도 알린다', () => {
     const line = { plannedQty: 336, requiredQty: null, packageQty: null, cartLoadQty: 24 };
     expect(packageNotesOf(line, null, 'EA', format)).toEqual(['대차 24 EA씩 14대']);
@@ -602,16 +596,13 @@ describe('소포장 안내', () => {
   it('스캔한 LOT 봉지가 요청 때 크기와 다르면 나뉘는 모양을 알린다', () => {
     expect(
       packageNotesOf({ plannedQty: 300, requiredQty: 250, packageQty: 100 }, 120, 'EA', format),
-    ).toEqual([
-      messages.packageFit.picking('100', '250', 'EA'),
-      messages.packageFit.lotBagDiffers('120', 2, '60', 'EA'),
-    ]);
+    ).toEqual([messages.packageFit.lotBagDiffers('120', 2, '60', 'EA')]);
   });
 
   it('계획이 LOT 봉지 하나에 못 미치면 나뉘는 모양 안내가 없다', () => {
     expect(
       packageNotesOf({ plannedQty: 50, requiredQty: 40, packageQty: 100 }, 120, 'EA', format),
-    ).toEqual([messages.packageFit.picking('100', '40', 'EA')]);
+    ).toEqual([]);
   });
 
   it('맞추지 않은 줄이나 같은 봉지면 안내가 없다', () => {
@@ -620,7 +611,7 @@ describe('소포장 안내', () => {
     ).toEqual([]);
     expect(
       packageNotesOf({ plannedQty: 300, requiredQty: 300, packageQty: 100 }, 100, 'EA', format),
-    ).toHaveLength(1);
+    ).toEqual([]);
   });
 });
 

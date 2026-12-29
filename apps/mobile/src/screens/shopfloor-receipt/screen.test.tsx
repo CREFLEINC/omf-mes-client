@@ -724,7 +724,7 @@ describe('생산창고 입고 화면', () => {
       expect(older.compareDocumentPosition(newer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(older.closest('tbody')).toHaveTextContent('12-15 (화)');
       expect(older.closest('tbody')).toHaveTextContent('3건');
-      expect(older.closest('tbody')).toHaveTextContent(/\d+일 지남/);
+      expect(older.closest('tbody')).not.toHaveTextContent('지남');
     });
 
     it('창고가 없는 단말(공장 전체)이면 도착 창고를 묻지 않고 공장의 받을 출고를 모두 보인다(#2600)', async () => {

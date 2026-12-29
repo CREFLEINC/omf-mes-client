@@ -3,7 +3,7 @@ import { Fragment, useState, type Ref } from 'react';
 
 import { Icon } from '@crefle/web-ui';
 import { FitName } from '../../patterns/fit-name';
-import { formatPackQty, type Progress } from '../../patterns/package-qty';
+import { type Progress } from '../../patterns/package-qty';
 import { ProgressText } from '../../patterns/work-card';
 import type { ItemRow } from './item-rows';
 import { NOT_SET } from './order-groups';
@@ -52,6 +52,7 @@ export const ItemTable = ({
 }: ItemTableProps) => {
   const [openedKey, setOpenedKey] = useState<string | null>(null);
   const done = rows.filter((row) => row.state === 'done').length;
+  const hasCancel = rows.some((row) => lotsOf(row).length > 0);
   const held = rows.filter((row) => row.state === 'held').length;
 
   return (
@@ -62,13 +63,7 @@ export const ItemTable = ({
         <span>{t.lines.progress(done, rows.length)}</span>
       </p>
       <div className="list-box pick-table__box--fill" ref={boxRef}>
-        <table className="pick-table pick-table--items">
-          <colgroup>
-            <col className="pick-table__col-place" />
-            <col />
-            <col className="pick-table__col-left" />
-            <col className="pick-table__col-cancel" />
-          </colgroup>
+        <table className="pick-table pick-table--items" data-cancel={hasCancel}>
           <thead>
             <tr>
               <th scope="col">{t.lines.columns.place}</th>
@@ -111,11 +106,6 @@ export const ItemTable = ({
                           ) : null}
                         </span>
                       )}
-                      {row.noStock > 0 ? (
-                        <small className="pick-table__no-stock">
-                          {t.lines.noStock(formatPackQty(row.noStock))}
-                        </small>
-                      ) : null}
                     </td>
                     <td className="pick-table__item">
                       <button
@@ -130,8 +120,20 @@ export const ItemTable = ({
                           press();
                         }}
                       >
-                        <span className="pick-table__code">{target.itemCode ?? ''}</span>
-                        <span className="pick-table__name">{target.itemName ?? ''}</span>
+                        <FitName
+                          className="pick-table__code"
+                          text={target.itemCode ?? ''}
+                          min={12}
+                          lines={1}
+                          whole
+                        />
+                        <FitName
+                          className="pick-table__name"
+                          text={target.itemName ?? ''}
+                          min={10}
+                          lines={1}
+                          plain
+                        />
                       </button>
                     </td>
                     <td className="pick-table__num">

@@ -59,7 +59,6 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     moreItems: (count: number) => `+${String(count)} mã`,
     lotCount: (count: number) => `${String(count)}`,
     open: (no: string) => `Nhận ${no}`,
-    daysAgo: (days: number) => `Đã ${String(days)} ngày`,
     groupCount: (count: number) => `${String(count)} phiếu`,
     partial: 'Nhận thiếu',
     transferFrom: (code: string) => `Chuyển từ ${code}`.trim(),

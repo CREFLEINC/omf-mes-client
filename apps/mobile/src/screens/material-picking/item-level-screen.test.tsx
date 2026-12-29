@@ -336,15 +336,15 @@ beforeEach(() => {
 });
 
 describe('품목 단위 지시서 피킹', () => {
-  it('피킹한 LOT이 없어도 품목마다 위치와 남은 수량, 재고 없는 수량을 보인다', async () => {
+  it('피킹한 LOT이 없어도 품목마다 위치와 남은 수량을 보인다', async () => {
     mount({ items: [PIN, BUSH] });
     await openOrder();
 
     const pin = await rowOf('PIN');
     expect(await within(pin).findByText('A1.1')).toBeInTheDocument();
     expect(within(pin).getByText('0/1,200')).toBeInTheDocument();
-    expect(within(pin).getByText(t.lines.noStock('300'))).toBeInTheDocument();
-    expect(within(await rowOf('BUSH')).getByText(t.lines.noStock('30'))).toBeInTheDocument();
+    expect(pin).not.toHaveTextContent('300');
+    expect(await rowOf('BUSH')).toBeInTheDocument();
     expect(screen.queryByText(t.lines.none)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: t.submit })).toBeDisabled();
   });
@@ -528,7 +528,7 @@ describe('품목 단위 지시서 피킹', () => {
 });
 
 describe('재고 없는 요청 목록', () => {
-  it('재고 없는 요청은 접어 두고 건수와 긴급 건수를 보이며, 펼치면 열 수 있다', async () => {
+  it('재고 없는 요청은 접어 두고 건수를 보이며, 펼치면 열 수 있다', async () => {
     mount({
       items: [BUSH],
       orders: [
@@ -543,7 +543,6 @@ describe('재고 없는 요청 목록', () => {
     const fold = screen.getByRole('button', {
       name: new RegExp(t.orders.noStockToggle(2, false)),
     });
-    expect(within(fold).getByText(t.orders.urgentCount(1))).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.orders.open('PK-7') })).not.toBeInTheDocument();
 
     await userEvent.click(fold);

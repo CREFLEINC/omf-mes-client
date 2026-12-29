@@ -72,6 +72,7 @@
 }
 
 .work-card__code {
+  flex: 1 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
   font-size: 20px;
@@ -90,18 +91,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-.work-card__sub {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2, 8px);
-  min-height: 24px;
-  margin-block-end: var(--space-2, 8px);
-}
-
 .work-card__name {
-  flex: 1 1 0;
-  min-width: 0;
+  display: block;
+  margin-block-end: var(--space-2, 8px);
   overflow: hidden;
   font-size: 15px;
   line-height: 22px;

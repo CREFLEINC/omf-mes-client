@@ -126,12 +126,6 @@ export const LineTally = ({
         ref={fillAboveBar ? fillAboveBarRef : fillHeightRef}
       >
         <table ref={tableRef} className="picking-tally__table">
-          <colgroup>
-            <col className="picking-tally__col-place" />
-            <col />
-            <col className="picking-tally__col-qty" />
-            <col className="picking-tally__col-done" />
-          </colgroup>
           <thead>
             <tr>
               <th scope="col">{t.columns.place}</th>
@@ -156,12 +150,18 @@ export const LineTally = ({
               const itemText = (
                 <>
                   <span className="picking-tally__code">
-                    <FitName text={item.itemCode} min={11} lines={1} whole />
+                    <FitName text={item.itemCode} min={11} lines={1} />
                     {rejected === 0 ? null : (
                       <span className="picking-tally__rejected">{t.rejected(rejected)}</span>
                     )}
                   </span>
-                  <span className="picking-tally__name">{item.itemName}</span>
+                  <FitName
+                    className="picking-tally__name"
+                    text={item.itemName}
+                    min={10}
+                    lines={1}
+                    plain
+                  />
                 </>
               );
 

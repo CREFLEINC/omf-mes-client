@@ -5,7 +5,15 @@ import { Words } from './words';
 const linesOf = (box: HTMLElement): number =>
   new Set([...box.querySelectorAll<HTMLElement>('.word-chunk')].map((word) => word.offsetTop)).size;
 
-const overflows = (box: HTMLElement): boolean => box.scrollWidth > box.clientWidth;
+const textWidthOf = (box: HTMLElement): number => {
+  if (!('getBoundingClientRect' in Range.prototype)) return 0;
+  const range = document.createRange();
+  range.selectNodeContents(box);
+  return range.getBoundingClientRect().width;
+};
+
+const overflows = (box: HTMLElement): boolean =>
+  box.scrollWidth > box.clientWidth || textWidthOf(box) > box.getBoundingClientRect().width;
 
 interface FitOptions {
   min: number;
@@ -25,6 +33,7 @@ const flushFits = (): void => {
   for (const box of boxes) {
     box.style.fontSize = '';
     box.style.whiteSpace = '';
+    box.style.textOverflow = 'clip';
   }
 
   const states = boxes.map((box) => ({
@@ -49,6 +58,7 @@ const flushFits = (): void => {
   }
 
   for (const state of states) {
+    state.box.style.textOverflow = '';
     if (state.fit.whole && state.fit.lines === 1 && state.long)
       state.box.style.whiteSpace = 'normal';
   }

@@ -56,7 +56,6 @@ export const shopfloorReceipt = {
     moreItems: (count: number) => `외 ${String(count)}종`,
     lotCount: (count: number) => `${String(count)}개`,
     open: (no: string) => `${no} 수령`,
-    daysAgo: (days: number) => `${String(days)}일 지남`,
     groupCount: (count: number) => `${String(count)}건`,
     partial: '수령 부족',
     transferFrom: (code: string) => `${code} 재고 이동`.trim(),

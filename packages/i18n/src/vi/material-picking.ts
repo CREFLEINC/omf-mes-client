@@ -16,7 +16,6 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     noneWorkable: 'Hiện chưa có lệnh nào lấy hàng được',
     noStockToggle: (count: number, open: boolean) =>
       `Hết tồn kho ${String(count)} ${open ? '(thu gọn)' : '(xem)'}`,
-    urgentCount: (count: number) => `Khẩn ${String(count)}`,
     closed: 'Lệnh này đã xuất kho xong. Không xuất lại được.',
     change: 'Chọn lệnh khác',
     type: (name: string) => `Loại ${name}`,
@@ -29,7 +28,6 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     columns: { no: 'No', item: 'Mặt hàng', to: 'Nơi đến', qty: 'SL yêu cầu' },
     moreItems: (count: number) => `+${String(count)} mã`,
     noDay: 'Chưa có ngày',
-    daysLate: (days: number) => `Trễ ${String(days)} ngày`,
     groupCount: (count: number) => `${String(count)} phiếu`,
     toWorkOrder: 'W/O SX',
     open: (no: string) => `Mở lệnh lấy hàng ${no}`,
@@ -43,7 +41,6 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     loadFailed: 'Không xác nhận được các dòng. Hãy kiểm tra kết nối.',
     none: 'Lệnh này không có dòng nào',
     noItems: 'Lệnh này không có vật tư cần lấy',
-    noStock: (qty: string) => `Hết tồn ${qty}`,
     planned: (planned: string, picked: string) => `Yêu cầu ${planned} / Đã lấy ${picked}`,
     queued: (qty: string) => `${qty} đang chờ gửi — chưa được phản ánh`,
     at: (locationCode: string) => `Vị trí ${locationCode}`,
