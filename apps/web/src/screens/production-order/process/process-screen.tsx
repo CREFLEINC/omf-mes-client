@@ -372,8 +372,15 @@ export const ProcessWorkspace = ({
 
   const [step, setStep] = useState<ScreenStep | null>(null);
   const [releaseSelectedId, setReleaseSelectedId] = useState<number | null>(null);
-  const [releaseCleared, setReleaseCleared] = useState(false);
+  const [userCleared, setReleaseCleared] = useState(false);
+  // W/O 를 취소한 뒤 남은 W/O 의 상세가 저절로 뜨면 취소한 W/O 로 보인다 — 고를 때까지 비운다(#538).
+  const [clearedByCancel, setClearedByCancel] = useState(false);
+  const releaseCleared = userCleared || clearedByCancel;
+  useEffect(() => {
+    if (step !== 'done') setClearedByCancel(false);
+  }, [step]);
   const selectRelease = (workOrderId: number | null) => {
+    setClearedByCancel(false);
     setReleaseCleared(workOrderId === null);
     setReleaseSelectedId(workOrderId);
   };
@@ -806,6 +813,7 @@ export const ProcessWorkspace = ({
         ? {
             workOrderStatusName: codeNames.workOrderStatus,
             onWorkOrderCancelled: async (workOrderNo: string) => {
+              if (liveWorkOrders.length > 1) setClearedByCancel(true);
               await invalidateFlow(queryClient);
               toast.show({
                 variant: 'success',

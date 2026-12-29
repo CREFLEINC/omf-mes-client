@@ -196,7 +196,8 @@ const serve = (state: World) => {
       writes.push({ method, path: at, ifMatch: request.headers.get('If-Match') });
     }
     const planMatch = /^\/planning\/production-plans\/(\d+)(:confirm)?$/.exec(at);
-    const workOrderMatch = /^\/production\/work-orders\/(\d+)(\/validation|:release)?$/.exec(at);
+    const workOrderMatch =
+      /^\/production\/work-orders\/(\d+)(\/validation|:release|:cancel)?$/.exec(at);
 
     if (state.forbidden === at) {
       return jsonResponse(
@@ -386,6 +387,23 @@ const serve = (state: World) => {
         ),
       );
     }
+    if (
+      at === '/mdm/code-values' &&
+      url.searchParams.get('codeGroupCode') === 'WORK_ORDER_CANCEL_REASON'
+    ) {
+      return jsonResponse(
+        page([
+          {
+            codeValueId: 1,
+            code: 'OTHER',
+            codeName: '기타',
+            nameKo: '기타',
+            isActive: true,
+            sortOrder: 1,
+          },
+        ]),
+      );
+    }
     if (workOrderMatch !== null) {
       const workOrder = state.workOrders.find(
         (entry) => entry.workOrderId === Number(workOrderMatch[1]),
@@ -396,6 +414,10 @@ const serve = (state: World) => {
           passed: workOrder.located || state.inProcessWarehouse !== undefined,
           findings: [],
         });
+      }
+      if (workOrderMatch[2] === ':cancel') {
+        workOrder.cancelled = true;
+        return jsonResponse(workOrderBody(workOrder, state));
       }
       if (workOrderMatch[2] === ':release') {
         if (state.rejectRelease.includes(workOrder.workOrderId)) {
@@ -1164,6 +1186,36 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
         '/production/material-issue-requests?q=SYN-WO-9002&id=90020',
       ),
     );
+  });
+
+  it('작업지시를 취소하면 남은 작업지시의 상세를 저절로 띄우지 않고, 고르면 다시 보인다(#538)', async () => {
+    const user = userEvent.setup();
+    const state = world({
+      autoPlan: { status: 'DONE', reasons: [] },
+      plans: [{ ...CONFIRMED_PLAN }],
+      workOrders: [
+        { workOrderId: 9001, productionLineId: 31, located: true },
+        { workOrderId: 9002, productionLineId: 31, located: true },
+      ],
+      released: [9001, 9002],
+    });
+    renderAt(`${WORKLIST}/${ORDER_NO}`, state);
+    const detail = await screen.findByRole('region', { name: '선택 W/O 배포 상세' });
+    await user.click(within(detail).getByRole('button', { name: 'W/O 취소' }));
+    const dialog = within(await screen.findByRole('dialog', { name: 'W/O 취소' }));
+    await user.click(dialog.getByRole('combobox', { name: '취소 사유' }));
+    await user.click(await screen.findByRole('option', { name: '기타' }));
+    await user.click(dialog.getByRole('button', { name: 'W/O 취소' }));
+
+    const list = screen.getByRole('region', { name: '배포 W/O' });
+    await waitFor(() =>
+      expect(within(list).queryByRole('button', { name: 'SYN-WO-9001 배포 상세' })).toBeNull(),
+    );
+    expect(within(detail).getByText('W/O를 선택해 주세요.')).toBeVisible();
+    expect(within(detail).queryByRole('button', { name: 'W/O 취소' })).toBeNull();
+
+    await user.click(within(list).getByRole('button', { name: 'SYN-WO-9002 배포 상세' }));
+    expect(within(detail).getByText('SYN-WO-9002')).toBeVisible();
   });
 
   it('일부 배포된 건을 다시 열면 미배포 작업지시를 구분한다', async () => {
