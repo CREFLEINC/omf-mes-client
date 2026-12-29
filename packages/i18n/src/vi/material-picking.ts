@@ -166,6 +166,12 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
       `Đang xử lý túi trước. Số túi chờ xử lý tiếp: ${String(count)}`,
     dropped: (lotNos: string): string => `Túi chưa được nhận. Vui lòng quét lại: ${lotNos}`,
     unsaved: 'Có túi chưa lưu. Nhấn Ghi lấy hàng, hoặc quay lại thêm một lần nữa để bỏ.',
+    emptyFill: {
+      noStock: (lotNo: string): string =>
+        `LOT này không còn tồn kho nên chưa điền số lượng. Vui lòng kiểm tra đã lấy hàng chưa: ${lotNo}`,
+      lineDone: (lotNo: string): string =>
+        `Không còn số lượng yêu cầu lấy hàng nên chưa điền số lượng. LOT đã quét: ${lotNo}`,
+    },
   },
   pick: 'Ghi lấy hàng',
   reviewChanged: 'Danh sách xuất kho đã thay đổi',

@@ -2131,6 +2131,40 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await screen.findByLabelText(/출고 수량/);
   };
 
+  it('재고가 0인 LOT 을 찍으면 칸을 비워 두고 이유를 알린다 — 「0 BAG」만 보이지 않게', async () => {
+    const user = userEvent.setup();
+    mountPackaged(scannedLot(), 0);
+    await scanLot(user);
+
+    expect(await screen.findByText(t.bag.emptyFill.noStock(LOT_NO))).toBeTruthy();
+    expect((screen.getByLabelText(/출고 수량/) as HTMLInputElement).value).toBe('');
+  });
+
+  it('재고가 있는 LOT 을 찍으면 이유 안내 없이 자동 값이 들어온다', async () => {
+    const user = userEvent.setup();
+    mountPackaged(scannedLot());
+    await scanLot(user);
+
+    await waitFor(() =>
+      expect((screen.getByLabelText(/출고 수량/) as HTMLInputElement).value).toBe('4'),
+    );
+    expect(screen.queryByText(t.bag.emptyFill.noStock(LOT_NO))).toBeNull();
+    expect(screen.queryByText(t.bag.emptyFill.lineDone(LOT_NO))).toBeNull();
+  });
+
+  it('자동 값을 사람이 지우면 이유 안내를 띄우지 않는다', async () => {
+    const user = userEvent.setup();
+    mountPackaged(scannedLot());
+    await scanLot(user);
+
+    const field = screen.getByLabelText(/출고 수량/) as HTMLInputElement;
+    await waitFor(() => expect(field.value).toBe('4'));
+    await user.clear(field);
+    expect(field.value).toBe('');
+    expect(screen.queryByText(t.bag.emptyFill.noStock(LOT_NO))).toBeNull();
+    expect(screen.queryByText(t.bag.emptyFill.lineDone(LOT_NO))).toBeNull();
+  });
+
   it('G2 M-a LOT 재고는 피킹 위치(지시의 출발 창고 · 라인의 위치)만 센다 — 모든 위치를 더하지 않는다', async () => {
     const user = userEvent.setup();
     const { stockUrls } = mountPackaged(scannedLot());

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   SOURCE_DOCUMENT_TYPE,
   autoFillOf,
+  emptyFillReasonOf,
   isBagAlreadyPicked,
   itemPickedTotalOf,
   unissuedQtyAt,
@@ -817,6 +818,15 @@ describe('봉지 연속 스캔 규칙', () => {
   it('포장 단위로 나누어떨어지면 봉지 수로, 아니면 낱개로 채운다', () => {
     expect(autoFillOf(1000, 400, BAG)).toEqual({ qty: '4', entryUnit: 'package' });
     expect(autoFillOf(1000, 250, BAG)).toEqual({ qty: '250', entryUnit: 'base' });
+  });
+
+  it('채우지 못한 이유 — 재고가 없으면 noStock, 남은 요청이 없으면 lineDone 이다', () => {
+    expect(emptyFillReasonOf(0, 400)).toBe('noStock');
+    expect(emptyFillReasonOf(-5, 400)).toBe('noStock');
+    expect(emptyFillReasonOf(0, 0)).toBe('noStock');
+    expect(emptyFillReasonOf(980, 0)).toBe('lineDone');
+    expect(emptyFillReasonOf(1000, 400)).toBeNull();
+    expect(emptyFillReasonOf(null, 400)).toBeNull();
   });
 
   it('재고를 모르거나 채울 양이 없으면 채우지 않는다', () => {

@@ -101,6 +101,7 @@ import {
   defaultIssueTypeOf,
   isOpenOrder,
   autoFillOf,
+  emptyFillReasonOf,
   isBagAlreadyPicked,
   itemPickedTotalOf,
   type SessionBag,
@@ -2033,6 +2034,20 @@ export const MaterialPickingScreen = () => {
   };
 
   const picking = line !== null && problem === null && matched && !(cartFull && qty.trim() === '');
+  // 스캔 뒤 자동 값을 채우지 못해 칸이 비었다 — 「0 BAG」만 보이지 않게 이유를 알린다.
+  // 재고 조회가 성공했는데 양수 재고 줄이 없으면(null) 재고 0 으로 본다. 조회 실패면(이전 값이 남아도) 알리지 않는다.
+  const stockForReason =
+    stockNow ?? (!itemLevel && lineStock.isSuccess && lineStock.data === null ? 0 : null);
+  const emptyFill =
+    line !== null &&
+    matched &&
+    foundLot !== null &&
+    qty.trim() === '' &&
+    !awaitingFill &&
+    lotStock.isSuccess &&
+    !lotStock.isFetching
+      ? emptyFillReasonOf(stockForReason, remainingQtyOf(line, queued))
+      : null;
   const unitText = byPackage && packageUnit !== null ? packageUnit.unitName : baseUom;
   const stepLimit =
     line === null
@@ -2160,6 +2175,8 @@ export const MaterialPickingScreen = () => {
         <AlertBanner variant="warning" title={t.cart.full} />
       ) : sessionDuplicate ? (
         <AlertBanner variant="warning" title={t.bag.duplicate(foundLot.lotNo)} />
+      ) : emptyFill !== null && foundLot !== null ? (
+        <AlertBanner variant="info" title={t.bag.emptyFill[emptyFill](foundLot.lotNo)} />
       ) : null}
       {checkNotice === null ? null : (
         <AlertBanner
