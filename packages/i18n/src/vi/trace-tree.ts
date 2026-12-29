@@ -180,7 +180,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
       warehouse: 'Kho',
       at: 'Thời điểm',
       status: 'Trạng thái',
-      finalize: 'Quyết toán vật tư',
+      finalize: 'Vật tư đã dùng',
     },
     stages: {
       MATERIAL_LOT: 'LOT vật tư',
@@ -229,12 +229,12 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     supplierLotNote: (no: string): string => `LOT nhà cung cấp ${no}`,
     iqc: (name: string): string => `IQC ${name}`,
     shipped: 'Đã xuất',
-    finalizeChips: { notFinalized: 'Chưa quyết toán vật tư', finalized: 'Đã quyết toán vật tư' },
-    blockedTitle: 'Có W/O chưa quyết toán vật tư',
+    finalizeChips: { notFinalized: 'Chưa chốt', finalized: 'Đã chốt' },
+    blockedTitle: 'Có W/O chưa chốt vật tư đã dùng',
     blockedBody: (workOrders: string, forward: boolean): string =>
       forward
-        ? `Sau khi quyết toán vật tư ${workOrders}, LOT đã sản xuất sẽ hiện ra.`
-        : `Sau khi quyết toán vật tư ${workOrders}, LOT vật tư đã dùng sẽ hiện ra.`,
+        ? `Sau khi chốt vật tư đã dùng ${workOrders}, LOT đã sản xuất sẽ hiện ra.`
+        : `Sau khi chốt vật tư đã dùng ${workOrders}, LOT vật tư đã dùng sẽ hiện ra.`,
     workOrderList: (nos: readonly string[]): string =>
       nos.length <= 3
         ? nos.join(', ')
@@ -245,10 +245,10 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     caption: (title: string): string => title,
     locateHint: 'Chọn dòng để mở phả hệ đến LOT đó',
     openRow: (lotNo: string): string => `Tìm ${lotNo} trong phả hệ`,
-    notFinalizedForward: 'Không gồm LOT sản xuất của W/O chưa quyết toán vật tư.',
-    notFinalizedBackward: 'Không gồm vật tư của W/O chưa quyết toán vật tư.',
+    notFinalizedForward: 'Không gồm LOT sản xuất của W/O chưa chốt vật tư đã dùng.',
+    notFinalizedBackward: 'Không gồm vật tư của W/O chưa chốt vật tư đã dùng.',
     notFinalizedSerials:
-      'Số serial của W/O chưa quyết toán vật tư sẽ hiển thị sau khi quyết toán vật tư.',
+      'Số serial của W/O chưa chốt vật tư đã dùng sẽ hiển thị sau khi chốt vật tư đã dùng.',
     forward: {
       lotNo: 'LOT sản phẩm',
       itemCode: 'Mã mặt hàng',
@@ -282,7 +282,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
       CONSUMED_OUT: 'Đã dùng hết',
       VOIDED: 'Hủy bỏ',
       WIP_PENDING: 'Chờ CĐ sau',
-      FINAL_CLOSE_ESTIMATE: 'Ước tính (quyết toán vật tư)',
+      FINAL_CLOSE_ESTIMATE: 'Ước tính (chốt vật tư đã dùng)',
     },
     count: (count: number): string => num(count),
   },

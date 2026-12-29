@@ -59,7 +59,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       materialCheck: 'Số lượng vật tư',
     },
     actions: { select: (workOrderNo: string) => `Chọn ${workOrderNo}` },
-    finalizeChips: { finalized: 'Đã quyết toán vật tư', notFinalized: 'Chưa quyết toán vật tư' },
+    finalizeChips: { finalized: 'Đã chốt', notFinalized: 'Chưa chốt' },
     consumptionChips: {
       ISSUE_CANCEL_PENDING: 'Chờ hủy xuất',
       CONSUMPTION_MISMATCH: 'Lệch tiêu hao',

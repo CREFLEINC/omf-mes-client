@@ -404,7 +404,7 @@ export const stockStatus = {
         PRODUCTION_RESULT: '생산 실적',
         MATERIAL_CONSUMPTION: '자재 투입',
         MATERIAL_RETURN: '자재 반납 전표',
-        WORK_ORDER_CLOSE_ADJUSTMENT: 'W/O 마감 정산',
+        WORK_ORDER_CLOSE_ADJUSTMENT: 'W/O 마감 조정',
         IN_TRANSIT_RESOLUTION: '이동 중 차이 처리',
       } as Readonly<Record<string, string>>,
       status: { POSTED: '반영 완료', CANCELLED: '취소' } as Readonly<Record<string, string>>,

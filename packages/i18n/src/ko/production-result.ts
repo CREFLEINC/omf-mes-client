@@ -366,7 +366,7 @@ export const productionResult = {
       uninput: (count: number): string =>
         `출고 후 투입하지 않은 자재가 ${String(count)}종 있습니다. 마감은 진행할 수 있습니다.`,
       wipShortage: (shortage: string): string =>
-        `반제품 투입이 실적보다 ${shortage} 적습니다. 자재 정산 전에 투입해 주세요.`,
+        `반제품 투입이 실적보다 ${shortage} 적습니다. 자재 사용을 확정하기 전에 투입해 주세요.`,
       wipShortageDetail: (produced: string, input: string, operation: string): string =>
         `실적 ${produced}, 반제품 투입 ${input} (앞 공정 ${operation}). 마감은 진행할 수 있습니다.`,
       needReason: '미달 또는 초과이므로 사유를 선택해야 마감할 수 있습니다.',
