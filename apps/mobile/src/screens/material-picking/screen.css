@@ -420,12 +420,6 @@
   margin-block-start: 6px;
 }
 
-.picking-out .work-card__code {
-  font-size: 15px;
-  font-weight: 400;
-  line-height: 22px;
-}
-
 .work-card p.pick-card__lot {
   display: flex;
   gap: 4px;
