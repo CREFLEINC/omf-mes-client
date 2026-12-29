@@ -37,6 +37,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
   lines: {
     legend: 'Dòng lấy hàng',
     progress: (done: number, total: number) => `Xong ${String(done)}/${String(total)}`,
+    lots: (count: number) => `${String(count)} LOT`,
     heldCount: (count: string) => `Tạm giữ ${count}`,
     loading: 'Đang tải các dòng',
     loadFailed: 'Không xác nhận được các dòng. Hãy kiểm tra kết nối.',

@@ -33,6 +33,7 @@ export const materialPicking = {
   lines: {
     legend: '피킹 라인',
     progress: (done: number, total: number) => `완료 ${String(done)}/${String(total)}`,
+    lots: (count: number) => `LOT ${String(count)}개`,
     heldCount: (count: string) => `보류 ${count}`,
     loading: '라인을 불러오는 중입니다',
     loadFailed: '라인을 확인할 수 없습니다. 연결을 확인해 주세요.',

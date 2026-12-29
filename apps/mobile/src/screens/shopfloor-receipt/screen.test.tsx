@@ -1187,9 +1187,11 @@ describe('생산창고 입고 화면', () => {
     const card = await screen.findByRole('region', { name: '수령 자재 확인' });
     expect(within(card).getByText('0/500')).toBeTruthy();
     expect(within(card).queryByRole('button')).toBeNull();
+    expect(within(card).queryByText(/이번/)).toBeNull();
 
     await confirmByLabel();
     expect(within(card).getByText('500/500')).toBeTruthy();
+    expect(within(card).getByText('이번 500 EA')).toBeTruthy();
 
     await typeReceived(user, '499');
     expect(within(card).getByText('499/500')).toBeTruthy();

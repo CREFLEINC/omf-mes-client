@@ -640,6 +640,16 @@ export const ShopfloorReceiptScreen = () => {
       uomOf(group.uomId),
       groupUnitOf(group, lotPackages),
     );
+  const scannedTextOf = (group: ReceiptGroup): string | null => {
+    const scannedLines =
+      notice === null || notice.kind === 'other'
+        ? []
+        : group.lines.filter((line) => notice.lineIds.includes(line.goodsIssueLineId));
+    if (scannedLines.length === 0) return null;
+
+    const qty = scannedLines.reduce((sum, line) => sum + receivedOf(line), 0);
+    return t.check.now(`${formatPackQty(qty)} ${uomOf(group.uomId)}`.trim());
+  };
   const isShortGroup = (group: ReceiptGroup): boolean =>
     group.lines.every(resolved) && group.lines.some(isShort);
   const placesOf = (group: ReceiptGroup): (LinePlace | undefined)[] =>
@@ -956,7 +966,8 @@ export const ShopfloorReceiptScreen = () => {
               item={{
                 code: codeOf(focus),
                 name: itemLabels.get(focus.itemId)?.itemName ?? '',
-                pack: packTextOf(groupUnitOf(focus, lotPackages), uomOf(focus.uomId)),
+                place: packTextOf(groupUnitOf(focus, lotPackages), uomOf(focus.uomId)),
+                pack: scannedTextOf(focus),
               }}
             >
               <QtyTotal

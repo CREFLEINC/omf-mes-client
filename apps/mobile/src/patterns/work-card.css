@@ -118,6 +118,10 @@
   line-height: 22px;
 }
 
+.work-card > .work-card__scanned {
+  padding-inline: var(--space-3, 12px);
+}
+
 .work-card__scanned > :first-child {
   flex: none;
   color: var(--on-surface-muted);
@@ -254,14 +258,11 @@
 
 .work-card__reason {
   box-sizing: border-box;
-  min-height: 114px;
-}
-
-.work-card__reason {
   display: flex;
   flex-direction: column;
   justify-content: center;
   gap: var(--space-1, 4px);
+  min-height: 114px;
   padding: var(--space-2, 8px) var(--space-3, 12px);
   font-size: 13px;
   line-height: 18px;

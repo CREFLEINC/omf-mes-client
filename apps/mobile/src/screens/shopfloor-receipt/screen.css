@@ -459,7 +459,7 @@
 }
 
 .shopfloor-receipt__table--items td {
-  height: 41px;
+  height: 46px;
 }
 
 .shopfloor-receipt__table--items tr > :first-child {
@@ -467,20 +467,24 @@
 }
 
 .shopfloor-receipt__table--items .shopfloor-receipt__open {
-  flex-wrap: nowrap;
-  align-items: center;
-  gap: 6px;
-  min-height: 40px;
+  flex-flow: column nowrap;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0;
+  min-height: 45px;
 }
 
 .shopfloor-receipt__table--items .shopfloor-receipt__code {
   font-family: inherit;
+  overflow: hidden;
   font-size: 14px;
-  line-height: 40px;
+  line-height: 18px;
+  text-overflow: ellipsis;
 }
 
 .shopfloor-receipt__table--items .shopfloor-receipt__name {
-  flex: 1 1 0;
+  flex: none;
+  line-height: 16px;
 }
 
 .shopfloor-receipt__table--items td.shopfloor-receipt__num {

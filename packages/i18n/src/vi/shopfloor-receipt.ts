@@ -94,6 +94,7 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     done: 'Đã xác nhận',
     pending: 'Chưa xác nhận',
     openItem: (item: string) => `Xem số lượng nhận của ${item}`,
+    now: (qty: string) => `Lần này ${qty}`,
     confirmed: (itemCode: string) => `Đã xác nhận ${itemCode}`,
     other: 'Vật tư này không thuộc phiếu xuất này',
     short: (qty: string) => `Thiếu ${qty}`,

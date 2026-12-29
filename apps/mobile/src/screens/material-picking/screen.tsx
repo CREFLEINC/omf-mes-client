@@ -2405,7 +2405,13 @@ export const MaterialPickingScreen = () => {
             focusKey={cardRow?.key ?? null}
             busy={busy}
             cancelLocked={unpickLocked}
-            cancellable={(row) => bagsOf(row).length > 0}
+            lotsOf={(row) =>
+              bagsOf(row).map((bag) => ({
+                key: bag.key,
+                lotNo: bag.lot.lotNo,
+                qty: t.pack.qty(formatPackQty(bag.qty), uomTextOf(bag.line)),
+              }))
+            }
             progressOf={rowProgressOf}
             labelOf={lineItemLabel}
             placeOf={placeNameOf}

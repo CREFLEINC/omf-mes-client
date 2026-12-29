@@ -2802,6 +2802,28 @@ describe('소포장 확인', () => {
     expect(mounted.issues).toHaveLength(0);
   });
 
+  it('다 채운 품목을 누르면 피킹한 LOT 과 수량을 보이고 다시 누르면 접는다', async () => {
+    const user = userEvent.setup();
+    mount({
+      lines: [
+        bagLine([
+          bag(1, { lotNo: 'BAG-1', qty: 50, splitFromLot: null }),
+          bag(2, { lotNo: 'BAG-2', qty: 25, splitFromLot: null }),
+        ]),
+      ],
+    });
+    await user.click(await screen.findByRole('button', { name: /PK-2026-000077/ }));
+    const item = await screen.findByRole('button', { name: /ABC-123/, expanded: false });
+    expect(screen.queryByText('BAG-1')).toBeNull();
+
+    await user.click(item);
+    expect(screen.getByText('BAG-1').closest('tr')).toHaveTextContent(/50$/);
+    expect(screen.getByText('BAG-2').closest('tr')).toHaveTextContent(/25$/);
+
+    await user.click(item);
+    expect(screen.queryByText('BAG-1')).toBeNull();
+  });
+
   it('피킹 취소 창은 긴 LOT 번호를 라벨의 짧은 번호로 보이고 번호 전체를 함께 둔다', async () => {
     const user = userEvent.setup();
     const first = 'M00000120261216000105SYN0000000001';

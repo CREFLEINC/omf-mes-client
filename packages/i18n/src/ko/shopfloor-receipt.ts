@@ -91,6 +91,7 @@ export const shopfloorReceipt = {
     done: '확인 완료',
     pending: '확인 전',
     openItem: (item: string) => `${item} 수령 수량 보기`,
+    now: (qty: string) => `이번 ${qty}`,
     confirmed: (itemCode: string) => `${itemCode} 확인했습니다`,
     other: '이 출고의 자재가 아닙니다',
     short: (qty: string) => `${qty} 부족합니다`,

@@ -71,7 +71,7 @@ export const WorkCard = ({
           )}
         </p>
         <div className="work-card__sub">
-          <FitName className="work-card__name" text={item.name} min={11} lines={1} />
+          <FitName className="work-card__name" text={item.name} min={11} lines={1} plain />
           {item.pack === null || item.pack === undefined ? null : (
             <span className="work-card__pack">{item.pack}</span>
           )}
