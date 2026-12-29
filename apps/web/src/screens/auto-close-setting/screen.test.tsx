@@ -119,7 +119,8 @@ describe('자동 마감 설정', () => {
     setup([
       {
         operationPolicyId: 5,
-        policyCode: 'INBOUND_LOT_AUTO_FINALIZE_DAYS' as OperationPolicy['policyCode'],
+        updatedAt: '2026-01-01T09:00:00+07:00',
+        policyCode: 'INBOUND_LOT_AUTO_FINALIZE_DAYS',
         plantId: 8401,
         valueNumeric: 1,
         effectiveFrom: '2026-01-05',

@@ -2,6 +2,9 @@ import type { components } from '@omf-mes/api-client';
 
 type OperationPolicy = components['schemas']['OperationPolicy'];
 
+export const INBOUND_POLICY_CODE = 'INBOUND_LOT_AUTO_FINALIZE_DAYS' as const;
+export const WORK_ORDER_POLICY_CODE = 'WORK_ORDER_AUTO_FINALIZE_DAYS' as const;
+
 export interface PolicySetting {
   enabled: boolean;
   startDate: string | null;

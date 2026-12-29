@@ -29017,6 +29017,8 @@ export interface paths {
           closedAutomatically?: boolean;
           /** @description true = 「마감 승인 대기」(행 finalizable 이 true — RECEIVED·ON_FINALIZE 이고 자재 관리 LOT 이 모두 끝남, R-24), false = 그 밖(입하 중·최종 마감·폐기·이전 데이터 포함 — 상태 조건과 함께 쓴다) */
           finalizable?: boolean;
+          /** @description 자동 최종 마감 상태로 거른다 — 행의 autoFinalize.stateCode 와 같다 */
+          autoFinalizeStateCode?: 'OFF' | 'BLOCKED' | 'ERROR' | 'SCHEDULED' | 'NEXT_RUN';
           /** @description ERP 전송 방식 — W-01-16 은 ON_FINALIZE(새 흐름)만 부른다. PER_RECEIPT 은 이전 데이터 */
           erpSendModeCode?: 'PER_RECEIPT' | 'ON_FINALIZE';
           /** @description 입하 날짜 이상 */
@@ -35617,7 +35619,8 @@ trace?: never;
             | 'REPLENISHMENT_RUN_TIME'
             | 'AUTO_ROUTING_PROCESS'
             | 'BACKFLUSH_WAREHOUSE'
-            | 'WORK_ORDER_AUTO_FINALIZE_DAYS';
+            | 'WORK_ORDER_AUTO_FINALIZE_DAYS'
+            | 'INBOUND_LOT_AUTO_FINALIZE_DAYS';
           businessUnitId?: number;
           plantId?: number;
           itemId?: number;
@@ -35745,7 +35748,8 @@ trace?: never;
             | 'REPLENISHMENT_RUN_TIME'
             | 'AUTO_ROUTING_PROCESS'
             | 'BACKFLUSH_WAREHOUSE'
-            | 'WORK_ORDER_AUTO_FINALIZE_DAYS';
+            | 'WORK_ORDER_AUTO_FINALIZE_DAYS'
+            | 'INBOUND_LOT_AUTO_FINALIZE_DAYS';
           businessUnitId?: number;
           plantId?: number;
           itemId?: number;
@@ -71910,7 +71914,8 @@ export interface components {
         | 'REPLENISHMENT_RUN_TIME'
         | 'AUTO_ROUTING_PROCESS'
         | 'BACKFLUSH_WAREHOUSE'
-        | 'WORK_ORDER_AUTO_FINALIZE_DAYS';
+        | 'WORK_ORDER_AUTO_FINALIZE_DAYS'
+        | 'INBOUND_LOT_AUTO_FINALIZE_DAYS';
       /**
        * Format: int64
        * @example 1001
@@ -71948,6 +71953,11 @@ export interface components {
        * @example 2026-12-31
        */
       effectiveTo?: string | null;
+      /**
+       * Format: date-time
+       * @description 마지막으로 바뀐 시각
+       */
+      updatedAt: string;
     };
     /** @description 값 칸은 셋 중 하나만 쓴다. 물리 제약은 「셋 중 하나 이상」이라 셋 다 채워도 통과하지만, 어느 칸을 쓰는지는 정책 코드가 정한다 — 쓰지 않는 칸을 채우면 읽는 쪽이 헷갈린다. 범위 축은 넷 다 비울 수 있고 비면 전체를 뜻한다. 여럿이 동시에 맞으면 더 좁은 것이 이기며 축 우선순위는 품목 · 공정 · 공장 · 사업부 차례다. 이 판정은 서버가 하고 화면은 effective 경로로 결과를 받는다 */
     OperationPolicyCreate: {
@@ -71966,7 +71976,8 @@ export interface components {
         | 'REPLENISHMENT_RUN_TIME'
         | 'AUTO_ROUTING_PROCESS'
         | 'BACKFLUSH_WAREHOUSE'
-        | 'WORK_ORDER_AUTO_FINALIZE_DAYS';
+        | 'WORK_ORDER_AUTO_FINALIZE_DAYS'
+        | 'INBOUND_LOT_AUTO_FINALIZE_DAYS';
       /**
        * Format: int64
        * @example 1001
@@ -72041,7 +72052,8 @@ export interface components {
         | 'REPLENISHMENT_RUN_TIME'
         | 'AUTO_ROUTING_PROCESS'
         | 'BACKFLUSH_WAREHOUSE'
-        | 'WORK_ORDER_AUTO_FINALIZE_DAYS';
+        | 'WORK_ORDER_AUTO_FINALIZE_DAYS'
+        | 'INBOUND_LOT_AUTO_FINALIZE_DAYS';
       /**
        * @description 거짓이면 맞는 정책이 없다. 화면은 기본값을 지어내 그리지 않고 「적용 정책 없음」으로 밝힌다
        * @example true

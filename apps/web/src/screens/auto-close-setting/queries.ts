@@ -11,8 +11,12 @@ import {
   type ApiCallResult,
 } from '../../patterns/request';
 import { addDays, todayIn } from '../plant-working-days/working-days';
-import { planPolicyWrite, plantPolicies } from './policy-plan';
-import { getManualCloseLots, INBOUND_POLICY_CODE, WORK_ORDER_POLICY_CODE } from './server-contract';
+import {
+  INBOUND_POLICY_CODE,
+  planPolicyWrite,
+  plantPolicies,
+  WORK_ORDER_POLICY_CODE,
+} from './policy-plan';
 
 type OperationPolicy = components['schemas']['OperationPolicy'];
 
@@ -84,7 +88,14 @@ export const useManualCloseCounts = (
     queries: plantIds.map((plantId) => ({
       queryKey: autoCloseSettingKeys.manualCloseCount(plantId),
       queryFn: async ({ signal }: { signal: AbortSignal }) =>
-        (await runRequest(() => getManualCloseLots(client, plantId, signal))).page.total,
+        (
+          await runRequest(() =>
+            client.GET('/logistics/inbound-lots', {
+              params: { query: { plantId, page: 1, size: 1, autoFinalizeStateCode: 'OFF' } },
+              signal,
+            }),
+          )
+        ).page.total,
     })),
   });
   return new Map(plantIds.map((plantId, index) => [plantId, counts[index]?.data]));

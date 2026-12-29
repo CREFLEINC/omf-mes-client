@@ -12,6 +12,7 @@ const policy = (
   valueNumeric: number,
 ): OperationPolicy => ({
   operationPolicyId,
+  updatedAt: '2026-01-01T09:00:00+07:00',
   policyCode: 'WORK_ORDER_AUTO_FINALIZE_DAYS',
   plantId: 3,
   effectiveFrom,

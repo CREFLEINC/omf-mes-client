@@ -33,14 +33,18 @@ import { LoadErrorAlert } from '../../patterns/load-error-banner';
 import { LeaveGuard } from '../routing/leave-guard';
 import { usePlants, type DataScope } from '../plant-working-days/queries';
 import { todayIn } from '../plant-working-days/working-days';
-import { plantPolicies, settingOf } from './policy-plan';
+import {
+  INBOUND_POLICY_CODE,
+  plantPolicies,
+  settingOf,
+  WORK_ORDER_POLICY_CODE,
+} from './policy-plan';
 import {
   useAutoClosePolicies,
   useManualCloseCounts,
   useSaveAutoClose,
   type AutoCloseChange,
 } from './queries';
-import { changedAtOf, INBOUND_POLICY_CODE, WORK_ORDER_POLICY_CODE } from './server-contract';
 
 type Plant = components['schemas']['Plant'];
 
@@ -129,7 +133,7 @@ export const AutoCloseSettingScreen = () => {
         isInboundStarted: inbound.startDate !== null && inbound.startDate < today,
         changedAt:
           [inboundPolicy, workOrderPolicy]
-            .flatMap((policy) => changedAtOf(policy) ?? [])
+            .flatMap((policy) => policy?.updatedAt ?? [])
             .sort()
             .at(-1) ?? null,
       };
