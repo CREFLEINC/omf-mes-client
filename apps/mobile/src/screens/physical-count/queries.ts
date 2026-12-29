@@ -6,6 +6,7 @@ import type { Location } from '../../patterns/locations';
 import { findLot, type Lot } from '../../patterns/lots';
 import { fetchItem, masterKeys } from '../../patterns/masters';
 import { runRequest } from '../../patterns/request';
+import { lotRefusalOf, type CountWarehouse, type LotRefusal } from './lot-guard';
 import {
   recountBookQtyOf,
   type DraftLine,
@@ -162,7 +163,7 @@ export const useBookQtyAtEntry = () => {
 
 export type FoundCode =
   | { kind: 'location'; location: Location }
-  | { kind: 'lot'; lot: Lot; itemCode: string }
+  | { kind: 'lot'; lot: Lot; itemCode: string; refusal: LotRefusal | null }
   | { kind: 'none' };
 
 export const useFindCode = () => {
@@ -185,8 +186,37 @@ export const useFindCode = () => {
       queryKey: masterKeys.item(lot.itemId),
       queryFn: () => fetchItem(client, lot.itemId),
     });
+    const warehouses = await queryClient.fetchQuery({
+      queryKey: ['physical-count-warehouse-types'] as const,
+      queryFn: async () =>
+        (
+          await runRequest(() =>
+            client.GET('/mdm/warehouses', { params: { query: { size: PAGE_SIZE } } }),
+          )
+        ).items as (CountWarehouse & { warehouseId: number })[],
+    });
+    const warehouse = warehouses.find((each) => each.warehouseId === warehouseId) ?? null;
+    // 목록에 없는 LOT 을 더하기 전에 모든 창고의 재고를 본다 — 확인하지 못하면 더하지 않는다.
+    const stocks = await runRequest(() =>
+      client.GET('/inventory/balances', {
+        params: { query: { lotId: lot.lotId, groupBy: 'LOCATION', size: PAGE_SIZE } },
+      }),
+    )
+      .then((data) =>
+        data.page.total > data.items.length
+          ? null
+          : data.items.map((each) => ({
+              warehouseId: each.warehouseId ?? null,
+              onHandQty: each.onHandQty,
+            })),
+      )
+      .catch(() => null);
+    const refusal: LotRefusal | null =
+      stocks === null
+        ? { kind: 'stockFailed' }
+        : lotRefusalOf({ lot, itemTypeCode: item.itemTypeCode, warehouse, stocks });
 
-    return { kind: 'lot', lot, itemCode: item.itemCode };
+    return { kind: 'lot', lot, itemCode: item.itemCode, refusal };
   };
 };
 

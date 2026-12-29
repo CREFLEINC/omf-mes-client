@@ -41,6 +41,25 @@ export const physicalCount: Translated<typeof ko.physicalCount> = {
     placeFirst: 'Hãy quét vị trí trước rồi quét LOT',
     waitLines: 'Hãy quét lại LOT sau khi tải xong các dòng kiểm kê',
     lotAdded: (lotNo: string) => `Đã thêm LOT ngoài danh sách. ${lotNo}`,
+    refused: {
+      waiting: (lotNo: string) => `LOT đang chờ kiểm tra nhập nên không thể thêm. ${lotNo}`,
+      voided: (lotNo: string) => `LOT đã bị hủy nên không thể thêm. ${lotNo}`,
+      itemType: (type: string, lotNo: string) =>
+        `Không phải loại hàng (${type}) được để trong kho này nên không thể thêm. ${lotNo}`,
+      otherWarehouse: (warehouses: string, lotNo: string) =>
+        `LOT đang có tồn kho ở kho khác (${warehouses}) nên không thể thêm. ${lotNo}`,
+      noStock: (lotNo: string) =>
+        `LOT không còn tồn kho (đã đưa vào sản xuất · đã xuất) nên không thể thêm. ${lotNo}`,
+      stockFailed:
+        'Không kiểm tra được tồn kho của LOT nên chưa thêm. Vui lòng kiểm tra kết nối và quét lại.',
+    },
+    itemTypes: {
+      FINISHED: 'Thành phẩm',
+      MERCHANDISE: 'Hàng hóa',
+      SEMI_FINISHED: 'Bán thành phẩm',
+      RAW_MATERIAL: 'Nguyên liệu',
+      SUBSIDIARY_MATERIAL: 'Vật tư phụ',
+    } as Readonly<Record<string, string>>,
   },
   lines: {
     legend: 'Số lượng thực tế',

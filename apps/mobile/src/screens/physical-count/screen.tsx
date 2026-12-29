@@ -47,6 +47,7 @@ import {
   useUncountedLocations,
   useWarehouseNames,
 } from './queries';
+import type { LotRefusal } from './lot-guard';
 import {
   COUNT_LABEL,
   canSubmit,
@@ -264,6 +265,30 @@ export const PhysicalCountScreen = () => {
     openLine(key, lines.length);
   };
 
+  const refusalText = (refusal: LotRefusal, lotNo: string): string => {
+    const refused = t.scan.refused;
+    switch (refusal.kind) {
+      case 'waiting':
+        return refused.waiting(lotNo);
+      case 'voided':
+        return refused.voided(lotNo);
+      case 'itemType':
+        return refused.itemType(
+          t.scan.itemTypes[refusal.itemTypeCode] ?? refusal.itemTypeCode,
+          lotNo,
+        );
+      case 'otherWarehouse':
+        return refused.otherWarehouse(
+          refusal.warehouseIds.map((id) => warehouses.data?.get(id) ?? String(id)).join(', '),
+          lotNo,
+        );
+      case 'noStock':
+        return refused.noStock(lotNo);
+      case 'stockFailed':
+        return refused.stockFailed;
+    }
+  };
+
   const refuseScan = (text: string) => {
     setNotice({ kind: 'scan-error', text });
     playErrorTone();
@@ -329,6 +354,11 @@ export const PhysicalCountScreen = () => {
 
     if (planned.data === undefined) {
       refuseScan(t.scan.waitLines);
+      return;
+    }
+
+    if (found.refusal !== null) {
+      refuseScan(refusalText(found.refusal, found.lot.lotNo));
       return;
     }
 

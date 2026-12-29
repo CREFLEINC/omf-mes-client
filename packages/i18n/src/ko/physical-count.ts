@@ -38,6 +38,26 @@ export const physicalCount = {
     placeFirst: '위치를 먼저 스캔한 뒤 LOT을 스캔해 주세요',
     waitLines: '실사 항목을 불러온 뒤 LOT을 다시 스캔해 주세요',
     lotAdded: (lotNo: string) => `목록에 없는 LOT을 추가했습니다. ${lotNo}`,
+    /** 목록에 없는 LOT 을 더하지 않는 이유(2026-12-29). */
+    refused: {
+      waiting: (lotNo: string) => `입고 검사 대기 중인 LOT이라 추가할 수 없습니다. ${lotNo}`,
+      voided: (lotNo: string) => `취소된 LOT이라 추가할 수 없습니다. ${lotNo}`,
+      itemType: (type: string, lotNo: string) =>
+        `이 창고에 두는 품목 유형(${type})이 아니라 추가할 수 없습니다. ${lotNo}`,
+      otherWarehouse: (warehouses: string, lotNo: string) =>
+        `다른 창고(${warehouses})에 재고가 있는 LOT이라 추가할 수 없습니다. ${lotNo}`,
+      noStock: (lotNo: string) =>
+        `재고가 남아 있지 않은 LOT이라 추가할 수 없습니다(생산 투입·출고 완료). ${lotNo}`,
+      stockFailed:
+        'LOT 재고를 확인하지 못해 추가하지 않았습니다. 연결을 확인하고 다시 스캔해 주세요.',
+    },
+    itemTypes: {
+      FINISHED: '완제품',
+      MERCHANDISE: '상품',
+      SEMI_FINISHED: '반제품',
+      RAW_MATERIAL: '원자재',
+      SUBSIDIARY_MATERIAL: '부자재',
+    } as Readonly<Record<string, string>>,
   },
   lines: {
     legend: '실물 수량',
