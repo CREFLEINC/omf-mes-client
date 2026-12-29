@@ -149,6 +149,10 @@ export const hasErrorCode = (error: ApiError, code: string): boolean =>
   (error.kind === 'validation' || error.kind === 'stateLocked') &&
   error.errors.some((item) => item.code === code);
 
+export const isPlantUnknown = (error: ApiError): boolean =>
+  error.kind === 'validation' &&
+  error.errors.some((item) => item.scope === 'field' && item.field === 'plantId');
+
 const REJECTION_CODES: readonly InboundLotReceiveRejectionCode[] = [
   'ALREADY_RECEIVED',
   'VOIDED',

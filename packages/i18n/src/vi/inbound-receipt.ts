@@ -24,6 +24,8 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
   },
   reject: {
     refused: 'Không thể đăng ký nhãn này',
+    deviceUnknown: 'Không xác nhận được thông tin thiết bị',
+    deviceUnknownBody: 'Hãy kiểm tra đăng ký thiết bị rồi quét lại.',
     voided: 'Nhãn đã hủy',
     alreadyReceived: 'Nhãn đã được nhập hàng',
     alreadyReceivedIn: (receiving: boolean) =>

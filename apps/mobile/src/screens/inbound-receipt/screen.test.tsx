@@ -44,6 +44,7 @@ interface ServerOptions {
   autoClose?: string;
   supplierLotLocked?: boolean;
   notMaterial?: string[];
+  plantUnknown?: boolean;
   inspectionRequired?: boolean;
   iqcDefaultSkipApplies?: boolean;
   packageUomName?: string;
@@ -149,6 +150,21 @@ const createServer = (options: ServerOptions = {}) => {
               ],
             },
             { status: 409 },
+          );
+        }
+        if (options.plantUnknown === true) {
+          return jsonResponse(
+            {
+              errors: [
+                {
+                  scope: 'field',
+                  field: 'plantId',
+                  code: 'INVALID',
+                  message: '공장을 정할 수 없습니다 — plantId 를 보내세요.',
+                },
+              ],
+            },
+            { status: 400 },
           );
         }
         if (options.notMaterial?.includes(lotNo) === true) {
@@ -690,6 +706,17 @@ describe('US2-1 스캔마다 바로 등록', () => {
     await scan(B(5));
 
     expect(await screen.findByText(t.reject.notMaterialLot)).toBeInTheDocument();
+  });
+
+  it('기기의 공장을 알 수 없으면 라벨 탓으로 안내하지 않는다', async () => {
+    mount(createServer({ plantUnknown: true }));
+
+    await scan(B(5));
+
+    expect(await screen.findByText(t.reject.deviceUnknown)).toBeInTheDocument();
+    expect(screen.getByText(t.reject.deviceUnknownBody)).toBeInTheDocument();
+    expect(screen.queryByText(t.reject.refused)).toBeNull();
+    expect(screen.queryByText(/plantId/)).toBeNull();
   });
 
   it('G1 이미 입하된 라벨 — 서버가 상태를 주면 이 화면에 없어도 「입하가 끝난 라벨」', async () => {

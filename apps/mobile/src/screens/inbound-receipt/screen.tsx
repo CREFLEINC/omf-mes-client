@@ -58,6 +58,7 @@ import {
   fullyReceivedOrderOf,
   rejectionCodeOf,
   registeredLotIdOf,
+  isPlantUnknown,
   serverMessageOf,
   toReceiveDraft,
   type ScanLine,
@@ -277,6 +278,10 @@ export const InboundReceiptScreen = () => {
         reason: t.reject.poFullyReceived,
         body: purchaseOrderNo === null ? null : t.reject.poFullyReceivedIn(purchaseOrderNo),
       };
+    }
+
+    if (isPlantUnknown(error)) {
+      return { ...base, reason: t.reject.deviceUnknown, body: t.reject.deviceUnknownBody };
     }
 
     return { ...base, reason: t.reject.refused, body: serverMessageOf(error) ?? t.reject.failed };
