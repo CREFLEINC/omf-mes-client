@@ -90,6 +90,7 @@ export const itemExtendedAttrs = {
       defaultMaterialLotSize: '자재 LOT 기본크기',
       defaultPackageUom: '소포장 단위 기본값',
       defaultPackageCount: 'LOT 당 소포장 수 기본값',
+      boxNumbered: '박스마다 번호 매기기',
       cartLoadQty: '대차 적재 수량',
       serialControlType: '시리얼 관리 유형',
       shelfLifeManaged: '유효기한 관리',
@@ -108,6 +109,8 @@ export const itemExtendedAttrs = {
     },
     defaultPackageCountNote:
       '자재 관리 LOT 하나에 들어가는 소포장 개수입니다. 자재 LOT 기본크기를 이 수량으로 나눈 값이 소수 첫째 자리에서 끝나야 합니다. 소포장 단위와 수량을 모두 비우면 소포장 없이 LOT을 만듭니다.',
+    boxNumberedNote:
+      '입고로 들어오는 LOT에 적용합니다. 켜면 박스마다 LOT을 만들고 끄면 LOT 하나에 박스 수를 기록합니다.',
     cartLoadQtyNote:
       '대차 한 대에 싣는 수량입니다. 입력하면 자재 요청 수량을 이 수량의 배수로 올립니다. 비워 두면 소포장 단위로 올립니다. LOT 크기와 라벨은 달라지지 않습니다.',
     inspectionRequiredSyncNote:

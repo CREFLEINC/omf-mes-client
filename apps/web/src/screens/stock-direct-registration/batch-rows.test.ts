@@ -21,6 +21,7 @@ import {
   pasteInto,
   splitClipboard,
   toBatchLine,
+  lotUnitOf,
   splitByDefaultLot,
   withMasterLotType,
   withTrailingBlank,
@@ -223,11 +224,36 @@ describe('splitByDefaultLot', () => {
       ['2500000', 'BAG', '500'],
       ['100', 'BAG', '1'],
     ]);
-    const bagged = splitByDefaultLot(many, terminal, true);
+    const bagged = splitByDefaultLot(many, terminal, 'PACKAGE');
     const perLine = LINE_LOT_MAX / 10;
     expect(bagged).toHaveLength(Math.ceil((LINE_LOT_MAX + 50) / perLine) + 1);
     expect(shape(bagged)[0]).toEqual([String(50000 * perLine), 'BAG', String(LINE_LOT_MAX)]);
     expect(bagged.every((line) => Number(line.packageCount) <= LINE_LOT_MAX)).toBe(true);
+  });
+
+  it('자재창고에 넣는 줄은 나누지 않고 소포장 수만 채운다', () => {
+    const given = row();
+    const kept = splitByDefaultLot(given, terminal, 'LINE');
+    expect(shape(kept)).toEqual([['425,000', 'BAG', '85']]);
+    expect(kept[0]?.key).toBe(given.key);
+    expect(shape(splitByDefaultLot(row({ quantity: '52,500' }), terminal, 'LINE'))).toEqual([
+      ['52,500', '', ''],
+    ]);
+    expect(shape(splitByDefaultLot(row({ quantity: '7' }), terminal, 'LINE'))).toEqual([
+      ['7', 'BAG', '1'],
+    ]);
+    expect(
+      shape(splitByDefaultLot(row(), { ...terminal, lotSize: 100, packageCount: 3 }, 'LINE')),
+    ).toEqual([['425,000', '', '']]);
+  });
+
+  it('LOT 단위는 생산창고는 소포장, 자재창고는 줄, 박스마다 번호를 매기는 품목과 그 밖의 창고는 박스다', () => {
+    expect(lotUnitOf('PRODUCTION', false)).toBe('PACKAGE');
+    expect(lotUnitOf('PRODUCTION', true)).toBe('PACKAGE');
+    expect(lotUnitOf('MATERIAL', false)).toBe('LINE');
+    expect(lotUnitOf('MATERIAL', true)).toBe('BOX');
+    expect(lotUnitOf('FINISHED_GOODS', false)).toBe('BOX');
+    expect(lotUnitOf(undefined, false)).toBe('BOX');
   });
 
   it('LOT 기본크기가 없으면 한 줄에 LOT 당 포장 수만 채운다', () => {
