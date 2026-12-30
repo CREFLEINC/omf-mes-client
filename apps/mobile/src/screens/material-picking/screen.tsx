@@ -18,7 +18,7 @@ import { signal } from '../../patterns/scan-feedback';
 import { locationShownName } from '../../patterns/location-label';
 import { useLocation, useLocationNames } from '../../patterns/locations';
 import { lifecycleNoticeOf, useScannedLot } from '../../patterns/lots';
-import { LotUnit, useLotUnits } from '../../patterns/lot-unit';
+import { useLotUnits } from '../../patterns/lot-unit';
 import { uomLabelOf, useItemLabels, useUomCodes } from '../../patterns/masters';
 import {
   BASE_UNIT,
@@ -489,7 +489,10 @@ export const MaterialPickingScreen = () => {
       case 'ok':
         setScannedBags((prev) => new Set([...prev, found.bag.key]));
         setChosenBags((prev) => new Set([...prev].filter((key) => key !== found.bag.key)));
-        setCheckNotice({ variant: 'success', title: t.bags.scanned(found.bag.lot.lotNo) });
+        setCheckNotice({
+          variant: 'success',
+          title: t.bags.scanned,
+        });
         signal('confirm');
         return;
       case 'again':
@@ -1823,19 +1826,10 @@ export const MaterialPickingScreen = () => {
       )}
       {saveFailed ? <AlertBanner variant="error" title={t.saveFailed} /> : null}
       {queuedIssues === 0 || busy ? null : <AlertBanner variant="warning" title={t.issueQueued} />}
-      {hasIssuedAllPicked(lines, alreadyIssued, queued) ? (
-        unpickedLines > 0 ? (
-          <AlertBanner
-            variant="warning"
-            title={
-              itemLevel && pickableRest.length === 0
-                ? t.allPickedNoStock
-                : t.allPickedIssued(itemLevel ? pickableRest.length : unpickedLines)
-            }
-          />
-        ) : (
-          <AlertBanner variant="info" title={t.allIssued} />
-        )
+      {!hasIssuedAllPicked(lines, alreadyIssued, queued) ? null : unpickedLines === 0 ? (
+        <AlertBanner variant="info" title={t.allIssued} />
+      ) : itemLevel && pickableRest.length === 0 ? (
+        <AlertBanner variant="warning" title={t.allPickedNoStock} />
       ) : null}
     </section>
   );
@@ -2155,8 +2149,9 @@ export const MaterialPickingScreen = () => {
 
     return {
       tone: sent ? 'success' : 'warning',
-      title: (sent ? t.pickDone.sent : t.pickDone.queued)(pickedLabel.item, pickedLabel.qty),
+      title: sent ? t.pickDone.sent : t.pickDone.queued,
       details: [
+        `${pickedLabel.item} ${pickedLabel.qty}`,
         pickLog,
         sent && bagMode ? t.bags.printHint : null,
         pendingAlternative ? t.scan.pending : null,
@@ -2181,7 +2176,11 @@ export const MaterialPickingScreen = () => {
     if (sessionDuplicate) return { tone: 'warning', title: t.bag.duplicate(foundLot.lotNo) };
     if (emptyFill !== null && foundLot !== null)
       return { tone: 'warning', title: t.bag.emptyFill[emptyFill](foundLot.lotNo) };
-    if (checkNotice !== null) return { tone: checkNotice.variant, title: checkNotice.title };
+    if (checkNotice !== null)
+      return {
+        tone: checkNotice.variant,
+        title: checkNotice.title,
+      };
     if (waitingScans.length > 0) return { tone: 'idle', title: t.bag.waiting(waitingScans.length) };
     if (pendingAlternative) {
       return pickOutcome === 'queued' && settled !== null
@@ -2201,11 +2200,36 @@ export const MaterialPickingScreen = () => {
   const cardShown =
     cardLine !== null || (status !== null && status.tone !== 'idle') || waitingScans.length > 0;
   const wrongItem =
-    scanNotice === null || foundLot === null ? undefined : itemLabels.get(foundLot.itemId);
+    scanNotice === null ||
+    foundLot === null ||
+    (cardLine !== null && matchesScannedItem(cardLine, foundLot)) ||
+    scanNotice.includes(itemLabels.get(foundLot.itemId)?.itemCode ?? scanNotice)
+      ? undefined
+      : itemLabels.get(foundLot.itemId);
   const cardPack =
     cardUnit === null
       ? null
       : t.card.pack(cardUnit.unitName, formatPackQty(cardUnit.qtyPerPackage), uomTextOf(cardLine));
+
+  const unitSwitch =
+    cardLine !== null && entering && packageUnit !== null ? (
+      <button
+        type="button"
+        className="pick-card__unit-switch"
+        aria-label={
+          entryUnit === PACKAGE_UNIT
+            ? t.pack.enterInBase(baseUom)
+            : t.pack.enterInPackage(packageUnit.unitName)
+        }
+        onClick={() => {
+          setEntryUnit(entryUnit === PACKAGE_UNIT ? BASE_UNIT : PACKAGE_UNIT);
+          setQty('');
+        }}
+      >
+        <Icon name="swap_horiz" size={14} />
+        {cardPack}
+      </button>
+    ) : null;
 
   return (
     <div
@@ -2241,40 +2265,19 @@ export const MaterialPickingScreen = () => {
           cardRef={qtySection}
           status={status}
           item={
-            cardLine === null || cardRow === null
+            wrongItem !== undefined || cardLine === null || cardRow === null
               ? null
               : {
                   code: cardLine.itemCode ?? lineItemLabel(cardLine),
                   name: cardLine.itemName ?? '',
                   place: cardPlaceName(),
-                  pack:
-                    entering && packageUnit !== null ? (
-                      <button
-                        type="button"
-                        className="pick-card__unit-switch"
-                        aria-label={
-                          entryUnit === PACKAGE_UNIT
-                            ? t.pack.enterInBase(baseUom)
-                            : t.pack.enterInPackage(packageUnit.unitName)
-                        }
-                        onClick={() => {
-                          setEntryUnit(entryUnit === PACKAGE_UNIT ? BASE_UNIT : PACKAGE_UNIT);
-                          setQty('');
-                        }}
-                      >
-                        <Icon name="swap_horiz" size={14} />
-                        {cardPack}
-                      </button>
-                    ) : (
-                      cardPack
-                    ),
+                  pack: unitSwitch === null ? cardPack : undefined,
                 }
           }
         >
           {!entering || cardLine === null || wrongItem !== undefined ? null : (
             <p className="pick-card__lot">
               <span>{foundLot.lotNo}</span>
-              <LotUnit unit={unitOf({ lotNo: foundLot.lotNo, itemId: cardLine.itemId })} />
             </p>
           )}
           {wrongItem !== undefined ? (
@@ -2318,6 +2321,7 @@ export const MaterialPickingScreen = () => {
           )}
           {cardLine === null || wrongItem !== undefined ? null : (
             <p className="pick-card__facts">
+              {unitSwitch}
               {[
                 ...cardFacts,
                 ...packageNotesOf(
@@ -2403,8 +2407,8 @@ export const MaterialPickingScreen = () => {
             boxRef={lineListRef}
             rows={itemRows}
             destination={order === null ? null : destinationOf(order, t.orders.toWorkOrder)}
-            currentLineId={lineId}
-            focusKey={cardRow?.key ?? null}
+            currentLineId={wrongItem === undefined ? lineId : null}
+            focusKey={wrongItem === undefined ? (cardRow?.key ?? null) : null}
             busy={busy}
             cancelLocked={unpickLocked}
             lotsOf={(row) =>

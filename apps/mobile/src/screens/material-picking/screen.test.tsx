@@ -672,7 +672,7 @@ describe('자재 출고·피킹 화면', () => {
     await chooseOrder(user);
     await pickLine(user, '50');
 
-    expect(await screen.findByText(/피킹했습니다$/)).toBeTruthy();
+    expect(await screen.findByText('피킹했습니다')).toBeTruthy();
     await waitFor(() => {
       expect(sent.picks).toHaveLength(1);
     });
@@ -688,7 +688,7 @@ describe('자재 출고·피킹 화면', () => {
     await chooseOrder(user);
     await pickLine(user, '50');
 
-    expect(await screen.findByText(/피킹을 전송 대기에 저장했습니다$/)).toBeTruthy();
+    expect(await screen.findByText('전송 대기에 저장했습니다')).toBeTruthy();
     expect(await screen.findByText('50 전송 대기 (미반영)')).toBeTruthy();
     expect(within(screen.getByRole('table')).getByText('50/200')).toBeTruthy();
     expect(signals()).toEqual(['confirm', 'warn']);
@@ -717,7 +717,7 @@ describe('자재 출고·피킹 화면', () => {
     expect(screen.getByRole('button', { name: '출고 확정' }).hasAttribute('disabled')).toBe(true);
 
     await pickLine(user, '50');
-    await screen.findByText(/피킹을 전송 대기에 저장했습니다$/);
+    await screen.findByText('전송 대기에 저장했습니다');
 
     const submit = screen.getByRole('button', { name: '출고 확정' });
 
@@ -734,7 +734,7 @@ describe('자재 출고·피킹 화면', () => {
     const sent = mount({ pick: 'offline' });
     await chooseOrder(user);
     await pickLine(user, '50');
-    await screen.findByText(/피킹을 전송 대기에 저장했습니다$/);
+    await screen.findByText('전송 대기에 저장했습니다');
 
     sent.set({ pick: 'ok' });
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
@@ -757,7 +757,7 @@ describe('자재 출고·피킹 화면', () => {
     expect(await screen.findByText(/피킹을 전송하지 못했습니다$/)).toBeTruthy();
     expect(await screen.findByText('이 요청의 전송 실패 1건')).toBeTruthy();
     expect(screen.getByRole('link', { name: '전송 실패 기록 보기' })).toBeTruthy();
-    expect(screen.queryByText(/피킹했습니다$/)).toBeNull();
+    expect(screen.queryByText('피킹했습니다')).toBeNull();
   });
 
   it('피킹이 거부되면 서버가 준 사유 문구를 그대로 보인다', async () => {
@@ -775,7 +775,7 @@ describe('자재 출고·피킹 화면', () => {
     const sent = mount({ pick: 'offline' });
     await chooseOrder(user);
     await pickLine(user, '50');
-    await screen.findByText(/피킹을 전송 대기에 저장했습니다$/);
+    await screen.findByText('전송 대기에 저장했습니다');
 
     sent.set({ pick: 'rejected' });
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
@@ -1114,7 +1114,7 @@ describe('자재 출고·피킹 화면', () => {
     const sent = mount({ pick: 'offline', issue: 'offline' });
     await chooseOrder(user);
     await pickLine(user, '50');
-    await screen.findByText(/피킹을 전송 대기에 저장했습니다$/);
+    await screen.findByText('전송 대기에 저장했습니다');
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
     await screen.findByText('출고를 전송 대기에 저장했습니다');
 
@@ -1179,7 +1179,7 @@ describe('자재 출고·피킹 화면', () => {
     });
     await chooseOrder(user);
     await pickLine(user, '50');
-    await screen.findByText(/피킹을 전송 대기에 저장했습니다$/);
+    await screen.findByText('전송 대기에 저장했습니다');
 
     sent.set({ pick: 'ok' });
     sent.holdNextPick();
@@ -1204,7 +1204,7 @@ describe('자재 출고·피킹 화면', () => {
     const sent = mount({ pick: 'offline', issue: 'offline' });
     await chooseOrder(user);
     await pickLine(user, '50');
-    await screen.findByText(/피킹을 전송 대기에 저장했습니다$/);
+    await screen.findByText('전송 대기에 저장했습니다');
 
     await backToOrders();
     await chooseOrder(user);
@@ -1266,7 +1266,7 @@ describe('자재 출고·피킹 화면', () => {
 
     sent.releasePick();
 
-    await screen.findByText(/피킹했습니다$/);
+    await screen.findByText('피킹했습니다');
     expect(sent.picks).toHaveLength(1);
   });
 
@@ -1275,7 +1275,7 @@ describe('자재 출고·피킹 화면', () => {
     const sent = mount({ pick: 'offline', issue: 'ok' });
     await chooseOrder(user);
     await pickLine(user, '50');
-    await screen.findByText(/피킹을 전송 대기에 저장했습니다$/);
+    await screen.findByText('전송 대기에 저장했습니다');
 
     sent.set({ pick: 'rejected' });
     sent.holdNextPick();
@@ -1299,7 +1299,7 @@ describe('자재 출고·피킹 화면', () => {
     sent.set({ pick: 'ok' });
     await pickLine(user, '50');
 
-    expect(await screen.findByText(/피킹했습니다$/)).toBeTruthy();
+    expect(await screen.findByText('피킹했습니다')).toBeTruthy();
     expect(sent.picks.filter((each) => each.url.includes('/lines/41:pick'))).toHaveLength(2);
   });
 
@@ -1325,12 +1325,9 @@ describe('자재 출고·피킹 화면', () => {
 
     await chooseOrder(user);
 
-    expect(
-      await screen.findByText(
-        '피킹한 수량은 모두 출고했습니다. 아직 피킹할 라인이 1건 남아 있습니다. 피킹한 뒤 확정해 주세요.',
-      ),
-    ).toBeTruthy();
-    expect(screen.getByRole('button', { name: '출고 확정' }).hasAttribute('disabled')).toBe(true);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '출고 확정' }).hasAttribute('disabled')).toBe(true),
+    );
     expect(sent.issues).toHaveLength(1);
   });
 
@@ -1346,12 +1343,9 @@ describe('자재 출고·피킹 화면', () => {
     const second = mount({ lines: [line({ pickedQty: 120 })] });
     await chooseOrder(user);
 
-    expect(
-      await screen.findByText(
-        '피킹한 수량은 모두 출고했습니다. 아직 피킹할 라인이 1건 남아 있습니다. 피킹한 뒤 확정해 주세요.',
-      ),
-    ).toBeTruthy();
-    expect(screen.getByRole('button', { name: '출고 확정' }).hasAttribute('disabled')).toBe(true);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '출고 확정' }).hasAttribute('disabled')).toBe(true),
+    );
     expect(first.issues).toHaveLength(1);
     expect(second.issues).toHaveLength(0);
   });
@@ -1650,12 +1644,9 @@ describe('자재 출고·피킹 화면', () => {
     await user.click(screen.getByRole('button', { name: '다음 요청' }));
     await chooseOrder(user);
 
-    expect(
-      await screen.findByText(
-        '피킹한 수량은 모두 출고했습니다. 아직 피킹할 라인이 1건 남아 있습니다. 피킹한 뒤 확정해 주세요.',
-      ),
-    ).toBeTruthy();
-    expect(screen.getByRole('button', { name: '출고 확정' }).hasAttribute('disabled')).toBe(true);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '출고 확정' }).hasAttribute('disabled')).toBe(true),
+    );
   });
 
   it('담아 둔 출고가 거부되면 다시 확정할 때 전액이 실린다', async () => {
@@ -1689,7 +1680,7 @@ describe('자재 출고·피킹 화면', () => {
     const sent = mount();
     await chooseOrder(user);
     await pickLine(user, '50');
-    await screen.findByText(/피킹했습니다$/);
+    await screen.findByText('피킹했습니다');
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
     await screen.findByText(/출고 완료$/);
 
@@ -1699,7 +1690,7 @@ describe('자재 출고·피킹 화면', () => {
     });
 
     await pickLine(user, '70');
-    await screen.findByText(/피킹했습니다$/);
+    await screen.findByText('피킹했습니다');
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
     await screen.findByText(/출고 완료$/);
 
@@ -1781,7 +1772,7 @@ describe('자재 출고·피킹 화면', () => {
     button.click();
     button.click();
 
-    await screen.findByText(/피킹했습니다$/);
+    await screen.findByText('피킹했습니다');
     expect(sent.picks).toHaveLength(1);
   });
 
@@ -1819,7 +1810,7 @@ describe('자재 출고·피킹 화면', () => {
         '이 기기에 저장하지 못했습니다. 저장 공간을 확인하고 다시 시도해 주세요.',
       ),
     ).toBeTruthy();
-    expect(screen.queryByText(/피킹했습니다$/)).toBeNull();
+    expect(screen.queryByText('피킹했습니다')).toBeNull();
     expect(sent.picks).toHaveLength(0);
   });
 
@@ -2554,7 +2545,7 @@ describe('동일 품목 대체 LOT', () => {
     });
     await chooseOrder(user);
     await scanB(user, '3');
-    await screen.findByText(/피킹했습니다$/);
+    await screen.findByText('피킹했습니다');
     expect(await sent.picks[0]?.clone().json()).toMatchObject({
       lotId: 5,
       pickedQty: 7,
@@ -2588,7 +2579,7 @@ describe('동일 품목 대체 LOT', () => {
     });
     await chooseOrder(user);
     await scanB(user, '3');
-    await screen.findByText(/피킹을 전송 대기에 저장했습니다$/);
+    await screen.findByText('전송 대기에 저장했습니다');
     expect(within(screen.getByRole('table')).getByText('4/10')).toBeTruthy();
     expect(screen.queryByText('7/10')).toBeNull();
     sent.set({ pick: 'ok' });
@@ -2620,7 +2611,7 @@ describe('동일 품목 대체 LOT', () => {
     const sent = mount({ pick: 'offline', scannedLots: [lotB] });
     await chooseOrder(user);
     await scanB(user, '3');
-    await screen.findByText(/피킹을 전송 대기에 저장했습니다$/);
+    await screen.findByText('전송 대기에 저장했습니다');
     expect(screen.getByRole('button', { name: '출고 확정' })).toBeDisabled();
     await scanB(user, '2');
     expect(screen.getByRole('button', { name: '피킹 기록' })).toBeDisabled();
@@ -3310,7 +3301,7 @@ describe('봉지 연속 스캔(#2594)', () => {
       await scanCode(user, 'LOT-B');
       await waitFor(() => expect(qtyField().value).toBe('100'));
       await scanCode(user, 'LOT-C');
-      await screen.findByText(/피킹을 전송 대기에 저장했습니다$/);
+      await screen.findByText('전송 대기에 저장했습니다');
       expect(screen.getByRole('button', { name: '피킹 기록' })).toBeDisabled();
     });
   });
