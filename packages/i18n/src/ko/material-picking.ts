@@ -49,7 +49,6 @@ export const materialPicking = {
   },
   lines: {
     destination: (name: string) => `도착지: ${name}`,
-    issued: '이미 출고',
     legend: '피킹 라인',
     progress: (done: number, total: number) => `완료 ${String(done)}/${String(total)}`,
     lots: (count: number) => `LOT ${String(count)}개`,

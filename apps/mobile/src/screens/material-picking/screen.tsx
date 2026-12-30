@@ -1474,13 +1474,6 @@ export const MaterialPickingScreen = () => {
               }))
             }
             progressOf={rowProgressOf}
-            issuedOf={(row) => {
-              const issued = (
-                itemLevel ? lines.filter((each) => each.itemId === row.target.itemId) : row.lines
-              ).reduce((sum, each) => sum + ('issuedQty' in each ? (each.issuedQty ?? 0) : 0), 0);
-
-              return issued > 0 ? packedTextOf(row, issued, uomTextOf(row.target)) : null;
-            }}
             labelOf={lineItemLabel}
             placeOf={placeNameOf}
             onChoose={chooseLine}
