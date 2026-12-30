@@ -101,7 +101,7 @@ import {
 } from './bags';
 import { IssueCancelPanel } from './issue-cancel-panel';
 import { ScanPostEntry, ScanPostPanel } from './scan-post-panel';
-import { useLinePackages } from './line-packages';
+import { useLinePackages, useStockPackages } from './line-packages';
 import { destinationOf } from './order-groups';
 import { PickingOrderList } from './order-list';
 import {
@@ -378,6 +378,11 @@ export const MaterialPickingScreen = () => {
   const byPackage = packageUnit !== null && entryUnit === PACKAGE_UNIT;
   const uoms = useUomCodes(foundLot !== null || targets.length > 0);
   const linePackages = useLinePackages(lines);
+  const stockPackages = useStockPackages(
+    order === null
+      ? []
+      : targets.map((each) => ({ itemId: each.itemId, warehouseId: order.warehouseId })),
+  );
   const itemLabels = useItemLabels([
     ...targets.map((each) => each.itemId),
     ...(foundLot === null || lotMatched ? [] : [foundLot.itemId]),
@@ -2025,11 +2030,18 @@ export const MaterialPickingScreen = () => {
     ) ??
     defaultPackageUnitOf(itemLabels.get(row.target.itemId)?.defaultPackage, (uomId) =>
       uomLabelOf(uoms.data, uomId),
-    );
+    ) ??
+    stockPackages.get(row.target.itemId) ??
+    null;
   const rowUnitOf = (row: ItemRow): PackageUnit | null => {
     if (row.key !== cardRow?.key) return itemPackOf(row);
     if (entryUnit !== PACKAGE_UNIT) return null;
     return entering ? packageUnit : itemPackOf(row);
+  };
+  const packedTextOf = (row: ItemRow, qty: number, uom: string): string => {
+    const unit = itemPackOf(row);
+
+    return unit === null ? t.pack.qty(formatPackQty(qty), uom) : packageText(qty, unit, uom);
   };
   const rowProgressOf = (row: ItemRow): Progress =>
     progressOf(
@@ -2506,10 +2518,17 @@ export const MaterialPickingScreen = () => {
               bagsOf(row).map((bag) => ({
                 key: bag.key,
                 lotNo: bag.lot.lotNo,
-                qty: t.pack.qty(formatPackQty(bag.qty), uomTextOf(bag.line)),
+                qty: packedTextOf(row, bag.qty, uomTextOf(bag.line)),
               }))
             }
             progressOf={rowProgressOf}
+            issuedOf={(row) => {
+              const issued = (
+                itemLevel ? lines.filter((each) => each.itemId === row.target.itemId) : row.lines
+              ).reduce((sum, each) => sum + ('issuedQty' in each ? (each.issuedQty ?? 0) : 0), 0);
+
+              return issued > 0 ? packedTextOf(row, issued, uomTextOf(row.target)) : null;
+            }}
             labelOf={lineItemLabel}
             placeOf={placeNameOf}
             onChoose={chooseLine}
