@@ -59,6 +59,7 @@ export const materialPicking = {
     plus: '수량 1 증가',
     thisScan: '이번',
     pack: (unit: string, per: string, uom: string) => `1 ${unit} ${per} ${uom}`.trimEnd(),
+    justScanned: '방금 스캔한 자재 정보',
     itemCode: '품목코드',
     itemName: '품목명',
   },

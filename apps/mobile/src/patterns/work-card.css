@@ -125,6 +125,12 @@
   font-size: 13px;
 }
 
+.work-card__scanned > .work-card__scanned-title {
+  grid-column: 1 / -1;
+  color: var(--on-surface);
+  font-weight: 500;
+}
+
 .work-card__scanned > dd {
   margin: 0;
   overflow-wrap: anywhere;

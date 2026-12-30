@@ -111,6 +111,7 @@ export const CardReason = ({
 
 export const ScannedItem = ({ code, name }: { code: string; name: string }) => (
   <dl className="work-card__scanned">
+    <dt className="work-card__scanned-title">{t.justScanned}</dt>
     <dt>{t.itemCode}</dt>
     <dd>{code}</dd>
     <dt>{t.itemName}</dt>

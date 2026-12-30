@@ -63,6 +63,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     plus: 'Tăng một',
     thisScan: 'Lần này',
     pack: (unit: string, per: string, uom: string) => `1 ${unit} ${per} ${uom}`.trimEnd(),
+    justScanned: 'Thông tin vật tư vừa quét',
     itemCode: 'Mã hàng',
     itemName: 'Tên hàng',
   },
