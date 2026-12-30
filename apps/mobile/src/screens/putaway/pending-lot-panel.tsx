@@ -505,7 +505,7 @@ export const PendingLotPanel = ({
         >
           <dl className="putaway-facts">
             <dt>{d.facts.itemCode}</dt>
-            <dd className="putaway-facts__code">{lot.itemCode}</dd>
+            <dd>{lot.itemCode}</dd>
             <dt>{d.facts.itemName}</dt>
             <dd>{lot.itemName}</dd>
             <dt>{d.facts.lotNo}</dt>

@@ -678,12 +678,6 @@
   overflow-wrap: anywhere;
 }
 
-.putaway-facts__code {
-  font-family: var(--font-mono);
-  font-size: 18px;
-  font-weight: 700;
-}
-
 .putaway-facts__lot {
   color: var(--on-surface-muted);
   font-size: 12px;
