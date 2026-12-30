@@ -8,10 +8,16 @@ import {
 export type ExpectedOrder = components['schemas']['PurchaseOrderListItem'];
 export type ExpectedLine = components['schemas']['PurchaseOrderLineListItem'];
 
+export interface ExpectedOrderNo {
+  purchaseOrderId: number;
+  purchaseOrderNo: string;
+  due: string | null;
+}
+
 export interface ExpectedSupplier {
   supplierId: number;
   supplierName: string;
-  orders: { purchaseOrderId: number; purchaseOrderNo: string }[];
+  orders: ExpectedOrderNo[];
   dues: string[];
   remaining: { qty: number; uomCode: string } | null;
 }
@@ -30,6 +36,12 @@ const remainingOf = (orders: readonly ExpectedOrder[]): ExpectedSupplier['remain
   return uomCode === null ? null : { qty, uomCode };
 };
 
+const LAST = '9999';
+
+const byDue = (a: ExpectedOrderNo, b: ExpectedOrderNo): number =>
+  (a.due ?? LAST).localeCompare(b.due ?? LAST) ||
+  a.purchaseOrderNo.localeCompare(b.purchaseOrderNo);
+
 export const expectedSuppliersOf = (orders: readonly ExpectedOrder[]): ExpectedSupplier[] => {
   const groups = new Map<number, ExpectedOrder[]>();
 
@@ -40,10 +52,13 @@ export const expectedSuppliersOf = (orders: readonly ExpectedOrder[]): ExpectedS
   return [...groups].map(([supplierId, grouped]) => ({
     supplierId,
     supplierName: grouped[0]?.supplierName ?? '',
-    orders: grouped.map(({ purchaseOrderId, purchaseOrderNo }) => ({
-      purchaseOrderId,
-      purchaseOrderNo,
-    })),
+    orders: grouped
+      .map(({ purchaseOrderId, purchaseOrderNo, expectedReceiptDate }) => ({
+        purchaseOrderId,
+        purchaseOrderNo,
+        due: expectedReceiptDate ?? null,
+      }))
+      .sort(byDue),
     dues: [
       ...new Set(
         grouped.flatMap((order) =>

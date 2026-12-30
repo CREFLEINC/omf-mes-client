@@ -50,8 +50,8 @@ describe('입하 예정 공급사', () => {
         supplierId: 1,
         supplierName: '공급사 1',
         orders: [
-          { purchaseOrderId: 11, purchaseOrderNo: 'PO-11' },
-          { purchaseOrderId: 13, purchaseOrderNo: 'PO-13' },
+          { purchaseOrderId: 13, purchaseOrderNo: 'PO-13', due: '2026-12-16' },
+          { purchaseOrderId: 11, purchaseOrderNo: 'PO-11', due: '2026-12-23' },
         ],
         dues: ['2026-12-16', '2026-12-23'],
         remaining: { qty: 150, uomCode: 'EA' },

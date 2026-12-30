@@ -211,6 +211,41 @@ describe('입하 화면의 입하 예정', () => {
     ]);
   });
 
+  it('발주가 셋 이상이면 건수만 보이고, 누르면 납기가 빠른 순서로 펼쳐진다', async () => {
+    const user = userEvent.setup();
+    mount({
+      overdue: [
+        order(1, { expectedReceiptDate: '2026-12-05' }),
+        order(2, { expectedReceiptDate: '2026-11-20' }),
+        order(3, { expectedReceiptDate: '2026-12-01' }),
+      ],
+      linePages: [[lineOf(8601, 600)]],
+    });
+    await openExpected(user);
+    await user.click(await screen.findByRole('button', { name: e.open('합성 공급사 가') }));
+
+    const card = await screen.findByRole('region', { name: '합성 공급사 가' });
+    const toggle = within(card).getByRole('button', {
+      name: `${e.head.orders} ${e.orderCount(3)}`,
+    });
+    expect(card).not.toHaveTextContent('SYN-PO-1');
+
+    await user.click(toggle);
+    expect(
+      within(card)
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => [...row.children].map((cell) => cell.textContent)),
+    ).toEqual([
+      ['26-11-20', 'SYN-PO-2'],
+      ['26-12-01', 'SYN-PO-3'],
+      ['26-12-05', 'SYN-PO-1'],
+    ]);
+
+    await user.click(toggle);
+    expect(card).not.toHaveTextContent('SYN-PO-1');
+  });
+
   it('공급사를 누르면 여러 발주의 남은 품목을 합쳐 보이고, 뒤로 가기는 목록, 입하 화면 순서로 돌아간다', async () => {
     const user = userEvent.setup();
     const { askedLines } = mount({
