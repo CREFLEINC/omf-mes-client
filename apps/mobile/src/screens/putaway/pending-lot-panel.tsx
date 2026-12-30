@@ -462,7 +462,7 @@ export const PendingLotPanel = ({
         title: d.verdict.UNDESIGNATED,
         details: [
           ...placeLinesOf(verdict),
-          verdict.designationAddable ? d.addsDesignation(lot.itemCode) : null,
+          verdict.designationAddable ? d.addsDesignationHere : null,
         ],
       };
     }

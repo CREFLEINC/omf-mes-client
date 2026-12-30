@@ -682,3 +682,8 @@
   color: var(--on-surface-muted);
   font-size: 12px;
 }
+
+.putaway__task-wrap .work-card__status-text > span + span {
+  font-size: 14px;
+  line-height: 20px;
+}

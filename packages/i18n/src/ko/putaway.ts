@@ -188,6 +188,7 @@ export const putaway = {
       NORMAL_LOT_IN_DEFECT_WAREHOUSE: '정상 LOT 은 불량창고에 적치할 수 없습니다',
       RESTRICTED_LOCATION: '이 위치는 지정 품목만 적치할 수 있습니다',
     },
+    addsDesignationHere: '적치하면 이 위치가 지정 위치로 추가됩니다',
     addsDesignation: (itemCode: string) =>
       `적치하면 이 위치가 ${itemCode}의 지정 위치로 추가됩니다`,
     notYetRecorded: '아직 적치하지 않았습니다.',

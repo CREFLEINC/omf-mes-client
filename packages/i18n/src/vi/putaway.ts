@@ -192,6 +192,7 @@ export const putaway: Translated<typeof ko.putaway> = {
       NORMAL_LOT_IN_DEFECT_WAREHOUSE: 'LOT bình thường không được để ở kho hàng lỗi',
       RESTRICTED_LOCATION: 'Vị trí này chỉ nhận mặt hàng chỉ định',
     },
+    addsDesignationHere: 'Cất vào đây thì vị trí này sẽ được thêm làm vị trí chỉ định',
     addsDesignation: (itemCode: string) =>
       `Khi cất, ${itemCode} sẽ được thêm vào mặt hàng lưu trữ của vị trí này`,
     notYetRecorded: 'Chưa ghi nhận.',

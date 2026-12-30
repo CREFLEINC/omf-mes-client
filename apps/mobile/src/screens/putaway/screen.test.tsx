@@ -2033,7 +2033,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
 
     expect(await screen.findByText(messages.putaway.direct.verdict.UNDESIGNATED)).toBeTruthy();
     expect(screen.getByText('WH01-B02-01')).toBeTruthy();
-    expect(screen.getByText(messages.putaway.direct.addsDesignation('RM-1001'))).toBeTruthy();
+    expect(screen.getByText(messages.putaway.direct.addsDesignationHere)).toBeTruthy();
     expect(screen.getByRole('button', { name: '이 위치에 적치' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '취소' })).toBeTruthy();
     expect(screen.queryByText(messages.putaway.direct.notYetRecorded)).toBeNull();
@@ -2048,7 +2048,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     scan('WH01-SYS-WHOLE');
 
     expect(await screen.findByText(messages.putaway.direct.verdict.UNDESIGNATED)).toBeTruthy();
-    expect(screen.queryByText(messages.putaway.direct.addsDesignation('RM-1001'))).toBeNull();
+    expect(screen.queryByText(messages.putaway.direct.addsDesignationHere)).toBeNull();
     expect(screen.getByRole('button', { name: '이 위치에 적치' })).toBeTruthy();
   });
 
