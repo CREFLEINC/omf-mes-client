@@ -30,15 +30,6 @@ export interface BagGroup {
 export const bagKeyOf = (pickingLineId: number, lotId: number): string =>
   `${String(pickingLineId)}:${String(lotId)}`;
 
-export const isBagMode = (lines: readonly PickingLine[]): boolean =>
-  lines.length > 0 && lines.every((line) => line.pickedLots !== undefined);
-
-export const needsBagCheck = (bags: readonly Bag[]): boolean =>
-  bags.some((bag) => bag.lot.splitFromLot !== null);
-
-export const wholeLotKeysOf = (bags: readonly Bag[]): string[] =>
-  bags.filter((bag) => bag.lot.splitFromLot === null).map((bag) => bag.key);
-
 const ISSUE_PATH = '/logistics/goods-issues';
 
 const UNPICK_PATH = /\/logistics\/picking-orders\/(\d+)\/lines\/(\d+):unpick-lots$/;
@@ -100,8 +91,8 @@ export const bagGroupsOf = (bags: readonly Bag[]): BagGroup[] => {
 };
 
 export type BagScan =
-  | { kind: 'ok'; bag: Bag }
-  | { kind: 'again'; bag: Bag }
+  | { kind: 'ok'; bags: Bag[] }
+  | { kind: 'again' }
   | { kind: 'issued' }
   | { kind: 'box' }
   | { kind: 'other' };
@@ -112,9 +103,10 @@ export const scanBagOf = (
   open: readonly Bag[],
   scanned: ReadonlySet<string>,
 ): BagScan => {
-  const bag = open.find((each) => each.lot.lotNo === code);
+  const bags = open.filter((each) => each.lot.lotNo === code);
 
-  if (bag !== undefined) return scanned.has(bag.key) ? { kind: 'again', bag } : { kind: 'ok', bag };
+  if (bags.length > 0)
+    return bags.every((bag) => scanned.has(bag.key)) ? { kind: 'again' } : { kind: 'ok', bags };
 
   const picked = lines.flatMap((line) => line.pickedLots ?? []);
 

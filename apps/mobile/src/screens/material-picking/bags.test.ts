@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   bagGroupsOf,
-  isBagMode,
   keepOpen,
   openBagsOf,
   pendingIssueKeysOf,
@@ -41,20 +40,9 @@ const line = (pickingLineId: number, pickedLots: PickedLot[] = []): PickingLine 
   lotRemainingQty: 925,
 });
 
-const oldServerLine = (pickingLineId: number): PickingLine => {
-  const { pickedLots: _dropped, ...rest } = line(pickingLineId);
-  return rest as PickingLine;
-};
-
 const order = { pickingOrderId: 7, pickingOrderNo: 'PK-7', warehouseId: 11 } as PickingOrder;
 
 describe('봉지', () => {
-  it('모든 라인이 집은 LOT 목록을 받아야 봉지 확인으로 간다', () => {
-    expect(isBagMode([line(41, [])])).toBe(true);
-    expect(isBagMode([line(41, []), oldServerLine(42)])).toBe(false);
-    expect(isBagMode([])).toBe(false);
-  });
-
   it('다 나간 봉지와 전송 대기 출고에 실린 봉지는 낼 봉지에서 뺀다', () => {
     const lines = [line(41, [lot(1), lot(2, { issuedQty: 25 }), lot(3)])];
     const pending = pendingIssueKeysOf(
@@ -101,7 +89,36 @@ describe('봉지', () => {
     const found = scanBagOf(box, lines, open, new Set());
 
     expect(found.kind).toBe('ok');
-    expect(found.kind === 'ok' ? found.bag.qty : 0).toBe(40);
+    expect(found.kind === 'ok' ? found.bags[0]?.qty : 0).toBe(40);
+  });
+
+  it('같은 LOT을 두 줄에서 집었으면 라벨 한 장으로 함께 확인한다', () => {
+    const box = 'BOX|1000|261218|100019|0001';
+    const whole = lot(1, { lotNo: box, splitFromLot: null });
+    const lines = [line(41, [whole]), line(42, [whole])];
+    const open = openBagsOf(lines);
+    const found = scanBagOf(box, lines, open, new Set([open[0]!.key]));
+
+    expect(found.kind === 'ok' ? found.bags : []).toEqual(open);
+    expect(scanBagOf(box, lines, open, new Set(open.map((bag) => bag.key))).kind).toBe('again');
+  });
+
+  it('출고는 등록과 전기를 한 요청으로 보내고, 묶음일 때만 bundled 를 싣는다', () => {
+    const bags = openBagsOf([line(41, [lot(1)])]);
+    const bodyOf = (bundled: boolean) =>
+      toBagIssueDraft(order, bags, 'PRODUCTION', 'b', new Date(), '100027', bundled).body;
+
+    expect(bodyOf(false)).toMatchObject({
+      issueTypeCode: 'PRODUCTION',
+      sourceDocumentTypeCode: 'PICKING_ORDER',
+      sourceDocumentId: 7,
+      sourceWarehouseId: 11,
+      postImmediately: true,
+      sendToErp: true,
+    });
+    expect(bodyOf(false)).not.toHaveProperty('bundled');
+    expect(bodyOf(false)).not.toHaveProperty('destinationWarehouseId');
+    expect(bodyOf(true)).toMatchObject({ bundled: true });
   });
 
   it('출고 줄은 봉지 하나에 한 줄, 봉지 수량 전량과 봉지 위치를 싣는다', () => {

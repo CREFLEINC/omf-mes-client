@@ -2,7 +2,26 @@ import type { ko } from '../ko';
 import type { Translated } from './translated';
 
 export const materialPicking: Translated<typeof ko.materialPicking> = {
-  title: 'Xuất kho và lấy hàng vật tư',
+  title: 'Lấy hàng vật tư',
+  issueScreen: {
+    title: 'Xuất kho vật tư',
+    menuDescription: 'Quét nhãn đã dán để xuất kho vật tư',
+    waiting: (count: number) => `Chờ xuất kho ${String(count)} phiếu`,
+    request: (day: string | null, items: number) =>
+      day === null ? `Yêu cầu ${String(items)} mã` : `Yêu cầu ${day}, ${String(items)} mã`,
+    count: (count: number) => `${String(count)} gói`,
+    loading: 'Đang tải danh sách chờ xuất kho',
+    loadFailed: 'Không xác nhận được danh sách chờ xuất kho. Hãy kiểm tra kết nối.',
+    none: 'Không có gói nhỏ cần xuất kho',
+    checked: (item: string) => `Đã kiểm ${item}`.trim(),
+    notWaiting:
+      'Nhãn này không chờ xuất kho. Hãy kiểm tra đã lấy hàng chưa và có đúng nhãn mới dán không.',
+    several: (count: number) =>
+      `Có ${String(count)} yêu cầu chứa nhãn này. Hãy chọn yêu cầu cần xuất.`,
+    lookupFailed: 'Chưa kiểm tra được nhãn. Hãy kiểm tra kết nối rồi quét lại.',
+    sent: (what: string) => `Đã xuất kho ${what}`,
+    toList: 'Về danh sách xuất kho',
+  },
   record: {
     picked: 'Lấy hàng vật tư',
     issued: 'Xuất kho vật tư',
@@ -114,7 +133,6 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
       `${count} ${unit} + ${loose} ${uom}`.trimEnd(),
     looseOnly: (loose: string, uom: string) => `lẻ ${loose} ${uom}`.trimEnd(),
     qty: (qty: string, uom: string) => `${qty} ${uom}`.trimEnd(),
-    packagesWithQty: (packages: string, qty: string, uom: string) => `${packages} (${qty} ${uom})`,
     qtyWithPackages: (qty: string, uom: string, packages: string) => `${qty} ${uom} (${packages})`,
     enterInBase: (uom: string) => (uom === '' ? 'Nhập lẻ' : `Nhập theo ${uom}`),
     enterInPackage: (unit: string) => `Nhập theo ${unit}`,
@@ -124,9 +142,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
       notInteger: (unit: string) => `Số ${unit} phải nhập số nguyên`,
       overPlanned: (limit: string) => `Không được vượt quá yêu cầu còn lại ${limit}`,
     },
-    issuedLabel: 'Xuất kho',
     issuedTotal: 'Tổng',
-    lotLeft: 'Tồn kho còn lại của LOT',
   },
   unit: {
     missing: 'Chưa có quy cách đóng gói',
@@ -161,21 +177,12 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     stock: (qty: string) => `Tồn kho ${qty}`,
     cancel: 'Hủy',
   },
-  rest: {
-    title: 'Còn vật tư chưa lấy',
-    effect: 'Nếu xuất kho bây giờ, vật tư này vẫn còn trong yêu cầu.',
-    issue: 'Vẫn xuất kho',
-    keepPicking: 'Lấy tiếp',
-  },
   cart: {
     legend: 'Xe đẩy này',
     load: (loaded: string, capacity: string, uom: string) =>
       `Xe đẩy này ${loaded} / ${capacity} ${uom}`,
     order: (number: number, total: number) => `Xe thứ ${String(number)} / ${String(total)}`,
-    full: 'Đã lấy đủ một xe đẩy. Hãy xuất kho gộp rồi lấy hàng cho xe tiếp theo.',
-    left: 'Xe đẩy còn lại',
-    leftCount: (count: number, qty: string) => `${String(count)} xe (${qty})`,
-    next: 'Lấy hàng xe tiếp theo',
+    full: 'Đã lấy đủ một xe đẩy. Hãy xuất ở màn hình Xuất kho vật tư rồi lấy hàng cho xe tiếp theo.',
     overTitle: 'Đã lấy nhiều hơn một xe đẩy',
     overSize: (cart: string) => `(xe đẩy ${cart})`,
     overEffect:
@@ -191,6 +198,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     waiting: (count: number): string =>
       `Đang xử lý gói nhỏ trước. Số gói nhỏ chờ xử lý tiếp: ${String(count)}`,
     dropped: (lotNos: string): string => `Gói nhỏ chưa được nhận. Vui lòng quét lại: ${lotNos}`,
+    picked: 'Gói nhỏ này đã lấy rồi. Để xuất kho, hãy quét ở màn hình Xuất kho vật tư.',
     unsaved: 'Phải nhấn nút Ghi lấy hàng thì số lượng mới được ghi nhận.',
     emptyFill: {
       noStock: (lotNo: string): string =>
@@ -200,9 +208,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     },
   },
   pick: 'Ghi lấy hàng',
-  reviewChanged: 'Danh sách xuất kho đã thay đổi',
   reviewFailed: 'Không thể kiểm tra dữ liệu xuất kho mới nhất. Kiểm tra kết nối rồi xác nhận lại.',
-  reviewAgain: 'Kiểm tra vật tư và số lượng đã thay đổi rồi nhấn xác nhận xuất kho lần nữa.',
   submit: 'Xác nhận xuất kho',
   submitBundle: 'Xuất kho gộp',
   partialNote:
@@ -224,6 +230,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     },
   },
   saveFailed: 'Không lưu được trên máy này. Hãy kiểm tra dung lượng rồi thử lại.',
+  allPicked: 'Đã lấy đủ. Hãy dán nhãn rồi quét ở màn hình Xuất kho vật tư.',
   allIssued: 'Lệnh này không còn gì để xuất kho.',
   allPickedNoStock: 'Vật tư còn lại đã hết tồn kho.',
   issueQueued: 'Việc xuất kho của lệnh này đã đang chờ gửi. Sẽ gửi khi có kết nối.',
@@ -244,8 +251,6 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
   queued: {
     title: 'Đã đưa việc xuất kho vào hàng chờ gửi',
     description: 'Sẽ gửi khi có kết nối. Chưa phải là đã xác nhận, gửi xong vẫn có thể bị trả lại.',
-    split:
-      'Dòng xuất kho một phần sẽ sinh gói nhỏ sau khi gửi xong. Sau khi gửi xong, hãy in nhãn gói nhỏ tại POP.',
     bundleLabels: (count: number): string =>
       `Sau khi gửi xong, hãy in ${String(count)} nhãn gộp tại POP và dán lên xe đẩy.`,
   },
@@ -280,25 +285,18 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     progress: (done: number, total: number) => `${String(done)} / ${String(total)}`,
     count: (count: number) => `${String(count)} gói nhỏ`,
     chip: (lot: string, scanned: boolean) => `${lot} ${scanned ? 'đã kiểm' : 'chưa kiểm'}`,
-    scanned: 'Đã kiểm gói nhỏ',
     again: 'Gói nhỏ này đã kiểm rồi',
     issued: 'Gói nhỏ này đã xuất rồi',
     box: 'Vật tư này đã chia thành gói nhỏ. Hãy quét nhãn dán trên gói nhỏ.',
     other: 'Gói nhỏ này không có trong danh sách xuất. Hãy kiểm tra lại nhãn.',
-    issue: (count: number) => `Xác nhận xuất ${String(count)} gói nhỏ`,
-    issueNone: 'Xác nhận xuất',
+    issue: (count: number) => `Xuất ${String(count)} gói nhỏ`,
+    issueNone: 'Xuất kho',
     issueHint: 'Chỉ xuất các gói nhỏ đã quét',
-    partialTitle: (count: number) => `${String(count)} gói nhỏ sẽ không xuất lần này`,
-    partialBody: (count: number) => `Chỉ xuất ${String(count)} gói nhỏ đã quét.`,
-    partialLeft: 'Gói nhỏ còn lại vẫn ở trạng thái đã lấy, lần sau quét rồi xuất.',
-    keepScanning: 'Quét tiếp',
-    issueOnly: (count: number) => `Chỉ xuất ${String(count)} gói nhỏ`,
-    changed: 'Danh sách gói nhỏ đã thay đổi. Hãy kiểm tra rồi bấm xác nhận xuất lại.',
+    changed: 'Danh sách gói nhỏ đã thay đổi. Hãy kiểm tra rồi bấm xuất kho lại.',
     back: 'Về lấy hàng',
     more: 'Thao tác khác',
     moreTitle: 'Chọn thao tác khác',
     bundleNote: (count: number) => `Xuất ${String(count)} gói nhỏ đã quét với nhãn gộp`,
-    plainNote: 'Xuất không dùng nhãn gộp',
     fixNote: 'Chọn và bỏ các gói nhỏ',
     fix: 'Sửa số gói nhỏ',
     fixHint: 'Chọn gói nhỏ cần bỏ',
@@ -318,7 +316,6 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     fixQueued: 'Đã lưu lần bớt gói nhỏ vào hàng chờ gửi. Sau khi gửi mới kiểm gói nhỏ được.',
     fixRejected: 'Không gửi được lần bớt gói nhỏ. Hãy xem lý do trong nhật ký gửi lỗi.',
     sent: (count: number) => `Đã xuất ${String(count)} gói nhỏ.`,
-    leftAfter: (count: number) => `Còn ${String(count)} gói nhỏ, lần sau quét rồi xuất.`,
   },
   scanPost: {
     open: 'Xuất trả hàng, xuất hủy',
@@ -432,6 +429,4 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     failed: 'Hãy thử lại sau ít phút.',
     unknown: 'Chưa xác nhận được đã hủy hay chưa. Hãy kết nối rồi nhấn lại.',
   },
-  continueOrder: 'Tiếp tục yêu cầu này',
-  another: 'Lệnh tiếp theo',
 };

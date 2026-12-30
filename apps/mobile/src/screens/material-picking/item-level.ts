@@ -123,20 +123,6 @@ export const pickableRestOf = (rows: readonly ItemRow[]): { row: ItemRow; qty: n
     .map((row) => ({ row, qty: tidy(row.remaining - row.noStock) }))
     .filter((rest) => rest.qty > 0);
 
-export const pickedLineIdOf = (
-  response: unknown,
-  lotId: number,
-  locationId: number,
-): number | null => {
-  const lines = (response as { lines?: unknown } | null | undefined)?.lines;
-  if (!Array.isArray(lines)) return null;
-  const found = (lines as { pickingLineId: number; lotId: number; locationId: number }[]).find(
-    (each) => each.lotId === lotId && each.locationId === locationId,
-  );
-
-  return found?.pickingLineId ?? null;
-};
-
 export const toItemPickDraft = (
   order: PickingOrder,
   target: PickTarget,

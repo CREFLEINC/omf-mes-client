@@ -75,8 +75,7 @@ export const handoverAlertSettings = {
     },
     MATERIAL_PICKING_REQUESTED: {
       when: '출고 요청이 배포되어 피킹 요청이 생성되면 알립니다(출고 작업일 00:00 또는 즉시). 피킹 요청마다 발송합니다.',
-      // ui-check-ignore: C-13 메뉴 이름 「자재 출고·피킹」 그대로
-      where: '모바일 PDA › 창고 › 자재 출고·피킹',
+      where: '모바일 PDA › 창고 › 자재 피킹',
     },
     STOCK_TRANSFER_ARRIVAL_PENDING: {
       when: '재고 이동이 반출되면 도착 창고가 있는 공장의 수신자에게 알립니다.',

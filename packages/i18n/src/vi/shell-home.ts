@@ -12,7 +12,7 @@ export const shellHome: Translated<typeof ko.shellHome> = {
     putawayHistory: 'Xem lại các lần cất hàng của tôi hoặc của thiết bị này theo ngày',
     stockTransfer: 'Chuyển tồn kho sang kho khác · Quét khi đến nơi',
     locationMove: 'Đổi vị trí vật tư trong kho này',
-    materialPicking: 'Xuất kho vật tư, bổ sung kho sản xuất',
+    materialPicking: 'Lấy vật tư theo yêu cầu và ghi nhận',
     physicalCount: 'Đếm và ghi nhận hàng thực tế tại vị trí',
     stockInquiry: 'Tra cứu tồn kho theo mặt hàng · LOT của kho này',
     shopfloorReceipt: 'Nhận vật tư vào kho sản xuất',
