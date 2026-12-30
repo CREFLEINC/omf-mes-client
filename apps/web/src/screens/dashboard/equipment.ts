@@ -119,7 +119,13 @@ export interface EquipmentGroup {
   cells: EquipmentCell[];
 }
 
-const nameOf = (item: EquipmentItemView): string => item.equipmentName.trim() || item.equipmentCode;
+export const equipmentNameOf = (item: EquipmentItemView): string =>
+  item.equipmentName.trim() || item.equipmentCode;
+
+export const extraTypeOf = (item: EquipmentItemView): string | null =>
+  item.tonnage === null || item.tonnage === '' || equipmentNameOf(item).includes(item.tonnage)
+    ? null
+    : item.tonnage;
 
 const sharedPrefixOf = (names: readonly string[]): string => {
   const [first = ''] = names;
@@ -138,13 +144,13 @@ export const toEquipmentGroups = (items: readonly EquipmentItemView[]): Equipmen
   return [...byType.entries()]
     .sort(([, a], [, b]) => b.length - a.length)
     .map(([key, members]) => {
-      const prefix = sharedPrefixOf(members.map(nameOf));
+      const prefix = sharedPrefixOf(members.map(equipmentNameOf));
 
       return {
         key,
         name: key === '' ? null : key,
         cells: members
-          .map((item) => ({ item, label: nameOf(item).slice(prefix.length).trim() }))
+          .map((item) => ({ item, label: equipmentNameOf(item).slice(prefix.length).trim() }))
           .sort(
             (a, b) =>
               codeCollator.compare(a.label, b.label) ||

@@ -15,6 +15,8 @@ import { InfoTip } from '../../patterns/info-tip';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import {
   EQUIPMENT_STATUS_ORDER,
+  equipmentNameOf,
+  extraTypeOf,
   toEquipmentGroups,
   toStoppedItems,
   type EquipmentCell,
@@ -127,7 +129,7 @@ const EquipmentCellButton = ({
         onOpen(item);
       }}
       {...pointerFocusProps(pointerInput)}
-      aria-label={`${t.openDetail(item.equipmentName || item.equipmentCode)} ${t.status[item.statusCode]}`}
+      aria-label={`${t.openDetail(equipmentNameOf(item))} ${t.status[item.statusCode]}`}
       title={tileTitleOf(item)}
     >
       {label}
@@ -608,14 +610,16 @@ const StoppedMoreDialog = ({
                 type="button"
                 className="dash-more-row"
                 {...pointerFocusProps(pointerInput)}
-                aria-label={`${t.openDetail(item.equipmentCode)} · ${describeReason(item)} · ${formatElapsed(item.elapsedMinutes)}`}
+                aria-label={`${t.openDetail(equipmentNameOf(item))} · ${describeReason(item)} · ${formatElapsed(item.elapsedMinutes)}`}
                 onClick={() => {
                   onOpenRow(item);
                 }}
               >
                 <span className="dash-more-name">
-                  <span className="dash-more-code">{item.equipmentCode}</span>
-                  {item.tonnage !== null && <span className="dash-more-type">{item.tonnage}</span>}
+                  <span className="dash-more-code">{equipmentNameOf(item)}</span>
+                  {extraTypeOf(item) !== null && (
+                    <span className="dash-more-type">{extraTypeOf(item)}</span>
+                  )}
                 </span>
                 <span
                   className={
@@ -690,16 +694,16 @@ export const StoppedPanel = (props: EquipmentPanelProps) => {
                           type="button"
                           className="dash-stopped-button"
                           {...pointerFocusProps(pointerInput)}
-                          aria-label={`${t.openDetail(item.equipmentCode)} · ${describeReason(item)} · ${formatElapsed(item.elapsedMinutes)}`}
+                          aria-label={`${t.openDetail(equipmentNameOf(item))} · ${describeReason(item)} · ${formatElapsed(item.elapsedMinutes)}`}
                           onClick={() => {
                             openTile(item);
                           }}
                         >
-                          <span className="dash-stopped-code">{item.equipmentCode}</span>
+                          <span className="dash-stopped-code">{equipmentNameOf(item)}</span>
                           <span className="dash-stopped-meta">
-                            {item.tonnage !== null && item.tonnage !== '' && (
+                            {extraTypeOf(item) !== null && (
                               <>
-                                <span className="dash-stopped-type">{item.tonnage}</span>
+                                <span className="dash-stopped-type">{extraTypeOf(item)}</span>
                                 {' · '}
                               </>
                             )}
