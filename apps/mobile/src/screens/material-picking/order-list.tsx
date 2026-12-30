@@ -150,7 +150,7 @@ const OrderTable = ({ orders, noStock = false, onChoose }: OrderTableProps) => {
         <colgroup>
           <col className="pick-table__col-no" />
           <col />
-          <col className="pick-table__col-to" />
+          <col className="pick-table__col-line" />
           <col className="pick-table__col-go" />
         </colgroup>
         {noStock ? null : (

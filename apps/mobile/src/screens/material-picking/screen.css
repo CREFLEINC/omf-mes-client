@@ -153,6 +153,10 @@
   width: 92px;
 }
 
+.pick-table__col-line {
+  width: 116px;
+}
+
 .pick-table__col-go {
   width: 24px;
 }
@@ -324,6 +328,8 @@
 .pick-table td.pick-table__to {
   overflow: hidden;
   color: var(--on-surface-variant);
+  font-size: 12px;
+  line-height: 16px;
   white-space: normal;
 }
 
