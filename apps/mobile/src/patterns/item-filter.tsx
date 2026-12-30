@@ -34,10 +34,16 @@ export const ItemSearch = ({
   term,
   onTerm,
   onScan,
+  label = t.label,
+  placeholder = t.placeholder,
+  autoFocus = true,
 }: {
   term: string;
   onTerm: (term: string) => void;
   onScan: (lotNo: string) => void;
+  label?: string;
+  placeholder?: string;
+  autoFocus?: boolean;
 }) => {
   const run = useRef({ before: '', at: Number.NEGATIVE_INFINITY });
 
@@ -60,13 +66,13 @@ export const ItemSearch = ({
 
   return (
     <SearchInput
-      aria-label={t.label}
-      placeholder={t.placeholder}
+      aria-label={label}
+      placeholder={placeholder}
       clearLabel={t.clear}
       size="lg"
       containerClassName="item-filter__search"
       fullWidth
-      autoFocus
+      autoFocus={autoFocus}
       enterKeyHint="search"
       value={term}
       onChange={(event) => {

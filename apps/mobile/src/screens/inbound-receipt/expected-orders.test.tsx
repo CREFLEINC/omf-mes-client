@@ -247,6 +247,28 @@ describe('입하 화면의 입하 예정', () => {
     expect(card).not.toHaveTextContent('SYN-PO-1');
   });
 
+  it('P/O가 많으면 번호로 찾는다', async () => {
+    const user = userEvent.setup();
+    mount({
+      today: [1, 2, 3, 4, 5, 16].map((id) => order(id)),
+      linePages: [[lineOf(8601, 600, 16)]],
+    });
+    await openExpected(user);
+    await user.click(await screen.findByRole('button', { name: e.open('합성 공급사 가') }));
+    const card = within(await screen.findByRole('region', { name: '합성 공급사 가' }));
+    await user.click(card.getByRole('button', { name: `${e.head.orders} ${e.orderCount(6)}` }));
+
+    const search = card.getByRole('searchbox', { name: e.orderSearch });
+    expect(search).not.toHaveFocus();
+    await user.type(search, 'po-16');
+    expect(card.getAllByRole('row')).toHaveLength(2);
+    expect(card.getByRole('button', { name: 'SYN-PO-16' })).toBeInTheDocument();
+
+    await user.clear(search);
+    await user.type(search, '99');
+    expect(card.getByText(e.orderNoMatch)).toBeInTheDocument();
+  });
+
   it('P/O를 누르면 그 P/O의 품목만 보이고, 다시 누르면 전체로 돌아간다', async () => {
     const user = userEvent.setup();
     mount({

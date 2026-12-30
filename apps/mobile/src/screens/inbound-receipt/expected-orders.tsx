@@ -41,47 +41,78 @@ interface OrderPick {
   onPick: (order: ExpectedOrderNo | null) => void;
 }
 
-const OrderTable = ({ id, orders, itemCounts, picked, onPick }: OrderPick & { id: string }) => (
-  <div id={id} className="receive-expected__orders-box">
-    <table className="receive-expected__orders-table" aria-label={t.head.orders}>
-      <thead>
-        <tr>
-          <th scope="col" className="receive-expected__orders-no">
-            {t.columns.no}
-          </th>
-          <th scope="col">{t.head.due}</th>
-          <th scope="col">{t.head.orders}</th>
-          <th scope="col">{t.head.itemCount}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {orders.map((order, index) => {
-          const isPicked = order.purchaseOrderId === picked?.purchaseOrderId;
+const ORDERS_IN_VIEW = 5;
 
-          return (
-            <tr key={order.purchaseOrderId} data-picked={isPicked || undefined}>
-              <td className="receive-expected__orders-no">{index + 1}</td>
-              <td>{order.due?.slice(2)}</td>
-              <td>
-                <button
-                  type="button"
-                  className="receive-expected__order"
-                  aria-pressed={isPicked}
-                  onClick={() => {
-                    onPick(isPicked ? null : order);
-                  }}
-                >
-                  {order.purchaseOrderNo}
-                </button>
-              </td>
-              <td>{itemCounts.get(order.purchaseOrderId)}</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
-  </div>
-);
+const OrderTable = ({
+  id,
+  orders,
+  itemCounts,
+  picked,
+  onPick,
+  onScan,
+}: OrderPick & { id: string; onScan: (lotNo: string) => void }) => {
+  const [term, setTerm] = useState('');
+  const wanted = term.trim().toLowerCase();
+  const found = orders.filter((order) => order.purchaseOrderNo.toLowerCase().includes(wanted));
+
+  return (
+    <div id={id} className="receive-expected__orders-panel">
+      {orders.length <= ORDERS_IN_VIEW ? null : (
+        <ItemSearch
+          label={t.orderSearch}
+          placeholder={t.orderSearch}
+          autoFocus={false}
+          term={term}
+          onTerm={setTerm}
+          onScan={onScan}
+        />
+      )}
+      {found.length === 0 ? (
+        <EmptyList compact text={t.orderNoMatch} />
+      ) : (
+        <div className="receive-expected__orders-box">
+          <table className="receive-expected__orders-table" aria-label={t.head.orders}>
+            <thead>
+              <tr>
+                <th scope="col" className="receive-expected__orders-no">
+                  {t.columns.no}
+                </th>
+                <th scope="col">{t.head.due}</th>
+                <th scope="col">{t.head.orders}</th>
+                <th scope="col">{t.head.itemCount}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {found.map((order, index) => {
+                const isPicked = order.purchaseOrderId === picked?.purchaseOrderId;
+
+                return (
+                  <tr key={order.purchaseOrderId} data-picked={isPicked || undefined}>
+                    <td className="receive-expected__orders-no">{index + 1}</td>
+                    <td>{order.due?.slice(2)}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="receive-expected__order"
+                        aria-pressed={isPicked}
+                        onClick={() => {
+                          onPick(isPicked ? null : order);
+                        }}
+                      >
+                        {order.purchaseOrderNo}
+                      </button>
+                    </td>
+                    <td>{itemCounts.get(order.purchaseOrderId)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+};
 
 const SupplierCard = ({
   supplier,
@@ -89,9 +120,11 @@ const SupplierCard = ({
   itemCounts,
   picked,
   onPick,
+  onScan,
 }: {
   supplier: ExpectedSupplier;
   warehouses: readonly string[];
+  onScan: (lotNo: string) => void;
 } & Omit<OrderPick, 'orders'>) => {
   const [open, setOpen] = useState(false);
   const listId = useId();
@@ -153,6 +186,7 @@ const SupplierCard = ({
           itemCounts={itemCounts}
           picked={picked}
           onPick={onPick}
+          onScan={onScan}
         />
       ) : null}
     </section>
@@ -306,6 +340,7 @@ const SupplierItems = ({
         itemCounts={itemCountsOf(loaded)}
         picked={picked}
         onPick={setPicked}
+        onScan={onScan}
       />
       <section className="receive-expected__part" aria-label={t.items}>
         <StickyListHead term={term}>

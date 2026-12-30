@@ -78,6 +78,8 @@ export const inboundReceipt = {
     head: { due: '납기', warehouse: '창고', orders: 'P/O', itemCount: '품목 수' },
     orderCount: (count: number) => `${String(count)}건`,
     allOrders: '전체 보기',
+    orderSearch: 'P/O 번호 검색',
+    orderNoMatch: '검색된 P/O가 없습니다',
     items: '입하할 품목',
     itemsLoading: '입하할 품목을 불러오는 중입니다',
     itemsLoadFailed: '입하할 품목을 불러오지 못했습니다',
