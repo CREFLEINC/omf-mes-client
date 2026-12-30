@@ -621,7 +621,7 @@ export const PendingLotPanel = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {lots.map((each, index) => (
+                  {[...lots].reverse().map((each, index) => (
                     <tr
                       key={each.lotId}
                       data-latest={each.lotId === addedId}
@@ -640,7 +640,7 @@ export const PendingLotPanel = ({
                           }}
                         />
                       </td>
-                      <td className="putaway-lots__no">{index + 1}</td>
+                      <td className="putaway-lots__no">{lots.length - index}</td>
                       <td
                         data-full-lot={each.lotNo}
                         data-long={isLongLotLabel(shortOf(each.lotNo))}
