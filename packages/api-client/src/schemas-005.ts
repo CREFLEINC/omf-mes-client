@@ -32,6 +32,7 @@ export type MaterialLotPurchaseOrderLine = Schemas['MaterialLotPurchaseOrderLine
 export type InboundLot = Schemas['InboundLot'];
 export type InboundLotDetail = Schemas['InboundLotDetail'];
 export type InboundLotMaterialLot = Schemas['InboundLotMaterialLot'];
+export type InboundLotBulkCloseItem = Schemas['InboundLotBulkCloseItem'];
 export type InboundLotClosed = Schemas['InboundLotClosed'];
 export type InboundLotListQuery = QueryOf<'/logistics/inbound-lots'>;
 export type InboundLotReopenReasonCode = NonNullable<InboundLot['reopenReasonCode']>;

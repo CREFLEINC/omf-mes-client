@@ -29440,6 +29440,81 @@ export interface paths {
     };
     trace?: never;
   };
+    "/logistics/inbound-lots:close-receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 입하 마감 — 여러 건
+         * @description PDA 「전체 마감」(사용자 결정 2026-12-30). 입하 LOT 하나를 마감하는 `/logistics/inbound-lots/{inboundLotId}:close-receipt` 와 같은 일을 여러 건에 한 번에 한다. 마감할 수 없는 입하 LOT 만 results[] 에 까닭을 싣고 나머지는 모두 마감한다 — 모두 마감할 수 없어도 200 이다. 마감할 수 있는 것들은 한 트랜잭션이라 서버 오류(5xx)가 나면 하나도 마감되지 않는다. 그때는 같은 Idempotency-Key 로 다시 보낸다. 같은 키로 다시 보내면 처음 결과를 그대로 돌려주므로, 실패한 입하 LOT 을 다시 마감할 때는 새 키로 보낸다. 근거: M-01-01 · M-01-03
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header: {
+                    /** @description 전 쓰기 API 필수. 같은 키로 다시 보내면 새 전표를 만들지 않는다. */
+                    "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                    /** @description MOBILE 단말(PDA M-01-01·M-01-03)에서는 필수(활성 작업자 사번 — 단말 공장). 계정 세션은 보내지 않는다 — 계정이 행위자다. */
+                    "X-Worker-No"?: string;
+                };
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["InboundLotBulkCloseReceipt"];
+                };
+            };
+            responses: {
+                /** @description 처리됨 — 건별 결과는 results[] */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InboundLotBulkClosed"];
+                    };
+                };
+                /** @description 검증 실패 — occurredAt 형식, 빈 목록, 한도 초과, 같은 입하 LOT 중복. 하나도 마감되지 않는다 */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다. 단말은 작업자가 없거나, 다른 공장이거나 없는 입하 LOT 이 하나라도 섞였다 */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description 권한 없음 — M-01-01 · M-01-03 중 하나가 필요하다 */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
   '/logistics/inbound-lots/{inboundLotId}:close-receipt': {
     parameters: {
       query?: never;
@@ -68450,6 +68525,49 @@ export interface components {
        */
       iqcRequestId: number | null;
     };
+        InboundLotBulkCloseReceipt: {
+            /**
+             * Format: date-time
+             * @description 마감 시각 — 모든 입하 LOT 에 같다. 공장 현지 날짜가 IQC 기준 버전·요청 번호의 날짜다
+             */
+            occurredAt: string;
+            /** @description 마감할 입하 LOT — 한 번에 1,000건까지(0.5초 안에 끝나는 크기 · 실측 2026-12-30). 같은 입하 LOT 을 두 번 실으면 400 */
+            inboundLots: {
+                /** Format: int64 */
+                inboundLotId: number;
+                /** @description 입하 LOT 의 versionNo — 다르면 그 건만 VERSION_CONFLICT */
+                versionNo: number;
+            }[];
+        };
+        /** @description 입하 LOT 하나의 마감 결과 */
+        InboundLotBulkCloseItem: {
+            /** Format: int64 */
+            inboundLotId: number;
+            /** @enum {boolean} */
+            closed: true;
+            /** @description 마감 뒤 versionNo */
+            versionNo: number;
+            /**
+             * Format: int64
+             * @description 검사 필요 품목이면 새 IQC 요청(REQUESTED), 아니면 생략 기록(SKIPPED) 요청
+             */
+            iqcRequestId: number;
+        } | {
+            /** Format: int64 */
+            inboundLotId: number;
+            /** @enum {boolean} */
+            closed: false;
+            error: {
+                /** @description VERSION_CONFLICT = 그사이 바뀜(다시 읽으면 풀림) · STATE_LOCKED = 입하 중이 아니거나 자재 관리 LOT 이 없음 · NOT_FOUND = 없는 입하 LOT(계정 세션만 — 단말은 요청 전체가 401) */
+                code: string;
+                /** @description 요청의 Accept-Language 첫 언어가 vi 이면 베트남어, 아니면 한국어 */
+                message: string;
+            };
+        };
+        InboundLotBulkClosed: {
+            /** @description 보낸 순서대로 한 건씩 */
+            results: components["schemas"]["InboundLotBulkCloseItem"][];
+        };
     InboundLotCloseReceipt: {
       /** @description 입하 LOT 의 versionNo — 다르면 409(다시 읽으면 풀림) */
       versionNo: number;

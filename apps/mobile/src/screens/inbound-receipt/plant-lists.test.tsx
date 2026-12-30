@@ -113,10 +113,18 @@ interface Options {
   details?: Record<number, InboundLotDetail>;
   reopenFail?: { status: number; body: unknown };
   closeFail?: { status: number; body: unknown };
-  closeRespond?: (id: number) => Response | undefined;
-  closeHold?: (id: number) => Promise<void> | undefined;
+  closeRefusal?: (id: number) => string | undefined;
+  closeHold?: Promise<void>;
   listFail?: boolean;
 }
+
+const closeIdsOf = (request: Sent | undefined): number[] =>
+  (request?.body as { inboundLots: { inboundLotId: number }[] }).inboundLots.map(
+    ({ inboundLotId }) => inboundLotId,
+  );
+
+const bulkCloses = (sent: readonly Sent[]): Sent[] =>
+  sent.filter((each) => each.path === '/logistics/inbound-lots:close-receipt');
 
 const mount = (options: Options = {}) => {
   const sent: Sent[] = [];
@@ -166,13 +174,28 @@ const mount = (options: Options = {}) => {
       },
     },
     {
+      match: (request) => path(request) === '/logistics/inbound-lots:close-receipt',
+      respond: async (request) => {
+        await record(request);
+        await options.closeHold;
+        const ids = closeIdsOf(sent.at(-1));
+
+        return jsonResponse({
+          results: ids.map((inboundLotId) => {
+            const code = options.closeRefusal?.(inboundLotId);
+
+            return code === undefined
+              ? { inboundLotId, closed: true, versionNo: 4, iqcRequestId: 7001 }
+              : { inboundLotId, closed: false, error: { code, message: '' } };
+          }),
+        });
+      },
+    },
+    {
       match: (request) => /:close-receipt$/u.test(path(request)),
       respond: async (request) => {
         await record(request);
         const id = Number(/(\d+):close-receipt$/u.exec(path(request))?.[1]);
-        await options.closeHold?.(id);
-        const responded = options.closeRespond?.(id);
-        if (responded !== undefined) return responded;
 
         return options.closeFail === undefined
           ? jsonResponse({ ...inboundLot(id, { statusCode: 'RECEIVED' }), iqcRequestId: null })
@@ -283,10 +306,9 @@ describe('다른 기기에서 입하 중인 품목', () => {
     await user.click(within(dialog).getByRole('button', { name: t.closeDialog.confirm }));
 
     expect(await screen.findByText(t.closeDialog.toastAll(2))).toBeInTheDocument();
-    expect(pathsOf(sent, ':close-receipt')).toEqual([
-      '/logistics/inbound-lots/4:close-receipt',
-      '/logistics/inbound-lots/3:close-receipt',
-    ]);
+    expect(bulkCloses(sent).map(closeIdsOf)).toEqual([[4, 3]]);
+    expect(bulkCloses(sent)[0]?.headers.get('X-Worker-No')).toBe('900028');
+    expect(bulkCloses(sent)[0]?.headers.get('Idempotency-Key')).not.toBeNull();
   });
 
   it('전체 마감 중 실패한 품목만 사유와 함께 남기고, 다시 시도는 그 품목만 보낸다', async () => {
@@ -298,19 +320,13 @@ describe('다른 기기에서 입하 중인 품목', () => {
     const { sent } = mount({
       closable: lots,
       details,
-      closeRespond: (id) => {
+      closeRefusal: (id) => {
         if (!failing) return undefined;
-        if (id === 4) return jsonResponse({ message: '' }, { status: 500 });
+        if (id === 4) return 'NOT_FOUND';
         if (id !== 5) return undefined;
         details[5] = detailOf(inboundLot(5, { itemCode: 'SYN-ITEM-5', statusCode: 'RECEIVED' }));
 
-        return jsonResponse(
-          {
-            errors: [{ scope: 'screen', code: 'VERSION_CONFLICT', message: '' }],
-            conflictCause: 'user',
-          },
-          { status: 409 },
-        );
+        return 'VERSION_CONFLICT';
       },
     });
 
@@ -323,19 +339,17 @@ describe('다른 기기에서 입하 중인 품목', () => {
       expect.stringContaining(`SYN-ITEM-5합성 품목 가${t.closeAll.reasons.closed}`),
       expect.stringContaining(`SYN-ITEM-4합성 품목 가${t.closeAll.reasons.failed}`),
     ]);
-    expect(pathsOf(sent, ':close-receipt')).toHaveLength(4);
+    expect(bulkCloses(sent)).toHaveLength(1);
 
     failing = false;
     await user.click(within(result).getByRole('button', { name: t.closeAll.retry }));
 
     expect(await screen.findByText(t.closeDialog.toastAll(3))).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(pathsOf(sent, ':close-receipt').slice(4)).toEqual([
-      '/logistics/inbound-lots/4:close-receipt',
-    ]);
+    expect(bulkCloses(sent).slice(1).map(closeIdsOf)).toEqual([[4]]);
   });
 
-  it('전체 마감 중에는 마감한 품목 수를 보이고 뒤로 가기로 닫히지 않는다', async () => {
+  it('전체 마감 중에는 마감하는 품목 수를 보이고 뒤로 가기로 닫히지 않는다', async () => {
     const user = userEvent.setup();
     let release: (() => void) | null = null;
     const held = new Promise<void>((resolve) => {
@@ -344,15 +358,14 @@ describe('다른 기기에서 입하 중인 품목', () => {
     scannedOnThisDevice([3, 4]);
     mount({
       closable: [inboundLot(3, { itemCode: 'SYN-ITEM-3' }), inboundLot(4)],
-      closeHold: (id) => (id === 3 ? held : undefined),
+      closeHold: held,
     });
 
     await user.click(await screen.findByRole('button', { name: t.close.all(2, 4) }));
     await user.click(await screen.findByRole('button', { name: t.closeDialog.confirm }));
 
     const progress = await screen.findByRole('dialog', { name: t.closeAll.progress });
-    await waitFor(() => expect(progress).toHaveTextContent('1 / 2품목'));
-    expect(progress).toHaveTextContent('SYN-ITEM-3');
+    expect(progress).toHaveTextContent('2 품목');
     act(() => {
       runBackStep();
     });

@@ -139,8 +139,7 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
   },
   closeAll: {
     progress: 'Đang chốt nhập hàng',
-    ofTotal: (total: number) => `/ ${total} mặt hàng`,
-    progressText: (done: number, total: number) => `Đã chốt ${done} trong ${total} mặt hàng`,
+    items: 'mặt hàng',
     closed: (count: number) => `Đã chốt ${count} mặt hàng`,
     noneClosed: 'Không chốt được nhập hàng',
     failed: 'Mặt hàng chưa chốt được',

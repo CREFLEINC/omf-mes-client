@@ -328,6 +328,27 @@ const createServer = (options: ServerOptions = {}) => {
       },
     },
     {
+      match: (request) => new URL(request.url).pathname === '/logistics/inbound-lots:close-receipt',
+      respond: async (request) => {
+        const entry = await record(request);
+        const { inboundLots } = entry.body as { inboundLots: { inboundLotId: number }[] };
+
+        return jsonResponse({
+          results: inboundLots.map(({ inboundLotId }) => {
+            const found = detailOf(inboundLotId);
+
+            if (found === undefined) {
+              return { inboundLotId, closed: false, error: { code: 'NOT_FOUND', message: '' } };
+            }
+            found.statusCode = 'RECEIVED';
+            found.versionNo += 1;
+
+            return { inboundLotId, closed: true, versionNo: found.versionNo, iqcRequestId: 7001 };
+          }),
+        });
+      },
+    },
+    {
       match: (request) => /:close-receipt$/u.test(new URL(request.url).pathname),
       respond: async (request) => {
         const entry = await record(request);
@@ -936,7 +957,7 @@ describe('US2-2 입하 마감', () => {
     await user.click(within(dialog).getByRole('button', { name: t.closeDialog.confirm }));
 
     expect(await screen.findByText(t.closeDialog.toastAll(2))).toBeInTheDocument();
-    expect(server.sent.filter((each) => each.path.endsWith(':close-receipt'))).toHaveLength(2);
+    expect(server.sent.filter((each) => each.path.endsWith(':close-receipt'))).toHaveLength(1);
     await waitFor(() => expect(tally()).toHaveTextContent(t.tally.emptyOpen));
     expect(screen.queryByRole('button', { name: /^전체 마감/u })).toBeNull();
 
