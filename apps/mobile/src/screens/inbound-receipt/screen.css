@@ -405,12 +405,12 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0 var(--space-1, 4px);
-  font-weight: 700;
+  font-size: 12px;
+  line-height: 1.35;
 }
 
 .receive-tally__name {
   overflow: hidden;
-  color: var(--on-surface-variant);
   font-size: 12px;
   line-height: 1.35;
   text-overflow: ellipsis;

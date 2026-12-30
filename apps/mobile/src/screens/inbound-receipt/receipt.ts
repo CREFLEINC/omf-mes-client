@@ -162,6 +162,12 @@ export const rejectionCodeOf = (error: ApiError): InboundLotReceiveRejectionCode
   return REJECTION_CODES.find((each) => each === code) ?? null;
 };
 
+export const isNotBoxLabel = (lotNo: string, error: ApiError): boolean =>
+  rejectionCodeOf(error) === 'NOT_MATERIAL_LOT' ||
+  (error.kind === 'validation' &&
+    error.errors.some((item) => item.field === 'lots.0.lotNo') &&
+    parseMaterialLotNo(lotNo) === null);
+
 export const fullyReceivedOrderOf = (error: ApiError): string | null =>
   (error.kind === 'stateLocked' ? error.rejectedLots?.[0]?.purchaseOrderNo : null) ?? null;
 

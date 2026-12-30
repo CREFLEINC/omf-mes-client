@@ -5,7 +5,6 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 import { Button } from '../../patterns/button';
 import { DateTimeLines } from '../../patterns/date-time-lines';
-import { FitName } from '../../patterns/fit-name';
 import { receivingOverQty } from '../../patterns/po-over';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { lotCountOf, type Board } from './board';
@@ -117,13 +116,7 @@ const TallyTable = ({
                       </span>
                     ) : null}
                   </span>
-                  <FitName
-                    className="receive-tally__name"
-                    text={lot.itemName}
-                    min={7}
-                    lines={1}
-                    whole
-                  />
+                  <span className="receive-tally__name">{lot.itemName}</span>
                 </button>
               </td>
               <td className="receive-tally__num receive-tally__count">{lot.lotCount}</td>

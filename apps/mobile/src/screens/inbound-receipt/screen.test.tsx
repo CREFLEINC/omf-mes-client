@@ -151,6 +151,21 @@ const createServer = (options: ServerOptions = {}) => {
             { status: 409 },
           );
         }
+        if (lotNo.split('|').length !== 5) {
+          return new Response(
+            JSON.stringify({
+              errors: [
+                {
+                  scope: 'field',
+                  field: 'lots.0.lotNo',
+                  code: 'INVALID',
+                  message: '서버 형식 오류 문구',
+                },
+              ],
+            }),
+            { status: 400, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
         if (options.notMaterial?.includes(lotNo) === true) {
           return rejectReceive(lotNo, 'NOT_MATERIAL_LOT', '자재 관리 LOT 이 아닙니다.');
         }
@@ -690,6 +705,15 @@ describe('US2-1 스캔마다 바로 등록', () => {
     await scan(B(5));
 
     expect(await screen.findByText(t.reject.notMaterialLot)).toBeInTheDocument();
+  });
+
+  it('형식이 다른 바코드도 서버 문구 대신 박스 라벨이 아니라고 알린다', async () => {
+    mount(createServer());
+
+    await scan('WRONG-LABEL-123');
+
+    expect(await screen.findByText(t.reject.notMaterialLot)).toBeInTheDocument();
+    expect(screen.queryByText('서버 형식 오류 문구')).toBeNull();
   });
 
   it('G1 이미 입하된 라벨 — 서버가 상태를 주면 이 화면에 없어도 「입하가 끝난 라벨」', async () => {

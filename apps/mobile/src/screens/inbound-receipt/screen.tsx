@@ -56,6 +56,7 @@ import {
   queuedLotNoOf,
   registeredInOf,
   fullyReceivedOrderOf,
+  isNotBoxLabel,
   rejectionCodeOf,
   registeredLotIdOf,
   serverMessageOf,
@@ -266,7 +267,7 @@ export const InboundReceiptScreen = () => {
         body: where === null ? null : t.reject.alreadyReceivedIn(where.receiving),
       };
     }
-    if (code === 'NOT_MATERIAL_LOT') {
+    if (isNotBoxLabel(lotNo, error)) {
       return { ...base, reason: t.reject.notMaterialLot, body: null };
     }
     if (code === 'PURCHASE_ORDER_FULLY_RECEIVED') {
