@@ -396,5 +396,6 @@ export const materialPicking = {
     failed: '잠시 뒤 다시 시도해 주세요.',
     unknown: '취소되었는지 확인하지 못했습니다. 연결한 뒤 다시 눌러 주세요.',
   },
+  continueOrder: '이 요청 이어서 하기',
   another: '다음 요청',
 } as const;

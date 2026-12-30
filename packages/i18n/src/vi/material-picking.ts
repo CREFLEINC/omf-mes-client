@@ -409,5 +409,6 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     failed: 'Hãy thử lại sau ít phút.',
     unknown: 'Chưa xác nhận được đã hủy hay chưa. Hãy kết nối rồi nhấn lại.',
   },
+  continueOrder: 'Tiếp tục yêu cầu này',
   another: 'Lệnh tiếp theo',
 };

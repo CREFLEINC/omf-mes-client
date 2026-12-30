@@ -1329,6 +1329,7 @@ describe('자재 출고·피킹 화면', () => {
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
     await screen.findByText(/출고 완료$/);
 
+    await backToOrders();
     await chooseOrder(user);
 
     await waitFor(() =>
@@ -1690,7 +1691,6 @@ describe('자재 출고·피킹 화면', () => {
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
     await screen.findByText(/출고 완료$/);
 
-    await chooseOrder(user);
     await waitFor(() => {
       expect(within(screen.getByRole('table')).getByText('50/200')).toBeTruthy();
     });
@@ -2710,6 +2710,21 @@ describe('소포장 확인', () => {
     ]);
     expect(await screen.findByText(/소포장 2개를 출고했습니다/)).toBeTruthy();
     expect(screen.getByText(/남은 소포장 1개는 다음에 스캔해서 출고해 주세요/)).toBeTruthy();
+    expect(await screen.findByRole('button', { name: '소포장 확인' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /PK-2026-000077/ })).toBeNull();
+  });
+
+  it('요청 목록에 다녀와도 스캔한 소포장을 기억한다', async () => {
+    const user = userEvent.setup();
+    mount({ lines: [bagLine([bag(1), bag(2), bag(3)])] });
+    await openCheck(user);
+    await scanCode(user, `${LOT_NO}-S1`);
+    await screen.findByRole('button', { name: '출고 확정 소포장 1개' });
+
+    await backToOrders();
+    await openCheck(user);
+
+    expect(await screen.findByRole('button', { name: '출고 확정 소포장 1개' })).toBeTruthy();
   });
 
   it('모두 스캔하면 묻지 않고 출고한다', async () => {

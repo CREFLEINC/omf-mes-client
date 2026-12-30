@@ -101,6 +101,7 @@ import {
   type Bag,
 } from './bags';
 import { IssueCancelPanel } from './issue-cancel-panel';
+import { useScannedBags } from './scanned-bags';
 import { ScanPostEntry, ScanPostPanel } from './scan-post-panel';
 import { useLinePackages, useStockPackages } from './line-packages';
 import { destinationOf } from './order-groups';
@@ -219,7 +220,7 @@ export const MaterialPickingScreen = () => {
   const [scanSeq, setScanSeq] = useState(0);
   const [unpickItemKey, setUnpickItemKey] = useState<string | null>(null);
   const [unpickKeys, setUnpickKeys] = useState<ReadonlySet<string>>(new Set());
-  const [scannedBags, setScannedBags] = useState<ReadonlySet<string>>(new Set());
+  const [scannedBags, setScannedBags] = useScannedBags(orderId, worker?.workerNo ?? null);
   const [fixing, setFixing] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [chosenBags, setChosenBags] = useState<ReadonlySet<string>>(new Set());
@@ -255,7 +256,6 @@ export const MaterialPickingScreen = () => {
   const clearOrderWork = () => {
     setReview(null);
     setChecking(false);
-    setScannedBags(new Set());
     setFixing(false);
     setChosenBags(new Set());
     setCheckNotice(null);
@@ -361,6 +361,7 @@ export const MaterialPickingScreen = () => {
   );
   const unpickedLines = unpickedLineCount(targets, queued);
   const pickableRest = itemLevel ? pickableRestOf(itemRows) : [];
+  const stillToPick = pickableRestOf(itemRows.filter((row) => row.state === 'open')).length > 0;
   const restToAsk = pickableRest.filter(({ row }) => cartSizeOf(row.target) === null);
   const carts = cartLoadsOf(itemRows, lines, alreadyIssued);
   const loadedCarts = carts.filter((each) => each.loaded > 0);
@@ -532,6 +533,7 @@ export const MaterialPickingScreen = () => {
   const scanField = useScanField({
     onScan: (value) => {
       const code = value.trim();
+      workResult.clear();
       if (unpickItemKey !== null || choosingPlace || restBundled !== null || cartOverOpen) {
         playErrorTone();
         return;
@@ -775,6 +777,7 @@ export const MaterialPickingScreen = () => {
     setEntryUnit(PACKAGE_UNIT);
   });
   useBackStep(orderId !== null && lineId === null && !checking, () => {
+    workResult.clear();
     setOrderId(null);
   });
   useBackStep(checking, () => {
@@ -848,7 +851,7 @@ export const MaterialPickingScreen = () => {
     setPickLog(null);
     setIssuedSummary([]);
     setChecking(false);
-    setScannedBags(new Set());
+    setScannedBags(() => new Set());
     setFixing(false);
     setChosenBags(new Set());
     setBagNotice(null);
@@ -863,7 +866,7 @@ export const MaterialPickingScreen = () => {
     resetWork();
   };
 
-  const startNextCart = () => {
+  const continueOrder = () => {
     clearOrderWork();
     resetWork();
   };
@@ -878,7 +881,9 @@ export const MaterialPickingScreen = () => {
     setReview(null);
     setBagNotice(null);
     setCheckNotice(null);
-    setScannedBags((prev) => new Set([...prev, ...wholeLotKeysOf(openBags)]));
+    setScannedBags(
+      (prev) => new Set([...keepOpen(prev, openBags).kept, ...wholeLotKeysOf(openBags)]),
+    );
     setChecking(true);
     scanField.focus({ preventScroll: true });
   };
@@ -902,7 +907,12 @@ export const MaterialPickingScreen = () => {
     settled: 'sent' | 'queued',
     issued: ReturnType<typeof issuedLinesOf>,
     source: readonly PickingLine[],
-    facts: { issueNo: string | null; lotsToHandle: boolean; entered: string | null },
+    facts: {
+      issueNo: string | null;
+      lotsToHandle: boolean;
+      entered: string | null;
+      bagsLeft: number;
+    },
   ) => {
     if (facts.lotsToHandle) {
       setCartsIssued(
@@ -935,7 +945,8 @@ export const MaterialPickingScreen = () => {
       })),
     );
 
-    restart();
+    if (settled === 'sent' && (stillToPick || facts.bagsLeft > 0)) continueOrder();
+    else restart();
     workResult.show(
       settled === 'queued'
         ? waitingNotice(what, [t.queued.description, facts.entered].filter(Boolean).join(' '))
@@ -993,7 +1004,7 @@ export const MaterialPickingScreen = () => {
       );
       const { kept, gone } = keepOpen(scannedBags, latestOpen);
       if (gone.length > 0 || kept.size === 0) {
-        setScannedBags(kept);
+        setScannedBags(() => kept);
         setReview({
           title: t.bags.changed,
           lines: gone.map((key) => openBags.find((bag) => bag.key === key)?.lot.lotNo ?? key),
@@ -1069,6 +1080,7 @@ export const MaterialPickingScreen = () => {
       finishIssue(settled, issuedLinesOf(draft), latest.lines, {
         issueNo: goodsIssueNo,
         lotsToHandle: bundled || splits.length > 0,
+        bagsLeft,
         entered: `${t.bags.sent(sending.length)}${bagsLeft > 0 ? ` ${t.bags.leftAfter(bagsLeft)}` : ''}`,
       });
     } finally {
@@ -1545,6 +1557,7 @@ export const MaterialPickingScreen = () => {
           settled === 'queued' ||
           summary.some((each) => each.left !== null),
         entered: summary.length === 1 ? (summary[0]?.label ?? null) : null,
+        bagsLeft: 0,
       });
     } finally {
       inFlight.current = false;
@@ -1647,6 +1660,13 @@ export const MaterialPickingScreen = () => {
       outcome === 'sent' && bundling && !detail.isError && order !== null && isOpenOrder(order)
         ? carts.filter((each) => each.pickable > 0)
         : [];
+
+    const canContinue =
+      outcome === 'sent' &&
+      !detail.isError &&
+      order !== null &&
+      isOpenOrder(order) &&
+      (nextCarts.length > 0 || stillToPick || openBags.length > 0);
 
     return (
       <div className="picking-out">
@@ -1757,7 +1777,7 @@ export const MaterialPickingScreen = () => {
             ))}
           </section>
         )}
-        {nextCarts.length === 0 ? (
+        {!canContinue ? (
           <Button variant="filled" size="2xl" className="picking-out__wide" onClick={restart}>
             {t.another}
           </Button>
@@ -1767,9 +1787,9 @@ export const MaterialPickingScreen = () => {
               variant="filled"
               size="2xl"
               className="picking-out__wide"
-              onClick={startNextCart}
+              onClick={continueOrder}
             >
-              {t.cart.next}
+              {nextCarts.length > 0 ? t.cart.next : t.continueOrder}
             </Button>
             <Button variant="outlined" size="xl" className="picking-out__wide" onClick={restart}>
               {t.another}
@@ -2382,6 +2402,7 @@ export const MaterialPickingScreen = () => {
       }
     >
       <ScanZone field={scanField} label={required(t.scan.label)} prompt={t.scan.placeholder} />
+      <WorkResult result={workResult} />
 
       {line !== null || loadedCarts.length === 0 ? null : (
         <ul className="list-box list-box--rows pick-carts" aria-label={t.cart.legend}>
