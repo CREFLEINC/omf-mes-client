@@ -150,7 +150,7 @@
 }
 
 .pick-table__col-to {
-  width: 82px;
+  width: 92px;
 }
 
 .pick-table__col-go {
@@ -1096,10 +1096,6 @@
   gap: var(--space-2, 8px);
 }
 
-.pick-table__requested {
-  display: block;
-}
-
 .work-card p.pick-card__progress {
   display: flex;
   justify-content: space-between;
@@ -1139,10 +1135,6 @@
 }
 
 .pick-table__product {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
   font-size: 12px;
   line-height: 16px;
   overflow-wrap: anywhere;

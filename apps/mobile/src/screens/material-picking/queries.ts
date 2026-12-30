@@ -1,5 +1,5 @@
 import { readEveryPage } from '@omf-mes/api-client';
-import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
@@ -86,31 +86,6 @@ export const usePickingOrder = (
       return readPickingOrder(client, pickingOrderId, signal);
     },
   });
-};
-
-export const useIssuedQtys = (orders: readonly PickingOrder[]): ReadonlyMap<number, number> => {
-  const { client } = useApiClient();
-  const picked = orders.filter((order) => order.pickedLotCount > 0);
-  const details = useQueries({
-    queries: picked.map((order) => ({
-      queryKey: pickingKeys.order(order.pickingOrderId),
-      queryFn: ({ signal }: { signal: AbortSignal }) =>
-        readPickingOrder(client, order.pickingOrderId, signal),
-    })),
-  });
-
-  return new Map(
-    details.flatMap(({ data }) =>
-      data === undefined
-        ? []
-        : [
-            [
-              data.order.pickingOrderId,
-              data.lines.reduce((sum, line) => sum + (line.issuedQty ?? 0), 0),
-            ] as const,
-          ],
-    ),
-  );
 };
 
 export const useLotStock = (

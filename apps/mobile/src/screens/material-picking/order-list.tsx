@@ -8,19 +8,10 @@ import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { ItemFilterButton, ItemSearch } from '../../patterns/item-filter';
-import { useItemLabels, useUomCodes, uomLabelOf } from '../../patterns/masters';
-import {
-  defaultPackageUnitOf,
-  formatPackQty,
-  packageText,
-  type PackageUnit,
-} from '../../patterns/package-qty';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { planHeadOf } from '../production-issue/model';
 import { destinationOf, groupOrdersByDue, type OrderGroup } from './order-groups';
 import type { PickingOrder } from './picking';
-import { useStockPackages } from './line-packages';
-import { useIssuedQtys } from './queries';
 import '../../patterns/list-box.css';
 
 const t = messages.materialPicking;
@@ -42,9 +33,6 @@ const productOf = (order: PickingOrder): string | null => {
   return item ? masterName({ nameVi: item.nameVi }, item.itemName) : null;
 };
 
-const singleItemIdOf = (order: PickingOrder): number | null =>
-  order.itemCount === 1 ? (order.leadItem?.itemId ?? null) : null;
-
 const headOf = (group: OrderGroup): { title: string; span: string | null } =>
   group.day === null ? { title: t.orders.noDay, span: null } : planHeadOf(group);
 
@@ -57,26 +45,6 @@ export const PickingOrderList = ({
   const failureText = useLoadFailure();
   const [noStockOpen, setNoStockOpen] = useState(false);
   const [term, setTerm] = useState<string | null>(null);
-  const issuedQtys = useIssuedQtys(orders.data ?? []);
-  const singles = (orders.data ?? []).flatMap((order) => {
-    const itemId = singleItemIdOf(order);
-
-    return itemId === null ? [] : [{ itemId, warehouseId: order.warehouseId }];
-  });
-  const itemLabels = useItemLabels(singles.map((each) => each.itemId));
-  const stockPackages = useStockPackages(singles);
-  const uoms = useUomCodes(singles.length > 0);
-  const unitOf = (order: PickingOrder): PackageUnit | null => {
-    const itemId = singleItemIdOf(order);
-
-    return itemId === null
-      ? null
-      : (defaultPackageUnitOf(itemLabels.get(itemId)?.defaultPackage, (uomId) =>
-          uomLabelOf(uoms.data, uomId),
-        ) ??
-          stockPackages.get(itemId) ??
-          null);
-  };
   const needle = term?.trim().toLowerCase() ?? '';
   const all = orders.data ?? [];
   const list = all.filter((order) =>
@@ -141,9 +109,7 @@ export const PickingOrderList = ({
           }
         />
       ) : null}
-      {workable.length === 0 ? null : (
-        <OrderTable orders={workable} issuedQtys={issuedQtys} unitOf={unitOf} onChoose={onChoose} />
-      )}
+      {workable.length === 0 ? null : <OrderTable orders={workable} onChoose={onChoose} />}
       {noStock.length === 0 ? null : (
         <button
           type="button"
@@ -158,13 +124,7 @@ export const PickingOrderList = ({
         </button>
       )}
       {noStockOpen && noStock.length > 0 ? (
-        <OrderTable
-          orders={noStock}
-          issuedQtys={issuedQtys}
-          unitOf={unitOf}
-          noStock
-          onChoose={onChoose}
-        />
+        <OrderTable orders={noStock} noStock onChoose={onChoose} />
       ) : null}
     </section>
   );
@@ -172,13 +132,11 @@ export const PickingOrderList = ({
 
 interface OrderTableProps {
   orders: readonly PickingOrder[];
-  issuedQtys: ReadonlyMap<number, number>;
-  unitOf: (order: PickingOrder) => PackageUnit | null;
   noStock?: boolean;
   onChoose: (pickingOrderId: number) => void;
 }
 
-const OrderTable = ({ orders, issuedQtys, unitOf, noStock = false, onChoose }: OrderTableProps) => {
+const OrderTable = ({ orders, noStock = false, onChoose }: OrderTableProps) => {
   const groups = groupOrdersByDue(orders);
   const firstNoOf = new Map<string, number>();
   groups.reduce((before, group) => {
@@ -193,7 +151,6 @@ const OrderTable = ({ orders, issuedQtys, unitOf, noStock = false, onChoose }: O
           <col className="pick-table__col-no" />
           <col />
           <col className="pick-table__col-to" />
-          <col className="pick-table__col-qty" />
           <col className="pick-table__col-go" />
         </colgroup>
         {noStock ? null : (
@@ -204,9 +161,6 @@ const OrderTable = ({ orders, issuedQtys, unitOf, noStock = false, onChoose }: O
               </th>
               <th scope="col">{t.orders.columns.item}</th>
               <th scope="col">{t.orders.columns.to}</th>
-              <th scope="col" className="pick-table__num">
-                {t.orders.columns.qty}
-              </th>
               <th scope="col" aria-hidden="true" />
             </tr>
           </thead>
@@ -217,7 +171,7 @@ const OrderTable = ({ orders, issuedQtys, unitOf, noStock = false, onChoose }: O
           return (
             <tbody key={group.key}>
               <tr className="pick-table__group">
-                <th scope="rowgroup" colSpan={5}>
+                <th scope="rowgroup" colSpan={4}>
                   <span className="pick-table__group-head">
                     <span>{head.title}</span>
                     <span className="pick-table__group-meta">
@@ -229,9 +183,6 @@ const OrderTable = ({ orders, issuedQtys, unitOf, noStock = false, onChoose }: O
               </tr>
               {group.orders.map((order, index) => {
                 const more = moreItemsOf(order);
-                const issued = issuedQtys.get(order.pickingOrderId) ?? 0;
-                const unit = unitOf(order);
-                const uom = order.uomCode ?? '';
                 return (
                   <tr
                     key={order.pickingOrderId}
@@ -259,31 +210,6 @@ const OrderTable = ({ orders, issuedQtys, unitOf, noStock = false, onChoose }: O
                       </button>
                     </td>
                     <td className="pick-table__to">{destinationOf(order, t.orders.toWorkOrder)}</td>
-                    <td className="pick-table__num">
-                      {order.requestedQty === null || order.requestedQty === undefined ? (
-                        '—'
-                      ) : (
-                        <>
-                          {unit === null ? (
-                            <>
-                              <span>{formatPackQty(order.requestedQty - issued)}</span>
-                              <small>{uom}</small>
-                            </>
-                          ) : (
-                            <span>{packageText(order.requestedQty - issued, unit, uom)}</span>
-                          )}
-                          {issued > 0 ? (
-                            <small className="pick-table__requested">
-                              {t.orders.requested(
-                                unit === null
-                                  ? formatPackQty(order.requestedQty)
-                                  : packageText(order.requestedQty, unit, uom),
-                              )}
-                            </small>
-                          ) : null}
-                        </>
-                      )}
-                    </td>
                     <td className="pick-table__go">
                       <Icon name="chevron_right" size={20} />
                     </td>

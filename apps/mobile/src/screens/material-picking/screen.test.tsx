@@ -852,7 +852,7 @@ describe('자재 출고·피킹 화면', () => {
     expect(screen.getByRole('table').querySelector('tr[data-picking="true"]')).not.toBeNull();
   });
 
-  it('지시 목록 줄은 첫 품목 · 도착 창고 · 요청 수량을 한 줄로 보이고 유형은 되풀이하지 않는다', async () => {
+  it('지시 목록 줄은 첫 품목 · 도착 창고를 한 줄로 보이고 유형은 되풀이하지 않는다', async () => {
     mount({
       orders: [
         order({
@@ -871,7 +871,6 @@ describe('자재 출고·피킹 화면', () => {
     expect(row.querySelector('.pick-table__no')?.textContent).toBe('1');
     expect(pick.textContent).toBe('RM-2210외 2종');
     expect(row.querySelector('.pick-table__to')?.textContent).toBe('WH51');
-    expect(row.querySelector('.pick-table__num')?.textContent).toBe('1,250EA');
     expect(row).not.toHaveTextContent('자재 피킹');
   });
 
@@ -950,7 +949,7 @@ describe('자재 출고·피킹 화면', () => {
     ).toBeTruthy();
   });
 
-  it('서버가 새 칸을 싣지 않으면 지시 번호를 보이고 도착 · 수량은 비워 둔다', async () => {
+  it('서버가 새 칸을 싣지 않으면 지시 번호를 보이고 도착은 비워 둔다', async () => {
     mount();
 
     const pick = await screen.findByRole('button', { name: /PK-2026-000077/ });
@@ -958,7 +957,6 @@ describe('자재 출고·피킹 화면', () => {
 
     expect(pick.textContent).toBe('PK-2026-000077');
     expect(row.querySelector('.pick-table__to')?.textContent).toBe('—');
-    expect(row.querySelector('.pick-table__num')?.textContent).toBe('—');
   });
 
   it('단위를 모르면 피킹 수량에 숫자만 보인다', async () => {
@@ -973,7 +971,7 @@ describe('자재 출고·피킹 화면', () => {
     expect(amount).toHaveTextContent(/^0\/200$/);
   });
 
-  it('품목이 하나면 「외 n종」을 붙이지 않고, 단위가 섞여 수량이 없으면 비워 둔다', async () => {
+  it('품목이 하나면 「외 n종」을 붙이지 않는다', async () => {
     mount({
       orders: [
         order({
@@ -990,7 +988,6 @@ describe('자재 출고·피킹 화면', () => {
     const row = pick.closest('tr') as HTMLElement;
 
     expect(pick.textContent).toBe('RM-2210');
-    expect(row.querySelector('.pick-table__num')?.textContent).toBe('—');
   });
 
   it('입고지 없이 작업지시로 바로 나가는 요청은 도착을 「작업지시」로 보인다', async () => {
@@ -1011,7 +1008,6 @@ describe('자재 출고·피킹 화면', () => {
     const row = pick.closest('tr') as HTMLElement;
 
     expect(row.querySelector('.pick-table__to')?.textContent).toBe('W/O');
-    expect(row.querySelector('.pick-table__num')?.textContent).toBe('250EA');
   });
 
   it('받을 생산라인이 있으면 도착에 창고 · 작업지시 대신 라인 이름을 보인다', async () => {
@@ -3334,19 +3330,18 @@ describe('봉지 연속 스캔(#2594)', () => {
 });
 
 describe('피킹 요청 목록', () => {
-  it('일부 나간 요청은 남은 수량을 보이고, 필터로 좁힌다', async () => {
+  it('피킹한 요청은 「피킹 중」을 달고, 필터로 좁힌다', async () => {
     const user = userEvent.setup();
     mount({
       orders: [order({ requestedQty: 100, uomCode: 'EA', pickedLotCount: 1 })],
       lines: [line({ pickedQty: 50, issuedQty: 30 })],
     });
 
-    expect(await screen.findByText('70')).toBeTruthy();
-    expect(screen.getByText('요청 100')).toBeTruthy();
+    expect(await screen.findByText('피킹 중')).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: '필터' }));
     await user.type(screen.getByRole('searchbox'), '없는 품목');
 
-    expect(screen.queryByText('70')).toBeNull();
+    expect(screen.queryByText('피킹 중')).toBeNull();
   });
 });
