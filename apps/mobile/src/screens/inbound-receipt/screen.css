@@ -79,6 +79,11 @@
   gap: var(--space-4, 16px);
 }
 
+.receive-expected__part > .sticky-list-head {
+  margin-inline: calc(-1 * var(--space-3, 12px));
+  padding-inline: var(--space-3, 12px);
+}
+
 .receive-expected__tail {
   height: 1px;
 }

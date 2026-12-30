@@ -14,6 +14,7 @@ import { useLoadFailure } from '../../patterns/load-failure';
 import { matchingItemsOf } from '../../patterns/matching-items';
 import { plantToday } from '../../patterns/plant-time';
 import { useRevealedRows } from '../../patterns/reveal-rows';
+import { StickyListHead } from '../../patterns/sticky-list-head';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { dueRangeOf, remainingItemsOf, warehouseCodesOf, type ExpectedSupplier } from './expected';
 import { qtyNumber } from './lot-format';
@@ -177,14 +178,16 @@ const SupplierItems = ({
         </dl>
       </section>
       <section className="receive-expected__part" aria-label={t.items}>
-        <div className="item-filter__title">
-          <h2 className="list-title">
-            {t.items}
-            {all.length === 0 ? null : <span className="list-title__count">{items.length}</span>}
-          </h2>
-          {all.length === 0 ? null : <ItemFilterButton term={term} onTerm={setTerm} />}
-        </div>
-        {term === null ? null : <ItemSearch term={term} onTerm={setTerm} onScan={onScan} />}
+        <StickyListHead term={term}>
+          <div className="item-filter__title">
+            <h2 className="list-title">
+              {t.items}
+              {all.length === 0 ? null : <span className="list-title__count">{items.length}</span>}
+            </h2>
+            {all.length === 0 ? null : <ItemFilterButton term={term} onTerm={setTerm} />}
+          </div>
+          {term === null ? null : <ItemSearch term={term} onTerm={setTerm} onScan={onScan} />}
+        </StickyListHead>
         {lines.isPending ? <ListLoading label={t.itemsLoading} /> : null}
         {lines.error === null ? null : (
           <FailureBanner variant="error" title={failureText(lines.error, t.itemsLoadFailed)}>

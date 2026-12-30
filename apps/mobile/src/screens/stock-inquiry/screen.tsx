@@ -12,6 +12,7 @@ import {
 } from 'react';
 
 import { useBackStep } from '../../patterns/back-step';
+import { StickyListHead } from '../../patterns/sticky-list-head';
 import { Button } from '../../patterns/button';
 import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
@@ -403,32 +404,33 @@ export const StockInquiryScreen = () => {
         </AlertBanner>
       ) : (
         <>
-          <form className="stock-inquiry__search" role="search" onSubmit={submit}>
-            <label className="line-field">
-              <Icon name="search" size={18} />
-              <input
-                className="line-field__input"
-                type="search"
-                aria-label={t.search.label}
-                placeholder={t.search.label}
-                autoComplete="off"
-                value={query}
-                onChange={(event) => {
-                  setQuery(event.target.value);
-                  setLookup(null);
-                }}
-              />
-            </label>
-          </form>
-          {missed?.typed === true ? (
-            <AlertBanner variant="error" title={t.search.notFound(missed.code)} />
-          ) : null}
-
           <section className="stock-inquiry__section" aria-label={t.items.legend}>
-            <h2 className="stock-inquiry__title">
-              {t.items.legend}
-              {loaded ? <span className="stock-inquiry__count">{shown.length}</span> : null}
-            </h2>
+            <StickyListHead term={query}>
+              <form className="stock-inquiry__search" role="search" onSubmit={submit}>
+                <label className="line-field">
+                  <Icon name="search" size={18} />
+                  <input
+                    className="line-field__input"
+                    type="search"
+                    aria-label={t.search.label}
+                    placeholder={t.search.label}
+                    autoComplete="off"
+                    value={query}
+                    onChange={(event) => {
+                      setQuery(event.target.value);
+                      setLookup(null);
+                    }}
+                  />
+                </label>
+              </form>
+              <h2 className="stock-inquiry__title">
+                {t.items.legend}
+                {loaded ? <span className="stock-inquiry__count">{shown.length}</span> : null}
+              </h2>
+            </StickyListHead>
+            {missed?.typed === true ? (
+              <AlertBanner variant="error" title={t.search.notFound(missed.code)} />
+            ) : null}
             {items.isPending || (items.isSuccess && places.isPending) ? (
               <p role="status">{t.items.loading}</p>
             ) : null}

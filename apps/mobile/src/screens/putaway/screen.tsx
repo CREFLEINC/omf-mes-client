@@ -9,6 +9,7 @@ import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
 import { playErrorTone } from '../../patterns/error-tone';
+import { StickyListHead } from '../../patterns/sticky-list-head';
 import { ItemFilterButton, ItemSearch } from '../../patterns/item-filter';
 import { matchingItemsOf } from '../../patterns/matching-items';
 import { signal } from '../../patterns/scan-feedback';
@@ -704,26 +705,28 @@ export const PutawayScreen = () => {
               ) : null}
               {pendingLots.data === undefined || pendingLots.data.items.length === 0 ? null : (
                 <>
-                  <div className="item-filter__title">
-                    <h2 className="list-title">
-                      {d.lotsLegend}
-                      <span className="list-title__count">
-                        {d.count(
-                          String(shownGroups.reduce((sum, group) => sum + group.lots.length, 0)),
-                        )}
-                      </span>
-                    </h2>
-                    <ItemFilterButton term={itemTerm} onTerm={setItemTerm} />
-                  </div>
-                  {itemTerm === null ? null : (
-                    <ItemSearch
-                      term={itemTerm}
-                      onTerm={setItemTerm}
-                      onScan={(lotNo) => {
-                        void lookUpLot(lotNo);
-                      }}
-                    />
-                  )}
+                  <StickyListHead term={itemTerm}>
+                    <div className="item-filter__title">
+                      <h2 className="list-title">
+                        {d.lotsLegend}
+                        <span className="list-title__count">
+                          {d.count(
+                            String(shownGroups.reduce((sum, group) => sum + group.lots.length, 0)),
+                          )}
+                        </span>
+                      </h2>
+                      <ItemFilterButton term={itemTerm} onTerm={setItemTerm} />
+                    </div>
+                    {itemTerm === null ? null : (
+                      <ItemSearch
+                        term={itemTerm}
+                        onTerm={setItemTerm}
+                        onScan={(lotNo) => {
+                          void lookUpLot(lotNo);
+                        }}
+                      />
+                    )}
+                  </StickyListHead>
                   {shownGroups.length === 0 ? (
                     <p className="putaway__note">{messages.common.itemFilter.noMatch}</p>
                   ) : (
