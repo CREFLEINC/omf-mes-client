@@ -123,7 +123,13 @@ export const DockedNumberPad = ({
   }, [head, fieldId]);
 
   return (
-    <div className="docked-pad" ref={padRef}>
+    <div
+      className="docked-pad"
+      ref={padRef}
+      onMouseDown={(event) => {
+        event.preventDefault();
+      }}
+    >
       <div className="docked-pad__top">
         <p className="docked-pad__head">{head}</p>
         <IconButton icon="close" size="md" aria-label={messages.common.close} onClick={onClose} />

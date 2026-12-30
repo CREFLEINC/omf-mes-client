@@ -2291,6 +2291,20 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     expect(screen.getByRole('button', { name: '피킹 기록' })).toBeDisabled();
   });
 
+  it('LOT 재고가 한 봉지보다 적어도 BAG 칸에 숫자가 들어가고, 누른 뒤에도 수량 칸에 남는다', async () => {
+    const user = userEvent.setup();
+    mountPackaged(scannedLot(), 50);
+    await scanLot(user);
+
+    await user.click(await screen.findByRole('button', { name: 'BAG 단위로 입력' }));
+    const field = screen.getByLabelText(/출고 수량/);
+    await user.click(field);
+    await user.click(await screen.findByRole('button', { name: '1' }));
+
+    expect(field).toHaveValue('1');
+    expect(document.activeElement).toBe(field);
+  });
+
   it('남은 요청을 넘는 봉지는 EA 로 환산해 막는다', async () => {
     const user = userEvent.setup();
     mountPackaged(scannedLot());

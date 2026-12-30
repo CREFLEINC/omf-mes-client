@@ -2115,14 +2115,15 @@ export const MaterialPickingScreen = () => {
     line === null
       ? 0
       : byPackage && packageUnit !== null
-        ? wholePackagesOf(
-            Math.min(remainingQtyOf(line, queued), stockNow ?? Number.POSITIVE_INFINITY),
-            packageUnit,
-          )
+        ? wholePackagesOf(remainingQtyOf(line, queued), packageUnit)
         : remainingQtyOf(line, queued);
+  const plusLimit =
+    byPackage && packageUnit !== null && stockNow !== null
+      ? Math.min(stepLimit, wholePackagesOf(stockNow, packageUnit))
+      : stepLimit;
   const stepQty = (delta: number) => {
     const now = Number(qty.trim());
-    const next = Math.min(stepLimit, Math.max(0, (Number.isFinite(now) ? now : 0) + delta));
+    const next = Math.min(plusLimit, Math.max(0, (Number.isFinite(now) ? now : 0) + delta));
     setQty(next === 0 ? '' : formatPackQty(next));
   };
   const cardFacts =
@@ -2337,7 +2338,7 @@ export const MaterialPickingScreen = () => {
               <QtyField
                 unitName={unitText}
                 canMinus={!busy && Number(qty.trim() || '0') > 0}
-                canPlus={!busy && Number(qty.trim() || '0') < stepLimit}
+                canPlus={!busy && Number(qty.trim() || '0') < plusLimit}
                 onStep={stepQty}
                 field={
                   <input
