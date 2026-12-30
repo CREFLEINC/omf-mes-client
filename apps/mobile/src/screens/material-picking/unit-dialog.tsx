@@ -1,9 +1,9 @@
 import { messages } from '@omf-mes/i18n';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { ChoiceRow } from '../../patterns/choice-row';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
-import { formatPackQty, packageText } from '../../patterns/package-qty';
+import { formatPackQty, packageText, qtyText } from '../../patterns/package-qty';
 import {
   labelCountOf,
   PACKAGE_UOM_CODES,
@@ -15,7 +15,7 @@ import {
 import './unit-dialog.css';
 
 const t = messages.materialPicking.unit;
-const KINDS = ['PACKAGE', 'CART'] as const;
+const CART = 'CART';
 
 interface UnitDialogProps {
   unit: PickUnit;
@@ -41,44 +41,51 @@ export const UnitDialog = ({
   onCancel,
   onSubmit,
 }: UnitDialogProps) => {
-  const [kind, setKind] = useState<PickUnitKind>(unit.unitCode === 'CART' ? 'CART' : 'PACKAGE');
-  const [text, setText] = useState(() => qtyInputOf(unit, kind));
   const usedUomId = unit.packageUomId ?? unit.itemPackageUomId;
   const packageUoms = [...uoms].filter(
     ([id, code]) => PACKAGE_UOM_CODES.includes(code) || id === usedUomId,
   );
-  const [uomId, setUomId] = useState<number | null>(usedUomId ?? packageUoms[0]?.[0] ?? null);
+  const [choice, setChoice] = useState(
+    unit.unitCode === 'CART' ? CART : String(usedUomId ?? packageUoms[0]?.[0] ?? CART),
+  );
+  const kind: PickUnitKind = choice === CART ? 'CART' : 'PACKAGE';
+  const [text, setText] = useState(() => qtyInputOf(unit, kind));
 
   const registering = unit.unitCode === 'NONE';
   const before = registeredQtyOf(unit, kind);
-  const unitName = uomId === null ? '' : (uoms.get(uomId) ?? '');
+  const unitName = uoms.get(Number(choice)) ?? '';
   const size = Number(text);
-  const valid = text !== '' && size > 0 && (kind === 'CART' || uomId !== null);
+  const valid = text !== '' && size > 0;
   const qtyLabel = kind === 'CART' ? t.cartQty : t.packageQty(unitName);
 
-  const sizeText = (qty: number): string =>
-    kind === 'CART'
-      ? t.cartPack(formatPackQty(qty), unit.uomCode)
-      : messages.materialPicking.pack.perPackage(unitName, formatPackQty(qty), unit.uomCode);
-
-  const previewOf = (): string[] => {
-    if (!valid) return [];
-    if (kind === 'PACKAGE' && size === 1) return [t.single];
-    if (kind === 'PACKAGE' && unit.itemCartLoadQty !== null) return [t.cartFirst];
+  const requestText = t.request(formatPackQty(requested), unit.uomCode);
+  const previewOf = (): ReactNode => {
+    if (!valid) return requested > 0 ? requestText : null;
+    if (kind === 'PACKAGE' && size === 1) return t.single;
+    if (kind === 'PACKAGE' && unit.itemCartLoadQty !== null) return t.cartFirst;
     if (before !== null) {
-      return before === size
-        ? [sizeText(size)]
-        : [t.change(sizeText(before), `${formatPackQty(size)} ${unit.uomCode}`), t.changeNote];
+      return before === size ? null : (
+        <>
+          <s>{qtyText(before, unit.uomCode, null)}</s> →{' '}
+          <strong>{qtyText(size, unit.uomCode, null)}</strong>, {t.changeNote}
+        </>
+      );
     }
-    if (requested <= 0) return [sizeText(size)];
+    if (requested <= 0) return null;
 
-    const count = labelCountOf(requested, size);
-    const result =
-      kind === 'CART'
-        ? t.carts(String(count))
-        : packageText(requested, { unitName, qtyPerPackage: size }, unit.uomCode);
+    const count = String(labelCountOf(requested, size));
 
-    return [t.request(formatPackQty(requested), unit.uomCode, result), t.labels(String(count))];
+    return (
+      <>
+        {requestText} →{' '}
+        <strong>
+          {kind === 'CART'
+            ? t.carts(count)
+            : packageText(requested, { unitName, qtyPerPackage: size }, unit.uomCode)}
+        </strong>
+        , {t.labels(count)}
+      </>
+    );
   };
 
   const submit = () => {
@@ -87,7 +94,7 @@ export const UnitDialog = ({
       lotId: unit.lotId,
       unitCode: kind,
       qty: size,
-      ...(kind === 'PACKAGE' && uomId !== null ? { packageUomId: uomId } : {}),
+      ...(kind === 'PACKAGE' ? { packageUomId: Number(choice) } : {}),
     });
   };
 
@@ -108,33 +115,28 @@ export const UnitDialog = ({
           <strong>{item.code}</strong> {item.name}
         </p>
         <ChoiceRow
-          label={t.kind}
-          options={KINDS.map((value) => ({ value, label: t.kinds[value] }))}
-          value={kind}
+          label={t.packageUom}
+          options={[
+            ...packageUoms.map(([id, code]) => ({ value: String(id), label: code })),
+            { value: CART, label: t.cart },
+          ]}
+          value={choice}
           onChange={(next) => {
-            setKind(next);
-            setText(qtyInputOf(unit, next));
+            setChoice(next);
+            if ((next === CART) !== (choice === CART)) {
+              setText(qtyInputOf(unit, next === CART ? 'CART' : 'PACKAGE'));
+            }
           }}
         />
-        {kind === 'CART' ? null : (
-          <ChoiceRow
-            label={t.packageUom}
-            options={packageUoms.map(([id, code]) => ({ value: String(id), label: code }))}
-            value={uomId === null ? null : String(uomId)}
-            onChange={(next) => {
-              setUomId(Number(next));
-            }}
-          />
-        )}
         <label className="unit-dialog__qty">
-          <span>{qtyLabel}</span>
+          <strong>{kind === 'CART' ? t.oneCart : `1 ${unitName}`} =</strong>
           <span className="unit-dialog__field">
             <input
               aria-label={qtyLabel}
               inputMode="decimal"
               enterKeyHint="done"
               autoComplete="off"
-              placeholder="0"
+              placeholder={t.qtyPlaceholder}
               value={text}
               disabled={busy}
               onFocus={(event) => {
@@ -154,9 +156,7 @@ export const UnitDialog = ({
         </label>
         {error === null ? (
           <p className="unit-dialog__preview" role="status">
-            {previewOf().map((line) => (
-              <span key={line}>{line}</span>
-            ))}
+            {previewOf()}
           </p>
         ) : (
           <p className="unit-dialog__preview unit-dialog__preview--error" role="alert">
