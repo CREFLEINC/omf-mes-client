@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef } from 'react';
 
+import { EmptyList } from '../../patterns/empty-list';
 import { tallyQtyText } from '../../patterns/tally-qty';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { qtyProblemOf, type DraftLine } from './transfer';
@@ -65,115 +66,114 @@ export const TransferTally = ({
       <h2 className="transfer-tally__title">
         {title} <span className="transfer-tally__total">{t.tally.total(lines.length)}</span>
       </h2>
-      <div className="list-box">
-        <table
-          ref={tableRef}
-          className="transfer-tally__table"
-          style={rowNumberStyle(lines.length)}
-        >
-          <colgroup>
-            <col className="transfer-tally__col-no" />
-            <col />
-            {place === undefined ? null : <col className="transfer-tally__col-place" />}
-            <col className="transfer-tally__col-qty" />
-          </colgroup>
-          <thead>
-            <tr>
-              <th scope="col" className="transfer-tally__no">
-                {t.tally.columns.no}
-              </th>
-              <th scope="col">{t.tally.columns.item}</th>
-              {place === undefined ? null : <th scope="col">{place.label}</th>}
-              <th scope="col" className="transfer-tally__num">
-                {t.tally.columns.qty}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {lines.length === 0 && empty !== undefined ? (
-              <tr className="transfer-tally__empty">
-                <td colSpan={place === undefined ? 3 : 4}>{empty}</td>
+      {lines.length === 0 && empty !== undefined ? (
+        <EmptyList compact text={empty} />
+      ) : (
+        <div className="list-box">
+          <table
+            ref={tableRef}
+            className="transfer-tally__table"
+            style={rowNumberStyle(lines.length)}
+          >
+            <colgroup>
+              <col className="transfer-tally__col-no" />
+              <col />
+              {place === undefined ? null : <col className="transfer-tally__col-place" />}
+              <col className="transfer-tally__col-qty" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th scope="col" className="transfer-tally__no">
+                  {t.tally.columns.no}
+                </th>
+                <th scope="col">{t.tally.columns.item}</th>
+                {place === undefined ? null : <th scope="col">{place.label}</th>}
+                <th scope="col" className="transfer-tally__num">
+                  {t.tally.columns.qty}
+                </th>
               </tr>
-            ) : null}
-            {lines.map((line, index) => {
-              const item = itemOf(line);
-              const problem = qtyProblemOf(line);
+            </thead>
+            <tbody>
+              {lines.map((line, index) => {
+                const item = itemOf(line);
+                const problem = qtyProblemOf(line);
 
-              return (
-                <tr
-                  key={line.lotId}
-                  data-current={line.lotId === currentLotId}
-                  data-duplicate={line.lotId === duplicateLotId}
-                >
-                  <td className="transfer-tally__no">{index + 1}</td>
-                  <td className="transfer-tally__item">
-                    <button
-                      type="button"
-                      className={
-                        onSelect === undefined
-                          ? 'transfer-tally__open transfer-tally__open--line'
-                          : 'tally-item'
-                      }
-                      aria-label={t.tally.open(item.itemCode, line.lotNo)}
-                      onClick={() => {
-                        onOpen(line.lotId);
-                      }}
-                    >
-                      <span className="transfer-tally__code">{item.itemCode}</span>
-                      <span className="transfer-tally__name">{item.itemName}</span>
-                    </button>
-                    {problem === null || line.lotId === editingLotId ? null : (
-                      <p className="transfer-tally__problem" role="alert">
-                        {problem === 'overStock'
-                          ? t.from.problem.overStock(String(line.onHandQty))
-                          : t.from.problem[problem]}
-                      </p>
-                    )}
-                  </td>
-                  {place === undefined ? null : (
-                    <td className="transfer-tally__place">{place.of(line)}</td>
-                  )}
-                  <td className="transfer-tally__qty">
-                    {onSelect !== undefined ? (
+                return (
+                  <tr
+                    key={line.lotId}
+                    data-current={line.lotId === currentLotId}
+                    data-duplicate={line.lotId === duplicateLotId}
+                  >
+                    <td className="transfer-tally__no">{index + 1}</td>
+                    <td className="transfer-tally__item">
                       <button
                         type="button"
-                        className="tally-qty"
-                        aria-label={t.tally.editQty(nameOf(line), line.qty)}
+                        className={
+                          onSelect === undefined
+                            ? 'transfer-tally__open transfer-tally__open--line'
+                            : 'tally-item'
+                        }
+                        aria-label={t.tally.open(item.itemCode, line.lotNo)}
                         onClick={() => {
-                          onSelect(line.lotId);
+                          onOpen(line.lotId);
                         }}
                       >
-                        {tallyQtyText(line.qty)} <small>{uomOf(line.uomId)}</small>
+                        <span className="transfer-tally__code">{item.itemCode}</span>
+                        <span className="transfer-tally__name">{item.itemName}</span>
                       </button>
-                    ) : (
-                      <label className="transfer-tally__field">
-                        <input
-                          id={qtyFieldId(line.lotId)}
-                          aria-label={qtyLabel(nameOf(line))}
-                          aria-invalid={problem === null ? undefined : true}
-                          inputMode="none"
-                          autoComplete="off"
-                          value={line.qty}
-                          onFocus={() => {
-                            onKeypad(line.lotId);
-                          }}
-                          onClick={() => {
-                            onKeypad(line.lotId);
-                          }}
-                          onChange={(event) => {
-                            onQty(line.lotId, event.target.value);
-                          }}
-                        />
-                        <small>{uomOf(line.uomId)}</small>
-                      </label>
+                      {problem === null || line.lotId === editingLotId ? null : (
+                        <p className="transfer-tally__problem" role="alert">
+                          {problem === 'overStock'
+                            ? t.from.problem.overStock(String(line.onHandQty))
+                            : t.from.problem[problem]}
+                        </p>
+                      )}
+                    </td>
+                    {place === undefined ? null : (
+                      <td className="transfer-tally__place">{place.of(line)}</td>
                     )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                    <td className="transfer-tally__qty">
+                      {onSelect !== undefined ? (
+                        <button
+                          type="button"
+                          className="tally-qty"
+                          aria-label={t.tally.editQty(nameOf(line), line.qty)}
+                          onClick={() => {
+                            onSelect(line.lotId);
+                          }}
+                        >
+                          {tallyQtyText(line.qty)} <small>{uomOf(line.uomId)}</small>
+                        </button>
+                      ) : (
+                        <label className="transfer-tally__field">
+                          <input
+                            id={qtyFieldId(line.lotId)}
+                            aria-label={qtyLabel(nameOf(line))}
+                            aria-invalid={problem === null ? undefined : true}
+                            inputMode="none"
+                            autoComplete="off"
+                            value={line.qty}
+                            onFocus={() => {
+                              onKeypad(line.lotId);
+                            }}
+                            onClick={() => {
+                              onKeypad(line.lotId);
+                            }}
+                            onChange={(event) => {
+                              onQty(line.lotId, event.target.value);
+                            }}
+                          />
+                          <small>{uomOf(line.uomId)}</small>
+                        </label>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 };

@@ -45,7 +45,7 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
   tally: {
     here: 'Thiết bị này',
     elsewhere: 'Thiết bị khác',
-    total: (count: number) => `Scan ${count} nhãn`,
+    total: (items: number, count: number) => `${items} mặt hàng ${count} cái`,
     empty: 'Chưa đăng ký thùng nào',
     label: 'Danh sách nhập hàng',
     done: 'Đã chốt nhập',

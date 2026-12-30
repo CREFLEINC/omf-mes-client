@@ -128,7 +128,7 @@ const Head = ({
 }) => (
   <div className="receive-tally__head">
     <h2 className="receive-tally__title">
-      {title} <span className="receive-tally__total">{t.total(lotCountOf(lots))}</span>
+      {title} <span className="receive-tally__total">{t.total(lots.length, lotCountOf(lots))}</span>
     </h2>
     {action}
   </div>
@@ -269,7 +269,7 @@ export const ReceiptTally = ({
             <span>
               {t.done}{' '}
               <span className="receive-tally__total">
-                {t.total(lotCountOf(done.map((each) => each.lot)))}
+                {t.total(done.length, lotCountOf(done.map((each) => each.lot)))}
               </span>
             </span>
             <Icon name={doneOpen ? 'expand_less' : 'expand_more'} size={20} />

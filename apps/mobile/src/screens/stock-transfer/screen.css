@@ -130,12 +130,6 @@
   border-bottom: 0;
 }
 
-.transfer-tally__table .transfer-tally__empty > td {
-  height: 40px;
-  color: var(--on-surface-muted);
-  text-align: center;
-}
-
 .transfer-tally__table .transfer-tally__no {
   padding-inline: var(--space-1, 4px);
   color: var(--on-surface-muted);

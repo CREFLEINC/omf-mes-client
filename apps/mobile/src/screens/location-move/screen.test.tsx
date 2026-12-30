@@ -349,10 +349,10 @@ describe('위치 이동 화면', () => {
     scanInto(SCAN, LOT_NO);
 
     const tally = await screen.findByRole('region', { name: '이동 목록' });
-    expect(screen.getByRole('columnheader', { name: '현재 위치' })).toBeTruthy();
     await waitFor(() => {
       expect(tally).toHaveTextContent(FROM_NAME);
     });
+    expect(screen.getByRole('columnheader', { name: '현재 위치' })).toBeTruthy();
     expect(screen.getByLabelText(/이동 수량/)).toHaveValue('120');
     expect(screen.queryByText(/반출/)).toBeNull();
   });
