@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
   checkEntry,
-  defaultPackageUnitOf,
   progressOf,
   conversionText,
   enteredText,
@@ -137,16 +136,5 @@ describe('progressOf', () => {
     const base = { done: '150', total: '1,200', unitName: 'EA' };
     expect(progressOf(150, 1200, 'EA', bag)).toEqual(base);
     expect(progressOf(150, 1200, 'EA', null)).toEqual(base);
-  });
-});
-
-describe('defaultPackageUnitOf', () => {
-  it('품목의 기본 포장이 없거나 단위 코드를 모르면 포장 단위가 없다', () => {
-    expect(defaultPackageUnitOf(null, () => 'BAG')).toBeNull();
-    expect(defaultPackageUnitOf({ uomId: 3, qtyPerPackage: 50 }, () => '')).toBeNull();
-    expect(defaultPackageUnitOf({ uomId: 3, qtyPerPackage: 50 }, () => 'BAG')).toEqual({
-      unitName: 'BAG',
-      qtyPerPackage: 50,
-    });
   });
 });

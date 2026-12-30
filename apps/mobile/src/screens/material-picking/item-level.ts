@@ -2,7 +2,7 @@ import { messages } from '@omf-mes/i18n';
 import type { components } from '@omf-mes/api-client';
 
 import { createIdempotencyKey, joinSummary, type OutboxDraft } from '../../patterns/outbox';
-import { tidy } from '../../patterns/package-qty';
+import { tidy, type PackageUnit } from '../../patterns/package-qty';
 import type { ItemRow } from './item-rows';
 import {
   businessDateOf,
@@ -51,6 +51,15 @@ export const itemTargetsOf = (items: readonly PickingItem[]): PickTarget[] =>
       noStockQty: item.noStockQty ?? 0,
       places: item.locations,
     }));
+
+export const itemPackagesOf = (items: readonly PickingItem[]): ReadonlyMap<number, PackageUnit> =>
+  new Map(
+    items.flatMap(({ itemId, packageQty, packageUomCode }) =>
+      packageQty == null || packageQty <= 0 || packageUomCode == null
+        ? []
+        : [[itemId, { unitName: packageUomCode, qtyPerPackage: packageQty }] as const],
+    ),
+  );
 
 export const queuedItemPicksOf = (
   entries: readonly QueuedEntry[],

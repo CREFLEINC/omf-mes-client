@@ -30,23 +30,9 @@ export interface ItemSummary {
   fifoPolicyCode: string;
   storageConditionCode?: string | null;
   itemTypeCode?: string;
-  defaultPackage?: { uomId: number; qtyPerPackage: number } | null;
 }
 
 type ItemClient = ReturnType<typeof useApiClient>['client'];
-
-const defaultPackageOf = (item: {
-  defaultPackageUomId?: number | null;
-  defaultPackageCount?: number | null;
-  defaultProductionLotSize?: number | null;
-}): ItemSummary['defaultPackage'] => {
-  const { defaultPackageUomId: uomId, defaultPackageCount: count } = item;
-  const lotSize = item.defaultProductionLotSize;
-
-  return uomId == null || count == null || lotSize == null || count <= 0 || lotSize <= 0
-    ? null
-    : { uomId, qtyPerPackage: lotSize / count };
-};
 
 export const fetchItem = async (client: ItemClient, itemId: number): Promise<ItemSummary> => {
   const data = await runRequest(() => getItem(client, itemId));
@@ -57,7 +43,6 @@ export const fetchItem = async (client: ItemClient, itemId: number): Promise<Ite
     fifoPolicyCode: data.item.fifoPolicyCode,
     storageConditionCode: data.item.storageConditionCode,
     itemTypeCode: data.item.itemTypeCode,
-    defaultPackage: defaultPackageOf(data.item),
   };
 };
 

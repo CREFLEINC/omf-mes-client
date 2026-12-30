@@ -9,7 +9,6 @@ import {
   createStubFetch,
   jsonResponse,
   renderWithProviders,
-  itemTextsResponse,
 } from '../../test/api-harness';
 import { scanLikeDevice } from '../../test/scanner-keys';
 import { useWorkerSession } from '../../patterns/worker-session';
@@ -155,6 +154,8 @@ const mount = (options: {
         excessQty: 0,
         fullyPicked: false,
         noLotLeft: false,
+        packageQty: item.bagQty ?? null,
+        packageUomCode: item.bagQty === undefined ? null : 'BAG',
         noStockQty: item.noStockQty ?? 0,
         locations: (item.locationIds ?? []).map((locationId) => ({
           locationId,
@@ -289,23 +290,6 @@ const mount = (options: {
           editability: {},
         });
       },
-    },
-    {
-      match: at('/mdm/item-texts'),
-      respond: (request) =>
-        itemTextsResponse(request, (itemId) => {
-          const item = items.find((each) => each.itemId === itemId);
-          return item?.bagQty === undefined
-            ? undefined
-            : {
-                itemId,
-                itemCode: item.itemCode,
-                itemName: '자재',
-                defaultPackageUomId: 10,
-                defaultPackageCount: 1,
-                defaultProductionLotSize: item.bagQty,
-              };
-        }),
     },
     {
       match: at('/mdm/uoms'),

@@ -23,16 +23,6 @@ export const packageUnitOf = (pkg: MaterialPackage | null | undefined): PackageU
   return { unitName: packageUnitLabel(pkg), qtyPerPackage: pkg.qtyPerPackage };
 };
 
-export const defaultPackageUnitOf = (
-  pkg: { uomId: number; qtyPerPackage: number } | null | undefined,
-  uomCodeOf: (uomId: number) => string,
-): PackageUnit | null => {
-  if (pkg === null || pkg === undefined) return null;
-  const unitName = uomCodeOf(pkg.uomId);
-
-  return unitName === '' ? null : { unitName, qtyPerPackage: tidy(pkg.qtyPerPackage) };
-};
-
 export const packagesToBase = (count: number, unit: PackageUnit): number =>
   tidy(count * unit.qtyPerPackage);
 
