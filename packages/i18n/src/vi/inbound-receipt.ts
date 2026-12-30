@@ -52,7 +52,6 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
     emptyOpen: 'Không có mặt hàng nào đang nhập',
     columns: {
       no: 'No',
-      time: 'Giờ',
       item: 'Mặt hàng',
       count: 'SL',
       qty: 'Tổng',

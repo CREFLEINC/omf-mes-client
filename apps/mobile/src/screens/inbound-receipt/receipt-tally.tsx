@@ -4,7 +4,6 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 import { Button } from '../../patterns/button';
-import { DateTimeLines } from '../../patterns/date-time-lines';
 import { receivingOverQty } from '../../patterns/po-over';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { lotCountOf, type Board } from './board';
@@ -35,21 +34,13 @@ export interface ReceiptTallyProps {
 
 interface TallyTableProps {
   lots: readonly InboundLot[];
-  whenOf: (lot: InboundLot) => string | null;
   currentId: number | null;
   duplicateId: number | null;
   onOpen: (inboundLotId: number) => void;
   actionOf?: (lot: InboundLot) => ReactNode;
 }
 
-const TallyTable = ({
-  lots,
-  whenOf,
-  currentId,
-  duplicateId,
-  onOpen,
-  actionOf,
-}: TallyTableProps) => (
+const TallyTable = ({ lots, currentId, duplicateId, onOpen, actionOf }: TallyTableProps) => (
   <div className="list-box">
     <table
       className="receive-tally__table"
@@ -64,7 +55,6 @@ const TallyTable = ({
           <th scope="col" className="receive-tally__no">
             {t.columns.no}
           </th>
-          <th scope="col">{t.columns.time}</th>
           <th scope="col">{t.columns.item}</th>
           <th scope="col" className="receive-tally__num">
             {t.columns.count}
@@ -78,7 +68,7 @@ const TallyTable = ({
       {tallyOf(lots).map((group) => (
         <tbody key={group.supplierId}>
           <tr className="receive-tally__group">
-            <th scope="colgroup" colSpan={actionOf === undefined ? 5 : 6}>
+            <th scope="colgroup" colSpan={actionOf === undefined ? 4 : 5}>
               {group.supplierName}
             </th>
           </tr>
@@ -90,9 +80,6 @@ const TallyTable = ({
               data-duplicate={lot.inboundLotId === duplicateId}
             >
               <td className="receive-tally__no">{no}</td>
-              <td className="receive-tally__when">
-                <DateTimeLines iso={whenOf(lot)} />
-              </td>
               <td className="receive-tally__item">
                 <button
                   type="button"
@@ -210,7 +197,7 @@ export const ReceiptTally = ({
               {closeLock}
             </p>
           )}
-          <TallyTable lots={mine} whenOf={(lot) => lot.firstRegisteredAt} {...marks} />
+          <TallyTable lots={mine} {...marks} />
         </section>
       )}
       {others.length === 0 ? null : (
@@ -220,7 +207,7 @@ export const ReceiptTally = ({
             lots={others}
             action={mine.length === 0 ? expectedEntry : null}
           />
-          <TallyTable lots={others} whenOf={(lot) => lot.firstRegisteredAt} {...marks} />
+          <TallyTable lots={others} {...marks} />
         </section>
       )}
       {mine.length + others.length > 0 ? null : (
@@ -243,7 +230,6 @@ export const ReceiptTally = ({
       )}
       <TallyTable
         lots={done.map((each) => each.lot)}
-        whenOf={(lot) => lot.receivedClosedAt}
         actionOf={(lot) =>
           canReopen.has(lot.inboundLotId) ? (
             <button
