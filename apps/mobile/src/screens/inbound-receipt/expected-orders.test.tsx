@@ -276,6 +276,15 @@ describe('입하 화면의 입하 예정', () => {
 
     await user.click(within(card).getByRole('button', { name: 'SYN-PO-1' }));
     expect(rows()).toHaveLength(2);
+    expect(within(card).queryByRole('button', { name: e.allOrders })).toBeNull();
+
+    await user.click(within(card).getByRole('button', { name: 'SYN-PO-2' }));
+    await user.click(within(card).getByRole('button', { name: `${e.head.orders} SYN-PO-2` }));
+    await user.click(within(card).getByRole('button', { name: e.allOrders }));
+    expect(rows()).toHaveLength(2);
+    expect(
+      within(card).getByRole('button', { name: `${e.head.orders} ${e.orderCount(2)}` }),
+    ).toBeInTheDocument();
   });
 
   it('공급사를 누르면 여러 발주의 남은 품목을 합쳐 보이고, 뒤로 가기는 목록, 입하 화면 순서로 돌아간다', async () => {
