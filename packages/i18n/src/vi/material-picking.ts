@@ -57,7 +57,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     heldReasonLoading: 'Đang xác nhận lý do tạm giữ',
     heldReasonFailed: 'Không xác nhận được lý do tạm giữ',
     done: 'Lấy hàng xong',
-    columns: { item: 'Hàng', place: 'Vị trí', left: 'Đã lấy' },
+    columns: { item: 'Hàng', place: 'Vị trí tồn', left: 'Đã lấy' },
     morePlaces: (count: number) => `+${String(count)} vị trí`,
     open: (item: string) => `Lấy hàng ${item}`,
   },
