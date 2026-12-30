@@ -9,7 +9,7 @@ import { runBackStep } from '../../patterns/back-step';
 import { plantToday } from '../../patterns/plant-time';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
-import type { ExpectedLine, ExpectedOrder } from './expected';
+import type { ExpectedOrder, RemainingItems } from './expected';
 import { InboundReceiptScreen } from './screen';
 
 const t = messages.inboundReceipt;
@@ -37,41 +37,64 @@ const order = (id: number, over: Partial<ExpectedOrder> = {}): ExpectedOrder =>
     ...over,
   }) as ExpectedOrder;
 
+type StubLine = RemainingItems['items'][number] & {
+  purchaseOrderId: number;
+  erpStorageLocationCode: string;
+};
+
 const NAMES: Record<number, { itemCode: string; itemName: string }> = {
   8601: { itemCode: 'SYN-ITEM-01', itemName: '합성 품목 가' },
   8602: { itemCode: 'SYN-ITEM-02', itemName: '합성 품목 나' },
 };
 
-const lineOf = (itemId: number, remainingQty: number, purchaseOrderId = 1): ExpectedLine =>
-  ({
-    purchaseOrderId,
-    ...NAMES[itemId],
-    itemId,
-    uomId: 1,
-    uomCode: 'EA',
-    remainingQty,
-    erpStorageLocationCode: 'WH-A',
-  }) as ExpectedLine;
+const lineOf = (itemId: number, remainingQty: number, purchaseOrderId = 1): StubLine => ({
+  purchaseOrderId,
+  itemCode: '',
+  itemName: '',
+  ...NAMES[itemId],
+  itemId,
+  uomId: 1,
+  uomCode: 'EA',
+  remainingQty,
+  shortageQty: 0,
+  shortageDate: null,
+  erpStorageLocationCode: 'WH-A',
+});
+
+const remainingOf = (lines: readonly StubLine[]): RemainingItems => ({
+  items: [...new Set(lines.map((line) => line.itemId))].flatMap((itemId) => {
+    const own = lines.filter((line) => line.itemId === itemId);
+    const [first] = own;
+
+    return first === undefined
+      ? []
+      : [{ ...first, remainingQty: own.reduce((sum, line) => sum + line.remainingQty, 0) }];
+  }),
+  purchaseOrders: [...new Set(lines.map((line) => line.purchaseOrderId))].map(
+    (purchaseOrderId) => ({
+      purchaseOrderId,
+      remainingItemCount: lines.filter((line) => line.purchaseOrderId === purchaseOrderId).length,
+    }),
+  ),
+  erpStorageLocationCodes: [...new Set(lines.map((line) => line.erpStorageLocationCode))],
+});
 
 interface Options {
   today?: ExpectedOrder[];
   overdue?: ExpectedOrder[];
   overduePages?: ExpectedOrder[][];
-  linePages?: ExpectedLine[][];
-  linesHeld?: Promise<void>;
+  lines?: StubLine[];
+  wholeHeld?: Promise<void>;
 }
 
 const mount = (options: Options = {}) => {
   const asked: URLSearchParams[] = [];
   const received: unknown[] = [];
-  const askedLines: URLSearchParams[] = [];
-  const state: { failing: boolean; failingLinePage: number | null } = {
-    failing: false,
-    failingLinePage: null,
-  };
+  const askedItems: URLSearchParams[] = [];
+  const state = { failing: false, failingItems: false };
   const path = (request: Request) => new URL(request.url).pathname;
   const overduePages = options.overduePages ?? [options.overdue ?? []];
-  const linePages = options.linePages ?? [[lineOf(8601, 600)]];
+  const lines = options.lines ?? [lineOf(8601, 600)];
 
   const fetch = createStubFetch([
     {
@@ -90,18 +113,19 @@ const mount = (options: Options = {}) => {
       },
     },
     {
-      match: (request) => path(request) === '/logistics/purchase-order-lines',
+      match: (request) => path(request) === '/logistics/purchase-order-lines:remaining-items',
       respond: async (request) => {
         const query = new URL(request.url).searchParams;
-        const page = Number(query.get('page'));
-        askedLines.push(query);
-        if (query.get('purchaseOrderId') === null) await options.linesHeld;
-        if (state.failingLinePage === page) return jsonResponse({ message: '' }, { status: 500 });
+        const orderId = query.get('purchaseOrderId');
+        askedItems.push(query);
+        if (orderId === null) await options.wholeHeld;
+        if (state.failingItems) return jsonResponse({ message: '' }, { status: 500 });
 
-        return jsonResponse({
-          items: linePages[page - 1] ?? [],
-          page: { page, size: 200, total: linePages.flat().length },
-        });
+        return jsonResponse(
+          remainingOf(
+            lines.filter((line) => orderId === null || String(line.purchaseOrderId) === orderId),
+          ),
+        );
       },
     },
     {
@@ -157,7 +181,7 @@ const mount = (options: Options = {}) => {
     { fetch },
   );
 
-  return { asked, askedLines, received, state };
+  return { asked, askedItems, received, state };
 };
 
 const openExpected = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
@@ -222,7 +246,7 @@ describe('입하 화면의 입하 예정', () => {
         order(2, { expectedReceiptDate: '2026-11-20' }),
         order(3, { expectedReceiptDate: '2026-12-01' }),
       ],
-      linePages: [[lineOf(8601, 600)]],
+      lines: [lineOf(8601, 600)],
     });
     await openExpected(user);
     await user.click(await screen.findByRole('button', { name: e.open('합성 공급사 가') }));
@@ -252,10 +276,10 @@ describe('입하 화면의 입하 예정', () => {
   it('전체 품목이 아직 안 왔어도 고른 P/O의 품목은 따로 불러와 먼저 보인다', async () => {
     const user = userEvent.setup();
     let release: () => void = () => undefined;
-    const { askedLines } = mount({
+    const { askedItems } = mount({
       today: [order(1), order(2)],
-      linePages: [[lineOf(8601, 600, 1), lineOf(8602, 50, 2)]],
-      linesHeld: new Promise<void>((resolve) => {
+      lines: [lineOf(8601, 600, 1), lineOf(8602, 50, 2)],
+      wholeHeld: new Promise<void>((resolve) => {
         release = resolve;
       }),
     });
@@ -268,7 +292,7 @@ describe('입하 화면의 입하 예정', () => {
     const items = within(screen.getByRole('region', { name: e.items }));
     expect(await items.findByRole('row', { name: /SYN-ITEM-02/u })).toHaveTextContent('50EA');
     expect(items.getAllByRole('row')).toHaveLength(2);
-    expect(askedLines.map((query) => query.get('purchaseOrderId'))).toEqual([null, '2']);
+    expect(askedItems.map((query) => query.get('purchaseOrderId'))).toEqual([null, '2']);
 
     release();
     await user.click(card.getByRole('button', { name: e.allOrders }));
@@ -282,9 +306,7 @@ describe('입하 화면의 입하 예정', () => {
         order(1, { expectedReceiptDate: '2026-11-20' }),
         order(2, { expectedReceiptDate: '2026-12-05' }),
       ],
-      linePages: [
-        [lineOf(8601, 600, 1), { ...lineOf(8602, 50, 2), erpStorageLocationCode: 'WH-B' }],
-      ],
+      lines: [lineOf(8601, 600, 1), { ...lineOf(8602, 50, 2), erpStorageLocationCode: 'WH-B' }],
     });
     await openExpected(user);
     await user.click(await screen.findByRole('button', { name: e.open('합성 공급사 가') }));
@@ -297,7 +319,7 @@ describe('입하 화면의 입하 예정', () => {
 
     await user.click(card.getByRole('button', { name: `${e.head.orders} ${e.orderCount(2)}` }));
     await user.click(card.getByRole('button', { name: 'SYN-PO-2' }));
-    expect(facts()).toEqual(['26-12-05', 'WH-B']);
+    await waitFor(() => expect(facts()).toEqual(['26-12-05', 'WH-B']));
 
     await user.click(card.getByRole('button', { name: e.allOrders }));
     expect(facts()).toEqual(['26-11-20 ~26-12-05', 'WH-A, WH-B']);
@@ -307,7 +329,7 @@ describe('입하 화면의 입하 예정', () => {
     const user = userEvent.setup();
     mount({
       today: [1, 2, 3, 4, 5, 16].map((id) => order(id)),
-      linePages: [[lineOf(8601, 600, 16)]],
+      lines: [lineOf(8601, 600, 16)],
     });
     await openExpected(user);
     await user.click(await screen.findByRole('button', { name: e.open('합성 공급사 가') }));
@@ -329,7 +351,7 @@ describe('입하 화면의 입하 예정', () => {
     const user = userEvent.setup();
     mount({
       today: [order(1), order(2)],
-      linePages: [[lineOf(8601, 600, 1), lineOf(8601, 100, 2), lineOf(8602, 50, 2)]],
+      lines: [lineOf(8601, 600, 1), lineOf(8601, 100, 2), lineOf(8602, 50, 2)],
     });
     await openExpected(user);
     await user.click(await screen.findByRole('button', { name: e.open('합성 공급사 가') }));
@@ -347,7 +369,7 @@ describe('입하 화면의 입하 예정', () => {
     expect(within(card).getByRole('row', { name: /SYN-PO-2/u })).toHaveTextContent(/SYN-PO-22$/u);
 
     await user.click(within(card).getByRole('button', { name: 'SYN-PO-1' }));
-    expect(rows()).toEqual([expect.stringContaining('600EA')]);
+    await waitFor(() => expect(rows()).toEqual([expect.stringContaining('600EA')]));
     expect(
       within(card).getByRole('button', { name: `${e.head.orders} SYN-PO-1` }),
     ).toBeInTheDocument();
@@ -367,9 +389,9 @@ describe('입하 화면의 입하 예정', () => {
 
   it('공급사를 누르면 여러 발주의 남은 품목을 합쳐 보이고, 뒤로 가기는 목록, 입하 화면 순서로 돌아간다', async () => {
     const user = userEvent.setup();
-    const { askedLines } = mount({
+    const { askedItems } = mount({
       today: [order(1), order(2)],
-      linePages: [[lineOf(8601, 600), lineOf(8602, 0)], [lineOf(8601, 600)]],
+      lines: [lineOf(8601, 600), lineOf(8601, 600, 2)],
     });
     await openExpected(user);
     await user.click(await screen.findByRole('button', { name: e.open('합성 공급사 가') }));
@@ -378,12 +400,10 @@ describe('입하 화면의 입하 예정', () => {
     const row = await items.findByRole('row', { name: /SYN-ITEM-01/u });
     expect(row).toHaveTextContent('1,200EA');
     expect(row).toHaveTextContent('합성 품목 가');
-    expect(items.queryByText('SYN-ITEM-02')).toBeNull();
-    expect(askedLines.map((query) => query.get('page'))).toEqual(['1', '2']);
-    expect(Object.fromEntries(askedLines[0] ?? [])).toMatchObject({
+    expect(askedItems).toHaveLength(1);
+    expect(Object.fromEntries(askedItems[0] ?? [])).toMatchObject({
       plantId: '8301',
       supplierId: '8201',
-      openOnly: 'true',
       expectedReceiptDateFrom: plantToday(),
       expectedReceiptDateTo: plantToday(),
     });
@@ -403,7 +423,7 @@ describe('입하 화면의 입하 예정', () => {
 
   it('필터를 열면 품목코드나 품목명으로 찾고, 닫으면 전체 품목으로 돌아간다', async () => {
     const user = userEvent.setup();
-    mount({ today: [order(1)], linePages: [[lineOf(8601, 1000), lineOf(8602, 500)]] });
+    mount({ today: [order(1)], lines: [lineOf(8601, 1000), lineOf(8602, 500)] });
     await openExpected(user);
     await user.click(await screen.findByRole('button', { name: e.open('합성 공급사 가') }));
 
@@ -435,11 +455,9 @@ describe('입하 화면의 입하 예정', () => {
     const user = userEvent.setup();
     mount({
       today: [order(1)],
-      linePages: [
-        [
-          lineOf(8601, 1000),
-          { ...lineOf(8602, 500), shortageQty: 200, shortageDate: '2026-12-26' },
-        ],
+      lines: [
+        lineOf(8601, 1000),
+        { ...lineOf(8602, 500), shortageQty: 200, shortageDate: '2026-12-26' },
       ],
     });
     await openExpected(user);
@@ -485,7 +503,7 @@ describe('입하 화면의 입하 예정', () => {
 
   it('지난 입하 예정에서 공급사를 누르면 납기가 지난 품목만 조회한다', async () => {
     const user = userEvent.setup();
-    const { askedLines } = mount({
+    const { askedItems } = mount({
       today: [order(1)],
       overdue: [order(4, { expectedReceiptDate: '2026-01-05' })],
     });
@@ -494,24 +512,24 @@ describe('입하 화면의 입하 예정', () => {
     await user.click(overdue.getByRole('button', { name: e.open('합성 공급사 가') }));
 
     expect(await screen.findByRole('row', { name: /SYN-ITEM-01/u })).toBeInTheDocument();
-    const query = Object.fromEntries(askedLines[0] ?? []);
+    const query = Object.fromEntries(askedItems[0] ?? []);
     expect(query).toMatchObject({ supplierId: '8201', overdueOnly: 'true' });
     expect(query).not.toHaveProperty('expectedReceiptDateFrom');
   });
 
-  it('한 쪽이라도 불러오지 못하면 일부만 더한 수량을 보이지 않고, 다시 불러올 수 있다', async () => {
+  it('품목을 불러오지 못하면 알리고, 다시 불러올 수 있다', async () => {
     const user = userEvent.setup();
     const { state } = mount({
       today: [order(1), order(2)],
-      linePages: [[lineOf(8601, 600)], [lineOf(8601, 600)]],
+      lines: [lineOf(8601, 600), lineOf(8601, 600, 2)],
     });
-    state.failingLinePage = 2;
+    state.failingItems = true;
     await openExpected(user);
     await user.click(await screen.findByRole('button', { name: e.open('합성 공급사 가') }));
 
     const retry = await screen.findByRole('button', { name: t.tally.retry });
     expect(screen.queryByText('SYN-ITEM-01')).toBeNull();
-    state.failingLinePage = null;
+    state.failingItems = false;
     await user.click(retry);
     expect(await screen.findByRole('row', { name: /SYN-ITEM-01/u })).toHaveTextContent('1,200EA');
   });

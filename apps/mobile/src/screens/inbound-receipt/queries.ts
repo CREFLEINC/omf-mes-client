@@ -7,7 +7,6 @@ import {
   type InboundLotDetail,
   type InboundLotReceiveResult,
   readEveryPage,
-  readPagesTogether,
 } from '@omf-mes/api-client';
 import { createIdempotencyKey } from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
@@ -17,9 +16,9 @@ import { runRequest } from '../../patterns/request';
 import type { CloseBatch } from './close-all';
 import {
   expectedSuppliersOf,
-  type ExpectedLine,
   type ExpectedOrder,
   type ExpectedSupplier,
+  type RemainingItems,
 } from './expected';
 import { toReceiveBody } from './receipt';
 
@@ -35,7 +34,6 @@ export const inboundLotKeys = {
 };
 
 const PAGE_SIZE = 100;
-const EXPECTED_LINE_PAGE_SIZE = 200;
 
 const listOf = async (
   client: Client,
@@ -105,12 +103,13 @@ export type ExpectedDue = 'today' | 'overdue';
 export const expectedOrderKeys = {
   list: (plantId: number | null, due: ExpectedDue, today: string) =>
     ['inbound-receipt', 'expected', plantId, due, today] as const,
-  lines: (scope: ExpectedLineScope) => ['inbound-receipt', 'expected', 'lines', scope] as const,
+  remaining: (scope: RemainingScope) =>
+    ['inbound-receipt', 'expected', 'remaining', scope] as const,
 };
 
 const dueQueryOf = (due: ExpectedDue, today: string) =>
   due === 'today'
-    ? { openOnly: true, expectedReceiptDateFrom: today, expectedReceiptDateTo: today }
+    ? { expectedReceiptDateFrom: today, expectedReceiptDateTo: today }
     : { overdueOnly: true };
 
 const expectedOrdersOf = async (
@@ -126,6 +125,7 @@ const expectedOrdersOf = async (
         params: {
           query: {
             plantId,
+            openOnly: true,
             ...dueQueryOf(due, today),
             sort: 'supplierName,asc',
             page,
@@ -161,7 +161,7 @@ export const useExpectedSuppliers = (
   });
 };
 
-interface ExpectedLineScope {
+interface RemainingScope {
   plantId: number;
   supplierId: number;
   due: ExpectedDue;
@@ -169,36 +169,23 @@ interface ExpectedLineScope {
   purchaseOrderId?: number;
 }
 
-const expectedLinesOf = async (
-  client: Client,
-  { due, today, ...scope }: ExpectedLineScope,
-  signal?: AbortSignal,
-): Promise<ExpectedLine[]> => {
-  const { rows } = await readPagesTogether((page) =>
-    runRequest(() =>
-      client.GET('/logistics/purchase-order-lines', {
-        params: {
-          query: { ...scope, ...dueQueryOf(due, today), page, size: EXPECTED_LINE_PAGE_SIZE },
-        },
-        signal,
-      }),
-    ),
-  );
-
-  return rows;
-};
-
-export const useExpectedLines = (
-  scope: ExpectedLineScope,
+export const useRemainingItems = (
+  { due, today, ...scope }: RemainingScope,
   enabled = true,
-): UseQueryResult<ExpectedLine[]> => {
+): UseQueryResult<RemainingItems> => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: expectedOrderKeys.lines(scope),
+    queryKey: expectedOrderKeys.remaining({ due, today, ...scope }),
     enabled,
     refetchOnMount: 'always',
-    queryFn: ({ signal }) => expectedLinesOf(client, scope, signal),
+    queryFn: ({ signal }) =>
+      runRequest(() =>
+        client.GET('/logistics/purchase-order-lines:remaining-items', {
+          params: { query: { ...scope, ...dueQueryOf(due, today) } },
+          signal,
+        }),
+      ),
   });
 };
 

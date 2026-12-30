@@ -6,7 +6,7 @@ import {
 } from '@omf-mes/api-client';
 
 export type ExpectedOrder = components['schemas']['PurchaseOrderListItem'];
-export type ExpectedLine = components['schemas']['PurchaseOrderLineListItem'];
+export type RemainingItems = components['schemas']['PurchaseOrderRemainingItems'];
 
 export interface ExpectedOrderNo {
   purchaseOrderId: number;
@@ -70,63 +70,25 @@ export const expectedSuppliersOf = (orders: readonly ExpectedOrder[]): ExpectedS
   }));
 };
 
-export interface RemainingItem {
-  itemId: number;
-  itemCode: string;
-  itemName: string;
-  uomId: number;
-  uomCode: string;
-  remainingQty: number;
+export type RemainingItem = RemainingItems['items'][number] & {
   shortage: MaterialShortage | null;
-}
-
-export const remainingItemsOf = (lines: readonly ExpectedLine[]): RemainingItem[] => {
-  const items = new Map<string, RemainingItem>();
-
-  for (const line of lines) {
-    const { itemId, itemCode, itemName, uomId, uomCode, remainingQty } = line;
-
-    if (remainingQty <= 0) continue;
-
-    const key = `${String(itemId)}/${String(uomId)}`;
-    const before = items.get(key)?.remainingQty ?? 0;
-    items.set(key, {
-      itemId,
-      itemCode,
-      itemName,
-      uomId,
-      uomCode,
-      remainingQty: before + remainingQty,
-      shortage: materialShortageOf(line),
-    });
-  }
-
-  return shortagesFirst([...items.values()], (item) => item.shortage);
 };
 
-export const itemCountsOf = (lines: readonly ExpectedLine[]): ReadonlyMap<number, number> => {
-  const items = new Map<number, Set<string>>();
+export const remainingItemsOf = ({ items }: Pick<RemainingItems, 'items'>): RemainingItem[] =>
+  shortagesFirst(
+    items.map((item) => ({ ...item, shortage: materialShortageOf(item) })),
+    (item) => item.shortage,
+  );
 
-  for (const { purchaseOrderId, itemId, uomId, remainingQty } of lines) {
-    if (remainingQty <= 0) continue;
-
-    const own = items.get(purchaseOrderId) ?? new Set<string>();
-    items.set(purchaseOrderId, own.add(`${String(itemId)}/${String(uomId)}`));
-  }
-
-  return new Map([...items].map(([purchaseOrderId, own]) => [purchaseOrderId, own.size]));
-};
-
-export const warehouseCodesOf = (lines: readonly ExpectedLine[]): string[] =>
-  [
-    ...new Set(
-      lines.flatMap((line) =>
-        line.remainingQty > 0 && line.erpStorageLocationCode !== null
-          ? [line.erpStorageLocationCode]
-          : [],
-      ),
-    ),
-  ].sort();
+export const itemCountsOf = ({
+  purchaseOrders,
+}: Pick<RemainingItems, 'purchaseOrders'>): ReadonlyMap<number, number> =>
+  new Map(
+    purchaseOrders.map(({ purchaseOrderId, remainingItemCount }) => [
+      purchaseOrderId,
+      remainingItemCount,
+    ]),
+  );
 
 export const dueRangeOf = (dues: readonly string[]): string[] => {
   const first = dues[0]?.slice(2);
