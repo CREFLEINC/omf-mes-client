@@ -167,7 +167,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     waiting: (count: number): string =>
       `Đang xử lý gói nhỏ trước. Số gói nhỏ chờ xử lý tiếp: ${String(count)}`,
     dropped: (lotNos: string): string => `Gói nhỏ chưa được nhận. Vui lòng quét lại: ${lotNos}`,
-    unsaved: 'Có gói nhỏ chưa lưu. Nhấn Ghi lấy hàng, hoặc quay lại thêm một lần nữa để bỏ.',
+    unsaved: 'Có gói nhỏ chưa ghi. Nếu muốn bỏ, hãy nhấn lại chỗ vừa nhấn.',
     emptyFill: {
       noStock: (lotNo: string): string =>
         `LOT này không còn tồn kho nên chưa điền số lượng. Vui lòng kiểm tra đã lấy hàng chưa: ${lotNo}`,
