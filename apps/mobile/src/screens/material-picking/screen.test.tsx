@@ -1303,7 +1303,7 @@ describe('자재 출고·피킹 화면', () => {
     await screen.findByText(/피킹을 전송하지 못했습니다$/);
 
     sent.set({ pick: 'ok' });
-    await pickLine(user, '50');
+    await user.click(screen.getByRole('button', { name: '피킹 기록' }));
 
     expect(await screen.findByText('피킹했습니다')).toBeTruthy();
     expect(sent.picks.filter((each) => each.url.includes('/lines/41:pick'))).toHaveLength(2);
@@ -1680,6 +1680,23 @@ describe('자재 출고·피킹 화면', () => {
     const last = sent.issues[sent.issues.length - 1];
 
     expect(await last?.json()).toMatchObject({ lines: [{ issueQty: 120 }] });
+  });
+
+  it('스캔한 줄을 다시 눌러도 기록하지 않은 수량을 지우지 않는다', async () => {
+    const user = userEvent.setup();
+    const sent = mount();
+    await chooseOrder(user);
+    await user.type(await screen.findByLabelText(/LOT 번호/), `${LOT_NO}{Enter}`);
+    await screen.findByLabelText(/출고 수량/);
+    await typeQty(user, '50');
+
+    await user.click(
+      within(screen.getByRole('table')).getByRole('button', { name: /ABC-123.* 피킹$/ }),
+    );
+    await user.click(screen.getByRole('button', { name: '피킹 기록' }));
+
+    await screen.findByText('피킹했습니다');
+    expect(sent.picks).toHaveLength(1);
   });
 
   it('더 집어서 또 확정하면 이번에 늘어난 만큼만 나간다', async () => {
