@@ -44,7 +44,9 @@
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
+  gap: 2px;
   min-width: 0;
+  word-break: keep-all;
 }
 
 .work-card__status-text > strong {

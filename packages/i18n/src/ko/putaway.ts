@@ -159,6 +159,8 @@ export const putaway = {
     qtyLabel: '수량',
     inboundLotLabel: '입하 LOT',
     lotLabel: '라벨 번호',
+    facts: { itemCode: '품목코드', itemName: '품목명', lotNo: 'LOT번호' },
+    andMore: (more: number) => `외 ${String(more)}건`,
     lotMore: (lotNo: string, more: number) => `LOT ${lotNo} 외 ${String(more)}건`,
     statusLabel: '판정',
     change: '다른 LOT 선택',
@@ -176,7 +178,7 @@ export const putaway = {
     checkFailed: '위치를 확인하지 못했습니다. 연결 상태를 확인해 주세요.',
     verdict: {
       DESIGNATED: '지정 위치입니다',
-      UNDESIGNATED: '지정 위치가 아닙니다. 이 위치에 적치할까요?',
+      UNDESIGNATED: '지정 위치가 아닙니다',
       NOT_FOUND: '등록되지 않은 위치입니다',
       INACTIVE: '사용하지 않는 위치입니다',
       OTHER_PLANT: '다른 공장의 위치입니다',
@@ -186,6 +188,7 @@ export const putaway = {
       NORMAL_LOT_IN_DEFECT_WAREHOUSE: '정상 LOT 은 불량창고에 적치할 수 없습니다',
       RESTRICTED_LOCATION: '이 위치는 지정 품목만 적치할 수 있습니다',
     },
+    addsDesignationHere: '적치하면 이 위치가 지정 위치로 추가됩니다',
     addsDesignation: (itemCode: string) =>
       `적치하면 이 위치가 ${itemCode}의 지정 위치로 추가됩니다`,
     notYetRecorded: '아직 적치하지 않았습니다.',

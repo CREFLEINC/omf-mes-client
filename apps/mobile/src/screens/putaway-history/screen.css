@@ -1,8 +1,16 @@
 .putaway-history {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3, 12px);
-  padding: var(--space-4, 16px);
+  gap: var(--space-2, 8px);
+  padding: 0 var(--space-3, 12px) var(--space-2, 8px);
+}
+
+.putaway-history > [role='presentation'] {
+  gap: 0;
+}
+
+.putaway-history [role='tabpanel'] {
+  padding-top: var(--space-1, 4px);
 }
 
 .putaway-history p {
@@ -12,8 +20,7 @@
 .putaway-history__body {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3, 12px);
-  padding-top: var(--space-3, 12px);
+  gap: var(--space-1, 4px);
 }
 
 .putaway-history__date {
@@ -65,7 +72,7 @@
   background: var(--surface-container-low);
   color: var(--on-surface-muted);
   font: var(--type-label-sm);
-  text-align: start;
+  text-align: center;
   white-space: nowrap;
 }
 
@@ -128,6 +135,10 @@
 
 .putaway-history__table td.putaway-history__num {
   padding-inline-end: var(--space-3, 12px);
+}
+
+.putaway-history__table thead th.putaway-history__num {
+  text-align: center;
 }
 
 .putaway-history__num small {

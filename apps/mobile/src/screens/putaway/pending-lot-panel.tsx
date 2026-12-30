@@ -12,7 +12,7 @@ import { playErrorTone } from '../../patterns/error-tone';
 import { signal } from '../../patterns/scan-feedback';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
-import { aliasedPathOf, useLocationLineages } from '../../patterns/locations';
+import { useLocationLineages } from '../../patterns/locations';
 import { isLongLotLabel, listLotNos } from '../../patterns/lot-short-no';
 import { LotUnit, useLotUnits } from '../../patterns/lot-unit';
 import { useItem } from '../../patterns/masters';
@@ -435,17 +435,7 @@ export const PendingLotPanel = ({
 
     return lineage?.at(-1) ?? alias ?? target.locationCode;
   };
-  const placeLinesOf = (target: LocationCheck): string[] => [
-    placeNameOf(target),
-    ...(target.locationPath === undefined
-      ? []
-      : [
-          aliasedPathOf(
-            target.locationPath,
-            target.locationId === undefined ? undefined : lineageOf(target.locationId),
-          ),
-        ]),
-  ];
+  const placeLinesOf = (target: LocationCheck): string[] => [placeNameOf(target)];
   const idleStatus: WorkStatus = { tone: 'idle', title: defective ? d.defective : d.normal };
   const statusOf = (): WorkStatus => {
     if (check?.kind === 'reason') {
@@ -472,7 +462,7 @@ export const PendingLotPanel = ({
         title: d.verdict.UNDESIGNATED,
         details: [
           ...placeLinesOf(verdict),
-          verdict.designationAddable ? d.addsDesignation(lot.itemCode) : null,
+          verdict.designationAddable ? d.addsDesignationHere : null,
         ],
       };
     }
@@ -511,16 +501,18 @@ export const PendingLotPanel = ({
               <IconButton icon="close" size="md" aria-label={t.result.close} onClick={rescan} />
             )
           }
-          item={{
-            code: lot.itemCode,
-            name: lot.itemName,
-            lot: (
-              <span data-full-lot={lot.lotNo}>
-                {many ? d.lotMore(lot.lotNo, lots.length - 1) : `LOT ${lot.lotNo}`}
-              </span>
-            ),
-          }}
+          item={null}
         >
+          <dl className="putaway-facts">
+            <dt>{d.facts.itemCode}</dt>
+            <dd>{lot.itemCode}</dd>
+            <dt>{d.facts.itemName}</dt>
+            <dd>{lot.itemName}</dd>
+            <dt>{d.facts.lotNo}</dt>
+            <dd data-full-lot={lot.lotNo} className="putaway-facts__lot">
+              {many ? `${lot.lotNo} ${d.andMore(lots.length - 1)}` : lot.lotNo}
+            </dd>
+          </dl>
           <p className="work-card__total">
             <strong>{qty}</strong>
           </p>

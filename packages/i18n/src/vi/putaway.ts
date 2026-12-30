@@ -163,6 +163,8 @@ export const putaway: Translated<typeof ko.putaway> = {
     qtyLabel: 'Số lượng',
     inboundLotLabel: 'LOT nhập',
     lotLabel: 'Số nhãn',
+    facts: { itemCode: 'Mã hàng', itemName: 'Tên hàng', lotNo: 'Số LOT' },
+    andMore: (more: number) => `và ${String(more)} LOT khác`,
     lotMore: (lotNo: string, more: number) => `LOT ${lotNo} và ${String(more)} LOT khác`,
     statusLabel: 'Đánh giá',
     change: 'Chọn LOT khác',
@@ -180,7 +182,7 @@ export const putaway: Translated<typeof ko.putaway> = {
     checkFailed: 'Không kiểm tra được vị trí. Hãy kiểm tra kết nối.',
     verdict: {
       DESIGNATED: 'Đây là vị trí chỉ định',
-      UNDESIGNATED: 'Đây không phải vị trí chỉ định. Có chắc muốn cất?',
+      UNDESIGNATED: 'Đây không phải vị trí chỉ định',
       NOT_FOUND: 'Không tìm thấy vị trí',
       INACTIVE: 'Không tìm thấy vị trí',
       OTHER_PLANT: 'Vị trí của nhà máy khác',
@@ -190,6 +192,7 @@ export const putaway: Translated<typeof ko.putaway> = {
       NORMAL_LOT_IN_DEFECT_WAREHOUSE: 'LOT bình thường không được để ở kho hàng lỗi',
       RESTRICTED_LOCATION: 'Vị trí này chỉ nhận mặt hàng chỉ định',
     },
+    addsDesignationHere: 'Cất vào đây thì vị trí này sẽ được thêm làm vị trí chỉ định',
     addsDesignation: (itemCode: string) =>
       `Khi cất, ${itemCode} sẽ được thêm vào mặt hàng lưu trữ của vị trí này`,
     notYetRecorded: 'Chưa ghi nhận.',

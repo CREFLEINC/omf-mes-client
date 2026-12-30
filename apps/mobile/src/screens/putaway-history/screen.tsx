@@ -139,11 +139,15 @@ const RecordSheet = ({
         <dt>{s.itemName}</dt>
         <dd>{record.item.itemName}</dd>
         <dt>{s.lot}</dt>
-        <dd data-full-lot={record.lot.lotNo} className="putaway-history__lot">{record.lot.lotNo}</dd>
+        <dd data-full-lot={record.lot.lotNo} className="putaway-history__lot">
+          {record.lot.lotNo}
+        </dd>
         <dt>{s.location}</dt>
         <dd>
           <span className="sheet-facts__code">{place}</span>
-          <span className="putaway-history__path">{aliasedPathOf(path, lineageOf(locationId))}</span>
+          <span className="putaway-history__path">
+            {aliasedPathOf(path, lineageOf(locationId))}
+          </span>
         </dd>
         <dt>{s.qty}</dt>
         <dd>{`${qtyText(record.qty)} ${record.uomCode}`}</dd>
@@ -208,7 +212,7 @@ export const PutawayHistoryScreen = () => {
       <div className="putaway-history__date">
         <IconButton
           icon="chevron_left"
-          size="lg"
+          size="md"
           aria-label={t.prevDay}
           disabled={back >= OLDEST_DAY}
           onClick={() => {
@@ -221,7 +225,7 @@ export const PutawayHistoryScreen = () => {
         </strong>
         <IconButton
           icon="chevron_right"
-          size="lg"
+          size="md"
           aria-label={t.nextDay}
           disabled={back === 0}
           onClick={() => {
