@@ -2119,6 +2119,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     scan('WH01-Z09-09');
 
     expect(await screen.findByText(messages.putaway.direct.verdict.NOT_FOUND)).toBeTruthy();
+    expect(screen.queryByText(messages.putaway.direct.facts.location)).toBeNull();
     expect(screen.queryByRole('button', { name: '이 위치에 적치' })).toBeNull();
     expect(seen).toHaveLength(0);
 
