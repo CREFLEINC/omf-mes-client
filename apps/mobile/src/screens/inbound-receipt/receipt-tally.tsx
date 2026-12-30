@@ -58,11 +58,6 @@ const TallyTable = ({
     >
       <colgroup>
         <col className="receive-tally__col-no" />
-        <col className="receive-tally__col-when" />
-        <col />
-        <col className="receive-tally__col-count" />
-        <col className="receive-tally__col-qty" />
-        {actionOf === undefined ? null : <col className="receive-tally__col-action" />}
       </colgroup>
       <thead>
         <tr>

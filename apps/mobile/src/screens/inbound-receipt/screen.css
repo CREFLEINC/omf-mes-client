@@ -267,20 +267,11 @@
 .receive-tally__table {
   width: 100%;
   border-collapse: collapse;
-  table-layout: fixed;
   font: var(--type-body-sm);
 }
 
 .receive-tally__col-no {
   width: calc(var(--row-no-digits, 2) * 1ch + 8px);
-}
-
-.receive-tally__col-count {
-  width: 32px;
-}
-
-.receive-tally__col-when {
-  width: 58px;
 }
 
 .receive-tally__table td.receive-tally__when {
@@ -294,35 +285,6 @@
   display: block;
 }
 
-.receive-tally__col-qty {
-  width: 84px;
-}
-
-.receive-tally__col-action {
-  width: 52px;
-}
-
-.receive-tally__table[data-actions='true'] .receive-tally__col-when {
-  width: 40px;
-}
-
-.receive-tally__table[data-actions='true'] .receive-tally__col-count {
-  width: 26px;
-}
-
-.receive-tally__table[data-actions='true'] .receive-tally__col-qty {
-  width: 76px;
-}
-
-.receive-tally__table[data-actions='true'] th.receive-tally__num:not(:last-child) {
-  padding-inline: 0;
-  white-space: nowrap;
-}
-
-.receive-tally__table[data-actions='true'] .receive-tally__open {
-  padding-inline: 0;
-}
-
 .receive-tally__table td.receive-tally__action {
   padding: 0;
   text-align: center;
@@ -332,7 +294,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
+  width: 40px;
   height: 44px;
   padding: 0;
   border: 0;
@@ -355,6 +317,7 @@
   font: var(--type-label-sm);
   line-height: 1.2;
   text-align: center;
+  white-space: nowrap;
 }
 
 .receive-tally__table td {
@@ -391,7 +354,7 @@
 }
 
 .receive-tally__table .receive-tally__num:last-child {
-  padding-inline-end: var(--space-3, 12px);
+  padding-inline-end: var(--space-2, 8px);
 }
 
 .receive-tally__table thead .receive-tally__num,
@@ -412,6 +375,8 @@
 }
 
 .receive-tally__table td.receive-tally__item {
+  width: 100%;
+  max-width: 0;
   white-space: normal;
 }
 
@@ -420,7 +385,7 @@
   flex-direction: column;
   width: 100%;
   min-height: 48px;
-  padding: var(--space-2, 8px) var(--space-1, 4px);
+  padding: var(--space-2, 8px) 0;
   border: 0;
   background: transparent;
   color: inherit;
