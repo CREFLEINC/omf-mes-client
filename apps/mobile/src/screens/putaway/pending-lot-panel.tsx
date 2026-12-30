@@ -501,16 +501,18 @@ export const PendingLotPanel = ({
               <IconButton icon="close" size="md" aria-label={t.result.close} onClick={rescan} />
             )
           }
-          item={{
-            code: lot.itemCode,
-            name: lot.itemName,
-            lot: (
-              <span data-full-lot={lot.lotNo}>
-                {many ? d.lotMore(lot.lotNo, lots.length - 1) : `LOT ${lot.lotNo}`}
-              </span>
-            ),
-          }}
+          item={null}
         >
+          <dl className="putaway-facts">
+            <dt>{d.facts.itemCode}</dt>
+            <dd className="putaway-facts__code">{lot.itemCode}</dd>
+            <dt>{d.facts.itemName}</dt>
+            <dd>{lot.itemName}</dd>
+            <dt>{d.facts.lotNo}</dt>
+            <dd data-full-lot={lot.lotNo} className="putaway-facts__lot">
+              {many ? `${lot.lotNo} ${d.andMore(lots.length - 1)}` : lot.lotNo}
+            </dd>
+          </dl>
           <p className="work-card__total">
             <strong>{qty}</strong>
           </p>

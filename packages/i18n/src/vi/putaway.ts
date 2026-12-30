@@ -163,6 +163,8 @@ export const putaway: Translated<typeof ko.putaway> = {
     qtyLabel: 'Số lượng',
     inboundLotLabel: 'LOT nhập',
     lotLabel: 'Số nhãn',
+    facts: { itemCode: 'Mã hàng', itemName: 'Tên hàng', lotNo: 'Số LOT' },
+    andMore: (more: number) => `và ${String(more)} LOT khác`,
     lotMore: (lotNo: string, more: number) => `LOT ${lotNo} và ${String(more)} LOT khác`,
     statusLabel: 'Đánh giá',
     change: 'Chọn LOT khác',
@@ -180,7 +182,7 @@ export const putaway: Translated<typeof ko.putaway> = {
     checkFailed: 'Không kiểm tra được vị trí. Hãy kiểm tra kết nối.',
     verdict: {
       DESIGNATED: 'Đây là vị trí chỉ định',
-      UNDESIGNATED: 'Đây không phải vị trí chỉ định. Có chắc muốn cất?',
+      UNDESIGNATED: 'Đây không phải vị trí chỉ định',
       NOT_FOUND: 'Không tìm thấy vị trí',
       INACTIVE: 'Không tìm thấy vị trí',
       OTHER_PLANT: 'Vị trí của nhà máy khác',

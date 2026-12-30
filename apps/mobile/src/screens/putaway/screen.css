@@ -645,3 +645,46 @@
   grid-row: 1;
   grid-column: 3;
 }
+
+.putaway__task-wrap .work-card__status:has(> button) strong {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.putaway__task-wrap .work-card__status-text > strong + span {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.putaway-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1, 4px) var(--space-3, 12px);
+  align-items: baseline;
+  margin: 0;
+  padding: var(--space-2, 8px) var(--space-3, 12px);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.putaway-facts dt {
+  color: var(--on-surface-muted);
+  font-size: 12px;
+}
+
+.putaway-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.putaway-facts__code {
+  font-family: var(--font-mono);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.putaway-facts__lot {
+  color: var(--on-surface-muted);
+  font-size: 12px;
+}
