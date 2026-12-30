@@ -188,6 +188,11 @@
   font: var(--type-label-sm);
 }
 
+.receive-expected__orders-table .receive-expected__orders-no {
+  width: 40px;
+  color: var(--on-surface-muted);
+}
+
 .receive-expected__orders-table tr + tr > td,
 .receive-expected__orders-table tbody > tr:first-child > td {
   border-top: 1px solid var(--outline-variant);
