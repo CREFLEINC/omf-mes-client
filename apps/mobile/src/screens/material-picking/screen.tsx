@@ -10,6 +10,7 @@ import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { EmptyList, RefreshBar } from '../../patterns/empty-list';
+import { ListLoading } from '../../patterns/list-loading';
 import { fillAboveBarRef } from '../../patterns/fill-height';
 import { useBackStep } from '../../patterns/back-step';
 import { LOT_HOLD_REASON, useCodeValues } from '../../patterns/code-values';
@@ -1884,7 +1885,8 @@ export const MaterialPickingScreen = () => {
       )}
       {saveFailed ? <AlertBanner variant="error" title={t.saveFailed} /> : null}
       {queuedIssues === 0 || busy ? null : <AlertBanner variant="warning" title={t.issueQueued} />}
-      {!hasIssuedAllPicked(lines, alreadyIssued, queued) ? null : unpickedLines === 0 ? (
+      {detail.data === undefined ||
+      !hasIssuedAllPicked(lines, alreadyIssued, queued) ? null : unpickedLines === 0 ? (
         <AlertBanner variant="info" title={t.allIssued} />
       ) : itemLevel && pickableRest.length === 0 ? (
         <AlertBanner variant="warning" title={t.allPickedNoStock} />
@@ -2292,7 +2294,11 @@ export const MaterialPickingScreen = () => {
         tone: checkNotice.variant,
         title: checkNotice.title,
       };
-    if (waitingScans.length > 0) return { tone: 'idle', title: t.bag.waiting(waitingScans.length) };
+    if (waitingScans.length > 0)
+      return {
+        tone: waitingScans.length === 1 ? 'loading' : 'idle',
+        title: t.bag.waiting(waitingScans.length),
+      };
     if (pendingAlternative) return { tone: 'warning', title: t.scan.pending };
     if (line !== null && (entering || (busy && scanned !== null))) {
       return isOutOfSequence(line, targets, queued)
@@ -2300,13 +2306,15 @@ export const MaterialPickingScreen = () => {
         : { tone: 'success', title: t.scan.done(line.itemCode ?? '') };
     }
     if (scanned !== null && (scannedLot.isFetching || scanTargetId !== null))
-      return { tone: 'idle', title: t.scan.checking };
+      return { tone: 'loading', title: t.scan.checking };
     if (problem === 'held') return { tone: 'warning', title: t.lines.held };
     return null;
   };
   const status = cardStatus();
   const cardShown =
-    cardLine !== null || (status !== null && status.tone !== 'idle') || waitingScans.length > 0;
+    cardLine !== null ||
+    (status !== null && status.tone !== 'idle' && status.tone !== 'loading') ||
+    waitingScans.length > 0;
   const wrongItem =
     scanNotice === null ||
     foundLot === null ||
@@ -2520,7 +2528,7 @@ export const MaterialPickingScreen = () => {
 
       <section className="picking-out__section" aria-label={t.lines.legend}>
         <h2 className="picking-out__title picking-out__title--hidden">{t.lines.legend}</h2>
-        {detail.isPending ? <p role="status">{t.lines.loading}</p> : null}
+        {detail.isPending ? <ListLoading label={t.lines.loading} rows={12} /> : null}
         {detail.isError ? (
           <FailureBanner variant="error" title={failureText(detail.error, t.lines.loadFailed)} />
         ) : null}
@@ -2582,7 +2590,7 @@ export const MaterialPickingScreen = () => {
 
       {issueTypeSection}
 
-      {picking ? (
+      {detail.isPending ? null : picking ? (
         <BottomActionBar
           primary={{
             label: t.pick,

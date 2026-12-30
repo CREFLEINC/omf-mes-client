@@ -11,6 +11,7 @@ import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
+import { ListLoading } from '../../patterns/list-loading';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { useLocationLineages } from '../../patterns/locations';
 import { listLotNos, lotLabelOf } from '../../patterns/lot-short-no';
@@ -115,7 +116,7 @@ const IssueList = ({
         {t.legend}
         {list.length === 0 ? null : <span className="picking-out__count">{list.length}</span>}
       </h2>
-      {issues.isPending ? <p role="status">{t.loading}</p> : null}
+      {issues.isPending ? <ListLoading label={t.loading} /> : null}
       {issues.isError ? (
         <FailureBanner variant="error" title={failureText(issues.error, t.loadFailed)} />
       ) : null}
@@ -362,7 +363,7 @@ const ScanPostDetail = ({
           </dd>
         </div>
       </dl>
-      {loaded.isPending ? <p role="status">{t.linesLoading}</p> : null}
+      {loaded.isPending ? <ListLoading label={t.linesLoading} /> : null}
       {loaded.isError ? (
         <FailureBanner variant="error" title={failureText(loaded.error, t.linesFailed)} />
       ) : null}
