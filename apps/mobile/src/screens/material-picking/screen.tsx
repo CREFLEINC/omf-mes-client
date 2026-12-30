@@ -1144,6 +1144,9 @@ export const MaterialPickingScreen = () => {
         chosen.flatMap((bag) => [bag.lot.lotNo, bag.lot.splitFromLot?.lotNo ?? bag.lot.lotNo]),
       );
       const goneLines = new Set(chosen.map((bag) => bag.line.pickingLineId));
+      setScannedBags(
+        (prev) => new Set([...prev].filter((key) => !chosen.some((bag) => bag.key === key))),
+      );
       setSessionBags((prev) => prev.filter((bag) => !goneLots.has(bag.lotNo)));
       setSessionPicks((prev) => new Map([...prev].filter(([id]) => !goneLines.has(id))));
 
@@ -1879,7 +1882,7 @@ export const MaterialPickingScreen = () => {
       {
         label: t.bags.fix,
         note: t.bags.fixNote,
-        disabled: busy || unscannedCount === 0 || pendingUnpick,
+        disabled: busy || openBags.length === 0 || pendingUnpick,
         onPick: () => {
           setCheckNotice(null);
           setFixing(true);
@@ -2008,7 +2011,7 @@ export const MaterialPickingScreen = () => {
           }}
           onProceed={() =>
             void unpickBags(
-              openBags.filter((bag) => chosenBags.has(bag.key) && !scannedBags.has(bag.key)),
+              openBags.filter((bag) => chosenBags.has(bag.key)),
               {
                 done: t.bags.fixDone(chosenBags.size),
                 queued: t.bags.fixQueued,

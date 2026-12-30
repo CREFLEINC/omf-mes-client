@@ -2753,7 +2753,7 @@ describe('소포장 확인', () => {
     expect(screen.getByRole('button', { name: '출고 확정 소포장 1개' })).toBeTruthy();
   });
 
-  it('소포장 수 고치기는 스캔하지 않은 소포장만 골라 라인 경로로 뺀다', async () => {
+  it('소포장 수 고치기는 스캔한 소포장도 골라 라인 경로로 뺀다', async () => {
     const user = userEvent.setup();
     const mounted = mount({ lines: [bagLine([bag(1), bag(2), bag(3)])] });
     await openCheck(user);
@@ -2762,15 +2762,13 @@ describe('소포장 확인', () => {
     await user.click(await screen.findByRole('button', { name: '다른 작업' }));
     await user.click(await screen.findByRole('button', { name: '소포장 수 고치기' }));
 
-    expect(
-      (screen.getByRole('button', { name: '230007-S1 확인함' }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+    await user.click(screen.getByRole('button', { name: '230007-S1 확인함' }));
     await user.click(screen.getByRole('button', { name: '230007-S3 확인 전' }));
-    await user.click(screen.getByRole('button', { name: '소포장 1개 빼기' }));
+    await user.click(screen.getByRole('button', { name: '소포장 2개 빼기' }));
 
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('소포장 1개를 뺍니다')).toBeTruthy();
-    await user.click(within(dialog).getByRole('button', { name: '소포장 1개 빼기' }));
+    expect(within(dialog).getByText('소포장 2개를 뺍니다')).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: '소포장 2개 빼기' }));
 
     await waitFor(() => {
       expect(mounted.unpicks).toHaveLength(1);
@@ -2779,8 +2777,8 @@ describe('소포장 확인', () => {
       '/logistics/picking-orders/7/lines/41:unpick-lots',
     );
     expect(mounted.unpicks[0]!.headers.get('X-Worker-No')).toBe(WORKER_NO);
-    expect(((await mounted.unpicks[0]!.json()) as { lotIds: number[] }).lotIds).toEqual([103]);
-    expect(await screen.findByText('소포장 1개를 뺐습니다')).toBeTruthy();
+    expect(((await mounted.unpicks[0]!.json()) as { lotIds: number[] }).lotIds).toEqual([101, 103]);
+    expect(await screen.findByText('소포장 2개를 뺐습니다')).toBeTruthy();
   });
 
   it('품목의 취소 단추는 고른 LOT 만 그 LOT 의 줄에서 뺀다', async () => {
