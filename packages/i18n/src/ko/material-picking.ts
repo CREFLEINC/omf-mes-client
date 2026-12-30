@@ -73,7 +73,6 @@ export const materialPicking = {
     sent: '피킹했습니다',
     queued: '전송 대기에 저장했습니다',
     rejected: (item: string) => `${item} 피킹을 전송하지 못했습니다`,
-    withBase: (packages: string, base: string) => `${packages} (${base})`,
     close: '알림 닫기',
   },
   scan: {
@@ -119,7 +118,6 @@ export const materialPicking = {
     enterInPackage: (unit: string) => `${unit} 단위로 입력`,
     perPackage: (unit: string, per: string, uom: string) => `1 ${unit} = ${per} ${uom}`,
     conversion: (packages: string, qty: string, uom: string) => `⇄ ${packages} = ${qty} ${uom}`,
-    log: (entered: string, stock: string) => `피킹 ${entered} → 잔여 재고 ${stock}`,
     problem: {
       notInteger: (unit: string) => `${unit} 수는 정수로 입력해 주세요`,
       overPlanned: (limit: string) => `요청 잔량 ${limit}까지 입력할 수 있습니다`,
@@ -244,7 +242,6 @@ export const materialPicking = {
     lockedPicks: '전송 대기 중인 피킹이 있습니다. 전송된 뒤 소포장을 확인할 수 있습니다.',
     lockedUnpick: '소포장 빼기가 전송 대기 중입니다. 전송된 뒤 소포장을 확인할 수 있습니다.',
     noneOpen: '출고할 소포장이 없습니다. 먼저 피킹해 주세요.',
-    printHint: '창고 POP에서 소포장 라벨을 인쇄해 붙여 주세요.',
     legend: '소포장 확인',
     scanPlaceholder: '소포장 라벨을 스캔해 주세요',
     title: '소포장 라벨을 하나씩 스캔해 주세요',

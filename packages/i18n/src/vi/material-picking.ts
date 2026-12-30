@@ -77,7 +77,6 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     sent: 'Đã lấy hàng',
     queued: 'Đã lưu vào hàng chờ gửi',
     rejected: (item: string) => `Không gửi được việc lấy ${item}`,
-    withBase: (packages: string, base: string) => `${packages} (${base})`,
     close: 'Đóng thông báo',
   },
   scan: {
@@ -123,7 +122,6 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     enterInPackage: (unit: string) => `Nhập theo ${unit}`,
     perPackage: (unit: string, per: string, uom: string) => `1 ${unit} = ${per} ${uom}`,
     conversion: (packages: string, qty: string, uom: string) => `⇄ ${packages} = ${qty} ${uom}`,
-    log: (entered: string, stock: string) => `Lấy hàng ${entered} → tồn kho còn lại ${stock}`,
     problem: {
       notInteger: (unit: string) => `Số ${unit} phải nhập số nguyên`,
       overPlanned: (limit: string) => `Không được vượt quá yêu cầu còn lại ${limit}`,
@@ -250,7 +248,6 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     lockedPicks: 'Còn lần lấy hàng đang chờ gửi. Sau khi gửi mới kiểm gói nhỏ được.',
     lockedUnpick: 'Lần bớt gói nhỏ đang chờ gửi. Sau khi gửi mới kiểm gói nhỏ được.',
     noneOpen: 'Không có gói nhỏ cần xuất. Hãy lấy hàng trước.',
-    printHint: 'Hãy in nhãn gói nhỏ ở POP kho rồi dán lên gói nhỏ.',
     legend: 'Kiểm gói nhỏ',
     scanPlaceholder: 'Hãy quét nhãn gói nhỏ',
     title: 'Hãy quét lần lượt từng nhãn gói nhỏ',

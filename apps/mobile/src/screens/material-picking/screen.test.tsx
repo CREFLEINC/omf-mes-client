@@ -2252,7 +2252,15 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
       expectedPickedQty: number;
     };
     expect(body.pickedQty).toBe(300);
-    expect(await screen.findByText('피킹 3 BAG → 잔여 재고 7 BAG (700 EA)')).toBeTruthy();
+    const band = (await screen.findByText('피킹했습니다')).closest('.work-result');
+    expect(band?.textContent).toContain('ABC-123 3\u00a0BAG');
+    expect(band?.closest('.work-card')).toBeNull();
+
+    await user.type(screen.getByLabelText(/LOT 번호/), LOT_NO);
+    await user.keyboard('{Enter}');
+    await waitFor(() => {
+      expect(screen.queryByText('피킹했습니다')).toBeNull();
+    });
   });
 
   it('US6-4 피킹을 기록하면 칸을 비우고 다시 소포장 단위로 연다', async () => {
@@ -2263,7 +2271,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await screen.findByRole('button', { name: '낱개(EA)로 입력' });
     await typeQty(user, '3');
     await user.click(screen.getByRole('button', { name: '피킹 기록' }));
-    await screen.findByText('피킹 3 BAG → 잔여 재고 7 BAG (700 EA)');
+    await screen.findByText('피킹했습니다');
 
     await user.click(screen.getByRole('button', { name: /ABC-123/ }));
     await user.type(await screen.findByLabelText(/LOT 번호/), LOT_NO);
@@ -2275,7 +2283,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     expect((screen.getByLabelText(/출고 수량/) as HTMLInputElement).value).toBe('');
   });
 
-  it('US6-2 EA 50 → 남는 재고 「650 EA (6 BAG + 50 EA)」', async () => {
+  it('US6-2 EA로 50을 피킹하면 결과도 EA로 보인다', async () => {
     const user = userEvent.setup();
     mountPackaged(scannedLot(), 700);
     await scanLot(user);
@@ -2288,7 +2296,9 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
       within(screen.getByRole('region', { name: '지금 피킹하는 라인' })).getByText('50/400'),
     ).toBeTruthy();
     await user.click(screen.getByRole('button', { name: '피킹 기록' }));
-    expect(await screen.findByText('피킹 50 EA → 잔여 재고 6 BAG + 50 EA (650 EA)')).toBeTruthy();
+    expect(
+      (await screen.findByText('피킹했습니다')).closest('.work-result')?.textContent,
+    ).toContain('ABC-123 50 EA');
   });
 
   it('US6-3 패키징 없는 LOT 은 단위 선택이 없고 재고에 봉지 표기도 없다', async () => {
@@ -2362,7 +2372,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await screen.findByRole('button', { name: '낱개(EA)로 입력' });
     await typeQty(user, '3');
     await user.click(screen.getByRole('button', { name: '피킹 기록' }));
-    await screen.findByText('피킹 3 BAG → 잔여 재고 7 BAG (700 EA)');
+    await screen.findByText('피킹했습니다');
 
     await user.click(await screen.findByRole('button', { name: '출고 확정' }));
 
