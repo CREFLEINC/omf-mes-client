@@ -203,8 +203,8 @@ describe('M-01-16 자재 요약', () => {
 
   it('위치 안내는 서버 locations 그대로, 다 피킹한 자재는 안내하지 않는다 · 다음 위치는 첫 위치', () => {
     const LOC = [
-      { locationId: 7, locationCode: 'L1-03', qty: 100 },
-      { locationId: 8, locationCode: 'L2-01', qty: 60 },
+      { locationId: 7, locationCode: 'L1-03', locationAlias: null, qty: 100 },
+      { locationId: 8, locationCode: 'L2-01', locationAlias: null, qty: 60 },
     ];
     expect(itemRowsOf([item({ locations: LOC }), PAD]).map((row) => row.locations)).toEqual([
       LOC,
@@ -216,8 +216,8 @@ describe('M-01-16 자재 요약', () => {
   });
 
   it('최소 이동은 피킹한 양 + 위치 안내 양(LOT 통째), 잔량은 위치 안내 양', () => {
-    const FIRST = { locationId: 7, locationCode: 'L1-03', qty: 100 };
-    const SECOND = { locationId: 8, locationCode: 'L2-01', qty: 60 };
+    const FIRST = { locationId: 7, locationCode: 'L1-03', locationAlias: null, qty: 100 };
+    const SECOND = { locationId: 8, locationCode: 'L2-01', locationAlias: null, qty: 60 };
     const LOC = [FIRST, SECOND];
     expect(
       itemRowsOf([

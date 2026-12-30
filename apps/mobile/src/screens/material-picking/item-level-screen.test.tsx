@@ -92,6 +92,7 @@ const mount = (options: {
   orders?: ReturnType<typeof order>[];
   pick?: 'ok' | 'offline' | 'conflict';
   pickDelayMs?: number;
+  detailDelayMs?: number;
   registerConflict?: boolean;
 }) => {
   const items = options.items ?? [];
@@ -186,6 +187,7 @@ const mount = (options: {
         locations: (item.locationIds ?? []).map((locationId) => ({
           locationId,
           locationCode: `L${String(locationId)}`,
+          locationAlias: ALIAS[locationId] ?? null,
           qty: 1,
         })),
       };
@@ -193,7 +195,8 @@ const mount = (options: {
   });
 
   const at = (path: string) => (request: Request) => new URL(request.url).pathname === path;
-  const fetch = createStubFetch([
+  const asked: string[] = [];
+  const stub = createStubFetch([
     {
       match: (request) =>
         new URL(request.url).pathname === '/logistics/picking-orders/7:pick-item' &&
@@ -283,7 +286,10 @@ const mount = (options: {
     },
     {
       match: at('/logistics/picking-orders/7'),
-      respond: () => jsonResponse(detail()),
+      respond: async () => {
+        await new Promise((resolve) => setTimeout(resolve, options.detailDelayMs ?? 0));
+        return jsonResponse(detail());
+      },
     },
     {
       match: at('/trace/lots'),
@@ -375,10 +381,15 @@ const mount = (options: {
         <MaterialPickingScreen />
       </SignedIn>
     </MemoryRouter>,
-    { fetch },
+    {
+      fetch: (request) => {
+        asked.push(new URL(request.url).pathname);
+        return stub(request);
+      },
+    },
   );
 
-  return { picks, issues, registers };
+  return { picks, issues, registers, asked };
 };
 
 const openOrder = async () => {
@@ -419,6 +430,16 @@ describe('품목 단위 지시서 피킹', () => {
     expect(await rowOf('BUSH')).toBeInTheDocument();
     expect(screen.queryByText(t.lines.none)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: t.submit })).toBeDisabled();
+  });
+
+  it('목록을 보는 동안 맨 위 요청의 상세를 미리 받고, 위치 이름은 따로 묻지 않는다', async () => {
+    const { asked } = mount({ items: [PIN], lots: [] });
+    await screen.findByRole('button', { name: t.orders.open('PK-7') });
+    await waitFor(() => expect(asked).toContain('/logistics/picking-orders/7'));
+
+    await openOrder();
+    expect(await within(await rowOf('PIN')).findByText('A1.1')).toBeInTheDocument();
+    expect(asked.filter((path) => path.startsWith('/mdm/locations'))).toEqual([]);
   });
 
   it('같은 품목의 LOT을 스캔하면 재고만큼 채워 위치와 함께 보낸다', async () => {
@@ -625,7 +646,11 @@ describe('품목 단위 지시서 피킹', () => {
   });
 
   it('자재를 불러오는 동안 출고할 자재가 없다고 하지 않고 스켈레톤을 보인다', async () => {
-    mount({ items: [PIN], lots: [{ ...PIN_LOT, places: { 21: 900 } }] });
+    mount({
+      items: [PIN],
+      lots: [{ ...PIN_LOT, places: { 21: 900 } }],
+      detailDelayMs: 50,
+    });
     const open = await screen.findByRole('button', { name: t.orders.open('PK-7') });
     const seen: string[] = [];
     let skeleton = false;

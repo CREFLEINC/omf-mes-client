@@ -70248,6 +70248,8 @@ export interface components {
       /** Format: int64 */
       locationId: number;
       locationCode: string;
+      /** @description 위치 별칭 — 없으면 null 이고 화면은 locationCode 를 보인다. 뜻은 `PickingOrder.toLocation.locationAlias` 와 같다. 근거: 클라이언트 요청(사용자 승인 2026-12-30) */
+      locationAlias: string | null;
       /** @description 그 위치에서 나갈 양(LOT 통째 합) */
       qty: number;
     };

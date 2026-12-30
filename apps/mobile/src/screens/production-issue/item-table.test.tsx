@@ -70,12 +70,12 @@ describe('M-01-16 자재 · LOT 표', () => {
           row({
             itemId: 10,
             itemCode: 'A',
-            locations: [{ locationId: 7, locationCode: 'L2-01', qty: 60 }],
+            locations: [{ locationId: 7, locationCode: 'L2-01', locationAlias: null, qty: 60 }],
           }),
           row({
             itemId: 20,
             itemCode: 'B',
-            locations: [{ locationId: 8, locationCode: 'L1-07', qty: 40 }],
+            locations: [{ locationId: 8, locationCode: 'L1-07', locationAlias: null, qty: 40 }],
           }),
         ]}
         picked={[lot({ lotId: 1, lotNo: 'ML-A', itemId: 10 })]}

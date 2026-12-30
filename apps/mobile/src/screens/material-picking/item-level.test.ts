@@ -5,6 +5,7 @@ import {
   itemTargetsOf,
   pickableRestOf,
   pickedLineIdOf,
+  placeNamesOf,
   placesLeftOf,
   queuedItemPicksOf,
   queuedTotalsOf,
@@ -25,7 +26,7 @@ const item = (itemId: number, overrides: Partial<PickingItem> = {}): PickingItem
   fullyPicked: false,
   noLotLeft: false,
   noStockQty: 0,
-  locations: [{ locationId: 21, locationCode: 'A2.1', qty: 1200 }],
+  locations: [{ locationId: 21, locationCode: 'A2.1', locationAlias: null, qty: 1200 }],
   ...overrides,
 });
 
@@ -109,8 +110,8 @@ describe('품목 단위 지시서', () => {
 
   it('전송 대기 피킹만큼 그 위치의 LOT 재고를 빼고, 남지 않은 위치는 뺀다', () => {
     const places = [
-      { locationId: 21, locationCode: 'A1.1', qty: 30 },
-      { locationId: 22, locationCode: 'B2.3', qty: 0.3 },
+      { locationId: 21, locationCode: 'A1.1', locationAlias: null, qty: 30 },
+      { locationId: 22, locationCode: 'B2.3', locationAlias: null, qty: 0.3 },
     ];
     const picks = queuedItemPicksOf(
       [draft(31, 'LOT-A', 21, '30'), draft(31, 'LOT-A', 22, '0.1'), draft(31, 'LOT-B', 22, '0.1')],
@@ -118,7 +119,7 @@ describe('품목 단위 지시서', () => {
     );
 
     expect(placesLeftOf(places, picks, 'LOT-A')).toEqual([
-      { locationId: 22, locationCode: 'B2.3', qty: 0.2 },
+      { locationId: 22, locationCode: 'B2.3', locationAlias: null, qty: 0.2 },
     ]);
   });
 
@@ -147,5 +148,21 @@ describe('품목 단위 지시서', () => {
 
     expect(pickedLineIdOf(response, 4, 22)).toBe(2);
     expect(pickedLineIdOf(undefined, 4, 22)).toBeNull();
+  });
+});
+
+describe('placeNamesOf', () => {
+  it('별칭이 있는 위치만 담고, 별칭이 없는 위치는 이름을 따로 조회하게 남긴다', () => {
+    const place = { locationCode: 'A2.1', qty: 1 };
+    const names = placeNamesOf([
+      item(2, {
+        locations: [
+          { ...place, locationId: 21, locationAlias: 'A-02-1' },
+          { ...place, locationId: 22, locationAlias: null },
+        ],
+      }),
+    ]);
+
+    expect([...names]).toEqual([[21, 'A-02-1']]);
   });
 });
