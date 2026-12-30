@@ -110,11 +110,12 @@ export const CardReason = ({
 );
 
 export const ScannedItem = ({ code, name }: { code: string; name: string }) => (
-  <p className="work-card__scanned">
-    <span>{t.scannedItem}</span>
-    <strong>{code}</strong>
-    <span className="work-card__scanned-name">{name}</span>
-  </p>
+  <dl className="work-card__scanned">
+    <dt>{t.itemCode}</dt>
+    <dd>{code}</dd>
+    <dt>{t.itemName}</dt>
+    <dd>{name}</dd>
+  </dl>
 );
 
 export const ProgressText = ({ progress }: { progress: Progress }) => (
