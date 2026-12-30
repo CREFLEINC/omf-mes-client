@@ -40,13 +40,17 @@ const OrderTable = ({ id, orders }: { id: string; orders: readonly ExpectedOrder
     <table className="receive-expected__orders-table" aria-label={t.head.orders}>
       <thead>
         <tr>
+          <th scope="col" className="receive-expected__orders-no">
+            {t.columns.no}
+          </th>
           <th scope="col">{t.head.due}</th>
           <th scope="col">{t.head.orders}</th>
         </tr>
       </thead>
       <tbody>
-        {orders.map((order) => (
+        {orders.map((order, index) => (
           <tr key={order.purchaseOrderId}>
+            <td className="receive-expected__orders-no">{index + 1}</td>
             <td>{order.due?.slice(2)}</td>
             <td>{order.purchaseOrderNo}</td>
           </tr>

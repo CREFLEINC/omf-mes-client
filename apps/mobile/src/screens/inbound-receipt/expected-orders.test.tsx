@@ -237,9 +237,9 @@ describe('입하 화면의 입하 예정', () => {
         .slice(1)
         .map((row) => [...row.children].map((cell) => cell.textContent)),
     ).toEqual([
-      ['26-11-20', 'SYN-PO-2'],
-      ['26-12-01', 'SYN-PO-3'],
-      ['26-12-05', 'SYN-PO-1'],
+      ['1', '26-11-20', 'SYN-PO-2'],
+      ['2', '26-12-01', 'SYN-PO-3'],
+      ['3', '26-12-05', 'SYN-PO-1'],
     ]);
 
     await user.click(toggle);
