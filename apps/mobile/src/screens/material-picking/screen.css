@@ -777,8 +777,8 @@
 }
 
 .pick-table--items tr[data-done='true'] > td {
-  background: var(--surface-container-low);
-  color: var(--on-surface-muted);
+  background: var(--semantic-success-container);
+  color: var(--on-semantic-success-container);
 }
 
 .pick-table--items tr[data-done='true'] .pick-table__name {
@@ -1214,15 +1214,6 @@
   overflow-wrap: anywhere;
   text-align: start;
   white-space: normal;
-}
-
-.pick-table__lead small.pick-table__picking {
-  align-self: flex-start;
-  border-radius: 4px;
-  padding: 0 4px;
-  background: var(--semantic-warning-container);
-  color: var(--on-surface);
-  font-weight: 700;
 }
 
 .pick-table--items tr[data-picking='true'] > td {

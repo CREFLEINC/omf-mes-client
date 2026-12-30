@@ -3369,18 +3369,19 @@ describe('봉지 연속 스캔(#2594)', () => {
 });
 
 describe('피킹 요청 목록', () => {
-  it('피킹한 요청은 「피킹 중」을 달고, 필터로 좁힌다', async () => {
+  it('요청 목록은 피킹 중 표시 없이 필터로 좁힌다', async () => {
     const user = userEvent.setup();
     mount({
       orders: [order({ requestedQty: 100, uomCode: 'EA', pickedLotCount: 1 })],
       lines: [line({ pickedQty: 50, issuedQty: 30 })],
     });
 
-    expect(await screen.findByText('피킹 중')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /PK-2026-000077/ })).toBeTruthy();
+    expect(screen.queryByText('피킹 중')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: '필터' }));
     await user.type(screen.getByRole('searchbox'), '없는 품목');
 
-    expect(screen.queryByText('피킹 중')).toBeNull();
+    expect(screen.queryByRole('button', { name: /PK-2026-000077/ })).toBeNull();
   });
 });
