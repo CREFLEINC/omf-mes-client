@@ -14929,7 +14929,7 @@ dialog.layout-editor-dialog {
   padding: 0 2px;
   overflow: hidden;
   border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-xs, 4px);
+  border-radius: 4px;
   background: var(--surface);
   color: var(--on-surface-variant);
   font: var(--type-label-sm);
