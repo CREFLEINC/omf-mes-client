@@ -1,4 +1,4 @@
-import { AlertBanner, Checkbox, Icon, IconButton } from '@crefle/web-ui';
+import { AlertBanner, Checkbox, Dialog, Icon, IconButton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -49,9 +49,11 @@ import {
 } from './queries';
 import '../../patterns/lot-table.css';
 import '../../patterns/list-box.css';
+import '../../patterns/item-sheet.css';
 
 const t = messages.putaway;
 const d = messages.putaway.direct;
+const RECENT_LOTS = 3;
 const required = messages.common.required;
 
 export type DirectOutcome = 'queued' | 'sent' | 'rejected';
@@ -144,6 +146,7 @@ export const PendingLotPanel = ({
   const many = lots.length > 1;
   const [checked, setChecked] = useState<ReadonlySet<number>>(new Set());
   const [unscanning, setUnscanning] = useState(false);
+  const [showingAll, setShowingAll] = useState(false);
   const chosen = lots.filter((each) => checked.has(each.lotId));
   const allChosen = chosen.length === lots.length;
 
@@ -157,6 +160,7 @@ export const PendingLotPanel = ({
     setUnscanning(false);
     setChecked(new Set());
     setAddedId(null);
+    setShowingAll(false);
     if (allChosen) onClose();
     else setLots((prev) => prev.filter((each) => !checked.has(each.lotId)));
   };
@@ -202,8 +206,11 @@ export const PendingLotPanel = ({
   useBackStep(menuOpen, () => {
     setMenuOpen(false);
   });
-  useBackStep(!menuOpen && check !== null, rescan);
-  useBackStep(!menuOpen && check === null, onClose);
+  useBackStep(showingAll, () => {
+    setShowingAll(false);
+  });
+  useBackStep(!menuOpen && !showingAll && check !== null, rescan);
+  useBackStep(!menuOpen && !showingAll && check === null, onClose);
 
   const record = async (target: LocationCheck, confirmUndesignated: boolean) => {
     const locationId = target.locationId;
@@ -364,7 +371,9 @@ export const PendingLotPanel = ({
       kind: 'notice',
       variant: verdict === 'alreadyListed' ? 'warning' : 'error',
       title: d[verdict],
-      ...(verdict === 'sameItemOnly' ? { detail: `${next.itemCode} ${next.itemName}`, hint: d.sameItemHint } : {}),
+      ...(verdict === 'sameItemOnly'
+        ? { detail: `${next.itemCode} ${next.itemName}`, hint: d.sameItemHint }
+        : {}),
     });
     if (verdict === 'alreadyListed') {
       signal('warn');
@@ -446,7 +455,11 @@ export const PendingLotPanel = ({
       };
     }
     if (check?.kind === 'notice') {
-      return { tone: check.variant, title: check.title, details: [check.detail ?? null, check.hint ?? null] };
+      return {
+        tone: check.variant,
+        title: check.title,
+        details: [check.detail ?? null, check.hint ?? null],
+      };
     }
     if (verdict === null || kind === null) return idleStatus;
     if (kind === 'record') {
@@ -459,9 +472,7 @@ export const PendingLotPanel = ({
       return {
         tone: 'warning',
         title: d.verdict.UNDESIGNATED,
-        details: [
-          verdict.designationAddable ? d.addsDesignationHere : null,
-        ],
+        details: [verdict.designationAddable ? d.addsDesignationHere : null],
       };
     }
     return {
@@ -502,7 +513,7 @@ export const PendingLotPanel = ({
           item={null}
         >
           <dl className="putaway-facts">
-            {verdict === null ? null : (
+            {verdict?.locationId === undefined ? null : (
               <>
                 <dt>{d.facts.location}</dt>
                 <dd>{placeNameOf(verdict)}</dd>
@@ -586,16 +597,100 @@ export const PendingLotPanel = ({
               <Button
                 variant="outlined"
                 size="sm"
-                disabled={busy || chosen.length === 0}
                 onClick={() => {
-                  setUnscanning(true);
+                  setShowingAll(true);
                 }}
               >
-                {d.unscan(chosen.length)}
+                {d.showAllLots}
               </Button>
             </div>
             <div className="list-box">
               <table className="lot-table putaway-lots" aria-label={d.lotList}>
+                <tbody>
+                  {[...lots]
+                    .reverse()
+                    .slice(0, RECENT_LOTS)
+                    .map((each, index) => (
+                      <tr key={each.lotId} data-latest={each.lotId === addedId}>
+                        <td className="putaway-lots__no">{lots.length - index}</td>
+                        <td
+                          data-full-lot={each.lotNo}
+                          data-long={isLongLotLabel(shortOf(each.lotNo))}
+                          className="lot-table__no"
+                        >
+                          {shortOf(each.lotNo)}
+                          <LotUnit after unit={unitOf(each)} />
+                        </td>
+                        <td className="putaway-lots__qty">{totalQtyText([each])}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+              {lots.length > RECENT_LOTS ? (
+                <p className="putaway-lots__omitted">
+                  <Icon name="more_vert" size={16} />
+                  {d.omittedLots(lots.length - RECENT_LOTS)}
+                </p>
+              ) : null}
+            </div>
+          </>
+        ) : null}
+
+        {check === null ||
+        check.kind === 'checking' ||
+        check.kind === 'failed' ||
+        check.kind === 'notice' ? (
+          <>
+            {designated.length === 0 && fallbackWarehouse === null ? (
+              <>
+                <h3 className="putaway__candidates-title">{d.designatedLabel}</h3>
+                <p className="putaway__note">{d.designatedNone}</p>
+              </>
+            ) : (
+              <DesignatedTree
+                title={d.designatedLabel}
+                designated={designated}
+                terminalWarehouse={fallbackWarehouse}
+                codeOf={(warehouseId) => warehouseOf(warehouseId)?.code}
+              />
+            )}
+          </>
+        ) : null}
+      </section>
+
+      {(kind === 'confirm' || kind === 'record') && verdict !== null ? (
+        <BottomActionBar
+          primary={{
+            label: many ? d.confirmCount(lots.length) : d.confirmUndesignated,
+            disabled: busy,
+            onClick: () => void record(verdict, kind === 'confirm'),
+          }}
+          secondary={{ label: d.cancelUndesignated, onClick: rescan }}
+        />
+      ) : (
+        <BottomActionBar
+          prompt={
+            <p className="putaway__auto-note">
+              <Icon name="barcode_scanner" size={20} />
+              <span>{d.scanMore}</span>
+            </p>
+          }
+        />
+      )}
+
+      {many && showingAll ? (
+        <Dialog
+          open
+          onClose={() => {
+            setShowingAll(false);
+          }}
+          title={d.allLots}
+          size="sm"
+          className="item-sheet"
+        >
+          <div className="putaway-lots__sheet">
+            <div className="list-box">
+              <table className="lot-table putaway-lots" aria-label={d.allLots}>
                 <thead>
                   <tr>
                     <th scope="col" className="putaway-lots__check">
@@ -655,47 +750,19 @@ export const PendingLotPanel = ({
                 </tbody>
               </table>
             </div>
-          </>
-        ) : null}
-
-        {check === null ||
-        check.kind === 'checking' ||
-        check.kind === 'failed' ||
-        check.kind === 'notice' ? (
-          <>
-            <h3 className="putaway__candidates-title">{d.designatedLabel}</h3>
-            {designated.length === 0 && fallbackWarehouse === null ? (
-              <p className="putaway__note">{d.designatedNone}</p>
-            ) : (
-              <DesignatedTree
-                designated={designated}
-                terminalWarehouse={fallbackWarehouse}
-                codeOf={(warehouseId) => warehouseOf(warehouseId)?.code}
-              />
-            )}
-          </>
-        ) : null}
-      </section>
-
-      {(kind === 'confirm' || kind === 'record') && verdict !== null ? (
-        <BottomActionBar
-          primary={{
-            label: many ? d.confirmCount(lots.length) : d.confirmUndesignated,
-            disabled: busy,
-            onClick: () => void record(verdict, kind === 'confirm'),
-          }}
-          secondary={{ label: d.cancelUndesignated, onClick: rescan }}
-        />
-      ) : (
-        <BottomActionBar
-          prompt={
-            <p className="putaway__auto-note">
-              <Icon name="barcode_scanner" size={20} />
-              <span>{d.scanMore}</span>
-            </p>
-          }
-        />
-      )}
+            <Button
+              variant="outlined"
+              size="lg"
+              disabled={busy || chosen.length === 0}
+              onClick={() => {
+                setUnscanning(true);
+              }}
+            >
+              {d.unscan(chosen.length)}
+            </Button>
+          </div>
+        </Dialog>
+      ) : null}
 
       {unscanning ? (
         <ConfirmDialog
