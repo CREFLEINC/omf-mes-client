@@ -2255,7 +2255,7 @@ export const MaterialPickingScreen = () => {
   };
 
   const scanNotice =
-    busy || scanned === null || scannedLot.isFetching
+    busy || scanned === null || scannedLot.isFetching || scanTargetId !== null
       ? null
       : (lifecycleNotice ??
         itemScanNotice() ??
@@ -2283,7 +2283,7 @@ export const MaterialPickingScreen = () => {
       };
     }
     if (bagNotice !== null) return { tone: 'warning', title: bagNotice };
-    if (cartFull && matched) return { tone: 'warning', title: t.cart.full };
+    if (cartFull && matched && !busy) return { tone: 'warning', title: t.cart.full };
     if (sessionDuplicate) return { tone: 'warning', title: t.bag.duplicate(foundLot.lotNo) };
     if (emptyFill !== null && foundLot !== null)
       return { tone: 'warning', title: t.bag.emptyFill[emptyFill](foundLot.lotNo) };
@@ -2294,12 +2294,13 @@ export const MaterialPickingScreen = () => {
       };
     if (waitingScans.length > 0) return { tone: 'idle', title: t.bag.waiting(waitingScans.length) };
     if (pendingAlternative) return { tone: 'warning', title: t.scan.pending };
-    if (line !== null && entering) {
+    if (line !== null && (entering || (busy && scanned !== null))) {
       return isOutOfSequence(line, targets, queued)
         ? { tone: 'warning', title: t.outOfSequence }
         : { tone: 'success', title: t.scan.done(line.itemCode ?? '') };
     }
-    if (scanned !== null && scannedLot.isFetching) return { tone: 'idle', title: t.scan.checking };
+    if (scanned !== null && (scannedLot.isFetching || scanTargetId !== null))
+      return { tone: 'idle', title: t.scan.checking };
     if (problem === 'held') return { tone: 'warning', title: t.lines.held };
     return null;
   };
