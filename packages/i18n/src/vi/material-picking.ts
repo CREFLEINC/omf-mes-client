@@ -65,7 +65,6 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     plus: 'Tăng một',
     progress: 'Tiến độ lấy hàng',
     lotNo: 'Lot No.',
-    fromLot: 'Số lượng lấy',
     locationStock: (place: string) => `Tồn vị trí ${place}`,
     thisScan: 'Lần này',
     pack: (unit: string, per: string, uom: string) => `1 ${unit} ${per} ${uom}`.trimEnd(),

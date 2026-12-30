@@ -2403,7 +2403,6 @@ export const MaterialPickingScreen = () => {
                     </strong>
                   </p>
                 )}
-                <p className="pick-card__qty-label">{t.card.fromLot}</p>
                 <QtyField
                   unitName={unitText}
                   canMinus={!busy && Number(qty.trim() || '0') > 0}

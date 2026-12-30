@@ -1109,14 +1109,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-.pick-card__progress > span:first-child,
-.work-card p.pick-card__qty-label {
+.pick-card__progress > span:first-child {
   color: var(--on-surface-muted);
   font-size: 12px;
-}
-
-.work-card p.pick-card__qty-label {
-  margin-block: 0 var(--space-1, 4px);
 }
 
 .work-card p.pick-card__progress[data-empty='true'] > strong {
