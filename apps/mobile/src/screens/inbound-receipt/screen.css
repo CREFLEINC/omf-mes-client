@@ -233,19 +233,27 @@
 }
 
 .receive-tally__done-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2, 8px);
+  position: sticky;
+  inset-block: 0;
+  z-index: 5;
   margin-inline: calc(-1 * var(--space-3, 12px));
-  padding-inline-end: var(--space-3, 12px);
-  border-top: 1px solid var(--outline-variant);
+  padding-inline: var(--space-3, 12px);
+  border-block: 1px solid var(--outline-variant);
   background: var(--surface);
 }
 
-.receive-tally__done-bar[data-open='false'] {
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
+.receive-tally__done-bar > .item-filter__search {
+  padding-bottom: var(--space-2, 8px);
+}
+
+.receive-tally__done-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+}
+
+.receive-tally__panel--done tr {
+  scroll-margin-block: 160px 12px;
 }
 
 .receive-tally__done {
@@ -254,7 +262,7 @@
   align-items: center;
   justify-content: space-between;
   min-height: 44px;
-  padding: 0 0 0 var(--space-3, 12px);
+  padding: 0;
   border: 0;
   background: transparent;
   color: inherit;
