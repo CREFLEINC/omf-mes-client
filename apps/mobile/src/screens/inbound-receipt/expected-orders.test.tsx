@@ -275,6 +275,34 @@ describe('입하 화면의 입하 예정', () => {
     expect(await items.findByRole('row', { name: /SYN-ITEM-01/u })).toHaveTextContent('600EA');
   });
 
+  it('P/O를 고르면 카드의 납기와 창고도 그 P/O의 것으로 바뀐다', async () => {
+    const user = userEvent.setup();
+    mount({
+      overdue: [
+        order(1, { expectedReceiptDate: '2026-11-20' }),
+        order(2, { expectedReceiptDate: '2026-12-05' }),
+      ],
+      linePages: [
+        [lineOf(8601, 600, 1), { ...lineOf(8602, 50, 2), erpStorageLocationCode: 'WH-B' }],
+      ],
+    });
+    await openExpected(user);
+    await user.click(await screen.findByRole('button', { name: e.open('합성 공급사 가') }));
+    const region = await screen.findByRole('region', { name: '합성 공급사 가' });
+    const card = within(region);
+    const facts = () =>
+      [...region.querySelectorAll('dd')].slice(0, 2).map((value) => value.textContent);
+    await card.findByText('WH-A, WH-B');
+    expect(facts()).toEqual(['26-11-20 ~26-12-05', 'WH-A, WH-B']);
+
+    await user.click(card.getByRole('button', { name: `${e.head.orders} ${e.orderCount(2)}` }));
+    await user.click(card.getByRole('button', { name: 'SYN-PO-2' }));
+    expect(facts()).toEqual(['26-12-05', 'WH-B']);
+
+    await user.click(card.getByRole('button', { name: e.allOrders }));
+    expect(facts()).toEqual(['26-11-20 ~26-12-05', 'WH-A, WH-B']);
+  });
+
   it('P/O가 많으면 번호로 찾는다', async () => {
     const user = userEvent.setup();
     mount({

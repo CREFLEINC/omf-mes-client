@@ -129,6 +129,7 @@ const SupplierCard = ({
   const [open, setOpen] = useState(false);
   const listId = useId();
   const { orders } = supplier;
+  const dues = picked === null ? supplier.dues : picked.due === null ? [] : [picked.due];
   const summary = picked?.purchaseOrderNo ?? t.orderCount(orders.length);
 
   return (
@@ -137,7 +138,7 @@ const SupplierCard = ({
       <dl>
         <div>
           <dt>{t.head.due}</dt>
-          <dd>{dueRangeOf(supplier.dues).join(' ')}</dd>
+          <dd>{dueRangeOf(dues).join(' ')}</dd>
         </div>
         {warehouses.length === 0 ? null : (
           <div>
@@ -326,17 +327,17 @@ const SupplierItems = ({
     picked !== null && everyLine.data === undefined,
   );
   const lines = picked === null || everyLine.data !== undefined ? everyLine : pickedLines;
-  const all = remainingItemsOf(
+  const shown =
     picked === null
       ? loaded
-      : (lines.data ?? []).filter((line) => line.purchaseOrderId === picked.purchaseOrderId),
-  );
+      : (lines.data ?? []).filter((line) => line.purchaseOrderId === picked.purchaseOrderId);
+  const all = remainingItemsOf(shown);
   const items = matchingItemsOf(all, term ?? '');
   const { revealed, tailRef } = useRevealedRows(
     items,
     `${String(picked?.purchaseOrderId ?? '')}/${term ?? ''}`,
   );
-  const warehouses = warehouseCodesOf(loaded);
+  const warehouses = warehouseCodesOf(shown);
 
   return (
     <>
