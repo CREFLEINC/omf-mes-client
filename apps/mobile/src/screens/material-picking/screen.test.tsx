@@ -2759,6 +2759,7 @@ describe('소포장 확인', () => {
     await openCheck(user);
 
     await scanCode(user, `${LOT_NO}-S1`);
+    await user.click(await screen.findByRole('button', { name: '다른 작업' }));
     await user.click(await screen.findByRole('button', { name: '소포장 수 고치기' }));
 
     expect(
@@ -2986,6 +2987,7 @@ describe('소포장 확인', () => {
     await openCheck(user);
 
     await scanCode(user, `${LOT_NO}-S1`);
+    await user.click(await screen.findByRole('button', { name: '다른 작업' }));
     await user.click(await screen.findByRole('button', { name: '묶음으로 출고' }));
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: '소포장 1개만 출고' }));
