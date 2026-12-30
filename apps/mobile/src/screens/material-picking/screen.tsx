@@ -2265,7 +2265,7 @@ export const MaterialPickingScreen = () => {
           cardRef={qtySection}
           status={status}
           item={
-            cardLine === null || cardRow === null
+            wrongItem !== undefined || cardLine === null || cardRow === null
               ? null
               : {
                   code: cardLine.itemCode ?? lineItemLabel(cardLine),
@@ -2407,8 +2407,8 @@ export const MaterialPickingScreen = () => {
             boxRef={lineListRef}
             rows={itemRows}
             destination={order === null ? null : destinationOf(order, t.orders.toWorkOrder)}
-            currentLineId={lineId}
-            focusKey={cardRow?.key ?? null}
+            currentLineId={wrongItem === undefined ? lineId : null}
+            focusKey={wrongItem === undefined ? (cardRow?.key ?? null) : null}
             busy={busy}
             cancelLocked={unpickLocked}
             lotsOf={(row) =>
