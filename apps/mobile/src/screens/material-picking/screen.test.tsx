@@ -2210,7 +2210,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     ).toBeTruthy();
   });
 
-  it('US6-1 「BAG」 골라 3 → 확정 전 「3/4 BAG」, 본문 300, 남은 「700 EA (7 BAG)」', async () => {
+  it('US6-1 「BAG」 골라 3 → 확정 전 「3/4 BAG」, 본문 300, 남은 「7 BAG (700 EA)」', async () => {
     const user = userEvent.setup();
     const { picks } = mountPackaged(scannedLot());
     await scanLot(user);
@@ -2235,7 +2235,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
       expectedPickedQty: number;
     };
     expect(body.pickedQty).toBe(300);
-    expect(await screen.findByText('피킹 3 BAG → 잔여 재고 700 EA (7 BAG)')).toBeTruthy();
+    expect(await screen.findByText('피킹 3 BAG → 잔여 재고 7 BAG (700 EA)')).toBeTruthy();
   });
 
   it('US6-4 피킹을 기록하면 칸을 비우고 다시 소포장 단위로 연다', async () => {
@@ -2246,7 +2246,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await screen.findByRole('button', { name: '낱개(EA)로 입력' });
     await typeQty(user, '3');
     await user.click(screen.getByRole('button', { name: '피킹 기록' }));
-    await screen.findByText('피킹 3 BAG → 잔여 재고 700 EA (7 BAG)');
+    await screen.findByText('피킹 3 BAG → 잔여 재고 7 BAG (700 EA)');
 
     await user.click(screen.getByRole('button', { name: /ABC-123/ }));
     await user.type(await screen.findByLabelText(/LOT 번호/), LOT_NO);
@@ -2271,7 +2271,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
       within(screen.getByRole('region', { name: '지금 피킹하는 라인' })).getByText('50/400'),
     ).toBeTruthy();
     await user.click(screen.getByRole('button', { name: '피킹 기록' }));
-    expect(await screen.findByText('피킹 50 EA → 잔여 재고 650 EA (6 BAG + 50 EA)')).toBeTruthy();
+    expect(await screen.findByText('피킹 50 EA → 잔여 재고 6 BAG + 50 EA (650 EA)')).toBeTruthy();
   });
 
   it('US6-3 패키징 없는 LOT 은 단위 선택이 없고 재고에 봉지 표기도 없다', async () => {
@@ -2345,7 +2345,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await screen.findByRole('button', { name: '낱개(EA)로 입력' });
     await typeQty(user, '3');
     await user.click(screen.getByRole('button', { name: '피킹 기록' }));
-    await screen.findByText('피킹 3 BAG → 잔여 재고 700 EA (7 BAG)');
+    await screen.findByText('피킹 3 BAG → 잔여 재고 7 BAG (700 EA)');
 
     await user.click(await screen.findByRole('button', { name: '출고 확정' }));
 
@@ -2353,7 +2353,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     expect(screen.getByText('3 BAG')).toBeTruthy();
     expect(screen.getByText('300 EA')).toBeTruthy();
     expect(screen.getByText('LOT 잔여 재고')).toBeTruthy();
-    expect(screen.getByText('700 EA (7 BAG)')).toBeTruthy();
+    expect(screen.getByText('7 BAG (700 EA)')).toBeTruthy();
   });
 });
 
@@ -2816,7 +2816,30 @@ describe('소포장 확인', () => {
     expect(mounted.issues).toHaveLength(0);
   });
 
-  it('다 채운 품목을 누르면 피킹한 LOT 과 수량을 보이고 다시 누르면 접는다', async () => {
+  it.each([
+    [2, 2, null],
+    [3, 1, t.lines.morePlaces(2)],
+  ])('위치가 %i곳이면 정해진 줄만 보인다', async (count, names, more) => {
+    const user = userEvent.setup();
+    mount({
+      lines: ['A-01', 'B-02', 'C-03'].slice(0, count).map((locationCode, index) =>
+        line({
+          pickingLineId: 41 + index,
+          lineNo: 1 + index,
+          lotId: 4 + index,
+          locationId: 21 + index,
+          locationCode,
+        }),
+      ),
+    });
+    await user.click(await screen.findByRole('button', { name: /PK-2026-000077/ }));
+    const cell = (await screen.findByRole('table')).querySelector('.pick-table__at-name');
+
+    expect(cell?.querySelectorAll(':scope > :not(small)')).toHaveLength(names);
+    expect(cell?.querySelector('small')?.textContent ?? null).toBe(more);
+  });
+
+  it('다 채운 품목을 누르면 피킹한 LOT 과 수량을 보이고 닫을 수 있다', async () => {
     const user = userEvent.setup();
     mount({
       lines: [
@@ -2827,15 +2850,16 @@ describe('소포장 확인', () => {
       ],
     });
     await user.click(await screen.findByRole('button', { name: /PK-2026-000077/ }));
-    const item = await screen.findByRole('button', { name: /ABC-123/, expanded: false });
+    const item = await screen.findByRole('button', { name: /ABC-123.* 피킹$/ });
     expect(screen.queryByText('BAG-1')).toBeNull();
 
     await user.click(item);
-    expect(screen.getByText('BAG-1').closest('tr')).toHaveTextContent(/50$/);
-    expect(screen.getByText('BAG-2').closest('tr')).toHaveTextContent(/25$/);
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('BAG-1').closest('li')).toHaveTextContent(/50$/);
+    expect(within(dialog).getByText('BAG-2').closest('li')).toHaveTextContent(/25$/);
 
-    await user.click(item);
-    expect(screen.queryByText('BAG-1')).toBeNull();
+    await user.click(within(dialog).getByRole('button'));
+    await waitFor(() => expect(screen.queryByText('BAG-1')).toBeNull());
   });
 
   it('피킹 취소 창은 긴 LOT 번호를 라벨의 짧은 번호로 보이고 번호 전체를 함께 둔다', async () => {

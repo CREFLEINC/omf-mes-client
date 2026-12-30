@@ -511,53 +511,99 @@
   font: var(--type-body-sm);
 }
 
-.bag-check__group {
+.bag-check__bar {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-1, 4px);
-  padding: 8px 10px;
+  gap: 1px;
+  height: 14px;
+}
+
+.bag-check__bar > span {
+  flex: 1;
+  background: var(--outline-variant);
+}
+
+.bag-check__bar > [data-done='true'] {
+  background: var(--semantic-success-text);
+}
+
+.bag-check__group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px 44px;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  min-height: 44px;
+  padding: 4px 8px;
   border: 1px solid var(--outline-variant);
   border-radius: var(--pda-card-radius);
   background: var(--surface);
 }
 
-.bag-check__group-head {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2, 8px);
+.bag-check__group + .bag-check__group {
+  margin-block-start: -4px;
 }
 
-.bag-check__box {
+.bag-check__label {
+  display: flex;
   min-width: 0;
+  flex-direction: column;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.bag-check__label > * {
   overflow: hidden;
-  color: var(--on-surface-muted);
-  font: var(--type-body-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.bag-check__label > span {
+  color: var(--on-surface-muted);
+}
+
 .bag-check__count {
-  margin-inline-start: auto;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  text-align: end;
 }
 
 .bag-check__count[data-done='true'] {
   color: var(--semantic-success-text);
 }
 
-.bag-check__item {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-2, 8px);
-  color: var(--on-surface-muted);
-  font: var(--type-body-sm);
-}
-
 .bag-check__chips {
   display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 1px;
+}
+
+.bag-check__group:not([data-fixing]) .bag-chip {
+  height: 12px;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  background: var(--outline-variant);
+  font-size: 0;
+}
+
+.bag-check__group:not([data-fixing]) .bag-chip[data-state='scanned'] {
+  background: var(--semantic-success-text);
+}
+
+.bag-check__group[data-fixing] .bag-check__chips {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  grid-auto-flow: row;
   grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
   gap: 6px;
+}
+
+.bag-check__group[data-fixing] .bag-check__count {
+  grid-column: 3;
+  grid-row: 1;
 }
 
 .bag-chip {
@@ -686,22 +732,19 @@
 
 .pick-table__at-name {
   display: flex;
+  flex-direction: column;
   max-width: 84px;
-  align-items: baseline;
-  gap: 4px;
   font-size: 12px;
-  line-height: 20px;
+  line-height: 16px;
 }
 
-.pick-table__at-name > :first-child {
-  min-width: 0;
+.pick-table__at-name > * {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .pick-table__at-name > small {
-  flex: none;
   color: var(--on-surface-muted);
   font-size: 11px;
 }
@@ -719,36 +762,6 @@
 .pick-table--items td.pick-table__num small {
   margin: 0;
   font-size: 12px;
-}
-
-.pick-table__lots {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  color: var(--on-surface-muted);
-  font-size: 12px;
-  line-height: 16px;
-}
-
-.pick-table--items .pick-table__lot-row > td {
-  height: auto;
-  padding: 6px 10px;
-  background: var(--surface);
-  color: var(--on-surface-variant);
-  font-size: 12px;
-  line-height: 16px;
-  white-space: normal;
-}
-
-.pick-table__lot-row span {
-  overflow-wrap: anywhere;
-}
-
-.pick-table__lot-row strong {
-  float: inline-end;
-  color: var(--on-surface);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
 }
 
 .pick-table--items td.pick-table__cancel {
@@ -1174,15 +1187,34 @@
   color: var(--on-surface);
 }
 
-.pick-table--items .pick-table__lots {
-  width: fit-content;
-  margin-block-start: 4px;
-  margin-inline-start: auto;
-  border: 1px solid var(--outline);
-  border-radius: 6px;
-  padding: 3px 4px 3px 8px;
-  background: var(--surface);
-  color: var(--on-surface);
-  font-weight: 700;
-  white-space: nowrap;
+.mobile-shell dialog.lot-sheet > div {
+  min-height: 50dvh;
+  max-height: 66dvh;
+}
+
+.lot-sheet__list {
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lot-sheet__list li {
+  display: flex;
+  gap: var(--space-2, 8px);
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--surface-container-high);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.lot-sheet__list span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lot-sheet__list strong {
+  flex: none;
+  font-variant-numeric: tabular-nums;
 }

@@ -1301,7 +1301,13 @@ export const MaterialPickingScreen = () => {
       const left =
         stockNow === null || entry === null
           ? null
-          : qtyText(stockNow - entry.baseQty, baseUom, packageUnit);
+          : packageUnit === null
+            ? qtyText(stockNow - entry.baseQty, baseUom, null)
+            : t.pack.packagesWithQty(
+                packageText(stockNow - entry.baseQty, packageUnit, baseUom),
+                formatPackQty(stockNow - entry.baseQty),
+                baseUom,
+              );
       // A queued split has no authoritative line ID yet. Do not attach local totals to its source.
       if (queuedPick && alternative) {
         setScanned(null);
@@ -1896,7 +1902,6 @@ export const MaterialPickingScreen = () => {
             scanned={scannedBags}
             fixing={fixing}
             chosen={chosenBags}
-            uomOf={(uomId) => uomLabelOf(uoms.data, uomId)}
             onChoose={(key) => {
               setChosenBags((prev) => {
                 const next = new Set(prev);
