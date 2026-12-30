@@ -1,9 +1,10 @@
-import { AlertBanner, Dialog, Icon } from '@crefle/web-ui';
+import { Dialog, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useState, type ReactNode } from 'react';
 
 import { Button } from '../../patterns/button';
 import { displayNameOf, LOT_HOLD_REASON, useCodeValues } from '../../patterns/code-values';
+import { DialogNote } from '../../patterns/dialog-note';
 import { plantShortDateTime } from '../../patterns/plant-time';
 import {
   previewGroupsOf,
@@ -103,8 +104,8 @@ export const UnpickedSheet = ({
         <TwoButtons proceed={t.confirm} busy={busy} onCancel={onCancel} onProceed={onConfirm} />
       }
     >
-      {changed ? <AlertBanner variant="warning" title={t.changedBody} /> : null}
-      <AlertBanner variant="warning" title={t.warn} />
+      {changed ? <DialogNote tone="warning" title={t.changedBody} /> : null}
+      <DialogNote tone="warning" title={t.warn} />
       <p className="pissue__muted">{t.lotsOut}</p>
       <div className="pissue-sheet__row">
         <span className="pissue__muted">{t.counts(groups.length, preview.lots.length)}</span>
@@ -207,7 +208,7 @@ export const PickedSheet = ({
         <TwoButtons proceed={t.issue} busy={busy} onCancel={onCancel} onProceed={onConfirm} />
       }
     >
-      {changed ? <AlertBanner variant="warning" title={t.changedBody} /> : null}
+      {changed ? <DialogNote tone="warning" title={t.changedBody} /> : null}
       <p className="pissue__note">{t.pickedLots(preview.lots.length)}</p>
       {groups.map((group) => (
         <p key={group.itemId} className="pissue__note">
@@ -252,7 +253,7 @@ export const IncompleteSheet = ({
       onClose={onClose}
       footer={<OneButton label={t.keepPicking} onClick={onClose} />}
     >
-      <AlertBanner variant="error" title={t.incomplete} />
+      <DialogNote tone="error" title={t.incomplete} />
       {rows.length === 0 ? null : (
         <table className="pissue__table">
           <thead>
@@ -301,7 +302,7 @@ export const HeldSheet = ({ blockers, onClose }: { blockers: Blocker[]; onClose:
       onClose={onClose}
       footer={<OneButton label={t.close} onClick={onClose} />}
     >
-      <AlertBanner variant="error" title={t.held}>
+      <DialogNote tone="error" title={t.held}>
         {blockers
           .filter((each) => each.code === 'LOT_HELD')
           .map((each) => (
@@ -309,7 +310,7 @@ export const HeldSheet = ({ blockers, onClose }: { blockers: Blocker[]; onClose:
               {t.heldLot(each.lotNo ?? '', reasonOf(each.reasonCode))}
             </span>
           ))}
-      </AlertBanner>
+      </DialogNote>
     </Sheet>
   );
 };
@@ -328,13 +329,13 @@ export const AlreadySheet = ({
     onClose={onToList}
     footer={<OneButton label={t.toList} onClick={onToList} />}
   >
-    <AlertBanner variant="info" title={t.already}>
+    <DialogNote tone="info" title={t.already}>
       {completedByName === undefined && completedAt === undefined
         ? null
         : t.alreadyBy(
             completedByName ?? '',
             completedAt === undefined ? '' : plantShortDateTime(completedAt),
           )}
-    </AlertBanner>
+    </DialogNote>
   </Sheet>
 );

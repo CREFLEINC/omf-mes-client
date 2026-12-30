@@ -162,11 +162,10 @@ export const inboundReceipt = {
   reopenDialog: {
     title: '마감을 취소할까요?',
     effect: {
-      NO_IQC_RESULT: (iqcNo: string) =>
-        `IQC 요청(${iqcNo})이 취소되고 LOT가 입하 중 상태로 돌아갑니다. 박스는 검사 대기나 보류 상태 그대로입니다.`,
-      INSPECTION_NOT_REQUIRED: () =>
-        'IQC 검사 생략 기록이 취소되고 LOT가 입하 중 상태로 돌아갑니다. 박스는 정상 그대로입니다(검사 불필요 품목).',
+      NO_IQC_RESULT: 'IQC 요청도 함께 취소됩니다',
+      INSPECTION_NOT_REQUIRED: 'IQC 검사 생략 기록도 함께 취소됩니다',
     },
+    back: '박스는 입하 중 목록으로 돌아갑니다',
     cancel: '닫기',
     proceed: '마감 취소',
     done: (itemCode: string, itemName: string) => `${itemCode} ${itemName} 마감을 취소했습니다`,

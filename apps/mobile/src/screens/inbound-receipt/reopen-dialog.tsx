@@ -1,10 +1,10 @@
-import { AlertBanner } from '@crefle/web-ui';
 import type { ApiError, InboundLot } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useRef, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
+import { DialogNote } from '../../patterns/dialog-note';
 import { plantDateTime } from '../../patterns/plant-time';
 import { toApiError } from '../../patterns/request';
 import { Words } from '../../patterns/words';
@@ -126,7 +126,7 @@ export const ReopenDialog = ({
       >
         <LotFacts lot={target} />
         {blockedLinesOf(blocked.codes).map((line) => (
-          <AlertBanner key={line} variant="warning" title={line} />
+          <DialogNote key={line} tone="warning" title={line} />
         ))}
       </ConfirmDialog>
     );
@@ -145,10 +145,9 @@ export const ReopenDialog = ({
       }}
     >
       <LotFacts lot={target} />
-      <AlertBanner
-        variant="info"
-        title={t.reopenDialog.effect[reopenReasonOf(target)](target.iqc?.requestNo ?? '')}
-      />
+      <DialogNote tone="warning" title={t.reopenDialog.effect[reopenReasonOf(target)]}>
+        <p>{t.reopenDialog.back}</p>
+      </DialogNote>
     </ConfirmDialog>
   );
 };

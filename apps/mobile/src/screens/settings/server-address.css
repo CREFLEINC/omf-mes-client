@@ -11,3 +11,7 @@
 .server-address__body > button {
   align-self: flex-start;
 }
+
+.server-address__body > .dialog-note {
+  margin-top: 0;
+}

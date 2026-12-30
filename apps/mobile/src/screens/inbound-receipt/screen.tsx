@@ -15,6 +15,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { useBackStep } from '../../patterns/back-step';
 import { Button } from '../../patterns/button';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
+import { DialogNote } from '../../patterns/dialog-note';
 import { playErrorTone } from '../../patterns/error-tone';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
@@ -723,7 +724,7 @@ export const InboundReceiptScreen = () => {
             )}
           </p>
           {unregistering.detail.lots.length === 1 ? (
-            <AlertBanner variant="warning" title={t.unregisterDialog.last} />
+            <DialogNote tone="warning" title={t.unregisterDialog.last} />
           ) : null}
         </ConfirmDialog>
       )}
