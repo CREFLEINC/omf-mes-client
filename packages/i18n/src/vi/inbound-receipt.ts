@@ -81,6 +81,8 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
     head: { due: 'Hạn giao', warehouse: 'Kho', orders: 'P/O', itemCount: 'Số mặt hàng' },
     orderCount: (count: number) => `${String(count)} đơn`,
     allOrders: 'Xem tất cả',
+    orderSearch: 'Tìm số P/O',
+    orderNoMatch: 'Không tìm thấy P/O',
     items: 'Mặt hàng cần nhập',
     itemsLoading: 'Đang tải mặt hàng cần nhập',
     itemsLoadFailed: 'Không tải được mặt hàng cần nhập',
