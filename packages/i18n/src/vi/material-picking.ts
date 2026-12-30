@@ -122,7 +122,6 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     log: (entered: string, stock: string) => `Lấy hàng ${entered} → tồn kho còn lại ${stock}`,
     problem: {
       notInteger: (unit: string) => `Số ${unit} phải nhập số nguyên`,
-      overPackages: (unit: string, count: string) => `Không được vượt quá ${count} ${unit} còn lại`,
       overPlanned: (limit: string) => `Không được vượt quá yêu cầu còn lại ${limit}`,
     },
     issuedLabel: 'Xuất kho',

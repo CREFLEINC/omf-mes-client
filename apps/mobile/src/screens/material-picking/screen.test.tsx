@@ -2287,7 +2287,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await user.click(await screen.findByRole('button', { name: 'BAG 단위로 입력' }));
     await user.type(screen.getByLabelText(/출고 수량/), '3');
 
-    expect(await screen.findByText('잔여 BAG 2까지 입력할 수 있습니다')).toBeTruthy();
+    expect(screen.queryByText(/까지 입력할 수 있습니다/)).toBeNull();
     expect(screen.getByRole('button', { name: '피킹 기록' })).toBeDisabled();
   });
 

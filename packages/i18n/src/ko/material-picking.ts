@@ -60,7 +60,7 @@ export const materialPicking = {
     minus: '수량 1 감소',
     plus: '수량 1 증가',
     progress: '피킹 현황',
-    fromLot: '이 LOT에서 꺼낸 수량',
+    fromLot: '이 LOT에서 꺼낼 수량',
     thisScan: '이번',
     pack: (unit: string, per: string, uom: string) => `1 ${unit} ${per} ${uom}`.trimEnd(),
     justScanned: '방금 스캔한 자재 정보',
@@ -118,7 +118,6 @@ export const materialPicking = {
     log: (entered: string, stock: string) => `피킹 ${entered} → 잔여 재고 ${stock}`,
     problem: {
       notInteger: (unit: string) => `${unit} 수는 정수로 입력해 주세요`,
-      overPackages: (unit: string, count: string) => `잔여 ${unit} ${count}까지 입력할 수 있습니다`,
       overPlanned: (limit: string) => `요청 잔량 ${limit}까지 입력할 수 있습니다`,
     },
     issuedLabel: '출고',

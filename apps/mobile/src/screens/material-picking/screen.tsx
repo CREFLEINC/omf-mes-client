@@ -2076,10 +2076,7 @@ export const MaterialPickingScreen = () => {
         case 'notInteger':
           return t.pack.problem.notInteger(packageUnit.unitName);
         case 'overPackages':
-          return t.pack.problem.overPackages(
-            packageUnit.unitName,
-            formatPackQty(stockNow === null ? 0 : wholePackagesOf(stockNow, packageUnit)),
-          );
+          return undefined;
         case 'overPlanned':
           return t.pack.problem.overPlanned(
             qtyText(remainingQtyOf(line, queued), baseUom, packageUnit),
@@ -2118,7 +2115,10 @@ export const MaterialPickingScreen = () => {
     line === null
       ? 0
       : byPackage && packageUnit !== null
-        ? wholePackagesOf(remainingQtyOf(line, queued), packageUnit)
+        ? wholePackagesOf(
+            Math.min(remainingQtyOf(line, queued), stockNow ?? Number.POSITIVE_INFINITY),
+            packageUnit,
+          )
         : remainingQtyOf(line, queued);
   const stepQty = (delta: number) => {
     const now = Number(qty.trim());
