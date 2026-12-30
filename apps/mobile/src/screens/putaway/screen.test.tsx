@@ -2252,7 +2252,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     const banner = (await screen.findByText('자재 A열에 적치했습니다')).closest(
       '[role="status"]',
     ) as HTMLElement;
-    expect(banner).toHaveTextContent('RM-1001 1000 EA');
+    expect(banner).toHaveTextContent('RM-1001 1,000 EA');
     expect(banner).not.toHaveTextContent(PENDING_NO);
     expect(
       screen.queryByText(messages.putaway.direct.receipt('GR-20261118-0003', '원자재창고')),

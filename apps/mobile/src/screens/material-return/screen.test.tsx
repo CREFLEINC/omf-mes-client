@@ -340,9 +340,8 @@ describe('M-01-15 반납 입고', () => {
     await scanLot(user);
     const qty = (await screen.findByLabelText(t.pda.qty)) as HTMLInputElement;
     expect(qty.value).toBe('80');
-    const qtyHeader = screen.getByRole('group', { name: messages.taskFlow.header.label });
-    expect(within(qtyHeader).getByText(t.pda.left)).toBeTruthy();
-    expect(within(qtyHeader).getByText('80 EA')).toBeTruthy();
+    const qtyHeader = screen.getByRole('region', { name: 'SYN-A100' });
+    expect(within(qtyHeader).getByText(t.pda.leftOf('80 EA'))).toBeTruthy();
     expect(screen.queryByText(t.pda.returnable)).toBeNull();
     expect(screen.queryByText('100 EA')).toBeNull();
     expect(screen.getByRole('button', { name: t.pda.next })).toBeEnabled();
@@ -352,10 +351,10 @@ describe('M-01-15 반납 입고', () => {
     await user.click(screen.getByRole('button', { name: t.pda.next }));
     expect(await screen.findByLabelText(t.pda.location)).toBeTruthy();
     expect(screen.getByText(t.pda.locationGuide)).toBeTruthy();
-    const header = screen.getByRole('group', { name: messages.taskFlow.header.label });
+    const header = screen.getByRole('region', { name: 'SYN-A100' });
     expect(within(header).getByText('SYN-A100')).toBeTruthy();
-    expect(within(header).getByText(LOT_NO)).toBeTruthy();
-    expect(within(header).getByText('20 EA')).toBeTruthy();
+    expect(within(header).getByText(new RegExp(LOT_NO))).toBeTruthy();
+    expect(within(header).getByLabelText(t.pda.qty)).toHaveValue('20');
     expect(screen.getByRole('button', { name: t.pda.stepCard(t.pda.steps.lot) })).toBeTruthy();
 
     await scanLocation(user, 'G-S-01-03');
@@ -404,10 +403,9 @@ describe('M-01-15 반납 입고', () => {
     await scanLot(user);
     const qty = (await screen.findByLabelText(t.pda.qty)) as HTMLInputElement;
     expect(qty.value).toBe('35');
-    const header = screen.getByRole('group', { name: messages.taskFlow.header.label });
-    expect(within(header).getByText(t.pda.fieldReturn)).toBeTruthy();
-    expect(within(header).getByText('35 EA')).toBeTruthy();
-    expect(within(header).queryByText(t.pda.left)).toBeNull();
+    const header = screen.getByRole('region', { name: 'SYN-A100' });
+    expect(within(header).getByText(t.pda.fieldReturnOf('35 EA'))).toBeTruthy();
+    expect(within(header).queryByText(t.pda.leftOf('80 EA'))).toBeNull();
 
     await user.click(screen.getByRole('button', { name: t.pda.next }));
     await user.click(await screen.findByRole('button', { name: t.pda.skip }));
@@ -524,9 +522,8 @@ describe('M-01-15 반납 입고', () => {
     const qty = (await screen.findByLabelText(t.pda.qty)) as HTMLInputElement;
     expect(qty.value).toBe('');
     expect(screen.queryByText(t.pda.left)).toBeNull();
-    const header = screen.getByRole('group', { name: messages.taskFlow.header.label });
-    expect(within(header).getByText(t.pda.returnable)).toBeTruthy();
-    expect(within(header).getByText('100 EA')).toBeTruthy();
+    const header = screen.getByRole('region', { name: 'SYN-A100' });
+    expect(within(header).getByText(t.pda.returnableOf('100 EA'))).toBeTruthy();
   });
 
   it('US2-2 「적치 대기로 받기」는 위치 없이 보내고 첫 화면에 적치 대기로 입고했다고 보인다', async () => {

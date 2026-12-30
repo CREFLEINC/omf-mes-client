@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef } from 'react';
 
+import { tallyQtyText } from '../../patterns/tally-qty';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { qtyProblemOf, type DraftLine } from './transfer';
 import '../../patterns/list-box.css';
@@ -26,6 +27,8 @@ export interface TransferTallyProps {
   qtyLabel?: (name: string) => string;
   place?: { label: string; of: (line: DraftLine) => string };
   empty?: string;
+  editingLotId?: number;
+  onSelect?: (lotId: number) => void;
 }
 
 export const TransferTally = ({
@@ -43,6 +46,8 @@ export const TransferTally = ({
   qtyLabel = t.from.qtyLabel,
   place,
   empty,
+  editingLotId,
+  onSelect,
 }: TransferTallyProps) => {
   const tableRef = useRef<HTMLTableElement>(null);
 
@@ -104,7 +109,11 @@ export const TransferTally = ({
                   <td className="transfer-tally__item">
                     <button
                       type="button"
-                      className="transfer-tally__open transfer-tally__open--line"
+                      className={
+                        onSelect === undefined
+                          ? 'transfer-tally__open transfer-tally__open--line'
+                          : 'tally-item'
+                      }
                       aria-label={t.tally.open(item.itemCode, line.lotNo)}
                       onClick={() => {
                         onOpen(line.lotId);
@@ -113,7 +122,7 @@ export const TransferTally = ({
                       <span className="transfer-tally__code">{item.itemCode}</span>
                       <span className="transfer-tally__name">{item.itemName}</span>
                     </button>
-                    {problem === null ? null : (
+                    {problem === null || line.lotId === editingLotId ? null : (
                       <p className="transfer-tally__problem" role="alert">
                         {problem === 'overStock'
                           ? t.from.problem.overStock(String(line.onHandQty))
@@ -125,26 +134,39 @@ export const TransferTally = ({
                     <td className="transfer-tally__place">{place.of(line)}</td>
                   )}
                   <td className="transfer-tally__qty">
-                    <label className="transfer-tally__field">
-                      <input
-                        id={qtyFieldId(line.lotId)}
-                        aria-label={qtyLabel(nameOf(line))}
-                        aria-invalid={problem === null ? undefined : true}
-                        inputMode="none"
-                        autoComplete="off"
-                        value={line.qty}
-                        onFocus={() => {
-                          onKeypad(line.lotId);
-                        }}
+                    {onSelect !== undefined ? (
+                      <button
+                        type="button"
+                        className="tally-qty"
+                        aria-label={t.tally.editQty(nameOf(line), line.qty)}
                         onClick={() => {
-                          onKeypad(line.lotId);
+                          onSelect(line.lotId);
                         }}
-                        onChange={(event) => {
-                          onQty(line.lotId, event.target.value);
-                        }}
-                      />
-                      <small>{uomOf(line.uomId)}</small>
-                    </label>
+                      >
+                        {tallyQtyText(line.qty)} <small>{uomOf(line.uomId)}</small>
+                      </button>
+                    ) : (
+                      <label className="transfer-tally__field">
+                        <input
+                          id={qtyFieldId(line.lotId)}
+                          aria-label={qtyLabel(nameOf(line))}
+                          aria-invalid={problem === null ? undefined : true}
+                          inputMode="none"
+                          autoComplete="off"
+                          value={line.qty}
+                          onFocus={() => {
+                            onKeypad(line.lotId);
+                          }}
+                          onClick={() => {
+                            onKeypad(line.lotId);
+                          }}
+                          onChange={(event) => {
+                            onQty(line.lotId, event.target.value);
+                          }}
+                        />
+                        <small>{uomOf(line.uomId)}</small>
+                      </label>
+                    )}
                   </td>
                 </tr>
               );

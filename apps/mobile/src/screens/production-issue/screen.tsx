@@ -19,7 +19,9 @@ import { useScanQueue } from '../../patterns/scan-queue';
 import { ScanZone } from '../../patterns/scan-zone';
 import { ResultHead } from '../../patterns/result-head';
 import { useScreenTitle } from '../../patterns/screen-title';
-import { TaskHeader } from '../../patterns/task-header';
+import { QtyTotal, WorkCard } from '../../patterns/work-card';
+import '../../patterns/place-row.css';
+import '../../patterns/list-title.css';
 import { useScanField } from '../../patterns/use-scan-field';
 import { WorkResult, useWorkResult, workedItemsText } from '../../patterns/work-result';
 import { useWorkerSession } from '../../patterns/worker-session';
@@ -75,6 +77,7 @@ interface Banner {
   variant: 'success' | 'warning' | 'error' | 'info';
   title: string;
   lines: string[];
+  lot?: { lotNo: string; itemId: number };
 }
 
 type Sheet =
@@ -223,24 +226,30 @@ export const ProductionIssueScreen = () => {
     applyDetail(next);
     if (alreadyPicked) {
       signal('warn');
-      setBanner({ variant: 'info', title: t.order.alreadyPicked, lines: [lotNo] });
+      const known = pickedLotsOf(next.lines).find((each) => each.lotNo === lotNo);
+      setBanner({
+        variant: 'warning',
+        title: t.order.alreadyPicked,
+        lines: known === undefined ? [lotNo] : [],
+        ...(known === undefined ? {} : { lot: known }),
+      });
       return;
     }
     const lot = pickedLotsOf(next.lines).find((each) => each.lotNo === lotNo);
     const item = (next.items ?? []).find((each) => each.itemId === lot?.itemId);
-    const picked = t.order.pickedTitle(lotNo, qtyText(lot?.qty ?? 0, item?.uomCode));
     signal('confirm');
     const notes = [
       item?.noLotLeft === true
-        ? t.order.pickedNoLot(item.itemName)
+        ? t.order.pickedNoLot
         : item?.fullyPicked === true
-          ? t.order.pickedFull(item.itemName, qtyText(Math.max(0, item.excessQty), item.uomCode))
+          ? t.order.pickedFull(qtyText(Math.max(0, item.excessQty), item.uomCode))
           : null,
     ].filter((each): each is string => each !== null);
     setBanner({
       variant: 'success',
-      title: picked,
-      lines: notes.length === 0 ? [] : [notes.join(' · ')],
+      title: t.order.picked.mark,
+      lines: notes,
+      ...(lot === undefined ? {} : { lot }),
     });
   };
 
@@ -471,8 +480,19 @@ export const ProductionIssueScreen = () => {
   const uomOf = (itemId: number) => items.find((each) => each.itemId === itemId)?.uomCode ?? '';
   const state = completeStateOf(lines, items);
   const picked = pickedLotsOf(lines, placeNameOf);
-  const warehouseName =
-    data === undefined ? undefined : factsOf(data.pickingOrder.warehouseId)?.name;
+  const rows = itemRowsOf(items);
+  const cardItem =
+    banner?.lot !== undefined
+      ? rows.find((row) => row.itemId === banner.lot?.itemId)
+      : banner !== null
+        ? undefined
+        : rows.find((row) => !row.fullyPicked && !row.noLotLeft);
+  const cardPlace =
+    banner?.lot !== undefined
+      ? (picked.find((lot) => lot.lotNo === banner.lot?.lotNo)?.locations ?? null)
+      : cardItem?.locations[0] === undefined
+        ? null
+        : placeNameOf(cardItem.locations[0]);
 
   return (
     <div className="pissue">
@@ -482,34 +502,21 @@ export const ProductionIssueScreen = () => {
       ) : null}
       {data === undefined ? null : (
         <>
-          <TaskHeader
-            fields={[]}
-            progress={{
-              done: pickedItemCountOf(items),
-              total: items.length,
-            }}
-            details={
-              <div className="pissue__rule">
-                <p>{t.order.rule.title}</p>
-                <p>{t.order.rule.scan}</p>
-                <p>{t.order.rule.other}</p>
-              </div>
-            }
-          >
-            <p className="pissue__head-sub">
-              {[data.pickingOrder.pickingOrderNo, warehouseName ?? null]
-                .filter((each): each is string => each !== null && each !== '')
-                .join(' · ')}
+          <div className="list-box">
+            <p className="place-row">
+              <span className="place-row__label">
+                {data.pickingOrder.workOrderNo == null ? t.list.heading : t.list.columns.workOrder}
+              </span>
+              <FitName
+                className="place-row__value"
+                text={data.pickingOrder.workOrderNo ?? data.pickingOrder.pickingOrderNo}
+                min={12}
+                lines={1}
+                whole
+                plain
+              />
             </p>
-            <FitName
-              className="pissue__head-wo"
-              text={data.pickingOrder.workOrderNo ?? data.pickingOrder.pickingOrderNo}
-              min={12}
-              lines={1}
-              whole
-              plain
-            />
-          </TaskHeader>
+          </div>
 
           {offline ? (
             <AlertBanner variant="error" title={t.order.offlineTitle}>
@@ -519,16 +526,43 @@ export const ProductionIssueScreen = () => {
 
           <ScanZone field={lotField} label={t.order.scan} prompt={t.order.scanSub} />
           {pickLot.isPending ? <p role="status">{t.order.picking}</p> : null}
-          {banner === null ? null : (
-            <AlertBanner variant={banner.variant} title={banner.title}>
-              {banner.lines.length === 0
-                ? null
-                : banner.lines.map((each) => (
-                    <span key={each} className="pissue__block">
-                      {each}
-                    </span>
-                  ))}
-            </AlertBanner>
+          {banner === null && cardItem === undefined ? null : (
+            <WorkCard
+              label={cardItem?.itemCode ?? banner?.title ?? ''}
+              status={
+                banner === null
+                  ? null
+                  : {
+                      tone: banner.variant === 'info' ? 'idle' : banner.variant,
+                      title: banner.title,
+                      details: banner.lines,
+                    }
+              }
+              item={
+                cardItem === undefined
+                  ? null
+                  : {
+                      code: cardItem.itemCode,
+                      name: cardItem.itemName,
+                      place: cardPlace,
+                      lot:
+                        banner?.lot === undefined ? null : (
+                          <span data-full-lot={banner.lot.lotNo}>LOT {banner.lot.lotNo}</span>
+                        ),
+                    }
+              }
+            >
+              {cardItem === undefined ? null : (
+                <QtyTotal
+                  progress={{
+                    done: qtyText(cardItem.picked),
+                    total: qtyText(cardItem.minimumMove),
+                    unitName: cardItem.uomCode,
+                  }}
+                  idle={banner?.lot === undefined}
+                />
+              )}
+            </WorkCard>
           )}
 
           {state === 'allPicked' ? (
@@ -542,9 +576,15 @@ export const ProductionIssueScreen = () => {
               </AlertBanner>
             )
           ) : null}
+          <h2 className="list-title">
+            {t.order.summary.heading}
+            <span className="list-title__count">
+              {pickedItemCountOf(items)}/{items.length}
+            </span>
+          </h2>
           <ItemTable
             className="pissue__table-end"
-            rows={itemRowsOf(items)}
+            rows={rows}
             picked={picked}
             placeNameOf={placeNameOf}
             unitOf={unitOf}

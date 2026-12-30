@@ -538,13 +538,13 @@ describe('재고 이동 화면', () => {
     expect(screen.queryByText('등록되지 않은 라벨입니다')).toBeNull();
   });
 
-  it('자재 LOT 을 스캔하면 「품목코드 수량 반출 목록에 추가했습니다」로 알린다', async () => {
+  it('자재 LOT 을 스캔하면 「담음」 카드로 알린다', async () => {
     mount();
     await screen.findByLabelText(SCAN);
 
     scanInto(SCAN, LOT_NO);
 
-    expect(await screen.findByText('ABC-123 120 EA 반출 목록에 추가했습니다')).toBeTruthy();
+    expect(await screen.findByText('담음')).toBeTruthy();
     expect(screen.getByRole('button', { name: '반출 (1건)' })).toBeDisabled();
   });
 
@@ -555,10 +555,10 @@ describe('재고 이동 화면', () => {
 
     scanInto(SCAN, LOT_NO);
     expect(await screen.findByText(ASK)).toBeTruthy();
-    expect(screen.queryByText(/반출 목록에 추가했습니다/)).toBeNull();
+    expect(screen.queryByText('담음')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: '변경' }));
-    expect(await screen.findByText(/반출 목록에 추가했습니다/)).toBeTruthy();
+    expect(await screen.findByText('담음')).toBeTruthy();
     expect(workWarehouse.current()).toBe(1001);
   });
 
@@ -572,7 +572,7 @@ describe('재고 이동 화면', () => {
     await user.click(screen.getByRole('button', { name: '취소' }));
 
     expect(screen.queryByText(ASK)).toBeNull();
-    expect(screen.queryByText(/반출 목록에 추가했습니다/)).toBeNull();
+    expect(screen.queryByText('담음')).toBeNull();
     expect(workWarehouse.current()).toBeNull();
   });
 
@@ -581,7 +581,7 @@ describe('재고 이동 화면', () => {
     await screen.findByLabelText(SCAN);
 
     scanInto(SCAN, LOT_NO);
-    expect(await screen.findByText(/반출 목록에 추가했습니다/)).toBeTruthy();
+    expect(await screen.findByText('담음')).toBeTruthy();
     expect(screen.queryByText(ASK)).toBeNull();
   });
 
@@ -591,14 +591,14 @@ describe('재고 이동 화면', () => {
 
     scanInto(SCAN, LOT_NO);
 
-    expect(await screen.findByText('ABC-123 120 EA 반출 목록에 추가했습니다')).toBeTruthy();
+    expect(await screen.findByText('담음')).toBeTruthy();
     expect(await screen.findByLabelText(/반출 수량/)).toHaveValue('120');
 
     scanInto(SCAN, LOT_NO);
 
     expect(await screen.findByText('이미 추가된 자재입니다 (No 1)')).toBeTruthy();
     expect(screen.getAllByLabelText(/반출 수량/)).toHaveLength(1);
-    expect(screen.getByLabelText(/반출 수량/).closest('tr')).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /수량 120 고치기$/ }).closest('tr')).toHaveAttribute(
       'data-duplicate',
       'true',
     );

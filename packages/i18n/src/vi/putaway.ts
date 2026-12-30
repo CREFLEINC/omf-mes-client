@@ -163,6 +163,7 @@ export const putaway: Translated<typeof ko.putaway> = {
     qtyLabel: 'Số lượng',
     inboundLotLabel: 'LOT nhập',
     lotLabel: 'Số nhãn',
+    lotMore: (lotNo: string, more: number) => `LOT ${lotNo} và ${String(more)} LOT khác`,
     statusLabel: 'Đánh giá',
     change: 'Chọn LOT khác',
     more: 'Thêm',

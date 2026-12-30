@@ -272,3 +272,45 @@
   color: var(--on-surface-muted);
   overflow-wrap: anywhere;
 }
+
+.work-card__item-lot {
+  margin-block-end: var(--space-2, 8px) !important;
+  overflow: hidden;
+  color: var(--on-surface-muted);
+  font-size: 12px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.work-card__name:has(+ .work-card__item-lot) {
+  margin-block-end: 0;
+}
+
+.work-card .work-card__problem {
+  padding-block-start: var(--space-2, 8px);
+  color: var(--semantic-error);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.qty-stepper--field .qty-stepper__value > input {
+  position: static;
+  flex: 0 1 auto;
+  width: 9ch;
+  min-width: 0;
+  field-sizing: content;
+  opacity: 1;
+}
+
+.qty-stepper--field .qty-stepper__value:has(.qty-stepper__of) {
+  gap: 2px;
+}
+
+.qty-stepper__of {
+  font-size: 20px;
+}
+
+.qty-stepper__of + span {
+  margin-inline-start: 4px;
+}

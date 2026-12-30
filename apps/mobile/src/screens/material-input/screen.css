@@ -32,51 +32,8 @@
   gap: var(--space-2, 8px);
 }
 
-.minput__note,
-.minput__head-sub,
-.minput__head-item,
-.minput__head-wo {
+.minput__note {
   margin: 0;
-}
-
-.minput__head-item {
-  overflow: hidden;
-  font: var(--type-body-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.minput__head-sub {
-  overflow: hidden;
-  color: var(--on-surface-muted);
-  font: var(--type-body-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.minput__head-wo {
-  display: block;
-  overflow: hidden;
-  font: var(--type-title-sm);
-  white-space: nowrap;
-}
-
-.minput__last {
-  display: flex;
-  gap: var(--space-2, 8px);
-  margin-top: var(--space-2, 8px);
-}
-
-.minput__last > * {
-  flex: 1;
-}
-
-.minput__draft-lot {
-  overflow: hidden;
-  color: var(--on-surface-muted);
-  font: var(--type-label-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .minput-table {
@@ -221,32 +178,6 @@
   line-height: 13px;
 }
 
-.minput-table__short,
-.minput-table__progress {
-  display: block;
-}
-
-.minput-table__short {
-  font-weight: 700;
-}
-
-.minput-table__short small {
-  margin-inline-start: 2px;
-  color: var(--on-surface-muted);
-  font: var(--type-label-sm);
-}
-
-.minput-table__progress {
-  color: var(--on-surface-muted);
-  font: var(--type-label-sm);
-  font-size: 10px;
-  line-height: 13px;
-}
-
-.minput-table__progress b {
-  color: var(--on-surface);
-}
-
 .minput-table tr[data-done='true'] > td {
   background: var(--semantic-success-container);
 }
@@ -316,4 +247,30 @@
 .minput-cancel__time {
   color: var(--on-surface-muted);
   font-variant-numeric: tabular-nums;
+}
+
+.minput-table__col-no {
+  width: 32px;
+}
+
+.minput-table .minput-table__no {
+  color: var(--on-surface-muted);
+  text-align: center;
+}
+
+.minput-table tr[data-done='true'] .minput-table__no {
+  color: var(--semantic-success);
+}
+
+.minput-table__used,
+.minput-table__need {
+  display: block;
+  line-height: 19px;
+}
+
+.minput-table--needs .minput-table__code,
+.minput-table--needs .minput-table__name {
+  font: var(--type-body-sm);
+  font-weight: 400;
+  line-height: 19px;
 }

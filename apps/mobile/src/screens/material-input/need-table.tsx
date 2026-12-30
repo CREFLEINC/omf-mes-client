@@ -20,49 +20,54 @@ export const NeedTable = ({ rows, cancelLocked, onCancel }: NeedTableProps) => {
     <div className="list-box minput-table__box">
       <table className="minput-table minput-table--needs">
         <colgroup>
+          <col className="minput-table__col-no" />
           <col />
           <col className="minput-table__col-short" />
           <col className="minput-table__col-cancel" />
         </colgroup>
         <thead>
           <tr>
+            <th scope="col" className="minput-table__no">
+              {t.no}
+            </th>
             <th scope="col">
               {t.item}
               <span className="minput__count">{t.progress(done, rows.length)}</span>
             </th>
             <th scope="col" className="minput-table__num">
-              {t.short}
+              {t.input}
             </th>
             <th scope="col" aria-label={t.cancelColumn} />
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
+          {rows.map((row, index) => (
             <tr key={row.itemId} data-done={row.state === 'done'}>
+              <td className="minput-table__no">
+                {row.state === 'done' ? (
+                  <span role="img" aria-label={t.done}>
+                    <Icon name="check" size={18} />
+                  </span>
+                ) : (
+                  index + 1
+                )}
+              </td>
               <td className="minput-table__item">
                 <span className="minput-table__code">{row.itemCode}</span>
                 <span className="minput-table__name">{row.itemName}</span>
               </td>
               <td className="minput-table__num">
-                <span className="minput-table__short">
-                  {row.state === 'done' ? (
-                    t.done
-                  ) : row.shortQty === null ? null : (
-                    <>
-                      <strong>{formatPackQty(row.shortQty)}</strong>
-                      <small>{row.uomCode}</small>
-                    </>
-                  )}
-                </span>
-                <span className="minput-table__progress">
-                  {row.state === 'waiting' ? (
-                    <b>{t.waiting}</b>
-                  ) : row.needQty === null ? (
-                    t.used(formatPackQty(row.usedQty))
-                  ) : (
-                    t.usedOf(formatPackQty(row.usedQty), formatPackQty(row.needQty))
-                  )}
-                </span>
+                {row.state === 'waiting' ? (
+                  <span>{t.waiting}</span>
+                ) : (
+                  <>
+                    <span className="minput-table__used">{formatPackQty(row.usedQty)}</span>
+                    <span className="minput-table__need">
+                      {row.needQty === null ? '' : `/${formatPackQty(row.needQty)} `}
+                      {row.uomCode}
+                    </span>
+                  </>
+                )}
               </td>
               <td className="minput-table__cancel">
                 {row.cancellable.length === 0 ? null : (

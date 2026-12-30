@@ -497,8 +497,7 @@ const summaryRow = (itemCode: string) => {
 const lotLine = (lotNo: string) =>
   screen.getByRole('button', { name: t.order.lotSheet.open(lotNo) }).closest('tr');
 
-const guideLine = (locationCode: string) =>
-  screen.queryByRole('row', { name: t.order.guide.label(locationCode) });
+const guidedPlaces = (itemCode: string) => summaryRow(itemCode)[1];
 
 const orderTr = async (orderNo: RegExp) =>
   (await screen.findByRole('button', { name: orderNo })).closest('tr') as HTMLElement;
@@ -694,31 +693,19 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
     const { sent } = mount();
     await openOrder(user);
 
-    expect(screen.getByText(t.order.rule.title)).not.toBeVisible();
-    await user.click(screen.getByRole('button', { name: messages.taskFlow.header.more }));
-    expect(screen.getByText(t.order.rule.title)).toBeVisible();
-    expect(screen.getByText(t.order.rule.scan)).toBeVisible();
-    expect(screen.getByText(t.order.rule.other)).toBeVisible();
     expect(
       within(screen.getByRole('table', { name: t.order.summary.heading }))
         .getAllByRole('columnheader')
         .map((each) => each.textContent),
-    ).toEqual([
-      'No',
-      t.order.summary.item,
-      t.order.summary.minimumMove,
-      t.order.summary.picked,
-      t.order.summary.remaining,
-    ]);
-    expect(summaryRow('RM-1020')).toEqual(['RM-1020', '200', '0', '200', '']);
-    expect(guideLine('L1-03')).toHaveTextContent('100');
+    ).toEqual(['No', t.order.summary.item, t.order.lotSheet.location, t.order.summary.picked]);
+    expect(summaryRow('RM-1020')).toEqual(['RM-1020커버 플레이트', 'L1-03외 1곳', '0/200 EA', '']);
     expect(screen.queryByRole('button', { name: t.order.lotSheet.open('ML-A') })).toBeNull();
     expect(screen.queryByRole('spinbutton')).toBeNull();
 
     await scan(user, 'ML-A');
 
-    expect(await screen.findByText(t.order.pickedTitle('ML-A', '100 EA'))).toBeTruthy();
-    expect(summaryRow('RM-1020')).toEqual(['RM-1020', '200', '100', '100', '']);
+    expect(await screen.findByText(t.order.picked.mark)).toBeTruthy();
+    expect(summaryRow('RM-1020')).toEqual(['RM-1020커버 플레이트', 'L2-01', '100/200 EA', '']);
     expect(lotLine('ML-A')?.getAttribute('data-picked')).toBe('true');
     expect(sent[0]?.path).toBe('/logistics/picking-orders/45:pick-lot');
     expect(Object.keys(sent[0]?.body ?? {}).sort()).toEqual([
@@ -735,20 +722,18 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
     mount();
     await openOrder(user);
     await scan(user, 'ML-A');
-    await screen.findByText(t.order.pickedTitle('ML-A', '100 EA'));
+    await screen.findByText(t.order.picked.mark);
     await scan(user, 'ML-C');
 
-    expect(await screen.findByText(t.order.pickedTitle('ML-C', '80 EA'))).toBeTruthy();
-    expect(screen.getByText(t.order.pickedFull('커버 플레이트', '30 EA'))).toBeTruthy();
+    expect(await screen.findByText(t.order.picked.mark)).toBeTruthy();
+    expect(screen.getByText(t.order.pickedFull('30 EA'))).toBeTruthy();
     expect(lotLine('ML-C')?.getAttribute('data-picked')).toBe('true');
     expect(summaryRow('RM-1020')).toEqual([
-      'RM-1020',
-      '180',
-      '180',
-      '0',
+      'RM-1020커버 플레이트',
+      '',
+      '180/180 EA',
       t.order.summary.fullyPicked,
     ]);
-    expect(guideLine('L2-01')).toBeNull();
   });
 
   it('US2-3 · US2-4 · US2-5 거절은 사유 문구 · 오류음, 피킹하지 않는다', async () => {
@@ -784,9 +769,9 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
     expect(await screen.findByText(t.reject.notInWarehouse)).toBeTruthy();
 
     await scan(user, 'ML-A');
-    await screen.findByText(t.order.pickedTitle('ML-A', '100 EA'));
+    await screen.findByText(t.order.picked.mark);
     await scan(user, 'ML-C');
-    await screen.findByText(t.order.pickedTitle('ML-C', '80 EA'));
+    await screen.findByText(t.order.picked.mark);
     await scan(user, 'ML-B');
     expect(await screen.findByText(t.reject.noRemainingNeed)).toBeTruthy();
     expect(tone.played).toBe(5);
@@ -797,11 +782,11 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
     mount();
     await openOrder(user);
     await scan(user, 'ML-A');
-    await screen.findByText(t.order.pickedTitle('ML-A', '100 EA'));
+    await screen.findByText(t.order.picked.mark);
     await scan(user, 'ML-A');
 
     expect(await screen.findByText(t.order.alreadyPicked)).toBeTruthy();
-    expect(summaryRow('RM-1020')[2]).toBe('100');
+    expect(summaryRow('RM-1020')[2]).toBe('100/200 EA');
   });
 
   it('US2-7 피킹 취소하면 그 LOT 이 빠지고 피킹할 수량이 다시 는다', async () => {
@@ -809,7 +794,7 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
     const { sent } = mount();
     await openOrder(user);
     await scan(user, 'ML-A');
-    await screen.findByText(t.order.pickedTitle('ML-A', '100 EA'));
+    await screen.findByText(t.order.picked.mark);
 
     await user.click(screen.getByRole('button', { name: t.order.lotSheet.open('ML-A') }));
     const sheet = await screen.findByRole('dialog', { name: t.order.lotSheet.title });
@@ -824,9 +809,9 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
       path: '/logistics/picking-orders/45:unpick-lot',
       body: { lotId: 101 },
     });
-    expect(summaryRow('RM-1020')[3]).toBe('200');
+    expect(summaryRow('RM-1020')[2]).toBe('0/200 EA');
     expect(screen.queryByRole('button', { name: t.order.lotSheet.open('ML-A') })).toBeNull();
-    expect(guideLine('L1-03')).not.toBeNull();
+    expect(guidedPlaces('RM-1020')).toContain('L1-03');
   });
 });
 
@@ -934,7 +919,7 @@ describe('M-01-16 생산창고 출고 — 출고 완료', () => {
       ['SP-2', '40 EA'],
     ] as const) {
       await scan(user, lotNo);
-      await screen.findByText(t.order.pickedTitle(lotNo, qty));
+      await screen.findByText(t.order.picked.mark);
     }
     expect(await screen.findByText(t.order.allPicked)).toBeTruthy();
 
@@ -961,7 +946,7 @@ describe('M-01-16 생산창고 출고 — 출고 완료', () => {
     const { sent } = mount();
     await openOrder(user);
     await scan(user, 'SP-1');
-    await screen.findByText(t.order.pickedTitle('SP-1', '40 EA'));
+    await screen.findByText(t.order.picked.mark);
 
     const button = screen.getByRole('button', { name: t.order.complete });
     expect(button).toBeEnabled();

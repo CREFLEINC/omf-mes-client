@@ -8,15 +8,10 @@ export const productLotSplitConfirm = {
     confirming: '분할을 확인하는 중입니다',
   },
 
-  head: {
-    item: '품목',
-    itemName: '품목명',
-    split: 'POP 분할',
-  },
-
   pair: {
     label: '확인할 분할',
     columns: { state: '상태', role: '구분', lot: 'LOT', qty: '수량' },
+    unit: '라벨',
     parent: '원래 LOT',
     child: '새 LOT',
     scanned: '스캔 완료',

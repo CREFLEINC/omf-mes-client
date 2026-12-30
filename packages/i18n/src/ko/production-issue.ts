@@ -27,11 +27,6 @@ export const productionIssue = {
   },
 
   order: {
-    rule: {
-      title: 'LOT 을 전량 출고합니다',
-      scan: '라인을 선택하지 않고 스캔해 주세요.',
-      other: '같은 자재면 어느 LOT 이든 피킹할 수 있습니다.',
-    },
     scan: '자재 라벨을 스캔해 주세요',
     scanSub: '라인을 선택하지 않아도 됩니다. LOT 을 전량 피킹합니다',
     picking: 'LOT 을 피킹하는 중입니다.',
@@ -39,11 +34,10 @@ export const productionIssue = {
     loadFailed: '요청서를 불러오지 못했습니다.',
     change: '다른 요청 선택',
     summary: {
-      heading: '자재 · LOT',
-      item: '자재 · LOT',
-      minimumMove: '최소 이동',
+      heading: '피킹 품목',
+      item: '품목',
+      morePlaces: (count: number) => `외 ${String(count)}곳`,
       picked: '피킹',
-      remaining: '잔량',
       fullyPicked: '피킹 완료',
       noLotLeft: '피킹할 LOT 없음',
     },
@@ -52,7 +46,6 @@ export const productionIssue = {
       unpick: '피킹 취소',
       unpickLabel: (lotNo: string) => `${lotNo} 피킹 취소`,
     },
-    guide: { mark: '위치 안내', label: (location: string) => `위치 ${location}` },
     lotSheet: {
       title: 'LOT',
       open: (lotNo: string) => `${lotNo} 상세`,
@@ -66,9 +59,8 @@ export const productionIssue = {
     allPicked: '모든 자재를 피킹했습니다',
     allPickedBody: '출고를 완료해 주세요',
     allPickedNoLot: '피킹할 LOT 이 없는 자재가 있습니다',
-    pickedTitle: (lotNo: string, qty: string) => `${lotNo} 피킹했습니다 (${qty})`,
-    pickedFull: (itemName: string, excess: string) => `${itemName} 피킹 완료(초과 ${excess})`,
-    pickedNoLot: (itemName: string) => `${itemName} 피킹할 LOT 없음`,
+    pickedFull: (excess: string) => `피킹 완료(초과 ${excess})`,
+    pickedNoLot: '피킹할 LOT 없음',
     alreadyPicked: '이미 피킹한 LOT 입니다',
     notPicked: (lotNo: string) => `${lotNo} 피킹되지 않았습니다`,
     unpickedTitle: (lotNo: string) => `${lotNo} 피킹을 취소했습니다`,

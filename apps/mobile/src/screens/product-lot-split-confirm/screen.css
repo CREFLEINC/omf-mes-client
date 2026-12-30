@@ -28,7 +28,3 @@
 .split-confirm__status:empty {
   display: none;
 }
-
-.split-confirm__next {
-  font: var(--type-title-sm);
-}

@@ -348,17 +348,6 @@ describe('PDA 자재 투입', () => {
     expect(screen.getByText('WO-36')).toBeInTheDocument();
   });
 
-  it('W/O 를 열면 생산품목의 규격을 조회해 품목코드, 품목명과 함께 보인다', async () => {
-    const user = userEvent.setup();
-    mount();
-
-    await openOrder(user);
-
-    expect(await screen.findByText('PC BLACK 2T')).toBeInTheDocument();
-    expect(screen.getByText('FG-100')).toBeInTheDocument();
-    expect(screen.getByText('케이스 하부')).toBeInTheDocument();
-  });
-
   it('작업 시작 전 W/O 는 설비를 스캔해도 열리지 않고 목록에서도 열 수 없다', async () => {
     const user = userEvent.setup();
     mount();
@@ -486,9 +475,8 @@ describe('PDA 자재 투입', () => {
     const { sent } = mount();
     await openOrder(user);
     await scan(user, t.order.scan, 'A-LOT1');
-    await user.click(await screen.findByRole('button', { name: t.result.edit }));
-
-    const field = screen.getByLabelText(t.qty.label);
+    const field = await screen.findByLabelText(t.qty.label);
+    await user.click(field);
     await user.clear(field);
     await user.type(field, '12.5');
     await user.click(screen.getByRole('button', { name: t.qty.save }));

@@ -12,11 +12,11 @@ import { signal } from '../../patterns/scan-feedback';
 import { useScanQueue } from '../../patterns/scan-queue';
 import { ScanZone } from '../../patterns/scan-zone';
 import { useScreenTitle } from '../../patterns/screen-title';
-import { TaskHeader } from '../../patterns/task-header';
+import { QtyTotal, WorkCard, type WorkStatus } from '../../patterns/work-card';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { confirmFailureOf, roleOf, type SplitRole } from './confirm';
-import { PairTable } from './pair-table';
+import { PairRows } from './pair-rows';
 import { useConfirmSplit, useFindSplit, type ProductLotSplit } from './queries';
 import '../../patterns/scan-result.css';
 import './screen.css';
@@ -174,27 +174,39 @@ export const ProductLotSplitConfirmScreen = () => {
   return (
     <div className="split-confirm">
       <div className="split-confirm__body">
-        {split === null ? null : (
-          <TaskHeader
-            fields={[
-              { label: t.head.item, value: split.item.itemCode, strong: true },
-              { label: t.head.itemName, value: split.item.itemName, caption: true },
-              {
-                label: t.head.split,
-                value: `${plantShortDateTime(split.splitAt)} · ${placeNameOf(split.location)}`,
-              },
-            ]}
-            progress={{ done: confirmed ? 2 : scanned === null ? 0 : 1, total: 2 }}
-          />
-        )}
         <ScanZone field={scanField} label={t.scan.label} prompt={t.scan.hint} />
         <div role="status" className="split-confirm__status">
           {find.isPending ? <p>{t.scan.looking(find.variables)}</p> : null}
           {confirm.isPending ? <p>{t.scan.confirming}</p> : null}
         </div>
-        {notice === null ? null : <NoticeView notice={notice} />}
-        {split === null ? null : (
-          <PairTable split={split} scanned={scanned} confirmed={confirmed} />
+        {split === null && notice === null ? null : (
+          <WorkCard
+            label={t.pair.label}
+            status={notice === null ? null : statusOf(notice)}
+            item={
+              split === null
+                ? null
+                : {
+                    code: split.item.itemCode,
+                    name: split.item.itemName,
+                    place: `${plantShortDateTime(split.splitAt)} · ${placeNameOf(split.location)}`,
+                  }
+            }
+          >
+            {split === null ? null : (
+              <>
+                <QtyTotal
+                  progress={{
+                    done: String(confirmed ? 2 : scanned === null ? 0 : 1),
+                    total: '2',
+                    unitName: t.pair.unit,
+                  }}
+                  idle={false}
+                />
+                <PairRows split={split} scanned={scanned} confirmed={confirmed} />
+              </>
+            )}
+          </WorkCard>
         )}
       </div>
       {bar}
@@ -202,65 +214,39 @@ export const ProductLotSplitConfirmScreen = () => {
   );
 };
 
-const NoticeView = ({ notice }: { notice: Notice }) => {
+const statusOf = (notice: Notice): WorkStatus => {
   const n = t.notice;
   const p = t.pair;
 
   switch (notice.kind) {
     case 'half':
-      return (
-        <section className="last-scan">
-          <p className="last-scan__bar">
-            <Icon name="check" size={20} />
-            <span>{`${notice.scanned === 'child' ? p.child : p.parent} ${p.scanned}`}</span>
-          </p>
-          <div className="last-scan__body">
-            <p className="split-confirm__next">
-              {notice.scanned === 'child' ? n.needParentTitle : n.needChildTitle}
-            </p>
-          </div>
-        </section>
-      );
+      return {
+        tone: 'success',
+        title: `${notice.scanned === 'child' ? p.child : p.parent} ${p.scanned}`,
+        details: [notice.scanned === 'child' ? n.needParentTitle : n.needChildTitle],
+      };
     case 'done':
-      return <ResultHead tone="success" title={n.doneTitle} description={n.done} />;
+      return { tone: 'success', title: n.doneTitle, details: [n.done] };
     case 'already':
-      return (
-        <ResultHead
-          tone="success"
-          title={n.alreadyTitle}
-          description={
-            notice.split?.confirmedAt == null
-              ? n.alreadyNoDetail
-              : n.already(
-                  plantShortDateTime(notice.split.confirmedAt),
-                  notice.split.confirmedWorkerNo,
-                )
-          }
-        />
-      );
+      return {
+        tone: 'warning',
+        title: n.alreadyTitle,
+        details: [
+          notice.split?.confirmedAt == null
+            ? n.alreadyNoDetail
+            : n.already(
+                plantShortDateTime(notice.split.confirmedAt),
+                notice.split.confirmedWorkerNo,
+              ),
+        ],
+      };
     case 'wrong':
-      return (
-        <AlertBanner variant="error" title={n.wrongTitle}>
-          <span data-full-lot={notice.lotNo}>{n.wrong(notice.lotNo)}</span>
-        </AlertBanner>
-      );
+      return { tone: 'error', title: n.wrongTitle, details: [n.wrong(notice.lotNo)] };
     case 'none':
-      return (
-        <AlertBanner variant="error" title={n.noneTitle}>
-          <span data-full-lot={notice.lotNo}>{n.none(notice.lotNo)}</span>
-        </AlertBanner>
-      );
+      return { tone: 'error', title: n.noneTitle, details: [n.none(notice.lotNo)] };
     case 'offline':
-      return (
-        <AlertBanner variant="warning" title={n.offlineTitle}>
-          {n.offline}
-        </AlertBanner>
-      );
+      return { tone: 'warning', title: n.offlineTitle, details: [n.offline] };
     case 'failed':
-      return (
-        <AlertBanner variant="error" title={n.failedTitle}>
-          {n.failed}
-        </AlertBanner>
-      );
+      return { tone: 'error', title: n.failedTitle, details: [n.failed] };
   }
 };

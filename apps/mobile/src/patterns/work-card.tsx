@@ -1,3 +1,4 @@
+import { formatQty, roundQty } from '@omf-mes/domain';
 import { Icon, IconButton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode, Ref } from 'react';
@@ -28,6 +29,7 @@ export interface WorkCardItem {
   name: string;
   place?: string | null;
   pack?: ReactNode;
+  lot?: ReactNode;
 }
 
 export const WorkCard = ({
@@ -76,6 +78,9 @@ export const WorkCard = ({
           )}
         </p>
         <FitName className="work-card__name" text={item.name} min={11} lines={1} plain />
+        {item.lot === null || item.lot === undefined ? null : (
+          <p className="work-card__item-lot">{item.lot}</p>
+        )}
         {children}
       </div>
     )}
@@ -178,4 +183,64 @@ export const QtyStepper = ({
       }}
     />
   </div>
+);
+
+export const steppedQty = (value: string, delta: number): string =>
+  String(Math.max(0, roundQty((Number(value.trim()) || 0) + delta)));
+
+export const QtyAmount = ({ qty, unitName }: { qty: number; unitName: string }) => (
+  <p className="work-card__total">
+    <strong>{formatQty(qty)}</strong>
+    <span>{unitName}</span>
+  </p>
+);
+
+export const QtyField = ({
+  field,
+  total,
+  unitName,
+  canMinus,
+  canPlus,
+  onStep,
+}: {
+  field: ReactNode;
+  total?: string;
+  unitName: string;
+  canMinus: boolean;
+  canPlus: boolean;
+  onStep: (delta: number) => void;
+}) => (
+  <div className="qty-stepper qty-stepper--field">
+    <IconButton
+      icon="remove"
+      size="lg"
+      className="qty-stepper__step"
+      aria-label={t.minus}
+      disabled={!canMinus}
+      onClick={() => {
+        onStep(-1);
+      }}
+    />
+    <label className="qty-stepper__value">
+      {field}
+      {total === undefined ? null : <strong className="qty-stepper__of">/{total}</strong>}
+      <span>{unitName}</span>
+    </label>
+    <IconButton
+      icon="add"
+      size="lg"
+      className="qty-stepper__step"
+      aria-label={t.plus}
+      disabled={!canPlus}
+      onClick={() => {
+        onStep(1);
+      }}
+    />
+  </div>
+);
+
+export const CardProblem = ({ children }: { children: ReactNode }) => (
+  <p className="work-card__problem" role="alert">
+    {children}
+  </p>
 );

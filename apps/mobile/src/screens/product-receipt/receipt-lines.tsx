@@ -2,12 +2,12 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef } from 'react';
 
 import { FitName } from '../../patterns/fit-name';
+import { tallyQtyText } from '../../patterns/tally-qty';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { differsFromExpected, INSPECTION_PENDING, qtyProblemOf, type DraftLine } from './receipt';
 import '../../patterns/list-box.css';
 
 const t = messages.productReceipt;
-const required = messages.common.required;
 
 export const qtyFieldId = (key: string): string => `product-receipt-qty-${key}`;
 
@@ -20,8 +20,8 @@ export interface ReceiptLinesProps {
   currentKey: string | null;
   duplicateKey: string | null;
   focusKey: number;
-  onQty: (key: string, value: string) => void;
-  onKeypad: (key: string) => void;
+  editingKey: string | null;
+  onSelect: (key: string) => void;
   onOpen: (key: string) => void;
 }
 
@@ -34,8 +34,8 @@ export const ReceiptLines = ({
   currentKey,
   duplicateKey,
   focusKey,
-  onQty,
-  onKeypad,
+  editingKey,
+  onSelect,
   onOpen,
 }: ReceiptLinesProps) => {
   const tableRef = useRef<HTMLTableElement>(null);
@@ -70,7 +70,7 @@ export const ReceiptLines = ({
                 <td className="receipt-lines__item">
                   <button
                     type="button"
-                    className="receipt-lines__open"
+                    className="tally-item"
                     aria-label={t.tally.open(item.itemCode, lotNo)}
                     onClick={() => {
                       onOpen(line.key);
@@ -84,9 +84,11 @@ export const ReceiptLines = ({
                       lines={1}
                       whole
                     />
-                    <span data-full-lot={lotNo} className="receipt-lines__lot">{lotNo}</span>
+                    <span data-full-lot={lotNo} className="receipt-lines__lot">
+                      {lotNo}
+                    </span>
                   </button>
-                  {problem === null ? null : (
+                  {problem === null || line.key === editingKey ? null : (
                     <p className="receipt-lines__note receipt-lines__note--error" role="alert">
                       {t.contents.problem[problem]}
                     </p>
@@ -99,22 +101,16 @@ export const ReceiptLines = ({
                   ) : null}
                 </td>
                 <td className="receipt-lines__qty">
-                  <label className="receipt-lines__field">
-                    <input
-                      id={qtyFieldId(line.key)}
-                      aria-label={required(t.contents.qtyLabel(nameOf(line)))}
-                      aria-invalid={problem === null ? undefined : true}
-                      inputMode="none"
-                      autoComplete="off"
-                      value={line.qty}
-                      onFocus={() => {
-                        onKeypad(line.key);
-                      }}
-                      onChange={(event) => {
-                        onQty(line.key, event.target.value);
-                      }}
-                    />
-                  </label>
+                  <button
+                    type="button"
+                    className="tally-qty"
+                    aria-label={t.tally.editQty(nameOf(line), line.qty)}
+                    onClick={() => {
+                      onSelect(line.key);
+                    }}
+                  >
+                    {tallyQtyText(line.qty)}
+                  </button>
                 </td>
               </tr>
             );

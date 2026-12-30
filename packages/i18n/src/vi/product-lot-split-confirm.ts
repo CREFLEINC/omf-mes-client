@@ -8,15 +8,10 @@ export const productLotSplitConfirm = {
     confirming: 'Đang xác nhận tách',
   },
 
-  head: {
-    item: 'Vật tư',
-    itemName: 'Tên vật tư',
-    split: 'Tách trên POP',
-  },
-
   pair: {
     label: 'Lần tách cần xác nhận',
     columns: { state: 'Trạng thái', role: 'Loại', lot: 'LOT', qty: 'SL' },
+    unit: 'nhãn',
     parent: 'LOT gốc',
     child: 'LOT mới',
     scanned: 'Đã quét',

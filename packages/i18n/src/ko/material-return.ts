@@ -161,7 +161,7 @@ export const materialReturn = {
       loadFailed: '생산 POP 반납 자재를 불러오지 못했습니다. 연결을 확인해 주세요.',
       loadCaution: '자재 라벨을 스캔하면 입고할 수 있습니다.',
     },
-    lotCard: 'LOT',
+    lotChosen: '반납할 LOT',
     returnable: '반납 가능',
     returnableOf: (qty: string) => `반납 가능 ${qty}`,
     left: '잔량',
