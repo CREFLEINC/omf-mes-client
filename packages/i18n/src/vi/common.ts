@@ -76,8 +76,6 @@ export const common: Translated<typeof ko.common> = {
     back: 'Bước trước',
     refresh: 'Làm mới',
     backToScreen: (screen: string) => `Màn hình ${screen}`,
-    noWorker: 'Hãy xác nhận mã nhân viên trước',
-    signIn: 'Xác nhận mã NV',
     changeWorker: 'Đổi người dùng',
     terminalWarehouse: (warehouse: string) => `Kho của thiết bị ${warehouse}`,
     warehouseSwitch: {
