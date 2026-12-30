@@ -102,10 +102,7 @@ export const applyReceive = (
       registered,
     };
 
-    next =
-      existing === undefined
-        ? [...next, card]
-        : next.map((each) => (each.inboundLotId === lot.inboundLotId ? card : each));
+    next = [...next.filter((each) => each.inboundLotId !== lot.inboundLotId), card];
   }
 
   return next;

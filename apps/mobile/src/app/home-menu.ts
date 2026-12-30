@@ -27,9 +27,11 @@ export interface HomeScreen {
   needsWarehouse?: boolean;
 }
 
+export const INBOUND_RECEIPT = '/inbound-receipt';
+
 export const homeScreens: HomeScreen[] = [
   {
-    to: '/inbound-receipt',
+    to: INBOUND_RECEIPT,
     warehouseTypes: [MATERIAL_WAREHOUSE],
     label: messages.inboundReceipt.title,
     icon: 'local_shipping',

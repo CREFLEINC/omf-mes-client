@@ -34,7 +34,8 @@ export const boardOf = ({
   closable,
   reopenable,
 }: BoardSource): Board => {
-  const mineIds = new Set([...carriedIds, ...cardIds]);
+  const newestCardIds = [...cardIds].reverse();
+  const mineIds = new Set([...newestCardIds, ...[...carriedIds].reverse()]);
   const listed = new Map([...reopenable, ...closable].map((lot) => [lot.inboundLotId, lot]));
   const latest = new Map<number, InboundLot>(listed);
 
@@ -48,7 +49,7 @@ export const boardOf = ({
     return lot === undefined ? [] : [lot];
   };
   const reopenableIds = new Set(reopenable.map((lot) => lot.inboundLotId));
-  const closedHere = cardIds.filter((id) => !reopenableIds.has(id));
+  const closedHere = newestCardIds.filter((id) => !reopenableIds.has(id));
 
   return {
     mine: [...mineIds].flatMap(latestOf).filter(isReceiving),

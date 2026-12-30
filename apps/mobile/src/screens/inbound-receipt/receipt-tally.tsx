@@ -1,11 +1,15 @@
 import { Icon } from '@crefle/web-ui';
 import type { InboundLot } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 
 import { Button } from '../../patterns/button';
 import { EmptyList } from '../../patterns/empty-list';
+import { scrollerOf } from '../../patterns/fill-height';
+import { ItemFilterButton, ItemSearch } from '../../patterns/item-filter';
+import { matchingItemsOf } from '../../patterns/matching-items';
 import { receivingOverQty } from '../../patterns/po-over';
+import { useRevealedRows } from '../../patterns/reveal-rows';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { lotCountOf, type Board } from './board';
 import { qtyNumber } from './lot-format';
@@ -31,6 +35,7 @@ export interface ReceiptTallyProps {
   onCloseAll: () => void;
   reopenLock: string | null;
   onReopen: (lot: InboundLot) => void;
+  onScan: (lotNo: string) => void;
 }
 
 interface TallyTableProps {
@@ -41,81 +46,101 @@ interface TallyTableProps {
   actionOf?: (lot: InboundLot) => ReactNode;
 }
 
-const TallyTable = ({ lots, currentId, duplicateId, onOpen, actionOf }: TallyTableProps) => (
-  <div className="list-box">
-    <table
-      className="receive-tally__table"
-      data-actions={actionOf !== undefined}
-      style={rowNumberStyle(lots.length)}
-    >
-      <colgroup>
-        <col className="receive-tally__col-no" />
-      </colgroup>
-      <thead>
-        <tr>
-          <th scope="col" className="receive-tally__no">
-            {t.columns.no}
-          </th>
-          <th scope="col">{t.columns.item}</th>
-          <th scope="col" className="receive-tally__num">
-            {t.columns.count}
-          </th>
-          <th scope="col" className="receive-tally__num">
-            {t.columns.qty}
-          </th>
-          {actionOf === undefined ? null : <th scope="col" aria-label={r.column} />}
-        </tr>
-      </thead>
-      {tallyOf(lots).map((group) => (
-        <tbody key={group.supplierId}>
-          <tr className="receive-tally__group">
-            <th scope="colgroup" colSpan={actionOf === undefined ? 4 : 5}>
-              {group.supplierName}
+const leadingWith = (lots: readonly InboundLot[], id: number | null): readonly InboundLot[] => {
+  const lead = lots.find((lot) => lot.inboundLotId === id);
+
+  return lead === undefined ? lots : [lead, ...lots.filter((lot) => lot !== lead)];
+};
+
+const TallyTable = ({ lots, currentId, duplicateId, onOpen, actionOf }: TallyTableProps) => {
+  const groups = tallyOf(lots);
+  const { revealed, tailRef } = useRevealedRows(lots, '');
+
+  return (
+    <div className="list-box">
+      <table
+        className="receive-tally__table"
+        data-actions={actionOf !== undefined}
+        style={rowNumberStyle(lots.length)}
+      >
+        <colgroup>
+          <col className="receive-tally__col-no" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col" className="receive-tally__no">
+              {t.columns.no}
             </th>
+            <th scope="col">{t.columns.item}</th>
+            <th scope="col" className="receive-tally__num">
+              {t.columns.count}
+            </th>
+            <th scope="col" className="receive-tally__num">
+              {t.columns.qty}
+            </th>
+            {actionOf === undefined ? null : <th scope="col" aria-label={r.column} />}
           </tr>
-          {group.rows.map(({ no, lot }) => (
-            <tr
-              key={lot.inboundLotId}
-              data-current={lot.inboundLotId === currentId}
-              data-over={receivingOverQty(lot) > 0}
-              data-duplicate={lot.inboundLotId === duplicateId}
-            >
-              <td className="receive-tally__no">{no}</td>
-              <td className="receive-tally__item">
-                <button
-                  type="button"
-                  className="receive-tally__open"
-                  aria-label={t.open(lot.itemCode, lot.itemName)}
-                  onClick={() => {
-                    onOpen(lot.inboundLotId);
-                  }}
-                >
-                  <span className="receive-tally__code">
-                    {lot.itemCode}
-                    {receivingOverQty(lot) > 0 ? (
-                      <span className="receive-tally__over">
-                        {t.over(qtyNumber(receivingOverQty(lot)))}
-                      </span>
-                    ) : null}
-                  </span>
-                  <span className="receive-tally__name">{lot.itemName}</span>
-                </button>
-              </td>
-              <td className="receive-tally__num receive-tally__count">{lot.lotCount}</td>
-              <td className="receive-tally__num">
-                {qtyNumber(lot.receivedQty)}
-                <small>{lot.uomCode}</small>
-              </td>
-              {actionOf === undefined ? null : (
-                <td className="receive-tally__action">{actionOf(lot)}</td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      ))}
-    </table>
-  </div>
-);
+        </thead>
+        {groups.flatMap((group) => {
+          const rows = group.rows.filter(({ no }) => no <= revealed.length);
+
+          return rows.length === 0
+            ? []
+            : [
+                <tbody key={group.supplierId}>
+                  <tr className="receive-tally__group">
+                    <th scope="colgroup" colSpan={actionOf === undefined ? 4 : 5}>
+                      {group.supplierName}
+                    </th>
+                  </tr>
+                  {rows.map(({ no, lot }) => (
+                    <tr
+                      key={lot.inboundLotId}
+                      data-current={lot.inboundLotId === currentId}
+                      data-over={receivingOverQty(lot) > 0}
+                      data-duplicate={lot.inboundLotId === duplicateId}
+                    >
+                      <td className="receive-tally__no">{no}</td>
+                      <td className="receive-tally__item">
+                        <button
+                          type="button"
+                          className="receive-tally__open"
+                          aria-label={t.open(lot.itemCode, lot.itemName)}
+                          onClick={() => {
+                            onOpen(lot.inboundLotId);
+                          }}
+                        >
+                          <span className="receive-tally__code">
+                            {lot.itemCode}
+                            {receivingOverQty(lot) > 0 ? (
+                              <span className="receive-tally__over">
+                                {t.over(qtyNumber(receivingOverQty(lot)))}
+                              </span>
+                            ) : null}
+                          </span>
+                          <span className="receive-tally__name">{lot.itemName}</span>
+                        </button>
+                      </td>
+                      <td className="receive-tally__num receive-tally__count">{lot.lotCount}</td>
+                      <td className="receive-tally__num">
+                        {qtyNumber(lot.receivedQty)}
+                        <small>{lot.uomCode}</small>
+                      </td>
+                      {actionOf === undefined ? null : (
+                        <td className="receive-tally__action">{actionOf(lot)}</td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>,
+              ];
+        })}
+      </table>
+      {revealed.length === lots.length ? null : (
+        <div ref={tailRef} className="receive-expected__tail" />
+      )}
+    </div>
+  );
+};
 
 const Head = ({
   title,
@@ -149,21 +174,37 @@ export const ReceiptTally = ({
   onCloseAll,
   reopenLock,
   onReopen,
+  onScan,
 }: ReceiptTallyProps) => {
   const lockId = useId();
   const reopenLockId = useId();
   const doneId = useId();
   const listRef = useRef<HTMLElement>(null);
-  const { mine, others, done } = board;
+  const [term, setTerm] = useState<string | null>(null);
+  const mine = leadingWith(board.mine, currentId ?? duplicateId);
+  const others = leadingWith(board.others, currentId ?? duplicateId);
+  const doneLots = leadingWith(
+    board.done.map((each) => each.lot),
+    duplicateId,
+  );
+  const found = matchingItemsOf(doneLots, term ?? '');
+  const { done } = board;
   const canReopen = new Set(
     done.filter((each) => each.canReopen).map((each) => each.lot.inboundLotId),
   );
 
   useEffect(() => {
     if (focusKey === null) return;
-    listRef.current
-      ?.querySelector("tr[data-current='true'], tr[data-duplicate='true']")
-      ?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    if (doneOpen) {
+      listRef.current
+        ?.querySelector("tr[data-current='true'], tr[data-duplicate='true']")
+        ?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+
+      return;
+    }
+
+    const scroller = listRef.current === null ? null : scrollerOf(listRef.current);
+    if (scroller !== null) scroller.scrollTop = 0;
   }, [focusKey, doneOpen]);
 
   const marks = { currentId, duplicateId, onOpen };
@@ -231,26 +272,31 @@ export const ReceiptTally = ({
           {reopenLock}
         </p>
       )}
-      <TallyTable
-        lots={done.map((each) => each.lot)}
-        actionOf={(lot) =>
-          canReopen.has(lot.inboundLotId) ? (
-            <button
-              type="button"
-              className="receive-tally__reopen"
-              aria-label={r.label(lot.itemCode, lot.itemName)}
-              aria-describedby={reopenLock === null ? undefined : reopenLockId}
-              disabled={reopenLock !== null}
-              onClick={() => {
-                onReopen(lot);
-              }}
-            >
-              <Icon name="close" size={14} />
-            </button>
-          ) : null
-        }
-        {...marks}
-      />
+      {term === null ? null : <ItemSearch term={term} onTerm={setTerm} onScan={onScan} />}
+      {found.length === 0 ? (
+        <EmptyList slim text={messages.common.itemFilter.noMatch} />
+      ) : (
+        <TallyTable
+          lots={found}
+          actionOf={(lot) =>
+            canReopen.has(lot.inboundLotId) ? (
+              <button
+                type="button"
+                className="receive-tally__reopen"
+                aria-label={r.label(lot.itemCode, lot.itemName)}
+                aria-describedby={reopenLock === null ? undefined : reopenLockId}
+                disabled={reopenLock !== null}
+                onClick={() => {
+                  onReopen(lot);
+                }}
+              >
+                <Icon name="close" size={14} />
+              </button>
+            ) : null
+          }
+          {...marks}
+        />
+      )}
     </div>
   );
 
@@ -259,23 +305,27 @@ export const ReceiptTally = ({
       {openPanel}
       {done.length === 0 ? null : (
         <>
-          <button
-            type="button"
-            className="receive-tally__done"
-            aria-expanded={doneOpen}
-            aria-controls={doneOpen ? doneId : undefined}
-            onClick={() => {
-              onDoneOpen(!doneOpen);
-            }}
-          >
-            <span>
-              {t.done}{' '}
-              <span className="receive-tally__total">
-                {t.total(done.length, lotCountOf(done.map((each) => each.lot)))}
+          <div className="receive-tally__done-bar" data-open={doneOpen}>
+            <button
+              type="button"
+              className="receive-tally__done"
+              aria-expanded={doneOpen}
+              aria-controls={doneOpen ? doneId : undefined}
+              onClick={() => {
+                setTerm(null);
+                onDoneOpen(!doneOpen);
+              }}
+            >
+              <span>
+                {t.done}{' '}
+                <span className="receive-tally__total">
+                  {t.total(done.length, lotCountOf(done.map((each) => each.lot)))}
+                </span>
               </span>
-            </span>
-            <Icon name={doneOpen ? 'expand_less' : 'expand_more'} size={20} />
-          </button>
+              <Icon name={doneOpen ? 'expand_less' : 'expand_more'} size={20} />
+            </button>
+            {doneOpen ? <ItemFilterButton term={term} onTerm={setTerm} /> : null}
+          </div>
           {doneOpen ? donePanel : null}
         </>
       )}

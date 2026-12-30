@@ -284,8 +284,8 @@ describe('다른 기기에서 입하 중인 품목', () => {
 
     expect(await screen.findByText(t.closeDialog.toastAll(2))).toBeInTheDocument();
     expect(pathsOf(sent, ':close-receipt')).toEqual([
-      '/logistics/inbound-lots/3:close-receipt',
       '/logistics/inbound-lots/4:close-receipt',
+      '/logistics/inbound-lots/3:close-receipt',
     ]);
   });
 
@@ -320,8 +320,8 @@ describe('다른 기기에서 입하 중인 품목', () => {
     const result = await screen.findByRole('dialog', { name: t.closeAll.closed(2) });
     const rows = within(result).getAllByRole('row').slice(1);
     expect(rows.map((row) => row.textContent)).toEqual([
-      expect.stringContaining(`SYN-ITEM-4합성 품목 가${t.closeAll.reasons.failed}`),
       expect.stringContaining(`SYN-ITEM-5합성 품목 가${t.closeAll.reasons.closed}`),
+      expect.stringContaining(`SYN-ITEM-4합성 품목 가${t.closeAll.reasons.failed}`),
     ]);
     expect(pathsOf(sent, ':close-receipt')).toHaveLength(4);
 
@@ -343,8 +343,8 @@ describe('다른 기기에서 입하 중인 품목', () => {
     });
     scannedOnThisDevice([3, 4]);
     mount({
-      closable: [inboundLot(3), inboundLot(4, { itemCode: 'SYN-ITEM-4' })],
-      closeHold: (id) => (id === 4 ? held : undefined),
+      closable: [inboundLot(3, { itemCode: 'SYN-ITEM-3' }), inboundLot(4)],
+      closeHold: (id) => (id === 3 ? held : undefined),
     });
 
     await user.click(await screen.findByRole('button', { name: t.close.all(2, 4) }));
@@ -352,7 +352,7 @@ describe('다른 기기에서 입하 중인 품목', () => {
 
     const progress = await screen.findByRole('dialog', { name: t.closeAll.progress });
     await waitFor(() => expect(progress).toHaveTextContent('1 / 2품목'));
-    expect(progress).toHaveTextContent('SYN-ITEM-4');
+    expect(progress).toHaveTextContent('SYN-ITEM-3');
     act(() => {
       runBackStep();
     });
@@ -361,6 +361,35 @@ describe('다른 기기에서 입하 중인 품목', () => {
     release!();
     expect(await screen.findByText(t.closeDialog.toastAll(2))).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('입하 마감 목록을 펼치면 필터로 품목을 찾고, 접으면 필터가 사라진다', async () => {
+    const user = userEvent.setup();
+    const filter = messages.common.itemFilter;
+    mount({
+      closable: [],
+      reopenable: [
+        done(5, { itemCode: 'SYN-ITEM-5' }),
+        done(6, { itemCode: 'SYN-ITEM-6', itemName: '합성 품목 나' }),
+      ],
+    });
+
+    await screen.findByRole('button', { name: /입하 마감/u });
+    expect(screen.queryByRole('button', { name: filter.toggle })).toBeNull();
+    await openDone(user);
+    await user.click(screen.getByRole('button', { name: filter.toggle }));
+    const search = screen.getByRole('searchbox', { name: filter.label });
+
+    await user.type(search, 'item-6');
+    await waitFor(() => expect(screen.queryByText('SYN-ITEM-5')).toBeNull());
+    expect(screen.getByText('SYN-ITEM-6')).toBeInTheDocument();
+
+    await user.clear(search);
+    await user.type(search, '없는 품목');
+    expect(await screen.findByText(filter.noMatch)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /입하 마감/u }));
+    expect(screen.queryByRole('searchbox')).toBeNull();
   });
 
   it('다른 기기의 품목도 열어서 마감한다', async () => {

@@ -7,7 +7,8 @@ import { UpdateBanner } from '../patterns/app-update/update-banner';
 import { useOutbox } from '../patterns/outbox';
 import { useResumableTasks } from '../patterns/task-draft';
 import { useTerminalWarehouse } from '../patterns/terminal-warehouse';
-import { visibleScreens, type HomeScreen } from './home-menu';
+import { useExpectedInboundCount } from './expected-inbound-count';
+import { INBOUND_RECEIPT, visibleScreens, type HomeScreen } from './home-menu';
 import { countOf, useWorkCounts } from './work-counts';
 import './shell-home.css';
 
@@ -44,6 +45,11 @@ export const ShellHome = () => {
   const { pending, rejected } = useOutbox();
   const counts = useWorkCounts();
   const warehouse = useTerminalWarehouse();
+
+  const screens = visibleScreens(warehouse);
+  const expectedInbound = useExpectedInboundCount(
+    screens.some((screen) => screen.to === INBOUND_RECEIPT),
+  );
 
   return (
     <nav aria-label={t.label} className="shell-home">
@@ -109,13 +115,17 @@ export const ShellHome = () => {
       )}
 
       <ul className="shell-home__rows">
-        {visibleScreens(warehouse).map((screen) => (
+        {screens.map((screen) => (
           <li key={screen.to}>
             <HomeRow
               to={screen.to}
               label={screen.label}
               icon={screen.icon}
-              count={countOf(screen, counts, warehouse?.typeCode)}
+              count={
+                screen.to === INBOUND_RECEIPT
+                  ? expectedInbound
+                  : countOf(screen, counts, warehouse?.typeCode)
+              }
             />
           </li>
         ))}

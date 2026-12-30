@@ -647,6 +647,7 @@ export const InboundReceiptScreen = () => {
             currentId={line?.kind === 'ok' ? line.inboundLotId : null}
             duplicateId={line?.kind === 'duplicate' ? line.inboundLotId : null}
             focusKey={line?.kind === 'ok' || line?.kind === 'duplicate' ? line.id : null}
+            onScan={submitScan}
             unsettled={closable.isFetching || closable.isError}
             onOpen={openItem}
             closeLock={allLock}
