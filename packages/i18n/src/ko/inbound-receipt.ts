@@ -95,7 +95,9 @@ export const inboundReceipt = {
     package: (uomCode: string, count: number) => ` · ${uomCode} ${String(count)}`, // ui-check-ignore: C-13 설계 확정 표기 「1,000 EA · 봉지 10」(screens/M-01-01.md)
     noSupplierLot: '없음',
     editSupplierLot: (lotNo: string) => `${lotNo} 공급사 LOT 번호 수정`,
-    unregister: '해제',
+    checkAll: '박스 모두 선택',
+    check: (lotNo: string) => `${lotNo} 선택`,
+    unregister: (count: number) => (count === 0 ? '스캔 취소' : `스캔 취소 (${count}개)`),
   },
   close: {
     allShort: '전체 마감',
@@ -156,11 +158,11 @@ export const inboundReceipt = {
   noPlant:
     '이 기기의 공장을 알 수 없어 다른 기기의 입하를 불러올 수 없습니다. 기기 등록을 확인해 주세요.',
   unregisterDialog: {
-    title: '박스 등록을 해제할까요?',
+    title: (count: number) => `박스 ${count}개의 스캔을 취소할까요?`,
     body: (qty: string) => `입하 수량에서 ${qty}만큼 차감됩니다.`,
-    last: '마지막 박스입니다. 해제하면 입하가 취소됩니다.',
-    cancel: '취소',
-    proceed: '해제',
+    last: '남는 박스가 없어 이 품목의 입하가 취소됩니다.',
+    cancel: '닫기',
+    proceed: '스캔 취소',
   },
   reopenDialog: {
     title: '마감을 취소할까요?',

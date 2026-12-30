@@ -892,16 +892,48 @@ describe('품목 시트', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: t.lots.title })).toBeNull());
   });
 
-  it('US2-9 ✕ 는 확인 없이 바로 푼다 — 마지막 LOT 을 풀면 시트가 닫히고 줄이 사라진다', async () => {
+  it('체크한 박스만 확인을 받은 뒤 스캔을 취소하고, 확인 창을 닫으면 체크가 남는다', async () => {
+    const user = userEvent.setup();
+    const server = createServer();
+    mount(server);
+
+    await scanDone(A(1));
+    await scanDone(A(2));
+    await scan(A(3));
+    await waitFor(() => expect(tally()).toHaveTextContent(t.tally.total(1, 3)));
+    await openItem(user, 'SYN-CAP');
+    expect(await screen.findByRole('button', { name: t.lots.unregister(0) })).toBeDisabled();
+    await user.click(screen.getByRole('checkbox', { name: t.lots.check(A(1)) }));
+    await user.click(screen.getByRole('checkbox', { name: t.lots.check(A(3)) }));
+    await user.click(screen.getByRole('button', { name: t.lots.unregister(2) }));
+
+    const dialog = await screen.findByRole('dialog', { name: t.unregisterDialog.title(2) });
+    expect(dialog).toHaveTextContent(t.unregisterDialog.body('2,000 EA'));
+    expect(dialog).not.toHaveTextContent(t.unregisterDialog.last);
+    await user.click(within(dialog).getByRole('button', { name: t.unregisterDialog.cancel }));
+    expect(server.sent.some((each) => each.path.endsWith(':unregister-lots'))).toBe(false);
+
+    await user.click(await screen.findByRole('button', { name: t.lots.unregister(2) }));
+    await user.click(await screen.findByRole('button', { name: t.unregisterDialog.proceed }));
+    await waitFor(() =>
+      expect(
+        server.sent.find((each) => each.path.endsWith(':unregister-lots'))?.body,
+      ).toMatchObject({ lotIds: [9001, 9003] }),
+    );
+  });
+
+  it('박스를 모두 취소하면 입하가 취소된다고 알리고, 취소하면 팝업이 닫히고 줄이 사라진다', async () => {
     const user = userEvent.setup();
     const server = createServer();
     mount(server);
 
     await scan(A(1));
     const lots = await openItem(user, 'SYN-CAP');
-    const x = await within(lots).findByRole('button', { name: t.lots.unregister });
-    expect(x).toHaveAccessibleName('해제');
-    await user.click(x);
+    await user.click(await within(lots).findByRole('checkbox', { name: t.lots.check(A(1)) }));
+    await user.click(screen.getByRole('button', { name: t.lots.unregister(1) }));
+    const dialog = await screen.findByRole('dialog', { name: t.unregisterDialog.title(1) });
+    expect(dialog).toHaveTextContent(t.unregisterDialog.last);
+    await user.click(within(dialog).getByRole('button', { name: t.unregisterDialog.proceed }));
 
     expect(await screen.findByText(t.unregistered.done('SYN-CAP', ITEM))).toBeInTheDocument();
     expect(await screen.findByText(t.tally.empty)).toBeInTheDocument();
@@ -930,7 +962,7 @@ describe('US2-2 입하 마감', () => {
       await screen.findByText(t.closeDialog.toastOne('SYN-CAP', ITEM, true)),
     ).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('button', { name: t.close.one(1) })).toBeNull());
-    expect(screen.queryByRole('button', { name: t.lots.unregister })).toBeNull();
+    expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.getByRole('button', { name: t.lots.editSupplierLot(A(1)) })).toBeDisabled();
     expect(screen.queryByText(/P\/O|IQC 요청 SYN/u)).toBeNull();
     expect(server.sent.find((each) => each.path.endsWith(':close-receipt'))?.body).toMatchObject({
@@ -1003,7 +1035,7 @@ describe('US2-6 공급사 LOT 번호 시트', () => {
     expect(within(lots).getAllByText(t.lots.noSupplierLot)).toHaveLength(2);
     const row = within(lots).getByText('0001').closest('tr') as HTMLElement;
     expect(within(row).getByText('1')).toBeInTheDocument();
-    expect(within(row).getByRole('button', { name: t.lots.unregister })).toBeInTheDocument();
+    expect(within(row).getByRole('checkbox', { name: t.lots.check(A(1)) })).toBeInTheDocument();
     expect(within(lots).queryByText(A(1))).toBeNull();
 
     await user.click(within(row).getByRole('button', { name: t.lots.editSupplierLot(A(1)) }));

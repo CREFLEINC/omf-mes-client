@@ -1,9 +1,10 @@
-import { Dialog, Icon, IconButton } from '@crefle/web-ui';
+import { Checkbox, Dialog, Icon } from '@crefle/web-ui';
 import type { InboundLotDetail, InboundLotMaterialLot } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 
 import { Button } from '../../patterns/button';
+import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { DialogNote } from '../../patterns/dialog-note';
 import { isLongLotLabel, listLotNos } from '../../patterns/lot-short-no';
 import { packageUnitOf, qtyNumber, qtyText } from './lot-format';
@@ -21,7 +22,7 @@ export interface ItemLotsProps {
   editable: boolean;
   closeLock: string | null;
   closing: boolean;
-  onUnregister: (lot: InboundLotMaterialLot) => void;
+  onUnregister: (lots: InboundLotMaterialLot[]) => void;
   onEditSupplierLot: (lot: InboundLotMaterialLot) => void;
   onCloseItem: () => void;
   onDismiss: () => void;
@@ -41,6 +42,49 @@ export const ItemLots = ({
   const shortNos = listLotNos(lots.map((lot) => lot.lotNo));
   const receiving = isReceiving(detail);
   const lockId = useId();
+  const [checked, setChecked] = useState<ReadonlySet<number>>(new Set());
+  const [confirming, setConfirming] = useState(false);
+  const chosen = lots.filter((lot) => checked.has(lot.lotId));
+  const allChosen = lots.length > 0 && chosen.length === lots.length;
+
+  const toggle = (lotId: number): void => {
+    const next = new Set(checked);
+    if (!next.delete(lotId)) next.add(lotId);
+    setChecked(next);
+  };
+
+  if (confirming && chosen.length > 0) {
+    return (
+      <ConfirmDialog
+        open
+        title={t.unregisterDialog.title(chosen.length)}
+        cancelLabel={t.unregisterDialog.cancel}
+        proceedLabel={t.unregisterDialog.proceed}
+        proceedDisabled={!editable}
+        onCancel={() => {
+          setConfirming(false);
+        }}
+        onProceed={() => {
+          setConfirming(false);
+          setChecked(new Set());
+          onUnregister(chosen);
+        }}
+      >
+        <p>
+          <strong>{detail.itemCode}</strong> <Words text={detail.itemName} />
+        </p>
+        <p>
+          {t.unregisterDialog.body(
+            qtyText(
+              chosen.reduce((sum, lot) => sum + lot.lotQty, 0),
+              detail.uomCode,
+            ),
+          )}
+        </p>
+        {allChosen ? <DialogNote tone="warning" title={t.unregisterDialog.last} /> : null}
+      </ConfirmDialog>
+    );
+  }
 
   return (
     <Dialog open onClose={onDismiss} title={t.lots.title} size="sm" className="item-sheet">
@@ -61,6 +105,19 @@ export const ItemLots = ({
           <table className="lot-table item-lots__table" aria-label={t.lots.label}>
             <thead>
               <tr>
+                {receiving ? (
+                  <th scope="col" className="item-lots__check">
+                    <Checkbox
+                      aria-label={t.lots.checkAll}
+                      checked={allChosen}
+                      indeterminate={chosen.length > 0 && !allChosen}
+                      disabled={!editable}
+                      onChange={() => {
+                        setChecked(allChosen ? new Set() : new Set(lots.map((lot) => lot.lotId)));
+                      }}
+                    />
+                  </th>
+                ) : null}
                 <th scope="col" className="item-lots__no">
                   {t.lots.columns.no}
                 </th>
@@ -69,12 +126,30 @@ export const ItemLots = ({
                 <th scope="col" className="item-lots__supplier-cell">
                   <span className="item-lots__clip">{t.lots.columns.supplierLot}</span>
                 </th>
-                {receiving ? <th scope="col" aria-label={t.lots.unregister} /> : null}
               </tr>
             </thead>
             <tbody>
               {lots.map((lot, index) => (
-                <tr key={lot.lotId}>
+                <tr
+                  key={lot.lotId}
+                  data-latest={checked.has(lot.lotId)}
+                  onClick={(event) => {
+                    if ((event.target as Element).closest('label, button') !== null) return;
+                    if (receiving && editable) toggle(lot.lotId);
+                  }}
+                >
+                  {receiving ? (
+                    <td className="item-lots__check">
+                      <Checkbox
+                        aria-label={t.lots.check(lot.lotNo)}
+                        checked={checked.has(lot.lotId)}
+                        disabled={!editable}
+                        onChange={() => {
+                          toggle(lot.lotId);
+                        }}
+                      />
+                    </td>
+                  ) : null}
                   <td className="item-lots__no">{index + 1}</td>
                   <td
                     data-full-lot={lot.lotNo}
@@ -106,19 +181,6 @@ export const ItemLots = ({
                       {editable ? <Icon name="edit" size={14} /> : null}
                     </button>
                   </td>
-                  {receiving ? (
-                    <td className="lot-table__x">
-                      <IconButton
-                        icon="close"
-                        size="md"
-                        aria-label={t.lots.unregister}
-                        disabled={!editable}
-                        onClick={() => {
-                          onUnregister(lot);
-                        }}
-                      />
-                    </td>
-                  ) : null}
                 </tr>
               ))}
             </tbody>
@@ -126,16 +188,27 @@ export const ItemLots = ({
         </div>
         {receiving ? (
           <>
-            <Button
-              variant="outlined"
-              className="item-lots__close"
-              disabled={closeLock !== null || closing}
-              loading={closing}
-              aria-describedby={closeLock === null ? undefined : lockId}
-              onClick={onCloseItem}
-            >
-              {t.close.one(detail.lotCount)}
-            </Button>
+            <div className="item-lots__actions">
+              <Button
+                variant="outlined"
+                disabled={!editable || chosen.length === 0}
+                onClick={() => {
+                  setConfirming(true);
+                }}
+              >
+                {t.lots.unregister(chosen.length)}
+              </Button>
+              <Button
+                variant="outlined"
+                className="item-lots__close"
+                disabled={closeLock !== null || closing}
+                loading={closing}
+                aria-describedby={closeLock === null ? undefined : lockId}
+                onClick={onCloseItem}
+              >
+                {t.close.one(detail.lotCount)}
+              </Button>
+            </div>
             {closeLock === null ? null : (
               <p id={lockId} className="item-lots__lock">
                 {closeLock}

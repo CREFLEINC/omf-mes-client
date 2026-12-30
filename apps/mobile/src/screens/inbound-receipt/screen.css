@@ -604,8 +604,18 @@
   color: var(--on-surface);
 }
 
-.item-lots__close {
-  width: 100%;
+.item-lots__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
+}
+
+.item-lots__actions > * {
+  flex: 1 1 auto;
+}
+
+.item-lots__table .item-lots__check {
+  width: 32px;
 }
 
 .receive-tally__close.pda-button--outlined.pda-button--outlined:not(:disabled),

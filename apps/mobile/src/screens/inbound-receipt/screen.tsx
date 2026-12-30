@@ -15,7 +15,6 @@ import { useApiClient } from '../../patterns/api-context';
 import { useBackStep } from '../../patterns/back-step';
 import { Button } from '../../patterns/button';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
-import { DialogNote } from '../../patterns/dialog-note';
 import { playErrorTone } from '../../patterns/error-tone';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
@@ -134,10 +133,6 @@ export const InboundReceiptScreen = () => {
     failures: CloseFailure[];
     resend: CloseBatch[];
   } | null>(null);
-  const [unregistering, setUnregistering] = useState<{
-    detail: InboundLotDetail;
-    lot: InboundLotMaterialLot;
-  } | null>(null);
   const [sheet, setSheet] = useState<{
     detail: InboundLotDetail;
     lot: InboundLotMaterialLot;
@@ -164,7 +159,6 @@ export const InboundReceiptScreen = () => {
   });
   const overItems = board.mine.filter((lot) => receivingOverQty(lot) > 0).length;
   const viewed = viewId === null ? undefined : detailOf(viewId);
-  const viewedHere = viewId !== null && !board.others.some((lot) => lot.inboundLotId === viewId);
   const closingOver =
     closing === null || closing.kind === 'all' ? 0 : receivingOverQty(closing.detail);
 
@@ -410,17 +404,16 @@ export const InboundReceiptScreen = () => {
 
   const unregister = async (
     detail: InboundLotDetail,
-    lot: InboundLotMaterialLot,
+    lots: readonly InboundLotMaterialLot[],
   ): Promise<void> => {
     if (workerNo === null) return;
 
-    setUnregistering(null);
     setBusyId(detail.inboundLotId);
     try {
       const after = await unregisterLots(
         client,
         detail.inboundLotId,
-        [lot.lotId],
+        lots.map((lot) => lot.lotId),
         detail.versionNo,
         workerNo,
       );
@@ -446,7 +439,7 @@ export const InboundReceiptScreen = () => {
     const detail = detailOf(inboundLotId);
     const lot = detail?.lots.find((each) => each.lotId === lotId);
 
-    if (detail !== undefined && lot !== undefined) void unregister(detail, lot);
+    if (detail !== undefined && lot !== undefined) void unregister(detail, [lot]);
   };
 
   const close = async (detail: InboundLotDetail): Promise<void> => {
@@ -688,18 +681,15 @@ export const InboundReceiptScreen = () => {
         />
       )}
 
-      {viewed === undefined ||
-      sheet !== null ||
-      closing !== null ||
-      unregistering !== null ? null : (
+      {viewed === undefined || sheet !== null || closing !== null ? null : (
         <ItemLots
+          key={viewed.inboundLotId}
           detail={viewed}
           editable={isReceiving(viewed) && viewedLock === null && !working}
           closeLock={viewedLock}
           closing={busyId === viewed.inboundLotId}
-          onUnregister={(lot) => {
-            if (viewedHere) void unregister(viewed, lot);
-            else setUnregistering({ detail: viewed, lot });
+          onUnregister={(lots) => {
+            void unregister(viewed, lots);
           }}
           onEditSupplierLot={(lot) => {
             setSheetError(null);
@@ -710,33 +700,6 @@ export const InboundReceiptScreen = () => {
           }}
           onDismiss={leaveView}
         />
-      )}
-
-      {unregistering === null ? null : (
-        <ConfirmDialog
-          open
-          title={t.unregisterDialog.title}
-          cancelLabel={t.unregisterDialog.cancel}
-          proceedLabel={t.unregisterDialog.proceed}
-          onCancel={() => {
-            setUnregistering(null);
-          }}
-          onProceed={() => {
-            void unregister(unregistering.detail, unregistering.lot);
-          }}
-        >
-          <p data-full-lot={unregistering.lot.lotNo} className="receive-sheet__lot">
-            {unregistering.lot.lotNo}
-          </p>
-          <p>
-            {t.unregisterDialog.body(
-              qtyText(unregistering.lot.lotQty, unregistering.detail.uomCode),
-            )}
-          </p>
-          {unregistering.detail.lots.length === 1 ? (
-            <DialogNote tone="warning" title={t.unregisterDialog.last} />
-          ) : null}
-        </ConfirmDialog>
       )}
 
       {reopening === null || workerNo === null ? null : (
