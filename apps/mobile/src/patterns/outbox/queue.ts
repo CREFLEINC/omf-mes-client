@@ -16,6 +16,12 @@ export interface OutboxPathFrom {
   token: string;
 }
 
+export interface OutboxPart {
+  lotId: number;
+  key: string;
+  summary: string;
+}
+
 export interface OutboxEntry {
   id: string;
   label: string;
@@ -34,6 +40,7 @@ export interface OutboxEntry {
   warehouseId?: number;
   file?: OutboxFile;
   pathFrom?: OutboxPathFrom;
+  parts?: OutboxPart[];
 }
 
 export interface OutboxDraft extends Omit<OutboxEntry, 'id'> {

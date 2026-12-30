@@ -184,6 +184,7 @@ export const putaway = {
       INACTIVE: '사용하지 않는 위치입니다',
       OTHER_PLANT: '다른 공장의 위치입니다',
       STAGING: '적치 대기 위치에는 적치할 수 없습니다',
+      OTHER_WAREHOUSE: '이 기기에 지정되지 않은 창고의 위치입니다',
       NOT_LEAF: '구역이나 랙이 아닌 최하위 위치를 스캔해 주세요',
       DEFECT_LOT_NEEDS_DEFECT_WAREHOUSE: '불량 LOT 은 불량창고에만 적치할 수 있습니다',
       NORMAL_LOT_IN_DEFECT_WAREHOUSE: '정상 LOT 은 불량창고에 적치할 수 없습니다',

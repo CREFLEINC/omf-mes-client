@@ -1348,6 +1348,30 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     },
   });
 
+  const batchRoute = (seen: Request[], rejected: number[] = []): StubRoute => ({
+    match: (req) => new URL(req.url).pathname === '/logistics/putaway-pending-lots:putaway',
+    respond: (req) => {
+      seen.push(req.clone());
+      return jsonResponse({
+        results: [41, 42].map((lotId) =>
+          rejected.includes(lotId)
+            ? {
+                lotId,
+                putAway: false,
+                error: { code: 'ALREADY_PUT_AWAY', message: '이미 적치됐습니다' },
+              }
+            : {
+                lotId,
+                putAway: true,
+                goodsReceiptNo: 'GR-1',
+                warehouseName: '원자재창고',
+                putawayModeCode: 'DESIGNATED',
+              },
+        ),
+      });
+    },
+  });
+
   const putawayRoute = (seen: Request[], respond?: () => Response): StubRoute => ({
     match: (req) =>
       /^\/logistics\/putaway-pending-lots\/\d+:putaway$/.test(new URL(req.url).pathname) &&
@@ -1645,10 +1669,10 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     expect(screen.queryByRole('dialog', { name: messages.putaway.direct.pick.title })).toBeNull();
   });
 
-  it('같은 품목 LOT 을 더 스캔하면 목록에 쌓고, 위치를 스캔해 [n개 적치]를 누르면 LOT 마다 기록한다', async () => {
+  it('같은 품목 LOT 을 더 스캔하면 목록에 쌓고, 위치를 스캔해 [n개 적치]를 누르면 한 번에 보낸다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
-    mount([lotsLookup([pendingLot(), SECOND]), checkRoute(), putawayRoute(seen)], {
+    mount([lotsLookup([pendingLot(), SECOND]), checkRoute(), batchRoute(seen)], {
       pendingLots: [pendingLot(), SECOND],
     });
     await openPending();
@@ -1668,12 +1692,10 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     );
 
     await waitFor(() => {
-      expect(seen).toHaveLength(2);
+      expect(seen).toHaveLength(1);
     });
-    expect(seen.map((req) => new URL(req.url).pathname)).toEqual([
-      '/logistics/putaway-pending-lots/41:putaway',
-      '/logistics/putaway-pending-lots/42:putaway',
-    ]);
+    const sentBody = (await seen[0]?.json()) as { lots: { lotId: number }[] };
+    expect(sentBody.lots).toEqual([{ lotId: 41 }, { lotId: 42 }]);
     const banner = (await screen.findByText('자재 A열에 적치했습니다')).closest(
       '[role="status"]',
     ) as HTMLElement;
@@ -1764,24 +1786,9 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
 
   it('여럿 중 일부가 거절되면 「n개 중 m개 적치」와 거절된 LOT 의 까닭을 보인다', async () => {
     const seen: Request[] = [];
-    mount(
-      [
-        lotsLookup([pendingLot(), SECOND]),
-        checkRoute(),
-        putawayRoute(seen, () =>
-          seen.length === 2
-            ? jsonResponse(
-                { code: 'ALREADY_PUT_AWAY', message: '이미 적치됐습니다' },
-                { status: 409 },
-              )
-            : jsonResponse(
-                { goodsReceiptNo: 'GR-1', warehouseName: '원자재창고' },
-                { status: 201 },
-              ),
-        ),
-      ],
-      { pendingLots: [pendingLot(), SECOND] },
-    );
+    mount([lotsLookup([pendingLot(), SECOND]), checkRoute(), batchRoute(seen, [42])], {
+      pendingLots: [pendingLot(), SECOND],
+    });
     await openPending();
     scan('RM-LOT-0102');
     await screen.findByRole('table', { name: messages.putaway.direct.lotList });

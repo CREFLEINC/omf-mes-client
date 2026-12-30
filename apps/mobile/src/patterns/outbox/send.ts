@@ -31,6 +31,42 @@ const readField = (response: unknown, field: string): string | null => {
   return typeof value === 'string' || typeof value === 'number' ? String(value) : null;
 };
 
+const rejectedPartsOf = (entry: OutboxEntry, response: unknown): OutboxRejection[] => {
+  const { parts, ...whole } = entry;
+  if (parts === undefined) return [];
+
+  const results = (response as { results?: PartResult[] } | null | undefined)?.results ?? [];
+
+  return results.flatMap((result) => {
+    const part = parts.find((each) => each.lotId === result.lotId);
+    if (part === undefined || result.putAway) return [];
+
+    return [
+      {
+        entry: {
+          ...whole,
+          id: `${entry.id}-${String(part.lotId)}`,
+          idempotencyKey: part.key,
+          summary: part.summary,
+        },
+        error: {
+          kind: 'http' as const,
+          status: 400,
+          code: result.error?.code,
+          message: result.error?.message,
+        },
+        cascaded: false,
+      },
+    ];
+  });
+};
+
+interface PartResult {
+  lotId: number;
+  putAway: boolean;
+  error?: { code: string; message: string };
+}
+
 export const flushQueue = async (
   entries: OutboxEntry[],
   send: OutboxTransport,
@@ -77,6 +113,7 @@ export const flushQueue = async (
       responses.set(entry.id, response);
       byKey.set(entry.idempotencyKey, response);
       sent += 1;
+      rejected.push(...rejectedPartsOf(ready, response));
     } catch (cause) {
       const stop = (): FlushResult => ({
         sent,
