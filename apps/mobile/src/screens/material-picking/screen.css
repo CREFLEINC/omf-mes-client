@@ -1090,3 +1090,12 @@
 .scan-post__failure:empty {
   display: none;
 }
+
+.picking-out .work-card__status-text > span {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.pick-card__facts > .pick-card__unit-switch {
+  padding-inline-start: 0;
+}
