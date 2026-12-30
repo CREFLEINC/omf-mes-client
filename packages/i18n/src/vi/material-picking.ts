@@ -195,7 +195,6 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     },
   },
   saveFailed: 'Không lưu được trên máy này. Hãy kiểm tra dung lượng rồi thử lại.',
-  nothingNewlyPicked: 'Chưa lấy thêm vật tư. Vui lòng quét và lấy vật tư.',
   allIssued: 'Lệnh này không còn gì để xuất kho.',
   allPickedNoStock: 'Vật tư còn lại đã hết tồn kho.',
   issueQueued: 'Việc xuất kho của lệnh này đã đang chờ gửi. Sẽ gửi khi có kết nối.',

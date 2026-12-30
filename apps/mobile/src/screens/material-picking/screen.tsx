@@ -176,7 +176,7 @@ export const MaterialPickingScreen = () => {
   const [lineId, setLineId] = useState<number | null>(null);
   const [scanned, setScanned] = useState<string | null>(null);
   const [qty, setQty] = useState('');
-  const [entryUnit, setEntryUnit] = useState<EntryUnit>(BASE_UNIT);
+  const [entryUnit, setEntryUnit] = useState<EntryUnit>(PACKAGE_UNIT);
   const [sessionPicks, setSessionPicks] = useState<ReadonlyMap<number, SessionPick>>(new Map());
   const [pickLog, setPickLog] = useState<string | null>(null);
   const [issuedSummary, setIssuedSummary] = useState<
@@ -368,9 +368,9 @@ export const MaterialPickingScreen = () => {
   const packageUnit = lotMatched ? packageUnitOf(foundLot?.package) : null;
   const byPackage = packageUnit !== null && entryUnit === PACKAGE_UNIT;
   const uoms = useUomCodes(foundLot !== null || targets.length > 0);
-  const linePackages = useLinePackages(itemLevel ? [] : lines);
+  const linePackages = useLinePackages(lines);
   const itemLabels = useItemLabels([
-    ...(itemLevel ? targets.map((each) => each.itemId) : []),
+    ...targets.map((each) => each.itemId),
     ...(foundLot === null || lotMatched ? [] : [foundLot.itemId]),
   ]);
   const uomTextOf = (target: PickTarget | null): string =>
@@ -571,7 +571,7 @@ export const MaterialPickingScreen = () => {
       setPickLog(null);
     }
     setQty('');
-    setEntryUnit(BASE_UNIT);
+    setEntryUnit(PACKAGE_UNIT);
     setScanned(code);
     setScanSeq((seq) => seq + 1);
   };
@@ -756,7 +756,7 @@ export const MaterialPickingScreen = () => {
     setLineId(null);
     setScanned(null);
     setQty('');
-    setEntryUnit(BASE_UNIT);
+    setEntryUnit(PACKAGE_UNIT);
   });
   useBackStep(orderId !== null && lineId === null && !checking, () => {
     setOrderId(null);
@@ -790,7 +790,7 @@ export const MaterialPickingScreen = () => {
     setLineId(next.pickingLineId);
     setScanned(null);
     setQty('');
-    setEntryUnit(BASE_UNIT);
+    setEntryUnit(PACKAGE_UNIT);
     scanField.focus({ preventScroll: true });
   };
 
@@ -802,7 +802,7 @@ export const MaterialPickingScreen = () => {
     setLineId(null);
     setScanned(null);
     setQty('');
-    setEntryUnit(BASE_UNIT);
+    setEntryUnit(PACKAGE_UNIT);
     setPickOutcome(null);
     setPickedLabel(null);
     setPickLog(null);
@@ -827,7 +827,7 @@ export const MaterialPickingScreen = () => {
     setPickOutcome(null);
     setPickedLabel(null);
     setIssueTypeCode(null);
-    setEntryUnit(BASE_UNIT);
+    setEntryUnit(PACKAGE_UNIT);
     setSessionPicks(new Map());
     setPickLog(null);
     setIssuedSummary([]);
@@ -1324,7 +1324,7 @@ export const MaterialPickingScreen = () => {
       setLineId(null);
       setScanned(null);
       setQty('');
-      setEntryUnit(BASE_UNIT);
+      setEntryUnit(PACKAGE_UNIT);
       scanField.focus({ preventScroll: true });
       return saved;
     } finally {
@@ -1422,18 +1422,20 @@ export const MaterialPickingScreen = () => {
                 `${line.itemCode ?? line.itemId} · ${line.lotNo ?? line.lotId}: ${oldQty} → ${newQty}`,
               ];
         });
+        const nothingNew =
+          isOpenOrder(latest.order) &&
+          after.length === 0 &&
+          changes.length === 0 &&
+          unpickedLineCount(latest.order.itemLevel ? itemTargetsOf(latest.items) : latest.lines) >
+            0;
+        if (nothingNew) return;
         setReview({
           title: !isOpenOrder(latest.order)
             ? t.orders.closed
-            : after.length > 0
-              ? t.reviewChanged
-              : changes.length === 0 &&
-                  unpickedLineCount(
-                    latest.order.itemLevel ? itemTargetsOf(latest.items) : latest.lines,
-                  ) > 0
-                ? t.nothingNewlyPicked
-                : t.allIssued,
-          lines: after.length === 0 && changes.length === 0 ? [] : [...changes, t.reviewAgain],
+            : after.length === 0
+              ? t.allIssued
+              : t.reviewChanged,
+          lines: [...changes, t.reviewAgain],
         });
         return;
       }
@@ -2005,13 +2007,20 @@ export const MaterialPickingScreen = () => {
   const cardRow =
     cardLine === null ? null : (itemRows.find((row) => row.key === itemKeyOf(cardLine)) ?? null);
   const entering = matched && problem === null;
-  const rowUnitOf = (row: ItemRow): PackageUnit | null => {
-    if (entering && row.key === cardRow?.key) return byPackage ? packageUnit : null;
-    if (!itemLevel) return itemUnitOf(row, linePackages);
-
-    return defaultPackageUnitOf(itemLabels.get(row.target.itemId)?.defaultPackage, (uomId) =>
+  const itemPackOf = (row: ItemRow): PackageUnit | null =>
+    itemUnitOf(
+      itemLevel
+        ? { ...row, lines: lines.filter((each) => each.itemId === row.target.itemId) }
+        : row,
+      linePackages,
+    ) ??
+    defaultPackageUnitOf(itemLabels.get(row.target.itemId)?.defaultPackage, (uomId) =>
       uomLabelOf(uoms.data, uomId),
     );
+  const rowUnitOf = (row: ItemRow): PackageUnit | null => {
+    if (row.key !== cardRow?.key) return itemPackOf(row);
+    if (entryUnit !== PACKAGE_UNIT) return null;
+    return entering ? packageUnit : itemPackOf(row);
   };
   const rowProgressOf = (row: ItemRow): Progress =>
     progressOf(
@@ -2020,7 +2029,7 @@ export const MaterialPickingScreen = () => {
       uomTextOf(row.target),
       rowUnitOf(row),
     );
-  const cardUnit = packageUnit ?? (cardRow === null ? null : rowUnitOf(cardRow));
+  const cardUnit = packageUnit ?? (cardRow === null ? null : itemPackOf(cardRow));
 
   const padOpen = keypadOpen && line !== null && matched;
 
@@ -2217,18 +2226,18 @@ export const MaterialPickingScreen = () => {
       : t.card.pack(cardUnit.unitName, formatPackQty(cardUnit.qtyPerPackage), uomTextOf(cardLine));
 
   const unitSwitch =
-    cardLine !== null && entering && packageUnit !== null ? (
+    cardLine !== null && cardUnit !== null ? (
       <button
         type="button"
         className="pick-card__unit-switch"
         aria-label={
           entryUnit === PACKAGE_UNIT
             ? t.pack.enterInBase(baseUom)
-            : t.pack.enterInPackage(packageUnit.unitName)
+            : t.pack.enterInPackage(cardUnit.unitName)
         }
         onClick={() => {
           setEntryUnit(entryUnit === PACKAGE_UNIT ? BASE_UNIT : PACKAGE_UNIT);
-          setQty('');
+          if (entering) setQty('');
         }}
       >
         <Icon name="swap_horiz" size={14} />
@@ -2276,7 +2285,6 @@ export const MaterialPickingScreen = () => {
                   code: cardLine.itemCode ?? lineItemLabel(cardLine),
                   name: cardLine.itemName ?? '',
                   place: cardPlaceName(),
-                  pack: unitSwitch === null ? cardPack : undefined,
                 }
           }
         >

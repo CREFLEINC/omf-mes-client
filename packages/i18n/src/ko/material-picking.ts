@@ -191,7 +191,6 @@ export const materialPicking = {
     },
   },
   saveFailed: '이 기기에 저장하지 못했습니다. 저장 공간을 확인하고 다시 시도해 주세요.',
-  nothingNewlyPicked: '새로 피킹한 자재가 없습니다. 자재를 스캔해 피킹해 주세요.',
   allIssued: '이 요청에는 더 출고할 자재가 없습니다.',
   allPickedNoStock: '남은 자재는 재고가 없습니다.',
   issueQueued: '이 요청의 출고가 이미 전송 대기 중입니다. 연결되면 자동 전송됩니다.',
