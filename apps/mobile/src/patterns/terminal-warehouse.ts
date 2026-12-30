@@ -1,4 +1,4 @@
-import type { components } from '@omf-mes/api-client';
+import { managedWarehousesOf, type components } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from './api-context';
@@ -53,7 +53,13 @@ export const useTerminalWarehouse = (enabled = true): TerminalWarehouse | null |
     ? undefined
     : warehouses.data?.find((each) => each.warehouseId === warehouseId);
 
-  return detail === undefined
-    ? { name }
-    : { name, code: detail.warehouseCode, typeCode: detail.warehouseTypeCode };
+  if (detail !== undefined) {
+    return { name, code: detail.warehouseCode, typeCode: detail.warehouseTypeCode };
+  }
+
+  const assigned = terminal.data
+    ? managedWarehousesOf(terminal.data).find((each) => each.warehouseId === warehouseId)
+    : undefined;
+
+  return assigned === undefined ? { name } : { name, code: assigned.warehouseCode };
 };

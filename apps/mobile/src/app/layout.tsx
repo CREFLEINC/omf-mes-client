@@ -185,7 +185,9 @@ const WarehouseCode = ({ warehouse }: { warehouse: ReturnType<typeof useTerminal
 
   if (warehouse === undefined) return null;
 
-  const text = warehouse === null ? basis.basisPlant : (warehouse.code ?? warehouse.name);
+  const text = warehouse === null ? basis.basisPlant : warehouse.code;
+
+  if (text === undefined) return null;
 
   if (managed.length > 1) return <WarehouseSwitch current={text} />;
 
