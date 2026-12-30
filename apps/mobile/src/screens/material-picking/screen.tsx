@@ -2202,7 +2202,8 @@ export const MaterialPickingScreen = () => {
   const wrongItem =
     scanNotice === null ||
     foundLot === null ||
-    (cardLine !== null && matchesScannedItem(cardLine, foundLot))
+    (cardLine !== null && matchesScannedItem(cardLine, foundLot)) ||
+    scanNotice.includes(itemLabels.get(foundLot.itemId)?.itemCode ?? scanNotice)
       ? undefined
       : itemLabels.get(foundLot.itemId);
   const cardPack =
