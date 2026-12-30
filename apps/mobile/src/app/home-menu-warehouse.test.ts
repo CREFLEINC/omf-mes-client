@@ -13,6 +13,7 @@ describe('이 기기 창고에서 쓰는 작업만 홈에 둔다', () => {
       '/inbound-receipt',
       '/putaway',
       '/material-picking',
+      '/material-issue',
       ...COMMON,
     ]);
   });

@@ -80,8 +80,15 @@ export const homeScreens: HomeScreen[] = [
     warehouseTypes: [MATERIAL_WAREHOUSE],
     countKeys: ['materialPicking'],
     label: messages.materialPicking.title,
-    icon: 'outbox',
+    icon: 'shopping_cart',
     description: t.screens.materialPicking,
+  },
+  {
+    to: '/material-issue',
+    warehouseTypes: [MATERIAL_WAREHOUSE],
+    label: messages.materialPicking.issueScreen.title,
+    icon: 'outbox',
+    description: messages.materialPicking.issueScreen.menuDescription,
   },
   {
     to: '/material-return',

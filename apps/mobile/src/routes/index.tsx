@@ -11,6 +11,7 @@ import { EquipmentInspectionScreen } from '../screens/equipment-inspection/scree
 import { InboundReceiptScreen } from '../screens/inbound-receipt/screen';
 import { InboundVarianceScreen } from '../screens/inbound-variance/screen';
 import { MaterialReturnScreen } from '../screens/material-return/screen';
+import { MaterialIssueScreen } from '../screens/material-picking/issue-screen';
 import { MaterialPickingScreen } from '../screens/material-picking/screen';
 import { OutboxPendingScreen } from '../screens/outbox-pending/screen';
 import { OutboxRejectionsScreen } from '../screens/outbox-rejections/screen';
@@ -58,6 +59,7 @@ export const appRoutes: RouteObject[] = [
       { path: 'recycle-entry', element: <RecycleEntryScreen /> },
       { path: 'stock-inquiry', element: <StockInquiryScreen /> },
       { path: 'material-picking', element: <MaterialPickingScreen /> },
+      { path: 'material-issue', element: <MaterialIssueScreen /> },
       { path: 'production-issue', element: <ProductionIssueScreen /> },
       { path: 'material-input', element: <MaterialInputScreen /> },
       { path: 'shopfloor-receipt', element: <ShopfloorReceiptScreen /> },

@@ -78,7 +78,7 @@ export const handoverAlertSettings: Translated<typeof ko.handoverAlertSettings> 
     },
     MATERIAL_PICKING_REQUESTED: {
       when: 'Khi yêu cầu xuất kho được phát hành và tạo lệnh lấy hàng (00:00 ngày xuất kho hoặc ngay) — mỗi lệnh 1 lần',
-      where: 'PDA › Kho › Xuất vật tư, lấy hàng',
+      where: 'PDA › Kho › Lấy hàng vật tư',
     },
     STOCK_TRANSFER_ARRIVAL_PENDING: {
       when: 'Khi chuyển kho được xuất đi — gửi người phụ trách của nhà máy kho đến',

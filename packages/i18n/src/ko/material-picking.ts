@@ -1,5 +1,23 @@
 export const materialPicking = {
-  title: '자재 출고·피킹',
+  title: '자재 피킹',
+  issueScreen: {
+    title: '자재 출고',
+    menuDescription: '라벨을 붙인 자재를 스캔해 출고',
+    waiting: (count: number) => `출고 대기 ${String(count)}건`,
+    request: (day: string | null, items: number) =>
+      day === null ? `요청 ${String(items)}품목` : `${day} 요청 ${String(items)}품목`,
+    count: (count: number) => `${String(count)}개`,
+    loading: '출고 대기 목록을 불러오는 중입니다',
+    loadFailed: '출고 대기 목록을 확인할 수 없습니다. 연결을 확인해 주세요.',
+    none: '출고할 소포장이 없습니다',
+    checked: (item: string) => `${item} 확인했습니다`.trim(),
+    notWaiting: '출고 대기 중인 라벨이 아닙니다. 피킹했는지, 새로 붙인 라벨인지 확인해 주세요.',
+    several: (count: number) =>
+      `이 라벨이 있는 요청이 ${String(count)}건입니다. 출고할 요청을 선택해 주세요.`,
+    lookupFailed: '라벨을 확인하지 못했습니다. 연결을 확인하고 다시 스캔해 주세요.',
+    sent: (what: string) => `${what} 출고했습니다`,
+    toList: '출고 목록으로',
+  },
   record: {
     picked: '자재 피킹',
     issued: '자재 출고',
@@ -110,7 +128,6 @@ export const materialPicking = {
       `${count} ${unit} + ${loose} ${uom}`.trimEnd(),
     looseOnly: (loose: string, uom: string) => `낱개 ${loose} ${uom}`.trimEnd(),
     qty: (qty: string, uom: string) => `${qty} ${uom}`.trimEnd(),
-    packagesWithQty: (packages: string, qty: string, uom: string) => `${packages} (${qty} ${uom})`,
     qtyWithPackages: (qty: string, uom: string, packages: string) => `${qty} ${uom} (${packages})`,
     enterInBase: (uom: string) => (uom === '' ? '낱개로 입력' : `낱개(${uom})로 입력`),
     enterInPackage: (unit: string) => `${unit} 단위로 입력`,
@@ -120,9 +137,7 @@ export const materialPicking = {
       notInteger: (unit: string) => `${unit} 수는 정수로 입력해 주세요`,
       overPlanned: (limit: string) => `요청 잔량 ${limit}까지 입력할 수 있습니다`,
     },
-    issuedLabel: '출고',
     issuedTotal: '합계',
-    lotLeft: 'LOT 잔여 재고',
   },
   unit: {
     missing: '포장 단위 없음',
@@ -157,21 +172,12 @@ export const materialPicking = {
     stock: (qty: string) => `재고 ${qty}`,
     cancel: '취소',
   },
-  rest: {
-    title: '피킹하지 않은 자재가 있습니다',
-    effect: '지금 출고하면 이 자재는 요청에 남습니다.',
-    issue: '그대로 출고',
-    keepPicking: '계속 피킹',
-  },
   cart: {
     legend: '이번 대차',
     load: (loaded: string, capacity: string, uom: string) =>
       `이번 대차 ${loaded} / ${capacity} ${uom}`,
     order: (number: number, total: number) => `${String(total)}대 중 ${String(number)}번째`,
-    full: '대차 한 대분을 모두 피킹했습니다. 묶음으로 출고한 뒤 다음 대차를 피킹해 주세요.',
-    left: '남은 대차',
-    leftCount: (count: number, qty: string) => `${String(count)}대 (${qty})`,
-    next: '다음 대차 피킹',
+    full: '대차 한 대분을 모두 피킹했습니다. 자재 출고에서 출고한 뒤 다음 대차를 피킹해 주세요.',
     overTitle: '대차 한 대보다 많이 피킹했습니다',
     overSize: (cart: string) => `(대차 ${cart})`,
     overEffect:
@@ -186,6 +192,7 @@ export const materialPicking = {
     waiting: (count: number): string =>
       `앞 소포장을 처리하는 중입니다. 이어서 받을 소포장 ${String(count)}개`,
     dropped: (lotNos: string): string => `받지 않은 소포장입니다. 다시 찍어 주세요: ${lotNos}`,
+    picked: '이미 피킹한 소포장입니다. 출고하려면 자재 출고에서 스캔해 주세요.',
     unsaved: '피킹 기록 버튼을 눌러야 반영됩니다.',
     /** 스캔했지만 수량을 자동으로 채우지 못한 이유 — 빈 칸에 「0 BAG」만 보이지 않게 알린다. */
     emptyFill: {
@@ -196,9 +203,7 @@ export const materialPicking = {
     },
   },
   pick: '피킹 기록',
-  reviewChanged: '출고 대상이 변경되었습니다',
   reviewFailed: '최신 출고 대상을 확인하지 못했습니다. 연결을 확인한 뒤 다시 확정해 주세요.',
-  reviewAgain: '변경된 품목과 수량을 확인한 뒤 출고 확정을 다시 눌러 주세요.',
   submit: '출고 확정',
   submitBundle: '묶음으로 출고',
   partialNote: '요청보다 적게 피킹하면 부족분으로 남습니다. 대체 자재는 여기서 출고할 수 없습니다.',
@@ -219,6 +224,7 @@ export const materialPicking = {
     },
   },
   saveFailed: '이 기기에 저장하지 못했습니다. 저장 공간을 확인하고 다시 시도해 주세요.',
+  allPicked: '모두 피킹했습니다. 라벨을 부착한 뒤 자재 출고에서 스캔해 주세요.',
   allIssued: '이 요청에는 더 출고할 자재가 없습니다.',
   allPickedNoStock: '남은 자재는 재고가 없습니다.',
   issueQueued: '이 요청의 출고가 이미 전송 대기 중입니다. 연결되면 자동 전송됩니다.',
@@ -240,8 +246,6 @@ export const materialPicking = {
   queued: {
     title: '출고를 전송 대기에 저장했습니다',
     description: '연결되면 자동 전송됩니다. 전송 후 등록되지 않을 수도 있습니다.',
-    split:
-      '부분 출고한 라인은 전송 후 소포장이 생성됩니다. 전송되면 POP 에서 소포장 라벨을 인쇄해 주세요.',
     bundleLabels: (count: number): string =>
       `전송되면 POP에서 묶음 라벨 ${String(count)}장을 인쇄해 대차에 부착해 주세요.`,
   },
@@ -274,25 +278,18 @@ export const materialPicking = {
     progress: (done: number, total: number) => `${String(done)} / ${String(total)}`,
     count: (count: number) => `소포장 ${String(count)}개`,
     chip: (lot: string, scanned: boolean) => `${lot} ${scanned ? '확인함' : '확인 전'}`,
-    scanned: '소포장을 확인했습니다',
     again: '이미 확인한 소포장입니다',
     issued: '이미 출고한 소포장입니다',
     box: '이 자재는 소포장으로 나눠 두었습니다. 소포장에 붙은 라벨을 스캔하세요.',
     other: '이 출고 목록에 없는 소포장입니다. 라벨을 다시 확인하세요.',
-    issue: (count: number) => `출고 확정 소포장 ${String(count)}개`,
-    issueNone: '출고 확정',
+    issue: (count: number) => `소포장 ${String(count)}개 출고`,
+    issueNone: '출고',
     issueHint: '스캔한 소포장만 출고합니다',
-    partialTitle: (count: number) => `소포장 ${String(count)}개는 이번에 나가지 않습니다`,
-    partialBody: (count: number) => `스캔한 소포장 ${String(count)}개만 출고합니다.`,
-    partialLeft: '남는 소포장은 집힌 채로 두고, 다음에 스캔해서 출고합니다.',
-    keepScanning: '마저 스캔하기',
-    issueOnly: (count: number) => `소포장 ${String(count)}개만 출고`,
-    changed: '소포장 목록이 바뀌었습니다. 확인한 뒤 출고 확정을 다시 눌러 주세요.',
+    changed: '소포장 목록이 바뀌었습니다. 확인한 뒤 출고를 다시 눌러 주세요.',
     back: '피킹으로',
     more: '다른 작업',
     moreTitle: '다른 작업 선택',
     bundleNote: (count: number) => `스캔한 소포장 ${String(count)}개를 묶음 라벨로 냅니다`,
-    plainNote: '묶음 라벨 없이 냅니다',
     fixNote: '소포장을 골라 뺍니다',
     fix: '소포장 수 고치기',
     fixHint: '뺄 소포장을 골라 주세요',
@@ -312,7 +309,6 @@ export const materialPicking = {
     fixQueued: '소포장 빼기를 전송 대기에 저장했습니다. 전송된 뒤 소포장을 확인할 수 있습니다.',
     fixRejected: '소포장 빼기를 전송하지 못했습니다. 전송 실패 기록에서 사유를 확인해 주세요.',
     sent: (count: number) => `소포장 ${String(count)}개를 출고했습니다.`,
-    leftAfter: (count: number) => `남은 소포장 ${String(count)}개는 다음에 스캔해서 출고해 주세요.`,
   },
   scanPost: {
     open: '반품, 폐기 출고',
@@ -418,6 +414,4 @@ export const materialPicking = {
     failed: '잠시 뒤 다시 시도해 주세요.',
     unknown: '취소되었는지 확인하지 못했습니다. 연결한 뒤 다시 눌러 주세요.',
   },
-  continueOrder: '이 요청 이어서 하기',
-  another: '다음 요청',
 } as const;

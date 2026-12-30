@@ -1,9 +1,8 @@
 import { Icon } from '@crefle/web-ui';
 import { masterName, messages } from '@omf-mes/i18n';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 
-import { Button } from '../../patterns/button';
 import { EmptyList } from '../../patterns/empty-list';
 import { ListLoading } from '../../patterns/list-loading';
 import { FailureBanner } from '../../patterns/failure-banner';
@@ -21,8 +20,6 @@ const t = messages.materialPicking;
 export interface PickingOrderListProps {
   orders: UseQueryResult<PickingOrder[]>;
   onChoose: (pickingOrderId: number) => void;
-  onCancelIssue: () => void;
-  scanPostEntry: ReactNode;
 }
 
 const moreItemsOf = (order: PickingOrder): number =>
@@ -38,12 +35,7 @@ const productOf = (order: PickingOrder): string | null => {
 const headOf = (group: OrderGroup): { title: string; span: string | null } =>
   group.day === null ? { title: t.orders.noDay, span: null } : planHeadOf(group);
 
-export const PickingOrderList = ({
-  orders,
-  onChoose,
-  onCancelIssue,
-  scanPostEntry,
-}: PickingOrderListProps) => {
+export const PickingOrderList = ({ orders, onChoose }: PickingOrderListProps) => {
   const failureText = useLoadFailure();
   const [noStockOpen, setNoStockOpen] = useState(false);
   const [term, setTerm] = useState<string | null>(null);
@@ -70,17 +62,7 @@ export const PickingOrderList = ({
             <span className="picking-out__count">{workable.length}</span>
           )}
         </h2>
-        <div className="picking-out__actions">
-          {all.length === 0 ? null : <ItemFilterButton term={term} onTerm={setTerm} />}
-          <Button
-            variant="outlined"
-            size="sm"
-            trailingIcon={<Icon name="chevron_right" size={18} />}
-            onClick={onCancelIssue}
-          >
-            {t.issueCancel.open}
-          </Button>
-        </div>
+        {all.length === 0 ? null : <ItemFilterButton term={term} onTerm={setTerm} />}
       </div>
       {term === null ? null : (
         <ItemSearch
@@ -96,7 +78,6 @@ export const PickingOrderList = ({
       {needle !== '' && list.length === 0 && all.length > 0 ? (
         <p>{messages.common.itemFilter.noMatch}</p>
       ) : null}
-      {scanPostEntry}
       {orders.isPending || (orders.isFetching && all.length === 0) ? (
         <ListLoading label={t.orders.loading} />
       ) : null}

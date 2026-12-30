@@ -1,0 +1,636 @@
+import { act, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { messages } from '@omf-mes/i18n';
+import { useEffect, useRef, type ReactNode } from 'react';
+import { MemoryRouter } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
+import { scanLikeDevice } from '../../test/scanner-keys';
+import { runBackStep } from '../../patterns/back-step';
+import { useWorkerSession } from '../../patterns/worker-session';
+import { useOutbox } from '../../patterns/outbox';
+import { MaterialIssueScreen } from './issue-screen';
+import { ISSUED_KEY } from './issued-record';
+import { toPickDraft } from './picking';
+
+const t = messages.materialPicking;
+const BOX = '0001234500000012002607310001230007';
+const WORKER_NO = '100027';
+
+const store = vi.hoisted(() => new Map<string, string>());
+const disk = vi.hoisted(() => ({ full: false, failKey: '' }));
+
+vi.mock('../../patterns/local-store', () => ({
+  readLocal: (key: string) => Promise.resolve(store.get(key) ?? null),
+  writeLocal: (key: string, value: string) => {
+    if (disk.full || key === disk.failKey) return Promise.reject(new Error('full'));
+    store.set(key, value);
+    return Promise.resolve();
+  },
+  removeLocal: (key: string) => {
+    store.delete(key);
+    return Promise.resolve();
+  },
+}));
+
+const bag = (n: number, overrides: Record<string, unknown> = {}) => ({
+  lotId: 100 + n,
+  lotNo: `${BOX}-S${String(n)}`,
+  qty: 25,
+  issuedQty: 0,
+  splitFromLot: { lotId: 4, lotNo: BOX },
+  locationId: 21,
+  locationCode: 'A-01-03',
+  locationAliasName: null,
+  ...overrides,
+});
+
+const line = (bags: ReturnType<typeof bag>[], overrides: Record<string, unknown> = {}) => ({
+  pickingLineId: 41,
+  pickingOrderId: 7,
+  lineNo: 1,
+  itemId: 31,
+  lotId: 4,
+  locationId: 21,
+  plannedQty: 75,
+  pickedQty: 75,
+  uomId: 9,
+  uomCode: 'EA',
+  statusCode: 'ASSIGNED',
+  held: false,
+  itemCode: 'ABC-123',
+  itemName: '하우징 커버 A',
+  lotNo: BOX,
+  pickedLots: bags,
+  lotRemainingQty: 925,
+  ...overrides,
+});
+
+const orderOf = (pickingOrderId: number, warehouseCode: string, waitingLotCount: number) => ({
+  pickingOrderId,
+  pickingOrderNo: `PK-${String(pickingOrderId)}`,
+  pickingTypeCode: 'MATERIAL',
+  sourceDocumentTypeCode: 'MATERIAL_ISSUE_REQUEST',
+  sourceDocumentId: 3,
+  warehouseId: 11,
+  statusCode: 'REGISTERED',
+  toWarehouse: { warehouseId: 12, warehouseCode, warehouseName: warehouseCode },
+  planDate: '2026-12-31',
+  itemCount: 12,
+  waitingLotCount,
+});
+
+type Behaviour = 'ok' | 'offline' | 'rejected';
+
+interface Options {
+  lines?: ReturnType<typeof line>[];
+  found?: Record<string, number[]>;
+  issue?: Behaviour;
+  lookup?: 'ok' | 'offline';
+  issueLines?: unknown[];
+  issueTypes?: string[];
+  status?: string;
+  issueErrors?: unknown[];
+  queuedPick?: boolean;
+}
+
+const SignedIn = ({ children }: { children: ReactNode }) => {
+  const { worker, signIn } = useWorkerSession();
+  useEffect(() => {
+    if (worker === null) signIn({ workerNo: WORKER_NO, workerName: '홍길동' });
+  }, [signIn, worker]);
+  return worker === null ? null : children;
+};
+
+const QueuedPick = () => {
+  const { enqueue, loaded } = useOutbox();
+  const done = useRef(false);
+  useEffect(() => {
+    if (!loaded || done.current) return;
+    done.current = true;
+    const picked = line([]) as unknown as Parameters<typeof toPickDraft>[1];
+    const of = orderOf(7, 'WH21', 3) as unknown as Parameters<typeof toPickDraft>[0];
+    void enqueue(toPickDraft(of, picked, '5', 'b', new Date(), WORKER_NO, 75));
+  }, [enqueue, loaded]);
+  return null;
+};
+
+const mount = (options: Options = {}) => {
+  const server = {
+    issue: options.issue ?? ('ok' as Behaviour),
+    lines: options.lines ?? [line([bag(1), bag(2), bag(3)])],
+    status: options.status ?? 'REGISTERED',
+    detailFails: false,
+  };
+  const issues: Request[] = [];
+  const unpicks: Request[] = [];
+  const lists: URLSearchParams[] = [];
+  const pageOf = (items: unknown[]) => ({
+    items,
+    page: { page: 1, size: 100, total: items.length },
+  });
+  const openCount = () =>
+    server.lines.flatMap((each) => each.pickedLots).filter((lot) => lot.qty > lot.issuedQty).length;
+  const orders = () => [orderOf(7, 'WH21', openCount()), orderOf(8, 'WH22', 2)];
+
+  const respond = async (req: Request): Promise<Response> => {
+    const { pathname, searchParams } = new URL(req.url);
+
+    if (pathname === '/logistics/picking-orders') {
+      lists.push(searchParams);
+      const lotNo = searchParams.get('waitingLotNo');
+      if (lotNo === null) return jsonResponse(pageOf(orders()));
+      if (options.lookup === 'offline') throw new TypeError('Failed to fetch');
+      const ids =
+        options.found?.[lotNo] ??
+        (server.lines.some((each) => each.pickedLots.some((lot) => lot.lotNo === lotNo))
+          ? [7]
+          : []);
+      return jsonResponse(pageOf(orders().filter((each) => ids.includes(each.pickingOrderId))));
+    }
+    if (/^\/logistics\/picking-orders\/\d+$/.test(pathname)) {
+      if (server.detailFails) throw new TypeError('Failed to fetch');
+      const id = Number(pathname.split('/').at(-1));
+      return jsonResponse({
+        pickingOrder: { ...orderOf(id, id === 7 ? 'WH21' : 'WH22', 0), statusCode: server.status },
+        lines: server.lines,
+      });
+    }
+    if (pathname.endsWith(':pick')) throw new TypeError('Failed to fetch');
+    if (pathname.endsWith(':unpick-lots')) {
+      unpicks.push(req.clone());
+      return jsonResponse(server.lines[0]);
+    }
+    if (pathname === '/logistics/goods-issues' && req.method === 'POST') {
+      issues.push(req.clone());
+      if (server.issue === 'offline') throw new TypeError('Failed to fetch');
+      if (server.issue === 'rejected')
+        return jsonResponse(
+          { code: 'INVALID_STATE', message: '보류', errors: options.issueErrors },
+          { status: 400 },
+        );
+      const body = (await req.clone().json()) as { lines: { lotId: number }[] };
+      const sent = new Set(body.lines.map((each) => each.lotId));
+      server.lines = server.lines.map((each) => ({
+        ...each,
+        pickedLots: each.pickedLots.map((lot) =>
+          sent.has(lot.lotId) ? { ...lot, issuedQty: lot.qty } : lot,
+        ),
+      }));
+      return jsonResponse(
+        {
+          goodsIssue: { goodsIssueId: 900, goodsIssueNo: 'GI-1' },
+          lines: options.issueLines ?? [],
+        },
+        { status: 201 },
+      );
+    }
+    if (pathname === '/mdm/code-values') {
+      const codes = options.issueTypes ?? ['SCRAP', 'PRODUCTION'];
+      return jsonResponse(
+        pageOf(
+          codes.map((code, index) => ({
+            code,
+            codeName: code,
+            nameKo: code,
+            displayOrder: index,
+            isActive: true,
+          })),
+        ),
+      );
+    }
+    return jsonResponse(pageOf([]));
+  };
+
+  const view = renderWithProviders(
+    <MemoryRouter>
+      <SignedIn>
+        {options.queuedPick === true ? <QueuedPick /> : null}
+        <MaterialIssueScreen />
+      </SignedIn>
+    </MemoryRouter>,
+    { fetch: createStubFetch([{ match: () => true, respond }]) },
+  );
+
+  return { issues, unpicks, lists, server, view };
+};
+
+const label = (n: number) => `${BOX}-S${String(n)}`;
+const row = (name: RegExp) => screen.findByRole('button', { name });
+const issueButton = (count: number) => screen.findByRole('button', { name: t.bags.issue(count) });
+const issueNow = async (count: number) => {
+  const button = await issueButton(count);
+  await waitFor(() => expect(button).toBeEnabled());
+  await userEvent.click(button);
+};
+const linesOf = async (request: Request | undefined) =>
+  ((await request?.clone().json()) as { lines: { lotId: number; issueQty: number }[] }).lines;
+const openMore = async (name: string) => {
+  const more = await screen.findByRole('button', { name: t.bags.more });
+  await waitFor(() => expect(more).toBeEnabled());
+  await userEvent.click(more);
+  await userEvent.click(await screen.findByRole('button', { name }));
+};
+
+beforeEach(() => {
+  store.clear();
+  disk.full = false;
+  disk.failKey = '';
+});
+
+describe('자재 출고 목록', () => {
+  it('출고를 기다리는 요청만 묻고 도착지와 남은 개수를 보인다', async () => {
+    const { lists } = mount();
+
+    expect(await row(/WH21/)).toHaveTextContent('12-31 요청 12품목');
+    expect(await row(/WH21/)).toHaveTextContent('3개');
+    expect(screen.getByRole('heading')).toHaveTextContent(t.issueScreen.waiting(2));
+    expect(Object.fromEntries(lists[0]!)).toMatchObject({
+      statusCode: 'REGISTERED',
+      wholeLot: 'false',
+      issueWaiting: 'true',
+    });
+  });
+
+  it('라벨을 스캔하면 그 요청이 열리고 스캔한 라벨을 확인한 것으로 센다', async () => {
+    const { lists } = mount();
+    await row(/WH21/);
+
+    scanLikeDevice(label(2));
+
+    expect(await screen.findByText(t.issueScreen.checked('ABC-123'))).toBeInTheDocument();
+    expect(await issueButton(1)).toBeEnabled();
+    expect(screen.getAllByText('1 / 3')).toHaveLength(2);
+    expect(lists.some((each) => each.get('waitingLotNo') === label(2))).toBe(true);
+  });
+
+  it('요청을 찾는 동안 이어서 스캔한 라벨도 모두 센다', async () => {
+    mount();
+    await row(/WH21/);
+
+    scanLikeDevice(label(1));
+    scanLikeDevice(label(2));
+    scanLikeDevice(label(3));
+
+    expect(await issueButton(3)).toBeEnabled();
+  });
+
+  it('출고 대기가 아닌 라벨과 연결 실패를 가려 알리고, 다시 스캔할 수 있다', async () => {
+    mount();
+    await row(/WH21/);
+
+    scanLikeDevice('NOPE');
+    expect(await screen.findByText(t.issueScreen.notWaiting)).toBeInTheDocument();
+    scanLikeDevice(label(1));
+    expect(await issueButton(1)).toBeInTheDocument();
+  });
+
+  it('연결이 안 되면 다시 스캔하라고 알린다', async () => {
+    mount({ lookup: 'offline' });
+    await row(/WH21/);
+
+    scanLikeDevice(label(1));
+    expect(await screen.findByText(t.issueScreen.lookupFailed)).toBeInTheDocument();
+  });
+
+  it('여러 요청에 걸린 라벨이면 그 요청만 보이고, 고른 요청에서 센다', async () => {
+    mount({
+      lines: [line([bag(1, { lotNo: 'WHOLE', splitFromLot: null })])],
+      found: { WHOLE: [7, 8] },
+    });
+    await row(/WH21/);
+
+    scanLikeDevice('WHOLE');
+    expect(await screen.findByText(t.issueScreen.several(2))).toBeInTheDocument();
+    await userEvent.click(await row(/WH22/));
+
+    expect(await issueButton(1)).toBeInTheDocument();
+  });
+});
+
+describe('스캔한 소포장 출고', () => {
+  it('스캔한 것만 출고하고 목록으로 돌아가 남은 개수를 보인다', async () => {
+    const { issues } = mount();
+    await row(/WH21/);
+    scanLikeDevice(label(1));
+    await issueButton(1);
+    scanLikeDevice(label(2));
+    await issueNow(2);
+
+    expect(await screen.findByRole('status')).toHaveTextContent('WH21 소포장 2개 출고했습니다');
+    await waitFor(async () => expect(await row(/WH21/)).toHaveTextContent('1개'));
+    expect(issues).toHaveLength(1);
+    expect(issues[0]!.headers.get('X-Worker-No')).toBe(WORKER_NO);
+    expect(await issues[0]!.clone().json()).toMatchObject({
+      issueTypeCode: 'PRODUCTION',
+      sourceDocumentId: 7,
+      postImmediately: true,
+    });
+    expect(await linesOf(issues[0])).toEqual([
+      expect.objectContaining({ lotId: 101, issueQty: 25, sourceLocationId: 21 }),
+      expect.objectContaining({ lotId: 102, issueQty: 25, sourceLocationId: 21 }),
+    ]);
+  });
+
+  it('원래 LOT 라벨, 목록에 없는 것, 두 번 스캔, 이미 나간 소포장을 가려 알린다', async () => {
+    mount({ lines: [line([bag(1), bag(2, { issuedQty: 25 })])] });
+    await userEvent.click(await row(/WH21/));
+    await screen.findByText('0 / 1', { selector: 'span' });
+
+    scanLikeDevice(BOX);
+    expect(await screen.findByText(t.bags.box)).toBeInTheDocument();
+    scanLikeDevice('OTHER');
+    expect(await screen.findByText(t.bags.other)).toBeInTheDocument();
+    scanLikeDevice(label(2));
+    expect(await screen.findByText(t.bags.issued)).toBeInTheDocument();
+    scanLikeDevice(label(1));
+    await issueButton(1);
+    scanLikeDevice(label(1));
+    expect(await screen.findByText(t.bags.again)).toBeInTheDocument();
+  });
+
+  it('나누지 않은 LOT도 원래 라벨을 스캔해야 나간다', async () => {
+    const { issues } = mount({
+      lines: [
+        line([bag(1)]),
+        line([bag(9, { lotNo: 'WHOLE', qty: 40, splitFromLot: null })], {
+          pickingLineId: 42,
+          itemId: 32,
+          itemCode: 'ABC-124',
+        }),
+      ],
+    });
+    await row(/WH21/);
+    scanLikeDevice(label(1));
+    await issueNow(1);
+
+    await waitFor(() => expect(issues).toHaveLength(1));
+    expect((await linesOf(issues[0])).map((each) => each.lotId)).toEqual([101]);
+  });
+
+  it('목록에 다녀와도 스캔한 소포장을 기억한다', async () => {
+    mount();
+    await row(/WH21/);
+    scanLikeDevice(label(1));
+    await issueButton(1);
+    act(() => {
+      runBackStep();
+    });
+    await userEvent.click(await row(/WH21/));
+
+    expect(await issueButton(1)).toBeInTheDocument();
+  });
+
+  it('출고를 연달아 눌러도 한 건만 나간다', async () => {
+    const { issues } = mount();
+    await row(/WH21/);
+    scanLikeDevice(label(1));
+    const button = await issueButton(1);
+    await waitFor(() => expect(button).toBeEnabled());
+    act(() => {
+      button.click();
+      button.click();
+      button.click();
+    });
+
+    await screen.findByRole('status');
+    expect(issues).toHaveLength(1);
+  });
+
+  it('다른 PDA가 먼저 출고했으면 보내지 않고 바뀐 것을 알린다', async () => {
+    const { issues, server } = mount();
+    await row(/WH21/);
+    scanLikeDevice(label(1));
+    await issueButton(1);
+    scanLikeDevice(label(2));
+    await issueButton(2);
+    server.lines = [line([bag(1, { issuedQty: 25 }), bag(2), bag(3)])];
+    await issueNow(2);
+
+    expect(await screen.findByText(t.bags.changed)).toBeInTheDocument();
+    expect(screen.getByText(label(1))).toBeInTheDocument();
+    expect(issues).toHaveLength(0);
+    await issueNow(1);
+    await waitFor(() => expect(issues).toHaveLength(1));
+    expect((await linesOf(issues[0])).map((each) => each.lotId)).toEqual([102]);
+  });
+
+  it('이미 끝난 요청이면 막고 알린다', async () => {
+    const { issues } = mount({ status: 'POSTED' });
+    await row(/WH21/);
+    scanLikeDevice(label(1));
+
+    expect(await screen.findByText(t.orders.closed)).toBeInTheDocument();
+    expect(await issueButton(1)).toBeDisabled();
+    expect(issues).toHaveLength(0);
+  });
+
+  it('연결이 끊기면 전송 대기에 담고, 다시 열어도 같은 소포장을 또 내지 않는다', async () => {
+    const { issues, server } = mount({ issue: 'offline' });
+    await row(/WH21/);
+    scanLikeDevice(label(1));
+    await issueNow(1);
+
+    expect(await screen.findByRole('status')).toHaveTextContent('전송 대기');
+    await userEvent.click(await row(/WH21/));
+    expect(await screen.findByText(t.issueQueued)).toBeInTheDocument();
+    expect(await screen.findByText('0 / 2', { selector: 'span' })).toBeInTheDocument();
+
+    server.issue = 'ok';
+    act(() => {
+      window.dispatchEvent(new Event('online'));
+    });
+    await waitFor(() => expect(screen.queryByText(t.issueQueued)).toBeNull());
+    expect(new Set(issues.map((each) => each.headers.get('Idempotency-Key'))).size).toBe(1);
+  });
+
+  it('거부되면 사유와 전송 실패 기록으로 가는 길을 보인다', async () => {
+    mount({ issue: 'rejected' });
+    await row(/WH21/);
+    scanLikeDevice(label(1));
+    await issueNow(1);
+
+    expect(await screen.findByText(t.rejected.title)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: t.rejected.action })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: t.issueScreen.toList }));
+    expect(await row(/WH21/)).toHaveTextContent('3개');
+  });
+
+  it('거부 사유는 서버의 줄 번호 대신 품목과 LOT으로 보인다', async () => {
+    const message = '이미 출고한 수량을 제외한 피킹 잔량을 넘습니다.';
+    mount({
+      issue: 'rejected',
+      issueErrors: [{ scope: 'field', field: 'lines[0].issueQty', code: 'RANGE', message }],
+    });
+    await row(/WH21/);
+    scanLikeDevice(label(1));
+    await issueNow(1);
+
+    expect(await screen.findByText(`ABC-123 · ${label(1)}: ${message}`)).toBeInTheDocument();
+  });
+
+  it('최신 내용을 다시 읽지 못하면 출고하지 않는다', async () => {
+    const { issues, server } = mount();
+    await row(/WH21/);
+    scanLikeDevice(label(1));
+    const button = await issueButton(1);
+    await waitFor(() => expect(button).toBeEnabled());
+    server.detailFails = true;
+    await userEvent.click(button);
+
+    expect(await screen.findByText(t.reviewFailed)).toBeInTheDocument();
+    expect(issues).toHaveLength(0);
+  });
+
+  it('피킹이 전송 대기에 있으면 전송될 때까지 출고를 막는다', async () => {
+    const { issues } = mount({ queuedPick: true });
+    await row(/WH21/);
+    scanLikeDevice(label(1));
+
+    expect(await screen.findByText(t.bags.lockedPicks)).toBeInTheDocument();
+    expect(await issueButton(1)).toBeDisabled();
+    expect(issues).toHaveLength(0);
+  });
+
+  it('내보낸 기록을 저장하지 못해도 결과를 알린다', async () => {
+    const { issues } = mount();
+    await row(/WH21/);
+    scanLikeDevice(label(1));
+    await issueButton(1);
+    disk.failKey = ISSUED_KEY;
+    await issueNow(1);
+
+    expect(await screen.findByRole('status')).toHaveTextContent('출고했습니다');
+    expect(issues).toHaveLength(1);
+  });
+
+  it('고를 출고 유형이 없으면 알리고 막는다', async () => {
+    mount({ issueTypes: [] });
+    await row(/WH21/);
+    scanLikeDevice(label(1));
+
+    expect(await screen.findByText(t.noIssueType)).toBeInTheDocument();
+    expect(await issueButton(1)).toBeDisabled();
+  });
+
+  it('기기에 저장하지 못하면 내보낸 것으로 세지 않는다', async () => {
+    const { issues } = mount();
+    await row(/WH21/);
+    scanLikeDevice(label(1));
+    await issueButton(1);
+    disk.full = true;
+    await issueNow(1);
+
+    expect(await screen.findByText(t.saveFailed)).toBeInTheDocument();
+    expect(await issueButton(1)).toBeEnabled();
+    expect(issues).toHaveLength(0);
+  });
+
+  it('생산 투입 유형이 없으면 고르기 전에는 막는다', async () => {
+    mount({ issueTypes: ['SCRAP'] });
+    await row(/WH21/);
+    scanLikeDevice(label(1));
+
+    expect(await screen.findByText(t.issueTypeLabel)).toBeInTheDocument();
+    expect(await issueButton(1)).toBeDisabled();
+  });
+
+  it('출고하면서 서버가 새로 나눈 LOT은 라벨을 인쇄하라고 알린다', async () => {
+    mount({
+      lines: [line([bag(1, { lotNo: 'WHOLE', splitFromLot: null })])],
+      issueLines: [
+        {
+          pickingLineId: 41,
+          itemId: 31,
+          lotId: 300,
+          lotNo: 'WHOLE-S1',
+          splitFromLotNo: 'WHOLE',
+          issueQty: 25,
+          uomId: 9,
+        },
+      ],
+    });
+    await row(/WH21/);
+    scanLikeDevice('WHOLE');
+    await issueNow(1);
+
+    expect(await screen.findByText(t.sent.splitHead(1))).toBeInTheDocument();
+    expect(screen.getByText('WHOLE-S1')).toBeInTheDocument();
+  });
+
+  it('묶음으로 출고하면 묶음 라벨을 안내한다', async () => {
+    const { issues } = mount();
+    await row(/WH21/);
+    scanLikeDevice(label(1));
+    await issueButton(1);
+    await openMore(t.submitBundle);
+
+    expect(await screen.findByText(t.sent.bundleTitle)).toBeInTheDocument();
+    expect(await issues[0]!.clone().json()).toMatchObject({ bundled: true });
+  });
+
+  it('묶음 출고가 전송 대기에 담기면 전송 뒤 묶음 라벨을 인쇄하라고 알린다', async () => {
+    mount({ issue: 'offline' });
+    await row(/WH21/);
+    scanLikeDevice(label(1));
+    await issueButton(1);
+    await openMore(t.submitBundle);
+
+    expect(await screen.findByText(t.queued.title)).toBeInTheDocument();
+    expect(screen.getByText(t.queued.bundleLabels(1))).toBeInTheDocument();
+    expect(screen.queryByText(t.sent.bundleTitle)).toBeNull();
+  });
+
+  it('대차 한 대보다 많은 묶음은 알리고, 돌아가거나 그대로 출고할 수 있다', async () => {
+    const { issues } = mount({ lines: [line([bag(1), bag(2)], { cartLoadQty: 25 })] });
+    await row(/WH21/);
+    scanLikeDevice(label(1));
+    await issueButton(1);
+    scanLikeDevice(label(2));
+    await issueButton(2);
+    await openMore(t.submitBundle);
+
+    const dialog = await screen.findByRole('dialog', { name: t.cart.overTitle });
+    await userEvent.click(within(dialog).getByRole('button', { name: t.cart.overBack }));
+    expect(issues).toHaveLength(0);
+    await openMore(t.submitBundle);
+    await userEvent.click(await screen.findByRole('button', { name: t.cart.overIssue }));
+    await waitFor(() => expect(issues).toHaveLength(1));
+  });
+});
+
+describe('소포장 수 고치기', () => {
+  it('스캔한 소포장도 골라 뺄 수 있다', async () => {
+    const { unpicks } = mount();
+    await row(/WH21/);
+    scanLikeDevice(label(1));
+    await issueButton(1);
+    await openMore(t.bags.fix);
+
+    await userEvent.click(screen.getByRole('button', { name: '230007-S1 확인함' }));
+    await userEvent.click(screen.getByRole('button', { name: '230007-S3 확인 전' }));
+    await userEvent.click(screen.getByRole('button', { name: t.bags.fixProceed(2) }));
+    const dialog = await screen.findByRole('dialog', { name: t.bags.fixTitle(2) });
+    await userEvent.click(within(dialog).getByRole('button', { name: t.bags.fixProceed(2) }));
+
+    expect(await screen.findByText(t.bags.fixDone(2))).toBeInTheDocument();
+    expect(new URL(unpicks[0]!.url).pathname).toBe(
+      '/logistics/picking-orders/7/lines/41:unpick-lots',
+    );
+    expect(((await unpicks[0]!.json()) as { lotIds: number[] }).lotIds).toEqual([101, 103]);
+  });
+
+  it('전체 단추는 그 박스의 소포장을 모두 고르고 다시 누르면 푼다', async () => {
+    mount({ lines: [line([bag(1), bag(2)])] });
+    await userEvent.click(await row(/WH21/));
+    await openMore(t.bags.fix);
+    await userEvent.click(screen.getByRole('button', { name: '230007-S1 확인 전' }));
+
+    const all = screen.getByRole('button', { name: /전체$/ });
+    await userEvent.click(all);
+    expect(screen.getByRole('button', { name: t.bags.fixProceed(2) })).toBeInTheDocument();
+    await userEvent.click(all);
+    expect(screen.getByRole('button', { name: t.bags.fixNone })).toBeInTheDocument();
+  });
+});

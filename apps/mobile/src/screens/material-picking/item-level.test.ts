@@ -4,7 +4,6 @@ import { itemRowsOf } from './item-rows';
 import {
   itemTargetsOf,
   pickableRestOf,
-  pickedLineIdOf,
   placeNamesOf,
   placesLeftOf,
   queuedItemPicksOf,
@@ -136,18 +135,6 @@ describe('품목 단위 지시서', () => {
     expect(pickableRestOf(rows).map(({ row, qty }) => [row.target.itemId, qty])).toEqual([
       [1, 900],
     ]);
-  });
-
-  it('응답에서 LOT과 위치가 모두 같은 라인을 찾는다', () => {
-    const response = {
-      lines: [
-        { pickingLineId: 1, lotId: 4, locationId: 21 },
-        { pickingLineId: 2, lotId: 4, locationId: 22 },
-      ],
-    };
-
-    expect(pickedLineIdOf(response, 4, 22)).toBe(2);
-    expect(pickedLineIdOf(undefined, 4, 22)).toBeNull();
   });
 });
 

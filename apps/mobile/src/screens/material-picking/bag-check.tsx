@@ -14,6 +14,7 @@ const chipTextOf = (lot: PickedLot): string => {
 };
 
 interface BagCheckProps {
+  title: string;
   groups: readonly BagGroup[];
   scanned: ReadonlySet<string>;
   fixing: boolean;
@@ -21,26 +22,40 @@ interface BagCheckProps {
   onChoose: (key: string) => void;
 }
 
-export const BagCheck = ({ groups, scanned, fixing, chosen, onChoose }: BagCheckProps) => {
+const itemsOf = (groups: readonly BagGroup[]): BagGroup[] => {
+  const items = new Map<number, BagGroup>();
+  for (const { line, bags } of groups) {
+    const found = items.get(line.itemId);
+    items.set(line.itemId, {
+      line: found?.line ?? line,
+      bags: [...(found?.bags ?? []), ...bags],
+    });
+  }
+  return [...items.values()];
+};
+
+export const BagCheck = ({ title, groups, scanned, fixing, chosen, onChoose }: BagCheckProps) => {
   const section = useRef<HTMLElement>(null);
   const seen = useRef(scanned);
+  const doneOf = (group: BagGroup): number =>
+    group.bags.filter((bag) => scanned.has(bag.key)).length;
 
   useEffect(() => {
     const added = [...scanned].find((key) => !seen.current.has(key));
     seen.current = scanned;
     if (added === undefined) return;
 
-    const chips = section.current?.querySelectorAll<HTMLElement>('[data-bag]') ?? [];
-    [...chips]
-      .find((chip) => chip.dataset.bag === added)
+    const itemId = groups.find((group) => group.bags.some((bag) => bag.key === added))?.line.itemId;
+    section.current
+      ?.querySelector<HTMLElement>(
+        fixing ? `[data-bag="${added}"]` : `[data-item="${String(itemId)}"]`,
+      )
       ?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 새로 스캔한 것이 있을 때만 움직인다
   }, [scanned]);
 
   const total = groups.reduce((sum, group) => sum + group.bags.length, 0);
-  const done = groups.reduce(
-    (sum, group) => sum + group.bags.filter((bag) => scanned.has(bag.key)).length,
-    0,
-  );
+  const done = groups.reduce((sum, group) => sum + doneOf(group), 0);
 
   const bar = (
     <span className="bag-check__bar" aria-hidden="true">
@@ -48,69 +63,73 @@ export const BagCheck = ({ groups, scanned, fixing, chosen, onChoose }: BagCheck
     </span>
   );
 
+  if (!fixing) {
+    return (
+      <section ref={section} className="bag-check" aria-label={t.legend}>
+        <p className="bag-check__head">
+          <strong>{title}</strong>
+          <span className="bag-check__progress">{t.progress(done, total)}</span>
+        </p>
+        {bar}
+        <ul className="list-box list-box--rows bag-check__items">
+          {itemsOf(groups).map((item) => (
+            <li
+              key={item.line.itemId}
+              data-item={item.line.itemId}
+              data-done={doneOf(item) === item.bags.length ? 'true' : undefined}
+            >
+              <span>
+                <strong>{item.line.itemCode ?? ''}</strong>
+                <small>{item.line.itemName ?? ''}</small>
+              </span>
+              <strong>{t.progress(doneOf(item), item.bags.length)}</strong>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
+  }
+
   return (
-    <section
-      ref={section}
-      className="bag-check"
-      aria-label={t.legend}
-      data-fixing={fixing ? 'true' : undefined}
-    >
-      {fixing ? (
-        <>
-          <p className="bag-check__head">
-            {bar}
-            <span>{t.progress(done, total)}</span>
-          </p>
-          <p className="bag-check__head">
-            <strong>{t.fixHint}</strong>
-            <span className="bag-check__legend">{t.fixLegend}</span>
-          </p>
-        </>
-      ) : (
-        <>
-          <p className="bag-check__head">
-            <strong>{t.title}</strong>
-            <span className="bag-check__progress">{t.progress(done, total)}</span>
-          </p>
-          {bar}
-        </>
-      )}
+    <section ref={section} className="bag-check" aria-label={t.legend} data-fixing="true">
+      <p className="bag-check__head">
+        {bar}
+        <span>{t.progress(done, total)}</span>
+      </p>
+      <p className="bag-check__head">
+        <strong>{t.fixHint}</strong>
+        <span className="bag-check__legend">{t.fixLegend}</span>
+      </p>
       {groups.map((group) => {
         const first = group.bags[0];
         const box = first?.lot.splitFromLot?.lotNo ?? first?.lot.lotNo ?? '';
-        const groupDone = group.bags.filter((bag) => scanned.has(bag.key)).length;
 
         return (
           <div key={group.line.pickingLineId} className="bag-check__group">
             <p className="bag-check__label">
               <strong>{group.line.itemName ?? ''}</strong>
-              <span>
-                {fixing ? '' : `${group.line.itemCode ?? ''} `}
-                <span data-full-lot={box}>{lotTail(box)}</span>
-              </span>
+              <span data-full-lot={box}>{lotTail(box)}</span>
             </p>
-            {fixing ? (
-              <button
-                type="button"
-                className="bag-check__all"
-                aria-label={t.fixAllOf(group.line.itemName ?? '', lotTail(box))}
-                onClick={() => {
-                  const every = group.bags.every((bag) => chosen.has(bag.key));
-                  group.bags
-                    .filter((bag) => chosen.has(bag.key) === every)
-                    .forEach((bag) => {
-                      onChoose(bag.key);
-                    });
-                }}
-              >
-                {t.fixAll}
-              </button>
-            ) : null}
+            <button
+              type="button"
+              className="bag-check__all"
+              aria-label={t.fixAllOf(group.line.itemName ?? '', lotTail(box))}
+              onClick={() => {
+                const every = group.bags.every((bag) => chosen.has(bag.key));
+                group.bags
+                  .filter((bag) => chosen.has(bag.key) === every)
+                  .forEach((bag) => {
+                    onChoose(bag.key);
+                  });
+              }}
+            >
+              {t.fixAll}
+            </button>
             <div className="bag-check__chips">
               {group.bags.map((bag) => {
                 const isScanned = scanned.has(bag.key);
                 const isChosen = chosen.has(bag.key);
-                const tail = lotTail(bag.lot.lotNo);
+                const text = chipTextOf(bag.lot);
 
                 return (
                   <button
@@ -120,27 +139,18 @@ export const BagCheck = ({ groups, scanned, fixing, chosen, onChoose }: BagCheck
                     data-bag={bag.key}
                     data-state={isChosen ? 'chosen' : isScanned ? 'scanned' : 'waiting'}
                     data-full-lot={bag.lot.lotNo}
-                    data-wide={chipTextOf(bag.lot).length > 3 ? 'true' : undefined}
-                    aria-label={t.chip(tail, isScanned)}
-                    aria-pressed={fixing ? isChosen : undefined}
-                    disabled={!fixing}
+                    data-wide={text.length > 3 ? 'true' : undefined}
+                    aria-label={t.chip(lotTail(bag.lot.lotNo), isScanned)}
+                    aria-pressed={isChosen}
                     onClick={() => {
                       onChoose(bag.key);
                     }}
                   >
-                    {chipTextOf(bag.lot)}
+                    {text}
                   </button>
                 );
               })}
             </div>
-            {fixing ? null : (
-              <span
-                className="bag-check__count"
-                data-done={groupDone === group.bags.length ? 'true' : undefined}
-              >
-                {t.progress(groupDone, group.bags.length)}
-              </span>
-            )}
           </div>
         );
       })}

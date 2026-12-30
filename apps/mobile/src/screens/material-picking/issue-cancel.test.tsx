@@ -2,11 +2,12 @@ import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, type ReactNode } from 'react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useWorkerSession } from '../../patterns/worker-session';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
+import { MaterialIssueScreen } from './issue-screen';
 import { MaterialPickingScreen } from './screen';
 
 const t = messages.materialPicking.issueCancel;
@@ -160,7 +161,10 @@ const mount = (options: Options = {}) => {
   renderWithProviders(
     <MemoryRouter>
       <SignedIn>
-        <MaterialPickingScreen />
+        <Routes>
+          <Route path="/" element={<MaterialIssueScreen />} />
+          <Route path="/material-picking" element={<MaterialPickingScreen />} />
+        </Routes>
       </SignedIn>
     </MemoryRouter>,
     { fetch: createStubFetch([{ match: () => true, respond }]) },

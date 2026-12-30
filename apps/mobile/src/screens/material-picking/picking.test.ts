@@ -15,7 +15,6 @@ import {
   pickedQtyOf,
   queuedPicksOf,
   queuedQtyOf,
-  canConfirmIssue,
   canPick,
   hasIssuedAllPicked,
   isOutOfSequence,
@@ -28,15 +27,12 @@ import {
   queuedIssueCountOf,
   remainingQtyOf,
   bundleLabelCountOf,
-  toIssueDraft,
   toPickDraft,
   pickQtyText,
   unpickedLineCount,
   type PickingLine,
   type PickingOrder,
 } from './picking';
-
-import { issuedQtyByLine } from './issued-record';
 
 const LOT_NO = '0001234500000012002607310001230007';
 
@@ -164,41 +160,6 @@ describe('피킹 가능 여부', () => {
   });
 });
 
-describe('출고 확정 가능 여부', () => {
-  it('한 건이라도 집었으면 확정한다', () => {
-    expect(
-      canConfirmIssue(order(), [line({ pickedQty: 50 }), line({ pickingLineId: 42 })], true),
-    ).toBe(true);
-  });
-
-  it('아무것도 안 집었으면 확정할 수 없다', () => {
-    expect(canConfirmIssue(order(), [line(), line({ pickingLineId: 42 })], true)).toBe(false);
-  });
-
-  it('사번이 없으면 확정할 수 없다', () => {
-    expect(canConfirmIssue(order(), [line({ pickedQty: 50 })], false)).toBe(false);
-  });
-
-  it('이미 전기된 지시로는 확정할 수 없다', () => {
-    expect(canConfirmIssue(order({ statusCode: 'POSTED' }), [line({ pickedQty: 50 })], true)).toBe(
-      false,
-    );
-  });
-
-  it('취소 요청과 취소 완료도 확정할 수 없다', () => {
-    expect(
-      canConfirmIssue(order({ statusCode: 'CANCEL_REQUESTED' }), [line({ pickedQty: 50 })], true),
-    ).toBe(false);
-    expect(
-      canConfirmIssue(order({ statusCode: 'CANCELLED' }), [line({ pickedQty: 50 })], true),
-    ).toBe(false);
-  });
-
-  it('지시를 못 받았으면 확정할 수 없다', () => {
-    expect(canConfirmIssue(null, [line({ pickedQty: 50 })], true)).toBe(false);
-  });
-});
-
 describe('보낼 것', () => {
   const now = new Date('2026-09-02T10:00:00+09:00');
 
@@ -215,58 +176,6 @@ describe('보낼 것', () => {
     });
   });
 
-  it('출고에는 피킹한 라인만 싣는다', () => {
-    const picked = line({ pickedQty: 120 });
-    const untouched = line({ pickingLineId: 42, pickedQty: 0 });
-    const draft = toIssueDraft(
-      order(),
-      [picked, untouched],
-      [],
-      'PRODUCTION',
-      'batch-1',
-      now,
-      '100027',
-    );
-    const body = draft.body as { lines: { pickingLineId: number; issueQty: number }[] };
-
-    expect(body.lines).toEqual([
-      { pickingLineId: 41, itemId: 31, lotId: 4, issueQty: 120, uomId: 9, sourceLocationId: 21 },
-    ]);
-  });
-
-  it('등록과 전기를 한 요청으로 보낸다', () => {
-    const draft = toIssueDraft(
-      order(),
-      [line({ pickedQty: 1 })],
-      [],
-      'PRODUCTION',
-      'b',
-      now,
-      '100027',
-    );
-    const body = draft.body as { postImmediately: boolean };
-
-    expect(body.postImmediately).toBe(true);
-  });
-
-  it('묶음 출고만 bundled 를 싣고 나머지 요청은 같다', () => {
-    const bodyOf = (bundled?: boolean) =>
-      toIssueDraft(
-        order(),
-        [line({ pickedQty: 1 })],
-        [],
-        'PRODUCTION',
-        'b',
-        now,
-        '100027',
-        new Map(),
-        bundled,
-      ).body as Record<string, unknown>;
-
-    expect(bodyOf()).not.toHaveProperty('bundled');
-    expect(bodyOf(true)).toEqual({ ...bodyOf(), bundled: true });
-  });
-
   it('묶음 라벨은 품목과 단위마다 한 장이다', () => {
     expect(
       bundleLabelCountOf([
@@ -276,36 +185,6 @@ describe('보낼 것', () => {
         { itemId: 32, uomId: 9 },
       ]),
     ).toBe(3);
-  });
-
-  it('원천 문서로 피킹 지시를 가리킨다', () => {
-    const draft = toIssueDraft(
-      order(),
-      [line({ pickedQty: 1 })],
-      [],
-      'PRODUCTION',
-      'b',
-      now,
-      '100027',
-    );
-    const body = draft.body as { sourceDocumentTypeCode: string; sourceDocumentId: number };
-
-    expect(body.sourceDocumentTypeCode).toBe(SOURCE_DOCUMENT_TYPE);
-    expect(body.sourceDocumentId).toBe(7);
-  });
-
-  it('도착지를 비운다', () => {
-    const draft = toIssueDraft(
-      order(),
-      [line({ pickedQty: 1 })],
-      [],
-      'PRODUCTION',
-      'b',
-      now,
-      '100027',
-    );
-
-    expect(draft.body).not.toHaveProperty('destinationId');
   });
 });
 
@@ -370,29 +249,6 @@ describe('담긴 피킹', () => {
     expect(lineProblemOf(line(), picks)).toBe('done');
     expect(canPick(line(), LOT_NO, '1', true, picks)).toBe(false);
   });
-
-  it('담아 둔 것만 있어도 출고를 확정할 수 있다', () => {
-    const picks = queuedPicksOf([entry(7, 41, 50)], 7);
-
-    expect(canConfirmIssue(order(), [line()], true)).toBe(false);
-    expect(canConfirmIssue(order(), [line()], true, picks)).toBe(true);
-  });
-
-  it('출고에 담아 둔 누적을 싣는다', () => {
-    const picks = queuedPicksOf([entry(7, 41, 80)], 7);
-    const draft = toIssueDraft(
-      order(),
-      [line({ pickedQty: 30 })],
-      picks,
-      'PRODUCTION',
-      'b',
-      new Date('2026-09-02T10:00:00+09:00'),
-      '100027',
-    );
-    const body = draft.body as { lines: { issueQty: number }[] };
-
-    expect(body.lines[0]?.issueQty).toBe(80);
-  });
 });
 
 describe('담긴 출고', () => {
@@ -432,52 +288,11 @@ describe('담긴 출고', () => {
 });
 
 describe('이미 내보낸 양', () => {
-  const now = new Date('2026-09-02T10:00:00+09:00');
-
   it('남은 것은 피킹한 것에서 내보낸 것을 뺀 만큼이다', () => {
     const each = line({ pickedQty: 120 });
 
     expect(issuableQtyOf(each, [], new Map([[41, 50]]))).toBe(70);
     expect(issuableQtyOf(each, [], new Map([[41, 120]]))).toBe(0);
-  });
-
-  it('내보낼 것이 남지 않으면 확정할 수 없다', () => {
-    const lines = [line({ pickedQty: 120 })];
-
-    expect(canConfirmIssue(order(), lines, true, [], 0, new Map([[41, 120]]))).toBe(false);
-    expect(canConfirmIssue(order(), lines, true, [], 0, new Map([[41, 50]]))).toBe(true);
-  });
-
-  it('출고에는 아직 내보내지 않은 만큼만 싣는다', () => {
-    const draft = toIssueDraft(
-      order(),
-      [line({ pickedQty: 120 })],
-      [],
-      'PRODUCTION',
-      'b',
-      now,
-      '100027',
-      new Map([[41, 50]]),
-    );
-    const body = draft.body as { lines: { issueQty: number }[] };
-
-    expect(body.lines[0]?.issueQty).toBe(70);
-  });
-
-  it('다 내보낸 라인은 출고에 싣지 않는다', () => {
-    const draft = toIssueDraft(
-      order(),
-      [line({ pickedQty: 120 })],
-      [],
-      'PRODUCTION',
-      'b',
-      now,
-      '100027',
-      new Map([[41, 120]]),
-    );
-    const body = draft.body as { lines: unknown[] };
-
-    expect(body.lines).toEqual([]);
   });
 });
 
@@ -633,45 +448,6 @@ describe('다중 PDA 출고 위험 재현', () => {
       (a.body as { pickedQty: number }).pickedQty,
     );
   });
-
-  it('서버 기출고량 없는 이전 API는 기기 로컬 이력에 따라 요청 수량이 달라진다', () => {
-    const picked = line({ pickedQty: 50 });
-    const localA = issuedQtyByLine(
-      [
-        {
-          idempotencyKey: 'previous',
-          pickingOrderId: 7,
-          lines: [
-            {
-              pickingLineId: 41,
-              itemId: 31,
-              lotId: 4,
-              sourceLocationId: 21,
-              uomId: 9,
-              issueQty: 30,
-            },
-          ],
-        },
-      ],
-      7,
-      () => false,
-    );
-    const localB = issuedQtyByLine([], 7, () => false);
-    const a = toIssueDraft(order(), [picked], [], 'PRODUCTION', 'a', now, '100001', localA);
-    const b = toIssueDraft(order(), [picked], [], 'PRODUCTION', 'b', now, '100002', localB);
-
-    expect(a.body).toMatchObject({ lines: [{ issueQty: 20 }] });
-    expect(b.body).toMatchObject({ lines: [{ issueQty: 50 }] });
-  });
-
-  it('동일 스냅샷에서 동시 확정하면 별도 키로 동일한 출고 수량을 요청한다', () => {
-    const picked = line({ pickedQty: 30 });
-    const a = toIssueDraft(order(), [picked], [], 'PRODUCTION', 'a', now, '100001');
-    const b = toIssueDraft(order(), [picked], [], 'PRODUCTION', 'b', now, '100002');
-
-    expect(a.body).toEqual(b.body);
-    expect(a.idempotencyKey).not.toBe(b.idempotencyKey);
-  });
 });
 
 describe('서버 기출고량으로 PDA 간 이어서 출고', () => {
@@ -682,16 +458,14 @@ describe('서버 기출고량으로 PDA 간 이어서 출고', () => {
   });
   it('서버 반영 수량과 로컬 이력을 중복 차감하지 않고 전송 대기분만 더한다', () => {
     const picked = line({ pickedQty: 70, issuedQty: 30 });
-    const pending = toIssueDraft(
-      order(),
-      [picked],
-      [],
-      'PRODUCTION',
-      'a',
-      new Date(),
-      '100001',
-      new Map([[41, 50]]),
-    );
+    const pending = {
+      path: '/logistics/goods-issues',
+      body: {
+        sourceDocumentTypeCode: 'PICKING_ORDER',
+        sourceDocumentId: 7,
+        lines: [{ pickingLineId: 41, issueQty: 20 }],
+      },
+    };
     const totals = issuedTotalsOf([picked], new Map([[41, 50]]), [pending], 7);
     expect(totals.get(41)).toBe(50);
     expect(issuableQtyOf(picked, [], totals)).toBe(20);

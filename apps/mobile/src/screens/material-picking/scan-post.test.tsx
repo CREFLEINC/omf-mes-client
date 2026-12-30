@@ -15,7 +15,7 @@ import {
 } from '../../test/api-harness';
 import type { GoodsIssueLine } from './issue-cancel';
 import { linesByItem, lotIdsOf, scanPostFailureOf } from './scan-post';
-import { MaterialPickingScreen } from './screen';
+import { MaterialIssueScreen } from './issue-screen';
 
 const t = messages.materialPicking.scanPost;
 const guard = messages.taskFlow.discard;
@@ -183,7 +183,7 @@ const mount = (options: Options = {}) => {
   renderWithProviders(
     <MemoryRouter>
       <SignedIn>
-        <MaterialPickingScreen />
+        <MaterialIssueScreen />
       </SignedIn>
     </MemoryRouter>,
     { fetch: createStubFetch([{ match: () => true, respond }]) },
@@ -249,14 +249,14 @@ describe('반품과 폐기 출고 확정', () => {
   it('출고할 것이 없으면 입구를 보이지 않는다', async () => {
     const { listQueries } = mount({ empty: true });
     await waitFor(() => expect(listQueries).toHaveLength(1));
-    await screen.findByText(messages.materialPicking.orders.none);
+    await screen.findByText(messages.materialPicking.issueScreen.none);
 
     expect(screen.queryByRole('button', { name: new RegExp(`^${t.open}`) })).toBeNull();
   });
 
   it('창고가 지정되지 않은 기기는 목록을 묻지 않는다', async () => {
     const { listQueries } = mount({ warehouseId: null });
-    await screen.findByText(messages.materialPicking.orders.none);
+    await screen.findByText(messages.materialPicking.issueScreen.none);
 
     expect(screen.queryByRole('button', { name: new RegExp(`^${t.open}`) })).toBeNull();
     expect(listQueries).toHaveLength(0);

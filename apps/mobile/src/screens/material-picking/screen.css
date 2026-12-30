@@ -45,11 +45,6 @@
   gap: var(--space-2, 8px);
 }
 
-.picking-out__issued-line + .picking-out__issued-line {
-  border-top: 1px solid var(--outline-variant);
-  padding-top: var(--space-2, 8px);
-}
-
 .picking-out__split {
   display: flex;
   flex-direction: column;
@@ -574,12 +569,6 @@
   min-width: 0;
 }
 
-.picking-out__done-actions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3, 12px);
-}
-
 .pick-card__error {
   color: var(--semantic-error-text);
   font: var(--type-body-sm);
@@ -668,37 +657,11 @@
   color: var(--on-surface-muted);
 }
 
-.bag-check__count {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  text-align: end;
-}
-
-.bag-check__count[data-done='true'] {
-  color: var(--semantic-success-text);
-}
-
 .bag-check__chips {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
   gap: 1px;
-}
-
-.bag-check:not([data-fixing]) .bag-chip {
-  height: 12px;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-  border: 0;
-  border-radius: 0;
-  padding: 0;
-  background: var(--outline-variant);
-  font-size: 0;
-}
-
-.bag-check:not([data-fixing]) .bag-chip[data-state='scanned'] {
-  background: var(--semantic-success-text);
 }
 
 .bag-check[data-fixing] .bag-check__group {
@@ -787,10 +750,6 @@
   background: var(--on-surface);
   color: var(--surface);
   font-weight: 700;
-}
-
-.bag-chip:disabled {
-  opacity: 1;
 }
 
 .picking-out__bags-sent {
@@ -1276,11 +1235,6 @@
   line-height: 18px;
 }
 
-.picking-out__actions {
-  display: flex;
-  gap: var(--space-2, 8px);
-}
-
 .pick-table__product {
   font-size: 12px;
   line-height: 16px;
@@ -1382,9 +1336,9 @@
 }
 
 .bag-check[data-fixing] .bag-chip[data-state='chosen'] {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: var(--on-primary);
+  border-color: var(--semantic-error-text);
+  background: var(--semantic-error-text);
+  color: var(--surface);
 }
 
 .bag-check[data-fixing] .bag-chip[data-wide] {
@@ -1397,4 +1351,56 @@
 
 .bag-check__legend {
   white-space: pre;
+}
+
+.waiting-list > li > button,
+.bag-check__items > li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 12px;
+  background: var(--surface);
+  color: var(--on-surface);
+  text-align: start;
+}
+
+.waiting-list > li > button {
+  min-height: 56px;
+  padding-inline-end: 8px;
+  font: inherit;
+}
+
+.waiting-list > li > button > span:first-child,
+.bag-check__items > li > span {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.waiting-list small,
+.bag-check__items small {
+  overflow: hidden;
+  color: var(--on-surface-muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.waiting-list > li > button > strong,
+.bag-check__items > li > strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bag-check__items > li[data-done] {
+  background: var(--semantic-success-container);
+  color: var(--on-semantic-success-container);
+}
+
+.bag-check__items > li[data-done] small {
+  color: inherit;
 }

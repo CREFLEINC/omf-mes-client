@@ -9,7 +9,7 @@ export const shellHome = {
     putawayHistory: '내 적치와 이 기기의 적치를 날짜별로 조회',
     stockTransfer: '다른 창고로 재고 이동, 도착 스캔',
     locationMove: '이 창고 안에서 자재 위치 변경',
-    materialPicking: '자재창고 출고, 생산창고 보충',
+    materialPicking: '요청받은 자재를 꺼내 기록',
     physicalCount: '위치별 실물 수량 기록',
     stockInquiry: '이 창고의 품목별 재고와 LOT 조회',
     shopfloorReceipt: '생산창고로 들어온 자재 입고',

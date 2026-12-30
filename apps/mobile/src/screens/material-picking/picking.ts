@@ -58,6 +58,9 @@ export const defaultIssueTypeOf = (codes: { code: string }[]): string | null =>
 
 export const OPEN_ORDER_STATUS = 'REGISTERED';
 
+export const batchIdOf = (pickingOrderId: number): string =>
+  `picking-order-${String(pickingOrderId)}`;
+
 export const isOpenOrder = (order: PickingOrder): boolean => order.statusCode === OPEN_ORDER_STATUS;
 
 export interface QueuedPick {
@@ -357,20 +360,6 @@ export const hasIssuedAllPicked = (
   [...alreadyIssued.values()].some((qty) => qty > 0) &&
   !lines.some((line) => issuableQtyOf(line, queued, alreadyIssued) > 0);
 
-export const canConfirmIssue = (
-  order: PickingOrder | null,
-  lines: PickingLine[],
-  hasWorker: boolean,
-  queued: QueuedPick[] = [],
-  queuedIssues = 0,
-  alreadyIssued: ReadonlyMap<number, number> = new Map(),
-): boolean =>
-  order !== null &&
-  isOpenOrder(order) &&
-  hasWorker &&
-  queuedIssues === 0 &&
-  lines.some((line) => issuableQtyOf(line, queued, alreadyIssued) > 0);
-
 const pad = (value: number): string => String(value).padStart(2, '0');
 
 export const businessDateOf = (now: Date): string =>
@@ -433,58 +422,6 @@ export const issuedLinesOf = (draft: OutboxDraft): GoodsIssueLineUpsert[] =>
 export const bundleLabelCountOf = (
   lines: Pick<GoodsIssueLineUpsert, 'itemId' | 'uomId'>[],
 ): number => new Set(lines.map((line) => `${String(line.itemId)}|${String(line.uomId)}`)).size;
-
-export const toIssueDraft = (
-  order: PickingOrder,
-  lines: PickingLine[],
-  queued: QueuedPick[],
-  issueTypeCode: string,
-  batchId: string,
-  now: Date,
-  workerNo: string,
-  alreadyIssued: ReadonlyMap<number, number> = new Map(),
-  bundled = false,
-): OutboxDraft => {
-  const occurredAt = now.toISOString();
-  const issued: GoodsIssueLineUpsert[] = lines
-    .map((line) => ({ line, qty: issuableQtyOf(line, queued, alreadyIssued) }))
-    .filter((each) => each.qty > 0)
-    .map(({ line, qty }) => ({
-      pickingLineId: line.pickingLineId,
-      itemId: line.itemId,
-      lotId: line.lotId,
-      issueQty: qty,
-      uomId: line.uomId,
-      sourceLocationId: line.locationId,
-    }));
-
-  const body: GoodsIssueCreate = {
-    issueTypeCode,
-    sourceDocumentTypeCode: SOURCE_DOCUMENT_TYPE,
-    sourceDocumentId: order.pickingOrderId,
-    sourceWarehouseId: order.warehouseId,
-    issuedAt: occurredAt,
-    sendToErp: true,
-    postImmediately: true,
-    ...(bundled ? { bundled: true } : {}),
-    businessDate: businessDateOf(now),
-    occurredAt,
-    lines: issued,
-  };
-
-  return {
-    label: messages.materialPicking.record.issued,
-    summary: joinSummary(order.pickingOrderNo, messages.taskFlow.record.count(issued.length)),
-    workerNo,
-    idempotencyKey: createIdempotencyKey(),
-    method: 'POST',
-    path: '/logistics/goods-issues',
-    body,
-    batchId,
-    occurredAt,
-    confirmation: 'pending',
-  };
-};
 
 export const bagSplitOf = splitByUnit;
 

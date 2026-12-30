@@ -15,9 +15,11 @@ export const issueErrorsOf = (
       sent === undefined
         ? undefined
         : lines.find((each) => each.pickingLineId === sent.pickingLineId);
+    const lotNo =
+      line?.pickedLots?.find((each) => each.lotId === sent?.lotId)?.lotNo ?? line?.lotNo;
     return line === undefined
       ? item.message
-      : `${line.itemCode ?? line.itemId} · ${line.lotNo ?? line.lotId}: ${item.message}`;
+      : `${line.itemCode ?? line.itemId} · ${lotNo ?? line.lotId}: ${item.message}`;
   });
 };
 

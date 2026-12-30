@@ -14,6 +14,7 @@ import {
 
 export const pickingKeys = {
   orders: () => ['picking-orders'] as const,
+  waitingOrders: () => ['picking-orders', 'issue-waiting'] as const,
   order: (pickingOrderId: number | null) => ['picking-order', pickingOrderId] as const,
   scannedBags: (workerNo: string | null) => ['picking-scanned-bags', workerNo] as const,
   stocks: () => ['picking-lot-stock'] as const,
@@ -27,26 +28,59 @@ export const MATERIAL_ISSUE_REQUEST = 'MATERIAL_ISSUE_REQUEST';
 
 const PAGE_SIZE = 100;
 
-export const usePickingOrders = (): UseQueryResult<PickingOrder[]> => {
+const isMaterialIssue = (order: PickingOrder): boolean =>
+  order.sourceDocumentTypeCode === MATERIAL_ISSUE_REQUEST;
+
+export const usePickingOrders = (issueWaiting = false): UseQueryResult<PickingOrder[]> => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: pickingKeys.orders(),
+    queryKey: issueWaiting ? pickingKeys.waitingOrders() : pickingKeys.orders(),
     queryFn: async ({ signal }) => {
       const { rows } = await readEveryPage((page) =>
         runRequest(() =>
           client.GET('/logistics/picking-orders', {
             params: {
-              query: { statusCode: OPEN_ORDER_STATUS, wholeLot: false, page, size: PAGE_SIZE },
+              query: {
+                statusCode: OPEN_ORDER_STATUS,
+                wholeLot: false,
+                ...(issueWaiting ? { issueWaiting } : {}),
+                page,
+                size: PAGE_SIZE,
+              },
             },
             signal,
           }),
         ),
       );
 
-      return rows.filter((each) => each.sourceDocumentTypeCode === MATERIAL_ISSUE_REQUEST);
+      return rows.filter(isMaterialIssue);
     },
   });
+};
+
+export const useFindWaitingOrders = () => {
+  const { client } = useApiClient();
+
+  return async (waitingLotNo: string): Promise<PickingOrder[]> => {
+    const { rows } = await readEveryPage((page) =>
+      runRequest(() =>
+        client.GET('/logistics/picking-orders', {
+          params: {
+            query: {
+              statusCode: OPEN_ORDER_STATUS,
+              wholeLot: false,
+              waitingLotNo,
+              page,
+              size: PAGE_SIZE,
+            },
+          },
+        }),
+      ),
+    );
+
+    return rows.filter(isMaterialIssue);
+  };
 };
 
 export interface PickingOrderDetail {
