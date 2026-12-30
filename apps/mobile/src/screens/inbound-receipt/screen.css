@@ -300,14 +300,6 @@
   padding-inline: 0;
 }
 
-.receive-tally__table[data-actions='true'] thead th:nth-child(3) {
-  padding-inline-start: var(--space-1, 4px);
-}
-
-.receive-tally__table[data-actions='true'] thead th:last-child {
-  padding-inline-end: var(--space-4, 16px);
-}
-
 .receive-tally__table td.receive-tally__action {
   padding-inline: 0 var(--space-1, 4px);
   text-align: end;
@@ -321,11 +313,8 @@
   color: var(--on-surface-muted);
   font: var(--type-label-sm);
   line-height: 1.2;
-  text-align: start;
-}
-
-.receive-tally__table thead th:nth-child(3) {
-  padding-inline-start: var(--space-2, 8px);
+  text-align: center;
+  word-break: keep-all;
 }
 
 .receive-tally__table td {
@@ -363,6 +352,12 @@
 
 .receive-tally__table .receive-tally__num:last-child {
   padding-inline-end: var(--space-3, 12px);
+}
+
+.receive-tally__table thead .receive-tally__num,
+.receive-tally__table thead .receive-tally__num:last-child {
+  padding-inline: var(--space-1, 4px);
+  text-align: center;
 }
 
 .receive-tally__num small {
