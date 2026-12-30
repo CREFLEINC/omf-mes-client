@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react';
 
 import { Button } from '../../patterns/button';
 import { EmptyList } from '../../patterns/empty-list';
+import { ListLoading } from '../../patterns/list-loading';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { ItemFilterButton, ItemSearch } from '../../patterns/item-filter';
@@ -94,20 +95,17 @@ export const PickingOrderList = ({
         <p>{messages.common.itemFilter.noMatch}</p>
       ) : null}
       {scanPostEntry}
-      {orders.isPending ? <p role="status">{t.orders.loading}</p> : null}
+      {orders.isPending || (orders.isFetching && all.length === 0) ? (
+        <ListLoading label={t.orders.loading} />
+      ) : null}
       {orders.isError ? (
         <FailureBanner variant="error" title={failureText(orders.error, t.orders.loadFailed)} />
       ) : null}
-      {orders.isSuccess && workable.length === 0 && needle === '' ? (
-        <EmptyList
-          text={
-            orders.isFetching
-              ? t.orders.loading
-              : noStock.length === 0
-                ? t.orders.none
-                : t.orders.noneWorkable
-          }
-        />
+      {orders.isSuccess &&
+      workable.length === 0 &&
+      needle === '' &&
+      !(orders.isFetching && all.length === 0) ? (
+        <EmptyList text={noStock.length === 0 ? t.orders.none : t.orders.noneWorkable} />
       ) : null}
       {workable.length === 0 ? null : <OrderTable orders={workable} onChoose={onChoose} />}
       {noStock.length === 0 ? null : (

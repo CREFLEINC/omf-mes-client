@@ -587,6 +587,28 @@ describe('품목 단위 지시서 피킹', () => {
     expect(seen.filter((text) => text.includes(t.scan.chooseLine))).toEqual([]);
   });
 
+  it('자재를 불러오는 동안 출고할 자재가 없다고 하지 않고 스켈레톤을 보인다', async () => {
+    mount({ items: [PIN], lots: [{ ...PIN_LOT, places: { 21: 900 } }] });
+    const open = await screen.findByRole('button', { name: t.orders.open('PK-7') });
+    const seen: string[] = [];
+    let skeleton = false;
+    const observer = new MutationObserver((records) => {
+      for (const { addedNodes } of records)
+        addedNodes.forEach((node) => seen.push(node.textContent ?? ''));
+      if (screen.queryByRole('status', { name: t.lines.loading }) !== null) {
+        skeleton = true;
+        expect(screen.queryByRole('button', { name: t.submit })).toBeNull();
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    await userEvent.click(open);
+    await rowOf('PIN');
+    observer.disconnect();
+
+    expect(skeleton).toBe(true);
+    expect(seen.filter((text) => text.includes(t.allIssued))).toEqual([]);
+  });
+
   it('재고가 있는데 피킹하지 않은 자재가 있으면 출고 확정 때 한 번 확인한다', async () => {
     const { issues } = mount({
       items: [PIN, { itemId: 33, itemCode: 'TERMINAL', requestedQty: 5000, locationIds: [22] }],

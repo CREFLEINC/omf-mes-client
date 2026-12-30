@@ -10,6 +10,7 @@ import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useIdempotencyKey } from '../../patterns/idempotency';
+import { ListLoading } from '../../patterns/list-loading';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { uomLabelOf, useItemCodes, useUomCodes } from '../../patterns/masters';
 import { useOnlineStatus } from '../../patterns/online-status';
@@ -58,7 +59,7 @@ export const IssueCancelPanel = ({ wholeLot = false, onRepick }: IssueCancelPane
   const scope = useTerminalWarehouseScope();
   const [chosen, setChosen] = useState<GoodsIssue | null>(null);
 
-  if (scope === undefined) return <p role="status">{t.loading}</p>;
+  if (scope === undefined) return <ListLoading label={t.loading} />;
   if (scope === null) return <AlertBanner variant="error" title={t.terminalFailed} />;
   if (scope === 'plant') {
     return (
@@ -103,7 +104,7 @@ const IssueList = ({
         {t.legend}
         {list.length === 0 ? null : <span className="picking-out__count">{list.length}</span>}
       </h2>
-      {issues.isPending ? <p role="status">{t.loading}</p> : null}
+      {issues.isPending ? <ListLoading label={t.loading} /> : null}
       {issues.isError ? (
         <FailureBanner variant="error" title={failureText(issues.error, t.loadFailed)} />
       ) : null}
@@ -312,7 +313,7 @@ const IssueCancelDetail = ({
         ))}
         {issue.bundled === true ? <strong>{t.bundled}</strong> : null}
       </dl>
-      {lines.isPending ? <p role="status">{t.linesLoading}</p> : null}
+      {lines.isPending ? <ListLoading label={t.linesLoading} /> : null}
       {lines.isError ? (
         <FailureBanner variant="error" title={failureText(lines.error, t.linesFailed)} />
       ) : null}
