@@ -1,6 +1,6 @@
 import { messages } from '@omf-mes/i18n';
 
-import { qtyText, type PackageUnit } from '../../patterns/package-qty';
+import { packageText, qtyText, type PackageUnit } from '../../patterns/package-qty';
 import { useLocationItemStock } from './queries';
 
 const t = messages.materialPicking.card;
@@ -28,7 +28,7 @@ export const LocationStockRow = ({
   return (
     <p className="pick-card__progress" data-empty={left === 0}>
       <span>{t.locationStock}</span>
-      <strong>{qtyText(left, uom, unit)}</strong>
+      <strong>{unit === null ? qtyText(left, uom, null) : packageText(left, unit, uom)}</strong>
     </p>
   );
 };

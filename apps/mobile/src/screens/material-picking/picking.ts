@@ -167,7 +167,6 @@ export interface AutoFill {
   entryUnit: EntryUnit;
 }
 
-/** 봉지 스캔 때 수량 칸에 넣을 값 — min(봉지 LOT 재고, 남은 요청)(#2594). 봉지로 딱 떨어지면 봉지 수로 연다. */
 export const autoFillOf = (
   stock: number | null,
   remaining: number,
@@ -178,9 +177,7 @@ export const autoFillOf = (
   if (!(qty > 0)) return null;
   if (unit !== null) {
     const packages = wholePackagesOf(qty, unit);
-    if (packages > 0 && packagesToBase(packages, unit) === qty) {
-      return { qty: String(packages), entryUnit: 'package' };
-    }
+    return packages > 0 ? { qty: String(packages), entryUnit: 'package' } : null;
   }
   return { qty: String(qty), entryUnit: 'base' };
 };

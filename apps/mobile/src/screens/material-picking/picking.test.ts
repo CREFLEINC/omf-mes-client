@@ -806,9 +806,10 @@ describe('봉지 연속 스캔 규칙', () => {
     expect(autoFillOf(100, 400, null)).toEqual({ qty: '100', entryUnit: 'base' });
   });
 
-  it('포장 단위로 나누어떨어지면 봉지 수로, 아니면 낱개로 채운다', () => {
+  it('포장 단위 품목은 온전한 봉지 수만 채운다', () => {
     expect(autoFillOf(1000, 400, BAG)).toEqual({ qty: '4', entryUnit: 'package' });
-    expect(autoFillOf(1000, 250, BAG)).toEqual({ qty: '250', entryUnit: 'base' });
+    expect(autoFillOf(1000, 250, BAG)).toEqual({ qty: '2', entryUnit: 'package' });
+    expect(autoFillOf(50, 400, BAG)).toBeNull();
   });
 
   it('채우지 못한 이유 — 재고가 없으면 noStock, 남은 요청이 없으면 lineDone 이다', () => {

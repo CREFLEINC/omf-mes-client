@@ -29,6 +29,7 @@ import {
   packageUnitOf,
   countedUnitOf,
   progressOf,
+  packageText,
   qtyText,
   wholePackagesOf,
   type EntryUnit,
@@ -184,7 +185,6 @@ export const MaterialPickingScreen = () => {
   const [lineId, setLineId] = useState<number | null>(null);
   const [scanned, setScanned] = useState<string | null>(null);
   const [qty, setQty] = useState('');
-  const [entryUnit, setEntryUnit] = useState<EntryUnit>(PACKAGE_UNIT);
   const [sessionPicks, setSessionPicks] = useState<ReadonlyMap<number, SessionPick>>(new Map());
   const [pickLog, setPickLog] = useState<string | null>(null);
   const [issuedSummary, setIssuedSummary] = useState<
@@ -374,7 +374,7 @@ export const MaterialPickingScreen = () => {
     matchesScannedItem(line, foundLot) &&
     lifecycleNotice === null;
   const packageUnit = lotMatched ? packageUnitOf(foundLot?.package) : null;
-  const byPackage = packageUnit !== null && entryUnit === PACKAGE_UNIT;
+  const byPackage = packageUnit !== null;
   const uoms = useUomCodes(foundLot !== null || targets.length > 0);
   const linePackages = useLinePackages(lines);
   const itemLabels = useItemLabels([
@@ -579,7 +579,6 @@ export const MaterialPickingScreen = () => {
       setPickLog(null);
     }
     setQty('');
-    setEntryUnit(PACKAGE_UNIT);
     setScanned(code);
     setScanSeq((seq) => seq + 1);
   };
@@ -622,7 +621,6 @@ export const MaterialPickingScreen = () => {
 
   useEffect(() => {
     if (lotMatched && packageUnit !== null && qty === '') {
-      setEntryUnit(PACKAGE_UNIT);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- LOT 이 맞았을 때만 돈다
   }, [lotMatched, packageUnit?.qtyPerPackage, scanSeq]);
@@ -649,7 +647,6 @@ export const MaterialPickingScreen = () => {
       packageUnit,
     );
     if (fill === null) return;
-    setEntryUnit(fill.entryUnit);
     setQty(fill.qty);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 스캔 · 재고 도착 때만 돈다
   }, [scanSeq, lotMatched, lotStock.isFetching, stockNow, line?.pickingLineId]);
@@ -764,7 +761,6 @@ export const MaterialPickingScreen = () => {
     setLineId(null);
     setScanned(null);
     setQty('');
-    setEntryUnit(PACKAGE_UNIT);
   });
   useBackStep(orderId !== null && lineId === null && !checking, () => {
     setOrderId(null);
@@ -798,7 +794,6 @@ export const MaterialPickingScreen = () => {
     setLineId(next.pickingLineId);
     setScanned(null);
     setQty('');
-    setEntryUnit(PACKAGE_UNIT);
     scanField.focus({ preventScroll: true });
   };
 
@@ -810,7 +805,6 @@ export const MaterialPickingScreen = () => {
     setLineId(null);
     setScanned(null);
     setQty('');
-    setEntryUnit(PACKAGE_UNIT);
     setPickOutcome(null);
     setPickedLabel(null);
     setPickLog(null);
@@ -835,7 +829,6 @@ export const MaterialPickingScreen = () => {
     setPickOutcome(null);
     setPickedLabel(null);
     setIssueTypeCode(null);
-    setEntryUnit(PACKAGE_UNIT);
     setSessionPicks(new Map());
     setPickLog(null);
     setIssuedSummary([]);
@@ -1332,7 +1325,6 @@ export const MaterialPickingScreen = () => {
       setLineId(null);
       setScanned(null);
       setQty('');
-      setEntryUnit(PACKAGE_UNIT);
       scanField.focus({ preventScroll: true });
       return saved;
     } finally {
@@ -2027,7 +2019,6 @@ export const MaterialPickingScreen = () => {
     );
   const rowUnitOf = (row: ItemRow): PackageUnit | null => {
     if (row.key !== cardRow?.key) return itemPackOf(row);
-    if (entryUnit !== PACKAGE_UNIT) return null;
     return entering ? packageUnit : itemPackOf(row);
   };
   const rowProgressOf = (row: ItemRow): Progress =>
@@ -2281,24 +2272,7 @@ export const MaterialPickingScreen = () => {
       : t.card.pack(cardUnit.unitName, formatPackQty(cardUnit.qtyPerPackage), uomTextOf(cardLine));
 
   const unitSwitch =
-    cardLine !== null && cardUnit !== null ? (
-      <button
-        type="button"
-        className="pick-card__unit-switch"
-        aria-label={
-          entryUnit === PACKAGE_UNIT
-            ? t.pack.enterInBase(baseUom)
-            : t.pack.enterInPackage(cardUnit.unitName)
-        }
-        onClick={() => {
-          setEntryUnit(entryUnit === PACKAGE_UNIT ? BASE_UNIT : PACKAGE_UNIT);
-          if (entering) setQty('');
-        }}
-      >
-        <Icon name="swap_horiz" size={14} />
-        {cardPack}
-      </button>
-    ) : null;
+    cardPack === null ? null : <span className="pick-card__unit-switch">{cardPack}</span>;
 
   return (
     <div
@@ -2414,7 +2388,11 @@ export const MaterialPickingScreen = () => {
               {!entering || stockNow === null ? null : (
                 <span className="pick-card__stock">
                   <span>{t.pack.stockLabel}</span>{' '}
-                  <strong>{qtyText(stockNow, baseUom, packageUnit)}</strong>
+                  <strong>
+                    {packageUnit === null
+                      ? qtyText(stockNow, baseUom, null)
+                      : packageText(stockNow, packageUnit, baseUom)}
+                  </strong>
                 </span>
               )}
             </p>

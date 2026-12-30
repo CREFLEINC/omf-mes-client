@@ -111,13 +111,12 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
   pack: {
     chip: (unit: string, per: string, uom: string) => `${unit} ${per} ${uom}`,
     count: (count: string, unit: string) => `${count} ${unit}`,
-    countWithLoose: (count: string, unit: string, loose: string) => `${count} ${unit} + ${loose}`,
-    looseOnly: (loose: string) => `lẻ ${loose}`,
+    countWithLoose: (count: string, unit: string, loose: string, uom: string) =>
+      `${count} ${unit} + ${loose} ${uom}`.trimEnd(),
+    looseOnly: (loose: string, uom: string) => `lẻ ${loose} ${uom}`.trimEnd(),
     qty: (qty: string, uom: string) => `${qty} ${uom}`.trimEnd(),
     qtyWithPackages: (qty: string, uom: string, packages: string) => `${qty} ${uom} (${packages})`,
     stockLabel: 'Tồn kho LOT',
-    enterInBase: (uom: string) => (uom === '' ? 'Nhập lẻ' : `Nhập theo ${uom}`),
-    enterInPackage: (unit: string) => `Nhập theo ${unit}`,
     perPackage: (unit: string, per: string, uom: string) => `1 ${unit} = ${per} ${uom}`,
     conversion: (packages: string, qty: string, uom: string) => `⇄ ${packages} = ${qty} ${uom}`,
     log: (entered: string, stock: string) => `Lấy hàng ${entered} → tồn kho còn lại ${stock}`,

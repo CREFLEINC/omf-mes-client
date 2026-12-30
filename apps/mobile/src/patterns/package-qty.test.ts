@@ -47,13 +47,13 @@ describe('패키징 환산 · 표기(US6 · FR-033·034)', () => {
     expect(qtyText(700, 'EA', bag())).toBe('700 EA (7 BAG)');
   });
 
-  it('US6-2 낱개가 있으면 「650 EA (6 BAG + 50)」', () => {
-    expect(qtyText(650, 'EA', bag())).toBe('650 EA (6 BAG + 50)');
+  it('US6-2 낱개가 있으면 「650 EA (6 BAG + 50 EA)」', () => {
+    expect(qtyText(650, 'EA', bag())).toBe('650 EA (6 BAG + 50 EA)');
     expect(wholePackagesOf(650, bag())).toBe(6);
   });
 
   it('온전한 봉지가 없으면 「낱개 50」', () => {
-    expect(packageText(50, bag())).toBe('낱개 50');
+    expect(packageText(50, bag(), 'EA')).toBe('낱개 50 EA');
   });
 
   it('US6-3 패키징이 없으면 기본 단위만 — 단위를 고를 패키징도 없다', () => {
