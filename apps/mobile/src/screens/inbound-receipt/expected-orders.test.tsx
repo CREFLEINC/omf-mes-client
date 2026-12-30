@@ -42,8 +42,9 @@ const NAMES: Record<number, { itemCode: string; itemName: string }> = {
   8602: { itemCode: 'SYN-ITEM-02', itemName: '합성 품목 나' },
 };
 
-const lineOf = (itemId: number, remainingQty: number): ExpectedLine =>
+const lineOf = (itemId: number, remainingQty: number, purchaseOrderId = 1): ExpectedLine =>
   ({
+    purchaseOrderId,
     ...NAMES[itemId],
     itemId,
     uomId: 1,
@@ -211,7 +212,7 @@ describe('입하 화면의 입하 예정', () => {
     ]);
   });
 
-  it('발주가 셋 이상이면 건수만 보이고, 누르면 납기가 빠른 순서로 펼쳐진다', async () => {
+  it('발주가 둘 이상이면 건수만 보이고, 누르면 납기가 빠른 순서로 펼쳐진다', async () => {
     const user = userEvent.setup();
     mount({
       overdue: [
@@ -237,13 +238,44 @@ describe('입하 화면의 입하 예정', () => {
         .slice(1)
         .map((row) => [...row.children].map((cell) => cell.textContent)),
     ).toEqual([
-      ['1', '26-11-20', 'SYN-PO-2'],
-      ['2', '26-12-01', 'SYN-PO-3'],
-      ['3', '26-12-05', 'SYN-PO-1'],
+      ['1', '26-11-20', 'SYN-PO-2', ''],
+      ['2', '26-12-01', 'SYN-PO-3', ''],
+      ['3', '26-12-05', 'SYN-PO-1', '1'],
     ]);
 
     await user.click(toggle);
     expect(card).not.toHaveTextContent('SYN-PO-1');
+  });
+
+  it('P/O를 누르면 그 P/O의 품목만 보이고, 다시 누르면 전체로 돌아간다', async () => {
+    const user = userEvent.setup();
+    mount({
+      today: [order(1), order(2)],
+      linePages: [[lineOf(8601, 600, 1), lineOf(8601, 100, 2), lineOf(8602, 50, 2)]],
+    });
+    await openExpected(user);
+    await user.click(await screen.findByRole('button', { name: e.open('합성 공급사 가') }));
+
+    const card = await screen.findByRole('region', { name: '합성 공급사 가' });
+    const items = within(await screen.findByRole('region', { name: e.items }));
+    const rows = () =>
+      items
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => row.textContent);
+    expect(await items.findByRole('row', { name: /SYN-ITEM-01/u })).toHaveTextContent('700EA');
+
+    await user.click(within(card).getByRole('button', { name: new RegExp(e.orderCount(2), 'u') }));
+    expect(within(card).getByRole('row', { name: /SYN-PO-2/u })).toHaveTextContent(/SYN-PO-22$/u);
+
+    await user.click(within(card).getByRole('button', { name: 'SYN-PO-1' }));
+    expect(rows()).toEqual([expect.stringContaining('600EA')]);
+    expect(
+      within(card).getByRole('button', { name: `${e.head.orders} SYN-PO-1` }),
+    ).toBeInTheDocument();
+
+    await user.click(within(card).getByRole('button', { name: 'SYN-PO-1' }));
+    expect(rows()).toHaveLength(2);
   });
 
   it('공급사를 누르면 여러 발주의 남은 품목을 합쳐 보이고, 뒤로 가기는 목록, 입하 화면 순서로 돌아간다', async () => {
@@ -270,7 +302,7 @@ describe('입하 화면의 입하 예정', () => {
     });
     const card = screen.getByRole('region', { name: '합성 공급사 가' });
     expect(card).toHaveTextContent('WH-A');
-    expect(card).toHaveTextContent('SYN-PO-1, SYN-PO-2');
+    expect(card).toHaveTextContent(`${e.head.orders}${e.orderCount(2)}`);
 
     act(() => {
       runBackStep();

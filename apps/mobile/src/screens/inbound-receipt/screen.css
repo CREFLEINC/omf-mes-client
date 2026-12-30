@@ -160,7 +160,7 @@
 }
 
 .receive-expected__orders-box {
-  max-height: 168px;
+  max-height: 206px;
   margin-top: var(--space-2, 8px);
   overflow-y: auto;
   border: 1px solid var(--outline-variant);
@@ -175,14 +175,39 @@
 
 .receive-expected__orders-table th,
 .receive-expected__orders-table td {
-  height: 24px;
-  padding: 0 var(--space-2, 8px);
+  height: 36px;
+  padding: 0 var(--space-1, 4px);
   text-align: center;
+}
+
+.receive-expected__orders-table tbody > tr {
+  position: relative;
+}
+
+.receive-expected__orders-table tr[data-picked] {
+  background: var(--surface-container-high);
+  font-weight: 700;
+}
+
+.receive-expected__order {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+.receive-expected__order::after {
+  position: absolute;
+  inset: 0;
+  content: '';
 }
 
 .receive-expected__orders-table th {
   position: sticky;
+  z-index: 1;
   top: 0;
+  height: 26px;
   background: var(--surface-container);
   color: var(--on-surface-muted);
   font: var(--type-label-sm);
