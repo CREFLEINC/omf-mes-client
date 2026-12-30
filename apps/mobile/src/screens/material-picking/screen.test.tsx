@@ -2781,6 +2781,21 @@ describe('소포장 확인', () => {
     expect(await screen.findByText('소포장 2개를 뺐습니다')).toBeTruthy();
   });
 
+  it('박스의 전체 단추는 그 박스의 소포장을 모두 고르고 다시 누르면 푼다', async () => {
+    const user = userEvent.setup();
+    mount({ lines: [bagLine([bag(1), bag(2)])] });
+    await openCheck(user);
+    await user.click(await screen.findByRole('button', { name: '다른 작업' }));
+    await user.click(await screen.findByRole('button', { name: '소포장 수 고치기' }));
+    await user.click(screen.getByRole('button', { name: '230007-S1 확인 전' }));
+
+    const all = screen.getByRole('button', { name: /전체$/ });
+    await user.click(all);
+    expect(screen.getByRole('button', { name: '소포장 2개 빼기' })).toBeTruthy();
+    await user.click(all);
+    expect(screen.getByRole('button', { name: '소포장 빼기' })).toBeTruthy();
+  });
+
   it('품목의 취소 단추는 고른 LOT 만 그 LOT 의 줄에서 뺀다', async () => {
     const user = userEvent.setup();
     const whole = (n: number, overrides = {}) =>
