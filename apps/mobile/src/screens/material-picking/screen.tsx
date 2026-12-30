@@ -1630,13 +1630,31 @@ export const MaterialPickingScreen = () => {
     />
   );
 
+  const itemPackOf = (row: ItemRow): PackageUnit | null =>
+    itemUnitOf(
+      itemLevel
+        ? { ...row, lines: lines.filter((each) => each.itemId === row.target.itemId) }
+        : row,
+      linePackages,
+    ) ??
+    defaultPackageUnitOf(itemLabels.get(row.target.itemId)?.defaultPackage, (uomId) =>
+      uomLabelOf(uoms.data, uomId),
+    ) ??
+    stockPackages.get(row.target.itemId) ??
+    null;
+  const countedTextOf = (row: ItemRow, qty: number): string => {
+    const counted = progressOf(qty, row.planned, uomTextOf(row.target), itemPackOf(row));
+
+    return t.pack.qty(counted.done, counted.unitName);
+  };
+
   const restDialog = (
     <RestDialog
       open={restBundled !== null}
-      items={restToAsk.map(({ row, qty: left }) => ({
+      items={(restBundled === null ? [] : restToAsk).map(({ row, qty: left }) => ({
         key: row.key,
         itemCode: row.target.itemCode ?? '',
-        qty: t.pack.qty(formatPackQty(left), uomTextOf(row.target)),
+        qty: countedTextOf(row, left),
       }))}
       onKeepPicking={() => {
         setRestBundled(null);
@@ -2070,18 +2088,6 @@ export const MaterialPickingScreen = () => {
   const cardRow =
     cardLine === null ? null : (itemRows.find((row) => row.key === itemKeyOf(cardLine)) ?? null);
   const entering = matched && problem === null;
-  const itemPackOf = (row: ItemRow): PackageUnit | null =>
-    itemUnitOf(
-      itemLevel
-        ? { ...row, lines: lines.filter((each) => each.itemId === row.target.itemId) }
-        : row,
-      linePackages,
-    ) ??
-    defaultPackageUnitOf(itemLabels.get(row.target.itemId)?.defaultPackage, (uomId) =>
-      uomLabelOf(uoms.data, uomId),
-    ) ??
-    stockPackages.get(row.target.itemId) ??
-    null;
   const rowUnitOf = (row: ItemRow): PackageUnit | null => {
     if (row.key !== cardRow?.key) return itemPackOf(row);
     if (entryUnit !== PACKAGE_UNIT) return null;
@@ -2125,7 +2131,7 @@ export const MaterialPickingScreen = () => {
   const padOpen = keypadOpen && line !== null && matched;
 
   const qtyMessage = (): string | undefined => {
-    if (line === null || qty.trim() === '') {
+    if (busy || line === null || qty.trim() === '') {
       return undefined;
     }
 
@@ -2263,7 +2269,7 @@ export const MaterialPickingScreen = () => {
   };
 
   const scanNotice =
-    scanned === null || scannedLot.isFetching
+    busy || scanned === null || scannedLot.isFetching
       ? null
       : (lifecycleNotice ??
         itemScanNotice() ??
@@ -2699,7 +2705,13 @@ export const MaterialPickingScreen = () => {
         open={unpickTargets.length > 0}
         bags={unpickTargets}
         chosen={unpickKeys}
-        uomOf={(uomId) => uomLabelOf(uoms.data, uomId)}
+        qtyOf={(bag) => {
+          const row = itemRows.find((each) => each.target.itemId === bag.line.itemId);
+
+          return row === undefined
+            ? t.pack.qty(formatPackQty(bag.qty), uomLabelOf(uoms.data, bag.line.uomId))
+            : countedTextOf(row, bag.qty);
+        }}
         onToggle={(key) => {
           setUnpickKeys((prev) =>
             prev.has(key)

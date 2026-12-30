@@ -5,7 +5,12 @@ import { messages } from '@omf-mes/i18n';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
+import {
+  createStubFetch,
+  jsonResponse,
+  renderWithProviders,
+  itemTextsResponse,
+} from '../../test/api-harness';
 import { scanLikeDevice } from '../../test/scanner-keys';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { MaterialPickingScreen } from './screen';
@@ -42,6 +47,7 @@ interface Item {
   cartLoadQty?: number;
   noStockQty?: number;
   locationIds?: number[];
+  bagQty?: number;
 }
 
 interface Line {
@@ -90,6 +96,7 @@ const mount = (options: {
   lots?: Lot[];
   orders?: ReturnType<typeof order>[];
   pick?: 'ok' | 'offline' | 'conflict';
+  pickDelayMs?: number;
 }) => {
   const items = options.items ?? [];
   const lots = options.lots ?? [];
@@ -168,6 +175,7 @@ const mount = (options: {
         const body = (await request.json()) as PickBody;
         if (options.pick === 'offline') throw new TypeError('Failed to fetch');
         picks.push(body);
+        await new Promise((resolve) => setTimeout(resolve, options.pickDelayMs ?? 0));
         if (options.pick === 'conflict') {
           return jsonResponse(
             {
@@ -219,7 +227,10 @@ const mount = (options: {
         return jsonResponse({ items: all, page: { ...PAGE, total: all.length } });
       },
     },
-    { match: at('/logistics/picking-orders/7'), respond: () => jsonResponse(detail()) },
+    {
+      match: at('/logistics/picking-orders/7'),
+      respond: () => jsonResponse(detail()),
+    },
     {
       match: at('/trace/lots'),
       respond: (request) => {
@@ -280,8 +291,32 @@ const mount = (options: {
       },
     },
     {
+      match: at('/mdm/item-texts'),
+      respond: (request) =>
+        itemTextsResponse(request, (itemId) => {
+          const item = items.find((each) => each.itemId === itemId);
+          return item?.bagQty === undefined
+            ? undefined
+            : {
+                itemId,
+                itemCode: item.itemCode,
+                itemName: '자재',
+                defaultPackageUomId: 10,
+                defaultPackageCount: 1,
+                defaultProductionLotSize: item.bagQty,
+              };
+        }),
+    },
+    {
       match: at('/mdm/uoms'),
-      respond: () => jsonResponse({ items: [{ uomId: 9, uomCode: 'EA' }], page: PAGE }),
+      respond: () =>
+        jsonResponse({
+          items: [
+            { uomId: 9, uomCode: 'EA' },
+            { uomId: 10, uomCode: 'BAG' },
+          ],
+          page: PAGE,
+        }),
     },
     {
       match: at('/mdm/code-values'),
@@ -459,6 +494,62 @@ describe('품목 단위 지시서 피킹', () => {
     expect(await within(await rowOf('PIN')).findByText('900/1,200')).toBeInTheDocument();
     expect(await screen.findByText(t.lines.queued('900'))).toBeInTheDocument();
     expect(screen.getByRole('button', { name: t.submit })).toBeDisabled();
+  });
+
+  it('피킹하지 않은 자재와 피킹 취소 창의 수량은 목록과 같은 단위로 보인다', async () => {
+    mount({
+      items: [
+        { ...PIN, requestedQty: 900, noStockQty: 0, bagQty: 100 },
+        { itemId: 33, itemCode: 'TERMINAL', requestedQty: 5000, locationIds: [22], bagQty: 1000 },
+        { itemId: 34, itemCode: 'LOOSE', requestedQty: 5500, locationIds: [22], bagQty: 1000 },
+      ],
+      lots: [{ ...PIN_LOT, places: { 21: 900 } }],
+    });
+    await openOrder();
+    await waitFor(async () => expect(await rowOf('TERMINAL')).toHaveTextContent('0/5 BAG'));
+    expect(await rowOf('LOOSE')).toHaveTextContent('0/5,500 EA');
+    scanLikeDevice('LOT-PIN');
+    await userEvent.click(await recordButton());
+
+    const submit = await screen.findByRole('button', { name: t.submit });
+    await waitFor(() => expect(submit).toBeEnabled());
+    await userEvent.click(submit);
+    const dialog = await screen.findByRole('dialog', { name: t.rest.title });
+    expect(within(dialog).getByText('5 BAG')).toBeInTheDocument();
+    expect(within(dialog).getByText('5,500 EA')).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: t.rest.keepPicking }));
+
+    await userEvent.click(
+      within(await rowOf('PIN')).getByRole('button', { name: t.unpick.open('PIN 자재') }),
+    );
+    expect(
+      within(await screen.findByRole('dialog', { name: t.unpick.title })).getByText('9 BAG'),
+    ).toBeInTheDocument();
+  });
+
+  it('요청의 절반 넘게 기록해도 저장하는 동안 수량 오류를 보이지 않는다', async () => {
+    const { picks } = mount({
+      items: [{ ...PIN, requestedQty: 1200, noStockQty: 0 }],
+      lots: [{ ...PIN_LOT, places: { 21: 900 } }],
+      pickDelayMs: 50,
+    });
+    await openOrder();
+    await rowOf('PIN');
+    scanLikeDevice('LOT-PIN');
+    await screen.findByDisplayValue('900');
+    const record = await recordButton();
+    const alerts: string[] = [];
+    const observer = new MutationObserver(() => {
+      alerts.push(...screen.queryAllByRole('alert').map((each) => each.textContent));
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    await userEvent.click(record);
+    await waitFor(async () => expect(await rowOf('PIN')).toHaveTextContent('900/1,200'));
+    await waitFor(() => expect(screen.queryByDisplayValue('900')).not.toBeInTheDocument());
+    observer.disconnect();
+
+    expect(picks).toHaveLength(1);
+    expect(alerts.filter((text) => text !== '')).toEqual([]);
   });
 
   it('재고가 있는데 피킹하지 않은 자재가 있으면 출고 확정 때 한 번 확인한다', async () => {

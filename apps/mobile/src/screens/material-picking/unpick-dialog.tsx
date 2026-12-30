@@ -4,7 +4,6 @@ import { messages } from '@omf-mes/i18n';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { listLotNos } from '../../patterns/lot-short-no';
 import { LotUnit, useLotUnits } from '../../patterns/lot-unit';
-import { formatPackQty } from '../../patterns/package-qty';
 import type { Bag } from './bags';
 import '../../patterns/list-box.css';
 
@@ -14,7 +13,7 @@ interface UnpickDialogProps {
   open: boolean;
   bags: readonly Bag[];
   chosen: ReadonlySet<string>;
-  uomOf: (uomId: number) => string;
+  qtyOf: (bag: Bag) => string;
   onToggle: (key: string) => void;
   onCancel: () => void;
   onProceed: (bags: Bag[]) => void;
@@ -24,7 +23,7 @@ export const UnpickDialog = ({
   open,
   bags,
   chosen,
-  uomOf,
+  qtyOf,
   onToggle,
   onCancel,
   onProceed,
@@ -66,7 +65,7 @@ export const UnpickDialog = ({
               {shorts.get(bag.lot.lotNo) ?? bag.lot.lotNo}
               <LotUnit after unit={unitOf({ lotNo: bag.lot.lotNo, itemId: bag.line.itemId })} />
             </span>
-            <strong>{t.pack.qty(formatPackQty(bag.qty), uomOf(bag.line.uomId))}</strong>
+            <strong>{qtyOf(bag)}</strong>
           </button>
         ))}
       </div>
