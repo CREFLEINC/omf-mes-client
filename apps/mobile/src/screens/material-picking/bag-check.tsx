@@ -1,4 +1,5 @@
 import { messages } from '@omf-mes/i18n';
+import { useEffect, useRef } from 'react';
 
 import { locationNameOrCode } from '../../patterns/location-label';
 import { lotTail } from '../../patterns/lot-short-no';
@@ -25,6 +26,20 @@ interface BagCheckProps {
 }
 
 export const BagCheck = ({ groups, scanned, fixing, chosen, uomOf, onChoose }: BagCheckProps) => {
+  const section = useRef<HTMLElement>(null);
+  const seen = useRef(scanned);
+
+  useEffect(() => {
+    const added = [...scanned].find((key) => !seen.current.has(key));
+    seen.current = scanned;
+    if (added === undefined) return;
+
+    const chips = section.current?.querySelectorAll<HTMLElement>('[data-bag]') ?? [];
+    [...chips]
+      .find((chip) => chip.dataset.bag === added)
+      ?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+  }, [scanned]);
+
   const total = groups.reduce((sum, group) => sum + group.bags.length, 0);
   const done = groups.reduce(
     (sum, group) => sum + group.bags.filter((bag) => scanned.has(bag.key)).length,
@@ -41,7 +56,7 @@ export const BagCheck = ({ groups, scanned, fixing, chosen, uomOf, onChoose }: B
   );
 
   return (
-    <section className="bag-check" aria-label={t.legend}>
+    <section ref={section} className="bag-check" aria-label={t.legend}>
       <p className="bag-check__head">
         <strong>{t.title}</strong>
         <span className="bag-check__progress">{t.progress(done, total)}</span>
@@ -97,6 +112,7 @@ export const BagCheck = ({ groups, scanned, fixing, chosen, uomOf, onChoose }: B
                     key={bag.key}
                     type="button"
                     className="bag-chip"
+                    data-bag={bag.key}
                     data-state={isScanned ? 'scanned' : isChosen ? 'chosen' : 'waiting'}
                     data-full-lot={bag.lot.lotNo}
                     aria-label={t.chip(tail, isScanned)}

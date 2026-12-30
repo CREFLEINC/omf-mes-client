@@ -2816,7 +2816,30 @@ describe('소포장 확인', () => {
     expect(mounted.issues).toHaveLength(0);
   });
 
-  it('다 채운 품목을 누르면 피킹한 LOT 과 수량을 보이고 다시 누르면 접는다', async () => {
+  it.each([
+    [2, 2, null],
+    [3, 1, t.lines.morePlaces(2)],
+  ])('위치가 %i곳이면 정해진 줄만 보인다', async (count, names, more) => {
+    const user = userEvent.setup();
+    mount({
+      lines: ['A-01', 'B-02', 'C-03'].slice(0, count).map((locationCode, index) =>
+        line({
+          pickingLineId: 41 + index,
+          lineNo: 1 + index,
+          lotId: 4 + index,
+          locationId: 21 + index,
+          locationCode,
+        }),
+      ),
+    });
+    await user.click(await screen.findByRole('button', { name: /PK-2026-000077/ }));
+    const cell = (await screen.findByRole('table')).querySelector('.pick-table__at-name');
+
+    expect(cell?.querySelectorAll(':scope > :not(small)')).toHaveLength(names);
+    expect(cell?.querySelector('small')?.textContent ?? null).toBe(more);
+  });
+
+  it('다 채운 품목을 누르면 피킹한 LOT 과 수량을 보이고 닫을 수 있다', async () => {
     const user = userEvent.setup();
     mount({
       lines: [
@@ -2827,15 +2850,16 @@ describe('소포장 확인', () => {
       ],
     });
     await user.click(await screen.findByRole('button', { name: /PK-2026-000077/ }));
-    const item = await screen.findByRole('button', { name: /ABC-123/, expanded: false });
+    const lots = await screen.findByRole('button', { name: t.lines.lots(2) });
     expect(screen.queryByText('BAG-1')).toBeNull();
 
-    await user.click(item);
-    expect(screen.getByText('BAG-1').closest('tr')).toHaveTextContent(/50$/);
-    expect(screen.getByText('BAG-2').closest('tr')).toHaveTextContent(/25$/);
+    await user.click(lots);
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('BAG-1').closest('li')).toHaveTextContent(/50$/);
+    expect(within(dialog).getByText('BAG-2').closest('li')).toHaveTextContent(/25$/);
 
-    await user.click(item);
-    expect(screen.queryByText('BAG-1')).toBeNull();
+    await user.click(within(dialog).getByRole('button'));
+    await waitFor(() => expect(screen.queryByText('BAG-1')).toBeNull());
   });
 
   it('피킹 취소 창은 긴 LOT 번호를 라벨의 짧은 번호로 보이고 번호 전체를 함께 둔다', async () => {

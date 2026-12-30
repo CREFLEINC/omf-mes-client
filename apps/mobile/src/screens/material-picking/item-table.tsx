@@ -1,7 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { Fragment, useState, type Ref } from 'react';
 
-import { Icon } from '@crefle/web-ui';
+import { Dialog, Icon } from '@crefle/web-ui';
 import { FitName } from '../../patterns/fit-name';
 import { type Progress } from '../../patterns/package-qty';
 import { ProgressText } from '../../patterns/work-card';
@@ -11,7 +11,7 @@ import type { PickTarget } from './picking';
 import '../../patterns/list-box.css';
 
 const t = messages.materialPicking;
-export const MAX_PLACE_LINES = 1;
+export const MAX_PLACE_LINES = 2;
 
 interface RowLot {
   key: string;
@@ -53,6 +53,8 @@ export const ItemTable = ({
   onCancel,
 }: ItemTableProps) => {
   const [openedKey, setOpenedKey] = useState<string | null>(null);
+  const openedRow = rows.find((row) => row.key === openedKey);
+  const openedLots = openedRow === undefined ? [] : lotsOf(openedRow);
   const done = rows.filter((row) => row.state === 'done').length;
   const hasCancel = rows.some((row) => lotsOf(row).length > 0);
   const held = rows.filter((row) => row.state === 'held').length;
@@ -85,14 +87,13 @@ export const ItemTable = ({
               const { target } = row;
               const choosable = row.state !== 'done' && !busy;
               const current = row.lines.some((line) => line.pickingLineId === currentLineId);
-              const [firstPlace] = row.locationIds;
-              const hiddenPlaces = row.locationIds.length - MAX_PLACE_LINES;
+              const crowded = row.locationIds.length > MAX_PLACE_LINES;
+              const shownPlaces = row.locationIds.slice(0, crowded ? 1 : MAX_PLACE_LINES);
               const lots = lotsOf(row);
-              const opened = lots.length > 0 && row.key === openedKey;
               const issued = issuedOf(row);
               const press = () => {
-                setOpenedKey(opened ? null : row.key);
                 if (choosable) onChoose(target);
+                else if (lots.length > 0) setOpenedKey(row.key);
               };
 
               return (
@@ -106,11 +107,18 @@ export const ItemTable = ({
                     onClick={press}
                   >
                     <td className="pick-table__place">
-                      {firstPlace === undefined ? null : (
+                      {shownPlaces.length === 0 ? null : (
                         <span className="pick-table__at-name">
-                          <FitName text={placeOf(row, firstPlace)} min={11} lines={1} />
-                          {hiddenPlaces > 0 ? (
-                            <small>{t.lines.morePlaces(hiddenPlaces)}</small>
+                          {shownPlaces.map((locationId) => (
+                            <FitName
+                              key={locationId}
+                              text={placeOf(row, locationId)}
+                              min={11}
+                              lines={1}
+                            />
+                          ))}
+                          {crowded ? (
+                            <small>{t.lines.morePlaces(row.locationIds.length - 1)}</small>
                           ) : null}
                         </span>
                       )}
@@ -121,7 +129,6 @@ export const ItemTable = ({
                         className="pick-table__open"
                         aria-label={t.lines.open(labelOf(target))}
                         aria-pressed={current}
-                        aria-expanded={lots.length === 0 ? undefined : opened}
                         disabled={!choosable && lots.length === 0}
                         onClick={(event) => {
                           event.stopPropagation();
@@ -151,10 +158,17 @@ export const ItemTable = ({
                         <ProgressText progress={progressOf(row)} />
                       )}
                       {lots.length === 0 ? null : (
-                        <span className="pick-table__lots">
+                        <button
+                          type="button"
+                          className="pick-table__lots"
+                          aria-haspopup="dialog"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setOpenedKey(row.key);
+                          }}
+                        >
                           {t.lines.lots(lots.length)}
-                          <Icon name={opened ? 'expand_less' : 'expand_more'} size={14} />
-                        </span>
+                        </button>
                       )}
                     </td>
                     <td className="pick-table__cancel">
@@ -181,22 +195,30 @@ export const ItemTable = ({
                       </td>
                     </tr>
                   )}
-                  {!opened
-                    ? null
-                    : lots.map((lot) => (
-                        <tr key={lot.key} className="pick-table__lot-row">
-                          <td colSpan={4}>
-                            <span data-full-lot={lot.lotNo}>{lot.lotNo}</span>
-                            <strong>{lot.qty}</strong>
-                          </td>
-                        </tr>
-                      ))}
                 </Fragment>
               );
             })}
           </tbody>
         </table>
       </div>
+      <Dialog
+        open={openedLots.length > 0}
+        onClose={() => {
+          setOpenedKey(null);
+        }}
+        title={`${openedRow?.target.itemCode ?? ''} ${t.lines.lots(openedLots.length)}`}
+        size="sm"
+        className="lot-sheet"
+      >
+        <ul className="lot-sheet__list">
+          {openedLots.map((lot) => (
+            <li key={lot.key}>
+              <span data-full-lot={lot.lotNo}>{lot.lotNo}</span>
+              <strong>{lot.qty}</strong>
+            </li>
+          ))}
+        </ul>
+      </Dialog>
     </>
   );
 };

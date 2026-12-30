@@ -686,22 +686,19 @@
 
 .pick-table__at-name {
   display: flex;
+  flex-direction: column;
   max-width: 84px;
-  align-items: baseline;
-  gap: 4px;
   font-size: 12px;
-  line-height: 20px;
+  line-height: 16px;
 }
 
-.pick-table__at-name > :first-child {
-  min-width: 0;
+.pick-table__at-name > * {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .pick-table__at-name > small {
-  flex: none;
   color: var(--on-surface-muted);
   font-size: 11px;
 }
@@ -719,36 +716,6 @@
 .pick-table--items td.pick-table__num small {
   margin: 0;
   font-size: 12px;
-}
-
-.pick-table__lots {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  color: var(--on-surface-muted);
-  font-size: 12px;
-  line-height: 16px;
-}
-
-.pick-table--items .pick-table__lot-row > td {
-  height: auto;
-  padding: 6px 10px;
-  background: var(--surface);
-  color: var(--on-surface-variant);
-  font-size: 12px;
-  line-height: 16px;
-  white-space: normal;
-}
-
-.pick-table__lot-row span {
-  overflow-wrap: anywhere;
-}
-
-.pick-table__lot-row strong {
-  float: inline-end;
-  color: var(--on-surface);
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
 }
 
 .pick-table--items td.pick-table__cancel {
@@ -1175,14 +1142,45 @@
 }
 
 .pick-table--items .pick-table__lots {
+  display: block;
   width: fit-content;
   margin-block-start: 4px;
   margin-inline-start: auto;
   border: 1px solid var(--outline);
   border-radius: 6px;
-  padding: 3px 4px 3px 8px;
+  padding: 3px 8px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  cursor: pointer;
   background: var(--surface);
   color: var(--on-surface);
   font-weight: 700;
   white-space: nowrap;
+}
+
+.lot-sheet__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lot-sheet__list li {
+  display: flex;
+  gap: var(--space-2, 8px);
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--surface-container-high);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.lot-sheet__list span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lot-sheet__list strong {
+  flex: none;
+  font-variant-numeric: tabular-nums;
 }
