@@ -117,6 +117,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
       `${count} ${unit} + ${loose} ${uom}`.trimEnd(),
     looseOnly: (loose: string, uom: string) => `lẻ ${loose} ${uom}`.trimEnd(),
     qty: (qty: string, uom: string) => `${qty} ${uom}`.trimEnd(),
+    packagesWithQty: (packages: string, qty: string, uom: string) => `${packages} (${qty} ${uom})`,
     qtyWithPackages: (qty: string, uom: string, packages: string) => `${qty} ${uom} (${packages})`,
     stockLabel: 'Tồn BOX này',
     enterInBase: (uom: string) => (uom === '' ? 'Nhập lẻ' : `Nhập theo ${uom}`),

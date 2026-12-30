@@ -1301,7 +1301,13 @@ export const MaterialPickingScreen = () => {
       const left =
         stockNow === null || entry === null
           ? null
-          : qtyText(stockNow - entry.baseQty, baseUom, packageUnit);
+          : packageUnit === null
+            ? qtyText(stockNow - entry.baseQty, baseUom, null)
+            : t.pack.packagesWithQty(
+                packageText(stockNow - entry.baseQty, packageUnit, baseUom),
+                formatPackQty(stockNow - entry.baseQty),
+                baseUom,
+              );
       // A queued split has no authoritative line ID yet. Do not attach local totals to its source.
       if (queuedPick && alternative) {
         setScanned(null);
@@ -1897,6 +1903,22 @@ export const MaterialPickingScreen = () => {
             fixing={fixing}
             chosen={chosenBags}
             uomOf={(uomId) => uomLabelOf(uoms.data, uomId)}
+            leftOf={(line) => {
+              const qty = line.lotRemainingQty;
+              if (qty === undefined) return null;
+
+              const uom = uomLabelOf(uoms.data, line.uomId);
+              const unit =
+                linePackages.get(line.pickingLineId) ??
+                stockPackages.get(line.itemId) ??
+                defaultPackageUnitOf(itemLabels.get(line.itemId)?.defaultPackage, (uomId) =>
+                  uomLabelOf(uoms.data, uomId),
+                );
+
+              return unit === null
+                ? t.pack.qty(formatPackQty(qty), uom)
+                : t.pack.packagesWithQty(packageText(qty, unit, uom), formatPackQty(qty), uom);
+            }}
             onChoose={(key) => {
               setChosenBags((prev) => {
                 const next = new Set(prev);

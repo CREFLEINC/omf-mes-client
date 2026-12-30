@@ -113,6 +113,7 @@ export const materialPicking = {
       `${count} ${unit} + ${loose} ${uom}`.trimEnd(),
     looseOnly: (loose: string, uom: string) => `낱개 ${loose} ${uom}`.trimEnd(),
     qty: (qty: string, uom: string) => `${qty} ${uom}`.trimEnd(),
+    packagesWithQty: (packages: string, qty: string, uom: string) => `${packages} (${qty} ${uom})`,
     qtyWithPackages: (qty: string, uom: string, packages: string) => `${qty} ${uom} (${packages})`,
     stockLabel: '이 BOX 재고',
     enterInBase: (uom: string) => (uom === '' ? '낱개로 입력' : `낱개(${uom})로 입력`),

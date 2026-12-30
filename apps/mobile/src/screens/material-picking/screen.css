@@ -548,10 +548,31 @@
 
 .bag-check__item {
   display: flex;
-  justify-content: space-between;
+  align-items: baseline;
   gap: var(--space-2, 8px);
   color: var(--on-surface-muted);
   font: var(--type-body-sm);
+}
+
+.bag-check__item > span {
+  white-space: nowrap;
+}
+
+.bag-check__left {
+  text-align: end;
+  color: var(--on-surface-muted);
+  font: var(--type-body-sm);
+}
+
+.bag-check__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bag-check__count {
+  flex: none;
 }
 
 .bag-check__chips {

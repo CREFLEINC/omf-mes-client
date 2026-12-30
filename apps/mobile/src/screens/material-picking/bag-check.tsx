@@ -1,10 +1,8 @@
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef } from 'react';
 
-import { locationNameOrCode } from '../../patterns/location-label';
 import { lotTail } from '../../patterns/lot-short-no';
 import { LotUnit, useLotUnits } from '../../patterns/lot-unit';
-import { formatPackQty } from '../../patterns/package-qty';
 import type { BagGroup, PickedLot } from './bags';
 
 const t = messages.materialPicking.bags;
@@ -22,10 +20,19 @@ interface BagCheckProps {
   fixing: boolean;
   chosen: ReadonlySet<string>;
   uomOf: (uomId: number) => string;
+  leftOf: (line: BagGroup['line']) => string | null;
   onChoose: (key: string) => void;
 }
 
-export const BagCheck = ({ groups, scanned, fixing, chosen, uomOf, onChoose }: BagCheckProps) => {
+export const BagCheck = ({
+  groups,
+  scanned,
+  fixing,
+  chosen,
+  uomOf,
+  leftOf,
+  onChoose,
+}: BagCheckProps) => {
   const section = useRef<HTMLElement>(null);
   const seen = useRef(scanned);
 
@@ -66,23 +73,13 @@ export const BagCheck = ({ groups, scanned, fixing, chosen, uomOf, onChoose }: B
         const first = group.bags[0];
         const box = first?.lot.splitFromLot?.lotNo ?? first?.lot.lotNo ?? '';
         const boxUnit = unitOf({ lotNo: box, itemId: group.line.itemId });
+        const left = leftOf(group.line);
         const groupDone = group.bags.filter((bag) => scanned.has(bag.key)).length;
 
         return (
           <div key={group.line.pickingLineId} className="bag-check__group">
             <p className="bag-check__group-head">
-              <strong>
-                {first === undefined
-                  ? ''
-                  : locationNameOrCode({
-                      locationCode: first.lot.locationCode,
-                      aliasName: first.lot.locationAliasName,
-                    })}
-              </strong>
-              <span className="bag-check__box" data-full-lot={box}>
-                {lotTail(box)}
-              </span>
-              <LotUnit unit={boxUnit} />
+              <strong className="bag-check__name">{group.line.itemName ?? ''}</strong>
               <span
                 className="bag-check__count"
                 data-done={groupDone === group.bags.length ? 'true' : undefined}
@@ -92,14 +89,10 @@ export const BagCheck = ({ groups, scanned, fixing, chosen, uomOf, onChoose }: B
             </p>
             <p className="bag-check__item">
               <span>{group.line.itemCode ?? ''}</span>
-              {group.line.lotRemainingQty === undefined ? null : (
-                <span>
-                  {t.leftIn(
-                    messages.materialUnit.source[boxUnit ?? 'lot'],
-                    `${formatPackQty(group.line.lotRemainingQty)} ${uomOf(group.line.uomId)}`,
-                  )}
-                </span>
-              )}
+              <span className="bag-check__box" data-full-lot={box}>
+                {lotTail(box)}
+              </span>
+              <LotUnit unit={boxUnit} />
             </p>
             <div className="bag-check__chips">
               {group.bags.map((bag) => {
@@ -127,6 +120,11 @@ export const BagCheck = ({ groups, scanned, fixing, chosen, uomOf, onChoose }: B
                 );
               })}
             </div>
+            {left === null ? null : (
+              <p className="bag-check__left">
+                {t.leftIn(messages.materialUnit.source[boxUnit ?? 'lot'], left)}
+              </p>
+            )}
           </div>
         );
       })}
