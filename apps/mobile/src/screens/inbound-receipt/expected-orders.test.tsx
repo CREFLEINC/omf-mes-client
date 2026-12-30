@@ -233,8 +233,9 @@ describe('입하 화면의 입하 예정', () => {
       expectedReceiptDateFrom: plantToday(),
       expectedReceiptDateTo: plantToday(),
     });
-    expect(screen.getByRole('group')).toHaveTextContent('WH-A');
-    expect(items.getByText(e.orders('SYN-PO-1, SYN-PO-2'))).toBeInTheDocument();
+    const card = screen.getByRole('region', { name: '합성 공급사 가' });
+    expect(card).toHaveTextContent('WH-A');
+    expect(card).toHaveTextContent('SYN-PO-1, SYN-PO-2');
 
     act(() => {
       runBackStep();

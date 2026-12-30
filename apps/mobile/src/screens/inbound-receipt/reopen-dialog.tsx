@@ -49,7 +49,7 @@ const LotFacts = ({ lot }: { lot: InboundLot }) => (
     <dd>{lot.supplierName}</dd>
     <dt>{t.lots.fields.received}</dt>
     <dd>{t.lots.summary(lot.lotCount, qtyText(lot.receivedQty, lot.uomCode))}</dd>
-    <dt>{t.tally.columns.closedAt}</dt>
+    <dt>{t.reopen.closedAt}</dt>
     <dd>{lot.receivedClosedAt === null ? '' : plantDateTime(lot.receivedClosedAt)}</dd>
   </dl>
 );

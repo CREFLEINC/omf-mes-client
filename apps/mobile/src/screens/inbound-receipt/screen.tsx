@@ -56,6 +56,7 @@ import {
   queuedLotNoOf,
   registeredInOf,
   fullyReceivedOrderOf,
+  isNotBoxLabel,
   rejectionCodeOf,
   registeredLotIdOf,
   serverMessageOf,
@@ -266,7 +267,7 @@ export const InboundReceiptScreen = () => {
         body: where === null ? null : t.reject.alreadyReceivedIn(where.receiving),
       };
     }
-    if (code === 'NOT_MATERIAL_LOT') {
+    if (isNotBoxLabel(lotNo, error)) {
       return { ...base, reason: t.reject.notMaterialLot, body: null };
     }
     if (code === 'PURCHASE_ORDER_FULLY_RECEIVED') {
@@ -622,23 +623,24 @@ export const InboundReceiptScreen = () => {
             </FailureBanner>
           )}
 
-          {plantId === null ? null : (
-            <button
-              type="button"
-              className="receive__expected"
-              onClick={() => {
-                setNotice(null);
-                setFailure(null);
-                setExpectedOpen(true);
-              }}
-            >
-              {t.expected.title}
-              <Icon name="chevron_right" size={20} />
-            </button>
-          )}
-
           <ReceiptTally
             board={board}
+            expectedEntry={
+              plantId === null ? null : (
+                <button
+                  type="button"
+                  className="receive__expected"
+                  aria-label={t.expected.title}
+                  onClick={() => {
+                    setNotice(null);
+                    setFailure(null);
+                    setExpectedOpen(true);
+                  }}
+                >
+                  <Icon name="format_list_bulleted" size={24} />
+                </button>
+              )
+            }
             doneOpen={doneOpen}
             onDoneOpen={setDoneOpen}
             currentId={line?.kind === 'ok' ? line.inboundLotId : null}
