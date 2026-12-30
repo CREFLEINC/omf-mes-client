@@ -1,6 +1,7 @@
 import { shortageDay } from '@omf-mes/api-client';
+import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 import { useBackStep } from '../../patterns/back-step';
 import { Button } from '../../patterns/button';
@@ -16,7 +17,13 @@ import { plantToday } from '../../patterns/plant-time';
 import { useRevealedRows } from '../../patterns/reveal-rows';
 import { StickyListHead } from '../../patterns/sticky-list-head';
 import { rowNumberStyle } from '../../patterns/row-number';
-import { dueRangeOf, remainingItemsOf, warehouseCodesOf, type ExpectedSupplier } from './expected';
+import {
+  dueRangeOf,
+  remainingItemsOf,
+  warehouseCodesOf,
+  type ExpectedOrderNo,
+  type ExpectedSupplier,
+} from './expected';
 import { qtyNumber } from './lot-format';
 import { useExpectedLines, useExpectedSuppliers, type ExpectedDue } from './queries';
 import '../../patterns/list-box.css';
@@ -25,6 +32,82 @@ import '../../patterns/pda-table.css';
 
 const t = messages.inboundReceipt.expected;
 const retryLabel = messages.inboundReceipt.tally.retry;
+
+const ORDER_NOS_SHOWN = 2;
+
+const OrderTable = ({ id, orders }: { id: string; orders: readonly ExpectedOrderNo[] }) => (
+  <div id={id} className="receive-expected__orders-box">
+    <table className="receive-expected__orders-table" aria-label={t.head.orders}>
+      <thead>
+        <tr>
+          <th scope="col">{t.head.due}</th>
+          <th scope="col">{t.head.orders}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {orders.map((order) => (
+          <tr key={order.purchaseOrderId}>
+            <td>{order.due?.slice(2)}</td>
+            <td>{order.purchaseOrderNo}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+);
+
+const SupplierCard = ({
+  supplier,
+  warehouses,
+}: {
+  supplier: ExpectedSupplier;
+  warehouses: readonly string[];
+}) => {
+  const [open, setOpen] = useState(false);
+  const listId = useId();
+  const { orders } = supplier;
+
+  return (
+    <section className="list-box receive-expected__card" aria-label={supplier.supplierName}>
+      <p className="receive-expected__head">{supplier.supplierName}</p>
+      <dl>
+        <div>
+          <dt>{t.head.due}</dt>
+          <dd>{dueRangeOf(supplier.dues).join(' ')}</dd>
+        </div>
+        {warehouses.length === 0 ? null : (
+          <div>
+            <dt>{t.head.warehouse}</dt>
+            <dd>{warehouses.join(', ')}</dd>
+          </div>
+        )}
+        <div>
+          <dt>{t.head.orders}</dt>
+          <dd>
+            {orders.length <= ORDER_NOS_SHOWN ? (
+              orders.map((order) => order.purchaseOrderNo).join(', ')
+            ) : (
+              <button
+                type="button"
+                className="receive-expected__orders"
+                aria-expanded={open}
+                aria-controls={open ? listId : undefined}
+                aria-label={`${t.head.orders} ${t.orderCount(orders.length)}`}
+                onClick={() => {
+                  setOpen(!open);
+                }}
+              >
+                {t.orderCount(orders.length)}
+                <Icon name={open ? 'expand_less' : 'expand_more'} size={18} />
+              </button>
+            )}
+          </dd>
+        </div>
+      </dl>
+      {open ? <OrderTable id={listId} orders={orders} /> : null}
+    </section>
+  );
+};
 
 const SupplierTable = ({
   suppliers,
@@ -155,28 +238,10 @@ const SupplierItems = ({
   const items = matchingItemsOf(all, term ?? '');
   const { revealed, tailRef } = useRevealedRows(items, term ?? '');
   const warehouses = warehouseCodesOf(lines.data ?? []);
-  const facts = [
-    { label: t.head.due, value: dueRangeOf(supplier.dues).join(' ') },
-    ...(warehouses.length === 0 ? [] : [{ label: t.head.warehouse, value: warehouses.join(', ') }]),
-    {
-      label: t.head.orders,
-      value: supplier.orders.map((order) => order.purchaseOrderNo).join(', '),
-    },
-  ];
 
   return (
     <>
-      <section className="list-box receive-expected__card" aria-label={supplier.supplierName}>
-        <p className="receive-expected__head">{supplier.supplierName}</p>
-        <dl>
-          {facts.map((fact) => (
-            <div key={fact.label}>
-              <dt>{fact.label}</dt>
-              <dd>{fact.value}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+      <SupplierCard supplier={supplier} warehouses={warehouses} />
       <section className="receive-expected__part" aria-label={t.items}>
         <StickyListHead term={term}>
           <div className="item-filter__title">

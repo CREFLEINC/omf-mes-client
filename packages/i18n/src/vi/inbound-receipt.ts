@@ -79,6 +79,7 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
       remaining: 'Còn lại',
     },
     head: { due: 'Hạn giao', warehouse: 'Kho', orders: 'P/O' },
+    orderCount: (count: number) => `${String(count)} đơn`,
     items: 'Mặt hàng cần nhập',
     itemsLoading: 'Đang tải mặt hàng cần nhập',
     itemsLoadFailed: 'Không tải được mặt hàng cần nhập',

@@ -76,6 +76,7 @@ export const inboundReceipt = {
       remaining: '잔량',
     },
     head: { due: '납기', warehouse: '창고', orders: 'P/O' },
+    orderCount: (count: number) => `${String(count)}건`,
     items: '입하할 품목',
     itemsLoading: '입하할 품목을 불러오는 중입니다',
     itemsLoadFailed: '입하할 품목을 불러오지 못했습니다',
