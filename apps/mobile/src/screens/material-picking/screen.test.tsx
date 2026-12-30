@@ -3306,3 +3306,21 @@ describe('봉지 연속 스캔(#2594)', () => {
     });
   });
 });
+
+describe('피킹 요청 목록', () => {
+  it('일부 나간 요청은 남은 수량을 보이고, 필터로 좁힌다', async () => {
+    const user = userEvent.setup();
+    mount({
+      orders: [order({ requestedQty: 100, uomCode: 'EA', pickedLotCount: 1 })],
+      lines: [line({ pickedQty: 50, issuedQty: 30 })],
+    });
+
+    expect(await screen.findByText('70')).toBeTruthy();
+    expect(screen.getByText('요청 100')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: '필터' }));
+    await user.type(screen.getByRole('searchbox'), '없는 품목');
+
+    expect(screen.queryByText('70')).toBeNull();
+  });
+});

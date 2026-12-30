@@ -25,7 +25,9 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     destinationOffline: 'Không xác nhận được kho đến. Hãy kiểm tra kết nối.',
     destinationUnknown:
       'Không xác nhận được kho đến. Không phải do kết nối, hãy báo người phụ trách.',
-    columns: { no: 'No', item: 'Mặt hàng', to: 'Nơi đến', qty: 'SL yêu cầu' },
+    columns: { no: 'No', item: 'Mặt hàng', to: 'Nơi đến', qty: 'SL còn lại' },
+    search: 'Tìm mã hàng, nơi đến',
+    requested: (qty: string) => `Yêu cầu ${qty}`,
     moreItems: (count: number) => `+${String(count)} mã`,
     noDay: 'Chưa có ngày',
     groupCount: (count: number) => `${String(count)} phiếu`,
@@ -193,6 +195,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     },
   },
   saveFailed: 'Không lưu được trên máy này. Hãy kiểm tra dung lượng rồi thử lại.',
+  nothingNewlyPicked: 'Chưa lấy thêm vật tư. Vui lòng quét và lấy vật tư.',
   allIssued: 'Lệnh này không còn gì để xuất kho.',
   allPickedNoStock: 'Vật tư còn lại đã hết tồn kho.',
   issueQueued: 'Việc xuất kho của lệnh này đã đang chờ gửi. Sẽ gửi khi có kết nối.',
@@ -340,7 +343,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     unknown: 'Chưa xác nhận được đã xuất hay chưa. Hãy kết nối rồi nhấn lại.',
   },
   issueCancel: {
-    open: 'Hủy xuất kho',
+    open: 'Lịch sử xuất kho',
     legend: 'Phiếu xuất có thể hủy',
     loading: 'Đang tải danh sách xuất kho',
     loadFailed: 'Không xác nhận được danh sách xuất kho. Hãy kiểm tra kết nối.',

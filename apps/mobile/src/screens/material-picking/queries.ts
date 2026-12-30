@@ -1,5 +1,5 @@
 import { readEveryPage } from '@omf-mes/api-client';
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
@@ -53,6 +53,21 @@ export interface PickingOrderDetail {
   items: PickingItem[];
 }
 
+const readPickingOrder = async (
+  client: ReturnType<typeof useApiClient>['client'],
+  pickingOrderId: number,
+  signal: AbortSignal,
+): Promise<PickingOrderDetail> => {
+  const data = await runRequest(() =>
+    client.GET('/logistics/picking-orders/{pickingOrderId}', {
+      params: { path: { pickingOrderId } },
+      signal,
+    }),
+  );
+
+  return { order: data.pickingOrder, lines: data.lines, items: data.items ?? [] };
+};
+
 export const usePickingOrder = (
   pickingOrderId: number | null,
 ): UseQueryResult<PickingOrderDetail> => {
@@ -63,21 +78,39 @@ export const usePickingOrder = (
     enabled: pickingOrderId !== null,
     staleTime: 0,
     refetchOnMount: 'always',
-    queryFn: async ({ signal }) => {
+    queryFn: ({ signal }) => {
       if (pickingOrderId === null) {
         throw new Error('요청을 고르기 전에는 라인을 조회하지 않습니다.');
       }
 
-      const data = await runRequest(() =>
-        client.GET('/logistics/picking-orders/{pickingOrderId}', {
-          params: { path: { pickingOrderId } },
-          signal,
-        }),
-      );
-
-      return { order: data.pickingOrder, lines: data.lines, items: data.items ?? [] };
+      return readPickingOrder(client, pickingOrderId, signal);
     },
   });
+};
+
+export const useIssuedQtys = (orders: readonly PickingOrder[]): ReadonlyMap<number, number> => {
+  const { client } = useApiClient();
+  const picked = orders.filter((order) => order.pickedLotCount > 0);
+  const details = useQueries({
+    queries: picked.map((order) => ({
+      queryKey: pickingKeys.order(order.pickingOrderId),
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        readPickingOrder(client, order.pickingOrderId, signal),
+    })),
+  });
+
+  return new Map(
+    details.flatMap(({ data }) =>
+      data === undefined
+        ? []
+        : [
+            [
+              data.order.pickingOrderId,
+              data.lines.reduce((sum, line) => sum + (line.issuedQty ?? 0), 0),
+            ] as const,
+          ],
+    ),
+  );
 };
 
 export const useLotStock = (

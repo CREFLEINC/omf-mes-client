@@ -1425,10 +1425,15 @@ export const MaterialPickingScreen = () => {
         setReview({
           title: !isOpenOrder(latest.order)
             ? t.orders.closed
-            : after.length === 0
-              ? t.allIssued
-              : t.reviewChanged,
-          lines: [...changes, t.reviewAgain],
+            : after.length > 0
+              ? t.reviewChanged
+              : changes.length === 0 &&
+                  unpickedLineCount(
+                    latest.order.itemLevel ? itemTargetsOf(latest.items) : latest.lines,
+                  ) > 0
+                ? t.nothingNewlyPicked
+                : t.allIssued,
+          lines: after.length === 0 && changes.length === 0 ? [] : [...changes, t.reviewAgain],
         });
         return;
       }

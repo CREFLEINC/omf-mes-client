@@ -1099,3 +1099,12 @@
 .pick-card__facts > .pick-card__unit-switch {
   padding-inline-start: 0;
 }
+
+.picking-out__actions {
+  display: flex;
+  gap: var(--space-2, 8px);
+}
+
+.pick-table__requested {
+  display: block;
+}
