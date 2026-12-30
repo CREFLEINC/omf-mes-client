@@ -259,9 +259,15 @@
   font: var(--type-body-sm);
 }
 
-.receive-tally__empty {
-  color: var(--on-surface-muted);
-  font: var(--type-body-sm);
+.receive-tally__none {
+  position: relative;
+  min-height: 200px;
+}
+
+.receive-tally__none > .receive__expected {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
 }
 
 .receive-tally__table {

@@ -4,6 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 import { Button } from '../../patterns/button';
+import { EmptyList } from '../../patterns/empty-list';
 import { receivingOverQty } from '../../patterns/po-over';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { lotCountOf, type Board } from './board';
@@ -211,10 +212,10 @@ export const ReceiptTally = ({
         </section>
       )}
       {mine.length + others.length > 0 ? null : (
-        <div className="receive-tally__head">
-          <p className="receive-tally__empty">
-            {unsettled ? null : done.length === 0 ? t.empty : t.emptyOpen}
-          </p>
+        <div className="receive-tally__none">
+          {unsettled ? null : (
+            <EmptyList compact text={done.length === 0 ? t.empty : t.emptyOpen} />
+          )}
           {expectedEntry}
         </div>
       )}

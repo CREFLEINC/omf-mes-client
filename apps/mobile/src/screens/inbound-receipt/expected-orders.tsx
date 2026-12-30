@@ -203,7 +203,7 @@ const SupplierItems = ({
           <EmptyList compact text={t.noneLeft} />
         ) : null}
         {all.length > 0 && items.length === 0 ? (
-          <p className="receive-tally__empty">{messages.common.itemFilter.noMatch}</p>
+          <EmptyList compact text={messages.common.itemFilter.noMatch} />
         ) : null}
         {items.length === 0 ? null : (
           <div className="list-box">
