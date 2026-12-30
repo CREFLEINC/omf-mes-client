@@ -24,7 +24,6 @@ import { uomLabelOf, useItemLabels, useUomCodes } from '../../patterns/masters';
 import {
   BASE_UNIT,
   checkEntry,
-  defaultPackageUnitOf,
   enteredText,
   formatPackQty,
   packageUnitOf,
@@ -75,6 +74,7 @@ import { ItemTable, MAX_PLACE_LINES } from './item-table';
 import { LocationStockRow } from './location-stock-row';
 import {
   isItemLevel,
+  itemPackagesOf,
   itemTargetsOf,
   pickableRestOf,
   pickedLineIdOf,
@@ -104,7 +104,7 @@ import {
 import { IssueCancelPanel } from './issue-cancel-panel';
 import { useScannedBags } from './scanned-bags';
 import { ScanPostEntry, ScanPostPanel } from './scan-post-panel';
-import { useLinePackages, useStockPackages } from './line-packages';
+import { useLinePackages } from './line-packages';
 import { destinationOf } from './order-groups';
 import { PickingOrderList } from './order-list';
 import {
@@ -380,10 +380,8 @@ export const MaterialPickingScreen = () => {
   const byPackage = packageUnit !== null && entryUnit === PACKAGE_UNIT;
   const uoms = useUomCodes(foundLot !== null || targets.length > 0);
   const linePackages = useLinePackages(lines);
-  const itemLabels = useItemLabels([
-    ...targets.map((each) => each.itemId),
-    ...(foundLot === null || lotMatched ? [] : [foundLot.itemId]),
-  ]);
+  const itemPackages = itemPackagesOf(detail.data?.items ?? []);
+  const itemLabels = useItemLabels(foundLot === null || lotMatched ? [] : [foundLot.itemId]);
   const uomTextOf = (target: PickTarget | null): string =>
     target?.uomCode ?? uomLabelOf(uoms.data, target?.uomId);
   const baseUom = uomTextOf(line);
@@ -406,11 +404,6 @@ export const MaterialPickingScreen = () => {
     ...targets.flatMap((each) => placeIdsOf(each).slice(0, MAX_PLACE_LINES)),
     ...placesLeft.map((place) => place.locationId),
   ]);
-  const namesReady = ![...locationNames.values()].includes('');
-  const stockPackages = useStockPackages(
-    namesReady ? (order?.warehouseId ?? null) : null,
-    targets.map((each) => each.itemId),
-  );
   const lineStock = useLotStock(
     !itemLevel && lotMatched ? foundLot.lotId : null,
     !itemLevel && lotMatched && order !== null && line.locationId !== null
@@ -1624,10 +1617,7 @@ export const MaterialPickingScreen = () => {
         : row,
       linePackages,
     ) ??
-    defaultPackageUnitOf(itemLabels.get(row.target.itemId)?.defaultPackage, (uomId) =>
-      uomLabelOf(uoms.data, uomId),
-    ) ??
-    stockPackages.get(row.target.itemId) ??
+    itemPackages.get(row.target.itemId) ??
     null;
   const countedTextOf = (row: ItemRow, qty: number): string => {
     const counted = progressOf(qty, row.planned, uomTextOf(row.target), itemPackOf(row));

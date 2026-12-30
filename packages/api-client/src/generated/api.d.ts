@@ -69964,6 +69964,16 @@ export interface components {
        */
       noLotLeft: boolean;
       /**
+       * @description 봉지 하나 수량(재고 단위) = 품목 LOT 기본 크기 ÷ LOT 당 패키징 수량. 조회 시점의 품목 기준값이다 — 요청 수량을 맞출 때 쓴 크기인 PickingLine.packageQty 와 다르다. 실제 LOT 봉지 크기와도 다를 수 있다. 패키징 정보가 없거나 딱 나누어떨어지지 않으면 null. 근거: client#3132(사용자 승인 2026-12-28)
+       * @example 400
+       */
+      packageQty?: number | null;
+      /**
+       * @description 봉지 단위 코드(BAG · ROLL 등). packageQty 와 함께 있거나 함께 null
+       * @example BAG
+       */
+      packageUomCode?: string | null;
+      /**
        * @description 품목 단위 지시서(pickingOrder.itemLevel)만 — 남은 수량 가운데 자재 창고 재고로 채울 수 없는 양. 재고가 모자라면 긴급 → 도착 기한이 빠른 요청 순으로 재고를 배정해 보여 준다. 안내일 뿐이라 뒤 순서도 LOT 을 찍으면 집는다. 근거: 품목 단위 피킹 2단계 · 재고 없는 요청(사용자 결정 2026-12-26)
        * @example 20
        */
