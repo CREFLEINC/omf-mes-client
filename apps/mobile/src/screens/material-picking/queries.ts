@@ -206,3 +206,33 @@ export const useLotPlaces = (
     },
   });
 };
+
+export const useLocationItemStock = (
+  itemId: number,
+  warehouseId: number,
+  locationId: number,
+): UseQueryResult<number> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: [...pickingKeys.stocks(), 'item', itemId, warehouseId, locationId],
+    staleTime: 0,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const data = await runRequest(() =>
+        client.GET('/inventory/balances', {
+          params: {
+            query: { itemId, warehouseId, locationId, groupBy: 'LOCATION', size: PAGE_SIZE },
+          },
+          signal,
+        }),
+      );
+
+      if (data.page.total > data.items.length) throw new Error('Incomplete stock locations');
+
+      return data.items
+        .filter((each) => each.itemId === itemId && each.locationId === locationId)
+        .reduce((sum, each) => sum + each.onHandQty, 0);
+    },
+  });
+};

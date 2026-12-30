@@ -70,6 +70,7 @@ import { cartLoadsOf, cartSizeOf, overloadedCartsOf, type CartLoad } from './car
 import { CartOverDialog } from './cart-over-dialog';
 import { itemKeyOf, itemRowsOf, itemUnitOf, placeIdsOf, type ItemRow } from './item-rows';
 import { ItemTable, MAX_PLACE_LINES } from './item-table';
+import { LocationStockRow } from './location-stock-row';
 import {
   isItemLevel,
   itemTargetsOf,
@@ -2170,6 +2171,31 @@ export const MaterialPickingScreen = () => {
     return lineLocationName === '' ? line.locationCode : lineLocationName;
   };
 
+  const cardPlaceId = (): number | null => {
+    if (line === null || cardLine !== line) return cardRow?.locationIds[0] ?? null;
+    if (alternative) return null;
+    if (itemLevel) return (pickPlace ?? line.places?.[0])?.locationId ?? null;
+    return line.locationId;
+  };
+  const locationStock = () => {
+    const locationId = cardPlaceId();
+    if (order === null || cardLine === null || locationId === null) return null;
+    const taken = lines
+      .filter((each) => each.itemId === cardLine.itemId && each.locationId === locationId)
+      .reduce((sum, each) => sum + issuableQtyOf(each, queued, alreadyIssued), 0);
+
+    return (
+      <LocationStockRow
+        itemId={cardLine.itemId}
+        warehouseId={order.warehouseId}
+        locationId={locationId}
+        taken={taken}
+        uom={uomTextOf(cardLine)}
+        unit={cardUnit}
+      />
+    );
+  };
+
   const scanNotice =
     scanned === null || scannedLot.isFetching
       ? null
@@ -2322,6 +2348,7 @@ export const MaterialPickingScreen = () => {
               <span>{foundLot.lotNo}</span>
             </p>
           )}
+          {wrongItem === undefined ? locationStock() : null}
           {wrongItem !== undefined ? (
             <ScannedItem code={wrongItem.itemCode} name={wrongItem.itemName} />
           ) : cardRow === null ? null : !entering ? (

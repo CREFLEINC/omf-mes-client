@@ -1127,3 +1127,7 @@
 .work-card p.pick-card__qty-label {
   margin-block: 0 var(--space-1, 4px);
 }
+
+.work-card p.pick-card__progress[data-empty='true'] > strong {
+  color: var(--semantic-error-text);
+}

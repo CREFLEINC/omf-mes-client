@@ -61,6 +61,7 @@ export const materialPicking = {
     plus: '수량 1 증가',
     progress: '피킹 현황',
     fromLot: '이 LOT에서 꺼낼 수량',
+    locationStock: '위치 재고',
     thisScan: '이번',
     pack: (unit: string, per: string, uom: string) => `1 ${unit} ${per} ${uom}`.trimEnd(),
     justScanned: '방금 스캔한 자재 정보',
