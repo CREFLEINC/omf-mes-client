@@ -55,10 +55,8 @@ import {
   type SectionCheck,
   type SummaryPart,
 } from './release-checks';
-import { LinkedDocsRow, type ReleasedRequests } from './release-docs';
 import { releaseDateTime, useAssignmentValues, type ReleaseReviewPlan } from './release-review';
 import { RevisionDetailButton } from './revision-detail';
-import { WorkOrderCancelBlocked, WorkOrderCancelButton } from './work-order-cancel';
 import { TerminalConnections, terminalCheckOf, useTerminalDirectory } from './terminal-connections';
 
 const t = messages.erpWorkOrderFlow.process.release;
@@ -295,10 +293,8 @@ export const toReleaseLines = (
 
 export interface ReleaseStepProps {
   onSelectedWorkOrderChange?: (id: number | null) => void;
-  onListOrderChange?: (workOrderIds: number[]) => void;
   selectedWorkOrderId?: number | null;
   workOrderCleared?: boolean;
-  readOnly?: boolean;
   materialReview?: (workOrderId: number) => ReactNode;
   materialCheckOf?: (workOrderId: number) => SectionCheck;
   plantId?: number;
@@ -314,13 +310,10 @@ export interface ReleaseStepProps {
   issueDates?: Map<number, IssueDates>;
   revealErrors: boolean;
   onLotSizeChange: (workOrderId: number, value: string) => void;
-  linkedDocs?: boolean;
-  releasedRequestsOf?: (workOrderId: number) => ReleasedRequests;
-  workOrderStatusName?: (statusCode: string) => string;
-  onWorkOrderCancelled?: (workOrderNo: string) => Promise<void>;
 }
 
-const monthDay = (iso: string | null | undefined): string => (iso == null ? '' : iso.slice(5));
+export const monthDay = (iso: string | null | undefined): string =>
+  iso == null ? '' : iso.slice(5);
 
 interface EffectCell {
   key: string;
@@ -423,7 +416,7 @@ const ReleaseEffects = ({ cells }: { cells: EffectCell[] }) => {
   );
 };
 
-const scheduleText = (fact: WorkOrderFact | undefined): string | null => {
+export const scheduleText = (fact: WorkOrderFact | undefined): string | null => {
   const start = fact?.plannedStartAt ? toPlantDateTimeParts(fact.plannedStartAt) : null;
   const end = fact?.plannedEndAt ? toPlantDateTimeParts(fact.plannedEndAt) : null;
   if (!start || !end) return null;
@@ -634,15 +627,15 @@ interface ListRow {
   factFailed: boolean;
 }
 
-const OperationNameCell = ({ text }: { text: string }) => (
+export const OperationNameCell = ({ text }: { text: string }) => (
   <CutHint className="cut-hint-text" text={text}>
     <span className="release-check-operation" data-cut-text="">
       {text}
     </span>
   </CutHint>
 );
-const ResourceNameCell = ({ text }: { text: string }) => (
-  <CutHint className="cut-hint-text" text={text}>
+export const ResourceNameCell = ({ text, hint }: { text: string; hint?: string }) => (
+  <CutHint className="cut-hint-text" text={hint ?? text} always={hint !== undefined}>
     <span className="release-check-resource" data-cut-text="">
       {text}
     </span>
@@ -656,18 +649,45 @@ const resourceText = (
   id == null
     ? '—'
     : (name ?? (state.isError ? `ID ${id}` : state.isPending ? t.loadingValue : `ID ${id}`));
-const EquipmentNameCell = ({ id }: { id: number | null | undefined }) => {
+export const EquipmentNameCell = ({ id }: { id: number | null | undefined }) => {
   const equipment = useWorkOrderEquipment(id ?? null);
-  return <ResourceNameCell text={resourceText(id, equipment.data?.equipmentName, equipment)} />;
+  return (
+    <ResourceNameCell
+      text={resourceText(id, equipment.data?.equipmentName, equipment)}
+      hint={equipment.data?.equipmentCode}
+    />
+  );
 };
-const MoldNameCell = ({ id }: { id: number | null | undefined }) => {
+export const MoldNameCell = ({ id }: { id: number | null | undefined }) => {
   const mold = useWorkOrderMold(id ?? null);
-  return <ResourceNameCell text={resourceText(id, mold.data?.moldName, mold)} />;
+  return (
+    <ResourceNameCell
+      text={resourceText(id, mold.data?.moldName, mold)}
+      hint={mold.data?.moldCode}
+    />
+  );
+};
+
+export const useWorkOrderFacts = (workOrders: readonly OrderWorkOrder[], enabled = true) => {
+  const { client } = useApiClient();
+  return useQueries({
+    queries: workOrders.map((workOrder) => ({
+      queryKey: workOrderKeys.batched(workOrder.workOrderId),
+      enabled,
+      retry: false,
+      queryFn: async () =>
+        toWorkOrderFact(
+          await runRequest(() =>
+            getReleaseWorkOrder(client, workOrder.workOrderId, { withValidation: false }),
+          ),
+        ),
+    })),
+  });
 };
 
 const SIDE_BY_SIDE_QUERY = '(min-width: 1440px)';
 
-const byWorkDate = <T,>(
+export const byWorkDate = <T,>(
   items: readonly T[],
   sort: SortState | null,
   dateOf: (item: T) => string | null,
@@ -685,10 +705,8 @@ const byWorkDate = <T,>(
 
 export const ReleaseStep = ({
   onSelectedWorkOrderChange,
-  onListOrderChange,
   selectedWorkOrderId,
   workOrderCleared,
-  readOnly = false,
   materialReview,
   materialCheckOf,
   plantId,
@@ -702,12 +720,7 @@ export const ReleaseStep = ({
   uomLabelOf,
   failures,
   issueDates,
-  linkedDocs = false,
-  releasedRequestsOf,
-  workOrderStatusName,
-  onWorkOrderCancelled,
 }: ReleaseStepProps) => {
-  const { client } = useApiClient();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [localCleared, setLocalCleared] = useState(false);
   const [opened, setOpened] = useState<Partial<Record<CheckKey | 'docs', boolean>>>({});
@@ -721,12 +734,6 @@ export const ReleaseStep = ({
     planDateOf?.(line.workOrder.productionPlanId) ??
     null;
   const orderedLines = byWorkDate(lines ?? [], listSort, workDateOf);
-  const orderKey = orderedLines.map((line) => line.workOrder.workOrderId).join(',');
-  const notifyOrder = useRef(onListOrderChange);
-  notifyOrder.current = onListOrderChange;
-  useEffect(() => {
-    notifyOrder.current?.(orderKey === '' ? [] : orderKey.split(',').map(Number));
-  }, [orderKey]);
   const cleared = workOrderCleared ?? localCleared;
   const detailRef = useRef<HTMLElement>(null);
   const lastSelection = useRef<number | null>(null);
@@ -734,19 +741,10 @@ export const ReleaseStep = ({
   const layout = useSplitOrientation('omf-mes:production-order:release-check:split-orientation');
   const isStacked = layout.orientation === 'column';
   const withFacts = reviewPlans !== undefined;
-  const facts = useQueries({
-    queries: (lines ?? []).map((line) => ({
-      queryKey: workOrderKeys.batched(line.workOrder.workOrderId),
-      enabled: withFacts,
-      retry: false,
-      queryFn: async () =>
-        toWorkOrderFact(
-          await runRequest(() =>
-            getReleaseWorkOrder(client, line.workOrder.workOrderId, { withValidation: false }),
-          ),
-        ),
-    })),
-  });
+  const facts = useWorkOrderFacts(
+    (lines ?? []).map((line) => line.workOrder),
+    withFacts,
+  );
   const directory = useTerminalDirectory(plantId);
   const shifts = usePlanShifts();
   const selected = cleared
@@ -790,7 +788,7 @@ export const ReleaseStep = ({
     const fact = facts[index];
     return {
       plan:
-        !readOnly && planDate !== null && isPastPlanningDate(planDate, today)
+        planDate !== null && isPastPlanningDate(planDate, today)
           ? { state: 'warn', summary: [], alerts: [c.planPast] }
           : { state: 'ok', summary: [] },
       assign: !withFacts
@@ -893,18 +891,6 @@ export const ReleaseStep = ({
         </span>
       ),
     },
-    ...(workOrderStatusName === undefined
-      ? []
-      : [
-          {
-            key: 'progress',
-            header: t.view.columns.progress,
-            width: '64px',
-            render: ({ line }: ListRow) => (
-              <span className="nowrap-cell">{workOrderStatusName(line.workOrder.statusCode)}</span>
-            ),
-          } satisfies Column<ListRow>,
-        ]),
     ...shownChecks.map((key): Column<ListRow> => ({
       key,
       header: c.columns[key],
@@ -931,8 +917,8 @@ export const ReleaseStep = ({
 
   return (
     <div className="erp-wo-release-workspace release-check">
-      {!readOnly && <ReleaseEffects cells={effectCells(lines, issueDates)} />}
-      {!readOnly && failures.length > 0 && (
+      <ReleaseEffects cells={effectCells(lines, issueDates)} />
+      {failures.length > 0 && (
         <AlertBanner variant="error" title={hasBlocks ? pw.blockedTitle : undefined}>
           <ul className="erp-wo-release-failures">
             {failures.map((failure) => (
@@ -1010,23 +996,6 @@ export const ReleaseStep = ({
             <EmptyState size="sm" title={t.selectPrompt} />
           ) : (
             <>
-              {onWorkOrderCancelled !== undefined && (
-                <div className="release-check-detail-actions">
-                  <WorkOrderCancelButton
-                    key={wo.workOrderId}
-                    workOrder={wo}
-                    siblingCount={
-                      lines.filter(
-                        (line) =>
-                          line.workOrder.productionPlanId === wo.productionPlanId &&
-                          line.workOrder.workOrderId !== wo.workOrderId,
-                      ).length
-                    }
-                    onDone={onWorkOrderCancelled}
-                  />
-                </div>
-              )}
-              {onWorkOrderCancelled !== undefined && <WorkOrderCancelBlocked workOrder={wo} />}
               <DetailHead
                 label={t.view.selectedDetail}
                 cells={[
@@ -1041,7 +1010,7 @@ export const ReleaseStep = ({
                     label: t.view.columns.qty,
                     value: `${formatQty(wo.orderQty)} ${uomLabelOf(wo.uomId)}`,
                   },
-                  ...(!readOnly && selected.lotCount !== null
+                  ...(selected.lotCount !== null
                     ? [
                         {
                           key: 'lotCount',
@@ -1099,15 +1068,6 @@ export const ReleaseStep = ({
                     workOrder={wo}
                   />
                 </CheckRow>
-              )}
-              {linkedDocs && (
-                <LinkedDocsRow
-                  workOrderId={wo.workOrderId}
-                  workOrderNo={wo.workOrderNo}
-                  released={releasedRequestsOf?.(wo.workOrderId)}
-                  open={opened.docs}
-                  onToggle={(next) => setOpened((current) => ({ ...current, docs: next }))}
-                />
               )}
             </>
           )}

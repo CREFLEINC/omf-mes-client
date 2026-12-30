@@ -54,6 +54,7 @@ import {
 } from './planning-date-policy';
 import { ReleaseMaterials, materialCheckOf, useReleaseMaterials } from './release-materials';
 import { ReleaseResult, isReleasedWorkOrder } from './release-result';
+import { ReleasedTable } from './released-table';
 import { bottleneckCycle, cycleOperationsOf } from './segmented-distribution-model';
 import {
   canEnter,
@@ -137,16 +138,6 @@ export const ProcessWorkspace = ({
     (work) => work.statusCode !== 'CANCELLED',
   );
   const releasedWorkOrders = liveWorkOrders.filter(isReleasedWorkOrder);
-  const [releaseListOrder, setReleaseListOrder] = useState<readonly number[]>([]);
-  const releaseListRank = new Map(releaseListOrder.map((id, index) => [id, index]));
-  const inReleaseListOrder = <T extends { workOrderId: number }>(rows: readonly T[]): T[] =>
-    rows
-      .slice()
-      .sort(
-        (left, right) =>
-          (releaseListRank.get(left.workOrderId) ?? Number.MAX_SAFE_INTEGER) -
-          (releaseListRank.get(right.workOrderId) ?? Number.MAX_SAFE_INTEGER),
-      );
   const [distributionDirty, setDistributionDirty] = useState(false);
   const planFacts = editor.plans.data?.items ?? [];
   const confirmedPlans = planFacts.filter((plan) => plan.confirmedAt !== null);
@@ -374,15 +365,8 @@ export const ProcessWorkspace = ({
 
   const [step, setStep] = useState<ScreenStep | null>(null);
   const [releaseSelectedId, setReleaseSelectedId] = useState<number | null>(null);
-  const [userCleared, setReleaseCleared] = useState(false);
-  // W/O 를 취소한 뒤 남은 W/O 의 상세가 저절로 뜨면 취소한 W/O 로 보인다 — 고를 때까지 비운다(#538).
-  const [clearedByCancel, setClearedByCancel] = useState(false);
-  const releaseCleared = userCleared || clearedByCancel;
-  useEffect(() => {
-    if (step !== 'done') setClearedByCancel(false);
-  }, [step]);
+  const [releaseCleared, setReleaseCleared] = useState(false);
   const selectRelease = (workOrderId: number | null) => {
-    setClearedByCancel(false);
     setReleaseCleared(workOrderId === null);
     setReleaseSelectedId(workOrderId);
   };
@@ -742,105 +726,83 @@ export const ProcessWorkspace = ({
     else if (key === 'release') setLotSizeTexts({});
   };
 
-  const releaseInformation = (readOnly: boolean) => (
+  const reviewPlans = planFacts.map((plan) => ({
+    ...plan,
+    released: releasedWorkOrders.some((work) => work.productionPlanId === plan.productionPlanId),
+    bomLabel: (() => {
+      const bom = bomItems.find((value) => value.bomId === plan.bomId);
+      return bom
+        ? tp.release.view.revisionLabel(bom.bomCode, bom.bomVersion)
+        : `BOM ID ${plan.bomId}`;
+    })(),
+    routingLabel: (() => {
+      const routing = routingItems.find((value) => value.routingId === plan.routingId);
+      return routing
+        ? tp.release.view.revisionLabel(routing.routingCode, routing.routingVersion)
+        : `Routing ID ${plan.routingId}`;
+    })(),
+  }));
+  const releaseLineNameOf = (lineId: number | null): string =>
+    planLines.find((entry) => entry.id === lineId)?.name ?? tp.plan.workspace.unassigned;
+  const afterCancel = async (workOrderNo: string) => {
+    const isLast = liveWorkOrders.length <= 1;
+    await invalidateFlow(queryClient);
+    if (isLast) {
+      setReleaseAttempts([]);
+      setMaterialReadiness(null);
+      setFailures([]);
+      setCompletedView('release');
+      setStep('plan');
+    }
+    toast.show({
+      variant: 'success',
+      description: tp.release.view.cancel.done(workOrderNo),
+    });
+  };
+
+  const releaseInformation = (
     <ReleaseStep
       onSelectedWorkOrderChange={selectRelease}
-      onListOrderChange={(ids) =>
-        setReleaseListOrder((current) => (current.join(',') === ids.join(',') ? current : ids))
-      }
       selectedWorkOrderId={releaseSelectedId}
       workOrderCleared={releaseCleared}
-      materialReview={(workOrderId) =>
-        !readOnly && (
-          <ReleaseMaterials
-            plain
-            review={materials}
-            workOrderId={workOrderId}
-            disabled={releasing}
-            errors={releaseAttempts.flatMap((attempt) =>
-              (attempt.materialErrors ?? []).map((error) => ({
-                ...error,
-                workOrderId: attempt.workOrderId,
-              })),
-            )}
-          />
+      materialReview={(workOrderId) => (
+        <ReleaseMaterials
+          plain
+          review={materials}
+          workOrderId={workOrderId}
+          disabled={releasing}
+          errors={releaseAttempts.flatMap((attempt) =>
+            (attempt.materialErrors ?? []).map((error) => ({
+              ...error,
+              workOrderId: attempt.workOrderId,
+            })),
+          )}
+        />
+      )}
+      materialCheckOf={(workOrderId) =>
+        materialCheckOf(
+          materials,
+          workOrderId,
+          releaseAttempts.find((attempt) => attempt.workOrderId === workOrderId)?.materialErrors
+            ?.length ?? 0,
         )
       }
-      materialCheckOf={
-        readOnly
-          ? undefined
-          : (workOrderId) =>
-              materialCheckOf(
-                materials,
-                workOrderId,
-                releaseAttempts.find((attempt) => attempt.workOrderId === workOrderId)
-                  ?.materialErrors?.length ?? 0,
-              )
-      }
-      readOnly={readOnly}
-      reviewPlans={planFacts.map((plan) => ({
-        ...plan,
-        released: releasedWorkOrders.some(
-          (work) => work.productionPlanId === plan.productionPlanId,
-        ),
-        bomLabel: (() => {
-          const bom = bomItems.find((value) => value.bomId === plan.bomId);
-          return bom
-            ? tp.release.view.revisionLabel(bom.bomCode, bom.bomVersion)
-            : `BOM ID ${plan.bomId}`;
-        })(),
-        routingLabel: (() => {
-          const routing = routingItems.find((value) => value.routingId === plan.routingId);
-          return routing
-            ? tp.release.view.revisionLabel(routing.routingCode, routing.routingVersion)
-            : `Routing ID ${plan.routingId}`;
-        })(),
-      }))}
+      reviewPlans={reviewPlans}
       plantId={order.plantId ?? undefined}
-      lines={readOnly ? toReleaseLines(liveWorkOrders, {}, defaultLots) : releaseLines}
+      lines={releaseLines}
       orderNo={displayErpOrderNo(order)}
       itemCode={item?.itemCode}
       itemName={item?.itemName}
       planDateOf={(planId) =>
         planFacts.find((entry) => entry.productionPlanId === planId)?.planDate ?? null
       }
-      lineNameOf={(lineId) => {
-        const line = planLines.find((entry) => entry.id === lineId);
-        return line === undefined ? tp.plan.workspace.unassigned : line.name;
-      }}
+      lineNameOf={releaseLineNameOf}
       uomLabelOf={uomLabelOf}
-      failures={readOnly ? [] : failures}
-      issueDates={readOnly ? undefined : issueDates}
+      failures={failures}
+      issueDates={issueDates}
       revealErrors={false}
       onLotSizeChange={(workOrderId, value) =>
         setLotSizeTexts((current) => ({ ...current, [workOrderId]: value }))
-      }
-      linkedDocs={readOnly}
-      {...(readOnly
-        ? {
-            workOrderStatusName: codeNames.workOrderStatus,
-            onWorkOrderCancelled: async (workOrderNo: string) => {
-              const isLast = liveWorkOrders.length <= 1;
-              if (!isLast) setClearedByCancel(true);
-              await invalidateFlow(queryClient);
-              // 남은 W/O 가 없으면 빈 배포 결과 대신 다시 계획할 단계로 — 편성 수정과 같다(#538).
-              if (isLast) {
-                setReleaseAttempts([]);
-                setMaterialReadiness(null);
-                setFailures([]);
-                setCompletedView('release');
-                setStep('plan');
-              }
-              toast.show({
-                variant: 'success',
-                description: tp.release.view.cancel.done(workOrderNo),
-              });
-            },
-          }
-        : {})}
-      releasedRequestsOf={(workOrderId) =>
-        releaseAttempts.find((attempt) => attempt.workOrderId === workOrderId)
-          ?.materialIssueRequests
       }
     />
   );
@@ -1025,7 +987,7 @@ export const ProcessWorkspace = ({
           />
         );
       case 'release':
-        return releaseInformation(false);
+        return releaseInformation;
       case 'done':
         return (
           <>
@@ -1041,69 +1003,32 @@ export const ProcessWorkspace = ({
               />
             )}
             <ReleaseResult
-              focusedWorkOrderId={releaseSelectedId}
-              focusCleared={releaseCleared}
-              plans={planFacts}
-              workOrders={inReleaseListOrder(liveWorkOrders)}
+              workOrders={liveWorkOrders}
               pending={allWorkOrders.isPending}
               failed={allWorkOrders.isError}
               attempts={releaseAttempts}
               readiness={materialReadiness}
               plantId={order.plantId ?? null}
-              uomLabelOf={uomLabelOf}
-              lineNameOf={(id) =>
-                id === null ? tp.release.unassigned : (lineName(id) ?? `ID ${id}`)
-              }
-              statusName={codeNames.workOrderStatus}
               retrying={releasing}
               onRetry={() => void release()}
               onEdit={() => setStep(expiredPlans.length ? 'plan' : 'assign')}
             />
-            {releaseInformation(true)}
+            {!allWorkOrders.isPending && (
+              <ReleasedTable
+                workOrders={liveWorkOrders}
+                plans={reviewPlans}
+                plantId={order.plantId ?? undefined}
+                lineNameOf={releaseLineNameOf}
+                uomLabelOf={uomLabelOf}
+                statusName={codeNames.workOrderStatus}
+                onCancelled={afterCancel}
+              />
+            )}
           </>
         );
     }
   })();
 
-  const releaseNavigationOrders = inReleaseListOrder(
-    step === 'done' ? liveWorkOrders : (releaseLines ?? []).map((line) => line.workOrder),
-  );
-  const releaseNavigationIndex = releaseCleared
-    ? -1
-    : Math.max(
-        0,
-        releaseNavigationOrders.findIndex((row) => row.workOrderId === releaseSelectedId),
-      );
-  const releaseNavigation = (
-    <div
-      className="erp-release-work-order-navigation"
-      role="group"
-      aria-label={tp.release.navigation}
-    >
-      <Button
-        variant="outlined"
-        disabled={releasing || releaseNavigationOrders.length === 0 || releaseNavigationIndex <= 0}
-        onClick={() =>
-          selectRelease(releaseNavigationOrders[releaseNavigationIndex - 1]?.workOrderId ?? null)
-        }
-      >
-        {tp.release.prevWorkOrder}
-      </Button>
-      <span aria-live="polite">
-        {releaseNavigationOrders.length ? releaseNavigationIndex + 1 : 0} /{' '}
-        {releaseNavigationOrders.length}
-      </span>
-      <Button
-        variant="outlined"
-        disabled={releasing || releaseNavigationIndex >= releaseNavigationOrders.length - 1}
-        onClick={() =>
-          selectRelease(releaseNavigationOrders[releaseNavigationIndex + 1]?.workOrderId ?? null)
-        }
-      >
-        {tp.release.nextWorkOrder}
-      </Button>
-    </div>
-  );
   const primary = (() => {
     if (step === 'done') {
       return (
@@ -1297,11 +1222,7 @@ export const ProcessWorkspace = ({
           remainingLink={step === 'master' && master.complete ? undefined : remainingLink}
           remainingId={remainingId}
           leading={
-            step === 'done' ? (
-              completedView === 'release' ? (
-                releaseNavigation
-              ) : undefined
-            ) : dirtyPlans ? (
+            step === 'done' ? undefined : dirtyPlans ? (
               <Button
                 variant="outlined"
                 disabled={planBusy || planOver}
