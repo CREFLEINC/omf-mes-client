@@ -1640,7 +1640,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     );
 
     const table = await screen.findByRole('table', { name: messages.putaway.direct.lotList });
-    expect(within(table).getAllByRole('row')).toHaveLength(3);
+    expect(within(table).getAllByRole('row')).toHaveLength(2);
     expect(asked).toEqual([PENDING_NO]);
     expect(screen.queryByRole('dialog', { name: messages.putaway.direct.pick.title })).toBeNull();
   });
@@ -1658,7 +1658,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     scan('RM-LOT-0102');
 
     const table = await screen.findByRole('table', { name: messages.putaway.direct.lotList });
-    expect(within(table).getAllByRole('row')).toHaveLength(3);
+    expect(within(table).getAllByRole('row')).toHaveLength(2);
     expect(screen.getByText(messages.putaway.direct.lotCount(2))).toBeTruthy();
     expect(screen.getByText('1,500 EA')).toBeTruthy();
 
@@ -1688,7 +1688,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     });
     await openPending();
     scan('RM-LOT-0102');
-    await screen.findByRole('table', { name: d.lotList });
+    await user.click(await screen.findByRole('button', { name: d.showAllLots }));
     expect(screen.getByRole('button', { name: d.unscan(0) })).toBeDisabled();
 
     await user.click(screen.getByRole('checkbox', { name: d.check('RM-LOT-0102') }));
@@ -1712,6 +1712,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     });
     await openPending();
     scan('RM-LOT-0102');
+    await user.click(await screen.findByRole('button', { name: d.showAllLots }));
     await user.click(await screen.findByRole('checkbox', { name: d.checkAll }));
     await user.click(screen.getByRole('button', { name: d.unscan(2) }));
     const dialog = await screen.findByRole('dialog', { name: d.unscanDialog.title(2) });
@@ -1720,6 +1721,25 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
 
     await waitFor(() => expect(screen.queryByText(d.designatedLabel)).toBeNull());
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('목록은 최근 3개만 보이고 나머지는 생략 개수로 알린다', async () => {
+    const d = messages.putaway.direct;
+    const more = [2, 3, 4].map((n) => pendingLot({ lotId: 40 + n, lotNo: `RM-LOT-030${n}` }));
+    mount([lotsLookup([pendingLot(), ...more]), checkRoute()], {
+      pendingLots: [pendingLot(), ...more],
+    });
+    await openPending();
+    for (const lot of more) {
+      scan(lot.lotNo);
+      await screen.findByText(
+        (_, el) => el?.getAttribute('data-full-lot') === lot.lotNo && el.tagName === 'TD',
+      );
+    }
+
+    const table = screen.getByRole('table', { name: d.lotList });
+    expect(within(table).getAllByRole('row')).toHaveLength(3);
+    expect(screen.getByText(d.omittedLots(1))).toBeTruthy();
   });
 
   it('다른 품목 · 다른 판정 · 이미 담은 LOT 은 목록에 더하지 않고 알린다', async () => {
@@ -1833,6 +1853,28 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
           });
     },
   };
+
+  it('후보 목록의 창고를 누르면 아래 위치를 접고, 다시 누르면 편다', async () => {
+    const user = userEvent.setup();
+    mount([eligible(), checkRoute()], { pendingLots: [pendingLot()] });
+    await openPending();
+    const tree = await screen.findByRole('tree');
+    const rows = () => within(tree).getAllByRole('treeitem');
+    const open = rows().length;
+    const root = rows()[0]!;
+
+    await user.click(screen.getByRole('button', { name: messages.putaway.direct.foldAll }));
+    expect(screen.getByRole('button', { name: messages.putaway.direct.unfoldAll })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: messages.putaway.direct.unfoldAll }));
+    expect(rows().length).toBe(open);
+
+    await user.click(root);
+    expect(rows().length).toBeLessThan(open);
+    expect(root.getAttribute('aria-expanded')).toBe('false');
+
+    await user.click(root);
+    expect(rows().length).toBe(open);
+  });
 
   it('위치 확인 알림은 끝 위치만 별칭으로 보인다', async () => {
     const path = '원자재창고 › WH01-Z01 › WH01-A01 › WH01-A01-03';
@@ -2077,6 +2119,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     scan('WH01-Z09-09');
 
     expect(await screen.findByText(messages.putaway.direct.verdict.NOT_FOUND)).toBeTruthy();
+    expect(screen.queryByText(messages.putaway.direct.facts.location)).toBeNull();
     expect(screen.queryByRole('button', { name: '이 위치에 적치' })).toBeNull();
     expect(seen).toHaveLength(0);
 
@@ -2134,6 +2177,31 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     const tree = screen.getByRole('tree', { name: messages.putaway.direct.designatedLabel });
     await waitFor(() => expect(within(tree).queryByText('제품창고')).toBeNull());
     expect(within(tree).getByText('원자재창고')).toBeTruthy();
+  });
+
+  it('같은 유형이어도 이 PDA 창고가 아닌 위치는 막는다', async () => {
+    token.value = tokenFor(77);
+    mount(
+      [
+        warehousesRoute,
+        eligible(),
+        checkRoute(),
+        {
+          match: (req) => new URL(req.url).pathname === '/mdm/terminals/77',
+          respond: () =>
+            jsonResponse({ terminalId: 77, warehouseId: 8, warehouseName: '다른자재창고' }),
+        },
+      ],
+      { pendingLots: [pendingLot()] },
+    );
+    await screen.findByText('RM-1001');
+    await scanListLot(PENDING_NO);
+    await screen.findByRole('tree', { name: messages.putaway.direct.designatedLabel });
+
+    scan('WH01-A01-03');
+
+    expect(await screen.findByText(messages.putaway.direct.otherWarehouse)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '이 위치에 적치' })).toBeNull();
   });
 
   it('원자재 LOT 을 제품창고 위치에 스캔하면 서버가 받아도 기록하지 않고 막는다', async () => {

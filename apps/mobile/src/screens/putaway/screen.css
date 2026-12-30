@@ -687,3 +687,35 @@
   font-size: 14px;
   line-height: 20px;
 }
+
+.loc-tree__row[aria-expanded] {
+  cursor: pointer;
+}
+
+.putaway-lots__omitted {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1, 4px);
+  margin: 0;
+  padding: var(--space-1, 4px);
+  border-top: 1px solid var(--surface-container-high);
+  color: var(--on-surface-muted);
+  font-size: 12px;
+}
+
+.putaway-lots__sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+  padding: var(--space-3, 12px);
+}
+
+.putaway-lots__sheet .list-box {
+  max-height: 55dvh;
+  overflow-y: auto;
+}
+
+.putaway-lots__head > .putaway__candidates-title {
+  flex: 1 1 auto;
+}

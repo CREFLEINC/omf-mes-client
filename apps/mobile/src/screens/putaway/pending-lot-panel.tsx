@@ -1,4 +1,4 @@
-import { AlertBanner, Checkbox, Icon, IconButton } from '@crefle/web-ui';
+import { AlertBanner, Checkbox, Dialog, Icon, IconButton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -47,11 +47,14 @@ import {
   useTerminalWarehouse,
   useWarehouseFacts,
 } from './queries';
+import { useTerminalWarehouseId } from '../../patterns/this-terminal';
 import '../../patterns/lot-table.css';
 import '../../patterns/list-box.css';
+import '../../patterns/item-sheet.css';
 
 const t = messages.putaway;
 const d = messages.putaway.direct;
+const RECENT_LOTS = 3;
 const required = messages.common.required;
 
 export type DirectOutcome = 'queued' | 'sent' | 'rejected';
@@ -133,6 +136,7 @@ export const PendingLotPanel = ({
   const lookupPendingLot = useLookupPendingLot();
   const warehouseOf = useWarehouseFacts();
   const terminalWarehouse = useTerminalWarehouse();
+  const terminalWarehouseId = useTerminalWarehouseId();
   const [lots, setLots] = useState<PendingLot[]>(() => [
     found.lot,
     ...more.filter((each) => addVerdictOf([found.lot], each) === 'ok'),
@@ -144,6 +148,7 @@ export const PendingLotPanel = ({
   const many = lots.length > 1;
   const [checked, setChecked] = useState<ReadonlySet<number>>(new Set());
   const [unscanning, setUnscanning] = useState(false);
+  const [showingAll, setShowingAll] = useState(false);
   const chosen = lots.filter((each) => checked.has(each.lotId));
   const allChosen = chosen.length === lots.length;
 
@@ -157,14 +162,21 @@ export const PendingLotPanel = ({
     setUnscanning(false);
     setChecked(new Set());
     setAddedId(null);
+    setShowingAll(false);
     if (allChosen) onClose();
     else setLots((prev) => prev.filter((each) => !checked.has(each.lotId)));
   };
   const item = useItem(lot.itemId);
   const expectedType = warehouseTypeFor(item.data?.itemTypeCode);
   const defective = lot.lotStatusCode === 'DEFECTIVE';
+  const elsewhere = (warehouseId: number | undefined): boolean =>
+    !defective &&
+    warehouseId !== undefined &&
+    typeof terminalWarehouseId === 'number' &&
+    warehouseId !== terminalWarehouseId;
   const fits = (warehouseId: number | undefined): boolean =>
-    warehouseId === undefined || fitsWarehouse(expectedType, defective, warehouseOf(warehouseId));
+    warehouseId === undefined ||
+    (!elsewhere(warehouseId) && fitsWarehouse(expectedType, defective, warehouseOf(warehouseId)));
   const designated = (found.designated ?? []).filter((group) => fits(group.warehouseId));
   const fallbackWarehouse =
     terminalWarehouse !== null &&
@@ -202,8 +214,11 @@ export const PendingLotPanel = ({
   useBackStep(menuOpen, () => {
     setMenuOpen(false);
   });
-  useBackStep(!menuOpen && check !== null, rescan);
-  useBackStep(!menuOpen && check === null, onClose);
+  useBackStep(showingAll, () => {
+    setShowingAll(false);
+  });
+  useBackStep(!menuOpen && !showingAll && check !== null, rescan);
+  useBackStep(!menuOpen && !showingAll && check === null, onClose);
 
   const record = async (target: LocationCheck, confirmUndesignated: boolean) => {
     const locationId = target.locationId;
@@ -364,7 +379,9 @@ export const PendingLotPanel = ({
       kind: 'notice',
       variant: verdict === 'alreadyListed' ? 'warning' : 'error',
       title: d[verdict],
-      ...(verdict === 'sameItemOnly' ? { detail: `${next.itemCode} ${next.itemName}`, hint: d.sameItemHint } : {}),
+      ...(verdict === 'sameItemOnly'
+        ? { detail: `${next.itemCode} ${next.itemName}`, hint: d.sameItemHint }
+        : {}),
     });
     if (verdict === 'alreadyListed') {
       signal('warn');
@@ -446,7 +463,11 @@ export const PendingLotPanel = ({
       };
     }
     if (check?.kind === 'notice') {
-      return { tone: check.variant, title: check.title, details: [check.detail ?? null, check.hint ?? null] };
+      return {
+        tone: check.variant,
+        title: check.title,
+        details: [check.detail ?? null, check.hint ?? null],
+      };
     }
     if (verdict === null || kind === null) return idleStatus;
     if (kind === 'record') {
@@ -459,15 +480,15 @@ export const PendingLotPanel = ({
       return {
         tone: 'warning',
         title: d.verdict.UNDESIGNATED,
-        details: [
-          verdict.designationAddable ? d.addsDesignationHere : null,
-        ],
+        details: [verdict.designationAddable ? d.addsDesignationHere : null],
       };
     }
     return {
       tone: 'error',
       title: wrongWarehouse
-        ? wrongWarehouseText(expectedType)
+        ? elsewhere(verdict?.warehouseId)
+          ? d.otherWarehouse
+          : wrongWarehouseText(expectedType)
         : (verdictTextOf(verdict.verdictCode) ?? verdict.message),
       details: [d.notRecorded],
     };
@@ -502,7 +523,7 @@ export const PendingLotPanel = ({
           item={null}
         >
           <dl className="putaway-facts">
-            {verdict === null ? null : (
+            {verdict?.locationId === undefined ? null : (
               <>
                 <dt>{d.facts.location}</dt>
                 <dd>{placeNameOf(verdict)}</dd>
@@ -586,74 +607,41 @@ export const PendingLotPanel = ({
               <Button
                 variant="outlined"
                 size="sm"
-                disabled={busy || chosen.length === 0}
                 onClick={() => {
-                  setUnscanning(true);
+                  setShowingAll(true);
                 }}
               >
-                {d.unscan(chosen.length)}
+                {d.showAllLots}
               </Button>
             </div>
             <div className="list-box">
               <table className="lot-table putaway-lots" aria-label={d.lotList}>
-                <thead>
-                  <tr>
-                    <th scope="col" className="putaway-lots__check">
-                      <Checkbox
-                        aria-label={d.checkAll}
-                        checked={allChosen}
-                        indeterminate={chosen.length > 0 && !allChosen}
-                        disabled={busy}
-                        onChange={() => {
-                          setChecked(
-                            allChosen ? new Set() : new Set(lots.map((each) => each.lotId)),
-                          );
-                        }}
-                      />
-                    </th>
-                    <th scope="col" className="putaway-lots__no">
-                      {d.columns.no}
-                    </th>
-                    <th scope="col">{d.lotLabel}</th>
-                    <th scope="col" className="putaway-lots__qty">
-                      {d.columns.qty}
-                    </th>
-                  </tr>
-                </thead>
                 <tbody>
-                  {lots.map((each, index) => (
-                    <tr
-                      key={each.lotId}
-                      data-latest={each.lotId === addedId}
-                      onClick={(event) => {
-                        if ((event.target as Element).closest('label') !== null) return;
-                        if (!busy) toggle(each.lotId);
-                      }}
-                    >
-                      <td className="putaway-lots__check">
-                        <Checkbox
-                          aria-label={d.check(each.lotNo)}
-                          checked={checked.has(each.lotId)}
-                          disabled={busy}
-                          onChange={() => {
-                            toggle(each.lotId);
-                          }}
-                        />
-                      </td>
-                      <td className="putaway-lots__no">{index + 1}</td>
-                      <td
-                        data-full-lot={each.lotNo}
-                        data-long={isLongLotLabel(shortOf(each.lotNo))}
-                        className="lot-table__no"
-                      >
-                        {shortOf(each.lotNo)}
-                        <LotUnit after unit={unitOf(each)} />
-                      </td>
-                      <td className="putaway-lots__qty">{totalQtyText([each])}</td>
-                    </tr>
-                  ))}
+                  {[...lots]
+                    .reverse()
+                    .slice(0, RECENT_LOTS)
+                    .map((each, index) => (
+                      <tr key={each.lotId} data-latest={each.lotId === addedId}>
+                        <td className="putaway-lots__no">{lots.length - index}</td>
+                        <td
+                          data-full-lot={each.lotNo}
+                          data-long={isLongLotLabel(shortOf(each.lotNo))}
+                          className="lot-table__no"
+                        >
+                          {shortOf(each.lotNo)}
+                          <LotUnit after unit={unitOf(each)} />
+                        </td>
+                        <td className="putaway-lots__qty">{totalQtyText([each])}</td>
+                      </tr>
+                    ))}
                 </tbody>
               </table>
+              {lots.length > RECENT_LOTS ? (
+                <p className="putaway-lots__omitted">
+                  <Icon name="more_vert" size={16} />
+                  {d.omittedLots(lots.length - RECENT_LOTS)}
+                </p>
+              ) : null}
             </div>
           </>
         ) : null}
@@ -663,11 +651,14 @@ export const PendingLotPanel = ({
         check.kind === 'failed' ||
         check.kind === 'notice' ? (
           <>
-            <h3 className="putaway__candidates-title">{d.designatedLabel}</h3>
             {designated.length === 0 && fallbackWarehouse === null ? (
-              <p className="putaway__note">{d.designatedNone}</p>
+              <>
+                <h3 className="putaway__candidates-title">{d.designatedLabel}</h3>
+                <p className="putaway__note">{d.designatedNone}</p>
+              </>
             ) : (
               <DesignatedTree
+                title={d.designatedLabel}
                 designated={designated}
                 terminalWarehouse={fallbackWarehouse}
                 codeOf={(warehouseId) => warehouseOf(warehouseId)?.code}
@@ -696,6 +687,92 @@ export const PendingLotPanel = ({
           }
         />
       )}
+
+      {many && showingAll ? (
+        <Dialog
+          open
+          onClose={() => {
+            setShowingAll(false);
+          }}
+          title={d.allLots}
+          size="sm"
+          className="item-sheet"
+        >
+          <div className="putaway-lots__sheet">
+            <div className="list-box">
+              <table className="lot-table putaway-lots" aria-label={d.allLots}>
+                <thead>
+                  <tr>
+                    <th scope="col" className="putaway-lots__check">
+                      <Checkbox
+                        aria-label={d.checkAll}
+                        checked={allChosen}
+                        indeterminate={chosen.length > 0 && !allChosen}
+                        disabled={busy}
+                        onChange={() => {
+                          setChecked(
+                            allChosen ? new Set() : new Set(lots.map((each) => each.lotId)),
+                          );
+                        }}
+                      />
+                    </th>
+                    <th scope="col" className="putaway-lots__no">
+                      {d.columns.no}
+                    </th>
+                    <th scope="col">{d.lotLabel}</th>
+                    <th scope="col" className="putaway-lots__qty">
+                      {d.columns.qty}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[...lots].reverse().map((each, index) => (
+                    <tr
+                      key={each.lotId}
+                      data-latest={each.lotId === addedId}
+                      onClick={(event) => {
+                        if ((event.target as Element).closest('label') !== null) return;
+                        if (!busy) toggle(each.lotId);
+                      }}
+                    >
+                      <td className="putaway-lots__check">
+                        <Checkbox
+                          aria-label={d.check(each.lotNo)}
+                          checked={checked.has(each.lotId)}
+                          disabled={busy}
+                          onChange={() => {
+                            toggle(each.lotId);
+                          }}
+                        />
+                      </td>
+                      <td className="putaway-lots__no">{lots.length - index}</td>
+                      <td
+                        data-full-lot={each.lotNo}
+                        data-long={isLongLotLabel(shortOf(each.lotNo))}
+                        className="lot-table__no"
+                      >
+                        {shortOf(each.lotNo)}
+                        <LotUnit after unit={unitOf(each)} />
+                      </td>
+                      <td className="putaway-lots__qty">{totalQtyText([each])}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Button
+              variant="outlined"
+              size="lg"
+              disabled={busy || chosen.length === 0}
+              onClick={() => {
+                setUnscanning(true);
+              }}
+            >
+              {d.unscan(chosen.length)}
+            </Button>
+          </div>
+        </Dialog>
+      ) : null}
 
       {unscanning ? (
         <ConfirmDialog
