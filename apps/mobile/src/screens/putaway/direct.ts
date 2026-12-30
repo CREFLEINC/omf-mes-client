@@ -5,6 +5,7 @@ import {
   type components,
   type InboundLotDetail,
   type MaterialShortage,
+  type PutawayBatch,
 } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
@@ -222,5 +223,40 @@ export const toDirectDraft = (
     body,
     occurredAt,
     confirmation: 'pending',
+  };
+};
+
+export const toBatchDraft = (
+  lots: readonly Pick<PendingLot, 'lotId' | 'lotNo'>[],
+  place: { locationId: number; name: string },
+  confirmUndesignated: boolean,
+  now: Date,
+  workerNo: string,
+): OutboxDraft & { parts: NonNullable<OutboxDraft['parts']> } => {
+  const occurredAt = now.toISOString();
+  const idempotencyKey = createIdempotencyKey();
+  const body: PutawayBatch = {
+    locationId: place.locationId,
+    ...(confirmUndesignated ? { confirmUndesignated: true } : {}),
+    businessDate: businessDateOf(now),
+    occurredAt,
+    lots: lots.map(({ lotId }) => ({ lotId })),
+  };
+
+  return {
+    label: messages.putaway.record,
+    summary: `${messages.putaway.direct.lotCount(lots.length)} → ${place.name}`,
+    workerNo,
+    idempotencyKey,
+    method: 'POST',
+    path: '/logistics/putaway-pending-lots:putaway',
+    body,
+    occurredAt,
+    confirmation: 'pending',
+    parts: lots.map(({ lotId, lotNo }) => ({
+      lotId,
+      key: `${idempotencyKey}#${String(lotId)}`,
+      summary: `${lotNo} → ${place.name}`,
+    })),
   };
 };

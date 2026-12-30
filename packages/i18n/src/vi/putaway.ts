@@ -188,6 +188,7 @@ export const putaway: Translated<typeof ko.putaway> = {
       INACTIVE: 'Không tìm thấy vị trí',
       OTHER_PLANT: 'Vị trí của nhà máy khác',
       STAGING: 'Không thể để ở khu chờ cất',
+      OTHER_WAREHOUSE: 'Vị trí thuộc kho không được chỉ định cho thiết bị này',
       NOT_LEAF: 'Hãy quét vị trí cấp cuối, không phải khu vực hay giá',
       DEFECT_LOT_NEEDS_DEFECT_WAREHOUSE: 'LOT lỗi chỉ được để ở kho hàng lỗi',
       NORMAL_LOT_IN_DEFECT_WAREHOUSE: 'LOT bình thường không được để ở kho hàng lỗi',

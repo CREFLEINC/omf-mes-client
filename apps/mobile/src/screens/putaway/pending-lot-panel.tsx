@@ -1,3 +1,4 @@
+import type { PutawayBatchItem } from '@omf-mes/api-client';
 import { AlertBanner, Checkbox, Dialog, Icon, IconButton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useRef, useState } from 'react';
@@ -28,6 +29,7 @@ import {
   modeTextOf,
   reasonTextOf,
   rejectionTextOf,
+  toBatchDraft,
   toDirectDraft,
   totalQtyText,
   verdictKindOf,
@@ -231,25 +233,38 @@ export const PendingLotPanel = ({
     setSaveFailed(false);
     const targets = lotsRef.current;
     const now = new Date();
-    const entries: { lot: PendingLot; entry: ReturnType<typeof toDirectDraft> }[] = [];
+    const place = { locationId, name: placeNameOf(target) };
+    const batch =
+      targets.length > 1 ? toBatchDraft(targets, place, confirmUndesignated, now, workerNo) : null;
+    const entries: { lot: PendingLot; sentKey: string; key: string }[] = [];
 
     try {
-      for (const each of targets) {
-        const entry = toDirectDraft(
-          each,
-          { locationId, name: placeNameOf(target) },
-          confirmUndesignated,
-          now,
-          workerNo,
-        );
+      if (batch !== null) {
         try {
-          await enqueue(entry);
+          await enqueue(batch);
+          entries.push(
+            ...targets.map((each, index) => ({
+              lot: each,
+              sentKey: batch.idempotencyKey,
+              key: batch.parts[index]?.key ?? batch.idempotencyKey,
+            })),
+          );
         } catch {
           setSaveFailed(true);
           playErrorTone();
-          break;
         }
-        entries.push({ lot: each, entry });
+      } else {
+        for (const each of targets) {
+          const entry = toDirectDraft(each, place, confirmUndesignated, now, workerNo);
+          try {
+            await enqueue(entry);
+          } catch {
+            setSaveFailed(true);
+            playErrorTone();
+            break;
+          }
+          entries.push({ lot: each, sentKey: entry.idempotencyKey, key: entry.idempotencyKey });
+        }
       }
 
       if (entries.length === 0) {
@@ -257,21 +272,27 @@ export const PendingLotPanel = ({
       }
 
       const result = await flush().catch(() => null);
-      const recorded = entries.map(({ lot: each, entry }): DirectRecorded => {
-        const mine = (one: { idempotencyKey: string }) =>
-          one.idempotencyKey === entry.idempotencyKey;
-        const rejection = result?.rejected.find((one) => mine(one.entry));
+      const recorded = entries.map(({ lot: each, sentKey, key }): DirectRecorded => {
+        const rejection = result?.rejected.find(
+          (one) => one.entry.idempotencyKey === key || one.entry.idempotencyKey === sentKey,
+        );
         const outcome: DirectOutcome =
-          rejection !== undefined || isRejected(entry.idempotencyKey)
+          rejection !== undefined || isRejected(key) || isRejected(sentKey)
             ? 'rejected'
-            : result === null || result.remaining.some(mine)
+            : result === null || result.remaining.some((one) => one.idempotencyKey === sentKey)
               ? 'queued'
               : 'sent';
-        const response = result?.responses.get(entry.idempotencyKey) as
-          PutawayDirectResult | undefined;
+        const answer = result?.responses.get(sentKey);
+        const response = (
+          batch === null
+            ? answer
+            : (answer as { results?: PutawayBatchItem[] } | undefined)?.results?.find(
+                (one) => one.lotId === each.lotId,
+              )
+        ) as PutawayDirectResult | undefined;
 
         return {
-          key: entry.idempotencyKey,
+          key,
           lotNo: each.lotNo,
           itemCode: each.itemCode,
           placeName: placeNameOf(target),

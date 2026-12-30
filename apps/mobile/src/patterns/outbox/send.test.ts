@@ -223,3 +223,34 @@ describe('서버가 돌려준 값', () => {
     expect(result.responses.get('key-a')).toEqual({ lotNo: 'LOT-a' });
   });
 });
+
+describe('flushQueue, 한 요청에 담긴 일부 거절', () => {
+  it('거절된 것만 거절 기록으로 남긴다', async () => {
+    const entry = {
+      id: 'e1',
+      label: '적치',
+      idempotencyKey: 'k',
+      method: 'POST' as const,
+      path: '/batch',
+      body: {},
+      occurredAt: '2026-12-30T00:00:00Z',
+      confirmation: 'pending' as const,
+      parts: [
+        { lotId: 1, key: 'k#1', summary: 'A → 1' },
+        { lotId: 2, key: 'k#2', summary: 'B → 1' },
+      ],
+    };
+
+    const result = await flushQueue([entry], () =>
+      Promise.resolve({
+        results: [
+          { lotId: 1, putAway: true },
+          { lotId: 2, putAway: false, error: { code: 'ALREADY_PUT_AWAY', message: 'x' } },
+        ],
+      }),
+    );
+
+    expect(result.sent).toBe(1);
+    expect(result.rejected.map((each) => each.entry.summary)).toEqual(['B → 1']);
+  });
+});

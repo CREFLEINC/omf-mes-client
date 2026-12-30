@@ -215,3 +215,4 @@ export {
 export type { components as PlanningComponents } from './generated/planning-calendar';
 
 export type { components as MaterialComponents } from './generated/release-materials';
+export type { PutawayBatch, PutawayBatchItem } from './putaway-batch';
