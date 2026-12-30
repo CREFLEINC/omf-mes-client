@@ -23,6 +23,18 @@
   min-height: 200px;
 }
 
+.empty-list--slim {
+  flex-direction: row;
+  gap: var(--space-2, 8px);
+  min-height: 44px;
+  padding: 0;
+}
+
+.empty-list--slim > p {
+  font-size: 15px;
+  line-height: 20px;
+}
+
 :has(> section > .empty-list):has(> .bottom-action-bar) {
   display: flex;
   flex-direction: column;
