@@ -19,6 +19,7 @@ import { StickyListHead } from '../../patterns/sticky-list-head';
 import { rowNumberStyle } from '../../patterns/row-number';
 import {
   dueRangeOf,
+  itemCountsOf,
   remainingItemsOf,
   warehouseCodesOf,
   type ExpectedOrderNo,
@@ -33,9 +34,14 @@ import '../../patterns/pda-table.css';
 const t = messages.inboundReceipt.expected;
 const retryLabel = messages.inboundReceipt.tally.retry;
 
-const ORDER_NOS_SHOWN = 2;
+interface OrderPick {
+  orders: readonly ExpectedOrderNo[];
+  itemCounts: ReadonlyMap<number, number>;
+  picked: ExpectedOrderNo | null;
+  onPick: (order: ExpectedOrderNo | null) => void;
+}
 
-const OrderTable = ({ id, orders }: { id: string; orders: readonly ExpectedOrderNo[] }) => (
+const OrderTable = ({ id, orders, itemCounts, picked, onPick }: OrderPick & { id: string }) => (
   <div id={id} className="receive-expected__orders-box">
     <table className="receive-expected__orders-table" aria-label={t.head.orders}>
       <thead>
@@ -45,16 +51,33 @@ const OrderTable = ({ id, orders }: { id: string; orders: readonly ExpectedOrder
           </th>
           <th scope="col">{t.head.due}</th>
           <th scope="col">{t.head.orders}</th>
+          <th scope="col">{t.head.itemCount}</th>
         </tr>
       </thead>
       <tbody>
-        {orders.map((order, index) => (
-          <tr key={order.purchaseOrderId}>
-            <td className="receive-expected__orders-no">{index + 1}</td>
-            <td>{order.due?.slice(2)}</td>
-            <td>{order.purchaseOrderNo}</td>
-          </tr>
-        ))}
+        {orders.map((order, index) => {
+          const isPicked = order.purchaseOrderId === picked?.purchaseOrderId;
+
+          return (
+            <tr key={order.purchaseOrderId} data-picked={isPicked || undefined}>
+              <td className="receive-expected__orders-no">{index + 1}</td>
+              <td>{order.due?.slice(2)}</td>
+              <td>
+                <button
+                  type="button"
+                  className="receive-expected__order"
+                  aria-pressed={isPicked}
+                  onClick={() => {
+                    onPick(isPicked ? null : order);
+                  }}
+                >
+                  {order.purchaseOrderNo}
+                </button>
+              </td>
+              <td>{itemCounts.get(order.purchaseOrderId)}</td>
+            </tr>
+          );
+        })}
       </tbody>
     </table>
   </div>
@@ -63,13 +86,17 @@ const OrderTable = ({ id, orders }: { id: string; orders: readonly ExpectedOrder
 const SupplierCard = ({
   supplier,
   warehouses,
+  itemCounts,
+  picked,
+  onPick,
 }: {
   supplier: ExpectedSupplier;
   warehouses: readonly string[];
-}) => {
+} & Omit<OrderPick, 'orders'>) => {
   const [open, setOpen] = useState(false);
   const listId = useId();
   const { orders } = supplier;
+  const summary = picked?.purchaseOrderNo ?? t.orderCount(orders.length);
 
   return (
     <section className="list-box receive-expected__card" aria-label={supplier.supplierName}>
@@ -88,27 +115,35 @@ const SupplierCard = ({
         <div>
           <dt>{t.head.orders}</dt>
           <dd>
-            {orders.length <= ORDER_NOS_SHOWN ? (
-              orders.map((order) => order.purchaseOrderNo).join(', ')
+            {orders.length <= 1 ? (
+              orders[0]?.purchaseOrderNo
             ) : (
               <button
                 type="button"
                 className="receive-expected__orders"
                 aria-expanded={open}
                 aria-controls={open ? listId : undefined}
-                aria-label={`${t.head.orders} ${t.orderCount(orders.length)}`}
+                aria-label={`${t.head.orders} ${summary}`}
                 onClick={() => {
                   setOpen(!open);
                 }}
               >
-                {t.orderCount(orders.length)}
+                {summary}
                 <Icon name={open ? 'expand_less' : 'expand_more'} size={18} />
               </button>
             )}
           </dd>
         </div>
       </dl>
-      {open ? <OrderTable id={listId} orders={orders} /> : null}
+      {open ? (
+        <OrderTable
+          id={listId}
+          orders={orders}
+          itemCounts={itemCounts}
+          picked={picked}
+          onPick={onPick}
+        />
+      ) : null}
     </section>
   );
 };
@@ -238,14 +273,29 @@ const SupplierItems = ({
   const failureText = useLoadFailure();
   const [term, setTerm] = useState<string | null>(null);
   const lines = useExpectedLines(plantId, supplier.supplierId, due, today);
-  const all = remainingItemsOf(lines.data ?? []);
+  const [picked, setPicked] = useState<ExpectedOrderNo | null>(null);
+  const loaded = lines.data ?? [];
+  const all = remainingItemsOf(
+    picked === null
+      ? loaded
+      : loaded.filter((line) => line.purchaseOrderId === picked.purchaseOrderId),
+  );
   const items = matchingItemsOf(all, term ?? '');
-  const { revealed, tailRef } = useRevealedRows(items, term ?? '');
-  const warehouses = warehouseCodesOf(lines.data ?? []);
+  const { revealed, tailRef } = useRevealedRows(
+    items,
+    `${String(picked?.purchaseOrderId ?? '')}/${term ?? ''}`,
+  );
+  const warehouses = warehouseCodesOf(loaded);
 
   return (
     <>
-      <SupplierCard supplier={supplier} warehouses={warehouses} />
+      <SupplierCard
+        supplier={supplier}
+        warehouses={warehouses}
+        itemCounts={itemCountsOf(loaded)}
+        picked={picked}
+        onPick={setPicked}
+      />
       <section className="receive-expected__part" aria-label={t.items}>
         <StickyListHead term={term}>
           <div className="item-filter__title">

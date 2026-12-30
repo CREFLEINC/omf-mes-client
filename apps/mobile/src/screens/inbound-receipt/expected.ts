@@ -104,6 +104,19 @@ export const remainingItemsOf = (lines: readonly ExpectedLine[]): RemainingItem[
   return shortagesFirst([...items.values()], (item) => item.shortage);
 };
 
+export const itemCountsOf = (lines: readonly ExpectedLine[]): ReadonlyMap<number, number> => {
+  const items = new Map<number, Set<string>>();
+
+  for (const { purchaseOrderId, itemId, uomId, remainingQty } of lines) {
+    if (remainingQty <= 0) continue;
+
+    const own = items.get(purchaseOrderId) ?? new Set<string>();
+    items.set(purchaseOrderId, own.add(`${String(itemId)}/${String(uomId)}`));
+  }
+
+  return new Map([...items].map(([purchaseOrderId, own]) => [purchaseOrderId, own.size]));
+};
+
 export const warehouseCodesOf = (lines: readonly ExpectedLine[]): string[] =>
   [
     ...new Set(
