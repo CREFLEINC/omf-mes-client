@@ -1,8 +1,10 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useEffect, type ReactNode } from 'react';
 import { RouterProvider, createMemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { useWorkerSession } from '../patterns/worker-session';
 import { createStubFetch, renderWithProviders } from '../test/api-harness';
 import { appRoutes } from './index';
 
@@ -25,15 +27,28 @@ afterEach(() => {
   keystore.token = 'tok-1';
 });
 
-const renderAt = (path: string) =>
-  renderWithProviders(
-    <RouterProvider router={createMemoryRouter(appRoutes, { initialEntries: [path] })} />,
-    { fetch: createStubFetch([]) },
+const AfterSignIn = ({ children }: { children: ReactNode }) => {
+  const { worker, signIn } = useWorkerSession();
+  useEffect(() => {
+    signIn({ workerNo: '900001', workerName: '작업자 1' });
+  }, [signIn]);
+
+  return worker === null ? null : children;
+};
+
+const renderAt = (path: string, { signedIn = true } = {}) => {
+  const routes = (
+    <RouterProvider router={createMemoryRouter(appRoutes, { initialEntries: [path] })} />
   );
+
+  return renderWithProviders(signedIn ? <AfterSignIn>{routes}</AfterSignIn> : routes, {
+    fetch: createStubFetch([]),
+  });
+};
 
 describe('모바일 라우트', () => {
   it('등록된 단말은 사번 확인으로 들어온다', async () => {
-    renderAt('/');
+    renderAt('/', { signedIn: false });
 
     expect(await screen.findByRole('heading', { name: '사번 확인' })).toBeInTheDocument();
   });
