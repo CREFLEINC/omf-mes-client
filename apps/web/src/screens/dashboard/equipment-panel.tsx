@@ -14,20 +14,17 @@ import {
 import { InfoTip } from '../../patterns/info-tip';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import {
-  ALL_LINES,
   EQUIPMENT_STATUS_ORDER,
-  EQUIPMENT_TILE_PREVIEW_COUNT,
-  sortForBoard,
-  effectiveLine,
-  filterByLine,
-  toLineOptions,
+  equipmentNameOf,
+  extraTypeOf,
+  toEquipmentGroups,
   toStoppedItems,
+  type EquipmentCell,
   type EquipmentItemView,
   type EquipmentView,
 } from './equipment';
 import { useDashboardEquipmentDetail } from './queries';
 import { formatFigure } from './types';
-import { useGridColumns } from './use-grid-columns';
 import { EmptyLine, KpiTile, Panel, RankBars, StackedBar100 } from './viz';
 
 const t = messages.dashboard.equipment;
@@ -82,9 +79,11 @@ export const usePointerInput = (): RefObject<boolean> => {
 
 const tileTitleOf = (item: EquipmentItemView): string =>
   [
+    item.equipmentName,
     item.equipmentCode,
-    `${t.equipmentType} ${item.tonnage ?? t.none}`,
+    ...(item.productionLineName === null ? [] : [`${t.line} ${item.productionLineName}`]),
     `${t.statusColumn} ${t.status[item.statusCode]}`,
+    `${t.todayQty} ${formatFigure(item.todayTotalQty)} EA`,
     ...(item.statusCode === 'RUNNING'
       ? [
           `${t.ngQty} ${formatFigure(item.todayNgQty)} EA`,
@@ -109,48 +108,34 @@ export const pointerFocusProps = (pointerInput: RefObject<boolean>) => ({
   },
 });
 
-interface EquipmentTileProps {
-  item: EquipmentItemView;
+interface EquipmentCellButtonProps {
+  cell: EquipmentCell;
+  dimmed: boolean;
   onOpen: (item: EquipmentItemView) => void;
   pointerInput: RefObject<boolean>;
 }
 
-const EquipmentTile = ({ item, onOpen, pointerInput }: EquipmentTileProps) => {
-  const running = item.statusCode === 'RUNNING';
-
-  return (
-    <li>
-      <button
-        type="button"
-        className={`dash-eq-tile dash-eq-${item.statusCode.toLowerCase()}`}
-        onClick={() => {
-          onOpen(item);
-        }}
-        {...pointerFocusProps(pointerInput)}
-        aria-label={t.openDetail(item.equipmentCode)}
-        title={tileTitleOf(item)}
-      >
-        <span className="dash-eq-head">
-          <span className="dash-eq-code">{item.equipmentCode}</span>
-          <span className="dash-eq-type">{item.tonnage ?? t.none}</span>
-        </span>
-        <span className="dash-eq-state">
-          <StatusChip statusCode={item.statusCode} />
-          {!running && <span className="dash-eq-line">{formatElapsed(item.elapsedMinutes)}</span>}
-        </span>
-        <span className="dash-eq-qty">
-          {formatFigure(item.todayTotalQty)}
-          <span className="dash-kpi-unit">EA</span>
-        </span>
-        <span className="dash-eq-line dash-eq-one-line">
-          {running
-            ? `${t.ngLine(formatFigure(item.todayNgQty), formatDefectRate(item.defectRate))} · ${t.cycleLine(formatCycleTime(item.standardCycleTimeSec))}`
-            : describeReason(item)}
-        </span>
-      </button>
-    </li>
-  );
-};
+const EquipmentCellButton = ({
+  cell: { item, label },
+  dimmed,
+  onOpen,
+  pointerInput,
+}: EquipmentCellButtonProps) => (
+  <li>
+    <button
+      type="button"
+      className={`dash-eq-cell dash-eq-${item.statusCode.toLowerCase()}${dimmed ? ' is-dimmed' : ''}`}
+      onClick={() => {
+        onOpen(item);
+      }}
+      {...pointerFocusProps(pointerInput)}
+      aria-label={`${t.openDetail(equipmentNameOf(item))} ${t.status[item.statusCode]}`}
+      title={tileTitleOf(item)}
+    >
+      {label}
+    </button>
+  </li>
+);
 
 const formatDuration = (ms: number | null): string =>
   ms === null ? t.none : formatElapsed(Math.round(ms / 60_000));
@@ -478,14 +463,11 @@ const gate = ({ view, isLoading, isFailed }: EquipmentPanelProps) => {
 };
 
 export const EquipmentBoard = (props: EquipmentPanelProps) => {
-  const [line, setLine] = useState<string>(ALL_LINES);
+  const [status, setStatus] = useState<DashboardEquipmentStatusCode | null>(null);
   const [openedId, setOpenedId] = useState<number | null>(null);
-  const [isAllOpen, setIsAllOpen] = useState(false);
-  const gridRef = useRef<HTMLUListElement>(null);
   const pointerInput = usePointerInput();
   const blocked = gate(props);
   const { view } = props;
-  const columns = useGridColumns(gridRef, 4, view !== null && view.items.length > 0);
 
   const body = (() => {
     if (blocked !== null || view === null) return blocked;
@@ -493,11 +475,7 @@ export const EquipmentBoard = (props: EquipmentPanelProps) => {
       return <EmptyLine live text={t.empty} />;
     }
 
-    const lineOptions = toLineOptions(view.items);
-    const activeLine = effectiveLine(lineOptions, line);
-    const shown = sortForBoard(filterByLine(view.items, activeLine));
-    const previewCount = Math.min(EQUIPMENT_TILE_PREVIEW_COUNT, Math.max(columns, 1) * 2);
-    const preview = shown.slice(0, previewCount);
+    const groups = toEquipmentGroups(view.items);
     const opened = view.items.find((item) => item.equipmentId === openedId) ?? null;
     const openTile = (target: EquipmentItemView): void => {
       setOpenedId(target.equipmentId);
@@ -505,67 +483,56 @@ export const EquipmentBoard = (props: EquipmentPanelProps) => {
 
     return (
       <>
-        <div className="dash-eq-toolbar">
-          <div className="dash-segment" role="group" aria-label={t.line}>
-            {[{ value: ALL_LINES, label: t.allLines }, ...lineOptions].map((option) => (
-              <Chip
-                key={option.value}
-                variant="filter"
-                size="sm"
-                selected={option.value === activeLine}
-                onSelectedChange={() => {
-                  setLine(option.value);
-                }}
-              >
-                {`${option.label} ${formatFigure(filterByLine(view.items, option.value).length)}`}
-              </Chip>
-            ))}
-          </div>
-          <StatusLegend items={shown} />
+        <div className="dash-eq-filter" role="group" aria-label={t.legend}>
+          <Chip
+            variant="filter"
+            size="sm"
+            selected={status === null}
+            onSelectedChange={() => {
+              setStatus(null);
+            }}
+          >
+            {`${t.allStatuses} ${formatFigure(view.items.length)}`}
+          </Chip>
+          {EQUIPMENT_STATUS_ORDER.map((code) => (
+            <Chip
+              key={code}
+              variant="filter"
+              size="sm"
+              selected={status === code}
+              onSelectedChange={() => {
+                setStatus(status === code ? null : code);
+              }}
+            >
+              <span className="dash-eq-filter-label">
+                <span
+                  className={`dash-dot dash-dot-${EQUIPMENT_STATUS_TONE[code]}`}
+                  aria-hidden="true"
+                />
+                {`${t.status[code]} ${formatFigure(view.items.filter((item) => item.statusCode === code).length)}`}
+              </span>
+            </Chip>
+          ))}
         </div>
-        {shown.length === 0 ? (
-          <EmptyLine live text={t.lineEmpty} />
-        ) : (
-          <>
-            <ul ref={gridRef} className="dash-eq-grid">
-              {preview.map((item) => (
-                <EquipmentTile
-                  key={item.equipmentId}
-                  item={item}
+        {groups.map((group) => (
+          <section key={group.key} className="dash-eq-group">
+            <h3 className="dash-eq-group-title">
+              {group.name ?? t.untypedGroup}{' '}
+              <span>{t.countOf(formatFigure(group.cells.length))}</span>
+            </h3>
+            <ul className="dash-eq-cells">
+              {group.cells.map((cell) => (
+                <EquipmentCellButton
+                  key={cell.item.equipmentId}
+                  cell={cell}
+                  dimmed={status !== null && status !== cell.item.statusCode}
                   onOpen={openTile}
                   pointerInput={pointerInput}
                 />
               ))}
             </ul>
-            <div className="dash-eq-footer">
-              <span className="dash-eq-shown">
-                {t.shownOf(formatFigure(shown.length), formatFigure(preview.length))}
-              </span>
-              {shown.length > preview.length && (
-                <Button
-                  variant="text"
-                  size="sm"
-                  className="dash-panel-action"
-                  trailingIcon={<Icon name="arrow_forward" size={16} />}
-                  onClick={() => {
-                    setIsAllOpen(true);
-                  }}
-                >
-                  {t.showAll}
-                </Button>
-              )}
-            </div>
-          </>
-        )}
-        <AllEquipmentDialog
-          open={isAllOpen}
-          items={shown}
-          onClose={() => {
-            setIsAllOpen(false);
-          }}
-          onOpenTile={openTile}
-          pointerInput={pointerInput}
-        />
+          </section>
+        ))}
         <EquipmentDetailDialog
           item={opened}
           onClose={() => {
@@ -588,63 +555,7 @@ export const EquipmentBoard = (props: EquipmentPanelProps) => {
   );
 };
 
-const AllEquipmentDialog = ({
-  open,
-  items,
-  onClose,
-  onOpenTile,
-  pointerInput,
-}: {
-  open: boolean;
-  items: readonly EquipmentItemView[];
-  onClose: () => void;
-  onOpenTile: (item: EquipmentItemView) => void;
-  pointerInput: RefObject<boolean>;
-}) => (
-  <Dialog
-    open={open}
-    onClose={onClose}
-    showCloseButton={false}
-    footer={
-      <Button variant="outlined" onClick={onClose}>
-        {messages.common.close}
-      </Button>
-    }
-    title={t.allTitle(formatFigure(items.length))}
-    size="lg"
-    className="dash-eq-all-dialog"
-  >
-    {open && (
-      <>
-        <StatusLegend items={items} />
-        <ul className="dash-eq-grid dash-eq-grid-all">
-          {items.map((item) => (
-            <EquipmentTile
-              key={item.equipmentId}
-              item={item}
-              onOpen={onOpenTile}
-              pointerInput={pointerInput}
-            />
-          ))}
-        </ul>
-      </>
-    )}
-  </Dialog>
-);
-
 export const STOPPED_GROUP_SHOWN = 1;
-
-const StatusLegend = ({ items }: { items: readonly EquipmentItemView[] }) => (
-  <ul className="dash-eq-legend" aria-label={t.legend}>
-    {EQUIPMENT_STATUS_ORDER.map((code) => (
-      <li key={code}>
-        <span className={`dash-dot dash-dot-${EQUIPMENT_STATUS_TONE[code]}`} aria-hidden="true" />
-        {t.status[code]}{' '}
-        <strong>{formatFigure(items.filter((item) => item.statusCode === code).length)}</strong>
-      </li>
-    ))}
-  </ul>
-);
 
 const StoppedMoreDialog = ({
   statusCode,
@@ -699,14 +610,16 @@ const StoppedMoreDialog = ({
                 type="button"
                 className="dash-more-row"
                 {...pointerFocusProps(pointerInput)}
-                aria-label={`${t.openDetail(item.equipmentCode)} · ${describeReason(item)} · ${formatElapsed(item.elapsedMinutes)}`}
+                aria-label={`${t.openDetail(equipmentNameOf(item))} · ${describeReason(item)} · ${formatElapsed(item.elapsedMinutes)}`}
                 onClick={() => {
                   onOpenRow(item);
                 }}
               >
                 <span className="dash-more-name">
-                  <span className="dash-more-code">{item.equipmentCode}</span>
-                  {item.tonnage !== null && <span className="dash-more-type">{item.tonnage}</span>}
+                  <span className="dash-more-code">{equipmentNameOf(item)}</span>
+                  {extraTypeOf(item) !== null && (
+                    <span className="dash-more-type">{extraTypeOf(item)}</span>
+                  )}
                 </span>
                 <span
                   className={
@@ -781,16 +694,16 @@ export const StoppedPanel = (props: EquipmentPanelProps) => {
                           type="button"
                           className="dash-stopped-button"
                           {...pointerFocusProps(pointerInput)}
-                          aria-label={`${t.openDetail(item.equipmentCode)} · ${describeReason(item)} · ${formatElapsed(item.elapsedMinutes)}`}
+                          aria-label={`${t.openDetail(equipmentNameOf(item))} · ${describeReason(item)} · ${formatElapsed(item.elapsedMinutes)}`}
                           onClick={() => {
                             openTile(item);
                           }}
                         >
-                          <span className="dash-stopped-code">{item.equipmentCode}</span>
+                          <span className="dash-stopped-code">{equipmentNameOf(item)}</span>
                           <span className="dash-stopped-meta">
-                            {item.tonnage !== null && item.tonnage !== '' && (
+                            {extraTypeOf(item) !== null && (
                               <>
-                                <span className="dash-stopped-type">{item.tonnage}</span>
+                                <span className="dash-stopped-type">{extraTypeOf(item)}</span>
                                 {' · '}
                               </>
                             )}

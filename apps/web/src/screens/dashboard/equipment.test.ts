@@ -2,15 +2,7 @@ import { setLocale } from '@omf-mes/i18n';
 import type { DashboardEquipment, DashboardEquipmentItem } from '@omf-mes/api-client';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import {
-  ALL_LINES,
-  effectiveLine,
-  elapsedMinutesOf,
-  filterByLine,
-  toEquipmentView,
-  toLineOptions,
-  toStoppedItems,
-} from './equipment';
+import { elapsedMinutesOf, toEquipmentGroups, toEquipmentView, toStoppedItems } from './equipment';
 
 const AS_OF = '2026-10-16T03:00:00Z';
 
@@ -76,34 +68,38 @@ describe('elapsedMinutesOf', () => {
   });
 });
 
-describe('라인 필터', () => {
-  const view = toEquipmentView(
-    section([
-      item({ equipmentId: 1, productionLineId: 10, productionLineName: 'B라인' }),
-      item({ equipmentId: 2, productionLineId: 20, productionLineName: 'A라인' }),
-      item({ equipmentId: 3, productionLineId: 10, productionLineName: 'B라인' }),
-      item({ equipmentId: 4, productionLineId: null, productionLineName: null }),
-    ]),
-  );
-  const items = view?.items ?? [];
+describe('toEquipmentGroups', () => {
+  const groupsOf = (rows: Partial<DashboardEquipmentItem>[]) =>
+    toEquipmentGroups(
+      toEquipmentView(section(rows.map((row, index) => item({ equipmentId: index + 1, ...row }))))
+        ?.items ?? [],
+    ).map((group) => [group.name, group.cells.map((cell) => cell.label)]);
 
-  it('받은 설비에서 라인을 뽑아 이름순으로 낸다 — 라인 없는 설비는 선택지를 만들지 않는다', () => {
-    expect(toLineOptions(items)).toEqual([
-      { value: '20', label: 'A라인' },
-      { value: '10', label: 'B라인' },
+  it('설비 종류로 묶고, 많은 종류부터 번호순으로 놓는다', () => {
+    expect(
+      groupsOf([
+        { equipmentName: '프레스 72호기', equipmentTypeName: '프레스' },
+        { equipmentName: '사출기 10호기', equipmentTypeName: '사출기' },
+        { equipmentName: '사출기 2호기', equipmentTypeName: '사출기' },
+        { equipmentName: '사출기 1호기', equipmentTypeName: '사출기' },
+      ]),
+    ).toEqual([
+      ['사출기', ['1호기', '2호기', '10호기']],
+      ['프레스', ['72호기']],
     ]);
   });
 
-  it('라인을 고르면 그 라인 설비만, 「전체」면 라인 없는 설비까지 다 보인다', () => {
-    expect(filterByLine(items, '10').map((entry) => entry.equipmentId)).toEqual([1, 3]);
-    expect(filterByLine(items, ALL_LINES)).toHaveLength(4);
+  it('앞말이 서로 다르거나 띄어쓰기가 없으면 이름을 줄이지 않는다', () => {
+    expect(groupsOf([{ equipmentName: '조립 1' }, { equipmentName: '검사 1' }])).toEqual([
+      ['100T', ['검사 1', '조립 1']],
+    ]);
+    expect(groupsOf([{ equipmentName: '사출기1' }])).toEqual([['100T', ['사출기1']]]);
   });
 
-  it('고른 라인이 선택지에서 사라지면(공장 전환 · 자동 갱신) 전체로 본다', () => {
-    const options = toLineOptions(items);
-
-    expect(effectiveLine(options, '10')).toBe('10');
-    expect(effectiveLine(options, '99')).toBe(ALL_LINES);
+  it('이름이 비면 코드로, 종류가 없으면 이름 없는 묶음으로 낸다', () => {
+    expect(
+      groupsOf([{ equipmentName: ' ', equipmentCode: 'EQ-09', equipmentTypeName: null }]),
+    ).toEqual([[null, ['EQ-09']]]);
   });
 });
 

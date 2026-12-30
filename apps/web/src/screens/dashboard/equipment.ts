@@ -6,8 +6,6 @@ import type {
 
 import { activeLocale, messages } from '@omf-mes/i18n';
 
-import type { SelectOption } from './types';
-
 /** 대시보드 응답은 코드값 이름을 한국어로만 준다. 베트남어 화면은 코드로 번역표를 찾는다(omf-all-around#501). */
 const codeLabel = (group: string, code: string | null, name: string | null): string | null =>
   activeLocale() === 'ko' || code === null
@@ -106,56 +104,61 @@ export const toEquipmentView = (source: DashboardEquipment | undefined): Equipme
   };
 };
 
-export const EQUIPMENT_TILE_PREVIEW_COUNT = 8;
-
-export const BOARD_STATUS_PRIORITY: readonly DashboardEquipmentStatusCode[] = [
-  'STOPPED',
-  'WAITING',
-  'CHANGEOVER',
-  'IDLE',
-  'RUNNING',
-];
-
 const codeCollator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
 
 export const compareEquipmentCode = (a: string, b: string): number => codeCollator.compare(a, b);
 
-export const sortForBoard = (items: readonly EquipmentItemView[]): EquipmentItemView[] =>
-  [...items].sort(
-    (a, b) =>
-      BOARD_STATUS_PRIORITY.indexOf(a.statusCode) - BOARD_STATUS_PRIORITY.indexOf(b.statusCode) ||
-      codeCollator.compare(a.equipmentCode, b.equipmentCode),
-  );
+export interface EquipmentCell {
+  item: EquipmentItemView;
+  label: string;
+}
 
-export const ALL_LINES = '';
+export interface EquipmentGroup {
+  key: string;
+  name: string | null;
+  cells: EquipmentCell[];
+}
 
-export const toLineOptions = (items: readonly EquipmentItemView[]): SelectOption[] => {
-  const lines = new Map<number, string>();
-  for (const item of items) {
-    if (item.productionLineId !== null && !lines.has(item.productionLineId)) {
-      lines.set(item.productionLineId, item.productionLineName ?? String(item.productionLineId));
-    }
-  }
+export const equipmentNameOf = (item: EquipmentItemView): string =>
+  item.equipmentName.trim() || item.equipmentCode;
 
-  const nameCount = new Map<string, number>();
-  for (const name of lines.values()) nameCount.set(name, (nameCount.get(name) ?? 0) + 1);
+export const extraTypeOf = (item: EquipmentItemView): string | null =>
+  item.tonnage === null || item.tonnage === '' || equipmentNameOf(item).includes(item.tonnage)
+    ? null
+    : item.tonnage;
 
-  return [...lines.entries()]
-    .sort(([idA, a], [idB, b]) => a.localeCompare(b) || idA - idB)
-    .map(([id, name]) => ({
-      value: String(id),
-      label: (nameCount.get(name) ?? 0) > 1 ? `${name} · ${String(id)}` : name,
-    }));
+const sharedPrefixOf = (names: readonly string[]): string => {
+  const [first = ''] = names;
+  const prefix = first.slice(0, first.indexOf(' ') + 1);
+
+  return names.every((name) => name.startsWith(prefix)) ? prefix : '';
 };
 
-export const filterByLine = (
-  items: readonly EquipmentItemView[],
-  line: string,
-): EquipmentItemView[] =>
-  line === ALL_LINES ? [...items] : items.filter((item) => String(item.productionLineId) === line);
+export const toEquipmentGroups = (items: readonly EquipmentItemView[]): EquipmentGroup[] => {
+  const byType = new Map<string, EquipmentItemView[]>();
+  for (const item of items) {
+    const key = item.tonnage ?? '';
+    byType.set(key, [...(byType.get(key) ?? []), item]);
+  }
 
-export const effectiveLine = (options: readonly SelectOption[], line: string): string =>
-  options.some((option) => option.value === line) ? line : ALL_LINES;
+  return [...byType.entries()]
+    .sort(([, a], [, b]) => b.length - a.length)
+    .map(([key, members]) => {
+      const prefix = sharedPrefixOf(members.map(equipmentNameOf));
+
+      return {
+        key,
+        name: key === '' ? null : key,
+        cells: members
+          .map((item) => ({ item, label: equipmentNameOf(item).slice(prefix.length).trim() }))
+          .sort(
+            (a, b) =>
+              codeCollator.compare(a.label, b.label) ||
+              codeCollator.compare(a.item.equipmentCode, b.item.equipmentCode),
+          ),
+      };
+    });
+};
 
 export const toStoppedItems = (items: readonly EquipmentItemView[]): EquipmentItemView[] =>
   items
