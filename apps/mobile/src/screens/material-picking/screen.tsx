@@ -189,7 +189,6 @@ export const MaterialPickingScreen = () => {
   const [qty, setQty] = useState('');
   const [entryUnit, setEntryUnit] = useState<EntryUnit>(PACKAGE_UNIT);
   const [sessionPicks, setSessionPicks] = useState<ReadonlyMap<number, SessionPick>>(new Map());
-  const [pickLog, setPickLog] = useState<string | null>(null);
   const [issuedSummary, setIssuedSummary] = useState<
     { pickingLineId: number; label: string; qty: string; left: string | null }[]
   >([]);
@@ -200,9 +199,8 @@ export const MaterialPickingScreen = () => {
   const [splitLines, setSplitLines] = useState<
     { lotNo: string; splitFromLotNo: string; itemId: number; itemCode: string; qty: string }[]
   >([]);
-  const [pickOutcome, setPickOutcome] = useState<Outcome | null>(null);
+  const [rejectedItem, setRejectedItem] = useState<string | null>(null);
   const [pickReasons, setPickReasons] = useState<string[]>([]);
-  const [pickedLabel, setPickedLabel] = useState<{ item: string; qty: string } | null>(null);
   const [issueTypeCode, setIssueTypeCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [bundling, setBundling] = useState(false);
@@ -584,9 +582,7 @@ export const MaterialPickingScreen = () => {
     } else {
       if (lineFromScan.current) setLineId(null);
       setPickSaveFailed(false);
-      setPickOutcome(null);
-      setPickedLabel(null);
-      setPickLog(null);
+      setRejectedItem(null);
     }
     setQty('');
     setEntryUnit(PACKAGE_UNIT);
@@ -804,9 +800,8 @@ export const MaterialPickingScreen = () => {
       if (pendingBag || scanUnsettled) return;
     } else if (holdUnsavedBag()) return;
     setPickSaveFailed(false);
-    setPickOutcome(null);
-    setPickedLabel(null);
-    setPickLog(null);
+    setRejectedItem(null);
+    workResult.clear();
     lineFromScan.current = false;
     setLineId(next.pickingLineId);
     setScanned(null);
@@ -824,9 +819,8 @@ export const MaterialPickingScreen = () => {
     setScanned(null);
     setQty('');
     setEntryUnit(PACKAGE_UNIT);
-    setPickOutcome(null);
-    setPickedLabel(null);
-    setPickLog(null);
+    setRejectedItem(null);
+    workResult.clear();
     setCheckNotice(null);
     const bags = bagsOf(row);
     setUnpickKeys(new Set(bags.length === 1 ? bags.map((bag) => bag.key) : []));
@@ -845,12 +839,10 @@ export const MaterialPickingScreen = () => {
     setOutcome(null);
     setIssueNo(null);
     setSplitLines([]);
-    setPickOutcome(null);
-    setPickedLabel(null);
+    setRejectedItem(null);
     setIssueTypeCode(null);
     setEntryUnit(PACKAGE_UNIT);
     setSessionPicks(new Map());
-    setPickLog(null);
     setIssuedSummary([]);
     setChecking(false);
     setScannedBags(() => new Set());
@@ -877,9 +869,8 @@ export const MaterialPickingScreen = () => {
     setLineId(null);
     setScanned(null);
     setQty('');
-    setPickOutcome(null);
-    setPickedLabel(null);
-    setPickLog(null);
+    setRejectedItem(null);
+    workResult.clear();
     setReview(null);
     setBagNotice(null);
     setCheckNotice(null);
@@ -1276,16 +1267,6 @@ export const MaterialPickingScreen = () => {
       await queryClient.invalidateQueries({ queryKey: pickingKeys.order(orderId) });
 
       const baseText = t.pack.qty(formatPackQty(Number(sendQty)), baseUom);
-      setPickedLabel({
-        item: line.itemCode ?? '',
-        qty:
-          byPackage && packageUnit !== null
-            ? t.pickDone.withBase(
-                `${formatPackQty(Number(qty.trim()))} ${packageUnit.unitName}`,
-                baseText,
-              )
-            : baseText,
-      });
 
       if (
         (result !== null && result.rejected.some((each) => mine(each.entry))) ||
@@ -1295,7 +1276,7 @@ export const MaterialPickingScreen = () => {
           result?.rejected.find((each) => mine(each.entry)) ??
           issueState.current.rejected.find((each) => mine(each.entry));
         setPickReasons(failure === undefined ? [] : reasonsOf(failure.error));
-        setPickOutcome('rejected');
+        setRejectedItem(line.itemCode ?? '');
         playErrorTone();
         return 'failed';
       }
@@ -1308,8 +1289,14 @@ export const MaterialPickingScreen = () => {
         { lotNo: bagLotNo, itemId: line.itemId, qtyText: baseText },
       ]);
 
-      setPickOutcome(queuedPick ? 'queued' : 'sent');
-      signal(queuedPick ? 'warn' : 'confirm');
+      const pickedQty =
+        byPackage && packageUnit !== null
+          ? `${formatPackQty(Number(qty.trim()))}\u00a0${packageUnit.unitName}`
+          : baseText;
+      workResult.show({
+        tone: queuedPick ? 'waiting' : 'done',
+        title: `${line.itemCode ?? ''} ${pickedQty}\n${queuedPick ? t.pickDone.queued : t.pickDone.sent}`,
+      });
 
       const entered = enteredText(
         Number(qty.trim()),
@@ -1359,7 +1346,6 @@ export const MaterialPickingScreen = () => {
 
         return next;
       });
-      setPickLog(left === null ? null : t.pack.log(entered, left));
       setLineId(null);
       setScanned(null);
       setQty('');
@@ -2269,7 +2255,7 @@ export const MaterialPickingScreen = () => {
   };
 
   const scanNotice =
-    busy || scanned === null || scannedLot.isFetching
+    busy || scanned === null || scannedLot.isFetching || scanTargetId !== null
       ? null
       : (lifecycleNotice ??
         itemScanNotice() ??
@@ -2284,36 +2270,20 @@ export const MaterialPickingScreen = () => {
               ? t.scan.mismatch(line.itemCode ?? '')
               : null));
 
-  const settledStatus = (): WorkStatus | null => {
-    if (pickOutcome === null || pickedLabel === null) return null;
-    const sent = pickOutcome === 'sent';
-
-    return {
-      tone: sent ? 'success' : 'warning',
-      title: sent ? t.pickDone.sent : t.pickDone.queued,
-      details: [
-        `${pickedLabel.item} ${pickedLabel.qty}`,
-        pickLog,
-        sent && bagMode ? t.bags.printHint : null,
-        pendingAlternative ? t.scan.pending : null,
-      ],
-    };
-  };
   const cardStatus = (): WorkStatus | null => {
-    const settled = settledStatus();
     if (scanNotice !== null) return { tone: 'error', title: scanNotice, details: [bagNotice] };
     if (pickSaveFailed) return { tone: 'error', title: t.saveFailed, details: [bagNotice] };
     if (lotMatched && lotStock.isError) return { tone: 'error', title: t.scan.stockFailed };
-    if (pickOutcome === 'rejected' && pickedLabel !== null) {
+    if (rejectedItem !== null) {
       const reasons = pickReasons.length === 0 ? [t.pickOutcome.rejected.description] : pickReasons;
       return {
         tone: 'error',
-        title: t.pickDone.rejected(pickedLabel.item),
+        title: t.pickDone.rejected(rejectedItem),
         details: [reasons.join(' '), bagNotice],
       };
     }
     if (bagNotice !== null) return { tone: 'warning', title: bagNotice };
-    if (cartFull && matched) return { tone: 'warning', title: t.cart.full };
+    if (cartFull && matched && !busy) return { tone: 'warning', title: t.cart.full };
     if (sessionDuplicate) return { tone: 'warning', title: t.bag.duplicate(foundLot.lotNo) };
     if (emptyFill !== null && foundLot !== null)
       return { tone: 'warning', title: t.bag.emptyFill[emptyFill](foundLot.lotNo) };
@@ -2323,19 +2293,16 @@ export const MaterialPickingScreen = () => {
         title: checkNotice.title,
       };
     if (waitingScans.length > 0) return { tone: 'idle', title: t.bag.waiting(waitingScans.length) };
-    if (pendingAlternative) {
-      return pickOutcome === 'queued' && settled !== null
-        ? settled
-        : { tone: 'warning', title: t.scan.pending };
-    }
-    if (line !== null && entering) {
+    if (pendingAlternative) return { tone: 'warning', title: t.scan.pending };
+    if (line !== null && (entering || (busy && scanned !== null))) {
       return isOutOfSequence(line, targets, queued)
         ? { tone: 'warning', title: t.outOfSequence }
         : { tone: 'success', title: t.scan.done(line.itemCode ?? '') };
     }
-    if (scanned !== null && scannedLot.isFetching) return { tone: 'idle', title: t.scan.checking };
+    if (scanned !== null && (scannedLot.isFetching || scanTargetId !== null))
+      return { tone: 'idle', title: t.scan.checking };
     if (problem === 'held') return { tone: 'warning', title: t.lines.held };
-    return settled;
+    return null;
   };
   const status = cardStatus();
   const cardShown =

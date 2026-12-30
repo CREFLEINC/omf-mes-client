@@ -552,6 +552,41 @@ describe('품목 단위 지시서 피킹', () => {
     expect(alerts.filter((text) => text !== '')).toEqual([]);
   });
 
+  it('스캔부터 기록까지 카드 안내가 빨간색으로 바뀌거나 사라지지 않는다', async () => {
+    mount({
+      items: [{ ...PIN, requestedQty: 1200, noStockQty: 0 }],
+      lots: [{ ...PIN_LOT, places: { 21: 900 } }],
+      pickDelayMs: 50,
+    });
+    await openOrder();
+    await rowOf('PIN');
+    const seen: string[] = [];
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        if (record.oldValue !== null) seen.push(record.oldValue);
+        record.addedNodes.forEach((node) => seen.push(node.textContent ?? ''));
+      }
+    });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      characterDataOldValue: true,
+    });
+    scanLikeDevice('LOT-PIN');
+    await screen.findByDisplayValue('900');
+    const status = document.querySelector('.work-card__status');
+    expect(status).toHaveTextContent(t.scan.done('PIN'));
+    await userEvent.click(await recordButton());
+    await waitFor(async () => expect(await rowOf('PIN')).toHaveTextContent('900/1,200'));
+    expect(status).toBeInTheDocument();
+    expect(status).toHaveTextContent(t.scan.done('PIN'));
+    await screen.findByText(t.pickDone.sent);
+    observer.disconnect();
+
+    expect(seen.filter((text) => text.includes(t.scan.chooseLine))).toEqual([]);
+  });
+
   it('재고가 있는데 피킹하지 않은 자재가 있으면 출고 확정 때 한 번 확인한다', async () => {
     const { issues } = mount({
       items: [PIN, { itemId: 33, itemCode: 'TERMINAL', requestedQty: 5000, locationIds: [22] }],
