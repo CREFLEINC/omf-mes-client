@@ -637,7 +637,7 @@ export const InboundReceiptScreen = () => {
                     setExpectedOpen(true);
                   }}
                 >
-                  <Icon name="list_alt" size={24} />
+                  <Icon name="format_list_bulleted" size={24} />
                 </button>
               )
             }
