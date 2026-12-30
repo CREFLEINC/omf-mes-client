@@ -1134,3 +1134,11 @@
   color: var(--semantic-info);
   font-weight: 700;
 }
+
+.work-card p.pick-card__progress > span:first-child {
+  font-size: 14px;
+}
+
+.work-card .pick-card__box p.pick-card__progress > span:first-child {
+  font-size: 12px;
+}

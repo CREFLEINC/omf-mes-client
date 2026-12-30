@@ -60,7 +60,7 @@ export const materialPicking = {
     minus: '수량 1 감소',
     plus: '수량 1 증가',
     progress: '피킹 현황',
-    lotNo: 'Lot No.:',
+    lotNo: 'Lot No.',
     fromLot: '꺼낼 수량',
     locationStock: (place: string) => `위치 ${place} 재고`,
     thisScan: '이번',

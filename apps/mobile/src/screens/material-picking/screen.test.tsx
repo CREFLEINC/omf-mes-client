@@ -3133,7 +3133,7 @@ describe('봉지 연속 스캔(#2594)', () => {
         pickedQty: 200,
       });
       const card = await screen.findByRole('region', { name: '지금 피킹하는 라인' });
-      await waitFor(() => expect(within(card).getAllByText('Lot No.: LOT-D')).toHaveLength(1));
+      await waitFor(() => expect(within(card).getAllByText('Lot No. LOT-D')).toHaveLength(1));
       await waitFor(() => expect(qtyField().value).toBe('100'));
     });
 
