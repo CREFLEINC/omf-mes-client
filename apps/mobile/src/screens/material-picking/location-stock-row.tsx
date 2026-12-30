@@ -6,6 +6,7 @@ import { useLocationItemStock } from './queries';
 const t = messages.materialPicking.card;
 
 export const LocationStockRow = ({
+  place,
   itemId,
   warehouseId,
   locationId,
@@ -13,6 +14,7 @@ export const LocationStockRow = ({
   uom,
   unit,
 }: {
+  place: string;
   itemId: number;
   warehouseId: number;
   locationId: number;
@@ -27,7 +29,7 @@ export const LocationStockRow = ({
 
   return (
     <p className="pick-card__progress" data-empty={left === 0}>
-      <span>{t.locationStock}</span>
+      <span>{t.locationStock(place)}</span>
       <strong>{unit === null ? qtyText(left, uom, null) : packageText(left, unit, uom)}</strong>
     </p>
   );

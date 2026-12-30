@@ -2190,6 +2190,7 @@ export const MaterialPickingScreen = () => {
 
     return (
       <LocationStockRow
+        place={cardPlaceName() ?? ''}
         itemId={cardLine.itemId}
         warehouseId={order.warehouseId}
         locationId={locationId}
@@ -2304,6 +2305,34 @@ export const MaterialPickingScreen = () => {
       </button>
     ) : null;
 
+  const entryNotes = () => (
+    <>
+      {!entering || qtyMessage() === undefined ? null : (
+        <p id={`${QTY_FIELD_ID}-error`} className="pick-card__error" role="alert">
+          {qtyMessage()}
+        </p>
+      )}
+      {cardLine === null || wrongItem !== undefined ? null : (
+        <p className="pick-card__facts">
+          {unitSwitch}
+          {[
+            ...cardFacts,
+            ...packageNotesOf(
+              cart !== null && cardLine.requiredQty == null
+                ? { ...cardLine, cartLoadQty: null }
+                : cardLine,
+              packageUnit?.qtyPerPackage ?? null,
+              uomTextOf(cardLine),
+              formatPackQty,
+            ),
+          ].map((fact) => (
+            <span key={fact}>{fact}</span>
+          ))}
+        </p>
+      )}
+    </>
+  );
+
   return (
     <div
       ref={screenTop}
@@ -2347,11 +2376,6 @@ export const MaterialPickingScreen = () => {
                 }
           }
         >
-          {!entering || cardLine === null || wrongItem !== undefined ? null : (
-            <p className="pick-card__lot">
-              <span>{foundLot.lotNo}</span>
-            </p>
-          )}
           {wrongItem === undefined ? locationStock() : null}
           {wrongItem !== undefined ? (
             <ScannedItem code={wrongItem.itemCode} name={wrongItem.itemName} />
@@ -2365,68 +2389,52 @@ export const MaterialPickingScreen = () => {
           ) : (
             <>
               {lotProgress(cardRow)}
-              <p className="pick-card__qty-label">{t.card.fromLot}</p>
-              <QtyField
-                unitName={unitText}
-                canMinus={!busy && Number(qty.trim() || '0') > 0}
-                canPlus={!busy && Number(qty.trim() || '0') < plusLimit}
-                onStep={stepQty}
-                field={
-                  <input
-                    id={QTY_FIELD_ID}
-                    aria-label={required(t.qty.label)}
-                    aria-invalid={qtyMessage() === undefined ? undefined : true}
-                    aria-describedby={
-                      qtyMessage() === undefined ? undefined : `${QTY_FIELD_ID}-error`
-                    }
-                    inputMode="none"
-                    autoComplete="off"
-                    placeholder="0"
-                    value={qty}
-                    onChange={(event) => {
-                      setQty(event.target.value);
-                    }}
-                    onFocus={() => {
-                      setKeypadOpen(true);
-                    }}
-                  />
-                }
-              />
+              <div className="pick-card__box">
+                <p className="pick-card__lot">
+                  <span>{`${t.card.lotNo} ${foundLot?.lotNo ?? ''}`}</span>
+                </p>
+                {stockNow === null ? null : (
+                  <p className="pick-card__progress">
+                    <span>{t.pack.stockLabel}</span>
+                    <strong>
+                      {packageUnit === null
+                        ? qtyText(stockNow, baseUom, null)
+                        : packageText(stockNow, packageUnit, baseUom)}
+                    </strong>
+                  </p>
+                )}
+                <p className="pick-card__qty-label">{t.card.fromLot}</p>
+                <QtyField
+                  unitName={unitText}
+                  canMinus={!busy && Number(qty.trim() || '0') > 0}
+                  canPlus={!busy && Number(qty.trim() || '0') < plusLimit}
+                  onStep={stepQty}
+                  field={
+                    <input
+                      id={QTY_FIELD_ID}
+                      aria-label={required(t.qty.label)}
+                      aria-invalid={qtyMessage() === undefined ? undefined : true}
+                      aria-describedby={
+                        qtyMessage() === undefined ? undefined : `${QTY_FIELD_ID}-error`
+                      }
+                      inputMode="none"
+                      autoComplete="off"
+                      placeholder="0"
+                      value={qty}
+                      onChange={(event) => {
+                        setQty(event.target.value);
+                      }}
+                      onFocus={() => {
+                        setKeypadOpen(true);
+                      }}
+                    />
+                  }
+                />
+                {entryNotes()}
+              </div>
             </>
           )}
-          {!entering || qtyMessage() === undefined ? null : (
-            <p id={`${QTY_FIELD_ID}-error`} className="pick-card__error" role="alert">
-              {qtyMessage()}
-            </p>
-          )}
-          {cardLine === null || wrongItem !== undefined ? null : (
-            <p className="pick-card__facts">
-              {unitSwitch}
-              {[
-                ...cardFacts,
-                ...packageNotesOf(
-                  cart !== null && cardLine.requiredQty == null
-                    ? { ...cardLine, cartLoadQty: null }
-                    : cardLine,
-                  packageUnit?.qtyPerPackage ?? null,
-                  uomTextOf(cardLine),
-                  formatPackQty,
-                ),
-              ].map((fact) => (
-                <span key={fact}>{fact}</span>
-              ))}
-              {!entering || stockNow === null ? null : (
-                <span className="pick-card__stock">
-                  <span>{t.pack.stockLabel}</span>{' '}
-                  <strong>
-                    {packageUnit === null
-                      ? qtyText(stockNow, baseUom, null)
-                      : packageText(stockNow, packageUnit, baseUom)}
-                  </strong>
-                </span>
-              )}
-            </p>
-          )}
+          {entering && wrongItem === undefined ? null : entryNotes()}
           {cart === null || !entering ? null : (
             <p className="pick-card__cart">
               <strong>{cartLoadText(cart)}</strong>
