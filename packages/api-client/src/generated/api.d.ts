@@ -29440,6 +29440,76 @@ export interface paths {
     };
     trace?: never;
   };
+    "/logistics/purchase-order-lines:remaining-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 입하 예정 — 공급사의 남은 품목 합계
+         * @description PDA 입하 예정(M-01-01)에서 공급사 하나를 고르면 그 공급사 P/O 의 남은 수량을 품목 · 단위마다 합쳐 한 번에 준다. 남은 라인의 기준과 조건의 뜻은 GET /logistics/purchase-order-lines 의 openOnly=true 와 같고, 조건은 세 목록에 똑같이 걸린다. 쪽 나눔 없음. 남은 라인이 없으면 세 목록이 모두 빈다. 단말은 PDA(MOBILE)만, 자기 공장만 — 단말 창고로는 거르지 않는다. 근거: 사용자 승인 2026-12-30
+         */
+        get: {
+            parameters: {
+                query: {
+                    /** @description 공장 */
+                    plantId: number;
+                    /** @description 공급사 */
+                    supplierId: number;
+                    /** @description 이 P/O 의 라인만 */
+                    purchaseOrderId?: number;
+                    /** @description 납기(헤더 expectedReceiptDate) 시작 — 포함 */
+                    expectedReceiptDateFrom?: string;
+                    /** @description 납기 끝 — 포함 */
+                    expectedReceiptDateTo?: string;
+                    /** @description 납기가 그 공장 현지 오늘보다 앞인 라인만. 납기 없는 발주는 지연이 아니다 */
+                    overdueOnly?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description 남은 품목 합계 */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PurchaseOrderRemainingItems"];
+                    };
+                };
+                /** @description 검증 실패. 고쳐야 풀린다 */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+                /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다. 단말은 PDA(MOBILE)가 아니거나 다른 공장의 plantId 를 보냈다 */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ErrorResponse"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/logistics/inbound-lots:close-receipt": {
         parameters: {
             query?: never;
@@ -68525,6 +68595,55 @@ export interface components {
        */
       iqcRequestId: number | null;
     };
+        PurchaseOrderRemainingItems: {
+            /** @description 납기(없으면 뒤) → 발주번호 → 라인번호 순으로 처음 나온 차례 */
+            items: components["schemas"]["PurchaseOrderRemainingItem"][];
+            /** @description 남은 라인이 있는 P/O 만. 납기(없으면 뒤) → 발주번호 순 */
+            purchaseOrders: components["schemas"]["PurchaseOrderRemainingItemCount"][];
+            /**
+             * @description 남은 라인의 ERP 입고창고(SL_CD), 중복 없이. 창고가 없는 라인(MES 에서 만든 P/O)은 나타나지 않는다
+             * @example [
+             *       "S530"
+             *     ]
+             */
+            erpStorageLocationCodes: string[];
+        };
+        /** @description 품목 · 단위 하나의 남은 수량. 같은 품목이라도 단위가 다르면 줄이 나뉜다 — 그때 모자란 양은 두 줄에 같은 값이 실린다 */
+        PurchaseOrderRemainingItem: {
+            /**
+             * Format: int64
+             * @example 1001
+             */
+            itemId: number;
+            /** @example RM-001 */
+            itemCode: string;
+            /** @example 판재 */
+            itemName: string;
+            /**
+             * Format: int64
+             * @example 1001
+             */
+            uomId: number;
+            /** @example KG */
+            uomCode: string;
+            /**
+             * @description 남은 라인의 발주 − 누적 입하를 더한 값. 0 인 품목은 싣지 않는다
+             * @example 160
+             */
+            remainingQty: number;
+        } & components["schemas"]["MaterialShortageFields"];
+        PurchaseOrderRemainingItemCount: {
+            /**
+             * Format: int64
+             * @example 1001
+             */
+            purchaseOrderId: number;
+            /**
+             * @description 남은 품목 수 — 같은 품목 · 단위는 여러 라인이어도 1
+             * @example 3
+             */
+            remainingItemCount: number;
+        };
         InboundLotBulkCloseReceipt: {
             /**
              * Format: date-time

@@ -4,22 +4,24 @@ import {
   dueRangeOf,
   expectedSuppliersOf,
   remainingItemsOf,
-  warehouseCodesOf,
-  type ExpectedLine,
   type ExpectedOrder,
+  type RemainingItems,
 } from './expected';
 
-const line = (over: Partial<ExpectedLine> = {}): ExpectedLine =>
-  ({
-    itemId: 1,
-    itemCode: 'SYN-1',
-    itemName: '합성 캡',
-    uomId: 1,
-    uomCode: 'EA',
-    remainingQty: 100,
-    erpStorageLocationCode: null,
-    ...over,
-  }) as ExpectedLine;
+const item = (
+  itemId: number,
+  over: Partial<RemainingItems['items'][number]> = {},
+): RemainingItems['items'][number] => ({
+  itemId,
+  itemCode: `SYN-${String(itemId)}`,
+  itemName: '합성 캡',
+  uomId: 1,
+  uomCode: 'EA',
+  remainingQty: 100,
+  shortageQty: 0,
+  shortageDate: null,
+  ...over,
+});
 
 const order = (
   purchaseOrderId: number,
@@ -70,68 +72,19 @@ describe('입하 예정 공급사', () => {
     ).toBe(null);
   });
 
-  it('여러 발주의 같은 품목은 남은 수량을 더하고, 단위가 다르면 나누고, 다 들어온 것은 뺀다', () => {
-    expect(
-      remainingItemsOf([
-        line({ remainingQty: 60 }),
-        line({ itemId: 2, itemCode: 'SYN-2', itemName: '합성 핀', remainingQty: 30 }),
-        line({ itemId: 3, remainingQty: 0 }),
-        line({ remainingQty: 10 }),
-        line({ uomId: 9, uomCode: 'KG', remainingQty: 5 }),
-      ]),
-    ).toEqual([
-      {
-        itemId: 1,
-        itemCode: 'SYN-1',
-        itemName: '합성 캡',
-        uomId: 1,
-        uomCode: 'EA',
-        remainingQty: 70,
-        shortage: null,
-      },
-      {
-        itemId: 2,
-        itemCode: 'SYN-2',
-        itemName: '합성 핀',
-        uomId: 1,
-        uomCode: 'EA',
-        remainingQty: 30,
-        shortage: null,
-      },
-      {
-        itemId: 1,
-        itemCode: 'SYN-1',
-        itemName: '합성 캡',
-        uomId: 9,
-        uomCode: 'KG',
-        remainingQty: 5,
-        shortage: null,
-      },
-    ]);
-  });
+  it('생산에 부족한 품목을 필요일이 이른 순으로 맨 위에 놓고, 나머지는 받은 순서로 둔다', () => {
+    const items = remainingItemsOf({
+      items: [
+        item(5),
+        item(1),
+        item(2, { shortageQty: 40, shortageDate: '2026-12-29' }),
+        item(3, { shortageQty: 10, shortageDate: '2026-12-26' }),
+      ],
+    });
 
-  it('생산에 부족한 품목을 필요일이 이른 순으로 맨 위에 놓는다', () => {
-    const items = remainingItemsOf([
-      line(),
-      line({ itemId: 2, shortageQty: 40, shortageDate: '2026-12-29' }),
-      line({ itemId: 3, shortageQty: 10, shortageDate: '2026-12-26' }),
-      line({ itemId: 4, shortageQty: 10, shortageDate: '2026-12-26', remainingQty: 0 }),
-    ]);
-
-    expect(items.map((item) => item.itemId)).toEqual([3, 2, 1]);
+    expect(items.map((each) => each.itemId)).toEqual([3, 2, 5, 1]);
     expect(items[0]?.shortage).toEqual({ qty: 10, date: '2026-12-26' });
-  });
-
-  it('창고는 남은 품목의 것만 한 번씩 보인다', () => {
-    expect(
-      warehouseCodesOf([
-        line({ erpStorageLocationCode: 'WH-B' }),
-        line({ erpStorageLocationCode: 'WH-A' }),
-        line({ erpStorageLocationCode: 'WH-B' }),
-        line({ erpStorageLocationCode: 'WH-C', remainingQty: 0 }),
-        line(),
-      ]),
-    ).toEqual(['WH-A', 'WH-B']);
+    expect(items[2]?.shortage).toBeNull();
   });
 
   it('납기가 여럿이면 가장 이른 날과 가장 늦은 날을 보인다', () => {

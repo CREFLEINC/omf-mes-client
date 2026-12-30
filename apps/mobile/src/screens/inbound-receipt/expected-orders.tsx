@@ -21,12 +21,12 @@ import {
   dueRangeOf,
   itemCountsOf,
   remainingItemsOf,
-  warehouseCodesOf,
   type ExpectedOrderNo,
   type ExpectedSupplier,
+  type RemainingItems,
 } from './expected';
 import { qtyNumber } from './lot-format';
-import { useExpectedLines, useExpectedSuppliers, type ExpectedDue } from './queries';
+import { useRemainingItems, useExpectedSuppliers, type ExpectedDue } from './queries';
 import '../../patterns/list-box.css';
 import '../../patterns/list-title.css';
 import '../../patterns/pda-table.css';
@@ -303,6 +303,8 @@ const SupplierPart = ({
     </section>
   );
 
+const NOTHING_LEFT: RemainingItems = { items: [], purchaseOrders: [], erpStorageLocationCodes: [] };
+
 const SupplierItems = ({
   plantId,
   supplier,
@@ -320,31 +322,25 @@ const SupplierItems = ({
   const [term, setTerm] = useState<string | null>(null);
   const [picked, setPicked] = useState<ExpectedOrderNo | null>(null);
   const scope = { plantId, supplierId: supplier.supplierId, due, today };
-  const everyLine = useExpectedLines(scope);
-  const loaded = everyLine.data ?? [];
-  const pickedLines = useExpectedLines(
+  const whole = useRemainingItems(scope);
+  const ofPicked = useRemainingItems(
     { ...scope, purchaseOrderId: picked?.purchaseOrderId },
-    picked !== null && everyLine.data === undefined,
+    picked !== null,
   );
-  const lines = picked === null || everyLine.data !== undefined ? everyLine : pickedLines;
-  const shown =
-    picked === null
-      ? loaded
-      : (lines.data ?? []).filter((line) => line.purchaseOrderId === picked.purchaseOrderId);
-  const all = remainingItemsOf(shown);
+  const shown = picked === null ? whole : ofPicked;
+  const all = remainingItemsOf(shown.data ?? NOTHING_LEFT);
   const items = matchingItemsOf(all, term ?? '');
   const { revealed, tailRef } = useRevealedRows(
     items,
     `${String(picked?.purchaseOrderId ?? '')}/${term ?? ''}`,
   );
-  const warehouses = warehouseCodesOf(shown);
 
   return (
     <>
       <SupplierCard
         supplier={supplier}
-        warehouses={warehouses}
-        itemCounts={itemCountsOf(loaded)}
+        warehouses={[...(shown.data?.erpStorageLocationCodes ?? [])].sort()}
+        itemCounts={itemCountsOf(whole.data ?? NOTHING_LEFT)}
         picked={picked}
         onPick={setPicked}
         onScan={onScan}
@@ -360,21 +356,21 @@ const SupplierItems = ({
           </div>
           {term === null ? null : <ItemSearch term={term} onTerm={setTerm} onScan={onScan} />}
         </StickyListHead>
-        {lines.isPending ? <ListLoading label={t.itemsLoading} /> : null}
-        {lines.error === null ? null : (
-          <FailureBanner variant="error" title={failureText(lines.error, t.itemsLoadFailed)}>
+        {shown.isPending ? <ListLoading label={t.itemsLoading} /> : null}
+        {shown.error === null ? null : (
+          <FailureBanner variant="error" title={failureText(shown.error, t.itemsLoadFailed)}>
             <Button
               variant="outlined"
               size="lg"
               onClick={() => {
-                void lines.refetch();
+                void shown.refetch();
               }}
             >
               {retryLabel}
             </Button>
           </FailureBanner>
         )}
-        {lines.data !== undefined && all.length === 0 ? (
+        {shown.data !== undefined && all.length === 0 ? (
           <EmptyList compact text={t.noneLeft} />
         ) : null}
         {all.length > 0 && items.length === 0 ? (

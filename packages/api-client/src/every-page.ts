@@ -34,31 +34,3 @@ export const readEveryPage = async <Row>(
 
   return { rows, total, complete: !isCapped && rows.length >= total };
 };
-
-export const PAGES_TOGETHER = 4;
-export const TOGETHER_PAGE_LIMIT = 250;
-
-export const readPagesTogether = async <Row>(
-  read: (page: number) => Promise<PageOf<Row>>,
-  limit: number = TOGETHER_PAGE_LIMIT,
-): Promise<EveryPage<Row>> => {
-  const first = await read(1);
-  const { total } = first.page;
-  const pageCount =
-    first.items.length === 0 ? 1 : Math.min(limit, Math.ceil(total / first.items.length));
-  const pages: (readonly Row[])[] = [first.items];
-  let next = 2;
-
-  const readOn = async (): Promise<void> => {
-    while (next <= pageCount) {
-      const page = next;
-      next += 1;
-      pages[page - 1] = (await read(page)).items;
-    }
-  };
-
-  await Promise.all(Array.from({ length: PAGES_TOGETHER }, readOn));
-  const rows = pages.flat();
-
-  return { rows, total, complete: !isTotalCapped(first.page) && rows.length >= total };
-};
