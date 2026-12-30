@@ -62,7 +62,7 @@ export const inboundReceipt = {
   expected: {
     title: '입하 예정',
     today: '오늘 입하 예정',
-    overdue: '납기 지연',
+    overdue: '지난 입하 예정',
     mixedUom: '여러 단위',
     noneToday: '오늘 입하 예정인 P/O가 없습니다',
     loading: '입하 예정을 불러오는 중입니다',

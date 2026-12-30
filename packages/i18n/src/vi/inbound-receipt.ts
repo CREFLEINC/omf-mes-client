@@ -65,7 +65,7 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
   expected: {
     title: 'Kế hoạch nhập hàng',
     today: 'Nhập hàng hôm nay',
-    overdue: 'Quá hạn giao',
+    overdue: 'Hàng dự kiến nhập trước hôm nay',
     mixedUom: 'Nhiều ĐVT',
     noneToday: 'Không có P/O nào dự kiến nhập hôm nay',
     loading: 'Đang tải kế hoạch nhập hàng',

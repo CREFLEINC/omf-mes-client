@@ -364,7 +364,7 @@ describe('입하 화면의 입하 예정', () => {
     );
   });
 
-  it('납기 지연에서 공급사를 누르면 지연된 품목만 조회한다', async () => {
+  it('지난 입하 예정에서 공급사를 누르면 납기가 지난 품목만 조회한다', async () => {
     const user = userEvent.setup();
     const { askedLines } = mount({
       today: [order(1)],
@@ -415,7 +415,7 @@ describe('입하 화면의 입하 예정', () => {
     expect(screen.getByRole('button', { name: e.title })).toBeInTheDocument();
   });
 
-  it('오늘 발주가 없으면 없다고 알리고, 여러 쪽인 납기 지연 발주는 모두 불러와 묶는다', async () => {
+  it('오늘 발주가 없으면 없다고 알리고, 여러 쪽인 지난 발주는 모두 불러와 묶는다', async () => {
     const user = userEvent.setup();
     mount({ overduePages: [[order(3)], [order(4)]] });
     await openExpected(user);
