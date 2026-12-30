@@ -49,7 +49,6 @@ export const inboundReceipt = {
     emptyOpen: '입하 중인 품목이 없습니다',
     columns: {
       no: 'No',
-      time: '시각',
       item: '품목',
       count: '개수',
       qty: '총합',

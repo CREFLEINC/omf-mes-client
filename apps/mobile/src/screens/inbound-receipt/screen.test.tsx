@@ -11,7 +11,6 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { runBackStep } from '../../patterns/back-step';
-import { plantShortDateTime } from '../../patterns/plant-time';
 import { signal } from '../../patterns/scan-feedback';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
@@ -515,10 +514,6 @@ describe('US2-1 스캔마다 바로 등록', () => {
 
     const row = rowOf('SYN-CAP');
     expect(row).toHaveAttribute('data-current', 'true');
-    expect(row.children[1]).toHaveClass('receive-tally__when');
-    expect(row.children[1]).toHaveTextContent(
-      plantShortDateTime('2026-11-11T01:00:00Z').replace(' ', ''),
-    );
     expect(within(row).getByText('2')).toBeInTheDocument();
     expect(row).toHaveTextContent('2,000EA');
     expect(signals()).toEqual(['confirm', 'confirm']);
