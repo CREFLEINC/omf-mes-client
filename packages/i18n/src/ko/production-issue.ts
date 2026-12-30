@@ -45,6 +45,9 @@ export const productionIssue = {
       mark: '피킹됨',
       unpick: '피킹 취소',
       unpickLabel: (lotNo: string) => `${lotNo} 피킹 취소`,
+      confirmTitle: '이 LOT의 피킹을 취소할까요?',
+      confirmBody: (qty: string) => `피킹 수량에서 ${qty}만큼 차감됩니다.`,
+      confirmBack: '닫기',
     },
     lotSheet: {
       title: 'LOT',

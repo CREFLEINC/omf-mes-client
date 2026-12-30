@@ -582,6 +582,26 @@
   text-align: center;
 }
 
+.putaway-lots__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+}
+
+.putaway-lots__head > h3 {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+}
+
+.putaway-lots__head .putaway__list-count {
+  margin-inline-start: 0;
+}
+
+.putaway-lots .putaway-lots__check {
+  width: 32px;
+  text-align: center;
+}
+
 .putaway-lots .putaway-lots__no {
   width: calc(2ch + 16px);
   color: var(--on-surface-muted);

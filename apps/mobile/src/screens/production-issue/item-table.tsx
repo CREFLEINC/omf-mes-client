@@ -1,7 +1,9 @@
 import { Dialog, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
+import { useState } from 'react';
 
 import { Button } from '../../patterns/button';
+import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { FitName } from '../../patterns/fit-name';
 import type { LocationNameOf } from '../../patterns/locations';
 import { lotLabelOf, shortLotNos } from '../../patterns/lot-short-no';
@@ -193,6 +195,32 @@ export const LotSheet = ({
 }) => {
   const s = t.lotSheet;
   const state = picked ? t.picked.mark : null;
+  const [confirming, setConfirming] = useState(false);
+
+  if (confirming) {
+    return (
+      <ConfirmDialog
+        open
+        title={t.picked.confirmTitle}
+        cancelLabel={t.picked.confirmBack}
+        proceedLabel={t.picked.unpick}
+        proceedDisabled={unpickDisabled}
+        onCancel={() => {
+          setConfirming(false);
+        }}
+        onProceed={() => {
+          setConfirming(false);
+          onUnpick();
+        }}
+      >
+        <p>{item}</p>
+        <p data-full-lot={lot.lotNo} className="pissue-sheet__lotno">
+          {lot.lotNo}
+        </p>
+        <p>{t.picked.confirmBody(qtyText(lot.qty, uomCode))}</p>
+      </ConfirmDialog>
+    );
+  }
 
   return (
     <Dialog open onClose={onClose} title={s.title} size="sm" className="item-sheet">
@@ -226,7 +254,9 @@ export const LotSheet = ({
               size="xl"
               aria-label={t.picked.unpickLabel(lot.lotNo)}
               disabled={unpickDisabled}
-              onClick={onUnpick}
+              onClick={() => {
+                setConfirming(true);
+              }}
             >
               {t.picked.unpick}
             </Button>
