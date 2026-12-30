@@ -256,7 +256,7 @@ export const ReceiptTally = ({
                 onReopen(lot);
               }}
             >
-              <Icon name="close" size={18} />
+              <Icon name="close" size={14} />
             </button>
           ) : null
         }
