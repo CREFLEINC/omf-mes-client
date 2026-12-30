@@ -180,6 +180,9 @@ export const ReceiptTally = ({
   const reopenLockId = useId();
   const doneId = useId();
   const listRef = useRef<HTMLElement>(null);
+  const doneBarRef = useRef<HTMLDivElement>(null);
+  const donePanelRef = useRef<HTMLDivElement>(null);
+  const openedByTap = useRef(false);
   const [term, setTerm] = useState<string | null>(null);
   const mine = leadingWith(board.mine, currentId ?? duplicateId);
   const others = leadingWith(board.others, currentId ?? duplicateId);
@@ -206,6 +209,27 @@ export const ReceiptTally = ({
     const scroller = listRef.current === null ? null : scrollerOf(listRef.current);
     if (scroller !== null) scroller.scrollTop = 0;
   }, [focusKey, doneOpen]);
+
+  const showDoneFromTop = (): void => {
+    const bar = doneBarRef.current;
+    const panel = donePanelRef.current;
+    const scroller = bar === null ? null : scrollerOf(bar);
+    if (bar === null || panel === null || scroller === null) return;
+
+    scroller.scrollTop +=
+      panel.getBoundingClientRect().top -
+      scroller.getBoundingClientRect().top -
+      bar.getBoundingClientRect().height;
+  };
+
+  useEffect(() => {
+    if (doneOpen && openedByTap.current) showDoneFromTop();
+    openedByTap.current = false;
+  }, [doneOpen]);
+
+  useEffect(() => {
+    if (term !== null) showDoneFromTop();
+  }, [term]);
 
   const marks = { currentId, duplicateId, onOpen };
 
@@ -266,13 +290,12 @@ export const ReceiptTally = ({
   );
 
   const donePanel = (
-    <div id={doneId} className="receive-tally__panel">
+    <div ref={donePanelRef} id={doneId} className="receive-tally__panel receive-tally__panel--done">
       {reopenLock === null || canReopen.size === 0 ? null : (
         <p id={reopenLockId} className="receive-tally__lock">
           {reopenLock}
         </p>
       )}
-      {term === null ? null : <ItemSearch term={term} onTerm={setTerm} onScan={onScan} />}
       {found.length === 0 ? (
         <EmptyList slim text={messages.common.itemFilter.noMatch} />
       ) : (
@@ -305,26 +328,32 @@ export const ReceiptTally = ({
       {openPanel}
       {done.length === 0 ? null : (
         <>
-          <div className="receive-tally__done-bar" data-open={doneOpen}>
-            <button
-              type="button"
-              className="receive-tally__done"
-              aria-expanded={doneOpen}
-              aria-controls={doneOpen ? doneId : undefined}
-              onClick={() => {
-                setTerm(null);
-                onDoneOpen(!doneOpen);
-              }}
-            >
-              <span>
-                {t.done}{' '}
-                <span className="receive-tally__total">
-                  {t.total(done.length, lotCountOf(done.map((each) => each.lot)))}
+          <div ref={doneBarRef} className="receive-tally__done-bar">
+            <div className="receive-tally__done-title">
+              <button
+                type="button"
+                className="receive-tally__done"
+                aria-expanded={doneOpen}
+                aria-controls={doneOpen ? doneId : undefined}
+                onClick={() => {
+                  setTerm(null);
+                  openedByTap.current = !doneOpen;
+                  onDoneOpen(!doneOpen);
+                }}
+              >
+                <span>
+                  {t.done}{' '}
+                  <span className="receive-tally__total">
+                    {t.total(done.length, lotCountOf(done.map((each) => each.lot)))}
+                  </span>
                 </span>
-              </span>
-              <Icon name={doneOpen ? 'expand_less' : 'expand_more'} size={20} />
-            </button>
-            {doneOpen ? <ItemFilterButton term={term} onTerm={setTerm} /> : null}
+                <Icon name={doneOpen ? 'expand_less' : 'expand_more'} size={20} />
+              </button>
+              {doneOpen ? <ItemFilterButton term={term} onTerm={setTerm} /> : null}
+            </div>
+            {doneOpen && term !== null ? (
+              <ItemSearch term={term} onTerm={setTerm} onScan={onScan} />
+            ) : null}
           </div>
           {doneOpen ? donePanel : null}
         </>
