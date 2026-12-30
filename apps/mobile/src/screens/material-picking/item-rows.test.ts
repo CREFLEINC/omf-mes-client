@@ -52,6 +52,21 @@ describe('itemRowsOf', () => {
     ]);
   });
 
+  it('남은 품목은 재고위치 순서로, 위치가 없는 품목은 그 뒤에 둔다', () => {
+    const at = (id: number, locationCode: string | null) =>
+      line(id, {
+        itemId: id,
+        locationCode,
+        locationId: locationCode === null ? null : 20 + id,
+      } as Partial<PickingLine>);
+    const rows = itemRowsOf(
+      [at(1, null), at(2, 'Z01-R10-L1'), at(3, 'Z01-R2-L3'), at(4, 'Z01-R2-L1')],
+      [],
+    );
+
+    expect(rows.map((row) => row.target.itemId)).toEqual([4, 3, 2, 1]);
+  });
+
   it('남은 줄이 모두 보류일 때만 보류이고, 아니면 보류가 아닌 줄을 고른다', () => {
     expect(itemRowsOf([line(1, { held: true }), line(2)], [])[0]).toMatchObject({
       state: 'open',

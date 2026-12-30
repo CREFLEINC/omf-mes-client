@@ -29,6 +29,18 @@ export const placeIdsOf = (line: PickTarget): number[] =>
 export const itemKeyOf = (line: PickTarget): string =>
   `${String(line.itemId)}:${String(line.uomId)}`;
 
+const firstPlaceOf = ({ target }: ItemRow): string | null =>
+  (target.locationId === null ? target.places?.[0]?.locationCode : target.locationCode) ?? null;
+
+const byPlace = (left: ItemRow, right: ItemRow): number => {
+  const from = firstPlaceOf(left);
+  const to = firstPlaceOf(right);
+
+  if (from === null || to === null) return Number(from === null) - Number(to === null);
+
+  return from.localeCompare(to, undefined, { numeric: true });
+};
+
 export const itemRowsOf = (lines: readonly PickTarget[], queued: QueuedPick[]): ItemRow[] => {
   const groups = new Map<string, PickTarget[]>();
 
@@ -61,7 +73,7 @@ export const itemRowsOf = (lines: readonly PickTarget[], queued: QueuedPick[]): 
   });
 
   return [
-    ...rows.filter((row) => row.state !== 'done'),
+    ...rows.filter((row) => row.state !== 'done').sort(byPlace),
     ...rows.filter((row) => row.state === 'done'),
   ];
 };

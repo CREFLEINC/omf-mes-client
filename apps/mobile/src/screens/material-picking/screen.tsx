@@ -800,7 +800,9 @@ export const MaterialPickingScreen = () => {
     '';
 
   const chooseLine = (next: PickTarget) => {
-    if (next.pickingLineId !== lineId && holdUnsavedBag()) return;
+    if (next.pickingLineId === lineId) {
+      if (pendingBag || scanUnsettled) return;
+    } else if (holdUnsavedBag()) return;
     setPickSaveFailed(false);
     setPickOutcome(null);
     setPickedLabel(null);
