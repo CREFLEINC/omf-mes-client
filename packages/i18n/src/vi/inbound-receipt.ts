@@ -103,7 +103,9 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
     package: (uomCode: string, count: number) => ` · ${uomCode} ${String(count)}`,
     noSupplierLot: 'Không có',
     editSupplierLot: (lotNo: string) => `Sửa số LOT nhà cung cấp của ${lotNo}`,
-    unregister: 'Gỡ',
+    checkAll: 'Chọn tất cả thùng',
+    check: (lotNo: string) => `Chọn ${lotNo}`,
+    unregister: (count: number) => (count === 0 ? 'Hủy quét' : `Hủy quét (${count} cái)`),
   },
   close: {
     allShort: 'Chốt tất cả',
@@ -165,11 +167,11 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
   noPlant:
     'Không biết nhà máy của thiết bị này nên không tải được hàng nhập trên thiết bị khác. Hãy kiểm tra đăng ký thiết bị.',
   unregisterDialog: {
-    title: 'Gỡ đăng ký thùng?',
+    title: (count: number) => `Hủy quét ${count} thùng?`,
     body: (qty: string) => `Số lượng nhập hàng giảm ${qty}.`,
-    last: 'Đây là thùng cuối cùng. Nếu gỡ sẽ hủy nhập hàng.',
-    cancel: 'Hủy',
-    proceed: 'Gỡ',
+    last: 'Không còn thùng nào nên sẽ hủy nhập mặt hàng này.',
+    cancel: 'Đóng',
+    proceed: 'Hủy quét',
   },
   reopenDialog: {
     title: 'Hủy chốt?',

@@ -431,8 +431,9 @@ describe('다른 기기에서 입하 중인 품목', () => {
     await user.click(
       within(await elsewhere()).getByRole('button', { name: t.tally.open(...ITEM) }),
     );
-    await user.click(await screen.findByRole('button', { name: t.lots.unregister }));
-    const dialog = await screen.findByRole('dialog', { name: t.unregisterDialog.title });
+    await user.click(await screen.findByRole('checkbox', { name: t.lots.checkAll }));
+    await user.click(screen.getByRole('button', { name: t.lots.unregister(1) }));
+    const dialog = await screen.findByRole('dialog', { name: t.unregisterDialog.title(1) });
     expect(dialog).toHaveTextContent(t.unregisterDialog.last);
     expect(pathsOf(sent, ':unregister-lots')).toEqual([]);
 
@@ -583,7 +584,8 @@ describe('연결이 끊겼을 때', () => {
 
     expect(await screen.findByRole('button', { name: t.close.all(1, 2) })).toBeDisabled();
     await user.click(await screen.findByRole('button', { name: t.tally.open(...ITEM) }));
-    for (const each of await screen.findAllByRole('button', { name: t.lots.unregister })) {
+    expect(await screen.findByRole('button', { name: t.lots.unregister(0) })).toBeDisabled();
+    for (const each of screen.getAllByRole('checkbox')) {
       expect(each).toBeDisabled();
     }
     expect(screen.getByRole('button', { name: t.close.one(2) })).toBeDisabled();
