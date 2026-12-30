@@ -162,7 +162,7 @@ export const materialPicking = {
     waiting: (count: number): string =>
       `앞 소포장을 처리하는 중입니다. 이어서 받을 소포장 ${String(count)}개`,
     dropped: (lotNos: string): string => `받지 않은 소포장입니다. 다시 찍어 주세요: ${lotNos}`,
-    unsaved: '기록하지 않은 소포장이 있습니다. 버리려면 방금 누른 곳을 한 번 더 누르세요.',
+    unsaved: '피킹 기록 버튼을 눌러야 반영됩니다.',
     /** 스캔했지만 수량을 자동으로 채우지 못한 이유 — 빈 칸에 「0 BAG」만 보이지 않게 알린다. */
     emptyFill: {
       noStock: (lotNo: string): string =>
