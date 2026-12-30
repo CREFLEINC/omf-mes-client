@@ -640,12 +640,6 @@
   line-height: 1.2;
 }
 
-.receive-close-all__item {
-  min-height: 44px;
-  padding-top: var(--space-3, 12px);
-  font: var(--type-body-sm);
-}
-
 .receive-close-all .list-title {
   padding-bottom: var(--space-2, 8px);
 }

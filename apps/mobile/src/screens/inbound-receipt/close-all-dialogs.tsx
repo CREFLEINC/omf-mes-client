@@ -5,7 +5,7 @@ import { useId } from 'react';
 import { useBackStep } from '../../patterns/back-step';
 import { Button } from '../../patterns/button';
 import { rowNumberStyle } from '../../patterns/row-number';
-import { retryableOf, type CloseFailure, type CloseProgress } from './close-all';
+import { retryableOf, type CloseFailure } from './close-all';
 import '../../patterns/confirm-dialog.css';
 import '../../patterns/list-box.css';
 import '../../patterns/pda-table.css';
@@ -14,7 +14,7 @@ const t = messages.inboundReceipt.closeAll;
 
 const stayOpen = (): void => undefined;
 
-export const CloseProgressDialog = ({ progress }: { progress: CloseProgress }) => {
+export const CloseProgressDialog = ({ total }: { total: number }) => {
   useBackStep(true, stayOpen);
 
   return (
@@ -28,19 +28,9 @@ export const CloseProgressDialog = ({ progress }: { progress: CloseProgress }) =
       closeOnBackdropClick={false}
     >
       <p className="receive-close-all__count">
-        <strong>{progress.done}</strong> {t.ofTotal(progress.total)}
+        <strong>{total}</strong> {t.items}
       </p>
-      <Progress
-        value={progress.done}
-        max={progress.total}
-        tone="success"
-        label={t.progress}
-        valueText={t.progressText(progress.done, progress.total)}
-      />
-      <p className="receive-close-all__item">
-        <span className="pda-table__code">{progress.current.itemCode}</span>
-        <span className="pda-table__sub">{progress.current.itemName}</span>
-      </p>
+      <Progress indeterminate tone="success" label={t.progress} />
     </Dialog>
   );
 };

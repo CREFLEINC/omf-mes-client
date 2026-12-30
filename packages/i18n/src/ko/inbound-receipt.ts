@@ -130,8 +130,7 @@ export const inboundReceipt = {
   },
   closeAll: {
     progress: '입하 마감 중입니다',
-    ofTotal: (total: number) => `/ ${total}품목`,
-    progressText: (done: number, total: number) => `${total}품목 중 ${done}품목 마감`,
+    items: '품목',
     closed: (count: number) => `${count}품목을 마감했습니다`,
     noneClosed: '입하를 마감하지 못했습니다',
     failed: '마감하지 못한 품목',

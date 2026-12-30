@@ -31,7 +31,14 @@ import { useScreenTitle } from '../../patterns/screen-title';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { boardOf, lotCountOf } from './board';
-import { closeEach, retryableOf, type CloseFailure, type CloseProgress } from './close-all';
+import {
+  closeBatches,
+  closeBatchesOf,
+  retryBatchesOf,
+  type CloseBatch,
+  type CloseFailure,
+  type ClosedLot,
+} from './close-all';
 import { CloseProgressDialog, CloseResultDialog } from './close-all-dialogs';
 import { ExpectedOrders } from './expected-orders';
 import { ItemLots, ItemLotsPending } from './item-lots';
@@ -39,6 +46,7 @@ import { LastScan, type ScanOutcome } from './last-scan';
 import { qtyText } from './lot-format';
 import {
   closeReceipt,
+  closeReceipts,
   inboundLotKeys,
   readInboundLot,
   receiveLot,
@@ -120,10 +128,11 @@ export const InboundReceiptScreen = () => {
   const [closing, setClosing] = useState<
     { kind: 'all' } | { kind: 'one'; detail: InboundLotDetail } | null
   >(null);
-  const [closeProgress, setCloseProgress] = useState<CloseProgress | null>(null);
+  const [closingCount, setClosingCount] = useState<number | null>(null);
   const [closeResult, setCloseResult] = useState<{
     closedCount: number;
     failures: CloseFailure[];
+    resend: CloseBatch[];
   } | null>(null);
   const [unregistering, setUnregistering] = useState<{
     detail: InboundLotDetail;
@@ -460,27 +469,27 @@ export const InboundReceiptScreen = () => {
     }
   };
 
-  const keepClosed = (lot: InboundLot): void => {
-    const queryKey = inboundLotKeys.detail(lot.inboundLotId);
+  const keepClosed = ({ inboundLotId, versionNo }: ClosedLot): void => {
+    const queryKey = inboundLotKeys.detail(inboundLotId);
 
     queryClient.setQueryData<InboundLotDetail>(queryKey, (previous) =>
-      previous === undefined ? previous : { ...previous, ...lot },
+      previous === undefined ? previous : { ...previous, statusCode: 'RECEIVED', versionNo },
     );
     void queryClient.invalidateQueries({ queryKey, refetchType: 'none' });
   };
 
-  const closeAll = async (targets: readonly InboundLot[], closedBefore: number): Promise<void> => {
+  const closeAll = async (batches: readonly CloseBatch[], closedBefore: number): Promise<void> => {
     if (workerNo === null) return;
 
     setClosing(null);
     setCloseResult(null);
     setBusyId(-1);
+    setClosingCount(batches.reduce((sum, { lots }) => sum + lots.length, 0));
     try {
-      const { closed, failures } = await closeEach({
-        targets,
-        close: (lot) => closeReceipt(client, lot.inboundLotId, lot.versionNo, workerNo),
+      const { closed, failures, resend } = await closeBatches({
+        batches,
+        send: (batch) => closeReceipts(client, batch, workerNo),
         reread: (lot) => readInboundLot(client, lot.inboundLotId),
-        onProgress: setCloseProgress,
       });
       const closedCount = closedBefore + closed.length;
 
@@ -490,10 +499,10 @@ export const InboundReceiptScreen = () => {
         showNotice(t.closeDialog.toastAll(closedCount));
       } else {
         playErrorTone();
-        setCloseResult({ closedCount, failures });
+        setCloseResult({ closedCount, failures, resend });
       }
     } finally {
-      setCloseProgress(null);
+      setClosingCount(null);
       setBusyId(null);
       refreshLists();
     }
@@ -776,7 +785,7 @@ export const InboundReceiptScreen = () => {
         }}
         onProceed={() => {
           if (closing === null) return;
-          if (closing.kind === 'all') void closeAll(board.mine, 0);
+          if (closing.kind === 'all') void closeAll(closeBatchesOf(board.mine, new Date()), 0);
           else void close(closing.detail);
         }}
       >
@@ -809,7 +818,7 @@ export const InboundReceiptScreen = () => {
         )}
       </ConfirmDialog>
 
-      {closeProgress === null ? null : <CloseProgressDialog progress={closeProgress} />}
+      {closingCount === null ? null : <CloseProgressDialog total={closingCount} />}
 
       {closeResult === null ? null : (
         <CloseResultDialog
@@ -817,7 +826,7 @@ export const InboundReceiptScreen = () => {
           failures={closeResult.failures}
           online={online}
           onRetry={() => {
-            void closeAll(retryableOf(closeResult.failures), closeResult.closedCount);
+            void closeAll(retryBatchesOf(closeResult, new Date()), closeResult.closedCount);
           }}
           onDismiss={() => {
             setCloseResult(null);

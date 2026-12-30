@@ -2,6 +2,7 @@ import {
   getInboundLot,
   type ApiClient,
   type InboundLot,
+  type InboundLotBulkCloseItem,
   type InboundLotClosed,
   type InboundLotDetail,
   type InboundLotReceiveResult,
@@ -12,6 +13,7 @@ import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
+import type { CloseBatch } from './close-all';
 import {
   expectedSuppliersOf,
   type ExpectedLine,
@@ -247,6 +249,24 @@ export const closeReceipt = (
       body: { versionNo, occurredAt: new Date().toISOString() },
     }),
   );
+
+export const closeReceipts = async (
+  client: Client,
+  { idempotencyKey, occurredAt, lots }: CloseBatch,
+  workerNo: string,
+): Promise<InboundLotBulkCloseItem[]> => {
+  const { results } = await runRequest(() =>
+    client.POST('/logistics/inbound-lots:close-receipt', {
+      params: { header: headers(idempotencyKey, workerNo) },
+      body: {
+        occurredAt,
+        inboundLots: lots.map(({ inboundLotId, versionNo }) => ({ inboundLotId, versionNo })),
+      },
+    }),
+  );
+
+  return results;
+};
 
 export const reopenReceipt = (
   client: Client,
