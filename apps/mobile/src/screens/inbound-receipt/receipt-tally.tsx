@@ -10,6 +10,7 @@ import { ItemFilterButton, ItemSearch } from '../../patterns/item-filter';
 import { matchingItemsOf } from '../../patterns/matching-items';
 import { receivingOverQty } from '../../patterns/po-over';
 import { useRevealedRows } from '../../patterns/reveal-rows';
+import { showListFromStart } from '../../patterns/sticky-list-head';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { lotCountOf, type Board } from './board';
 import { qtyNumber } from './lot-format';
@@ -181,7 +182,6 @@ export const ReceiptTally = ({
   const doneId = useId();
   const listRef = useRef<HTMLElement>(null);
   const doneBarRef = useRef<HTMLDivElement>(null);
-  const donePanelRef = useRef<HTMLDivElement>(null);
   const openedByTap = useRef(false);
   const [term, setTerm] = useState<string | null>(null);
   const mine = leadingWith(board.mine, currentId ?? duplicateId);
@@ -210,25 +210,13 @@ export const ReceiptTally = ({
     if (scroller !== null) scroller.scrollTop = 0;
   }, [focusKey, doneOpen]);
 
-  const showDoneFromTop = (): void => {
-    const bar = doneBarRef.current;
-    const panel = donePanelRef.current;
-    const scroller = bar === null ? null : scrollerOf(bar);
-    if (bar === null || panel === null || scroller === null) return;
-
-    scroller.scrollTop +=
-      panel.getBoundingClientRect().top -
-      scroller.getBoundingClientRect().top -
-      bar.getBoundingClientRect().height;
-  };
-
   useEffect(() => {
-    if (doneOpen && openedByTap.current) showDoneFromTop();
+    if (doneOpen && openedByTap.current) showListFromStart(doneBarRef.current);
     openedByTap.current = false;
   }, [doneOpen]);
 
   useEffect(() => {
-    if (term !== null) showDoneFromTop();
+    if (term !== null) showListFromStart(doneBarRef.current);
   }, [term]);
 
   const marks = { currentId, duplicateId, onOpen };
@@ -290,7 +278,7 @@ export const ReceiptTally = ({
   );
 
   const donePanel = (
-    <div ref={donePanelRef} id={doneId} className="receive-tally__panel receive-tally__panel--done">
+    <div id={doneId} className="receive-tally__panel receive-tally__panel--done">
       {reopenLock === null || canReopen.size === 0 ? null : (
         <p id={reopenLockId} className="receive-tally__lock">
           {reopenLock}
