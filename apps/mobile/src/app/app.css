@@ -352,3 +352,7 @@ a.mobile-shell__worker {
   color: inherit;
   text-decoration: none;
 }
+
+thead th {
+  text-align: center !important;
+}
