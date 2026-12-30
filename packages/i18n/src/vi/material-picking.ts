@@ -81,7 +81,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     mismatch: (item: string) => `Quét LOT cùng mặt hàng và đơn vị với ${item}`,
     notInOrder: 'Mặt hàng không thuộc yêu cầu này',
     itemDone: (item: string) => `Đã lấy đủ số lượng yêu cầu của ${item}`,
-    noStock: 'LOT này không còn tồn kho lấy được trong kho này',
+    noStock: 'LOT này không có tồn kho trong kho này',
     done: (item: string) => `Đã quét ${item}`,
     checking: 'Đang kiểm tra LOT đã quét',
     stockFailed: 'Không thể xác minh vị trí tồn kho LOT. Kiểm tra kết nối và vị trí tồn kho.',

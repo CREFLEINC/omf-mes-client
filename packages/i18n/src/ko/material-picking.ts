@@ -77,7 +77,7 @@ export const materialPicking = {
     mismatch: (item: string) => `${item} 품목과 단위가 같은 LOT을 스캔해 주세요`,
     notInOrder: '이 요청의 품목이 아닙니다',
     itemDone: (item: string) => `${item} 요청 수량을 모두 피킹했습니다`,
-    noStock: '이 창고에 피킹할 수 있는 재고가 없는 LOT입니다',
+    noStock: '이 창고에 재고가 없는 LOT입니다',
     done: (item: string) => `${item} 스캔했습니다`,
     checking: '스캔한 LOT을 확인하는 중입니다',
     stockFailed: 'LOT 재고 위치를 확인할 수 없습니다. 연결과 재고 위치를 확인해 주세요.',

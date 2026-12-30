@@ -2209,7 +2209,11 @@ export const MaterialPickingScreen = () => {
   const cardShown =
     cardLine !== null || (status !== null && status.tone !== 'idle') || waitingScans.length > 0;
   const wrongItem =
-    scanNotice === null || foundLot === null ? undefined : itemLabels.get(foundLot.itemId);
+    scanNotice === null ||
+    foundLot === null ||
+    (cardLine !== null && matchesScannedItem(cardLine, foundLot))
+      ? undefined
+      : itemLabels.get(foundLot.itemId);
   const cardPack =
     cardUnit === null
       ? null
