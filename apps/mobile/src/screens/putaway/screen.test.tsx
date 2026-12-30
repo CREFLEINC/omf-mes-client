@@ -1834,6 +1834,23 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     },
   };
 
+  it('후보 목록의 창고를 누르면 아래 위치를 접고, 다시 누르면 편다', async () => {
+    const user = userEvent.setup();
+    mount([eligible(), checkRoute()], { pendingLots: [pendingLot()] });
+    await openPending();
+    const tree = await screen.findByRole('tree');
+    const rows = () => within(tree).getAllByRole('treeitem');
+    const open = rows().length;
+    const root = rows()[0]!;
+
+    await user.click(root);
+    expect(rows().length).toBeLessThan(open);
+    expect(root.getAttribute('aria-expanded')).toBe('false');
+
+    await user.click(root);
+    expect(rows().length).toBe(open);
+  });
+
   it('위치 확인 알림은 끝 위치만 별칭으로 보인다', async () => {
     const path = '원자재창고 › WH01-Z01 › WH01-A01 › WH01-A01-03';
     mount(
