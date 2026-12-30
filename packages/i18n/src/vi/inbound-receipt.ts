@@ -112,7 +112,6 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
   },
   reopen: {
     column: 'Hủy chốt',
-    button: 'Hủy',
     label: (itemCode: string, itemName: string) => `Hủy chốt ${itemCode} ${itemName}`,
     blockedOffline: 'Có thể hủy chốt khi có kết nối',
   },

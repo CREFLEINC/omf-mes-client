@@ -325,8 +325,26 @@
 }
 
 .receive-tally__table td.receive-tally__action {
-  padding-inline: 0 var(--space-1, 4px);
-  text-align: end;
+  padding: 0;
+  text-align: center;
+}
+
+.receive-tally__reopen {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--on-surface-variant);
+  cursor: pointer;
+}
+
+.receive-tally__reopen:disabled {
+  color: var(--on-surface-muted);
+  cursor: default;
 }
 
 .receive-tally__table thead th {

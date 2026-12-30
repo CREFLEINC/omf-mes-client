@@ -250,9 +250,9 @@ export const ReceiptTally = ({
         whenOf={(lot) => lot.receivedClosedAt}
         actionOf={(lot) =>
           canReopen.has(lot.inboundLotId) ? (
-            <Button
-              variant="outlined"
-              size="sm"
+            <button
+              type="button"
+              className="receive-tally__reopen"
               aria-label={r.label(lot.itemCode, lot.itemName)}
               aria-describedby={reopenLock === null ? undefined : reopenLockId}
               disabled={reopenLock !== null}
@@ -260,8 +260,8 @@ export const ReceiptTally = ({
                 onReopen(lot);
               }}
             >
-              {r.button}
-            </Button>
+              <Icon name="close" size={18} />
+            </button>
           ) : null
         }
         {...marks}

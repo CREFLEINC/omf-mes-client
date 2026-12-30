@@ -104,7 +104,6 @@ export const inboundReceipt = {
   },
   reopen: {
     column: '마감 취소',
-    button: '취소',
     label: (itemCode: string, itemName: string) => `${itemCode} ${itemName} 마감 취소`,
     blockedOffline: '연결되면 마감을 취소할 수 있습니다',
   },
