@@ -1315,7 +1315,7 @@
 .bag-check[data-fixing] .bag-chip[data-state='chosen'] {
   border-color: var(--primary);
   background: var(--primary);
-  color: #fff;
+  color: var(--on-primary);
 }
 
 .bag-check[data-fixing] .bag-chip[data-wide] {
