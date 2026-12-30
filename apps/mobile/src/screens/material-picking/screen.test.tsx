@@ -2183,8 +2183,9 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     const { stockUrls } = mountPackaged(scannedLot());
     await scanLot(user);
 
-    await waitFor(() => expect(stockUrls.length).toBeGreaterThan(0));
-    expect(Object.fromEntries(stockUrls.at(-1)?.searchParams ?? [])).toMatchObject({
+    const lotStockUrl = () => stockUrls.find((url) => url.searchParams.has('lotId'));
+    await waitFor(() => expect(lotStockUrl()).toBeDefined());
+    expect(Object.fromEntries(lotStockUrl()?.searchParams ?? [])).toMatchObject({
       lotId: '4',
       groupBy: 'LOCATION',
       warehouseId: '11',
@@ -2196,14 +2197,14 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     mountPackaged(scannedLot());
     await scanLot(user);
 
-    expect(await screen.findByText('10 BAG')).toBeTruthy();
+    expect(await screen.findByText(t.card.stock('10 BAG'))).toBeTruthy();
     expect(await screen.findByRole('button', { name: '낱개(EA)로 입력' })).toBeTruthy();
     // 스캔하면 남은 요청 4 BAG가 자동으로 들어온다(#2594).
     await waitFor(() =>
       expect((screen.getByLabelText(/출고 수량/) as HTMLInputElement).value).toBe('4'),
     );
     const card = screen.getByRole('region', { name: '지금 피킹하는 라인' });
-    expect(within(card).getByText('4/4')).toBeTruthy();
+    expect(within(card).getByText('/4')).toBeTruthy();
     expect(within(card).getByText('BAG')).toBeTruthy();
     expect(within(card).getByText('1 BAG 100 EA')).toBeTruthy();
     expect(within(screen.getByRole('table')).getByText('4/4')).toBeTruthy();
@@ -2222,9 +2223,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await user.click(screen.getByRole('button', { name: '수량 1 감소' }));
 
     expect((screen.getByLabelText(/출고 수량/) as HTMLInputElement).value).toBe('1');
-    expect(
-      within(screen.getByRole('region', { name: '지금 피킹하는 라인' })).getByText('1/4'),
-    ).toBeTruthy();
+    expect(within(screen.getByRole('table')).getByText('1/4')).toBeTruthy();
   });
 
   it('US6-1 「BAG」 골라 3 → 확정 전 「3/4 BAG」, 본문 300, 남은 「7 BAG (700 EA)」', async () => {
@@ -2235,11 +2234,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await screen.findByRole('button', { name: '낱개(EA)로 입력' });
     await typeQty(user, '3');
 
-    await waitFor(() =>
-      expect(
-        within(screen.getByRole('region', { name: '지금 피킹하는 라인' })).getByText('3/4'),
-      ).toBeTruthy(),
-    );
+    await waitFor(() => expect(within(screen.getByRole('table')).getByText('3/4')).toBeTruthy());
 
     await user.click(screen.getByRole('button', { name: '피킹 기록' }));
 
@@ -2292,9 +2287,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     expect(screen.getByRole('button', { name: 'BAG 단위로 입력' })).toBeTruthy();
     await user.type(screen.getByLabelText(/출고 수량/), '50');
 
-    expect(
-      within(screen.getByRole('region', { name: '지금 피킹하는 라인' })).getByText('50/400'),
-    ).toBeTruthy();
+    expect(within(screen.getByRole('table')).getByText('50/400')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: '피킹 기록' }));
     expect(
       (await screen.findByText('피킹했습니다')).closest('.work-result')?.textContent,
@@ -2306,7 +2299,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     mountPackaged(scannedLot({ package: null }), 25);
     await scanLot(user);
 
-    expect(await screen.findByText('25 EA')).toBeTruthy();
+    expect(await screen.findByText(t.card.stock('25 EA'))).toBeTruthy();
     expect(screen.queryByRole('button', { name: /로 입력$/ })).toBeNull();
     expect(screen.queryByText(/BAG/)).toBeNull();
   });
@@ -3067,7 +3060,7 @@ describe('카드 상태 띠', () => {
     expect(within(card).queryByRole('status')).toBeNull();
     expect(card).not.toHaveTextContent(LOT_NO);
     expect(within(card).getByText('ABC-123')).toBeTruthy();
-    expect(within(card).getByRole('button', { name: '수량 1 증가' })).toBeDisabled();
+    expect(within(card).queryByRole('button', { name: '수량 1 증가' })).toBeNull();
     expect(within(card).queryByLabelText(/출고 수량/)).toBeNull();
   });
 });
@@ -3220,7 +3213,7 @@ describe('봉지 연속 스캔(#2594)', () => {
         pickedQty: 200,
       });
       const card = await screen.findByRole('region', { name: '지금 피킹하는 라인' });
-      await waitFor(() => expect(within(card).getAllByText('Lot No. LOT-D')).toHaveLength(1));
+      await waitFor(() => expect(within(card).getAllByText(t.card.lot('LOT-D'))).toHaveLength(1));
       await waitFor(() => expect(qtyField().value).toBe('100'));
     });
 
@@ -3356,11 +3349,7 @@ describe('봉지 연속 스캔(#2594)', () => {
       await waitFor(() => expect(qtyField().value).toBe('100'));
       await scanCode(user, 'LOT-C');
       await waitFor(() => expect(qtyField().value).toBe('100'));
-      expect(
-        await within(screen.getByRole('region', { name: '지금 피킹하는 라인' })).findByText(
-          '200/300',
-        ),
-      ).toBeTruthy();
+      expect(await within(screen.getByRole('table')).findByText('200/300')).toBeTruthy();
     });
 
     it('저장 안 된 봉지를 두고 뒤로 가면 한 번 알리고, 다시 뒤로 가면 버린다', async () => {

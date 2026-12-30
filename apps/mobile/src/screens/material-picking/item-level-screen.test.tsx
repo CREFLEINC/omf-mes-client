@@ -634,11 +634,11 @@ describe('품목 단위 지시서 피킹', () => {
     scanLikeDevice('LOT-PIN');
     await screen.findByDisplayValue('900');
     const status = document.querySelector('.work-card__status');
-    expect(status).toHaveTextContent(t.scan.done('PIN'));
+    expect(status).toHaveTextContent('PINA1.1');
     await userEvent.click(await recordButton());
     await waitFor(async () => expect(await rowOf('PIN')).toHaveTextContent('900/1,200'));
     expect(status).toBeInTheDocument();
-    expect(status).toHaveTextContent(t.scan.done('PIN'));
+    expect(status).toHaveTextContent('PINA1.1');
     await screen.findByText(t.pickDone.sent);
     observer.disconnect();
 
@@ -970,10 +970,9 @@ describe('대차 한 대씩 묶음 출고', () => {
     const dialog = await openUnitDialog(t.unit.register, t.unit.registerTitle);
     expect(within(dialog).getByRole('button', { name: t.unit.submitRegister })).toBeDisabled();
     await typeKeys(dialog, '500');
-    expect(
-      within(dialog).getByText(t.unit.request('1,200', 'EA', '2 BAG + 200 EA')),
-    ).toBeInTheDocument();
-    expect(within(dialog).getByText(t.unit.labels('3'))).toBeInTheDocument();
+    expect(within(dialog).getByRole('status')).toHaveTextContent(
+      `${t.unit.request('1,200', 'EA')} → 2 BAG + 200 EA, ${t.unit.labels('3')}`,
+    );
     await userEvent.click(within(dialog).getByRole('button', { name: t.unit.submitRegister }));
 
     expect(await screen.findByText(t.unit.done)).toBeInTheDocument();
@@ -1001,7 +1000,7 @@ describe('대차 한 대씩 묶음 출고', () => {
     scanLikeDevice('LOT-PIN');
     await screen.findByDisplayValue('1200');
     const dialog = await openUnitDialog(t.unit.register, t.unit.registerTitle);
-    await userEvent.click(within(dialog).getByRole('radio', { name: t.unit.kinds.CART }));
+    await userEvent.click(within(dialog).getByRole('radio', { name: t.unit.cart }));
     await typeKeys(dialog, '24');
     await userEvent.click(within(dialog).getByRole('button', { name: t.unit.submitRegister }));
 
@@ -1027,9 +1026,9 @@ describe('대차 한 대씩 묶음 출고', () => {
 
     const dialog = await openUnitDialog(t.unit.fix, t.unit.fix);
     await typeKeys(dialog, '50');
-    expect(
-      within(dialog).getByText(t.unit.change(t.pack.perPackage('BAG', '100', 'EA'), '50 EA')),
-    ).toBeInTheDocument();
+    expect(within(dialog).getByRole('status')).toHaveTextContent(
+      `100 EA → 50 EA, ${t.unit.changeNote}`,
+    );
   });
 
   it('다른 작업자가 먼저 고쳤으면 알리고, 새 버전으로 다시 보낸다', async () => {
