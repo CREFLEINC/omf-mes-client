@@ -2179,6 +2179,31 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     expect(within(tree).getByText('원자재창고')).toBeTruthy();
   });
 
+  it('같은 유형이어도 이 PDA 창고가 아닌 위치는 막는다', async () => {
+    token.value = tokenFor(77);
+    mount(
+      [
+        warehousesRoute,
+        eligible(),
+        checkRoute(),
+        {
+          match: (req) => new URL(req.url).pathname === '/mdm/terminals/77',
+          respond: () =>
+            jsonResponse({ terminalId: 77, warehouseId: 8, warehouseName: '다른자재창고' }),
+        },
+      ],
+      { pendingLots: [pendingLot()] },
+    );
+    await screen.findByText('RM-1001');
+    await scanListLot(PENDING_NO);
+    await screen.findByRole('tree', { name: messages.putaway.direct.designatedLabel });
+
+    scan('WH01-A01-03');
+
+    expect(await screen.findByText(messages.putaway.direct.otherWarehouse)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '이 위치에 적치' })).toBeNull();
+  });
+
   it('원자재 LOT 을 제품창고 위치에 스캔하면 서버가 받아도 기록하지 않고 막는다', async () => {
     const seen: Request[] = [];
     mount([warehousesRoute, eligible(), checkRoute(), putawayRoute(seen)], {

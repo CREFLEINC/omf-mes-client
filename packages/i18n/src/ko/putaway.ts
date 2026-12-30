@@ -165,6 +165,7 @@ export const putaway = {
     statusLabel: '판정',
     change: '다른 LOT 선택',
     more: '더보기',
+    otherWarehouse: '다른 창고의 위치입니다',
     wrongWarehouse: {
       MATERIAL: '자재는 자재창고에만 적치할 수 있습니다',
       PRODUCT: '완제품은 제품창고에만 적치할 수 있습니다',

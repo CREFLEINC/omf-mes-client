@@ -169,6 +169,7 @@ export const putaway: Translated<typeof ko.putaway> = {
     statusLabel: 'Đánh giá',
     change: 'Chọn LOT khác',
     more: 'Thêm',
+    otherWarehouse: 'Vị trí thuộc kho khác',
     wrongWarehouse: {
       MATERIAL: 'Vật tư chỉ được cất vào kho vật tư',
       PRODUCT: 'Thành phẩm chỉ được cất vào kho thành phẩm',

@@ -47,6 +47,7 @@ import {
   useTerminalWarehouse,
   useWarehouseFacts,
 } from './queries';
+import { useTerminalWarehouseId } from '../../patterns/this-terminal';
 import '../../patterns/lot-table.css';
 import '../../patterns/list-box.css';
 import '../../patterns/item-sheet.css';
@@ -135,6 +136,7 @@ export const PendingLotPanel = ({
   const lookupPendingLot = useLookupPendingLot();
   const warehouseOf = useWarehouseFacts();
   const terminalWarehouse = useTerminalWarehouse();
+  const terminalWarehouseId = useTerminalWarehouseId();
   const [lots, setLots] = useState<PendingLot[]>(() => [
     found.lot,
     ...more.filter((each) => addVerdictOf([found.lot], each) === 'ok'),
@@ -167,8 +169,14 @@ export const PendingLotPanel = ({
   const item = useItem(lot.itemId);
   const expectedType = warehouseTypeFor(item.data?.itemTypeCode);
   const defective = lot.lotStatusCode === 'DEFECTIVE';
+  const elsewhere = (warehouseId: number | undefined): boolean =>
+    !defective &&
+    warehouseId !== undefined &&
+    typeof terminalWarehouseId === 'number' &&
+    warehouseId !== terminalWarehouseId;
   const fits = (warehouseId: number | undefined): boolean =>
-    warehouseId === undefined || fitsWarehouse(expectedType, defective, warehouseOf(warehouseId));
+    warehouseId === undefined ||
+    (!elsewhere(warehouseId) && fitsWarehouse(expectedType, defective, warehouseOf(warehouseId)));
   const designated = (found.designated ?? []).filter((group) => fits(group.warehouseId));
   const fallbackWarehouse =
     terminalWarehouse !== null &&
@@ -478,7 +486,9 @@ export const PendingLotPanel = ({
     return {
       tone: 'error',
       title: wrongWarehouse
-        ? wrongWarehouseText(expectedType)
+        ? elsewhere(verdict?.warehouseId)
+          ? d.otherWarehouse
+          : wrongWarehouseText(expectedType)
         : (verdictTextOf(verdict.verdictCode) ?? verdict.message),
       details: [d.notRecorded],
     };
