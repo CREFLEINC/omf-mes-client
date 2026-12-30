@@ -167,14 +167,14 @@ const Fact = ({
   </div>
 );
 
-const detailSubOf = (item: EquipmentItemView): string => {
-  const name = item.equipmentName.trim();
-  const showName = name !== '' && name !== item.equipmentCode && name !== item.productionLineName;
-
-  return [showName ? name : null, item.productionLineName, item.tonnage]
+const detailSubOf = (item: EquipmentItemView): string =>
+  [
+    equipmentNameOf(item) === item.equipmentCode ? null : item.equipmentCode,
+    item.productionLineName,
+    extraTypeOf(item),
+  ]
     .filter((part): part is string => part !== null && part !== '')
     .join(' · ');
-};
 
 const DetailSection = ({
   title,
@@ -254,7 +254,7 @@ const EquipmentDetailDialog = ({ item, onClose }: EquipmentDetailDialogProps) =>
         item === null ? undefined : (
           <span className="dash-detail-head">
             <span className="dash-detail-head-row">
-              <span className="dash-detail-code">{item.equipmentCode}</span>
+              <span className="dash-detail-code">{equipmentNameOf(item)}</span>
               <StatusChip statusCode={item.statusCode} />
             </span>
             {sub !== '' && <span className="dash-detail-sub">{sub}</span>}
