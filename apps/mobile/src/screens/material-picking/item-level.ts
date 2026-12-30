@@ -55,7 +55,7 @@ export const itemTargetsOf = (items: readonly PickingItem[]): PickTarget[] =>
 export const itemPackagesOf = (items: readonly PickingItem[]): ReadonlyMap<number, PackageUnit> =>
   new Map(
     items.flatMap(({ itemId, packageQty, packageUomCode }) =>
-      packageQty == null || packageQty <= 0 || packageUomCode == null
+      packageQty == null || packageQty <= 1 || packageUomCode == null
         ? []
         : [[itemId, { unitName: packageUomCode, qtyPerPackage: packageQty }] as const],
     ),

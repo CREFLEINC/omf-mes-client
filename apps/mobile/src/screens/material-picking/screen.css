@@ -405,6 +405,28 @@
   font: inherit;
 }
 
+.pick-card__unit-fix {
+  min-height: 30px;
+  margin-inline-start: auto;
+  padding: 0 var(--space-1, 4px);
+  border: 0;
+  background: transparent;
+  color: var(--semantic-info);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pick-card__unit-missing {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+  font-size: 14px;
+}
+
 .pick-card__facts {
   display: flex;
   flex-wrap: wrap;
