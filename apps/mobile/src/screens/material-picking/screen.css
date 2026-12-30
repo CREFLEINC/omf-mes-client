@@ -738,6 +738,18 @@
   height: 28px;
 }
 
+.pick-table--items thead th:first-child {
+  min-width: 75px;
+}
+
+.pick-table--items thead th.pick-table__num {
+  min-width: 84px;
+}
+
+.pick-table--items[data-cancel='true'] thead th:last-child {
+  min-width: 18px;
+}
+
 .pick-table--items td {
   height: 46px;
 }
@@ -1231,6 +1243,11 @@
 .pick-table__issued-row strong {
   margin-inline-start: var(--space-2, 8px);
   color: var(--on-surface);
+}
+
+.pick-table--items .pick-table__issued-row[data-done='true'] > td,
+.pick-table__issued-row[data-done='true'] strong {
+  color: var(--on-semantic-success-container);
 }
 
 .mobile-shell dialog.lot-sheet > div {

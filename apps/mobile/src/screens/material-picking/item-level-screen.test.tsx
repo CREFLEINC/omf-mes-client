@@ -609,6 +609,30 @@ describe('품목 단위 지시서 피킹', () => {
     expect(seen.filter((text) => text.includes(t.allIssued))).toEqual([]);
   });
 
+  it('자재가 많으면 화면 근처의 줄만 그리고, 고른 자재의 줄은 멀리 있어도 그린다', async () => {
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const many = Array.from({ length: 60 }, (_, index) => ({
+      ...PIN,
+      itemId: 100 + index,
+      itemCode: `ITEM${String(index).padStart(2, '0')}`,
+    }));
+    mount({ items: many, lots: [{ ...PIN_LOT, itemId: 155 }] });
+    await openOrder();
+    await rowOf('ITEM00');
+
+    expect(screen.queryByRole('button', { name: t.lines.open('ITEM55 자재') })).toBeNull();
+    scanLikeDevice('LOT-PIN');
+    await screen.findByDisplayValue('900');
+    expect(await rowOf('ITEM55')).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+
   it('위치 이름을 받기 전에 위치코드를 먼저 보이지 않는다', async () => {
     mount({ items: [PIN] });
     const open = await screen.findByRole('button', { name: t.orders.open('PK-7') });

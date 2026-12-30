@@ -1,7 +1,8 @@
 import { messages } from '@omf-mes/i18n';
-import { Fragment, useState, type Ref } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 
 import { Dialog, Icon } from '@crefle/web-ui';
+import { scrollerOf } from '../../patterns/fill-height';
 import { FitName } from '../../patterns/fit-name';
 import { type Progress } from '../../patterns/package-qty';
 import { ProgressText } from '../../patterns/work-card';
@@ -13,6 +14,58 @@ import '../../patterns/list-box.css';
 
 const t = messages.materialPicking;
 export const MAX_PLACE_LINES = 2;
+
+const GROUP_SIZE = 20;
+const ROW_HEIGHT = 46;
+const NEAR_MARGIN = '600px 0px';
+
+const RowGroup = ({
+  size,
+  pinned,
+  first,
+  children,
+}: {
+  size: number;
+  pinned: boolean;
+  first: boolean;
+  children: () => ReactNode;
+}) => {
+  const [near, setNear] = useState(first || typeof IntersectionObserver === 'undefined');
+  const body = useRef<HTMLTableSectionElement>(null);
+  const height = useRef(size * ROW_HEIGHT);
+
+  useEffect(() => {
+    const group = body.current;
+    if (group === null || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries.at(-1);
+        if (entry === undefined) return;
+        height.current = entry.boundingClientRect.height;
+        setNear(entry.isIntersecting);
+      },
+      { root: scrollerOf(group), rootMargin: NEAR_MARGIN },
+    );
+    observer.observe(group);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+
+  return (
+    <tbody ref={body}>
+      {near || pinned ? (
+        children()
+      ) : (
+        <tr aria-hidden="true">
+          <td colSpan={4} style={{ height: height.current }} />
+        </tr>
+      )}
+    </tbody>
+  );
+};
 
 interface RowLot {
   key: string;
@@ -59,6 +112,9 @@ export const ItemTable = ({
   const done = rows.filter((row) => row.state === 'done').length;
   const hasCancel = rows.some((row) => lotsOf(row).length > 0);
   const held = rows.filter((row) => row.state === 'held').length;
+  const groups = Array.from({ length: Math.ceil(rows.length / GROUP_SIZE) }, (_, index) =>
+    rows.slice(index * GROUP_SIZE, (index + 1) * GROUP_SIZE),
+  );
 
   return (
     <>
@@ -83,111 +139,120 @@ export const ItemTable = ({
               <th scope="col" aria-label={t.unpick.column} />
             </tr>
           </thead>
-          <tbody>
-            {rows.map((row) => {
-              const { target } = row;
-              const choosable = row.state !== 'done' && !busy;
-              const current = row.lines.some((line) => line.pickingLineId === currentLineId);
-              const crowded = row.locationIds.length > MAX_PLACE_LINES;
-              const shownPlaces = row.locationIds.slice(0, crowded ? 1 : MAX_PLACE_LINES);
-              const lots = lotsOf(row);
-              const issued = issuedOf(row);
-              const press = () => {
-                if (choosable) onChoose(target);
-                if (lots.length > 0) setOpenedKey(row.key);
-              };
+          {groups.map((group, index) => (
+            <RowGroup
+              key={index}
+              size={group.length}
+              first={index === 0}
+              pinned={group.some((row) => row.key === focusKey)}
+            >
+              {() =>
+                group.map((row) => {
+                  const { target } = row;
+                  const choosable = row.state !== 'done' && !busy;
+                  const current = row.lines.some((line) => line.pickingLineId === currentLineId);
+                  const crowded = row.locationIds.length > MAX_PLACE_LINES;
+                  const shownPlaces = row.locationIds.slice(0, crowded ? 1 : MAX_PLACE_LINES);
+                  const lots = lotsOf(row);
+                  const issued = issuedOf(row);
+                  const press = () => {
+                    if (choosable) onChoose(target);
+                    if (lots.length > 0) setOpenedKey(row.key);
+                  };
 
-              return (
-                <Fragment key={row.key}>
-                  <tr
-                    data-done={row.state === 'done'}
-                    data-held={row.state === 'held'}
-                    data-current={row.key === focusKey}
-                    data-picking={row.picked > 0 && row.state !== 'done'}
-                    data-choosable={choosable || lots.length > 0}
-                    onClick={press}
-                  >
-                    <td className="pick-table__place">
-                      {shownPlaces.length === 0 ? null : (
-                        <span className="pick-table__at-name">
-                          {shownPlaces.map((locationId) => (
-                            <FitName
-                              key={locationId}
-                              text={placeOf(row, locationId)}
-                              min={11}
-                              lines={1}
-                            />
-                          ))}
-                          {crowded ? (
-                            <small>{t.lines.morePlaces(row.locationIds.length - 1)}</small>
-                          ) : null}
-                        </span>
-                      )}
-                    </td>
-                    <td className="pick-table__item">
-                      <button
-                        type="button"
-                        className="pick-table__open"
-                        aria-label={t.lines.open(labelOf(target))}
-                        aria-pressed={current}
-                        aria-haspopup={lots.length === 0 ? undefined : 'dialog'}
-                        disabled={!choosable && lots.length === 0}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          press();
-                        }}
+                  return (
+                    <Fragment key={row.key}>
+                      <tr
+                        data-done={row.state === 'done'}
+                        data-held={row.state === 'held'}
+                        data-current={row.key === focusKey}
+                        data-picking={row.picked > 0 && row.state !== 'done'}
+                        data-choosable={choosable || lots.length > 0}
+                        onClick={press}
                       >
-                        <FitName
-                          className="pick-table__code"
-                          text={target.itemCode ?? ''}
-                          min={12}
-                          lines={1}
-                          whole
-                        />
-                        <FitName
-                          className="pick-table__name"
-                          text={target.itemName ?? ''}
-                          min={10}
-                          lines={1}
-                          plain
-                        />
-                      </button>
-                    </td>
-                    <td className="pick-table__num">
-                      {row.state === 'held' ? (
-                        <b>{t.lines.held}</b>
-                      ) : (
-                        <ProgressText progress={progressOf(row)} />
+                        <td className="pick-table__place">
+                          {shownPlaces.length === 0 ? null : (
+                            <span className="pick-table__at-name">
+                              {shownPlaces.map((locationId) => (
+                                <FitName
+                                  key={locationId}
+                                  text={placeOf(row, locationId)}
+                                  min={11}
+                                  lines={1}
+                                />
+                              ))}
+                              {crowded ? (
+                                <small>{t.lines.morePlaces(row.locationIds.length - 1)}</small>
+                              ) : null}
+                            </span>
+                          )}
+                        </td>
+                        <td className="pick-table__item">
+                          <button
+                            type="button"
+                            className="pick-table__open"
+                            aria-label={t.lines.open(labelOf(target))}
+                            aria-pressed={current}
+                            aria-haspopup={lots.length === 0 ? undefined : 'dialog'}
+                            disabled={!choosable && lots.length === 0}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              press();
+                            }}
+                          >
+                            <FitName
+                              className="pick-table__code"
+                              text={target.itemCode ?? ''}
+                              min={12}
+                              lines={1}
+                              whole
+                            />
+                            <FitName
+                              className="pick-table__name"
+                              text={target.itemName ?? ''}
+                              min={10}
+                              lines={1}
+                              plain
+                            />
+                          </button>
+                        </td>
+                        <td className="pick-table__num">
+                          {row.state === 'held' ? (
+                            <b>{t.lines.held}</b>
+                          ) : (
+                            <ProgressText progress={progressOf(row)} />
+                          )}
+                        </td>
+                        <td className="pick-table__cancel">
+                          {lots.length > 0 ? (
+                            <button
+                              type="button"
+                              aria-label={t.unpick.open(labelOf(target))}
+                              disabled={cancelLocked}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                onCancel(row);
+                              }}
+                            >
+                              <Icon name="close" size={18} />
+                            </button>
+                          ) : null}
+                        </td>
+                      </tr>
+                      {issued === null ? null : (
+                        <tr className="pick-table__issued-row" data-done={row.state === 'done'}>
+                          <td colSpan={4}>
+                            <span>{t.lines.issued}</span>
+                            <strong>{issued}</strong>
+                          </td>
+                        </tr>
                       )}
-                    </td>
-                    <td className="pick-table__cancel">
-                      {lots.length > 0 ? (
-                        <button
-                          type="button"
-                          aria-label={t.unpick.open(labelOf(target))}
-                          disabled={cancelLocked}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            onCancel(row);
-                          }}
-                        >
-                          <Icon name="close" size={18} />
-                        </button>
-                      ) : null}
-                    </td>
-                  </tr>
-                  {issued === null ? null : (
-                    <tr className="pick-table__issued-row">
-                      <td colSpan={4}>
-                        <span>{t.lines.issued}</span>
-                        <strong>{issued}</strong>
-                      </td>
-                    </tr>
-                  )}
-                </Fragment>
-              );
-            })}
-          </tbody>
+                    </Fragment>
+                  );
+                })
+              }
+            </RowGroup>
+          ))}
         </table>
       </div>
       <Dialog
