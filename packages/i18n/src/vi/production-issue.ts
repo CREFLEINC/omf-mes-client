@@ -48,6 +48,9 @@ export const productionIssue: Translated<typeof ko.productionIssue> = {
       mark: 'Đã lấy',
       unpick: 'Hủy lấy hàng',
       unpickLabel: (lotNo: string) => `Hủy lấy hàng ${lotNo}`,
+      confirmTitle: 'Hủy lấy hàng LOT này?',
+      confirmBody: (qty: string) => `Số lượng đã lấy giảm ${qty}.`,
+      confirmBack: 'Đóng',
     },
     lotSheet: {
       title: 'LOT',

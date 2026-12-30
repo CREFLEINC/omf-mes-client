@@ -1,10 +1,13 @@
-import { AlertBanner, Icon, IconButton } from '@crefle/web-ui';
+import { AlertBanner, Checkbox, Icon, IconButton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
+import { Button } from '../../patterns/button';
+import { ConfirmDialog } from '../../patterns/confirm-dialog';
+import { DialogNote } from '../../patterns/dialog-note';
 import { playErrorTone } from '../../patterns/error-tone';
 import { signal } from '../../patterns/scan-feedback';
 import { FailureBanner } from '../../patterns/failure-banner';
@@ -138,6 +141,24 @@ export const PendingLotPanel = ({
   const [addedId, setAddedId] = useState<number | null>(null);
   const lot = lots[0] ?? found.lot;
   const many = lots.length > 1;
+  const [checked, setChecked] = useState<ReadonlySet<number>>(new Set());
+  const [unscanning, setUnscanning] = useState(false);
+  const chosen = lots.filter((each) => checked.has(each.lotId));
+  const allChosen = chosen.length === lots.length;
+
+  const toggle = (lotId: number): void => {
+    const next = new Set(checked);
+    if (!next.delete(lotId)) next.add(lotId);
+    setChecked(next);
+  };
+
+  const unscan = (): void => {
+    setUnscanning(false);
+    setChecked(new Set());
+    setAddedId(null);
+    if (allChosen) onClose();
+    else setLots((prev) => prev.filter((each) => !checked.has(each.lotId)));
+  };
   const item = useItem(lot.itemId);
   const expectedType = warehouseTypeFor(item.data?.itemTypeCode);
   const defective = lot.lotStatusCode === 'DEFECTIVE';
@@ -562,14 +583,39 @@ export const PendingLotPanel = ({
 
         {many ? (
           <>
-            <h3 className="putaway__list-title putaway__candidates-title">
-              {d.lotList}
-              <span className="putaway__list-count">{d.lotCount(lots.length)}</span>
-            </h3>
+            <div className="putaway-lots__head">
+              <h3 className="putaway__list-title putaway__candidates-title">
+                {d.lotList}
+                <span className="putaway__list-count">{d.lotCount(lots.length)}</span>
+              </h3>
+              <Button
+                variant="outlined"
+                size="sm"
+                disabled={busy || chosen.length === 0}
+                onClick={() => {
+                  setUnscanning(true);
+                }}
+              >
+                {d.unscan(chosen.length)}
+              </Button>
+            </div>
             <div className="list-box">
               <table className="lot-table putaway-lots" aria-label={d.lotList}>
                 <thead>
                   <tr>
+                    <th scope="col" className="putaway-lots__check">
+                      <Checkbox
+                        aria-label={d.checkAll}
+                        checked={allChosen}
+                        indeterminate={chosen.length > 0 && !allChosen}
+                        disabled={busy}
+                        onChange={() => {
+                          setChecked(
+                            allChosen ? new Set() : new Set(lots.map((each) => each.lotId)),
+                          );
+                        }}
+                      />
+                    </th>
                     <th scope="col" className="putaway-lots__no">
                       {d.columns.no}
                     </th>
@@ -577,12 +623,28 @@ export const PendingLotPanel = ({
                     <th scope="col" className="putaway-lots__qty">
                       {d.columns.qty}
                     </th>
-                    <th scope="col" aria-label={d.removeColumn} />
                   </tr>
                 </thead>
                 <tbody>
                   {lots.map((each, index) => (
-                    <tr key={each.lotId} data-latest={each.lotId === addedId}>
+                    <tr
+                      key={each.lotId}
+                      data-latest={each.lotId === addedId}
+                      onClick={(event) => {
+                        if ((event.target as Element).closest('label') !== null) return;
+                        if (!busy) toggle(each.lotId);
+                      }}
+                    >
+                      <td className="putaway-lots__check">
+                        <Checkbox
+                          aria-label={d.check(each.lotNo)}
+                          checked={checked.has(each.lotId)}
+                          disabled={busy}
+                          onChange={() => {
+                            toggle(each.lotId);
+                          }}
+                        />
+                      </td>
                       <td className="putaway-lots__no">{index + 1}</td>
                       <td
                         data-full-lot={each.lotNo}
@@ -593,18 +655,6 @@ export const PendingLotPanel = ({
                         <LotUnit after unit={unitOf(each)} />
                       </td>
                       <td className="putaway-lots__qty">{totalQtyText([each])}</td>
-                      <td className="lot-table__x">
-                        <IconButton
-                          icon="close"
-                          size="md"
-                          aria-label={d.remove(each.lotNo)}
-                          disabled={busy}
-                          onClick={() => {
-                            setLots((prev) => prev.filter((one) => one.lotId !== each.lotId));
-                            setAddedId(null);
-                          }}
-                        />
-                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -651,6 +701,23 @@ export const PendingLotPanel = ({
           }
         />
       )}
+
+      {unscanning ? (
+        <ConfirmDialog
+          open
+          title={d.unscanDialog.title(chosen.length)}
+          cancelLabel={d.unscanDialog.cancel}
+          proceedLabel={d.unscanDialog.proceed}
+          proceedDisabled={busy || chosen.length === 0}
+          onCancel={() => {
+            setUnscanning(false);
+          }}
+          onProceed={unscan}
+        >
+          <p>{d.unscanDialog.body(totalQtyText(chosen))}</p>
+          {allChosen ? <DialogNote tone="warning" title={d.unscanDialog.all} /> : null}
+        </ConfirmDialog>
+      ) : null}
     </>
   );
 };

@@ -1680,20 +1680,46 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     expect(banner).toHaveTextContent(messages.putaway.direct.lotsQty(2, '1,500 EA'));
   });
 
-  it('LOT 표의 ✕ 로 목록에서 빼고, 하나 남으면 표를 접는다', async () => {
+  it('체크한 LOT만 확인을 받고 목록에서 빼며, 하나 남으면 표를 접는다', async () => {
     const user = userEvent.setup();
+    const d = messages.putaway.direct;
     mount([lotsLookup([pendingLot(), SECOND]), checkRoute()], {
       pendingLots: [pendingLot(), SECOND],
     });
     await openPending();
     scan('RM-LOT-0102');
-    await screen.findByRole('table', { name: messages.putaway.direct.lotList });
+    await screen.findByRole('table', { name: d.lotList });
+    expect(screen.getByRole('button', { name: d.unscan(0) })).toBeDisabled();
 
-    await user.click(
-      screen.getByRole('button', { name: messages.putaway.direct.remove('RM-LOT-0102') }),
-    );
+    await user.click(screen.getByRole('checkbox', { name: d.check('RM-LOT-0102') }));
+    await user.click(screen.getByRole('button', { name: d.unscan(1) }));
+    const dialog = await screen.findByRole('dialog', { name: d.unscanDialog.title(1) });
+    expect(dialog).not.toHaveTextContent(d.unscanDialog.all);
+    await user.click(within(dialog).getByRole('button', { name: d.unscanDialog.cancel }));
+    expect(screen.getByRole('table', { name: d.lotList })).toBeInTheDocument();
 
-    expect(screen.queryByRole('table', { name: messages.putaway.direct.lotList })).toBeNull();
+    await user.click(screen.getByRole('button', { name: d.unscan(1) }));
+    await user.click(await screen.findByRole('button', { name: d.unscanDialog.proceed }));
+    expect(screen.queryByRole('table', { name: d.lotList })).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('LOT을 모두 취소하면 적치할 자재를 고르는 화면으로 돌아간다', async () => {
+    const user = userEvent.setup();
+    const d = messages.putaway.direct;
+    mount([lotsLookup([pendingLot(), SECOND]), checkRoute()], {
+      pendingLots: [pendingLot(), SECOND],
+    });
+    await openPending();
+    scan('RM-LOT-0102');
+    await user.click(await screen.findByRole('checkbox', { name: d.checkAll }));
+    await user.click(screen.getByRole('button', { name: d.unscan(2) }));
+    const dialog = await screen.findByRole('dialog', { name: d.unscanDialog.title(2) });
+    expect(dialog).toHaveTextContent(d.unscanDialog.all);
+    await user.click(within(dialog).getByRole('button', { name: d.unscanDialog.proceed }));
+
+    await waitFor(() => expect(screen.queryByText(d.designatedLabel)).toBeNull());
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('다른 품목 · 다른 판정 · 이미 담은 LOT 은 목록에 더하지 않고 알린다', async () => {

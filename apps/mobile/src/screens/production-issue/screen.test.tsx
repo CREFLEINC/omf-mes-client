@@ -802,6 +802,10 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
     await user.click(
       within(sheet).getByRole('button', { name: t.order.picked.unpickLabel('ML-A') }),
     );
+    const confirm = await screen.findByRole('dialog', { name: t.order.picked.confirmTitle });
+    expect(confirm).toHaveTextContent(t.order.picked.confirmBody('100 EA'));
+    expect(sent.some((each) => each.path.endsWith(':unpick-lot'))).toBe(false);
+    await user.click(within(confirm).getByRole('button', { name: t.order.picked.unpick }));
 
     expect(await screen.findByText(t.order.unpickedTitle('ML-A'))).toBeTruthy();
     expect(screen.queryByRole('dialog', { name: t.order.lotSheet.title })).toBeNull();
