@@ -161,7 +161,8 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
     loadFailed: 'Không xác nhận được các lượt đã xuất đi. Hãy kiểm tra kết nối.',
     none: 'Không có lượt chuyển nào hủy được',
     limits: {
-      received: 'Kho nhận đã nhận rồi thì không hủy được. Hãy nhờ kho nhận gửi lại.',
+      received:
+        'Lượt chuyển kho đã nhận xong thì không hủy được. Để hoàn lại tồn kho, hãy chuyển lại từ kho nhận.',
     },
     noWarehouse: 'Thiết bị này chưa được gán kho',
     noWarehouseWhy: 'Để hủy xuất đi, hãy nhờ quản trị viên gán kho cho thiết bị.',
