@@ -744,7 +744,7 @@ describe('US2-1 스캔마다 바로 등록', () => {
     await user.click(doneToggle());
     expect(tallyCodes()).toEqual(['1 SYN-CAP', '1 SYN-CAP']);
     expect(
-      within(tally()).getByRole('columnheader', { name: t.tally.columns.closedAt }),
+      within(tally()).getByRole('columnheader', { name: t.reopen.column }),
     ).toBeInTheDocument();
   });
 });

@@ -49,8 +49,7 @@ export const inboundReceipt = {
     emptyOpen: '입하 중인 품목이 없습니다',
     columns: {
       no: 'No',
-      scannedAt: '스캔 시각',
-      closedAt: '마감 시각',
+      time: '시각',
       item: '품목',
       count: '개수',
       qty: '수량',
@@ -104,6 +103,7 @@ export const inboundReceipt = {
   },
   reopen: {
     column: '마감 취소',
+    closedAt: '마감 시각',
     label: (itemCode: string, itemName: string) => `${itemCode} ${itemName} 마감 취소`,
     blockedOffline: '연결되면 마감을 취소할 수 있습니다',
   },

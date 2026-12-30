@@ -50,18 +50,22 @@
 }
 
 .receive__expected {
-  display: flex;
+  display: inline-flex;
+  flex: none;
   align-items: center;
-  justify-content: space-between;
-  min-height: 40px;
-  padding: 0 var(--space-3, 12px);
-  border: 1px solid var(--outline-variant);
-  border-radius: 0;
-  background: var(--surface);
-  color: inherit;
-  font: var(--type-title-sm);
-  text-align: start;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--on-surface);
   cursor: pointer;
+}
+
+.receive__expected ~ .receive-tally__close {
+  margin-inline-start: 0;
 }
 
 .receive-expected,
@@ -317,11 +321,6 @@
 
 .receive-tally__table[data-actions='true'] .receive-tally__open {
   padding-inline: 0;
-}
-
-.receive-tally__table[data-actions='true'] thead th:last-child {
-  padding-inline: 0;
-  white-space: nowrap;
 }
 
 .receive-tally__table td.receive-tally__action {

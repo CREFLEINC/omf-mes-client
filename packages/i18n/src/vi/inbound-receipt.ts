@@ -52,8 +52,7 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
     emptyOpen: 'Không có mặt hàng nào đang nhập',
     columns: {
       no: 'No',
-      scannedAt: 'Giờ quét',
-      closedAt: 'Giờ chốt',
+      time: 'Giờ',
       item: 'Mặt hàng',
       count: 'SL',
       qty: 'Số lượng',
@@ -112,6 +111,7 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
   },
   reopen: {
     column: 'Hủy chốt',
+    closedAt: 'Giờ chốt',
     label: (itemCode: string, itemName: string) => `Hủy chốt ${itemCode} ${itemName}`,
     blockedOffline: 'Có thể hủy chốt khi có kết nối',
   },

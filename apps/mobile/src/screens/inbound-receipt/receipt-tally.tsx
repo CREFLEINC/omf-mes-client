@@ -18,6 +18,7 @@ const r = messages.inboundReceipt.reopen;
 
 export interface ReceiptTallyProps {
   board: Board;
+  expectedEntry: ReactNode;
   doneOpen: boolean;
   onDoneOpen: (open: boolean) => void;
   currentId: number | null;
@@ -34,7 +35,6 @@ export interface ReceiptTallyProps {
 
 interface TallyTableProps {
   lots: readonly InboundLot[];
-  whenLabel: string;
   whenOf: (lot: InboundLot) => string | null;
   currentId: number | null;
   duplicateId: number | null;
@@ -44,7 +44,6 @@ interface TallyTableProps {
 
 const TallyTable = ({
   lots,
-  whenLabel,
   whenOf,
   currentId,
   duplicateId,
@@ -70,7 +69,7 @@ const TallyTable = ({
           <th scope="col" className="receive-tally__no">
             {t.columns.no}
           </th>
-          <th scope="col">{whenLabel}</th>
+          <th scope="col">{t.columns.time}</th>
           <th scope="col">{t.columns.item}</th>
           <th scope="col" className="receive-tally__num">
             {t.columns.count}
@@ -78,7 +77,7 @@ const TallyTable = ({
           <th scope="col" className="receive-tally__num">
             {t.columns.qty}
           </th>
-          {actionOf === undefined ? null : <th scope="col">{r.column}</th>}
+          {actionOf === undefined ? null : <th scope="col" aria-label={r.column} />}
         </tr>
       </thead>
       {tallyOf(lots).map((group) => (
@@ -154,6 +153,7 @@ const Head = ({
 
 export const ReceiptTally = ({
   board,
+  expectedEntry,
   doneOpen,
   onDoneOpen,
   currentId,
@@ -193,18 +193,21 @@ export const ReceiptTally = ({
             title={t.here}
             lots={mine}
             action={
-              <Button
-                variant="outlined"
-                size="sm"
-                className="receive-tally__close"
-                aria-label={c.all(mine.length, lotCountOf(mine))}
-                aria-describedby={closeLock === null ? undefined : lockId}
-                disabled={closeLock !== null || closing}
-                loading={closing}
-                onClick={onCloseAll}
-              >
-                {c.allShort}
-              </Button>
+              <>
+                {expectedEntry}
+                <Button
+                  variant="outlined"
+                  size="sm"
+                  className="receive-tally__close"
+                  aria-label={c.all(mine.length, lotCountOf(mine))}
+                  aria-describedby={closeLock === null ? undefined : lockId}
+                  disabled={closeLock !== null || closing}
+                  loading={closing}
+                  onClick={onCloseAll}
+                >
+                  {c.allShort}
+                </Button>
+              </>
             }
           />
           {closeLock === null ? null : (
@@ -212,27 +215,26 @@ export const ReceiptTally = ({
               {closeLock}
             </p>
           )}
-          <TallyTable
-            lots={mine}
-            whenLabel={t.columns.scannedAt}
-            whenOf={(lot) => lot.firstRegisteredAt}
-            {...marks}
-          />
+          <TallyTable lots={mine} whenOf={(lot) => lot.firstRegisteredAt} {...marks} />
         </section>
       )}
       {others.length === 0 ? null : (
         <section className="receive-tally__part" aria-label={t.elsewhere}>
-          <Head title={t.elsewhere} lots={others} />
-          <TallyTable
+          <Head
+            title={t.elsewhere}
             lots={others}
-            whenLabel={t.columns.scannedAt}
-            whenOf={(lot) => lot.firstRegisteredAt}
-            {...marks}
+            action={mine.length === 0 ? expectedEntry : null}
           />
+          <TallyTable lots={others} whenOf={(lot) => lot.firstRegisteredAt} {...marks} />
         </section>
       )}
-      {mine.length + others.length > 0 || unsettled ? null : (
-        <p className="receive-tally__empty">{done.length === 0 ? t.empty : t.emptyOpen}</p>
+      {mine.length + others.length > 0 ? null : (
+        <div className="receive-tally__head">
+          <p className="receive-tally__empty">
+            {unsettled ? null : done.length === 0 ? t.empty : t.emptyOpen}
+          </p>
+          {expectedEntry}
+        </div>
       )}
     </div>
   );
@@ -246,7 +248,6 @@ export const ReceiptTally = ({
       )}
       <TallyTable
         lots={done.map((each) => each.lot)}
-        whenLabel={t.columns.closedAt}
         whenOf={(lot) => lot.receivedClosedAt}
         actionOf={(lot) =>
           canReopen.has(lot.inboundLotId) ? (
