@@ -12,7 +12,7 @@ import { playErrorTone } from '../../patterns/error-tone';
 import { signal } from '../../patterns/scan-feedback';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
-import { aliasedPathOf, useLocationLineages } from '../../patterns/locations';
+import { useLocationLineages } from '../../patterns/locations';
 import { isLongLotLabel, listLotNos } from '../../patterns/lot-short-no';
 import { LotUnit, useLotUnits } from '../../patterns/lot-unit';
 import { useItem } from '../../patterns/masters';
@@ -435,14 +435,7 @@ export const PendingLotPanel = ({
 
     return lineage?.at(-1) ?? alias ?? target.locationCode;
   };
-  const placeLinesOf = (target: LocationCheck): string[] => [
-    target.locationPath === undefined
-      ? placeNameOf(target)
-      : aliasedPathOf(
-          target.locationPath,
-          target.locationId === undefined ? undefined : lineageOf(target.locationId),
-        ),
-  ];
+  const placeLinesOf = (target: LocationCheck): string[] => [placeNameOf(target)];
   const idleStatus: WorkStatus = { tone: 'idle', title: defective ? d.defective : d.normal };
   const statusOf = (): WorkStatus => {
     if (check?.kind === 'reason') {

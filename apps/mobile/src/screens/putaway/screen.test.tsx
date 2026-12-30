@@ -1834,7 +1834,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     },
   };
 
-  it('위치 계층의 중간 단계도 별칭으로 보이고, 별칭이 없는 단계만 위치코드를 보인다', async () => {
+  it('위치 확인 알림은 끝 위치만 별칭으로 보인다', async () => {
     const path = '원자재창고 › WH01-Z01 › WH01-A01 › WH01-A01-03';
     mount(
       [
@@ -1877,7 +1877,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
 
     scan('WH01-A01-03');
 
-    expect(await screen.findByText('원자재창고 › WH01-Z01 › A1 › A1.3')).toBeTruthy();
+    expect(await screen.findByText('A1.3')).toBeTruthy();
   });
 
   it('지정 위치가 없으면 이 PDA 에 지정된 창고만 — 그 아래 「지정 위치 없음」', async () => {
@@ -2004,7 +2004,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     scan('WH01-A01-03');
 
     expect(await screen.findByText(messages.putaway.direct.verdict.DESIGNATED)).toBeTruthy();
-    expect(screen.getByText('원자재창고 › A구역 › 랙 01 › 3단')).toBeTruthy();
+    expect(screen.getByText('자재 A열')).toBeTruthy();
     expect(screen.getByRole('button', { name: '취소' })).toBeTruthy();
     expect(seen).toHaveLength(0);
     await userEvent.setup().click(screen.getByRole('button', { name: '이 위치에 적치' }));
@@ -2032,7 +2032,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     scan('WH01-B02-01');
 
     expect(await screen.findByText(messages.putaway.direct.verdict.UNDESIGNATED)).toBeTruthy();
-    expect(screen.getByText('원자재창고 › B구역 › 랙 02 › 1단')).toBeTruthy();
+    expect(screen.getByText('WH01-B02-01')).toBeTruthy();
     expect(screen.getByText(messages.putaway.direct.addsDesignation('RM-1001'))).toBeTruthy();
     expect(screen.getByRole('button', { name: '이 위치에 적치' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '취소' })).toBeTruthy();
@@ -2096,7 +2096,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     expect(
       await screen.findByText(messages.putaway.direct.verdict.RESTRICTED_LOCATION),
     ).toBeTruthy();
-    expect(screen.getByText('원자재창고 › C구역 › 랙 01 › 2단')).toBeTruthy();
+    expect(screen.getByText('WH01-C01-02')).toBeTruthy();
     expect(screen.queryByRole('button', { name: '이 위치에 적치' })).toBeNull();
     expect(
       screen.queryByRole('tree', { name: messages.putaway.direct.designatedLabel }),

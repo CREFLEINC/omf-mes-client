@@ -617,3 +617,31 @@
 .putaway-lots tr[data-latest='true'] > td {
   background: var(--semantic-success-container);
 }
+
+.putaway__task-wrap .work-card__status:has(> button) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.putaway__task-wrap .work-card__status:has(> button) > .work-card__status-text {
+  display: contents;
+}
+
+.putaway__task-wrap .work-card__status:has(> button) strong {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.putaway__task-wrap .work-card__status:has(> button) span {
+  grid-column: 1 / -1;
+}
+
+.putaway__task-wrap .work-card__status:has(> button) > :first-child {
+  grid-row: 1;
+  grid-column: 1;
+}
+
+.putaway__task-wrap .work-card__status > button {
+  grid-row: 1;
+  grid-column: 3;
+}
