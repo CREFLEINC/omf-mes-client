@@ -1,9 +1,10 @@
-import { AlertBanner, Dialog, Icon, IconButton } from '@crefle/web-ui';
+import { Dialog, Icon, IconButton } from '@crefle/web-ui';
 import type { InboundLotDetail, InboundLotMaterialLot } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useId } from 'react';
 
 import { Button } from '../../patterns/button';
+import { DialogNote } from '../../patterns/dialog-note';
 import { isLongLotLabel, listLotNos } from '../../patterns/lot-short-no';
 import { packageUnitOf, qtyNumber, qtyText } from './lot-format';
 import { isReceiving, receivedLotsOf } from './receipt';
@@ -162,11 +163,11 @@ export const ItemLotsPending = ({
     {failure === null ? (
       <p role="status">{t.lots.loading}</p>
     ) : (
-      <AlertBanner variant="error" title={failure}>
+      <DialogNote tone="error" title={failure}>
         <Button variant="outlined" size="lg" onClick={onRetry}>
           {t.tally.retry}
         </Button>
-      </AlertBanner>
+      </DialogNote>
     )}
   </Dialog>
 );

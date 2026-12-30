@@ -58,3 +58,7 @@
   flex: 1 1 0;
   min-width: 0;
 }
+
+.device-unregister__body > .dialog-note {
+  margin-top: 0;
+}

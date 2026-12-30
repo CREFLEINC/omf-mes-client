@@ -1,9 +1,10 @@
-import { AlertBanner, Dialog, TextField } from '@crefle/web-ui';
+import { Dialog, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useState, type ReactNode } from 'react';
 
 import { Button } from '../../patterns/button';
 import { useDeviceRegistration } from '../../patterns/device-registration';
+import { DialogNote } from '../../patterns/dialog-note';
 import { useOutbox } from '../../patterns/outbox';
 import { Words } from '../../patterns/words';
 import { useWorkerSession } from '../../patterns/worker-session';
@@ -57,7 +58,7 @@ export const UnregisterDevice = ({ trigger, guard }: UnregisterDeviceProps) => {
     <>
       {trigger(open)}
 
-      {releaseFailed ? <AlertBanner variant="error" title={t.failed} /> : null}
+      {releaseFailed ? <DialogNote tone="error" title={t.failed} /> : null}
 
       <Dialog
         open={asking}
@@ -102,14 +103,14 @@ export const UnregisterDevice = ({ trigger, guard }: UnregisterDeviceProps) => {
           {blocked ? null : <p className="device-unregister__notice">{t.notice}</p>}
           {!loaded ? <p>{t.counting}</p> : null}
           {loaded && pending > 0 ? (
-            <AlertBanner
-              variant="warning"
+            <DialogNote
+              tone="warning"
               title={blocked ? t.blocked.pending(String(pending)) : t.pending(String(pending))}
             />
           ) : null}
           {loaded && returned.length > 0 ? (
-            <AlertBanner
-              variant="warning"
+            <DialogNote
+              tone="warning"
               title={
                 blocked
                   ? t.blocked.returned(String(returned.length))

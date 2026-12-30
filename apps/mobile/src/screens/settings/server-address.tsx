@@ -1,10 +1,11 @@
-import { AlertBanner, TextField } from '@crefle/web-ui';
+import { TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useState, type ReactNode } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { Button } from '../../patterns/button';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
+import { DialogNote } from '../../patterns/dialog-note';
 import {
   builtInServerAddress,
   checkServerAddress,
@@ -118,7 +119,7 @@ export const ServerAddressSetting = ({
 
           {phase === 'checking' ? <p role="status">{t.checking}</p> : null}
 
-          {phase === 'unreachable' ? <AlertBanner variant="error" title={t.unreachable} /> : null}
+          {phase === 'unreachable' ? <DialogNote tone="error" title={t.unreachable} /> : null}
 
           {changed ? (
             <Button

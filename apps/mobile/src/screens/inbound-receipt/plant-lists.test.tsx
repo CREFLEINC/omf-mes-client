@@ -451,7 +451,7 @@ describe('마감 취소', () => {
     await openDone(user);
     await user.click(await screen.findByRole('button', { name: REOPEN }));
     const dialog = await screen.findByRole('dialog', { name: t.reopenDialog.title });
-    expect(dialog).toHaveTextContent(t.reopenDialog.effect.NO_IQC_RESULT('SYN-IQC-5'));
+    expect(dialog).toHaveTextContent(t.reopenDialog.effect.NO_IQC_RESULT);
     expect(pathsOf(sent, ':reopen-receipt')).toEqual([]);
     await user.click(within(dialog).getByRole('button', { name: t.reopenDialog.proceed }));
 

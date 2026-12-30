@@ -171,11 +171,10 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
   reopenDialog: {
     title: 'Hủy chốt?',
     effect: {
-      NO_IQC_RESULT: (iqcNo: string) =>
-        `Yêu cầu IQC (${iqcNo}) bị hủy và LOT quay về «Đang nhập hàng». Thùng vẫn giữ trạng thái chờ kiểm tra hoặc tạm giữ.`,
-      INSPECTION_NOT_REQUIRED: () =>
-        'Bản ghi IQC «Bỏ qua kiểm tra» bị hủy và LOT quay về «Đang nhập hàng». Thùng vẫn Bình thường (mặt hàng không cần kiểm tra).',
+      NO_IQC_RESULT: 'Yêu cầu IQC cũng bị hủy',
+      INSPECTION_NOT_REQUIRED: 'Bản ghi bỏ qua IQC cũng bị hủy',
     },
+    back: 'Thùng quay về danh sách đang nhập',
     cancel: 'Đóng',
     proceed: 'Hủy chốt',
     done: (itemCode: string, itemName: string) => `Đã hủy chốt ${itemCode} ${itemName}`,
