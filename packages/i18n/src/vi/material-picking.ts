@@ -54,7 +54,6 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
   },
   lines: {
     destination: (name: string) => `Nơi đến: ${name}`,
-    issued: 'Đã xuất',
     legend: 'Dòng lấy hàng',
     progress: (done: number, total: number) => `Xong ${String(done)}/${String(total)}`,
     lots: (count: number) => `${String(count)} LOT`,

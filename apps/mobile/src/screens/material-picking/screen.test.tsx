@@ -789,14 +789,14 @@ describe('자재 출고·피킹 화면', () => {
     expect(screen.queryByText(/^보류/)).toBeNull();
   });
 
-  it('일부 출고한 줄은 피킹 중으로 표시하고 이미 출고한 양을 한 줄로 보인다', async () => {
+  it('일부 출고한 줄은 피킹 중으로 표시하고 이미 출고한 양은 보이지 않는다', async () => {
     const user = userEvent.setup();
     mount({ lines: [line({ plannedQty: 400, pickedQty: 100, issuedQty: 100 })] });
     await chooseOrder(user);
 
-    const row = (await screen.findByText('이미 출고')).closest('tr') as HTMLElement;
-    expect(row.textContent).toContain('100');
-    expect(screen.getByRole('table').querySelector('tr[data-picking="true"]')).not.toBeNull();
+    const table = await screen.findByRole('table');
+    expect(table.querySelector('tr[data-picking="true"]')).not.toBeNull();
+    expect(table.querySelectorAll('tbody tr')).toHaveLength(1);
   });
 
   it('지시 목록 줄은 첫 품목 · 도착 창고를 한 줄로 보이고 유형은 되풀이하지 않는다', async () => {

@@ -1247,24 +1247,6 @@
   background: var(--semantic-warning-container);
 }
 
-.pick-table--items .pick-table__issued-row > td {
-  height: auto;
-  padding: 6px 10px;
-  color: var(--on-surface-muted);
-  font-size: 12px;
-  text-align: end;
-}
-
-.pick-table__issued-row strong {
-  margin-inline-start: var(--space-2, 8px);
-  color: var(--on-surface);
-}
-
-.pick-table--items .pick-table__issued-row[data-done='true'] > td,
-.pick-table__issued-row[data-done='true'] strong {
-  color: var(--on-semantic-success-container);
-}
-
 .mobile-shell dialog.lot-sheet > div {
   min-height: 50dvh;
   max-height: 66dvh;
