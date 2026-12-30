@@ -84,6 +84,7 @@ type Check =
       variant: 'warning' | 'error';
       title: string;
       detail?: string;
+      hint?: string;
       putAway?: PutAway;
     };
 
@@ -363,7 +364,7 @@ export const PendingLotPanel = ({
       kind: 'notice',
       variant: verdict === 'alreadyListed' ? 'warning' : 'error',
       title: d[verdict],
-      ...(verdict === 'sameItemOnly' ? { detail: `${next.itemCode} ${next.itemName}` } : {}),
+      ...(verdict === 'sameItemOnly' ? { detail: `${next.itemCode} ${next.itemName}`, hint: d.sameItemHint } : {}),
     });
     if (verdict === 'alreadyListed') {
       signal('warn');
@@ -435,7 +436,6 @@ export const PendingLotPanel = ({
 
     return lineage?.at(-1) ?? alias ?? target.locationCode;
   };
-  const placeLinesOf = (target: LocationCheck): string[] => [placeNameOf(target)];
   const idleStatus: WorkStatus = { tone: 'idle', title: defective ? d.defective : d.normal };
   const statusOf = (): WorkStatus => {
     if (check?.kind === 'reason') {
@@ -446,14 +446,13 @@ export const PendingLotPanel = ({
       };
     }
     if (check?.kind === 'notice') {
-      return { tone: check.variant, title: check.title, details: [check.detail ?? null] };
+      return { tone: check.variant, title: check.title, details: [check.detail ?? null, check.hint ?? null] };
     }
     if (verdict === null || kind === null) return idleStatus;
     if (kind === 'record') {
       return {
         tone: 'success',
         title: d.verdict.DESIGNATED,
-        details: placeLinesOf(verdict),
       };
     }
     if (kind === 'confirm') {
@@ -461,7 +460,6 @@ export const PendingLotPanel = ({
         tone: 'warning',
         title: d.verdict.UNDESIGNATED,
         details: [
-          ...placeLinesOf(verdict),
           verdict.designationAddable ? d.addsDesignationHere : null,
         ],
       };
@@ -471,7 +469,7 @@ export const PendingLotPanel = ({
       title: wrongWarehouse
         ? wrongWarehouseText(expectedType)
         : (verdictTextOf(verdict.verdictCode) ?? verdict.message),
-      details: [...placeLinesOf(verdict), d.notRecorded],
+      details: [d.notRecorded],
     };
   };
   const cardStatus = statusOf();
@@ -504,13 +502,22 @@ export const PendingLotPanel = ({
           item={null}
         >
           <dl className="putaway-facts">
+            {verdict === null ? null : (
+              <>
+                <dt>{d.facts.location}</dt>
+                <dd>{placeNameOf(verdict)}</dd>
+              </>
+            )}
             <dt>{d.facts.itemCode}</dt>
             <dd>{lot.itemCode}</dd>
             <dt>{d.facts.itemName}</dt>
             <dd>{lot.itemName}</dd>
             <dt>{d.facts.lotNo}</dt>
             <dd data-full-lot={lot.lotNo} className="putaway-facts__lot">
-              {many ? `${lot.lotNo} ${d.andMore(lots.length - 1)}` : lot.lotNo}
+              {lot.lotNo}
+              {many ? (
+                <span className="putaway-facts__more">{d.andMore(lots.length - 1)}</span>
+              ) : null}
             </dd>
           </dl>
           <p className="work-card__total">
