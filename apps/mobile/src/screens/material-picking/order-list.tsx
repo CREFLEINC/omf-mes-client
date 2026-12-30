@@ -202,9 +202,6 @@ const OrderTable = ({ orders, noStock = false, onChoose }: OrderTableProps) => {
                           <span className="pick-table__product">
                             {productOf(order) ?? order.leadItem?.itemCode ?? order.pickingOrderNo}
                           </span>
-                          {order.pickedLotCount > 0 ? (
-                            <small className="pick-table__picking">{t.orders.picking}</small>
-                          ) : null}
                           {more > 0 ? <small>{t.orders.moreItems(more)}</small> : null}
                         </span>
                       </button>

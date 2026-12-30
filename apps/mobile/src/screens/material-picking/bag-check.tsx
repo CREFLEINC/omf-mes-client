@@ -42,37 +42,70 @@ export const BagCheck = ({ groups, scanned, fixing, chosen, onChoose }: BagCheck
     0,
   );
 
+  const bar = (
+    <span className="bag-check__bar" aria-hidden="true">
+      <span style={{ width: `${String(total === 0 ? 0 : (done / total) * 100)}%` }} />
+    </span>
+  );
+
   return (
-    <section ref={section} className="bag-check" aria-label={t.legend}>
-      <p className="bag-check__head">
-        <strong>{t.title}</strong>
-        <span className="bag-check__progress">{t.progress(done, total)}</span>
-      </p>
-      <div className="bag-check__bar" aria-hidden="true">
-        {groups.flatMap((group) =>
-          group.bags.map((bag) => (
-            <span key={bag.key} data-done={scanned.has(bag.key) ? 'true' : undefined} />
-          )),
-        )}
-      </div>
-      {fixing ? <p className="bag-check__hint">{t.fixHint}</p> : null}
+    <section
+      ref={section}
+      className="bag-check"
+      aria-label={t.legend}
+      data-fixing={fixing ? 'true' : undefined}
+    >
+      {fixing ? (
+        <>
+          <p className="bag-check__head">
+            {bar}
+            <span>{t.progress(done, total)}</span>
+          </p>
+          <p className="bag-check__head">
+            <strong>{t.fixHint}</strong>
+            <span className="bag-check__legend">{t.fixLegend}</span>
+          </p>
+        </>
+      ) : (
+        <>
+          <p className="bag-check__head">
+            <strong>{t.title}</strong>
+            <span className="bag-check__progress">{t.progress(done, total)}</span>
+          </p>
+          {bar}
+        </>
+      )}
       {groups.map((group) => {
         const first = group.bags[0];
         const box = first?.lot.splitFromLot?.lotNo ?? first?.lot.lotNo ?? '';
         const groupDone = group.bags.filter((bag) => scanned.has(bag.key)).length;
 
         return (
-          <div
-            key={group.line.pickingLineId}
-            className="bag-check__group"
-            data-fixing={fixing ? 'true' : undefined}
-          >
+          <div key={group.line.pickingLineId} className="bag-check__group">
             <p className="bag-check__label">
               <strong>{group.line.itemName ?? ''}</strong>
               <span>
-                {group.line.itemCode ?? ''} <span data-full-lot={box}>{lotTail(box)}</span>
+                {fixing ? '' : `${group.line.itemCode ?? ''} `}
+                <span data-full-lot={box}>{lotTail(box)}</span>
               </span>
             </p>
+            {fixing ? (
+              <button
+                type="button"
+                className="bag-check__all"
+                aria-label={t.fixAllOf(group.line.itemName ?? '', lotTail(box))}
+                onClick={() => {
+                  const every = group.bags.every((bag) => chosen.has(bag.key));
+                  group.bags
+                    .filter((bag) => chosen.has(bag.key) === every)
+                    .forEach((bag) => {
+                      onChoose(bag.key);
+                    });
+                }}
+              >
+                {t.fixAll}
+              </button>
+            ) : null}
             <div className="bag-check__chips">
               {group.bags.map((bag) => {
                 const isScanned = scanned.has(bag.key);
@@ -85,11 +118,12 @@ export const BagCheck = ({ groups, scanned, fixing, chosen, onChoose }: BagCheck
                     type="button"
                     className="bag-chip"
                     data-bag={bag.key}
-                    data-state={isScanned ? 'scanned' : isChosen ? 'chosen' : 'waiting'}
+                    data-state={isChosen ? 'chosen' : isScanned ? 'scanned' : 'waiting'}
                     data-full-lot={bag.lot.lotNo}
+                    data-wide={chipTextOf(bag.lot).length > 3 ? 'true' : undefined}
                     aria-label={t.chip(tail, isScanned)}
                     aria-pressed={fixing ? isChosen : undefined}
-                    disabled={!fixing || isScanned}
+                    disabled={!fixing}
                     onClick={() => {
                       onChoose(bag.key);
                     }}
@@ -99,12 +133,14 @@ export const BagCheck = ({ groups, scanned, fixing, chosen, onChoose }: BagCheck
                 );
               })}
             </div>
-            <span
-              className="bag-check__count"
-              data-done={groupDone === group.bags.length ? 'true' : undefined}
-            >
-              {t.progress(groupDone, group.bags.length)}
-            </span>
+            {fixing ? null : (
+              <span
+                className="bag-check__count"
+                data-done={groupDone === group.bags.length ? 'true' : undefined}
+              >
+                {t.progress(groupDone, group.bags.length)}
+              </span>
+            )}
           </div>
         );
       })}

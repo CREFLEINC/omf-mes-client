@@ -82,6 +82,7 @@ import {
   queuedTotalsOf,
   toItemPickDraft,
 } from './item-level';
+import { OtherActions } from './other-actions';
 import { PlaceDialog } from './place-dialog';
 import { RestDialog } from './rest-dialog';
 import { UnpickDialog } from './unpick-dialog';
@@ -220,6 +221,7 @@ export const MaterialPickingScreen = () => {
   const [unpickKeys, setUnpickKeys] = useState<ReadonlySet<string>>(new Set());
   const [scannedBags, setScannedBags] = useState<ReadonlySet<string>>(new Set());
   const [fixing, setFixing] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [chosenBags, setChosenBags] = useState<ReadonlySet<string>>(new Set());
   const [checkNotice, setCheckNotice] = useState<{
     variant: 'success' | 'warning' | 'error';
@@ -1142,6 +1144,9 @@ export const MaterialPickingScreen = () => {
         chosen.flatMap((bag) => [bag.lot.lotNo, bag.lot.splitFromLot?.lotNo ?? bag.lot.lotNo]),
       );
       const goneLines = new Set(chosen.map((bag) => bag.line.pickingLineId));
+      setScannedBags(
+        (prev) => new Set([...prev].filter((key) => !chosen.some((bag) => bag.key === key))),
+      );
       setSessionBags((prev) => prev.filter((bag) => !goneLots.has(bag.lotNo)));
       setSessionPicks((prev) => new Map([...prev].filter(([id]) => !goneLines.has(id))));
 
@@ -1865,6 +1870,26 @@ export const MaterialPickingScreen = () => {
     const bagIssueLabel =
       scannedOpen.length === 0 ? t.bags.issueNone : t.bags.issue(scannedOpen.length);
 
+    const otherActions = [
+      {
+        label: cartLoaded ? t.submit : t.submitBundle,
+        note: cartLoaded ? t.bags.plainNote : t.bags.bundleNote(scannedOpen.length),
+        disabled: bagIssueLocked,
+        onPick: () => {
+          requestIssue(!cartLoaded);
+        },
+      },
+      {
+        label: t.bags.fix,
+        note: t.bags.fixNote,
+        disabled: busy || openBags.length === 0 || pendingUnpick,
+        onPick: () => {
+          setCheckNotice(null);
+          setFixing(true);
+        },
+      },
+    ];
+
     return (
       <div className="picking-out with-bottom-action-bar">
         <ScanZone
@@ -1943,26 +1968,23 @@ export const MaterialPickingScreen = () => {
                 requestIssue(cartLoaded);
               },
             }}
-            alternatives={[
-              {
-                label: cartLoaded ? t.submit : t.submitBundle,
-                busy: busy && bundling !== cartLoaded,
-                disabled: bagIssueLocked,
-                onClick: () => {
-                  requestIssue(!cartLoaded);
-                },
+            secondary={{
+              label: t.bags.more,
+              busy: busy && bundling !== cartLoaded,
+              disabled: otherActions.every((action) => action.disabled),
+              onClick: () => {
+                setMoreOpen(true);
               },
-              {
-                label: t.bags.fix,
-                disabled: busy || unscannedCount === 0 || pendingUnpick,
-                onClick: () => {
-                  setCheckNotice(null);
-                  setFixing(true);
-                },
-              },
-            ]}
+            }}
           />
         )}
+        <OtherActions
+          open={moreOpen}
+          actions={otherActions}
+          onClose={() => {
+            setMoreOpen(false);
+          }}
+        />
         {restDialog}
         {cartOverDialog}
         <ConfirmDialog
@@ -1989,7 +2011,7 @@ export const MaterialPickingScreen = () => {
           }}
           onProceed={() =>
             void unpickBags(
-              openBags.filter((bag) => chosenBags.has(bag.key) && !scannedBags.has(bag.key)),
+              openBags.filter((bag) => chosenBags.has(bag.key)),
               {
                 done: t.bags.fixDone(chosenBags.size),
                 queued: t.bags.fixQueued,
