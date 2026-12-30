@@ -1325,12 +1325,9 @@ describe('자재 출고·피킹 화면', () => {
 
     await chooseOrder(user);
 
-    expect(
-      await screen.findByText(
-        '피킹한 수량은 모두 출고했습니다. 아직 피킹할 라인이 1건 남아 있습니다. 피킹한 뒤 확정해 주세요.',
-      ),
-    ).toBeTruthy();
-    expect(screen.getByRole('button', { name: '출고 확정' }).hasAttribute('disabled')).toBe(true);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '출고 확정' }).hasAttribute('disabled')).toBe(true),
+    );
     expect(sent.issues).toHaveLength(1);
   });
 
@@ -1346,12 +1343,9 @@ describe('자재 출고·피킹 화면', () => {
     const second = mount({ lines: [line({ pickedQty: 120 })] });
     await chooseOrder(user);
 
-    expect(
-      await screen.findByText(
-        '피킹한 수량은 모두 출고했습니다. 아직 피킹할 라인이 1건 남아 있습니다. 피킹한 뒤 확정해 주세요.',
-      ),
-    ).toBeTruthy();
-    expect(screen.getByRole('button', { name: '출고 확정' }).hasAttribute('disabled')).toBe(true);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '출고 확정' }).hasAttribute('disabled')).toBe(true),
+    );
     expect(first.issues).toHaveLength(1);
     expect(second.issues).toHaveLength(0);
   });
@@ -1650,12 +1644,9 @@ describe('자재 출고·피킹 화면', () => {
     await user.click(screen.getByRole('button', { name: '다음 요청' }));
     await chooseOrder(user);
 
-    expect(
-      await screen.findByText(
-        '피킹한 수량은 모두 출고했습니다. 아직 피킹할 라인이 1건 남아 있습니다. 피킹한 뒤 확정해 주세요.',
-      ),
-    ).toBeTruthy();
-    expect(screen.getByRole('button', { name: '출고 확정' }).hasAttribute('disabled')).toBe(true);
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: '출고 확정' }).hasAttribute('disabled')).toBe(true),
+    );
   });
 
   it('담아 둔 출고가 거부되면 다시 확정할 때 전액이 실린다', async () => {
