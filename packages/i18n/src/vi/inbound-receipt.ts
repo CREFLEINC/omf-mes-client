@@ -55,7 +55,7 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
       time: 'Giờ',
       item: 'Mặt hàng',
       count: 'SL',
-      qty: 'Số lượng',
+      qty: 'Tổng',
     },
     closed: 'Đã chốt',
     over: (qty: string) => `Vượt ${qty}`,

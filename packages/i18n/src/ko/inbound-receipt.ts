@@ -52,7 +52,7 @@ export const inboundReceipt = {
       time: '시각',
       item: '품목',
       count: '개수',
-      qty: '수량',
+      qty: '총합',
     },
     closed: '입하 마감된 품목입니다',
     over: (qty: string) => `초과 ${qty}`,
