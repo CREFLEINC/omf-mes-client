@@ -188,9 +188,7 @@ export const materialPicking = {
   },
   saveFailed: '이 기기에 저장하지 못했습니다. 저장 공간을 확인하고 다시 시도해 주세요.',
   allIssued: '이 요청에는 더 출고할 자재가 없습니다.',
-  allPickedIssued: (unpickedLines: number): string =>
-    `피킹한 수량은 모두 출고했습니다. 아직 피킹할 라인이 ${String(unpickedLines)}건 남아 있습니다. 피킹한 뒤 확정해 주세요.`,
-  allPickedNoStock: '피킹한 수량은 모두 출고했습니다. 남은 자재는 재고가 없습니다.',
+  allPickedNoStock: '남은 자재는 재고가 없습니다.',
   issueQueued: '이 요청의 출고가 이미 전송 대기 중입니다. 연결되면 자동 전송됩니다.',
   returned: {
     title: (count: string) => `이 요청의 전송 실패 ${count}건`,

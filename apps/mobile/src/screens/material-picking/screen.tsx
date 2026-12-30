@@ -1826,19 +1826,10 @@ export const MaterialPickingScreen = () => {
       )}
       {saveFailed ? <AlertBanner variant="error" title={t.saveFailed} /> : null}
       {queuedIssues === 0 || busy ? null : <AlertBanner variant="warning" title={t.issueQueued} />}
-      {hasIssuedAllPicked(lines, alreadyIssued, queued) ? (
-        unpickedLines > 0 ? (
-          <AlertBanner
-            variant="warning"
-            title={
-              itemLevel && pickableRest.length === 0
-                ? t.allPickedNoStock
-                : t.allPickedIssued(itemLevel ? pickableRest.length : unpickedLines)
-            }
-          />
-        ) : (
-          <AlertBanner variant="info" title={t.allIssued} />
-        )
+      {!hasIssuedAllPicked(lines, alreadyIssued, queued) ? null : unpickedLines === 0 ? (
+        <AlertBanner variant="info" title={t.allIssued} />
+      ) : itemLevel && pickableRest.length === 0 ? (
+        <AlertBanner variant="warning" title={t.allPickedNoStock} />
       ) : null}
     </section>
   );
