@@ -162,7 +162,6 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
     none: 'Không có lượt chuyển nào hủy được',
     limits: {
       received: 'Kho nhận đã nhận rồi thì không hủy được. Hãy nhờ kho nhận gửi lại.',
-      defect: 'Lượt xuất hàng lỗi thì không hủy được.',
     },
     noWarehouse: 'Thiết bị này chưa được gán kho',
     noWarehouseWhy: 'Để hủy xuất đi, hãy nhờ quản trị viên gán kho cho thiết bị.',

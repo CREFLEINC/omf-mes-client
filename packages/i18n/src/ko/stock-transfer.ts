@@ -158,7 +158,6 @@ export const stockTransfer = {
     none: '취소할 수 있는 이동이 없습니다',
     limits: {
       received: '받는 창고가 이미 받은 이동은 취소할 수 없습니다. 받은 창고에서 다시 보내 주세요.',
-      defect: '불량 반출은 취소할 수 없습니다.',
     },
     noWarehouse: '이 기기에 지정된 창고가 없습니다',
     noWarehouseWhy: '반출을 취소하려면 관리자에게 기기의 창고 지정을 요청해 주세요.',
