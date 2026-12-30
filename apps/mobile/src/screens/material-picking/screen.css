@@ -1096,10 +1096,6 @@
   gap: var(--space-2, 8px);
 }
 
-.pick-table__requested {
-  display: block;
-}
-
 .work-card p.pick-card__progress {
   display: flex;
   justify-content: space-between;
@@ -1136,4 +1132,51 @@
 
 .work-card .pick-card__box p.pick-card__progress > span:first-child {
   font-size: 12px;
+}
+
+.pick-table__product {
+  font-size: 12px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
+  text-align: start;
+  white-space: normal;
+}
+
+.pick-table__lead small.pick-table__picking {
+  align-self: flex-start;
+  border-radius: 4px;
+  padding: 0 4px;
+  background: var(--semantic-warning-container);
+  color: var(--on-surface);
+  font-weight: 700;
+}
+
+.pick-table--items tr[data-picking='true'] > td {
+  background: var(--semantic-warning-container);
+}
+
+.pick-table--items .pick-table__issued-row > td {
+  height: auto;
+  padding: 6px 10px;
+  color: var(--on-surface-muted);
+  font-size: 12px;
+  text-align: end;
+}
+
+.pick-table__issued-row strong {
+  margin-inline-start: var(--space-2, 8px);
+  color: var(--on-surface);
+}
+
+.pick-table--items .pick-table__lots {
+  width: fit-content;
+  margin-block-start: 4px;
+  margin-inline-start: auto;
+  border: 1px solid var(--outline);
+  border-radius: 6px;
+  padding: 3px 4px 3px 8px;
+  background: var(--surface);
+  color: var(--on-surface);
+  font-weight: 700;
+  white-space: nowrap;
 }

@@ -29,6 +29,7 @@ interface ItemTableProps {
   cancelLocked: boolean;
   lotsOf: (row: ItemRow) => readonly RowLot[];
   progressOf: (row: ItemRow) => Progress;
+  issuedOf: (row: ItemRow) => string | null;
   labelOf: (line: PickTarget) => string;
   placeOf: (row: ItemRow, locationId: number) => string;
   onChoose: (line: PickTarget) => void;
@@ -45,6 +46,7 @@ export const ItemTable = ({
   cancelLocked,
   lotsOf,
   progressOf,
+  issuedOf,
   labelOf,
   placeOf,
   onChoose,
@@ -58,7 +60,11 @@ export const ItemTable = ({
   return (
     <>
       <p className="pick-table__title">
-        <strong>{destination === NOT_SET ? null : destination}</strong>
+        <strong>
+          {destination === null || destination === NOT_SET
+            ? null
+            : t.lines.destination(destination)}
+        </strong>
         {held === 0 ? null : <span>{t.lines.heldCount(String(held))}</span>}
         <span>{t.lines.progress(done, rows.length)}</span>
       </p>
@@ -83,6 +89,7 @@ export const ItemTable = ({
               const hiddenPlaces = row.locationIds.length - MAX_PLACE_LINES;
               const lots = lotsOf(row);
               const opened = lots.length > 0 && row.key === openedKey;
+              const issued = issuedOf(row);
               const press = () => {
                 setOpenedKey(opened ? null : row.key);
                 if (choosable) onChoose(target);
@@ -94,6 +101,7 @@ export const ItemTable = ({
                     data-done={row.state === 'done'}
                     data-held={row.state === 'held'}
                     data-current={row.key === focusKey}
+                    data-picking={row.picked > 0 && row.state !== 'done'}
                     data-choosable={choosable || lots.length > 0}
                     onClick={press}
                   >
@@ -165,6 +173,14 @@ export const ItemTable = ({
                       ) : null}
                     </td>
                   </tr>
+                  {issued === null ? null : (
+                    <tr className="pick-table__issued-row">
+                      <td colSpan={4}>
+                        <span>{t.lines.issued}</span>
+                        <strong>{issued}</strong>
+                      </td>
+                    </tr>
+                  )}
                   {!opened
                     ? null
                     : lots.map((lot) => (

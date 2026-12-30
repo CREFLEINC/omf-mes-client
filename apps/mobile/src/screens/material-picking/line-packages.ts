@@ -35,3 +35,37 @@ export const useLinePackages = (lines: readonly PickingLine[]): Map<number, Pack
 
   return units;
 };
+
+export const useStockPackages = (
+  keys: readonly { itemId: number; warehouseId: number }[],
+): Map<number, PackageUnit> => {
+  const { client } = useApiClient();
+  const unique = [...new Map(keys.map((key) => [key.itemId, key])).values()];
+
+  return useQueries({
+    queries: unique.map(({ itemId, warehouseId }) => ({
+      queryKey: ['item-stock-package', itemId, warehouseId],
+      queryFn: async (): Promise<PackageUnit | null> => {
+        const stock = await runRequest(() =>
+          client.GET('/inventory/balances', {
+            params: { query: { itemId, warehouseId, groupBy: 'LOT', size: 1 } },
+          }),
+        );
+        const lotId = stock.items[0]?.lotId;
+
+        return lotId === null || lotId === undefined
+          ? null
+          : packageUnitOf((await runRequest(() => getLot(client, lotId))).lot.package);
+      },
+      retry: false,
+    })),
+    combine: (results) =>
+      new Map(
+        results.flatMap((result, index) => {
+          const itemId = unique[index]?.itemId;
+
+          return itemId === undefined || !result.data ? [] : [[itemId, result.data] as const];
+        }),
+      ),
+  });
+};
