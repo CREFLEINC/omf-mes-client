@@ -106,6 +106,7 @@ export const useItemLabels = (items: readonly number[]): Map<number, ItemSummary
     queries: itemIds.map((itemId) => ({
       queryKey: masterKeys.item(itemId),
       queryFn: () => fetchItem(client, itemId),
+      notifyOnChangeProps: ['data'],
     })),
     combine: (results) =>
       new Map(

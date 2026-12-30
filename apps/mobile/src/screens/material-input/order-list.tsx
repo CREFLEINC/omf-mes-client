@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Button } from '../../patterns/button';
 import { EmptyList, RefreshBar } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
+import { ListLoading } from '../../patterns/list-loading';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { masterName } from '../../patterns/master-name';
 import { ScanZone } from '../../patterns/scan-zone';
@@ -132,15 +133,16 @@ export const OrderList = ({
           {t.heading}
           {started.length === 0 ? null : <span className="minput__count">{started.length}</span>}
         </h2>
-        {orders.isPending ? <p role="status">{t.loading}</p> : null}
+        {orders.isPending ? <ListLoading label={t.loading} /> : null}
         {orders.isError ? (
           <FailureBanner variant="error" title={failureText(orders.error, t.loadFailed)} />
         ) : null}
         {orders.isSuccess && started.length === 0 ? (
-          <EmptyList
-            compact={filtered}
-            text={orders.isFetching ? t.loading : filtered ? t.noMatch : t.none}
-          />
+          orders.isFetching ? (
+            <ListLoading label={t.loading} />
+          ) : (
+            <EmptyList compact={filtered} text={filtered ? t.noMatch : t.none} />
+          )
         ) : null}
 
         {started.length === 0 ? null : <OrderTable orders={started} onOpen={onOpen} />}

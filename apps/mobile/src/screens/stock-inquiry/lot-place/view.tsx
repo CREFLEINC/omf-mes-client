@@ -5,6 +5,7 @@ import { Fragment } from 'react';
 import { Button } from '../../../patterns/button';
 import { LOT_HOLD_REASON, useCodeValues } from '../../../patterns/code-values';
 import { FitName } from '../../../patterns/fit-name';
+import { ListLoading } from '../../../patterns/list-loading';
 import { useLoadFailure } from '../../../patterns/load-failure';
 import { locationNameOrCode } from '../../../patterns/location-label';
 import type { Lot } from '../../../patterns/lots';
@@ -322,7 +323,7 @@ const FoundLot = ({ place, found }: { place: LotPlace; found: Lot }) => {
 export const LotPlaceView = ({ place }: { place: LotPlace }) => (
   <>
     <FailureNotice failure={place.failure} retry={place.retry} />
-    {place.pending ? <p role="status">{t.loading}</p> : null}
+    {place.pending ? <ListLoading label={t.loading} /> : null}
     {place.found === null ? null : <FoundLot place={place} found={place.found} />}
   </>
 );

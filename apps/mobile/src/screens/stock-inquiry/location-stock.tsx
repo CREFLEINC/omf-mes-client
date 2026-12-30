@@ -6,6 +6,7 @@ import { Button } from '../../patterns/button';
 import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
+import { ListLoading } from '../../patterns/list-loading';
 import { useListScroll } from '../../patterns/list-scroll';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { locationNameOrCode } from '../../patterns/location-label';
@@ -176,7 +177,7 @@ export const LocationStock = ({
           {t.location.legend}
           {items.length === 0 ? null : <span className="stock-inquiry__count">{items.length}</span>}
         </h2>
-        {stock.isPending ? <p role="status">{t.items.loading}</p> : null}
+        {stock.isPending ? <ListLoading label={t.items.loading} /> : null}
         {stock.isError ? (
           <FailureBanner
             variant="error"

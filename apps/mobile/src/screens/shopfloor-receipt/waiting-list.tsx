@@ -4,6 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { Button } from '../../patterns/button';
 import { EmptyList, RefreshBar } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
+import { ListLoading } from '../../patterns/list-loading';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { useItemLabels } from '../../patterns/masters';
 import { plantShortDateTime } from '../../patterns/plant-time';
@@ -97,7 +98,7 @@ export const WaitingIssueList = ({
             {messages.shopfloorReceipt.receiptCancel.open}
           </Button>
         </div>
-        {loading ? <p role="status">{t.loading}</p> : null}
+        {loading ? <ListLoading label={t.loading} /> : null}
         {error === null ? null : (
           <FailureBanner variant="error" title={failureText(error, t.loadFailed)} />
         )}

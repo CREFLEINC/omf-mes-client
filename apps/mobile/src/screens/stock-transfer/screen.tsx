@@ -3,6 +3,7 @@ import type { ManagedWarehouse } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { playErrorTone } from '../../patterns/error-tone';
+import { ListLoading } from '../../patterns/list-loading';
 import { useResetAfterSend } from '../../patterns/reset-after-send';
 import { signal } from '../../patterns/scan-feedback';
 import { ScanZone } from '../../patterns/scan-zone';
@@ -685,7 +686,7 @@ export const StockTransferScreen = () => {
       {(arrivals ?? []).length === 0 ? null : (
         <h2 className="stock-transfer__arrivals-title">{t.unfinished.legend}</h2>
       )}
-      {unfinished.isPending ? <p role="status">{t.unfinished.loading}</p> : null}
+      {unfinished.isPending ? <ListLoading label={t.unfinished.loading} rows={2} /> : null}
       {unfinished.isError ? (
         <FailureBanner
           variant="warning"

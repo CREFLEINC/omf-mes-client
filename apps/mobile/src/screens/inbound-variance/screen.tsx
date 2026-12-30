@@ -19,6 +19,7 @@ import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { useCodeValues } from '../../patterns/code-values';
+import { ListLoading } from '../../patterns/list-loading';
 import { uomLabelOf, useItem, useUomCodes } from '../../patterns/masters';
 import { useOutbox } from '../../patterns/outbox';
 import { QtyPanel } from '../../patterns/qty-panel';
@@ -242,7 +243,7 @@ export const InboundVarianceScreen = () => {
               setDraft(emptyDraft);
             }}
           />
-          {receipts.isPending ? <p role="status">{t.receipt.loading}</p> : null}
+          {receipts.isPending ? <ListLoading label={t.receipt.loading} /> : null}
           {receipts.isError ? (
             <FailureBanner
               variant="error"
@@ -276,7 +277,7 @@ export const InboundVarianceScreen = () => {
 
           {receipt === null ? null : (
             <>
-              {lines.isPending ? <p role="status">{t.receipt.linesLoading}</p> : null}
+              {lines.isPending ? <ListLoading label={t.receipt.linesLoading} /> : null}
               {lines.isError ? (
                 <AlertBanner variant="error" title={t.receipt.linesLoadFailed} />
               ) : null}
@@ -315,7 +316,7 @@ export const InboundVarianceScreen = () => {
         <>
           <section className="variance__section">
             <h2>{t.known.legend}</h2>
-            {known.isPending ? <p role="status">{t.known.loading}</p> : null}
+            {known.isPending ? <ListLoading label={t.known.loading} rows={2} /> : null}
             {known.isError ? <AlertBanner variant="error" title={t.known.loadFailed} /> : null}
             {known.isSuccess && known.data.length === 0 ? (
               <p className="variance__note">{t.known.none}</p>

@@ -404,7 +404,7 @@ describe('재고 조회에서 스캔한 LOT 위치', () => {
     await scan();
     await screen.findByText('보류 여부를 확인하지 못했습니다');
 
-    expect(screen.getByText('조회 중입니다')).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: '조회 중입니다' })).toBeInTheDocument();
     releaseBalances();
   });
 

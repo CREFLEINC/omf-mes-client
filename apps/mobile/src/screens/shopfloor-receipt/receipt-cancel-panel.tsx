@@ -12,6 +12,7 @@ import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
 import { useIdempotencyKey } from '../../patterns/idempotency';
+import { ListLoading } from '../../patterns/list-loading';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { PUTAWAY_STAGING, useLocation } from '../../patterns/locations';
 import { uomLabelOf, useUomCodes } from '../../patterns/masters';
@@ -114,7 +115,7 @@ const ReceiptList = ({
         {t.legend}
         {list.length === 0 ? null : <span>{list.length}</span>}
       </h2>
-      {receipts.isPending ? <p role="status">{t.loading}</p> : null}
+      {receipts.isPending ? <ListLoading label={t.loading} /> : null}
       {receipts.isError ? (
         <FailureBanner variant="error" title={failureText(receipts.error, t.loadFailed)} />
       ) : null}

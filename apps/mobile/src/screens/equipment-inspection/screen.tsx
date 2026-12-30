@@ -20,6 +20,7 @@ import { Card } from '../../patterns/card';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { useEquipments, type Equipment } from '../../patterns/equipments';
 import { playErrorTone } from '../../patterns/error-tone';
+import { ListLoading } from '../../patterns/list-loading';
 import { uomLabelOf, useUomCodes } from '../../patterns/masters';
 import { useOutbox } from '../../patterns/outbox';
 import { ScanZone } from '../../patterns/scan-zone';
@@ -309,7 +310,7 @@ export const EquipmentInspectionScreen = () => {
           prompt={t.equipment.scanPlaceholder}
           error={scanMiss === null ? undefined : t.equipment.notFound(scanMiss)}
         />
-        {equipments.isPending ? <p role="status">{t.equipment.loading}</p> : null}
+        {equipments.isPending ? <ListLoading label={t.equipment.loading} rows={2} /> : null}
         {equipments.isError ? <AlertBanner variant="error" title={t.equipment.loadFailed} /> : null}
         {equipments.data === undefined ? null : (
           <div className="inspection__field">
@@ -366,7 +367,7 @@ export const EquipmentInspectionScreen = () => {
       {selected === null ? null : (
         <section className="inspection__section" ref={itemsSection}>
           <h2>{t.items.legend}</h2>
-          {items.isPending ? <p role="status">{t.items.loading}</p> : null}
+          {items.isPending ? <ListLoading label={t.items.loading} /> : null}
           {items.isError ? (
             <FailureBanner variant="error" title={failureText(items.error, t.items.loadFailed)} />
           ) : null}

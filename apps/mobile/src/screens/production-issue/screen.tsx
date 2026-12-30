@@ -8,6 +8,7 @@ import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { playErrorTone } from '../../patterns/error-tone';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
+import { ListLoading } from '../../patterns/list-loading';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { useLocationNameOf } from '../../patterns/locations';
 import { readLocal, writeLocal } from '../../patterns/local-store';
@@ -496,7 +497,7 @@ export const ProductionIssueScreen = () => {
 
   return (
     <div className="pissue">
-      {detail.isPending ? <p role="status">{t.order.loading}</p> : null}
+      {detail.isPending ? <ListLoading label={t.order.loading} rows={12} /> : null}
       {detail.isError ? (
         <FailureBanner variant="error" title={failureText(detail.error, t.order.loadFailed)} />
       ) : null}

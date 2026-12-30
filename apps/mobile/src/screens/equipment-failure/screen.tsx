@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
 import { Button } from '../../patterns/button';
+import { ListLoading } from '../../patterns/list-loading';
 import { useOnlineStatus } from '../../patterns/online-status';
 import { useAdvanceTo } from '../../patterns/advance-to';
 import { useBackStep } from '../../patterns/back-step';
@@ -269,7 +270,7 @@ export const EquipmentFailureScreen = () => {
           error={scanMiss === null ? undefined : t.equipment.notFound(scanMiss)}
         />
 
-        {equipments.isPending ? <p role="status">{t.equipment.loading}</p> : null}
+        {equipments.isPending ? <ListLoading label={t.equipment.loading} rows={2} /> : null}
         {equipments.isError ? <AlertBanner variant="error" title={t.equipment.loadFailed} /> : null}
         {equipments.data === undefined ? null : (
           <EquipmentPicker

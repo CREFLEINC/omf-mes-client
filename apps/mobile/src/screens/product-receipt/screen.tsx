@@ -9,6 +9,7 @@ import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { playErrorTone } from '../../patterns/error-tone';
+import { ListLoading } from '../../patterns/list-loading';
 import { locationNameOrCode } from '../../patterns/location-label';
 import { useLocationByCode, useLocations } from '../../patterns/locations';
 import { uomLabelOf, useItemCodes, useItemLabels, useUomCodes } from '../../patterns/masters';
@@ -695,7 +696,7 @@ export const ProductReceiptScreen = () => {
       {warehouse === null ? (
         <section className="product-receipt__section">
           <h2 className="list-title">{t.warehouse.legend}</h2>
-          {warehouses.isPending ? <p role="status">{t.warehouse.loading}</p> : null}
+          {warehouses.isPending ? <ListLoading label={t.warehouse.loading} rows={2} /> : null}
           {warehouses.isError ? (
             <FailureBanner
               variant="error"
