@@ -92,11 +92,41 @@ const mount = (options: {
   orders?: ReturnType<typeof order>[];
   pick?: 'ok' | 'offline' | 'conflict';
   pickDelayMs?: number;
+  registerConflict?: boolean;
 }) => {
   const items = options.items ?? [];
   const lots = options.lots ?? [];
   const lines: Line[] = [];
   const picks: PickBody[] = [];
+  const registers: { body: unknown; ifMatch: string | null; workerNo: string | null }[] = [];
+  const cartQtys = new Map<number, number>();
+  let itemVersion = 3;
+  let conflictLeft = options.registerConflict === true ? 1 : 0;
+  const pickUnitOf = (lot: Lot) => {
+    const bagQty = items.find((each) => each.itemId === lot.itemId)?.bagQty ?? null;
+    const cartQty = cartQtys.get(lot.itemId) ?? null;
+    const uomId = bagQty === null ? null : 10;
+    const uomCode = bagQty === null ? null : 'BAG';
+
+    return jsonResponse(
+      {
+        lotId: lot.lotId,
+        lotNo: lot.lotNo,
+        itemId: lot.itemId,
+        uomCode: 'EA',
+        unitCode: cartQty !== null ? 'CART' : bagQty === null ? 'NONE' : 'PACKAGE',
+        unitQty: cartQty ?? bagQty,
+        packageUomId: uomId,
+        packageUomCode: uomCode,
+        lotPackageQty: null,
+        itemPackageQty: bagQty,
+        itemPackageUomId: uomId,
+        itemPackageUomCode: uomCode,
+        itemCartLoadQty: cartQty,
+      },
+      { headers: { ETag: `"${String(itemVersion)}"` } },
+    );
+  };
   const issues: {
     bundled?: boolean;
     lines: { pickingLineId: number; lotId: number; issueQty: number }[];
@@ -218,6 +248,33 @@ const mount = (options: {
       },
     },
     {
+      match: at('/logistics/pick-units'),
+      respond: (request) => {
+        const lotNo = new URL(request.url).searchParams.get('lotNo');
+        return pickUnitOf(lots.find((each) => each.lotNo === lotNo)!);
+      },
+    },
+    {
+      match: at('/logistics/pick-units:register'),
+      respond: async (request) => {
+        const body = (await request.json()) as { lotId: number; unitCode: string; qty: number };
+        registers.push({
+          body,
+          ifMatch: request.headers.get('If-Match'),
+          workerNo: request.headers.get('X-Worker-No'),
+        });
+        const lot = lots.find((each) => each.lotId === body.lotId)!;
+        itemVersion += 1;
+        if (conflictLeft > 0) {
+          conflictLeft -= 1;
+          return jsonResponse({ conflictCause: 'user', message: '충돌' }, { status: 409 });
+        }
+        if (body.unitCode === 'CART') cartQtys.set(lot.itemId, body.qty);
+        else items.find((each) => each.itemId === lot.itemId)!.bagQty = body.qty;
+        return pickUnitOf(lot);
+      },
+    },
+    {
       match: at('/logistics/picking-orders'),
       respond: () => {
         const all = options.orders ?? [order()];
@@ -321,7 +378,7 @@ const mount = (options: {
     { fetch },
   );
 
-  return { picks, issues };
+  return { picks, issues, registers };
 };
 
 const openOrder = async () => {
@@ -863,5 +920,113 @@ describe('대차 한 대씩 묶음 출고', () => {
 
     expect(await screen.findByRole('button', { name: t.another })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.cart.next })).not.toBeInTheDocument();
+  });
+
+  const openUnitDialog = async (name: string, title: string) => {
+    await userEvent.click(await screen.findByRole('button', { name }));
+    return screen.findByRole('dialog', { name: title });
+  };
+  const typeKeys = async (dialog: HTMLElement, digits: string) => {
+    const field = within(dialog).getByRole('textbox');
+    await userEvent.clear(field);
+    await userEvent.type(field, digits);
+  };
+
+  it('포장 단위가 없는 자재는 스캔한 자리에서 소포장을 등록하고 그 단위로 이어서 피킹한다', async () => {
+    const { registers, picks } = mount({
+      items: [{ ...PIN }],
+      lots: [{ ...PIN_LOT, places: { 21: 1200 } }],
+    });
+    await openOrder();
+    await rowOf('PIN');
+
+    scanLikeDevice('LOT-PIN');
+    await screen.findByDisplayValue('1200');
+    const dialog = await openUnitDialog(t.unit.register, t.unit.registerTitle);
+    expect(within(dialog).getByRole('button', { name: t.unit.submitRegister })).toBeDisabled();
+    await typeKeys(dialog, '500');
+    expect(
+      within(dialog).getByText(t.unit.request('1,200', 'EA', '2 BAG + 200 EA')),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText(t.unit.labels('3'))).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole('button', { name: t.unit.submitRegister }));
+
+    expect(await screen.findByText(t.unit.done)).toBeInTheDocument();
+    expect(registers).toEqual([
+      {
+        body: { lotId: PIN_LOT.lotId, unitCode: 'PACKAGE', qty: 500, packageUomId: 10 },
+        ifMatch: '"3"',
+        workerNo: expect.any(String) as string,
+      },
+    ]);
+    expect(await screen.findByDisplayValue('2')).toBeInTheDocument();
+    expect(screen.queryByText(t.unit.missing)).not.toBeInTheDocument();
+    await userEvent.click(await recordButton());
+    await waitFor(() => expect(picks).toMatchObject([{ qty: 1000 }]));
+  });
+
+  it('대차로 등록하면 단위 없이 보내고 대차에 싣는 수량을 보인다', async () => {
+    const { registers } = mount({
+      items: [{ ...PIN }],
+      lots: [{ ...PIN_LOT, places: { 21: 1200 } }],
+    });
+    await openOrder();
+    await rowOf('PIN');
+
+    scanLikeDevice('LOT-PIN');
+    await screen.findByDisplayValue('1200');
+    const dialog = await openUnitDialog(t.unit.register, t.unit.registerTitle);
+    await userEvent.click(within(dialog).getByRole('radio', { name: t.unit.kinds.CART }));
+    await typeKeys(dialog, '24');
+    await userEvent.click(within(dialog).getByRole('button', { name: t.unit.submitRegister }));
+
+    const cartPack = await screen.findByRole('button', { name: /24 EA/ });
+    expect(cartPack).toHaveTextContent(t.unit.cartPack('24', 'EA'));
+    await screen.findByDisplayValue('1200');
+    expect(screen.queryByRole('button', { name: t.unit.fix })).not.toBeInTheDocument();
+    await userEvent.click(cartPack);
+    expect(screen.getByRole('button', { name: t.unit.fix })).toBeInTheDocument();
+    expect(screen.getByDisplayValue('1200')).toBeInTheDocument();
+    expect(registers[0]?.body).toEqual({ lotId: PIN_LOT.lotId, unitCode: 'CART', qty: 24 });
+  });
+
+  it('포장 단위 고치기는 낱개 입력으로 바꿨을 때만 보인다', async () => {
+    mount({ items: [{ ...PIN, bagQty: 100 }], lots: [{ ...PIN_LOT, places: { 21: 900 } }] });
+    await openOrder();
+    await rowOf('PIN');
+
+    scanLikeDevice('LOT-PIN');
+    await screen.findByDisplayValue('9');
+    expect(screen.queryByRole('button', { name: t.unit.fix })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: t.pack.enterInBase('EA') }));
+
+    const dialog = await openUnitDialog(t.unit.fix, t.unit.fix);
+    await typeKeys(dialog, '50');
+    expect(
+      within(dialog).getByText(t.unit.change(t.pack.perPackage('BAG', '100', 'EA'), '50 EA')),
+    ).toBeInTheDocument();
+  });
+
+  it('다른 작업자가 먼저 고쳤으면 알리고, 새 버전으로 다시 보낸다', async () => {
+    const { registers } = mount({
+      items: [{ ...PIN }],
+      lots: [{ ...PIN_LOT, places: { 21: 1200 } }],
+      registerConflict: true,
+    });
+    await openOrder();
+    await rowOf('PIN');
+
+    scanLikeDevice('LOT-PIN');
+    await screen.findByDisplayValue('1200');
+    const dialog = await openUnitDialog(t.unit.register, t.unit.registerTitle);
+    await typeKeys(dialog, '400');
+    await userEvent.click(within(dialog).getByRole('button', { name: t.unit.submitRegister }));
+    expect(await screen.findByText(t.unit.changed)).toBeInTheDocument();
+
+    const again = await screen.findByRole('dialog', { name: t.unit.registerTitle });
+    await typeKeys(again, '400');
+    await userEvent.click(within(again).getByRole('button', { name: t.unit.submitRegister }));
+    expect(await screen.findByText(t.unit.done)).toBeInTheDocument();
+    expect(registers.map((each) => each.ifMatch)).toEqual(['"3"', '"4"']);
   });
 });

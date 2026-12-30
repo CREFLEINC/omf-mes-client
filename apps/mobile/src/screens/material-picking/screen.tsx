@@ -40,6 +40,7 @@ import {
 import { useOutbox } from '../../patterns/outbox';
 import { referenceLabel } from '../../patterns/reference';
 import { ScanZone } from '../../patterns/scan-zone';
+import { toApiError } from '../../patterns/request';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
 import {
@@ -150,6 +151,8 @@ import {
   usePickingOrder,
   useLotStock,
 } from './queries';
+import { usePickUnit, useRegisterPickUnit, type PickUnitRegister } from './pick-unit';
+import { UnitDialog } from './unit-dialog';
 import './screen.css';
 import '../../patterns/screen-notice.css';
 
@@ -233,6 +236,10 @@ export const MaterialPickingScreen = () => {
   const [chosenPlace, setChosenPlace] = useState<{ seq: number; locationId: number } | null>(null);
   const [restBundled, setRestBundled] = useState<boolean | null>(null);
   const [cartOverOpen, setCartOverOpen] = useState(false);
+  const [unitOpen, setUnitOpen] = useState(false);
+  const [unitFixSeq, setUnitFixSeq] = useState<number | null>(null);
+  const [unitError, setUnitError] = useState<string | null>(null);
+  const [unitSaving, setUnitSaving] = useState(false);
   const [cartsIssued, setCartsIssued] = useState<{ itemCode: string; qty: string }[]>([]);
   const [bagsIssued, setBagsIssued] = useState<{ sent: number; left: number } | null>(null);
 
@@ -265,6 +272,7 @@ export const MaterialPickingScreen = () => {
     setChosenPlace(null);
     setRestBundled(null);
     setCartOverOpen(false);
+    setUnitOpen(false);
   };
   useEffect(clearOrderWork, [orderId]);
 
@@ -376,11 +384,19 @@ export const MaterialPickingScreen = () => {
     !scannedLot.isError &&
     matchesScannedItem(line, foundLot) &&
     lifecycleNotice === null;
-  const packageUnit = lotMatched ? packageUnitOf(foundLot?.package) : null;
+  const itemPackages = itemPackagesOf(detail.data?.items ?? []);
+  const lotPackage = lotMatched
+    ? (packageUnitOf(foundLot.package) ?? itemPackages.get(line.itemId) ?? null)
+    : null;
+  const packageUnit = lotPackage?.qtyPerPackage === 1 ? null : lotPackage;
   const byPackage = packageUnit !== null && entryUnit === PACKAGE_UNIT;
   const uoms = useUomCodes(foundLot !== null || targets.length > 0);
   const linePackages = useLinePackages(lines);
-  const itemPackages = itemPackagesOf(detail.data?.items ?? []);
+  const pickUnit = usePickUnit(
+    foundLot?.lotNo ?? null,
+    lotMatched && packageUnit === null && line.cartLoadQty == null,
+  );
+  const registerPickUnit = useRegisterPickUnit();
   const itemLabels = useItemLabels(foundLot === null || lotMatched ? [] : [foundLot.itemId]);
   const uomTextOf = (target: PickTarget | null): string =>
     target?.uomCode ?? uomLabelOf(uoms.data, target?.uomId);
@@ -526,7 +542,13 @@ export const MaterialPickingScreen = () => {
     onScan: (value) => {
       const code = value.trim();
       workResult.clear();
-      if (unpickItemKey !== null || choosingPlace || restBundled !== null || cartOverOpen) {
+      if (
+        unpickItemKey !== null ||
+        choosingPlace ||
+        restBundled !== null ||
+        cartOverOpen ||
+        unitOpen
+      ) {
         playErrorTone();
         return;
       }
@@ -819,6 +841,60 @@ export const MaterialPickingScreen = () => {
     const bags = bagsOf(row);
     setUnpickKeys(new Set(bags.length === 1 ? bags.map((bag) => bag.key) : []));
     setUnpickItemKey(row.key);
+  };
+
+  const openUnit = async () => {
+    setUnitError(null);
+    const { data } = await pickUnit.refetch();
+
+    if (data === undefined) {
+      setBagNotice(t.unit.loadFailed);
+      playErrorTone();
+      return;
+    }
+    setBagNotice(null);
+    setUnitOpen(true);
+  };
+
+  const closeUnit = () => {
+    setUnitOpen(false);
+    scanField.focus({ preventScroll: true });
+  };
+
+  const registerUnit = async (body: PickUnitRegister) => {
+    if (worker === null || pickUnit.data === undefined || unitSaving) return;
+
+    const { unit, version } = pickUnit.data;
+    setUnitSaving(true);
+    setUnitError(null);
+
+    try {
+      await registerPickUnit.mutateAsync({ body, version, workerNo: worker.workerNo });
+      await Promise.all([detail.refetch(), scannedLot.refetch()]);
+      setQty('');
+      setEntryUnit(PACKAGE_UNIT);
+      setChosenPlace((prev) => (prev?.seq === scanSeq ? { ...prev, seq: scanSeq + 1 } : prev));
+      setScanSeq(scanSeq + 1);
+      setCheckNotice({
+        variant: 'success',
+        title: unit.unitCode === 'NONE' ? t.unit.done : t.unit.fixed,
+      });
+      closeUnit();
+    } catch (cause) {
+      const error = toApiError(cause);
+
+      if (error.kind === 'conflict') await pickUnit.refetch();
+      setUnitError(
+        error.kind === 'network'
+          ? t.unit.unknown
+          : error.kind === 'conflict'
+            ? t.unit.changed
+            : reasonsOf(error).join(' ') || t.unit.failed,
+      );
+      playErrorTone();
+    } finally {
+      setUnitSaving(false);
+    }
   };
 
   const closeUnpick = () => {
@@ -2317,25 +2393,58 @@ export const MaterialPickingScreen = () => {
       ? null
       : t.card.pack(cardUnit.unitName, formatPackQty(cardUnit.qtyPerPackage), uomTextOf(cardLine));
 
+  const cartPack = pickUnit.data?.unit.itemCartLoadQty ?? cardLine?.cartLoadQty ?? null;
+  const packText =
+    cardPack ??
+    (entering && cartPack !== null
+      ? t.unit.cartPack(formatPackQty(cartPack), uomTextOf(cardLine))
+      : null);
   const unitSwitch =
-    cardLine !== null && cardUnit !== null ? (
+    cardLine !== null && packText !== null ? (
       <button
         type="button"
         className="pick-card__unit-switch"
         aria-label={
-          entryUnit === PACKAGE_UNIT
-            ? t.pack.enterInBase(baseUom)
-            : t.pack.enterInPackage(cardUnit.unitName)
+          cardUnit === null
+            ? undefined
+            : entryUnit === PACKAGE_UNIT
+              ? t.pack.enterInBase(baseUom)
+              : t.pack.enterInPackage(cardUnit.unitName)
         }
         onClick={() => {
+          if (cardUnit === null) {
+            setUnitFixSeq(unitFixSeq === scanSeq ? null : scanSeq);
+            return;
+          }
+          setUnitFixSeq(entryUnit === PACKAGE_UNIT ? scanSeq : null);
           setEntryUnit(entryUnit === PACKAGE_UNIT ? BASE_UNIT : PACKAGE_UNIT);
           if (entering) setQty('');
         }}
       >
         <Icon name="swap_horiz" size={14} />
-        {cardPack}
+        {packText}
       </button>
     ) : null;
+  const unitLocked = busy || worker === null || pickUnit.isFetching;
+  const unitAction = !entering ? null : packText !== null ? (
+    unitFixSeq !== scanSeq ? null : (
+      <button
+        type="button"
+        className="pick-card__unit-fix"
+        disabled={unitLocked}
+        onClick={() => void openUnit()}
+      >
+        {t.unit.fix}
+      </button>
+    )
+  ) : pickUnit.data?.unit.unitCode === 'NONE' ? (
+    <span className="pick-card__unit-missing">
+      {t.unit.missing}
+      <Button variant="outlined" size="sm" disabled={unitLocked} onClick={() => void openUnit()}>
+        {t.unit.register}
+      </Button>
+    </span>
+  ) : null;
 
   const entryNotes = () => (
     <>
@@ -2347,6 +2456,7 @@ export const MaterialPickingScreen = () => {
       {cardLine === null || wrongItem !== undefined ? null : (
         <p className="pick-card__facts">
           {unitSwitch}
+          {unitAction}
           {[
             ...cardFacts,
             ...packageNotesOf(
@@ -2649,6 +2759,19 @@ export const MaterialPickingScreen = () => {
 
       {restDialog}
       {cartOverDialog}
+      {!unitOpen || pickUnit.data === undefined || line === null ? null : (
+        <UnitDialog
+          key={pickUnit.data.version}
+          unit={pickUnit.data.unit}
+          item={{ code: line.itemCode ?? '', name: line.itemName ?? '' }}
+          requested={remainingQtyOf(line, queued)}
+          uoms={uoms.data ?? new Map()}
+          busy={unitSaving}
+          error={unitError}
+          onCancel={closeUnit}
+          onSubmit={(body) => void registerUnit(body)}
+        />
+      )}
       <PlaceDialog
         open={choosingPlace}
         itemCode={line?.itemCode ?? ''}

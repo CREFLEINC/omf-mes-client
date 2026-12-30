@@ -1,0 +1,77 @@
+.unit-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+}
+
+.unit-dialog p {
+  margin: 0;
+}
+
+.unit-dialog__item {
+  font-size: 15px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.unit-dialog__qty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+  font-size: 14px;
+}
+
+.unit-dialog__field {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1, 4px);
+  width: 136px;
+  box-sizing: border-box;
+  padding: 0 var(--space-2, 8px);
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.unit-dialog__field:focus-within {
+  outline: 2px solid var(--on-surface);
+  outline-offset: 1px;
+}
+
+.unit-dialog__field input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.unit-dialog__preview {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: var(--space-1, 4px) var(--space-2, 8px);
+  background: var(--surface-container);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.unit-dialog__preview--error {
+  color: var(--semantic-error);
+}
+
+.mobile-shell dialog.confirm-dialog:has(.unit-dialog) {
+  margin-block-start: var(--space-8);
+}

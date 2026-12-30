@@ -22285,6 +22285,168 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/logistics/pick-units': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * LOT 의 피킹 단위
+     * @description 스캔한 자재 LOT 에 지금 쓰일 포장 단위와 품목에 등록된 값. PDA 만 부른다. 단말에 지정된 창고에 재고가 있는 자재 LOT 만 본다(창고 없는 단말은 401). 피킹 상세의 cartLoadQty 는 요청을 만들 때의 값이라 방금 등록한 값은 여기서 읽는다. 근거: 사용자 승인 2026-12-30(피킹 라벨 규칙 · 포장 단위 등록 · 출고 대기 조회)
+     */
+    get: {
+      parameters: {
+        query: {
+          /** @description 스캔한 LOT 번호 전체 */
+          lotNo: string;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 피킹 단위 */
+        200: {
+          headers: {
+            /** @description 품목의 version_no — 등록(POST /logistics/pick-units:register)의 If-Match 에 그대로 담는다 */
+            ETag?: string;
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PickUnit'];
+          };
+        };
+        /** @description 없는 LOT · 자재가 아닌 LOT · 이 창고에 재고가 없는 LOT */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — 창고가 지정된 PDA 가 아니다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/logistics/pick-units:register': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 포장 단위 등록 · 수정
+     * @description PDA 작업자가 피킹하면서 품목의 소포장이나 대차 적재 수량을 등록하거나 고친다. 품목 기본값에 저장해 다음 피킹부터 쓴다 — 품목은 공장이 함께 쓰므로 모든 공장에 적용되고, 다음 출고 요청의 수량 올림에도 쓰인다. 이미 만든 요청 수량 · 이미 나눈 LOT · 다른 LOT 에 적힌 소포장은 바꾸지 않는다. 소포장이면 스캔한 LOT 에도 적용한다 — LOT 수량이 새 크기로 나누어떨어지면 LOT 에 적고, 아니면 LOT 의 소포장을 비워 품목 값을 쓰게 한다. 품목의 LOT 기본 크기는 바꾸지 않는다. 대차 적재 수량이 있는 품목에 소포장을 등록해도 피킹은 대차를 먼저 쓴다. 누가 · 언제 · 어떤 값에서 어떤 값으로 바꿨는지 남긴다. 근거: 사용자 승인 2026-12-30(피킹 라벨 규칙 · 포장 단위 등록 · 출고 대기 조회)
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. 같은 키로 다시 보내면 새 전표를 만들지 않는다. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /** @description 낙관적 잠금용 version_no. 값은 같은 리소스의 상세 GET 200 이 내려주는 ETag 응답 헤더에서 받는다. 근거: 공유계약 B-1 */
+          'If-Match': components['parameters']['IfMatchVersion'];
+          /**
+           * @description 귀속용 사번 — 이 쓰기를 「누가 한 일」로 기록할 것인가. 인증이 아니다. 현장 단말·모바일은 계정 로그인이 없어 서버가 행위자를 풀 근거가 이 헤더뿐이다. 없으면 서버가 거부한다. 값은 작업자 사번(전역 유일). 근거: 공유계약 D-5 · F-2 ⭐ 형식 — 실물은 «6자리 숫자»다(✓확정 2026-07-28 「POP 단말인증 설계검토」 §3.3 실측 — 다만 표본이 2건이다). ⛔ 그러나 «강제하지 않는다» — 786건 중 표본 2건만 확인했고, 강제했다가 다른 형식의 사번이 하나라도 있으면 그 사람이 단말을 아예 못 쓴다. 그래서 pattern 을 두지 않는다(A-9 등급 ⓑ — 화면이 «경고»하고 «확인은 눌리게» 한다 · P-CO-01 §5-2). 근거: omf-mes#367
+           * @example 100027
+           */
+          'X-Worker-No': components['parameters']['WorkerNo'];
+        };
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['PickUnitRegister'];
+        };
+      };
+      responses: {
+        /** @description 등록됨 — 등록한 뒤의 피킹 단위 */
+        200: {
+          headers: {
+            /** @description 품목의 version_no — 등록(POST /logistics/pick-units:register)의 If-Match 에 그대로 담는다 */
+            ETag?: string;
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PickUnit'];
+          };
+        };
+        /** @description 검증 실패 — 없는 LOT · 자재가 아닌 LOT · 이 창고에 재고가 없는 LOT · 없는 단위 · 소포장인데 단위가 없음 · 대차인데 단위를 보냄 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — 창고가 지정된 PDA 와 작업자 사번이 필요하다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 저장 충돌 — 화면을 연 뒤 품목이 바뀌었다. 다시 읽어 오면 풀린다 */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ConflictResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/logistics/picking-orders': {
     parameters: {
       query?: never;
@@ -22307,6 +22469,10 @@ export interface paths {
           sourceDocumentId?: number;
           /** @description 참 = 통째 지시서만(PDA M-01-16 생산창고 출고), 거짓 = 그 밖만(M-01-08 자재 출고·피킹). 비우면 둘 다. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374 */
           wholeLot?: boolean;
+          /** @description 참이면 출고 대기 LOT 이 있는 지시서만 — 집었지만 아직 출고하지 않은 LOT 이 하나라도 있다(waitingLotCount 가 1 이상). progress=PICKING 은 집은 적이 있는 것이라 집은 것을 모두 출고한 지시서도 든다. 거짓이거나 비우면 거르지 않는다. 다른 조건과 함께 보내면 모두 건다. 근거: 사용자 승인 2026-12-30(피킹 라벨 규칙 · 포장 단위 등록 · 출고 대기 조회) */
+          issueWaiting?: boolean;
+          /** @description 이 LOT 이 출고 대기인 지시서만 — 라벨을 스캔해 찾는다. LOT 번호 전체가 같아야 한다. 피킹 때 나눈 LOT 과 나누지 않고 집은 LOT 을 모두 찾고, 여러 지시서가 나눠 집었으면 모두 준다. 집은 것을 모두 나눈 원래 LOT · 이미 출고한 LOT · 없는 LOT 이면 빈 목록이다. 근거: 사용자 승인 2026-12-30(피킹 라벨 규칙 · 포장 단위 등록 · 출고 대기 조회) */
+          waitingLotNo?: string;
           page?: number;
           size?: number;
         };
@@ -65715,6 +65881,98 @@ export interface components {
       occurredAt: string;
     };
     /** @description 피킹 지시. 근거: M-01-08 */
+    PickUnit: {
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      lotId: number;
+      /** @example X-L1 */
+      lotNo: string;
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      itemId: number;
+      /**
+       * @description 재고 단위
+       * @example EA
+       */
+      uomCode: string;
+      /**
+       * @description 대차 적재 수량(품목) → 소포장(LOT 에 적힌 것 → 품목 기본값) → 없음 순서로 먼저 있는 것. 크기가 1인 소포장은 없는 것으로 본다
+       * @example PACKAGE
+       * @enum {string}
+       */
+      unitCode: 'CART' | 'PACKAGE' | 'NONE';
+      /**
+       * @description 그 단위 하나의 수량. NONE 이면 null
+       * @example 100
+       */
+      unitQty: number | null;
+      /**
+       * Format: int64
+       * @description 쓰일 소포장의 단위. PACKAGE 가 아니면 null
+       * @example 1001
+       */
+      packageUomId: number | null;
+      /**
+       * @description 쓰일 소포장의 단위 코드. PACKAGE 가 아니면 null
+       * @example BAG
+       */
+      packageUomCode: string | null;
+      /**
+       * @description LOT 에 적힌 소포장 크기. 없으면 null
+       * @example 100
+       */
+      lotPackageQty: number | null;
+      /**
+       * @description 품목에 등록된 소포장 크기. 없으면 null
+       * @example 100
+       */
+      itemPackageQty: number | null;
+      /**
+       * Format: int64
+       * @description 품목에 등록된 소포장의 단위
+       * @example 1001
+       */
+      itemPackageUomId: number | null;
+      /**
+       * @description 품목에 등록된 소포장의 단위 코드
+       * @example BAG
+       */
+      itemPackageUomCode: string | null;
+      /**
+       * @description 품목에 등록된 대차 적재 수량. 없으면 null
+       * @example 24
+       */
+      itemCartLoadQty: number | null;
+    };
+    PickUnitRegister: {
+      /**
+       * Format: int64
+       * @description 스캔한 LOT(GET /logistics/pick-units 의 lotId). 품목은 이 LOT 에서 정한다
+       * @example 1001
+       */
+      lotId: number;
+      /**
+       * @description CART = 대차 적재 수량 · PACKAGE = 소포장
+       * @example PACKAGE
+       * @enum {string}
+       */
+      unitCode: 'CART' | 'PACKAGE';
+      /**
+       * @description 그 단위 하나의 수량(재고 단위). 소포장을 1로 넣으면 소포장이 없는 것으로 본다
+       * @example 100
+       */
+      qty: number;
+      /**
+       * Format: int64
+       * @description 소포장 단위(GET /mdm/uoms). PACKAGE 면 필수이고 CART 면 보내지 않는다
+       * @example 1001
+       */
+      packageUomId?: number;
+    };
     PickingOrder: {
       /**
        * Format: int64
@@ -65792,6 +66050,11 @@ export interface components {
        * @example 0
        */
       pickedLotCount: number;
+      /**
+       * @description 출고 대기 LOT 수 — 집었지만 아직 출고하지 않은 LOT 의 수. 상세 lines[].pickedLots 가운데 qty 가 issuedQty 보다 큰 것의 수와 같다. 끝나거나 취소된 지시서는 0. pickedLotCount 는 피킹 때 나눈 LOT 을 세지 않는다. 근거: 사용자 승인 2026-12-30(피킹 라벨 규칙 · 포장 단위 등록 · 출고 대기 조회)
+       * @example 3
+       */
+      waitingLotCount: number;
       /**
        * @description 집을 재고 있음 — 열린 통째 지시서만 거짓일 수 있다: 집은 줄이 없고, 이 지시서가 맡은 남은 양이 있는 품목 가운데 이 생산 창고에 집을 수 있는 LOT 이 하나도 없다. 그 밖 지시서는 참.
        * @example true

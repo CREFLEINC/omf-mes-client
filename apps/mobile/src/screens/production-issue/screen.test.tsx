@@ -79,6 +79,7 @@ const order = (overrides: Partial<PickingOrder> = {}): PickingOrder => ({
   issueWorkDate: '2026-12-02',
   itemCount: 2,
   pickedLotCount: 0,
+  waitingLotCount: 0,
   stockAvailable: true,
   toWarehouse: null,
   leadItem: null,
