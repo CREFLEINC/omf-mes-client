@@ -261,7 +261,7 @@
 
 .receive-tally__none {
   position: relative;
-  min-height: 200px;
+  min-height: 44px;
 }
 
 .receive-tally__none > .receive__expected {

@@ -29,11 +29,6 @@
   color: var(--on-surface-muted);
 }
 
-.scan-zone__box:focus-within .scan-zone__tile {
-  background: var(--on-surface);
-  color: var(--surface);
-}
-
 .scan-zone__hidden {
   position: absolute;
   width: 1px;

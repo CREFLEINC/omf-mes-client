@@ -67,7 +67,7 @@ export const TransferTally = ({
         {title} <span className="transfer-tally__total">{t.tally.total(lines.length)}</span>
       </h2>
       {lines.length === 0 && empty !== undefined ? (
-        <EmptyList compact text={empty} />
+        <EmptyList compact icon="barcode_scanner" text={empty} />
       ) : (
         <div className="list-box">
           <table

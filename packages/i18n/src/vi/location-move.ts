@@ -12,13 +12,13 @@ export const locationMove: Translated<typeof ko.locationMove> = {
   },
   place: {
     label: 'Vị trí đến',
-    empty: 'Quét nhãn vị trí',
+    empty: 'Hãy quét nhãn vị trí',
     picked: (place: string) => `Đã chọn vị trí đến ${place}`,
     loadFailed: 'Không xác nhận được vị trí. Hãy kiểm tra kết nối.',
   },
   tally: {
     title: 'Danh sách chuyển',
-    empty: 'Quét nhãn LOT vật tư',
+    empty: 'Hãy quét nhãn vật tư cần chuyển',
     from: 'Vị trí hiện tại',
     qtyLabel: (name: string) => `Số lượng chuyển ${name}`,
   },
