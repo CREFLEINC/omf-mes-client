@@ -5,11 +5,7 @@ import { messages } from '@omf-mes/i18n';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  createStubFetch,
-  jsonResponse,
-  renderWithProviders,
-} from '../../test/api-harness';
+import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { scanLikeDevice } from '../../test/scanner-keys';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { MaterialPickingScreen } from './screen';
