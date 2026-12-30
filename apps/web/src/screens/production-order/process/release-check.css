@@ -125,15 +125,6 @@
 .release-check-detail > .detail-head {
   margin-bottom: var(--space-2);
 }
-.release-check-detail-actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: var(--space-2);
-}
-.release-check-detail > .erp-wo-cancel-blocked {
-  margin: 0 0 var(--space-2);
-}
-
 .release-check-row {
   min-width: 0;
   border-bottom: 1px solid var(--outline-variant);
@@ -272,37 +263,12 @@
   margin-left: var(--space-2);
 }
 
-.release-check-detail :is(.release-check-docs, .erp-wo-terminal-table) :is(th, td) {
+.release-check-detail .erp-wo-terminal-table :is(th, td) {
   height: 24px;
   padding-block: 0;
   font-size: 13px;
   line-height: 18px;
   vertical-align: middle;
-}
-.release-check-docs {
-  max-width: 100%;
-  overflow-x: auto;
-}
-.release-check-docs table {
-  width: 100%;
-  border-collapse: collapse;
-  font: var(--type-body-sm);
-}
-.release-check-docs caption {
-  text-align: left;
-  padding-bottom: var(--space-2);
-  font: var(--type-label-sm);
-  color: var(--on-surface-variant);
-}
-.release-check-docs th,
-.release-check-docs td {
-  text-align: left;
-  padding: var(--space-2);
-  border-bottom: 1px solid var(--outline-variant);
-  white-space: nowrap;
-}
-.release-check-docs th {
-  background: var(--surface-container);
 }
 .release-check-doc-link {
   color: inherit;
@@ -325,14 +291,6 @@
   }
 }
 
-.erp-wo-cancel-blocked {
-  margin: var(--space-2) 0 0;
-  padding: var(--space-2) var(--space-3);
-  border-radius: 6px;
-  background: var(--semantic-warning-container);
-  color: var(--on-semantic-warning-container);
-  font: var(--type-body-sm);
-}
 .erp-wo-cancel-content {
   display: grid;
   gap: var(--space-4);
@@ -391,4 +349,9 @@
 }
 .process-page-body > .erp-wo-release-result + .release-check {
   padding-top: 0;
+}
+.released-table .list-table td button {
+  height: 22px;
+  min-height: 0;
+  padding: 0 var(--space-1);
 }

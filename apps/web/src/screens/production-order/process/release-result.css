@@ -30,32 +30,6 @@
   margin: 0;
   font-weight: 600;
 }
-.erp-wo-release-result-plan {
-  display: grid;
-  gap: 1rem;
-  min-width: 0;
-}
-.erp-wo-release-result-pick {
-  background: transparent;
-  border: 0;
-  padding: 0.35rem 0;
-  font: inherit;
-  color: inherit;
-  text-align: start;
-  text-decoration: underline;
-  text-underline-offset: 0.2rem;
-  cursor: pointer;
-}
-.erp-wo-release-result .is-selected {
-  background: var(--surface-container-low);
-}
-.erp-wo-release-result-status {
-  display: inline-block;
-  padding: 0.2rem 0.5rem;
-  border: 1px solid var(--outline-variant);
-  border-radius: 0.35rem;
-  white-space: nowrap;
-}
 .erp-wo-release-result-actions {
   display: flex;
   gap: 0.75rem;

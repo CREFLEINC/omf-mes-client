@@ -72,7 +72,7 @@ it('상세의 ETag 와 고른 사유로 그 작업지시 하나만 취소하고 
   );
 
   const user = userEvent.setup();
-  await user.click(screen.getByRole('button', { name: 'W/O 취소' }));
+  await user.click(screen.getByRole('button', { name: 'WO-20261216-0005 W/O 취소' }));
   const dialog = within(screen.getByRole('dialog', { name: 'W/O 취소' }));
   expect(await dialog.findByText('생산 LOT 3장이 폐번됩니다.')).toBeVisible();
   expect(dialog.getByText(/계획 수량이 잔량으로 돌아갑니다/)).toBeVisible();
@@ -112,8 +112,22 @@ it('만들어진 LOT이 없으면 폐번 안내를 보이지 않는다', async (
             }),
     },
   );
-  await userEvent.click(screen.getByRole('button', { name: 'W/O 취소' }));
+  await userEvent.click(screen.getByRole('button', { name: 'WO-20261216-0005 W/O 취소' }));
   const dialog = within(screen.getByRole('dialog', { name: 'W/O 취소' }));
   await waitFor(() => expect(dialog.queryByText(/폐번됩니다/)).toBeNull());
   expect(dialog.getByText(/계획 수량이 잔량으로 돌아갑니다/)).toBeVisible();
+});
+
+it('작업을 시작했거나 끝난 작업지시에는 취소 단추를 두지 않는다', () => {
+  for (const statusCode of ['IN_PROGRESS', 'SUSPENDED', 'COMPLETED', 'CLOSED']) {
+    const { unmount } = renderWithProviders(
+      <WorkOrderCancelButton
+        workOrder={workOrder(statusCode)}
+        siblingCount={0}
+        onDone={async () => {}}
+      />,
+    );
+    expect(screen.queryByRole('button')).toBeNull();
+    unmount();
+  }
 });

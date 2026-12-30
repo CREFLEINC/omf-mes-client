@@ -17,14 +17,6 @@ const t = messages.erpWorkOrderFlow.process.release.view.cancel;
 export const CANCEL_REASON_GROUP = 'WORK_ORDER_CANCEL_REASON';
 
 const CANCELLABLE = new Set(['PLANNED', 'CONFIRMED', 'RELEASED']);
-const STARTED = new Set(['IN_PROGRESS', 'SUSPENDED']);
-
-export const cancelBlockedReason = (statusCode: string): string | null =>
-  CANCELLABLE.has(statusCode)
-    ? null
-    : STARTED.has(statusCode)
-      ? t.startedBlocked
-      : t.finishedBlocked;
 
 export const WorkOrderCancelButton = ({
   workOrder,
@@ -36,19 +28,16 @@ export const WorkOrderCancelButton = ({
   onDone: (workOrderNo: string) => Promise<void>;
 }) => {
   const [open, setOpen] = useState(false);
-  const blocked = cancelBlockedReason(workOrder.statusCode);
+  if (!CANCELLABLE.has(workOrder.statusCode)) return null;
   return (
     <>
       <Button
         size="sm"
-        variant="outlined"
-        disabled={blocked !== null}
-        aria-describedby={
-          blocked === null ? undefined : `wo-cancel-blocked-${String(workOrder.workOrderId)}`
-        }
+        variant="text"
+        aria-label={`${workOrder.workOrderNo} ${t.button}`}
         onClick={() => setOpen(true)}
       >
-        {t.button}
+        {messages.common.cancel}
       </Button>
       {open && (
         <WorkOrderCancelDialog
@@ -62,19 +51,6 @@ export const WorkOrderCancelButton = ({
         />
       )}
     </>
-  );
-};
-
-export const WorkOrderCancelBlocked = ({ workOrder }: { workOrder: OrderWorkOrder }) => {
-  const blocked = cancelBlockedReason(workOrder.statusCode);
-  return blocked === null ? null : (
-    <p
-      id={`wo-cancel-blocked-${String(workOrder.workOrderId)}`}
-      className="erp-wo-cancel-blocked"
-      role="note"
-    >
-      {blocked}
-    </p>
   );
 };
 
