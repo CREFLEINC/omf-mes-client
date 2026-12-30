@@ -516,11 +516,7 @@ export const PendingLotPanel = ({
             name: lot.itemName,
             lot: (
               <span data-full-lot={lot.lotNo}>
-                {many
-                  ? d.lotMore(lot.lotNo, lots.length - 1)
-                  : lot.inboundLotNo === undefined
-                    ? `LOT ${lot.lotNo}`
-                    : `LOT ${lot.lotNo} / ${d.inboundLotLabel} ${lot.inboundLotNo}`}
+                {many ? d.lotMore(lot.lotNo, lots.length - 1) : `LOT ${lot.lotNo}`}
               </span>
             ),
           }}
