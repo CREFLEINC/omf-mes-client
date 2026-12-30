@@ -1,5 +1,6 @@
 import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
+import { useState } from 'react';
 
 import { locationNameOrCode } from '../../patterns/location-label';
 import { LOCATION_PATH_SEPARATOR, useLocationLineages } from '../../patterns/locations';
@@ -102,13 +103,20 @@ const treeOf = (
   });
 };
 
-const flatten = (nodes: readonly TreeNode[], depth = 0, rails: boolean[] = []): TreeRow[] =>
+const flatten = (
+  nodes: readonly TreeNode[],
+  folded: ReadonlySet<string>,
+  depth = 0,
+  rails: boolean[] = [],
+): TreeRow[] =>
   nodes.flatMap((node, index) => {
     const isLast = index === nodes.length - 1;
 
     return [
       { node, depth, rails, isLast },
-      ...flatten(node.children, depth + 1, depth === 0 ? [] : [...rails, !isLast]),
+      ...(folded.has(node.key)
+        ? []
+        : flatten(node.children, folded, depth + 1, depth === 0 ? [] : [...rails, !isLast])),
     ];
   });
 
@@ -124,7 +132,15 @@ export const DesignatedTree = ({
   const lineageOf = useLocationLineages(
     designated.flatMap((warehouse) => warehouse.locations.map((location) => location.locationId)),
   );
-  const rows = flatten(treeOf(designated, terminalWarehouse, codeOf, lineageOf));
+  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
+  const rows = flatten(treeOf(designated, terminalWarehouse, codeOf, lineageOf), folded);
+  const toggle = (key: string) => {
+    setFolded((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  };
 
   return (
     <ul className="list-box loc-tree" role="tree" aria-label={d.designatedLabel}>
@@ -133,7 +149,22 @@ export const DesignatedTree = ({
           key={node.key}
           role="treeitem"
           aria-level={depth + 1}
-          aria-expanded={node.leaf ? undefined : true}
+          aria-expanded={node.leaf ? undefined : !folded.has(node.key)}
+          tabIndex={node.leaf ? undefined : 0}
+          onClick={
+            node.leaf
+              ? undefined
+              : () => {
+                  toggle(node.key);
+                }
+          }
+          onKeyDown={
+            node.leaf
+              ? undefined
+              : (event) => {
+                  if (event.key === 'Enter' || event.key === ' ') toggle(node.key);
+                }
+          }
           className="loc-tree__row"
           data-depth={depth}
           data-leaf={node.leaf}
@@ -157,7 +188,7 @@ export const DesignatedTree = ({
             <span className="loc-tree__spacer" data-branch={depth > 0} aria-hidden="true" />
           ) : (
             <span className="loc-tree__marker" aria-hidden="true">
-              <Icon name="expand_more" size={18} />
+              <Icon name={folded.has(node.key) ? 'chevron_right' : 'expand_more'} size={18} />
             </span>
           )}
           <span className="loc-tree__label">
@@ -169,7 +200,9 @@ export const DesignatedTree = ({
               </span>
             )}
             {node.code === null ? null : (
-              <span className="loc-tree__code" title={node.code}>{node.code}</span>
+              <span className="loc-tree__code" title={node.code}>
+                {node.code}
+              </span>
             )}
           </span>
         </li>

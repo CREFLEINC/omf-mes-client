@@ -687,3 +687,7 @@
   font-size: 14px;
   line-height: 20px;
 }
+
+.loc-tree__row[aria-expanded] {
+  cursor: pointer;
+}
