@@ -19,7 +19,6 @@ import { locationShownName } from '../../patterns/location-label';
 import { useLocation, useLocationNames } from '../../patterns/locations';
 import { lifecycleNoticeOf, useScannedLot } from '../../patterns/lots';
 import { useLotUnits } from '../../patterns/lot-unit';
-import { lotTail } from '../../patterns/lot-short-no';
 import { uomLabelOf, useItemLabels, useUomCodes } from '../../patterns/masters';
 import {
   BASE_UNIT,
@@ -216,7 +215,6 @@ export const MaterialPickingScreen = () => {
   const [checkNotice, setCheckNotice] = useState<{
     variant: 'success' | 'warning' | 'error';
     title: string;
-    detail?: string;
   } | null>(null);
   const [partialOpen, setPartialOpen] = useState(false);
   const [partialBundled, setPartialBundled] = useState(false);
@@ -494,7 +492,6 @@ export const MaterialPickingScreen = () => {
         setCheckNotice({
           variant: 'success',
           title: t.bags.scanned,
-          detail: lotTail(found.bag.lot.lotNo),
         });
         signal('confirm');
         return;
@@ -2192,7 +2189,6 @@ export const MaterialPickingScreen = () => {
       return {
         tone: checkNotice.variant,
         title: checkNotice.title,
-        details: [checkNotice.detail ?? null],
       };
     if (waitingScans.length > 0) return { tone: 'idle', title: t.bag.waiting(waitingScans.length) };
     if (pendingAlternative) {
