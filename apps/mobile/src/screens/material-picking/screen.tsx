@@ -2119,10 +2119,13 @@ export const MaterialPickingScreen = () => {
       : byPackage && packageUnit !== null
         ? wholePackagesOf(remainingQtyOf(line, queued), packageUnit)
         : remainingQtyOf(line, queued);
-  const plusLimit =
-    byPackage && packageUnit !== null && stockNow !== null
-      ? Math.min(stepLimit, wholePackagesOf(stockNow, packageUnit))
-      : stepLimit;
+  const lotLimit =
+    stockNow === null
+      ? Number.POSITIVE_INFINITY
+      : byPackage && packageUnit !== null
+        ? wholePackagesOf(stockNow, packageUnit)
+        : stockNow;
+  const plusLimit = Math.min(stepLimit, lotLimit);
   const stepQty = (delta: number) => {
     const now = Number(qty.trim());
     const next = Math.min(plusLimit, Math.max(0, (Number.isFinite(now) ? now : 0) + delta));
