@@ -297,24 +297,18 @@ describe('InboundScheduleScreen — 조건과 주소', () => {
     expect(requestsTo(requests, LIST_PATH)[1]?.url.searchParams.get('q')).toBe('SAMPLE-PO-0002');
   });
 
-  it('「미완료만」을 끄고 조회하면 openOnly=false 가 실린다', async () => {
+  it('「완료」를 누르면 기간 없이 완료만 바로 조회한다', async () => {
     const { requests, user } = renderScreen([listRoute(), ...lookupRoutes()]);
 
     await screen.findByText('SAMPLE-PO-0001');
-    await openDetail(user);
-
-    const openOnly = screen.getByRole('checkbox', { name: t.fields.openOnly });
-    expect(openOnly).toBeChecked();
-
-    await user.click(openOnly);
-    await user.click(screen.getByRole('button', { name: messages.common.search }));
+    await user.click(screen.getByRole('button', { name: t.progressFilter.completed }));
 
     await waitFor(() => {
       expect(requestsTo(requests, LIST_PATH)).toHaveLength(2);
     });
 
-    expect(currentLocation()).toBe(`${ROUTE}?open=0`);
-    expect(requestsTo(requests, LIST_PATH)[1]?.url.searchParams.get('openOnly')).toBe('false');
+    expect(currentLocation()).toBe(`${ROUTE}?from=&to=&open=done`);
+    expect(requestsTo(requests, LIST_PATH)[1]?.url.search).toBe('?progress=COMPLETED&size=100');
   });
 
   it('정수가 아닌 참조 조건은 버리고 조회한다', async () => {

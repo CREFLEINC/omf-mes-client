@@ -2,6 +2,8 @@ import { messages } from '@omf-mes/i18n';
 import { describe, expect, it } from 'vitest';
 
 import {
+  changeOverdueOnly,
+  changeProgress,
   clearFilter,
   DEFAULT_FILTERS,
   readFilters,
@@ -40,7 +42,7 @@ describe('readFilters', () => {
       plant: '8201',
       item: '8301',
       q: 'SAMPLE-PO',
-      openOnly: false,
+      progress: 'all',
       overdueOnly: true,
       stage: 'RECEIPT',
       sort: null,
@@ -63,7 +65,7 @@ describe('readFilters', () => {
   it('알 수 없는 켜짐 표시는 기본으로 본다', () => {
     const read = readFilters(new URLSearchParams('open=no&overdue=yes'));
 
-    expect(read.openOnly).toBe(true);
+    expect(read.progress).toBe('open');
     expect(read.overdueOnly).toBe(false);
   });
 });
@@ -81,10 +83,10 @@ describe('toSearchParams', () => {
     expect(toSearchParams(NO_PERIOD, DEFAULT_FILTERS, 1, NO_PERIOD).toString()).toBe('');
   });
 
-  it('미완료만 끔과 납기 지난 것만 켬만 적는다', () => {
+  it('전체와 납기 지난 것만 켬을 적는다', () => {
     const params = toSearchParams(
       NO_PERIOD,
-      filters({ openOnly: false, overdueOnly: true }),
+      filters({ progress: 'all', overdueOnly: true }),
       1,
       NO_PERIOD,
     );
@@ -122,7 +124,7 @@ describe('toSearchParams', () => {
   });
 
   it('주소로 옮겼다가 다시 읽으면 같은 조건이다', () => {
-    const given = filters({ supplier: '8101', q: 'SAMPLE', openOnly: false, overdueOnly: true });
+    const given = filters({ supplier: '8101', q: 'SAMPLE', progress: 'all', overdueOnly: true });
 
     expect(readFilters(toSearchParams(NO_PERIOD, given, 1, NO_PERIOD))).toEqual(given);
   });
@@ -143,8 +145,8 @@ describe('toFilterQuery', () => {
     ).toEqual({ supplierId: 8101, plantId: 8201, itemId: 8301, q: 'SAMPLE', openOnly: true });
   });
 
-  it('미완료만을 끄면 openOnly=false 를, 납기 지난 것만을 켜면 overdueOnly=true 를 싣는다', () => {
-    expect(toFilterQuery(filters({ openOnly: false, overdueOnly: true }))).toEqual({
+  it('전체면 openOnly=false 를, 납기 지난 것만을 켜면 overdueOnly=true 를 싣는다', () => {
+    expect(toFilterQuery(filters({ progress: 'all', overdueOnly: true }))).toEqual({
       openOnly: false,
       overdueOnly: true,
     });
@@ -172,7 +174,7 @@ describe('toFilterChips', () => {
         item: '8301',
         q: 'SAMPLE-PO',
         overdueOnly: true,
-        openOnly: false,
+        progress: 'all',
       }),
       NAMES,
     );
@@ -182,26 +184,24 @@ describe('toFilterChips', () => {
       t.filters.chipOverdue,
       t.filters.chipPlant(NAMES.plant),
       t.filters.chipQ('SAMPLE-PO'),
-      t.filters.chipOpenOnlyOff,
     ]);
     expect(JSON.stringify(chips)).not.toMatch(/8101|8201|8301/);
   });
 
   it('제거 버튼의 접근 이름이 조건마다 다르다', () => {
     const chips = toFilterChips(
-      filters({ plant: '8201', item: '8301', q: 'Q', overdueOnly: true, openOnly: false }),
+      filters({ plant: '8201', item: '8301', q: 'Q', overdueOnly: true, progress: 'all' }),
       NAMES,
     );
 
-    expect(new Set(chips.map((chip) => chip.removeLabel)).size).toBe(5);
+    expect(new Set(chips.map((chip) => chip.removeLabel)).size).toBe(4);
   });
 });
 
 describe('clearFilter', () => {
-  it('그 조건만 처음 값으로 돌린다 — 미완료만은 켬, 지연은 끔', () => {
-    const applied = filters({ plant: '8201', q: 'Q', overdueOnly: true, openOnly: false });
+  it('그 조건만 처음 값으로 돌린다', () => {
+    const applied = filters({ plant: '8201', q: 'Q', overdueOnly: true, progress: 'all' });
 
-    expect(clearFilter(applied, 'openOnly')).toEqual({ ...applied, openOnly: true });
     expect(clearFilter(applied, 'overdueOnly')).toEqual({ ...applied, overdueOnly: false });
     expect(clearFilter(applied, 'plant')).toEqual({ ...applied, plant: '' });
   });
@@ -233,5 +233,42 @@ describe('왼쪽 표 열 정렬 — 주소와 질의', () => {
       toFilterQuery(filters({ sort: { key: 'inboundStage', direction: 'descending' } })),
     ).toEqual({ openOnly: true, sort: 'inboundStage,desc' });
     expect(toFilterQuery(filters())).not.toHaveProperty('sort');
+  });
+});
+
+describe('완료 조회', () => {
+  const FALLBACK = { from: '2026-10-07', to: '2026-11-04' };
+  const PICKED = { from: '2026-09-01', to: '2026-09-30' };
+
+  it('완료는 progress=COMPLETED 만 싣고 openOnly 는 싣지 않는다', () => {
+    expect(toFilterQuery(filters({ progress: 'completed' }))).toEqual({ progress: 'COMPLETED' });
+  });
+
+  it('완료도 주소로 옮겼다가 다시 읽으면 같다', () => {
+    const given = filters({ progress: 'completed' });
+
+    expect(readFilters(toSearchParams(NO_PERIOD, given, 1, FALLBACK))).toEqual(given);
+  });
+
+  it('기본 기간이면 완료를 고를 때 비우고, 다른 상태로 돌아가면 되돌린다', () => {
+    const done = changeProgress(FALLBACK, DEFAULT_FILTERS, 'completed', FALLBACK);
+
+    expect(done.period).toEqual(NO_PERIOD);
+    expect(changeProgress(done.period, done.filters, 'all', FALLBACK).period).toEqual(FALLBACK);
+  });
+
+  it('직접 바꾼 기간은 유지한다', () => {
+    const done = changeProgress(PICKED, DEFAULT_FILTERS, 'completed', FALLBACK);
+
+    expect(done.period).toEqual(PICKED);
+    expect(changeProgress(done.period, done.filters, 'open', FALLBACK).period).toEqual(PICKED);
+  });
+
+  it('완료와 지연은 함께 걸리지 않는다', () => {
+    const done = changeProgress(FALLBACK, filters({ overdueOnly: true }), 'completed', FALLBACK);
+    expect(done.filters.overdueOnly).toBe(false);
+
+    const overdue = changeOverdueOnly(done.period, done.filters, true, FALLBACK);
+    expect(overdue).toEqual({ period: FALLBACK, filters: filters({ overdueOnly: true }) });
   });
 });

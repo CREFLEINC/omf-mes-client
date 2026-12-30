@@ -44,13 +44,29 @@ export const ReceiptStatusCell = ({
 
 export const OrderStateCell = ({
   code,
+  orderStatusCode,
   overdue,
 }: {
   code: string | undefined;
+  orderStatusCode: string;
   overdue: boolean;
 }) => {
-  if (code === undefined || code === '' || code === 'COMPLETED' || code === 'CANCELLED') {
-    return t.values.empty;
+  if (code === undefined || code === '') return t.values.empty;
+
+  if (code === 'COMPLETED' || code === 'CANCELLED') {
+    return (
+      <Chip variant="status" status={receiptTone(code)} size="sm">
+        {receiptLabel(code)}
+      </Chip>
+    );
+  }
+
+  if (orderStatusCode === 'CLOSED') {
+    return (
+      <Chip variant="status" status="idle" size="sm">
+        {t.values.closed}
+      </Chip>
+    );
   }
 
   return overdue ? (

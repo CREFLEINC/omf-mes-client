@@ -3,7 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useId } from 'react';
 
 import { ItemSelect } from '../../patterns/item-select';
-import type { ScheduleFilters } from './filters';
+import { basePeriodOf, changeOverdueOnly, type ScheduleFilters } from './filters';
 import type { PeriodInput } from './period';
 import { SelectField } from './select-field';
 
@@ -77,7 +77,9 @@ export const QuickToggles = ({
           checked={isToday}
           onChange={(event) => {
             onApply(
-              event.target.checked ? { from: today, to: today } : fallbackPeriod,
+              event.target.checked
+                ? { from: today, to: today }
+                : basePeriodOf(appliedFilters.progress, fallbackPeriod),
               appliedFilters,
             );
           }}
@@ -87,7 +89,13 @@ export const QuickToggles = ({
         <Checkbox
           checked={appliedFilters.overdueOnly}
           onChange={(event) => {
-            onApply(appliedPeriod, { ...appliedFilters, overdueOnly: event.target.checked });
+            const next = changeOverdueOnly(
+              appliedPeriod,
+              appliedFilters,
+              event.target.checked,
+              fallbackPeriod,
+            );
+            onApply(next.period, next.filters);
           }}
         >
           {t.quick.overdue}
