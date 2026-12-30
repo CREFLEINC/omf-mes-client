@@ -21,7 +21,6 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
     plant: 'Nhà máy',
     item: 'Mặt hàng',
     q: 'Tìm số P/O',
-    openOnly: 'Chỉ dòng chưa nhận đủ',
     overdueOnly: 'Chỉ dòng đã quá hạn',
   },
   actions: {
@@ -46,7 +45,7 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
   },
   table: {
     receiptStatus: 'Trạng thái',
-    dueState: 'Hạn giao',
+    orderState: 'Trạng thái',
     expectedReceiptDate: 'Hạn giao',
     purchaseOrderNo: 'Số P/O',
     lineNo: 'No.',
@@ -78,6 +77,12 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
     COMPLETED: 'Đã nhận đủ',
     CANCELLED: 'Đã hủy',
   },
+  progressFilter: {
+    label: 'Trạng thái nhận hàng',
+    open: 'Chưa xong',
+    completed: 'Đã xong',
+    all: 'Tất cả',
+  },
   quick: {
     supplier: 'Nhà cung cấp',
     item: 'Mặt hàng',
@@ -95,12 +100,10 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
     chipItem: (value: string): string => `Mặt hàng: ${value}`,
     chipQ: (value: string): string => `Số P/O: ${value}`,
     chipOverdue: 'Trễ hạn',
-    chipOpenOnlyOff: 'Gồm cả dòng đã nhận đủ, đã hủy',
     chipRemovePlant: 'Bỏ điều kiện nhà máy',
     chipRemoveItem: 'Bỏ điều kiện mặt hàng',
     chipRemoveQ: 'Bỏ điều kiện số P/O',
     chipRemoveOverdue: 'Bỏ điều kiện trễ hạn',
-    chipRemoveOpenOnlyOff: 'Bỏ gồm cả dòng đã nhận đủ, đã hủy',
   },
   pageNav: {
     label: 'Chuyển trang',
@@ -121,6 +124,7 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
   },
   values: {
     onTrack: 'Bình thường',
+    closed: 'Đã đóng',
     empty: '—',
     unknown: 'Không xác định',
     referenceLoading: 'Đang tải tên',

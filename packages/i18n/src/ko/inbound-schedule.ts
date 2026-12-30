@@ -18,7 +18,6 @@ export const inboundSchedule = {
     plant: '공장',
     item: '품목',
     q: 'P/O 번호 검색',
-    openOnly: '미완료만',
     overdueOnly: '납기 지연만',
   },
   actions: {
@@ -44,7 +43,7 @@ export const inboundSchedule = {
   },
   table: {
     receiptStatus: '상태',
-    dueState: '납기 상태',
+    orderState: '상태',
     expectedReceiptDate: '납기',
     purchaseOrderNo: 'P/O 번호',
     lineNo: 'No.',
@@ -76,6 +75,12 @@ export const inboundSchedule = {
     COMPLETED: '입하 완료',
     CANCELLED: '취소',
   },
+  progressFilter: {
+    label: '입하 상태',
+    open: '미완료',
+    completed: '완료',
+    all: '전체',
+  },
   quick: {
     supplier: '공급사',
     item: '품목',
@@ -92,12 +97,10 @@ export const inboundSchedule = {
     chipItem: (value: string): string => `품목: ${value}`,
     chipQ: (value: string): string => `P/O 번호: ${value}`,
     chipOverdue: '지연',
-    chipOpenOnlyOff: '완료와 취소 포함',
     chipRemovePlant: '공장 조건 제거',
     chipRemoveItem: '품목 조건 제거',
     chipRemoveQ: 'P/O 번호 조건 제거',
     chipRemoveOverdue: '지연 조건 제거',
-    chipRemoveOpenOnlyOff: '완료와 취소 포함 조건 제거',
   },
   pageNav: {
     label: '쪽 이동',
@@ -118,6 +121,7 @@ export const inboundSchedule = {
   },
   values: {
     onTrack: '정상',
+    closed: '종료',
     empty: '—',
     unknown: '알 수 없음',
     referenceLoading: '이름을 불러오는 중',

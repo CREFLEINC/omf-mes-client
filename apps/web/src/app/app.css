@@ -11519,6 +11519,11 @@ a.erp-send-chips:focus-visible {
   --reference-select-width: 16rem;
 }
 
+.inbound-schedule-filter .po-board-quick > .filter-field-md {
+  --reference-select-width: 176px;
+  width: 176px;
+}
+
 .field-cell.filter-field-sm.inbound-quick-item {
   width: 10.5rem;
 }

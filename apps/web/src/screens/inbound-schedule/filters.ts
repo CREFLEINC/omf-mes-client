@@ -11,12 +11,15 @@ import type {
 
 const t = messages.inboundSchedule;
 
+export const ORDER_PROGRESSES = ['open', 'completed', 'all'] as const;
+export type OrderProgress = (typeof ORDER_PROGRESSES)[number];
+
 export interface ScheduleFilters {
   supplier: string;
   plant: string;
   item: string;
   q: string;
-  openOnly: boolean;
+  progress: OrderProgress;
   overdueOnly: boolean;
   stage: InboundStageGroup | '';
   sort: OrderSort | null;
@@ -27,7 +30,7 @@ export const DEFAULT_FILTERS: ScheduleFilters = {
   plant: '',
   item: '',
   q: '',
-  openOnly: true,
+  progress: 'open',
   overdueOnly: false,
   stage: '',
   sort: null,
@@ -38,7 +41,7 @@ const URL_KEYS = {
   plant: 'plant',
   item: 'item',
   q: 'q',
-  openOnly: 'open',
+  progress: 'open',
   overdueOnly: 'overdue',
   stage: 'stage',
   sort: 'sort',
@@ -71,13 +74,21 @@ const readOrderSort = (params: URLSearchParams): OrderSort | null => {
   };
 };
 
-const OPEN_ONLY_OFF = '0';
+const PROGRESS_PARAMS: Readonly<Record<OrderProgress, string>> = {
+  open: '1',
+  completed: 'done',
+  all: '0',
+};
 const OVERDUE_ONLY_ON = '1';
 
 const POSITIVE_INTEGER = /^\d+$/;
 
 const readNumberFilter = (raw: string): string =>
   POSITIVE_INTEGER.test(raw) && Number(raw) >= 1 ? raw : '';
+
+const readProgress = (raw: string | null): OrderProgress =>
+  ORDER_PROGRESSES.find((progress) => PROGRESS_PARAMS[progress] === raw) ??
+  DEFAULT_FILTERS.progress;
 
 const normalizeQuery = (raw: string): string => raw.trim();
 
@@ -86,7 +97,7 @@ export const readFilters = (params: URLSearchParams): ScheduleFilters => ({
   plant: readNumberFilter(params.get(URL_KEYS.plant) ?? ''),
   item: readNumberFilter(params.get(URL_KEYS.item) ?? ''),
   q: params.get(URL_KEYS.q) ?? '',
-  openOnly: params.get(URL_KEYS.openOnly) !== OPEN_ONLY_OFF,
+  progress: readProgress(params.get(URL_KEYS.progress)),
   overdueOnly: params.get(URL_KEYS.overdueOnly) === OVERDUE_ONLY_ON,
   stage: isStageGroup(params.get(URL_KEYS.stage) ?? '')
     ? (params.get(URL_KEYS.stage) as InboundStageGroup)
@@ -131,7 +142,9 @@ export const toSearchParams = (
     if (value !== '') next.set(key, value);
   }
 
-  if (!filters.openOnly) next.set(URL_KEYS.openOnly, OPEN_ONLY_OFF);
+  if (filters.progress !== DEFAULT_FILTERS.progress) {
+    next.set(URL_KEYS.progress, PROGRESS_PARAMS[filters.progress]);
+  }
   if (filters.overdueOnly) next.set(URL_KEYS.overdueOnly, OVERDUE_ONLY_ON);
   if (filters.stage !== '') next.set(URL_KEYS.stage, filters.stage);
   if (filters.sort !== null) {
@@ -149,6 +162,12 @@ export type ScheduleFilterQuery = Omit<
   'expectedReceiptDateFrom' | 'expectedReceiptDateTo' | 'page'
 >;
 
+const PROGRESS_QUERIES: Readonly<Record<OrderProgress, ScheduleFilterQuery>> = {
+  open: { openOnly: true },
+  completed: { progress: 'COMPLETED' },
+  all: { openOnly: false },
+};
+
 export const toFilterQuery = (filters: ScheduleFilters): ScheduleFilterQuery => {
   const supplier = readNumberFilter(filters.supplier);
   const plant = readNumberFilter(filters.plant);
@@ -160,7 +179,7 @@ export const toFilterQuery = (filters: ScheduleFilters): ScheduleFilterQuery => 
     ...(plant === '' ? {} : { plantId: Number(plant) }),
     ...(item === '' ? {} : { itemId: Number(item) }),
     ...(query === '' ? {} : { q: query }),
-    openOnly: filters.openOnly,
+    ...PROGRESS_QUERIES[filters.progress],
     ...(filters.overdueOnly ? { overdueOnly: true } : {}),
     ...(filters.stage === '' ? {} : { inboundStage: filters.stage }),
     ...(filters.sort === null
@@ -171,7 +190,7 @@ export const toFilterQuery = (filters: ScheduleFilters): ScheduleFilterQuery => 
   };
 };
 
-export type ChipKey = 'item' | 'plant' | 'q' | 'overdueOnly' | 'openOnly';
+export type ChipKey = 'item' | 'plant' | 'q' | 'overdueOnly';
 
 export interface FilterChip {
   key: ChipKey;
@@ -210,14 +229,6 @@ export const toFilterChips = (filters: ScheduleFilters, names: FilterChipNames):
       { key: 'q', label: t.filters.chipQ(filters.q), removeLabel: t.filters.chipRemoveQ },
       filters.q !== '',
     ],
-    [
-      {
-        key: 'openOnly',
-        label: t.filters.chipOpenOnlyOff,
-        removeLabel: t.filters.chipRemoveOpenOnlyOff,
-      },
-      !filters.openOnly,
-    ],
   ];
 
   return candidates.filter(([, isSet]) => isSet).map(([chip]) => chip);
@@ -227,9 +238,45 @@ export const clearFilter = (filters: ScheduleFilters, key: ChipKey): ScheduleFil
   switch (key) {
     case 'overdueOnly':
       return { ...filters, overdueOnly: DEFAULT_FILTERS.overdueOnly };
-    case 'openOnly':
-      return { ...filters, openOnly: DEFAULT_FILTERS.openOnly };
     default:
       return { ...filters, [key]: '' };
   }
+};
+
+const EMPTY_PERIOD: PeriodInput = { from: '', to: '' };
+
+const isSamePeriod = (a: PeriodInput, b: PeriodInput): boolean =>
+  a.from === b.from && a.to === b.to;
+
+export const basePeriodOf = (progress: OrderProgress, fallback: PeriodInput): PeriodInput =>
+  progress === 'completed' ? EMPTY_PERIOD : fallback;
+
+export const changeProgress = (
+  period: PeriodInput,
+  filters: ScheduleFilters,
+  progress: OrderProgress,
+  fallback: PeriodInput,
+): { period: PeriodInput; filters: ScheduleFilters } => ({
+  period: isSamePeriod(period, basePeriodOf(filters.progress, fallback))
+    ? basePeriodOf(progress, fallback)
+    : period,
+  filters: {
+    ...filters,
+    progress,
+    overdueOnly: progress === 'completed' ? false : filters.overdueOnly,
+  },
+});
+
+export const changeOverdueOnly = (
+  period: PeriodInput,
+  filters: ScheduleFilters,
+  overdueOnly: boolean,
+  fallback: PeriodInput,
+): { period: PeriodInput; filters: ScheduleFilters } => {
+  const base =
+    overdueOnly && filters.progress === 'completed'
+      ? changeProgress(period, filters, 'open', fallback)
+      : { period, filters };
+
+  return { period: base.period, filters: { ...base.filters, overdueOnly } };
 };

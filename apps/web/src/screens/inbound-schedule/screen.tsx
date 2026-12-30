@@ -232,7 +232,11 @@ export const InboundScheduleScreen = () => {
         />
       )}
 
-      <section ref={aboveRef} className="pane po-board-filter" aria-label={t.panes.filter}>
+      <section
+        ref={aboveRef}
+        className="pane po-board-filter inbound-schedule-filter"
+        aria-label={t.panes.filter}
+      >
         <ScheduleFilterBar
           appliedPeriod={period}
           appliedFilters={filters}

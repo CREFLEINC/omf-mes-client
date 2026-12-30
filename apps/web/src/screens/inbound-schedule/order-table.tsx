@@ -90,11 +90,15 @@ export const OrderTable = ({
     {
       key: 'receiptStatusCode',
       sortable: true,
-      header: t.table.dueState,
+      header: t.table.orderState,
       width: '100px',
       align: 'center',
       render: (row) => (
-        <OrderStateCell code={row.receiptStatusCode} overdue={isOrderOverdue(row, today)} />
+        <OrderStateCell
+          code={row.receiptStatusCode}
+          orderStatusCode={row.statusCode}
+          overdue={isOrderOverdue(row, today)}
+        />
       ),
     },
     {

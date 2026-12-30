@@ -1,4 +1,4 @@
-import { Button, Checkbox, SearchInput } from '@crefle/web-ui';
+import { Button, SearchInput } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 
@@ -9,9 +9,12 @@ import {
   hasChangedFilters,
   useFilterMore,
 } from '../../patterns/filter-more';
+import { Segmented } from '../../patterns/segmented';
 
 import {
+  changeProgress,
   DEFAULT_FILTERS,
+  ORDER_PROGRESSES,
   toFilterChips,
   type ChipKey,
   type FilterChipNames,
@@ -55,7 +58,7 @@ export const ScheduleFilterBar = ({
   const [filters, setFilters] = useState<ScheduleFilters>(appliedFilters);
 
   const { from: appliedFrom, to: appliedTo } = appliedPeriod;
-  const { supplier, plant, item, q, openOnly, overdueOnly, stage } = appliedFilters;
+  const { supplier, plant, item, q, progress, overdueOnly, stage } = appliedFilters;
   const sortKey = appliedFilters.sort?.key ?? null;
   const sortDirection = appliedFilters.sort?.direction ?? 'ascending';
 
@@ -69,12 +72,12 @@ export const ScheduleFilterBar = ({
       plant,
       item,
       q,
-      openOnly,
+      progress,
       overdueOnly,
       stage,
       sort: sortKey === null ? null : { key: sortKey, direction: sortDirection },
     });
-  }, [supplier, plant, item, q, openOnly, overdueOnly, stage, sortKey, sortDirection]);
+  }, [supplier, plant, item, q, progress, overdueOnly, stage, sortKey, sortDirection]);
 
   /** 보내면 반드시 400이 되는 기간만 막는다. 비어 있는 것은 잘못이 아니다. */
   const searchReason = filters.overdueOnly ? null : validatePeriod(period);
@@ -112,6 +115,17 @@ export const ScheduleFilterBar = ({
   return (
     <>
       <div className="filter-bar">
+        <div className="field-cell field-cell-unlabeled">
+          <Segmented
+            label={t.progressFilter.label}
+            options={ORDER_PROGRESSES.map((value) => ({ value, label: t.progressFilter[value] }))}
+            value={appliedFilters.progress}
+            onChange={(value) => {
+              const next = changeProgress(appliedPeriod, appliedFilters, value, fallbackPeriod);
+              onSearch(next.period, next.filters);
+            }}
+          />
+        </div>
         <DateRangeFields
           clearable
           startLabel={t.fields.periodFrom}
@@ -169,19 +183,6 @@ export const ScheduleFilterBar = ({
             onSearch={search}
             clearLabel={messages.common.clear}
           />
-
-          <div className="field-cell field-cell-unlabeled">
-            <div className="check-group check-group-row">
-              <Checkbox
-                checked={filters.openOnly}
-                onChange={(event) => {
-                  setFilters((prev) => ({ ...prev, openOnly: event.target.checked }));
-                }}
-              >
-                {t.fields.openOnly}
-              </Checkbox>
-            </div>
-          </div>
         </div>
       </div>
       <HiddenFilterChips open={false} chips={hiddenChips} onRemove={onRemoveFilter} />
