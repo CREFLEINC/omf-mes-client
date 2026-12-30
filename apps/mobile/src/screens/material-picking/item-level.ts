@@ -52,6 +52,15 @@ export const itemTargetsOf = (items: readonly PickingItem[]): PickTarget[] =>
       places: item.locations,
     }));
 
+export const placeNamesOf = (items: readonly PickingItem[]): ReadonlyMap<number, string> =>
+  new Map(
+    items.flatMap(({ locations }) =>
+      locations.flatMap((place) =>
+        place.locationAlias ? [[place.locationId, place.locationAlias] as const] : [],
+      ),
+    ),
+  );
+
 export const itemPackagesOf = (items: readonly PickingItem[]): ReadonlyMap<number, PackageUnit> =>
   new Map(
     items.flatMap(({ itemId, packageQty, packageUomCode }) =>

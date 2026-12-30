@@ -76,6 +76,7 @@ import { LocationStockRow } from './location-stock-row';
 import {
   isItemLevel,
   itemPackagesOf,
+  placeNamesOf,
   itemTargetsOf,
   pickableRestOf,
   pickedLineIdOf,
@@ -416,10 +417,14 @@ export const MaterialPickingScreen = () => {
   const placesReady = itemLevel && lotMatched && lotPlaces.isSuccess && !lotPlaces.isFetching;
   const choosingPlace = placesReady && placesLeft.length > 1 && pickPlace === null;
   const lotWithoutStock = placesReady && placesLeft.length === 0;
-  const locationNames = useLocationNames([
-    ...targets.flatMap((each) => placeIdsOf(each).slice(0, MAX_PLACE_LINES)),
-    ...placesLeft.map((place) => place.locationId),
-  ]);
+  const guideNames = placeNamesOf(detail.data?.items ?? []);
+  const askedNames = useLocationNames(
+    [
+      ...targets.flatMap((each) => placeIdsOf(each).slice(0, MAX_PLACE_LINES)),
+      ...placesLeft.map((place) => place.locationId),
+    ].filter((locationId) => !guideNames.has(locationId)),
+  );
+  const locationNames = new Map([...askedNames, ...guideNames]);
   const lineStock = useLotStock(
     !itemLevel && lotMatched ? foundLot.lotId : null,
     !itemLevel && lotMatched && order !== null && line.locationId !== null

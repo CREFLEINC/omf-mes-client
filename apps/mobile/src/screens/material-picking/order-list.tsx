@@ -13,6 +13,7 @@ import { rowNumberStyle } from '../../patterns/row-number';
 import { planHeadOf } from '../production-issue/model';
 import { destinationOf, groupOrdersByDue, type OrderGroup } from './order-groups';
 import type { PickingOrder } from './picking';
+import { usePrefetchPickingOrder } from './queries';
 import '../../patterns/list-box.css';
 
 const t = messages.materialPicking;
@@ -58,6 +59,7 @@ export const PickingOrderList = ({
   );
   const workable = list.filter((order) => order.stockAvailable !== false);
   const noStock = list.filter((order) => order.stockAvailable === false);
+  usePrefetchPickingOrder(groupOrdersByDue(workable)[0]?.orders[0]?.pickingOrderId ?? null);
 
   return (
     <section className="picking-out__section">

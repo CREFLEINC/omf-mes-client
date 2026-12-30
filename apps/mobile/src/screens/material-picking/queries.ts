@@ -1,5 +1,6 @@
 import { readEveryPage } from '@omf-mes/api-client';
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+import { useEffect } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
@@ -87,6 +88,22 @@ export const usePickingOrder = (
       return readPickingOrder(client, pickingOrderId, signal);
     },
   });
+};
+
+const PREFETCH_FRESH_MS = 60_000;
+
+export const usePrefetchPickingOrder = (pickingOrderId: number | null): void => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (pickingOrderId === null) return;
+    void queryClient.prefetchQuery({
+      queryKey: pickingKeys.order(pickingOrderId),
+      queryFn: ({ signal }) => readPickingOrder(client, pickingOrderId, signal),
+      staleTime: PREFETCH_FRESH_MS,
+    });
+  }, [client, queryClient, pickingOrderId]);
 };
 
 export const useLotStock = (

@@ -202,6 +202,7 @@ const itemsOf = (lines: PickingLine[]): WholeLotItem[] => {
               .map((each) => ({
                 locationId: each.locationId,
                 locationCode: each.locationCode ?? '',
+                locationAlias: null,
                 qty: each.plannedQty,
               })),
     };
