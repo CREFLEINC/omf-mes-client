@@ -624,14 +624,26 @@ describe('US2-1 스캔마다 바로 등록', () => {
 
     await scanDone(A(1));
     await scanDone(B(1));
-    await waitFor(() => expect(tallyCodes()).toEqual(['1 SYN-CAP', '2 SYN-RES']));
+    await waitFor(() => expect(tallyCodes()).toEqual(['1 SYN-RES', '2 SYN-CAP']));
     first.unmount();
 
     mount(server);
 
-    await waitFor(() => expect(tallyCodes()).toEqual(['1 SYN-CAP', '2 SYN-RES']));
+    await waitFor(() => expect(tallyCodes()).toEqual(['1 SYN-RES', '2 SYN-CAP']));
     expect(tally()).toHaveTextContent(t.tally.total(2, 2));
     expect(receives(server.sent)).toHaveLength(2);
+  });
+
+  it('먼저 찍은 품목을 다시 스캔하면 그 품목이 목록 맨 위로 온다', async () => {
+    mount(createServer());
+
+    await scanDone(A(1));
+    await scanDone(B(1));
+    await waitFor(() => expect(tallyCodes()).toEqual(['1 SYN-RES', '2 SYN-CAP']));
+
+    await scanDone(A(2));
+    await waitFor(() => expect(tallyCodes()).toEqual(['1 SYN-CAP', '2 SYN-RES']));
+    expect(rowOf('SYN-CAP')).toHaveAttribute('data-current', 'true');
   });
 
   it('다른 날 남긴 표는 버린다', async () => {
@@ -930,7 +942,7 @@ describe('US2-2 입하 마감', () => {
 
     expect(doneToggle()).toHaveTextContent(t.tally.total(2, 2));
     await user.click(doneToggle());
-    expect(tallyCodes()).toEqual(['1 SYN-CAP', '2 SYN-RES']);
+    expect(tallyCodes()).toEqual(['1 SYN-RES', '2 SYN-CAP']);
 
     await scan(A(2));
     await waitFor(() => expect(tallyCodes()).toEqual(['1 SYN-CAP']));

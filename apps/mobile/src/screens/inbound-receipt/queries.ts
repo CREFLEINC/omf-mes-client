@@ -100,7 +100,7 @@ export const useInboundLotDetails = (
 export type ExpectedDue = 'today' | 'overdue';
 
 export const expectedOrderKeys = {
-  list: (plantId: number, due: ExpectedDue, today: string) =>
+  list: (plantId: number | null, due: ExpectedDue, today: string) =>
     ['inbound-receipt', 'expected', plantId, due, today] as const,
   lines: (plantId: number, supplierId: number, due: ExpectedDue, today: string) =>
     ['inbound-receipt', 'expected', 'lines', plantId, supplierId, due, today] as const,
@@ -139,16 +139,22 @@ const expectedOrdersOf = async (
 };
 
 export const useExpectedSuppliers = (
-  plantId: number,
+  plantId: number | null,
   due: ExpectedDue,
   today: string,
+  {
+    enabled = true,
+    refetchInterval = false,
+  }: { enabled?: boolean; refetchInterval?: number | false } = {},
 ): UseQueryResult<ExpectedSupplier[]> => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: expectedOrderKeys.list(plantId, due, today),
+    enabled: enabled && plantId !== null,
+    refetchInterval,
     refetchOnMount: 'always',
-    queryFn: ({ signal }) => expectedOrdersOf(client, plantId, due, today, signal),
+    queryFn: ({ signal }) => expectedOrdersOf(client, plantId ?? 0, due, today, signal),
     select: expectedSuppliersOf,
   });
 };
