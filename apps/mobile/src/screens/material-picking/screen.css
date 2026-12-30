@@ -739,15 +739,15 @@
 }
 
 .pick-table--items thead th:first-child {
-  min-width: 75px;
+  min-width: 59px;
 }
 
 .pick-table--items thead th.pick-table__num {
-  min-width: 84px;
+  min-width: 76px;
 }
 
 .pick-table--items[data-cancel='true'] thead th:last-child {
-  min-width: 18px;
+  min-width: 10px;
 }
 
 .pick-table--items td {
