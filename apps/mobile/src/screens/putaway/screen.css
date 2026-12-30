@@ -621,6 +621,7 @@
 .putaway__task-wrap .work-card__status:has(> button) {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
+  row-gap: 0;
 }
 
 .putaway__task-wrap .work-card__status:has(> button) > .work-card__status-text {
@@ -644,6 +645,7 @@
 .putaway__task-wrap .work-card__status > button {
   grid-row: 1;
   grid-column: 3;
+  margin-block: -6px;
 }
 
 .putaway__task-wrap .work-card__status:has(> button) strong {
