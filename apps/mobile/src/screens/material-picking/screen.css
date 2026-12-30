@@ -1108,3 +1108,22 @@
 .pick-table__requested {
   display: block;
 }
+
+.work-card p.pick-card__progress {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2, 8px);
+  margin-block: 0 var(--space-2, 8px);
+  font-variant-numeric: tabular-nums;
+}
+
+.pick-card__progress > span:first-child,
+.work-card p.pick-card__qty-label {
+  color: var(--on-surface-muted);
+  font-size: 12px;
+}
+
+.work-card p.pick-card__qty-label {
+  margin-block: 0 var(--space-1, 4px);
+}

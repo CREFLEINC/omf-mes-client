@@ -59,6 +59,8 @@ export const materialPicking = {
     label: '지금 피킹하는 라인',
     minus: '수량 1 감소',
     plus: '수량 1 증가',
+    progress: '피킹 현황',
+    fromLot: '이 LOT에서 꺼낸 수량',
     thisScan: '이번',
     pack: (unit: string, per: string, uom: string) => `1 ${unit} ${per} ${uom}`.trimEnd(),
     justScanned: '방금 스캔한 자재 정보',

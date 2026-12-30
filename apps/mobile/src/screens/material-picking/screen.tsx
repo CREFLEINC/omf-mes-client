@@ -27,6 +27,7 @@ import {
   enteredText,
   formatPackQty,
   packageUnitOf,
+  countedUnitOf,
   progressOf,
   qtyText,
   wholePackagesOf,
@@ -46,7 +47,13 @@ import {
   useWorkResult,
   workedItemsText,
 } from '../../patterns/work-result';
-import { QtyStepper, ScannedItem, WorkCard, type WorkStatus } from '../../patterns/work-card';
+import {
+  QtyField,
+  QtyStepper,
+  ScannedItem,
+  WorkCard,
+  type WorkStatus,
+} from '../../patterns/work-card';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
@@ -2029,6 +2036,27 @@ export const MaterialPickingScreen = () => {
       uomTextOf(row.target),
       rowUnitOf(row),
     );
+  const lotProgress = (row: ItemRow) => {
+    const after = row.picked + (entry?.baseQty ?? 0);
+    const unit = countedUnitOf(rowUnitOf(row), [row.picked, after, row.planned]);
+    const uom = uomTextOf(row.target);
+    const next = progressOf(after, row.planned, uom, unit);
+
+    return (
+      <p className="pick-card__progress">
+        <span>{t.card.progress}</span>
+        <span>
+          {after === row.picked
+            ? null
+            : `${progressOf(row.picked, row.planned, uom, unit).done} → `}
+          <strong>
+            {next.done}/{next.total}
+          </strong>{' '}
+          {next.unitName}
+        </span>
+      </p>
+    );
+  };
   const cardUnit = packageUnit ?? (cardRow === null ? null : itemPackOf(cardRow));
 
   const padOpen = keypadOpen && line !== null && matched;
@@ -2295,16 +2323,23 @@ export const MaterialPickingScreen = () => {
           )}
           {wrongItem !== undefined ? (
             <ScannedItem code={wrongItem.itemCode} name={wrongItem.itemName} />
-          ) : cardRow === null ? null : (
+          ) : cardRow === null ? null : !entering ? (
             <QtyStepper
               progress={rowProgressOf(cardRow)}
-              editing={padOpen}
-              unitName={unitText}
-              canMinus={entering && !busy && Number(qty.trim() || '0') > 0}
-              canPlus={entering && !busy && Number(qty.trim() || '0') < stepLimit}
+              canMinus={false}
+              canPlus={false}
               onStep={stepQty}
-              field={
-                entering ? (
+            />
+          ) : (
+            <>
+              {lotProgress(cardRow)}
+              <p className="pick-card__qty-label">{t.card.fromLot}</p>
+              <QtyField
+                unitName={unitText}
+                canMinus={!busy && Number(qty.trim() || '0') > 0}
+                canPlus={!busy && Number(qty.trim() || '0') < stepLimit}
+                onStep={stepQty}
+                field={
                   <input
                     id={QTY_FIELD_ID}
                     aria-label={required(t.qty.label)}
@@ -2323,9 +2358,9 @@ export const MaterialPickingScreen = () => {
                       setKeypadOpen(true);
                     }}
                   />
-                ) : undefined
-              }
-            />
+                }
+              />
+            </>
           )}
           {!entering || qtyMessage() === undefined ? null : (
             <p id={`${QTY_FIELD_ID}-error`} className="pick-card__error" role="alert">
