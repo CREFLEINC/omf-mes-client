@@ -505,7 +505,7 @@ export const PendingLotPanel = ({
             {verdict === null ? null : (
               <>
                 <dt>{d.facts.location}</dt>
-                <dd className="putaway-facts__place">{placeNameOf(verdict)}</dd>
+                <dd>{placeNameOf(verdict)}</dd>
               </>
             )}
             <dt>{d.facts.itemCode}</dt>
@@ -514,7 +514,10 @@ export const PendingLotPanel = ({
             <dd>{lot.itemName}</dd>
             <dt>{d.facts.lotNo}</dt>
             <dd data-full-lot={lot.lotNo} className="putaway-facts__lot">
-              {many ? `${lot.lotNo} ${d.andMore(lots.length - 1)}` : lot.lotNo}
+              {lot.lotNo}
+              {many ? (
+                <span className="putaway-facts__more">{d.andMore(lots.length - 1)}</span>
+              ) : null}
             </dd>
           </dl>
           <p className="work-card__total">
