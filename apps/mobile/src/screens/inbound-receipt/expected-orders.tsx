@@ -132,6 +132,17 @@ const SupplierCard = ({
                 <Icon name={open ? 'expand_less' : 'expand_more'} size={18} />
               </button>
             )}
+            {picked === null ? null : (
+              <button
+                type="button"
+                className="receive-expected__all-orders"
+                onClick={() => {
+                  onPick(null);
+                }}
+              >
+                {t.allOrders}
+              </button>
+            )}
           </dd>
         </div>
       </dl>

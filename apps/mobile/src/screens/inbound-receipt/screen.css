@@ -155,7 +155,25 @@
 
 .receive-expected__orders::after {
   position: absolute;
-  inset: -14px -48px -12px -32px;
+  inset: -14px -8px -12px -32px;
+  content: '';
+}
+
+.receive-expected__all-orders {
+  position: relative;
+  margin-left: var(--space-5, 20px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.receive-expected__all-orders::after {
+  position: absolute;
+  inset: -14px -24px -12px -10px;
   content: '';
 }
 
