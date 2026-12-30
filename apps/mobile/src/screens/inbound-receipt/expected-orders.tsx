@@ -15,7 +15,6 @@ import { matchingItemsOf } from '../../patterns/matching-items';
 import { plantToday } from '../../patterns/plant-time';
 import { useRevealedRows } from '../../patterns/reveal-rows';
 import { rowNumberStyle } from '../../patterns/row-number';
-import { TaskHeader } from '../../patterns/task-header';
 import { dueRangeOf, remainingItemsOf, warehouseCodesOf, type ExpectedSupplier } from './expected';
 import { qtyNumber } from './lot-format';
 import { useExpectedLines, useExpectedSuppliers, type ExpectedDue } from './queries';
@@ -36,7 +35,7 @@ const SupplierTable = ({
   onOpen: (supplier: ExpectedSupplier) => void;
 }) => (
   <div className="list-box">
-    <table className="pda-table" style={rowNumberStyle(suppliers.length)}>
+    <table className="pda-table receive-expected__table" style={rowNumberStyle(suppliers.length)}>
       <colgroup>
         <col className="pda-table__col-no" />
         <col />
@@ -128,7 +127,7 @@ const SupplierPart = ({
         )}
       </h2>
       {suppliers.length === 0 ? (
-        <p className="receive-tally__empty">{empty}</p>
+        <EmptyList compact text={empty ?? ''} />
       ) : (
         <SupplierTable suppliers={suppliers} showsDue={showsDue} onOpen={onOpen} />
       )}
@@ -155,19 +154,28 @@ const SupplierItems = ({
   const items = matchingItemsOf(all, term ?? '');
   const { revealed, tailRef } = useRevealedRows(items, term ?? '');
   const warehouses = warehouseCodesOf(lines.data ?? []);
+  const facts = [
+    { label: t.head.due, value: dueRangeOf(supplier.dues).join(' ') },
+    ...(warehouses.length === 0 ? [] : [{ label: t.head.warehouse, value: warehouses.join(', ') }]),
+    {
+      label: t.head.orders,
+      value: supplier.orders.map((order) => order.purchaseOrderNo).join(', '),
+    },
+  ];
 
   return (
     <>
-      <TaskHeader
-        fields={[
-          { label: t.head.due, value: dueRangeOf(supplier.dues).join(' ') },
-          ...(warehouses.length === 0
-            ? []
-            : [{ label: t.head.warehouse, value: warehouses.join(', ') }]),
-        ]}
-      >
-        <FitName className="receive-expected__head" text={supplier.supplierName} min={13} />
-      </TaskHeader>
+      <section className="list-box receive-expected__card" aria-label={supplier.supplierName}>
+        <p className="receive-expected__head">{supplier.supplierName}</p>
+        <dl>
+          {facts.map((fact) => (
+            <div key={fact.label}>
+              <dt>{fact.label}</dt>
+              <dd>{fact.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
       <section className="receive-expected__part" aria-label={t.items}>
         <div className="item-filter__title">
           <h2 className="list-title">
@@ -199,7 +207,10 @@ const SupplierItems = ({
         ) : null}
         {items.length === 0 ? null : (
           <div className="list-box">
-            <table className="pda-table" style={rowNumberStyle(items.length)}>
+            <table
+              className="pda-table receive-expected__table"
+              style={rowNumberStyle(items.length)}
+            >
               <colgroup>
                 <col className="pda-table__col-no" />
                 <col />
@@ -222,27 +233,14 @@ const SupplierItems = ({
                     <td className="pda-table__no">{index + 1}</td>
                     <td className="receive-expected__item">
                       <span className="receive-expected__code-line">
-                        <FitName
-                          className="pda-table__code receive-expected__code"
-                          text={item.itemCode}
-                          min={9}
-                          lines={1}
-                          whole
-                          plain
-                        />
+                        <span className="receive-expected__code">{item.itemCode}</span>
                         {item.shortage === null ? null : (
                           <span className="receive-expected__shortage">
                             {messages.common.shortage.tag(shortageDay(item.shortage))}
                           </span>
                         )}
                       </span>
-                      <FitName
-                        className="receive-expected__name"
-                        text={item.itemName}
-                        min={7}
-                        lines={1}
-                        whole
-                      />
+                      <span className="receive-expected__name">{item.itemName}</span>
                     </td>
                     <td className="pda-table__num">
                       {qtyNumber(item.remainingQty)}
@@ -257,9 +255,6 @@ const SupplierItems = ({
             )}
           </div>
         )}
-        <p className="receive-expected__orders">
-          {t.orders(supplier.orders.map((order) => order.purchaseOrderNo).join(', '))}
-        </p>
       </section>
     </>
   );
