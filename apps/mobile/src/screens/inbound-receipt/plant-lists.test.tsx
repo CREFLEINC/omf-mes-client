@@ -265,8 +265,8 @@ describe('다른 기기에서 입하 중인 품목', () => {
     scannedOnThisDevice([3]);
     const { sent } = mount({ closable: [inboundLot(3), inboundLot(4), inboundLot(5)] });
 
-    expect(within(await here()).getByRole('heading')).toHaveTextContent(t.tally.total(2));
-    expect(within(await elsewhere()).getByRole('heading')).toHaveTextContent(t.tally.total(4));
+    expect(within(await here()).getByRole('heading')).toHaveTextContent(t.tally.total(1, 2));
+    expect(within(await elsewhere()).getByRole('heading')).toHaveTextContent(t.tally.total(2, 4));
     expect(sent.find((each) => each.search.get('closable') === 'true')?.search.get('plantId')).toBe(
       '8301',
     );

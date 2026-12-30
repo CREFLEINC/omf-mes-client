@@ -4,6 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 import { Button } from '../../patterns/button';
+import { EmptyList } from '../../patterns/empty-list';
 import { receivingOverQty } from '../../patterns/po-over';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { lotCountOf, type Board } from './board';
@@ -127,7 +128,7 @@ const Head = ({
 }) => (
   <div className="receive-tally__head">
     <h2 className="receive-tally__title">
-      {title} <span className="receive-tally__total">{t.total(lotCountOf(lots))}</span>
+      {title} <span className="receive-tally__total">{t.total(lots.length, lotCountOf(lots))}</span>
     </h2>
     {action}
   </div>
@@ -211,10 +212,10 @@ export const ReceiptTally = ({
         </section>
       )}
       {mine.length + others.length > 0 ? null : (
-        <div className="receive-tally__head">
-          <p className="receive-tally__empty">
-            {unsettled ? null : done.length === 0 ? t.empty : t.emptyOpen}
-          </p>
+        <div className="receive-tally__none">
+          {unsettled ? null : (
+            <EmptyList compact text={done.length === 0 ? t.empty : t.emptyOpen} />
+          )}
           {expectedEntry}
         </div>
       )}
@@ -268,7 +269,7 @@ export const ReceiptTally = ({
             <span>
               {t.done}{' '}
               <span className="receive-tally__total">
-                {t.total(lotCountOf(done.map((each) => each.lot)))}
+                {t.total(done.length, lotCountOf(done.map((each) => each.lot)))}
               </span>
             </span>
             <Icon name={doneOpen ? 'expand_less' : 'expand_more'} size={20} />

@@ -494,7 +494,7 @@ describe('US2-1 스캔마다 바로 등록', () => {
     await scan(A(1));
     await waitFor(() => expect(lastScan()).toHaveTextContent(ITEM));
     await scan(A(2));
-    await waitFor(() => expect(tally()).toHaveTextContent(t.tally.total(2)));
+    await waitFor(() => expect(tally()).toHaveTextContent(t.tally.total(1, 2)));
 
     const sent = receives(server.sent);
     expect(sent).toHaveLength(2);
@@ -553,7 +553,7 @@ describe('US2-1 스캔마다 바로 등록', () => {
     await waitFor(() => expect(gates).toHaveLength(3));
     gates[2]?.();
 
-    await waitFor(() => expect(tally()).toHaveTextContent(t.tally.total(3)));
+    await waitFor(() => expect(tally()).toHaveTextContent(t.tally.total(1, 3)));
     expect(receives(server.sent).map((entry) => (entry.body as InboundLotReceive).lots)).toEqual([
       [{ lotNo: A(1) }],
       [{ lotNo: A(2) }],
@@ -579,7 +579,7 @@ describe('US2-1 스캔마다 바로 등록', () => {
         .filter((th) => th.getAttribute('scope') === 'colgroup')
         .map((th) => th.textContent),
     ).toEqual(['합성 공급사 SYN01', '합성 공급사 SYN02']);
-    expect(tally()).toHaveTextContent(t.tally.total(3));
+    expect(tally()).toHaveTextContent(t.tally.total(2, 3));
     expect(signals()).toEqual(['confirm', 'warn', 'warn']);
   });
 
@@ -597,14 +597,14 @@ describe('US2-1 스캔마다 바로 등록', () => {
     expect(lastScan()).not.toHaveTextContent(t.scan.prompt);
   });
 
-  it('이 기기에서 스캔한 수를 「N건 Scan」으로 센다', async () => {
+  it('이 기기에서 스캔한 품목과 박스를 센다', async () => {
     mount(createServer());
 
     await scan(A(1));
 
     const here = await screen.findByRole('region', { name: t.tally.here });
     expect(within(here).getByRole('heading', { level: 2 })).toHaveTextContent(
-      `${t.tally.here} ${t.tally.total(1)}`,
+      `${t.tally.here} ${t.tally.total(1, 1)}`,
     );
   });
 
@@ -630,7 +630,7 @@ describe('US2-1 스캔마다 바로 등록', () => {
     mount(server);
 
     await waitFor(() => expect(tallyCodes()).toEqual(['1 SYN-CAP', '2 SYN-RES']));
-    expect(tally()).toHaveTextContent(t.tally.total(2));
+    expect(tally()).toHaveTextContent(t.tally.total(2, 2));
     expect(receives(server.sent)).toHaveLength(2);
   });
 
@@ -733,7 +733,7 @@ describe('US2-1 스캔마다 바로 등록', () => {
     await scan(A(2));
 
     expect(await screen.findByText(t.last.autoClosed)).toBeInTheDocument();
-    await waitFor(() => expect(tally()).toHaveTextContent(t.tally.total(1)));
+    await waitFor(() => expect(tally()).toHaveTextContent(t.tally.total(1, 1)));
     expect(tallyCodes()).toEqual(['1 SYN-CAP']);
 
     await user.click(doneToggle());
@@ -794,7 +794,7 @@ describe('방금 찍은 칸의 [취소]', () => {
 
     await scanDone(A(1));
     await scan(A(2));
-    await waitFor(() => expect(tally()).toHaveTextContent(t.tally.total(2)));
+    await waitFor(() => expect(tally()).toHaveTextContent(t.tally.total(1, 2)));
     await user.click(await screen.findByRole('button', { name: t.last.undoLabel(A(2)) }));
 
     expect(await screen.findByText(t.unregistered.done('SYN-CAP', ITEM))).toBeInTheDocument();
@@ -802,11 +802,11 @@ describe('방금 찍은 칸의 [취소]', () => {
     expect(server.sent.find((each) => each.path.endsWith(':unregister-lots'))?.body).toMatchObject({
       lotIds: [9002],
     });
-    await waitFor(() => expect(tally()).toHaveTextContent(t.tally.total(1)));
+    await waitFor(() => expect(tally()).toHaveTextContent(t.tally.total(1, 1)));
 
     await scan(A(3));
     await user.click(await screen.findByRole('button', { name: t.last.undoLabel(A(3)) }));
-    await waitFor(() => expect(tally()).toHaveTextContent(t.tally.total(1)));
+    await waitFor(() => expect(tally()).toHaveTextContent(t.tally.total(1, 1)));
   });
 });
 
@@ -928,7 +928,7 @@ describe('US2-2 입하 마감', () => {
     await waitFor(() => expect(tally()).toHaveTextContent(t.tally.emptyOpen));
     expect(screen.queryByRole('button', { name: /^전체 마감/u })).toBeNull();
 
-    expect(doneToggle()).toHaveTextContent(t.tally.total(2));
+    expect(doneToggle()).toHaveTextContent(t.tally.total(2, 2));
     await user.click(doneToggle());
     expect(tallyCodes()).toEqual(['1 SYN-CAP', '2 SYN-RES']);
 
@@ -965,7 +965,7 @@ describe('US2-6 공급사 LOT 번호 시트', () => {
 
     await scanDone(A(1));
     await scan(A(2));
-    await waitFor(() => expect(tally()).toHaveTextContent(t.tally.total(2)));
+    await waitFor(() => expect(tally()).toHaveTextContent(t.tally.total(1, 2)));
     const lots = await openItem(user, 'SYN-CAP');
     expect(within(lots).getAllByText(t.lots.noSupplierLot)).toHaveLength(2);
     const row = within(lots).getByText('0001').closest('tr') as HTMLElement;
