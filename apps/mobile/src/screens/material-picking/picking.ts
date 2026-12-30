@@ -178,7 +178,7 @@ export const autoFillOf = (
   if (!(qty > 0)) return null;
   if (unit !== null) {
     const packages = wholePackagesOf(qty, unit);
-    if (packages > 0 && packagesToBase(packages, unit) === qty) {
+    if (packages > 0) {
       return { qty: String(packages), entryUnit: 'package' };
     }
   }

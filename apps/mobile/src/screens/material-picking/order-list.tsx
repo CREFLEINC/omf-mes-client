@@ -7,11 +7,13 @@ import { Button } from '../../patterns/button';
 import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
+import { ItemFilterButton, ItemSearch } from '../../patterns/item-filter';
 import { formatPackQty } from '../../patterns/package-qty';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { planHeadOf } from '../production-issue/model';
 import { destinationOf, groupOrdersByDue, type OrderGroup } from './order-groups';
 import type { PickingOrder } from './picking';
+import { useIssuedQtys } from './queries';
 import '../../patterns/list-box.css';
 
 const t = messages.materialPicking;
@@ -37,7 +39,17 @@ export const PickingOrderList = ({
 }: PickingOrderListProps) => {
   const failureText = useLoadFailure();
   const [noStockOpen, setNoStockOpen] = useState(false);
-  const list = orders.data ?? [];
+  const [term, setTerm] = useState<string | null>(null);
+  const issuedQtys = useIssuedQtys(orders.data ?? []);
+  const needle = term?.trim().toLowerCase() ?? '';
+  const all = orders.data ?? [];
+  const list = all.filter((order) =>
+    [
+      order.leadItem?.itemCode,
+      order.leadItem?.itemName,
+      destinationOf(order, t.orders.toWorkOrder),
+    ].some((value) => (value ?? '').toLowerCase().includes(needle)),
+  );
   const workable = list.filter((order) => order.stockAvailable !== false);
   const noStock = list.filter((order) => order.stockAvailable === false);
 
@@ -50,16 +62,38 @@ export const PickingOrderList = ({
             <span className="picking-out__count">{workable.length}</span>
           )}
         </h2>
-        <Button variant="outlined" size="md" onClick={onCancelIssue}>
-          {t.issueCancel.open}
-        </Button>
+        <div className="picking-out__actions">
+          {all.length === 0 ? null : <ItemFilterButton term={term} onTerm={setTerm} />}
+          <Button
+            variant="outlined"
+            size="sm"
+            trailingIcon={<Icon name="chevron_right" size={18} />}
+            onClick={onCancelIssue}
+          >
+            {t.issueCancel.open}
+          </Button>
+        </div>
       </div>
+      {term === null ? null : (
+        <ItemSearch
+          term={term}
+          onTerm={setTerm}
+          onScan={(lotNo) => {
+            setTerm(lotNo.split('|')[0] ?? lotNo);
+          }}
+          placeholder={t.orders.search}
+          label={t.orders.search}
+        />
+      )}
+      {needle !== '' && list.length === 0 && all.length > 0 ? (
+        <p>{messages.common.itemFilter.noMatch}</p>
+      ) : null}
       {scanPostEntry}
       {orders.isPending ? <p role="status">{t.orders.loading}</p> : null}
       {orders.isError ? (
         <FailureBanner variant="error" title={failureText(orders.error, t.orders.loadFailed)} />
       ) : null}
-      {orders.isSuccess && workable.length === 0 ? (
+      {orders.isSuccess && workable.length === 0 && needle === '' ? (
         <EmptyList
           text={
             orders.isFetching
@@ -70,7 +104,9 @@ export const PickingOrderList = ({
           }
         />
       ) : null}
-      {workable.length === 0 ? null : <OrderTable orders={workable} onChoose={onChoose} />}
+      {workable.length === 0 ? null : (
+        <OrderTable orders={workable} issuedQtys={issuedQtys} onChoose={onChoose} />
+      )}
       {noStock.length === 0 ? null : (
         <button
           type="button"
@@ -85,7 +121,7 @@ export const PickingOrderList = ({
         </button>
       )}
       {noStockOpen && noStock.length > 0 ? (
-        <OrderTable orders={noStock} noStock onChoose={onChoose} />
+        <OrderTable orders={noStock} issuedQtys={issuedQtys} noStock onChoose={onChoose} />
       ) : null}
     </section>
   );
@@ -93,11 +129,12 @@ export const PickingOrderList = ({
 
 interface OrderTableProps {
   orders: readonly PickingOrder[];
+  issuedQtys: ReadonlyMap<number, number>;
   noStock?: boolean;
   onChoose: (pickingOrderId: number) => void;
 }
 
-const OrderTable = ({ orders, noStock = false, onChoose }: OrderTableProps) => {
+const OrderTable = ({ orders, issuedQtys, noStock = false, onChoose }: OrderTableProps) => {
   const groups = groupOrdersByDue(orders);
   const firstNoOf = new Map<string, number>();
   groups.reduce((before, group) => {
@@ -148,6 +185,7 @@ const OrderTable = ({ orders, noStock = false, onChoose }: OrderTableProps) => {
               </tr>
               {group.orders.map((order, index) => {
                 const more = moreItemsOf(order);
+                const issued = issuedQtys.get(order.pickingOrderId) ?? 0;
                 return (
                   <tr
                     key={order.pickingOrderId}
@@ -177,8 +215,13 @@ const OrderTable = ({ orders, noStock = false, onChoose }: OrderTableProps) => {
                         '—'
                       ) : (
                         <>
-                          <span>{formatPackQty(order.requestedQty)}</span>
+                          <span>{formatPackQty(order.requestedQty - issued)}</span>
                           <small>{order.uomCode ?? ''}</small>
+                          {issued > 0 ? (
+                            <small className="pick-table__requested">
+                              {t.orders.requested(formatPackQty(order.requestedQty))}
+                            </small>
+                          ) : null}
                         </>
                       )}
                     </td>

@@ -70,23 +70,23 @@ export const progressOf = (
   };
 };
 
-export const packageText = (qty: number, unit: PackageUnit): string => {
+export const packageText = (qty: number, unit: PackageUnit, uom: string): string => {
   const whole = wholePackagesOf(qty, unit);
   const loose = tidy(qty - whole * unit.qtyPerPackage);
 
   if (whole === 0) {
-    return t.looseOnly(formatPackQty(loose));
+    return t.looseOnly(formatPackQty(loose), uom);
   }
 
   return loose === 0
     ? t.count(formatPackQty(whole), unit.unitName)
-    : t.countWithLoose(formatPackQty(whole), unit.unitName, formatPackQty(loose));
+    : t.countWithLoose(formatPackQty(whole), unit.unitName, formatPackQty(loose), uom);
 };
 
 export const qtyText = (qty: number, uom: string, unit: PackageUnit | null): string =>
   unit === null
     ? t.qty(formatPackQty(qty), uom)
-    : t.qtyWithPackages(formatPackQty(qty), uom, packageText(qty, unit));
+    : t.qtyWithPackages(formatPackQty(qty), uom, packageText(qty, unit, uom));
 
 export const enteredText = (
   entered: number,

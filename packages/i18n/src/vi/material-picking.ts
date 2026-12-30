@@ -25,7 +25,9 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     destinationOffline: 'Không xác nhận được kho đến. Hãy kiểm tra kết nối.',
     destinationUnknown:
       'Không xác nhận được kho đến. Không phải do kết nối, hãy báo người phụ trách.',
-    columns: { no: 'No', item: 'Mặt hàng', to: 'Nơi đến', qty: 'SL yêu cầu' },
+    columns: { no: 'No', item: 'Mặt hàng', to: 'Nơi đến', qty: 'SL còn lại' },
+    search: 'Tìm mã hàng, nơi đến',
+    requested: (qty: string) => `Yêu cầu ${qty}`,
     moreItems: (count: number) => `+${String(count)} mã`,
     noDay: 'Chưa có ngày',
     groupCount: (count: number) => `${String(count)} phiếu`,
@@ -61,6 +63,9 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     label: 'Dòng đang lấy hàng',
     minus: 'Giảm một',
     plus: 'Tăng một',
+    progress: 'Tiến độ lấy hàng',
+    lotNo: 'Lot No.',
+    locationStock: (place: string) => `Tồn vị trí ${place}`,
     thisScan: 'Lần này',
     pack: (unit: string, per: string, uom: string) => `1 ${unit} ${per} ${uom}`.trimEnd(),
     justScanned: 'Thông tin vật tư vừa quét',
@@ -106,11 +111,12 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
   pack: {
     chip: (unit: string, per: string, uom: string) => `${unit} ${per} ${uom}`,
     count: (count: string, unit: string) => `${count} ${unit}`,
-    countWithLoose: (count: string, unit: string, loose: string) => `${count} ${unit} + ${loose}`,
-    looseOnly: (loose: string) => `lẻ ${loose}`,
+    countWithLoose: (count: string, unit: string, loose: string, uom: string) =>
+      `${count} ${unit} + ${loose} ${uom}`.trimEnd(),
+    looseOnly: (loose: string, uom: string) => `lẻ ${loose} ${uom}`.trimEnd(),
     qty: (qty: string, uom: string) => `${qty} ${uom}`.trimEnd(),
     qtyWithPackages: (qty: string, uom: string, packages: string) => `${qty} ${uom} (${packages})`,
-    stockLabel: 'Tồn kho LOT',
+    stockLabel: 'Tồn BOX này',
     enterInBase: (uom: string) => (uom === '' ? 'Nhập lẻ' : `Nhập theo ${uom}`),
     enterInPackage: (unit: string) => `Nhập theo ${unit}`,
     perPackage: (unit: string, per: string, uom: string) => `1 ${unit} = ${per} ${uom}`,
@@ -118,7 +124,6 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     log: (entered: string, stock: string) => `Lấy hàng ${entered} → tồn kho còn lại ${stock}`,
     problem: {
       notInteger: (unit: string) => `Số ${unit} phải nhập số nguyên`,
-      overPackages: (unit: string, count: string) => `Không được vượt quá ${count} ${unit} còn lại`,
       overPlanned: (limit: string) => `Không được vượt quá yêu cầu còn lại ${limit}`,
     },
     issuedLabel: 'Xuất kho',
@@ -340,7 +345,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     unknown: 'Chưa xác nhận được đã xuất hay chưa. Hãy kết nối rồi nhấn lại.',
   },
   issueCancel: {
-    open: 'Hủy xuất kho',
+    open: 'Lịch sử xuất kho',
     legend: 'Phiếu xuất có thể hủy',
     loading: 'Đang tải danh sách xuất kho',
     loadFailed: 'Không xác nhận được danh sách xuất kho. Hãy kiểm tra kết nối.',

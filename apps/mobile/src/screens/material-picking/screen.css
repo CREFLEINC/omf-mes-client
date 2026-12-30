@@ -435,15 +435,6 @@
   overflow-wrap: anywhere;
 }
 
-.pick-card__stock {
-  margin-inline-start: auto;
-}
-
-.pick-card__stock > strong {
-  color: var(--on-surface);
-  font-weight: 500;
-}
-
 .pick-card__cart,
 .pick-carts > li {
   display: flex;
@@ -1098,4 +1089,51 @@
 
 .pick-card__facts > .pick-card__unit-switch {
   padding-inline-start: 0;
+}
+
+.picking-out__actions {
+  display: flex;
+  gap: var(--space-2, 8px);
+}
+
+.pick-table__requested {
+  display: block;
+}
+
+.work-card p.pick-card__progress {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2, 8px);
+  margin-block: 0 var(--space-2, 8px);
+  font-variant-numeric: tabular-nums;
+}
+
+.pick-card__progress > span:first-child {
+  color: var(--on-surface-muted);
+  font-size: 12px;
+}
+
+.work-card p.pick-card__progress[data-empty='true'] > strong {
+  color: var(--semantic-error-text);
+}
+
+.pick-card__box {
+  border: 2px solid var(--semantic-info);
+  border-radius: 6px;
+  padding: var(--space-2, 8px);
+}
+
+.work-card .pick-card__box p.pick-card__lot {
+  margin-block: 0 var(--space-1, 4px);
+  color: var(--semantic-info);
+  font-weight: 700;
+}
+
+.work-card p.pick-card__progress > span:first-child {
+  font-size: 14px;
+}
+
+.work-card .pick-card__box p.pick-card__progress > span:first-child {
+  font-size: 12px;
 }

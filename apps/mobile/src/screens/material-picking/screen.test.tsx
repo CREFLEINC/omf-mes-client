@@ -2168,12 +2168,12 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     });
   });
 
-  it('시안 B 시작 단위 = 소포장 — 재고 「1000 EA (10 BAG)」를 보이고 봉지로 열린다', async () => {
+  it('시안 B 시작 단위 = 소포장 — 재고 「10 BAG」를 보이고 봉지로 열린다', async () => {
     const user = userEvent.setup();
     mountPackaged(scannedLot());
     await scanLot(user);
 
-    expect(await screen.findByText('1,000 EA (10 BAG)')).toBeTruthy();
+    expect(await screen.findByText('10 BAG')).toBeTruthy();
     expect(await screen.findByRole('button', { name: '낱개(EA)로 입력' })).toBeTruthy();
     // 스캔하면 남은 요청 4 BAG가 자동으로 들어온다(#2594).
     await waitFor(() =>
@@ -2252,7 +2252,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     expect((screen.getByLabelText(/출고 수량/) as HTMLInputElement).value).toBe('');
   });
 
-  it('US6-2 EA 50 → 남는 재고 「650 EA (6 BAG + 50)」', async () => {
+  it('US6-2 EA 50 → 남는 재고 「650 EA (6 BAG + 50 EA)」', async () => {
     const user = userEvent.setup();
     mountPackaged(scannedLot(), 700);
     await scanLot(user);
@@ -2265,7 +2265,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
       within(screen.getByRole('region', { name: '지금 피킹하는 라인' })).getByText('50/400'),
     ).toBeTruthy();
     await user.click(screen.getByRole('button', { name: '피킹 기록' }));
-    expect(await screen.findByText('피킹 50 EA → 잔여 재고 650 EA (6 BAG + 50)')).toBeTruthy();
+    expect(await screen.findByText('피킹 50 EA → 잔여 재고 650 EA (6 BAG + 50 EA)')).toBeTruthy();
   });
 
   it('US6-3 패키징 없는 LOT 은 단위 선택이 없고 재고에 봉지 표기도 없다', async () => {
@@ -2283,12 +2283,28 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     mountPackaged(scannedLot(), 250);
     await scanLot(user);
 
-    // 250 EA 는 봉지로 나누어떨어지지 않아 낱개로 채워진다 — 봉지로 바꿔 넣는다(#2594).
-    await user.click(await screen.findByRole('button', { name: 'BAG 단위로 입력' }));
-    await user.type(screen.getByLabelText(/출고 수량/), '3');
+    const field = await screen.findByLabelText(/출고 수량/);
+    await waitFor(() => expect(field).toHaveValue('2'));
+    await user.clear(field);
+    await user.type(field, '3');
 
-    expect(await screen.findByText('잔여 BAG 2까지 입력할 수 있습니다')).toBeTruthy();
+    expect(screen.queryByText(/까지 입력할 수 있습니다/)).toBeNull();
     expect(screen.getByRole('button', { name: '피킹 기록' })).toBeDisabled();
+  });
+
+  it('LOT 재고가 한 봉지보다 적어도 BAG 칸에 숫자가 들어가고, 누른 뒤에도 수량 칸에 남는다', async () => {
+    const user = userEvent.setup();
+    mountPackaged(scannedLot(), 50);
+    await scanLot(user);
+
+    await waitFor(() => expect(screen.getByLabelText(/출고 수량/)).toHaveValue('50'));
+    await user.click(await screen.findByRole('button', { name: 'BAG 단위로 입력' }));
+    const field = screen.getByLabelText(/출고 수량/);
+    await user.click(field);
+    await user.click(await screen.findByRole('button', { name: '1' }));
+
+    expect(field).toHaveValue('1');
+    expect(document.activeElement).toBe(field);
   });
 
   it('남은 요청을 넘는 봉지는 EA 로 환산해 막는다', async () => {
@@ -3117,7 +3133,7 @@ describe('봉지 연속 스캔(#2594)', () => {
         pickedQty: 200,
       });
       const card = await screen.findByRole('region', { name: '지금 피킹하는 라인' });
-      await waitFor(() => expect(within(card).getAllByText('LOT-D')).toHaveLength(1));
+      await waitFor(() => expect(within(card).getAllByText('Lot No. LOT-D')).toHaveLength(1));
       await waitFor(() => expect(qtyField().value).toBe('100'));
     });
 
@@ -3304,5 +3320,23 @@ describe('봉지 연속 스캔(#2594)', () => {
       await screen.findByText('전송 대기에 저장했습니다');
       expect(screen.getByRole('button', { name: '피킹 기록' })).toBeDisabled();
     });
+  });
+});
+
+describe('피킹 요청 목록', () => {
+  it('일부 나간 요청은 남은 수량을 보이고, 필터로 좁힌다', async () => {
+    const user = userEvent.setup();
+    mount({
+      orders: [order({ requestedQty: 100, uomCode: 'EA', pickedLotCount: 1 })],
+      lines: [line({ pickedQty: 50, issuedQty: 30 })],
+    });
+
+    expect(await screen.findByText('70')).toBeTruthy();
+    expect(screen.getByText('요청 100')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: '필터' }));
+    await user.type(screen.getByRole('searchbox'), '없는 품목');
+
+    expect(screen.queryByText('70')).toBeNull();
   });
 });
