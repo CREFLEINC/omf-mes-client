@@ -1141,25 +1141,13 @@
   color: var(--on-surface);
 }
 
-.pick-table--items .pick-table__lots {
-  display: block;
-  width: fit-content;
-  margin-block-start: 4px;
-  margin-inline-start: auto;
-  border: 1px solid var(--outline);
-  border-radius: 6px;
-  padding: 3px 8px;
-  font: inherit;
-  font-size: 12px;
-  line-height: 16px;
-  cursor: pointer;
-  background: var(--surface);
-  color: var(--on-surface);
-  font-weight: 700;
-  white-space: nowrap;
+.mobile-shell dialog.lot-sheet > div {
+  min-height: 50dvh;
+  max-height: 66dvh;
 }
 
 .lot-sheet__list {
+  overflow-y: auto;
   margin: 0;
   padding: 0;
   list-style: none;

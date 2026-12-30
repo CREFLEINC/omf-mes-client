@@ -2850,10 +2850,10 @@ describe('소포장 확인', () => {
       ],
     });
     await user.click(await screen.findByRole('button', { name: /PK-2026-000077/ }));
-    const lots = await screen.findByRole('button', { name: t.lines.lots(2) });
+    const item = await screen.findByRole('button', { name: /ABC-123.* 피킹$/ });
     expect(screen.queryByText('BAG-1')).toBeNull();
 
-    await user.click(lots);
+    await user.click(item);
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('BAG-1').closest('li')).toHaveTextContent(/50$/);
     expect(within(dialog).getByText('BAG-2').closest('li')).toHaveTextContent(/25$/);

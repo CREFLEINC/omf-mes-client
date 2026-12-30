@@ -8,6 +8,7 @@ import { ProgressText } from '../../patterns/work-card';
 import type { ItemRow } from './item-rows';
 import { NOT_SET } from './order-groups';
 import type { PickTarget } from './picking';
+import '../../patterns/item-sheet.css';
 import '../../patterns/list-box.css';
 
 const t = messages.materialPicking;
@@ -93,7 +94,7 @@ export const ItemTable = ({
               const issued = issuedOf(row);
               const press = () => {
                 if (choosable) onChoose(target);
-                else if (lots.length > 0) setOpenedKey(row.key);
+                if (lots.length > 0) setOpenedKey(row.key);
               };
 
               return (
@@ -129,6 +130,7 @@ export const ItemTable = ({
                         className="pick-table__open"
                         aria-label={t.lines.open(labelOf(target))}
                         aria-pressed={current}
+                        aria-haspopup={lots.length === 0 ? undefined : 'dialog'}
                         disabled={!choosable && lots.length === 0}
                         onClick={(event) => {
                           event.stopPropagation();
@@ -156,19 +158,6 @@ export const ItemTable = ({
                         <b>{t.lines.held}</b>
                       ) : (
                         <ProgressText progress={progressOf(row)} />
-                      )}
-                      {lots.length === 0 ? null : (
-                        <button
-                          type="button"
-                          className="pick-table__lots"
-                          aria-haspopup="dialog"
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            setOpenedKey(row.key);
-                          }}
-                        >
-                          {t.lines.lots(lots.length)}
-                        </button>
                       )}
                     </td>
                     <td className="pick-table__cancel">
@@ -208,7 +197,7 @@ export const ItemTable = ({
         }}
         title={`${openedRow?.target.itemCode ?? ''} ${t.lines.lots(openedLots.length)}`}
         size="sm"
-        className="lot-sheet"
+        className="item-sheet lot-sheet"
       >
         <ul className="lot-sheet__list">
           {openedLots.map((lot) => (
