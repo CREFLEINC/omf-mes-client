@@ -653,7 +653,7 @@
   font-weight: 700;
 }
 
-.putaway__task-wrap .work-card__status-text > strong + span {
+.putaway-facts__place {
   font-size: 18px;
   font-weight: 700;
   line-height: 24px;
@@ -685,7 +685,7 @@
   font-size: 12px;
 }
 
-.putaway__task-wrap .work-card__status-text > span + span {
+.putaway__task-wrap .work-card__status-text > span {
   font-size: 14px;
   line-height: 20px;
 }
