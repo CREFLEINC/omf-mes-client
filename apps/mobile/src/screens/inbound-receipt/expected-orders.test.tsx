@@ -58,6 +58,7 @@ interface Options {
   overdue?: ExpectedOrder[];
   overduePages?: ExpectedOrder[][];
   linePages?: ExpectedLine[][];
+  linesHeld?: Promise<void>;
 }
 
 const mount = (options: Options = {}) => {
@@ -90,10 +91,11 @@ const mount = (options: Options = {}) => {
     },
     {
       match: (request) => path(request) === '/logistics/purchase-order-lines',
-      respond: (request) => {
+      respond: async (request) => {
         const query = new URL(request.url).searchParams;
         const page = Number(query.get('page'));
         askedLines.push(query);
+        if (query.get('purchaseOrderId') === null) await options.linesHeld;
         if (state.failingLinePage === page) return jsonResponse({ message: '' }, { status: 500 });
 
         return jsonResponse({
@@ -245,6 +247,32 @@ describe('입하 화면의 입하 예정', () => {
 
     await user.click(toggle);
     expect(card).not.toHaveTextContent('SYN-PO-1');
+  });
+
+  it('전체 품목이 아직 안 왔어도 고른 P/O의 품목은 따로 불러와 먼저 보인다', async () => {
+    const user = userEvent.setup();
+    let release: () => void = () => undefined;
+    const { askedLines } = mount({
+      today: [order(1), order(2)],
+      linePages: [[lineOf(8601, 600, 1), lineOf(8602, 50, 2)]],
+      linesHeld: new Promise<void>((resolve) => {
+        release = resolve;
+      }),
+    });
+    await openExpected(user);
+    await user.click(await screen.findByRole('button', { name: e.open('합성 공급사 가') }));
+    const card = within(await screen.findByRole('region', { name: '합성 공급사 가' }));
+    await user.click(card.getByRole('button', { name: `${e.head.orders} ${e.orderCount(2)}` }));
+    await user.click(card.getByRole('button', { name: 'SYN-PO-2' }));
+
+    const items = within(screen.getByRole('region', { name: e.items }));
+    expect(await items.findByRole('row', { name: /SYN-ITEM-02/u })).toHaveTextContent('50EA');
+    expect(items.getAllByRole('row')).toHaveLength(2);
+    expect(askedLines.map((query) => query.get('purchaseOrderId'))).toEqual([null, '2']);
+
+    release();
+    await user.click(card.getByRole('button', { name: e.allOrders }));
+    expect(await items.findByRole('row', { name: /SYN-ITEM-01/u })).toHaveTextContent('600EA');
   });
 
   it('P/O가 많으면 번호로 찾는다', async () => {

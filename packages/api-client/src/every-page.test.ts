@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { EVERY_PAGE_LIMIT, isTotalCapped, readEveryPage } from './every-page';
+import {
+  EVERY_PAGE_LIMIT,
+  PAGES_TOGETHER,
+  isTotalCapped,
+  readEveryPage,
+  readPagesTogether,
+} from './every-page';
 
 const pagesOf = (total: number, size: number) =>
   vi.fn((page: number) => {
@@ -95,5 +101,50 @@ describe('isTotalCapped', () => {
   it('서버가 세기를 멈췄다고 알린 쪽 정보만 가려낸다', () => {
     expect(isTotalCapped({ total: 1000, totalCapped: true })).toBe(true);
     expect(isTotalCapped({ total: 1000 })).toBe(false);
+  });
+});
+
+describe('readPagesTogether', () => {
+  it('첫 쪽 뒤로는 여러 쪽을 함께 읽고, 답이 온 순서와 상관없이 쪽 순서로 돌려준다', async () => {
+    const pages = pagesOf(2100, 200);
+    let running = 0;
+    let most = 0;
+    const read = vi.fn(async (page: number) => {
+      running += 1;
+      most = Math.max(most, running);
+      await new Promise((resolve) => setTimeout(resolve, page % 2 === 0 ? 4 : 0));
+      running -= 1;
+
+      return pages(page);
+    });
+
+    const result = await readPagesTogether(read);
+
+    expect(read).toHaveBeenCalledTimes(11);
+    expect(most).toBe(PAGES_TOGETHER);
+    expect(result.rows).toEqual(Array.from({ length: 2100 }, (_, index) => index));
+    expect(result.complete).toBe(true);
+  });
+
+  it('50쪽이 넘어도 끝까지 읽는다', async () => {
+    const result = await readPagesTogether(pagesOf(10_749, 200));
+
+    expect(result.rows).toHaveLength(10_749);
+    expect(result.complete).toBe(true);
+  });
+
+  it('빈 목록이면 한 번만 묻는다', async () => {
+    const read = pagesOf(0, 200);
+
+    expect((await readPagesTogether(read)).rows).toEqual([]);
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it('한 쪽이라도 실패하면 실패로 알린다', async () => {
+    const pages = pagesOf(1000, 200);
+
+    await expect(
+      readPagesTogether((page) => (page === 3 ? Promise.reject(new Error('끊김')) : pages(page))),
+    ).rejects.toThrow('끊김');
   });
 });

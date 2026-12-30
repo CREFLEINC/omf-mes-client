@@ -317,13 +317,19 @@ const SupplierItems = ({
 }) => {
   const failureText = useLoadFailure();
   const [term, setTerm] = useState<string | null>(null);
-  const lines = useExpectedLines(plantId, supplier.supplierId, due, today);
   const [picked, setPicked] = useState<ExpectedOrderNo | null>(null);
-  const loaded = lines.data ?? [];
+  const scope = { plantId, supplierId: supplier.supplierId, due, today };
+  const everyLine = useExpectedLines(scope);
+  const loaded = everyLine.data ?? [];
+  const pickedLines = useExpectedLines(
+    { ...scope, purchaseOrderId: picked?.purchaseOrderId },
+    picked !== null && everyLine.data === undefined,
+  );
+  const lines = picked === null || everyLine.data !== undefined ? everyLine : pickedLines;
   const all = remainingItemsOf(
     picked === null
       ? loaded
-      : loaded.filter((line) => line.purchaseOrderId === picked.purchaseOrderId),
+      : (lines.data ?? []).filter((line) => line.purchaseOrderId === picked.purchaseOrderId),
   );
   const items = matchingItemsOf(all, term ?? '');
   const { revealed, tailRef } = useRevealedRows(

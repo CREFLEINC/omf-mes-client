@@ -7,6 +7,7 @@ import {
   type InboundLotDetail,
   type InboundLotReceiveResult,
   readEveryPage,
+  readPagesTogether,
 } from '@omf-mes/api-client';
 import { createIdempotencyKey } from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
@@ -104,8 +105,7 @@ export type ExpectedDue = 'today' | 'overdue';
 export const expectedOrderKeys = {
   list: (plantId: number | null, due: ExpectedDue, today: string) =>
     ['inbound-receipt', 'expected', plantId, due, today] as const,
-  lines: (plantId: number, supplierId: number, due: ExpectedDue, today: string) =>
-    ['inbound-receipt', 'expected', 'lines', plantId, supplierId, due, today] as const,
+  lines: (scope: ExpectedLineScope) => ['inbound-receipt', 'expected', 'lines', scope] as const,
 };
 
 const dueQueryOf = (due: ExpectedDue, today: string) =>
@@ -161,25 +161,24 @@ export const useExpectedSuppliers = (
   });
 };
 
+interface ExpectedLineScope {
+  plantId: number;
+  supplierId: number;
+  due: ExpectedDue;
+  today: string;
+  purchaseOrderId?: number;
+}
+
 const expectedLinesOf = async (
   client: Client,
-  plantId: number,
-  supplierId: number,
-  due: ExpectedDue,
-  today: string,
+  { due, today, ...scope }: ExpectedLineScope,
   signal?: AbortSignal,
 ): Promise<ExpectedLine[]> => {
-  const { rows } = await readEveryPage((page) =>
+  const { rows } = await readPagesTogether((page) =>
     runRequest(() =>
       client.GET('/logistics/purchase-order-lines', {
         params: {
-          query: {
-            plantId,
-            supplierId,
-            ...dueQueryOf(due, today),
-            page,
-            size: EXPECTED_LINE_PAGE_SIZE,
-          },
+          query: { ...scope, ...dueQueryOf(due, today), page, size: EXPECTED_LINE_PAGE_SIZE },
         },
         signal,
       }),
@@ -190,17 +189,16 @@ const expectedLinesOf = async (
 };
 
 export const useExpectedLines = (
-  plantId: number,
-  supplierId: number,
-  due: ExpectedDue,
-  today: string,
+  scope: ExpectedLineScope,
+  enabled = true,
 ): UseQueryResult<ExpectedLine[]> => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: expectedOrderKeys.lines(plantId, supplierId, due, today),
+    queryKey: expectedOrderKeys.lines(scope),
+    enabled,
     refetchOnMount: 'always',
-    queryFn: ({ signal }) => expectedLinesOf(client, plantId, supplierId, due, today, signal),
+    queryFn: ({ signal }) => expectedLinesOf(client, scope, signal),
   });
 };
 
