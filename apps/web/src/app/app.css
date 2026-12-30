@@ -14882,177 +14882,103 @@ dialog.layout-editor-dialog {
   color: var(--semantic-warning);
 }
 
-.dash-eq-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  margin-bottom: var(--space-3);
-}
-
-.dash-segment {
+.dash-eq-filter {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
 }
 
-.dash-eq-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font: var(--type-label-sm);
-  letter-spacing: var(--type-label-sm-tracking);
-  color: var(--on-surface-variant);
-}
-
-.dash-eq-legend li {
-  display: flex;
+.dash-eq-filter-label {
+  display: inline-flex;
   align-items: center;
   gap: var(--space-1);
 }
 
-.dash-eq-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-@container (max-width: 660px) {
-  .dash-eq-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@container (max-width: 480px) {
-  .dash-eq-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-.dash-eq-grid.dash-eq-grid-all {
-  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+.dash-eq-group {
   margin-top: var(--space-3);
 }
 
-.dash-eq-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-}
-
-.dash-eq-shown {
+.dash-eq-group-title {
+  margin: 0 0 var(--space-1);
   font: var(--type-label-sm);
   letter-spacing: var(--type-label-sm-tracking);
+  font-weight: 700;
+}
+
+.dash-eq-group-title > span {
   color: var(--on-surface-muted);
+  font-weight: 400;
 }
 
-.dash-eq-tile {
+.dash-eq-cells {
   display: grid;
-  align-content: start;
-  gap: 2px;
+  grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dash-eq-cells > li {
+  min-width: 0;
+}
+
+.dash-eq-cell {
   width: 100%;
-  height: 100%;
-  min-height: 5.25rem;
-  padding: var(--space-2);
+  height: 28px;
+  padding: 0 2px;
+  overflow: hidden;
   border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs, 4px);
   background: var(--surface);
-  color: var(--on-surface);
+  color: var(--on-surface-variant);
   font: var(--type-label-sm);
-  letter-spacing: var(--type-label-sm-tracking);
-  text-align: start;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: pointer;
 }
 
-.dash-eq-tile:hover {
-  background: var(--state-hover-neutral);
+.dash-eq-cell:hover {
+  border-color: var(--on-surface);
 }
 
-.dash-eq-tile:focus-visible {
+.dash-eq-cell:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
 
-.dash-eq-tile[data-pointer-focus]:focus-visible {
+.dash-eq-cell[data-pointer-focus]:focus-visible {
   box-shadow: none;
 }
 
+.dash-eq-cell.is-dimmed {
+  opacity: 0.25;
+}
+
+.dash-eq-running {
+  border-color: color-mix(in srgb, var(--semantic-success) 35%, transparent);
+  background: var(--semantic-success-container);
+  color: var(--on-semantic-success-container);
+}
+
 .dash-eq-stopped {
-  background: color-mix(in srgb, var(--semantic-error-container) 35%, var(--surface));
-  border-inline-start: 3px solid var(--app-error);
+  border-color: var(--semantic-error);
+  background: var(--semantic-error);
+  color: var(--surface);
+  font-weight: 700;
 }
 
 .dash-eq-waiting {
-  background: color-mix(in srgb, var(--semantic-warning-container) 35%, var(--surface));
-  border-inline-start: 3px solid var(--semantic-warning);
+  border-color: color-mix(in srgb, var(--semantic-warning) 50%, transparent);
+  background: var(--semantic-warning-container);
+  color: var(--on-semantic-warning-container);
 }
 
 .dash-eq-changeover {
-  background: color-mix(in srgb, var(--semantic-info-container) 35%, var(--surface));
-  border-inline-start: 3px solid var(--app-info);
-}
-
-.dash-eq-idle {
-  background: color-mix(in srgb, var(--semantic-idle-container) 35%, var(--surface));
-  border-inline-start: 3px solid var(--semantic-idle);
-}
-
-.dash-eq-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.dash-eq-code {
-  min-width: 0;
-  overflow: hidden;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dash-eq-type {
-  flex: none;
-  color: var(--on-surface-muted);
-  white-space: nowrap;
-}
-
-.dash-eq-state {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.dash-eq-one-line {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.dash-eq-line {
-  color: var(--on-surface-muted);
-  word-break: keep-all;
-  overflow-wrap: normal;
-  overflow-wrap: break-word;
-}
-
-.dash-eq-qty {
-  font: var(--type-title-sm);
-  letter-spacing: var(--type-title-sm-tracking);
-  font-weight: 700;
+  border-color: color-mix(in srgb, var(--semantic-info) 40%, transparent);
+  background: var(--semantic-info-container);
+  color: var(--on-semantic-info-container);
 }
 
 .dash-delta {
@@ -42087,7 +42013,6 @@ dialog[class*='_dialog_']:not([class*='_right_'], [class*='_left_']):not(
     .pop-ui *,
     .dash-tab *,
     .dash-tabs *,
-    .dash-eq-all-dialog,
     .dash-detail-dialog
   )
   > [class*='_panel_'] {
@@ -42098,7 +42023,6 @@ dialog[class*='_dialog_']:not([class*='_right_'], [class*='_left_']):not(
     .pop-ui *,
     .dash-tab *,
     .dash-tabs *,
-    .dash-eq-all-dialog,
     .dash-detail-dialog
   )
   > [class*='_panel_']
@@ -42113,7 +42037,6 @@ dialog[class*='_dialog_']:not([class*='_right_'], [class*='_left_']):not(
     .pop-ui *,
     .dash-tab *,
     .dash-tabs *,
-    .dash-eq-all-dialog,
     .dash-detail-dialog
   )
   > [class*='_panel_']
@@ -42126,7 +42049,6 @@ dialog[class*='_dialog_']:not([class*='_right_'], [class*='_left_']):not(
     .pop-ui *,
     .dash-tab *,
     .dash-tabs *,
-    .dash-eq-all-dialog,
     .dash-detail-dialog
   )
   > [class*='_panel_']
@@ -42139,7 +42061,6 @@ dialog[class*='_dialog_']:not([class*='_right_'], [class*='_left_']):not(
     .pop-ui *,
     .dash-tab *,
     .dash-tabs *,
-    .dash-eq-all-dialog,
     .dash-detail-dialog
   )
   > [class*='_panel_']
@@ -42151,7 +42072,6 @@ dialog[class*='_dialog_']:not([class*='_right_'], [class*='_left_']):not(
     .pop-ui *,
     .dash-tab *,
     .dash-tabs *,
-    .dash-eq-all-dialog,
     .dash-detail-dialog
   )
   > [class*='_panel_']
@@ -42163,7 +42083,6 @@ dialog[class*='_dialog_']:not(
     .pop-ui *,
     .dash-tab *,
     .dash-tabs *,
-    .dash-eq-all-dialog,
     .dash-detail-dialog
   )
   :is(.field-cell, [class*='_field_']):has(
@@ -42175,7 +42094,6 @@ dialog[class*='_dialog_']:not(
     .pop-ui *,
     .dash-tab *,
     .dash-tabs *,
-    .dash-eq-all-dialog,
     .dash-detail-dialog
   )
   [class*='_inputWrap_']:has(> input:required:invalid:not(:disabled)),
@@ -42183,7 +42101,6 @@ dialog[class*='_dialog_']:not(
     .pop-ui *,
     .dash-tab *,
     .dash-tabs *,
-    .dash-eq-all-dialog,
     .dash-detail-dialog
   )
   [class*='_areaWrap_']:has(> textarea:required:invalid:not(:disabled)),
@@ -42191,7 +42108,6 @@ dialog[class*='_dialog_']:not(
     .pop-ui *,
     .dash-tab *,
     .dash-tabs *,
-    .dash-eq-all-dialog,
     .dash-detail-dialog
   )
   [class*='_inputWrap_']:has(> input[aria-required='true'][value='']:not(:disabled, [readonly])),
@@ -42199,7 +42115,6 @@ dialog[class*='_dialog_']:not(
     .pop-ui *,
     .dash-tab *,
     .dash-tabs *,
-    .dash-eq-all-dialog,
     .dash-detail-dialog
   )
   [class*='_areaWrap_']:has(
@@ -42209,7 +42124,6 @@ dialog[class*='_dialog_']:not(
     .pop-ui *,
     .dash-tab *,
     .dash-tabs *,
-    .dash-eq-all-dialog,
     .dash-detail-dialog
   )
   button[aria-haspopup='dialog'][aria-required='true']:not(:disabled):has(
@@ -42219,7 +42133,6 @@ dialog[class*='_dialog_']:not(
     .pop-ui *,
     .dash-tab *,
     .dash-tabs *,
-    .dash-eq-all-dialog,
     .dash-detail-dialog
   )
   .time-picker-trigger[data-required][data-empty]:not([data-disabled]) {
@@ -42230,8 +42143,7 @@ dialog[class*='_dialog_']:not(
       .pop-ui *,
       .dash-tab *,
       .dash-tabs *,
-      .dash-eq-all-dialog,
-      .dash-detail-dialog
+        .dash-detail-dialog
     )
     :is(.field-cell, [class*='_field_']):nth-child(n):nth-child(n)
     [class*='_inputWrap_']:has(
@@ -42241,8 +42153,7 @@ dialog[class*='_dialog_']:not(
       .pop-ui *,
       .dash-tab *,
       .dash-tabs *,
-      .dash-eq-all-dialog,
-      .dash-detail-dialog
+        .dash-detail-dialog
     )
     :is(.field-cell, [class*='_field_']):nth-child(n):nth-child(n)
     [class*='_areaWrap_']:has(> textarea:placeholder-shown:not(:disabled, [readonly])),
@@ -42250,8 +42161,7 @@ dialog[class*='_dialog_']:not(
       .pop-ui *,
       .dash-tab *,
       .dash-tabs *,
-      .dash-eq-all-dialog,
-      .dash-detail-dialog
+        .dash-detail-dialog
     )
     :is(.field-cell, [class*='_field_']):nth-child(n):nth-child(n)
     button[role='combobox']:not(:disabled):has(> [class*='_placeholder_']) {
@@ -42263,7 +42173,6 @@ dialog[class*='_dialog_']:not([class*='_right_'], [class*='_left_']):not(
     .pop-ui *,
     .dash-tab *,
     .dash-tabs *,
-    .dash-eq-all-dialog,
     .dash-detail-dialog
   )
   > [class*='_panel_'] {
@@ -42273,7 +42182,6 @@ dialog[class*='_dialog_']:not([class*='_right_'], [class*='_left_']):not(
     .pop-ui *,
     .dash-tab *,
     .dash-tabs *,
-    .dash-eq-all-dialog,
     .dash-detail-dialog
   )
   > [class*='_panel_']:has(> footer[class*='_footer_']) {
@@ -42284,8 +42192,7 @@ dialog[class*='_dialog_']:not([class*='_right_'], [class*='_left_']):not(
       .pop-ui *,
       .dash-tab *,
       .dash-tabs *,
-      .dash-eq-all-dialog,
-      .dash-detail-dialog
+        .dash-detail-dialog
     )
     > [class*='_panel_']:nth-child(n):not(template)
     > header[class*='_header_']
@@ -42305,7 +42212,6 @@ dialog[class*='_dialog_']:has(.optional-mark) {
     .pop-ui *,
     .dash-tab *,
     .dash-tabs *,
-    .dash-eq-all-dialog,
     .dash-detail-dialog
   )
   :is(.field-cell, [class*='_field_']):not(
@@ -42324,7 +42230,6 @@ dialog[class*='_dialog_']:has(.optional-mark) {
     .pop-ui *,
     .dash-tab *,
     .dash-tabs *,
-    .dash-eq-all-dialog,
     .dash-detail-dialog
   )
   :is(.field-cell, [class*='_field_']):not(
@@ -42364,8 +42269,7 @@ dialog[class*='_dialog_']:has(.optional-mark) {
       .pop-ui *,
       .dash-tab *,
       .dash-tabs *,
-      .dash-eq-all-dialog,
-      .dash-detail-dialog
+        .dash-detail-dialog
     )
     :is(.field-cell, [class*='_field_']):not(
       .no-optional-mark,
@@ -44548,7 +44452,6 @@ dialog[class*='_dialog_']:not(
     .pop-ui *,
     .dash-tab *,
     .dash-tabs *,
-    .dash-eq-all-dialog,
     .dash-detail-dialog
   )
   .field-cell:has(> .info-label > .field-label .required-mark) {
@@ -44559,8 +44462,7 @@ dialog[class*='_dialog_']:not(
       .pop-ui *,
       .dash-tab *,
       .dash-tabs *,
-      .dash-eq-all-dialog,
-      .dash-detail-dialog
+        .dash-detail-dialog
     )
     .field-cell:nth-child(n):nth-child(n):nth-child(n)
     button[role='combobox'][aria-required='true']:not(:disabled):has(> [class*='_placeholder_']) {
