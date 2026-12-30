@@ -256,7 +256,6 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     scanPlaceholder: 'Hãy quét nhãn gói nhỏ',
     title: 'Hãy quét lần lượt từng nhãn gói nhỏ',
     progress: (done: number, total: number) => `${String(done)} / ${String(total)}`,
-    leftIn: (source: string, qty: string) => `Còn trong ${source} ${qty}`,
     count: (count: number) => `${String(count)} gói nhỏ`,
     chip: (lot: string, scanned: boolean) => `${lot} ${scanned ? 'đã kiểm' : 'chưa kiểm'}`,
     scanned: 'Đã kiểm gói nhỏ',

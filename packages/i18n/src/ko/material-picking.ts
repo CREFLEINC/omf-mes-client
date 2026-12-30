@@ -251,7 +251,6 @@ export const materialPicking = {
     scanPlaceholder: '소포장 라벨을 스캔해 주세요',
     title: '소포장 라벨을 하나씩 스캔해 주세요',
     progress: (done: number, total: number) => `${String(done)} / ${String(total)}`,
-    leftIn: (source: string, qty: string) => `${source}에 남음 ${qty}`,
     count: (count: number) => `소포장 ${String(count)}개`,
     chip: (lot: string, scanned: boolean) => `${lot} ${scanned ? '확인함' : '확인 전'}`,
     scanned: '소포장을 확인했습니다',

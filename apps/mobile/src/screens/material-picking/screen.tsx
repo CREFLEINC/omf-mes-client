@@ -1902,23 +1902,6 @@ export const MaterialPickingScreen = () => {
             scanned={scannedBags}
             fixing={fixing}
             chosen={chosenBags}
-            uomOf={(uomId) => uomLabelOf(uoms.data, uomId)}
-            leftOf={(line) => {
-              const qty = line.lotRemainingQty;
-              if (qty === undefined) return null;
-
-              const uom = uomLabelOf(uoms.data, line.uomId);
-              const unit =
-                linePackages.get(line.pickingLineId) ??
-                stockPackages.get(line.itemId) ??
-                defaultPackageUnitOf(itemLabels.get(line.itemId)?.defaultPackage, (uomId) =>
-                  uomLabelOf(uoms.data, uomId),
-                );
-
-              return unit === null
-                ? t.pack.qty(formatPackQty(qty), uom)
-                : t.pack.packagesWithQty(packageText(qty, unit, uom), formatPackQty(qty), uom);
-            }}
             onChoose={(key) => {
               setChosenBags((prev) => {
                 const next = new Set(prev);
