@@ -1,7 +1,7 @@
 import { createApiClient } from '@omf-mes/api-client';
 import { act, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -122,16 +122,27 @@ const EnqueueScreen = () => {
   );
 };
 
+const AfterSignIn = ({ children }: { children: ReactNode }) => {
+  const { worker, signIn } = useWorkerSession();
+  useEffect(() => {
+    signIn({ workerNo: '900001', workerName: '작업자 1' });
+  }, [signIn]);
+
+  return worker === null ? null : children;
+};
+
 const Shell = ({
   children,
   path = '/inbound-receipt',
   send = () => Promise.resolve(),
   warehouseName = '합성 자재창고',
+  signedIn = true,
 }: {
   children: ReactNode;
   path?: string;
   send?: OutboxTransport;
   warehouseName?: string | null;
+  signedIn?: boolean;
 }) => (
   <QueryClientProvider client={new QueryClient()}>
     <ApiClientProvider
@@ -140,7 +151,13 @@ const Shell = ({
       <MemoryRouter initialEntries={[path]}>
         <OutboxProvider send={send}>
           <WorkerSessionProvider>
-            <AppLayout>{children}</AppLayout>
+            {signedIn ? (
+              <AfterSignIn>
+                <AppLayout>{children}</AppLayout>
+              </AfterSignIn>
+            ) : (
+              <AppLayout>{children}</AppLayout>
+            )}
           </WorkerSessionProvider>
         </OutboxProvider>
       </MemoryRouter>
@@ -522,53 +539,37 @@ describe('AppLayout', () => {
     expect(screen.queryByRole('button', { name: '이전 단계' })).toBeNull();
   });
 
-  it('사번 없이 작업 화면에 들어오면 앱바 아래에 알리고 사번 확인으로 가는 길을 둔다', async () => {
-    const user = userEvent.setup();
+  it.each(['/screens', '/inbound-receipt', '/putaway', '/settings'])(
+    '사번 없이 %s 에 들어오면 사번 입력 화면으로 바로 보낸다',
+    (path) => {
+      render(
+        <Shell path={path} signedIn={false}>
+          <Routes>
+            <Route path={path} element={<p>작업 화면</p>} />
+            <Route path="/" element={<p>사번 입력 화면</p>} />
+          </Routes>
+        </Shell>,
+      );
+
+      expect(screen.getByText('사번 입력 화면')).toBeInTheDocument();
+      expect(screen.queryByText('작업 화면')).toBeNull();
+    },
+  );
+
+  it.each(['/outbox', '/rejections'])('%s 는 사번 없이도 본다', (path) => {
     render(
-      <Shell path="/inbound-receipt">
+      <Shell path={path} signedIn={false}>
         <Routes>
-          <Route path="/inbound-receipt" element={<p>입하 화면</p>} />
-          <Route path="/" element={<p>사번 확인 화면</p>} />
+          <Route path={path} element={<p>보낼 기록</p>} />
+          <Route path="/" element={<p>사번 입력 화면</p>} />
         </Routes>
       </Shell>,
     );
 
-    expect(await screen.findByText('사번을 먼저 확인하세요')).toBeInTheDocument();
-    await user.click(screen.getByRole('link', { name: '사번 확인' }));
-    expect(await screen.findByText('사번 확인 화면')).toBeInTheDocument();
+    expect(screen.getByText('보낼 기록')).toBeInTheDocument();
   });
 
-  it.each(['/screens', '/putaway', '/settings', '/outbox', '/rejections'])(
-    '사번이 없으면 %s 에서도 사번 알림을 띄운다',
-    (path) => {
-      render(<Shell path={path}>본문 자리</Shell>);
-
-      expect(screen.getByText('사번을 먼저 확인하세요')).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: '사번 확인' })).toHaveAttribute('href', '/');
-    },
-  );
-
-  it('사번을 넣는 화면(/)에는 사번 알림을 띄우지 않는다', () => {
-    render(<Shell path="/">본문 자리</Shell>);
-
-    expect(screen.queryByText('사번을 먼저 확인하세요')).toBeNull();
-  });
-
-  it('사번을 넣으면 알림이 걷힌다', async () => {
-    const user = userEvent.setup();
-    render(
-      <Shell path="/screens">
-        <SignedInScreen />
-      </Shell>,
-    );
-    expect(screen.getByText('사번을 먼저 확인하세요')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: '사번 세우기' }));
-
-    expect(screen.queryByText('사번을 먼저 확인하세요')).toBeNull();
-  });
-
-  it('제목 줄 오른쪽 끝에 이 기기의 창고 코드를 사번 없이도 보인다', async () => {
+  it('제목 줄 오른쪽 끝에 이 기기의 창고 코드를 보인다', async () => {
     token.value = tokenFor(9001);
     render(<Shell path="/stock-transfer">본문 자리</Shell>);
 

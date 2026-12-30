@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useEffect, type ReactNode } from 'react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -138,14 +139,25 @@ const Screen = () => {
   );
 };
 
+const AfterSignIn = ({ children }: { children: ReactNode }) => {
+  const { worker, signIn } = useWorkerSession();
+  useEffect(() => {
+    signIn({ workerNo: '100028', workerName: '100028' });
+  }, [signIn]);
+
+  return worker === null ? null : children;
+};
+
 const mount = (path = '/putaway') => {
   const queryClient = createTestQueryClient();
   renderWithProviders(
     <MemoryRouter initialEntries={[path]}>
-      <AppLayout>
-        <WorkWarehouseWatch />
-        <Screen />
-      </AppLayout>
+      <AfterSignIn>
+        <AppLayout>
+          <WorkWarehouseWatch />
+          <Screen />
+        </AppLayout>
+      </AfterSignIn>
     </MemoryRouter>,
     { fetch, queryClient },
   );

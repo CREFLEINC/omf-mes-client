@@ -2,7 +2,7 @@ import { AppShell, Icon, IconButton, Topbar } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 
 import { exitApp, listenBackButton, runBackStep, useHasBackStep } from '../patterns/back-step';
 import { ConfirmDialog } from '../patterns/confirm-dialog';
@@ -34,6 +34,10 @@ const shell = messages.common.shell;
 const basis = messages.shellHome.workCount;
 
 const HOME_PATH = '/screens';
+
+const SIGN_IN_PATH = '/';
+
+const PATHS_WITHOUT_WORKER = [SIGN_IN_PATH, '/outbox', '/rejections'];
 
 const useGuardLink = () => {
   const navigate = useNavigate();
@@ -233,7 +237,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   const [noticeSlot, setNoticeSlot] = useState<HTMLDivElement | null>(null);
   const [scanDock, setScanDock] = useState<HTMLDivElement | null>(null);
   const { worker } = useWorkerSession();
-  const needsWorker = worker === null && pathname !== '/';
+  const needsWorker = worker === null && !PATHS_WITHOUT_WORKER.includes(pathname);
 
   return (
     <ScreenTitleProvider>
@@ -251,19 +255,11 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
           </>
         }
       >
-        <div ref={setNoticeSlot} className="screen-notices">
-          {needsWorker ? (
-            <div className="shell-notice" role="alert">
-              <Icon name="warning" size={20} />
-              <span className="shell-notice__text">{shell.noWorker}</span>
-              <Link to="/" className="screen-notice__action">
-                {shell.signIn}
-              </Link>
-            </div>
-          ) : null}
-        </div>
+        <div ref={setNoticeSlot} className="screen-notices" />
         <ScreenNoticeSlotProvider value={noticeSlot}>
-          <ScanDockProvider value={scanDock}>{children}</ScanDockProvider>
+          <ScanDockProvider value={scanDock}>
+            {needsWorker ? <Navigate to={SIGN_IN_PATH} replace /> : children}
+          </ScanDockProvider>
         </ScreenNoticeSlotProvider>
         <ConfirmDialog
           open={askExit}

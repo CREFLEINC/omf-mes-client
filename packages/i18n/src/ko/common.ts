@@ -74,8 +74,6 @@ export const common = {
     back: '이전 단계',
     refresh: '새로고침',
     backToScreen: (screen: string) => `${screen} 화면`,
-    noWorker: '사번을 먼저 확인하세요',
-    signIn: '사번 확인',
     changeWorker: '사용자 전환',
     terminalWarehouse: (warehouse: string) => `이 기기 창고 ${warehouse}`,
     warehouseSwitch: {
