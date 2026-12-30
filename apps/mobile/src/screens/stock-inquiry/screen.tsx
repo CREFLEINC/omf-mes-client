@@ -12,6 +12,7 @@ import {
 } from 'react';
 
 import { useBackStep } from '../../patterns/back-step';
+import { ListLoading } from '../../patterns/list-loading';
 import { StickyListHead } from '../../patterns/sticky-list-head';
 import { Button } from '../../patterns/button';
 import { EmptyList } from '../../patterns/empty-list';
@@ -184,7 +185,7 @@ const WarehouseLots = ({
         {title}
         {rows.length === 0 ? null : <span className="stock-inquiry__count">{rows.length}</span>}
       </h2>
-      {lots.isPending ? <p role="status">{t.lots.loading}</p> : null}
+      {lots.isPending ? <ListLoading label={t.lots.loading} /> : null}
       {lots.isError ? (
         <FailureBanner variant="error" title={failureText(lots.error, t.lots.loadFailed)} />
       ) : null}
@@ -397,7 +398,7 @@ export const StockInquiryScreen = () => {
       ) : null}
 
       {!showsList ? null : warehouse === undefined ? (
-        <p role="status">{t.warehouseLoading}</p>
+        <ListLoading label={t.warehouseLoading} rows={12} />
       ) : warehouse === null ? (
         <AlertBanner variant="warning" title={t.noWarehouse}>
           {t.noWarehouseHint}
@@ -432,7 +433,7 @@ export const StockInquiryScreen = () => {
               <AlertBanner variant="error" title={t.search.notFound(missed.code)} />
             ) : null}
             {items.isPending || (items.isSuccess && places.isPending) ? (
-              <p role="status">{t.items.loading}</p>
+              <ListLoading label={t.items.loading} rows={12} />
             ) : null}
             {items.isError ? (
               <FailureBanner

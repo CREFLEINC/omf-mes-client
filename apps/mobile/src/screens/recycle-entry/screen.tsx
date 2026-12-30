@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 
 import { Button } from '../../patterns/button';
 import { Card } from '../../patterns/card';
+import { ListLoading } from '../../patterns/list-loading';
 import { locationNameOrCode } from '../../patterns/location-label';
 import { useLocations } from '../../patterns/locations';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
@@ -211,7 +212,9 @@ export const RecycleEntryScreen = () => {
         <>
           <section className="recycle__section">
             <h2>{t.place.legend}</h2>
-            {warehouses.isPending ? <p role="status">{t.place.warehouseLoading}</p> : null}
+            {warehouses.isPending ? (
+              <ListLoading label={t.place.warehouseLoading} rows={2} />
+            ) : null}
             {warehouses.isError ? (
               <AlertBanner variant="error" title={t.place.warehouseLoadFailed} />
             ) : null}
@@ -239,7 +242,9 @@ export const RecycleEntryScreen = () => {
 
             {draft.warehouseId === null ? null : (
               <>
-                {locations.isPending ? <p role="status">{t.place.locationLoading}</p> : null}
+                {locations.isPending ? (
+                  <ListLoading label={t.place.locationLoading} rows={2} />
+                ) : null}
                 {locations.isError ? (
                   <AlertBanner variant="error" title={t.place.locationLoadFailed} />
                 ) : null}

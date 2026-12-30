@@ -9,6 +9,7 @@ import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { ChoiceRow } from '../../patterns/choice-row';
 import { useCodeValues } from '../../patterns/code-values';
 import { playErrorTone } from '../../patterns/error-tone';
+import { ListLoading } from '../../patterns/list-loading';
 import { signal } from '../../patterns/scan-feedback';
 import { locationNameOrCode } from '../../patterns/location-label';
 import { useLocationByCode, useLocations, type Location } from '../../patterns/locations';
@@ -301,7 +302,7 @@ const TemporaryTaskMode = () => {
           <FailureBanner variant="error" title={failureText(byCode.error, t.location.loadFailed)} />
         ) : null}
 
-        {locations.isPending ? <p role="status">{t.location.loading}</p> : null}
+        {locations.isPending ? <ListLoading label={t.location.loading} /> : null}
         {locations.isError ? (
           <FailureBanner
             variant="error"
@@ -345,7 +346,7 @@ const TemporaryTaskMode = () => {
 
       <section className="temporary__section">
         <h2 className="list-title">{t.reason.legend}</h2>
-        {reasons.isPending ? <p role="status">{t.reason.loading}</p> : null}
+        {reasons.isPending ? <ListLoading label={t.reason.loading} rows={2} /> : null}
         {reasons.isError ? <p className="temporary__note">{t.reason.loadFailed}</p> : null}
         {reasons.isSuccess && reasons.data.length === 0 ? (
           <AlertBanner variant="warning" title={t.reason.empty} />

@@ -2,6 +2,7 @@ import { messages } from '@omf-mes/i18n';
 
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
+import { ListLoading } from '../../patterns/list-loading';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { listLotNos, lotLabelOf } from '../../patterns/lot-short-no';
 import { useLotUnits, withLotUnit } from '../../patterns/lot-unit';
@@ -41,7 +42,7 @@ export const WaitingReturnList = ({
     ),
   );
 
-  if (warehouse !== null && waiting.isPending) return <p role="status">{t.findByWo.loading}</p>;
+  if (warehouse !== null && waiting.isPending) return <ListLoading label={t.findByWo.loading} />;
   if (waiting.data === undefined) {
     return (
       <FailureBanner

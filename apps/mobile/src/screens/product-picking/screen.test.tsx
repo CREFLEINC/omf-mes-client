@@ -1709,7 +1709,9 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
       release = resolve;
     });
     open();
-    expect(await screen.findByText(messages.productPicking.requests.loading)).toBeTruthy();
+    expect(
+      await screen.findByRole('status', { name: messages.productPicking.requests.loading }),
+    ).toBeTruthy();
     expect(screen.queryByText(messages.productPicking.requests.none)).toBeNull();
     release();
     expect(await screen.findByRole('button', { name: /SR-261118-001/ })).toBeTruthy();

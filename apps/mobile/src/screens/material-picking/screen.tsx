@@ -380,11 +380,6 @@ export const MaterialPickingScreen = () => {
   const byPackage = packageUnit !== null && entryUnit === PACKAGE_UNIT;
   const uoms = useUomCodes(foundLot !== null || targets.length > 0);
   const linePackages = useLinePackages(lines);
-  const stockPackages = useStockPackages(
-    order === null
-      ? []
-      : targets.map((each) => ({ itemId: each.itemId, warehouseId: order.warehouseId })),
-  );
   const itemLabels = useItemLabels([
     ...targets.map((each) => each.itemId),
     ...(foundLot === null || lotMatched ? [] : [foundLot.itemId]),
@@ -411,6 +406,11 @@ export const MaterialPickingScreen = () => {
     ...targets.flatMap((each) => placeIdsOf(each).slice(0, MAX_PLACE_LINES)),
     ...placesLeft.map((place) => place.locationId),
   ]);
+  const namesReady = ![...locationNames.values()].includes('');
+  const stockPackages = useStockPackages(
+    namesReady ? (order?.warehouseId ?? null) : null,
+    targets.map((each) => each.itemId),
+  );
   const lineStock = useLotStock(
     !itemLevel && lotMatched ? foundLot.lotId : null,
     !itemLevel && lotMatched && order !== null && line.locationId !== null

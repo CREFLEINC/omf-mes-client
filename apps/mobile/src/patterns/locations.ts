@@ -161,12 +161,17 @@ export const useLocationNames = (ids: readonly number[]): ReadonlyMap<number, st
     queries: locationIds.map((locationId) => ({
       queryKey: locationKeys.byId(locationId),
       queryFn: async () => (await runRequest(() => getLocation(client, locationId))).location,
+      notifyOnChangeProps: ['data', 'isLoading'],
     })),
     combine: (results) =>
       new Map(
-        results.flatMap(({ data }) =>
-          data === undefined ? [] : [[data.locationId, locationNameOrCode(data)] as const],
-        ),
+        results.flatMap(({ data, isLoading }, index) => {
+          const locationId = locationIds[index];
+          if (locationId === undefined) return [];
+          if (data !== undefined) return [[locationId, locationNameOrCode(data)] as const];
+
+          return isLoading ? [[locationId, ''] as const] : [];
+        }),
       ),
   });
 };

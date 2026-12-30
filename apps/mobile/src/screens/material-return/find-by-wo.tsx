@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { useBackStep } from '../../patterns/back-step';
 import { FitName } from '../../patterns/fit-name';
+import { ListLoading } from '../../patterns/list-loading';
 import { useLotUnits, withLotUnit } from '../../patterns/lot-unit';
 import { plantShortDateTime } from '../../patterns/plant-time';
 import { toApiError } from '../../patterns/request';
@@ -107,7 +108,7 @@ export const FindByWorkOrder = ({
               setQuery(event.target.value);
             }}
           />
-          {workOrders.isPending ? <p role="status">{t.findByWo.loading}</p> : null}
+          {workOrders.isPending ? <ListLoading label={t.findByWo.loading} /> : null}
           {workOrders.isError ? (
             <AlertBanner variant="error" title={t.findByWo.loadFailed} />
           ) : null}
@@ -158,7 +159,7 @@ export const FindByWorkOrder = ({
           {picked.finalized ? (
             <AlertBanner variant="info" title={t.findByWo.finalizedNote} />
           ) : null}
-          {lots.isPending ? <p role="status">{t.findByWo.loading}</p> : null}
+          {lots.isPending ? <ListLoading label={t.findByWo.loading} /> : null}
           {lots.isError ? <AlertBanner variant="error" title={t.findByWo.loadFailed} /> : null}
           {lots.data !== undefined && lotList.length === 0 ? (
             <p className="mreturn__note">{t.findByWo.emptyLots}</p>

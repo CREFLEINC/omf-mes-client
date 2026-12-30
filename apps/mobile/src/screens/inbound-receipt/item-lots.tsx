@@ -6,6 +6,7 @@ import { useId, useState } from 'react';
 import { Button } from '../../patterns/button';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { DialogNote } from '../../patterns/dialog-note';
+import { ListLoading } from '../../patterns/list-loading';
 import { isLongLotLabel, listLotNos } from '../../patterns/lot-short-no';
 import { packageUnitOf, qtyNumber, qtyText } from './lot-format';
 import { isReceiving, receivedLotsOf } from './receipt';
@@ -234,7 +235,7 @@ export const ItemLotsPending = ({
 }) => (
   <Dialog open onClose={onDismiss} title={t.lots.title} size="sm" className="item-sheet">
     {failure === null ? (
-      <p role="status">{t.lots.loading}</p>
+      <ListLoading label={t.lots.loading} rows={3} />
     ) : (
       <DialogNote tone="error" title={failure}>
         <Button variant="outlined" size="lg" onClick={onRetry}>

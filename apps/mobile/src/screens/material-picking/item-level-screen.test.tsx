@@ -609,6 +609,23 @@ describe('품목 단위 지시서 피킹', () => {
     expect(seen.filter((text) => text.includes(t.allIssued))).toEqual([]);
   });
 
+  it('위치 이름을 받기 전에 위치코드를 먼저 보이지 않는다', async () => {
+    mount({ items: [PIN] });
+    const open = await screen.findByRole('button', { name: t.orders.open('PK-7') });
+    const seen = new Set<string>();
+    const observer = new MutationObserver(() => {
+      document
+        .querySelectorAll('tbody .pick-table__place')
+        .forEach((cell) => seen.add(cell.textContent ?? ''));
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    await userEvent.click(open);
+    await within(await rowOf('PIN')).findByText('A1.1');
+    observer.disconnect();
+
+    expect([...seen].filter((name) => name !== '' && name !== 'A1.1')).toEqual([]);
+  });
+
   it('재고가 있는데 피킹하지 않은 자재가 있으면 출고 확정 때 한 번 확인한다', async () => {
     const { issues } = mount({
       items: [PIN, { itemId: 33, itemCode: 'TERMINAL', requestedQty: 5000, locationIds: [22] }],

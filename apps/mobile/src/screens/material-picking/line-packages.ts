@@ -1,5 +1,5 @@
 import { getLot } from '@omf-mes/api-client';
-import { useQueries } from '@tanstack/react-query';
+import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { findLot, lotKeys, type ScannedLot } from '../../patterns/lots';
@@ -36,36 +36,50 @@ export const useLinePackages = (lines: readonly PickingLine[]): Map<number, Pack
   return units;
 };
 
+const NO_PACKAGES: ReadonlyMap<number, PackageUnit> = new Map();
+
 export const useStockPackages = (
-  keys: readonly { itemId: number; warehouseId: number }[],
-): Map<number, PackageUnit> => {
+  warehouseId: number | null,
+  items: readonly number[],
+): ReadonlyMap<number, PackageUnit> => {
   const { client } = useApiClient();
-  const unique = [...new Map(keys.map((key) => [key.itemId, key])).values()];
+  const itemIds = [...new Set(items)];
 
-  return useQueries({
-    queries: unique.map(({ itemId, warehouseId }) => ({
-      queryKey: ['item-stock-package', itemId, warehouseId],
-      queryFn: async (): Promise<PackageUnit | null> => {
-        const stock = await runRequest(() =>
-          client.GET('/inventory/balances', {
-            params: { query: { itemId, warehouseId, groupBy: 'LOT', size: 1 } },
-          }),
-        );
-        const lotId = stock.items[0]?.lotId;
+  const packages = useQuery({
+    queryKey: ['item-stock-packages', warehouseId, itemIds],
+    enabled: warehouseId !== null && itemIds.length > 0,
+    queryFn: async (): Promise<ReadonlyMap<number, PackageUnit>> => {
+      if (warehouseId === null) return NO_PACKAGES;
 
-        return lotId === null || lotId === undefined
-          ? null
-          : packageUnitOf((await runRequest(() => getLot(client, lotId))).lot.package);
-      },
-      retry: false,
-    })),
-    combine: (results) =>
-      new Map(
-        results.flatMap((result, index) => {
-          const itemId = unique[index]?.itemId;
+      const stocks = await Promise.allSettled(
+        itemIds.map(async (itemId) => {
+          const { items: found } = await runRequest(() =>
+            client.GET('/inventory/balances', {
+              params: { query: { itemId, warehouseId, groupBy: 'LOT', size: 1 } },
+            }),
+          );
 
-          return itemId === undefined || !result.data ? [] : [[itemId, result.data] as const];
+          return { itemId, lotId: found[0]?.lotId ?? null };
         }),
-      ),
+      );
+      const units = await Promise.allSettled(
+        stocks.map(async (stock) => {
+          if (stock.status === 'rejected' || stock.value.lotId === null) return null;
+          const { itemId, lotId } = stock.value;
+          const unit = packageUnitOf((await runRequest(() => getLot(client, lotId))).lot.package);
+
+          return unit === null ? null : ([itemId, unit] as const);
+        }),
+      );
+
+      return new Map(
+        units.flatMap((unit) =>
+          unit.status === 'rejected' || unit.value === null ? [] : [unit.value],
+        ),
+      );
+    },
+    retry: false,
   });
+
+  return packages.data ?? NO_PACKAGES;
 };

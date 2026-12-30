@@ -8,6 +8,7 @@ import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { playErrorTone } from '../../patterns/error-tone';
 import { FailureBanner } from '../../patterns/failure-banner';
+import { ListLoading } from '../../patterns/list-loading';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { locationNameOrCode } from '../../patterns/location-label';
 import {
@@ -262,7 +263,7 @@ export const TransferArrival = ({
           : 'stock-transfer with-bottom-action-bar docked-pad-open'
       }
     >
-      {toZones.isPending ? <p role="status">{t.to.loading}</p> : null}
+      {toZones.isPending ? <ListLoading label={t.to.loading} rows={2} /> : null}
       {toZones.isError ? (
         <FailureBanner variant="error" title={failureText(toZones.error, t.to.loadFailed)} />
       ) : null}

@@ -9,6 +9,7 @@ import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
 import { playErrorTone } from '../../patterns/error-tone';
+import { ListLoading } from '../../patterns/list-loading';
 import { StickyListHead } from '../../patterns/sticky-list-head';
 import { ItemFilterButton, ItemSearch } from '../../patterns/item-filter';
 import { matchingItemsOf } from '../../patterns/matching-items';
@@ -584,7 +585,7 @@ export const PutawayScreen = () => {
           {workerId.data === null || workerId.data === undefined ? null : (
             <ScanZone field={listLotField} label={t.lotScan.label} prompt={d.lotScanPrompt} />
           )}
-          {workerId.isPending && worker !== null ? <p role="status">{t.worker.loading}</p> : null}
+          {workerId.isPending && worker !== null ? <ListLoading label={t.worker.loading} /> : null}
           {workerId.isError ? (
             <FailureBanner
               variant="error"
@@ -596,7 +597,7 @@ export const PutawayScreen = () => {
           ) : null}
 
           {tasks.isPending && workerId.isSuccess && workerId.data !== null ? (
-            <p role="status">{t.tasks.loading}</p>
+            <ListLoading label={t.tasks.loading} rows={3} />
           ) : null}
           {tasks.isError ? (
             <FailureBanner variant="error" title={failureText(tasks.error, t.tasks.loadFailed)} />
@@ -695,7 +696,7 @@ export const PutawayScreen = () => {
           {lookup?.kind === 'many' ? null : (
             <>
               {pendingLots.isPending && workerId.isSuccess && workerId.data !== null ? (
-                <p role="status">{d.lotsLoading}</p>
+                <ListLoading label={d.lotsLoading} rows={3} />
               ) : null}
               {pendingLots.isError ? (
                 <FailureBanner
@@ -850,7 +851,7 @@ export const PutawayScreen = () => {
               </span>
               {t.location.legend}
             </h2>
-            {locations.isPending ? <p role="status">{t.location.loading}</p> : null}
+            {locations.isPending ? <ListLoading label={t.location.loading} /> : null}
             {locations.isError ? (
               <FailureBanner
                 variant="error"

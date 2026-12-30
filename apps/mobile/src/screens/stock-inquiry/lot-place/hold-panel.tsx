@@ -6,6 +6,7 @@ import { useBackStep } from '../../../patterns/back-step';
 import { BottomActionBar } from '../../../patterns/bottom-action-bar';
 import { LOT_HOLD_REASON, useCodeValues } from '../../../patterns/code-values';
 import { FailureBanner } from '../../../patterns/failure-banner';
+import { ListLoading } from '../../../patterns/list-loading';
 import { useLoadFailure } from '../../../patterns/load-failure';
 import type { Lot } from '../../../patterns/lots';
 import { useOnlineStatus } from '../../../patterns/online-status';
@@ -118,7 +119,7 @@ export const HoldPanel = ({ lot, place, onClose }: HoldPanelProps) => {
       />
       <section className="lot-hold__section">
         <h2 className="lot-hold__title">{t.reasonLegend}</h2>
-        {codes.isPending ? <p role="status">{t.reasonsLoading}</p> : null}
+        {codes.isPending ? <ListLoading label={t.reasonsLoading} rows={2} /> : null}
         {codes.isError ? (
           <FailureBanner variant="error" title={failureText(codes.error, t.reasonsFailed)} />
         ) : null}

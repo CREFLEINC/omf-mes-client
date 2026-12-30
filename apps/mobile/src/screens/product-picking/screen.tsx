@@ -11,6 +11,7 @@ import { Button } from '../../patterns/button';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { playErrorTone } from '../../patterns/error-tone';
 import { EmptyList, RefreshBar } from '../../patterns/empty-list';
+import { ListLoading } from '../../patterns/list-loading';
 import { signal } from '../../patterns/scan-feedback';
 import { useScanQueue } from '../../patterns/scan-queue';
 import { ScanZone } from '../../patterns/scan-zone';
@@ -517,10 +518,14 @@ export const ProductPickingScreen = () => {
           {chosenId !== null && requests.isSuccess ? (
             <AlertBanner variant="warning" title={t.requests.dropped} />
           ) : null}
-          {requests.isPending ? <p role="status">{t.requests.loading}</p> : null}
+          {requests.isPending ? <ListLoading label={t.requests.loading} /> : null}
           {requests.isError ? <AlertBanner variant="error" title={t.requests.loadFailed} /> : null}
           {isEmpty ? (
-            <EmptyList text={requests.isFetching ? t.requests.loading : t.requests.none} />
+            requests.isFetching ? (
+              <ListLoading label={t.requests.loading} />
+            ) : (
+              <EmptyList text={t.requests.none} />
+            )
           ) : null}
           {(requests.data ?? []).length === 0 ? null : (
             <div className="list-box">

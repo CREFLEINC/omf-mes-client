@@ -9,6 +9,7 @@ import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { EmptyList, RefreshBar } from '../../patterns/empty-list';
 import { playErrorTone } from '../../patterns/error-tone';
 import { ItemPicker } from '../../patterns/item-picker';
+import { ListLoading } from '../../patterns/list-loading';
 import { lotLabelOf, shortLotNos } from '../../patterns/lot-short-no';
 import { useOnlineStatus } from '../../patterns/online-status';
 import { signal } from '../../patterns/scan-feedback';
@@ -636,12 +637,16 @@ export const PhysicalCountScreen = () => {
             {t.plan.legend}
             {open.length === 0 ? null : <span className="list-title__count">{open.length}</span>}
           </h2>
-          {counts.isPending ? <p role="status">{t.plan.loading}</p> : null}
+          {counts.isPending ? <ListLoading label={t.plan.loading} /> : null}
           {counts.isError ? (
             <FailureBanner variant="error" title={failureText(counts.error, t.plan.loadFailed)} />
           ) : null}
           {counts.isSuccess && open.length === 0 ? (
-            <EmptyList text={counts.isFetching ? t.plan.loading : t.plan.none} />
+            counts.isFetching ? (
+              <ListLoading label={t.plan.loading} />
+            ) : (
+              <EmptyList text={t.plan.none} />
+            )
           ) : null}
           {open.length === 0 ? null : (
             <div className="list-box">
@@ -814,7 +819,7 @@ export const PhysicalCountScreen = () => {
       {looking ||
       (at !== null && planned.isPending) ||
       (at === null && whole !== null && remaining.isPending) ? (
-        <p role="status">{t.location.loading}</p>
+        <ListLoading label={t.location.loading} />
       ) : null}
       {notice?.kind === 'lot-added' ? (
         <AlertBanner variant="warning" title={t.scan.lotAdded(notice.lotNo)} />
