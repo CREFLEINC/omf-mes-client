@@ -588,7 +588,7 @@
   gap: var(--space-2, 8px);
 }
 
-.putaway-lots__head > h3 {
+.putaway-lots__head > .putaway__list-title {
   flex: 1 1 auto;
   justify-content: flex-start;
 }

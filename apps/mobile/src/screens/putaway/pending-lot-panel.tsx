@@ -436,15 +436,12 @@ export const PendingLotPanel = ({
     return lineage?.at(-1) ?? alias ?? target.locationCode;
   };
   const placeLinesOf = (target: LocationCheck): string[] => [
-    placeNameOf(target),
-    ...(target.locationPath === undefined
-      ? []
-      : [
-          aliasedPathOf(
-            target.locationPath,
-            target.locationId === undefined ? undefined : lineageOf(target.locationId),
-          ),
-        ]),
+    target.locationPath === undefined
+      ? placeNameOf(target)
+      : aliasedPathOf(
+          target.locationPath,
+          target.locationId === undefined ? undefined : lineageOf(target.locationId),
+        ),
   ];
   const idleStatus: WorkStatus = { tone: 'idle', title: defective ? d.defective : d.normal };
   const statusOf = (): WorkStatus => {
