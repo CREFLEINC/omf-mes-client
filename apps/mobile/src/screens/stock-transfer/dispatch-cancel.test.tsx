@@ -43,7 +43,8 @@ vi.mock('../../patterns/device-token', async (importOriginal) => ({
 const WAREHOUSE_ID = 11;
 const TO_WAREHOUSE_ID = 12;
 const TRANSFER_NO = 'ST-20261226-0001';
-const RECEIVED = '받는 창고가 이미 받은 이동입니다. 받은 창고에서 다시 보내 주세요.';
+const RECEIVED =
+  '수령이 완료된 재고 이동은 취소할 수 없습니다. 재고를 되돌리려면 수령 창고에서 다시 이동 처리해 주세요.';
 
 type Answer = 'lostBeforeSaving' | 'lostAfterSaving' | 'changedByOther' | 'receivedMeanwhile';
 

@@ -104,11 +104,6 @@ const SentList = ({
   const warehouses = useWarehouses();
   const list = sent.data ?? [];
   const items = useItemLabels(list.flatMap((each) => each.lines.map((line) => line.itemId)));
-  const limits = [t.limits.received, t.limits.defect].map((text) => (
-    <p key={text} className="stock-transfer__limit">
-      <Words text={text} />
-    </p>
-  ));
 
   return (
     <section className="picking-out__section" aria-label={t.legend}>
@@ -193,7 +188,9 @@ const SentList = ({
               </tbody>
             </table>
           </div>
-          <div>{limits}</div>
+          <p className="stock-transfer__limit">
+            <Words text={t.limits.received} />
+          </p>
         </>
       )}
     </section>
