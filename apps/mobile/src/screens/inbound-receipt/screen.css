@@ -29,23 +29,24 @@
 }
 
 .receive .work-card__body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  flex-flow: row wrap;
   align-items: baseline;
   column-gap: var(--space-3, 12px);
   padding-block: var(--space-1, 4px);
 }
 
 .receive .work-card__head {
-  grid-column: 1 / -1;
+  flex: 1 0 100%;
 }
 
 .receive .work-card__name {
+  max-width: 100%;
   margin-block-end: 0;
 }
 
 .receive .work-card__total {
   gap: 4px;
+  margin-inline-start: auto;
   line-height: 24px;
 }
 
