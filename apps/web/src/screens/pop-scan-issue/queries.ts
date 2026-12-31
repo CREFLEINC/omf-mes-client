@@ -1,4 +1,4 @@
-import { readEveryPage } from '@omf-mes/api-client';
+import { readEveryPage, type components } from '@omf-mes/api-client';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -6,7 +6,13 @@ import { fetchCodeValueList } from '../../patterns/code-value-list';
 import { runRequest } from '../../patterns/request';
 import { issueRequestKeys } from '../pop-issue-requests/queries';
 import { printLabelKeys } from '../pop-label-print/label-list';
-import { packsOf, productionIssueTypeOf, type GoodsIssueCreate, type PickingDetail } from './model';
+import {
+  packsOf,
+  productionIssueTypeOf,
+  type GoodsIssueCreate,
+  type PickingDetail,
+  type Unit,
+} from './model';
 
 const PAGE_SIZE = 200;
 const PAGE_LIMIT = 5;
@@ -106,12 +112,34 @@ export const useProductionIssueType = () => {
   });
 };
 
+export type IssueStep = { idempotencyKey: string; units: Unit[] } & (
+  | { kind: 'cart'; body: components['schemas']['PickingCartIssue'] }
+  | { kind: 'pack'; body: GoodsIssueCreate }
+);
+
 export interface IssueAttempt {
   orderId: number;
-  idempotencyKey: string;
   workerNo: string;
-  body: GoodsIssueCreate;
+  steps: IssueStep[];
 }
+
+export interface IssueOutcome {
+  issuedUnits: Unit[];
+  issueNos: string[];
+  rest: IssueStep[];
+  error: unknown;
+}
+
+export const useReadCart = () => {
+  const { client } = useApiClient();
+
+  return (pickingCartId: number) =>
+    runRequest(() =>
+      client.GET('/logistics/picking-carts/{pickingCartId}', {
+        params: { path: { pickingCartId } },
+      }),
+    );
+};
 
 const useRefreshAfterWrite = () => {
   const queryClient = useQueryClient();
@@ -128,15 +156,46 @@ export const usePostIssue = () => {
   const { client } = useApiClient();
   const refresh = useRefreshAfterWrite();
 
+  const sendStep = async (step: IssueStep, workerNo: string): Promise<string[]> => {
+    const params = {
+      header: { 'Idempotency-Key': step.idempotencyKey, 'X-Worker-No': workerNo },
+    };
+
+    if (step.kind === 'cart') {
+      const { items } = await runRequest(() =>
+        client.POST('/logistics/picking-carts:issue', { params, body: step.body }),
+      );
+
+      return items.flatMap(({ goodsIssueNo }) => (goodsIssueNo === null ? [] : [goodsIssueNo]));
+    }
+
+    const { goodsIssue } = await runRequest(() =>
+      client.POST('/logistics/goods-issues', { params, body: step.body }),
+    );
+
+    return [goodsIssue.goodsIssueNo];
+  };
+
   return useMutation({
-    mutationFn: ({ idempotencyKey, workerNo, body }: IssueAttempt) =>
-      runRequest(() =>
-        client.POST('/logistics/goods-issues', {
-          params: { header: { 'Idempotency-Key': idempotencyKey, 'X-Worker-No': workerNo } },
-          body,
-        }),
-      ),
-    onSuccess: refresh,
+    mutationFn: async ({ workerNo, steps }: IssueAttempt): Promise<IssueOutcome> => {
+      const issuedUnits: Unit[] = [];
+      const issueNos: string[] = [];
+
+      for (const [index, step] of steps.entries()) {
+        try {
+          issueNos.push(...(await sendStep(step, workerNo)));
+          issuedUnits.push(...step.units);
+        } catch (error) {
+          return { issuedUnits, issueNos, rest: steps.slice(index), error };
+        }
+      }
+
+      return { issuedUnits, issueNos, rest: [], error: null };
+    },
+    onSuccess: ({ error }) => {
+      if (error === null) return refresh();
+      void refresh();
+    },
   });
 };
 

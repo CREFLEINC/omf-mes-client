@@ -16,8 +16,8 @@ import {
 import { PuButton, PuDialog, PuIcon, puCx } from '../../patterns/pop-uniform';
 import { lineTextOf, issueRequestRowOf } from '../pop-home/issue-requests';
 import { plantToday } from '../../patterns/plant-time';
-import { packNameOf, type Pack } from './model';
-import type { useScanIssue } from './use-scan-issue';
+import { packNameOf, type Unit } from './model';
+import { countTextOf, type useScanIssue } from './use-scan-issue';
 
 const t = messages.popScanIssue;
 const bags = messages.materialPicking.bags;
@@ -44,13 +44,28 @@ const orderColumns: PcColumn<OrderRow>[] = [
   pcMidColumn('checked', t.checked, 64, ({ done, total }) => <b>{bags.progress(done, total)}</b>),
 ];
 
+const nameOf = ({ cart, packs: [pack] }: Unit): string =>
+  cart !== null
+    ? t.cart(cart.cartNo)
+    : pack === undefined
+      ? stock.none
+      : (packNameOf(pack) ?? t.whole);
+
+const lotTextOf = ({ cart, packs }: Unit): string =>
+  cart === null
+    ? packs.map(({ lot }) => lot.lotNo).join(', ')
+    : messages.popLabelPrint.lotCount(new Set(packs.map(({ lot }) => lot.lotId)).size);
+
+const uncheckNameOf = (unit: Unit): string =>
+  t.uncheck(unit.cart === null ? lotTextOf(unit) : nameOf(unit));
+
 export const BeforePane = ({ work }: { work: Work }) => {
   const [isUncheckedOnly, setUncheckedOnly] = useState(false);
-  const { packs, scanned, checked, left, notice } = work;
+  const { units, scanned, checked, left, notice } = work;
 
-  const packColumns: PcColumn<Pack>[] = [
-    pcMidColumn('checked', t.checked, 52, (pack) =>
-      scanned.has(pack.key) ? (
+  const unitColumns: PcColumn<Unit>[] = [
+    pcMidColumn('checked', t.checked, 52, (unit) =>
+      scanned.has(unit.key) ? (
         <span className="psi-check-mark" role="img" aria-label={t.checked}>
           ✓
         </span>
@@ -64,20 +79,20 @@ export const BeforePane = ({ work }: { work: Work }) => {
       110,
       ({ line }) => line.itemSpec || stock.none,
     ),
-    pcMidColumn('pack', t.packs, 60, (pack) => packNameOf(pack) ?? t.whole),
+    pcMidColumn('pack', t.kind, 70, nameOf),
     pcQtyColumn('qty', labels.qty, 72, ({ qty }) => formatQty(qty)),
     pcMidColumn('uom', stock.columns.uom, 46, ({ line }) => work.uomOf(line.uomId)),
-    pcTextColumn('lotNo', labels.lotNo, 330, ({ lot }) => lot.lotNo),
-    pcMidColumn('uncheck', null, 52, (pack) =>
-      scanned.has(pack.key) ? (
+    pcTextColumn('lotNo', labels.lotNo, 330, lotTextOf),
+    pcMidColumn('uncheck', null, 52, (unit) =>
+      scanned.has(unit.key) ? (
         <button
           type="button"
           className="psi-icon-btn"
-          aria-label={t.uncheck(pack.lot.lotNo)}
+          aria-label={uncheckNameOf(unit)}
           title={t.uncheckShort}
           disabled={work.isBusy || work.isUnsettled}
           onClick={() => {
-            work.uncheck(pack.key);
+            work.uncheck(unit.key);
           }}
         >
           <PuIcon name="x" />
@@ -142,11 +157,11 @@ export const BeforePane = ({ work }: { work: Work }) => {
         <PcSection
           title={t.packs}
           head={
-            packs.length === 0 ? null : (
+            units.length === 0 ? null : (
               <>
-                <b className="psi-scan-count">{bags.progress(checked.length, packs.length)}</b>
+                <b className="psi-scan-count">{bags.progress(checked.length, units.length)}</b>
                 <span className="psi-scan-bar" aria-hidden="true">
-                  <span style={{ width: `${String((checked.length / packs.length) * 100)}%` }} />
+                  <span style={{ width: `${String((checked.length / units.length) * 100)}%` }} />
                 </span>
               </>
             )
@@ -169,7 +184,7 @@ export const BeforePane = ({ work }: { work: Work }) => {
                   ? t.retry
                   : checked.length === 0
                     ? bags.issueNone
-                    : bags.issue(checked.length)}
+                    : t.issue(countTextOf(checked))}
               </PcButton>
             </>
           }
@@ -177,25 +192,25 @@ export const BeforePane = ({ work }: { work: Work }) => {
           <PcGrid
             label={t.packs}
             storageKey="omf-mes:pop-pc:columns:scan-issue-packs"
-            columns={packColumns}
-            rows={isUncheckedOnly ? left : packs}
+            columns={unitColumns}
+            rows={isUncheckedOnly ? left : units}
             rowKey={({ key }) => key}
             isCurrent={({ key }) => key === work.cursor}
             isCursor
             revealKey={work.cursor}
             rowClass={({ key }) => puCx('is-fixed', scanned.has(key) && 'is-checked')}
             isLoading={false}
-            empty={packs.length === 0 ? t.packsEmpty : t.allChecked}
+            empty={units.length === 0 ? t.packsEmpty : t.allChecked}
           />
         </PcSection>
       </PcSplit>
       {work.isAsking ? (
         <PuDialog
-          title={t.partialTitle(left.length)}
+          title={t.partialTitle(countTextOf(left))}
           onClose={work.keepScanning}
           footer={
             <>
-              <PuButton onClick={work.confirm}>{t.issueOnly(checked.length)}</PuButton>
+              <PuButton onClick={work.confirm}>{t.issueOnly(countTextOf(checked))}</PuButton>
               <PuButton variant="primary" onClick={work.keepScanning}>
                 {t.keepScanning}
               </PuButton>
@@ -203,16 +218,16 @@ export const BeforePane = ({ work }: { work: Work }) => {
           }
         >
           <p className="pu-dialog-text">
-            {t.partialBody(checked.length)} {t.partialLeft}
+            {t.partialBody(countTextOf(checked))} {t.partialLeft}
           </p>
           <ul className="psi-scan-left">
-            {left.map((pack) => (
-              <li key={pack.key}>
+            {left.map((unit) => (
+              <li key={unit.key}>
                 {[
-                  pack.line.itemCode,
-                  pack.line.itemName,
-                  packNameOf(pack) ?? t.whole,
-                  `${formatQty(pack.qty)} ${work.uomOf(pack.line.uomId)}`,
+                  unit.line.itemCode,
+                  unit.line.itemName,
+                  nameOf(unit),
+                  `${formatQty(unit.qty)} ${work.uomOf(unit.line.uomId)}`,
                 ].join(' ')}
               </li>
             ))}

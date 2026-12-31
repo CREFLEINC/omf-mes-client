@@ -171,7 +171,7 @@ const CancelDetail = ({
     cancelText.effects.whole,
     t.backToBefore,
     t.keepLabel,
-    ...(issue.bundled === true ? [cancelText.effects.bundleLabel] : []),
+    ...(issue.bundled === true ? [t.bundleLabel] : []),
   ];
 
   useHoldWarehouse('running', cancel.isPending);

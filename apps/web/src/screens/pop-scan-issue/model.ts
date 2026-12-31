@@ -25,11 +25,41 @@ const isUnpicked = (code: string, detail: PickingDetail): boolean =>
     ({ lot }) => lot.lotNo === code,
   );
 
+export type PickedCart = Schemas['PickedLotCart'];
+
+export interface Unit {
+  key: string;
+  cart: PickedCart | null;
+  line: Pack['line'];
+  packs: Pack[];
+  qty: number;
+}
+
+export const unitsOf = (detail: PickingDetail): Unit[] => {
+  const units = new Map<string, Unit>();
+
+  for (const pack of packsOf(detail)) {
+    const cart = pack.lot.cart ?? null;
+    const key = cart === null ? pack.key : `cart-${String(cart.pickingCartId)}`;
+    const unit = units.get(key) ?? { key, cart, line: pack.line, packs: [], qty: 0 };
+
+    units.set(key, { ...unit, packs: [...unit.packs, pack], qty: unit.qty + pack.qty });
+  }
+
+  return [...units.values()];
+};
+
+export const countOf = (units: readonly Unit[]): { carts: number; packs: number } => {
+  const carts = units.filter(({ cart }) => cart !== null).length;
+
+  return { carts, packs: units.length - carts };
+};
+
 export const scannedOf = (scans: ScanSets, orderId: number): ReadonlySet<string> =>
   scans.get(orderId) ?? NONE;
 
-export const checkedPacksOf = (packs: readonly Pack[], scanned: ReadonlySet<string>): Pack[] =>
-  packs.filter((pack) => scanned.has(pack.key));
+export const checkedUnitsOf = (units: readonly Unit[], scanned: ReadonlySet<string>): Unit[] =>
+  units.filter((unit) => scanned.has(unit.key));
 
 export const packNameOf = ({ lot }: Pack): string | null => {
   const parent = lot.splitFromLot?.lotNo;
@@ -39,9 +69,19 @@ export const packNameOf = ({ lot }: Pack): string | null => {
   return lot.lotNo.startsWith(`${parent}-`) ? lot.lotNo.slice(parent.length + 1) : lot.lotNo;
 };
 
-type Hit = { kind: 'ok' | 'again'; orderId: number; packs: Pack[] };
+const CART_LABEL = 'OMF-CART';
 
-export type ScanFound = Hit | { kind: 'issued' | 'box' | 'other' | 'unpicked' | 'several' };
+export const cartIdOfLabel = (code: string): number | null => {
+  const [prefix, id] = code.split('|');
+  const cartId = Number(id);
+
+  return prefix === CART_LABEL && Number.isSafeInteger(cartId) && cartId > 0 ? cartId : null;
+};
+
+type Hit = { kind: 'ok' | 'again'; orderId: number; units: Unit[] };
+
+export type ScanFound =
+  Hit | { kind: 'issued' | 'box' | 'other' | 'unpicked' | 'several' | 'inCart' };
 
 export const findScanned = (
   code: string,
@@ -49,16 +89,38 @@ export const findScanned = (
   scans: ScanSets,
   chosenId: number | null,
 ): ScanFound => {
+  const cartId = cartIdOfLabel(code);
   const hits: Hit[] = [];
   let miss: ScanFound = { kind: 'other' };
 
   for (const detail of details) {
     const orderId = detail.pickingOrder.pickingOrderId;
-    const found = scanPickedLotOf(code, detail.lines, packsOf(detail), scannedOf(scans, orderId));
+    const units = unitsOf(detail);
+    const scanned = scannedOf(scans, orderId);
+
+    if (cartId !== null) {
+      const unit = units.find(({ cart }) => cart?.pickingCartId === cartId);
+
+      if (unit !== undefined)
+        hits.push({ kind: scanned.has(unit.key) ? 'again' : 'ok', orderId, units: [unit] });
+      continue;
+    }
+
+    const loose = units.filter(({ cart }) => cart === null);
+    const found = scanPickedLotOf(
+      code,
+      detail.lines,
+      loose.flatMap(({ packs }) => packs),
+      scanned,
+    );
 
     if (found.kind === 'ok' || found.kind === 'again') {
-      hits.push({ kind: found.kind, orderId, packs: found.bags });
-    } else if (isUnpicked(code, detail)) miss = { kind: 'unpicked' };
+      const keys = new Set(found.bags.map(({ key }) => key));
+
+      hits.push({ kind: found.kind, orderId, units: loose.filter(({ key }) => keys.has(key)) });
+    } else if (units.some(({ packs }) => packs.some(({ lot }) => lot.lotNo === code)))
+      miss = { kind: 'inCart' };
+    else if (isUnpicked(code, detail)) miss = { kind: 'unpicked' };
     else if (found.kind !== 'other') miss = { kind: found.kind };
   }
 
@@ -100,6 +162,21 @@ export const toIssueBody = (
       uomId: line.uomId,
       sourceLocationId: lot.locationId,
     })),
+  };
+};
+
+export const toCartIssueBody = (
+  carts: readonly PickedCart[],
+  businessDate: string,
+  now: Date,
+): Schemas['PickingCartIssue'] => {
+  const occurredAt = now.toISOString();
+
+  return {
+    pickingCartIds: carts.map(({ pickingCartId }) => pickingCartId),
+    issuedAt: occurredAt,
+    businessDate,
+    occurredAt,
   };
 };
 

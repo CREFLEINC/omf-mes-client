@@ -8,21 +8,37 @@ import { useHoldWarehouse } from '../../patterns/pop-warehouse-hold';
 import { toApiError } from '../../patterns/request';
 import { useUomCodes } from '../pop-stock-inquiry/queries';
 import {
-  checkedPacksOf,
+  cartIdOfLabel,
+  checkedUnitsOf,
+  countOf,
   findScanned,
   isOutcomeUnknown,
   packNameOf,
-  packsOf,
   refusalOf,
   scannedOf,
+  toCartIssueBody,
   toIssueBody,
-  type Pack,
+  unitsOf,
   type ScanSets,
+  type Unit,
 } from './model';
-import { usePostIssue, useProductionIssueType, useScanOrders, type IssueAttempt } from './queries';
+import {
+  usePostIssue,
+  useProductionIssueType,
+  useReadCart,
+  useScanOrders,
+  type IssueAttempt,
+  type IssueStep,
+} from './queries';
 
 const t = messages.popScanIssue;
 const bags = messages.materialPicking.bags;
+
+export const countTextOf = (units: readonly Unit[]): string => {
+  const { carts, packs } = countOf(units);
+
+  return t.count(carts, packs);
+};
 
 const NO_SCANS: ScanSets = new Map();
 
@@ -37,6 +53,7 @@ export const useScanIssue = (warehouseId: number, workerNo: string | null) => {
   const orders = useScanOrders(warehouseId);
   const issueType = useProductionIssueType();
   const post = usePostIssue();
+  const readCart = useReadCart();
   const uomOf = useUomCodes();
   const [scans, setScans] = useState(NO_SCANS);
   const latestScans = useRef(scans);
@@ -48,22 +65,23 @@ export const useScanIssue = (warehouseId: number, workerNo: string | null) => {
   const scanRound = useRef(0);
 
   const current = orders.open.find((each) => each.pickingOrder.pickingOrderId === chosenId);
-  const packs = current === undefined ? [] : packsOf(current);
+  const units = current === undefined ? [] : unitsOf(current);
   const scanned = scannedOf(scans, chosenId ?? 0);
-  const checked = checkedPacksOf(packs, scanned);
-  const left = packs.filter((pack) => !scanned.has(pack.key));
+  const checked = checkedUnitsOf(units, scanned);
+  const left = units.filter((unit) => !scanned.has(unit.key));
+  const needsIssueType = countOf(checked).packs > 0;
   const isBusy = post.isPending;
 
   useHoldWarehouse('running', isBusy || unsettled !== null);
 
   const rows = orders.open.map((detail) => {
-    const own = packsOf(detail);
+    const own = unitsOf(detail);
     const orderId = detail.pickingOrder.pickingOrderId;
 
     return {
       order: detail.pickingOrder,
       total: own.length,
-      done: checkedPacksOf(own, scannedOf(scans, orderId)).length,
+      done: checkedUnitsOf(own, scannedOf(scans, orderId)).length,
     };
   });
 
@@ -87,12 +105,26 @@ export const useScanIssue = (warehouseId: number, workerNo: string | null) => {
   const idleNotice: ScanNotice =
     issueType.isError || issueType.data === null ? { tone: 'bad', text: t.noIssueType } : READY;
 
-  const packTextOf = (pack: Pack): string =>
-    [
-      pack.line.itemName ?? pack.line.itemCode ?? '',
-      packNameOf(pack) ?? t.whole,
-      formatBaseQty(pack.qty, uomOf(pack.line.uomId)),
+  const unitTextOf = ({ cart, line, packs, qty }: Unit): string => {
+    const [pack] = packs;
+
+    return [
+      ...(cart === null ? [] : [t.cart(cart.cartNo)]),
+      line.itemName ?? line.itemCode ?? '',
+      ...(cart === null && pack !== undefined ? [packNameOf(pack) ?? t.whole] : []),
+      formatBaseQty(qty, uomOf(line.uomId)),
     ].join(' ');
+  };
+
+  const explainCart = async (cartId: number): Promise<string> => {
+    const { statusCode } = await readCart(cartId);
+
+    return statusCode === 'ISSUED'
+      ? t.cartIssued
+      : statusCode === 'VOIDED'
+        ? t.cartVoided
+        : t.cartOther;
+  };
 
   const scan = async (text: string): Promise<void> => {
     const code = text.trim();
@@ -117,8 +149,8 @@ export const useScanIssue = (warehouseId: number, workerNo: string | null) => {
     }
 
     if (found.kind === 'ok' || found.kind === 'again') {
-      const { kind, orderId, packs: hit } = found;
-      const what = hit.map(packTextOf).join(', ');
+      const { kind, orderId, units: hit } = found;
+      const what = hit.map(unitTextOf).join(', ');
 
       if (kind === 'ok') {
         changeScanned(orderId, (keys) => {
@@ -135,44 +167,53 @@ export const useScanIssue = (warehouseId: number, workerNo: string | null) => {
       return;
     }
 
+    const cartId = cartIdOfLabel(code);
+
+    if (cartId !== null) {
+      const reason = await explainCart(cartId).catch(() => t.cartLookupFailed);
+
+      if (scanRound.current === round) setNotice({ tone: 'bad', text: reason });
+      return;
+    }
+
     setNotice({
       tone: 'bad',
       text:
-        found.kind === 'unpicked' || found.kind === 'several' ? t[found.kind] : bags[found.kind],
+        found.kind === 'unpicked' || found.kind === 'several' || found.kind === 'inCart'
+          ? t[found.kind]
+          : bags[found.kind],
     });
   };
 
   const send = async (attempt: IssueAttempt): Promise<void> => {
     setAsking(false);
-    try {
-      const { goodsIssue } = await post.mutateAsync(attempt);
+    const { issuedUnits, issueNos, rest, error } = await post.mutateAsync(attempt);
+    const issued =
+      issuedUnits.length === 0 ? '' : t.issued(countTextOf(issuedUnits), issueNos.join(', '));
 
+    changeScanned(attempt.orderId, (keys) => {
+      issuedUnits.forEach(({ key }) => keys.delete(key));
+    });
+    if (error === null) {
       setUnsettled(null);
-      changeScanned(attempt.orderId, (keys) => {
-        keys.clear();
-      });
-      setNotice({
-        tone: 'ok',
-        text: t.issued(attempt.body.lines.length, goodsIssue.goodsIssueNo),
-      });
-    } catch (error) {
-      const apiError = toApiError(error);
-
-      if (isOutcomeUnknown(apiError)) {
-        setUnsettled(attempt);
-        setNotice({ tone: 'bad', text: t.unknown });
-        return;
-      }
-      setUnsettled(null);
-      setNotice({ tone: 'bad', text: t.failed(refusalOf(apiError) ?? t.failedReason) });
-      orders.refetch();
+      setNotice({ tone: 'ok', text: issued });
+      return;
     }
+
+    const apiError = toApiError(error);
+    const isUnknown = isOutcomeUnknown(apiError);
+    const failure = isUnknown ? t.unknown : t.failed(refusalOf(apiError) ?? t.failedReason);
+    const what = issued === '' ? '' : `${countTextOf(rest.flatMap(({ units: own }) => own))}: `;
+
+    setUnsettled(isUnknown ? { ...attempt, steps: rest } : null);
+    setNotice({ tone: 'bad', text: `${issued} ${what}${failure}`.trim() });
   };
 
   const canIssue =
     workerNo !== null &&
     !isBusy &&
-    (unsettled !== null || (current !== undefined && checked.length > 0 && issueType.data != null));
+    (unsettled !== null ||
+      (current !== undefined && checked.length > 0 && (!needsIssueType || issueType.data != null)));
 
   const confirm = (): void => {
     if (!canIssue) return;
@@ -180,13 +221,41 @@ export const useScanIssue = (warehouseId: number, workerNo: string | null) => {
       void send(unsettled);
       return;
     }
-    if (current === undefined || issueType.data == null) return;
-    void send({
-      orderId: current.pickingOrder.pickingOrderId,
-      idempotencyKey: createIdempotencyKey(),
-      workerNo,
-      body: toIssueBody(current, checked, issueType.data, plantToday(), new Date()),
-    });
+    if (current === undefined) return;
+
+    const now = new Date();
+    const carts = checked.filter(({ cart }) => cart !== null);
+    const loose = checked.filter(({ cart }) => cart === null);
+    const steps: IssueStep[] = [];
+
+    if (carts.length > 0) {
+      steps.push({
+        kind: 'cart',
+        idempotencyKey: createIdempotencyKey(),
+        units: carts,
+        body: toCartIssueBody(
+          carts.flatMap(({ cart }) => (cart === null ? [] : [cart])),
+          plantToday(),
+          now,
+        ),
+      });
+    }
+    if (loose.length > 0) {
+      if (issueType.data == null) return;
+      steps.push({
+        kind: 'pack',
+        idempotencyKey: createIdempotencyKey(),
+        units: loose,
+        body: toIssueBody(
+          current,
+          loose.flatMap(({ packs }) => packs),
+          issueType.data,
+          plantToday(),
+          now,
+        ),
+      });
+    }
+    void send({ orderId: current.pickingOrder.pickingOrderId, workerNo, steps });
   };
 
   return {
@@ -198,7 +267,7 @@ export const useScanIssue = (warehouseId: number, workerNo: string | null) => {
       setCursor(null);
     },
     cursor,
-    packs,
+    units,
     scanned,
     checked,
     left,

@@ -23,6 +23,19 @@ const lot = (lotId: number, lotNo: string, isSplit = true) => ({
   locationAliasName: null,
 });
 
+const inCart = (lotId: number, lotNo: string, pickingCartId: number) => ({
+  ...lot(lotId, lotNo),
+  cart: {
+    pickingCartId,
+    cartNo: pickingCartId - 1000,
+    qty: 25,
+    cartLoadQty: 25,
+    closed: false,
+    printable: true,
+    labelPrinted: true,
+  },
+});
+
 const orderOf = (pickingOrderId: number) => ({
   pickingOrderId,
   pickingOrderNo: `PK-${String(pickingOrderId)}`,
@@ -62,6 +75,7 @@ const setup = ({
 }: { replies?: (() => Response)[]; sharedLots?: object[] } = {}) => {
   const posts: { key: string | null; worker: string | null; body: Record<string, unknown> }[] = [];
   const cancels: { worker: string | null; body: unknown }[] = [];
+  const cartPosts: { key: string | null; ids: number[] }[] = [];
   const issuedLots = new Set<number>();
   let isCancelled = false;
   const details = () => [
@@ -144,6 +158,30 @@ const setup = ({
 
           return jsonResponse({ goodsIssue: ISSUE, lines: [] }, { status: 201 });
         }),
+        route('POST', '/logistics/picking-carts:issue', async (request) => {
+          const { pickingCartIds } = (await request.json()) as { pickingCartIds: number[] };
+
+          cartPosts.push({ key: request.headers.get('Idempotency-Key'), ids: pickingCartIds });
+          sharedLots.forEach((each) => {
+            const { lotId, cart } = each as Partial<ReturnType<typeof inCart>>;
+
+            if (
+              lotId !== undefined &&
+              cart !== undefined &&
+              pickingCartIds.includes(cart.pickingCartId)
+            )
+              issuedLots.add(lotId);
+          });
+
+          return jsonResponse({
+            items: pickingCartIds.map((id) => ({
+              pickingCartId: id,
+              goodsIssueNo: `GI-C${String(id)}`,
+            })),
+          });
+        }),
+        route('GET', '/logistics/picking-carts/1009', () => jsonResponse({ statusCode: 'ISSUED' })),
+        route('GET', '/logistics/picking-carts/1008', () => jsonResponse({ statusCode: 'VOIDED' })),
         route('GET', '/logistics/goods-issues', () => pageOf(isCancelled ? [] : [ISSUE])),
         route('GET', '/logistics/goods-issues/900/lines', () =>
           pageOf([{ goodsIssueLineId: 1, lotNo: 'BOX-S1', issueQty: 25, uomId: 9 }]),
@@ -161,7 +199,7 @@ const setup = ({
     },
   );
 
-  return { posts, cancels };
+  return { posts, cancels, cartPosts };
 };
 
 const start = async (options?: Parameters<typeof setup>[0]) => {
@@ -171,7 +209,7 @@ const start = async (options?: Parameters<typeof setup>[0]) => {
   await screen.findByText('PK-7');
   await screen.findByText('PK-8');
   const scan = async (code: string) => {
-    await user.type(screen.getByPlaceholderText(bags.scanPlaceholder), `${code}{Enter}`);
+    await user.type(screen.getByPlaceholderText(t.scanPlaceholder), `${code}{Enter}`);
   };
 
   return { ...calls, user, scan };
@@ -188,9 +226,11 @@ describe('소포장 스캔 출고', () => {
     expect(await screen.findAllByText(bags.progress(1, 3))).not.toHaveLength(0);
     await scan('BOX-S2');
     await scan('WHOLE');
-    await user.click(await screen.findByRole('button', { name: new RegExp(bags.issue(3)) }));
+    await user.click(
+      await screen.findByRole('button', { name: new RegExp(t.issue(t.count(0, 3))) }),
+    );
 
-    await screen.findByText(t.issued(3, 'GI-900'));
+    await screen.findByText(t.issued(t.count(0, 3), 'GI-900'));
     expect(posts).toHaveLength(1);
     expect(posts[0]?.worker).toBe('900028');
     expect(posts[0]?.body).toMatchObject({
@@ -211,11 +251,11 @@ describe('소포장 스캔 출고', () => {
 
     await scan('BOX-S1');
     await user.keyboard('{F9}');
-    const dialog = await screen.findByRole('dialog', { name: t.partialTitle(2) });
+    const dialog = await screen.findByRole('dialog', { name: t.partialTitle(t.count(0, 2)) });
 
     expect(posts).toHaveLength(0);
-    await user.click(within(dialog).getByRole('button', { name: t.issueOnly(1) }));
-    await screen.findByText(t.issued(1, 'GI-900'));
+    await user.click(within(dialog).getByRole('button', { name: t.issueOnly(t.count(0, 1)) }));
+    await screen.findByText(t.issued(t.count(0, 1), 'GI-900'));
     expect(lotIdsOf(posts[0]?.body ?? {})).toEqual([11]);
   });
 
@@ -262,7 +302,7 @@ describe('소포장 스캔 출고', () => {
     await user.keyboard('{F9}');
     await screen.findByText(t.unknown);
     await user.click(screen.getByRole('button', { name: new RegExp(t.retry) }));
-    await screen.findByText(t.issued(1, 'GI-900'));
+    await screen.findByText(t.issued(t.count(0, 1), 'GI-900'));
 
     expect(posts).toHaveLength(2);
     expect(posts[1]).toEqual(posts[0]);
@@ -277,7 +317,7 @@ describe('소포장 스캔 출고', () => {
     await user.keyboard('{F9}');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(t.failed(''));
-    expect(screen.getByRole('button', { name: new RegExp(bags.issue(1)) })).toBeEnabled();
+    expect(screen.getByRole('button', { name: new RegExp(t.issue(t.count(0, 1))) })).toBeEnabled();
   });
 
   it('출고 알림은 닫을 수 있고, 닫아도 출고는 그대로다', async () => {
@@ -286,10 +326,10 @@ describe('소포장 스캔 출고', () => {
     expect(screen.queryByRole('button', { name: messages.common.close })).toBeNull();
     await scan('BOX-S9');
     await user.keyboard('{F9}');
-    await screen.findByText(t.issued(1, 'GI-900'));
+    await screen.findByText(t.issued(t.count(0, 1), 'GI-900'));
     await user.click(screen.getByRole('button', { name: messages.common.close }));
 
-    expect(screen.queryByText(t.issued(1, 'GI-900'))).toBeNull();
+    expect(screen.queryByText(t.issued(t.count(0, 1), 'GI-900'))).toBeNull();
     expect(screen.getByText(t.ready)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: messages.common.close })).toBeNull();
     expect(cancels).toEqual([]);
@@ -300,7 +340,7 @@ describe('소포장 스캔 출고', () => {
 
     await scan('BOX-S9');
     await user.keyboard('{F9}');
-    await screen.findByText(t.issued(1, 'GI-900'));
+    await screen.findByText(t.issued(t.count(0, 1), 'GI-900'));
     await user.click(screen.getByRole('button', { name: t.states.after }));
     await user.click(await screen.findByText('GI-900'));
     await user.selectOptions(await screen.findByLabelText(cancelText.reasonLegend), 'qty');
@@ -315,5 +355,61 @@ describe('소포장 스캔 출고', () => {
     });
     expect(await screen.findByText(cancelText.none)).toBeInTheDocument();
     expect(screen.getByText(`${cancelText.done}. ${t.backToBefore}`)).toBeInTheDocument();
+  });
+
+  const CARTS = [
+    inCart(31, 'CART-LOT-1', 1001),
+    inCart(32, 'CART-LOT-2', 1001),
+    inCart(33, 'CART-LOT-3', 1002),
+  ];
+  const label = (cartId: number) => `OMF-CART|${String(cartId)}|PK-8|${String(cartId - 1000)}`;
+
+  it('대차는 라벨 한 번으로 확인하고 소포장과 나눠 출고한다', async () => {
+    const { cartPosts, posts, scan, user } = await start({ sharedLots: CARTS });
+
+    expect(await screen.findAllByText(bags.progress(0, 3))).toHaveLength(2);
+    await scan(label(1001));
+    expect(await screen.findAllByText(bags.progress(1, 3))).not.toHaveLength(0);
+    await scan('BOX-S9');
+    await user.keyboard('{F9}');
+    const dialog = await screen.findByRole('dialog', { name: t.partialTitle(t.count(1, 0)) });
+
+    await user.click(within(dialog).getByRole('button', { name: t.issueOnly(t.count(1, 1)) }));
+    await screen.findByText(t.issued(t.count(1, 1), 'GI-C1001, GI-900'));
+    expect(cartPosts.map(({ ids }) => ids)).toEqual([[1001]]);
+    expect(lotIdsOf(posts[0]?.body ?? {})).toEqual([21]);
+  });
+
+  it('소포장 출고만 실패하면 나간 대차는 다시 보내지 않는다', async () => {
+    const { cartPosts, posts, scan, user } = await start({
+      sharedLots: CARTS,
+      replies: [() => jsonResponse({}, { status: 503 })],
+    });
+
+    await scan(label(1001));
+    await scan(label(1002));
+    await scan('BOX-S9');
+    await user.keyboard('{F9}');
+    const alert = await screen.findByRole('alert');
+
+    expect(alert).toHaveTextContent(t.issued(t.count(2, 0), 'GI-C1001, GI-C1002'));
+    expect(alert).toHaveTextContent(t.unknown);
+    await user.click(screen.getByRole('button', { name: new RegExp(t.retry) }));
+    await screen.findByText(t.issued(t.count(0, 1), 'GI-900'));
+    expect(cartPosts).toHaveLength(1);
+    expect(posts).toHaveLength(2);
+    expect(posts[1]).toEqual(posts[0]);
+  });
+
+  it('대차에 담은 자재, 이미 나간 대차, 못 쓰는 라벨은 확인하지 않고 이유를 알린다', async () => {
+    const { scan } = await start({ sharedLots: CARTS });
+
+    await scan('CART-LOT-1');
+    expect(await screen.findByText(t.inCart)).toBeInTheDocument();
+    await scan(label(1009));
+    expect(await screen.findByText(t.cartIssued)).toBeInTheDocument();
+    await scan(label(1008));
+    expect(await screen.findByText(t.cartVoided)).toBeInTheDocument();
+    expect(screen.getAllByText(bags.progress(0, 3))).toHaveLength(2);
   });
 });

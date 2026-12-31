@@ -63,7 +63,7 @@ export const PcScanIssue = ({
             <PcSearchField
               key="scan"
               label={t.scan}
-              placeholder={messages.materialPicking.bags.scanPlaceholder}
+              placeholder={t.scanPlaceholder}
               value={code}
               isLocked={work.isBusy}
               onChange={setCode}
