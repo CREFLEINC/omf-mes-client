@@ -7,8 +7,10 @@ import type { ItemRow } from './item-rows';
 import {
   businessDateOf,
   isItemPickOf,
+  type PickPlace,
   type PickTarget,
   type PickingItem,
+  type PickingLine,
   type PickingOrder,
   type QueuedEntry,
   type QueuedPick,
@@ -33,7 +35,22 @@ export const isItemLevel = (order: PickingOrder | null): boolean => order?.itemL
 
 const targetIdOf = (itemId: number): number => -itemId;
 
-export const itemTargetsOf = (items: readonly PickingItem[]): PickTarget[] =>
+const pickedPlacesOf = (itemId: number, lines: readonly PickingLine[]): PickPlace[] =>
+  lines
+    .filter((line) => line.itemId === itemId)
+    .flatMap((line) => line.pickedLots ?? [])
+    .filter((lot) => lot.qty > 0)
+    .map(({ locationId, locationCode, locationAliasName, qty }) => ({
+      locationId,
+      locationCode,
+      locationAlias: locationAliasName,
+      qty,
+    }));
+
+export const itemTargetsOf = (
+  items: readonly PickingItem[],
+  lines: readonly PickingLine[],
+): PickTarget[] =>
   items
     .filter((item) => item.requestedQty > 0 || item.pickedQty > 0)
     .map((item) => ({
@@ -49,13 +66,14 @@ export const itemTargetsOf = (items: readonly PickingItem[]): PickTarget[] =>
       uomId: null,
       uomCode: item.uomCode,
       noStockQty: item.noStockQty ?? 0,
-      places: item.locations,
+      places:
+        item.pickedQty >= item.requestedQty ? pickedPlacesOf(item.itemId, lines) : item.locations,
     }));
 
-export const placeNamesOf = (items: readonly PickingItem[]): ReadonlyMap<number, string> =>
+export const placeNamesOf = (targets: readonly PickTarget[]): ReadonlyMap<number, string> =>
   new Map(
-    items.flatMap(({ locations }) =>
-      locations.flatMap((place) =>
+    targets.flatMap(({ places = [] }) =>
+      places.flatMap((place) =>
         place.locationAlias ? [[place.locationId, place.locationAlias] as const] : [],
       ),
     ),

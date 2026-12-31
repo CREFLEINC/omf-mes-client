@@ -238,7 +238,7 @@ export const MaterialPickingScreen = () => {
   const order = detail.data?.order ?? null;
   const lines = detail.data?.lines ?? [];
   const itemLevel = isItemLevel(order);
-  const targets: PickTarget[] = itemLevel ? itemTargetsOf(detail.data?.items ?? []) : lines;
+  const targets: PickTarget[] = itemLevel ? itemTargetsOf(detail.data?.items ?? [], lines) : lines;
   const line = targets.find((each) => each.pickingLineId === lineId) ?? null;
   const lineLocation = useLocation(line?.locationId ?? null);
   const lineLocationName =
@@ -348,7 +348,7 @@ export const MaterialPickingScreen = () => {
   const placesReady = itemLevel && lotMatched && lotPlaces.isSuccess && !lotPlaces.isFetching;
   const choosingPlace = placesReady && placesLeft.length > 1 && pickPlace === null;
   const lotWithoutStock = placesReady && placesLeft.length === 0;
-  const guideNames = placeNamesOf(detail.data?.items ?? []);
+  const guideNames = placeNamesOf(targets);
   const askedNames = useLocationNames(
     [
       ...targets.flatMap((each) => placeIdsOf(each).slice(0, MAX_PLACE_LINES)),
@@ -1015,9 +1015,10 @@ export const MaterialPickingScreen = () => {
       const latestLine = refreshed.data?.lines.find(
         (each) => each.pickingLineId === line.pickingLineId,
       );
-      const latestTarget = itemTargetsOf(refreshed.data?.items ?? []).find(
-        (each) => each.pickingLineId === line.pickingLineId,
-      );
+      const latestTarget = itemTargetsOf(
+        refreshed.data?.items ?? [],
+        refreshed.data?.lines ?? [],
+      ).find((each) => each.pickingLineId === line.pickingLineId);
       const lineChanged =
         latestLine === undefined ||
         latestLine.pickedQty !== line.pickedQty ||

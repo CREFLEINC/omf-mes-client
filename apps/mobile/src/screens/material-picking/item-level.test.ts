@@ -35,7 +35,7 @@ const NOW = new Date('2026-12-26T03:00:00Z');
 const draft = (itemId: number, lotNo: string, locationId: number, qty: string) =>
   toItemPickDraft(
     order,
-    itemTargetsOf([item(itemId)])[0]!,
+    itemTargetsOf([item(itemId)], [])[0]!,
     lotNo,
     locationId,
     qty,
@@ -46,7 +46,7 @@ const draft = (itemId: number, lotNo: string, locationId: number, qty: string) =
 
 describe('품목 단위 지시서', () => {
   it('재고 일부만 있는 품목은 한 라인에 남은 수량 전체와 재고 없는 수량을 함께 싣는다', () => {
-    const [row] = itemRowsOf(itemTargetsOf([item(31, { noStockQty: 300 })]), []);
+    const [row] = itemRowsOf(itemTargetsOf([item(31, { noStockQty: 300 })], []), []);
 
     expect(row).toMatchObject({
       state: 'open',
@@ -58,7 +58,7 @@ describe('품목 단위 지시서', () => {
   });
 
   it('재고 없는 수량은 남은 수량보다 크게 보이지 않는다', () => {
-    const targets = itemTargetsOf([item(31, { requestedQty: 100, noStockQty: 60 })]);
+    const targets = itemTargetsOf([item(31, { requestedQty: 100, noStockQty: 60 })], []);
 
     expect(itemRowsOf(targets, [{ pickingLineId: -31, pickedQty: 70 }])[0]).toMatchObject({
       remaining: 30,
@@ -68,11 +68,10 @@ describe('품목 단위 지시서', () => {
 
   it('요청도 피킹도 없는 품목은 빼고, 다 피킹한 품목은 완료로 아래에 둔다', () => {
     const rows = itemRowsOf(
-      itemTargetsOf([
-        item(1, { requestedQty: 0 }),
-        item(2, { pickedQty: 1200, locations: [] }),
-        item(3),
-      ]),
+      itemTargetsOf(
+        [item(1, { requestedQty: 0 }), item(2, { pickedQty: 1200, locations: [] }), item(3)],
+        [],
+      ),
       [],
     );
 
@@ -99,9 +98,9 @@ describe('품목 단위 지시서', () => {
     ];
     const picks = queuedItemPicksOf(entries, 7);
 
-    expect(queuedTotalsOf(itemTargetsOf([item(31, { pickedQty: 100 }), item(33)]), picks)).toEqual([
-      { pickingLineId: -31, pickedQty: 150 },
-    ]);
+    expect(
+      queuedTotalsOf(itemTargetsOf([item(31, { pickedQty: 100 }), item(33)], []), picks),
+    ).toEqual([{ pickingLineId: -31, pickedQty: 150 }]);
     expect(queuedItemPicksOf(entries, 8)).toEqual([]);
     expect(entries.every((entry) => isOfOrder(entry, 7))).toBe(true);
     expect(queuedPicksOf(entries, 7)).toEqual([]);
@@ -124,11 +123,14 @@ describe('품목 단위 지시서', () => {
 
   it('재고가 있는데 피킹하지 않은 수량만 확인 대상이다', () => {
     const rows = itemRowsOf(
-      itemTargetsOf([
-        item(1, { noStockQty: 300 }),
-        item(2, { requestedQty: 30, noStockQty: 30, locations: [] }),
-        item(3, { pickedQty: 1200 }),
-      ]),
+      itemTargetsOf(
+        [
+          item(1, { noStockQty: 300 }),
+          item(2, { requestedQty: 30, noStockQty: 30, locations: [] }),
+          item(3, { pickedQty: 1200 }),
+        ],
+        [],
+      ),
       [],
     );
 
@@ -141,14 +143,19 @@ describe('품목 단위 지시서', () => {
 describe('placeNamesOf', () => {
   it('별칭이 있는 위치만 담고, 별칭이 없는 위치는 이름을 따로 조회하게 남긴다', () => {
     const place = { locationCode: 'A2.1', qty: 1 };
-    const names = placeNamesOf([
-      item(2, {
-        locations: [
-          { ...place, locationId: 21, locationAlias: 'A-02-1' },
-          { ...place, locationId: 22, locationAlias: null },
+    const names = placeNamesOf(
+      itemTargetsOf(
+        [
+          item(2, {
+            locations: [
+              { ...place, locationId: 21, locationAlias: 'A-02-1' },
+              { ...place, locationId: 22, locationAlias: null },
+            ],
+          }),
         ],
-      }),
-    ]);
+        [],
+      ),
+    );
 
     expect([...names]).toEqual([[21, 'A-02-1']]);
   });
