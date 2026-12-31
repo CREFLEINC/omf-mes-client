@@ -14,22 +14,25 @@ export const ItemFilterButton = ({
   term,
   onTerm,
   iconOnly = false,
+  activeLabel,
 }: {
   term: string | null;
   onTerm: (term: string | null) => void;
   iconOnly?: boolean;
+  activeLabel?: string | undefined;
 }) => (
   <Button
     variant="outlined"
     size="sm"
     leadingIcon={iconOnly ? undefined : <Icon name="filter_list" size={18} />}
-    aria-label={iconOnly ? t.toggle : undefined}
+    aria-label={iconOnly ? [t.toggle, activeLabel].filter(Boolean).join(', ') : undefined}
     aria-expanded={term !== null}
     onClick={() => {
       onTerm(term === null ? '' : null);
     }}
   >
     {iconOnly ? <Icon name="filter_list" size={20} /> : t.toggle}
+    {activeLabel === undefined ? null : <strong>{activeLabel}</strong>}
   </Button>
 );
 
