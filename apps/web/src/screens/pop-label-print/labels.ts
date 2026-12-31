@@ -1,6 +1,7 @@
-import type { LabelStateCode, PrintLabelRow } from '@omf-mes/api-client';
+import type { LabelStateCode, PickingCart, PrintLabelRow } from '@omf-mes/api-client';
 
 import { compareBundles, type GoodsIssueBundle } from '../goods-issue-qr/bundles';
+import { compareCarts } from '../goods-issue-qr/carts';
 import { demandLinesOf, destinationLocationOf } from '../goods-issue-qr/label-parts';
 import {
   isRemainingParent,
@@ -16,7 +17,7 @@ import {
   type DirectRegistrationLot,
 } from '../pop-direct-lot-label/direct-lots';
 
-export const LABEL_KINDS = ['split', 'bundle', 'direct'] as const;
+export const LABEL_KINDS = ['split', 'cart', 'bundle', 'direct'] as const;
 export type LabelKind = (typeof LABEL_KINDS)[number];
 export type LabelOrder = 'newest' | 'oldest' | 'place';
 
@@ -40,6 +41,7 @@ export type PrintLabel = LabelCommon &
   (
     | { kind: 'split'; lot: SplitMaterialLot; splitNo: number; siblingLotIds: number[] }
     | { kind: 'bundle'; bundle: GoodsIssueBundle }
+    | { kind: 'cart'; cart: PickingCart }
     | { kind: 'direct'; lot: DirectRegistrationLot }
   );
 
@@ -97,6 +99,27 @@ export const toPrintLabel = (row: PrintLabelRow): PrintLabel => {
     };
   }
 
+  if (row.kind === 'CART') {
+    const { cart } = row;
+
+    return {
+      kind: 'cart',
+      key: `cart-${String(cart.pickingCartId)}`,
+      state: row.labelState,
+      cart,
+      item: cart.item,
+      qty: cart.qty,
+      uomCode: cart.uomCode,
+      isQtyChanged: false,
+      documentNo: cart.pickingOrderNo,
+      lines: demandLinesOf([cart.demandWorkOrders]),
+      ...placeOf(cart.destination),
+      at: cart.labelIssue?.lastIssuedAt ?? '',
+      issue: cart.labelIssue,
+      needsReason: cart.labelIssue !== null,
+    };
+  }
+
   const lot = row.direct;
 
   return {
@@ -142,6 +165,7 @@ export const printSourcesOf = (labels: readonly PrintLabel[]) => ({
   bundle: labels
     .flatMap((each) => (each.kind === 'bundle' ? [each.bundle] : []))
     .sort(compareBundles),
+  cart: labels.flatMap((each) => (each.kind === 'cart' ? [each.cart] : [])).sort(compareCarts),
   direct: labels.flatMap((each) => (each.kind === 'direct' ? [each.lot] : [])),
 });
 

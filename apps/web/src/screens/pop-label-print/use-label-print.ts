@@ -12,6 +12,7 @@ import { usePaused, usePcPage } from '../../patterns/pop-pc';
 import { puToast } from '../../patterns/pop-uniform';
 import { useHoldWarehouse } from '../../patterns/pop-warehouse-hold';
 import { useBundleLabelPrint } from '../goods-issue-qr/bundle-print';
+import { useCartLabelPrint } from '../goods-issue-qr/cart-print';
 import { toResultView } from '../goods-issue-qr/label-parts';
 import type { LabelPrintResult } from '../goods-issue-qr/label-print-run';
 import type { LabelState } from '../goods-issue-qr/split-lots';
@@ -47,6 +48,7 @@ const KIND_CODES = {
   split: 'SPLIT',
   bundle: 'BUNDLE',
   direct: 'DIRECT',
+  cart: 'CART',
 } as const satisfies Record<LabelKind, PrintLabelKindCode>;
 const SORT_CODES = { newest: 'NEWEST', oldest: 'OLDEST', place: 'PLACE' } as const satisfies Record<
   LabelOrder,
@@ -125,7 +127,11 @@ export const usePcLabelPrint = (initialKind: LabelKindChoice) => {
 
     if (counts === undefined) return null;
 
-    return each === 'all' ? counts.split + counts.bundle + counts.direct : counts[each];
+    const cart = counts.cart ?? 0;
+
+    if (each === 'all') return counts.split + cart + counts.bundle + counts.direct;
+
+    return each === 'cart' ? cart : counts[each];
   };
 
   const chosen = [...picks.values()].map(
@@ -136,9 +142,11 @@ export const usePcLabelPrint = (initialKind: LabelKindChoice) => {
   const printer = useLabelPrinter();
   const splitPrint = useSplitLabelPrint(workerNo);
   const bundlePrint = useBundleLabelPrint(workerNo);
+  const cartPrint = useCartLabelPrint(workerNo);
   const directPrint = useDirectLabelPrint(workerNo);
   const [progressBase, setProgressBase] = useState<{ done: number; total: number } | null>(null);
-  const runProgress = splitPrint.progress ?? bundlePrint.progress ?? directPrint.progress;
+  const runProgress =
+    splitPrint.progress ?? cartPrint.progress ?? bundlePrint.progress ?? directPrint.progress;
   const isBusy = progressBase !== null;
   useHoldWarehouse('running', isBusy);
   const canPrint = chosen.length > 0 && workerNo !== null && !isBusy && lookupCount === 0;
@@ -340,6 +348,7 @@ export const usePcLabelPrint = (initialKind: LabelKindChoice) => {
     const results: (LabelPrintResult & { lotId?: number; isRemainingSheet?: boolean })[] = [];
     const steps = [
       () => splitPrint.run(sources.split, options),
+      () => cartPrint.run(sources.cart, options),
       () => bundlePrint.run(sources.bundle, options),
       () => directPrint.run(sources.direct, options),
     ];

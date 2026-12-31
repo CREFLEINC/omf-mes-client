@@ -47,10 +47,23 @@ const ALL_WAREHOUSES = 'all';
 const orNone = (value: string): string => (value === '' ? stock.none : value);
 
 const numberOf = (label: PrintLabel): string =>
-  label.kind === 'bundle' ? t.lotCount(label.bundle.lots.length) : label.lot.lotNo;
+  label.kind === 'bundle'
+    ? t.lotCount(label.bundle.lots.length)
+    : label.kind === 'cart'
+      ? t.lotCount(label.cart.lots.length)
+      : label.lot.lotNo;
+
+const choiceNameOf = (label: PrintLabel): string =>
+  label.kind === 'bundle'
+    ? `${label.documentNo} ${label.item.itemCode}`
+    : label.kind === 'cart'
+      ? `${label.documentNo} ${t.cart(label.cart.cartNo)}`
+      : label.lot.lotNo;
 
 const kindNameOf = (label: PrintLabel) =>
-  label.kind !== 'split' ? (
+  label.kind === 'cart' ? (
+    t.cart(label.cart.cartNo)
+  ) : label.kind !== 'split' ? (
     t.rowKinds[label.kind]
   ) : isRemaining(label) ? (
     <span className="psi-warn">{issue.pc.remaining}</span>
@@ -71,6 +84,7 @@ const DOCUMENT_HEADERS: Record<LabelKindChoice, string> = {
   all: t.documentNo,
   split: issue.pc.issueNo,
   bundle: issue.pc.issueNo,
+  cart: t.pickingNo,
   direct: direct.pc.registrationNo,
 };
 
@@ -78,6 +92,7 @@ const WAREHOUSE_HEADERS: Record<LabelKindChoice, string> = {
   all: t.warehouse,
   split: issue.pc.destination,
   bundle: issue.pc.destination,
+  cart: issue.pc.destination,
   direct: t.warehouse,
 };
 
@@ -85,6 +100,7 @@ const LOCATION_HEADERS: Record<LabelKindChoice, string> = {
   all: t.location,
   split: issue.pc.destinationLocation,
   bundle: issue.pc.destinationLocation,
+  cart: issue.pc.destinationLocation,
   direct: t.location,
 };
 
@@ -139,10 +155,7 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
       allLabel: issue.pc.pickAll,
       isAllOn: work.isAllOn,
       onToggleAll: isPrinted ? null : work.togglePage,
-      labelOf: (label) =>
-        issue.table.choose(
-          label.kind === 'bundle' ? `${label.documentNo} ${label.item.itemCode}` : label.lot.lotNo,
-        ),
+      labelOf: (label) => issue.table.choose(choiceNameOf(label)),
       isOn: (label) => picks.has(label.key),
       isLocked: isBusy,
       onToggle: (label) => {
@@ -167,7 +180,7 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
       title: (label) => (label.isQtyChanged ? issue.table.qtyChanged : null),
     },
     pcMidColumn('uom', stock.columns.uom, 46, (label) => label.uomCode),
-    ...(kind === 'split' || kind === 'bundle'
+    ...(kind === 'split' || kind === 'bundle' || kind === 'cart'
       ? [pcTextColumn<PrintLabel>('line', issue.pc.line, 84, (label) => orNone(label.lines))]
       : []),
     pcTextColumn(
@@ -190,7 +203,7 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
       104,
       (label) => shortAt(labelTimeOf(label, isPrinted)),
     ),
-    pcTextColumn('number', t.number, kind === 'bundle' ? 90 : 340, numberOf),
+    pcTextColumn('number', t.number, kind === 'bundle' || kind === 'cart' ? 90 : 340, numberOf),
     pcTextColumn('documentNo', DOCUMENT_HEADERS[kind], 150, (label) => orNone(label.documentNo)),
   ];
 

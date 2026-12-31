@@ -255,7 +255,26 @@ export interface LocationLabelTargetPage {
   page: components['schemas']['PageMeta'];
 }
 
-export type PrintLabelKindCode = 'SPLIT' | 'BUNDLE' | 'DIRECT';
+export interface PickingCart {
+  pickingCartId: number;
+  cartNo: number;
+  pickingOrderId: number;
+  pickingOrderNo: string;
+  statusCode: 'READY' | 'ISSUED' | 'VOIDED';
+  closed: boolean;
+  printable: boolean;
+  item: components['schemas']['GoodsIssueBundle']['item'];
+  qty: number;
+  cartLoadQty: number;
+  uomCode: string;
+  lots: { lotId: number; lotNo: string; qty: number }[];
+  destination: components['schemas']['SplitMaterialLot']['destination'];
+  goodsIssueNo: string | null;
+  labelIssue: components['schemas']['SplitMaterialLot']['labelIssue'];
+  demandWorkOrders: components['schemas']['DemandWorkOrder'][];
+}
+
+export type PrintLabelKindCode = 'SPLIT' | 'BUNDLE' | 'DIRECT' | 'CART';
 
 export type PrintLabelRow = { labelState: LabelStateCode } & (
   | {
@@ -266,6 +285,7 @@ export type PrintLabelRow = { labelState: LabelStateCode } & (
     }
   | { kind: 'BUNDLE'; bundle: components['schemas']['GoodsIssueBundle'] }
   | { kind: 'DIRECT'; direct: DirectRegistrationLot }
+  | { kind: 'CART'; cart: PickingCart }
 );
 
 export interface PrintLabelQuery {
@@ -288,7 +308,7 @@ export interface PrintLabelQuery {
 export interface PrintLabelPage {
   items: PrintLabelRow[];
   page: components['schemas']['PageMeta'];
-  kindCounts: { split: number; bundle: number; direct: number };
+  kindCounts: { split: number; bundle: number; direct: number; cart?: number };
   otherStateTotal: number | null;
 }
 
