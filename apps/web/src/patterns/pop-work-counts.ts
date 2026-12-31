@@ -67,36 +67,18 @@ export const usePopTabCounts = (
       return data.summary.unprintedCount;
     },
   });
-  const split = useQuery({
+  const issueLabels = useQuery({
     ...common,
-    queryKey: [...popTabCountKeys.all, 'split-lot-label', plantId],
+    queryKey: [...popTabCountKeys.all, 'issue-label', plantId],
     enabled: can(POP_TAB_COUNT_PATHS.splitLotLabel) && plantId !== null,
     queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/logistics/split-material-lots', {
-          params: {
-            query: { plantId: plantId ?? 0, labelState: 'UNPRINTED', page: 1, size: 1 },
-          },
+      const { kindCounts } = await runRequest(() =>
+        client.GET('/logistics/print-labels', {
+          params: { query: { labelState: 'UNPRINTED', page: 1, size: 1 } },
           signal,
         }),
       );
-      return data.unprintedCount;
-    },
-  });
-  const bundle = useQuery({
-    ...common,
-    queryKey: [...popTabCountKeys.all, 'bundle-label', plantId],
-    enabled: can(POP_TAB_COUNT_PATHS.splitLotLabel) && plantId !== null,
-    queryFn: async ({ signal }) => {
-      const data = await runRequest(() =>
-        client.GET('/logistics/goods-issue-bundles', {
-          params: {
-            query: { plantId: plantId ?? 0, labelState: 'UNPRINTED', page: 1, size: 1 },
-          },
-          signal,
-        }),
-      );
-      return data.unprintedCount;
+      return kindCounts.split + kindCounts.bundle + (kindCounts.cart ?? 0);
     },
   });
   const directCount = useQuery({
@@ -124,12 +106,9 @@ export const usePopTabCounts = (
   const valueOf = (query: { isError: boolean; data: number | undefined }) =>
     query.isError ? undefined : query.data;
 
-  const splitCount = valueOf(split);
-
   return {
     [POP_TAB_COUNT_PATHS.materialLotLabel]: valueOf(material),
-    [POP_TAB_COUNT_PATHS.splitLotLabel]:
-      splitCount === undefined ? undefined : splitCount + (valueOf(bundle) ?? 0),
+    [POP_TAB_COUNT_PATHS.splitLotLabel]: valueOf(issueLabels),
     [POP_TAB_COUNT_PATHS.directLotLabel]: direct.isOn ? valueOf(directCount) : undefined,
   };
 };

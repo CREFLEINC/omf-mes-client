@@ -11,8 +11,7 @@ const { count } = messages.popChrome.remaining;
 
 const COUNTS: Record<string, object> = {
   '/logistics/material-lot-pairs': { summary: { unprintedCount: 26 } },
-  '/logistics/split-material-lots': { unprintedCount: 3 },
-  '/logistics/goods-issue-bundles': { unprintedCount: 2 },
+  '/logistics/print-labels': { kindCounts: { split: 3, bundle: 2, cart: 6, direct: 4 } },
   '/inventory/stock-direct-registration-lots': { unprintedCount: 4 },
 };
 
@@ -48,10 +47,10 @@ const setup = (screenCodes: string[]) => {
 };
 
 describe('라벨 출력 보기의 남은 작업 수', () => {
-  it('출고 LOT에는 소포장, 묶음, 직접 등록 라벨을 더해 붙이고 남은 작업이 없는 보기에는 붙이지 않는다', async () => {
+  it('출고 LOT에는 소포장, 묶음, 대차, 직접 등록 라벨을 더해 붙이고 남은 작업이 없는 보기에는 붙이지 않는다', async () => {
     setup(['P-01-01', 'P-01-02', 'P-06-03', 'P-06-01']);
 
-    expect(await screen.findByRole('button', { name: count(views.labels, 9) })).toBeEnabled();
+    expect(await screen.findByRole('button', { name: count(views.labels, 15) })).toBeEnabled();
     expect(screen.getByRole('button', { name: count(views.material, 26) })).toBeEnabled();
     expect(screen.getByRole('button', { name: views.location })).toBeEnabled();
   });
@@ -59,6 +58,6 @@ describe('라벨 출력 보기의 남은 작업 수', () => {
   it('쓸 수 없는 화면의 남은 작업은 더하지 않는다', async () => {
     setup(['P-01-01', 'P-01-02']);
 
-    expect(await screen.findByRole('button', { name: count(views.labels, 5) })).toBeEnabled();
+    expect(await screen.findByRole('button', { name: count(views.labels, 11) })).toBeEnabled();
   });
 });

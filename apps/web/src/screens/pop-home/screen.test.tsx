@@ -333,9 +333,14 @@ const setupWarehouse = (
             }),
         },
         {
-          match: (request) => new URL(request.url).pathname === '/logistics/split-material-lots',
+          match: (request) => new URL(request.url).pathname === '/logistics/print-labels',
           respond: () =>
-            jsonResponse({ items: [], page: { page: 1, size: 1, total: 21 }, unprintedCount: 21 }),
+            jsonResponse({
+              items: [],
+              page: { page: 1, size: 1, total: 21 },
+              kindCounts: { split: 21, bundle: 0, cart: 0, direct: 0 },
+              otherStateTotal: null,
+            }),
         },
         {
           match: (request) => new URL(request.url).pathname === '/logistics/picking-orders',
