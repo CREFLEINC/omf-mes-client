@@ -1,6 +1,7 @@
-import type { PrintLabelRow } from '@omf-mes/api-client';
+import type { PickingCart, PrintLabelRow } from '@omf-mes/api-client';
 
 import { jsonResponse } from '../../test/api-harness';
+import { cartQrContent } from '../goods-issue-qr/carts';
 import { isUnprinted, type SplitMaterialLot } from '../goods-issue-qr/split-lots';
 import { PRINT_FAILED, type DirectRegistrationLot } from '../pop-direct-lot-label/direct-lots';
 
@@ -23,14 +24,52 @@ export const directRow = (lot: DirectRegistrationLot): LotRow => ({
   direct: lot,
 });
 
-const lotOf = (row: LotRow) => (row.kind === 'SPLIT' ? row.split : row.direct);
+export const cartRow = (cart: Partial<PickingCart> = {}): LotRow => {
+  const labelIssue = cart.labelIssue ?? null;
+
+  return {
+    kind: 'CART',
+    labelState: labelIssue === null ? 'UNPRINTED' : 'PRINTED',
+    cart: {
+      pickingCartId: 1001,
+      cartNo: 1,
+      pickingOrderId: 61,
+      pickingOrderNo: 'PK-20261231-0001',
+      statusCode: 'READY',
+      closed: false,
+      printable: true,
+      item: { itemId: 5, itemCode: 'SYN-CART-01', itemName: 'SYN CART ITEM' },
+      qty: 18,
+      cartLoadQty: 18,
+      uomCode: 'EA',
+      lots: [
+        { lotId: 21, lotNo: 'SYN-CART-LOT-1', qty: 10 },
+        { lotId: 22, lotNo: 'SYN-CART-LOT-2', qty: 8 },
+      ],
+      destination: { warehouseCode: 'S530', locationCode: 'S530-A', systemRoleCode: null },
+      goodsIssueNo: null,
+      demandWorkOrders: [],
+      ...cart,
+      labelIssue,
+    },
+  };
+};
+
+const lotOf = (row: LotRow) =>
+  row.kind === 'SPLIT'
+    ? row.split
+    : row.kind === 'DIRECT'
+      ? row.direct
+      : { ...row.cart, lotNo: cartQrContent(row.cart) };
 
 const dateOf = (row: LotRow): string =>
   (row.labelState === 'PRINTED'
     ? (lotOf(row).labelIssue?.lastIssuedAt ?? '')
     : row.kind === 'SPLIT'
       ? row.split.splitAt
-      : row.direct.postedAt
+      : row.kind === 'DIRECT'
+        ? row.direct.postedAt
+        : ''
   ).slice(0, 10);
 
 export const printLabelStub = (

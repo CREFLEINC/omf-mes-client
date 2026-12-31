@@ -4,12 +4,13 @@ import { messages } from '@omf-mes/i18n';
 import { locationMarkerLabel } from '../../patterns/location-label';
 import { formatBaseQty } from '../../patterns/package-qty';
 import { demandLinesOf, destinationOf } from '../goods-issue-qr/label-parts';
-import { BundleLabelSheet, SplitLabelSheet } from '../goods-issue-qr/label-sheets';
+import { BundleLabelSheet, CartLabelSheet, SplitLabelSheet } from '../goods-issue-qr/label-sheets';
 import { placeNameOf } from '../pop-direct-lot-label/direct-lots';
 import { DirectLabelSheet } from '../pop-direct-lot-label/label-sheet';
 import { isRemaining, type PrintLabel } from './labels';
 
 const t = messages.goodsIssueQr;
+const print = messages.popLabelPrint;
 const direct = messages.popDirectLotLabel;
 const stock = messages.popStockInquiry;
 
@@ -35,13 +36,15 @@ const factsOf = (label: PrintLabel): Fact[] => {
     ];
   }
 
-  const source = label.kind === 'split' ? label.lot : label.bundle;
+  const source =
+    label.kind === 'split' ? label.lot : label.kind === 'cart' ? label.cart : label.bundle;
   const destination: Fact[] =
     source.destination === null ? [] : [[t.pc.destination, destinationOf(source.destination)]];
 
-  if (label.kind === 'bundle') {
+  if (label.kind !== 'split') {
     return [
-      [t.pc.issueNo, label.documentNo],
+      ...(label.kind === 'cart' ? [[print.kind, print.cart(label.cart.cartNo)] as const] : []),
+      [label.kind === 'cart' ? print.pickingNo : t.pc.issueNo, label.documentNo],
       ...workOrderFacts(source.demandWorkOrders),
       ...destination,
     ];
@@ -59,41 +62,48 @@ const factsOf = (label: PrintLabel): Fact[] => {
   ];
 };
 
-export const LabelDetail = ({ label }: { label: PrintLabel }) => (
-  <>
-    <figure className="psi-label-figure">
-      {label.kind === 'split' ? (
-        <SplitLabelSheet lot={label.lot} />
-      ) : label.kind === 'bundle' ? (
-        <BundleLabelSheet bundle={label.bundle} />
-      ) : (
-        <DirectLabelSheet lot={label.lot} />
-      )}
-    </figure>
-    <dl className="psi-facts">
-      <dt>{t.pc.item}</dt>
-      <dd>{`${label.item.itemCode} ${label.item.itemName}`}</dd>
-      <dt>{t.pc.qty}</dt>
-      <dd>{formatBaseQty(label.qty, label.uomCode)}</dd>
-      {factsOf(label).flatMap(([name, value]) => [
-        <dt key={`${name}-name`}>{name}</dt>,
-        <dd key={`${name}-value`}>{value}</dd>,
-      ])}
-      {label.kind === 'bundle' ? (
-        <>
-          <dt>{t.bundle.lots}</dt>
-          <dd>
-            <ul className="psi-lots" aria-label={t.bundle.lots}>
-              {label.bundle.lots.map((lot) => (
-                <li key={lot.lotId}>
-                  <span>{lot.lotNo}</span>
-                  <span>{formatBaseQty(lot.qty, label.uomCode)}</span>
-                </li>
-              ))}
-            </ul>
-          </dd>
-        </>
-      ) : null}
-    </dl>
-  </>
-);
+export const LabelDetail = ({ label }: { label: PrintLabel }) => {
+  const lots =
+    label.kind === 'bundle' ? label.bundle.lots : label.kind === 'cart' ? label.cart.lots : null;
+
+  return (
+    <>
+      <figure className="psi-label-figure">
+        {label.kind === 'split' ? (
+          <SplitLabelSheet lot={label.lot} />
+        ) : label.kind === 'bundle' ? (
+          <BundleLabelSheet bundle={label.bundle} />
+        ) : label.kind === 'cart' ? (
+          <CartLabelSheet cart={label.cart} />
+        ) : (
+          <DirectLabelSheet lot={label.lot} />
+        )}
+      </figure>
+      <dl className="psi-facts">
+        <dt>{t.pc.item}</dt>
+        <dd>{`${label.item.itemCode} ${label.item.itemName}`}</dd>
+        <dt>{t.pc.qty}</dt>
+        <dd>{formatBaseQty(label.qty, label.uomCode)}</dd>
+        {factsOf(label).flatMap(([name, value]) => [
+          <dt key={`${name}-name`}>{name}</dt>,
+          <dd key={`${name}-value`}>{value}</dd>,
+        ])}
+        {lots === null ? null : (
+          <>
+            <dt>{t.bundle.lots}</dt>
+            <dd>
+              <ul className="psi-lots" aria-label={t.bundle.lots}>
+                {lots.map((lot) => (
+                  <li key={lot.lotId}>
+                    <span>{lot.lotNo}</span>
+                    <span>{formatBaseQty(lot.qty, label.uomCode)}</span>
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </>
+        )}
+      </dl>
+    </>
+  );
+};

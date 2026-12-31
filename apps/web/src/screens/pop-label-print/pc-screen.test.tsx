@@ -9,7 +9,7 @@ import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/a
 import { PRINTED_ISSUE, splitLot } from '../goods-issue-qr/split-fixtures';
 import { directLot } from '../pop-direct-lot-label/direct-fixtures';
 import { weekPeriod } from '../pop-work-history/period';
-import { directRow, printLabelStub, splitRow } from './label-fixtures';
+import { cartRow, directRow, printLabelStub, splitRow } from './label-fixtures';
 import { PcLabelPrint } from './pc-screen';
 
 const t = messages.popLabelPrint;
@@ -131,6 +131,43 @@ const pickAll = async () => {
 };
 
 describe('PC 모드 라벨 출력', () => {
+  it('대차 라벨을 골라 대차 한 대에 한 장씩 발행한다', async () => {
+    const { issued } = setup({ labels: [cartRow(), cartRow({ pickingCartId: 1002, cartNo: 2 })] });
+    const user = userEvent.setup();
+
+    await user.click(
+      await screen.findByRole('checkbox', {
+        name: issue.table.choose(`PK-20261231-0001 ${t.cart(2)}`),
+      }),
+    );
+    await user.keyboard('{F9}');
+    await screen.findByText(t.printed(1));
+
+    expect(issued).toEqual([
+      expect.objectContaining({
+        documentTypeCode: 'GOODS_ISSUE_QR',
+        targets: [{ targetTypeCode: 'PICKING_CART', targetId: 1002 }],
+      }),
+    ]);
+  });
+
+  it('대차 라벨의 QR 을 스캔하면 그 대차를 고른다', async () => {
+    setup({ labels: [cartRow()] });
+    const user = userEvent.setup();
+    const box = await screen.findByRole('checkbox', {
+      name: issue.table.choose(`PK-20261231-0001 ${t.cart(1)}`),
+    });
+
+    await user.type(
+      screen.getByPlaceholderText(t.search),
+      'OMF-CART|1001|PK-20261231-0001|1{Enter}',
+    );
+
+    await waitFor(() => {
+      expect(box).toBeChecked();
+    });
+  });
+
   it('종류가 다른 라벨을 한 목록에서 골라 한 번에 발행한다', async () => {
     const { issued, calls } = setup();
     const user = await pickAll();

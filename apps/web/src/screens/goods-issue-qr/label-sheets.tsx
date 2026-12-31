@@ -1,4 +1,7 @@
+import type { PickingCart } from '@omf-mes/api-client';
+
 import { layoutBundleSheet } from '../../patterns/label/bundle-sheet';
+import { cartRasterizer, layoutCartSheet } from '../../patterns/label/cart-sheet';
 import { useLabelPaper } from '../../patterns/label/label-paper';
 import { canDrawHangul, rasterizeHangul } from '../../patterns/label/lot-label-tspl';
 import { sheetMeasure } from '../../patterns/label/sheet';
@@ -8,6 +11,7 @@ import { materialLotLabelFieldsOf } from '../../patterns/material-lot-label-prin
 import { terminalPrinterName } from '../../patterns/pop-printer-choice';
 import { LabelPreview } from '../pop-material-lot-label/label-preview';
 import { nextBundleSeq, toBundleFields, type GoodsIssueBundle } from './bundles';
+import { toCartFields } from './carts';
 import {
   nextIssueSeq,
   toIssueFields,
@@ -53,6 +57,22 @@ export const BundleLabelSheet = ({ bundle }: { bundle: GoodsIssueBundle }) => {
     <SheetPreview
       sheet={layoutBundleSheet(toBundleFields(bundle, nextBundleSeq(bundle)), paper ?? undefined)}
       label={`${bundle.goodsIssueNo} ${bundle.item.itemCode}`}
+      className="giq-label-svg giq-bundle-svg"
+    />
+  );
+};
+
+export const CartLabelSheet = ({ cart }: { cart: PickingCart }) => {
+  const paper = useLabelPaper(terminalPrinterName());
+
+  return (
+    <SheetPreview
+      sheet={layoutCartSheet(
+        toCartFields(cart),
+        paper ?? undefined,
+        sheetMeasure(cartRasterizer()),
+      )}
+      label={`${cart.pickingOrderNo} ${String(cart.cartNo)}`}
       className="giq-label-svg giq-bundle-svg"
     />
   );
