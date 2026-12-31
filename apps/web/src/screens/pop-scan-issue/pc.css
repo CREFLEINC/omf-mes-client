@@ -1,0 +1,87 @@
+.psi-cols.is-scan-issue {
+  grid-template-columns: 400px minmax(0, 1fr);
+}
+
+.psi-scan-result {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 48px;
+  margin: 0;
+  padding: 6px 16px;
+  border-radius: 6px;
+  background: var(--pu-info-bg);
+  color: var(--pu-info);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.psi-scan-result.is-ok {
+  background: var(--pu-ok-bg);
+  color: var(--pu-ok);
+}
+
+.psi-scan-result.is-warn {
+  background: var(--pu-warn-bg);
+  color: var(--pu-warn);
+}
+
+.psi-scan-result.is-bad {
+  background: var(--pu-bad-bg);
+  color: var(--pu-bad);
+}
+
+.psi-scan-result > .psi-icon-btn.psi-icon-btn {
+  width: 36px;
+  height: 36px;
+  margin-left: auto;
+  color: inherit;
+}
+
+.psi-scan-count {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.psi-scan-bar {
+  width: 160px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--pu-line-2);
+}
+
+.psi-scan-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--pu-ok);
+}
+
+.psi-grid tbody tr.is-checked > td,
+.psi-grid.has-cursor tbody tr.is-checked.is-checked[aria-current] > td {
+  background: var(--pu-ok-bg);
+}
+
+.psi-check-mark {
+  color: var(--pu-ok);
+  font-weight: 700;
+}
+
+.psi-scan-left {
+  max-height: 240px;
+  margin: 12px 0 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.psi-cancel-lots {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+}
+
+.psi-cancel-effects {
+  margin: 0;
+  padding-left: 18px;
+}

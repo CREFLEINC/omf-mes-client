@@ -4,6 +4,7 @@ export const popLabelPrint = {
   views: {
     material: 'Thùng',
     labels: 'LOT xuất kho',
+    scan: 'Quét xuất kho',
     location: 'Vị trí kho',
     tool: 'Khuôn/thiết bị',
     history: 'Lịch sử in',

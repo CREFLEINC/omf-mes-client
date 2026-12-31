@@ -22447,6 +22447,243 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/logistics/picking-carts/{pickingCartId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pickingCartId: number;
+      };
+      cookie?: never;
+    };
+    /**
+     * 피킹 대차 한 대
+     * @description 대차 라벨을 스캔했을 때 읽는다. 라벨 QR 은 OMF-CART|대차 id|피킹번호|대차 번호 이고 화면이 대차 id 로 이 조회를 부른다. 출고한 대차는 goodsIssueId 로 생산 창고 입고(POST /logistics/shopfloor-receipts)를 이어 간다. 못 쓰게 된 라벨도 오류 없이 statusCode VOIDED 와 이유를 준다. 단말은 자기 공장 것만 읽는다. 근거: 사용자 승인 2026-12-31(대차 라벨을 출고 전에 인쇄)
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          pickingCartId: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 대차 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PickingCart'];
+          };
+        };
+        /** @description 로그인이 필요하다 — 단말 토큰 · 사번 또는 세션 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 대상 없음 */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/logistics/picking-carts/{pickingCartId}:close': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pickingCartId: number;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 덜 찬 대차 마감
+     * @description 재고가 모자라 덜 찬 대차를 더 싣지 않기로 한다(PDA 「이대로 대차 마감」). 마감하면 라벨이 인쇄 목록에 나오고, 뒤에 집는 자재는 새 대차에 실린다. 이미 마감했거나 가득 찬 대차에 다시 불러도 그대로 성공한다. 근거: 사용자 승인 2026-12-31(대차 라벨을 출고 전에 인쇄)
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. 같은 키로 다시 보내면 새 전표를 만들지 않는다. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /**
+           * @description 귀속용 사번 — 이 쓰기를 「누가 한 일」로 기록할 것인가. 인증이 아니다. 현장 단말·모바일은 계정 로그인이 없어 서버가 행위자를 풀 근거가 이 헤더뿐이다. 없으면 서버가 거부한다. 값은 작업자 사번(전역 유일). 근거: 공유계약 D-5 · F-2 ⭐ 형식 — 실물은 «6자리 숫자»다(✓확정 2026-07-28 「POP 단말인증 설계검토」 §3.3 실측 — 다만 표본이 2건이다). ⛔ 그러나 «강제하지 않는다» — 786건 중 표본 2건만 확인했고, 강제했다가 다른 형식의 사번이 하나라도 있으면 그 사람이 단말을 아예 못 쓴다. 그래서 pattern 을 두지 않는다(A-9 등급 ⓑ — 화면이 «경고»하고 «확인은 눌리게» 한다 · P-CO-01 §5-2). 근거: omf-mes#367
+           * @example 100027
+           */
+          'X-Worker-No': components['parameters']['WorkerNo'];
+        };
+        path: {
+          pickingCartId: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 마감한 대차 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PickingCart'];
+          };
+        };
+        /** @description 로그인이 필요하다 — 단말 토큰 · 사번 또는 세션 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — M-01-08 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 대상 없음 */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description STATE_LOCKED — 이미 출고했거나 못 쓰게 된 대차 · 실은 자재가 없는 대차 */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ConflictResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/logistics/picking-carts:issue': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 대차 출고
+     * @description 스캔한 대차들을 한 번에 출고한다. 대차마다 묶음 출고(goodsIssue.bundled) 한 건을 만들고 전기까지 한다. 하나라도 낼 수 없으면 모두 취소된다. 대차에 실린 LOT 은 이 요청으로만 나간다 — POST /logistics/goods-issues 로 따로 내면 거절한다. 출고를 취소하면 피킹과 대차가 그대로 남아 같은 라벨로 다시 출고한다. 근거: 사용자 승인 2026-12-31(대차 라벨을 출고 전에 인쇄)
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. 같은 키로 다시 보내면 새 전표를 만들지 않는다. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /**
+           * @description 귀속용 사번 — 이 쓰기를 「누가 한 일」로 기록할 것인가. 인증이 아니다. 현장 단말·모바일은 계정 로그인이 없어 서버가 행위자를 풀 근거가 이 헤더뿐이다. 없으면 서버가 거부한다. 값은 작업자 사번(전역 유일). 근거: 공유계약 D-5 · F-2 ⭐ 형식 — 실물은 «6자리 숫자»다(✓확정 2026-07-28 「POP 단말인증 설계검토」 §3.3 실측 — 다만 표본이 2건이다). ⛔ 그러나 «강제하지 않는다» — 786건 중 표본 2건만 확인했고, 강제했다가 다른 형식의 사번이 하나라도 있으면 그 사람이 단말을 아예 못 쓴다. 그래서 pattern 을 두지 않는다(A-9 등급 ⓑ — 화면이 «경고»하고 «확인은 눌리게» 한다 · P-CO-01 §5-2). 근거: omf-mes#367
+           * @example 100027
+           */
+          'X-Worker-No': components['parameters']['WorkerNo'];
+        };
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['PickingCartIssue'];
+        };
+      };
+      responses: {
+        /** @description 출고한 대차 — 보낸 순서 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              items: components['schemas']['PickingCart'][];
+            };
+          };
+        };
+        /** @description 검증 실패 — 보류되거나 정상이 아닌 LOT 이 실려 있음(STATE_LOCKED) · 같은 대차를 두 번 보냄 · 없는 대차 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — 단말 토큰 · 사번 또는 세션 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — M-01-08 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description STATE_LOCKED — 이미 출고했거나 못 쓰게 된 대차 · 실은 자재가 없는 대차 */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ConflictResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/logistics/picking-orders': {
     parameters: {
       query?: never;
@@ -65821,6 +66058,146 @@ export interface components {
        */
       occurredAt: string;
     };
+    /** @description 피킹한 자재를 싣는 대차 한 대 — 라벨 한 장이고 출고 한 건이다. 근거: 사용자 승인 2026-12-31(대차 라벨을 출고 전에 인쇄) */
+    PickingCart: {
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      pickingCartId: number;
+      /**
+       * @description 피킹 지시 안의 대차 번호
+       * @example 2
+       */
+      cartNo: number;
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      pickingOrderId: number;
+      /** @example PK-20261231-0001 */
+      pickingOrderNo: string;
+      /**
+       * @description READY 출고 전 · ISSUED 출고함 · VOIDED 못 쓰는 라벨
+       * @example READY
+       * @enum {string}
+       */
+      statusCode: 'READY' | 'ISSUED' | 'VOIDED';
+      /**
+       * @description 못 쓰게 된 이유 — UNPICKED 라벨을 찍은 뒤 자재를 뺐다(남은 자재는 새 대차에 있다) · REQUEST_CLOSED 출고 요청이 닫혔다
+       * @enum {string|null}
+       */
+      voidReasonCode: 'UNPICKED' | 'REQUEST_CLOSED' | null;
+      /** @description 덜 찬 채로 마감했다 */
+      closed: boolean;
+      /** @description 라벨을 찍을 수 있다 — 가득 찼거나, 그 품목을 요청 수량만큼 다 집었거나, 마감했거나, 이미 한 번 찍었다 */
+      printable: boolean;
+      item: {
+        /** Format: int64 */
+        itemId: number;
+        itemCode: string;
+        itemName: string;
+        /**
+         * @description 품목 규격(ERP SPEC) — 없으면 null. 화면이 줄마다 품목을 따로 부르지 않게 한다(사용자 승인 2026-12-26)
+         * @example 0.5Tx120x80
+         */
+        itemSpec?: string | null;
+      };
+      /**
+       * @description 실은 수량 — lots 의 합
+       * @example 18
+       */
+      qty: number;
+      /**
+       * @description 한 대에 싣는 수량
+       * @example 18
+       */
+      cartLoadQty: number;
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      uomId: number;
+      /** @example EA */
+      uomCode: string;
+      /** @description 실은 LOT — 집은 순서. 못 쓰게 된 대차는 비어 있다 */
+      lots: {
+        /** Format: int64 */
+        lotId: number;
+        lotNo: string;
+        qty: number;
+      }[];
+      /** @description 출고 창고 */
+      sourceWarehouse: {
+        /** Format: int64 */
+        warehouseId: number;
+        warehouseCode: string;
+        warehouseName: string;
+      };
+      /** @description 도착 위치. 요청에 도착 위치가 없으면 null */
+      destination: {
+        warehouseCode: string;
+        locationCode: string;
+        /**
+         * @description 도착 위치가 서버가 만든 자리면 그 역할 — 적치 대기(PUTAWAY_STAGING) · 창고 전체(WAREHOUSE_WHOLE). 사람이 만든 위치는 null. 화면은 위치 코드 대신 역할 이름을 보인다(omf-all-around#485)
+         * @enum {string|null}
+         */
+        systemRoleCode: 'PUTAWAY_STAGING' | 'WAREHOUSE_WHOLE' | null;
+      } | null;
+      /**
+       * Format: int64
+       * @description 이 대차를 내보낸 출고
+       */
+      goodsIssueId: number | null;
+      goodsIssueNo: string | null;
+      /** @description 대차 라벨(GOODS_ISSUE_QR · PICKING_CART) 발행 요약 — 없으면 한 번도 안 찍음 */
+      labelIssue: {
+        issueCount: number;
+        lastIssueSeq: number;
+        /** @description PENDING·SUCCEEDED·FAILED */
+        lastPrintOutcomeCode: string | null;
+        /** Format: date-time */
+        lastIssuedAt: string;
+      } | null;
+      /** @description 이 대차의 자재를 쓸 W/O */
+      demandWorkOrders: components['schemas']['DemandWorkOrder'][];
+    };
+    PickingCartIssue: {
+      /**
+       * @example [
+       *       1001,
+       *       1002
+       *     ]
+       */
+      pickingCartIds: number[];
+      /** Format: date-time */
+      issuedAt: string;
+      /** Format: date */
+      businessDate: string;
+      /** Format: date-time */
+      occurredAt: string;
+    };
+    /** @description 집은 LOT 이 실린 대차 — 뜻은 PickingCart 와 같다 */
+    PickedLotCart: {
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      pickingCartId: number;
+      /** @example 2 */
+      cartNo: number;
+      /**
+       * @description 그 대차에 실린 수량 합
+       * @example 7
+       */
+      qty: number;
+      /** @example 18 */
+      cartLoadQty: number;
+      closed: boolean;
+      printable: boolean;
+      /** @description 라벨을 찍었다(실패한 인쇄는 빼고) */
+      labelPrinted: boolean;
+    };
     /** @description 피킹 라인이 집은 LOT 하나 — 피킹 때 나눈 봉지, 또는 나누지 않고 그대로 집힌 라인 LOT. 근거: 사용자 결정 2026-12-21(피킹 때 봉지 분할) */
     PickedLot: {
       /**
@@ -65836,7 +66213,7 @@ export interface components {
        */
       qty: number;
       /**
-       * @description 그중 전기된 미취소 출고 양. qty − issuedQty > 0 이면 아직 낼 LOT 이다
+       * @description 그중 전기된 미취소 출고 양(PickingLine.issuedQty 와 같은 기준). qty − issuedQty > 0 이면 아직 낼 LOT 이다
        * @example 0
        */
       issuedQty: number;
@@ -65851,6 +66228,8 @@ export interface components {
       /** @example A-01-03 */
       locationCode: string;
       locationAliasName: string | null;
+      /** @description 이 LOT 이 실린 대차. 대차로 나르는 자재가 아니면 null */
+      cart?: components['schemas']['PickedLotCart'] | null;
     };
     /** @description 라인 하나를 피킹한다. 건별로 저장하고 마지막에 출고를 확정한다 — 중간에 통신이 끊겨도 이미 피킹한 건은 남는다. 보류 중인 LOT 이면 400 으로 막는다. 근거: M-01-08 §5-8 · 공유계약 C-3 */
     PickingLinePick: {

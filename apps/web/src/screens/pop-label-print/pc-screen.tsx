@@ -1,5 +1,6 @@
 import { messages } from '@omf-mes/i18n';
 import { useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
 
 import { formatQty } from '../../patterns/package-qty';
 import {
@@ -23,6 +24,7 @@ import {
   type PcColumn,
   PcSplit,
 } from '../../patterns/pop-pc';
+import { LABEL_HUB_PATHS, SCAN_ISSUE_SEARCH } from '../../patterns/pop-label-hub';
 import { PopTopPrinter } from '../../patterns/pop-top-status';
 import { PuIcon, PuScreen } from '../../patterns/pop-uniform';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
@@ -106,6 +108,7 @@ const LOCATION_HEADERS: Record<LabelKindChoice, string> = {
 
 export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindChoice }) => {
   const work = usePcLabelPrint(initialKind);
+  const navigate = useNavigate();
   const { rows, page, kind, kindChoices, isPrinted, isBusy, picks, chosen, cursor, order } = work;
   const searchRef = useRef<HTMLInputElement>(null);
   const [isReasonOpen, setReasonOpen] = useState(false);
@@ -313,9 +316,21 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
                     {work.searchError}
                   </span>
                 ) : work.printedNote === null ? null : (
-                  <span className="psi-note" role="status" title={work.printedNote}>
-                    {work.printedNote}
-                  </span>
+                  <>
+                    <span className="psi-note" role="status" title={work.printedNote}>
+                      {work.printedNote}
+                    </span>
+                    {work.isWarehouseTerminal && work.hasPrintedPacks ? (
+                      <PcButton
+                        disabled={isBusy}
+                        onClick={() => {
+                          void navigate(`${LABEL_HUB_PATHS.issue}${SCAN_ISSUE_SEARCH}`);
+                        }}
+                      >
+                        {messages.popScanIssue.open}
+                      </PcButton>
+                    ) : null}
+                  </>
                 )}
               </>
             }

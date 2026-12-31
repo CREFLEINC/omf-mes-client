@@ -4,6 +4,7 @@ export const popLabelPrint = {
   views: {
     material: '박스',
     labels: '출고 LOT',
+    scan: '스캔 출고',
     location: '적재 위치',
     tool: '금형/설비',
     history: '발행 이력',

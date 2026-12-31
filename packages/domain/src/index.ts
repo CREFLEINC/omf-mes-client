@@ -11,5 +11,12 @@ export {
   materialUnitOf,
   type MaterialUnit,
 } from './material-unit';
+export {
+  openPickedLotsOf,
+  pickedLotKeyOf,
+  scanPickedLotOf,
+  type OpenPickedLot,
+  type PickedLotScan,
+} from './picked-lots';
 export { PLANT_TIME_ZONE, plantPartsAt, plantToday, type PlantDateTimeParts } from './plant-time';
 export { formatQty, roundQty, splitByUnit } from './quantity';
