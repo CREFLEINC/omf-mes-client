@@ -104,6 +104,7 @@ interface Options {
   elsewhereFail?: boolean;
   lotRow?: Record<string, unknown>;
   placesFail?: boolean;
+  alsoAt?: ReturnType<typeof placeOfLot>[];
   asked?: string[];
 }
 
@@ -180,7 +181,11 @@ const routes = (options: Options = {}): StubRoute[] => [
       const lotId = params.get('lotId');
 
       if (lotId !== null) {
-        return jsonResponse({ items: [placeOfLot(Number(lotId))], page: page(1), summary: {} });
+        return jsonResponse({
+          items: [placeOfLot(Number(lotId)), ...(options.alsoAt ?? [])],
+          page: page(1),
+          summary: {},
+        });
       }
 
       if (params.get('groupBy') === 'ITEM') {
@@ -394,6 +399,16 @@ describe('재고 조회', () => {
     user.type(screen.getByLabelText('LOT 또는 위치 라벨 스캔'), `${value}{Enter}`);
 
   const sameItem = () => screen.findByRole('region', { name: '같은 품목 LOT' });
+
+  it('여러 창고에 있는 LOT 은 이 기기 창고의 줄에도 창고 코드를 붙인다', async () => {
+    const user = userEvent.setup();
+    mount({ alsoAt: [Object.assign(placeOfLot(902), { warehouseId: 31, locationId: 990 })] });
+
+    await scan(user, 'LOT-B-2');
+
+    expect(await screen.findByText('WH21')).toBeInTheDocument();
+    expect(await screen.findByText('WH31')).toBeInTheDocument();
+  });
 
   it('LOT 라벨을 스캔하면 보관 위치를 먼저 보이고, 이 창고의 같은 품목 LOT 에 그 줄을 표시한다', async () => {
     const user = userEvent.setup();

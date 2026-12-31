@@ -1,3 +1,7 @@
+.picking-out[data-checking='true'] :is(.work-card, .bottom-action-bar) {
+  pointer-events: none;
+}
+
 .picking-out {
   display: flex;
   flex-direction: column;
@@ -981,6 +985,12 @@
 .pick-cancel__note {
   font-size: 13px;
   line-height: 18px;
+}
+
+.pick-cancel__lot > small {
+  margin-left: var(--space-2);
+  color: var(--on-surface-muted);
+  font: var(--type-body-sm);
 }
 
 .pick-cancel__lot {

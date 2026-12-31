@@ -633,8 +633,8 @@ export const MaterialIssueScreen = () => {
           <ScanPostPanel />
         ) : (
           <IssueCancelPanel
-            onRepick={(pickingOrderId) => {
-              void navigate('/material-picking', { state: { pickingOrderId } });
+            onRepick={(pickingOrderId, itemCodes) => {
+              void navigate('/material-picking', { state: { pickingOrderId, itemCodes } });
             }}
             onReissue={(pickingOrderId) => {
               setPanel(null);

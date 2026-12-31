@@ -562,7 +562,7 @@ const typeQty = async (user: ReturnType<typeof userEvent.setup>, value: string) 
   const field = (await screen.findByLabelText(/출고 수량/)) as HTMLInputElement;
   // 자동 값이 들어오거나, 이미 찍은 LOT 이라 채우지 않는다는 알림이 뜰 때까지 기다린다(#2594).
   await waitFor(() =>
-    expect(field.value !== '' || screen.queryByText(/이미 찍은 소포장입니다/) !== null).toBe(true),
+    expect(field.value !== '' || screen.queryByText(/이미 스캔한 자재입니다/) !== null).toBe(true),
   );
   await user.clear(field);
   await user.type(field, value);
@@ -2016,6 +2016,7 @@ describe('소포장 확인', () => {
     await user.click(within(dialog).getByRole('button', { name: /BAG-2/ }));
     expect(all).toHaveTextContent(t.unpick.chosen(1, 2));
     expect(mounted.unpicks).toHaveLength(0);
+    expect(within(dialog).getByText(t.unpick.effect('A‑01‑03'))).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: t.unpick.proceedCount(1) }));
 
     await waitFor(() => expect(mounted.unpicks).toHaveLength(1));
@@ -2262,7 +2263,9 @@ describe('봉지 연속 스캔(#2594)', () => {
       const sent = mountBags({ ...threeBags, stockGate });
       await chooseOrder(user);
       await scanCode(user, 'LOT-B');
-      await screen.findByLabelText(/출고 수량/);
+      await screen.findByText(t.scan.checking);
+      expect(screen.queryByLabelText(/출고 수량/)).toBeNull();
+      expect(screen.queryByRole('button', { name: '피킹 기록' })).toBeNull();
       await scanCode(user, 'LOT-C');
       await scanCode(user, 'LOT-D');
       expect(await screen.findByText(t.bag.waiting(2))).toBeTruthy();
@@ -2315,6 +2318,17 @@ describe('봉지 연속 스캔(#2594)', () => {
       expect(sent.picks).toHaveLength(1);
     });
 
+    it('요청을 나갔다가 다시 열면 앞 스캔의 오류가 남지 않는다', async () => {
+      const user = userEvent.setup();
+      mountBags(threeBags);
+      await chooseOrder(user);
+      await scanCode(user, 'LOT-X');
+      expect(await screen.findByText(t.scan.lookupFailed)).toBeTruthy();
+      await backToOrders();
+      await chooseOrder(user);
+      expect(screen.queryByText(t.scan.lookupFailed)).toBeNull();
+    });
+
     it('찾지 못한 봉지가 있으면 멈추고 뒤에 찍은 봉지를 알린다', async () => {
       const user = userEvent.setup();
       let open = () => {};
@@ -2324,7 +2338,7 @@ describe('봉지 연속 스캔(#2594)', () => {
       mountBags({ ...threeBags, stockGate });
       await chooseOrder(user);
       await scanCode(user, 'LOT-B');
-      await screen.findByLabelText(/출고 수량/);
+      await screen.findByText(t.scan.checking);
       await scanCode(user, 'LOT-X');
       await scanCode(user, 'LOT-C');
       open();
@@ -2438,7 +2452,7 @@ describe('봉지 연속 스캔(#2594)', () => {
       await waitFor(() => expect(qtyField().value).toBe('100'));
       await scanCode(user, 'LOT-C');
       await screen.findByText('전송 대기에 저장했습니다');
-      expect(screen.getByRole('button', { name: '피킹 기록' })).toBeDisabled();
+      await waitFor(() => expect(screen.getByRole('button', { name: '피킹 기록' })).toBeDisabled());
     });
   });
 });

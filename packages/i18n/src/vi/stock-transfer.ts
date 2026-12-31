@@ -47,6 +47,8 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
       alreadyThere: 'Vật tư này đã ở vị trí đến',
       notMyWarehouse: 'Không phải vật tư của kho này',
       notMyWarehouseWhy: 'Chỉ chuyển vị trí được trong kho đã gán cho thiết bị này.',
+      otherStock: 'Đây là tồn kho của kho khác',
+      otherStockWhy: 'Chỉ gửi được tồn kho của kho đã gán cho thiết bị này.',
       noWarehouse: 'Thiết bị này chưa được gán kho',
       noWarehouseWhy: 'Chỉ chuyển vị trí được trên thiết bị đã gán kho. Hãy báo cho quản trị viên.',
     },

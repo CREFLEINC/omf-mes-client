@@ -40,35 +40,6 @@
   flex: none;
 }
 
-.work-card__status[data-tone='loading'] {
-  position: relative;
-  justify-content: center;
-}
-
-.work-card__status[data-tone='loading'] > :first-child {
-  animation: work-card-spin 0.8s linear infinite;
-}
-
-.work-card__status[data-tone='loading'] .work-card__status-text {
-  position: absolute;
-  overflow: hidden;
-  width: 1px;
-  height: 1px;
-  clip-path: inset(50%);
-}
-
-@keyframes work-card-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .work-card__status[data-tone='loading'] > :first-child {
-    animation: none;
-  }
-}
-
 .work-card__status-text {
   display: flex;
   flex: 1 1 0;

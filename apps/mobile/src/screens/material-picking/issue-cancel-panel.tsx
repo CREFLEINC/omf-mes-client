@@ -66,14 +66,16 @@ const destinationOf = (issue: GoodsIssue): string =>
 
 interface IssueCancelPanelProps {
   wholeLot?: boolean;
-  onRepick: (pickingOrderId: number) => void;
+  onRepick: (pickingOrderId: number, itemCodes: string[]) => void;
   onReissue?: (pickingOrderId: number) => void;
 }
 
 export const IssueCancelPanel = ({
   wholeLot = false,
   onRepick,
-  onReissue = onRepick,
+  onReissue = (pickingOrderId) => {
+    onRepick(pickingOrderId, []);
+  },
 }: IssueCancelPanelProps) => {
   const scope = useTerminalWarehouseScope();
   const [chosen, setChosen] = useState<GoodsIssue | null>(null);
@@ -407,7 +409,7 @@ const IssueCancelDetail = ({
   warehouseId: number;
   wholeLot: boolean;
   onClose: () => void;
-  onRepick: (pickingOrderId: number) => void;
+  onRepick: (pickingOrderId: number, itemCodes: string[]) => void;
   onReissue: (pickingOrderId: number) => void;
 }) => {
   const failureText = useLoadFailure();
@@ -502,6 +504,10 @@ const IssueCancelDetail = ({
   if (cancel.data !== undefined) {
     const { repickable, pickingOrderId } = cancel.data;
     const repicksHere = repicksWholeLot === wholeLot;
+    const itemCodesToFix = items.flatMap((item) => {
+      const code = itemCode(item.itemId);
+      return code.kind === 'named' ? [code.label] : [];
+    });
 
     return (
       <>
@@ -528,7 +534,8 @@ const IssueCancelDetail = ({
             size="2xl"
             className="picking-out__wide"
             onClick={() => {
-              (keepsPick && !fixesPick ? onReissue : onRepick)(pickingOrderId);
+              if (keepsPick && !fixesPick) onReissue(pickingOrderId);
+              else onRepick(pickingOrderId, itemCodesToFix);
             }}
           >
             {!keepsPick ? t.repick : fixesPick ? t.fixPick : t.reissue}

@@ -16,9 +16,18 @@ export interface ScanZoneProps {
   error?: string;
   tools?: ReactNode;
   inline?: boolean;
+  checking?: string | null;
 }
 
-export const ScanZone = ({ field, label, prompt, error, tools, inline = false }: ScanZoneProps) => {
+export const ScanZone = ({
+  field,
+  label,
+  prompt,
+  error,
+  tools,
+  inline = false,
+  checking = null,
+}: ScanZoneProps) => {
   const id = useId();
   const promptId = useId();
   const errorId = useId();
@@ -29,9 +38,14 @@ export const ScanZone = ({ field, label, prompt, error, tools, inline = false }:
   const zone = (
     <div className={error === undefined ? 'scan-zone' : 'scan-zone scan-zone--error'}>
       <div className="scan-zone__box">
-        <span className="scan-zone__tile" aria-hidden="true">
-          <Icon name="barcode_scanner" size={22} />
+        <span className="scan-zone__tile" data-checking={checking !== null} aria-hidden="true">
+          <Icon name={checking === null ? 'barcode_scanner' : 'progress_activity'} size={22} />
         </span>
+        {checking === null ? null : (
+          <span role="status" className="scan-zone__hidden">
+            {checking}
+          </span>
+        )}
         <label htmlFor={id} className="scan-zone__hidden">
           {label}
         </label>

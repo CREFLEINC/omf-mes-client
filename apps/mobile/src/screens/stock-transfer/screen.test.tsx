@@ -581,12 +581,13 @@ describe('재고 이동 화면', () => {
     expect(workWarehouse.current()).toBeNull();
   });
 
-  it('이 기기에 지정하지 않은 창고의 자재는 묻지 않고 지금처럼 담는다', async () => {
+  it('이 기기에 지정하지 않은 창고의 자재는 담지 않고 이유를 알린다', async () => {
     mount({ myWarehouse: 1003 });
     await screen.findByLabelText(SCAN);
 
     scanInto(SCAN, LOT_NO);
-    expect(await screen.findByText('보낼 목록에 추가했습니다')).toBeTruthy();
+    expect(await screen.findByText('다른 창고의 재고입니다')).toBeTruthy();
+    expect(screen.queryByLabelText(/이동 수량/)).toBeNull();
     expect(screen.queryByText(ASK)).toBeNull();
   });
 
@@ -687,7 +688,7 @@ describe('재고 이동 화면', () => {
 
   it('도착 창고를 먼저 선택한 뒤 그 창고의 자재를 스캔하면 보낼 수 없다고 알리고 반출을 막는다', async () => {
     const user = userEvent.setup();
-    mount({ sameWarehouse: true, myWarehouse: 1001 });
+    mount({ sameWarehouse: true });
     await screen.findByLabelText(SCAN);
 
     await pickDestination(user);

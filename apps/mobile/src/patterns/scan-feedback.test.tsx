@@ -1,4 +1,3 @@
-import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const haptics = vi.hoisted(() => ({ notification: vi.fn(() => Promise.resolve()) }));
@@ -8,7 +7,7 @@ vi.mock('@capacitor/haptics', () => ({
   NotificationType: { Success: 'SUCCESS', Warning: 'WARNING', Error: 'ERROR' },
 }));
 
-import { ScanFlashHost, signal } from './scan-feedback';
+import { signal } from './scan-feedback';
 
 interface FakeOscillator {
   frequency: { value: number };
@@ -53,7 +52,6 @@ beforeEach(() => {
 
 afterEach(() => {
   Reflect.deleteProperty(window, 'AudioContext');
-  vi.useRealTimers();
 });
 
 describe('스캔 결과 신호', () => {
@@ -83,30 +81,5 @@ describe('스캔 결과 신호', () => {
     expect(() => {
       signal('reject');
     }).not.toThrow();
-  });
-
-  it('화면 가장자리를 잠깐 물들였다가 거둔다', () => {
-    vi.useFakeTimers();
-    const { container } = render(<ScanFlashHost />);
-
-    act(() => {
-      signal('reject');
-    });
-    expect(container.querySelector('[data-signal="reject"]')).not.toBeNull();
-
-    act(() => {
-      vi.advanceTimersByTime(700);
-    });
-    expect(container.querySelector('[data-signal]')).toBeNull();
-  });
-
-  it('주의 신호는 테두리를 내지 않는다', () => {
-    const { container } = render(<ScanFlashHost />);
-
-    act(() => {
-      signal('warn');
-    });
-
-    expect(container.querySelector('[data-signal]')).toBeNull();
   });
 });

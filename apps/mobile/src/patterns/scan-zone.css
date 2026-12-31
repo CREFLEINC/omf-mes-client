@@ -29,6 +29,22 @@
   color: var(--on-surface-muted);
 }
 
+.scan-zone__tile[data-checking='true'] > * {
+  animation: scan-zone-spin 0.8s linear infinite;
+}
+
+@keyframes scan-zone-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-zone__tile[data-checking='true'] > * {
+    animation: none;
+  }
+}
+
 .scan-zone__hidden {
   position: absolute;
   width: 1px;

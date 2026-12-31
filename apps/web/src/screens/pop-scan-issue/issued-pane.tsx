@@ -27,7 +27,7 @@ const cancelText = messages.materialPicking.issueCancel;
 const stock = messages.popStockInquiry;
 const labels = messages.goodsIssueQr.pc;
 
-const REASONS = ['qty', 'item', 'request', 'other'] as const;
+const REASONS = ['resend', 'qty', 'item', 'request', 'other'] as const;
 type Reason = (typeof REASONS)[number];
 const REASON_MAX = 500;
 

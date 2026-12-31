@@ -95,6 +95,7 @@ type PlaceProblem =
         | 'otherWarehouse'
         | 'notStockable'
         | 'notMyWarehouse'
+        | 'otherStock'
         | 'alreadyThere';
     }
   | { kind: 'samePlace'; no: number };
@@ -160,6 +161,8 @@ export const StockTransferScreen = () => {
   useResetAfterSend(pendingOf(SHIP_LABEL).length, cancellableKeys.all);
   const arrivals = sendOnly || unfinished.data === undefined ? undefined : waitingArrivals;
   const arrivalsLoading = !sendOnly && unfinished.isLoading;
+  const refreshArrivals = unfinished.refetch;
+  const [refreshedKey, setRefreshedKey] = useState<number | null>(null);
   const toZones = useZones(toWarehouseId);
   const foundLot = useScannedLot(scannedLot);
   const balances = useLotBalances(foundLot.data?.lotId ?? null);
@@ -231,6 +234,18 @@ export const StockTransferScreen = () => {
       rows.filter((row) => row.warehouseId === myWarehouseId),
       warehouses.data ?? [],
     );
+    if (
+      arrival === undefined &&
+      here.kind === 'inTransit' &&
+      !sendOnly &&
+      refreshedKey !== scanKey
+    ) {
+      void refreshArrivals().finally(() => {
+        setRefreshedKey(scanKey);
+      });
+      return;
+    }
+
     const pick = here.kind === 'row' ? here : sourcePickOf(rows, warehouses.data ?? []);
 
     if (arrival !== undefined && here.kind !== 'row') {
@@ -284,8 +299,12 @@ export const StockTransferScreen = () => {
       return;
     }
 
-    if (inside && warehouseId !== myWarehouseId) {
-      setProblem({ kind: 'notMyWarehouse' });
+    if (typeof myWarehouseId === 'number' && warehouseId !== myWarehouseId) {
+      if (here.kind === 'inTransit') {
+        setStockGap('inTransit');
+      } else {
+        setProblem({ kind: inside ? 'notMyWarehouse' : 'otherStock' });
+      }
       playErrorTone();
       return;
     }
@@ -324,6 +343,10 @@ export const StockTransferScreen = () => {
     warehouses.data,
     arrivals,
     arrivalsLoading,
+    refreshArrivals,
+    refreshedKey,
+    scanKey,
+    sendOnly,
     myWarehouseId,
     destination,
     inside,
@@ -666,87 +689,86 @@ export const StockTransferScreen = () => {
     setKeypadFor(lotId);
   };
 
-  const card = checkingScan ? (
-    <p role="status">{t.scan.checking}</p>
-  ) : reject !== null && !picksLine ? (
-    <WorkCard
-      label={inside ? t.inside.title : t.tally.title}
-      status={{ tone: 'error', title: reject.title }}
-      item={null}
-      action={closeNotice(reject.clear)}
-    >
-      {reject.body === null ? null : <CardReason reason={reject.body} />}
-    </WorkCard>
-  ) : cardLine === null ? (
-    placePicked && place !== null ? (
+  const card =
+    reject !== null && !picksLine ? (
       <WorkCard
-        label={t.inside.place}
-        status={{ tone: 'success', title: t.inside.placePicked(locationNameOrCode(place)) }}
+        label={inside ? t.inside.title : t.tally.title}
+        status={{ tone: 'error', title: reject.title }}
         item={null}
-      />
-    ) : null
-  ) : (
-    <WorkCard
-      label={itemOf(cardLine).itemCode}
-      status={
-        cardLine.lotId === duplicateLotId
-          ? { tone: 'warning', title: t.result.duplicate(duplicateAt + 1) }
-          : cardLine.lotId === addedLotId
-            ? { tone: 'success', title: inside ? t.inside.added : t.result.added }
-            : placePicked && place !== null
-              ? { tone: 'success', title: t.inside.placePicked(locationNameOrCode(place)) }
-              : null
-      }
-      action={
-        cardLine.lotId === duplicateLotId
-          ? closeNotice(() => {
-              setDuplicateLotId(null);
-            })
-          : undefined
-      }
-      item={{
-        code: itemOf(cardLine).itemCode,
-        name: itemOf(cardLine).itemName,
-        lot: <span data-full-lot={cardLine.lotNo}>LOT {cardLine.lotNo}</span>,
-      }}
-    >
-      <QtyField
-        field={
-          <input
-            id={qtyFieldId(cardLine.lotId)}
-            aria-label={t.from.qtyLabel(nameOf(cardLine))}
-            aria-invalid={cardProblem === null ? undefined : true}
-            inputMode="none"
-            autoComplete="off"
-            value={cardLine.qty}
-            onFocus={() => {
-              editQty(cardLine.lotId);
-            }}
-            onClick={() => {
-              editQty(cardLine.lotId);
-            }}
-            onChange={(event) => {
-              setQty(cardLine.lotId, event.target.value);
-            }}
-          />
+        action={closeNotice(reject.clear)}
+      >
+        {reject.body === null ? null : <CardReason reason={reject.body} />}
+      </WorkCard>
+    ) : cardLine === null ? (
+      placePicked && place !== null ? (
+        <WorkCard
+          label={t.inside.place}
+          status={{ tone: 'success', title: t.inside.placePicked(locationNameOrCode(place)) }}
+          item={null}
+        />
+      ) : null
+    ) : (
+      <WorkCard
+        label={itemOf(cardLine).itemCode}
+        status={
+          cardLine.lotId === duplicateLotId
+            ? { tone: 'warning', title: t.result.duplicate(duplicateAt + 1) }
+            : cardLine.lotId === addedLotId
+              ? { tone: 'success', title: inside ? t.inside.added : t.result.added }
+              : placePicked && place !== null
+                ? { tone: 'success', title: t.inside.placePicked(locationNameOrCode(place)) }
+                : null
         }
-        unitName={uomOf(cardLine.uomId)}
-        canMinus={Number(cardLine.qty) > 1}
-        canPlus={(Number(cardLine.qty) || 0) + 1 <= cardLine.onHandQty}
-        onStep={(delta) => {
-          setSelection({ lotId: cardLine.lotId, scanKey });
-          setQty(cardLine.lotId, steppedQty(cardLine.qty, delta));
+        action={
+          cardLine.lotId === duplicateLotId
+            ? closeNotice(() => {
+                setDuplicateLotId(null);
+              })
+            : undefined
+        }
+        item={{
+          code: itemOf(cardLine).itemCode,
+          name: itemOf(cardLine).itemName,
+          lot: <span data-full-lot={cardLine.lotNo}>LOT {cardLine.lotNo}</span>,
         }}
-      />
-      {cardProblem === null ? null : (
-        <CardProblem>
-          {cardProblem === 'overStock'
-            ? t.from.problem.overStock(String(cardLine.onHandQty))
-            : t.from.problem[cardProblem]}
-        </CardProblem>
-      )}
-    </WorkCard>
-  );
+      >
+        <QtyField
+          field={
+            <input
+              id={qtyFieldId(cardLine.lotId)}
+              aria-label={t.from.qtyLabel(nameOf(cardLine))}
+              aria-invalid={cardProblem === null ? undefined : true}
+              inputMode="none"
+              autoComplete="off"
+              value={cardLine.qty}
+              onFocus={() => {
+                editQty(cardLine.lotId);
+              }}
+              onClick={() => {
+                editQty(cardLine.lotId);
+              }}
+              onChange={(event) => {
+                setQty(cardLine.lotId, event.target.value);
+              }}
+            />
+          }
+          unitName={uomOf(cardLine.uomId)}
+          canMinus={Number(cardLine.qty) > 1}
+          canPlus={(Number(cardLine.qty) || 0) + 1 <= cardLine.onHandQty}
+          onStep={(delta) => {
+            setSelection({ lotId: cardLine.lotId, scanKey });
+            setQty(cardLine.lotId, steppedQty(cardLine.qty, delta));
+          }}
+        />
+        {cardProblem === null ? null : (
+          <CardProblem>
+            {cardProblem === 'overStock'
+              ? t.from.problem.overStock(String(cardLine.onHandQty))
+              : t.from.problem[cardProblem]}
+          </CardProblem>
+        )}
+      </WorkCard>
+    );
 
   const toWarehouseOptions = (warehouses.data ?? [])
     .filter((each) => !each.isExternal)
@@ -943,7 +965,12 @@ export const StockTransferScreen = () => {
           : 'stock-transfer with-bottom-action-bar docked-pad-open'
       }
     >
-      <ScanZone field={sendField} label={t.scan.label} prompt={t.scan.prompt} />
+      <ScanZone
+        field={sendField}
+        label={t.scan.label}
+        prompt={t.scan.prompt}
+        checking={checkingScan ? t.scan.checking : null}
+      />
       {card === null ? null : <div className="stock-transfer__card">{card}</div>}
       <WorkResult result={workResult} />
       {saveFailed ? (
