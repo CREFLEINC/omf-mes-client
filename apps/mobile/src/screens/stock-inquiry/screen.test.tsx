@@ -298,12 +298,18 @@ beforeEach(() => {
   token.value = tokenFor(55);
 });
 
+const loadedTable = async (): Promise<HTMLElement> => {
+  const row = await screen.findByRole('button', { name: /B-200/ });
+
+  return row.closest('table') as HTMLElement;
+};
+
 describe('재고 조회', () => {
   it('이 PDA 창고의 품목을 코드 차례로 보이고, 창고 번호로 묻는다', async () => {
     const asked: string[] = [];
     mount({ asked });
 
-    const table = await screen.findByRole('table');
+    const table = await loadedTable();
     const [, first, second] = within(table).getAllByRole('rowgroup');
     expect(first).toHaveTextContent('A-100');
     expect(first).toHaveTextContent('1,200');
@@ -315,7 +321,7 @@ describe('재고 조회', () => {
   it('받기 전 이동 중 수량은 현재고와 섞지 않고 품목 칸에 따로 보인다', async () => {
     mount();
 
-    const table = await screen.findByRole('table');
+    const table = await loadedTable();
     const headers = within(table)
       .getAllByRole('columnheader')
       .map((cell) => cell.textContent);
@@ -328,7 +334,7 @@ describe('재고 조회', () => {
   it('한 품목이 여러 위치에 있으면 첫 줄부터 위치마다 한 행으로 나누고 맨 아래에 합계를 보인다', async () => {
     mount();
 
-    const table = await screen.findByRole('table');
+    const table = await loadedTable();
     const stock = within(table).getAllByRole('rowgroup')[2] as HTMLElement;
     expect(cellsOf(stock)).toEqual([
       ['2', 'B-200고무 패킹이동 중 60 KG', 'A1.1', '10KG'],
@@ -340,7 +346,7 @@ describe('재고 조회', () => {
   it('위치가 한 곳이면 위치와 수량을 한 행에 보이고 합계는 두지 않는다', async () => {
     mount({ lotRow: { locationId: 5, locationCode: 'WH21-A-01', locationAliasName: 'A1.1' } });
 
-    const table = await screen.findByRole('table');
+    const table = await loadedTable();
     const stock = within(table).getAllByRole('rowgroup')[2] as HTMLElement;
     expect(cellsOf(stock)).toEqual([['2', 'B-200고무 패킹이동 중 60 KG', 'A1.1', '30KG']]);
   });
@@ -348,7 +354,7 @@ describe('재고 조회', () => {
   it('위치별 재고를 받지 못하면 알리고 품목 합계를 보인다', async () => {
     mount({ placesFail: true });
 
-    const table = await screen.findByRole('table');
+    const table = await loadedTable();
     expect(screen.getByText(/위치별 재고를 불러오지 못해/)).toBeInTheDocument();
     const stock = within(table).getAllByRole('rowgroup')[2] as HTMLElement;
     expect(cellsOf(stock)[0]).toEqual(['2', 'B-200고무 패킹이동 중 60 KG', '—', '30KG']);
@@ -357,7 +363,7 @@ describe('재고 조회', () => {
   it('찾기 칸 글자로 품목을 거른다', async () => {
     const user = userEvent.setup();
     mount();
-    await screen.findByRole('table');
+    await loadedTable();
 
     await user.type(screen.getByRole('searchbox'), '패킹');
 
@@ -368,7 +374,7 @@ describe('재고 조회', () => {
   it('위치 이름으로 품목을 거르고, 엔터를 눌러도 LOT 으로 묻지 않으며, 지우면 모두 보인다', async () => {
     const user = userEvent.setup();
     mount();
-    await screen.findByRole('table');
+    await loadedTable();
 
     await user.type(screen.getByRole('searchbox'), 'a1.1{Enter}');
 
@@ -413,7 +419,7 @@ describe('재고 조회', () => {
   it('LOT 라벨을 스캔하면 보관 위치를 먼저 보이고, 이 창고의 같은 품목 LOT 에 그 줄을 표시한다', async () => {
     const user = userEvent.setup();
     mount();
-    await screen.findByRole('table');
+    await loadedTable();
 
     await scan(user, 'LOT-B-2');
 
@@ -429,7 +435,7 @@ describe('재고 조회', () => {
   it('다른 창고에 있는 LOT 을 스캔해도 그 창고와 위치를 보인다', async () => {
     const user = userEvent.setup();
     mount();
-    await screen.findByRole('table');
+    await loadedTable();
 
     await scan(user, 'LOT-B-3');
 
@@ -447,7 +453,7 @@ describe('재고 조회', () => {
       </MemoryRouter>,
       { fetch: createStubFetch(routes()) },
     );
-    await screen.findByRole('table');
+    await loadedTable();
 
     await user.type(screen.getByRole('searchbox'), 'LOT-B-2{Enter}');
     await screen.findByText('PLACE-902');
@@ -460,7 +466,7 @@ describe('재고 조회', () => {
   it('찾는 품목도 LOT 도 없으면 목록을 둔 채 알린다', async () => {
     const user = userEvent.setup();
     mount();
-    await screen.findByRole('table');
+    await loadedTable();
 
     await user.type(screen.getByRole('searchbox'), 'NOPE-1{Enter}');
 
@@ -472,7 +478,7 @@ describe('재고 조회', () => {
     const user = userEvent.setup();
     const asked: string[] = [];
     mount({ asked });
-    await screen.findByRole('table');
+    await loadedTable();
     const askedPlaces = () => asked.filter((each) => each.includes('lotId=902')).length;
 
     await scan(user, 'LOT-B-2');
@@ -519,7 +525,7 @@ describe('재고 조회', () => {
       const user = userEvent.setup();
       const asked: string[] = [];
       mount({ asked });
-      await screen.findByRole('table');
+      await loadedTable();
 
       await scan(user, 'WH21-A-01');
 
@@ -544,7 +550,7 @@ describe('재고 조회', () => {
     it('하위 위치가 있는 라벨은 하위 위치의 재고를 모두 더하고, LOT 을 위치별로 묶는다', async () => {
       const user = userEvent.setup();
       mount();
-      await screen.findByRole('table');
+      await loadedTable();
 
       await scan(user, 'WH21');
 
@@ -562,7 +568,7 @@ describe('재고 조회', () => {
     it('다른 창고의 위치는 창고도 함께 보인다', async () => {
       const user = userEvent.setup();
       mount();
-      await screen.findByRole('table');
+      await loadedTable();
 
       await scan(user, 'WH31-A');
 
@@ -587,7 +593,7 @@ describe('재고 조회', () => {
         </MemoryRouter>,
         { fetch: createStubFetch(routes()) },
       );
-      await screen.findByRole('table');
+      await loadedTable();
       const scroller = screen.getByTestId('scroller');
 
       scroller.scrollTop = 120;
@@ -612,7 +618,7 @@ describe('재고 조회', () => {
     it('품목의 LOT 을 보다가 다른 위치를 스캔하면 그 위치의 품목 목록부터 보인다', async () => {
       const user = userEvent.setup();
       mount();
-      await screen.findByRole('table');
+      await loadedTable();
 
       await scan(user, 'WH21');
       await openKept(user, /B-200/);
@@ -632,7 +638,7 @@ describe('재고 조회', () => {
         </MemoryRouter>,
         { fetch: createStubFetch(routes()) },
       );
-      await screen.findByRole('table');
+      await loadedTable();
 
       await scan(user, 'WH21-B');
       expect(await screen.findByText('이 위치에 재고가 없습니다')).toBeInTheDocument();
@@ -658,7 +664,7 @@ describe('재고 조회', () => {
     it('LOT 도 위치도 아니면 목록을 둔 채 알린다', async () => {
       const user = userEvent.setup();
       mount();
-      await screen.findByRole('table');
+      await loadedTable();
 
       await scan(user, 'NOPE-1');
 
@@ -725,7 +731,7 @@ describe('재고 조회', () => {
     it('이 창고에 없는 품목도 품목코드를 입력하면 다른 창고 재고를 보인다', async () => {
       const user = userEvent.setup();
       mount();
-      await screen.findByRole('table');
+      await loadedTable();
 
       await user.type(screen.getByRole('searchbox'), 'c-300{Enter}');
 

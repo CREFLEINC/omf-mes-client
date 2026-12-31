@@ -4,7 +4,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { EmptyList } from '../../patterns/empty-list';
-import { ListLoading } from '../../patterns/list-loading';
+import { LoadingRows } from '../../patterns/list-loading';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { ItemFilterButton, ItemSearch } from '../../patterns/item-filter';
@@ -53,6 +53,8 @@ export const PickingOrderList = ({ orders, onChoose }: PickingOrderListProps) =>
   const noStock = list.filter((order) => order.stockAvailable === false);
   usePrefetchPickingOrder(groupOrdersByDue(workable)[0]?.orders[0]?.pickingOrderId ?? null);
 
+  const loading = orders.isPending || (orders.isFetching && all.length === 0);
+
   return (
     <section className="picking-out__section">
       <div className="picking-out__title-row">
@@ -62,7 +64,7 @@ export const PickingOrderList = ({ orders, onChoose }: PickingOrderListProps) =>
             <span className="picking-out__count">{workable.length}</span>
           )}
         </h2>
-        {all.length === 0 ? null : <ItemFilterButton term={term} onTerm={setTerm} />}
+        {all.length === 0 && !loading ? null : <ItemFilterButton term={term} onTerm={setTerm} />}
       </div>
       {term === null ? null : (
         <ItemSearch
@@ -78,19 +80,15 @@ export const PickingOrderList = ({ orders, onChoose }: PickingOrderListProps) =>
       {needle !== '' && list.length === 0 && all.length > 0 ? (
         <p>{messages.common.itemFilter.noMatch}</p>
       ) : null}
-      {orders.isPending || (orders.isFetching && all.length === 0) ? (
-        <ListLoading label={t.orders.loading} />
-      ) : null}
       {orders.isError ? (
         <FailureBanner variant="error" title={failureText(orders.error, t.orders.loadFailed)} />
       ) : null}
-      {orders.isSuccess &&
-      workable.length === 0 &&
-      needle === '' &&
-      !(orders.isFetching && all.length === 0) ? (
+      {orders.isSuccess && workable.length === 0 && needle === '' && !loading ? (
         <EmptyList text={noStock.length === 0 ? t.orders.none : t.orders.noneWorkable} />
       ) : null}
-      {workable.length === 0 ? null : <OrderTable orders={workable} onChoose={onChoose} />}
+      {workable.length === 0 && !loading ? null : (
+        <OrderTable orders={workable} loading={loading} onChoose={onChoose} />
+      )}
       {noStock.length === 0 ? null : (
         <button
           type="button"
@@ -114,10 +112,11 @@ export const PickingOrderList = ({ orders, onChoose }: PickingOrderListProps) =>
 interface OrderTableProps {
   orders: readonly PickingOrder[];
   noStock?: boolean;
+  loading?: boolean;
   onChoose: (pickingOrderId: number) => void;
 }
 
-const OrderTable = ({ orders, noStock = false, onChoose }: OrderTableProps) => {
+const OrderTable = ({ orders, noStock = false, loading = false, onChoose }: OrderTableProps) => {
   const groups = groupOrdersByDue(orders);
   const firstNoOf = new Map<string, number>();
   groups.reduce((before, group) => {
@@ -146,6 +145,7 @@ const OrderTable = ({ orders, noStock = false, onChoose }: OrderTableProps) => {
             </tr>
           </thead>
         )}
+        {loading ? <LoadingRows label={t.orders.loading} columns={4} rows={10} /> : null}
         {groups.map((group) => {
           const head = headOf(group);
           const firstNo = firstNoOf.get(group.key) ?? 1;

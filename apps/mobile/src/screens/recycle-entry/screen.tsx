@@ -5,7 +5,6 @@ import { Link } from 'react-router';
 
 import { Button } from '../../patterns/button';
 import { Card } from '../../patterns/card';
-import { ListLoading } from '../../patterns/list-loading';
 import { locationNameOrCode } from '../../patterns/location-label';
 import { useLocations } from '../../patterns/locations';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
@@ -216,16 +215,13 @@ export const RecycleEntryScreen = () => {
         <>
           <section className="recycle__section">
             <h2>{t.place.legend}</h2>
-            {warehouses.isPending ? (
-              <ListLoading label={t.place.warehouseLoading} rows={2} />
-            ) : null}
             {warehouses.isError ? (
               <AlertBanner variant="error" title={t.place.warehouseLoadFailed} />
             ) : null}
             {warehouses.isSuccess && warehouses.data.length === 0 ? (
               <AlertBanner variant="warning" title={t.place.warehouseNone} />
             ) : null}
-            {warehouses.data === undefined ? null : (
+            {warehouses.isError ? null : (
               <div className="recycle__field">
                 <label htmlFor="recycle-warehouse">{t.place.warehouseLabel}</label>
                 <Select
@@ -236,7 +232,7 @@ export const RecycleEntryScreen = () => {
                   onChange={(value) => {
                     patch({ warehouseId: Number(value), location: null });
                   }}
-                  options={warehouses.data.map((each) => ({
+                  options={(warehouses.data ?? []).map((each) => ({
                     value: String(each.warehouseId),
                     label: each.warehouseName,
                   }))}
@@ -246,16 +242,13 @@ export const RecycleEntryScreen = () => {
 
             {draft.warehouseId === null ? null : (
               <>
-                {locations.isPending ? (
-                  <ListLoading label={t.place.locationLoading} rows={2} />
-                ) : null}
                 {locations.isError ? (
                   <AlertBanner variant="error" title={t.place.locationLoadFailed} />
                 ) : null}
                 {locations.isSuccess && locations.data.length === 0 ? (
                   <AlertBanner variant="warning" title={t.place.locationNone} />
                 ) : null}
-                {locations.data === undefined ? null : (
+                {locations.isError ? null : (
                   <div className="recycle__field">
                     <label htmlFor="recycle-location">{t.place.locationLabel}</label>
                     <Select
@@ -266,11 +259,11 @@ export const RecycleEntryScreen = () => {
                       onChange={(value) => {
                         patch({
                           location:
-                            locations.data.find((each) => each.locationId === Number(value)) ??
+                            locations.data?.find((each) => each.locationId === Number(value)) ??
                             null,
                         });
                       }}
-                      options={locations.data.map((each) => ({
+                      options={(locations.data ?? []).map((each) => ({
                         value: String(each.locationId),
                         label: locationNameOrCode(each),
                       }))}

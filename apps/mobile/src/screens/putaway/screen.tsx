@@ -139,6 +139,8 @@ export const PutawayScreen = () => {
   const pendingGroups =
     pendingLots.data === undefined ? [] : groupPendingLots(pendingLots.data.items);
   const shownGroups = matchingItemsOf(pendingGroups, itemTerm ?? '');
+  const lotsLoading =
+    worker !== null && !workerId.isError && workerId.data !== null && pendingLots.isPending;
   const inboundLotOf = useInboundLotDetails(
     pendingGroups.flatMap((group) =>
       group.inboundLotId === undefined ? [] : [group.inboundLotId],
@@ -583,7 +585,7 @@ export const PutawayScreen = () => {
         />
       ) : task === null ? (
         <section className="putaway__section">
-          {workerId.data === null || workerId.data === undefined ? null : (
+          {workerId.data === null || workerId.isError ? null : (
             <ScanZone
               field={listLotField}
               label={t.lotScan.label}
@@ -591,7 +593,6 @@ export const PutawayScreen = () => {
               checking={lookup?.kind === 'finding' ? d.finding : null}
             />
           )}
-          {workerId.isPending && worker !== null ? <ListLoading label={t.worker.loading} /> : null}
           {workerId.isError ? (
             <FailureBanner
               variant="error"
@@ -602,9 +603,6 @@ export const PutawayScreen = () => {
             <AlertBanner variant="warning" title={t.worker.notFound(worker?.workerNo ?? '')} />
           ) : null}
 
-          {tasks.isPending && workerId.isSuccess && workerId.data !== null ? (
-            <ListLoading label={t.tasks.loading} rows={3} />
-          ) : null}
           {tasks.isError ? (
             <FailureBanner variant="error" title={failureText(tasks.error, t.tasks.loadFailed)} />
           ) : null}
@@ -700,26 +698,27 @@ export const PutawayScreen = () => {
 
           {lookup?.kind === 'many' ? null : (
             <>
-              {pendingLots.isPending && workerId.isSuccess && workerId.data !== null ? (
-                <ListLoading label={d.lotsLoading} rows={3} />
-              ) : null}
               {pendingLots.isError ? (
                 <FailureBanner
                   variant="error"
                   title={failureText(pendingLots.error, d.lotsLoadFailed)}
                 />
               ) : null}
-              {pendingLots.data === undefined || pendingLots.data.items.length === 0 ? null : (
+              {!lotsLoading && pendingGroups.length === 0 ? null : (
                 <>
                   <StickyListHead term={itemTerm}>
                     <div className="item-filter__title">
                       <h2 className="list-title">
                         {d.lotsLegend}
-                        <span className="list-title__count">
-                          {d.count(
-                            String(shownGroups.reduce((sum, group) => sum + group.lots.length, 0)),
-                          )}
-                        </span>
+                        {lotsLoading ? null : (
+                          <span className="list-title__count">
+                            {d.count(
+                              String(
+                                shownGroups.reduce((sum, group) => sum + group.lots.length, 0),
+                              ),
+                            )}
+                          </span>
+                        )}
                       </h2>
                       <ItemFilterButton term={itemTerm} onTerm={setItemTerm} />
                     </div>
@@ -733,11 +732,12 @@ export const PutawayScreen = () => {
                       />
                     )}
                   </StickyListHead>
-                  {shownGroups.length === 0 ? (
+                  {shownGroups.length === 0 && !lotsLoading ? (
                     <p className="putaway__note">{messages.common.itemFilter.noMatch}</p>
                   ) : (
                     <PendingLotTable
                       groups={shownGroups}
+                      loading={lotsLoading}
                       detailOf={inboundLotOf}
                       onOpen={openGroup}
                     />

@@ -8,7 +8,6 @@ import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { playErrorTone } from '../../patterns/error-tone';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
-import { ListLoading } from '../../patterns/list-loading';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { useLocationNameOf } from '../../patterns/locations';
 import { readLocal, writeLocal } from '../../patterns/local-store';
@@ -477,6 +476,8 @@ export const ProductionIssueScreen = () => {
   }
 
   const data = detail.data;
+  const heading =
+    data?.pickingOrder ?? orders.data?.find((each) => each.pickingOrderId === orderId) ?? null;
   const items = data?.items ?? [];
   const lines = data?.lines ?? [];
   const uomOf = (itemId: number) => items.find((each) => each.itemId === itemId)?.uomCode ?? '';
@@ -498,20 +499,21 @@ export const ProductionIssueScreen = () => {
 
   return (
     <div className="pissue">
-      {detail.isPending ? <ListLoading label={t.order.loading} rows={12} /> : null}
       {detail.isError ? (
         <FailureBanner variant="error" title={failureText(detail.error, t.order.loadFailed)} />
       ) : null}
-      {data === undefined ? null : (
+      {data === undefined && detail.isError ? null : (
         <>
           <div className="list-box">
             <p className="place-row">
               <span className="place-row__label">
-                {data.pickingOrder.workOrderNo == null ? t.list.heading : t.list.columns.workOrder}
+                {heading !== null && heading.workOrderNo == null
+                  ? t.list.heading
+                  : t.list.columns.workOrder}
               </span>
               <FitName
                 className="place-row__value"
-                text={data.pickingOrder.workOrderNo ?? data.pickingOrder.pickingOrderNo}
+                text={heading?.workOrderNo ?? heading?.pickingOrderNo ?? ''}
                 min={12}
                 lines={1}
                 whole
@@ -578,7 +580,7 @@ export const ProductionIssueScreen = () => {
               </WorkCard>
             )}
           </Steady>
-          {state === 'allPicked' ? (
+          {data !== undefined && state === 'allPicked' ? (
             items.some((each) => each.noLotLeft) ? (
               <AlertBanner variant="warning" title={t.order.allPickedNoLot}>
                 {t.order.allPickedBody}
@@ -591,12 +593,15 @@ export const ProductionIssueScreen = () => {
           ) : null}
           <h2 className="list-title">
             {t.order.summary.heading}
-            <span className="list-title__count">
-              {pickedItemCountOf(items)}/{items.length}
-            </span>
+            {data === undefined ? null : (
+              <span className="list-title__count">
+                {pickedItemCountOf(items)}/{items.length}
+              </span>
+            )}
           </h2>
           <ItemTable
             className="pissue__table-end"
+            loading={data === undefined}
             rows={rows}
             picked={picked}
             placeNameOf={placeNameOf}

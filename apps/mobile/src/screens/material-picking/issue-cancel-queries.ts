@@ -49,19 +49,21 @@ export const issueLinesKey = (goodsIssueId: number) =>
 
 const issueCancelKeys = {
   issues: ['picking-cancellable-issues'] as const,
-  ofWarehouse: (warehouseId: number) => ['picking-cancellable-issues', warehouseId] as const,
-  ofPeriod: (warehouseId: number, from: string, to: string, withItems: boolean) =>
+  ofWarehouse: (warehouseId: number | undefined) =>
+    ['picking-cancellable-issues', warehouseId] as const,
+  ofPeriod: (warehouseId: number | undefined, from: string, to: string, withItems: boolean) =>
     ['picking-cancellable-issues', warehouseId, 'period', from, to, withItems] as const,
 };
 
 const useCancellableIssuesQuery = <Selected>(
-  warehouseId: number,
+  warehouseId: number | undefined,
   select: (data: AwaitingIssues) => Selected,
 ): UseQueryResult<Selected> => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: issueCancelKeys.ofWarehouse(warehouseId),
+    enabled: warehouseId !== undefined,
     staleTime: 0,
     refetchOnMount: 'always',
     queryFn: ({ signal }) =>
@@ -79,10 +81,11 @@ const useCancellableIssuesQuery = <Selected>(
   });
 };
 
-export const useCancellableIssues = (warehouseId: number): UseQueryResult<GoodsIssue[]> =>
-  useCancellableIssuesQuery(warehouseId, issuesOf);
+export const useCancellableIssues = (
+  warehouseId: number | undefined,
+): UseQueryResult<GoodsIssue[]> => useCancellableIssuesQuery(warehouseId, issuesOf);
 
-export const useCancellableCutOffCount = (warehouseId: number): number | null =>
+export const useCancellableCutOffCount = (warehouseId: number | undefined): number | null =>
   useCancellableIssuesQuery(warehouseId, cutOffCountOf).data ?? null;
 
 export interface PeriodIssues extends AwaitingIssues {
@@ -90,7 +93,7 @@ export interface PeriodIssues extends AwaitingIssues {
 }
 
 export const useIssuesOfPeriod = (
-  warehouseId: number,
+  warehouseId: number | undefined,
   from: string,
   to: string,
   withItems: boolean,
@@ -100,6 +103,7 @@ export const useIssuesOfPeriod = (
 
   return useQuery({
     queryKey: issueCancelKeys.ofPeriod(warehouseId, from, to, withItems),
+    enabled: warehouseId !== undefined,
     staleTime: 0,
     refetchOnMount: 'always',
     queryFn: async ({ signal }) => {

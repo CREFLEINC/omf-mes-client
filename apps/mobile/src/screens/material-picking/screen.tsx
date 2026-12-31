@@ -9,7 +9,6 @@ import { Button } from '../../patterns/button';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { RefreshBar } from '../../patterns/empty-list';
-import { ListLoading } from '../../patterns/list-loading';
 import { FitName } from '../../patterns/fit-name';
 import { fillAboveBarRef } from '../../patterns/fill-height';
 import { useBackStep } from '../../patterns/back-step';
@@ -1563,7 +1562,6 @@ export const MaterialPickingScreen = () => {
 
       <section className="picking-out__section" aria-label={t.lines.legend}>
         <h2 className="picking-out__title picking-out__title--hidden">{t.lines.legend}</h2>
-        {detail.isPending ? <ListLoading label={t.lines.loading} rows={12} /> : null}
         {detail.isError ? (
           <FailureBanner variant="error" title={failureText(detail.error, t.lines.loadFailed)} />
         ) : null}
@@ -1571,8 +1569,10 @@ export const MaterialPickingScreen = () => {
           <AlertBanner variant="warning" title={itemLevel ? t.lines.noItems : t.lines.none} />
         ) : null}
 
-        {targets.length === 0 ? null : (
+        {targets.length === 0 && !detail.isPending ? null : (
           <ItemTable
+            key={detail.isPending ? 'loading' : 'loaded'}
+            loading={detail.isPending}
             boxRef={lineListRef}
             rows={itemRows}
             destination={order === null ? null : destinationOf(order, t.orders.toWorkOrder)}

@@ -7,11 +7,17 @@ import { runRequest } from '../../patterns/request';
 const PAGE_SIZE = 200;
 const PAGE_LIMIT = 5;
 
-export const useInOuts = (query: Omit<WarehouseInOutQuery, 'page' | 'size'>) => {
+export const useInOuts = ({
+  warehouseId,
+  ...query
+}: Omit<WarehouseInOutQuery, 'page' | 'size' | 'warehouseId'> & {
+  warehouseId: number | undefined;
+}) => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: ['inout-history', query] as const,
+    queryKey: ['inout-history', warehouseId, query] as const,
+    enabled: warehouseId !== undefined,
     staleTime: 0,
     refetchOnMount: 'always',
     queryFn: ({ signal }) =>
@@ -19,7 +25,7 @@ export const useInOuts = (query: Omit<WarehouseInOutQuery, 'page' | 'size'>) => 
         (page) =>
           runRequest(() =>
             client.GET('/inventory/warehouse-in-outs', {
-              params: { query: { ...query, page, size: PAGE_SIZE } },
+              params: { query: { ...query, warehouseId: warehouseId ?? 0, page, size: PAGE_SIZE } },
               signal,
             }),
           ),

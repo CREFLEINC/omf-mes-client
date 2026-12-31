@@ -6,7 +6,7 @@ import { Button } from '../../patterns/button';
 import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
-import { ListLoading } from '../../patterns/list-loading';
+import { LoadingRows } from '../../patterns/list-loading';
 import { useListScroll } from '../../patterns/list-scroll';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { locationNameOrCode } from '../../patterns/location-label';
@@ -29,10 +29,12 @@ const placeNameOf = (location: Location): string =>
 
 const LocationItemTable = ({
   items,
+  loading,
   uom,
   onOpen,
 }: {
   items: LocationItem[];
+  loading: boolean;
   uom: UomOf;
   onOpen: (itemId: number) => void;
 }) => (
@@ -58,6 +60,7 @@ const LocationItemTable = ({
           </th>
         </tr>
       </thead>
+      {loading ? <LoadingRows label={t.items.loading} columns={4} /> : null}
       <tbody>
         {items.map((item, index) => (
           <tr key={item.itemId}>
@@ -167,7 +170,6 @@ export const LocationStock = ({
           {t.location.legend}
           {items.length === 0 ? null : <span className="stock-inquiry__count">{items.length}</span>}
         </h2>
-        {stock.isPending ? <ListLoading label={t.items.loading} /> : null}
         {stock.isError ? (
           <FailureBanner
             variant="error"
@@ -187,9 +189,10 @@ export const LocationStock = ({
         {stock.isSuccess && items.length === 0 ? (
           <EmptyList compact text={t.location.none} />
         ) : null}
-        {items.length === 0 ? null : (
+        {items.length === 0 && !stock.isPending ? null : (
           <LocationItemTable
             items={items}
+            loading={stock.isPending}
             uom={uom}
             onOpen={(itemId) => {
               keep();

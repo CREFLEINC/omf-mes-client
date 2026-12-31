@@ -1,5 +1,6 @@
 import { Dialog, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
+import { LoadingRows } from '../../patterns/list-loading';
 import { useState } from 'react';
 
 import { Button } from '../../patterns/button';
@@ -15,6 +16,7 @@ const t = messages.productionIssue.order;
 
 export interface ItemTableProps {
   className?: string;
+  loading?: boolean;
   rows: ItemRow[];
   picked: LotRow[];
   placeNameOf: LocationNameOf;
@@ -24,6 +26,7 @@ export interface ItemTableProps {
 
 export const ItemTable = ({
   className,
+  loading = false,
   rows,
   picked,
   placeNameOf,
@@ -52,6 +55,7 @@ export const ItemTable = ({
             </th>
           </tr>
         </thead>
+        {loading ? <LoadingRows label={t.loading} columns={4} rows={10} /> : null}
         <tbody>
           {rows.map((row, index) => (
             <ItemRows

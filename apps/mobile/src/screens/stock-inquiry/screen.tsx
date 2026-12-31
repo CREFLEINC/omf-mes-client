@@ -5,7 +5,7 @@ import { memo, useCallback, useDeferredValue, useMemo, useState, type FormEvent 
 import { useNavigate } from 'react-router';
 
 import { useBackStep } from '../../patterns/back-step';
-import { ListLoading } from '../../patterns/list-loading';
+import { ListLoading, LoadingRows } from '../../patterns/list-loading';
 import { StickyListHead } from '../../patterns/sticky-list-head';
 import { Button } from '../../patterns/button';
 import { EmptyList } from '../../patterns/empty-list';
@@ -46,12 +46,16 @@ const QtyCell = ({ qty, uom }: { qty: number; uom: string }) => (
   </td>
 );
 
+const NO_STOCKS: ItemStock[] = [];
+
 const ItemTable = memo(function ItemTable({
   rows,
+  loading,
   uom,
   onOpen,
 }: {
   rows: ItemStock[];
+  loading: boolean;
   uom: (uomId: number) => string;
   onOpen: (balance: Balance) => void;
 }) {
@@ -76,6 +80,7 @@ const ItemTable = memo(function ItemTable({
             </th>
           </tr>
         </thead>
+        {loading ? <LoadingRows label={t.items.loading} columns={4} rows={12} /> : null}
         {rows.map(({ key, item, places }, index) => {
           const [first, ...rest] = places;
           const split = rest.length > 0;
@@ -375,9 +380,7 @@ export const StockInquiryScreen = () => {
           </>
         ) : null}
 
-        {!showsList ? null : warehouse === undefined ? (
-          <ListLoading label={t.warehouseLoading} rows={12} />
-        ) : warehouse === null ? (
+        {!showsList ? null : warehouse === null ? (
           <AlertBanner variant="warning" title={t.noWarehouse}>
             {t.noWarehouseHint}
           </AlertBanner>
@@ -431,9 +434,6 @@ export const StockInquiryScreen = () => {
               {missed?.typed === true ? (
                 <AlertBanner variant="error" title={t.search.notFound(missed.code)} />
               ) : null}
-              {items.isPending || (items.isSuccess && places.isPending) ? (
-                <ListLoading label={t.items.loading} rows={12} />
-              ) : null}
               {items.isError ? (
                 <FailureBanner
                   variant="error"
@@ -472,8 +472,13 @@ export const StockInquiryScreen = () => {
               {loaded && all.length > 0 && shown.length === 0 && missed === null ? (
                 <EmptyList compact text={t.items.noMatch(query.trim())} />
               ) : null}
-              {!loaded || shown.length === 0 ? null : (
-                <ItemTable rows={shown} uom={uom} onOpen={openItem} />
+              {items.isError || (loaded && shown.length === 0) ? null : (
+                <ItemTable
+                  rows={loaded ? shown : NO_STOCKS}
+                  loading={!loaded}
+                  uom={uom}
+                  onOpen={openItem}
+                />
               )}
             </section>
           </>

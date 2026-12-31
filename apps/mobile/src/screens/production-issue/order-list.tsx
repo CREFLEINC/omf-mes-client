@@ -8,7 +8,7 @@ import { ChoiceRow } from '../../patterns/choice-row';
 import { EmptyList, RefreshBar } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
-import { ListLoading } from '../../patterns/list-loading';
+import { LoadingRows } from '../../patterns/list-loading';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { masterName } from '../../patterns/master-name';
 import {
@@ -66,6 +66,11 @@ export const OrderList = ({
       ? groups.filter((group) => group.warehouseId === chosenWarehouseId)
       : groups;
 
+  const loading =
+    orders.isPending ||
+    scope.kind === 'loading' ||
+    (orders.isSuccess && orders.isFetching && shown.length === 0);
+
   return (
     <>
       <section className="pissue__section" aria-label={t.heading}>
@@ -95,17 +100,11 @@ export const OrderList = ({
           />
         ) : null}
 
-        {orders.isPending || scope.kind === 'loading' ? <ListLoading label={t.loading} /> : null}
+        {loading ? <OrderTable orders={[]} loading onOpen={onOpen} /> : null}
         {orders.isError ? (
           <FailureBanner variant="error" title={failureText(orders.error, t.loadFailed)} />
         ) : null}
-        {orders.isSuccess && shown.length === 0 ? (
-          orders.isFetching ? (
-            <ListLoading label={t.loading} />
-          ) : (
-            <EmptyList text={t.none} />
-          )
-        ) : null}
+        {!loading && orders.isSuccess && shown.length === 0 ? <EmptyList text={t.none} /> : null}
         {orders.isSuccess && shown.length > 0 && shown.every((group) => workableOf(group) === 0) ? (
           <EmptyList text={t.noneWorkable} />
         ) : null}
@@ -177,9 +176,11 @@ const GroupOrders = ({
 
 const OrderTable = ({
   orders,
+  loading = false,
   onOpen,
 }: {
   orders: PickingOrder[];
+  loading?: boolean;
   onOpen: (pickingOrderId: number) => void;
 }) => (
   <div className="list-box">
@@ -196,6 +197,7 @@ const OrderTable = ({
           <th scope="col">{t.columns.workOrder}</th>
         </tr>
       </thead>
+      {loading ? <LoadingRows label={t.loading} columns={3} /> : null}
       {groupOrdersByPlan(orders).map((group) => {
         const head = planHeadOf(group);
         return (

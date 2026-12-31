@@ -613,7 +613,12 @@ export const StockTransferScreen = () => {
   const added = lines.find((line) => line.lotId === addedLotId) ?? null;
   const duplicateAt = lines.findIndex((line) => line.lotId === duplicateLotId);
 
-  const rejectOf = (): { title: string; body: string | null; clear: () => void } | null => {
+  const rejectOf = (): {
+    title: string;
+    detail?: string;
+    body: string | null;
+    clear: () => void;
+  } | null => {
     if (foundLot.isError) {
       return {
         title: failureText(foundLot.error, t.from.loadFailed) ?? t.from.loadFailed,
@@ -622,7 +627,12 @@ export const StockTransferScreen = () => {
       };
     }
     if (notFound && scannedLot !== null) {
-      return { title: t.scan.unknown, body: scannedLot, clear: () => setScannedLot(null) };
+      return {
+        title: t.scan.unknown,
+        detail: t.scan.scannedLabel(scannedLot),
+        body: null,
+        clear: () => setScannedLot(null),
+      };
     }
     if (scannedPlace.isError) {
       return {
@@ -697,7 +707,7 @@ export const StockTransferScreen = () => {
     reject !== null && !picksLine ? (
       <WorkCard
         label={inside ? t.inside.title : t.tally.title}
-        status={{ tone: 'error', title: reject.title }}
+        status={{ tone: 'error', title: reject.title, details: [reject.detail ?? null] }}
         item={null}
         action={closeNotice(reject.clear)}
       >

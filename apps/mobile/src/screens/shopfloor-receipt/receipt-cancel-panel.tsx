@@ -12,7 +12,7 @@ import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
 import { useIdempotencyKey } from '../../patterns/idempotency';
-import { ListLoading } from '../../patterns/list-loading';
+import { LoadingRows } from '../../patterns/list-loading';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { PUTAWAY_STAGING, useLocation } from '../../patterns/locations';
 import { uomLabelOf, useUomCodes } from '../../patterns/masters';
@@ -115,12 +115,11 @@ const ReceiptList = ({
         {t.legend}
         {list.length === 0 ? null : <span>{list.length}</span>}
       </h2>
-      {receipts.isPending ? <ListLoading label={t.loading} /> : null}
       {receipts.isError ? (
         <FailureBanner variant="error" title={failureText(receipts.error, t.loadFailed)} />
       ) : null}
       {receipts.isSuccess && list.length === 0 ? <EmptyList text={t.none} /> : null}
-      {list.length === 0 ? null : (
+      {list.length === 0 && !receipts.isPending ? null : (
         <>
           <div className="list-box">
             <table className="shopfloor-receipt__table" style={rowNumberStyle(list.length)}>
@@ -144,6 +143,7 @@ const ReceiptList = ({
                   <th scope="col" aria-hidden="true" />
                 </tr>
               </thead>
+              {receipts.isPending ? <LoadingRows label={t.loading} columns={5} /> : null}
               <tbody>
                 {list.map((receipt, index) => {
                   const lead = receiptLeadOf(receipt);

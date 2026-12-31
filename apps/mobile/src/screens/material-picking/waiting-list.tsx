@@ -40,7 +40,9 @@ export const WaitingList = ({
   return (
     <section className="picking-out__section">
       <div className="picking-out__title-row">
-        <h2 className="picking-out__title">{t.issueScreen.waiting(rows.length)}</h2>
+        <h2 className="picking-out__title">
+          {loading ? t.issueScreen.waitingLegend : t.issueScreen.waiting(rows.length)}
+        </h2>
         <Button
           variant="outlined"
           size="sm"

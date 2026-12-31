@@ -4,7 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { Button } from '../../patterns/button';
 import { EmptyList, RefreshBar } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
-import { ListLoading } from '../../patterns/list-loading';
+import { LoadingRows } from '../../patterns/list-loading';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { useItemLabels } from '../../patterns/masters';
 import { plantShortDateTime } from '../../patterns/plant-time';
@@ -98,14 +98,13 @@ export const WaitingIssueList = ({
             {messages.shopfloorReceipt.receiptCancel.open}
           </Button>
         </div>
-        {loading ? <ListLoading label={t.loading} /> : null}
         {error === null ? null : (
           <FailureBanner variant="error" title={failureText(error, t.loadFailed)} />
         )}
         {!loading && error === null && list.length === 0 ? (
           <EmptyList text={refreshing ? t.loading : t.none} />
         ) : null}
-        {list.length === 0 ? null : (
+        {list.length === 0 && !loading ? null : (
           <div className="list-box">
             <table className="shopfloor-receipt__table" style={rowNumberStyle(list.length)}>
               <colgroup>
@@ -128,6 +127,7 @@ export const WaitingIssueList = ({
                   <th scope="col" aria-hidden="true" />
                 </tr>
               </thead>
+              {loading && list.length === 0 ? <LoadingRows label={t.loading} columns={5} /> : null}
               {groups.map((group) => {
                 const firstNo = firstNoOf.get(group.day) ?? 1;
                 return (
