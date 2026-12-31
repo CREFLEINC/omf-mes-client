@@ -78,6 +78,7 @@ export const materialPicking = {
   },
   zones: {
     label: '구역',
+    active: (count: number) => `구역 ${String(count)}`,
     all: '전체',
     title: '내 픽업 구역 고르기',
     left: (count: number) => `${String(count)}종 남음`,

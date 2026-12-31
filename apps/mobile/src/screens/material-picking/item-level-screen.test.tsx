@@ -825,7 +825,13 @@ describe('품목 단위 지시서 피킹', () => {
         itemId: item.itemId,
         places: { [item.locationIds![0]!]: 10 },
       }));
+    const openFilter = async () => {
+      const filter = await screen.findByRole('button', { name: /^필터/ });
+      if (filter.getAttribute('aria-expanded') === 'false') await userEvent.click(filter);
+    };
     const openZones = async () => {
+      await rowOf(codeOf(0));
+      await openFilter();
       await userEvent.click(await screen.findByRole('button', { name: /^구역/ }));
       return screen.findByRole('dialog');
     };
@@ -850,8 +856,24 @@ describe('품목 단위 지시서 피킹', () => {
       mount({ items: itemsIn(20) });
       await openOrder();
       await rowOf(codeOf(0));
+      await openFilter();
 
       expect(screen.queryByRole('button', { name: /^구역/ })).not.toBeInTheDocument();
+    });
+
+    it('필터를 접으면 구역 버튼도 접히고, 고른 구역은 남아 필터 버튼에 표시된다', async () => {
+      mount({ items: itemsIn(25) });
+      await openOrder();
+      await rowOf(codeOf(0));
+      expect(screen.queryByRole('button', { name: /^구역/ })).not.toBeInTheDocument();
+      await choose(/^K-45/, 2);
+
+      await userEvent.click(screen.getByRole('button', { name: /^필터/ }));
+
+      expect(screen.queryByRole('button', { name: /^구역/ })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^필터/ })).toHaveTextContent(t.zones.active(1));
+      expect(screen.queryByRole('button', { name: t.lines.open(`${codeOf(0)} 자재`) })).toBeNull();
+      expect(await rowOf(codeOf(2))).toBeInTheDocument();
     });
 
     it('고른 구역의 자재만 보이고 카드도 그 구역 자재를 가리킨다', async () => {

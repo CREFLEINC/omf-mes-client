@@ -89,55 +89,31 @@ const ZoneDialog = ({ zones, chosen, leftIn, onChoose, onClose }: ZoneDialogProp
   );
 };
 
-export interface ZonePickerProps {
+interface ZoneChoiceProps {
   zones: readonly Zone[];
   chosen: ReadonlySet<string>;
   leftIn: (zones: ReadonlySet<string>) => number;
-  finished: boolean;
   onChoose: (zones: ReadonlySet<string>) => void;
 }
 
-export const ZonePicker = ({ zones, chosen, leftIn, finished, onChoose }: ZonePickerProps) => {
+export const ZonePicker = ({ zones, chosen, leftIn, onChoose }: ZoneChoiceProps) => {
   const [open, setOpen] = useState(false);
-  const show = () => {
-    setOpen(true);
-  };
   const left = leftIn(chosen);
 
   return (
     <>
-      <button type="button" className="zone-picker__open" onClick={show}>
+      <button
+        type="button"
+        className="zone-picker__open"
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
         <span>{t.label}</span>
         <strong>{chosen.size === 0 ? t.all : namesOf(chosen)}</strong>
         <span className="zone-picker__left">{left === 0 ? t.done : t.left(left)}</span>
         <Icon name="expand_more" size={20} />
       </button>
-      {finished ? (
-        <section className="zone-picker__finished" aria-label={t.busiest}>
-          <p role="status">
-            <Icon name="check_circle" size={20} />
-            {t.finished(namesOf(chosen))}
-          </p>
-          <p className="zone-picker__busiest">{t.busiest}</p>
-          {busiestZonesOf(zones).map((zone) => (
-            <button
-              key={zone.name}
-              type="button"
-              className="zone-picker__help"
-              onClick={() => {
-                onChoose(new Set([zone.name]));
-              }}
-            >
-              <strong>{zone.name}</strong>
-              <span>{t.left(zone.left)}</span>
-              <Icon name="chevron_right" size={20} />
-            </button>
-          ))}
-          <button type="button" className="zone-picker__other" onClick={show}>
-            {t.other}
-          </button>
-        </section>
-      ) : null}
       {open ? (
         <ZoneDialog
           zones={zones}
@@ -150,5 +126,53 @@ export const ZonePicker = ({ zones, chosen, leftIn, finished, onChoose }: ZonePi
         />
       ) : null}
     </>
+  );
+};
+
+export const FinishedZones = ({ zones, chosen, leftIn, onChoose }: ZoneChoiceProps) => {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <section className="zone-picker__finished" aria-label={t.busiest}>
+      <p role="status">
+        <Icon name="check_circle" size={20} />
+        {t.finished(namesOf(chosen))}
+      </p>
+      <p className="zone-picker__busiest">{t.busiest}</p>
+      {busiestZonesOf(zones).map((zone) => (
+        <button
+          key={zone.name}
+          type="button"
+          className="zone-picker__help"
+          onClick={() => {
+            onChoose(new Set([zone.name]));
+          }}
+        >
+          <strong>{zone.name}</strong>
+          <span>{t.left(zone.left)}</span>
+          <Icon name="chevron_right" size={20} />
+        </button>
+      ))}
+      <button
+        type="button"
+        className="zone-picker__other"
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
+        {t.other}
+      </button>
+      {open ? (
+        <ZoneDialog
+          zones={zones}
+          chosen={chosen}
+          leftIn={leftIn}
+          onChoose={onChoose}
+          onClose={() => {
+            setOpen(false);
+          }}
+        />
+      ) : null}
+    </section>
   );
 };
