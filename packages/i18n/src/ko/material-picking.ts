@@ -51,7 +51,6 @@ export const materialPicking = {
     destination: (name: string) => `도착지: ${name}`,
     legend: '피킹 라인',
     progress: (done: number, total: number) => `완료 ${String(done)}/${String(total)}`,
-    lots: (count: number) => `LOT ${String(count)}개`,
     heldCount: (count: string) => `보류 ${count}`,
     loading: '라인을 불러오는 중입니다',
     loadFailed: '라인을 확인할 수 없습니다. 연결을 확인해 주세요.',
@@ -258,8 +257,6 @@ export const materialPicking = {
     action: '전송 실패 기록 보기',
   },
   unpick: {
-    column: '피킹 취소',
-    open: (item: string) => `${item} 피킹 취소`,
     title: '피킹을 취소합니다',
     proceed: '피킹 취소',
     proceedCount: (count: number) => `${String(count)}개 피킹 취소`,
