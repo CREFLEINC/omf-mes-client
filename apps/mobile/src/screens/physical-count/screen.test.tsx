@@ -75,8 +75,11 @@ interface Options {
   stockAsked?: URL[];
   lotLifecycle?: string;
   elsewhereItemType?: string;
+  /** 저장(PUT)을 서버가 400 으로 거절할 때의 오류 코드 — 목록에 없는 LOT(8900) 줄을 가리킨다. */
+  refuseLot?: { code: string; message: string };
 }
 
+const pc = messages.physicalCount;
 const LOT_ELSEWHERE = 'ZZZ-999|50|260801|SUP-001|0001';
 const WHOLE = {
   locationId: 3900,
@@ -238,6 +241,26 @@ const routes = (options: Options = {}): StubRoute[] => [
 
       if (req.method === 'PUT') {
         options.seen?.push(req.clone());
+        const refuse = options.refuseLot;
+
+        if (refuse !== undefined) {
+          return req.json().then((sent: { lines: { lotId: number }[] }) =>
+            jsonResponse(
+              {
+                errors: [
+                  {
+                    scope: 'field',
+                    field: `lines.${String(sent.lines.findIndex((each) => each.lotId === 8900))}.lotId`,
+                    code: refuse.code,
+                    message: refuse.message,
+                  },
+                ],
+              },
+              { status: 400 },
+            ),
+          );
+        }
+
         return jsonResponse({ items: [] });
       }
 
@@ -804,6 +827,63 @@ describe('재고실사 화면', () => {
     await waitFor(() => {
       expect(screen.queryByLabelText(/ZZZ-999 실물 수량 입력/)).toBeNull();
     });
+  });
+
+  const sendAdded = async (options: Options) => {
+    const user = userEvent.setup();
+    mount(options);
+    await openLocation(user);
+
+    await screen.findByLabelText(QTY_LABEL);
+    scanLocation(LOT_ELSEWHERE);
+    await user.type(await screen.findByLabelText(/ZZZ-999 .*실물 수량 입력/), '7');
+    await user.click(await screen.findByRole('combobox', { name: /ZZZ-999 .*차이 사유/ }));
+    await user.click(await screen.findByRole('option', { name: '계수 오류' }));
+    await user.click(screen.getByRole('button', { name: '이 위치 완료' }));
+  };
+
+  it('서버가 더한 LOT 을 거절하면 그 LOT 과 이유를 보여 준다', async () => {
+    await sendAdded({ refuseLot: { code: 'LOT_NO_STOCK', message: '재고가 없는 LOT입니다.' } });
+
+    expect(await screen.findByText(pc.rejected.title)).toBeTruthy();
+    expect(await screen.findByText(pc.scan.refused.noStock(LOT_ELSEWHERE))).toBeTruthy();
+  });
+
+  it('거절된 줄이 두 번째로 보낸 줄이어도 그 줄의 LOT 을 보여 준다', async () => {
+    const user = userEvent.setup();
+    mount({ refuseLot: { code: 'LOT_NO_STOCK', message: '재고가 없는 LOT입니다.' } });
+    await openLocation(user);
+
+    await user.type(await screen.findByLabelText(QTY_LABEL), '120');
+    scanLocation(LOT_ELSEWHERE);
+    await user.type(await screen.findByLabelText(/ZZZ-999 .*실물 수량 입력/), '7');
+    await user.click(await screen.findByRole('combobox', { name: /ZZZ-999 .*차이 사유/ }));
+    await user.click(await screen.findByRole('option', { name: '계수 오류' }));
+    await user.click(screen.getByRole('button', { name: '이 위치 완료' }));
+
+    expect(await screen.findByText(pc.scan.refused.noStock(LOT_ELSEWHERE))).toBeTruthy();
+  });
+
+  it('다른 창고(다른 공장 포함)에 재고가 있어 서버가 거절하면 그렇게 알려 준다', async () => {
+    await sendAdded({
+      refuseLot: { code: 'LOT_IN_OTHER_WAREHOUSE', message: '다른 창고에 재고가 있는 LOT입니다.' },
+    });
+
+    expect(await screen.findByText(pc.scan.refused.otherWarehouseAny(LOT_ELSEWHERE))).toBeTruthy();
+  });
+
+  it('서버의 품목 유형 거절도 그 LOT 과 함께 보여 준다', async () => {
+    await sendAdded({
+      refuseLot: { code: 'ITEM_TYPE_NOT_ALLOWED', message: '품목 유형이 맞지 않습니다.' },
+    });
+
+    expect(await screen.findByText(pc.scan.refused.itemTypeAny(LOT_ELSEWHERE))).toBeTruthy();
+  });
+
+  it('LOT 거절이 아닌 서버 거절은 서버 문구를 그대로 보여 준다', async () => {
+    await sendAdded({ refuseLot: { code: 'SOMETHING_ELSE', message: '실사가 이미 닫혔습니다.' } });
+
+    expect(await screen.findByText('실사가 이미 닫혔습니다.')).toBeTruthy();
   });
 
   it('목록에 없는 재고를 더해 함께 보낸다', async () => {

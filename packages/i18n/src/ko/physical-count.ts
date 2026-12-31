@@ -46,6 +46,10 @@ export const physicalCount = {
         `이 창고에 두는 품목 유형(${type})이 아니라 추가할 수 없습니다. ${lotNo}`,
       otherWarehouse: (warehouses: string, lotNo: string) =>
         `다른 창고(${warehouses})에 재고가 있는 LOT이라 추가할 수 없습니다. ${lotNo}`,
+      otherWarehouseAny: (lotNo: string) =>
+        `다른 창고(다른 공장 포함)에 재고가 있는 LOT이라 추가할 수 없습니다. ${lotNo}`,
+      itemTypeAny: (lotNo: string) =>
+        `이 창고에 두는 품목 유형이 아니라 추가할 수 없습니다. ${lotNo}`,
       noStock: (lotNo: string) =>
         `재고가 남아 있지 않은 LOT이라 추가할 수 없습니다(생산 투입·출고 완료). ${lotNo}`,
       stockFailed:
