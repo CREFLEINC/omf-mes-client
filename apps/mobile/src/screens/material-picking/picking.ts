@@ -248,8 +248,9 @@ export const scanTargetOf = (
   selectedId: number | null,
   queued: QueuedPick[] = [],
 ): PickTarget | null => {
-  const selected = lines.find((line) => line.pickingLineId === selectedId);
-  if (selected !== undefined && !matchesScannedItem(selected, lot)) return null;
+  const selected = lines.find(
+    (line) => line.pickingLineId === selectedId && matchesScannedItem(line, lot),
+  );
   const candidates = lines.filter(
     (line) => matchesScannedItem(line, lot) && line.pickedQty < line.plannedQty,
   );

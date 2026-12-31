@@ -107,10 +107,6 @@
   color: var(--semantic-error);
 }
 
-.mobile-shell dialog.confirm-dialog:has(.unit-dialog) {
-  margin-block-start: var(--space-8);
-}
-
 .mobile-shell dialog.confirm-dialog:has(.unit-dialog) .confirm-dialog__action:last-child {
   flex: 2;
 }

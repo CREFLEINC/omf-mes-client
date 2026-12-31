@@ -110,6 +110,11 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     notInOrder: 'Mặt hàng ngoài yêu cầu này',
     itemDone: (item: string) => `Đã lấy đủ số lượng yêu cầu của ${item}`,
     noStock: 'LOT không có tồn ở kho này',
+    blocked: {
+      INSPECTION_PENDING: 'LOT đang chờ kiểm tra hoặc tạm giữ',
+      DEFECTIVE: 'LOT lỗi',
+      SCRAPPED: 'LOT đã hủy',
+    },
     checking: 'Đang kiểm tra LOT đã quét',
     stockFailed: 'Không thể xác minh vị trí tồn kho LOT. Kiểm tra kết nối và vị trí tồn kho.',
     lookupFailed: 'Không thể xác minh LOT. Kiểm tra mã và kết nối.',
@@ -121,7 +126,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     voided: 'LOT đã hủy',
   },
   qty: {
-    label: 'Số lượng xuất kho',
+    label: 'Số lượng lấy hàng',
     problem: {
       notNumber: 'Hãy ghi số lượng bằng chữ số',
       notPositive: 'Số lượng phải lớn hơn 0',
@@ -251,6 +256,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
       description: 'Đã gửi nhưng không được đăng ký.',
     },
   },
+  recheckFailed: 'Chưa kiểm tra lại được yêu cầu nên chưa lấy hàng. Hãy bấm lại.',
   saveFailed: 'Không lưu được trên máy này. Hãy kiểm tra dung lượng rồi thử lại.',
   allPicked: 'Đã lấy đủ. Hãy dán nhãn rồi quét ở màn hình Xuất kho vật tư.',
   allIssued: 'Lệnh này không còn gì để xuất kho.',

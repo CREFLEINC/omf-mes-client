@@ -150,7 +150,7 @@ export const MaterialPickingScreen = () => {
   const [rejectedItem, setRejectedItem] = useState<string | null>(null);
   const [pickReasons, setPickReasons] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
-  const [pickSaveFailed, setPickSaveFailed] = useState(false);
+  const [pickSaveFailed, setPickSaveFailed] = useState<'storage' | 'recheck' | null>(null);
   const [sessionBags, setSessionBags] = useState<readonly SessionBag[]>([]);
   const [bagNotice, setBagNotice] = useState<string | null>(null);
   const [waitingScans, setWaitingScans] = useState<string[]>([]);
@@ -198,7 +198,7 @@ export const MaterialPickingScreen = () => {
     setClosingKey(null);
     setScanned(null);
     setRejectedItem(null);
-    setPickSaveFailed(false);
+    setPickSaveFailed(null);
   };
   useEffect(clearOrderWork, [orderId]);
 
@@ -272,6 +272,9 @@ export const MaterialPickingScreen = () => {
     queuedIssues > 0 ||
     detail.isFetching ||
     detail.isError;
+
+  const detailBlocked =
+    detail.isError && (detail.data === undefined || toApiError(detail.error).kind !== 'network');
 
   const alreadyIssued = issuedTotalsOf(
     lines,
@@ -459,7 +462,7 @@ export const MaterialPickingScreen = () => {
       }
     } else {
       if (lineFromScan.current) setLineId(null);
-      setPickSaveFailed(false);
+      setPickSaveFailed(null);
       setRejectedItem(null);
     }
     setQty('');
@@ -672,7 +675,7 @@ export const MaterialPickingScreen = () => {
     if (next.pickingLineId === lineId) {
       if (pendingBag || scanUnsettled) return;
     } else if (holdUnsavedBag()) return;
-    setPickSaveFailed(false);
+    setPickSaveFailed(null);
     setRejectedItem(null);
     workResult.clear();
     lineFromScan.current = false;
@@ -887,7 +890,7 @@ export const MaterialPickingScreen = () => {
       waitingForSplit ||
       queuedIssues > 0 ||
       detail.isFetching ||
-      detail.isError ||
+      detailBlocked ||
       lotStock.isFetching ||
       lotStock.isError ||
       stockNow === null ||
@@ -899,7 +902,7 @@ export const MaterialPickingScreen = () => {
 
     inFlight.current = true;
     setBusy(true);
-    setPickSaveFailed(false);
+    setPickSaveFailed(null);
 
     try {
       const refreshed = await detail.refetch();
@@ -914,8 +917,10 @@ export const MaterialPickingScreen = () => {
         latestLine.pickedQty !== line.pickedQty ||
         latestLine.lotId !== line.lotId ||
         latestLine.plannedQty !== line.plannedQty;
-      if (refreshed.isError || (itemLevel ? latestTarget === undefined : lineChanged)) {
-        setPickSaveFailed(true);
+      const recheckFailed = refreshed.isError && toApiError(refreshed.error).kind !== 'network';
+      if (recheckFailed || (itemLevel ? latestTarget === undefined : lineChanged)) {
+        setPickSaveFailed('recheck');
+        playErrorTone();
         return 'failed';
       }
       const latestLeft =
@@ -958,7 +963,7 @@ export const MaterialPickingScreen = () => {
       try {
         await enqueue(draft);
       } catch {
-        setPickSaveFailed(true);
+        setPickSaveFailed('storage');
         playErrorTone();
         return 'failed';
       }
@@ -1178,7 +1183,7 @@ export const MaterialPickingScreen = () => {
       ? undefined
       : itemRows.find((row) => matchesScannedItem(row.target, foundLot));
   const itemScanNotice = (): string | null => {
-    if (!itemLevel || foundLot === null || scannedLot.isError || lineId !== null) return null;
+    if (!itemLevel || foundLot === null || scannedLot.isError || lotMatched) return null;
     return scannedItem?.state === 'done'
       ? t.scan.itemDone(scannedItem.target.itemCode ?? '')
       : scannedItem === undefined
@@ -1232,12 +1237,14 @@ export const MaterialPickingScreen = () => {
     );
   };
 
+  const blockedTexts: Readonly<Record<string, string>> = t.scan.blocked;
+  const noStockText = blockedTexts[foundLot?.statusCode ?? ''] ?? t.scan.noStock;
   const scanNotice =
     busy || scanned === null || scannedLot.isFetching || scanTargetId !== null
       ? null
       : (lifecycleNotice ??
         itemScanNotice() ??
-        (lotWithoutStock ? t.scan.noStock : null) ??
+        (lotWithoutStock ? noStockText : null) ??
         (scannedLot.isError || foundLot === null
           ? t.scan.lookupFailed
           : line === null
@@ -1245,7 +1252,9 @@ export const MaterialPickingScreen = () => {
               ? t.scan.notInOrder
               : t.scan.chooseLine
             : !lotMatched
-              ? t.scan.mismatch(line.itemCode ?? '')
+              ? scannedItem === undefined
+                ? t.scan.notInOrder
+                : t.scan.mismatch(line.itemCode ?? '')
               : null));
 
   const scannedTitle = (
@@ -1256,7 +1265,10 @@ export const MaterialPickingScreen = () => {
   );
   const cardStatus = (): WorkStatus | null => {
     if (scanNotice !== null) return { tone: 'error', title: scanNotice, details: [bagNotice] };
-    if (pickSaveFailed) return { tone: 'error', title: t.saveFailed, details: [bagNotice] };
+    if (pickSaveFailed !== null) {
+      const title = pickSaveFailed === 'storage' ? t.saveFailed : t.recheckFailed;
+      return { tone: 'error', title, details: [bagNotice] };
+    }
     if (lotMatched && lotStock.isError) return { tone: 'error', title: t.scan.stockFailed };
     if (rejectedItem !== null) {
       const reasons = pickReasons.length === 0 ? [t.pickOutcome.rejected.description] : pickReasons;
@@ -1487,7 +1499,7 @@ export const MaterialPickingScreen = () => {
             waitingForSplit ||
             queuedIssues > 0 ||
             detail.isFetching ||
-            detail.isError ||
+            detailBlocked ||
             lotStock.isFetching ||
             lotStock.isError ||
             stockNow === null ||
