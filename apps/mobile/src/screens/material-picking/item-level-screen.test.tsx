@@ -11,6 +11,7 @@ import { runBackStep } from '../../patterns/back-step';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { PICKING_REFRESH_MS } from './queries';
 import { MaterialPickingScreen } from './screen';
+import { MY_ZONES_KEY } from './zones';
 
 const t = messages.materialPicking;
 
@@ -28,7 +29,13 @@ vi.mock('../../patterns/local-store', () => ({
   },
 }));
 
-const ALIAS: Record<number, string> = { 21: 'A1.1', 22: 'B2.3' };
+const ALIAS: Record<number, string> = {
+  21: 'A1.1',
+  22: 'B2.3',
+  31: 'A-02-1-01',
+  32: 'K-45-1-01',
+  33: 'L-1-1-01',
+};
 
 interface Lot {
   statusCode?: string;
@@ -799,6 +806,99 @@ describe('품목 단위 지시서 피킹', () => {
 
       await screen.findByText(t.orders.legend);
       expect(timers.size).toBe(0);
+    });
+  });
+
+  describe('내 구역 고르기', () => {
+    const codeOf = (index: number) => `ITEM${String(index).padStart(2, '0')}`;
+    const itemsIn = (count: number): Item[] =>
+      Array.from({ length: count }, (_, index) => ({
+        itemId: 100 + index,
+        itemCode: codeOf(index),
+        requestedQty: 10,
+        locationIds: [index < 2 ? 31 : index < 4 ? 32 : 33],
+      }));
+    const lotsIn = (count: number): Lot[] =>
+      itemsIn(count).map((item, index) => ({
+        lotId: 700 + index,
+        lotNo: `LOT-${item.itemCode}`,
+        itemId: item.itemId,
+        places: { [item.locationIds![0]!]: 10 },
+      }));
+    const openZones = async () => {
+      await userEvent.click(await screen.findByRole('button', { name: /^구역/ }));
+      return screen.findByRole('dialog');
+    };
+    const choose = async (name: RegExp, items: number) => {
+      const dialog = await openZones();
+      await userEvent.click(within(dialog).getByRole('button', { name }));
+      await userEvent.click(within(dialog).getByRole('button', { name: t.zones.show(1, items) }));
+    };
+    const pickLot = async (code: string) => {
+      scanLikeDevice(`LOT-${code}`);
+      await screen.findByDisplayValue('10');
+      await userEvent.click(await recordButton());
+      await waitFor(async () => expect(await rowText(code)).toMatch(/10\/10|없음/));
+    };
+    const rowText = async (code: string) => {
+      const open = screen.queryByRole('button', { name: t.lines.open(`${code} 자재`) });
+      return open?.closest('tr')?.textContent ?? '없음';
+    };
+    const card = () => screen.findByRole('region', { name: t.card.label });
+
+    it('자재가 적은 요청에는 구역 버튼을 두지 않는다', async () => {
+      mount({ items: itemsIn(20) });
+      await openOrder();
+      await rowOf(codeOf(0));
+
+      expect(screen.queryByRole('button', { name: /^구역/ })).not.toBeInTheDocument();
+    });
+
+    it('고른 구역의 자재만 보이고 카드도 그 구역 자재를 가리킨다', async () => {
+      mount({ items: itemsIn(25) });
+      await openOrder();
+      await choose(/^K-45/, 2);
+
+      expect(await rowOf(codeOf(2))).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: t.lines.open(`${codeOf(0)} 자재`) })).toBeNull();
+      expect(await card()).toHaveTextContent(codeOf(2));
+      expect(JSON.parse(store.get(MY_ZONES_KEY)!)).toMatchObject({ zones: ['K-45'] });
+    });
+
+    it('다른 구역 자재를 스캔해도 피킹되고 고른 구역은 그대로다', async () => {
+      const { picks } = mount({ items: itemsIn(25), lots: lotsIn(25) });
+      await openOrder();
+      await choose(/^K-45/, 2);
+
+      await pickLot(codeOf(0));
+
+      expect(picks).toHaveLength(1);
+      expect(screen.getByRole('button', { name: /^구역/ })).toHaveTextContent('K-45');
+      expect(await card()).toHaveTextContent(codeOf(2));
+    });
+
+    it('구역을 끝내면 알리고 많이 남은 구역으로 옮길 수 있다', async () => {
+      mount({ items: itemsIn(25), lots: lotsIn(25) });
+      await openOrder();
+      await choose(/^K-45/, 2);
+      await pickLot(codeOf(2));
+      expect(await card()).toHaveTextContent(codeOf(3));
+      await pickLot(codeOf(3));
+
+      expect(await screen.findByText(t.zones.finished('K-45'))).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: /^L-1.*21종 남음/ }));
+
+      expect(await rowOf(codeOf(4))).toBeInTheDocument();
+      expect(screen.queryByText(t.zones.finished('K-45'))).not.toBeInTheDocument();
+    });
+
+    it('구역을 고르지 않아도 자재를 끝내면 카드가 다음 위치의 자재를 가리킨다', async () => {
+      mount({ items: itemsIn(25), lots: lotsIn(25) });
+      await openOrder();
+      await rowOf(codeOf(0));
+      await pickLot(codeOf(2));
+
+      expect(await card()).toHaveTextContent(codeOf(3));
     });
   });
 

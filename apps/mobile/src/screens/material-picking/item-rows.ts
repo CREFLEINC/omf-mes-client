@@ -29,16 +29,30 @@ export const placeIdsOf = (line: PickTarget): number[] =>
 export const itemKeyOf = (line: PickTarget): string =>
   `${String(line.itemId)}:${String(line.uomId)}`;
 
-const firstPlaceOf = ({ target }: ItemRow): string | null =>
+export const firstPlaceOf = ({ target }: ItemRow): string | null =>
   (target.locationId === null ? target.places?.[0]?.locationCode : target.locationCode) ?? null;
 
+const byPlaceCode = (from: string | null, to: string | null): number =>
+  from === null || to === null
+    ? Number(from === null) - Number(to === null)
+    : from.localeCompare(to, undefined, { numeric: true });
+
 const byPlace = (left: ItemRow, right: ItemRow): number => {
-  const from = firstPlaceOf(left);
-  const to = firstPlaceOf(right);
+  return byPlaceCode(firstPlaceOf(left), firstPlaceOf(right));
+};
 
-  if (from === null || to === null) return Number(from === null) - Number(to === null);
+export const nextRowAfter = (
+  rows: readonly ItemRow[],
+  lastPlace: string | null,
+): ItemRow | null => {
+  const pickable = rows.filter((row) => row.state === 'open' && row.noStock < row.remaining);
+  if (lastPlace === null) return pickable[0] ?? null;
 
-  return from.localeCompare(to, undefined, { numeric: true });
+  const inOrder = pickable.sort(byPlace);
+
+  return (
+    inOrder.find((row) => byPlaceCode(firstPlaceOf(row), lastPlace) >= 0) ?? inOrder[0] ?? null
+  );
 };
 
 export const itemRowsOf = (
