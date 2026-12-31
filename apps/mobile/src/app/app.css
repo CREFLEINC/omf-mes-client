@@ -18,6 +18,14 @@ body {
   --primary-text: var(--on-surface);
 }
 
+@media (hover: none) {
+  button {
+    --state-hover: transparent;
+    --state-hover-neutral: transparent;
+    --state-hover-on-primary: transparent;
+  }
+}
+
 [class*='_inputWrap_']:not([class*='_disabled_']),
 [class*='_areaWrap_']:not([class*='_disabled_']),
 body [aria-haspopup='listbox']:not(:disabled) {
