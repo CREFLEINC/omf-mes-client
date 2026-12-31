@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Bag } from './bags';
-import { cartLoadsOf, cartsFilledBy, overloadedCartsOf } from './cart';
+import { cartLoadsOf, cartPartsOf, cartsFilledBy, overloadedCartsOf } from './cart';
 import { itemRowsOf } from './item-rows';
 import type { PickTarget, PickingLine } from './picking';
 
@@ -97,6 +97,17 @@ describe('cartsFilledBy', () => {
   ])('%o 에서 %i 를 더 피킹하면 %i 대를 채운다', (item, qty, filled) => {
     const [cart] = cartsOf(item, [line({ pickedQty: item.pickedQty })]);
     expect(cartsFilledBy(cart!, qty)).toBe(filled);
+  });
+});
+
+describe('cartPartsOf', () => {
+  it.each([
+    [7, 11, [7, 4]],
+    [7, 7, [7]],
+    [18, 11, [11]],
+    [24, 72, [24, 48]],
+  ])('자리 %i 에 %i 를 실으면 %o 로 나눈다', (room, qty, parts) => {
+    expect(cartPartsOf({ room }, qty)).toEqual(parts);
   });
 });
 

@@ -176,6 +176,12 @@ export const materialPicking = {
   cart: {
     load: (loaded: string, capacity: string, uom: string) =>
       `이번 대차 ${loaded} / ${capacity} ${uom}`,
+    spill: (now: string, rest: string, uom: string, carts: number) =>
+      carts === 1
+        ? `이번 대차 ${now} ${uom}, 다음 대차 ${rest} ${uom}`
+        : `이번 대차 ${now} ${uom}, 다음 ${String(carts)}대 ${rest} ${uom}`,
+    partSaved: (saved: string, rest: string) =>
+      `${saved}는 피킹했습니다. 남은 ${rest}를 다시 기록해 주세요.`,
     order: (number: number, total: number) => `${String(total)}대 중 ${String(number)}번째`,
     filledOne: '대차 한 대를 다 채웠습니다',
     filled: (number: number, total: number) =>

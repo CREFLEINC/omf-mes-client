@@ -78,6 +78,9 @@ export const cartsFilledBy = (cart: CartLoad, qty: number): number => {
   return 1 + (qty >= cart.remaining ? Math.ceil(next) : Math.floor(next));
 };
 
+export const cartPartsOf = (cart: Pick<CartLoad, 'room'>, qty: number): number[] =>
+  cart.room > 0 && qty > cart.room ? [cart.room, tidy(qty - cart.room)] : [qty];
+
 export interface OverloadedCart {
   cart: CartLoad;
   qty: number;
