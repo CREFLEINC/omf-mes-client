@@ -42,6 +42,7 @@ export const materialPicking = {
     columns: { no: 'No', item: '생산 제품', to: '도착' },
     search: '제품, 자재, 도착 검색',
     moreItems: (count: number) => `외 ${String(count)}종`,
+    picking: '피킹 중',
     noDay: '날짜 없음',
     groupCount: (count: number) => `${String(count)}건`,
     toWorkOrder: 'W/O',

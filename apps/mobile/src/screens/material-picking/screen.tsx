@@ -620,6 +620,7 @@ export const MaterialPickingScreen = () => {
   useBackStep(orderId !== null && lineId === null, () => {
     workResult.clear();
     setOrderId(null);
+    void queryClient.invalidateQueries({ queryKey: pickingKeys.orders() });
   });
   const lineItemLabel = (line: PickTarget): string => {
     const label = `${line.itemCode ?? ''} ${line.itemName ?? ''}`.trim();

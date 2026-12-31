@@ -47,6 +47,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     columns: { no: 'No', item: 'Sản phẩm', to: 'Nơi đến' },
     search: 'Tìm sản phẩm, vật tư, nơi đến',
     moreItems: (count: number) => `+${String(count)} mã`,
+    picking: 'Đang lấy hàng',
     noDay: 'Chưa có ngày',
     groupCount: (count: number) => `${String(count)} phiếu`,
     toWorkOrder: 'W/O SX',
