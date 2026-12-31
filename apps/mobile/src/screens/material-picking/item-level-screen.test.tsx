@@ -865,6 +865,26 @@ describe('품목 단위 지시서 피킹', () => {
       expect(JSON.parse(store.get(MY_ZONES_KEY)!)).toMatchObject({ zones: ['K-45'] });
     });
 
+    it('칸을 길게 눌러 끌면 그 사이 구역을 한꺼번에 고르고, 손을 떼도 풀리지 않는다', async () => {
+      mount({ items: itemsIn(25) });
+      await openOrder();
+      const dialog = await openZones();
+      const first = within(dialog).getByRole('button', { name: /^A-02/ });
+      const last = within(dialog).getByRole('button', { name: /^L-1/ });
+      const at = vi.fn(() => last);
+      document.elementFromPoint = at;
+
+      fireEvent.pointerDown(first, { button: 0, isPrimary: true });
+      await waitFor(() => expect(first).toHaveAttribute('aria-pressed', 'true'));
+      fireEvent.pointerMove(first, { isPrimary: true });
+      fireEvent.pointerUp(first, { isPrimary: true });
+      fireEvent.click(first);
+
+      expect(at).toHaveBeenCalled();
+      expect(within(dialog).getByRole('button', { name: t.zones.show(3, 25) })).toBeInTheDocument();
+      Reflect.deleteProperty(document, 'elementFromPoint');
+    });
+
     it('다른 구역 자재를 스캔해도 피킹되고 고른 구역은 그대로다', async () => {
       const { picks } = mount({ items: itemsIn(25), lots: lotsIn(25) });
       await openOrder();

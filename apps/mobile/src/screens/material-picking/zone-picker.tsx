@@ -1,8 +1,10 @@
 import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
+import { vibrateHold } from '../../patterns/scan-feedback';
+import { useRangeSelect } from './use-range-select';
 import { busiestZonesOf, type Zone } from './zones';
 import './zone-picker.css';
 
@@ -26,6 +28,13 @@ interface ZoneDialogProps {
 
 const ZoneDialog = ({ zones, chosen, leftIn, onChoose, onClose }: ZoneDialogProps) => {
   const [draft, setDraft] = useState(chosen);
+  const grid = useRef<HTMLDivElement>(null);
+  useRangeSelect(grid, {
+    names: zones.map((zone) => zone.name),
+    chosen: draft,
+    onChange: setDraft,
+    onHold: vibrateHold,
+  });
   const toggle = (name: string) => {
     setDraft((prev) => {
       const next = new Set(prev);
@@ -38,11 +47,7 @@ const ZoneDialog = ({ zones, chosen, leftIn, onChoose, onClose }: ZoneDialogProp
   return (
     <ConfirmDialog
       open
-      title={
-        <>
-          {t.title} <small className="zone-picker__hint">{t.hint}</small>
-        </>
-      }
+      title={t.title}
       cancelLabel={t.cancel}
       proceedLabel={draft.size === 0 ? t.showAll : t.show(draft.size, leftIn(draft))}
       onCancel={onClose}
@@ -51,7 +56,7 @@ const ZoneDialog = ({ zones, chosen, leftIn, onChoose, onClose }: ZoneDialogProp
         onClose();
       }}
     >
-      <div className="zone-picker__grid">
+      <div ref={grid} className="zone-picker__grid">
         <button
           type="button"
           className="zone-picker__zone zone-picker__zone--all"
@@ -68,6 +73,7 @@ const ZoneDialog = ({ zones, chosen, leftIn, onChoose, onClose }: ZoneDialogProp
             key={name}
             type="button"
             className="zone-picker__zone"
+            data-zone={name}
             aria-pressed={draft.has(name)}
             data-done={left === 0}
             onClick={() => {

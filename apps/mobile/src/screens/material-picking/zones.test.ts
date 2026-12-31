@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { itemRowsOf, nextRowAfter } from './item-rows';
 import type { PickingLine } from './picking';
+import { rangeSelected } from './use-range-select';
 import { zoneNameOf, zonesOf } from './zones';
 
 const line = (id: number, locationCode: string | null, pickedQty = 0) =>
@@ -45,6 +46,27 @@ describe('구역', () => {
       { name: 'A-2', left: 1 },
       { name: 'K-45', left: 1 },
     ]);
+  });
+});
+
+describe('rangeSelected', () => {
+  const names = ['K-43', 'K-44', 'K-45', 'K-46', 'L-1'];
+
+  it('처음 칸부터 마지막 칸까지 순서대로 고르고, 이미 고른 칸은 남긴다', () => {
+    expect([...rangeSelected(names, new Set(['L-1']), 'K-43', 'K-45')].sort()).toEqual([
+      'K-43',
+      'K-44',
+      'K-45',
+      'L-1',
+    ]);
+  });
+
+  it('거꾸로 끌어도 그 사이를 고른다', () => {
+    expect(rangeSelected(names, new Set(), 'K-45', 'K-44')).toEqual(new Set(['K-44', 'K-45']));
+  });
+
+  it('고른 칸에서 시작하면 그 사이의 선택을 푼다', () => {
+    expect(rangeSelected(names, new Set(names), 'K-44', 'K-46')).toEqual(new Set(['K-43', 'L-1']));
   });
 });
 

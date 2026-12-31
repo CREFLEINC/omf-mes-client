@@ -43,12 +43,6 @@
   width: calc(100vw - 16px);
 }
 
-.zone-picker__hint {
-  color: var(--on-surface-variant);
-  font-size: 12px;
-  font-weight: 500;
-}
-
 .zone-picker__grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -56,6 +50,8 @@
   margin: -6px -12px;
   max-height: calc(100dvh - 170px);
   overflow-y: auto;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .zone-picker__zone {

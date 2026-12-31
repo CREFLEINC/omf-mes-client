@@ -1,4 +1,4 @@
-import { Haptics, NotificationType } from '@capacitor/haptics';
+import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 
 export type ScanSignal = 'confirm' | 'warn' | 'reject';
 
@@ -74,4 +74,12 @@ const vibrate = (signal: ScanSignal): void => {
 export const signal = (kind: ScanSignal): void => {
   playTone(TONES[kind]);
   vibrate(kind);
+};
+
+export const vibrateHold = (): void => {
+  try {
+    void Haptics.impact({ style: ImpactStyle.Medium }).catch(() => undefined);
+  } catch {
+    return;
+  }
 };

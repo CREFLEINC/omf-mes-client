@@ -79,8 +79,7 @@ export const materialPicking = {
   zones: {
     label: '구역',
     all: '전체',
-    title: '내 구역 고르기',
-    hint: '숫자는 남은 자재 종류',
+    title: '내 픽업 구역 고르기',
     left: (count: number) => `${String(count)}종 남음`,
     done: '완료',
     show: (zones: number, items: number) => `${String(zones)}개 구역 ${String(items)}종 보기`,
