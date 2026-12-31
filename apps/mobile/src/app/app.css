@@ -293,9 +293,19 @@ body > [role='listbox'] > [role='option'] > span {
 }
 
 .mobile-shell dialog[aria-labelledby] > div > :first-child {
-  padding-bottom: var(--space-4);
+  align-items: center;
+  padding: 10px var(--space-5);
   border-bottom: 1px solid var(--outline-variant);
   background: var(--surface-container-high);
+}
+
+.mobile-shell dialog[aria-labelledby] > div > :first-child > :first-child {
+  font-size: 17px;
+  line-height: 24px;
+}
+
+.mobile-shell dialog[aria-labelledby] > div > :first-child > button {
+  margin-block: -12px;
 }
 
 .mobile-shell dialog[aria-labelledby] > div > :first-child + * {

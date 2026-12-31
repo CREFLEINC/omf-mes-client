@@ -188,9 +188,13 @@ export const RecycleEntryScreen = () => {
     <div className={padOpen ? 'recycle docked-pad-open' : 'recycle'}>
       <section className="recycle__section">
         <h2>{t.item.legend}</h2>
-        <ScanZone field={scanField} label={t.item.label} prompt={t.item.placeholder} />
+        <ScanZone
+          field={scanField}
+          label={t.item.label}
+          prompt={t.item.placeholder}
+          checking={rows.isPending && searching !== null ? t.item.searching : null}
+        />
 
-        {rows.isPending && searching !== null ? <p role="status">{t.item.searching}</p> : null}
         {rows.isError ? <AlertBanner variant="error" title={t.item.loadFailed} /> : null}
         {missing ? (
           <AlertBanner variant="warning" title={t.item.notFound(searching ?? draft.itemCode)}>

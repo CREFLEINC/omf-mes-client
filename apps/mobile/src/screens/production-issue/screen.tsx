@@ -17,6 +17,7 @@ import { useOnlineStatus } from '../../patterns/online-status';
 import { createIdempotencyKey } from '../../patterns/outbox';
 import { signal } from '../../patterns/scan-feedback';
 import { useScanQueue } from '../../patterns/scan-queue';
+import { Steady } from '../../patterns/steady';
 import { ScanZone } from '../../patterns/scan-zone';
 import { ResultHead } from '../../patterns/result-head';
 import { useScreenTitle } from '../../patterns/screen-title';
@@ -525,47 +526,58 @@ export const ProductionIssueScreen = () => {
             </AlertBanner>
           ) : null}
 
-          <ScanZone field={lotField} label={t.order.scan} prompt={t.order.scanSub} />
-          {pickLot.isPending ? <p role="status">{t.order.picking}</p> : null}
-          {banner === null && cardItem === undefined ? null : (
-            <WorkCard
-              label={cardItem?.itemCode ?? banner?.title ?? ''}
-              status={
-                banner === null
-                  ? null
-                  : {
-                      tone: banner.variant === 'info' ? 'idle' : banner.variant,
-                      title: banner.title,
-                      details: banner.lines,
-                    }
-              }
-              item={
-                cardItem === undefined
-                  ? null
-                  : {
-                      code: cardItem.itemCode,
-                      name: cardItem.itemName,
-                      place: cardPlace,
-                      lot:
-                        banner?.lot === undefined ? null : (
-                          <span data-full-lot={banner.lot.lotNo}>LOT {banner.lot.lotNo}</span>
-                        ),
-                    }
-              }
-            >
-              {cardItem === undefined ? null : (
-                <QtyTotal
-                  progress={{
-                    done: qtyText(cardItem.picked),
-                    total: qtyText(cardItem.minimumMove),
-                    unitName: cardItem.uomCode,
-                  }}
-                  idle={banner?.lot === undefined}
-                />
-              )}
-            </WorkCard>
-          )}
-
+          <ScanZone
+            field={lotField}
+            label={t.order.scan}
+            prompt={t.order.scanSub}
+            checking={
+              pickLot.isPending
+                ? t.order.picking
+                : preview.isPending
+                  ? t.complete.previewLoading
+                  : null
+            }
+          />
+          <Steady holds={pickLot.isPending}>
+            {banner === null && cardItem === undefined ? null : (
+              <WorkCard
+                label={cardItem?.itemCode ?? banner?.title ?? ''}
+                status={
+                  banner === null
+                    ? null
+                    : {
+                        tone: banner.variant === 'info' ? 'idle' : banner.variant,
+                        title: banner.title,
+                        details: banner.lines,
+                      }
+                }
+                item={
+                  cardItem === undefined
+                    ? null
+                    : {
+                        code: cardItem.itemCode,
+                        name: cardItem.itemName,
+                        place: cardPlace,
+                        lot:
+                          banner?.lot === undefined ? null : (
+                            <span data-full-lot={banner.lot.lotNo}>LOT {banner.lot.lotNo}</span>
+                          ),
+                      }
+                }
+              >
+                {cardItem === undefined ? null : (
+                  <QtyTotal
+                    progress={{
+                      done: qtyText(cardItem.picked),
+                      total: qtyText(cardItem.minimumMove),
+                      unitName: cardItem.uomCode,
+                    }}
+                    idle={banner?.lot === undefined}
+                  />
+                )}
+              </WorkCard>
+            )}
+          </Steady>
           {state === 'allPicked' ? (
             items.some((each) => each.noLotLeft) ? (
               <AlertBanner variant="warning" title={t.order.allPickedNoLot}>
@@ -593,7 +605,6 @@ export const ProductionIssueScreen = () => {
               setOpenedLot({ lot, picked: picked.some((each) => each.lotId === lot.lotId) });
             }}
           />
-          {preview.isPending ? <p role="status">{t.complete.previewLoading}</p> : null}
         </>
       )}
 

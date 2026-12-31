@@ -179,6 +179,7 @@ export const ShopfloorReceiptScreen = () => {
     found: UnfinishedTransfer;
     firstLotId: number | null;
   } | null>(null);
+  const [sending, setSending] = useState(false);
   const [cancellingReceipt, setCancellingReceipt] = useState(false);
   const [scanSeq, setScanSeq] = useState(0);
   const found = useScannedGoodsIssue(scanned, chosenIssueId);
@@ -521,6 +522,7 @@ export const ShopfloorReceiptScreen = () => {
     }
 
     inFlight.current = true;
+    setSending(true);
     setSaveFailed(false);
 
     try {
@@ -591,6 +593,7 @@ export const ShopfloorReceiptScreen = () => {
       workResult.show(waiting ? waitingNotice(what) : { tone: 'done', ...done });
     } finally {
       inFlight.current = false;
+      setSending(false);
     }
   };
 
@@ -986,7 +989,7 @@ export const ShopfloorReceiptScreen = () => {
           </AlertBanner>
         )
       ) : null}
-      {!closed && issue !== null && queuedReceipts > 0 && loaded ? (
+      {!closed && issue !== null && queuedReceipts > 0 && !sending && loaded ? (
         <AlertBanner variant="warning" title={t.queued.title}>
           {t.queued.description}
         </AlertBanner>

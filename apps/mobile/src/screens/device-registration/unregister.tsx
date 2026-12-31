@@ -70,9 +70,7 @@ export const UnregisterDevice = ({ trigger, guard }: UnregisterDeviceProps) => {
         onClose={() => {
           setAsking(false);
         }}
-        title={
-          <span className="device-unregister__title">{blocked ? t.blocked.title : t.title}</span>
-        }
+        title={blocked ? t.blocked.title : t.title}
         footer={
           <div className="device-unregister__actions">
             <Button

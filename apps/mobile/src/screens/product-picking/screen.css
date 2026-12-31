@@ -45,7 +45,7 @@
   width: 84px;
 }
 
-.picking:has(> .work-card) {
+.picking:has(> .steady > .work-card) {
   gap: 10px;
   padding: 10px var(--space-3, 12px);
 }

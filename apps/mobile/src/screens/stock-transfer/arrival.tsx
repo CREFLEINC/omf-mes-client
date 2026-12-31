@@ -276,15 +276,13 @@ export const TransferArrival = ({
               ? (lotScanError ?? (partly ? placeScanError : undefined))
               : placeScanError
           }
+          checking={scannedLocation !== null && destination.isPending ? t.to.loading : null}
         />
       ) : null}
       {leftToCheck > 0 ? (
         <p className="stock-transfer__note">{t.arrive.needAll(leftToCheck)}</p>
       ) : divided && arriveLocation === null ? (
         <p className="stock-transfer__note">{t.arrive.needLocation}</p>
-      ) : null}
-      {scannedLocation !== null && destination.isPending ? (
-        <p role="status">{t.to.loading}</p>
       ) : null}
       {saveFailed ? (
         <AlertBanner

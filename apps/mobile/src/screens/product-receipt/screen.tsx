@@ -15,6 +15,7 @@ import { useLocationByCode, useLocations } from '../../patterns/locations';
 import { uomLabelOf, useItemCodes, useItemLabels, useUomCodes } from '../../patterns/masters';
 import { readLocal, writeLocal } from '../../patterns/local-store';
 import { signal } from '../../patterns/scan-feedback';
+import { Steady } from '../../patterns/steady';
 import { ScanZone } from '../../patterns/scan-zone';
 import { referenceFromQuery, referenceLabel } from '../../patterns/reference';
 import { useOnlineStatus } from '../../patterns/online-status';
@@ -557,72 +558,71 @@ export const ProductReceiptScreen = () => {
     setKeypadFor(key);
   };
 
-  const result = looking ? (
-    <p role="status">{t.unit.loading}</p>
-  ) : rejectTitle !== null && !picksLine ? (
-    <WorkCard
-      label={t.result.rejected}
-      status={{ tone: 'error', title: t.result.rejected }}
-      item={null}
-    >
-      <CardReason reason={rejectTitle}>
-        {rejectDetail === null ? null : <p>{rejectDetail}</p>}
-      </CardReason>
-    </WorkCard>
-  ) : cardLine === null ? null : (
-    <WorkCard
-      label={
-        cardLine.key === duplicateKey
-          ? t.result.duplicate
-          : cardLine.key === addedKey
-            ? t.result.added
-            : itemOf(cardLine).itemCode
-      }
-      status={
-        cardLine.key === duplicateKey
-          ? {
-              tone: 'warning',
-              title: t.result.duplicate,
-              details: [t.result.duplicateRow(duplicateAt + 1)],
-            }
-          : cardLine.key === addedKey
-            ? { tone: 'success', title: t.result.added }
-            : null
-      }
-      item={{
-        code: itemOf(cardLine).itemCode,
-        name: itemOf(cardLine).itemName,
-        lot: <span>LOT {lotNoText(cardLine)}</span>,
-      }}
-    >
-      <QtyField
-        field={
-          <input
-            id={qtyFieldId(cardLine.key)}
-            aria-label={required(t.contents.qtyLabel(nameOf(cardLine)))}
-            aria-invalid={cardProblem === null ? undefined : true}
-            inputMode="none"
-            autoComplete="off"
-            value={cardLine.qty}
-            onFocus={() => {
-              editQty(cardLine.key);
-            }}
-            onChange={(event) => {
-              setQty(cardLine.key, event.target.value);
-            }}
-          />
+  const result =
+    rejectTitle !== null && !picksLine ? (
+      <WorkCard
+        label={t.result.rejected}
+        status={{ tone: 'error', title: t.result.rejected }}
+        item={null}
+      >
+        <CardReason reason={rejectTitle}>
+          {rejectDetail === null ? null : <p>{rejectDetail}</p>}
+        </CardReason>
+      </WorkCard>
+    ) : cardLine === null ? null : (
+      <WorkCard
+        label={
+          cardLine.key === duplicateKey
+            ? t.result.duplicate
+            : cardLine.key === addedKey
+              ? t.result.added
+              : itemOf(cardLine).itemCode
         }
-        unitName={uomLabelOf(uoms.data, cardLine.uomId)}
-        canMinus={Number(cardLine.qty) > 1}
-        canPlus
-        onStep={(delta) => {
-          setSelection({ key: cardLine.key, codeSeq });
-          setQty(cardLine.key, steppedQty(cardLine.qty, delta));
+        status={
+          cardLine.key === duplicateKey
+            ? {
+                tone: 'warning',
+                title: t.result.duplicate,
+                details: [t.result.duplicateRow(duplicateAt + 1)],
+              }
+            : cardLine.key === addedKey
+              ? { tone: 'success', title: t.result.added }
+              : null
+        }
+        item={{
+          code: itemOf(cardLine).itemCode,
+          name: itemOf(cardLine).itemName,
+          lot: <span>LOT {lotNoText(cardLine)}</span>,
         }}
-      />
-      {cardProblem === null ? null : <CardProblem>{t.contents.problem[cardProblem]}</CardProblem>}
-    </WorkCard>
-  );
+      >
+        <QtyField
+          field={
+            <input
+              id={qtyFieldId(cardLine.key)}
+              aria-label={required(t.contents.qtyLabel(nameOf(cardLine)))}
+              aria-invalid={cardProblem === null ? undefined : true}
+              inputMode="none"
+              autoComplete="off"
+              value={cardLine.qty}
+              onFocus={() => {
+                editQty(cardLine.key);
+              }}
+              onChange={(event) => {
+                setQty(cardLine.key, event.target.value);
+              }}
+            />
+          }
+          unitName={uomLabelOf(uoms.data, cardLine.uomId)}
+          canMinus={Number(cardLine.qty) > 1}
+          canPlus
+          onStep={(delta) => {
+            setSelection({ key: cardLine.key, codeSeq });
+            setQty(cardLine.key, steppedQty(cardLine.qty, delta));
+          }}
+        />
+        {cardProblem === null ? null : <CardProblem>{t.contents.problem[cardProblem]}</CardProblem>}
+      </WorkCard>
+    );
 
   const placeSection = (
     <section className="product-receipt__section" aria-label={t.location.legend}>
@@ -726,8 +726,11 @@ export const ProductReceiptScreen = () => {
             field={unitScan}
             label={required(t.unit.scanLabel)}
             prompt={t.unit.scanPlaceholder}
+            checking={looking ? t.unit.loading : null}
           />
-          <div className="product-receipt__status">{result}</div>
+          <div className="product-receipt__status">
+            <Steady holds={looking}>{result}</Steady>
+          </div>
           <WorkResult result={workResult} />
           <section className="list-box" aria-label={t.warehouse.pick}>
             <p className="place-row">

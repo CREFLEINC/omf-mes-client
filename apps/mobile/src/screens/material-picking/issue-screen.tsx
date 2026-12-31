@@ -726,8 +726,10 @@ export const MaterialIssueScreen = () => {
       {order !== null && !isOpenOrder(order) ? (
         <AlertBanner variant="error" title={t.orders.closed} />
       ) : null}
-      {pendingUnpick ? <AlertBanner variant="warning" title={t.bags.lockedUnpick} /> : null}
-      {queuedPicks ? <AlertBanner variant="warning" title={t.bags.lockedPicks} /> : null}
+      {pendingUnpick && !busy ? (
+        <AlertBanner variant="warning" title={t.bags.lockedUnpick} />
+      ) : null}
+      {queuedPicks && !busy ? <AlertBanner variant="warning" title={t.bags.lockedPicks} /> : null}
       {queuedIssues > 0 && !busy ? <AlertBanner variant="warning" title={t.issueQueued} /> : null}
       {review === null ? null : (
         <AlertBanner variant="warning" title={review.title}>

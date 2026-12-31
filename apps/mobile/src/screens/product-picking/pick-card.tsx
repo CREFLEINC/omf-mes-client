@@ -44,7 +44,6 @@ export type PickNotice =
   | { kind: 'unpickRefused'; lotNo: string; message: string | null };
 
 interface PickCardProps {
-  pending: { title: string; lotNo: string | null } | null;
   notice: PickNotice | null;
   nextLine: ShipmentRequestLine | null;
   closing: { title: string; detail: string } | null;
@@ -122,7 +121,6 @@ const rejectionDetailsOf = ({
 };
 
 export const PickCard = ({
-  pending,
   notice,
   nextLine,
   closing,
@@ -157,14 +155,6 @@ export const PickCard = ({
       </WorkCard>
     );
   };
-
-  if (pending !== null) {
-    return (
-      <WorkCard label={pending.title} status={{ tone: 'idle', title: pending.title }} item={null}>
-        <CardReason reason={pending.lotNo ?? ''} />
-      </WorkCard>
-    );
-  }
 
   if (notice === null) {
     if (nextLine !== null) {

@@ -17,6 +17,7 @@ import { useUomCodes } from '../../patterns/masters';
 import { toApiError } from '../../patterns/request';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { signal } from '../../patterns/scan-feedback';
+import { Steady } from '../../patterns/steady';
 import { ScanZone } from '../../patterns/scan-zone';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useScanField } from '../../patterns/use-scan-field';
@@ -207,6 +208,7 @@ export const StockInquiryScreen = () => {
     selected ?? items.data?.find((row) => row.itemId === foundItem?.itemId) ?? foundItem;
   const lots = useLotBalances(warehouseId, opened?.itemId ?? place.found?.itemId ?? null);
   const missed = lookup !== null && place.notFound ? lookup : null;
+  const finding = lookup !== null && (code.isPending || (place.pending && place.failure === null));
   const showsList = opened === null && (lookup === null || missed !== null);
 
   const close = (): void => {
@@ -306,174 +308,177 @@ export const StockInquiryScreen = () => {
         label={t.scan.label}
         prompt={t.scan.prompt}
         error={missed === null || missed.typed ? undefined : t.scan.notFound(missed.code)}
+        checking={finding ? t.place.loading : null}
       />
-
-      {opened === null ? null : (
-        <>
-          <StockCard
-            code={opened.itemCode ?? ''}
-            name={opened.itemName ?? ''}
-            qty={items.isSuccess ? opened.onHandQty : null}
-            uom={uom(opened.uomId)}
-          >
-            <OtherWarehouses itemId={opened.itemId} ownWarehouseId={warehouseId} uom={uom} />
-          </StockCard>
-          <WarehouseLots
-            title={t.lots.legend}
-            lots={lots}
-            uom={uom}
-            highlightLotId={null}
-            noneText={t.lots.none}
-          />
-        </>
-      )}
-
-      {lookup !== null && code.isPending ? <p role="status">{t.place.loading}</p> : null}
-      {lookup !== null && code.isError ? (
-        <FailureNotice
-          failure={toApiError(code.error).kind === 'network' ? 'offline' : 'failed'}
-          retry={() => {
-            void code.refetch();
-          }}
-        />
-      ) : null}
-
-      {found?.kind === 'location' ? (
-        <LocationStock
-          key={lookup?.seq}
-          location={found.location}
-          ownWarehouseId={warehouseId}
-          uom={uom}
-        />
-      ) : null}
-
-      {found?.kind === 'other' && missed === null ? (
-        <>
-          <LotPlaceView place={place} ownWarehouseId={warehouseId} />
-          {place.found === null || warehouseId === null ? null : (
+      <Steady holds={finding}>
+        {opened === null ? null : (
+          <>
+            <StockCard
+              code={opened.itemCode ?? ''}
+              name={opened.itemName ?? ''}
+              qty={items.isSuccess ? opened.onHandQty : null}
+              uom={uom(opened.uomId)}
+            >
+              <OtherWarehouses itemId={opened.itemId} ownWarehouseId={warehouseId} uom={uom} />
+            </StockCard>
             <WarehouseLots
-              title={t.lots.sameItem}
+              title={t.lots.legend}
               lots={lots}
               uom={uom}
-              highlightLotId={place.found.lotId}
-              noneText={null}
+              highlightLotId={null}
+              noneText={t.lots.none}
             />
-          )}
-          {place.found === null ? null : (
-            <HoldBar
-              key={lookup?.seq}
-              lot={place.found}
-              place={place}
-              warehouseId={warehouseId}
-              onHold={() => {
-                setHolding(true);
-              }}
-            />
-          )}
-        </>
-      ) : null}
+          </>
+        )}
 
-      {!showsList ? null : warehouse === undefined ? (
-        <ListLoading label={t.warehouseLoading} rows={12} />
-      ) : warehouse === null ? (
-        <AlertBanner variant="warning" title={t.noWarehouse}>
-          {t.noWarehouseHint}
-        </AlertBanner>
-      ) : (
-        <>
-          <section className="stock-inquiry__section" aria-label={t.items.legend}>
-            <StickyListHead term={query}>
-              <form className="stock-inquiry__search" role="search" onSubmit={submit}>
-                <label className="line-field">
-                  <Icon name="search" size={18} />
-                  <input
-                    className="line-field__input"
-                    type="search"
-                    aria-label={t.search.label}
-                    placeholder={t.search.label}
-                    autoComplete="off"
-                    value={query}
-                    onChange={(event) => {
-                      setQuery(event.target.value);
-                      setLookup(null);
-                    }}
-                  />
-                  {query === '' ? null : (
-                    <IconButton
-                      icon="close"
-                      size="sm"
-                      aria-label={messages.common.itemFilter.clear}
-                      onClick={() => {
-                        setQuery('');
+        {lookup !== null && code.isError ? (
+          <FailureNotice
+            failure={toApiError(code.error).kind === 'network' ? 'offline' : 'failed'}
+            retry={() => {
+              void code.refetch();
+            }}
+          />
+        ) : null}
+
+        {found?.kind === 'location' ? (
+          <LocationStock
+            key={lookup?.seq}
+            location={found.location}
+            ownWarehouseId={warehouseId}
+            uom={uom}
+          />
+        ) : null}
+
+        {found?.kind === 'other' && missed === null ? (
+          <>
+            <LotPlaceView place={place} ownWarehouseId={warehouseId} />
+            {place.found === null || warehouseId === null ? null : (
+              <WarehouseLots
+                title={t.lots.sameItem}
+                lots={lots}
+                uom={uom}
+                highlightLotId={place.found.lotId}
+                noneText={null}
+              />
+            )}
+            {place.found === null ? null : (
+              <HoldBar
+                key={lookup?.seq}
+                lot={place.found}
+                place={place}
+                warehouseId={warehouseId}
+                onHold={() => {
+                  setHolding(true);
+                }}
+              />
+            )}
+          </>
+        ) : null}
+
+        {!showsList ? null : warehouse === undefined ? (
+          <ListLoading label={t.warehouseLoading} rows={12} />
+        ) : warehouse === null ? (
+          <AlertBanner variant="warning" title={t.noWarehouse}>
+            {t.noWarehouseHint}
+          </AlertBanner>
+        ) : (
+          <>
+            <section className="stock-inquiry__section" aria-label={t.items.legend}>
+              <StickyListHead term={query}>
+                <form className="stock-inquiry__search" role="search" onSubmit={submit}>
+                  <label className="line-field">
+                    <Icon name="search" size={18} />
+                    <input
+                      className="line-field__input"
+                      type="search"
+                      aria-label={t.search.label}
+                      placeholder={t.search.label}
+                      autoComplete="off"
+                      value={query}
+                      onChange={(event) => {
+                        setQuery(event.target.value);
                         setLookup(null);
                       }}
                     />
-                  )}
-                </label>
-              </form>
-              <div className="stock-inquiry__title-row">
-                <h2 className="stock-inquiry__title">
-                  {t.items.legend}
-                  {loaded ? <span className="stock-inquiry__count">{shown.length}</span> : null}
-                </h2>
-                <Button
-                  variant="outlined"
-                  size="sm"
-                  leadingIcon={<Icon name="history" size={18} />}
-                  onClick={() => void navigate('/inout-history')}
-                >
-                  {messages.inoutHistory.title}
-                </Button>
-              </div>
-            </StickyListHead>
-            {missed?.typed === true ? (
-              <AlertBanner variant="error" title={t.search.notFound(missed.code)} />
-            ) : null}
-            {items.isPending || (items.isSuccess && places.isPending) ? (
-              <ListLoading label={t.items.loading} rows={12} />
-            ) : null}
-            {items.isError ? (
-              <FailureBanner
-                variant="error"
-                title={failureText(items.error, t.items.loadFailed)}
-                action={
+                    {query === '' ? null : (
+                      <IconButton
+                        icon="close"
+                        size="sm"
+                        aria-label={messages.common.itemFilter.clear}
+                        onClick={() => {
+                          setQuery('');
+                          setLookup(null);
+                        }}
+                      />
+                    )}
+                  </label>
+                </form>
+                <div className="stock-inquiry__title-row">
+                  <h2 className="stock-inquiry__title">
+                    {t.items.legend}
+                    {loaded ? <span className="stock-inquiry__count">{shown.length}</span> : null}
+                  </h2>
                   <Button
-                    variant="text"
-                    onClick={() => {
-                      void items.refetch();
-                    }}
+                    variant="outlined"
+                    size="sm"
+                    leadingIcon={<Icon name="history" size={18} />}
+                    onClick={() => void navigate('/inout-history')}
                   >
-                    {t.retry}
+                    {messages.inoutHistory.title}
                   </Button>
-                }
-              />
-            ) : null}
-            {loaded && places.isError ? (
-              <FailureBanner
-                variant="warning"
-                title={failureText(places.error, '') === null ? null : t.items.placesFailed}
-                action={
-                  <Button
-                    variant="text"
-                    onClick={() => {
-                      void places.refetch();
-                    }}
-                  >
-                    {t.retry}
-                  </Button>
-                }
-              />
-            ) : null}
-            {items.isSuccess && all.length === 0 ? <EmptyList compact text={t.items.none} /> : null}
-            {loaded && all.length > 0 && shown.length === 0 && missed === null ? (
-              <EmptyList compact text={t.items.noMatch(query.trim())} />
-            ) : null}
-            {!loaded || shown.length === 0 ? null : (
-              <ItemTable rows={shown} uom={uom} onOpen={openItem} />
-            )}
-          </section>
-        </>
-      )}
+                </div>
+              </StickyListHead>
+              {missed?.typed === true ? (
+                <AlertBanner variant="error" title={t.search.notFound(missed.code)} />
+              ) : null}
+              {items.isPending || (items.isSuccess && places.isPending) ? (
+                <ListLoading label={t.items.loading} rows={12} />
+              ) : null}
+              {items.isError ? (
+                <FailureBanner
+                  variant="error"
+                  title={failureText(items.error, t.items.loadFailed)}
+                  action={
+                    <Button
+                      variant="text"
+                      onClick={() => {
+                        void items.refetch();
+                      }}
+                    >
+                      {t.retry}
+                    </Button>
+                  }
+                />
+              ) : null}
+              {loaded && places.isError ? (
+                <FailureBanner
+                  variant="warning"
+                  title={failureText(places.error, '') === null ? null : t.items.placesFailed}
+                  action={
+                    <Button
+                      variant="text"
+                      onClick={() => {
+                        void places.refetch();
+                      }}
+                    >
+                      {t.retry}
+                    </Button>
+                  }
+                />
+              ) : null}
+              {items.isSuccess && all.length === 0 ? (
+                <EmptyList compact text={t.items.none} />
+              ) : null}
+              {loaded && all.length > 0 && shown.length === 0 && missed === null ? (
+                <EmptyList compact text={t.items.noMatch(query.trim())} />
+              ) : null}
+              {!loaded || shown.length === 0 ? null : (
+                <ItemTable rows={shown} uom={uom} onOpen={openItem} />
+              )}
+            </section>
+          </>
+        )}
+      </Steady>
     </div>
   );
 };
