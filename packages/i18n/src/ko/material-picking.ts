@@ -40,9 +40,12 @@ export const materialPicking = {
     destinationLoading: '도착 창고를 불러오는 중입니다',
     destinationOffline: '도착 창고를 확인할 수 없습니다. 연결을 확인해 주세요.',
     destinationUnknown: '도착 창고를 찾을 수 없습니다. 담당자에게 문의해 주세요.',
-    columns: { no: 'No', item: '생산 제품', to: '도착' },
+    columns: { no: 'No', item: '제품 / 자재', to: '도착' },
     search: '제품, 자재, 도착 검색',
     moreItems: (count: number) => `외 ${String(count)}종`,
+    materials: (count: number) => `자재 ${String(count)}종`,
+    productsAndMaterials: (products: number, materials: number) =>
+      `제품 ${String(products)}종, 자재 ${String(materials)}종`,
     noDay: '날짜 없음',
     groupCount: (count: number) => `${String(count)}건`,
     toWorkOrder: 'W/O',

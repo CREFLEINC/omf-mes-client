@@ -1320,7 +1320,11 @@ export const MaterialPickingScreen = () => {
             ? ''
             : t.lines.rank(cardLine.pickSequenceRank),
         ].filter((fact) => fact !== '');
-  const heldLines = lines.filter((each) => lineProblemOf(each, queued) === 'held');
+  const heldLines = lines.filter(
+    (each) =>
+      lineProblemOf(each, queued) === 'held' &&
+      !(itemLevel && (each.issuedQty ?? 0) >= each.pickedQty),
+  );
   const queuedLines = targets.filter((each) => queuedQtyOf(each, queued) > 0);
 
   const scannedItem =

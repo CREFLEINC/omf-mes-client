@@ -940,6 +940,32 @@ describe('자재 출고·피킹 화면', () => {
     expect(amount).toHaveTextContent(/^0\/200$/);
   });
 
+  it.each([
+    ['제품이 하나면 자재 종류 수를', ['FS-540'], 'FS-540자재 646종'],
+    ['제품이 여럿이면 제품과 자재 종류 수를', ['FS-540', 'FS-541'], 'FS-540제품 2종, 자재 646종'],
+  ])('생산 제품이 있는 요청은 %s 보인다', async (_, products, text) => {
+    mount({
+      orders: [
+        order({
+          itemCount: 646,
+          leadItem: { itemId: 20, itemCode: 'RM-2210', itemName: '실리콘 패드' },
+          demandWorkOrders: products.map((itemName, index) => ({
+            workOrderId: 80 + index,
+            workOrderNo: `WO-${String(index)}`,
+            planDate: null,
+            plannedStartAt: null,
+            productionLine: null,
+            item: { itemId: 90 + index, itemCode: itemName, itemName, nameVi: null },
+          })),
+        }),
+      ],
+    });
+
+    const pick = await screen.findByRole('button', { name: /PK-2026-000077/ });
+
+    expect(pick.textContent).toBe(text);
+  });
+
   it('품목이 하나면 「외 n종」을 붙이지 않는다', async () => {
     mount({
       orders: [
