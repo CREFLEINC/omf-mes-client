@@ -4,6 +4,7 @@ import { FitName } from '../../patterns/fit-name';
 import { listLotNos } from '../../patterns/lot-short-no';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { placeGroupsOf, placeNameOf } from './item-stocks';
+import { bracketPartsOf } from './location-items';
 import type { Balance } from './queries';
 import { stockStatusOf } from './stock-status';
 import '../../patterns/list-box.css';
@@ -28,6 +29,20 @@ export const PlaceName = ({ balance }: { balance: Balance }) => (
     whole
     plain
   />
+);
+
+export const ItemName = ({ name }: { name: string }) => (
+  <span className="stock-table__full-name">
+    {bracketPartsOf(name).map((part) =>
+      part.startsWith('【') ? (
+        <span key={part} className="stock-table__bracket">
+          {part}
+        </span>
+      ) : (
+        part
+      ),
+    )}
+  </span>
 );
 
 const rowKey = (row: Balance): string =>

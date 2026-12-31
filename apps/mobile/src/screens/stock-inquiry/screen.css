@@ -294,9 +294,12 @@
   padding-block-end: 4px;
 }
 
-.stock-table--items td.stock-table__no,
-.stock-table--items td.stock-table__name {
+.stock-table--items td.stock-table__no {
   font-size: 12px;
+}
+
+.stock-table--items td:not(.stock-table__no) {
+  vertical-align: top;
 }
 
 .stock-table--items td.stock-table__item {
@@ -322,14 +325,9 @@
   font-size: 12px;
 }
 
-.stock-table__name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .stock-table__sum {
-  display: block;
   color: var(--on-surface-variant);
+  font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }

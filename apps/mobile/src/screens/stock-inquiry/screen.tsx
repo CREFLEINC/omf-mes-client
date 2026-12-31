@@ -33,7 +33,7 @@ import { useLotPlace } from './lot-place/use-lot-place';
 import { HoldBar } from './lot-place/hold-bar';
 import { HoldPanel } from './lot-place/hold-panel';
 import { FailureNotice, LotPlaceView } from './lot-place/view';
-import { byPlace, LotTable, PlaceName, qtyText } from './lot-table';
+import { byPlace, ItemName, LotTable, PlaceName, qtyText } from './lot-table';
 import { OtherWarehouses } from './other-warehouses';
 import { useItemBalances, useLotBalances, usePlaceBalances, type Balance } from './queries';
 import { StockCard } from './stock-card';
@@ -81,7 +81,7 @@ const ItemTable = memo(function ItemTable({
           return (
             <tbody key={key}>
               <tr>
-                <td rowSpan={2 + below.length} className="stock-table__no">
+                <td rowSpan={1 + below.length} className="stock-table__no">
                   {index + 1}
                 </td>
                 <td className="stock-table__item">
@@ -102,6 +102,14 @@ const ItemTable = memo(function ItemTable({
                       lines={1}
                       plain
                     />
+                    <ItemName name={item.itemName ?? ''} />
+                    {item.inTransitQty ? (
+                      <span className="stock-table__sum">
+                        {t.items.inTransit(
+                          `${qtyText(item.inTransitQty)} ${uom(item.uomId)}`.trim(),
+                        )}
+                      </span>
+                    ) : null}
                   </button>
                 </td>
                 <td className="stock-table__place">
@@ -116,16 +124,6 @@ const ItemTable = memo(function ItemTable({
                 <td className="stock-table__num">
                   <span>{qtyText(item.onHandQty)}</span>
                   <small>{uom(item.uomId)}</small>
-                </td>
-              </tr>
-              <tr>
-                <td colSpan={3} className="stock-table__name">
-                  {item.itemName ?? ''}
-                  {item.inTransitQty ? (
-                    <span className="stock-table__sum">
-                      {t.items.inTransit(`${qtyText(item.inTransitQty)} ${uom(item.uomId)}`.trim())}
-                    </span>
-                  ) : null}
                 </td>
               </tr>
               {below.map((each) => (

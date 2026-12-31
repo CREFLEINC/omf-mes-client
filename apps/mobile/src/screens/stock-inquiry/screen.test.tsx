@@ -326,8 +326,7 @@ describe('재고 조회', () => {
     const table = await screen.findByRole('table');
     const stock = within(table).getAllByRole('rowgroup')[2] as HTMLElement;
     expect(cellsOf(stock)).toEqual([
-      ['2', 'B-200', '2곳', '30KG'],
-      ['고무 패킹이동 중 60 KG'],
+      ['2', 'B-200고무 패킹이동 중 60 KG', '2곳', '30KG'],
       ['A1.1', '10KG'],
       ['WH21-A-02', '20KG'],
     ]);
@@ -339,7 +338,7 @@ describe('재고 조회', () => {
     const table = await screen.findByRole('table');
     expect(screen.getByText(/위치별 재고를 불러오지 못해/)).toBeInTheDocument();
     const stock = within(table).getAllByRole('rowgroup')[2] as HTMLElement;
-    expect(cellsOf(stock)[0]).toEqual(['2', 'B-200', '—', '30KG']);
+    expect(cellsOf(stock)[0]).toEqual(['2', 'B-200고무 패킹이동 중 60 KG', '—', '30KG']);
   });
 
   it('찾기 칸 글자로 품목을 거른다', async () => {
