@@ -138,7 +138,9 @@ const mount = (options: Options = {}) => {
     }
     if (pathname === '/logistics/goods-issues/500/lines') {
       return jsonResponse(
-        pageOf([{ goodsIssueLineId: 1, itemId: 31, lotId: 4, issueQty: 200, uomId: 9 }]),
+        pageOf([
+          { goodsIssueLineId: 1, itemId: 31, lotId: 4, issueQty: 200, uomId: 9, splitFromLotId: 1 },
+        ]),
       );
     }
     if (pathname === '/logistics/picking-orders/7') {
@@ -153,26 +155,25 @@ const mount = (options: Options = {}) => {
             lotId: 4,
             locationId: 21,
             plannedQty: 200,
-            pickedQty: 0,
+            pickedQty: 200,
             uomId: 9,
             statusCode: 'REGISTERED',
             held: false,
             itemCode: 'ABC-123',
             itemName: '커버',
             lotNo: 'LOT-4',
-            ...(options.onCart === true
-              ? {
-                  pickedQty: 200,
-                  pickedLots: [
-                    {
-                      lotId: 4,
-                      lotNo: 'LOT-4',
-                      qty: 200,
-                      issuedQty: cancelled ? 0 : 200,
-                      splitFromLot: null,
-                      locationId: 21,
-                      locationCode: 'A-01',
-                      locationAliasName: null,
+            pickedLots: [
+              {
+                lotId: 4,
+                lotNo: 'LOT-4',
+                qty: 200,
+                issuedQty: cancelled ? 0 : 200,
+                splitFromLot: options.onCart === true ? null : { lotId: 1, lotNo: 'LOT' },
+                locationId: 21,
+                locationCode: 'A-01',
+                locationAliasName: null,
+                ...(options.onCart === true
+                  ? {
                       cart:
                         cancelled && options.repickable === false
                           ? null
@@ -185,10 +186,10 @@ const mount = (options: Options = {}) => {
                               printable: true,
                               labelPrinted: true,
                             },
-                    },
-                  ],
-                }
-              : {}),
+                    }
+                  : {}),
+              },
+            ],
           },
         ],
       });
@@ -325,20 +326,40 @@ describe('출고 취소', () => {
     expect(listQueries).toHaveLength(0);
   });
 
-  it('사유를 고르고 확인해야 사번과 함께 보내고, 같은 요청을 다시 피킹한다', async () => {
+  it('사유를 고르고 확인해야 사번과 함께 보내고, 피킹을 유지한 채 소포장 확인으로 돌아간다', async () => {
     const user = userEvent.setup();
     const { cancels } = mount();
     await openIssue(user);
 
     expect(screen.getByRole('button', { name: t.submit })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: t.reasons.resend }));
+    await submit(user);
+
+    expect(await screen.findByText(t.effects.keepPicked)).toBeInTheDocument();
+    expect(screen.getByText(t.effects.keepSplitLabel)).toBeInTheDocument();
+    expect(screen.queryByText(t.effects.putBack)).toBeNull();
+    await user.click(screen.getByRole('button', { name: t.reissue }));
+    const { legend, progress } = messages.materialPicking.bags;
+    const check = await screen.findByRole('region', { name: legend });
+    expect(within(check).getAllByText(progress(0, 1))).not.toHaveLength(0);
+    expect(cancels).toHaveLength(1);
+    expect(cancels[0]?.headers.get('X-Worker-No')).toBe('100027');
+    expect(await cancels[0]?.json()).toEqual({ cancelReason: t.reasons.resend });
+  });
+
+  it('소포장 출고의 피킹이 잘못됐으면 피킹을 고치러 간다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await openIssue(user);
     await user.click(screen.getByRole('button', { name: t.reasons.qty }));
     await submit(user);
 
-    await user.click(await screen.findByRole('button', { name: t.repick }));
-    expect(await screen.findByRole('button', { name: /ABC-123 .*피킹$/ })).toBeInTheDocument();
-    expect(cancels).toHaveLength(1);
-    expect(cancels[0]?.headers.get('X-Worker-No')).toBe('100027');
-    expect(await cancels[0]?.json()).toEqual({ cancelReason: t.reasons.qty });
+    await screen.findByText(t.done);
+    expect(screen.getByText(t.effects.fixCart)).toBeInTheDocument();
+    expect(screen.queryByText(t.effects.keepPicked)).toBeNull();
+    expect(screen.queryByText(t.effects.reprintCartLabel)).toBeNull();
+    await user.click(screen.getByRole('button', { name: t.fixPick }));
+    expect(await screen.findByRole('button', { name: /ABC-123 / })).toBeInTheDocument();
   });
 
   it('직접 입력은 빈칸이면 막고 적은 글을 보낸다', async () => {
@@ -449,7 +470,7 @@ describe('출고 취소', () => {
   });
 
   it.each([{ repickable: false }, { wholeLot: true }])(
-    '이 화면에서 다시 피킹할 수 없으면 단추가 없다 %o',
+    '피킹이 풀리면 자재를 되돌려 놓으라고 알리고 다시 출고 단추가 없다 %o',
     async (options) => {
       const user = userEvent.setup();
       mount(options);
@@ -458,7 +479,10 @@ describe('출고 취소', () => {
       await submit(user);
 
       await screen.findByText(t.done);
+      expect(screen.getByText(t.effects.putBack)).toBeInTheDocument();
+      expect(screen.queryByText(t.effects.keepPicked)).toBeNull();
       expect(screen.queryByRole('button', { name: t.repick })).toBeNull();
+      expect(screen.queryByRole('button', { name: t.reissue })).toBeNull();
     },
   );
 });

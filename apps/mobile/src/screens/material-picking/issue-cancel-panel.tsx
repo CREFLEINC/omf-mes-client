@@ -56,7 +56,7 @@ const workOrderColumn = messages.productionIssue.list.columns.workOrder;
 
 const REASONS = ['qty', 'item', 'request', 'other'] as const;
 type Reason = (typeof REASONS)[number] | 'resend';
-const CART_REASONS: readonly Reason[] = ['resend', ...REASONS];
+const KEPT_PICK_REASONS: readonly Reason[] = ['resend', ...REASONS];
 const PICK_FAULTS: readonly (Reason | null)[] = ['qty', 'item', 'request'];
 const WHOLE_LOT_REASONS: readonly Reason[] = REASONS.filter((reason) => reason !== 'qty');
 
@@ -468,27 +468,39 @@ const IssueCancelDetail = ({
     }
   };
 
-  const keepsCart = cart !== null && cancel.data?.repickable !== false;
+  const repicksWholeLot = order.data?.order.wholeLot ?? wholeLot;
+  const keepsPick = !repicksWholeLot && cancel.data?.repickable !== false;
+  const onCart = cart !== null;
   const fixesPick = PICK_FAULTS.includes(reason);
-  const afterEffects = keepsCart
-    ? fixesPick
-      ? [t.effects.fixCart, t.effects.reprintCartLabel]
-      : [t.effects.keepCart, t.effects.keepCartLabel]
-    : [
-        t.effects.putBack,
-        ...(cart !== null
-          ? [t.effects.dropCartLabel]
-          : issue.bundled === true
-            ? [t.effects.bundleLabel]
-            : []),
-        ...((lines.data ?? []).some((line) => line.splitFromLotId != null)
-          ? [t.effects.splitLabel]
-          : []),
-      ];
+  const hasSplitLabel = (lines.data ?? []).some((line) => line.splitFromLotId != null);
+  const afterEffects = [
+    ...(!keepsPick
+      ? [t.effects.putBack]
+      : fixesPick
+        ? [t.effects.fixCart]
+        : [onCart ? t.effects.keepCart : t.effects.keepPicked]),
+    ...(onCart
+      ? [
+          !keepsPick
+            ? t.effects.dropCartLabel
+            : fixesPick
+              ? t.effects.reprintCartLabel
+              : t.effects.keepCartLabel,
+        ]
+      : issue.bundled === true
+        ? [t.effects.bundleLabel]
+        : []),
+    ...(!hasSplitLabel || (onCart && keepsPick)
+      ? []
+      : !keepsPick
+        ? [t.effects.splitLabel]
+        : fixesPick
+          ? []
+          : [t.effects.keepSplitLabel]),
+  ];
 
   if (cancel.data !== undefined) {
     const { repickable, pickingOrderId } = cancel.data;
-    const repicksWholeLot = order.data?.order.wholeLot ?? wholeLot;
     const repicksHere = repicksWholeLot === wholeLot;
 
     return (
@@ -516,10 +528,10 @@ const IssueCancelDetail = ({
             size="2xl"
             className="picking-out__wide"
             onClick={() => {
-              (keepsCart && !fixesPick ? onReissue : onRepick)(pickingOrderId);
+              (keepsPick && !fixesPick ? onReissue : onRepick)(pickingOrderId);
             }}
           >
-            {!keepsCart ? t.repick : fixesPick ? t.fixPick : t.reissue}
+            {!keepsPick ? t.repick : fixesPick ? t.fixPick : t.reissue}
           </Button>
         ) : null}
         <Button variant="outlined" size="xl" className="picking-out__wide" onClick={onClose}>
@@ -610,22 +622,20 @@ const IssueCancelDetail = ({
           <section className="picking-out__section">
             <h2 className="picking-out__title">{t.reasonLegend}</h2>
             <div className="issue-cancel__reasons" role="group" aria-label={t.reasonLegend}>
-              {(cart !== null ? CART_REASONS : wholeLot ? WHOLE_LOT_REASONS : REASONS).map(
-                (each) => (
-                  <button
-                    key={each}
-                    type="button"
-                    className="issue-cancel__reason"
-                    aria-pressed={reason === each}
-                    disabled={busy || settled}
-                    onClick={() => {
-                      setReason(each);
-                    }}
-                  >
-                    {t.reasons[each]}
-                  </button>
-                ),
-              )}
+              {(wholeLot ? WHOLE_LOT_REASONS : KEPT_PICK_REASONS).map((each) => (
+                <button
+                  key={each}
+                  type="button"
+                  className="issue-cancel__reason"
+                  aria-pressed={reason === each}
+                  disabled={busy || settled}
+                  onClick={() => {
+                    setReason(each);
+                  }}
+                >
+                  {t.reasons[each]}
+                </button>
+              ))}
             </div>
             {reason === 'other' ? (
               <TextField
