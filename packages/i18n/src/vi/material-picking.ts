@@ -180,7 +180,6 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     cancel: 'Hủy',
   },
   cart: {
-    legend: 'Xe đẩy này',
     load: (loaded: string, capacity: string, uom: string) =>
       `Xe đẩy này ${loaded} / ${capacity} ${uom}`,
     order: (number: number, total: number) => `Xe thứ ${String(number)} / ${String(total)}`,

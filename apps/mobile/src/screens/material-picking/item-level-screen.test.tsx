@@ -784,9 +784,8 @@ describe('대차 한 대씩 피킹', () => {
     expect(screen.getByText(t.cart.order(1, 3))).toBeInTheDocument();
     await userEvent.click(await recordButton());
 
-    await waitFor(() =>
-      expect(screen.getByText(t.cart.load('24', '24', 'EA'))).toBeInTheDocument(),
-    );
+    await waitFor(async () => expect(await rowOf('DOOR')).toHaveTextContent('24/72 EA'));
+    expect(screen.queryByText(t.cart.load('24', '24', 'EA'))).not.toBeInTheDocument();
   });
 
   it('LOT 재고가 모자라면 다음 LOT에서 모자란 만큼만 채운다', async () => {

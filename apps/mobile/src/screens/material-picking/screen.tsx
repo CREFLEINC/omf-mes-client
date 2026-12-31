@@ -267,7 +267,6 @@ export const MaterialPickingScreen = () => {
   const unpickedLines = unpickedLineCount(targets, queued);
   const pickableRest = itemLevel ? pickableRestOf(itemRows) : [];
   const carts = cartLoadsOf(itemRows, lines, alreadyIssued);
-  const loadedCarts = carts.filter((each) => each.loaded > 0);
   const cart = line === null ? null : (carts.find((each) => each.key === itemKeyOf(line)) ?? null);
   const cartFull = cart !== null && cart.room <= 0;
 
@@ -1304,23 +1303,6 @@ export const MaterialPickingScreen = () => {
       <ScanZone field={scanField} label={required(t.scan.label)} prompt={t.scan.placeholder} />
       <WorkResult result={workResult} />
 
-      {line !== null || loadedCarts.length === 0 ? null : (
-        <ul className="list-box list-box--rows pick-carts" aria-label={t.cart.legend}>
-          {loadedCarts.map((each) => (
-            <li key={each.key}>
-              <span className="pick-carts__item">
-                <span className="pick-table__code">{each.target.itemCode ?? ''}</span>
-                <strong>{cartLoadText(each)}</strong>
-              </span>
-              {each.order === null ? null : (
-                <span className="pick-carts__order">
-                  {t.cart.order(each.order.number, each.order.total)}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
       {!cardShown ? null : (
         <WorkCard
           label={t.card.label}

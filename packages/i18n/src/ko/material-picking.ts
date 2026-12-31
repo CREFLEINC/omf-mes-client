@@ -175,7 +175,6 @@ export const materialPicking = {
     cancel: '취소',
   },
   cart: {
-    legend: '이번 대차',
     load: (loaded: string, capacity: string, uom: string) =>
       `이번 대차 ${loaded} / ${capacity} ${uom}`,
     order: (number: number, total: number) => `${String(total)}대 중 ${String(number)}번째`,
