@@ -1,4 +1,4 @@
-import { readEveryPage } from '@omf-mes/api-client';
+import { readEveryPage, type PickingZoneSelection } from '@omf-mes/api-client';
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
@@ -100,6 +100,7 @@ export interface PickingOrderDetail {
   order: PickingOrder;
   lines: PickingLine[];
   items: PickingItem[];
+  zoneSelections: PickingZoneSelection[];
 }
 
 const readPickingOrder = async (
@@ -114,7 +115,12 @@ const readPickingOrder = async (
     }),
   );
 
-  return { order: data.pickingOrder, lines: data.lines, items: data.items ?? [] };
+  return {
+    order: data.pickingOrder,
+    lines: data.lines,
+    items: data.items ?? [],
+    zoneSelections: data.zoneSelections ?? [],
+  };
 };
 
 export const usePickingOrder = (

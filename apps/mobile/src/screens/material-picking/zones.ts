@@ -86,6 +86,7 @@ const readMyZones = async (): Promise<MyZones | null> => {
 
 export const useMyZones = (pickingOrderId: number | null, workerNo: string | null) => {
   const [mine, setMine] = useState<MyZones | null>(null);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     let dropped = false;
@@ -93,7 +94,9 @@ export const useMyZones = (pickingOrderId: number | null, workerNo: string | nul
     void readMyZones()
       .catch(() => null)
       .then((saved) => {
-        if (!dropped) setMine((current) => current ?? saved);
+        if (dropped) return;
+        setMine((current) => current ?? saved);
+        setReady(true);
       });
 
     return () => {
@@ -114,5 +117,5 @@ export const useMyZones = (pickingOrderId: number | null, workerNo: string | nul
     void writeLocal(MY_ZONES_KEY, JSON.stringify(chosen)).catch(() => undefined);
   };
 
-  return [zones, choose] as const;
+  return [zones, choose, ready] as const;
 };

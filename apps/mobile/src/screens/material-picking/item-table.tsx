@@ -132,6 +132,7 @@ interface ItemTableProps {
   cancelLocked: boolean;
   zones: readonly Zone[];
   myZones: ReadonlySet<string>;
+  otherZones: ReadonlySet<string>;
   onZones: (zones: ReadonlySet<string>) => void;
   canCancel: (row: ItemRow) => boolean;
   progressOf: (row: ItemRow) => Progress;
@@ -155,6 +156,7 @@ export const ItemTable = ({
   cancelLocked,
   zones,
   myZones,
+  otherZones,
   onZones,
   canCancel,
   progressOf,
@@ -265,10 +267,22 @@ export const ItemTable = ({
         </div>
       )}
       {term === null || zones.length === 0 || loading ? null : (
-        <ZonePicker zones={zones} chosen={myZones} leftIn={leftIn} onChoose={chooseZones} />
+        <ZonePicker
+          zones={zones}
+          chosen={myZones}
+          others={otherZones}
+          leftIn={leftIn}
+          onChoose={chooseZones}
+        />
       )}
       {zoneFinished ? (
-        <FinishedZones zones={zones} chosen={myZones} leftIn={leftIn} onChoose={chooseZones} />
+        <FinishedZones
+          zones={zones}
+          chosen={myZones}
+          others={otherZones}
+          leftIn={leftIn}
+          onChoose={chooseZones}
+        />
       ) : null}
       {shownRows.length === 0 && !loading && !zoneFinished ? (
         <EmptyList
