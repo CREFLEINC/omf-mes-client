@@ -29,11 +29,13 @@ import {
   cancelLockOf,
   ISSUE_STATUS,
   issuedItemRowsOf,
+  cartOfIssue,
   issuedItemsOf,
   REASON_MAX,
   type CancelFailure,
   type GoodsIssue,
   type IssuedItemRow,
+  type LoadedCart,
 } from './issue-cancel';
 import {
   useCancelIssue,
@@ -63,9 +65,14 @@ const destinationOf = (issue: GoodsIssue): string =>
 interface IssueCancelPanelProps {
   wholeLot?: boolean;
   onRepick: (pickingOrderId: number) => void;
+  onReissue?: (pickingOrderId: number) => void;
 }
 
-export const IssueCancelPanel = ({ wholeLot = false, onRepick }: IssueCancelPanelProps) => {
+export const IssueCancelPanel = ({
+  wholeLot = false,
+  onRepick,
+  onReissue = onRepick,
+}: IssueCancelPanelProps) => {
   const scope = useTerminalWarehouseScope();
   const [chosen, setChosen] = useState<GoodsIssue | null>(null);
   const [filter, setFilter] = useState<IssueFilter>({ period: { from: 0, to: 0 }, term: '' });
@@ -101,6 +108,7 @@ export const IssueCancelPanel = ({ wholeLot = false, onRepick }: IssueCancelPane
         setChosen(null);
       }}
       onRepick={onRepick}
+      onReissue={onReissue}
     />
   );
 };
@@ -391,12 +399,14 @@ const IssueCancelDetail = ({
   wholeLot,
   onClose,
   onRepick,
+  onReissue,
 }: {
   issue: GoodsIssue;
   warehouseId: number;
   wholeLot: boolean;
   onClose: () => void;
   onRepick: (pickingOrderId: number) => void;
+  onReissue: (pickingOrderId: number) => void;
 }) => {
   const failureText = useLoadFailure();
   const { worker } = useWorkerSession();
@@ -413,6 +423,7 @@ const IssueCancelDetail = ({
   const [reason, setReason] = useState<Reason | null>(null);
   const [typed, setTyped] = useState('');
   const [confirming, setConfirming] = useState(false);
+  const [cancelledCart, setCancelledCart] = useState<LoadedCart | null>(null);
   const [failure, setFailure] = useState<CancelFailure | null>(null);
 
   const cancelReason = reason === null ? '' : reason === 'other' ? typed.trim() : t.reasons[reason];
@@ -422,6 +433,9 @@ const IssueCancelDetail = ({
     busy || failure !== null
       ? null
       : cancelLockOf(issue, cutOffCount === null ? cancellable.data : undefined);
+  const loadedCart = cartOfIssue(lines.data ?? [], order.data?.lines ?? []);
+  const cart = cancel.data === undefined ? loadedCart : cancelledCart;
+  const waitsForCart = issue.bundled === true && order.data === undefined;
   const settled = failure?.kind === 'refused' && failure.settled;
 
   useBackStep(true, () => {
@@ -433,6 +447,7 @@ const IssueCancelDetail = ({
 
     setConfirming(false);
     setFailure(null);
+    setCancelledCart(loadedCart);
 
     try {
       await cancel.mutateAsync({
@@ -451,13 +466,20 @@ const IssueCancelDetail = ({
     }
   };
 
-  const afterEffects = [
-    t.effects.putBack,
-    ...(issue.bundled === true ? [t.effects.bundleLabel] : []),
-    ...((lines.data ?? []).some((line) => line.splitFromLotId != null)
-      ? [t.effects.splitLabel]
-      : []),
-  ];
+  const keepsCart = cart !== null && cancel.data?.repickable !== false;
+  const afterEffects = keepsCart
+    ? [t.effects.keepCart, t.effects.keepCartLabel]
+    : [
+        t.effects.putBack,
+        ...(cart !== null
+          ? [t.effects.dropCartLabel]
+          : issue.bundled === true
+            ? [t.effects.bundleLabel]
+            : []),
+        ...((lines.data ?? []).some((line) => line.splitFromLotId != null)
+          ? [t.effects.splitLabel]
+          : []),
+      ];
 
   if (cancel.data !== undefined) {
     const { repickable, pickingOrderId } = cancel.data;
@@ -489,10 +511,10 @@ const IssueCancelDetail = ({
             size="2xl"
             className="picking-out__wide"
             onClick={() => {
-              onRepick(pickingOrderId);
+              (keepsCart ? onReissue : onRepick)(pickingOrderId);
             }}
           >
-            {t.repick}
+            {keepsCart ? t.reissue : t.repick}
           </Button>
         ) : null}
         <Button variant="outlined" size="xl" className="picking-out__wide" onClick={onClose}>
@@ -520,11 +542,18 @@ const IssueCancelDetail = ({
             <dd>{fact.value}</dd>
           </div>
         ))}
-        {issue.bundled === true ? <strong>{t.bundled}</strong> : null}
+        {cart !== null ? (
+          <strong>{messages.materialPicking.cart.name(cart.cartNo)}</strong>
+        ) : issue.bundled === true ? (
+          <strong>{t.bundled}</strong>
+        ) : null}
       </dl>
       {lines.isPending ? <ListLoading label={t.linesLoading} /> : null}
-      {lines.isError ? (
-        <FailureBanner variant="error" title={failureText(lines.error, t.linesFailed)} />
+      {lines.isError || (waitsForCart && order.isError) ? (
+        <FailureBanner
+          variant="error"
+          title={failureText(lines.error ?? order.error, t.linesFailed)}
+        />
       ) : null}
       {items.length === 0 ? null : (
         <div className="list-box">
@@ -624,6 +653,7 @@ const IssueCancelDetail = ({
                 !online ||
                 worker === null ||
                 !lines.isSuccess ||
+                waitsForCart ||
                 cancelReason === '',
               lockReason: settled
                 ? undefined

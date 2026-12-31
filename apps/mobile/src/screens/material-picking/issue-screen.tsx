@@ -636,6 +636,10 @@ export const MaterialIssueScreen = () => {
             onRepick={(pickingOrderId) => {
               void navigate('/material-picking', { state: { pickingOrderId } });
             }}
+            onReissue={(pickingOrderId) => {
+              setPanel(null);
+              openOrder(pickingOrderId);
+            }}
           />
         )}
       </div>
