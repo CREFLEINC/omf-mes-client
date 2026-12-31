@@ -126,7 +126,6 @@ import {
   type PickTarget,
 } from './picking';
 import {
-  PICKING_REFRESH_MS,
   pickingKeys,
   useApplyPickResponse,
   useLotPlaces,
@@ -159,6 +158,8 @@ type WaitingWork = { orderId: number | null; keys: readonly string[] } & (
 );
 
 const QTY_FIELD_ID = 'picking-qty';
+
+const PICK_CHECK_FRESH_MS = 10_000;
 
 const NO_CHOSEN_ZONES: ReadonlySet<string> = new Set();
 
@@ -1062,7 +1063,7 @@ export const MaterialPickingScreen = () => {
     setPickSaveFailed(null);
 
     try {
-      const isFresh = itemLevel && Date.now() - detail.dataUpdatedAt < PICKING_REFRESH_MS;
+      const isFresh = itemLevel && Date.now() - detail.dataUpdatedAt < PICK_CHECK_FRESH_MS;
       const refreshed = isFresh ? detail : await detail.refetch();
       const latestLine = refreshed.data?.lines.find(
         (each) => each.pickingLineId === line.pickingLineId,
