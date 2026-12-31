@@ -121,6 +121,15 @@ const mount = (options: Options = {}) => {
                   lotCount: 1,
                   workOrderNo: null,
                   bundled: options.bundled ?? false,
+                  ...(searchParams.has('withLines')
+                    ? {
+                        lines: [
+                          { goodsIssueLineId: 1, itemId: 31, lotId: 4, issueQty: 200, uomId: 9 },
+                          { goodsIssueLineId: 2, itemId: 32, lotId: 5, issueQty: 30, uomId: 9 },
+                          { goodsIssueLineId: 3, itemId: 32, lotId: 6, issueQty: 6, uomId: 9 },
+                        ],
+                      }
+                    : {}),
                 },
               ],
         ),
@@ -151,6 +160,14 @@ const mount = (options: Options = {}) => {
             itemName: '커버',
             lotNo: 'LOT-4',
           },
+        ],
+      });
+    }
+    if (pathname === '/mdm/item-texts') {
+      return jsonResponse({
+        items: [
+          { itemId: 31, itemCode: 'ABC-123', itemName: '커버' },
+          { itemId: 32, itemCode: 'XYZ-777', itemName: '나사' },
         ],
       });
     }
@@ -220,6 +237,38 @@ describe('출고 취소', () => {
     expect(await screen.findByText(t.dayNone)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: messages.putawayHistory.prevDay }));
     expect(await screen.findByRole('button', { name: t.view(ISSUE_NO) })).toBeInTheDocument();
+  });
+
+  it('최근 7일을 고르면 그 기간을 한 번에 묻는다', async () => {
+    const user = userEvent.setup();
+    const { listQueries } = mount({ issuedAt: `${dayBefore(plantToday(), 6)}T03:00:00Z` });
+    await user.click(await screen.findByRole('button', { name: t.open }));
+    await screen.findByText(t.dayNone);
+
+    await user.click(screen.getByRole('button', { name: new RegExp(t.period.title) }));
+    await user.click(screen.getByRole('radio', { name: t.period.presets.week }));
+    await user.click(screen.getByRole('button', { name: t.period.submit }));
+
+    expect(await screen.findByRole('button', { name: t.view(ISSUE_NO) })).toBeInTheDocument();
+    expect(Object.fromEntries(listQueries.at(-1) ?? [])).toMatchObject({
+      issuedAtFrom: dayBefore(plantToday(), 7),
+      issuedAtTo: plantToday(),
+    });
+  });
+
+  it('대표가 아닌 품목도 찾고 그 품목의 출고 수량만 더해 보인다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await user.click(await screen.findByRole('button', { name: t.open }));
+    const search = screen.getByRole('searchbox', { name: messages.common.itemFilter.label });
+
+    await user.type(search, 'xyz');
+    const row = (await screen.findByText('XYZ-777')).closest('tr');
+    expect(row).toHaveTextContent('36');
+    expect(screen.queryByText('ABC-123')).toBeNull();
+
+    await user.type(search, '없음');
+    expect(await screen.findByText(messages.common.itemFilter.noMatch)).toBeInTheDocument();
   });
 
   it.each([

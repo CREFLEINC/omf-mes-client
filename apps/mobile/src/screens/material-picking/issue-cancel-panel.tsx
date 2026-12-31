@@ -7,10 +7,11 @@ import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
-import { dayBefore, DayStepper } from '../../patterns/day-stepper';
+import { dayBefore } from '../../patterns/day-stepper';
 import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useIdempotencyKey } from '../../patterns/idempotency';
+import { ItemSearch } from '../../patterns/item-filter';
 import { ListLoading } from '../../patterns/list-loading';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { uomLabelOf, useItemCodes, useUomCodes } from '../../patterns/masters';
@@ -27,18 +28,22 @@ import {
   cancelFailureOf,
   cancelLockOf,
   ISSUE_STATUS,
+  issuedItemRowsOf,
   issuedItemsOf,
   REASON_MAX,
   type CancelFailure,
   type GoodsIssue,
+  type IssuedItemRow,
 } from './issue-cancel';
 import {
   useCancelIssue,
   useCancellableCutOffCount,
   useCancellableIssues,
   useIssueLines,
-  useIssuesOfDay,
+  useIssuesOfPeriod,
 } from './issue-cancel-queries';
+import { IssuePeriodBar } from './issue-period';
+import type { IssuePeriod } from './issue-period-range';
 import { usePickingOrder } from './queries';
 import './screen.css';
 import '../../patterns/list-box.css';
@@ -63,7 +68,7 @@ interface IssueCancelPanelProps {
 export const IssueCancelPanel = ({ wholeLot = false, onRepick }: IssueCancelPanelProps) => {
   const scope = useTerminalWarehouseScope();
   const [chosen, setChosen] = useState<GoodsIssue | null>(null);
-  const [back, setBack] = useState(0);
+  const [filter, setFilter] = useState<IssueFilter>({ period: { from: 0, to: 0 }, term: '' });
 
   if (scope === undefined) return <ListLoading label={t.loading} />;
   if (scope === null) return <AlertBanner variant="error" title={t.terminalFailed} />;
@@ -78,7 +83,12 @@ export const IssueCancelPanel = ({ wholeLot = false, onRepick }: IssueCancelPane
     return wholeLot ? (
       <WholeLotIssueList warehouseId={scope} onChoose={setChosen} />
     ) : (
-      <DayIssueList warehouseId={scope} back={back} onBack={setBack} onChoose={setChosen} />
+      <PeriodIssueList
+        warehouseId={scope}
+        filter={filter}
+        onFilter={setFilter}
+        onChoose={setChosen}
+      />
     );
   }
 
@@ -98,15 +108,18 @@ export const IssueCancelPanel = ({ wholeLot = false, onRepick }: IssueCancelPane
 interface IssueTableProps {
   issues: readonly GoodsIssue[];
   wholeLot: boolean;
+  withDate?: boolean;
   onChoose: (issue: GoodsIssue) => void;
 }
 
-const IssueTable = ({ issues, wholeLot, onChoose }: IssueTableProps) => (
+const IssueTable = ({ issues, wholeLot, withDate = false, onChoose }: IssueTableProps) => (
   <div className="list-box">
     <table className="pick-table" style={rowNumberStyle(issues.length)}>
       <colgroup>
         <col className="pick-table__col-no" />
-        {wholeLot ? null : <col className="pick-table__col-clock" />}
+        {wholeLot ? null : (
+          <col className={withDate ? 'pick-table__col-at' : 'pick-table__col-clock'} />
+        )}
         <col />
         <col className={wholeLot ? 'pick-table__col-to' : 'pick-table__col-dest'} />
         {wholeLot ? <col className="pick-table__col-at" /> : null}
@@ -117,7 +130,7 @@ const IssueTable = ({ issues, wholeLot, onChoose }: IssueTableProps) => (
           <th scope="col" className="pick-table__no">
             {t.columns.no}
           </th>
-          {wholeLot ? null : <th scope="col">{t.columns.time}</th>}
+          {wholeLot ? null : <th scope="col">{withDate ? t.columns.issuedAt : t.columns.time}</th>}
           <th scope="col">{wholeLot ? workOrderColumn : t.columns.item}</th>
           {wholeLot ? (
             <th scope="col" className="pick-table__num">
@@ -144,7 +157,11 @@ const IssueTable = ({ issues, wholeLot, onChoose }: IssueTableProps) => (
               }}
             >
               <td className="pick-table__no">{index + 1}</td>
-              {wholeLot ? null : <td className="pick-table__at">{plantClock(issue.issuedAt)}</td>}
+              {wholeLot ? null : (
+                <td className="pick-table__at">
+                  {withDate ? plantShortDateTime(issue.issuedAt) : plantClock(issue.issuedAt)}
+                </td>
+              )}
               <td className="pick-table__item">
                 <button
                   type="button"
@@ -181,38 +198,159 @@ const IssueTable = ({ issues, wholeLot, onChoose }: IssueTableProps) => (
   </div>
 );
 
-const DayIssueList = ({
+const IssuedItemTable = ({
+  rows,
+  onChoose,
+}: {
+  rows: readonly IssuedItemRow[];
+  onChoose: (issue: GoodsIssue) => void;
+}) => {
+  const uoms = useUomCodes(true);
+
+  return (
+    <div className="list-box">
+      <table className="pick-table" style={rowNumberStyle(rows.length)}>
+        <colgroup>
+          <col className="pick-table__col-no" />
+          <col className="pick-table__col-at" />
+          <col />
+          <col className="pick-table__col-issued" />
+          <col className="pick-table__col-state" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col" className="pick-table__no">
+              {t.columns.no}
+            </th>
+            <th scope="col">{t.columns.issuedAt}</th>
+            <th scope="col">{t.columns.item}</th>
+            <th scope="col" className="pick-table__num">
+              {t.columns.qty}
+            </th>
+            <th scope="col" aria-hidden="true" />
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(({ key, issue, item, itemCode }, index) => {
+            const cancelled = issue.statusCode === ISSUE_STATUS.cancelled;
+
+            return (
+              <tr
+                key={key}
+                className="pick-table__row-open"
+                data-cancelled={cancelled || undefined}
+                onClick={() => {
+                  onChoose(issue);
+                }}
+              >
+                <td className="pick-table__no">{index + 1}</td>
+                <td className="pick-table__at">{plantShortDateTime(issue.issuedAt)}</td>
+                <td className="pick-table__item">
+                  <button
+                    type="button"
+                    className="pick-table__open"
+                    aria-label={t.view(issue.goodsIssueNo)}
+                  >
+                    <span className="pick-table__code">{itemCode}</span>
+                  </button>
+                </td>
+                <td className="pick-table__num">
+                  <span>{formatPackQty(item.qty)}</span>
+                  <small>{uomLabelOf(uoms.data, item.uomId)}</small>
+                </td>
+                <td className="pick-table__go">
+                  {cancelled ? (
+                    <small>{t.cancelled}</small>
+                  ) : (
+                    <Icon name="chevron_right" size={20} />
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+};
+
+interface IssueFilter {
+  period: IssuePeriod;
+  term: string;
+}
+
+const PeriodIssueList = ({
   warehouseId,
-  back,
-  onBack,
+  filter,
+  onFilter,
   onChoose,
 }: {
   warehouseId: number;
-  back: number;
-  onBack: (back: number) => void;
+  filter: IssueFilter;
+  onFilter: (filter: IssueFilter) => void;
   onChoose: (issue: GoodsIssue) => void;
 }) => {
   const failureText = useLoadFailure();
   const today = plantToday();
-  const day = useIssuesOfDay(warehouseId, dayBefore(today, back));
-  const list = day.data?.issues ?? [];
+  const { period, term } = filter;
+  const searching = term.trim() !== '';
+  const found = useIssuesOfPeriod(
+    warehouseId,
+    dayBefore(today, period.from),
+    dayBefore(today, period.to),
+    searching,
+  );
+  const issues = found.data?.issues ?? [];
+  const rows =
+    searching && found.data !== undefined ? issuedItemRowsOf(issues, found.data.items, term) : [];
+  const count = searching ? rows.length : issues.length;
+  const singleDay = period.from === period.to;
+  const search = (next: string) => {
+    onFilter({ period, term: next });
+  };
 
   return (
     <section className="picking-out__section">
-      <DayStepper today={today} back={back} onChange={onBack} />
-      {day.isPending ? <ListLoading label={t.loading} /> : null}
-      {day.isError ? (
-        <FailureBanner variant="error" title={failureText(day.error, t.loadFailed)} />
+      <IssuePeriodBar
+        today={today}
+        period={period}
+        onChange={(next) => {
+          onFilter({ period: next, term });
+        }}
+      />
+      <ItemSearch term={term} onTerm={search} onScan={search} autoFocus={false} />
+      {found.isPending ? <ListLoading label={t.loading} /> : null}
+      {found.isError ? (
+        <FailureBanner variant="error" title={failureText(found.error, t.loadFailed)} />
       ) : null}
-      {day.isSuccess && list.length === 0 ? <EmptyList text={t.dayNone} /> : null}
-      {list.length === 0 ? null : (
+      {found.isSuccess && count === 0 ? (
+        <EmptyList
+          text={
+            issues.length > 0
+              ? messages.common.itemFilter.noMatch
+              : singleDay
+                ? t.dayNone
+                : t.periodNone
+          }
+        />
+      ) : null}
+      {count === 0 ? null : (
         <>
-          <h2 className="picking-out__title">{t.dayCount(list.length)}</h2>
-          <IssueTable issues={list} wholeLot={false} onChoose={onChoose} />
+          <h2 className="picking-out__title">{t.dayCount(count)}</h2>
+          {searching ? (
+            <IssuedItemTable rows={rows} onChoose={onChoose} />
+          ) : (
+            <IssueTable
+              issues={issues}
+              wholeLot={false}
+              withDate={!singleDay}
+              onChoose={onChoose}
+            />
+          )}
         </>
       )}
-      {day.data?.isComplete === false ? (
-        <p className="list-cut-off">{t.cutOff(list.length)}</p>
+      {found.data?.isComplete === false ? (
+        <p className="list-cut-off">{t.cutOff(issues.length)}</p>
       ) : null}
     </section>
   );

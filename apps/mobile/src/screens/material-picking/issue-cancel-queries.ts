@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tan
 
 import { useApiClient } from '../../patterns/api-context';
 import { dayBefore } from '../../patterns/day-stepper';
+import { fetchItem, masterKeys, type ItemSummary } from '../../patterns/masters';
 import { toPlantParts } from '../../patterns/plant-time';
 import { runRequest } from '../../patterns/request';
 import { productionIssueKeys } from '../production-issue/queries';
@@ -49,8 +50,8 @@ export const issueLinesKey = (goodsIssueId: number) =>
 const issueCancelKeys = {
   issues: ['picking-cancellable-issues'] as const,
   ofWarehouse: (warehouseId: number) => ['picking-cancellable-issues', warehouseId] as const,
-  ofDay: (warehouseId: number, date: string) =>
-    ['picking-cancellable-issues', warehouseId, 'day', date] as const,
+  ofPeriod: (warehouseId: number, from: string, to: string, withItems: boolean) =>
+    ['picking-cancellable-issues', warehouseId, 'period', from, to, withItems] as const,
 };
 
 const useCancellableIssuesQuery = <Selected>(
@@ -84,14 +85,21 @@ export const useCancellableIssues = (warehouseId: number): UseQueryResult<GoodsI
 export const useCancellableCutOffCount = (warehouseId: number): number | null =>
   useCancellableIssuesQuery(warehouseId, cutOffCountOf).data ?? null;
 
-export const useIssuesOfDay = (
+export interface PeriodIssues extends AwaitingIssues {
+  items: ReadonlyMap<number, ItemSummary>;
+}
+
+export const useIssuesOfPeriod = (
   warehouseId: number,
-  date: string,
-): UseQueryResult<AwaitingIssues> => {
+  from: string,
+  to: string,
+  withItems: boolean,
+): UseQueryResult<PeriodIssues> => {
   const { client } = useApiClient();
+  const queryClient = useQueryClient();
 
   return useQuery({
-    queryKey: issueCancelKeys.ofDay(warehouseId, date),
+    queryKey: issueCancelKeys.ofPeriod(warehouseId, from, to, withItems),
     staleTime: 0,
     refetchOnMount: 'always',
     queryFn: async ({ signal }) => {
@@ -101,21 +109,41 @@ export const useIssuesOfDay = (
         {
           sourceWarehouseId: warehouseId,
           sourceDocumentTypeCode: 'PICKING_ORDER',
-          issuedAtFrom: dayBefore(date, 1),
-          issuedAtTo: date,
+          issuedAtFrom: dayBefore(from, 1),
+          issuedAtTo: to,
           sort: 'issuedAt,desc',
+          ...(withItems ? { withLines: true } : {}),
         },
         signal,
       );
+      const shown = issues.filter((issue) => {
+        const date = toPlantParts(issue.issuedAt)?.date;
 
-      return {
-        issues: issues.filter(
-          (issue) =>
-            issue.statusCode !== ISSUE_STATUS.registered &&
-            toPlantParts(issue.issuedAt)?.date === date,
+        return (
+          issue.statusCode !== ISSUE_STATUS.registered &&
+          date !== undefined &&
+          from <= date &&
+          date <= to
+        );
+      });
+      const itemIds = [
+        ...new Set(shown.flatMap((issue) => (issue.lines ?? []).map((line) => line.itemId))),
+      ];
+      const items = await Promise.all(
+        itemIds.map(
+          async (itemId) =>
+            [
+              itemId,
+              await queryClient.fetchQuery({
+                queryKey: masterKeys.item(itemId),
+                queryFn: () => fetchItem(client, itemId),
+                staleTime: Infinity,
+              }),
+            ] as const,
         ),
-        isComplete,
-      };
+      );
+
+      return { issues: shown, isComplete, items: new Map(items) };
     },
   });
 };
