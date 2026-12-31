@@ -9,7 +9,7 @@ export const materialPicking = {
     count: (count: number) => `${String(count)}개`,
     loading: '출고 대기 목록을 불러오는 중입니다',
     loadFailed: '출고 대기 목록을 확인할 수 없습니다. 연결을 확인해 주세요.',
-    none: '출고할 소포장이 없습니다',
+    none: '출고할 자재가 없습니다',
     checked: (item: string) => `${item} 확인했습니다`.trim(),
     notWaiting: '출고 대기 중인 라벨이 아닙니다. 피킹했는지, 새로 붙인 라벨인지 확인해 주세요.',
     several: (count: number) =>
@@ -270,7 +270,7 @@ export const materialPicking = {
     check: '소포장 확인',
     lockedPicks: '전송 대기 중인 피킹이 있습니다. 전송된 뒤 소포장을 확인할 수 있습니다.',
     lockedUnpick: '소포장 빼기가 전송 대기 중입니다. 전송된 뒤 소포장을 확인할 수 있습니다.',
-    noneOpen: '출고할 소포장이 없습니다. 먼저 피킹해 주세요.',
+    noneOpen: '출고할 자재가 없습니다. 먼저 피킹해 주세요.',
     legend: '소포장 확인',
     scanPlaceholder: '소포장 라벨을 스캔해 주세요',
     title: '소포장 라벨을 하나씩 스캔해 주세요',
@@ -316,7 +316,7 @@ export const materialPicking = {
     loadFailed: '출고 목록을 확인할 수 없습니다. 연결을 확인해 주세요.',
     cutOff: (count: number) =>
       `반품, 폐기가 많아 ${count.toLocaleString('ko-KR')}건만 조회되었습니다`,
-    none: '출고할 반품, 폐기가 없습니다',
+    none: '출고할 반품이나 폐기가 없습니다',
     columns: {
       no: 'No',
       kind: '구분',

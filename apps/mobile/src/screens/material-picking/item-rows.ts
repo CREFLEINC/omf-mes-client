@@ -72,8 +72,11 @@ export const itemRowsOf = (lines: readonly PickTarget[], queued: QueuedPick[]): 
     };
   });
 
+  const isPicking = (row: ItemRow) => row.state === 'open' && row.picked > 0;
+
   return [
-    ...rows.filter((row) => row.state !== 'done').sort(byPlace),
+    ...rows.filter(isPicking).sort(byPlace),
+    ...rows.filter((row) => row.state !== 'done' && !isPicking(row)).sort(byPlace),
     ...rows.filter((row) => row.state === 'done'),
   ];
 };

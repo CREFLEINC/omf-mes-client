@@ -119,7 +119,7 @@ export const putaway = {
     lotsLoading: '적치 대기 자재를 불러오는 중입니다',
     lotsLoadFailed: '적치 대기 자재를 불러오지 못했습니다. 연결 상태를 확인해 주세요.',
     tasksLegend: '적치 요청',
-    none: '적치할 LOT 과 적치 요청이 없습니다',
+    none: '적치할 자재가 없습니다',
     noInboundLot: '입하 LOT 없음(이전 방식)',
     columns: { no: 'No', item: '품목', qty: '수량', progress: '적치' },
     progress: (done: number, total: number) => `${String(done)}/${String(total)}`,

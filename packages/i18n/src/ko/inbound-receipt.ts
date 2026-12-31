@@ -83,7 +83,7 @@ export const inboundReceipt = {
     items: '입하할 품목',
     itemsLoading: '입하할 품목을 불러오는 중입니다',
     itemsLoadFailed: '입하할 품목을 불러오지 못했습니다',
-    noneLeft: '이 공급사의 P/O는 모두 입하되었습니다',
+    noneLeft: '이 공급사의 P/O는 모두 입하했습니다',
   },
   lots: {
     label: '박스 목록',

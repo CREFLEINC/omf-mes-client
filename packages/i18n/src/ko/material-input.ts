@@ -9,7 +9,7 @@ export const materialInput = {
     scanSub: '설비에서 작업 중인 W/O 를 엽니다',
     loading: 'W/O 를 불러오는 중입니다.',
     loadFailed: 'W/O 를 불러오지 못했습니다.',
-    none: '작업 중인 W/O 가 없습니다',
+    none: '작업 중인 W/O가 없습니다',
     columns: { line: '라인', day: '계획일', shift: '교대', product: '생산품목' },
     filter: {
       equipment: '설비',
@@ -17,7 +17,7 @@ export const materialInput = {
       allEquipments: '설비 전체',
       allItems: '품목 전체',
     },
-    noMatch: '조건에 맞는 W/O 가 없습니다',
+    noMatch: '조건에 맞는 W/O가 없습니다',
     notStarted: (count: number) => `작업 시작 전 ${String(count)}건`,
     open: (workOrderNo: string) => `${workOrderNo} 열기`,
     equipmentNotFound: (code: string) => `${code} 설비를 찾을 수 없습니다`,

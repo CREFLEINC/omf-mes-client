@@ -12,7 +12,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     count: (count: number) => `${String(count)} gói`,
     loading: 'Đang tải danh sách chờ xuất kho',
     loadFailed: 'Không xác nhận được danh sách chờ xuất kho. Hãy kiểm tra kết nối.',
-    none: 'Không có gói nhỏ cần xuất kho',
+    none: 'Không có vật tư cần xuất kho',
     checked: (item: string) => `Đã kiểm ${item}`.trim(),
     notWaiting:
       'Nhãn này không chờ xuất kho. Hãy kiểm tra đã lấy hàng chưa và có đúng nhãn mới dán không.',
@@ -277,7 +277,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     check: 'Kiểm gói nhỏ',
     lockedPicks: 'Còn lần lấy hàng đang chờ gửi. Sau khi gửi mới kiểm gói nhỏ được.',
     lockedUnpick: 'Lần bớt gói nhỏ đang chờ gửi. Sau khi gửi mới kiểm gói nhỏ được.',
-    noneOpen: 'Không có gói nhỏ cần xuất. Hãy lấy hàng trước.',
+    noneOpen: 'Không có vật tư cần xuất. Hãy lấy hàng trước.',
     legend: 'Kiểm gói nhỏ',
     scanPlaceholder: 'Hãy quét nhãn gói nhỏ',
     title: 'Hãy quét từng nhãn gói nhỏ',

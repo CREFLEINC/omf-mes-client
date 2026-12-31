@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router';
 import { useAdvanceTo } from '../../patterns/advance-to';
 import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
+import { EmptyList } from '../../patterns/empty-list';
 import { Button } from '../../patterns/button';
 import { playErrorTone } from '../../patterns/error-tone';
 import { ListLoading } from '../../patterns/list-loading';
@@ -758,7 +759,7 @@ export const PutawayScreen = () => {
               tasks.data.length === 0 &&
               pendingLots.isSuccess &&
               pendingLots.data.items.length === 0 ? (
-                <p className="putaway__note">{d.none}</p>
+                <EmptyList text={d.none} />
               ) : null}
               {tasks.data === undefined || tasks.data.length === 0 ? null : (
                 <h2>{d.tasksLegend}</h2>

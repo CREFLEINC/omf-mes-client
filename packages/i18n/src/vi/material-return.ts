@@ -160,7 +160,7 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
       count: (count: number) => `${count} mục`,
       columns: { no: 'No', item: 'Vật tư', lot: 'LOT', qty: 'SL trả' },
       open: (code: string, name: string, lotNo: string) => `Nhập trả ${code} ${name} LOT ${lotNo}`,
-      empty: 'Không có vật tư nào trả từ POP sản xuất.',
+      empty: 'Không có vật tư nào trả từ POP sản xuất',
       loadFailed: 'Không tải được vật tư trả từ POP sản xuất. Hãy kiểm tra kết nối.',
       loadCaution: 'Vẫn có thể nhập bằng cách quét nhãn vật tư.',
     },
