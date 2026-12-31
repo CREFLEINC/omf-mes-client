@@ -341,3 +341,8 @@
 .stock-table--items .stock-table__below > .stock-table__place {
   text-align: end;
 }
+
+.stock-table--items .stock-table__full-name {
+  font-size: 11px;
+  line-height: 14px;
+}
