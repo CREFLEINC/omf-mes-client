@@ -2,10 +2,10 @@ import { IconButton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect } from 'react';
 
-import { playErrorTone } from '../patterns/error-tone';
-import { useOutbox } from '../patterns/outbox';
-import { ScreenNotice } from '../patterns/screen-notice';
-import { isUnpickPath } from '../screens/material-picking/issue-errors';
+import { playErrorTone } from '../../patterns/error-tone';
+import { useOutbox } from '../../patterns/outbox';
+import { ScreenNotice } from '../../patterns/screen-notice';
+import { isUnpickPath } from './issue-errors';
 import './handled-elsewhere-notice.css';
 
 const t = messages.materialPicking;

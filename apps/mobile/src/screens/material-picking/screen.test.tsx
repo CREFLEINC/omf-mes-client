@@ -16,7 +16,7 @@ import { runBackStep } from '../../patterns/back-step';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { signal } from '../../patterns/scan-feedback';
 import { OUTBOX_REJECTED_KEY } from '../../patterns/outbox';
-import { HandledElsewhereNotice } from '../../app/handled-elsewhere-notice';
+import { HandledElsewhereNotice } from './handled-elsewhere-notice';
 import { MaterialPickingScreen } from './screen';
 
 const t = messages.materialPicking;
