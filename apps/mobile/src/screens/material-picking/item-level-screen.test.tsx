@@ -737,6 +737,38 @@ describe('품목 단위 지시서 피킹', () => {
       expect(await rowOf('PIN')).toHaveTextContent('500/1,200');
     });
 
+    it('다른 작업자가 피킹한 자재는 제자리에 두고 내가 피킹한 자재만 맨 위로 올린다', async () => {
+      const { pickByOther } = mount({
+        items: [
+          { ...PIN, locationIds: [21], noStockQty: 0 },
+          { itemId: 32, itemCode: 'BOLT', requestedQty: 5000, locationIds: [22] },
+          { itemId: 33, itemCode: 'CLIP', requestedQty: 5000, locationIds: [23] },
+        ],
+        lots: [
+          { ...PIN_LOT },
+          { ...PIN_LOT, lotId: 902, lotNo: 'LOT-BOLT', itemId: 32, places: { 22: 900 } },
+          { ...PIN_LOT, lotId: 903, lotNo: 'LOT-CLIP', itemId: 33, places: { 23: 900 } },
+        ],
+      });
+      const order = () =>
+        screen
+          .getAllByRole('row')
+          .flatMap((row) => /PIN|BOLT|CLIP/.exec(row.textContent ?? '')?.[0] ?? []);
+      await openOrder();
+      await rowOf('PIN');
+      expect(order()).toEqual(['PIN', 'BOLT', 'CLIP']);
+
+      pickByOther(32, 100);
+      await passInterval();
+      expect(await rowOf('BOLT')).toHaveTextContent('100/5,000');
+      expect(order()).toEqual(['PIN', 'BOLT', 'CLIP']);
+
+      scanLikeDevice('LOT-CLIP');
+      await screen.findByDisplayValue('900');
+      await userEvent.click(screen.getByRole('button', { name: t.pick }));
+      await waitFor(() => expect(order()).toEqual(['CLIP', 'PIN', 'BOLT']));
+    });
+
     it('스캔한 자재가 있으면 갱신을 멈춘다', async () => {
       const { asked, pickByOther } = mount({
         items: [{ ...PIN, noStockQty: 0 }],

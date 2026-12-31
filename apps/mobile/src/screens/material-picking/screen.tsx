@@ -56,6 +56,7 @@ import {
   type CartLoad,
 } from './cart';
 import { useCloseCart } from './close-cart';
+import { useMyPickedItems } from './scanned-bags';
 import { itemKeyOf, itemRowsOf, itemUnitOf, placeIdsOf, type ItemRow } from './item-rows';
 import { ItemTable, MAX_PLACE_LINES } from './item-table';
 import {
@@ -165,6 +166,7 @@ export const MaterialPickingScreen = () => {
   const [pickReasons, setPickReasons] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [pickSaveFailed, setPickSaveFailed] = useState<'storage' | 'recheck' | null>(null);
+  const [myPickedItems, setMyPickedItems] = useMyPickedItems(orderId, worker?.workerNo ?? null);
   const [sessionBags, setSessionBags] = useState<readonly SessionBag[]>([]);
   const [waitingWork, setWaitingWork] = useState<WaitingWork | null>(null);
   const [bagNotice, setBagNotice] = useState<string | null>(null);
@@ -267,7 +269,7 @@ export const MaterialPickingScreen = () => {
   const openTargets = itemLevel
     ? targets.filter((each) => remainingQtyOf(each, queued) > 0)
     : targets;
-  const itemRows = itemRowsOf(targets, queued);
+  const itemRows = itemRowsOf(targets, queued, myPickedItems);
   const pendingUnpick = pendingOf(t.record.unpicked).some((entry) =>
     isUnpickOf(entry, orderId ?? -1),
   );
@@ -1105,6 +1107,7 @@ export const MaterialPickingScreen = () => {
       const queuedPick = result === null || result.remaining.some(mine);
       const saved: PickResult = queuedPick ? 'queued' : 'sent';
       const bagLotNo = foundLot.lotNo;
+      setMyPickedItems((prev) => new Set(prev).add(itemKeyOf(line)));
       setSessionBags((prev) => [
         ...prev.filter((bag) => bag.lotNo !== bagLotNo),
         { lotNo: bagLotNo, itemId: line.itemId, qtyText: baseText },

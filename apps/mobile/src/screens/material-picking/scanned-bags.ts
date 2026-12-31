@@ -1,16 +1,15 @@
-import { skipToken, useQuery, useQueryClient } from '@tanstack/react-query';
+import { skipToken, useQuery, useQueryClient, type QueryKey } from '@tanstack/react-query';
 
 import { pickingKeys } from './queries';
 
-type BagsByOrder = ReadonlyMap<number, ReadonlySet<string>>;
+type KeysByOrder = ReadonlyMap<number, ReadonlySet<string>>;
 
-const NO_ORDERS: BagsByOrder = new Map();
-const NO_BAGS: ReadonlySet<string> = new Set();
+const NO_ORDERS: KeysByOrder = new Map();
+const NO_KEYS: ReadonlySet<string> = new Set();
 
-export const useScannedBags = (orderId: number | null, workerNo: string | null) => {
+const useKeysOfOrder = (queryKey: QueryKey, orderId: number | null) => {
   const queryClient = useQueryClient();
-  const queryKey = pickingKeys.scannedBags(workerNo);
-  const { data } = useQuery<BagsByOrder>({
+  const { data } = useQuery<KeysByOrder>({
     queryKey,
     queryFn: skipToken,
     initialData: NO_ORDERS,
@@ -20,10 +19,16 @@ export const useScannedBags = (orderId: number | null, workerNo: string | null) 
   const update = (next: (prev: ReadonlySet<string>) => ReadonlySet<string>) => {
     if (orderId === null) return;
 
-    queryClient.setQueryData<BagsByOrder>(queryKey, (prev = NO_ORDERS) =>
-      new Map(prev).set(orderId, next(prev.get(orderId) ?? NO_BAGS)),
+    queryClient.setQueryData<KeysByOrder>(queryKey, (prev = NO_ORDERS) =>
+      new Map(prev).set(orderId, next(prev.get(orderId) ?? NO_KEYS)),
     );
   };
 
-  return [(orderId === null ? undefined : data?.get(orderId)) ?? NO_BAGS, update] as const;
+  return [(orderId === null ? undefined : data?.get(orderId)) ?? NO_KEYS, update] as const;
 };
+
+export const useScannedBags = (orderId: number | null, workerNo: string | null) =>
+  useKeysOfOrder(pickingKeys.scannedBags(workerNo), orderId);
+
+export const useMyPickedItems = (orderId: number | null, workerNo: string | null) =>
+  useKeysOfOrder(pickingKeys.myPickedItems(workerNo), orderId);

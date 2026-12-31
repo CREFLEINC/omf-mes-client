@@ -19,6 +19,7 @@ export const pickingKeys = {
   waitingOrders: () => ['picking-orders', 'issue-waiting'] as const,
   order: (pickingOrderId: number | null) => ['picking-order', pickingOrderId] as const,
   scannedBags: (workerNo: string | null) => ['picking-scanned-bags', workerNo] as const,
+  myPickedItems: (workerNo: string | null) => ['picking-my-items', workerNo] as const,
   stocks: () => ['picking-lot-stock'] as const,
   stock: (lotId: number | null, warehouseId: number | null, locationId: number | null) =>
     ['picking-lot-stock', lotId, warehouseId, locationId] as const,
