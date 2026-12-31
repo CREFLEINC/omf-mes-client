@@ -792,6 +792,29 @@
   font-variant-numeric: tabular-nums;
 }
 
+.pick-table__filter {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-2, 8px);
+}
+
+.pick-table__filter > .item-filter__search {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.pick-table__done-only.pick-table__done-only {
+  flex: none;
+  height: auto;
+  padding-inline: 12px;
+}
+
+.pick-table__done-only.pick-table__done-only[aria-pressed='true'] {
+  border-color: var(--on-surface);
+  background: var(--on-surface);
+  color: var(--surface);
+}
+
 .pick-table__title > strong {
   flex: 1 1 0;
 }
