@@ -99,6 +99,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
   },
   zones: {
     label: 'Khu',
+    taken: 'Khu máy khác đã chọn',
     active: (count: number) => `Khu ${String(count)}`,
     all: 'Tất cả',
     title: 'Chọn khu lấy hàng của tôi',

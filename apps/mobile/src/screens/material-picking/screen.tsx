@@ -57,6 +57,7 @@ import {
 } from './cart';
 import { useCloseCart } from './close-cart';
 import { useMyPickedItems } from './scanned-bags';
+import { useShareZones, zonesOfOthers } from './shared-zones';
 import { isInZones, needsZones, useMyZones, zonesOf } from './zones';
 import {
   nextRowAfter,
@@ -176,7 +177,7 @@ export const MaterialPickingScreen = () => {
   const [busy, setBusy] = useState(false);
   const [pickSaveFailed, setPickSaveFailed] = useState<'storage' | 'recheck' | null>(null);
   const [myPickedItems, setMyPickedItems] = useMyPickedItems(orderId, worker?.workerNo ?? null);
-  const [chosenZones, setMyZones] = useMyZones(orderId, worker?.workerNo ?? null);
+  const [chosenZones, setMyZones, zonesReady] = useMyZones(orderId, worker?.workerNo ?? null);
   const [lastPlace, setLastPlace] = useState<string | null>(null);
   const [sessionBags, setSessionBags] = useState<readonly SessionBag[]>([]);
   const [waitingWork, setWaitingWork] = useState<WaitingWork | null>(null);
@@ -717,6 +718,14 @@ export const MaterialPickingScreen = () => {
   const zones = zonesOf(itemRows, placeNameOf);
   const zonesShown = needsZones(itemRows, zones);
   const myZones = zonesShown ? chosenZones : NO_CHOSEN_ZONES;
+  const zoneSelections = detail.data?.zoneSelections ?? [];
+  useShareZones({
+    pickingOrderId: orderId,
+    workerNo: worker?.workerNo ?? null,
+    zones: chosenZones,
+    ready: zonesReady,
+    selections: zoneSelections,
+  });
 
   const chooseLine = (next: PickTarget) => {
     if (next.pickingLineId === lineId) {
@@ -1743,6 +1752,7 @@ export const MaterialPickingScreen = () => {
             rows={itemRows}
             zones={zonesShown ? zones : []}
             myZones={myZones}
+            otherZones={zonesOfOthers(zoneSelections)}
             onZones={(next) => {
               setMyZones(next);
               setLastPlace(null);

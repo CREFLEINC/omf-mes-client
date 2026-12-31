@@ -107,6 +107,7 @@ const mount = (options: {
   detailDelayMs?: number;
   registerConflict?: boolean;
   down?: boolean;
+  zoneSelections?: { terminalId: number; workerNo: string; zones: string[] }[];
 }) => {
   const items = options.items ?? [];
   const lots = options.lots ?? [];
@@ -187,7 +188,10 @@ const mount = (options: {
     lines: { pickingLineId: number; lotId: number; issueQty: number }[];
   }[] = [];
 
+  const savedZones: string[][] = [];
+
   const detail = () => ({
+    zoneSelections: options.zoneSelections,
     pickingOrder: options.orders?.[0] ?? order(),
     lines: lines.map((line) => {
       const lot = lots.find((each) => each.lotId === line.lotId)!;
@@ -365,6 +369,13 @@ const mount = (options: {
       },
     },
     {
+      match: at('/logistics/picking-orders/7/my-zones'),
+      respond: async (request) => {
+        savedZones.push(((await request.json()) as { zones: string[] }).zones);
+        return new Response(null, { status: 204 });
+      },
+    },
+    {
       match: at('/logistics/picking-orders/7'),
       respond: async () => {
         await new Promise((resolve) => setTimeout(resolve, options.detailDelayMs ?? 0));
@@ -483,7 +494,7 @@ const mount = (options: {
     });
   };
 
-  return { picks, issues, registers, closes, asked, pickByOther };
+  return { savedZones, picks, issues, registers, closes, asked, pickByOther };
 };
 
 const openOrder = async () => {
@@ -861,6 +872,35 @@ describe('품목 단위 지시서 피킹', () => {
       await openFilter();
 
       expect(screen.queryByRole('button', { name: /^구역/ })).not.toBeInTheDocument();
+    });
+
+    it('다른 기기가 고른 구역은 외곽선으로 구분하고, 그 구역도 고를 수 있다', async () => {
+      const { savedZones } = mount({
+        items: itemsIn(25),
+        zoneSelections: [{ terminalId: 12, workerNo: '100099', zones: ['K-45'] }],
+      });
+      await openOrder();
+      const dialog = await openZones();
+      const taken = within(dialog).getByRole('button', { name: /^K-45/ });
+
+      expect(taken).toHaveAccessibleDescription(t.zones.taken);
+      expect(
+        within(dialog).getByRole('button', { name: /^A-02/ }),
+      ).not.toHaveAccessibleDescription();
+      expect(savedZones).toEqual([]);
+
+      await userEvent.click(taken);
+      await userEvent.click(within(dialog).getByRole('button', { name: /^1/ }));
+
+      await waitFor(() => expect(savedZones).toEqual([['K-45']]));
+    });
+
+    it('다른 기기가 고른 구역이 없으면 외곽선 설명도 없다', async () => {
+      mount({ items: itemsIn(25) });
+      await openOrder();
+      const dialog = await openZones();
+
+      expect(within(dialog).queryByText(t.zones.taken)).not.toBeInTheDocument();
     });
 
     it('필터를 접으면 구역 버튼도 접히고, 고른 구역은 남아 필터 버튼에 표시된다', async () => {

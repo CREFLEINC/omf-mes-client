@@ -1,6 +1,6 @@
 import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { vibrateHold } from '../../patterns/scan-feedback';
@@ -21,12 +21,13 @@ const sortedNames = (all: readonly Zone[], chosen: ReadonlySet<string>): Set<str
 interface ZoneDialogProps {
   zones: readonly Zone[];
   chosen: ReadonlySet<string>;
+  others: ReadonlySet<string>;
   leftIn: (zones: ReadonlySet<string>) => number;
   onChoose: (zones: ReadonlySet<string>) => void;
   onClose: () => void;
 }
 
-const ZoneDialog = ({ zones, chosen, leftIn, onChoose, onClose }: ZoneDialogProps) => {
+const ZoneDialog = ({ zones, chosen, others, leftIn, onChoose, onClose }: ZoneDialogProps) => {
   const [draft, setDraft] = useState(chosen);
   const grid = useRef<HTMLDivElement>(null);
   useRangeSelect(grid, {
@@ -35,6 +36,8 @@ const ZoneDialog = ({ zones, chosen, leftIn, onChoose, onClose }: ZoneDialogProp
     onChange: setDraft,
     onHold: vibrateHold,
   });
+  const takenId = useId();
+  const isTaken = ({ name, left }: Zone) => left > 0 && others.has(name);
   const toggle = (name: string) => {
     setDraft((prev) => {
       const next = new Set(prev);
@@ -76,6 +79,8 @@ const ZoneDialog = ({ zones, chosen, leftIn, onChoose, onClose }: ZoneDialogProp
             data-zone={name}
             aria-pressed={draft.has(name)}
             data-done={left === 0}
+            data-taken={isTaken({ name, left })}
+            aria-describedby={isTaken({ name, left }) ? takenId : undefined}
             onClick={() => {
               toggle(name);
             }}
@@ -85,6 +90,11 @@ const ZoneDialog = ({ zones, chosen, leftIn, onChoose, onClose }: ZoneDialogProp
           </button>
         ))}
       </div>
+      {zones.some(isTaken) ? (
+        <p id={takenId} className="zone-picker__taken">
+          {t.taken}
+        </p>
+      ) : null}
     </ConfirmDialog>
   );
 };
@@ -92,11 +102,12 @@ const ZoneDialog = ({ zones, chosen, leftIn, onChoose, onClose }: ZoneDialogProp
 interface ZoneChoiceProps {
   zones: readonly Zone[];
   chosen: ReadonlySet<string>;
+  others: ReadonlySet<string>;
   leftIn: (zones: ReadonlySet<string>) => number;
   onChoose: (zones: ReadonlySet<string>) => void;
 }
 
-export const ZonePicker = ({ zones, chosen, leftIn, onChoose }: ZoneChoiceProps) => {
+export const ZonePicker = ({ zones, chosen, others, leftIn, onChoose }: ZoneChoiceProps) => {
   const [open, setOpen] = useState(false);
   const left = leftIn(chosen);
 
@@ -118,6 +129,7 @@ export const ZonePicker = ({ zones, chosen, leftIn, onChoose }: ZoneChoiceProps)
         <ZoneDialog
           zones={zones}
           chosen={chosen}
+          others={others}
           leftIn={leftIn}
           onChoose={onChoose}
           onClose={() => {
@@ -129,7 +141,7 @@ export const ZonePicker = ({ zones, chosen, leftIn, onChoose }: ZoneChoiceProps)
   );
 };
 
-export const FinishedZones = ({ zones, chosen, leftIn, onChoose }: ZoneChoiceProps) => {
+export const FinishedZones = ({ zones, chosen, others, leftIn, onChoose }: ZoneChoiceProps) => {
   const [open, setOpen] = useState(false);
 
   return (
@@ -166,6 +178,7 @@ export const FinishedZones = ({ zones, chosen, leftIn, onChoose }: ZoneChoicePro
         <ZoneDialog
           zones={zones}
           chosen={chosen}
+          others={others}
           leftIn={leftIn}
           onChoose={onChoose}
           onClose={() => {

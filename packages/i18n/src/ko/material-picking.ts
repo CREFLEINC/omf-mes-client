@@ -94,6 +94,7 @@ export const materialPicking = {
   },
   zones: {
     label: '구역',
+    taken: '다른 기기에서 고른 구역',
     active: (count: number) => `구역 ${String(count)}`,
     all: '전체',
     title: '내 픽업 구역 고르기',
