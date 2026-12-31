@@ -57,6 +57,7 @@ import { pickingKeys, useFindWaitingOrders, usePickingOrder, usePickingOrders } 
 import { ReturnedNotice } from './returned-notice';
 import { ScanPostEntry, ScanPostPanel } from './scan-post-panel';
 import { useScannedBags } from './scanned-bags';
+import { ignoreScannerEnter } from './scanner-enter';
 import { useBagUnpick } from './use-bag-unpick';
 import { WaitingList } from './waiting-list';
 import './screen.css';
@@ -98,7 +99,9 @@ export const MaterialIssueScreen = () => {
   const [bundling, setBundling] = useState(false);
   const [fixing, setFixing] = useState(false);
   const [chosenBags, setChosenBags] = useState<ReadonlySet<string>>(new Set());
-  const [dialog, setDialog] = useState<'more' | 'cartOver' | 'fix' | null>(null);
+  const [dialog, setDialog] = useState<
+    'more' | 'cartOver' | 'fix' | 'partial' | 'partialBundle' | null
+  >(null);
   const inFlight = useRef(false);
 
   const orders = usePickingOrders(true);
@@ -414,9 +417,25 @@ export const MaterialIssueScreen = () => {
     }
   };
 
+  const keepScanning = () => {
+    setDialog(null);
+    scanField.focus({ preventScroll: true });
+  };
+
+  const leftCount = openBags.length - scannedOpen.length;
+
+  const proceedIssue = (bundled: boolean) => {
+    if (bundled && overloadedCarts.length > 0) {
+      setDialog('cartOver');
+      return;
+    }
+    setDialog(null);
+    void issue(bundled);
+  };
+
   const requestIssue = (bundled: boolean) => {
-    if (bundled && overloadedCarts.length > 0) setDialog('cartOver');
-    else void issue(bundled);
+    if (leftCount > 0) setDialog(bundled ? 'partialBundle' : 'partial');
+    else proceedIssue(bundled);
   };
 
   const removeChosen = async () => {
@@ -667,6 +686,21 @@ export const MaterialIssueScreen = () => {
           setDialog(null);
         }}
       />
+      <ConfirmDialog
+        open={dialog === 'partial' || dialog === 'partialBundle'}
+        title={t.bags.partialTitle(leftCount)}
+        cancelLabel={t.bags.issueOnly(scannedOpen.length)}
+        proceedLabel={t.bags.keepScanning}
+        onCancel={() => {
+          proceedIssue(dialog === 'partialBundle');
+        }}
+        onProceed={keepScanning}
+        onClose={keepScanning}
+        onKeyDown={ignoreScannerEnter}
+      >
+        <p className="picking-out__note">{t.bags.partialBody(scannedOpen.length)}</p>
+        <p className="picking-out__note">{t.bags.partialLeft}</p>
+      </ConfirmDialog>
       {dialog !== 'cartOver' ? null : (
         <CartOverDialog
           items={overloadedCarts.map(({ cart, qty }) => ({
@@ -675,10 +709,7 @@ export const MaterialIssueScreen = () => {
             qty: cartQtyText(cart.target, qty),
             cart: cartQtyText(cart.target, cart.size),
           }))}
-          onBack={() => {
-            setDialog(null);
-            scanField.focus({ preventScroll: true });
-          }}
+          onBack={keepScanning}
           onIssue={() => {
             setDialog(null);
             void issue(true);

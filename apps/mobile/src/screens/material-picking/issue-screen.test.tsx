@@ -219,10 +219,15 @@ const mount = (options: Options = {}) => {
 const label = (n: number) => `${BOX}-S${String(n)}`;
 const row = (name: RegExp) => screen.findByRole('button', { name });
 const issueButton = (count: number) => screen.findByRole('button', { name: t.bags.issue(count) });
+const passPartial = async (count: number) => {
+  const only = screen.queryByRole('button', { name: t.bags.issueOnly(count) });
+  if (only !== null) await userEvent.click(only);
+};
 const issueNow = async (count: number) => {
   const button = await issueButton(count);
   await waitFor(() => expect(button).toBeEnabled());
   await userEvent.click(button);
+  await passPartial(count);
 };
 const linesOf = async (request: Request | undefined) =>
   ((await request?.clone().json()) as { lines: { lotId: number; issueQty: number }[] }).lines;
@@ -388,10 +393,12 @@ describe('스캔한 소포장 출고', () => {
     scanLikeDevice(label(1));
     const button = await issueButton(1);
     await waitFor(() => expect(button).toBeEnabled());
+    await userEvent.click(button);
+    const only = await screen.findByRole('button', { name: t.bags.issueOnly(1) });
     act(() => {
-      button.click();
-      button.click();
-      button.click();
+      only.click();
+      only.click();
+      only.click();
     });
 
     await screen.findByRole('status');
@@ -478,6 +485,7 @@ describe('스캔한 소포장 출고', () => {
     await waitFor(() => expect(button).toBeEnabled());
     server.detailFails = true;
     await userEvent.click(button);
+    await passPartial(1);
 
     expect(await screen.findByText(t.reviewFailed)).toBeInTheDocument();
     expect(issues).toHaveLength(0);
@@ -565,6 +573,7 @@ describe('스캔한 소포장 출고', () => {
     scanLikeDevice(label(1));
     await issueButton(1);
     await openMore(t.submitBundle);
+    await passPartial(1);
 
     expect(await screen.findByText(t.sent.bundleTitle)).toBeInTheDocument();
     expect(await issues[0]!.clone().json()).toMatchObject({ bundled: true });
@@ -576,10 +585,52 @@ describe('스캔한 소포장 출고', () => {
     scanLikeDevice(label(1));
     await issueButton(1);
     await openMore(t.submitBundle);
+    await passPartial(1);
 
     expect(await screen.findByText(t.queued.title)).toBeInTheDocument();
     expect(screen.getByText(t.queued.bundleLabels(1))).toBeInTheDocument();
     expect(screen.queryByText(t.sent.bundleTitle)).toBeNull();
+  });
+
+  it.each([false, true])(
+    '덜 스캔하면 먼저 묻고, 마저 스캔하거나 스캔한 것만 출고한다 (묶음 %s)',
+    async (bundled) => {
+      const { issues } = mount();
+      const ask = async () => {
+        if (bundled) {
+          await openMore(t.submitBundle);
+          return;
+        }
+        const button = await issueButton(1);
+        await waitFor(() => expect(button).toBeEnabled());
+        await userEvent.click(button);
+      };
+      await row(/WH21/);
+      scanLikeDevice(label(1));
+      await issueButton(1);
+
+      await ask();
+      const dialog = await screen.findByRole('dialog', { name: t.bags.partialTitle(2) });
+      await userEvent.click(within(dialog).getByRole('button', { name: t.bags.keepScanning }));
+      expect(screen.queryByRole('dialog', { name: t.bags.partialTitle(2) })).toBeNull();
+      expect(issues).toHaveLength(0);
+
+      await ask();
+      await userEvent.click(await screen.findByRole('button', { name: t.bags.issueOnly(1) }));
+      await waitFor(() => expect(issues).toHaveLength(1));
+      expect(await linesOf(issues[0])).toEqual([expect.objectContaining({ lotId: 101 })]);
+    },
+  );
+
+  it('모두 스캔하면 묻지 않고 출고한다', async () => {
+    const { issues } = mount({ lines: [line([bag(1)])] });
+    await row(/WH21/);
+    scanLikeDevice(label(1));
+    const button = await issueButton(1);
+    await waitFor(() => expect(button).toBeEnabled());
+    await userEvent.click(button);
+
+    await waitFor(() => expect(issues).toHaveLength(1));
   });
 
   it('대차 한 대보다 많은 묶음은 알리고, 돌아가거나 그대로 출고할 수 있다', async () => {
