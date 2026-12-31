@@ -58,7 +58,6 @@
   overflow: hidden;
   color: var(--semantic-error);
   white-space: normal;
-  word-break: keep-all;
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
