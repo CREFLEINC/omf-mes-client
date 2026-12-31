@@ -362,7 +362,12 @@ interface Mounted {
   picks: Request[];
   issues: Request[];
   unpicks: Request[];
-  set: (next: { pick?: Behaviour; issue?: Behaviour; rejectNextPicks?: number }) => void;
+  set: (next: {
+    pick?: Behaviour;
+    issue?: Behaviour;
+    unpick?: Behaviour;
+    rejectNextPicks?: number;
+  }) => void;
   holdNextPick: () => void;
   releasePick: () => void;
   holdNextIssue: () => void;
@@ -377,6 +382,7 @@ const mount = (options: Options = {}): Mounted => {
   const current = {
     pick: options.pick ?? 'ok',
     issue: options.issue ?? 'ok',
+    unpick: 'ok' as Behaviour,
     rejectNextPicks: 0,
     hold: false,
     holdIssue: false,
@@ -467,7 +473,7 @@ const mount = (options: Options = {}): Mounted => {
     },
     {
       match: (req) => new URL(req.url).pathname.endsWith(':unpick-lots') && req.method === 'POST',
-      respond: (req) => respondWith('ok', line(), unpicks, req),
+      respond: (req) => respondWith(current.unpick, line(), unpicks, req),
     },
     {
       match: (req) =>
@@ -1157,11 +1163,41 @@ describe('자재 출고·피킹 화면', () => {
     await pickLine(user, '50');
     await screen.findByText(/피킹을 전송하지 못했습니다$/);
 
+    expect(screen.queryByRole('button', { name: '피킹 기록' })).toBeNull();
+
     sent.set({ pick: 'ok' });
-    await user.click(screen.getByRole('button', { name: '피킹 기록' }));
+    await pickLine(user, '50');
 
     expect(await screen.findByText('피킹했습니다')).toBeTruthy();
     expect(sent.picks.filter((each) => each.url.includes('/lines/41:pick'))).toHaveLength(2);
+  });
+
+  it('전송 대기에 둔 피킹이 연결된 뒤 전송되면 전송 대기 안내를 결과로 바꾼다', async () => {
+    const user = userEvent.setup();
+    const sent = mount({ pick: 'offline' });
+    await chooseOrder(user);
+    await pickLine(user, '50');
+    await screen.findByText(t.pickDone.queued);
+
+    sent.set({ pick: 'ok' });
+    fireEvent(window, new Event('online'));
+
+    expect(await screen.findByText(t.pickDone.sent)).toBeTruthy();
+    expect(screen.queryByText(t.pickDone.queued)).toBeNull();
+  });
+
+  it('전송 대기에 둔 피킹이 연결된 뒤 거부되면 전송 대기 안내를 없애고 거부를 알린다', async () => {
+    const user = userEvent.setup();
+    const sent = mount({ pick: 'offline' });
+    await chooseOrder(user);
+    await pickLine(user, '50');
+    await screen.findByText(t.pickDone.queued);
+
+    sent.set({ pick: 'rejected' });
+    fireEvent(window, new Event('online'));
+
+    expect(await screen.findByText(t.pickDone.rejected('ABC-123'))).toBeTruthy();
+    expect(screen.queryByText(t.pickDone.queued)).toBeNull();
   });
 
   it('이미 출고가 끝난 요청으로 들어오면 그 사실을 알린다', async () => {
@@ -2026,6 +2062,32 @@ describe('소포장 확인', () => {
   });
 
   it.each([
+    ['모두', [], t.unpick.alreadyDone],
+    ['일부', [2], t.unpick.partlyDone],
+    ['하나도 안', [1, 2], '보류'],
+  ])(
+    '고른 소포장을 다른 작업자가 %s 취소했을 때 거부된 까닭을 맞게 알린다',
+    async (_, left, message) => {
+      const user = userEvent.setup();
+      const whole = (n: number) =>
+        bag(n, { lotId: 200 + n, lotNo: `BAG-${String(n)}`, splitFromLot: null });
+      const options: Options = { lines: [{ ...bagLine([whole(1), whole(2)]), lotId: 201 }] };
+      const mounted = mount(options);
+      await user.click(await screen.findByRole('button', { name: /PK-2026-000077/ }));
+      await holdItem(/ABC-123.* 피킹$/);
+      const dialog = await screen.findByRole('dialog');
+      await user.click(
+        within(dialog).getByRole('button', { name: new RegExp(t.unpick.chooseAll) }),
+      );
+      mounted.set({ unpick: 'rejected' });
+      options.lines = [{ ...bagLine(left.map(whole)), lotId: 201 }];
+      await user.click(within(dialog).getByRole('button', { name: t.unpick.proceedCount(2) }));
+
+      expect(await screen.findByText(message)).toBeInTheDocument();
+    },
+  );
+
+  it.each([
     [2, 2, null],
     [3, 1, t.lines.morePlaces(2)],
   ])('위치가 %i곳이면 정해진 줄만 보인다', async (count, names, more) => {
@@ -2217,17 +2279,23 @@ describe('봉지 연속 스캔(#2594)', () => {
       expect(qtyField().value).toBe('999');
     });
 
-    it('앞 봉지 저장이 거부되면 새 봉지로 넘어가지 않는다', async () => {
+    it('앞 봉지 저장이 거부되면 앞 봉지를 비우고 다시 스캔한 새 봉지를 받는다', async () => {
       const user = userEvent.setup();
       const sent = mountBags({ pick: 'rejected' });
       await chooseOrder(user);
       await scanCode(user, 'LOT-B');
       await waitFor(() => expect(qtyField().value).toBe('100'));
       await scanCode(user, 'LOT-C');
-      expect(await screen.findByText(t.bag.heldBack)).toBeTruthy();
+      expect(await screen.findByText(t.bag.dropped('LOT-C'))).toBeTruthy();
       expect(sent.picks).toHaveLength(1);
-      expect(qtyField().value).toBe('100');
-      expect(screen.queryByText(t.bag.duplicate('LOT-C'))).toBeNull();
+      expect(screen.queryByLabelText(/피킹 수량/)).toBeNull();
+
+      sent.set({ pick: 'ok' });
+      await scanCode(user, 'LOT-C');
+      await waitFor(() => expect(qtyField().value).toBe('100'));
+      await user.click(screen.getByRole('button', { name: '피킹 기록' }));
+      await waitFor(() => expect(sent.picks).toHaveLength(2));
+      expect(await bodyOf(sent.picks[1])).toMatchObject({ lotId: 6, pickedQty: 100 });
     });
 
     it('같은 봉지를 다시 찍으면 더하지 않고 알린다', async () => {
@@ -2312,9 +2380,7 @@ describe('봉지 연속 스캔(#2594)', () => {
       await scanCode(user, 'LOT-C');
       await scanCode(user, 'LOT-D');
       sent.releasePick();
-      expect(
-        await screen.findByText(`${t.bag.heldBack} ${t.bag.dropped('LOT-C, LOT-D')}`),
-      ).toBeTruthy();
+      expect(await screen.findByText(t.bag.dropped('LOT-C, LOT-D'))).toBeTruthy();
       expect(sent.picks).toHaveLength(1);
     });
 

@@ -8,7 +8,9 @@ import { batchIdOf, type PickingOrder } from './picking';
 import { pickingKeys } from './queries';
 
 export type UnpickResult =
-  { kind: 'sent' | 'queued' | 'unsaved' } | { kind: 'rejected'; reasons: string[] };
+  | { kind: 'sent' | 'unsaved' }
+  | { kind: 'queued'; keys: string[] }
+  | { kind: 'rejected'; reasons: string[] };
 
 export const useBagUnpick = () => {
   const { enqueue, flush, isRejected, rejected } = useOutbox();
@@ -51,6 +53,8 @@ export const useBagUnpick = () => {
       return { kind: 'rejected', reasons: [...new Set(reasons)] };
     }
 
-    return { kind: result === null || result.remaining.some(mine) ? 'queued' : 'sent' };
+    return result === null || result.remaining.some(mine)
+      ? { kind: 'queued', keys: [...keys] }
+      : { kind: 'sent' };
   };
 };

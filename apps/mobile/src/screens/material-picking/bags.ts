@@ -94,6 +94,21 @@ export const openBagsOf: (
   pendingIssued?: ReadonlySet<string>,
 ) => Bag[] = openPickedLotsOf;
 
+export const goneBagsOf = (
+  bags: readonly Bag[],
+  latest: readonly PickingLine[] | undefined,
+): Bag[] => {
+  if (latest === undefined) return [];
+  const kept = new Set(
+    latest.flatMap((line) =>
+      (line.pickedLots ?? [])
+        .filter((lot) => lot.qty > 0)
+        .map((lot) => bagKeyOf(line.pickingLineId, lot.lotId)),
+    ),
+  );
+  return bags.filter((bag) => !kept.has(bag.key));
+};
+
 export const bagGroupsOf = (bags: readonly Bag[]): BagGroup[] => {
   const groups: BagGroup[] = [];
 

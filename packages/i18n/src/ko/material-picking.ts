@@ -294,6 +294,9 @@ export const materialPicking = {
     effectSplit: (places: string) => `라벨은 버리고 자재는 원래 위치(${places})에 놓아 주세요.`,
     done: (item: string, places: string) => `${item} 피킹을 취소했습니다. ${places}에 놓아 주세요.`,
     queued: '피킹 취소를 전송 대기에 저장했습니다.',
+    alreadyDone: '다른 작업자가 이미 취소했습니다.',
+    partlyDone:
+      '다른 작업자가 먼저 취소한 자재가 있어 취소하지 않았습니다. 목록을 확인하고 다시 취소해 주세요.',
     rejected: '피킹 취소를 전송하지 못했습니다. 전송 실패 기록에서 사유를 확인해 주세요.',
   },
   bags: {
