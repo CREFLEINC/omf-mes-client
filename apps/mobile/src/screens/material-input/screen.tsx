@@ -13,7 +13,6 @@ import { playErrorTone } from '../../patterns/error-tone';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
 import { useBackStep } from '../../patterns/back-step';
-import { ListLoading } from '../../patterns/list-loading';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { useLotUnits, withLotUnit } from '../../patterns/lot-unit';
 import { findLot } from '../../patterns/lots';
@@ -652,13 +651,13 @@ export const MaterialInputScreen = () => {
 
       {moldLine === null ? null : <MoldTable mold={moldLine} />}
 
-      {board.isPending ? <ListLoading label={t.order.loading} /> : null}
       {board.isError ? (
         <FailureBanner variant="error" title={failureText(board.error, t.order.loadFailed)} />
       ) : null}
       {board.isSuccess && rows.length === 0 ? <EmptyList compact text={t.table.none} /> : null}
-      {rows.length === 0 ? null : (
+      {rows.length === 0 && !board.isPending ? null : (
         <NeedTable
+          loading={board.isPending}
           rows={rows}
           cancelLocked={busy || offline}
           onCancel={(row) => {

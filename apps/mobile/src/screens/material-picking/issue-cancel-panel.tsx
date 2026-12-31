@@ -13,7 +13,7 @@ import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useIdempotencyKey } from '../../patterns/idempotency';
 import { ItemSearch } from '../../patterns/item-filter';
-import { ListLoading } from '../../patterns/list-loading';
+import { LoadingRows } from '../../patterns/list-loading';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { uomLabelOf, useItemCodes, useUomCodes } from '../../patterns/masters';
 import { useOnlineStatus } from '../../patterns/online-status';
@@ -81,7 +81,6 @@ export const IssueCancelPanel = ({
   const [chosen, setChosen] = useState<GoodsIssue | null>(null);
   const [filter, setFilter] = useState<IssueFilter>({ period: { from: 0, to: 0 }, term: '' });
 
-  if (scope === undefined) return <ListLoading label={t.loading} />;
   if (scope === null) return <AlertBanner variant="error" title={t.terminalFailed} />;
   if (scope === 'plant') {
     return (
@@ -103,6 +102,8 @@ export const IssueCancelPanel = ({
     );
   }
 
+  if (scope === undefined) return null;
+
   return (
     <IssueCancelDetail
       issue={chosen}
@@ -120,11 +121,18 @@ export const IssueCancelPanel = ({
 interface IssueTableProps {
   issues: readonly GoodsIssue[];
   wholeLot: boolean;
+  loading?: boolean;
   withDate?: boolean;
   onChoose: (issue: GoodsIssue) => void;
 }
 
-const IssueTable = ({ issues, wholeLot, withDate = false, onChoose }: IssueTableProps) => (
+const IssueTable = ({
+  issues,
+  wholeLot,
+  loading = false,
+  withDate = false,
+  onChoose,
+}: IssueTableProps) => (
   <div className="list-box">
     <table className="pick-table" style={rowNumberStyle(issues.length)}>
       <colgroup>
@@ -155,6 +163,7 @@ const IssueTable = ({ issues, wholeLot, withDate = false, onChoose }: IssueTable
           <th scope="col" aria-hidden="true" />
         </tr>
       </thead>
+      {loading ? <LoadingRows label={t.loading} columns={5} /> : null}
       <tbody>
         {issues.map((issue, index) => {
           const cancelled = issue.statusCode === ISSUE_STATUS.cancelled;
@@ -212,9 +221,11 @@ const IssueTable = ({ issues, wholeLot, withDate = false, onChoose }: IssueTable
 
 const IssuedItemTable = ({
   rows,
+  loading,
   onChoose,
 }: {
   rows: readonly IssuedItemRow[];
+  loading: boolean;
   onChoose: (issue: GoodsIssue) => void;
 }) => {
   const uoms = useUomCodes(true);
@@ -242,6 +253,7 @@ const IssuedItemTable = ({
             <th scope="col" aria-hidden="true" />
           </tr>
         </thead>
+        {loading ? <LoadingRows label={t.loading} columns={5} /> : null}
         <tbody>
           {rows.map(({ key, issue, item, itemCode }, index) => {
             const cancelled = issue.statusCode === ISSUE_STATUS.cancelled;
@@ -297,7 +309,7 @@ const PeriodIssueList = ({
   onFilter,
   onChoose,
 }: {
-  warehouseId: number;
+  warehouseId: number | undefined;
   filter: IssueFilter;
   onFilter: (filter: IssueFilter) => void;
   onChoose: (issue: GoodsIssue) => void;
@@ -331,7 +343,6 @@ const PeriodIssueList = ({
         }}
       />
       <ItemSearch term={term} onTerm={search} onScan={search} autoFocus={false} />
-      {found.isPending ? <ListLoading label={t.loading} /> : null}
       {found.isError ? (
         <FailureBanner variant="error" title={failureText(found.error, t.loadFailed)} />
       ) : null}
@@ -346,15 +357,16 @@ const PeriodIssueList = ({
           }
         />
       ) : null}
-      {count === 0 ? null : (
+      {count === 0 && !found.isPending ? null : (
         <>
-          <h2 className="picking-out__title">{t.dayCount(count)}</h2>
+          <h2 className="picking-out__title">{found.isPending ? t.legend : t.dayCount(count)}</h2>
           {searching ? (
-            <IssuedItemTable rows={rows} onChoose={onChoose} />
+            <IssuedItemTable rows={rows} loading={found.isPending} onChoose={onChoose} />
           ) : (
             <IssueTable
               issues={issues}
               wholeLot={false}
+              loading={found.isPending}
               withDate={!singleDay}
               onChoose={onChoose}
             />
@@ -372,7 +384,7 @@ const WholeLotIssueList = ({
   warehouseId,
   onChoose,
 }: {
-  warehouseId: number;
+  warehouseId: number | undefined;
   onChoose: (issue: GoodsIssue) => void;
 }) => {
   const failureText = useLoadFailure();
@@ -386,12 +398,13 @@ const WholeLotIssueList = ({
         {t.legend}
         {list.length === 0 ? null : <span className="picking-out__count">{list.length}</span>}
       </h2>
-      {issues.isPending ? <ListLoading label={t.loading} /> : null}
       {issues.isError ? (
         <FailureBanner variant="error" title={failureText(issues.error, t.loadFailed)} />
       ) : null}
       {issues.isSuccess && list.length === 0 ? <EmptyList text={t.none} /> : null}
-      {list.length === 0 ? null : <IssueTable issues={list} wholeLot onChoose={onChoose} />}
+      {list.length === 0 && !issues.isPending ? null : (
+        <IssueTable issues={list} wholeLot loading={issues.isPending} onChoose={onChoose} />
+      )}
       {cutOffCount === null ? null : <p className="list-cut-off">{t.cutOff(cutOffCount)}</p>}
     </section>
   );
@@ -572,14 +585,13 @@ const IssueCancelDetail = ({
           <strong>{t.bundled}</strong>
         ) : null}
       </dl>
-      {lines.isPending ? <ListLoading label={t.linesLoading} /> : null}
       {lines.isError || (waitsForCart && order.isError) ? (
         <FailureBanner
           variant="error"
           title={failureText(lines.error ?? order.error, t.linesFailed)}
         />
       ) : null}
-      {items.length === 0 ? null : (
+      {items.length === 0 && !lines.isPending ? null : (
         <div className="list-box">
           <table className="pick-table" style={rowNumberStyle(items.length)}>
             <colgroup>
@@ -602,6 +614,7 @@ const IssueCancelDetail = ({
                 </th>
               </tr>
             </thead>
+            {lines.isPending ? <LoadingRows label={t.linesLoading} columns={4} /> : null}
             <tbody>
               {items.map((item, index) => (
                 <tr key={item.key}>

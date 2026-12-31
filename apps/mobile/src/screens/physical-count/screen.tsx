@@ -9,7 +9,7 @@ import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { EmptyList, RefreshBar } from '../../patterns/empty-list';
 import { playErrorTone } from '../../patterns/error-tone';
 import { ItemPicker } from '../../patterns/item-picker';
-import { ListLoading } from '../../patterns/list-loading';
+import { ListLoading, LoadingRows } from '../../patterns/list-loading';
 import { lotLabelOf, shortLotNos } from '../../patterns/lot-short-no';
 import { useOnlineStatus } from '../../patterns/online-status';
 import { signal } from '../../patterns/scan-feedback';
@@ -642,6 +642,8 @@ export const PhysicalCountScreen = () => {
 
   if (count === null) {
     const open = counts.data ?? [];
+    const loading =
+      counts.isPending || (counts.isSuccess && counts.isFetching && open.length === 0);
 
     return (
       <div className="physical-count">
@@ -652,18 +654,13 @@ export const PhysicalCountScreen = () => {
             {t.plan.legend}
             {open.length === 0 ? null : <span className="list-title__count">{open.length}</span>}
           </h2>
-          {counts.isPending ? <ListLoading label={t.plan.loading} /> : null}
           {counts.isError ? (
             <FailureBanner variant="error" title={failureText(counts.error, t.plan.loadFailed)} />
           ) : null}
-          {counts.isSuccess && open.length === 0 ? (
-            counts.isFetching ? (
-              <ListLoading label={t.plan.loading} />
-            ) : (
-              <EmptyList text={t.plan.none} />
-            )
+          {!loading && counts.isSuccess && open.length === 0 ? (
+            <EmptyList text={t.plan.none} />
           ) : null}
-          {open.length === 0 ? null : (
+          {open.length === 0 && !loading ? null : (
             <div className="list-box">
               <table className="pda-table" style={rowNumberStyle(open.length)}>
                 <colgroup>
@@ -682,6 +679,7 @@ export const PhysicalCountScreen = () => {
                     <th scope="col">{t.plan.plannedLabel}</th>
                   </tr>
                 </thead>
+                {loading ? <LoadingRows label={t.plan.loading} columns={4} /> : null}
                 <tbody>
                   {open.map((each, index) => {
                     const pick = () => {
@@ -725,6 +723,7 @@ export const PhysicalCountScreen = () => {
   }
 
   const countedHere = countedLines(lines).length;
+  const linesLoading = at !== null && planned.isPending;
   const columnCount = showSystem ? 5 : 4;
   const leftCount = remaining.data?.length ?? 0;
   const leftNames = shownRemaining
@@ -832,8 +831,7 @@ export const PhysicalCountScreen = () => {
               {t.location.countSystemPlace(placeNameOf(place))}
             </Button>
           ))}
-      {(at !== null && planned.isPending) ||
-      (at === null && whole !== null && remaining.isPending) ? (
+      {at === null && whole !== null && remaining.isPending ? (
         <ListLoading label={t.location.loading} />
       ) : null}
       {notice?.kind === 'lot-added' ? (
@@ -849,15 +847,17 @@ export const PhysicalCountScreen = () => {
         <AlertBanner variant="warning" title={t.location.empty} />
       ) : null}
 
-      {lines.length === 0 ? null : (
+      {lines.length === 0 && !linesLoading ? null : (
         <>
           <section ref={linesTop} className="physical-count__section">
             <div className="physical-count__title-row">
               <h2 className="list-title">
                 {t.lines.legend}
-                <span className="list-title__count">
-                  {t.lines.atHere(String(countedHere), String(lines.length))}
-                </span>
+                {linesLoading ? null : (
+                  <span className="list-title__count">
+                    {t.lines.atHere(String(countedHere), String(lines.length))}
+                  </span>
+                )}
               </h2>
               {pager('')}
             </div>
@@ -889,6 +889,9 @@ export const PhysicalCountScreen = () => {
                     </th>
                   </tr>
                 </thead>
+                {linesLoading ? (
+                  <LoadingRows label={t.location.loading} columns={columnCount} />
+                ) : null}
                 <tbody>
                   {lines.slice(firstShown, firstShown + PAGE_LINES).map((line, index) => {
                     const problem = qtyProblemOf(line);
@@ -982,7 +985,7 @@ export const PhysicalCountScreen = () => {
             secondary={{
               label: t.lines.add,
               icon: 'add',
-              disabled: !online,
+              disabled: !online || linesLoading,
               onClick: () => {
                 setAddingItem(true);
               },

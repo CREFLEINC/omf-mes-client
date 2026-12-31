@@ -1483,7 +1483,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     );
 
     const title = await screen.findByRole('heading', { name: /^적치 대기 자재 목록/u });
-    expect(within(title).getByText(messages.putaway.direct.count('4'))).toBeTruthy();
+    expect(await within(title).findByText(messages.putaway.direct.count('4'))).toBeTruthy();
     expect(screen.queryByText(/적치 대기 LOT \d+건/u)).toBeNull();
     expect(screen.queryByText(/적치 요청 \d+건/u)).toBeNull();
 
@@ -1528,7 +1528,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
       ],
     });
 
-    const table = await screen.findByRole('table');
+    const table = (await screen.findByText('RS-2002')).closest('table') as HTMLElement;
     expect(
       within(table)
         .getAllByRole('columnheader')

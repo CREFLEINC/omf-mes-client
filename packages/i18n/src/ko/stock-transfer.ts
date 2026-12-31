@@ -20,6 +20,7 @@ export const stockTransfer = {
     prompt: '옮기거나 받을 자재 LOT 라벨을 스캔해 주세요',
     checking: '라벨을 확인하는 중입니다',
     unknown: '등록되지 않은 라벨입니다',
+    scannedLabel: (code: string): string => `스캔한 라벨: ${code}`,
     close: '알림 닫기',
   },
   start: '옮길 자재의 라벨을 스캔해 주세요',

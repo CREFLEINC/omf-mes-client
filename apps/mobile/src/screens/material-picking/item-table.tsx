@@ -1,4 +1,5 @@
 import { messages } from '@omf-mes/i18n';
+import { LoadingRows } from '../../patterns/list-loading';
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode, type Ref } from 'react';
 
 import { scrollerOf } from '../../patterns/fill-height';
@@ -118,6 +119,7 @@ const useHold = (onHold: (row: ItemRow) => void) => {
 
 interface ItemTableProps {
   boxRef: Ref<HTMLDivElement>;
+  loading?: boolean;
   rows: readonly ItemRow[];
   destination: string | null;
   currentLineId: number | null;
@@ -136,6 +138,7 @@ interface ItemTableProps {
 
 export const ItemTable = ({
   boxRef,
+  loading = false,
   rows,
   destination,
   currentLineId,
@@ -204,7 +207,7 @@ export const ItemTable = ({
             : t.lines.destination(destination)}
         </strong>
         {held === 0 ? null : <span>{t.lines.heldCount(String(held))}</span>}
-        <span>{t.lines.progress(done, rows.length)}</span>
+        {loading ? null : <span>{t.lines.progress(done, rows.length)}</span>}
         <ItemFilterButton iconOnly term={term} onTerm={search} />
       </p>
       {term === null ? null : (
@@ -230,13 +233,17 @@ export const ItemTable = ({
           </Button>
         </div>
       )}
-      {shownRows.length === 0 ? (
+      {shownRows.length === 0 && !loading ? (
         <EmptyList
           compact
           text={listed.length === 0 ? t.lines.noneDone : messages.common.itemFilter.noMatch}
         />
       ) : null}
-      <div className="list-box pick-table__box--fill" ref={boxRef} hidden={shownRows.length === 0}>
+      <div
+        className="list-box pick-table__box--fill"
+        ref={boxRef}
+        hidden={shownRows.length === 0 && !loading}
+      >
         <table ref={table} className="pick-table pick-table--items">
           <thead>
             <tr>
@@ -247,6 +254,7 @@ export const ItemTable = ({
               </th>
             </tr>
           </thead>
+          {loading ? <LoadingRows label={t.lines.loading} columns={3} rows={12} /> : null}
           {groups.map((group, index) => (
             <RowGroup
               key={index}

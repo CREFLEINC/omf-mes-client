@@ -11,7 +11,7 @@ import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
-import { ListLoading } from '../../patterns/list-loading';
+import { LoadingRows } from '../../patterns/list-loading';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { useLocationLineages } from '../../patterns/locations';
 import { listLotNos, lotLabelOf } from '../../patterns/lot-short-no';
@@ -116,12 +116,11 @@ const IssueList = ({
         {t.legend}
         {list.length === 0 ? null : <span className="picking-out__count">{list.length}</span>}
       </h2>
-      {issues.isPending ? <ListLoading label={t.loading} /> : null}
       {issues.isError ? (
         <FailureBanner variant="error" title={failureText(issues.error, t.loadFailed)} />
       ) : null}
       {issues.isSuccess && list.length === 0 ? <EmptyList text={t.none} /> : null}
-      {list.length === 0 ? null : (
+      {list.length === 0 && !issues.isPending ? null : (
         <div className="list-box">
           <table className="pick-table" style={rowNumberStyle(list.length)}>
             <colgroup>
@@ -142,6 +141,7 @@ const IssueList = ({
                 <th scope="col" aria-hidden="true" />
               </tr>
             </thead>
+            {issues.isPending ? <LoadingRows label={t.loading} columns={5} /> : null}
             <tbody>
               {list.map((issue, index) => (
                 <tr
@@ -246,7 +246,7 @@ const ScanPostDetail = ({
 
   const scanField = useScanField({
     onScan: (value) => {
-      if (busy || confirming || settled) {
+      if (!loaded.isSuccess || busy || confirming || settled) {
         signal('reject');
         return;
       }
@@ -321,8 +321,13 @@ const ScanPostDetail = ({
 
   return (
     <>
-      {loaded.isSuccess ? (
-        <ScanZone field={scanField} label={required(t.scanLabel)} prompt={t.scanPrompt} />
+      {loaded.isSuccess || loaded.isPending ? (
+        <ScanZone
+          field={scanField}
+          label={required(t.scanLabel)}
+          prompt={t.scanPrompt}
+          checking={loaded.isPending ? t.linesLoading : null}
+        />
       ) : null}
       {notice === null ? null : (
         <AlertBanner
@@ -363,13 +368,14 @@ const ScanPostDetail = ({
           </dd>
         </div>
       </dl>
-      {loaded.isPending ? <ListLoading label={t.linesLoading} /> : null}
       {loaded.isError ? (
         <FailureBanner variant="error" title={failureText(loaded.error, t.linesFailed)} />
       ) : null}
-      {lines.length === 0 ? null : (
+      {lines.length === 0 && !loaded.isPending ? null : (
         <section className="picking-out__section" aria-label={t.checkLegend}>
-          <h2 className="picking-out__title">{t.progress(doneCount, lotIds.length)}</h2>
+          <h2 className="picking-out__title">
+            {loaded.isPending ? t.checkLegend : t.progress(doneCount, lotIds.length)}
+          </h2>
           <div className="list-box">
             <table className="pick-table" style={rowNumberStyle(lines.length)}>
               <colgroup>
@@ -394,6 +400,7 @@ const ScanPostDetail = ({
                   </th>
                 </tr>
               </thead>
+              {loaded.isPending ? <LoadingRows label={t.linesLoading} columns={5} /> : null}
               {groups.map((group) => (
                 <tbody key={group.itemId}>
                   <tr className="pick-table__group">

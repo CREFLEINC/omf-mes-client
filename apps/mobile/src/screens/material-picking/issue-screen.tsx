@@ -700,6 +700,7 @@ export const MaterialIssueScreen = () => {
     );
   }
 
+  const listedOrder = orders.data?.find((each) => each.pickingOrderId === orderId);
   const otherActions = [
     {
       label: t.submitBundle,
@@ -743,7 +744,16 @@ export const MaterialIssueScreen = () => {
         </AlertBanner>
       )}
       <ReturnedNotice rejected={rejected} pickingOrderId={orderId} lines={lines} />
-      {detail.isPending ? <ListLoading label={t.issueScreen.loading} rows={12} /> : null}
+      {detail.isPending ? (
+        <section className="bag-check" aria-label={t.bags.legend}>
+          <p className="bag-check__head">
+            <strong>
+              {listedOrder === undefined ? '' : destinationOf(listedOrder, t.orders.toWorkOrder)}
+            </strong>
+          </p>
+          <ListLoading label={t.issueScreen.loading} rows={12} />
+        </section>
+      ) : null}
       {detail.isError ? (
         <FailureBanner variant="error" title={failureText(detail.error, t.lines.loadFailed)} />
       ) : null}

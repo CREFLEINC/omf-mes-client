@@ -310,9 +310,8 @@ export const EquipmentInspectionScreen = () => {
           prompt={t.equipment.scanPlaceholder}
           error={scanMiss === null ? undefined : t.equipment.notFound(scanMiss)}
         />
-        {equipments.isPending ? <ListLoading label={t.equipment.loading} rows={2} /> : null}
         {equipments.isError ? <AlertBanner variant="error" title={t.equipment.loadFailed} /> : null}
-        {equipments.data === undefined ? null : (
+        {equipments.isError ? null : (
           <div className="inspection__field">
             <label htmlFor="inspection-pick">{t.equipment.pickLabel}</label>
             <Select
@@ -322,10 +321,10 @@ export const EquipmentInspectionScreen = () => {
               value={selected === null ? null : String(selected.equipmentId)}
               onChange={(value) => {
                 const picked = Number(value);
-                setSelected(equipments.data.find((item) => item.equipmentId === picked) ?? null);
+                setSelected(equipments.data?.find((item) => item.equipmentId === picked) ?? null);
                 setEntries({});
               }}
-              options={equipments.data.map((item) => ({
+              options={(equipments.data ?? []).map((item) => ({
                 value: String(item.equipmentId),
                 label: `${item.equipmentCode} ${item.equipmentName}`,
               }))}

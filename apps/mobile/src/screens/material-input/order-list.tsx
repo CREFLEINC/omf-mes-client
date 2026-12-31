@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { Button } from '../../patterns/button';
 import { EmptyList, RefreshBar } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
-import { ListLoading } from '../../patterns/list-loading';
+import { LoadingRows } from '../../patterns/list-loading';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { masterName } from '../../patterns/master-name';
 import { ScanZone } from '../../patterns/scan-zone';
@@ -92,6 +92,9 @@ export const OrderList = ({
   const { started, notStarted } = splitOrders(filterOrders(all, filter));
   const filtered = filter.equipmentId !== null || filter.itemId !== null;
 
+  const loading =
+    orders.isPending || (orders.isSuccess && orders.isFetching && started.length === 0);
+
   return (
     <>
       <section className="minput__section" aria-label={t.heading}>
@@ -106,7 +109,7 @@ export const OrderList = ({
           </AlertBanner>
         )}
 
-        {all.length === 0 ? null : (
+        {all.length === 0 && !loading ? null : (
           <div className="minput__filters">
             <FilterSelect
               label={t.filter.equipment}
@@ -133,19 +136,16 @@ export const OrderList = ({
           {t.heading}
           {started.length === 0 ? null : <span className="minput__count">{started.length}</span>}
         </h2>
-        {orders.isPending ? <ListLoading label={t.loading} /> : null}
         {orders.isError ? (
           <FailureBanner variant="error" title={failureText(orders.error, t.loadFailed)} />
         ) : null}
-        {orders.isSuccess && started.length === 0 ? (
-          orders.isFetching ? (
-            <ListLoading label={t.loading} />
-          ) : (
-            <EmptyList compact={filtered} text={filtered ? t.noMatch : t.none} />
-          )
+        {!loading && orders.isSuccess && started.length === 0 ? (
+          <EmptyList compact={filtered} text={filtered ? t.noMatch : t.none} />
         ) : null}
 
-        {started.length === 0 ? null : <OrderTable orders={started} onOpen={onOpen} />}
+        {started.length === 0 && !loading ? null : (
+          <OrderTable orders={started} loading={loading} onOpen={onOpen} />
+        )}
         {notStarted.length === 0 ? null : (
           <button
             type="button"
@@ -175,9 +175,11 @@ export const OrderList = ({
 
 const OrderTable = ({
   orders,
+  loading = false,
   onOpen,
 }: {
   orders: readonly WorkOrder[];
+  loading?: boolean;
   onOpen?: (order: WorkOrder) => void;
 }) => (
   <div className="list-box">
@@ -196,6 +198,7 @@ const OrderTable = ({
           <th scope="col">{t.columns.product}</th>
         </tr>
       </thead>
+      {loading ? <LoadingRows label={t.loading} columns={4} /> : null}
       <tbody>
         {orders.map((order) => (
           <tr

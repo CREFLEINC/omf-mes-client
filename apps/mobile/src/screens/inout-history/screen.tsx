@@ -11,7 +11,7 @@ import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
 import { ItemSearch } from '../../patterns/item-filter';
-import { ListLoading } from '../../patterns/list-loading';
+import { LoadingRows } from '../../patterns/list-loading';
 import { useListScroll } from '../../patterns/list-scroll';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { locationNameOrCode } from '../../patterns/location-label';
@@ -46,19 +46,18 @@ export const InOutHistoryScreen = () => {
 
   return (
     <div className="inout-history">
-      {scope === undefined ? <ListLoading label={t.loading} /> : null}
       {scope === null ? <AlertBanner variant="error" title={t.terminalFailed} /> : null}
       {scope === 'plant' ? (
         <AlertBanner variant="warning" title={t.noWarehouse}>
           {t.noWarehouseWhy}
         </AlertBanner>
       ) : null}
-      {typeof scope === 'number' ? <WarehouseHistory key={scope} warehouseId={scope} /> : null}
+      {scope === null || scope === 'plant' ? null : <WarehouseHistory warehouseId={scope} />}
     </div>
   );
 };
 
-const WarehouseHistory = ({ warehouseId }: { warehouseId: number }) => {
+const WarehouseHistory = ({ warehouseId }: { warehouseId: number | undefined }) => {
   const [direction, setDirection] = useState<InOutDirection>('IN');
   const [period, setPeriod] = useState<DayPeriod>({ from: 0, to: 0 });
   const [term, setTerm] = useState('');
@@ -95,7 +94,7 @@ const WarehouseHistory = ({ warehouseId }: { warehouseId: number }) => {
 
   return (
     <div ref={anchor}>
-      {opened === null ? (
+      {opened === null || warehouseId === undefined ? (
         <Tabs
           aria-label={t.tabsLabel}
           value={direction}
@@ -122,7 +121,7 @@ const HistoryList = ({
   term,
   onOpen,
 }: {
-  warehouseId: number;
+  warehouseId: number | undefined;
   direction: InOutDirection;
   period: DayPeriod;
   term: string;
@@ -140,7 +139,6 @@ const HistoryList = ({
   });
   const rows = found.data?.rows ?? [];
 
-  if (found.isPending) return <ListLoading label={t.loading} rows={8} />;
   if (found.isError) {
     return (
       <FailureBanner
@@ -159,7 +157,7 @@ const HistoryList = ({
       />
     );
   }
-  if (rows.length === 0) {
+  if (found.isSuccess && rows.length === 0) {
     return (
       <EmptyList text={itemQuery === '' ? t.none[direction] : messages.common.itemFilter.noMatch} />
     );
@@ -167,14 +165,19 @@ const HistoryList = ({
 
   return (
     <>
-      <h2 className="stock-inquiry__title">{t.count[direction](found.data.total)}</h2>
+      <h2 className="stock-inquiry__title">
+        {found.data === undefined ? t.tabs[direction] : t.count[direction](found.data.total)}
+      </h2>
       <HistoryTable
         rows={rows}
+        loading={found.isPending}
         direction={direction}
         withDates={period.from !== period.to}
         onOpen={onOpen}
       />
-      {found.data.complete ? null : <p className="list-cut-off">{t.cutOff(rows.length)}</p>}
+      {found.data?.complete !== false ? null : (
+        <p className="list-cut-off">{t.cutOff(rows.length)}</p>
+      )}
     </>
   );
 };
@@ -183,11 +186,13 @@ const dateOf = (row: WarehouseInOut): string => toPlantParts(row.occurredAt)?.da
 
 const HistoryTable = ({
   rows,
+  loading,
   direction,
   withDates,
   onOpen,
 }: {
   rows: readonly WarehouseInOut[];
+  loading: boolean;
   direction: InOutDirection;
   withDates: boolean;
   onOpen: (row: WarehouseInOut) => void;
@@ -210,6 +215,7 @@ const HistoryTable = ({
           <th scope="col">{t.columns.qty}</th>
         </tr>
       </thead>
+      {loading ? <LoadingRows label={t.loading} columns={5} rows={8} /> : null}
       <tbody>
         {rows.flatMap((row, index) => {
           const before = rows[index - 1];
@@ -307,11 +313,10 @@ const HistoryDetail = ({
           </div>
         ))}
       </dl>
-      {found.isPending ? <ListLoading label={t.lotsLoading} /> : null}
       {found.isError ? (
         <FailureBanner variant="error" title={failureText(found.error, t.lotsFailed)} />
       ) : null}
-      {lots.length === 0 ? null : (
+      {lots.length === 0 && !found.isPending ? null : (
         <div className="list-box">
           <table className="stock-table" style={rowNumberStyle(lots.length)}>
             <colgroup>
@@ -328,6 +333,7 @@ const HistoryDetail = ({
                 <th scope="col">{t.columns.qty}</th>
               </tr>
             </thead>
+            {found.isPending ? <LoadingRows label={t.lotsLoading} columns={4} /> : null}
             <tbody>
               {lots.map((lot, index) => (
                 <tr key={lot.inventoryTransactionLineId}>

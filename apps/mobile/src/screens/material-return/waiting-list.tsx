@@ -3,7 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
-import { ListLoading } from '../../patterns/list-loading';
+import { LoadingRows } from '../../patterns/list-loading';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { listLotNos, lotLabelOf } from '../../patterns/lot-short-no';
 import { useLotUnits, withLotUnit } from '../../patterns/lot-unit';
@@ -43,8 +43,9 @@ export const WaitingReturnList = ({
     ),
   );
 
-  if (warehouse !== null && waiting.isPending) return <ListLoading label={t.findByWo.loading} />;
-  if (waiting.data === undefined) {
+  const loading = warehouse !== null && waiting.isPending;
+
+  if (!loading && waiting.data === undefined) {
     return (
       <FailureBanner
         variant="error"
@@ -59,14 +60,14 @@ export const WaitingReturnList = ({
     );
   }
 
-  const groups = waiting.data
+  const groups = (waiting.data ?? [])
     .map(({ workOrder, lots }) => ({
       workOrder,
       lots: lots.filter((lot) => !isQueued(workOrder.workOrderId, lot.lotId)),
     }))
     .filter((group) => group.lots.length > 0);
   const lots = groups.flatMap((group) => group.lots);
-  if (lots.length === 0) return <EmptyList text={t.pda.waiting.empty} />;
+  if (!loading && lots.length === 0) return <EmptyList text={t.pda.waiting.empty} />;
 
   const shorts = listLotNos(lots.map((lot) => lot.lotNo));
   let no = 0;
@@ -75,7 +76,9 @@ export const WaitingReturnList = ({
     <>
       <h2 className="list-title">
         {t.pda.waiting.title}
-        <span className="list-title__count">{t.pda.waiting.count(lots.length)}</span>
+        {loading ? null : (
+          <span className="list-title__count">{t.pda.waiting.count(lots.length)}</span>
+        )}
       </h2>
       <div className="list-box">
         <table className="pda-table mreturn-waiting" style={rowNumberStyle(lots.length)}>
@@ -97,6 +100,7 @@ export const WaitingReturnList = ({
               </th>
             </tr>
           </thead>
+          {loading ? <LoadingRows label={t.findByWo.loading} columns={4} /> : null}
           {groups.map(({ workOrder, lots: ownLots }) => (
             <tbody key={workOrder.workOrderId}>
               <tr>

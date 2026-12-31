@@ -4,6 +4,7 @@ export const materialPicking = {
     title: '자재 출고',
     menuDescription: '라벨을 붙인 자재를 스캔해 출고',
     waiting: (count: number) => `출고 대기 ${String(count)}건`,
+    waitingLegend: '출고 대기',
     request: (day: string | null, items: number) =>
       day === null ? `요청 ${String(items)}품목` : `${day} 요청 ${String(items)}품목`,
     count: (count: number) => `${String(count)}개`,

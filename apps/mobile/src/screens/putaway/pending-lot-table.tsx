@@ -1,6 +1,7 @@
 import { shortageDay, type InboundLotDetail } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
+import { LoadingRows } from '../../patterns/list-loading';
 import { FitName } from '../../patterns/fit-name';
 import { rowNumberStyle } from '../../patterns/row-number';
 import {
@@ -18,10 +19,12 @@ const qtyNumber = (qty: number): string =>
 
 export const PendingLotTable = ({
   groups,
+  loading,
   detailOf,
   onOpen,
 }: {
   groups: readonly PendingLotGroup[];
+  loading: boolean;
   detailOf: (inboundLotId: number) => InboundLotDetail | undefined;
   onOpen: (group: PendingLotGroup) => void;
 }) => {
@@ -53,6 +56,7 @@ export const PendingLotTable = ({
             </th>
           </tr>
         </thead>
+        {loading ? <LoadingRows label={d.lotsLoading} columns={4} /> : null}
         {pendingSectionsOf(groups).map((section, index) => (
           <tbody key={`${String(index)}/${section.title}`}>
             <tr className="putaway-table__group">

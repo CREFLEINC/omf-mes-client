@@ -305,7 +305,7 @@ const TemporaryTaskMode = () => {
           <FailureBanner variant="error" title={failureText(byCode.error, t.location.loadFailed)} />
         ) : null}
 
-        {locations.isPending ? <ListLoading label={t.location.loading} /> : null}
+        {locations.isPending && listOpen ? <ListLoading label={t.location.loading} /> : null}
         {locations.isError ? (
           <FailureBanner
             variant="error"

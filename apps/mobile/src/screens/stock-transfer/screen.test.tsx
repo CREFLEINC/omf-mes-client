@@ -538,7 +538,7 @@ describe('재고 이동 화면', () => {
     scanInto(SCAN, UNKNOWN_CODE);
 
     expect(await screen.findByText('등록되지 않은 라벨입니다')).toBeTruthy();
-    expect(screen.getByText(UNKNOWN_CODE)).toBeTruthy();
+    expect(screen.getByText(`스캔한 라벨: ${UNKNOWN_CODE}`)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: '알림 닫기' }));
     expect(screen.queryByText('등록되지 않은 라벨입니다')).toBeNull();
   });

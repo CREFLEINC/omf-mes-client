@@ -7,6 +7,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     title: 'Xuất kho vật tư',
     menuDescription: 'Quét nhãn đã dán để xuất kho vật tư',
     waiting: (count: number) => `Chờ xuất kho ${String(count)} phiếu`,
+    waitingLegend: 'Chờ xuất kho',
     request: (day: string | null, items: number) =>
       day === null ? `Yêu cầu ${String(items)} mã` : `Yêu cầu ${day}, ${String(items)} mã`,
     count: (count: number) => `${String(count)} gói`,

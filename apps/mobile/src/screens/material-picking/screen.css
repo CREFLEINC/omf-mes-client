@@ -816,6 +816,10 @@
   height: 46px;
 }
 
+.pick-table--items .loading-rows td:nth-child(2) {
+  width: 60%;
+}
+
 .pick-table--items tbody tr {
   -webkit-touch-callout: none;
   -webkit-user-select: none;

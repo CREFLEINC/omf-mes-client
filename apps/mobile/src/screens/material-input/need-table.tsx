@@ -1,6 +1,7 @@
 import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
+import { LoadingRows } from '../../patterns/list-loading';
 import { formatPackQty } from '../../patterns/package-qty';
 import type { NeedRow } from './model';
 import '../../patterns/list-box.css';
@@ -8,12 +9,13 @@ import '../../patterns/list-box.css';
 const t = messages.materialInput.table;
 
 interface NeedTableProps {
+  loading: boolean;
   rows: readonly NeedRow[];
   cancelLocked: boolean;
   onCancel: (row: NeedRow) => void;
 }
 
-export const NeedTable = ({ rows, cancelLocked, onCancel }: NeedTableProps) => {
+export const NeedTable = ({ rows, loading, cancelLocked, onCancel }: NeedTableProps) => {
   const done = rows.filter((row) => row.state === 'done').length;
 
   return (
@@ -32,7 +34,9 @@ export const NeedTable = ({ rows, cancelLocked, onCancel }: NeedTableProps) => {
             </th>
             <th scope="col">
               {t.item}
-              <span className="minput__count">{t.progress(done, rows.length)}</span>
+              {loading ? null : (
+                <span className="minput__count">{t.progress(done, rows.length)}</span>
+              )}
             </th>
             <th scope="col" className="minput-table__num">
               {t.input}
@@ -40,6 +44,7 @@ export const NeedTable = ({ rows, cancelLocked, onCancel }: NeedTableProps) => {
             <th scope="col" aria-label={t.cancelColumn} />
           </tr>
         </thead>
+        {loading ? <LoadingRows label={messages.materialInput.order.loading} columns={4} /> : null}
         <tbody>
           {rows.map((row, index) => (
             <tr key={row.itemId} data-done={row.state === 'done'}>

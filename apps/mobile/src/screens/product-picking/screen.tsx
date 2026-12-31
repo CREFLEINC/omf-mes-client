@@ -11,7 +11,7 @@ import { Button } from '../../patterns/button';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { playErrorTone } from '../../patterns/error-tone';
 import { EmptyList, RefreshBar } from '../../patterns/empty-list';
-import { ListLoading } from '../../patterns/list-loading';
+import { LoadingRows } from '../../patterns/list-loading';
 import { signal } from '../../patterns/scan-feedback';
 import { useScanQueue } from '../../patterns/scan-queue';
 import { Steady } from '../../patterns/steady';
@@ -498,6 +498,7 @@ export const ProductPickingScreen = () => {
 
   if (target === null) {
     const isEmpty = requests.isSuccess && requests.data.length === 0;
+    const loading = requests.isPending || (isEmpty && requests.isFetching);
 
     return (
       <div className={isEmpty ? 'picking with-bottom-action-bar' : 'picking'}>
@@ -519,16 +520,9 @@ export const ProductPickingScreen = () => {
           {chosenId !== null && requests.isSuccess ? (
             <AlertBanner variant="warning" title={t.requests.dropped} />
           ) : null}
-          {requests.isPending ? <ListLoading label={t.requests.loading} /> : null}
           {requests.isError ? <AlertBanner variant="error" title={t.requests.loadFailed} /> : null}
-          {isEmpty ? (
-            requests.isFetching ? (
-              <ListLoading label={t.requests.loading} />
-            ) : (
-              <EmptyList text={t.requests.none} />
-            )
-          ) : null}
-          {(requests.data ?? []).length === 0 ? null : (
+          {isEmpty && !loading ? <EmptyList text={t.requests.none} /> : null}
+          {(requests.data ?? []).length === 0 && !loading ? null : (
             <div className="list-box">
               <table className="pda-table" style={rowNumberStyle((requests.data ?? []).length)}>
                 <colgroup>
@@ -551,6 +545,7 @@ export const ProductPickingScreen = () => {
                     <th />
                   </tr>
                 </thead>
+                {loading ? <LoadingRows label={t.requests.loading} columns={5} /> : null}
                 <tbody>
                   {(requests.data ?? []).map((request, index) => {
                     const { customer, shipTo } = namesOf(request);

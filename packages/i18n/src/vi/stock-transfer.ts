@@ -23,6 +23,7 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
     prompt: 'Hãy quét nhãn LOT vật tư cần chuyển hoặc nhận',
     checking: 'Đang kiểm tra nhãn',
     unknown: 'Nhãn chưa được đăng ký',
+    scannedLabel: (code: string): string => `Nhãn đã quét: ${code}`,
     close: 'Đóng thông báo',
   },
   start: 'Hãy quét nhãn vật tư cần chuyển',

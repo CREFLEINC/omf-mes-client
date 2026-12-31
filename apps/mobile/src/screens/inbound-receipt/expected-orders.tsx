@@ -9,7 +9,7 @@ import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
 import { ItemFilterButton, ItemSearch } from '../../patterns/item-filter';
-import { ListLoading } from '../../patterns/list-loading';
+import { LoadingRows } from '../../patterns/list-loading';
 import { useListScroll } from '../../patterns/list-scroll';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { matchingItemsOf } from '../../patterns/matching-items';
@@ -196,10 +196,12 @@ const SupplierCard = ({
 
 const SupplierTable = ({
   suppliers,
+  loading,
   showsDue,
   onOpen,
 }: {
   suppliers: readonly ExpectedSupplier[];
+  loading: boolean;
   showsDue: boolean;
   onOpen: (supplier: ExpectedSupplier) => void;
 }) => (
@@ -223,6 +225,7 @@ const SupplierTable = ({
           </th>
         </tr>
       </thead>
+      {loading ? <LoadingRows label={t.loading} columns={showsDue ? 4 : 3} /> : null}
       <tbody>
         {suppliers.map((supplier, index) => (
           <tr
@@ -277,28 +280,35 @@ const SupplierTable = ({
 const SupplierPart = ({
   title,
   suppliers,
+  loading = false,
   empty,
   showsDue,
   onOpen,
 }: {
   title: string;
   suppliers: readonly ExpectedSupplier[] | undefined;
+  loading?: boolean;
   empty: string | null;
   showsDue: boolean;
   onOpen: (supplier: ExpectedSupplier) => void;
 }) =>
-  suppliers === undefined || (suppliers.length === 0 && empty === null) ? null : (
+  !loading && (suppliers === undefined || (suppliers.length === 0 && empty === null)) ? null : (
     <section className="receive-expected__part" aria-label={title}>
       <h2 className="list-title">
         {title}
-        {suppliers.length === 0 ? null : (
+        {suppliers === undefined || suppliers.length === 0 ? null : (
           <span className="list-title__count">{suppliers.length}</span>
         )}
       </h2>
-      {suppliers.length === 0 ? (
+      {!loading && suppliers?.length === 0 ? (
         <EmptyList compact text={empty ?? ''} />
       ) : (
-        <SupplierTable suppliers={suppliers} showsDue={showsDue} onOpen={onOpen} />
+        <SupplierTable
+          suppliers={suppliers ?? []}
+          loading={loading}
+          showsDue={showsDue}
+          onOpen={onOpen}
+        />
       )}
     </section>
   );
@@ -352,11 +362,12 @@ const SupplierItems = ({
               {t.items}
               {all.length === 0 ? null : <span className="list-title__count">{items.length}</span>}
             </h2>
-            {all.length === 0 ? null : <ItemFilterButton term={term} onTerm={setTerm} />}
+            {all.length === 0 && !shown.isPending ? null : (
+              <ItemFilterButton term={term} onTerm={setTerm} />
+            )}
           </div>
           {term === null ? null : <ItemSearch term={term} onTerm={setTerm} onScan={onScan} />}
         </StickyListHead>
-        {shown.isPending ? <ListLoading label={t.itemsLoading} /> : null}
         {shown.error === null ? null : (
           <FailureBanner variant="error" title={failureText(shown.error, t.itemsLoadFailed)}>
             <Button
@@ -376,7 +387,7 @@ const SupplierItems = ({
         {all.length > 0 && items.length === 0 ? (
           <EmptyList compact text={messages.common.itemFilter.noMatch} />
         ) : null}
-        {items.length === 0 ? null : (
+        {items.length === 0 && !shown.isPending ? null : (
           <div className="list-box">
             <table
               className="pda-table receive-expected__table"
@@ -398,6 +409,7 @@ const SupplierItems = ({
                   </th>
                 </tr>
               </thead>
+              {shown.isPending ? <LoadingRows label={t.itemsLoading} columns={3} /> : null}
               <tbody>
                 {revealed.map((item, index) => (
                   <tr key={`${String(item.itemId)}/${String(item.uomId)}`}>
@@ -485,26 +497,23 @@ export const ExpectedOrders = ({
               </Button>
             </FailureBanner>
           )}
-          {dueToday.isPending || overdue.isPending ? (
-            <ListLoading label={t.loading} />
-          ) : (
-            <>
-              <SupplierPart
-                title={t.today}
-                suppliers={dueToday.data}
-                empty={t.noneToday}
-                showsDue={false}
-                onOpen={openIn('today')}
-              />
-              <SupplierPart
-                title={t.overdue}
-                suppliers={overdue.data}
-                empty={null}
-                showsDue
-                onOpen={openIn('overdue')}
-              />
-            </>
-          )}
+          <>
+            <SupplierPart
+              title={t.today}
+              suppliers={dueToday.data}
+              loading={dueToday.isPending}
+              empty={t.noneToday}
+              showsDue={false}
+              onOpen={openIn('today')}
+            />
+            <SupplierPart
+              title={t.overdue}
+              suppliers={overdue.data}
+              empty={null}
+              showsDue
+              onOpen={openIn('overdue')}
+            />
+          </>
         </>
       )}
     </div>

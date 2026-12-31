@@ -234,7 +234,6 @@ export const InboundVarianceScreen = () => {
               setDraft(emptyDraft);
             }}
           />
-          {receipts.isPending ? <ListLoading label={t.receipt.loading} /> : null}
           {receipts.isError ? (
             <FailureBanner
               variant="error"
@@ -244,7 +243,7 @@ export const InboundVarianceScreen = () => {
           {receipts.isSuccess && receipts.data.length === 0 ? (
             <p className="variance__note">{t.receipt.none}</p>
           ) : null}
-          {receipts.data === undefined ? null : (
+          {receipts.isError ? null : (
             <div className="variance__field">
               <label htmlFor="variance-receipt">{t.receipt.pickLabel}</label>
               <Select
@@ -254,11 +253,11 @@ export const InboundVarianceScreen = () => {
                 value={receipt === null ? null : String(receipt.inboundReceiptId)}
                 onChange={(value) => {
                   setReceipt(
-                    receipts.data.find((each) => each.inboundReceiptId === Number(value)) ?? null,
+                    receipts.data?.find((each) => each.inboundReceiptId === Number(value)) ?? null,
                   );
                   setDraft(emptyDraft);
                 }}
-                options={receipts.data.map((each) => ({
+                options={(receipts.data ?? []).map((each) => ({
                   value: String(each.inboundReceiptId),
                   label: each.inboundReceiptNo,
                 }))}
