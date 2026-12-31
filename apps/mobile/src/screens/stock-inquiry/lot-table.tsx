@@ -1,9 +1,9 @@
 import { messages } from '@omf-mes/i18n';
 
 import { FitName } from '../../patterns/fit-name';
-import { locationNameOrCode } from '../../patterns/location-label';
 import { listLotNos } from '../../patterns/lot-short-no';
 import { rowNumberStyle } from '../../patterns/row-number';
+import { placeGroupsOf, placeNameOf } from './item-stocks';
 import type { Balance } from './queries';
 import { stockStatusOf } from './stock-status';
 import '../../patterns/list-box.css';
@@ -21,11 +21,7 @@ export const byPlace = (left: Balance, right: Balance): number =>
 
 export const PlaceName = ({ balance }: { balance: Balance }) => (
   <FitName
-    text={locationNameOrCode({
-      locationCode: balance.locationCode ?? '',
-      locationName: balance.locationName,
-      aliasName: balance.locationAliasName,
-    })}
+    text={placeNameOf(balance)}
     className="stock-table__place-name"
     min={11}
     lines={1}
@@ -62,65 +58,77 @@ export const LotTable = ({
     rows.flatMap((row) => (row.lotNo === null || row.lotNo === undefined ? [] : [row.lotNo])),
   );
   const showsStatus = rows.some((row) => stockStatusOf(row) !== null);
-  const columnCount = 3 + (showsPlace ? 1 : 0) + (showsStatus ? 1 : 0);
+  const columnCount = showsStatus ? 4 : 3;
+  let no = 0;
 
   return (
     <div className="list-box">
-      <table
-        className="stock-table stock-table--lots"
-        data-place={showsPlace}
-        style={rowNumberStyle(rows.length)}
-      >
+      <table className="stock-table stock-table--lots" style={rowNumberStyle(rows.length)}>
         <colgroup>
           <col className="stock-table__col-no" />
           <col span={columnCount - 1} />
         </colgroup>
-        <thead>
-          <tr>
-            <th scope="col" className="stock-table__no">
-              {t.lots.columns.no}
-            </th>
-            <th scope="col">{t.lots.columns.lot}</th>
-            {showsPlace ? <th scope="col">{t.lots.columns.location}</th> : null}
-            {showsStatus ? <th scope="col">{t.lots.columns.status}</th> : null}
-            <th scope="col" className="stock-table__num">
-              {t.lots.columns.qty}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((row, index) => {
-            const status = stockStatusOf(row);
-
-            return (
-              <tr
-                key={rowKey(row)}
-                data-current={row.lotId != null && row.lotId === highlightLotId}
-              >
-                <td className="stock-table__no">{index + 1}</td>
-                <td data-full-lot={row.lotNo} className="stock-table__lot">
-                  {row.lotNo === null || row.lotNo === undefined
-                    ? t.lots.noLot
-                    : (shorts.get(row.lotNo) ?? row.lotNo)}
-                </td>
-                {showsPlace ? (
-                  <td className="stock-table__place">
-                    <PlaceName balance={row} />
-                  </td>
-                ) : null}
-                {showsStatus ? (
-                  <td className="stock-table__status stock-status" data-tone={status?.tone}>
-                    {status?.text}
-                  </td>
-                ) : null}
-                <td className="stock-table__num">
-                  <span>{qtyText(row.onHandQty)}</span>
-                  <small>{uom(row.uomId)}</small>
-                </td>
+        {showsPlace ? null : (
+          <thead>
+            <tr>
+              <th scope="col" className="stock-table__no">
+                {t.lots.columns.no}
+              </th>
+              <th scope="col">{t.lots.columns.lot}</th>
+              {showsStatus ? <th scope="col">{t.lots.columns.status}</th> : null}
+              <th scope="col" className="stock-table__num">
+                {t.lots.columns.qty}
+              </th>
+            </tr>
+          </thead>
+        )}
+        {placeGroupsOf(rows).map((group) => (
+          <tbody key={group.key}>
+            {showsPlace ? (
+              <tr>
+                <th scope="rowgroup" colSpan={columnCount} className="stock-table__group">
+                  <div>
+                    <strong>{placeNameOf(group.place)}</strong>
+                    <span>{t.lots.count(group.rows.length)}</span>
+                    <span className="stock-table__num">
+                      <strong>{qtyText(group.onHandQty)}</strong>
+                      <small>{uom(group.place.uomId)}</small>
+                    </span>
+                  </div>
+                </th>
               </tr>
-            );
-          })}
-        </tbody>
+            ) : null}
+            {group.rows.map((row) => {
+              const status = stockStatusOf(row);
+              no += 1;
+
+              return (
+                <tr
+                  key={rowKey(row)}
+                  data-current={row.lotId != null && row.lotId === highlightLotId}
+                >
+                  <td className="stock-table__no">{no}</td>
+                  <td data-full-lot={row.lotNo} className="stock-table__lot">
+                    <bdi dir="ltr">
+                      {row.lotNo === null || row.lotNo === undefined
+                        ? t.lots.noLot
+                        : (shorts.get(row.lotNo) ?? row.lotNo)}
+                    </bdi>
+                  </td>
+                  {showsStatus ? (
+                    <td className="stock-table__status stock-status" data-tone={status?.tone}>
+                      {status?.text}
+                    </td>
+                  ) : null}
+                  <td className="stock-table__num">
+                    <span>{qtyText(row.onHandQty)}</span>
+                    <small>{uom(row.uomId)}</small>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        ))}
       </table>
     </div>
   );

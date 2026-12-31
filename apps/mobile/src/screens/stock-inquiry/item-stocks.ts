@@ -1,3 +1,4 @@
+import { locationNameOrCode } from '../../patterns/location-label';
 import type { Balance } from './queries';
 
 export interface PlaceStock {
@@ -47,4 +48,46 @@ export const itemStocksOf = (
           .sort((left, right) => byCode(left.place.locationCode, right.place.locationCode)),
       };
     });
+};
+
+export const placeNameOf = (row: Balance): string =>
+  locationNameOrCode({
+    locationCode: row.locationCode ?? '',
+    locationName: row.locationName,
+    aliasName: row.locationAliasName,
+  });
+
+export const matchesStock = ({ item, places }: ItemStock, query: string): boolean => {
+  const needle = query.trim().toUpperCase();
+
+  return [
+    item.itemCode ?? '',
+    item.itemName ?? '',
+    ...places.map(({ place }) => placeNameOf(place)),
+  ].some((text) => text.toUpperCase().includes(needle));
+};
+
+export const fitsPlaceColumn = (name: string): boolean =>
+  /^[\x20-\x7e]{0,5}$/u.test(name) || name.length <= 3;
+
+export interface PlaceGroup {
+  key: string;
+  place: Balance;
+  rows: Balance[];
+  onHandQty: number;
+}
+
+export const placeGroupsOf = (rows: readonly Balance[]): PlaceGroup[] => {
+  const groups = new Map<string, PlaceGroup>();
+
+  for (const row of rows) {
+    const key = String(row.locationId ?? '');
+    const group = groups.get(key) ?? { key, place: row, rows: [], onHandQty: 0 };
+
+    group.rows.push(row);
+    group.onHandQty = Number((group.onHandQty + row.onHandQty).toFixed(6));
+    groups.set(key, group);
+  }
+
+  return [...groups.values()];
 };

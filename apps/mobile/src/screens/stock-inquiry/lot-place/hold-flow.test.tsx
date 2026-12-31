@@ -192,7 +192,7 @@ const openLot = async (server: Server) => {
   const user = userEvent.setup();
   renderWithProviders(<SignedIn />, { fetch: createStubFetch(routesOf(server)) });
   await user.type(screen.getByLabelText('LOT 또는 위치 라벨 스캔'), `${LOT_NO}{Enter}`);
-  await screen.findByRole('region', { name: '위치' });
+  await screen.findByRole('list', { name: '위치' });
   return user;
 };
 

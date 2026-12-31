@@ -1,0 +1,96 @@
+.stock-card {
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--pda-card-radius);
+  background: var(--surface);
+  color: var(--on-surface);
+  font-variant-numeric: tabular-nums;
+}
+
+.stock-card p {
+  margin: 0;
+}
+
+.stock-card small {
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+}
+
+.stock-card__head {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2, 8px);
+  padding: 10px var(--space-3, 12px);
+}
+
+.stock-card__item {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.stock-card__qty {
+  flex: none;
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+.stock-card__qty > strong {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.stock-card__lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stock-card__line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2, 8px);
+  box-sizing: border-box;
+  min-height: 34px;
+  padding: var(--space-1, 4px) var(--space-3, 12px);
+  border-top: 1px solid var(--surface-container-high);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.stock-card__label {
+  flex: none;
+  color: var(--on-surface-muted);
+}
+
+.stock-card__line + .stock-card__line > .stock-card__label {
+  visibility: hidden;
+}
+
+.stock-card__value {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-2, 8px);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.stock-card__value > strong {
+  font-size: 15px;
+}
+
+.stock-card__amount {
+  flex: none;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.stock-card__lot {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
