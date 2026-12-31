@@ -113,7 +113,7 @@ describe('대차 라벨', () => {
   it.each([
     ['50x30', PAPER_50X30],
     ['100x50', PAPER_100X50],
-  ])('%s: 대차 번호는 QR 바로 위에 품목코드보다 크게 찍는다', (_name, paper) => {
+  ])('%s: 대차 번호는 QR 바로 위에 오른쪽을 맞춰 품목코드보다 크게 찍는다', (_name, paper) => {
     const { qr, texts } = layoutCartSheet(NORMAL, paper);
     const cart = texts.find(({ field }) => field === 'cart');
     const code = texts.find(({ field }) => field === 'itemCode');
@@ -121,7 +121,7 @@ describe('대차 라벨', () => {
     expect(cart?.content).toBe('CART 1');
     expect(cart?.point).toBeGreaterThan(code?.point ?? 0);
     expect(cart?.y).toBeLessThan(qr.y);
-    expect((cart?.x ?? 0) + (cart?.width ?? 0)).toBeGreaterThan(qr.x);
+    expect((cart?.x ?? 0) + (cart?.width ?? 0)).toBe(qr.x + qr.side);
   });
 
   it('QR 이 들어가지 않으면 인쇄하지 않는다', () => {

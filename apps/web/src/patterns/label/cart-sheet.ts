@@ -48,8 +48,8 @@ const SIZES = {
     codeFloor: 7,
     qty: 28,
     qtyFloor: 13,
-    cart: 11,
-    cartFloor: 9,
+    cart: 9,
+    cartFloor: 8,
     line: 8,
     lineFloor: 7,
     foot: 7,
@@ -64,8 +64,8 @@ const SIZES = {
     codeFloor: 10,
     qty: 56,
     qtyFloor: 24,
-    cart: 20,
-    cartFloor: 16,
+    cart: 16,
+    cartFloor: 14,
     line: 16,
     lineFloor: 11,
     foot: 12,
@@ -164,10 +164,7 @@ const layoutSheet = (
   else
     draft.text(
       'cart',
-      Math.min(
-        qr.x + Math.floor((side - measure(cart, cartPoint)) / 2),
-        area.right - measure(cart, cartPoint),
-      ),
+      area.right - measure(cart, cartPoint),
       qr.y - quiet - lineHeight(cartPoint),
       cartPoint,
       cart,
