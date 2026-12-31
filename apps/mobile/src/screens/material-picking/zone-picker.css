@@ -54,15 +54,17 @@
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 4px;
   margin: -6px -12px;
-  max-height: calc(100dvh - 190px);
+  max-height: calc(100dvh - 170px);
   overflow-y: auto;
 }
 
 .zone-picker__zone {
+  flex-direction: column;
+  align-items: stretch;
   justify-content: space-between;
-  gap: 2px;
-  min-height: 42px;
-  padding: 0 5px;
+  gap: 0;
+  min-height: 44px;
+  padding: 4px 6px;
   border: 1px solid var(--outline-variant);
   border-radius: 6px;
   font: var(--type-body-sm);
@@ -70,14 +72,27 @@
   white-space: nowrap;
 }
 
-.zone-picker__zone--all {
-  grid-column: 1 / -1;
-  padding-inline: 12px;
+.zone-picker__zone > strong {
+  line-height: 18px;
 }
 
-.zone-picker__zone > span {
+.zone-picker__zone > :not(strong) {
+  align-self: flex-end;
   color: var(--on-surface-muted);
   font-size: 12px;
+  line-height: 14px;
+}
+
+.zone-picker__zone--all {
+  flex-direction: row;
+  grid-column: 1 / -1;
+  align-items: center;
+  min-height: 42px;
+  padding-inline: 10px;
+}
+
+.zone-picker__zone--all > :not(strong) {
+  align-self: center;
 }
 
 .zone-picker__zone[data-done='true'] {
@@ -91,7 +106,7 @@
   color: var(--surface);
 }
 
-.zone-picker__zone[aria-pressed='true'] > span {
+.zone-picker__zone[aria-pressed='true'] > :not(strong) {
   color: inherit;
 }
 
