@@ -1,5 +1,5 @@
 import { Icon } from '@crefle/web-ui';
-import { masterName, messages } from '@omf-mes/i18n';
+import { messages } from '@omf-mes/i18n';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useState } from 'react';
 
@@ -10,7 +10,7 @@ import { useLoadFailure } from '../../patterns/load-failure';
 import { ItemFilterButton, ItemSearch } from '../../patterns/item-filter';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { planHeadOf } from '../production-issue/model';
-import { destinationOf, groupOrdersByDue, type OrderGroup } from './order-groups';
+import { destinationOf, groupOrdersByDue, productsOf, type OrderGroup } from './order-groups';
 import type { PickingOrder } from './picking';
 import { usePrefetchPickingOrder } from './queries';
 import '../../patterns/list-box.css';
@@ -24,13 +24,6 @@ export interface PickingOrderListProps {
 
 const moreItemsOf = (order: PickingOrder): number =>
   order.leadItem ? Math.max(0, order.itemCount - 1) : 0;
-
-const productsOf = (order: PickingOrder): string[] => {
-  const demanded = (order.demandWorkOrders ?? []).flatMap((each) => each.item ?? []);
-  const items = demanded.length > 0 ? demanded : order.workOrderItem ? [order.workOrderItem] : [];
-
-  return [...new Set(items.map((item) => masterName({ nameVi: item.nameVi }, item.itemName)))];
-};
 
 const contentsOf = (order: PickingOrder): string | null => {
   const products = productsOf(order).length;
@@ -56,7 +49,7 @@ export const PickingOrderList = ({ orders, onChoose }: PickingOrderListProps) =>
     [
       order.leadItem?.itemCode,
       order.leadItem?.itemName,
-      ...productsOf(order),
+      ...productsOf(order).flatMap(({ itemCode, name }) => [itemCode, name]),
       destinationOf(order, t.orders.toWorkOrder),
     ].some((value) => (value ?? '').toLowerCase().includes(needle)),
   );
@@ -192,7 +185,7 @@ const OrderTable = ({ orders, noStock = false, loading = false, onChoose }: Orde
                       >
                         <span className="pick-table__lead">
                           <span className="pick-table__product">
-                            {productsOf(order)[0] ??
+                            {productsOf(order)[0]?.name ??
                               order.leadItem?.itemCode ??
                               order.pickingOrderNo}
                           </span>

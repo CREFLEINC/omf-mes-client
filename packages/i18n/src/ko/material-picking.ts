@@ -52,7 +52,6 @@ export const materialPicking = {
     open: (no: string) => `${no} 피킹 요청 열기`,
   },
   lines: {
-    destination: (name: string) => `도착지: ${name}`,
     legend: '피킹 라인',
     progress: (done: number, total: number) => `완료 ${String(done)}/${String(total)}`,
     heldCount: (count: string) => `보류 ${count}`,
@@ -78,6 +77,20 @@ export const materialPicking = {
     noneDone: '완료된 자재가 없습니다',
     morePlaces: (count: number) => `외 ${String(count)}곳`,
     open: (item: string) => `${item} 피킹`,
+  },
+  request: {
+    title: '피킹 요청 정보',
+    no: '요청 번호',
+    products: '생산 제품',
+    workOrders: 'W/O',
+    lines: '생산라인',
+    warehouse: '도착 창고',
+    requiredAt: '필요 시각',
+    requestedAt: '요청 시각',
+    materials: '자재',
+    progress: (total: number, done: number) => `${String(total)}종, 완료 ${String(done)}종`,
+    until: (when: string) => `${when}까지`,
+    close: '닫기',
   },
   zones: {
     label: '구역',

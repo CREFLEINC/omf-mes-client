@@ -188,7 +188,7 @@ const mount = (options: {
   }[] = [];
 
   const detail = () => ({
-    pickingOrder: order(),
+    pickingOrder: options.orders?.[0] ?? order(),
     lines: lines.map((line) => {
       const lot = lots.find((each) => each.lotId === line.lotId)!;
       const item = items.find((each) => each.itemId === line.itemId)!;
@@ -956,6 +956,83 @@ describe('품목 단위 지시서 피킹', () => {
     await rowOf('PIN');
 
     expect(screen.queryAllByText(t.lines.held)).toHaveLength(count);
+  });
+
+  describe('요청 정보', () => {
+    const LINE = { productionLineId: 89, lineCode: 'OP2', lineName: '조립 2라인', nameVi: null };
+    const REQUEST = {
+      issueRequestNo: 'MIR-1',
+      requestedAt: '2026-12-30T11:00:00Z',
+      requiredAt: '2026-12-31T01:00:00Z',
+      productionLine: LINE,
+      toWarehouse: { warehouseId: 53, warehouseCode: 'S530', warehouseName: '생산창고' },
+    };
+    const PRODUCT = { itemId: 99, itemCode: 'AAR5WY1', itemName: 'FS-540', nameVi: null };
+    const WORK_ORDER = {
+      workOrderId: 80,
+      workOrderNo: 'WO-80',
+      planDate: null,
+      plannedStartAt: null,
+      productionLine: LINE,
+      item: PRODUCT,
+    };
+
+    it('제품과 생산라인, 필요 시각을 보이고 누르면 요청 번호와 W/O까지 보인다', async () => {
+      mount({
+        items: [PIN],
+        lots: [{ ...PIN_LOT }],
+        orders: [order({ ...REQUEST, demandWorkOrders: [WORK_ORDER] })],
+      });
+      await openOrder();
+      await rowOf('PIN');
+
+      const info = screen.getByRole('button', { name: /AAR5WY1 FS-540/ });
+      expect(info).toHaveTextContent('12-31 (목) 08:00까지, 조립 2라인');
+      await userEvent.click(info);
+
+      const dialog = await screen.findByRole('dialog', { name: t.request.title });
+      for (const text of ['MIR-1', 'WO-80', 'S530', '12-30 (수) 18:00', t.request.progress(1, 0)]) {
+        expect(within(dialog).getByText(text)).toBeInTheDocument();
+      }
+      await userEvent.click(within(dialog).getByRole('button', { name: t.request.close }));
+      expect(screen.queryByRole('dialog', { name: t.request.title })).not.toBeInTheDocument();
+      expect(screen.getByRole('textbox', { name: /LOT/ })).toHaveFocus();
+    });
+
+    it('제품이 여럿이면 나머지 제품 수를 붙인다', async () => {
+      const other = {
+        ...WORK_ORDER,
+        workOrderId: 81,
+        item: { ...PRODUCT, itemId: 100, itemCode: 'AAR5WY2' },
+      };
+      mount({
+        items: [PIN],
+        lots: [{ ...PIN_LOT }],
+        orders: [order({ ...REQUEST, demandWorkOrders: [WORK_ORDER, other] })],
+      });
+      await openOrder();
+      await rowOf('PIN');
+
+      expect(screen.getByRole('button', { name: /AAR5WY1 FS-540 외 1종/ })).toBeInTheDocument();
+    });
+
+    it('제품이 없는 요청은 도착 창고와 요청 번호를 보이고 빈 항목은 뺀다', async () => {
+      mount({
+        items: [PIN],
+        lots: [{ ...PIN_LOT }],
+        orders: [order({ ...REQUEST, productionLine: null })],
+      });
+      await openOrder();
+      await rowOf('PIN');
+
+      const info = screen.getByRole('button', { name: /^도착 S530/ });
+      expect(info).toHaveTextContent('MIR-1');
+      await userEvent.click(info);
+
+      const dialog = await screen.findByRole('dialog', { name: t.request.title });
+      expect(within(dialog).queryByText(t.request.products)).not.toBeInTheDocument();
+      expect(within(dialog).queryByText(t.request.workOrders)).not.toBeInTheDocument();
+    });
   });
 
   it('고른 자재의 카드는 품목코드와 품목명을 따로 한 줄씩 보인다', async () => {

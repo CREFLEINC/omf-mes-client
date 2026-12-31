@@ -89,7 +89,6 @@ import {
   type Bag,
 } from './bags';
 import { useLinePackages } from './line-packages';
-import { destinationOf } from './order-groups';
 import { PickingOrderList } from './order-list';
 import {
   batchIdOf,
@@ -1749,7 +1748,10 @@ export const MaterialPickingScreen = () => {
               setLastPlace(null);
               scanField.focus({ preventScroll: true });
             }}
-            destination={order === null ? null : destinationOf(order, t.orders.toWorkOrder)}
+            order={detail.isPending ? null : order}
+            onInfoClosed={() => {
+              scanField.focus({ preventScroll: true });
+            }}
             currentLineId={shown.currentLineId}
             focusKey={shown.focusKey}
             initialTerm={fixItemCodes.length === 0 ? null : fixItemCodes.join(', ')}
