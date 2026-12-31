@@ -16,6 +16,7 @@ import { runBackStep } from '../../patterns/back-step';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { signal } from '../../patterns/scan-feedback';
 import { OUTBOX_REJECTED_KEY } from '../../patterns/outbox';
+import { HandledElsewhereNotice } from './handled-elsewhere-notice';
 import { MaterialPickingScreen } from './screen';
 
 const t = messages.materialPicking;
@@ -544,6 +545,7 @@ const mount = (options: Options = {}): Mounted => {
 
   renderWithProviders(
     <MemoryRouter>
+      <HandledElsewhereNotice />
       <SignedIn>
         <MaterialPickingScreen />
       </SignedIn>
@@ -1190,21 +1192,31 @@ describe('자재 출고·피킹 화면', () => {
       entry: { itemCode?: string; qtyText?: string };
     }[];
 
-  it.each([
-    ['taken', 0],
-    ['held', 1],
-  ] as const)('바로 알린 거절이 %s 이면 전송 실패 기록은 %i건 남는다', async (pick, count) => {
+  it('다른 기기에서 먼저 처리해 거절되면 그 사실만 알리고 실패 기록에 남기지 않는다', async () => {
     const user = userEvent.setup();
-    mount({ pick });
+    mount({ pick: 'taken' });
+    await chooseOrder(user);
+    await pickLine(user, '50');
+
+    expect(await screen.findByText(t.pickDone.handledElsewhere('ABC-123'))).toBeTruthy();
+    expect(screen.queryByText(t.pickDone.rejected('ABC-123'))).toBeNull();
+    expect(recorded()).toHaveLength(0);
+  });
+
+  it('보류된 LOT이라 거절되면 사유를 알리고 실패 기록에 남긴다', async () => {
+    const user = userEvent.setup();
+    mount({ pick: 'held' });
     await chooseOrder(user);
     await pickLine(user, '50');
 
     expect(await screen.findByText(t.pickDone.rejected('ABC-123'))).toBeTruthy();
     expect(screen.getByText('피킹할 수 없는 LOT 입니다.')).toBeTruthy();
-    expect(recorded()).toHaveLength(count);
+    expect(recorded()).toHaveLength(1);
+    expect(recorded()[0]?.entry).toMatchObject({ itemCode: 'ABC-123' });
+    expect(recorded()[0]?.entry.qtyText).toMatch(/^50/);
   });
 
-  it('전송 대기에 두었다가 다른 작업자가 먼저 집어 거부된 피킹은 기록에 남긴다', async () => {
+  it('전송 대기에 두었던 피킹이 다른 기기에서 먼저 처리됐으면 닫을 때까지 알리고 기록에 남기지 않는다', async () => {
     const user = userEvent.setup();
     const sent = mount({ pick: 'offline' });
     await chooseOrder(user);
@@ -1214,10 +1226,13 @@ describe('자재 출고·피킹 화면', () => {
     sent.set({ pick: 'taken' });
     fireEvent(window, new Event('online'));
 
-    expect(await screen.findByText(t.pickDone.rejected('ABC-123'))).toBeTruthy();
-    expect(recorded()).toHaveLength(1);
-    expect(recorded()[0]?.entry).toMatchObject({ itemCode: 'ABC-123' });
-    expect(recorded()[0]?.entry.qtyText).toMatch(/^50/);
+    expect(await screen.findByText(/^ABC-123 50.*이미 다른 기기에서 처리되었습니다$/)).toBeTruthy();
+    expect(screen.getByText(t.waitedElsewhere.putBack)).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText(t.pickDone.queued)).toBeNull());
+    expect(recorded()).toHaveLength(0);
+
+    await user.click(screen.getByRole('button', { name: t.pickDone.close }));
+    expect(screen.queryByText(t.waitedElsewhere.putBack)).toBeNull();
   });
 
   it('전송 대기에 둔 피킹이 연결된 뒤 전송되면 전송 대기 안내를 결과로 바꾼다', async () => {

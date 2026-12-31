@@ -20,6 +20,7 @@ import { useOutbox } from '../patterns/outbox';
 import { useTerminalWarehouse } from '../patterns/terminal-warehouse';
 import { useWorkerSession } from '../patterns/worker-session';
 import { useTerminalWarehouses } from '../patterns/this-terminal';
+import { HandledElsewhereNotice } from '../screens/material-picking/handled-elsewhere-notice';
 import { parentScreenOf } from './home-menu';
 import { WarehouseSwitch } from './warehouse-switch';
 import { useProvidedAppUpdate } from '../patterns/app-update/use-app-update';
@@ -258,6 +259,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
       >
         <div ref={setNoticeSlot} className="screen-notices" />
         <ScreenNoticeSlotProvider value={noticeSlot}>
+          <HandledElsewhereNotice />
           <ScanDockProvider value={scanDock}>
             {needsWorker ? <Navigate to={SIGN_IN_PATH} replace /> : children}
           </ScanDockProvider>

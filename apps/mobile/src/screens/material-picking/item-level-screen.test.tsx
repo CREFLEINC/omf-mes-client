@@ -3,12 +3,13 @@ import userEvent from '@testing-library/user-event';
 import { useEffect, type ReactNode } from 'react';
 import { messages } from '@omf-mes/i18n';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { scanLikeDevice } from '../../test/scanner-keys';
 import { runBackStep } from '../../patterns/back-step';
 import { useWorkerSession } from '../../patterns/worker-session';
+import { PICKING_REFRESH_MS } from './queries';
 import { MaterialPickingScreen } from './screen';
 
 const t = messages.materialPicking;
@@ -461,7 +462,19 @@ const mount = (options: {
     },
   );
 
-  return { picks, issues, registers, closes, asked };
+  const pickByOther = (itemId: number, pickedQty: number) => {
+    const lot = lots.find((each) => each.itemId === itemId)!;
+    lines.push({
+      pickingLineId: 500 + lines.length,
+      itemId,
+      lotId: lot.lotId,
+      locationId: 21,
+      pickedQty,
+      issuedQty: 0,
+    });
+  };
+
+  return { picks, issues, registers, closes, asked, pickByOther };
 };
 
 const openOrder = async () => {
@@ -679,6 +692,82 @@ describe('품목 단위 지시서 피킹', () => {
 
     expect(await screen.findByText(t.orders.legend)).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: t.card.label })).not.toBeInTheDocument();
+  });
+
+  describe('다른 작업자의 피킹 반영', () => {
+    const DETAIL_PATH = '/logistics/picking-orders/7';
+    const timers = new Map<number, () => void>();
+    const passInterval = async () => {
+      await act(async () => {
+        for (const run of timers.values()) run();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+    };
+
+    beforeEach(() => {
+      timers.clear();
+      const start = window.setInterval.bind(window);
+      const stop = window.clearInterval.bind(window);
+      vi.spyOn(window, 'setInterval').mockImplementation(((run: () => void, ms?: number) => {
+        const id = start(run, ms) as unknown as number;
+        if (ms === PICKING_REFRESH_MS) timers.set(id, run);
+        return id;
+      }) as typeof window.setInterval);
+      vi.spyOn(window, 'clearInterval').mockImplementation((id) => {
+        timers.delete(id as number);
+        stop(id);
+      });
+    });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('요청을 열어 두면 다른 작업자가 피킹한 수량이 화면에 나타난다', async () => {
+      const { pickByOther } = mount({
+        items: [{ ...PIN, noStockQty: 0 }],
+        lots: [{ ...PIN_LOT }],
+      });
+      await openOrder();
+      expect(await rowOf('PIN')).toHaveTextContent('0/1,200');
+
+      pickByOther(31, 500);
+      await passInterval();
+
+      expect(await rowOf('PIN')).toHaveTextContent('500/1,200');
+    });
+
+    it('스캔한 자재가 있으면 갱신을 멈춘다', async () => {
+      const { asked, pickByOther } = mount({
+        items: [{ ...PIN, noStockQty: 0 }],
+        lots: [{ ...PIN_LOT }],
+      });
+      await openOrder();
+      await rowOf('PIN');
+      scanLikeDevice('LOT-PIN');
+      expect(await screen.findByDisplayValue('900')).toBeInTheDocument();
+      const before = asked.filter((path) => path === DETAIL_PATH).length;
+
+      pickByOther(31, 500);
+      await passInterval();
+
+      expect(asked.filter((path) => path === DETAIL_PATH)).toHaveLength(before);
+      expect(screen.getByDisplayValue('900')).toBeInTheDocument();
+    });
+
+    it('피킹 요청 목록으로 나가면 갱신을 멈춘다', async () => {
+      mount({ items: [PIN] });
+      await openOrder();
+      await rowOf('PIN');
+      await waitFor(() => expect(timers.size).toBe(1));
+
+      act(() => {
+        runBackStep();
+      });
+
+      await screen.findByText(t.orders.legend);
+      expect(timers.size).toBe(0);
+    });
   });
 
   it('고른 자재의 카드는 품목코드와 품목명을 따로 한 줄씩 보인다', async () => {

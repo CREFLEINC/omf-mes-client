@@ -3,6 +3,7 @@ import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-q
 import { useEffect } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { useServerReachable } from '../../patterns/online-status';
 import { readCart, type PickingCart } from '../../patterns/picking-cart';
 import { runRequest } from '../../patterns/request';
 import type { LotPlace } from './item-level';
@@ -133,6 +134,50 @@ export const usePickingOrder = (
       return readPickingOrder(client, pickingOrderId, signal);
     },
   });
+};
+
+export const PICKING_REFRESH_MS = 5_000;
+
+export const useQuietPickingRefresh = (pickingOrderId: number | null, paused: boolean): void => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+  const reachable = useServerReachable();
+  const active = pickingOrderId !== null && reachable && !paused;
+
+  useEffect(() => {
+    if (!active) return;
+
+    const queryKey = pickingKeys.order(pickingOrderId);
+    const controller = new AbortController();
+    let running = false;
+
+    const refresh = async () => {
+      if (running || document.visibilityState === 'hidden') return;
+      running = true;
+      const before = queryClient.getQueryState(queryKey)?.dataUpdatedAt;
+
+      try {
+        const latest = await readPickingOrder(client, pickingOrderId, controller.signal);
+        const now = queryClient.getQueryState(queryKey);
+        if (
+          !controller.signal.aborted &&
+          now?.fetchStatus === 'idle' &&
+          now.dataUpdatedAt === before
+        )
+          queryClient.setQueryData(queryKey, latest);
+      } catch {
+        return;
+      } finally {
+        running = false;
+      }
+    };
+
+    const timer = window.setInterval(() => void refresh(), PICKING_REFRESH_MS);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+    };
+  }, [active, client, pickingOrderId, queryClient]);
 };
 
 const PREFETCH_FRESH_MS = 60_000;

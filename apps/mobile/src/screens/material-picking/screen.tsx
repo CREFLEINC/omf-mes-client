@@ -1,4 +1,4 @@
-import { isPickTakenByOther, reasonsOf } from './issue-errors';
+import { isPickTakenByOther, isUnpickedByOther, reasonsOf } from './issue-errors';
 import { AlertBanner, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
@@ -116,6 +116,7 @@ import {
   useLotPlaces,
   usePickingOrders,
   usePickingOrder,
+  useQuietPickingRefresh,
   useLotStock,
 } from './queries';
 import { usePickUnit, useRegisterPickUnit, type PickUnitRegister } from './pick-unit';
@@ -160,6 +161,7 @@ export const MaterialPickingScreen = () => {
   const [keypadOpen, setKeypadOpen] = useState(false);
   const workResult = useWorkResult();
   const [rejectedItem, setRejectedItem] = useState<string | null>(null);
+  const [takenItem, setTakenItem] = useState<string | null>(null);
   const [pickReasons, setPickReasons] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [pickSaveFailed, setPickSaveFailed] = useState<'storage' | 'recheck' | null>(null);
@@ -563,6 +565,18 @@ export const MaterialPickingScreen = () => {
   const scanUnsettled =
     taking || scannedLot.isFetching || scanTargetId !== null || awaitingFill || choosingPlace;
   const holdsView = busy || (scanUnsettled && !choosingPlace) || waitingScans.length > 0;
+  useQuietPickingRefresh(
+    orderId,
+    detail.data === undefined ||
+      holdsView ||
+      choosingPlace ||
+      lotMatched ||
+      unpickItemKey !== null ||
+      unitOpen ||
+      closeCart.isPending ||
+      queuedPickCount > 0 ||
+      pendingUnpick,
+  );
   const holdsViewNow = useRef(holdsView);
   holdsViewNow.current = holdsView;
   const settledView = useRef<{
@@ -860,7 +874,9 @@ export const MaterialPickingScreen = () => {
       }
       if (shown) workResult.clear();
       setSessionBags((prev) => prev.filter((bag) => bag.lotNo !== work.lotNo));
+      if (causes.some(isPickTakenByOther)) return;
       if (scanned === null) {
+        setTakenItem(null);
         setPickReasons(reasons);
         setRejectedItem(work.itemCode);
       }
@@ -868,15 +884,18 @@ export const MaterialPickingScreen = () => {
       return;
     }
 
+    const elsewhere = causes.some(isUnpickedByOther);
     if (refused) await queryClient.invalidateQueries({ queryKey: pickingKeys.order(work.orderId) });
     setCheckNotice((prev) =>
       prev?.title !== t.unpick.queued
         ? prev
         : refused
-          ? { variant: 'error', title: unpickRefusalOf(work.bags, reasons, work.rejected) }
+          ? elsewhere
+            ? null
+            : { variant: 'error', title: unpickRefusalOf(work.bags, reasons, work.rejected) }
           : { variant: 'success', title: work.sent },
     );
-    if (refused) playErrorTone();
+    if (refused && !elsewhere) playErrorTone();
   };
 
   useEffect(() => {
@@ -1054,14 +1073,11 @@ export const MaterialPickingScreen = () => {
           : baseText;
 
       try {
-        await enqueue(
-          {
-            ...draft,
-            ...(line.itemCode == null ? {} : { itemCode: line.itemCode }),
-            qtyText: pickedQty,
-          },
-          isPickTakenByOther,
-        );
+        await enqueue({
+          ...draft,
+          ...(line.itemCode == null ? {} : { itemCode: line.itemCode }),
+          qtyText: pickedQty,
+        });
       } catch {
         setPickSaveFailed('storage');
         playErrorTone();
@@ -1077,6 +1093,7 @@ export const MaterialPickingScreen = () => {
       const refused = rejectionOf(draft.idempotencyKey);
 
       if (refused !== null) {
+        setTakenItem(isPickTakenByOther(refused) ? (line.itemCode ?? '') : null);
         setPickReasons(reasonsOf(refused));
         setRejectedItem(line.itemCode ?? '');
         clearScannedLot();
@@ -1371,6 +1388,12 @@ export const MaterialPickingScreen = () => {
       return { tone: 'error', title, details: [bagNotice] };
     }
     if (lotMatched && lotStock.isError) return { tone: 'error', title: t.scan.stockFailed };
+    if (rejectedItem !== null && rejectedItem === takenItem)
+      return {
+        tone: 'warning',
+        title: t.pickDone.handledElsewhere(rejectedItem),
+        details: [bagNotice],
+      };
     if (rejectedItem !== null) {
       const reasons = pickReasons.length === 0 ? [t.pickOutcome.rejected.description] : pickReasons;
       return {

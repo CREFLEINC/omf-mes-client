@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider, type DefaultOptions } from '@tanstack
 import { readRetryDelayMs, shouldRetryRead, type ApiClient } from '@omf-mes/api-client';
 import { useMemo, type ReactNode } from 'react';
 
+import { isPickingHandledElsewhere } from '../screens/material-picking/issue-errors';
 import { ApiClientProvider } from '../patterns/api-context';
 import { AppUpdaterProvider } from '../patterns/app-update/native';
 import { useProbeWhileSilent } from '../patterns/online-status';
@@ -60,7 +61,7 @@ export const AppProviders = ({ apiClient, children }: AppProvidersProps) => {
         <AppUpdaterProvider>
           <DeviceRegistrationProvider>
             <LocalNetworkProvider>
-              <OutboxProvider send={sendOutboxEntry}>
+              <OutboxProvider send={sendOutboxEntry} isHandledElsewhere={isPickingHandledElsewhere}>
                 <WorkerSessionProvider>
                   <TaskDraftProvider>
                     <ThemeProvider defaultTheme="system">

@@ -12,6 +12,7 @@ import type { ReactNode } from 'react';
 import { appQueryDefaults } from '../app/providers';
 import { ApiClientProvider } from '../patterns/api-context';
 import { AppUpdaterProvider, type AppUpdater } from '../patterns/app-update/native';
+import { isPickingHandledElsewhere } from '../screens/material-picking/issue-errors';
 import { OutboxProvider } from '../patterns/outbox';
 import { createOutboxTransport } from '../app/outbox-transport';
 import { TaskDraftProvider } from '../patterns/task-draft';
@@ -95,7 +96,10 @@ const createProviders = (fetch: StubFetch, shared?: QueryClient, updater?: AppUp
       <ApiClientProvider client={apiClient}>
         <AppUpdaterProvider updater={updater}>
           <DeviceRegistrationProvider>
-            <OutboxProvider send={createOutboxTransport(apiClient)}>
+            <OutboxProvider
+              send={createOutboxTransport(apiClient)}
+              isHandledElsewhere={isPickingHandledElsewhere}
+            >
               <WorkerSessionProvider>
                 <TaskDraftProvider>
                   <ToastProvider>{children}</ToastProvider>
