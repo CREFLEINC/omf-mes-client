@@ -254,7 +254,7 @@
 }
 
 .stock-table--items .stock-table__col-place {
-  width: 48px;
+  width: 72px;
 }
 
 .stock-table--items .stock-table__col-qty {
@@ -283,7 +283,7 @@
   height: auto;
   padding-block: 0;
   border-bottom: 0;
-  line-height: 18px;
+  line-height: 20px;
 }
 
 .stock-table--items tbody > tr:first-child > td:not(.stock-table__no) {
@@ -307,7 +307,9 @@
 }
 
 .stock-table--items td.stock-table__place {
-  text-align: center;
+  font-size: 13px;
+  text-align: start;
+  word-break: keep-all;
 }
 
 .stock-table--items .stock-table__open {
@@ -332,14 +334,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-.stock-table--items .stock-table__below > td {
-  color: var(--on-surface-muted);
-  font-size: 13px;
-  line-height: 20px;
-}
-
-.stock-table--items .stock-table__below > .stock-table__place {
-  text-align: end;
+.stock-table--items .stock-table__total > td {
+  border-top: 1px solid var(--outline-variant);
+  font-weight: 700;
 }
 
 .stock-table--items .stock-table__full-name {

@@ -22,6 +22,7 @@ export const stockInquiry = {
     columns: { no: 'No', item: '품목', location: '위치', qty: '현재고' },
     inTransit: (qty: string) => `이동 중 ${qty}`,
     noPlace: '—',
+    total: '합계',
     open: (label: string) => `${label} LOT 보기`,
   },
   head: { item: '품목', itemName: '품목명' },
@@ -69,7 +70,6 @@ export const stockInquiry = {
     },
     location: {
       title: '위치',
-      total: (count: number): string => `${String(count)}곳`,
       depleted: '소진',
       emptyTitle: '재고가 있는 위치가 없습니다',
       emptyDescription: '등록된 LOT이지만 지금 재고가 있는 위치가 없습니다.',
