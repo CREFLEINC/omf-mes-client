@@ -9,7 +9,7 @@ export const stockInquiry: Translated<typeof ko.stockInquiry> = {
     notFound: (code: string) => `LOT hoặc vị trí chưa được đăng ký. Số vừa đọc: ${code}`,
   },
   search: {
-    label: 'Mã hàng, tên hàng, số LOT',
+    label: 'Mặt hàng, vị trí, số LOT',
     notFound: (value: string) => `Không có mặt hàng hoặc LOT nào khớp với ${value}`,
   },
   noWarehouse:
@@ -30,21 +30,20 @@ export const stockInquiry: Translated<typeof ko.stockInquiry> = {
       qty: 'Tồn kho',
     },
     inTransit: (qty: string) => `Chuyển ${qty}`,
-    total: (qty: string) => `Tổng ${qty}`,
     noPlace: '—',
     open: (label: string) => `Xem LOT của ${label}`,
   },
-  head: { item: 'Mặt hàng', itemName: 'Tên hàng', onHand: 'Tồn kho' },
+  head: { item: 'Mặt hàng', itemName: 'Tên hàng' },
   lots: {
-    legend: 'LOT trong kho này',
-    sameItem: 'LOT cùng mặt hàng trong kho này',
+    legend: 'LOT',
+    sameItem: 'LOT cùng mặt hàng',
+    count: (count: number) => `LOT ${String(count)}`,
     loading: 'Đang tải LOT',
     loadFailed: 'Không xác nhận được LOT. Hãy kiểm tra kết nối.',
     none: 'Kho này không có mặt hàng này',
     columns: {
       no: 'No',
       lot: 'LOT',
-      location: 'Vị trí',
       status: 'Trạng thái',
       qty: 'Số lượng',
     },
@@ -62,7 +61,7 @@ export const stockInquiry: Translated<typeof ko.stockInquiry> = {
     legend: 'Tồn kho ở kho khác',
     none: 'Không có tồn kho ở kho khác',
     loadFailed: 'Không tải được tồn kho ở kho khác',
-    columns: { warehouse: 'Kho', onHand: 'Tồn kho', available: 'Khả dụng' },
+    label: 'Kho khác',
   },
   location: {
     place: 'Vị trí',
@@ -90,7 +89,6 @@ export const stockInquiry: Translated<typeof ko.stockInquiry> = {
       emptyDescription: 'LOT đã đăng ký nhưng hiện không có vị trí nào giữ tồn kho.',
     },
     quantity: {
-      onHand: 'Tồn',
       available: 'Khả dụng',
       reserved: 'Đã giữ',
       negativeNotice: 'Số lượng tồn đang âm',

@@ -82,6 +82,7 @@ const stub = (options: StubOptions = {}) =>
     route('/inventory/balances', { items: options.balances ?? [balanceRow()], page }),
     route('/trace/lots/4/holds', { items: options.holds ?? [] }),
     route('/mdm/code-values', { items: [], page }),
+    route('/mdm/warehouses', { items: [], page }),
     route('/mdm/warehouses/11', { warehouse: { warehouseName: '1공장 자재창고' } }),
     route('/mdm/locations/21', {
       location: { locationCode: 'A-01-03', locationName: '3단 선반' },
@@ -102,15 +103,13 @@ afterEach(() => {
   vi.mocked(signal).mockClear();
 });
 
-const placeRows = (): string[][] =>
-  within(screen.getByRole('region', { name: '위치' }))
-    .getAllByRole('row')
-    .filter((row) => within(row).queryAllByRole('cell').length > 0)
-    .map((row) =>
-      within(row)
-        .getAllByRole('cell')
-        .map((cell) => cell.textContent ?? ''),
-    );
+const placeRows = (): string[] =>
+  within(screen.getByRole('list', { name: '위치' }))
+    .getAllByRole('listitem')
+    .map((row) => row.textContent ?? '');
+
+const totalText = (): string | null | undefined =>
+  document.querySelector('.stock-card__qty')?.textContent;
 
 describe('재고 조회에서 스캔한 LOT 위치', () => {
   it('스캔하기 전에는 결과를 보이지 않는다', () => {
@@ -184,8 +183,7 @@ describe('재고 조회에서 스캔한 LOT 위치', () => {
     });
     await scan();
 
-    expect(await screen.findByRole('heading', { name: '위치 2곳' })).toBeInTheDocument();
-    expect(screen.getAllByText('3단 선반')).toHaveLength(2);
+    expect(await screen.findAllByText('3단 선반')).toHaveLength(2);
     expect(warn.mock.calls.flat().join(' ')).not.toContain('same key');
   });
 
@@ -200,7 +198,7 @@ describe('재고 조회에서 스캔한 LOT 위치', () => {
     await scan();
     await screen.findByText('1공장 자재창고');
 
-    expect(placeRows()[0]?.[0]).toBe('3단 선반불량');
+    expect(placeRows()).toEqual(['위치1공장 자재창고3단 선반불량가용 0 · 예약 20']);
   });
 
   it('스캔하기 전에는 단위 목록도 부르지 않는다', () => {
@@ -215,14 +213,6 @@ describe('재고 조회에서 스캔한 LOT 위치', () => {
     expect(seen).toEqual([]);
   });
 
-  it('창고와 위치를 이름으로 보인다', async () => {
-    renderWithProviders(<StockInquiryScreen />, { fetch: stub() });
-    await scan();
-
-    expect(await screen.findByText('1공장 자재창고')).toBeInTheDocument();
-    expect(placeRows()[0]?.[0]).toBe('3단 선반');
-  });
-
   it('별칭이 있으면 이름 대신 별칭만 보인다', async () => {
     renderWithProviders(<StockInquiryScreen />, {
       fetch: stub({ balances: [balanceRow({ locationAliasName: 'A1.1' })] }),
@@ -230,7 +220,7 @@ describe('재고 조회에서 스캔한 LOT 위치', () => {
     await scan();
     await screen.findByText('1공장 자재창고');
 
-    expect(placeRows()[0]?.[0]).toBe('A1.1');
+    expect(placeRows()[0]).toContain('자재창고A1.1');
   });
 
   it('위치 이름이 코드와 같으면 코드를 보인다', async () => {
@@ -242,10 +232,10 @@ describe('재고 조회에서 스캔한 LOT 위치', () => {
     await scan();
     await screen.findByText('1공장 자재창고');
 
-    expect(placeRows()[0]?.[0]).toBe('RKW9-Z01-R001');
+    expect(placeRows()[0]).toContain('자재창고RKW9-Z01-R001');
   });
 
-  it('위치 한 곳이 표 한 줄이다 - 예약이 있으면 예약 칸까지', async () => {
+  it('가용이 보유와 다르거나 예약이 있으면 위치 옆에 함께 보인다', async () => {
     renderWithProviders(<StockInquiryScreen />, {
       fetch: stub({
         balances: [balanceRow({ onHandQty: 45000, availableQty: 44000, reservedQty: 1000 })],
@@ -254,19 +244,8 @@ describe('재고 조회에서 스캔한 LOT 위치', () => {
     await scan();
     await screen.findByText('1공장 자재창고');
 
-    expect(screen.getByRole('columnheader', { name: '예약' })).toBeInTheDocument();
-    expect(placeRows()).toEqual([['3단 선반', '45,000EA', '44,000', '1,000']]);
-  });
-
-  it('예약된 수량이 없으면 예약 칸을 두지 않는다', async () => {
-    renderWithProviders(<StockInquiryScreen />, {
-      fetch: stub({ balances: [balanceRow({ reservedQty: 0, availableQty: 120 })] }),
-    });
-    await scan();
-    await screen.findByText('1공장 자재창고');
-
-    expect(screen.queryByRole('columnheader', { name: '예약' })).toBeNull();
-    expect(placeRows()).toEqual([['3단 선반', '120EA', '120']]);
+    expect(totalText()).toBe('45,000 EA');
+    expect(placeRows()).toEqual(['위치1공장 자재창고3단 선반가용 44,000 · 예약 1,000']);
   });
 
   it('품목명을 품목 코드 아래에 보인다', async () => {
@@ -285,7 +264,7 @@ describe('재고 조회에서 스캔한 LOT 위치', () => {
     await scan();
 
     await screen.findByText('1공장 자재창고');
-    expect(placeRows()[0]?.[2]).toBe('77');
+    expect(placeRows()[0]).toContain('가용 77');
   });
 
   it('보유 수량이 음수여도 값을 보이고 확인을 청한다', async () => {
@@ -295,7 +274,7 @@ describe('재고 조회에서 스캔한 LOT 위치', () => {
     await scan();
 
     await screen.findByText('1공장 자재창고');
-    expect(placeRows()[0]?.[1]).toBe('-5EA');
+    expect(totalText()).toBe('-5 EA');
     expect(screen.getByText('마이너스 재고입니다')).toBeInTheDocument();
   });
 
@@ -306,7 +285,7 @@ describe('재고 조회에서 스캔한 LOT 위치', () => {
     await scan();
 
     await screen.findByText('1공장 자재창고');
-    expect(placeRows()[0]?.[1]).toBe('소진');
+    expect(placeRows()[0]).toMatch(/소진$/u);
   });
 
   it('여러 자리에 나뉘면 수량이 많은 자리를 먼저 보인다', async () => {
@@ -325,8 +304,12 @@ describe('재고 조회에서 스캔한 LOT 위치', () => {
     });
     await scan();
 
-    expect(await screen.findByRole('heading', { name: '위치 2곳' })).toBeInTheDocument();
-    expect(placeRows().map((cells) => cells[0])).toEqual(['3단 선반', '평치장']);
+    await screen.findByText('평치장');
+    expect(totalText()).toBe('120 EA');
+    expect(placeRows()).toEqual([
+      expect.stringMatching(/3단 선반.*90 EA$/u),
+      expect.stringMatching(/평치장.*30 EA$/u),
+    ]);
   });
 
   it('LOT 단위로 나뉘지 않는 잔액은 LOT 무관으로 표시한다', async () => {
@@ -336,7 +319,7 @@ describe('재고 조회에서 스캔한 LOT 위치', () => {
     await scan();
 
     await screen.findByText('1공장 자재창고');
-    expect(placeRows()[0]?.[0]).toBe('3단 선반(LOT 없음)');
+    expect(placeRows()[0]).toContain('3단 선반(LOT 없음)');
   });
 
   it('보류가 걸려 있으면 경고로 알린다', async () => {
@@ -420,7 +403,7 @@ describe('재고 조회에서 스캔한 LOT 위치', () => {
     });
     await scan();
 
-    expect(await screen.findByRole('heading', { name: '위치 2곳' })).toBeInTheDocument();
+    await screen.findAllByText('3단 선반');
     expect(placeRows()).toHaveLength(2);
     expect(warn.mock.calls.flat().join(' ')).not.toContain('same key');
   });

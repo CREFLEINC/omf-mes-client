@@ -1,15 +1,7 @@
-import { AlertBanner, Icon } from '@crefle/web-ui';
+import { AlertBanner, Icon, IconButton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient, type UseQueryResult } from '@tanstack/react-query';
-import {
-  Fragment,
-  memo,
-  useCallback,
-  useDeferredValue,
-  useMemo,
-  useState,
-  type FormEvent,
-} from 'react';
+import { memo, useCallback, useDeferredValue, useMemo, useState, type FormEvent } from 'react';
 
 import { useBackStep } from '../../patterns/back-step';
 import { ListLoading } from '../../patterns/list-loading';
@@ -26,34 +18,30 @@ import { rowNumberStyle } from '../../patterns/row-number';
 import { signal } from '../../patterns/scan-feedback';
 import { ScanZone } from '../../patterns/scan-zone';
 import { useScreenTitle } from '../../patterns/screen-title';
-import { TaskHeader } from '../../patterns/task-header';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useTerminalWarehouse } from '../putaway/queries';
 import { forgetCode, useCodeLookup, type CodeQuery, type OpenedItem } from './code-lookup';
-import { itemStocksOf, type ItemStock } from './item-stocks';
+import {
+  fitsPlaceColumn,
+  itemStocksOf,
+  matchesStock,
+  placeNameOf,
+  type ItemStock,
+} from './item-stocks';
 import { LocationStock } from './location-stock';
 import { useLotPlace } from './lot-place/use-lot-place';
 import { HoldBar } from './lot-place/hold-bar';
 import { HoldPanel } from './lot-place/hold-panel';
 import { FailureNotice, LotPlaceView } from './lot-place/view';
-import { byPlace, LotTable, PlaceName, qtyText } from './lot-table';
+import { byPlace, ItemName, LotTable, PlaceName, qtyText } from './lot-table';
 import { OtherWarehouses } from './other-warehouses';
 import { useItemBalances, useLotBalances, usePlaceBalances, type Balance } from './queries';
+import { StockCard } from './stock-card';
 import './screen.css';
 import '../../patterns/line-field.css';
 import '../../patterns/list-box.css';
 
 const t = messages.stockInquiry;
-
-const matches = (balance: Balance, query: string): boolean => {
-  const needle = query.trim().toUpperCase();
-
-  return (
-    needle === '' ||
-    (balance.itemCode ?? '').toUpperCase().includes(needle) ||
-    (balance.itemName ?? '').toUpperCase().includes(needle)
-  );
-};
 
 const ItemTable = memo(function ItemTable({
   rows,
@@ -85,77 +73,77 @@ const ItemTable = memo(function ItemTable({
             </th>
           </tr>
         </thead>
-        <tbody>
-          {rows.map(({ key, item, places }, index) => {
-            const [first, ...rest] = places;
-            const span = Math.max(1, places.length);
+        {rows.map(({ key, item, places }, index) => {
+          const only = places.length === 1 ? places[0] : undefined;
+          const inColumn = only !== undefined && fitsPlaceColumn(placeNameOf(only.place));
+          const below = inColumn ? [] : places;
 
-            return (
-              <Fragment key={key}>
-                <tr data-first="true">
-                  <td rowSpan={span} className="stock-table__no">
-                    {index + 1}
+          return (
+            <tbody key={key}>
+              <tr>
+                <td rowSpan={1 + below.length} className="stock-table__no">
+                  {index + 1}
+                </td>
+                <td className="stock-table__item">
+                  <button
+                    type="button"
+                    className="stock-table__open"
+                    aria-label={t.items.open(
+                      `${item.itemCode ?? ''} ${item.itemName ?? ''}`.trim(),
+                    )}
+                    onClick={() => {
+                      onOpen(item);
+                    }}
+                  >
+                    <FitName
+                      className="stock-table__code"
+                      text={item.itemCode ?? ''}
+                      min={11}
+                      lines={1}
+                      plain
+                    />
+                    <ItemName name={item.itemName ?? ''} />
+                    {item.inTransitQty ? (
+                      <span className="stock-table__sum">
+                        {t.items.inTransit(
+                          `${qtyText(item.inTransitQty)} ${uom(item.uomId)}`.trim(),
+                        )}
+                      </span>
+                    ) : null}
+                  </button>
+                </td>
+                <td className="stock-table__place">
+                  {places.length === 0
+                    ? t.items.noPlace
+                    : only === undefined
+                      ? t.place.location.total(places.length)
+                      : inColumn
+                        ? placeNameOf(only.place)
+                        : null}
+                </td>
+                <td className="stock-table__num">
+                  <span>{qtyText(item.onHandQty)}</span>
+                  <small>{uom(item.uomId)}</small>
+                </td>
+              </tr>
+              {below.map((each) => (
+                <tr key={each.key} className="stock-table__below">
+                  <td colSpan={2} className="stock-table__place">
+                    <PlaceName balance={each.place} />
                   </td>
-                  <td rowSpan={span} className="stock-table__item">
-                    <button
-                      type="button"
-                      className="stock-table__open"
-                      aria-label={t.items.open(
-                        `${item.itemCode ?? ''} ${item.itemName ?? ''}`.trim(),
-                      )}
-                      onClick={() => {
-                        onOpen(item);
-                      }}
-                    >
-                      <FitName
-                        className="stock-table__code"
-                        text={item.itemCode ?? ''}
-                        min={11}
-                        lines={1}
-                        plain
-                      />
-                      <span className="stock-table__name">{item.itemName ?? ''}</span>
-                      {rest.length === 0 ? null : (
-                        <span className="stock-table__sum">
-                          {t.items.total(`${qtyText(item.onHandQty)} ${uom(item.uomId)}`.trim())}
-                        </span>
-                      )}
-                      {item.inTransitQty ? (
-                        <span className="stock-table__sum">
-                          {t.items.inTransit(
-                            `${qtyText(item.inTransitQty)} ${uom(item.uomId)}`.trim(),
-                          )}
-                        </span>
-                      ) : null}
-                    </button>
-                  </td>
-                  {first === undefined ? (
-                    <td className="stock-table__none">{t.items.noPlace}</td>
-                  ) : (
-                    <td className="stock-table__place">
-                      <PlaceName balance={first.place} />
-                    </td>
-                  )}
                   <td className="stock-table__num">
-                    <span>{qtyText(first?.onHandQty ?? item.onHandQty)}</span>
-                    <small>{uom(item.uomId)}</small>
+                    {only === undefined ? (
+                      <>
+                        <span>{qtyText(each.onHandQty)}</span>
+                        <small>{uom(item.uomId)}</small>
+                      </>
+                    ) : null}
                   </td>
                 </tr>
-                {rest.map((each) => (
-                  <tr key={each.key}>
-                    <td className="stock-table__place">
-                      <PlaceName balance={each.place} />
-                    </td>
-                    <td className="stock-table__num">
-                      <span>{qtyText(each.onHandQty)}</span>
-                      <small>{uom(item.uomId)}</small>
-                    </td>
-                  </tr>
-                ))}
-              </Fragment>
-            );
-          })}
-        </tbody>
+              ))}
+            </tbody>
+          );
+        })}
       </table>
     </div>
   );
@@ -242,7 +230,7 @@ export const StockInquiryScreen = () => {
   );
   const deferredQuery = useDeferredValue(query);
   const shown = useMemo(
-    () => all.filter(({ item }) => matches(item, deferredQuery)),
+    () => all.filter((stock) => matchesStock(stock, deferredQuery)),
     [all, deferredQuery],
   );
   const openItem = useCallback(
@@ -297,7 +285,7 @@ export const StockInquiryScreen = () => {
       return;
     }
 
-    if (all.some(({ item: row }) => matches(row, value))) return;
+    if (all.some((stock) => matchesStock(stock, value))) return;
 
     lookUp(value, true);
   };
@@ -327,21 +315,14 @@ export const StockInquiryScreen = () => {
 
       {opened === null ? null : (
         <>
-          <TaskHeader
-            fields={[
-              { label: t.head.item, value: opened.itemCode ?? '', strong: true },
-              { label: t.head.itemName, value: opened.itemName ?? '', caption: true },
-              ...(items.isSuccess
-                ? [
-                    {
-                      label: t.head.onHand,
-                      value: `${qtyText(opened.onHandQty)} ${uom(opened.uomId)}`.trim(),
-                    },
-                  ]
-                : []),
-            ]}
-          />
-          <OtherWarehouses itemId={opened.itemId} ownWarehouseId={warehouseId} uom={uom} />
+          <StockCard
+            code={opened.itemCode ?? ''}
+            name={opened.itemName ?? ''}
+            qty={items.isSuccess ? opened.onHandQty : null}
+            uom={uom(opened.uomId)}
+          >
+            <OtherWarehouses itemId={opened.itemId} ownWarehouseId={warehouseId} uom={uom} />
+          </StockCard>
           <WarehouseLots
             title={t.lots.legend}
             lots={lots}
@@ -373,7 +354,7 @@ export const StockInquiryScreen = () => {
 
       {found?.kind === 'other' && missed === null ? (
         <>
-          <LotPlaceView place={place} />
+          <LotPlaceView place={place} ownWarehouseId={warehouseId} />
           {place.found === null || warehouseId === null ? null : (
             <WarehouseLots
               title={t.lots.sameItem}
@@ -422,6 +403,17 @@ export const StockInquiryScreen = () => {
                       setLookup(null);
                     }}
                   />
+                  {query === '' ? null : (
+                    <IconButton
+                      icon="close"
+                      size="sm"
+                      aria-label={messages.common.itemFilter.clear}
+                      onClick={() => {
+                        setQuery('');
+                        setLookup(null);
+                      }}
+                    />
+                  )}
                 </label>
               </form>
               <h2 className="stock-inquiry__title">

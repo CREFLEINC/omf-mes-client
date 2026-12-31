@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { itemStocksOf } from './item-stocks';
+import { itemStocksOf, matchesStock, placeGroupsOf } from './item-stocks';
 import type { Balance } from './queries';
 
 const row = (over: Partial<Balance>): Balance =>
@@ -51,5 +51,38 @@ describe('itemStocksOf', () => {
     );
 
     expect(stocks.map((stock) => stock.places[0]?.onHandQty)).toEqual([1, 2]);
+  });
+});
+
+describe('matchesStock', () => {
+  const [stock] = itemStocksOf(
+    [row({ itemName: 'Pin Pipe', onHandQty: 1 })],
+    [row({ locationId: 1, locationCode: 'WH-R-1', locationAliasName: 'A1.1', onHandQty: 1 })],
+  );
+
+  it.each([
+    ['', true],
+    [' a-1 ', true],
+    ['pipe', true],
+    ['a1.1', true],
+    ['WH-R-1', false],
+    ['B2.1', false],
+  ])('%j 로 찾으면 %s', (query, expected) => {
+    expect(stock !== undefined && matchesStock(stock, query)).toBe(expected);
+  });
+});
+
+describe('placeGroupsOf', () => {
+  it('위치마다 LOT 을 묶고 수량을 더한다', () => {
+    const groups = placeGroupsOf([
+      row({ locationId: 1, lotId: 1, onHandQty: 0.1 }),
+      row({ locationId: 1, lotId: 2, onHandQty: 0.2 }),
+      row({ locationId: 2, lotId: 1, onHandQty: 5 }),
+    ]);
+
+    expect(groups.map((group) => [group.rows.length, group.onHandQty])).toEqual([
+      [2, 0.3],
+      [1, 5],
+    ]);
   });
 });

@@ -14,8 +14,8 @@ import type { Location } from '../../patterns/locations';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { TaskHeader } from '../../patterns/task-header';
 import { useWarehouses } from '../../patterns/terminal-warehouse';
-import { bracketPartsOf, locationItemsOf, type LocationItem } from './location-items';
-import { byPlace, LotTable, qtyText } from './lot-table';
+import { locationItemsOf, type LocationItem } from './location-items';
+import { byPlace, ItemName, LotTable, qtyText } from './lot-table';
 import { useLocationBalances } from './queries';
 
 const t = messages.stockInquiry;
@@ -78,17 +78,7 @@ const LocationItemTable = ({
                   lines={1}
                   plain
                 />
-                <span className="stock-table__full-name">
-                  {bracketPartsOf(item.itemName).map((part) =>
-                    part.startsWith('【') ? (
-                      <span key={part} className="stock-table__bracket">
-                        {part}
-                      </span>
-                    ) : (
-                      part
-                    ),
-                  )}
-                </span>
+                <ItemName name={item.itemName} />
               </button>
             </td>
             <td className="stock-table__num">{qtyText(item.lotCount)}</td>
