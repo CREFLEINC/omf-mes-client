@@ -784,9 +784,8 @@ describe('대차 한 대씩 피킹', () => {
     expect(screen.getByText(t.cart.order(1, 3))).toBeInTheDocument();
     await userEvent.click(await recordButton());
 
-    await waitFor(() =>
-      expect(screen.getByText(t.cart.load('24', '24', 'EA'))).toBeInTheDocument(),
-    );
+    await waitFor(async () => expect(await rowOf('DOOR')).toHaveTextContent('24/72 EA'));
+    expect(screen.queryByText(t.cart.load('24', '24', 'EA'))).not.toBeInTheDocument();
   });
 
   it('LOT 재고가 모자라면 다음 LOT에서 모자란 만큼만 채운다', async () => {
@@ -807,21 +806,24 @@ describe('대차 한 대씩 피킹', () => {
     expect(picks).toMatchObject([{ lotNo: 'LOT-DOOR', qty: 10 }]);
   });
 
-  it('한 대분이 찬 뒤 또 스캔하면 채우지 않고 알린다', async () => {
-    const { picks } = mount({
-      items: [DOOR],
-      lots: [DOOR_LOT, { lotId: 7, lotNo: 'LOT-DOOR-2', itemId: 41, places: { 21: 480 } }],
-    });
+  it('한 대분을 채우면 결과 띠에 알리고 이어서 다음 대차를 피킹한다', async () => {
+    const { picks } = mount({ items: [DOOR], lots: [DOOR_LOT] });
     await openOrder();
     await rowOf('DOOR');
 
     scanLikeDevice('LOT-DOOR');
     await screen.findByDisplayValue('24');
-    scanLikeDevice('LOT-DOOR-2');
+    await userEvent.click(await recordButton());
+    expect(await screen.findByText(t.cart.filled(1, 3))).toBeInTheDocument();
+    await waitFor(async () => expect(await rowOf('DOOR')).toHaveTextContent('24/72 EA'));
 
-    expect(await screen.findByText(t.cart.full)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: t.pick })).not.toBeInTheDocument();
-    expect(picks).toHaveLength(1);
+    scanLikeDevice('LOT-DOOR');
+    expect(await screen.findByDisplayValue('24')).toBeInTheDocument();
+    expect(screen.getByText(t.cart.load('0', '24', 'EA'))).toBeInTheDocument();
+    expect(screen.getByText(t.cart.order(2, 3))).toBeInTheDocument();
+    await userEvent.click(await recordButton());
+    expect(await screen.findByText(t.cart.filled(2, 3))).toBeInTheDocument();
+    expect(picks).toHaveLength(2);
   });
 
   const openUnitDialog = async (name: string, title: string) => {

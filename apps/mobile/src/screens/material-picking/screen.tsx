@@ -47,7 +47,7 @@ import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { issuedQtyByLine, readIssued, type IssuedRecord } from './issued-record';
-import { cartLoadsOf, type CartLoad } from './cart';
+import { cartLoadsOf, cartsFilledBy, type CartLoad } from './cart';
 import { itemKeyOf, itemRowsOf, itemUnitOf, placeIdsOf, type ItemRow } from './item-rows';
 import { ItemTable, MAX_PLACE_LINES } from './item-table';
 import {
@@ -267,9 +267,7 @@ export const MaterialPickingScreen = () => {
   const unpickedLines = unpickedLineCount(targets, queued);
   const pickableRest = itemLevel ? pickableRestOf(itemRows) : [];
   const carts = cartLoadsOf(itemRows, lines, alreadyIssued);
-  const loadedCarts = carts.filter((each) => each.loaded > 0);
   const cart = line === null ? null : (carts.find((each) => each.key === itemKeyOf(line)) ?? null);
-  const cartFull = cart !== null && cart.room <= 0;
 
   const lotMatched =
     line !== null &&
@@ -364,7 +362,8 @@ export const MaterialPickingScreen = () => {
     return false;
   };
   // 이번에 저장한 봉지를 다시 찍었다 — 수량을 채우지 않고 알린다. 더 집으려면 손으로 넣는다(#2594).
-  const sessionDuplicate = foundLot !== null && isBagAlreadyPicked(foundLot.lotNo, sessionBags);
+  const sessionDuplicate =
+    cart === null && foundLot !== null && isBagAlreadyPicked(foundLot.lotNo, sessionBags);
   const sendQty = pickQtyText(qty, byPackage ? PACKAGE_UNIT : BASE_UNIT, packageUnit);
 
   const queuedCount =
@@ -476,10 +475,9 @@ export const MaterialPickingScreen = () => {
   useEffect(() => {
     if (lotAccepted && signaledSeq.current !== scanSeq) {
       signaledSeq.current = scanSeq;
-      if (cartFull) playErrorTone();
-      else signal('confirm');
+      signal('confirm');
     }
-  }, [cartFull, lotAccepted, scanSeq]);
+  }, [lotAccepted, scanSeq]);
 
   useEffect(() => {
     if (lotMatched && packageUnit !== null && qty === '') {
@@ -502,7 +500,7 @@ export const MaterialPickingScreen = () => {
     }
     setFilledSeq(scanSeq);
     // 이번에 저장한 봉지를 다시 찍었으면 남은 재고를 다시 채우지 않는다 — 다음 스캔에 두 번 더해진다(#2594).
-    if (foundLot !== null && isBagAlreadyPicked(foundLot.lotNo, sessionBags)) return;
+    if (sessionDuplicate) return;
     const left = remainingQtyOf(line, queued);
     const fill = autoFillOf(
       stockNow,
@@ -727,6 +725,17 @@ export const MaterialPickingScreen = () => {
   const cartLoadText = ({ target, loaded, capacity }: CartLoad): string =>
     t.cart.load(formatPackQty(loaded), formatPackQty(capacity), uomTextOf(target));
 
+  const cartFilledText = (qtyNow: number): string[] => {
+    const filled = cart === null ? 0 : cartsFilledBy(cart, qtyNow);
+    if (cart === null || filled === 0) return [];
+
+    return [
+      cart.order === null || cart.order.total === 1
+        ? t.cart.filledOne
+        : t.cart.filled(cart.order.number + filled - 1, cart.order.total),
+    ];
+  };
+
   const unpickBags = async (
     chosen: readonly Bag[],
     text: { done: string; queued: string; rejected: string },
@@ -907,7 +916,11 @@ export const MaterialPickingScreen = () => {
           : baseText;
       workResult.show({
         tone: queuedPick ? 'waiting' : 'done',
-        title: `${line.itemCode ?? ''} ${pickedQty}\n${queuedPick ? t.pickDone.queued : t.pickDone.sent}`,
+        title: [
+          `${line.itemCode ?? ''} ${pickedQty}`,
+          queuedPick ? t.pickDone.queued : t.pickDone.sent,
+          ...cartFilledText(Number(sendQty)),
+        ].join('\n'),
       });
 
       setLineId(null);
@@ -1026,7 +1039,7 @@ export const MaterialPickingScreen = () => {
       : t.qty.problem[trouble];
   };
 
-  const picking = line !== null && problem === null && matched && !(cartFull && qty.trim() === '');
+  const picking = line !== null && problem === null && matched;
   // 스캔 뒤 자동 값을 채우지 못해 칸이 비었다 — 「0 BAG」만 보이지 않게 이유를 알린다.
   // 재고 조회가 성공했는데 양수 재고 줄이 없으면(null) 재고 0 으로 본다. 조회 실패면(이전 값이 남아도) 알리지 않는다.
   const stockForReason =
@@ -1170,7 +1183,6 @@ export const MaterialPickingScreen = () => {
       };
     }
     if (bagNotice !== null) return { tone: 'warning', title: bagNotice };
-    if (cartFull && matched && !busy) return { tone: 'warning', title: t.cart.full };
     if (sessionDuplicate) return { tone: 'warning', title: t.bag.duplicate(foundLot.lotNo) };
     if (emptyFill !== null && foundLot !== null)
       return { tone: 'warning', title: t.bag.emptyFill[emptyFill](foundLot.lotNo) };
@@ -1304,23 +1316,6 @@ export const MaterialPickingScreen = () => {
       <ScanZone field={scanField} label={required(t.scan.label)} prompt={t.scan.placeholder} />
       <WorkResult result={workResult} />
 
-      {line !== null || loadedCarts.length === 0 ? null : (
-        <ul className="list-box list-box--rows pick-carts" aria-label={t.cart.legend}>
-          {loadedCarts.map((each) => (
-            <li key={each.key}>
-              <span className="pick-carts__item">
-                <span className="pick-table__code">{each.target.itemCode ?? ''}</span>
-                <strong>{cartLoadText(each)}</strong>
-              </span>
-              {each.order === null ? null : (
-                <span className="pick-carts__order">
-                  {t.cart.order(each.order.number, each.order.total)}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
       {!cardShown ? null : (
         <WorkCard
           label={t.card.label}
@@ -1410,15 +1405,15 @@ export const MaterialPickingScreen = () => {
                 {stockNote()}
               </div>
               {factsRow}
-            </div>
-          )}
-          {cart === null || !entering ? null : (
-            <p className="pick-card__cart">
-              <strong>{cartLoadText(cart)}</strong>
-              {cart.order === null ? null : (
-                <span>{t.cart.order(cart.order.number, cart.order.total)}</span>
+              {cart === null ? null : (
+                <p className="pick-card__cart">
+                  <strong>{cartLoadText(cart)}</strong>
+                  {cart.order === null ? null : (
+                    <span>{t.cart.order(cart.order.number, cart.order.total)}</span>
+                  )}
+                </p>
               )}
-            </p>
+            </div>
           )}
         </WorkCard>
       )}

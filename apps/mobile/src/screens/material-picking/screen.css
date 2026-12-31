@@ -539,8 +539,7 @@
   flex: none;
 }
 
-.pick-card__cart,
-.pick-carts > li {
+.pick-card__cart {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -550,23 +549,10 @@
   font-variant-numeric: tabular-nums;
 }
 
-.pick-card__cart > span,
-.pick-carts__order {
+.pick-card__cart > span {
   flex: none;
   font-size: 12px;
   line-height: 16px;
-}
-
-.pick-carts > li {
-  padding: 8px 10px;
-}
-
-.pick-carts__item {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 6px;
-  min-width: 0;
 }
 
 .pick-card__error {
@@ -1266,7 +1252,7 @@
   white-space: normal;
 }
 
-.pick-table--items tr[data-picking='true'] > td {
+.pick-table--items tr[data-picking='true']:not([data-current='true']) > td {
   background: var(--semantic-warning-container);
 }
 
