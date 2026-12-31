@@ -101,7 +101,11 @@ type LotLookup =
   | { code: string; kind: 'many'; lotNo: string; tasks: PutawayTask[] }
   | { code: string; kind: 'reason'; reasonCode: string; putAway: PendingLotLookup['putAway'] };
 
-type OpenedLot = PendingLotLookup & { lot: PendingLot; more: PendingLot[] };
+type OpenedLot = PendingLotLookup & {
+  lot: PendingLot;
+  more: PendingLot[];
+  nextScans: readonly string[];
+};
 
 export const PutawayScreen = () => {
   useScreenTitle(t.title);
@@ -127,6 +131,8 @@ export const PutawayScreen = () => {
   const lookupPendingLot = useLookupPendingLot();
   const [lastRecorded, setLastRecorded] = useState<Registered | null>(null);
   const lookupSeq = useRef(0);
+  const findingCode = useRef<string | null>(null);
+  const nextScans = useRef<string[]>([]);
   const findTasksByLot = useFindTasksByLot();
   const [saveFailed, setSaveFailed] = useState(false);
   const inFlight = useRef(false);
@@ -255,6 +261,13 @@ export const PutawayScreen = () => {
     setConfirmedOutside(false);
   };
 
+  const scanLocation = (code: string) => {
+    setScanned(code);
+    setScanSeq((seq) => seq + 1);
+    setPickedId(null);
+    setConfirmedOutside(false);
+  };
+
   const clearScans = () => {
     setPickedId(null);
     setScanned(null);
@@ -280,7 +293,7 @@ export const PutawayScreen = () => {
     clearScans();
   };
 
-  const lookUpLot = async (code: string, more: PendingLot[] = []) => {
+  const openLot = async (code: string, more: PendingLot[] = []) => {
     if (code === '') {
       return;
     }
@@ -316,7 +329,12 @@ export const PutawayScreen = () => {
 
     if (checked.eligible && checked.lot !== undefined) {
       setLookup(null);
-      setPendingLot({ ...checked, lot: checked.lot, more });
+      setPendingLot({
+        ...checked,
+        lot: checked.lot,
+        more,
+        nextScans: nextScans.current.splice(0),
+      });
       signal('confirm');
       return;
     }
@@ -354,9 +372,35 @@ export const PutawayScreen = () => {
       setLookup(null);
       openTask(only, found.lotNo);
       signal('confirm');
+      const place = nextScans.current.splice(0).at(-1);
+      if (place !== undefined) scanLocation(place);
     } else {
       setLookup({ code, kind: 'many', lotNo: found.lotNo, tasks: found.tasks });
       signal('warn');
+    }
+  };
+
+  const lookUpLot = async (code: string, more: PendingLot[] = []): Promise<void> => {
+    if (code === '') return;
+
+    findingCode.current = code;
+    const finding = openLot(code, more);
+    const seq = lookupSeq.current;
+    await finding;
+    if (seq !== lookupSeq.current) return;
+
+    findingCode.current = null;
+    const next = nextScans.current.shift();
+    if (next !== undefined) await lookUpLot(next);
+  };
+
+  const scanListLot = (code: string): void => {
+    if (findingCode.current === null) {
+      void lookUpLot(code);
+      return;
+    }
+    if (code !== '' && code !== findingCode.current && !nextScans.current.includes(code)) {
+      nextScans.current.push(code);
     }
   };
 
@@ -388,16 +432,13 @@ export const PutawayScreen = () => {
 
   const listLotField = useScanField({
     onScan: (value) => {
-      void lookUpLot(value.trim());
+      scanListLot(value.trim());
     },
   });
 
   const locationField = useScanField({
     onScan: (value) => {
-      setScanned(value.trim());
-      setScanSeq((seq) => seq + 1);
-      setPickedId(null);
-      setConfirmedOutside(false);
+      scanLocation(value.trim());
     },
   });
 
@@ -579,6 +620,7 @@ export const PutawayScreen = () => {
           key={pendingLot.lot.lotId}
           found={pendingLot}
           more={pendingLot.more}
+          nextScans={pendingLot.nextScans}
           workerNo={worker.workerNo}
           onClose={() => setPendingLot(null)}
           onRecorded={(recorded, summary) => void directRecorded(recorded, summary)}

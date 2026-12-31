@@ -23,6 +23,7 @@ import { RejectedNotice } from '../../patterns/rejected-notice';
 import { signal } from '../../patterns/scan-feedback';
 import { ScanZone } from '../../patterns/scan-zone';
 import { useScanField } from '../../patterns/use-scan-field';
+import { useNextScan, useWaitingScans } from '../../patterns/waiting-scans';
 import { waitingNotice, workedItemsText, type WorkResultNotice } from '../../patterns/work-result';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { ArriveLots, arriveQtyFieldId } from './arrive-lots';
@@ -48,6 +49,7 @@ const wr = messages.workResult;
 export interface TransferArrivalProps {
   found: UnfinishedTransfer;
   firstLotId: number | null;
+  nextScans?: readonly string[];
   nextLabel: string;
   onLeave: () => void;
   onDone: (stockTransferId: number, notice: WorkResultNotice) => void;
@@ -56,6 +58,7 @@ export interface TransferArrivalProps {
 export const TransferArrival = ({
   found: { transfer, lines },
   firstLotId,
+  nextScans = [],
   nextLabel,
   onLeave,
   onDone,
@@ -77,6 +80,8 @@ export const TransferArrival = ({
   const [saveFailed, setSaveFailed] = useState(false);
   const [blocked, setBlocked] = useState<string | null>(null);
   const inFlight = useRef(false);
+  const [sending, setSending] = useState(false);
+  const scans = useWaitingScans(nextScans);
 
   const warehouses = useWarehouses();
   const toZones = useZones(transfer.toWarehouseId);
@@ -140,17 +145,29 @@ export const TransferArrival = ({
     /* eslint-disable-next-line react-hooks/exhaustive-deps -- 찍은 LOT 이 풀렸을 때만 본다. */
   }, [arrivalLot, arrivalFound.data]);
 
+  const isPlaceScan = partly && divided;
+  const checkingScan =
+    (arrivalLot !== null &&
+      (arrivalFound.isPending ||
+        arrivalFound.data != null ||
+        (isPlaceScan && arrivalFound.data === null))) ||
+    (scannedLocation !== null && destination.isPending);
+
+  useNextScan(scans, checkingScan || sending || rejected, (code) => {
+    setArriveKeypadFor(null);
+    if (leftToCheck > 0) {
+      setNotInTransfer(false);
+      setScannedLocation(null);
+      setArrivalLot(code);
+      return;
+    }
+
+    setScannedLocation(code);
+  });
+
   const arriveField = useScanField({
     onScan: (value) => {
-      setArriveKeypadFor(null);
-      if (leftToCheck > 0) {
-        setNotInTransfer(false);
-        setScannedLocation(null);
-        setArrivalLot(value.trim());
-        return;
-      }
-
-      setScannedLocation(value.trim());
+      scans.add(value.trim());
     },
   });
 
@@ -160,6 +177,7 @@ export const TransferArrival = ({
     }
 
     inFlight.current = true;
+    setSending(true);
     setSaveFailed(false);
     setBlocked(null);
     setGapOpen(false);
@@ -203,6 +221,7 @@ export const TransferArrival = ({
       }
     } finally {
       inFlight.current = false;
+      setSending(false);
     }
   };
 
@@ -347,7 +366,7 @@ export const TransferArrival = ({
       <BottomActionBar
         primary={{
           label: t.submitArrive,
-          disabled: !arriveReady,
+          disabled: !arriveReady || checkingScan || scans.waiting.length > 0,
           lockReason: arriveLock,
           onClick: () => {
             if (arrivalGaps.length > 0) {

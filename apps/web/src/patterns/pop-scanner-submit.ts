@@ -4,6 +4,15 @@ const SCAN_KEY_INTERVAL_MS = 40;
 const SCAN_MIN_CHARS = 5;
 const SCAN_IDLE_MS = 150;
 const RESCAN_KEY_INTERVAL_MS = 100;
+const ENTER_WAIT_MS = 1000;
+const ENTER_MEMORY_KEY = 'scanner-sends-enter';
+const FAST_KEYS_OF_SCANNER = 3;
+
+const sendsEnter = (): boolean => localStorage.getItem(ENTER_MEMORY_KEY) === 'true';
+
+const rememberEnter = (): void => {
+  if (!sendsEnter()) localStorage.setItem(ENTER_MEMORY_KEY, 'true');
+};
 
 export interface ScannerSubmit {
   onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => void;
@@ -40,6 +49,7 @@ export const useScannerSubmit = (
   const burst = useRef(0);
   const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isSubmitted = useRef(false);
+  const idleSubmittedAt = useRef(Number.NEGATIVE_INFINITY);
   const rescan = useRef<Rescan | null>(null);
   const latest = useRef({ send, readValue });
   latest.current = { send, readValue };
@@ -59,12 +69,16 @@ export const useScannerSubmit = (
   const noteRescan = (edit: FieldEdit | undefined, now: number): void => {
     const inserted = edit === undefined ? null : insertedText(edit);
     const current = rescan.current;
+    const longestGap =
+      sendsEnter() && burst.current >= FAST_KEYS_OF_SCANNER
+        ? ENTER_WAIT_MS
+        : RESCAN_KEY_INTERVAL_MS;
 
     if (edit === undefined || inserted === null) {
       rescan.current = null;
     } else if (isSubmitted.current) {
       rescan.current = { kept: edit.before, scanned: inserted };
-    } else if (current !== null && now - lastInputAt.current <= RESCAN_KEY_INTERVAL_MS) {
+    } else if (current !== null && now - lastInputAt.current <= longestGap) {
       rescan.current = { kept: current.kept, scanned: current.scanned + inserted };
     } else {
       rescan.current = null;
@@ -100,6 +114,9 @@ export const useScannerSubmit = (
       if (!isEnter && !isScanTab) return;
 
       event.preventDefault();
+      const isAfterScan =
+        burst.current >= SCAN_MIN_CHARS || Date.now() - idleSubmittedAt.current < ENTER_WAIT_MS;
+      if (isAfterScan) rememberEnter();
       submit(event.currentTarget.value);
     },
     noteInput: (value, edit) => {
@@ -117,9 +134,13 @@ export const useScannerSubmit = (
       cancel();
       if (burst.current < SCAN_MIN_CHARS) return;
 
-      idleTimer.current = setTimeout(() => {
-        submit(latest.current.readValue());
-      }, SCAN_IDLE_MS);
+      idleTimer.current = setTimeout(
+        () => {
+          idleSubmittedAt.current = Date.now();
+          submit(latest.current.readValue());
+        },
+        sendsEnter() ? ENTER_WAIT_MS : SCAN_IDLE_MS,
+      );
     },
     submit,
     noteSubmitted,
