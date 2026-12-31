@@ -635,3 +635,60 @@ describe('임계값 조합', () => {
     expect(onScan).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('글자 사이가 벌어진 스캔', () => {
+  const attached = () => {
+    const field = mountField();
+    const onScan = vi.fn();
+    createKeyboardWedgeScanner().attach(field, onScan);
+    return { field, onScan };
+  };
+
+  it('Enter 로 끝내는 스캐너면 중간에 멈칫해도 한 번에 넘긴다', () => {
+    const { field, onScan } = attached();
+    typeInto(field, 'SYN-LOT-0500', 5);
+    pressKey(field, 'Enter');
+
+    typeInto(field, 'SYN-LOT-', 5);
+    vi.advanceTimersByTime(400);
+    typeInto(field, '0501', 5);
+    pressKey(field, 'Enter');
+
+    expect(onScan.mock.calls).toEqual([['SYN-LOT-0500'], ['SYN-LOT-0501']]);
+  });
+
+  it('첫 스캔이 끊기면 그 뒤로는 끊기지 않는다', () => {
+    const { field, onScan } = attached();
+    const scanWithPause = (head: string, tail: string) => {
+      typeInto(field, head, 5);
+      vi.advanceTimersByTime(300);
+      typeInto(field, tail, 5);
+      pressKey(field, 'Enter');
+    };
+    scanWithPause('SYN-LOT-05', '02');
+    onScan.mockClear();
+    scanWithPause('SYN-LOT-05', '03');
+
+    expect(onScan.mock.calls).toEqual([['SYN-LOT-0503']]);
+  });
+
+  it('Enter 를 보내지 않게 바뀐 스캐너도 잠시 뒤 넘긴다', () => {
+    const { field, onScan } = attached();
+    typeInto(field, 'SYN-LOT-0504', 5);
+    pressKey(field, 'Enter');
+    typeInto(field, 'SYN-LOT-0505', 5);
+    vi.advanceTimersByTime(1000);
+
+    expect(onScan).toHaveBeenLastCalledWith('SYN-LOT-0505');
+  });
+
+  it('사람이 천천히 치고 Enter 를 눌러도 스캐너로 기억하지 않는다', () => {
+    const { field, onScan } = attached();
+    typeInto(field, 'SYN-LOT', 200);
+    pressKey(field, 'Enter');
+    typeInto(field, 'SYN-LOT-0506', 5);
+    vi.advanceTimersByTime(120);
+
+    expect(onScan).toHaveBeenLastCalledWith('SYN-LOT-0506');
+  });
+});

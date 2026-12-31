@@ -19,9 +19,18 @@ const DEFAULT_QUIET_MS = 100;
 
 const DEFAULT_SESSION_BREAK_MS = 1000;
 
+const TERMINATED_QUIET_MS = 1000;
+const TERMINATED_KEY = 'scanner-sends-enter';
+
 const MIN_BURST_EVENTS = 3;
 
 const BULK_INPUT_TYPES = new Set(['insertFromPaste', 'insertFromDrop']);
+
+const sendsEnter = (): boolean => localStorage.getItem(TERMINATED_KEY) === 'true';
+
+const rememberEnter = () => {
+  if (!sendsEnter()) localStorage.setItem(TERMINATED_KEY, 'true');
+};
 
 export const createKeyboardWedgeScanner = (timing: ScannerTiming = {}): ScannerAdapter => {
   const burstAvgGapMs = timing.burstAvgGapMs ?? DEFAULT_BURST_AVG_GAP_MS;
@@ -42,6 +51,7 @@ export const createKeyboardWedgeScanner = (timing: ScannerTiming = {}): ScannerA
       let previousLength = field.value.length;
       let quietTimer: ReturnType<typeof setTimeout> | undefined;
       let sessionPrefix = '';
+      let quietSubmitAt = Number.NEGATIVE_INFINITY;
 
       const startSession = () => {
         firstInputAt = 0;
@@ -98,6 +108,8 @@ export const createKeyboardWedgeScanner = (timing: ScannerTiming = {}): ScannerA
         }
 
         event.preventDefault();
+        if (looksLikeScan() || performance.now() - quietSubmitAt < TERMINATED_QUIET_MS)
+          rememberEnter();
         submit();
       };
 
@@ -129,11 +141,15 @@ export const createKeyboardWedgeScanner = (timing: ScannerTiming = {}): ScannerA
 
         lastInputAt = now;
         clearTimeout(quietTimer);
-        quietTimer = setTimeout(() => {
-          if (looksLikeScan()) {
-            submit();
-          }
-        }, quietMs);
+        quietTimer = setTimeout(
+          () => {
+            if (looksLikeScan()) {
+              quietSubmitAt = performance.now();
+              submit();
+            }
+          },
+          sendsEnter() ? Math.max(quietMs, TERMINATED_QUIET_MS) : quietMs,
+        );
       };
 
       field.addEventListener('keydown', handleKeyDown);

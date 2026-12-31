@@ -49,10 +49,10 @@ export const zonesOf = (rows: readonly ItemRow[], placeOf: PlaceName): Zone[] =>
 export const needsZones = (rows: readonly ItemRow[], zones: readonly Zone[]): boolean =>
   rows.length > MIN_ROWS && zones.length > 1;
 
-export const busiestZonesOf = (zones: readonly Zone[]): Zone[] =>
+export const busiestZonesOf = (zones: readonly Zone[], others: ReadonlySet<string>): Zone[] =>
   zones
     .filter((zone) => zone.left > 0)
-    .sort((a, b) => b.left - a.left)
+    .sort((a, b) => Number(others.has(a.name)) - Number(others.has(b.name)) || b.left - a.left)
     .slice(0, HELP_ZONES);
 
 interface MyZones {
