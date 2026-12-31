@@ -174,11 +174,18 @@ export const ProductLotSplitConfirmScreen = () => {
   return (
     <div className="split-confirm">
       <div className="split-confirm__body">
-        <ScanZone field={scanField} label={t.scan.label} prompt={t.scan.hint} />
-        <div role="status" className="split-confirm__status">
-          {find.isPending ? <p>{t.scan.looking(find.variables)}</p> : null}
-          {confirm.isPending ? <p>{t.scan.confirming}</p> : null}
-        </div>
+        <ScanZone
+          field={scanField}
+          label={t.scan.label}
+          prompt={t.scan.hint}
+          checking={
+            find.isPending
+              ? t.scan.looking(find.variables)
+              : confirm.isPending
+                ? t.scan.confirming
+                : null
+          }
+        />
         {split === null && notice === null ? null : (
           <WorkCard
             label={t.pair.label}

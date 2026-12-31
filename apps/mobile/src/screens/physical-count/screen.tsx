@@ -773,6 +773,7 @@ export const PhysicalCountScreen = () => {
         label={at === null ? t.location.scanLabel : t.scan.label}
         prompt={at === null ? t.location.scanPlaceholder : t.scan.prompt}
         error={notice?.kind === 'scan-error' ? notice.text : undefined}
+        checking={looking ? t.location.loading : null}
       />
       <WorkResult result={workResult} />
       <div className="task-header-wrap">
@@ -831,8 +832,7 @@ export const PhysicalCountScreen = () => {
               {t.location.countSystemPlace(placeNameOf(place))}
             </Button>
           ))}
-      {looking ||
-      (at !== null && planned.isPending) ||
+      {(at !== null && planned.isPending) ||
       (at === null && whole !== null && remaining.isPending) ? (
         <ListLoading label={t.location.loading} />
       ) : null}

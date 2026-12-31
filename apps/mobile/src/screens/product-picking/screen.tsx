@@ -14,6 +14,7 @@ import { EmptyList, RefreshBar } from '../../patterns/empty-list';
 import { ListLoading } from '../../patterns/list-loading';
 import { signal } from '../../patterns/scan-feedback';
 import { useScanQueue } from '../../patterns/scan-queue';
+import { Steady } from '../../patterns/steady';
 import { ScanZone } from '../../patterns/scan-zone';
 import { uomLabelOf, useCustomerNames, useItemLabels, useUomCodes } from '../../patterns/masters';
 import { useOnlineStatus } from '../../patterns/online-status';
@@ -693,28 +694,33 @@ export const ProductPickingScreen = () => {
   const warnedLine = notice?.kind === 'duplicate' ? notice.line : isOver ? pickedLine : null;
   const currentLine = notice === null ? nextLine : isOver ? null : pickedLine;
   const pendingText = pick.isPending
-    ? { title: t.scan.sending, lotNo: pick.variables.lotNo }
+    ? t.scan.sending
     : confirmSplit.isPending
-      ? { title: splitText.scan.confirming, lotNo: null }
+      ? splitText.scan.confirming
       : null;
 
   return (
     <div className={finished ? 'picking with-bottom-action-bar' : 'picking'}>
-      <ScanZone field={scanField} label={t.scan.label} prompt={t.scan.prompt} />
+      <ScanZone
+        field={scanField}
+        label={t.scan.label}
+        prompt={t.scan.prompt}
+        checking={pendingText}
+      />
 
       {requests.isError ? <AlertBanner variant="error" title={t.requests.loadFailed} /> : null}
 
-      <PickCard
-        pending={pendingText}
-        notice={notice}
-        nextLine={nextLine}
-        closing={closing}
-        itemOf={itemOf}
-        placesOf={placesOf}
-        uomOf={uomOf}
-        onRetry={queuePick}
-      />
-
+      <Steady holds={pendingText !== null}>
+        <PickCard
+          notice={notice}
+          nextLine={nextLine}
+          closing={closing}
+          itemOf={itemOf}
+          placesOf={placesOf}
+          uomOf={uomOf}
+          onRetry={queuePick}
+        />
+      </Steady>
       <LineTally
         lines={lines}
         managed={managed}

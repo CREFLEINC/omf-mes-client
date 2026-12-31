@@ -24,7 +24,3 @@
 .split-confirm p {
   margin: 0;
 }
-
-.split-confirm__status:empty {
-  display: none;
-}

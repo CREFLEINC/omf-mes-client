@@ -1,20 +1,10 @@
-import {
-  AlertBanner,
-  Chip,
-  Dialog,
-  Icon,
-  Radio,
-  RadioGroup,
-  Select,
-  TextField,
-} from '@crefle/web-ui';
+import { AlertBanner, Chip, Icon, Radio, RadioGroup, Select, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 
 import { useAdvanceTo } from '../../patterns/advance-to';
-import { Button } from '../../patterns/button';
-import '../../patterns/confirm-dialog.css';
+import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { Card } from '../../patterns/card';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { useBackStep } from '../../patterns/back-step';
@@ -418,40 +408,18 @@ export const InboundVarianceScreen = () => {
         </>
       )}
 
-      <Dialog
+      <ConfirmDialog
         open={asking}
-        onClose={() => {
+        title={t.confirm.title}
+        cancelLabel={t.confirm.cancel}
+        proceedLabel={t.confirm.proceed}
+        onCancel={() => {
           setAsking(false);
         }}
-        title={t.confirm.title}
-        size="sm"
-        className="confirm-dialog"
-        closeOnBackdropClick={false}
-        footer={
-          <>
-            <Button
-              variant="outlined"
-              size="lg"
-              className="confirm-dialog__action"
-              onClick={() => {
-                setAsking(false);
-              }}
-            >
-              {t.confirm.cancel}
-            </Button>
-            <Button
-              variant="filled"
-              size="lg"
-              className="confirm-dialog__action"
-              onClick={() => void submit()}
-            >
-              {t.confirm.proceed}
-            </Button>
-          </>
-        }
+        onProceed={() => void submit()}
       >
         {t.confirm.body}
-      </Dialog>
+      </ConfirmDialog>
 
       {!padOpen ? null : (
         <DockedNumberPad

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { playErrorTone } from '../../patterns/error-tone';
 import { useResetAfterSend } from '../../patterns/reset-after-send';
 import { signal } from '../../patterns/scan-feedback';
+import { Steady } from '../../patterns/steady';
 import { ScanZone } from '../../patterns/scan-zone';
 
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
@@ -170,7 +171,10 @@ export const StockTransferScreen = () => {
   const lotMissing = scannedLot !== null && foundLot.data === null;
   const scannedPlace = useLocationByCodeAnywhere(lotMissing ? scannedLot : null);
   const placeNames = useLocationNames(inside ? lines.map((line) => line.fromLocationId) : []);
-  const itemLabels = useItemLabels(lines.map((line) => line.itemId));
+  const itemLabels = useItemLabels([
+    ...lines.map((line) => line.itemId),
+    ...(foundLot.data ? [foundLot.data.itemId] : []),
+  ]);
 
   const toWarehouse = (warehouses.data ?? []).find((each) => each.warehouseId === toWarehouseId);
   const shipLocation = shipTargetOf(toZones.data ?? []);
@@ -679,7 +683,7 @@ export const StockTransferScreen = () => {
   const checkingScan =
     scannedLot !== null &&
     (foundLot.isPending ||
-      (foundLot.data && arrivalsLoading) ||
+      (foundLot.data && (arrivalsLoading || !balances.isError)) ||
       (lotMissing && scannedPlace.isPending));
   const closeNotice = (onClick: () => void) => (
     <IconButton icon="close" size="md" aria-label={t.scan.close} onClick={onClick} />
@@ -971,7 +975,9 @@ export const StockTransferScreen = () => {
         prompt={t.scan.prompt}
         checking={checkingScan ? t.scan.checking : null}
       />
-      {card === null ? null : <div className="stock-transfer__card">{card}</div>}
+      <Steady holds={checkingScan}>
+        {card === null ? null : <div className="stock-transfer__card">{card}</div>}
+      </Steady>
       <WorkResult result={workResult} />
       {saveFailed ? (
         <AlertBanner

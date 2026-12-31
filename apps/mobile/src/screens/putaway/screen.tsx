@@ -584,7 +584,12 @@ export const PutawayScreen = () => {
       ) : task === null ? (
         <section className="putaway__section">
           {workerId.data === null || workerId.data === undefined ? null : (
-            <ScanZone field={listLotField} label={t.lotScan.label} prompt={d.lotScanPrompt} />
+            <ScanZone
+              field={listLotField}
+              label={t.lotScan.label}
+              prompt={d.lotScanPrompt}
+              checking={lookup?.kind === 'finding' ? d.finding : null}
+            />
           )}
           {workerId.isPending && worker !== null ? <ListLoading label={t.worker.loading} /> : null}
           {workerId.isError ? (
@@ -646,7 +651,6 @@ export const PutawayScreen = () => {
               )}
             </AlertBanner>
           )}
-          {lookup?.kind === 'finding' ? <p role="status">{d.finding}</p> : null}
           {lookup?.kind === 'failed' ? (
             <AlertBanner variant="error" title={d.findFailed} {...dismissLookup}>
               <span className="putaway__verdict-line putaway__scanned">{lookup.code}</span>
@@ -979,7 +983,6 @@ export const PutawayScreen = () => {
                 </span>
                 {t.lot.legend}
               </h2>
-              {lotNo.isPending ? <p role="status">{t.lot.loading}</p> : null}
               {lotNo.isError ? (
                 <FailureBanner variant="error" title={failureText(lotNo.error, t.lot.loadFailed)} />
               ) : null}
@@ -989,6 +992,7 @@ export const PutawayScreen = () => {
                   field={lotField}
                   label={required(t.lot.scanLabel)}
                   prompt={t.lot.scanPlaceholder}
+                  checking={lotNo.isPending ? t.lot.loading : null}
                 />
               )}
 

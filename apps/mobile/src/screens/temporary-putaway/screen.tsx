@@ -103,6 +103,7 @@ const TemporaryTaskMode = () => {
   };
 
   const [scanSeq, setScanSeq] = useState(0);
+  const [sending, setSending] = useState(false);
   const [listOpen, setListOpen] = useState(false);
 
   const scanField = useScanField({
@@ -170,6 +171,7 @@ const TemporaryTaskMode = () => {
     }
 
     inFlight.current = true;
+    setSending(true);
     setSaveFailed(false);
 
     const entry = toOutboxDraft(task, draft, location, new Date(), worker.workerNo);
@@ -200,6 +202,7 @@ const TemporaryTaskMode = () => {
       setOutcome(result === null || result.remaining.some(mine) ? 'queued' : 'sent');
     } finally {
       inFlight.current = false;
+      setSending(false);
     }
   };
 
@@ -244,6 +247,7 @@ const TemporaryTaskMode = () => {
             ? t.location.notFound(scanned)
             : undefined
         }
+        checking={scanned !== null && byCode.isPending ? t.location.loading : null}
         tools={
           locations.data === undefined || listOpen ? undefined : (
             <IconButton
@@ -289,7 +293,7 @@ const TemporaryTaskMode = () => {
             : t.task.alreadyAt(placeOf(known.actualLocationId))}
         </AlertBanner>
       ) : null}
-      {queuedCount > 0 ? (
+      {queuedCount > 0 && !sending ? (
         <AlertBanner variant="warning" title={t.task.queued}>
           {t.task.queuedWhy}
         </AlertBanner>
@@ -297,7 +301,6 @@ const TemporaryTaskMode = () => {
 
       <section className="temporary__section">
         <h2 className="temporary__hidden">{t.location.legend}</h2>
-        {scanned !== null && byCode.isPending ? <p role="status">{t.location.loading}</p> : null}
         {byCode.isError ? (
           <FailureBanner variant="error" title={failureText(byCode.error, t.location.loadFailed)} />
         ) : null}

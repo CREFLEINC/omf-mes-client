@@ -386,7 +386,7 @@ describe('기기 등록 해제', () => {
     expect(bodies).toHaveLength(1);
     expect(bodies[0]?.querySelector('.device-unregister__notice')).not.toBeNull();
 
-    expect(dialog.querySelector('header .device-unregister__title')).not.toBeNull();
+    expect(dialog.querySelector('header')?.textContent).toContain('기기 등록을 해제');
     expect(dialog.querySelectorAll('.device-unregister__actions > button')).toHaveLength(2);
   });
 

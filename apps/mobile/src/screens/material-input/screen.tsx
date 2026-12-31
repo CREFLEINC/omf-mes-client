@@ -558,8 +558,8 @@ export const MaterialInputScreen = () => {
         field={scanField}
         label={moldLine === null || moldLine.done ? t.order.scan : t.order.scanWithMold}
         prompt={t.order.scanSub}
+        checking={checking ? t.order.checking : null}
       />
-      {checking ? <p role="status">{t.order.checking}</p> : null}
 
       {cardTarget === null ? (
         banner === null ? null : (

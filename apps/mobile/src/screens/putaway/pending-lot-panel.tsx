@@ -19,6 +19,7 @@ import { LotUnit, useLotUnits } from '../../patterns/lot-unit';
 import { useItem } from '../../patterns/masters';
 import { useOutbox } from '../../patterns/outbox';
 import { ApiRequestError } from '../../patterns/request';
+import { Steady } from '../../patterns/steady';
 import { ScanZone } from '../../patterns/scan-zone';
 import { WorkCard, type WorkStatus } from '../../patterns/work-card';
 import { useScanField } from '../../patterns/use-scan-field';
@@ -522,53 +523,56 @@ export const PendingLotPanel = ({
         field={locationField}
         label={required(t.location.scanLabel)}
         prompt={t.location.scanPlaceholder}
+        checking={check?.kind === 'checking' ? d.checking : null}
       />
       <div className="putaway__task-wrap">
-        <WorkCard
-          label={lot.itemCode}
-          status={cardStatus}
-          action={
-            cardStatus.tone === 'idle' ? (
-              <IconButton
-                icon="more_vert"
-                size="md"
-                aria-label={d.more}
-                onClick={() => {
-                  setMenuOpen((open) => !open);
-                }}
-              />
-            ) : (
-              <IconButton icon="close" size="md" aria-label={t.result.close} onClick={rescan} />
-            )
-          }
-          item={null}
-        >
-          <dl className="putaway-facts">
-            {verdict?.locationId === undefined ? null : (
-              <>
-                <dt>{d.facts.location}</dt>
-                <dd>{placeNameOf(verdict)}</dd>
-              </>
-            )}
-            <dt>{d.facts.itemCode}</dt>
-            <dd>{lot.itemCode}</dd>
-            <dt>{d.facts.itemName}</dt>
-            <dd>{lot.itemName}</dd>
-            <dt>{d.facts.lotNo}</dt>
-            <dd data-full-lot={lot.lotNo} className="putaway-facts__lot">
-              {lot.lotNo}
-              {many ? (
-                <span className="putaway-facts__more">{d.andMore(lots.length - 1)}</span>
-              ) : null}
-            </dd>
-          </dl>
-          <p className="work-card__total">
-            <strong>{qty}</strong>
-          </p>
-          {check?.kind === 'notice' && check.putAway !== undefined ? (
-            <PutAwayPlace putAway={check.putAway} />
-          ) : null}
-        </WorkCard>
+        <Steady holds={check?.kind === 'checking'}>
+          <WorkCard
+            label={lot.itemCode}
+            status={cardStatus}
+            action={
+              cardStatus.tone === 'idle' ? (
+                <IconButton
+                  icon="more_vert"
+                  size="md"
+                  aria-label={d.more}
+                  onClick={() => {
+                    setMenuOpen((open) => !open);
+                  }}
+                />
+              ) : (
+                <IconButton icon="close" size="md" aria-label={t.result.close} onClick={rescan} />
+              )
+            }
+            item={null}
+          >
+            <dl className="putaway-facts">
+              {verdict?.locationId === undefined ? null : (
+                <>
+                  <dt>{d.facts.location}</dt>
+                  <dd>{placeNameOf(verdict)}</dd>
+                </>
+              )}
+              <dt>{d.facts.itemCode}</dt>
+              <dd>{lot.itemCode}</dd>
+              <dt>{d.facts.itemName}</dt>
+              <dd>{lot.itemName}</dd>
+              <dt>{d.facts.lotNo}</dt>
+              <dd data-full-lot={lot.lotNo} className="putaway-facts__lot">
+                {lot.lotNo}
+                {many ? (
+                  <span className="putaway-facts__more">{d.andMore(lots.length - 1)}</span>
+                ) : null}
+              </dd>
+            </dl>
+            <p className="work-card__total">
+              <strong>{qty}</strong>
+            </p>
+            {check?.kind === 'notice' && check.putAway !== undefined ? (
+              <PutAwayPlace putAway={check.putAway} />
+            ) : null}
+          </WorkCard>
+        </Steady>
         {menuOpen ? (
           <LotMenu
             label={d.more}
@@ -596,7 +600,6 @@ export const PendingLotPanel = ({
       </div>
 
       <section className="putaway__section" aria-label={t.location.legend}>
-        {check?.kind === 'checking' ? <p role="status">{d.checking}</p> : null}
         {check?.kind === 'failed' ? (
           <FailureBanner
             variant="error"

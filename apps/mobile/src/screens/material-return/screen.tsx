@@ -416,8 +416,8 @@ export const MaterialReturnScreen = () => {
             label={t.pda.scan}
             prompt={t.pda.scanSub}
             error={lotError ?? undefined}
+            checking={lookup.isPending ? t.pop.looking : null}
           />
-          {lookup.isPending ? <p role="status">{t.pop.looking}</p> : null}
           <WorkResult result={workResult} />
           <WaitingReturnList
             isQueued={(workOrderId, lotId) => isReturnQueued(queuedReturns, workOrderId, lotId)}
@@ -455,8 +455,8 @@ export const MaterialReturnScreen = () => {
                 label={t.pda.location}
                 prompt={t.pda.locationSub}
                 error={locationErrorText ?? undefined}
+                checking={location?.kind === 'checking' ? t.pda.sending : null}
               />
-              {location?.kind === 'checking' ? <p role="status">{t.pda.sending}</p> : null}
             </>
           )}
           {sendErrorBanner}

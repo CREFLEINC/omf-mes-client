@@ -238,7 +238,6 @@ export const RepairRoundtripScreen = () => {
 
   const scannedCard = (
     <>
-      {lot.isPending && scanned !== null ? <p role="status">{t.scan.loading}</p> : null}
       {lot.isError ? (
         <FailureBanner variant="error" title={failureText(lot.error, t.scan.loadFailed)} />
       ) : null}
@@ -266,7 +265,6 @@ export const RepairRoundtripScreen = () => {
       {scopedOpen.isError ? (
         <FailureBanner variant="error" title={failureText(scopedOpen.error, t.open.loadFailed)} />
       ) : null}
-      {defects.isPending && lotId !== null ? <p role="status">{t.defect.loading}</p> : null}
       {defects.isError ? (
         <FailureBanner variant="error" title={failureText(defects.error, t.defect.loadFailed)} />
       ) : null}
@@ -491,16 +489,27 @@ export const RepairRoundtripScreen = () => {
       {online ? null : <AlertBanner variant="warning" title={t.offline.duringWork} />}
       {done === null ? null : <AlertBanner variant="success" title={done} />}
 
-      <ScanZone field={scanField} label={required(t.scan.label)} prompt={t.scan.placeholder} />
+      <ScanZone
+        field={scanField}
+        label={required(t.scan.label)}
+        prompt={t.scan.placeholder}
+        checking={
+          (scanned !== null && lot.isPending) || (lotId !== null && scopedOpen.isPending)
+            ? t.scan.loading
+            : lotId !== null && !returnsNow && defects.isPending
+              ? t.defect.loading
+              : null
+        }
+      />
 
       {scannedCard}
-      {lotId === null ? null : scopedOpen.isPending ? (
-        <p role="status">{t.scan.loading}</p>
-      ) : returnsNow ? (
-        returnPanel
-      ) : (
-        dispatchPanel
-      )}
+      {lotId === null
+        ? null
+        : scopedOpen.isPending
+          ? null
+          : returnsNow
+            ? returnPanel
+            : dispatchPanel}
 
       <section className="repair__section">
         <h2>{t.open.legend(allOpen.data?.length ?? 0)}</h2>
