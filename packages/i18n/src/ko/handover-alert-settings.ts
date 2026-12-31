@@ -63,15 +63,15 @@ export const handoverAlertSettings = {
     },
     IQC_INSPECTION_REJECTED: {
       when: 'IQC 판정이 불합격으로 확정되면 알립니다. 불합격 LOT 1건마다 한 번 발송합니다.',
-      where: '모바일 PDA › 창고 › 적치 (PDA 적치로 불량창고에 입고)',
+      where: '모바일 PDA › 창고 › 자재 적치 (PDA 적치로 불량창고에 입고)',
     },
     PUTAWAY_PENDING: {
       when: 'IQC 판정 확정 또는 검사 불필요 입하 마감으로 적치할 LOT이 생기면 알립니다. 입하 1건마다 한 번 발송하며, 알림에 LOT 수가 표시됩니다.',
-      where: '모바일 PDA › 창고 › 적치',
+      where: '모바일 PDA › 창고 › 자재 적치',
     },
     PUTAWAY_REQUESTED: {
       when: '입고 처리로 적치 요청이 생성되면 알립니다. 입고 1건마다 한 번 발송하며, 알림에 적치 요청 수가 표시됩니다.',
-      where: '모바일 PDA › 창고 › 적치',
+      where: '모바일 PDA › 창고 › 자재 적치',
     },
     MATERIAL_PICKING_REQUESTED: {
       when: '출고 요청이 배포되어 피킹 요청이 생성되면 알립니다(출고 작업일 00:00 또는 즉시). 피킹 요청마다 발송합니다.',

@@ -1,5 +1,5 @@
 export const inboundReceipt = {
-  title: '입하',
+  title: '자재 입하',
   scan: {
     label: '박스 라벨',
     prompt: '박스 라벨을 스캔해 주세요',

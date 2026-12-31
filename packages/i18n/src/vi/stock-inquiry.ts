@@ -15,7 +15,7 @@ export const stockInquiry: Translated<typeof ko.stockInquiry> = {
   noWarehouse:
     'Thiết bị chưa được gán kho. Hãy gán kho tại mục quản lý thiết bị trên web quản trị.',
   noWarehouseHint: 'Quét nhãn LOT hoặc nhãn vị trí để tra cứu tồn kho.',
-  warehouseLoading: 'Đang xác nhận kho của thiết bị này',
+  warehouseLoading: 'Đang xác nhận kho của thiết bị',
   items: {
     legend: 'Mặt hàng tồn kho',
     loading: 'Đang tải tồn kho',
@@ -29,7 +29,7 @@ export const stockInquiry: Translated<typeof ko.stockInquiry> = {
       location: 'Vị trí',
       qty: 'Tồn kho',
     },
-    inTransit: (qty: string) => `Đang chuyển ${qty}`,
+    inTransit: (qty: string) => `Chuyển ${qty}`,
     total: (qty: string) => `Tổng ${qty}`,
     noPlace: '—',
     open: (label: string) => `Xem LOT của ${label}`,
@@ -40,7 +40,7 @@ export const stockInquiry: Translated<typeof ko.stockInquiry> = {
     sameItem: 'LOT cùng mặt hàng trong kho này',
     loading: 'Đang tải LOT',
     loadFailed: 'Không xác nhận được LOT. Hãy kiểm tra kết nối.',
-    none: 'Kho này không có tồn kho của mặt hàng này',
+    none: 'Kho này không có mặt hàng này',
     columns: {
       no: 'No',
       lot: 'LOT',
@@ -98,7 +98,7 @@ export const stockInquiry: Translated<typeof ko.stockInquiry> = {
     hold: {
       title: 'Đang tạm giữ',
       checking: 'Đang kiểm tra tình trạng tạm giữ',
-      unconfirmed: 'Không kiểm tra được tình trạng tạm giữ',
+      unconfirmed: 'Chưa xác nhận được tạm giữ',
       unconfirmedDescription: 'Có thể đang bị giữ, hãy kiểm tra sau khi có kết nối rồi mới chuyển.',
       unconfirmedCaution: 'Có thể đang bị giữ, hãy kiểm tra rồi mới chuyển.',
       wholeLot: 'Tạm giữ toàn bộ',
@@ -114,7 +114,7 @@ export const stockInquiry: Translated<typeof ko.stockInquiry> = {
       retry: 'Thử lại',
     },
     offline: {
-      title: 'Ngoại tuyến nên không tra cứu được',
+      title: 'Ngoại tuyến, không tra cứu được',
       description: 'Không có dữ liệu lưu sẵn. Hãy thử lại khi có kết nối.',
       retry: 'Thử lại',
     },

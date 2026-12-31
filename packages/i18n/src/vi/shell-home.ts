@@ -41,7 +41,7 @@ export const shellHome: Translated<typeof ko.shellHome> = {
       saveAnyway: 'Vẫn lưu',
       checking: 'Đang thử kết nối đến địa chỉ này.',
       invalid: 'Không đọc được địa chỉ',
-      unreachable: 'Không kết nối được đến địa chỉ này',
+      unreachable: 'Không kết nối được địa chỉ này',
       restore: (address: string) => `Trở về địa chỉ ban đầu (${address})`,
     },
   },

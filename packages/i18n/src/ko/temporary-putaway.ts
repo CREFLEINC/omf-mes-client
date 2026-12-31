@@ -3,8 +3,8 @@ export const temporaryPutaway = {
   record: '임시 적치',
   noTask: {
     title: '적치 요청을 먼저 선택해 주세요',
-    description: '적치 화면에서 요청을 선택한 뒤 이동해 주세요.',
-    action: '적치 화면으로',
+    description: '자재 적치 화면에서 요청을 선택한 뒤 이동해 주세요.',
+    action: '자재 적치 화면으로',
   },
   task: {
     legend: '대상 요청',
@@ -59,7 +59,7 @@ export const temporaryPutaway = {
     description: '기록되지 않았습니다. 다시 시도해 주세요.',
   },
   noWorker: '사번을 먼저 확인해 주세요',
-  done: '적치 화면으로',
+  done: '자재 적치 화면으로',
   lot: {
     open: '임시 적치',
     warehouseLegend: '창고',

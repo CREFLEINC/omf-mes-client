@@ -16,12 +16,12 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
   issue: {
     workOrder: (no: string) => `W/O ${no}`,
     workOrderReceipt: 'Nhận vật tư theo W/O',
-    scanLabel: 'Nhãn vật tư hoặc số phiếu xuất kho',
+    scanLabel: 'Nhãn vật tư hoặc số phiếu xuất',
     scanPlaceholder: 'Hãy quét nhãn vật tư',
     loading: 'Đang tải phiếu xuất kho',
     notFound: (code: string) => `Không tìm thấy vật tư hay phiếu xuất kho nào khớp với ${code}`,
     splitFrom: (source: string) => `Lấy từ ${source}`,
-    noneTitle: 'LOT này không có trong danh sách cần nhận',
+    noneTitle: 'LOT ngoài danh sách cần nhận',
     noneDescription: 'Vật tư này đã nhận rồi hoặc chưa xuất kho.',
     pick: {
       title: (count: number) => `Có ${String(count)} phiếu xuất kho để nhận bằng LOT này`,
@@ -47,13 +47,13 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     destinationOffline: 'Không xác nhận được vị trí đến. Hãy kiểm tra kết nối.',
     destinationUnknown:
       'Không xác nhận được vị trí đến. Không phải do kết nối, hãy báo người phụ trách.',
-    empty: 'Phiếu xuất kho này không có dòng nào',
+    empty: 'Phiếu xuất này không có dòng nào',
   },
   waiting: {
     title: 'Vật tư cần nhận',
     loading: 'Đang tải vật tư cần nhận',
     loadFailed: 'Không xác nhận được vật tư cần nhận. Hãy kiểm tra kết nối.',
-    none: 'Không có vật tư nào cần nhận về kho này',
+    none: 'Không có vật tư cần nhận',
     columns: { no: 'No', item: 'Mặt hàng', lots: 'LOT', issuedAt: 'Xuất' },
     moreItems: (count: number) => `+${String(count)} mã`,
     lotCount: (count: number) => `${String(count)}`,
@@ -67,7 +67,7 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     description: 'Đừng nhận hàng, hãy bóc nhãn gộp và bỏ đi. Hãy quét nhãn của lần xuất mới.',
   },
   already: {
-    title: 'Phiếu xuất kho này đã được nhập kho',
+    title: 'Phiếu xuất này đã nhập kho',
     description: 'Mỗi phiếu xuất kho chỉ nhận một lần. Không nhận lại được.',
   },
   nothingLeft: {
@@ -94,7 +94,7 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     openItem: (item: string) => `Xem số lượng nhận của ${item}`,
     now: (qty: string) => `Lần này ${qty}`,
     confirmed: (itemCode: string) => `Đã xác nhận ${itemCode}`,
-    other: 'Vật tư này không thuộc phiếu xuất này',
+    other: 'Vật tư không thuộc phiếu này',
     short: (qty: string) => `Thiếu ${qty}`,
     again: (itemCode: string) => `${itemCode} đã được xác nhận`,
   },
@@ -133,9 +133,9 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     },
     reasonLabel: (item: string) => `Lý do chênh lệch của ${item}`,
     reasonPlaceholder: 'Hãy chọn lý do',
-    reasonRequired: 'Mặt hàng bị thiếu thì phải chọn lý do',
+    reasonRequired: 'Hàng thiếu phải chọn lý do',
     blank: (items: string) => `Hãy ghi số lượng nhận của ${items}. Nếu không nhận được thì ghi 0.`,
-    overIssuedTitle: 'Không nhận được nhiều hơn số lượng xuất kho',
+    overIssuedTitle: 'Không nhận quá số lượng xuất',
     overRemainingTitle: 'Không nhận được nhiều hơn số lượng chưa nhận',
     nothingReceived: 'Số lượng nhận đều bằng 0. Hãy ghi số lượng của mặt hàng đã nhận.',
     overIssuedGuide:
@@ -153,7 +153,7 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     proceed: 'Xác nhận nhập kho như vậy',
   },
   noWorker: 'Hãy xác nhận mã nhân viên trước',
-  noLine: 'Hãy ghi số lượng của mặt hàng đã nhận',
+  noLine: 'Hãy ghi số lượng đã nhận',
   saveFailed: {
     title: 'Không lưu được việc nhập kho',
     description: 'Chưa được ghi nhận. Hãy thử lại.',

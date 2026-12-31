@@ -36,7 +36,7 @@ export const putawayHistory: Translated<typeof ko.putawayHistory> = {
   loadFailed: 'Không tải được lịch sử cất hàng. Hãy kiểm tra kết nối.',
   more: (loaded: number, total: number) => `Xem thêm (${String(loaded)} / ${String(total)})`,
   empty: {
-    title: 'Không có bản ghi cất hàng trong ngày này',
+    title: 'Ngày này không có lịch sử cất',
   },
   queued: {
     title: (count: number) => `${String(count)} bản ghi chờ gửi sẽ hiện ở đây sau khi gửi xong`,

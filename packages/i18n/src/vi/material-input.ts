@@ -32,16 +32,16 @@ export const materialInput: Translated<typeof ko.materialInput> = {
 
   order: {
     scan: 'Vui lòng quét nhãn vật tư',
-    scanWithMold: 'Vui lòng quét nhãn vật tư hoặc khuôn',
-    scanSub: 'Quét xong sẽ đăng ký đưa vào ngay',
+    scanWithMold: 'Hãy quét nhãn vật tư hoặc khuôn',
+    scanSub: 'Quét xong là đưa vào ngay',
     loading: 'Đang tải tình hình đưa vật tư vào.',
     loadFailed: 'Không tải được tình hình đưa vật tư vào.',
     checking: 'Đang kiểm tra LOT.',
     notStartedTitle: 'W/O chưa bắt đầu công việc',
     notStartedBody: 'Vui lòng bắt đầu công việc trên POP rồi đưa vật tư vào',
-    offlineTitle: 'Mất kết nối nên không thể đưa vật tư vào',
+    offlineTitle: 'Mất kết nối, không đưa vào được',
     offlineBody: 'Vui lòng quét lại khi có kết nối',
-    needWorker: 'Vui lòng xác nhận mã nhân viên rồi đưa vật tư vào',
+    needWorker: 'Hãy xác nhận mã nhân viên trước',
   },
 
   table: {
@@ -63,7 +63,7 @@ export const materialInput: Translated<typeof ko.materialInput> = {
     mounted: 'Đã lắp',
     confirmed: (mold: string) => `Đã xác nhận lắp khuôn ${mold}`,
     other: 'Khuôn khác với kế hoạch',
-    failed: 'Không xác nhận được việc lắp khuôn',
+    failed: 'Chưa xác nhận được lắp khuôn',
     planned: (mold: string) => `Khuôn kế hoạch ${mold}`,
     scanned: (mold: string) => `Khuôn đã quét ${mold}`,
     shotCountExceeded: 'Khuôn đã vượt số nhát dập đảm bảo. Vui lòng xem xét thay khuôn',

@@ -65,7 +65,7 @@ describe('모바일 라우트', () => {
   it('US2-8 · Q16 /wip-handover 주소는 홈으로 넘긴다', async () => {
     renderAt('/wip-handover');
 
-    expect(await screen.findByRole('link', { name: '입하' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: '자재 입하' })).toBeInTheDocument();
   });
 
   it('전송 실패한 기록 화면이 선다', async () => {
@@ -77,7 +77,7 @@ describe('모바일 라우트', () => {
   it('홈에 긴급 IQC 생략 요청 · 입하 오류 등록 · 재생재 등록이 없다', async () => {
     renderAt('/screens');
 
-    expect(await screen.findByRole('link', { name: '입하' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: '자재 입하' })).toBeInTheDocument();
     for (const name of ['긴급 IQC 생략 요청', '입하 오류 등록', '재생재 등록']) {
       expect(screen.queryByRole('link', { name })).not.toBeInTheDocument();
     }
