@@ -84,19 +84,24 @@ const kindNameOf = (label: PrintLabel) =>
     t.rowKinds.split
   );
 
-const outputOf = (label: PrintLabel) => {
-  const { issue: issued } = label;
+const isPrintFailed = ({ issue: issued }: PrintLabel): boolean =>
+  issued?.lastPrintOutcomeCode === PRINT_FAILED;
 
-  if (isGroupRow(label)) return issue.pc.states[label.state];
-
-  return issued === null ? (
-    issue.pc.unprinted
-  ) : issued.lastPrintOutcomeCode === PRINT_FAILED ? (
-    <span className="psi-bad">{issue.pc.failed}</span>
+const outputOf = (label: PrintLabel) =>
+  label.state === 'PRINTED' ? (
+    'Y'
+  ) : isPrintFailed(label) && !isGroupRow(label) ? (
+    <span className="psi-bad">N</span>
   ) : (
-    issue.pc.printedTimes(issued.issueCount)
+    'N'
   );
-};
+
+const outputTitleOf = (label: PrintLabel): string | null =>
+  label.issue === null || isGroupRow(label)
+    ? null
+    : isPrintFailed(label)
+      ? issue.pc.failed
+      : issue.pc.printedTimes(label.issue.issueCount);
 
 const DOCUMENT_HEADERS: Record<LabelKindChoice, string> = {
   all: t.documentNo,
@@ -184,8 +189,8 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
       },
     }),
     pcMidColumn('no', stock.columns.no, 44, (_label, index) => rowsBefore(page) + index + 1),
-    pcMidColumn('output', issue.pc.output, 66, outputOf),
     pcMidColumn('kind', t.kind, 82, kindNameOf),
+    pcQtyColumn('sheets', t.sheets, 62, (label) => t.sheetCount(labelKeysOf(label).length)),
     pcTextColumn('itemCode', stock.columns.itemCode, 116, (label) => label.item.itemCode),
     pcTextColumn('itemName', stock.columns.itemName, undefined, (label) => label.item.itemName),
     {
@@ -194,7 +199,6 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
       width: 110,
       render: (label) => <PcItemSpec spec={label.item.itemSpec} />,
     },
-    pcQtyColumn('sheets', t.sheets, 62, (label) => t.sheetCount(labelKeysOf(label).length)),
     {
       ...pcQtyColumn<PrintLabel>('qty', issue.pc.qty, 72, (label) => (
         <span className={label.isQtyChanged ? 'psi-warn' : undefined}>{formatQty(label.qty)}</span>
@@ -225,6 +229,7 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
       104,
       (label) => shortAt(labelTimeOf(label, isPrinted)),
     ),
+    { ...pcMidColumn('output', issue.pc.output, 50, outputOf), title: outputTitleOf },
     pcTextColumn('number', t.number, kind === 'bundle' || kind === 'cart' ? 90 : 340, numberOf),
     pcTextColumn('documentNo', DOCUMENT_HEADERS[kind], 150, (label) => orNone(label.documentNo)),
   ];

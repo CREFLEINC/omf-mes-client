@@ -216,13 +216,19 @@ describe('PC 모드 라벨 출력', () => {
 
   const boxOf = (lotNo: string) =>
     screen.findByRole('checkbox', { name: issue.table.choose(lotNo) });
-  it('창고와 위치를 나눠 보이고 위치는 별칭만, LOT 번호는 일시 뒤에 둔다', async () => {
+  it('창고와 위치를 나눠 보이고 위치는 별칭만, 인쇄 여부와 LOT 번호는 일시 뒤에 둔다', async () => {
     setup();
     await boxOf(DIRECT.lotNo);
     const names = screen.getAllByRole('columnheader').map((each) => each.textContent);
     const start = names.indexOf(t.warehouse);
 
-    expect(names.slice(start, start + 4)).toEqual([t.warehouse, t.location, `${t.at} ▼`, t.number]);
+    expect(names.slice(start, start + 5)).toEqual([
+      t.warehouse,
+      t.location,
+      `${t.at} ▼`,
+      issue.pc.output,
+      t.number,
+    ]);
     const cells = (await boxOf(DIRECT.lotNo)).closest('tr')?.cells;
     expect(cells?.[start]).toHaveTextContent(/^WH-SYN$/u);
     expect(cells?.[start + 1]).toHaveTextContent(/^A-01$/u);
