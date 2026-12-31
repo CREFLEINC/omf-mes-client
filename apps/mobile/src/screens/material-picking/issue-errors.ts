@@ -33,6 +33,15 @@ export const isUnpickedByOther = (error: ApiError): boolean =>
   error.errors.length > 0 &&
   error.errors.every((item) => item.code === 'INVALID' && /^lotIds\[\d+\]$/.test(item.field ?? ''));
 
+const PICK_PATH = /\/logistics\/picking-orders\/\d+(:pick-item|\/lines\/\d+:pick)$/;
+const UNPICK_PATH = /\/logistics\/picking-orders\/\d+\/lines\/\d+:unpick-lots$/;
+
+export const isUnpickPath = (path: string): boolean => UNPICK_PATH.test(path);
+
+export const isPickingHandledElsewhere = ({ path }: { path: string }, error: ApiError): boolean =>
+  (PICK_PATH.test(path) && isPickTakenByOther(error)) ||
+  (isUnpickPath(path) && isUnpickedByOther(error));
+
 export const reasonsOf = (error: ApiError): string[] => {
   if (error.kind === 'validation' || error.kind === 'stateLocked')
     return error.errors.map((item) => item.message).filter((text) => text !== '');

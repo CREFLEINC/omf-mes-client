@@ -34,7 +34,7 @@ import {
 } from './rejected';
 import { flushQueue, type FlushResult, type OutboxTransport } from './send';
 
-export type UnrecordedRule = (error: ApiError) => boolean;
+export type HandledElsewhereRule = (entry: OutboxEntry, error: ApiError) => boolean;
 
 export interface Outbox {
   loaded: boolean;
@@ -45,11 +45,13 @@ export interface Outbox {
   countPending: (label: string) => number;
   pendingOf: (label: string) => OutboxEntry[];
   pendingEntries: OutboxEntry[];
-  enqueue: (draft: OutboxDraft, isUnrecorded?: UnrecordedRule) => Promise<void>;
+  enqueue: (draft: OutboxDraft) => Promise<void>;
   flush: () => Promise<FlushResult | null>;
   isRejected: (idempotencyKey: string) => boolean;
   rejectionOf: (idempotencyKey: string) => ApiError | null;
   responseOf: (idempotencyKey: string) => unknown;
+  handledElsewhere: OutboxEntry[];
+  dismissHandledElsewhere: () => void;
   dismissRejected: (...ids: string[]) => Promise<void>;
   discardAll: () => Promise<void>;
 }
@@ -64,10 +66,11 @@ const RECENT_UNRECORDED = 20;
 
 export interface OutboxProviderProps {
   send: OutboxTransport;
+  isHandledElsewhere?: HandledElsewhereRule;
   children: ReactNode;
 }
 
-export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
+export const OutboxProvider = ({ send, isHandledElsewhere, children }: OutboxProviderProps) => {
   const [entries, setEntries] = useState<OutboxEntry[]>([]);
   const [rejected, setRejected] = useState<RejectedRecord[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -79,7 +82,8 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
 
   const rejectedRef = useRef<RejectedRecord[]>([]);
 
-  const unrecordedRules = useRef(new Map<string, UnrecordedRule>());
+  const [handledElsewhere, setHandledElsewhere] = useState<OutboxEntry[]>([]);
+  const firstTries = useRef(new Set<string>());
   const unrecorded = useRef<{ idempotencyKey: string; error: ApiError }[]>([]);
 
   const turn = useRef<Promise<unknown>>(Promise.resolve());
@@ -123,11 +127,10 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
   }, [inTurn]);
 
   const enqueue = useCallback(
-    async (draft: OutboxDraft, isUnrecorded?: UnrecordedRule) => {
+    async (draft: OutboxDraft) => {
       const warehouseId = workWarehouse.forNewWork();
       savingNow.current += 1;
-      if (isUnrecorded !== undefined)
-        unrecordedRules.current.set(draft.idempotencyKey, isUnrecorded);
+      firstTries.current.add(draft.idempotencyKey);
 
       try {
         await inTurn(async () => {
@@ -193,10 +196,13 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
         return error === undefined ? [] : [{ entry, error, cascaded: true }];
       });
       const quiet = result.rejected.filter(
-        ({ entry, error, cascaded }) =>
-          !cascaded && unrecordedRules.current.get(entry.idempotencyKey)?.(error) === true,
+        ({ entry, error, cascaded }) => !cascaded && isHandledElsewhere?.(entry, error) === true,
       );
-      for (const entry of stored) unrecordedRules.current.delete(entry.idempotencyKey);
+      const waited = quiet
+        .map(({ entry }) => entry)
+        .filter((entry) => !firstTries.current.has(entry.idempotencyKey));
+      for (const entry of stored) firstTries.current.delete(entry.idempotencyKey);
+      if (waited.length > 0) setHandledElsewhere((previous) => [...previous, ...waited]);
       unrecorded.current = [
         ...unrecorded.current,
         ...quiet.map(({ entry, error }) => ({ idempotencyKey: entry.idempotencyKey, error })),
@@ -220,7 +226,11 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
     });
 
     return result;
-  }, [inTurn, send]);
+  }, [inTurn, isHandledElsewhere, send]);
+
+  const dismissHandledElsewhere = useCallback(() => {
+    setHandledElsewhere([]);
+  }, []);
 
   const dismissRejected = useCallback(
     async (...ids: string[]) => {
@@ -246,6 +256,7 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
       queuedNow.current = 0;
       setEntries([]);
       setRejected([]);
+      setHandledElsewhere([]);
     });
   }, [inTurn]);
 
@@ -361,6 +372,8 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
       rejectionOf,
       enqueue,
       flush,
+      handledElsewhere,
+      dismissHandledElsewhere,
       dismissRejected,
       discardAll,
     }),
@@ -370,6 +383,8 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
       countPending,
       pendingOf,
       discardAll,
+      handledElsewhere,
+      dismissHandledElsewhere,
       dismissRejected,
       enqueue,
       isRejected,

@@ -94,10 +94,17 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     itemCode: 'Mã hàng',
     itemName: 'Tên hàng',
   },
+  waitedElsewhere: {
+    picked: (what: string) => `${what} đã được xử lý trên thiết bị khác`,
+    putBack: 'Hãy đặt vật tư đã lấy về vị trí ban đầu.',
+    unpicked: (item: string) =>
+      `${item}: có vật tư đã được hủy trên thiết bị khác. Hãy kiểm tra danh sách.`,
+  },
   pickDone: {
     sent: 'Đã lấy hàng',
     queued: 'Đã lưu vào hàng chờ gửi',
     rejected: (item: string) => `Không gửi được việc lấy ${item}`,
+    handledElsewhere: (item: string) => `${item} đã được xử lý trên thiết bị khác`,
     close: 'Đóng thông báo',
   },
   scan: {
@@ -299,9 +306,9 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     effectSplit: (places: string) => `Bỏ nhãn, đặt vật tư về vị trí ban đầu (${places}).`,
     done: (item: string, places: string) => `Đã hủy lấy hàng ${item}. Hãy đặt về ${places}.`,
     queued: 'Đã lưu yêu cầu hủy lấy hàng vào hàng chờ gửi.',
-    alreadyDone: 'Người khác đã hủy lấy hàng rồi.',
+    alreadyDone: 'Đã được hủy trên thiết bị khác.',
     partlyDone:
-      'Có vật tư đã được người khác hủy trước nên chưa hủy. Hãy kiểm tra danh sách và hủy lại.',
+      'Có vật tư đã được hủy trước trên thiết bị khác nên chưa hủy. Hãy kiểm tra danh sách và hủy lại.',
     rejected: 'Không gửi được yêu cầu hủy lấy hàng. Vui lòng xem lý do trong lịch sử gửi lỗi.',
   },
   bags: {

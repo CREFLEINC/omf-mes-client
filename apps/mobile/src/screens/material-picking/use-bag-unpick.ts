@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { useOutbox } from '../../patterns/outbox';
 import { toUnpickDrafts, type Bag } from './bags';
-import { isUnpickedByOther, reasonsOf } from './issue-errors';
+import { reasonsOf } from './issue-errors';
 import { batchIdOf, type PickingOrder } from './picking';
 import { pickingKeys } from './queries';
 
@@ -29,7 +29,7 @@ export const useBagUnpick = () => {
     );
 
     try {
-      for (const draft of drafts) await enqueue(draft, isUnpickedByOther);
+      for (const draft of drafts) await enqueue(draft);
     } catch {
       return { kind: 'unsaved' };
     }
