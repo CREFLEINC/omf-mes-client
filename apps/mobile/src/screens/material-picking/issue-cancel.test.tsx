@@ -44,6 +44,7 @@ interface Options {
   received?: boolean;
   statusCode?: string;
   issuedAt?: string;
+  onCart?: boolean;
   answers?: ('offline' | { status: number; code: string; message: string })[];
 }
 
@@ -159,6 +160,35 @@ const mount = (options: Options = {}) => {
             itemCode: 'ABC-123',
             itemName: '커버',
             lotNo: 'LOT-4',
+            ...(options.onCart === true
+              ? {
+                  pickedQty: 200,
+                  pickedLots: [
+                    {
+                      lotId: 4,
+                      lotNo: 'LOT-4',
+                      qty: 200,
+                      issuedQty: cancelled ? 0 : 200,
+                      splitFromLot: null,
+                      locationId: 21,
+                      locationCode: 'A-01',
+                      locationAliasName: null,
+                      cart:
+                        cancelled && options.repickable === false
+                          ? null
+                          : {
+                              pickingCartId: 70,
+                              cartNo: 2,
+                              qty: 200,
+                              cartLoadQty: 200,
+                              closed: false,
+                              printable: true,
+                              labelPrinted: true,
+                            },
+                    },
+                  ],
+                }
+              : {}),
           },
         ],
       });
@@ -358,6 +388,62 @@ describe('출고 취소', () => {
     await submit(user);
     expect(await screen.findByText('이미 취소된 출고입니다.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: t.submit })).toBeDisabled();
+  });
+
+  it('대차 출고를 취소하면 자재와 라벨을 그대로 두게 하고 같은 대차를 다시 출고하러 간다', async () => {
+    const user = userEvent.setup();
+    mount({ bundled: true, onCart: true });
+    await openIssue(user);
+    const cartName = messages.materialPicking.cart.name(2);
+
+    expect(await screen.findByText(cartName)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: t.reasons.resend }));
+    await submit(user);
+
+    await screen.findByText(t.done);
+    expect(screen.getByText(t.effects.keepCart)).toBeInTheDocument();
+    expect(screen.getByText(t.effects.keepCartLabel)).toBeInTheDocument();
+    expect(screen.queryByText(t.effects.putBack)).toBeNull();
+    expect(screen.queryByText(t.effects.bundleLabel)).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: t.reissue }));
+    expect(
+      await screen.findByRole('region', { name: messages.materialPicking.bags.legend }),
+    ).toHaveTextContent(cartName);
+  });
+
+  it.each(['qty', 'item', 'request'] as const)(
+    '피킹이 잘못된 대차 출고를 취소하면 피킹을 고치러 간다 %s',
+    async (reason) => {
+      const user = userEvent.setup();
+      mount({ bundled: true, onCart: true });
+      await openIssue(user);
+      await screen.findByText(messages.materialPicking.cart.name(2));
+      await user.click(screen.getByRole('button', { name: t.reasons[reason] }));
+      await submit(user);
+
+      await screen.findByText(t.done);
+      expect(screen.getByText(t.effects.fixCart)).toBeInTheDocument();
+      expect(screen.queryByText(t.effects.keepCart)).toBeNull();
+      expect(screen.queryByRole('button', { name: t.reissue })).toBeNull();
+
+      await user.click(screen.getByRole('button', { name: t.fixPick }));
+      expect(await screen.findByRole('button', { name: /ABC-123 / })).toBeInTheDocument();
+    },
+  );
+
+  it('요청이 끝난 대차 출고를 취소하면 자재를 되돌려 놓고 대차 라벨을 버리게 한다', async () => {
+    const user = userEvent.setup();
+    mount({ bundled: true, onCart: true, repickable: false });
+    await openIssue(user);
+    await user.click(screen.getByRole('button', { name: t.reasons.qty }));
+    await submit(user);
+
+    await screen.findByText(t.done);
+    expect(screen.getByText(t.effects.putBack)).toBeInTheDocument();
+    expect(screen.getByText(t.effects.dropCartLabel)).toBeInTheDocument();
+    expect(screen.queryByText(t.effects.keepCartLabel)).toBeNull();
+    expect(screen.queryByRole('button', { name: t.reissue })).toBeNull();
   });
 
   it.each([{ repickable: false }, { wholeLot: true }])(

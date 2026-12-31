@@ -60,6 +60,7 @@ const ISSUE_NO = 'GI-2026-000402';
 
 interface Options {
   alreadyReceived?: boolean;
+  cart?: { cartNo: number; goodsIssueNo: string | null };
   rejectReceipt?: boolean;
   seen?: Request[];
   issueQty?: number;
@@ -78,6 +79,10 @@ interface Options {
 }
 
 const routes = (options: Options = {}): StubRoute[] => [
+  {
+    match: (req) => new URL(req.url).pathname.startsWith('/logistics/picking-carts/'),
+    respond: () => jsonResponse(options.cart),
+  },
   {
     match: (req) => new URL(req.url).pathname === '/logistics/goods-issues',
     respond: (req) => {
@@ -2310,6 +2315,29 @@ describe('생산창고 입고 — 묶음 라벨', () => {
 
     expect(await screen.findByRole('button', { name: '그대로 두기' })).toBeTruthy();
     expect(screen.getByText('확인 0/2')).toBeTruthy();
+  });
+
+  const CART_LABEL = 'OMF-CART|501|PK-7|1';
+
+  it('대차 라벨 한 장으로 출고를 열고 모든 줄을 확인한다', async () => {
+    await start(itemA, CART_LABEL, { cart: { cartNo: 1, goodsIssueNo: ISSUE_NO } });
+
+    expect(await screen.findByText('확인 1/1')).toBeTruthy();
+    await waitFor(() => {
+      expect(confirmButton()).toBeEnabled();
+    });
+
+    scan(CART_LABEL);
+    expect(await screen.findByText(/이미 확인했습니다$/)).toBeTruthy();
+  });
+
+  it('아직 출고하지 않은 대차의 라벨이면 그 사실을 알린다', async () => {
+    mount({ cart: { cartNo: 2, goodsIssueNo: null } });
+    await screen.findByLabelText(/자재 라벨 또는 출고번호/);
+    scan(CART_LABEL);
+
+    expect(await screen.findByText('2번 대차는 아직 출고하지 않았습니다')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '입고 확정' })).toBeNull();
   });
 
   it('묶음 라벨과 박스 LOT 라벨을 섞어 스캔할 수 있다', async () => {

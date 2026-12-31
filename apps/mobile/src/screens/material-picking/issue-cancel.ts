@@ -3,6 +3,9 @@ import type { ApiError, components, GoodsIssueListed } from '@omf-mes/api-client
 export type GoodsIssue = GoodsIssueListed;
 export type GoodsIssueLine = components['schemas']['GoodsIssueLine'];
 
+type PickingLine = components['schemas']['PickingLine'];
+export type LoadedCart = components['schemas']['PickedLotCart'];
+
 export const REASON_MAX = 500;
 
 export const ISSUE_STATUS = {
@@ -90,6 +93,13 @@ export const issuedItemRowsOf = (
     }),
   );
 };
+
+export const cartOfIssue = (
+  issued: readonly GoodsIssueLine[],
+  picked: readonly PickingLine[],
+): LoadedCart | null =>
+  picked.flatMap((line) => line.pickedLots ?? []).find((each) => each.lotId === issued[0]?.lotId)
+    ?.cart ?? null;
 
 export type CancelFailure =
   { kind: 'unknown' } | { kind: 'refused'; message: string | null; settled: boolean };

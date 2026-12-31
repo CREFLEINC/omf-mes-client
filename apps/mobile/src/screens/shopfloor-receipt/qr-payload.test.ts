@@ -14,6 +14,10 @@ describe('스캔값 가르기', () => {
     });
   });
 
+  it('대차 라벨이면 대차 식별자를 읽는다', () => {
+    expect(parseScannedCode('OMF-CART|501|PK-7|1')).toEqual({ kind: 'cart', pickingCartId: 501 });
+  });
+
   it('앞뒤 공백을 흘린다', () => {
     expect(parseScannedCode(`  ${PAYLOAD}  `)).toMatchObject({ goodsIssueLineId: 17 });
   });

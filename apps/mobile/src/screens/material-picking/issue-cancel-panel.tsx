@@ -29,11 +29,13 @@ import {
   cancelLockOf,
   ISSUE_STATUS,
   issuedItemRowsOf,
+  cartOfIssue,
   issuedItemsOf,
   REASON_MAX,
   type CancelFailure,
   type GoodsIssue,
   type IssuedItemRow,
+  type LoadedCart,
 } from './issue-cancel';
 import {
   useCancelIssue,
@@ -53,7 +55,9 @@ const moreItems = messages.materialPicking.orders.moreItems;
 const workOrderColumn = messages.productionIssue.list.columns.workOrder;
 
 const REASONS = ['qty', 'item', 'request', 'other'] as const;
-type Reason = (typeof REASONS)[number];
+type Reason = (typeof REASONS)[number] | 'resend';
+const CART_REASONS: readonly Reason[] = ['resend', ...REASONS];
+const PICK_FAULTS: readonly (Reason | null)[] = ['qty', 'item', 'request'];
 const WHOLE_LOT_REASONS: readonly Reason[] = REASONS.filter((reason) => reason !== 'qty');
 
 const destinationOf = (issue: GoodsIssue): string =>
@@ -63,9 +67,14 @@ const destinationOf = (issue: GoodsIssue): string =>
 interface IssueCancelPanelProps {
   wholeLot?: boolean;
   onRepick: (pickingOrderId: number) => void;
+  onReissue?: (pickingOrderId: number) => void;
 }
 
-export const IssueCancelPanel = ({ wholeLot = false, onRepick }: IssueCancelPanelProps) => {
+export const IssueCancelPanel = ({
+  wholeLot = false,
+  onRepick,
+  onReissue = onRepick,
+}: IssueCancelPanelProps) => {
   const scope = useTerminalWarehouseScope();
   const [chosen, setChosen] = useState<GoodsIssue | null>(null);
   const [filter, setFilter] = useState<IssueFilter>({ period: { from: 0, to: 0 }, term: '' });
@@ -101,6 +110,7 @@ export const IssueCancelPanel = ({ wholeLot = false, onRepick }: IssueCancelPane
         setChosen(null);
       }}
       onRepick={onRepick}
+      onReissue={onReissue}
     />
   );
 };
@@ -391,12 +401,14 @@ const IssueCancelDetail = ({
   wholeLot,
   onClose,
   onRepick,
+  onReissue,
 }: {
   issue: GoodsIssue;
   warehouseId: number;
   wholeLot: boolean;
   onClose: () => void;
   onRepick: (pickingOrderId: number) => void;
+  onReissue: (pickingOrderId: number) => void;
 }) => {
   const failureText = useLoadFailure();
   const { worker } = useWorkerSession();
@@ -413,6 +425,7 @@ const IssueCancelDetail = ({
   const [reason, setReason] = useState<Reason | null>(null);
   const [typed, setTyped] = useState('');
   const [confirming, setConfirming] = useState(false);
+  const [cancelledCart, setCancelledCart] = useState<LoadedCart | null>(null);
   const [failure, setFailure] = useState<CancelFailure | null>(null);
 
   const cancelReason = reason === null ? '' : reason === 'other' ? typed.trim() : t.reasons[reason];
@@ -422,6 +435,9 @@ const IssueCancelDetail = ({
     busy || failure !== null
       ? null
       : cancelLockOf(issue, cutOffCount === null ? cancellable.data : undefined);
+  const loadedCart = cartOfIssue(lines.data ?? [], order.data?.lines ?? []);
+  const cart = cancel.data === undefined ? loadedCart : cancelledCart;
+  const waitsForCart = issue.bundled === true && order.data === undefined;
   const settled = failure?.kind === 'refused' && failure.settled;
 
   useBackStep(true, () => {
@@ -433,6 +449,7 @@ const IssueCancelDetail = ({
 
     setConfirming(false);
     setFailure(null);
+    setCancelledCart(loadedCart);
 
     try {
       await cancel.mutateAsync({
@@ -451,13 +468,23 @@ const IssueCancelDetail = ({
     }
   };
 
-  const afterEffects = [
-    t.effects.putBack,
-    ...(issue.bundled === true ? [t.effects.bundleLabel] : []),
-    ...((lines.data ?? []).some((line) => line.splitFromLotId != null)
-      ? [t.effects.splitLabel]
-      : []),
-  ];
+  const keepsCart = cart !== null && cancel.data?.repickable !== false;
+  const fixesPick = PICK_FAULTS.includes(reason);
+  const afterEffects = keepsCart
+    ? fixesPick
+      ? [t.effects.fixCart, t.effects.reprintCartLabel]
+      : [t.effects.keepCart, t.effects.keepCartLabel]
+    : [
+        t.effects.putBack,
+        ...(cart !== null
+          ? [t.effects.dropCartLabel]
+          : issue.bundled === true
+            ? [t.effects.bundleLabel]
+            : []),
+        ...((lines.data ?? []).some((line) => line.splitFromLotId != null)
+          ? [t.effects.splitLabel]
+          : []),
+      ];
 
   if (cancel.data !== undefined) {
     const { repickable, pickingOrderId } = cancel.data;
@@ -489,10 +516,10 @@ const IssueCancelDetail = ({
             size="2xl"
             className="picking-out__wide"
             onClick={() => {
-              onRepick(pickingOrderId);
+              (keepsCart && !fixesPick ? onReissue : onRepick)(pickingOrderId);
             }}
           >
-            {t.repick}
+            {!keepsCart ? t.repick : fixesPick ? t.fixPick : t.reissue}
           </Button>
         ) : null}
         <Button variant="outlined" size="xl" className="picking-out__wide" onClick={onClose}>
@@ -520,11 +547,18 @@ const IssueCancelDetail = ({
             <dd>{fact.value}</dd>
           </div>
         ))}
-        {issue.bundled === true ? <strong>{t.bundled}</strong> : null}
+        {cart !== null ? (
+          <strong>{messages.materialPicking.cart.name(cart.cartNo)}</strong>
+        ) : issue.bundled === true ? (
+          <strong>{t.bundled}</strong>
+        ) : null}
       </dl>
       {lines.isPending ? <ListLoading label={t.linesLoading} /> : null}
-      {lines.isError ? (
-        <FailureBanner variant="error" title={failureText(lines.error, t.linesFailed)} />
+      {lines.isError || (waitsForCart && order.isError) ? (
+        <FailureBanner
+          variant="error"
+          title={failureText(lines.error ?? order.error, t.linesFailed)}
+        />
       ) : null}
       {items.length === 0 ? null : (
         <div className="list-box">
@@ -576,20 +610,22 @@ const IssueCancelDetail = ({
           <section className="picking-out__section">
             <h2 className="picking-out__title">{t.reasonLegend}</h2>
             <div className="issue-cancel__reasons" role="group" aria-label={t.reasonLegend}>
-              {(wholeLot ? WHOLE_LOT_REASONS : REASONS).map((each) => (
-                <button
-                  key={each}
-                  type="button"
-                  className="issue-cancel__reason"
-                  aria-pressed={reason === each}
-                  disabled={busy || settled}
-                  onClick={() => {
-                    setReason(each);
-                  }}
-                >
-                  {t.reasons[each]}
-                </button>
-              ))}
+              {(cart !== null ? CART_REASONS : wholeLot ? WHOLE_LOT_REASONS : REASONS).map(
+                (each) => (
+                  <button
+                    key={each}
+                    type="button"
+                    className="issue-cancel__reason"
+                    aria-pressed={reason === each}
+                    disabled={busy || settled}
+                    onClick={() => {
+                      setReason(each);
+                    }}
+                  >
+                    {t.reasons[each]}
+                  </button>
+                ),
+              )}
             </div>
             {reason === 'other' ? (
               <TextField
@@ -624,6 +660,7 @@ const IssueCancelDetail = ({
                 !online ||
                 worker === null ||
                 !lines.isSuccess ||
+                waitsForCart ||
                 cancelReason === '',
               lockReason: settled
                 ? undefined

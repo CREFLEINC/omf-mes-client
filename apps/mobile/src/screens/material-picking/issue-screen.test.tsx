@@ -92,6 +92,7 @@ interface Options {
   issueTypes?: string[];
   status?: string;
   issueErrors?: unknown[];
+  cart?: { statusCode: string; pickingOrderId: number };
   queuedPick?: boolean;
 }
 
@@ -124,6 +125,7 @@ const mount = (options: Options = {}) => {
     detailFails: false,
   };
   const issues: Request[] = [];
+  const cartIssues: Request[] = [];
   const unpicks: Request[] = [];
   const lists: URLSearchParams[] = [];
   const pageOf = (items: unknown[]) => ({
@@ -161,6 +163,28 @@ const mount = (options: Options = {}) => {
     if (pathname.endsWith(':unpick-lots')) {
       unpicks.push(req.clone());
       return jsonResponse(server.lines[0]);
+    }
+    if (pathname.startsWith('/logistics/picking-carts/'))
+      return jsonResponse(options.cart ?? { statusCode: 'READY', pickingOrderId: 7 });
+    if (pathname === '/logistics/picking-carts:issue') {
+      cartIssues.push(req.clone());
+      if (server.issue === 'offline') throw new TypeError('Failed to fetch');
+      if (server.issue === 'rejected')
+        return jsonResponse(
+          { code: 'INVALID_STATE', message: '보류', errors: options.issueErrors },
+          { status: 400 },
+        );
+      const { pickingCartIds } = (await req.clone().json()) as { pickingCartIds: number[] };
+      server.lines = server.lines.map((each) => ({
+        ...each,
+        pickedLots: each.pickedLots.map((lot) => {
+          const { cart } = lot as { cart?: { pickingCartId: number } };
+          return cart !== undefined && pickingCartIds.includes(cart.pickingCartId)
+            ? { ...lot, issuedQty: lot.qty }
+            : lot;
+        }),
+      }));
+      return jsonResponse({ items: [] });
     }
     if (pathname === '/logistics/goods-issues' && req.method === 'POST') {
       issues.push(req.clone());
@@ -213,14 +237,14 @@ const mount = (options: Options = {}) => {
     { fetch: createStubFetch([{ match: () => true, respond }]) },
   );
 
-  return { issues, unpicks, lists, server, view };
+  return { issues, cartIssues, unpicks, lists, server, view };
 };
 
 const label = (n: number) => `${BOX}-S${String(n)}`;
 const row = (name: RegExp) => screen.findByRole('button', { name });
 const issueButton = (count: number) => screen.findByRole('button', { name: t.bags.issue(count) });
 const passPartial = async (count: number) => {
-  const only = screen.queryByRole('button', { name: t.bags.issueOnly(count) });
+  const only = screen.queryByRole('button', { name: t.bags.issueOnly(t.bags.count(count)) });
   if (only !== null) await userEvent.click(only);
 };
 const issueNow = async (count: number) => {
@@ -394,7 +418,7 @@ describe('스캔한 소포장 출고', () => {
     const button = await issueButton(1);
     await waitFor(() => expect(button).toBeEnabled());
     await userEvent.click(button);
-    const only = await screen.findByRole('button', { name: t.bags.issueOnly(1) });
+    const only = await screen.findByRole('button', { name: t.bags.issueOnly(t.bags.count(1)) });
     act(() => {
       only.click();
       only.click();
@@ -616,7 +640,9 @@ describe('스캔한 소포장 출고', () => {
       expect(issues).toHaveLength(0);
 
       await ask();
-      await userEvent.click(await screen.findByRole('button', { name: t.bags.issueOnly(1) }));
+      await userEvent.click(
+        await screen.findByRole('button', { name: t.bags.issueOnly(t.bags.count(1)) }),
+      );
       await waitFor(() => expect(issues).toHaveLength(1));
       expect(await linesOf(issues[0])).toEqual([expect.objectContaining({ lotId: 101 })]);
     },
@@ -632,22 +658,150 @@ describe('스캔한 소포장 출고', () => {
 
     await waitFor(() => expect(issues).toHaveLength(1));
   });
+});
 
-  it('대차 한 대보다 많은 묶음은 알리고, 돌아가거나 그대로 출고할 수 있다', async () => {
-    const { issues } = mount({ lines: [line([bag(1), bag(2)], { cartLoadQty: 25 })] });
-    await row(/WH21/);
-    scanLikeDevice(label(1));
-    await issueButton(1);
-    scanLikeDevice(label(2));
-    await issueButton(2);
-    await openMore(t.submitBundle);
+describe('대차 출고', () => {
+  const cartOf = (id: number, cartNo: number) => ({
+    pickingCartId: id,
+    cartNo,
+    qty: 50,
+    cartLoadQty: 50,
+    closed: false,
+    printable: true,
+    labelPrinted: true,
+  });
+  const twoCarts = () => [
+    line(
+      [
+        bag(1, { cart: cartOf(501, 1) }),
+        bag(2, { cart: cartOf(501, 1) }),
+        bag(3, { cart: cartOf(502, 2) }),
+        bag(4, { cart: cartOf(502, 2) }),
+      ],
+      { cartLoadQty: 50 },
+    ),
+    line([bag(9)], { pickingLineId: 49, itemId: 32, itemCode: 'ABC-999' }),
+  ];
+  const cartLabel = (id: number, number = 1) => `OMF-CART|${String(id)}|PK-7|${String(number)}`;
+  const cartRow = async (number: number) =>
+    (await screen.findByText(t.cart.name(number))).closest('li');
+  const scanCarts = async (...numbers: number[]) => {
+    for (const number of numbers) {
+      scanLikeDevice(cartLabel(500 + number, number));
+      await waitFor(async () => expect(await cartRow(number)).toHaveAttribute('data-done', 'true'));
+    }
+  };
+  const issueCarts = async (what: string) => {
+    const button = await screen.findByRole('button', { name: t.cart.issue(what) });
+    await waitFor(() => expect(button).toBeEnabled());
+    await userEvent.click(button);
+  };
+  const open = async () => {
+    await userEvent.click(await row(/WH21/));
+    await cartRow(1);
+  };
 
-    const dialog = await screen.findByRole('dialog', { name: t.cart.overTitle });
-    await userEvent.click(within(dialog).getByRole('button', { name: t.cart.overBack }));
+  it('대차 라벨을 스캔한 대차만 한 번에 출고하고, 남은 대차를 이어서 보인다', async () => {
+    const { issues, cartIssues } = mount({ lines: twoCarts() });
+    await open();
+
+    expect(screen.getByText('0 / 3')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: t.bags.issueNone })).toBeDisabled();
+    await scanCarts(1);
+    await issueCarts(t.cart.count(1));
+
+    expect(await screen.findByText(t.issueScreen.sent(t.cart.count(1)))).toBeInTheDocument();
+    expect(cartIssues).toHaveLength(1);
+    expect(await cartIssues[0]!.clone().json()).toMatchObject({ pickingCartIds: [501] });
+    expect(cartIssues[0]!.headers.get('Idempotency-Key')).not.toBeNull();
     expect(issues).toHaveLength(0);
-    await openMore(t.submitBundle);
-    await userEvent.click(await screen.findByRole('button', { name: t.cart.overIssue }));
+    await waitFor(() => expect(screen.queryByText(t.cart.name(1))).not.toBeInTheDocument());
+    expect(await cartRow(2)).not.toHaveAttribute('data-done');
+  });
+
+  it('대차 두 대와 소포장을 함께 내면 대차는 한 요청, 소포장은 따로 나간다', async () => {
+    const { issues, cartIssues } = mount({ lines: twoCarts() });
+    await open();
+    await scanCarts(1, 2);
+    scanLikeDevice(label(9));
+    await issueCarts(t.cart.with(t.cart.count(2), t.bags.count(1)));
+
     await waitFor(() => expect(issues).toHaveLength(1));
+    expect(await cartIssues[0]!.clone().json()).toMatchObject({ pickingCartIds: [501, 502] });
+    expect((await linesOf(issues[0])).map((each) => each.lotId)).toEqual([109]);
+    expect(await row(/WH21/)).toBeInTheDocument();
+  });
+
+  it('첫 화면에서 대차 라벨을 스캔하면 그 요청을 열고 대차를 확인한다', async () => {
+    mount({ lines: twoCarts() });
+    await row(/WH21/);
+    scanLikeDevice(cartLabel(502, 2));
+
+    await waitFor(async () => expect(await cartRow(2)).toHaveAttribute('data-done', 'true'));
+    expect(await cartRow(1)).not.toHaveAttribute('data-done');
+  });
+
+  it('대차에 담은 자재의 라벨을 스캔하면 대차 라벨을 스캔하라고 알린다', async () => {
+    mount({ lines: twoCarts() });
+    await open();
+    scanLikeDevice(label(4));
+
+    expect(await screen.findByText(t.cart.useLabel)).toBeInTheDocument();
+    expect(await cartRow(2)).not.toHaveAttribute('data-done');
+  });
+
+  it.each([
+    [{ statusCode: 'ISSUED', pickingOrderId: 7 }, t.cart.issued],
+    [{ statusCode: 'VOIDED', pickingOrderId: 7 }, t.cart.voided],
+    [{ statusCode: 'READY', pickingOrderId: 8 }, t.cart.otherOrder],
+  ])('목록에 없는 대차 라벨은 까닭을 알린다 %o', async (cart, text) => {
+    mount({ lines: twoCarts(), cart });
+    await open();
+    scanLikeDevice(cartLabel(777));
+
+    expect(await screen.findByText(text)).toBeInTheDocument();
+  });
+
+  it('스캔한 뒤 대차에서 자재가 빠졌으면 보내지 않고 알린다', async () => {
+    const { cartIssues, server } = mount({ lines: twoCarts() });
+    await open();
+    await scanCarts(1);
+    server.lines = server.lines.map((each) => ({
+      ...each,
+      pickedLots: each.pickedLots
+        .filter((lot) => lot.lotId !== 101)
+        .map((lot) => (lot.lotId === 102 ? { ...lot, cart: cartOf(503, 3) } : lot)),
+    }));
+    await issueCarts(t.cart.count(1));
+
+    expect(await screen.findByText(t.bags.changed)).toBeInTheDocument();
+    expect(cartIssues).toHaveLength(0);
+    expect(await cartRow(3)).not.toHaveAttribute('data-done');
+  });
+
+  it('대차 출고가 거부되면 사유를 보인다', async () => {
+    mount({
+      lines: twoCarts(),
+      issue: 'rejected',
+      issueErrors: [{ scope: 'screen', code: 'STATE_LOCKED', message: '보류된 LOT이 있습니다' }],
+    });
+    await open();
+    await scanCarts(1);
+    await issueCarts(t.cart.count(1));
+
+    expect(await screen.findByText(t.rejected.title)).toBeInTheDocument();
+    expect(screen.getByText('보류된 LOT이 있습니다')).toBeInTheDocument();
+  });
+
+  it('연결이 끊기면 전송 대기에 담고 그 대차를 목록에서 뺀다', async () => {
+    mount({ lines: twoCarts(), issue: 'offline' });
+    await open();
+    await scanCarts(1);
+    await issueCarts(t.cart.count(1));
+
+    expect(await screen.findByText(t.queued.description)).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText(t.cart.name(1))).not.toBeInTheDocument());
+    expect(await screen.findByText(t.issueQueued)).toBeInTheDocument();
   });
 });
 

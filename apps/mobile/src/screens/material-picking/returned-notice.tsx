@@ -4,8 +4,8 @@ import { Link } from 'react-router';
 
 import type { useOutbox } from '../../patterns/outbox';
 import { isUnpickOf } from './bags';
-import { issueErrorsOf } from './issue-errors';
-import { isOfOrder, type GoodsIssueLineUpsert, type PickingLine } from './picking';
+import { issueErrorsOf, reasonsOf } from './issue-errors';
+import { isCartIssueOf, isOfOrder, type GoodsIssueLineUpsert, type PickingLine } from './picking';
 
 const t = messages.materialPicking;
 
@@ -27,6 +27,7 @@ export const ReturnedNotice = ({ rejected, pickingOrderId, lines }: ReturnedNoti
       <ul>
         {returned
           .flatMap((record) => {
+            if (isCartIssueOf(record.entry, pickingOrderId)) return reasonsOf(record.error);
             const body = record.entry.body as { lines?: GoodsIssueLineUpsert[] };
             return Array.isArray(body?.lines) ? issueErrorsOf(record.error, body.lines, lines) : [];
           })

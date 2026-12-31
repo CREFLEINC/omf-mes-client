@@ -1,10 +1,14 @@
+import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef } from 'react';
 
 import { lotTail } from '../../patterns/lot-short-no';
+import { formatPackQty } from '../../patterns/package-qty';
 import type { BagGroup, PickedLot } from './bags';
+import { cartKeyOf, type IssueCart } from './cart';
 
 const t = messages.materialPicking.bags;
+const cartText = messages.materialPicking.cart;
 
 const chipTextOf = (lot: PickedLot): string => {
   const parent = lot.splitFromLot?.lotNo;
@@ -16,6 +20,8 @@ const chipTextOf = (lot: PickedLot): string => {
 interface BagCheckProps {
   title: string;
   groups: readonly BagGroup[];
+  carts: readonly IssueCart[];
+  uomOf: (uomId: number) => string;
   scanned: ReadonlySet<string>;
   fixing: boolean;
   chosen: ReadonlySet<string>;
@@ -34,7 +40,25 @@ const itemsOf = (groups: readonly BagGroup[]): BagGroup[] => {
   return [...items.values()];
 };
 
-export const BagCheck = ({ title, groups, scanned, fixing, chosen, onChoose }: BagCheckProps) => {
+const cartItemsOf = (carts: readonly IssueCart[]): IssueCart[][] => [
+  ...carts
+    .reduce(
+      (items, cart) => items.set(cart.line.itemId, [...(items.get(cart.line.itemId) ?? []), cart]),
+      new Map<number, IssueCart[]>(),
+    )
+    .values(),
+];
+
+export const BagCheck = ({
+  title,
+  groups,
+  carts,
+  uomOf,
+  scanned,
+  fixing,
+  chosen,
+  onChoose,
+}: BagCheckProps) => {
   const section = useRef<HTMLElement>(null);
   const seen = useRef(scanned);
   const doneOf = (group: BagGroup): number =>
@@ -48,14 +72,17 @@ export const BagCheck = ({ title, groups, scanned, fixing, chosen, onChoose }: B
     const itemId = groups.find((group) => group.bags.some((bag) => bag.key === added))?.line.itemId;
     section.current
       ?.querySelector<HTMLElement>(
-        fixing ? `[data-bag="${added}"]` : `[data-item="${String(itemId)}"]`,
+        fixing || itemId === undefined
+          ? `[data-bag="${added}"]`
+          : `[data-item="${String(itemId)}"]`,
       )
       ?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 새로 스캔한 것이 있을 때만 움직인다
   }, [scanned]);
 
-  const total = groups.reduce((sum, group) => sum + group.bags.length, 0);
-  const done = groups.reduce((sum, group) => sum + doneOf(group), 0);
+  const cartsDone = carts.filter((cart) => scanned.has(cartKeyOf(cart.id))).length;
+  const total = groups.reduce((sum, group) => sum + group.bags.length, carts.length);
+  const done = groups.reduce((sum, group) => sum + doneOf(group), cartsDone);
 
   const bar = (
     <span className="bag-check__bar" aria-hidden="true">
@@ -71,6 +98,46 @@ export const BagCheck = ({ title, groups, scanned, fixing, chosen, onChoose }: B
           <span className="bag-check__progress">{t.progress(done, total)}</span>
         </p>
         {bar}
+        {carts.length === 0 ? null : (
+          <>
+            <p className="bag-check__caption">
+              {groups.length === 0 ? cartText.scan : cartText.scanWithBags}
+            </p>
+            {cartItemsOf(carts).map(([first, ...rest]) =>
+              first === undefined ? null : (
+                <div
+                  key={first.line.itemId}
+                  className="list-box cart-check"
+                  role="group"
+                  aria-label={first.line.itemCode ?? ''}
+                >
+                  <p className="cart-check__item">
+                    <strong>{first.line.itemCode ?? ''}</strong>
+                    <span>{first.line.itemName ?? ''}</span>
+                  </p>
+                  <ul>
+                    {[first, ...rest].map((cart) => {
+                      const key = cartKeyOf(cart.id);
+                      const isDone = scanned.has(key);
+
+                      return (
+                        <li key={key} data-bag={key} data-done={isDone ? 'true' : undefined}>
+                          <strong>{cartText.name(cart.number)}</strong>
+                          <strong>
+                            {formatPackQty(cart.qty)} <small>{uomOf(cart.line.uomId)}</small>
+                          </strong>
+                          {isDone ? (
+                            <Icon name="check" size={20} aria-label={cartText.checked} />
+                          ) : null}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ),
+            )}
+          </>
+        )}
         <ul className="list-box list-box--rows bag-check__items">
           {itemsOf(groups).map((item) => (
             <li

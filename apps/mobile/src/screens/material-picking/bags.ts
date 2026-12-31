@@ -9,8 +9,10 @@ import { messages } from '@omf-mes/i18n';
 
 import { createIdempotencyKey, joinSummary, type OutboxDraft } from '../../patterns/outbox';
 import {
+  CART_ISSUE_PATH,
   SOURCE_DOCUMENT_TYPE,
   businessDateOf,
+  isCartIssueOf,
   type GoodsIssueCreate,
   type GoodsIssueLineUpsert,
   type PickingLine,
@@ -19,6 +21,7 @@ import {
 } from './picking';
 
 export type PickedLot = components['schemas']['PickedLot'];
+type PickingCartIssue = components['schemas']['PickingCartIssue'];
 export type PickingLineLotUnpick = components['schemas']['PickingLineLotUnpick'];
 
 export interface Bag {
@@ -68,6 +71,16 @@ export const pendingIssueKeysOf = (
 
   return keys;
 };
+
+export const pendingCartIdsOf = (
+  entries: readonly QueuedEntry[],
+  pickingOrderId: number,
+): ReadonlySet<number> =>
+  new Set(
+    entries
+      .filter((entry) => isCartIssueOf(entry, pickingOrderId))
+      .flatMap((entry) => (entry.body as PickingCartIssue).pickingCartIds),
+  );
 
 export const openBagsOf: (
   lines: readonly PickingLine[],
@@ -135,6 +148,38 @@ export const toBagIssueDraft = (
     idempotencyKey: createIdempotencyKey(),
     method: 'POST',
     path: ISSUE_PATH,
+    body,
+    batchId,
+    occurredAt,
+    confirmation: 'pending',
+  };
+};
+
+export const toCartIssueDraft = (
+  order: PickingOrder,
+  pickingCartIds: number[],
+  batchId: string,
+  now: Date,
+  workerNo: string,
+): OutboxDraft => {
+  const occurredAt = now.toISOString();
+  const body: PickingCartIssue = {
+    pickingCartIds,
+    issuedAt: occurredAt,
+    businessDate: businessDateOf(now),
+    occurredAt,
+  };
+
+  return {
+    label: messages.materialPicking.record.issued,
+    summary: joinSummary(
+      order.pickingOrderNo,
+      messages.materialPicking.cart.count(pickingCartIds.length),
+    ),
+    workerNo,
+    idempotencyKey: createIdempotencyKey(),
+    method: 'POST',
+    path: CART_ISSUE_PATH,
     body,
     batchId,
     occurredAt,

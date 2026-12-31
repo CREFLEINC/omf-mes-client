@@ -1,9 +1,12 @@
+import type { components } from '@omf-mes/api-client';
 import { splitByUnit } from '@omf-mes/domain';
 
 import { tidy } from '../../patterns/package-qty';
 import type { Bag } from './bags';
 import type { ItemRow } from './item-rows';
-import { issuableQtyOf, matchesScannedItem, type PickTarget, type PickingLine } from './picking';
+import { matchesScannedItem, type PickTarget, type PickingLine } from './picking';
+
+export type PickedLotCart = components['schemas']['PickedLotCart'];
 
 export interface CartLoad {
   key: string;
@@ -16,6 +19,7 @@ export interface CartLoad {
   remaining: number;
   remainingCarts: number;
   pickable: number;
+  open: PickedLotCart | null;
 }
 
 export const cartSizeOf = (target: Pick<PickTarget, 'cartLoadQty'>): number | null =>
@@ -27,27 +31,27 @@ const cartCountOf = (qty: number, size: number): number => {
   return split === null ? 0 : split.count + (split.rest === null ? 0 : 1);
 };
 
-export const cartLoadsOf = (
-  rows: readonly ItemRow[],
-  lines: readonly PickingLine[],
-  alreadyIssued: ReadonlyMap<number, number>,
-): CartLoad[] =>
+const cartsOnLines = (lines: readonly PickingLine[]): PickedLotCart[] => [
+  ...new Map(
+    lines
+      .flatMap((line) => line.pickedLots ?? [])
+      .flatMap(({ cart }) => (cart == null ? [] : [[cart.pickingCartId, cart] as const])),
+  ).values(),
+];
+
+export const cartLoadsOf = (rows: readonly ItemRow[], lines: readonly PickingLine[]): CartLoad[] =>
   rows.flatMap((row) => {
     const size = cartSizeOf(row.target);
     if (size === null) return [];
 
+    const carts = cartsOnLines(lines.filter((line) => matchesScannedItem(row.target, line)));
+    const open = carts.find((cart) => !cart.printable) ?? null;
     const waiting = row.lines.reduce((left, line) => left - line.pickedQty, row.picked);
-    const waitingIssue = tidy(
-      lines
-        .filter((line) => matchesScannedItem(row.target, line))
-        .reduce((sum, line) => sum + issuableQtyOf(line, [], alreadyIssued), waiting),
-    );
-    const issued = tidy(row.picked - waitingIssue);
-    const fullCarts = Math.floor(tidy(waitingIssue / size));
-    const onEarlierCarts = tidy(issued + fullCarts * size);
-    const loaded = tidy(row.picked - onEarlierCarts);
-    const capacity = Math.min(size, tidy(row.planned - onEarlierCarts));
-    const wholeCartsIssued = tidy(issued % size) === 0;
+    const onOpenCarts = tidy((open?.qty ?? 0) + waiting);
+    const filledByWaiting = Math.floor(tidy(onOpenCarts / size));
+    const loaded = tidy(onOpenCarts - filledByWaiting * size);
+    const capacity = Math.min(size, tidy(loaded + row.remaining));
+    const filled = carts.length - (open === null ? 0 : 1) + filledByWaiting;
 
     return [
       {
@@ -58,18 +62,22 @@ export const cartLoadsOf = (
         capacity,
         room: Math.max(0, tidy(capacity - loaded)),
         order:
-          wholeCartsIssued && onEarlierCarts < row.planned
+          row.remaining > 0
             ? {
-                number: Math.round(onEarlierCarts / size) + 1,
-                total: cartCountOf(row.planned, size),
+                number: filled + 1,
+                total: filled + cartCountOf(tidy(loaded + row.remaining), size),
               }
             : null,
         remaining: row.remaining,
         remainingCarts: cartCountOf(row.remaining, size),
         pickable: tidy(row.remaining - row.noStock),
+        open: waiting > 0 ? null : open,
       },
     ];
   });
+
+export const isOutOfStock = (cart: CartLoad): boolean =>
+  cart.open !== null && cart.remaining > 0 && cart.pickable <= 0;
 
 export const cartsFilledBy = (cart: CartLoad, qty: number): number => {
   if (qty < cart.room) return 0;
@@ -81,22 +89,36 @@ export const cartsFilledBy = (cart: CartLoad, qty: number): number => {
 export const cartPartsOf = (cart: Pick<CartLoad, 'room'>, qty: number): number[] =>
   cart.room > 0 && qty > cart.room ? [cart.room, tidy(qty - cart.room)] : [qty];
 
-export interface OverloadedCart {
-  cart: CartLoad;
+export interface IssueCart {
+  id: number;
+  line: PickingLine;
+  number: number;
   qty: number;
+  bags: Bag[];
 }
 
-export const overloadedCartsOf = (
-  carts: readonly CartLoad[],
-  scannedBags: readonly Bag[],
-): OverloadedCart[] =>
-  carts
-    .map((cart) => ({
-      cart,
-      qty: tidy(
-        scannedBags
-          .filter((bag) => matchesScannedItem(cart.target, bag.line))
-          .reduce((sum, bag) => sum + bag.qty, 0),
-      ),
-    }))
-    .filter(({ cart, qty }) => qty > cart.size);
+export const cartKeyOf = (pickingCartId: number): string => `cart:${String(pickingCartId)}`;
+
+export const issueCartsOf = (bags: readonly Bag[]): IssueCart[] => {
+  const carts = new Map<number, IssueCart>();
+
+  for (const bag of bags) {
+    const { cart } = bag.lot;
+    if (cart == null) continue;
+    const found = carts.get(cart.pickingCartId);
+
+    if (found === undefined) {
+      carts.set(cart.pickingCartId, {
+        id: cart.pickingCartId,
+        line: bag.line,
+        number: cart.cartNo,
+        qty: cart.qty,
+        bags: [bag],
+      });
+    } else {
+      found.bags.push(bag);
+    }
+  }
+
+  return [...carts.values()].sort((left, right) => left.number - right.number);
+};

@@ -74,9 +74,12 @@ const ITEM_PICK_PATH = /\/logistics\/picking-orders\/(\d+):pick-item$/;
 
 const ISSUE_PATH = '/logistics/goods-issues';
 
+export const CART_ISSUE_PATH = '/logistics/picking-carts:issue';
+
 export interface QueuedEntry {
   requiresLineResolution?: boolean;
   pickedItemId?: number;
+  batchId?: string;
   path: string;
   body: unknown;
 }
@@ -104,11 +107,18 @@ const isIssueOf = (entry: QueuedEntry, pickingOrderId: number): boolean => {
   );
 };
 
+export const isCartIssueOf = (entry: QueuedEntry, pickingOrderId: number): boolean =>
+  entry.path === CART_ISSUE_PATH && entry.batchId === batchIdOf(pickingOrderId);
+
 export const isOfOrder = (entry: QueuedEntry, pickingOrderId: number): boolean =>
-  isPickOf(entry, pickingOrderId) || isIssueOf(entry, pickingOrderId);
+  isPickOf(entry, pickingOrderId) ||
+  isIssueOf(entry, pickingOrderId) ||
+  isCartIssueOf(entry, pickingOrderId);
 
 export const queuedIssueCountOf = (entries: QueuedEntry[], pickingOrderId: number): number =>
-  entries.filter((entry) => isIssueOf(entry, pickingOrderId)).length;
+  entries.filter(
+    (entry) => isIssueOf(entry, pickingOrderId) || isCartIssueOf(entry, pickingOrderId),
+  ).length;
 
 export const queuedPicksOf = (entries: QueuedEntry[], pickingOrderId: number): QueuedPick[] =>
   entries.flatMap((entry) => {
