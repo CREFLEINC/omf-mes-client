@@ -14,7 +14,7 @@ import { ItemSearch } from '../../patterns/item-filter';
 import { ListLoading } from '../../patterns/list-loading';
 import { useListScroll } from '../../patterns/list-scroll';
 import { useLoadFailure } from '../../patterns/load-failure';
-import { useLocationNameOf } from '../../patterns/locations';
+import { locationNameOrCode } from '../../patterns/location-label';
 import { listLotNos } from '../../patterns/lot-short-no';
 import { itemCodeOf } from '../../patterns/material-lot-no';
 import { formatPackQty } from '../../patterns/package-qty';
@@ -282,26 +282,17 @@ const HistoryDetail = ({
   const failureText = useLoadFailure();
   const found = useInOutLots(row.inventoryTransactionLineId, warehouseId, direction);
   const lots = found.data ?? [];
-  const locationNameOf = useLocationNameOf(
-    lots.flatMap(({ locationId }) => (locationId === null ? [] : [locationId])),
-  );
   const shorts = listLotNos(lots.flatMap(({ lotNo }) => (lotNo === null ? [] : [lotNo])));
   const facts = [
     { label: t.facts.item, value: row.itemCode },
     { label: t.facts.itemName, value: row.itemName },
     { label: t.facts.occurredAt[direction], value: plantShortDateTime(row.occurredAt) },
     { label: t.columns.counterpart[direction], value: counterpartOf(row) },
-    ...(row.documentNo === null
-      ? []
-      : [
-          {
-            label: t.facts.document,
-            value:
-              row.documentCount > 1
-                ? t.documents(row.documentNo, row.documentCount - 1)
-                : row.documentNo,
-          },
-        ]),
+    {
+      label: t.facts.document,
+      value:
+        row.documentCount > 1 ? t.documents(row.documentNo, row.documentCount - 1) : row.documentNo,
+    },
     { label: t.facts.qty, value: `${formatPackQty(row.qty)} ${row.uomCode}` },
     ...(row.cancelled ? [{ label: t.facts.state, value: t.cancelled }] : []),
   ];
@@ -339,19 +330,17 @@ const HistoryDetail = ({
             </thead>
             <tbody>
               {lots.map((lot, index) => (
-                <tr key={`${String(lot.lotId)}/${String(lot.locationId)}`}>
+                <tr key={lot.inventoryTransactionLineId}>
                   <td className="stock-table__no">{index + 1}</td>
                   <td data-full-lot={lot.lotNo ?? undefined} className="stock-table__lot">
                     {lot.lotNo === null ? t.noLot : (shorts.get(lot.lotNo) ?? lot.lotNo)}
                   </td>
                   <td className="stock-table__place">
-                    {lot.locationId === null || lot.locationCode === null
-                      ? ''
-                      : locationNameOf({
-                          locationId: lot.locationId,
-                          locationCode: lot.locationCode,
-                          locationName: lot.locationName ?? '',
-                        })}
+                    {locationNameOrCode({
+                      locationCode: lot.locationCode,
+                      locationName: lot.locationName,
+                      aliasName: lot.locationAliasName,
+                    })}
                   </td>
                   <td className="stock-table__num">
                     <span>{formatPackQty(lot.qty)}</span>

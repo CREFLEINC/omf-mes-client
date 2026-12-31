@@ -20,7 +20,7 @@ export interface WarehouseInOut {
   inventoryTransactionLineId: number;
   occurredAt: string;
   transactionTypeCode: string;
-  documentNo: string | null;
+  documentNo: string;
   documentCount: number;
   itemId: number;
   itemCode: string;
@@ -36,13 +36,16 @@ export interface WarehouseInOut {
 }
 
 export interface WarehouseInOutLot {
+  inventoryTransactionLineId: number;
+  documentNo: string;
   lotId: number | null;
   lotNo: string | null;
   qty: number;
   uomCode: string;
-  locationId: number | null;
-  locationCode: string | null;
-  locationName: string | null;
+  locationId: number;
+  locationCode: string;
+  locationName: string;
+  locationAliasName: string | null;
 }
 
 export interface WarehouseInOutQuery {
@@ -76,6 +79,7 @@ export interface WarehouseInOutPaths {
         200: Json<{ items: WarehouseInOutLot[] }>;
         400: ErrorBody;
         401: ErrorBody;
+        403: ErrorBody;
         404: ErrorBody;
       }
     >;

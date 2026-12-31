@@ -102,13 +102,16 @@ const show = (warehouseId: number | null = 21) => {
         return jsonResponse({
           items: [
             {
+              inventoryTransactionLineId: 1,
+              documentNo: 'GR-1',
               lotId: 7,
               lotNo: 'LOT-7',
               qty: 600,
               uomCode: 'EA',
               locationId: 5,
               locationCode: 'WH21-A-01',
-              locationName: 'A1.1',
+              locationName: 'WH21-A-01',
+              locationAliasName: 'A1.1',
             },
           ],
         });
