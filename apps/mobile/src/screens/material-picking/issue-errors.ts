@@ -23,10 +23,14 @@ export const issueErrorsOf = (
   });
 };
 
+export const isItemFilledByOther = (error: ApiError): boolean =>
+  error.kind === 'conflict' && error.code === 'NO_REMAINING_NEED';
+
 export const isPickTakenByOther = (error: ApiError): boolean =>
-  error.kind === 'conflict' &&
-  (error.code === 'NO_REMAINING_NEED' ||
-    (error.code === 'LOT_NOT_PICKABLE' && error.reasonCode === 'NO_STOCK'));
+  isItemFilledByOther(error) ||
+  (error.kind === 'conflict' &&
+    error.code === 'LOT_NOT_PICKABLE' &&
+    error.reasonCode === 'NO_STOCK');
 
 export const isUnpickedByOther = (error: ApiError): boolean =>
   error.kind === 'validation' &&

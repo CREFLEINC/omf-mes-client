@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { itemRowsOf, nextRowAfter } from './item-rows';
 import type { PickingLine } from './picking';
 import { rangeSelected } from './use-range-select';
-import { zoneNameOf, zonesOf } from './zones';
+import { busiestZonesOf, zoneNameOf, zonesOf } from './zones';
 
 const line = (id: number, locationCode: string | null, pickedQty = 0) =>
   ({
@@ -86,5 +86,24 @@ describe('nextRowAfter', () => {
 
   it('아직 피킹한 것이 없으면 목록 맨 위 자재를 고른다', () => {
     expect(nextRowAfter(rows, null)?.target.itemId).toBe(1);
+  });
+});
+
+describe('도울 구역 추천', () => {
+  it('다른 기기가 고르지 않은 구역을 먼저, 그 안에서 많이 남은 순으로 보인다', () => {
+    const zones = [
+      { name: 'A-01', left: 3 },
+      { name: 'K-45', left: 17 },
+      { name: 'K-47', left: 14 },
+      { name: 'L-1', left: 9 },
+      { name: 'T-1', left: 0 },
+    ];
+
+    expect(busiestZonesOf(zones, new Set(['K-45', 'K-47'])).map(({ name }) => name)).toEqual([
+      'L-1',
+      'A-01',
+      'K-45',
+      'K-47',
+    ]);
   });
 });

@@ -101,7 +101,7 @@ const mount = (options: {
   items?: Item[];
   lots?: Lot[];
   orders?: ReturnType<typeof order>[];
-  pick?: 'ok' | 'offline' | 'conflict';
+  pick?: 'ok' | 'offline' | 'conflict' | 'filled';
   closeRejected?: boolean;
   pickDelayMs?: number;
   detailDelayMs?: number;
@@ -266,6 +266,21 @@ const mount = (options: {
           throw new TypeError('Failed to fetch');
         picks.push(body);
         await new Promise((resolve) => setTimeout(resolve, options.pickDelayMs ?? 0));
+        if (options.pick === 'filled') {
+          const taken = lots.find((each) => each.lotNo === body.lotNo)!;
+          lines.push({
+            pickingLineId: 500 + lines.length,
+            itemId: taken.itemId,
+            lotId: taken.lotId,
+            locationId: 21,
+            pickedQty: body.qty,
+            issuedQty: 0,
+          });
+          return jsonResponse(
+            { conflictCause: 'user', code: 'NO_REMAINING_NEED', message: '더 집을 양이 없습니다' },
+            { status: 409 },
+          );
+        }
         if (options.pick === 'conflict') {
           return jsonResponse(
             {
@@ -743,6 +758,22 @@ describe('품목 단위 지시서 피킹', () => {
       vi.restoreAllMocks();
     });
 
+    it('다른 기기가 재고를 다 가져간 LOT을 찍어 둔 동안에도 목록을 갱신한다', async () => {
+      const { pickByOther } = mount({
+        items: [{ ...PIN, requestedQty: 900, noStockQty: 0 }, BUSH],
+        lots: [{ ...PIN_LOT, places: {} }],
+      });
+      await openOrder();
+      await rowOf('PIN');
+      scanLikeDevice('LOT-PIN');
+      expect(await screen.findByText(t.scan.noStock)).toBeInTheDocument();
+
+      pickByOther(31, 900);
+      await passInterval();
+
+      await waitFor(async () => expect(await rowOf('PIN')).toHaveAttribute('data-done', 'true'));
+    });
+
     it('요청을 열어 두면 다른 작업자가 피킹한 수량이 화면에 나타난다', async () => {
       const { pickByOther } = mount({
         items: [{ ...PIN, noStockQty: 0 }],
@@ -1196,6 +1227,57 @@ describe('품목 단위 지시서 피킹', () => {
 
     expect(picks).toHaveLength(1);
     expect(alerts.filter((text) => text !== '')).toEqual([]);
+  });
+
+  const countsWhile = async (work: () => Promise<void>): Promise<string[]> => {
+    const counts: string[] = [];
+    const read = () => {
+      const text = document.querySelector('.pick-table__title strong')?.textContent ?? '';
+      if (counts.at(-1) !== text) counts.push(text);
+    };
+    read();
+    const observer = new MutationObserver(read);
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    await work();
+    observer.disconnect();
+
+    return counts;
+  };
+
+  const recordPin = async (pick: 'ok' | 'filled') => {
+    const { asked } = mount({
+      items: [{ ...PIN, requestedQty: 900, noStockQty: 0 }, BUSH],
+      lots: [{ ...PIN_LOT, places: { 21: 900 } }],
+      pick,
+      pickDelayMs: 50,
+      detailDelayMs: 50,
+    });
+    await openOrder();
+    await rowOf('PIN');
+    scanLikeDevice('LOT-PIN');
+    await screen.findByDisplayValue('900');
+    const reads = () => asked.filter((path) => path === '/logistics/picking-orders/7').length;
+    const before = reads();
+    const counts = await countsWhile(async () => {
+      await userEvent.click(await recordButton());
+      await screen.findByText(pick === 'ok' ? t.pickDone.sent : t.pickDone.handledElsewhere('PIN'));
+      await waitFor(() => expect(screen.queryByDisplayValue('900')).not.toBeInTheDocument());
+    });
+
+    return { counts, readsAfter: reads() - before };
+  };
+
+  it('기록한 뒤 상세를 다시 받지 않고, 완료 숫자가 줄었다 늘지 않는다', async () => {
+    expect(await recordPin('ok')).toEqual({
+      counts: [t.lines.progress(0, 2), t.lines.progress(1, 2)],
+      readsAfter: 0,
+    });
+  });
+
+  it('다른 기기가 먼저 끝낸 자재를 기록해도 완료 숫자가 줄었다 늘지 않는다', async () => {
+    const { counts } = await recordPin('filled');
+
+    expect(counts).toEqual([t.lines.progress(0, 2), t.lines.progress(1, 2)]);
   });
 
   it('스캔부터 기록까지 카드 안내가 빨간색으로 바뀌거나 사라지지 않는다', async () => {

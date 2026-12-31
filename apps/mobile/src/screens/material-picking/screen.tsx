@@ -1,4 +1,9 @@
-import { isPickTakenByOther, isUnpickedByOther, reasonsOf } from './issue-errors';
+import {
+  isItemFilledByOther,
+  isPickTakenByOther,
+  isUnpickedByOther,
+  reasonsOf,
+} from './issue-errors';
 import { AlertBanner, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
@@ -121,7 +126,9 @@ import {
   type PickTarget,
 } from './picking';
 import {
+  PICKING_REFRESH_MS,
   pickingKeys,
+  useApplyPickResponse,
   useLotPlaces,
   usePickingOrders,
   usePickingOrder,
@@ -134,6 +141,7 @@ import { ignoreScannerEnter } from './scanner-enter';
 import { StockNote } from './stock-note';
 import { useBagUnpick } from './use-bag-unpick';
 import { UnitDialog } from './unit-dialog';
+import { useSettlingPicks } from './settling-picks';
 import './screen.css';
 import '../../patterns/screen-notice.css';
 
@@ -158,7 +166,8 @@ export const MaterialPickingScreen = () => {
   useScreenTitle(t.title);
   const failureText = useLoadFailure();
 
-  const { enqueue, flush, loaded, pendingEntries, pendingOf, rejected, rejectionOf } = useOutbox();
+  const { enqueue, flush, loaded, pendingEntries, pendingOf, rejected, rejectionOf, responseOf } =
+    useOutbox();
   const { worker } = useWorkerSession();
   const queryClient = useQueryClient();
 
@@ -263,10 +272,19 @@ export const MaterialPickingScreen = () => {
   const scannedLot = useScannedLot(scanned, { alwaysFresh: true, unique: true });
   const foundLot = scannedLot.data ?? null;
   const lifecycleNotice = lifecycleNoticeOf(foundLot);
-  const itemPicks = queuedItemPicksOf(pendingOf(t.record.picked), orderId ?? -1);
+  const pendingPicks = pendingOf(t.record.picked);
+  const countedPicks = [
+    ...pendingPicks,
+    ...useSettlingPicks(pendingPicks, detail.dataUpdatedAt, (key) => {
+      const refusal = rejectionOf(key);
+
+      return refusal === null || isItemFilledByOther(refusal);
+    }),
+  ];
+  const itemPicks = queuedItemPicksOf(countedPicks, orderId ?? -1);
   const queued = itemLevel
     ? queuedTotalsOf(targets, itemPicks)
-    : queuedPicksOf(pendingOf(t.record.picked), orderId ?? -1);
+    : queuedPicksOf(countedPicks, orderId ?? -1);
   const pendingAlternative = pendingOf(t.record.picked).some((entry) => {
     if (!isOfOrder(entry, orderId ?? -1) || isItemPickOf(entry, orderId ?? -1)) return false;
     if (entry.requiresLineResolution) return true;
@@ -420,21 +438,27 @@ export const MaterialPickingScreen = () => {
     cart === null && foundLot !== null && isBagAlreadyPicked(foundLot.lotNo, sessionBags);
   const sendQty = pickQtyText(qty, byPackage ? PACKAGE_UNIT : BASE_UNIT, packageUnit);
 
-  const queuedCount =
-    queuedPickCount +
-    queuedIssues +
-    pendingOf(t.record.unpicked).filter((entry) => isUnpickOf(entry, orderId ?? -1)).length;
-  const lastQueued = useRef({ orderId, count: queuedCount });
+  const applyPickResponse = useApplyPickResponse(orderId);
+  const queuedKeys = [
+    ...pendingOf(t.record.picked).filter((entry) => isOfOrder(entry, orderId ?? -1)),
+    ...pendingOf(t.record.issued).filter((entry) => isOfOrder(entry, orderId ?? -1)),
+    ...pendingOf(t.record.unpicked).filter((entry) => isUnpickOf(entry, orderId ?? -1)),
+  ].map((entry) => entry.idempotencyKey);
+  const lastQueued = useRef({ orderId, keys: queuedKeys });
 
   useEffect(() => {
     const previous = lastQueued.current;
 
-    lastQueued.current = { orderId, count: queuedCount };
+    lastQueued.current = { orderId, keys: queuedKeys };
 
-    if (previous.orderId === orderId && queuedCount < previous.count && orderId !== null) {
-      void queryClient.invalidateQueries({ queryKey: pickingKeys.order(orderId) });
-    }
-  }, [orderId, queryClient, queuedCount]);
+    if (previous.orderId !== orderId || orderId === null) return;
+
+    const left = previous.keys.filter((key) => !queuedKeys.includes(key));
+    if (left.length === 0) return;
+    if (left.map((key) => applyPickResponse(responseOf(key))).every(Boolean)) return;
+
+    void queryClient.invalidateQueries({ queryKey: pickingKeys.order(orderId) });
+  });
 
   const [filledSeq, setFilledSeq] = useState(-1);
   const [taking, setTaking] = useState(false);
@@ -585,7 +609,7 @@ export const MaterialPickingScreen = () => {
     detail.data === undefined ||
       holdsView ||
       choosingPlace ||
-      lotMatched ||
+      (lotMatched && !lotWithoutStock) ||
       unpickItemKey !== null ||
       unitOpen ||
       closeCart.isPending ||
@@ -1038,7 +1062,8 @@ export const MaterialPickingScreen = () => {
     setPickSaveFailed(null);
 
     try {
-      const refreshed = await detail.refetch();
+      const isFresh = itemLevel && Date.now() - detail.dataUpdatedAt < PICKING_REFRESH_MS;
+      const refreshed = isFresh ? detail : await detail.refetch();
       const latestLine = refreshed.data?.lines.find(
         (each) => each.pickingLineId === line.pickingLineId,
       );
@@ -1116,7 +1141,8 @@ export const MaterialPickingScreen = () => {
       const mine = (each: { idempotencyKey: string }) =>
         each.idempotencyKey === draft.idempotencyKey;
 
-      await queryClient.invalidateQueries({ queryKey: pickingKeys.order(orderId) });
+      if (!applyPickResponse(result?.responses.get(draft.idempotencyKey)))
+        await queryClient.invalidateQueries({ queryKey: pickingKeys.order(orderId) });
 
       const refused = rejectionOf(draft.idempotencyKey);
 

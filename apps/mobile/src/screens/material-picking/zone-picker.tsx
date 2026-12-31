@@ -151,7 +151,7 @@ export const FinishedZones = ({ zones, chosen, others, leftIn, onChoose }: ZoneC
         {t.finished(namesOf(chosen))}
       </p>
       <p className="zone-picker__busiest">{t.busiest}</p>
-      {busiestZonesOf(zones).map((zone) => (
+      {busiestZonesOf(zones, others).map((zone) => (
         <button
           key={zone.name}
           type="button"

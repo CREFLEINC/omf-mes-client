@@ -9,6 +9,7 @@ configure({ asyncUtilTimeout: 5000 });
 
 afterEach(() => {
   cleanup();
+  localStorage.removeItem('scanner-sends-enter');
 });
 
 beforeEach(() => {

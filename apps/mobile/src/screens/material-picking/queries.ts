@@ -1,6 +1,6 @@
 import { readEveryPage, type PickingZoneSelection } from '@omf-mes/api-client';
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { useServerReachable } from '../../patterns/online-status';
@@ -103,25 +103,61 @@ export interface PickingOrderDetail {
   zoneSelections: PickingZoneSelection[];
 }
 
-const readPickingOrder = async (
+type PickingOrderResponse = Awaited<ReturnType<typeof fetchPickingOrder>>;
+
+const detailOf = (data: PickingOrderResponse): PickingOrderDetail => ({
+  order: data.pickingOrder,
+  lines: data.lines,
+  items: data.items ?? [],
+  zoneSelections: data.zoneSelections ?? [],
+});
+
+const isDetailResponse = (
+  response: unknown,
+  pickingOrderId: number,
+): response is PickingOrderResponse => {
+  const { pickingOrder, lines, items } = (response ?? {}) as Partial<PickingOrderResponse>;
+
+  return (
+    pickingOrder?.pickingOrderId === pickingOrderId && Array.isArray(lines) && Array.isArray(items)
+  );
+};
+
+export const useApplyPickResponse = (pickingOrderId: number | null) => {
+  const queryClient = useQueryClient();
+  const applied = useRef(new WeakSet<object>());
+
+  return (response: unknown): boolean => {
+    if (pickingOrderId === null || !isDetailResponse(response, pickingOrderId)) return false;
+    if (applied.current.has(response)) return true;
+
+    const queryKey = pickingKeys.order(pickingOrderId);
+    applied.current.add(response);
+    void queryClient.cancelQueries({ queryKey });
+    queryClient.setQueryData<PickingOrderDetail>(queryKey, (previous) => ({
+      ...detailOf(response),
+      zoneSelections: response.zoneSelections ?? previous?.zoneSelections ?? [],
+    }));
+
+    return true;
+  };
+};
+
+const fetchPickingOrder = (
   client: ReturnType<typeof useApiClient>['client'],
   pickingOrderId: number,
   signal: AbortSignal,
-): Promise<PickingOrderDetail> => {
-  const data = await runRequest(() =>
+) =>
+  runRequest(() =>
     client.GET('/logistics/picking-orders/{pickingOrderId}', {
       params: { path: { pickingOrderId } },
       signal,
     }),
   );
 
-  return {
-    order: data.pickingOrder,
-    lines: data.lines,
-    items: data.items ?? [],
-    zoneSelections: data.zoneSelections ?? [],
-  };
-};
+const readPickingOrder = async (
+  ...request: Parameters<typeof fetchPickingOrder>
+): Promise<PickingOrderDetail> => detailOf(await fetchPickingOrder(...request));
 
 export const usePickingOrder = (
   pickingOrderId: number | null,
