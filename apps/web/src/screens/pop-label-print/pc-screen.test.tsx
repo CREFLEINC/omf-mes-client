@@ -19,7 +19,20 @@ const nav = messages.screenPatterns.pageNav;
 const SPLIT = splitLot({ lotId: 3, splitAt: '2026-12-24T03:05:00Z' });
 const DIRECT = directLot({ lotId: 8, lotNo: 'SYN-DR-M-0008' });
 
-const LIST = 'warehouseId=51&labelState=UNPRINTED&sort=NEWEST&page=1&size=100';
+const packRows = (labelIssue: ReturnType<typeof splitLot>['labelIssue'] = null) =>
+  [100, 100, 50].map((qty, index) =>
+    splitRow(
+      splitLot({ lotId: 31 + index, lotNo: `SYN-PACK-S${String(index + 1)}`, qty, labelIssue }),
+      [31, 32, 33],
+    ),
+  );
+const PACKS = packRows();
+const packLot = splitLot({ lotId: 31 });
+const GROUP_NAME = issue.table.choose(
+  `${packLot.goodsIssue?.goodsIssueNo ?? ''} ${packLot.parentLot?.lotNo ?? ''}`,
+);
+
+const LIST = 'warehouseId=51&labelState=UNPRINTED&sort=NEWEST&groupSplits=true&page=1&size=100';
 
 afterEach(() => {
   delete window.pop;
@@ -243,10 +256,10 @@ describe('PC 모드 라벨 출력', () => {
   const targetIds = (issued: unknown[]) =>
     (issued as { targets: { targetId: number }[] }[]).map((each) => each.targets[0]?.targetId);
 
-  it('쪽 경계에 걸친 봉지도 함께 고르고, 쪽을 넘겨도 고른 라벨을 발행한다', async () => {
+  it('쪽을 넘겨도 묶은 행에서 고른 라벨을 함께 발행한다', async () => {
     const lotNoOf = (lotId: number) => `SYN-LOT-${String(lotId)}`;
     const { issued, calls } = setup({
-      labels: Array.from({ length: 201 }, (_each, index) => {
+      labels: Array.from({ length: 203 }, (_each, index) => {
         const lotId = 1001 + index;
 
         return splitRow(
@@ -261,21 +274,22 @@ describe('PC 모드 라벨 출력', () => {
     });
     const user = userEvent.setup();
 
-    await user.click(await boxOf(lotNoOf(1100)));
+    await user.click(await screen.findByRole('checkbox', { name: GROUP_NAME }));
     await screen.findByText(issue.pc.picked(3));
-    expect(calls.at(-1)).toBe('warehouseId=51&lotIds=1101,1102&size=200');
+    expect(calls.at(-1)).toBe('warehouseId=51&lotIds=1100,1101,1102&size=200');
 
     await user.click(screen.getByRole('button', { name: nav.last }));
-    await user.click(await boxOf(lotNoOf(1201)));
+    await user.click(await boxOf(lotNoOf(1203)));
     expect(screen.getByRole('cell', { name: '201' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: nav.prev }));
-    expect(await boxOf(lotNoOf(1101))).toBeChecked();
-    await user.click(await boxOf(lotNoOf(1102)));
+    await user.click(screen.getByRole('button', { name: nav.first }));
+    expect(await screen.findByRole('checkbox', { name: GROUP_NAME })).toBeChecked();
     await user.keyboard('{F9}');
 
-    await screen.findByText(t.printed(3));
-    expect(targetIds(issued).sort()).toEqual([1100, 1101, 1201]);
-    expect(calls).toContain('warehouseId=51&labelState=UNPRINTED&sort=NEWEST&page=3&size=100');
+    await screen.findByText(t.printed(4));
+    expect(targetIds(issued).sort()).toEqual([1100, 1101, 1102, 1203]);
+    expect(calls).toContain(
+      'warehouseId=51&labelState=UNPRINTED&sort=NEWEST&groupSplits=true&page=3&size=100',
+    );
   });
 
   it('스캔한 라벨을 서버에서 찾아 골라 두고, 이어서 스캔한 라벨과 함께 발행한다', async () => {
@@ -326,7 +340,7 @@ describe('PC 모드 라벨 출력', () => {
     expect(await boxOf(old.lotNo)).not.toBeChecked();
     await waitFor(() => {
       expect(calls.at(-1)).toBe(
-        `warehouseId=51&labelState=PRINTED&dateFrom=2026-11-17&dateTo=2026-11-17&q=${old.lotNo}&sort=NEWEST&page=1&size=100`,
+        `warehouseId=51&labelState=PRINTED&dateFrom=2026-11-17&dateTo=2026-11-17&q=${old.lotNo}&sort=NEWEST&groupSplits=true&page=1&size=100`,
       );
     });
   });
@@ -343,7 +357,7 @@ describe('PC 모드 라벨 출력', () => {
     await user.type(searchBox(), 'SYN-BATCH-1{Enter}');
     await waitFor(() => {
       expect(calls.at(-1)).toBe(
-        'warehouseId=51&labelState=UNPRINTED&kind=DIRECT&batchNo=SYN-BATCH-1&sort=PLACE&page=1&size=100',
+        'warehouseId=51&labelState=UNPRINTED&kind=DIRECT&batchNo=SYN-BATCH-1&sort=PLACE&groupSplits=true&page=1&size=100',
       );
     });
   });
@@ -365,36 +379,63 @@ describe('PC 모드 라벨 출력', () => {
     );
     expect(await boxOf(recent.lotNo)).toBeInTheDocument();
     expect(calls.slice(-2)).toEqual([
-      `warehouseId=51&labelState=UNPRINTED&q=RECENT&otherDateFrom=${from}&otherDateTo=${to}&sort=NEWEST&page=1&size=100`,
-      `warehouseId=51&labelState=PRINTED&dateFrom=${from}&dateTo=${to}&q=RECENT&sort=NEWEST&page=1&size=100`,
+      `warehouseId=51&labelState=UNPRINTED&q=RECENT&otherDateFrom=${from}&otherDateTo=${to}&sort=NEWEST&groupSplits=true&page=1&size=100`,
+      `warehouseId=51&labelState=PRINTED&dateFrom=${from}&dateTo=${to}&q=RECENT&sort=NEWEST&groupSplits=true&page=1&size=100`,
     ]);
   });
 
-  it('함께 나눈 봉지를 다 찾기 전에는 발행하지 않는다', async () => {
+  it('같은 출고에서 같은 LOT을 나눈 소포장은 한 행으로 보이고, 고르면 라벨을 모두 발행한다', async () => {
     let release = (): void => undefined;
     const holdSiblings = new Promise<void>((resolve) => {
       release = resolve;
     });
-    const second = splitLot({ lotId: 4, lotNo: 'SYN-LOT-4', splitAt: '2026-12-24T03:05:00Z' });
-    const filler = Array.from({ length: 99 }, (_each, index) =>
-      splitRow(splitLot({ lotId: 100 + index, lotNo: `SYN-LOT-${String(100 + index)}` })),
-    );
-    const { issued } = setup({
-      labels: [...filler, splitRow(SPLIT, [3, 4]), splitRow(second, [3, 4])],
-      holdSiblings,
+    const { issued } = setup({ labels: PACKS, holdSiblings });
+    const user = userEvent.setup();
+    const box = await screen.findByRole('checkbox', { name: GROUP_NAME });
+    const row = box.closest('tr');
+
+    expect(screen.getAllByRole('checkbox', { name: /SYN/u })).toHaveLength(1);
+    expect(row).toHaveTextContent(t.sheetCount(3));
+    expect(row).toHaveTextContent('250');
+
+    await user.click(box);
+    await user.keyboard('{F9}');
+    expect(issued).toHaveLength(0);
+    release();
+    await screen.findByText(issue.pc.picked(3));
+    expect(box).toBeChecked();
+
+    await user.keyboard('{F9}');
+    await screen.findByText(t.printed(3));
+    expect(targetIds(issued)).toEqual([31, 32, 33]);
+  });
+
+  it('소포장을 묶은 행을 다시 누르면 고른 라벨을 모두 푼다', async () => {
+    setup({ labels: PACKS });
+    const user = userEvent.setup();
+    const box = await screen.findByRole('checkbox', { name: GROUP_NAME });
+
+    await user.click(box);
+    await screen.findByText(issue.pc.picked(3));
+    await user.click(box);
+
+    expect(box).not.toBeChecked();
+    expect(screen.queryByText(issue.pc.picked(3))).not.toBeInTheDocument();
+  });
+
+  it('인쇄 완료 목록에서 소포장 하나를 스캔하면 그 한 장만 고른다', async () => {
+    const lastIssuedAt = new Date().toISOString();
+
+    setup({
+      labels: packRows({ ...PRINTED_ISSUE, lastIssuedAt }),
     });
     const user = userEvent.setup();
 
-    await user.click(await boxOf(SPLIT.lotNo));
-    await user.keyboard('{F9}');
-    await user.click(screen.getByRole('button', { name: issue.bar.clearSelection }));
-    await user.click(await boxOf(SPLIT.lotNo));
-    release();
-    await screen.findByText(issue.pc.picked(2));
-    expect(issued).toHaveLength(0);
+    await user.click(await screen.findByRole('button', { name: issue.pc.states.PRINTED }));
+    const box = await screen.findByRole('checkbox', { name: GROUP_NAME });
+    await user.type(searchBox(), 'SYN-PACK-S2{Enter}');
 
-    await user.keyboard('{F9}');
-    await screen.findByText(t.printed(2));
-    expect(targetIds(issued)).toEqual([3, 4]);
+    await screen.findByText(issue.pc.picked(1));
+    expect(box).not.toBeChecked();
   });
 });

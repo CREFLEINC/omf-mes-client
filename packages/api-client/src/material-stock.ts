@@ -280,8 +280,9 @@ export type PrintLabelRow = { labelState: LabelStateCode } & (
   | {
       kind: 'SPLIT';
       split: components['schemas']['SplitMaterialLot'];
-      splitNo: number;
+      splitNo: number | null;
       siblingLotIds: number[];
+      groupQty?: number | null;
     }
   | { kind: 'BUNDLE'; bundle: components['schemas']['GoodsIssueBundle'] }
   | { kind: 'DIRECT'; direct: DirectRegistrationLot }
@@ -301,6 +302,7 @@ export interface PrintLabelQuery {
   code?: string;
   lotIds?: number[];
   sort?: 'NEWEST' | 'OLDEST' | 'PLACE';
+  groupSplits?: boolean;
   page?: number;
   size?: number;
 }

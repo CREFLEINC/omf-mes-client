@@ -23,13 +23,17 @@ import { useLabelPrinter } from '../pop-material-lot-label/label-printer';
 import { useReissueReasons } from '../pop-material-lot-label/queries';
 import { useWarehouses } from '../pop-stock-inquiry/queries';
 import { isInPeriod, recentWeek, type UnitPeriod } from '../pop-work-history/period';
-import { printLabelKeys, useFetchLabels, useLabelPage, useSiblingLabels } from './label-list';
+import { printLabelKeys, useFetchLabels, useLabelPage, useSplitLabels } from './label-list';
 import {
+  holdsLabel,
+  isGroupRow,
   isRemaining,
   LABEL_KINDS,
+  labelKeysOf,
   labelTimeOf,
   printSourcesOf,
   sortLabels,
+  splitKey,
   type LabelKind,
   type LabelOrder,
   type PrintLabel,
@@ -115,13 +119,13 @@ export const usePcLabelPrint = (initialKind: LabelKindChoice) => {
   const listQuery =
     plantId === null || kinds.length === 0
       ? null
-      : { ...queryOf(kind, dates, q), sort: SORT_CODES[order] };
+      : { ...queryOf(kind, dates, q), sort: SORT_CODES[order], groupSplits: true };
   const page = usePcPage(listQuery, () => {
     setCursor(null);
   });
   const list = useLabelPage(listQuery, page);
   const fetchLabels = useFetchLabels();
-  const fetchSiblings = useSiblingLabels();
+  const fetchSplits = useSplitLabels();
   const rows = list.labels;
   const countOf = (each: LabelKindChoice): number | null => {
     const counts = list.data?.kindCounts;
@@ -151,7 +155,8 @@ export const usePcLabelPrint = (initialKind: LabelKindChoice) => {
   const isBusy = progressBase !== null;
   useHoldWarehouse('running', isBusy);
   const canPrint = chosen.length > 0 && workerNo !== null && !isBusy && lookupCount === 0;
-  const isAllOn = rows.length > 0 && rows.every((label) => picks.has(label.key));
+  const isPicked = (row: PrintLabel): boolean => labelKeysOf(row).every((key) => picks.has(key));
+  const isAllOn = rows.length > 0 && rows.every(isPicked);
 
   const clearPicks = (): void => {
     pickRound.current += 1;
@@ -171,7 +176,7 @@ export const usePcLabelPrint = (initialKind: LabelKindChoice) => {
     setPicks((previous) => {
       const next = new Map(previous);
 
-      for (const { key } of labels) next.delete(key);
+      for (const key of labels.flatMap(labelKeysOf)) next.delete(key);
 
       return next;
     });
@@ -200,15 +205,30 @@ export const usePcLabelPrint = (initialKind: LabelKindChoice) => {
       return;
     }
 
-    const near = rows.filter(
-      (each) => each.kind === 'split' && label.siblingLotIds.includes(each.lot.lotId),
+    pick([label]);
+
+    const others = label.siblingLotIds.filter((lotId) => splitKey(lotId) !== label.key);
+    const siblings = await fetchSplits(others, label.state, warehouse);
+
+    if (!isStale()) pick(siblings);
+  };
+
+  const pickRows = (targets: readonly PrintLabel[]): void => {
+    const lotIds = targets.filter(isGroupRow).flatMap((row) => row.siblingLotIds);
+
+    pick(targets.filter((row) => !isGroupRow(row)));
+    if (lotIds.length === 0) return;
+
+    void lookUp(
+      async (isStale) => {
+        const labels = await fetchSplits(lotIds, state, warehouse);
+
+        if (!isStale()) pick(labels);
+      },
+      () => {
+        puToast(t.lookupFailed, 'bad');
+      },
     );
-
-    pick([label, ...near]);
-
-    const far = await fetchSiblings(label, near, warehouse);
-
-    if (!isStale()) pick(far);
   };
 
   const changeState = (next: LabelState, keepsQuery = false): void => {
@@ -235,17 +255,8 @@ export const usePcLabelPrint = (initialKind: LabelKindChoice) => {
 
     setCursor(key);
     if (isBusy || label === undefined) return;
-    if (picks.has(key)) {
-      unpick([label]);
-      return;
-    }
-
-    void lookUp(
-      (isStale) => pickTogether(label, isStale),
-      () => {
-        puToast(t.lookupFailed, 'bad');
-      },
-    );
+    if (isPicked(label)) unpick([label]);
+    else pickRows([label]);
   };
 
   const showFound = (found: PrintLabel): void => {
@@ -275,7 +286,7 @@ export const usePcLabelPrint = (initialKind: LabelKindChoice) => {
     if (isStale()) return;
     if (found !== undefined) {
       showFound(found);
-      if (q === '' && rows.some((each) => each.key === found.key)) clearQuery(code);
+      if (q === '' && rows.some((each) => holdsLabel(each, found.key))) clearQuery(code);
       await pickTogether(found, isStale);
       return;
     }
@@ -468,13 +479,14 @@ export const usePcLabelPrint = (initialKind: LabelKindChoice) => {
     toggle,
     togglePage: (): void => {
       if (isAllOn) unpick(rows);
-      else pick(rows);
+      else pickRows(rows);
     },
     clearPicked: (): void => {
       pickRound.current += 1;
       setPicks(NO_PICKS);
     },
     isAllOn,
+    isPicked,
     canPrint,
     reasonCount,
     reasons,

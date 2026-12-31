@@ -34,7 +34,14 @@ import { LabelPrinterChip } from '../pop-material-lot-label/label-printer';
 import { PeriodField } from '../pop-work-history/period-field';
 import { LabelHubViews } from './hub-views';
 import { LabelDetail } from './label-detail';
-import { isRemaining, labelTimeOf, type PrintLabel } from './labels';
+import {
+  holdsLabel,
+  isGroupRow,
+  isRemaining,
+  labelKeysOf,
+  labelTimeOf,
+  type PrintLabel,
+} from './labels';
 import { usePcLabelPrint, type LabelKindChoice } from './use-label-print';
 
 const t = messages.popLabelPrint;
@@ -53,14 +60,18 @@ const numberOf = (label: PrintLabel): string =>
     ? t.lotCount(label.bundle.lots.length)
     : label.kind === 'cart'
       ? t.lotCount(label.cart.lots.length)
-      : label.lot.lotNo;
+      : isGroupRow(label)
+        ? (label.lot.parentLot?.lotNo ?? label.lot.lotNo)
+        : label.lot.lotNo;
 
 const choiceNameOf = (label: PrintLabel): string =>
   label.kind === 'bundle'
     ? `${label.documentNo} ${label.item.itemCode}`
     : label.kind === 'cart'
       ? `${label.documentNo} ${t.cart(label.cart.cartNo)}`
-      : label.lot.lotNo;
+      : isGroupRow(label)
+        ? `${label.documentNo} ${numberOf(label)}`
+        : label.lot.lotNo;
 
 const kindNameOf = (label: PrintLabel) =>
   label.kind === 'cart' ? (
@@ -69,18 +80,25 @@ const kindNameOf = (label: PrintLabel) =>
     t.rowKinds[label.kind]
   ) : isRemaining(label) ? (
     <span className="psi-warn">{issue.pc.remaining}</span>
+  ) : label.splitNo === null || isGroupRow(label) ? (
+    t.rowKinds.split
   ) : (
     issue.group.split(label.splitNo)
   );
 
-const outputOf = ({ issue: issued }: PrintLabel) =>
-  issued === null ? (
+const outputOf = (label: PrintLabel) => {
+  const { issue: issued } = label;
+
+  if (isGroupRow(label)) return issue.pc.states[label.state];
+
+  return issued === null ? (
     issue.pc.unprinted
   ) : issued.lastPrintOutcomeCode === PRINT_FAILED ? (
     <span className="psi-bad">{issue.pc.failed}</span>
   ) : (
     issue.pc.printedTimes(issued.issueCount)
   );
+};
 
 const DOCUMENT_HEADERS: Record<LabelKindChoice, string> = {
   all: t.documentNo,
@@ -115,6 +133,8 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
   const otherState = isPrinted ? 'UNPRINTED' : 'PRINTED';
   const shown = rows.find((label) => label.key === cursor) ?? picks.get(cursor ?? '') ?? chosen[0];
 
+  const cursorRow = rows.find((label) => holdsLabel(label, cursor))?.key ?? cursor;
+
   const submit = (): void => {
     work.submitSearch();
     searchRef.current?.select();
@@ -129,7 +149,7 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
   usePcShortcuts({ F8: submit, F9: requestPrint });
   usePcRowKeys({
     ids: rows.map((label) => label.key),
-    current: cursor,
+    current: cursorRow,
     onMove: work.moveCursor,
     onToggle: work.toggle,
   });
@@ -159,7 +179,7 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
       isAllOn: work.isAllOn,
       onToggleAll: isPrinted ? null : work.togglePage,
       labelOf: (label) => issue.table.choose(choiceNameOf(label)),
-      isOn: (label) => picks.has(label.key),
+      isOn: work.isPicked,
       isLocked: isBusy,
       onToggle: (label) => {
         work.toggle(label.key);
@@ -176,6 +196,7 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
       width: 110,
       render: (label) => <PcItemSpec spec={label.item.itemSpec} />,
     },
+    pcQtyColumn('sheets', t.sheets, 62, (label) => t.sheetCount(labelKeysOf(label).length)),
     {
       ...pcQtyColumn<PrintLabel>('qty', issue.pc.qty, 72, (label) => (
         <span className={label.isQtyChanged ? 'psi-warn' : undefined}>{formatQty(label.qty)}</span>
@@ -370,10 +391,10 @@ export const PcLabelPrint = ({ initialKind = 'all' }: { initialKind?: LabelKindC
               columns={columns}
               rows={rows}
               rowKey={(label) => label.key}
-              isCurrent={(label) => label.key === cursor}
+              isCurrent={(label) => label.key === cursorRow}
               isCursor
-              revealKey={cursor}
-              rowClass={(label) => picks.has(label.key) && 'is-picked'}
+              revealKey={cursorRow}
+              rowClass={(label) => work.isPicked(label) && 'is-picked'}
               isLoading={work.isLoading}
               onRowClick={(label) => {
                 work.toggle(label.key);

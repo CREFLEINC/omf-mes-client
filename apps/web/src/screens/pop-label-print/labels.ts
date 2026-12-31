@@ -39,7 +39,13 @@ interface LabelCommon {
 
 export type PrintLabel = LabelCommon &
   (
-    | { kind: 'split'; lot: SplitMaterialLot; splitNo: number; siblingLotIds: number[] }
+    | {
+        kind: 'split';
+        lot: SplitMaterialLot;
+        splitNo: number | null;
+        siblingLotIds: number[];
+        isGroup: boolean;
+      }
     | { kind: 'bundle'; bundle: GoodsIssueBundle }
     | { kind: 'cart'; cart: PickingCart }
     | { kind: 'direct'; lot: DirectRegistrationLot }
@@ -57,18 +63,21 @@ const placeOf = (
 export const toPrintLabel = (row: PrintLabelRow): PrintLabel => {
   if (row.kind === 'SPLIT') {
     const lot = row.split;
+    const groupQty = row.siblingLotIds.length > 1 ? (row.groupQty ?? null) : null;
+    const isGroup = groupQty !== null;
 
     return {
       kind: 'split',
-      key: splitKey(lot.lotId),
+      key: isGroup ? `group-${splitKey(lot.lotId)}` : splitKey(lot.lotId),
       state: row.labelState,
       lot,
       splitNo: row.splitNo,
       siblingLotIds: row.siblingLotIds,
+      isGroup,
       item: lot.item,
-      qty: lot.qty,
+      qty: groupQty ?? lot.qty,
       uomCode: lot.uomCode,
-      isQtyChanged: lot.labelQtyChanged,
+      isQtyChanged: !isGroup && lot.labelQtyChanged,
       documentNo: sourceOf(lot)?.no ?? '',
       lines: demandLinesOf([lot.demandWorkOrders]),
       ...placeOf(lot.destination),
@@ -171,3 +180,14 @@ export const printSourcesOf = (labels: readonly PrintLabel[]) => ({
 
 export const isRemaining = (label: PrintLabel): boolean =>
   label.kind === 'split' && isRemainingParent(label.lot);
+
+export const isGroupRow = (
+  label: PrintLabel,
+): label is Extract<PrintLabel, { kind: 'split' }> & { isGroup: true } =>
+  label.kind === 'split' && label.isGroup;
+
+export const labelKeysOf = (row: PrintLabel): string[] =>
+  isGroupRow(row) ? row.siblingLotIds.map(splitKey) : [row.key];
+
+export const holdsLabel = (row: PrintLabel, key: string | null): boolean =>
+  key !== null && (row.key === key || labelKeysOf(row).includes(key));

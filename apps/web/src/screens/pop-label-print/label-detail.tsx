@@ -7,7 +7,7 @@ import { demandLinesOf, destinationOf } from '../goods-issue-qr/label-parts';
 import { BundleLabelSheet, CartLabelSheet, SplitLabelSheet } from '../goods-issue-qr/label-sheets';
 import { placeNameOf } from '../pop-direct-lot-label/direct-lots';
 import { DirectLabelSheet } from '../pop-direct-lot-label/label-sheet';
-import { isRemaining, type PrintLabel } from './labels';
+import { isGroupRow, isRemaining, labelKeysOf, type PrintLabel } from './labels';
 
 const t = messages.goodsIssueQr;
 const print = messages.popLabelPrint;
@@ -53,6 +53,9 @@ const factsOf = (label: PrintLabel): Fact[] => {
   const { parentLot, location } = label.lot;
 
   return [
+    ...(isGroupRow(label)
+      ? [[print.sheets, print.sheetCount(labelKeysOf(label).length)] as const]
+      : []),
     ...(parentLot === null ? [] : [[t.pc.parentLot, parentLot.lotNo] as const]),
     ...(isRemaining(label) && location !== null
       ? [[t.pc.location, locationMarkerLabel(location)] as const]
