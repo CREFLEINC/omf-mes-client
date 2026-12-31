@@ -1,7 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PopIdentityProvider, type PopIdentity } from '../../patterns/pop-identity';
 import { PuToastHost } from '../../patterns/pop-uniform';
@@ -17,6 +17,7 @@ const WORKER = '900028';
 const LOT_NO = 'SYN-PL-261118-0412';
 
 afterEach(() => {
+  vi.useRealTimers();
   delete window.pop;
   window.localStorage.removeItem('omf-mes.pop.view-mode');
 });
@@ -538,6 +539,82 @@ describe('P-04-08 생산 LOT 분리', () => {
       printerName: 'syn-label-printer',
     });
     expect(saved).toEqual([row.parentLot.lotNo, row.childLot.lotNo]);
+  });
+});
+
+describe('P-04-08 생산 LOT 분리 — 다시 보내기', () => {
+  const START = Date.parse('2026-12-31T01:00:00Z');
+  const hoursLater = (hours: number): void => {
+    vi.setSystemTime(START + hours * 3_600_000);
+  };
+  const lost = (): never => {
+    throw new TypeError('Failed to fetch');
+  };
+  const broken = () => jsonResponse({ message: 'x' }, { status: 503 });
+  const refused = () => jsonResponse({ message: 'x' }, { status: 400 });
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    hoursLater(0);
+  });
+
+  const start = async (replies: (() => Response)[]) => {
+    const user = userEvent.setup();
+    const { sent } = render({ split: () => replies.shift()?.() ?? jsonResponse(RESULT) });
+    const posts = () =>
+      sent
+        .filter((each) => each.method === 'POST' && each.path.endsWith('/product-lot-splits'))
+        .map((each) => ({
+          key: each.headers.get('Idempotency-Key'),
+          body: each.body as { businessDate: string; occurredAt: string; qty: number },
+        }));
+    const open = async () => {
+      await scan(user);
+      await screen.findByText(LOT_NO);
+      await keypad(user, '3');
+    };
+    const split = async (hours: number) => {
+      hoursLater(hours);
+      const count = posts().length + 1;
+      await waitFor(() => expect(splitButton()).toBeEnabled());
+      await user.click(splitButton());
+      await waitFor(() => expect(posts()).toHaveLength(count));
+    };
+    await open();
+    return { user, posts, open, split };
+  };
+
+  it('결과를 모르면 처음 보낸 키와 본문으로, 거절된 뒤에는 새 키와 새 시각으로 보낸다', async () => {
+    const { posts, split } = await start([lost, broken, refused]);
+
+    await split(0);
+    await split(10);
+    await split(20);
+    await split(30);
+
+    const [first, second, third, afterRefusal] = posts();
+    expect(second).toEqual(first);
+    expect(third).toEqual(first);
+    expect(afterRefusal?.key).not.toBe(first?.key);
+    expect(afterRefusal?.body.occurredAt).toBe(new Date(START + 30 * 3_600_000).toISOString());
+    expect(afterRefusal?.body.businessDate).not.toBe(first?.body.businessDate);
+  });
+
+  it('결과를 모르는 채 수량을 바꾸거나 다시 스캔하면 새 키와 새 시각으로 보낸다', async () => {
+    const { user, posts, open, split } = await start([broken, broken]);
+
+    await split(0);
+    await waitFor(() => expect(splitButton()).toBeEnabled());
+    await keypad(user, '5');
+    await split(10);
+    await waitFor(() => expect(splitButton()).toBeEnabled());
+    await open();
+    await split(20);
+
+    const [first, changed, rescanned] = posts();
+    expect(changed?.body.qty).not.toBe(first?.body.qty);
+    expect(new Set([first?.key, changed?.key, rescanned?.key]).size).toBe(3);
+    expect(rescanned?.body.occurredAt).toBe(new Date(START + 20 * 3_600_000).toISOString());
   });
 });
 

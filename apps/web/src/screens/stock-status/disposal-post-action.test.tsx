@@ -1,11 +1,15 @@
 import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { DisposalPostAction } from './disposal-post-action';
 import type { DisposalTabTarget } from './disposal-tab';
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 const t = messages.productDisposalRequest;
 const ts = messages.stockStatus;
@@ -120,6 +124,38 @@ describe('DisposalPostAction — 정보 탭 [기타출고 처리](사용자 지�
     await waitFor(() => expect(posts).toHaveLength(1));
     expect(new URL(posts[0]!.url).pathname).toBe('/logistics/goods-issues/51:post');
     expect(posts[0]?.headers.get('If-Match')).toBe('W/"9"');
+  });
+
+  it('결과를 모르면 창을 닫고 다시 전기해도 처음 보낸 키와 본문으로 보낸다', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-31T01:00:00Z') });
+    const user = userEvent.setup();
+    const posts: Request[] = [];
+    renderAction([51], 'APPROVED', [], undefined, [
+      {
+        match: (r) => r.method === 'POST' && r.url.includes(':post'),
+        respond: (r) => {
+          posts.push(r.clone());
+          return jsonResponse({ message: 'x' }, { status: 503 });
+        },
+      },
+    ]);
+
+    for (let count = 1; count <= 2; count += 1) {
+      vi.setSystemTime(new Date(`2026-12-31T0${String(count)}:00:00Z`));
+      await user.click(await screen.findByRole('button', { name: t.issue.submit }));
+      const dialog = await screen.findByRole('dialog', { name: t.postConfirm.title });
+      await within(dialog).findByText(/FG-0288 · 40/);
+      await user.click(within(dialog).getByRole('button', { name: t.postConfirm.submit }));
+      await waitFor(() => expect(posts).toHaveLength(count));
+      if (count === 1) {
+        await user.click(await screen.findByRole('button', { name: messages.common.close }));
+      }
+    }
+
+    const [first, second] = await Promise.all(
+      posts.map(async (post) => [post.headers.get('Idempotency-Key'), await post.json()]),
+    );
+    expect(second).toEqual(first);
   });
 
   it('여럿이면 고르는 창에서 체크한 전표만 한꺼번에 전기한다', async () => {
