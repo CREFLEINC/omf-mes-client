@@ -50,6 +50,7 @@ import {
   useWarehouseNames,
 } from './queries';
 import type { LotRefusal } from './lot-guard';
+import { countRejectionText } from './server-refusal';
 import {
   COUNT_LABEL,
   canSubmit,
@@ -79,7 +80,7 @@ const INVENTORY_COUNT_TYPE = 'INVENTORY_COUNT_TYPE';
 const SHOWN_LOCATIONS = 4;
 const PAGE_LINES = 100;
 
-type Outcome = { kind: 'partly'; left: number } | { kind: 'rejected' };
+type Outcome = { kind: 'partly'; left: number } | { kind: 'rejected'; reason: string | null };
 
 type Notice =
   { kind: 'scan-error'; text: string } | { kind: 'lot-added'; lotNo: string } | { kind: 'recheck' };
@@ -545,11 +546,19 @@ export const PhysicalCountScreen = () => {
       const mine = (each: { idempotencyKey: string }) =>
         each.idempotencyKey === draft.idempotencyKey;
 
-      if (
-        (result !== null && result.rejected.some((each) => mine(each.entry))) ||
-        isRejected(draft.idempotencyKey)
-      ) {
-        setOutcome({ kind: 'rejected' });
+      const rejection = result?.rejected.find((each) => mine(each.entry));
+
+      if (rejection !== undefined || isRejected(draft.idempotencyKey)) {
+        const sent = (draft.body as { lines: { lotId: number }[] }).lines;
+        const lotNoAt = (index: number) => {
+          const lotId = sent[index]?.lotId;
+          return current.find((line) => line.lotId === lotId)?.lotNo ?? null;
+        };
+
+        setOutcome({
+          kind: 'rejected',
+          reason: rejection === undefined ? null : countRejectionText(rejection.error, lotNoAt),
+        });
         playErrorTone();
         return;
       }
@@ -610,7 +619,12 @@ export const PhysicalCountScreen = () => {
             {t.sent.left(formatPackQty(outcome.left))}
           </AlertBanner>
         ) : (
-          <RejectedNotice title={t.rejected.title} />
+          <>
+            <RejectedNotice title={t.rejected.title} />
+            {outcome.reason === null ? null : (
+              <p className="physical-count__reason">{outcome.reason}</p>
+            )}
+          </>
         )}
         {notice?.kind === 'scan-error' ? <AlertBanner variant="error" title={notice.text} /> : null}
         {outcome.kind === 'rejected' ? (

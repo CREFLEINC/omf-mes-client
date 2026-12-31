@@ -48,6 +48,10 @@ export const physicalCount: Translated<typeof ko.physicalCount> = {
         `Không phải loại hàng (${type}) được để trong kho này nên không thể thêm. ${lotNo}`,
       otherWarehouse: (warehouses: string, lotNo: string) =>
         `LOT đang có tồn kho ở kho khác (${warehouses}) nên không thể thêm. ${lotNo}`,
+      otherWarehouseAny: (lotNo: string) =>
+        `LOT đang có tồn kho ở kho khác (kể cả nhà máy khác) nên không thể thêm. ${lotNo}`,
+      itemTypeAny: (lotNo: string) =>
+        `Không phải loại hàng được để trong kho này nên không thể thêm. ${lotNo}`,
       noStock: (lotNo: string) =>
         `LOT không còn tồn kho (đã đưa vào sản xuất · đã xuất) nên không thể thêm. ${lotNo}`,
       stockFailed:
