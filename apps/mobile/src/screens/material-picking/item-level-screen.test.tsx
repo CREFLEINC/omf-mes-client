@@ -29,6 +29,7 @@ vi.mock('../../patterns/local-store', () => ({
 const ALIAS: Record<number, string> = { 21: 'A1.1', 22: 'B2.3' };
 
 interface Lot {
+  statusCode?: string;
   lotId: number;
   lotNo: string;
   itemId: number;
@@ -95,6 +96,7 @@ const mount = (options: {
   pickDelayMs?: number;
   detailDelayMs?: number;
   registerConflict?: boolean;
+  down?: boolean;
 }) => {
   const items = options.items ?? [];
   const lots = options.lots ?? [];
@@ -246,7 +248,8 @@ const mount = (options: {
         request.method === 'POST',
       respond: async (request) => {
         const body = (await request.json()) as PickBody;
-        if (options.pick === 'offline') throw new TypeError('Failed to fetch');
+        if (options.pick === 'offline' || options.down === true)
+          throw new TypeError('Failed to fetch');
         picks.push(body);
         await new Promise((resolve) => setTimeout(resolve, options.pickDelayMs ?? 0));
         if (options.pick === 'conflict') {
@@ -355,6 +358,7 @@ const mount = (options: {
       match: at('/logistics/picking-orders/7'),
       respond: async () => {
         await new Promise((resolve) => setTimeout(resolve, options.detailDelayMs ?? 0));
+        if (options.down === true) throw new TypeError('Failed to fetch');
         return jsonResponse(detail());
       },
     },
@@ -373,7 +377,7 @@ const mount = (options: {
                     lotNo: lot.lotNo,
                     itemId: lot.itemId,
                     uomId: 9,
-                    statusCode: 'NORMAL',
+                    statusCode: lot.statusCode ?? 'NORMAL',
                     lifecycleStatusCode: 'ACTIVE',
                   },
                 ],
@@ -608,6 +612,69 @@ describe('품목 단위 지시서 피킹', () => {
     await userEvent.click(await recordButton());
 
     expect(await screen.findByText('보류 중인 LOT입니다')).toBeInTheDocument();
+  });
+
+  it('수량을 채운 뒤 연결이 끊겨도 피킹을 전송 대기로 남기고, 연결되면 한 번만 보낸다', async () => {
+    const options: Parameters<typeof mount>[0] = {
+      items: [PIN],
+      lots: [{ ...PIN_LOT, places: { 21: 900 } }],
+    };
+    const { picks } = mount(options);
+    await openOrder();
+    await rowOf('PIN');
+
+    scanLikeDevice('LOT-PIN');
+    await screen.findByDisplayValue('900');
+    options.down = true;
+    await userEvent.click(await recordButton());
+
+    expect(await screen.findByText(t.lines.queued('900'))).toBeInTheDocument();
+    expect(screen.queryByText(t.saveFailed)).not.toBeInTheDocument();
+    expect(picks).toHaveLength(0);
+
+    options.down = false;
+    window.dispatchEvent(new Event('online'));
+    await waitFor(() => expect(picks).toHaveLength(1));
+    await waitFor(() => expect(screen.queryByText(t.lines.queued('900'))).not.toBeInTheDocument());
+    expect(await rowOf('PIN')).toHaveTextContent('900/1,200');
+    expect(picks).toHaveLength(1);
+  });
+
+  it.each(['INSPECTION_PENDING', 'DEFECTIVE', 'SCRAPPED'] as const)(
+    '피킹할 수 없는 상태(%s)의 LOT은 재고 없음이 아니라 그 상태를 알린다',
+    async (statusCode) => {
+      mount({ items: [PIN], lots: [{ ...PIN_LOT, statusCode, places: { 21: 0 } }] });
+      await openOrder();
+      await rowOf('PIN');
+
+      scanLikeDevice('LOT-PIN');
+
+      expect(await screen.findByText(t.scan.blocked[statusCode])).toBeInTheDocument();
+      expect(screen.queryByText(t.scan.noStock)).not.toBeInTheDocument();
+    },
+  );
+
+  it('자재 줄을 누른 뒤 다른 요청 자재를 스캔하면 그 자재로 넘어간다', async () => {
+    mount({
+      items: [PIN, { itemId: 33, itemCode: 'TERMINAL', requestedQty: 5000, locationIds: [22] }],
+      lots: [{ ...PIN_LOT, places: { 21: 900 } }],
+    });
+    await openOrder();
+    await userEvent.click(within(await rowOf('TERMINAL')).getByRole('button'));
+
+    scanLikeDevice('LOT-PIN');
+
+    expect(await screen.findByDisplayValue('900')).toBeInTheDocument();
+  });
+
+  it('자재 줄을 누른 뒤 요청에 없는 자재를 스캔하면 요청의 품목이 아니라고 알린다', async () => {
+    mount({ items: [PIN], lots: [{ ...PIN_LOT, itemId: 99, places: { 21: 900 } }] });
+    await openOrder();
+    await userEvent.click(within(await rowOf('PIN')).getByRole('button'));
+
+    scanLikeDevice('LOT-PIN');
+
+    expect(await screen.findByText(t.scan.notInOrder)).toBeInTheDocument();
   });
 
   it('전송 대기 피킹은 품목의 수량에 더해 보인다', async () => {

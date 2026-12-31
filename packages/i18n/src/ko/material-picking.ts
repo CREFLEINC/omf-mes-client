@@ -105,6 +105,11 @@ export const materialPicking = {
     notInOrder: '이 요청의 품목이 아닙니다',
     itemDone: (item: string) => `${item} 요청 수량을 모두 피킹했습니다`,
     noStock: '이 창고에 재고가 없는 LOT입니다',
+    blocked: {
+      INSPECTION_PENDING: '검사 대기 또는 보류 중인 LOT입니다',
+      DEFECTIVE: '불량 LOT입니다',
+      SCRAPPED: '폐기된 LOT입니다',
+    },
     checking: '스캔한 LOT을 확인하는 중입니다',
     stockFailed: 'LOT 재고 위치를 확인할 수 없습니다. 연결과 재고 위치를 확인해 주세요.',
     lookupFailed: 'LOT을 확인할 수 없습니다. 번호와 연결을 확인해 주세요.',
@@ -116,7 +121,7 @@ export const materialPicking = {
     voided: '폐기된 LOT',
   },
   qty: {
-    label: '출고 수량',
+    label: '피킹 수량',
     problem: {
       notNumber: '수량을 숫자로 입력해 주세요',
       notPositive: '수량은 0보다 커야 합니다',
@@ -246,6 +251,7 @@ export const materialPicking = {
       description: '전송했지만 등록되지 않았습니다.',
     },
   },
+  recheckFailed: '요청을 다시 확인하지 못해 피킹하지 않았습니다. 다시 눌러 주세요.',
   saveFailed: '이 기기에 저장하지 못했습니다. 저장 공간을 확인하고 다시 시도해 주세요.',
   allPicked: '모두 피킹했습니다. 라벨을 부착한 뒤 자재 출고에서 스캔해 주세요.',
   allIssued: '이 요청에는 더 출고할 자재가 없습니다.',
