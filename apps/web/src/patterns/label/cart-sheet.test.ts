@@ -95,16 +95,33 @@ describe('대차 라벨', () => {
     ['50x30', PAPER_50X30],
     ['100x50', PAPER_100X50],
     ['100x100', PAPER_100X100],
-  ])('%s 에 생산라인 이름을 찍는다', (_name, paper) => {
-    const lineOf = (lineNames: string[]) =>
-      layoutCartSheet({ ...NORMAL, lineNames }, paper).texts.find(
-        ({ field }) => field === 'productionLine',
-      )?.content;
+  ])('%s: 창고코드 뒤에 생산라인 이름을 찍고 넘치는 라인은 개수로 줄인다', (_name, paper) => {
+    const textOf = (lineNames: string[]) =>
+      layoutCartSheet({ ...NORMAL, lineNames }, paper)
+        .texts.filter(({ field }) => field === 'destination')
+        .map(({ content }) => content)
+        .join(' ');
 
-    expect(lineOf(['LINE 1'])).toBe('LINE 1');
-    expect(lineOf([...LINES, ...LINES])).toMatch(/^INJECTION LINE 1.* \+\d$/u);
-    expect(lineOf(['N'.repeat(100), 'LINE 2'])).toMatch(/^N+… \+1$/u);
-    expect(lineOf([])).toBeUndefined();
+    expect(textOf([])).toBe('S530');
+    expect(textOf(['LINE 1'])).toBe('S530 LINE 1');
+    expect(textOf([...LINES, ...LINES])).toMatch(/^S530 INJECTION LINE 1.* \+\d$/u);
+    expect(textOf(['RU-514 / RU-515 / ZU-609 / F800'])).toBe(
+      'S530 RU-514 / RU-515 / ZU-609 / F800',
+    );
+  });
+
+  it.each([
+    ['50x30', PAPER_50X30],
+    ['100x50', PAPER_100X50],
+  ])('%s: 대차 번호는 QR 바로 위에 품목명보다 크게 찍는다', (_name, paper) => {
+    const { qr, texts } = layoutCartSheet(NORMAL, paper);
+    const cart = texts.find(({ field }) => field === 'cart');
+    const name = texts.find(({ field }) => field === 'itemName');
+
+    expect(cart?.content).toBe('CART 1');
+    expect(cart?.point).toBeGreaterThan(name?.point ?? 0);
+    expect(cart?.y).toBeLessThan(qr.y);
+    expect((cart?.x ?? 0) + (cart?.width ?? 0)).toBeGreaterThan(qr.x);
   });
 
   it('QR 이 들어가지 않으면 인쇄하지 않는다', () => {
