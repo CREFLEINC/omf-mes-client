@@ -81,14 +81,7 @@ export const PcScanIssue = ({
           )}
         </div>
         {isBefore ? (
-          <BeforePane
-            work={work}
-            onOpenIssued={(goodsIssueId) => {
-              setQuery('');
-              setIssuedId(goodsIssueId);
-              setView('after');
-            }}
-          />
+          <BeforePane work={work} />
         ) : (
           <IssuedPane
             warehouseId={warehouseId}

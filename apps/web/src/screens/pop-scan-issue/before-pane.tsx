@@ -44,16 +44,9 @@ const orderColumns: PcColumn<OrderRow>[] = [
   pcMidColumn('checked', t.checked, 64, ({ done, total }) => <b>{bags.progress(done, total)}</b>),
 ];
 
-export const BeforePane = ({
-  work,
-  onOpenIssued,
-}: {
-  work: Work;
-  onOpenIssued: (goodsIssueId: number) => void;
-}) => {
+export const BeforePane = ({ work }: { work: Work }) => {
   const [isUncheckedOnly, setUncheckedOnly] = useState(false);
   const { packs, scanned, checked, left, notice } = work;
-  const { goodsIssueId } = notice;
 
   const packColumns: PcColumn<Pack>[] = [
     pcMidColumn('checked', t.checked, 52, (pack) =>
@@ -100,14 +93,16 @@ export const BeforePane = ({
         role={notice.tone === 'bad' ? 'alert' : 'status'}
       >
         <span>{work.isBusy ? t.sending : notice.text}</span>
-        {goodsIssueId === undefined || work.isBusy ? null : (
-          <PcButton
-            onClick={() => {
-              onOpenIssued(goodsIssueId);
-            }}
+        {work.closeNotice === null ? null : (
+          <button
+            type="button"
+            className="psi-icon-btn"
+            aria-label={messages.common.close}
+            title={messages.common.close}
+            onClick={work.closeNotice}
           >
-            {t.cancelThis}
-          </PcButton>
+            <PuIcon name="x" />
+          </button>
         )}
       </p>
       <PcSplit axis="x" name="scan-issue" className="is-scan-issue">

@@ -280,12 +280,29 @@ describe('소포장 스캔 출고', () => {
     expect(screen.getByRole('button', { name: new RegExp(bags.issue(1)) })).toBeEnabled();
   });
 
-  it('방금 한 출고를 열어 사유를 고르고 취소한다', async () => {
+  it('출고 알림은 닫을 수 있고, 닫아도 출고는 그대로다', async () => {
+    const { cancels, scan, user } = await start();
+
+    expect(screen.queryByRole('button', { name: messages.common.close })).toBeNull();
+    await scan('BOX-S9');
+    await user.keyboard('{F9}');
+    await screen.findByText(t.issued(1, 'GI-900'));
+    await user.click(screen.getByRole('button', { name: messages.common.close }));
+
+    expect(screen.queryByText(t.issued(1, 'GI-900'))).toBeNull();
+    expect(screen.getByText(t.ready)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: messages.common.close })).toBeNull();
+    expect(cancels).toEqual([]);
+  });
+
+  it('출고 완료에서 출고를 골라 사유와 함께 취소한다', async () => {
     const { cancels, scan, user } = await start();
 
     await scan('BOX-S9');
     await user.keyboard('{F9}');
-    await user.click(await screen.findByRole('button', { name: t.cancelThis }));
+    await screen.findByText(t.issued(1, 'GI-900'));
+    await user.click(screen.getByRole('button', { name: t.states.after }));
+    await user.click(await screen.findByText('GI-900'));
     await user.selectOptions(await screen.findByLabelText(cancelText.reasonLegend), 'qty');
     await user.click(screen.getByRole('button', { name: cancelText.submit }));
     const dialog = await screen.findByRole('dialog', { name: cancelText.confirmTitle });

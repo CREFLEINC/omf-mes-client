@@ -31,7 +31,6 @@ export const popScanIssue = {
   sending: '출고하는 중입니다',
   issued: (count: number, issueNo: string): string =>
     `소포장 ${String(count)}개를 출고했습니다. 출고번호 ${issueNo}`,
-  cancelThis: '이 출고 취소',
   failed: (reason: string): string => `출고하지 못했습니다. ${reason}`,
   failedReason: '소포장 목록을 확인한 뒤 다시 시도해 주세요.',
   unknown: '출고되었는지 확인하지 못했습니다. 연결을 확인한 뒤 「출고 확인」을 눌러 주세요.',

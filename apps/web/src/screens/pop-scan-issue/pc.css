@@ -31,9 +31,11 @@
   color: var(--pu-bad);
 }
 
-.psi-scan-result > .psi-btn {
+.psi-scan-result > .psi-icon-btn.psi-icon-btn {
+  width: 36px;
+  height: 36px;
   margin-left: auto;
-  font-size: 13px;
+  color: inherit;
 }
 
 .psi-scan-count {

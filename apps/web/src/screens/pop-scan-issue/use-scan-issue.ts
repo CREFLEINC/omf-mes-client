@@ -29,7 +29,6 @@ const NO_SCANS: ScanSets = new Map();
 export interface ScanNotice {
   tone: 'info' | 'ok' | 'warn' | 'bad';
   text: string;
-  goodsIssueId?: number;
 }
 
 const READY: ScanNotice = { tone: 'info', text: t.ready };
@@ -155,7 +154,6 @@ export const useScanIssue = (warehouseId: number, workerNo: string | null) => {
       setNotice({
         tone: 'ok',
         text: t.issued(attempt.body.lines.length, goodsIssue.goodsIssueNo),
-        goodsIssueId: goodsIssue.goodsIssueId,
       });
     } catch (error) {
       const apiError = toApiError(error);
@@ -213,6 +211,12 @@ export const useScanIssue = (warehouseId: number, workerNo: string | null) => {
     },
     uomOf,
     notice: notice ?? idleNotice,
+    closeNotice:
+      notice === null || isBusy || unsettled !== null
+        ? null
+        : (): void => {
+            setNotice(null);
+          },
     scan,
     isBusy,
     isUnsettled: unsettled !== null,

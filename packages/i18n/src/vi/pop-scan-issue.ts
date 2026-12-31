@@ -32,7 +32,6 @@ export const popScanIssue = {
   sending: 'Đang xuất kho',
   issued: (count: number, issueNo: string): string =>
     `Đã xuất ${String(count)} gói nhỏ. Số phiếu xuất ${issueNo}`,
-  cancelThis: 'Hủy phiếu xuất này',
   failed: (reason: string): string => `Không xuất kho được. ${reason}`,
   failedReason: 'Hãy kiểm tra danh sách gói nhỏ rồi thử lại.',
   unknown: 'Chưa xác nhận được đã xuất hay chưa. Hãy kiểm tra kết nối rồi bấm «Kiểm tra xuất kho».',
