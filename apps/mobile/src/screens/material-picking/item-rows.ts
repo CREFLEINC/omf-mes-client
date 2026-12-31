@@ -41,7 +41,11 @@ const byPlace = (left: ItemRow, right: ItemRow): number => {
   return from.localeCompare(to, undefined, { numeric: true });
 };
 
-export const itemRowsOf = (lines: readonly PickTarget[], queued: QueuedPick[]): ItemRow[] => {
+export const itemRowsOf = (
+  lines: readonly PickTarget[],
+  queued: QueuedPick[],
+  myItemKeys: ReadonlySet<string> = new Set(),
+): ItemRow[] => {
   const groups = new Map<string, PickTarget[]>();
 
   for (const line of lines) {
@@ -72,11 +76,14 @@ export const itemRowsOf = (lines: readonly PickTarget[], queued: QueuedPick[]): 
     };
   });
 
-  const isPicking = (row: ItemRow) => row.state === 'open' && row.picked > 0;
+  const isMine = (row: ItemRow) =>
+    myItemKeys.has(row.key) ||
+    row.lines.some((line) => queued.some((pick) => pick.pickingLineId === line.pickingLineId));
+  const isMyPicking = (row: ItemRow) => row.state === 'open' && row.picked > 0 && isMine(row);
 
   return [
-    ...rows.filter(isPicking).sort(byPlace),
-    ...rows.filter((row) => row.state !== 'done' && !isPicking(row)).sort(byPlace),
+    ...rows.filter(isMyPicking).sort(byPlace),
+    ...rows.filter((row) => row.state !== 'done' && !isMyPicking(row)).sort(byPlace),
     ...rows.filter((row) => row.state === 'done'),
   ];
 };

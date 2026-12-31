@@ -67,7 +67,7 @@ describe('itemRowsOf', () => {
     expect(rows.map((row) => row.target.itemId)).toEqual([4, 3, 2, 1]);
   });
 
-  it('피킹하다 만 품목을 맨 위에 올리고, 더 집을 수 없는 보류 품목은 올리지 않는다', () => {
+  it('내가 피킹하다 만 품목을 맨 위에 올리고, 더 집을 수 없는 보류 품목은 올리지 않는다', () => {
     const at = (id: number, locationCode: string, overrides: Partial<PickingLine> = {}) =>
       line(id, { itemId: id, locationCode, ...overrides } as Partial<PickingLine>);
     const rows = itemRowsOf(
@@ -79,9 +79,24 @@ describe('itemRowsOf', () => {
         at(5, 'Z01-R8-L1'),
       ],
       [{ pickingLineId: 5, pickedQty: 40 }],
+      new Set(['4:9', '3:9', '2:9']),
     );
 
     expect(rows.map((row) => row.target.itemId)).toEqual([5, 4, 1, 3, 2]);
+  });
+
+  it('다른 작업자가 피킹하다 만 품목은 재고위치 순서 그대로 둔다', () => {
+    const rows = itemRowsOf(
+      [
+        line(1, { itemId: 1, locationCode: 'Z01-R1-L1' }),
+        line(2, { itemId: 2, locationCode: 'Z01-R2-L1', pickedQty: 10 }),
+        line(3, { itemId: 3, locationCode: 'Z01-R3-L1', pickedQty: 10 }),
+      ],
+      [],
+      new Set(['3:9']),
+    );
+
+    expect(rows.map((row) => row.target.itemId)).toEqual([3, 1, 2]);
   });
 
   it('남은 줄이 모두 보류일 때만 보류이고, 아니면 보류가 아닌 줄을 고른다', () => {
