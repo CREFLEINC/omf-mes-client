@@ -1,4 +1,4 @@
-import type { ApiError } from '@omf-mes/api-client';
+import { isTransientStatus, type ApiError } from '@omf-mes/api-client';
 
 import { ApiRequestError } from '../request';
 import type { OutboxEntry } from './queue';
@@ -70,6 +70,7 @@ interface PartResult {
 export const flushQueue = async (
   entries: OutboxEntry[],
   send: OutboxTransport,
+  keepAfterServerError: (entry: OutboxEntry) => boolean = () => true,
 ): Promise<FlushResult> => {
   const rejected: OutboxRejection[] = [];
   const brokenBatches = new Map<string, ApiError>();
@@ -130,6 +131,10 @@ export const flushQueue = async (
       const error = cause.apiError;
 
       if (error.kind === 'network') {
+        return stop();
+      }
+
+      if (error.kind === 'http' && isTransientStatus(error.status) && keepAfterServerError(entry)) {
         return stop();
       }
 

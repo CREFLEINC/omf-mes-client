@@ -174,6 +174,51 @@ describe('큐 전송', () => {
     expect(result.rejected).toEqual([]);
   });
 
+  it.each([500, 502, 503, 504, 429, 408])(
+    '서버 오류 %i 를 받으면 거기서 멈추고 모두 순서대로 남긴다',
+    async (status) => {
+      const send = vi.fn<OutboxTransport>(() =>
+        Promise.reject(new ApiRequestError({ kind: 'http', status })),
+      );
+
+      const result = await flushQueue(
+        [entry('out', 'move-1'), entry('in', 'move-1'), entry('other', 'move-2')],
+        send,
+      );
+
+      expect(send.mock.calls.map(([item]) => item.id)).toEqual(['out']);
+      expect(result.outcome).toBe('unreachable');
+      expect(result.remaining.map((item) => item.id)).toEqual(['out', 'in', 'other']);
+      expect(result.rejected).toEqual([]);
+    },
+  );
+
+  it('서버 오류를 더 두지 않기로 하면 그 묶음만 되돌리고 다른 묶음은 보낸다', async () => {
+    const seen: string[] = [];
+    const send: OutboxTransport = (item) => {
+      seen.push(item.id);
+      return item.id === 'out'
+        ? Promise.reject(new ApiRequestError({ kind: 'http', status: 500 }))
+        : Promise.resolve();
+    };
+    const keepAfterServerError = vi.fn(() => false);
+
+    const result = await flushQueue(
+      [entry('out', 'move-1'), entry('in', 'move-1'), entry('other', 'move-2')],
+      send,
+      keepAfterServerError,
+    );
+
+    expect(keepAfterServerError).toHaveBeenCalledTimes(1);
+    expect(seen).toEqual(['out', 'other']);
+    expect(result.rejected.map((item) => [item.entry.id, item.cascaded])).toEqual([
+      ['out', false],
+      ['in', true],
+    ]);
+    expect(result.remaining).toEqual([]);
+    expect(result.outcome).toBe('drained');
+  });
+
   it('빈 큐는 아무것도 보내지 않는다', async () => {
     const send = vi.fn(() => Promise.resolve());
 

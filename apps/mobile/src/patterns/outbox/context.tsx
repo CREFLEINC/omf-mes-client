@@ -64,6 +64,23 @@ export const RECENT_RESPONSES = 200;
 
 const RECENT_UNRECORDED = 20;
 
+const RETRY_MIN_MS = 5_000;
+
+const RETRY_MAX_MS = 60_000;
+
+const GIVE_UP_ATTEMPTS = 6;
+
+const GIVE_UP_AFTER_MS = 120_000;
+
+interface ServerErrorStreak {
+  idempotencyKey: string;
+  attempts: number;
+  firstFailedAt: number;
+}
+
+const retryDelayOf = ({ firstFailedAt }: ServerErrorStreak): number =>
+  Math.min(RETRY_MAX_MS, Math.max(RETRY_MIN_MS, Date.now() - firstFailedAt));
+
 export interface OutboxProviderProps {
   send: OutboxTransport;
   isHandledElsewhere?: HandledElsewhereRule;
@@ -89,6 +106,9 @@ export const OutboxProvider = ({ send, isHandledElsewhere, children }: OutboxPro
   const turn = useRef<Promise<unknown>>(Promise.resolve());
 
   const sending = useRef<Promise<FlushResult | null> | null>(null);
+
+  const serverErrorStreak = useRef<ServerErrorStreak | null>(null);
+  const [retry, setRetry] = useState<{ delayMs: number } | null>(null);
 
   const inTurn = useCallback(<T,>(task: () => Promise<T>): Promise<T> => {
     const next = turn.current.then(task, task);
@@ -166,10 +186,28 @@ export const OutboxProvider = ({ send, isHandledElsewhere, children }: OutboxPro
     });
 
     if (stored.length === 0) {
+      serverErrorStreak.current = null;
+      setRetry(null);
       return null;
     }
 
-    const result = await flushQueue(stored, send);
+    let stoppedBy: ServerErrorStreak | null = null;
+    const result = await flushQueue(stored, send, ({ idempotencyKey }) => {
+      const previous = serverErrorStreak.current;
+      const streak =
+        previous?.idempotencyKey === idempotencyKey
+          ? { ...previous, attempts: previous.attempts + 1 }
+          : { idempotencyKey, attempts: 1, firstFailedAt: Date.now() };
+      const givesUp =
+        streak.attempts >= GIVE_UP_ATTEMPTS &&
+        Date.now() - streak.firstFailedAt >= GIVE_UP_AFTER_MS;
+
+      stoppedBy = givesUp ? null : streak;
+      return !givesUp;
+    });
+
+    serverErrorStreak.current = stoppedBy;
+    setRetry(stoppedBy === null ? null : { delayMs: retryDelayOf(stoppedBy) });
 
     if (result.responses.size > 0) {
       setResponses((previous) => {
@@ -317,6 +355,20 @@ export const OutboxProvider = ({ send, isHandledElsewhere, children }: OutboxPro
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [loaded]);
+
+  useEffect(() => {
+    if (retry === null) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      void flushRef.current().catch(() => undefined);
+    }, retry.delayMs);
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [retry]);
 
   const reachable = useServerReachable();
   const reachableBefore = useRef(reachable);

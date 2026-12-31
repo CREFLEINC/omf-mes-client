@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { noteServerAnswered, noteServerSilent } from '../online-status';
 import { ApiRequestError } from '../request';
@@ -813,5 +813,189 @@ describe('outbox', () => {
     });
 
     expect(value).toBeNull();
+  });
+});
+
+describe('서버 오류를 받은 기록', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const serverError = (status: number) =>
+    Promise.reject(new ApiRequestError({ kind: 'http', status }));
+
+  const pass = async (ms: number) => {
+    let left = ms;
+    do {
+      const step = Math.min(left, 1_000);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(step);
+      });
+      left -= step;
+    } while (left > 0);
+  };
+
+  const mountLoaded = async (send: OutboxTransport) => {
+    const mounted = mount(send);
+    await pass(0);
+    expect(mounted.result.current.loaded).toBe(true);
+    return mounted;
+  };
+
+  const enqueueAndFlush = async (
+    { result }: Awaited<ReturnType<typeof mountLoaded>>,
+    ...drafts: OutboxDraft[]
+  ) => {
+    await act(async () => {
+      for (const each of drafts) await result.current.enqueue(each);
+      await result.current.flush();
+    });
+  };
+
+  it('전송 대기에 남고 5초 뒤 같은 멱등 키로 다시 보낸다', async () => {
+    const seen: string[] = [];
+    const mounted = await mountLoaded((entry) => {
+      seen.push(entry.idempotencyKey);
+      return seen.length === 1 ? serverError(503) : Promise.resolve();
+    });
+    await enqueueAndFlush(mounted, draft('k-1'));
+
+    expect(mounted.result.current.pending).toBe(1);
+    expect(mounted.result.current.rejected).toHaveLength(0);
+
+    await pass(4_999);
+    expect(seen).toEqual(['k-1']);
+
+    await pass(1);
+    expect(seen).toEqual(['k-1', 'k-1']);
+    expect(mounted.result.current.pending).toBe(0);
+    expect(mounted.result.current.rejected).toHaveLength(0);
+  });
+
+  it('여섯 번 이상 실패하고 2분이 지나면 전송 실패로 넘기고 다른 묶음을 보낸다', async () => {
+    const startedAt = Date.now();
+    const failedAt: number[] = [];
+    const sent: string[] = [];
+    const mounted = await mountLoaded((entry) => {
+      if (entry.batchId === 'move-1') {
+        failedAt.push(Date.now() - startedAt);
+        return serverError(500);
+      }
+      sent.push(entry.idempotencyKey);
+      return Promise.resolve();
+    });
+    await enqueueAndFlush(
+      mounted,
+      { ...draft('out'), batchId: 'move-1' },
+      { ...draft('in'), batchId: 'move-1' },
+      { ...draft('other'), batchId: 'move-2' },
+    );
+
+    await pass(139_999);
+    expect(mounted.result.current.pending).toBe(3);
+    expect(mounted.result.current.rejected).toHaveLength(0);
+
+    await pass(1);
+    expect(failedAt).toEqual([0, 5_000, 10_000, 20_000, 40_000, 80_000, 140_000]);
+    expect(mounted.result.current.isRejected('out')).toBe(true);
+    expect(mounted.result.current.isRejected('in')).toBe(true);
+    expect(sent).toEqual(['other']);
+    expect(mounted.result.current.pending).toBe(0);
+  });
+
+  it('짧은 시간에 여러 번 보내도 포기하지 않는다', async () => {
+    const send = vi.fn<OutboxTransport>(() => serverError(500));
+    const mounted = await mountLoaded(send);
+    await enqueueAndFlush(mounted, draft('k-1'));
+
+    for (let count = 1; count < 10; count += 1) {
+      await pass(1_000);
+      await enqueueAndFlush(mounted);
+    }
+
+    expect(send.mock.calls.length).toBeGreaterThanOrEqual(10);
+    expect(mounted.result.current.pending).toBe(1);
+    expect(mounted.result.current.rejected).toHaveLength(0);
+  });
+
+  it('2분이 지났어도 여섯 번 실패하기 전에는 포기하지 않는다', async () => {
+    const mounted = await mountLoaded(() => serverError(500));
+    await enqueueAndFlush(mounted, draft('k-1'));
+
+    vi.setSystemTime(Date.now() + 600_000);
+    await enqueueAndFlush(mounted);
+
+    expect(mounted.result.current.pending).toBe(1);
+    expect(mounted.result.current.rejected).toHaveLength(0);
+  });
+
+  it('연결이 끊겨 멈춘 기록은 타이머로 다시 보내지 않는다', async () => {
+    const send = vi.fn<OutboxTransport>(unreachable);
+    const mounted = await mountLoaded(send);
+    await enqueueAndFlush(mounted, draft('k-1'));
+
+    await pass(300_000);
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(mounted.result.current.pending).toBe(1);
+  });
+
+  it('연결이 한 번 끊기면 횟수와 시각을 처음부터 다시 센다', async () => {
+    let disconnected = false;
+    const send = vi.fn<OutboxTransport>((entry) =>
+      disconnected ? unreachable(entry) : serverError(500),
+    );
+    const mounted = await mountLoaded(send);
+    await enqueueAndFlush(mounted, draft('k-1'));
+    await pass(80_000);
+    expect(send).toHaveBeenCalledTimes(6);
+
+    disconnected = true;
+    await enqueueAndFlush(mounted);
+    await pass(60_000);
+    expect(send).toHaveBeenCalledTimes(7);
+
+    disconnected = false;
+    await enqueueAndFlush(mounted);
+    expect(mounted.result.current.pending).toBe(1);
+    expect(mounted.result.current.rejected).toHaveLength(0);
+
+    await pass(5_000);
+    expect(send).toHaveBeenCalledTimes(9);
+    await pass(134_999);
+    expect(mounted.result.current.rejected).toHaveLength(0);
+    await pass(1);
+    expect(mounted.result.current.rejected).toHaveLength(1);
+  });
+
+  it('보관소가 저장을 거절해도 다시 보낸다', async () => {
+    const send = vi.fn<OutboxTransport>(() => serverError(503));
+    const mounted = await mountLoaded(send);
+    await act(async () => {
+      await mounted.result.current.enqueue(draft('k-1'));
+    });
+
+    refuse.key = 'outbox';
+    await act(async () => {
+      await expect(mounted.result.current.flush()).rejects.toThrow();
+    });
+    await pass(5_000);
+
+    expect(send).toHaveBeenCalledTimes(2);
+  });
+
+  it('화면을 내리면 더 보내지 않는다', async () => {
+    const send = vi.fn<OutboxTransport>(() => serverError(503));
+    const mounted = await mountLoaded(send);
+    await enqueueAndFlush(mounted, draft('k-1'));
+
+    mounted.unmount();
+    await pass(300_000);
+
+    expect(send).toHaveBeenCalledTimes(1);
   });
 });
