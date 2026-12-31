@@ -2458,3 +2458,72 @@ describe('피킹 요청 목록', () => {
     expect(screen.queryByRole('button', { name: /PK-2026-000077/ })).toBeNull();
   });
 });
+
+describe('자재 목록 필터', () => {
+  const rows = () => [
+    line({ locationCode: 'A-01', plannedQty: 100 }),
+    line({
+      pickingLineId: 42,
+      itemId: 32,
+      itemCode: 'LBL-1',
+      itemName: 'LABEL CAUTION',
+      lotId: 5,
+      lotNo: 'LOT-B',
+      locationId: 22,
+      locationCode: 'B-07',
+    }),
+    line({
+      pickingLineId: 43,
+      itemId: 33,
+      itemCode: 'LBL-2',
+      itemName: 'LABEL FS1',
+      lotId: 6,
+      lotNo: 'LOT-C',
+      locationId: 23,
+      locationCode: 'B-08',
+    }),
+  ];
+  const itemRow = (code: string) =>
+    within(screen.getByRole('table')).queryByRole('button', { name: new RegExp(code) });
+  const openFilter = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByRole('button', { name: '필터' }));
+    return screen.getByRole('searchbox', { name: '품목, 재고위치 검색' });
+  };
+
+  it('품목이나 재고위치로 좁히고, 자재를 골라도 걸러진 목록을 유지한다', async () => {
+    const user = userEvent.setup();
+    mount({ lines: rows() });
+    await chooseOrder(user);
+
+    const search = await openFilter(user);
+    await user.type(search, 'label');
+    expect(itemRow('ABC-123')).toBeNull();
+    expect(itemRow('LBL-1')).toBeTruthy();
+
+    await user.click(itemRow('LBL-2')!);
+    expect(itemRow('LBL-1')).toBeTruthy();
+    expect(itemRow('ABC-123')).toBeNull();
+
+    await user.clear(search);
+    await user.type(search, '없는 품목');
+    expect(screen.getByText('검색된 품목이 없습니다')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: '필터' }));
+    expect(itemRow('ABC-123')).toBeTruthy();
+  });
+
+  it('걸러진 목록에 없는 자재를 스캔하면 필터를 풀어 그 줄을 보인다', async () => {
+    const user = userEvent.setup();
+    mount({ lines: rows() });
+    await chooseOrder(user);
+    await user.type(await openFilter(user), 'label');
+    expect(itemRow('ABC-123')).toBeNull();
+
+    await user.type(screen.getByLabelText(/LOT 번호/), LOT_NO);
+    await user.keyboard('{Enter}');
+
+    await waitFor(() => {
+      expect(itemRow('ABC-123')).toBeTruthy();
+    });
+  });
+});

@@ -784,7 +784,7 @@
 
 .pick-table__title {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: var(--space-3, 12px);
   margin: 0;
   font-size: 15px;

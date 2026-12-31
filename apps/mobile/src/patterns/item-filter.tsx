@@ -13,20 +13,23 @@ const SCAN_RUN_GAP_MS = 100;
 export const ItemFilterButton = ({
   term,
   onTerm,
+  iconOnly = false,
 }: {
   term: string | null;
   onTerm: (term: string | null) => void;
+  iconOnly?: boolean;
 }) => (
   <Button
     variant="outlined"
     size="sm"
-    leadingIcon={<Icon name="filter_list" size={18} />}
+    leadingIcon={iconOnly ? undefined : <Icon name="filter_list" size={18} />}
+    aria-label={iconOnly ? t.toggle : undefined}
     aria-expanded={term !== null}
     onClick={() => {
       onTerm(term === null ? '' : null);
     }}
   >
-    {t.toggle}
+    {iconOnly ? <Icon name="filter_list" size={20} /> : t.toggle}
   </Button>
 );
 

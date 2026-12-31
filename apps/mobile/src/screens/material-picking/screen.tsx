@@ -392,17 +392,16 @@ export const MaterialPickingScreen = () => {
     discardArmed.current = false;
   }, [scanSeq, lineId]);
 
-  const scanField = useScanField({
-    onScan: (value) => {
-      const code = value.trim();
-      workResult.clear();
-      if (unpickItemKey !== null || choosingPlace || unitOpen) {
-        playErrorTone();
-        return;
-      }
-      setWaitingScans((prev) => (prev.includes(code) ? prev : [...prev, code]));
-    },
-  });
+  const receiveScan = (value: string) => {
+    const code = value.trim();
+    workResult.clear();
+    if (unpickItemKey !== null || choosingPlace || unitOpen) {
+      playErrorTone();
+      return;
+    }
+    setWaitingScans((prev) => (prev.includes(code) ? prev : [...prev, code]));
+  };
+  const scanField = useScanField({ onScan: receiveScan });
 
   /**
    * 봉지 연속 스캔(#2594) — 칸에 앞 봉지 값이 있으면 먼저 저장하고, 저장이 안 되면 새 봉지로 넘어가지 않는다.
@@ -1478,6 +1477,10 @@ export const MaterialPickingScreen = () => {
             placeOf={placeNameOf}
             onChoose={chooseLine}
             onCancel={openUnpick}
+            onScan={(code) => {
+              receiveScan(code);
+              scanField.focus({ preventScroll: true });
+            }}
           />
         )}
 
