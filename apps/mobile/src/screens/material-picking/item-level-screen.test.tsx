@@ -91,6 +91,7 @@ const mount = (options: {
   lots?: Lot[];
   orders?: ReturnType<typeof order>[];
   pick?: 'ok' | 'offline' | 'conflict';
+  conflictFrom?: number;
   pickDelayMs?: number;
   detailDelayMs?: number;
   registerConflict?: boolean;
@@ -206,7 +207,7 @@ const mount = (options: {
         if (options.pick === 'offline') throw new TypeError('Failed to fetch');
         picks.push(body);
         await new Promise((resolve) => setTimeout(resolve, options.pickDelayMs ?? 0));
-        if (options.pick === 'conflict') {
+        if (options.pick === 'conflict' || picks.length >= (options.conflictFrom ?? Infinity)) {
           return jsonResponse(
             {
               conflictCause: 'user',
@@ -772,57 +773,66 @@ describe('대차 한 대씩 피킹', () => {
   };
   const DOOR_LOT: Lot = { lotId: 6, lotNo: 'LOT-DOOR', itemId: 41, places: { 21: 480 } };
 
-  it('한 대분만 채우고 몇 번째 대차인지 보인다', async () => {
-    mount({ items: [DOOR], lots: [DOOR_LOT] });
-    await openOrder();
-    await rowOf('DOOR');
-
-    scanLikeDevice('LOT-DOOR');
-    expect(await screen.findByDisplayValue('24')).toBeInTheDocument();
-    expect(screen.getByText(t.cart.load('0', '24', 'EA'))).toBeInTheDocument();
-    expect(screen.getByText(t.cart.order(1, 3))).toBeInTheDocument();
-    await userEvent.click(await recordButton());
-
-    await waitFor(async () => expect(await rowOf('DOOR')).toHaveTextContent('24/72 EA'));
-    expect(screen.queryByText(t.cart.load('24', '24', 'EA'))).not.toBeInTheDocument();
-  });
-
-  it('LOT 재고가 모자라면 다음 LOT에서 모자란 만큼만 채운다', async () => {
-    const { picks } = mount({
-      items: [DOOR],
-      lots: [
-        { ...DOOR_LOT, places: { 21: 10 } },
-        { lotId: 7, lotNo: 'LOT-DOOR-2', itemId: 41, places: { 21: 480 } },
-      ],
-    });
-    await openOrder();
-    await rowOf('DOOR');
-
-    scanLikeDevice('LOT-DOOR');
-    expect(await screen.findByDisplayValue('10')).toBeInTheDocument();
-    scanLikeDevice('LOT-DOOR-2');
-    expect(await screen.findByDisplayValue('14')).toBeInTheDocument();
-    expect(picks).toMatchObject([{ lotNo: 'LOT-DOOR', qty: 10 }]);
-  });
-
-  it('한 대분을 채우면 결과 띠에 알리고 이어서 다음 대차를 피킹한다', async () => {
+  it('LOT 하나를 한 번만 스캔해 여러 대분을 피킹한다', async () => {
     const { picks } = mount({ items: [DOOR], lots: [DOOR_LOT] });
     await openOrder();
     await rowOf('DOOR');
 
     scanLikeDevice('LOT-DOOR');
-    await screen.findByDisplayValue('24');
+    expect(await screen.findByDisplayValue('72')).toBeInTheDocument();
+    expect(screen.getByText(t.cart.spill('24', '48', 'EA', 2))).toBeInTheDocument();
+    expect(screen.getByText(t.cart.order(1, 3))).toBeInTheDocument();
     await userEvent.click(await recordButton());
-    expect(await screen.findByText(t.cart.filled(1, 3))).toBeInTheDocument();
-    await waitFor(async () => expect(await rowOf('DOOR')).toHaveTextContent('24/72 EA'));
+
+    await waitFor(async () => expect(await rowOf('DOOR')).toHaveTextContent('72/72 EA'));
+    expect(await screen.findByText(t.cart.filled(3, 3))).toBeInTheDocument();
+    expect(picks.map(({ qty }) => qty)).toEqual([24, 48]);
+  });
+
+  const BOXES: Item = { ...DOOR, requestedQty: 36, cartLoadQty: 18, bagQty: 11 };
+  const boxLots = (): Lot[] => [
+    { ...DOOR_LOT, places: { 21: 11 } },
+    { lotId: 7, lotNo: 'LOT-DOOR-2', itemId: 41, places: { 21: 11 } },
+  ];
+
+  it('박스가 두 대차에 걸치면 한 번 스캔하고 대차마다 나눠 보낸다', async () => {
+    const { picks } = mount({ items: [BOXES], lots: boxLots() });
+    await openOrder();
+    await rowOf('DOOR');
 
     scanLikeDevice('LOT-DOOR');
-    expect(await screen.findByDisplayValue('24')).toBeInTheDocument();
-    expect(screen.getByText(t.cart.load('0', '24', 'EA'))).toBeInTheDocument();
-    expect(screen.getByText(t.cart.order(2, 3))).toBeInTheDocument();
+    expect(await screen.findByDisplayValue('11')).toBeInTheDocument();
+    expect(screen.getByText(t.cart.load('0', '18', 'EA'))).toBeInTheDocument();
+    expect(await rowOf('DOOR')).toHaveTextContent('11/36 EA');
+    scanLikeDevice('LOT-DOOR-2');
+    expect(await screen.findByText(t.cart.spill('7', '4', 'EA', 1))).toBeInTheDocument();
+    expect(screen.getByDisplayValue('11')).toBeInTheDocument();
+    expect(screen.queryByText(/BAG/)).not.toBeInTheDocument();
     await userEvent.click(await recordButton());
-    expect(await screen.findByText(t.cart.filled(2, 3))).toBeInTheDocument();
-    expect(picks).toHaveLength(2);
+
+    expect(await screen.findByText(t.cart.filled(1, 2))).toBeInTheDocument();
+    expect(picks).toMatchObject([
+      { lotNo: 'LOT-DOOR', qty: 11 },
+      { lotNo: 'LOT-DOOR-2', qty: 7 },
+      { lotNo: 'LOT-DOOR-2', qty: 4 },
+    ]);
+  });
+
+  it('나눠 보내다 뒤쪽이 거절되면 남은 수량만 칸에 남긴다', async () => {
+    const { picks } = mount({ items: [BOXES], lots: boxLots(), conflictFrom: 3 });
+    await openOrder();
+    await rowOf('DOOR');
+
+    scanLikeDevice('LOT-DOOR');
+    await screen.findByDisplayValue('11');
+    scanLikeDevice('LOT-DOOR-2');
+    await screen.findByText(t.cart.spill('7', '4', 'EA', 1));
+    await userEvent.click(await recordButton());
+
+    expect(await screen.findByText(t.cart.partSaved('7 EA', '4 EA'))).toBeInTheDocument();
+    expect(screen.getByDisplayValue('4')).toBeInTheDocument();
+    expect(await rowOf('DOOR')).toHaveTextContent('22/36 EA');
+    expect(picks).toHaveLength(3);
   });
 
   const openUnitDialog = async (name: string, title: string) => {
@@ -835,7 +845,7 @@ describe('대차 한 대씩 피킹', () => {
     await userEvent.type(field, digits);
   };
 
-  it('포장 단위가 없는 자재는 스캔한 자리에서 소포장을 등록하고 그 단위로 이어서 피킹한다', async () => {
+  it('포장 단위가 없는 자재는 스캔한 자리에서 소포장을 등록하고, 나누어떨어지지 않으면 목록과 같은 단위로 피킹한다', async () => {
     const { registers, picks } = mount({
       items: [{ ...PIN }],
       lots: [{ ...PIN_LOT, places: { 21: 1200 } }],
@@ -861,10 +871,11 @@ describe('대차 한 대씩 피킹', () => {
         workerNo: expect.any(String) as string,
       },
     ]);
-    expect(await screen.findByDisplayValue('2')).toBeInTheDocument();
+    expect(await screen.findByDisplayValue('1200')).toBeInTheDocument();
     expect(screen.queryByText(t.unit.missing)).not.toBeInTheDocument();
+    expect(await rowOf('PIN')).toHaveTextContent('1,200/1,200 EA');
     await userEvent.click(await recordButton());
-    await waitFor(() => expect(picks).toMatchObject([{ qty: 1000 }]));
+    await waitFor(() => expect(picks).toMatchObject([{ qty: 1200 }]));
   });
 
   it('대차로 등록하면 단위 없이 보내고 대차에 싣는 수량을 보인다', async () => {

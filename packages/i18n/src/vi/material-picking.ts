@@ -181,6 +181,12 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
   cart: {
     load: (loaded: string, capacity: string, uom: string) =>
       `Xe đẩy này ${loaded} / ${capacity} ${uom}`,
+    spill: (now: string, rest: string, uom: string, carts: number) =>
+      carts === 1
+        ? `Xe này ${now} ${uom}, xe sau ${rest} ${uom}`
+        : `Xe này ${now} ${uom}, ${String(carts)} xe sau ${rest} ${uom}`,
+    partSaved: (saved: string, rest: string) =>
+      `Đã lấy ${saved}. Hãy ghi nhận lại ${rest} còn lại.`,
     order: (number: number, total: number) => `Xe thứ ${String(number)} / ${String(total)}`,
     filledOne: 'Đã đầy một xe đẩy',
     filled: (number: number, total: number) => `Đã đầy ${String(number)}/${String(total)} xe đẩy`,

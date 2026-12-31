@@ -26,6 +26,7 @@ import {
   formatPackQty,
   packageUnitOf,
   countedUnitOf,
+  tidy,
   progressOf,
   packageText,
   qtyText,
@@ -47,7 +48,7 @@ import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { issuedQtyByLine, readIssued, type IssuedRecord } from './issued-record';
-import { cartLoadsOf, cartsFilledBy, type CartLoad } from './cart';
+import { cartLoadsOf, cartPartsOf, cartSizeOf, cartsFilledBy, type CartLoad } from './cart';
 import { itemKeyOf, itemRowsOf, itemUnitOf, placeIdsOf, type ItemRow } from './item-rows';
 import { ItemTable, MAX_PLACE_LINES } from './item-table';
 import {
@@ -280,13 +281,15 @@ export const MaterialPickingScreen = () => {
   const lotPackage = lotMatched
     ? (packageUnitOf(foundLot.package) ?? itemPackages.get(line.itemId) ?? null)
     : null;
-  const packageUnit = lotPackage?.qtyPerPackage === 1 ? null : lotPackage;
+  const lotUnit = lotPackage?.qtyPerPackage === 1 ? null : lotPackage;
+  const packageUnit =
+    line === null || cart !== null ? null : countedUnitOf(lotUnit, [line.plannedQty]);
   const byPackage = packageUnit !== null && entryUnit === PACKAGE_UNIT;
   const uoms = useUomCodes(foundLot !== null || targets.length > 0);
   const linePackages = useLinePackages(lines);
   const pickUnit = usePickUnit(
     foundLot?.lotNo ?? null,
-    lotMatched && packageUnit === null && line.cartLoadQty == null,
+    lotMatched && lotUnit === null && line.cartLoadQty == null,
   );
   const registerPickUnit = useRegisterPickUnit();
   const unpick = useBagUnpick();
@@ -504,7 +507,7 @@ export const MaterialPickingScreen = () => {
     const left = remainingQtyOf(line, queued);
     const fill = autoFillOf(
       stockNow,
-      cart === null ? left : Math.min(left, cart.room),
+      cart === null || itemLevel ? left : Math.min(left, cart.room),
       packageUnit,
     );
     if (fill === null) return;
@@ -725,6 +728,19 @@ export const MaterialPickingScreen = () => {
   const cartLoadText = ({ target, loaded, capacity }: CartLoad): string =>
     t.cart.load(formatPackQty(loaded), formatPackQty(capacity), uomTextOf(target));
 
+  const cartText = (load: CartLoad): string => {
+    const [now = 0, rest = 0] = cartPartsOf(load, Number(sendQty));
+
+    return rest === 0
+      ? cartLoadText(load)
+      : t.cart.spill(
+          formatPackQty(now),
+          formatPackQty(rest),
+          uomTextOf(load.target),
+          Math.ceil(rest / load.size),
+        );
+  };
+
   const cartFilledText = (qtyNow: number): string[] => {
     const filled = cart === null ? 0 : cartsFilledBy(cart, qtyNow);
     if (cart === null || filled === 0) return [];
@@ -851,58 +867,84 @@ export const MaterialPickingScreen = () => {
         return 'failed';
       }
       const batchId = batchIdOf(order.pickingOrderId);
-      const draft = itemLevel
-        ? toItemPickDraft(
-            order,
-            line,
-            foundLot.lotNo,
-            pickPlace?.locationId ?? null,
-            sendQty,
-            batchId,
-            new Date(),
-            worker.workerNo,
-          )
-        : toPickDraft(
-            order,
-            line,
-            sendQty,
-            batchId,
-            new Date(),
-            worker.workerNo,
-            pickedQtyOf(line, queued),
-            foundLot,
-          );
+      const parts =
+        itemLevel && cart !== null ? cartPartsOf(cart, Number(sendQty)) : [Number(sendQty)];
+      let recorded = 0;
+      let queuedPick = false;
+      let failure: { saved: boolean; reasons: string[] } | null = null;
 
-      try {
-        await enqueue(draft);
-      } catch {
-        setPickSaveFailed(true);
-        playErrorTone();
-        return 'failed';
+      for (const part of parts) {
+        const partQty = String(part);
+        const draft = itemLevel
+          ? toItemPickDraft(
+              order,
+              line,
+              foundLot.lotNo,
+              pickPlace?.locationId ?? null,
+              partQty,
+              batchId,
+              new Date(),
+              worker.workerNo,
+            )
+          : toPickDraft(
+              order,
+              line,
+              partQty,
+              batchId,
+              new Date(),
+              worker.workerNo,
+              pickedQtyOf(line, queued),
+              foundLot,
+            );
+
+        try {
+          await enqueue(draft);
+        } catch {
+          failure = { saved: false, reasons: [] };
+          break;
+        }
+
+        const result = await flush().catch(() => null);
+        const mine = (each: { idempotencyKey: string }) =>
+          each.idempotencyKey === draft.idempotencyKey;
+        const refused = result?.rejected.find((each) => mine(each.entry));
+
+        if (refused !== undefined || isRejected(draft.idempotencyKey)) {
+          const cause = refused ?? knownRejected.current.find((each) => mine(each.entry));
+          failure = { saved: true, reasons: cause === undefined ? [] : reasonsOf(cause.error) };
+          break;
+        }
+        recorded = tidy(recorded + part);
+        queuedPick = queuedPick || result === null || result.remaining.some(mine);
       }
 
-      const result = await flush().catch(() => null);
-      const mine = (each: { idempotencyKey: string }) =>
-        each.idempotencyKey === draft.idempotencyKey;
-
-      await queryClient.invalidateQueries({ queryKey: pickingKeys.order(orderId) });
+      if (failure?.saved !== false || recorded > 0) {
+        await queryClient.invalidateQueries({ queryKey: pickingKeys.order(orderId) });
+      }
 
       const baseText = t.pack.qty(formatPackQty(Number(sendQty)), baseUom);
 
-      if (
-        (result !== null && result.rejected.some((each) => mine(each.entry))) ||
-        isRejected(draft.idempotencyKey)
-      ) {
-        const failure =
-          result?.rejected.find((each) => mine(each.entry)) ??
-          knownRejected.current.find((each) => mine(each.entry));
-        setPickReasons(failure === undefined ? [] : reasonsOf(failure.error));
-        setRejectedItem(line.itemCode ?? '');
+      if (failure !== null) {
+        if (failure.saved) {
+          setPickReasons(failure.reasons);
+          setRejectedItem(line.itemCode ?? '');
+        } else {
+          setPickSaveFailed(true);
+        }
+        if (recorded > 0) {
+          const rest = String(tidy(Number(sendQty) - recorded));
+          setQty(rest);
+          setBagNotice(
+            t.cart.partSaved(
+              t.pack.qty(formatPackQty(recorded), baseUom),
+              t.pack.qty(rest, baseUom),
+            ),
+          );
+        }
         playErrorTone();
         return 'failed';
       }
 
-      const queuedPick = result === null || result.remaining.some(mine);
       const saved: PickResult = queuedPick ? 'queued' : 'sent';
       const bagLotNo = foundLot.lotNo;
       setSessionBags((prev) => [
@@ -923,6 +965,7 @@ export const MaterialPickingScreen = () => {
         ].join('\n'),
       });
 
+      setBagNotice(null);
       setLineId(null);
       setScanned(null);
       setQty('');
@@ -940,14 +983,16 @@ export const MaterialPickingScreen = () => {
   const unpickTargets = unpickRow === undefined ? [] : bagsOf(unpickRow);
 
   const itemPackOf = (row: ItemRow): PackageUnit | null =>
-    itemUnitOf(
-      itemLevel
-        ? { ...row, lines: lines.filter((each) => each.itemId === row.target.itemId) }
-        : row,
-      linePackages,
-    ) ??
-    itemPackages.get(row.target.itemId) ??
-    null;
+    cartSizeOf(row.target) !== null
+      ? null
+      : (itemUnitOf(
+          itemLevel
+            ? { ...row, lines: lines.filter((each) => each.itemId === row.target.itemId) }
+            : row,
+          linePackages,
+        ) ??
+        itemPackages.get(row.target.itemId) ??
+        null);
 
   if (orderId === null) {
     const isEmpty = orders.isSuccess && orders.data.every((each) => each.stockAvailable === false);
@@ -1236,14 +1281,14 @@ export const MaterialPickingScreen = () => {
         type="button"
         className="pick-card__unit-switch"
         aria-label={
-          cardUnit === null
+          packageUnit === null
             ? undefined
             : entryUnit === PACKAGE_UNIT
               ? t.pack.enterInBase(baseUom)
-              : t.pack.enterInPackage(cardUnit.unitName)
+              : t.pack.enterInPackage(packageUnit.unitName)
         }
         onClick={() => {
-          if (cardUnit === null) {
+          if (packageUnit === null) {
             setUnitFixSeq(unitFixSeq === scanSeq ? null : scanSeq);
             return;
           }
@@ -1407,7 +1452,7 @@ export const MaterialPickingScreen = () => {
               {factsRow}
               {cart === null ? null : (
                 <p className="pick-card__cart">
-                  <strong>{cartLoadText(cart)}</strong>
+                  <strong>{cartText(cart)}</strong>
                   {cart.order === null ? null : (
                     <span>{t.cart.order(cart.order.number, cart.order.total)}</span>
                   )}
