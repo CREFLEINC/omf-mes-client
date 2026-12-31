@@ -7,10 +7,9 @@ import { useApiClient } from '../../../patterns/api-context';
 import { useIdempotencyKey } from '../../../patterns/idempotency';
 import { lotKeys, type Lot } from '../../../patterns/lots';
 import { createIdempotencyKey } from '../../../patterns/outbox';
-import { runRequest, toApiError } from '../../../patterns/request';
+import { isOutcomeUnknown, runRequest, toApiError } from '../../../patterns/request';
 import { pickingKeys } from '../../material-picking/queries';
 import { stockInquiryKeys } from '../queries';
-import { isOutcomeUnknown } from './hold';
 import { lotPlaceKeys, type LotHold } from './queries';
 
 const HOLD_STATUS = 'INSPECTION_PENDING';

@@ -287,15 +287,23 @@ interface MountOptions {
   lines?: PickingLine[];
   terminal?: { warehouseId: number | null; warehouseName: string | null };
   pickReject?: (lotNo: string) => Response | undefined;
+  unpickReject?: () => Response | undefined;
   preview?: (lines: PickingLine[], calls: number) => Response | undefined;
   complete?: (body: Record<string, unknown>, calls: number) => Response | undefined;
 }
+
+const lost = (): never => {
+  throw new TypeError('Failed to fetch');
+};
+const broken = () => jsonResponse({ message: 'x' }, { status: 503 });
+const refused = () => jsonResponse({ message: 'x' }, { status: 400 });
 
 const mount = (options: MountOptions = {}) => {
   const lines = options.lines ?? startLines();
   const sent: Sent[] = [];
   const listQueries: URLSearchParams[] = [];
   const issueQueries: URLSearchParams[] = [];
+  const detailReads: string[] = [];
   let previewCalls = 0;
   let completeCalls = 0;
   const pathIs = (path: string) => (request: Request) => new URL(request.url).pathname === path;
@@ -355,7 +363,10 @@ const mount = (options: MountOptions = {}) => {
     },
     {
       match: pathIs('/logistics/picking-orders/45'),
-      respond: () => jsonResponse(detail()),
+      respond: (request) => {
+        detailReads.push(request.url);
+        return jsonResponse(detail());
+      },
     },
     {
       match: pathIs('/logistics/picking-orders/45:pick-lot'),
@@ -400,6 +411,8 @@ const mount = (options: MountOptions = {}) => {
       match: pathIs('/logistics/picking-orders/45:unpick-lot'),
       respond: async (request) => {
         const body = await record(request);
+        const rejected = options.unpickReject?.();
+        if (rejected !== undefined) return rejected;
         for (let index = lines.length - 1; index >= 0; index -= 1) {
           const each = lines[index]!;
           if (each.lotId !== body.lotId) continue;
@@ -472,7 +485,7 @@ const mount = (options: MountOptions = {}) => {
     { fetch },
   );
 
-  return { sent, listQueries, issueQueries, lines };
+  return { sent, listQueries, issueQueries, detailReads, lines };
 };
 
 type User = ReturnType<typeof userEvent.setup>;
@@ -522,7 +535,26 @@ beforeEach(() => {
 
 afterEach(() => {
   setOnline(true);
+  vi.useRealTimers();
 });
+
+const START = Date.parse('2026-12-31T01:00:00Z');
+
+const hoursLater = (hours: number): void => {
+  vi.setSystemTime(START + hours * 3_600_000);
+};
+
+const written = ({ path, headers, body }: Sent) => ({
+  path,
+  key: headers.get('Idempotency-Key'),
+  body,
+});
+
+const expectFresh = (next: Sent, before: Sent): void => {
+  expect(next.path).toBe(before.path);
+  expect(next.headers.get('Idempotency-Key')).not.toBe(before.headers.get('Idempotency-Key'));
+  expect(next.body.occurredAt).not.toBe(before.body.occurredAt);
+};
 
 describe('M-01-16 생산창고 출고 — 목록 범위', () => {
   it('FR-020a 기기에 생산 창고가 연결돼 있으면 그 창고 지시서만 — wholeLot=true · REGISTERED · warehouseId', async () => {
@@ -1161,5 +1193,175 @@ describe('M-01-16 생산창고 출고 — 출고 취소', () => {
     });
 
     expect(await screen.findByRole('button', { name: /PK-45/ })).toBeInTheDocument();
+  });
+});
+
+describe('M-01-16 생산창고 출고 — 다시 보내기', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    hoursLater(0);
+  });
+
+  it('피킹 결과를 모르면 처음 보낸 그대로, 거절되거나 성공한 뒤에는 새 키와 새 시각으로 보낸다', async () => {
+    const user = userEvent.setup();
+    const replies = [lost, broken, refused];
+    const { sent } = mount({ pickReject: () => replies.shift()?.() });
+    await openOrder(user);
+
+    for (let count = 1; count <= 5; count += 1) {
+      hoursLater(count * 10);
+      await scan(user, 'ML-A');
+      await waitFor(() => {
+        expect(sent).toHaveLength(count);
+      });
+    }
+
+    const [first, second, third, afterRefusal, afterSuccess] = sent as [
+      Sent,
+      Sent,
+      Sent,
+      Sent,
+      Sent,
+    ];
+    expect(written(second)).toEqual(written(first));
+    expect(written(third)).toEqual(written(first));
+    expectFresh(afterRefusal, third);
+    expect(afterRefusal.body.businessDate).not.toBe(first.body.businessDate);
+    expectFresh(afterSuccess, afterRefusal);
+  });
+
+  it('피킹 결과를 모르는 채 다른 LOT 을 스캔하면 새 키로 보낸다', async () => {
+    const user = userEvent.setup();
+    const replies = [lost];
+    const { sent } = mount({ pickReject: () => replies.shift()?.() });
+    await openOrder(user);
+
+    await scan(user, 'ML-A');
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    hoursLater(1);
+    await scan(user, 'ML-B');
+    await waitFor(() => {
+      expect(sent).toHaveLength(2);
+    });
+
+    expectFresh(sent[1]!, sent[0]!);
+    expect(sent[1]?.body.lotNo).toBe('ML-B');
+  });
+
+  const pickedOnServer = (lines: PickingLine[], ...lotNos: string[]) =>
+    lines.map((each) => ({
+      ...each,
+      pickedQty: lotNos.includes(each.lotNo ?? '') ? each.plannedQty : each.pickedQty,
+    }));
+
+  const detailOf = (lines: PickingLine[]) => ({
+    pickingOrder: order(),
+    lines,
+    items: itemsOf(lines),
+  });
+
+  it('다시 보낸 피킹이 처음 응답을 받아도 그 사이 다른 PDA 가 피킹한 LOT 을 지우지 않는다', async () => {
+    const user = userEvent.setup();
+    const lines = startLines();
+    const firstResponse = { ...detailOf(pickedOnServer(lines, 'ML-A')), alreadyPicked: false };
+    const replies = [lost, () => jsonResponse(firstResponse)];
+    const { sent, detailReads } = mount({ lines, pickReject: () => replies.shift()?.() });
+    await openOrder(user);
+
+    await scan(user, 'ML-A');
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    lines.splice(0, lines.length, ...pickedOnServer(lines, 'ML-A', 'ML-B'));
+    const readsBefore = detailReads.length;
+    await scan(user, 'ML-A');
+
+    expect(await screen.findByText(t.order.picked.mark)).toBeTruthy();
+    await waitFor(() => {
+      expect(lotLine('ML-A')?.getAttribute('data-picked')).toBe('true');
+    });
+    expect(lotLine('ML-B')?.getAttribute('data-picked')).toBe('true');
+    expect(detailReads).toHaveLength(readsBefore + 1);
+  });
+
+  it('다시 보낸 피킹 취소가 처음 응답을 받아도 그 사이 다른 PDA 가 피킹한 LOT 을 지우지 않는다', async () => {
+    const user = userEvent.setup();
+    const initial = startLines();
+    const lines = pickedOnServer(initial, 'ML-A');
+    const replies = [lost, () => jsonResponse(detailOf(initial))];
+    const { sent, detailReads } = mount({ lines, unpickReject: () => replies.shift()?.() });
+    await openOrder(user);
+
+    const cancelPick = async () => {
+      if (screen.queryByRole('dialog', { name: t.order.lotSheet.title }) === null) {
+        await user.click(screen.getByRole('button', { name: t.order.lotSheet.open('ML-A') }));
+      }
+      await user.click(
+        await screen.findByRole('button', { name: t.order.picked.unpickLabel('ML-A') }),
+      );
+      const confirm = await screen.findByRole('dialog', { name: t.order.picked.confirmTitle });
+      await user.click(within(confirm).getByRole('button', { name: t.order.picked.unpick }));
+    };
+
+    await cancelPick();
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    lines.splice(0, lines.length, ...pickedOnServer(initial, 'ML-B'));
+    const readsBefore = detailReads.length;
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: t.order.picked.confirmTitle })).toBeNull();
+    });
+    await cancelPick();
+
+    expect(await screen.findByText(t.order.unpickedTitle('ML-A'))).toBeTruthy();
+    expect(written(sent[1]!)).toEqual(written(sent[0]!));
+    await waitFor(() => {
+      expect(lotLine('ML-B')?.getAttribute('data-picked')).toBe('true');
+    });
+    expect(detailReads).toHaveLength(readsBefore + 1);
+  });
+
+  it('처음 보내 성공한 피킹은 상세를 다시 조회하지 않는다', async () => {
+    const user = userEvent.setup();
+    const { detailReads } = mount();
+    await openOrder(user);
+    const readsBefore = detailReads.length;
+
+    await scan(user, 'ML-A');
+    expect(await screen.findByText(t.order.picked.mark)).toBeTruthy();
+
+    expect(lotLine('ML-A')?.getAttribute('data-picked')).toBe('true');
+    expect(detailReads).toHaveLength(readsBefore);
+  });
+
+  it('출고 완료 결과를 모르면 처음 보낸 그대로, 거절된 뒤에는 새 키와 새 시각으로 보낸다', async () => {
+    const user = userEvent.setup();
+    const replies = [lost, broken, refused];
+    const { sent } = mount({ complete: () => replies.shift()?.() });
+    await openOrder(user);
+
+    for (let count = 1; count <= 4; count += 1) {
+      hoursLater(count * 10);
+      await user.click(screen.getByRole('button', { name: t.order.complete }));
+      const sheet = await screen.findByRole('dialog');
+      await user.click(within(sheet).getByRole('button', { name: t.complete.confirm }));
+      await waitFor(() => {
+        expect(sent).toHaveLength(count);
+      });
+      if (count < 4) {
+        await waitFor(() => {
+          expect(screen.queryByRole('dialog')).toBeNull();
+        });
+      }
+    }
+
+    const [first, second, third, afterRefusal] = sent as [Sent, Sent, Sent, Sent];
+    expect(first.body).toMatchObject({ token: 't1', confirmUnpicked: true });
+    expect(written(second)).toEqual(written(first));
+    expect(written(third)).toEqual(written(first));
+    expectFresh(afterRefusal, third);
   });
 });

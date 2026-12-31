@@ -1,6 +1,6 @@
 import { messages } from '@omf-mes/i18n';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PopIdentityProvider } from '../../../patterns/pop-identity';
 import { PuToastHost, type PuKey } from '../../../patterns/pop-uniform';
@@ -189,5 +189,119 @@ describe('PurgeScreen — 생산 작업 퍼지 탭(2026-12-11)', () => {
     await waitFor(() => {
       expect(sent.map((one) => one.path)).toEqual(['/production/purges/11:cancel']);
     });
+  });
+});
+
+const START = Date.parse('2026-12-31T01:00:00Z');
+
+const hoursLater = (hours: number): void => {
+  vi.setSystemTime(START + hours * 3_600_000);
+};
+
+const LOST_BROKEN_REFUSED = [
+  (): never => {
+    throw new TypeError('Failed to fetch');
+  },
+  () => jsonResponse({ message: 'x' }, { status: 503 }),
+  () => jsonResponse({ message: 'x' }, { status: 400 }),
+];
+
+const written = ({ headers, body }: Sent) => ({ key: headers.get('Idempotency-Key'), body });
+const occurredAtOf = ({ body }: Sent) => (body as { occurredAt: string }).occurredAt;
+
+const expectFresh = (next: Sent, before: Sent): void => {
+  expect(written(next).key).not.toBe(written(before).key);
+  expect(occurredAtOf(next)).not.toBe(occurredAtOf(before));
+};
+
+describe('퍼지 등록 다시 보내기', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    hoursLater(0);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const fill = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: /RM-0001/ }));
+    fireEvent.click(await screen.findByRole('button', { name: '색상 교체' }));
+    press(['2']);
+  };
+
+  const send = async (sent: Sent[], count: number) => {
+    hoursLater(count);
+    await waitFor(() => {
+      expect(submit()).toBeEnabled();
+    });
+    fireEvent.click(submit());
+    await waitFor(() => {
+      expect(sent).toHaveLength(count);
+    });
+  };
+
+  it('결과를 모르면 처음 보낸 그대로, 거절되거나 성공한 뒤에는 새 키와 새 시각으로 보낸다', async () => {
+    const sent: Sent[] = [];
+    const replies = [...LOST_BROKEN_REFUSED];
+    renderPurge(sent, {
+      create: () => replies.shift()?.() ?? jsonResponse(purgeRow(), { status: 201 }),
+    });
+    await fill();
+
+    for (let count = 1; count <= 4; count += 1) await send(sent, count);
+    await screen.findByText(t.saved);
+    press(['2']);
+    await send(sent, 5);
+
+    const [first, second, third, afterRefusal, afterSuccess] = sent as [
+      Sent,
+      Sent,
+      Sent,
+      Sent,
+      Sent,
+    ];
+    expect(written(second)).toEqual(written(first));
+    expect(written(third)).toEqual(written(first));
+    expectFresh(afterRefusal, third);
+    expectFresh(afterSuccess, afterRefusal);
+  });
+
+  it('결과를 모르는 채 양을 바꾸면 새 키로 보낸다', async () => {
+    const sent: Sent[] = [];
+    const replies = LOST_BROKEN_REFUSED.slice(0, 1);
+    renderPurge(sent, {
+      create: () => replies.shift()?.() ?? jsonResponse(purgeRow(), { status: 201 }),
+    });
+    await fill();
+    await send(sent, 1);
+    press(['back', '3']);
+    await send(sent, 2);
+
+    expectFresh(sent[1]!, sent[0]!);
+    expect(sent[1]?.body).toMatchObject({ purgeQty: 3 });
+  });
+
+  it('결과를 모르던 퍼지를 기록에서 취소하고 같은 퍼지를 다시 넣으면 새 키로 보낸다', async () => {
+    const sent: Sent[] = [];
+    const replies = LOST_BROKEN_REFUSED.slice(0, 1);
+    renderPurge(sent, {
+      purges: [purgeRow({ purgeQty: 2, reasonCode: 'COLOR_CHANGE' })],
+      create: () => replies.shift()?.() ?? jsonResponse(purgeRow(), { status: 201 }),
+    });
+    await fill();
+    await send(sent, 1);
+
+    fireEvent.click(
+      within(await screen.findByRole('table')).getByRole('button', { name: t.cancel }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: t.cancelTitle });
+    fireEvent.click(within(dialog).getByRole('button', { name: t.cancelConfirm }));
+    await screen.findByText(t.cancelDone);
+    await send(sent, 3);
+
+    expect(sent[1]?.path).toBe('/production/purges/11:cancel');
+    expect(sent[2]?.path).toBe('/production/purges');
+    expectFresh(sent[2]!, sent[0]!);
   });
 });

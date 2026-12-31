@@ -14,6 +14,8 @@ import { popWorkOrderKeys } from '../../patterns/pop-process-gate';
 import { popWorkStepKeys } from '../../patterns/pop-production-tabs';
 import { isWorkOrderLockedItem } from '../../patterns/pop-work-order-cancel-watch';
 import { runRequest, toApiError } from '../../patterns/request';
+import { isOutcomeUnknown } from '../pop-scan-issue/model';
+import { toOffsetDateTime } from './post-request';
 import type { InputCheckVerdict, StockLeft } from './scan';
 import { toReceiptLineView, toReceiptView, type ReceiptLineView, type ReceiptView } from './types';
 
@@ -386,7 +388,8 @@ export const useInputCheck = (
   };
 };
 
-export type CancelReasonCode = components['schemas']['MaterialConsumptionCancel']['reasonCode'];
+type ConsumptionCancelBody = components['schemas']['MaterialConsumptionCancel'];
+export type CancelReasonCode = ConsumptionCancelBody['reasonCode'];
 
 export interface CancelConsumptionInput {
   workOrderId: number;
@@ -394,37 +397,49 @@ export interface CancelConsumptionInput {
   reasonCode: CancelReasonCode;
   remarks: string | null;
   workerNo: string;
-  occurredAt: string;
 }
 
 export const useCancelConsumption = () => {
   const { client } = useApiClient();
   const queryClient = useQueryClient();
-  const attempt = useRef<{ target: number; key: string } | null>(null);
+  const attempt = useRef<{
+    signature: string;
+    key: string;
+    body: ConsumptionCancelBody;
+  } | null>(null);
 
   return useMutation({
-    mutationFn: async (input: CancelConsumptionInput) => {
-      if (attempt.current === null || attempt.current.target !== input.materialConsumptionId)
-        attempt.current = { target: input.materialConsumptionId, key: createIdempotencyKey() };
-      const key = attempt.current.key;
-      const result = await runRequest(() =>
+    mutationFn: ({
+      materialConsumptionId,
+      reasonCode,
+      remarks,
+      workerNo,
+    }: CancelConsumptionInput) => {
+      const signature = JSON.stringify([materialConsumptionId, reasonCode, remarks]);
+      if (attempt.current?.signature !== signature) {
+        attempt.current = {
+          signature,
+          key: createIdempotencyKey(),
+          body: { reasonCode, remarks, occurredAt: toOffsetDateTime(new Date()) },
+        };
+      }
+      const { key, body } = attempt.current;
+
+      return runRequest(() =>
         client.POST('/production/material-consumptions/{materialConsumptionId}:cancel', {
           params: {
-            path: { materialConsumptionId: input.materialConsumptionId },
-            header: { 'Idempotency-Key': key, 'X-Worker-No': input.workerNo },
+            path: { materialConsumptionId },
+            header: { 'Idempotency-Key': key, 'X-Worker-No': workerNo },
           },
-          body: {
-            reasonCode: input.reasonCode,
-            remarks: input.remarks,
-            occurredAt: input.occurredAt,
-          },
+          body,
         }),
       );
-      attempt.current = null;
-
-      return result;
+    },
+    onError: (error) => {
+      if (!isOutcomeUnknown(toApiError(error))) attempt.current = null;
     },
     onSuccess: (_data, input) => {
+      attempt.current = null;
       void queryClient.invalidateQueries({
         queryKey: materialInputScanKeys.consumptions(input.workOrderId),
       });

@@ -1,7 +1,7 @@
 import { AlertBanner } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
@@ -13,13 +13,13 @@ import { playErrorTone } from '../../patterns/error-tone';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
 import { useBackStep } from '../../patterns/back-step';
+import { useHeldRequest } from '../../patterns/idempotency';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { useLotUnits, withLotUnit } from '../../patterns/lot-unit';
 import { findLot } from '../../patterns/lots';
 import { masterName } from '../../patterns/master-name';
 import { uomLabelOf, useUomCodes } from '../../patterns/masters';
 import { useOnlineStatus } from '../../patterns/online-status';
-import { createIdempotencyKey } from '../../patterns/outbox/key';
 import { formatPackQty } from '../../patterns/package-qty';
 import { QtyPanel } from '../../patterns/qty-panel';
 import { ApiRequestError, toApiError } from '../../patterns/request';
@@ -45,6 +45,7 @@ import {
   sessionOf,
   splitOrders,
   toNeedRows,
+  toOffsetDateTime,
   usedOnLot,
   type InputRecord,
   type Mold,
@@ -145,7 +146,7 @@ export const MaterialInputScreen = () => {
   const [cancelRow, setCancelRow] = useState<NeedRow | null>(null);
   const [chosen, setChosen] = useState<ReadonlySet<number>>(new Set());
   const [lost, setLost] = useState(false);
-  const attempt = useRef<{ target: string; key: string } | null>(null);
+  const attempt = useHeldRequest();
 
   const unitOf = useLotUnits([draft?.target, last?.target].filter((each) => each !== undefined));
   const offline = !online || lost;
@@ -157,12 +158,6 @@ export const MaterialInputScreen = () => {
   useEffect(() => {
     if (online && lost) setLost(false);
   }, [online, lost]);
-
-  const keyFor = (target: string): string => {
-    if (attempt.current === null || attempt.current.target !== target)
-      attempt.current = { target, key: createIdempotencyKey() };
-    return attempt.current.key;
-  };
 
   const amountOf = (qty: number, uomCode: string): string => t.amount(formatPackQty(qty), uomCode);
 
@@ -177,7 +172,7 @@ export const MaterialInputScreen = () => {
       playErrorTone();
       return;
     }
-    attempt.current = null;
+    attempt.dropIfRefused(cause);
     reject(refusalOf(toApiError(cause)) ?? fallback, lines);
   };
 
@@ -196,7 +191,7 @@ export const MaterialInputScreen = () => {
     setDraft(null);
     setPadOpen(false);
     setCancelRow(null);
-    attempt.current = null;
+    attempt.drop();
     void queryClient.invalidateQueries({ queryKey: materialInputKeys.orders() });
   };
 
@@ -235,25 +230,31 @@ export const MaterialInputScreen = () => {
 
   const record = async (target: Target, qty: number, notes: string[]): Promise<boolean> => {
     if (order === null || worker === null) return false;
+    const workSessionId = session?.workSessionId ?? null;
     let made: Awaited<ReturnType<typeof recordInput.mutateAsync>>;
     try {
       made = await recordInput.mutateAsync({
         workOrderId: order.workOrderId,
-        workSessionId: session?.workSessionId ?? null,
-        itemId: target.itemId,
-        lotId: target.lotId,
-        qty,
-        uomId: target.uomId,
         workerNo: worker.workerNo,
-        idempotencyKey: keyFor(
+        ...attempt.take(
           `in:${String(order.workOrderId)}:${String(target.lotId)}:${String(qty)}`,
+          () => ({
+            workOrderId: order.workOrderId,
+            ...(workSessionId === null ? {} : { workSessionId }),
+            itemId: target.itemId,
+            lotId: target.lotId,
+            inputQty: qty,
+            uomId: target.uomId,
+            occurredAt: toOffsetDateTime(new Date()),
+            inputPathCode: 'SCAN' as const,
+          }),
         ),
       });
     } catch (cause) {
       failed(cause, t.result.failed, [target.lotNo]);
       return false;
     }
-    attempt.current = null;
+    attempt.drop();
     signal('confirm');
     setLast({ target, materialConsumptionId: made.materialConsumptionId, qty });
     setBanner({
@@ -274,15 +275,17 @@ export const MaterialInputScreen = () => {
       await confirmMoldOnServer.mutateAsync({
         workOrderId,
         workSessionId,
-        moldId: mold.moldId,
         workerNo,
-        idempotencyKey: keyFor(`mold:${String(workSessionId)}:${String(mold.moldId)}`),
+        ...attempt.take(`mold:${String(workSessionId)}:${String(mold.moldId)}`, () => ({
+          moldId: mold.moldId,
+          occurredAt: toOffsetDateTime(new Date()),
+        })),
       });
     } catch (cause) {
       failed(cause, t.mold.failed, [mold.moldCode]);
       return;
     }
-    attempt.current = null;
+    attempt.drop();
     signal('confirm');
     setBanner({
       variant: 'success',
@@ -388,9 +391,12 @@ export const MaterialInputScreen = () => {
     return cancelInput.mutateAsync({
       workOrderId: order.workOrderId,
       materialConsumptionId,
-      reasonCode,
       workerNo: worker.workerNo,
-      idempotencyKey: keyFor(`cancel:${String(materialConsumptionId)}`),
+      ...attempt.take(`cancel:${String(materialConsumptionId)}:${reasonCode}`, () => ({
+        reasonCode,
+        remarks: null,
+        occurredAt: toOffsetDateTime(new Date()),
+      })),
     });
   };
 
@@ -402,7 +408,7 @@ export const MaterialInputScreen = () => {
       failed(cause, t.result.cancelFailed, [last.target.lotNo]);
       return;
     }
-    attempt.current = null;
+    attempt.drop();
     setLast(null);
     setBanner({
       variant: 'info',
@@ -428,7 +434,7 @@ export const MaterialInputScreen = () => {
         failed(cause, t.result.cancelFailed, [target.lotNo]);
         return;
       }
-      attempt.current = null;
+      attempt.drop();
       setLast(null);
     }
     setDraft(null);
@@ -454,7 +460,7 @@ export const MaterialInputScreen = () => {
         failed(cause, t.result.cancelFailed, [one.lotNo]);
         return;
       }
-      attempt.current = null;
+      attempt.drop();
     }
     if (records.some((one) => one.materialConsumptionId === last?.materialConsumptionId))
       setLast(null);

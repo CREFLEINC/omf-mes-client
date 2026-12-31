@@ -25,7 +25,6 @@ import { toApiError } from '../../../patterns/request';
 import { serverReasonOf } from '../../../patterns/server-reason';
 import { describeError } from '../../downtime-register/load-error-banner';
 import { toClockLabel } from '../../downtime-register/formatting';
-import { toOffsetDateTime } from '../../downtime-register/post-request';
 import { formatQty } from '../quantity-draft';
 
 import {
@@ -123,7 +122,6 @@ export const PurgeScreen = ({ workOrderId }: { workOrderId: number }) => {
         purgeQty: qty,
         uomId: lot.uomId,
         reasonCode,
-        occurredAt: toOffsetDateTime(new Date()),
       },
       {
         onSuccess: () => {
@@ -141,6 +139,7 @@ export const PurgeScreen = ({ workOrderId }: { workOrderId: number }) => {
     if (cancelTarget === null) return;
     cancel.mutate(cancelTarget.purgeId, {
       onSuccess: () => {
+        create.dropAttempt();
         puToast(t.cancelDone, 'ok');
         setCancelTarget(null);
       },
