@@ -24,7 +24,7 @@ export const stockTransfer = {
   },
   start: '옮길 자재의 라벨을 스캔해 주세요',
   inside: {
-    option: (warehouseCode: string) => `${warehouseCode} 이 창고 안에서 이동`.trim(),
+    option: '이 창고 안에서 이동',
     place: '도착 위치',
     placeEmpty: '위치 라벨을 스캔해 주세요',
     placePicked: (place: string) => `${place} 위치가 도착 위치로 선택되었습니다`,

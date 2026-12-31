@@ -786,7 +786,7 @@ export const StockTransferScreen = () => {
               ? [
                   {
                     value: 'inside',
-                    label: t.inside.option(warehouseOf(myWarehouseId)?.warehouseCode ?? ''),
+                    label: t.inside.option,
                   },
                   ...toWarehouseOptions,
                 ]

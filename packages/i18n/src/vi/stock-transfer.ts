@@ -27,7 +27,7 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
   },
   start: 'Hãy quét nhãn vật tư cần chuyển',
   inside: {
-    option: (warehouseCode: string) => `${warehouseCode} Trong kho này`.trim(),
+    option: 'Trong kho này',
     place: 'Vị trí đến',
     placeEmpty: 'Hãy quét nhãn vị trí',
     placePicked: (place: string) => `Đã chọn vị trí đến ${place}`,

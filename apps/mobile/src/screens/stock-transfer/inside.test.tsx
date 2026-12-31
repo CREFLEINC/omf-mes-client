@@ -286,7 +286,7 @@ const scanInto = (label: string, code: string) => {
 
 const chooseInside = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole('combobox', { name: '도착 창고' }));
-  await user.click(await screen.findByRole('option', { name: 'WH-03 이 창고 안에서 이동' }));
+  await user.click(await screen.findByRole('option', { name: '이 창고 안에서 이동' }));
 };
 
 beforeEach(() => {
@@ -305,7 +305,7 @@ describe('이 창고 안에서 이동', () => {
     await user.click(await screen.findByRole('combobox', { name: '도착 창고' }));
     const options = await screen.findAllByRole('option');
     expect(options).toHaveLength(2);
-    expect(options[0]).toHaveTextContent('WH-03 이 창고 안에서 이동');
+    expect(options[0]).toHaveTextContent('이 창고 안에서 이동');
     await user.click(options[0] as HTMLElement);
 
     expect(screen.getByRole('region', { name: '도착 위치' })).toHaveTextContent(
