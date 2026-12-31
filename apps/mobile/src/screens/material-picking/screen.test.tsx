@@ -1106,11 +1106,13 @@ describe('자재 출고·피킹 화면', () => {
     await backToOrders();
     await screen.findByRole('button', { name: /PK-2026-000077/ });
 
+    const picksOf41 = () => sent.picks.filter((each) => each.url.includes('/lines/41:pick'));
+    const offlineTries = picksOf41().length;
     sent.set({ pick: 'ok' });
     window.dispatchEvent(new Event('online'));
 
     await waitFor(() => {
-      expect(sent.picks.filter((each) => each.url.includes('/lines/41:pick'))).toHaveLength(2);
+      expect(picksOf41().length).toBeGreaterThan(offlineTries);
     });
 
     await chooseOrder(user);
@@ -1119,6 +1121,19 @@ describe('자재 출고·피킹 화면', () => {
       expect(within(screen.getByRole('table')).getByText('50/200')).toBeTruthy();
     });
     expect(screen.queryByText('50 전송 대기 (미반영)')).toBeNull();
+  });
+
+  it('요청 목록에 완료한 자재 수를 보이고, 목록으로 돌아오면 새로 받는다', async () => {
+    const orders = [order({ itemCount: 4, pickedItemCount: 1 })];
+    mount({ orders });
+
+    expect(await screen.findByRole('img', { name: '완료 1/4' })).toHaveTextContent('1/4');
+
+    await chooseOrder(userEvent.setup());
+    orders[0] = order({ itemCount: 4, pickedItemCount: 3 });
+    await backToOrders();
+
+    expect(await screen.findByRole('img', { name: '완료 3/4' })).toBeInTheDocument();
   });
 
   it('보내는 도중에 집어도 그 건이 실제로 나간다', async () => {

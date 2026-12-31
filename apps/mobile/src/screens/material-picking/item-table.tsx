@@ -9,7 +9,7 @@ import { FitName } from '../../patterns/fit-name';
 import { ItemFilterButton, ItemSearch } from '../../patterns/item-filter';
 import { type Progress } from '../../patterns/package-qty';
 import { ProgressText } from '../../patterns/work-card';
-import type { ItemRow } from './item-rows';
+import { isOutOfStockRow, type ItemRow } from './item-rows';
 import type { PickingOrder, PickTarget } from './picking';
 import { RequestInfo } from './request-info';
 import { FinishedZones, ZonePicker } from './zone-picker';
@@ -320,6 +320,7 @@ export const ItemTable = ({
                   const current = isCurrent(row);
                   const crowded = row.locationIds.length > MAX_PLACE_LINES;
                   const shownPlaces = row.locationIds.slice(0, crowded ? 1 : MAX_PLACE_LINES);
+                  const outOfStock = isOutOfStockRow(row);
                   const cancellable = canCancel(row);
                   const press = () => {
                     if (choosable) onChoose(target);
@@ -330,6 +331,7 @@ export const ItemTable = ({
                       key={row.key}
                       data-done={row.state === 'done'}
                       data-held={row.state === 'held'}
+                      data-out-of-stock={outOfStock}
                       data-current={row.key === focusKey}
                       data-picking={row.picked > 0 && row.state !== 'done'}
                       data-choosable={choosable || cancellable}
@@ -337,7 +339,9 @@ export const ItemTable = ({
                       {...hold(row)}
                     >
                       <td className="pick-table__place">
-                        {shownPlaces.length === 0 ? null : (
+                        {outOfStock ? (
+                          <FitName text={t.lines.noStock} min={11} lines={1} />
+                        ) : shownPlaces.length === 0 ? null : (
                           <span className="pick-table__at-name">
                             {shownPlaces.map((locationId) => (
                               <FitName
