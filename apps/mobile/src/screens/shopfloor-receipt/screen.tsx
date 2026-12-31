@@ -32,7 +32,7 @@ import { FitName } from '../../patterns/fit-name';
 import { useScanField, type ScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useTerminalWarehouse } from '../../patterns/terminal-warehouse';
-import { useTerminalWarehouseScope } from '../../patterns/this-terminal';
+import { useTerminalWarehouses, useTerminalWarehouseScope } from '../../patterns/this-terminal';
 import { useUnsavedGuard } from '../../patterns/unsaved-guard';
 import { receivesTransfersWithIssues } from '../../patterns/warehouse-types';
 import {
@@ -164,8 +164,10 @@ export const ShopfloorReceiptScreen = () => {
 
   const [chosenIssueId, setChosenIssueId] = useState<number | null>(null);
   const terminalWarehouseId = useTerminalWarehouseScope();
+  const terminalWarehouse = useTerminalWarehouse();
+  const { managed } = useTerminalWarehouses();
   const takesTransfers =
-    receivesTransfersWithIssues(useTerminalWarehouse()?.typeCode) &&
+    receivesTransfersWithIssues(terminalWarehouse?.typeCode) &&
     typeof terminalWarehouseId === 'number';
   const arrivals = useUnfinishedTransfers(takesTransfers ? terminalWarehouseId : undefined);
   const [arrivedIds, setArrivedIds] = useState<ReadonlySet<number>>(new Set());
@@ -197,7 +199,15 @@ export const ShopfloorReceiptScreen = () => {
     ? receivableLinesOf(issue.lines).length === 0
     : received === 'received';
   const remainder = tracksRemaining && isPartlyReceived(issue.lines);
-  const closed = nothingLeft || cancelled;
+  const destinationWarehouse = (issue?.issue.destinationWarehouse ??
+    null) as GoodsIssueDestination | null;
+  const elsewhere =
+    !nothingLeft &&
+    !cancelled &&
+    typeof terminalWarehouseId === 'number' &&
+    destinationWarehouse !== null &&
+    destinationWarehouse.warehouseId !== terminalWarehouseId;
+  const closed = nothingLeft || cancelled || elsewhere;
 
   const lotPackages = useLotPackages((issue?.lines ?? []).map((line) => line.lotId));
   const lotNo = useLotNos((issue?.lines ?? []).map((line) => line.lotId));
@@ -403,9 +413,9 @@ export const ShopfloorReceiptScreen = () => {
 
   useEffect(() => {
     if (scanFoundKind !== null) {
-      signal(cancelled ? 'reject' : scanFoundKind === 'issue' ? 'confirm' : 'warn');
+      signal(cancelled || elsewhere ? 'reject' : scanFoundKind === 'issue' ? 'confirm' : 'warn');
     }
-  }, [cancelled, scanFoundKind, scanSeq]);
+  }, [cancelled, elsewhere, scanFoundKind, scanSeq]);
 
   const dropIssue = () => {
     setScanned(null);
@@ -454,9 +464,7 @@ export const ShopfloorReceiptScreen = () => {
   const unplacedLines = putLines.filter((line) => !placing.places.has(line.goodsIssueLineId));
   const sourceWarehouse =
     issue === null ? undefined : warehouseFacts(issue.issue.sourceWarehouseId);
-  const destinationWarehouseId = (
-    issue?.issue.destinationWarehouse as GoodsIssueDestination | null | undefined
-  )?.warehouseId;
+  const destinationWarehouseId = destinationWarehouse?.warehouseId;
   const leftInTransit =
     issue !== null &&
     staysInTransit(
@@ -912,6 +920,13 @@ export const ShopfloorReceiptScreen = () => {
       {cancelled ? (
         <AlertBanner variant="error" title={t.cancelled.title}>
           {t.cancelled.description}
+        </AlertBanner>
+      ) : null}
+      {elsewhere ? (
+        <AlertBanner variant="error" title={t.elsewhere.title(destinationWarehouse.warehouseCode)}>
+          {managed.some((each) => each.warehouseId === destinationWarehouse.warehouseId)
+            ? t.elsewhere.switch(destinationWarehouse.warehouseCode)
+            : t.elsewhere.description(terminalWarehouse?.code ?? terminalWarehouse?.name ?? '')}
         </AlertBanner>
       ) : null}
       {issue !== null && !cancelled && issue.kind === null ? (

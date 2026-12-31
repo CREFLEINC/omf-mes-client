@@ -31,10 +31,14 @@ const PAGE_SIZE = 100;
 const isMaterialIssue = (order: PickingOrder): boolean =>
   order.sourceDocumentTypeCode === MATERIAL_ISSUE_REQUEST;
 
-export const usePickingOrders = (issueWaiting = false): UseQueryResult<PickingOrder[]> => {
+export const usePickingOrders = (
+  issueWaiting = false,
+  options: { enabled?: boolean; refetchInterval?: number } = {},
+): UseQueryResult<PickingOrder[]> => {
   const { client } = useApiClient();
 
   return useQuery({
+    ...options,
     queryKey: issueWaiting ? pickingKeys.waitingOrders() : pickingKeys.orders(),
     queryFn: async ({ signal }) => {
       const { rows } = await readEveryPage((page) =>

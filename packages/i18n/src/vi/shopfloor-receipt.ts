@@ -62,6 +62,11 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     partial: 'Nhận thiếu',
     transferFrom: (code: string) => `Chuyển từ ${code}`.trim(),
   },
+  elsewhere: {
+    title: (code: string) => `Vật tư này gửi đến kho ${code}`,
+    description: (code: string) => `PDA này thuộc kho ${code}. Đừng nhận, hãy chuyển đến đúng kho.`,
+    switch: (code: string) => `Hãy đổi kho của PDA này sang kho ${code} để nhận.`,
+  },
   cancelled: {
     title: 'Phiếu xuất kho này đã bị hủy',
     description: 'Đừng nhận hàng, hãy bóc nhãn gộp và bỏ đi. Hãy quét nhãn của lần xuất mới.',

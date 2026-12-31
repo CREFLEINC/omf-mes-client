@@ -27,6 +27,7 @@ export interface HomeScreen {
 }
 
 export const INBOUND_RECEIPT = '/inbound-receipt';
+export const MATERIAL_ISSUE = '/material-issue';
 
 export const homeScreens: HomeScreen[] = [
   {
@@ -83,7 +84,7 @@ export const homeScreens: HomeScreen[] = [
     description: t.screens.materialPicking,
   },
   {
-    to: '/material-issue',
+    to: MATERIAL_ISSUE,
     warehouseTypes: [MATERIAL_WAREHOUSE],
     label: messages.materialPicking.issueScreen.title,
     icon: 'outbox',

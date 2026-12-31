@@ -36,6 +36,7 @@ const COUNTS: TerminalWorkCounts = {
 interface Setup {
   counts?: TerminalWorkCounts | 'fail' | (() => TerminalWorkCounts);
   signedIn?: boolean;
+  waitingIssues?: number;
   warehouseName?: string | null;
   warehouse?: { code: string; typeCode: string };
 }
@@ -107,6 +108,16 @@ const setup = (options: Setup = {}) => {
         page: { page: 1, size: 200, total: 2 },
       });
     }
+    if (pathname === '/logistics/picking-orders') {
+      const total = options.waitingIssues ?? 0;
+      return jsonResponse({
+        items: Array.from({ length: total }, (_, index) => ({
+          pickingOrderId: index + 1,
+          sourceDocumentTypeCode: 'MATERIAL_ISSUE_REQUEST',
+        })),
+        page: { page: 1, size: 100, total },
+      });
+    }
     throw new Error(`스텁에 없는 요청입니다: ${request.method} ${request.url}`);
   };
 
@@ -160,6 +171,16 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
       screen.getByRole('link', { name: t.workCount.label(messages.putaway.title, 2) }),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: messages.physicalCount.title })).toBeInTheDocument();
+  });
+
+  it('피킹하고 아직 출고하지 않은 요청 수가 자재 출고 줄에 선다', async () => {
+    setup({ waitingIssues: 2 });
+
+    expect(
+      await screen.findByRole('link', {
+        name: t.workCount.label(messages.materialPicking.issueScreen.title, 2),
+      }),
+    ).toBeInTheDocument();
   });
 
   it('US3-2 12건이면 「9+」로 보이고 접근 이름은 12건이다', async () => {
