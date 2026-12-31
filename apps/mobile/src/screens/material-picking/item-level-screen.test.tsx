@@ -577,6 +577,34 @@ describe('품목 단위 지시서 피킹', () => {
     ).toBeInTheDocument();
   });
 
+  it('목록이 낱개로 보이는 품목은 LOT 창과 피킹 취소 창도 낱개로 보인다', async () => {
+    mount({
+      items: [{ ...PIN, requestedQty: 950, noStockQty: 0, bagQty: 100 }],
+      lots: [{ ...PIN_LOT, places: { 21: 900 } }],
+    });
+    await openOrder();
+    await rowOf('PIN');
+    scanLikeDevice('LOT-PIN');
+    await userEvent.click(await recordButton());
+    await waitFor(async () => expect(await rowOf('PIN')).toHaveTextContent('900/950 EA'));
+
+    await userEvent.click(
+      within(await rowOf('PIN')).getByRole('button', { name: t.lines.open('PIN 자재') }),
+    );
+    const lots = await screen.findByRole('dialog');
+    expect(within(lots).getByText(/^900\sEA$/)).toBeInTheDocument();
+    await userEvent.click(within(lots).getByRole('button'));
+
+    const cancel = await within(await rowOf('PIN')).findByRole('button', {
+      name: t.unpick.open('PIN 자재'),
+    });
+    await waitFor(() => expect(cancel).toBeEnabled());
+    await userEvent.click(cancel);
+    expect(
+      within(await screen.findByRole('dialog', { name: t.unpick.title })).getByText(/^900\sEA$/),
+    ).toBeInTheDocument();
+  });
+
   it('요청의 절반 넘게 기록해도 저장하는 동안 수량 오류를 보이지 않는다', async () => {
     const { picks } = mount({
       items: [{ ...PIN, requestedQty: 1200, noStockQty: 0 }],

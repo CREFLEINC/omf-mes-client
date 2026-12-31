@@ -25,6 +25,7 @@ import {
   checkEntry,
   formatPackQty,
   packageUnitOf,
+  countedUnitOf,
   progressOf,
   packageText,
   qtyText,
@@ -934,11 +935,6 @@ export const MaterialPickingScreen = () => {
     ) ??
     itemPackages.get(row.target.itemId) ??
     null;
-  const countedTextOf = (row: ItemRow, qty: number): string => {
-    const counted = progressOf(qty, row.planned, uomTextOf(row.target), itemPackOf(row));
-
-    return t.pack.qty(counted.done, counted.unitName);
-  };
 
   if (orderId === null) {
     const isEmpty = orders.isSuccess && orders.data.every((each) => each.stockAvailable === false);
@@ -982,18 +978,16 @@ export const MaterialPickingScreen = () => {
     if (entryUnit !== PACKAGE_UNIT) return null;
     return entering ? packageUnit : itemPackOf(row);
   };
-  const packedTextOf = (row: ItemRow, qty: number, uom: string): string => {
-    const unit = itemPackOf(row);
+  const rowDoneOf = (row: ItemRow): number =>
+    row.picked + (entering && row.key === cardRow?.key ? (entry?.baseQty ?? 0) : 0);
+  const rowProgressOf = (row: ItemRow): Progress =>
+    progressOf(rowDoneOf(row), row.planned, uomTextOf(row.target), rowUnitOf(row));
+  const lotQtyTextOf = (row: ItemRow, qty: number): string => {
+    const unit = countedUnitOf(rowUnitOf(row), [rowDoneOf(row), row.planned]);
+    const uom = uomTextOf(row.target);
 
     return unit === null ? t.pack.qty(formatPackQty(qty), uom) : packageText(qty, unit, uom);
   };
-  const rowProgressOf = (row: ItemRow): Progress =>
-    progressOf(
-      row.picked + (entering && row.key === cardRow?.key ? (entry?.baseQty ?? 0) : 0),
-      row.planned,
-      uomTextOf(row.target),
-      rowUnitOf(row),
-    );
   const cardUnit = packageUnit ?? (cardRow === null ? null : itemPackOf(cardRow));
 
   const padOpen = keypadOpen && line !== null && matched;
@@ -1469,7 +1463,7 @@ export const MaterialPickingScreen = () => {
               bagsOf(row).map((bag) => ({
                 key: bag.key,
                 lotNo: bag.lot.lotNo,
-                qty: packedTextOf(row, bag.qty, uomTextOf(bag.line)),
+                qty: lotQtyTextOf(row, bag.qty),
               }))
             }
             progressOf={rowProgressOf}
@@ -1572,7 +1566,7 @@ export const MaterialPickingScreen = () => {
 
           return row === undefined
             ? t.pack.qty(formatPackQty(bag.qty), uomLabelOf(uoms.data, bag.line.uomId))
-            : countedTextOf(row, bag.qty);
+            : lotQtyTextOf(row, bag.qty);
         }}
         onToggle={(key) => {
           setUnpickKeys((prev) =>
