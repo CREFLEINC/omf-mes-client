@@ -1,17 +1,19 @@
 import { messages } from '@omf-mes/i18n';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, type ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useWorkerSession } from '../../patterns/worker-session';
 import {
   createStubFetch,
   jsonResponse,
+  createTestQueryClient,
   renderWithProviders,
   itemTextsRoute,
 } from '../../test/api-harness';
+import { materialInputKeys } from './queries';
 import { MaterialInputScreen } from './screen';
 
 const t = messages.materialInput;
@@ -84,6 +86,7 @@ interface MountOptions {
   shotsLeft?: number;
   moldConfirmedAt?: string;
   confirmRefused?: string;
+  replyOnce?: (() => Response)[];
 }
 
 const SignedIn = ({ children }: { children: ReactNode }) => {
@@ -97,6 +100,9 @@ const SignedIn = ({ children }: { children: ReactNode }) => {
 const mount = (options: MountOptions = {}) => {
   const consumed: Stored[] = [...(options.consumed ?? [])];
   const sent: Sent[] = [];
+  const replies = [...(options.replyOnce ?? [])];
+  const running = { workSessionId: 900 };
+  const queryClient = createTestQueryClient();
   let nextId = 5000;
   const pathIs =
     (path: string, method = 'GET') =>
@@ -162,7 +168,7 @@ const mount = (options: MountOptions = {}) => {
         jsonResponse({
           items: [
             {
-              workSessionId: 900,
+              ...running,
               workOrderId: 36,
               sessionNo: 1,
               terminalId: 1,
@@ -180,6 +186,8 @@ const mount = (options: MountOptions = {}) => {
       match: pathIs('/production/work-sessions/900:confirm-mold', 'POST'),
       respond: async (request) => {
         await note(request);
+        const reply = replies.shift()?.();
+        if (reply !== undefined) return reply;
         if (options.confirmRefused !== undefined) {
           return jsonResponse(
             {
@@ -274,6 +282,8 @@ const mount = (options: MountOptions = {}) => {
       match: pathIs('/production/material-consumptions', 'POST'),
       respond: async (request) => {
         const body = await note(request);
+        const reply = replies.shift()?.();
+        if (reply !== undefined) return reply;
         nextId += 1;
         const made = {
           materialConsumptionId: nextId,
@@ -292,6 +302,8 @@ const mount = (options: MountOptions = {}) => {
         /^\/production\/material-consumptions\/\d+:cancel$/.test(new URL(request.url).pathname),
       respond: async (request) => {
         await note(request);
+        const reply = replies.shift()?.();
+        if (reply !== undefined) return reply;
         const id = Number(/(\d+):cancel$/.exec(new URL(request.url).pathname)?.[1]);
         consumed.splice(
           consumed.findIndex((one) => one.materialConsumptionId === id),
@@ -308,10 +320,10 @@ const mount = (options: MountOptions = {}) => {
         <MaterialInputScreen />
       </SignedIn>
     </MemoryRouter>,
-    { fetch },
+    { fetch, queryClient },
   );
 
-  return { sent };
+  return { sent, running, queryClient };
 };
 
 type User = ReturnType<typeof userEvent.setup>;
@@ -335,6 +347,34 @@ const moldConfirms = (sent: Sent[]) => sent.filter((one) => one.path.endsWith(':
 beforeEach(() => {
   tone.played = 0;
 });
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+const START = Date.parse('2026-12-31T01:00:00Z');
+
+const hoursLater = (hours: number): void => {
+  vi.setSystemTime(START + hours * 3_600_000);
+};
+
+const lost = (): never => {
+  throw new TypeError('Failed to fetch');
+};
+const broken = () => jsonResponse({ message: 'x' }, { status: 503 });
+const refused = () => jsonResponse({ message: 'x' }, { status: 400 });
+
+const written = ({ path, headers, body }: Sent) => ({
+  path,
+  key: headers.get('Idempotency-Key'),
+  body,
+});
+
+const expectFresh = (next: Sent, before: Sent): void => {
+  expect(next.path).toBe(before.path);
+  expect(next.headers.get('Idempotency-Key')).not.toBe(before.headers.get('Idempotency-Key'));
+  expect(next.body.occurredAt).not.toBe(before.body.occurredAt);
+};
 
 describe('PDA 자재 투입', () => {
   it('설비 코드를 스캔하면 그 설비에서 작업 중인 W/O 가 열린다', async () => {
@@ -625,5 +665,133 @@ describe('PDA 자재 투입', () => {
       expect(inputs(sent)).toHaveLength(1);
     });
     expect(screen.queryByText(t.mold.toScan)).not.toBeInTheDocument();
+  });
+});
+
+describe('PDA 자재 투입 — 다시 보내기', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    hoursLater(0);
+  });
+
+  const repeat = async (sent: Sent[], times: number, send: () => Promise<void>) => {
+    for (let count = 1; count <= times; count += 1) {
+      hoursLater(count);
+      await send();
+      await waitFor(() => {
+        expect(sent).toHaveLength(count);
+      });
+    }
+  };
+
+  it('투입 결과를 모르면 처음 보낸 그대로, 거절된 뒤에는 새 키와 새 시각으로 보낸다', async () => {
+    const user = userEvent.setup();
+    const { sent } = mount({ replyOnce: [lost, broken, refused] });
+    await openOrder(user);
+
+    await repeat(sent, 4, () => scan(user, t.order.scan, 'A-LOT1'));
+
+    const [first, second, third, afterRefusal] = sent as [Sent, Sent, Sent, Sent];
+    expect(written(second)).toEqual(written(first));
+    expect(written(third)).toEqual(written(first));
+    expectFresh(afterRefusal, third);
+  });
+
+  it('투입 결과를 모르는 사이 작업 세션이 바뀌어도 처음 보낸 그대로 보낸다', async () => {
+    const user = userEvent.setup();
+    const { sent, running, queryClient } = mount({ replyOnce: [lost] });
+    await openOrder(user);
+
+    await scan(user, t.order.scan, 'A-LOT1');
+    await waitFor(() => {
+      expect(sent).toHaveLength(1);
+    });
+    running.workSessionId = 901;
+    await act(() => queryClient.invalidateQueries({ queryKey: materialInputKeys.sessions(36) }));
+    expect(queryClient.getQueryData(materialInputKeys.sessions(36))).toMatchObject([
+      { workSessionId: 901 },
+    ]);
+    await scan(user, t.order.scan, 'A-LOT1');
+    await waitFor(() => {
+      expect(sent).toHaveLength(2);
+    });
+
+    expect(sent[0]?.body.workSessionId).toBe(900);
+    expect(written(sent[1]!)).toEqual(written(sent[0]!));
+  });
+
+  it('금형 확인 결과를 모르면 처음 보낸 그대로, 거절되거나 성공한 뒤에는 새 키와 새 시각으로 보낸다', async () => {
+    const user = userEvent.setup();
+    const { sent } = mount({ orders: [MOLDED], replyOnce: [lost, broken, refused] });
+    await openOrder(user);
+    await screen.findByText('MD-02');
+
+    await repeat(sent, 5, () =>
+      scan(user, sent.length < 4 ? t.order.scanWithMold : t.order.scan, 'MD-02'),
+    );
+
+    const [first, second, third, afterRefusal, afterSuccess] = sent as [
+      Sent,
+      Sent,
+      Sent,
+      Sent,
+      Sent,
+    ];
+    expect(written(second)).toEqual(written(first));
+    expect(written(third)).toEqual(written(first));
+    expectFresh(afterRefusal, third);
+    expectFresh(afterSuccess, afterRefusal);
+  });
+
+  it('투입 취소 결과를 모르면 처음 보낸 그대로, 거절된 뒤에는 새 키와 새 시각으로 보낸다', async () => {
+    const user = userEvent.setup();
+    const { sent } = mount({
+      consumed: [
+        { materialConsumptionId: 4001, lotId: 201, lotNo: 'A-LOT1', itemId: 10, inputQty: 10 },
+      ],
+      replyOnce: [lost, broken, refused],
+    });
+    await openOrder(user);
+
+    await repeat(sent, 4, async () => {
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).toBeNull();
+      });
+      await user.click(await screen.findByRole('button', { name: t.table.cancel('RM-A') }));
+      const record = screen.getByRole('button', { name: t.cancelDialog.choose('A-LOT1') });
+      if (record.getAttribute('aria-pressed') !== 'true') await user.click(record);
+      await user.click(screen.getByRole('button', { name: t.cancelDialog.proceedCount(1) }));
+    });
+
+    const [first, second, third, afterRefusal] = sent as [Sent, Sent, Sent, Sent];
+    expect(written(second)).toEqual(written(first));
+    expect(written(third)).toEqual(written(first));
+    expectFresh(afterRefusal, third);
+  });
+
+  it('투입 취소의 사유가 달라지면 새 키로 보낸다', async () => {
+    const user = userEvent.setup();
+    const { sent } = mount({ replyOnce: [() => undefined as never, lost] });
+    await openOrder(user);
+    await scan(user, t.order.scan, 'A-LOT1');
+    await user.click(await screen.findByRole('button', { name: t.result.undo }));
+    await waitFor(() => {
+      expect(cancels(sent)).toHaveLength(1);
+    });
+
+    hoursLater(1);
+    const field = await screen.findByLabelText(t.qty.label);
+    await user.click(field);
+    await user.clear(field);
+    await user.type(field, '12.5');
+    await user.click(screen.getByRole('button', { name: t.qty.save }));
+    await waitFor(() => {
+      expect(cancels(sent)).toHaveLength(2);
+    });
+
+    const [first, second] = cancels(sent) as [Sent, Sent];
+    expect(first.body.reasonCode).toBe('WRONG_LOT');
+    expect(second.body.reasonCode).toBe('WRONG_QTY');
+    expectFresh(second, first);
   });
 });

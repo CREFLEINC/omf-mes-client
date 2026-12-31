@@ -9,7 +9,7 @@ import { Card } from '../../patterns/card';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { useBackStep } from '../../patterns/back-step';
 import { playErrorTone } from '../../patterns/error-tone';
-import { useIdempotencyKey } from '../../patterns/idempotency';
+import { useHeldRequest } from '../../patterns/idempotency';
 import { useScannedLot } from '../../patterns/lots';
 import {
   type DefectCodeLabel,
@@ -44,6 +44,8 @@ import {
   isAlreadyOpen,
   openFor,
   qtyProblem,
+  toDispatchBody,
+  toReturnBody,
   type DefectRecord,
   type RepairExecution,
   type RepairResult,
@@ -96,8 +98,7 @@ export const RepairRoundtripScreen = () => {
   const [scanSeq, setScanSeq] = useState(0);
   const qtySection = useRef<HTMLDivElement | null>(null);
   const resultSection = useRef<HTMLDivElement | null>(null);
-  const dispatchKey = useIdempotencyKey(`${String(defectId)}:${String(Number(qty.trim()))}`);
-  const returnKey = useIdempotencyKey(`${String(executionId)}:${String(result)}`);
+  const attempt = useHeldRequest();
 
   const scanField = useScanField({
     applied: done === null ? scanned : null,
@@ -203,17 +204,18 @@ export const RepairRoundtripScreen = () => {
 
     await dispatch
       .mutateAsync({
-        defect,
-        qty,
         workerNo: worker.workerNo,
-        idempotencyKey: dispatchKey.current(),
+        ...attempt.take(
+          `dispatch:${String(defect.defectRecordId)}:${String(Number(qty.trim()))}`,
+          () => toDispatchBody(defect, qty, new Date().toISOString()),
+        ),
       })
       .then(() => {
-        dispatchKey.reset();
+        attempt.drop();
         setDone(t.dispatch.done);
         clearScan();
       })
-      .catch(() => null);
+      .catch(attempt.dropIfRefused);
   };
 
   const submitReturn = async () => {
@@ -224,16 +226,17 @@ export const RepairRoundtripScreen = () => {
     await returning
       .mutateAsync({
         repairExecutionId: execution.repairExecutionId,
-        result,
         workerNo: worker.workerNo,
-        idempotencyKey: returnKey.current(),
+        ...attempt.take(`return:${String(execution.repairExecutionId)}:${result}`, () =>
+          toReturnBody(new Date().toISOString(), result),
+        ),
       })
       .then(() => {
-        returnKey.reset();
+        attempt.drop();
         setDone(t.return.done);
         clearScan();
       })
-      .catch(() => null);
+      .catch(attempt.dropIfRefused);
   };
 
   const scannedCard = (

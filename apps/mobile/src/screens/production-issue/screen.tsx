@@ -1,19 +1,20 @@
 import { AlertBanner } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { playErrorTone } from '../../patterns/error-tone';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
+import { useHeldRequest } from '../../patterns/idempotency';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { useLocationNameOf } from '../../patterns/locations';
 import { readLocal, writeLocal } from '../../patterns/local-store';
 import { useLotUnits } from '../../patterns/lot-unit';
 import { useOnlineStatus } from '../../patterns/online-status';
-import { createIdempotencyKey } from '../../patterns/outbox';
+import { plantToday } from '../../patterns/plant-time';
 import { signal } from '../../patterns/scan-feedback';
 import { useScanQueue } from '../../patterns/scan-queue';
 import { Steady } from '../../patterns/steady';
@@ -130,7 +131,7 @@ export const ProductionIssueScreen = () => {
   const workResult = useWorkResult();
   const [lost, setLost] = useState(false);
   const offline = isBlockedOffline(online, lost);
-  const attempt = useRef<{ target: string; key: string } | null>(null);
+  const attempt = useHeldRequest();
 
   useEffect(() => {
     let alive = true;
@@ -149,13 +150,6 @@ export const ProductionIssueScreen = () => {
     if (online && lost) setLost(false);
   }, [online, lost]);
 
-  const keyFor = (target: string): string => {
-    if (attempt.current === null || attempt.current.target !== target) {
-      attempt.current = { target, key: createIdempotencyKey() };
-    }
-    return attempt.current.key;
-  };
-
   const chooseWarehouse = (warehouseId: number | null): void => {
     setChosen(warehouseId);
     void writeLocal(CHOSEN_WAREHOUSE_KEY, warehouseId === null ? '' : String(warehouseId)).catch(
@@ -169,7 +163,7 @@ export const ProductionIssueScreen = () => {
     setSheet(null);
     setOpenedLot(null);
     setDone(null);
-    attempt.current = null;
+    attempt.drop();
     void queryClient.invalidateQueries({ queryKey: ['production-issue', 'orders'] });
   };
 
@@ -178,8 +172,12 @@ export const ProductionIssueScreen = () => {
     setCancellingIssue(false);
   });
 
-  const applyDetail = (next: OrderDetail): void => {
-    queryClient.setQueryData(productionIssueKeys.order(orderId), next);
+  const applyDetail = (next: OrderDetail, resent: boolean): void => {
+    if (resent) {
+      void queryClient.invalidateQueries({ queryKey: productionIssueKeys.order(orderId) });
+    } else {
+      queryClient.setQueryData(productionIssueKeys.order(orderId), next);
+    }
     void queryClient.invalidateQueries({ queryKey: ['production-issue', 'orders'] });
   };
 
@@ -200,20 +198,24 @@ export const ProductionIssueScreen = () => {
       return;
     }
     const pickingOrderId = orderId;
+    const { resent, ...request } = attempt.take(`pick:${String(pickingOrderId)}:${lotNo}`, () => ({
+      lotNo,
+      businessDate: plantToday(),
+      occurredAt: new Date().toISOString(),
+    }));
     let response: Awaited<ReturnType<typeof pickLot.mutateAsync>>;
     try {
       response = await pickLot.mutateAsync({
         pickingOrderId,
-        lotNo,
         workerNo: worker.workerNo,
-        idempotencyKey: keyFor(`pick:${String(pickingOrderId)}:${lotNo}`),
+        ...request,
       });
     } catch (cause) {
       if (noteFailure(cause)) {
         playErrorTone();
         return;
       }
-      attempt.current = null;
+      attempt.dropIfRefused(cause);
       playErrorTone();
       setBanner({
         variant: 'error',
@@ -222,9 +224,9 @@ export const ProductionIssueScreen = () => {
       });
       return;
     }
-    attempt.current = null;
+    attempt.drop();
     const { alreadyPicked, ...next } = response;
-    applyDetail(next);
+    applyDetail(next, resent);
     if (alreadyPicked) {
       signal('warn');
       const known = pickedLotsOf(next.lines).find((each) => each.lotNo === lotNo);
@@ -257,23 +259,27 @@ export const ProductionIssueScreen = () => {
   const unpick = (lotId: number, lotNo: string): void => {
     if (orderId === null || worker === null || offline) return;
     const pickingOrderId = orderId;
+    const { idempotencyKey, resent } = attempt.take(
+      `unpick:${String(pickingOrderId)}:${String(lotId)}`,
+      () => ({ lotId }),
+    );
     unpickLot.mutate(
       {
         pickingOrderId,
         lotId,
         workerNo: worker.workerNo,
-        idempotencyKey: keyFor(`unpick:${String(pickingOrderId)}:${String(lotId)}`),
+        idempotencyKey,
       },
       {
         onSuccess: (next) => {
-          attempt.current = null;
-          applyDetail(next);
+          attempt.drop();
+          applyDetail(next, resent);
           setOpenedLot(null);
           setBanner({ variant: 'info', title: t.order.unpickedTitle(lotNo), lines: [] });
         },
         onError: (cause) => {
           if (noteFailure(cause)) return;
-          attempt.current = null;
+          attempt.dropIfRefused(cause);
           const failure = wholeLotFailureOf(cause);
           setBanner({
             variant: 'error',
@@ -348,14 +354,17 @@ export const ProductionIssueScreen = () => {
     complete.mutate(
       {
         pickingOrderId,
-        token: shown.token,
-        confirmUnpicked: shown.mode === 'UNPICKED',
         workerNo: worker.workerNo,
-        idempotencyKey: keyFor(`complete:${String(pickingOrderId)}:${shown.token}`),
+        ...attempt.take(`complete:${String(pickingOrderId)}:${shown.token}:${shown.mode}`, () => ({
+          token: shown.token,
+          ...(shown.mode === 'UNPICKED' ? { confirmUnpicked: true } : {}),
+          businessDate: plantToday(),
+          occurredAt: new Date().toISOString(),
+        })),
       },
       {
         onSuccess: (result) => {
-          attempt.current = null;
+          attempt.drop();
           setSheet(null);
           setBanner(null);
           const groups = previewGroupsOf(shown, detail.data?.items ?? []);
@@ -394,7 +403,7 @@ export const ProductionIssueScreen = () => {
             setSheet(null);
             return;
           }
-          attempt.current = null;
+          attempt.dropIfRefused(cause);
           playErrorTone();
           const failure = completionFailureOf(wholeLotFailureOf(cause));
           switch (failure.kind) {

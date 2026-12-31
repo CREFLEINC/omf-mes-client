@@ -5,10 +5,12 @@ import { useApiClient } from '../../patterns/api-context';
 import { currentPlantId } from '../../patterns/plant';
 import { runRequest } from '../../patterns/request';
 import {
-  toOffsetDateTime,
   type Consumption,
+  type ConsumptionBody,
+  type ConsumptionCancelBody,
   type IssuedLot,
   type Mold,
+  type MoldConfirmBody,
   type PendingIssue,
   type Requirement,
   type WorkOrder,
@@ -199,13 +201,9 @@ export const useInputCheck = (): ((
 
 export interface RecordInput {
   workOrderId: number;
-  workSessionId: number | null;
-  itemId: number;
-  lotId: number;
-  qty: number;
-  uomId: number;
   workerNo: string;
   idempotencyKey: string;
+  body: ConsumptionBody;
 }
 
 export const useRecordInput = () => {
@@ -219,16 +217,7 @@ export const useRecordInput = () => {
           params: {
             header: { 'Idempotency-Key': input.idempotencyKey, 'X-Worker-No': input.workerNo },
           },
-          body: {
-            workOrderId: input.workOrderId,
-            ...(input.workSessionId === null ? {} : { workSessionId: input.workSessionId }),
-            itemId: input.itemId,
-            lotId: input.lotId,
-            inputQty: input.qty,
-            uomId: input.uomId,
-            occurredAt: toOffsetDateTime(new Date()),
-            inputPathCode: 'SCAN',
-          },
+          body: input.body,
         }),
       ),
     onSettled: (_data, _error, input) =>
@@ -239,9 +228,9 @@ export const useRecordInput = () => {
 export interface ConfirmMold {
   workOrderId: number;
   workSessionId: number;
-  moldId: number;
   workerNo: string;
   idempotencyKey: string;
+  body: MoldConfirmBody;
 }
 
 export const useConfirmMold = () => {
@@ -256,7 +245,7 @@ export const useConfirmMold = () => {
             path: { workSessionId: input.workSessionId },
             header: { 'Idempotency-Key': input.idempotencyKey, 'X-Worker-No': input.workerNo },
           },
-          body: { moldId: input.moldId, occurredAt: toOffsetDateTime(new Date()) },
+          body: input.body,
         }),
       ),
     onSuccess: (confirmed, input) => {
@@ -276,9 +265,9 @@ export type CancelReason = 'WRONG_LOT' | 'WRONG_QTY';
 export interface CancelInput {
   workOrderId: number;
   materialConsumptionId: number;
-  reasonCode: CancelReason;
   workerNo: string;
   idempotencyKey: string;
+  body: ConsumptionCancelBody;
 }
 
 export const useCancelInput = () => {
@@ -293,11 +282,7 @@ export const useCancelInput = () => {
             path: { materialConsumptionId: input.materialConsumptionId },
             header: { 'Idempotency-Key': input.idempotencyKey, 'X-Worker-No': input.workerNo },
           },
-          body: {
-            reasonCode: input.reasonCode,
-            remarks: null,
-            occurredAt: toOffsetDateTime(new Date()),
-          },
+          body: input.body,
         }),
       ),
     onSettled: (_data, _error, input) =>

@@ -169,6 +169,7 @@ beforeEach(() => {
 
 afterEach(() => {
   setOnline(true);
+  vi.useRealTimers();
 });
 
 const OTHER_LOT_NO = 'PLOT-2026-0805-0099-D';
@@ -1011,4 +1012,81 @@ describe('수리 왕복 스캔 화면', () => {
 
     expect(await screen.findAllByText(`${OTHER_LOT_NO} LOT을 찾지 못했습니다`)).not.toHaveLength(0);
   });
+});
+
+const START = Date.parse('2026-12-31T01:00:00Z');
+
+const hoursLater = (hours: number): void => {
+  vi.setSystemTime(START + hours * 3_600_000);
+};
+
+const LOST_BROKEN_REFUSED = [
+  (): never => {
+    throw new TypeError('Failed to fetch');
+  },
+  () => jsonResponse({ message: 'x' }, { status: 503 }),
+  () => jsonResponse({ message: 'x' }, { status: 400 }),
+];
+
+const answering = (path: string, replies: (() => Response)[]) => {
+  const written: { key: string | null; body: unknown }[] = [];
+  const route: StubRoute = {
+    match: (request) => request.method === 'POST' && new URL(request.url).pathname === path,
+    respond: async (request) => {
+      written.push({
+        key: request.headers.get('Idempotency-Key'),
+        body: await request.clone().json(),
+      });
+
+      return replies.shift()?.() ?? jsonResponse(execution);
+    },
+  };
+
+  return { written, route };
+};
+
+describe('수리 왕복 다시 보내기', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    hoursLater(0);
+  });
+
+  it.each([
+    { name: '투입', path: '/production/repair-executions', time: 'startedAt', open: [] },
+    {
+      name: '반출',
+      path: '/production/repair-executions/1001:return',
+      time: 'returnedAt',
+      open: [execution],
+    },
+  ])(
+    '$name 결과를 모르면 처음 보낸 그대로, 거절된 뒤에는 새 키와 새 시각으로 보낸다',
+    async ({ name, path, time, open }) => {
+      const user = userEvent.setup();
+      const { written, route } = answering(path, [...LOST_BROKEN_REFUSED]);
+      mount([route], { open });
+      await screen.findByLabelText(/불량 LOT 스캔/);
+      scan(SCANNED);
+      if (name === '투입') await user.type(await screen.findByLabelText(/수리 수량/), '20');
+      else await user.click(await screen.findByRole('button', { name: '수리 성공' }));
+
+      for (let count = 1; count <= 4; count += 1) {
+        hoursLater(count);
+        await user.click(await screen.findByRole('button', { name: `${name} 등록` }));
+        await waitFor(() => {
+          expect(written).toHaveLength(count);
+        });
+      }
+
+      const [first, second, third, afterRefusal] = written;
+      expect(second).toEqual(first);
+      expect(third).toEqual(first);
+      expect(afterRefusal?.key).not.toBe(first?.key);
+      expect(afterRefusal?.body).not.toEqual(first?.body);
+      expect(afterRefusal?.body).toEqual({
+        ...(first?.body as object),
+        [time]: new Date().toISOString(),
+      });
+    },
+  );
 });

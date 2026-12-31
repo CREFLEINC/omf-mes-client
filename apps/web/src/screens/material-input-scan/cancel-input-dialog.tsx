@@ -12,7 +12,6 @@ import {
   PuTextKeyboard,
   PuTiles,
 } from '../../patterns/pop-uniform';
-import { toOffsetDateTime } from './post-request';
 import { useCancelConsumption, type CancelReasonCode, type RecordedItem } from './queries';
 
 const t = messages.materialInputScan.cancelInput;
@@ -66,7 +65,6 @@ export const CancelInputDialog = ({
         reasonCode: reason,
         remarks: isOther ? remarks.trim() : null,
         workerNo,
-        occurredAt: toOffsetDateTime(new Date()),
       },
       {
         onSuccess: () => {

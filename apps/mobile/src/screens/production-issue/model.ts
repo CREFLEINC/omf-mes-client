@@ -9,6 +9,8 @@ import { ApiRequestError } from '../../patterns/request';
 export type PickingOrder = components['schemas']['PickingOrder'];
 export type PickingLine = components['schemas']['PickingLine'];
 export type OrderDetail = components['schemas']['PickingOrderDetailResponse'];
+export type PickLotBody = components['schemas']['PickingLotPick'];
+export type CompletionBody = components['schemas']['PickingCompletion'];
 export type PickLotResponse = components['schemas']['PickingLotPickResponse'];
 export type WholeLotItem = components['schemas']['PickingItem'];
 export type ItemLocation = components['schemas']['PickingItemLocation'];

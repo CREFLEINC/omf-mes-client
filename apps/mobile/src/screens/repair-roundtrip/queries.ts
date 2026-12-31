@@ -5,11 +5,10 @@ import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
 import {
   defectWindow,
-  toDispatchBody,
-  toReturnBody,
   type DefectRecord,
   type RepairExecution,
-  type RepairResult,
+  type RepairExecutionCreate,
+  type RepairExecutionReturn,
 } from './repair';
 
 export const repairKeys = {
@@ -83,17 +82,16 @@ export const useOpenRepairsForLot = (lotId: number | null): UseQueryResult<Repai
 };
 
 export interface DispatchVariables {
-  defect: DefectRecord;
-  qty: string;
   workerNo: string;
   idempotencyKey: string;
+  body: RepairExecutionCreate;
 }
 
 export interface ReturnVariables {
   repairExecutionId: number;
-  result: RepairResult;
   workerNo: string;
   idempotencyKey: string;
+  body: RepairExecutionReturn;
 }
 
 export const useDispatchRepair = (): UseMutationResult<
@@ -105,13 +103,13 @@ export const useDispatchRepair = (): UseMutationResult<
   const queries = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ defect, qty, workerNo, idempotencyKey }: DispatchVariables) =>
+    mutationFn: ({ workerNo, idempotencyKey, body }: DispatchVariables) =>
       runRequest(() =>
         client.POST('/production/repair-executions', {
           params: {
             header: { 'Idempotency-Key': idempotencyKey, 'X-Worker-No': workerNo },
           },
-          body: toDispatchBody(defect, qty, new Date().toISOString()),
+          body,
         }),
       ),
     onSuccess: () => {
@@ -125,14 +123,14 @@ export const useReturnRepair = (): UseMutationResult<RepairExecution, Error, Ret
   const queries = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ repairExecutionId, result, workerNo, idempotencyKey }: ReturnVariables) =>
+    mutationFn: ({ repairExecutionId, workerNo, idempotencyKey, body }: ReturnVariables) =>
       runRequest(() =>
         client.POST('/production/repair-executions/{repairExecutionId}:return', {
           params: {
             path: { repairExecutionId },
             header: { 'Idempotency-Key': idempotencyKey, 'X-Worker-No': workerNo },
           },
-          body: toReturnBody(new Date().toISOString(), result),
+          body,
         }),
       ),
     onSuccess: () => {

@@ -4,7 +4,6 @@ import { useMutation, useQuery, type UseQueryResult } from '@tanstack/react-quer
 import { useApiClient } from '../../patterns/api-context';
 import { currentDeviceToken } from '../../patterns/device-token';
 import { noteServerAnswered, noteServerSilent } from '../../patterns/online-status';
-import { plantToday } from '../../patterns/plant-time';
 import {
   ApiRequestError,
   isAbortedRequest,
@@ -16,10 +15,12 @@ import {
   MATERIAL_ISSUE_REQUEST,
   OPEN_ORDER_STATUS,
   WholeLotRequestError,
+  type CompletionBody,
   type CompletionResult,
   type DeviceWarehouse,
   type OrderDetail,
   type PickingOrder,
+  type PickLotBody,
   type PickLotResponse,
   type Preview,
   type WarehouseFacts,
@@ -157,15 +158,15 @@ export const usePickLot = () => {
       pickingOrderId,
       idempotencyKey,
       workerNo,
-      lotNo,
-    }: WriteBase & { lotNo: string }): Promise<PickLotResponse> =>
+      body,
+    }: WriteBase & { body: PickLotBody }): Promise<PickLotResponse> =>
       runWholeLot(() =>
         client.POST('/logistics/picking-orders/{pickingOrderId}:pick-lot', {
           params: {
             path: { pickingOrderId },
             header: { 'Idempotency-Key': idempotencyKey, 'X-Worker-No': workerNo },
           },
-          body: { lotNo, businessDate: plantToday(), occurredAt: new Date().toISOString() },
+          body,
         }),
       ),
   });
@@ -214,21 +215,15 @@ export const useCompleteOrder = () => {
       pickingOrderId,
       idempotencyKey,
       workerNo,
-      token,
-      confirmUnpicked,
-    }: WriteBase & { token: string; confirmUnpicked: boolean }): Promise<CompletionResult> =>
+      body,
+    }: WriteBase & { body: CompletionBody }): Promise<CompletionResult> =>
       runWholeLot(() =>
         client.POST('/logistics/picking-orders/{pickingOrderId}:complete', {
           params: {
             path: { pickingOrderId },
             header: { 'Idempotency-Key': idempotencyKey, 'X-Worker-No': workerNo },
           },
-          body: {
-            token,
-            ...(confirmUnpicked ? { confirmUnpicked: true } : {}),
-            businessDate: plantToday(),
-            occurredAt: new Date().toISOString(),
-          },
+          body,
         }),
       ),
   });

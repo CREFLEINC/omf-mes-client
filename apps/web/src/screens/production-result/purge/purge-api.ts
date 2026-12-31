@@ -4,7 +4,9 @@ import { masterName } from '../../../patterns/master-name';
 import { purgeListKey } from '../../../patterns/pop-purge-list';
 import { useApiClient } from '../../../patterns/api-context';
 import { fetchCodeValueList } from '../../../patterns/code-value-list';
-import { runRequest } from '../../../patterns/request';
+import { runRequest, toApiError } from '../../../patterns/request';
+import { toOffsetDateTime } from '../../downtime-register/post-request';
+import { isOutcomeUnknown } from '../../pop-scan-issue/model';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 
@@ -71,16 +73,20 @@ export const purgeAvailableOf = (error: unknown): number | null =>
 export const useCreatePurge = (workerNo: string | null) => {
   const { client } = useApiClient();
   const queryClient = useQueryClient();
-  const keyRef = useRef<{ signature: string | null; key: string } | null>(null);
+  const attempt = useRef<{ signature: string; key: string; body: PurgeCreate } | null>(null);
 
-  return useMutation({
-    mutationFn: async (body: PurgeCreate) => {
+  const mutation = useMutation({
+    mutationFn: async (input: Omit<PurgeCreate, 'occurredAt'>) => {
       if (workerNo === null) throw new Error('사번이 없으면 퍼지를 보내지 않습니다.');
-      const signature = JSON.stringify({ ...body, occurredAt: undefined });
-      if (keyRef.current?.signature !== signature) {
-        keyRef.current = { signature, key: createIdempotencyKey() };
+      const signature = JSON.stringify(input);
+      if (attempt.current?.signature !== signature) {
+        attempt.current = {
+          signature,
+          key: createIdempotencyKey(),
+          body: { ...input, occurredAt: toOffsetDateTime(new Date()) },
+        };
       }
-      const key = keyRef.current.key;
+      const { key, body } = attempt.current;
       let raw: unknown;
       try {
         return await runRequest(async () => {
@@ -96,12 +102,22 @@ export const useCreatePurge = (workerNo: string | null) => {
         throw error;
       }
     },
+    onError: (error) => {
+      if (!isOutcomeUnknown(toApiError(error))) attempt.current = null;
+    },
     onSuccess: () => {
-      keyRef.current = null;
+      attempt.current = null;
       void queryClient.invalidateQueries({ queryKey: purgeKeys.all });
       void queryClient.invalidateQueries({ queryKey: ['pop-work-steps'] });
     },
   });
+
+  return {
+    ...mutation,
+    dropAttempt: () => {
+      attempt.current = null;
+    },
+  };
 };
 
 export const useCancelPurge = (workerNo: string | null) => {

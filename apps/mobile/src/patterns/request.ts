@@ -9,6 +9,7 @@ export interface ApiCallResult<TData> {
 }
 
 const NO_HTTP_STATUS = 0;
+const SERVER_FAULT = 500;
 
 export class ApiRequestError extends Error {
   readonly apiError: ApiError;
@@ -48,3 +49,6 @@ export const runRequest = async <TData>(
 
 export const toApiError = (error: unknown): ApiError =>
   error instanceof ApiRequestError ? error.apiError : { kind: 'http', status: NO_HTTP_STATUS };
+
+export const isOutcomeUnknown = (error: ApiError): boolean =>
+  error.kind === 'network' || (error.status ?? 0) >= SERVER_FAULT;

@@ -1,6 +1,7 @@
 import type { ApiError } from '@omf-mes/api-client';
 
 import type { CodeValue } from '../../../patterns/code-values';
+import { isOutcomeUnknown } from '../../../patterns/request';
 import type { InventoryBalance, LotHold } from './queries';
 import type { LotPlace } from './use-lot-place';
 
@@ -10,8 +11,6 @@ export const REMARKS_MAX = 500;
 const QUALITY_TEAM_REASONS: readonly string[] = ['INCOMING_INSPECTION_WAIT', 'CLAIM_RECALL'];
 const COMMON_REASONS: readonly string[] = ['DAMAGED', 'WRONG_ITEM'];
 const HOLDABLE_STATUSES: readonly string[] = ['NORMAL', 'INSPECTION_PENDING'];
-
-const SERVER_FAULT = 500;
 
 const rankOf = ({ code }: CodeValue): number =>
   COMMON_REASONS.includes(code) ? 0 : code === OTHER_REASON ? 2 : 1;
@@ -44,9 +43,6 @@ export const ownHoldOf = (
   workerNo: string | undefined,
 ): LotHold | undefined =>
   workerNo === undefined ? undefined : holds.find((hold) => hold.heldWorkerNo === workerNo);
-
-export const isOutcomeUnknown = (error: ApiError): boolean =>
-  error.kind === 'network' || (error.status ?? 0) >= SERVER_FAULT;
 
 export type HoldFailure =
   | { kind: 'unknown' | 'alreadyHeld' | 'changed' | 'stateLocked' }
