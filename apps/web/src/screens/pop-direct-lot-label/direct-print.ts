@@ -38,6 +38,7 @@ export interface DirectPrintOptions {
   printerName: string | null;
   shellPrinterName: string | null;
   reissueReasonCode: string | null;
+  canGoOn?: () => Promise<boolean>;
 }
 
 export interface DirectPrintHandle {
@@ -73,6 +74,7 @@ export const useDirectLabelPrint = (workerNo: string | null): DirectPrintHandle 
         for (const [index, lot] of lots.entries()) {
           setProgress({ done: index, total: lots.length });
 
+          if (!halted && options.canGoOn !== undefined) halted = !(await options.canGoOn());
           if (halted) {
             results.push({ lotId: lot.lotId, outcome: 'notSent', message: null });
             continue;

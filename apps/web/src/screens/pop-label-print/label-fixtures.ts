@@ -72,6 +72,30 @@ const dateOf = (row: LotRow): string =>
         : ''
   ).slice(0, 10);
 
+const groupedRows = (rows: readonly LotRow[]): LotRow[] => {
+  const seen = new Set<number>();
+
+  return rows.flatMap((row): LotRow[] => {
+    if (row.kind !== 'SPLIT') return [row];
+    if (seen.has(row.split.lotId)) return [];
+
+    const packs = rows.flatMap((each) =>
+      each.kind === 'SPLIT' && row.siblingLotIds.includes(each.split.lotId) ? [each.split] : [],
+    );
+
+    for (const { lotId } of packs) seen.add(lotId);
+
+    return [
+      {
+        ...row,
+        splitNo: packs.length > 1 ? null : row.splitNo,
+        siblingLotIds: packs.map(({ lotId }) => lotId),
+        groupQty: packs.reduce((sum, { qty }) => sum + qty, 0),
+      },
+    ];
+  });
+};
+
 export const printLabelStub = (
   rows: readonly LotRow[],
   onCall: (search: URLSearchParams) => Promise<void> | void,
@@ -93,7 +117,7 @@ export const printLabelStub = (
         (q === null || [lotOf(row).lotNo, lotOf(row).item.itemCode].some((at) => at.includes(q))),
     );
     const isHere = (row: LotRow): boolean => row.labelState === search.get('labelState');
-    const found =
+    const hits =
       lotIds !== undefined
         ? rows.filter((row) => row.kind === 'SPLIT' && lotIds.includes(String(row.split.lotId)))
         : code !== null
@@ -101,6 +125,7 @@ export const printLabelStub = (
           : matching.filter(
               (row) => isHere(row) && isIn(row, search.get('dateFrom'), search.get('dateTo')),
             );
+    const found = search.get('groupSplits') === 'true' ? groupedRows(hits) : hits;
     const elsewhere = matching.filter(
       (row) => !isHere(row) && isIn(row, search.get('otherDateFrom'), search.get('otherDateTo')),
     );
