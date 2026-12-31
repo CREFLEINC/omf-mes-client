@@ -1,4 +1,4 @@
-import { AlertBanner, Chip, Dialog, EmptyState, IconButton, Tabs } from '@crefle/web-ui';
+import { AlertBanner, Chip, Dialog, EmptyState, Tabs } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -6,6 +6,7 @@ import { Link, useNavigate } from 'react-router';
 
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
+import { dayBefore, DayStepper } from '../../patterns/day-stepper';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
 import { useLoadFailure } from '../../patterns/load-failure';
@@ -31,14 +32,6 @@ import '../../patterns/list-box.css';
 const t = messages.putawayHistory;
 
 const OLDEST_DAY = 6;
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-const shiftDay = (today: string, back: number): { date: string; weekday: number } => {
-  const at = new Date(Date.parse(`${today}T00:00:00.000Z`) - back * DAY_MS);
-
-  return { date: at.toISOString().slice(0, 10), weekday: at.getUTCDay() };
-};
 
 const modeOf = (record: PutawayRecord): string => {
   switch (record.putawayModeCode) {
@@ -187,8 +180,8 @@ export const PutawayHistoryScreen = () => {
   const [opened, setOpened] = useState<PutawayRecord | null>(null);
 
   const today = plantToday();
-  const day = shiftDay(today, back);
-  const records = usePutawayRecords(scope, worker?.workerNo ?? null, day.date);
+  const date = dayBefore(today, back);
+  const records = usePutawayRecords(scope, worker?.workerNo ?? null, date);
 
   const queued =
     countPending(messages.putaway.record) + countPending(messages.temporaryPutaway.record);
@@ -209,31 +202,15 @@ export const PutawayHistoryScreen = () => {
 
   const body: ReactNode = (
     <div className="putaway-history__body">
-      <div className="putaway-history__date">
-        <IconButton
-          icon="chevron_left"
-          size="md"
-          aria-label={t.prevDay}
-          disabled={back >= OLDEST_DAY}
-          onClick={() => {
-            setOpened(null);
-            setBack((value) => Math.min(OLDEST_DAY, value + 1));
-          }}
-        />
-        <strong className="putaway-history__day">
-          {t.dateLabel(day.date, t.weekdays[day.weekday] ?? '', back === 0)}
-        </strong>
-        <IconButton
-          icon="chevron_right"
-          size="md"
-          aria-label={t.nextDay}
-          disabled={back === 0}
-          onClick={() => {
-            setOpened(null);
-            setBack((value) => Math.max(0, value - 1));
-          }}
-        />
-      </div>
+      <DayStepper
+        today={today}
+        back={back}
+        oldest={OLDEST_DAY}
+        onChange={(next) => {
+          setOpened(null);
+          setBack(next);
+        }}
+      />
 
       {queued === 0 ? null : (
         <AlertBanner variant="info" title={t.queued.title(queued)}>

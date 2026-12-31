@@ -5,6 +5,28 @@ export type GoodsIssueLine = components['schemas']['GoodsIssueLine'];
 
 export const REASON_MAX = 500;
 
+export const ISSUE_STATUS = {
+  registered: 'REGISTERED',
+  posted: 'POSTED',
+  cancelRequested: 'CANCEL_REQUESTED',
+  cancelled: 'CANCELLED',
+} as const;
+
+export type CancelLock = 'cancelled' | 'cancelRequested' | 'received';
+
+export const cancelLockOf = (
+  issue: GoodsIssue,
+  cancellable: readonly GoodsIssue[] | undefined,
+): CancelLock | null => {
+  if (issue.statusCode === ISSUE_STATUS.cancelled) return 'cancelled';
+  if (issue.statusCode === ISSUE_STATUS.cancelRequested) return 'cancelRequested';
+
+  return cancellable === undefined ||
+    cancellable.some((each) => each.goodsIssueId === issue.goodsIssueId)
+    ? null
+    : 'received';
+};
+
 export interface IssuedItem {
   key: string;
   itemId: number;

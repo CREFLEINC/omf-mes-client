@@ -5,6 +5,8 @@ import { useEffect, type ReactNode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { dayBefore } from '../../patterns/day-stepper';
+import { plantToday } from '../../patterns/plant-time';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { MaterialIssueScreen } from './issue-screen';
@@ -39,6 +41,9 @@ interface Options {
   repickable?: boolean;
   wholeLot?: boolean;
   bundled?: boolean;
+  received?: boolean;
+  statusCode?: string;
+  issuedAt?: string;
   answers?: ('offline' | { status: number; code: string; message: string })[];
 }
 
@@ -99,7 +104,8 @@ const mount = (options: Options = {}) => {
       listQueries.push(searchParams);
       return jsonResponse(
         pageOf(
-          cancelled
+          (cancelled || options.received === true) &&
+            searchParams.has('awaitingShopfloorReceiptOnly')
             ? []
             : [
                 {
@@ -107,8 +113,8 @@ const mount = (options: Options = {}) => {
                   goodsIssueNo: ISSUE_NO,
                   sourceDocumentTypeCode: 'PICKING_ORDER',
                   sourceDocumentId: 7,
-                  issuedAt: '2026-12-25T02:00:00Z',
-                  statusCode: 'POSTED',
+                  issuedAt: options.issuedAt ?? new Date().toISOString(),
+                  statusCode: cancelled ? 'CANCELLED' : (options.statusCode ?? 'POSTED'),
                   destinationWarehouse: null,
                   leadItem: { itemId: 31, itemCode: 'ABC-123', itemName: '커버' },
                   itemCount: 1,
@@ -175,7 +181,7 @@ const mount = (options: Options = {}) => {
 
 const openIssue = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole('button', { name: t.open }));
-  await user.click(await screen.findByRole('button', { name: t.choose(ISSUE_NO) }));
+  await user.click(await screen.findByRole('button', { name: t.view(ISSUE_NO) }));
   await screen.findByRole('table');
 };
 
@@ -191,16 +197,42 @@ beforeEach(() => {
 });
 
 describe('출고 취소', () => {
-  it('이 단말 창고에서 나가 아직 받지 않은 피킹 출고만 묻는다', async () => {
+  it('이 단말 창고의 그날 피킹 출고를 UTC 이틀로 묻는다', async () => {
     const user = userEvent.setup();
     const { listQueries } = mount();
     await openIssue(user);
+    const today = plantToday();
 
     expect(Object.fromEntries(listQueries[0] ?? [])).toMatchObject({
       sourceWarehouseId: String(WAREHOUSE_ID),
       sourceDocumentTypeCode: 'PICKING_ORDER',
-      awaitingShopfloorReceiptOnly: 'true',
+      issuedAtFrom: dayBefore(today, 1),
+      issuedAtTo: today,
     });
+    expect(listQueries[0]?.has('awaitingShopfloorReceiptOnly')).toBe(false);
+  });
+
+  it('공장 날짜가 다른 출고는 그날 목록에서만 보인다', async () => {
+    const user = userEvent.setup();
+    mount({ issuedAt: `${dayBefore(plantToday(), 1)}T16:59:00Z` });
+    await user.click(await screen.findByRole('button', { name: t.open }));
+
+    expect(await screen.findByText(t.dayNone)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: messages.putawayHistory.prevDay }));
+    expect(await screen.findByRole('button', { name: t.view(ISSUE_NO) })).toBeInTheDocument();
+  });
+
+  it.each([
+    [{ received: true }, t.locked.received],
+    [{ statusCode: 'CANCELLED' }, t.locked.cancelled],
+    [{ statusCode: 'CANCEL_REQUESTED' }, t.locked.cancelRequested],
+  ])('취소할 수 없는 출고는 내용만 보인다 %o', async (options, text) => {
+    const user = userEvent.setup();
+    mount(options);
+    await openIssue(user);
+
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.submit })).toBeNull();
   });
 
   it('창고가 지정되지 않은 단말은 목록을 묻지 않는다', async () => {

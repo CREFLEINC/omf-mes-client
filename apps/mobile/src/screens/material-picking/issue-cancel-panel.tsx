@@ -7,6 +7,7 @@ import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
+import { dayBefore, DayStepper } from '../../patterns/day-stepper';
 import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useIdempotencyKey } from '../../patterns/idempotency';
@@ -15,7 +16,7 @@ import { useLoadFailure } from '../../patterns/load-failure';
 import { uomLabelOf, useItemCodes, useUomCodes } from '../../patterns/masters';
 import { useOnlineStatus } from '../../patterns/online-status';
 import { formatPackQty } from '../../patterns/package-qty';
-import { plantShortDateTime } from '../../patterns/plant-time';
+import { plantClock, plantShortDateTime, plantToday } from '../../patterns/plant-time';
 import { referenceLabel } from '../../patterns/reference';
 import { toApiError } from '../../patterns/request';
 import { rowNumberStyle } from '../../patterns/row-number';
@@ -24,6 +25,8 @@ import { useTerminalWarehouseScope } from '../../patterns/this-terminal';
 import { useWorkerSession } from '../../patterns/worker-session';
 import {
   cancelFailureOf,
+  cancelLockOf,
+  ISSUE_STATUS,
   issuedItemsOf,
   REASON_MAX,
   type CancelFailure,
@@ -34,6 +37,7 @@ import {
   useCancellableCutOffCount,
   useCancellableIssues,
   useIssueLines,
+  useIssuesOfDay,
 } from './issue-cancel-queries';
 import { usePickingOrder } from './queries';
 import './screen.css';
@@ -41,6 +45,7 @@ import '../../patterns/list-box.css';
 
 const t = messages.materialPicking.issueCancel;
 const moreItems = messages.materialPicking.orders.moreItems;
+const workOrderColumn = messages.productionIssue.list.columns.workOrder;
 
 const REASONS = ['qty', 'item', 'request', 'other'] as const;
 type Reason = (typeof REASONS)[number];
@@ -58,6 +63,7 @@ interface IssueCancelPanelProps {
 export const IssueCancelPanel = ({ wholeLot = false, onRepick }: IssueCancelPanelProps) => {
   const scope = useTerminalWarehouseScope();
   const [chosen, setChosen] = useState<GoodsIssue | null>(null);
+  const [back, setBack] = useState(0);
 
   if (scope === undefined) return <ListLoading label={t.loading} />;
   if (scope === null) return <AlertBanner variant="error" title={t.terminalFailed} />;
@@ -69,12 +75,17 @@ export const IssueCancelPanel = ({ wholeLot = false, onRepick }: IssueCancelPane
     );
   }
   if (chosen === null) {
-    return <IssueList warehouseId={scope} wholeLot={wholeLot} onChoose={setChosen} />;
+    return wholeLot ? (
+      <WholeLotIssueList warehouseId={scope} onChoose={setChosen} />
+    ) : (
+      <DayIssueList warehouseId={scope} back={back} onBack={setBack} onChoose={setChosen} />
+    );
   }
 
   return (
     <IssueCancelDetail
       issue={chosen}
+      warehouseId={scope}
       wholeLot={wholeLot}
       onClose={() => {
         setChosen(null);
@@ -84,13 +95,134 @@ export const IssueCancelPanel = ({ wholeLot = false, onRepick }: IssueCancelPane
   );
 };
 
-const IssueList = ({
+interface IssueTableProps {
+  issues: readonly GoodsIssue[];
+  wholeLot: boolean;
+  onChoose: (issue: GoodsIssue) => void;
+}
+
+const IssueTable = ({ issues, wholeLot, onChoose }: IssueTableProps) => (
+  <div className="list-box">
+    <table className="pick-table" style={rowNumberStyle(issues.length)}>
+      <colgroup>
+        <col className="pick-table__col-no" />
+        {wholeLot ? null : <col className="pick-table__col-clock" />}
+        <col />
+        <col className={wholeLot ? 'pick-table__col-to' : 'pick-table__col-dest'} />
+        {wholeLot ? <col className="pick-table__col-at" /> : null}
+        <col className={wholeLot ? 'pick-table__col-go' : 'pick-table__col-state'} />
+      </colgroup>
+      <thead>
+        <tr>
+          <th scope="col" className="pick-table__no">
+            {t.columns.no}
+          </th>
+          {wholeLot ? null : <th scope="col">{t.columns.time}</th>}
+          <th scope="col">{wholeLot ? workOrderColumn : t.columns.item}</th>
+          {wholeLot ? (
+            <th scope="col" className="pick-table__num">
+              {t.columns.item}
+            </th>
+          ) : (
+            <th scope="col">{t.columns.to}</th>
+          )}
+          {wholeLot ? <th scope="col">{t.columns.issuedAt}</th> : null}
+          <th scope="col" aria-hidden="true" />
+        </tr>
+      </thead>
+      <tbody>
+        {issues.map((issue, index) => {
+          const cancelled = issue.statusCode === ISSUE_STATUS.cancelled;
+
+          return (
+            <tr
+              key={issue.goodsIssueId}
+              className="pick-table__row-open"
+              data-cancelled={cancelled || undefined}
+              onClick={() => {
+                onChoose(issue);
+              }}
+            >
+              <td className="pick-table__no">{index + 1}</td>
+              {wholeLot ? null : <td className="pick-table__at">{plantClock(issue.issuedAt)}</td>}
+              <td className="pick-table__item">
+                <button
+                  type="button"
+                  className="pick-table__open"
+                  aria-label={wholeLot ? t.choose(issue.goodsIssueNo) : t.view(issue.goodsIssueNo)}
+                >
+                  <span className={wholeLot ? 'pick-table__lead' : 'pick-table__lead-line'}>
+                    <span className="pick-table__code">
+                      {(wholeLot ? issue.workOrderNo : issue.leadItem?.itemCode) ??
+                        issue.goodsIssueNo}
+                    </span>
+                    {!wholeLot && issue.itemCount > 1 ? (
+                      <small>{moreItems(issue.itemCount - 1)}</small>
+                    ) : null}
+                  </span>
+                </button>
+              </td>
+              {wholeLot ? (
+                <td className="pick-table__num">{t.itemKinds(issue.itemCount)}</td>
+              ) : (
+                <td className="pick-table__to">{destinationOf(issue)}</td>
+              )}
+              {wholeLot ? (
+                <td className="pick-table__at">{plantShortDateTime(issue.issuedAt)}</td>
+              ) : null}
+              <td className="pick-table__go">
+                {cancelled ? <small>{t.cancelled}</small> : <Icon name="chevron_right" size={20} />}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  </div>
+);
+
+const DayIssueList = ({
   warehouseId,
-  wholeLot,
+  back,
+  onBack,
   onChoose,
 }: {
   warehouseId: number;
-  wholeLot: boolean;
+  back: number;
+  onBack: (back: number) => void;
+  onChoose: (issue: GoodsIssue) => void;
+}) => {
+  const failureText = useLoadFailure();
+  const today = plantToday();
+  const day = useIssuesOfDay(warehouseId, dayBefore(today, back));
+  const list = day.data?.issues ?? [];
+
+  return (
+    <section className="picking-out__section">
+      <DayStepper today={today} back={back} onChange={onBack} />
+      {day.isPending ? <ListLoading label={t.loading} /> : null}
+      {day.isError ? (
+        <FailureBanner variant="error" title={failureText(day.error, t.loadFailed)} />
+      ) : null}
+      {day.isSuccess && list.length === 0 ? <EmptyList text={t.dayNone} /> : null}
+      {list.length === 0 ? null : (
+        <>
+          <h2 className="picking-out__title">{t.dayCount(list.length)}</h2>
+          <IssueTable issues={list} wholeLot={false} onChoose={onChoose} />
+        </>
+      )}
+      {day.data?.isComplete === false ? (
+        <p className="list-cut-off">{t.cutOff(list.length)}</p>
+      ) : null}
+    </section>
+  );
+};
+
+const WholeLotIssueList = ({
+  warehouseId,
+  onChoose,
+}: {
+  warehouseId: number;
   onChoose: (issue: GoodsIssue) => void;
 }) => {
   const failureText = useLoadFailure();
@@ -109,77 +241,7 @@ const IssueList = ({
         <FailureBanner variant="error" title={failureText(issues.error, t.loadFailed)} />
       ) : null}
       {issues.isSuccess && list.length === 0 ? <EmptyList text={t.none} /> : null}
-      {list.length === 0 ? null : (
-        <div className="list-box">
-          <table className="pick-table" style={rowNumberStyle(list.length)}>
-            <colgroup>
-              <col className="pick-table__col-no" />
-              <col />
-              <col className="pick-table__col-to" />
-              <col className="pick-table__col-at" />
-              <col className="pick-table__col-go" />
-            </colgroup>
-            <thead>
-              <tr>
-                <th scope="col" className="pick-table__no">
-                  {t.columns.no}
-                </th>
-                <th scope="col">
-                  {wholeLot ? messages.productionIssue.list.columns.workOrder : t.columns.item}
-                </th>
-                {wholeLot ? (
-                  <th scope="col" className="pick-table__num">
-                    {t.columns.item}
-                  </th>
-                ) : (
-                  <th scope="col">{t.columns.to}</th>
-                )}
-                <th scope="col">{t.columns.issuedAt}</th>
-                <th scope="col" aria-hidden="true" />
-              </tr>
-            </thead>
-            <tbody>
-              {list.map((issue, index) => (
-                <tr
-                  key={issue.goodsIssueId}
-                  className="pick-table__row-open"
-                  onClick={() => {
-                    onChoose(issue);
-                  }}
-                >
-                  <td className="pick-table__no">{index + 1}</td>
-                  <td className="pick-table__item">
-                    <button
-                      type="button"
-                      className="pick-table__open"
-                      aria-label={t.choose(issue.goodsIssueNo)}
-                    >
-                      <span className="pick-table__lead">
-                        <span className="pick-table__code">
-                          {(wholeLot ? issue.workOrderNo : issue.leadItem?.itemCode) ??
-                            issue.goodsIssueNo}
-                        </span>
-                        {!wholeLot && issue.itemCount > 1 ? (
-                          <small>{moreItems(issue.itemCount - 1)}</small>
-                        ) : null}
-                      </span>
-                    </button>
-                  </td>
-                  {wholeLot ? (
-                    <td className="pick-table__num">{t.itemKinds(issue.itemCount)}</td>
-                  ) : (
-                    <td className="pick-table__to">{destinationOf(issue)}</td>
-                  )}
-                  <td className="pick-table__at">{plantShortDateTime(issue.issuedAt)}</td>
-                  <td className="pick-table__go">
-                    <Icon name="chevron_right" size={20} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      {list.length === 0 ? null : <IssueTable issues={list} wholeLot onChoose={onChoose} />}
       {cutOffCount === null ? null : <p className="list-cut-off">{t.cutOff(cutOffCount)}</p>}
     </section>
   );
@@ -187,11 +249,13 @@ const IssueList = ({
 
 const IssueCancelDetail = ({
   issue,
+  warehouseId,
   wholeLot,
   onClose,
   onRepick,
 }: {
   issue: GoodsIssue;
+  warehouseId: number;
   wholeLot: boolean;
   onClose: () => void;
   onRepick: (pickingOrderId: number) => void;
@@ -205,6 +269,8 @@ const IssueCancelDetail = ({
   const itemCode = useItemCodes(items.map((item) => item.itemId));
   const uoms = useUomCodes(items.length > 0);
   const cancel = useCancelIssue();
+  const cancellable = useCancellableIssues(warehouseId);
+  const cutOffCount = useCancellableCutOffCount(warehouseId);
 
   const [reason, setReason] = useState<Reason | null>(null);
   const [typed, setTyped] = useState('');
@@ -214,6 +280,10 @@ const IssueCancelDetail = ({
   const cancelReason = reason === null ? '' : reason === 'other' ? typed.trim() : t.reasons[reason];
   const idempotencyKey = useIdempotencyKey(cancelReason);
   const busy = cancel.isPending;
+  const lock =
+    busy || failure !== null
+      ? null
+      : cancelLockOf(issue, cutOffCount === null ? cancellable.data : undefined);
   const settled = failure?.kind === 'refused' && failure.settled;
 
   useBackStep(true, () => {
@@ -297,9 +367,10 @@ const IssueCancelDetail = ({
   const facts = [
     { label: t.facts.no, value: issue.goodsIssueNo },
     { label: t.facts.issuedAt, value: plantShortDateTime(issue.issuedAt) },
-    issue.destinationWarehouse === null && issue.workOrderNo !== null
-      ? { label: t.facts.workOrder, value: issue.workOrderNo }
-      : { label: t.facts.to, value: destinationOf(issue) },
+    ...(issue.destinationWarehouse === null && issue.workOrderNo !== null
+      ? []
+      : [{ label: t.facts.to, value: destinationOf(issue) }]),
+    ...(issue.workOrderNo === null ? [] : [{ label: t.facts.workOrder, value: issue.workOrderNo }]),
   ];
 
   return (
@@ -360,94 +431,102 @@ const IssueCancelDetail = ({
           </table>
         </div>
       )}
-      <section className="picking-out__section">
-        <h2 className="picking-out__title">{t.reasonLegend}</h2>
-        <div className="issue-cancel__reasons" role="group" aria-label={t.reasonLegend}>
-          {(wholeLot ? WHOLE_LOT_REASONS : REASONS).map((each) => (
-            <button
-              key={each}
-              type="button"
-              className="issue-cancel__reason"
-              aria-pressed={reason === each}
-              disabled={busy || settled}
-              onClick={() => {
-                setReason(each);
-              }}
+      {lock !== null ? (
+        <p className="picking-out__note">{t.locked[lock]}</p>
+      ) : (
+        <>
+          <section className="picking-out__section">
+            <h2 className="picking-out__title">{t.reasonLegend}</h2>
+            <div className="issue-cancel__reasons" role="group" aria-label={t.reasonLegend}>
+              {(wholeLot ? WHOLE_LOT_REASONS : REASONS).map((each) => (
+                <button
+                  key={each}
+                  type="button"
+                  className="issue-cancel__reason"
+                  aria-pressed={reason === each}
+                  disabled={busy || settled}
+                  onClick={() => {
+                    setReason(each);
+                  }}
+                >
+                  {t.reasons[each]}
+                </button>
+              ))}
+            </div>
+            {reason === 'other' ? (
+              <TextField
+                label={t.reasonLabel}
+                placeholder={t.reasonPlaceholder}
+                value={typed}
+                maxLength={REASON_MAX}
+                disabled={busy || settled}
+                onChange={(event) => {
+                  setTyped(event.target.value);
+                }}
+              />
+            ) : null}
+          </section>
+          {failure === null ? null : failure.kind === 'unknown' ? (
+            <AlertBanner variant="warning" title={t.unknown} />
+          ) : (
+            <AlertBanner
+              variant="error"
+              title={failure.settled ? (failure.message ?? t.failedTitle) : t.failedTitle}
             >
-              {t.reasons[each]}
-            </button>
-          ))}
-        </div>
-        {reason === 'other' ? (
-          <TextField
-            label={t.reasonLabel}
-            placeholder={t.reasonPlaceholder}
-            value={typed}
-            maxLength={REASON_MAX}
-            disabled={busy || settled}
-            onChange={(event) => {
-              setTyped(event.target.value);
+              {failure.settled ? null : (failure.message ?? t.failed)}
+            </AlertBanner>
+          )}
+          <BottomActionBar
+            primary={{
+              label: t.submit,
+              busy,
+              disabled:
+                busy ||
+                settled ||
+                !online ||
+                worker === null ||
+                !lines.isSuccess ||
+                cancelReason === '',
+              lockReason: settled
+                ? undefined
+                : !online
+                  ? t.needConnection
+                  : worker === null
+                    ? messages.materialPicking.noWorker
+                    : cancelReason === ''
+                      ? reason === 'other'
+                        ? t.reasonPlaceholder
+                        : t.needReason
+                      : undefined,
+              onClick: () => {
+                setConfirming(true);
+              },
             }}
           />
-        ) : null}
-      </section>
-      {failure === null ? null : failure.kind === 'unknown' ? (
-        <AlertBanner variant="warning" title={t.unknown} />
-      ) : (
-        <AlertBanner
-          variant="error"
-          title={failure.settled ? (failure.message ?? t.failedTitle) : t.failedTitle}
-        >
-          {failure.settled ? null : (failure.message ?? t.failed)}
-        </AlertBanner>
+          <ConfirmDialog
+            open={confirming}
+            title={t.confirmTitle}
+            cancelLabel={t.back}
+            proceedLabel={t.submit}
+            onCancel={() => {
+              setConfirming(false);
+            }}
+            onProceed={() => {
+              void send();
+            }}
+          >
+            {[
+              ...(items.length > 1 ? [t.effects.whole] : []),
+              t.effects.request,
+              ...afterEffects,
+            ].map((text) => (
+              <p key={text} className="picking-out__note">
+                {text}
+              </p>
+            ))}
+          </ConfirmDialog>
+        </>
       )}
-      <BottomActionBar
-        primary={{
-          label: t.submit,
-          busy,
-          disabled:
-            busy ||
-            settled ||
-            !online ||
-            worker === null ||
-            !lines.isSuccess ||
-            cancelReason === '',
-          lockReason: settled
-            ? undefined
-            : !online
-              ? t.needConnection
-              : worker === null
-                ? messages.materialPicking.noWorker
-                : cancelReason === ''
-                  ? reason === 'other'
-                    ? t.reasonPlaceholder
-                    : t.needReason
-                  : undefined,
-          onClick: () => {
-            setConfirming(true);
-          },
-        }}
-      />
-      <ConfirmDialog
-        open={confirming}
-        title={t.confirmTitle}
-        cancelLabel={t.back}
-        proceedLabel={t.submit}
-        onCancel={() => {
-          setConfirming(false);
-        }}
-        onProceed={() => {
-          void send();
-        }}
-      >
-        {[...(items.length > 1 ? [t.effects.whole] : []), t.effects.request, ...afterEffects].map(
-          (text) => (
-            <p key={text} className="picking-out__note">
-              {text}
-            </p>
-          ),
-        )}
-      </ConfirmDialog>
     </>
   );
 };

@@ -392,11 +392,21 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     cutOff: (count: number) =>
       `Có quá nhiều phiếu nên chỉ tra cứu được ${count.toLocaleString('ko-KR')} phiếu`,
     none: 'Không có phiếu xuất nào hủy được',
+    dayCount: (count: number) => `Lịch sử xuất kho: ${String(count)} phiếu`,
+    dayNone: 'Không có vật tư nào xuất trong ngày này',
+    view: (no: string) => `Xem phiếu xuất ${no}`,
+    cancelled: 'Đã hủy',
+    locked: {
+      received: 'Không thể hủy phiếu xuất mà kho sản xuất đã nhận.',
+      cancelRequested: 'Phiếu xuất này đang chờ duyệt hủy.',
+      cancelled: 'Phiếu xuất này đã bị hủy.',
+    },
     noWarehouse: 'Thiết bị này chưa được gán kho',
     noWarehouseWhy: 'Để hủy xuất kho, hãy nhờ quản trị viên gán kho cho thiết bị.',
     terminalFailed: 'Không xác nhận được kho của thiết bị này. Hãy kiểm tra kết nối.',
     columns: {
       no: 'No',
+      time: 'Giờ',
       item: 'Mặt hàng',
       to: 'Nơi đến',
       issuedAt: 'Xuất lúc',
