@@ -90,7 +90,7 @@ export const stockTransfer = {
     loading: '위치를 불러오는 중입니다',
     loadFailed: '도착 창고의 위치를 불러오지 못했습니다. 연결을 확인해 주세요.',
     notFound: (code: string) => `${code} 위치는 등록되어 있지 않습니다`,
-    otherWarehouse: (warehouse: string) => `${warehouse}의 위치가 아닙니다`,
+    otherWarehouse: (warehouse: string) => `${warehouse} 창고의 위치가 아닙니다`,
     picked: (place: string) => `도착 위치 ${place}`,
     noShipLocation: '이 창고에는 받을 위치가 없습니다',
     noShipLocationWhy: '창고에 적치 대기 위치가 등록되어 있는지 관리자에게 확인해 주세요.',

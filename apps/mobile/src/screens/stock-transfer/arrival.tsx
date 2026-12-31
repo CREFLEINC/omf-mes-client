@@ -92,7 +92,6 @@ export const TransferArrival = ({
   const uomOf = (uomId: number | null | undefined) => uomLabelOf(uoms.data, uomId);
   const warehouseOf = (warehouseId: number) =>
     (warehouses.data ?? []).find((each) => each.warehouseId === warehouseId);
-  const warehouseNameOf = (warehouseId: number) => warehouseOf(warehouseId)?.warehouseName ?? null;
 
   const whole = wholeOf(toZones.data ?? []);
   const divided = (toZones.data ?? []).some(isDividingLocation);
@@ -243,7 +242,7 @@ export const TransferArrival = ({
         ? t.scan.unknown
         : t.to.notFound(scannedLocation)
       : wrongArrival
-        ? t.to.otherWarehouse(warehouseNameOf(transfer.toWarehouseId) ?? '')
+        ? t.to.otherWarehouse(warehouseOf(transfer.toWarehouseId)?.warehouseCode ?? '')
         : undefined;
   const arriveLock = !partly
     ? undefined
@@ -316,8 +315,8 @@ export const TransferArrival = ({
         </span>
         <span className="stock-transfer__dest-warehouse">
           {t.arrive.route(
-            warehouseNameOf(transfer.fromWarehouseId) ?? '',
-            warehouseNameOf(transfer.toWarehouseId) ?? '',
+            warehouseOf(transfer.fromWarehouseId)?.warehouseCode ?? '',
+            warehouseOf(transfer.toWarehouseId)?.warehouseCode ?? '',
           )}
         </span>
         {arriveLocation === null ? null : (

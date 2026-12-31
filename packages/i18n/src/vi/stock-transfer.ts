@@ -40,8 +40,7 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
       otherWarehouse: 'Không phải vị trí của kho này',
       otherWarehouseWhy: 'Để gửi sang kho khác, hãy chọn kho đến.',
       destinationChosen: 'Kho đến đã được chọn',
-      destinationChosenWhy:
-        'Để chuyển trong kho này, hãy đổi kho đến thành “Trong kho này” rồi quét lại.',
+      destinationChosenWhy: 'Hãy đổi kho đến thành “Trong kho này” rồi quét lại.',
       notStockable: 'Không thể đặt vật tư tại vị trí này',
       notStockableWhy: 'Hãy quét nhãn của vị trí dùng để đặt vật tư.',
       samePlace: (no: number) => `Vật tư đã ở vị trí này (No ${String(no)})`,
@@ -92,7 +91,7 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
     loading: 'Đang tải vị trí',
     loadFailed: 'Không tải được vị trí của kho đến. Hãy kiểm tra kết nối.',
     notFound: (code: string) => `Vị trí ${code} chưa được đăng ký`,
-    otherWarehouse: (warehouse: string) => `Không phải vị trí của ${warehouse}`,
+    otherWarehouse: (warehouse: string) => `Không phải vị trí của kho ${warehouse}`,
     picked: (place: string) => `Vị trí đến ${place}`,
 
     noShipLocation: 'Kho này chưa có vị trí nhận hàng',

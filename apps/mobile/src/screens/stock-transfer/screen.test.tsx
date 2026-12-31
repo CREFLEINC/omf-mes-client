@@ -779,7 +779,10 @@ describe('재고 이동 화면', () => {
 
     await openArrival(user);
 
-    expect(await screen.findByRole('region', { name: 'ST-2026-000001' })).toBeTruthy();
+    const summary = await screen.findByRole('region', { name: 'ST-2026-000001' });
+    await waitFor(() => {
+      expect(summary).toHaveTextContent(/WH-0\d → WH-0\d/);
+    });
     const lots = await screen.findByRole('region', { name: '도착할 LOT' });
     await waitFor(() => {
       expect(lots).toHaveTextContent('ABC-123');

@@ -300,6 +300,7 @@ const DispatchCancelDetail = ({
                       text={itemLabels.get(item.itemId)?.itemName ?? ''}
                       min={9}
                       lines={1}
+                      whole
                     />
                   </span>
                 </th>
