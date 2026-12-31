@@ -3,7 +3,9 @@ import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 
 import { Dialog, Icon } from '@crefle/web-ui';
 import { scrollerOf } from '../../patterns/fill-height';
+import { EmptyList } from '../../patterns/empty-list';
 import { FitName } from '../../patterns/fit-name';
+import { ItemFilterButton, ItemSearch } from '../../patterns/item-filter';
 import { type Progress } from '../../patterns/package-qty';
 import { ProgressText } from '../../patterns/work-card';
 import type { ItemRow } from './item-rows';
@@ -87,6 +89,7 @@ interface ItemTableProps {
   placeOf: (row: ItemRow, locationId: number) => string;
   onChoose: (line: PickTarget) => void;
   onCancel: (row: ItemRow) => void;
+  onScan: (code: string) => void;
 }
 
 export const ItemTable = ({
@@ -103,15 +106,38 @@ export const ItemTable = ({
   placeOf,
   onChoose,
   onCancel,
+  onScan,
 }: ItemTableProps) => {
   const [openedKey, setOpenedKey] = useState<string | null>(null);
+  const [term, setTerm] = useState<string | null>(null);
+  const table = useRef<HTMLTableElement>(null);
+  const needle = term?.trim().toLowerCase() ?? '';
+  const isCurrent = (row: ItemRow) =>
+    row.lines.some((line) => line.pickingLineId === currentLineId);
+  const matches = (row: ItemRow) =>
+    [
+      row.target.itemCode,
+      row.target.itemName,
+      ...row.locationIds.map((locationId) => placeOf(row, locationId)),
+    ].some((value) => (value ?? '').toLowerCase().includes(needle));
+  const shownRows = needle === '' ? rows : rows.filter(matches);
+  const [seenLineId, setSeenLineId] = useState(currentLineId);
+  if (currentLineId !== seenLineId) {
+    setSeenLineId(currentLineId);
+    if (currentLineId !== null && !shownRows.some(isCurrent)) setTerm(null);
+  }
+  const search = (next: string | null) => {
+    setTerm(next);
+    const box = table.current?.parentElement;
+    if (box) box.scrollTop = 0;
+  };
   const openedRow = rows.find((row) => row.key === openedKey);
   const openedLots = openedRow === undefined ? [] : lotsOf(openedRow);
   const done = rows.filter((row) => row.state === 'done').length;
   const hasCancel = rows.some((row) => lotsOf(row).length > 0);
   const held = rows.filter((row) => row.state === 'held').length;
-  const groups = Array.from({ length: Math.ceil(rows.length / GROUP_SIZE) }, (_, index) =>
-    rows.slice(index * GROUP_SIZE, (index + 1) * GROUP_SIZE),
+  const groups = Array.from({ length: Math.ceil(shownRows.length / GROUP_SIZE) }, (_, index) =>
+    shownRows.slice(index * GROUP_SIZE, (index + 1) * GROUP_SIZE),
   );
 
   return (
@@ -124,9 +150,22 @@ export const ItemTable = ({
         </strong>
         {held === 0 ? null : <span>{t.lines.heldCount(String(held))}</span>}
         <span>{t.lines.progress(done, rows.length)}</span>
+        <ItemFilterButton iconOnly term={term} onTerm={search} />
       </p>
-      <div className="list-box pick-table__box--fill" ref={boxRef}>
-        <table className="pick-table pick-table--items" data-cancel={hasCancel}>
+      {term === null ? null : (
+        <ItemSearch
+          term={term}
+          onTerm={search}
+          onScan={onScan}
+          placeholder={t.lines.search}
+          label={t.lines.search}
+        />
+      )}
+      {shownRows.length === 0 ? (
+        <EmptyList compact text={messages.common.itemFilter.noMatch} />
+      ) : null}
+      <div className="list-box pick-table__box--fill" ref={boxRef} hidden={shownRows.length === 0}>
+        <table ref={table} className="pick-table pick-table--items" data-cancel={hasCancel}>
           <thead>
             <tr>
               <th scope="col">{t.lines.columns.place}</th>
@@ -148,7 +187,7 @@ export const ItemTable = ({
                 group.map((row) => {
                   const { target } = row;
                   const choosable = row.state !== 'done' && !busy;
-                  const current = row.lines.some((line) => line.pickingLineId === currentLineId);
+                  const current = isCurrent(row);
                   const crowded = row.locationIds.length > MAX_PLACE_LINES;
                   const shownPlaces = row.locationIds.slice(0, crowded ? 1 : MAX_PLACE_LINES);
                   const lots = lotsOf(row);
