@@ -25,6 +25,7 @@ import { ScanZone } from '../../patterns/scan-zone';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useWorkerSession } from '../../patterns/worker-session';
+import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure, useSaveRefusal } from '../../patterns/load-failure';
 import {
@@ -506,7 +507,7 @@ export const RepairRoundtripScreen = () => {
         {allOpen.isError ? <AlertBanner variant="error" title={t.open.loadFailed} /> : null}
         {allOpen.data === undefined ? null : allOpen.data.length === 0 ? (
           allOpen.isSuccess ? (
-            <p className="repair__note">{t.open.none}</p>
+            <EmptyList text={t.open.none} compact={lotId !== null} />
           ) : null
         ) : (
           <div className="repair__table">

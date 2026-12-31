@@ -33,6 +33,7 @@ import {
 } from '../../patterns/work-result';
 import { CardProblem, CardReason, QtyField, steppedQty, WorkCard } from '../../patterns/work-card';
 import { useWorkerSession } from '../../patterns/worker-session';
+import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { rowNumberStyle } from '../../patterns/row-number';
@@ -695,7 +696,7 @@ export const StockTransferScreen = () => {
       ) : null}
       {!online ? <p className="stock-transfer__note">{t.unfinished.offline}</p> : null}
       {unfinished.isSuccess && waitingArrivals.length === 0 ? (
-        <p className="stock-transfer__note">{t.unfinished.none}</p>
+        <EmptyList text={t.unfinished.none} compact />
       ) : null}
       {waitingArrivals.length === 0 ? null : (
         <div className="list-box">

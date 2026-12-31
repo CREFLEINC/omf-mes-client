@@ -67,6 +67,23 @@ describe('itemRowsOf', () => {
     expect(rows.map((row) => row.target.itemId)).toEqual([4, 3, 2, 1]);
   });
 
+  it('피킹하다 만 품목을 맨 위에 올리고, 더 집을 수 없는 보류 품목은 올리지 않는다', () => {
+    const at = (id: number, locationCode: string, overrides: Partial<PickingLine> = {}) =>
+      line(id, { itemId: id, locationCode, ...overrides } as Partial<PickingLine>);
+    const rows = itemRowsOf(
+      [
+        at(1, 'Z01-R1-L1'),
+        at(2, 'Z01-R2-L1', { pickedQty: 100 }),
+        at(3, 'Z01-R3-L1', { pickedQty: 10, held: true }),
+        at(4, 'Z01-R9-L1', { pickedQty: 10 }),
+        at(5, 'Z01-R8-L1'),
+      ],
+      [{ pickingLineId: 5, pickedQty: 40 }],
+    );
+
+    expect(rows.map((row) => row.target.itemId)).toEqual([5, 4, 1, 3, 2]);
+  });
+
   it('남은 줄이 모두 보류일 때만 보류이고, 아니면 보류가 아닌 줄을 고른다', () => {
     expect(itemRowsOf([line(1, { held: true }), line(2)], [])[0]).toMatchObject({
       state: 'open',

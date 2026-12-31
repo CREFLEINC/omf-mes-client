@@ -1,5 +1,6 @@
 import { messages } from '@omf-mes/i18n';
 
+import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
 import { ListLoading } from '../../patterns/list-loading';
@@ -65,7 +66,7 @@ export const WaitingReturnList = ({
     }))
     .filter((group) => group.lots.length > 0);
   const lots = groups.flatMap((group) => group.lots);
-  if (lots.length === 0) return <p className="mreturn__note">{t.pda.waiting.empty}</p>;
+  if (lots.length === 0) return <EmptyList text={t.pda.waiting.empty} />;
 
   const shorts = listLotNos(lots.map((lot) => lot.lotNo));
   let no = 0;
