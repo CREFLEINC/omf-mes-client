@@ -68,15 +68,3 @@ export const groupOrdersByDue = (orders: readonly PickingOrder[]): OrderGroup[] 
 
   return [...groups.values()].sort(byGroup);
 };
-
-export const PICKING_GROUP = 'picking';
-
-export const groupOrdersPickingFirst = (orders: readonly PickingOrder[]): OrderGroup[] => {
-  const isPicking = (order: PickingOrder) => order.pickedLotCount > 0;
-  const picking = groupOrdersByDue(orders.filter(isPicking)).flatMap((group) => group.orders);
-  const waiting = groupOrdersByDue(orders.filter((order) => !isPicking(order)));
-
-  return picking.length === 0
-    ? waiting
-    : [{ key: PICKING_GROUP, day: null, shift: null, orders: picking }, ...waiting];
-};

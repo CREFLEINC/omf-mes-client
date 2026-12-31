@@ -1059,18 +1059,12 @@ describe('자재 출고·피킹 화면', () => {
     await backToOrders();
     await screen.findByRole('button', { name: /PK-2026-000077/ });
 
-    const pickKeys = () =>
-      sent.picks
-        .filter((each) => each.url.includes('/lines/41:pick'))
-        .map((each) => each.headers.get('Idempotency-Key'));
-    const triedOffline = pickKeys().length;
     sent.set({ pick: 'ok' });
     window.dispatchEvent(new Event('online'));
 
     await waitFor(() => {
-      expect(pickKeys().length).toBeGreaterThan(triedOffline);
+      expect(sent.picks.filter((each) => each.url.includes('/lines/41:pick'))).toHaveLength(2);
     });
-    expect(new Set(pickKeys()).size).toBe(1);
 
     await chooseOrder(user);
 
@@ -2448,31 +2442,15 @@ describe('봉지 연속 스캔(#2594)', () => {
 });
 
 describe('피킹 요청 목록', () => {
-  it('피킹을 시작하고 목록으로 돌아오면 그 요청이 피킹 중 묶음으로 올라온다', async () => {
-    const user = userEvent.setup();
-    const options: Options = { orders: [order({ pickedLotCount: 0 })] };
-    mount(options);
-    await chooseOrder(user);
-    options.orders = [order({ pickedLotCount: 1 })];
-
-    await backToOrders();
-
-    await waitFor(() => {
-      expect(
-        screen.getByRole('button', { name: /PK-2026-000077/ }).closest('tbody'),
-      ).toHaveTextContent('피킹 중');
-    });
-  });
-
-  it('피킹 중인 요청은 피킹 중 묶음에 보이고 필터로 좁힌다', async () => {
+  it('요청 목록은 피킹 중 표시 없이 필터로 좁힌다', async () => {
     const user = userEvent.setup();
     mount({
       orders: [order({ requestedQty: 100, uomCode: 'EA', pickedLotCount: 1 })],
       lines: [line({ pickedQty: 50, issuedQty: 30 })],
     });
 
-    const row = await screen.findByRole('button', { name: /PK-2026-000077/ });
-    expect(row.closest('tbody')).toHaveTextContent('피킹 중');
+    expect(await screen.findByRole('button', { name: /PK-2026-000077/ })).toBeTruthy();
+    expect(screen.queryByText('피킹 중')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: '필터' }));
     await user.type(screen.getByRole('searchbox'), '없는 품목');

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { destinationOf, dueDayOf, groupOrdersByDue, groupOrdersPickingFirst } from './order-groups';
+import { destinationOf, dueDayOf, groupOrdersByDue } from './order-groups';
 import type { PickingOrder } from './picking';
 
 const DAY_SHIFT = {
@@ -120,29 +120,6 @@ describe('피킹 요청을 먼저 처리할 차례로 묶는다', () => {
 
     expect(groups).toHaveLength(1);
     expect(groups[0]?.orders.map((each) => each.pickingOrderId)).toEqual([5, 4, 3, 2, 1]);
-  });
-});
-
-describe('피킹 중인 요청을 맨 위에 놓는다', () => {
-  it('집은 LOT 이 있는 요청을 한 묶음으로 올리고 나머지는 날짜 차례 그대로 둔다', () => {
-    const groups = groupOrdersPickingFirst([
-      order({ pickingOrderId: 1, planDate: '2026-12-15', pickedLotCount: 0 }),
-      order({ pickingOrderId: 2, planDate: '2026-12-16', pickedLotCount: 0 }),
-      order({ pickingOrderId: 3, planDate: '2026-12-18', pickedLotCount: 2 }),
-      order({ pickingOrderId: 4, planDate: '2026-12-16', pickedLotCount: 1 }),
-    ]);
-
-    expect(groups.map((group) => group.orders.map((each) => each.pickingOrderId))).toEqual([
-      [4, 3],
-      [1],
-      [2],
-    ]);
-  });
-
-  it('피킹 중인 요청이 없으면 날짜 묶음만 놓는다', () => {
-    const orders = [order({ planDate: '2026-12-15', pickedLotCount: 0 })];
-
-    expect(groupOrdersPickingFirst(orders)).toEqual(groupOrdersByDue(orders));
   });
 });
 

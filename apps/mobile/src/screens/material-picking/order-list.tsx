@@ -10,12 +10,7 @@ import { useLoadFailure } from '../../patterns/load-failure';
 import { ItemFilterButton, ItemSearch } from '../../patterns/item-filter';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { planHeadOf } from '../production-issue/model';
-import {
-  destinationOf,
-  groupOrdersPickingFirst,
-  PICKING_GROUP,
-  type OrderGroup,
-} from './order-groups';
+import { destinationOf, groupOrdersByDue, type OrderGroup } from './order-groups';
 import type { PickingOrder } from './picking';
 import { usePrefetchPickingOrder } from './queries';
 import '../../patterns/list-box.css';
@@ -37,11 +32,8 @@ const productOf = (order: PickingOrder): string | null => {
   return item ? masterName({ nameVi: item.nameVi }, item.itemName) : null;
 };
 
-const headOf = (group: OrderGroup): { title: string; span: string | null } => {
-  if (group.key === PICKING_GROUP) return { title: t.orders.picking, span: null };
-
-  return group.day === null ? { title: t.orders.noDay, span: null } : planHeadOf(group);
-};
+const headOf = (group: OrderGroup): { title: string; span: string | null } =>
+  group.day === null ? { title: t.orders.noDay, span: null } : planHeadOf(group);
 
 export const PickingOrderList = ({ orders, onChoose }: PickingOrderListProps) => {
   const failureText = useLoadFailure();
@@ -59,7 +51,7 @@ export const PickingOrderList = ({ orders, onChoose }: PickingOrderListProps) =>
   );
   const workable = list.filter((order) => order.stockAvailable !== false);
   const noStock = list.filter((order) => order.stockAvailable === false);
-  usePrefetchPickingOrder(groupOrdersPickingFirst(workable)[0]?.orders[0]?.pickingOrderId ?? null);
+  usePrefetchPickingOrder(groupOrdersByDue(workable)[0]?.orders[0]?.pickingOrderId ?? null);
 
   return (
     <section className="picking-out__section">
@@ -126,7 +118,7 @@ interface OrderTableProps {
 }
 
 const OrderTable = ({ orders, noStock = false, onChoose }: OrderTableProps) => {
-  const groups = groupOrdersPickingFirst(orders);
+  const groups = groupOrdersByDue(orders);
   const firstNoOf = new Map<string, number>();
   groups.reduce((before, group) => {
     firstNoOf.set(group.key, before);
