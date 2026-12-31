@@ -1,4 +1,4 @@
-import { reasonsOf } from './issue-errors';
+import { isPickTakenByOther, reasonsOf } from './issue-errors';
 import { AlertBanner, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
@@ -146,7 +146,7 @@ export const MaterialPickingScreen = () => {
   useScreenTitle(t.title);
   const failureText = useLoadFailure();
 
-  const { enqueue, flush, isRejected, loaded, pendingEntries, pendingOf, rejected } = useOutbox();
+  const { enqueue, flush, loaded, pendingEntries, pendingOf, rejected, rejectionOf } = useOutbox();
   const { worker } = useWorkerSession();
   const queryClient = useQueryClient();
 
@@ -198,8 +198,6 @@ export const MaterialPickingScreen = () => {
     };
   }, []);
 
-  const knownRejected = useRef(rejected);
-  knownRejected.current = rejected;
   const clearOrderWork = () => {
     setCheckNotice(null);
     setSessionBags([]);
@@ -850,11 +848,9 @@ export const MaterialPickingScreen = () => {
   };
 
   const settleWaitingWork = async (work: WaitingWork) => {
-    const causes = knownRejected.current.filter((each) =>
-      work.keys.includes(each.entry.idempotencyKey),
-    );
+    const causes = work.keys.flatMap((key) => rejectionOf(key) ?? []);
     const refused = causes.length > 0;
-    const reasons = [...new Set(causes.flatMap((each) => reasonsOf(each.error)))];
+    const reasons = [...new Set(causes.flatMap(reasonsOf))];
 
     if (work.kind === 'pick') {
       const shown = workResult.notice?.tone === 'waiting';
@@ -1051,8 +1047,21 @@ export const MaterialPickingScreen = () => {
             foundLot,
           );
 
+      const baseText = t.pack.qty(formatPackQty(Number(sendQty)), baseUom);
+      const pickedQty =
+        byPackage && packageUnit !== null
+          ? `${formatPackQty(Number(qty.trim()))}\u00a0${packageUnit.unitName}`
+          : baseText;
+
       try {
-        await enqueue(draft);
+        await enqueue(
+          {
+            ...draft,
+            ...(line.itemCode == null ? {} : { itemCode: line.itemCode }),
+            qtyText: pickedQty,
+          },
+          isPickTakenByOther,
+        );
       } catch {
         setPickSaveFailed('storage');
         playErrorTone();
@@ -1065,12 +1074,10 @@ export const MaterialPickingScreen = () => {
 
       await queryClient.invalidateQueries({ queryKey: pickingKeys.order(orderId) });
 
-      const baseText = t.pack.qty(formatPackQty(Number(sendQty)), baseUom);
-      const refused = result?.rejected.find((each) => mine(each.entry));
+      const refused = rejectionOf(draft.idempotencyKey);
 
-      if (refused !== undefined || isRejected(draft.idempotencyKey)) {
-        const cause = refused ?? knownRejected.current.find((each) => mine(each.entry));
-        setPickReasons(cause === undefined ? [] : reasonsOf(cause.error));
+      if (refused !== null) {
+        setPickReasons(reasonsOf(refused));
         setRejectedItem(line.itemCode ?? '');
         clearScannedLot();
         playErrorTone();
@@ -1085,10 +1092,6 @@ export const MaterialPickingScreen = () => {
         { lotNo: bagLotNo, itemId: line.itemId, qtyText: baseText },
       ]);
 
-      const pickedQty =
-        byPackage && packageUnit !== null
-          ? `${formatPackQty(Number(qty.trim()))}\u00a0${packageUnit.unitName}`
-          : baseText;
       workResult.show({
         tone: queuedPick ? 'waiting' : 'done',
         title: [

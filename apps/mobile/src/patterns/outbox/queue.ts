@@ -26,6 +26,8 @@ export interface OutboxEntry {
   id: string;
   label: string;
   summary?: string;
+  itemCode?: string;
+  qtyText?: string;
   idempotencyKey: string;
   method: OutboxMethod;
   path: string;

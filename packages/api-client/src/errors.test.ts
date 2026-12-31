@@ -28,6 +28,13 @@ describe('normalizeApiError', () => {
       const result = normalizeApiError(409, { conflictCause: cause, message: '충돌' });
 
       expect(result).toEqual({ kind: 'conflict', status: 409, cause, message: '충돌' });
+      expect(
+        normalizeApiError(409, {
+          conflictCause: cause,
+          message: '충돌',
+          meta: { reasonCode: 'NO_STOCK' },
+        }),
+      ).toMatchObject({ kind: 'conflict', reasonCode: 'NO_STOCK' });
     },
   );
 

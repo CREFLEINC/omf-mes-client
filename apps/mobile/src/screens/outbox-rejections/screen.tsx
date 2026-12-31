@@ -1,12 +1,22 @@
 import { Dialog, EmptyState, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 
 import { Button } from '../../patterns/button';
+import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { useOutbox, type RejectedRecord } from '../../patterns/outbox';
-import { rowNumberStyle } from '../../patterns/row-number';
 import { useScreenTitle } from '../../patterns/screen-title';
-import { detailsOf, putawayNoticeOf, reasonOf, whenOf } from './record';
+import {
+  contentOf,
+  detailsOf,
+  putawayNoticeOf,
+  reasonOf,
+  recordGroupsOf,
+  shortReasonOf,
+  timeOf,
+  whenOf,
+  type RecordGroup,
+} from './record';
 import './screen.css';
 import '../../patterns/item-sheet.css';
 import '../../patterns/list-box.css';
@@ -16,13 +26,14 @@ import '../../patterns/pda-table.css';
 const t = messages.outboxRejections;
 
 const shownReasonOf = (record: RejectedRecord): string =>
-  putawayNoticeOf(record)?.title ?? reasonOf(record.error);
+  putawayNoticeOf(record)?.title ?? shortReasonOf(record.error);
 
 export const OutboxRejectionsScreen = () => {
   useScreenTitle(t.title);
 
   const { rejected, dismissRejected } = useOutbox();
   const [openId, setOpenId] = useState<string | null>(null);
+  const [clearing, setClearing] = useState(false);
   const records = [...rejected].reverse();
   const opened = records.find((record) => record.entry.id === openId) ?? null;
 
@@ -36,65 +47,39 @@ export const OutboxRejectionsScreen = () => {
 
   return (
     <div className="outbox-rejections">
-      <h2 className="list-title">
+      <h2 className="list-title outbox-rejections__title">
         {t.listTitle}
         <span className="list-title__count">{records.length}</span>
+        <Button
+          variant="outlined"
+          size="sm"
+          className="list-title__side outbox-rejections__clear"
+          onClick={() => {
+            setClearing(true);
+          }}
+        >
+          {t.clearAll}
+        </Button>
       </h2>
-      <div className="list-box">
-        <table className="pda-table" style={rowNumberStyle(records.length)}>
-          <colgroup>
-            <col className="pda-table__col-no" />
-            <col className="outbox-rejections__col-task" />
-            <col />
-            <col className="pda-table__col-go" />
-          </colgroup>
-          <thead>
-            <tr>
-              <th scope="col" className="pda-table__no">
-                {t.columns.no}
-              </th>
-              <th scope="col">{t.columns.task}</th>
-              <th scope="col">{t.columns.reason}</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {records.map((record, index) => {
-              const open = () => {
-                setOpenId(record.entry.id);
-              };
+      {recordGroupsOf(records).map((group) => (
+        <RecordTable key={group.key} group={group} onOpen={setOpenId} />
+      ))}
 
-              return (
-                <RecordRows
-                  key={record.entry.id}
-                  when={whenOf(record.entry.occurredAt)}
-                  summary={record.entry.summary}
-                  onOpen={open}
-                >
-                  <td className="pda-table__no">{index + 1}</td>
-                  <td>
-                    <button
-                      type="button"
-                      className="pda-table__open"
-                      aria-label={t.details.open(record.entry.label)}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        open();
-                      }}
-                    >
-                      <span className="pda-table__strong">{record.entry.label}</span>
-                    </button>
-                  </td>
-                  <td>{shownReasonOf(record)}</td>
-                  <td className="pda-table__go">
-                    <Icon name="chevron_right" size={20} />
-                  </td>
-                </RecordRows>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      <ConfirmDialog
+        open={clearing}
+        title={t.clearConfirm.title}
+        cancelLabel={t.clearConfirm.cancel}
+        proceedLabel={t.clearConfirm.proceed}
+        onCancel={() => {
+          setClearing(false);
+        }}
+        onProceed={() => {
+          setClearing(false);
+          void dismissRejected(...records.map((record) => record.entry.id));
+        }}
+      >
+        {t.clearConfirm.body}
+      </ConfirmDialog>
 
       {opened === null ? null : (
         <RecordSheet
@@ -112,29 +97,69 @@ export const OutboxRejectionsScreen = () => {
   );
 };
 
-const RecordRows = ({
-  when,
-  summary,
-  onOpen,
-  children,
-}: {
-  when: string;
-  summary: string | undefined;
-  onOpen: () => void;
-  children: ReactNode;
-}) => (
-  <>
-    <tr data-open="true" data-has-note="true" onClick={onOpen}>
-      {children}
-    </tr>
-    <tr className="pda-table__note pda-table__note--code" data-open="true" onClick={onOpen}>
-      <td />
-      <td colSpan={3}>
-        <span className="outbox-rejections__when">{when}</span>
-        {summary === undefined ? null : <span>{summary}</span>}
-      </td>
-    </tr>
-  </>
+const RecordTable = ({ group, onOpen }: { group: RecordGroup; onOpen: (id: string) => void }) => (
+  <section className="outbox-rejections__group">
+    <h3 className="outbox-rejections__day">{group.title}</h3>
+    <div className="list-box">
+      <table className="pda-table">
+        <colgroup>
+          <col className="outbox-rejections__col-time" />
+          <col className="outbox-rejections__col-item" />
+          <col className="outbox-rejections__col-qty" />
+          <col />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">{t.columns.time}</th>
+            <th scope="col">
+              {group.records.some(({ entry }) => entry.itemCode !== undefined)
+                ? t.columns.item
+                : t.columns.content}
+            </th>
+            <th scope="col" className="pda-table__num">
+              {group.records.some(({ entry }) => entry.qtyText !== undefined)
+                ? t.columns.qty
+                : null}
+            </th>
+            <th scope="col">{t.columns.reason}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {group.records.map((record) => {
+            const { entry } = record;
+            const open = () => {
+              onOpen(entry.id);
+            };
+
+            return (
+              <tr key={entry.id} data-open="true" onClick={open}>
+                <td className="outbox-rejections__time">{timeOf(entry.occurredAt)}</td>
+                <td colSpan={entry.qtyText === undefined ? 2 : 1}>
+                  <button
+                    type="button"
+                    className="pda-table__open"
+                    aria-label={t.details.open(entry.itemCode ?? entry.label)}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      open();
+                    }}
+                  >
+                    <span className="outbox-rejections__item">{contentOf(record)}</span>
+                  </button>
+                </td>
+                {entry.qtyText === undefined ? null : (
+                  <td className="pda-table__num">{entry.qtyText}</td>
+                )}
+                <td>
+                  <span className="outbox-rejections__short-reason">{shownReasonOf(record)}</span>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  </section>
 );
 
 const RecordSheet = ({

@@ -9,6 +9,8 @@ import {
   type ReactNode,
 } from 'react';
 
+import type { ApiError } from '@omf-mes/api-client';
+
 import { removeLocal } from '../local-store';
 import { useServerReachable } from '../online-status';
 import { workWarehouse } from '../work-warehouse';
@@ -32,6 +34,8 @@ import {
 } from './rejected';
 import { flushQueue, type FlushResult, type OutboxTransport } from './send';
 
+export type UnrecordedRule = (error: ApiError) => boolean;
+
 export interface Outbox {
   loaded: boolean;
   pending: number;
@@ -41,11 +45,12 @@ export interface Outbox {
   countPending: (label: string) => number;
   pendingOf: (label: string) => OutboxEntry[];
   pendingEntries: OutboxEntry[];
-  enqueue: (draft: OutboxDraft) => Promise<void>;
+  enqueue: (draft: OutboxDraft, isUnrecorded?: UnrecordedRule) => Promise<void>;
   flush: () => Promise<FlushResult | null>;
   isRejected: (idempotencyKey: string) => boolean;
+  rejectionOf: (idempotencyKey: string) => ApiError | null;
   responseOf: (idempotencyKey: string) => unknown;
-  dismissRejected: (id: string) => Promise<void>;
+  dismissRejected: (...ids: string[]) => Promise<void>;
   discardAll: () => Promise<void>;
 }
 
@@ -54,6 +59,8 @@ const OutboxContext = createContext<Outbox | null>(null);
 const EMPTY_ENTRIES: OutboxEntry[] = [];
 
 export const RECENT_RESPONSES = 200;
+
+const RECENT_UNRECORDED = 20;
 
 export interface OutboxProviderProps {
   send: OutboxTransport;
@@ -71,6 +78,9 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
   const discarded = useRef(0);
 
   const rejectedRef = useRef<RejectedRecord[]>([]);
+
+  const unrecordedRules = useRef(new Map<string, UnrecordedRule>());
+  const unrecorded = useRef<{ idempotencyKey: string; error: ApiError }[]>([]);
 
   const turn = useRef<Promise<unknown>>(Promise.resolve());
 
@@ -113,9 +123,11 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
   }, [inTurn]);
 
   const enqueue = useCallback(
-    async (draft: OutboxDraft) => {
+    async (draft: OutboxDraft, isUnrecorded?: UnrecordedRule) => {
       const warehouseId = workWarehouse.forNewWork();
       savingNow.current += 1;
+      if (isUnrecorded !== undefined)
+        unrecordedRules.current.set(draft.idempotencyKey, isUnrecorded);
 
       try {
         await inTurn(async () => {
@@ -180,7 +192,16 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
 
         return error === undefined ? [] : [{ entry, error, cascaded: true }];
       });
-      const returned = [...result.rejected, ...orphans];
+      const quiet = result.rejected.filter(
+        ({ entry, error, cascaded }) =>
+          !cascaded && unrecordedRules.current.get(entry.idempotencyKey)?.(error) === true,
+      );
+      for (const entry of stored) unrecordedRules.current.delete(entry.idempotencyKey);
+      unrecorded.current = [
+        ...unrecorded.current,
+        ...quiet.map(({ entry, error }) => ({ idempotencyKey: entry.idempotencyKey, error })),
+      ].slice(-RECENT_UNRECORDED);
+      const returned = [...result.rejected.filter((each) => !quiet.includes(each)), ...orphans];
       const orphaned = new Set(orphans.map((each) => each.entry.id));
 
       if (returned.length > 0) {
@@ -202,9 +223,9 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
   }, [inTurn, send]);
 
   const dismissRejected = useCallback(
-    async (id: string) => {
+    async (...ids: string[]) => {
       await inTurn(async () => {
-        const next = dropRejected(await readRejected(), id);
+        const next = dropRejected(await readRejected(), ids);
 
         await writeRejected(next);
         rejectedRef.current = next;
@@ -228,10 +249,17 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
     });
   }, [inTurn]);
 
-  const isRejected = useCallback(
+  const rejectionOf = useCallback(
     (idempotencyKey: string) =>
-      rejectedRef.current.some((record) => record.entry.idempotencyKey === idempotencyKey),
+      rejectedRef.current.find((record) => record.entry.idempotencyKey === idempotencyKey)?.error ??
+      unrecorded.current.find((each) => each.idempotencyKey === idempotencyKey)?.error ??
+      null,
     [],
+  );
+
+  const isRejected = useCallback(
+    (idempotencyKey: string) => rejectionOf(idempotencyKey) !== null,
+    [rejectionOf],
   );
 
   const flush = useCallback((): Promise<FlushResult | null> => {
@@ -330,6 +358,7 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
       pendingEntries: loaded ? entries : EMPTY_ENTRIES,
       rejected,
       isRejected,
+      rejectionOf,
       enqueue,
       flush,
       dismissRejected,
@@ -344,6 +373,7 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
       dismissRejected,
       enqueue,
       isRejected,
+      rejectionOf,
       entries,
       flush,
       loaded,

@@ -1,9 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
 
 import { useOutbox } from '../../patterns/outbox';
 import { toUnpickDrafts, type Bag } from './bags';
-import { reasonsOf } from './issue-errors';
+import { isUnpickedByOther, reasonsOf } from './issue-errors';
 import { batchIdOf, type PickingOrder } from './picking';
 import { pickingKeys } from './queries';
 
@@ -13,10 +12,8 @@ export type UnpickResult =
   | { kind: 'rejected'; reasons: string[] };
 
 export const useBagUnpick = () => {
-  const { enqueue, flush, isRejected, rejected } = useOutbox();
+  const { enqueue, flush, rejectionOf } = useOutbox();
   const queryClient = useQueryClient();
-  const known = useRef(rejected);
-  known.current = rejected;
 
   return async (
     order: PickingOrder,
@@ -32,7 +29,7 @@ export const useBagUnpick = () => {
     );
 
     try {
-      for (const draft of drafts) await enqueue(draft);
+      for (const draft of drafts) await enqueue(draft, isUnpickedByOther);
     } catch {
       return { kind: 'unsaved' };
     }
@@ -43,13 +40,10 @@ export const useBagUnpick = () => {
 
     await queryClient.invalidateQueries({ queryKey: pickingKeys.order(order.pickingOrderId) });
 
-    if (
-      (result !== null && result.rejected.some((each) => mine(each.entry))) ||
-      drafts.some((draft) => isRejected(draft.idempotencyKey))
-    ) {
-      const reasons = [...(result?.rejected ?? []), ...known.current].flatMap((each) =>
-        mine(each.entry) ? reasonsOf(each.error) : [],
-      );
+    const refusals = drafts.flatMap((draft) => rejectionOf(draft.idempotencyKey) ?? []);
+
+    if (refusals.length > 0) {
+      const reasons = refusals.flatMap(reasonsOf);
       return { kind: 'rejected', reasons: [...new Set(reasons)] };
     }
 

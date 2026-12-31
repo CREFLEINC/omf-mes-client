@@ -1,6 +1,7 @@
 import { STATE_LOCKED_CODE, type ApiError, type ErrorItem } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
+import { labelLotNoOf } from '../../patterns/lot-short-no';
 import type { RejectedRecord } from '../../patterns/outbox';
 
 const t = messages.outboxRejections.reason;
@@ -33,6 +34,17 @@ export const reasonOf = (error: ApiError): string => {
     case 'network':
       return t.unknown;
   }
+};
+
+const NO_STOCK_REASON = 'NO_STOCK';
+
+export const shortReasonOf = (error: ApiError): string => {
+  const short = messages.outboxRejections.shortReason;
+  const codes = errorCodesOf(error);
+  if (codes.includes('NO_REMAINING_NEED')) return short.taken;
+  return error.kind === 'conflict' && error.reasonCode === NO_STOCK_REASON
+    ? short.noStock
+    : reasonOf(error);
 };
 
 const DIRECT_PUTAWAY_PATH = /^\/logistics\/putaway-pending-lots\/\d+:putaway(-temporary)?$/;
@@ -91,6 +103,45 @@ export const putawayNoticeOf = (record: RejectedRecord): PutawayNotice | null =>
 };
 
 const pad = (value: number): string => String(value).padStart(2, '0');
+
+export const contentOf = ({ entry }: RejectedRecord): string =>
+  entry.itemCode ??
+  entry.summary
+    ?.split(' ')
+    .map((word) => labelLotNoOf(word) ?? word)
+    .join(' ') ??
+  entry.label;
+
+export interface RecordGroup {
+  key: string;
+  title: string;
+  records: RejectedRecord[];
+}
+
+const dayOf = (iso: string): string => {
+  const at = new Date(iso);
+  if (Number.isNaN(at.getTime())) return iso;
+  const { weekdays, planDay } = messages.productionIssue.list;
+  return planDay(`${pad(at.getMonth() + 1)}-${pad(at.getDate())}`, weekdays[at.getDay()] ?? '');
+};
+
+export const timeOf = (iso: string): string => {
+  const at = new Date(iso);
+  return Number.isNaN(at.getTime()) ? iso : `${pad(at.getHours())}:${pad(at.getMinutes())}`;
+};
+
+export const recordGroupsOf = (records: readonly RejectedRecord[]): RecordGroup[] => {
+  const groups = new Map<string, RecordGroup>();
+
+  for (const record of records) {
+    const title = `${dayOf(record.entry.occurredAt)} · ${record.entry.label}`;
+    const group = groups.get(title) ?? { key: title, title, records: [] };
+    group.records.push(record);
+    groups.set(title, group);
+  }
+
+  return [...groups.values()];
+};
 
 export const whenOf = (iso: string): string => {
   const at = new Date(iso);

@@ -60,6 +60,7 @@ export type ApiError =
       status?: number;
       blockers?: ConflictBlocker[];
       detail?: string;
+      reasonCode?: string;
       warehouses?: ConflictWarehouse[];
       conflictingLotId?: number;
     }
@@ -220,6 +221,7 @@ export const normalizeApiError = (status: number, body: unknown): ApiError => {
         ? { blockers: body.blockers.flatMap(toConflictBlocker) }
         : {}),
       ...(detail === undefined ? {} : { detail }),
+      ...(isRecord(body.meta) ? optionalString(body.meta, 'reasonCode') : {}),
       ...(Array.isArray(body.warehouses)
         ? { warehouses: body.warehouses.flatMap(toConflictWarehouse) }
         : {}),
