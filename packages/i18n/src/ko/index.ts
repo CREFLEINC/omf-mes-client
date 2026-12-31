@@ -145,6 +145,7 @@ import { popLocationLabel } from './pop-location-label';
 import { popLabelHistory } from './pop-label-history';
 import { popIssueRequests } from './pop-issue-requests';
 import { popLabelPrint } from './pop-label-print';
+import { popScanIssue } from './pop-scan-issue';
 import { popInspectionHistory } from './pop-inspection-history';
 import { popLotOqc } from './pop-lot-oqc';
 import { popShipmentHistory } from './pop-shipment-history';
@@ -336,6 +337,7 @@ export const ko = {
   popLabelHistory,
   popIssueRequests,
   popLabelPrint,
+  popScanIssue,
   popInspectionHistory,
   popLotOqc,
   popShipmentHistory,

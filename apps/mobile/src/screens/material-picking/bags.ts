@@ -1,4 +1,10 @@
 import type { components } from '@omf-mes/api-client';
+import {
+  openPickedLotsOf,
+  pickedLotKeyOf,
+  scanPickedLotOf,
+  type PickedLotScan,
+} from '@omf-mes/domain';
 import { messages } from '@omf-mes/i18n';
 
 import { createIdempotencyKey, joinSummary, type OutboxDraft } from '../../patterns/outbox';
@@ -27,8 +33,7 @@ export interface BagGroup {
   bags: Bag[];
 }
 
-export const bagKeyOf = (pickingLineId: number, lotId: number): string =>
-  `${String(pickingLineId)}:${String(lotId)}`;
+export const bagKeyOf = pickedLotKeyOf;
 
 const ISSUE_PATH = '/logistics/goods-issues';
 
@@ -64,18 +69,10 @@ export const pendingIssueKeysOf = (
   return keys;
 };
 
-export const openBagsOf = (
+export const openBagsOf: (
   lines: readonly PickingLine[],
-  pendingIssued: ReadonlySet<string> = new Set(),
-): Bag[] =>
-  lines.flatMap((line) =>
-    (line.pickedLots ?? []).flatMap((lot) => {
-      const key = bagKeyOf(line.pickingLineId, lot.lotId);
-      const qty = lot.qty - lot.issuedQty;
-
-      return qty > 0 && !pendingIssued.has(key) ? [{ key, line, lot, qty }] : [];
-    }),
-  );
+  pendingIssued?: ReadonlySet<string>,
+) => Bag[] = openPickedLotsOf;
 
 export const bagGroupsOf = (bags: readonly Bag[]): BagGroup[] => {
   const groups: BagGroup[] = [];
@@ -90,32 +87,14 @@ export const bagGroupsOf = (bags: readonly Bag[]): BagGroup[] => {
   return groups;
 };
 
-export type BagScan =
-  | { kind: 'ok'; bags: Bag[] }
-  | { kind: 'again' }
-  | { kind: 'issued' }
-  | { kind: 'box' }
-  | { kind: 'other' };
+export type BagScan = PickedLotScan<Bag>;
 
-export const scanBagOf = (
+export const scanBagOf: (
   code: string,
   lines: readonly PickingLine[],
   open: readonly Bag[],
   scanned: ReadonlySet<string>,
-): BagScan => {
-  const bags = open.filter((each) => each.lot.lotNo === code);
-
-  if (bags.length > 0)
-    return bags.every((bag) => scanned.has(bag.key)) ? { kind: 'again' } : { kind: 'ok', bags };
-
-  const picked = lines.flatMap((line) => line.pickedLots ?? []);
-
-  if (picked.some((lot) => lot.lotNo === code)) return { kind: 'issued' };
-
-  if (picked.some((lot) => lot.splitFromLot?.lotNo === code)) return { kind: 'box' };
-
-  return { kind: 'other' };
-};
+) => BagScan = scanPickedLotOf;
 
 export const toBagIssueDraft = (
   order: PickingOrder,

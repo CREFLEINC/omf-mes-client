@@ -82,6 +82,7 @@ export const usePcLabelPrint = (initialKind: LabelKindChoice) => {
   const [lookupCount, setLookupCount] = useState(0);
   const [cursor, setCursor] = useState<string | null>(null);
   const [printedNote, setPrintedNote] = useState<string | null>(null);
+  const [hasPrintedPacks, setHasPrintedPacks] = useState(false);
   const pickRound = useRef(0);
 
   const isPrinted = state === 'PRINTED';
@@ -388,8 +389,14 @@ export const usePcLabelPrint = (initialKind: LabelKindChoice) => {
       beside > 0 ? issueText.result.remainingBesideHint(beside) : '',
     ].join('');
 
-    if (view.tone === 'ok' && !isPrinted) setPrintedNote(text);
-    else {
+    if (view.tone === 'ok' && !isPrinted) {
+      setPrintedNote(text);
+      setHasPrintedPacks(
+        chosen.some(
+          (label) => label.kind === 'split' && !isRemaining(label) && label.lot.goodsIssue === null,
+        ),
+      );
+    } else {
       setPrintedNote(null);
       puToast(text, view.tone);
     }
@@ -464,6 +471,7 @@ export const usePcLabelPrint = (initialKind: LabelKindChoice) => {
     reasons,
     startPrint,
     printedNote,
+    hasPrintedPacks,
     reset: (): void => {
       setState('UNPRINTED');
       setKind(initialKind);

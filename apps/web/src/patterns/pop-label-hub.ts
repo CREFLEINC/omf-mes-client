@@ -11,6 +11,8 @@ export const LABEL_HUB_PATHS = {
   tool: '/pop/tool-label',
 } as const;
 
+export const SCAN_ISSUE_SEARCH = '?view=scan';
+
 const PATHS: readonly string[] = Object.values(LABEL_HUB_PATHS);
 
 export const isLabelHubPath = (path: string): boolean => PATHS.includes(path);
