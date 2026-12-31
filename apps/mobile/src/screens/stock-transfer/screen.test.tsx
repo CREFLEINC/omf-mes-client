@@ -704,7 +704,7 @@ describe('재고 이동 화면', () => {
   it('도착 대기 이동이 없으면 없다고 말한다', async () => {
     mount();
 
-    expect(await screen.findByText('도착 대기 이동이 없습니다')).toBeTruthy();
+    expect(await screen.findByText('도착을 기다리는 이동이 없습니다')).toBeTruthy();
   });
 
   it('도착 대기 이동은 아직 도착하지 않은 것만 묻는다', async () => {

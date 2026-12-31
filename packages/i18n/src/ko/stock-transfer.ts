@@ -9,7 +9,7 @@ export const stockTransfer = {
     legend: '도착 대기 이동',
     loading: '도착 대기 이동을 조회하는 중입니다',
     loadFailed: '도착 대기 이동을 확인하지 못했습니다. 연결을 확인해 주세요.',
-    none: '도착 대기 이동이 없습니다',
+    none: '도착을 기다리는 이동이 없습니다',
     item: (no: string, count: number) => `${no} (${String(count)}건)`,
     resume: '이어서 하기',
     offline: '연결이 끊겨 다른 기기에서 반출한 이동은 표시되지 않습니다.',

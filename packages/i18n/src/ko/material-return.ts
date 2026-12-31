@@ -157,7 +157,7 @@ export const materialReturn = {
       count: (count: number) => `${count}건`,
       columns: { no: 'No', item: '품목', lot: 'LOT', qty: '반납 수량' },
       open: (code: string, name: string, lotNo: string) => `${code} ${name} LOT ${lotNo} 반납 입고`,
-      empty: '생산 POP에서 반납한 자재가 없습니다.',
+      empty: '생산 POP에서 반납한 자재가 없습니다',
       loadFailed: '생산 POP 반납 자재를 불러오지 못했습니다. 연결을 확인해 주세요.',
       loadCaution: '자재 라벨을 스캔하면 입고할 수 있습니다.',
     },

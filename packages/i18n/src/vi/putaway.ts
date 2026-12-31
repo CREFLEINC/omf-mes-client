@@ -123,7 +123,7 @@ export const putaway: Translated<typeof ko.putaway> = {
     lotsLoading: 'Đang tải LOT chờ cất',
     lotsLoadFailed: 'Không xác nhận được LOT chờ cất. Hãy kiểm tra kết nối.',
     tasksLegend: 'Lệnh cất hàng',
-    none: 'Không có LOT hay lệnh chờ cất',
+    none: 'Không có vật tư cần cất',
     noInboundLot: 'Không có LOT nhập (luồng cũ)',
     columns: { no: 'No', item: 'Mặt hàng', qty: 'Số lượng', progress: 'Cất' },
     progress: (done: number, total: number) => `${String(done)}/${String(total)}`,
