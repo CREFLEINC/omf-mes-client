@@ -1377,6 +1377,12 @@
   line-height: 18px;
 }
 
+.cart-check ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .cart-check li {
   display: flex;
   align-items: center;
