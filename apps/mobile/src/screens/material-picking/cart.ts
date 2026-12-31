@@ -37,13 +37,16 @@ export const cartLoadsOf = (
     if (size === null) return [];
 
     const waiting = row.lines.reduce((left, line) => left - line.pickedQty, row.picked);
-    const loaded = tidy(
+    const waitingIssue = tidy(
       lines
         .filter((line) => matchesScannedItem(row.target, line))
         .reduce((sum, line) => sum + issuableQtyOf(line, [], alreadyIssued), waiting),
     );
-    const issued = tidy(row.picked - loaded);
-    const capacity = Math.min(size, tidy(row.planned - issued));
+    const issued = tidy(row.picked - waitingIssue);
+    const fullCarts = Math.floor(tidy(waitingIssue / size));
+    const onEarlierCarts = tidy(issued + fullCarts * size);
+    const loaded = tidy(row.picked - onEarlierCarts);
+    const capacity = Math.min(size, tidy(row.planned - onEarlierCarts));
     const wholeCartsIssued = tidy(issued % size) === 0;
 
     return [
@@ -55,8 +58,11 @@ export const cartLoadsOf = (
         capacity,
         room: Math.max(0, tidy(capacity - loaded)),
         order:
-          wholeCartsIssued && issued < row.planned
-            ? { number: Math.round(issued / size) + 1, total: cartCountOf(row.planned, size) }
+          wholeCartsIssued && onEarlierCarts < row.planned
+            ? {
+                number: Math.round(onEarlierCarts / size) + 1,
+                total: cartCountOf(row.planned, size),
+              }
             : null,
         remaining: row.remaining,
         remainingCarts: cartCountOf(row.remaining, size),
@@ -65,6 +71,13 @@ export const cartLoadsOf = (
     ];
   });
 
+export const cartsFilledBy = (cart: CartLoad, qty: number): number => {
+  if (qty < cart.room) return 0;
+  const next = tidy((qty - cart.room) / cart.size);
+
+  return 1 + (qty >= cart.remaining ? Math.ceil(next) : Math.floor(next));
+};
+
 export interface OverloadedCart {
   cart: CartLoad;
   qty: number;
@@ -72,18 +85,15 @@ export interface OverloadedCart {
 
 export const overloadedCartsOf = (
   carts: readonly CartLoad[],
-  scannedBags: readonly Bag[] | null,
+  scannedBags: readonly Bag[],
 ): OverloadedCart[] =>
   carts
     .map((cart) => ({
       cart,
-      qty:
-        scannedBags === null
-          ? cart.loaded
-          : tidy(
-              scannedBags
-                .filter((bag) => matchesScannedItem(cart.target, bag.line))
-                .reduce((sum, bag) => sum + bag.qty, 0),
-            ),
+      qty: tidy(
+        scannedBags
+          .filter((bag) => matchesScannedItem(cart.target, bag.line))
+          .reduce((sum, bag) => sum + bag.qty, 0),
+      ),
     }))
     .filter(({ cart, qty }) => qty > cart.size);

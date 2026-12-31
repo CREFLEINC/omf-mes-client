@@ -178,11 +178,13 @@ export const materialPicking = {
     load: (loaded: string, capacity: string, uom: string) =>
       `이번 대차 ${loaded} / ${capacity} ${uom}`,
     order: (number: number, total: number) => `${String(total)}대 중 ${String(number)}번째`,
-    full: '대차 한 대분을 모두 피킹했습니다. 자재 출고에서 출고한 뒤 다음 대차를 피킹해 주세요.',
-    overTitle: '대차 한 대보다 많이 피킹했습니다',
+    filledOne: '대차 한 대를 다 채웠습니다',
+    filled: (number: number, total: number) =>
+      `대차 ${String(total)}대 중 ${String(number)}대를 다 채웠습니다`,
+    overTitle: '대차 한 대분보다 많이 스캔했습니다',
     overSize: (cart: string) => `(대차 ${cart})`,
     overEffect:
-      '묶음 라벨이 1장만 나옵니다. 대차마다 붙이려면 피킹을 취소하고 한 대분씩 다시 피킹해 주세요.',
+      '묶음 라벨이 1장만 나옵니다. 피킹할 때 붙인 라벨을 그대로 쓰려면 돌아가서 출고 확정을 눌러 주세요.',
     overIssue: '그대로 출고',
     overBack: '돌아가기',
   },

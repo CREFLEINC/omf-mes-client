@@ -183,11 +183,12 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     load: (loaded: string, capacity: string, uom: string) =>
       `Xe đẩy này ${loaded} / ${capacity} ${uom}`,
     order: (number: number, total: number) => `Xe thứ ${String(number)} / ${String(total)}`,
-    full: 'Đã lấy đủ một xe đẩy. Hãy xuất ở màn hình Xuất kho vật tư rồi lấy hàng cho xe tiếp theo.',
-    overTitle: 'Đã lấy nhiều hơn một xe đẩy',
+    filledOne: 'Đã đầy một xe đẩy',
+    filled: (number: number, total: number) => `Đã đầy ${String(number)}/${String(total)} xe đẩy`,
+    overTitle: 'Đã quét nhiều hơn một xe đẩy',
     overSize: (cart: string) => `(xe đẩy ${cart})`,
     overEffect:
-      'Chỉ in được 1 nhãn gộp. Nếu muốn dán nhãn cho từng xe, hãy hủy lấy hàng rồi lấy lại theo từng xe.',
+      'Chỉ in được 1 nhãn gộp. Nếu muốn dùng nhãn đã dán khi lấy hàng, hãy quay lại và bấm Xác nhận xuất kho.',
     overIssue: 'Vẫn xuất kho',
     overBack: 'Quay lại',
   },

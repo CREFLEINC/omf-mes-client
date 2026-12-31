@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Bag } from './bags';
-import { cartLoadsOf, overloadedCartsOf } from './cart';
+import { cartLoadsOf, cartsFilledBy, overloadedCartsOf } from './cart';
 import { itemRowsOf } from './item-rows';
 import type { PickTarget, PickingLine } from './picking';
 
@@ -62,6 +62,12 @@ describe('cartLoadsOf', () => {
     expect(cartsOf({ pickedQty: 40 }, lines)).toMatchObject([{ loaded: 16, room: 8 }]);
   });
 
+  it('한 대분을 다 채우면 출고하기 전에도 다음 대차를 빈 채로 시작한다', () => {
+    expect(cartsOf({ pickedQty: 24 }, [line({ pickedQty: 24 })])).toMatchObject([
+      { loaded: 0, capacity: 24, room: 24, order: { number: 2, total: 14 } },
+    ]);
+  });
+
   it('전송 대기 피킹도 실은 수량에 넣는다', () => {
     expect(cartsOf({ pickedQty: 0 }, [], 10)).toMatchObject([{ loaded: 10, room: 14 }]);
   });
@@ -81,17 +87,23 @@ describe('cartLoadsOf', () => {
   });
 });
 
+describe('cartsFilledBy', () => {
+  it.each([
+    [{ pickedQty: 10 }, 13, 0],
+    [{ pickedQty: 10 }, 14, 1],
+    [{ pickedQty: 10 }, 38, 2],
+    [{ pickedQty: 10 }, 40, 2],
+    [{ plannedQty: 42, pickedQty: 0 }, 42, 2],
+  ])('%o 에서 %i 를 더 피킹하면 %i 대를 채운다', (item, qty, filled) => {
+    const [cart] = cartsOf(item, [line({ pickedQty: item.pickedQty })]);
+    expect(cartsFilledBy(cart!, qty)).toBe(filled);
+  });
+});
+
 describe('overloadedCartsOf', () => {
   const carts = cartsOf({ pickedQty: 48 }, [line({ pickedQty: 48 })]);
 
-  it('한 대분을 넘겨 실은 품목만 고른다', () => {
-    expect(overloadedCartsOf(carts, null)).toMatchObject([{ qty: 48 }]);
-    expect(overloadedCartsOf(cartsOf({ pickedQty: 24 }, [line({ pickedQty: 24 })]), null)).toEqual(
-      [],
-    );
-  });
-
-  it('소포장을 확인하는 중이면 스캔한 소포장만 센다', () => {
+  it('스캔한 소포장이 한 대분을 넘는 품목만 고른다', () => {
     const bag = (qty: number) => ({ line: line({}), qty }) as Bag;
     expect(overloadedCartsOf(carts, [bag(12), bag(12)])).toEqual([]);
     expect(overloadedCartsOf(carts, [bag(12), bag(24)])).toMatchObject([{ qty: 36 }]);

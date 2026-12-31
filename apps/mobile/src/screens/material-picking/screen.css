@@ -1252,7 +1252,7 @@
   white-space: normal;
 }
 
-.pick-table--items tr[data-picking='true'] > td {
+.pick-table--items tr[data-picking='true']:not([data-current='true']) > td {
   background: var(--semantic-warning-container);
 }
 
