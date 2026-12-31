@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+
+import { itemRowsOf, nextRowAfter } from './item-rows';
+import type { PickingLine } from './picking';
+import { zoneNameOf, zonesOf } from './zones';
+
+const line = (id: number, locationCode: string | null, pickedQty = 0) =>
+  ({
+    pickingLineId: id,
+    pickingOrderId: 7,
+    lineNo: id,
+    itemId: id,
+    lotId: id,
+    locationId: locationCode === null ? null : 20 + id,
+    locationCode,
+    plannedQty: 100,
+    pickedQty,
+    uomId: 9,
+    statusCode: 'ASSIGNED',
+    recommended: true,
+    pickedLots: [],
+    lotRemainingQty: 0,
+  }) as unknown as PickingLine;
+
+const placeOf = (row: ReturnType<typeof itemRowsOf>[number]) => row.target.locationCode ?? '';
+
+describe('구역', () => {
+  it.each([
+    ['K-45-1-01', 'K-45'],
+    ['L-1-1-03', 'L-1'],
+    ['HQZJ-Z09-R077-L01', 'HQZJ-Z09'],
+    ['A1-02', 'A1'],
+    ['A1.1', 'A1.1'],
+  ])('재고위치 %s 의 구역은 %s 이다', (place, zone) => {
+    expect(zoneNameOf(place)).toBe(zone);
+  });
+
+  it('구역마다 아직 피킹할 자재 종류를 센다', () => {
+    const rows = itemRowsOf(
+      [line(1, 'K-45-1-01'), line(2, 'K-45-1-02', 100), line(3, 'A-2-1-01'), line(4, null)],
+      [],
+    );
+
+    expect(zonesOf(rows, placeOf)).toEqual([
+      { name: 'A-2', left: 1 },
+      { name: 'K-45', left: 1 },
+    ]);
+  });
+});
+
+describe('nextRowAfter', () => {
+  const rows = itemRowsOf(
+    [line(1, 'A-1-1-01'), line(2, 'K-44-1-08', 100), line(3, 'K-44-1-09'), line(4, 'L-1-1-01')],
+    [],
+  );
+
+  it('방금 피킹한 위치 다음 자재를 고른다', () => {
+    expect(nextRowAfter(rows, 'K-44-1-08')?.target.itemId).toBe(3);
+  });
+
+  it('뒤에 남은 자재가 없으면 맨 앞으로 돌아간다', () => {
+    expect(nextRowAfter(rows, 'P-1-1-01')?.target.itemId).toBe(1);
+  });
+
+  it('아직 피킹한 것이 없으면 목록 맨 위 자재를 고른다', () => {
+    expect(nextRowAfter(rows, null)?.target.itemId).toBe(1);
+  });
+});

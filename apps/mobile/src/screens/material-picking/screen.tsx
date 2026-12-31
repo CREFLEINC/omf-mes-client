@@ -57,7 +57,15 @@ import {
 } from './cart';
 import { useCloseCart } from './close-cart';
 import { useMyPickedItems } from './scanned-bags';
-import { itemKeyOf, itemRowsOf, itemUnitOf, placeIdsOf, type ItemRow } from './item-rows';
+import { isInZones, needsZones, useMyZones, zonesOf } from './zones';
+import {
+  nextRowAfter,
+  itemKeyOf,
+  itemRowsOf,
+  itemUnitOf,
+  placeIdsOf,
+  type ItemRow,
+} from './item-rows';
 import { ItemTable, MAX_PLACE_LINES } from './item-table';
 import {
   isItemLevel,
@@ -144,6 +152,8 @@ type WaitingWork = { orderId: number | null; keys: readonly string[] } & (
 
 const QTY_FIELD_ID = 'picking-qty';
 
+const NO_CHOSEN_ZONES: ReadonlySet<string> = new Set();
+
 export const MaterialPickingScreen = () => {
   useScreenTitle(t.title);
   const failureText = useLoadFailure();
@@ -167,6 +177,8 @@ export const MaterialPickingScreen = () => {
   const [busy, setBusy] = useState(false);
   const [pickSaveFailed, setPickSaveFailed] = useState<'storage' | 'recheck' | null>(null);
   const [myPickedItems, setMyPickedItems] = useMyPickedItems(orderId, worker?.workerNo ?? null);
+  const [chosenZones, setMyZones] = useMyZones(orderId, worker?.workerNo ?? null);
+  const [lastPlace, setLastPlace] = useState<string | null>(null);
   const [sessionBags, setSessionBags] = useState<readonly SessionBag[]>([]);
   const [waitingWork, setWaitingWork] = useState<WaitingWork | null>(null);
   const [bagNotice, setBagNotice] = useState<string | null>(null);
@@ -214,6 +226,7 @@ export const MaterialPickingScreen = () => {
     setScanned(null);
     setRejectedItem(null);
     setPickSaveFailed(null);
+    setLastPlace(null);
   };
   useEffect(clearOrderWork, [orderId]);
 
@@ -702,6 +715,10 @@ export const MaterialPickingScreen = () => {
     row.target.places?.find((place) => place.locationId === locationId)?.locationCode ??
     '';
 
+  const zones = zonesOf(itemRows, placeNameOf);
+  const zonesShown = needsZones(itemRows, zones);
+  const myZones = zonesShown ? chosenZones : NO_CHOSEN_ZONES;
+
   const chooseLine = (next: PickTarget) => {
     if (next.pickingLineId === lineId) {
       if (pendingBag || scanUnsettled) return;
@@ -1108,6 +1125,9 @@ export const MaterialPickingScreen = () => {
       const saved: PickResult = queuedPick ? 'queued' : 'sent';
       const bagLotNo = foundLot.lotNo;
       setMyPickedItems((prev) => new Set(prev).add(itemKeyOf(line)));
+      setLastPlace(
+        pickPlace?.locationCode ?? line.locationCode ?? line.places?.[0]?.locationCode ?? null,
+      );
       setSessionBags((prev) => [
         ...prev.filter((bag) => bag.lotNo !== bagLotNo),
         { lotNo: bagLotNo, itemId: line.itemId, qtyText: baseText },
@@ -1191,7 +1211,10 @@ export const MaterialPickingScreen = () => {
   const matched = lotMatched && !lotWithoutStock;
   const nextRow =
     order !== null && isOpenOrder(order)
-      ? (itemRows.find((row) => row.state === 'open' && row.noStock < row.remaining) ?? null)
+      ? nextRowAfter(
+          itemRows.filter((row) => isInZones(row, myZones, placeNameOf)),
+          lastPlace,
+        )
       : null;
   const cardLine = line === null || problem === 'done' ? (nextRow?.target ?? null) : line;
   const cardRow =
@@ -1715,6 +1738,13 @@ export const MaterialPickingScreen = () => {
             loading={detail.isPending}
             boxRef={lineListRef}
             rows={itemRows}
+            zones={zonesShown ? zones : []}
+            myZones={myZones}
+            onZones={(next) => {
+              setMyZones(next);
+              setLastPlace(null);
+              scanField.focus({ preventScroll: true });
+            }}
             destination={order === null ? null : destinationOf(order, t.orders.toWorkOrder)}
             currentLineId={shown.currentLineId}
             focusKey={shown.focusKey}

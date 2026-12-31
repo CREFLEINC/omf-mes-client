@@ -12,6 +12,8 @@ import { ProgressText } from '../../patterns/work-card';
 import type { ItemRow } from './item-rows';
 import { NOT_SET } from './order-groups';
 import type { PickTarget } from './picking';
+import { ZonePicker } from './zone-picker';
+import { isInZones, type Zone } from './zones';
 import '../../patterns/list-box.css';
 
 const t = messages.materialPicking;
@@ -127,6 +129,9 @@ interface ItemTableProps {
   initialTerm: string | null;
   busy: boolean;
   cancelLocked: boolean;
+  zones: readonly Zone[];
+  myZones: ReadonlySet<string>;
+  onZones: (zones: ReadonlySet<string>) => void;
   canCancel: (row: ItemRow) => boolean;
   progressOf: (row: ItemRow) => Progress;
   labelOf: (line: PickTarget) => string;
@@ -146,6 +151,9 @@ export const ItemTable = ({
   initialTerm,
   busy,
   cancelLocked,
+  zones,
+  myZones,
+  onZones,
   canCancel,
   progressOf,
   labelOf,
@@ -173,7 +181,20 @@ export const ItemTable = ({
       row.target.itemName,
       ...row.locationIds.map((locationId) => placeOf(row, locationId)),
     ].some((value) => needles.some((needle) => (value ?? '').toLowerCase().includes(needle)));
-  const listed = doneOnly ? rows.filter((row) => row.state === 'done') : rows;
+  const leftIn = (names: ReadonlySet<string>) =>
+    rows.filter((row) => row.state === 'open' && isInZones(row, names, placeOf)).length;
+  const zoneRows =
+    needles.length > 0
+      ? rows
+      : rows.filter((row) => isCurrent(row) || isInZones(row, myZones, placeOf));
+  const listed = doneOnly ? zoneRows.filter((row) => row.state === 'done') : zoneRows;
+  const zoneFinished =
+    myZones.size > 0 &&
+    needles.length === 0 &&
+    !doneOnly &&
+    leftIn(myZones) === 0 &&
+    !rows.some((row) => isCurrent(row) && row.state === 'open') &&
+    zones.some((zone) => zone.left > 0);
   const shownRows = needles.length === 0 ? listed : listed.filter(matches);
   const [seenLineId, setSeenLineId] = useState(currentLineId);
   if (currentLineId !== seenLineId) {
@@ -233,7 +254,19 @@ export const ItemTable = ({
           </Button>
         </div>
       )}
-      {shownRows.length === 0 && !loading ? (
+      {zones.length === 0 || loading ? null : (
+        <ZonePicker
+          zones={zones}
+          chosen={myZones}
+          leftIn={leftIn}
+          finished={zoneFinished}
+          onChoose={(next) => {
+            onZones(next);
+            toTop();
+          }}
+        />
+      )}
+      {shownRows.length === 0 && !loading && !zoneFinished ? (
         <EmptyList
           compact
           text={listed.length === 0 ? t.lines.noneDone : messages.common.itemFilter.noMatch}
@@ -242,7 +275,7 @@ export const ItemTable = ({
       <div
         className="list-box pick-table__box--fill"
         ref={boxRef}
-        hidden={shownRows.length === 0 && !loading}
+        hidden={(shownRows.length === 0 && !loading) || zoneFinished}
       >
         <table ref={table} className="pick-table pick-table--items">
           <thead>
