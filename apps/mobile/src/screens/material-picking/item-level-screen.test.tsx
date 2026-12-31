@@ -62,6 +62,7 @@ interface Line {
   locationId: number;
   pickedQty: number;
   issuedQty: number;
+  held?: boolean;
 }
 
 interface PickBody {
@@ -469,7 +470,7 @@ const mount = (options: {
     },
   );
 
-  const pickByOther = (itemId: number, pickedQty: number) => {
+  const pickByOther = (itemId: number, pickedQty: number, after: Partial<Line> = {}) => {
     const lot = lots.find((each) => each.itemId === itemId)!;
     lines.push({
       pickingLineId: 500 + lines.length,
@@ -478,6 +479,7 @@ const mount = (options: {
       locationId: 21,
       pickedQty,
       issuedQty: 0,
+      ...after,
     });
   };
 
@@ -942,6 +944,18 @@ describe('품목 단위 지시서 피킹', () => {
 
       expect(await card()).toHaveTextContent(codeOf(3));
     });
+  });
+
+  it.each([
+    ['아직 출고하지 않았으면 알린다', 0, 1],
+    ['이미 출고했으면 알리지 않는다', 100, 0],
+  ])('피킹한 뒤 보류된 LOT은 %s', async (_, issuedQty, count) => {
+    const { pickByOther } = mount({ items: [PIN], lots: [{ ...PIN_LOT }] });
+    pickByOther(31, 100, { issuedQty, held: true });
+    await openOrder();
+    await rowOf('PIN');
+
+    expect(screen.queryAllByText(t.lines.held)).toHaveLength(count);
   });
 
   it('고른 자재의 카드는 품목코드와 품목명을 따로 한 줄씩 보인다', async () => {

@@ -25,11 +25,22 @@ export interface PickingOrderListProps {
 const moreItemsOf = (order: PickingOrder): number =>
   order.leadItem ? Math.max(0, order.itemCount - 1) : 0;
 
-const productOf = (order: PickingOrder): string | null => {
-  const item =
-    order.demandWorkOrders?.find((each) => each.item !== null)?.item ?? order.workOrderItem;
+const productsOf = (order: PickingOrder): string[] => {
+  const demanded = (order.demandWorkOrders ?? []).flatMap((each) => each.item ?? []);
+  const items = demanded.length > 0 ? demanded : order.workOrderItem ? [order.workOrderItem] : [];
 
-  return item ? masterName({ nameVi: item.nameVi }, item.itemName) : null;
+  return [...new Set(items.map((item) => masterName({ nameVi: item.nameVi }, item.itemName)))];
+};
+
+const contentsOf = (order: PickingOrder): string | null => {
+  const products = productsOf(order).length;
+  const more = moreItemsOf(order);
+
+  if (products === 0) return more > 0 ? t.orders.moreItems(more) : null;
+
+  return products > 1
+    ? t.orders.productsAndMaterials(products, order.itemCount)
+    : t.orders.materials(order.itemCount);
 };
 
 const headOf = (group: OrderGroup): { title: string; span: string | null } =>
@@ -45,7 +56,7 @@ export const PickingOrderList = ({ orders, onChoose }: PickingOrderListProps) =>
     [
       order.leadItem?.itemCode,
       order.leadItem?.itemName,
-      productOf(order),
+      ...productsOf(order),
       destinationOf(order, t.orders.toWorkOrder),
     ].some((value) => (value ?? '').toLowerCase().includes(needle)),
   );
@@ -163,7 +174,7 @@ const OrderTable = ({ orders, noStock = false, loading = false, onChoose }: Orde
                 </th>
               </tr>
               {group.orders.map((order, index) => {
-                const more = moreItemsOf(order);
+                const contents = contentsOf(order);
                 return (
                   <tr
                     key={order.pickingOrderId}
@@ -181,9 +192,11 @@ const OrderTable = ({ orders, noStock = false, loading = false, onChoose }: Orde
                       >
                         <span className="pick-table__lead">
                           <span className="pick-table__product">
-                            {productOf(order) ?? order.leadItem?.itemCode ?? order.pickingOrderNo}
+                            {productsOf(order)[0] ??
+                              order.leadItem?.itemCode ??
+                              order.pickingOrderNo}
                           </span>
-                          {more > 0 ? <small>{t.orders.moreItems(more)}</small> : null}
+                          {contents === null ? null : <small>{contents}</small>}
                         </span>
                       </button>
                     </td>
