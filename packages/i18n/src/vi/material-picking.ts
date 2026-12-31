@@ -299,6 +299,9 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     effectSplit: (places: string) => `Bỏ nhãn, đặt vật tư về vị trí ban đầu (${places}).`,
     done: (item: string, places: string) => `Đã hủy lấy hàng ${item}. Hãy đặt về ${places}.`,
     queued: 'Đã lưu yêu cầu hủy lấy hàng vào hàng chờ gửi.',
+    alreadyDone: 'Người khác đã hủy lấy hàng rồi.',
+    partlyDone:
+      'Có vật tư đã được người khác hủy trước nên chưa hủy. Hãy kiểm tra danh sách và hủy lại.',
     rejected: 'Không gửi được yêu cầu hủy lấy hàng. Vui lòng xem lý do trong lịch sử gửi lỗi.',
   },
   bags: {

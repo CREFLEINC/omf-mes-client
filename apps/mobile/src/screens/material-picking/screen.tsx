@@ -71,7 +71,14 @@ import {
 } from './item-level';
 import { PlaceDialog } from './place-dialog';
 import { UnpickDialog } from './unpick-dialog';
-import { bagPlacesOf, isUnpickOf, openBagsOf, pendingIssueKeysOf, type Bag } from './bags';
+import {
+  bagPlacesOf,
+  goneBagsOf,
+  isUnpickOf,
+  openBagsOf,
+  pendingIssueKeysOf,
+  type Bag,
+} from './bags';
 import { useLinePackages } from './line-packages';
 import { destinationOf } from './order-groups';
 import { PickingOrderList } from './order-list';
@@ -126,7 +133,12 @@ const required = messages.common.required;
 const PACKAGE_UNIT: EntryUnit = 'package';
 
 /** `skipped` = 막힘 조건에 걸려 아무것도 하지 않음(#2594 — 다음 봉지 스캔이 앞 봉지에 머무는 근거). */
-type PickResult = 'sent' | 'queued' | 'failed' | 'skipped';
+type PickResult = 'sent' | 'queued' | 'refused' | 'failed' | 'skipped';
+
+type WaitingWork = { orderId: number | null; keys: readonly string[] } & (
+  | { kind: 'pick'; lotNo: string; itemCode: string; sent: string }
+  | { kind: 'unpick'; bags: readonly Bag[]; sent: string; rejected: string }
+);
 
 const QTY_FIELD_ID = 'picking-qty';
 
@@ -134,7 +146,7 @@ export const MaterialPickingScreen = () => {
   useScreenTitle(t.title);
   const failureText = useLoadFailure();
 
-  const { enqueue, flush, isRejected, loaded, pendingOf, rejected } = useOutbox();
+  const { enqueue, flush, isRejected, loaded, pendingEntries, pendingOf, rejected } = useOutbox();
   const { worker } = useWorkerSession();
   const queryClient = useQueryClient();
 
@@ -152,6 +164,7 @@ export const MaterialPickingScreen = () => {
   const [busy, setBusy] = useState(false);
   const [pickSaveFailed, setPickSaveFailed] = useState<'storage' | 'recheck' | null>(null);
   const [sessionBags, setSessionBags] = useState<readonly SessionBag[]>([]);
+  const [waitingWork, setWaitingWork] = useState<WaitingWork | null>(null);
   const [bagNotice, setBagNotice] = useState<string | null>(null);
   const [waitingScans, setWaitingScans] = useState<string[]>([]);
   const inFlight = useRef(false);
@@ -449,6 +462,12 @@ export const MaterialPickingScreen = () => {
     }
     if (pendingBag) {
       const saved = await pick();
+      if (saved === 'refused') {
+        const again = t.bag.dropped([code, ...waitingRef.current].join(', '));
+        setWaitingScans([]);
+        setBagNotice((prev) => (prev === null ? again : `${prev}. ${again}`));
+        return;
+      }
       if (saved !== 'sent' && saved !== 'queued') {
         const dropped = [code, ...waitingRef.current];
         setWaitingScans([]);
@@ -819,6 +838,62 @@ export const MaterialPickingScreen = () => {
     ];
   };
 
+  const unpickRefusalOf = (
+    chosen: readonly Bag[],
+    reasons: readonly string[],
+    fallback: string,
+  ): string => {
+    const latest = queryClient.getQueryData<typeof detail.data>(pickingKeys.order(orderId));
+    const gone = goneBagsOf(chosen, latest?.lines);
+    if (gone.length === 0) return reasons.join(' ') || fallback;
+    return gone.length === chosen.length ? t.unpick.alreadyDone : t.unpick.partlyDone;
+  };
+
+  const settleWaitingWork = async (work: WaitingWork) => {
+    const causes = knownRejected.current.filter((each) =>
+      work.keys.includes(each.entry.idempotencyKey),
+    );
+    const refused = causes.length > 0;
+    const reasons = [...new Set(causes.flatMap((each) => reasonsOf(each.error)))];
+
+    if (work.kind === 'pick') {
+      const shown = workResult.notice?.tone === 'waiting';
+      if (!refused) {
+        if (shown) workResult.show({ tone: 'done', title: work.sent });
+        return;
+      }
+      if (shown) workResult.clear();
+      setSessionBags((prev) => prev.filter((bag) => bag.lotNo !== work.lotNo));
+      if (scanned === null) {
+        setPickReasons(reasons);
+        setRejectedItem(work.itemCode);
+      }
+      playErrorTone();
+      return;
+    }
+
+    if (refused) await queryClient.invalidateQueries({ queryKey: pickingKeys.order(work.orderId) });
+    setCheckNotice((prev) =>
+      prev?.title !== t.unpick.queued
+        ? prev
+        : refused
+          ? { variant: 'error', title: unpickRefusalOf(work.bags, reasons, work.rejected) }
+          : { variant: 'success', title: work.sent },
+    );
+    if (refused) playErrorTone();
+  };
+
+  useEffect(() => {
+    if (waitingWork === null) return;
+    if (waitingWork.orderId !== orderId) {
+      setWaitingWork(null);
+      return;
+    }
+    if (pendingEntries.some((entry) => waitingWork.keys.includes(entry.idempotencyKey))) return;
+    setWaitingWork(null);
+    void settleWaitingWork(waitingWork);
+  });
+
   const unpickBags = async (
     chosen: readonly Bag[],
     text: { done: string; queued: string; rejected: string },
@@ -848,7 +923,9 @@ export const MaterialPickingScreen = () => {
         setCheckNotice({
           variant: 'error',
           title:
-            result.kind === 'rejected' ? result.reasons.join(' ') || text.rejected : t.saveFailed,
+            result.kind === 'rejected'
+              ? unpickRefusalOf(chosen, result.reasons, text.rejected)
+              : t.saveFailed,
         });
         playErrorTone();
         return;
@@ -861,6 +938,14 @@ export const MaterialPickingScreen = () => {
 
       if (result.kind === 'queued') {
         setCheckNotice({ variant: 'warning', title: text.queued });
+        setWaitingWork({
+          kind: 'unpick',
+          orderId,
+          keys: result.keys,
+          bags: chosen,
+          sent: text.done,
+          rejected: text.rejected,
+        });
         signal('warn');
         return;
       }
@@ -871,6 +956,14 @@ export const MaterialPickingScreen = () => {
       inFlight.current = false;
       setBusy(false);
     }
+  };
+
+  const clearScannedLot = () => {
+    setLineId(null);
+    setScanned(null);
+    setQty('');
+    setEntryUnit(PACKAGE_UNIT);
+    scanField.focus({ preventScroll: true });
   };
 
   const pick = async (): Promise<PickResult> => {
@@ -933,7 +1026,7 @@ export const MaterialPickingScreen = () => {
           setBagNotice(t.scan.itemDone(line.itemCode ?? ''));
         }
         playErrorTone();
-        return 'failed';
+        return latestLeft <= 0 ? 'refused' : 'failed';
       }
       const batchId = batchIdOf(order.pickingOrderId);
       const draft = itemLevel
@@ -979,8 +1072,9 @@ export const MaterialPickingScreen = () => {
         const cause = refused ?? knownRejected.current.find((each) => mine(each.entry));
         setPickReasons(cause === undefined ? [] : reasonsOf(cause.error));
         setRejectedItem(line.itemCode ?? '');
+        clearScannedLot();
         playErrorTone();
-        return 'failed';
+        return 'refused';
       }
 
       const queuedPick = result === null || result.remaining.some(mine);
@@ -1003,15 +1097,21 @@ export const MaterialPickingScreen = () => {
           ...cartFilledText(Number(sendQty)),
         ].join('\n'),
       });
+      if (queuedPick) {
+        setWaitingWork({
+          kind: 'pick',
+          orderId,
+          keys: [draft.idempotencyKey],
+          lotNo: bagLotNo,
+          itemCode: line.itemCode ?? '',
+          sent: `${line.itemCode ?? ''} ${pickedQty}\n${t.pickDone.sent}`,
+        });
+      }
 
       setCloseError(null);
       setClosingKey(itemKeyOf(line));
       setBagNotice(null);
-      setLineId(null);
-      setScanned(null);
-      setQty('');
-      setEntryUnit(PACKAGE_UNIT);
-      scanField.focus({ preventScroll: true });
+      clearScannedLot();
       return saved;
     } finally {
       inFlight.current = false;
