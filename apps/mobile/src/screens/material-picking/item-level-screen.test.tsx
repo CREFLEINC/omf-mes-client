@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, type ReactNode } from 'react';
 import { messages } from '@omf-mes/i18n';
@@ -401,6 +401,10 @@ const rowOf = async (itemCode: string): Promise<HTMLElement> => {
   return open.closest('tr')!;
 };
 
+const holdRow = async (code: string) => {
+  fireEvent.pointerDown(await rowOf(code), { button: 0, isPrimary: true });
+};
+
 const recordButton = () => screen.findByRole('button', { name: t.pick });
 
 const PIN: Item = {
@@ -567,17 +571,18 @@ describe('품목 단위 지시서 피킹', () => {
     scanLikeDevice('LOT-PIN');
     await userEvent.click(await recordButton());
 
-    const cancel = await within(await rowOf('PIN')).findByRole('button', {
-      name: t.unpick.open('PIN 자재'),
-    });
-    await waitFor(() => expect(cancel).toBeEnabled());
-    await userEvent.click(cancel);
+    await waitFor(async () =>
+      expect(await rowOf('PIN')).toHaveTextContent(/9 BAG|9\/9 BAG|900\/950 EA/),
+    );
+    await holdRow('PIN');
     expect(
-      within(await screen.findByRole('dialog', { name: t.unpick.title })).getByText('9 BAG'),
+      within(await screen.findByRole('dialog', { name: `${t.unpick.title} PIN` })).getByText(
+        '9 BAG',
+      ),
     ).toBeInTheDocument();
   });
 
-  it('목록이 낱개로 보이는 품목은 LOT 창과 피킹 취소 창도 낱개로 보인다', async () => {
+  it('목록이 낱개로 보이는 품목은 피킹 취소 창도 낱개로 보인다', async () => {
     mount({
       items: [{ ...PIN, requestedQty: 950, noStockQty: 0, bagQty: 100 }],
       lots: [{ ...PIN_LOT, places: { 21: 900 } }],
@@ -588,20 +593,14 @@ describe('품목 단위 지시서 피킹', () => {
     await userEvent.click(await recordButton());
     await waitFor(async () => expect(await rowOf('PIN')).toHaveTextContent('900/950 EA'));
 
-    await userEvent.click(
-      within(await rowOf('PIN')).getByRole('button', { name: t.lines.open('PIN 자재') }),
+    await waitFor(async () =>
+      expect(await rowOf('PIN')).toHaveTextContent(/9 BAG|9\/9 BAG|900\/950 EA/),
     );
-    const lots = await screen.findByRole('dialog');
-    expect(within(lots).getByText(/^900\sEA$/)).toBeInTheDocument();
-    await userEvent.click(within(lots).getByRole('button'));
-
-    const cancel = await within(await rowOf('PIN')).findByRole('button', {
-      name: t.unpick.open('PIN 자재'),
-    });
-    await waitFor(() => expect(cancel).toBeEnabled());
-    await userEvent.click(cancel);
+    await holdRow('PIN');
     expect(
-      within(await screen.findByRole('dialog', { name: t.unpick.title })).getByText(/^900\sEA$/),
+      within(await screen.findByRole('dialog', { name: `${t.unpick.title} PIN` })).getByText(
+        /^900\sEA$/,
+      ),
     ).toBeInTheDocument();
   });
 

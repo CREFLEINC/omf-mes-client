@@ -1,7 +1,6 @@
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode, type Ref } from 'react';
 
-import { Dialog, Icon } from '@crefle/web-ui';
 import { scrollerOf } from '../../patterns/fill-height';
 import { Button } from '../../patterns/button';
 import { EmptyList } from '../../patterns/empty-list';
@@ -12,12 +11,13 @@ import { ProgressText } from '../../patterns/work-card';
 import type { ItemRow } from './item-rows';
 import { NOT_SET } from './order-groups';
 import type { PickTarget } from './picking';
-import '../../patterns/item-sheet.css';
 import '../../patterns/list-box.css';
 
 const t = messages.materialPicking;
 export const MAX_PLACE_LINES = 2;
 
+const HOLD_MS = 500;
+const HOLD_MOVE_PX = 10;
 const GROUP_SIZE = 20;
 const ROW_HEIGHT = 46;
 const NEAR_MARGIN = '600px 0px';
@@ -63,18 +63,58 @@ const RowGroup = ({
         children()
       ) : (
         <tr aria-hidden="true">
-          <td colSpan={4} style={{ height: height.current }} />
+          <td colSpan={3} style={{ height: height.current }} />
         </tr>
       )}
     </tbody>
   );
 };
 
-interface RowLot {
-  key: string;
-  lotNo: string;
-  qty: string;
-}
+const useHold = (onHold: (row: ItemRow) => void) => {
+  const latest = useRef(onHold);
+  latest.current = onHold;
+  const press = useRef<{ timer: number; x: number; y: number } | null>(null);
+  const held = useRef(false);
+
+  const release = () => {
+    window.clearTimeout(press.current?.timer);
+    press.current = null;
+  };
+
+  useEffect(() => release, []);
+
+  return (row: ItemRow) => ({
+    onPointerDown: ({ button, isPrimary, clientX, clientY }: PointerEvent) => {
+      release();
+      held.current = false;
+      if (button !== 0 || !isPrimary) return;
+      press.current = {
+        x: clientX,
+        y: clientY,
+        timer: window.setTimeout(() => {
+          press.current = null;
+          held.current = true;
+          latest.current(row);
+        }, HOLD_MS),
+      };
+    },
+    onPointerMove: ({ clientX, clientY }: PointerEvent) => {
+      if (press.current === null) return;
+      const { x, y } = press.current;
+      if (Math.hypot(clientX - x, clientY - y) > HOLD_MOVE_PX) release();
+    },
+    onPointerUp: release,
+    onPointerCancel: release,
+    onPointerLeave: release,
+    onContextMenu: (event: { preventDefault: () => void }) => {
+      event.preventDefault();
+    },
+    onClickCapture: (event: { stopPropagation: () => void }) => {
+      if (held.current) event.stopPropagation();
+      held.current = false;
+    },
+  });
+};
 
 interface ItemTableProps {
   boxRef: Ref<HTMLDivElement>;
@@ -84,7 +124,7 @@ interface ItemTableProps {
   focusKey: string | null;
   busy: boolean;
   cancelLocked: boolean;
-  lotsOf: (row: ItemRow) => readonly RowLot[];
+  canCancel: (row: ItemRow) => boolean;
   progressOf: (row: ItemRow) => Progress;
   labelOf: (line: PickTarget) => string;
   placeOf: (row: ItemRow, locationId: number) => string;
@@ -101,7 +141,7 @@ export const ItemTable = ({
   focusKey,
   busy,
   cancelLocked,
-  lotsOf,
+  canCancel,
   progressOf,
   labelOf,
   placeOf,
@@ -109,7 +149,9 @@ export const ItemTable = ({
   onCancel,
   onScan,
 }: ItemTableProps) => {
-  const [openedKey, setOpenedKey] = useState<string | null>(null);
+  const hold = useHold((row) => {
+    if (!cancelLocked && canCancel(row)) onCancel(row);
+  });
   const [term, setTerm] = useState<string | null>(null);
   const [doneOnly, setDoneOnly] = useState(false);
   const table = useRef<HTMLTableElement>(null);
@@ -141,10 +183,7 @@ export const ItemTable = ({
     if (next === null) setDoneOnly(false);
     toTop();
   };
-  const openedRow = rows.find((row) => row.key === openedKey);
-  const openedLots = openedRow === undefined ? [] : lotsOf(openedRow);
   const done = rows.filter((row) => row.state === 'done').length;
-  const hasCancel = rows.some((row) => lotsOf(row).length > 0);
   const held = rows.filter((row) => row.state === 'held').length;
   const groups = Array.from({ length: Math.ceil(shownRows.length / GROUP_SIZE) }, (_, index) =>
     shownRows.slice(index * GROUP_SIZE, (index + 1) * GROUP_SIZE),
@@ -192,7 +231,7 @@ export const ItemTable = ({
         />
       ) : null}
       <div className="list-box pick-table__box--fill" ref={boxRef} hidden={shownRows.length === 0}>
-        <table ref={table} className="pick-table pick-table--items" data-cancel={hasCancel}>
+        <table ref={table} className="pick-table pick-table--items">
           <thead>
             <tr>
               <th scope="col">{t.lines.columns.place}</th>
@@ -200,7 +239,6 @@ export const ItemTable = ({
               <th scope="col" className="pick-table__num">
                 {t.lines.columns.left}
               </th>
-              <th scope="col" aria-label={t.unpick.column} />
             </tr>
           </thead>
           {groups.map((group, index) => (
@@ -217,10 +255,9 @@ export const ItemTable = ({
                   const current = isCurrent(row);
                   const crowded = row.locationIds.length > MAX_PLACE_LINES;
                   const shownPlaces = row.locationIds.slice(0, crowded ? 1 : MAX_PLACE_LINES);
-                  const lots = lotsOf(row);
+                  const cancellable = canCancel(row);
                   const press = () => {
                     if (choosable) onChoose(target);
-                    if (lots.length > 0) setOpenedKey(row.key);
                   };
 
                   return (
@@ -230,8 +267,9 @@ export const ItemTable = ({
                       data-held={row.state === 'held'}
                       data-current={row.key === focusKey}
                       data-picking={row.picked > 0 && row.state !== 'done'}
-                      data-choosable={choosable || lots.length > 0}
+                      data-choosable={choosable || cancellable}
                       onClick={press}
+                      {...hold(row)}
                     >
                       <td className="pick-table__place">
                         {shownPlaces.length === 0 ? null : (
@@ -256,8 +294,7 @@ export const ItemTable = ({
                           className="pick-table__open"
                           aria-label={t.lines.open(labelOf(target))}
                           aria-pressed={current}
-                          aria-haspopup={lots.length === 0 ? undefined : 'dialog'}
-                          disabled={!choosable && lots.length === 0}
+                          disabled={!choosable && !cancellable}
                           onClick={(event) => {
                             event.stopPropagation();
                             press();
@@ -286,21 +323,6 @@ export const ItemTable = ({
                           <ProgressText progress={progressOf(row)} />
                         )}
                       </td>
-                      <td className="pick-table__cancel">
-                        {lots.length > 0 ? (
-                          <button
-                            type="button"
-                            aria-label={t.unpick.open(labelOf(target))}
-                            disabled={cancelLocked}
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              onCancel(row);
-                            }}
-                          >
-                            <Icon name="close" size={18} />
-                          </button>
-                        ) : null}
-                      </td>
                     </tr>
                   );
                 })
@@ -309,24 +331,6 @@ export const ItemTable = ({
           ))}
         </table>
       </div>
-      <Dialog
-        open={openedLots.length > 0}
-        onClose={() => {
-          setOpenedKey(null);
-        }}
-        title={`${openedRow?.target.itemCode ?? ''} ${t.lines.lots(openedLots.length)}`}
-        size="sm"
-        className="item-sheet lot-sheet"
-      >
-        <ul className="lot-sheet__list">
-          {openedLots.map((lot) => (
-            <li key={lot.key}>
-              <span data-full-lot={lot.lotNo}>{lot.lotNo}</span>
-              <strong>{lot.qty}</strong>
-            </li>
-          ))}
-        </ul>
-      </Dialog>
     </>
   );
 };

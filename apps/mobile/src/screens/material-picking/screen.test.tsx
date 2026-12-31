@@ -1,4 +1,4 @@
-import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, type ReactNode } from 'react';
 import { messages } from '@omf-mes/i18n';
@@ -1969,6 +1969,13 @@ describe('소포장 확인', () => {
     ...overrides,
   });
 
+  const holdItem = async (name: RegExp) => {
+    fireEvent.pointerDown(await screen.findByRole('button', { name }), {
+      button: 0,
+      isPrimary: true,
+    });
+  };
+
   const bagLine = (bags: Record<string, unknown>[]) =>
     line({ plannedQty: 75, pickedQty: 75, pickedLots: bags, lotRemainingQty: 925 });
 
@@ -1979,7 +1986,7 @@ describe('소포장 확인', () => {
     await user.keyboard('{Enter}');
   };
 
-  it('품목의 취소 단추는 고른 LOT 만 그 LOT 의 줄에서 뺀다', async () => {
+  it('품목을 길게 누르면 고른 LOT 만 그 LOT 의 줄에서 뺀다', async () => {
     const user = userEvent.setup();
     const whole = (n: number, overrides = {}) =>
       bag(n, { lotId: 200 + n, lotNo: `BAG-${String(n)}`, splitFromLot: null, ...overrides });
@@ -1997,13 +2004,17 @@ describe('소포장 확인', () => {
       ],
     });
     await user.click(await screen.findByRole('button', { name: /PK-2026-000077/ }));
-    const cancel = await screen.findByRole('button', { name: /ABC-123.* 피킹 취소/ });
-    expect(screen.queryByRole('button', { name: /ABC-125.* 피킹 취소/ })).toBeNull();
-    await waitFor(() => expect(cancel).toBeEnabled());
-    await user.click(cancel);
+    await holdItem(/ABC-123.* 피킹$/);
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByRole('button', { name: t.unpick.proceed })).toBeDisabled();
+    const all = within(dialog).getByRole('button', { name: new RegExp(t.unpick.chooseAll) });
+    expect(all).toHaveTextContent(t.unpick.chosen(0, 2));
+    await user.click(all);
+    expect(all).toHaveTextContent(t.unpick.chosen(2, 2));
+    await user.click(all);
+    expect(within(dialog).getByRole('button', { name: t.unpick.proceed })).toBeDisabled();
     await user.click(within(dialog).getByRole('button', { name: /BAG-2/ }));
+    expect(all).toHaveTextContent(t.unpick.chosen(1, 2));
     expect(mounted.unpicks).toHaveLength(0);
     await user.click(within(dialog).getByRole('button', { name: t.unpick.proceedCount(1) }));
 
@@ -2036,27 +2047,20 @@ describe('소포장 확인', () => {
     expect(cell?.querySelector('small')?.textContent ?? null).toBe(more);
   });
 
-  it('다 채운 품목을 누르면 피킹한 LOT 과 수량을 보이고 닫을 수 있다', async () => {
+  it('짧게 누르거나 누른 채 움직이면 피킹 취소 창을 열지 않는다', async () => {
     const user = userEvent.setup();
-    mount({
-      lines: [
-        bagLine([
-          bag(1, { lotNo: 'BAG-1', qty: 50, splitFromLot: null }),
-          bag(2, { lotNo: 'BAG-2', qty: 25, splitFromLot: null }),
-        ]),
-      ],
-    });
+    mount({ lines: [bagLine([bag(1)])] });
     await user.click(await screen.findByRole('button', { name: /PK-2026-000077/ }));
     const item = await screen.findByRole('button', { name: /ABC-123.* 피킹$/ });
-    expect(screen.queryByText('BAG-1')).toBeNull();
 
     await user.click(item);
-    const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('BAG-1').closest('li')).toHaveTextContent(/50$/);
-    expect(within(dialog).getByText('BAG-2').closest('li')).toHaveTextContent(/25$/);
+    fireEvent.pointerDown(item, { button: 0, isPrimary: true, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(item, { clientX: 10, clientY: 40 });
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(screen.queryByRole('dialog')).toBeNull();
 
-    await user.click(within(dialog).getByRole('button'));
-    await waitFor(() => expect(screen.queryByText('BAG-1')).toBeNull());
+    await holdItem(/ABC-123.* 피킹$/);
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 
   it('피킹 취소 창은 긴 LOT 번호를 라벨의 짧은 번호로 보이고 번호 전체를 함께 둔다', async () => {
@@ -2074,9 +2078,7 @@ describe('소포장 확인', () => {
       ],
     });
     await user.click(await screen.findByRole('button', { name: /PK-2026-000077/ }));
-    const cancel = await screen.findByRole('button', { name: /ABC-123.* 피킹 취소/ });
-    await waitFor(() => expect(cancel).toBeEnabled());
-    await user.click(cancel);
+    await holdItem(/ABC-123.* 피킹$/);
 
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText('1216-105')).toHaveAttribute('data-full-lot', first);

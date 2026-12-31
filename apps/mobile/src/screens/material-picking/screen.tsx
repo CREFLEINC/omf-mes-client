@@ -1454,13 +1454,7 @@ export const MaterialPickingScreen = () => {
             focusKey={wrongItem === undefined ? (cardRow?.key ?? null) : null}
             busy={busy}
             cancelLocked={unpickLocked}
-            lotsOf={(row) =>
-              bagsOf(row).map((bag) => ({
-                key: bag.key,
-                lotNo: bag.lot.lotNo,
-                qty: lotQtyTextOf(row, bag.qty),
-              }))
-            }
+            canCancel={(row) => bagsOf(row).length > 0}
             progressOf={rowProgressOf}
             labelOf={lineItemLabel}
             placeOf={placeNameOf}
@@ -1563,13 +1557,7 @@ export const MaterialPickingScreen = () => {
             ? t.pack.qty(formatPackQty(bag.qty), uomLabelOf(uoms.data, bag.line.uomId))
             : lotQtyTextOf(row, bag.qty);
         }}
-        onToggle={(key) => {
-          setUnpickKeys((prev) =>
-            prev.has(key)
-              ? new Set([...prev].filter((each) => each !== key))
-              : new Set([...prev, key]),
-          );
-        }}
+        onChoose={setUnpickKeys}
         onCancel={closeUnpick}
         onProceed={(bags) => {
           void unpickBags(bags, {
