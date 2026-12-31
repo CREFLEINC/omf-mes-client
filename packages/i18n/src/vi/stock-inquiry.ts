@@ -31,6 +31,7 @@ export const stockInquiry: Translated<typeof ko.stockInquiry> = {
     },
     inTransit: (qty: string) => `Chuyển ${qty}`,
     noPlace: '—',
+    total: 'Tổng',
     open: (label: string) => `Xem LOT của ${label}`,
   },
   head: { item: 'Mặt hàng', itemName: 'Tên hàng' },
@@ -83,7 +84,6 @@ export const stockInquiry: Translated<typeof ko.stockInquiry> = {
     },
     location: {
       title: 'Vị trí',
-      total: (count: number): string => `${String(count)} nơi`,
       depleted: 'Đã hết',
       emptyTitle: 'Không có vị trí nào còn tồn kho',
       emptyDescription: 'LOT đã đăng ký nhưng hiện không có vị trí nào giữ tồn kho.',

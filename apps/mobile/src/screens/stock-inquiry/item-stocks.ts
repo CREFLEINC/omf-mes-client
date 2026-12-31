@@ -67,9 +67,6 @@ export const matchesStock = ({ item, places }: ItemStock, query: string): boolea
   ].some((text) => text.toUpperCase().includes(needle));
 };
 
-export const fitsPlaceColumn = (name: string): boolean =>
-  /^[\x20-\x7e]{0,5}$/u.test(name) || name.length <= 3;
-
 export interface PlaceGroup {
   key: string;
   place: Balance;

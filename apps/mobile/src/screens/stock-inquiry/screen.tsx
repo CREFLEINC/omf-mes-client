@@ -21,13 +21,7 @@ import { useScreenTitle } from '../../patterns/screen-title';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useTerminalWarehouse } from '../putaway/queries';
 import { forgetCode, useCodeLookup, type CodeQuery, type OpenedItem } from './code-lookup';
-import {
-  fitsPlaceColumn,
-  itemStocksOf,
-  matchesStock,
-  placeNameOf,
-  type ItemStock,
-} from './item-stocks';
+import { itemStocksOf, matchesStock, type ItemStock } from './item-stocks';
 import { LocationStock } from './location-stock';
 import { useLotPlace } from './lot-place/use-lot-place';
 import { HoldBar } from './lot-place/hold-bar';
@@ -42,6 +36,13 @@ import '../../patterns/line-field.css';
 import '../../patterns/list-box.css';
 
 const t = messages.stockInquiry;
+
+const QtyCell = ({ qty, uom }: { qty: number; uom: string }) => (
+  <td className="stock-table__num">
+    <span>{qtyText(qty)}</span>
+    <small>{uom}</small>
+  </td>
+);
 
 const ItemTable = memo(function ItemTable({
   rows,
@@ -74,17 +75,16 @@ const ItemTable = memo(function ItemTable({
           </tr>
         </thead>
         {rows.map(({ key, item, places }, index) => {
-          const only = places.length === 1 ? places[0] : undefined;
-          const inColumn = only !== undefined && fitsPlaceColumn(placeNameOf(only.place));
-          const below = inColumn ? [] : places;
+          const [first, ...rest] = places;
+          const split = rest.length > 0;
 
           return (
             <tbody key={key}>
               <tr>
-                <td rowSpan={1 + below.length} className="stock-table__no">
+                <td rowSpan={split ? places.length + 1 : 1} className="stock-table__no">
                   {index + 1}
                 </td>
-                <td className="stock-table__item">
+                <td rowSpan={split ? places.length + 1 : 1} className="stock-table__item">
                   <button
                     type="button"
                     className="stock-table__open"
@@ -113,34 +113,27 @@ const ItemTable = memo(function ItemTable({
                   </button>
                 </td>
                 <td className="stock-table__place">
-                  {places.length === 0
-                    ? t.items.noPlace
-                    : only === undefined
-                      ? t.place.location.total(places.length)
-                      : inColumn
-                        ? placeNameOf(only.place)
-                        : null}
+                  {first === undefined ? t.items.noPlace : <PlaceName balance={first.place} />}
                 </td>
-                <td className="stock-table__num">
-                  <span>{qtyText(item.onHandQty)}</span>
-                  <small>{uom(item.uomId)}</small>
-                </td>
+                <QtyCell
+                  qty={first !== undefined && split ? first.onHandQty : item.onHandQty}
+                  uom={uom(item.uomId)}
+                />
               </tr>
-              {below.map((each) => (
-                <tr key={each.key} className="stock-table__below">
-                  <td colSpan={2} className="stock-table__place">
+              {rest.map((each) => (
+                <tr key={each.key}>
+                  <td className="stock-table__place">
                     <PlaceName balance={each.place} />
                   </td>
-                  <td className="stock-table__num">
-                    {only === undefined ? (
-                      <>
-                        <span>{qtyText(each.onHandQty)}</span>
-                        <small>{uom(item.uomId)}</small>
-                      </>
-                    ) : null}
-                  </td>
+                  <QtyCell qty={each.onHandQty} uom={uom(item.uomId)} />
                 </tr>
               ))}
+              {split ? (
+                <tr className="stock-table__total">
+                  <td className="stock-table__place">{t.items.total}</td>
+                  <QtyCell qty={item.onHandQty} uom={uom(item.uomId)} />
+                </tr>
+              ) : null}
             </tbody>
           );
         })}

@@ -320,16 +320,24 @@ describe('재고 조회', () => {
     expect(second).toHaveTextContent('이동 중 60 KG');
   });
 
-  it('한 품목이 여러 위치에 있으면 합계 아래에 위치마다 한 행으로 나눈다', async () => {
+  it('한 품목이 여러 위치에 있으면 첫 줄부터 위치마다 한 행으로 나누고 맨 아래에 합계를 보인다', async () => {
     mount();
 
     const table = await screen.findByRole('table');
     const stock = within(table).getAllByRole('rowgroup')[2] as HTMLElement;
     expect(cellsOf(stock)).toEqual([
-      ['2', 'B-200고무 패킹이동 중 60 KG', '2곳', '30KG'],
-      ['A1.1', '10KG'],
+      ['2', 'B-200고무 패킹이동 중 60 KG', 'A1.1', '10KG'],
       ['WH21-A-02', '20KG'],
+      ['합계', '30KG'],
     ]);
+  });
+
+  it('위치가 한 곳이면 위치와 수량을 한 행에 보이고 합계는 두지 않는다', async () => {
+    mount({ lotRow: { locationId: 5, locationCode: 'WH21-A-01', locationAliasName: 'A1.1' } });
+
+    const table = await screen.findByRole('table');
+    const stock = within(table).getAllByRole('rowgroup')[2] as HTMLElement;
+    expect(cellsOf(stock)).toEqual([['2', 'B-200고무 패킹이동 중 60 KG', 'A1.1', '30KG']]);
   });
 
   it('위치별 재고를 받지 못하면 알리고 품목 합계를 보인다', async () => {
