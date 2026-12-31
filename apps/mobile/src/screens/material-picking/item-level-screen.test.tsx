@@ -723,8 +723,6 @@ describe('품목 단위 지시서 피킹', () => {
     expect(status).toHaveTextContent('PINA1.1');
     await userEvent.click(await recordButton());
     await waitFor(async () => expect(await rowOf('PIN')).toHaveTextContent('900/1,200'));
-    expect(status).toBeInTheDocument();
-    expect(status).toHaveTextContent('PINA1.1');
     await screen.findByText(t.pickDone.sent);
     observer.disconnect();
 

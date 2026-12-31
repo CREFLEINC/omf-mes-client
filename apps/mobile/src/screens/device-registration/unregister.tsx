@@ -6,6 +6,7 @@ import { Button } from '../../patterns/button';
 import { useDeviceRegistration } from '../../patterns/device-registration';
 import { DialogNote } from '../../patterns/dialog-note';
 import { useOutbox } from '../../patterns/outbox';
+import '../../patterns/confirm-dialog.css';
 import { Words } from '../../patterns/words';
 import { useWorkerSession } from '../../patterns/worker-session';
 import './unregister.css';
@@ -62,7 +63,8 @@ export const UnregisterDevice = ({ trigger, guard }: UnregisterDeviceProps) => {
 
       <Dialog
         open={asking}
-        className="device-unregister__dialog"
+        size="sm"
+        className="confirm-dialog device-unregister__dialog"
         closeOnBackdropClick={false}
         showCloseButton={false}
         onClose={() => {

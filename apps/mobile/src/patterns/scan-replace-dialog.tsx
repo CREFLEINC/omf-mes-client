@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 
 import { Button } from './button';
 import type { ScanField } from './use-scan-field';
+import './confirm-dialog.css';
 
 const t = messages.common.rescan;
 
@@ -19,13 +20,25 @@ export const ScanReplaceDialog = ({ field, format }: ScanReplaceDialogProps) => 
       open={field.pending !== null}
       onClose={field.dismissPending}
       title={t.title}
+      size="sm"
+      className="confirm-dialog"
       closeOnBackdropClick={false}
       footer={
         <>
-          <Button variant="outlined" size="xl" onClick={field.dismissPending}>
+          <Button
+            variant="outlined"
+            size="lg"
+            className="confirm-dialog__action"
+            onClick={field.dismissPending}
+          >
             {t.keep}
           </Button>
-          <Button variant="filled" size="xl" onClick={field.acceptPending}>
+          <Button
+            variant="filled"
+            size="lg"
+            className="confirm-dialog__action"
+            onClick={field.acceptPending}
+          >
             {t.replace}
           </Button>
         </>
