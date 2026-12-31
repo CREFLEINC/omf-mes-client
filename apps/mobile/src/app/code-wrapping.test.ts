@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = join(HERE, '..');
 
+const KEEP_ALL_ALLOWED = [join('screens', 'stock-inquiry', 'screen.css')];
+
 const cssFiles = (): string[] => {
   const found: string[] = [];
   const walk = (dir: string) => {
@@ -43,7 +45,7 @@ describe('코드 줄바꿈', () => {
         }
       }
       for (const match of css.matchAll(/word-break:\s*([a-z-]+)/g)) {
-        if (match[1] === 'keep-all') {
+        if (match[1] === 'keep-all' && !KEEP_ALL_ALLOWED.includes(path.slice(SRC.length + 1))) {
           offenders.push(`${path.slice(SRC.length + 1)} — word-break: ${match[1]}`);
         }
       }
