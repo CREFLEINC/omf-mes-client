@@ -8,16 +8,6 @@
   gap: var(--space-3, 12px);
 }
 
-@media (width <= 768px) {
-  .device-unregister__dialog {
-    background: var(--surface-container-high);
-  }
-
-  .device-unregister__dialog > div {
-    box-shadow: none;
-  }
-}
-
 .device-unregister__title {
   display: block;
   padding-top: var(--space-3, 12px);

@@ -14,6 +14,7 @@ import { Link } from 'react-router';
 
 import { useAdvanceTo } from '../../patterns/advance-to';
 import { Button } from '../../patterns/button';
+import '../../patterns/confirm-dialog.css';
 import { Card } from '../../patterns/card';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { useBackStep } from '../../patterns/back-step';
@@ -423,19 +424,27 @@ export const InboundVarianceScreen = () => {
           setAsking(false);
         }}
         title={t.confirm.title}
+        size="sm"
+        className="confirm-dialog"
         closeOnBackdropClick={false}
         footer={
           <>
             <Button
               variant="outlined"
-              size="2xl"
+              size="lg"
+              className="confirm-dialog__action"
               onClick={() => {
                 setAsking(false);
               }}
             >
               {t.confirm.cancel}
             </Button>
-            <Button variant="filled" size="2xl" onClick={() => void submit()}>
+            <Button
+              variant="filled"
+              size="lg"
+              className="confirm-dialog__action"
+              onClick={() => void submit()}
+            >
               {t.confirm.proceed}
             </Button>
           </>

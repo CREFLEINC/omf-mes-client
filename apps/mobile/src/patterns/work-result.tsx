@@ -23,6 +23,7 @@ export interface WorkedLine {
   uom: string;
 }
 
+const BRIEF_MS = 3000;
 const ICONS = { done: 'check_circle', todo: 'warning', waiting: 'cloud_upload' } as const;
 
 export const workedItemsText = (lines: readonly WorkedLine[]): string => {
@@ -60,19 +61,38 @@ export const useWorkResult = () => {
 
 export const WorkResult = ({
   result: { notice, clear },
+  brief = false,
 }: {
   result: ReturnType<typeof useWorkResult>;
+  brief?: boolean;
 }) => {
   const band = useRef<HTMLDivElement | null>(null);
 
+  const passing = brief && notice?.tone === 'done' && !notice.body && notice.action === undefined;
+
   useEffect(() => {
-    if (notice !== null) band.current?.scrollIntoView?.({ block: 'center' });
-  }, [notice]);
+    if (notice === null) return;
+    if (!passing) {
+      band.current?.scrollIntoView?.({ block: 'center' });
+      return;
+    }
+
+    const timer = window.setTimeout(clear, BRIEF_MS);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [notice, passing, clear]);
 
   if (notice === null) return null;
 
   return (
-    <div ref={band} className="work-result" data-tone={notice.tone} role="status">
+    <div
+      ref={band}
+      className="work-result"
+      data-tone={notice.tone}
+      data-passing={passing}
+      role="status"
+    >
       <Icon name={ICONS[notice.tone]} size={22} />
       <div className="work-result__text">
         <strong>
@@ -89,7 +109,7 @@ export const WorkResult = ({
           </Link>
         )}
       </div>
-      <IconButton icon="close" size="md" aria-label={t.close} onClick={clear} />
+      {passing ? null : <IconButton icon="close" size="md" aria-label={t.close} onClick={clear} />}
     </div>
   );
 };

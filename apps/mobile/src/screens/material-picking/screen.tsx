@@ -543,9 +543,9 @@ export const MaterialPickingScreen = () => {
     (lotStock.isFetching || (qty === '' && filledSeq !== scanSeq && stockNow !== null));
   const scanUnsettled =
     taking || scannedLot.isFetching || scanTargetId !== null || awaitingFill || choosingPlace;
-  const checkingScan = (scanUnsettled && !choosingPlace) || waitingScans.length > 0;
-  const checkingNow = useRef(checkingScan);
-  checkingNow.current = checkingScan;
+  const holdsView = busy || (scanUnsettled && !choosingPlace) || waitingScans.length > 0;
+  const holdsViewNow = useRef(holdsView);
+  holdsViewNow.current = holdsView;
   const settledView = useRef<{
     orderId: number;
     result: ReactNode;
@@ -588,7 +588,7 @@ export const MaterialPickingScreen = () => {
   useLayoutEffect(() => {
     const box = lineList.current;
 
-    if (box === null || lineId === null || checkingScan) {
+    if (box === null || lineId === null || holdsView) {
       return;
     }
 
@@ -617,7 +617,7 @@ export const MaterialPickingScreen = () => {
     return () => {
       observer?.disconnect();
     };
-  }, [lineId, targets.length, checkingScan]);
+  }, [lineId, targets.length, holdsView]);
   const advancedSeq = useRef(scanSeq);
 
   useEffect(() => {
@@ -1496,15 +1496,15 @@ export const MaterialPickingScreen = () => {
             line === null ||
             qtyProblemOf(sendQty, line) !== null,
           onClick: () => {
-            if (!checkingNow.current) void pick();
+            if (!holdsViewNow.current) void pick();
           },
         }}
       />
     );
-  if (!checkingScan || settledView.current?.orderId !== orderId) {
+  if (!holdsView || settledView.current?.orderId !== orderId) {
     settledView.current = {
       orderId,
-      result: <WorkResult result={workResult} />,
+      result: <WorkResult result={workResult} brief />,
       card,
       action,
       currentLineId: wrongItem === undefined ? lineId : null,
@@ -1524,14 +1524,14 @@ export const MaterialPickingScreen = () => {
             ? 'picking-out with-bottom-action-bar'
             : 'picking-out'
       }
-      data-checking={checkingScan}
+      data-checking={holdsView}
     >
       <ScanZone
         field={scanField}
         label={required(t.scan.label)}
         prompt={t.scan.placeholder}
         checking={
-          !checkingScan
+          !holdsView
             ? null
             : waitingScans.length > 0
               ? t.bag.waiting(waitingScans.length)
@@ -1546,8 +1546,10 @@ export const MaterialPickingScreen = () => {
         <AlertBanner variant="error" title={t.orders.closed} />
       ) : null}
 
-      {queuedIssues === 0 ? null : <AlertBanner variant="warning" title={t.issueQueued} />}
-      {pendingUnpick ? <AlertBanner variant="warning" title={t.bags.lockedUnpick} /> : null}
+      {queuedIssues === 0 || busy ? null : <AlertBanner variant="warning" title={t.issueQueued} />}
+      {pendingUnpick && !busy ? (
+        <AlertBanner variant="warning" title={t.bags.lockedUnpick} />
+      ) : null}
       <ReturnedNotice rejected={rejected} pickingOrderId={orderId} lines={lines} />
       {targets.length === 0 || unpickedLines > 0 ? null : (
         <AlertBanner variant="info" title={openBags.length > 0 ? t.allPicked : t.allIssued} />
@@ -1603,7 +1605,7 @@ export const MaterialPickingScreen = () => {
                 )}
               </li>
             ))}
-            {queuedLines.map((each) => (
+            {(busy ? [] : queuedLines).map((each) => (
               <li key={`queued-${String(each.pickingLineId)}`}>
                 <span className="pick-notes__no">{each.itemCode ?? ''}</span>
                 <span>{t.lines.queued(formatPackQty(queuedQtyOf(each, queued)))}</span>

@@ -18,6 +18,20 @@
   color: var(--on-semantic-warning-container);
 }
 
+.work-result[data-passing='true'] {
+  position: fixed;
+  z-index: 6;
+  right: var(--space-3);
+  bottom: calc(
+    var(--bottom-action-bar-height, 0px) + var(--space-3) +
+      var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px))
+  );
+  left: var(--space-3);
+  padding-block: var(--space-3);
+  box-shadow: var(--elevation-2);
+  pointer-events: none;
+}
+
 .work-result__text {
   display: flex;
   flex: 1 1 0;

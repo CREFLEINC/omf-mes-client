@@ -4,6 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
 import { Button } from '../../patterns/button';
+import '../../patterns/confirm-dialog.css';
 
 const t = messages.inboundReceipt.sheet;
 
@@ -42,13 +43,20 @@ export const SupplierLotSheet = ({
       onClose={onCancel}
       title={t.title}
       size="sm"
-      className="receive-sheet"
+      className="confirm-dialog receive-sheet"
       footer={
         <>
-          <Button variant="outlined" onClick={onCancel}>
+          <Button
+            variant="outlined"
+            size="lg"
+            className="confirm-dialog__action"
+            onClick={onCancel}
+          >
             {t.cancel}
           </Button>
           <Button
+            size="lg"
+            className="confirm-dialog__action"
             loading={saving}
             disabled={tooLong}
             onClick={() => {
