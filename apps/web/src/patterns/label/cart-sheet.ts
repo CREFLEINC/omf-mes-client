@@ -9,7 +9,6 @@ import {
   fitId,
   fitName,
   fittedHeight,
-  layoutWithLineCodes,
   lineHeight,
   measureAscii,
   qrModulesOf,
@@ -17,6 +16,7 @@ import {
   sheetBytes,
   sheetMeasure,
   sheetQty,
+  type FittedText,
   type LabelPaperSize,
   type LabelSheet,
   type SheetMeasure,
@@ -32,7 +32,7 @@ export interface CartSheetFields {
   pickingOrderNo: string;
   lotCount: number;
   qrContent: string;
-  lineCodes?: readonly string[];
+  lineNames?: readonly string[];
 }
 
 export const CART_TITLE = 'CART';
@@ -50,9 +50,11 @@ const SIZES = {
     codeFloor: 7,
     qty: 28,
     cart: 7,
+    line: 7,
+    lineFloor: 7,
     foot: 7,
     cell: 4,
-    showsExtra: false,
+    showsLotCount: false,
   },
   B: {
     gap: 6,
@@ -63,9 +65,11 @@ const SIZES = {
     codeFloor: 10,
     qty: 56,
     cart: 16,
+    line: 14,
+    lineFloor: 11,
     foot: 12,
     cell: 8,
-    showsExtra: true,
+    showsLotCount: true,
   },
 } as const;
 
@@ -80,6 +84,24 @@ const fitQtyPoint = (
     if (measure(content, size) <= maxWidth && lineHeight(size) <= maxHeight) return size;
 
   return null;
+};
+
+const fitLineNames = (
+  names: readonly string[],
+  point: number,
+  floor: number,
+  max: number,
+  measure: SheetMeasure,
+): FittedText | null => {
+  const listed = fitCodeList(names, point, max, measure, { shrinkTo: floor });
+  const [first] = names;
+
+  if (listed !== null || first === undefined) return listed;
+
+  const rest = names.length > 1 ? ` +${String(names.length - 1)}` : '';
+  const name = fitName(first, MIN_POINT, max - measure(rest, MIN_POINT), measure, { maxLines: 1 });
+
+  return { ...name, lines: [`${name.lines[0] ?? ''}${rest}`] };
 };
 
 const layoutSheet = (
@@ -127,25 +149,27 @@ const layoutSheet = (
   const qtyTop = bodyTop + fittedHeight(code) + gap;
 
   const orderNo = draft.check(
-    fitId(fields.pickingOrderNo, size.foot, textWidth, measure, {
-      shrinkTo: MIN_POINT,
-      maxLines: 1,
-    }),
+    fitId(
+      size.showsLotCount
+        ? `${fields.pickingOrderNo}  ${String(fields.lotCount)} LOT`
+        : fields.pickingOrderNo,
+      size.foot,
+      textWidth,
+      measure,
+      {
+        shrinkTo: MIN_POINT,
+        maxLines: 1,
+      },
+    ),
     '피킹번호',
   );
   let top = area.bottom - fittedHeight(orderNo);
   draft.lines('pickingOrderNo', area.left, top, orderNo);
 
-  if (size.showsExtra) {
-    const lots = `${String(fields.lotCount)} LOT`;
-    const lotsWidth = measure(`${lots}  LINE `, size.foot);
-    const lines = fitCodeList(fields.lineCodes ?? [], size.foot, textWidth - lotsWidth, measure, {
-      shrinkTo: MIN_POINT,
-      asciiOnly: true,
-    });
-    top -= lineHeight(size.foot) + gap;
-    draft.text('lotCount', area.left, top, size.foot, lines === null ? lots : `${lots}  LINE`);
-    if (lines !== null) draft.lines('productionLine', area.left + lotsWidth, top, lines);
+  const lines = fitLineNames(fields.lineNames ?? [], size.line, size.lineFloor, textWidth, measure);
+  if (lines !== null) {
+    top -= fittedHeight(lines) + gap;
+    draft.lines('productionLine', area.left, top, lines);
   }
 
   const cart = draft.check(
@@ -188,7 +212,7 @@ export const layoutCartSheet = (
   fields: CartSheetFields,
   paper: LabelPaperSize = PAPER_50X30,
   measure: SheetMeasure = measureAscii,
-): LabelSheet => layoutWithLineCodes(fields, (shown) => layoutSheet(shown, paper, measure));
+): LabelSheet => layoutSheet(fields, paper, measure);
 
 export const cartRasterizer = (): LotLabelRasterizer | undefined =>
   canDrawHangul() ? rasterizeHangul : undefined;

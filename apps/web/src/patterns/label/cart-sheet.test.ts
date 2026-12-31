@@ -33,16 +33,17 @@ const LONG: CartSheetFields = {
   qrContent: 'OMF-CART|12345678|PK-20261231-0001|120',
 };
 
-const LINES = ['WC910', 'LINE-12AB', 'INJ-03'];
+const LINES = ['INJECTION LINE 1', 'ASSEMBLY LINE 12', 'INJECTION LINE 3'];
 
 describe('대차 라벨', () => {
   it.each([
     ['50x30 보통 값', PAPER_50X30, NORMAL],
     ['50x30 긴 값', PAPER_50X30, LONG],
+    ['50x30 긴 값과 생산라인', PAPER_50X30, { ...LONG, lineNames: LINES }],
     ['100x50 보통 값', PAPER_100X50, NORMAL],
-    ['100x50 긴 값과 생산라인', PAPER_100X50, { ...LONG, lineCodes: LINES }],
+    ['100x50 긴 값과 생산라인', PAPER_100X50, { ...LONG, lineNames: LINES }],
     ['100x100 보통 값', PAPER_100X100, NORMAL],
-    ['100x100 긴 값과 생산라인', PAPER_100X100, { ...LONG, lineCodes: LINES }],
+    ['100x100 긴 값과 생산라인', PAPER_100X100, { ...LONG, lineNames: LINES }],
   ])('%s: 글자와 QR 이 인쇄 영역 안에서 겹치지 않는다', (_name, paper, fields) => {
     const sheet = layoutCartSheet(fields, paper);
     const area = safeAreaOf(paper);
@@ -90,15 +91,20 @@ describe('대차 라벨', () => {
     }
   });
 
-  it('100x50 에는 LOT 개수와 생산라인까지 찍고 50x30 에는 찍지 않는다', () => {
-    const fields = { ...NORMAL, lineCodes: ['WC910'] };
-    const textOf = (paper: typeof PAPER_50X30) =>
-      layoutCartSheet(fields, paper).texts.map((text) => text.content);
+  it.each([
+    ['50x30', PAPER_50X30],
+    ['100x50', PAPER_100X50],
+    ['100x100', PAPER_100X100],
+  ])('%s 에 생산라인 이름을 찍는다', (_name, paper) => {
+    const lineOf = (lineNames: string[]) =>
+      layoutCartSheet({ ...NORMAL, lineNames }, paper).texts.find(
+        ({ field }) => field === 'productionLine',
+      )?.content;
 
-    expect(textOf(PAPER_100X50)).toEqual(
-      expect.arrayContaining(['BUSH:OD:FD:SM', '18 EA', 'CART 1  S530', '2 LOT  LINE', 'WC910']),
-    );
-    expect(textOf(PAPER_50X30)).not.toContain('WC910');
+    expect(lineOf(['LINE 1'])).toBe('LINE 1');
+    expect(lineOf([...LINES, ...LINES])).toMatch(/^INJECTION LINE 1.* \+\d$/u);
+    expect(lineOf(['N'.repeat(100), 'LINE 2'])).toMatch(/^N+… \+1$/u);
+    expect(lineOf([])).toBeUndefined();
   });
 
   it('QR 이 들어가지 않으면 인쇄하지 않는다', () => {
