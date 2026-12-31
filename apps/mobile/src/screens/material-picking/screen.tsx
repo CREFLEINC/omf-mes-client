@@ -1416,9 +1416,9 @@ export const MaterialPickingScreen = () => {
             </span>
           </p>
           <p>
-            <strong>{cardLine.itemCode ?? lineItemLabel(cardLine)}</strong>{' '}
-            {cardLine.itemName ?? ''}
+            <strong>{cardLine.itemCode ?? lineItemLabel(cardLine)}</strong>
           </p>
+          {cardLine.itemName ? <p>{cardLine.itemName}</p> : null}
           {factsRow}
         </div>
       ) : (
