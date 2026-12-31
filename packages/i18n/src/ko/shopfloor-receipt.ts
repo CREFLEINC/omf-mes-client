@@ -59,6 +59,12 @@ export const shopfloorReceipt = {
     partial: '수령 부족',
     transferFrom: (code: string) => `${code} 재고 이동`.trim(),
   },
+  elsewhere: {
+    title: (code: string) => `${code} 창고로 보낸 자재입니다`,
+    description: (code: string) =>
+      `이 PDA의 창고는 ${code}입니다. 받지 말고 도착 창고로 보내 주세요.`,
+    switch: (code: string) => `이 PDA의 창고를 ${code} 창고로 바꾸면 받을 수 있습니다.`,
+  },
   cancelled: {
     title: '취소된 출고입니다',
     description: '수령하지 말고 묶음 라벨은 떼어서 버려 주세요. 다시 출고한 라벨을 스캔해 주세요.',

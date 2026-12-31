@@ -631,6 +631,43 @@ describe('생산창고 입고 화면', () => {
       },
     });
 
+    it.each([
+      ['다른 창고로 보낸 출고는 받지 못하게 막는다', 52, true],
+      ['이 창고로 보낸 출고는 받는다', 51, false],
+    ])('%s', async (_, warehouseId, blocked) => {
+      token.value = tokenFor(55);
+      const sentTo: StubRoute = {
+        match: (req) =>
+          new URL(req.url).pathname === '/logistics/goods-issues' &&
+          new URL(req.url).searchParams.has('q'),
+        respond: () =>
+          jsonResponse({
+            items: [
+              waitingIssue({
+                destinationWarehouse: {
+                  warehouseId,
+                  warehouseCode: `WH${String(warehouseId)}`,
+                  warehouseName: '',
+                },
+              }),
+            ],
+            page,
+          }),
+      };
+      mount({ extra: [terminalRoute(51), sentTo, waitingRoute([])] });
+      await screen.findByRole('button', { name: `${ISSUE_NO} 수령` });
+      scan(ISSUE_NO);
+
+      if (blocked) {
+        expect(await screen.findByText('WH52 창고로 보낸 자재입니다')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: '입고 확정' })).toBeNull();
+        expect(signals()).toContain('reject');
+      } else {
+        expect(await screen.findByRole('button', { name: '입고 확정' })).toBeTruthy();
+        expect(screen.queryByText(/창고로 보낸 자재입니다/)).toBeNull();
+      }
+    });
+
     it('창고가 지정된 단말이면 스캔 전에 그 창고로 받을 출고를 보이고, 줄을 누르면 그 전표를 연다', async () => {
       token.value = tokenFor(55);
       const asked: URLSearchParams[] = [];
