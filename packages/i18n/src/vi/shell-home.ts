@@ -13,6 +13,7 @@ export const shellHome: Translated<typeof ko.shellHome> = {
     stockTransfer: 'Gửi sang kho khác · Nhận · Đổi vị trí trong kho này',
     materialPicking: 'Lấy vật tư theo yêu cầu và ghi nhận',
     physicalCount: 'Đếm và ghi nhận hàng thực tế tại vị trí',
+    inoutHistory: 'Tra cứu nhập xuất của kho này theo thời gian',
     stockInquiry: 'Tra cứu tồn kho theo mặt hàng · LOT của kho này',
     shopfloorReceipt: 'Nhận vật tư vào kho sản xuất',
     repairRoundtrip: 'Quét hàng gửi sửa và hàng sửa xong trở về',

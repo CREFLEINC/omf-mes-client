@@ -129,6 +129,13 @@ export const homeScreens: HomeScreen[] = [
 
 export const hiddenScreens: HomeScreen[] = [
   {
+    to: '/inout-history',
+    label: messages.inoutHistory.title,
+    icon: 'history',
+    description: t.screens.inoutHistory,
+    parent: '/stock-inquiry',
+  },
+  {
     to: '/product-lot-split-confirm',
     label: messages.productLotSplitConfirm.title,
     icon: 'call_split',

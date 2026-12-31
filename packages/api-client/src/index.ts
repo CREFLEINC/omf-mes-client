@@ -61,6 +61,7 @@ export {
 export type * from './schemas-005';
 export type * from './material-readiness';
 export type * from './material-stock';
+export type * from './warehouse-in-outs';
 export {
   demandLineCodes,
   demandLines,

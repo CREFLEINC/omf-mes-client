@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect } from 'react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { runBackStep } from '../../../patterns/back-step';
@@ -33,7 +34,11 @@ const SignedIn = () => {
     signIn(ME);
   }, [signIn]);
 
-  return <StockInquiryScreen />;
+  return (
+    <MemoryRouter>
+      <StockInquiryScreen />
+    </MemoryRouter>
+  );
 };
 
 interface Server {

@@ -10,6 +10,7 @@ export const shellHome = {
     stockTransfer: '다른 창고로 보내기, 받기, 이 창고 안에서 위치 변경',
     materialPicking: '요청받은 자재를 꺼내 기록',
     physicalCount: '위치별 실물 수량 기록',
+    inoutHistory: '이 창고의 입고와 출고를 기간별로 조회',
     stockInquiry: '이 창고의 품목별 재고와 LOT 조회',
     shopfloorReceipt: '생산창고로 들어온 자재 입고',
     repairRoundtrip: '수리 투입과 반출 스캔',

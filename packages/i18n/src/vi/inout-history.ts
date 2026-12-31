@@ -1,0 +1,56 @@
+import type { ko } from '../ko';
+import type { Translated } from './translated';
+
+export const inoutHistory: Translated<typeof ko.inoutHistory> = {
+  title: 'Lịch sử nhập xuất',
+  tabsLabel: 'Chọn nhập kho hoặc xuất kho',
+  tabs: { IN: 'Nhập kho', OUT: 'Xuất kho' },
+  count: {
+    IN: (count: number) => `Nhập kho: ${String(count)}`,
+    OUT: (count: number) => `Xuất kho: ${String(count)}`,
+  },
+  none: { IN: 'Không có vật tư đã nhập', OUT: 'Không có vật tư đã xuất' },
+  loading: 'Đang tải lịch sử nhập xuất',
+  loadFailed: 'Không xác nhận được lịch sử nhập xuất. Hãy kiểm tra kết nối.',
+  retry: 'Tra cứu lại',
+  cutOff: (count: number) =>
+    `Quá nhiều nên chỉ hiển thị ${count.toLocaleString('ko-KR')} dòng gần nhất. Hãy chọn thời gian ngắn hơn.`,
+  noWarehouse: 'Thiết bị này chưa được gán kho',
+  noWarehouseWhy: 'Để xem lịch sử nhập xuất, hãy nhờ quản trị viên gán kho cho thiết bị.',
+  terminalFailed: 'Không xác nhận được kho của thiết bị này. Hãy kiểm tra kết nối.',
+  columns: {
+    no: 'No',
+    time: 'Giờ',
+    item: 'Mặt hàng',
+    counterpart: { IN: 'Nơi gửi', OUT: 'Nơi đến' },
+    qty: 'Số lượng',
+    lot: 'LOT',
+    place: 'Vị trí',
+  },
+  counterpart: {
+    WAREHOUSE: 'Kho',
+    SUPPLIER: 'NCC',
+    PRODUCTION: 'Sản xuất',
+    PRODUCTION_RETURN: 'SX trả lại',
+    SHIPMENT: 'Giao hàng',
+    SUPPLIER_RETURN: 'Trả NCC',
+    DISPOSAL: 'Hủy bỏ',
+    ADJUSTMENT: 'Điều chỉnh',
+    DIRECT_REGISTRATION: 'Đăng ký',
+    OTHER: 'Khác',
+  },
+  cancelled: 'Đã hủy',
+  open: (item: string, at: string) => `Xem chi tiết ${item} ${at}`,
+  facts: {
+    item: 'Mặt hàng',
+    itemName: 'Tên hàng',
+    occurredAt: { IN: 'Nhập lúc', OUT: 'Xuất lúc' },
+    document: 'Số phiếu',
+    qty: 'Số lượng',
+    state: 'Trạng thái',
+  },
+  documents: (first: string, others: number) => `${first} và ${String(others)} phiếu`,
+  lotsLoading: 'Đang tải LOT',
+  lotsFailed: 'Không xác nhận được LOT. Hãy kiểm tra kết nối.',
+  noLot: '(Không có LOT)',
+};

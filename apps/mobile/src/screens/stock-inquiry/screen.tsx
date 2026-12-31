@@ -2,6 +2,7 @@ import { AlertBanner, Icon, IconButton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { memo, useCallback, useDeferredValue, useMemo, useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router';
 
 import { useBackStep } from '../../patterns/back-step';
 import { ListLoading } from '../../patterns/list-loading';
@@ -182,6 +183,7 @@ export const StockInquiryScreen = () => {
   useScreenTitle(t.title);
 
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const failureText = useLoadFailure();
   const warehouse = useTerminalWarehouse();
   const warehouseId = warehouse?.warehouseId ?? null;
@@ -409,10 +411,20 @@ export const StockInquiryScreen = () => {
                   )}
                 </label>
               </form>
-              <h2 className="stock-inquiry__title">
-                {t.items.legend}
-                {loaded ? <span className="stock-inquiry__count">{shown.length}</span> : null}
-              </h2>
+              <div className="stock-inquiry__title-row">
+                <h2 className="stock-inquiry__title">
+                  {t.items.legend}
+                  {loaded ? <span className="stock-inquiry__count">{shown.length}</span> : null}
+                </h2>
+                <Button
+                  variant="outlined"
+                  size="sm"
+                  leadingIcon={<Icon name="history" size={18} />}
+                  onClick={() => void navigate('/inout-history')}
+                >
+                  {messages.inoutHistory.title}
+                </Button>
+              </div>
             </StickyListHead>
             {missed?.typed === true ? (
               <AlertBanner variant="error" title={t.search.notFound(missed.code)} />

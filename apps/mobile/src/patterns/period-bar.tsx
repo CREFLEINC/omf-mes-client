@@ -2,32 +2,32 @@ import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 
-import { Button } from '../../patterns/button';
-import { ChoiceRow } from '../../patterns/choice-row';
-import { ConfirmDialog } from '../../patterns/confirm-dialog';
-import { DatePicker } from '../../patterns/date-picker';
-import { dayBefore, dayLabel, daysBetween, DayStepper } from '../../patterns/day-stepper';
-import { endAt, MAX_PERIOD_DAYS, startAt, type IssuePeriod } from './issue-period-range';
-import './issue-period.css';
+import { Button } from './button';
+import { ChoiceRow } from './choice-row';
+import { ConfirmDialog } from './confirm-dialog';
+import { DatePicker } from './date-picker';
+import { dayBefore, dayLabel, daysBetween, DayStepper } from './day-stepper';
+import { endAt, MAX_PERIOD_DAYS, startAt, type DayPeriod } from './day-period';
+import './period-bar.css';
 
-const t = messages.materialPicking.issueCancel.period;
+const t = messages.common.period;
 
 const PRESETS = {
   today: { from: 0, to: 0 },
   yesterday: { from: 1, to: 1 },
   week: { from: 6, to: 0 },
   month: { from: 29, to: 0 },
-} as const satisfies Record<string, IssuePeriod>;
+} as const satisfies Record<string, DayPeriod>;
 type Preset = keyof typeof PRESETS;
 const PRESET_KEYS = Object.keys(PRESETS) as Preset[];
 
-interface IssuePeriodBarProps {
+interface PeriodBarProps {
   today: string;
-  period: IssuePeriod;
-  onChange: (period: IssuePeriod) => void;
+  period: DayPeriod;
+  onChange: (period: DayPeriod) => void;
 }
 
-export const IssuePeriodBar = ({ today, period, onChange }: IssuePeriodBarProps) => {
+export const PeriodBar = ({ today, period, onChange }: PeriodBarProps) => {
   const [choosing, setChoosing] = useState(false);
   const singleDay = period.from === period.to;
   const label = singleDay
@@ -37,7 +37,7 @@ export const IssuePeriodBar = ({ today, period, onChange }: IssuePeriodBarProps)
     <Button
       variant="outlined"
       size="md"
-      className="issue-period__open"
+      className="period-bar__open"
       aria-label={t.open(label)}
       trailingIcon={<Icon name="expand_more" size={20} />}
       onClick={() => {
@@ -64,7 +64,7 @@ export const IssuePeriodBar = ({ today, period, onChange }: IssuePeriodBarProps)
         button
       )}
       {choosing ? (
-        <IssuePeriodDialog
+        <PeriodDialog
           today={today}
           period={period}
           onClose={() => {
@@ -80,16 +80,16 @@ export const IssuePeriodBar = ({ today, period, onChange }: IssuePeriodBarProps)
   );
 };
 
-const IssuePeriodDialog = ({
+const PeriodDialog = ({
   today,
   period,
   onClose,
   onSubmit,
 }: {
   today: string;
-  period: IssuePeriod;
+  period: DayPeriod;
   onClose: () => void;
-  onSubmit: (period: IssuePeriod) => void;
+  onSubmit: (period: DayPeriod) => void;
 }) => {
   const id = useId();
   const [draft, setDraft] = useState(period);
@@ -108,7 +108,7 @@ const IssuePeriodDialog = ({
         onSubmit(draft);
       }}
     >
-      <div className="issue-period">
+      <div className="period-bar">
         <ChoiceRow
           label={t.title}
           options={PRESET_KEYS.map((key) => ({ value: key, label: t.presets[key] }))}
@@ -117,7 +117,7 @@ const IssuePeriodDialog = ({
             setDraft(PRESETS[key]);
           }}
         />
-        <div className="issue-period__dates">
+        <div className="period-bar__dates">
           <label htmlFor={`${id}-from`}>{t.from}</label>
           <DatePicker
             id={`${id}-from`}
@@ -139,7 +139,7 @@ const IssuePeriodDialog = ({
             }}
           />
         </div>
-        <p className="picking-out__note">{t.limit(MAX_PERIOD_DAYS)}</p>
+        <p className="period-bar__note">{t.limit(MAX_PERIOD_DAYS)}</p>
       </div>
     </ConfirmDialog>
   );

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { endAt, startAt } from './issue-period-range';
+import { endAt, startAt } from './day-period';
 
-describe('출고 내역 기간', () => {
+describe('조회 기간', () => {
   it('시작일을 바꾸면 종료일이 앞서거나 31일을 넘지 않게 맞춘다', () => {
     expect(startAt({ from: 6, to: 0 }, 3)).toEqual({ from: 3, to: 0 });
     expect(startAt({ from: 9, to: 5 }, 2)).toEqual({ from: 2, to: 2 });

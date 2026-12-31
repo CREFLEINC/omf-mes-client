@@ -10,6 +10,7 @@ import { EquipmentFailureScreen } from '../screens/equipment-failure/screen';
 import { EquipmentInspectionScreen } from '../screens/equipment-inspection/screen';
 import { InboundReceiptScreen } from '../screens/inbound-receipt/screen';
 import { InboundVarianceScreen } from '../screens/inbound-variance/screen';
+import { InOutHistoryScreen } from '../screens/inout-history/screen';
 import { MaterialReturnScreen } from '../screens/material-return/screen';
 import { MaterialIssueScreen } from '../screens/material-picking/issue-screen';
 import { MaterialPickingScreen } from '../screens/material-picking/screen';
@@ -56,6 +57,7 @@ export const appRoutes: RouteObject[] = [
       { path: 'temporary-putaway', element: <TemporaryPutawayScreen /> },
       { path: 'putaway-history', element: <PutawayHistoryScreen /> },
       { path: 'recycle-entry', element: <RecycleEntryScreen /> },
+      { path: 'inout-history', element: <InOutHistoryScreen /> },
       { path: 'stock-inquiry', element: <StockInquiryScreen /> },
       { path: 'material-picking', element: <MaterialPickingScreen /> },
       { path: 'material-issue', element: <MaterialIssueScreen /> },

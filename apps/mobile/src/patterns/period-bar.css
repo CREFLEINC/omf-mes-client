@@ -1,32 +1,36 @@
-.issue-period__open.issue-period__open {
+.period-bar__open.period-bar__open {
   width: 100%;
   min-width: 0;
   background: var(--pda-field-surface);
 }
 
-.day-stepper > .issue-period__open {
+.day-stepper > .period-bar__open {
   flex: 1 1 0;
 }
 
-.issue-period {
+.period-bar {
   display: flex;
   flex-direction: column;
   gap: var(--space-3, 12px);
 }
 
-.issue-period .choice-row {
+.period-bar .choice-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.issue-period__dates {
+.period-bar__dates {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: var(--space-2, 8px) var(--space-3, 12px);
 }
 
-.issue-period__dates > label {
+.period-bar__dates > label {
   color: var(--on-surface-variant);
   font: var(--type-label-sm);
+}
+
+.period-bar__note {
+  margin: 0;
 }
