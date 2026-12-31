@@ -64,7 +64,6 @@ const ASK = 'WH-01 창고로 변경할까요?';
 
 interface Options {
   managesBoth?: boolean;
-  defectTo?: boolean;
   lotHeld?: boolean;
   noStock?: boolean;
   lifecycle?: 'WAITING' | 'VOIDED';
@@ -125,7 +124,7 @@ const routes = (options: Options = {}): StubRoute[] => [
             warehouseCode: 'WH-03',
             warehouseName: '불량창고',
             isActive: true,
-            isDefect: options.defectTo === true,
+            isDefect: true,
             ...(options.returnedTwoLots === true ? { warehouseTypeCode: 'MATERIAL' } : {}),
             ...(options.myWarehouseType === undefined
               ? {}
@@ -864,27 +863,6 @@ describe('재고 이동 화면', () => {
     });
   });
 
-  it.each([
-    [true, 'DEFECT_RETURN'],
-    [false, 'NORMAL'],
-  ])('불량창고로 보내면(%s) 불량 반출로 알리고 %s 유형으로 기록한다', async (defectTo, type) => {
-    const user = userEvent.setup();
-    const seen: Request[] = [];
-    mount({ seen, defectTo });
-    await screen.findByLabelText(SCAN);
-
-    scanInto(SCAN, LOT_NO);
-    await screen.findByLabelText(/이동 수량/);
-    await pickDestination(user);
-    expect(screen.queryByText('불량 반출로 기록됩니다') !== null).toBe(defectTo);
-    await user.click(screen.getByRole('button', { name: /^보내기/ }));
-
-    await waitFor(() => {
-      expect(seen).toHaveLength(1);
-    });
-    expect(((await seen[0]?.json()) as { transferTypeCode: string }).transferTypeCode).toBe(type);
-  });
-
   it('이어하던 이동에서 뒤로가기는 미완 목록으로 되돌린다', async () => {
     const user = userEvent.setup();
     mount({ unfinished: true });
@@ -937,11 +915,13 @@ describe('재고 이동 화면', () => {
     });
 
     const body = (await seen[0]?.json()) as {
+      transferTypeCode: string;
       fromWarehouseId: number;
       toWarehouseId: number;
       lines: { toLocationId: number; requestedQty: number }[];
     };
 
+    expect(body.transferTypeCode).toBe('NORMAL');
     expect(body.fromWarehouseId).toBe(1001);
     expect(body.toWarehouseId).toBe(1003);
     expect(body.lines[0]?.toLocationId).toBe(wholeIdOf(1003));

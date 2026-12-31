@@ -22,11 +22,6 @@ export const SHIP_LABEL = messages.stockTransfer.record.shipped;
 export const ARRIVE_LABEL = messages.stockTransfer.record.arrived;
 export const MOVE_LABEL = messages.stockTransfer.record.moved;
 
-export const NORMAL = 'NORMAL';
-export const DEFECT_RETURN = 'DEFECT_RETURN';
-
-export type TransferType = typeof NORMAL | typeof DEFECT_RETURN;
-
 export interface DraftLine {
   lotId: number;
   lotNo: string;
@@ -193,7 +188,6 @@ export const byDestinationOrder = (
   a.warehouseCode.localeCompare(b.warehouseCode);
 
 export const toShipDraft = (
-  type: TransferType,
   from: TransferEnd,
   to: TransferEnd,
   toLocationId: number,
@@ -203,7 +197,7 @@ export const toShipDraft = (
   toWarehouseName?: string,
 ): OutboxDraft => {
   const body: StockTransferCreate = {
-    transferTypeCode: type,
+    transferTypeCode: 'NORMAL',
     fromBusinessUnitId: from.businessUnitId,
     toBusinessUnitId: to.businessUnitId,
     fromWarehouseId: from.warehouseId,

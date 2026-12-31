@@ -311,17 +311,6 @@
   padding: var(--space-2, 8px) var(--space-3, 12px);
 }
 
-.stock-transfer__defect.stock-transfer__defect {
-  display: flex;
-  flex: 1 0 100%;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  color: var(--semantic-error-text);
-  font: var(--type-body-sm);
-  font-weight: 600;
-}
-
 .stock-transfer__go {
   display: flex;
   align-items: center;

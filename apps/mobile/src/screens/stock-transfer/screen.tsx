@@ -58,9 +58,7 @@ import { useSendTransfer } from './send';
 import { TransferSheet } from './transfer-sheet';
 import { qtyFieldId, TransferTally } from './transfer-tally';
 import {
-  DEFECT_RETURN,
   MOVE_LABEL,
-  NORMAL,
   ARRIVE_LABEL,
   SHIP_LABEL,
   byDestinationOrder,
@@ -472,7 +470,6 @@ export const StockTransferScreen = () => {
     return source === null || toWarehouse === undefined || shipLocation === null
       ? null
       : toShipDraft(
-          toWarehouse.isDefect ? DEFECT_RETURN : NORMAL,
           source,
           { warehouseId: toWarehouse.warehouseId, businessUnitId: toWarehouse.businessUnitId },
           shipLocation.locationId,
@@ -796,12 +793,6 @@ export const StockTransferScreen = () => {
               : toWarehouseOptions
           }
         />
-        {toWarehouse?.isDefect === true ? (
-          <p className="stock-transfer__defect">
-            <Icon name="report" size={18} />
-            {t.to.defect}
-          </p>
-        ) : null}
       </div>
       {inside ? (
         <section className="list-box" aria-label={t.inside.place}>

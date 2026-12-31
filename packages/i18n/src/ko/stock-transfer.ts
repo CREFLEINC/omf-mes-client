@@ -96,7 +96,6 @@ export const stockTransfer = {
     noShipLocationWhy: '창고에 적치 대기 위치가 등록되어 있는지 관리자에게 확인해 주세요.',
     sameWarehouse: '자재가 있는 창고로는 보낼 수 없습니다',
     sameWarehouseWhy: '도착 창고를 다시 선택해 주세요.',
-    defect: '불량 반출로 기록됩니다',
     wholeLotOnly: '다른 공장으로는 LOT 전량만 보낼 수 있습니다',
     wholeLotOnlyWhy: '이동 수량을 재고 수량과 같게 입력해 주세요.',
   },

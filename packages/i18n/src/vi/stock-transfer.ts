@@ -99,7 +99,6 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
     noShipLocationWhy: 'Hãy nhờ quản trị viên kiểm tra vị trí chờ xếp hàng của kho.',
     sameWarehouse: 'Vật tư đang ở sẵn kho này',
     sameWarehouseWhy: 'Hãy chọn lại kho đến.',
-    defect: 'Ghi nhận là xuất hàng lỗi',
     wholeLotOnly: 'Chỉ có thể chuyển toàn bộ LOT sang nhà máy khác',
     wholeLotOnlyWhy: 'Hãy nhập số lượng chuyển bằng số lượng tồn kho.',
   },
