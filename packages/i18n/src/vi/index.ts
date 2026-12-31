@@ -150,7 +150,6 @@ import { stockAdjust } from './stock-adjust';
 import { stockReinstatement } from './stock-reinstatement';
 import { stockStatus } from './stock-status';
 import { stockTransfer } from './stock-transfer';
-import { locationMove } from './location-move';
 import { stocktaking } from './stocktaking';
 import { supplierReturn } from './supplier-return';
 import { suspiciousMaterialHold } from './suspicious-material-hold';
@@ -361,7 +360,6 @@ export const vi: Translated<Messages> = {
   stockStatus,
   stocktaking,
   stockTransfer,
-  locationMove,
   supplierReturn,
   suspiciousMaterialHold,
   temporaryPutaway,

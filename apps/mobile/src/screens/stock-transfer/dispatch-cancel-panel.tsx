@@ -1,4 +1,4 @@
-import { AlertBanner, Icon, TextField } from '@crefle/web-ui';
+import { AlertBanner, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useRef, useState } from 'react';
 
@@ -7,7 +7,6 @@ import { useBackStep } from '../../patterns/back-step';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { Button } from '../../patterns/button';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
-import { EmptyList } from '../../patterns/empty-list';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
 import { useLoadFailure } from '../../patterns/load-failure';
@@ -31,13 +30,13 @@ import {
   useCancellableTransfers,
   type CancelDispatchVariables,
 } from './dispatch-cancel-queries';
+import { MoveList } from './move-list';
 import { useLotsById, useWarehouses, type UnfinishedTransfer } from './queries';
 import '../material-picking/screen.css';
 import './screen.css';
 import '../../patterns/list-box.css';
 
 const t = messages.stockTransfer.dispatchCancel;
-const moreItems = messages.materialPicking.orders.moreItems;
 
 const REASONS = ['lot', 'qty', 'warehouse', 'other'] as const;
 type Reason = (typeof REASONS)[number];
@@ -102,98 +101,41 @@ const SentList = ({
 }) => {
   const failureText = useLoadFailure();
   const warehouses = useWarehouses();
-  const list = sent.data ?? [];
-  const items = useItemLabels(list.flatMap((each) => each.lines.map((line) => line.itemId)));
+
+  if (sent.isPending) {
+    return (
+      <p className="stock-transfer__note" role="status">
+        {t.loading}
+      </p>
+    );
+  }
+  if (sent.isError) {
+    return <FailureBanner variant="error" title={failureText(sent.error, t.loadFailed)} />;
+  }
 
   return (
-    <section className="picking-out__section" aria-label={t.legend}>
-      <h2 className="picking-out__title">
-        {t.legend}
-        {list.length === 0 ? null : <span className="picking-out__count">{list.length}</span>}
-      </h2>
-      {sent.isPending ? (
-        <p className="stock-transfer__note" role="status">
-          {t.loading}
+    <>
+      <MoveList
+        title={t.legend}
+        none={t.none}
+        moves={sent.data}
+        whereOf={(transfer, at) =>
+          t.sentTo(
+            warehouses.data?.find((each) => each.warehouseId === transfer.toWarehouseId)
+              ?.warehouseCode ?? '',
+            at,
+          )
+        }
+        action={t.choose}
+        actionOf={t.chooseOf}
+        onChoose={onChoose}
+      />
+      {sent.data.length === 0 ? null : (
+        <p className="stock-transfer__limit">
+          <Words text={t.limit} />
         </p>
-      ) : null}
-      {sent.isError ? (
-        <FailureBanner variant="error" title={failureText(sent.error, t.loadFailed)} />
-      ) : null}
-      {sent.isSuccess && list.length === 0 ? <EmptyList text={t.none} /> : null}
-      {list.length === 0 ? null : (
-        <>
-          <div className="list-box">
-            <table className="pick-table" style={rowNumberStyle(list.length)}>
-              <colgroup>
-                <col className="pick-table__col-no" />
-                <col />
-                <col className="pick-table__col-to" />
-                <col className="pick-table__col-at" />
-                <col className="pick-table__col-go" />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th scope="col" className="pick-table__no">
-                    {t.columns.no}
-                  </th>
-                  <th scope="col">{t.columns.item}</th>
-                  <th scope="col">{t.columns.to}</th>
-                  <th scope="col">{t.columns.shippedAt}</th>
-                  <th scope="col" aria-hidden="true" />
-                </tr>
-              </thead>
-              <tbody>
-                {list.map((found, index) => {
-                  const { transfer, lines } = found;
-                  const itemIds = [...new Set(lines.map((line) => line.itemId))];
-                  const to = warehouses.data?.find(
-                    (each) => each.warehouseId === transfer.toWarehouseId,
-                  );
-
-                  return (
-                    <tr
-                      key={transfer.stockTransferId}
-                      className="pick-table__row-open"
-                      onClick={() => {
-                        onChoose(found);
-                      }}
-                    >
-                      <td className="pick-table__no">{index + 1}</td>
-                      <td className="pick-table__item scan-post__goods">
-                        <button
-                          type="button"
-                          className="pick-table__open"
-                          aria-label={t.choose(transfer.stockTransferNo)}
-                        >
-                          <span className="pick-table__lead">
-                            <span className="pick-table__code">
-                              {items.get(itemIds[0] ?? 0)?.itemCode ?? transfer.stockTransferNo}
-                            </span>
-                            {itemIds.length > 1 ? (
-                              <small>{moreItems(itemIds.length - 1)}</small>
-                            ) : null}
-                          </span>
-                        </button>
-                      </td>
-                      <td className="pick-table__to">{to?.warehouseCode}</td>
-                      <td className="pick-table__at">
-                        {plantShortDateTime(transfer.shippedAt ?? transfer.requestedAt)}
-                      </td>
-                      <td className="pick-table__go">
-                        <Icon name="chevron_right" size={20} />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          <p className="stock-transfer__limit">
-            <Words text={t.limits.received} />
-          </p>
-        </>
       )}
-    </section>
+    </>
   );
 };
 
@@ -358,6 +300,7 @@ const DispatchCancelDetail = ({
                       text={itemLabels.get(item.itemId)?.itemName ?? ''}
                       min={9}
                       lines={1}
+                      whole
                     />
                   </span>
                 </th>

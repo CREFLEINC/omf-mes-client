@@ -22,11 +22,6 @@ export const SHIP_LABEL = messages.stockTransfer.record.shipped;
 export const ARRIVE_LABEL = messages.stockTransfer.record.arrived;
 export const MOVE_LABEL = messages.stockTransfer.record.moved;
 
-export const NORMAL = 'NORMAL';
-export const DEFECT_RETURN = 'DEFECT_RETURN';
-
-export type TransferType = typeof NORMAL | typeof DEFECT_RETURN;
-
 export interface DraftLine {
   lotId: number;
   lotNo: string;
@@ -157,18 +152,6 @@ export const moveProblemOf = (
   return same === -1 ? null : { kind: 'samePlace', at: lines.indexOf(entered[same] as DraftLine) };
 };
 
-export type MoveBlock = 'other' | 'unassigned' | 'unknown';
-
-export const moveBlockOf = (
-  myWarehouseId: number | null | undefined,
-  sourceWarehouseId: number | null,
-): MoveBlock | null => {
-  if (myWarehouseId === undefined) return 'unknown';
-  if (myWarehouseId === null) return 'unassigned';
-
-  return sourceWarehouseId !== null && sourceWarehouseId !== myWarehouseId ? 'other' : null;
-};
-
 export const canMove = (
   lines: DraftLine[],
   toLocationId: number | null,
@@ -205,7 +188,6 @@ export const byDestinationOrder = (
   a.warehouseCode.localeCompare(b.warehouseCode);
 
 export const toShipDraft = (
-  type: TransferType,
   from: TransferEnd,
   to: TransferEnd,
   toLocationId: number,
@@ -215,7 +197,7 @@ export const toShipDraft = (
   toWarehouseName?: string,
 ): OutboxDraft => {
   const body: StockTransferCreate = {
-    transferTypeCode: type,
+    transferTypeCode: 'NORMAL',
     fromBusinessUnitId: from.businessUnitId,
     toBusinessUnitId: to.businessUnitId,
     fromWarehouseId: from.warehouseId,

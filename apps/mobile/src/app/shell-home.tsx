@@ -8,7 +8,8 @@ import { useOutbox } from '../patterns/outbox';
 import { useResumableTasks } from '../patterns/task-draft';
 import { useTerminalWarehouse } from '../patterns/terminal-warehouse';
 import { useExpectedInboundCount } from './expected-inbound-count';
-import { INBOUND_RECEIPT, visibleScreens, type HomeScreen } from './home-menu';
+import { INBOUND_RECEIPT, MATERIAL_ISSUE, visibleScreens, type HomeScreen } from './home-menu';
+import { useWaitingIssueCount } from './waiting-issue-count';
 import { countOf, useWorkCounts } from './work-counts';
 import './shell-home.css';
 
@@ -50,6 +51,15 @@ export const ShellHome = () => {
   const expectedInbound = useExpectedInboundCount(
     screens.some((screen) => screen.to === INBOUND_RECEIPT),
   );
+
+  const waitingIssues = useWaitingIssueCount(
+    screens.some((screen) => screen.to === MATERIAL_ISSUE),
+  );
+  const countAt = (screen: HomeScreen): number | undefined => {
+    if (screen.to === INBOUND_RECEIPT) return expectedInbound;
+    if (screen.to === MATERIAL_ISSUE) return waitingIssues;
+    return countOf(screen, counts, warehouse?.typeCode);
+  };
 
   return (
     <nav aria-label={t.label} className="shell-home">
@@ -121,11 +131,7 @@ export const ShellHome = () => {
               to={screen.to}
               label={screen.label}
               icon={screen.icon}
-              count={
-                screen.to === INBOUND_RECEIPT
-                  ? expectedInbound
-                  : countOf(screen, counts, warehouse?.typeCode)
-              }
+              count={countAt(screen)}
             />
           </li>
         ))}

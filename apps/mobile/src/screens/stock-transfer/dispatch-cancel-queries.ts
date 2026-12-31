@@ -8,18 +8,19 @@ import { withLines, type UnfinishedTransfer } from './queries';
 
 const LIST_SIZE = 100;
 
-const cancellableKeys = {
+export const cancellableKeys = {
   all: ['stock-transfer-cancellable'] as const,
-  sentFrom: (warehouseId: number) => ['stock-transfer-cancellable', warehouseId] as const,
+  sentFrom: (warehouseId: number | null) => ['stock-transfer-cancellable', warehouseId] as const,
 };
 
 export const useCancellableTransfers = (
-  warehouseId: number,
+  warehouseId: number | null,
 ): UseQueryResult<UnfinishedTransfer[]> => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: cancellableKeys.sentFrom(warehouseId),
+    enabled: warehouseId !== null,
     staleTime: 0,
     refetchOnMount: 'always',
     queryFn: async ({ signal }) => {
@@ -29,7 +30,7 @@ export const useCancellableTransfers = (
             params: {
               query: {
                 dispatchCancelableOnly: true,
-                fromWarehouseId: warehouseId,
+                ...(warehouseId === null ? {} : { fromWarehouseId: warehouseId }),
                 page,
                 size: LIST_SIZE,
                 withLines: true,

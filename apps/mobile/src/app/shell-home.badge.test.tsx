@@ -36,6 +36,7 @@ const COUNTS: TerminalWorkCounts = {
 interface Setup {
   counts?: TerminalWorkCounts | 'fail' | (() => TerminalWorkCounts);
   signedIn?: boolean;
+  waitingIssues?: number;
   warehouseName?: string | null;
   warehouse?: { code: string; typeCode: string };
 }
@@ -107,6 +108,16 @@ const setup = (options: Setup = {}) => {
         page: { page: 1, size: 200, total: 2 },
       });
     }
+    if (pathname === '/logistics/picking-orders') {
+      const total = options.waitingIssues ?? 0;
+      return jsonResponse({
+        items: Array.from({ length: total }, (_, index) => ({
+          pickingOrderId: index + 1,
+          sourceDocumentTypeCode: 'MATERIAL_ISSUE_REQUEST',
+        })),
+        page: { page: 1, size: 100, total },
+      });
+    }
     throw new Error(`스텁에 없는 요청입니다: ${request.method} ${request.url}`);
   };
 
@@ -160,6 +171,16 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
       screen.getByRole('link', { name: t.workCount.label(messages.putaway.title, 2) }),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: messages.physicalCount.title })).toBeInTheDocument();
+  });
+
+  it('피킹하고 아직 출고하지 않은 요청 수가 자재 출고 줄에 선다', async () => {
+    setup({ waitingIssues: 2 });
+
+    expect(
+      await screen.findByRole('link', {
+        name: t.workCount.label(messages.materialPicking.issueScreen.title, 2),
+      }),
+    ).toBeInTheDocument();
   });
 
   it('US3-2 12건이면 「9+」로 보이고 접근 이름은 12건이다', async () => {
@@ -331,36 +352,6 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
         name: t.workCount.label(messages.stockTransfer.title, 2),
       }),
     ).toBeInTheDocument();
-  });
-
-  it('창고가 지정되지 않은 기기에는 위치 이동이 목록에 없다', async () => {
-    token.value = tokenFor(9001);
-    const { paths } = setup();
-
-    await screen.findByRole('link', { name: new RegExp(messages.materialPicking.title) });
-    await waitFor(() => {
-      expect(paths).toContain('/mdm/terminals/9001');
-    });
-    await waitFor(() => {
-      expect(
-        screen.queryByRole('link', { name: new RegExp(messages.locationMove.title) }),
-      ).toBeNull();
-    });
-    expect(
-      screen.getByRole('link', { name: new RegExp(messages.stockTransfer.title) }),
-    ).toBeInTheDocument();
-  });
-
-  it('창고가 지정된 기기에는 위치 이동이 목록에 있다', async () => {
-    token.value = tokenFor(9001);
-    setup({
-      warehouseName: '합성 자재창고 A',
-      warehouse: { code: 'S110', typeCode: 'MATERIAL' },
-    });
-
-    expect(
-      await screen.findByRole('link', { name: new RegExp(messages.locationMove.title) }),
-    ).toHaveAttribute('href', '/location-move');
   });
 
   it('홈 본문에는 창고 줄을 두지 않는다(창고는 앱바에만)', async () => {

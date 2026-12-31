@@ -24,10 +24,10 @@ export interface HomeScreen {
   parent?: string;
   onlyAtWarehouseTypes?: readonly string[];
   warehouseTypes?: readonly string[];
-  needsWarehouse?: boolean;
 }
 
 export const INBOUND_RECEIPT = '/inbound-receipt';
+export const MATERIAL_ISSUE = '/material-issue';
 
 export const homeScreens: HomeScreen[] = [
   {
@@ -84,7 +84,7 @@ export const homeScreens: HomeScreen[] = [
     description: t.screens.materialPicking,
   },
   {
-    to: '/material-issue',
+    to: MATERIAL_ISSUE,
     warehouseTypes: [MATERIAL_WAREHOUSE],
     label: messages.materialPicking.issueScreen.title,
     icon: 'outbox',
@@ -112,13 +112,6 @@ export const homeScreens: HomeScreen[] = [
     label: messages.stockTransfer.title,
     icon: 'swap_horiz',
     description: t.screens.stockTransfer,
-  },
-  {
-    to: '/location-move',
-    label: messages.locationMove.title,
-    icon: 'move_location',
-    description: t.screens.locationMove,
-    needsWarehouse: true,
   },
   {
     to: '/stock-inquiry',
@@ -229,8 +222,4 @@ const isForType = (screen: HomeScreen, typeCode: string | undefined): boolean =>
 };
 
 export const visibleScreens = (warehouse: { typeCode?: string } | null | undefined): HomeScreen[] =>
-  homeScreens.filter(
-    (screen) =>
-      (screen.needsWarehouse !== true || warehouse !== null) &&
-      isForType(screen, warehouse?.typeCode),
-  );
+  homeScreens.filter((screen) => isForType(screen, warehouse?.typeCode));

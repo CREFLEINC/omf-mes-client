@@ -1,8 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  DEFECT_RETURN,
-  NORMAL,
   byDestinationOrder,
   arrivalGapsOf,
   arrivalInspectionCountOf,
@@ -13,7 +11,6 @@ import {
   isInterPlant,
   partLotLines,
   canMove,
-  moveBlockOf,
   canShip,
   heldLines,
   isSameWarehouse,
@@ -53,7 +50,7 @@ const to = { warehouseId: 1003, businessUnitId: 1001 };
 const transfer = (): StockTransfer => ({
   stockTransferId: 7001,
   stockTransferNo: 'ST-2026-000001',
-  transferTypeCode: NORMAL,
+  transferTypeCode: 'NORMAL',
   fromBusinessUnitId: 1001,
   toBusinessUnitId: 1001,
   fromWarehouseId: 1001,
@@ -346,7 +343,6 @@ describe('출발 쪽 사업장', () => {
   it('도착 사업장과 다른 값이 그대로 실린다', () => {
     const now = new Date('2026-09-07T09:12:00+09:00');
     const draft = toShipDraft(
-      NORMAL,
       { warehouseId: 1001, businessUnitId: 1001 },
       { warehouseId: 1003, businessUnitId: 2002 },
       3005,
@@ -384,7 +380,6 @@ describe('보낼 것', () => {
 
   it('적은 줄만 싣는다', () => {
     const draft = toShipDraft(
-      NORMAL,
       from,
       to,
       3005,
@@ -400,7 +395,6 @@ describe('보낼 것', () => {
 
   it('어느 LOT 을 어디로 보낸 기록인지 한 줄로 싣는다', () => {
     const draft = toShipDraft(
-      NORMAL,
       from,
       to,
       3005,
@@ -414,31 +408,23 @@ describe('보낼 것', () => {
   });
 
   it('도착 위치를 라인마다 싣는다', () => {
-    const draft = toShipDraft(NORMAL, from, to, 3005, [line({ qty: '80' })], now, '100028');
+    const draft = toShipDraft(from, to, 3005, [line({ qty: '80' })], now, '100028');
     const body = draft.body as { lines: { toLocationId: number }[] };
 
     expect(body.lines[0]?.toLocationId).toBe(3005);
   });
 
   it('사업장 식별자를 창고에서 가져와 싣는다', () => {
-    const draft = toShipDraft(NORMAL, from, to, 3005, [line({ qty: '80' })], now, '100028');
+    const draft = toShipDraft(from, to, 3005, [line({ qty: '80' })], now, '100028');
     const body = draft.body as { fromBusinessUnitId: number; toBusinessUnitId: number };
 
     expect(body.fromBusinessUnitId).toBe(1001);
     expect(body.toBusinessUnitId).toBe(1001);
   });
 
-  it('불량 반출도 같은 경로로 보낸다', () => {
-    const draft = toShipDraft(DEFECT_RETURN, from, to, 3005, [line({ qty: '80' })], now, '100028');
-    const body = draft.body as { transferTypeCode: string };
-
-    expect(body.transferTypeCode).toBe('DEFECT_RETURN');
-    expect(draft.path).toBe('/logistics/stock-transfers');
-  });
-
   it('업무일자는 공장 날짜로 싣는다', () => {
     const night = new Date('2026-12-12T18:30:00Z');
-    const draft = toShipDraft(NORMAL, from, to, 3005, [line({ qty: '80' })], night, '100028');
+    const draft = toShipDraft(from, to, 3005, [line({ qty: '80' })], night, '100028');
     const body = draft.body as { businessDate: string };
 
     expect(body.businessDate).toBe('2026-12-13');
@@ -537,28 +523,6 @@ describe('도착 창고 차례', () => {
       .map((each) => each.warehouseCode);
 
     expect(codes).toEqual(['100667', 'S210', 'S540', 'WH21', 'OH100073', 'OH10076']);
-  });
-});
-
-describe('위치 이동을 막는 까닭', () => {
-  it('자재가 이 PDA 의 창고에 있으면 막지 않는다', () => {
-    expect(moveBlockOf(1003, 1003)).toBeNull();
-  });
-
-  it('자재가 다른 창고에 있으면 막는다', () => {
-    expect(moveBlockOf(1001, 1003)).toBe('other');
-  });
-
-  it('이 PDA 에 창고가 지정되어 있지 않으면 막는다', () => {
-    expect(moveBlockOf(null, 1003)).toBe('unassigned');
-  });
-
-  it('이 PDA 의 창고를 아직 모르면 막는다', () => {
-    expect(moveBlockOf(undefined, 1003)).toBe('unknown');
-  });
-
-  it('스캔한 자재가 없으면 다른 창고라고 하지 않는다', () => {
-    expect(moveBlockOf(1001, null)).toBeNull();
   });
 });
 
