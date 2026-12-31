@@ -397,7 +397,7 @@ describe('출고 취소', () => {
     const cartName = messages.materialPicking.cart.name(2);
 
     expect(await screen.findByText(cartName)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: t.reasons.qty }));
+    await user.click(screen.getByRole('button', { name: t.reasons.resend }));
     await submit(user);
 
     await screen.findByText(t.done);
@@ -411,6 +411,26 @@ describe('출고 취소', () => {
       await screen.findByRole('region', { name: messages.materialPicking.bags.legend }),
     ).toHaveTextContent(cartName);
   });
+
+  it.each(['qty', 'item', 'request'] as const)(
+    '피킹이 잘못된 대차 출고를 취소하면 피킹을 고치러 간다 %s',
+    async (reason) => {
+      const user = userEvent.setup();
+      mount({ bundled: true, onCart: true });
+      await openIssue(user);
+      await screen.findByText(messages.materialPicking.cart.name(2));
+      await user.click(screen.getByRole('button', { name: t.reasons[reason] }));
+      await submit(user);
+
+      await screen.findByText(t.done);
+      expect(screen.getByText(t.effects.fixCart)).toBeInTheDocument();
+      expect(screen.queryByText(t.effects.keepCart)).toBeNull();
+      expect(screen.queryByRole('button', { name: t.reissue })).toBeNull();
+
+      await user.click(screen.getByRole('button', { name: t.fixPick }));
+      expect(await screen.findByRole('button', { name: /ABC-123 / })).toBeInTheDocument();
+    },
+  );
 
   it('요청이 끝난 대차 출고를 취소하면 자재를 되돌려 놓고 대차 라벨을 버리게 한다', async () => {
     const user = userEvent.setup();

@@ -55,7 +55,9 @@ const moreItems = messages.materialPicking.orders.moreItems;
 const workOrderColumn = messages.productionIssue.list.columns.workOrder;
 
 const REASONS = ['qty', 'item', 'request', 'other'] as const;
-type Reason = (typeof REASONS)[number];
+type Reason = (typeof REASONS)[number] | 'resend';
+const CART_REASONS: readonly Reason[] = ['resend', ...REASONS];
+const PICK_FAULTS: readonly (Reason | null)[] = ['qty', 'item', 'request'];
 const WHOLE_LOT_REASONS: readonly Reason[] = REASONS.filter((reason) => reason !== 'qty');
 
 const destinationOf = (issue: GoodsIssue): string =>
@@ -467,8 +469,11 @@ const IssueCancelDetail = ({
   };
 
   const keepsCart = cart !== null && cancel.data?.repickable !== false;
+  const fixesPick = PICK_FAULTS.includes(reason);
   const afterEffects = keepsCart
-    ? [t.effects.keepCart, t.effects.keepCartLabel]
+    ? fixesPick
+      ? [t.effects.fixCart, t.effects.reprintCartLabel]
+      : [t.effects.keepCart, t.effects.keepCartLabel]
     : [
         t.effects.putBack,
         ...(cart !== null
@@ -511,10 +516,10 @@ const IssueCancelDetail = ({
             size="2xl"
             className="picking-out__wide"
             onClick={() => {
-              (keepsCart ? onReissue : onRepick)(pickingOrderId);
+              (keepsCart && !fixesPick ? onReissue : onRepick)(pickingOrderId);
             }}
           >
-            {keepsCart ? t.reissue : t.repick}
+            {!keepsCart ? t.repick : fixesPick ? t.fixPick : t.reissue}
           </Button>
         ) : null}
         <Button variant="outlined" size="xl" className="picking-out__wide" onClick={onClose}>
@@ -605,20 +610,22 @@ const IssueCancelDetail = ({
           <section className="picking-out__section">
             <h2 className="picking-out__title">{t.reasonLegend}</h2>
             <div className="issue-cancel__reasons" role="group" aria-label={t.reasonLegend}>
-              {(wholeLot ? WHOLE_LOT_REASONS : REASONS).map((each) => (
-                <button
-                  key={each}
-                  type="button"
-                  className="issue-cancel__reason"
-                  aria-pressed={reason === each}
-                  disabled={busy || settled}
-                  onClick={() => {
-                    setReason(each);
-                  }}
-                >
-                  {t.reasons[each]}
-                </button>
-              ))}
+              {(cart !== null ? CART_REASONS : wholeLot ? WHOLE_LOT_REASONS : REASONS).map(
+                (each) => (
+                  <button
+                    key={each}
+                    type="button"
+                    className="issue-cancel__reason"
+                    aria-pressed={reason === each}
+                    disabled={busy || settled}
+                    onClick={() => {
+                      setReason(each);
+                    }}
+                  >
+                    {t.reasons[each]}
+                  </button>
+                ),
+              )}
             </div>
             {reason === 'other' ? (
               <TextField
