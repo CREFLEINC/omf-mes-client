@@ -350,12 +350,8 @@
   box-shadow: inset 6px 0 0 var(--semantic-success);
 }
 
-.pick-table tr[data-current='true'] > td {
-  background: var(--semantic-info-container);
-}
-
 .pick-table tr[data-current='true'] > td:first-child {
-  box-shadow: inset 6px 0 0 var(--semantic-info);
+  box-shadow: inset 4px 0 0 var(--semantic-info);
 }
 
 .pick-table tr[data-held='true'] > td {
@@ -847,8 +843,7 @@
   line-height: 16px;
 }
 
-.pick-table--items tr[data-current='true'] > td:first-child,
-.pick-table--items tr[data-done='true'] > td:first-child {
+.pick-table--items tr[data-done='true']:not([data-current='true']) > td:first-child {
   box-shadow: none;
 }
 
@@ -1251,7 +1246,7 @@
   white-space: normal;
 }
 
-.pick-table--items tr[data-picking='true']:not([data-current='true']) > td {
+.pick-table--items tr[data-picking='true'] > td {
   background: var(--semantic-warning-container);
 }
 
