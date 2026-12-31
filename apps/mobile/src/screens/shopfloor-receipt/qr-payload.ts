@@ -1,3 +1,5 @@
+import { cartIdOfLabel } from '../../patterns/picking-cart';
+
 const KIND_BY_PREFIX = { 'OMF-GIL': 'issueLine', 'OMF-GIB': 'issueBundle' } as const;
 const SEPARATOR = '|';
 
@@ -8,6 +10,7 @@ export type ScannedCode =
       goodsIssueNo: string;
       lineNo: number | null;
     }
+  | { kind: 'cart'; pickingCartId: number }
   | { kind: 'issueNo'; goodsIssueNo: string };
 
 const toPositiveInt = (value: string | undefined): number | null => {
@@ -20,6 +23,9 @@ const toPositiveInt = (value: string | undefined): number | null => {
 
 export const parseScannedCode = (raw: string): ScannedCode => {
   const trimmed = raw.trim();
+
+  const pickingCartId = cartIdOfLabel(trimmed);
+  if (pickingCartId !== null) return { kind: 'cart', pickingCartId };
 
   const [prefix, lineId, issueNo, lineNo] = trimmed.split(SEPARATOR);
 

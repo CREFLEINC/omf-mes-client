@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Bag } from './bags';
-import { cartLoadsOf, cartPartsOf, cartsFilledBy, overloadedCartsOf } from './cart';
+import { openBagsOf } from './bags';
+import { cartLoadsOf, cartPartsOf, cartsFilledBy, isOutOfStock, issueCartsOf } from './cart';
 import { itemRowsOf } from './item-rows';
 import type { PickTarget, PickingLine } from './picking';
 
@@ -29,6 +29,38 @@ const line = (overrides: Partial<PickingLine>): PickingLine =>
     ...overrides,
   }) as PickingLine;
 
+const pickedOn = (
+  pickingCartId: number,
+  qty: number,
+  cart: Record<string, unknown> = {},
+  lotId = pickingCartId,
+) =>
+  line({
+    pickingLineId: lotId,
+    pickedQty: qty,
+    pickedLots: [
+      {
+        lotId,
+        lotNo: `L${String(lotId)}`,
+        qty,
+        issuedQty: 0,
+        splitFromLot: null,
+        locationId: 21,
+        cart: {
+          pickingCartId,
+          cartNo: pickingCartId,
+          qty,
+          cartLoadQty: 24,
+          closed: false,
+          printable: true,
+          labelPrinted: false,
+          ...cart,
+        },
+      },
+    ] as unknown as PickingLine['pickedLots'],
+  });
+const open = { printable: false };
+
 const cartsOf = (
   item: Partial<PickTarget>,
   lines: PickingLine[] = [],
@@ -40,7 +72,6 @@ const cartsOf = (
       queuedTotal === null ? [] : [{ pickingLineId: -31, pickedQty: queuedTotal }],
     ),
     lines,
-    new Map(lines.map((each) => [each.pickingLineId, each.issuedQty ?? 0])),
   );
 
 describe('cartLoadsOf', () => {
@@ -48,42 +79,53 @@ describe('cartLoadsOf', () => {
     expect(cartsOf({ cartLoadQty: null })).toEqual([]);
   });
 
-  it('두 대를 출고한 뒤에는 3번째 대차를 빈 채로 시작한다', () => {
-    expect(cartsOf({ pickedQty: 48 }, [line({ pickedQty: 48, issuedQty: 48 })])).toMatchObject([
+  it('두 대를 채운 뒤에는 3번째 대차를 빈 채로 시작한다', () => {
+    expect(cartsOf({ pickedQty: 48 }, [pickedOn(1, 24), pickedOn(2, 24)])).toMatchObject([
       { loaded: 0, capacity: 24, room: 24, order: { number: 3, total: 14 }, remainingCarts: 12 },
     ]);
   });
 
-  it('여러 LOT에서 실은 수량을 합쳐 남은 자리를 센다', () => {
+  it('채우는 중인 대차는 서버가 알려 준 수량으로 남은 자리를 센다', () => {
     const lines = [
-      line({ pickingLineId: 1, pickedQty: 30, issuedQty: 24 }),
-      line({ pickingLineId: 2, lotId: 5, pickedQty: 10 }),
+      pickedOn(1, 24),
+      pickedOn(2, 6, { ...open, qty: 16 }),
+      pickedOn(2, 10, { ...open, qty: 16 }, 9),
     ];
-    expect(cartsOf({ pickedQty: 40 }, lines)).toMatchObject([{ loaded: 16, room: 8 }]);
-  });
-
-  it('한 대분을 다 채우면 출고하기 전에도 다음 대차를 빈 채로 시작한다', () => {
-    expect(cartsOf({ pickedQty: 24 }, [line({ pickedQty: 24 })])).toMatchObject([
-      { loaded: 0, capacity: 24, room: 24, order: { number: 2, total: 14 } },
+    expect(cartsOf({ pickedQty: 40 }, lines)).toMatchObject([
+      { loaded: 16, room: 8, order: { number: 2, total: 14 }, open: { pickingCartId: 2 } },
     ]);
   });
 
-  it('전송 대기 피킹도 실은 수량에 넣는다', () => {
-    expect(cartsOf({ pickedQty: 0 }, [], 10)).toMatchObject([{ loaded: 10, room: 14 }]);
+  it('덜 찬 채 마감한 대차가 있으면 다음 대차를 빈 채로 시작한다', () => {
+    expect(cartsOf({ pickedQty: 10 }, [pickedOn(1, 10, { closed: true })])).toMatchObject([
+      { loaded: 0, room: 24, order: { number: 2, total: 15 }, open: null },
+    ]);
+  });
+
+  it('전송 대기 피킹도 실은 수량에 넣고, 보내기 전에는 마감할 대차로 보지 않는다', () => {
+    expect(cartsOf({ pickedQty: 10 }, [pickedOn(1, 10, open)], 30)).toMatchObject([
+      { loaded: 6, room: 18, order: { number: 2 }, open: null },
+    ]);
   });
 
   it('마지막 대차는 요청에 남은 수량까지만 싣는다', () => {
-    expect(
-      cartsOf({ plannedQty: 42, pickedQty: 24 }, [line({ pickedQty: 24, issuedQty: 24 })]),
-    ).toMatchObject([
+    expect(cartsOf({ plannedQty: 42, pickedQty: 24 }, [pickedOn(1, 24)])).toMatchObject([
       { capacity: 18, room: 18, order: { number: 2, total: 2 }, remainingCarts: 1 },
     ]);
   });
+});
 
-  it('한 대분이 안 되게 출고한 적이 있으면 몇 번째인지 세지 않는다', () => {
-    expect(cartsOf({ pickedQty: 30 }, [line({ pickedQty: 30, issuedQty: 30 })])).toMatchObject([
-      { order: null, room: 24 },
-    ]);
+describe('isOutOfStock', () => {
+  it.each([
+    ['재고가 없고 덜 찼다', { pickedQty: 10, noStockQty: 326 }, true],
+    ['재고가 남았다', { pickedQty: 10, noStockQty: 300 }, false],
+    ['요청을 다 채웠다', { plannedQty: 10, pickedQty: 10 }, false],
+  ])('%s', (_, item, expected) => {
+    expect(isOutOfStock(cartsOf(item, [pickedOn(1, 10, open)])[0]!)).toBe(expected);
+  });
+
+  it('실은 자재가 없으면 마감할 대차가 없다', () => {
+    expect(isOutOfStock(cartsOf({ noStockQty: 336 })[0]!)).toBe(false);
   });
 });
 
@@ -95,7 +137,7 @@ describe('cartsFilledBy', () => {
     [{ pickedQty: 10 }, 40, 2],
     [{ plannedQty: 42, pickedQty: 0 }, 42, 2],
   ])('%o 에서 %i 를 더 피킹하면 %i 대를 채운다', (item, qty, filled) => {
-    const [cart] = cartsOf(item, [line({ pickedQty: item.pickedQty })]);
+    const [cart] = cartsOf(item, item.pickedQty === 0 ? [] : [pickedOn(1, item.pickedQty, open)]);
     expect(cartsFilledBy(cart!, qty)).toBe(filled);
   });
 });
@@ -111,12 +153,26 @@ describe('cartPartsOf', () => {
   });
 });
 
-describe('overloadedCartsOf', () => {
-  const carts = cartsOf({ pickedQty: 48 }, [line({ pickedQty: 48 })]);
+describe('issueCartsOf', () => {
+  it('같은 대차의 자재를 묶어 대차 번호 순서로 늘어놓고, 대차에 없는 자재는 뺀다', () => {
+    const lines = [
+      pickedOn(2, 18, { qty: 18 }, 4),
+      pickedOn(1, 11, { qty: 18 }, 5),
+      pickedOn(1, 7, { qty: 18 }, 6),
+      pickedOn(3, 5, { cartNo: 9 }),
+    ];
+    lines[3]!.pickedLots![0]!.cart = null;
 
-  it('스캔한 소포장이 한 대분을 넘는 품목만 고른다', () => {
-    const bag = (qty: number) => ({ line: line({}), qty }) as Bag;
-    expect(overloadedCartsOf(carts, [bag(12), bag(12)])).toEqual([]);
-    expect(overloadedCartsOf(carts, [bag(12), bag(24)])).toMatchObject([{ qty: 36 }]);
+    expect(
+      issueCartsOf(openBagsOf(lines)).map(({ id, number, qty, bags }) => ({
+        id,
+        number,
+        qty,
+        lots: bags.map((bag) => bag.lot.lotId),
+      })),
+    ).toEqual([
+      { id: 1, number: 1, qty: 18, lots: [5, 6] },
+      { id: 2, number: 2, qty: 18, lots: [4] },
+    ]);
   });
 });

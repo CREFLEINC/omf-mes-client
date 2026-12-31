@@ -3,6 +3,7 @@ import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-q
 import { useEffect } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { readCart, type PickingCart } from '../../patterns/picking-cart';
 import { runRequest } from '../../patterns/request';
 import type { LotPlace } from './item-level';
 import {
@@ -85,6 +86,12 @@ export const useFindWaitingOrders = () => {
 
     return rows.filter(isMaterialIssue);
   };
+};
+
+export const useFindCart = () => {
+  const { client } = useApiClient();
+
+  return (pickingCartId: number): Promise<PickingCart> => readCart(client, pickingCartId);
 };
 
 export interface PickingOrderDetail {

@@ -2,6 +2,7 @@ import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query
 
 import { useApiClient } from '../../patterns/api-context';
 import { findLot } from '../../patterns/lots';
+import { readCart } from '../../patterns/picking-cart';
 import { runRequest } from '../../patterns/request';
 import { parseScannedCode } from './qr-payload';
 import {
@@ -78,6 +79,7 @@ export type IssueLookup =
   | { kind: 'issue'; found: ScannedIssue; scannedLotId: number | null }
   | { kind: 'noneForLot'; lotNo: string; lotId: number }
   | { kind: 'pick'; lotNo: string; candidates: IssueCandidate[] }
+  | { kind: 'cartNotIssued'; cartNo: number }
   | { kind: 'notFound' };
 
 const findByLot = async (
@@ -121,6 +123,13 @@ const lookupIssue = async (
   signal?: AbortSignal,
 ): Promise<IssueLookup> => {
   const scanned = parseScannedCode(code);
+  let cartIssueNo: string | null = null;
+
+  if (scanned.kind === 'cart') {
+    const cart = await readCart(client, scanned.pickingCartId, signal);
+    if (cart.goodsIssueNo === null) return { kind: 'cartNotIssued', cartNo: cart.cartNo };
+    cartIssueNo = cart.goodsIssueNo;
+  }
 
   if (scanned.kind === 'issueNo' && scanned.goodsIssueNo !== '') {
     const lot = await findLot(client, scanned.goodsIssueNo);
@@ -163,15 +172,16 @@ const lookupIssue = async (
     }
   }
 
+  const issueNo = cartIssueNo ?? (scanned.kind === 'issueNo' ? scanned.goodsIssueNo : '');
   const issue =
-    scanned.kind !== 'issueNo'
+    scanned.kind === 'issueLine' || scanned.kind === 'issueBundle'
       ? ((await findByLineId(client, scanned.goodsIssueLineId, signal)) ??
         (scanned.goodsIssueNo === ''
           ? undefined
           : await findByIssueNo(client, scanned.goodsIssueNo, signal)))
-      : scanned.goodsIssueNo === ''
+      : issueNo === ''
         ? undefined
-        : await findByIssueNo(client, scanned.goodsIssueNo, signal);
+        : await findByIssueNo(client, issueNo, signal);
 
   if (issue === undefined) {
     return { kind: 'notFound' };

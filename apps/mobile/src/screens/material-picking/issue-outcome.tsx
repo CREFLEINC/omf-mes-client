@@ -23,7 +23,7 @@ export type IssueOutcome =
       bundleLabels: number;
       splits: SplitLabel[];
     }
-  | { kind: 'rejected'; errors: string[] };
+  | { kind: 'rejected'; sent: string | null; errors: string[] };
 
 export const IssueOutcomeView = ({
   outcome,
@@ -56,7 +56,7 @@ export const IssueOutcomeView = ({
               {t.sent.bundleLabels(outcome.bundleLabels)}
             </strong>
           )}
-          {outcome.bundleLabels > 0 || splits.length === 0 ? null : (
+          {splits.length === 0 ? null : (
             <div className="picking-out__split" role="group" aria-label={splitLegend}>
               <strong>{t.sent.splitHead(splits.length)}</strong>
               <span className="picking-out__line-note">{splitLegend}</span>
@@ -85,6 +85,9 @@ export const IssueOutcomeView = ({
             {t.queued.bundleLabels(outcome.bundleLabels)}
           </span>
         </AlertBanner>
+      ) : null}
+      {outcome.kind === 'rejected' && outcome.sent !== null ? (
+        <AlertBanner variant="success" title={t.issueScreen.sent(outcome.sent)} />
       ) : null}
       {outcome.kind === 'rejected' ? (
         <AlertBanner variant="error" title={t.rejected.title}>

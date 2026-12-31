@@ -20,6 +20,7 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     scanPlaceholder: 'Hãy quét nhãn vật tư',
     loading: 'Đang tải phiếu xuất kho',
     notFound: (code: string) => `Không tìm thấy vật tư hay phiếu xuất kho nào khớp với ${code}`,
+    cartNotIssued: (number: number) => `Xe đẩy ${String(number)} chưa xuất kho`,
     splitFrom: (source: string) => `Lấy từ ${source}`,
     noneTitle: 'LOT ngoài danh sách cần nhận',
     noneDescription: 'Vật tư này đã nhận rồi hoặc chưa xuất kho.',

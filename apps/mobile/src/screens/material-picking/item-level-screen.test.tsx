@@ -91,7 +91,7 @@ const mount = (options: {
   lots?: Lot[];
   orders?: ReturnType<typeof order>[];
   pick?: 'ok' | 'offline' | 'conflict';
-  conflictFrom?: number;
+  closeRejected?: boolean;
   pickDelayMs?: number;
   detailDelayMs?: number;
   registerConflict?: boolean;
@@ -102,6 +102,47 @@ const mount = (options: {
   const picks: PickBody[] = [];
   const registers: { body: unknown; ifMatch: string | null; workerNo: string | null }[] = [];
   const cartQtys = new Map<number, number>();
+  const carts: { id: number; itemId: number; no: number; qty: number; closed: boolean }[] = [];
+  const loads: { pickingLineId: number; cartId: number; qty: number }[] = [];
+  const closes: { workerNo: string | null }[] = [];
+  const loadCarts = (pickingLineId: number, item: Item, qty: number) => {
+    const size = item.cartLoadQty;
+    if (size === undefined) return;
+    let left = qty;
+    while (left > 0) {
+      let cart = carts.find(
+        (each) => each.itemId === item.itemId && !each.closed && each.qty < size,
+      );
+      if (cart === undefined) {
+        cart = {
+          id: 900 + carts.length,
+          itemId: item.itemId,
+          no: carts.length + 1,
+          qty: 0,
+          closed: false,
+        };
+        carts.push(cart);
+      }
+      const loaded = Math.min(left, size - cart.qty);
+      cart.qty += loaded;
+      left -= loaded;
+      loads.push({ pickingLineId, cartId: cart.id, qty: loaded });
+    }
+  };
+  const cartOfLine = (pickingLineId: number, item: Item) => {
+    const load = loads.filter((each) => each.pickingLineId === pickingLineId).at(-1);
+    const cart = carts.find((each) => each.id === load?.cartId);
+    if (cart === undefined) return null;
+    return {
+      pickingCartId: cart.id,
+      cartNo: cart.no,
+      qty: cart.qty,
+      cartLoadQty: item.cartLoadQty,
+      closed: cart.closed,
+      printable: cart.closed || cart.qty === item.cartLoadQty,
+      labelPrinted: false,
+    };
+  };
   let itemVersion = 3;
   let conflictLeft = options.registerConflict === true ? 1 : 0;
   const pickUnitOf = (lot: Lot) => {
@@ -161,6 +202,7 @@ const mount = (options: {
             locationId: line.locationId,
             locationCode: `L${String(line.locationId)}`,
             locationAliasName: null,
+            cart: cartOfLine(line.pickingLineId, item),
           },
         ],
       };
@@ -207,7 +249,7 @@ const mount = (options: {
         if (options.pick === 'offline') throw new TypeError('Failed to fetch');
         picks.push(body);
         await new Promise((resolve) => setTimeout(resolve, options.pickDelayMs ?? 0));
-        if (options.pick === 'conflict' || picks.length >= (options.conflictFrom ?? Infinity)) {
+        if (options.pick === 'conflict') {
           return jsonResponse(
             {
               conflictCause: 'user',
@@ -236,7 +278,31 @@ const mount = (options: {
         } else {
           own.pickedQty += body.qty;
         }
+        loadCarts(
+          own?.pickingLineId ?? lines.at(-1)!.pickingLineId,
+          items.find((each) => each.itemId === lot.itemId)!,
+          body.qty,
+        );
         return jsonResponse(detail());
+      },
+    },
+    {
+      match: (request) => /picking-carts\/\d+:close$/.test(new URL(request.url).pathname),
+      respond: (request) => {
+        closes.push({ workerNo: request.headers.get('X-Worker-No') });
+        if (options.closeRejected === true)
+          return jsonResponse(
+            {
+              errors: [
+                { scope: 'screen', code: 'STATE_LOCKED', message: '이미 마감한 대차입니다' },
+              ],
+            },
+            { status: 409 },
+          );
+        const id = Number(/(\d+):close$/.exec(new URL(request.url).pathname)![1]);
+        const cart = carts.find((each) => each.id === id)!;
+        cart.closed = true;
+        return jsonResponse({ pickingCartId: id, cartNo: cart.no, qty: cart.qty, uomCode: 'EA' });
       },
     },
     {
@@ -390,7 +456,7 @@ const mount = (options: {
     },
   );
 
-  return { picks, issues, registers, asked };
+  return { picks, issues, registers, closes, asked };
 };
 
 const openOrder = async () => {
@@ -786,7 +852,7 @@ describe('대차 한 대씩 피킹', () => {
 
     await waitFor(async () => expect(await rowOf('DOOR')).toHaveTextContent('72/72 EA'));
     expect(await screen.findByText(t.cart.filled(3, 3))).toBeInTheDocument();
-    expect(picks.map(({ qty }) => qty)).toEqual([24, 48]);
+    expect(picks.map(({ qty }) => qty)).toEqual([72]);
   });
 
   const BOXES: Item = { ...DOOR, requestedQty: 36, cartLoadQty: 18, bagQty: 11 };
@@ -795,7 +861,7 @@ describe('대차 한 대씩 피킹', () => {
     { lotId: 7, lotNo: 'LOT-DOOR-2', itemId: 41, places: { 21: 11 } },
   ];
 
-  it('박스가 두 대차에 걸치면 한 번 스캔하고 대차마다 나눠 보낸다', async () => {
+  it('박스가 두 대차에 걸쳐도 한 번 스캔하고 한 번만 보낸다', async () => {
     const { picks } = mount({ items: [BOXES], lots: boxLots() });
     await openOrder();
     await rowOf('DOOR');
@@ -813,26 +879,70 @@ describe('대차 한 대씩 피킹', () => {
     expect(await screen.findByText(t.cart.filled(1, 2))).toBeInTheDocument();
     expect(picks).toMatchObject([
       { lotNo: 'LOT-DOOR', qty: 11 },
-      { lotNo: 'LOT-DOOR-2', qty: 7 },
-      { lotNo: 'LOT-DOOR-2', qty: 4 },
+      { lotNo: 'LOT-DOOR-2', qty: 11 },
     ]);
   });
 
-  it('나눠 보내다 뒤쪽이 거절되면 남은 수량만 칸에 남긴다', async () => {
-    const { picks } = mount({ items: [BOXES], lots: boxLots(), conflictFrom: 3 });
+  const SHORT: Item = { ...DOOR, requestedQty: 36, cartLoadQty: 18, noStockQty: 26 };
+  const shortLot = (): Lot => ({ ...DOOR_LOT, places: { 21: 10 } });
+  const pickShort = async () => {
     await openOrder();
     await rowOf('DOOR');
+    scanLikeDevice('LOT-DOOR');
+    expect(await screen.findByDisplayValue('10')).toBeInTheDocument();
+    await userEvent.click(await recordButton());
+    return screen.findByRole('dialog', { name: t.cart.closeTitle });
+  };
 
+  it('재고를 모두 피킹했는데 대차가 덜 찼으면 마감할지 묻고, 마감하면 라벨을 인쇄하라고 알린다', async () => {
+    const { closes } = mount({ items: [SHORT], lots: [shortLot()] });
+    const dialog = await pickShort();
+
+    expect(dialog).toHaveTextContent(t.cart.closeBody(1, '18', '10', 'EA'));
+    const close = within(dialog).getByRole('button', { name: t.cart.close });
+    await waitFor(() => expect(close).toBeEnabled());
+    await userEvent.click(close);
+
+    expect(await screen.findByText(t.cart.closed(1, '10 EA'))).toBeInTheDocument();
+    expect(screen.getByText(t.cart.printLabel)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: t.cart.closeTitle })).not.toBeInTheDocument();
+    expect(closes).toMatchObject([{ workerNo: '100027' }]);
+  });
+
+  it('나중에를 누르면 마감하지 않고, 그 품목을 다시 누르면 또 묻는다', async () => {
+    const { closes } = mount({ items: [SHORT], lots: [shortLot()] });
+    const dialog = await pickShort();
+    await userEvent.click(within(dialog).getByRole('button', { name: t.cart.closeLater }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: t.cart.closeTitle })).not.toBeInTheDocument(),
+    );
+    expect(closes).toHaveLength(0);
+    await userEvent.click(within(await rowOf('DOOR')).getByRole('button'));
+    expect(await screen.findByRole('dialog', { name: t.cart.closeTitle })).toBeInTheDocument();
+  });
+
+  it('마감이 거절되면 창을 둔 채 까닭을 보인다', async () => {
+    mount({ items: [SHORT], lots: [shortLot()], closeRejected: true });
+    const dialog = await pickShort();
+    const close = within(dialog).getByRole('button', { name: t.cart.close });
+    await waitFor(() => expect(close).toBeEnabled());
+    await userEvent.click(close);
+
+    expect(await within(dialog).findByText('이미 마감한 대차입니다')).toBeInTheDocument();
+  });
+
+  it('재고가 남아 있으면 덜 찬 대차를 마감할지 묻지 않는다', async () => {
+    mount({ items: [BOXES], lots: boxLots() });
+    await openOrder();
+    await rowOf('DOOR');
     scanLikeDevice('LOT-DOOR');
     await screen.findByDisplayValue('11');
-    scanLikeDevice('LOT-DOOR-2');
-    await screen.findByText(t.cart.spill('7', '4', 'EA', 1));
     await userEvent.click(await recordButton());
 
-    expect(await screen.findByText(t.cart.partSaved('7 EA', '4 EA'))).toBeInTheDocument();
-    expect(screen.getByDisplayValue('4')).toBeInTheDocument();
-    expect(await rowOf('DOOR')).toHaveTextContent('22/36 EA');
-    expect(picks).toHaveLength(3);
+    await waitFor(async () => expect(await rowOf('DOOR')).toHaveTextContent('11/36 EA'));
+    expect(await screen.findByText(t.pickDone.sent)).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   const openUnitDialog = async (name: string, title: string) => {

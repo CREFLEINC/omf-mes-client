@@ -272,9 +272,11 @@ export const ShopfloorReceiptScreen = () => {
     );
     const opened = bundle
       ? bundleLinesOf(openLines, code.goodsIssueLineId)
-      : opener === undefined
-        ? []
-        : [opener];
+      : code?.kind === 'cart'
+        ? openLines
+        : opener === undefined
+          ? []
+          : [opener];
     const openedIds = opened.map((line) => line.goodsIssueLineId);
     setConfirmedIds(new Set(openedIds));
     setEditedIds(new Set());
@@ -310,6 +312,7 @@ export const ShopfloorReceiptScreen = () => {
   const linesOfCode = (value: string): DraftLine[] => {
     const code = parseScannedCode(value);
 
+    if (code.kind === 'cart') return value === scanned ? lines : [];
     if (code.kind === 'issueBundle') {
       return bundleLinesOf(lines, code.goodsIssueLineId);
     }
@@ -388,6 +391,7 @@ export const ShopfloorReceiptScreen = () => {
     scanned !== null &&
     found.isSuccess &&
     (found.data.kind === 'notFound' ||
+      found.data.kind === 'cartNotIssued' ||
       (found.data.kind === 'noneForLot' && matchedTransfer === undefined && !seekingTransfer));
 
   useEffect(() => {
@@ -890,6 +894,9 @@ export const ShopfloorReceiptScreen = () => {
       ) : null}
       {found.isError ? (
         <FailureBanner variant="error" title={failureText(found.error, t.issue.loadFailed)} />
+      ) : null}
+      {lookup?.kind === 'cartNotIssued' ? (
+        <AlertBanner variant="warning" title={t.issue.cartNotIssued(lookup.cartNo)} />
       ) : null}
       {scanned !== null && lookup?.kind === 'notFound' ? (
         <AlertBanner variant="error" title={t.issue.notFound(scanned)} />

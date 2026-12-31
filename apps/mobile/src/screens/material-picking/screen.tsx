@@ -26,7 +26,6 @@ import {
   formatPackQty,
   packageUnitOf,
   countedUnitOf,
-  tidy,
   progressOf,
   packageText,
   qtyText,
@@ -45,10 +44,19 @@ import { useScreenTitle } from '../../patterns/screen-title';
 import { WorkResult, useWorkResult } from '../../patterns/work-result';
 import { QtyField, ScannedItem, WorkCard, type WorkStatus } from '../../patterns/work-card';
 import { useWorkerSession } from '../../patterns/worker-session';
+import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { issuedQtyByLine, readIssued, type IssuedRecord } from './issued-record';
-import { cartLoadsOf, cartPartsOf, cartSizeOf, cartsFilledBy, type CartLoad } from './cart';
+import {
+  cartLoadsOf,
+  cartPartsOf,
+  cartSizeOf,
+  cartsFilledBy,
+  isOutOfStock,
+  type CartLoad,
+} from './cart';
+import { useCloseCart } from './close-cart';
 import { itemKeyOf, itemRowsOf, itemUnitOf, placeIdsOf, type ItemRow } from './item-rows';
 import { ItemTable, MAX_PLACE_LINES } from './item-table';
 import {
@@ -106,6 +114,7 @@ import {
 } from './queries';
 import { usePickUnit, useRegisterPickUnit, type PickUnitRegister } from './pick-unit';
 import { ReturnedNotice } from './returned-notice';
+import { ignoreScannerEnter } from './scanner-enter';
 import { StockNote } from './stock-note';
 import { useBagUnpick } from './use-bag-unpick';
 import { UnitDialog } from './unit-dialog';
@@ -159,6 +168,9 @@ export const MaterialPickingScreen = () => {
   const [unitFixSeq, setUnitFixSeq] = useState<number | null>(null);
   const [unitError, setUnitError] = useState<string | null>(null);
   const [unitSaving, setUnitSaving] = useState(false);
+  const [closingKey, setClosingKey] = useState<string | null>(null);
+  const [closeError, setCloseError] = useState<string | null>(null);
+  const closeCart = useCloseCart();
   useEffect(() => {
     let dropped = false;
 
@@ -183,6 +195,7 @@ export const MaterialPickingScreen = () => {
     setUnpickItemKey(null);
     setChosenPlace(null);
     setUnitOpen(false);
+    setClosingKey(null);
   };
   useEffect(clearOrderWork, [orderId]);
 
@@ -267,8 +280,12 @@ export const MaterialPickingScreen = () => {
   );
   const unpickedLines = unpickedLineCount(targets, queued);
   const pickableRest = itemLevel ? pickableRestOf(itemRows) : [];
-  const carts = cartLoadsOf(itemRows, lines, alreadyIssued);
+  const carts = cartLoadsOf(itemRows, lines);
   const cart = line === null ? null : (carts.find((each) => each.key === itemKeyOf(line)) ?? null);
+  const closing =
+    busy || worker === null || order === null || !isOpenOrder(order)
+      ? undefined
+      : carts.find((each) => each.key === closingKey && isOutOfStock(each));
 
   const lotMatched =
     line !== null &&
@@ -398,7 +415,7 @@ export const MaterialPickingScreen = () => {
   const receiveScan = (value: string) => {
     const code = value.trim();
     workResult.clear();
-    if (unpickItemKey !== null || choosingPlace || unitOpen) {
+    if (unpickItemKey !== null || choosingPlace || unitOpen || closing !== undefined) {
       playErrorTone();
       return;
     }
@@ -411,6 +428,7 @@ export const MaterialPickingScreen = () => {
    * 지금 칸의 봉지를 다시 찍으면(스캐너 이중 읽기 포함) 저장하지 않고 알리기만 한다.
    */
   const takeScan = async (code: string) => {
+    setClosingKey(null);
     setBagNotice(null);
     setCheckNotice(null);
     if (openBags.some((bag) => bag.lot.splitFromLot !== null && bag.lot.lotNo === code)) {
@@ -642,6 +660,8 @@ export const MaterialPickingScreen = () => {
     setRejectedItem(null);
     workResult.clear();
     lineFromScan.current = false;
+    setCloseError(null);
+    setClosingKey(itemKeyOf(next));
     setLineId(next.pickingLineId);
     setScanned(null);
     setQty('');
@@ -717,6 +737,36 @@ export const MaterialPickingScreen = () => {
       playErrorTone();
     } finally {
       setUnitSaving(false);
+    }
+  };
+
+  const leaveCartOpen = () => {
+    setClosingKey(null);
+    scanField.focus({ preventScroll: true });
+  };
+
+  const submitClose = async () => {
+    if (closing?.open == null || worker === null || closeCart.isPending) return;
+
+    setCloseError(null);
+
+    try {
+      const closed = await closeCart.mutateAsync({
+        pickingCartId: closing.open.pickingCartId,
+        workerNo: worker.workerNo,
+      });
+      setClosingKey(null);
+      setLineId(null);
+      workResult.show({
+        tone: 'done',
+        title: t.cart.closed(closed.cartNo, `${formatPackQty(closed.qty)} ${closed.uomCode}`),
+        body: t.cart.printLabel,
+      });
+      await queryClient.invalidateQueries({ queryKey: pickingKeys.order(orderId) });
+      scanField.focus({ preventScroll: true });
+    } catch (cause) {
+      setCloseError(reasonsOf(toApiError(cause)).join(' ') || t.cart.closeFailed);
+      playErrorTone();
     }
   };
 
@@ -867,84 +917,54 @@ export const MaterialPickingScreen = () => {
         return 'failed';
       }
       const batchId = batchIdOf(order.pickingOrderId);
-      const parts =
-        itemLevel && cart !== null ? cartPartsOf(cart, Number(sendQty)) : [Number(sendQty)];
-      let recorded = 0;
-      let queuedPick = false;
-      let failure: { saved: boolean; reasons: string[] } | null = null;
-
-      for (const part of parts) {
-        const partQty = String(part);
-        const draft = itemLevel
-          ? toItemPickDraft(
-              order,
-              line,
-              foundLot.lotNo,
-              pickPlace?.locationId ?? null,
-              partQty,
-              batchId,
-              new Date(),
-              worker.workerNo,
-            )
-          : toPickDraft(
-              order,
-              line,
-              partQty,
-              batchId,
-              new Date(),
-              worker.workerNo,
-              pickedQtyOf(line, queued),
-              foundLot,
-            );
-
-        try {
-          await enqueue(draft);
-        } catch {
-          failure = { saved: false, reasons: [] };
-          break;
-        }
-
-        const result = await flush().catch(() => null);
-        const mine = (each: { idempotencyKey: string }) =>
-          each.idempotencyKey === draft.idempotencyKey;
-        const refused = result?.rejected.find((each) => mine(each.entry));
-
-        if (refused !== undefined || isRejected(draft.idempotencyKey)) {
-          const cause = refused ?? knownRejected.current.find((each) => mine(each.entry));
-          failure = { saved: true, reasons: cause === undefined ? [] : reasonsOf(cause.error) };
-          break;
-        }
-        recorded = tidy(recorded + part);
-        queuedPick = queuedPick || result === null || result.remaining.some(mine);
-      }
-
-      if (failure?.saved !== false || recorded > 0) {
-        await queryClient.invalidateQueries({ queryKey: pickingKeys.order(orderId) });
-      }
-
-      const baseText = t.pack.qty(formatPackQty(Number(sendQty)), baseUom);
-
-      if (failure !== null) {
-        if (failure.saved) {
-          setPickReasons(failure.reasons);
-          setRejectedItem(line.itemCode ?? '');
-        } else {
-          setPickSaveFailed(true);
-        }
-        if (recorded > 0) {
-          const rest = String(tidy(Number(sendQty) - recorded));
-          setQty(rest);
-          setBagNotice(
-            t.cart.partSaved(
-              t.pack.qty(formatPackQty(recorded), baseUom),
-              t.pack.qty(rest, baseUom),
-            ),
+      const draft = itemLevel
+        ? toItemPickDraft(
+            order,
+            line,
+            foundLot.lotNo,
+            pickPlace?.locationId ?? null,
+            sendQty,
+            batchId,
+            new Date(),
+            worker.workerNo,
+          )
+        : toPickDraft(
+            order,
+            line,
+            sendQty,
+            batchId,
+            new Date(),
+            worker.workerNo,
+            pickedQtyOf(line, queued),
+            foundLot,
           );
-        }
+
+      try {
+        await enqueue(draft);
+      } catch {
+        setPickSaveFailed(true);
         playErrorTone();
         return 'failed';
       }
 
+      const result = await flush().catch(() => null);
+      const mine = (each: { idempotencyKey: string }) =>
+        each.idempotencyKey === draft.idempotencyKey;
+
+      await queryClient.invalidateQueries({ queryKey: pickingKeys.order(orderId) });
+
+      const baseText = t.pack.qty(formatPackQty(Number(sendQty)), baseUom);
+      const refused = result?.rejected.find((each) => mine(each.entry));
+
+      if (refused !== undefined || isRejected(draft.idempotencyKey)) {
+        const cause = refused ?? knownRejected.current.find((each) => mine(each.entry));
+        setPickReasons(cause === undefined ? [] : reasonsOf(cause.error));
+        setRejectedItem(line.itemCode ?? '');
+        playErrorTone();
+        return 'failed';
+      }
+
+      const queuedPick = result === null || result.remaining.some(mine);
       const saved: PickResult = queuedPick ? 'queued' : 'sent';
       const bagLotNo = foundLot.lotNo;
       setSessionBags((prev) => [
@@ -965,6 +985,8 @@ export const MaterialPickingScreen = () => {
         ].join('\n'),
       });
 
+      setCloseError(null);
+      setClosingKey(itemKeyOf(line));
       setBagNotice(null);
       setLineId(null);
       setScanned(null);
@@ -1591,6 +1613,28 @@ export const MaterialPickingScreen = () => {
           scanField.focus({ preventScroll: true });
         }}
       />
+      {closing?.open == null ? null : (
+        <ConfirmDialog
+          open
+          title={t.cart.closeTitle}
+          cancelLabel={t.cart.closeLater}
+          proceedLabel={t.cart.close}
+          proceedDisabled={closeCart.isPending || detail.isFetching}
+          onCancel={leaveCartOpen}
+          onProceed={() => void submitClose()}
+          onKeyDown={ignoreScannerEnter}
+        >
+          <p className="picking-out__note">
+            {t.cart.closeBody(
+              closing.open.cartNo,
+              formatPackQty(closing.open.cartLoadQty),
+              formatPackQty(closing.open.qty),
+              uomTextOf(closing.target),
+            )}
+          </p>
+          {closeError === null ? null : <AlertBanner variant="error" title={closeError} />}
+        </ConfirmDialog>
+      )}
       <UnpickDialog
         open={unpickTargets.length > 0}
         bags={unpickTargets}
