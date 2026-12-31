@@ -116,6 +116,7 @@ import {
   useLotPlaces,
   usePickingOrders,
   usePickingOrder,
+  useQuietPickingRefresh,
   useLotStock,
 } from './queries';
 import { usePickUnit, useRegisterPickUnit, type PickUnitRegister } from './pick-unit';
@@ -563,6 +564,18 @@ export const MaterialPickingScreen = () => {
   const scanUnsettled =
     taking || scannedLot.isFetching || scanTargetId !== null || awaitingFill || choosingPlace;
   const holdsView = busy || (scanUnsettled && !choosingPlace) || waitingScans.length > 0;
+  useQuietPickingRefresh(
+    orderId,
+    detail.data === undefined ||
+      holdsView ||
+      choosingPlace ||
+      lotMatched ||
+      unpickItemKey !== null ||
+      unitOpen ||
+      closeCart.isPending ||
+      queuedPickCount > 0 ||
+      pendingUnpick,
+  );
   const holdsViewNow = useRef(holdsView);
   holdsViewNow.current = holdsView;
   const settledView = useRef<{
